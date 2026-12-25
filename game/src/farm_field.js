@@ -78,6 +78,25 @@ const FarmField = (() => {
     const calendar=environment?.calendar??environment;
     const winter=availableWinterPatches(region,calendar,Boolean(ecologySite));
     const out=[];
+    for(const {x,y,hab,cropRoll} of environment?.verges||[]){
+      if(winter)continue;
+      const key='verge:'+region+':'+x+':'+y;
+      let patch=f.patches[key];
+      if(patch&&!patch.id&&patch.at>f.time)continue;
+      // Regional staples and a few suitable uncommon crops. Reserve the
+      // rare supply for its original territories and profession rules.
+      const local=region===2&&hab==='water'||region===5&&['rock','desert'].includes(hab)||
+        region===7&&hab==='snow';
+      const id=patch?.id||Farm.wildCrop(region,local&&cropRoll<.27 ? .7 : 0,0);
+      if(!Object.hasOwn(crops,id)||!crops[id].regions.includes(region))continue;
+      const pos=site(region,id,patch?.pos,{verge:[x,y]},key,!!patch?.id);
+      if(!pos)continue;
+      if(!patch?.id||pos[0]!==patch.pos[0]||pos[1]!==patch.pos[1]){
+        patch=f.patches[key]={id,pos,life:patch?.id?patch.life:Farm.nextId(f)};
+        changed();
+      }
+      out.push(plant(key,patch,crops[id].name));
+    }
     for(let i=0;i<6;i++){
       const key=region+':'+i;
       if(winter&&!winter.has(key))continue;
@@ -271,8 +290,14 @@ const FarmField = (() => {
   function job(f, key) {
     return f.jobs[key]?.day===Farm.currentDay(f)?f.jobs[key].count:0;
   }
+  function sightingKey(e){
+    return e.wildSpecies?'wild:'+e.wildSpecies:e.species;
+  }
   function tameState(f,s,page) {
-    const a=animals[page.entity.species],sight=f.sightings[page.entity.species];
+    const e=page.entity;
+    const a=animals[e.wildSpecies||e.species],sight=f.sightings[sightingKey(e)];
+    if(e.wildSpecies&&(typeof s.uid!=='string'||!s.uid||!sight||e.dead||e.dying!=null||sight.wildKey!==e.lifeKey||
+       sight.wildGeneration!==e.lifeGeneration||f.drops[e.lifeKey]?.generation>=e.lifeGeneration))return null;
     if(!a||!sight||sight.life!==page.entity.life||sight.retreat>f.time)return null;
     const attempt=sight.attempt;
     return {animal:a,sight,attempt,food:Farm.foodKey(a),own:attempt?.owner===s.uid,
@@ -289,13 +314,18 @@ const FarmField = (() => {
       return 'Free a stall or rent a foster stall at the local nursery.';
     if(!attempt&&!(context?.hasOffering ? context.hasOffering(food,context.offering) : Farm.foodCount(s,food)))return 'Bring '+Farm.foodInfo(food).name.toLowerCase()+'.';
     const step=attempt?.step||0, epoch=sight.epoch||0;
+    // Two worlds can issue the same life serial for the same territory. Bind
+    // a wild offer before the first grade creates the paid attempt's owner.
     return {op:'offer',page,key,offering:context?.offering,life:sight.life,epoch,step,rev:attempt?.rev||0,circle:a.circle,
+      ...(page.entity.wildSpecies?{issuedTo:s.uid}:{}),
       variant:sight.life+epoch+step,label:'Tame '+a.name,plate};
   }
   function sameTame(a,b) {
-    return !!a&&typeof a!=='string'&&a.life===b.life&&a.epoch===b.epoch&&a.step===b.step&&a.rev===b.rev;
+    return !!a&&typeof a!=='string'&&a.issuedTo===b.issuedTo&&
+      a.life===b.life&&a.epoch===b.epoch&&a.step===b.step&&a.rev===b.rev;
   }
   function abandon(f,s,req) {
+    if(req.page.entity.wildSpecies&&req.issuedTo!==s.uid)return false;
     const view=tameState(f,s,req.page);
     if(!view?.own||(view.sight.epoch||0)!==req.epoch||view.attempt.rev!==req.rev)return false;
     delete view.sight.attempt;
@@ -397,7 +427,7 @@ const FarmField = (() => {
     return Farm.claimTile(f,target.hid,target.cell);
   }
   function workComponent(f,req) {
-    if(req.op==='offer')return animals[req.page.entity.species]?.rarity===0?'yield':null;
+    if(req.op==='offer')return animals[req.page.entity.wildSpecies||req.page.entity.species]?.rarity===0?'yield':null;
     if(req.op!=='harvest')return null;
     const crop=crops[subject(f,req.page)?.id];
     return crop&&crop.band<2&&!crop.poison?'yield':null;
@@ -461,7 +491,8 @@ const FarmField = (() => {
     return null;
   }
   function resolveTame(f,s,req,quality,gain,boost,context) {
-    const species=req.page.entity.species, a=animals[species],sight=f.sightings[species];
+    const member=req.page.entity;
+    const species=member.wildSpecies||member.species, a=animals[species],sight=f.sightings[sightingKey(member)];
     if(!sight.attempt){
       const stall=Farm.freeStalls(f)[0];
       const foster=!Farm.stallFree(f)&&careers.fosterFree(f,s,req.page.entity.r)?s.uid:null;
@@ -484,7 +515,8 @@ const FarmField = (() => {
         ...(/^[1-8]$/.test(req.page.entity.r)?{earned:{owner:s.uid,region:req.page.entity.r,
           rank:Math.min(120,Math.floor(s.sk.taming||0)),nextTraining:f.time}}:{}),...(attempt.stall?{stall:attempt.stall}:{}),...(attempt.foster?{foster:attempt.foster}:{})};
       f.discoveries[species]=true;
-      retire(f,species);
+      if(member.wildSpecies)delete f.sightings[sightingKey(member)];
+      else retire(f,species);
       return {extra,message:a.name+' is tamed and has a place in your stable.',tamed:true,bars,progress:{activity:'tame',tier:a.circle||req.circle,lot:sight.life,animal:sight.life,specimen:species,food:attempt.offeringName||req.key}};
     }
     const next=tameRequest(f,s,req.page,req.key,context);
@@ -498,7 +530,7 @@ const FarmField = (() => {
     delete f.sightings[species];
     f.draws[species]={next:f.time+Farm.day,misses:0};
   }
-  return {careers,populate,populateCave,populateCaveForage,populateLessonOats,lessonOatsKey,job,taskRequest,workComponent,resolve,retire,tameState,soothe,abandon,visibleLimit,
+  return {careers,sightingKey,populate,populateCave,populateCaveForage,populateLessonOats,lessonOatsKey,job,taskRequest,workComponent,resolve,retire,tameState,soothe,abandon,visibleLimit,
     tools,hasTool,tameBars,harvestBatch,resolveBatch,workPlot,claimPlot};
 })();
 if (typeof module!=='undefined') module.exports=FarmField;

@@ -12,7 +12,7 @@
   }
   function tallyPlayerElevation(){
     if (map.ship?.phase === 'rescue') return shipHeroElevation();
-    if (map===world&&P?.boatId) return 0;
+    if (map===world&&(P?.boatId||onWaterLevel()&&world.steppedBridgeWater?.has(P.y*world.w+P.x))) return 0;
     const step=P?.venueSteps;
     const grade=map===world?regionalElevation(map,P.fx,P.fy):0;
     if(!step)return grade+(P?.venueFloor?tallyElevation(P.venueFloor):householdGroundElevation(P));
@@ -70,7 +70,7 @@
     if(elevation!=null)return sceneGroundPoint(x,y,elevation).map(v=>v*zoom);
     if(!tallyView)return sceneGroundPoint(x,y,venueLift()/TALLY_METRE).map(v=>v*zoom);
     const surface=map===world&&!P?.venueFloor;
-    const underBridge=surface&&P?.boatId&&world.bridgeWater?.has(Math.floor(y)*world.w+Math.floor(x));
+    const underBridge=surface&&(P?.boatId||onWaterLevel())&&world.bridgeWater?.has(Math.floor(y)*world.w+Math.floor(x));
     if(underBridge)return sceneGroundPoint(x,y).map(v=>v*zoom);
     const grade=surface?regionalElevation(map,x-.5,y-.5):tallyPlayerElevation();
     return sceneGroundPoint(x,y,grade).map(v=>v*zoom);
@@ -103,7 +103,8 @@
   function tallyGroundTap(px,py){
     if(tallyView){
       const at=tallyView.unproject(px/zoom,py/zoom,tallyPlayerElevation());
-      if(map!==world||P.venueFloor||P.boatId)return at;
+      if(map!==world||P.venueFloor||P.boatId||P.swim||
+          onWaterLevel()&&world.steppedBridgeWater?.has(Math.floor(at[1])*world.w+Math.floor(at[0])))return at;
       const elevations=new Set([0,tallyPlayerElevation()]);
       for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)
         elevations.add(regionalCellGrade(map,at[0]-.5+dx,at[1]-.5+dy));

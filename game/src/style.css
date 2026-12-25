@@ -4178,3 +4178,31 @@ button.tracked-item {outline:2px solid #efc35b;outline-offset:2px}
   color:#58391d; background:radial-gradient(ellipse at 50% 43%,#fff1c7,#ddbc86);
   box-shadow:inset 0 0 1.25em #79441733; border-radius:3px;
 }
+
+/* A field note can be read while the player keeps moving. */
+.wildlife-sketch {
+  position:fixed; z-index:32; left:50%; transform:translateX(-50%);
+  top:calc(env(safe-area-inset-top,0px) + 7.6rem);
+  display:flex; align-items:center; gap:.65rem; text-align:left;
+  max-width:calc(100vw - 2rem); padding:.45rem 1.15rem .45rem .75rem;
+  border:1px solid #8b652c; border-radius:6px; background:#f2dfb5;
+  box-shadow:0 3px 12px #1c0e0780,inset 0 0 0 3px #e1c68c;
+  color:#3f2710; font:bold 1rem Georgia,serif;
+}
+@media (orientation:landscape) and (max-height:480px) {
+  .wildlife-sketch {top:calc(env(safe-area-inset-top,0px) + 3rem)}
+}
+aside.wildlife-sketch {pointer-events:none}
+.wildlife-sketch small {display:block;font:normal .75rem/1.4 system-ui,sans-serif;color:#6b431e}
+.wildlife-sketch small:first-child {font-weight:700;font-size:.65rem;letter-spacing:.09em;text-transform:uppercase}
+.wildlife-sketch img {width:3.2rem;height:3.2rem;object-fit:contain;mix-blend-mode:multiply}
+.creature-paper {
+  box-sizing:border-box; width:100%; max-inline-size:min(18rem,48vh); margin:.25rem auto;
+  isolation:isolate; padding:clamp(5px,1.2vw,12px); background:#fff8e7; border:1px solid #a58956;
+  border-radius:3px; box-shadow:0 2px 5px #38240b38;
+}
+.field-plate.creature-study { width:100%; mix-blend-mode:multiply; }
+@media(prefers-reduced-motion:no-preference){
+  .wildlife-sketch img {animation:field-sketch-in .55s ease-out}
+  @keyframes field-sketch-in {from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+}

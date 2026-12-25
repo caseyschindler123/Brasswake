@@ -22,6 +22,10 @@ The [town review](plans/pilgrimage/TOWNS.md) covers four two-row timber spans. T
 
 One timber deck spans the two rows. A dry tile on each bank carries a stone sill and a short slope to the walking surface. Each rail blocks sideways passage along its edge, leaving both lanes open at the ends. The original stream remains below the deck with no central pier or boat clearance. The four marked fords, raised bridges and Brackwater boardwalk keep their separate rules.
 
+### Planned high bridge passage
+
+On a fixed high river bridge, approach by the stairs to cross on foot. Approach through the channel to swim or wade beneath the same deck. Depth, current and stamina still apply. The saved water footing distinguishes a swimmer or wader from someone standing on the deck. Low planks, the moving Market drawbridge and vessel clearance retain their existing rules.
+
 ## Fixed fires
 
 - Fit 40 fixed traveler fires to dry clearings off the main tread. Retain the legacy fire positions and Wayfarers where legal. Keep the nearest safe contact pads open and exclude regular wild creature spawning from each clearing. Existing pursuit continues to govern restoration.
@@ -31,6 +35,8 @@ One timber deck spans the two rows. A dry tile on each bank carries a stone sill
 ## Decision log
 
 - 2026-12-23. Planned Pilgrimage change. Casey approved the four measured plank crossings. Fit each surveyed pair of dry landings before changing any water tiles and reserve the approaches for the road ledger. Recheck both walking lanes, rail collision and the retained stream under each span.
+
+- 2026-12-23. [High bridge swimming](plans/2026-12-23-high-bridge-swimming.md) is pending publication. Restrict water passage to connected wet cells of fixed high spans. Keep the stairs, dry approaches and pedestrian collision on the upper level.
 
 - 2026-12-21. The eight public stairways use their fitted path, landing and sill for passage. Ordinary free-roaming creatures cannot begin a new ambush on these cells. A traveler can still provoke a fight. An existing chase or attack continues, and hostile camps and ranked opponents keep their normal detection. Off the marked path, detection works as before. The eastern Crystal Vaults survey now checks the reshaped three-cell channel and both banks.
 

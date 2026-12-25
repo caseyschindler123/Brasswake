@@ -1808,7 +1808,7 @@
     const dummy=session.kind==='firstpractice';
     const practice=SqlAssist.isPractice(session);
     const teachComma=(session.teachingRow!=null||!actor.seen?.['sql.comma'])&&SqlAssist.multipleColumns(task.sql);
-    const mode=practice?'practice':session.optionalSupport||decision?.reason==='voluntary'?'voluntary':session!==F?'work':
+    const mode=practice?'practice':session.optionalSupport||session.boostedBasic||decision?.reason==='voluntary'?'voluntary':session!==F?'work':
       session.definition?.target!=='self'?'combat':session.definition.effect==='riposte'?'counter':'support';
     const options={free:!!practice,mode};
     const liveCombat=session===F&&session.live;
@@ -4658,6 +4658,9 @@
   }
   function storeSurfaceBody(e,seconds) {
     const life=combatLife(e);
+    const key='wild:'+WildernessSpecies.canonical(e.inst?.tpl);
+    const visit=farmState().sightings[key];
+    if(visit?.wildKey===e.lifeKey&&visit?.wildGeneration===e.lifeGeneration)delete farmState().sightings[key];
     life.respawnAt=now()+seconds*1000;
     if(life.farmSeedResolved&&e.lifeKey)farmState().drops[e.lifeKey]={generation:e.lifeGeneration,respawnAt:life.respawnAt};
     const bodies=S.surfaceBodies ||= {};
@@ -5584,7 +5587,7 @@
         !!(fight.ent?.rankedOpponent || fight.opponent?.trial),
       answerRevealed: !!fight.shown,
       answerConsequence: confirmAssist
-        ? (fight.optionalSupport ? 'Normal effect. No Boost for this attempt.' : fight.decision?.reason==='voluntary' ? 'Base damage and XP. No Boost for this attempt.' :
+        ? (fight.optionalSupport ? 'Normal effect. No Boost for this attempt.' : (fight.boostedBasic || fight.decision?.reason==='voluntary') ? 'Base damage and XP. No Boost for this attempt.' :
           fight.definition?.target==='self' ? (fight.definition.effect==='riposte' ?
             'Assist III · 55% kill XP on counter hits.' : 'Assist III · Normal support effect.') :
           'Assist III · 85% damage and 55% XP on eligible hits.') +
@@ -6227,6 +6230,31 @@
   }
   let combatUiTick=0, lastSwimHud=-Infinity;
   function combatView(){return typeof Combat!=='undefined'&&Combat.snapshot?Combat.snapshot():null;}
+  function wildTameTarget(){
+    if(F||Q||rankedBout||!sceneUp||tab!=='world'||!S?.path||S.tut<1||boatActive()||activePursuit())return null;
+    const e=Scene.find(actor=>actor.kind==='mon'&&Combat.selected(actor));
+    if(!e||e.dead||e.dying!=null||e.terr?.lair||e.terr?.camp||!e.lifeKey||e.npcHunter||
+       !Scene.farmOfferReach(e)||!Scene.sight(e)||!WildernessSpecies.get(e.inst.tpl)?.surface)return null;
+    return e;
+  }
+  function offerToRoamingAnimal(){
+    const e=wildTameTarget();
+    if(!e)return toast('Approach a calm animal first.');
+    const species=WildernessSpecies.canonical(e.inst.tpl);
+    if(!ensureFieldKit(e,'taming'))return;
+    const result=farmCommit(()=>{
+      const sight=Farm.reserveWild(farmState(),S,{species,lifeKey:e.lifeKey,generation:e.lifeGeneration,
+        pos:[e.x,e.y],region:e.r,kind:e.kind});
+      return sight?true:'Finish the current attempt or let the animal settle.';
+    });
+    if(result!==true)return toast(result);
+    const sight=farmState().sightings['wild:'+species];
+    e.wildSpecies=species;
+    e.life=sight.life;
+    CE=e;
+    Combat.selectContact(null);
+    return presentWildAnimal(e);
+  }
   function renderCombatUI(force=false) {
     const bar=$('#combat-bar'),target=$('#combat-target'),result=$('#combat-result'),context=$('#combat-context');if(!bar)return;
     const now=performance.now();if(!force&&now-combatUiTick<80)return;combatUiTick=now;
@@ -6255,6 +6283,7 @@
     }
     const contextual=view.actions.filter(a=>a.id==='backstab'||a.id==='brace'||a.id==='hide'&&CONCEAL.hidden&&!view.loadout.some(t=>t?.id==='hide'))
       .map(a=>a.canApproach?{...a,name:'Walk into reach',ready:true}:a);
+    if(!bar.hidden&&view.target&&wildTameTarget())contextual.push({id:'wildtame',name:'Tame',ready:true});
     context.hidden=bar.hidden||contextual.length===0&&!rankedBout;
     // Keep the same touch targets while cooldowns and approach distance change.
     if(rankedBout)contextual.push({id:'rankedconcede',name:'Concede bout',ready:true});
@@ -9040,10 +9069,10 @@
     const farm=A.worlds[A.world].farm;
     if(farm && (!gOn()||ReidLessons.state(S).seen?.welcome)){
       for(const [species,sighting] of Object.entries(farm.sightings||{})){
-        const attempt=sighting.attempt,animal=Farm.animals[species];
+        const attempt=sighting.attempt,animal=Farm.animals[sighting.species||species];
         if(attempt?.owner!==S.uid || !animal || sighting.retreat>farm.time)continue;
         add('taming.'+sighting.life,'Household work','Continue taming the '+animal.name,
-          {kind:'sighting',species,region:animal.region,pos:sighting.pos},'active',
+          {kind:'sighting',species:sighting.species||species,region:sighting.region||animal.region,pos:sighting.pos},'active',
           {label:'Taming',current:attempt.tamed,total:100});
       }
       const day=Farm.currentDay(farm),sold=farm.baker?.day===day?farm.baker.sold:0;
@@ -11432,7 +11461,7 @@
         const live=farmScreen.registeredFarm(entity,view,params);
         if(live||view!=='tame'||!finishedShopTaming(entity)||!shopActivityContact(entity))return live;
         // The captured animal no longer has a wild row. Keep only its result readable.
-        return {title:Farm.animals[entity.species].name};
+        return {title:Farm.animals[entity.wildSpecies||entity.species].name};
       } }, actor, navigation, scope, form, isFormFor, feedback: toast,
       services:entry=>[
         ...shopProfessionServices(entry),
@@ -11794,7 +11823,7 @@
   }
   let shopQuestionWorkspace;
   function finishedShopTaming(vendor) {
-    return vendor?.kind==='farmwild' && Q?.step==='result' && Q.req?.op==='offer' && Q.req.page.entity===vendor &&
+    return (vendor?.kind==='farmwild'||vendor?.wildSpecies) && Q?.step==='result' && Q.req?.op==='offer' && Q.req.page.entity===vendor &&
       (Q.tameOutcome?.tamed || Q.tameOutcome?.spooked) && registeredMenus.current()?.callerId==='field.taming';
   }
 
@@ -11901,7 +11930,7 @@
         const prior = slot.lastElementChild;
         const lifecycle = mountShopQuestion(slot, record, done);
         const surface = slot.lastElementChild;
-        if (record.pageId === 'field.harvest' && surface && surface !== prior &&
+        if ((record.pageId === 'field.harvest' || record.parent.pageId === 'field.taming') && surface && surface !== prior &&
             shopQuestionWorkspace?.pageId === record.pageId) {
           shopQuestionWorkspace.runMount = {slot, surface};
         }
@@ -14130,7 +14159,16 @@
     calendar: calendarSnapshot, weather: calendarWeather,
     calendarPause(paused) { calendarExplicitPause = Boolean(paused); calendarResetTick(); },
     calendarCamp: openCalendarCamp,
-    fieldTravel,fieldOwner:()=>S,fieldObserved:event=>{if(fieldObserved(event).changed)save();},
+    wildAttempt:id=>A?.worlds[A.world]?.farm?.sightings?.['wild:'+id],
+    wildernessSeed:()=>A?.worlds[A.world]?.calendar?.seed??A?.world,
+    fieldTravel,fieldOwner:()=>S,fieldObserved:event=>{
+      const observation=fieldObserved(event);
+      if(!observation.changed)return;
+      if(save()&&observation.firstConfirmation&&event.book==='creatures'){
+        const animal=FieldJournal.species('creatures',event.id);
+        if(animal)queueFieldNotice('New creature · '+animal.name,event.id);
+      }
+    },
     boatFleet:()=>PersonalBoats.boats(S,A.world),
     charterSlip:()=>BoatCharters.returnSlip(S,A.world),
     charterCasts:boatId=>BoatCharters.remaining(S,A.world,boatId),
@@ -15409,17 +15447,55 @@
   }
   const fieldNotices=[];
   let noticeTimer=0;
-  function queueFieldNotice(text){
+  function showWildSketch({actor,world,id}){
+    const animal=FieldJournal.species('creatures',id);
+    if(!animal)return false;
+    const params={kitId:'taming',bookId:'creatures',entryId:id};
+    const readable=registeredGuideAvailable(params);
+    const card=document.createElement(readable?'button':'aside');
+    card.className='wildlife-sketch';
+    if(readable)card.type='button';
+    else card.setAttribute('role','status');
+    const illustration=FieldGuideArt.illustration('creatures',id);
+    const src=illustration?.image;
+    if(src){
+      const art=document.createElement('img');
+      art.src=src;art.alt='';
+      card.append(art);
+    }
+    const words=document.createElement('span'), heading=document.createElement('small');
+    heading.textContent='New creature';
+    words.append(heading,document.createTextNode(animal.name));
+    const status=document.createElement('small');
+    status.textContent=readable?'Open field sketch':'Field sketch saved';
+    words.append(status);
+    card.append(words);
+    const valid=()=>actor===S&&world===A?.world&&sceneUp&&tab==='world'&&!registeredMenus.current()&&
+      !activePursuit()&&!livePaused()&&!F;
+    const dismiss=()=>{card.remove();clearInterval(timer);};
+    let ticks=0;
+    const timer=setInterval(()=>{if(++ticks>=30||!valid())dismiss();},100);
+    if(readable)card.addEventListener('click',()=>{
+      if(valid()&&registeredGuideAvailable(params))
+        registeredResult(registeredMenus.open({pageId:'bag.guide.entry',params}));
+      dismiss();
+    });
+    document.body.append(card);
+    return true;
+  }
+  function queueFieldNotice(text,id){
     if(!text)return;
-    fieldNotices.push({actor:S,world:A.world,text});
+    fieldNotices.push({actor:S,world:A.world,text,id});
     if(!noticeTimer)noticeTimer=setTimeout(showFieldNotice,150);
   }
   function showFieldNotice(){
     noticeTimer=0;
     while(fieldNotices.length&&(fieldNotices[0].actor!==S||fieldNotices[0].world!==A?.world||!sceneUp))fieldNotices.shift();
     if(!fieldNotices.length)return;
-    const {text}=fieldNotices[0];
-    if(!SB&&$('#sheet').hidden&&!Q&&!F&&!DU&&Scene.FX.fieldNotice(text)){
+    const {text,id}=fieldNotices[0];
+    const sketch=id&&!livePaused()&&!registeredMenus.current()&&!activePursuit()&&
+      !document.querySelector('.wildlife-sketch');
+    if(!legacyVisible()&&(id?sketch&&showWildSketch(fieldNotices[0]):Scene.FX.fieldNotice(text))){
       fieldNotices.shift();
       const live=document.createElement('span');
       live.setAttribute('role','status');
@@ -15558,6 +15634,7 @@
     return menuOk();
   }
 
+  if(typeof WildernessSpecies!=='undefined')FieldJournal.installWilderness(WildernessSpecies);
   if(typeof OutdoorEcology!=='undefined')FieldJournal.installEcology(OutdoorEcology);
   if(typeof FishingCatalog!=='undefined')FieldJournal.installFishing(FishingCatalog);
   function useSpecimen(op,key,row,bag){
@@ -15810,7 +15887,7 @@
     }});
   }
   function farmTask(req){
-    if(req.op==='offer')return FarmTasks.taming(req.page.entity.species,req.circle,req.variant);
+    if(req.op==='offer')return FarmTasks.taming(req.page.entity.wildSpecies||req.page.entity.species,req.circle,req.variant);
     if(req.op==='rural-work')return req.skill==='taming'?FarmTasks.taming('pony',req.circle,req.variant+req.stage):
       FarmTasks.at(req.circle,req.variant+req.stage);
     const reidOats=req.op==='harvest'&&req.page.view==='wild'&&req.page.entity?.r===1&&
@@ -15823,7 +15900,7 @@
   }
   function farmMasteryEligible(req){
     if(req.op==='rural-work')return false;
-    if(req.op==='offer'&&Farm.animals[req.page.entity.species]?.rarity>1)return false;
+    if(req.op==='offer'&&Farm.animals[req.page.entity.wildSpecies||req.page.entity.species]?.rarity>1)return false;
     if(req.op==='harvest'&&req.circle>5)return false;
     return !req.unpaid&&!req.practice&&!farmTutorial(req);
   }
@@ -15873,6 +15950,7 @@
     if(entity?.r && Number.isFinite(entity.x) && Number.isFinite(entity.y) && ['field','tame'].includes(activity)){
       fieldObserved({kind:activity==='tame'?'tame':'harvest',success:true,book:activity==='tame'?'creatures':'plants',
         id:specimen,source:'farm:'+(entity.farmKey||specimen),generation:entity.life??result.progress.lot,
+        ...(entity.wildSpecies?{...Scene.wildernessObservation(entity),memberId:entity.slot+'-'+entity.lifeGeneration}:{}),
         site:{space:entity.caveId?'cave:'+entity.caveId:'world',region:entity.r,x:entity.x,y:entity.y},date:new Date().toISOString(),
         quantity:result.progress.samples,food:result.progress.food||req.offeringName||req.key,outcome:activity==='tame'?'success':undefined});
     }
@@ -15966,7 +16044,7 @@
     drawQ();Scene.refresh();
   }
   function drawTameScene(el) {
-    const req=Q.nextFarm||Q.req, animal=Farm.animals[req.page.entity.species];
+    const req=Q.nextFarm||Q.req, animal=Farm.animals[req.page.entity.wildSpecies||req.page.entity.species];
     const state=req.practice?DockCatPractice.view(S,A.world,req.page,animal):FarmField.tameState(farmState(),S,req.page);
     const outcome=Q.tameOutcome;
     if(!state&&!outcome)return closeQ();
@@ -16051,6 +16129,12 @@
           return 'This teaching row has already changed.';
         result.message='Row '+Q.teachingRow+' watered. The soil is damp.'+(result.practice?' Unpaid practice complete.':'');
       }
+      if(result.tamed&&Q.req.page.entity.wildSpecies){
+        const member=Q.req.page.entity;
+        const respawnAt=now()+240000;
+        farmState().drops[member.lifeKey]={generation:member.lifeGeneration,respawnAt};
+        (S.combatLives||={})[member.lifeKey]={generation:member.lifeGeneration,respawnAt};
+      }
       commitWorkSql(Q.workDecision);
       creditFarmProgress(result,Q.req,Q);
       if(Q.req.page.view==='wild'&&result.progress){
@@ -16081,6 +16165,7 @@
       Object.assign(Q,historyBefore);
       return toast(committed);
     }
+    if(result.tamed&&Q.req.page.entity.wildSpecies)Scene.retireTamed(Q.req.page.entity);
     rememberSqlResult(Q,sql,verdict);
     if(Q.workDecision?.consumesArm)clearWorkSql();
     if(result.xp>0&&result.xpOwner===S.uid&&result.before?.ok)showExperience(result.before,progressionView(),result.xp,'profession');
@@ -16173,7 +16258,7 @@
     }
     return specs;
   }
-  function farmFieldEntities(region,site,ecologySite,wildlifeSite){
+  function farmFieldEntities(region,site,ecologySite,wildlifeSite,verges){
     if(!ready||!A||!S.path||S.tut<1||staleDevice()||document.hidden||!$('#title').hidden)return [];
     const calendar=ruralCalendar();
     if(wildlifeSite){
@@ -16192,7 +16277,7 @@
     const markChanged=()=>{changed=true;};
     const farm=farmState();
     const entities=lessonOats?FarmField.populateLessonOats(farm,site,markChanged):[];
-    if(allowField)entities.push(...FarmField.populate(farm,region,site,rnd,markChanged,ecologySite,{calendar,region,
+    if(allowField)entities.push(...FarmField.populate(farm,region,site,rnd,markChanged,ecologySite,{calendar,region,verges,
         fieldVisit:PilgrimageExpeditions.activeFieldVisit(calendarWorld().pilgrimage.expeditions,region===5?'taming':'vision'),
       forSpecies(species) {
         const sight=farm.sightings[species];
@@ -16453,7 +16538,7 @@
     farmsoothe:shopTameSoothe,
     farmleave:leaveTame,
     farmend:shopTameEnd,
-    combatbegin:d=>{if(d.id&&combatView())Combat.request(d.id);renderCombatUI(true);},
+    combatbegin:d=>{if(d.id==='wildtame')return offerToRoamingAnimal();if(d.id&&combatView())Combat.request(d.id);renderCombatUI(true);},
     combatback:()=>{stashFightDraft();if(combatView())Combat.cancel();renderCombatUI(true);fitPanel();},
     combatsql:()=>{if(!Combat.toggleSQL())toast('No action can be boosted right now.');renderCombatUI(true);},
     sqlfeedback: inspectCombatSql,
@@ -16679,13 +16764,14 @@
     return result;
   }
 
-  function fieldHarvestRunInput(entry) {
+  function fieldActivityInput(entry) {
     const owner = shopQuestionWorkspace;
     const mount = owner?.runMount;
-    if (!mount || owner.pageId !== 'field.harvest') return null;
+    const taming = entry.callerId === 'field.taming' && Q?.req?.op === 'offer';
+    if (!mount || owner.pageId !== entry.pageId || (!taming && owner.pageId !== 'field.harvest')) return null;
     const {slot, surface} = mount;
     const live = active => currentMenuEntry(active) && active.instanceId === entry.instanceId &&
-      shopQuestionWorkspace === owner && Q === owner.question && Q?.step === 'turn' &&
+      shopQuestionWorkspace === owner && Q === owner.question && (taming || Q?.step === 'turn') &&
       shopActivityContact(owner.vendor) && surface.isConnected && surface.parentElement === slot &&
       registeredHost.contains(slot) && !surface.closest('[hidden], [inert]');
     if (!live(entry)) return null;
@@ -16694,6 +16780,15 @@
       replayTouchControl(active, button) {
         if (!live(active) || !button?.isConnected || button.disabled ||
             button.closest('[hidden], [inert], [aria-disabled="true"]')) return false;
+        if (!surface.contains(button)) return false;
+        if (taming && Q.step !== 'turn') {
+          // WebKit sometimes supplies only a pointer pair. Use the menu's
+          // guarded single replay, never a second action on a native click.
+          if (button.dataset.a === 'qleave') return Q.step === 'result';
+          if (!['farmnext','farmsoothe','farmend'].includes(button.dataset.a)) return false;
+          const req = currentTame();
+          return !!req && button.dataset.stamp === TamingView.stamp(req);
+        }
         const editor = button.closest('.legacy-sql-workbench');
         return surface.contains(editor) && nativeWorkbenchBySlot.get(editor)?.run === button;
       }
@@ -16707,7 +16802,7 @@
       if (!button || currentHudSwitchControl(button, entry) !== button) return null;
       return { surface: button, identity: button, input: 'native' };
     }
-    if (entry.pageId === 'field.harvest') return fieldHarvestRunInput(entry);
+    if (entry.pageId === 'field.harvest' || entry.callerId === 'field.taming') return fieldActivityInput(entry);
     if (entry.pageId === 'bag.guide.map') {
       const model = registeredGuideAtlasFrames.get(entry.instanceId);
       if (!model?.root?.isConnected) return null;
@@ -20134,7 +20229,14 @@
         const rows = records.flatMap(([id, species]) => {
           const sealed = FieldJournal.sealed(S, bookId, id) && !kellIdentification(bookId, id);
           const label = sealed ? 'Missing page' : species.name;
-          if (search && !label.toLowerCase().includes(search)) return [];
+          if (search && !label.toLowerCase().includes(search)) {
+            if(bookId!=='creatures'||sealed)return [];
+            const facts=FieldJournal.knowledge(S,bookId,id), animal=WildernessSpecies.get(id);
+            const terms=[facts.rank,...facts.regions.map(r=>tName(r))];
+            if(facts.total&&animal)terms.push(animal.tierName,animal.habitat,animal.temperament,animal.social,animal.rating);
+            if(facts.tamed)terms.push('Tamed');
+            if(!terms.some(term=>term?.toLowerCase().includes(search)))return [];
+          }
           const reason = sealed ? 'Ask a traveler or explore the world.' : undefined;
           return [{ id, label, actionId: 'guide.open', enabled: !sealed, reason,
             note: reason ?? FieldJournal.knowledge(S, bookId, id).rank }];
@@ -20147,6 +20249,16 @@
       }
       const species = FieldJournal.species(bookId, entryId), info = FieldJournal.knowledge(S, bookId, entryId);
       const lines = [info.total ? info.rank + ' · ' + info.total : info.rank];
+      const profile=bookId==='creatures'&&WildernessSpecies.get(entryId);
+      if(profile&&info.total){
+        lines.push(profile.tierName+' · '+profile.temperament+' · '+profile.social);
+        if(info.firstSeen?.date)lines.push('First seen · '+tName(info.firstSeen.site.region)+' · '+info.firstSeen.date.slice(0,10));
+        if(info.seenRegions.length)lines.push('Seen in '+info.seenRegions.map(r=>tName(r)).join(', '));
+        if(info.largestGroup>1)lines.push('Largest group seen · '+info.largestGroup);
+        if(info.total>=2)lines.push('Active · '+profile.activity);
+        if(info.studied)lines.push(profile.habitat);
+        lines.push('Taming · '+profile.rating);
+      }
       if (info.status !== 'unrecorded' && species.habitat) lines.push(species.habitat);
       if (Number.isFinite(species.gate)) lines.push(
         { plants: 'Required Foraging', creatures: 'Required Animal Taming', fishing: 'Required Fishing' }[bookId] + ' ' + species.gate);
@@ -20181,29 +20293,28 @@
       const identification = kellIdentification(bookId, speciesId);
       if (identification) lines.push('Identified by Nell Vesper', ...KellArchive.facts(identification));
       const art = FieldGuideArt.illustration(bookId, speciesId);
-      const paintedMount = bookId === 'creatures' && art?.sprite === 's4';
-      const src = art?.image ?? (!paintedMount && art?.sprite ? Scene.farmPortrait(art.sprite) : null);
+      const src = art?.image;
       const label = species.name + ' illustration';
       const earlier = info.cells.filter(cell => cell.space === 'earlier-map' && cell.x < 768 && cell.y < 1152);
-      let image, history;
-      const workspace = src || paintedMount || identification || earlier.length ? { id: 'guide-detail-' + entry.instanceId,
+      let image, history, paper;
+      const workspace = src || identification || earlier.length ? { id: 'guide-detail-' + entry.instanceId,
         mount(slot) {
           const doc = slot.ownerDocument;
-          if (paintedMount && renderShopFeatureArt(slot, 'farm-mount-' + speciesId)) {
-            image = slot.lastElementChild;
-            image.removeAttribute('aria-hidden');
-            image.setAttribute('role', 'img');
-            image.setAttribute('aria-label', label);
-            image.style.display = 'block';
-            image.style.inlineSize = 'min(100%, 11.5rem)';
-            image.style.aspectRatio = MountArt.size.join(' / ');
-          } else if (src) {
+          if (src) {
             image = doc.createElement('img');
             image.src = src;
             image.alt = label;
             image.className = 'field-plate';
-            image.style.maxInlineSize = 'min(10rem, 28vh)';
-            slot.append(image);
+            if (bookId === 'creatures') {
+              paper = doc.createElement('figure');
+              paper.className = 'creature-paper';
+              image.classList.add('creature-study');
+              paper.append(image);
+              slot.append(paper);
+            } else {
+              image.style.maxInlineSize = 'min(10rem, 28vh)';
+              slot.append(image);
+            }
           }
           if (!image && identification) {
             image = KellArchive.sketch(speciesId.slice('fungus.'.length), doc);
@@ -20236,7 +20347,7 @@
             slot.append(history);
           }
         },
-        dispose() { image?.remove(); history?.remove(); }
+        dispose() { paper?.remove(); image?.remove(); history?.remove(); }
       } : undefined;
       return { title: species.name, detailIcon: species.icon, workspace, details: lines.join('\n'),
         dock: { actions: FieldJournal.sealed(S, bookId, entryId) ? [] :

@@ -93,6 +93,7 @@ module.exports = [
   ...require('./household.cjs'),
   ...require('./shore.cjs'),
   ...require('./grounds.cjs'),
+  ...require('./living-wilderness.cjs'),
   {name:'new-arrival', run:arrival, hosted:true, timeout:150000},
   practice('query-retry', exercise, {hosted:true}),
   practice('combat-miss', battle, {hosted:true}),

@@ -251,14 +251,18 @@
     return !barriers.has(Math.min(a,b)+':'+Math.max(a,b));
   }
 
-  function regionalGradeClear(m,x,y,nx,ny){
+  function regionalGradeClear(m,x,y,nx,ny,waterLevel=false){
     if(!regionalPartitionClear(m,x,y,nx,ny))return false;
     if(!m?.regionalGrade)return true;
     const i=Math.round(x)+Math.round(y)*m.w,j=Math.round(nx)+Math.round(ny)*m.w;
     if(i===j)return true;
     if(Math.round(x)!==Math.round(nx)&&Math.round(y)!==Math.round(ny))
-      return regionalGradeClear(m,x,y,nx,y)&&regionalGradeClear(m,nx,y,nx,ny)&&
-        regionalGradeClear(m,x,y,x,ny)&&regionalGradeClear(m,x,ny,nx,ny);
+      return regionalGradeClear(m,x,y,nx,y,waterLevel)&&regionalGradeClear(m,nx,y,nx,ny,waterLevel)&&
+        regionalGradeClear(m,x,y,x,ny,waterLevel)&&regionalGradeClear(m,x,ny,nx,ny,waterLevel);
+    if(waterLevel&&(m.steppedBridgeWater?.has(i)||m.steppedBridgeWater?.has(j))){
+      const wet=k=>m.t[k]===4&&!m.regionalWaterUnder?.has(k)||WaterLocomotion.channel(m,k);
+      return wet(i)&&wet(j);
+    }
     const lanes=m.regionalLanes,from=lanes.get(i),to=lanes.get(j);
     if(from&&from===to)return true;
     const difference=Math.abs(regionalCellGrade(m,x,y)-regionalCellGrade(m,nx,ny));

@@ -1,0 +1,107 @@
+{
+  "source": "Built-in ImageGen, 1254 px square. Original PNGs under generated_images/01a2a6cf-9de8-7632-ab00-f6ba703adf42. Cell bounds in pixels, right and bottom exclusive.",
+  "style": "Make a square scan of an ordinary working wildlife artist's sketchbook page on blank WHITE paper. Very loose, gestural, unfinished graphite pencil location sketches drawn quickly from life, like the rough pencil notebook of a highly skilled field observer trying to catch a fleeting movement. The subjects may move at any time. Deliberately stop EARLY, when the gesture is still alive. STRUCTURE OF EACH DRAWING: leave the pale exploratory scribble ovals for skull and ribcage, motion axes, visible false starts, ghost outlines extending beyond the silhouettes, stray lines traversing the forms, a few doubled or tripled freehand contours that confidently overshoot then correct themselves. Broken coarse dark 4B graphite strokes with light hairline flicks. Capture the weight and an expressive eye in a few bold decisive marks. Vanishing feet, barely indicated limbs, open gaps in the outlines; let the pencil trail off into nothing. A small knot of loose hatched shadow in just one place. Absolutely no detailed rendering of fur or feathers. The white space within an animal should be far greater than the marked space. COLOR: only a dab or two of translucent muted field watercolor applied hurriedly over the pencil in the single most characteristic spot of each subject, small rough-edged, irregular, going outside the pencil strokes, leaving at least 80% of the animal untouched raw paper. Black and grey sketch overwhelmingly dominant. Don't fill in the animals. No polish, no smooth gradients, no continuous clean outlines, no finished paintings, no realism rendering, no stickers, no icons, no typeset elements, absolutely no letters or writing, no frames nor grid lines. Different unscripted poses. \nCompose nine independent complete little gesture studies on a square white page, one centered in each ninth of an invisible 3 by 3 layout, with white paper space separating them. Keep each drawing inside its area, even the stray strokes. No extra studies, no environment, no shadows outside the page. ",
+  "sheets": [
+    {
+      "file": "exec-6f0f01fd-54f7-4eb5-9e65-7a3a3351794b.png",
+      "sha256": "a95a9fd6b474b53a4c83616eab34434c672347dc0cffaf450bc8f669515da145",
+      "cells": {
+        "b102": [0, 0, 416, 424],
+        "a2": [416, 0, 840, 439],
+        "a11": [840, 0, 1254, 424],
+        "a16": [0, 424, 416, 850],
+        "a14": [416, 439, 840, 850],
+        "a22": [840, 424, 1254, 850],
+        "a4": [0, 850, 416, 1254],
+        "a15": [416, 850, 840, 1254],
+        "a21": [840, 850, 1254, 1254]
+      }
+    },
+    {
+      "file": "exec-1c62c562-c613-4233-9598-d78ee4891443.png",
+      "sha256": "eb9bf13ac81c2a8ea7c7d43146949d87e0bcd8267b6a0d547da902cba2a3669d",
+      "cells": {
+        "pony": [0, 0, 418, 398],
+        "hart": [418, 0, 835, 398],
+        "ram": [835, 0, 1254, 398],
+        "courser": [0, 398, 418, 836],
+        "elk": [418, 398, 835, 836],
+        "glasshorn": [835, 398, 1254, 836],
+        "a6": [0, 836, 418, 1254],
+        "a7": [418, 836, 835, 1254],
+        "a28": [835, 836, 1254, 1254]
+      }
+    },
+    {
+      "file": "exec-0ae506a1-f9b3-4759-8389-3b22c70cffaf.png",
+      "sha256": "edb5337bd69c93829758eee8d88005e02ab588f20054069711caed1dda348790",
+      "cells": {
+        "a09": [0, 0, 418, 426],
+        "a10": [418, 0, 824, 426],
+        "a12": [824, 0, 1254, 426],
+        "a13": [0, 426, 418, 820],
+        "a23": [418, 426, 824, 820],
+        "a39": [824, 426, 1254, 820],
+        "a19": [0, 820, 418, 1254],
+        "a26": [418, 820, 824, 1254],
+        "a38": [824, 820, 1254, 1254]
+      }
+    },
+    {
+      "file": "exec-023d90a7-deb3-4413-8bb0-49bfc948b576.png",
+      "sha256": "ee730c8377ba5a19338c6781f4e78bb35b4f99d9773219697167d163fd54753a",
+      "cells": {
+        "a18": [0, 0, 430, 399],
+        "a20": [430, 0, 810, 401],
+        "a24": [810, 0, 1254, 399],
+        "a33": [0, 399, 430, 826],
+        "a34": [430, 399, 810, 826],
+        "a36": [810, 399, 1254, 826],
+        "a37": [0, 826, 430, 1254],
+        "a40": [430, 826, 810, 1254],
+        "a1": [810, 826, 1254, 1254]
+      }
+    },
+    {
+      "file": "exec-6f961af3-7f21-4755-8962-d1202b2f4f43.png",
+      "sha256": "939e0601b5cbc77c0803f2684387d489a2f5f19dbb0c22d97214fa7f2a38665a",
+      "cells": {
+        "a25": [0, 0, 415, 404],
+        "a27": [415, 0, 790, 404],
+        "a29": [790, 0, 1254, 404],
+        "a30": [0, 404, 415, 844],
+        "a31": [415, 404, 834, 844],
+        "a32": [834, 404, 1254, 844],
+        "marsh-boar": [0, 844, 415, 1254],
+        "terrace-fox": [415, 844, 845, 1254],
+        "a3": [845, 844, 1254, 1254]
+      }
+    },
+    {
+      "file": "exec-2f0571e2-3f4c-4aa1-8174-9e36f7ea5976.png",
+      "sha256": "4626978188b0a893c1acbd408dfaa30dfdda04417d8a41156a5712181e157453",
+      "cells": {
+        "a5": [0, 0, 428, 435],
+        "b101": [411, 107, 815, 422],
+        "b103": [813, 0, 1254, 442],
+        "b202": [0, 442, 412, 785],
+        "b203": [412, 442, 785, 785],
+        "b204": [785, 442, 1254, 785],
+        "b205": [0, 785, 390, 1254],
+        "b302": [390, 785, 834, 1254],
+        "b303": [834, 785, 1254, 1254]
+      }
+    },
+    {
+      "file": "exec-1fae037e-81af-4742-b72f-b6addc472751.png",
+      "sha256": "fd658d6ddca8796bb861c80ca2820ed3093b847b3cd5b1954e59289339ba0296",
+      "cells": {
+        "b403": [0, 0, 428, 407],
+        "b502": [428, 0, 830, 407],
+        "b503": [830, 0, 1254, 407],
+        "b504": [0, 407, 428, 810],
+        "b801": [428, 407, 830, 810]
+      }
+    }
+  ]
+}

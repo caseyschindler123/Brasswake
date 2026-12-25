@@ -376,11 +376,19 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 Use the three leather covers in `art/profession-books/` as the actual guide controls. Keep the title readable separately. The tackle illustrations and additional catch plates live under `art/fishing/`, and the two workshop sets in `art/workshop/` distinguish the three tiers. The worn pole retains the existing character rig and cast poses. These menu and catalog additions leave character coordinates unchanged. See the [profession review](plans/2026-12-14-profession-containers.md#art-and-review).
 
+## Creature field studies
+
+**Planned locally for [Living Wilderness](plans/2026-12-23-living-wilderness.md).** A trained observer working quickly leaves open contours, construction circles and corrections visible. Put a few dark strokes around characteristic features and leave most of the paper bare. Use a small wash of a characteristic color such as the drake’s green head. Avoid polished, fully colored plates, traced sprites and monochrome filters. Use the same study on discovery and in the guide. Keep portraits used in care, riding and the field separate.
+
+The [source receipt](../../arttools/creature_sketches.json) identifies seven built-in ImageGen sheets and crops. To rebuild, place sharp 0.34.5 on NODE_PATH and run `node arttools/creature_sketches.cjs <original-folder>` from the repository root. The original PNGs remain in the local generated image archive. [The packer](../../arttools/creature_sketches.cjs) checks their hashes and the journal roster before writing 432 px WebP files. Review the assembled studies at discovery and page sizes. Preserve the palette of each animal, including the two horse breeds.
+
 ## Decision log
 
 - 2026-12-23 · Planned Pilgrimage release. Build [eight outdoor venues](plans/pilgrimage/TOWNS.md) with the scene projection, local surface textures, regional colours, tiered stands and a visible entry aisle. Inspect rail alignment, sightlines, crowd depth, cloth movement and the raster budget at phone and desktop play scale.
 
 - 2026-12-23 · Planned Pilgrimage artwork. Casey chose the undiscovered original for the home-screen icon. Keep the journal and final design out of all public art. Use `game/art/app/seal.png` as the square opaque master, resized to 180, 192 and 512 pixels. For the 512 maskable icon use a centred 440-pixel copy with 36 pixels of extended edge on each side. The earlier book generator is for the prior release only. Verify installed masks after handoff.
+
+- **2026-12-24 · Planned locally.** Replace the painted game frames on 59 creature pages with individual loose pencil studies with restrained color. Casey found the first fully rendered color pass too perfect. Keep the lighter linework and review small sizes in the combined build.
 
 - 2026-12-23 · [Movement and audio](RELEASE_HISTORY.md#movement-and-audio). Casey approved the movement clips. Preserve the on-foot scale reference for riders and swimmers.
 

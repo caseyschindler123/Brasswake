@@ -18,8 +18,21 @@ const FieldJournal = (() => {
       habitat:tier>=2?'Cast beyond the bank.':'Try a cast near the bank.'}
   ])));
   const catalogs = {creatures:farm.animals, plants:Object.fromEntries(Object.entries(farm.crops).map(([id,crop])=>['plant.'+id,crop])), fishing:fish};
+  let wilderness;
+  // Guide registration must not enroll a wild species in the household spawn tables.
+  function installWilderness(catalog) {
+    wilderness=catalog;
+    const creatures={...farm.animals};
+    for(const row of Object.values(catalog.species)){
+      if(!row.ready||!key(row.id)||(!row.surface&&!Object.hasOwn(farm.animals,row.id)))continue;
+      const rarity=row.tier>=5?3:row.tier>=3?2:row.tier>=2?1:0;
+      creatures[row.id]={...row,region:row.regions[0],rarity,...farm.animals[row.id]};
+    }
+    catalogs.creatures=creatures;
+  }
   function speciesId(book,id) {
     if(typeof id!=='string')return id;
+    if(book==='creatures'&&wilderness)return wilderness.canonical(id)??id;
     if(book==='plants'&&Object.hasOwn(farm.crops,id))return 'plant.'+id;
     return /^(fish|fungus|plant)-/.test(id)?id.replace('-','.'):id;
   }
@@ -76,6 +89,20 @@ const FieldJournal = (() => {
   const object = value => !!value && typeof value==='object' && !Array.isArray(value);
   const whole = value => Number.isSafeInteger(value) && value>=0;
   const positive = value => whole(value) && value>0;
+  const maxVisibleGroup=64;
+  const memberKey=value=>whole(value)||key(value)&&value.length<=40;
+  function wildSource(id,groupId) {
+    const row=typeof id==='string'&&wilderness?.get(id);
+    if(!row?.ready||!row.surface||!key(groupId))return null;
+    const source='wild:'+row.id+':'+groupId;
+    return key(source)?source:null;
+  }
+  function wildEvent(book,id,e) {
+    const prefix='wild:'+id+':';
+    return book==='creatures'&&['seen','tame'].includes(e.kind)&&e.source.startsWith(prefix)&&
+      wildSource(id,e.source.slice(prefix.length))===e.source&&
+      (e.kind!=='tame'||e.memberId===undefined||memberKey(e.memberId));
+  }
   const normalized = new WeakSet();
   const originalGrid = '768x1152';
   const activeGrid = () => typeof Geography==='undefined' ? originalGrid : Geography.size.join('x');
@@ -84,7 +111,7 @@ const FieldJournal = (() => {
   function seenSource(source) {
     if(typeof source!=='string'||!source.startsWith('farm:'))return false;
     const slot=source.slice(5);
-    return slot==='dock-cat'||slot==='1:reid-oats'||Object.hasOwn(farm.animals,slot)||
+    return /^verge:[1-8]:[0-9]{1,4}:[0-9]{1,4}$/.test(slot)||slot==='dock-cat'||slot==='1:reid-oats'||Object.hasOwn(farm.animals,slot)||
       /^ecology:[phclbivfkrqwdao]:legend:(fungus|plant)-[a-z-]+$/.test(slot)||
       /^[1-8]:[0-5]$/.test(slot)||/^ecology:[phclbivfkrqwdao]:(fungus|plant):[01]$/.test(slot);
   }
@@ -104,6 +131,16 @@ const FieldJournal = (() => {
         !key(e.source)||!whole(e.generation))return null;
     const {space,region,x,y}=e.site;
     const row={kind:e.kind,source:e.source,generation:e.generation,site:{space,region,x,y}};
+    if(e.source.startsWith('wild:')){
+      if(e.kind==='tame'&&memberKey(e.memberId))row.memberId=e.memberId;
+      if(e.kind==='seen'){
+        row.groupSize=positive(e.groupSize)&&e.groupSize<=maxVisibleGroup?e.groupSize:1;
+        for(const k of ['activity','habitat']){
+          const value=cleanText(e[k]);
+          if(value)row[k]=value;
+        }
+      }
+    }
     for(const k of ['date','castId','pole','lure','bait','access','bodyId','food','outcome']){
       const value=cleanText(e[k]);
       if(value)row[k]=value;
@@ -116,6 +153,24 @@ const FieldJournal = (() => {
     if(!e||!key(e.source)||!positive(e.region)||e.region>8)return null;
     return {source:e.source,region:e.region,speaker:cleanText(e.speaker),clue:cleanText(e.clue),date:cleanText(e.date)};
   }
+  const studyGoals={observed:2,studied:3,expert:5,scarce:3};
+  function creatureStudy(id,total,events,cells) {
+    const seenRegions=new Set(cells.filter(c=>c.space==='world').map(c=>c.region));
+    const activities=new Set();
+    let largestGroup=total?1:0;
+    for(const e of events){
+      if(e.site.space==='world')seenRegions.add(e.site.region);
+      if(e.kind!=='seen')continue;
+      if(e.activity)activities.add(e.activity);
+      largestGroup=Math.max(largestGroup,e.groupSize||1);
+    }
+    const studied=total>=studyGoals.studied;
+    const scarce=wilderness?.get(id)?.tier>=studyGoals.scarce;
+    const expertAt=activities.size<2?studyGoals.expert:scarce?studyGoals.studied:studyGoals.expert-1;
+    const rank=total>=expertAt?'Expert knowledge':studied?'Well studied':
+      total>=studyGoals.observed?'Observed':null;
+    return {seenRegions:[...seenRegions],firstSeen:events[0]??null,largestGroup,studied,...(rank?{rank}:{})};
+  }
   function knowledge(slot,book,id) {
     id=speciesId(book,id);
     const info=page(slot,book,id);
@@ -125,6 +180,7 @@ const FieldJournal = (() => {
     const firsthand=info.total-info.historical;
     const rank=firsthand>=3?'Well studied':info.total?'Discovered':info.reports.length?'Reported':'Undiscovered';
     return {...info,rank,events,notes,regions:[...regions],confidence:Math.min(3,firsthand+info.reports.length),
+      ...(book==='creatures'?creatureStudy(id,firsthand,events,info.cells):{}),
       gathered:events.reduce((n,e)=>n+(e.kind==='harvest'?e.quantity||0:0),0),
       tamed:events.filter(e=>e.kind==='tame').length};
   }
@@ -162,7 +218,8 @@ const FieldJournal = (() => {
         const reports=Array.isArray(entry.reports)?[...new Set(entry.reports.filter(key))].slice(0,24):[];
         journal.pages[book+':'+speciesId(book,id)]={reports,cells,total:whole(entry.total)?entry.total:0,
           notes:(Array.isArray(entry.notes)?entry.notes:[]).map(note).filter(n=>n&&reports.includes(n.source)).slice(0,24),
-          events:(Array.isArray(entry.events)?entry.events:[]).map(encounter).filter(Boolean).map(e=>{
+          events:(Array.isArray(entry.events)?entry.events:[]).map(encounter)
+            .filter(e=>e&&(!e.source.startsWith('wild:')||wildEvent(book,speciesId(book,id),e))).map(e=>{
             if(oldSurface&&e.site.space==='world')e.site.space='earlier-map';
             return e;
           })};
@@ -195,6 +252,28 @@ const FieldJournal = (() => {
     return {status:total?'confirmed':p?.reports?.length?'reported':'unrecorded',
       total,historical,reports:p?.reports?.slice()||[],cells:Object.values(p?.cells||{})};
   }
+  // Each moving group keeps the same source while its members split and rejoin.
+  // Reconstruct the latest life from dated evidence so new species don't need a
+  // second, ever-growing set of saved cursors alongside the map markers.
+  const groupIndexes = new WeakMap();
+  function indexGroup(groups,e) {
+    let group=groups.get(e.source);
+    if(group&&group.generation>e.generation)return;
+    if(!group||group.generation<e.generation){
+      group={generation:e.generation,tamed:new Set()};
+      groups.set(e.source,group);
+    }
+    if(e.kind==='seen')group.sighting=e;
+    if(e.kind==='tame')group.tamed.add(String(e.memberId??''));
+  }
+  function groupsOn(entry) {
+    if(!groupIndexes.has(entry)){
+      const groups=new Map();
+      for(const e of entry.events||[])if(e.source.startsWith('wild:'))indexGroup(groups,e);
+      groupIndexes.set(entry,groups);
+    }
+    return groupIndexes.get(entry);
+  }
   function record(slot,event) {
     const {kind,book,source,generation,site}=event;
     const id=speciesId(book,event.id);
@@ -202,14 +281,29 @@ const FieldJournal = (() => {
     if(!species(book,id)||!key(source)||!['report',...(book==='fishing'?['landed']:['seen',book==='plants'?'harvest':'tame'])].includes(kind))return unchanged;
     const report=kind==='report';
     if(kind==='harvest'&&!positive(event.quantity)||kind==='tame'&&event.success!==true)return unchanged;
-    if(!report&&(!whole(generation)||!siteValid(site)||kind==='seen'&&!seenSource(source)))return unchanged;
+    const wild=source.startsWith('wild:');
+    if(wild&&!wildEvent(book,id,event))return unchanged;
+    if(!report&&(!whole(generation)||!siteValid(site)||kind==='seen'&&!wild&&!seenSource(source)))return unchanged;
     const code=book+':'+id;
     const journal=baseline(slot);
     // Fishing supplies one persisted sequence per character across all grounds.
     const cursor=kind==='landed'?'landed':kind+':'+source;
     const previous=journal.pages[code];
     if(report&&(previous?.reports?.includes(source)||previous?.reports?.length>=24))return unchanged;
-    if(!report&&generation<=(journal.sources[cursor]??-1))return unchanged;
+    const group=wild&&previous?groupsOn(previous).get(source):null;
+    if(group&&generation<group.generation)return unchanged;
+    const sameLife=group?.generation===generation&&wild;
+    if(sameLife){
+      if(kind==='seen'){
+        const old=group.sighting;
+        if(!old||!positive(event.groupSize)||event.groupSize>maxVisibleGroup||
+           event.groupSize<=old.groupSize)return unchanged;
+        old.groupSize=event.groupSize;
+        return {changed:true,firstConfirmation:false};
+      }
+      if(group.tamed.has(String(event.memberId??'')))return unchanged;
+    }
+    if(!report&&!wild&&generation<=(journal.sources[cursor]??-1))return unchanged;
     const firstConfirmation=!report&&!page(slot,book,id).total;
     const target=journal.pages[code] ||= {reports:[],cells:{},total:0};
     if(report){
@@ -219,10 +313,11 @@ const FieldJournal = (() => {
     }else{
       const eventRow=encounter(event);
       if(!eventRow.date)eventRow.date=new Date().toISOString().slice(0,10);
+      if(wild)indexGroup(groupsOn(target),eventRow);
+      else journal.sources[cursor]=generation;
       (target.events??=[]).push(eventRow);
-      journal.sources[cursor]=generation;
       // A harvest or tame following the same sighting adds details, not another sighting.
-      if((kind==='harvest'||kind==='tame')&&journal.sources['seen:'+source]===generation)
+      if(sameLife||(kind==='harvest'||kind==='tame')&&journal.sources['seen:'+source]===generation)
         return {changed:true,firstConfirmation};
       target.total++;
       const x=Math.floor(site.x/24)*24,y=Math.floor(site.y/24)*24;
@@ -312,6 +407,6 @@ const FieldJournal = (() => {
     // Mid water selects rare fish even when fishing skill makes deep-channel treasure eligible.
     return {water,cast:content.CASTS[entry.gate?1:0].n,gate:entry.gate};
   }
-  return {books,price,dockCat,fishId,species,speciesId,entries,installEcology,installFishing,owned,buy,baseline,page,knowledge,sealed,record,hints,fishingClue,leaf,leaves,dropLeaf,collectLeaf,readLeaf,canOpen};
+  return {books,price,dockCat,fishId,species,speciesId,entries,installEcology,installFishing,installWilderness,wildSource,owned,buy,baseline,page,knowledge,sealed,record,hints,fishingClue,leaf,leaves,dropLeaf,collectLeaf,readLeaf,canOpen};
 })();
 if(typeof module!=='undefined')module.exports=FieldJournal;

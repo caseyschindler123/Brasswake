@@ -322,6 +322,9 @@ const CombatController = (() => {
         action.decision=decisionFor(action,{voluntaryOnly:true,armed:true});
       if(h.fight()?.live)h.retire();
       if(action.decision?.prompt){
+        // A required draw keeps its original receipt and draft. Boost is a
+        // choice on this opening, separate from the persisted draw.
+        action.boostedBasic=askBoost;
         pending=action.decision.required?action:null;
         if(pending&&!state().combatSequenceCue)h.sequenceCue?.();
         if(!openQuestion(action)){stopRepeating();return false;}
@@ -540,19 +543,26 @@ const CombatController = (() => {
       if(d.target==='enemy'&&claimReason(e)){f.round--;f.st='prompt';h.message(claimReason(e));return;}
       const auto=f.origin==='automatic';
       const assistTier=tierOf(f);
+      const answeredBoost=!auto&&f.boostedBasic&&res?.ok;
       const independent=!!res?.ok&&!assistTier&&!f.hint&&!f.shown&&!f.fixed&&!f.readinessHelp&&!f.syntaxError&&!f.task?.newTeaching;
+      // Older saved prompts can carry a hint or revealed answer without an
+      // Assist tier. The opening strike receives the same power as its four successors.
+      if(answeredBoost)f.queryPower=1;
       const es=e&&enemy(e),q=f.optionalSupport?1:f.queryPower||0,gains=[];
       const supportPower=q*(1+(independent?f.supportBoost||0:0)/100);
       const gradeQuality=res?.quality??0;
       const quality=auto?1:basic(d)&&assistTier?gradeQuality:f.shown?0:gradeQuality*(f.hint?.6:1);
       if(f.decision?.reason==='voluntary'){
         f.committed=true;settleDecision(f);
-        if(independent){
+        // Voluntary checks do not pay for an immediate strike. A correct
+        // answer covers the next five, even after help or syntax repair.
+        if(res?.ok){
           sequenceReview=f.sqlReview?.task===f.task?f.sqlReview:null;
-          LiveCombat.fillSequence(sequence,f.decision.bonusPercent);
-        }
-        else sequence.retry=LiveCombat.BASIC_COMMITMENTS;
-        f.pline=independent?'Five attacks get +'+f.decision.bonusPercent+'% damage.':'Retry in 5 attacks.';
+          LiveCombat.fillSequence(sequence,independent?f.decision.bonusPercent:0);
+        } else repeating=false;
+        if(!independent)sequence.retry=LiveCombat.BASIC_COMMITMENTS;
+        f.pline=independent?'Five attacks get +'+f.decision.bonusPercent+'% damage.':
+          res?.ok?'Five attacks at normal damage.':'Retry in 5 attacks.';
         f.st='after';f.busy=false;resetQuestions();
         h.finish(f.pline,gains);h.save();h.changed();return;
       }
@@ -565,7 +575,7 @@ const CombatController = (() => {
         // Keep the settled answer available on the last automatic hit, even
         // after the fifth pip is consumed. Never save it in the next question.
         if(auto && sequence.pips)f.sequenceReview=sequenceReview;
-        if(!auto)sequenceReview=res?.ok && (independent||assistTier) && f.sqlReview?.task===f.task ? f.sqlReview : null;
+        if(!auto)sequenceReview=res?.ok && (independent||assistTier||answeredBoost) && f.sqlReview?.task===f.task ? f.sqlReview : null;
       }
       if(f.guidedGull){
         if(!auto&&(independent||res?.ok&&assistTier))LiveCombat.fillSequence(sequence,0,assistTier);
@@ -574,8 +584,11 @@ const CombatController = (() => {
         rememberSequence();
         repeating=sequence.pips>0;
       }else if(basic(d)&&(auto||f.decision)){
-        if(!auto&&(independent||res?.ok&&assistTier))LiveCombat.fillSequence(sequence,f.decision.bonusPercent,assistTier);
-        f.attackAssistTier=auto?tierOf(sequence):assistTier;
+        // Required openings spend the first pip through the normal strike
+        // and recovery path. Help forfeits only the bonus on an armed check.
+        if(answeredBoost)LiveCombat.fillSequence(sequence,independent?f.decision.bonusPercent:0);
+        else if(!auto&&(independent||res?.ok&&assistTier))LiveCombat.fillSequence(sequence,f.decision.bonusPercent,assistTier);
+        f.attackAssistTier=auto?tierOf(sequence):answeredBoost?0:assistTier;
         f.damageBonusPct=LiveCombat.commitBasic(sequence);
         rememberSequence();
         pending=null;

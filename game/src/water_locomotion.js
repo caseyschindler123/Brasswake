@@ -8,10 +8,16 @@ const WaterLocomotion = (() => {
     return ice === 'stable' || ice === 'hole';
   }
 
-  function mode(surface, mounted) {
+  // Only the wet part of a fixed high bridge has a second travel level.
+  function channel(map,i) {
+    return !!map.steppedBridgeWater?.has(i) && !map.boatObstacles?.has(i) &&
+      !map.waterSupportCells?.has(i) && !map.waterRockCells?.has(i) && !map.o[i];
+  }
+
+  function mode(surface, mounted, belowDeck=false) {
     if (!surface) return 'walk';
     if (surface.kind === 'lava') return 'blocked';
-    if (surface.deck || surface.ice === 'stable' || surface.depth === 'dry') return 'walk';
+    if ((surface.deck && !belowDeck) || surface.ice === 'stable' || surface.depth === 'dry') return 'walk';
     if (surface.depth === 'shallow') return 'wade';
     if (!mounted) return 'swim';
     if (surface.hazard || surface.kind === 'mouth') return 'blocked';
@@ -67,6 +73,6 @@ const WaterLocomotion = (() => {
     return [ux * forward + uy * lateral + flow.x, uy * forward - ux * lateral + flow.y];
   }
 
-  return { hasQueries, sample, current, hullIceBlocked, mode, immersion, duration, spend, crossingFraction, steer };
+  return { hasQueries, sample, current, hullIceBlocked, channel, mode, immersion, duration, spend, crossingFraction, steer };
 })();
 if (typeof module !== 'undefined') module.exports = WaterLocomotion;

@@ -1,0 +1,446 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {account, key} = require('../continuity/data.cjs');
+const {controls, scene, checkpoint} = require('./player.cjs');
+
+// Seed prerequisite inventory once in the runner's disposable context. After
+// that every load (including reload) must read what play actually saved.
+async function traveler(ctx) {
+  const {page,url} = ctx;
+  const origin = new URL(url).origin;
+  assert.equal(new URL(url).hostname,'localhost');
+  const seed = account(), home = seed.worlds[0], owner = home.slots[0];
+  home.farm = {v:1,books:{creatures:true},stable:{capacity:1,animals:{}}};
+  owner.food = {fish:2};
+  owner.professionInventory = {v:1,owner:owner.uid,worldId:0,revision:0,deathSerial:0,
+    kits:{taming:{tier:1}},tools:{},supplies:{}};
+  await page.addInitScript(({key,origin,seed})=>{
+    if (window!==top || location.origin!==origin || sessionStorage.getItem('wild-visitor')) return;
+    if (localStorage.length) throw Error('Wildlife requires a fresh synthetic origin');
+    localStorage.setItem(key,JSON.stringify(seed));
+    sessionStorage.setItem('wild-visitor','1');
+  },{key,origin,seed});
+  await page.goto(url,{waitUntil:'domcontentloaded'});
+  const {use} = controls(ctx);
+  async function enter(){
+    await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
+    await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
+    await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
+    await page.waitForFunction(()=>Scene.debug().viewSettled);
+    await scene(page);
+    assert.deepEqual(await page.evaluate(()=>[__bw.A.world,__bw.S.uid]),[0,'c90000']);
+  }
+  await enter();
+  return enter;
+}
+
+// Target a calm, unclaimed bird on its own generated quay. Only place the
+// traveler. Do not manufacture a sighting, select a target or freeze any actors.
+function approachGull() {
+  const {world} = Scene.debug();
+  for (const e of world.ents) {
+    if (e.kind!=='mon'||!e.terr?.starterGulls||e.dead||e.dying!=null||
+        e.npcHunter||e.tx!=null||e.inst.tpl!=='b102') continue;
+    for (const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0]]) {
+      const x=e.x+dx,y=e.y+dy,i=y*world.w+x;
+      if (!world.seen[i]||world.solid[i]||world.occ.has(i)||world.t[i]===4) continue;
+      Scene.hop(x,y);
+      if (Scene.sight(e)&&Scene.farmOfferReach(e))
+        return {member:e.lifeKey,source:Scene.wildernessObservation(e).source};
+    }
+  }
+  throw Error('No calm Harbor Gull beside a passable quay tile');
+}
+
+async function savedStudy(page,source) {
+  return page.evaluate(({key,source})=>{
+    const record=JSON.parse(localStorage.getItem(key));
+    const w=record.worlds[record.world],s=w.slots[w.cur],f=w.farm;
+    const study=s.fieldJournal?.pages['creatures:b102'];
+    const group=study?.events.filter(e=>e.source===source) || [];
+    return {
+      owner:s.uid,fish:s.food?.fish,observations:study?.total,
+      events:group.map(e=>e.kind),birds:Object.values(f.stable.animals).map(a=>[a.species,a.earned.owner]),
+      other:w.slots[4].fieldJournal?.pages['creatures:b102']?.total||0,
+      otherWorld:record.worlds[1].slots[0].fieldJournal?.pages['creatures:b102']?.total||0
+    };
+  },{key,source});
+}
+
+// Compose an answer from the actual First Circle field directions. A change
+// that asks about the wrong species or a different exercise must fail here.
+async function answer(ctx) {
+  const {page}=ctx;
+  const {use}=controls(ctx);
+  const ask=page.locator('#enc .taming-query-lead .ask:visible');
+  await ask.waitFor();
+  const words=(await ask.innerText()).replaceAll('’',"'").replaceAll('‘',"'").replace(/\s+/g,' ');
+  const task=words.match(/animal\s*=\s*'Harbor Gull' AND watch >= (\d+)\. Return (sign, site|site, visits|activity, watch) from wildlife_signs/i);
+  assert.ok(task,'Unexpected gull field exercise: '+words);
+  const editor=page.getByRole('textbox',{name:'SQL query'});
+  await editor.fill("SELECT "+task[2]+" FROM wildlife_signs WHERE animal = 'Harbor Gull' AND watch >= "+task[1]);
+  await use(page.locator('#enc button[data-fn="run"]:visible'));
+}
+
+async function sketchTame(ctx) {
+  const {page,log}=ctx;
+  const {use,see}=controls(ctx);
+  const enter=await traveler(ctx);
+  assert.equal(await page.evaluate(()=>__bw.S.fieldJournal?.pages['creatures:b102']?.total||0),0,
+    'Remote gull should not be recorded before reaching the quay');
+  const target=await page.evaluate(approachGull);
+  log('Generated encounter '+JSON.stringify(target));
+  const card=page.locator('button.wildlife-sketch').filter({hasText:'Harbor Gull'});
+  await card.waitFor();
+  assert.match(await card.textContent(),/New creature.*Open field sketch/);
+  await use(card);
+  const detail='[data-menu-page="bag.guide.entry"]:visible';
+  await see(detail,/Discovered\s*·\s*1/);
+  await see(detail,/Taming\s*·\s*Beginner/);
+  const sketch=page.locator(detail+' figure.creature-paper img[alt="Harbor Gull illustration"]');
+  await sketch.waitFor();
+  assert.match(await sketch.getAttribute('src'),/creature-sketches\/b102\.webp$/);
+  assert.ok(await sketch.evaluate(async node=>{
+    await node.decode();
+    return node.naturalWidth>0 && node.naturalHeight>0;
+  }));
+  await sketch.scrollIntoViewIfNeeded();
+  await checkpoint(ctx,'harbor-gull-sketch');
+  assert.deepEqual(await savedStudy(page,target.source),{owner:'c90000',fish:2,observations:1,
+    events:['seen'],birds:[],other:0,otherWorld:0});
+  await use(page.locator(detail).getByRole('button',{name:'Close',exact:true}));
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  // Different flock members can share a name. Match the live label's screen
+  // anchor, since ordinary surface animals may have no DOM creature ID.
+  const match=await page.waitForFunction(member=>{
+    const label=Scene.debug().labels.find(t=>t.plate&&t.e.lifeKey===member);
+    if(!label)return null;
+    return Array.from(document.querySelectorAll('button.creature-plate')).find(b=>
+      parseFloat(b.style.left)===label.x&&parseFloat(b.style.top)===label.y+13)||null;
+  },target.member);
+  const plate=match.asElement();
+  assert.match(await plate.getAttribute('aria-label'),/Harbor Gull/);
+  await use(plate);
+  await match.dispose();
+  await see('#combat-target',/Harbor Gull/);
+  await checkpoint(ctx,'harbor-gull-quay');
+  await use(page.locator('#combat-context').getByRole('button',{name:'Tame',exact:true}));
+  await use(page.getByRole('button',{name:/^Offer Fish\b/i}));
+  const next=page.locator('#enc button[data-a="farmnext"]:visible');
+  for (const [i,percent] of [34,68,100].entries()){
+    // The newly opened food panel lays out the habitat artwork before
+    // accepting touch. Read the visible state after the illustration loads.
+    await next.waitFor();
+    await page.waitForFunction(()=>[...document.querySelectorAll('#enc .taming-card img')].every(img=>img.complete));
+    await page.locator('.sql-scroll-opening, .sql-scroll-motion').first().waitFor({state:'hidden'});
+    if(ctx.profile.startsWith('phone'))await checkpoint(ctx,'offer-'+i);
+    log('Offering '+(i+1)+' at '+await next.getAttribute('data-stamp'));
+    await use(next);
+    await answer(ctx);
+    await see('#enc .taming-meter.tamed',new RegExp(percent+'%'));
+    const state=await savedStudy(page,target.source);
+    assert.equal(state.fish,1,'Only the first submission spends fish');
+    assert.equal(state.birds.length,i===2?1:0);
+    assert.equal(state.observations,1);
+  }
+  await see('#enc',/Harbor Gull is tamed and has a place in your stable/);
+  await checkpoint(ctx,'harbor-gull-stable');
+  await use(page.locator('#enc button[data-a="qleave"]:visible'));
+  const expected={owner:'c90000',fish:1,observations:1,events:['seen','tame'],
+    birds:[['b102','c90000']],other:0,otherWorld:0};
+  assert.deepEqual(await savedStudy(page,target.source),expected);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await enter();
+  await page.waitForFunction(source=>Scene.debug().world.ents.some(e=>
+    e.terr?.starterGulls&&!e.dead&&Scene.sight(e)&&e.rendered&&
+    Scene.wildernessObservation(e)?.source===source),target.source);
+  assert.deepEqual(await savedStudy(page,target.source),expected);
+  assert.deepEqual(await page.evaluate(member=>{
+    const {S,A}=__bw, farm=A.worlds[A.world].farm;
+    const info=FieldJournal.knowledge(S,'creatures','b102');
+    return [info.total,info.tamed,Object.keys(farm.stable.animals).length,
+      Boolean(farm.sightings['wild:b102']),Scene.debug().world.ents.some(e=>!e.dead&&e.lifeKey===member)];
+  },target.member),[1,1,1,false,false]);
+  assert.equal(await card.count(),0);
+  log('Gull sighting, one serving, three SQL submissions and single stable transfer survived reload');
+}
+
+// Fix the lane using the generated bridge's wet footprint, then establish a
+// genuine swimming approach with the same footing reader as a returning save.
+function launchSwimmer() {
+  const {world:m}=Scene.debug();
+  // Sample the actual wet footprint in both directions. Harbour has
+  // shallow lips. Require a clear connected channel and retain the deck.
+  const spans=m.raisedBridges.filter(b=>b.bridgeTreads&&!b.moving);
+  if(spans.length!==18)throw Error('Fixed bridge inventory changed: '+spans.length);
+  const survey=[];
+  for(const b of spans){
+    const across=b.knots[0][1]===b.knots[1][1];
+    const stride=across?m.w:1;
+    const cells=new Set(b.steps.filter(([,z,wet])=>wet).map(([i])=>i));
+    const lanes=[];
+    for(const i of cells){
+      if(cells.has(i-stride))continue;
+      const line=Array.from({length:b.width+2},(_,n)=>i+stride*(n-1));
+      const pass=line.every((j,n)=>{
+        const s=WaterLocomotion.sample(m,j%m.w,Math.floor(j/m.w),{});
+        const deck=n!==0&&n!==line.length-1;
+        return !!s.deck===deck&&s.ice==='open'&&s.kind!=='lava'&&
+          ['swim','wade'].includes(WaterLocomotion.mode(s,false,deck))&&
+          (deck?cells.has(j)&&WaterLocomotion.channel(m,j)&&WaterLocomotion.mode(s,false)==='walk':
+            m.t[j]===4&&!m.o[j]);
+      });
+      if(pass)lanes.push(line);
+    }
+    if(!lanes.length)throw Error('No open channel under '+b.name);
+    survey.push([b.name,lanes.length]);
+  }
+  const bridge=m.raisedBridges.find(b=>b.name==='North street bridge');
+  if(!bridge?.bridgeTreads||bridge.moving)throw Error('Expected a fixed North street span');
+  const y=Math.min(...bridge.steps.map(([i])=>Math.floor(i/m.w)));
+  const lanes=bridge.steps.filter(([i,,wet])=>wet&&Math.floor(i/m.w)===y).map(([i])=>i%m.w);
+  const centre=(Math.min(...lanes)+Math.max(...lanes))/2;
+  const right=lanes.sort((a,b)=>Math.abs(a-centre)-Math.abs(b-centre)).find(x=>{
+    for(let off=-1;off<=bridge.width;off++){
+      const i=(y+off)*m.w+x,deck=off>=0&&off<bridge.width;
+      const data=WaterLocomotion.sample(m,x,y+off,{});
+      if(deck!==!!data.deck||data.depth!=='deep'||data.ice!=='open')return false;
+      if(deck?!WaterLocomotion.channel(m,i):m.t[i]!==4)return false;
+      if(m.o[i]||m.boatObstacles?.has(i))return false;
+    }
+    return true;
+  });
+  if(right===undefined)throw Error('No continuous deep water through North street');
+  const from=[right,y-1],to=[right,y+bridge.width];
+  __bw.S.waterFooting='swim';
+  Scene.load(from,1,true);
+  if(!Scene.isSwimming())throw Error('Character could not start in deep water');
+  return {from,to,deck:[right,y],survey};
+}
+
+async function cross(ctx,destination) {
+  const {page,profile}=ctx;
+  const {x,y,stamina}=await page.evaluate(([u,v])=>{
+    const box=document.querySelector('#stage').getBoundingClientRect();
+    const [dx,dy]=Scene.projectWater(u+.5,v+.5);
+    const x=box.left+dx,y=box.top+dy;
+    if(!document.elementFromPoint(x,y)?.closest('#stage'))throw Error('Water target is obstructed');
+    if(!Scene.isSwimming())throw Error('Crossing started out of the water');
+    return {x,y,stamina:__bw.S.stamina};
+  },destination);
+  if(profile.startsWith('phone'))await page.touchscreen.tap(x,y);
+  else await page.mouse.click(x,y);
+  await page.waitForFunction(()=>{
+    const {P,world}=Scene.debug();
+    return world.steppedBridgeWater.has(P.y*world.w+P.x);
+  });
+  const under=await page.evaluate(()=>{
+    const {P,world}=Scene.debug();
+    return [!!WaterLocomotion.sample(world,P.fx,P.fy,{}).deck,
+      Scene.isSwimming(),__bw.S.waterFooting,__bw.S.stamina];
+  });
+  assert.deepEqual(under.slice(0,3),[true,true,'swim']);
+  assert.ok(under[3]<stamina,'Swimming to the deck must cost stamina');
+  await checkpoint(ctx,'water-level-'+destination.join('-'));
+  await page.waitForFunction(([tx,ty])=>{
+    const {P,world}=Scene.debug();
+    return Scene.isSwimming()&&!world.steppedBridgeWater.has(P.y*world.w+P.x)&&
+      Math.hypot(P.fx-tx,P.fy-ty)<.7;
+  },destination);
+}
+
+async function river(ctx) {
+  const {page,log}=ctx;
+  await traveler(ctx);
+  const lane=await page.evaluate(launchSwimmer);
+  log('North street lane '+JSON.stringify(lane));
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  await cross(ctx,lane.to);
+  await cross(ctx,lane.from);
+  // The same deck cell must also support a pedestrian without a swim flag.
+  const dry=await page.evaluate(([x,y])=>{
+    Scene.hop(x,y);
+    const {P,world}=Scene.debug();
+    return [P.x,P.y,!!WaterLocomotion.sample(world,P.x,P.y,{}).deck,Scene.isSwimming()];
+  },lane.deck);
+  assert.deepEqual(dry,[...lane.deck,true,false]);
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  await checkpoint(ctx,'bridge-deck');
+}
+
+// Observe the real scene's outgoing mix and the browser's gain envelopes.
+// Preserve every input and return value. The context is private to this case.
+function listen() {
+  const reports=[], ramps=[];
+  const send=Sound.sfx;
+  const native=window.AudioParam?.prototype.setTargetAtTime;
+  const params=new WeakSet();
+  let mixing=false;
+  if (native) AudioParam.prototype.setTargetAtTime=function(target,at,constant) {
+    if(mixing)params.add(this);
+    if(params.has(this))ramps.push({target,constant});
+    return native.call(this,target,at,constant);
+  };
+  const people=()=>{
+    const {P,world}=Scene.debug();
+    return world.ents.filter(e=>e.npcLook&&!e.venueFloor&&!e.dead&&!e.dying&&!e.hidden&&
+      !e.inst&&!e.agg&&!e.npcHunter&&Math.hypot(e.fx-P.fx,e.fy-P.fy)<9&&Scene.sight(e));
+  };
+  Sound.sfx=function(name,amount) {
+    if(name!=='crowd')return send.apply(this,arguments);
+    reports.push({amount,n:people().length,town:Scene.musicContext().town});
+    mixing=true;
+    try{return send.apply(this,arguments);}
+    finally{mixing=false;}
+  };
+  window.wildMix={people,reports,ramps,restore(){
+    Sound.sfx=send;
+    if(native)AudioParam.prototype.setTargetAtTime=native;
+  }};
+}
+
+// Locate real, dry Tallyport streets. Prefer a fixed resident for the quiet
+// control and an open lane with several nearby townspeople for the walk.
+function street(single) {
+  const {world:m}=Scene.debug(),[cx,cy]=Scene.towns()[1];
+  const actors=m.ents.filter(e=>e.npcLook&&!e.inst&&!e.agg&&!e.venueFloor&&!e.dead&&
+    !e.hidden&&Math.hypot(e.fx-cx,e.fy-cy)<110&&Geography.inTown(e.x,e.y));
+  const dry=(x,y)=>{
+    const i=y*m.w+x;
+    return Geography.inTown(x,y)&&m.seen[i]&&!m.solid[i]&&m.t[i]!==4&&!m.occ.has(i)&&!m.o[i];
+  };
+  const sites=[];
+  for(const e of actors) {
+    for(const [dx,dy] of [[0,2],[-2,0],[0,-2],[2,0],[0,4],[-4,0],[0,-4],[4,0]]) {
+      const x=e.x+dx,y=e.y+dy;
+      if(!dry(x,y)||(!single&&!dry(x+1,y-1)))continue;
+      const n=actors.filter(a=>Math.hypot(x-a.fx,y-a.fy)<9).length;
+      if(single||n>=2)sites.push({x,y,n});
+    }
+  }
+  sites.sort((a,b)=>single?a.n-b.n:b.n-a.n);
+  for(const p of sites.slice(0,40)){
+    Scene.hop(p.x,p.y);
+    const {P}=Scene.debug(),n=wildMix.people().length;
+    if(!Scene.musicContext().town||P.x!==p.x||P.y!==p.y)continue;
+    if(single?n===1:n>=2){
+      wildMix.reports.length=0;
+      return {x:p.x,y:p.y,n};
+    }
+  }
+  throw Error('No suitable Tallyport street for '+(single?'a lone resident':'several residents'));
+}
+
+async function crowd(ctx) {
+  const {page,log,profile}=ctx;
+  await traveler(ctx);
+  await page.evaluate(listen);
+  try {
+    log('Lone resident '+JSON.stringify(await page.evaluate(street,true)));
+    await page.waitForFunction(()=>wildMix.reports.some(s=>s.n===1&&s.town));
+    const single=await page.evaluate(()=>wildMix.reports.find(s=>s.n===1&&s.town));
+    assert.equal(single.amount,0,'One resident must not start a crowd');
+    await page.evaluate(()=>{wildMix.ramps.length=0;});
+    const busy=await page.evaluate(street,false);
+    log('Busy street '+JSON.stringify(busy));
+    await page.waitForFunction(()=>Scene.debug().viewSettled&&wildMix.reports.some(s=>s.n>=2&&s.amount>0));
+    await checkpoint(ctx,'market-street');
+    await page.keyboard.down('ArrowRight');
+    try{
+      await page.waitForFunction(({x,y})=>{
+        const {P}=Scene.debug();
+        return Math.hypot(P.fx-x,P.fy-y)>.5;
+      },busy);
+    }finally{await page.keyboard.up('ArrowRight');}
+    const native=profile!=='phone-webkit';
+    if(native)await page.waitForFunction(()=>wildMix.ramps.some(r=>r.target>0));
+    const incoming=await page.evaluate(()=>({state:Sound.state(),reports:wildMix.reports,ramps:wildMix.ramps}));
+    assert.ok(incoming.reports.every(r=>r.amount>=0&&r.amount<=1));
+    assert.ok(incoming.reports.every(r=>r.n>1||!r.amount));
+    log('Crowd approach '+JSON.stringify(incoming));
+    await page.evaluate(()=>{wildMix.ramps.length=0;});
+    await page.evaluate(street,true);
+    await page.waitForFunction(()=>wildMix.reports.some(s=>s.n===1&&s.amount===0));
+    if(native||incoming.ramps.some(r=>r.target>0)){
+      const fade=await page.evaluate(()=>wildMix.ramps.find(r=>r.target===0));
+      assert.ok(fade,'Crowd did not release when the group dispersed');
+      for(const ramp of [...incoming.ramps,fade]){
+        assert.ok(ramp.target>=0&&ramp.target<=.4,'Crowd exceeded the effects ceiling');
+        assert.equal(ramp.constant,.35,'Crowd gain did not ease toward its target');
+      }
+      assert.ok(incoming.ramps.some(r=>r.target>0&&incoming.reports.some(s=>Math.abs(.4*s.amount-r.target)<1e-6)));
+      log('Web Audio attack and release envelopes observed');
+    }else log('WebKit silent path. Verified scene proximity only, no native audio claim.');
+  }finally{await page.evaluate(()=>wildMix.restore());}
+}
+
+// A fitted route, including both town approaches. Measure actual actors
+// and reserved forage sites separately. This is not a visibility counter.
+function routeCensus(){
+  const {world:m}=Scene.debug();
+  const path=m.worldRouteLedger.get(1).path;
+  const wild=m.ents.filter(e=>e.kind==='mon'&&!e.dead&&!e.hidden&&!e.terr?.lair);
+  const forage=m.wilderness.filter(t=>t.type==='forage');
+  const rows=path.map(([x,y])=>{
+    const near=t=>Math.max(Math.abs(t.x-x),Math.abs(t.y-y))<=8;
+    const present=wild.filter(near);
+    return [present.some(e=>WildernessSpecies.get(e.inst.tpl)?.kind==='animal'),
+      present.some(e=>e.agg),forage.some(near)];
+  });
+  const survey=observations=>{
+    let gap=0,longest=0;
+    const coverage=[0,0,0];
+    for(const row of observations){
+      gap=row.some(Boolean)?0:gap+1;
+      longest=Math.max(longest,gap);
+      row.forEach((yes,i)=>{if(yes)coverage[i]++;});
+    }
+    return {coverage,longest,points:observations.length};
+  };
+  const empty=survey(rows.map(()=>[false,false,false]));
+  const targets=m.ents.filter(e=>e.terr?.wilderness&&e.terr.type==='animal'&&!e.dead);
+  const sites=[];
+  for(let j=path.length-1;j>=0;j--){
+    const [x,y]=path[j];
+    const nearby=targets.filter(e=>Math.hypot(x-e.fx,y-e.fy)<5.5);
+    if(nearby.length&&!m.occ.has(y*m.w+x)&&!m.solid[y*m.w+x])
+      sites.push([x,y,nearby.map(e=>e.lifeKey)]);
+  }
+  return {sample:survey(rows),empty,sites,seed:__bw.A.worlds[__bw.A.world].calendar.seed};
+}
+
+async function road(ctx){
+  const {page,profile,log}=ctx;
+  if(profile.startsWith('phone'))await page.setViewportSize({width:844,height:390});
+  await traveler(ctx);
+  const {sample,empty,sites,seed}=await page.evaluate(routeCensus);
+  log('Four Fords to Tallyport '+JSON.stringify({seed,sample,empty}));
+  const covered=s=>s.points>500&&s.coverage.every(n=>n>0)&&s.longest<s.points/3;
+  assert.equal(covered(empty),false);
+  assert.ok(covered(sample),'A route category is missing or a third of the road is empty');
+  assert.ok(sample.coverage[0]<sample.points/2,'Wildlife should leave quiet stretches');
+  assert.ok(sites.length);
+  const target=await page.evaluate(sites=>{
+    const {world:m}=Scene.debug();
+    for(const [x,y,keys] of sites){
+      Scene.hop(x,y);
+      const actor=m.ents.find(e=>keys.includes(e.lifeKey)&&Scene.sight(e));
+      if(actor)return {key:actor.lifeKey,name:actor.name};
+    }
+  },sites);
+  assert.ok(target,'No clear line of sight from road to added animal');
+  await page.waitForFunction(key=>Scene.debug().world.ents.some(e=>e.lifeKey===key&&
+    e.rendered&&!e.dead&&Scene.sight(e)),target.key);
+  const note=page.locator('.wildlife-sketch').filter({hasText:target.name});
+  await note.waitFor();
+  log('From the road '+target.name);
+  await checkpoint(ctx,'four-fords-wildlife');
+}
+
+module.exports=[
+  {name:'wilderness-road',localOnly:true,run:road},
+  {name:'wilderness-sketch-tame',localOnly:true,run:sketchTame},
+  {name:'wilderness-river',localOnly:true,run:river},
+  {name:'wilderness-crowd',localOnly:true,run:crowd},
+];

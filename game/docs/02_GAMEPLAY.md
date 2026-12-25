@@ -80,6 +80,8 @@ The selection screen offers Delete a character and Delete this world. Both requi
 
 ## 3. World
 
+**Planned locally · [Living Wilderness](plans/2026-12-23-living-wilderness.md).** Look for scattered forage and avoidable threats along rural roads. Search the right habitat at the right hour for groups of animals. Leave room for stretches of quiet travel. The first clear sighting saves a pencil sketch with touches of color for that character. The notice and guide show the same drawing. Open the notice with the creature guide to read the entry. Subsequent observations add regional and group details. For supported roaming animals, select the animal and choose **Tame** to start the existing food and SQL sequence. A successful offer takes one member into care without a kill. New crafting drops are deferred.
+
 - **Size:** The [world atlas](../src/world_atlas.js) covers 2,176 × 3,264 tiles. The mainland has estuaries, headlands and coves. Brackwater lies on a marsh island to the southeast and Cinderwick on a volcanic island to the west. Each has countryside and a dungeon. Six smaller offshore skerries complete the silhouette. Circle order remains a teaching sequence. Each region has a town with:
   - guildhall, shop and stall, tavern, healer, bank, workbench, notice board
   - dojo, card room, registrar
@@ -672,6 +674,12 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 - 2026-12-23 · [Pilgrimage, unpublished](plans/pilgrimage/READINESS.md). Give one route responsibility for main progress. The Road book shows marked meetings, saved bouts and pending reports. A current visit points to the stadium board. Earlier memories stay readable without a map pin. Preserve independent dungeon play and voluntary study, household ownership of discoveries, and continued play after completion.
 
 - 2026-12-23 · Include [compact point previews and quieter creature defeats](plans/2026-12-23-storyline-skills-and-defeat.md) with Storyline after the save hotfix. Preserve point costs, confirmation, retraining, player death and loot behavior.
+
+- **2026-12-25 · Planned locally.** An explicit SQL Boost on Attack or Spark fulfills the ordinary check for five strikes, counting the opening strike if it already landed. Independent success earns the bonus. A correct answer with help grants five normal attacks. A committed miss stops repetition. Syntax repair stays on the same question. Existing required drafts survive cancellation. See [Living Wilderness](plans/2026-12-23-living-wilderness.md).
+
+- **2026-12-24 · Planned locally.** Give all 59 current creature entries individual [pencil studies](03_ART_STYLE.md#creature-field-studies). Use the existing discovery rules and leave plant and fishing entries unchanged.
+
+- **2026-12-24 · Planned locally.** Keep the regional roster, family behavior, field guide and taming with route coverage, bridge swimming and the crowd fade in [one build](plans/2026-12-23-living-wilderness.md). Review missing art and balance before release.
 
 - 2026-12-23 · [Creature loot and SQL feedback](RELEASE_HISTORY.md#creature-loot-and-sql-feedback) shipped together. Keep combat live during collection and let players choose whether to open the last SQL answer.
 

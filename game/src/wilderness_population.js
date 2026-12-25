@@ -1,0 +1,164 @@
+/* Secondary territories are fitted after the survey and authored placements.
+   Keep their RNG and IDs independent of authored lives and of player visits. */
+const WildernessPopulation=(()=>{
+  function random(key){
+    let s=2166136261;
+    for(const c of String(key))s=Math.imul(s^c.charCodeAt(0),16777619);
+    return ()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);
+  }
+  function habitat(m,x,y){
+    const b=m.b[y*m.w+x];
+    let trees=0,rock=0,road=false;
+    for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+      const k=(y+dy)*m.w+x+dx;
+      if(m.t[k]===4&&m.pal?.[m.b[k]]?.liquid!=='lava')return m.b[k]===0?'coast':'water';
+      if(m.t[k]===2)road=true;
+      if(m.fo[k])trees++;
+      if(m.b[k]===11||m.t[k]===9)rock++;
+    }
+    return b===9?'desert':b===10?'snow':rock>6?'rock':trees>=4?'forest':road&&m.reg[y*m.w+x]===8?'road':'open';
+  }
+  // Brackwater reed beds border fresh water. They share the same bank
+  // constraint as river species without making a sea inlet a swamp.
+  function matches(profile,region,hab){
+    return profile.habitats.includes(hab)||
+      region===2&&hab==='water'&&profile.habitats.includes('marsh');
+  }
+  function behavior(profile){
+    if(profile.behavior==='ambush')return 'ambush';
+    if(profile.temperament==='predatory')return 'pack';
+    if(profile.social==='flock')return 'flock';
+    if(profile.protectsYoung&&profile.temperament==='defensive')
+      return ['bison','musk-ox','thunderhorn'].includes(profile.id)?'circle':'defend';
+    return 'flee';
+  }
+  // Local phenomena use the world's actual climate labels. Wind on the
+  // high plains precedes thunder, and valley rain can leave morning fog.
+  function suitable(t,calendar,weather){
+    const {season,phase}=calendar, kind=weather?.kind;
+    switch(t.condition){
+      case 'rain':return kind==='rain'||kind==='mist';
+      case 'summer-rain':return season==='summer'&&phase==='night'&&(kind==='rain'||kind==='mist');
+      case 'storm':return kind==='wind'||kind==='rain';
+      case 'fog':return phase==='dawn'&&(kind==='mist'||kind==='rain');
+      case 'volcanic':return kind==='ash';
+      case 'frozen-coast':return season==='winter'&&t.hab==='coast';
+      case 'aurora':return season==='winter'&&phase==='night'&&kind==='clear';
+      case 'heat':return season==='summer'&&phase==='day'&&kind==='clear';
+      default:return true;
+    }
+  }
+  // Entries describe potential encounters, including unoccupied ground.
+  // Common species remain findable. A failed rare roll never rolls again
+  // for every member of a herd.
+  const weights=[1,.72,.38,.14,.045,.009,.001];
+  function pick(rows,roll){
+    if(!rows.length)return null;
+    const total=rows.reduce((n,row)=>n+weights[row.tier],0);
+    let target=roll()*Math.max(1,total);
+    for(const row of rows)if((target-=weights[row.tier])<0)return row;
+    return null;
+  }
+  // One draw per territory per world day. Phase and weather change the
+  // threshold, never the draw. Crossing a region edge cannot reroll it.
+  function active(t,calendar,weather){
+    if(t.type!=='animal'||!calendar?.phase)return true;
+    if(!suitable(t,calendar,weather))return false;
+    const twilight=calendar.phase==='dawn'||calendar.phase==='dusk';
+    const preferred=t.activity==='any'||t.activity===calendar.phase||
+      twilight&&['twilight','day'].includes(t.activity);
+    let chance=preferred ? .96:twilight ? .64:t.activity==='twilight' ? .44:.22;
+    if(weather?.kind==='ash'||weather?.kind==='snow'&&t.hab!=='snow')chance*=.55;
+    if(weather?.kind==='rain')chance*=t.aquatic?1.25:.75;
+    return random(t.schedule+':'+calendar.absoluteDay)()<chance;
+  }
+  function fit(m,{seed,legal,roster,enemies}){
+    const homes=[],cells=new Map(),pools=new Map();
+    const cell=(x,y)=>Math.floor(x/32)+','+Math.floor(y/32);
+    function reserve(t){
+      const key=cell(t.x,t.y);
+      if(!cells.has(key))cells.set(key,[]);
+      cells.get(key).push(t);
+    }
+    for(const t of m.terr)reserve(t);
+    function close(x,y,radius){
+      for(let dy=-32;dy<=32;dy+=32)for(let dx=-32;dx<=32;dx+=32){
+        const bucket=cells.get(cell(x+dx,y+dy));
+        if(bucket?.some(t=>(t.x-x)**2+(t.y-y)**2<radius*radius))return true;
+      }
+      return false;
+    }
+    function animalsForThreat(r,hab,id){
+      return roster(r,hab).find(a=>a.kind==='monster'&&a.sprite===id);
+    }
+    function place(x,y,roll,nearRoad){
+      if(x<6||y<6||x>=m.w-6||y>=m.h-6)return false;
+      const i=y*m.w+x,r=m.reg[i];
+      if(!r||!legal(x,y,r)||close(x,y,nearRoad?17:28))return false;
+      const hab=habitat(m,x,y),key=r+':'+hab;
+      if(!pools.has(key))pools.set(key,{
+        animals:[...new Set([...roster(r,hab),...(r===2&&hab==='water'?roster(r,'marsh'):[])])].filter(a=>a.kind!=='monster'&&(a.pose!=='water'||hab==='water'||hab==='coast')),
+        threats:enemies(r,hab)
+      });
+      const {animals,threats}=pools.get(key);
+      const choice=roll();
+      let type=choice<.4?'animal':choice<.66?'monster':'forage';
+      const room=a=>a.condition!=='extensive'||[[12,0],[-12,0],[0,12],[0,-12]].every(([dx,dy])=>
+        x+dx>=3&&y+dy>=3&&x+dx<m.w-3&&y+dy<m.h-3&&legal(x+dx,y+dy,r)&&habitat(m,x+dx,y+dy)==='desert');
+      const profile=type==='animal'&&pick(animals.filter(room),roll);
+      if(type==='animal'&&!profile||type==='monster'&&!threats.length)type='forage';
+      const home={x,y,r,hab,type,rad:5,n:1,wilderness:true};
+      if(type==='animal'){
+        home.tpl=profile.sprite;
+        home.schedule=seed+':activity:'+r+':'+x+':'+y;
+        home.activity=profile.activity;
+        if(profile.condition)home.condition=profile.condition;
+        if(profile.pose==='water')home.aquatic=true;
+        if(profile.social==='pod'||profile.social==='school')home.wetOnly=true;
+        const [min,max]=profile.group;
+        home.n=min+Math.floor(roll()*(max-min+1));
+        const [lo,hi]=profile.roam;
+        home.range=lo+Math.floor(roll()*(hi-lo+1));
+        home.mode=behavior(profile);
+        home.young=profile.protectsYoung&&home.n>=3&&roll()<.4;
+      }else if(type==='monster'){
+        home.tpl=threats[Math.floor(roll()*threats.length)];
+        home.agg=true;
+        // Only form additional packs off the road. A patrol remains a
+        // single combatant on a road, and authored packs are untouched.
+        const hunter=animalsForThreat(r,hab,home.tpl);
+        if(hunter&&hunter.social==='pack'&&!nearRoad){
+          home.mode='pack';
+          home.n= Math.min(3,hunter.group[0]+Math.floor(roll()*2));
+          home.range=hunter.roam[0]+Math.floor(roll()*(hunter.roam[1]-hunter.roam[0]+1));
+        }
+      }
+      if(type==='forage')home.cropRoll=random(seed+':forage:'+r+':'+x+':'+y)();
+      homes.push(home);
+      reserve(home);
+      return true;
+    }
+    for(const {id,kind,path} of m.worldRouteLedger.values()){
+      if(kind!=='towns')continue;
+      const spacing=random(seed+':route:'+id);
+      for(let j=12+Math.floor(spacing()*18);j<path.length;j+=20+Math.floor(spacing()*22)){
+        const roll=random(seed+':route:'+id+':'+j);
+        const [ax,ay]=path[j];
+        for(let k=0;k<16;k++){
+          const angle=roll()*2*Math.PI,distance=4+roll()*5;
+          if(place(ax+Math.round(distance*Math.cos(angle)),ay+Math.round(distance*Math.sin(angle)),roll,true))break;
+        }
+      }
+    }
+    for(let cy=0;cy<m.h;cy+=32)for(let cx=0;cx<m.w;cx+=32){
+      const roll=random(seed+':patch:'+cx+':'+cy);
+      if(roll()>.105)continue;
+      for(let k=0;k<4;k++){
+        if(place(cx+Math.floor(roll()*32),cy+Math.floor(roll()*32),roll,false))break;
+      }
+    }
+    return homes;
+  }
+  return {fit,random,habitat,pick,active,matches,behavior,suitable};
+})();
+if(typeof module!=='undefined')module.exports=WildernessPopulation;

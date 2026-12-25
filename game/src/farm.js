@@ -24,6 +24,23 @@ const Farm = (() => {
     glasshorn:{name:'Glasshorn', region:7, gate:95, circle:8, rarity:3, food:'glassbell', trust:5, chance:.1, guarantee:12, sprite:'a6', speed:1.6, habitat:'Sheltered ledges',habitats:['rock','snow']},
     ...FarmTamingCatalog.animals,
   };
+  // Surface encounters use the existing offer, SQL and stable rules, but must
+  // never enter the independent farm population, pity rolls or job pools.
+  const wilderness=typeof WildernessSpecies==='undefined'?require('./wilderness_species'):WildernessSpecies;
+  const terrainCodes={
+    open:['ground'], forest:['hedge','ground'], water:['shallows','bank'], coast:['bank','shallows'],
+    rock:['rock'], desert:['ground','rock'], snow:['snow'], marsh:['bank','shallows'], road:['ground']
+  };
+  for(const p of Object.values(wilderness.species)){
+    if(!p.surface||!p.ready||!p.tameable||Object.hasOwn(animals,p.id))continue;
+    const habitats=[...new Set(p.habitats.flatMap(h=>terrainCodes[h]||[]))];
+    const rarity=p.tier>=5?3:p.tier>=3?2:p.tier>=2?1:0;
+    Object.defineProperty(animals,p.id,{enumerable:false,value:Object.freeze({
+      name:p.name,sprite:p.sprite,region:p.region,gate:p.gate,circle:p.circle,food:p.food,rarity,
+      pose:p.pose,habitat:p.habitat,habitats:Object.freeze(habitats),
+      profileSize:Math.round(Math.min(45,Math.max(18,p.height*42)))
+    })});
+  }
   const bands=FarmTamingCatalog.bands, rarities=['Common','Uncommon','Rare','Ultra-rare'];
   const offerFoods = {
     'food:fish': {name:'Fish', source:'Catch a fish with a near-bank cast at a fishing spot or buy one from a fisher.'},
@@ -70,6 +87,47 @@ const Farm = (() => {
   const stack = value => Object.fromEntries(Object.entries(record(value)?value:{}).filter(([key,n])=>good(key)&&whole(n)>0));
   const create = () => ({v:1, time:0, gold:0, serial:0, parcels:{}, workers:{}, stands:{}, patches:{}, draws:{}, sightings:{}, pity:{}, drops:{}, stable:{capacity:0,animals:{}}, books:{}, discoveries:{}, jobs:{}, baker:{day:0,sold:0}, chests:{}});
   const validPosition=p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isSafeInteger(n)&&n>=0);
+  // Match the actual surface member key produced by Scene.wildLife. Reject
+  // lair leaders, dungeon stand-ins and borrowed exercise or portrait IDs.
+  function validWildMember(species,key,generation,pos,region){
+    const p=wilderness.get(species);
+    if(!p?.surface||!p.ready||!p.tameable||p.id!==species||
+       !Number.isSafeInteger(generation)||generation<0||!validPosition(pos)||pos.some(n=>n>=8192)||
+       typeof key!=='string'||key.length>96)return false;
+    const match=/^wild:([1-8]):(\d{1,4}):(\d{1,4})::([a-z][a-z0-9-]{0,39}):0:(\d{1,4})$/.exec(key);
+    return !!match&&region===+match[1]&&+match[2]<8192&&+match[3]<8192&&
+      wilderness.canonical(match[4])===species&&
+      (match[4]===p.sprite||/^a[0-9]+$/.test(match[4]));
+  }
+  function reserveWild(f,actor,member){
+    if(!record(f?.sightings)||!record(member)||typeof actor?.uid!=='string'||!actor.uid||
+       (member.kind!=null&&member.kind!=='mon'))return null;
+    const {lifeKey,generation,pos,region}=member;
+    const species=wilderness.canonical(member.species);
+    if(!validWildMember(species,lifeKey,generation,pos,region))return null;
+    const live=actor.combatLives?.[lifeKey],shared=f.drops?.[lifeKey];
+    if((live&&(live.generation!==generation||live.respawnAt))||
+       shared?.generation>=generation)return null;
+    const key='wild:'+species, sight=f.sightings[key];
+    if(sight){
+      if(sight.retreat>f.time||sight.attempt&&sight.attempt.owner!==actor.uid)return null;
+      if(sight.wildKey===lifeKey){
+        if(sight.wildGeneration>generation)return null;
+        if(sight.wildGeneration===generation){
+          sight.pos=pos.slice();
+          return sight;
+        }
+      }
+      // A new visitor can replace an unpaid preview. Only an explicit
+      // release, completion or retreat may clear a paid reservation.
+      if(sight.attempt)return null;
+    }
+    if(!Number.isSafeInteger(f.serial+1)||!Number.isSafeInteger(f.time+day))return null;
+    const animal=animals[species];
+    return f.sightings[key]={species,life:nextId(f),epoch:0,pos:pos.slice(),region,
+      wildKey:lifeKey,wildGeneration:generation,terrain:animal.habitats[0],
+      water:animal.pose==='water',until:f.time+day};
+  }
   function normalize(value,homes=[]) {
     const out=create();
     if (!record(value) || value.v!==1) return out;
@@ -139,9 +197,16 @@ const Farm = (() => {
           patch.id&&!Object.hasOwn(crops,patch.id)&&!ecology.species(patch.id))delete out.patches[k];
     }
     for(const [id,a] of Object.entries(out.sightings)){
-      if(!Object.hasOwn(animals,id)||!record(a)||!validPosition(a.pos)||!whole(a.life)){delete out.sightings[id];continue;}
+      const remote=id.startsWith('wild:'), species=remote?id.slice(5):id;
+      if(!record(a)||!validPosition(a.pos)||!whole(a.life)||
+         (remote? a.species!==species||!validWildMember(species,a.wildKey,a.wildGeneration,a.pos,a.region)||
+          a.life>out.serial||Object.hasOwn(out.stable.animals,a.life):
+          !Object.prototype.propertyIsEnumerable.call(animals,id))){
+        delete out.sightings[id];
+        continue;
+      }
       a.epoch=whole(a.epoch);
-      const attempt=tameAttempt(a.attempt,animals[id]);
+      const attempt=tameAttempt(a.attempt,animals[species]);
       if(attempt)a.attempt=attempt;
       else delete a.attempt;
     }
@@ -373,6 +438,6 @@ const Farm = (() => {
     const holds=[...Object.values(stable.animals),...Object.values(sightings).filter(s=>s.attempt?.step>0).map(s=>s.attempt)];
     return holds.filter(a=>!a.foster&&(!a.stall||!Object.hasOwn(stable.stalls||{},a.stall))).length<paid;
   }
-  return {seasons,minute,day,crops,animals,bands,rarities,offerFoods,foodKey,foodInfo,foodCount,spendFood,tameAttempt,create,normalize,seed,sample,good,stack,tileCount,tillPrice,tileId,claimTile,recordStall,shiftParcel,tiles,nextId,currentDay,change,size,transfer,chores,ripe,chore,tend,sow,liftDormant,harvest,marketGroup,reference,demand,shelf,stand,rent,hire,assign,activeWorker,advance,seedDrop,wildCrop,occupied,stallFree,freeStalls};
+  return {seasons,minute,day,crops,animals,bands,rarities,offerFoods,foodKey,foodInfo,foodCount,spendFood,tameAttempt,reserveWild,create,normalize,seed,sample,good,stack,tileCount,tillPrice,tileId,claimTile,recordStall,shiftParcel,tiles,nextId,currentDay,change,size,transfer,chores,ripe,chore,tend,sow,liftDormant,harvest,marketGroup,reference,demand,shelf,stand,rent,hire,assign,activeWorker,advance,seedDrop,wildCrop,occupied,stallFree,freeStalls};
 })();
 if (typeof module!=='undefined') module.exports=Farm;

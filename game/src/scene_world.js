@@ -229,8 +229,8 @@
     return originHit||(to!==from&&to?.enter?hit(to):null);
   }
 
-  function landmarkStepClear(m,x,y,nx,ny,sealed=false){
-    if(!sealed&&!regionalGradeClear(m,x,y,nx,ny))return false;
+  function landmarkStepClear(m,x,y,nx,ny,sealed=false,waterLevel=false){
+    if(!sealed&&!regionalGradeClear(m,x,y,nx,ny,waterLevel))return false;
     if(Math.max(Math.abs(nx-x),Math.abs(ny-y))>2&&
       !surfaceEntranceClear(m,x,y,nx,ny,Movement.radius))return false;
     const nearby=m?.landmarkProximity?.get(Math.round(ny)*m.w+Math.round(nx));

@@ -1102,9 +1102,27 @@ const Sound = (() => {
     fxQueue.length = 0; fxWarmed = false;
     for (const r of fxLoads.values()) { r.canceled = true; r.controller.abort(); }
   }
+  // The scene refreshes the distance mix every .75 seconds. Keep just one
+  // market recording on the effects bus and release it if updates cease.
+  let crowd = null;
+  const townCrowd = s => s?.town && !s.title && !s.fight && !s.venue && !s.dun;
+  function mixCrowd(amount) {
+    const now = ctx.currentTime;
+    if (!crowd && amount > 0) {
+      if (!playSample('s_ambient_market', 'crowd', null)) return;
+    }
+    if (!crowd) return;
+    if (amount > 0) crowd.last = now;
+    if (crowd.amount === amount) return;
+    crowd.amount = amount;
+    crowd.gain.setTargetAtTime(amount * .4, now, .35);
+    if (!amount) crowd.quiet = now;
+  }
   function updateEffectContext() {
     let s = null; try { s = src(); } catch (e) { }
     const key = s ? [s.title, s.fight, s.dun, s.region, s.town, s.venue].join(':') : '';
+    if (crowd && (!townCrowd(s) || ctx.currentTime - crowd.last > 2)) mixCrowd(0);
+    if (crowd && !crowd.amount && ctx.currentTime - crowd.quiet > 2.5) stopVoice(crowd, fxVoices);
     if (cur || s?.fight) {
       for (const v of [...fxVoices]) if (v.distant) stopVoice(v, fxVoices);
     }
@@ -1134,6 +1152,18 @@ const Sound = (() => {
     if (name === 'wildlife') gain.gain.value *= .44;
     node.connect(gain); gain.connect(fxBus);
     const voice = { node, ambient: name === 'ambient' || name === 'wildlife' || name === 'animal', distant: name === 'wildlife', disconnect: () => { node.disconnect(); gain.disconnect(); } };
+    if (name === 'crowd') {
+      // Matching upward zero crossings in the 22,050 Hz market sample.
+      // Avoid repeating the recording's quiet tail on every loop.
+      node.loopStart = 5418 / 22050;
+      node.loopEnd = 72803 / 22050;
+      node.loop = true;
+      gain.gain.value = 0;
+      voice.gain = gain.gain;
+      const disconnect = voice.disconnect;
+      voice.disconnect = () => { if (crowd === voice) crowd = null; disconnect(); };
+      crowd = voice;
+    }
     fxVoices.add(voice);
     node.onended = () => { fxVoices.delete(voice); voice.disconnect(); };
     node.start(); lastSample = id; effectSerial++;
@@ -1235,6 +1265,10 @@ const Sound = (() => {
     /* One musical phrase; effects-only cues remain available when music is muted. */
     if ((name === 'win' || name === 'death') && cue(name === 'win' ? 'm_victory' : 'm_death')) return;
     if (!ctx || ctx.state !== 'running' || document.hidden || !level('fx')) return;
+    if (name === 'crowd') {
+      if (detail || crowd) mixCrowd(detail && townCrowd(src()) ? detail : 0);
+      return;
+    }
     if (name === 'wildlife' || name === 'animal') {
       const s = src();
       if (!s || s.fight || s.title || s.venue || s.dun || (name === 'wildlife' && (cur || s.town !== false))) return;

@@ -1103,16 +1103,17 @@
   }
   const CREATURE_SCALES=new WeakMap();
   const CREATURE_MIN_HEIGHT=14;
-  function readableCreatureScale(sprite, scale) {
-    if(CREATURE_SCALES.has(sprite))return CREATURE_SCALES.get(sprite);
+  function readableCreatureScale(sprite, scale, animal) {
+    const ratio=animal?.wildSize||1;
+    if(CREATURE_SCALES.has(sprite))return Math.max(scale*ratio,CREATURE_SCALES.get(sprite));
     const frames=new Set([sprite.f,sprite.dl,sprite.l,sprite.ul,sprite.b,sprite.ur,sprite.s,sprite.dr].flat().filter(Boolean));
     const heights=[...frames].map(frame=>{
       const {top,bottom}=actorBounds(frame);
       return (bottom-top+1)/(frame.hr?K:1);
     }).filter(n=>n>0);
-    const result=heights.length?Math.max(scale,CREATURE_MIN_HEIGHT/Math.min(...heights)):scale;
-    CREATURE_SCALES.set(sprite,result);
-    return result;
+    const floor=heights.length?CREATURE_MIN_HEIGHT/Math.min(...heights):scale;
+    CREATURE_SCALES.set(sprite,floor);
+    return Math.max(scale*ratio,floor);
   }
   function actorEdge(image){
     let edge=ACTOR_EDGES.get(image);if(edge)return edge;
@@ -1154,7 +1155,8 @@
     if (!host.primeVoice || (voiceWait -= dt) > 0) return;
     voiceWait = .75;
     const near = [];
-    let fighting = false;
+    const inTown = map === world && place.town && !P.venueFloor && !P.venueSteps;
+    let fighting = false, people = 0, closest = 0;
     for (const e of map.ents) {
       if (e.dead || e.dying || e.hidden || e.npcHunter) continue;
       if (!Number.isFinite(e.fx) || !Number.isFinite(e.fy)) continue;
@@ -1162,10 +1164,18 @@
       const d = Math.hypot(e.fx - P.fx, e.fy - P.fy);
       if (e.chase > 0 || e.combat?.phase === 'chase') fighting = true;
       if (d > 9) { greeted.delete(e); continue; }
+      if (inTown && e.npcLook && !e.venueFloor && !e.inst && !e.agg && sight(e)) {
+        const weight = Math.min(1, (9 - d) / 6);
+        people += weight;
+        closest = Math.max(closest, weight);
+      }
       if (!['mon','guard','keeper','boss','farmwild','stock','estateanimal','fieldcat'].includes(e.kind)) continue;
       const id = Effects.voiceId(e);
       if (id) near.push({ e, id, d });
     }
+    // Ignore the strongest single voice. The second person approaching
+    // from the edge of hearing should contribute only a whisper.
+    emit('crowd', fighting ? 0 : Math.min(1, (people - closest) / 4));
     const nearby = near.sort((a, b) => a.d - b.d).slice(0, 4);
     for (const row of nearby) row.ready = host.primeVoice(row.id, Effects.reaction(row.e));
     if (fighting || map !== world || P.venueFloor || place.estate || place.camp) return;
@@ -1193,7 +1203,8 @@
     if(locked||document.hidden)return;
     nearbySounds(dt, place);
     if((ambientWait-=dt)<=0){ambientWait=10+Math.random()*7;
-      emit('ambient',map.cave?'cave':map.dungeon&&!map.hall?(map.r===1||map.r===2?'drip':map.r===7?'draft':'cave'):place.town?(place.region===1?'harbour':'market'):'draft');
+      if(!place.town||place.region===1)
+        emit('ambient',map.cave?'cave':map.dungeon&&!map.hall?(map.r===1||map.r===2?'drip':map.r===7?'draft':'cave'):place.town?'harbour':'draft');
     }
   }
   function updateLocationLabel(){
@@ -3621,6 +3632,7 @@
     yield 0.96;
     groundKinds(m);
     yield 0.98;
+    fitWilderness(m);
     m.landscape=Landscape.build(m);
     return m;
   }
@@ -3706,7 +3718,8 @@
         Math.hypot(nx-t.x,ny-t.y)<=range&&landmarkStepClear(m,x,y,nx,ny);
     }):null;
     let p;
-    if(t.starterGulls){
+    if(t.wilderness)p=wildernessSpawn(m,t,slot,life);
+    else if(t.starterGulls){
       // Each life has its own part of the open quay. A blocked slot waits
       // for its usual respawn retry instead of moving behind a building.
       const [dx,dy]=[[-2,-1],[1,-2],[2,1]][slot];
@@ -3723,14 +3736,16 @@
       !m.campSpawnCells?.has(y*m.w+x)&&!m.fixedCampCells?.has(y*m.w+x)&&
       !m.pilgrimageSiteCells?.has(y*m.w+x)&&!m.pilgrimageCells?.has(y*m.w+x)&&(!patrol||patrol(x,y)));
     if(!p)return false;
-    const inst=host.spawn(t.tpl);
+    const inst=t.wilderness?{tpl:t.tpl,elite:false}:host.spawn(t.tpl);
     if(t.starterGulls)inst.elite=false;
     if(t.species)Object.assign(inst,{art:t.species,nm:Dungeons.species[t.species].name,c:t.c,lair:t.lair,elite:false});
     else if(t.lair)Object.assign(inst,{lk:t.lk,nm:host.lairName(t.lk),c:t.c,lair:t.lair,lead:t.lead,elite:!!t.lead});
-    addEnt(m,{kind:'mon',x:p[0],y:p[1],r:t.r,species:t.species,inst,terr:t,slot,lifeKey:life.lifeKey,lifeGeneration:life.generation,
+    const member=addEnt(m,{kind:'mon',x:p[0],y:p[1],r:t.r,species:t.species,inst,terr:t,slot,lifeKey:life.lifeKey,lifeGeneration:life.generation,
       pocketsEmpty:!!life.pocketsEmpty,agg:t.agg&&Dungeons.combatProfile({inst}).hostile,name:host.monName(inst),
       spr:monSprite(inst.art||inst.lk||inst.tpl),big:t.lead&&['l14','l12','l11'].includes(t.lk),wander:1,
-      home:t.starterGulls?p:[t.x,t.y],range,alert:0,t:Math.random()*3});
+      home:t.starterGulls?p:[t.x,t.y],range,alert:0,
+      t:t.wilderness?WildernessPopulation.random(life.lifeKey)()*3:Math.random()*3});
+    if(t.wilderness)attachWildMember(m,t,member);
     return true;
   }
   function spawnNode(m,t) {
@@ -3754,7 +3769,7 @@
       if (o.t > 0) return true;
       if (o.node ? spawnNode(map, o.terr) : spawnMon(map, o.terr,o.slot)) return false;
       // A crowded area or an unlucky bounded search must not lose its slot.
-      o.t = 1;
+      o.t = o.terr?.wilderness?15:1;
       return true;
     });
   }
@@ -4198,7 +4213,7 @@
     (!map.layout?.diagonal||map.layout.flights.every(stair=>DungeonDiagonal.flightClear(stair,[x,y],[nx,ny])))&&
     DungeonDiagonal.fixtureClear(map.layout,x,y,nx,ny)&&
     venueStairStepClear(x,y,nx,ny)&&
-    landmarkStepClear(map,x,y,nx,ny,!!P?.venueFloor)&&householdStepClear(nx,ny,x,y)&&
+    landmarkStepClear(map,x,y,nx,ny,!!P?.venueFloor,map===world&&onWaterLevel())&&householdStepClear(nx,ny,x,y)&&
     !buildingFloorHit(map,P?.venueFloor,x,y,nx,ny,Movement.radius,false,P?.venueSteps);
   function playerMovementSlide(x,y,nx,ny){
     const edge=buildingFloorHit(map,P.venueFloor,x,y,nx,ny,Movement.radius,false,P.venueSteps);
@@ -4628,6 +4643,10 @@
     reidLessonStep(dt);
     combatStep(dt);
     stepAdventurers(dt);
+    if(map===world&&!locked){
+      map.wildernessClock=(map.wildernessClock||0)+dt;
+      updateWildActivity(map,dt);
+    }
     for (const e of map.ents) { if(e.hidden || e.dungeonPursuit || e.pilgrimageSpectator || e.pilgrimageOpponent || e.kind==='adventurer')continue;if(e.regionalDuty&&e.tx==null&&!regionalResidentStep(e,dt))continue;if(e.kind==='farmwild'){startleFarmAnimal(e,dt);continue;}if(e.npcHunter&&!host.combatSelected?.(e)&&!e.chase){if(e.tx!=null)combatMove(e,null,dt,2.65);continue;}if(host.combatEnabled?.()&&combatEntity(e)&&(e.combat?.phase==='chase'||e.combat?.phase==='return'))continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy); if (e.dead && e.dying == null && (e.decay -= dt) <= 0) e.dying = 1; if (e.dying != null) { e.dying -= dt * 2.4; continue; } if(e.chase>0&&!locked&&host.chasing()&&d>26){e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if ((!e.wander && !(e.chase>0) && !e.returning && !['boss','guard','keeper'].includes(e.kind)) || e.busy || (d > 26 && !e.returning)) continue; e.t -= dt; if (e.tired > 0) e.tired -= dt; else if (d < 4.4 && e.kind === 'mon' && PREY[e.inst.tpl]) e.t = 0;   // prey reacts at once
       const safeGround=hostile(e)&&host.safeGround&&host.safeGround(e);if(safeGround&&(e.chase>0||e.engaged))endChase(e);
       if (hostile(e) && !host.combatEnabled?.() && !locked && !safeGround && (host.chasing()||host.aggro())) { const v = DIRV[e.dir] || [0, 1], facing = (P.fx - e.fx) * v[0] + (P.fy - e.fy) * v[1] > 0; if (clearSight(e.fx,e.fy,P.fx,P.fy) && (host.detects ? host.detects(d,facing,e.agg) : (d < 3.2 && facing) || (e.agg && d < 6.5))) {e.alert = 4;if(host.noticed)host.noticed();} else if(host.visibility && host.visibility().hidden) {endChase(e);} else if (e.alert > 0) e.alert = Math.max(0, e.alert - dt); if (e.calm > 0) e.calm -= dt;
@@ -4641,6 +4660,9 @@
       else if (e.wander && !e.returning && e.t <= 0 && d > 1.6) { if(livingNpcStep(e,dt))continue;
         if (e.wander >= 2) { const choices=e.npcLook?ACTOR_STEPS:D4; let v = e.mv && Math.random() < .8 ? e.mv : choices[Math.random() * choices.length | 0]; const nx = e.x + v[0], ny = e.y + v[1], tile = nx >= 0 && ny >= 0 && nx < map.w && ny < map.h ? ny * map.w + nx : -1; if ((publicNpcGround(map,e,tile)||e.fieldId&&map===world&&
           (wildSurfaceGround(map,e.r,nx,ny)||e.island&&Geography.lakeIslandAt(nx,ny)?.name===e.island)) && npcWanderDestination(map,nx,ny) && npcStepClear(e,v[0],v[1]) && !(map.doorApproaches && map.doorApproaches.has(ny * map.w + nx)) && !heroOverlaps(nx,ny) && (e.roam ? nx >= e.roam[0] && ny >= e.roam[1] && nx <= e.roam[2] && ny <= e.roam[3] : e.wander === 3 || Math.hypot(nx - TOWN[e.r][0], ny - TOWN[e.r][1]) < 26)) { e.mv = v; e.dir = dirOf(v[0], v[1]); sit(map, e, nx, ny); e.tx = nx; e.ty = ny; e.t = Math.random() < .12 ? 1 + Math.random() * 4 : 0; } else { e.mv = null; e.t = .2 + Math.random() * .8; } }
+        else if(e.kind==='mon'&&e.terr?.wilderness&&e.terr.mode){
+          if(!locked&&!e.hunt&&!e.engaged)herdIntent(e);
+        }
         else if (e.kind === 'mon') {   // creatures roam their ground: pick a spot, walk to it, rest, go again. Prey bolts when you come close, then tires.
           const tp = e.inst.tpl, fly = FLY[tp]; if (PREY[tp] && d < 4.4 && !(e.tired > 0)) { e.goal = [e.x + Math.round((e.x - P.x) / d * 5), e.y + Math.round((e.y - P.y) / d * 5)]; e.steps = 0; e.run = 1; e.tired = 4.5; }
           if (!e.goal) { const a = Math.random() * 6.283, rr = 2 + Math.random() * e.range * (fly ? .95 : .65); e.goal = [Math.round(e.home[0] + Math.cos(a) * rr), Math.round(e.home[1] + Math.sin(a) * rr)]; e.steps = 0; e.run = 0; }
@@ -4782,7 +4804,12 @@
     const moving = e.tx != null;
     const physical = e.npcLook ? npcPose(e).direction : (FACING_D8[e.dir] ?? 0);
     const facing = tallyView ? tallyFacing(physical) : physical;
-    const variant = IllustratedCreatureView.variantScale(e,Dungeons.species,entry);
+    let variant = IllustratedCreatureView.variantScale(e,Dungeons.species,entry);
+    if(e.wildSize){
+      const height=Math.min(...Object.values(entry.bounds).map(([, ,top,bottom])=>bottom-top+1));
+      const floor=height>0?CREATURE_MIN_HEIGHT*K/height/(entry.displayScale||1):variant;
+      variant=Math.max(floor,variant*e.wildSize);
+    }
     const distance = (e.wd || 0)*Math.hypot(1,tallyView?.c || 0)/variant;
     const ordinaryElk = IllustratedCreatureView.identity(e)==='a35' && e.species!=='deep7';
     const combat = e.chase && !ordinaryElk ? e.combat : null;
@@ -4792,7 +4819,7 @@
     const frame = cardinal?.[index] || IllustratedCreatureView.sample(entry,facing,moving,distance,combat,now);
     if (!frame) return false;
     const image = IllustratedCreatureView.coat(e,frame);
-    const sc = cardinal ? readableCreatureScale(e.spr,e.spr.msc || 1) : (entry.displayScale || 1)*variant;
+    const sc = cardinal ? readableCreatureScale(e.spr,e.spr.msc || 1,e) : (entry.displayScale || 1)*variant;
     const unit = image.hr ? K : 1;
     const x = bx-(image.originX ?? image.width/2)/unit*sc;
     const y = by-(image.originY ?? image.height)/unit*sc+1;
@@ -4865,14 +4892,26 @@
   function observeFieldActor(e,x,y,width,height) {
     if(map!==world&&!e.caveId||!host.fieldObserved||P.venueFloor||P.venueSteps)return;
     const book=e.kind==='farmplant'?'plants':'creatures';
-    const id=e.crop||e.species;
-    const source=e.kind==='fieldcat'?'dock-cat':e.farmKey||id;
-    if(!source||!Number.isSafeInteger(e.life)||x<0||x>=width||y<0||y>=height||
-      !visibleTarget(e)||!clearSight(P.fx,P.fy,e.fx,e.fy))return;
     const owner=host.fieldOwner();
     if(observedFieldActors.get(e)===owner)return;
+    const wild=wildernessObservation(e);
+    const id=wild?.id||e.crop||e.species;
+    const source=e.kind==='fieldcat'?'dock-cat':e.farmKey||id;
+    if(e.kind==='mon'&&!wild)return;
+    if(!source||!Number.isSafeInteger(wild?.generation??e.life)||x<0||x>=width||y<0||y>=height||
+      !visibleTarget(e)||!clearSight(P.fx,P.fy,e.fx,e.fy))return;
     observedFieldActors.set(e,owner);
-    host.fieldObserved({owner,kind:'seen',book,id,source:'farm:'+source,generation:e.life,
+    let groupSize=1;
+    if(wild&&e.terr.n>1){
+      const members=map.wildernessGroups?.get(e.terr)?.members.values()||map.ents;
+      for(const other of members){
+        if(other===e||other.terr!==e.terr||other.dead||other.kind!=='mon'||!visibleTarget(other))continue;
+        const [sx,sy]=tallyView?tallyView.project(other.fx+.5,other.fy+.5,regionalElevation(map,other.fx,other.fy)):
+          [x+(other.fx-e.fx)*T,y+(other.fy-e.fy)*T];
+        if(sx>=0&&sy>=0&&sx<width&&sy<height&&clearSight(P.fx,P.fy,other.fx,other.fy))groupSize++;
+      }
+    }
+    host.fieldObserved({owner,kind:'seen',book,id,source:'farm:'+source,generation:e.life,...wild,groupSize,
       site:{space:e.caveId?'cave:'+e.caveId:'world',region:e.r,x:e.fx,y:e.fy}});
   }
   let fishingDisplayCache, fishingTargetsCache, fishingChoice = null, fishingKeyboard, fishingAugerButton, fishingIceProbe;
@@ -5620,7 +5659,8 @@
         if(actorImage)lastHumanFrame.set(P,actorImage);
         else actorImage=lastHumanFrame.get(P);
       }
-      const baseScale=e.big&&!s.art?2:s.msc||1, creature=combatEntity(e), sc=creature?readableCreatureScale(s,baseScale):baseScale;
+      const baseScale=e.big&&!s.art?2:s.msc||1, creature=combatEntity(e), sc=creature||e.kind==='farmwild'&&e.spr?.art||e.kind==='fieldcat'?
+        readableCreatureScale(s,baseScale,e):baseScale;
       if(!actorImage)return;
       const sourceFacesRight = !s.left && (!left || !s.l);
       const tilt = direction[0] === 'd' ? .25 : -.25;
@@ -5729,7 +5769,7 @@
         }
       }
       if(tallyView){tallyActorLayers(e,list,start,false,(e.venueFloor?.floor||0)*VENUE_STOREY_HEIGHT,now);townWindowCapture(e,list,start);}
-      if(!frame&&!locked&&list.length>start&&(e.farmEntity||e.kind==='fieldcat')&&
+      if(!frame&&!locked&&list.length>start&&(e.farmEntity||e.kind==='fieldcat'||e.kind==='mon'&&map===world)&&
         observedFieldActors.get(e)!==host.fieldOwner?.()){
         const [sx,sy]=tallyView?tallyView.project(e.fx+.5,e.fy+.5,regionalElevation(map,e.fx,e.fy)):
           [(e.fx+.5)*T-ox0,(e.fy+.5)*T-oy0];
@@ -6183,6 +6223,11 @@
     const choices=m.terr.filter(t=>t.r===region&&!t.camp&&!t.lair);
     if(species)return wildTameSite(m,region,species,choices);
     const suitable=(x,y)=>available(x,y)&&cropGround(region,id,x,y);
+    if(purpose?.verge){
+      const clean=(x,y)=>suitable(x,y)&&!m.keep[y*m.w+x]&&wildernessGround(m,x,y,region);
+      if(reuse&&previous&&clean(...previous))return previous;
+      return forageSearch(purpose.verge,4,clean);
+    }
     if(purpose==='lesson'){
       const [x,y]=reidOatVerge;
       if(reuse&&previous&&Math.max(Math.abs(previous[0]-x),Math.abs(previous[1]-y))<=4&&suitable(...previous))return previous;
@@ -6399,7 +6444,7 @@
       const pos=ecologySite(r,key,prev,available(key),legend);
       claim(key,pos);
       return pos;
-    }).map(spec=>({...spec,r:region})));
+    }, null, (map.wilderness||[]).filter(t=>t.r===region&&t.type==='forage')).map(spec=>({...spec,r:region})));
     const byLife=new Map(specs.map(spec=>[spec.life,spec]));
     const existing=new Map();
     map.ents=map.ents.filter(e=>{
@@ -6823,7 +6868,7 @@
         BoatRoutes.landings(world,boat.x,boat.y).some(at=>Geography.lakeIslandAt(...at)===savedIsland));
       const footing = restorePilot && host.savedWaterFooting?.();
       const sample = footing && pos && WaterLocomotion.sample(world,...pos,{});
-      const savedMode=WaterLocomotion.mode(sample,footing==='ride-water');
+      const savedMode=savedWaterMode(pos,sample,footing);
       const restoreWater=!!sample && sample.ice!=='hole' && footing===footingFor(savedMode,sample);
       const p=restoreWater ? pos.map(Math.round) : safePosition(r==='dock'?world.spots.dock:pos,r,!!savedIsland&&!islandVisit,restorePilot);
       go(world,p[0],p[1],null,restoreWater);
@@ -6832,7 +6877,7 @@
         if(Movement.clear(x,y,playerMovementTile) && playerMovementClear(P.fx,P.fy,x,y)){
           P.fx=x; P.fy=y;
         }
-        const mode=waterMode(P.fx,P.fy,!!host.mounted?.());
+        const mode=waterMode(P.fx,P.fy,!!host.mounted?.(),waterFoot,footing==='swim'||footing==='wade');
         P.swim=mode==='swim';
         P.wading=mode==='wade'||mode==='ride-water';
         P.waterRide=mode==='ride-water';
@@ -6904,6 +6949,14 @@
     return find(pos, 24) || find(townArrival(r), 80) || find(world.spots.dock, 80);
   }
   function enterDungeon(r, options) { const m = genDungeon(r, options), at=options && options.pos || m.entry; go(m, Math.round(at[0]), Math.round(at[1])); if(m.layout.diagonal&&P.x===Math.round(at[0])&&P.y===Math.round(at[1])){[P.fx,P.fy]=at;} dungeonReveal(m,P.x,P.y); }
+  function retireTamed(e){
+    if(!e.wildSpecies||e.dead||e.kind!=='mon'||map!==world)return;
+    const i=e.y*map.w+e.x;
+    if(map.occ.get(i)===e)map.occ.delete(i);
+    e.dead=1;e.hidden=true;e.solid=0;e.wander=0;
+    map.ents=map.ents.filter(v=>v!==e);
+    (map.respawn||=[]).push({t:240,node:false,terr:e.terr,slot:e.slot});
+  }
   function kill(e, delay) { if (!map) return; { const o = e.y * map.w + e.x; if (map.occ.get(o) === e) map.occ.delete(o); } e.dying = 1; e.wander = 0; if (e.terr && (e.kind === 'mon' || e.kind === 'node')) (map.respawn = map.respawn || []).push({ t: delay || respT(e.terr, e.kind === 'node'), node: e.kind === 'node', terr: e.terr }); }
   // respawn in minutes, UO style: camps 2.5-5 min, lair guards 8 min, lair leaders 15 min, ore and herbs 4 min
   const respT = (t, node) => node ? 240 : t.lead ? 900 : t.lair ? 480 : 150 + Math.random() * 150;
@@ -7204,7 +7257,8 @@
           }else{
             valid=entry.pose==='water'?m.t[i]===4&&shoreSteps.some(([dx,dy])=>wildSurfaceGround(m,r,x+dx,y+dy)):
               id==='a11'?m.forageReach[i]&&!m.solid[i]&&m.t[i]!==4:
-              wildSurfaceGround(m,r,x,y)&&entry.habitats?.includes(tameTerrain(m,x,y,r));
+              wildSurfaceGround(m,r,x,y)&&(entry.habitats?.includes(tameTerrain(m,x,y,r))||
+                WildernessSpecies.get(id)&&WildernessPopulation.matches(WildernessSpecies.get(id),r,WildernessPopulation.habitat(m,x,y)));
           }
           if(valid){cells.add(i);g.fillRect(x,y,1,1);count++;}
         }
@@ -7269,6 +7323,11 @@
     if(book==='plants'){
       const p=plantGuideSite(r,entry,{x:TOWN[r][0],y:TOWN[r][1]});
       return p?[{at:p,x:p[0],y:p[1]}]:[];
+    }
+    const species=WildernessSpecies.get(id);
+    if(species?.surface&&species.ready){
+      const range=world.wilderness.filter(t=>t.r===r&&WildernessPopulation.matches(species,r,t.hab));
+      if(range.length)return range.slice(0,6).map(({x,y})=>({x,y,at:[x,y]}));
     }
     const live=world.ents.filter(e=>(e.kind==='farmwild'||e.kind==='fieldcat')&&e.r===r&&e.species===id&&!e.dead);
     if(live.length)return live.map(e=>({at:[e.x,e.y],x:e.x,y:e.y}));
@@ -7666,7 +7725,7 @@
         return flow && BoatRoutes.castWater(world,tx,ty) ? flow : null;
       },sites);
   }
-  return { isSwimming, swimSeconds:()=>lastSwimSeconds, reconcileWater, dryRecoveryBank, fixedCampSleepSite, worldRouteAudit:()=>worldRouteAudit(world), syncFieldTravelers, fieldSites, fieldRange, fishingGuideWaters, plantGuideSite, prepareFishingAppearance, riverFishingQuota, waterProfileAt:(x,y)=>BoatRoutes.waterProfile(world,x,y),validFishingMigrationStance, prepareSurface, ecologyLayoutAudit, householdThumb,householdSeamProof,projectGround,projectHeading,chartAxes,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, resetCameraZoom, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonFoot: () => [P.fx,P.fy], dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
+  return { isSwimming, swimSeconds:()=>lastSwimSeconds, reconcileWater, dryRecoveryBank, fixedCampSleepSite, worldRouteAudit:()=>worldRouteAudit(world), syncFieldTravelers, wildernessObservation, retireTamed, fieldSites, fieldRange, fishingGuideWaters, plantGuideSite, prepareFishingAppearance, riverFishingQuota, waterProfileAt:(x,y)=>BoatRoutes.waterProfile(world,x,y),validFishingMigrationStance, prepareSurface, ecologyLayoutAudit, householdThumb,householdSeamProof,projectGround,projectHeading,chartAxes,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, resetCameraZoom, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonFoot: () => [P.fx,P.fy], dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
     pilgrimageSite, pilgrimageReturn, resetPilgrimageKeeper,
     pilgrimageGround, pilgrimageGroundAudit, beginPilgrimageBout, endPilgrimageBout, pilgrimageSavePosition,
     watchPilgrimageBout, pilgrimageWatching, endPilgrimageWatch,

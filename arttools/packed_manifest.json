@@ -43796,5 +43796,536 @@
       1240,
       344
     ]
+  },
+  {
+    "path": "art/creature-sketches/a09.webp",
+    "size": 19480,
+    "sha256": "1dfa059a97e92203206e3a30ca1f6519e37081b31984ad0945805344d8ead654",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a1.webp",
+    "size": 15042,
+    "sha256": "b98b426d9d09a177ea77bc33097401088440441f5d4947b79b9d4b2caa0c7c96",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a10.webp",
+    "size": 17544,
+    "sha256": "99004b5d3c96de65feb15a547b0f1a05a50fa88158d233026c9352d944fe15ce",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a11.webp",
+    "size": 19818,
+    "sha256": "161d281b624bf79da36b7894e019b3585835ea065e1c76b252e8163eeaf06d89",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a12.webp",
+    "size": 12980,
+    "sha256": "0fa12f97e71c387930460ad27e54cd4fd206f11fd2432aa94c2f3ed497ab8b79",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a13.webp",
+    "size": 20296,
+    "sha256": "60f2cc41f5a813c96ae0e219d150e951444bf0753d2eaa0e7f2604991c079e54",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a14.webp",
+    "size": 22798,
+    "sha256": "1fecbcef63462f18678cfd14048ffca725a385298d7ac5f8022f9902bdb53c93",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a15.webp",
+    "size": 17256,
+    "sha256": "dc7cdcef3dfa98ac323d73ae471b499b414397b0577d33453e9f78ac4548d4bb",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a16.webp",
+    "size": 20436,
+    "sha256": "d01b9a105cd0197521fbded38f52bc31ed41ba815c00fa1b11dc963dae1d24d1",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a18.webp",
+    "size": 23176,
+    "sha256": "80162bbf6a6319155b2e24ada019e845b0f620b13337631ebc9a7e6362ab7599",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a19.webp",
+    "size": 17976,
+    "sha256": "2700b23ffcccc5e49fd84af26a805e0e7dfc21982d3b288da232b61849844f62",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a2.webp",
+    "size": 24044,
+    "sha256": "f93c969dbaa4845b5635c09d1fe3bad659023f12cdf2e7f70da8568411f032be",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a20.webp",
+    "size": 14500,
+    "sha256": "6b724669b5b798d8c4f8c834c2e51e2fe8f489e5393cc8aad21f924feb2f4abb",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a21.webp",
+    "size": 21790,
+    "sha256": "dca4732ce4ee8bc523ff5b7fffc0a39540c7ff60cb2bccf69536c89cccc95983",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a22.webp",
+    "size": 23448,
+    "sha256": "e61e5889b575338610ba276dbddcb10cbf38cedb32fca2511f31ed44abcb6b20",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a23.webp",
+    "size": 18844,
+    "sha256": "6f8f5e0cb3b6d00dd4a5601c2d2f8b23727c2949f8339135aa27a6567761d26e",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a24.webp",
+    "size": 20422,
+    "sha256": "f9d1cb3dc98349af77c9fc6824f8472c769eb46bc4f9e2fb527b2c6c567d3530",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a25.webp",
+    "size": 18402,
+    "sha256": "e6717b785f1ac119c836d05f013d8491a3661726e03f492f7eac6b8ff31fc9e2",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a26.webp",
+    "size": 23004,
+    "sha256": "3895f12cb0faf444776cd4b77aa8fd71811825afa64419de135e02d31a087fda",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a27.webp",
+    "size": 17532,
+    "sha256": "ef03f577a499c41cec87d5f62602954d6ea8089cb0ae02d9abadffca09523803",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a28.webp",
+    "size": 25074,
+    "sha256": "e507fddfaf5723c6c7dcf6e355c85a474dc7eceb1b27c33ca57b9a4414feb9f0",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a29.webp",
+    "size": 20706,
+    "sha256": "c1848f2f05c7175d1b36ee97a982650013bbac5824356f4ae675a7ee3e607dd1",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a3.webp",
+    "size": 30732,
+    "sha256": "da958c4ceff89b7436860ed41b2a7112f5cd70cfefca185fa9e84d1d5b7f27f6",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a30.webp",
+    "size": 14354,
+    "sha256": "1f71e2e2549261805cd7e84dc14b12f76c9cb6b15b91e75b257198b5b4243340",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a31.webp",
+    "size": 16826,
+    "sha256": "8b430b57f53e243c6f61917da80d5e825b7a4bb5758aa988428439e13bbf2c54",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a32.webp",
+    "size": 22124,
+    "sha256": "57bb305cfc6dcd68d00e6a90e7c4c6d169bcce9cfe397ccde32dbab45f2be0cc",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a33.webp",
+    "size": 16024,
+    "sha256": "597a22a612cf0ede6530b3f7e8c2bf5fd6bc0bd9195e7f7df531df67f2a5db26",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a34.webp",
+    "size": 13456,
+    "sha256": "beec9a04ee565c3478225101520b6558560cb231f8c5a78a691e21939fa47212",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a36.webp",
+    "size": 12738,
+    "sha256": "a75b8a0c278b95826e523ec5bdb9bab3158e45e0f2a0bda17e54105503f44a68",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a37.webp",
+    "size": 13318,
+    "sha256": "29f0e5bdf221a3c35eec4e826666fafc71777211c706e371c35e8f644a537cd1",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a38.webp",
+    "size": 31484,
+    "sha256": "1ada48faa6499e55adfc02a174249c5913d73bddd088d0358718dd510405b353",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a39.webp",
+    "size": 15422,
+    "sha256": "6dd35e19590d4c33b3c435579e135bc13b435938c5a5ef689676c1064a09bd95",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a4.webp",
+    "size": 22290,
+    "sha256": "f73a5263db10048893a7e4008790ad304f686b2857d47e4f35a746ca0b034789",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a40.webp",
+    "size": 20596,
+    "sha256": "90ab1bcb8189fe448e4fb5e9edf40d3c308290a4f9ab2a3e653327960ffe1686",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a5.webp",
+    "size": 21974,
+    "sha256": "ab6473e645e6a8a59a9d11af13f54d8b002651d360fe71ddeda9c7557606c410",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a6.webp",
+    "size": 16154,
+    "sha256": "b40f76521302ad37bb40de00b5e3519e17e261a2161c31cf7565d7f6eee347ae",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/a7.webp",
+    "size": 21624,
+    "sha256": "e1509fff1931384013885ce04eddcf8b0acdf0433111a48278e6af0e4dcb6d3a",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/b101.webp",
+    "size": 20172,
+    "sha256": "be002ea2cbb48cac1f4e322f91a27d32e5eef3311460ca387f0f7dbe5fb39d69",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/b102.webp",
+    "size": 22770,
+    "sha256": "6bb3ec52405e63bba8d109ae6fee1a3f2d2ef9b367d9747bea7609e07d1f1d43",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/b103.webp",
+    "size": 24434,
+    "sha256": "faf4fbc6efb1939af495aa95317797beb13b629a9857a4091aabb10951c898ce",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/b202.webp",
+    "size": 15242,
+    "sha256": "7fb673124d3550a6675c2ce1507472a772ac7e3a0cbe2f325b83217befe8f20e",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/b203.webp",
+    "size": 15532,
+    "sha256": "6d0904f5cfe58d4eb267c98331d0d2366b54b243b1e66b0214861e2feb86c99b",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/b204.webp",
+    "size": 22318,
+    "sha256": "4cefd0c801ee7b6abc4a3866bf5e204835aa8e1e17c0e28e9f611a36e8163fd5",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/b205.webp",
+    "size": 18120,
+    "sha256": "a928a8890dc0bce970b30d9ad23c021c9347d2a90566427cf66ca927bf19834d",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/b302.webp",
+    "size": 11802,
+    "sha256": "a90fc8a373707f4d2fc1bd08f70c391ba0b0025df2f44c08d58d8fc622e72327",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/b303.webp",
+    "size": 23852,
+    "sha256": "6699e9b7b1e5b3c0d9fa48cc07711c4d80e96143fc0245119f38f9df8715e6cf",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/b403.webp",
+    "size": 20218,
+    "sha256": "2b49efe99109af20e7eba5a0f97653ba0dd81e5b1459e457bb81e34e08346d92",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/b502.webp",
+    "size": 20758,
+    "sha256": "d04a4e6f52efb4832c420e7f0415a71edf29d99fd91bda013bb4b6ef3eb12ebe",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/b503.webp",
+    "size": 15922,
+    "sha256": "d65ea75c2634d0d510e10fb8c35094f6bf2f7243aceaa314da39d1ebbc77d5ad",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/b504.webp",
+    "size": 15530,
+    "sha256": "cd9cf3a1c80d7996d6c9670ee78332d5ce2871ede9156e978ddd07bea080edea",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/b801.webp",
+    "size": 18020,
+    "sha256": "ee584b847e83a7049c01b54345bd0ab35c4c389438f8c19f1f928b00057e2938",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/courser.webp",
+    "size": 34218,
+    "sha256": "21a8b2ea4196017f297da88131372ad7ecffb99b8dfce1ca55818d75e0d26320",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/elk.webp",
+    "size": 24508,
+    "sha256": "99e16e9dd266fc24ca5f39d2834c30b15c730e7ffb440cd3eb6228b6c68b18cc",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/glasshorn.webp",
+    "size": 18570,
+    "sha256": "aa4be04efe3a995285f392a3ecc1d70fe648c0b20595a052c77e25bda33c42fc",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/hart.webp",
+    "size": 20446,
+    "sha256": "a0fe614cd7b8bcb308fe8f222137ff6579e944de40bfacc720c583d674f070e1",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/marsh-boar.webp",
+    "size": 25320,
+    "sha256": "ea8014ef0e851f621e2addc7583296c5bfd272b19794f9292405fe247599b797",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/pony.webp",
+    "size": 27458,
+    "sha256": "e867931e1f0b5ff9571d994deeb7eab81d2f24b3441accc81709cb6f2d3f7c7a",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/ram.webp",
+    "size": 24698,
+    "sha256": "240313f0636eae0be83fe4a3b5d409ba5ea9978d8e6dceca9d383d88950cb4c2",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/terrace-fox.webp",
+    "size": 20208,
+    "sha256": "0d4f6b7787a177489598647d63c20280b3b7e030143e0d803e586372adc5c160",
+    "dimensions": [
+      432,
+      432
+    ]
   }
 ]

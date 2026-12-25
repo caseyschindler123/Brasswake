@@ -4,8 +4,19 @@
     !map.ship && !map.venue && !map.dungeon && !piloting() && WaterLocomotion.hasQueries();
   const isSwimming = () => waterSurface() && !!P.swim;
 
-  function waterMode(x, y, mounted, sample = waterFoot) {
-    return WaterLocomotion.mode(WaterLocomotion.sample(map, x, y, sample), mounted);
+  const onWaterLevel = () => !!(P?.swim || P?.wading && !P.waterRide && !host.mounted?.());
+  function waterMode(x, y, mounted, sample = waterFoot, wet = onWaterLevel()) {
+    const surface = WaterLocomotion.sample(map, x, y, sample);
+    const below = wet && !mounted && surface?.deck &&
+      WaterLocomotion.channel(map, Math.round(y)*map.w + Math.round(x));
+    return WaterLocomotion.mode(surface, mounted, below);
+  }
+
+  function savedWaterMode(position, surface, footing) {
+    const wet = footing === 'swim' || footing === 'wade';
+    const below = wet && surface?.deck &&
+      WaterLocomotion.channel(world, Math.round(position[1])*world.w + Math.round(position[0]));
+    return WaterLocomotion.mode(surface, footing === 'ride-water', below);
   }
 
   function footingFor(mode,surface) {
@@ -16,7 +27,8 @@
 
   function openFooting(x, y, surface) {
     const i = y * world.w + x;
-    return world.t[i] === 4 && surface.kind !== 'lava' && !world.o[i] &&
+    return (world.t[i] === 4 || onWaterLevel() && WaterLocomotion.channel(world,i)) &&
+      surface.kind !== 'lava' && !world.o[i] &&
       (surface.underlyingWater || surface.ice === 'stable' || surface.deck) &&
       !world.boatObstacles?.has(i);
   }
@@ -97,13 +109,13 @@
     if (!waterSurface()) return false;
     if (host.waterPaused?.()) return true;
     if (!inputAvailable() || map.pending || document.hidden) return !!P.swim;
-    P.wading = false;
-    P.waterRide = false;
     const actor = P;
     let target = manual ? null : P.path[0];
     if (manual) P.waterTapGoal = null;
     const mounted = !!host.mounted?.();
     const initialMode = waterMode(P.fx, P.fy, mounted);
+    P.wading = initialMode === 'wade' || initialMode === 'ride-water';
+    P.waterRide = initialMode === 'ride-water';
     // Leave the established dry gait, stairs and tile events on their current path.
     if (initialMode === 'walk' && !P.swim && waterFoot.ice !== 'stable') {
       if (!manual && !target) return false;
@@ -227,7 +239,9 @@
     const x = Math.floor(wx), y = Math.floor(wy);
     if (x < 1 || y < 1 || x >= map.w-1 || y >= map.h-1) return isSwimming();
     const mode = waterMode(x,y,!!host.mounted?.());
-    if (!isSwimming() && mode !== 'swim' && waterFoot.ice !== 'stable') return false;
+    const bridgeWade = onWaterLevel() && mode === 'wade' &&
+      (map.steppedBridgeWater?.has(y*map.w+x) || map.steppedBridgeWater?.has(P.y*map.w+P.x));
+    if (!isSwimming() && !bridgeWade && mode !== 'swim' && waterFoot.ice !== 'stable') return false;
     // A nearby water tap is deliberate. Map guides and distant taps keep
     // their existing dry paths and paid travel requirements.
     if (Math.hypot(x-P.fx,y-P.fy) <= 8 && mode !== 'blocked' && !playerBlocked(x,y,true)) {
@@ -298,7 +312,7 @@
     if (!slot.cave && !slot.dungeon && !slot.interior && !slot.deathPending &&
         !(slot.prologue && Prologue.active(slot.prologue)) && Array.isArray(position)) {
       const surface = WaterLocomotion.sample(world,...position,waterTest);
-      const mode = WaterLocomotion.mode(surface,footing==='ride-water');
+      const mode = savedWaterMode(position,surface,footing);
       if (aboard) { position = [aboard.x,aboard.y]; footing = null; }
       else if (footing === 'ice' && mode !== 'walk' ||
           mode === 'blocked' || mode === 'swim' && footing !== 'swim' || mode === 'swim' && surface.ice === 'hole') {

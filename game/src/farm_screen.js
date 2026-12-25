@@ -179,12 +179,12 @@ const FarmScreen = (() => {
         if(view==='rename')heading('Name '+a.name,`<label>Name <input maxlength="32" id="farm-name" value="${esc(a.name)}"></label>`+button('Save name','name',key)+button('Cancel','stable'));
         if(view==='cargo')heading(a.name+'’s cargo',`<p>${Farm.size(a.cargo)} of ${animals[a.species].cargo} units</p>`+input('quantity','Units')+list(holderKeys(s().farmGoods,a.cargo).map(k=>`${esc(name(k))} · bag ${count(k)} · cargo ${a.cargo[k]||0} ${button('Load','load',k,!count(k))}${button('Unload','unload',k,!a.cargo[k])}`))+button('Stable','stable'));
       } else if(view==='tameEnd'){
-        const a=animals[entity.species], sight=farm.sightings[entity.species];
+        const a=animals[entity.wildSpecies||entity.species], sight=farm.sightings[FarmField.sightingKey(entity)];
         if(sight?.attempt?.owner!==s().uid)return open('tame',entity);
         heading('End the attempt?',`<p>Frees the stall. Spent food stays spent.</p>
           <div class="row">${button('End attempt','endTame')}${button('Keep attempt','tameInspect')}</div>`);
       } else if(view==='tame'){
-        const a=animals[entity.species], sight=farm.sightings[entity.species];
+        const a=animals[entity.wildSpecies||entity.species], sight=farm.sightings[FarmField.sightingKey(entity)];
         if(!sight||sight.life!==entity.life)return host.close();
         const food=Farm.foodKey(a),skill=host.skill('taming'),near=host.closeEnough(entity);
         const foods=offerings(s(),food);
@@ -376,7 +376,7 @@ const FarmScreen = (() => {
         return;
       }
       if(op==='fieldoffer'&&view==='tame'&&host.closeEnough(entity)){
-        const food=Farm.foodKey(animals[entity.species]);
+        const food=Farm.foodKey(animals[entity.wildSpecies||entity.species]);
         const chosen=host.offerings(food).find(row=>JSON.stringify(row.ref)===key);
         if(chosen)return host.query('offer',page,food,undefined,chosen.ref);
         return toast('That offering is no longer available.');
@@ -516,7 +516,8 @@ const FarmScreen = (() => {
       if (farmViews.includes(view) && !rental && host.estate?.(entity)?.id !== estate) return null;
       if (view === 'practice' && !['farmnursery', 'farmmarket'].includes(entity.kind)) return null;
       if (view === 'deliveries' && entity.kind!=='farmmarket')return null;
-      if (view === 'tame' && entity.kind !== 'farmwild') return null;
+      if (view === 'tame' && entity.kind !== 'farmwild' &&
+          !(entity.kind==='mon' && entity.wildSpecies && FarmField.tameState(f(),s(),{entity}))) return null;
       return { view, entity: { ...entity, hid: estate }, liveEntity: entity,
         key: params.key ?? entity.cell, ...(rental?{parcelId:estate}:{}), params, owner: s(), world: host.world(),
         chestSource: params.source === 'chest' ? 'chest' : 'bag' };
@@ -714,7 +715,7 @@ const FarmScreen = (() => {
         return { title: 'Nursery practice', note: 'Free practice supplies materials. Two jobs per profession each workday. Employment pays after the final stage.', rows, actions };
       }
       if (view === 'tame') {
-        const species = animals[entity.species], sight = farm.sightings[entity.species];
+        const species = animals[entity.wildSpecies||entity.species], sight = farm.sightings[FarmField.sightingKey(entity)];
         if (!species || !sight || sight.life !== entity.life) return null;
         const food = Farm.foodKey(species), skill = host.skill('taming'), near = host.closeEnough(entity);
         let note = '';

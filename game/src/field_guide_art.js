@@ -1,37 +1,15 @@
 // Guide art resolves by catalog identity, including entries with only a report.
 const FieldGuideArt = (() => {
-  // Species documented in arttools/creature_manifest.json. These use painted game frames.
-  const wildlife = new Set([
-    'a09', // Harbour Seal
-    'a10', // Pelican
-    'a11', // Dock Cat
-    'a12', // Oystercatcher
-    'a13', // Grey Heron
-    'a14', // River Otter
-    'a15', // Bullfrog
-    'a16', // Mallard
-    'a18', // Badger
-    'a19', // Grey Partridge
-    'a20', // Stoat
-    'a21', // Hedgehog
-    'a22', // Barn Owl
-    'a23', // Greylag Goose
-    'a24', // Brown Hare
-    'a25', // Fire Salamander
-    'a26', // Raven
-    'a27', // Rock Lizard
-    'a28', // Mouflon
-    'a29', // Horseshoe Bat
-    'a30', // Olm
-    'a31', // Cave Cricket
-    'a32', // Cave Mole
-    'a33', // Arctic Fox
-    'a34', // Snow Hare
-    'a36', // Ptarmigan
-    'a37', // White Pigeon
-    'a38', // Peacock
-    'a39', // Swan
-    'a40', // Stray Terrier
+  // The guide and first-sighting card share the same hand-drawn study.
+  // World, stable and mounted art stay with their separate renderers.
+  const studies = new Set([
+    'b102', 'a2', 'a11', 'a16', 'a14', 'a22', 'a4', 'a15', 'a21',
+    'pony', 'hart', 'ram', 'courser', 'elk', 'glasshorn', 'a6', 'a7', 'a28',
+    'a09', 'a10', 'a12', 'a13', 'a23', 'a39', 'a19', 'a26', 'a38',
+    'a18', 'a20', 'a24', 'a33', 'a34', 'a36', 'a37', 'a40', 'a1',
+    'a25', 'a27', 'a29', 'a30', 'a31', 'a32', 'marsh-boar', 'terrace-fox', 'a3',
+    'a5', 'b101', 'b103', 'b202', 'b203', 'b204', 'b205', 'b302', 'b303',
+    'b403', 'b502', 'b503', 'b504', 'b801',
   ]);
   const plates = Object.freeze({
     fishing: Object.freeze({
@@ -39,18 +17,6 @@ const FieldGuideArt = (() => {
       'fish.bellwater-tench': 'art/fishing/bellwater-tench.png',
       'fish.yellowfin-tuna': 'art/fishing/yellowfin-tuna.png',
     }),
-    creatures: Object.freeze({
-      hart: 'art/taming/marsh-hart.webp',
-    }),
-  });
-  // The existing herd adapter selects Tideglass Grey and Cinder Draft by region.
-  // Snow elk and Glasshorn use their own released encounter sprites.
-  const legacyWildlife = Object.freeze({
-    pony: 's4',
-    ram: 'a17',
-    courser: 's4',
-    elk: 'a35',
-    glasshorn: 'a6',
   });
 
   // Each listed ID has its own packed, source-traced guide plate.
@@ -98,8 +64,9 @@ const FieldGuideArt = (() => {
     const entries = Object.hasOwn(plates, book) ? plates[book] : null;
     if (entries && Object.hasOwn(entries, id)) return {image: entries[id]};
     if (book !== 'creatures') return null;
-    if (Object.hasOwn(legacyWildlife, id)) return {sprite: legacyWildlife[id]};
-    return wildlife.has(id) ? {sprite: id} : null;
+    const catalog = typeof WildernessSpecies === 'undefined' ? require('./wilderness_species') : WildernessSpecies;
+    const key = catalog.canonical(id) || id;
+    return studies.has(key) ? {image: `art/creature-sketches/${key}.webp`} : null;
   }
 
   return {illustration};

@@ -8,7 +8,9 @@ The base bay supplies the common 168 × 152 frame and (84,117) origin. Its [pack
 
 ## Farm horse artwork
 
-Farm and riding horses share the same painted herd files. Pasture and wild horses use the free coat and distance-driven walk. The stable card, taming screen and field guide show the free coat. On mounting, render the matching saddled coat with the seated player. Ordinary regional livestock uses its regional mount breed. The pack pony uses Tideglass Grey and the Cinder courser uses Cinder Draft. Keep the retired livestock horse cell empty when repacking the creature atlas. The farm browser suite follows a pony from its visible field frame through taming, its stall and the mounted frame.
+Farm and riding horses share the same painted herd files. Pasture and wild horses use the free coat and distance-driven walk. The stable card, taming screen and published field guide show the free coat. The planned [Living Wilderness guide](../03_ART_STYLE.md#creature-field-studies) uses a separate sketch for each creature. On mounting, render the matching saddled coat with the seated player. Ordinary regional livestock uses its regional mount breed. The pack pony uses Tideglass Grey and the Cinder courser uses Cinder Draft. Keep the retired livestock horse cell empty when repacking the creature atlas. The farm browser suite follows a pony from its visible field frame through taming, its stall and the mounted frame.
+
+**2026-12-24 · Local guide review.** Source reference `f4d3db47` supplies the free coats. Compare the pony’s dappled grey and dark mane with the courser’s chestnut and flaxen mane. The new [guide studies](../../../arttools/creature_sketches.json) retain those markings. The guide uses a square image without tack, rider, seat coordinates or stride. Mounted frames and fit measurements are unchanged.
 
 ## Hart, ram, elk and Glasshorn
 
