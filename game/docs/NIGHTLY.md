@@ -25,7 +25,11 @@ The local runner creates a private `brasswake-qa-v1` directory under the OS temp
 
 Sampling has no effect while the machine is off. Cleanup runs on next use. A PID collision conservatively preserves the directory. The collector never targets browser installations, personal folders, project worktrees, existing historical storage or save backups. Reuse locked tools. Remove project-created temporary worktrees after verified integration, with clean status, ownership and retained source confirmed. No per-test clones or per-run dependency caches.
 
+Use [automatic worktree retirement](05_CODING_WORKFLOW.md#automatic-worktree-retirement) at local release closure for newly registered temporary source trees. Keep QA scratch and required evidence separate.
+
 ## Decision log
+
+- 2026-12-25. Leave worktree removal to verified release closure. The QA collector's scope stays unchanged.
 
 - 2026-12-25. In the warrant settlement check, wait for the correct-answer sound to finish downloading before reloading the save. [Phone WebKit](https://github.com/caseyschindler123/Brasswake/actions/runs/51846275222/job/160288504042) reported a canceled request after the page had already loaded. Start listening before Run and check payment concurrently. A missing transfer fails after 12 seconds. Keep the existing payment deadline, reload assertions and network failure checks.
 

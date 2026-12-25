@@ -12,7 +12,7 @@ Treat ideas, questions, investigations and recommendations as read-only. Impleme
 
 ## Start every implementation task
 
-1. Inspect status and preserve unrelated work. Use an isolated worktree at current main. Read [Project Instructions](game/docs/PROJECT_INSTRUCTIONS.md), [Architecture](game/docs/01_ARCHITECTURE.md) and relevant topic docs. For docs or instructions also read [Coding Workflow](game/docs/05_CODING_WORKFLOW.md).
+1. Inspect status and preserve unrelated work. Use an isolated worktree at current main. For new temporary game source copies, follow [automatic worktree retirement](game/docs/05_CODING_WORKFLOW.md#automatic-worktree-retirement) from creation through release closure. Read [Project Instructions](game/docs/PROJECT_INSTRUCTIONS.md), [Architecture](game/docs/01_ARCHITECTURE.md) and relevant topic docs. For docs or instructions also read [Coding Workflow](game/docs/05_CODING_WORKFLOW.md).
 2. Default to simple. Report classification, reason, approach and observable acceptance criteria. Use complex for a consequential risk or unresolved decision. Keep complex milestones, checks and release status current in game/docs/plans. Casey can override classification.
 3. For human artwork, animation, wearables, held items, portraits or mounts, consult the [character register](game/docs/character-assets/README.md) first. Record missing requirements, measurements, evidence and review revision there.
 
