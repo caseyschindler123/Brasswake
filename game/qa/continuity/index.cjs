@@ -104,6 +104,8 @@ async function staleCartographyAutosave({page, context, url, log}) {
     await page.waitForFunction(() => window.qaMapSaved);
     assert.ok(await page.evaluate(() => __bw.CMap.hasPendingReveal()), 'stale tab consumed the pending map');
     assert.equal(await read(owner), committed, 'delayed cartography overwrote the new inventory');
+    await Promise.all([effectsSettled(page),effectsSettled(owner)]);
+    await Promise.all([page.waitForLoadState('networkidle'),owner.waitForLoadState('networkidle')]);
   } finally {
     await owner.close();
   }
