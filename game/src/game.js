@@ -8239,7 +8239,7 @@
       panel.innerHTML=conversationMarkup(Scene.find(e=>e.shipPerson==='tamsin'),{
         bodyId:'boat-dialogue-text',
         body:paragraphs+instruction,
-        footer:`<footer class="boat-replies">${notice}<div class="opts boat-actions">${nameField}${options}</div><div class="boat-menu"><button data-a="skipguide">Skip the intro and guided start</button></div></footer>`
+        footer:`<footer class="boat-replies">${notice}<div class="opts boat-actions">${nameField}${options}</div><div class="boat-menu"><button data-a="skipguide">Skip the crossing</button></div></footer>`
       });
     }else{
       panel.innerHTML=`<div class="boat-content"><p class="eyebrow">${esc(beat.title)}</p>${paragraphs}${instruction}</div>${free?'':'<div class="boat-actions"><button class="btn quiet" data-a="boatskiprescue">Continue after the rescue</button></div>'}`;
@@ -12938,17 +12938,21 @@
       render();
     }
     const options=[];
-    const add=(t,run)=>options.push({t,run});
-    const body=[feedback,studyRows(rows),beat.historical && 'An earlier account',beat.text,beat.sql,beat.entries?.map(e=>e.text).join('\n')];
+    const add=(t,run,extra)=>options.push({t,run,...extra});
+    const body=[feedback,studyRows(rows),beat.historical && 'An earlier account',!beat.speaking && beat.text,beat.sql,beat.entries?.map(e=>e.text).join('\n')];
     if (lesson) {
       studyActions(lesson,body,add,submit);
+    } else if (beat.responses) {
+      for (const option of beat.responses) {
+        add(option.label,()=>advance({response:option.id}),{spoken:true,context:option.context});
+      }
     } else if (beat.choices) {
-      for (const choice of beat.choices) add(choice.label,()=>advance({choice:choice.id}));
+      for (const choice of beat.choices) add(choice.label,()=>advance({choice:choice.id}),{spoken:true});
     } else add(beat.label || 'Continue',()=>advance({value:S.name}));
-    if (ctx.place!=='ship') add('Return later',()=>perform('close',PilgrimagePlay.move(beat)));
+    if (ctx.place!=='ship') add('Return later',()=>perform('close',PilgrimagePlay.move(beat)),{secondary:true});
     else {
       const prologue=S.prologue;
-      add('Skip the crossing',()=>confirmSkip(true));
+      add('Skip the crossing',()=>confirmSkip(true),{secondary:true});
       add('Keep learning',()=>confirmSkip(false));
       add('Skip and go ashore',()=>{
         if (boatActive() && S.prologue===prologue) boatLand(true);
@@ -12958,7 +12962,7 @@
     // Keep the current editor and unsent query mounted during confirmation.
     // Both choices use the same session and actor checks as a normal reply.
     function confirmSkip(show,focus=true) {
-      const replies=storyScene.querySelectorAll('.conversation-replies button');
+      const replies=options.map((_,i)=>storyScene.querySelector('button[data-i="'+i+'"]'));
       const first=replies.length-2;
       replies.forEach((button,i)=>{button.hidden=(i>=first)!==show;});
       if (focus) replies[show?first:first-1].focus({preventScroll:true});
@@ -13037,7 +13041,7 @@
     const story=S.pilgrimage.campaign;
     const ticket=journeyTicket('study:'+id);
     const lesson=id==='memory'?null:PilgrimageCampaign.lesson(story,ctx,id);
-    const opts=[], add=(t,run)=>opts.push({t,run});
+    const opts=[], add=(t,run,extra)=>opts.push({t,run,...extra});
     const body=[result?.feedback,studyRows(result?.rows)];
     function submit(action,value,sql) {
       let updated;
@@ -13064,7 +13068,7 @@
     if (id!=='L3' && PilgrimageCampaign.lesson(story,ctx,'L3')) add('Choosing columns',()=>localStudy(actor,'L3'));
     if (id==='L3') add('All columns',()=>localStudy(actor,'L3-all'));
     if (id!=='memory' && story.incident==='shown') add('Recall the first lesson',()=>localStudy(actor,'memory'));
-    add('Leave',()=>{clearStoryScene();leaveStartup();render();});
+    add('Leave',()=>{clearStoryScene();leaveStartup();render();},{secondary:true});
     storyCards([{who:lesson?.title || actor.name,t:body.filter(Boolean).join('\n\n'),opts,journey:true}],null,'pilgrimage');
     attachStudyInputs(storyScene.querySelector('#story-conversation-text'),lesson);
     return true;
@@ -13111,7 +13115,11 @@
     scene.style.background = inWorld ? 'transparent' : '#1d120a';
     const backdrop = inWorld ? '' : `<div class="tt-art"${bg}></div>`;
     const buttonClass = c.who ? 'btn solid' : 'tt-btn';
-    const replies = c.opts ? c.opts.map((o,i) => `<button class="${buttonClass}" data-a="${o.a||'storyreply'}" data-i="${i}">${esc(o.t)}</button>`).join('')
+    const replies = c.opts ? c.opts.map((o,i) => {
+      const style = o.secondary ? 'story-secondary' : buttonClass + (o.spoken ? ' story-spoken' : '');
+      const context = o.context ? '<small>'+esc(o.context)+'</small>' : '';
+      return '<button class="'+style+'" data-a="'+(o.a||'storyreply')+'" data-i="'+i+'">'+context+esc(o.t)+'</button>';
+    }).join('')
       : `<button class="${buttonClass}" data-a="sbeat">${last ? 'Close' : 'Continue'}</button>`;
     Object.assign(storyScene.style,{display:'flex',flexDirection:'column',justifyContent:'flex-end',
       alignItems:c.who?'center':'stretch',padding:c.who?'10px 10px calc(12px + env(safe-area-inset-bottom, 0px))':'0'});
@@ -13142,7 +13150,11 @@
         }
       });
     });
-    scene.querySelector(c.who ? '#story-conversation-text' : 'button')?.focus({preventScroll:true});
+    // Keep exits out of the response list and out of the primary focus path.
+    const secondary=repliesRoot.querySelector('.story-secondary');
+    if (secondary) scene.querySelector('.conversation-head').append(secondary);
+    const focus=c.who && c.t ? scene.querySelector('#story-conversation-text') : repliesRoot.querySelector('button');
+    focus?.focus({preventScroll:true});
   }
   function storyNext() { if (!STY || STY.cards[STY.i].opts) return; if (STY.i < STY.cards.length - 1) { STY.i++; return storyDraw(); } const d = STY.done; clearStoryScene(); leaveStartup(); if (d) d(); }
   function storyReply(i) {

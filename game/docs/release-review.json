@@ -1,6 +1,6 @@
 {
   "live": "70e5ed89de87464272686471d0efb2ce36cbc849",
-  "inputs": "8b4ac05792dad2acbc00937f5e29bdff1fb958c6e3ba5ab766aff84ea21113ec",
+  "inputs": "855d991b8e1dd137d7912348c908557fecd6cb411c797723f5e449be39c43914",
   "changes": [
     {
       "paths": [
@@ -140,6 +140,36 @@
       "before": "",
       "after": "If audio unlocks during world construction, entry preparation loads the click sound once the world is ready.",
       "why": "A delayed audio unlock started an optional click during a long world build. Confirm it stays deferred and loads at entry. Check roster sounds, entry controls and retry behavior against the existing audio plan."
+    },
+    {
+      "paths": [
+        "game/src/pilgrimage_campaign.js",
+        "game/src/pilgrimage_campaign_scenes.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "",
+      "after": "Resolve the response ID against the saved scene and apply all its steps in one draft.",
+      "why": "Check intermediate saves and consecutive lines. Keep each choice and its effects together and stop at actions and confirmation screens."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/style.css"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "",
+      "after": "Players see their answers on buttons under the question.",
+      "why": "Check long replies, skip cancellation and the secondary exit on phones and desktop. Keep the table and the answer visible together."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/pilgrimage_campaign.js"
+      ],
+      "guide": "04_WRITING_STYLE.md",
+      "before": "",
+      "after": "Put the player’s exact words on the reply button, even when there’s only one answer.",
+      "why": "Check for repeated text after tapping a reply. Keep Continue for listening and reading."
     }
   ]
 }

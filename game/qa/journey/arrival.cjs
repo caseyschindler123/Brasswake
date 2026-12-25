@@ -69,11 +69,22 @@ module.exports = async function arrival(ctx) {
     phase:'recognition',intro:0,starter:true});
   await checkpoint(ctx,'marigold');
   const story = page.locator('[data-story-scene]');
-  const advance = () => use(story.getByRole('button',{name:'Continue',exact:true}));
-  for (const text of [/duel in Sunspire/,/Where are we/,/coast of Brasswake/,/I was in Sunspire yesterday/,/weeks to get here by ship/]) {
-    await advance();
-    await see('[data-story-scene] #story-conversation-text',text);
-  }
+  const speech = story.locator('#story-conversation-text');
+  const reply = async (name, next) => {
+    const answer = story.getByRole('button',{name,exact:true});
+    await answer.waitFor();
+    assert.equal(await story.getByRole('button',{name:'Continue',exact:true}).count(),0);
+    assert.ok(!(await speech.innerText()).includes(name),'A reply must appear only on its button');
+    assert.ok(await answer.evaluate(el=>el.clientWidth+1>=el.scrollWidth &&
+      el.getBoundingClientRect().height>=44 && getComputedStyle(el).textTransform==='none'));
+    await use(answer);
+    await see('[data-story-scene] #story-conversation-text',next);
+  };
+  await use(story.getByRole('button',{name:'Continue',exact:true}));
+  await see('[data-story-scene] #story-conversation-text',/duel in Sunspire/);
+  await checkpoint(ctx,'class-question');
+  await reply('Yes, that’s me. Where are we?',/coast of Brasswake/);
+  await reply('That can’t be right. I was in Sunspire yesterday.',/weeks to get here by ship/);
   // A saved conversation must resume with the ship still visible behind it.
   await page.waitForLoadState('networkidle');
   await page.reload({waitUntil:'domcontentloaded'});
@@ -84,9 +95,15 @@ module.exports = async function arrival(ctx) {
   assert.deepEqual(await character(page),created);
   await checkpoint(ctx,'marigold-resumed');
   log('Named character saved. Entering Tallyport.');
-  await use(button('Skip the crossing'));
+  const skip = story.getByRole('button',{name:'Skip the crossing',exact:true});
+  assert.ok(await skip.evaluate(el=>el.closest('.conversation-head')!==null && el.getBoundingClientRect().height>=44));
+  await use(skip);
   await use(button('Keep learning'));
-  await use(button('Skip the crossing'));
+  await see('[data-story-scene] #story-conversation-text',/weeks to get here by ship/);
+  await reply('I was helping a boy with his wrist guard. He’d strapped it on so tight he could barely move his hand.',/What happened after that/);
+  await checkpoint(ctx,'long-reply');
+  await reply('I was on the steps by the water. All of a sudden I was falling. When I came up, I couldn’t see the docks or the sea wall. There was nothing around me.',/Was anyone with you/);
+  await use(skip);
   await use(button('Skip and go ashore'));
   await atPort();
   const ashore = await character(page);

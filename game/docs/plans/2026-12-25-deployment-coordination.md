@@ -21,7 +21,8 @@ Complex. Players may resume midway through a conversation or criminal encounter.
 
 - [ ] Reconcile the full script rewrite and protection from murder below level 10. Check saved conversations, progression, the opening after reload, both sides of the level boundary, shakedowns and self-defense. Review phone and desktop captures.
 - [ ] Reconcile the guides and rolling review against the published game. Verify the exact integrated commit and its package, then check hosted play and record the release.
-- [ ] Check that a spoken response appears once on its button. Verify older saved lines, genuine decisions, long replies and the secondary exit controls on phone and desktop.
+- [x] Check that a spoken response appears once on its button. Verify older saved lines, genuine decisions, long replies and the secondary exit controls on phone and desktop. See the [conversation review](2026-12-25-plain-english.md#reply-controls-before-release).
+- [ ] Verify a protected player gets a single warning per murderer encounter about the level 10 boundary. Check that the encounter leaves the main story and protections intact.
 - [ ] After verified publication, have the cleanup owner identify obsolete duplicate worktrees. Independently verify the retained sources, recovery and clean rebuild. Remove only unchanged, confirmed duplicates in batches and verify the game again. Protect active work and set uncertain cases aside. Keep the inventory private.
 - [ ] After the workspace review, assess the player experience across the full game and individual towns. Report spoiler-free findings without editing the game.
 

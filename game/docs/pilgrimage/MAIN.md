@@ -2,7 +2,7 @@
 
 *Main-story manuscript. Confidential.*
 
-[Lessons](LESSONS.md) supplies the deck query, monastery exercises, and extraordinary query in M-06. [Arenas](ARENAS.md) supplies tournament registration, competition, awards, and exhibitions. Dialogue below plays in the shared conversation panel. Each speaker beat advances at a complete thought. Show choices after the beat they answer.
+[Lessons](LESSONS.md) supplies the deck query, monastery exercises, and extraordinary query in M-06. [Arenas](ARENAS.md) supplies tournament registration, competition, awards, and exhibitions. Dialogue below plays in the shared conversation panel. Each speaker beat advances at a complete thought. Show choices with the line they answer. Put the player’s words on the button once. Keep consecutive player lines together unless an action or a decision comes between them.
 
 Main character only. Keep the order within each encounter. An optional reply changes the next beat locally. Leaving before the last beat lets the player resume that encounter. A recorded win stays recorded when its personal scene is pending. Regional Ledger entries give the relevant finding immediately after each mark even when the player uses the later option. Keep the latest invitation available at its named location. Earlier scenes move to the Ledger after a later victory as specified in [the road book](RETURNS.md). At the start of M-10 through M-15 and the private part of M-17, show the preceding slip if that personal scene was missed, followed by the local privacy choice when required. A later visitor can use the return line to enter a still-current scene. Master scenes after marks are personal invitations. Read the main progression from the marks, and make the next tournament available immediately.
 

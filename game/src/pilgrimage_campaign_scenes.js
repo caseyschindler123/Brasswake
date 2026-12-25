@@ -35,11 +35,11 @@ const PilgrimageCampaignScenes = (() => {
       choices('mark-reply', [
         ['tell','Tell this teacher','line:private-intro'], ['sealed','Read the sealed account','line:sealed'],
         ['later','Leave for now','choice:mark-reply']
-      ]),
+      ], {explainAction:true}),
       {id: 'line:private-intro', kind: 'line', speaker: 'You',
         text: 'Odalys asked you about a query someone used in practice. That was me. What did you find out?'},
       {id: 'line:private-reply', kind: 'line', speaker: master, text: 'I’ll keep that between us.', direct: after},
-      {id: 'line:sealed', kind: 'letter', text: index < 7 ? slip :
+      {id: 'line:sealed', kind: 'letter', closes:true, text: index < 7 ? slip :
         'The empty column is for the person who came out of the water. You can leave it blank until you’re ready.', direct: 'choice:mark-reply'}
     ];
   }
@@ -69,7 +69,7 @@ const PilgrimageCampaignScenes = (() => {
       choices('decision', [
         ['A','Use the ring for harbour rescues','line:918'], ['B','Release the hold and repair the ship','line:922'],
         ['defer','Leave the choice open','line:926']
-      ]),
+      ], {explainAction:true}),
       line(918, copy.main, 0, {direct: 'choice:confirm-A'}),
       line(922, copy.main, 0, {direct: 'choice:confirm-B'}),
       choices('confirm-A', [['commit',920,''],['back','Back','choice:decision']], {
@@ -79,7 +79,7 @@ const PilgrimageCampaignScenes = (() => {
         branch: 'B', kind: 'confirmation', text: quote(923)[1]
       }),
       line(926),
-      line(927, copy.main, 0, {id: 'line:choice-deferred', direct: 'choice:decision'})
+      line(927, copy.main, 0, {id: 'line:choice-deferred', closes:true, direct: 'choice:decision'})
     ];
   }
 
@@ -145,8 +145,8 @@ case 'M-18': return [
           ['all','Turn the page','action:837']
         ];
         return [...(row.variant?.recap ? range(818,822) : []),...range(826,830),choices('trace',traceOptions),
-          line(834,copy.main,0,{direct: weight ? 'action:837' : 'choice:trace'}),
-          line(835,copy.main,0,{direct: frame ? 'action:837' : 'choice:trace'}),
+          line(834,copy.main,0,{observation:true,direct: weight ? 'action:837' : 'choice:trace'}),
+          line(835,copy.main,0,{observation:true,direct: frame ? 'action:837' : 'choice:trace'}),
           action(837,'read-results','Continue','page',{rows:resultRows}),...range(839,889),
           action('demo-a','see-first-demonstration','Watch the first demonstration','performance',{cue:'first-demonstration'}),
           action('demo-b','see-second-demonstration','Watch the second demonstration','performance',{cue:'second-demonstration'}),

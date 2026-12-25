@@ -7,12 +7,15 @@ Complex, in progress. The script spans saved conversations, teaching, optional e
 - [x] Edit the remaining campaign, local voices, repeat conversations, competition, teaching, exploration and other speaking roles. Reconcile the playable text with the manuscript. Review examples of generated and incidental writing.
 - [x] Read the assembled opening, check class and origin variations and review the remaining scenes by story, location and activity. Check for missing context, character knowledge, written jokes and stilted prose. Exercise focused failure controls.
 - [x] Run the developer rules, inventory and build. Check the deck table, lesson editor and notes, including scroll and touch controls. Inspect 390×720 and desktop captures.
-- [ ] Complete the broader local sweep and verify the combined package with the release owner.
-- [ ] After workspace cleanup and release clearance, verify the integrated PR, package and hosted play with the deployment owner. Add the verified release link here.
+- [x] Record the broader local run and hand the Windows WebKit failure to the release owner.
+- [x] Show replies with their prompts across the script. Check old saves, choices, confirmations, phone layouts and actual arrival controls.
+- [ ] Verify the exact combined package with the release owner.
+- [ ] Verify the integrated PR and hosted play before historical workspace cleanup. Add the verified release link here.
 
 ## Decisions
 
 - 2026-12-25. Casey requested ordinary spoken English and no written jokes. Reid is smart, friendly, deeply enthusiastic and goofy. Preserve the story and give players time to respond. Keep private plot details in the manuscript. No new art, audio or paid services.
+- 2026-12-25. Casey requested the actual reply on the button throughout the game. Show it once. Keep narration, actions, inspections and confirmations separate. Place **Skip the crossing** and **Return later** to the side without reducing the touch target.
 
 ## Evidence before release
 
@@ -27,3 +30,11 @@ Complex, in progress. The script spans saved conversations, teaching, optional e
 - Restoring a saved conversation could pause the opening fade on a black frame. The new arrival assertion failed on that build after a normal reload. Finish the fade when the world is ready and a conversation opens. Retain the character, saved line, skip confirmation and subsequent arrival assertions.
 - A 390×720 capture showed clipped dates. Adjusted column padding, kept the replies separate from the scrolling content and added a cue for longer lessons. Inspected phone Chromium, phone WebKit and 1280×800 desktop Chromium. Tested the order table, correction, dates, example, saved reply and notes with a draft. The focused walkthrough starts with ordinary character creation and reload, uses a synthetic saved position for the third morning and positions the player near the teachers. It does not prove manual travel between these stops. No physical device was tested.
 - The updated arrival journey passed on all three local profiles against a separate build with the corrections. It uses the normal character creation, reload, selection, skip and bag controls. Repeated the 162 developer checks with the corrections. No assertion, timeout or journey was removed. The deployment owner will run a fresh review on the combined source.
+- The broader local run on `97a14ecf` passed 78 of 79 attempted journeys. Windows WebKit lacked both Web Audio constructors. The warrant settlement saved and paid but the sound check failed. The runner stopped before the desktop group. The release owner has the failure and will retain all three required profiles on the combined candidate.
+
+## Reply controls before release
+
+- An audit across 32 campaign scenes found 115 routes into 106 distinct player lines behind **Continue**. One crossing uses 20 of these replies. The new response builder covered all 115 routes in the same sample. Six actions or lessons followed by speech keep their own controls. Local town conversations already put replies on buttons.
+- Sixteen choice menus can appear with their prompts. Eight privacy menus keep explicit disclosure, reading and exit options. Both confirmation screens still require a separate decision. Saved prompts, menus and player lines retain their original positions. The player’s answer and its effects save together.
+- All 165 developer checks passed. The new arrival test failed against the older presentation while waiting for the warrior’s reply. The updated game passed the journey on 390×720 Chromium and WebKit and 1280×800 Chromium. The test clicks the actual answers, reloads, cancels a skip and then goes ashore using the confirmation.
+- On all three profiles the focused walkthrough above checked Tamsin’s table and reply, wrong and correct queries, landing choices, consecutive sentences, three answers and study notes. Inspected the long answer, question and table, secondary controls and multiple answers in captures. These are local browser results with synthetic saves. The combined package and hosted checks are still pending.

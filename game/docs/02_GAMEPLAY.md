@@ -8,6 +8,8 @@ The [Pilgrimage plan](plans/2026-12-22-pilgrimage-release.md) shipped in the [ve
 
 In the [planned writing revision](plans/2026-12-25-plain-english.md), a new arrival gives their name and homeland aboard the Marigold. Tamsin recognizes the player’s class and hears when they left home. The next conversation introduces Edda’s name before the player asks about it. Open Map, Bag, Character and Ledger in turn. Loading a save during a conversation brings back the ship and the current line. The crossing can still be skipped.
 
+The same revision changes conversations throughout the story. Players see their answers on buttons under the question. Tapping one moves straight to the next event. **Continue** advances narration or another speaker’s next line. **Skip the crossing** and **Return later** sit to the side and keep a touch target at least 44 pixels high. Players can cancel a skip and keep their draft query. A choice that needs confirmation still has a separate screen with a way back.
+
 Tamsin shows the four practice orders before asking for the first order number. She shows the query before the player uses **Run query**. In the monastery Odalys demonstrates selecting order numbers, asks which order has the highest total and has the player select the dates. A successful first assignment shows the dates and awards the existing one-time payment. The next scene is a story event, separate from grading. A player arriving without the deck lesson gets the introductory explanation.
 
 On a 390-pixel phone, all four practice columns fit across the screen. **Scroll for more** appears while there is more lesson content below. Each regional Circle exercise has expandable **Lesson notes** with the teachers’ explanations and SQL examples. Reading a note leaves the current draft, result and progress alone. The editor’s **Show example** action still opens the example for the assigned query.
@@ -693,6 +695,7 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 ## Decision log
 
+- 2026-12-25. Show the player’s words once, on the button. Keep exits separate and let the player see the consequences before confirming.
 - 2026-12-25. The planned writing revision gives players the practice table and examples when each is discussed. Circle notes stay beside the exercise. Keep the full dates visible on phones and show when the player can scroll down. The [writing plan](plans/2026-12-25-plain-english.md) tracks release evidence.
 
 - 2026-12-25. Casey set level 10 as the first level at risk of murder. Apply the floor to player and traveler targets, including bandit demands carried in older saves. See the [level 10 follow-up](plans/2026-12-25-murderer-system.md#level-10-follow-up).
