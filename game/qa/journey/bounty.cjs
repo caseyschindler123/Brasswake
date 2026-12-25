@@ -328,12 +328,23 @@ async function bountySettlement(ctx) {
     window.restoreBountyRandom=Math.random;
     Math.random=()=>.035;
   });
-  try {
+  async function claim() {
     await use(button('Run'));
     await page.waitForFunction(({key,gold,reward})=>{
       const w=JSON.parse(localStorage.getItem(key)).worlds[0];
       return w.slots[0].gold===gold+reward && w.adventurers.people[135].hp===0;
     },{key,gold:gold.amount,reward:warrant.amount},{timeout:12000});
+  }
+  try {
+    // The page can already have reached networkidle before the player answers.
+    // Observe the real sound transfer before Run and finish both checks before reload.
+    await Promise.all([
+      page.waitForEvent('requestfinished',{
+        predicate:req=>req.url()===url+'art/fx/s_grade_correct.wav',timeout:12000
+      }),
+      claim()
+    ]);
+    ctx.log('Correct-answer sound downloaded and warrant paid before reload');
   } catch(error) {
     const state=await page.evaluate(key=>{
       const w=JSON.parse(localStorage.getItem(key)).worlds[0];

@@ -27,4 +27,6 @@ Sampling has no effect while the machine is off. Cleanup runs on next use. A PID
 
 ## Decision log
 
+- 2026-12-25. In the warrant settlement check, wait for the correct-answer sound to finish downloading before reloading the save. [Phone WebKit](https://github.com/caseyschindler123/Brasswake/actions/runs/51846275222/job/160288504042) reported a canceled request after the page had already loaded. Start listening before Run and check payment concurrently. A missing transfer fails after 12 seconds. Keep the existing payment deadline, reload assertions and network failure checks.
+
 - 2026-12-25. One scheduled read-only sweep exercises the public version. The browser runner owns and bounds its scratch files. [Plan](plans/2026-12-25-quality-rebuild.md).
