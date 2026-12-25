@@ -765,6 +765,24 @@
     return entry?.id===ref.id&&entry.life===ref.life;
   }
 
+  const murdererTaunts = {
+    honorable:'You’re too green for me. At level 10, some of my kind will call you fair game.',
+    duelist:'You couldn’t give me much of a fight yet. At level 10, you’re fair game.',
+    bloodthirsty:'You’re barely worth drawing steel for. At level 10, you’re fair game.',
+    bully:'You’re wasting my time, pup. At level 10, you’re fair game.',
+    opportunist:'I’ve got better ways to spend the afternoon. At level 10, you’re fair game.'
+  };
+
+  function travelerMurdererTaunt(view,e,look,player) {
+    if(!player || !CriminalLaw.murderProtected(player.level) || e.quarry ||
+        Math.hypot(e.fx-P.fx,e.fy-P.fy)>5)return;
+    const now=view.roster.clock, previous=e.murdererTauntContact;
+    if(entryMatches(previous,player) && now-previous.at<8){previous.at=now;return;}
+    if(host.humanFacts?.(e,null)?.protected)return;
+    const line=murdererTaunts[look.archetype]||murdererTaunts.opportunist;
+    if(showMurdererTaunt(e,line))e.murdererTauntContact={id:player.id,life:player.life,at:now};
+  }
+
   function travelerPerception(view,a,rt,e) {
     const current=host.humanLaw?.(),ref=host.humanRef?.(e);
     if(!current||!ref||ref.dead||!host.humanIntent)return;
@@ -816,6 +834,7 @@
       travelerEngage(view,rt,player,{action:'attack',until:view.roster.clock+18});
       return;
     }
+    if(role==='murderer')travelerMurdererTaunt(view,e,rt.look,options.find(o=>o.target===null)?.other);
     if(role==='bandit'){
       const demand=Object.values(current.demands||{}).find(entry=>entryMatches(entry.bandit,ref)&&
         ['fight','flight'].includes(entry.result)&&entry.until>current.clock&&entry.id!==rt.respondedDemand);

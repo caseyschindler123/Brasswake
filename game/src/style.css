@@ -266,6 +266,12 @@ table.res .nul { color: var(--dim); font-style: italic; }
 #stage canvas.over { width: 100%; height: 100%; }
 #combat-nameplates { position:absolute; inset:0; z-index:1; pointer-events:none; }
 #npc-nameplates { position:absolute; inset:0; z-index:2; overflow:hidden; pointer-events:none; }
+#npc-murderer-taunt:not(:empty) {
+  position:absolute;z-index:4;transform:translateX(-50%);pointer-events:none;
+  width:max-content;max-width:min(260px,calc(100% - 12px));box-sizing:border-box;
+  padding:6px 9px;border:1px solid #9f774d;border-radius:4px;background:#21160ef2;
+  color:#fff1d5;font:600 14px/1.2 var(--body);text-align:center;
+}
 .npc-nameplate {
   position:absolute;transform:translate(-50%,-100%);padding:4px 5px;min-height:24px;
   border:0;background:transparent;color:#fff2ce;text-align:center;white-space:nowrap;

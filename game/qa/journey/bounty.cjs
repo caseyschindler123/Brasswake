@@ -563,6 +563,21 @@ async function murderFloor(ctx) {
   assert.equal(await page.locator('#registered-menu').getByRole('button',{name:'Attack',exact:true}).count(),0);
   await checkpoint(ctx,'murder-floor');
   await use(button('Leave'));
+  const meeting=await quietLane(page,2,16);
+  await page.evaluate(lane=>{
+    const murderer=__bw.A.worlds[0].adventurers.people[165];
+    murderer.at=lane[1];murderer.scene=0;murderer.wait=60;
+    Scene.hop(...lane[0]);
+  },meeting);
+  const taunt=page.locator('#npc-murderer-taunt');
+  await taunt.filter({hasText:'At level 10, you’re fair game.'}).waitFor({timeout:12000});
+  assert.match(await taunt.innerText(),/Nessa Hollow.*barely worth drawing steel/);
+  assert.equal(await taunt.getAttribute('role'),'status');
+  assert.equal(await taunt.evaluate(e=>getComputedStyle(e).pointerEvents),'none');
+  assert.equal(await page.locator('#registered-menu:visible').count(),0,'The taunt must leave play in the world.');
+  assert.equal(await page.evaluate(()=>__bw.S.hp),before.hp,'The murderer spoke without injuring the player.');
+  await checkpoint(ctx,'murderer-taunt');
+  await page.waitForFunction(()=>document.querySelector('#npc-murderer-taunt')?.textContent==='');
 }
 
 module.exports=[
