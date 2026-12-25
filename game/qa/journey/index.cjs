@@ -1,0 +1,100 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const arrival = require('./arrival.cjs');
+const {open, controls, checkpoint, scene} = require('./player.cjs');
+
+async function submit(ctx, sql) {
+  const {use, button} = controls(ctx);
+  const editor = ctx.page.getByRole('textbox', {name:'SQL query'});
+  await editor.fill(sql);
+  await use(button('Run'));
+}
+
+async function exercise(ctx, write = false) {
+  const {page} = ctx;
+  const {button, use, see} = controls(ctx);
+  await open(ctx,'contract',{job:write ? 'write' : 'read'});
+  await use(button('Try it'));
+  if (!write) {
+    await submit(ctx,'SELECT 1');
+    await see('#enc',/Wrong SQL/);
+    assert.doesNotMatch(await page.locator('#enc').innerText(),/Exercise done|\+\d+ gold/);
+    await checkpoint(ctx,'query-correction');
+  }
+  await submit(ctx,write ? "INSERT INTO shipping_rates VALUES (7,'Standard',4)" :
+    'SELECT drill, site FROM safety_drills');
+  await see('#enc',/Exercise done/);
+  const result = await page.locator('#enc').innerText();
+  assert.match(result,/Correct SQL/);
+  assert.match(result,write ? /\+156 gold/ : /\+25 gold/);
+  await use(button('Continue'));
+  await use(button('Bag'));
+  await button(write ? 'Gold · Quantity 656' : 'Gold · Quantity 525').waitFor();
+}
+
+async function sandbox(ctx) {
+  const {button, use, see} = controls(ctx);
+  await open(ctx,'sandbox');
+  await submit(ctx,'CREATE TABLE qa_points AS SELECT 42 AS score');
+  await see('#registered-menu',/1 row changed/);
+  await submit(ctx,'SELECT score + 2 AS answer FROM qa_points');
+  await see('#registered-menu',/answer\s*44/);
+  await use(button('Reset copy'));
+  await submit(ctx,'SELECT score FROM qa_points');
+  await see('#registered-menu',/No such table: qa_points/i);
+}
+
+async function harvest(ctx) {
+  const {page} = ctx;
+  const {button, use, see} = controls(ctx);
+  await open(ctx,'farm');
+  await see('#enc',/Harvest oats/i);
+  // Crop yields vary with the season. Match the actual delivery to the bag.
+  await use(button('Fill correct'));
+  await page.waitForFunction(() => /select/i.test(document.querySelector('#sql')?.value));
+  await use(button('Run'));
+  await see('#enc',/Correct SQL/);
+  const reward = (await page.locator('#enc').innerText()).match(/You gathered (\d+) seed and (\d+) oat bundle/i);
+  assert.ok(reward && +reward[1] > 0 && +reward[2] > 0, 'Harvest paid no seeds or oats');
+  await use(button('Continue'));
+  await use(button('Bag'));
+  await button('Oat Seeds · Quantity ' + reward[1]).waitFor();
+  await use(button('Oat bundle · Quantity ' + reward[2]));
+  await see('#registered-menu',/Oat bundle/i);
+}
+
+async function battle(ctx) {
+  const {page} = ctx;
+  const {use, see} = controls(ctx);
+  await open(ctx,'combat');
+  await scene(page);
+  await see('#combat-target',/Wharf Rat/);
+  const health = await page.locator('#combat-target').innerText();
+  const hp = health.match(/\d+\s*\/\s*\d+ HP/);
+  assert.ok(hp, health);
+  await use(page.locator('#combat-bar').getByRole('button',{name:/^Attack/}));
+  await page.getByRole('textbox',{name:'SQL query'}).waitFor();
+  await checkpoint(ctx,'combat-workbench');
+  await submit(ctx,'SELECT 1');
+  await see('#combat-result',/Wrong|no useful effect/);
+  await see('#combat-sql-feedback',/0%/);
+  assert.ok((await page.locator('#combat-target').innerText()).includes(hp[0]), 'Wrong SQL damaged an enemy');
+}
+
+function practice(name, journey, extra = {}) {
+  return {name, ...extra, async run(ctx) {
+    await journey(ctx);
+    assert.equal(await ctx.page.evaluate(() => localStorage.getItem('brasswake.acct.v10')), null,
+      'Practice changed the real save');
+  }};
+}
+
+module.exports = [
+  {name:'new-arrival', run:arrival, hosted:true, timeout:150000},
+  practice('query-retry', exercise, {hosted:true}),
+  practice('combat-miss', battle, {hosted:true}),
+  practice('farm-harvest', harvest, {hosted:true}),
+  practice('sandbox-reset', sandbox, {hosted:true}),
+  practice('advanced-write', ctx => exercise(ctx,true), {deep:true}),
+];
