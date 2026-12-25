@@ -2,6 +2,8 @@
 
 ## Project and authority
 
+For deployment from a named project chat or an existing release queue, use the [Deployment Coordinator skill](.agents/skills/brasswake-deployment-coordinator/SKILL.md). Preserve the active owner and follow the [pull request procedure](game/docs/05_CODING_WORKFLOW.md#coordinated-pull-requests). Status questions stay read-only.
+
 For “you’re a new coordinator” or resuming coordination, follow the [Coordinator skill](.agents/skills/brasswake-coordinator/SKILL.md). Ask about personal review first, then “What are we building?” one question at a time. Wait for Go. An authorized owner handles integration, verification and publication unless Casey reserves decisions or a stopping point. Honor holds, verification-only work, excluded changes and existing release ownership.
 
 ## Investigate by default
