@@ -85,4 +85,22 @@ async function bout(ctx) {
   await button('Gold · Quantity 500').waitFor();
 }
 
-module.exports = {teaching, expedition, wheel, order, bout, submitExample};
+async function alchemy(ctx) {
+  const {button, use, see} = controls(ctx);
+  await open(ctx,'craft',{trade:'alchemy'});
+  // The workshop directory opens in front of this practice activity.
+  await see('#registered-menu', /Workshop bench/);
+  await use(button('Close'));
+  await see('#enc',/Healing Draught/i);
+  await submitExample(ctx);
+  await see('#enc',/Correct query/);
+  // Correct SQL does not guarantee a successful roll.
+  const result = await ctx.page.locator('#enc h2').textContent();
+  const amount = {'Two Healing Draughts':2, 'A Healing Draught':1, Ruined:0}[result];
+  assert.notEqual(amount, undefined, result);
+  await use(button('Continue'));
+  await use(button('Bag'));
+  await button('Healing Draught · Quantity ' + (4 + amount)).waitFor();
+}
+
+module.exports = {teaching, expedition, wheel, order, bout, alchemy, submitExample};

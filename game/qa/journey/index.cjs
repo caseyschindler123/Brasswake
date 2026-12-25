@@ -102,4 +102,5 @@ module.exports = [
   practice('night-wheel-history', night.wheel, {deep:true}),
   practice('night-water-inspection', night.order, {deep:true}),
   practice('night-dojo-bout', night.bout, {deep:true}),
+  practice('night-alchemy', night.alchemy, {deep:true}),
 ];
