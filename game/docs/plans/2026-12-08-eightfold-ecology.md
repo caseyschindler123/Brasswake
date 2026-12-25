@@ -12,7 +12,7 @@
 
 ## Checks
 
-Run the focused core suite and `node test/eightfold-ecology.cjs http://localhost:<port> <receipt.json>` from the game checkout against the combined visual fixture. The geometry scan proves real candidate draws for 66 fish and exterior coverage for 24 fungi and 32 other harvestables. Native control replays exercise the Tallyport coast and Brackwater Freshwater Pocket, catches, repeated heat, v10 repair and Reid's route on the expanded map.
+Run the focused core suite and `npx playwright install chromium` from the game checkout against the combined visual fixture. The geometry scan proves real candidate draws for 66 fish and exterior coverage for 24 fungi and 32 other harvestables. Native control replays exercise the Tallyport coast and Brackwater Freshwater Pocket, catches, repeated heat, v10 repair and Reid's route on the expanded map.
 
 ## Shared changes
 

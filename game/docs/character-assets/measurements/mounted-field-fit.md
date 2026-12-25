@@ -11,14 +11,14 @@ The [W34 compositor](../../../src/character_sources.js) draws a 564 × 516 canva
 | All ten horses | 121 | 129 | 136 | 127 | 127 | 127 | 136 | 129 |
 | Marsh hart, hill ram, snow elk, Glasshorn | 136 | 136 | 136 | 136 | 136 | 136 | 136 | 136 |
 
-The previous 0.46 scale moved the registered shoe 1.38 pixels per ground pixel. On the male Highwatch E walk, samples 1–8, the visible supporting shoe moved 12.63 px in world space. With the new fit it moved 0.98 px. Track the center of the lowest contiguous opaque run on the selected shoe, alpha above 127, with the same floor datum. Add sample index × 48 × gait stride / 32 to its relative x coordinate. Compare the maximum and minimum within each support. The [browser control](../../../test/browser/movement-sprites.js) checks both bodies within two pixels. Never bridge gallop suspension.
+The previous 0.46 scale moved the registered shoe 1.38 pixels per ground pixel. On the male Highwatch E walk, samples 1–8, the visible supporting shoe moved 12.63 px in world space. With the new fit it moved 0.98 px. Track the center of the lowest contiguous opaque run on the selected shoe, alpha above 127, with the same floor datum. Add sample index × 48 × gait stride / 32 to its relative x coordinate. Compare the maximum and minimum within each support. The browser control checks both bodies within two pixels. Never bridge gallop suspension.
 
 | Highwatch E, male tunic, Chromium | One-based support samples | Before, px | Candidate, px |
 | --- | --- | --- | --- |
 | Walk | 1–8, 9–16, 17–24, 25–32 | 12.63, 11.87, 14.17, 12.15 | 0.98, 0.98, 0.15, 0.98 |
 | Gallop | 1–8, 13–16, 17–24, 25–32 | 11.80, 5.58, 13.54, 10.82 | 0.80, 0.64, 0.92, 1.14 |
 
-The [source control](../../../test/movement-sprites.test.js) checks the hip-relative painted hand against the rein and the near sole against the stirrup in all 128 Highwatch E rider samples. The registered strap ends 0.8 px left and 1.5 px above the sole. A deliberate two-pixel hand displacement fails. The [method comparison](../../../test/movement-sprites.cjs) checks the interior pixels of every mounted, saddled and free row at one phase per heading against an independent full-grid draw. This covers the other breeds, mirrors, tack overlap and bareback turns. It does not track every other shoe through every support interval.
+The source control checks the hip-relative painted hand against the rein and the near sole against the stirrup in all 128 Highwatch E rider samples. The registered strap ends 0.8 px left and 1.5 px above the sole. A deliberate two-pixel hand displacement fails. The method comparison checks the interior pixels of every mounted, saddled and free row at one phase per heading against an independent full-grid draw. This covers the other breeds, mirrors, tack overlap and bareback turns. It does not track every other shoe through every support interval.
 
 ## Fit and loading
 

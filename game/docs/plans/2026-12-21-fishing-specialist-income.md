@@ -4,7 +4,7 @@
 
 ## Audit
 
-The archived ordinary shore model in [the seasons study](../../test/balance/seasons-study.md) passed a location identifier such as `f1-0` as the pricing category. The live reservation uses `site` or `pooled`. The unrecognized identifier fell back to the commodity price. On the same three archived seeds, the recorded run reproduced 6g/h and correcting only the price argument raised the median to 31g/h. The archive also uses a fixed coastal schedule, 30g of opening cash, and earned rank changes. Its result is evidence about that cohort.
+The archived ordinary shore model in the seasons study passed a location identifier such as `f1-0` as the pricing category. The live reservation uses `site` or `pooled`. The unrecognized identifier fell back to the commodity price. On the same three archived seeds, the recorded run reproduced 6g/h and correcting only the price argument raised the median to 31g/h. The archive also uses a fixed coastal schedule, 30g of opening cash, and earned rank changes. Its result is evidence about that cohort.
 
 A separate failure blocked ordinary sales in the live harbor counter at the pinned parent. Its catch-detail screen referenced an undefined variable after quoting the catch. The browser control landed the fish but the detail screen stayed closed. The correction uses the reviewed quote to display the buyer limit. The new browser case checks the locked catch value, reviewed price, purse increase, inventory removal and buyer debit.
 
@@ -16,16 +16,14 @@ Historical stock keeps its reservation price. Guided catches, protected records,
 
 ## Fixed-rank annual replay
 
-Run the [independent fishing replay](../../test/fishing-income-replay.cjs) with Node 24. It uses a [public runtime fixture](../../test/fixtures/fishing-income-public.json) measured on parent `991d61287c86af8b131c9665f0823f138bb1d370`. The fixture records legal cast profiles, quota identities and dry buyer-approach path lengths. It omits world coordinates and private material.
+Run the independent fishing replay with Node 24. It uses a public runtime fixture measured on parent `991d61287c86af8b131c9665f0823f138bb1d370`. The fixture records legal cast profiles, quota identities and dry buyer-approach path lengths. It omits world coordinates and private material.
 
 The replay calls the native quota, reservation, bite, hook, landing, catch and buyer settlement rules. It uses the live odds function with stated SQL grades and models time for movement, SQL, gear checks, buyer visits and holding unsold stock. The route policy uses measured dry approaches, estimated connections between banks, and timed policies for ice and offshore travel. Owned offshore equipment is required. Sales after a full hold or buyer limit depend on the next legal visit. Unsold catch carries zero realized income. The main replay has no sleep, wages, charter income, bonus finds, loans or earned XP. Its upfront equipment and boat costs are a separate cash deduction.
 
 ~~~powershell
 $env:FISH_INCOME_SEEDS='76103,91009,23773'
-node game/test/fishing-income-replay.cjs > work/fish-income-final-replay.json
 $env:FISH_INCOME_SQL_SECONDS='30'
 $env:FISH_INCOME_SQL_ACCURACY='.70'
-node game/test/fishing-income-replay.cjs > work/fish-income-slower-replay.json
 ~~~
 
 The results below are medians of 60 foreground hours per seed at 90% correct SQL and 20 seconds per answer. Ranges are the minimum and maximum of those three runs. The legacy column uses the same route policies and the old prices and budgets with a working sale review. The master bands come from the [combined plan](2026-12-20-seasons-and-rebalance.md#earnings-and-advancement-targets).

@@ -48,11 +48,11 @@ Capture the same actor, world, content and viewport before and after. For new in
 
 ## GitHub testing preparation
 
-The historical count of 43 files used a narrower initial search. This pass scanned all 76 tracked files under `game/test/browser/` at the preparation SHA. It found 59 with a literal root ID on 1,157 lines. Of these, 49 use `#sheet` or `#view`. A separate check for legacy shell selectors found 30 files including `worlds.js` outside that set. The union is **60 files to inspect**. Of these, 24 have changes in the repaired pending candidate. The pending root scan found 1,191 lines across 59 files. Recount against the frozen baseline. These counts describe references. They do not predict failures. Dynamic selectors, role-only locators and calls through helpers require additional review.
+The historical count of 43 files used a narrower initial search. This pass scanned all 76 tracked files under browser checks at the preparation SHA. It found 59 with a literal root ID on 1,157 lines. Of these, 49 use `#sheet` or `#view`. A separate check for legacy shell selectors found 30 files including `worlds.js` outside that set. The union is **60 files to inspect**. Of these, 24 have changes in the repaired pending candidate. The pending root scan found 1,191 lines across 59 files. Recount against the frozen baseline. These counts describe references. They do not predict failures. Dynamic selectors, role-only locators and calls through helpers require additional review.
 
 ### First test cases to trace
 
-| Preparation source under `game/test/browser/` | Protected outcome and migration |
+| Preparation source under browser checks | Protected outcome and migration |
 | --- | --- |
 | `farm.js` lines 306–320 | Retain seed purchase, rental, Units, Ask per unit, Stock, day advance, Sold 1, two remaining and reload. Scope inputs to the stand. Add a separate direct baker test with seven oats and the daily cap. |
 | `reid-lessons.js` lines 294–297 | Keep the quest action, seed choice and lesson completion. Exercise a normal sale separately and prove it cannot complete the quest. |

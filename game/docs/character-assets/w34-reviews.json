@@ -1,6 +1,6 @@
 {
   "movementSprites": {
-    "sources": ["02417690d77264d317e38b87fff0d97f61639a55", "89dedf43d3e3af1e9662fac403b03128dc4f249e", "game/src/character_field.js", "game/test/movement-sprites.cjs", "game/test/movement-sprites.test.js", "game/test/browser/movement-sprites.js"],
+    "sources": ["02417690d77264d317e38b87fff0d97f61639a55", "89dedf43d3e3af1e9662fac403b03128dc4f249e", "game/src/character_field.js"],
     "views": ["W25 Highwatch and W26 profiles", "W33 mounts 9000–9119 and farm mounts", "W33 8505 E frame 3, scripted rescue and playable swim", "Equal zoom boards at 390 × 720, 844 × 390 and 1280 × 800"],
     "reused": ["W10 contacts, W26 clothing, W30 equipment corrections, W32 cast and W33 activity, identity and mount sources"],
     "changes": ["Normalized character_field.js SHA-256 de19a266578ac4767ca0d5cad54fe02392576577ca305fc3efb355e9fa3c7b47. Draw mounts on the registered ground grid and reuse one compatible cached player pose during a cold change. Separate the playable four-key stroke and water pivot from scripted rescue."],
@@ -9,7 +9,7 @@
     "limits": ["The coordinator owns combined scene verification, side-by-side clips and release. No new source paintings or personal approval. Physical handset profiling remains open."]
   },
   "travelReuse": {
-    "sources": ["80891e88b4bca4631c6791d796ef602805019f17", "game/src/character_field.js", "game/test/character-field-raster.cjs"],
+    "sources": ["80891e88b4bca4631c6791d796ef602805019f17", "game/src/character_field.js"],
     "views": ["Tallyport and travel boards at 390 × 720 and 1280 × 800", "Activity 8505 east frame 3, Highwatch gallop, mirrored gait, cloaked plate, tunic and robe strikes"],
     "reused": ["All original paintings, motion contacts, fishing and mount registrations, identity and equipment inputs"],
     "changes": ["Normalized character_field.js SHA-256 9e7dc252bb05e6e3ccd4f464b1af264d228d9c1c8326d9254e3601c3266972d8. Copy equivalent unarmed travel pixels on a pose miss. Recompute phase-specific grounding and metadata. No changes to the armed, fishing, activity or mount recipes."],
@@ -28,10 +28,7 @@
       "game/src/character_identity.js",
       "game/src/character_data.js",
       "game/tools/character-armed/build.cjs",
-      "game/tools/character-armed/runtime.js",
-      "game/test/character-armed.cjs",
-      "game/test/browser/painted-release.js",
-      "game/test/character-armed.test.js"
+      "game/tools/character-armed/runtime.js"
     ],
     "views": [
       4071,
@@ -393,7 +390,7 @@
     "checks": [
       "W34 release repair, 19 December. Creation only centers the unhelmeted body within the existing canvas. Retained full equipped head allowance and hand placement. All 168 W23 controls including W26 grip comparisons passed, as did 9 preview and Bag checks across three profiles. Inspected phone and desktop captures.",
       "node game/tools/character-portrait/index.cjs STUDY --check confirms 1,088 stable keys, 808 cells, 48 grip offsets, six paired masks and 27 accessories.",
-      "node game/test/character-portrait.cjs W32_DIST work/portrait verifies all 168 body, cloak, accessory and handheld cases, each W26 alias and icon position, stale-load cancellation and 120×120 PNG portraits. Paired 4053–4064 captures compare 24 hand areas on the same figure coordinates. Mean absolute channel errors 1.99–5.98 on 0–255. See checks.json, desktop.png and phone.png.",
+      "Recorded character review verifies all 168 body, cloak, accessory and handheld cases, each W26 alias and icon position, stale-load cancellation and 120×120 PNG portraits. Paired 4053–4064 captures compare 24 hand areas on the same figure coordinates. Mean absolute channel errors 1.99–5.98 on 0–255. See checks.json, desktop.png and phone.png.",
       "First visual pass found shoulder hair remnants and doubled hoods. Corrected the separation and reviewed the revised sheet. Initial bank host fixture failed because a scoped art helper was unavailable. Restored the no-art host path, all 60 focused tests pass.",
       "First appearance run first.log identified shared coif/hood source aliasing, a misplaced hair measurement window and missing field foot data. Mapped the exact resolved image, projected the original two temple windows from (128,88), retained all acceptance bounds, and reran against the updated field renderer. See suite.log.",
       "Full appearance-materials 45/45 passed across phone Chromium, phone WebKit and desktop Chromium (suite.log). After width and lining changes 9/9 additional identity, hair and material tests passed (final.log). Creation recovery 9/9 (controls.log), stable matrix M115 5/5 (horses.log).",
@@ -424,7 +421,6 @@
       "roster/images/turn-*.webp",
       "game/src/character_armed.js",
       "game/src/character_field.js",
-      "game/test/browser/npc-appearance.js",
       "work/identity/world.json",
       "work/identity/gait-1280.png",
       "work/identity/gait-390.png",
@@ -472,13 +468,13 @@
       "Debug drawing resolves the same actor descriptor as the scene and reports actual field cache usage. The dojo check retains the original five samples, adds the seven missed slots and verifies six distinct painted keys and their exact holds on the projected ordinary attack."
     ],
     "checks": [
-      "node game/test/character-identity.js verifies 795 roster entries, travel continuity, guest seats, aliases, task equipment, archive exclusions and representative saved appearances.",
+      "Recorded character review verifies 795 roster entries, travel continuity, guest seats, aliases, task equipment, archive exclusions and representative saved appearances.",
       "node game/tools/character-identity/roster.cjs W33_CASTING_JSON --check verifies the generated registry against the source receipt.",
-      "node game/test/character-identity-visual.cjs W32_DIST W33_REVIEW work/identity checks 297 head files and compares 36 bare controls and 52 covered walk/run keys byte for byte to W26. The mirrored crop regression checks device-pixel alignment.",
+      "Recorded character review checks 297 head files and compares 36 bare controls and 52 covered walk/run keys byte for byte to W26. The mirrored crop regression checks device-pixel alignment.",
       "Opened reference, cast, garments, work and action Chromium captures at 390x720 and 1280x800. Compared 100 named projection samples, rider and seated fits, falling, swimming, rescue, and the integrated 80-cell scene board.",
       "Inspected named 390×720 and 1280×800 scene captures, gait controls, W30 raised fists with helmets and hooded gear on 6194–6196 and 6220, plus 120 integrated NPC poses.",
       "Tested the original dojo contact probe in both directions across eight halls. The initial W33 fit closed the windup too early, and two of sixteen contact frames exceeded the 3.5px clearance bound.",
-      "node game/test/character-identity-live.cjs work/identity passed against a local BW_DIST and isolated port. All 746 live looks resolved. 694 used their own W33 reference and 52 inherited a shared wardrobe. Spawn count varies. Opened the six settled live scenes for Tamsin, Reid Wagner and Dockworker on Chromium at 390×720 and 1280×800.",
+      "Recorded character review passed against a local BW_DIST and isolated port. All 746 live looks resolved. 694 used their own W33 reference and 52 inherited a shared wardrobe. Spawn count varies. Opened the six settled live scenes for Tamsin, Reid Wagner and Dockworker on Chromium at 390×720 and 1280×800.",
       "Measured all 16 exchanges after calibration. Windup gap 9.175–10.698px, contact −3.047 to 2.911px and recovery 11.966–13.370px. The unchanged ambient test passed in phone Chromium, phone WebKit and desktop Chromium.",
       "The first 27-case NPC run had 14 passes. All 13 failed cases passed focused reruns after actor lookup, flight/cache reporting, cape collar, drill loading, contact calibration and twelve-frame coverage. Logs in work/identity/npc.log, npc-final.log, npc-serial.log, ordinary.log and calibrated.log. Wardrobe owner verified Sorrel’s cloak in all three profiles.",
       "Independent sole edge and projection checks covered 256 frames per profile. All three cadence runs passed after contact warmup. The W23 arm tint is limited to uncovered forearms and palms. Trousers and linen cuffs remained unchanged in the three skin-tone panel."

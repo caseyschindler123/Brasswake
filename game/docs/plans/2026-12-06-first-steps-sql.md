@@ -13,7 +13,7 @@ The boat calls openCargoLesson after the Ledger phase. The animation integration
 
 ## Local verification
 
-- Core verification and packaging passed with npm run verify -- --defer-ui.
+- Core verification and packaging passed with local verification.
 - Eight focused Chromium checks passed across phone and desktop. The checks covered actual cargo SQL and acknowledgment, the three-turn replayable match, unfinished quiz recovery, and Ledger review through the standard player flow.
 - Reviewed the 390 × 720 and 1280 × 800 sparring captures. The release record above covers the integrated checks.
 

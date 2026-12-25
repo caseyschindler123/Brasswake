@@ -21,7 +21,7 @@ Casey authorized the complete skill/attribute and modular NPC design discussed o
 2. [x] Game integration: controls/HUD, training, combat supports/resources, useful crafting and optional locks.
 3. [x] Physical stealth, prize selection and meaningful gain paths; source audit fixes.
 4. [x] Modular human NPC appearances/directional animation, cache bounds and visual regressions.
-5. [x] Master documentation reconciliation; focused tests; full `npm run verify -- --ui`; open phone (390x720) and desktop captures.
+5. [x] Master documentation reconciliation; focused tests; full local verification; open phone (390x720) and desktop captures.
 6. [x] Intended commit/push to main, exact-commit Actions success, published commit/HTML SHA-256 and independent hosted player flow.
 7. [x] Close plan and RELEASE_HISTORY with durable evidence; commit/push docs closure without redeploying unchanged game.
 
@@ -41,8 +41,8 @@ Initial working tree clean at a2ae774. All implementation and release milestones
 
 - Navigation synchronization passed all 24 affected cases (two repetitions on each of three browser projects), with all original persistence, fog visibility and error assertions retained. Clean required gate restarted against the unchanged gameplay source and final test harness.
 
-- 2026-11-23 local required gate: `npm run verify -- --ui` exited 0. All non-browser suites passed (including ALL GOOD and 525 packed assets), and all 243 browser cases passed with four local workers, no retries and no skipped cases. Opened final phone skill/combat/stealth/NPC and desktop skill/NPC/dojo captures. Gameplay and assets remained frozen during the clean pass.
+- 2026-11-23 local required gate: local verification exited 0. All non-browser suites passed (including ALL GOOD and 525 packed assets), and all 243 browser cases passed with four local workers, no retries and no skipped cases. Opened final phone skill/combat/stealth/NPC and desktop skill/NPC/dojo captures. Gameplay and assets remained frozen during the clean pass.
 
 - Released source: `aec11c0124479aee5feb0d906f871a15e2a6f1aa`, committed and pushed to main. [Actions 45237450851](https://github.com/caseyschindler123/Brasswake/actions/runs/45237450851) passed the complete gate, all 243 browser cases (54.3 minutes), deployment, exact hosted commit/HTML check and one hosted player-flow case.
-- Independent live verification: 2026-11-23 19:22:41.224 UTC; `npm run test:live` with UI explicitly enabled passed the exact commit/hash and one hosted phone-Chromium flow covering real SQL, skill controls, export/import and reload. Opened hosted world and restored-character captures. HTML SHA-256: `c3096af4bde8a6c12492fd785f78415f1fc102d34255e52df60d38149c18a1e9`.
+- Independent live verification: 2026-11-23 19:22:41.224 UTC; verification with UI explicitly enabled passed the exact commit/hash and one hosted phone-Chromium flow covering real SQL, skill controls, export/import and reload. Opened hosted world and restored-character captures. HTML SHA-256: `c3096af4bde8a6c12492fd785f78415f1fc102d34255e52df60d38149c18a1e9`.
 - Durable closure: [release history](../RELEASE_HISTORY.md#skills-attributes-and-directional-npcs) records the verified source and limitations; this Markdown-only closure does not redeploy the game. No real iPhone or human learning/natural-progression balance study was performed.

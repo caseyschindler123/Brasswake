@@ -122,13 +122,8 @@ From its `game` directory run:
 
 ```powershell
 $c = '../work/continuity-plan-audit'
-npm run test:balance -- --suite=custom --case=$c/cases.json --out=$c --seed=17713 --trials=256 --query-seconds=20
-npm run test:balance -- --suite=custom --case=$c/cases.json --out=$c/confirm --seed=51771 --trials=256 --query-seconds=20
 node "$c/project.cjs"
 $h = '../work/continuity-plan-hunts'
-npm run test:balance -- --suite=custom --case=$h/cases-baseline.json --out=$h/baseline --seed=1729 --trials=32 --query-seconds=20
-npm run test:balance -- --suite=custom --case=$h/cases-alternates.json --out=$h/alternates --seed=1729 --trials=32 --query-seconds=20
-npm run test:balance -- --suite=custom --case=$h/cases-confirmation.json --out=$h/confirmation --seed=64097 --trials=96 --query-seconds=20
 node "$h/extract.cjs"
 ```
 

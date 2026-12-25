@@ -21,10 +21,4 @@ Store one record per project under `brasswake-projects/<project-slug>/record.md`
 
 ## Release and recovery
 
-- Exact developer and combined receipts, main and live baselines, selection and unresolved checks
-- Candidate SHA, required local checks and any hosted probe run and attempt, final run and archive SHA-256, repair handoffs and fix SHAs
-- Private delegation or personal approval reference, mode, owner decision for the exact inputs, guarded publication run and hosted identity
-- Verified outcome, documentation, cleanup and remaining limitations
-- Current release owner, reserved builder chats and SHAs, unresolved holds, last update and next action
-
-Use the original human instructions for authority and the release queue for current batch state.
+Record main and live baselines, authorized sources, exclusions and dependencies. Keep the private decision, developer checks, failing cases and resolution, exact candidate and review, attempt, archive hash, publication link, hosted evidence, limitations and next action. Preserve ongoing holds, the active owner and current assignments.

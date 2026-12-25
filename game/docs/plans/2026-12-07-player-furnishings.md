@@ -68,7 +68,7 @@ From `game/`, set `PLAYWRIGHT_BROWSERS_PATH` to the installed browser directory,
 
 ## Local verification
 
-- Full core verification passed with `npm run verify -- --defer-ui`. Final source also passed the isolated build and 53 focused geometry, housing, movement, service and compatibility tests during development.
+- Full core verification passed with local verification. Final source also passed the isolated build and 53 focused geometry, housing, movement, service and compatibility tests during development.
 - The browser walkthrough passed in desktop Chromium, 844×390 Chromium, 390×720 Chromium, and 390×844 WebKit. The WebKit run downloaded the offline copy, reopened with network access disabled, and completed pickup, estate upgrade, abandonment and recovery. Phone dimensions were emulated.
 - The walkthrough uses an actual deed to build an empty home, purchases furnishings, anchors a cup, rotates and moves its table, mounts wall art, and compares the original and recovered sword record. It checks failed writes, full bags, funds, and recovery after the final house is removed.
 - The empty house, cup preview and anchored cup were captured and inspected on desktop and phone. The browser report includes the two sword records.

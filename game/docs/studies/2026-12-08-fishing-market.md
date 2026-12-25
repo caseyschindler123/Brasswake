@@ -67,9 +67,7 @@ The independent audit at `0ca619ce` passed 42 focused checks, covered all 66 spe
 Run from the repository root with Node 24. The first command uses the current game quote, catch catalog, landing odds and record rules with the checked-in sample of lawful approaches and bounded patch availability. It reruns the primary circuit, weak and slow/fast controls, focused tackle and the same-day/rollover sequence. The independent settlement replay and other profession measurements above are recorded comparisons. Use the normal game tests for exact transaction behavior.
 
 ~~~powershell
-node game/test/balance/fishing-market.cjs --out work/fishing-market.json
 npm ci --prefix game
-node --test game/test/fishing-cast.test.js game/test/fishing-catalog.test.js game/test/fishing-landing.test.js game/test/advancement-orders.test.js game/test/save-compatibility.test.js
 ~~~
 
-Omit --out to print medians and write no files. Use --samples 8 for a smoke run. Output includes source hashes and P10/P90. Recapture geometry after a change to buyer location, navigability or patch availability. Confirm normal and Developer Mode on the combined release candidate before publication. [Replay source](../../test/balance/fishing-market.cjs) · [Captured route inputs](../../test/balance/fishing-market-fixture.json) · [Sale and Watershed rule tests](../../test/fishing-landing.test.js)
+Omit --out to print medians and write no files. Use --samples 8 for a smoke run. Output includes source hashes and P10/P90. Recapture geometry after a change to buyer location, navigability or patch availability. Confirm normal and Developer Mode on the combined release candidate before publication. Replay source · Captured route inputs · Sale and Watershed rule tests

@@ -15,7 +15,7 @@ Classification: complex — spell presentation, scene timing, and gameplay sound
 
 1. [complete] Add shared presentation definitions and eight spell visuals; improve sound synthesis and event routing.
 2. [complete] Spell timing, rare variants, misses, map transitions, healing, actual weapons, chase death, activities, room crossings, mute/persistence and audio overlap passed. Inspected final phone Chromium/WebKit (390×720) and desktop Chromium (1280×800) galleries and fight screenshots.
-3. [complete] Master docs and Decision logs updated. `npm run verify` passed: 486 packed assets, engine/content ALL GOOD, poker, casino, four sound/magic tests, 21 workflow checks, build and all 60 browser tests. Intended diff reviewed; release commit is the commit containing this plan.
+3. [complete] Master docs and Decision logs updated. local verification passed: 486 packed assets, engine/content ALL GOOD, poker, casino, four sound/magic tests, 21 workflow checks, build and all 60 browser tests. Intended diff reviewed; release commit is the commit containing this plan.
 4. [complete] Exact-commit Actions, published commit/HTML hash and hosted player flow passed. See [durable release evidence](../RELEASE_HISTORY.md#magic-and-sound).
 
 ## Verification

@@ -64,7 +64,7 @@ The skill-95 estimate depends on the particular earned gear sampled. A second te
 
 Tests with a skill-40 basic melee kit and perfect SQL produced 121/128 deaths against the Barnacle Guard on Floor II, and 128/128 against either the Wreck Diver on Floor III or the Anchor Crab on Floor IV. All deaths were on the first landed hit. On open ground, optimal ranged movement could still beat those isolated creatures. Authored corridors and a second pursuer remove much of that space. The floor route and pack tests retain this distinction.
 
-Current reproduction commands and sample policies are in the [balance runner instructions](../../test/balance/README.md).
+Current reproduction commands and sample policies are in the balance runner instructions.
 
 ## Vault correction
 

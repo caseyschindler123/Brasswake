@@ -1,6 +1,6 @@
 # Character level and allocation table
 
-The [December 8 progression release](../RELEASE_HISTORY.md#level-based-progression-and-illustrated-human-combat) uses this table. XP cost is the amount needed from the previous level. Row 1 records creation budgets. Ordinary skill and stat totals precede combined-tome adjustments. The skill column gives potential for an eligible skill. Investing above 100 also requires its specific scroll. The base attribute floor is 10. Characters assign ranks from their available points. [Runtime table](../../src/character_levels.js) · [Regression fixture](../../test/fixtures/character-levels/approved-table.json)
+The [December 8 progression release](../RELEASE_HISTORY.md#level-based-progression-and-illustrated-human-combat) uses this table. XP cost is the amount needed from the previous level. Row 1 records creation budgets. Ordinary skill and stat totals precede combined-tome adjustments. The skill column gives potential for an eligible skill. Investing above 100 also requires its specific scroll. The base attribute floor is 10. Characters assign ranks from their available points. [Runtime table](../../src/character_levels.js) · Regression fixture
 
 | Level | XP cost | Total XP | Skill award | Stat award | Ordinary skills | Total stats | Individual skill | Individual stat |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|

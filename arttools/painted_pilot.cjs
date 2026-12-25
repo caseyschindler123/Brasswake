@@ -1,7 +1,7 @@
 /* Internal registration/finish proof. No runtime or original art is modified. */
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'work/painted-characters');
-require('../game/test/browser-path');const {chromium}=require('../game/node_modules/playwright');
+const {chromium}=require('../game/node_modules/playwright');
 (async()=>{fs.mkdirSync(out,{recursive:true});const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:{width:1536,height:1024}});
  await page.setContent('<canvas id="guide" width="1536" height="1024"></canvas>');

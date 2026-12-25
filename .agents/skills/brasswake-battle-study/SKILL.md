@@ -1,12 +1,12 @@
 ---
 name: brasswake-battle-study
-description: Run repeatable local Brasswake combat studies for custom encounters, paired builds, SQL mistakes, battle replays, healing, XP, drops and two-hour hunts.
+description: Investigate Brasswake combat rules and actual player encounters with reproducible inputs.
 ---
 
-# Brasswake battle study
+# Battle study
 
-If the question identifies a creature, build and tactic, resolve them directly with the current checkout’s catalog. If no matchup is supplied, ask which to study. Work in the checkout’s ignored `work/` directory. Follow [the maintained runner instructions](../../../game/test/balance/matchups.md).
+Use current live combat, enemy and equipment rules from game/src. Record the revision, monster, player build, loadout, seed, terrain, SQL grade, timing assumptions and action sequence. If the requested matchup is ambiguous ask only for the missing decision. Stay read-only for investigations.
 
-Run from `game/`. Use `npm run test:balance -- --suite=custom --case=<cases.json> --out=<new-study-directory> --seed=1729 --query-seconds=20` for an encounter or hunt. The first encounter is the baseline for the later encounters on the same seeds. For a detailed one-battle action trace, pass one case and `--suite=replay --trials=1`. For the named analyses use `matched`, `accuracy`, `cutoffs`, `hunts` or `full`. Use an explicit `--policy` for changed grade targets.
+Run the relevant game/qa/rules files for combat boundaries. From game use npm run build and npm run play -- desktop-chromium combat-miss for the real workbench and damage check. For a custom study use isolated synthetic state and the actual production functions, with identical seeds and starting resources for comparisons. Preserve one action trace for every surprising result. Bound temporary output. Identify which actions were simulated. Use real journeys to verify UI and persistence independently.
 
-Report the revision, the actual loadout, seed block, SQL response clock, sample size, grades and uncertainty. Provide deaths, wins, escapes, timeouts, median elapsed time, damage, heals per win, gold and earned XP. For a hunt, give survival over two hours, kills and net gold per scheduled hour. Credit observed ranks separately from XP and state how field supply, trips to town and the SQL answer profile were modeled. Link the cases and results. Design or tuning changes need a separate request.
+Report deaths, wins, escapes, timeouts, median time, damage, healing, earned XP, loot, gold and remaining supplies as applicable. Distinguish measured outcomes from forecasts. State travel, rest, supply and query assumptions for extended hunts. Balance changes require Casey's instruction.

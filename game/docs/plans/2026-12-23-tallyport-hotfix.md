@@ -45,7 +45,7 @@ The existing saddle survey and cave check stay in place. Add a joystick trip alo
 ## Verification and release
 
 - Start with failing conditions and positive controls. Review the changes against the verified Gameplay source, including overlapping entry and scene code. Review save compatibility, menu session, music, effects, mountain contact and caves rules. Include existing and new browser cases in the real registration and check the complete affected suites and neighbours.
-- Follow the [deployment test review](../05_CODING_WORKFLOW.md#deployment-test-review). Require Comprehensive review for save ownership. Verify the exact package, all three browser profiles, SQL grading, persistence and recovery, offline readiness, rollback and the release rehearsal. Keep failure evidence, existing assertions, skips and deadlines. Record every exception and the reason for any single replay.
+- Follow the [deployment test review](../05_CODING_WORKFLOW.md#scope-based-criteria). Require Comprehensive review for save ownership. Verify the exact package, all three browser profiles, SQL grading, persistence and recovery, offline readiness, rollback and the release rehearsal. Keep failure evidence, existing assertions, skips and deadlines. Record every exception and the reason for any single replay.
 - After verification, publish the exact approved package, wait for hosted readiness and verify the live journeys, public files and source. Record timings, evidence, limitations and the [release entry](../RELEASE_HISTORY.md) before handing off to Storyline.
 
 ## Progress

@@ -248,11 +248,6 @@ Casey’s go authorized implementation, testing and deployment under the standin
 
 Run from `game/` after go, using locked dependencies only if needed. Select focused commands deliberately during development, for example:
 
-```powershell
-npm run verify -- --defer-ui
-npm run test:ui -- --suites=prologue,first-day,query-feedback
-npm run test:ui -- --suites=battle-risk,battle-boundaries,skill-system,dungeons,joystick,cartography
-```
 
 These are development examples, not a substitute for actual selector output or the full shared-risk release gate. Run new/affected pure test files directly with their actual registered runner. The exact-commit GitHub Actions selection is authoritative; this scope is expected to retain full core and every browser suite/profile including journeys. Avoid repeating a passing unchanged full local and CI run. Protocol checks are required if registration/selection behavior changes; never modify CI gates just to accommodate this workstream.
 

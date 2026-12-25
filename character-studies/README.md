@@ -33,7 +33,7 @@ python character-studies/rebuild.py
 
 The rebuild reads the saved paintings, source pose guides, earlier hand cutouts, original town crop and the game's checked-in sword sprite. It packs the tunic atlas, measures both hands, builds the sword viewer, then registers the plate atlas and builds the wardrobe. The built-in image generator and a licensed motion model are unnecessary for replay. Original pose capture used a separate reference workspace. If available, its root can be passed to the optional capture script via `BRASSWAKE_MOTION_REFERENCE_ROOT`. The extracted guide images and timing clips are included in [motion-reference](motion-reference/).
 
-For browser checks, run `npm ci` and `npm run test:install` from `game/`, then run these commands from the repository root.
+For browser checks, run `npm ci` and `npx playwright install chromium` from `game/`, then run these commands from the repository root.
 
 ```sh
 node character-studies/eight-way-painted/qa.cjs

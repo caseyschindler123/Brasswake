@@ -1,4 +1,3 @@
-require('../../game/test/browser-path');
 const {chromium} = require('../../game/node_modules/playwright');
 const {pathToFileURL} = require('node:url');
 const path = require('node:path');

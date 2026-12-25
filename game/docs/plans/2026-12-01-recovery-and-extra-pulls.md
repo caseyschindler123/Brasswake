@@ -80,12 +80,6 @@ For one Brackwater fencer on arrival, the decision to flee came at 18 active sec
 From the worktree root, run the following with Node 24. Outputs contain per-seed saves, fights and summaries. Both studies use disposable characters.
 
 ~~~powershell
-node game/test/balance/two-region.cjs 32 24 14 181001 work/recovery-study/previous.json --recovery=previous
-node game/test/balance/two-region.cjs 32 24 14 181001 work/recovery-study/reserve.json --recovery=reserve
-node game/test/balance/two-region.cjs 32 24 14 181001 work/recovery-study/candidate.json --recovery=candidate
-node game/test/balance/trial-feedback.cjs work/recovery-study/previous-saves.jsonl work/recovery-study/feedback.json
-node game/test/balance/pack.cjs --saves work/recovery-study/candidate-saves.jsonl --out work/extra-pulls
-node --test game/test/progression.test.js game/test/combat-controller.test.js game/test/slice-trials.test.js game/test/live-combat.test.js game/test/balance/pack.test.cjs
 ~~~
 
 50 focused tests passed. A repeat of the complete adjusted campaign on the final source reproduced the original candidate summary and byte-identical per-seed journeys and saves. Dedicated browser checks exercised safe and engaged Recover, resource caps, wrong SQL, guard messages, ordinary misses, conceding and movement in the actual keeper scenes. The existing browser pack regression passed on desktop and phone landscape. Desktop Chromium and touch Chromium at 390×720 portrait rotated to 720×390 were inspected. This is a local Dev experiment. Physical-device behavior, three-enemy escape, and human reaction times remain unmeasured.

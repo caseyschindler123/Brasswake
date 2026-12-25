@@ -42,7 +42,7 @@ Install Python with Pillow. The [packer](../../arttools/pack_illustrated_creatur
 python arttools/pack_illustrated_creatures.py <audit-folder> <evidence-folder> <source-folder> [<more-source-folders>]
 node arttools/check_packed_art.js
 cd game
-node --test test/illustrated-creatures.test.js
+node --test qa/rules/graphics.test.cjs
 ```
 
 The build emits action atlases, a generated runtime register and updated inventory records. The evidence folder records the approved inputs and source hashes. The regional release has 2,724 packed cels and 92 retained walking slots across 43 effective illustrated bodies. Six bodies retain some legacy walking slots. The eight-direction Guard uses four walking and eight attack cels per bearing. Ashwing uses six walking and six attack cels per bearing. Species aliases and finish variants resolve through the [runtime adapter](../src/illustrated_creature_view.js).

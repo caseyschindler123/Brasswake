@@ -73,7 +73,7 @@ For the 120-minute regional Fishing policy the below rates use real first-sale p
 
 A separate repeatable established three-port specialist reached about 1,449g/hour with stocked boats and a mixed regional route, against mature Warrior ordinary and deep-hunt examples near 1,486 and 1,584g/hour. This higher benchmark uses different gear, sites and travel. After delivery of a catch to an existing order it cannot also be sold at the market. A cash pearl from Deep Salvage is an alternative from the same shared quota. Native control receipts confirmed a 238g Collector halibut on sale, a 280g physical Deep Salvage pearl after one quota debit, and equal 111g book prices at two buyers in the later rank-sensitive pricing case. Those were prepared settlement tests across feature revisions. Use the tables above for estimated earnings.
 
-[Current catch and first-sale rules](../../src/fishing_catalog.js), [individual catch ownership and sales](../../src/fishing_records.js), [current market replay](../../test/balance/fishing-market.cjs).
+[Current catch and first-sale rules](../../src/fishing_catalog.js), [individual catch ownership and sales](../../src/fishing_records.js), current market replay.
 
 ## Conditional finds and money
 
@@ -89,12 +89,8 @@ No boat-capacity deduction was applied to this baseline. The high-tier route lan
 
 From the repository root, run:
 
-```text
-node game/test/balance/fishing-progression.cjs 320
-node game/test/balance/fishing-market.cjs
-```
 
-The first command emits the historical Fishing comparison, hero gates, low-rank wallet cases and SQL sensitivity from the current checkout's catalog, odds, economics and level rules. It uses the small ordered [native route input fixture](../../test/balance/fishing-progression-route-fixture.json), with measured and estimated approach periods identified above. Run on this study branch for the baseline formulas or use the same trace inputs on an integrated checkout for comparison. Results are deterministically seeded and written to standard output. It is a replay of the historical shore and capacity assumptions. New cargo, reserve/loss effects and full Warrior campaign measurements need their separate native/settlement checks. The independent [combat campaign harness](../../test/balance/progression-release-combat.cjs) runs actual combat, gear pricing and XP logic. [Progression test guide](../../test/balance/progression-release.md).
+The first command emits the historical Fishing comparison, hero gates, low-rank wallet cases and SQL sensitivity from the current checkout's catalog, odds, economics and level rules. It uses the small ordered native route input fixture, with measured and estimated approach periods identified above. Run on this study branch for the baseline formulas or use the same trace inputs on an integrated checkout for comparison. Results are deterministically seeded and written to standard output. It is a replay of the historical shore and capacity assumptions. New cargo, reserve/loss effects and full Warrior campaign measurements need their separate native/settlement checks. The independent combat campaign harness runs actual combat, gear pricing and XP logic. Progression test guide.
 
 ## Combined cargo and sale comparison
 
@@ -174,4 +170,4 @@ Local play receipts used disposable saves, ordinary world geometry, known starti
 
 ### Replay and limits
 
-The tracked market and progression commands above reproduce the underlying settlement and XP rules. On an exact checkout use `node game/test/balance/fishing-market.cjs --samples 420`, `node game/test/balance/fishing-progression.cjs 320`, and the [combat comparison harness](../../test/balance/progression-release-combat.cjs). The expanded comparison additionally uses sampled collision paths, actual buyer locations, a 1.5-second successful reel and the measured 48-period rotation. The private QA receipts retain source and HTML hashes, layout fixtures, seeds and every timestamp. `eightfold-provisional-market.cjs 1dd51d05 native-sellers 20 1.5` with `BW_FISH_STOCK_WINDOW=after` replays the expanded earning case with those archived inputs. `native-fishing-time-use.cjs` selects the exact local package, route, seconds, query time and seed. `riverboat-geometry-probe.cjs` records native collision, reach and quota eligibility. The main field and combat rules were checked at `209fe29d`, the thief gates at `7cab323d`, and the named river allocation at the combined revision above. Human reaction, seller paths after new navigation and simultaneous multi-enemy pressure remain material route variances.
+The tracked market and progression commands above reproduce the underlying settlement and XP rules. On an exact checkout use fishing market checks, fishing progression checks, and the combat comparison harness. The expanded comparison additionally uses sampled collision paths, actual buyer locations, a 1.5-second successful reel and the measured 48-period rotation. The private QA receipts retain source and HTML hashes, layout fixtures, seeds and every timestamp. `eightfold-provisional-market.cjs 1dd51d05 native-sellers 20 1.5` with `BW_FISH_STOCK_WINDOW=after` replays the expanded earning case with those archived inputs. `native-fishing-time-use.cjs` selects the exact local package, route, seconds, query time and seed. `riverboat-geometry-probe.cjs` records native collision, reach and quota eligibility. The main field and combat rules were checked at `209fe29d`, the thief gates at `7cab323d`, and the named river allocation at the combined revision above. Human reaction, seller paths after new navigation and simultaneous multi-enemy pressure remain material route variances.

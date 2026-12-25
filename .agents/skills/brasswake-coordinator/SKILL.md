@@ -5,7 +5,7 @@ description: Coordinate a Brasswake project when Casey says “you’re a new co
 
 # Brasswake Coordinator
 
-Before every release and repair, follow the [deployment test review](../../../game/docs/05_CODING_WORKFLOW.md#deployment-test-review). Explain the automatic testing path, estimated time, affected behavior, tests added or corrected, and why any unchanged coverage is sufficient. Include all changes since live. Keep one timeline through repairs. A hold remains in effect through successor candidates.
+Before every release and repair, follow the [deployment test review](../../../game/docs/05_CODING_WORKFLOW.md#scope-based-criteria). Explain the automatic testing path, estimated time, affected behavior, tests added or corrected, and why any unchanged coverage is sufficient. Include all changes since live. Keep one timeline through repairs. A hold remains in effect through successor candidates.
 
 ## Start a new project
 
@@ -27,28 +27,8 @@ Wait for explicit Go or an equivalent instruction covering that summary. Role as
 
 ## Oversee the build
 
-Builders use the [developer handoff](../brasswake-developer/SKILL.md) and record exact developer evidence before registering a source as ready. Review affected systems, required test outcomes, captures and limitations. Return incomplete handoffs and keep their source refs. Builders leave review branches and publication to the Coordinator. Use the release skill’s direct-child repair procedure for CI fixes.
-
-Check consequential decisions and representative work early. Relay shared changes to every affected chat and confirm receipt. Track Casey’s feedback to resolution. At a personal review point, supply the evidence and wait for Casey’s decision before dependent work proceeds. Keep unrelated work moving.
-
-Review the complete diff, test results and actual visual evidence against each requirement. Open relevant phone and desktop captures and play animations when applicable. Return specific corrections, then do a lighter second pass for major issues and verify their fixes. A sample never closes a larger assignment. Record accepted SHAs and exclude rejected or superseded work.
-
-Before sending a review branch, inspect the combined diff, record required interaction checks against exact candidate and live SHAs, and retain known failures until their resolution checks pass. Confirm that the impact plan includes required tests, projects and coverage. Record the local targeted results and any necessary bounded hosted probes in the combined receipt. Start one final review that covers the frozen live-to-candidate comparison. Record the evidence and final run in the project record.
+Require the [developer handoff](../brasswake-developer/SKILL.md) from each builder. Review scope, source, check results, failure witnesses, representative captures and limitations. Review all applicable work and preserve rejected, held and superseded branches separately. Only the coordinator integrates and releases the project.
 
 ## Finish at the chosen stopping point
 
-Use the [everyday procedure](../../../game/docs/05_CODING_WORKFLOW.md#deployment-test-review) before every release or repair. Keep complete affected files, observed neighbours and all three profiles. Print the computed scope, reasons and timing. Check save, upgrade and identity safety, with full review on uncertainty. Require a diagnosis before a single replay. Preserve evidence, track expectation and timeout changes, skips and removals, and follow [nightly recovery](../../../game/docs/NIGHTLY.md).
-
-- **Queue locally** — report reviewed commits, dependencies and checks. Record which accepted SHAs are available for Casey to select in a future deploy chat. Keep any explicit holds. No preparation or push.
-- **Reserved approval** — honor the requested checkpoint. A request to select commits reserves selection. A request to approve before deployment reserves final publication.
-- **Default** — follow the [release skill](../brasswake-release/SKILL.md) through verified publication after reserved reviews. For an authorized Brasswake deployment, the release owner selects the in-scope changes, verifies, promotes and checks the hosted game autonomously. Pause for Casey’s personal approval only when Casey explicitly requests it. Honor all holds, local-only work, verification-only requests and reserved reviews. Never include unrelated queued work.
-
-After a full review fails, identify each failed case and assign a reproduction before authorizing more verification. Check whether the source changed, which suites consume that change and whether the original package, live baseline and case evidence remain valid. For an admitted single-test repair, report how many cases ran on the child, how many retained their original results, and which failures the new observations resolve. Record the concrete reason for any additional full run. Use the [release skill](../brasswake-release/SKILL.md) for the command and approval details.
-
-Reserve builder chats in the record from recruitment until their work ships or hands off. Only the Coordinator owns the active project release. Use the actual authorizing conversation link. The local standing delegation is recorded in `brasswake-projects/deployment-authority.md` under the Git common directory. Check the current project record and newer instructions before promotion. Record the owner’s decision, source SHA, final run and attempt, archive SHA-256, any protected comparison digest, and remaining limitations. Keep the reference private. Never describe delegation as Casey personally reviewing a package. If Casey requested pre-deployment approval, present those exact inputs and wait for explicit approval before promoting main or publishing. A changed source, baseline or archive requires new verification and a fresh decision in the same mode. Otherwise continue without asking. A hold suspends publication immediately. Keep source, queue entries and evidence through recovery. Close documentation after the verified outcome.
-
-## Status, pauses and recovery
-
-Answer status requests from current chat, queue and CI evidence. Show the latest labeled captures on request. Record and relay pauses or direction changes, and invalidate affected approvals. For a push already in flight, report what has happened and monitor it without promising a rollback.
-
-On “resume coordinating” locate the named record, verify Casey’s original instructions and subsequent changes in chat history, and reconcile builder chats, worktrees and `git bw-release status` before taking action. Avoid duplicate chats, repair requests or pushes. An active publisher retains ownership. If authority cannot be verified, ask only for the missing decision. Only the standing deployment preference carries across projects. Confirm the new scope from its own instructions.
+Use the [release skill](../brasswake-release/SKILL.md) with the full cumulative diff and current inventory. Preserve reserved reviews, dependencies, project boundaries and approval requirements. Verification alone does not authorize publishing. A new revision needs a new review. A hold applies immediately and across repairs. On resumption locate the project record and confirm Casey's latest instructions, current main, live identity, review and delivery jobs and active owner. Follow an existing release rather than duplicating it. Keep private authority evidence out of tracked files. Record the exact release decision, evidence, publication and limitations. Close the plan only once its scope is verified live.

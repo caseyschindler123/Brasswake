@@ -12,7 +12,7 @@ The risk is closing a pass, covering an entrance or stranding an existing charac
 
 - [MountainTerrain](../../src/mountain_terrain.js) classifies cardinal components, chooses artwork and buckets ranges. [Scene construction](../../src/scene_b.js) opens unreserved type 9 ground. `rockSilhouette` scales a 32 × 32 alpha profile into **world x and y**. It tests three x offsets and two y offsets per tile. Clearance uses any intersecting profile bit. Fitting may grow the height to 1.4×, then road and camp fitting can remove paintings. A fallback anchor may block even when no new profile cell was stamped.
 - [The camera](../../src/scene_tallyport_view.js) projects a world offset from the base to logical pixels (16(dx − dy), 8(dx + dy)) at equal grade. For a point d tiles above the bottom of a source painting, collision treats dy as −d. The rock draw projects the base centre once, shears the horizontal axis and keeps the painting upright. At horizontal offset dx its pixel offset is (16dx, 8dx − 16d). The projected ground point lies **16d farther right and 8d lower**. The bottom endpoints agree even when a whole flank misses. Tall pixels can legitimately stand above ground. The defect to measure is exposed ground contact.
-- [Existing travel tests](../../test/browser/world-travel.js) check actual lower endpoints, player stops, route preservation, fitted heights and protected cells. The audit reuses the stamping profile. Its reach snapshot precedes road and entrance work. The blocked switch draws transformed solid tiles without local grade or ownership. None independently measures the nearest visible rock at each final collision edge.
+- Existing travel tests check actual lower endpoints, player stops, route preservation, fitted heights and protected cells. The audit reuses the stamping profile. Its reach snapshot precedes road and entrance work. The blocked switch draws transformed solid tiles without local grade or ownership. None independently measures the nearest visible rock at each final collision edge.
 
 ### Reproducible Highwatch witness
 
@@ -67,14 +67,14 @@ Equal-grade diagnostic overlay at two logical pixels per sample, x = −32 throu
 | `game/src/mountain_terrain.js` | Pure rock contour and bounds helpers as needed |
 | `game/src/scene_tallyport_view.js` | Rock positioning inside the rock branch only |
 | `game/src/scene_b.js` | Rock helpers, rock placement, rockContact layer and rock drawing branches only |
-| `game/test/mountain-contact.test.js` | New geometry, flips, height, ownership, clipping, bucket and failing-control cases |
-| `game/test/browser/mountain-contact.js` | New inventory, rendered contact, real approach and preservation cases |
+| mountain contact checks | New geometry, flips, height, ownership, clipping, bucket and failing-control cases |
+| mountain contact checks | New inventory, rendered contact, real approach and preservation cases |
 | `game/docs/MOUNTAINS_AND_CAVES.md` | Topic rule and decision if changed |
 | `game/docs/plans/2026-12-22-movement-terrain.md` | This local plan and milestone status |
 
 No actor, water, camera-wide, movement, routing, entrance, save, asset or shared test edits. Escalate any required change outside these boundaries. Stay in the assigned worktree. No further delegation.
 
-From `game/`, run `node --test test/mountain-contact.test.js test/mountains-caves.test.js test/movement.test.js`. Coordinator to register the [core cases](../../test/mountain-contact.test.js) and [browser cases](../../test/browser/mountain-contact.js) and confirm selection on `phone-chromium`, `phone-webkit` and `desktop-chromium`. Retain complete affected files including `world-travel` (passes, flat rock, north Tallyport, saddle, cave save and crossings), `joystick`, `regional-towns` and `world-buildings`. Reconcile actual case IDs, neighbours, canary and broad sample with the [workflow](../05_CODING_WORKFLOW.md#deployment-test-review). Everyday estimate 30–60 minutes for the automatic path. Escalate to comprehensive review on save or identity uncertainty or missing trusted baseline.
+From `game/`, run mountain contact checks. Coordinator to register the core cases and browser cases and confirm selection on `phone-chromium`, `phone-webkit` and `desktop-chromium`. Retain complete affected files including `world-travel` (passes, flat rock, north Tallyport, saddle, cave save and crossings), `joystick`, `regional-towns` and `world-buildings`. Reconcile actual case IDs, neighbours, canary and broad sample with the [workflow](../05_CODING_WORKFLOW.md#scope-based-criteria). Everyday estimate 30–60 minutes for the automatic path. Escalate to comprehensive review on save or identity uncertainty or missing trusted baseline.
 
 ## Local implementation and evidence
 

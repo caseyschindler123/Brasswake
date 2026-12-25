@@ -1,18 +1,11 @@
-# Run targeted browser checks locally
+# Player checks
 
-Run these commands from the repository root with the locked Playwright dependencies and browsers already installed. The runner uses the existing game build and loopback browser configuration. Set `BW_DIST` to use an existing verified package and `BW_TEST_PORT` for an available loopback port.
+Start in `game/` with [locked dependencies](05_CODING_WORKFLOW.md#commands-and-selection). Run `npm run build`, then `npm run inventory` and `npm run play -- phone-chromium query-retry`. The case filter is a substring. Use `phone-webkit` or `desktop-chromium` for the other profiles. Inspect the actual plan printed before execution. Rebuild after source changes.
 
-```sh
-node game/test/browser-check.js list --profile phone-webkit --suite venues
-node game/test/browser-check.js run --profile phone-webkit --suite settlements
-node game/test/browser-check.js run --profile phone-webkit --case "venues.js › venues · rendered harbor basins are deep while neighboring natural coast is shallow"
-node game/test/browser-check.js run --profile phone-webkit --failed "./work/retained-webkit-job.log"
-```
+For local visual review set `BW_CAPTURES=1` for the command. Open the PNGs in the reported results directory, check controls and readability at 390×720 and 1280×800, then clear that setting. Phone emulation cannot establish physical iPhone performance, audio policy, browser chrome, or storage durability on a real device.
 
-Copy a case ID from `list` and run it with `--id`, or use the full filename and title displayed beside that ID with `--case`. Repeat either flag to select several cases. Use the same profile and any desired suite restrictions when replaying IDs. An explicit suite uses its registered tests and dependencies. With no suite restriction, exact identity and failure selection use the full inventory for the profile.
+Use [journeys](../qa/journey/index.cjs) for player actions. Prefer named controls, an expected visible state, real inputs and assertions against the resulting inventory, balance, story state or stored identity. Keep stable prerequisites in the same journey when safe. Check unsuccessful actions as well as success. Seeded practice covers specific activities quickly. Preserve the unseeded character creation and load paths.
 
-`--failed` accepts a single-profile Playwright JSON report or a complete Playwright list-reporter job log. The runner rejects incomplete failure summaries, stale identities and ambiguous matches. Reruns use exact identities, one worker and zero retries.
+Use [continuity](../qa/continuity/index.cjs) for synthetic storage. Avoid private saves. A claimed recovery must perform a real reload or restart and compare field values. Deliberate failure injection is limited to the named check. Scope expected network failures to the exact URL, cause and deliberate fault period.
 
-Each execution creates a directory under `work/browser-checks/`. Use `--output` to create a new directory elsewhere. The directory contains the resolved case list, Playwright report and `result.json` with the invocation and outcome. Failure screenshots and traces use the usual browser settings. Selected surface fixtures can add a small readiness snapshot with the current tile, region and loading or controls status. The snapshot contains no character names, save contents or dialogue.
-
-For Tallyport tests, `openTallyport` defaults to the fixture's visual-entry timing. Use `readyForInput` when a generated surface and enabled controls are sufficient. When a test captures a transition or final scene appearance, keep its rendering and settling assertions. `waitForSurfaceControls` checks loading and the actual joystick state after a relocation. The [coding workflow](05_CODING_WORKFLOW.md) covers release scope and evidence.
+A new scenario exports a unique name and an async function in its owner's case list. Standard checks run in the local and release inventories. A deep check runs in release and nightly. Set hosted only for production-safe journeys with isolated user data. A case limited to a specific engine must give its exact profiles. Never mark unexecuted evidence as passing. [Delivery and diagnosis](05_CODING_WORKFLOW.md#scope-based-criteria).

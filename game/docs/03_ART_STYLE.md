@@ -2,7 +2,7 @@
 
 Last updated December 19, 2026. This guide owns image style, source preparation, packing and visual review. The [measured town method](TOWN_DESIGN.md) and [dungeon design](DUNGEON_DESIGN.md) own spatial rules. [Release history](RELEASE_HISTORY.md) records verified source identities and review limits.
 
-Use the [artwork review protocol](ART_REVIEW_PROTOCOL.md) for source, fit and play-scale evidence. The [verification workflow](05_CODING_WORKFLOW.md#choose-the-development-environment) distinguishes direct scene captures, ordinary movement and real audio or save checks. Choose coverage by the change and preserve the relevant physical entrance, grounded placement, and packed-art checks.
+Use the [artwork review protocol](ART_REVIEW_PROTOCOL.md) for source, fit and play-scale evidence. The [verification workflow](05_CODING_WORKFLOW.md) distinguishes direct scene captures, ordinary movement and real audio or save checks. Choose coverage by the change and preserve the relevant physical entrance, grounded placement, and packed-art checks.
 
 ## The look in one paragraph
 

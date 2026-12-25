@@ -8,8 +8,8 @@ The [verified December 22 release](../RELEASE_HISTORY.md#seasons-world-travel-an
 
 - **World and seasons.** [World design and 135 routes](2026-12-20-world-design.md), [crossings and fires](../WORLD_ROUTES.md), [mountains and caves](../MOUNTAINS_AND_CAVES.md) and [Kell’s Crystal Archive](../TOWN_DESIGN.md#kell-and-the-crystal-archive).
 - **Careers.** [Advancement](2026-12-21-seasons-advancement.md), [fishing income](2026-12-21-fishing-specialist-income.md), [rural income](2026-12-21-rural-income.md) and [overlapping wages](2026-12-21-rural-wage-overlap.md).
-- **Combat and earnings.** The [matched runs](2026-12-21-seasons-matched-xp.md) informed the decision to keep the existing combat XP policy. The [career comparisons](../../test/balance/seasons-coverage.md#joined-calibration) show how travel and SQL pace affect results. The original targets remain study goals.
-- **Characters and verification.** [Six equipped sprite corrections](2026-12-20-equipped-sprite-corrections.md), [surface swimming](../character-assets/motion.md#surface-swimming), [browser feedback](2026-12-21-early-browser-feedback.md) and [combined checks and limitations](2026-12-20-seasons-and-rebalance.md#evidence-register).
+- **Combat and earnings.** The [matched runs](2026-12-21-seasons-matched-xp.md) informed the decision to keep the existing combat XP policy. The career comparisons show how travel and SQL pace affect results. The original targets remain study goals.
+- **Characters and verification.** [Six equipped sprite corrections](2026-12-20-equipped-sprite-corrections.md), [surface swimming](../character-assets/motion.md#surface-swimming), browser feedback and [combined checks and limitations](2026-12-20-seasons-and-rebalance.md#evidence-register).
 
 ## Level-based progression and human combat
 
@@ -36,9 +36,7 @@ The [verified December 22 release](../RELEASE_HISTORY.md#seasons-world-travel-an
 
 ## Development and verification records
 
-- [Selective batch releases](2026-12-04-selective-batch-releases.md), [scope-based testing and Dev mode](2026-11-25-scope-based-testing-and-dev-mode.md), and [earlier tiered verification](2026-11-24-tiered-verification.md). The [coding workflow](../05_CODING_WORKFLOW.md) owns current commands and release gates.
-- [World readability and movement](2026-11-29-world-readability.md), [Tallyport rebuild](2026-12-03-tallyport-measured-rebuild.md), [Tallyport camera and visibility](2026-12-04-tallyport-camera-polish.md), and [Tallyport streets and interiors](2026-12-04-tallyport-streets-and-interiors.md).
-- [MB-800 Mastery and MB-820 Mastery](2026-12-01-exam-mastery.md).
+The [quality rebuild](2026-12-25-quality-rebuild.md) records the replacement process. See the [coding workflow](../05_CODING_WORKFLOW.md) for current checks and delivery.
 
 ## Art production and review records
 

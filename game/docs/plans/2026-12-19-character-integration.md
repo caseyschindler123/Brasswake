@@ -27,7 +27,7 @@ Published and verified on 19 December 2026 UTC. See the [W34 release record](../
 
 ## W34 package verification repair
 
-The [first full verification](https://github.com/caseyschindler123/Brasswake/actions/runs/50470298311) failed in package before browser or core execution. Its sparse checkout excludes game/tools. Keep the production filter beside build.js, and the bank assertions and checklist renderer together under game/test/characters. Recreate package and core checkout paths, compare every output hash to the original full local build and repeat the full verification. No source art, painting controls, game behavior or CI selection changes. The repaired build passed packaging and core tests.
+The [first full verification](https://github.com/caseyschindler123/Brasswake/actions/runs/50470298311) failed in package before browser or core execution. Its sparse checkout excludes game/tools. Keep the production filter beside build.js, and the bank assertions and checklist renderer together in a shared module. Recreate package and core checkout paths, compare every output hash to the original full local build and repeat the full verification. No source art, painting controls, game behavior or CI selection changes. The repaired build passed packaging and core tests.
 
 ## W34 browser checks
 

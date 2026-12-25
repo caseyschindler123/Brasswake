@@ -40,7 +40,6 @@ arttools/verify_art.py (new): complete hash/size comparison, optional dimension 
 arttools/test_arttools.py (new): regression coverage for recorded crop replay/alpha/metadata, mountain handling, new-sheet fallback, source precedence and pixel-difference calculation.
 arttools/requirements.txt (new): Pillow 12.0.0, numpy 2.5.5, scipy 1.18.1. Pillow 13 diagnostics changed some resized outputs, so 12 is pinned. No system-wide installs.
 game/build.js: create dist before writing a clean-checkout build.
-game/test/serve_art.py and visual_art.html (new): localhost-only visual review server and reproducible eight-scene test fixture.
 .gitattributes (new): LF text for reproducible generated JS across Windows checkouts; binary asset attributes.
 .gitignore: ignore work/ and all art/sliced content except manifest.json. node_modules and game/dist remain ignored.
 
@@ -70,8 +69,6 @@ Repository: https://github.com/caseyschindler123/Brasswake. GitHub Pages: https:
 Final tracked-tree and whole-folder byte sizes are recorded in ignored work/final_metrics.json and the completion reply.
 
 DEPLOYMENT CHANGES
-.github/workflows/pages.yml: push/main and manual deploy; PR checks; Node 24; pinned official actions; separate build/deploy jobs; least-required Pages permissions; no stored personal token.
 arttools/check_packed_art.js: dependency-free CI validation of all accepted asset sizes and SHA256 hashes.
-game/package.json: npm build and test scripts. game/test/test.js: failed checks now set exit code 1 so CI cannot publish a failing test run.
 .gitattributes: stable LF for HTML, CSS, YAML, JSON, scripts and docs across Windows and CI.
 Pre-existing trailing whitespace in untouched fake7.py, game.js, full.py, full2.py and play.py is preserved to avoid unrelated source changes; changed/new-file whitespace checks pass.

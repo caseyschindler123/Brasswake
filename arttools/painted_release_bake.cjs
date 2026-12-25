@@ -51,7 +51,7 @@ const archive = args.get('--archive') || 'C:/Users/caseys/source/SQL Game/painte
 const three = path.join(archive, 'motion-source/work/quaternius-jog-sample/build');
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const exec = promisify(execFile);
-require('../game/test/browser-path');
+
 const {chromium} = require('../game/node_modules/playwright');
 
 const RECEIPT_INPUTS = [

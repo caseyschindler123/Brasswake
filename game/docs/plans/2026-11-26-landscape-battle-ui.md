@@ -86,7 +86,7 @@ Inspected planning baseline: `b0a4067` on main. Reinspect current source before 
 | `src/character_worlds.js`, current save adapters | Character/world state and persistence boundaries. | Integrate the gameplay-owned learned/equipped schema; discard presentation state on ownership changes. |
 | `src/equipment_screen.js`, `src/equipment_view.js` | Gear/page-dependent descriptions and comparisons. | Reconcile page-based links and technique eligibility with the gameplay integration; preserve truthful comparisons. |
 | `src/manifest.webmanifest`, `src/offline.js`, `src/service-worker.js`, `build.js` | Installation, offline inventory and packaged script order. | Avoid changing these unless the implementation needs a real packaging change. New modules require explicit build ordering and normal offline asset verification; do not hand-edit `dist/`. |
-| `test/browser/*`, `playwright.config.js`, suite/selection registration | Existing phone/desktop profiles and behavior-specific tests. | Extend affected coverage and landscape cases while retaining existing phone, desktop and full fallback requirements. |
+| Browser profiles and registration | Existing phone/desktop profiles and behavior-specific tests. | Extend affected coverage and landscape cases while retaining existing phone, desktop and full fallback requirements. |
 
 Prefer small focused presentation helpers (HUD/action strip, SQL panel, Technique Book) with explicit adapters if extraction improves clarity. New filenames are implementation choices, not permission to create a second application shell, grading engine or combat controller. Scene fragments share an IIFE and build order: inspect that boundary before extraction.
 
@@ -179,10 +179,6 @@ Capture and actually open phone Chromium and WebKit landscape views at represent
 
 Use [05_CODING_WORKFLOW.md](../05_CODING_WORKFLOW.md) and actual selector output, not the planning classification, to choose checks. The original planning-only revision proposed the following commands from `game/`; actual implementation and release evidence below records what ran:
 
-```powershell
-npm run verify -- --defer-ui
-npm run test:ui -- --suites=battle-risk,battle-boundaries,query-feedback,arming,joystick,scenes --scenes=fight,dojo --capture-profiles=phone-chromium,phone-webkit,desktop-chromium
-```
 
 That focused browser command is a development starting point using existing registered names; it adds the short canary and is not a substitute for the selector or exact-commit CI. Add affected `skill-system`, `backstab`, `dungeons`, `first-day`, `prologue`, `worlds`, `equipment` or other actual consumers when their executable behavior changes. Extend landscape cases within the registered suites and preserve complete discovery. Run focused protocol checks only if changing test selection/registration/configuration.
 

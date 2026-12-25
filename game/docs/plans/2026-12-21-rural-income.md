@@ -19,7 +19,7 @@ The annual replay found that staffed farms and irrigated estates could spend mor
 | Settlement | Verify the produced lot, quantities, stale terms, rollback and retry, dormancy, training, placement, and the shared purse. Exercise actual menus on supported browser profiles. | Developer evidence pending |
 | Review | Preserve the original failure or verified control. Review the full combined tests and annual economy before publication. | Coordinator review pending |
 
-The annual study runs `game/test/balance/rural-income-study.cjs` against a supplied source tree. The comparison uses three seeds, paid feed and labor, 20-second SQL with errors, and explicit trips and cash transfers. It excludes employer wages and retained assets from operating income. Prepared routes and scheduled trips cannot establish human earnings or level-70 parity. The shared seasons study owns the final cross-career comparison and any further calibration.
+The annual study runs rural income study checks against a supplied source tree. The comparison uses three seeds, paid feed and labor, 20-second SQL with errors, and explicit trips and cash transfers. It excludes employer wages and retained assets from operating income. Prepared routes and scheduled trips cannot establish human earnings or level-70 parity. The shared seasons study owns the final cross-career comparison and any further calibration.
 
 ## Annual replay findings
 

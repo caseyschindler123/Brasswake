@@ -30,7 +30,7 @@ To reproduce the atlases from verified sources, run the bay packer first. The he
 python arttools/mount_art.py --source-archive $horseArchive
 python arttools/horse_breeds.py --source-archive $horseArchive
 python character-studies/horse-herd/board.py
-node --test game/test/mounts.test.js
+node --test game/qa/rules/graphics.test.cjs
 ```
 
 On checkouts without the private archive, `python arttools/test_horse_breeds.py` runs the packed-pixel hoof, tack, atlas size and output hash checks.

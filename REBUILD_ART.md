@@ -4,7 +4,7 @@ Human fit and mount changes start in the [character register](game/docs/characte
 
 The repository owns the game source, packed art, pipeline and master context docs in `game/docs/`. This released-game pipeline reads its raw art from an external source archive. The separately tracked [painted character studies](character-studies/README.md) include the authored sheets and offline wardrobe viewer for continuation on another computer. Existing art is never regenerated to fix a pipeline defect.
 
-The commands below verify the art pipeline; they are not the complete release gate or a requirement for every cosmetic edit. Choose current release checks using [05_CODING_WORKFLOW.md](game/docs/05_CODING_WORKFLOW.md). Use the [scope-based implementation](game/docs/plans/2026-11-25-scope-based-testing-and-dev-mode.md) and canonical criteria. A coordinate/anchor change has broader risk than an isolated decorative recolor; retain affected integrity and opened captures.
+The commands below verify the art pipeline; they are not the complete release gate or a requirement for every cosmetic edit. Choose current release checks using [05_CODING_WORKFLOW.md](game/docs/05_CODING_WORKFLOW.md). Use the scope-based implementation and canonical criteria. A coordinate/anchor change has broader risk than an isolated decorative recolor; retain affected integrity and opened captures.
 
 ## Replay the legacy base pack
 
@@ -17,7 +17,7 @@ work/.venv-live/Scripts/python.exe -I arttools/test_arttools.py
 work/.venv-live/Scripts/python.exe -I arttools/verify_art.py --manifest arttools/packed_manifest.json
 cd game
 node build.js
-node test/test.js
+npm test
 ```
 
 The engine/content test prints `ALL GOOD` on success. Node and Git are also required. Use Pillow 12.0.0 for replay. Pillow 13 can change encoded bytes.
@@ -94,13 +94,7 @@ A replay of unchanged inputs should reproduce the applicable generated coordinat
 
 The old live manifest has hashes and byte sizes but no dimensions or image bytes. No direct live pixel difference can be measured from that alone. The accepted local manifest includes dimensions for future checks. `--reference-art <folder>` is supported when actual baseline images are available: reference hashes must match, then equal-size images are decoded to RGBA and the maximum channel difference (0-255), per-channel maxima and changed-pixel count are reported.
 
-Serve and inspect the actual build at 390x720:
-
-```powershell
-python -I game/test/serve_art.py
-```
-
-Open `http://localhost:8779/__visual?scene=title`. Test scenes are `title`, `tallyport`, `fight`, `bag`, `paperdoll`, `dungeon`, `dojo`, `interior`. This test-only page uses a fresh disposable account on its dedicated localhost origin and supplies installed sql.js locally, as the legacy Playwright tests did. It is not included in `dist/`. Look at every screenshot for missing art, sprite alignment and wrong facing; inspect browser errors and `/__request_errors` too.
+Serve and inspect the actual build at 390×720 and on desktop. From game run npm run build and npm run dev using a disposable browser profile. Use [player checks](game/docs/BROWSER_DEVELOPMENT.md) to capture the intended scene. Inspect missing art, sprite alignment, facing, console and network errors.
 
 ## Rules
 
@@ -108,4 +102,4 @@ Open `http://localhost:8779/__visual?scene=title`. Test scenes are `title`, `tal
 - Keep `work/`, `node_modules/` and `game/dist/` ignored.
 - New image requests use the existing image script directly. Start with a small test kit; obtain Casey's go-ahead before a paid full run. Ask before changing `art_prompts.json`, the script's model or quality settings.
 - Do not start an image run to settle a packing mismatch. Never put API keys in files or chat.
-- Commit intended files after affected validation and context updates. Main pushes use `.github/workflows/pages.yml`: Markdown-only changes skip it, tooling-only changes do not republish unchanged output, and changed game assets publish only after selected checks and publication guards pass. CI verifies committed art and never rebuilds it from raw inputs. See the [canonical workflow](game/docs/05_CODING_WORKFLOW.md#commit-ci-and-publication).
+- Commit intended files after validation and context updates. Follow [publication controls](game/docs/05_CODING_WORKFLOW.md#commit-ci-and-publication). Keep raw art out of CI.

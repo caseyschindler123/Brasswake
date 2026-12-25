@@ -1,6 +1,6 @@
 /* Local preview browser checks; no player save or published game is touched. */
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-require('../game/test/browser-path');const{chromium,webkit}=require('../game/node_modules/playwright');
+const{chromium,webkit}=require('../game/node_modules/playwright');
 const out=path.resolve(__dirname,'../work/painted-characters/model-pilot');
 (async()=>{
  for(const[name,engine,width,height]of[['phone-chromium',chromium,390,720],['desktop-chromium',chromium,1280,800],['phone-webkit',webkit,390,720]]){

@@ -8,7 +8,7 @@ Use x right and y down in the W33 384 × 376 cell. Across 240 cells (five source
 
 The reference is the side run head, 72 × 0.175 = 12.6 native pixels. Use a fixed scale of 12.6 / 53 for the male stroke and 12.6 / 49 for the female stroke. The original 72 / 220 scale produced nominal 17.35 and 16.04 px respectively. On the [short-haired tunic controls](mounted-field-fit.md#fit-and-loading), the median fifth-row head span was 10 px S and 11 px E on both swimmers, compared to 10 px running. Keep arm extension and the front collar visible. The submerged waist has no measurable belt reference.
 
-Call `CharacterField.swim(a,d,t)` with the playable clock. Keys repeat at one second, four paintings at quarter-second intervals. The scripted `rescue` call has separate cache entries even during the first 2.2 seconds. The [method comparison](../../../test/movement-sprites.cjs) compared 960 ship frames and the W33 8505 E frame 3 control to the original. It also checked 384 swimming poses with and without a sword and orb. No held items enter the water pose.
+Call `CharacterField.swim(a,d,t)` with the playable clock. Keys repeat at one second, four paintings at quarter-second intervals. The scripted `rescue` call has separate cache entries even during the first 2.2 seconds. The method comparison compared 960 ship frames and the W33 8505 E frame 3 control to the original. It also checked 384 swimming poses with and without a sword and orb. No held items enter the water pose.
 
 ## Wading recommendation for the scene
 

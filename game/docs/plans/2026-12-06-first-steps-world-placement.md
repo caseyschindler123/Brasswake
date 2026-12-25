@@ -21,7 +21,7 @@ The phone captures use a browser viewport. Physical devices and the complete int
 
 ## Full placement audit
 
-Run `node test/audit-world-placement.cjs <report.json> [capture-directory]` from `game/` against a build served by `node test/server.js`. Use the same `BW_TEST_PORT` for both and set `BW_PLACEMENT_PHONE=1` for the 390 × 720 capture. Inspection hooks run exclusively in the script's disposable browser context.
+Run audit world placement checks from `game/` against a build served by server checks. Use the same `BW_TEST_PORT` for both and set `BW_PLACEMENT_PHONE=1` for the 390 × 720 capture. Inspection hooks run exclusively in the script's disposable browser context.
 
 The audit checks authored surface spawns, home points, named venues, available patrol steps, public routes, upper rooms, cellar rooms, all dungeon floors, both dojo rosters and visiting fighters, the guided training-hall approach, and Marigold crew placements. For patrols it enumerates the local legal graph and calls the public-walk route builder. Camp checks include authored candidate spawns as well as the live encounter sample.
 

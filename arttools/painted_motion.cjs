@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..'),old=process.argv[2];if(!old)throw Error('Pass the archived athletic-human-motion worktree');
 const sourceFile=path.join(old,'work/source-comparison/Soldier.glb');if(crypto.createHash('sha256').update(fs.readFileSync(sourceFile)).digest('hex')!=='dfb230fc1f942f259dd00281a1186953ad602fc5d69067ce63e24b2aa439736b')throw Error('Motion source hash differs');
-require('../game/test/browser-path');const{chromium}=require('../game/node_modules/playwright');
+const{chromium}=require('../game/node_modules/playwright');
 const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost');if(u.pathname==='/'){res.setHeader('content-type','text/html');res.end('<script type="importmap">{"imports":{"three":"/work/quaternius-jog-sample/build/three.module.js"}}</script>');return;}const file=path.resolve(old,'.'+u.pathname);if(!file.startsWith(path.resolve(old)+path.sep)){res.writeHead(403).end();return;}try{res.setHeader('content-type',file.endsWith('.js')?'text/javascript':'application/octet-stream');res.end(fs.readFileSync(file));}catch{res.writeHead(404).end();}});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});try{const p=await browser.newPage();await p.goto('http://127.0.0.1:'+server.address().port);const data=await p.evaluate(async()=>{
  const T=await import('three'),{GLTFLoader}=await import('/work/quaternius-jog-sample/examples/jsm/loaders/GLTFLoader.js');const gltf=await new GLTFLoader().loadAsync('/work/source-comparison/Soldier.glb'),nodes={};gltf.scene.traverse(n=>nodes[n.name.replaceAll(':','')]=n);

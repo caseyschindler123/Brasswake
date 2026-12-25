@@ -21,7 +21,9 @@ The mandatory path should remain visible from its preceding junction and passabl
 
 Use the Tallyport 2:1 ground projection and 1.50 m tile module. At the 64 × 32 reference scale a corner projects to (32(x−y), 16(x+y)). Project height vertically against the 1.75 m adult. Use 2.40 m clear for ordinary built rooms and register taller courts, workshops and caverns individually. A glyph is a 3.00 m planning bay in the close interiors or a 4.50 m bay in the larger courts and works. Use individual tile coordinates for collision, encounters, art and stair openings.
 
-Run the [plan exporter](../test/dungeon-diagonal-plans.cjs) from the repository root with Node. It generates 32 labeled top-down and diagonal pairs, dimensions, relative elevations, walls, crossing types, routes with optional gates closed and open, sightlines, fixtures, every encounter position and revision 5 coordinates for comparison. Mark both return routes and the optional stops the player can see from the important turns. The in-game charts rotate the top-down plane uniformly with movement headings. Keep unseen destinations off the minimap and route guides on discovered, walkable ground.
+Review 32 top-down and diagonal floor pairs with the [generated dungeon assertions](../qa/rules/world.test.cjs). Inspect wall positions, sightlines, elevations and routes with optional gates closed and open.
+
+Mark both return routes and the optional stops the player can see from the important turns. The in-game charts rotate the top-down plane uniformly with movement headings. Keep unseen destinations off the minimap and route guides on discovered, walkable ground.
 
 ### Measured surface entrances
 
@@ -54,7 +56,7 @@ Seat a wheel or crane with both feet on the same measured bearing. Use the actua
 
 Build the ascent portal as a dark recess in the backing wall above the upper landing, with readable returns and a sill joined to the stair. An exposed descent keeps the walking lip and the open width of the flight. Use vault furniture that fits the dungeon's materials and retain the saved claim state.
 
-Fit warning plates around actual HUD, player and viewport bounds, using the drawn plate as its tap target. Keep the area status clear of nearby actor nameplates. Verify the ascent and return, the plate and its target, and the area status with a named actor present at normal and magnified portrait, rotated phone and desktop sizes. Pair the [browser dungeon scenarios](../test/browser/dungeons.js) with opened captures of the relevant water, portal and vault views.
+Fit warning plates around actual HUD, player and viewport bounds, using the drawn plate as its tap target. Keep the area status clear of nearby actor nameplates. Verify the ascent and return, the plate and its target, and the area status with a named actor present at normal and magnified portrait, rotated phone and desktop sizes. Pair the browser dungeon scenarios with opened captures of the relevant water, portal and vault views.
 
 ## Save and terrain contract
 
@@ -79,7 +81,7 @@ Author expanded plans after the base [floor register](../src/dungeon_diagonal_pl
 
 - 2026-12-15 — Preserve a living pursuer’s last position when the player leaves a dungeon. It waits 90 seconds before walking home along passable floor. Resume the same wait or return on re-entry, and clear it on defeat. Fit the Bilge Vaults entrance collision to its painted base and keep the entrance visible from behind.
 - 2026-12-12 — The expansion adds authored district packs, paired salvage claims and one-way town pads to all 32 floors. The stairs and daily story rewards keep their existing rules. Expanded floors reuse the 35-chunk ground cache budget. [World expansion and verification](plans/2026-12-11-world-hunting-and-settlements.md)
-- 2026-12-12 — Share the measured ground contacts between the packed entrance paintings, swept collision, line of sight and mouth-side interaction. Survey the footprint and route before reserving the lot. Keep a separate approach, sill and return for every entrance. Verify them with the [all-eight browser case](../test/browser/world-expansion-entrances.js).
+- 2026-12-12 — Share the measured ground contacts between the packed entrance paintings, swept collision, line of sight and mouth-side interaction. Survey the footprint and route before reserving the lot. Keep a separate approach, sill and return for every entrance. Verify them with the all-eight browser case.
 
 - 2026-12-07 — Register solid portions of the eight regional fixture cuts with the same placement anchor used by the renderer. Player movement, creature paths and saved-position checks use the resulting base. Keep the Bilge shortcut coil under the existing gate rules.
 

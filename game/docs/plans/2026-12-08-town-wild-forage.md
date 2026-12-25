@@ -16,7 +16,7 @@ Reid’s oats use a dedicated slot with its primary site at (351, 902), nine wal
 - `scene_b.js` for surface footprint, material spawns, reachable placements, and field refresh.
 - `game.js` for wild patch host hooks, plant field reports, and Reid’s oat guidance.
 - `outdoor_ecology.js` for forage habitat wording and `practice_scenarios.js` for the Developer Mode Reid target.
-- `test/outdoor-ecology.test.js`, `test/reid-lessons.test.js`, and `test/browser/reid-lessons.js` for relocation, historical saves, legal ground in eight towns, and the oats-to-baker journey. Keep the fishing interaction overlap fixture in `test/browser/farm.js` on valid exterior ground.
+- outdoor ecology checks, reid lessons checks, and reid lessons checks for relocation, historical saves, legal ground in eight towns, and the oats-to-baker journey. Keep the fishing interaction overlap fixture in farm checks on valid exterior ground.
 
 ## Acceptance
 

@@ -36,9 +36,9 @@ Implement all eight reviewed requests and the subsequently agreed equipment mech
 
 ## Ownership and integration contracts
 
-- Equipment worker owns new `src/equipment_rules.js` and `test/equipment-rules.test.js`. No shared game/render/build edits. Supply deterministic factory decoration/migration/stat breakdown/comparison/enchantment APIs and integration notes. Main owns actual combat/UI wiring and material rendering.
+- Equipment worker owns new `src/equipment_rules.js` and equipment rules checks. No shared game/render/build edits. Supply deterministic factory decoration/migration/stat breakdown/comparison/enchantment APIs and integration notes. Main owns actual combat/UI wiring and material rendering.
 - Settlement worker owns `src/interiors.js`, `src/scene_venues.js`, `src/scene_services.js`, `src/service_places.js`, `src/terrain_edges.js` and focused new tests. Main owns town footprint edits and Scene tap/draw integration in `scene_b.js` plus game station handlers. Supply exact integration notes. No game.js/build edits.
-- Mount worker owns new `src/mounts.js`, `src/mount_view.js`, `test/mounts.test.js` and new-only horse art/receipt files if needed. Main owns game/Scene hooks, persistence and build order. No shared renderer/game/build edits.
+- Mount worker owns new `src/mounts.js`, `src/mount_view.js`, mounts checks and new-only horse art/receipt files if needed. Main owns game/Scene hooks, persistence and build order. No shared renderer/game/build edits.
 - Main owns all remaining files, integration tests/registration, documentation and publication. Workers do not spawn other agents. Do not overwrite unrelated work or commit independently.
 
 ## Verification strategy

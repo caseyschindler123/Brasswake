@@ -25,7 +25,7 @@ The first employer projection allocated earned points and read all four guarante
 | 75%, 30 seconds | 60.3 / 60.5 | 151.9 / 152.2 |
 | 60%, 30 seconds | 61.4 / 61.7 | 154.2 / 154.5 |
 
-The three-seed swords replay on the integration base reached level 50 in 51.0–53.8 hours and level 70 in 121.8–147.4 hours. The typical-response medians are within 15% at both milestones. These replays model travel, route scheduling and SQL execution. Final comparisons still require observed journeys, independent confirmation seeds and measured receipt opportunities after the geography and economy are frozen. [Progression release balance replay](../../test/balance/progression-release.md)
+The three-seed swords replay on the integration base reached level 50 in 51.0–53.8 hours and level 70 in 121.8–147.4 hours. The typical-response medians are within 15% at both milestones. These replays model travel, route scheduling and SQL execution. Final comparisons still require observed journeys, independent confirmation seeds and measured receipt opportunities after the geography and economy are frozen. Progression release balance replay
 
 ## W8 calibration on the integrated runtime
 

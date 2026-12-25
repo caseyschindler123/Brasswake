@@ -158,7 +158,7 @@ Focused verification at M4:
 
 ## References and planning evidence
 
-Existing implementation inspected: `game/src/audio.js`, `game/test/music.test.js`, `game/test/browser/music.js`, `arttools/music/README.md`, `arttools/music/soundtrack.json`, and the completed [2026-11-22 soundtrack plan](2026-11-22-soundtrack.md). These establish 28 entries and the current deliberate town-music retention in venues. They are historical evidence, not tests run for this plan.
+Existing implementation inspected: `game/src/audio.js`, music checks, music checks, `arttools/music/README.md`, `arttools/music/soundtrack.json`, and the completed [2026-11-22 soundtrack plan](2026-11-22-soundtrack.md). These establish 28 entries and the current deliberate town-music retention in venues. They are historical evidence, not tests run for this plan.
 
 Vendor sources checked 2026-11-24; recheck in the actual browser before spending:
 
@@ -198,7 +198,7 @@ Rescue/budget repair acceptance: all 43 release-protocol checks passed. The comp
 
 Second exact-commit CI: source `2ccfdf5a989a10c1b94395c10b451c5fd0ba8721`, [Actions 45516935334](https://github.com/caseyschindler123/Brasswake/actions/runs/45516935334), passed core and all 146 cases in each Chromium profile. WebKit completed in 59.1 minutes with 145 passes, including the repaired visible rescue, and one saved-house recovery failure (`No safe house placement in region 5`). No deployment occurred. Source review found that recovery searched only left/right ring edges, missing top/bottom sites. Add deterministic actual-function regressions where the only safe plot lies on each cardinal edge, retain terrain/protection/reachability/occupant checks, repair the complete ring traversal, run focused house checks and the required local core gate, then require another full exact-commit CI and hosted verification. M5 remains open.
 
-House-recovery acceptance: the actual-function regressions first failed for sole north/south sites while east/west passed. Complete bounded-ring traversal passes all ten cases, including protected/solid/wet/unreachable/occupied rejection and preserving a valid occupied saved plot. The unchanged browser relocation/collision assertions passed 18 repetitions (six per profile) against an isolated new build. Local `npm run verify -- --defer-ui` passed core, all 590 packed assets, the build and protocol checks; the full tier remains selected for the shared scene change. No additional generation, runtime dependency or save schema change occurred. Publication still requires the fresh full exact-commit CI and hosted evidence.
+House-recovery acceptance: the actual-function regressions first failed for sole north/south sites while east/west passed. Complete bounded-ring traversal passes all ten cases, including protected/solid/wet/unreachable/occupied rejection and preserving a valid occupied saved plot. The unchanged browser relocation/collision assertions passed 18 repetitions (six per profile) against an isolated new build. Local local verification passed core, all 590 packed assets, the build and protocol checks; the full tier remains selected for the shared scene change. No additional generation, runtime dependency or save schema change occurred. Publication still requires the fresh full exact-commit CI and hosted evidence.
 
 ## Verified release closure
 

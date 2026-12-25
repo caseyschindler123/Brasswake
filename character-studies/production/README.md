@@ -64,7 +64,7 @@ python character-studies/production/pack_paper_grips.py --install
 python character-studies/production/verify_leather_caps.py
 python character-studies/production/pack_paper_grips.py
 python character-studies/production/pack-shoulders.py
-node --test game/test/fitted-head-integration.test.js
+node --test game/qa/rules/graphics.test.cjs
 ```
 
 The release carries 577 fitted entries. The original 564 include six rear hood linings. The additional entries comprise twelve registered paper-doll hand components and one historical covered-hair correction. The latter applies only to the dark man's frontal doll wearing the Leather Cap with shaggy hair. The selected study includes the ring of hair at each ear. The surviving free-hair, hood and coif layers retain their own registered paint.

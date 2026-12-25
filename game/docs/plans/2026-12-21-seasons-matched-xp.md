@@ -2,7 +2,7 @@
 
 **Study closed 22 December 2026 UTC.** The [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) kept the existing combat XP policy. The experimental adjustment remains a study only.
 
-This follow-up uses the integrated runtime at `a098838336bdf72d03378fd68b462b7ce447e79e` and the existing [matched replay](../../test/balance/seasons-matched.md). It compares the native warrior and crafter presets with 20 seconds per SQL response, 90% correct answers and no scheduled interruptions. Combat uses physical stall sales, timed collection, eligible life recovery and native supply costs. The town return varies while the other modeled travel and trade terms stay fixed.
+This follow-up uses the integrated runtime at `a098838336bdf72d03378fd68b462b7ce447e79e` and the existing matched replay. It compares the native warrior and crafter presets with 20 seconds per SQL response, 90% correct answers and no scheduled interruptions. Combat uses physical stall sales, timed collection, eligible life recovery and native supply costs. The town return varies while the other modeled travel and trade terms stay fixed.
 
 ## Seed 16381
 

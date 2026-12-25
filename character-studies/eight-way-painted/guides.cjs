@@ -1,7 +1,7 @@
 // Source-pose contact sheets for painted animation studies. Never modifies game art.
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const root=path.resolve(process.env.BRASSWAKE_MOTION_REFERENCE_ROOT || path.join(__dirname,'../..')),viewer=path.join(root,'arttools/wardrobe_preview'),out=__dirname;
-fs.mkdirSync(out,{recursive:true});require(path.join(root,'game/test/browser-path'));
+fs.mkdirSync(out,{recursive:true});
 const {chromium}=require(path.join(root,'game/node_modules/playwright'));
 const source=path.join(root,'work/source-comparison/Soldier.glb');
 const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost');if(u.pathname==='/build-info.json'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({cacheKey:'painted-pose-guide'}));return;}
