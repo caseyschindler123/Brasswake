@@ -183,6 +183,8 @@ Regional surveys and local waypoints govern travel. The [release history](RELEAS
 
 Players and travelers below level 10 are protected from unprovoked human attacks and bandit shakedowns. Level 10 is the first level at risk. Theft, lawful self-defense, guard enforcement, accepted bounty combat, and fights with creatures still follow their usual rules.
 
+If you’re below level 10, a nearby murderer may warn you that you’ll be fair game at level 10. The warning appears over the murderer and fades on its own. You can keep moving. A murderer speaks once while you stay nearby.
+
 Speak to a town guard to open the bounty board. You can follow one criminal warrant at a time. Guards can share crimes reported in their region and known hunting grounds. Adventurers who saw your quarry may walk up and tell you where they saw them. A gold parchment marks a person with new information. Learn habits across repeated hunts. Sightings may already be out of date.
 
 A bandit’s demand follows the victim’s level. Pay the full amount to get safe passage from that bandit for 150 active seconds measured from the start of the encounter. If you are short, the share of the demand you can pay is your chance of acceptance. You get one offer and keep the gold if they reject it. You can also refuse, flee or fight.
@@ -697,6 +699,8 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 - 2026-12-25. Show the player’s words once, on the button. Keep exits separate and let the player see the consequences before confirming.
 - 2026-12-25. The planned writing revision gives players the practice table and examples when each is discussed. Circle notes stay beside the exercise. Keep the full dates visible on phones and show when the player can scroll down. The [writing plan](plans/2026-12-25-plain-english.md) tracks release evidence.
+
+- 2026-12-25. Casey added personality-based murderer taunts for players below level 10. These brief lines use the world encounter and require no reply.
 
 - 2026-12-25. Casey set level 10 as the first level at risk of murder. Apply the floor to player and traveler targets, including bandit demands carried in older saves. See the [level 10 follow-up](plans/2026-12-25-murderer-system.md#level-10-follow-up).
 

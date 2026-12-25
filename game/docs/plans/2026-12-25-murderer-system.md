@@ -68,5 +68,6 @@ Local acceptance covers level 9, level 10 and level 11, varied murderer profiles
 
 ## Decision log
 
+- 2026-12-25. Casey added the encounter taunts to the combined level-floor and script rewrite release. They use existing murderer attitudes, first nearby sight and one brief world caption per encounter.
 - 2026-12-25. Casey chose a hard level floor for murder. Bandits skip protected targets. An older pending demand against a protected character cannot collect gold or trigger a fight.
 - 2026-12-25. Casey authorized the approved M0–M8 scope through the deployment coordinator. The development owner integrates locally on the feature branch. The coordinator owns the PR, integrated review and publication.

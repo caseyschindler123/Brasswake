@@ -1,6 +1,6 @@
 {
   "live": "70e5ed89de87464272686471d0efb2ce36cbc849",
-  "inputs": "855d991b8e1dd137d7912348c908557fecd6cb411c797723f5e449be39c43914",
+  "inputs": "49e544d05cabd3d17a7a35b39f9c6c83e7d0371bc262cd1163a77dd0acc8ccdd",
   "changes": [
     {
       "paths": [
@@ -170,6 +170,17 @@
       "before": "",
       "after": "Put the player’s exact words on the reply button, even when there’s only one answer.",
       "why": "Check for repeated text after tapping a reply. Keep Continue for listening and reading."
+    },
+    {
+      "paths": [
+        "game/src/scene_adventurers.js",
+        "game/src/scene_b.js",
+        "game/src/style.css"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "",
+      "after": "The warning appears over the murderer and fades on its own.",
+      "why": "Check line of sight, distance and the level 10 cutoff. The line must leave movement available and cause no damage, repeated warning or criminal event during the encounter."
     }
   ]
 }

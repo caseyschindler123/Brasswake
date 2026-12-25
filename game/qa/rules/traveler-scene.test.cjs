@@ -16,6 +16,7 @@ function fixture(sceneMethods) {
   const host={adventurerRoster:()=>roster,combatEnabled:()=>true,combatRunning:()=>true,
     wildSettled:()=>{},...sceneMethods};
   const context={world,map:world,P,host,locked:false,Adventurers,CriminalLaw,walkDistance:()=>0,
+    showMurdererTaunt:()=>false,
     corpse(entity,loot){entity.kind='corpse';entity.dead=true;entity.loot=loot;},
     addEnt(scene,entity){scene.ents.push(entity);return entity;},
     performance:{now:()=>0}};
@@ -99,6 +100,50 @@ test('a witness refreshes a matching observation and limits distinct reports', (
   host.humanIntent=()=>false;
   scene.rememberTravelerSighting(witness,entity,{},{id:seen.id,life:5},place,40);
   assert.equal(witness.witnessMemory.at(-1).target.life,4);
+});
+
+test('murderer taunts follow their personality, proximity, protection and encounter boundaries', () => {
+  const lines=[], law=CriminalLaw.fresh(), facts={scene:'surface'};
+  const murderer={id:'n:165',life:0,role:'murderer',level:36};
+  const player={id:'p:player',life:0,role:'player',level:9};
+  const {scene,roster,P,context}=fixture({
+    humanLaw:()=>law,humanRef:e=>e?murderer:player,humanFacts:()=>facts,
+    humanIntent:()=>assert.fail('A taunt cannot start combat or write a law record.')
+  });
+  context.clearSight=()=>true;
+  context.showMurdererTaunt=(e,line)=>{lines.push(line);return true;};
+  const actor=roster.people[165], e={x:9,y:10,fx:9,fy:10}, view={roster,actors:new Map([[165,e]])};
+  const rt={look:{role:'murderer',archetype:'bloodthirsty'},route:[{intent:'rest'}]};
+  const notice=()=>scene.travelerPerception(view,actor,rt,e);
+  facts.protected=true;
+  notice();
+  facts.protected=false;
+  player.level=10;
+  notice();
+  player.level=9;
+  context.clearSight=()=>false;
+  notice();
+  context.clearSight=()=>true;
+  P.fx=15;
+  notice();
+  assert.deepEqual(lines,[]);
+  P.fx=10;
+  notice();
+  assert.deepEqual(lines,['You’re barely worth drawing steel for. At level 10, you’re fair game.']);
+  roster.clock+=4;
+  notice();
+  roster.clock+=6;
+  notice();
+  assert.equal(lines.length,1,'Staying in earshot never repeats the line.');
+  P.fx=20;
+  notice();
+  roster.clock+=9;
+  P.fx=10;
+  rt.look.archetype='honorable';
+  notice();
+  assert.equal(lines.length,2,'A fresh encounter can play a line again.');
+  assert.match(lines[1],/some of my kind will call you fair game/);
+  assert.deepEqual(law,CriminalLaw.fresh());
 });
 
 test('the scene denies an eyewitness behind a wall, outside range or on another floor', () => {
