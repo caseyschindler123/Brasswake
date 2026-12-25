@@ -59,11 +59,24 @@ async function effectsSettled(page) {
 // tab commits a weapon while the map in the first tab is still dirty.
 async function staleCartographyAutosave({page, context, url, log}) {
   log('Challenge: stale cartography autosave versus a newer sword and spent bandage');
+  // Stop live NPC settlements from writing unrelated world state while the owner loads.
+  // The old tab's real cartography timer will still fire against the newer save.
+  await page.evaluate(()=>Scene.pause());
   const owner = await context.newPage();
   try {
+    await owner.bringToFront();
+    assert.ok(await page.evaluate(()=>__bw.save()),'The old tab hands off its last authoritative save');
     await owner.goto(url, {waitUntil:'domcontentloaded'});
     await ready(owner);
-    await selected(owner, 'c90006');
+    try { await selected(owner, 'c90006'); } catch(error) {
+      const state=await owner.evaluate(key=>{
+        const raw=JSON.parse(localStorage.getItem(key));
+        return {world:raw.world,slots:raw.worlds.map(w=>w.cur), title:!document.querySelector('#title').hidden,
+          controls:Array.from(document.querySelectorAll('[data-menu-action="session.play"]'),e=>e.dataset.menuTarget),
+          warning:!document.querySelector('#save-warning').hidden,active:globalThis.__bw?.S?.uid};
+      },key);
+      throw new Error('The second tab did not select the saved character '+JSON.stringify(state),{cause:error});
+    }
     const queued = await page.evaluate(() => {
       const schedule = window.setTimeout;
       let count = 0;

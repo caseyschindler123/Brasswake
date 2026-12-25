@@ -868,6 +868,7 @@
           if(travelerSight(e,target)){
             if(Math.hypot(e.fx-person.fx,e.fy-person.fy)>1.8)
               return travelerWalkTo(a,rt,e,pointOf(person),dt,ActorRig.speed(false));
+            if(!target && engagement.action==='shakedown' && !viewSettled())return true;
             const result=host.humanIntent(e,target,engagement.action);
             if(engagement.action==='theft'&&result){
               travelerEngage(view,rt,{target,other:ref},{flee:true,avoid:true,until:view.roster.clock+5});

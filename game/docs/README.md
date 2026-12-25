@@ -19,6 +19,7 @@ For development, start with the [repository instructions](../../AGENTS.md), then
 | Houses, farms, stables and taming | [Houses](02_GAMEPLAY.md#10-houses), [Farming, foraging and taming](02_GAMEPLAY.md#household-farming-foraging-and-taming) | [Related checks](../qa/rules/livelihood.test.cjs) |
 | Eight dungeons | [Dungeon gameplay](02_GAMEPLAY.md#dungeons), [Dungeon Design](DUNGEON_DESIGN.md) | [Related checks](../qa/rules/world.test.cjs) |
 | Combat, stealth and technique teaching | [Combat and covert work](02_GAMEPLAY.md#5-combat-and-covert-work), [Dojos](02_GAMEPLAY.md#11-dojos) | [Related checks](../qa/rules/gameplay.test.cjs) |
+| Crime, town watch and bounty hunting | [Player rules](02_GAMEPLAY.md#crime-and-bounties), [implementation and release status](plans/2026-12-25-murderer-system.md) | [Browser cases](../qa/journey/bounty.cjs), [law rules](../qa/rules/criminal-law.test.cjs) |
 | Phone input, rotation and keyboard | [Phone layout and touch alignment](01_ARCHITECTURE.md#phone-layout-and-touch-alignment) | [Related checks](../qa/journey/arrival.cjs) |
 
 ## Art, audio and writing

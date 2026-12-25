@@ -117,6 +117,7 @@ async function bountyBoard(ctx) {
     });
     throw new Error('No shakedown in the road fixture '+JSON.stringify(diagnostic),{cause:error});
   }
+  assert.equal(await page.evaluate(()=>Scene.viewSettled()),true,'The bandit waits until the scene is visible.');
   const demand=Number((await pay.innerText()).match(/\d+/)[0]);
   const carried=await page.evaluate(()=>__bw.S.gold);
   assert.ok(demand>=2 && demand<=5,'The demand follows victim level at an actual encounter.');
@@ -433,6 +434,7 @@ async function shakedownLoss(ctx) {
     });
     throw new Error('The pending shakedown did not reopen '+JSON.stringify(state),{cause:error});
   }
+  assert.equal(await page.evaluate(()=>Scene.viewSettled()),true,'A restored offer leaves the settled scene visible.');
   assert.equal(await offer.innerText(),quote,'Reloading preserves the exact pending offer.');
   assert.deepEqual(await savedQuote(),owed,'The quote ID and roll survive reload unchanged.');
   await page.evaluate(()=>{Math.random=()=>.035;});

@@ -2,6 +2,10 @@
 
 Each dated file records its own scope, status, and evidence. Use the status at the top of the relevant plan and the exact [release record](../RELEASE_HISTORY.md) for published behavior. Current rules are in the [documentation index](../README.md).
 
+## Murderer System
+
+The [criminal encounters, town watches and bounty hunting plan](2026-12-25-murderer-system.md) records implementation, local checks and release status. The [gameplay guide](../02_GAMEPLAY.md#crime-and-bounties) covers the player controls and outcomes.
+
 ## Seasons, world travel and livelihoods
 
 The [verified December 22 release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) shipped the [combined project](2026-12-20-seasons-and-rebalance.md) in one build. Use [Gameplay](../02_GAMEPLAY.md#seasons-and-livelihoods) for current rules and [Architecture](../01_ARCHITECTURE.md#shared-world-calendar-and-travel) for how the calendar, saves and travel interact.

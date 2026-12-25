@@ -5118,7 +5118,8 @@
     if(F || activePursuit() || registeredMenus?.current() || openingPresentation())return;
     const victim=humanRef(null), law=humanLaw();
     const demand=law.demands.find(d=>!d.result && d.until>law.clock && CriminalLaw.same(d.victim,victim));
-    const bandit=demand && humanEntity(demand.bandit.id);
+    if(!demand || !Scene.viewSettled())return;
+    const bandit=humanEntity(demand.bandit.id);
     if(!bandit || !CriminalLaw.same(demand.bandit,humanRef(bandit)))return;
     const facts=humanFacts(bandit,null), contact=Scene.theftFacts(bandit);
     if(!facts.protected && facts.scene===demand.scene && contact?.lineOfFire && contact.distance<=2){
