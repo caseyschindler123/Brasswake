@@ -101,20 +101,71 @@ test('Destructive confirmations bind to one live account, world and character', 
   a.world = 1;
   assert.equal(deletion.commit(second, a, 'Rowan'), false);
   a.world = 0;
-  assert.equal(deletion.commit(second, a, 'Aster'), false);
+  assert.equal(deletion.commit(second, a, 'Aster'), false, 'reject the wrong confirmation phrase');
   a.worlds[0].slots[4] = a.worlds[2].slots[4];
-  assert.equal(deletion.commit(second, a, 'Rowan'), false);
+  assert.equal(deletion.commit(second, a, 'Rowan'), false, 'reject a same-name replacement with a different ID');
   a.worlds[0].slots[4] = account().worlds[0].slots[4];
   assert.ok(deletion.commit(second, a, 'Rowan'));
   assert.equal(deletion.commit(second, a, 'Rowan'), false);
   const expected = account();
   expected.worlds[0].slots[4] = null;
-  assert.deepEqual(a, expected);
+  assert.deepEqual(a, expected, 'delete only the confirmed secondary slot');
   const del = deletion.advance(deletion.begin(a, 'world'), a);
   assert.equal(deletion.commit(del, a, 'DELETE WORLD 2', worlds.freshWorld), false);
   assert.ok(deletion.commit(del, a, 'DELETE WORLD 1', worlds.freshWorld));
   assert.deepEqual(a.worlds[0].slots, Array(5).fill(null));
   assert.deepEqual(a.worlds.slice(1), expected.worlds.slice(1));
+});
+
+test('World deletion requires two stages and clears only the selected household', () => {
+  const a = account();
+  a.world = 2;
+  const keep = structuredClone(a.worlds.slice(0, 2));
+  const ticket = deletion.begin(a, 'world');
+  assert.equal(deletion.commit(ticket, a, 'DELETE WORLD 3', worlds.freshWorld), false,
+    'block first-stage world deletion');
+  assert.ok(deletion.commit(deletion.advance(ticket, a), a, 'DELETE WORLD 3', worlds.freshWorld));
+  assert.deepEqual(a.worlds.slice(0, 2), keep, 'protect the other households when deleting world three');
+  assert.deepEqual(a.worlds[2].slots, Array(5).fill(null));
+  assert.equal(a.worlds[2].cur, -1);
+  assert.equal(a.worlds[2].main, -1);
+});
+
+test('A full household resumes its selected supporting character and keeps its property', () => {
+  const a = account();
+  a.world = 2;
+  const w = a.worlds[2];
+  w.cur = 4;
+  for (let i = 1; i < 4; i++) w.slots[i] = {...structuredClone(w.slots[0]), uid: 'helper-' + i};
+  w.homes.push({id:'birch', chest:[{id:'ore', count:6}]});
+  const read = state => worlds.normalize(saves.accountFrom(JSON.parse(JSON.stringify(state))));
+  const loaded = read(a);
+  assert.equal(loaded.world, 2, 'resume the selected world');
+  assert.deepEqual(loaded.slots.map(s => s?.uid), w.slots.map(s => s.uid), 'retain all five characters');
+  assert.equal(loaded.cur, 4, 'resume the supporting character instead of the main character');
+  assert.equal(loaded.main, 0);
+  assert.deepEqual(loaded.homes, w.homes, 'restore the saved house and chest');
+  // Exercise the actual active-world setter, not a nested object mutation.
+  loaded.homes = [...loaded.homes, {id:'ash'}];
+  assert.deepEqual(loaded.worlds[0].homes, [], 'keep shared writes out of world one');
+  loaded.cur = 1;
+  const again = read(loaded);
+  assert.deepEqual(again.worlds[0].homes, []);
+  assert.deepEqual(again.homes, [...w.homes, {id:'ash'}]);
+  assert.equal(again.cur, 1);
+  assert.equal(again.slots[again.cur].uid, 'helper-1');
+  assert.equal(again.worlds[0].cur, 0);
+});
+
+test('Legacy world reader preserves the roster before any explicit progression reset', () => {
+  for (const v of [6,7,8]) {
+    const slots = [{uid:'original', gold:18}, null, null, null, {uid:'support', gold:49}];
+    const legacy = {v, slots, main:0, cur:4};
+    const loaded = worlds.normalize(structuredClone(legacy));
+    assert.deepEqual(loaded.slots, slots, 'restore legacy single-world character slots');
+    assert.equal(loaded.cur, 4);
+    assert.equal(saves.accountFrom(legacy), null);
+  }
 });
 
 test('Pre-write protection rejects changed owners, lost writes, malformed history and failed verification', () => {
