@@ -4,6 +4,7 @@ const {account,key}=require('../continuity/data.cjs');
 const {controls,scene,checkpoint}=require('./player.cjs');
 const Adventurers=require('../../src/adventurers');
 const Law=require('../../src/criminal_law');
+const Levels=require('../../src/character_levels');
 
 // Locate a real outdoor lane where wildlife and unrelated travelers cannot dominate the case.
 async function quietLane(page, length, clearance) {
@@ -32,6 +33,7 @@ async function bountyBoard(ctx) {
   const {page,url}=ctx, {use,button}=controls(ctx);
   const owner=account(), world=owner.worlds[0], thief={id:'n:128',life:0,role:'thief',level:12};
   world.slots[0].gd=-1;
+  world.slots[0].progression.xp=Levels.table[9].totalXp;
   world.adventurers=Adventurers.normalize(null,1);
   const quarry=Adventurers.describe(world.adventurers.people[128]).name;
   world.criminalLaw=Law.fresh();
@@ -107,8 +109,12 @@ async function bountyBoard(ctx) {
   }
   assert.equal(await page.evaluate(()=>Scene.viewSettled()),true,'The bandit waits until the scene is visible.');
   const demand=Number((await pay.innerText()).match(/\d+/)[0]);
-  const carried=await page.evaluate(()=>__bw.S.gold);
-  assert.ok(demand>=2 && demand<=5,'The demand follows victim level at an actual encounter.');
+  const {carried,level,expected}=await page.evaluate(()=>{
+    const world=__bw.A.worlds[0], level=__bw.HOST.humanRef(null).level;
+    return {carried:__bw.S.gold,level,expected:CriminalLaw.demandAmount(level,Adventurers.describe(world.adventurers.people[145]).greed)};
+  });
+  assert.equal(level,10);
+  assert.equal(demand,expected,'The bandit still demands the level-scaled amount at the boundary.');
   await checkpoint(ctx,'bandit-payment');
   const livePayment=()=>page.evaluate(()=>{
     const w=__bw.A.worlds[0];
@@ -424,6 +430,7 @@ async function shakedownLoss(ctx) {
   const {page,url}=ctx, {use}=controls(ctx);
   const owner=account(), slot=owner.worlds[0].slots[0];
   slot.gd=-1;slot.gold=1;slot.hp=1;
+  slot.progression.xp=Levels.table[9].totalXp;
   owner.worlds[0].adventurers=Adventurers.normalize(null,1);
   await page.addInitScript(({owner,key,origin})=>{
     if(window!==top || location.origin!==origin || sessionStorage.getItem('shakedown-loss-check'))return;
@@ -490,10 +497,79 @@ async function shakedownLoss(ctx) {
   assert.ok(restored.hp>0 && restored.body,'The player returns alive and their unclaimed body persists.');
 }
 
+async function murderFloor(ctx) {
+  const {page,url}=ctx, {use,button}=controls(ctx);
+  const owner=account(), slot=owner.worlds[0].slots[0];
+  slot.gd=-1;
+  slot.progression.xp=Levels.table[8].totalXp;
+  await page.addInitScript(({owner,key,origin})=>{
+    if(window!==top || location.origin!==origin || sessionStorage.getItem('murder-floor-check'))return;
+    if(localStorage.length)throw Error('A fresh synthetic origin is required.');
+    localStorage.setItem(key,JSON.stringify(owner));
+    localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
+    sessionStorage.setItem('murder-floor-check','1');
+  },{owner,key,origin:new URL(url).origin});
+  async function enter(){
+    await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
+    await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
+    await page.waitForFunction(()=>Scene.viewSettled(),{},{timeout:60000});
+  }
+  await page.goto(url,{waitUntil:'domcontentloaded'});
+  await enter();
+  const lane=await quietLane(page,5,16);
+  const before=await page.evaluate(lane=>{
+    const world=__bw.A.worlds[0], bandit=world.adventurers.people[145];
+    const actor=Adventurers.describe(bandit), host=__bw.HOST;
+    bandit.at=lane[1];bandit.scene=0;bandit.wait=60;bandit.targetMemory=null;
+    Scene.hop(...lane[0]);
+    // The old save format permitted this demand to be opened against the same level-9 character.
+    const player=host.humanRef(null);
+    const old=CriminalLaw.shakedown(world.criminalLaw,{...actor,id:'n:145',life:bandit.life},
+      {...player,level:10},{scene:'surface'},0,.9);
+    if(!old || !__bw.save())throw Error('Could not persist the old demand fixture.');
+    return {id:old.id,level:player.level,clock:world.criminalLaw.clock,hp:__bw.S.hp,gold:__bw.S.gold,purse:bandit.purse};
+  },lane);
+  assert.equal(before.level,9);
+  assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).worlds[0].criminalLaw.demands.at(-1).id,key),before.id);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await enter();
+  await page.waitForFunction(({clock})=>{
+    const bandit=Scene.ents().find(e=>e.adventurer?.id===145);
+    const reach=bandit&&Scene.theftFacts(bandit);
+    return reach?.lineOfFire && reach.distance<=2 && __bw.HOST.humanLaw().clock>=clock+4;
+  },before,{timeout:12000});
+  assert.equal(await page.getByRole('button',{name:/^(Pay|Offer) \d+ gold/}).count(),0);
+  const after=await page.evaluate(()=>{
+    const w=__bw.A.worlds[0],host=__bw.HOST,player=host.humanRef(null);
+    const bandit=Scene.ents().find(e=>e.adventurer?.id===145);
+    const acted=host.humanIntent(bandit,null,'attack',{damage:500});
+    return {acted,eligible:!host.humanFacts(bandit,null).protected,
+      demands:w.criminalLaw.demands.filter(d=>CriminalLaw.same(d.victim,player)).length,
+      hp:__bw.S.hp,gold:__bw.S.gold,purse:bandit.adventurer.purse,life:player.life};
+  });
+  assert.deepEqual(after,{acted:false,eligible:true,demands:0,hp:before.hp,gold:before.gold,purse:before.purse,life:0});
+
+  const name=await page.evaluate(lane=>{
+    const young=__bw.A.worlds[0].adventurers.people[19];
+    young.at=lane[3];young.scene=0;young.wait=60;
+    Scene.hop(...lane[4]);
+    return Adventurers.describe(young).name;
+  },lane);
+  await page.waitForFunction(()=>Scene.viewSettled());
+  const plate=page.locator('.npc-nameplate').filter({hasText:name});
+  await use(plate);
+  await use(plate.and(page.locator('[aria-pressed=true]')));
+  await page.getByText('Protected from unprovoked attacks until level 10.').waitFor();
+  assert.equal(await page.locator('#registered-menu').getByRole('button',{name:'Attack',exact:true}).count(),0);
+  await checkpoint(ctx,'murder-floor');
+  await use(button('Leave'));
+}
+
 module.exports=[
   {name:'criminal-bounty-board',run:bountyBoard,localOnly:true,timeout:120000},
   {name:'criminal-bilge-sanctuary',run:bilgeSanctuary,localOnly:true,timeout:150000},
   {name:'criminal-warrant-settlement',run:bountySettlement,localOnly:true,timeout:150000},
   {name:'criminal-protected-service',run:protectedService,localOnly:true,timeout:120000},
+  {name:'criminal-murder-floor',run:murderFloor,localOnly:true,timeout:150000},
   {name:'criminal-shakedown-loss',run:shakedownLoss,localOnly:true,timeout:150000}
 ];

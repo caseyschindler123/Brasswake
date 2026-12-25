@@ -250,6 +250,8 @@ The phone shell uses a standalone manifest, viewport-fit, opaque status backing 
 
 The criminal law record belongs to the world. Character-owned warrants and knowledge follow the current player. Incidents and warrants bind to an actor and life generation. The roster keeps a separate identity seed so a death cannot change a named traveler’s appearance.
 
+Criminal attack and shakedown eligibility use the target’s current level. Target selection, attack resolution, delayed damage and saved quote handling respect the level 10 floor. Saved incidents still bind to the same lives. A refused or pending quote against a protected player expires on their first active criminal-law tick.
+
 Current-format slots require distinct character IDs within each world. An ambiguous device roster opens recovery and retains its original bytes. A malformed import cannot replace a working roster. Duplicate display names and IDs in separate worlds remain supported.
 
 **Update protection.** Before the first account write by a new content-addressed game bundle, keep the original stored bytes in a separate device record under the account key plus `.before-update`. Keep the newest three distinct update generations. Confirm the history write and unchanged source before replacing the account. An interrupted migration retains a recoverable copy. On quota or read-back failure preserve the primary record and signal a failed save. Practice mode never accesses the device history. Inline previews without a bundle ID have no update detection. [Protection proof](plans/2026-12-22-save-recovery.md)
@@ -388,6 +390,8 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 ## Decision log
 
 - 2026-12-25. Finish the entry fade when resuming a conversation so the player can see the ship. Reuse the lesson data when teaching on deck. Supply the missing noticeboard copy and distinguish the two saved readings. The planned writing update keeps the existing save format.
+
+- 2026-12-13. Apply the criminal level floor to live targets and to saved encounters when their owner resumes play. Keep the existing save format and require the exact quote ID when answering a demand.
 
 - 2026-12-25. Store criminal standing, incidents, warrants and bandit decisions in the affected world. Restore travelers and possessions under their original identity.
 

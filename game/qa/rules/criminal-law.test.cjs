@@ -15,10 +15,81 @@ test('deliberate attack and safe floors recheck legality before aggression', () 
   const strike=Law.commit(state,player,victim,{...road,confirmed:true});
   assert.equal(Law.status(state,player),'criminal');
   assert.equal(Law.eligibility(state,victim,player,road).lawful,true);
-  assert.equal(Law.eligibility(state,traveler(2),player,road).lawful,false);
+  assert.equal(Law.eligibility(state,traveler(2),{...player,level:10},road).lawful,false);
+  assert.equal(Law.eligibility(state,traveler(2),player,road).reason,'murder-floor');
   Law.settleDeath(state,victim,{attacker:player,sourceId:strike.id});
   Law.settleDeath(state,victim,{attacker:player,sourceId:strike.id});
   assert.equal(state.people[player.id].lifetime,1);
+});
+
+test('level 10 is the first level at risk from criminal attacks and shakedowns', () => {
+  for (const target of [player,traveler(1)]) for (const level of [9,10,11]) {
+    const victim={...target,level};
+    for (const attacker of [{...player,id:'p:attacker'},murderer]) {
+      const state=Law.fresh();
+      const strike=Law.commit(state,attacker,victim,{...road,confirmed:true});
+      if (level===9) {
+        assert.equal(strike,null);
+        assert.deepEqual(state,Law.fresh());
+      } else {
+        assert.equal(strike.crime,'attack');
+        assert.equal(Law.settleDeath(state,victim,{attacker,sourceId:strike.id}).murder,true);
+      }
+    }
+    const state=Law.fresh(), deal=Law.shakedown(state,bandit,victim,road,0,.9);
+    if (level===9) {
+      assert.equal(deal,null);
+      assert.deepEqual(state,Law.fresh());
+    } else {
+      assert.ok(deal);
+      assert.equal(Law.answer(state,bandit,victim,deal.id,'refuse',50,road).result,'fight');
+    }
+  }
+});
+
+test('protection keeps theft, genuine self-defense and current-life bounty combat legal as before', () => {
+  const state=Law.fresh(), innocent={...traveler(1),level:9};
+  const theft=Law.commit(state,player,innocent,{...road,confirmed:true,crime:'theft'});
+  assert.equal(theft.crime,'theft');
+  assert.equal(Law.commit(state,player,innocent,{...road,confirmed:true}),null,'The thief cannot escalate to an attack.');
+  const defense=Law.commit(state,innocent,player,road);
+  assert.equal(defense.crime,'');
+  assert.equal(Law.settleDeath(state,player,{attacker:innocent,sourceId:defense.id}).murder,false);
+
+  const wanted={id:'n:128',life:0,role:'thief',level:4};
+  const warrant=Law.propertyCrime(state,wanted,90);
+  assert.equal(Law.commit(state,player,wanted,{...road,confirmed:true}),null);
+  const claim=Law.commit(state,player,wanted,{...road,warrant:true});
+  assert.equal(Law.settleDeath(state,wanted,{attacker:player,sourceId:claim.id,claimId:warrant.id,eligibleClaim:true}).reward,warrant.amount);
+});
+
+test('old incidents and saved quotes cannot harm or charge a protected life', () => {
+  const old=Law.fresh(), eligible={...player,level:10}, protectedPlayer={...player,level:9}, bystander=traveler(4);
+  const attack=Law.commit(old,murderer,eligible,road);
+  const demand=Law.shakedown(old,bandit,eligible,road,0,.9);
+  const others=Law.shakedown(old,bandit,bystander,road,0,.9);
+  const state=Law.normalize(JSON.parse(JSON.stringify(old)));
+  const before=structuredClone(state);
+  assert.equal(Law.eligibility(state,murderer,protectedPlayer,road).ok,false);
+  assert.deepEqual(Law.settleDeath(state,protectedPlayer,{attacker:murderer,sourceId:attack.id}),{murder:false,reward:0});
+  assert.equal(Law.nextDemand(state,protectedPlayer),undefined);
+  assert.equal(Law.pendingDemand(state,protectedPlayer,demand.id),undefined);
+  for(const choice of ['pay','refuse','flee','attack'])
+    assert.equal(Law.answer(state,bandit,protectedPlayer,demand.id,choice,50,road),null);
+  assert.deepEqual(state,before);
+  assert.equal(Law.nextDemand(state,eligible).id,demand.id);
+  assert.equal(Law.pendingDemand(state,eligible,demand.id).id,demand.id);
+  for (const badId of [undefined,null,String(demand.id),others.id,demand.id+.5,999]) {
+    assert.equal(Law.pendingDemand(state,eligible,badId),undefined);
+    assert.equal(Law.answer(state,bandit,eligible,badId,'pay',50,road),null);
+  }
+  assert.deepEqual(state,before);
+  Law.tick(state,1,protectedPlayer);
+  assert.equal(Law.nextDemand(state,eligible),undefined);
+  assert.equal(Law.nextDemand(state,bystander).id,others.id);
+  assert.equal(Law.incident(state,bandit,protectedPlayer,road.scene),undefined);
+  assert.equal(Law.warrantFor(state,bandit),null);
+  assert.equal(Law.status(state,protectedPlayer),'innocent');
 });
 
 test('rescue slots and rights bind to the incident, floor and life', () => {

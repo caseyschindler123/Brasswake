@@ -6,6 +6,7 @@ const {readFileSync} = require('node:fs');
 const {resolve} = require('node:path');
 const {runInNewContext} = require('node:vm');
 const Adventurers = require('../../src/adventurers');
+const CriminalLaw = require('../../src/criminal_law');
 
 const source = readFileSync(resolve(__dirname,'../../src/scene_adventurers.js'),'utf8');
 function fixture(sceneMethods) {
@@ -14,11 +15,11 @@ function fixture(sceneMethods) {
   const P={x:10,y:10,fx:10,fy:10};
   const host={adventurerRoster:()=>roster,combatEnabled:()=>true,combatRunning:()=>true,
     wildSettled:()=>{},...sceneMethods};
-  const context={world,map:world,P,host,locked:false,Adventurers,walkDistance:()=>0,
+  const context={world,map:world,P,host,locked:false,Adventurers,CriminalLaw,walkDistance:()=>0,
     corpse(entity,loot){entity.kind='corpse';entity.dead=true;entity.loot=loot;},
     addEnt(scene,entity){scene.ents.push(entity);return entity;},
     performance:{now:()=>0}};
-  const scene=runInNewContext(source+'\n({stepAdventurers,travelerDeath,rememberTravelerSighting,travelerSight})',context);
+  const scene=runInNewContext(source+'\n({stepAdventurers,travelerDeath,rememberTravelerSighting,travelerSight,travelerPerception,travelerFight})',context);
   return {scene,roster,world,P,host,context};
 }
 
@@ -40,6 +41,43 @@ test('an already settled death becomes one body and can never mint a second purs
   scene.travelerDeath(view,actor,entity);
   assert.equal(view.bodies.size,1);
   assert.equal(Adventurers.remains(actor).gold,0);
+});
+
+test('simulated murderers and bandits skip nearby protected targets and drop stale pursuit', () => {
+  for (const role of ['murderer','bandit']) {
+    const law=CriminalLaw.fresh(), facts={scene:'surface'};
+    const attacker={id:'n:145',life:0,role,level:15};
+    const player={id:'p:player',life:0,role:'player',level:9};
+    const young={id:'n:0',life:0,role:'adventurer',level:9};
+    const eligible={id:'n:64',life:0,role:'adventurer',level:10};
+    let strikes=0;
+    const {scene,roster,context}=fixture({
+      humanLaw:()=>law,humanRef:e=>e?e.ref:player,humanFacts:()=>facts,
+      humanIntent:()=>{strikes++;return {ok:true};}
+    });
+    context.Geography={inTown:()=>false};
+    context.clearSight=()=>true;
+    context.Math=Object.create(Math);
+    context.Math.random=()=>0;
+    const actor=roster.people[145];
+    const e={x:9,y:10,fx:9,fy:10,ref:attacker};
+    const juvenile={x:9,y:11,fx:9,fy:11,ref:young};
+    const adult={x:12,y:10,fx:12,fy:10,ref:eligible};
+    const view={roster,actors:new Map([[145,e],[0,juvenile],[64,adult]])};
+    const rt={look:{role,level:15,archetype:'bully',skill:25},route:[{intent:'huntPeople'}]};
+    if (role==='bandit') {
+      const oldTarget={...young,level:10};
+      const oldDemand=CriminalLaw.shakedown(law,attacker,oldTarget,facts,0,.9);
+      CriminalLaw.answer(law,attacker,oldTarget,oldDemand.id,'refuse',0,facts);
+    }
+    actor.leg=0;
+    scene.travelerPerception(view,actor,rt,e);
+    assert.equal(rt.engagement?.id,eligible.id,'The closer protected NPC and player must not hide the eligible target.');
+    assert.equal(rt.engagement?.action,role==='bandit'?'shakedown':'attack');
+    rt.engagement={...rt.engagement,id:young.id,life:young.life,target:juvenile,strikeAt:0};
+    assert.equal(scene.travelerFight(view,actor,rt,e,juvenile,1),false);
+    assert.equal(strikes,0);
+  }
 });
 
 test('a witness refreshes a matching observation and limits distinct reports', () => {

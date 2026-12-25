@@ -11,6 +11,7 @@ const CriminalLaw = (() => {
   const ref = actor => ({id:actor.id,life:actor.life});
   const valid = a => key(a?.id) && life(a.life);
   const same = (a,b) => !!a && !!b && a.id === b.id && a.life === b.life;
+  const murderProtected = level => !(level >= 10);
   const record = () => ({active:0,lifetime:0,quiet:0,alarm:0,stolen:0,thefts:0,paidUntil:0});
   const fresh = () => ({v:1,clock:0,serial:0,seeded:false,people:{},watch:{},incidents:[],demands:[],sightings:[],reports:[]});
   const array = value => Array.isArray(value) ? value : [];
@@ -131,6 +132,11 @@ const CriminalLaw = (() => {
         if (row.active < 3 && row.warrant?.kind === 'murder') delete row.warrant;
       }
     }
+    if (owner && murderProtected(owner.level) && state.demands.some(d => same(d.victim,owner) && d.result !== 'paid')) {
+      const blocked = new Set(state.demands.filter(d => same(d.victim,owner) && d.result !== 'paid').map(d => d.id));
+      state.demands = state.demands.filter(d => !blocked.has(d.id));
+      state.incidents = state.incidents.filter(i => !blocked.has(i.id));
+    }
     if (state.incidents.some(i => i.until <= state.clock)) state.incidents = state.incidents.filter(i => i.until > state.clock);
     if (state.demands.some(i => i.until <= state.clock)) state.demands = state.demands.filter(i => i.until > state.clock);
   }
@@ -151,6 +157,8 @@ const CriminalLaw = (() => {
       (standing === 'murderer' || standing === 'wanted' || state.people[victim.id]?.alarm > state.clock);
     const forcedPropertyCrime = facts.crime === 'theft' || facts.crime === 'shakedown';
     const lawful = !forcedPropertyCrime && (active ? !active.crime : defense || enforcing || !!facts.warrant || standing === 'murderer');
+    if (murderProtected(victim.level) && (facts.crime === 'shakedown' || !lawful && facts.crime !== 'theft'))
+      return {ok:false,reason:'murder-floor'};
     return {ok:true,active,lawful,confirm:!active && !lawful && attacker.role === 'player',
       innocent:standing === 'innocent'};
   }
@@ -225,6 +233,7 @@ const CriminalLaw = (() => {
     if (!valid(victim)) return {murder:false,reward:0};
     const source = state.incidents.find(i => i.id === sourceId && i.until > state.clock &&
       same(i.victim,victim) && same(i.attacker,attacker));
+    if (source?.crime && murderProtected(victim.level)) return {murder:false,reward:0};
     if (source?.murder) {
       const row = state.people[attacker.id] ||= record();
       row.active++;
@@ -267,9 +276,15 @@ const CriminalLaw = (() => {
     return demand;
   }
 
+  const demandAvailable = (state,victim,demand) => !murderProtected(victim?.level) &&
+    same(demand.victim,victim) && !demand.result && demand.until>state.clock;
+  const nextDemand = (state,victim) => state.demands.find(d=>demandAvailable(state,victim,d));
+  const pendingDemand = (state,victim,id) => Number.isSafeInteger(id) ?
+    state.demands.find(d=>d.id===id && demandAvailable(state,victim,d)) : undefined;
+
   function answer(state, bandit, victim, id, choice, carried, facts) {
-    const row = state.demands.find(d => d.id === id && same(d.bandit,bandit) && same(d.victim,victim));
-    if (!row || row.result || row.until <= state.clock || row.scene !== facts.scene || facts.protected ||
+    const row = pendingDemand(state,victim,id);
+    if (!row || !same(row.bandit,bandit) || row.scene !== facts.scene || facts.protected ||
         !['pay','flee','refuse','attack'].includes(choice)) return null;
     const offered = Math.min(row.amount,integer(carried));
     const accepts = choice === 'pay' && (offered === row.amount || row.roll < offered/row.amount);
@@ -299,6 +314,6 @@ const CriminalLaw = (() => {
   }
 
   return {fresh,normalize,normalizeCharacter,status,tick,incident,eligibility,commit,joinDefense,warrantFor,
-    initialWarrants,propertyCrime,settleDeath,demandAmount,shakedown,answer,addLead,same};
+    initialWarrants,propertyCrime,settleDeath,demandAmount,shakedown,nextDemand,pendingDemand,answer,addLead,same,murderProtected};
 })();
 if (typeof module !== 'undefined') module.exports = CriminalLaw;
