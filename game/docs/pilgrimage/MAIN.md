@@ -110,6 +110,8 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 ## M-03 · Getting ready to go ashore
 
+*For each menu below, give the instruction once. When the player closes the requested menu, go straight to the next line.*
+
 **Tamsin** “I’ve put a few things together for you. Here’s a map of the coast. I’ve marked Tallyport so you can see where we’re headed.”
 
 *Open Map and return to the deck.*

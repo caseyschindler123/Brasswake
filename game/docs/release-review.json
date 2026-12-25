@@ -1,6 +1,6 @@
 {
   "live": "70e5ed89de87464272686471d0efb2ce36cbc849",
-  "inputs": "49e544d05cabd3d17a7a35b39f9c6c83e7d0371bc262cd1163a77dd0acc8ccdd",
+  "inputs": "8f533d54d800d5088c2f8d803ecefb47d8455690e51bc02ea70dcae79a22bff9",
   "changes": [
     {
       "paths": [
@@ -181,6 +181,24 @@
       "before": "",
       "after": "The warning appears over the murderer and fades on its own.",
       "why": "Check line of sight, distance and the level 10 cutoff. The line must leave movement available and cause no damage, repeated warning or criminal event during the encounter."
+    },
+    {
+      "paths": [
+        "game/src/game.js"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "",
+      "after": "Closing the requested menu takes you straight to Tamsin’s next line.",
+      "why": "Check all four menus on the deck. Opening Map again during Bag cannot advance Bag. Verify that a reload preserves the visit and that the next line saves once."
+    },
+    {
+      "paths": [
+        "game/src/game.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "",
+      "after": "Closing the menu consumes that return once.",
+      "why": "Match the active session, owner, world, step and revision on return. Reload during a visit to check recovery through the saved menu action."
     }
   ]
 }

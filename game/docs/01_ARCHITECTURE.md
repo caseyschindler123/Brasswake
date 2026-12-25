@@ -6,6 +6,8 @@ In the [planned writing update](plans/2026-12-25-plain-english.md), the ship han
 
 The planned conversation change keeps every saved cursor. The campaign builds each response from the current prompt, an optional choice and any consecutive player lines. A saved choice or player line can start the same process. On input, check the scene, cursor and revision again. Resolve the response ID against the saved scene and apply all its steps in one draft. Commit once through the usual transaction. Stop at actions, lessons, observations, exits and confirmations. The panel keeps the original option indices when moving secondary controls into the heading.
 
+During the deck tour, a successful visit to the requested menu records a temporary return for the current session, character, world, saved position and revision. Closing the menu consumes that return once. Recheck the current step before using the existing ship transaction. Opening another menu alone, invalidating the session or restoring an old list of visited tools cannot advance the conversation. Preserve an explicit way to continue an interrupted visit.
+
 [Integration evidence](plans/pilgrimage/READINESS.md) covers the [verified release](RELEASE_HISTORY.md#pilgrimage). `PilgrimageState` validates the world index, character identity, domain versions and matching award records. `PilgrimagePlay` adapts authored actions to game controls. `WorldTransaction` stages related changes together and installs them only after device storage accepts the account. The existing device history captures pre-update bytes. Field actions use the existing farm transaction and restore household discoveries if the action fails. Trophy geometry derives from the saved support address and the current floor plan.
 
 The [official draw](../src/pilgrimage_competition.js) records entry without spending gold. On first [conversion](../src/pilgrimage_state.js), a valid unfinished paid bracket from a version 8 character qualifies for a single refund to its owner. The old fee was 25 gold in region 1 and 15 times the region number elsewhere. Check the roster, recorded rounds and outstanding status before crediting the purse. The old bracket is archived separately from current marks and the active draw.
@@ -390,6 +392,8 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 - Verify changes through actual player entry points in portrait, landscape and desktop. Preserve underlying gameplay assertions when changing browser locators. Account for every historic route and actor, review newly detected direct controls and prove removal of obsolete callers before retiring their test coverage.
 
 ## Decision log
+
+- 2026-12-25. Finish a deck menu visit on a matching close. Keep the return in memory and reuse the saved action checks.
 
 - 2026-12-25. Defer optional sound loading when audio unlocks after the roster closes. The normal entry check still requires the click effect and offers recovery.
 

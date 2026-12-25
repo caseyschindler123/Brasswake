@@ -8,6 +8,8 @@ The [Pilgrimage plan](plans/2026-12-22-pilgrimage-release.md) shipped in the [ve
 
 In the [planned writing revision](plans/2026-12-25-plain-english.md), a new arrival gives their name and homeland aboard the Marigold. Tamsin recognizes the player’s class and hears when they left home. The next conversation introduces Edda’s name before the player asks about it. Open Map, Bag, Character and Ledger in turn. Loading a save during a conversation brings back the ship and the current line. The crossing can still be skipped.
 
+Closing the requested menu takes you straight to Tamsin’s next line. You can look in a different menu without losing your place. If you reload after opening a menu but before closing it, you can use **Continue** to finish that step.
+
 The same revision changes conversations throughout the story. Players see their answers on buttons under the question. Tapping one moves straight to the next event. **Continue** advances narration or another speaker’s next line. **Skip the crossing** and **Return later** sit to the side and keep a touch target at least 44 pixels high. Players can cancel a skip and keep their draft query. A choice that needs confirmation still has a separate screen with a way back.
 
 Tamsin shows the four practice orders before asking for the first order number. She shows the query before the player uses **Run query**. In the monastery Odalys demonstrates selecting order numbers, asks which order has the highest total and has the player select the dates. A successful first assignment shows the dates and awards the existing one-time payment. The next scene is a story event, separate from grading. A player arriving without the deck lesson gets the introductory explanation.
@@ -696,6 +698,8 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 - Always pair a coin illustration with its numeric value. The five positive ranges are 1, 2–9, 10–39, 40–99 and 100 or more. A different pile size never changes a price.
 
 ## Decision log
+
+- 2026-12-25. Explain each menu once during the crossing. Closing Map, Bag, Character or Ledger at Tamsin’s request now completes that step without another tap.
 
 - 2026-12-25. Show the player’s words once, on the button. Keep exits separate and let the player see the consequences before confirming.
 - 2026-12-25. The planned writing revision gives players the practice table and examples when each is discussed. Circle notes stay beside the exercise. Keep the full dates visible on phones and show when the player can scroll down. The [writing plan](plans/2026-12-25-plain-english.md) tracks release evidence.
