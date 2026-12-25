@@ -13001,6 +13001,17 @@
         storyScene.study=workspace;
         workspace.mount(slot);
       }
+      const cue=document.createElement('span');
+      cue.className='study-scroll-cue';
+      cue.textContent='Scroll for more ↓';
+      cue.hidden=true;
+      text.parentElement.querySelector('.conversation-head').append(cue);
+      const update=()=>{cue.hidden=text.scrollHeight-text.clientHeight-text.scrollTop<=2;};
+      text.addEventListener('scroll',update);
+      const observer=new ResizeObserver(update);
+      observer.observe(text);
+      for (const part of text.children) observer.observe(part);
+      storyScene.studyObserver=observer;
     }
     const status=document.createElement('p');
     status.dataset.saveResult='';
@@ -13065,12 +13076,13 @@
       storyScene.showModal();
     }
     registeredMenus.invalidate();
-    if(sceneUp)Scene.pause();
+    if(sceneUp)Scene.pause({showArrival:cards[0]?.journey && !cards[0].bg});
     storyDraw();
   }
   function clearStoryScene(){
     STY=null;
     if(!storyScene)return;
+    storyScene.studyObserver?.disconnect();
     storyScene.study?.dispose();
     storyScene.close();
     storyScene.remove();
@@ -13078,6 +13090,8 @@
   }
   function storyDraw() {
     const scene = storyScene, story = STY, index = story.i;
+    scene.studyObserver?.disconnect();
+    scene.studyObserver=null;
     scene.study?.dispose();
     scene.study=null;
     const c = story.cards[index], last = index === story.cards.length - 1, art = ART && ArtData;
