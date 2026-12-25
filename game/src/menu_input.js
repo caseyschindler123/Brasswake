@@ -151,7 +151,7 @@ const MenuInput = (() => {
     const binding = node => node && disclosureSummary(node) === node
       ? JSON.stringify([node.textContent, node.parentElement.open])
       : node?.matches?.(examRadioSelector) ? JSON.stringify([node.name, node.value])
-        : [node?.dataset?.menuAction, node?.dataset?.menuTarget].join(' ');
+        : [node?.dataset?.menuAction, node?.dataset?.menuTarget, node?.dataset?.sessionChoice].join(' ');
     const matches = (gesture, target) => gesture.target === control(target) &&
       (!gesture.disclosure || gesture.disclosure === gesture.target.parentElement &&
         gesture.disclosureOwner === disclosureOwner(gesture.target)) &&
@@ -203,7 +203,7 @@ const MenuInput = (() => {
 
     function touchButton(ctx, button) {
       return Boolean(button && (ctx?.practiceButton === button ||
-        (ctx?.area && ctx.mode !== 'pointer' && button.matches?.('button[data-menu-action]'))));
+        (ctx?.area && ctx.mode !== 'pointer' && button.matches?.('button[data-menu-action], .menu-session-class-buttons button[data-session-choice]'))));
     }
 
     function focusTouchLauncher(gesture, ctx) {
