@@ -4,6 +4,8 @@
 
 Investigations stay read-only. Start work on Casey's instruction and preserve unrelated edits. State the observable behavior, risk, affected systems, checks and stopping point. Default to simple. For consequential uncertainty, especially ownership, migrations, combat balance or publication, keep the milestones, evidence and remaining risks in a dated plan. Use a clean worktree based on current main. Follow the [project instructions](PROJECT_INSTRUCTIONS.md) and the relevant topic owner.
 
+Before creating a worktree or large output, check free space against estimated peak use. In the existing project record, name the owner, the sources to keep, temporary paths and when to retire them. Reuse the project's clean worktree and locked tools where possible.
+
 ## Scope-based criteria
 
 | Work | Before handoff |
@@ -85,7 +87,11 @@ Keep a single entry in [release history](RELEASE_HISTORY.md) per verified public
 
 Record total elapsed time to verified live, including repair cycles. Aim for seconds for a small local change, five minutes for feature feedback, and ten, thirty or sixty minutes to live for a small fix, ordinary release or major change. Investigate overruns. No budget permits skipping a required assertion. Require a distinct failure mode for every new costly startup. Prefer extending a related journey or exercising pure code. Physical phone and human judgment limitations must be explicit. Preserve art baselines, credentials and Casey's paid-generation approvals.
 
+At handoff, account for each temporary path. After verified integration, retire only authorized outputs and clean worktrees the project created. Check ignored files, links, other users of the path and the recovery source first. Preserve drafts, original assets, saves and required evidence. Record what remains, why, and who will revisit it. The [QA cleanup limits](NIGHTLY.md#storage) cover test output only.
+
 ## Decision log
+
+- 2026-12-25. Track temporary storage from project start through closure in the existing record. See the [workspace review](plans/2026-12-25-deployment-coordination.md).
 
 - 2026-12-25. Track named projects through a pull request, exact review, public proof and a documentation closure. See the [coordination plan](plans/2026-12-25-deployment-coordination.md).
 
