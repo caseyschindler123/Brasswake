@@ -1,0 +1,88 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {open, controls, scene} = require('./player.cjs');
+
+async function teaching(ctx) {
+  const {page} = ctx;
+  const {button, use, see} = controls(ctx);
+  await open(ctx,'intro',{lesson:'cargo'});
+  const reply = pattern => use(page.getByRole('button',{name:pattern}));
+  await reply(/Why do I feel so weak/);
+  await reply(/Watch Tamsin/);
+  await see('#cargo-next',/Now tap Run/);
+  const editor = page.locator('#sql');
+  assert.equal(await editor.inputValue(),'SELECT order_id\nFROM orders');
+  assert.ok(!await editor.isEditable());
+  await use(button('Run'));
+  await reply(/What was that/);
+  await reply(/That language/);
+  await reply(/seen it before/);
+  // While letters are still appearing, Continue completes the current line.
+  await see('.menu-dialogue-speech', /It just does/);
+  await use(button('Continue'));
+  await reply(/Back to the deck/);
+  await see('#onboard', /Walk down the gangplank/);
+  await scene(page);
+}
+
+async function expedition(ctx) {
+  const {page} = ctx;
+  const {button, use, see} = controls(ctx);
+  await open(ctx,'dungeon',{job:'record'});
+  await see('#registered-menu',/Crossing rail/);
+  await page.getByRole('textbox',{name:'SQL query'}).fill(
+    'SELECT id, observations FROM route_inspections WHERE observations >= 14');
+  await use(button('Run query'));
+  await see('#registered-menu',/SQL complete/);
+  await see('#registered-menu',/rail takes your weight/);
+  await use(button('Close'));
+  await scene(page);
+}
+
+async function wheel(ctx) {
+  const {page} = ctx;
+  const {button, use, see} = controls(ctx);
+  await open(ctx,'casino',{game:'wheel'});
+  await see('#registered-menu',/Study the spins/);
+  await page.getByRole('textbox',{name:'SQL query'}).fill(
+    'SELECT COUNT(*) AS history_size FROM spins');
+  await use(button('Run query'));
+  await see('#registered-menu',/history_size\s*360/);
+  await use(button('Place a bet'));
+  await see('#registered-menu',/pocket/i);
+}
+
+async function order(ctx) {
+  const {button, use, see} = controls(ctx);
+  await open(ctx,'order',{job:'water'});
+  await see('#registered-menu',/Salt harbor/i);
+  await use(button('Inspect for your order'));
+  await submitExample(ctx);
+  await see('#enc',/Query complete/);
+  await see('#enc',/demonstrated the target concept/);
+}
+
+async function submitExample(ctx) {
+  const {button, use} = controls(ctx);
+  await use(button('Fill correct'));
+  await ctx.page.waitForFunction(() => !!document.querySelector('#sql')?.value.trim());
+  await use(button('Run'));
+}
+
+async function bout(ctx) {
+  const {button, use, see} = controls(ctx);
+  await open(ctx,'dojo',{style:'mixed'});
+  for (let score = 1; score <= 3; score++) {
+    await submitExample(ctx);
+    await see('#enc', /That worked/);
+    await see('#enc',new RegExp('You ' + score + ' · specialist 0'));
+    if (score < 3) await use(button('Next question'));
+  }
+  await see('#enc', /bout is finished/);
+  await use(button('Continue'));
+  await use(button('Bag'));
+  await button('Gold · Quantity 500').waitFor();
+}
+
+module.exports = {teaching, expedition, wheel, order, bout, submitExample};

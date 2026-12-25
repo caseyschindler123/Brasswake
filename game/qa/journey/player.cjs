@@ -11,8 +11,12 @@ async function open(ctx, scenario, options = {}) {
   }
   const then = Date.now();
   await page.goto(target.href, {waitUntil: 'domcontentloaded'});
-  // A direct link needs a trusted user gesture to start Web Audio.
-  if (scenario) await controls(ctx).use('#artload h1');
+  // Direct links need a trusted gesture to start Web Audio. This corner
+  // belongs to the loading screen or the practice label after a fast load.
+  if (scenario) {
+    if (ctx.profile.startsWith('phone')) await page.touchscreen.tap(8,8);
+    else await page.mouse.click(8,8);
+  }
   await page.locator('#artload').waitFor({state: 'hidden', timeout:60000});
   await page.locator(scenario ? '#practice-bar' : '[data-menu-action="session.new"]').first().waitFor();
   if (scenario) assert.equal(await page.evaluate(() => localStorage.getItem('brasswake.acct.v10')), null);
@@ -39,6 +43,8 @@ function controls({page, profile}) {
 }
 
 async function checkpoint({page, capture}, label) {
+  // A moving SQL scroll can otherwise hide most of the controls in evidence.
+  await page.locator('.sql-scroll-opening, .sql-scroll-motion').first().waitFor({state:'hidden'});
   const issue = await page.evaluate(() => {
     const {scrollWidth, clientWidth} = document.documentElement;
     if (scrollWidth > clientWidth + 2) return 'Page has horizontal scrolling: ' + scrollWidth + ' > ' + clientWidth;
@@ -56,7 +62,7 @@ async function checkpoint({page, capture}, label) {
 }
 
 // Read the backing image, not the minimap or static loading screen.
-async function scene(page) {
+async function scene(page, timeout = 7000) {
   const canvas = page.locator('#stage > canvas.game');
   await canvas.waitFor();
   await page.waitForFunction(source => {
@@ -69,27 +75,49 @@ async function scene(page) {
     const pixels = new Uint32Array(data.buffer);
     const {width, height} = source.getBoundingClientRect();
     return width > 240 && height > 180 && new Set(pixels).size > 32;
-  }, await canvas.elementHandle(), {timeout:7000}).catch(error => {
+  }, await canvas.elementHandle(), {timeout}).catch(error => {
+    if (error.name !== 'TimeoutError') throw error;
     throw new Error('Blank or collapsed game scene', {cause:error});
   });
 }
 
-async function frames({page, log}) {
-  // Hardware affects speed. Report timings, fail only on stopped animation.
-  const result = await page.evaluate(() => new Promise(resolve => {
+async function frames({page, log, hosted}, fault = false) {
+  // Use timings as observations. Assert liveness and reject repeated callbacks.
+  const result = await page.evaluate(({inspect, fault}) => new Promise(resolve => {
     const times = [];
+    // Count a callback twice only when it runs twice in one native frame.
+    // Skip instrumentation entirely on the published site.
+    const native = window.requestAnimationFrame;
+    const seen = new WeakMap();
+    let repeats = 0;
+    if (inspect) {
+      window.requestAnimationFrame = callback => native.call(window, t => {
+        if (seen.get(callback) === t) repeats++;
+        seen.set(callback,t);
+        callback.call(window,t);
+      });
+    }
+    const duplicate = () => {};
     const alarm = setTimeout(() => resolve(null), 10000);
     function sample(t) {
       times.push(t);
-      if (times.length < 17) return requestAnimationFrame(sample);
+      if (times.length < 17) {
+        if (fault) {
+          requestAnimationFrame(duplicate);
+          requestAnimationFrame(duplicate);
+        }
+        return requestAnimationFrame(sample);
+      }
+      if (inspect) window.requestAnimationFrame = native;
       clearTimeout(alarm);
       const deltas = times.slice(1).map((t, i) => Math.round(t - times[i])).sort((a,b) => a-b);
-      resolve({medianMs: deltas[8], maxMs: deltas.at(-1)});
+      resolve({medianMs: deltas[8], maxMs: deltas.at(-1), repeats});
     }
     requestAnimationFrame(sample);
-  }));
+  }), {inspect: !hosted, fault});
   assert.ok(result, 'Did not see 16 browser frames in 10 seconds');
   log('frame spacing ' + JSON.stringify(result));
+  assert.ok(result.repeats < 8, 'Repeated animation callbacks in the same frame');
 }
 
 module.exports = {open, controls, checkpoint, scene, frames};

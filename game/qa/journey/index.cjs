@@ -2,6 +2,7 @@
 
 const assert = require('node:assert/strict');
 const arrival = require('./arrival.cjs');
+const night = require('./night.cjs');
 const {open, controls, checkpoint, scene} = require('./player.cjs');
 
 async function submit(ctx, sql) {
@@ -51,9 +52,7 @@ async function harvest(ctx) {
   await open(ctx,'farm');
   await see('#enc',/Harvest oats/i);
   // Crop yields vary with the season. Match the actual delivery to the bag.
-  await use(button('Fill correct'));
-  await page.waitForFunction(() => /select/i.test(document.querySelector('#sql')?.value));
-  await use(button('Run'));
+  await night.submitExample(ctx);
   await see('#enc',/Correct SQL/);
   const reward = (await page.locator('#enc').innerText()).match(/You gathered (\d+) seed and (\d+) oat bundle/i);
   assert.ok(reward && +reward[1] > 0 && +reward[2] > 0, 'Harvest paid no seeds or oats');
@@ -96,5 +95,11 @@ module.exports = [
   practice('combat-miss', battle, {hosted:true}),
   practice('farm-harvest', harvest, {hosted:true}),
   practice('sandbox-reset', sandbox, {hosted:true}),
+  {name:'journey-controls', run:require('./controls.cjs'), localOnly:true, deep:true},
   practice('advanced-write', ctx => exercise(ctx,true), {deep:true}),
+  practice('night-deck-lesson', night.teaching, {deep:true}),
+  practice('night-dungeon-record', night.expedition, {deep:true}),
+  practice('night-wheel-history', night.wheel, {deep:true}),
+  practice('night-water-inspection', night.order, {deep:true}),
+  practice('night-dojo-bout', night.bout, {deep:true}),
 ];
