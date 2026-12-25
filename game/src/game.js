@@ -8234,7 +8234,8 @@
       const response=tool?{t:'Continue',a:'boatnext',d:{step:'continue'},off:!p.tools.includes(tool)}:reply;
       const nameField=p.phase==='name'&&!knownName?`<label class="boat-name">Your name<input id="boat-name" maxlength="16" autocomplete="off" autocapitalize="words" value="${esc(S.name)}"></label>`:'';
       const options=p.phase==='decktalk'&&!deckReply?
-        [{t:'Better. Thank you for pulling me out.',a:'boatfeeling',d:{feeling:'better'}},{t:'Still a bit shaky.',a:'boatfeeling',d:{feeling:'shaky'}}].map(optHTML).join(''):optHTML(response);
+        [{t:'Better. Thank you for pulling me out.',a:'boatfeeling',d:{feeling:'better'}},{t:'Still a bit shaky.',a:'boatfeeling',d:{feeling:'shaky'}}].map(optHTML).join(''):
+        showingTool && response.off ? '' : optHTML(response);
       const notice=error?`<p class="boat-error" role="alert">${esc(error)}</p>`:'';
       panel.innerHTML=conversationMarkup(Scene.find(e=>e.shipPerson==='tamsin'),{
         bodyId:'boat-dialogue-text',
@@ -21603,12 +21604,18 @@
     return registeredResult(registeredPlayer.openJournal());
   }
 
+  // Only a successful visit to the requested deck menu can advance its
+  // prompt. Never infer a close from the list of tools seen in an older save.
+  let deckVisit;
   function recordRegisteredMenuVisit(tabId, result) {
     // A rejected or guarded route does not count as a tutorial visit.
     if (result?.status !== 'ok' || !boatActive()) return;
     S.prologue = Prologue.viewed(S.prologue, tabId);
     document.querySelector('[data-guide-control="' + tabId + '"]')?.removeAttribute('data-guide-control');
-    save();
+    const story = S.pilgrimage?.campaign;
+    if (save() && story?.active === 'M-03' && tabId === Prologue.toolFor[S.prologue.phase]) {
+      deckVisit = { ...menuScope(), tabId, revision:story.revision, cursor:story.scenes['M-03'].cursor };
+    }
   }
 
   function registeredDungeonCommand(command, subject, revision) {
@@ -21735,11 +21742,19 @@
       () => registeredMenus.open({ pageId: 'settings.saves.backup' }));
   }
 
-  function resumeSceneAfterMenu(saved) {
+  function resumeSceneAfterMenu(saved, visit) {
     if (!sceneUp || sceneOwner !== S || registeredLegacy || openingPresentation() || tab !== 'world') return;
     if (F ? !F.live || saved.fightId !== jMenuId(F) || livePaused() : legacyVisible()) return;
-    if (boatActive()) boatRender();
-    else Scene.resume();
+    if (boatActive()) {
+      const story = S.pilgrimage?.campaign;
+      if (visit && visit.sessionId === menuScope().sessionId && visit.actorId === S.uid &&
+          visit.worldId === A.world && visit.tabId === Prologue.toolFor[S.prologue.phase] &&
+          story?.active === 'M-03' && visit.revision === story.revision &&
+          visit.cursor === story.scenes['M-03'].cursor && !staleDevice()) {
+        return boatAdvance('continue');
+      }
+      boatRender();
+    } else Scene.resume();
     if (S.seen?.firstLevelCue === 'pending') fitPanel();
   }
 
@@ -21782,6 +21797,8 @@
 
     function restoreScene(saved, { restoreFocus, reason }) {
       const contact = contactOpener;
+      const visit = deckVisit;
+      deckVisit = undefined;
       contactOpener = undefined;
       if (reason === 'invalidate') registeredLegacy = null;
       registeredHost.hidden = true;
@@ -21790,7 +21807,7 @@
       $('#stage').inert = false;
       scheduleCoachResume();
       if (!saved || !restoreFocus) return;
-      resumeSceneAfterMenu(saved);
+      resumeSceneAfterMenu(saved, reason === 'close' ? visit : undefined);
       if (!focusUnclaimed()) return;
       const focused = saved.focusId ? document.getElementById(saved.focusId) :
         Array.from($('#nav').querySelectorAll('button')).find(button =>

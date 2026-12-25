@@ -122,3 +122,72 @@ module.exports = async function arrival(ctx) {
   await checkpoint(ctx,'bag');
 };
 module.exports.choose = choose;
+
+// Start the second morning in a disposable local save. All four visits use
+// the real menu controls, including a detour and a restart between visits.
+module.exports.deckMenus = async function deckMenus(ctx) {
+  const {page, url} = ctx;
+  assert.equal(new URL(url).hostname, 'localhost');
+  const {button, use, see} = controls(ctx);
+  const story = '[data-story-scene] #story-conversation-text';
+  await choose(ctx);
+  await use(button('Begin'));
+  await use(button('Continue after the rescue'));
+  await use('[data-a=boatname]');
+  await use('[data-a=boathome]');
+  await see(story, /glass in Tallyport/);
+  await page.waitForLoadState('networkidle');
+  const uid = await page.evaluate(() => {
+    const key = 'brasswake.acct.v10';
+    const account = JSON.parse(localStorage.getItem(key));
+    const world = account.worlds[account.world], player = world.slots[world.cur];
+    Object.assign(player.prologue, {phase:'chart', tools:[], steps:6, named:true});
+    Object.assign(player.pilgrimage.campaign, {active:'M-03', introduction:true,
+      completed:{'M-01':true,'M-02':true}, scenes:{'M-03':{cursor:'line:93', answers:{}, variant:{}}}});
+    localStorage.setItem(key, JSON.stringify(account));
+    return player.uid;
+  });
+  async function resume() {
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#artload').waitFor({state:'hidden', timeout:60000});
+    await use('[data-menu-action="session.play"][data-menu-target="'+uid+'"]:visible');
+  }
+  const next = () => use(page.locator('[data-story-scene]').getByRole('button',{name:'Continue',exact:true}));
+  const cursor = () => page.evaluate(() => {
+    const a = JSON.parse(localStorage.getItem('brasswake.acct.v10')), w = a.worlds[a.world];
+    const p = w.slots[w.cur];
+    return [p.uid, p.pilgrimage.campaign.scenes['M-03'].cursor];
+  });
+  await resume();
+  await see(story, /map of the coast/);
+  for (const [tool, instruction, line, words] of [
+    ['map', /Tap Map/, 97, /bandages/],
+    ['bag', /Tap Bag/, 101, /work you did back home/],
+    ['hero', /Open Character/, 105, /given you a Ledger/],
+    ['ledger', /Open the Ledger/, 109, /Odalys can show you/]
+  ]) {
+    await next();
+    await see('#boat-dialogue-text', instruction);
+    if (tool === 'bag') {
+      await use('#minimap');
+      await use(button('Close'));
+      assert.deepEqual(await cursor(), [uid,'action:99']);
+      await page.waitForLoadState('networkidle');
+      await resume();
+      await see('#boat-dialogue-text', instruction);
+      assert.deepEqual(await cursor(), [uid,'action:99']);
+    }
+    await checkpoint(ctx, 'instruction-'+tool);
+    await use('[data-guide-control="'+tool+'"]');
+    await use(button('Close'));
+    await page.locator('#registered-menu').waitFor({state:'hidden'});
+    assert.deepEqual(await cursor(), [uid,'line:'+line], 'Closing '+tool+' must advance exactly once');
+    await see(story, words);
+    assert.ok(await page.locator('#onboard').isHidden());
+    await checkpoint(ctx, 'after-'+tool);
+    if (tool === 'bag') {
+      await use(button('I remember how to do it. I just don’t feel as strong as I used to.'));
+      await see(story, /nearly drowned/);
+    }
+  }
+};
