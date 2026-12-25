@@ -8,6 +8,8 @@ Tamsin pulls the stranger from the sea. Aboard the Marigold, the player gives th
 
 ## Characters and continuity
 
+Use the [character personalities](CHARACTER_PERSONALITIES.md) for how each named speaker responds and the [writing examples](WRITING_EXAMPLES.md) for ordinary conversation. Story facts and knowledge still come from the applicable scene and saved route. Keep each speaker’s motives and remove attempts at jokes. Reid is smart, friendly, passionate and goofy. He gives his full attention to the person and the subject he’s teaching.
+
 - The entrant owns the Road book, personal decisions, official results and private conversations. Supporting characters meet people as visitors and retain their own names. Visiting a town does not reveal the entrant’s private history. See [personal dialogue](pilgrimage/MAIN.md), [returns](pilgrimage/RETURNS.md) and [local voices](pilgrimage/VOICES.md).
 - Use [lessons](pilgrimage/LESSONS.md) for teaching and [open rings](pilgrimage/ARENAS.md) for the competition. A lesson or exhibition cannot grant an official mark. Finishing the notebook is optional.
 - Household members can explore independently and contribute to Unusual Findings. Check [expedition continuity](pilgrimage/DEPTHS.md) before writing new discoveries. Preserve the sealed portal and the one-way journey from a displayed trophy to the dungeon approach.
@@ -17,6 +19,8 @@ Tamsin pulls the stranger from the sea. Aboard the Marigold, the player gives th
 The [earlier story bible](https://github.com/caseyschindler123/Brasswake/blob/ad60538f09d83b2e52ed2559c8cd8af414e62b51/game/docs/STORY_BIBLE.md) preserves the original Trials, archive, timelines and character notes for interpreting older material. [Historical coverage](STORY_COVERAGE.md) records the earlier editorial review.
 
 ## Decision log
+
+- 2026-12-25. Casey chose plain conversation throughout the script and short personality descriptions for named speakers. The [writing plan](plans/2026-12-25-plain-english.md) tracks implementation and verification.
 
 - 2026-12-25. The published Pilgrimage replaces the earlier examination route. Keep one continuity book for the current story and preserve the old chronology at its original revision.
 

@@ -7,226 +7,226 @@ const PilgrimageCompetition = (() => {
   const regions = [1, 2, 3, 4, 5, 6, 7, 8];
   const roster = [
     [
-      ['davy', 'Davy Pruitt', 'heavy', 'He plants both feet to swing. Move past his shoulder.'],
-      ['ines', 'Ines Marlowe', 'orbit', 'She circles to regain her footing and shoots when the lane opens. Cut across the middle.'],
-      ['hesper', 'Hesper Coyle', 'press', 'She closes quickly. Leave yourself an exit along the rail.']
+      ['davy', 'Davy Pruitt', 'heavy', 'Davy plants both feet before he swings. Move past his shoulder while he turns.'],
+      ['ines', 'Ines Marlowe', 'orbit', 'Ines moves in a wide circle between shots. Cut across the middle to catch her.'],
+      ['hesper', 'Hesper Coyle', 'press', 'Hesper moves in quickly. Leave yourself space to get away from the rail.']
     ],
     [
-      ['fen', 'Fen Abbot', 'reach', 'His staff reaches farther than it looks. Draw out the first thrust.'],
-      ['tad', 'Tad Mossop', 'mend', 'He mends small wounds early. Move in while his hands are busy.'],
-      ['pell', 'Pell Rushing', 'sweep', 'He sweeps the path of a direct approach. Make him change his aim.']
+      ['fen', 'Fen Abbot', 'reach', 'Fen has a long reach with his staff. Stay back until he finishes his first attack.'],
+      ['tad', 'Tad Mossop', 'mend', 'Tad heals early. Move closer while he’s healing.'],
+      ['pell', 'Pell Rushing', 'sweep', 'Pell sweeps his staff across the ground when you run straight at him. Approach from the side.']
     ],
     [
-      ['clara', 'Clara Penn', 'aim', 'She takes time to prepare a strong shot. Move across her aim.'],
-      ['polly', 'Polly Fairweather', 'spark', 'She uses bursts of magic and falls back for breath. Save energy for the chase.'],
-      ['sela', 'Sela Marrow', 'guard', 'She closes her guard before she commits. Strike as her hands drop.']
+      ['clara', 'Clara Penn', 'aim', 'Clara needs time to aim a powerful shot. Move sideways while she draws her bow.'],
+      ['polly', 'Polly Fairweather', 'spark', 'Polly backs away after casting a few spells. Save some energy to catch up with her.'],
+      ['sela', 'Sela Marrow', 'guard', 'Sela blocks before she attacks. Wait for her hands to drop before you strike.']
     ],
     [
-      ['hob', 'Hob Wheatley', 'shield', 'He advances behind his shield. Get around the rim before striking.'],
-      ['rosa', 'Rosa Benn', 'switch', 'She trades her bow for a close strike. Make her switch twice.'],
-      ['gus', 'Gus Harrow', 'charge', 'He commits along a straight line. Change direction before he does.']
+      ['hob', 'Hob Wheatley', 'shield', 'Hob moves forward behind his shield. Get around the side before you attack.'],
+      ['rosa', 'Rosa Benn', 'switch', 'Rosa switches from her bow to a quick attack at close range. Move in and out to make her switch twice.'],
+      ['gus', 'Gus Harrow', 'charge', 'Gus charges in a straight line. Step sideways before he reaches you.']
     ],
     [
-      ['cass', 'Cass Ferrow', 'counter', 'He takes a hit to land a heavier one. Leave before his return stroke.'],
-      ['kit', 'Kit Spindle', 'retreat', 'Kit makes room to mend and cuts across the ring. Keep a route to the middle.'],
-      ['ness', 'Ness Corrigan', 'pace', 'She sets a hard pace, then stops to draw a swing. Hold stamina in reserve.']
+      ['cass', 'Cass Ferrow', 'counter', 'Cass takes a hit so he can strike back harder. Get out of reach as soon as you hit him.'],
+      ['kit', 'Kit Spindle', 'retreat', 'Kit backs off to heal and then crosses the ring. Keep a clear path to the middle.'],
+      ['ness', 'Ness Corrigan', 'pace', 'Ness stops suddenly to tempt you into attacking. Save some stamina for when she starts moving again.']
     ],
     [
-      ['lorne', 'Lorne Vey', 'pin', 'He shoots along the boundary. Advance on a slant.'],
-      ['silla', 'Silla Grey', 'feint', 'She darts back after a feint. Wait for her second approach.'],
-      ['aurel', 'Aurel Dunn', 'center', 'He holds the middle and heals when given space. Draw him towards an edge.']
+      ['lorne', 'Lorne Vey', 'pin', 'Lorne tries to trap you at the edge of the ring. Approach him at an angle.'],
+      ['silla', 'Silla Grey', 'feint', 'Silla pretends to attack and then steps back. Wait until she moves in again.'],
+      ['aurel', 'Aurel Dunn', 'center', 'Aurel holds the middle and heals when he has room. Draw him to the edge and take his place.']
     ],
     [
-      ['britta', 'Britta Lund', 'burst', 'She chains quick close strikes. Move sideways before the second.'],
-      ['ivo', 'Ivo Strand', 'kite', 'He keeps to the outside. Hold your ground and see where he turns.'],
-      ['signe', 'Signe Vale', 'quick', 'She recovers quickly with a short blade. Choose when to close again.']
+      ['britta', 'Britta Lund', 'burst', 'Britta strikes several times at close range. Step sideways before the second hit.'],
+      ['ivo', 'Ivo Strand', 'kite', 'Ivo runs around the outside of the ring. Hold your ground and watch where he turns.'],
+      ['signe', 'Signe Vale', 'quick', 'Signe recovers quickly after a strike with her short blade. Watch her closely before you move back in.']
     ],
     [
-      ['wick', 'Granny Wick', 'tempo', 'She changes pace when matched. Keep a reserve for a short fight at close range.'],
-      ['pip', 'Pip Lowell', 'punish', 'He saves a strong attack for when you heal. Make room or draw it out early.'],
-      ['sorrel', 'Sorrel Ashby', 'turn', 'She recovers behind a retreat and turns on a pursuer. Wait for her commitment.']
+      ['wick', 'Granny Wick', 'tempo', 'Granny Wick changes speed when you match her pace. Save some energy for fighting up close.'],
+      ['pip', 'Pip Lowell', 'punish', 'Pip waits until you stop to heal before he attacks. Move away first or get him to attack early.'],
+      ['sorrel', 'Sorrel Ashby', 'turn', 'Sorrel backs away to recover, then turns on anyone who follows. Wait until she turns before you use your strongest attack.']
     ]
   ];
   // Spoken lines from ARENAS. Bind returning calls to opponents when draws change.
   const calls = {
     "davy": {
-      "entry": "If I win, I get the good shift on the dock. I’ve been up at dawn for six weeks. I hope you’ll forgive me.",
-      "again": "My shift’s covered today.",
-      "win": "Dawn it is, then. Good fight.",
-      "loss": "I have to plant both feet for that swing. Try slipping past my shoulder while I’m stuck there."
+      "entry": "I’ve been working the early shift at the docks for six weeks. If I win today, I get to switch shifts.",
+      "again": "Someone’s covering my shift, so I’ve got time for another fight.",
+      "win": "You got past me. Good fight.",
+      "loss": "I have to stand still to swing that hard. Next time, try slipping past my shoulder."
     },
     "ines": {
-      "entry": "My aunt’s the one with the red scarf. If she says I’ve got a weak left side, she’s trying to help me.",
-      "again": "My aunt’s still taking your side.",
-      "win": "She’s cheering for you now. Did you hear that?",
-      "loss": "You kept following where I’d been. Try cutting across the middle."
+      "entry": "My aunt’s here to watch. She’s the one in the red scarf.",
+      "again": "I’ve been practising my shots since we last met.",
+      "win": "Well done. I heard my aunt cheering for you too.",
+      "loss": "You followed me all the way around the ring. Try cutting across the middle next time."
     },
     "hesper": {
-      "entry": "We’ll stop the moment either of us asks. Do you understand?",
-      "again": "Both ready? Good.",
-      "win": "[Player] has won Tallyport’s mark. The next ring is at Brackwater.",
-      "loss": "Come here. Let me see that wrist. Can you move it? Good. Come and find me for practice before you enter again."
+      "entry": "If either of us asks to stop, we stop right away. Is that clear?",
+      "again": "Are you ready to start?",
+      "win": "[Player] has earned the first mark here in Tallyport. The next tournament is in Brackwater.",
+      "loss": "Let me check your wrist. Can you move it? Good. Come and practise with me before you enter again."
     },
     "fen": {
-      "entry": "If you hear a hollow board over there, it’s the shape of the hull underneath. I checked it this morning.",
-      "again": "I’ve checked the boards.",
-      "win": "I thought you’d be watching your feet. That was expensive.",
-      "loss": "Let me spend that first swing before you come in."
+      "entry": "I checked these boards this morning. The one by the rail sounds hollow, but it’s safe.",
+      "again": "I’ve checked the boards. We’re ready.",
+      "win": "You got past the end of my staff. Nicely done.",
+      "loss": "Wait until I’ve swung the staff before you come any closer."
     },
     "tad": {
-      "entry": "There. We can start.",
-      "again": "The field’s clear.",
-      "win": "I was still trying to get the stopper out.",
-      "loss": "Every time you went to the far end, I had time for a drink."
+      "entry": "I’ve put that frog back in the water. I’m ready now.",
+      "again": "The field’s clear. Shall we start?",
+      "win": "I couldn’t get my healing draught open in time.",
+      "loss": "When you backed off, I had time to drink my healing draught."
     },
     "pell": {
-      "entry": "A passenger once got right off my ferry at full tide because I told him we were nearly there. Wait for the bell, will you?",
-      "again": "I’ll listen for the bell if you will.",
-      "win": "Haverly will receive [player].",
-      "loss": "Try me again when you’ve got your feet back under you. You were still moving when you meant to strike."
+      "entry": "Let’s both wait for the bell before we move.",
+      "again": "Ready when you are.",
+      "win": "[player] has earned the second mark in Brackwater and can enter the tournament in Haverly.",
+      "loss": "You were still moving when you tried to hit me. Get your footing first and try again."
     },
     "clara": {
-      "entry": "I’m trying a different bow. If you hear me say anything unkind about it, the man who made it is sitting beside my mother.",
-      "again": "Same bow. I’m getting fond of it.",
-      "win": "That had very little to do with the bow. I’d better go tell him.",
-      "loss": "You stood still long enough for me to get the string right back."
+      "entry": "I’m trying a new bow today. The man who made it came to watch.",
+      "again": "I’m getting used to this bow now.",
+      "win": "I couldn’t get a clear shot at you. Well done.",
+      "loss": "You stood still long enough for me to draw the bow all the way back."
     },
     "polly": {
-      "entry": "I’ve done nearly a whole sock waiting for this.",
-      "again": "I’ve left the knitting at home.",
-      "win": "That was a good catch. I thought I’d got away.",
-      "loss": "I could hear you getting tired. Save a little for when I turn."
+      "entry": "I’ve been knitting while I waited. I’m glad it’s our turn.",
+      "again": "I’m ready to start.",
+      "win": "I thought I’d got away from you. You caught up fast.",
+      "loss": "You sounded tired by the end. Save a little energy for when I turn back."
     },
     "sela": {
-      "entry": "That whole row has a wager on how long I’ll last. My own pupils. Give them something to worry about.",
-      "again": "They’ve moved the chalk again. Mind your step.",
-      "win": "Third Mark to [player]!",
-      "loss": "You tried to finish it all at once. Give yourself another breath."
+      "entry": "My students are watching today. They’ve been asking how I defend myself up close.",
+      "again": "Watch your step. They’ve moved the chalk line.",
+      "win": "[player] has earned the third mark in Haverly. Four Fords is next.",
+      "loss": "You tried to finish the fight too quickly. Give yourself time to recover between attacks."
     },
     "hob": {
-      "entry": "You’ll see me favour this leg when I walk. I’m fine. I just got off a horse.",
-      "again": "I walked today.",
-      "win": "I lost you behind my own shield.",
-      "loss": "I could feel every blow coming through that wood. You’ll have more luck round the side."
+      "entry": "My leg’s a little stiff from the ride over, but I’m fine to fight.",
+      "again": "I walked here today. My legs feel fine.",
+      "win": "I lost sight of you behind my shield.",
+      "loss": "You hit the shield hard. Try moving around it next time."
     },
     "rosa": {
-      "entry": "My mother’s put her cart where you can see it from the ring. If we turn and wave, she’ll leave off calling.",
-      "again": "She’s over by the boats.",
-      "win": "By the time I had the right thing in my hand, you’d gone.",
-      "loss": "You came in under the bow nicely. Watch my other hand next time."
+      "entry": "My mother’s come to watch us. Can you give me a moment to wave to her?",
+      "again": "I’m ready. Let’s get started.",
+      "win": "I couldn’t switch weapons fast enough to catch you.",
+      "loss": "You got past my bow. Next time, watch what I’m doing with my other hand."
     },
     "gus": {
-      "entry": "Ready?",
-      "again": "I’ll mind your coat.",
-      "win": "From Four Fords to Cinderwick, give [player] room on the landing!",
-      "loss": "We nearly went through that gate together. You can turn sooner than I can. Try it."
+      "entry": "Are you ready?",
+      "again": "I’ll put your coat beside mine.",
+      "win": "[player] has earned the fourth mark at Four Fords and can compete in Cinderwick.",
+      "loss": "You can change direction faster than I can. Try stepping to the side when I come at you."
     },
     "cass": {
-      "entry": "Will you take a look at my cheek? Other side. Is it still black? Well, I’ve got another shift anyway.",
-      "again": "I washed on the way in.",
-      "win": "You got me exactly where the apron usually goes.",
-      "loss": "I can take one of those. I didn’t think you’d stay there to see if I could take two."
+      "entry": "Is there still soot on my cheek? I came straight from work.",
+      "again": "I had time to wash up before I came over.",
+      "win": "That last hit caught me in the ribs. Well done.",
+      "loss": "I was waiting for you to try a second hit. Try stepping back after the first one."
     },
     "kit": {
-      "entry": "I’m here. I’m here. Give me one minute to tie these.",
-      "again": "Look at that. Both laces tied.",
-      "win": "I had a good run until the last three feet.",
-      "loss": "I was all the way back on my feet before you got to me. You might want to take the short way across."
+      "entry": "Sorry I’m late. Give me a minute to lace up my shoes.",
+      "again": "I’m ready this time.",
+      "win": "You caught me just before I could get away.",
+      "loss": "I had time to heal before you reached me. Try going straight across the ring."
     },
     "ness": {
-      "entry": "I’ve been up all night with a cracked flue. If I start looking up at the chimney, do me the kindness of taking the opening.",
-      "again": "I’ve got all afternoon.",
-      "win": "The Fifth Mark is yours, [player].",
-      "loss": "You can take your time. I’m the one with a flue to fix."
+      "entry": "I was up most of the night fixing a cracked chimney. I’m glad to get outside for a bit.",
+      "again": "I’ve got the whole afternoon free.",
+      "win": "You’ve earned the fifth mark, [player]. Your next tournament is in Kell.",
+      "loss": "You don’t have to attack every time I stop. Wait until you’re sure you can reach me."
     },
     "lorne": {
-      "entry": "I can tell which seam a piece came out of by the way it rings. I’ve been here since I was six and I still can’t tell which way a shout came from.",
-      "again": "I’ll watch the flags.",
-      "win": "You found the one angle I can’t see around the grip.",
-      "loss": "There’s room to get past me even when I’ve backed you up. Try the bow side."
+      "entry": "I grew up here and I still have trouble hearing the bell over the echoes. I watch the flags.",
+      "again": "I’ll watch the flags for the start.",
+      "win": "You got close enough that my bow blocked my view.",
+      "loss": "If I back you up against the edge, try getting past me on the side where I hold my bow."
     },
     "silla": {
-      "entry": "There are three of you in that wall. Could we move over a pace?",
-      "again": "Here’s the clear patch.",
-      "win": "You waited. Almost nobody waits.",
-      "loss": "When I took a step back you ran after me. That’s when I turned."
+      "entry": "I can see your reflection in the wall behind you. Can we move over a step?",
+      "again": "I can see you clearly from here.",
+      "win": "You waited for me to come back in. That worked well.",
+      "loss": "You followed me when I stepped back. That’s when I turned to hit you."
     },
     "aurel": {
-      "entry": "Can you see the one on the left now?",
-      "again": "Good to have you back.",
-      "win": "[Player] takes the Sixth Mark to Highwatch.",
-      "loss": "Once you gave me that patch of ground, I could see everything you were trying to do. Would you like to try it from my side in practice?"
+      "entry": "Can you see the flag on the left now?",
+      "again": "It’s good to have you back.",
+      "win": "[Player] has earned the sixth mark in Kell and can enter the tournament in Highwatch.",
+      "loss": "Once I had the middle of the ring, I had room to heal. Would you like to try taking the middle in practice?"
     },
     "britta": {
-      "entry": "I put my last good glove on the stove to dry. Have a look at this.",
-      "again": "I’ve got a pair that fit.",
-      "win": "I’ll get some new gloves on the way home. I think I’m done making my own.",
-      "loss": "You nearly got away. I had to turn my whole body to catch you."
+      "entry": "I had to borrow gloves today. Mine shrank when I dried them by the stove.",
+      "again": "I’ve got gloves that fit now.",
+      "win": "I couldn’t land that last hit. You moved just in time.",
+      "loss": "I had to turn all the way around to catch you. You nearly got away."
     },
     "ivo": {
-      "entry": "We’ve lost a barrel lid over the slope. If you hear my brothers laughing, that’ll be the first of them on the way down after it.",
-      "again": "Let’s see who runs farther this time.",
-      "win": "I’ll take a seat. I can’t get a word out.",
-      "loss": "You let me pick where we’d meet. Next time, pick it yourself."
+      "entry": "My brothers are watching from the slope. They’ve both come a long way to be here.",
+      "again": "I’d like to see how you handle my turns this time.",
+      "win": "I need to sit down for a minute and catch my breath.",
+      "loss": "You let me choose where we’d fight. Next time, make me come to you."
     },
     "signe": {
-      "entry": "Stay here with me until they’re finished. If you go cold now you’ll spend the whole first minute trying to get your fingers back.",
-      "again": "Let me know when you’re warm.",
-      "win": "Seven witnessed. [Player] may enter at Aldermoot.",
-      "loss": "You got this far. You’ll still be this far when you come back. Go and get something hot in you."
+      "entry": "Stay here with me until they finish clearing the snow. You’ll want to keep your fingers warm for the fight.",
+      "again": "Let me know when you’re warm enough to start.",
+      "win": "[Player] has earned all seven marks and can enter the championship at Aldermoot.",
+      "loss": "You’ve still got your first six marks. Have something hot to eat, then we can talk about what to practise."
     },
     "wick": {
-      "entry": "The first time I came to this city the seats ended there, at that dark stripe. I sat with my feet on the wall and dropped a shoe on the man below. We were married for thirty years.",
-      "again": "I’ve saved us two places upstairs.",
-      "win": "Go up and see the ground from there when you get a chance. You can see every turn you ought to have taken.",
-      "loss": "Sit beside me when you’re ready. We can watch the next two together."
+      "entry": "See that dark stripe on the wall? That’s where the seats used to end. My husband and I met here. We sat up there together for thirty years.",
+      "again": "I’ve saved us two seats upstairs for later.",
+      "win": "Watch a fight from the top row when you get a chance. It’s easier to see where each fighter can turn.",
+      "loss": "Come and sit with me when you’re ready. We can watch the next fight together."
     },
     "pip": {
-      "entry": "My father keeps all my results. I’m taking him this one in person.",
-      "again": "I’ll let the clerk mind the paper.",
-      "win": "Sorrel Ashby takes the other place. We’ll give the field to the attendants. You can get up and stretch your legs.",
-      "loss": "I’m going to have to ask him to move the kitchen clock."
+      "entry": "My father keeps a copy of every result. I’m taking this one home to him myself.",
+      "again": "I’ll leave the paper with the clerk this time.",
+      "win": "Sorrel Ashby has won the other semi-final. We’ll take a short break before the final.",
+      "loss": "I’m through to the final. I can’t wait to tell my father."
     },
     "sorrel": {
-      "entry": "I used to picture the two of us getting here. I never got as far as what we’d say.",
+      "entry": "I was hoping we’d both make it to the final. I’m glad you’re here.",
       "again": "Whenever you’re ready.",
-      "win": "All seven houses have witnessed it. [Player], Grand Champion at Aldermoot!",
-      "loss": "This meeting’s Grand Champion is Sorrel Ashby."
+      "win": "[Player] is the Grand Champion at Aldermoot!",
+      "loss": "Sorrel Ashby is the Grand Champion at Aldermoot!"
     }
   };
   const usher = {
-    "question": "May I borrow a name from you? Someone who got you here.",
-    "reason": "I used to think I’d got here on my own. Then I watched my sister take her shoes off after a double shift so I could train.",
+    "question": "Whose name would you like me to sew inside your sleeve? It can be anyone who helped you get here.",
+    "reason": "My sister used to work extra shifts so I could train. I wear her name to thank her for making that possible.",
     "choices": [
       {
         "id": "tamsin",
         "label": "Tamsin.",
-        "answer": "Short enough for my best stitching."
+        "answer": "How does she spell it?"
       },
       {
         "id": "odalys",
         "label": "Odalys.",
-        "answer": "She taught me. Go on, have a look."
+        "answer": "She taught me too. I’ve got her name in my sleeve."
       },
       {
         "id": "private",
         "label": "I’d like to keep that to myself.",
-        "answer": "Then take the needle. I’ll finish up with the others."
+        "answer": "Of course. Here’s the needle if you’d rather do it yourself."
       }
     ]
   };
   const firstCalls = [
-    "Welcome to the harbour ring. Those of you on the boats, if you’d like the launches to keep running, will you please sit down?",
-    "The ferry will wait for the last bell. Pell’s made me promise twice.",
-    "We’ve moved the east line in a yard. There’s a nest in the bank. Keep your heels this side of the chalk.",
-    "If either drummer finds himself in the lake again, keep fighting. I’ll ring the bell myself.",
-    "The smiths are here on their dinner break. If somebody could move that tray along before they have to go back, we’d all be grateful.",
-    "The first bell’s mine. The next three come off the walls. Watch the flags if you have any doubt.",
-    "If you’ve come up from the valley, sit a while before you take the field. There’s hot broth in the passage.",
-    "All eight books are in. The gates are open. Make room for the families coming up from the landing."
+    "Welcome to the harbour ring. Please stay seated if you’re watching from a boat.",
+    "The last ferry will wait until the tournament is over.",
+    "There’s a nest near the east edge of the field, so we’ve moved the line in a yard. Please stay inside the chalk.",
+    "The drummers are on the boats. Listen for the bell before you start fighting.",
+    "The smiths are on their meal break. Please pass the tray along so everyone has time to eat.",
+    "The bell echoes off these walls. If you’re unsure when to start, watch the flags.",
+    "If you’ve just arrived from the valley, take a moment to rest. There’s hot broth in the passage.",
+    "We’ve checked all eight books. Please leave room for the families coming up from the landing."
   ];
-  const firstMeeting = "They’ll introduce us in a minute. I’d better say hello while we can still hear each other.";
-  const firstRematch = "I’m glad you came back. I’ve had people asking me to show them how you fight. I told them to come and see for themselves.";
+  const firstMeeting = "I’m Sorrel. I wanted to say hello before the crowd gets too loud.";
+  const firstRematch = "I’m glad you came back. I’ve been looking forward to fighting you again.";
   const opponents = Object.fromEntries(roster.flatMap((row, index) => row.map(([id, name, style, study], order) => {
     const region = index + 1;
     const existing = [DojoData.MASTERS[index], ...DojoData.STUDENTS(region), ...DojoData.TRAVEL, DojoData.RIVAL]

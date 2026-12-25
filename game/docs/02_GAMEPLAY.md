@@ -4,6 +4,20 @@
 
 The [Pilgrimage plan](plans/2026-12-22-pilgrimage-release.md) shipped in the [verified release](RELEASE_HISTORY.md#pilgrimage). A main character can follow the scheduled outdoor competition while household members explore, study and contribute discoveries. The Road book keeps personal progress. Unusual Findings collects observations for the household. A displayed trophy offers travel from home to a safe approach outside its dungeon. See [competition entry](#11-dojos) for the schedule and [the story guide](STORY_BIBLE.md) for continuity.
 
+### Opening conversations and lesson notes
+
+In the [planned writing revision](plans/2026-12-25-plain-english.md), a new arrival gives their name and homeland aboard the Marigold. Tamsin recognizes the player’s class and hears when they left home. The next conversation introduces Edda’s name before the player asks about it. Open Map, Bag, Character and Ledger in turn. Loading a save during a conversation brings back the ship and the current line. The crossing can still be skipped.
+
+Closing the requested menu takes you straight to Tamsin’s next line. You can look in a different menu without losing your place. If you reload after opening a menu but before closing it, you can use **Continue** to finish that step.
+
+The same revision changes conversations throughout the story. Players see their answers on buttons under the question. Tapping one moves straight to the next event. **Continue** advances narration or another speaker’s next line. **Skip the crossing** and **Return later** sit to the side and keep a touch target at least 44 pixels high. Players can cancel a skip and keep their draft query. A choice that needs confirmation still has a separate screen with a way back.
+
+Tamsin shows the four practice orders before asking for the first order number. She shows the query before the player uses **Run query**. In the monastery Odalys demonstrates selecting order numbers, asks which order has the highest total and has the player select the dates. A successful first assignment shows the dates and awards the existing one-time payment. The next scene is a story event, separate from grading. A player arriving without the deck lesson gets the introductory explanation.
+
+On a 390-pixel phone, all four practice columns fit across the screen. **Scroll for more** appears while there is more lesson content below. Each regional Circle exercise has expandable **Lesson notes** with the teachers’ explanations and SQL examples. Reading a note leaves the current draft, result and progress alone. The editor’s **Show example** action still opens the example for the assigned query.
+
+A copied noticeboard entry and a firsthand account have separate text in Unusual Findings. Both remain readable after a reload, with their recorded authors and sources.
+
 ## Seasons and livelihoods
 
 **[Fishing in shallow water](plans/2026-12-22-movement-water.md).** Walk into the shallows on foot and stop with the water around your knees. Equip a rod and aim at a fishing spot within the usual shore range. You can set the hook and reel in from there. Once you start swimming, return to shallow water or the bank to cast again.
@@ -168,6 +182,10 @@ Regional surveys and local waypoints govern travel. The [release history](RELEAS
 - Pale shallows along natural banks blend continuously into deeper water with distance from shore. Working harbour basins retain their deep-water textures. Exposed wooden bridges, piers and boardwalks have timber rims and end boards. Paved waterfronts have fitted stone coping above textured retaining faces.
 
 ### Crime and bounties
+
+Players and travelers below level 10 are protected from unprovoked human attacks and bandit shakedowns. Level 10 is the first level at risk. Theft, lawful self-defense, guard enforcement, accepted bounty combat, and fights with creatures still follow their usual rules.
+
+If you’re below level 10, a nearby murderer may warn you that you’ll be fair game at level 10. The warning appears over the murderer and fades on its own. You can keep moving. A murderer speaks once while you stay nearby.
 
 Speak to a town guard to open the bounty board. You can follow one criminal warrant at a time. Guards can share crimes reported in their region and known hunting grounds. Adventurers who saw your quarry may walk up and tell you where they saw them. A gold parchment marks a person with new information. Learn habits across repeated hunts. Sightings may already be out of date.
 
@@ -504,7 +522,7 @@ A canceled editor preserves its pending draw. An unsuccessful purely optional qu
 
 ## 11. Dojos
 
-**[Learning in the Dojo](plans/2026-12-15-dojo-learning.md).** The first lesson previews two sample purchases and runs a report on all four orders. The teacher explains what a row means, demonstrates the query and lets the player add a second column. Build together walks through the four taps for a purchase date report. Practice opens a fresh question. Later towns revisit the same customers, tickets and invoices. Specialists recommend a lesson and allow review or direct practice. Battle Help can mark a named teacher as the tracked task. The route leads out of a dungeon and on to the teacher. Choosing the marked lesson clears the marker.
+**[Learning in the Dojo](plans/2026-12-15-dojo-learning.md).** The separate practice lesson previews two sample purchases and runs a report on all four orders. The teacher explains what a row means, demonstrates the query and lets the player add a second column. Build together walks through the four taps for a purchase date report. Practice opens a fresh question. Later towns revisit the same customers, tickets and invoices. Specialists recommend a lesson and allow review or direct practice. Battle Help can mark a named teacher as the tracked task. The route leads out of a dungeon and on to the teacher. Choosing the marked lesson clears the marker.
 
 In [First lessons and SQL Assist](plans/2026-12-19-sql-assist-and-first-lessons.md), players identify rows, columns and repeated values, then cast three times on the dummy. Battle, the dummy and watering share one editor layout. Run sits at the lower right. Tap Assist beneath Tables to create a guided draft immediately. The header shows the cost or marks the exercise free. Switching back preserves the original text and any assistance already used. During instruction, a query casts a spell. Its results are for the learner, never a practical report for an NPC.
 
@@ -540,10 +558,10 @@ Readiness advises the player when to try the same techniques in the wilderness o
 - **Modular walk-in buildings** (`Buildings`, `BuildingView`, `scene_world.js`): all eight regional families use painted structural fronts, posts, corners, side walls, matching upper storeys and joined roof sections. Rectangles, L wings and courtyard plans share their real floor cells and front door openings with collision. Roofs and obstructing walls fade while inside; central courtyards remain open. Regional floors and furniture preserve each town's materials. Tavern, shop and bank keepers stand indoors in all eight towns. Public warehouses, the capital inn, palace and temple have explicit entrances. Small countryside facades and dojo halls use the regional component renderer. The diagonal household build fits regional wall and roof materials to the existing estate foundations and shares the physical door, cutaway and stair systems. Indoor and dungeon stairs use painted regional ascent/descent pieces at existing travel points. All 32 dungeon floors retain authored paving, passages, gates, rewards, expeditions and saves beneath painted masonry, coping and recesses.
 - **Aldermoot, the capital:** a walled 160×130-tile city envelope with a ceremonial palace, temple garden, gate, harbour, dense houses and workshops. Six districts are Council Terrace, Temple & Gardens, Grand Market, Merchants’ Quarter, Harbour and Residential Wards. Twelve Grand Market specialists sell distinct existing goods/services at existing prices: Weaponsmith, Armourer, Fletcher, Bookseller, Apothecary, Baker, Fishmonger, Clothier, Carpenter, Stonemason, Jeweller and Provisioner. Additional residents, visitors, messengers and dockworkers populate the streets. The council remains the political authority.
 - **Tallyport Harbour:** a working waterfront west of the existing novice town core, with a sea-connected basin, stone quays, three substantial wooden piers, warehouses, cargo props and a separate ferry berth. The Marigold is the large three-masted ship beside the arrival pier; a cog and passenger ferry are also visibly moored. Inspecting the Marigold identifies it. The first-day route and guide identities remain intact.
-- **Guided first day.** After Odalys’s first dummy exercise, Tamsin takes the player to hunt three Harbor Gulls. She explains selecting a gull and tapping Attack before the hunt. One independent correct query covers five basic attacks, including the first. Select the next gull and press Attack again to use remaining dots. This practice does not score household mastery. Each qualifying defeat counts once. After the third, speak to Tamsin to receive a weapon and bread, equip the weapon, then confirm the sale of the old weapon at the stall. Tamsin introduces Reid at the nursery. He accompanies the player on an activity. Tamsin then directs the player to Bilge Vaults Floor 1 and returns to the Marigold. A pending conversation draws three dots. A character already past the original first victory keeps the earlier guide route.
+- **Earlier guided first day.** Characters on the earlier guided hunt can still finish it. The main Pilgrimage lesson leads to the invitation. In the earlier route, Tamsin takes the player to hunt three Harbor Gulls. She explains selecting a gull and tapping Attack before the hunt. One independent correct query covers five basic attacks, including the first. Select the next gull and press Attack again to use remaining dots. This practice does not score household mastery. Each qualifying defeat counts once. After the third, speak to Tamsin to receive a weapon and bread, equip the weapon, then confirm the sale of the old weapon at the stall. Tamsin introduces Reid at the nursery. He accompanies the player on an activity. Tamsin then directs the player to Bilge Vaults Floor 1 and returns to the Marigold. A pending conversation draws three dots. A character already past the original first victory keeps the earlier guide route.
 - **Technique teaching.** Dojo bouts teach combat Techniques. Character development shows which skill and equipment each Technique needs. Optional professional lessons use real SQL and keep a separate record of independent attempts.
 - **Journal.** Your next step appears first. Review personal objectives in the Road book and household discoveries in Unusual Findings. Named exercise givers, completed work and optional practice remain separate from competition entry.
-- **First SQL lesson.** Tamsin demonstrates `SELECT order_id FROM orders` and lights up **Run**. At the dojo, choose a starter action and open **Tables**, **Rows** and **Columns** before the first graded query. In guided technique training, the teacher demonstrates sorting by date before asking for the largest purchases. Retry a syntax error or an incorrect selection. The optional dojo match shows one named column, two named columns and all columns. The first lesson pays 25 gold once. Ledger → Lessons keeps the examples available. [Manuscript plan](plans/2026-12-08-still-hand-and-dojo-progression.md)
+- **First SQL lesson.** Tamsin shows `SELECT order_id FROM orders`. The player runs it on deck. Odalys teaches rows and columns at the monastery. The player identifies order 104, chooses `order_date` and writes the dates query. The first successful lesson pays 25 gold once. See [opening conversations](#opening-conversations-and-lesson-notes) for the crossing and [practice lessons](pilgrimage/LESSONS.md) for other entry points.
 - **Supplies:** Bag lists each food/draught name, quantity and healing effect. Tapping opens an Eat/Drink action and explains full health or unavailable use. Dark bread heals up to 12 HP; Healing Draught up to 30. Only missing health is restored and one item is consumed. Food guidance accepts full health without requiring damage.
 - **Reward feedback:** earned gold uses the existing gold-pile icon and actual credited `+amount gold`, including bonuses/rounding, in result panels and positive-gain notifications. Transfers and body recovery retain their own descriptions. Repeated unpaid exercises show no new payout.
 - **Story continuity.** The [story guide](STORY_BIBLE.md) links the current script, cast, knowledge boundaries and the distinction between personal progress and household discoveries.
@@ -630,6 +648,12 @@ Tamsin introduces [Reid Wagner](plans/2026-12-14-profession-containers.md#reid-w
 
 ## Automatic first-day conversations
 
+For a new character, follow [Opening conversations and lesson notes](#opening-conversations-and-lesson-notes). After the crossing, meet Odalys at the monastery. If you decide to wait, return to Odalys and choose **Discuss the invitation**.
+
+### Earlier first-day routes
+
+The table below describes the older guided route and its saved checkpoints. A new character can reach the invitation without following the old hunt, sale and training sequence.
+
 The existing prologue phase and first-day facts identify eligible conversations. A conversation stays pending across a save or interrupted presentation until its reply or completion is committed. Deliver after the prerequisite at the first controllable moment for the owning character. Reconcile after landing, scene restore, returning to the world, closing an activity and visibility recovery. Defer while a scene transition, lesson, menu, pursuit, battle, defeat or dialogue owns input. Closing an interrupted line, changing character or leaving the page does not acknowledge it. On skip or committed stage change, discard obsolete dialogue. Manual talk can repeat available guidance without paying a second reward.
 
 | Conversation | Prerequisite and delivery | Acknowledgement |
@@ -674,6 +698,15 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 - Always pair a coin illustration with its numeric value. The five positive ranges are 1, 2–9, 10–39, 40–99 and 100 or more. A different pile size never changes a price.
 
 ## Decision log
+
+- 2026-12-25. Explain each menu once during the crossing. Closing Map, Bag, Character or Ledger at Tamsin’s request now completes that step without another tap.
+
+- 2026-12-25. Show the player’s words once, on the button. Keep exits separate and let the player see the consequences before confirming.
+- 2026-12-25. The planned writing revision gives players the practice table and examples when each is discussed. Circle notes stay beside the exercise. Keep the full dates visible on phones and show when the player can scroll down. The [writing plan](plans/2026-12-25-plain-english.md) tracks release evidence.
+
+- 2026-12-25. Casey added personality-based murderer taunts for players below level 10. These brief lines use the world encounter and require no reply.
+
+- 2026-12-25. Casey set level 10 as the first level at risk of murder. Apply the floor to player and traveler targets, including bandit demands carried in older saves. See the [level 10 follow-up](plans/2026-12-25-murderer-system.md#level-10-follow-up).
 
 - 2026-12-25. Add permanent criminal travelers, lawful town watches, criminal bounties and protected Bilge Vaults Floor 1. See [Murderer System](plans/2026-12-25-murderer-system.md).
 

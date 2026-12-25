@@ -4248,6 +4248,7 @@
   const interactionAvailable = () => inputAvailable() && fade <= .3;
   let npcLabelLayer, selectedNpc=null;
   const npcLabels = new Map();
+  let murdererTauntLabel, murdererTaunt=null;
   const humanNameplate = e => !!e.adventurer || e.kind === 'townwatch' || e.storyVisitor;
   const npcIdentity = e => !e.dead && !e.empty && (!combatEntity(e) || humanNameplate(e)) &&
     (NpcAppearance.isHuman(e) || e.lessonRole==='reid' || e.lessonRole==='tamsin');
@@ -4367,6 +4368,31 @@
     plate.x=x;plate.y=y;
   }
 
+  function showMurdererTaunt(speaker,line) {
+    const now=performance.now();
+    if(!viewSettled() || !interactionAvailable() || murdererTaunt?.until>now || !npcLabels.has(speaker))return false;
+    murdererTaunt={speaker,line,until:now+6500};
+    return true;
+  }
+
+  function placeMurdererTaunt(drawn,width) {
+    if(!murdererTaunt)return;
+    const {speaker,line,until}=murdererTaunt;
+    if(performance.now()>=until || !drawn.has(speaker)){
+      murdererTaunt=null;
+      murdererTauntLabel.textContent='';
+      return;
+    }
+    const plate=npcLabels.get(speaker);
+    const text=speaker.name+' · “'+line+'”';
+    if(murdererTauntLabel.textContent!==text)murdererTauntLabel.textContent=text;
+    const half=murdererTauntLabel.offsetWidth/2, height=murdererTauntLabel.offsetHeight;
+    const above=plate.y-plate.height-height-6;
+    murdererTauntLabel.style.left=Math.round(clamp(plate.x,half+6,width-half-6))+'px';
+    murdererTauntLabel.style.top=Math.round(above>=6?above:
+      clamp(plate.y+6,6,ov.height/dpr-height-6))+'px';
+  }
+
   function placeNpcLabels(drawn, status, fixtureAt) {
     let obstructed=false;
     const width=ov.width/dpr;
@@ -4397,6 +4423,7 @@
       if(!covered && fixtureAt && fixtureAt.x>=left-2 && fixtureAt.x<=right+2 &&
           fixtureAt.y>=top-2 && fixtureAt.y<=bottom+2)obstructed=true;
     }
+    placeMurdererTaunt(drawn,width);
     return obstructed;
   }
 
@@ -6851,6 +6878,10 @@
     el.append(locationLabel);
     combatPlateLayer=document.createElement('div');combatPlateLayer.id='combat-nameplates';el.prepend(combatPlateLayer);
     npcLabelLayer=document.createElement('div');npcLabelLayer.id='npc-nameplates';el.append(npcLabelLayer);
+    murdererTauntLabel=document.createElement('div');
+    murdererTauntLabel.id='npc-murderer-taunt';
+    murdererTauntLabel.setAttribute('role','status');
+    npcLabelLayer.append(murdererTauntLabel);
     initSceneControls(el);
     initFishingControls(el);
     const body=el.querySelector('#world-contact');
@@ -6945,7 +6976,9 @@
     renderCombatPlates([]);
     selectedNpc=null;
     npcLabels.clear();
-    npcLabelLayer?.replaceChildren();
+    murdererTaunt=null;
+    if(murdererTauntLabel)murdererTauntLabel.textContent='';
+    npcLabelLayer?.replaceChildren(murdererTauntLabel);
     if(map.marketDrawbridge)[x,y]=restoreMarketBridge(map,x,y,onBoat);
     const usable=(xx,yy)=>!playerBlocked(xx,yy,waterRestore)&&landmarkStepClear(map,xx,yy,xx,yy)&&
       DungeonDiagonal.fixtureClear(map.layout,xx,yy,xx,yy)&&
@@ -7524,8 +7557,14 @@
   }
   function refresh() { if (!map) return; if(map.dungeonFloor && host.dungeonState)dungeonApply(map,host.dungeonState()); if (P) P.spr = heroArt(); for (const e of map.ents) if (e.kind === 'cache' && e.ok === 'chest' && host.cacheOpen(e.cid)) { e.ok = 'chestopen'; e.obj = null; e.sv = -1; } const c = map.ents.find(e => e.kind === 'chest'); if (c && host.chestOpen()) { c.ok = 'chestopen'; c.obj = spr('chestopen', c.r); c.sub = 'Open'; } }
   function resume() { size(); if (!map || running) { if (map) draw(); return; } running = true; last = performance.now(); if (!raf) raf = requestAnimationFrame(loop); }
-  function pause() {
+  function pause(options) {
     running = false;
+    // A conversation can open immediately after loading the ship or the pier.
+    // Finish the entry fade before the paused scene becomes its backdrop.
+    if (options?.showArrival && map && P && !map.pending && fade > 0) {
+      fade = 0;
+      draw();
+    }
     interruptFrameCapture();
     clearSceneControls();
     syncSceneControls(false);

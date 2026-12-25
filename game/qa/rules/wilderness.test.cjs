@@ -586,6 +586,26 @@ test('an unpaid preview cannot hold a distant herd awake or shelter prey after c
   assert.equal(m.respawn[0].slot,0);
 });
 
+test('a late audio unlock leaves the click to entry preparation during world construction',()=>{
+  const audio=require('fs').readFileSync(require.resolve('../../src/audio.js'),'utf8');
+  const code=audio.slice(audio.indexOf('function warmEffects('),audio.indexOf('async function finishPickerWarmup('));
+  const context={title:true,entering:false},requests=[];
+  const warm=new Function('src','loadEffect',
+    "const ctx={state:'running'},level=()=>1,document={hidden:false};let entryAudio=null,fxWarmed=false,warmingPicker=false;"+
+    code+';return warmEffects')(()=>context,id=>requests.push(id));
+  warm();
+  assert.deepEqual(requests,['s_click']);
+  requests.length=0;
+  context.entering=true;
+  warm();
+  warm(true);
+  assert.deepEqual(requests,[]);
+  context.entering=false;
+  context.title=false;
+  warm();
+  assert.ok(requests.includes('s_click') && requests.includes('s_hit'));
+});
+
 test('entry drains the activating click even when it starts after the picker closed',async()=>{
   const audio=require('fs').readFileSync(require.resolve('../../src/audio.js'),'utf8');
   const code=audio.slice(audio.indexOf('async function finishPickerWarmup('),audio.indexOf('const ENTRY_EFFECTS'));

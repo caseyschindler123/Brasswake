@@ -1,85 +1,204 @@
 {
-  "live": "bf72f52f230973dd2c1a4b859db0a12e356638bb",
-  "inputs": "ba08b7bc7030c40bb4ab2c45b70e3cd6fa1384affe265a37b23a6978c305e7d2",
+  "live": "70e5ed89de87464272686471d0efb2ce36cbc849",
+  "inputs": "8f533d54d800d5088c2f8d803ecefb47d8455690e51bc02ea70dcae79a22bff9",
   "changes": [
     {
       "paths": [
-        "game/src/adventurers.js",
-        "game/src/scene_adventurers.js"
+        "game/src/dojo.js",
+        "game/src/game.js",
+        "game/src/ilva_text.js",
+        "game/src/interiors.js",
+        "game/src/kell_archive.js",
+        "game/src/pilgrimage_campaign_text.js",
+        "game/src/pilgrimage_campaign_towns.js",
+        "game/src/pilgrimage_competition.js",
+        "game/src/pilgrimage_expeditions.js",
+        "game/src/pilgrimage_expeditions_content.js",
+        "game/src/prologue.js",
+        "game/src/quests.js",
+        "game/src/town_dialogue.js"
+      ],
+      "guide": "04_WRITING_STYLE.md",
+      "before": "Keep a surprising turn of phrase if it says something that the rest of the passage needs.",
+      "after": "Choose the words someone would normally use in that situation.",
+      "why": "Read conversations, lesson feedback, job offers, returns, letters and generated readings in context. Remove ornamental phrasing and jokes. Check the manuscript against playable lines and preserved choices."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/pilgrimage_campaign_text.js",
+        "game/src/pilgrimage_campaign_scenes.js",
+        "game/src/pilgrimage_competition.js",
+        "game/src/prologue.js"
+      ],
+      "guide": "STORY_BIBLE.md",
+      "before": "",
+      "after": "Reid is smart, friendly, passionate and goofy.",
+      "why": "Give the cast short personality descriptions. Keep Reid interested in the player and the work. Check speakers, names, route knowledge and both privacy replies."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/pilgrimage_campaign.js",
+        "game/src/pilgrimage_campaign_lessons.js",
+        "game/src/pilgrimage_campaign_scenes.js",
+        "game/src/pilgrimage_campaign_text.js",
+        "game/src/style.css"
       ],
       "guide": "02_GAMEPLAY.md",
-      "before": "A fallen traveler can leave carried belongings on their body, and a new traveler of the same experience takes their place after three minutes.",
-      "after": "The same individual returns after ten active minutes with their permanent identity and bank intact.",
-      "why": "Replaced the former traveler description after searching all gameplay guides for replacement and three-minute references. The staged corpse and migration checks cover the two timers and prevent a duplicate traveler or body."
+      "before": "Tamsin demonstrates `SELECT order_id FROM orders` and lights up **Run**.",
+      "after": "Tamsin shows the four practice orders before asking for the first order number.",
+      "why": "Check the actual table, demonstration, feedback, skip and resume routes. Keep Circle notes accessible alongside each exercise. Phone and desktop interaction need browser confirmation."
+    },
+    {
+      "paths": [
+        "game/src/pilgrimage_campaign.js",
+        "game/src/pilgrimage_campaign_scenes.js",
+        "game/src/pilgrimage_expeditions.js",
+        "game/src/pilgrimage_expeditions_content.js",
+        "game/src/game.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "",
+      "after": "Only the lesson action starts the editor.",
+      "why": "Use shared lesson data when presenting the deck example. Preserve scene cursors and reopen copied journal readings with distinct text. Check saved variants and the lesson transition without changing save keys."
+    },
+    {
+      "paths": [
+        "game/src/reid_lessons.js",
+        "game/src/game.js"
+      ],
+      "guide": "STORY_BIBLE.md",
+      "before": "",
+      "after": "He gives his full attention to the person and the subject he’s teaching.",
+      "why": "Keep the pier dialogue specific to the catch. Check all six responses and reject early or repeated reactions."
     },
     {
       "paths": [
         "game/src/blackwake_plan.js",
-        "game/src/cartography_screen.js",
-        "game/src/scene_blackwake.js",
-        "game/src/scene_cartography.js",
-        "game/src/scene_estates.js",
-        "game/src/scene_regional_towns.js",
-        "game/src/scene_services.js",
-        "game/src/scene_town_watch.js",
-        "game/src/town_watch.js"
+        "game/src/dungeon_expeditions.js",
+        "game/src/dungeon_play.js",
+        "game/src/dungeons.js",
+        "game/src/learning.js",
+        "game/src/outdoor_ecology.js",
+        "game/src/pilgrimage_expeditions_depths.js"
       ],
-      "guide": "TOWN_DESIGN.md",
+      "guide": "04_WRITING_STYLE.md",
       "before": "",
-      "after": "Eight named watches serve each lawful town.",
-      "why": "Checked the settlement plan, regional services, world routes, player chart and existing watch role. Private-settlement-discovery exercised the placed watch posts and character-specific discovery."
+      "after": "Say what happened, what someone wants or what the player can do.",
+      "why": "Clarify a guard warning, where to move during a fight, an older expedition reading, a search location and two SQL prompts. Match the sign in its journey. Preserve the earlier route status, SQL, opponents and sites."
     },
     {
       "paths": [
-        "game/src/boat_routes.js",
-        "game/src/scene_personal_boats.js",
-        "game/src/scene_traveler_boats.js"
+        "game/src/scene_b.js",
+        "game/src/game.js"
       ],
-      "guide": "WORLD_ROUTES.md",
+      "guide": "01_ARCHITECTURE.md",
       "before": "",
-      "after": "Some roaming criminals sail eligible routes in their own skiffs.",
-      "why": "Reviewed the existing route graph and hull placement. Owned traveler vessel tests cover route validation, conflicts with player berths and saved passage. The private journey exercises boarding and arrival."
+      "after": "finish the entry fade before pausing the world.",
+      "why": "Reload an existing conversation and check its line and actual canvas after the scene is ready. The old version stopped with a black background. Pending loads and ordinary pause controls retain their existing behavior."
     },
     {
       "paths": [
-        "game/src/scene_red_widow.js"
+        "game/src/game.js",
+        "game/src/style.css"
       ],
-      "guide": "DUNGEON_DESIGN.md",
+      "guide": "02_GAMEPLAY.md",
       "before": "",
-      "after": "Bilge Vaults Floor 1 allows ordinary monster fights and protects travelers against human attack and theft.",
-      "why": "Reviewed normal dungeon arrival separately from the guided cellar and checked sanctuary with the criminal law controls. The temporary presentation carries no claimable combat life."
+      "after": "On a 390-pixel phone, all four practice columns fit across the screen.",
+      "why": "Inspect the dates, scroll cue, available replies and entry field. Expand and close the notes with a draft in place on phone and desktop."
     },
     {
       "paths": [
         "game/src/adventurers.js",
-        "game/src/character_worlds.js",
-        "game/src/criminal_law.js"
+        "game/src/criminal_law.js",
+        "game/src/game.js",
+        "game/src/scene_adventurers.js"
       ],
-      "guide": "01_ARCHITECTURE.md",
+      "guide": "02_GAMEPLAY.md",
       "before": "",
-      "after": "Incidents and warrants bind to an actor and life generation.",
-      "why": "Reviewed the saved roster, account reader, progression and continuity fixtures. Focused rule cases exercise identity, regeneration, ownership, redemption and one-time settlement."
+      "after": "Players and travelers below level 10 are protected from unprovoked human attacks and bandit shakedowns.",
+      "why": "Check players and travelers at levels 9, 10 and 11. Review automatic attacks, combat choices and the protection message. Check theft, defense, guards and bounties for unintended restrictions."
     },
     {
       "paths": [
-        "game/build.js",
-        "game/src/character_armed.js",
-        "game/src/character_field.js",
-        "game/src/character_identity.js",
-        "game/src/combat_controller.js",
+        "game/src/criminal_law.js",
         "game/src/game.js",
-        "game/src/menu_bounty.js",
-        "game/src/npc_appearance.js",
-        "game/src/scene_adventurers.js",
-        "game/src/scene_b.js",
-        "game/src/scene_combat.js",
-        "game/src/scene_controls.js",
+        "game/src/scene_adventurers.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "",
+      "after": "Target selection, attack resolution, delayed damage and saved quote handling respect the level 10 floor.",
+      "why": "Exercise pending offers across reloads and delayed hits against the current life of the intended target. Verify that a missing or stale quote cannot spend gold. Review saved incidents and the progression reader for compatibility."
+    },
+    {
+      "paths": [
+        "game/src/audio.js",
+        "game/src/game.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "",
+      "after": "If audio unlocks during world construction, entry preparation loads the click sound once the world is ready.",
+      "why": "A delayed audio unlock started an optional click during a long world build. Confirm it stays deferred and loads at entry. Check roster sounds, entry controls and retry behavior against the existing audio plan."
+    },
+    {
+      "paths": [
+        "game/src/pilgrimage_campaign.js",
+        "game/src/pilgrimage_campaign_scenes.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "",
+      "after": "Resolve the response ID against the saved scene and apply all its steps in one draft.",
+      "why": "Check intermediate saves and consecutive lines. Keep each choice and its effects together and stop at actions and confirmation screens."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
         "game/src/style.css"
       ],
       "guide": "02_GAMEPLAY.md",
-      "before": "Each world has 128 named travelers, with 16 based in each town.",
-      "after": "Each world has 128 lawful adventurers, with 16 based in each lawful town.",
-      "why": "Reviewed traveler identity, player targeting, palette, controls, pursuit and bounty filters against the current combat and art guides. The focused board and bandit cases exercise the registered menu path."
+      "before": "",
+      "after": "Players see their answers on buttons under the question.",
+      "why": "Check long replies, skip cancellation and the secondary exit on phones and desktop. Keep the table and the answer visible together."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/pilgrimage_campaign.js"
+      ],
+      "guide": "04_WRITING_STYLE.md",
+      "before": "",
+      "after": "Put the player’s exact words on the reply button, even when there’s only one answer.",
+      "why": "Check for repeated text after tapping a reply. Keep Continue for listening and reading."
+    },
+    {
+      "paths": [
+        "game/src/scene_adventurers.js",
+        "game/src/scene_b.js",
+        "game/src/style.css"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "",
+      "after": "The warning appears over the murderer and fades on its own.",
+      "why": "Check line of sight, distance and the level 10 cutoff. The line must leave movement available and cause no damage, repeated warning or criminal event during the encounter."
+    },
+    {
+      "paths": [
+        "game/src/game.js"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "",
+      "after": "Closing the requested menu takes you straight to Tamsin’s next line.",
+      "why": "Check all four menus on the deck. Opening Map again during Bag cannot advance Bag. Verify that a reload preserves the visit and that the next line saves once."
+    },
+    {
+      "paths": [
+        "game/src/game.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "",
+      "after": "Closing the menu consumes that return once.",
+      "why": "Match the active session, owner, world, step and revision on return. Reload during a visit to check recovery through the saved menu action."
     }
   ]
 }

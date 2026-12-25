@@ -27,7 +27,7 @@ const DungeonExpeditions = (() => {
       ],
       stations:["Broken keel","Capstan walk","Starboard ribs","Dry crossing","Anchor pit","Gun deck","Bell platform"], props:[[5,4,'dock_1',1],[7,5,'dock_5',1.8],[8,6,'dock_3',1.2],[11,8,'torch',1],[15,6,'dock_6',2],[16,9,'torch',1],[18,10,'dock_2',1.6],[20,10,'dn_landmark',1.3]],
       gateName:'Keel gangway', leverName:'Capstan brake', cacheName:'Chart cupboard',
-      secretName:'Look for the painted mark', noteName:'Hunting note', note:'The bell gives the broadside away. Cross behind the keel.',
+      secretName:'Look for the painted mark', noteName:'Hunting note', note:'When the admiral rings the bell, cross behind the keel to avoid the attack.',
       entryName:'Upper landing', endName:'Bell platform approach'
     },
     2: {
@@ -53,7 +53,7 @@ const DungeonExpeditions = (() => {
       ],
       stations:["Upper bank","Intake footbridge","East pier","Spillway island","South channel","Bypass gate","Lower bank","Weir platform"], props:[[5,6,'dock_3',1.4],[9,6,'dn_landmark',1.7],[13,6,'dock_8',1.4],[18,6,'dn_landmark',1.8],[11,12,'dock_6',1.4],[20,11,'torch',1],[23,11,'dn_decoration',1.6]],
       gateName:'Maintenance sluice', leverName:'Sluice lever', cacheName:'Flood records',
-      secretName:'Look for the painted mark', noteName:'Hunting note', note:'When the arm rises, take the bank or step behind a pier.',
+      secretName:'Look for the painted mark', noteName:'Hunting note', note:'When the arm rises, move onto the bank or get behind a pier.',
       entryName:'Upper landing', endName:'Weir platform approach'
     },
     3: {
@@ -80,7 +80,7 @@ const DungeonExpeditions = (() => {
       ],
       stations:["Burial steps","West aisle","Candle wall","Central aisle","Wreath court","East aisle","Lower pillar","Bier court"], props:[[5,4,'torch',1],[7,5,'dn_decoration',1.25],[10,7,'dn_landmark',1.8],[13,7,'torch',1],[16,8,'dn_decoration',1.3],[8,11,'dn_landmark',1.5],[17,11,'torch',1],[18,12,'dn_decoration',1.6]],
       gateName:'Processional gate', leverName:'Bronze latch', cacheName:'Burial gifts',
-      secretName:'Look for the painted mark', noteName:'Hunting note', note:'Take a side aisle when the Pallbearer lifts the bier.',
+      secretName:'Look for the painted mark', noteName:'Hunting note', note:'Move into a side aisle when the Pallbearer lifts the platform.',
       entryName:'Upper landing', endName:'Bier court approach'
     },
     4: {
@@ -105,7 +105,7 @@ const DungeonExpeditions = (() => {
       ],
       stations:["Hanging roots","Upper bridge","Mushroom shelf","Split trunk","Burrow rim","Lower bridge","Root island","Nesting bank"], props:[[5,5,'torch',1],[8,5,'dn_landmark',1.8],[13,6,'dn_decoration',1.6],[13,7,'dn_landmark',1.6],[20,8,'torch',1],[19,10,'dn_decoration',1.4],[24,8,'dn_landmark',1.6]],
       gateName:'Root-braid crossing', leverName:'Twisted root latch', cacheName:'Wrapped cache',
-      secretName:'Look for the painted mark', noteName:'Hunting note', note:'Falling soil marks the place where the Root-Eater will emerge.',
+      secretName:'Look for the painted mark', noteName:'Hunting note', note:'Watch for falling dirt. That’s where the Root-Eater will come out.',
       entryName:'Upper landing', endName:'Nesting bank approach'
     },
   };

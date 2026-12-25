@@ -34,13 +34,13 @@ const PilgrimageCampaignScenes = (() => {
     return [
       choices('mark-reply', [
         ['tell','Tell this teacher','line:private-intro'], ['sealed','Read the sealed account','line:sealed'],
-        ['later','Keep walking','choice:mark-reply']
-      ]),
+        ['later','Leave for now','choice:mark-reply']
+      ], {explainAction:true}),
       {id: 'line:private-intro', kind: 'line', speaker: 'You',
-        text: 'Odalys asked you about a practice form. I’m the one who tried it. I’d like to hear what you found.'},
+        text: 'Odalys asked you about a query someone used in practice. That was me. What did you find out?'},
       {id: 'line:private-reply', kind: 'line', speaker: master, text: 'I’ll keep that between us.', direct: after},
-      {id: 'line:sealed', kind: 'letter', text: index < 7 ? slip :
-        'The empty column is for the person who came out of the water. Leave it empty as long as you need.', direct: 'choice:mark-reply'}
+      {id: 'line:sealed', kind: 'letter', closes:true, text: index < 7 ? slip :
+        'The empty column is for the person who came out of the water. You can leave it blank until you’re ready.', direct: 'choice:mark-reply'}
     ];
   }
 
@@ -67,9 +67,9 @@ const PilgrimageCampaignScenes = (() => {
   function decision() {
     return [
       choices('decision', [
-        ['A','Keep the hold in Tallyport','line:918'], ['B','Release the hold and repair the ship','line:922'],
+        ['A','Use the ring for harbour rescues','line:918'], ['B','Release the hold and repair the ship','line:922'],
         ['defer','Leave the choice open','line:926']
-      ]),
+      ], {explainAction:true}),
       line(918, copy.main, 0, {direct: 'choice:confirm-A'}),
       line(922, copy.main, 0, {direct: 'choice:confirm-B'}),
       choices('confirm-A', [['commit',920,''],['back','Back','choice:decision']], {
@@ -79,7 +79,7 @@ const PilgrimageCampaignScenes = (() => {
         branch: 'B', kind: 'confirmation', text: quote(923)[1]
       }),
       line(926),
-      line(927, copy.main, 0, {id: 'line:choice-deferred', direct: 'choice:decision'})
+      line(927, copy.main, 0, {id: 'line:choice-deferred', closes:true, direct: 'choice:decision'})
     ];
   }
 
@@ -89,33 +89,33 @@ const PilgrimageCampaignScenes = (() => {
       case 'M-01': {
         const k = classNames.indexOf(ctx.startingClass);
         const trade = line(33);
-        if (ctx.origin === 'Sylvanreach') trade.text = 'We get their cloth in Tallyport. It’s weeks by sea.';
-        if (ctx.origin === 'Dwarrowdeep') trade.text = 'We get their iron in Tallyport. It’s weeks by sea.';
+        if (ctx.origin === 'Sylvanreach') trade.text = trade.text.replace('glass','cloth');
+        if (ctx.origin === 'Dwarrowdeep') trade.text = trade.text.replace('glass','iron');
         return [line(15),action(17,'catch-rope','Catch the rope','world'),line(19),line(23),
           ...(ctx.name ? [line(25)] : [action(25,'name','Say your name','name')]),line(29),line(31),trade,
-          ...(k >= 0 ? [line(37 + k)] : []),line(42),...(k >= 0 ? [line(46 + k)] : []),...range(51,59)];
+          ...(k >= 0 ? [line(37 + k),line(41)] : []),...range(42,44),...(k >= 0 ? [line(46 + k)] : []),...range(51,59)];
       }
       case 'M-02':
         return [action(65,'reach-tamsin','Walk around the mast and talk to Tamsin','world'),...range(67,87)];
       case 'M-03':
         return [line(93),action(95,'map','Open Map','world'),line(97),action(99,'bag','Open Bag','world'),
-          line(101),action(103,'character','Open Character','world'),line(105),action(107,'ledger','Open Ledger','world'),line(109)];
+          ...range(101,103),action(103,'character','Open Character','world'),line(105),action(107,'ledger','Open Ledger','world'),line(109)];
       case 'M-04':
-        return [line(115),action(117,'cleat','Make the line fast','world'),line(119),
-          ...[16,18,20,24].map(n => line(n,copy.lessons,0,{id:'line:deck-' + n})),
-          action(121,'lesson','Try the query','lesson',{lessonId:'L1'}),...range(123,129),
+        return [...range(114,117),action(117,'cleat','Pull the rope tight','world'),...range(118,122),
+          ...[16,18,20,24].map(n => line(n,copy.lessons,0,{id:'line:deck-' + n, deckExample:n})),
+          action(121,'lesson','Try the query','lesson',{lessonId:'L1'}),...range(123,132),
           action(135,'land','Walk down the gangplank','world')];
       case 'landing': return [...range(141,147),...variants(149,2)];
       case 'M-05':
         return [...(p.deckPassed ? range(158,160) : range(164,166)),line(170),
           action(172,'lesson','Try the practice exercise','lesson',{lessonId:'L2-assigned'})];
       case 'M-06':
-        return [line(178),action(182,'incident','Continue','performance',{
+        return [...range(178,181),action(182,'incident','Continue','performance',{
           cue:'first-lesson',sql:copy.extraordinary,rows:resultRows
-        }),...range(184,210),...variants(212,3,'line:223'),line(223)];
+        }),...range(184,211),...variants(212,3,'line:223'),line(223)];
       case 'M-07':
         return [...range(229,277,copy.main,p.introduction ? [253] : []),
-          ...replies('privacy',[['named',281,282],['sealed',283,284]],'line:286'),...range(286,290),
+          ...replies('privacy',[['named',281,282],['sealed',283,284]],'line:285'),...range(285,292),
           action('tip','tip-block','Tip the block'),action('stop','stop-block','Stop'),
           ...range(294,306),...invitation()];
       case 'invitation': return [line(317),...invitation()];
@@ -140,23 +140,23 @@ case 'M-18': return [
         const frame = !!row.answers['choice:trace-frame'];
         const weight = !!row.answers['choice:trace-weight'];
         const traceOptions = [
-          ...(frame ? [] : [['frame','Trace the frame','line:834']]),
-          ...(weight ? [] : [['weight','Trace the weight','line:835']]),
+          ...(frame ? [] : [['frame','Check how the pieces fit together','line:834']]),
+          ...(weight ? [] : [['weight','Check the total weight','line:835']]),
           ['all','Turn the page','action:837']
         ];
         return [...(row.variant?.recap ? range(818,822) : []),...range(826,830),choices('trace',traceOptions),
-          line(834,copy.main,0,{direct: weight ? 'action:837' : 'choice:trace'}),
-          line(835,copy.main,0,{direct: frame ? 'action:837' : 'choice:trace'}),
+          line(834,copy.main,0,{observation:true,direct: weight ? 'action:837' : 'choice:trace'}),
+          line(835,copy.main,0,{observation:true,direct: frame ? 'action:837' : 'choice:trace'}),
           action(837,'read-results','Continue','page',{rows:resultRows}),...range(839,889),
           action('demo-a','see-first-demonstration','Watch the first demonstration','performance',{cue:'first-demonstration'}),
           action('demo-b','see-second-demonstration','Watch the second demonstration','performance',{cue:'second-demonstration'}),
           ...range(893,913),...decision()];
       }
-      case 'M-22': return [action(940,'hold-line','Take the line'),...range(942,960),
+      case 'M-22': return [action(940,'hold-line','Take the rope'),...range(942,960),
         action(962,'finish-berth-work','Go ashore','world')];
-      case 'M-23': return [action(1004,'take-line','Take the line'),...range(1006,1020),
+      case 'M-23': return [action(1004,'take-line','Take the rope'),...range(1006,1020),
         action(1022,'finish-berth-work','Return to the berth','world')];
-      case 'M-22-return': return [...range(964,968),action(970,'offer-line','Offer the line'),...range(972,986)];
+      case 'M-22-return': return [...range(964,968),action(970,'offer-line','Offer the rope'),...range(972,986)];
       case 'M-23-return': return [...range(1024,1028),action(1030,'take-loose-end','Take the loose end'),...range(1032,1048)];
       case 'M-24': return [...(p.branch === 'A' ? range(1070,1074) : range(1078,1082)),...range(1086,1090)];
       case 'R1': return [line(9,copy.returns,0,{speaker:'Odalys'}),line(11,copy.returns),

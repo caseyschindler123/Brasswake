@@ -4,6 +4,20 @@ Source reviews recorded 2026-11-22 and 2026-11-23; the boat-intro/writing releas
 
 Use [05_CODING_WORKFLOW.md](05_CODING_WORKFLOW.md) for current gates and scope-based criteria, with implementation tracked in the testing plan. A wording edit does not by itself require a complete profession journey; changed teaching, branch/checkpoint or progression behavior needs its affected checks under the current gate. Direct Dev setup does not prove an earned first-day path. Historical case counts and observations in this register describe the original releases and are not instructions to rerun every case for every edit.
 
+## Plain English review, December 25, 2026
+
+This [revision](plans/2026-12-25-plain-english.md) is planned for release. Use the [speaker descriptions](CHARACTER_PERSONALITIES.md), [current writing rules](04_WRITING_STYLE.md) and [examples](WRITING_EXAMPLES.md) for additions. Keep ordinary, already clear lines when they fit.
+
+| Area | Sources reviewed | What to check |
+| --- | --- | --- |
+| Crossing, landing and first lessons | Prologue, campaign scenes and text, lesson data, game conversation panels | Class and origin, missing context, visible orders, demonstration, correction, saved choices, first success and refusal |
+| Main story and returns | Main manuscript, returns, competition, Road book, Ilva material and dojo dialogue | Character knowledge, results, speaker identity, old saves, privacy and lasting decisions |
+| Towns | Town voices, campaign towns, town dialogue and quests | Initial and repeat visits, jobs and alternate solutions, residents, shops, rivals, errands, rumours and travel notes |
+| Player activities | Reid’s lessons and replies, archive, venue and traveller lines, tournaments, Circle teaching and task feedback | Current activity, teacher examples, player controls, correct numbers and individual motivation |
+| Discoveries | Expedition material, household journal, notes and descriptions | Preserve clues, order, provenance, separate readings and ownership |
+
+Read the assembled dialogue too. A statement in the manuscript may be absent from a particular route. Introductory examples are in the [writing checks](../qa/rules/writing.test.cjs) and [arrival journey](../qa/journey/arrival.cjs). The pass covers authored story and dialogue, including optional and returning conversations. It does not certify every combination of generated text, simulate every game state or make the historic drafts current.
+
 ## Pilgrimage coverage
 
 The [private manuscript index](pilgrimage/README.md) and [integration checklist](plans/pilgrimage/READINESS.md) cover the [verified release](RELEASE_HISTORY.md#pilgrimage). The [rules](../qa/rules/pilgrimage.test.cjs) distinguish the main character from all four visitors at every monastery. They cover a saved lesson, competition eligibility, household discoveries and refused writes. The [household journey](../qa/journey/household.cjs) opens a supporting character from a synthetic save. These checks do not certify every line, accessibility path or a complete human playthrough. The entries below record earlier releases.

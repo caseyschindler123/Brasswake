@@ -473,7 +473,7 @@ const DungeonPlay = (() => {
       if(e.site==='tablet' && !challenge.bypass)return false;
       if(e.site==='tablet' && progress.lore[e.id])details=reading.reread;
       if(e.site==='repair' && !challenge.repair)actions.push(expeditionButton(e.id,'repair','Work on the return catch'));
-      if(e.site==='repair' && challenge.repair)details='The return catch now carries its own weight.';
+      if(e.site==='repair' && challenge.repair)details='The gate stays open when you let go of the handle.';
       if(e.site==='books'){
         details += ' ' + reading.extra;
         actions.push(expeditionButton(e.id,'exercise',reading.action));

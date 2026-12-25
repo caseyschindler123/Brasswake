@@ -18,7 +18,7 @@ const PilgrimageCampaignLessons = (() => {
   const l3 = projection(words(115),'order_total',words(115,1));
   const practice = {
     L1:l1, L2:l2, 'L2-assigned':l2, 'L2-basics':l2,
-    L3:l3, 'L3-all':projection('Show every column from orders.','*', 'The star gives you every column.')
+    L3:l3, 'L3-all':projection('Show every column in the orders table.','*', 'Use * after SELECT to get all the columns.')
   };
   const orderedCircles = [1, 3, 5, 6, 7, 8];
   const prereq = [null,'L4-1','L4-2','L4-3','L4-4','L4-3','L4-6','L4-4'];
@@ -82,7 +82,7 @@ const PilgrimageCampaignLessons = (() => {
     }
     if (input.action === 'demonstrate' && current.kind === 'demonstration') {
       draft.step = 1;
-      return done({feedback:words(44)});
+      return done({feedback:'Odalys pushes with the same two fingers. This time the dummy turns a quarter of the way around.', rows:orders.rows.map(row=>[row[0]])});
     }
     if (input.action === 'row' && current.kind === 'row') {
       const correct = String(input.value) === '104';
@@ -103,9 +103,13 @@ const PilgrimageCampaignLessons = (() => {
     const rows = result.got?.rows;
     if (!result.ok) {
       let feedback = result.err || data.retry;
+      if (id === 'L1' && /^no such column:/i.test(result.err)) feedback = data.retry + '\n\n' + result.err;
+      if ((id === 'L1' || guided(id)) && /^no such table:/i.test(result.err)) {
+        feedback = 'The table is called orders. Check the name after FROM.\n\n' + result.err;
+      }
       if (id === 'L1' && rows?.length === 1) feedback = words(32);
       if (id === 'L1' && rows?.length === 4 && rows.every(r => r.length === 1 && r[0] === rows[0][0])) feedback = words(30);
-      if (guided(id) && result.err) feedback = words(64,1) + ' ' + result.err;
+      if (guided(id) && /^no such column:/i.test(result.err)) feedback = words(64,1) + '\n\n' + result.err;
       return done({feedback,rows});
     }
     draft.passed = true;

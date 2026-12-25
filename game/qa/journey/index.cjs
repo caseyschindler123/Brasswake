@@ -97,6 +97,7 @@ module.exports = [
   ...require('./blackwake.cjs'),
   ...require('./bounty.cjs'),
   {name:'new-arrival', run:arrival, hosted:true, timeout:150000},
+  {name:'deck-menus', run:arrival.deckMenus, localOnly:true},
   practice('query-retry', exercise, {hosted:true}),
   practice('combat-miss', battle, {hosted:true}),
   practice('farm-harvest', harvest, {hosted:true}),

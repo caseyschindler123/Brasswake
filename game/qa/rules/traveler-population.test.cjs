@@ -4,6 +4,15 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Adventurers = require('../../src/adventurers');
 
+test('murderer personalities apply only from level 10 up', () => {
+  for (const archetype of ['honorable','duelist','opportunist','bloodthirsty','bully']) {
+    const profile={level:10,archetype};
+    assert.equal(Adventurers.murderChance(profile,9),0,archetype);
+    assert.ok(Adventurers.murderChance(profile,10)>0,archetype);
+    assert.ok(Adventurers.murderChance(profile,11)>0,archetype);
+  }
+});
+
 test('the roster has 216 distinct people and the 48 murderer levels', () => {
   const profiles=Adventurers.normalize(null,1).people.map(Adventurers.describe);
   const counts={};

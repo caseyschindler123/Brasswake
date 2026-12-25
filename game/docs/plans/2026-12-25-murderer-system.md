@@ -51,6 +51,33 @@ Local browser work uses emulated phones. The bounty dossier and bandit choices w
 
 The charter test boards at a real wharf and restores a disposable save near arrival. It checks both ends of the voyage without timing the full route. The desktop crowd journey observed 26 nearby actors at its busy stop. It is a short regression check. Sustained frame performance, long-run criminal contact and travel patterns, and average bounty earnings remain unmeasured.
 
+## Level 10 follow-up
+
+**Simple · Locally implemented and planned for the combined script rewrite release.** The same floor applies to players and travelers. Before level 10, deliberate criminal attacks and bandit demands are unavailable. Level 10 is eligible. Lawful defense, warrants, enforcement, theft, creatures and existing sanctuaries keep their rules.
+
+Base `492bf9e5`. The feature worktree reuses the locked browser engines and rebuilds one local package. The development owner retains the source branch and local evidence. The deployment coordinator owns the combined documentation fingerprint, integrated review and publication.
+
+Local acceptance covers level 9, level 10 and level 11, varied murderer profiles, NPC target selection, older save references, exact quote IDs, lawful exceptions and the normal browser controls. The two positive bandit fixtures use a level 10 player. They retain payment, rejected writes, short offers, reload and death recovery assertions.
+
+- Gameplay source `25656756cf9582c2c95741b60733ef2d21e2cf14`. Local HTML SHA-256 `2700973c99e5205d255baf6f8488121677770714ad8ffd57ea7c4aff2e3db119`. Local package SHA-256 `972082330bf67f24342ddcdc459c8edd78fad684b359ea39f02753cd78b0c926`.
+- The developer suite passed 159 checks. Reducing the floor to level 9 made the boundary, theft escalation and saved-incident checks fail. Reintroducing a missing-ID fallback made the quote check report an unauthorized five-gold payment. Both controls ran in memory.
+- A temporary staged review validated the four changed gameplay files against live `70e5ed89` and checked the documentation links. The combined release owns the rolling review file.
+- Desktop Chromium passed all six criminal journeys. Local phone WebKit passed five, including the new level 9 save-and-contact case and both level 10 bandit cases. Its warrant run paid 118 gold and saved the correct corpse before timing out on the existing correct-answer audio transfer requirement.
+- The Windows WebKit audio diagnostic recorded `Sound.state() === 'none'`, an empty decoded effect cache and zero grade-correct resource transfers. A standalone trusted touch reported both `AudioContext` and `webkitAudioContext` as undefined. Desktop Chromium completed and decoded that 18,788-byte effect on the same package. Phone Chromium completed the payout, correct-answer transfer and reload assertions. The existing request watcher then reported a canceled `s_hit.wav`. The coordinator owns the audio-queue drain in the combined branch. The warrant sound listener and reload gate remain as they were.
+- Inspected the protection notice and Leave control in the live 1280×800 desktop and 390×720 emulated phone captures. Physical phone playback remains unmeasured.
+
+## Encounter taunts
+
+**Simple · Locally verified and planned for the combined release.** A murderer who sees a player below level 10 within five tiles can display a brief line in their own voice. A player can hear that murderer again after spending eight active seconds out of earshot. Scenes with existing human combat protection defer the line. The caption leaves movement and combat input available and clears after 6.5 seconds.
+
+Gameplay source `9c4ec92895972bbbbcfde13e005fd068d2cc11ea` follows the level-floor handoff `e2a47247`. Local HTML SHA-256 `035d754bfb6cfebaec697b93dc2085e8f6b2b6684505a3a51010df6a6553c376`. The coordinator owns the combined release review and publication.
+
+- The 160 developer checks passed. The focused perception case covers level 9 and 10, distance, blocked sight, sheltered scenes, personality, and repeated proximity. A control without the encounter cooldown caused three captions instead of one and failed the repeated-proximity assertion.
+- Desktop Chromium and emulated phone WebKit passed `criminal-murder-floor` on the exact gameplay package. The existing legacy quote, damage and inspection assertions were retained. The extended case verifies speaker and wording, noninteractive status, continued play and automatic dismissal.
+- Inspected `Murderer-Taunt-Desktop.png` at 1280×800 and `Murderer-Taunt-390x720.png` at 390×720. Both show the caption above the speaker and retain the controls. Physical-device and screen-reader checks remain open. The temporary documentation review covered six cumulative gameplay inputs against the live release and verified links.
+
 ## Decision log
 
+- 2026-12-25. Casey added the encounter taunts to the combined level-floor and script rewrite release. They use existing murderer attitudes, first nearby sight and one brief world caption per encounter.
+- 2026-12-25. Casey chose a hard level floor for murder. Bandits skip protected targets. An older pending demand against a protected character cannot collect gold or trigger a fight.
 - 2026-12-25. Casey authorized the approved M0–M8 scope through the deployment coordinator. The development owner integrates locally on the feature branch. The coordinator owns the PR, integrated review and publication.

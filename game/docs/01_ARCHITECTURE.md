@@ -2,6 +2,12 @@
 
 ## Pilgrimage integration
 
+In the [planned writing update](plans/2026-12-25-plain-english.md), the ship hands off to the campaign after the player gives their name and homeland. On the marked deck lines, `PilgrimageCampaign.view` reads the practice orders and example from the same lesson the player will run. Only the lesson action starts the editor. If a conversation opens over a newly loaded ship or pier, finish the entry fade before pausing the world. Leave the loading screen in place while scene assets are pending. Keep saved scene IDs, choice keys, cursors and lesson actions stable. The two noticeboard copies have their own text so the journal can reopen either saved entry without changing the original record.
+
+The planned conversation change keeps every saved cursor. The campaign builds each response from the current prompt, an optional choice and any consecutive player lines. A saved choice or player line can start the same process. On input, check the scene, cursor and revision again. Resolve the response ID against the saved scene and apply all its steps in one draft. Commit once through the usual transaction. Stop at actions, lessons, observations, exits and confirmations. The panel keeps the original option indices when moving secondary controls into the heading.
+
+During the deck tour, a successful visit to the requested menu records a temporary return for the current session, character, world, saved position and revision. Closing the menu consumes that return once. Recheck the current step before using the existing ship transaction. Opening another menu alone, invalidating the session or restoring an old list of visited tools cannot advance the conversation. Preserve an explicit way to continue an interrupted visit.
+
 [Integration evidence](plans/pilgrimage/READINESS.md) covers the [verified release](RELEASE_HISTORY.md#pilgrimage). `PilgrimageState` validates the world index, character identity, domain versions and matching award records. `PilgrimagePlay` adapts authored actions to game controls. `WorldTransaction` stages related changes together and installs them only after device storage accepts the account. The existing device history captures pre-update bytes. Field actions use the existing farm transaction and restore household discoveries if the action fails. Trophy geometry derives from the saved support address and the current floor plan.
 
 The [official draw](../src/pilgrimage_competition.js) records entry without spending gold. On first [conversion](../src/pilgrimage_state.js), a valid unfinished paid bracket from a version 8 character qualifies for a single refund to its owner. The old fee was 25 gold in region 1 and 15 times the region number elsewhere. Check the roster, recorded rounds and outstanding status before crediting the purse. The old bracket is archived separately from current marks and the active draw.
@@ -191,7 +197,7 @@ Verified SQL battle-feedback release ([plan](plans/2026-11-24-sql-battle-feedbac
   - `#fight`: fight panel
   - `#enc`: exercise
   - `#title`: title and character select
-  - `#artload`: the shell's full-screen loading cover. At startup the title track can download and decode before audio is unlocked, with a 2.5-second maximum startup wait for music. Character entry reuses the cover until the scene is ready and returns to the roster for a retry if preparation fails. The [entry audio check](plans/2026-12-23-entry-audio.md) prepares destination music and first-action effects alongside scene warmup, with separate audio recovery on the cover.
+  - `#artload`: the shell's full-screen loading cover. At startup the title track can download and decode before audio is unlocked, with a 2.5-second maximum startup wait for music. Character entry reuses the cover until the scene is ready and returns to the roster for a retry if preparation fails. The [entry audio check](plans/2026-12-23-entry-audio.md) prepares destination music and first-action effects alongside scene warmup, with separate audio recovery on the cover. If audio unlocks during world construction, entry preparation loads the click sound once the world is ready.
   - `#toast`, `#hud`, `#nav`
 
   Buttons carry `data-a="action"` plus `data-*` arguments. One delegated listener calls `ACT[a](dataset)`. Every new button is an `ACT` entry.
@@ -247,6 +253,8 @@ The phone shell uses a standalone manifest, viewport-fit, opaque status backing 
 ## State and saves
 
 The criminal law record belongs to the world. Character-owned warrants and knowledge follow the current player. Incidents and warrants bind to an actor and life generation. The roster keeps a separate identity seed so a death cannot change a named traveler’s appearance.
+
+Criminal attack and shakedown eligibility use the target’s current level. Target selection, attack resolution, delayed damage and saved quote handling respect the level 10 floor. Saved incidents still bind to the same lives. A refused or pending quote against a protected player expires on their first active criminal-law tick.
 
 Current-format slots require distinct character IDs within each world. An ambiguous device roster opens recovery and retains its original bytes. A malformed import cannot replace a working roster. Duplicate display names and IDs in separate worlds remain supported.
 
@@ -384,6 +392,16 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 - Verify changes through actual player entry points in portrait, landscape and desktop. Preserve underlying gameplay assertions when changing browser locators. Account for every historic route and actor, review newly detected direct controls and prove removal of obsolete callers before retiring their test coverage.
 
 ## Decision log
+
+- 2026-12-25. Finish a deck menu visit on a matching close. Keep the return in memory and reuse the saved action checks.
+
+- 2026-12-25. Defer optional sound loading when audio unlocks after the roster closes. The normal entry check still requires the click effect and offers recovery.
+
+- 2026-12-25. Group the prompt and its reply for presentation and apply the selected steps in one transaction. Preserve older saves at intermediate lines and keep confirmation separate.
+
+- 2026-12-25. Finish the entry fade when resuming a conversation so the player can see the ship. Reuse the lesson data when teaching on deck. Supply the missing noticeboard copy and distinguish the two saved readings. The planned writing update keeps the existing save format.
+
+- 2026-12-25. Apply the criminal level floor to live targets and to saved encounters when their owner resumes play. Keep the existing save format and require the exact quote ID when answering a demand.
 
 - 2026-12-25. Store criminal standing, incidents, warrants and bandit decisions in the affected world. Restore travelers and possessions under their original identity.
 

@@ -261,7 +261,9 @@ const Adventurers = (() => {
     [35,60,5,50,0],
     [10,25,0,20,0],
   ];
+  const murderProtected=(typeof CriminalLaw==='undefined'?require('./criminal_law'):CriminalLaw).murderProtected;
   function murderChance(profile,targetLevel) {
+    if(murderProtected(targetLevel))return 0;
     const difference=targetLevel-profile.level;
     if(profile.name==='The Red Widow'&&difference < -15)return 0;
     if(profile.name==='Garrick Vane'&&targetLevel<50)return 0;

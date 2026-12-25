@@ -167,10 +167,10 @@ const Dungeons = (() => {
   const deepBosses = [
     ["Admiral of the Wrecks","d12","caster","The admiral rings the bell. Get behind the keel or interrupt him."],
     ["Keeper of the Black Weir","d22","brute","The sluice arm rises. Move to the bank or behind a pier."],
-    ["The Pallbearer","d31","brute","The Pallbearer lifts the bier. Leave the aisle in front of it."],
+    ["The Pallbearer","d31","brute","The Pallbearer lifts the platform. Move into a side aisle."],
     ["The Root-Eater","k4","brute","Soil falls from the roots. Retreat across the next bridge."],
     ["The Foundry Master","k5","caster","The ladle glows. Fall back along the cold casting lane."],
-    ["The Glass Surveyor","d62","caster","A prism lights up. Break sight behind an unlit pillar."],
+    ["The Glass Surveyor","d62","caster","A prism lights up. Hide behind an unlit pillar."],
     ["The White Hart of Winter","a35","skirmisher","The hart lowers its antlers. Step out of the lane."],
   ];
   const storyFloors = [0,0,1,1,2,2,2,3];
@@ -202,10 +202,10 @@ const Dungeons = (() => {
     ['cinder-drake', 'Cinder Drake', 'cinder-drake', 'caster', 1.15, 6, 73, 'breath', 'The drake draws a breath. Step out of the cone.'],
     ['slag-ram', 'Slag Ram', 'b501', 'armored', 1.02, 6, 76, 'charge', 'The ram digs in. Sidestep the charge.'],
     ['vent-custodian', 'Vent Custodian', 'd52', 'caster', 1.08, 6, 77, 'lane', 'The custodian raises a hot ladle. Leave the lane.'],
-    ['ashwing-wyvern', 'Ashwing Wyvern', 'l13', 'skirmisher', 1.48, 7, 79, 'charge', 'The wyvern dips its head. Leave its flight line.'],
+    ['ashwing-wyvern', 'Ashwing Wyvern', 'l13', 'skirmisher', 1.48, 7, 79, 'charge', 'The wyvern lowers its head. Get out of its path.'],
     ['kiln-sentinel', 'Kiln Sentinel', 'd81', 'armored', 1.21, 7, 82, 'front', 'The sentinel locks its feet. Step aside from the hammer.'],
     ['dross-breaker', 'Dross Breaker', 'b501', 'brute', 1.35, 7, 85, 'front', 'The breaker raises both arms. Move to its side.'],
-    ['ashwing-dragon', 'Ashwing Dragon', 'ashwing-dragon', 'caster', 1.76, 7, 86, 'sweep', 'The dragon turns its throat toward you. Leave the wide cone or break sight.'],
+    ['ashwing-dragon', 'Ashwing Dragon', 'ashwing-dragon', 'caster', 1.76, 7, 86, 'sweep', 'The dragon turns toward you. Move out of the wide cone or get behind cover.'],
     ['foundry-juggernaut', 'Foundry Juggernaut', 'k5', 'brute', 1.58, 8, 90, 'lane', 'The juggernaut lifts its furnace arm. Clear the lane.'],
     ['charter-enforcer', 'Charter Enforcer', 'l28', 'armored', 1.24, 8, 98, 'front', 'The enforcer plants its feet. Move around its guard.'],
     ['vault-tome-golem', 'Vault Tome Golem', 'b804', 'brute', 1.32, 8, 99, 'lane', 'The golem pulls back its arm. Leave the aisle.'],

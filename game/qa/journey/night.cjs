@@ -16,10 +16,10 @@ async function teaching(ctx) {
   assert.ok(!await editor.isEditable());
   await use(button('Run'));
   await reply(/What was that/);
-  await reply(/That language/);
+  await reply(/Yes. I didn’t understand any of it/);
   await reply(/seen it before/);
   // While letters are still appearing, Continue completes the current line.
-  await see('.menu-dialogue-speech', /It just does/);
+  await see('.menu-dialogue-speech', /I don’t know why it works/);
   await use(button('Continue'));
   await reply(/Back to the deck/);
   await see('#onboard', /Walk down the gangplank/);
