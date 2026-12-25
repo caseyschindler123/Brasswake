@@ -68,6 +68,21 @@ module.exports = async function arrival(ctx) {
   assert.deepEqual(created, {name:'Mira',uid:created.uid,path:'warrior',main:true,gold:30,
     phase:'recognition',intro:0,starter:true});
   await checkpoint(ctx,'marigold');
+  const story = page.locator('[data-story-scene]');
+  const advance = () => use(story.getByRole('button',{name:'Continue',exact:true}));
+  for (const text of [/duel in Sunspire/,/Where are we/,/coast of Brasswake/,/I was in Sunspire yesterday/,/weeks to get here by ship/]) {
+    await advance();
+    await see('[data-story-scene] #story-conversation-text',text);
+  }
+  // A saved conversation must resume with the ship still visible behind it.
+  await page.waitForLoadState('networkidle');
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
+  await use(page.locator('[data-menu-action="session.play"][data-menu-target="'+created.uid+'"]:visible'));
+  await see('[data-story-scene] #story-conversation-text',/weeks to get here by ship/);
+  await scene(page);
+  assert.deepEqual(await character(page),created);
+  await checkpoint(ctx,'marigold-resumed');
   log('Named character saved. Entering Tallyport.');
   await use(button('Skip the crossing'));
   await use(button('Keep learning'));

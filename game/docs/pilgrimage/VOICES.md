@@ -1,6 +1,6 @@
 # Pilgrimage town dialogue
 
-Pilgrimage manuscript. [Main story](MAIN.md) owns private plot beats and personal scenes. [Tournaments](ARENAS.md) owns registration, results, eligibility and practice.
+Pilgrimage manuscript. See the [writing guide](../04_WRITING_STYLE.md) for the plain English standard. [Main story](MAIN.md) owns private plot beats and personal scenes. [Tournaments](ARENAS.md) owns registration, results, eligibility and practice.
 
 ### V-00 — Reading the scenes
 
@@ -13,292 +13,292 @@ Pilgrimage manuscript. [Main story](MAIN.md) owns private plot beats and persona
 
 ## Tallyport
 
-### V-01A — The dripping bench
+### V-01A — A leak by the bench
 
 *Talk to Pim Underhill with Brother Iven at the monastery. Pim catches water in a bowl at the end of the bench.*
 
-**Pim Underhill** “I’m Pim. I put that bowl there because the roof leaks. Then Brother Iven put it back in the kitchen because it’s the soup bowl. We’re seeing how long it takes one of us to change his mind.”
+**Pim Underhill** “Hi, I’m Pim. Mind the puddle by the bench. The roof’s leaking again, so I borrowed a bowl from the kitchen.”
 
-**Brother Iven** “I’ve got another bowl. I’m waiting to see whether either of us thinks of fixing the roof.”
+**Brother Iven** “We need that bowl for lunch, Pim. I’ll bring you a bucket and see if I can fix the leak.”
 
 **Player** “Is there somewhere I can sit?”
 
-**Pim Underhill** “Here, next to me. The bench tilts a little, and you’ve got to lift the short leg to get your coat out when you leave.”
+**Pim Underhill** “Sure, there’s room beside me. Just watch your coat. It can get caught under the short leg of the bench.”
 
-**Player** “What’s Brother Iven doing?”
+**Player** “What are you studying, Brother Iven?”
 
-**Brother Iven** “I’m copying the same three rows until I can say what each of them is there for. The woman who taught me could do that with a whole page. I used to think the point was getting faster.”
+**Brother Iven** “I’m trying to work out why my query returned these three rows. I used to rush through the exercises, and I missed a lot that way.”
 
 *Once the lesson is recorded and Iven has received the account, offer this private exchange to the named main character in a quiet place.*
 
-**Brother Iven** “Odalys asked me to leave the side bench clear for you. You can study here without anybody looking over your shoulder.”
+**Brother Iven** “Odalys asked me to save you a place to study in private. You can use the bench by the wall.”
 
 **Player** “Did she tell you what happened?”
 
-**Brother Iven** “She asked me to set the room up safely and left the rest for you to tell me if you want to. I’ve put a screen up at the side bench. I can fold it away if you’d prefer.”
+**Brother Iven** “She told me how to set up the room safely. You can tell me the rest if you want to. I put up a screen for you, but I can take it down if you’d like more light.”
 
-**Player** “Leave it there for now.” / **Player** “I’d rather have the light.”
+**Player** “Could you leave it up for now?” / **Player** “I’d like a bit more light, thanks.”
 
 *Iven leaves or folds the screen for this visit.*
 
 *Return after the bench conversation.*
 
-**Pim Underhill** “Look at that. Iven found a bucket and fixed the roof. I’m leaving the bucket here until the roof’s proved itself.”
+**Pim Underhill** “Iven fixed the roof. I’m keeping the bucket here until we’ve had a good rain, just in case.”
 
 ### V-01B — The name in the cuff
 
 *Talk to Varrick Stone by the quay outside the meeting. He props his elbow on a bollard and threads a needle.*
 
-**Varrick Stone** “I can get it through when the wind holds off. Every sailor in town has offered to do it for me, so now I have to do it myself.”
+**Varrick Stone** “I’m trying to sew a name inside my sleeve. The wind keeps blowing the thread out of my fingers.”
 
-**Player** “Who’s the name for?”
+**Player** “Whose name is it?”
 
-**Varrick Stone** “Nell, my sister. She used to leave her boots at the foot of my bed so I could get to morning study. I buried her in a pair that fitted for once.”
+**Varrick Stone** “Nell’s. She was my sister. She’d leave her boots by my bed so I could get to my morning classes. When she died, I made sure she was buried in a pair that fit her.”
 
 *Varrick turns his sleeve over to find the inside seam.*
 
-**Varrick Stone** “People who witness a pilgrimage sew a strip in here for somebody who helped them get where they were going. I did a terrible job of stitching the first one. Nell would’ve let me hear about it.”
+**Varrick Stone** “When you witness a pilgrimage here, you can sew a strip of cloth inside your sleeve with the name of someone who helped you. This is my second try. I made a mess of the first one.”
 
-**Player** “I can hold the thread steady.”
+**Player** “Want me to hold the thread?”
 
-**Varrick Stone** “Thank you. Hold just under the end. There, that’s perfect.”
+**Varrick Stone** “Yes, please. Could you hold it near the end? That’s perfect.”
 
-*If the offer was taken and the scene completed.*
+*Return after the player helped around the docks. They may have missed the offer to hold the thread.*
 
-**Varrick Stone** “I got the corner finished. That’s the neat bit, where you held it for me.”
+**Varrick Stone** “I finished sewing my sister’s name inside my sleeve. The stitches are much neater this time.”
 
 *Other repeat.*
 
-**Varrick Stone** “Give it a little while if you’re waiting on someone at the quay. Boats have to make their turn before you can see who’s aboard.”
+**Varrick Stone** “Are you waiting for someone? You’ll get a better look at the passengers once the boat turns.”
 
 ### V-01C — A seat at the Brass Anchor
 
 *Talk at the Brass Anchor.*
 
-**Brass Anchor Innkeeper** “There’s room by the stove. If you’d like to see what we’re serving, I’ve got the list right here.”
+**Brass Anchor Innkeeper** “There’s a free seat by the stove. Would you like to see the menu?”
 
-**Player** “Let me see.” *Open food service.* / **Player** “Who gets the seat by the window?”
+**Player** “Yes, please.” *Open food service.* / **Player** “Can I sit by the window?”
 
-**Brass Anchor Innkeeper** “The first person who asks. Old Marr tries to call it from the other side of the street, so I’ve stopped looking up when I hear him yelling.”
+**Brass Anchor Innkeeper** “Of course. Marr usually sits there, but he hasn’t been in yet.”
 
 *Hearsay topic after a dockworker has mentioned the first lesson in town. The speaker has no confirmed identity. Available to any listener.*
 
-**Player** “What’s the talk at the quay?”
+**Player** “What’s everyone talking about down at the docks?”
 
-**Brass Anchor Innkeeper** “Somebody told me a pupil broke a practice dummy with one query. Somebody else said the dummy fell over. I hope they had a spare either way.”
+**Brass Anchor Innkeeper** “I heard a student broke a training dummy with one query. Another fellow said it just fell over. I wasn’t there, so I couldn’t tell you which is true.”
 
 *During Tallyport’s light snowfall.*
 
-**Brass Anchor Innkeeper** “Can you see it settling on the window ledge? The dockers swear it never snows here. They’ll be in any minute to tell me what it was instead.”
+**Brass Anchor Innkeeper** “It’s starting to snow. Come on in and warm up by the stove. We hardly ever get snow in Tallyport.”
 
 ### V-01D — Secure the landing stage
 
 *Harbour Exchange and Guildhall. Wex Carrow offers the job. Pim Underhill runs landing-stage.*
 
-**Wex Carrow** “I’m Wex. I look after this harbour, including the fingers of anybody who ties up here. The floating stage lifts at the shore end when a loaded boat comes in. I’ve got a novice from the monastery down there with spare fittings and nobody to hold the other end. Could you give him a hand?”
+**Wex Carrow** “I’m Wex Carrow, the harbourmaster. Every time a loaded boat pulls in, one end of the floating dock tips up. I’m worried someone’s going to get hurt. Could you help Pim fix it?”
 
-**Player** “I’ll help.” / **Player** “I can’t right now.”
+**Player** “Sure, I’ll help.” / **Player** “I can’t right now.”
 
 *Accept.*
 
-**Wex Carrow** “His name’s Pim Underhill. Find him at the Guildhall. You can ask him which end to hold. He’s done enough of these to know.”
+**Wex Carrow** “Thanks. You’ll find Pim Underhill at the Guildhall. He’s got the rope and spare parts you’ll need.”
 
 *Defer or return to Wex while accepted.*
 
-**Wex Carrow** “Pim’s at the Guildhall if you get a minute. I’m sending the loaded boats to the far berth until he’s finished.”
+**Wex Carrow** “Pim’s at the Guildhall if you have time to help. I’m sending the heavier boats to another dock for now.”
 
 *Worker menu.*
 
-**Pim Underhill** “Wex sent you? Good. I can set another cleat on the stage for a second tie, or we can run a line to the shore post. The stage has to rise with the tide either way. We just need it to stay level when the boat pulls.”
+**Pim Underhill** “Did Wex send you? We need to keep the dock level as the tide changes. We can bolt on another cleat, a metal fitting for tying up boats. Or we can tie the dock to a post on shore.”
 
-**Player** “Let’s bolt on another cleat.” *brace.* / **Player** “I’ll run a line to shore.” *line.*
+**Player** “Let’s bolt on another cleat.” *brace.* / **Player** “I’ll tie the dock to the shore.” *line.*
 
 *Brace failure. The cleat twists against the planks.*
 
-**Pim Underhill** “That bolt hasn’t seated. I’ll take the strain off while we look at it.”
+**Pim Underhill** “The bolt’s loose. I’ll take the weight off the rope so we can tighten it.”
 
 *Brace success. Pim pulls hard and the cleat holds.*
 
-**Pim Underhill** “That’s square. Give it one more pull for me. Good. Tell Wex he can start bringing people in.”
+**Pim Underhill** “That cleat held when I pulled on it. Let Wex know it’s safe to bring the boats back.”
 
 *Line failure. The line eases around the post.*
 
-**Pim Underhill** “There’s our slack, all in one place. I’ll take the line back while you undo that turn.”
+**Pim Underhill** “The rope slipped around the post. I’ll hold this end while you untie it.”
 
 *Line success. The quay line takes the strain and the stage settles level.*
 
-**Pim Underhill** “I’d walk that with both hands full. Tell Wex we’re ready for the boats.”
+**Pim Underhill** “The dock’s staying level now. Tell Wex we’re ready for the boats.”
 
 *Retry menu.*
 
-**Pim Underhill** “I’ve got another bolt and the line’s still here. Do you want the same job or the other one?”
+**Pim Underhill** “I’ve got spare bolts and plenty of rope. Want to try again or do it the other way?”
 
 *Report and claim. Brace.*
 
-**Wex Carrow** “Pim showed me the new cleat. I asked him what it was rated for and he had the answer ready. You’ve both earned your pay.”
+**Wex Carrow** “Pim showed me the new cleat. It’s strong enough for our heaviest boats. Thanks for helping him.”
 
 *Report and claim. Line.*
 
-**Wex Carrow** “The new shore line took the pull on the last boat. I watched it from up here. That’ll save somebody a swim.”
+**Wex Carrow** “I watched the last boat come in. That rope you tied to the shore kept the dock level. Thanks for your help.”
 
 *Completed return or neutral report where success is known.*
 
-**Wex Carrow** “The landing stage is staying level. I can finally watch the boats come in without holding my breath.”
+**Wex Carrow** “The dock’s still level, even when the big boats come in. Thanks again.”
 
 
 ### V-01E — Bosun Marr’s parcels
 
 *Talk to Bosun Marr on the quay when the Marigold is in port. He has two bundles, one tied with tarred cord.*
 
-**Bosun Marr** “The tar’s on that one so I can tell it’s for the ship. The baker told me the other one’s for my dinner. I put them down to tie my shoe and now a gull’s standing on both.”
+**Bosun Marr** “I put my lunch and a parcel for the ship down to tie my shoe. Now there’s a gull standing on them, and I’m afraid it’ll tear the paper.”
 
-**Player** “I can help you get it off.”
+**Player** “Can I help?”
 
-**Bosun Marr** “Stand there where it can see you. Good. It’s waiting to see which hand you’re going to use, so I can pick them both up.”
+**Bosun Marr** “Would you stand over there? Thanks, that got the gull’s attention. I can pick these up now.”
 
 *The gull hops away. Marr checks the knots on both bundles.*
 
-**Bosun Marr** “I’ve served under three captains and every one of them asked me how I know what to do next. I hold on to the parcels now. That’s what I’ve learned.”
+**Bosun Marr** “The one with the tarred cord is for the crew. I need to get it aboard soon.”
 
 *Return after helping, when Marr is off shift and the tavern is open.*
 
-**Bosun Marr** “That window seat at the Anchor might be free. I’ve been told I have to go inside to ask. The rules get made up when I’m on the quay and nobody’s here to defend me.”
+**Bosun Marr** “I’m heading to the Brass Anchor. I like to sit by the window so I can keep an eye on the boats.”
 
 *If Wex is setting aside time to watch the next meeting, offer this independent topic.*
 
-**Player** “Do the dock crews get to watch?”
+**Player** “Does the dock crew get to watch the tournament?”
 
-**Wex Carrow** “A few at a time, if they’ve finished tying up. I like to stand at the back where I can leave when a boat comes round. Last year one of them set a block there for me to stand on. I don’t know why I keep telling them I’m only going for a minute.”
+**Wex Carrow** “We take turns once the boats are tied up. I stand at the back so I can get out quickly if another boat comes in.”
 
 ## Brackwater
 
-### V-02A — Room for two at the sill
+### V-02A — The sick house window
 
 *Talk to Sister Calloway with Hob Sedge at the monastery. She is mending a window sash. Hob has his elbow on the sill.*
 
-**Sister Calloway** “I’m Sister Calloway. Hob was meant to bring the cord to the sick house, but it’s quicker if I mend their window here and get him to carry it over.”
+**Sister Calloway** “I’m Sister Calloway. I’m fixing a window from the sick house. Hob’s going to take it back for me when I’m done.”
 
-**Hob Sedge** “I only said the man at the sick house likes it open. I didn’t tell you to take the whole window out.”
+**Hob Sedge** “The fellow in that room likes to have his window open. The cord broke, so he hasn’t been able to open it himself.”
 
 **Player** “Why does he like it open?”
 
-**Sister Calloway** “He’s been ill awhile and likes to tell the reed cutters what they’re doing wrong. They holler back at him from the boardwalk, so he can tell whether they’re still listening.”
+**Sister Calloway** “He’s been sick for a while. He misses his friends out in the reeds, and they stop to talk to him through the window.”
 
-**Player** “Can I sit here awhile?”
+**Player** “Can I sit here for a while?”
 
-**Hob Sedge** “There’s a dry patch just this side of my elbow. Want the whole bench? I should take her window while she’s still got hold of it.”
+**Hob Sedge** “Sure. Take my seat. I’ll help Sister Calloway with the window.”
 
 *Private variation after Calloway receives the first-lesson letter and recognizes the current main character. Offer this optional subject only with the two alone.*
 
-**Sister Calloway** “A letter came from Tallyport. I can show you where we sit when the room gets loud, if you’d like somewhere quiet.”
+**Sister Calloway** “We got a letter from Tallyport. Would you like me to show you a quiet place to study?”
 
-**Player** “Thanks. Could you show me?” / **Player** “I’ll stay here.”
+**Player** “Yes, please.” / **Player** “I’ll stay here, thanks.”
 
-**Sister Calloway** “At the far end of this room there’s a bench under the little window. I’ll leave you be whenever you’re there.”
+**Sister Calloway** “There’s a bench under the little window at the far end of the room. You can use it whenever you like.”
 
 *Use the reply only for the first choice. On the second Calloway returns to her work.*
 
 *Return after the window conversation.*
 
-**Hob Sedge** “I got the window over without dropping it. I’m telling everybody because I dropped the one before it.”
+**Hob Sedge** “I got the window back to the sick house safely. I was a bit nervous after I dropped the last one.”
 
 ### V-02B — Tad and the frogs
 
 *Talk to Tad Mossop on the boardwalk. During mist, use the alternate opening. He leaves room for people passing.*
 
-**Tad Mossop** “I’m Tad. You can stand here if you’re waiting on the ferry. The frogs under this board make a terrible row together, then go quiet as soon as I open my mouth.”
+**Tad Mossop** “I’m Tad. Are you waiting for the ferry? I’ve been listening to the frogs under the boards.”
 
-*Alternate in mist.*
+*Start here in mist. Otherwise continue from Tad’s introduction.*
 
-**Tad Mossop** “Hear that one? It’s farther away than it sounds. In this mist I can stand on the board and think there’s a frog in my pocket.”
+**Tad Mossop** “Hear that frog across the channel? It always sounds closer when it’s misty. I’m trying to copy the sound it makes.”
 
-**Player** “What are you trying to tell them?”
+**Player** “Why are you calling to the frogs?”
 
-**Tad Mossop** “I want to see if they’ll answer. Dad says they only sing to other frogs. Dad also says his ale goes off if I ask him a question before he’s had any.”
+**Tad Mossop** “I want to see if they’ll answer me. Dad thinks they’ll only answer another frog.”
 
 *When attending the next announced meeting.*
 
-**Player** “Are you going to the meeting?”
+**Player** “Are you entering the tournament?”
 
-**Tad Mossop** “I’m in the draw. Between bouts I’m covering the rail for my aunt. She has a bad knee. She says I’d better tell her what people do between bouts because none of us ever say.”
+**Tad Mossop** “I am. Between fights I’ll be helping my aunt by the rail. She has a bad knee, so I’m finding her a seat where she can see.”
 
 *If Tad beat the player, use this once instead of the witness line.*
 
-**Tad Mossop** “I didn’t get a chance to say it in there, but thank you for the bout. Shall we sit here a while?”
+**Tad Mossop** “I didn’t get a chance to thank you for the fight. Do you want to sit here for a while?”
 
 *If Tad saw this main character leave after losing to somebody else, offer this once after the result.*
 
-**Tad Mossop** “I saw you come out. My aunt says I’m to ask if you want the seat back here. She’s moved her basket.”
+**Tad Mossop** “I saw you leave the ring. My aunt’s moved her basket if you want to come and sit with us.”
 
 *Return after the frog conversation.*
 
-**Tad Mossop** “There you are. I’ve tried keeping quiet, and now I can hear the ones across the channel. They must’ve been there the whole time.”
+**Tad Mossop** “I can hear the frogs on the other side of the channel now. I had to sit still for quite a while.”
 
 ### V-02C — The rail at the Sunken Reed
 
-**Sunken Reed Innkeeper** “You can sit by the rail unless the mist’s dripping off it. I’ve got room in here too. Are you after food?”
+**Sunken Reed Innkeeper** “You can sit outside by the rail or come in where it’s dry. Would you like something to eat?”
 
-**Player** “I’ll have a look.” *Open food service.* / **Player** “Does the water ever come in?”
+**Player** “Can I see the menu?” *Open food service.* / **Player** “Does the water ever come in?”
 
-**Sunken Reed Innkeeper** “It came over the sill once. We all went upstairs with our drinks, which is what we should’ve done before it came over the sill.”
+**Sunken Reed Innkeeper** “Once it came right over the windowsill. We had to take everyone upstairs until the water went down.”
 
 *Neutral return.*
 
-**Sunken Reed Innkeeper** “There’s a rag by the door if your boots are muddy. It was a tablecloth, and if you tell my sister that she’ll take it upstairs and wash it again.”
+**Sunken Reed Innkeeper** “There’s a cloth by the door if you need to wipe the mud off your boots.”
 
 ### V-02D — Free the stranded punt
 
 *Reedworkers’ Hall and Guildhall. Tam Osk offers the job. Hob Sedge runs stranded-punt.*
 
-**Tam Osk** “Tam Osk. I keep the paths out in the reeds. A punt’s come down on a mudbank with people still aboard. They’ve got their pole under it, but they can’t get it clear. I’ve sent Hob to fetch a hook and lay out the bank route. Can you go with him?”
+**Tam Osk** “I’m Tam Osk. I look after the paths through the reeds. A punt, one of our flat-bottomed boats, is stuck in the mud with people on board. Could you help Hob get them back?”
 
-**Player** “I’ll find him.” / **Player** “I’ll have to leave it.”
+**Player** “I’ll go find him.” / **Player** “I can’t help right now.”
 
 *Accept or return while accepted.*
 
-**Tam Osk** “Hob Sedge. He’s at the Guildhall. If someone tells you there’s a shortcut, ask them to take it first.”
+**Tam Osk** “Thanks. You’ll find Hob Sedge at the Guildhall. Stick to the boardwalk on your way over.”
 
 *Defer.*
 
-**Tam Osk** “All right. Keep to the boards yourself.”
+**Tam Osk** “All right. Be careful if you’re going out into the reeds.”
 
 *Worker menu.*
 
-**Hob Sedge** “I’m Hob. They’re sitting still like Tam told them. We can clear a narrow channel so they can pole out, or leave the punt where it is and lead them back along the bank. Somebody’s brought a basket to keep their shoes dry. I wish them luck.”
+**Hob Sedge** “I’m Hob. Everyone’s safe for now. We can cut a path through the reeds so they can get the boat out. Or we can walk them back along the bank and come back for the boat later.”
 
 **Player** “Let’s clear a channel.” *channel.* / **Player** “I’ll walk the passengers back.” *escort.*
 
 *Channel failure. The hull catches as the punt backs toward the gap.*
 
-**Hob Sedge** “The root under the stern caught it. I’ll get them sitting down again while we make room.”
+**Hob Sedge** “I’ll ask everyone to sit down while we clear that root.”
 
 *Channel success. The punt clears the reeds. Its passengers raise their pole.*
 
-**Hob Sedge** “They can reach the landing from there. Tell Tam they’re coming back in the punt.”
+**Hob Sedge** “They can get back to the dock from here. Let Tam know they’re coming in by boat.”
 
 *Escort failure. Mud gives under your heel before the passengers set out.*
 
-**Hob Sedge** “Stop there. I’ve got a firm patch beside me. Let’s come back to it and pick out another way.”
+**Hob Sedge** “The mud’s too soft there. Come back over here where the ground’s firm and we’ll find another way.”
 
 *Escort success. The last passenger steps onto the boardwalk and checks the basket.*
 
-**Hob Sedge** “Even the shoes made it. Tell Tam everybody’s back. We can get the punt when the water rises.”
+**Hob Sedge** “Everyone’s back on the boardwalk. Tell Tam we’ll get the boat when the water rises.”
 
 *Retry menu.*
 
-**Hob Sedge** “Everybody’s safe where they are. We’ve got time to use the other route if you think it’s better.”
+**Hob Sedge** “Everyone’s safe. We’ve got time to try again or switch to the other plan. What do you think?”
 
 *Report and claim. Channel.*
 
-**Tam Osk** “There they are. They’ve got the pole inside the boat for once. Here’s your pay.”
+**Tam Osk** “I can see them bringing the boat in now. Thanks for getting them out of there.”
 
 *Report and claim. Escort.*
 
-**Tam Osk** “They’re all here. I’ll tie a rag where the punt lies so nobody else tries that channel. Here’s your pay.”
+**Tam Osk** “Everyone’s back. I’ll mark the spot where the boat got stuck so we don’t lose another one. Thanks for helping.”
 
 *Completed return or neutral report where success is known.*
 
-**Tam Osk** “I saw everybody back on the boardwalk. One of them says he never wants to get on water again. He lives on the far bank.”
+**Tam Osk** “I saw everyone get back safely. Thanks again for going out there.”
 
 ## Haverly
 
@@ -306,143 +306,143 @@ Pilgrimage manuscript. [Main story](MAIN.md) owns private plot beats and persona
 
 *At the monastery common table, Abbot Fenwright puts down one more bowl than there are people. Sister Rill has the ladle.*
 
-**Abbot Fenwright** “Sit wherever you like. You can have the extra bowl if you’re hungry. I put it out for whoever had to miss the bell.”
+**Abbot Fenwright** “Have a seat. There’s a spare bowl of soup if you’re hungry. I always save some in case anyone’s running late.”
 
-**Sister Rill** “We could put out half as many bowls and still feed everybody who comes through. He likes to do the washing up.”
+**Sister Rill** “We usually have plenty left over. When did you start putting out an extra bowl?”
 
-**Abbot Fenwright** “Clara’s mother used to bring her knitting and sit here waiting. If I’d counted only the people in the room, the night her husband came down from the fell I’d have had to give him soup in a cup.”
+**Abbot Fenwright** “Do you remember when Clara’s mother used to sit here knitting while she waited for her husband? One night he came down from the hills after supper and I’d already put the bowls away.”
 
-**Player** “What did you give him?”
+**Player** “Did he get anything to eat?”
 
-**Abbot Fenwright** “A cup. I was young and I didn’t put a bowl out.”
+**Abbot Fenwright** “Yes. I found him a cup of soup. He was so cold he could barely hold it.”
 
 **Player** “I can wait until everyone’s here.”
 
-**Sister Rill** “Then come and help me sit down for a minute. He’ll start the serving himself if we both wait long enough.”
+**Sister Rill** “That’s kind of you. Come and sit with me while the abbot serves the soup.”
 
 *Show one beat of the abbot realising he is still standing. He serves Rill first.*
 
 *Neutral repeat at the common table.*
 
-**Abbot Fenwright** “There’s room for another today. Rill’s threatening to put all the bowls back and make us use our mugs.”
+**Abbot Fenwright** “Can I get you some soup? We’ve got plenty today.”
 
 ### V-03B — Sela’s spare scarf
 
 *Talk to Sela Marrow at the training hall entrance when no lesson or bout is active. She drapes a plain scarf over the rail.*
 
-**Sela Marrow** “That one’s to lend. A child asked for something warm last week and looked so proud when I gave it to her that I didn’t have the heart to tell her it used to be a sleeve.”
+**Sela Marrow** “You’re welcome to borrow that scarf. A little girl wore it last week when it turned cold. It’s made from an old sweater sleeve.”
 
-**Player** “Whose was it?”
+**Player** “Was it your sweater?”
 
-**Sela Marrow** “Mine. My gran knit loose cuffs and I climbed over fences. It caught a nail and the whole thing went sideways. Gran took one look and asked me to fetch the other sleeve as well.”
+**Sela Marrow** “It was. I caught the sleeve on a nail climbing over a fence. My grandmother showed me how to use the wool to make a scarf.”
 
 *After Sela has awarded Haverly’s mark to this main character, offer on a later visit.*
 
-**Sela Marrow** “When I handed you the mark, I could hear the children calling from the back. I couldn’t see a single one over all those heads. Next meeting I’m asking the tall ones to move.”
+**Sela Marrow** “Did you hear those children cheering when I gave you your mark? They were right at the back. Next time I’ll make sure they can see.”
 
 *Neutral, including visitors with marks earned elsewhere.*
 
-**Sela Marrow** “If you’re coming to watch, try standing farther back before you give up on seeing anything. We set the children in front if we notice in time.”
+**Sela Marrow** “If you’re here to watch the tournament, leave a little room for the children at the front, please.”
 
 ### V-03C — Clara’s coat
 
-*Talk to Clara Penn near the Wool Market. In spring use the first line. Otherwise use the second.*
+*Talk to Clara Penn near the Wool Market. In spring use both lines. Otherwise use the second.*
 
-**Clara Penn** “The first lamb lies on somebody’s coat every spring. This year it was mine. That’s what I get for sitting still.”
+**Clara Penn** “I wrapped the first lamb of the spring in my coat to keep it warm. I made the coat myself from the flock’s wool.”
 
-**Clara Penn** “I used to ask for my pay in wool. That worked fine until I wanted to pay for a loaf of bread and the woman at the bakery didn’t want a hat.”
+**Clara Penn** “I used to take my pay in wool. These days I only take as much as I need for knitting.”
 
-**Player** “Do you knit with the wool?”
+**Player** “What do you knit?”
 
-**Clara Penn** “Oh yes. I’ve got three nephews. If I stop knitting they’re going to think they’ve done something wrong.”
+**Clara Penn** “Mostly hats for my three nephews. They spend a lot of time outdoors.”
 
 *At the Golden Fleece, independent of Clara’s exchange.*
 
-**Golden Fleece Innkeeper** “I’ve got room at the table. If you see wool in your soup, give me a shout and I’ll bring you a clean bowl. I mended the cook’s coat over that pot last winter and he’s told everybody about it.”
+**Golden Fleece Innkeeper** “There’s room at the table. I’m just finishing a repair on the cook’s coat, then I can take your order.”
 
-**Player** “What’s on today?” *Open food service.* / **Player** “Is the cook still wearing it?”
+**Player** “What’s on the menu?” *Open food service.* / **Player** “Do you do much sewing?”
 
-**Golden Fleece Innkeeper** “Ask him to turn around. I stitched his initials inside, in case he gets cold somewhere and starts claiming it’s somebody else’s.”
+**Golden Fleece Innkeeper** “Whenever I have time. I’ve just sewn his initials inside the coat so he can tell which one’s his.”
 
 ### V-03D — Bring in the fell flock
 
 *Wool Market and Guildhall. Tessaly Roe offers the job. Abbot Fenwright runs fell-flock.*
 
-**Tessaly Roe** “I keep a flock on the fell. One of the ewes has hurt her leg and her lambs are out in the wind. The abbot has a pen for her and clean cloth. I’ve been up the slope twice and I can’t split myself in half. Could you give him a hand?”
+**Tessaly Roe** “I’m Tessaly. One of my sheep has hurt her leg, and her lambs are still out on the hillside in the wind. I need someone to help the abbot look after them. Can you spare a little time?”
 
-**Player** “I’ll go.” / **Player** “I’ll have to leave it today.”
+**Player** “I’ll go.” / **Player** “I can’t today.”
 
 *Accept or resume with Tessaly.*
 
-**Tessaly Roe** “Find Abbot Fenwright at the Guildhall. He knows her, the old ewe. He feeds her windfall apples when he thinks I can’t see.”
+**Tessaly Roe** “You’ll find Abbot Fenwright at the Guildhall. He knows the ewe well. He’s been feeding her apples for years.”
 
 *Defer.*
 
-**Tessaly Roe** “All right. If you’re headed up the slope, shut the gate after you.”
+**Tessaly Roe** “All right. Please shut the gate behind you if you go up the hill.”
 
 *Worker menu.*
 
-**Abbot Fenwright** “She’s in the pen. You can help me wrap and splint the leg, or go up and walk the lambs toward the gate while I stay here. If the lambs hear her, the last few steps will take care of themselves.”
+**Abbot Fenwright** “I’ve got the ewe in the pen. You can help me put a splint on her leg or bring the lambs down from the hill. They’ll come closer if they can hear her.”
 
-**Player** “I’ll help set the splint.” *ewe.* / **Player** “I’ll go for the lambs.” *lambs.*
+**Player** “I’ll help with the splint.” *ewe.* / **Player** “I’ll bring the lambs in.” *lambs.*
 
 *Ewe failure. The wrap slips when the ewe shifts.*
 
-**Abbot Fenwright** “Give her a moment to settle. If I hold the cloth until you’ve got both hands free, it’ll be easier.”
+**Abbot Fenwright** “She’s pulling away. Give her a moment to settle. I’ll hold the cloth for you.”
 
 *Ewe success. The ewe finds her feet with the padded splint in place.*
 
-**Abbot Fenwright** “There we are. I’ll stay until she lies down. Tell Tessaly the leg’s supported and the other shepherds can finish bringing the lambs in.”
+**Abbot Fenwright** “The splint’s in place. Tell Tessaly I’ll stay with the ewe while the other shepherds bring in the lambs.”
 
 *Lambs failure. The lambs bunch and then run uphill.*
 
-**Abbot Fenwright** “They can see us moving up here. Let’s step back and give them time to hear her again.”
+**Abbot Fenwright** “We’re scaring the lambs. Let’s step back so they can hear their mother.”
 
 *Lambs success. The lambs trot through the gate toward the ewe.*
 
-**Abbot Fenwright** “Close it behind the last one, please. Good. Keep the lambs together while I see to her leg, then tell Tessaly they’ve all come in.”
+**Abbot Fenwright** “That’s the last one. Could you close the gate? I’ll see to the ewe’s leg while you tell Tessaly the lambs are safe.”
 
 *Retry menu.*
 
-**Abbot Fenwright** “She’s resting against the fence. The wind’s the same up there. Do you want to work here or go round the lambs?”
+**Abbot Fenwright** “The ewe’s resting by the fence. Do you want to help me with her leg or go up the hill for the lambs?”
 
 *Report and claim. Ewe.*
 
-**Tessaly Roe** “I saw her stand. I’ve got somebody bringing the lambs down to her now. Take this for the time you spent with her.”
+**Tessaly Roe** “I saw her stand up. I’ve asked one of the other shepherds to bring the lambs down. Thank you for helping her.”
 
 *Report and claim. Lambs.*
 
-**Tessaly Roe** “One of those lambs has missed me since birth and it’s the first time I’m grateful. I’ll finish up with the abbot. Here’s your pay.”
+**Tessaly Roe** “I saw the last lamb come through the gate. I’ll help the abbot with their mother now. Thank you.”
 
 *Completed return or neutral report where success is known.*
 
-**Tessaly Roe** “She’s got water and feed within reach. I can shut the gate with my elbow. I’d sit with her longer, but she keeps falling asleep on me.”
+**Tessaly Roe** “She’s resting now. I’ve put her food and water close by so she can stay off that leg.”
 
 ## Four Fords
 
-### V-04A — The second name on the board
+### V-04A — Keeping track of river crossings
 
 *At the monastery, Brother Mikel reads a chalk board from left to right. Corwin Dale checks the river crew names.*
 
-**Brother Mikel** “If the same wagon goes across in the morning and comes back in the afternoon, we need both entries. If Corwin helps it both times, I keep one place for him at supper.”
+**Brother Mikel** “I’m showing Corwin how I record river crossings. This wagon crossed in the morning and came back in the afternoon, so I wrote it down twice.”
 
-**Corwin Dale** “I’m only on here because you asked who was at the ford. You didn’t ask who crossed. Ask me that and you get a different board.”
+**Corwin Dale** “I helped that driver on both trips, but I stayed on this side of the river. That’s why I’m on the crew list and you won’t see my name on the crossing list.”
 
-**Player** “What made you start teaching with a crossing board?”
+**Player** “Why do you use those lists in your lessons?”
 
-**Brother Mikel** “Years of trying to teach people to join tables without giving them anything they could point at. If you pick the wagons and leave the crew off your result, we can still go and ask the crew what they did. I’d like us to remember to ask.”
+**Brother Mikel** “I used to have trouble teaching people how to combine two tables. It’s easier when they know the drivers and the crew. They can check their results by asking who helped with each wagon.”
 
-**Player** “Do the wagon drivers eat here too?”
+**Player** “Do the drivers eat here too?”
 
-**Corwin Dale** “If they want. Bly never sits down long enough. I put hers in a covered dish or she forgets it and tries to buy another supper on the road.”
+**Corwin Dale** “They’re welcome to. I usually save a plate for Bly because she’s out working through supper.”
 
 *Private main conversation after a letter addressed to the monastery reaches Mikel.*
 
-**Brother Mikel** “I know which pupil you are from the letter Odalys sent. I’m free to study with you like anybody else in the room. If you want to talk about her letter, we can do it by the door after supper.”
+**Brother Mikel** “I read Odalys’s letter. I’m happy to study with you here. If you want to talk about what she wrote, we can meet in private after supper.”
 
-**Player** “I just want to study for now.”
+**Player** “I’d just like to study for now.”
 
-**Brother Mikel** “Good. We’re checking names from the crossing board. You can use mine as a sample if you need one.”
+**Brother Mikel** “Of course. We’re checking the names on the crossing list. Try looking for mine.”
 
 *If the player hasn’t had the first exchange, use the sample line with the board visible and no claim that a previous lesson took place.*
 
@@ -450,632 +450,636 @@ Pilgrimage manuscript. [Main story](MAIN.md) owns private plot beats and persona
 
 *Talk to Bly Hobb outside Carters’ Rest when not choosing town work.*
 
-**Bly Hobb** “Move your feet, please. Thank you. I’m Bly. I’ve been having the same argument with the ducks since dawn, so you’ll have to give me a minute to sound pleased.”
+**Bly Hobb** “Could you step back a bit? There’s a wagon coming through. Thanks. I’m Bly, the wagonmaster.”
 
-**Player** “I’m only passing through.”
+**Player** “I’m just passing through.”
 
-**Bly Hobb** “Then you can use the bridge. People tell me they want the picturesque way until they’ve got a wheel below water.”
+**Bly Hobb** “I’d take the bridge if I were you. The water’s deeper than it looks.”
 
-**Player** “I’ve got time to watch the meeting.” *Offer when preparing for the next meeting.*
+**Player** “I’m planning to watch the tournament.” *Offer when preparing for the next meeting.*
 
-**Bly Hobb** “Good. I’ll be there as soon as the last cart’s across. They’ve been asking me to make a list of wagons for the day. I can tell them which wagons were late if they ask a question I can answer.”
+**Bly Hobb** “I’ll be there as soon as the last cart’s across. I still have to write down which wagons came through today.”
 
 *After Bly has been publicly told that the main character earned this town’s mark.*
 
-**Bly Hobb** “Your name reached Carters’ Rest before you did. Somebody walked straight through my door to tell me you’d won and just stood there with wet boots on the boards. You can come in too. Wipe your feet.”
+**Bly Hobb** “Congratulations! One of the drivers came straight to Carters’ Rest to tell me you’d won.”
 
 *Ordinary repeat during rain.*
 
-**Bly Hobb** “Stay under the overhang while that passes if you like. The ducks are taking turns in the road again. I think they like watching us try to get around.”
+**Bly Hobb** “You can wait under the roof here until the rain lets up. The road gets slippery when it’s this wet.”
 
 ### V-04C — The way to Cinderwick
 
 *At the Cinderwick ferry’s Four Fords landing, use the line while the crossing is available.*
 
-**Ferry Hand** “Cinderwick is the other end of this crossing. It’s the only place I go with people aboard, which makes it a very short conversation when someone asks for the capital.”
+**Ferry Hand** “This ferry goes straight to Cinderwick. Is that where you’re headed?”
 
-**Player** “I’d like to cross.” *Open the ferry service.* / **Player** “I’ll come back.”
+**Player** “I’d like to cross.” *Open the ferry service.* / **Player** “I’ll come back later.”
 
-**Ferry Hand** “All right. Step clear of the landing so I can bring the boat in.”
+**Ferry Hand** “All right. Could you step back a little so I can bring the boat in?”
 
 *At the Waystone when no seasonal or personal subject applies.*
 
-**Waystone Innkeeper** “Come and sit down before the drivers get in. They spend the whole journey together and still save every story for the second they open my door.”
+**Waystone Innkeeper** “You’re just in time for a quiet meal. It gets busy in here when the drivers come in.”
 
-**Player** “Let me see what there’s to eat.” *Open food service.*
+**Player** “Could I see the menu?” *Open food service.*
 
 ### V-04D — Open the wagon crossing
 
 *Carters’ Rest, both contacts. Bly Hobb offers the job. Corwin Dale runs wagon-crossing.*
 
-**Bly Hobb** “There’s a wagon at the crossing with a broken wheel pin. The horses are out of the water and the next driver’s asking if he can go round. I’d rather have one thing to pull out of that ford. Will you help Corwin?”
+**Bly Hobb** “A wagon’s stuck in the river. The pin that holds one of the wheels on broke. We got the horses out, but I need to get the wagon clear before anyone else can cross. Can you help Corwin?”
 
-**Player** “Where can I find him?” / **Player** “I’ll have to pass.”
+**Player** “Where can I find him?” / **Player** “I can’t right now.”
 
 *Accept or return while accepted.*
 
-**Bly Hobb** “Corwin Dale, here at Carters’ Rest. He’s got a spare pin. Ask him where you’ll be useful.”
+**Bly Hobb** “Corwin Dale’s here at Carters’ Rest. He has a spare pin and can show you what needs doing.”
 
 *Defer.*
 
-**Bly Hobb** “All right. Leave the ford clear if you’re walking across.”
+**Bly Hobb** “All right. Please keep clear of the crossing until we get the wagon out.”
 
 *Worker menu.*
 
-**Corwin Dale** “Bly’s got another team ready to pull. I can hold the wheel for you to fit the pin, or you can stand where you can see the current and call for the team to stop or pull while I keep the wheel straight.”
+**Corwin Dale** “Bly’s got another team of horses ready. I can hold the wheel while you put the spare pin in. Or you can watch the water and tell the driver when to stop and when to pull. I’ll keep the wheel straight.”
 
-**Player** “I’ll fit the spare pin.” *pin.* / **Player** “I’ll keep watch in the ford.” *guard.*
+**Player** “I’ll fit the spare pin.” *pin.* / **Player** “I’ll watch the water and guide the driver.” *guard.*
 
 *Pin failure. The wheel turns and the pin shifts.*
 
-**Corwin Dale** “Wait a second. It’s worked loose. We can set the weight down again and see what’s in the way.”
+**Corwin Dale** “Let’s lower the wagon and see what’s keeping the pin from locking into place.”
 
 *Pin success. The wheel turns smoothly and the wagon reaches the bank.*
 
-**Corwin Dale** “She’s rolling. I’ll have the driver check it again on dry ground. Tell Bly she can clear the next wagon.”
+**Corwin Dale** “The wheel’s turning again. I’ll have the driver check it on dry ground. Tell Bly she can let the next wagon through.”
 
 *Guard failure. Your footing slips and the team stops under tension.*
 
-**Corwin Dale** “Hold there. We can take the weight off while you get back to the dry stones. We’re in no hurry to get hurt.”
+**Corwin Dale** “Stop there. Let’s get you back onto the dry stones before we try again.”
 
 *Guard success. The team hears your call and pulls the wagon onto dry ground.*
 
-**Corwin Dale** “You called the stop in time. That last rock would’ve taken the axle. Tell Bly it’s clear while I see about getting this wheel mended.”
+**Corwin Dale** “You stopped the driver just in time. That rock could’ve broken the axle. Tell Bly the crossing’s clear. I’ll get the wheel fixed.”
 
 *Retry menu.*
 
-**Corwin Dale** “You can take the pin or stay where the team can see you. I can do either end from here.”
+**Corwin Dale** “We can try again. Would you rather fit the pin or guide the driver?”
 
 *Report and claim. Pin.*
 
-**Bly Hobb** “That driver wanted to set off at once. I made him get down and look at what you did so he could tell me if it moved. He’d never seen his own pin. Here’s your pay.”
+**Bly Hobb** “I had the driver check the new pin before he left. It’s holding well. Thanks for getting him back on the road.”
 
 *Report and claim. Guard.*
 
-**Bly Hobb** “The ford is open and they’ve got the wagon out of everybody’s way. I can send the team back for a dry feed. I owe you this.”
+**Bly Hobb** “We’ve got the wagon out of the way, and I can let the horses rest. Thanks for guiding them across.”
 
 *Completed return or neutral report where success is known.*
 
-**Bly Hobb** “That wagon came out in one piece. Never mind the driver. He knows now what sound to listen for.”
+**Bly Hobb** “The wagon made it across in one piece. Thanks for helping us get the ford open again.”
 
 
-### V-04E — Something to put away
+### V-04E — Storage space
 
 *Talk to Edith Ford at her architect’s office in autumn. She stands on a sheet of paper that has come loose.*
 
-**Edith Ford** “Could you catch that corner with your foot? Thanks. My mother would have me drawing every plan with a place to put apples. She says people don’t know they need one until the first basket comes in.”
+**Edith Ford** “Can you hold that corner down with your foot? Thanks. I’m drawing plans for a house. Every autumn my mother reminds me to leave space for the apple baskets.”
 
-**Player** “Did you give her one at her house?”
+**Player** “Did you do that for her house?”
 
-**Edith Ford** “Two. She’s filled the second with blankets for people who come over in the rain. I’ve got room to draw a third, but I think she’s beginning to suspect I know what she’s doing.”
+**Edith Ford** “I put in two cupboards. She keeps apples in one and dry blankets in the other for anyone who gets caught in the rain.”
 
 *Other seasons, including a first visit.*
 
-**Edith Ford** “I’m Edith. I draw plans here by the lake. I’ve got a rack of them if you want to see what can go on a piece of ground.”
+**Edith Ford** “I’m Edith. I design houses here by the lake. Would you like to see some plans?”
 
 **Player** “Show me the plans.” *Open house blueprints.* / **Player** “I’ll leave you to it.”
 
-**Edith Ford** “All right. If the wind picks up, please shut the door behind you.”
+**Edith Ford** “All right. Could you close the door behind you? The wind blows my papers around.”
 
 ## Cinderwick
 
-### V-05A — The water after the bell
+### V-05A — Washing up after work
 
 *Talk to Sister Vela at the monastery. Sefa Lund is rinsing soot off her hands.*
 
-**Sister Vela** “Wait until she’s done if you want to wash. I can put more water out. Sefa thinks I’m going to tell her she ought to wash before she’s heard the evening bell.”
+**Sister Vela** “I’ll put out some more water so you can wash up when Sefa’s finished. She’s just come from the forge.”
 
-**Sefa Lund** “I come straight from the forge. If you want me on time, you get what I’ve brought in with me.”
+**Sefa Lund** “I barely have time to get here before the evening bell. Sometimes I’m still covered in soot when it rings.”
 
-**Sister Vela** “I do want you on time. My father worked a furnace for twenty years and I know how hard it was to get him to put his tools down when his hands were still warm. So leave the cloth over the rail when you’re done and come sit beside me.”
+**Sister Vela** “My father worked at a furnace for twenty years. I know how hard it is to finish on time. Hang the cloth on the rail when you’re done and come sit with me.”
 
 **Player** “What happens when the bell rings?”
 
-**Sister Vela** “When we’ve got quiet enough to hear it, we say what we brought with us. Sefa can say soot if that’s what she wants. I’ll say I woke up rehearsing an argument and only just stopped.”
+**Sister Vela** “We sit quietly for a bit. Then we each talk about what’s on our minds. I’ve been thinking all day about what to say to someone I’m upset with.”
 
 **Player** “Do visitors have to speak?”
 
-**Sefa Lund** “You can shake your head. Brannoch once just held up his cup because he’d burnt his tongue. We were all grateful.”
+**Sefa Lund** “No, you can just shake your head when it’s your turn. I do that sometimes.”
 
 *Return after the washing conversation.*
 
-**Sefa Lund** “I’m coming in with clean hands today. It feels like I’ve forgotten something. If I go back to check, I’ll be late.”
+**Sefa Lund** “I had time to wash up at the forge today. It’s nice to get here early for once.”
 
-### V-05B — The other end of the bench
+### V-05B — Ysolt’s workbench
 
 *Talk to Ysolt Karn from outside the chalk line, away from the job menu.*
 
-**Ysolt Karn** “See the little stool? It’s for a girl who can’t reach my bench. People kept bringing her a finished buckle to try and showing her where it rubbed after she put it on. We’ll see how they do when she can lay it out herself.”
+**Ysolt Karn** “I made that little stool for a girl who can’t reach my workbench. We’ve tried several buckles and they all rub when she wears them. I want to let her make one that fits.”
 
 **Player** “Did you have a stool when you were learning?”
 
-**Ysolt Karn** “A rivet keg. I stood on it the wrong way up and put my foot through the bottom. The smith took the keg off me before he asked if I was hurt. I remember both parts.”
+**Ysolt Karn** “I used to stand on a barrel until my foot went through the bottom. That’s why I made sure this stool was sturdy.”
 
 *Talk to Ness Corrigan at the training hall between activities.*
 
-**Ness Corrigan** “I’ve got a piece of linen for Hedd, who used to tell me to sit down before I started teaching somebody. I thought he meant I should calm down. Turns out he couldn’t hear me if I kept moving about the room.”
+**Ness Corrigan** “I sewed Hedd’s name inside my sleeve. He taught me to sit down with my students. He had trouble hearing me when I walked around the room.”
 
 **Player** “Can I see it?”
 
-**Ness Corrigan** “Hang on while I turn it round. He’s been spelled wrong for six years and you’re the first person I’ve let see it.”
+**Ness Corrigan** “Of course. Let me turn my sleeve inside out. It’s been six years and I still haven’t fixed the spelling of his name.”
 
 ### V-05C — Ash at the door
 
 *At the Crucible food service.*
 
-**Crucible Innkeeper** “If you’ve just come off shift, the bowl by the door is for ash. I used to put a brush there, but people took it for the cook’s and brushed the bread with it.”
+**Crucible Innkeeper** “Please shake the ash off your clothes into the bowl by the door. Then you’re welcome to sit anywhere.”
 
-**Player** “Let me see the food.” *Open food service.* / **Player** “How long did that go on?”
+**Player** “Could I see the menu?” *Open food service.* / **Player** “Does a lot of ash get in here?”
 
-**Crucible Innkeeper** “Until I found I’d been paying the baker for black pepper.”
+**Crucible Innkeeper** “It does, especially after a shift at the forge. We try to keep it out of the kitchen.”
 
 *In ash weather, Kit Spindle speaks from shelter by the forge yard.*
 
-**Kit Spindle** “I leave my good coat here at the start of the day and wear the grey one outside. If you can tell them apart at closing, you’re doing better than me.”
+**Kit Spindle** “I keep my good coat inside on days like this. The ash is hard to wash out.”
 
 *At the same contact in clear weather on an announced meeting day before the bouts.*
 
-**Kit Spindle** “I’m taking the dust sheet off the spectator rail when they open the ground. I’ve written 'wrong side’ across the dusty side. Somebody’s still going to put it on the clean bench.”
+**Kit Spindle** “I’ll take the cover off the rail when the gates open. I’ve marked the dusty side so I can fold it in and keep the seats clean.”
 
 *Neutral.*
 
-**Kit Spindle** “You’ll find somebody on the yard if you need to ask which shop does what. I wouldn’t put your pack down until you’ve seen where they set the hot iron.”
+**Kit Spindle** “If you need directions, ask someone in the yard. Watch where you set your pack down. They put hot iron on the benches.”
 
 ### V-05D — Make the forge hoist safe
 
 *Guildhall and Copper Assay House. Sefa Lund offers the job. Ysolt Karn runs forge-hoist.*
 
-**Sefa Lund** “I’m Sefa. We had the hoist brake slip this morning. Ysolt’s lowered the load and set the empty hook over blocks, but she wants somebody at the testing station with her before she lifts it. Could you help?”
+**Sefa Lund** “I’m Sefa. The brake on our hoist slipped this morning. Ysolt lowered the load and set the empty hook down on blocks. She needs someone to help her test the hoist. Can you help?”
 
-**Player** “I can help with the test.” / **Player** “I’m busy just now.”
+**Player** “I’ll help with the test.” / **Player** “I’m busy right now.”
 
 *Accept or resume with Sefa.*
 
-**Sefa Lund** “She’s at the Copper Assay House. Stay on the near side of the chalk until she tells you where to stand.”
+**Sefa Lund** “Thanks. Ysolt’s at the Copper Assay House. Stay behind the chalk line until she tells you where to stand.”
 
 *Defer.*
 
-**Sefa Lund** “Right. I’ll leave the hoist tag up so nobody tries to use it.”
+**Sefa Lund** “All right. I’ll leave the warning sign up so nobody uses the hoist.”
 
 *Worker menu.*
 
-**Ysolt Karn** “See the empty hook? It stays that way for every test. I can have you fit the fresh brake while I run the test lever, or fit it myself while you work the cooling station. Keep the flow steady while I move the lever or we’ll have to let it all cool and go again.”
+**Ysolt Karn** “We’ll test the hoist with the hook empty. You can fit the new brake while I work the lever. Or I can fit it and you can keep the water flowing to cool the bearing while I test it.”
 
-**Player** “I’ll fit the new brake.” *brake.* / **Player** “Show me the cooling station.” *cooling.*
+**Player** “I’ll fit the new brake.” *brake.* / **Player** “I’ll keep the water flowing.” *cooling.*
 
 *Brake failure. The empty hook settles onto the blocks.*
 
-**Ysolt Karn** “That slipped. Wait for me to set it down before you put your hands on it.”
+**Ysolt Karn** “Wait until I’ve checked the hook before you touch the brake.”
 
 *Brake success. The new brake stops the hook at Ysolt’s chalk mark.*
 
-**Ysolt Karn** “It’s holding. Good. I’ll bring it down before anybody comes past the line. Tell Sefa the test is done.”
+**Ysolt Karn** “The brake held. Stay behind the line while I lower the hook, then tell Sefa we’re done.”
 
 *Cooling failure. Steam swells above the cooling station and Ysolt stops the test.*
 
-**Ysolt Karn** “Step back and let that clear. We’ll start again when I can see the lever and you can see the valve.”
+**Ysolt Karn** “Step back. There’s too much steam to see the lever or the valve. Let’s wait until it clears.”
 
 *Cooling success. Water runs steadily along the bearing. Ysolt tests her new brake twice and lowers the hook.*
 
-**Ysolt Karn** “I got a clean test because you held the flow. Tell Sefa she can take the sign off at the next shift.”
+**Ysolt Karn** “You kept the water flowing steadily through the whole test. Tell Sefa it’s safe to use the hoist again next shift.”
 
 *Retry menu.*
 
-**Ysolt Karn** “The hook’s back on the blocks. Pick an end and we’ll give it another run.”
+**Ysolt Karn** “The hook’s back on the blocks. Shall we try again? You can fit the brake or handle the cooling.”
 
 *Report and claim. Brake.*
 
-**Sefa Lund** “Ysolt says the new brake held on the mark. She made me repeat the word 'empty’ before she told me anything else. Here’s your pay.”
+**Sefa Lund** “Ysolt told me the new brake held the hook in place. Thanks for helping her test it.”
 
 *Report and claim. Cooling.*
 
-**Sefa Lund** “The bearing’s cool enough for me to put my hand near it again. Thank you for standing that end. Nobody watches until it steams.”
+**Sefa Lund** “Ysolt says the bearing stayed cool through the whole test. Thanks for taking care of that.”
 
 *Completed return or neutral report where success is known.*
 
-**Sefa Lund** “We can use the hoist again. I picked up a bit of iron by myself this morning and got told off for showing off.”
+**Sefa Lund** “We’re using the hoist again. It makes a big difference when we’re moving heavy iron.”
 
 
-### V-05E — A summer opening
+### V-05E — A door that sticks
 
 *Talk to Sefa at the forge after the day shift in summer, outside the job menu. She is propping a glazed door open.*
 
-**Sefa Lund** “Hold this a second, would you? The door swelled the summer I started. I thought I’d be the one to fix it for good. Ysolt waited until I’d finished planing the edge before she asked what I thought was going to happen in the winter.”
+**Sefa Lund** “Could you hold the door for me? It sticks every summer. My first year here, I shaved some wood off the edge to make it fit.”
 
-**Player** “Did it close?”
+**Player** “Did that work?”
 
-**Sefa Lund** “It closed from as far away as I could push it. We wore our coats for six months.”
+**Sefa Lund** “It did until winter. Then the wood shrank and left a gap big enough to let the cold air in.”
 
-**Player** “Here. Try the wedge under my foot.”
+**Player** “Try the wedge by my foot.”
 
-**Sefa Lund** “There, that’ll do. I’m leaving it here for whoever opens up tomorrow. We can ask a door to do one thing at a time.”
+**Sefa Lund** “That works. I’ll leave it here for whoever opens up tomorrow.”
 
 *Neutral at the forge off shift.*
 
-**Sefa Lund** “Hello, I’m Sefa. I work for Ysolt. If you need her, give her a shout from the doorway. I asked her once while she was holding a tray up and she answered before she put it down. We both jumped when it hit the floor.”
+**Sefa Lund** “I’m Sefa. I work for Ysolt. If you need her, call her from the doorway and give her a moment to put her tools down.”
 
 ## Kell
 
-### V-06A — The unstruck bell
+### V-06A — The supper bell
 
 *In the monastery at dusk, talk to Marrow Pike and Sister Edra by the inner door. He is waiting for the last note of the work bell to die away.*
 
-**Marrow Pike** “I’m Marrow. I’m about to ring for supper. Edra likes to hear the cutters finish first. She says their bell should get to be the last sound for a minute.”
+**Marrow Pike** “I’m Marrow. I ring the supper bell. Edra likes me to wait a minute after the cutters ring theirs at the end of a shift.”
 
-**Sister Edra** “I spent fourteen years going down on that bell. If I wanted to hear another one chasing it I’d have stayed at the tunnel mouth and got somebody to shout.”
+**Sister Edra** “I worked down there for fourteen years. It’s good to hear that bell and have a minute to sit quietly.”
 
-**Player** “What brought you up here?”
+**Player** “Why did you stop working down there?”
 
-**Sister Edra** “The man I took over from kept falling asleep on the bench and having to be woken up to eat. I started giving him my place at supper. One evening I sat down in a different spot, and found I’d been wanting my own chair for years.”
+**Sister Edra** “I used to give up my seat at supper for a cutter who was too tired to stand. One evening I sat down beside him and realized I was just as tired. I wanted to work up here.”
 
-**Player** “Does that mean we’re waiting to eat?”
+**Player** “Are we waiting to eat?”
 
-**Marrow Pike** “A little while. You could put your pack down while she has her minute. It’ll be easier to pick up after you’ve eaten.”
+**Marrow Pike** “Just for a minute. You can leave your pack here and take a seat.”
 
 *Private recognition on receipt of the letter, main only. Marrow waits to be alone with the player.*
 
-**Marrow Pike** “I read the letter from Tallyport. If you’re here for a quiet place to practise, we can use the table where Edra and I mend the lamps.”
+**Marrow Pike** “I read the letter from Tallyport. If you’d like somewhere quiet to practise, we can use the table where Edra and I fix the lamps.”
 
-**Player** “I’m here to look around first.”
+**Player** “I’d like to look around first.”
 
-**Marrow Pike** “Then stop wherever you’ve found something to look at. We’ve got people who can spend all afternoon at one stone.”
+**Marrow Pike** “Take your time. If you want to know more about any of the stones, just ask.”
 
 *Neutral repeat.*
 
-**Marrow Pike** “I did ring early the other evening. I could still hear the work bell under mine. Edra let me finish and told me she used to do the same.”
+**Marrow Pike** “I rang the supper bell a little early the other night. I could still hear the cutters’ bell. Edra told me she used to do that too.”
 
-### V-06B — A light you can cover
+### V-06B — A loose hinge
 
 *Talk to Aurel Dunn at the training hall entrance between activities. A lamp shutter clicks.*
 
-**Aurel Dunn** “Can you hear that close? The hinge is loose. My pupil thought she’d got it to stop sticking, so I asked her to close it with my hand next to it. She heard it before I felt anything.”
+**Aurel Dunn** “Can you hear the door rattle when it closes? The hinge is loose. One of my students noticed it when we were trying to work out why the door kept sticking.”
 
 **Player** “Would you like me to take a look?”
 
-**Aurel Dunn** “Listen to the next one. There. It makes a different sound when the little catch seats. That’s what I can rely on in the dark.”
+**Aurel Dunn** “Yes, please. Try closing it again. Hear that click? That’s how I know the latch has caught.”
 
 *Lorne Vey is on the terrace. Talk during daylight or use Silla’s replacement by the gathering, only when she is present.*
 
-**Lorne Vey** “My family cuts crystal. I used to bring them the nicest pieces in my pockets and they’d try to tell me why I should’ve left them on the bench. These days I bring tea. Nobody’s had notes on the tea.”
+**Lorne Vey** “My family cuts crystal. I used to take pieces home to show them, but they were worried I’d damage them in my pockets. Now I bring them tea while they work.”
 
-**Silla Grey** “Lorne’s started tying the tea cloth in a knot so the cutters can tell which jug he carried. I think he’s hoping they’ll ask him for notes.”
+**Silla Grey** “Lorne ties a knot in the cloth around his jug so the cutters know which one has their tea in it.”
 
 *During rain, at shelter.*
 
-**Silla Grey** “I’d sit this end. Everybody thinks these coats will dry faster if we all sit next to each other. So far we’ve just got two coat sleeves between us and nowhere to put our elbows.”
+**Silla Grey** “There’s room to sit at this end. We’ve spread our coats out to dry at the other end of the bench.”
 
 ### V-06C — Coming off shift
 
 *Talk at the Glowworm.*
 
-**Glowworm Innkeeper** “If you’re coming off shift, you can sit wherever there’s room. If you’re looking for a quiet table, there’s one upstairs. We’ve one man down here who can tell you the whole day’s work by imitating his hammer.”
+**Glowworm Innkeeper** “Sit anywhere you like. The cutters just got off work, so it’s a bit noisy down here. There’s a quiet table upstairs.”
 
-**Player** “I’ll look at the menu.” *Open food service.* / **Player** “Does anybody ask him to stop?”
+**Player** “Can I see the menu?” *Open food service.* / **Player** “Is it always this busy?”
 
-**Glowworm Innkeeper** “We ask him to do the little hammer when it’s late.”
+**Glowworm Innkeeper** “Mostly around the end of a shift. A lot of the cutters come straight here for supper.”
 
 *If Orrin publicly witnessed the named main character bring the Kell mark back to the monastery, outside the job offer.*
 
-**Orrin Dusk** “I was there when you brought the mark in. The deep crew had just gone below and I had to explain to them later why there were people standing all the way to the bottom step. I think I got it right. They had a lot of questions about the step.”
+**Orrin Dusk** “I saw you bring your mark back to the monastery. People were lined up all the way down the steps. The crew who’d gone below wanted to hear all about it.”
 
 *Otherwise, with no job conversation due.*
 
-**Orrin Dusk** “There’s a room at the Archive where I do small repairs. If you hear a hammer, give it a minute before asking me anything. I need to count my blows.”
+**Orrin Dusk** “I do small repairs at the Crystal Archive. If you hear me hammering, could you wait until I finish? I need to count each stroke.”
 
 ### V-06D — Bring relief into the workings
 
 *Crystal Archive, both contacts. Marrow Pike offers the job. Orrin Dusk runs deep-lamp.*
 
-**Marrow Pike** “One of our cutters has stayed down past her relief. Orrin can take her place. I’ve got a spare lamp for his way down, but its shutter catches halfway. Would you help him get ready or go down beside him?”
+**Marrow Pike** “One of our crystal cutters is still underground. Her shift ended a while ago. Orrin can take over, but the shutter on our spare lamp is stuck. Could you help him fix it or go down with him?”
 
-**Player** “Yes. I’ll talk to Orrin.” / **Player** “I can’t go just now.”
+**Player** “I’ll talk to Orrin.” / **Player** “I can’t go right now.”
 
 *Accept or return while accepted.*
 
-**Marrow Pike** “Orrin Dusk is here at the Crystal Archive. He’s got the lamp on the bench.”
+**Marrow Pike** “Orrin Dusk’s here at the Crystal Archive. He’s got the lamp on his workbench.”
 
 *Defer.*
 
-**Marrow Pike** “Then please leave the bench clear for him. I’ll set a bowl out for when she gets back.”
+**Marrow Pike** “All right. Please leave the bench clear for Orrin. I’ll save her some supper.”
 
 *Worker menu.*
 
-**Orrin Dusk** “I’ve got my own light and a spare that’s no good as it stands. You can fix the spare here and I’ll take both lights down. Or you can come with me on the one good lamp and guide her on the way up.”
+**Orrin Dusk** “I’ve got one good lamp. If you can fix the spare, I’ll take both lamps down and give her one to come back up. Or we can go down together and you can walk her back.”
 
-**Player** “Let me free the shutter.” *repair.* / **Player** “I’ll go down with you.” *relief.*
+**Player** “I’ll fix the shutter.” *repair.* / **Player** “I’ll go down with you.” *relief.*
 
 *Repair failure. The flame gutters when the shutter catches.*
 
-**Orrin Dusk** “Put it on the bench and let it cool. Did you feel it stick before you saw it move? It’s doing the same thing every time.”
+**Orrin Dusk** “The shutter’s still sticking halfway. Let’s put the lamp down and give it time to cool.”
 
 *Repair success. The shutter moves freely and the flame holds.*
 
-**Orrin Dusk** “That stays open where I put it. I’ll take it down and send her back up. Tell Marrow he can put the kettle on.”
+**Orrin Dusk** “I’ll take the lamp down to her. Let Marrow know she’ll be up soon.”
 
 *Relief failure. Loose stones shift underfoot. Orrin takes the light back to the last bend.*
 
-**Orrin Dusk** “Put your feet where I stopped. We can go together from here when you’ve got your breath.”
+**Orrin Dusk** “Stop here and catch your breath. We’ll go on together when you’re ready.”
 
 *Relief success. At the bottom, Orrin takes the shift and you walk the cutter back to the entrance.*
 
-**Orrin Dusk** “Let her carry the light once you reach the bend. She’ll know the way home from there. Tell Marrow we’re both where we’re supposed to be.”
+**Orrin Dusk** “Thanks for walking her back up. Let Marrow know I’ve taken over her shift.”
 
 *Retry menu.*
 
-**Orrin Dusk** “The bench is clear if you want the lamp again. Or we can make it down together.”
+**Orrin Dusk** “Do you want to try fixing the lamp again? We can also go down together.”
 
 *Report and claim. Repair.*
 
-**Marrow Pike** “She came up with her hand on the lamp shutter. She showed me how smooth it was before she sat down. I’ve saved you the pay here.”
+**Marrow Pike** “She showed me how smoothly the shutter opens now. Thanks for fixing the lamp.”
 
 *Report and claim. Relief.*
 
-**Marrow Pike** “Thank you for walking her back. She asked after your legs before she’d even sat down herself. There’s your pay.”
+**Marrow Pike** “Thanks for walking her back. She asked me to make sure you were all right after that climb.”
 
 *Completed return or neutral report where success is known.*
 
-**Marrow Pike** “The cutter’s had her supper. She asked to put her own name down for relief next week, so our Orrin might get a hot meal for once.”
+**Marrow Pike** “She’s had her supper and offered to cover a shift next week so Orrin can come up early.”
 
 ## Highwatch
 
-### V-07A — A place beside everybody
+### V-07A — Drying the mittens
 
-*Talk to Brother Tern as he unrolls a long runner in the monastery passage. Britta Lund has a basket of thawing mittens.*
+*Talk to Brother Tern as he rolls up a wet rug in the monastery passage. Britta Lund has a basket of thawing mittens.*
 
-**Brother Tern** “I’ll dry the runner if you can get it off me. The tower watch comes in with wet feet, then the cooks come along and ask why nobody told them somebody was drying the floor.”
+**Brother Tern** “The watch came in with wet boots and soaked the rug. Could you help me carry it out to dry? I’d like to get it off the floor before the cooks come through.”
 
-**Britta Lund** “Here. Give me the other end. You spend too long doing things by yourself and start to think they’re all a long job.”
+**Britta Lund** “Of course. Give me the other end, Brother. I’ll help you hang it up.”
 
-**Player** “What can I take?”
+**Player** “What can I carry?”
 
-**Britta Lund** “The basket. If a mitten drips down your leg, put that end out over the floor. I’ll come to the door with you.”
+**Britta Lund** “Could you take that basket of wet mittens? I’ll get the door for you.”
 
 **Player** “Whose mittens are they?”
 
-**Brother Tern** “Most of them belong to people who’ve got two hands and one dry mitten. I don’t put names on the shelf anymore. I was very proud of the list until Britta showed me three gloves we’d put out for people who’d gone down the mountain.”
+**Brother Tern** “They’re for anyone on watch who needs a dry pair. We used to label them, but people kept leaving them behind when they went back down the mountain.”
 
 *Britta takes the basket at the door. The exchange ends there.*
 
 *Neutral return.*
 
-**Brother Tern** “I’ve left the runner where it’s meant to go. If you see Britta, tell her I did remember the floor, and ask her where she put my mittens.”
+**Brother Tern** “The rug’s dry and back in place. If you see Britta, could you ask her where she put my mittens?”
 
-### V-07B — A bench for a sister
+### V-07B — Bren’s lantern
 
 *Talk to Calla Vane at the Watch Lodge outside the job menu. She turns the edge of her sleeve back.*
 
-**Calla Vane** “That says Bren. People always say their sister taught them everything. Mine taught me why to turn the lantern inward before I open a door. We spent a whole night relighting hers because she wanted me to learn it before she told me.”
+**Calla Vane** “I’ve got my sister Bren’s name sewn inside my sleeve. On my first night at the tower, the wind kept blowing my lantern out. She showed me how to shield the flame before I opened the door.”
 
-**Player** “Are you going to the meeting?”
+**Player** “Are you going to the tournament?”
 
-**Calla Vane** “If I’m off the tower. When I get a seat, I try to take the end, so I can get up before anyone has to squeeze their knees in.”
+**Calla Vane** “If I’m off duty. I usually sit at the end of a row so I can get back to the tower quickly if they need me.”
 
 *On public report of the active main character earning Highwatch’s mark, after a gap since the last visit.*
 
-**Calla Vane** “We heard your name up at the watch. You might get a greeting from people you haven’t met. I told the crew to give you a chance to say hello first.”
+**Calla Vane** “We heard about your win up at the tower. Some of the crew would love to meet you.”
 
 *Ordinary return, including an early visit.*
 
-**Calla Vane** “Have you got your breath yet? Stop before you try to answer. I see people come up that stair every day and half of them insist they’re fine before they sit down.”
+**Calla Vane** “Take a minute to catch your breath. It’s a long climb up those steps. Would you like to sit down?”
 
 ### V-07C — The warmest chair
 
 *Talk at the Warm Hearth.*
 
-**Warm Hearth Innkeeper** “The warmest seat goes to whoever’s been out longest. There’s a watchman telling me he’s been outside since yesterday. He’s had his lunch beside my fire twice.”
+**Warm Hearth Innkeeper** “If you’ve been outside in the cold all day, there’s a spot for you by the fire. Can I get you anything?”
 
-**Player** “Can I see what’s cooking?” *Open food service.* / **Player** “I’m just warming up.”
+**Player** “Can I see the menu?” *Open food service.* / **Player** “I just came in to warm up.”
 
-**Warm Hearth Innkeeper** “Stay as long as you like. Hang the coat up while you’re in. The people who dry their coats on their own shoulders end up back here before dark.”
+**Warm Hearth Innkeeper** “Stay as long as you like. You can hang your coat up to dry while you’re here.”
 
 *During snowfall, Ivo Strand outside the inn.*
 
-**Ivo Strand** “We’ve had this much snow on a day when I wore my best shoes to town. I wear the other ones now and stay indoors when I want to look good.”
+**Ivo Strand** “I ruined a good pair of shoes in snow like this once. I’m glad I wore my boots today.”
 
 *Dry winter or ordinary cold weather, when there is no snowfall.*
 
-**Ivo Strand** “I pulled my boots up against the fire once and left the soles at the inn. The keeper saw me go out and then I heard him shout that I’d forgotten something.”
+**Ivo Strand** “Leave a little space between your boots and the fire. I ruined the soles of mine drying them too close.”
 
 ### V-07D — Relieve the tower watch
 
 *Watch Lodge, both contacts. Calla Vane offers the job. The Watch runner runs tower-watch.*
 
-**Calla Vane** “I’m Calla. The upper watch are coming down, and the shelter needs a lit lantern before dark. I’ve got a runner here and two things to put in order. Will you take one of them?”
+**Calla Vane** “I’m Calla. We need to get the upper watch down safely and take a lit lantern up to the shelter before dark. I’ve only got one runner. Could you help?”
 
-**Player** “Yes. I can help.” / **Player** “I’ll leave it with you.”
+**Player** “Yes, I can help.” / **Player** “I can’t right now.”
 
 *Accept or return while accepted.*
 
-**Calla Vane** “Talk to the runner here at the Watch Lodge. If you go up, use the rail where the steps turn. The wind gets under your arm there.”
+**Calla Vane** “Thanks. Talk to the runner here at the Watch Lodge. If you go up, hold on to the rail where the steps turn. The wind’s strong there.”
 
 *Defer.*
 
-**Calla Vane** “All right. Give the watch room if you meet them on the stair.”
+**Calla Vane** “All right. Please give the watch some room if you meet them on the stairs.”
 
 *Worker menu.*
 
-**Watch runner** “I can take whichever end you don’t want. The lamp’s got a hood and the last stair will try to blow it right out anyway. Or you can go down with the watch. They’ve been standing all day and they won’t tell you when their legs are tired.”
+**Watch runner** “You can take the lantern up to the shelter or help the watch down the stairs. I’ll do the other job. There’s a strong wind at the top, and the crew’s tired after a long shift.”
 
 **Player** “I’ll take the lantern up.” *deliver.* / **Player** “I’ll bring the watch down.” *watch.*
 
 *Deliver failure. Wind puts out the lantern on the upper step.*
 
-**Watch runner** “Come back under the wall while I light it. We’ll go again when we can get the hood round the flame.”
+**Watch runner** “Come back behind the wall so I can light the lantern again. We’ll adjust the cover to keep the wind out.”
 
 *Deliver success. The lamp is still burning in the shelter. The runner turns toward the returning watch.*
 
-**Watch runner** “It’s hung where it belongs. I’ll go and see them down. Tell Calla there’s light at the top.”
+**Watch runner** “The lantern’s up. I’ll help the watch down while you let Calla know.”
 
 *Watch failure. A shutter swings across the landing and the watch stop above it.*
 
-**Watch runner** “Steady. I’ll hold everybody back while we clear it. Take the next group only when you’ve got room to turn.”
+**Watch runner** “Let’s get that shutter out of the way. I’ll hold the next group back until the steps are clear.”
 
 *Watch success. The last watcher reaches the lodge. The runner shoulders the lantern.*
 
-**Watch runner** “They’re all in. Tell Calla while I take this up. If I lose my hat, it’s the brown one today.”
+**Watch runner** “Everyone’s inside. Thanks for helping them down. I’ll take the lantern up while you talk to Calla.”
 
 *Retry menu.*
 
-**Watch runner** “The flame’s easy enough to relight. The watch can wait on the wide step. Which end do you want this time?”
+**Watch runner** “We can light the lantern again, and there’s room for the watch to wait on the wide step. Which job would you like?”
 
 *Report and claim. Deliver.*
 
-**Calla Vane** “I can see the shelter light from down here. Thanks for getting it over the top step. Here’s your pay.”
+**Calla Vane** “I can see the light in the shelter from here. Thanks for getting it up there in this wind.”
 
 *Report and claim. Watch.*
 
-**Calla Vane** “The upper watch are getting feeling back in their feet. We’ve got a lantern going up as well. I’m grateful you got them all in.”
+**Calla Vane** “Everyone’s inside warming up, and the runner’s on the way up with the lantern. Thanks for bringing the watch down safely.”
 
 *Completed return or neutral report where success is known.*
 
-**Calla Vane** “Everybody’s where I need them. They asked if they could take turns being on stairs tomorrow. I told them I’ll worry about tomorrow at supper.”
+**Calla Vane** “The watch is back and the lantern’s lit. Thanks again for helping.”
 
 ## Aldermoot
 
-### V-08A — The second reading
+### V-08A — The gate notice
 
 *Talk to Brother Asa in the monastery. Lune Farrow is reading a draft aloud to him.*
 
-**Lune Farrow** “It says the gate will close after the last cart. The last cart will only become the last cart after it’s gone through. So I’ll be out there all night asking for one more.”
+**Lune Farrow** “I’m trying to write a notice for the gate. It says we close after the last cart, but that doesn’t tell the drivers when they need to get here.”
 
-**Brother Asa** “What do you want people to do?”
+**Brother Asa** “What would you like them to do?”
 
-**Lune Farrow** “Come early if they’ve got a cart. I can write a time down. Then I’ll have to ask who holds the gate when my shift ends.”
+**Lune Farrow** “Get here early if they’re bringing a cart. I’ll put the closing time on the notice and check who’ll be at the gate after my shift.”
 
-**Player** “Is it always this quiet in here?”
+**Player** “Why are you reading it out loud?”
 
-**Brother Asa** “We read drafts so we can hear them fail before anyone has to act on them. The noise you heard on the way in was somebody hearing his fail for the first time.”
+**Brother Asa** “We do that with every notice before we put it up. It helps us catch anything that’s unclear.”
 
-**Player** “What if someone misses the time?”
+**Player** “What if someone misses the closing time?”
 
-**Lune Farrow** “I should say who to speak to. Thank you. I was planning on standing there until everyone else had gone home, which I keep forgetting I’m allowed to stop doing.”
+**Lune Farrow** “I’ll add the name of the person they can ask for at the gate. Thanks for pointing that out.”
 
 *Private recognition after Asa receives a letter and identifies the named main character. Offer on a quiet bench with Lune absent.*
 
-**Brother Asa** “Tallyport sent me a letter with your name. If you came in to look at a practice table, have a seat. I can add a blank sheet beside it for anything you want to ask.”
+**Brother Asa** “I got a letter from Tallyport with your name in it. You’re welcome to use the practice table here. I can get you a blank sheet of paper, too.”
 
-**Player** “Why a blank sheet?”
+**Player** “What’s the paper for?”
 
-**Brother Asa** “When I get the question in my own words, I can tell what I still want to know. You can fold it up and keep it when you go.”
+**Brother Asa** “I find it easier to work out what I’m missing when I write my questions down. You can take the paper with you when you leave.”
 
 *Neutral repeat.*
 
-**Brother Asa** “Lune’s done here for the day. I’ve taken my shoes off and I’m waiting for someone to ask me to make a decision before I put them back on.”
+**Brother Asa** “Lune’s gone home for the day. If you need anything before I leave, I’m happy to help.”
 
 ### V-08B — A view from the last row
 
 *Talk to Scrivener Hale Quarto on the public street. He carries a folded seating cloth.*
 
-**Scrivener Hale Quarto** “Hale Quarto. I’m going to look for my brother at the coliseum. We agreed on the last row, so at least I know where to start once I find out which side he meant.”
+**Scrivener Hale Quarto** “I’m Hale Quarto. I’m meeting my brother in the last row at the coliseum. Give me a moment to tie this strip of cloth around my keys.”
 
-**Player** “What’s on the cloth?”
+**Player** “What’s written on it?”
 
-**Scrivener Hale Quarto** “The name of the person who’s got the house keys. I don’t know why he always picks me. He’s very good at finding a seat and I’ll be the one standing up at the end.”
+**Scrivener Hale Quarto** “My name. My brother and I take turns carrying the house keys. This way if I lose them, whoever finds them will know where to bring them.”
 
 *After the grand final, if Hale saw the main character become champion and is back on the street. One recognition, then ordinary encounters.*
 
-**Scrivener Hale Quarto** “My brother saw you take the last bout, and I saw him stand up. He’s been saying he couldn’t see a thing from where I put him. I told him we’d both remember whose fault it was next year.”
+**Scrivener Hale Quarto** “My brother and I saw you win the final. He stood up to cheer when it was over. Congratulations!”
 
-**Player** “Did you find him in the last row?”
+**Player** “Did the two of you sit together?”
 
-**Scrivener Hale Quarto** “He was down two rows before I’d sat down. Left his seat next to mine empty, though. He thought I’d want it when I got back.”
+**Scrivener Hale Quarto** “He moved down a couple of rows so he could see better. He saved the seat next to him for me.”
 
 *Offer that question only if this character heard the earlier first meeting.*
 
 *Neutral when the coliseum is quiet.*
 
-**Scrivener Hale Quarto** “I’m going to sit a minute before I go home. If you’ve been on marble all day, nobody can hear the difference when you sit down. You have to do it for your own feet.”
+**Scrivener Hale Quarto** “I’m going to rest my feet a bit before I head home. I’ve been standing on that marble floor all day.”
 
-### V-08C — A place to leave the ink
+### V-08C — Reading at supper
 
 *At the Blotted Page.*
 
-**Blotted Page Innkeeper** “You can eat with a book open as long as you set the ink on the tray. Somebody once brought back a borrowed book and asked me to say the gravy was here when it arrived.”
+**Blotted Page Innkeeper** “You’re welcome to read while you eat. Please keep your ink on the tray. We’ve had a few accidents with borrowed books.”
 
-**Player** “What’s on for supper?” *Open food service.* / **Player** “Did you?”
+**Player** “What’s for supper?” *Open food service.* / **Player** “What happened to the books?”
 
-**Blotted Page Innkeeper** “I said where I’d been standing when I saw him turn the page. Six months later he still puts his thumb over that corner when he comes in.”
+**Blotted Page Innkeeper** “Someone spilled gravy on a page. We cleaned it up as best we could, but there’s still a stain in the corner.”
 
 *Iona Vale at the architect’s office, independent of the inn.*
 
-**Iona Vale** “I draw the plans. If you’ve come to look at a house, tell me what you want to do when you get through the door. I had a man ask for a big sitting room. What he really wanted was a place to take his boots off without somebody asking him to move.”
+**Iona Vale** “I’m Iona. I draw up house plans. When people tell me what they need space for, I can usually help them find a design that works for them.”
 
-**Player** “I’d like to look at the plans.” *Open the house blueprints service.* / **Player** “I’m only looking round.”
+**Player** “Could I see the plans?” *Open the house blueprints service.* / **Player** “I’m just looking around.”
 
-**Iona Vale** “Then have a look at mine. When it rains I get my best work done with my feet on that little board under the desk.”
+**Iona Vale** “Take your time. You’re welcome to look through the plans on my desk.”
 
 *In rain at her office.*
 
-**Iona Vale** “Let your coat drip on the sill if you’re coming in. I draw the eaves long for a reason. My father used to set his chair out in the rain and wait for the water to reach it.”
+**Iona Vale** “You can leave your coat by the window to dry. I like to extend the roof out over the windows so we can leave them open when it rains.”
 
 ### V-08D — Open a way into the hall
 
 *Guildhall and Council Palace. Lune Farrow offers the job. Petra Voss runs hall-entrance. This is the public hall on an ordinary sitting day.*
 
-**Lune Farrow** “I’m Lune, one of the clerks. The main door to the public hall’s jammed and people are waiting to come inside. I tried lifting it myself and now a corner’s on the floor. Petra knows the hinge. She knows who has the side key too. Would you help her get people in?”
+**Lune Farrow** “I’m Lune, one of the clerks. The main door to the public hall is jammed and there’s a crowd waiting outside. Petra knows how to fix the hinge and she can get the key to the side door. Could you help her get everyone in?”
 
-**Player** “Yes. Where is she?” / **Player** “I have to be somewhere else.”
+**Player** “Yes. Where is she?” / **Player** “I can’t help right now.”
 
 *Accept or return while accepted.*
 
-**Lune Farrow** “Petra Voss is at the Council Palace. I’ll be here making sure everybody knows where they’re supposed to wait.”
+**Lune Farrow** “Petra Voss is at the Council Palace. I’ll stay here and show everyone where to wait.”
 
 *Defer.*
 
-**Lune Farrow** “Right. Can you give the people at the door a little room when you pass?”
+**Lune Farrow** “All right. Please leave a bit of room for the people waiting by the door.”
 
 *Worker menu.*
 
-**Petra Voss** “We can lift the main door and reset the lower hinge. It needs two people to do it without taking weight on the bent side. If you’d rather work with the crowd, I’ll give you the side key. Bring them through in small groups so the steps stay clear.”
+**Petra Voss** “I need someone to help me lift the main door so I can put the bottom hinge back in place. Or you can take the key to the side door and let people in a few at a time so the stairs stay clear.”
 
-**Player** “Let’s reset the hinge.” *hinge.* / **Player** “I’ll bring people through the side door.” *side-door.*
+**Player** “Let’s fix the hinge.” *hinge.* / **Player** “I’ll let people in through the side door.” *side-door.*
 
 *Hinge failure. The lower corner still drags across the floor.*
 
-**Petra Voss** “Set it back on the block. I’ll take the weight closer to the hinge this time. Tell me when you want to lift.”
+**Petra Voss** “The hinge still won’t fit. Set the door back on the block. I’ll move closer to the hinge. Let me know when you’re ready to lift.”
 
 *Hinge success. The door swings back without touching the floor.*
 
-**Petra Voss** “There. I’ll hold it while they come in. Let Lune know she can start getting them seated.”
+**Petra Voss** “The door’s open. I’ll hold it while they come in. Let Lune know she can start showing people to their seats.”
 
 *Side-door failure. Several people step onto the landing at once.*
 
-**Petra Voss** “Wait for the landing to clear. Ask the next group to leave a gap so somebody can go back down if they need to.”
+**Petra Voss** “The landing’s too crowded. Wait for it to clear before you let the next group through.”
 
 *Side-door success. The last visitor comes in through the side door, leaving the landing free.*
 
-**Petra Voss** “That’s all of them. I’ll post someone here for anyone who comes late. Go and tell Lune the hall’s open.”
+**Petra Voss** “That’s everyone. I’ll have someone wait here for late arrivals. Tell Lune the hall’s open.”
 
 *Retry menu.*
 
-**Petra Voss** “The main door’s on its block and I have the side key. We can have another go at either one.”
+**Petra Voss** “The door’s back on the block and I’ve got the side key. Which would you like to try?”
 
 *Report and claim. Hinge.*
 
-**Lune Farrow** “Petra made me open the door myself. It went all the way back. I think I’ll spend some of tomorrow getting the hang of that with nobody waiting. Here’s your pay.”
+**Lune Farrow** “Petra showed me how to open the door without putting any strain on that hinge. Thanks for helping her fix it.”
 
 *Report and claim. Side door.*
 
-**Lune Farrow** “Everyone’s seated. One lady used that door twenty years ago and asked why we hadn’t moved the mat since. I think she means to come to the next sitting. Here’s your pay.”
+**Lune Farrow** “Everyone’s seated. Thanks for taking them through the side door in small groups. It made it much easier to keep the stairs clear.”
 
 *Completed return or neutral report where success is known.*
 
-**Lune Farrow** “Everyone got in. I set a chair by the door afterwards in case the next person has to wait. It’s the one I used to keep beside my desk for my coat.”
+**Lune Farrow** “Everyone got in. I’ve put a chair by the door in case anyone needs a seat while they wait.”
 
 ### V-08E — Thorne’s reading chair
 
 *Ordinary talk with Ilva Thorne outside the Aldermoot public reading room, independent of the pilgrimage and any exploration. She has folded a scrap of paper under a chair leg.*
 
-**Ilva Thorne** “Ilva Thorne. I mind the reading room on the days the clerks are busy. Have a seat if you’re going in. If the chair moves when you lean, take the paper from my table and fold it once more.”
+**Ilva Thorne** “I’m Ilva Thorne. I look after the reading room when the clerks are busy. You’re welcome to sit down. There’s a folded piece of paper under one leg of that chair to keep it steady.”
 
-**Player** “Couldn’t you ask a carpenter to mend it?”
+**Player** “Have you asked a carpenter to fix it?”
 
-**Ilva Thorne** “I have. Twice. He sits down to hear what’s wrong and every time I’ve already put the paper under it. So he sits in a perfectly good chair and thinks I’m asking him to keep me company.”
+**Ilva Thorne** “I have. The paper keeps it steady for now. I’ve asked him to take a look at the other chair too. One of the rails is loose.”
 
-**Player** “Do you mind the company?”
+**Player** “Do you get many visitors here?”
 
-**Ilva Thorne** “No. I go and fetch the other chair while I’ve got him where I want him. That one’s got a loose rail and he’ll do it for me if I let him turn it over.”
+**Ilva Thorne** “A few. I like having company, especially on days when I’m here on my own.”
 
 *Repeat after this conversation.*
 
-**Ilva Thorne** “The chair’s been mended. I’ve put it beside the window. He called it his chair before he left, so I think he’ll be back. If you want it first, take it.”
+**Ilva Thorne** “The carpenter fixed the chair. I’ve put it by the window if you’d like to sit there.”
+
+## Decision log
+
+- 2026-12-25. The planned script revision uses everyday speech for town conversations, requests and replies. Each worker explains both choices. Failure and return lines refer to the work the player actually did. The controls show the payment and the next step.

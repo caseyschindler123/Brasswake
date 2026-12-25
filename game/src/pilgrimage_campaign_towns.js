@@ -114,7 +114,7 @@ const PilgrimageCampaignTowns = (() => {
       ]};
     }
     if (ctx.isMain && actor.publicResult === true && !p.townSeen['public:' + ctx.region]) return {key:'public:' + ctx.region,
-      line:{speaker:name,text:withName('I know that name from the board. Welcome, [name]. Come and sit with us if you’ve a little time.',ctx)},choices:[]};
+      line:{speaker:name,text:withName('Welcome, [name]. I saw your name on the tournament board. Would you like to sit with us?',ctx)},choices:[]};
     return null;
   }
 
@@ -156,7 +156,7 @@ const PilgrimageCampaignTowns = (() => {
     if (!pair) {
       if (!info.resident || ctx.place !== 'monastery') return null;
       return {key:'welcome:' + ctx.region, line:{speaker:name,
-        text:'Have you been in before? The tables are open. If you’re looking for the ring, I can show you the way round.'},
+        text:'Welcome. You can study at any of the free tables, or I can show you where the ring is.'},
         choices:[topic('tables','Tables'),topic('ring','Ring'),topic('leave','I’m just visiting')]};
     }
     const [id, start, end, repeat, partner] = pair;

@@ -138,7 +138,7 @@ const OutdoorEcology = (() => {
   const landLegends = Object.freeze({
     'plant-duskflower': {ground:'b', terrain:'bank', hint:'Look for shaded banks outside Brackwater.', native:true},
     'plant-glassbell': {ground:'w', terrain:'snow', hint:'Search the snowy slopes outside Highwatch.', native:true},
-    'plant-tidemirror': {ground:'c', terrain:'bank', hint:'Land on Pier Skerry and look above the wrack line.', art:'tidemirror'},
+    'plant-tidemirror': {ground:'c', terrain:'bank', hint:'Land on Pier Skerry and look just above the line of seaweed left by the tide.', art:'tidemirror'},
     'plant-lantern-sedge': {ground:'b', terrain:'bank', hint:'Look along the sheltered marsh banks outside Brackwater.', art:'lantern-sedge'},
     'fungus-artists-conk': {ground:'q', terrain:'hollow', hint:'Search the damp ground by the sheltered lake.'},
     'fungus-black-trumpet': {ground:'w', terrain:'snow', hint:'Search the cold ground near the Highwatch lake.'},

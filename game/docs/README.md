@@ -28,7 +28,7 @@ For development, start with the [repository instructions](../../AGENTS.md), then
 - [Creature Animation](CREATURE_ANIMATION.md) covers native render and illustrated motion, contact registration, packing and runtime verification.
 - [Human motion records](character-assets/motion.md) cover the illustrated weapon, casting, defense and dojo actions.
 - [Audio preparation](../../arttools/music/README.md) covers the soundtrack and effects catalog.
-- Use [Writing Style](04_WRITING_STYLE.md) for prose and menus and the [Story Bible](STORY_BIBLE.md) for continuity. [Story Coverage](STORY_COVERAGE.md) records dated editorial review scope. [The game writing guide](../STYLE.md) mirrors the writing master.
+- Use [Writing Style](04_WRITING_STYLE.md) for prose and menus, [examples](WRITING_EXAMPLES.md) for tone, [character personalities](CHARACTER_PERSONALITIES.md) for speakers and the [Story Bible](STORY_BIBLE.md) for continuity. [Story Coverage](STORY_COVERAGE.md) records dated editorial review scope. [The game writing guide](../STYLE.md) mirrors the writing master.
 
 ## Historical records
 

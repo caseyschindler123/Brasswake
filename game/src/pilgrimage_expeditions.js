@@ -11,11 +11,11 @@ const PilgrimageExpeditions = (() => {
     'f01-copy': { leaf: 1, variant: 1, lead: true, sourceLabel: 'Gatehouse wheel',
       drawing: 'A broken ring with INLET above it. The centre of the mark is worn away.' },
     f02: { leaf: 2, variant: 0, firsthand: true, sourceLabel: 'Dreamveil experience',
-      drawing: 'A bell hangs in a ring that opens at the foot. The sketch shows the end of a beam.' },
+      drawing: 'The sketch shows the end of a beam. A bell hangs inside a ring with a gap at the bottom.' },
     'f02-copy': { leaf: 2, variant: 1, lead: true, sourceLabel: 'Archive terrace',
       drawing: 'An open ring on a beam tagged SHELTER. The cut through the clapper is worn.' },
     f03: { leaf: 3, variant: 0, firsthand: true, sourceLabel: 'Dry terraces',
-      drawing: 'A hoof print in baked clay and three worn edges of a ring around it.' },
+      drawing: 'A hoofprint in hard clay has three worn sections of a ring around it.' },
     'f03-copy': { leaf: 3, variant: 1, lead: true, sourceLabel: 'Cooling Works yard tag',
       drawing: 'A split board stamped STILE above the top of a hoof. The lower cuts are missing.' },
     f04: { leaf: 4, variant: 0, sourceLabel: 'Reid Wagner' },
@@ -25,7 +25,7 @@ const PilgrimageExpeditions = (() => {
     f06: { leaf: 6, variant: 0, sourceLabel: 'Offering slab',
       drawing: 'An open ring above a row of hands. There is space under each hand for a name.' },
     f07: { leaf: 7, variant: 0, sourceLabel: 'Foundry work tag' },
-    'f07-copy': { leaf: 7, variant: 0, sourceLabel: 'Monastery noticeboard' },
+    'f07-copy': { leaf: 7, variant: 1, sourceLabel: 'Monastery noticeboard' },
     f08: { leaf: 8, variant: 0, sourceLabel: 'Repair book' },
     'f08-copy': { leaf: 8, variant: 1, sourceLabel: 'Bench fold' },
     f09: { leaf: 9, variant: 0, sourceLabel: 'Trophy displays',
@@ -33,7 +33,7 @@ const PilgrimageExpeditions = (() => {
     f10: { leaf: 10, variant: 0, sourceLabel: 'Coliseum steward' },
     'f10-copy': { leaf: 10, variant: 1, sourceLabel: 'Steward’s note' },
     f11: { leaf: 11, variant: 0, sourceLabel: 'Shrine bench',
-      drawing: 'A weathered circle interrupted by three round impressions.' },
+      drawing: 'Three round dents break the outline of a worn circle.' },
     f12: { leaf: 12, variant: 0, sourceLabel: 'Lower works' },
     'f12-closed': { leaf: 12, variant: 1, sourceLabel: 'Lower works' },
   });
@@ -231,7 +231,7 @@ const PilgrimageExpeditions = (() => {
     const missing = dungeon.floors.slice(0, -1).filter(floor => progress.seals?.[floor.f] !== true)
       .map(floor => floor.name);
     if (missing.length) return { state:'seals', title, missing,
-      text:'The chest is still locked. Seals needed from ' + missing.join(', ') + '.' };
+      text:'To open the chest, collect the seals from ' + missing.join(', ') + '.' };
     if (!progress.deepBoss) return { state:'boss', title, text:'Defeat ' + boss + ' to open the chest.' };
     return { state:'ready', title, action:'Open vault' };
   }
@@ -392,19 +392,14 @@ const PilgrimageExpeditions = (() => {
     if (!authorOf(receipt?.author)?.uid || !token(homeId)) return failure('invalid');
     if (collection.length !== content.regions.length || collection.some(trophy =>
       trophy.placement?.homeId !== homeId || validate?.(trophy.placement) !== true))
-      return failure('I’ll need all eight in the same house to get a good impression. Once they’re up I can take the rubbing here.');
+      return failure('I need to display all eight trophies in the same house before I can make a rubbing.');
     return addEntry(shared, 'f09', receipt);
   }
 
   function renderEntry(entry) {
     const definition = field(entry.source);
     const account = content.accounts[definition.leaf - 1];
-    const alternate = {
-      'f05-copy': 'I found a tracing in the corner of a notice.',
-      'f07-copy': 'I found a copy of the order behind a sketch of the forge.',
-    };
-    let words = account.variants[definition.variant];
-    if (Object.hasOwn(alternate, entry.source)) words = words.replace(/^[^.]+\./, alternate[entry.source]);
+    const words = account.variants[definition.variant];
     return {
       kind:definition.firsthand ? 'firsthand' : definition.lead ? 'lead' : definition.variant ? 'copy' : 'account',
       author:entry.author.name, actorId:entry.author.uid ?? null, source:definition.sourceLabel,
@@ -428,7 +423,7 @@ const PilgrimageExpeditions = (() => {
     if (!earned.length) return null;
     return {
       drawing:{path:earned.map(e=>e.path).join(' '), tracing:true,
-        description:'Curved and straight strokes copied on one sheet, each in its original position.'},
+        description:'These lines and curves are all on one sheet. Each one is in its original position.'},
       notes:earned.map(e=>[e.author?.name || 'A previous keeper',e.place,
         e.day || (e.date && e.date.season+' '+e.date.day+', year '+e.date.year)].filter(Boolean).join(' · '))
     };
@@ -444,23 +439,23 @@ const PilgrimageExpeditions = (() => {
     const comparable = new Set(drawings.map(item => item.id)).size > 1;
     const titleUnread = shared.title && !hasLeaf(shared, 10);
     const last = personal.last && hasLeaf(shared, personal.last) ? personal.last : (found[0]?.id ?? null);
-    const remarks = comparable ? ['There’s a gap in the ring on both pages. It’s on the same side.'] : [];
+    const remarks = comparable ? ['The rings on both pages have a gap on the same side.'] : [];
     if (comparable && actorId && drawings.some(drawing => drawing.actorId === actorId))
       remarks.push('I thought I’d smudged mine.');
     if (comparable && hasSource(shared, 'f01') && hasSource(shared, 'f03'))
-      remarks.push('The little stroke points down to the wave on one and the hoof on the other. I’d like to see the thing these were copied from.');
+      remarks.push('In one drawing the line points down to the wave. In the other it points to the hoof. I wonder where the design came from.');
     if (comparable && hasSource(shared, 'f02'))
-      remarks.push('There’s one mark above the bell where I thought there were just cracks. Somebody drew it that way on purpose.');
+      remarks.push('I thought the lines above the bell were cracks. Now I can see someone put that mark there on purpose.');
     const workshop = shared.workshop;
     const sheet = pattern(shared);
     return {
       title:'Field Ledger', tab:'Unusual Findings', last, found, pattern:sheet,
-      front:found.length || sheet ? null : 'If you saw something worth another look, write down what you saw and where you were standing. Sign your own name. Leave the next person room to disagree.',
+      front:found.length || sheet ? null : 'If you notice something unusual, write down what you saw and where you saw it. Sign your name and leave some space for other people’s notes.',
       frontBy:found.length || sheet ? null : 'The first owner of this book',
       comparison:comparable ? { drawings, remarks } : null,
       titleNotice:titleUnread ? 'Open the steward’s note' : null,
       route:personal.read[7] && personal.read[8]
-        ? 'The smith punched the same curve through both sheets. I held them up to the light and it made a single line.' : null,
+        ? 'When I held the two sheets up to the light, the curves lined up exactly. The smith must have marked them together.' : null,
       pin:hasLeaf(shared, 11) ? { siteId:'p5-shrine' } : null,
       receipt:workshop ? { title:'Workshop receipt',
         signature:workshop.signature === 'blank' ? null : workshop.author.name,
@@ -644,9 +639,9 @@ const PilgrimageExpeditions = (() => {
 
   const prizes = Object.freeze([
     Object.freeze({ id:'p-exp-offhand', name:'Vale’s Counterweight', slot:'shield', circle:8, art:'shield',
-      inscription:'The strap fits either hand. The weight has been cut down twice where the keeper found it hard to hold.' }),
+      inscription:'The strap fits either hand. The keeper had the weight trimmed twice so it would be easier to hold.' }),
     Object.freeze({ id:'p-exp-furnishing', name:'The Porter’s Cup', kind:'furnishing',
-      inscription:'Vale’s sister scratched a short mark below the lip. That was as much as you could carry up the steps without wetting your sleeve.' }),
+      inscription:'Vale’s sister marked the cup just below the rim. Filled to that mark, it wouldn’t spill on the way upstairs.' }),
   ]);
 
   function claimDepthPrizes(shared, deliver) {
@@ -657,15 +652,15 @@ const PilgrimageExpeditions = (() => {
   }
 
   const RELIC_HINTS = Object.freeze({
-    u_w1:'The first successful interrupt restores some stamina.',
-    u_w2:'The first slow lasts longer.',
-    u_w3:'The first successful parry strengthens your next counterattack.',
-    u_w4:'Find nearby forage within sight while exploring on foot.',
-    u_w5:'Recover one base material on the first eligible smithing job each day.',
-    u_w6:'The first independent damaging spell refunds some mana.',
-    u_w7:'Your first defensive Technique cushions your next magical hit.',
-    u_w8:'Mark the nearest surveyed exit on this floor’s map.',
-    'p-exp-offhand':'The first qualifying independent Circle VIII Technique grants brief protection.',
+    u_w1:'The first time you interrupt an enemy’s attack, you recover up to 5 stamina.',
+    u_w2:'The first time you slow an enemy, the effect lasts an extra 0.75 seconds.',
+    u_w3:'The first time you parry an enemy, your next hit against them is 15% stronger.',
+    u_w4:'Spot nearby plants you can gather while exploring on foot.',
+    u_w5:'Each day, you get one material back on your first successful smithing job that uses at least two base materials.',
+    u_w6:'Once per enemy, a damaging spell you cast without help refunds 25% of its cost, rounded down. The spell must cost at least 2 mana. You get at least 1 mana back.',
+    u_w7:'After your first defensive technique, you take 15% less damage from the next spell that hits you.',
+    u_w8:'Your map shows the nearest exit you’ve surveyed on this floor.',
+    'p-exp-offhand':'The first time you use an Eighth Circle technique without help, you gain brief protection.',
   });
   const relicBenefit = id => Object.hasOwn(RELIC_HINTS, id) ? RELIC_HINTS[id] : null;
 

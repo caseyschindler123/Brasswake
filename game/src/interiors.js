@@ -12,13 +12,13 @@ const Interiors = (() => {
   ];
   const districts = ['', 'Harbour', 'Reed', 'Wool', 'Ford', 'Copper', 'Crystal', 'Watch', 'Council'];
   const civicLines = [null,
-    'The pilots read their charts upstairs before they come down to meet a ship. There’s space at the table if you want a look.',
+    'The pilots check their charts upstairs before they meet a ship. You can join them if you like.',
     'We hang the cut reeds upstairs to dry. Rain can reach the courtyard, so we keep the finished baskets under the gallery.',
-    'The fleeces come through the wide front bay. We weigh each lot upstairs before we tag the bundles for sale.',
-    'The drivers leave their carts on the apron. Their bunks are upstairs, away from the wheels.',
-    'Bring a sample in from the forge and the assayers can work on it upstairs. The strongbox stays down here with me.',
-    'The readers use the gallery upstairs. That leaves the courtyard free for porters carrying the archive boxes.',
-    'The watch keeps the weather books upstairs. When the pass closes, we keep the hearth lit for people caught on this side.',
+    'We bring the wool in through the wide doors at the front. We weigh it upstairs before we label it for sale.',
+    'The drivers leave their carts out front and sleep upstairs.',
+    'If you’ve brought a sample from the forge, take it upstairs for testing. I look after the strongbox down here.',
+    'You can read upstairs. We need to keep the courtyard clear so the porters can move boxes in and out.',
+    'The watch keeps weather records upstairs. If the pass is closed, you can warm up by the fire while you wait.',
     'The council keeps its record room upstairs. Take the inner stair past the desks.',
   ];
   const timber = ['', '#ac7751', '#8b754b', '#ab875b', '#aa7c52', '#825242', '#766e76', '#88715c', '#a57e55'];

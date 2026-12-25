@@ -30,7 +30,7 @@ async function run(ctx){
   await page.waitForFunction(()=>Scene.debug().viewSettled);
   await use('#world-contact[aria-label="Warning sign"]');
   const warning=page.locator('[data-menu-page="map.location"]');
-  await warning.getByText('Beyond this mark, no guard will answer. Turn back while the path is wide.').waitFor();
+  await warning.getByText('The guards can’t help you past this sign. Turn back now if you want their protection.').waitFor();
   assert.equal(await page.evaluate(()=>!!__bw.S.blackwakeKnown),false);
   await use(warning.getByRole('button',{name:'Close',exact:true}));
   ctx.log('The warning sign can be read before discovering the settlement');
