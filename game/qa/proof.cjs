@@ -70,7 +70,9 @@ async function main([command,...args]){
     const reports=profiles.map(name=>JSON.parse(fs.readFileSync(path.join(folder,name+'.json'))));
     const hash=validate(reports,mode,sha);
     if(mode==='release'){
+      assert(hex.test(process.env.BW_BASE));
       for(const report of reports)assert.equal(report.baseline,process.env.BW_BASE,'Wrong baseline');
+      console.log('Compared against',process.env.BW_BASE);
       assert.equal(verify(sha).packageSha256,hash);
     }
     if(mode==='nightly'||mode==='hosted')assert.equal((await live()).commit,sha,'Superseded');
