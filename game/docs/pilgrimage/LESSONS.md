@@ -1,6 +1,6 @@
 # The practice rooms
 
-*Teaching script • planned • L.* Insert the first three pieces where cued in [the main scenes](MAIN.md). These scenes use the same four orders the player works on at the start. The extra demonstration of links belongs to the one incident. All other practice uses a fresh copy. Never address the learner by a class they have not chosen.
+*Teaching script • L.* Insert the first three pieces where cued in [the main scenes](MAIN.md). These scenes use the same four orders the player works on at the start. The extra demonstration of links belongs to the one incident. All other practice uses a fresh copy. Never address the learner by a class they have not chosen.
 
 ## L1 • Tamsin, on deck
 

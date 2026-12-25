@@ -6,13 +6,14 @@ For development, start with the [repository instructions](../../AGENTS.md), then
 
 | Topic | Rules and implementation | Related checks |
 | --- | --- | --- |
+| Pilgrimage, marks and household discoveries | [Progression](02_GAMEPLAY.md#pilgrimage-progression), [entry schedule](02_GAMEPLAY.md#11-dojos), [story guide](STORY_BIBLE.md) | [Related checks](../qa/rules/pilgrimage.test.cjs) |
 | Runtime, saves and offline play | [Architecture](01_ARCHITECTURE.md) | [Related checks](../qa/continuity/index.cjs) |
 | Seasons, weather and sleep | [Time and rest](02_GAMEPLAY.md#seasons-and-livelihoods), [shared world calendar](01_ARCHITECTURE.md#shared-world-calendar-and-travel) | [Related checks](../qa/rules/travel.test.cjs) |
 | Water, roads and camps | [Crossings and fires](WORLD_ROUTES.md), [mountains and caves](MOUNTAINS_AND_CAVES.md), [boats and ferries](02_GAMEPLAY.md#3-world) | [Related checks](../qa/rules/field.cjs) |
 | Careers and seasonal work | [Pay and progression](02_GAMEPLAY.md#seasons-and-livelihoods), [Kell and the Crystal Archive](TOWN_DESIGN.md#kell-and-the-crystal-archive), [Power Scrolls and earned tomes](plans/2026-12-21-seasons-advancement.md#player-rules) | [Related checks](../qa/rules/livelihood.test.cjs) |
 | Characters and the Marigold | [Accounts and characters](02_GAMEPLAY.md#2-accounts-and-characters), [Boat intro](02_GAMEPLAY.md#boat-intro) | [Related checks](../qa/journey/arrival.cjs) |
 | Levels, allocation and advancement | [Character development](02_GAMEPLAY.md#4-characters-skills-and-paths), [level and ceiling table](plans/2026-12-07-progression-level-table.md), [runtime and save rules](plans/2026-12-07-progression-runtime-and-reset.md) | [Related checks](../qa/rules/boundaries.test.cjs) |
-| SQL learning across professions | [Curriculum and Ledger](plans/2026-12-07-progression-sql-curriculum.md) | [Related checks](../qa/rules/sql.test.cjs) |
+| SQL learning across professions | [Household mastery](02_GAMEPLAY.md#household-sql-mastery), [Curriculum and Ledger](plans/2026-12-07-progression-sql-curriculum.md) | [Related checks](../qa/rules/sql.test.cjs) |
 | Towns, workshops, routes and dialogue | [World interactions](02_GAMEPLAY.md#cartography-manual-movement-and-lived-in-towns), [Town Design](TOWN_DESIGN.md) | [Related checks](../qa/rules/world.test.cjs) |
 | Houses, farms, stables and taming | [Houses](02_GAMEPLAY.md#10-houses), [Farming, foraging and taming](02_GAMEPLAY.md#household-farming-foraging-and-taming) | [Related checks](../qa/rules/livelihood.test.cjs) |
 | Eight dungeons | [Dungeon gameplay](02_GAMEPLAY.md#dungeons), [Dungeon Design](DUNGEON_DESIGN.md) | [Related checks](../qa/rules/world.test.cjs) |

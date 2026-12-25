@@ -1,6 +1,6 @@
 # The open rings
 
-*Planned performance book • P • contains story material.* Read with [the principal scenes](MAIN.md) and [the teaching pages](LESSONS.md). These are the words and actions for the official meetings. The personal exchange in each town follows the award. Where two people could greet the player, let the one with news speak first. Don’t play a whole queue of greetings.
+*Performance book • P • contains story material.* Read with [the principal scenes](MAIN.md) and [the teaching pages](LESSONS.md). These are the words and actions for the official meetings. The personal exchange in each town follows the award. Where two people could greet the player, let the one with news speak first. Don’t play a whole queue of greetings.
 
 ## P0 • The board and the bell
 

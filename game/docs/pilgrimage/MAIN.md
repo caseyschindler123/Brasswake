@@ -1,6 +1,6 @@
 # The Pilgrimage
 
-*Planned main-story manuscript. Confidential.*
+*Main-story manuscript. Confidential.*
 
 [Lessons](LESSONS.md) supplies the deck query, monastery exercises, and extraordinary query in M-06. [Arenas](ARENAS.md) supplies tournament registration, competition, awards, and exhibitions. Dialogue below plays in the shared conversation panel. Each speaker beat advances at a complete thought. Show choices after the beat they answer.
 

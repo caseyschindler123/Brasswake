@@ -1,6 +1,6 @@
 # When the road gets ahead of you
 
-*Planned linking scenes • R.* Use [the principal scenes](MAIN.md) for personal dialogue, [the town book](VOICES.md) for social encounters and [the rings](ARENAS.md) for the actual board. These beats keep the through line audible on a broken journey. Use only the first appropriate exchange per visit. A greeting never costs the player a meeting.
+*Linking scenes • R.* Use [the principal scenes](MAIN.md) for personal dialogue, [the town book](VOICES.md) for social encounters and [the rings](ARENAS.md) for the actual board. These beats keep the through line audible on a broken journey. Use only the first appropriate exchange per visit. A greeting never costs the player a meeting.
 
 ## R1 • At the threshold
 
