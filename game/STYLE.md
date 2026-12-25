@@ -6,6 +6,10 @@ Last updated 2026-12-25. Keep `game/STYLE.md` byte-for-byte identical to this fi
 
 Use the shared conversation panel whenever a character speaks to the player. Show the speaker’s name and approved portrait when available. If a passage overflows, show a visible scroll cue that works with touch and keyboard. Keep every reply reachable on phone and desktop. Narration may use a story card. Show prices, task controls, combat choices and SQL results in the activity that owns them.
 
+Put the player’s exact words on the reply button, even when there’s only one answer. Show the answers with the question. If the player says two things in a row, keep both on the same button in reading order. After a tap, go straight to what happens next. Use **Continue** when the player is listening or reading. Give actions their own labels and ask separately before a lasting decision.
+
+Let long answers wrap in sentence case. Put **Skip the crossing** and **Return later** to the side. Keep them easy to tap. Read each exchange on a phone and check that the question, the answer and any facts needed to answer it are easy to find together.
+
 ## Write a connected thought
 
 Use plain English throughout the game. This includes dialogue, narration, books, letters, signs, descriptions, quests, lessons, errors, generated encounters and repeat visits. Say what happened, what someone wants or what the player can do. Choose the words someone would normally use in that situation. The fantasy setting can be extraordinary while the language stays familiar.
@@ -64,6 +68,7 @@ During the prose pass, restore omitted grammar wherever brevity has made a line 
 
 ## Decision log
 
+- 2026-12-25. Casey wants the player to see what they’ll say before they tap. Show each reply once and keep exits separate from the answers.
 - 2026-12-25. Plain English applies to all writing. Casey ruled out written jokes and chose individual personality descriptions, examples and review of complete conversations. Goofy behavior can come from genuine enthusiasm.
 
 - 2026-12-05. Creation asks for name and class before the visual preview. Dungeon stair captions carry destination and combat Circle. Creature attack preparation is conveyed through the scene.

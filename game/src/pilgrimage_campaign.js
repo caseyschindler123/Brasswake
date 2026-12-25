@@ -170,13 +170,44 @@ const PilgrimageCampaign = (() => {
   const bodyFor = (p, w, ctx, id, row) => script(p, w, ctx, id, row, {slips, masters, marks, canReadPrivate, slipText});
   const find = (body, cursor) => body.find(beat => beat.id === cursor);
 
+  // A response may include a question, one explicit choice and the words the
+  // player will say. Keep the original cursors so older saves can start on any
+  // one of them. Never look through a lesson, confirmation or physical action.
+  function exchange(body, current, ctx) {
+    const next = beat => beat.direct == null ? body[body.indexOf(beat)+1] : find(body,beat.direct);
+    const spoken = beat => beat?.kind === 'line' && beat.speaker === 'You' && !beat.observation;
+    const plain = beat => ['line','letter'].includes(beat.kind) && !beat.action && !beat.label && !beat.closes;
+    const following = plain(current) && !spoken(current) ? next(current) : null;
+    const question = current.kind === 'choice' ? current :
+      following?.kind === 'choice' && !following.text ? following : null;
+    if (!question && !spoken(current) && !spoken(following)) return null;
+
+    const options = (question?.choices || [null]).map(choice => {
+      const steps = [];
+      if (current !== question && !spoken(current)) steps.push({id:current.id});
+      if (question) steps.push({id:question.id,choice:choice.id});
+      let line = question ? find(body,choice.next) : spoken(current) ? current : following;
+      const words = [];
+      while (spoken(line)) {
+        words.push(render(line.text,ctx));
+        steps.push({id:line.id});
+        line = next(line);
+      }
+      const label = choice && render(choice.label,ctx);
+      return {id:choice?.id || steps.at(-1).id, label:words.join('\n') || label,
+        context:words.length && question?.explainAction ? label : undefined, steps};
+    });
+    return {options, speaking:spoken(current)};
+  }
+
   function view(state, shared, ctx) {
     const p = normalize(state);
     const w = normalizeWorld(shared);
     const id = p.active;
     const row = p.scenes[id];
     if (!row || !available(p, w, ctx, id)) return null;
-    const beat = find(bodyFor(p, w, ctx, id, row), row.cursor);
+    const body = bodyFor(p, w, ctx, id, row);
+    const beat = find(body, row.cursor);
     if (!beat) return null;
     const visible = {...beat, sceneId: id, cursor: row.cursor, revision: p.revision,
       historical: !!(w.outcome && w.outcome.owner !== ctx.characterId && /^M-2[23]/.test(id))};
@@ -190,6 +221,11 @@ const PilgrimageCampaign = (() => {
     }
     if (beat.choices) visible.choices = beat.choices.map(({id, label}) => ({id, label: render(label, ctx)}));
     if (beat.entries) visible.entries = beat.entries.map(key => ({day: p.slips[key].day, text: render(slipText(slips.indexOf(key)), ctx)}));
+    const turn = exchange(body, beat, ctx);
+    if (turn) {
+      visible.responses = turn.options.map(({id,label,context})=>({id,label,context}));
+      visible.speaking = turn.speaking;
+    }
     delete visible.direct;
     return visible;
   }
@@ -249,11 +285,31 @@ const PilgrimageCampaign = (() => {
     if (!move || move.revision !== p.revision || move.sceneId !== id || move.cursor !== row?.cursor ||
         !available(p, w, ctx, id)) return denied('stale');
     const all = bodyFor(p, w, ctx, id, row);
+    const current = find(all, row.cursor);
+    if (!current) return denied('stale');
+    const effects = [];
+    if (move.response !== undefined) {
+      // Resolve the label again against the saved turn. The caller supplies
+      // only its ID. No intermediate cursor or side effect is committed alone.
+      const option = exchange(all,current,ctx)?.options.find(o=>o.id===move.response);
+      if (!option || move.action || move.choice) return denied('unknown-response');
+      for (const step of option.steps) {
+        if (p.active !== id || row.cursor !== step.id) return denied('stale');
+        const error = advanceBeat(p,w,ctx,id,row,all,step,effects);
+        if (error) return error;
+      }
+    } else {
+      const error = advanceBeat(p,w,ctx,id,row,all,move,effects);
+      if (error) return error;
+    }
+    return success(p,w,ctx,effects);
+  }
+
+  function advanceBeat(p,w,ctx,id,row,all,move,effects) {
     const position = all.findIndex(beat => beat.id === row.cursor);
     const beat = all[position];
     if (!beat) return denied('stale');
     let next = beat.direct ?? all[position + 1]?.id ?? '';
-    const effects = [];
     if (beat.choices) {
       const chosen = beat.choices.find(item => item.id === move.choice);
       if (!chosen) return denied('choice-required');
@@ -301,7 +357,6 @@ const PilgrimageCampaign = (() => {
     }
     row.cursor = next;
     if (!row.cursor && p.active) finish(p, id);
-    return success(p, w, ctx, effects);
   }
 
   function award(state, shared, ctx, event) {

@@ -4,6 +4,8 @@
 
 In the [planned writing update](plans/2026-12-25-plain-english.md), the ship hands off to the campaign after the player gives their name and homeland. On the marked deck lines, `PilgrimageCampaign.view` reads the practice orders and example from the same lesson the player will run. Only the lesson action starts the editor. If a conversation opens over a newly loaded ship or pier, finish the entry fade before pausing the world. Leave the loading screen in place while scene assets are pending. Keep saved scene IDs, choice keys, cursors and lesson actions stable. The two noticeboard copies have their own text so the journal can reopen either saved entry without changing the original record.
 
+The planned conversation change keeps every saved cursor. The campaign builds each response from the current prompt, an optional choice and any consecutive player lines. A saved choice or player line can start the same process. On input, check the scene, cursor and revision again. Resolve the response ID against the saved scene and apply all its steps in one draft. Commit once through the usual transaction. Stop at actions, lessons, observations, exits and confirmations. The panel keeps the original option indices when moving secondary controls into the heading.
+
 [Integration evidence](plans/pilgrimage/READINESS.md) covers the [verified release](RELEASE_HISTORY.md#pilgrimage). `PilgrimageState` validates the world index, character identity, domain versions and matching award records. `PilgrimagePlay` adapts authored actions to game controls. `WorldTransaction` stages related changes together and installs them only after device storage accepts the account. The existing device history captures pre-update bytes. Field actions use the existing farm transaction and restore household discoveries if the action fails. Trophy geometry derives from the saved support address and the current floor plan.
 
 The [official draw](../src/pilgrimage_competition.js) records entry without spending gold. On first [conversion](../src/pilgrimage_state.js), a valid unfinished paid bracket from a version 8 character qualifies for a single refund to its owner. The old fee was 25 gold in region 1 and 15 times the region number elsewhere. Check the roster, recorded rounds and outstanding status before crediting the purse. The old bracket is archived separately from current marks and the active draw.
@@ -387,6 +389,7 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 
 ## Decision log
 
+- 2026-12-25. Group the prompt and its reply for presentation and apply the selected steps in one transaction. Preserve older saves at intermediate lines and keep confirmation separate.
 - 2026-12-25. Finish the entry fade when resuming a conversation so the player can see the ship. Reuse the lesson data when teaching on deck. Supply the missing noticeboard copy and distinguish the two saved readings. The planned writing update keeps the existing save format.
 
 - 2026-12-25. Store criminal standing, incidents, warrants and bandit decisions in the affected world. Restore travelers and possessions under their original identity.

@@ -4,7 +4,7 @@
 
 ## L1 • Tamsin, on deck
 
-Show all four practice orders with Tamsin’s question, the example and the editor. The table can scroll horizontally.
+Show all four practice orders with Tamsin’s question, the example and the editor. Put the player’s answer on the button below the table. The table can scroll horizontally.
 
 | order_id | customer_id | order_total | order_date |
 |---:|---:|---:|---|

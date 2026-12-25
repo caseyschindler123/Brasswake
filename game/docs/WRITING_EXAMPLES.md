@@ -11,6 +11,10 @@ Use these examples with the [writing rules](04_WRITING_STYLE.md). The [opening](
 | Can you make that line fast to the cleat? | Can you pull that rope tight and tie it to the cleat? |
 | The road remembers your victories. | You’ve earned three marks. |
 
+## A single reply
+
+Tamsin asks the warrior if they won a duel in Sunspire. The button reads **Yes, that’s me. Where are we?** When the player taps it, Tamsin tells them where they are. The player sees their own words just once. **Skip the crossing** sits beside Tamsin’s name.
+
 ## A conversation
 
 **You** “There’s nobody left. Even if I could get back to Sunspire, I don’t have much to go back to.”

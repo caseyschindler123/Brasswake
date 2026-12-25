@@ -191,3 +191,108 @@ test('the first lessons distinguish a missing table from a missing column', () =
     assert.equal(retry('Incomplete input.'),'Incomplete input.');
   }
 });
+
+function savedTurn(scene, cursor, data={}, context={}) {
+  const ctx={characterId:'reader',worldId:0,name:'Mira',origin:'Sunspire',startingClass:'warrior',
+    isMain:true,region:1,place:'ship',...context};
+  const state=campaign.normalize({v:1,owner:'reader',worldId:0,arrival:'ship',active:scene,
+    scenes:{[scene]:{cursor,variant:{},answers:{}}},...data});
+  const shared=campaign.normalizeWorld();
+  const show=(p=state)=>campaign.view(p,shared,ctx);
+  const input={sceneId:scene,cursor,revision:state.revision};
+  const answer=(response,p=state)=>campaign.advance(p,shared,ctx,{...input,response});
+  return {show,answer,state,ctx,shared,input};
+}
+
+test('a spoken reply replaces Continue once on every class route and survives an old save',()=>{
+  for(const startingClass of ['warrior','mage','thief','crafter']){
+    const turn=savedTurn('M-01','line:44',{}, {startingClass});
+    const [reply]=turn.show().responses;
+    assert.match(turn.show().text,/last thing you remember/);
+    assert.equal(reply.label,copy.main[46+['warrior','mage','thief','crafter'].indexOf(startingClass)][0][1]);
+    assert.equal(turn.answer('line:53').ok,false);
+    const moved=turn.answer(reply.id);
+    assert.equal(moved.personal.revision,turn.state.revision+1);
+    assert.equal(turn.show(moved.personal).cursor,'line:51');
+    assert.equal(turn.answer(reply.id,moved.personal).ok,false);
+    const old=savedTurn('M-01',reply.id,{}, {startingClass});
+    assert.equal(old.show().speaking,true);
+    assert.equal(old.show().responses[0].label,reply.label);
+    assert.equal(old.show(old.answer(reply.id).personal).cursor,'line:51');
+  }
+  assert.equal(savedTurn('M-01','line:33').show().responses,undefined);
+  const table=savedTurn('M-04','line:deck-16',{completed:{'M-03':true}});
+  const [number]=table.show().responses;
+  assert.equal(number.label,'101.');
+  assert.equal(table.show().reference.orders.rows[0][0],101);
+  assert.match(table.show(table.answer(number.id).personal).sql,/SELECT order_id/);
+});
+
+test('questions show their real options immediately and only commit the selected response',()=>{
+  const ask=savedTurn('M-07','line:277',{completed:{'M-06':true}},{place:'practice'});
+  assert.deepEqual(ask.show().responses.map(o=>o.id),['named','sealed']);
+  assert.equal(ask.answer('accept').ok,false);
+  for(const choice of ['named','sealed']){
+    const res=ask.answer(choice);
+    assert.equal(res.personal.privacy,choice);
+    assert.equal(res.personal.revision,1);
+    assert.equal(res.personal.scenes['M-07'].answers['choice:privacy'],choice);
+    assert.equal(ask.show(res.personal).cursor,'line:reply-privacy-'+choice);
+    assert.match(ask.show(res.personal).responses[0].label,/teach me/);
+  }
+  assert.equal(ask.state.privacy,'');
+  const offer=savedTurn('M-07','line:306',{completed:{'M-06':true}},{place:'practice'});
+  assert.deepEqual(offer.show().responses.map(o=>o.id),['accept','defer']);
+  assert.ok(offer.answer('accept').personal.accepted);
+  const deferred=offer.answer('defer').personal;
+  assert.ok(deferred.heardOffer && !deferred.accepted);
+  assert.equal(offer.show(deferred).cursor,'line:reply-invitation-defer');
+  const side=savedTurn('M-07','choice:privacy',{completed:{'M-06':true}},{place:'practice'});
+  assert.deepEqual(side.show().responses,ask.show().responses);
+  const joined=savedTurn('M-06','line:190',{incident:'shown'},{place:'practice'});
+  const [reply]=joined.show().responses;
+  assert.equal(reply.label,'I don’t think so.\nDid I do that to the dummy?');
+  assert.equal(joined.show(joined.answer(reply.id).personal).cursor,'line:194');
+  const prompt=savedTurn('M-06','line:211',{incident:'shown'},{place:'practice'});
+  assert.equal(prompt.show().responses.length,3);
+  assert.match(prompt.show(prompt.answer('reply-3').personal).text,/water/);
+});
+
+test('inspection, disclosure, deferral, confirmation and back are still separate decisions',()=>{
+  const gate=savedTurn('M-09','choice:mark-reply',{slips:{'M-09':{eventId:'one'}},
+    scenes:{'M-09':{cursor:'choice:mark-reply',variant:{anonymous:true}}}},{place:'practice-yard'});
+  const [tell,sealed,laterOption]=gate.show().responses;
+  assert.equal(tell.context,'Tell this teacher');
+  assert.match(tell.label,/Odalys asked you/);
+  assert.equal(gate.show(gate.answer(tell.id).personal).cursor,'line:private-reply');
+  assert.equal(gate.show(gate.answer(sealed.id).personal).cursor,'line:sealed');
+  assert.equal(gate.answer(laterOption.id).personal.active,'');
+  const turn=cursor=>savedTurn('M-21',cursor,{completed:{'M-20':true}},{place:'berth'});
+  const check=turn('line:830');
+  const read=check.answer('frame');
+  assert.ok(check.show(read.personal).observation);
+  assert.deepEqual(check.show(read.personal).responses.map(o=>o.id),['weight','all']);
+  const decide=turn('line:913');
+  for (const id of ['A','B']) {
+    const staged=decide.answer(id);
+    assert.equal(staged.ok,true);
+    const confirm=decide.show(staged.personal);
+    assert.equal(confirm.kind,'confirmation');
+    assert.equal(confirm.responses,undefined);
+    assert.ok(confirm.text);
+    assert.ok(!staged.personal.branch);
+    const choose=choice=>campaign.advance(staged.personal,staged.shared,decide.ctx,{
+      sceneId:confirm.sceneId,cursor:confirm.cursor,revision:confirm.revision,choice});
+    assert.equal(decide.show(choose('back').personal).cursor,'choice:decision');
+    assert.equal(choose('commit').personal.branch,id);
+  }
+  const later=decide.answer('defer');
+  assert.ok(!later.personal.branch);
+  assert.equal(decide.show(later.personal).responses,undefined);
+  assert.equal(decide.show(later.personal).cursor,'line:choice-deferred');
+  const action=savedTurn('M-23','action:1004',{branch:'B'},{place:'berth'});
+  assert.equal(action.show().responses,undefined);
+  assert.equal(action.answer('line:1006').ok,false);
+  const reply=savedTurn('M-23','line:1006',{branch:'B'},{place:'berth'});
+  assert.match(reply.show().responses[0].label,/^Mira\.\nTake my name/);
+});
