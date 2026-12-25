@@ -400,7 +400,6 @@ Weight-limited storage accepts a load at exactly its limit. An unrecognized item
 | Shop gear | see above; a stall sells up to an epic |
 | Bless deed | 1,500 |
 | Insurance | 20% of shop price per fall |
-| Dojo entry | 15 × circle |
 | Retraining Scroll / Combined Skill-Cap Tome | 1,500 / 15,000 gold |
 | Individual Power Scroll, tiers 105 through 120 | 12,000 / 24,000 / 36,000 / 48,000 gold |
 | Level-Cap Tome, levels 55 through 70 | 50,000 / 75,000 / 100,000 / 125,000 gold |
@@ -481,10 +480,11 @@ A canceled editor preserves its pending draw. An unsuccessful purely optional qu
 
 In [First lessons and SQL Assist](plans/2026-12-19-sql-assist-and-first-lessons.md), players identify rows, columns and repeated values, then cast three times on the dummy. Battle, the dummy and watering share one editor layout. Run sits at the lower right. Tap Assist beneath Tables to create a guided draft immediately. The header shows the cost or marks the exercise free. Switching back preserves the original text and any assistance already used. During instruction, a query casts a spell. Its results are for the learner, never a practical report for an NPC.
 
-**Official competition.** Take the opening lesson and discuss the invitation with Odalys at the Tallyport monastery. Accept it to start the official route. The main character registers at the outdoor grounds on days 2, 5 and 8 of each season from sunrise until dusk begins. The board shows the next eligible venue and window. A reminder does not reserve a place. Approach on foot and choose **Enter the tournament**. Choose **Take the field** for each of the three bouts. Your place is saved between bouts. Resume an unfinished draw at its venue. After a loss, yield or withdrawal, wait for a later meeting before entering there again.
+**Official competition.** Take the opening lesson and discuss the invitation with Odalys at the Tallyport monastery. Accept it to start the official route. Entry is free. The main character registers at the outdoor grounds on days 2, 5 and 8 of each season from sunrise until dusk begins. The board shows the next eligible venue and window. A reminder does not reserve a place. Approach on foot and choose **Enter the tournament**. Choose **Take the field** for each of the three bouts. Your place is saved between bouts. Resume an unfinished draw at its venue. After a loss, yield or withdrawal, wait for a later meeting before entering there again.
 
 Choose **Collect the report** after a win. Earn a mark at each of the first seven venues to qualify for the grand meeting in Aldermoot. The tournament determines the title. Practice, watching from the rail, optional town jobs and regional expeditions remain available separately. See the [meeting rules](plans/pilgrimage/TOURNAMENTS.md) and [entry checks](../src/pilgrimage_competition.js).
 
+**Older saves.** If your character had a valid, unfinished paid bracket when the Pilgrimage arrived, the game closes that bracket and refunds the original fee to that character once. Completed and lost brackets receive no refund. See [how older entries are checked](01_ARCHITECTURE.md#pilgrimage-integration).
 
 - **Opening demonstration.** Odalys shows the SQL behind her first hit. Each student’s example stays visible through the result and strike so the player can compare the columns with the explanation. The first dummy uses the battle query controls. In landscape, the lesson keeps text and actions clear of the screen cutout on either side.
 - **In every town:** sparring students, practice dummies, bouts you can watch, and lessons. Ambient partners face one another on adjacent tiles and trade controlled jabs. The defender recoils when the hand reaches the upper body, and both return to guard.
@@ -492,7 +492,7 @@ Choose **Collect the report** after a win. Earn a mark at each of the first seve
 
 **Onboarding.** Each town's three named students now explain their Circle's techniques, show a worked example and offer repeatable practice. Masters offer mixed reviews. In Tallyport, Davy teaches sorting and ties, Ines teaches top and bottom lists, and Bo teaches duplicate removal. Hesper covers calculations and output names. Ledger → Lessons keeps introduced techniques available for review, with links to practice. Regional practice forms introduce the techniques they teach.
 
-All eight dojos follow the foundations and doorways of their painted exteriors. The ground level has a central sparring ring, a practice lane with dummies and the bracket board, and seating by the side. An interior stair leads to a study gallery with shelves, a reading table and a named scribe who opens the Ledger to Lessons for review. Use the downstairs training area for lessons and sparring. Official Pilgrimage registration is outdoors.
+All eight dojos follow the foundations and doorways of their painted exteriors. The ground level has a central sparring ring, a practice lane with dummies and the meeting board, and seating by the side. An interior stair leads to a study gallery with shelves, a reading table and a named scribe who opens the Ledger to Lessons for review. Use the downstairs training area for lessons and sparring. Official Pilgrimage registration is outdoors.
 
 Teaching bouts are free and untimed. The first to three scored exchanges wins. Independent correct first submissions win a player's exchange, and executable wrong first submissions win the specialist's exchange. Hints, shown answers and syntax retries are available for practice and do not score. Teaching bouts preserve your gear, supplies, gold, health, mana, stamina, RPG skills and attributes, including when you lose or leave. Correct independent queries can build the existing SQL technique records and earn a first-time command reward that the household has yet to receive.
 
@@ -578,7 +578,7 @@ The Bag shows the paper doll and worn slots on the left, with item icons, supply
 
 - Duel opponent speed needs playtest tuning.
 - Mining, lumberjacking, cooking, scouting, poisoning, mace fighting, wrestling and bard disciplines remain deferred.
-- **Further sound effects:** continuous regional ambience, occasional idle creature calls and separate creature death voices remain planned. Town/dungeon/wilderness, combat/title and victory/death music plus occasional contextual ambience are built as described above; dedicated venue themes now play.
+- Continuous regional ambience and calls from idle creatures remain planned. Nearby animal calls, distant wildlife and shared creature defeat sounds shipped with the [wildlife update](plans/2026-12-22-wildlife-audio.md).
 
 ## Boat intro
 
@@ -647,7 +647,7 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 ## Decision log
 
-- 2026-12-25. Reconcile the [published Pilgrimage](RELEASE_HISTORY.md#pilgrimage) with the gameplay instructions. Document official entry separately from indoor lessons, visitor practice and household discoveries. Move point spending, defeat feedback and SQL Assist into their active sections.
+- 2026-12-25. Reconcile the [published Pilgrimage](RELEASE_HISTORY.md#pilgrimage) with the gameplay instructions. Document official entry separately from indoor lessons, visitor practice and household discoveries. Remove the old entry charge from the spending table and explain the one-time refund. Move point spending, defeat feedback and SQL Assist into their active sections. Separate released wildlife sounds from planned ambience.
 
 - 2026-12-25. Pilgrimage [verified release](RELEASE_HISTORY.md#pilgrimage). The crossing retains the visible ship during dialogue and offers a reversible skip prompt. Supporting characters share discoveries while their personal records and greetings remain separate. See the [verification checklist](plans/pilgrimage/READINESS.md).
 
