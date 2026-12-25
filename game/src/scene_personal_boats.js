@@ -1,12 +1,13 @@
   const boatFleet=()=>host.boatFleet?.()||[];
+  const sailingFleet=()=>[...boatFleet(),...travelerFleet()];
   function mooringFleet(){
-    const fleet=boatFleet(), slip=host.charterSlip?.();
+    const fleet=[...boatFleet(),...travelerFleet(true)], slip=host.charterSlip?.();
     return slip&&!fleet.some(boat=>boat.id===slip.id&&boat.x===slip.x&&boat.y===slip.y)?[...fleet,slip]:fleet;
   }
   const piloting=()=>map===world&&P?.boatId;
   const ownedHull=()=>boatFleet().find(boat=>boat.id===piloting());
   const pilotBlocked=(x,y)=>{
-    const fleet=boatFleet(), id=piloting(), hull=fleet.find(boat=>boat.id===id)?.hull;
+    const fleet=sailingFleet(), id=piloting(), hull=fleet.find(boat=>boat.id===id)?.hull;
     return !BoatRoutes.clear(world,x,y,fleet,id,hull);
   };
   let boatGuide,boatControls;
@@ -129,7 +130,7 @@
   }
 
   function marketHullInSpan(bridge,live=false) {
-    const fleet=boatFleet();
+    const fleet=sailingFleet();
     return fleet.some(boat=>{
       const aboard=live&&boat.id===P?.boatId;
       const x=aboard?P.fx:boat.x,y=aboard?P.fy:boat.y;
@@ -225,7 +226,7 @@
     const velocity=Math.hypot(vx,vy);
     const speed=velocity*dt;
     if(velocity<.0001){P.moving=false;return;}
-    const fleet=boatFleet();
+    const fleet=sailingFleet();
     // Steer a plotted leg in the hull pose its route checked, even when
     // current has carried the boat off the centre of its starting tile.
     let heading=drifting?boat.heading:!manual&&target?target[2]:D8(dx,dy);
@@ -281,7 +282,7 @@
   }
 
   function waterRoute(start,goal,position=start) {
-    const boat=ownedHull(),fleet=boatFleet();
+    const boat=ownedHull(),fleet=sailingFleet();
     const clear=(x,y)=>BoatRoutes.clear(world,x,y,fleet,boat.id,boat.hull);
     const route=Navigation.create(world.w,world.h,clear,(x,y,nx,ny)=>{
       const from=x===start[0]&&y===start[1]?position:[x,y];
@@ -318,7 +319,7 @@
     if(!boat||boat.anchored)return false;
     const x=boat.x+dx, y=boat.y+dy, heading=D8(dx,dy);
     if(!BoatRoutes.boatPosition(world,{...boat,x,y}) ||
-        !BoatRoutes.skiffRouteStep(world,boat,boat.x,boat.y,x,y,heading,boatFleet()))return false;
+        !BoatRoutes.skiffRouteStep(world,boat,boat.x,boat.y,x,y,heading,sailingFleet()))return false;
     Object.assign(boat,{x,y,land:null,heading});
     P.d8=heading;
     boatPlace(x,y,boat.id);
@@ -592,11 +593,13 @@
           lw(native.c)*scale,lh(native.c)*scale));
       }
     }
-    for(const boat of boatFleet()){
-      const aboard=boat.id===piloting(),x=aboard?P.fx:boat.x,y=aboard?P.fy:boat.y;
+    for(const boat of sailingFleet()){
+      const aboard=boat.id===piloting(),x=aboard?P.fx:boat.drawX??boat.x,y=aboard?P.fy:boat.drawY??boat.y;
       if(Math.abs(x-P.fx)>30||Math.abs(y-P.fy)>30)continue;
       requestHullPaint(boat.hull);
-      const {dx,dy,cx,cy}=skiffPlacement(boat,x,y,aboard);
+      const {dx,dy,cx,cy}=boat.travelerVessel ?
+        BoatRoutes.sailingSkiff(world,boat,x,y,boat.heading,[])||BoatRoutes.skiffPose(boat,x,y,null) :
+        skiffPlacement(boat,x,y,aboard);
       const view=paintedHull(boat.hull,dx,dy);
       if(!view)continue;
       const {full,back,front,left:ox,top:oy,width,height}=view;

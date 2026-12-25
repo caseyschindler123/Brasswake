@@ -219,7 +219,13 @@ The fourteen active camps use the approved Eightfold envelopes in the [surface r
 
 Keep window and threshold glow within the measured aperture. Shutters, jambs and moving people retain their normal depth. A lifted roof and connected stair retain their existing movement and collision. Under cover, weather particles recede and local light keeps the active room readable. Night brightness and reduced visual effects are device settings.
 
+## Criminal encounters and services
+
+Eight named watches serve each lawful town. Their posts cover the road, market, bank and harbour. The private criminal settlement uses an independent settlement identity and character discovery. Its reserved lane, lots and mooring fit against existing surface terrain.
+
 ## Decision log
+
+- 2026-12-25. Add eight town watches and a guardless private settlement. Keep private routes out of the public chart until discovery.
 
 - 2026-12-23 · Planned Pilgrimage release. Apply the [eight town layouts](plans/pilgrimage/TOWNS.md) together. Preserve the measured footprints, watercourses, private property, ferry access and public routes. Review all venues in play with Casey.
 

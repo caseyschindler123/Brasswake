@@ -77,7 +77,13 @@ Author expanded plans after the base [floor register](../src/dungeon_diagonal_pl
 - Put the free and locked salvage chest on separate branches. Reuse an ordinary cache where reaching it fits the new floor. Keep secret caches when their existing clue depends on the cache being behind a closed gate. Leave the return pad in a refuge away from aggro. Its confirmation names the closest public town by dry route from the exterior entrance. The short return channel breaks on movement, combat or damage.
 - Use the reachability and reciprocal flight checks, then drive the real entrances and stairs. Compare projected sheets and normal phone and desktop captures. Keep the allocated ground cache to 35 chunks while traversing floors that contain more than 35 chunks.
 
+## Criminal encounters
+
+Bilge Vaults Floor 1 allows ordinary monster fights and protects travelers against human attack and theft. Criminal visits to deeper floors share capacity across the dungeon and a cooldown after departure.
+
 ## Decision log
+
+- 2026-12-25. Keep the first Bilge floor safe from human hostility and limit hostile visitors elsewhere.
 
 - 2026-12-15 — Preserve a living pursuer’s last position when the player leaves a dungeon. It waits 90 seconds before walking home along passable floor. Resume the same wait or return on re-entry, and clear it on defeat. Fit the Bilge Vaults entrance collision to its painted base and keep the entrance visible from behind.
 - 2026-12-12 — The expansion adds authored district packs, paired salvage claims and one-way town pads to all 32 floors. The stairs and daily story rewards keep their existing rules. Expanded floors reuse the 35-chunk ground cache budget. [World expansion and verification](plans/2026-12-11-world-hunting-and-settlements.md)

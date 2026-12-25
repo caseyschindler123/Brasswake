@@ -55,7 +55,7 @@
     serviceFrame=null;
     if(map!==world||!world.cartography)return;
     const first=list.length;
-    for(const p of world.cartography.destinations){
+    for(const p of cartographyCatalogue()){
       if(p.kind!=='service')continue;
       const b=p.building,d=p.door;
       if(b.inside)continue;

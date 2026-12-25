@@ -69,13 +69,44 @@
     const {destination:r,kind,floor}=trip, town=towns[r];
     const pick=(list,salt)=>list[Math.floor(Adventurers.roll(a,salt)*list.length)];
     const route=[];
-    const stop=(scene,at,action,data={})=>{if(at)route.push({scene,at,action,...data});};
+    const base=look.homeSite==='blackwake' && world.blackwakeTraveler ?
+      {...world.blackwakeTraveler,square:world.blackwakeTraveler.home} : home;
+    const stop=(scene,at,action,data={})=>{if(at)route.push({scene,at,action,intent:trip.intent,...data});};
+    if(kind==='home'){
+      const activity=trip.homeActivity;
+      const site={tavern:base.inn,home:{at:base.square},shop:base.stall,fish:{at:base.dock},
+        social:{at:base.square},equip:base.stall}[activity];
+      stop(0,site?.at||base.square,'linger',{service:site?.e,activity});
+      if(activity==='shop'||activity==='equip')stop(0,base.bank?.at,'bank',{service:base.bank?.e});
+      stop(0,base.square,'rest');
+      return route;
+    }
+    if(kind==='road'){
+      const waypoints=town.points.filter(point=>point.at&&walkDistance(point.at,town.square)>14);
+      const landmark=pick(waypoints,673);
+      const roadside=landmark&&adventurerPoint(world,landmark.at,4,(x,y)=>!chartRouteOpen(world,x,y)||
+        world.doorApproaches?.has(y*world.w+x));
+      stop(0,roadside || town.fields[0]?.at,'linger');
+      stop(0,base.square,'rest');
+      return route;
+    }
     stop(0,town.square,'pass');
     if(kind==='dungeon'&&town.entry){
       stop(0,town.entry,'enter',{next:Adventurers.scene(r,0)});
       for(let f=0;f<=floor;f++){
         const id=Adventurers.scene(r,f), d=adventurerDungeon(id);
         if(f===floor){
+          if(trip.intent==='huntPeople'){
+            const site=pick(d.targets.filter(({dist})=>dist>7),233);
+            const destination=site&&adventurerPoint(d,pointOf(site.e),3,(x,y)=>x===site.e.x&&y===site.e.y);
+            stop(id,destination||d.layout.entry,'linger');
+            const second=pick(d.targets.filter(({dist,e})=>dist>8&&e!==site?.e),739);
+            if(second){
+              const next=adventurerPoint(d,pointOf(second.e),3,(x,y)=>x===second.e.x&&y===second.e.y);
+              if(next&&d.navigate.route(destination||d.layout.entry,next))stop(id,next,'linger');
+            }
+            continue;
+          }
           const eligible=d.targets.filter(({e})=>adventurerRisk(look,e));
           // Favor a reachable opponent near the incoming end of this expedition.
           const candidates=eligible.slice(0,Math.min(5,eligible.length));
@@ -98,7 +129,7 @@
     }else if(kind==='field'){
       const eligible=town.fields.filter(({camp})=>adventurerRisk(look,{inst:{tpl:camp.tpl}}));
       const field=pick(eligible.slice(0,a.trip===0?2:5),31);
-      if(field)stop(0,field.at,'hunt',{target:field.camp});
+      if(field)stop(0,field.at,trip.intent==='huntPeople'?'linger':'hunt',{target:field.camp});
       else stop(0,pick(town.points,42)?.at||town.fields[0]?.at,'look');
     }else if(kind==='explore'){
       const first=pick(town.fields.slice(0,5),133), second=pick(town.points,39);
@@ -108,9 +139,9 @@
       stop(0,town.inn?.at,'look',{service:town.inn?.e});
       stop(0,town.stall?.at,'look',{service:town.stall?.e});
     }
-    stop(0,home.stall?.at,'sell',{service:home.stall?.e});
-    stop(0,home.bank?.at,'bank',{service:home.bank?.e});
-    stop(0,home.square,'rest');
+    stop(0,base.stall?.at,'sell',{service:base.stall?.e});
+    stop(0,base.bank?.at,'bank',{service:base.bank?.e});
+    stop(0,base.square,'rest');
     return route;
   }
 
@@ -168,7 +199,8 @@
     const loc=world.reg[near[1]*world.w+near[0]];
     e=addEnt(map,{kind:'adventurer',r:map.dungeon?map.r:loc||look.region,x:near[0],y:near[1],
       name:look.name,adventurer:a,outfit:look.outfit,carried:look.gear,mounted:false,solid:0,
-      sub:look.mage?'Mage':'Warrior',wander:1,rest:0});
+      sub:look.mage?'Mage':'Warrior',travelerProfile:look,
+      lifeKey:'traveler:'+a.id,lifeGeneration:a.life,wander:1,rest:0});
     view.actors.set(a.id,e);
     return e;
   }
@@ -183,6 +215,19 @@
   function travelerArrival(view,a,rt,stop,e) {
     if(stop.action==='enter'||stop.action==='stairs'){
       const from=a.scene;
+      const destination=stop.next;
+      if (destination && !Adventurers.canEnter(view.roster, a, destination)) {
+        if(from&&destination<from){a.wait=.5;return;}
+        const exit=rt.route.findIndex((s,i)=>i>a.leg&&s.scene===a.scene&&
+          (a.scene ? s.action==='stairs'&&s.next<a.scene : ['sell','bank','rest'].includes(s.action)));
+        if(exit>=0){
+          a.leg=exit;
+          a.wait=2;
+          rt.path=null;
+        }else travelerNext(a,rt);
+        return;
+      }
+      if(from && (!destination || destination===Adventurers.scene(1,0)))Adventurers.recordExit(view.roster,a,from);
       a.scene=stop.next;
       a.at=stop.portal?.arrival || (a.scene ? adventurerDungeon(a.scene).layout.entry : stop.outside);
       if(a.scene){
@@ -218,16 +263,23 @@
       if(gold||stacks)travelerEvent(view.roster,a,'banked',!!e);
     }
     if(stop.action==='rest'){
+      if(rt.look.homeSite==='blackwake'&&a.awaySince!=null){
+        const fraction=rt.look.habits.homeBias;
+        const away=Math.max(0,view.roster.clock-a.awaySince);
+        a.homeRest=Math.min(3600,away*fraction/(1-fraction));
+        delete a.awaySince;
+      }
       a.trip++;
       a.leg=0;
       a.returning=false;
       a.hp=rt.look.hp;
       a.mana=rt.look.mana;
-      a.wait=14+Adventurers.roll(a,80)*45;
+      a.wait=rt.look.role==='murderer' ? 45+Adventurers.roll(a,80)*120 : 14+Adventurers.roll(a,80)*45;
       rt.path=null;
       return;
     }
-    a.wait=stop.action==='pass'?.5:2+Adventurers.roll(a,28+a.leg)*4;
+    a.wait=stop.action==='pass'?.5:stop.action==='linger'?35+Adventurers.roll(a,28+a.leg)*45:2+Adventurers.roll(a,28+a.leg)*4;
+    if(e&&stop.activity)e.travelerActivity=stop.activity;
     travelerNext(a,rt);
   }
 
@@ -244,8 +296,13 @@
   function travelerHunt(view,a,rt,stop,e,dt){
     const look=rt.look;
     a.hunt=Math.max(0,a.hunt-dt);
-    if(a.hp<look.hp*(.06+Adventurers.roll(a,71)*.23)||a.bag.length>=Adventurers.capacity||!a.hunt){
+    if(a.hp<look.hp*(.06+Adventurers.roll(a,71)*.23)||a.bag.length>=Adventurers.capacity){
       travelerRetreat(a,rt,e);
+      return;
+    }
+    if(!a.hunt){
+      travelerRelease(e);
+      travelerNext(a,rt);
       return;
     }
     if(!e){
@@ -344,8 +401,9 @@
   }
 
   function travelerDeath(view,a,e) {
-    a.wait=180;
-    a.body=!!e;
+    if(!a.corpse&&!Adventurers.die(a,!!e))return;
+    if(a.event?.kind==='death')return;
+    if(a.scene)Adventurers.recordExit(view.roster,a,a.scene);
     if(e){
       travelerRelease(e);
       e.id=undefined;
@@ -366,7 +424,7 @@
     const e=addEnt(map,{kind:'adventurer',r:map.dungeon?map.r:look.region,x:a.at[0],y:a.at[1],
       name:look.name,adventurer:a,outfit:look.outfit,carried:look.gear,solid:0});
     corpse(e,Adventurers.remains(a));
-    e.decay=a.wait;
+    e.decay=a.corpse?.seconds ?? Math.min(180,a.wait);
     view.bodies.set(a.id,e);
   }
 
@@ -396,14 +454,22 @@
   function travelerPath(a,stop,rt) {
     const d=a.scene?adventurerDungeon(a.scene):null;
     const nav=d?d.navigate:world.cartography.navigator;
-    const ferry=d?[]:world.cartography.ferryLinks;
+    const publicFerry=world.cartography.ferryLinks;
+    const privateFerry=rt.look.homeSite==='blackwake' ? world.blackwakeTraveler?.ferryLinks||[] : [];
+    const ferry=d?[]:[...publicFerry,...privateFerry.map(link=>({...link,id:link.id||'private:9:'+link.region}))];
     const result=nav.route(a.at,stop.at,ferry,d?5000:25000,{rejectEnclosedGoal:!d});
     if(!result)return null;
     const path=result.path.slice(1);
     if(result.boarding){
       const link=ferry.find(f=>f.id===result.boarding.route);
+      if(!link)return null;
       rt.landing=link[result.boarding.side==='from'?'to':'from'];
-    }else rt.landing=null;
+      rt.sailingTime=link.duration;
+      rt.seaLink=link.fromWater&&link.toWater?{link,side:result.boarding.side}:null;
+    }else{
+      rt.landing=null;
+      rt.seaLink=null;
+    }
     return path;
   }
 
@@ -438,8 +504,11 @@
     if(!rt.path.length){
       rt.path=null;
       if(rt.landing){
-        if(!a.rb){a.rb=true;a.wait=6;rt.path=[];return;}
+        const sea=rt.seaLink;
+        if(sea&&beginTravelerVoyage(view,a,rt,sea.link,sea.side,e))return;
+        if(!a.rb){a.rb=true;a.wait=rt.sailingTime||6;a.landing=rt.landing.slice();rt.path=[];return;}
         a.at=rt.landing.slice();a.rb=false;
+        delete a.landing;
         if(e)travelerRemove(view,map,a,e);
         travelerEvent(view.roster,a,'ferry',!!e);
       }else travelerArrival(view,a,rt,stop,e);
@@ -470,6 +539,12 @@
   }
 
   function travelerPursuit(view,a,rt,e,dt) {
+    if(host.humanFacts?.(e,null)?.protected){
+      a.pursuit=null;
+      e.chase=0;
+      e.npcRun=false;
+      return;
+    }
     travelerRelease(e);
     rt.path=null;
     e.chase=Math.max(0,a.pursuit.until-view.roster.clock);
@@ -505,10 +580,353 @@
     if(next)combatMove(e,next,dt,speed);
   }
 
+  const PERCEPTION_RANGE=10;
+  function travelerSight(e,target) {
+    const person=target||P;
+    return person&&!person.dead&&!person.hidden&&
+      (person.venueFloor||null)===(e.venueFloor||null)&&
+      (!target ? !host.visibility?.().hidden : target.dying==null)&&
+      Math.hypot(person.fx-e.fx,person.fy-e.fy)<=PERCEPTION_RANGE&&clearSight(e.fx,e.fy,person.fx,person.fy);
+  }
+  function travelerWalkTo(a,rt,e,at,dt,speed,escapeFrom=null) {
+    if(e.tx==null&&rt.pathRefresh>0)return !escapeFrom||e.humanFleeing;
+    let next;
+    if(e.tx==null){
+      rt.pathRefresh=.22;
+      const impassable=(x,y)=>blocked(x,y,e)||heroOverlaps(x,y);
+      if(at)next=LiveCombat.pathStep(pointOf(e),at,impassable,
+        {range:1.15,maxNodes:160,edgeClear:creatureEdgeClear});
+      if(!next && escapeFrom){
+        const distance=([x,y])=>Math.hypot(x-escapeFrom.fx,y-escapeFrom.fy);
+        const start=distance(pointOf(e));
+        for(const [dx,dy] of ACTOR_STEPS){
+          const x=e.x+dx,y=e.y+dy;
+          if(impassable(x,y) || !creatureEdgeClear(e.x,e.y,x,y) ||
+              dx && dy && (impassable(x,e.y)||impassable(e.x,y)))continue;
+          const step=[x,y];
+          if(distance(step)>start && (!next||distance(step)>distance(next)))next=step;
+        }
+      }
+      if(!next)return false;
+    }
+    e.npcRun=speed>ActorRig.speed(false);
+    combatMove(e,next,dt,speed);
+    if(e.tx==null)a.at=pointOf(e);
+    return true;
+  }
+  function travelerEscape(a,rt,e,from,dt) {
+    e.mounted=false;
+    travelerRelease(e);
+    const origin=from||P, start=pointOf(e), threat=pointOf(origin);
+    // A nearby exit can end a chase. A distant home stop cannot guide a local sprint.
+    const escape=rt.route.find(s=>s.scene===a.scene && walkDistance(start,s.at)<=8 &&
+      walkDistance(s.at,threat)>walkDistance(start,threat) &&
+      (a.scene ? s.action==='stairs'&&s.next<a.scene : ['sell','bank','rest'].includes(s.action)));
+    if(escape?.action==='stairs' && walkDistance(start,escape.at)<=1){
+      travelerArrival(adventurerView,a,rt,escape,e);
+      rt.engagement=null;
+      e.humanFleeing=false;
+      return true;
+    }
+    e.humanFleeing=travelerWalkTo(a,rt,e,escape?.at,dt,ActorRig.speed(true),origin);
+    return e.humanFleeing;
+  }
+  function travelerFight(view,a,rt,e,target,dt) {
+    const ref=host.humanRef?.(target), person=target||P;
+    if(!ref||ref.dead||!person||person.dead||host.humanFacts?.(e,target)?.protected)return false;
+    const engagement=rt.engagement;
+    const visible=travelerSight(e,target);
+    if(visible){
+      engagement.lastSeen=pointOf(person);
+      engagement.seenAt=view.roster.clock;
+    }
+    if(engagement.flee&&travelerEscape(a,rt,e,target,dt))return true;
+    if(engagement.avoid)return false;
+    const pursue=at=>{
+      engagement.chasing=(engagement.chasing||0)+dt;
+      if(engagement.chasing>12)return false;
+      return travelerWalkTo(a,rt,e,at,dt,ActorRig.speed(true)*1.08);
+    };
+    if(!visible){
+      if(!engagement.lastSeen||view.roster.clock-engagement.seenAt>3)return false;
+      return pursue(engagement.lastSeen);
+    }
+    travelerRelease(e);
+    e.mounted=false;
+    const casting=rt.look.mage&&a.mana>=7;
+    const range=casting?3.7:1.28;
+    if(Math.hypot(e.fx-person.fx,e.fy-person.fy)>range)return pursue(pointOf(person));
+    if(e.tx!=null){
+      combatMove(e,null,dt,ActorRig.speed(true));
+      if(e.tx==null)a.at=pointOf(e);
+      return true;
+    }
+    if(engagement.strikeAt>view.roster.clock)return true;
+    if(rt.look.mage&&a.mana>=9&&a.hp<rt.look.hp*.55&&a.hp>rt.look.hp*.2&&
+      (rt.healAt||0)<view.roster.clock){
+      const healed=Math.min(rt.look.hp-a.hp,Math.round(8+rt.look.skill*.12));
+      a.hp+=healed;
+      a.mana-=9;
+      rt.healAt=view.roster.clock+12;
+      engagement.strikeAt=view.roster.clock+2;
+      FX.hit(e,'+'+healed,'#9be0da');
+      return true;
+    }
+    const targetSkill=target?.travelerProfile?.skill || (30+ref.level*1.2);
+    const odds=Math.max(.25,Math.min(.9,.67+(rt.look.skill-targetSkill)/250));
+    const damage=Math.random()<odds?Math.round((6+rt.look.skill*.11)*(casting?.9:1)):0;
+    const result=host.humanIntent?.(e,target,'attack',{damage,casting});
+    if(!result||result.ok===false)return false;
+    engagement.strikeAt=view.roster.clock+(casting?2:1.45);
+    if(casting)a.mana-=7;
+    faceActor(e,person.fx-e.fx,person.fy-e.fy);
+    FX.swing(e,target||'me',casting?'spell':'swords');
+    const impact=result.damage??damage;
+    FX.hit(target||'me',impact?'−'+impact:'miss',impact?'#f08070':'#f1ce86');
+    return true;
+  }
+
+  function travelerEngage(view,rt,opponent,options={}) {
+    const previous=rt.engagement;
+    const same=previous?.id===opponent.other.id&&previous.life===opponent.other.life;
+    rt.engagement={target:opponent.target,id:opponent.other.id,life:opponent.other.life,
+      strikeAt:same?previous.strikeAt:view.roster.clock+.55,
+      until:options.until,action:options.action,
+      avoid:options.avoid,chasing:same?previous.chasing:0,
+      lastSeen:same?previous.lastSeen:null,seenAt:same?previous.seenAt:0,
+      flee:options.flee||same&&previous.flee};
+  }
+
+  function travelerWitness(view,a,rt,e,current,ref,options) {
+    const place=host.humanPlace?.();
+    const clock=current.clock;
+    const incidents=Object.values(current.incidents||{}).filter(entry=>entry.until>clock);
+    for(const {target,other} of options){
+      if(!place?.hidden&&place?.place&&
+          (['thief','bandit','murderer'].includes(other.role)||['wanted','murderer'].includes(other.standing)))
+        rememberTravelerSighting(a,e,target,other,place,current.clock);
+      const incident=incidents.find(entry=>entry.crime&&entry.attacker?.id===other.id&&entry.attacker.life===other.life&&
+        options.some(({other:v})=>entry.victim?.id===v.id&&entry.victim.life===v.life));
+      if(!incident)continue;
+      const facts=host.humanFacts?.(e,target);
+      if(facts?.watch)host.humanIntent(e,target,'report',{incidentId:incident.id});
+      else if(place && !place.hidden){
+        const reports=a.crimeMemory ||= [];
+        if(!reports.some(report=>report.id===incident.id)){
+          reports.push({id:incident.id,target:{id:other.id,life:other.life},
+            at:current.clock,place:place.place,region:place.region,detail:incident.crime});
+          if(reports.length>3)reports.shift();
+        }
+      }
+      if(incident.crime==='theft'||rt.engagement||incident.victim?.id===ref.id||!facts||facts.protected)continue;
+      const victim=options.find(({other:v})=>entryMatches(incident.victim,v));
+      if(!victim)continue;
+      const odds=Adventurers.rescueChance(rt.look.altruism)*(other.level>rt.look.level+15?.25:1);
+      const salt=Array.from(String(incident.id)).reduce((sum,char)=>sum*31+char.charCodeAt(0),0);
+      if(Adventurers.roll(a,salt)>=odds)continue;
+      const result=host.humanIntent(e,target,'defend',{victim:victim.target});
+      if(result&&result.ok!==false){
+        travelerActivity(e,'Get behind me!');
+        travelerEngage(view,rt,{target,other},{until:incident.until});
+      }
+    }
+    if(rt.engagement)return;
+    const danger=options.find(({other,target})=>(other.role==='murderer'||other.standing==='murderer')&&
+      !host.humanFacts?.(e,target)?.protected&&(other.level>rt.look.level+14||a.roleMemory?.killer===other.id&&a.roleMemory.until>view.roster.clock));
+    if(danger&&rt.look.disposition!=='fearless'){
+      if(travelerSight(e,null)&&(view.warnAt||0)<=view.roster.clock&&['heroic','helpful','cowardly'].includes(rt.look.altruism)){
+        travelerActivity(e,'Murderer! Run!');
+        view.warnAt=view.roster.clock+20;
+      }
+      travelerEngage(view,rt,danger,{flee:true,avoid:true,until:view.roster.clock+6});
+    }
+  }
+
+  function rememberTravelerSighting(a,e,target,other,place,clock) {
+    const memory=(a.witnessMemory ||= []);
+    const index=memory.findIndex(lead=>entryMatches(lead.target,other)&&lead.place===place.place&&
+      lead.region===place.region&&clock-lead.at<30);
+    if(index>=0){
+      const [lead]=memory.splice(index,1);
+      lead.at=clock;
+      memory.push(lead);
+      return;
+    }
+    const result=host.humanIntent(e,target,'sighting',{region:place.region,place:place.place,detail:'seen'});
+    const lead=result?.lead||result;
+    if(!lead?.id)return;
+    if(memory.length===3)memory.shift();
+    memory.push({id:lead.id,target:{id:other.id,life:other.life},at:clock,region:place.region,
+      place:place.place,detail:'seen'});
+  }
+
+  function entryMatches(entry,ref) {
+    return entry?.id===ref.id&&entry.life===ref.life;
+  }
+
+  function travelerPerception(view,a,rt,e) {
+    const current=host.humanLaw?.(),ref=host.humanRef?.(e);
+    if(!current||!ref||ref.dead||!host.humanIntent)return;
+    if(rt.look.role==='adventurer' && a.crimeMemory?.length){
+      const watch=Array.from(world.townWatch?.values()||[]).find(guard=>!guard.dead&&travelerSight(e,guard));
+      if(watch)host.humanIntent(e,watch,'deliver report');
+    }
+    const nearby=[...view.actors.values()].filter(target=>target!==e&&travelerSight(e,target));
+    if(travelerSight(e,null))nearby.push(null);
+    const options=nearby.flatMap(target=>{
+      const other=host.humanRef(target);
+      return other&&!other.dead?[{other,target}]:[];
+    });
+    for(const entry of Object.values(current.incidents||{})){
+      if(!entryMatches(entry.victim,ref)||entry.until<=current.clock)continue;
+      const enemy=options.find(value=>entryMatches(entry.attacker,value.other));
+      if(!enemy)continue;
+      const flee=rt.look.role==='thief'||a.hp/rt.look.hp<=Adventurers.fightThreshold(rt.look,enemy.other.level);
+      travelerEngage(view,rt,enemy,{flee,until:entry.until});
+      return;
+    }
+    const role=rt.look.role;
+    if(e.humanHostile){
+      const provoked=options.find(o=>entryMatches(e.humanHostile.target,o.other));
+      if(provoked && e.humanHostile.until>current.clock && !host.humanFacts?.(e,provoked.target)?.protected){
+        travelerEngage(view,rt,provoked,{action:'attack',until:view.roster.clock+Math.min(25,e.humanHostile.until-current.clock)});
+        return;
+      }
+      if(e.humanHostile.until<=current.clock)e.humanHostile=null;
+    }
+    if(role==='bandit' && !rt.engagement){
+      const refused=current.demands.find(d=>entryMatches(d.bandit,ref) &&
+        ['fight','flight'].includes(d.result) && d.until>current.clock);
+      const target=refused && options.find(o=>entryMatches(refused.victim,o.other));
+      if(target && !host.humanFacts?.(e,target.target)?.protected){
+        travelerEngage(view,rt,target,{action:'attack',until:view.roster.clock+18});
+        return;
+      }
+    }
+    if(role==='adventurer'){
+      travelerWitness(view,a,rt,e,current,ref,options);
+      return;
+    }
+    if(rt.engagement)return;
+    const privateConflict=e.blackwakeSuspicion>=1 && Object.values(current.incidents||{}).find(entry=>
+      entryMatches(entry.attacker,ref)&&entry.until>current.clock&&entry.victim?.id===host.humanRef(null)?.id);
+    const player=privateConflict&&options.find(value=>entryMatches(privateConflict.victim,value.other));
+    if(player){
+      travelerEngage(view,rt,player,{action:'attack',until:view.roster.clock+18});
+      return;
+    }
+    if(role==='bandit'){
+      const demand=Object.values(current.demands||{}).find(entry=>entryMatches(entry.bandit,ref)&&
+        ['fight','flight'].includes(entry.result)&&entry.until>current.clock&&entry.id!==rt.respondedDemand);
+      const victim=demand&&options.find(value=>entryMatches(demand.victim,value.other));
+      if(victim&&!host.humanFacts?.(e,victim.target)?.protected){
+        rt.respondedDemand=demand.id;
+        travelerEngage(view,rt,victim,{action:'attack',until:view.roster.clock+18});
+        return;
+      }
+    }
+    const intent=rt.route[a.leg]?.intent||rt.route[a.leg-1]?.intent;
+    const hunting=role==='murderer'&&intent==='huntPeople';
+    if(role==='murderer'&&(!hunting||!map.dungeonFloor&&Geography.inTown(e.x,e.y,1)))return;
+    if(role==='bandit'&&(a.scene||Geography.inTown(e.x,e.y,2)))return;
+    const candidate=options.filter(({other,target})=>{
+      const facts=host.humanFacts?.(e,target);
+      if(!facts||facts.protected)return false;
+      if(role==='hunter')return !!facts.warrant;
+      if(role==='bandit'&&candidateDemand(current,ref,other))return false;
+      return ['player','adventurer','hunter'].includes(other.role);
+    }).sort((first,second)=>walkDistance(pointOf(first.target||P),pointOf(e))-
+      walkDistance(pointOf(second.target||P),pointOf(e)))[0];
+    if(!candidate)return;
+    const past=(a.targetMemory||[]).filter(entry=>entry.until>view.roster.clock);
+    if(past.some(entry=>entry.person===candidate.other.id))return;
+    if(role==='bandit'&&candidate.other.level<rt.look.level-20&&Adventurers.roll(a,347)<.88)return;
+    if(role==='thief'&&Math.hypot(e.fx-(candidate.target||P).fx,e.fy-(candidate.target||P).fy)>2)return;
+    a.targetMemory=[...past,{person:candidate.other.id,until:view.roster.clock+80}].slice(-4);
+    if(hunting&&Math.random()>=Adventurers.murderChance(rt.look,candidate.other.level))return;
+    travelerEngage(view,rt,candidate,{action:role==='bandit'?'shakedown':role==='thief'?'theft':'attack',
+      until:view.roster.clock+18});
+  }
+
+  function candidateDemand(current,ref,target) {
+    return Object.values(current.demands||{}).some(entry=>entryMatches(entry.bandit,ref)&&
+      entryMatches(entry.victim,target)&&entry.until>current.clock);
+  }
+
+  function travelerHumanStep(view,a,rt,e,dt) {
+    rt.pathRefresh=Math.max(0,(rt.pathRefresh||0)-dt);
+    if((rt.perceptionAt??0)<=view.roster.clock){
+      rt.perceptionAt=view.roster.clock+1+Adventurers.roll(a,331);
+      travelerPerception(view,a,rt,e);
+    }
+    const engagement=rt.engagement;
+    if(engagement){
+      const {target}=engagement,ref=host.humanRef?.(target),person=target||P;
+      const loaded=!target||view.actors.get(target.adventurer?.id)===target;
+      if(ref&&entryMatches(engagement,ref)&&!ref.dead&&loaded&&!(engagement.until<=view.roster.clock)){
+        if(engagement.action==='theft'||engagement.action==='shakedown'){
+          if(travelerSight(e,target)){
+            if(Math.hypot(e.fx-person.fx,e.fy-person.fy)>1.8)
+              return travelerWalkTo(a,rt,e,pointOf(person),dt,ActorRig.speed(false));
+            if(!target && engagement.action==='shakedown' && !viewSettled())return true;
+            const result=host.humanIntent(e,target,engagement.action);
+            if(engagement.action==='theft'&&result){
+              travelerEngage(view,rt,{target,other:ref},{flee:true,avoid:true,until:view.roster.clock+5});
+              return true;
+            }
+            if(['fight','flight'].includes(result?.result)){
+              travelerEngage(view,rt,{target,other:ref},{action:'attack',until:view.roster.clock+18});
+              return true;
+            }
+          }
+        }else if(travelerFight(view,a,rt,e,target,dt))return true;
+      }
+      rt.engagement=null;
+      e.humanFleeing=false;
+      rt.path=null;
+    }
+    if(rt.look.homeSite==='blackwake'&&e.blackwakeSuspicion>=.5&&travelerSight(e,null)&&
+      Math.hypot(P.fx-e.fx,P.fy-e.fy)>3){
+      return travelerWalkTo(a,rt,e,pointOf(P),dt,ActorRig.speed(false));
+    }
+    if(rt.tipUntil>view.roster.clock&&rt.nextTip>view.roster.clock&&travelerSight(e,null)&&
+      Math.hypot(e.fx-P.fx,e.fy-P.fy)>1.35){
+      return travelerWalkTo(a,rt,e,pointOf(P),dt,ActorRig.speed(false));
+    }
+    if(rt.look.role==='adventurer'&&['heroic','helpful','cowardly'].includes(rt.look.altruism)&&
+      (rt.nextTip||0)<=view.roster.clock&&travelerSight(e,null)){
+      rt.nextTip=view.roster.clock+2;
+      const contract=host.humanContract?.();
+      if(contract){
+        const result=host.humanIntent?.(e,null,'tip',{target:contract.target,
+          distance:Math.hypot(e.fx-P.fx,e.fy-P.fy)});
+        if(result?.approach){
+          travelerRelease(e);
+          rt.path=null;
+          if(!rt.tipUntil)rt.tipUntil=view.roster.clock+5;
+          if(rt.tipUntil<=view.roster.clock){rt.tipUntil=0;rt.nextTip=view.roster.clock+20;return false;}
+          return travelerWalkTo(a,rt,e,pointOf(P),dt,ActorRig.speed(false));
+        }
+        rt.tipUntil=0;
+      }
+    }
+    return false;
+  }
+
   function adventurersChangingScene(next,x,y) {
     const view=adventurerView;
     if(!view||view.map!==map||map===next||!P)return;
     const destination=sceneNumber(next), source=sceneNumber(map);
+    const safe=Adventurers.scene(1,0);
+    if(destination===safe||source===safe||destination<0){
+      for(const e of view.actors.values()){
+        const a=e.adventurer;
+        if(a.pursuit?.uid===host.adventurerTarget?.())a.pursuit=null;
+        const rt=view.runtime.get(a.id);
+        if(rt?.engagement?.target===null)rt.engagement=null;
+      }
+      return;
+    }
     if(destination<0||source<0)return;
     const portal=map.ents.find(e=>walkDistance(pointOf(e),pointOf(P))<=5&&
       (source===0?e.kind==='stairs'&&Adventurers.scene(e.r,0)===destination:
@@ -527,21 +945,42 @@
 
   function stepTraveler(view,a,dt,e) {
     if(!a.hp){
+      if(a.event?.kind!=='death')travelerDeath(view,a,e);
       a.wait=Math.max(0,a.wait-dt);
-      travelerBody(view,a);
+      if(a.corpse){
+        a.corpse.seconds=Math.max(0,a.corpse.seconds-dt);
+        if(!a.corpse.seconds){
+          delete a.corpse;
+          a.body=false;
+          const body=view.bodies.get(a.id);
+          if(body){
+            travelerRemove(view,map,a,body);
+            view.bodies.delete(a.id);
+          }
+        }
+      }
+      if(a.body)travelerBody(view,a);
       if(!a.wait){
+        const body=view.bodies.get(a.id);
+        if(body)travelerRemove(view,map,a,body);
         view.bodies.delete(a.id);
-        view.roster.people[a.id]=Adventurers.fresh(a.id,a.seed,a.life+1);
+        view.roster.people[a.id]=Adventurers.respawn(a);
       }
       return;
     }
     const rt=travelerRuntime(view,a);
+    if(a.voyage){
+      advanceTravelerVoyage(view,a,rt,dt);
+      return;
+    }
     if(!a.at){
-      const home=adventurerRegions()[rt.look.region],slot=a.id%16, angle=slot*Math.PI/8;
+      const fallback=adventurerRegions()[rt.look.region];
+      const home=rt.look.homeSite==='blackwake'&&world.blackwakeTraveler ? {square:world.blackwakeTraveler.home} : fallback;
+      const slot=a.id%16, angle=slot*Math.PI/8;
       const start=[home.square[0]+Math.round(Math.cos(angle)*5),home.square[1]+Math.round(Math.sin(angle)*5)];
       a.at=adventurerPoint(world,start,4,(x,y)=>!chartRouteOpen(world,x,y))||home.square.slice();
       // Some people are already out on their first trip when this world opens.
-      if(!a.life&&[3,6,7,8,10,12,14,15].includes(slot)){
+      if(a.id<Adventurers.lawfulCount&&!a.life&&[3,6,7,8,10,12,14,15].includes(slot)){
         const index=rt.route.findIndex(s=>s.action==='hunt');
         if(index>=0){
           const first=rt.route[index];
@@ -552,6 +991,19 @@
       }
     }
     const stop=rt.route[a.leg];
+    if(a.homeRest>0){
+      a.homeRest=Math.max(0,a.homeRest-dt);
+    }
+    if(a.rb&&a.landing&&a.wait<=0){
+      a.at=adventurerPoint(world,a.landing,5,(x,y)=>!chartRouteOpen(world,x,y))||a.at;
+      a.rb=false;
+      delete a.landing;
+      rt.path=null;
+      rt.landing=null;
+      if(e)travelerRemove(view,map,a,e);
+      travelerEvent(view.roster,a,'ferry',!!e);
+      return;
+    }
     if(a.pursuit){
       if(view.roster.clock>=a.pursuit.until){
         a.pursuit=null;
@@ -565,6 +1017,7 @@
       }
     }
     if(e&&e.chase){e.chase=0;e.npcRun=false;}
+    if(e&&travelerHumanStep(view,a,rt,e,dt))return;
     if(!stop||stop.scene!==a.scene){
       if(a.scene){
         const d=adventurerDungeon(a.scene), portal=d.portals.find(p=>p.to===d.f-1);
@@ -595,6 +1048,7 @@
       if(e&&stop.service)faceActor(e,stop.service.x-e.x,stop.service.y-e.y);
       return;
     }
+    if(e)delete e.travelerActivity;
     if(a.hunt){
       travelerHunt(view,a,rt,stop,e,dt);
       return;
@@ -608,6 +1062,8 @@
       a.at=pointOf(e);
       rt.path=null;
     }
+    if(rt.look.homeSite==='blackwake'&&a.awaySince==null&&
+      (!world.blackwake||!world.blackwake.townCells.has(a.at[1]*world.w+a.at[0]))) a.awaySince=view.roster.clock;
     travelerWalk(view,a,rt,stop,e,dt);
   }
 
@@ -619,20 +1075,30 @@
     if(!adventurerView||adventurerView.map!==map||adventurerView.roster!==roster){
       const old=adventurerView;
       if(old)for(const [id,e] of old.actors)travelerRemove(old,old.map,{id},e);
-      if(old?.map===map&&old.roster!==roster)for(const [id,e] of old.bodies)travelerRemove(old,old.map,{id},e);
+      if(old)for(const [id,e] of old.bodies)travelerRemove(old,old.map,{id},e);
       adventurerView={map,roster,scene:curr,actors:new Map(),bodies:new Map(),runtime:old?.roster===roster?old.runtime:new Map(),
         elapsed:0,last:roster.people.map(()=>roster.clock),batch:0};
     }
     const view=adventurerView;
     roster.clock+=dt;
+    const sailed=new Set();
     const speedTick=(id,e)=>{const elapsed=roster.clock-view.last[id];view.last[id]=roster.clock;stepTraveler(view,roster.people[id],elapsed,e);};
     if(P.venueFloor)for(const [id,e] of view.actors)travelerRemove(view,map,{id},e);
     else if(curr>=0){
       for(const a of roster.people){
+        if(curr===0&&a.voyage&&walkDistance(a.voyage.at,pointOf(P))<=32){
+          speedTick(a.id,null);
+          sailed.add(a.id);
+          continue;
+        }
         let e=view.actors.get(a.id);
-        const close=a.scene===curr&&a.at&&walkDistance(a.at,[P.x,P.y])<TRAVEL_RADIUS+(e?8:0);
+        const close=a.scene===curr&&a.at&&!a.landing&&!a.voyage&&walkDistance(a.at,[P.x,P.y])<TRAVEL_RADIUS+(e?8:0);
         if(!close&&e){travelerRemove(view,map,a,e);e=null;}
-        if(!close||!a.hp)continue;
+        if(!close)continue;
+        if(!a.hp){
+          if(e&&!e.dead)speedTick(a.id,e);
+          continue;
+        }
         const rt=travelerRuntime(view,a);
         if(!e){
           e=travelerActor(view,a,rt,e);
@@ -647,6 +1113,6 @@
     view.elapsed=0;
     for(let n=0;n<8;n++){
       const id=view.batch++%roster.people.length;
-      if(!view.actors.has(id))speedTick(id,null);
+      if(!view.actors.has(id)&&!sailed.has(id))speedTick(id,null);
     }
   }

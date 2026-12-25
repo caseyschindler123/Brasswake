@@ -313,6 +313,44 @@ table.res .nul { color: var(--dim); font-style: italic; }
 .creature-circle[data-readiness="below"] { color:#b5ecad; }
 .creature-circle[data-readiness="equal"] { color:#fae587; }
 .creature-circle[data-readiness="above"] { color:#ffada2; }
+.npc-nameplate[data-standing="innocent"] b { color:#aed8fd; }
+.npc-nameplate[data-standing="criminal"] b { color:#d0d2d6; }
+.npc-nameplate[data-standing="wanted"] b { color:#ffc08c; }
+.npc-nameplate[data-standing="murderer"] b { color:#ff9997; }
+.npc-nameplate[data-standing="guard"] b { color:#f9da80; }
+.npc-nameplate[data-standing]:not([data-standing=""])[aria-pressed="true"] b {
+  text-decoration:underline;
+  text-underline-offset:2px;
+}
+.human-status-badge { margin-left:4px; color:#ffe3ab; }
+.human-level { color:#fff2ce; font-size:11px; }
+.human-clue, .human-suspicion {
+  position:absolute; left:50%; transform:translateX(-50%); pointer-events:none;
+}
+.human-clue {
+  bottom:calc(100% + 2px); height:11px; width:15px; border-radius:2px;
+  border:1px solid #53310e;
+  background:repeating-linear-gradient(#d99635 0 1px,#ffeaa7 1px 3px);
+  box-shadow:0 1px 2px #100904;
+}
+.human-clue::after {
+  content:""; position:absolute; right:-2px; top:-2px; height:12px; width:4px;
+  background:#e8bc67; border:1px solid #53310e; border-radius:2px;
+}
+.human-suspicion {
+  bottom:-3px; width:28px; height:4px; border:1px solid #211438;
+  background:linear-gradient(to right,#d6b2ff var(--suspicion),#4d366a 0);
+}
+.menu-ui-page[data-menu-page="bounty.shakedown"] :is([data-menu-action="close"],[data-menu-action="back"]) {
+  display:none;
+}
+.menu-ui-page[data-menu-page="bounty.shakedown"] .menu-ui-amount-label { color:#f3d99f; }
+@media (max-width: 520px) {
+  .menu-ui-page[data-menu-page="bounty.shakedown"] .menu-ui-dock .menu-ui-actions {
+    grid-auto-flow:row;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
 .creature-health {
   position:absolute; left:50%; bottom:0; transform:translateX(-50%); width:34px; height:4px;
   border:1px solid #101b24; background:linear-gradient(to right,#e06a50 var(--creature-health),#3a1c18 0);

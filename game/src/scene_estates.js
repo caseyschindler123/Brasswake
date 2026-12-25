@@ -165,6 +165,7 @@
       const [wx,wy]=Estates.xy(key);
       if(wx<2||wy<2||wx>=m.w-2||wy>=m.h-2)return 'edge';
       const index=wy*m.w+wx;
+      if(!restoring&&m.blackwake?.housingCells.has(index)&&!host.blackwakeKnown?.())return 'ground';
       if(Geography.inTown(wx,wy,4)||m.townPublic?.[index]||
          m.districts.some(d=>wx>=d.box[0]&&wx<=d.box[2]&&wy>=d.box[1]&&wy<=d.box[3]))return 'town';
       if(claims.has(key)||!approach&&approaches.has(key))return 'occupied';

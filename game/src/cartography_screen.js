@@ -13,7 +13,7 @@ const CartographyScreen = (() => {
     let selected = 0;
     let mapAvailability = '';
     const availableMaps = cart => Object.fromEntries(regions.filter(r=>C.hasMap(cart,r)).map(r=>[r,true]));
-    const availabilityKey = cart => regions.map(r=>Number(C.hasMap(cart,r))).join('');
+    const availabilityKey = cart => regions.map(r=>Number(C.hasMap(cart,r))).join('')+Number(!!state()?.blackwakeKnown);
     let rasterRevision = -1;
     const rasters = new Map();
     const name = r => region(r).name;
@@ -131,6 +131,7 @@ const CartographyScreen = (() => {
     }
 
     function visible(site, cart, preview = 0) {
+      if(scene.blackwakePlaceVisible?.(site.x,site.y)===false)return false;
       if(site.kind==='personalboat'||site.kind==='boatdock')return !preview||site.r===preview;
       if(site.kind==='service')return !!(state().services&&state().services[site.id])&&(!preview||site.r===preview);
       if (preview) return site.r === preview;
@@ -151,7 +152,8 @@ const CartographyScreen = (() => {
         const site = scene.sites().find(p => p.id === id);
         return site ? { ...site, kind: 'errand' } : null;
       }).filter(Boolean);
-      const owned = (homes() || []).map(h => ({ id: 'owned-' + h.id, r: h.r, x: h.x, y: h.y, kind: 'home', name: h.name }));
+      const owned = (homes() || []).filter(h=>scene.blackwakePlaceVisible?.(h.x,h.y)!==false)
+        .map(h => ({ id: 'owned-' + h.id, r: h.r, x: h.x, y: h.y, kind: 'home', name: h.name }));
       return Array.from(new Map(saved.concat(owned, targets).map(p => [p.id, p])).values());
     }
 

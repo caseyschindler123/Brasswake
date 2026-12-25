@@ -18,7 +18,11 @@ const BoatRoutes = (() => {
   const ocean=(m,x,y)=>wet(m,x,y)&&seaWater(m,cell(m,x,y));
   const hullWet=(m,x,y)=>ocean(m,x,y)&&!m.boatObstacles?.has(cell(m,x,y));
   const dry=(m,x,y)=>inside(m,x,y)&&m.t[cell(m,x,y)]!==4&&!m.solid[cell(m,x,y)]&&m.surface?.[cell(m,x,y)]!==6;
-  const landingGround=(m,x,y)=>dry(m,x,y)&&!bridgeAt(m,x,y);
+  const landingGround=(m,x,y)=>{
+    const i=cell(m,x,y);
+    return dry(m,x,y)&&!bridgeAt(m,x,y)&&
+      (!m.blackwake?.original.has(i)||m.blackwake.landingCells.has(i));
+  };
   const riverAt=(m,x,y)=>{
     const waterway=hydrology.navigationAt(m,x,y);
     return waterway?.riverboatOnly?waterway:null;

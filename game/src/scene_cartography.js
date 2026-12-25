@@ -359,6 +359,7 @@
     const roads = (x, y) => accessible(x, y) && [2, 3, 6].includes(m.t[y * m.w + x]) &&
       !m.blds.some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
     for(const b of m.blds){
+      if(b.blackwake)continue;
       const type=b.regionalTrade?(b.regionalDesign.trade==='Map seller'?'cartographer':'shop'):ServicePlaces.typeFor(b),door=b.measured?b.plan.doors[0]:b.plan&&b.plan.doors.find(d=>d.side==='south')||b.plan&&b.plan.doors[0];
       if(!type||!door||b.home)continue;
       const at=nearest(b.x+door.outside.x,b.y+door.outside.y,4,accessible);
@@ -430,7 +431,11 @@
     }
   }
 
-  function cartographyCatalogue() { return world && world.cartography ? world.cartography.destinations : []; }
+  function cartographyCatalogue() {
+    if(!world?.cartography)return [];
+    const marks=blackwakeMarks();
+    return marks.length?world.cartography.destinations.concat(marks):world.cartography.destinations;
+  }
 
   function cartographyPilgrimage(m) {
     const { destinations, named } = m.cartography;
@@ -456,7 +461,8 @@
   }
   function cartographyRoute(destId, position, discovery, {landOnly=false} = {}) {
     if (!world || !world.cartography || (!position && (map !== world || !P))) return null;
-    const chart = world.cartography, recorded = chart.named.get(destId);
+    if(typeof destId==='string'&&destId.startsWith('blackwake')&&!host.blackwakeKnown?.())return null;
+    const chart = world.cartography, recorded = chart.named.get(destId)||blackwakeMark(destId);
     const dest = recorded?.kind === 'hunt' && !chartRouteOpen(world,...recorded.at)
       ? chartDiscovery(recorded,recorded.at) : recorded || (discovery?.kind==='personalboat' ? discovery.approach&&chartDiscovery(discovery,discovery.approach) : chartDiscovery(discovery));
     if (!dest) return null;
@@ -467,6 +473,7 @@
   function chartDiscovery(site,approach) {
     if (!site) return null;
     const home = world.blds.find(b => b.home && 'owned-' + b.home.id === site.id);
+    if(!blackwakePlaceVisible(home?.x??site.x,home?.y??site.y))return null;
     const door = home?.plan?.doors[0];
     const [x, y] = home ? [home.x + (door?.outside.x ?? (home.w >> 1)), home.y + (door?.outside.y ?? home.h)] : approach || [site.x,site.y];
     // Prefer the entrance or a nearby walkable approach to the recorded place.
@@ -634,6 +641,7 @@
 
   function cartographyGuide(destId, position, discovery) {
     if (!destId || map !== world || !P || !world.cartography) return null;
+    if(typeof destId==='string'&&destId.startsWith('blackwake')&&!host.blackwakeKnown?.())return null;
     if(piloting())return ['personalboat','sailingsite'].includes(discovery?.kind)?pilotGuide(discovery):null;
     const chart = world.cartography, start = position || [P.x, P.y], key = start[1] * world.w + start[0];
     let cache = chart.guide;
@@ -866,8 +874,9 @@
     if (!chart.bounds) {
       chart.bounds = Array.from({ length: 9 }, () => [world.w, world.h, -1, -1]);
       for (let y = 0; y < world.h; y++) for (let x = 0; x < world.w; x++) {
-        const i = y * world.w + x, box = chart.bounds[world.reg[i]];
-        if (!world.b[i] || !box) continue;
+        const i = y * world.w + x, privateCell=blackwakeChartCell(world,x,y,i);
+        const box = chart.bounds[privateCell?.region??world.reg[i]];
+        if (!(privateCell?.bio??world.b[i]) || !box) continue;
         box[0] = Math.min(x, box[0]); box[1] = Math.min(y, box[1]);
         box[2] = Math.max(x, box[2]); box[3] = Math.max(y, box[3]);
       }
@@ -886,8 +895,8 @@
     let rights = 0;
     for (let r = 1; r <= 8; r++) if (maps && maps[r] === true) rights |= 1 << r;
     let cache = previewRegion ? chart.preview : chart.mapCache;
-    const ice = world.hydrology?.ice;
-    if (cache && cache.ice === ice && cache.region === previewRegion && (previewRegion ||
+    const ice = world.hydrology?.ice, privateKnown=!!host.blackwakeKnown?.();
+    if (cache && cache.privateKnown===privateKnown&&cache.ice === ice && cache.region === previewRegion && (previewRegion ||
       (revision !== undefined && cache.revision === revision && cache.mask === mask && cache.rights === rights))) return cache.canvas;
     if(!cache){
       const canvas=mk(w,h);
@@ -896,7 +905,7 @@
     }
     const size=Cartography.cellSize,cols=Math.ceil(w/size);
     const groups=Math.ceil(cols*Math.ceil(h/size)/6);
-    const full=cache.region!==previewRegion||cache.mask!==mask||cache.rights!==rights||!cache.previous;
+    const full=cache.privateKnown!==privateKnown||cache.region!==previewRegion||cache.mask!==mask||cache.rights!==rights||!cache.previous;
     let left=w,top=h,right=0,bottom=0;
     if(full||previewRegion){
       left=top=0;right=w;bottom=h;
@@ -926,6 +935,7 @@
       }
     }
     cache.ice=ice;
+    const privateColours={0:[143,142,108],3:[162,138,103],6:[111,79,54],9:[112,112,104]};
     // Paint dirty strips from the original map. Full-size RGBA copies of the
     // world and the masked rendering do not have to coexist in JS memory.
     const source=world.mini.getContext('2d');
@@ -935,7 +945,12 @@
       for(let y=y0;y<y0+rows;y++){
         const cellRow=Math.floor(y/size)*cols;
         for(let x=left;x<right;x++,p+=4){
-          const i=y*w+x,r=world.reg[i],cell=cellRow+Math.floor(x/size);
+          const i=y*w+x,privateTile=blackwakeChartCell(world,x,y,i);
+          const r=privateKnown?world.reg[i]:privateTile?.region??world.reg[i],cell=cellRow+Math.floor(x/size);
+          if(privateKnown&&privateTile){
+            const rgb=privateColours[world.t[i]];
+            if(rgb){bytes[p]=rgb[0];bytes[p+1]=rgb[1];bytes[p+2]=rgb[2];}
+          }
           if (ice?.size && world.t[i]===4) {
             const status=ice.get(i);
             if (status) {
@@ -956,7 +971,7 @@
       }
       cache.ctx.putImageData(image,left,y0);
     }
-    Object.assign(cache, { mask, rights, revision, region: previewRegion });
+    Object.assign(cache, { mask, rights, revision, region: previewRegion, privateKnown });
     return cache.canvas;
   }
 
@@ -968,23 +983,28 @@
     const wash = mk(w,h), ground = wash.getContext('2d');
     const northTone=[],northClimate={};
     const chartStone=[168,169,154],chartWoods=[168,179,148],chartGrass=[198,201,169];
+    const privateKnown=!!host.blackwakeKnown?.();
+    const privateCell=i=>!privateKnown&&m.blackwake?.original.get(i);
+    const chartTile=i=>privateCell(i)?.tile??m.t[i];
     const colour = (i,t,x,y) => {
+      const cell=privateCell(i);
+      const bio=cell?.bio??m.b[i], woods=cell?.woods??m.fo[i];
       if (t===4 && m.hydrology?.ice?.has(i))
         return m.hydrology.ice.get(i)==='hole'?'#224558':'#c3e0e9';
-      if (t===4) return m.b[i]===5?'#ac7057':m.shoreField?.[i]>64?'#91b7af':'#6d9da5';
+      if (t===4) return bio===5?'#ac7057':!cell&&m.shoreField?.[i]>64?'#91b7af':'#6d9da5';
       if(m.north&&NorthernBiomes.natural(m,i)){
-        const base=t===9?chartStone:m.fo[i]?chartWoods:chartGrass;
-        const tone=NorthernBiomes.tone(northTone,base,m.north.at(x,y,northClimate),m.fo[i],t===9);
+        const base=t===9?chartStone:woods?chartWoods:chartGrass;
+        const tone=NorthernBiomes.tone(northTone,base,m.north.at(x,y,northClimate),woods,t===9);
         return 'rgb('+Math.round(tone[0])+','+Math.round(tone[1])+','+Math.round(tone[2])+')';
       }
       if (t===9) return '#a8a99a';
       if (t===5) return '#e2cfaa';
-      if (m.fo[i]) return '#a8b394';
-      return m.b[i]===10?'#dce1d5':m.b[i]===9?'#ddcd9b':'#c6c9a9';
+      if (woods) return '#a8b394';
+      return bio===10?'#dce1d5':bio===9?'#ddcd9b':'#c6c9a9';
     };
     for (let y=top;y<bottom;y++) for (let x=left;x<right;x++) {
       const i=y*m.w+x;
-      ground.fillStyle=colour(i,m.t[i],x,y); ground.fillRect(x-left,y-top,1,1);
+      ground.fillStyle=colour(i,chartTile(i),x,y); ground.fillRect(x-left,y-top,1,1);
     }
     g.scale(scale,scale); g.translate(-left,-top);
     g.drawImage(wash,left,top,w,h);
@@ -995,11 +1015,11 @@
     };
     const line=(p,x,y,xx,yy)=>{p.moveTo(x,y);p.lineTo(xx,yy);};
     for (let y=top;y<bottom;y++) for (let x=left;x<right;x++) {
-      const i=y*m.w+x,t=m.t[i];
+      const i=y*m.w+x,t=chartTile(i);
       // Trace the waterline midway between the surveyed cell centres. Quays
       // and timber landings have straight retaining edges drawn separately.
       if(x+1<m.w&&y+1<m.h) {
-        const corners=[t,m.t[i+1],m.t[i+m.w+1],m.t[i+m.w]];
+        const corners=[t,chartTile(i+1),chartTile(i+m.w+1),chartTile(i+m.w)];
         if(corners.includes(4)&&corners.some(k=>k!==4)&&corners.every(k=>k<2||k===4||k===5||k===9)) {
           const mid=[[x+1,y+.5],[x+1.5,y+1],[x+1,y+1.5],[x+.5,y+1]],cross=[];
           for(let k=0;k<4;k++)if((corners[k]===4)!==(corners[(k+1)%4]===4))cross.push(mid[k]);
@@ -1009,10 +1029,10 @@
       if (t===2||t===3||t===6) {
         path(t).rect(x,y,1,1);
         const perimeter=path('edge'+t);
-        if (!x||m.t[i-1]!==t) line(perimeter,x,y,x,y+1);
-        if (!y||m.t[i-m.w]!==t) line(perimeter,x,y,x+1,y);
-        if (x+1===m.w||m.t[i+1]!==t) line(perimeter,x+1,y,x+1,y+1);
-        if (y+1===m.h||m.t[i+m.w]!==t) line(perimeter,x,y+1,x+1,y+1);
+        if (!x||chartTile(i-1)!==t) line(perimeter,x,y,x,y+1);
+        if (!y||chartTile(i-m.w)!==t) line(perimeter,x,y,x+1,y);
+        if (x+1===m.w||chartTile(i+1)!==t) line(perimeter,x+1,y,x+1,y+1);
+        if (y+1===m.h||chartTile(i+m.w)!==t) line(perimeter,x,y+1,x+1,y+1);
         if(t===6) line(path('planks'),x,y+.5,x+1,y+.5);
       } else if(t===4 && x%4===(y%2)*2 && y%3===0) {
         const waves=path('waves');waves.moveTo(x+.12,y+.55);waves.quadraticCurveTo(x+.48,y+.72,x+.85,y+.48);
@@ -1035,6 +1055,7 @@
       g.strokeStyle='#657e78';g.lineWidth=.12;g.stroke(paths.get('coast'));
     }
     for(const b of m.blds) {
+      if(b.blackwake&&!privateKnown)continue;
       if(b.x+b.w<=left||b.x>=right||b.y+b.h<=top||b.y>=bottom)continue;
       g.save();g.translate(b.x,b.y);
       const roof=new Path2D(),edge=new Path2D();
@@ -1084,10 +1105,11 @@
   function localChart(bounds, scale, mask, maps, revision, kind) {
     const chart=world.cartography, [left,top,right,bottom]=bounds;
     const lastBuilding=world.blds.at(-1);
+    const privateKnown=!!host.blackwakeKnown?.();
     let cache=chart[kind];
-    if(!cache||cache.ice!==world.hydrology?.ice||cache.scale!==scale||cache.lastBuilding!==lastBuilding||cache.buildingCount!==world.blds.length||bounds.some((v,i)=>v!==cache.bounds[i])) {
+    if(!cache||cache.privateKnown!==privateKnown||cache.ice!==world.hydrology?.ice||cache.scale!==scale||cache.lastBuilding!==lastBuilding||cache.buildingCount!==world.blds.length||bounds.some((v,i)=>v!==cache.bounds[i])) {
       const terrain=localChartTerrain(world,bounds,scale);
-      cache=chart[kind]={bounds,scale,ice:world.hydrology?.ice,lastBuilding,buildingCount:world.blds.length,terrain,image:mk(terrain.width,terrain.height)};
+      cache=chart[kind]={bounds,scale,privateKnown,ice:world.hydrology?.ice,lastBuilding,buildingCount:world.blds.length,terrain,image:mk(terrain.width,terrain.height)};
     }
     let rights=0;
     for(let r=1;r<=8;r++) if(maps[r])rights|=1<<r;
@@ -1098,7 +1120,9 @@
     for(let y=top;y<bottom;y++) {
       let start=left,last=0;
       for(let x=left;x<=right;x++) {
-        const shade=x===right||Cartography.exploredAt(mask,x,y)?0:(rights & (1<<world.reg[y*world.w+x]))?1:2;
+        const cell=y*world.w+x, oldTile=privateKnown?null:world.blackwake?.original.get(cell);
+        const region=oldTile?.region??world.reg[cell];
+        const shade=x===right||Cartography.exploredAt(mask,x,y)?0:(rights & (1<<region))?1:2;
         if(shade===last)continue;
         if(last)(last===2?fog:survey).rect(start-left,y-top,x-start,1);
         start=x;last=shade;

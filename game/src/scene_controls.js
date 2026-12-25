@@ -42,6 +42,7 @@
   }
 
   function moveJoystick(e) {
+    if(activeHumanPath)host.stopHumanPursuit?.();
     const rect = joy.base.getBoundingClientRect();
     const x = e.clientX - rect.left - rect.width / 2, y = e.clientY - rect.top - rect.height / 2;
     const distance = Math.hypot(x, y), radius = Math.min(rect.width, rect.height) / 2;
@@ -237,6 +238,7 @@
       const pressed = movementKey(e);
       if (Object.hasOwn(MOVE_KEYS, pressed)) {
         e.preventDefault();
+        if(activeHumanPath)host.stopHumanPursuit?.();
         stopCombatApproach();
         if (!e.repeat && joy.pointer === null) heldKeys.add(pressed);
       } else if (!e.repeat && (pressed === ' ' || pressed === 'Enter') && near &&

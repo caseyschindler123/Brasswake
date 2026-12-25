@@ -936,13 +936,18 @@ function mantle(pic,s,state,dir){
  const {width:w,height:h,data:p}=pic,H=s.bodyHeight;
  const d=headings.indexOf(dir),a=Math.min(d,8-d);
  const moving=row.mode>0,red=cloak==='royal'||cloak==='mark';
+ const seated=state.mantleFit==='seated', water=state.mantleFit==='water';
+ const hem=seated?.53:water?.39:.88;
+ const collarDepth=seated?.31:water?.36:.188;
  const source=red?cloak:cloak==='travelling'&&sex==='w'&&row.mode===1?'mist':'cape';
  const file=moving?source+'-'+sex+row.mode:cloak+'-turn';
  const tile=image('folio/cloth/'+file+'.webp'),g=blank(w,h).getContext('2d',{willReadFrequently:true});
  if(moving)gaitTile(g,tile,row,dir,index,w,h);
  else{
   const z=H/(sex==='w'?322:336);
-  g.translate(s.waist,s.y+H*.425);g.scale(d>4?-z:z,z);
+  g.translate(s.waist,s.y+H*.425);
+  const span=seated ? z*1.2 : z;
+  g.scale(d>4?-span:span,z);
   g.drawImage(tile,264*a,sex==='w'?384:0,264,384,-132,sex==='w'?-174:-170,264,384);
  }
  const donor=g.getImageData(0,0,w,h),q=donor.data,back=new Uint8Array(w*h);
@@ -951,12 +956,13 @@ function mantle(pic,s,state,dir){
  // character's open hand nor its ground contact belongs to this actor.
  for(let y=0;y<h;y++){
   const v=(y-s.y)/H;
-  if(v<.13||v>.88)continue;
+  if(v<.13||v>hem)continue;
   for(let x=0;x<w;x++){
    const k=(y*w+x)*4;if(!q[k+3])continue;
    const u=(x-s.waist)/H*(d>4?-1:1);
    // Keep the fastening above the sleeve even at the low shoulder of a run.
-   const collar=v<.188&&Math.abs(u)>.061;
+   const sideShoulder=a===2&&seated&&v<.40&&Math.abs(u)<.19;
+   const collar=(v<collarDepth&&Math.abs(u)>.061)||sideShoulder;
    const behind=a<=2&&!collar;
    const r=q[k],b=q[k+2],green=q[k+1];
    // Rear drape sits outside the armor. Protect the skull itself and
@@ -964,7 +970,8 @@ function mantle(pic,s,state,dir){
    const hideHead=v<(a>=3?.19:.25)&&Math.abs(x-s.x)<H*.083;
    const warmSkin=(a<3||Math.abs(u)>.17)&&p[k]-p[k+2]>43&&p[k]-p[k+1]>15&&p[k]>89&&v<.61;
    const tint=red?r-green>16&&green-b<19&&r<174:swatch?b>=green+2&&r>=green-2:r-b<51;
-   const visible=!hideHead&&!warmSkin&&tint&&(a!==2||u<.01);
+   const visible=!hideHead&&!warmSkin&&tint&&(a!==2||u<.01||sideShoulder||water&&collar)&&
+     (!water||p[k+3]>128);
    if(behind&&p[k+3])back[k>>2]=1;
    if(!visible)q[k+3]=0;
   }
@@ -996,7 +1003,7 @@ function mantle(pic,s,state,dir){
    if(inside[t]&&!attached[t]){attached[t]=1;queue[count++]=t}
   }
  }
- for(let y=Math.ceil(s.y+.13*H);y<s.y+.88*H;y++){
+ for(let y=Math.max(0,Math.ceil(s.y+.13*H));y<Math.min(h,s.y+hem*H);y++){
   for(let k=y*w*4;k<(y+1)*w*4;k+=4){
    if(!q[k+3])continue;
    const j=k>>2;
@@ -1434,5 +1441,16 @@ function overcoat(c,look,action,dir,index){
   return true;
  }catch(err){if(err===pending)return false;throw err}
 }
-return {draw,lookup,keyAt,frame,overcoat};
+function markMantle(pixels, fit, look, heading, mantleFit) {
+ if (!headings.includes(heading)) return true;
+ try {
+  const seat = {...fit, waist:fit.waist ?? fit.x};
+  mantle(pixels,seat,{look,row:{mode:0},index:0,mantleFit},heading);
+  return true;
+ } catch (error) {
+  if (error === pending) return false;
+  throw error;
+ }
+}
+return {draw,lookup,keyAt,frame,overcoat,markMantle};
 })();
