@@ -4,15 +4,11 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
-## Storyline release tooling
+## Verification rebuild, 25 December 2026 UTC
 
-**Verified December 24, 2026 UTC.** [Tooling source 2c9509dd](https://github.com/caseyschindler123/Brasswake/commit/2c9509dde191e6bca32ecd821a078ed659e016e3) · [Everyday review](https://github.com/caseyschindler123/Brasswake/actions/runs/51643654639/attempts/2) · Plan and limits
+[Source 08a599a9](https://github.com/caseyschindler123/Brasswake/commit/08a599a943e1f93333d90af1938a4bdae03c6ab3) passed [all five review jobs](https://github.com/caseyschindler123/Brasswake/actions/runs/51788877945) in 8m32s on the first attempt. This is a tooling activation on main. There was no Pages publication. The two [prerequisite repairs](plans/2026-12-25-quality-rebuild.md) await Storyline. Live remains 48d976cd at activation.
 
-The queue now checks available disk and memory, rehearses shared entry controls early, protects local failure witnesses when assigning duplicate checks to GitHub, and records early failures while local and remote checks run together. A passing local run can join the exact pending review automatically. Publication still requires both results.
-
-The local tooling checks passed 80/80 and the full local core passed. GitHub verified 355 passes and two existing approved desktop skips across three profiles. On the first attempt, a WebKit horse test requested an image before it was ready and a WebKit backup restoration test reached its deadline after the final assertions. Both passed in one targeted replay. No timeouts, expectations or skip rules changed.
-
-The game package matched [the existing hosted release](https://github.com/caseyschindler123/Brasswake/actions/runs/51627869901/attempts/1) at `48d976cd`. The public HTML SHA-256 remained `69ccd05bb9851e506e98030b28620df09c6769fa3ddced38b77d40d807da7438`. The release owner verified the public receipt, HTML, offline manifest and service worker. No game publication or new hosted journeys were required.
+The archive SHA-256 is 3d9f82c5162ef202b6a04969c5c49c10ef6d843718340014df09857a8adc4cf2. The package digest 6bd9ab36d8f34a152a7c882bda609c19eb823c49526f438ce2d8e6ed099ecd6a matched the local build from committed bytes. All 74 remote journeys passed. All 24 post-publication checks passed in a local rehearsal before line ending normalization. Hosted play remains required on the actual release. Phone checks used emulation.
 
 ## Tallyport roads, audio and save continuity
 
@@ -26,14 +22,6 @@ The [previous publication](https://github.com/caseyschindler123/Brasswake/action
 - GitHub verified 1,929 passes and 24 existing approved exclusions across three profiles. One targeted replay covered the map restore, victory SQL review and fishing water panel failures on phone WebKit. The fishing panel failed to reopen after rapid input. The underlying cause remains uncertain. No test deadline was extended for the replay.
 - All eight public journeys passed. The public root, index, release identity, offline manifest and service worker matched the reviewed package. HTML SHA-256 `69ccd05bb9851e506e98030b28620df09c6769fa3ddced38b77d40d807da7438`.
 - The reported interruption on entering town was never reproduced. A conflicting storage event blocks later writes but cannot undo simultaneous writes. Tests used disposable saves and browser profiles. No physical iPhone or exhaustive listening test was performed. The replacement mountain artwork is separate.
-
-## Verification tools and browser setup
-
-**Verified December 24, 2026 UTC.** [Source 3f897800](https://github.com/caseyschindler123/Brasswake/commit/3f8978000fdd7355e6c876b469787270421f916c) · [Everyday review](https://github.com/caseyschindler123/Brasswake/actions/runs/51473602124/attempts/1) · Browser runtime · Exploration · Timing · Local coverage
-
-The separate tooling change reached main with identical live content. The queue closed verification-only. The public game stayed at [63819bab](#creature-loot-and-sql-feedback) with HTML SHA-256 `43b263b46d5154c6f46a36aedd2e22d5c877e5e25e229927a4b852c7fa24aa8b`. Both entry URLs, the public release receipt, offline manifest and worker matched. No new publication or hosted run was required.
-
-Local verification included 238 focused tests and the full core run. GitHub finished all 16 jobs on the first attempt in 28 minutes 45 seconds. All 345 registrations matched the selection. Both phone profiles passed 115 each. Desktop passed 113 with its two approved exclusions for phone rotation and keyboard pan. No new skips, removals, longer test deadlines or gameplay expectation changes. The Linux WebKit probes reached audio readiness in 24–39 seconds. The slowest browser group used about 25.8 minutes of case time against a 21.9 minute estimate. The result measures this tooling review only. Full review, exploratory nightly results and time to a playable game still require separate measurement.
 
 ## Creature loot and SQL feedback
 

@@ -48,18 +48,18 @@ Capture the same actor, world, content and viewport before and after. For new in
 
 ## GitHub testing preparation
 
-The historical count of 43 files used a narrower initial search. This pass scanned all 76 tracked files under browser checks at the preparation SHA. It found 59 with a literal root ID on 1,157 lines. Of these, 49 use `#sheet` or `#view`. A separate check for legacy shell selectors found 30 files including `worlds.js` outside that set. The union is **60 files to inspect**. Of these, 24 have changes in the repaired pending candidate. The pending root scan found 1,191 lines across 59 files. Recount against the frozen baseline. These counts describe references. They do not predict failures. Dynamic selectors, role-only locators and calls through helpers require additional review.
+The historical count of 43 files used a narrower initial search. This pass scanned all 76 tracked files under browser checks at the preparation SHA. It found 59 with a literal root ID on 1,157 lines. Of these, 49 use `#sheet` or `#view`. A separate check for legacy shell selectors found 30 files including `worlds checks` outside that set. The union is **60 files to inspect**. Of these, 24 have changes in the repaired pending candidate. The pending root scan found 1,191 lines across 59 files. Recount against the frozen baseline. These counts describe references. They do not predict failures. Dynamic selectors, role-only locators and calls through helpers require additional review.
 
 ### First test cases to trace
 
 | Preparation source under browser checks | Protected outcome and migration |
 | --- | --- |
 | `farm.js` lines 306–320 | Retain seed purchase, rental, Units, Ask per unit, Stock, day advance, Sold 1, two remaining and reload. Scope inputs to the stand. Add a separate direct baker test with seven oats and the daily cap. |
-| `reid-lessons.js` lines 294–297 | Keep the quest action, seed choice and lesson completion. Exercise a normal sale separately and prove it cannot complete the quest. |
-| `landscape-ui.js` lines 897–901 | Replace reliance on the first tab in the old close strip with the unique Close for the active surface. Preserve the cutout boundary and touch assertions. |
-| `level-progression.js` lines 59–61 and `cartography.js` lines 270–273 | Close through the current owner and verify the expected destination and world input. A visible stage can coexist with an overlay. Assert the overlay is gone. |
-| `worlds.js` line 274 | Preserve the save import path, code entry and restore assertions even though this selector was absent from the root scan. |
-| Pending `shared-sql-progression.js` lines 281–289 | Recheck on main. Preserve mastery row focus, accessible automatic-rate label, grid and trace evidence across rotation. Avoid coupling the test to a decorative heading selector. |
+| `reid lessons checks` lines 294–297 | Keep the quest action, seed choice and lesson completion. Exercise a normal sale separately and prove it cannot complete the quest. |
+| `landscape ui checks` lines 897–901 | Replace reliance on the first tab in the old close strip with the unique Close for the active surface. Preserve the cutout boundary and touch assertions. |
+| `level progression checks` lines 59–61 and `cartography.js` lines 270–273 | Close through the current owner and verify the expected destination and world input. A visible stage can coexist with an overlay. Assert the overlay is gone. |
+| `worlds checks` line 274 | Preserve the save import path, code entry and restore assertions even though this selector was absent from the root scan. |
+| Pending `shared sql progression checks` lines 281–289 | Recheck on main. Preserve mastery row focus, accessible automatic-rate label, grid and trace evidence across rotation. Avoid coupling the test to a decorative heading selector. |
 
 Review shared helpers first. Keep a valid root or geometry assertion if it still expresses the behavior. Prefer unique role and name within a page, then stable IDs when content repeats. For every replaced locator deliberately remove the target in a controlled fixture and verify the test fails. Preserve meaningful screenshots, behavior, suite membership, matrix and shard coverage. Inspect `pages.yml`, `verify.yml` and `browser-check.yml` for path and selection effects. Leave approval, publication and repair safeguards intact. Use the plan’s full verification procedure on the final candidate.
 
@@ -69,63 +69,63 @@ Search exact IDs `sheet, view, say, title, fight, enc, coach, odq, stage` prefix
 
 | File | Lines | Pending | Legacy | Position | Text | Input |
 | --- | ---: | --- | --- | ---: | ---: | ---: |
-| arming.js | 1 | – | – | – | – | – |
+| arming checks | 1 | – | – | – | – | – |
 | backstab.js | 14 | yes | yes | – | 17 | 24 |
-| battle-boundaries.js | 2 | – | – | – | 58 | 58 |
-| battle-release.js | 8 | – | yes | – | – | 29 |
-| battle-risk.js | 17 | yes | yes | 455 | 466 | 398 |
+| battle boundaries checks | 2 | – | – | – | 58 | 58 |
+| battle release checks | 8 | – | yes | – | – | 29 |
+| battle risk checks | 17 | yes | yes | 455 | 466 | 398 |
 | cartography.js | 112 | – | yes | 71 | 69 | 49 |
-| creature-attacks.js | 1 | – | – | – | – | – |
-| deletion.js | 12 | – | yes | – | 19 | 104 |
-| dev-mode.js | 1 | yes | – | – | – | – |
-| dungeon-helper.js | 19 | yes | – | 9 | 296 | 154 |
+| creature attacks checks | 1 | – | – | – | – | – |
+| deletion checks | 12 | – | yes | – | 19 | 104 |
+| dev mode checks | 1 | yes | – | – | – | – |
+| dungeon helper checks | 19 | yes | – | 9 | 296 | 154 |
 | dungeons.js | 22 | yes | – | – | 936 | 530 |
-| equipment.js | 29 | yes | yes | – | – | 46 |
+| equipment checks | 29 | yes | yes | – | – | 46 |
 | farm.js | 44 | – | yes | 177 | 41 | 177 |
-| first-day-helper.js | 41 | yes | yes | 452 | 164 | 110 |
-| first-day-migration.js | 27 | – | – | – | 92 | 41 |
-| first-day.js | 58 | yes | yes | 93 | 38 | 68 |
-| fishing-fixture.js | 4 | – | – | – | – | – |
-| flow.js | 21 | yes | yes | 44 | 37 | 20 |
-| guided-gulls.js | 25 | – | – | 157 | 11 | 124 |
-| hosted-practice.js | 27 | yes | – | – | 79 | 90 |
-| household-diagonal.js | 11 | – | – | 689 | – | – |
-| housing-furnishings.js | 10 | – | yes | – | 16 | 15 |
-| intro-helper.js | 21 | yes | yes | – | 54 | 40 |
-| journeys.js | 2 | yes | – | – | 48 | – |
-| joystick.js | 12 | – | yes | – | – | – |
-| landscape-ui.js | 47 | yes | yes | 897 | 742 | 34 |
-| learning-boundaries.js | 37 | yes | yes | – | 82 | 150 |
+| first day helper checks | 41 | yes | yes | 452 | 164 | 110 |
+| first day migration checks | 27 | – | – | – | 92 | 41 |
+| first day checks | 58 | yes | yes | 93 | 38 | 68 |
+| fishing fixture checks | 4 | – | – | – | – | – |
+| flow checks | 21 | yes | yes | 44 | 37 | 20 |
+| guided gulls checks | 25 | – | – | 157 | 11 | 124 |
+| hosted practice checks | 27 | yes | – | – | 79 | 90 |
+| household diagonal checks | 11 | – | – | 689 | – | – |
+| housing furnishings checks | 10 | – | yes | – | 16 | 15 |
+| intro helper checks | 21 | yes | yes | – | 54 | 40 |
+| journeys checks | 2 | yes | – | – | 48 | – |
+| joystick checks | 12 | – | yes | – | – | – |
+| landscape ui checks | 47 | yes | yes | 897 | 742 | 34 |
+| learning boundaries checks | 37 | yes | yes | – | 82 | 150 |
 | learning.js | 19 | yes | – | 97 | – | 42 |
-| level-progression.js | 31 | – | yes | 46 | 124 | 38 |
-| live-combat.js | 40 | yes | yes | – | 567 | 7 |
-| live.spec.js | 17 | yes | yes | 357 | 355 | 91 |
-| living-world.js | 19 | – | yes | – | 734 | 696 |
+| level progression checks | 31 | – | yes | 46 | 124 | 38 |
+| live combat checks | 40 | yes | yes | – | 567 | 7 |
+| live checks | 17 | yes | yes | 357 | 355 | 91 |
+| living world checks | 19 | – | yes | – | 734 | 696 |
 | mounts.js | 13 | – | yes | – | 123 | 25 |
-| music.js | 1 | – | – | – | – | – |
-| npc-appearance.js | 21 | – | – | – | 433 | – |
-| offline-flow.js | 23 | – | yes | – | 15 | 12 |
-| offline-restart.js | 9 | – | yes | – | 37 | 36 |
+| music checks | 1 | – | – | – | – | – |
+| npc appearance checks | 21 | – | – | – | 433 | – |
+| offline flow checks | 23 | – | yes | – | 15 | 12 |
+| offline restart checks | 9 | – | yes | – | 37 | 36 |
 | offline.js | 6 | – | yes | – | 49 | 49 |
-| painted-release.js | 1 | – | – | – | – | 263 |
-| playability.js | 58 | yes | – | 461 | 66 | 100 |
-| profession-curriculum.js | 10 | – | yes | 182 | – | 38 |
+| painted release checks | 1 | – | – | – | – | 263 |
+| playability checks | 58 | yes | – | 461 | 66 | 100 |
+| profession curriculum checks | 10 | – | yes | 182 | – | 38 |
 | prologue.js | 6 | – | – | – | 108 | – |
-| query-feedback.js | 10 | yes | yes | 182 | 424 | 77 |
-| regional-towns.js | 4 | – | – | 271 | – | 52 |
-| reid-lessons.js | 74 | yes | – | 293 | 231 | 293 |
-| riverboat-fishing.js | 5 | – | – | – | – | 217 |
-| settlements.js | 7 | – | – | – | 86 | 81 |
-| shared-field-gameplay.js | 4 | – | – | – | – | 166 |
-| shared-sql-progression.js | 21 | yes | – | – | 252 | 32 |
-| skill-system.js | 37 | yes | yes | 431 | 141 | 45 |
-| sound.js | 1 | – | – | – | – | – |
-| story-flow.spec.js | 3 | – | – | – | – | 117 |
-| ui.spec.js | 14 | – | – | 98 | 97 | 40 |
-| venues.js | 33 | yes | yes | 1450 | 650 | 115 |
-| world-buildings.js | 15 | – | yes | – | 1927 | 197 |
-| world-expansion-dungeons.js | 5 | – | – | – | 40 | 70 |
-| world-expansion-entrances.js | 1 | yes | – | – | – | – |
-| world-expansion-overworld.js | 1 | – | – | 31 | – | 31 |
-| world-travel.js | 23 | – | yes | – | 438 | 83 |
-| worlds.js | 0 | – | yes | – | – | – |
+| query feedback checks | 10 | yes | yes | 182 | 424 | 77 |
+| regional towns checks | 4 | – | – | 271 | – | 52 |
+| reid lessons checks | 74 | yes | – | 293 | 231 | 293 |
+| riverboat fishing checks | 5 | – | – | – | – | 217 |
+| settlements checks | 7 | – | – | – | 86 | 81 |
+| shared field gameplay checks | 4 | – | – | – | – | 166 |
+| shared sql progression checks | 21 | yes | – | – | 252 | 32 |
+| skill system checks | 37 | yes | yes | 431 | 141 | 45 |
+| sound checks | 1 | – | – | – | – | – |
+| story flow checks | 3 | – | – | – | – | 117 |
+| ui checks | 14 | – | – | 98 | 97 | 40 |
+| venues checks | 33 | yes | yes | 1450 | 650 | 115 |
+| world buildings checks | 15 | – | yes | – | 1927 | 197 |
+| world expansion dungeons checks | 5 | – | – | – | 40 | 70 |
+| world expansion entrances checks | 1 | yes | – | – | – | – |
+| world expansion overworld checks | 1 | – | – | 31 | – | 31 |
+| world travel checks | 23 | – | yes | – | 438 | 83 |
+| worlds checks | 0 | – | yes | – | – | – |
