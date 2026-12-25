@@ -20,7 +20,9 @@ function bytes(dir) {
   for(const entry of fs.readdirSync(dir,{withFileTypes:true})) {
     const child=path.join(dir,entry.name);
     if(entry.isSymbolicLink())continue;
-    total+=entry.isDirectory()?bytes(child):fs.lstatSync(child).size;
+    // The browser rotates its disk cache while measurements are in progress.
+    try {total+=entry.isDirectory()?bytes(child):fs.lstatSync(child).size;}
+    catch(e){if(e.code!=='ENOENT')throw e;}
   }
   return total;
 }
