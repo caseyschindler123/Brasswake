@@ -100,122 +100,122 @@ ORDER BY alone, depth, point
 
 *For the reader.* The recursion reaches foot, brace and arm. The left join keeps loose. The resulting triples are (foot, 0, 125), (brace, 1, 445), (arm, 2, 520), (loose, −1, 1370). Let the physical event occur once, at the cut back to M-06. Ordinary SQL later on has ordinary, predictable effects. The player can inspect the remembered form without activating it. There is no hidden exercise in reproducing it.
 
-**On reopening the memory, early** **You** “I remember the sound of the peg hitting the door. Most of the writing went by too quickly.”
+**On reopening the memory, early** **You** “I remember the peg hitting the door. I couldn’t read the whole query before it disappeared.”
 
-**After Fourth Mark, if inspected** Show the unmatched point highlighted across both lists, with **Explain the join** opening Rosa’s example. **You** “The left side keeps every point on the frame. Even the one that didn’t join.”
+**After Fourth Mark, if inspected** **Study this part** opens Fourth Circle practice on joins. **You** “Now I see why the loose piece was there. A `LEFT JOIN` keeps every row from the first table, even when there’s no match in the second.”
 
-**After Seventh Mark, if inspected** Show the running sum one row at a time with **Explain the total** opening the Seventh Circle exercise. **You** “The last column’s a running total. I can follow the weight all the way down now.” **Trace the rows** reveals the four triples. **Close** returns to the previous page.
+**After Seventh Mark, if inspected** **Study this part** opens the Seventh Circle exercise on running totals. **You** “The last column adds up the weight as it goes. Now I can see how much each piece added.” The four result rows appear below the query. **Local exercise** returns to practice for this town.
 
 ## L3 • The second dummy and the first day
 
-After M-07 the room has a small practice block packed with straw. The player can return here freely. Never replay the accident. A supporting character starts here after the L2 demonstration using the plain task without the interruption.
+In the practice menu, **Choosing columns** opens the exercise on order totals. The main character can use it after hearing the invitation. Other household members can use it independently. **All columns** opens the second exercise. Neither exercise repeats the accident. The block and outing exchanges below are script references. The guided outing uses the available lines for the player’s current step. Keep Reid’s introduction for the nursery itself.
 
-**Odalys** “Let’s see how much pressure you need to tip this. You can lift your hand as soon as you see it move.”
+**Odalys** “Try tipping the block. As soon as it starts to move, lift your hand.”
 
-**Task** “Show every purchase total in `orders`.” **Example** `SELECT order_total FROM orders`. **Retry** “The totals are the amounts people paid. That column has 125 at the top.” **Result** The block tips. The player catches it. **Odalys** “You stopped. I saw you do it. Would you like to have another go?”
+**Task** “Show the total for each order in the `orders` table.” **Example** `SELECT order_total FROM orders`. **Retry** “Look for the column that shows how much each order cost. The first amount is 125.” **Result** The block tips. The player catches it. **Odalys** “You stopped as soon as the block moved. Would you like to try again?”
 
-- **Keep practising** “Try `SELECT * FROM orders`. The star gives you every column. See how much you can ask for and still make the same small movement.” A correct answer tips the block just as far. “There. You can put the block back on the shelf when you’re finished.”
-- **Learn a technique** “Open the Technique Book. Choose the move you’re going to use and put it where you can reach it. I’ll wait.” Offer the free local lesson. A known move opens practice. If skill is short, show the actual skill, current amount and required value before asking the player to equip it.
-- **Take a walk** “Tamsin’s down by the water. I’ll keep the block out for you.”
+- **Keep practising** (all columns task) “Try `SELECT * FROM orders`. The star means you want every column. See if you can tip the block just as far as you did before.” The exercise asks “Show every column in the orders table.” On retry, “Use `*` after SELECT to get all the columns.” “You can put the block back on the shelf when you’re done.”
+- **Learn a technique** “Open the Technique Book and choose a move you’d like to try. Let me know when you’re ready.” Offer the free local lesson. A known move opens practice. If skill is short, show the actual skill, current amount and required value before asking the player to equip it.
+- **Take a walk** “Tamsin’s down by the water. I’ll leave the block here in case you want to practise later.”
 
 **Optional guided shore loop** after hearing the invitation in M-07, even if deferred. At any step **Leave the guide** keeps earned items and returns to free play. A pending hunt never delays a meeting. Use only simple single-column selections from the orders table for this hunt.
 
-**Tamsin** “There are three gulls tearing up the packing on that crate. I was going to ask for a dog, but I thought I’d ask you first. Want to help?”
+**Tamsin** “Three gulls are tearing the packing out of that crate. Can you help me get rid of them?”
 
-- **You** “Show me.” **Tamsin** “Go ahead and move. When you’re in reach, try a ready action. You’ll have time to write when the page opens. You can run if you need some room.”
-- **You** “I’d like to leave the fighting for later.” **Tamsin** “I’ll get the dog. If you want to try some quieter work, Reid’s by the nursery.” Offer **Find Reid** or **Explore**.
+- **You** “Sure. What should I do?” **Tamsin** “Get close to a gull and choose an action that’s ready. When the editor opens, you’ll have time to write your query. If the gulls get too close, you can run.”
+- **You** “I’d rather skip the fighting for now.” **Tamsin** “That’s fine. Reid’s at the nursery if you’d like to try something else.” Offer **Find Reid** or **Explore**.
 
-**First recovery** “Give yourself a little space and use Recover. They won’t stand around waiting for you.” **After a retreat** “The crate’s still here. I’ve counted [number] so far.” **Three victories** “That’ll do. Have you ever seen so much straw come out of one box?”
+**First recovery** “Move away from the gulls before you use Recover. They can still attack you.” **After a retreat** “You’ve beaten [number] out of three so far. We can go back to the crate whenever you’re ready.” **Three victories** “That’s all three. Thanks for your help!”
 
-**Bag** “I’ve got a [weapon] here for you. Tap it in your Bag and choose Equip. You can sell your old one at the stall if you’d like.” If the old weapon has been stored, sold or kept, offer **Continue**. The guide never sells on the player’s behalf.
+**Bag** “Here’s your new weapon. Select [weapon] in your Bag and choose Equip. You can sell your old weapon at the stall if you like.” If the old weapon has been stored, sold or kept, offer **Continue**. The guide never sells on the player’s behalf.
 
-**Reid Wagner** “Tamsin’s sent me somebody with two good hands. Take a look around. You can start with anything here that interests you.” Show the actual available nursery activities. **After one** “You can come back for the others whenever you like. She’ll be by the quay.”
+**Reid Wagner** “Hi! I’m Reid. Tamsin said you might stop by. I’d love to show you what we do at the nursery. What would you like to try first?” Show the actual available nursery activities. **After one** “Come back anytime! There’s plenty more I can show you. You’ll find Tamsin down by the water.”
 
-**Tamsin** “There’s a practice cellar under the harbour if you’d like to give it a try. You can always find a bout at the ring, too.” **Track the first cellar seal** · **Show the board** · **Head out alone**. Use the current berth after a long absence and direct the board shortcut to the eligible town, Hesper if the invitation is open, or an exhibition once qualified play is complete. Tracking neither earns nor requires a victory.
+**Tamsin** “You can practise in the cellar under the harbour. If you’d rather fight another person, try the ring.” **Track the first cellar seal** · **Show the board** · **Head out alone**. Use the current berth after a long absence and direct the board shortcut to the eligible town, Hesper if the invitation is open, or an exhibition once qualified play is complete. Tracking neither earns nor requires a victory.
 
 ## L4 • The long bench
 
-Every monastery keeps copies of the same four orders, so a visitor can pick up a question in another town. Offer **Why would I need this?**, **Show me**, **Try it**, **Back to basics** and **Leave**. The first answer is the speaker’s reason. **Show me** displays that speaker’s form beside the source rows. **Try it** hides the example until requested and opens the independent question after the three speakers. All practices are untimed. The first visit supplies names. On return use the short invitation. Choosing an advanced lesson early opens the indicated earlier example on the same bench. No travel, mark, fee or secret is required.
+The local practice screen shows the question and a fresh copy of the same four orders at every monastery. From the Fourth Circle on, the reference also includes the boarding table. These are independent exercises. **Show example** displays a sample answer. **Run query** checks the player’s work. Open **Lesson notes** above the reference tables for the teachers’ explanations and SQL examples. The task and its answer are separate from those examples. The draft stays in the editor when you open or close the notes. The **Return** lines below are alternate greetings in the manuscript.
 
-**Back to basics** opens only the example and practice copy at any bench. It never starts the story, claims a reward or closes the assignment at Tallyport. It offers L2 for projection, Davy for ordering, Fen for filtering, Ambrose for grouping, Rosa for the two sheets and Ash for naming a query. Return directly to the unfinished question. Keep both reference sheets visible from the Fourth Circle on.
+**Review the basics** opens an earlier exercise without requiring a trip to the other town or a tournament win. **Local exercise** returns to the current town’s exercise.
 
 ### First Circle • Tallyport
 
-**Davy Pruitt** “I get the receipts in whatever order the carts come in. With `ORDER BY` I can lay them out in number order before the foreman arrives.” `SELECT order_id FROM orders ORDER BY order_id`
+**Davy Pruitt** “The carts arrive in no particular order. Before I give the list to the foreman, I use `ORDER BY` to sort it by order number.” `SELECT order_id FROM orders ORDER BY order_id`
 
-**Ines Marlowe** “Say I’ve got time to check two. I put the biggest first with `DESC`, then `LIMIT 2` stops after two rows.” `SELECT order_total FROM orders ORDER BY order_total DESC LIMIT 2`
+**Ines Marlowe** “I only have time to check the two largest orders. `DESC` puts the highest totals first, and `LIMIT 2` gives me just the first two rows.” `SELECT order_total FROM orders ORDER BY order_total DESC LIMIT 2`
 
-**Bo Kettering** “Number eight’s been in twice. If I’m sending invitations I want that customer once. `DISTINCT` leaves out repeated results.” `SELECT DISTINCT customer_id FROM orders`
+**Bo Kettering** “Customer 8 placed two orders. I only want to send one invitation per customer, so I use `DISTINCT` to get each customer number once.” `SELECT DISTINCT customer_id FROM orders`
 
-**Try** “Show the two smallest receipt numbers, smaller first.” `SELECT order_id FROM orders ORDER BY order_id LIMIT 2` → 101, 102. **Retry** “If you put the limit on without sorting first, you might get whichever two happen to be on top.” **Return** “Want to put another bundle in order?”
+**Try** “Find the two smallest order numbers and list the smaller one first.” `SELECT order_id FROM orders ORDER BY order_id LIMIT 2` → 101, 102. **Retry** “Use `ORDER BY` to sort the order numbers before you use `LIMIT` to take the first two.” **Return** “Would you like to practise sorting orders?”
 
 ### Second Circle • Brackwater
 
-**Fen Abbot** “We send the big orders on a separate boat. `WHERE` keeps the ones that pass a test. I can use `AND` to insist on both tests or `OR` to accept either.” `SELECT order_id FROM orders WHERE order_total > 300 AND customer_id = 8`
+**Fen Abbot** “We send large orders on a separate boat. I use `WHERE` to find orders that meet my conditions. `AND` means both conditions must be true. With `OR`, either one is enough.” `SELECT order_id FROM orders WHERE order_total > 300 AND customer_id = 8`
 
-**Lew Cattail** “When I’m calling at two houses, I use `IN` for the list. `BETWEEN` includes both ends of a range.” `SELECT order_id FROM orders WHERE customer_id IN (7, 9) AND order_total BETWEEN 75 AND 850`
+**Lew Cattail** “I’m delivering to customers 7 and 9. I use `IN` to check a list of customer numbers and `BETWEEN` to check a range of totals. The range includes both 75 and 850.” `SELECT order_id FROM orders WHERE customer_id IN (7, 9) AND order_total BETWEEN 75 AND 850`
 
-**Tad Mossop** “I’ve got a date I can only half remember. The percent sign in `LIKE` stands for the part I don’t know. If the date was never entered, I’d check `IS NULL` instead.” `SELECT order_id FROM orders WHERE order_date LIKE '2026-02-1%' OR order_date IS NULL`
+**Tad Mossop** “I know the order was placed between February 10 and 19. I use `LIKE` to match a pattern. The percent sign (`%`) can stand for any number of characters. Here it matches the last digit of the date. I use `IS NULL` to check for missing dates.” `SELECT order_id FROM orders WHERE order_date LIKE '2026-02-1%' OR order_date IS NULL`
 
-**Try** “Show the receipt numbers for customer 8’s purchases under 200.” `SELECT order_id FROM orders WHERE customer_id = 8 AND order_total < 200` → 101. **Retry** “Both things must be true on the same row.” **Return** “Which ones are you looking for today?”
+**Try** “Which orders did customer 8 place for less than 200? Show just the order numbers.” `SELECT order_id FROM orders WHERE customer_id = 8 AND order_total < 200` → 101. **Retry** “Check the customer number and the order total together. Use `AND` so both conditions apply to each order.” **Return** “Which orders do you need to find?”
 
 ### Third Circle • Haverly
 
-**Clara Penn** “I’m working out what a day like this is worth. `COUNT` tells me how many sales, `SUM` adds the money and `AVG` gives me the mean.” `SELECT COUNT(*), SUM(order_total), AVG(order_total) FROM orders`
+**Clara Penn** “I need to check our sales. `COUNT(*)` counts the orders, `SUM` adds up the totals and `AVG` gives me the average order total.” `SELECT COUNT(*), SUM(order_total), AVG(order_total) FROM orders`
 
-**Ambrose Tull** “I owe each customer a receipt for their whole bundle. `GROUP BY` lets me add up each person’s orders separately.” `SELECT customer_id, SUM(order_total) FROM orders GROUP BY customer_id`
+**Ambrose Tull** “I’m preparing one bill per customer. With `GROUP BY customer_id`, I can use `SUM` to get a separate total for each person.” `SELECT customer_id, SUM(order_total) FROM orders GROUP BY customer_id`
 
-**Polly Fairweather** “I only need the ones who came back. `HAVING` lets me test the groups after I count.” `SELECT customer_id FROM orders GROUP BY customer_id HAVING COUNT(*) > 1`
+**Polly Fairweather** “I want to know which customers ordered more than once. After I group the orders by customer, `HAVING` lets me keep only the groups with more than one order.” `SELECT customer_id FROM orders GROUP BY customer_id HAVING COUNT(*) > 1`
 
-**Try** “Show each customer number with its purchase count, lowest customer number first.” `SELECT customer_id, COUNT(*) FROM orders GROUP BY customer_id ORDER BY customer_id` → (7, 1), (8, 2), (9, 1). **Retry** “One count of four means all your rows are still in one group.” **Return** “Shall we add up a different column?”
+**Try** “Show each customer number and how many orders that customer placed. Sort by customer number, lowest first.” `SELECT customer_id, COUNT(*) FROM orders GROUP BY customer_id ORDER BY customer_id` → (7, 1), (8, 2), (9, 1). **Retry** “If you got a single count of four, you counted all the orders together. Group them by customer number first.” **Return** “Would you like to work out another total?”
 
 ### Fourth Circle • Four Fords
 
-The ferry sheet is `boarding(order_id, berth)`. It holds (101, 'Bow'), (103, 'Stern'), (104, 'Bow'). The three teachers set it beside the familiar four orders. There is room for more than one parcel in a berth.
+The `boarding` table lists the part of the boat assigned to each order. Its columns are `order_id` and `berth`. It holds (101, 'Bow'), (103, 'Stern'), (104, 'Bow'). The three teachers set it beside the familiar four orders. There is room for more than one parcel in a berth.
 
-**Hob Wheatley** “If a parcel’s aboard, it has a berth. I use `JOIN` to put the two rows side by side wherever the receipt numbers agree. The short names `o` and `b` save my wrist.” `SELECT o.order_id, b.berth FROM orders AS o JOIN boarding AS b ON b.order_id = o.order_id`
+**Hob Wheatley** “I need to know where we put each order on the boat. `JOIN` matches rows from the `orders` and `boarding` tables by order number. I use `AS` to give the tables shorter names, `o` and `b`.” `SELECT o.order_id, b.berth FROM orders AS o JOIN boarding AS b ON b.order_id = o.order_id`
 
-**Rosa Benn** “My mother wants the whole list before she takes the cart away. With `LEFT JOIN`, an order with no berth still gets a line. The berth comes back as `NULL`.” `SELECT o.order_id, b.berth FROM orders AS o LEFT JOIN boarding AS b ON b.order_id = o.order_id`
+**Rosa Benn** “I need a list of every order. A `LEFT JOIN` keeps all the orders, even if we haven’t assigned a berth yet. You’ll see `NULL` for the missing berth.” `SELECT o.order_id, b.berth FROM orders AS o LEFT JOIN boarding AS b ON b.order_id = o.order_id`
 
-**Jory Long** “To find two receipts for the same customer, give the same table two names. I put the smaller number on the left so the pair only turns up once.” `SELECT a.order_id, b.order_id FROM orders AS a JOIN orders AS b ON a.customer_id = b.customer_id AND a.order_id < b.order_id`
+**Jory Long** “I want to find pairs of orders from the same customer. I join the `orders` table to itself using two names, `a` and `b`. I put the lower order number first so I only get each pair once.” `SELECT a.order_id, b.order_id FROM orders AS a JOIN orders AS b ON a.customer_id = b.customer_id AND a.order_id < b.order_id`
 
-**Try** “Show the receipt number of each order without a berth record.” `SELECT o.order_id FROM orders AS o LEFT JOIN boarding AS b ON b.order_id = o.order_id WHERE b.order_id IS NULL` → 102. **Retry** “If your join dropped the missing one, there’s nothing left for the test to find.” **Return** “Which sheet would you like to start with?”
+**Try** “Find the orders missing from the `boarding` table and show their order numbers.” `SELECT o.order_id FROM orders AS o LEFT JOIN boarding AS b ON b.order_id = o.order_id WHERE b.order_id IS NULL` → 102. **Retry** “Start with a `LEFT JOIN` so you keep all the orders. Then look for rows where the order number from the `boarding` table is `NULL`.” **Return** “Which two tables do you want to join?”
 
 ### Fifth Circle • Cinderwick
 
-**Cass Ferrow** “We send a second carrier for a big order. `CASE` lets me mark the ones over 320. `COALESCE` takes the first value it can find that isn’t null, so I can give a missing berth a label.” `SELECT order_id, CASE WHEN order_total > 320 THEN 'Pair' ELSE 'One' END FROM orders` and `SELECT o.order_id, COALESCE(b.berth, 'Waiting') FROM orders AS o LEFT JOIN boarding AS b ON b.order_id = o.order_id ORDER BY o.order_id`
+**Cass Ferrow** “In this example, I send two people to carry orders over 320. I use `CASE` to choose the label. In the second example, `COALESCE` returns the first value that isn’t `NULL`, so a missing berth shows up as ‘Waiting’.” `SELECT order_id, CASE WHEN order_total > 320 THEN 'Pair' ELSE 'One' END FROM orders` and `SELECT o.order_id, COALESCE(b.berth, 'Waiting') FROM orders AS o LEFT JOIN boarding AS b ON b.order_id = o.order_id ORDER BY o.order_id`
 
-**Dunstan Cole** “A small tag will take the first three letters. `substr` lets me start at the first letter and take three. `ROUND` lets me fit a price on the back.” `SELECT substr(berth, 1, 3) FROM boarding` and `SELECT ROUND(AVG(order_total), 1) FROM orders`
+**Dunstan Cole** “I can only fit three letters on a tag. `substr(berth, 1, 3)` gives me the first three letters of the berth. In the second example, `ROUND` gives me the average order total to one decimal place.” `SELECT substr(berth, 1, 3) FROM boarding` and `SELECT ROUND(AVG(order_total), 1) FROM orders`
 
-**Kit Spindle** “If you need the day after a sale, pass the date and the change to `date`. It even turns the month for you.” `SELECT order_id, date(order_date, '+1 day') FROM orders`
+**Kit Spindle** “We deliver the day after an order comes in. I use `date` with `'+1 day'` to get the delivery date, even at the end of a month.” `SELECT order_id, date(order_date, '+1 day') FROM orders`
 
-**Try** “Show each receipt number and label it ‘Pair’ at 320 or more, ‘One’ otherwise. Put the receipts in number order.” `SELECT order_id, CASE WHEN order_total >= 320 THEN 'Pair' ELSE 'One' END FROM orders ORDER BY order_id` → (101, One), (102, Pair), (103, One), (104, Pair). **Retry** “The order for exactly 320 needs two carriers too.” **Return** “Need any tags made?”
+**Try** “Show each order number and label it ‘Pair’ if the total is 320 or more, or ‘One’ if it’s less. Sort by order number, lowest first.” `SELECT order_id, CASE WHEN order_total >= 320 THEN 'Pair' ELSE 'One' END FROM orders ORDER BY order_id` → (101, One), (102, Pair), (103, One), (104, Pair). **Retry** “For this task, an order of exactly 320 needs two people too. Use `>=` to include it.” **Return** “Would you like to practise making labels?”
 
 ### Sixth Circle • Kell
 
-**Lorne Vey** “Our cutter wants the orders above average. A query inside the test gives me the average without my copying it over.” `SELECT order_id FROM orders WHERE order_total > (SELECT AVG(order_total) FROM orders)`
+**Lorne Vey** “We need a list of orders that cost more than average. I use a query inside another query, called a subquery. The inner query finds the average. The outer one compares each order total with it.” `SELECT order_id FROM orders WHERE order_total > (SELECT AVG(order_total) FROM orders)`
 
-**Silla Grey** “I’m just checking whether a parcel got aboard. `EXISTS` is true as soon as the question inside it finds one match.” `SELECT o.order_id FROM orders AS o WHERE EXISTS (SELECT 1 FROM boarding AS b WHERE b.order_id = o.order_id)`
+**Silla Grey** “To find out which orders are on the boat, I check for each order number in the `boarding` table. `EXISTS` is true if the subquery finds at least one match.” `SELECT o.order_id FROM orders AS o WHERE EXISTS (SELECT 1 FROM boarding AS b WHERE b.order_id = o.order_id)`
 
-**Ash Mott** “I can read my own work better if I name the steps. `WITH` gives the little table a name for as long as the query lasts.” `WITH sizes AS (SELECT AVG(order_total) AS mean FROM orders) SELECT mean FROM sizes`
+**Ash Mott** “I like to name each step of a long query. Here I use `WITH` to give the first result a name, `sizes`. I can use `sizes` like a table for the rest of the query.” `WITH sizes AS (SELECT AVG(order_total) AS mean FROM orders) SELECT mean FROM sizes`
 
-**Try** “Use `WITH` to name the average, then show the receipt numbers below that average in number order.” `WITH sizes AS (SELECT AVG(order_total) AS mean FROM orders) SELECT order_id FROM orders WHERE order_total < (SELECT mean FROM sizes) ORDER BY order_id` → 101, 102, 103. **Retry** “The mean is 342.5. Read the named table again inside the test.” **Return** “Do you want to take a long form apart?”
+**Try** “Use `WITH` to calculate the average order total. Find the orders below that average and list their order numbers from lowest to highest.” `WITH sizes AS (SELECT AVG(order_total) AS mean FROM orders) SELECT order_id FROM orders WHERE order_total < (SELECT mean FROM sizes) ORDER BY order_id` → 101, 102, 103. **Retry** “The average is 342.5. In your `WHERE` condition, compare each order total with the average from the table you named.” **Return** “Would you like to work through a longer query together?”
 
 ### Seventh Circle • Highwatch
 
-**Britta Lund** “Two people can finish together. With `OVER` I can rank each result and still see the rows. `RANK` leaves a gap after a tie, `DENSE_RANK` closes it and `ROW_NUMBER` gives everybody a different number.” `SELECT order_id, RANK() OVER (ORDER BY order_total DESC) FROM orders`
+**Britta Lund** “I want to rank the orders by total. `OVER` lets me compare the rows and still show each order. If two orders tie for first, `RANK` gives the next one third place and `DENSE_RANK` gives it second. `ROW_NUMBER` gives every order a different number.” `SELECT order_id, RANK() OVER (ORDER BY order_total DESC) FROM orders`
 
-**Ivo Strand** “I want the total for one customer beside each of their orders. `PARTITION BY` starts the sum again when the customer changes.” `SELECT order_id, SUM(order_total) OVER (PARTITION BY customer_id) FROM orders`
+**Ivo Strand** “I need to see each customer’s total beside every order they placed. `PARTITION BY customer_id` tells `SUM` to add up each customer’s orders separately.” `SELECT order_id, SUM(order_total) OVER (PARTITION BY customer_id) FROM orders`
 
-**Tilde Rask** “To compare a sale with the one before it, `LAG` looks back one place in the order you give it. If there’s no earlier row, you’ll see a blank.” `SELECT order_id, LAG(order_total) OVER (ORDER BY order_id) FROM orders ORDER BY order_id`
+**Tilde Rask** “I want to compare each order with the previous one. `LAG` gives me the total from the row before it when I sort by order number. The first row has no previous order, so it gets `NULL`.” `SELECT order_id, LAG(order_total) OVER (ORDER BY order_id) FROM orders ORDER BY order_id`
 
-**Try** “Show each receipt number and the running amount spent up to and including it, in receipt number order.” **Show me** “Put the rows in order inside `OVER` and include every row from the start through this one with `ROWS UNBOUNDED PRECEDING`. The last `ORDER BY` sets the order you see.” `SELECT order_id, SUM(order_total) OVER (ORDER BY order_id ROWS UNBOUNDED PRECEDING) FROM orders ORDER BY order_id` → (101, 125), (102, 445), (103, 520), (104, 1370). **Retry** “If every line says 1370, give the sum an order inside the window.” **Return** “Which two rows shall we compare?”
+**Try** “List the order numbers from lowest to highest. Beside each one, show the running total of all orders up to and including that order.” **Show me** “Inside `OVER`, sort by order number. `ROWS UNBOUNDED PRECEDING` includes every row from the first through the current one. The final `ORDER BY` sorts the results you see.” `SELECT order_id, SUM(order_total) OVER (ORDER BY order_id ROWS UNBOUNDED PRECEDING) FROM orders ORDER BY order_id` → (101, 125), (102, 445), (103, 520), (104, 1370). **Retry** “If every row shows 1370, you’ve added all four orders each time. Check that you have `ORDER BY order_id` inside `OVER`.” **Return** “Which orders would you like to compare?”
 
 ### Eighth Circle • Aldermoot
 
-**Bryn Okoro** “Here’s a fresh copy. I’ll keep the originals in the cupboard. If you’re worried you’ve done something dreadful, open the cupboard and count them.” Each exercise resets. Show the affected rows and let the player restore the copy. No edit ever affects a real sale, the draw, the household book or the closing choice.
+**Bryn Okoro** “We’ll use a fresh practice copy each time. You can try a change here without affecting the original records.” Each submission starts with a fresh practice copy. No edit ever affects a real sale, the draw, the household book or the closing choice.
 
-**Edmund Sallow** “I use `INSERT` to add a line, `UPDATE` to change it and `DELETE` to take it out. Read the test aloud before you run either of the last two. It’s easy to leave it off and change everybody’s.” Run one at a time in the same demonstration copy.
+**Edmund Sallow** “Use `INSERT` to add a row, `UPDATE` to change it and `DELETE` to remove it. Check your `WHERE` condition before you run `UPDATE` or `DELETE`. If you leave it out, you’ll affect every row.” Run one at a time in the same demonstration copy.
 
 ```sql
 INSERT INTO boarding (order_id, berth) VALUES (102, 'Bow');
@@ -223,9 +223,9 @@ UPDATE boarding SET berth = 'Stern' WHERE order_id = 102;
 DELETE FROM boarding WHERE order_id = 102;
 ```
 
-**Lavinia Stroud** “Design the thing you wish somebody had handed you. `CREATE TABLE` gives it a name, column names and a kind of value for each one. I’ll start us a list of spare seats.” `CREATE TABLE seats (seat INTEGER, guest TEXT)`
+**Lavinia Stroud** “Let’s make a list of seats and guests. We use `CREATE TABLE` to name the table and its columns. We’ll use `INTEGER` for seat numbers and `TEXT` for names.” `CREATE TABLE seats (seat INTEGER, guest TEXT)`
 
-**Percy Nib** “I’m very fond of `ROLLBACK`. You can try a change inside a transaction and take the whole thing back. And if you need all the different numbers on two lists, `UNION` makes one list without repeats.” Show the two results of the transaction, then the combined list.
+**Percy Nib** “I use `BEGIN` to start a transaction. I can then undo the changes with `ROLLBACK`. In the last example, `UNION` combines the order numbers from two lists and removes duplicates.” Show the two results of the transaction, then the combined list.
 
 ```sql
 BEGIN;
@@ -236,8 +236,8 @@ SELECT COUNT(*) FROM boarding;
 SELECT order_id FROM orders UNION SELECT order_id FROM boarding;
 ```
 
-**Try** “In a fresh copy, move only receipt 101 to the Stern. Check the other Bow parcel stayed put.” `UPDATE boarding SET berth = 'Stern' WHERE order_id = 101` → three rows, 101 Stern, 103 Stern, 104 Bow. **Retry** “I’ve reset the copy. Test the receipt number. Two parcels started in the bow.” **Return** “Would you like a clean copy?”
+**Try** “In the practice copy of the `boarding` table, change the berth for order 101 to ‘Stern’. Leave every other order where it is.” `UPDATE boarding SET berth = 'Stern' WHERE order_id = 101` → three rows, 101 Stern, 103 Stern, 104 Bow. **Retry** “The practice copy has been reset. Two orders are in ‘Bow’, so use `WHERE` to select order 101 by number.” **Return** “Would you like another practice copy?”
 
 ### L5 • Leaving a lesson
 
-**Teacher, if new** “Take your time. The page will be here when you get back.” **Return after an interruption** “Shall we carry on with [concept]?” **Resume** shows the question, reference rows and saved draft. **Start again** restores the exercise, never the extraordinary scene. **Later** keeps the page. A learner who jumps into another town can open the required earlier practice at the bench. All existing specialist drills continue after these introductory exchanges with their own tables and feedback.
+**Teacher, if new** “Take your time. We can finish this when you get back.” **Return after an interruption** “Would you like to continue with [concept]?” **Save draft** saves the query for this exercise. **Leave** closes the screen. Reopening the exercise restores the saved draft. **Try again** starts a passed exercise over without replaying the accident. The specialist drills keep their own tables and feedback.

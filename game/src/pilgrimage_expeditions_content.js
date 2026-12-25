@@ -7,46 +7,46 @@ const PilgrimageExpeditionContent = (() => {
       "name": "Bilge Vaults",
       "approach": {
         "title": "Dock notice",
-        "first": "The old ropewalk is open. It’s easier to see the floor by lamplight. The harbour buys rope upstairs nowadays. If you feel a tug on what you’ve brought, let go first and look second.",
-        "repeat": "The upper steps are usable. Tie off anything you’re bringing back."
+        "first": "The old ropewalk is open. Bring a lamp so you can see where you’re stepping. If something pulls on your rope, let go before you look for the cause.",
+        "repeat": "You can use the upper steps. Tie down anything you’re carrying back."
       },
       "floors": [
         {
           "reading": {
             "title": "Bosun Marr’s slate",
-            "text": "My sister brought another batch of short rope and they refused to pay her for the ends. Those ends have kept more men on this quay than the long pieces have. I put a hook low down for her lamp. She’ll fetch it herself."
+            "text": "My sister brought another load of rope. They still won’t pay her for the short pieces, even though we use them to keep people from falling off the quay. I put a hook low enough for her to reach her lamp."
           },
           "reread": "The hook below the slate is bent from use.",
           "afterSeal": {
             "title": "Seal tag",
-            "text": "If I’m still here at the watch change, send my relief home. He has a baby and I’ve slept already."
+            "text": "If I’m here when the next watch starts, tell the man taking over he can go home. He has a baby and I’ve had some sleep."
           }
         },
         {
           "reading": {
             "title": "Quartermaster Crewe’s chalk",
-            "text": "I moved the tallow up a shelf. Someone came through at night and moved a bunk up too. I asked who’d done it and everyone from the night gang said it was already there when they arrived."
+            "text": "I moved the tallow to a higher shelf. Someone raised a bunk overnight, too. The whole night crew says it was like that when they arrived."
           },
-          "reread": "The outline of the bunk is still black against the flood line."
+          "reread": "You can still see the dark outline of the bunk above the flood line."
         },
         {
           "reading": {
             "title": "First Mate Vale’s copy",
-            "text": "The harbour heard all six owners before it heard a sailor. She stood up to tell them what their ship had struck. The clerk asked whose crew she was with. She said she’d come from the ship that did the rescuing, and he had to reach for another sheet."
+            "text": "All six owners spoke before the first sailor got a turn. She told us what the ship had hit. When the clerk asked which crew she belonged to, she said she’d been on the rescue ship. He started a separate report."
           },
           "reread": "The second sheet is folded around the first."
         },
         {
           "reading": {
             "title": "Salvage order",
-            "text": "Before anyone pulls the keel clear, find out who is underneath it. I can do without the bell another day."
+            "text": "Check who’s under the keel before you try to lift it. The bell can wait another day."
           },
           "repeat": "The wreck has shifted. This side of the chest is dry today."
         }
       ],
       "trophy": {
         "name": "The Admiral’s Striker",
-        "inscription": "There’s a hollow in the end of the striker where a small hand could have held it. The ship’s stamp is on the heavier end. The bell had to be heard above the wind."
+        "inscription": "The lighter end has a hollow just big enough for a small hand. The ship’s stamp is on the heavy end. The crew needed to hear the bell even in high winds."
       }
     },
     {
@@ -55,46 +55,46 @@ const PilgrimageExpeditionContent = (() => {
       "name": "Sunken Sluice",
       "approach": {
         "title": "Canal notice",
-        "first": "The wheel still turns. We left the bank walk open so you can come back up if a board gives way. If you meet something in the channel, remember it swims better than you do.",
-        "repeat": "The bank walk is still open."
+        "first": "The wheel still turns. If a board breaks, use the path along the bank to get back up. Watch for animals in the channel.",
+        "repeat": "The path along the bank is open."
       },
       "floors": [
         {
           "reading": {
             "title": "Lockmaster Fen’s board",
-            "text": "Leave the lower inlet open until the eels have gone through. My predecessor put a wave here so the new hands could tell that wheel from the drain. His fingers shook by the end. I can still read all of it."
+            "text": "Leave the lower inlet open until the eels get through. The last keeper marked the wheel with a wave so new workers could tell it apart from the drain. His hand shook, but I can still read his instructions."
           },
           "reread": "A wave is burned into the edge of the old wheel stop.",
           "afterSeal": {
             "title": "Duty card",
-            "text": "Work the wheel from the bank. If there’s someone in the inlet, get them up the steps before you pull."
+            "text": "Turn the wheel from the bank. If anyone’s in the inlet, help them up the steps first."
           }
         },
         {
           "reading": {
             "title": "Reedwife Sena’s note",
-            "text": "We set out twelve poles for twelve people. We came back with eleven, and I nearly went down again in the dark before Sedge told me he’d taken his home to set the peas with. I’ve written his name on it now."
+            "text": "We took twelve poles out and brought back eleven. I was about to go back in the dark when Sedge told me he’d taken his home for his pea plants. I’ve put his name on it."
           },
           "reread": "Sedge’s peg has a bit of old pea string around it."
         },
         {
           "reading": {
             "title": "Silt Captain Orr’s mark",
-            "text": "I meant to cut the ash and lay new stone. A woman from the far bank showed me how the roots held the mud in her yard. We kept the ash and went round. We saved so much stone I had to find something else for the crew to do."
+            "text": "I planned to cut down the ash tree and lay new stone. A woman across the water showed me how the roots held the bank together in her yard. We built around the tree and used much less stone."
           },
-          "reread": "The stones turn to let a live root through."
+          "reread": "The stones curve around a root that’s still growing."
         },
         {
           "reading": {
             "title": "Bank receipt",
-            "text": "We weighed every load on the way in. We weighed the balance from the other bank. Even on the worst day the hand on the far crank got a dry place to stand."
+            "text": "We weighed each load as it came in and checked the balance from the other bank. Even when the water was high, the worker at the far crank had a dry place to stand."
           },
           "repeat": "Water runs from the bottom of the chain as the chest opens."
         }
       ],
       "trophy": {
         "name": "The Weir’s Balance",
-        "inscription": "The weight is polished more on the underside than at the ring. Somebody lifted it from below when the chain stuck. The stamped arrow points towards the bank."
+        "inscription": "The underside of the weight is smoother than the ring. When the chain stuck, someone had to lift it from below. An arrow on the weight points toward the bank."
       }
     },
     {
@@ -103,42 +103,42 @@ const PilgrimageExpeditionContent = (() => {
       "name": "Old Barrows",
       "approach": {
         "title": "Mound notice",
-        "first": "Keep the passage clear if someone comes with flowers. If you must set something down, set it beside the wall so the next person can get past.",
+        "first": "Please keep the passage clear for people bringing flowers. Leave your things against the wall.",
         "repeat": "The mound is open. Leave room in the passage."
       },
       "floors": [
         {
           "reading": {
             "title": "Offering slab",
-            "text": "My father carried the lamp at fourteen burials. At his own, I found thirteen people who remembered him. The last bowl is for the woman who came in when we’d all gone to bed. I heard her set it down."
+            "text": "My father carried the lamp at fourteen burials. At his funeral, thirteen people came to remember him. A woman came that night after we’d gone to bed. I heard her put down the last bowl."
           },
-          "reread": "One little bowl is carved beyond the row where the names end."
+          "reread": "Someone carved a small bowl just past the last name."
         },
         {
           "reading": {
             "title": "Shieldbearer Orlen’s tablet",
-            "text": "He told us to take the side door, so none of us would have to carry him up another step than we’d carried anybody else. We did it. The masons had to make the side door a bit wider before he died."
+            "text": "He wanted us to carry him through the side door so we could use the same steps as everyone else. The masons widened it for him before he died."
           },
-          "reread": "The cuts on the left jamb are newer than the worn stones across from it."
+          "reread": "Someone cut the left side of the door frame more recently. The stones on the other side are worn smooth."
         },
         {
           "reading": {
             "title": "Marshaler Cenn’s paper",
-            "text": "Leave the crown on the chair. I put the other things in the boat where the family can see them. There’s a shoe of his I meant to mend. I’ve brought the other one as well."
+            "text": "Leave the crown on the chair. I put his other belongings in the boat so the family can see them. I never got around to mending his shoe, but I brought the pair."
           },
           "reread": "The bottoms of the shoes were patched more than once."
         },
         {
           "reading": {
             "title": "Bier plate",
-            "text": "I took the end outside the door. By the time we arrived his sister had come down the hill and put her hand under mine. I’d been counting bearers by their handles. There were more people carrying him than that."
+            "text": "I took one end of the bier at the door. His sister came down the hill and slipped her hand under mine to help. I’d counted one person per handle, but there were more of us carrying him."
           },
           "repeat": "The bier is level again. Dust has settled on the empty handles."
         }
       ],
       "trophy": {
         "name": "A Worn Bier Handle",
-        "inscription": "The outside is carved with flowers. The inside is worn down to a finger’s width where the bearers took the wood in their hands."
+        "inscription": "There are flowers carved on the outside. The wood inside is worn down to the width of a finger where people held it."
       }
     },
     {
@@ -147,42 +147,42 @@ const PilgrimageExpeditionContent = (() => {
       "name": "Tanglewarren",
       "approach": {
         "title": "Woodcutters’ board",
-        "first": "The big elm is still standing. If you take a peg from a path, put it back before you come out. Somebody else will have seen it and counted on getting home by it.",
-        "repeat": "The elm mouth is clear. The roots nearest the stream are slick."
+        "first": "The big elm is still standing. If you move a peg that marks the path, put it back. Someone may need it to find their way home.",
+        "repeat": "The entrance by the elm is clear. The roots near the stream are slippery."
       },
       "floors": [
         {
           "reading": {
             "title": "Old Hookjaw’s plank",
-            "text": "I left the spade at the fork, and Mina carried it up for me. On Tuesday she left it there herself and we both walked past. The little things that live under it had a splendid week."
+            "text": "I left the spade at the fork and Mina brought it up for me. On Tuesday she left it there. By the time either of us noticed, it had been lying there for a week."
           },
-          "reread": "The old scrape where the spade rested has filled with fine dark soil."
+          "reread": "Dark soil has filled the mark the spade left in the ground."
         },
         {
           "reading": {
             "title": "Runner’s slip",
-            "text": "I’ve run a cord where the silk hides the wall. It’s for your free hand. If someone calls from the dark, answer once and listen. I’ve mistaken my own voice for someone else twice already."
+            "text": "I tied a cord along the wall where the silk covers it. Hold on to it with one hand. If you hear someone call out, answer once and listen. The echo can sound like another person."
           },
-          "reread": "The thread was tied from the height of a child’s shoulder."
+          "reread": "The cord is low enough for a child to reach."
         },
         {
           "reading": {
             "title": "Silk Keeper Rusk’s note",
-            "text": "We put our hands through the old skin to show the children how big the wyrm had been. I could get my arm all the way to the elbow. I came once more to look, after I’d told everybody else to stay out."
+            "text": "We showed the children the skin the wyrm had shed. I could fit my arm inside it up to the elbow. I went back to see it again after I’d asked everyone else to stay out."
           },
           "reread": "A torn end of the skin is still caught above the bowl."
         },
         {
           "reading": {
             "title": "Store lid",
-            "text": "I knew the tree had gone over because there was suddenly sun where I was working. We took the day off. Most of us had never seen the hill from down there."
+            "text": "I knew the tree had fallen when sunlight hit the spot where I was working. We took the rest of the day off. Most of us had never seen the hill from down there."
           },
           "repeat": "Fine soil falls off the wrapped lid. A little of it gets in the hinge."
         }
       ],
       "trophy": {
         "name": "The Taproot’s Runner Peg",
-        "inscription": "Someone carved a little lip under the head so a runner could pull it free one-handed. Linen clings to the notch where the cord was whipped."
+        "inscription": "The ridge under the head lets a runner pull it free with one hand. A few strands of linen are still caught where the cord was tied."
       }
     },
     {
@@ -191,42 +191,42 @@ const PilgrimageExpeditionContent = (() => {
       "name": "Slagdeep",
       "approach": {
         "title": "Foundry notice",
-        "first": "Come in by the cold side. Don’t pull anything with a load hanging on it. If a shutter’s stuck, you can get round it on the old return walk.",
-        "repeat": "The cold side is open. Use the return walk if the shutter hangs."
+        "first": "Enter on the cold side. Leave any suspended loads alone. If a shutter sticks, use the old path back.",
+        "repeat": "The cold side is open. Take the old path if the shutter sticks."
       },
       "floors": [
         {
           "reading": {
             "title": "Pumpman Garet’s rail tag",
-            "text": "I’ve left the step narrow so the carts can’t come through while we fetch the horse. Ada had a gate like that at her place. She cut a hoof on the post so you could read it coming from either way."
+            "text": "I kept the step narrow to keep carts out while we fetch the horse. Ada had a gate like that. She carved a hoof on the post so people could see it from either direction."
           },
           "reread": "The hoof is split down one edge where the tag cracked."
         },
         {
           "reading": {
             "title": "Pourmaster Kett’s tag",
-            "text": "I made the mould shallow to cast it in a hurry. The woman who came for it put her hand on my wrist and asked me to pour it again. She had stones in her shoes from coming up the path, and she still waited."
+            "text": "I made the mould too shallow because I was in a hurry. The woman who came to collect the casting asked me to do it again. She emptied the stones out of her shoes and waited for me."
           },
           "reread": "There are two thicknesses marked on the same tag."
         },
         {
           "reading": {
             "title": "Damper Keeper Judd’s plate",
-            "text": "The shelter caught heat from the return flue. At the end of the shift I sat there to cool off anyway. My coat would be clean on the inside and hot on the outside for half the walk home."
+            "text": "The vent heated the shelter. I still sat there to cool off after my shift. Even halfway home, the outside of my coat felt hot."
           },
           "reread": "There’s a smooth patch on the plate where Judd rested his elbow."
         },
         {
           "reading": {
             "title": "Finishing order",
-            "text": "When you lift the mould, wait until you can see the boy on the other end of the tongs. We’ve had the light moved twice. He can still see you sooner than you can see him."
+            "text": "Before you lift the mould, make sure you can see the boy holding the other end of the tongs. Even after we moved the light twice, he can still see you before you can see him."
           },
           "repeat": "A little rust breaks off the screw and lands on the finishing order."
         }
       ],
       "trophy": {
         "name": "The Foundry Master’s Ladle Heel",
-        "inscription": "The iron’s bare where the ladle rested on the rail every evening. There’s space on the band for two workers to have stamped their names. Only one stamp went deep."
+        "inscription": "The iron’s worn where the workers set the ladle on the rail each evening. There’s room for two names on the band. Only one stamp left a deep mark."
       }
     },
     {
@@ -235,42 +235,42 @@ const PilgrimageExpeditionContent = (() => {
       "name": "Crystal Vaults",
       "approach": {
         "title": "Survey board",
-        "first": "The passages beyond the iron pegs reflect your light. If you see a lamp on the other side of the pool, put one hand over your own and see if it goes out.",
+        "first": "The walls beyond the iron pegs reflect light. If you see a lamp across the pool, cover yours to check whether you’re seeing a reflection.",
         "repeat": "The iron pegs still mark the dry approach."
       },
       "floors": [
         {
           "reading": {
             "title": "Surveyor Rell’s scrap",
-            "text": "We left a lamp here for the second party. Somebody turned the wick down and it lasted all night. I’d have thanked them, if they’d admitted to touching it."
+            "text": "We left a lamp here for the second group. Someone turned the wick down so it lasted all night. I’d like to thank them, but I still don’t know who did it."
           },
-          "reread": "The lamp ring is smoked along one side."
+          "reread": "Smoke has blackened one side of the lamp ring."
         },
         {
           "reading": {
             "title": "Bellkeeper Sorn’s sleeve scrap",
-            "text": "I put linen round the post so I could lean on it without a ringing in my teeth. At the end of the watch I could still hear it. My boy came down with breakfast and could hear it too, all the way up the stair."
+            "text": "I wrapped linen around the post to soften the vibration. By the end of my watch I could still hear it ringing. My son heard it all the way up the stairs when he brought me breakfast."
           },
           "reread": "The linen was torn from the end of a sleeve."
         },
         {
           "reading": {
             "title": "Lampwright Del’s note",
-            "text": "I hung the light here where it wouldn’t come up behind anybody in the pools. You can see yourself coming in the old glass. The first time I saw another person in there with me, it took a long time to understand that she was holding my lamp."
+            "text": "I moved the lamp so its reflection wouldn’t appear behind anyone in the pools. Once I saw a woman in the old glass beside my reflection. It took me a while to realize she was holding my lamp."
           },
           "reread": "The hook turns towards the wall and keeps the light low."
         },
         {
           "reading": {
             "title": "Survey return",
-            "text": "One raised lamp. Two fallen lamps. One man still down there. My foreman wrote ‘two losses’ and I made him start another line."
+            "text": "We brought one lamp up. Two lamps fell, and a man was still down there. The foreman only recorded the lamps. I made him add the man to the report."
           },
           "repeat": "A point of light goes out in the piece of glass beside the latch."
         }
       ],
       "trophy": {
         "name": "The Surveyor’s Hooded Prism",
-        "inscription": "The hood casts a small circle of light when you turn it towards a lamp. The worn grip lets one person carry it and keep the other hand free."
+        "inscription": "When you point the hood toward a lamp, it casts a small circle of light. You can hold it in one hand by the worn grip."
       }
     },
     {
@@ -279,42 +279,42 @@ const PilgrimageExpeditionContent = (() => {
       "name": "Ice Halls",
       "approach": {
         "title": "Haulage sign",
-        "first": "Stamp the snow out of your boot cleats before taking the steps. We left a rope on the sheltered side. Take care when the wind sets in across the ravine.",
+        "first": "Clear the snow from your boots before you take the steps. There’s a rope on the sheltered side. Watch for strong winds across the ravine.",
         "repeat": "The rope is still there. Keep to the steps."
       },
       "floors": [
         {
           "reading": {
             "title": "Sledmaster Arn’s slate",
-            "text": "They sent us a better sled and another case of books. We took the case off and carried it through in handfuls. The better sled is still on the landing. We put a blanket on it so at least someone could sit down."
+            "text": "The new sled couldn’t get past the landing. We unloaded the case of books and carried a few at a time. We left the sled there with a blanket on it so people could sit down."
           },
           "reread": "The blanket is frozen flat where it folds over the runner."
         },
         {
           "reading": {
             "title": "Cistern Watch Edda’s card",
-            "text": "Leave the half pail for the girl on the next round. She’s been making the steps twice in the time it takes me to do them once. I’ve spoken to her father about it and he said she does it fast so she can read till midnight."
+            "text": "Please leave half a pail for the girl on the next shift. She can make two trips up those steps in the time it takes me to make one. Her father says she finishes early so she can stay up reading."
           },
-          "reread": "One line is scratched inside the pail halfway up."
+          "reread": "There’s a line scratched halfway up the inside of the pail."
         },
         {
           "reading": {
             "title": "Rope Keeper Voss’s paper",
-            "text": "I heard the bell where the rope had snapped. It was the loose end of a buckle on Sval’s pack. He was carrying the proper bell down to us on his shoulders and asked if we’d make him a cup of something before we hung it."
+            "text": "I thought I heard the bell where the rope had snapped. It was a loose buckle on Sval’s pack. He’d carried the bell all the way down on his shoulders and asked for a hot drink before we hung it up."
           },
           "reread": "A strip of cloth protects the handrail where the rope rubbed."
         },
         {
           "reading": {
             "title": "Court receipt",
-            "text": "Blankets for six. I brought seven because I didn’t know who’d come to fetch them. That’s how we met Sval."
+            "text": "We needed six blankets. I brought an extra one for whoever came to collect them. That’s how we met Sval."
           },
-          "repeat": "The lid opens against the cold with a small crack."
+          "repeat": "The frozen lid cracks as it opens."
         }
       ],
       "trophy": {
         "name": "The White Hart’s Discarded Crown",
-        "inscription": "This fork of antler dropped of its own accord. A watch hand cut the year into the base, from a place where the hart could have come back for it."
+        "inscription": "The hart shed this antler naturally. A member of the watch carved the year into its base."
       }
     },
     {
@@ -323,123 +323,125 @@ const PilgrimageExpeditionContent = (() => {
       "name": "Sealed Stacks",
       "approach": {
         "title": "Readers’ notice",
-        "first": "Downstairs books are out of circulation. If you do go in, keep loose pages with the volume they came out of. It has taken some families two generations to find where they belong.",
+        "first": "You can’t borrow the books downstairs anymore. Keep loose pages with their books. Some families have spent two generations trying to put the pages back in order.",
         "repeat": "Keep each loose page with its book."
       },
       "floors": [
         {
           "reading": {
             "title": "Head Clerk Pellin’s slip",
-            "text": "There’s a good copy of the repair book with one corner missing. Leave that corner missing. The carrier cut it off to make a new buckle for her shoe, and we got the rest of the book back dry."
+            "text": "Please leave the missing corner of the repair book as it is. The woman carrying it cut that piece off to fix her shoe buckle. She got the rest of the book back to us dry."
           },
           "reread": "The book is thick enough to hold open without a weight."
         },
         {
           "reading": {
             "title": "Rollkeeper Mett’s note",
-            "text": "If someone’s name won’t fit on the printed line, write small where you can and borrow the line below. The next keeper can have a piece of paper from my drawer if they’re short."
+            "text": "If a name won’t fit on one line, use the next line too. There’s spare paper in my drawer."
           },
           "reread": "Mett’s drawer is full of narrow slips cut from the edges of forms."
         },
         {
           "reading": {
             "title": "Seal Clerk Vos’s note",
-            "text": "A letter came without a name on the outside. I could have used the light to read through the fold. I put it back here, and the woman who came for it brought me some string so we could tie it shut properly."
+            "text": "A letter came with no name on the outside. I could have read it through the paper if I’d held it up to the light. I left it folded. When the woman came for it, she brought string so we could tie it shut."
           },
           "reread": "Two strands of green string lie beside the empty envelope."
         },
         {
           "reading": {
             "title": "Archive receipt",
-            "text": "Received with the help of the porter, the binder and the woman who walked the south road after dark. I’ve left enough space underneath for whoever brings the next one."
+            "text": "The porter, the bookbinder and the woman who walked the south road after dark all helped deliver this. I’ve left space for the next person to sign."
           },
           "repeat": "The old clasp prints a shallow circle in the dust as it falls back."
         }
       ],
       "trophy": {
         "name": "The Archivist’s Resting Seal",
-        "inscription": "The stamp has been filed flat across the feet so it can sit on a desk. It bears a second handle where a left-handed clerk asked for one."
+        "inscription": "Someone filed the base flat so the stamp could stand on a desk. A left-handed clerk asked for the second handle."
       }
     }
   ];
   const accounts = [
     {
-      "title": "A wave on the line",
+      "title": "The mark on the fish",
       "variants": [
-        "I landed a Bellwater Tench. Light ran through the little rays of its fin. I drew the ring with the slit at the foot and the wave under it before I lost the shape. It could be how they all look, or it could have been something about that fish.",
-        "I took a rubbing from the inlet wheel in the old gatehouse. Somebody has stamped INLET over what’s left of the mark. The plate tells a keeper to look for a shining fish in the quiet water of the lake coves when the light changes."
+        "I caught a Bellwater Tench. As the water drained off its fin, I saw a ring of light with a gap at the bottom and a wave underneath. I drew it while I could still see it. I don’t know if all tench have that mark.",
+        "I made a rubbing of the inlet wheel in the old gatehouse. The word INLET covers part of the mark. The plate tells the keeper to look for a shining fish in the quiet lake coves when the light changes."
       ]
     },
     {
-      "title": "Under the cap",
+      "title": "The carving on the beam",
       "variants": [
-        "I was under a roof I didn’t know. A white stag stopped close enough that I could see the hair lying flat round its eyes. I’ve drawn the end of the beam as I remember it. A bell hung in the ring, open at the foot like a gate.",
-        "I stood beside Nell’s terrace and rubbed the bell from the old beam. Its tag reads SHELTER, but I couldn’t make out the clapper. The little plaque underneath says people have seen the whole carving in Dreamveil."
+        "I was under a roof I didn’t recognize. A white stag came so close I could see the hair around its eyes. I drew the end of the beam from memory. There was a bell inside a ring with a gap at the bottom.",
+        "I took a rubbing of the bell on the old beam by Nell’s terrace. The tag says SHELTER. I couldn’t make out the clapper, but the plaque says people have seen the full carving in Dreamveil."
       ]
     },
     {
-      "title": "One print stays behind",
+      "title": "The mark in the clay",
       "variants": [
-        "When the courser shifted, I saw an older hoof mark sunk in the clay. I thought it was another print until I found the cut around it. Somebody put that one there before the horse ever stood in the place I did.",
-        "The yard tag says STILE above what looks like the top of a hoof. The lower part split away. The foreman wrote that the horses still stand by the old stile up on the Cinderwick terraces."
+        "When the courser moved, I saw an older hoofprint in the clay. There was a line cut around it. Someone had carved the mark before the horse stood there.",
+        "The yard tag says STILE above the top of a hoof. The bottom broke off. The foreman’s note says the horses still gather by the old stile on the Cinderwick terraces."
       ]
     },
     {
-      "title": "A page that got away",
+      "title": "Reid’s notes on the ring",
       "variants": [
-        "I asked Reid about the ring. He said the old service books used that cut on side entrances for the people who did the work. He pointed me towards the returns at the Sealed Stacks. He writes his own name in the margin of every book he means to give back.",
-        "I read Reid’s loose page on Nell’s bench. He’d pressed so hard under the words “service entrance” that I could make them out from the back. He put a small drawing of the returns desk beside it."
+        "I asked Reid about the ring. He showed me how the old service books marked side entrances for workers. He suggested I check the Return Desk in the Sealed Stacks.",
+        "I found Reid’s page on Nell’s bench. He’d underlined “service entrance” so firmly I could feel the line through the paper. He’d drawn the Return Desk beside it."
       ]
     },
     {
-      "title": "Chalk on the cuff",
+      "title": "Three curves on paper",
       "variants": [
-        "Gus had chalk on his sleeve. He drew three arcs on my scrap of paper and held it up to the window. I could see the line from the other side. He said he’d learned the trick from a smith."
+        "Gus had chalk on his sleeve. He drew three curves on my scrap of paper and held it up to the window. With the light behind it, I could see the line on the other side. A smith taught him how to do that.",
+        "I found a tracing in the corner of a notice. When I held the paper up to the window, I could see three curves through it."
       ]
     },
     {
       "title": "The names below the hands",
       "variants": [
-        "I read the shallow letters on the family slab. They put down a hand for each of the people who held the load, then they let each person give a name or leave the stone blank. I put my palm where one person refused. There’s enough stone left for it."
+        "I read the names on the family stone. Someone carved a hand for each person who helped carry the load. Each person could sign underneath or leave the space blank. I rested my hand on one of the empty spaces."
       ]
     },
     {
-      "title": "Where the small orders went",
+      "title": "The foundry order",
       "variants": [
-        "I turned over the old foundry order. A smith had drawn the same blade three times, twice in black and once in red. Under the red one she’d written, ‘Watch it as it cools.’"
+        "I turned over the old foundry order. The smith had drawn the same blade twice in black and once in red. Under the red one she’d written, ‘Watch it as it cools.’",
+        "I found a copy of the order behind a sketch of the forge. The smith had drawn the same blade twice in black and once in red. Under the red one she’d written, ‘Watch it as it cools.’"
       ]
     },
     {
-      "title": "Ordinary ways in",
+      "title": "The repair record",
       "variants": [
-        "I found the service page. Someone kept the finest work wrapped in paper before it went to the buyer. I thought it was for the polish until I saw the lines left on the inside.",
-        "The fold holds a scrap of wrapping paper. There’s a faint impression of a blade on it. I can just make out the same curve I saw on the order."
+        "The service record says the smiths wrapped their best work in paper before delivery. I assumed they wanted to protect the finish. Then I saw the marks on the inside of the paper.",
+        "I found a scrap of wrapping paper in the fold. I can still see the faint outline of a blade. It has the same curve as the one on the order."
       ]
     },
     {
-      "title": "The hanging pattern",
+      "title": "The backs of the trophies",
       "variants": [
-        "I took each of the eight down long enough to read the side that faced the wall. Someone scratched ever so small inside the ring on the ladle. I fitted that rubbing over the other seven. Where the rings overlapped I could see the thin inside edge of a collar that none of them had kept whole by itself."
+        "I took a rubbing from the back of each of the eight trophies. The marks on the ladle were tiny. When I laid all eight rubbings together, the rings showed the inside edge of a collar. No single rubbing showed the whole shape."
       ]
     },
     {
-      "title": "A steward’s small envelope",
+      "title": "The steward’s envelope",
       "variants": [
-        "I got a small envelope after the final. The repair crew had saved me an impression from the old stamping press. I’d have thrown away the wrapping if I hadn’t felt a ridge under my thumb.",
-        "I opened the note the steward left for our champion. The repair crew’s slip kept the impression of an old stamping press. Its crest has a little gap that matches the old casting measures. At the bottom someone wrote, “Ask the next watch how they want to sign.”"
+        "The steward gave me an envelope after the final. I felt a ridge on the wrapping just as I was about to throw it away. The repair crew had saved an impression from the old stamping press for me.",
+        "I opened the steward’s note for our champion. The repair crew included an impression from an old stamping press. The gap in the crest matches the old casting measures. Someone wrote, “Ask the next watch how they want to sign.”"
       ]
     },
     {
-      "title": "Beneath the saint’s seat",
+      "title": "The plate under the bench",
       "variants": [
-        "I brushed the dirt off a little brass plate beneath the bench. Someone had pressed three circles into it. An old pilgrim said he’d once stood under a freestanding arch and seen lines of gold with his eyes shut."
+        "I brushed the dirt off a brass plate under the bench and found three circles pressed into it. An old pilgrim told me he’d seen gold lines with his eyes closed while standing under an arch."
       ]
     },
     {
       "title": "A place to set a cup",
       "variants": [
-        "I read Vale’s account all the way through before I put my hand on anything. I opened the small spill and waited until I saw water on the bottom step. There’s room to fill a cup now. A person can take their time.",
-        "I read Vale’s account before I put my hand on anything. I lowered the small spill and left the accounts in the reading clip. By the time I reached the steps I could hear water on the other side of the wall, going wherever water goes when nobody has asked it to work."
+        "After I read Vale’s account, I opened the small spill and waited for the water to reach the bottom step. There’s enough water there now for someone to fill a cup.",
+        "After I read Vale’s account, I lowered the small spill and left both accounts in the clip. On the steps, I could hear water running behind the wall."
       ]
     }
   ];

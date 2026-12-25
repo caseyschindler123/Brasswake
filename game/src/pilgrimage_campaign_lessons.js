@@ -18,7 +18,7 @@ const PilgrimageCampaignLessons = (() => {
   const l3 = projection(words(115),'order_total',words(115,1));
   const practice = {
     L1:l1, L2:l2, 'L2-assigned':l2, 'L2-basics':l2,
-    L3:l3, 'L3-all':projection('Show every column from orders.','*', 'The star gives you every column.')
+    L3:l3, 'L3-all':projection('Show every column in the orders table.','*', 'Use * after SELECT to get all the columns.')
   };
   const orderedCircles = [1, 3, 5, 6, 7, 8];
   const prereq = [null,'L4-1','L4-2','L4-3','L4-4','L4-3','L4-6','L4-4'];

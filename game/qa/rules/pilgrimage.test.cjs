@@ -68,6 +68,40 @@ test('a real first lesson preserves a wrong answer on reload and pays only once 
   assert.equal(account.worlds[0].slots[2].gold, 35);
 });
 
+test('all eight Circle assignments match the worked data and offer plain lesson notes', async () => {
+  const lessons = require('../../src/pilgrimage_campaign_lessons');
+  engine.init(await require('sql.js/dist/sql-asm.js')(), require('../../src/world'));
+  const results = [
+    [[101], [102]],
+    [[101]],
+    [[7, 1], [8, 2], [9, 1]],
+    [[102]],
+    [[101, 'One'], [102, 'Pair'], [103, 'One'], [104, 'Pair']],
+    [[101], [102], [103]],
+    [[101, 125], [102, 445], [103, 520], [104, 1370]],
+    [[101, 'Stern'], [103, 'Stern'], [104, 'Bow']]
+  ];
+  for (const [index, expected] of results.entries()) {
+    const id = 'L4-' + (index + 1);
+    const lesson = lessons.view(id);
+    assert.ok(lesson.teachers.length >= 3);
+    assert.doesNotMatch(lesson.prompt, /`/);
+    for (const teacher of lesson.teachers) {
+      assert.ok(teacher.speaker && teacher.reason);
+      assert.doesNotMatch(teacher.reason, /`/);
+    }
+    const submit = sql => lessons.submit(id, null, { action: 'run', sql }, engine.grade);
+    const wrong = submit(index === 7
+      ? "UPDATE boarding SET berth = 'Stern'"
+      : 'SELECT * FROM orders');
+    assert.ok(wrong.ok && !wrong.passed && wrong.feedback);
+    assert.doesNotMatch(wrong.feedback, /`/);
+    const answer = submit(lesson.example);
+    assert.equal(answer.passed, true, id);
+    assert.deepEqual(answer.rows, expected, id);
+  }
+});
+
 test('all eight monasteries keep the recognized reader and four household visitors distinct', () => {
   const account = household(), world = account.worlds[0];
   const lead = world.slots[world.main];
@@ -194,6 +228,39 @@ test('five contributors share one tracing, with personal reading state and no un
     const page = play.reading(player, home, reader(player, i === home.main)).find(row => row.id === 'field-tracing');
     assert.ok(page.drawings[0].path === sheet.drawing.path);
   }
+});
+
+test('noticeboard copies and original accounts have separate, readable wording after a reload', () => {
+  const account = household(), world = account.worlds[0], shared = world.pilgrimage.expeditions;
+  const [writer, visitor] = world.slots;
+  const add = (source, author) => expeditions.recordSource(shared, { source, author });
+  assert.equal(add('f05-copy', writer).ok, false);
+  assert.ok(expeditions.recordActivity(shared, {
+    kind: 'fishing', subject: 'fish-bellwater-tench', author: writer, settled: true
+  }).ok);
+  for (const source of ['f05', 'f07']) {
+    assert.ok(add(source + '-copy', writer).ok);
+    assert.equal(add(source + '-copy', visitor).ok, false);
+    assert.ok(add(source, visitor).ok);
+  }
+
+  const loaded = reload(account).worlds[0], player = loaded.slots[1];
+  const journal = play.reading(player, loaded, reader(player, false));
+  for (const [id, copy, original] of [
+    ['field-5', /tracing in the corner of a notice/, /Gus had chalk/],
+    ['field-7', /copy of the order/, /old foundry order/]
+  ]) {
+    const pages = journal.filter(row => row.id === id);
+    assert.equal(pages.length, 1);
+    const [first, second] = pages[0].details.split('\n\n');
+    assert.ok(first.startsWith(writer.name + '\n'));
+    assert.match(first, copy);
+    assert.doesNotMatch(first, original);
+    assert.ok(second.startsWith(visitor.name + '\n'));
+    assert.match(second, original);
+    assert.doesNotMatch(second, copy);
+  }
+  assert.equal(expeditions.pattern(loaded.pilgrimage.expeditions).notes.length, 1);
 });
 
 test('only a displayed, reachable trophy can send a current player to a safe, matching approach', () => {
