@@ -54,7 +54,10 @@ async function main([mode='dev',device,match,...extra]){
     const exec=(tool)=>require('node:child_process').execFileSync(process.execPath,[tool],{stdio:'inherit'});
     exec('../arttools/check_packed_art.js');
     output.rules=await rules(deep);
-    if(deep)exec('qa/rules/mutations.cjs');
+    if(deep){
+      exec('qa/rules/mutations.cjs');
+      exec('qa/continuity/controls.cjs');
+    }
   }
   if(hosted||mode==='nightly')await pkg.hosted(commit);
   for(const profile of device?[device]:profiles){

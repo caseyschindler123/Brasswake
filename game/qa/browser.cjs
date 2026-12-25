@@ -6,7 +6,7 @@ const {lease}=require('./storage.cjs');
 const {site,serve}=require('./site.cjs');
 
 const profiles=['phone-chromium','phone-webkit','desktop-chromium'];
-const cases=()=>[...require('./journey/index.cjs'),...require('./continuity/index.cjs')];
+const cases=()=>[...require('./journey/index.cjs'),...require('./continuity/index.cjs'),...require('./rules/field.cjs')];
 
 function select(list,profile,{deep=false,hosted=false,match}={}){
   assert(profiles.includes(profile),'Unknown device');
@@ -28,12 +28,24 @@ async function execute(browser,job,opts,storage,index){
   const settings={viewport:phone?{width:390,height:720}:{width:1280,height:800},
     isMobile:phone,hasTouch:phone,deviceScaleFactor:1,acceptDownloads:true};
   const errors=[], expected=[];
+  const version=opts.hosted?JSON.parse(require('node:fs').readFileSync(path.join(__dirname,'../dist/offline-manifest.json'))).version:null;
+  let observed=0;
   const log=msg=>console.log('  '+job.name+' — '+msg);
   const record=msg=>{if(errors.length<10)errors.push(msg);};
   let page,context;
   const start=async(offline=false)=>{
   context=job.persistent?await require('playwright').chromium.launchPersistentContext(
     path.join(storage.scratch,'restart-'+index),{...settings,offline,headless:true}):await browser.newContext(settings);
+  if(opts.hosted)context.on('page',tab=>tab.on('domcontentloaded',async()=>{
+    if(tab.url()==='about:blank')return;
+    try{
+      const address=new URL(tab.url());
+      assert.equal(address.origin+address.pathname,url,'Unexpected player destination');
+      assert.equal(await tab.locator('meta[name=brasswake-release]').getAttribute('content',{timeout:3000}),version,
+        'Ordinary player navigation served an unexpected release');
+      observed++;
+    }catch(e){record(e.message);}
+  }));
   context.on('page',tab=>tab.on('pageerror',e=>record('Script '+e.message)).on('crash',()=>record('Page crashed')));
   context.on('response',res=>{
     if(res.status()>=400 && !expected.some(fn=>fn(res.url(),String(res.status()))))record(res.status()+' '+res.url());
@@ -70,6 +82,10 @@ async function execute(browser,job,opts,storage,index){
         watch=setInterval(()=>{try{storage.guard();}catch(e){if(e.code!=='ENOENT')reject(e);}},10000);
       })
     ]);
+    if(opts.hosted){
+      assert(observed>0,'Missing player navigation');
+      assert.equal(await page.locator('meta[name=brasswake-release]').getAttribute('content',{timeout:3000}),version);
+    }
     assert(!errors.length,errors.join('\n'));
     if(opts.keep)for(const [name,image] of shots)storage.save('view-'+index+'-'+name+'.png',image);
   }catch(e){

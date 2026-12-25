@@ -55,6 +55,9 @@ async function guard(sha,base,runId){
   eligible(review,sha);
   assert.equal(current.commit,base,'Live moved');
   assert.notEqual(base,sha,'Already published');
+  const comparison=await api('compare/'+base+'...'+sha+'?per_page=1');
+  assert.equal(comparison.merge_base_commit.sha,base,'Live game must be an ancestor');
+  assert.equal(comparison.status,'ahead');
   console.log('Matched main, review and public baseline',sha,runId,base);
 }
 async function main([command,...args]){
