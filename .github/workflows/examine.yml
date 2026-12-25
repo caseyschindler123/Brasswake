@@ -64,7 +64,7 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git fetch --no-tags --depth=1 origin "$BW_SOURCE"
-          git restore --source="$BW_SOURCE" -- game/src game/art game/vendor game/build.js game/character-package.cjs game/retired-art.js game/package-lock.json game/package.json
+          git restore --source="$BW_SOURCE" -- game/src game/art game/vendor game/build.js game/character-package.cjs game/retired-art.js arttools/packed_manifest.json game/package-lock.json game/package.json
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: game
       - name: Check real game

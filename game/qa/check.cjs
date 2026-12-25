@@ -50,7 +50,12 @@ async function main([mode='dev',device,match,...extra]){
   const commit=pkg.commit();
   const details=hosted||mode==='play'?pkg.verify(commit):pkg.build();
   const output={mode,baseline:process.env.BW_BASE,...details,profiles:[]};
-  if(!hosted&&mode!=='play'&&(!device||device==='desktop-chromium'))output.rules=await rules(deep);
+  if(!hosted&&mode!=='play'&&(!device||device==='desktop-chromium')){
+    const exec=(tool)=>require('node:child_process').execFileSync(process.execPath,[tool],{stdio:'inherit'});
+    exec('../arttools/check_packed_art.js');
+    output.rules=await rules(deep);
+    if(deep)exec('qa/rules/mutations.cjs');
+  }
   if(hosted||mode==='nightly')await pkg.hosted(commit);
   for(const profile of device?[device]:profiles){
     const result=await run(profile,{deep,hosted,match,commit,keep:process.env.BW_CAPTURES==='1'});

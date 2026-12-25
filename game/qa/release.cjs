@@ -27,7 +27,7 @@ function report(run,source){
   assert(/^[1-9]\d+$/.test(run));
   const record=JSON.parse(invoke('gh',['api','repos/'+repo+'/actions/runs/'+run]));
   eligible(record,source);
-  const logs=gh('run','view',run,'--job',job(run),'--log');
+  const logs=invoke('gh',['api','repos/'+repo+'/actions/jobs/'+job(run)+'/logs','--allow-escape-sequences']);
   const archive=logs.match(/\b([a-f0-9]{64})  artifact\.tar\b/);
   const identity=logs.match(/Complete release ([a-f0-9]{40}) ([a-f0-9]{64})/);
   const base=logs.match(/Compared against ([a-f0-9]{40})/);
