@@ -1,0 +1,96 @@
+'use strict';
+const { test, before } = require('node:test');
+const assert = require('node:assert/strict');
+const Engine = require('../../src/engine');
+const World = require('../../src/world');
+const { CONTRACTS, BOSSES, BOUNTIES } = require('../../src/quests');
+const Advanced = require('../../src/advanced_sql');
+const Curriculum = require('../../src/profession_curriculum');
+
+before(async () => Engine.init(await require('sql.js/dist/sql-asm.js')(), World));
+
+test('read tasks isolate writes and the private sandbox can be reset', () => {
+  const count = 'SELECT COUNT(*) FROM customers';
+  const original = Engine.runRead(count).rows;
+  assert.ok(original[0][0] > 0);
+  for (const query of ['DELETE FROM customers', 'SELECT 1; DELETE FROM customers',
+    'WITH t AS (SELECT 1) DELETE FROM customers', 'SELECT FROM']) {
+    assert.ok(Engine.runRead(query).err, query);
+  }
+  assert.deepEqual(Engine.runRead("SELECT ‘a;--b’ /* ; */;").rows, [['a;--b']]);
+  assert.deepEqual(Engine.runSandbox('DELETE FROM customers; ' + count).rows, [[0]]);
+  assert.deepEqual(Engine.runRead(count).rows, original);
+  Engine.resetSandbox();
+  assert.deepEqual(Engine.runSandbox(count).rows, original);
+});
+
+test('grading distinguishes wrong values, missing duplicates, order and techniques', () => {
+  const task = { practiceSetup: 'CREATE TABLE t(n); INSERT INTO t VALUES (1),(2),(1),(NULL);',
+    sql: 'SELECT n FROM t ORDER BY n', order: [0] };
+  const answer = 'SELECT n FROM t ORDER BY n ASC';
+  const correct = Engine.grade(task, answer);
+  assert.equal(correct.grade, 'correct');
+  assert.deepEqual(correct.got.rows, [[null], [1], [1], [2]]);
+  assert.equal(Engine.grade(task, 'SELECT DISTINCT n FROM t').why, 'rowcount');
+  assert.equal(Engine.grade(task, 'SELECT coalesce(n,0) FROM t').why, 'values');
+  assert.equal(Engine.grade(task, 'SELECT n FROM t ORDER BY n DESC').why, 'order');
+  const technique = { ...task, must: ['cte'] };
+  assert.equal(Engine.grade(technique, '/* WITH */ ' + answer).why, 'must');
+  assert.equal(Engine.grade(technique, 'WITH z AS (SELECT * FROM t) SELECT * FROM z ORDER BY n').grade, 'correct');
+});
+
+test('write exercises score the effect and reset between submissions', () => {
+  const task = { kind: 'dml', practiceSetup: 'CREATE TABLE t(n); INSERT INTO t VALUES (2),(4);',
+    sql: 'UPDATE t SET n=8 WHERE n=4', check: 'SELECT n FROM t ORDER BY n' };
+  const good = Engine.grade(task, 'UPDATE t SET n=n*2 WHERE n>2');
+  assert.equal(good.grade, 'correct');
+  assert.deepEqual(good.got.rows, [[2],[8]]);
+  const unchanged = Engine.grade(task, 'SELECT 8');
+  assert.equal(unchanged.grade, 'wrong');
+  assert.deepEqual(unchanged.got.rows, [[2],[4]]);
+  assert.equal(Engine.grade(task, 'UPDATE t SET n=8').ok, false);
+});
+
+// These are solvability checks. Independent expected results live above.
+function solvable(task, label) {
+  const result = Engine.grade(task, task.sql);
+  assert.equal(result.grade, 'correct', label + ' ' + (result.err || result.msg || result.why || ''));
+  assert.ok(result.got.cols.length > 0, label);
+}
+
+test('contracts, advanced circles, bounties and boss phases have executable answers', t => {
+  assert.ok(CONTRACTS.length >= 84 && BOSSES.length >= 8 && BOUNTIES.length >= 33);
+  assert.equal(new Set(CONTRACTS.map(task => task.id)).size, CONTRACTS.length);
+  let count = 0;
+  for (const task of CONTRACTS) { solvable(task, task.id); count++; }
+  for (const circle of [9, 10]) {
+    const tasks = Advanced.tasks(circle);
+    assert.ok(tasks.length >= 6);
+    for (const task of tasks) { solvable(task, task.id); count++; }
+  }
+  for (const high of [false, true]) {
+    const rng = { int: (lo, hi) => high ? hi : lo, pick: list => list.at(high ? -1 : 0) };
+    for (const bounty of BOUNTIES) { solvable(bounty.gen(rng), bounty.id); count++; }
+    for (const boss of BOSSES) {
+      assert.ok(boss.phases.length);
+      for (const [i, phase] of boss.phases.entries()) { solvable(phase(rng), boss.id + '/' + i); count++; }
+    }
+  }
+  t.diagnostic(count + ' generated or authored SQL tasks');
+});
+
+if (process.env.BW_DEEP === '1') {
+  test('nightly checks every profession and concept together', t => {
+    const { professions, concepts } = Curriculum.catalog();
+    assert.ok(professions.length >= 13 && concepts.length >= 44);
+    let count = 0;
+    for (const profession of professions) for (const concept of concepts) {
+      const form = Curriculum.practiceForm(concept.id, profession.id, concept.circle, 117);
+      const name = profession.id + '/' + concept.id;
+      assert.ok(form, name);
+      solvable(form, name);
+      count++;
+    }
+    t.diagnostic(count + ' profession exercises');
+  });
+}

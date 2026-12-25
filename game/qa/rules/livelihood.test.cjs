@@ -1,0 +1,147 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Fish = require('../../src/fishing_supply');
+const Boats = require('../../src/personal_boats');
+const Cargo = require('../../src/boat_cargo');
+const Farm = require('../../src/farm');
+const Seasons = require('../../src/farm_seasons');
+const Careers = require('../../src/career_contracts');
+const Orders = require('../../src/advancement_orders');
+const Rewards = require('../../src/advancement_rewards');
+const Levels = require('../../src/character_levels');
+const minute = 60000;
+
+test('fishing ground refills on personal play time while cell depletion is shared', () => {
+  const world = {}, anne = {uid:'anne'}, jo = {uid:'jo'};
+  for (let i=1; i<=4; i++) assert.equal(Fish.spend(world, anne, 'bay', 1).n, i);
+  assert.equal(Fish.spend(world, anne, 'bay', 2), null);
+  assert.equal(Fish.left(world, jo, 'bay', 2), 4);
+  assert.equal(Fish.reserveCell(world, '7,4'), true);
+  Fish.advance(world, jo, 2*minute-1);
+  assert.equal(Fish.reserveCell(world, '7,4'), false);
+  Fish.advance(world, jo, 1);
+  assert.equal(Fish.reserveCell(world, '7,4'), true);
+  Fish.advance(world, anne, 6*minute-1);
+  assert.equal(Fish.left(world, anne, 'bay', 2), 0);
+  world.fishingSupply = Fish.normalize(JSON.parse(JSON.stringify(world.fishingSupply)));
+  Fish.advance(world, anne, 1);
+  assert.equal(Fish.left(world, anne, 'bay', 2), 1);
+  Fish.advance(world, anne, 18*minute);
+  assert.equal(Fish.left(world, anne, 'bay', 2), 4);
+});
+
+test('skiff purchase, berth occupancy, cargo weight, identity and stale transfers', () => {
+  const actor = { uid:'anne', gold:599, bandages:2000 };
+  const berth = [4,4,4,5];
+  const purchase = () => Boats.purchase(actor, 1, Boats.docks[0], berth);
+  assert.equal(purchase(), null);
+  actor.gold++;
+  actor.boats = purchase();
+  assert.equal(purchase(), null);
+  const load = { boatId:1, revision:0, from:'pack', to:'hold', selection:{id:'bandages',count:1666} };
+  const cargo = Cargo.applyTransfer(actor, 1, load);
+  assert.equal(cargo.usedMg, 49980000);
+  assert.equal(cargo.freeMg, 20000);
+  assert.equal(actor.bandages, 334);
+  const saved = structuredClone(actor);
+  assert.equal(Cargo.applyTransfer(actor, 1, load).reason, 'stale');
+  assert.equal(Cargo.applyTransfer(actor, 1, { ...load, revision:1, selection:{id:'bandages',count:1} }).reason, 'full');
+  const unload = { boatId:1, revision:1, from:'hold', to:'pack', selection:{id:cargo.entryId,count:1666} };
+  assert.equal(Cargo.applyTransfer(actor, 2, unload).reason, 'boat');
+  assert.equal(Cargo.applyTransfer({ ...actor, uid:'jo' }, 1, unload).reason, 'boat');
+  assert.deepEqual(actor, saved);
+  assert.equal(Cargo.applyTransfer(actor, 1, unload).ok, true);
+  assert.equal(Cargo.view(actor, 1, 1).usedMg, 0);
+  assert.equal(actor.bandages, 2000);
+});
+
+test('seasonal farming charges once, pauses in winter and resumes at the next chore', () => {
+  const farm = Farm.create(), bag = {'seed:oats':1};
+  farm.gold = 101;
+  assert.equal(Farm.claimTile(farm, 'home', '2,3'), true);
+  assert.equal(Farm.claimTile(farm, 'home', '2,3'), false);
+  const tile = farm.parcels.home.tiles['2,3'];
+  const winter = { region:1, calendar:{season:'winter'} };
+  const spring = { region:1, calendar:{season:'spring'}, weather:{kind:'rain',intensity:.5} };
+  assert.equal(Farm.sow(farm, tile, bag, 'oats', 100, winter), false);
+  assert.equal(Seasons.conditions('oats', {greenhouse:true}, winter).canSow, true);
+  assert.equal(Seasons.conditions('barley', {}, { ...winter, region:7 }).canSow, true);
+  assert.equal(Farm.sow(farm, tile, bag, 'oats', 100, spring), true);
+  assert.equal(farm.gold, 0);
+  assert.deepEqual(bag, {});
+  const matured = [];
+  const play = (env,minutes) => Farm.advance(farm, minutes*minute, plant => matured.push(plant.life), {atPlot:()=>env});
+  play(spring, 3);
+  assert.equal(tile.crop.wateredBy, 'rain');
+  play(winter, 12);
+  assert.equal(tile.crop.elapsed, 3*minute);
+  play(spring, 6);
+  assert.equal(tile.crop.elapsed, 6*minute);
+  assert.equal(Farm.tend(tile.crop, 'anne'), true);
+  play(spring, 7);
+  play(spring, 7);
+  assert.deepEqual(matured, [tile.crop.life]);
+});
+
+test('master career stage receipts pay once and earn a single character-bound level unlock', () => {
+  const actor = { uid:'anne', ...Levels.newProgression('crafter'), inv:[] };
+  actor.progression.xp = 93000;
+  actor.sk.farming = 95;
+  const context = { actorId:actor.uid, worldId:1, inventoryRevision:0 };
+  const state = Careers.fresh();
+  let time = 0;
+  for (let contract = 1; contract <= 8; contract++) {
+    assert.equal(Levels.readGuaranteedCap(actor, 55, context).ok, false);
+    const job = Careers.accept(state, actor, 'farming', 4, 1, time);
+    assert.ok(job);
+    assert.equal(Careers.settle(state, actor.uid, job.id, 0, 1, time), null);
+    for (let stage = 0; stage < 3; stage++) {
+      // Leave room between visits for regional buyer funds to refresh.
+      time += 12*minute;
+      Careers.credit(state, actor.uid, 640000);
+      const settle = uid => Careers.settle(state, uid, job.id, stage, 1, time);
+      assert.equal(settle('jo'), null);
+      const receipt = settle(actor.uid);
+      assert.equal(receipt.amount, [266,267,267][stage]);
+      assert.equal(settle(actor.uid), null);
+      const earned = Rewards.careerAdvancement(job, receipt, 95);
+      if (stage < 2) assert.equal(earned, null);
+      else {
+        assert.equal(earned.minutes, 32);
+        actor.advancementGuarantee = Rewards.creditGuarantee(actor.advancementGuarantee, 50, earned);
+        assert.deepEqual(Rewards.creditGuarantee(actor.advancementGuarantee, 50, earned), actor.advancementGuarantee);
+      }
+    }
+    assert.equal(job.paid, 800);
+    assert.equal(actor.advancementGuarantee.minutes, Math.min(240, 32*contract));
+  }
+  assert.equal(Levels.readGuaranteedCap(actor, 55, { ...context, actorId:'jo' }).ok, false);
+  const unlock = Levels.readGuaranteedCap(actor, 55, context);
+  assert.equal(unlock.ok, true);
+  Object.assign(actor, unlock.delta);
+  assert.equal(Levels.view(actor).unlockedCap, 55);
+  assert.equal(Levels.view(actor).xp, 93000);
+  assert.equal(Levels.readGuaranteedCap(actor, 55, context).ok, false);
+});
+
+test('a sponsored issue requires distinct output, work and review before one payout', () => {
+  const state = Orders.fresh(), actor = { uid:'anne', sk:{smith:95} };
+  const target = { recipient:actor.uid, skill:'smith', skillTier:1 };
+  const order = Orders.accept(state, 'fittings', actor, target, 0, 8, 0, true);
+  const issue = id => Orders.serviceOrder(state, actor.uid, 'uncommon', id, true, 0);
+  assert.equal(issue('helm'), true);
+  assert.equal(issue('helm'), false);
+  assert.equal(issue('mail'), true);
+  const settle = () => Orders.settle(state, actor.uid, 24*minute, order.draw);
+  assert.equal(Orders.credit(state, actor.uid, 'profession', 24*minute - 1), true);
+  assert.equal(Orders.progress(order, 24*minute).ready, false);
+  Orders.credit(state, actor.uid, 'profession', 1);
+  assert.equal(settle(), null);
+  order.review = true;
+  const receipt = settle();
+  assert.equal(receipt.payout, 375);
+  assert.equal(receipt.reward, 'retrain');
+  assert.deepEqual(receipt.target, target);
+  assert.equal(settle(), null);
+});
