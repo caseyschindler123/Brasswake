@@ -5,6 +5,29 @@ const {controls,scene,checkpoint}=require('./player.cjs');
 const Adventurers=require('../../src/adventurers');
 const Law=require('../../src/criminal_law');
 
+// Locate a real outdoor lane where wildlife and unrelated travelers cannot dominate the case.
+async function quietLane(page, length, clearance) {
+  return page.evaluate(({length,clearance})=>{
+    const world=Scene.debug().world, start=Scene.pos();
+    const danger=world.ents.filter(e=>!e.dead && (e.kind==='mon' || e.adventurer || e.watchId));
+    const open=([x,y])=>{
+      const i=y*world.w+x;
+      return x>=2 && y>=2 && x<world.w-2 && y<world.h-2 && world.seen[i] &&
+        world.forageReach[i] && !world.townPublic[i] && !world.solid[i] && !world.occ.has(i) &&
+        world.t[i]!==4 &&
+        !world.blds.some(b=>x>=b.x-3 && x<=b.x+b.w+3 && y>=b.y-3 && y<=b.y+b.h+3) &&
+        !danger.some(e=>Math.hypot(x-e.x,y-e.y)<clearance ||
+          e.home?.length===2 && Math.hypot(x-e.home[0],y-e.home[1])<clearance+4);
+    };
+    for(let r=32;r<100;r+=2)for(let i=0;i<=r;i+=2)
+      for(const [dx,dy] of [[r,i],[-r,i],[r,-i],[-r,-i],[i,r],[i,-r],[-i,r],[-i,-r]]){
+        const lane=Array.from({length},(_,j)=>[start[0]+dx+j,start[1]+dy]);
+        if(lane.every(open) && Scene.safePosition(lane[0],1)?.every((v,j)=>v===lane[0][j]))return lane;
+      }
+    throw Error('No clear outdoor lane for the criminal encounter fixture.');
+  },{length,clearance});
+}
+
 async function bountyBoard(ctx) {
   const {page,url}=ctx, {use,button}=controls(ctx);
   const owner=account(), world=owner.worlds[0], thief={id:'n:128',life:0,role:'thief',level:12};
@@ -26,15 +49,23 @@ async function bountyBoard(ctx) {
   await page.waitForFunction(()=>Scene.debug().viewSettled,{},{timeout:60000});
   await scene(page);
   const guard=await page.evaluate(()=>{
-    const e=Scene.watchActors().find(e=>e.watchRegion===1 && Scene.safePosition([e.x,e.y+1],1)?.[1]===e.y+1);
-    if(!e)throw Error('Could not reach a guard.');
-    Scene.hop(e.x,e.y+1);
-    return e.name;
+    const map=Scene.debug().world, host=__bw.HOST, start=Scene.pos();
+    const guards=Scene.watchActors().filter(e=>e.watchRegion===1 && e.watchBeat.length===1 && !e.watchEngaged)
+      .sort((a,b)=>Math.hypot(a.x-start[0],a.y-start[1])-Math.hypot(b.x-start[0],b.y-start[1]));
+    for(const e of guards)for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){
+      const at=[e.x+dx,e.y+dy], [x,y]=at;
+      if(!map.townPublic[y*map.w+x] || map.occ.has(y*map.w+x) ||
+          !Scene.safePosition(at,1)?.every((v,i)=>v===at[i]))continue;
+      Scene.hop(...at);
+      if(Scene.outdoors() && Scene.sight(e) && Number.isFinite(Scene.debug().interactionDistance(e)) &&
+          host.humanFacts(null,e).watch)return e.name;
+    }
+    throw Error('Could not reach a guard at an open town post.');
   });
   await page.waitForFunction(()=>Scene.debug().viewSettled);
   const label=page.locator('.npc-nameplate').filter({hasText:guard});
   await use(label);
-  await use(label);
+  await use(label.and(page.locator('[aria-pressed=true]')));
   await use(button('Bounty board'));
   const filter=page.locator('#registered-menu select:visible, #registered-menu button[data-menu-section="thieves"]:visible').first();
   await filter.waitFor();
@@ -43,11 +74,14 @@ async function bountyBoard(ctx) {
   await use(page.getByRole('button',{name:'View warrant for '+quarry}));
   await checkpoint(ctx,'bounty-dossier');
   await use(button('Accept bounty'));
+  await page.waitForFunction(({key,id})=>JSON.parse(localStorage.getItem(key)).worlds[0].slots[0].criminalBounty?.warrantId===id,
+    {key,id:warrant.id},{timeout:8000});
   const accepted=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).worlds[0].slots[0].criminalBounty,key);
   assert.equal(accepted.warrantId,warrant.id);
   assert.equal(accepted.target.id,thief.id);
   assert.equal(accepted.target.life,0);
   await use(button('Drop bounty'));
+  await page.waitForFunction(key=>!JSON.parse(localStorage.getItem(key)).worlds[0].slots[0].criminalBounty,key);
   const dropped=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).worlds[0].slots[0].criminalBounty,key);
   assert.equal(dropped,undefined);
   await use(button('Close'));
@@ -88,32 +122,34 @@ async function bountyBoard(ctx) {
   assert.ok(demand>=2 && demand<=5,'The demand follows victim level at an actual encounter.');
   await checkpoint(ctx,'bandit-payment');
   await use(pay);
+  await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).worlds[0].criminalLaw.demands.at(-1)?.result==='paid',
+    key,{timeout:8000});
   const paid=await page.evaluate(key=>{
     const w=JSON.parse(localStorage.getItem(key)).worlds[0];
     return {gold:w.slots[0].gold,demand:w.criminalLaw.demands.at(-1)?.result};
   },key);
   assert.deepEqual(paid,{gold:carried-demand,demand:'paid'});
-  const witness=await page.evaluate(()=>{
-    const e=Scene.ents().find(actor=>actor.adventurer?.id===145);
-    if(!e)throw Error('The settled bandit is missing from the scene.');
-    const at=Scene.pos();
+  const lane=await quietLane(page,10,14);
+  const witness=await page.evaluate(lane=>{
     const sword=__bw.makeItem('common',1,'weapon','swords',{random:()=>.25,id:'qa-sword'});
     __bw.S.inv.push(sword);
     __bw.S.eq.weapon=sword.id;
     const roster=__bw.A.worlds[0].adventurers;
     const citizen=roster.people.find(a=>a.id>=64&&a.id<128&&Adventurers.describe(a).disposition==='cautious');
     if(!citizen)throw Error('No cautious traveler for the pursuit fixture.');
-    citizen.at=[at[0],at[1]+1];
+    citizen.at=lane[2];
     citizen.scene=0;
     citizen.wait=60;
     citizen.hp=10;
+    Scene.hop(...lane[1]);
     return {uid:__bw.S.uid,id:citizen.id};
-  });
-  await page.waitForFunction(id=>Scene.ents().some(e=>e.adventurer?.id===id),witness.id);
+  },lane);
+  await page.waitForFunction(id=>Scene.debug().viewSettled &&
+    Scene.ents().some(e=>e.adventurer?.id===id && !e.dead),witness.id);
   const citizenName=await page.evaluate(id=>Scene.ents().find(e=>e.adventurer?.id===id).name,witness.id);
   const citizen=page.locator('.npc-nameplate').filter({hasText:citizenName});
   await use(citizen);
-  await use(citizen);
+  await use(citizen.and(page.locator('[aria-pressed=true]')));
   await use(button('Attack'));
   await use(button('Attack anyway'));
   await use(page.locator('#combat-bar').getByRole('button',{name:/^Attack/}));
@@ -129,6 +165,8 @@ async function bountyBoard(ctx) {
   }
   await editor.fill('SELECT 1');
   await use(button('Run'));
+  await page.waitForFunction(witness=>__bw.A.worlds[0].criminalLaw.incidents.some(i=>
+    i.attacker.id==='p:'+witness.uid && i.victim.id==='n:'+witness.id && i.crime==='attack'),witness,{timeout:8000});
   const crime=await page.evaluate(witness=>{
     const law=__bw.A.worlds[0].criminalLaw;
     return law.incidents.find(i=>i.attacker.id==='p:'+witness.uid&&i.victim.id==='n:'+witness.id)?.crime;
@@ -215,39 +253,51 @@ async function bountySettlement(ctx) {
   }
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await enter();
-  const gold=await page.evaluate(()=>{
-    const w=Scene.debug().world, at=Scene.pos(), roster=__bw.A.worlds[0].adventurers;
+  const lane=await quietLane(page,6,16);
+  const gold=await page.evaluate(lane=>{
+    const roster=__bw.A.worlds[0].adventurers;
     const actor=roster.people[135];
     const witness=roster.people.find(candidate=>candidate.id>=64&&candidate.id<128&&
       ['heroic','helpful'].includes(Adventurers.describe(candidate).altruism));
     if(!witness)throw Error('No eligible witness fixture.');
-    const dry=([x,y])=>x>=1&&y>=1&&x<w.w-1&&y<w.h-1&&w.seen[y*w.w+x]&&
-      !w.townPublic[y*w.w+x]&&!w.solid[y*w.w+x]&&w.t[y*w.w+x]!==4&&
-      !w.blds.some(b=>x>=b.x-2&&x<=b.x+b.w+2&&y>=b.y-2&&y<=b.y+b.h+2);
-    let pair;
-    for(let d=32;d<100&&!pair;d++)for(const [dx,dy] of [[d,0],[0,d],[-d,0],[0,-d]]){
-      const pos=[at[0]+dx,at[1]+dy], victim=[pos[0]+1,pos[1]];
-      if(Array.from({length:6},(_,i)=>[pos[0]+i,pos[1]]).every(dry)){pair=[pos,victim,[pos[0]+5,pos[1]]];break;}
-    }
-    if(!pair)throw Error('No open positions for the bounty settlement fixture.');
-    actor.at=pair[1];actor.scene=0;actor.wait=60;
+    // Leave the western approach to the player clear of the quarry.
+    actor.at=lane[4];actor.scene=0;actor.wait=60;
     actor.targetMemory=[{person:'p:'+__bw.S.uid,until:roster.clock+90}];
-    witness.at=pair[2];witness.scene=0;witness.wait=60;
+    witness.at=lane[0];witness.scene=0;witness.wait=60;
     const sword=__bw.makeItem('common',1,'weapon','swords',{random:()=>.25,id:'qa-warrant-sword'});
     __bw.S.inv.push(sword);
     __bw.S.eq.weapon=sword.id;
-    Scene.hop(...pair[0]);
-    return {amount:__bw.S.gold,witnessId:witness.id,initialDistance:5};
-  });
+    // The same real scene updates handle sight, approach and delivery.
+    Scene.hop(...lane[3]);
+    return {amount:__bw.S.gold,witnessId:witness.id,initialDistance:3};
+  },lane);
   await page.waitForFunction(()=>Scene.debug().viewSettled,{},{timeout:60000});
-  await page.waitForFunction(({witnessId,initialDistance})=>{
-    const e=Scene.ents().find(entity=>entity.adventurer?.id===witnessId);
-    return !!e && Scene.theftFacts(e)?.distance<initialDistance-1 &&
-      __bw.S.criminalBounty?.leads?.sighting?.target?.id==='n:135';
-  },gold,{timeout:18000});
+  try {
+    await page.waitForFunction(({witnessId,initialDistance})=>{
+      const e=Scene.ents().find(entity=>entity.adventurer?.id===witnessId);
+      const sighting=__bw.S.criminalBounty?.leads?.sighting;
+      return !!e && Scene.theftFacts(e)?.distance<initialDistance-1 && sighting?.speaker===e.name &&
+        e.adventurer.witnessMemory?.some(lead=>lead.target.id==='n:135' && 'sighting:'+lead.id===sighting.key);
+    },gold,{timeout:18000});
+  } catch(error) {
+    const state=await page.evaluate(({witnessId})=>{
+      const entities=Scene.ents(), host=__bw.HOST;
+      const witness=entities.find(e=>e.adventurer?.id===witnessId);
+      const target=entities.find(e=>e.adventurer?.id===135);
+      const world=__bw.A.worlds[0], memory=world.adventurers.people[witnessId].witnessMemory;
+      const range=e=>e&&{distance:Scene.theftFacts(e)?.distance,ref:host.humanRef(e)};
+      return {witness:range(witness),target:range(target),memory:memory?.map(m=>m.target),
+        publicContact:witness&&target&&host.humanFacts(witness,target),
+        lawClock:world.criminalLaw.clock,rosterClock:world.adventurers.clock,
+        contract:host.humanContract()?.target,received:__bw.S.criminalBounty?.leads?.sighting?.speaker,
+        sightings:world.criminalLaw.sightings.filter(lead=>lead.target.id==='n:135').length,
+        combat:host.combatRunning(),selected:__bw.Combat.snapshot()?.id};
+    },gold);
+    throw new Error('The witness did not approach and deliver the sighting '+JSON.stringify(state),{cause:error});
+  }
   const plate=page.locator('.npc-nameplate').filter({hasText:name});
   await use(plate);
-  await use(plate);
+  await use(plate.and(page.locator('[aria-pressed=true]')));
   await use(button('Attack'));
   await use(page.locator('#combat-bar').getByRole('button',{name:/^Attack/}));
   await page.getByRole('textbox',{name:'SQL query'}).waitFor();
@@ -353,35 +403,38 @@ async function shakedownLoss(ctx) {
   async function enter(){
     await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
     await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
-    await page.waitForFunction(()=>Scene.debug().viewSettled,{},{timeout:60000});
   }
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await enter();
-  const initial=await page.evaluate(()=>{
-    const w=Scene.debug().world, at=Scene.pos();
-    const open=([x,y])=>x>=1&&y>=1&&x<w.w-1&&y<w.h-1&&w.seen[y*w.w+x]&&!w.townPublic[y*w.w+x]&&
-      !w.solid[y*w.w+x]&&w.t[y*w.w+x]!==4&&!w.blds.some(b=>x>=b.x-2&&x<=b.x+b.w+2&&y>=b.y-2&&y<=b.y+b.h+2);
-    let pair;
-    for(let d=32;d<100&&!pair;d++)for(const [dx,dy] of [[d,0],[0,d],[-d,0],[0,-d]]){
-      const pos=[at[0]+dx,at[1]+dy], other=[pos[0]+1,pos[1]];
-      if(open(pos)&&open(other)){pair=[pos,other];break;}
-    }
-    if(!pair)throw Error('No open road for the loss fixture.');
+  await page.waitForFunction(()=>Scene.debug().viewSettled,{},{timeout:60000});
+  const lane=await quietLane(page,2,16);
+  const initial=await page.evaluate(lane=>{
     const bandit=__bw.A.worlds[0].adventurers.people[145];
-    bandit.at=pair[1];bandit.scene=0;bandit.wait=0;bandit.targetMemory=null;
-    window.restoreShakedownRandom=Math.random;
+    bandit.at=lane[1];bandit.scene=0;bandit.wait=0;bandit.targetMemory=null;
     Math.random=()=>.91;
-    Scene.hop(...pair[0]);
-    __bw.S.pos=pair[0];
+    Scene.hop(...lane[0]);
+    __bw.S.pos=lane[0];
     return {purse:bandit.purse,life:__bw.S.humanLife||0};
-  });
+  },lane);
   const offer=page.getByRole('button',{name:/^Offer 1 gold/});
   await offer.waitFor({timeout:15000});
   const quote=await offer.innerText();
+  const savedQuote=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)).worlds[0].criminalLaw.demands.at(-1),key);
+  const owed=await savedQuote();
+  assert.equal(owed.result,'');
   await page.reload({waitUntil:'domcontentloaded'});
   await enter();
-  await offer.waitFor({timeout:12000});
+  try { await offer.waitFor({timeout:30000}); } catch(error) {
+    const state=await page.evaluate(()=>{
+      const bandit=Scene.ents().find(e=>e.adventurer?.id===145), host=__bw.HOST;
+      return {pending:__bw.A.worlds[0].criminalLaw.demands.at(-1)?.result,
+        distance:bandit&&Scene.theftFacts(bandit)?.distance, active:host.combatRunning(), settled:Scene.debug().viewSettled,
+        hp:__bw.S.hp, menu:document.querySelector('#registered-menu')?.innerText.slice(0,160)};
+    });
+    throw new Error('The pending shakedown did not reopen '+JSON.stringify(state),{cause:error});
+  }
   assert.equal(await offer.innerText(),quote,'Reloading preserves the exact pending offer.');
+  assert.deepEqual(await savedQuote(),owed,'The quote ID and roll survive reload unchanged.');
   await page.evaluate(()=>{Math.random=()=>.035;});
   await use(offer);
   await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).worlds[0].slots[0].deathPending,key);
@@ -397,6 +450,7 @@ async function shakedownLoss(ctx) {
   await page.waitForLoadState('networkidle');
   await page.reload({waitUntil:'domcontentloaded'});
   await enter();
+  await page.waitForFunction(()=>Scene.debug().viewSettled,{},{timeout:60000});
   const restored=await page.evaluate(()=>({life:__bw.S.humanLife,hp:__bw.S.hp,body:!!__bw.S.remains}));
   assert.equal(restored.life,loss.life);
   assert.ok(restored.hp>0 && restored.body,'The player returns alive and their unclaimed body persists.');

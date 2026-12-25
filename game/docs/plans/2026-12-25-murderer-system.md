@@ -1,24 +1,29 @@
 # Murderer System
 
-**Complex · In development.** Criminal encounters share combat and save state with ordinary play. Duplicate claims or incorrect targeting at protected boundaries can affect progression and recovery. Development base `4ea78c19`. Verified gameplay baseline `bf72f52f`.
+**Complex · Implemented locally, release pending.** Criminal encounters share combat and save state with ordinary play. Duplicate claims or incorrect targeting at protected boundaries can affect progression and recovery. Development base `4ea78c19`. Verified gameplay baseline `bf72f52f`.
 
 The December 12 plan at `f33f4473` and the approved Astra compatibility audit define the scope. The audit adds 216 permanent travelers, dungeon capacity limits, witness approaches, higher rewards, thief warrants and bandit shakedowns. The main storyline is outside this project.
 
 | Milestone | Acceptance | State |
 |---|---|---|
 | M0 | Current source, workflow, QA and art register audited. Private terrain survey checked separately. | Audit complete |
-| M1 | Legacy travelers retain identity and assets. Law distinguishes initiation, defense, reward and redemption by character and current life. | In development |
-| M2 | Live combat resolves human attacks, effects, death and inventory with one authoritative owner. | In development |
-| M3 | Pursuit and escape use routes, stamina and existing SQL pause rules. | In development |
-| M4 | All 216 travelers retain personalities and habits. Dungeon capacity and nearby AI stay bounded. | In development |
-| M5 | Bandit demands use victim level. Short offers resolve once at offered gold divided by demand. Witnesses and the Bilge Vaults introduction use real scenes. | In development |
-| M6 | Lawful town watches, Death Robe, warrants and clues work on real controls. | In development |
-| M7 | Blackwake supports physical arrival, services, housing, suspicion and private passage. Keep discovery character owned. | In development |
-| M8 | Developer checks, player journeys, save recovery, visual inspection and documentation review support clean handoff. | Pending |
+| M1 | Legacy travelers retain identity and assets. Law distinguishes initiation, defense, reward and redemption by character and current life. | Implemented |
+| M2 | Live combat resolves human attacks, effects, death and inventory with one authoritative owner. | Implemented |
+| M3 | Pursuit and escape use routes, stamina and existing SQL pause rules. | Implemented |
+| M4 | All 216 travelers retain personalities and habits. Dungeon capacity and nearby AI stay bounded. | Implemented |
+| M5 | Bandit demands use victim level. Short offers resolve once at offered gold divided by demand. Witnesses and the Bilge Vaults introduction use real scenes. | Implemented |
+| M6 | Lawful town watches, Death Robe, warrants and clues work on real controls. | Implemented |
+| M7 | Blackwake supports physical arrival, services, housing, suspicion and private passage. Keep discovery character owned. | Implemented |
+| M8 | Developer checks, player journeys, save recovery, visual inspection and documentation review support clean handoff. | Local verification in progress |
 
 ## Build evidence
 
-The feature branch contains the permanent roster, combat and crime integration, bounty presentation, town watches, the private settlement and both private sailing modes. Early preview rules passed after a watch guard fix for the wilderness fixture. A live map probe identified and corrected a blocked tree at the private warning approach. Phone WebKit accepted and dropped a thief warrant through the registered board. Desktop Chromium completed the ordinary first-day journey. Private discovery and saved voyages passed on preview packages. Exact candidate results and economics measurements are pending.
+The last gameplay source built locally is `cf5c8d2cc209768b0dbc3c693ddd0adf132d0a5a`. The local HTML SHA-256 was `376a57da4e5cfb5dacb6b77ee6413cbe3415150e7f413ae0c5a276772131d70e`. The active release baseline remains `bf72f52f`. Final integrated review and publication belong to the deployment coordinator.
+
+- Developer checks passed 154 cases across 25 files. Focused rules cover identity retention, capacity, legal attribution, partial-offer boundaries, death, guard protection and physical routes. A deliberate change to the offer comparison exposed the incorrect exact-boundary acceptance.
+- Desktop Chromium and phone WebKit passed Bilge Vaults sanctuary, mandatory banking at murderer standing and a lawful NPC's physical approach and delivery of a real sighting. The credited current-life defeat used the normal combat and SQL controls and paid exactly once in the save. Reentry kept the corpse and retired warrant.
+- Desktop Chromium and phone Chromium passed private discovery and the near-arrival charter recovery. Phone WebKit passed ordinary arrival. Desktop Chromium passed the wilderness crowd case.
+- Early cases exposed a tree obstructing the warning sign, a prerequisite mandatory bank conversation, a deliberately invalid synthetic skill value that correctly tripped save validation, wildlife killing disposable encounter subjects, and audio cancellation on immediate reload. The feature fixes the obstructed approach. Revised fixtures complete the original bank dialogue, keep legal progression, use clear areas and mute only the disposable shakedown-loss and charter contexts. Existing arrival and crowd audio checks run with the ordinary settings.
 
 Current tuning starts one historical warrant per populated murderer level band without a sighting. The usual territory for a thief or bandit comes from the same region as their outing profile.
 

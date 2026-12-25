@@ -588,13 +588,25 @@
       (!target ? !host.visibility?.().hidden : target.dying==null)&&
       Math.hypot(person.fx-e.fx,person.fy-e.fy)<=PERCEPTION_RANGE&&clearSight(e.fx,e.fy,person.fx,person.fy);
   }
-  function travelerWalkTo(a,rt,e,at,dt,speed) {
-    if(e.tx==null&&rt.pathRefresh>0)return true;
+  function travelerWalkTo(a,rt,e,at,dt,speed,escapeFrom=null) {
+    if(e.tx==null&&rt.pathRefresh>0)return !escapeFrom||e.humanFleeing;
     let next;
     if(e.tx==null){
       rt.pathRefresh=.22;
-      next=LiveCombat.pathStep(pointOf(e),at,(x,y)=>blocked(x,y,e)||heroOverlaps(x,y),
+      const impassable=(x,y)=>blocked(x,y,e)||heroOverlaps(x,y);
+      if(at)next=LiveCombat.pathStep(pointOf(e),at,impassable,
         {range:1.15,maxNodes:160,edgeClear:creatureEdgeClear});
+      if(!next && escapeFrom){
+        const distance=([x,y])=>Math.hypot(x-escapeFrom.fx,y-escapeFrom.fy);
+        const start=distance(pointOf(e));
+        for(const [dx,dy] of ACTOR_STEPS){
+          const x=e.x+dx,y=e.y+dy;
+          if(impassable(x,y) || !creatureEdgeClear(e.x,e.y,x,y) ||
+              dx && dy && (impassable(x,e.y)||impassable(e.x,y)))continue;
+          const step=[x,y];
+          if(distance(step)>start && (!next||distance(step)>distance(next)))next=step;
+        }
+      }
       if(!next)return false;
     }
     e.npcRun=speed>ActorRig.speed(false);
@@ -603,22 +615,21 @@
     return true;
   }
   function travelerEscape(a,rt,e,from,dt) {
-    e.humanFleeing=true;
     e.mounted=false;
     travelerRelease(e);
-    const escape=rt.route.find(s=>s.scene===a.scene&&(a.scene?s.action==='stairs'&&s.next<a.scene:
-      ['sell','bank','rest'].includes(s.action)));
-    const origin=from||P;
-    let destination=escape?.at;
-    if(!destination||walkDistance(destination,pointOf(origin))<walkDistance(pointOf(e),pointOf(origin))){
-      const ax=Math.sign(e.x-origin.x),ay=Math.sign(e.y-origin.y);
-      destination=adventurerPoint(map,[e.x+ax*5,e.y+ay*5],3,(x,y)=>blocked(x,y,e)||heroOverlaps(x,y));
-    }else if(walkDistance(pointOf(e),destination)<=1&&escape.action==='stairs'){
+    const origin=from||P, start=pointOf(e), threat=pointOf(origin);
+    // A nearby exit can end a chase. A distant home stop cannot guide a local sprint.
+    const escape=rt.route.find(s=>s.scene===a.scene && walkDistance(start,s.at)<=8 &&
+      walkDistance(s.at,threat)>walkDistance(start,threat) &&
+      (a.scene ? s.action==='stairs'&&s.next<a.scene : ['sell','bank','rest'].includes(s.action)));
+    if(escape?.action==='stairs' && walkDistance(start,escape.at)<=1){
       travelerArrival(adventurerView,a,rt,escape,e);
       rt.engagement=null;
+      e.humanFleeing=false;
       return true;
     }
-    return !!destination&&travelerWalkTo(a,rt,e,destination,dt,ActorRig.speed(true));
+    e.humanFleeing=travelerWalkTo(a,rt,e,escape?.at,dt,ActorRig.speed(true),origin);
+    return e.humanFleeing;
   }
   function travelerFight(view,a,rt,e,target,dt) {
     const ref=host.humanRef?.(target), person=target||P;
