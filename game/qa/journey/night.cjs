@@ -88,9 +88,14 @@ async function bout(ctx) {
 async function alchemy(ctx) {
   const {button, use, see} = controls(ctx);
   await open(ctx,'craft',{trade:'alchemy'});
-  // The workshop directory opens in front of this practice activity.
-  await see('#registered-menu', /Workshop bench/);
-  await use(button('Close'));
+  // The practice route opens the workbench directory and the query together.
+  // Moving a desktop pointer dismisses the directory. On WebKit, its Close
+  // overlaps the query's Leave button. Choose the workbench on touch screens.
+  const directory = await see('#registered-menu', /Workshop bench/);
+  const workbench = directory.getByRole('button',{name:/Open workbench/});
+  if (ctx.profile === 'desktop-chromium') await workbench.press('Enter');
+  else await use(workbench);
+  await ctx.page.locator('#registered-menu').waitFor({state:'hidden'});
   await see('#enc',/Healing Draught/i);
   await submitExample(ctx);
   await see('#enc',/Correct query/);
@@ -101,6 +106,9 @@ async function alchemy(ctx) {
   await use(button('Continue'));
   await use(button('Bag'));
   await button('Healing Draught · Quantity ' + (4 + amount)).waitFor();
+  await use(button('Close'));
+  await ctx.page.locator('#registered-menu').waitFor({state:'hidden'});
+  await scene(ctx.page);
 }
 
 module.exports = {teaching, expedition, wheel, order, bout, alchemy, submitExample};
