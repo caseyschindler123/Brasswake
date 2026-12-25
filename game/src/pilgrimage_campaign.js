@@ -181,6 +181,13 @@ const PilgrimageCampaign = (() => {
     const visible = {...beat, sceneId: id, cursor: row.cursor, revision: p.revision,
       historical: !!(w.outcome && w.outcome.owner !== ctx.characterId && /^M-2[23]/.test(id))};
     if (beat.text) visible.text = render(beat.text, ctx);
+    // Show the actual practice data before Tamsin asks about the first row.
+    // The interactive lesson still starts only at its saved action.
+    if (beat.deckExample) {
+      const sample = lessons().view('L1');
+      visible.reference = sample.reference;
+      if (beat.deckExample >= 20) visible.sql = sample.example;
+    }
     if (beat.choices) visible.choices = beat.choices.map(({id, label}) => ({id, label: render(label, ctx)}));
     if (beat.entries) visible.entries = beat.entries.map(key => ({day: p.slips[key].day, text: render(slipText(slips.indexOf(key)), ctx)}));
     delete visible.direct;

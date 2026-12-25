@@ -4,13 +4,13 @@ const KellArchive = (() => {
   const specimenKey = id => 'specimen:fungus-' + id;
   const choices = Object.freeze({
     bell: 'The stag wore a bell.',
-    silent: 'I saw the stag. I heard nothing.',
-    unsure: 'I remember the stag. The rest is hazy.'
+    silent: 'I saw the stag, but I didn’t hear anything.',
+    unsure: 'I remember the stag, but I’m not sure about the bell.'
   });
   const voices = Object.freeze({
-    weaver: '“I put the bell in the border so you have to look twice. People who saw the stag always find it first.”',
-    cutter: '“I dreamed I could see the crack before I struck. Came back the next morning and there it was.”',
-    apprentice: '“He got new glasses that week. I reckon the stag could use a pair too.”'
+    weaver: '“I wove a little bell into the border. People who’ve seen the stag usually spot it right away.”',
+    cutter: '“I saw a crack in the crystal in a dream. When I checked the next morning, the crack was there.”',
+    apprentice: '“He’d just got new glasses that week. Maybe he’d already noticed the crack.”'
   });
   const available = (actor, effects) => species.filter(id =>
     Number(actor?.farmGoods?.[specimenKey(id)]) > 0 && effects?.info(id));

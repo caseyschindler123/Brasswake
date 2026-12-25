@@ -89,33 +89,33 @@ const PilgrimageCampaignScenes = (() => {
       case 'M-01': {
         const k = classNames.indexOf(ctx.startingClass);
         const trade = line(33);
-        if (ctx.origin === 'Sylvanreach') trade.text = 'We get their cloth in Tallyport. It’s weeks by sea.';
-        if (ctx.origin === 'Dwarrowdeep') trade.text = 'We get their iron in Tallyport. It’s weeks by sea.';
+        if (ctx.origin === 'Sylvanreach') trade.text = trade.text.replace('glass','cloth');
+        if (ctx.origin === 'Dwarrowdeep') trade.text = trade.text.replace('glass','iron');
         return [line(15),action(17,'catch-rope','Catch the rope','world'),line(19),line(23),
           ...(ctx.name ? [line(25)] : [action(25,'name','Say your name','name')]),line(29),line(31),trade,
-          ...(k >= 0 ? [line(37 + k)] : []),line(42),...(k >= 0 ? [line(46 + k)] : []),...range(51,59)];
+          ...(k >= 0 ? [line(37 + k),line(41)] : []),...range(42,44),...(k >= 0 ? [line(46 + k)] : []),...range(51,59)];
       }
       case 'M-02':
         return [action(65,'reach-tamsin','Walk around the mast and talk to Tamsin','world'),...range(67,87)];
       case 'M-03':
         return [line(93),action(95,'map','Open Map','world'),line(97),action(99,'bag','Open Bag','world'),
-          line(101),action(103,'character','Open Character','world'),line(105),action(107,'ledger','Open Ledger','world'),line(109)];
+          ...range(101,103),action(103,'character','Open Character','world'),line(105),action(107,'ledger','Open Ledger','world'),line(109)];
       case 'M-04':
-        return [line(115),action(117,'cleat','Make the line fast','world'),line(119),
-          ...[16,18,20,24].map(n => line(n,copy.lessons,0,{id:'line:deck-' + n})),
-          action(121,'lesson','Try the query','lesson',{lessonId:'L1'}),...range(123,129),
+        return [...range(114,117),action(117,'cleat','Pull the rope tight','world'),...range(118,122),
+          ...[16,18,20,24].map(n => line(n,copy.lessons,0,{id:'line:deck-' + n, deckExample:n})),
+          action(121,'lesson','Try the query','lesson',{lessonId:'L1'}),...range(123,132),
           action(135,'land','Walk down the gangplank','world')];
       case 'landing': return [...range(141,147),...variants(149,2)];
       case 'M-05':
         return [...(p.deckPassed ? range(158,160) : range(164,166)),line(170),
           action(172,'lesson','Try the practice exercise','lesson',{lessonId:'L2-assigned'})];
       case 'M-06':
-        return [line(178),action(182,'incident','Continue','performance',{
+        return [...range(178,181),action(182,'incident','Continue','performance',{
           cue:'first-lesson',sql:copy.extraordinary,rows:resultRows
-        }),...range(184,210),...variants(212,3,'line:223'),line(223)];
+        }),...range(184,211),...variants(212,3,'line:223'),line(223)];
       case 'M-07':
         return [...range(229,277,copy.main,p.introduction ? [253] : []),
-          ...replies('privacy',[['named',281,282],['sealed',283,284]],'line:286'),...range(286,290),
+          ...replies('privacy',[['named',281,282],['sealed',283,284]],'line:285'),...range(285,292),
           action('tip','tip-block','Tip the block'),action('stop','stop-block','Stop'),
           ...range(294,306),...invitation()];
       case 'invitation': return [line(317),...invitation()];

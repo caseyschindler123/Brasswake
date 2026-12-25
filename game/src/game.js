@@ -4010,12 +4010,12 @@
   }
 
   const deckLines = {
-    pull: ['You grab the rope and pull. Your arms shake, and the rope slides right back off the cleat.', 'I can’t do it. Why do I feel so weak?', 'comfort'],
-    comfort: ['“Hey, don’t worry about it. You’ve had a rough few days. Here, let me help you.”', 'Watch Tamsin', 'turn'],
-    holds: ['The rope pulls tight around the cleat and stays there. “That’s holding tight. Thanks!”', 'What was that?', 'question'],
-    question: ['“What was what?”', 'That language. I didn’t understand any of it.', 'answer'],
-    answer: ['“That was SQL. You don’t know what SQL is?”', 'I’ve never seen it before in my life.', 'laugh'],
-    laugh: ['Tamsin laughs. “Sorry, I’m not laughing at you. I’ve just never met anyone who didn’t know it. SQL is the language everyone here uses. Honestly, nobody really knows why it works. It just does.”\n\n“When we get to shore, I’ll introduce you to my friend Odalys. She’s a master of this stuff, and she’ll teach you everything you need to know.”', 'Back to the deck', 'done']
+    pull: ['You pull on the rope, but your arms start to shake. The rope slips off the cleat.', 'I can’t do it. Why do I feel so weak?', 'comfort'],
+    comfort: ['“You’re still recovering. Hold on to the rope while I show you something.”', 'Watch Tamsin', 'turn'],
+    holds: ['The rope tightens around the cleat. “That should hold. Thanks!”', 'What was that?', 'question'],
+    question: ['“Do you mean what I wrote?”', 'Yes. I didn’t understand any of it.', 'answer'],
+    answer: ['“It’s called SQL. Have you used it before?”', 'I’ve never seen it before in my life.', 'laugh'],
+    laugh: ['“We use SQL to get information from records. It also helps us do things like pull that rope tight. Honestly, I don’t know why it works.”\n\n“When we get to shore, I’ll introduce you to my friend Odalys. She teaches SQL at the monastery.”', 'Back to the deck', 'done']
   };
 
   function drawDeckLesson(step) {
@@ -4951,7 +4951,7 @@
       if(!bandit || !CriminalLaw.same(demand.bandit,humanRef(bandit)))return null;
       const paid=S.gold>=demand.amount, revision=S.gold+':'+demand.victim.life;
       const amount=Math.floor(S.gold/demand.amount*100);
-      return {title:bandit.name,summary:'“'+demand.amount+' gold. Then you may pass.”',gold:S.gold,
+      return {title:bandit.name,summary:'“Pay me '+demand.amount+' gold and I’ll let you pass.”',gold:S.gold,
         actions:[...(S.gold>0?[bountyButton(paid?'pay':'offer',demand.id,revision,
           paid?'Pay '+demand.amount+' gold':'Offer '+S.gold+' gold · '+amount+'% chance')]:[]),
           ...[['refuse','Refuse'],['flee','Attempt to flee'],['attack','Attack']].map(([id,name])=>bountyButton(id,demand.id,revision,name))]};
@@ -8211,9 +8211,10 @@
     const beat=Prologue.beat(p,S.name,S.path), spoken=!free&&p.phase!=='rescue';
     panel.classList.toggle('boat-hint',free);panel.classList.toggle('boat-dialogue',spoken);panel.dataset.phase=p.phase;
     const deckReply=p.phase==='decktalk'&&S.seen['intro.deckReply'];
-    const spokenText=deckReply?deckReply+'\n\n“We’ve got a few days before we land, so I’ll show you around the ship and get you sorted out with some things. You came aboard with nothing but the clothes you were wearing.”':beat.text;
+    const showingTool = nativeStep && tool && S.pilgrimage?.campaign.active==='M-03';
+    const spokenText=showingTool?'':deckReply?deckReply+'\n\n“We’ve got a few days before we land, so I’ll show you around the ship and get you sorted out with some things. You came aboard with nothing but the clothes you were wearing.”':beat.text;
     const instruction=beat.instruction?'<p class="cap2 boat-instruction">'+esc(beat.instruction)+'</p>':'';
-    const paragraphs=FirstDay.dialogue(spokenText).map(t=>`<p class="boat-paragraph${spoken?' say-text':''}">${esc(t)}</p>`).join('');
+    const paragraphs=(spokenText ? FirstDay.dialogue(spokenText) : []).map(t=>`<p class="boat-paragraph${spoken?' say-text':''}">${esc(t)}</p>`).join('');
     if(spoken){
       const knownName=p.named&&Prologue.cleanName(S.name);
       const reply={name:{t:knownName?`“${knownName}.”`:'Tell Tamsin',a:'boatname'},home:{t:`“${Prologue.home(p)}.”`,a:'boathome'},
@@ -8333,7 +8334,7 @@
     if(e.shipPerson==='tamsin'){
       if(S.prologue.phase==='walk'){
         if(!Prologue.canStartDeckTalk(S.prologue))
-          return presentPlaceSpeech(e,'“Take a few steps first. I want to know you can stand without falling over.”');
+          return presentPlaceSpeech(e,'“Try walking a few steps first. I want to make sure you’re steady on your feet.”');
         if (reachPilgrimageDeck()) return;
         return boatAdvance('spoke');
       }
@@ -8342,9 +8343,9 @@
     if(e.shipPerson==='captain'){
       const first=!S.met['intro.bram'];
       if(first){S.met['intro.bram']=1;save();}
-      return presentPlaceSpeech(e,first?'“Bram Tull. I captain the Marigold. We trade along this coast, so I can get you to Tallyport. Your home is well beyond our run. Get your strength back first. You’ve had enough trouble for one day.”':'“Eat something and get some sleep. Tamsin will let me know if you need anything.”');
+      return presentPlaceSpeech(e,first?'“I’m Bram Tull, the captain. We can take you as far as Tallyport. We don’t sail as far as your home, I’m afraid. How about you get some rest first?”':'“Eat something and get some sleep. Tamsin will let me know if you need anything.”');
     }
-    return presentPlaceSpeech(e,'“Mind the wet patch by the hatch. I’ve gone over on it twice this week.”');
+    return presentPlaceSpeech(e,'“Watch your step by the hatch. The deck’s slippery there.”');
   }
   function readShipCargo(subject) {
     if (!S || !A || staleDevice() || !boatActive() || !CE || CE.kind !== 'shipcargo' ||
@@ -8778,11 +8779,11 @@
   const nearest = f => { if (!sceneUp) return null; const p = Scene.pos(), m = Scene.debug().map; if (!p || !m) return null; let best = null, bd = 1e9; for (const e of m.ents) if (f(e) && !e.dying) { const d = Math.hypot(e.x - p[0], e.y - p[1]); if (d < bd) { bd = d; best = e; } } return best && [best.x, best.y]; };
   const off = (a, dx, dy) => a && [a[0] + dx, a[1] + dy];
   const GD = [
-    { id: 'walk', ob: 'Push the joystick gently to walk', at: () => off(SP('dock'), 3, 0), say: '"Welcome to Tallyport! Take it easy while you get your land legs back. I’ll walk with you."' },
+    { id: 'walk', ob: 'Push the joystick gently to walk', at: () => off(SP('dock'), 3, 0), say: '"Welcome to Tallyport! If you’re still feeling unsteady, I’ll walk with you."' },
     { id: 'run', ob: 'Push the joystick toward its rim to run. Release it to stop.', at: () => off(SP('dock'), 11, 0), say: '"You look steadier already."' },
     { id: 'folk', ob: 'Walk up to someone on the dock and tap to talk', at: () => off(T1(), -14, 2), arrow: () => nearest(e => e.kind === 'folk' && e.r === 1), say: '"A few people on the dock were asking how you’re doing. Go and say hello. I’ll wait here."' },
     { id: 'odalys', ob: 'Enter the dojo and speak to Odalys', at: () => off(SP('dojo1'), 1, 1), arrow: () => SP('dojo1'), hall: () => entAt(x => x.kind === 'odalys'), say: '"Let’s go and find Odalys Brine. Follow the street around the fence. Walk through the open dojo door."' },
-    { id: 'fight', ob: 'Follow the guide marker and tap a creature’s name', tabs: ['ledger'], at: () => off(T1(), 5, 13), arrow: () => nearest(e => e.kind === 'mon' && e.r === 1 && !e.inst.elite), say: ['"Want to try that for real? There are some crabs and rats down by the water. They’re harmless, mostly."','"If you like being outdoors, my friend Reid Wagner works at the town nursery. He loves showing people around. You should go and say hi sometime."'] },
+    { id: 'fight', ob: 'Follow the guide marker and tap a creature’s name', tabs: ['ledger'], at: () => off(T1(), 5, 13), arrow: () => nearest(e => e.kind === 'mon' && e.r === 1 && !e.inst.elite), say: ['"Want to practise what you learned? There are crabs and rats down by the water."','"If you like being outdoors, my friend Reid Wagner works at the town nursery. He loves showing people around. You should go and say hi sometime."'] },
     { id: 'loot', ob: 'Choose an item or tap Take all.', arrow: () => nearest(e => e.kind === 'corpse' && e.r === 1 && e.loot), say: '"Nice! It dropped something."' },
     { id: 'bag', ob: 'Open your Bag, tap the weapon and choose Equip. Bread restores 12 health.', tabs: ['bag', 'hero'], say: '"We had a spare weapon on the Marigold, so I brought it for you. I brought some bread too, in case you get hungry."' },
     { id: 'sell', ob: 'Sell the old weapon at the stall', at: () => off(entAt(x => x.kind === 'stallkeep' && x.r === 1), 1, 1), arrow: () => entAt(x => x.kind === 'stallkeep' && x.r === 1), say: '"Your old weapon won’t fetch much, but the stallkeeper will take it."' },
@@ -12844,7 +12845,7 @@
   let STY = null;
   const haveT = r => !!S.tabs?.[r];
   function applyGifts() { HPEN = gift('hint') ? 8 : 15; BODY_MS = gift('body') ? 30 * 60 * 1000 : BODY_MS0; }
-  function openPilgrimageAt(region,place,actor,requested) {
+  function openPilgrimageAt(region,place,actor,requested,initialRows) {
     if (!S?.pilgrimage || !sceneUp || PracticeBoot.active || staleDevice() || rankedBout || Q || F || DU ||
         sceneOwner!==S || activePursuit() || S.deathPending) return false;
     const ctx=campaignContext(region,place,actor);
@@ -12854,7 +12855,7 @@
     if (!id) return false;
     if (state.active!==id && !journeyCommit(journeyTicket('open:'+id),
       draft=>PilgrimagePlay.stage(draft,ctx,'open',id))) return false;
-    return drawPilgrimage(ctx);
+    return drawPilgrimage(ctx,undefined,initialRows);
   }
   function studyActions(lesson,body,add,submit) {
     body.push(lesson.narration?.join('\n') || lesson.prompt);
@@ -12923,7 +12924,7 @@
       leaveStartup();
       if (ctx.place==='ship') return boatRender();
       if (method!=='close' && (result.passed && input.id==='L2-assigned' || beat.sceneId==='M-06')) {
-        if (openPilgrimageAt(ctx.region,ctx.place,null)) return;
+        if (openPilgrimageAt(ctx.region,ctx.place,null,undefined,result.rows)) return;
       }
       if (S.firstDay?.stage==='hunt') gEnter();
       render();
@@ -12958,15 +12959,39 @@
       opts:options,journey:true}],null,'pilgrimage');
     if (ctx.place==='ship') confirmSkip(false,false);
     const text=storyScene.querySelector('#story-conversation-text');
-    attachStudyInputs(text,lesson);
+    attachStudyInputs(text,lesson || (beat.reference && {reference:beat.reference}));
     return true;
   }
   function attachStudyInputs(text,lesson) {
     if (lesson) {
+      if (lesson.teachers?.length) {
+        const notes=document.createElement('details');
+        notes.className='study-notes';
+        const title=document.createElement('summary');
+        title.textContent='Lesson notes';
+        notes.append(title);
+        for (const {speaker,reason,forms} of lesson.teachers) {
+          const author=document.createElement('strong');
+          author.textContent=speaker;
+          const explanation=document.createElement('p');
+          explanation.textContent=reason;
+          notes.append(author,explanation);
+          for (const example of forms) {
+            const sql=document.createElement('pre');
+            sql.textContent=example;
+            notes.append(sql);
+          }
+        }
+        text.append(notes);
+      }
       for (const [name,data] of Object.entries(lesson.reference)) {
-        const pre=document.createElement('pre');
-        pre.textContent=[name,data.columns.join('  '),...data.rows.map(row=>row.join('  '))].join('\n');
-        text.append(pre);
+        const sample=document.createElement('div');
+        sample.className='study-reference';
+        sample.innerHTML=tableHTML({cols:data.columns,rows:data.rows});
+        const table=sample.querySelector('table');
+        table.createCaption().textContent=name;
+        table.parentElement.tabIndex=0;
+        text.append(sample);
       }
       if (lesson.kind==='query') {
         const slot=document.createElement('div');
@@ -15158,10 +15183,10 @@
         if(S.firstDay && gOn() && gid()!=='odalys')return firstDayTalk(e);
         const first=!S.met['intro.tamsin'];
         if(first){S.met['intro.tamsin']=1;save();}
-        const line=first&&!isMain()?'“Hi! I’m Tamsin. I crew on the Marigold. Are you new in town?”':
+        const line=first&&!isMain()?'“Hi! I’m Tamsin. I work aboard the Marigold. Are you new in town?”':
           first&&!S.seen['intro.cargo']?'“There you are! I’m Tamsin. I don’t know if you remember much from the ship. I’m glad you’re up and about.”':
-          S.pilgrimage.competition.marks[1]?'“You ought to have heard the noise from the quay. We could tell who won from all the way down here!”':
-          Object.keys(ReidLessons.titles).some(id=>ReidLessons.completed(S,id))?'“Reid says you’ve been out with him. I hope he didn’t make you hold any frogs.”':
+          S.pilgrimage.competition.marks[1]?'“Congratulations! We could hear everyone cheering from the docks.”':
+          Object.keys(ReidLessons.titles).some(id=>ReidLessons.completed(S,id))?'“Reid told me you went out with him. What did you learn?”':
           '“Hey, it’s good to see you! How are you getting on?”';
         return dlg(e,line,[bye]);
       }
@@ -16263,7 +16288,7 @@
     currentTraveler={actor:S,world:A.world,e,day:dayKey()};
     if(e.fieldId==='reid')return askTraveler();
     const rumor=(calendarSnapshot().absoluteDay+e.r)%9===0;
-    const greeting=rumor?'“An arch on its own, miles from any wall. I walked under it twice. Both times my footprints ended where they began.”':
+    const greeting=rumor?'“I found an arch out there with no wall around it. I walked through twice. Both times my footprints led right back to where I started.”':
       'I’ve been out on the trails around '+region(e.r).name+'. What would you like to know?';
     return presentPlaceSpeech(e,greeting,
       [{t:e.ask,a:'fieldask'}]);
@@ -16279,11 +16304,11 @@
       receipt=FieldTravelers.meet(S,e,ticket.day,fieldClue);
       return !!receipt;
     });
-    if(!receipt)return presentPlaceSpeech(e,master?'Look at you, all the way out here! Remember that cat down on the quay? She still knows me.':'No fresh tracks today. Best of luck out there.');
+    if(!receipt)return presentPlaceSpeech(e,master?'Hey, it’s good to see you! I haven’t found anything new to show you today. How’s your field guide coming along?':'I haven’t got any new sightings to report today. Good luck!');
     if(result!==true)return toast(String(result));
     const {hint,notice,page}=receipt;
     queueFieldNotice(notice);
-    return presentPlaceSpeech(e,[(master?'Hey! Fancy meeting you here. I’ve been keeping an eye out for ':'I’ve got a lead on ')+hint.subject+'. '+hint.clue,
+    return presentPlaceSpeech(e,[(master?'I’m glad I ran into you! I’ve been looking for ':'I’ve got a lead on ')+hint.subject+'. '+hint.clue,
       'Recorded in '+FieldJournal.books[hint.book]+'.'+(page?' Reid gave you a sealed field page.':'')]);
   }
   function leaveNursery(){
@@ -17040,25 +17065,25 @@
   }
   const reidWelcome = 'What would you like to try? We can start anywhere.';
   const reidRepeat = [
-    'Hey, there you are! What are we doing?',
-    'Good timing. I’ve been talking to seedlings for an hour.',
-    'What’s up?',
-    'Seen anything cool out there? Tell me if you did. I mean it.',
-    'Did you know herons stand on one leg to keep the other one warm? I think about that a lot. Anyway, what’s up?',
-    'I found a mushroom this morning that smelled exactly like apricots. I didn’t eat it. I wanted to. I didn’t.'
+    'Hey! What would you like to try today?',
+    'Come and see the seedlings! The first leaves are starting to open.',
+    'It’s good to see you. How’s it going?',
+    'Did you find anything interesting out there? I’d love to see it.',
+    'I saw a heron fishing off the pier this morning. I could watch them for hours.',
+    'I found a mushroom that smelled just like apricots. I made everyone at the nursery smell it.'
   ];
   const reidReplies = {
-    fine:['It was fine.','Fine is good! Fine is great, actually.'],
-    rough:['Not really.','Yeah, she doesn’t. You’re still standing, though.'],
-    unsure:['I don’t know yet.','That’s perfect. We’ll find out together.'],
-    new:['I just got here. I don’t really have anything to do.','Yeah, that’s a rough way to show up somewhere. Okay, let’s find you something fun to do.'],
-    why:['Why are you helping me?','Why wouldn’t I? Somebody showed me all this stuff when I was new. Besides, it’s way more fun with company.'],
-    catGood:['She’s a good cat.','She’s a GREAT cat.'],
-    catOnly:['It’s a cat.','Just a cat? Oh, we’re going to have to work on you.'],
-    thanks:['Thanks, Reid.','Yeah. Any time. I mean that.'],
-    next:['What now?','Now you go and explore! Every town has different fish and different mushrooms. Come back and tell me about them.'],
-    lip:['Rip some what?','Lip! Fish lip! It means we’re going fishing!'],
-    fish:['Let’s do it.','THAT’S the attitude.']
+    fine:['It went well.','Oh, good! What would you like to try next?'],
+    rough:['I had a hard time.','It took me a while to get the hang of it too. Want to try something outdoors?'],
+    unsure:['I don’t know yet.','That’s fine. We can try a few things and see what you like.'],
+    new:['I just got here. I don’t know where to start.','How about a walk down to the pier? I can teach you how to fish.'],
+    why:['Why are you helping me?','Someone showed me around when I was new. Besides, I love doing this stuff, and it’s even better with company.'],
+    catGood:['I like her.','Me too! She came right up to me this morning.'],
+    catOnly:['I’m more interested in other animals.','Which ones? Take your field guide with you when you go exploring. You can keep track of every animal you find.'],
+    thanks:['Thanks, Reid.','Anytime!'],
+    next:['What now?','Every town has different fish and mushrooms. Let me know what you find!'],
+    lip:['Where do we fish?','I’ll show you a good spot at the end of the pier.'],
+    fish:['Let’s do it.','Great! I’ll meet you at the pier.']
   };
   const reidReplyOptions = ids => ids.map(id=>({t:reidReplies[id][0],a:'reidreply',d:{id}}));
   function reidSeen(scene) {
@@ -17069,47 +17094,47 @@
   function reidMenu(e, line, replies=[], objective='') {
     if(S.tut<1){
       reidSeen('early');
-      return dlg(e,['Hey! You’re new. I’m Reid.','Have you been to see Odalys at the dojo yet? Go and say hi to her first, and then come back. I’ll be right here. These little guys need me.'],[bye]);
+      return dlg(e,['Hi! I’m Reid. I work here at the nursery.','Have you met Odalys yet? You’ll need to finish your first lesson with her at the monastery. Come back afterwards. I’d love to show you around!'],[bye]);
     }
     const progress=ReidLessons.state(S);
     if(ReidLessons.graduated(S)){
-      return dlg(e,['That’s all five! Wild oats, a fish off the pier, a watered bed, a draught and a friend on the quay.',
-        'I’m packing up for a long walk. If we cross paths out there, I’ll tell you what I’ve found.'],
+      return dlg(e,['You’ve finished all five lessons! I’m so glad we got to do this together.',
+        'I’m heading out to see what grows in the other towns. If we meet again, I’ll show you what I’ve found.'],
         [{t:'Safe travels, Reid.',a:'reidfarewell'}]);
     }
     if(!line && e.atLessonPier && progress.active==='fishing')line=reidPierInstruction();
     if(!line && reidSeen('welcome')){
       const returned=progress.seen?.early;
-      line=[returned?'You came back! Did Odalys go easy on you?':'Hey! I’m Reid. Reid Wagner. I help out here at the nursery. Welcome to Tallyport!',
+      line=[returned?'You came back! How did your lesson go?':'Hi! I’m Reid Wagner. I work here at the nursery. Welcome to Tallyport!',
         reidWelcome];
       replies=returned?['rough','fine','unsure','new','why']:['unsure','new','why'];
     }
     if(!line && progress.cat && reidSeen('cat')){
-      line=['You saw her? What’d you think?','That page in your field guide gets better the more animals you find. Keep an eye out when you’re exploring.'];
+      line=['You made friends with the Dock Cat! What did you think of her?','Your field guide keeps track of the animals you find. Take it along when you go exploring.'];
       replies=['catGood','catOnly'];
     }
     if(!line && !progress.atPier && ReidLessons.completed(S,'fishing') && progress.seen?.pier && reidSeen('fishing-report')){
-      line=['You caught a fish! That makes you a fisher now. Those are the rules.',
-        'Keep the rod. There’s water all over this coast, and every town has different fish. Have fun!'];
+      line=['You caught one! I wish you’d seen me when I caught my first fish. I ran all the way home to show everyone.',
+        'Keep the rod. You’ll find different fish all along the coast.'];
     }
     const reports={
-      oats:['Did you find some oats? Let me see!','Look at that. You put this in the ground and you get a whole new plant. I’ve done it a thousand times and I still think it’s amazing.'],
-      water:['Row two! Look at that nice dark soil. She’s so happy.','You’re welcome! They don’t say thank you, so I say it for them.'],
-      tonic:['Is that it? You made that? That’s great!','Hang on to it. Things out there bite, and not in the fun fishing way.']
+      oats:['Can I see the seeds?','I love this part. You plant one tiny seed, and a few weeks later you’ve got a whole plant covered in them.'],
+      water:['See how dark the soil is in the second row now? That’s what it looks like when it’s wet.', 'I like to check the seedlings first thing in the morning. I get so excited when a new leaf opens.'],
+      tonic:['You made your own Healing Draught! How did it go?', 'Keep it in your bag. You can use it if you get hurt.']
     };
     if(!line){
       const report=Object.keys(reports).find(id=>ReidLessons.completed(S,id)&&!progress.seen?.[id+'-report']);
       if(report && reidSeen(report+'-report'))line=reports[report];
     }
     if(!line && S.farmGoods?.['specimen:fungus-liberty-cap'] && reidSeen('liberty-cap')){
-      line=['Wait. Is that…? Dude. DUDE. You found a Liberty Cap! That is awesome.',
-        'Have a good time. Don’t do anything I wouldn’t do.'];
+      line=['You found a Liberty Cap! Can I see it?',
+        'Look at the little point on top. I’ve only found a handful of these myself.'];
       objective='Use Study on the Liberty Cap for a study XP bonus that lasts 60 minutes of play.';
     }
     if(!line && !progress.active && ReidLessons.completed(S,'oats') && reidSeen('mushrooms')){
-      line=['Oh, and if you’re ever out foraging, keep an eye out for Liberty Caps. Little brown mushrooms with a pointy top. They grow out in the marsh near Brackwater, and in the woods by the river at Haverly. They’re super rare. I’ve only found a handful, ever.',
-        'Let’s just say if you find one, you’re going to have a really good time. You’ll learn a lot. About yourself. About everything, really.',
-        'And if you ever make it all the way to Aldermoot, there’s an even rarer one in the fields past the south gate. The Wavy Cap. Bring me one of those and we’ll talk.'];
+      line=['If you’re going foraging again, keep an eye out for Liberty Caps. They’re small brown mushrooms with a little point on top.',
+        'You can find them in the marsh near Brackwater and in the woods by the river at Haverly. They’re pretty rare.',
+        'There’s an even rarer one called the Wavy Cap. It grows in the fields past the south gate at Aldermoot. I’d love to see one!'];
     }
     if (!line && !objective && !progress.active && gid() === 'activity' &&
         registeredPlacesOpen('dialogue.activity', { vendor: e })) return;
@@ -17119,22 +17144,22 @@
     dlg(e,line||reidRepeat[Math.floor((S.mv||0)/3)%reidRepeat.length],options,{note:objective});
   }
   const reidDirections={
-    taming:{line:['Have you met the Dock Cat on the quay? She’s the best. Find her free guide page in your Tamer’s Kit.',
-      'Meet me by the cat on the quay. I’ve brought a little fish. Let her come to you, then try an offering.'],
+    taming:{line:['Have you met the Dock Cat? I love that cat. There’s a free page about her in your Tamer’s Kit.',
+      'Meet me on the quay. I’ve brought some fish for her. Give her time to come to you before you offer her any.'],
       objective:'Choose the Dock Cat on the quay and earn her trust.'},
     oats:{
-      line:['Wild oats grow all over the place just outside town. Look for the patches that are ready to pick. They’re golden and a bit droopy, and — oh! Oh, is that a chanterelle by the fence? Hang on. Nope. Poisonous. Don’t eat that one. Anyway. Oats. Golden and droopy.',
+      line:['Wild oats grow just outside town. Look for the golden ones. See how the tops bend over when the seeds get heavy? That’s how you can tell they’re ready to pick.',
         'When you’ve got some, take them to the baker at the farmers’ market. She buys oat bundles. Keep the seed, though. You’ll want that for planting.'],
       objective:'Tap a ready wild oat patch to forage. Then visit the farmers’ market and show your oats to the baker.'
     },
     fishing:{line:gift=>ReidLessons.rodBanked(S)||ProfessionInventory.view(S,A.world,'fishing').banked?
       'Collect your fishing gear from the bank before we head to the pier.':!ReidLessons.ownsRod(S)?'Lost your pole? Recover it from your body or get another at the fish counter.':
-      [gift?'Oh, we’re FISHING? Here’s your free Tackle Box. I put a Split-cane Pole and two lures inside. The Hand-tied Rig is ready.':'All right, let’s go fishing!',
-       'Open your Tackle Box, choose a pole and tap Equip pole. I’ll run with you to the end of the pier.'],
+      [gift?'I was hoping you’d pick fishing! Here’s a free Tackle Box with a Split-cane Pole and two lures. I’ve already fitted the Hand-tied Rig.':'Great! Let’s go fishing.',
+       'Get your pole ready and I’ll show you my favourite spot at the end of the pier.'],
       objective:'Bag → Tackle Box → Poles. Equip a pole and a lure, then meet Reid at the end of the pier.'},
-    water:{line:['We’ve got a seed bed here that’s just for learning, so don’t worry about messing anything up.',
-      'Follow me into the garden. Tap the nursery and choose Visit nursery. Pick the row marked Water due.']},
-    tonic:{line:['Okay, this one’s indoors. Can we do it fast? It’s sunny out. I can feel the sun happening without me.',
+    water:{line:['Let’s check the seedlings in our practice bed. Can you tell which row needs water?',
+      'I’ll show you where it is. Follow me into the garden.'],objective:'Tap the nursery, choose Visit nursery and select the row marked Water due.'},
+    tonic:{line:['Want to learn how to brew a Healing Draught? Let’s head over to the Harbour Workshop.',
       'The Harbour Workshop has everything you need to brew a Healing Draught. If it goes wrong, they’ve got plenty more supplies. The first bottle you get right is yours to keep.'],
       objective:'Use the indoor bench at the Harbour Workshop and choose Brew with the workshop’s supplies.'}
   };
@@ -17162,9 +17187,9 @@
   }
   function reidReview(id) {
     const reviews={
-      oats:'Seeds go in the ground and bundles go to the baker. That’s the whole secret.',
-      fishing:'Grab your rod, find some water, and rip some lip!',
-      water:'Row two got her water. You can go and check on her whenever you like.',
+      oats:'Keep the seeds for planting. The baker at the farmers’ market buys bundles of oats.',
+      fishing:'Try a different lure next time you go fishing. See what you catch!',
+      water:'You watered the second row. Come back and check on the seedlings whenever you like.',
       taming:'Give a nervous animal time. Offer its favourite food when it comes closer.',
       tonic:'You can brew more any time. Just bring your own supplies to the workshop.'
     };
@@ -18466,7 +18491,7 @@
       if (!done && (progress.active !== 'oats' || !progress.gathered)) return null;
       return { available: true, speaker: { name: done ? 'Wild oats lesson complete' : 'Oats at the baker’s stall' },
         passages: [done ? 'Plant the seeds. The baker buys the oat bundles at this market.' :
-          '“Oh, wild oats! Reid sent you, didn’t he? I’ll buy the bundles. Choose the part you’ll plant.”'],
+          '“I’ll buy the bundles of oats. Which part do you want to keep for planting?”'],
         replies: done ? [{ id: 'return', label: 'See the market' }] :
           [{ id: 'seed', label: 'Oat seed' }, { id: 'bundle', label: 'Oat bundle' }] };
     }
@@ -18603,16 +18628,16 @@
         return speak('“You saw the white stag too? Did yours have a bell?”',
           [...Object.entries(KellArchive.choices).map(([choice,t]) => ({t, a:'kell-account', d:{choice}})), back]);
       return speak(['“Here’s one of the accounts from the court.”',
-        '“The lamps looked like loose amber in a deep seam. I went back in the morning to draw the steps.”',
+        '“I remember the amber light from the lamps. The next morning I went back to draw the steps.”',
         '“The weaver keeps a copy beside her loom.”'], [back]);
     }
     if (action === 'kell-account') {
       const result = farmCommit(() => KellArchive.account(S, effects, data.choice) ||
         'There is no new account to record.');
       if (result !== true) return menuRejected(result);
-      return speak('“I’ll keep your account beside the earlier one. Both deserve their own page.”', [back]);
+      return speak('“I’ll keep your account with the other one so people can read both.”', [back]);
     }
-    return speak('“I’m Nell Vesper. I examine fungi and keep the accounts here. A sketch is often worth another look.”',
+    return speak('“I’m Nell Vesper. I study fungi and keep a record of what people have seen. Would you like to look through it?”',
       [{t:'Identify a specimen', a:'kell-samples'}, {t:'Read local accounts', a:'kell-accounts'}]);
   }
 
@@ -18624,7 +18649,7 @@
       return presentPlaceSpeech(resident, pilgrimageGreeting(resident,true) || resident.venueLine, [{ t: 'Review lessons', a: 'dojostudy' }]);
     }
     if (gid() === 'folk') return presentPlaceSpeech(resident,
-      '“Tamsin said you’d be coming ashore today. I’m glad you’re up and about. Ask around the docks if you need a hand. Half of us have been hauled out of the water at least once.”');
+      '“Tamsin said you’d be coming ashore today. I’m glad you’re feeling better. Let us know if you need anything.”');
     const topics=[];
     const spoken=pilgrimageGreeting(resident,false,topics);
     if (spoken) return presentPlaceSpeech(resident,spoken,topics);
@@ -18667,7 +18692,7 @@
     if (CE?.kind !== 'odalys') return;
     return presentPlaceSpeech(CE, [
       '“The stadium opens for entry at sunrise on the second, fifth and eighth days of every season. You have until dusk to sign up.”',
-      '“Three bouts make a meeting. You can rest between them. Read the board at the stadium when you’re ready to go back in.”'
+      '“There are three fights in a tournament. You can rest between them. When you’re ready for the next one, check the board at the stadium.”'
     ]);
   }
 
@@ -18680,7 +18705,7 @@
         if(S.met['1.0'])return presentPlaceSpeech(e,'“The practice dummy is ready whenever you are.”',[{t:'Try the dummy',a:'intropractice'}],{contactTarget});
         S.met['intro.odalys']=1;save();
         return presentPlaceSpeech(e,[...(S.seen['intro.cargo']?['Tamsin says, “Odalys, this is the person we found in the water three days ago. I told them you’d help.”']:[]),
-          '“Welcome to Tallyport. Watch what happens when I cast.”'],
+          '“Welcome to Tallyport. Watch what happens when I use SQL.”'],
           [{t:'Watch Odalys',a:'odx',d:{n:1}}],{contactTarget});
       }
       const invitation=isMain() && availableVisit(e)==='invitation';
@@ -18755,7 +18780,7 @@
   }
   function presentDojoMaster(e) {
     // Visits are elective. A deferred conversation must leave the training desk usable.
-    const line=pilgrimageGreeting(e,true) || '“Come in. We can study here or look at the next meeting.”';
+    const line=pilgrimageGreeting(e,true) || '“Come in. Would you like a lesson or do you want to check when the next tournament starts?”';
     return openDojoActor(e,line,'dojo.training');
   }
 
@@ -19318,7 +19343,7 @@
           const replies = registeredPlacesVisit(entry).replies;
           const topics = replies?.length ? replies : ['unsure','new','why'];
           const question = topics.includes('catGood') ? 'What did you think of the Dock Cat?' :
-            topics.includes('rough') ? 'Did Odalys go easy on you?' : 'So what do you like? Being outside? Fish? Dirt? I’m good with any of those.';
+            topics.includes('rough') ? 'How did your lesson with Odalys go?' : 'What would you like to try? I can show you around the garden or take you fishing.';
           return dlg(CE,question,reidReplyOptions(topics)) ? menuOk() : menuRejected('Talk to Reid again.');
         }
         reidSelect(id);

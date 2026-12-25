@@ -68,6 +68,12 @@ module.exports = async function arrival(ctx) {
   assert.deepEqual(created, {name:'Mira',uid:created.uid,path:'warrior',main:true,gold:30,
     phase:'recognition',intro:0,starter:true});
   await checkpoint(ctx,'marigold');
+  const story = page.locator('[data-story-scene]');
+  const advance = () => use(story.getByRole('button',{name:'Continue',exact:true}));
+  for (const text of [/duel in Sunspire/,/Where are we/,/coast of Brasswake/,/I was in Sunspire yesterday/,/weeks to get here by ship/]) {
+    await advance();
+    await see('[data-story-scene] #story-conversation-text',text);
+  }
   log('Named character saved. Entering Tallyport.');
   await use(button('Skip the crossing'));
   await use(button('Keep learning'));

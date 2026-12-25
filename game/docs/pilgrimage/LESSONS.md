@@ -13,57 +13,57 @@ Tamsin puts a page under the loose end of the line. The page has four rows. Keep
 | 102 | 8 | 320 | 2026-02-13 |
 | 103 | 7 | 75 | 2026-02-10 |
 
-**Tamsin** “These are copies of orders. I learned with a list of sails and then somebody spilt the lamp. Would you read me the first receipt number?”
+**Tamsin** “These are copies of four orders. See the first column? It’s called order_id. That’s where we keep the order numbers. What’s the first one?”
 
-**You** “A hundred and one.”
+**You** “101.”
 
-**Tamsin** “Right. The heading over it is `order_id`. If I need all the numbers underneath that heading, I write this.”
+**Tamsin** “Right. Now suppose I want all four order numbers. Here’s what I’d write.”
 
 **Worked example** `SELECT order_id FROM orders`
 
-**Tamsin** “The whole thing is a query. `SELECT` says what I want and `FROM` says where to look. The table’s called `orders`. You take the line. I’ll show you what happens when we run it.”
+**Tamsin** “That’s a query. SELECT tells it what information I want, and FROM tells it where to look. I want the order_id column from the orders table. Keep hold of the rope and try it.”
 
-**Try it** “Show every receipt number in `orders`. Tap Run when you’re ready.” **Use the example** fills the editor. The player still chooses **Run**.
+**Try it** “Show all the order numbers in the orders table. Enter your query and tap Run query.”
 
-**If the heading is missing** “Look just above the 101. You need the whole name, little line in the middle and all.”
+**If the heading is missing** “Check the heading above 101. The column is called order_id, including the underscore.”
 
-**If the same constant was returned four times** “You’ve given me the same number four times. Use the heading so each order can tell us its own number.”
+**If the same constant was returned four times** “You got the same number four times. Use the column name order_id after SELECT to get each order’s own number.”
 
-**If only one number was returned** “I need one number from each row. Try the example and leave the table name in.”
+**If only one number was returned** “You got one number. We need all four. Select order_id from the orders table without limiting the rows.”
 
 **On success** Show 101, 104, 102 and 103 in the result, in the order actually returned. Tamsin sets one finger against the rope. The player feels the line take the strain. Return to M-04.
 
 ## L2 • Odalys, before the interruption
 
-**Odalys, if new to this** “A query is a question you write down. Put what you want after `SELECT` and the name of the table after `FROM`. I’ll show you one.”
+**Odalys, if new to this** “A query is a question you write in SQL. Put the column you want after SELECT and the table name after FROM.”
 
-**Odalys** “This is a table. You could put a finger down the column of totals and see what everybody spent. Lay your hand across a row and you’ve got one whole purchase.”
+**Odalys** “This table is called orders. Each row represents one order. Each column tells you something about it. For example, customer 8 placed order 101 on February 8. The total was 125.”
 
-She covers the first row with a slip of paper.
+Leave all four rows visible. Demonstrate the push and show the example before asking about the largest order.
 
-**Odalys** “Point to the order with the biggest total.”
-
-**If correct** “Eight hundred and fifty. Slide your finger over to the start of the row. That’s receipt 104.”
-
-**Otherwise** “You’re looking for the largest number under `order_total`. I’ll take the paper off so you can see all four.” Return to the same table.
-
-**Odalys** “Watch the far shoulder of the dummy. I’m going to push it like this.”
+**Odalys** “Watch what happens when I push the dummy with two fingers. It barely moves.”
 
 The canvas dents under two fingers and springs back.
 
-**Odalys** “Now I’ll ask for the receipt numbers before I push. I write `SELECT order_id FROM orders`. That gives me one column, four numbers. Look at my hand.”
+**Odalys** “Now I’ll get the four order numbers and try again with the same two fingers.”
 
 She runs it. The same two fingers turn the dummy a quarter circle. She holds it still by the peg until the player has stepped clear of its return.
 
-**Odalys** “Your turn. Let’s have the date of every purchase this time. Which heading would you use?”
+**Odalys** “Which order had the highest total? Choose its order number.”
 
-**Right** “Yes, `order_date`. Put it where I had `order_id` and keep the same table.”
+**If correct** “That’s right. Order 104 had a total of 850.”
 
-**Wrong** “Which column has a year, a month and a day together? You can touch a date to see the name above it.” Offer **Show the heading**.
+**Otherwise** “Find the largest number in the order_total column. Then look for the order number in the same row.”
 
-**Independent prompt** “Show the date of every purchase in `orders`.” Example on request, `SELECT order_date FROM orders`. If the answer cannot run, keep the draft. **Odalys** “Have a look at the words on either side of the red mark. You can change just that part.” If the result includes extra columns, “Keep just the date after `SELECT`. Leave the part after `FROM` as it is.”
+**Odalys** “This time I’d like you to get the date of every order. Which column would you use?”
 
-When the learner returns all four dates alone in any order, the dummy rocks a little. Only the main character’s first M-05 assignment with Odalys at Tallyport goes to M-06. All other attempts, including support and repeat sessions, return to practice without the incident or extra story payment. The basic task succeeded. “Nice try” describes the strike. Do not attach the subsequent event to a wrong answer, speed, hint use or a perfect streak.
+**Right** “That’s right. You want order_date. We’re using the same table, so you only need to change what comes after SELECT.”
+
+**Wrong** “Look for the column that contains a year, a month and a day.”
+
+**Independent prompt** “Show the date of every order in the orders table.” **Odalys** “Check the spelling of the column and table names. You can edit your query and try again.” “Select just the order_date column from orders. You should get four dates.”
+
+When the learner returns all four dates alone in any order, the dummy rocks a little. Only the main character’s first M-05 assignment with Odalys at Tallyport goes to M-06. All other attempts, including support and repeat sessions, return to practice without the incident or extra story payment. The basic task succeeded. Confirm that the dates are right before asking for another push. Do not attach the subsequent event to a wrong answer, speed, hint use or a perfect streak.
 
 ## P-SQL • Inside M-06 only
 

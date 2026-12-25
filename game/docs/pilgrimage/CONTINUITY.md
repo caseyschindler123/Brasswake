@@ -19,19 +19,7 @@ The current underneath the eight meetings is the difference between being able t
 
 ## Voices to protect
 
-| Person | What occupies them | Direction for the actor |
-|---|---|---|
-| The traveller | There is no life waiting at home. The frightening part of the lesson is the missing piece of time. | Ask direct questions. Let competence creep into the grammar. By the ship, explain a result back to the teacher. Keep the same person across classes. |
-| Tamsin | Count what the crew can carry and keep somebody from slipping away. She owns a share of the ship. | Deal in cups, coats, bad weather and people doing a job. Let the effort of imagining life ashore show in a pause at the bunk. |
-| Bram | Everyone who had a place when the ship left should still have one when she comes in. | Speak as an employer who works the same watches. He knew the man in the water. He also knows the people on the outlying route. |
-| Odalys | Give a pupil enough time to make a controlled attempt. Find out where they stopped choosing. | Ask to see the work. Move a cup or set down the block before offering comfort. Never praise the accident. |
-| Hesper | Keep the room safe. See an old passage freshly without frightening a pupil into obedience. | Let her hand miss the hook. She regains composure through a practical offer, then allows a refusal. |
-| Pell and Sela | Pell thinks in people needed to land a ferry. Sela knows a vanished stitch by the hole it leaves. | Pell can wait while someone remembers a name. Sela keeps both hands occupied and lends the player one end. |
-| Gus and Ness | He reads the direction of a split. She has worked under suspended weight and lost a brother. | Gus happily admits his limits. Ness asks for a physical demonstration before allowing an opinion. Her grief does not settle the choice. |
-| Aurel and Signe | He listens for the omitted person in a prayer. She knows where the early manuscript was last copied. | He leaves space to listen. She is direct about what a document can prove and what it cannot. |
-| Oswin | Teach the consequences of changing records. | Offer a clean copy. Don’t recommend a future. He hosts the eighth meeting without taking a place in the draw. |
-| Sorrel | She wants someone she loves to come and watch, whether she wins or loses. | Feet, cold, clothes and people at doors. A joke is easier than an invitation. Never turn her defeat into the player’s consolation prize. |
-| Mera and Vale | One kept the level true and the other paid for the error in the list. | Let both accounts stand. Give the reader room to feel why a correct result could be unbearable. |
+Read the [character personalities](../CHARACTER_PERSONALITIES.md) and [examples](../WRITING_EXAMPLES.md) with the [writing guide](../04_WRITING_STYLE.md). Keep dialogue direct even when the subject is difficult. The traveller remembers the first attempt and loses time during the second. Tamsin checks for anyone else in the water. Odalys asks what the pupil actually chose to do. Hesper keeps everyone safe and accepts a refusal. Preserve those differences through the decisions people make.
 
 ## Cue order and boundaries
 
@@ -72,5 +60,7 @@ In the harbour future the crew gives up the ship with consent. The watch gains a
 - Old saves remain unchanged. An imported win can only be described as witnessed if an equivalent event is established. Any later migration of qualifications needs an explicit game design and its own verification.
 
 ## Decision log
+
+- 2026-12-25. Use the individual speaker briefs and plain English throughout playable conversations. Preserve the evidence and the player’s choices across saved scenes.
 
 **2026-12-22.** Adopted the single competitive road, first-lesson incident, travelling reputation, household field book and open-ended conclusion as a planned manuscript. Dates, field size, personal encounters, puzzles, reward details and final responses are authorial choices for this draft. They remain unshipped. [Editorial record](../plans/2026-12-22-pilgrimage-manuscript.md).

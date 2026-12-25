@@ -82,7 +82,7 @@ const PilgrimageCampaignLessons = (() => {
     }
     if (input.action === 'demonstrate' && current.kind === 'demonstration') {
       draft.step = 1;
-      return done({feedback:words(44)});
+      return done({feedback:'Odalys pushes with the same two fingers. This time the dummy turns a quarter of the way around.', rows:orders.rows.map(row=>[row[0]])});
     }
     if (input.action === 'row' && current.kind === 'row') {
       const correct = String(input.value) === '104';
@@ -103,6 +103,7 @@ const PilgrimageCampaignLessons = (() => {
     const rows = result.got?.rows;
     if (!result.ok) {
       let feedback = result.err || data.retry;
+      if (id === 'L1' && result.err) feedback = data.retry + ' ' + result.err;
       if (id === 'L1' && rows?.length === 1) feedback = words(32);
       if (id === 'L1' && rows?.length === 4 && rows.every(r => r.length === 1 && r[0] === rows[0][0])) feedback = words(30);
       if (guided(id) && result.err) feedback = words(64,1) + ' ' + result.err;

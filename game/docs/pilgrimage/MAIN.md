@@ -10,313 +10,393 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 ## M-01 · Hold on
 
-*The rescue begins. A rope drops beside you and drifts just out of reach.*
+*A rope lands beside you. Tamsin leans over the rail.*
 
-**Tamsin** “There you are. Can you see the rope? Get your hand over it. Bram, take my belt.”
+**Tamsin** “Grab the rope! Bram, give me a hand!”
 
-*The rope comes nearer. You catch it. The sailor who climbed onto the rail stays there until both your hands are on the deck.*
+*The sailors pull you aboard. In the native rescue, the name and homeland replies lead directly to the trade line.*
 
-**Tamsin** “I’ve got your elbow. You can let go now.”
+**Tamsin** “I’ve got you. You can let go now.”
 
-*She gets a coat over your shoulders. It has an old tear across the back.*
-
-**Tamsin** “I’m Tamsin. This is the Marigold. We’re going to get you down out of the wind. Before we do, what can I call you?”
+**Tamsin** “You’re safe. I’m Tamsin, and you’re aboard the Marigold. What’s your name?”
 
 **You** “[Name].”
 
-*Offer the name from creation. If the saved arrival has no name, accept one in this beat.*
-
-**Tamsin** “[Name]. Good. Can you tell me where you were before you were in the water?”
-
-**You** “I was in Sunspire yesterday.”
-
-**Tamsin** “We get their glass in Tallyport. It’s weeks by sea.”
-
-*For a saved arrival, use the recorded homeland in the player’s reply and describe the cloth or iron trade if appropriate. Play the recognition that matches the starting class, then the shared question.*
-
-- *Warrior* **Tamsin** “One of our sailors told me about a bout you won. He wanted me to know it took all afternoon. I had a feeling his telling of it might take longer.”
-- *Mage* **Tamsin** “A glass merchant told me you could call up a flame without a lamp. She said the last person who saw you do it wanted you to come round and try it on his stove.”
-- *Thief* **Tamsin** “A trader told me you could make a key when all you had was the lock. He sounded as though he’d given you a few locks to practise on.”
-- *Crafter* **Tamsin** “We had a merchant aboard who’d seen a blade you made for the king. He’d seen it across a crowded room and he still had plenty to say about it.”
-
-**Tamsin** “What do you remember doing before you came through?”
-
-*Give the line belonging to the starting class. The saved origin supplies the place name when present.*
-
-- *Warrior* **You** “I’d been helping a boy fit his wrist guard. He’d buckled it so tight he couldn’t open his hand.”
-- *Mage* **You** “I was carrying my lamp down the steps by the quay. I’d just got the wick to hold a flame in the wind.”
-- *Thief* **You** “I was bringing a woman her key. I’d made her a new one after somebody walked off with the old one.”
-- *Crafter* **You** “I was taking a chisel back to the joiner. He’d lent it to me before he saw the state of the wood I meant to use.”
-
-**Tamsin** “What happened after that?”
-
-**You** “The steps went out from under me. I thought a boat would come round the wall. The wall was gone.”
-
-**Tamsin** “Ours was the only ship the watch could see. Did you have anyone with you? We’ll go round again if you did.”
-
-**You** “I was alone.”
-
-**Tamsin** “I’ll tell Bram. We’ve got another three days to Tallyport if the weather holds. There’s an empty bunk below. I’ve asked the cook to keep some water warm.”
-
-*Bram lets go of her belt. Only then does she notice his hand on it.*
-
-## M-02 · Around the mast
-
-*Resume the following morning with the movement prompt. Use the current movement controls. Reach Tamsin on the other side of the mast.*
-
-**Tamsin** “There’s a crate behind you if you need to sit. I remember going below decks in my first storm. I had to introduce myself to the cook again when I came up, on account of the noise I’d made in his bucket.”
-
-**You** “Is this your ship?”
-
-**Tamsin** “The crew owns her. I own about as much as you’re standing on. The shipwright would have a few things to say about which particular plank.”
-
-*She takes a half-folded letter out of the coat she lent you. A strip of linen with the name Edda is sewn just inside her sleeve.*
-
-**You** “Who’s Edda?”
-
-**Tamsin** “My aunt. She paid for my first set of boots and told everyone in the room what they’d cost. When somebody makes a journey possible for you, you wear their name inside your sleeve if you want to. It’s an old custom. I usually forget it’s there till the seam itches.”
-
-**You** “What are you writing?”
-
-**Tamsin** “A note to a woman ashore. She has a spare blanket and a better idea than I do of how to get started in town. Is there somebody you’d like word sent to?”
-
-**You** “There isn’t anyone left to send it to. Even if you could put me back on those steps tomorrow, there’s nothing for me there.”
-
-*Tamsin folds the letter and moves the crate out of the wind.*
-
-**Tamsin** “I’ll put the kettle back on. You can tell me what you had for breakfast in Sunspire. If it’s anything like our breakfast, we can talk about something else.”
-
-## M-03 · Things to take ashore
-
-*Second day aboard. Open the indicated controls in sequence. Resume at the first control the player hasn’t visited.*
-
-**Tamsin** “I drew Tallyport where it ought to be. The rest’ll come in as you walk. Start with the quay. There’s a fellow there who’ll sell you a whole town survey before you’ve found dry ground.”
-
-*Open the Map. Close it to return to Tamsin.*
-
-**Tamsin** “We put a Healing Draught and some bandages in your bag. Open it and look them over. If you tap a gear slot, you can change what you’re wearing. The sailcloth’s rough. If it makes the coat itch, you can give it back.”
-
-*Open Bag.*
-
-**Tamsin** “Your hands still remember whatever work you did in Sunspire. Open Character and look at Skills. Work and fighting earn experience. When you gain a level, you can spend the points in Skills or Attributes.”
-
-*Visit Character.*
-
-**Tamsin** “You’ve got a Ledger too. That keeps your lessons and techniques together. It’s handy when you’ve got the time to learn something and your teacher’s on the other side of a river.”
-
-*Visit Ledger. Return to the deck.*
-
-**Tamsin** “Mine has three copies of the same lesson in it. I thought the first two teachers explained it badly. The third asked me to show him what I’d tried.”
-
-## M-04 · A line on the cleat
-
-*Before landing. The free end of a rope knocks against the rail.*
-
-**Tamsin** “Can you make that line fast to the cleat? That’s the iron fitting under your hand. Get the slack out before you make the turn.”
-
-*The player makes the first attempt with the deck action. The line works loose.*
-
-**Tamsin** “It feels like it’ll hold when the deck’s quiet. Watch what happens when we roll. Here, hold the running end and I’ll show you how we do it.”
-
-*Play the deck demonstration and order ID query from the [lesson script](LESSONS.md). Tamsin ties the second turn after the result.*
-
-**You** “It went tight before you pulled.”
-
-**Tamsin** “You felt it through your hand, did you? We call that SQL. You ask for something very particular. When you’ve got it, your hands can do things your weight alone wouldn’t manage. A cook uses it over the fire and a good rower uses it to keep the blades level.”
-
-**You** “Does the rope know you got the right result?”
-
-**Tamsin** “I couldn’t tell you what a rope knows. I know which ones I trust. Odalys can show you the part I haven’t got words for. She teaches at the monastery in Tallyport.”
-
-*If the player resumes at the query.*
-
-**Tamsin** “I’ve still got the slack. Do the query when you’re ready and we’ll put a turn on it together.”
-
-*After completion, the player can continue to landing.*
-
-## M-05 · The stone underfoot
-
-*Third day. The Marigold moors. Walk down the gangplank. Tamsin hangs back on the pier while the crew carries a load past.*
-
-**Bram Tull** “Odalys was headed to the monastery. Take your time down the plank. It kicks when the swell comes in.”
-
-**Tamsin** “We’ll be loading half the day. Go on up to Odalys. Follow the compass and she’ll see you in the practice room.”
-
-**You** “What did you tell her about me?”
-
-**Tamsin** “That you could use a blanket and you wanted to know how a rope can hold with hardly any weight on it. Was that all right?”
-
-*Replies.*
-
-- **You** “I’d like to ask her myself.”
-  **Tamsin** “Good. I’ve already had my turn.”
-- **You** “Will you come with me?”
-  **Tamsin** “I can walk you as far as the corner. After that Bram will be standing out here looking for me. He always stands where I can see him.”
-
-*At the monastery, Odalys puts her own cup on the cool sill and gets out a clean one.*
-
-**Odalys Brine** “I’m Odalys. I look after the practice room and keep our cupboards supplied. Tamsin asked if I could give you a place to start. Here it is. How much of her lesson did you get?”
-
-**You** “I can say what I asked for. I don’t know how it got into the rope.”
-
-*Onshore entry when the player has no recorded deck lesson. Open with this exchange instead.*
-
-**Odalys Brine** “I’m Odalys. I mind the practice room here. If you’re after an introduction to SQL, sit with me and try a small form. That dummy’s had every kind of beginner and it’s still standing.”
-
-**You** “What does SQL have to do with hitting a dummy?”
-
-*Common continuation.*
-
-**Odalys Brine** “You can see it in the difference between my first stroke and my second. Stand beside me, far enough back to see my feet.”
-
-*Introduce tables, columns and rows and play the demonstration and guided first task from the [lesson script](LESSONS.md). Odalys puts a simple projection in the player’s hands for the independent attempt.*
-
-## M-06 · The first result
-
-*Only the main can trigger this scene. Log the ordinary pass once. Any first-practice payment already earned on an older visit stays earned. On the first successful independent result in the new story, let the player’s basic query resolve with its ordinary feedback. This is a single incident even if the player retries the lesson later. Keep unfinished dialogue resumable from the first missed beat.*
-
-**Odalys Brine** “Nice try. Give it another go.”
-
-*Your eyes roll back. Your hand keeps writing. Odalys reaches for your wrist and misses.*
-
-*Play the extraordinary involuntary query from the [lesson script](LESSONS.md). The strike tears through the dummy. One of the wooden feet rolls to the door. Hold on the empty stand until the dust falls.*
-
-**Hesper Coyle** “Odalys, get down.”
-
-*When the room is quiet, Hesper lifts the dummy’s loose crossbar off the mat. You come to with your face against the edge of the mat.*
-
-**You** “What just happened? I was standing up.”
-
-**Odalys Brine** “You can sit for a minute. Let me see your hand.”
-
-**You** “Did I do that?”
-
-**Odalys Brine** “You set a very long form in motion. I saw it follow the connections farther than I’d shown you. It kept going. I couldn’t read the whole thing.”
-
-**Hesper Coyle** “There was a row sitting by itself. It went back for that one too.”
-
-*Odalys looks up at her. Hesper is holding the crossbar where it splintered. She tries to put it back on the rack. It takes her two tries to find the hook. Odalys takes it from her.*
-
-**Hesper Coyle** “I’m Hesper. I’m responsible for everyone who trains here. Would you tell me which shore you came from?”
+**Tamsin** “All right, [Name]. Where are you from?”
 
 **You** “Sunspire.”
 
-*Use the recorded homeland for an existing arrival. Hesper’s later reading of the margin uses the same place.*
+*Use the saved homeland and its trade for a returning arrival.*
 
-**Hesper Coyle** “I’ll fetch the book.”
+**Tamsin** “Sunspire? We get a lot of their glass in Tallyport. You’re a long way from home.”
 
-**You** “Will this happen again?”
+*Use the recognition and memory for the player’s class.*
 
-**Odalys Brine** “I don’t know. You’ve got to learn to control that power. And to do that, you need to understand the words you used. I’ll sit with you while you try. We can start with something that weighs less than you do.”
+*Warrior* **Tamsin** “Are you the one who won that duel in Sunspire? One of our sailors was there. He said the two of you fought all afternoon.”
 
-*Player responses.*
+*Mage* **Tamsin** “Are you the mage who can start a fire with your bare hands? A glass merchant told me she’d seen you do it.”
 
-- **You** “I want to try again while I still remember the first part.”
-  **Odalys Brine** “Then tell me which part you chose for yourself. We’ll start there.”
-- **You** “I want to know what Hesper’s looking for.”
-  **Odalys Brine** “So do I. She’ll come back. I’ll keep the room quiet till she does.”
-- **You** “Give me a little time.”
-  **Odalys Brine** “I’ll open the door so you can get some air. Take the cup with you.”
+*Thief* **Tamsin** “Are you the locksmith a trader told me about? He said you could open just about any lock he showed you.”
 
-*Allow independent retry using the ordinary task with no extra payment. Keep the first-practice reward at the first success in L2. A wrong answer receives ordinary correction. The exceptional result never repeats.*
+*Crafter* **Tamsin** “Did you make a sword for the king? A merchant who sailed with us saw it. He said it was some of the finest work he’d ever seen.”
 
-**Odalys Brine** “Show me the result you meant to get. Once you’ve got that, you can decide whether to put your strength behind it.”
+**You** “Yes, that’s me. Where are we?”
 
-## M-07 · The book on the sill
+**Tamsin** “We’re off the coast of Brasswake.”
 
-*Unlock after the incident and before the first tournament can begin. Hesper meets the main in the practice room. Tamsin arrives only after Odalys has sent for her. For an onshore entry whose introduction is unrecorded, open with Tamsin’s alternate greeting at the door.*
+**You** “That can’t be right. I was in Sunspire yesterday.”
 
-**Hesper Coyle** “I found the page without looking in the index. I’ve been making new pupils copy it for years.”
+**Tamsin** “Yesterday? It takes weeks to get here by ship. What’s the last thing you remember doing?”
 
-*She opens a cloth-bound practice book. One line is rubbed thin at the fold.*
+*Warrior* **You** “I was helping a boy with his wrist guard. He’d strapped it on so tight he could barely move his hand.”
 
-**Hesper Coyle** “It says, ‘If a person comes in from the shore beyond the red headland, ask who was holding the other end.’ The margin says…”
+*Mage* **You** “I was walking down to the docks. I remember trying to keep my lamp lit in the wind.”
 
-*She puts her thumb on the line, loses her place and starts again.*
+*Thief* **You** “I was bringing a woman a replacement key. Someone had stolen hers.”
 
-**Hesper Coyle** “Sunspire. Look. The ink’s older than the repair to the leaf.”
+*Crafter* **You** “I was taking a chisel back to the carpenter. I’d borrowed it to do some work on a door.”
 
-*If the main has a different saved homeland, the red headland remains in the passage. The margin names that saved shore.*
+**Tamsin** “What happened after that?”
 
-**You** “You expected me?”
+**You** “I was on the steps by the water. All of a sudden I was falling. When I came up, I couldn’t see the docks or the sea wall. There was nothing around me.”
 
-**Hesper Coyle** “I expected to spend my morning mending the practice rack.”
+**Tamsin** “Was anyone with you? We can turn around and look for them.”
 
-**Odalys Brine** “You told them to copy a passage about a rope.”
+**You** “No, I was alone.”
 
-**Hesper Coyle** “I thought it was about a rope. I thought the long part was the storm.”
+**Tamsin** “I’ll let Bram know. He’s our captain. We’re headed to Tallyport, and it’ll be another three days if the weather holds. There’s an empty bunk below deck. Let’s get you out of those wet clothes so you can get some rest.”
 
-*Tamsin comes to the door with a coil from the ship. Odalys moves the broken foot so Tamsin can put it down.*
+## M-02 · The next morning
 
-*If a rescue introduction is unrecorded.*
+*Walk around the mast to Tamsin.*
 
-**Tamsin** “I don’t think I ever gave you a name you could hear over the water. It’s Tamsin. I was on the rail with the rope.”
+**Tamsin** “Morning! How are you feeling?”
 
-*Common continuation.*
+**You** “Better, thanks. I’m still a little unsteady.”
 
-**Tamsin** “Bram wanted to know if he’d left this here. It’s been around my shoulders all morning. What happened to the room?”
+**Tamsin** “You can sit on that crate if you like.”
 
-**You** “I broke that dummy.”
+**You** “Thanks for pulling me out of the water.”
 
-*Odalys waits for the player to finish.*
+**Tamsin** “I’m glad we saw you. We almost missed you.”
 
-**Odalys Brine** “There was a query that carried on running through all sorts of connections I hadn’t taught. They were on the mat when it finished. Hesper and I were the only other people there.”
+**You** “Is this your ship?”
 
-*Tamsin sets a spare blanket next to you.*
+**Tamsin** “Part of it is. Everyone on the crew owns a share. Bram’s the captain, but we all have a say in what we do.”
 
-**Hesper Coyle** “Could you tell me exactly what you did when you saw them in the water?”
+*Tamsin rolls up her sleeves. The name Edda is sewn inside one of them.*
 
-**Tamsin** “I climbed onto the rail and threw the rope.”
+**You** “Who’s Edda?”
 
-**Hesper Coyle** “Had you used a form?”
+**Tamsin** “My aunt. She bought me my first pair of sailing boots when I couldn’t afford them.”
 
-**Tamsin** “I’d just tied onto the old ring at the bow. There’s a bit of a ceremony for the night watch. I’ll tell you how I did it if it’ll help, but I’m fairly sure I’d remember pulling a person that far.”
+**You** “Why do you have her name on your sleeve?”
 
-**You** “Who else saw?”
+**Tamsin** “It’s an old custom here. If someone helped you get started, you can sew their name inside your sleeve. It’s a way to remember what they did for you.”
 
-**Odalys Brine** “Just us here. I’ll write to Pell at Brackwater. Each monastery will get word to make you welcome and give you ordinary work to learn from. I’ll ask about the book privately. You can say what you want to the people you meet. Tell us if you’d like us to keep it closer.”
+*Tamsin takes out a half-written letter.*
 
-*Replies.*
+**You** “Who are you writing to?”
 
-- **You** “You can ask the other masters about it.”
-  **Odalys Brine** “I’ll send what I read in the room and where Hesper found the passage. They can come to me with questions.”
-- **You** “Keep my name out of the letters.”
-  **Odalys Brine** “I’ll ask about the form and the passage. The name stays with us.”
+**Tamsin** “A friend of mine in Tallyport. Her name’s Odalys. I thought she might be able to help you get settled. Is there anyone back home you’d like us to get a message to?”
 
-**Hesper Coyle** “I’d like to know whether the same form would let you throw a line on purpose. We study the forms in groups called Circles. You can start here or sit down with any of the teachers along the road.”
+**You** “No. There’s nobody left. Even if I could get back to Sunspire, I don’t have much to go back to.”
 
-**You** “I remember asking for the dates. Then there’s a hole in the middle of my morning. I want to be able to read every word that went through my hand. Even if I never use it again.”
+**Tamsin** “I’m sorry. I didn’t know.”
 
-**Odalys Brine** “Then take a copy with you. We’ll fill in as much as we know. Make the next teacher earn their supper.”
+*She folds the letter and puts it away.*
 
-*Odalys sets a little straw block at the edge of the mat. Use the familiar dates form, already written. The player touches **Tip the block** and then **Stop**. The block rests against two fingers, exactly where the player stopped it. A player who leaves between actions returns to the block. No second grade or payment.*
+**Tamsin** “Come on. I’ll get you something to eat.”
 
-**You** “I did that. I could feel where it was going to fall.”
+## M-03 · Getting ready to go ashore
 
-**Odalys Brine** “You can see the edge of the mat. Take your fingers away.”
+**Tamsin** “I’ve put a few things together for you. Here’s a map of the coast. I’ve marked Tallyport so you can see where we’re headed.”
 
-*The block stays where it is.*
+*Open Map and return to the deck.*
 
-**You** “How will I know I can trust myself with it?”
+**Tamsin** “I put some bandages and a Healing Draught in your bag. I hope you won’t need them, but it’s good to have them with you.”
 
-**Hesper Coyle** “Try a bout against somebody who gets to move. If you come to the next tournament, you’ll meet two of our disciples. Get past them and you’ll meet me. If you can make the choice you mean to make with me coming at you, you’ll know something about that hand of yours you didn’t know this morning.”
+*Open Bag and inspect your supplies.*
 
-**Odalys Brine** “Pell runs the next one in Brackwater. You’ll need Hesper’s mark to enter there. You can take the ferry over whenever you want a look at the place or a lesson.”
+**Tamsin** “How much do you remember about the work you did back home?”
 
-**Tamsin** “You can come down to the quay either way. I can still use a hand who knows how to leave enough slack.”
+**You** “I remember how to do it. I just don’t feel as strong as I used to.”
 
-*Choose whether to take up Hesper’s offer. A deferred offer stays available with Hesper. This accepts the pilgrimage and leaves registration to the tournament board.*
+**Tamsin** “You nearly drowned. Give yourself a little time.”
 
-- **You** “I’d like to try the pilgrimage.”
-  **Hesper Coyle** “I’ll see you when you put your name down for [next meeting]. Until then we can take our time.”
-- **You** “I’d like to think about it.”
-  **Hesper Coyle** “I’ll be in the practice room when you want a word.”
+*Open Character to see skills and attributes.*
 
-*If deferred or resumed before a first entry.*
+**Tamsin** “I’ve given you a Ledger too. You can use it to keep track of your lessons and the techniques you’ve learned.”
 
-**Hesper Coyle** “The practice we’ve done stays with you. Our board has [next meeting]. You can bring me a question any day.”
+*Open Ledger.*
 
-*If still deferred, show the original pair of replies above. Acceptance opens **Show me the board**. If the invitation was accepted earlier, offer the board directly.*
+**Tamsin** “Odalys can show you how to get started when we reach Tallyport.”
+
+## M-04 · Helping Tamsin
+
+*On the third morning, you can see land. The crew starts getting ready to dock.*
+
+**Tamsin** “Could you give me a hand with this rope?”
+
+**You** “Sure. What do you need me to do?”
+
+**Tamsin** “Pull it tight and wrap it around that metal fitting on the rail. It’s called a cleat.”
+
+*Pull the rope tight.*
+
+*As the ship rolls, the rope slips loose.*
+
+**You** “I thought I had it.”
+
+**Tamsin** “It’s harder than it looks. Here, hold this end. I’m going to use SQL. Have you used it before?”
+
+**You** “I’ve never heard of it. What is it?”
+
+**Tamsin** “It’s a language we use to get information from records. It can also help you do things you wouldn’t normally be strong enough to do. Hold on to the rope while I show you.”
+
+*Try the query in [L1](LESSONS.md). The rope tightens as Tamsin ties it off.*
+
+**You** “The rope went tight before you even pulled. How did you do that?”
+
+**Tamsin** “You ran the query, and I could tighten the rope with hardly any effort.”
+
+**You** “What do those orders have to do with the rope?”
+
+**Tamsin** “Honestly, I don’t know. I know how to use SQL, but I’ve never understood why it works.”
+
+**You** “Can everyone here do that?”
+
+**Tamsin** “Most people know enough to help with their work. Sailors use it, cooks use it, farmers use it. Some people spend their whole lives studying it.”
+
+**You** “Where can I learn more?”
+
+**Tamsin** “My friend Odalys teaches SQL at the monastery in Tallyport. I’ll tell her you’d like a lesson.”
+
+*Reminder if resuming the exercise.*
+
+**Tamsin** “I’ve got the rope. Run the query when you’re ready.”
+
+## M-05 · Tallyport
+
+*Walk down the gangplank. Meet Bram and Tamsin on the pier.*
+
+**Bram Tull** “Welcome to Tallyport. Odalys just went up to the monastery.”
+
+**Tamsin** “You’ll find her in the practice room. I’d take you there myself, but we’ve got a lot of work to do here.”
+
+**You** “What did you tell her about me?”
+
+**Tamsin** “I told her we found you in the water and you could use a little help getting settled. I also told her you wanted to learn SQL. Was that all right?”
+
+*Choose one exchange.*
+
+**You** “Of course. Thanks for arranging it.”
+
+**Tamsin** “Anytime. Let me know how it goes.”
+
+*Or*
+
+**You** “Yes. Could you come with me?”
+
+**Tamsin** “I can walk you to the corner. Then I’d better get back and help unload the ship.”
+
+*Follow the compass to the monastery and speak to Odalys.*
+
+**Odalys Brine** “Hello. You must be [Name]. I’m Odalys. Tamsin told me you tried SQL on the ship. How did you get on?”
+
+**You** “I got a list of order numbers. Then somehow that helped us tighten a rope. I’d like to know how that happened.”
+
+*If there was no deck lesson, use this opening instead.*
+
+**Odalys Brine** “Hello, I’m Odalys. I teach SQL here at the monastery. It’s a language we use to work with information. We also use it to help us lift heavy objects or hit harder in a fight.”
+
+**You** “How does that work?”
+
+*Both routes continue here.*
+
+**Odalys Brine** “I’ll show you. Stand beside me so you can see what I do.”
+
+*Use [L2](LESSONS.md). Only a successful first assigned attempt leads to the incident. Preserve the reward on retry.*
+
+## M-06 · The first result
+
+**Odalys Brine** “You got all four dates right. Now give the dummy a push.”
+
+*The dummy rocks a little. Before you can try again, your hand starts moving on its own. You’re writing a much longer query. You don’t recognize most of it.*
+
+**Odalys Brine** “[Name]? What are you doing?”
+
+**Hesper Coyle** “Odalys, get down!”
+
+*Show the involuntary query from [the lessons](LESSONS.md) once. No player input is required to write it.*
+
+*The dummy breaks apart. When you open your eyes, you’re lying on the floor.*
+
+**You** “What happened?”
+
+**Odalys Brine** “Stay where you are for a minute. Are you hurt?”
+
+**You** “I don’t think so.”
+
+**You** “Did I do that to the dummy?”
+
+**Odalys Brine** “Yes. You started writing another query. It went by so fast I couldn’t read it all. Where did you learn to do that?”
+
+**You** “I don’t even remember writing it.”
+
+**Hesper Coyle** “I saw the last part. One row didn’t match any of the others, but your query included it anyway.”
+
+**Odalys Brine** “What’s the last thing you remember?”
+
+**You** “I pushed the dummy. Then I woke up here.”
+
+**Hesper Coyle** “I’m Hesper. I’m in charge of the training here. Can I ask where you’re from?”
+
+**You** “Sunspire. Why?”
+
+**Hesper Coyle** “There’s something I want to check. I’ll be right back.”
+
+**You** “Is this going to happen every time I use SQL?”
+
+**Odalys Brine** “I don’t know. I’ve never seen this happen before.”
+
+**You** “I could’ve hurt someone.”
+
+**Odalys Brine** “You could have. That’s why I want to help you figure out what happened. We’ll take it slowly, and I’ll be right here with you.”
+
+*Choose one exchange.*
+
+**You** “I’d like to try again while I still remember what I did.”
+
+**Odalys Brine** “All right. Let’s start with the part you remember.”
+
+*Or*
+
+**You** “What’s Hesper looking for?”
+
+**Odalys Brine** “I’m not sure. She’ll tell us when she gets back.”
+
+*Or*
+
+**You** “I need a minute.”
+
+**Odalys Brine** “Of course. Take as long as you need. I’ll get you some water.”
+
+*Continue after any reply. Ordinary practice never triggers the incident again.*
+
+**Odalys Brine** “When you’re ready, show me the result you meant to get. We can check it together before you try another push.”
+
+## M-07 · Hesper returns
+
+*Hesper opens an old practice book.*
+
+**Hesper Coyle** “I’ve had students copy this passage for years. I never thought much about what it meant until today.”
+
+**Hesper Coyle** “It says, “If someone arrives from the shore beyond the red headland, ask who was holding the other end of the rope.””
+
+**Hesper Coyle** “Look what someone wrote in the margin. Sunspire.”
+
+**You** “How long has that been there?”
+
+**Hesper Coyle** “A long time. The page was repaired years ago, and the writing was already there.”
+
+**You** “Did you know I was coming?”
+
+**Hesper Coyle** “No. Until today, I thought this was an account of someone being rescued at sea.”
+
+**Odalys Brine** “We should talk to Tamsin. She was the one who threw the rope.”
+
+*Odalys sends for Tamsin. A little while later, Tamsin arrives with a coil of rope over her shoulder.*
+
+*Only if the introduction was missed.*
+
+**Tamsin** “I’m Tamsin. I was the one who threw you the rope. I don’t know if you heard me introduce myself over the wind.”
+
+*Both routes continue here.*
+
+**Tamsin** “What happened in here? Are you all right?”
+
+**You** “I think so. I broke the dummy, but I don’t remember much of it.”
+
+**Odalys Brine** “We were practising a simple query when [Name] started writing a much more complicated one. A moment later, the dummy came apart.”
+
+**Hesper Coyle** “Tamsin, could you tell me exactly what you did when you saw [Name]?”
+
+**Tamsin** “I was on watch. I saw someone in the water, so I climbed onto the rail and threw them a rope. Bram helped me pull them aboard.”
+
+**Hesper Coyle** “Had you used any SQL just before that?”
+
+**Tamsin** “I’d just tied a rope to the old ring at the front of the ship. There’s a short ceremony we do at the start of the night watch. I can show you exactly what I did.”
+
+**You** “Do you think that has something to do with how I got here?”
+
+**Hesper Coyle** “It might. I don’t know enough yet to give you an answer.”
+
+**You** “Who else knows what happened today?”
+
+**Odalys Brine** “Just the people in this room. I’d like to ask some of the other teachers about it, starting with Pell in Brackwater. Would you like me to leave your name out of the letters?”
+
+*Choose whether teachers may use your name.*
+
+**You** “You can tell them who I am.”
+
+**Odalys Brine** “All right. I’ll send them what I remember of the query and a copy of the passage Hesper found.”
+
+*Or*
+
+**You** “Please leave my name out of it.”
+
+**Odalys Brine** “Of course. I’ll ask about the query and the passage. Your name stays between us.”
+
+*Continue after either reply.*
+
+**You** “Can you teach me how to stop it from happening again?”
+
+**Hesper Coyle** “We can help you learn how the query works. We group the lessons by difficulty. Each level is called a Circle. You can start here and study with other teachers as you travel.”
+
+**You** “I want to understand the whole query. I don’t want to lose control like that again.”
+
+**Odalys Brine** “Then we’ll write down as much as we can remember. Take a copy with you and ask the other teachers about anything you don’t understand.”
+
+*Odalys puts a small block of straw on the floor.*
+
+**Odalys Brine** “Let’s try the same query you used to get the dates. Tip the block over, then stop it when it’s about halfway down.”
+
+*Tip the block, then stop it. Resume at the unfinished action.*
+
+**You** “I did it. I could feel the block starting to fall.”
+
+**Odalys Brine** “Good. Now take your fingers away.”
+
+*The block stays where you stopped it.*
+
+**You** “How will I know when I can trust myself to use SQL in a fight?”
+
+**Hesper Coyle** “You’ll need to practise against someone who can fight back. We hold tournaments here in Tallyport. When you’re ready, you can fight two of our students. If you beat them both, you’ll fight me.”
+
+**You** “What happens if I beat you?”
+
+**Odalys Brine** “You earn Hesper’s mark. That qualifies you for the tournament in Brackwater. You can take the ferry there and study with Pell even before you earn the mark.”
+
+**Hesper Coyle** “There’s a tournament in each of the eight towns. People travel from one monastery to the next, studying and competing along the way. We call it the pilgrimage. Would you like to try it?”
+
+**Tamsin** “And if you need anything, come down to the docks. We’ll be here for a while.”
+
+*Accepting the pilgrimage leaves tournament registration to the board.*
+
+**You** “I’d like to try the pilgrimage.”
+
+**Hesper Coyle** “Good. You can sign up at the tournament board for [next meeting]. You’re welcome to practise here in the meantime.”
+
+*Or*
+
+**You** “I’d like to think about it.”
+
+**Hesper Coyle** “That’s fine. Come and see me when you’ve made up your mind.”
+
+*If the player comes back after deferring, offer the choice again.*
+
+**Hesper Coyle** “The next tournament is [next meeting]. Have you decided whether you’d like to try the pilgrimage?”
 
 ## M-08 · Somebody to race
 
