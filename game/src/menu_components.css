@@ -2911,7 +2911,7 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
   min-block-size:44px; min-inline-size:78px; inline-size:78px; padding-inline:2px; font-size:14px;
 }
 #registered-menu [data-satchel]:has([data-menu-action="loot.more"]) .menu-ui-heading {
-  inset-inline-start:96px;
+  inset-inline:84px 46px;
 }
 /* Corpse satchel. The registered page keeps the controls and claim bindings. */
 #app > .menu-ui-host > .menu-ui-page[data-satchel] {

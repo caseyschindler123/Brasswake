@@ -33,6 +33,7 @@ async function run(ctx){
   const count=await items.count();
   assert.ok(count>1);
   await use(weapon);
+  await bag.locator('[aria-pressed="true"]').waitFor();
   assert.equal(await page.evaluate(id=>__bw.S.inv.some(i=>i.id===id),id),false);
   await checkpoint(ctx,'personal-satchel');
   // Fail just this transfer, not an unrelated clock tick.
@@ -48,6 +49,7 @@ async function run(ctx){
     };
   },{id,key:require('../continuity/data.cjs').key});
   await use(weapon);
+  await bag.getByText(/save could not be written/).waitFor();
   assert.deepEqual(await page.evaluate(id=>[!!window.pickupDenied,__bw.S.inv.some(i=>i.id===id),
     __bw.S.remains.profession.entries.filter(p=>p.item?.id===id).length],id),[true,false,1]);
   assert.equal(await items.count(),count);
@@ -63,6 +65,7 @@ async function run(ctx){
   for(let n=count-1;n>0;n--){
     await use(items.first());
     await use(items.first());
+    await page.waitForFunction(n=>document.querySelectorAll('[data-satchel] [data-menu-action="loot.take"]').length===n,n-1);
     assert.equal(await items.count(),n-1);
   }
   await bag.waitFor({state:'hidden'});
@@ -78,8 +81,10 @@ async function run(ctx){
   await bag.waitFor();
   await checkpoint(ctx,'large-satchel');
   await use(bag.getByRole('button',{name:'Next pile'}));
+  await items.nth(1).waitFor({state:'hidden'});
   assert.equal(await items.count(),1);
   await use(bag.getByRole('button',{name:'Next pile'}));
+  await items.nth(15).waitFor();
   assert.equal(await items.count(),16);
   if(ctx.profile==='desktop-chromium'){
     const at=await page.evaluate(()=>Scene.dungeonFoot());
