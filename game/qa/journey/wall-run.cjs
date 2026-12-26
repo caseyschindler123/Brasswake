@@ -47,17 +47,18 @@ async function run(ctx){
     await steer(0,-wall.sign);
     // Let the head-on input reach the solid edge and stay blocked across
     // frames. Turning early would miss the stuck-at-rest regression.
-    await page.waitForFunction(async w=>{
-      const gap=()=>w.sign*(Scene.dungeonFoot()[1]-w.y);
-      const at=gap();
-      if(at>Movement.radius+.06)return false;
-      for(let i=0;i<4;i++){
+    const contact=await page.evaluate(async w=>{
+      let previous,still=0;
+      const start=performance.now();
+      while(performance.now()-start<5000){
         await new Promise(resolve=>requestAnimationFrame(resolve));
-        if(Math.abs(at-gap())>1e-6)return false;
+        const point=Scene.dungeonFoot(),gap=w.sign*(point[1]-w.y);
+        still=gap<=Movement.radius+.06 && Math.abs(previous-gap)<1e-6 ? still+1 : 0;
+        if(still>=4)return point;
+        previous=gap;
       }
-      return true;
-    },wall,{timeout:5000});
-    const contact=await pos();
+      throw Error('Did not settle against the exterior, last gap '+previous);
+    },wall);
     await steer(1,-wall.sign);
     await page.waitForFunction(x=>Scene.dungeonFoot()[0]-x>1.35,contact[0],{timeout:4000});
     const along=await pos();
