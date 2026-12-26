@@ -51,6 +51,11 @@ test('Block stale evidence, unrelated edits, missing paths and claims buried in 
   assert.throws(()=>verify(record,before,'A shop now carries herbs.'+log),/Current rule/);
   verify(record,before,after+log+'\nPreviously '+before);
 });
+test('Check links in historical plans, fit records and instructions outside game/docs',()=>{
+  for(const source of ['game/docs/plans/old.md','game/docs/character-assets/measurements/fit.md','arttools/WHEN_ART_ARRIVES.md']){
+    assert.throws(()=>links(new Set([source]),()=>'[missing](gone.md)'),/gone.md/);
+  }
+});
 test('An existing guide cannot silently link to a removed page or heading',()=>{
   const source='game/docs/README.md';
   const pages=new Set([source,'game/docs/guide.md']);

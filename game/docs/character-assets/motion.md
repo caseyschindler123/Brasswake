@@ -767,6 +767,8 @@ Ambient dojo partners use the shared one-hand thrust and hit poses for an unarme
 
 ## Fishing rod cast and set
 
+Use the [current cast and earlier evidence](measurements/2026-12-08-fishing-cast-fit.md) to distinguish the pilot timing samples below from the [runtime clock](../../src/character_field.js). The combined December study covered all eight bearings. Accessory phase checks covered S, W, NW and E. Casey’s personal approvals cover only the recorded N, NE and S examples.
+
 ```json
 {
  "id": "motion/fishing-rod-cast",
@@ -787,10 +789,11 @@ Ambient dojo partners use the shared one-hand thrust and hit poses for an unarme
  "fits": ["measurements/2026-12-08-fishing-cast-fit.md"],
  "sources": ["views"],
  "review": [],
- "gap": "Casey requested dedicated painted casting movements and bearings. Start with an authored fitting pilot and record the exact contact and pose deltas per frame. The six-profile bearing audit and personal review are open."
+ "gap": "Keep the requested per-frame contact and pose deltas for each new fit. Exhaustive six-profile bearing coverage and broader personal approval are unverified."
 }
 ```
 
 ## Decision log
 
 - 2026-12-26. The [first strike](../plans/2026-12-26-first-strike.md) uses W34 grip and fall frames. Two trails convey the release at play size. This presentation does not certify a new finger pose.
+- 2026-12-26. Use the current cast clock for production and preserve the pilot samples with their original scope.

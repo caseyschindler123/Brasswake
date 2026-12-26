@@ -17,9 +17,9 @@ const gh=(...args)=>invoke('gh',[...args,'--repo',repo]);
 const state=()=>path.resolve(root,git('rev-parse','--git-common-dir'),'brasswake-delivery');
 const hold=()=>path.join(state(),'hold');
 const main=()=>git('ls-remote','origin','refs/heads/main').split(/\s/)[0];
-function checkSource(source){
+function checkSource(source,opening=false){
   assert(hex.test(source)&&source===git('rev-parse','HEAD'),'Expected exact current commit');
-  assert.equal(git('status','--porcelain'),'','Commit intended work or isolate it first');
+  assert.equal(git('status','--porcelain',...(opening?['-uno']:[])),'','Commit intended work or isolate it first');
   assert.match(git('remote','get-url','--push','origin'),/^(https:\/\/github\.com\/|git@github\.com:)caseyschindler123\/Brasswake(?:\.git)?$/i);
 }
 function unheld(){
@@ -44,21 +44,52 @@ function job(run){
 }
 async function mainCommand([action,...args]){
   const [sha,run,hash,...extra]=args;
+  if(action==='handoff'||action==='finish'){
+    const [key,id,tip,guide,summary]=args;
+    assert(args.length===5,action+' <project> <id> <tip> <game/docs/guide.md|unchanged> "<summary>"');
+    unheld();
+    const job=project(root,key);
+    const reference={guide,summary};
+    if(action==='handoff')return console.log(JSON.stringify(await job.handoff(id,tip,reference)));
+    const result=await job.finish(id,tip,reference,async()=>{
+      const head=git('rev-parse','refs/heads/main');
+      assert.equal(git('rev-parse','HEAD'),head,'Run from integrated local main');
+      assert.equal(git('status','--porcelain','-uno'),'','Tracked control changes');
+      const remote=main();
+      assert(hex.test(remote));
+      git('merge-base','--is-ancestor',remote,head);
+      const receipt=await live();
+      assert(hex.test(receipt.commit));
+      const docs=require('./docs.cjs');
+      assert.equal(docs.scope(receipt.commit,head).paths.length,0,'Game inputs changed. Require verified delivery');
+      docs.check(receipt.commit,head,false,console.error);
+      assert.equal(digest(await download('index.html')),receipt.htmlSha256,'Public HTML differs');
+      assert.deepEqual(await live(),receipt);
+      assert.equal(main(),remote);
+      unheld();
+      return {main:head,live:receipt.commit};
+    });
+    console.log(JSON.stringify(result,null,2));
+    if(result.outstanding)process.exitCode=2;
+    return;
+  }
   assert(!extra.length);
   if(action==='open'){
     const [key]=args;
     assert(args.length===1,'open <project>');
     unheld();
     const job=project(root,key);
-    const base=main();
-    checkSource(base);
-    return console.log(JSON.stringify(await job.open(base)));
+    const remote=main(),base=git('rev-parse','HEAD');
+    checkSource(base,true);
+    assert(hex.test(remote)&&remote===git('rev-parse','refs/remotes/origin/main'),'Refresh origin/main first');
+    if(base!==remote){
+      assert.equal(base,git('rev-parse','refs/heads/main'),'Expected local main');
+      git('merge-base','--is-ancestor',remote,base);
+      assert.equal(require('./docs.cjs').scope(remote,base).paths.length,0,'Resolve pending game changes first');
+    }
+    return console.log(JSON.stringify(await job.open(base,remote)));
   }
-  if(action==='handoff'){
-    const [key,id,tip]=args;
-    unheld();
-    return console.log(JSON.stringify(await project(root,key).handoff(id,tip)));
-  }
+
   if(action==='close'){
     const [source,delivery,key]=args;
     unheld();

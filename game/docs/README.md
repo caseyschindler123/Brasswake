@@ -2,6 +2,16 @@
 
 For development, start with the [repository instructions](../../AGENTS.md), then [Project Instructions](PROJECT_INSTRUCTIONS.md) and the [Coding Workflow](05_CODING_WORKFLOW.md). The references below own current rules. Use the [plans index](plans/README.md) for proposals and implementation evidence, and [Release History](RELEASE_HISTORY.md) for public versions, checks and limitations.
 
+## Which document to use
+
+| Question | Authoritative record |
+| --- | --- |
+| What is available to players now? | Match the [public receipt](https://caseyschindler123.github.io/Brasswake/release.json) to [release history](RELEASE_HISTORY.md). Use the matching source and the topic guides below. |
+| How should the next change work? | Start with the current guide, then read its dated decisions. A plan can explain intent or a rejected option. Check its delivery before treating it as a game rule. |
+| What can an artist reuse? | Start with the [character register](character-assets/README.md). Check the body, action, view, revision and exact scope of approval. |
+| Where does a new finding belong? | Update the owning guide and its decision log. Follow [completion and retirement](05_CODING_WORKFLOW.md#automatic-worktree-retirement). |
+| What changed during reconciliation? | See the [deployed-game comparison](plans/2026-12-26-reference-consolidation.md). |
+
 ## Current game references
 
 See the [story coverage register](STORY_COVERAGE.md) for the dialogue, physical action and teaching reviews. See the [original staging review](plans/2026-12-26-living-story.md), the [first strike](plans/2026-12-26-first-strike.md) and the [character template checks](character-assets/template-recovery.md).
@@ -33,9 +43,19 @@ See the [story coverage register](STORY_COVERAGE.md) for the dialogue, physical 
 - [Audio preparation](../../arttools/music/README.md) covers the soundtrack and effects catalog.
 - Use [Writing Style](04_WRITING_STYLE.md) for prose and menus, [examples](WRITING_EXAMPLES.md) for tone, [character personalities](CHARACTER_PERSONALITIES.md) for speakers and the [Story Bible](STORY_BIBLE.md) for continuity. [Story Coverage](STORY_COVERAGE.md) records dated editorial review scope. [The game writing guide](../STYLE.md) mirrors the writing master.
 
+## Development and verification
+
+- [Workflow](05_CODING_WORKFLOW.md) owns integration, release gates and retirement. [Player checks](BROWSER_DEVELOPMENT.md) owns local browser work. [Nightly](NIGHTLY.md) owns scheduled regression, trial evidence and storage.
+- [Pilgrimage](pilgrimage/README.md) separates authored material from implemented rules. [Story coverage](STORY_COVERAGE.md) records what was reviewed.
+- For world art, use the [housing](reference/housing-catalog-art-sources.md), [scenery](reference/town-catalog-scenery-sources.md), [roof deposits](reference/roof-deposit-art-sources.md) and [roof materials](reference/roof-material-art-sources.md) source records.
+
 ## Historical records
 
 - The [Seasons release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) shipped on December 22, 2026 UTC. The [project records](plans/README.md#seasons-world-travel-and-livelihoods) cover the world redesign, career and combat studies, and six equipped sprite corrections.
 - [Release History](RELEASE_HISTORY.md) records exact public evidence. The [plans index](plans/README.md) links related build records, superseded studies and tooling changes.
 - The [path playthrough audit](PATH_PLAYTHROUGH_AUDIT.md) preserves the pre-level, use-based skill campaigns and findings from its dated checkpoint. Use the [coding workflow](05_CODING_WORKFLOW.md) to choose current checks.
 - [Living world passes](../PLAN_LIVING_WORLD.md) and [art delivery passes](../../arttools/WHEN_ART_ARRIVES.md) preserve earlier tooling, experiments and visual provenance.
+
+## Decision log
+
+- 2026-12-26. Separate current rules, design intent, proof and workspace completion in the topic index. Keep dated investigations at stable paths.

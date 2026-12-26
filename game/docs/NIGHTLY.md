@@ -25,9 +25,11 @@ The local runner creates a private `brasswake-qa-v1` directory under the OS temp
 
 Sampling has no effect while the machine is off. Cleanup runs on next use. A PID collision conservatively preserves the directory. The collector never targets browser installations, personal folders, project worktrees, existing historical storage or save backups. Reuse locked tools. Remove project-created temporary worktrees after verified integration, with clean status, ownership and retained source confirmed. No per-test clones or per-run dependency caches.
 
-Use [automatic worktree retirement](05_CODING_WORKFLOW.md#automatic-worktree-retirement) at local release closure for newly registered temporary source trees. Keep QA scratch and required evidence separate.
+Use [automatic worktree retirement](05_CODING_WORKFLOW.md#automatic-worktree-retirement) for every registered source tree. Finish documentation or QA copies after integration and game copies after verified release closure. Keep QA scratch and required evidence separate.
 
 ## Decision log
+
+- 2026-12-26. Separate workspace completion from the QA scratch retention policy.
 
 - 2026-12-25. Planned worker safeguard. Keep temporary recordings under the worker's scratch directory. The worker checks its output directory during a run and before completion. It rejects unexpected files, directories and changes to screenshot sizes. Investigate the writer if this check fails. Preserve required diagnostics separately before the next cleanup. Historical evidence remains outside the collector.
 

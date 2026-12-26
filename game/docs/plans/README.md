@@ -2,6 +2,16 @@
 
 Each dated file records its own scope, status, and evidence. Use the status at the top of the relevant plan and the exact [release record](../RELEASE_HISTORY.md) for published behavior. Current rules are in the [documentation index](../README.md).
 
+## Reading a dated record
+
+For the latest verified controls and sleep changes see [playtest improvements](2026-12-26-playfeedback.md). For the review of current references, older work and workflow checks see [reference consolidation](2026-12-26-reference-consolidation.md). Current guidance takes precedence over instructions written for old workspaces. Keep measurements, rejected approaches and release evidence at their original paths.
+
+### Earlier investigations by subject
+
+- [World readability](2026-11-29-world-readability.md), [exam mastery](2026-12-01-exam-mastery.md) and [poker profiles](2026-12-10-poker-profile-audit.md)
+- [Boat clearance](2026-12-08-eightfold-boat-clearance.md), [fishing boat holds](2026-12-08-fishing-boat-holds.md) and [market study](../studies/2026-12-08-fishing-market.md)
+- Reid’s [art](2026-12-08-reid-art.md), [ecology](2026-12-08-reid-ecology.md) and [field guides](2026-12-08-reid-field-guides.md)
+
 ## Murderer System
 
 The [criminal encounters, town watches and bounty hunting plan](2026-12-25-murderer-system.md) records implementation, local checks and release status. The [gameplay guide](../02_GAMEPLAY.md#crime-and-bounties) covers the player controls and outcomes.

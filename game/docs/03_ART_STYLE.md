@@ -1,6 +1,6 @@
 # Brasswake: art style and art pipeline
 
-Last updated December 19, 2026. This guide owns image style, source preparation, packing and visual review. The [measured town method](TOWN_DESIGN.md) and [dungeon design](DUNGEON_DESIGN.md) own spatial rules. [Release history](RELEASE_HISTORY.md) records verified source identities and review limits.
+Last updated December 26, 2026. This guide owns image style, source preparation, packing and visual review. The [measured town method](TOWN_DESIGN.md) and [dungeon design](DUNGEON_DESIGN.md) own spatial rules. [Release history](RELEASE_HISTORY.md) records verified source identities and review limits.
 
 Use the [artwork review protocol](ART_REVIEW_PROTOCOL.md) for source, fit and play-scale evidence. The [verification workflow](05_CODING_WORKFLOW.md) distinguishes direct scene captures, ordinary movement and real audio or save checks. Choose coverage by the change and preserve the relevant physical entrance, grounded placement, and packed-art checks.
 
@@ -220,26 +220,10 @@ The 32 diagonal floors and 24 paired stair connections share the same projection
 | Pipeline and manifests | `arttools/` | Yes. |
 | Extracted ZIPs, sliced pieces, logs and local environments | ignored `work/` | No. |
 | Packed game art, fonts, music | `game/art/` | Yes. Fonts and `mu/` are left alone. |
-| Built site art | `game/dist/art/`, published by GitHub Pages | No build output in git; copied by `node build.js` and deployed from `main`. |
+| Built site art | `game/dist/art/`, published by GitHub Pages | The [build](../build.js) copies [eligible artwork](../character-package.cjs). Publish the verified package through the [release workflow](05_CODING_WORKFLOW.md#commit-ci-and-publication). |
 | Playable artifact preview | Published `art/**` at live build `1795364400-6a70` | Separate from the repo; publish only when requested. |
 
-From the repo root, run the pinned local Python environment:
-
-```powershell
-$rawArchive = '<path to the raw art archive>'
-work/.venv-live/Scripts/python.exe -I arttools/build_art.py $rawArchive
-```
-
-The entry point checks inputs and runs these stages in order:
-
-1. **Slice:** replay the active sheets from `art/sliced/manifest.json` into `work/sliced/`, preserving crop boxes, foot points, cells and per-piece cleanup. Backgrounds, ground textures, portraits and mountain ranges retain their existing whole-image handling. Supported new sheet IDs use detection.
-2. **UI:** UI01-04, UJ01-02, UK01-02 into `game/art/ui/`.
-3. **Main:** active slices into characters, creatures, props, backgrounds and icons, plus `game/src/artdata.js`. The later 64-creature extension consumes 32 MW/ML/MR/MP and fallen MWD/MLD/MRD/MPD sheets and extends the creature atlases in their original decode/re-encode order.
-4. **Dojo:** DS/DP/DH/DI/DJ sheets into `game/art/dj/`, portraits, prizes, story art, and `game/src/artdojo.js`.
-5. **Body:** 178 HW/HR/HA/HK/HP/HH/HF/HM/HX/HI sheets into `game/art/hb/`, equipment icons and `game/src/artbody.js`. Existing anchor, stride and hood-face processing stays in place.
-6. **Kit:** KT02, KT04-06, KF01 and KW01 into `game/art/kit/k1.webp` and `game/src/artkit.js`.
-
-Recursive discovery prefers current `kit/out` over archived/test copies, excludes references and replaced files, and freezes the selected paths. The original pass-12 archive documents the matching HW01 and HR01 sheets. The legacy entry point checks selected input hashes and font/music hashes. Newer material, creature, fitted-character and venue assets use their own replay tools. [Rebuild art](../../REBUILD_ART.md)
+Follow [Rebuild art](../../REBUILD_ART.md) for the pinned commands, raw sheet IDs, crop rules, output locations and hash checks. The legacy pass runs slice, UI, main atlases, dojo objects and rewards, base bodies and the interior kit. Preserve the original crop boxes, contact points and cleanup. DS01–37 remain required at preflight. DI01–08 and DJ01–02 are historical. For current human fits use [sprite production](character-assets/SPRITE_PRODUCTION.md#files-and-reproducibility). The [other packers](../../REBUILD_ART.md#replay-the-owning-packer-for-newer-art) handle later material, creatures and venues.
 
 **Baseline and validation:** use Pillow 12.0.0 and the versions in `arttools/requirements.txt`. `verify_art.py` lists exact matches, missing/extra files and hash differences. The accepted local output hashes and image dimensions live in `arttools/packed_manifest.json`; the old live manifest stays available for comparison. Require unchanged generated `art*.js`, dimensions consistent with original packer geometry, and a visual check of title, town, fight, bag, paper doll, dungeon, dojo and room at 390×720. The historical live hash reference contains no image bytes. Measure pixel differences only when the actual reference images are available. No raw image or generation setting is changed to settle an encoding difference.
 
@@ -369,6 +353,8 @@ Use the three leather covers in `art/profession-books/` as the actual guide cont
 The [source receipt](../../arttools/creature_sketches.json) identifies 18 built-in ImageGen sheets and crops for 226 individual studies. To rebuild, place sharp 0.34.5 on NODE_PATH and run `node arttools/creature_sketches.cjs <original-folder>` from the repository root. The original PNGs remain in the local generated image archive. [The packer](../../arttools/creature_sketches.cjs) checks their hashes and the journal roster before writing 432 px WebP files. Review the assembled studies at discovery and page sizes. Preserve the palette of each animal, including the two horse breeds.
 
 ## Decision log
+
+- 2026-12-26. Keep the legacy replay recipe in [Rebuild art](../../REBUILD_ART.md). Check the filtered release inventory separately from the source banks.
 
 - 2026-12-26. [Recorded outdoor sounds](plans/2026-12-26-dialogue-and-sound.md). Use the approved real recordings for water, doors and mounts. Keep the licensed sources and loop cuts reproducible.
 

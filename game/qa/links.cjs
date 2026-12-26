@@ -15,8 +15,7 @@ function anchors(text){
 function links(files,read){
   const errors=[],memo=new Map();
   for(const file of files){
-    if(!/^(?:README\.md|AGENTS\.md|game\/docs\/(?:pilgrimage\/|character-assets\/)?[^/]+\.md|\.agents\/skills\/[^/]+\/SKILL\.md)$/.test(file))continue;
-    if(/(?:RELEASE_HISTORY|PATH_PLAYTHROUGH_AUDIT|STORY_COVERAGE)\.md$/.test(file))continue;
+    if(!file.endsWith('.md'))continue;
     const md=read(file).replace(/^\x60\x60\x60[^]*?^\x60\x60\x60/gm,'').replace(/\x60[^\x60\n]+\x60/g,'');
     for(const m of md.matchAll(/\[[^\]\n]*\]\(([^()\s]+)\)/g)){
       if(/^([a-z]+:|\/\/)/i.test(m[1]))continue;

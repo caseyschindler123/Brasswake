@@ -4,6 +4,8 @@
 
 [Register and conventions](README.md) · [Current doll, clothing, grip and icon procedure](SPRITE_PRODUCTION.md#people-and-equipment)
 
+Use the [study checklist](W34_CHECKLIST.md) for the exact view and source behind each task. The [field renderer](../../src/character_field.js) shares base cuts for activities and fishing. Verify the final material, trim, headwear and grip on the [composed doll](../../src/character_portrait.js) and in motion. The [marked mantle](renderer-revisions.md) overrides the visible cloak. Keep the full habit concept separate.
+
 ## Hoe
 
 ```json
@@ -14,9 +16,9 @@
  "spec": {"runtimeId": "farm-hoe", "slot": "weapon", "attachment": "right", "actions": "Held stance and working the soil"},
  "requires": ["Inventory icon", "Frontal equipped fit", "Directional held fit", "Soil contact motion"],
  "fits": [],
- "sources": [],
+ "sources": ["w34Jobs"],
  "review": [],
- "gap": "Planned art. No matching packed icon, fitted prop, tool contact measure or approved visual revision."
+ "gap": "Study views 2157, 4309 and 6119–6122 cover the icon, grip and movement. Individual soil contact measurements and personal review remain unlinked."
 }
 ```
 
@@ -30,9 +32,9 @@
  "spec": {"runtimeId": "taming-crook", "slot": "weapon", "attachment": "right", "actions": "Held stance while offering food"},
  "requires": ["Inventory icon", "Frontal equipped fit", "Directional held fit"],
  "fits": [],
- "sources": [],
+ "sources": ["w34Jobs"],
  "review": [],
- "gap": "Planned art. No matching packed icon, fitted prop, grip measure or approved visual revision."
+ "gap": "Study views 2160, 4319 and 6127–6130 cover the icon, grip and movement. Individual grip measurements and personal review remain unlinked."
 }
 ```
 
@@ -5511,3 +5513,251 @@
  ]
 }
 ```
+
+## Wool cap
+
+```json
+{
+ "id": "gear/wool-cap",
+ "group": "gear",
+ "title": "Wool cap",
+ "spec": {
+  "hat": "wool",
+  "attachment": "skull",
+  "control": "Check the rim and hair exits against the matching bald head.",
+  "studyRevision": "bc96c05acb8cf53c"
+ },
+ "requires": ["doll", "turn", "walk", "run", "exits", "icon"],
+ "fits": [],
+ "sources": [
+  "w34Jobs"
+ ],
+ "review": [],
+ "gap": "Individual cap measurements and review links remain unrecorded here."
+}
+```
+
+## Death Robe
+
+```json
+{
+ "id": "gear/death-robe",
+ "group": "gear",
+ "title": "Death Robe",
+ "spec": {
+  "cloak": "mark",
+  "attachment": "shoulders",
+  "control": "Keep actual equipment and dye. Compare standing, seated, riding and water poses with and without the visible mark.",
+  "studyRevision": "211729688b7a637c"
+ },
+ "requires": ["doll", "turn", "walk", "run", "combat", "icon"],
+ "fits": [],
+ "sources": [
+  "w34Jobs"
+ ],
+ "review": [],
+ "gap": "See the checklist for reviewed examples. Additional mounts and physical-device review remain open."
+}
+```
+
+## Work shirt
+
+```json
+{
+ "id": "gear/ensemble-work",
+ "group": "gear",
+ "title": "Work shirt",
+ "spec": {
+  "fieldFamily": "tunic",
+  "control": "gear/armor-tunic",
+  "studyRevision": "db3cd65a105915e6"
+ },
+ "requires": ["doll", "turn", "walk", "run", "combat", "material", "icon"],
+ "fits": [],
+ "sources": [
+  "w34Jobs"
+ ],
+ "review": [],
+ "gap": "The base cut supplies a comparison. Individual measurements and review links for this design remain unrecorded here."
+}
+```
+
+## Courier clothes
+
+```json
+{
+ "id": "gear/ensemble-courier",
+ "group": "gear",
+ "title": "Courier clothes",
+ "spec": {
+  "fieldFamily": "tunic",
+  "control": "gear/armor-tunic",
+  "studyRevision": "272c73e3a79c4f36"
+ },
+ "requires": ["doll", "turn", "walk", "run", "combat", "material", "icon"],
+ "fits": [],
+ "sources": [
+  "w34Jobs"
+ ],
+ "review": [],
+ "gap": "The base cut supplies a comparison. Individual measurements and review links for this design remain unrecorded here."
+}
+```
+
+## Embroidered blue
+
+```json
+{
+ "id": "gear/ensemble-embroidered",
+ "group": "gear",
+ "title": "Embroidered blue",
+ "spec": {
+  "fieldFamily": "tunic",
+  "control": "gear/armor-tunic",
+  "studyRevision": "e3ab3644796f9d73"
+ },
+ "requires": ["doll", "turn", "walk", "run", "combat", "material", "icon"],
+ "fits": [],
+ "sources": [
+  "w34Jobs"
+ ],
+ "review": [],
+ "gap": "The base cut supplies a comparison. Individual measurements and review links for this design remain unrecorded here."
+}
+```
+
+## Studded leather
+
+```json
+{
+ "id": "gear/ensemble-studded",
+ "group": "gear",
+ "title": "Studded leather",
+ "spec": {
+  "fieldFamily": "leather",
+  "control": "gear/armor-leather",
+  "studyRevision": "1f3a5dd59d4ed23f"
+ },
+ "requires": ["doll", "turn", "walk", "run", "combat", "material", "icon"],
+ "fits": [],
+ "sources": [
+  "w34Jobs"
+ ],
+ "review": [],
+ "gap": "The base cut supplies a comparison. Individual measurements and review links for this design remain unrecorded here."
+}
+```
+
+## Sunburst plate
+
+```json
+{
+ "id": "gear/ensemble-sunburst",
+ "group": "gear",
+ "title": "Sunburst plate",
+ "spec": {
+  "fieldFamily": "plate",
+  "control": "gear/armor-plate",
+  "studyRevision": "b2c4f68003208658"
+ },
+ "requires": ["doll", "turn", "walk", "run", "combat", "material", "icon"],
+ "fits": [],
+ "sources": [
+  "w34Jobs"
+ ],
+ "review": [],
+ "gap": "The base cut supplies a comparison. Individual measurements and review links for this design remain unrecorded here."
+}
+```
+
+## Gothic plate
+
+```json
+{
+ "id": "gear/ensemble-gothic",
+ "group": "gear",
+ "title": "Gothic plate",
+ "spec": {
+  "fieldFamily": "plate",
+  "control": "gear/armor-plate",
+  "studyRevision": "3fbcfa6bd8f23056"
+ },
+ "requires": ["doll", "turn", "walk", "run", "combat", "material", "icon"],
+ "fits": [],
+ "sources": [
+  "w34Jobs"
+ ],
+ "review": [],
+ "gap": "The base cut supplies a comparison. Individual measurements and review links for this design remain unrecorded here."
+}
+```
+
+## Milanese plate
+
+```json
+{
+ "id": "gear/ensemble-milanese",
+ "group": "gear",
+ "title": "Milanese plate",
+ "spec": {
+  "fieldFamily": "plate",
+  "control": "gear/armor-plate",
+  "studyRevision": "a28e18b8780d96ab"
+ },
+ "requires": ["doll", "turn", "walk", "run", "combat", "material", "icon"],
+ "fits": [],
+ "sources": [
+  "w34Jobs"
+ ],
+ "review": [],
+ "gap": "The base cut supplies a comparison. Individual measurements and review links for this design remain unrecorded here."
+}
+```
+
+## Robe with hood up
+
+```json
+{
+ "id": "gear/ensemble-raised-hood",
+ "group": "gear",
+ "title": "Robe with hood up",
+ "spec": {
+  "fieldFamily": "robe",
+  "control": "gear/armor-robe",
+  "studyRevision": "1323ecf2643005c1"
+ },
+ "requires": ["doll", "turn", "walk", "run", "combat", "material", "icon"],
+ "fits": [],
+ "sources": [
+  "w34Jobs"
+ ],
+ "review": [],
+ "gap": "The base cut supplies a comparison. Individual measurements and review links for this design remain unrecorded here."
+}
+```
+
+## Death Robe · full habit concept
+
+```json
+{
+ "id": "gear/ensemble-death",
+ "group": "gear",
+ "title": "Death Robe · full habit concept",
+ "spec": {
+  "fieldFamily": "robe",
+  "control": "gear/armor-robe",
+  "studyRevision": "622a3ed192d80ee4"
+ },
+ "requires": ["doll", "turn", "walk", "run", "combat", "material", "icon"],
+ "fits": [],
+ "sources": [
+  "w34Jobs"
+ ],
+ "review": [],
+ "gap": "The base cut supplies a comparison. Individual measurements and review links for this design remain unrecorded here."
+}
+```
+
+## Decision log
+
+- 2026-12-26. Match the wool cap, mantle and nine outfit studies to their bank IDs. Retain the distinct hoe and crook studies and their outstanding evidence needs.

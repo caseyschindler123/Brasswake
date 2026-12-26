@@ -38,10 +38,64 @@ function setup(t){
     fs.writeFileSync(file,'delivered');
     git(w.path,'commit','-qam','feature');
     const tip=git(w.path,'rev-parse','HEAD');
-    return {...w,file,tip,release:()=>job.handoff(w.id,tip),proof:()=>({source:tip,main:tip,delivery:'1'})};
+    const note={guide:'unchanged',summary:'Restores an existing documented rule'};
+    return {...w,file,tip,release:()=>job.handoff(w.id,tip,note),proof:()=>({source:tip,main:tip,delivery:'1'})};
   }
   return {root,base,key,job,ledger,start};
 }
+test('Lasting documentation must be tracked in the exact tip, or explain why existing guidance stands',async t=>{
+  const {start,job}=setup(t);
+  const w=await start();
+  for(const evidence of [undefined,{}, {guide:'unchanged',summary:'todo'},
+    {guide:'../README.md',summary:'Escape into the parent checkout'},
+    {guide:'game/docs/absent.md',summary:'A file that does not exist'},
+    {guide:'game/docs/plans/draft.md',summary:'A proposal alone cannot own current guidance'}]){
+    await assert.rejects(job.handoff(w.id,w.tip,evidence),/reference|summary/i);
+  }
+  assert(fs.existsSync(w.file));
+});
+
+test('Finishing integrated documentation retires only that ID, without a game delivery',async t=>{
+  const {root,base,job,ledger}=setup(t);
+  const w=await job.open(base),other=await job.open(base);
+  const note={guide:'game/docs/guide.md',summary:'Explain how to check the map legend'};
+  fs.mkdirSync(path.join(w.path,'game','docs'),{recursive:true});
+  fs.writeFileSync(path.join(w.path,note.guide),'# Map\nUse the legend.\n');
+  git(w.path,'add',note.guide);
+  git(w.path,'commit','-qm','guide');
+  const tip=git(w.path,'rev-parse','HEAD');
+  const close=()=>job.finish(w.id,tip,note,async()=>({main:tip,live:base}));
+  await assert.rejects(close());
+  assert(fs.existsSync(w.path));
+  git(root,'merge','--ff-only',tip);
+  await assert.rejects(job.finish(w.id,tip,note,async()=>({main:base,live:base})));
+  await assert.rejects(job.finish(w.id,tip,note,async()=>{throw Error('verification failed');}),/verification failed/);
+  fs.writeFileSync(path.join(w.path,'keep'),'private');
+  await assert.rejects(close(),/Dirty/);
+  assert(fs.existsSync(w.path));
+  fs.unlinkSync(path.join(w.path,'keep'));
+  const result=await close();
+  assert(!result.outstanding);
+  assert(!fs.existsSync(w.path)&&fs.existsSync(other.path));
+  assert.equal(git(root,'rev-parse',w.branch),tip);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(ledger,w.id+'.retired'))).reference,note);
+  assert.equal((await close()).results[0].status,'already retired');
+});
+
+test('A game change cannot use the documentation and tooling shortcut',async t=>{
+  const {root,base,job}=setup(t);
+  const w=await job.open(base);
+  fs.mkdirSync(path.join(w.path,'game','src'),{recursive:true});
+  fs.writeFileSync(path.join(w.path,'game','src','file.js'),'newGame()');
+  git(w.path,'add','game/src/file.js');
+  git(w.path,'commit','-qm','game');
+  const tip=git(w.path,'rev-parse','HEAD');
+  git(root,'merge','--ff-only',tip);
+  await assert.rejects(job.finish(w.id,tip,{guide:'unchanged',summary:'No new instructions required'},
+    async()=>({main:tip,live:base})),/delivery/);
+  assert(fs.existsSync(w.path));
+});
+
 test('Delivery proof binds public receipt, exact run, all profiles, live bytes and current closure record',()=>{
   const source='a'.repeat(40);
   const html='game';
@@ -191,9 +245,11 @@ test('A competing operation, a deployment hold or interrupted removal cannot del
 
 test('Local release CLI closes a recorded delivery and reports held work without contacting GitHub',async t=>{
   const {root,base}=setup(t);
-  const qa=path.join(root,'work','controller','game','qa');
+  // Use a repository-root control so Git resolves the same document paths as production.
+  const qa=path.join(root,'game','qa');
+  fs.appendFileSync(path.join(root,'.git','info','exclude'),'\n/game/qa/\n');
   fs.mkdirSync(qa,{recursive:true});
-  for(const name of ['release','package','worktrees','proof','browser','storage','site']){
+  for(const name of ['release','package','worktrees','proof','browser','storage','site','docs','links']){
     fs.copyFileSync(path.join(__dirname,'..',name+'.cjs'),path.join(qa,name+'.cjs'));
   }
   const stub=path.join(qa,'local.cjs');
@@ -221,12 +277,25 @@ test('Local release CLI closes a recorded delivery and reports held work without
     assert([0,2].includes(result.status),result.stderr);
     return {code:result.status,output:JSON.parse(result.stdout)};
   }
+  const local=invoke('open','notes').output;
+  const folder=path.join(local.path,'game','docs');
+  fs.mkdirSync(folder,{recursive:true});
+  fs.writeFileSync(path.join(folder,'guide.md'),'# Guide\nThe reference is in main.\n');
+  git(local.path,'add','game/docs/guide.md');
+  git(local.path,'commit','-qm','record durable note');
+  const integrated=git(local.path,'rev-parse','HEAD');
+  git(root,'merge','--ff-only',integrated);
+  env.TIP=base;
+  const finished=invoke('finish','notes',local.id,integrated,'game/docs/guide.md','Record the durable reference in main');
+  assert.equal(finished.output.results[0].status,'retired');
+  assert(!fs.existsSync(local.path));
   const first=invoke('open','demo').output;
+  assert.equal(first.base,integrated);
   const second=invoke('open','demo').output;
   fs.writeFileSync(path.join(first.path,'src','file'),'ship');
   git(first.path,'commit','-qam','implement');
   env.TIP=git(first.path,'rev-parse','HEAD');
-  invoke('handoff','demo',first.id,env.TIP);
+  invoke('handoff','demo',first.id,env.TIP,'unchanged','Existing guide already covers this restoration');
   git(root,'merge','--ff-only',env.TIP);
   fs.mkdirSync(path.join(root,'game','docs'),{recursive:true});
   fs.writeFileSync(path.join(root,'game','docs','RELEASE_HISTORY.md'),

@@ -1,5 +1,13 @@
 # Split-cane fishing rod native fit
 
+## Current cast and earlier evidence
+
+Follow the [sprite handbook](../SPRITE_PRODUCTION.md#gait-riding-and-water) and [CharacterField](../../../src/character_field.js). The renderer uses eight keys per body and source bearing. S, SE, E, NE and N supply the painted views. NW, W and SW reflect their counterparts. Check the right palm, both supports and the independently interpolated rod axis. The shirt uses the tunic source and Knight uses plate. The animation clock normalizes retrieval to the actual outcome and duration. Keep gameplay timing in [FishingCast](../../../src/fishing_cast.js).
+
+The December 8 pilot timings and review states below describe successive versions. See the [combined production fit](#combined-production-fit) for the later eight bearings and [carry audit](#exact-source-native-carry-audit) for travel. Only the recorded north, northeast and south examples received Casey’s personal approval. The [package filter](../../../character-package.cjs) excludes the older rod pilot and fishing action directories.
+
+## Original pilot
+
 The local pilot uses the painted 543 × 66 transparent split-cane rod. The grip center is (87, 19) and the top guide is (539, 12) in the source raster. The scene scales the grip-to-guide axis between the actor's painted palm and the projected rod tip. It bends the source in narrow bands to preserve the wrapped handle, shaft grain and reel. The projected fishing line begins at that same guide and ends at the selected water-cell center.
 
 The directional cast uses the equipped figure's existing painted outfit bank. The crop carries the visible palm sockets from the authored frame. The renderer clips a small patch of the actual hand back over the painted grip and draws a near skiff gunwale over the lower body. The skiff's casting clearance uses the same heading, center, mooring offset and scale as the painted hull.
@@ -42,6 +50,12 @@ Casey approved the painted upright robed shore motion as the reference. The twel
 The combined fit uses one twelve-pose clock for both bodies, six outfits and eight bearings. Each bearing has its own right-hand fit. The fishing registry publishes Cast, Hook and Reel keys through the existing painted outfit compositor. Idle uses the same motion reference. The standard compositor retains equipped hair, skin, headwear, gloves, footwear and cloaks. The active outfit loads its eight bearing atlases at character entry. Viewing a different armor in the bag also starts loading its fishing fit when the rod is equipped.
 
 The private four-bearing review uses manifest SHA-256 `f0aaacf40dc0240a683aafc14058494a56b5c4212bb8fcfa0e97e96f30fea99f`. It contains 48 body and outfit fits for south, west, northwest and east. The joint private package checks 96 fits, 288 action keys and all existing combat action keys. The art remains private while the scoped reviews are open.
+
+### Four-bearing study retained for fitting history
+
+The [integration record](../../plans/2026-12-08-combined-release-integration.md) supersedes the open review above. Casey returned the 288-action set because the stroke looked like combat and idle lacked the rod. The local four-bearing notes (T337, base `24af3e0f`, `2026-12-08-fishing-four-bearing-private-fit.md`) identify combined revision `37963cacd848072a4d55a5b64b037cebf58e28bf26456e1c27bf83ecbae98ab1` and 864-image matrix `16fae4c2a4c1cca87a9c377caf5b080248b08e116a6d94be6f42246826fe8c8e`. Keep those references separate from the later accepted production fit.
+
+For comparison, order the source and target boot contacts independently by screen X. Keep each anatomical label attached. Reverse the input order and check the colors still land on the intended boots. Inspect disconnected donor paint and southwest shoulder and crown overshoot. Use the idle figure facing the same way for the robe skirt and boots. Check the leather pigment against that same bearing after repair.
 
 ## December 8 northeast lead-step reference
 
@@ -90,3 +104,7 @@ All 192 native movement crops on six contact sheets were opened, along with indi
 The original normal-speed phone recording lasts 7 minutes 4.04 seconds at 390 × 720 and 25 fps. Its SHA-256 is `835765f0cc7a49b1374b9910e7f89d97bc7ad2cce04c95d684faa166842a92fb`. The motion receipt SHA-256 is `1010c0616b0c777e907b89ea048dc38b178105a01d657de87fcf32b65bddc8cc` and desktop receipt SHA-256 is `4d32a27661c9b9e93916f529739f62de54f7239e0aa50c2da021228f534fa5a5`. Ignored local evidence is retained under `work/rod-motion-audit/` with `findings.md` and `proof-hashes.json`.
 
 These seeded equipment and interaction checks establish standard-body motion and ownership coverage. They leave accessory, hairstyle, dye, skin and body-width combinations outside the exhaustive matrix. Physical-phone performance and manual inspection of every recorded frame remain unverified. Casey’s earlier personal approvals remain limited to their recorded examples. The earlier composed stills, packed palm checks and cast-art evidence remain separate.
+
+## Decision log
+
+- 2026-12-26. Separate the returned four-bearing study from the later production and travel evidence. Keep the original clips and approval limits.

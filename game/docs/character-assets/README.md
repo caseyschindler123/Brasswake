@@ -15,6 +15,8 @@ Use this register before drawing a person, wearable, action or mount. The handbo
 
 ### Still Hand Circle masters
 
+The names below identify the robe fittings in the [roster](../../src/character_roster.js). For current monastery lessons use the [campaign teacher list and eligibility checks](../../src/pilgrimage_campaign.js). The first region includes Odalys and Hesper. Use the actual speaker and encounter when selecting a portrait.
+
 The Still Hand fitting assigns the existing [Travelling Robe](gear.md#travelling-robe) fit to Odalys Brine, Ilse Fenn, Maud Tallow, Tobin Ash, Brannoch Reeve, Nym Sable, Maren Holt and Bryn Okoro. Their named body profiles, hairstyles, skin tones and cloth palettes carry over. The independent dojo masters retain their existing outfits. Published named portraits remain in their original records. Check the actual speaker and field combination before extending its review scope.
 
 ## Which fit to use
@@ -24,6 +26,7 @@ The Still Hand fitting assigns the existing [Travelling Robe](gear.md#travelling
 | Actor and head | [Identity](../../src/character_identity.js) resolves the underlying look, files, correction and bearing. Use the [roster](../../src/character_roster.js) for named overrides. Compare a bald control with the occupied hairline and exposed skin. |
 | Frontal paper doll | [Portrait](../../src/character_portrait.js) owns the W23 palm and W26 clothing transforms, outfit offsets, foreground fingers, shield strap and inventory crop. Use [the item procedure](SPRITE_PRODUCTION.md#people-and-equipment). |
 | Field, armed and casting | [CharacterField](../../src/character_field.js) selects the actual pose. Use [the equipped measurements](measurements/equipped-field-poses.md) and [the armed template](../../tools/character-armed/runtime.js) for both hands and layer order. Check the [town camera](../TOWN_DESIGN.md) before judging a bearing. |
+| Fishing | Use the [current keys and axis](SPRITE_PRODUCTION.md#gait-riding-and-water) and [dated study record](measurements/2026-12-08-fishing-cast-fit.md). Separate cast, carry and accessory proofs. |
 | Horse or bareback rider | [Mounted field fit](measurements/mounted-field-fit.md) gives the scale, heading origins, shoe intervals and cold-load rules. |
 | Wading, swimming or rescue | [Water fit](measurements/playable-swim-fit.md) gives the immersion plane and playable stroke. The rescue keeps its own registration and timing. |
 | Monsters and other animals | [Creature animation](../CREATURE_ANIMATION.md) owns family-specific sources, frame counts, anchors, packers and checks. For a rideable animal also use the mounted field fit. |
@@ -41,5 +44,7 @@ Each section contains one JSON object per fenced block. The stable `id`, `group`
 When changing a gameplay catalog or adding art, compare its affected IDs against this directory. Check that each applicable ID resolves to one entry, aliases resolve to the same design, required views are represented or marked open, linked files exist, and every review link resolves to the intended item and revision. Historical records keep their IDs when a source is superseded.
 
 ## Decision log
+
+- 2026-12-26. Resolve the displayed cut, garment and action through the [renderer](renderer-revisions.md). Keep study revisions, item measurements and personal approvals separate. The [hair](hair.md) and [wardrobe](gear.md) records include designs outside character creation.
 
 - 2026-12-26. [Check template recovery](template-recovery.md) from both the game checkout and the private source material before retiring a working copy that might contain the last usable art inputs. Preserve the original review evidence independently.

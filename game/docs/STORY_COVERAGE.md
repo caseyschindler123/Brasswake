@@ -1,6 +1,6 @@
 # Story coverage register
 
-Source reviews recorded 2026-11-22 and 2026-11-23; the boat-intro/writing release was verified on 2026-11-24 UTC. The source is authoritative. See `STORY_BIBLE.md` for chronology, knowledge, and promised payoffs. This register distinguishes source review, execution of the SQL, and observation of a player path. A source review is not a browser playthrough.
+Start with the [playable scene map](pilgrimage/README.md#checking-a-playable-scene), [story bible](STORY_BIBLE.md) and [Pilgrimage coverage](#pilgrimage-coverage). The December 25–26 reviews cover the adaptation. Source review, SQL execution and an observed player journey establish different facts.
 
 Use [05_CODING_WORKFLOW.md](05_CODING_WORKFLOW.md) for current gates and scope-based criteria, with implementation tracked in the testing plan. A wording edit does not by itself require a complete profession journey; changed teaching, branch/checkpoint or progression behavior needs its affected checks under the current gate. Direct Dev setup does not prove an earned first-day path. Historical case counts and observations in this register describe the original releases and are not instructions to rerun every case for every edit.
 
@@ -31,6 +31,10 @@ Read the assembled dialogue too. A statement in the manuscript may be absent fro
 The [staging inventory](plans/2026-12-26-pilgrimage-staging.md) maps the ship, landing, campaign, return and supporting visits to their physical cues. [Performance rules](../qa/rules/performance.test.cjs) sample authored positions, skip, reduced motion and restoration. The [monastery journey](../qa/journey/performance.cjs) checks one synthetic service visit, the committed result and a return. See the [verified release](RELEASE_HISTORY.md#living-story-and-named-encounters) for browser evidence and limits.
 
 The [private manuscript index](pilgrimage/README.md) and [integration checklist](plans/pilgrimage/READINESS.md) cover the [verified release](RELEASE_HISTORY.md#pilgrimage). The [rules](../qa/rules/pilgrimage.test.cjs) distinguish the main character from all four visitors at every monastery. They cover a saved lesson, competition eligibility, household discoveries and refused writes. The [household journey](../qa/journey/household.cjs) opens a supporting character from a synthetic save. These checks do not certify every line, accessibility path or a complete human playthrough. The entries below record earlier releases.
+
+## Historical coverage
+
+The following sections retain earlier releases, including the November 22–23 source review and November 24 boat introduction. Interpret controls, speaker roles and story assumptions at the recorded revision.
 
 ## Eightfold conversation presentation
 

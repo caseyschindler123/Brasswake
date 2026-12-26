@@ -4,6 +4,8 @@ The [December 26 game](https://github.com/caseyschindler123/Brasswake/commit/1c6
 
 The [next release](../RELEASE_HISTORY.md#living-story-and-named-encounters) at `71a31377` kept all eight files identical. All fourteen input checks match the earlier lock with the three recorded revisions. Its 48 [named portraits](person.md#named-murderer-portraits) are separate from the field paintings.
 
+The [playtest release](../RELEASE_HISTORY.md#playtest-improvements-and-adjustable-sleep) at `f5df5675` retains the same character renderer sources and packed character art as `71a31377`. This source comparison adds no visual approval.
+
 For these releases, compare the raw Git blob bytes of each file below to its SHA-256. Use the earlier lock for the other five files. Recheck each occurrence of a shared input. Preserve both records. If a later revision differs, identify the change and test its actual poses before recording a new reference.
 
 | File | SHA-256 at 1c65a254 |

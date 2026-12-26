@@ -6,6 +6,8 @@ Use [CharacterIdentity](../../src/character_identity.js) to select the cut and b
 
 [Register and conventions](README.md)
 
+[Character creation](../../src/painted_two_body.js) offers Shoulder-length, Gathered, Short and Shaggy for men and Ponytail, Long and Low braid for women. Shoulder-length and Long use loose hair. Ponytail uses gathered hair. Bald heads provide the matching controls. The [roster](../../src/character_roster.js) can also call other painted cuts, including dark shaggy hair on Lune Farrow and Sorrel Ashby. See the [study views](W34_CHECKLIST.md) by stable ID. Compare each cut against its own skull in the doll and five source bearings before checking reflected views.
+
 ## man-standard · loose
 
 [hair-man-standard-loose](measurements/hair-man-standard-loose.md) · [buzz-roots](measurements/buzz-roots.md)
@@ -1198,3 +1200,163 @@ Use [CharacterIdentity](../../src/character_identity.js) to select the cut and b
  ]
 }
 ```
+
+## woman-standard · short
+
+```json
+{
+ "id": "hair/woman-standard-short",
+ "group": "hair",
+ "title": "woman-standard · short",
+ "spec": {
+  "profile": "body/woman-standard",
+  "style": "short",
+  "states": [
+   "Free",
+   "Compressed under headwear"
+  ],
+  "studyRevision": "82954291c3776834"
+ },
+ "requires": ["doll", "turn", "walk", "run", "compressed"],
+ "fits": [],
+ "sources": [
+  "w34Jobs"
+ ],
+ "review": [],
+ "gap": "Individual landmark measurements and review links for this cut remain unrecorded here."
+}
+```
+
+## woman-standard · shaggy
+
+```json
+{
+ "id": "hair/woman-standard-shaggy",
+ "group": "hair",
+ "title": "woman-standard · shaggy",
+ "spec": {
+  "profile": "body/woman-standard",
+  "style": "shaggy",
+  "states": [
+   "Free",
+   "Compressed under headwear"
+  ],
+  "studyRevision": "0b9c11163425329a"
+ },
+ "requires": ["doll", "turn", "walk", "run", "compressed"],
+ "fits": [],
+ "sources": [
+  "w34Jobs"
+ ],
+ "review": [],
+ "gap": "Individual landmark measurements and review links for this cut remain unrecorded here."
+}
+```
+
+## woman-dark · short
+
+```json
+{
+ "id": "hair/woman-dark-short",
+ "group": "hair",
+ "title": "woman-dark · short",
+ "spec": {
+  "profile": "body/woman-dark",
+  "style": "short",
+  "states": [
+   "Free",
+   "Compressed under headwear"
+  ],
+  "studyRevision": "a019183c2c116495"
+ },
+ "requires": ["doll", "turn", "walk", "run", "compressed"],
+ "fits": [],
+ "sources": [
+  "w34Jobs"
+ ],
+ "review": [],
+ "gap": "Individual landmark measurements and review links for this cut remain unrecorded here."
+}
+```
+
+## woman-dark · shaggy
+
+```json
+{
+ "id": "hair/woman-dark-shaggy",
+ "group": "hair",
+ "title": "woman-dark · shaggy",
+ "spec": {
+  "profile": "body/woman-dark",
+  "style": "shaggy",
+  "states": [
+   "Free",
+   "Compressed under headwear"
+  ],
+  "studyRevision": "1d944f1da309e7f6"
+ },
+ "requires": ["doll", "turn", "walk", "run", "compressed"],
+ "fits": [],
+ "sources": [
+  "w34Jobs"
+ ],
+ "review": [],
+ "gap": "Individual landmark measurements and review links for this cut remain unrecorded here."
+}
+```
+
+## woman-light · short
+
+```json
+{
+ "id": "hair/woman-light-short",
+ "group": "hair",
+ "title": "woman-light · short",
+ "spec": {
+  "profile": "body/woman-light",
+  "style": "short",
+  "states": [
+   "Free",
+   "Compressed under headwear"
+  ],
+  "studyRevision": "510e560a72e5bfa8"
+ },
+ "requires": ["doll", "turn", "walk", "run", "compressed"],
+ "fits": [],
+ "sources": [
+  "w34Jobs"
+ ],
+ "review": [],
+ "gap": "Individual landmark measurements and review links for this cut remain unrecorded here."
+}
+```
+
+## woman-light · shaggy
+
+```json
+{
+ "id": "hair/woman-light-shaggy",
+ "group": "hair",
+ "title": "woman-light · shaggy",
+ "spec": {
+  "profile": "body/woman-light",
+  "style": "shaggy",
+  "states": [
+   "Free",
+   "Compressed under headwear"
+  ],
+  "studyRevision": "68564f12890f0ac7"
+ },
+ "requires": ["doll", "turn", "walk", "run", "compressed"],
+ "fits": [],
+ "sources": [
+  "w34Jobs"
+ ],
+ "review": [],
+ "gap": "Individual landmark measurements and review links for this cut remain unrecorded here."
+}
+```
+
+## Decision log
+
+- 2026-12-26. Record the six additional short and shaggy studies separately from the selectable hairstyles. Keep their study IDs independent of personal review.

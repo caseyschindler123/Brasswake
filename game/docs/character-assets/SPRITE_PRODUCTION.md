@@ -37,6 +37,8 @@ For a new painting, open the appropriate private packet below. Pair the accepted
 
 ## People and equipment
 
+Use the [registered equipment controls](measurements/registered-equipment-controls.md) for pupil scale, cap and hood clearances, strand reconstruction, shoulder overlap and the measured front run. Recheck the exact wearer before extending a fit.
+
 **New named character.** Start with [person](person.md), [role](role.md) and [cast](cast.md). Match the authored illustration first. Resolve the body, complexion, hair, visible age, job, clothing, equipment and regional defaults in [the roster](../../src/character_roster.js) and [identity resolver](../../src/character_identity.js). Keep named overrides ahead of town variation. Compare the actual speaking portrait and town actor. A new face needs a whole head and neck on the common skull for its body. Recheck the exposed chest, arms, hands and fingers under the item. Never paste a new face onto an old skull.
 
 **New hair or hat.** Start with `body/woman-standard` or the matching [profile](body.md), then [hair](hair.md) and `gear/head-0`. Author the frontal doll separately from elevated S, SE, E, NE and N. Inspect SW, W and NW after reflection. Register crown, center line, brow, temples, ears, jaw and nape. Fit headwear to the skull with slight clearance. Compress enclosed hair and preserve only plausible exits at temples, nape or fastening. Open bands follow free hair. For the circlet, wrap a front and rear strip around the skull. Track the stone at the brow and clasp at the nape. For a laurel, join two halves at the temples. Keep a hat’s brim anchored independently of hair volume and turn the peak toward the nape. Check frontal width, top-down pitch, sideburns, rear volume and the neckline on both bodies.
@@ -116,3 +118,7 @@ The private study folder named `in-progress` contains the production source. Kee
 - From the repository root run `node --test game/qa/rules/graphics.test.cjs` in a full checkout. Use the [fit records](README.md) to check the actual pose. Use the [verification procedure](../05_CODING_WORKFLOW.md#scope-based-criteria) for the affected consumers. Check inventory art and the [packed artwork](../../../arttools/check_packed_art.js) when images change.
 - Build and inspect the real consumer with [the review protocol](../ART_REVIEW_PROTOCOL.md). Compare phone 390 × 720, landscape 844 × 390 and desktop at equal zoom. Open the images, inspect a full-speed loop and step through contacts. Verify daylight, darkness, weather, first load, cache reuse and equipment swaps as applicable.
 - Record ID, source and output hashes, prompt receipt, body, outfit, view, heading, one-based frame, limitations and reviewer decision. Update the same subject record. Link publication once through [release history](../RELEASE_HISTORY.md). Keep pending physical-device evidence explicit.
+
+## Decision log
+
+- 2026-12-26. Consolidated the November equipment fitting measurements in [one control record](measurements/registered-equipment-controls.md). Measurements stay bound to their source poses.

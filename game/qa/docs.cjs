@@ -92,7 +92,7 @@ function validate(scope,record,read){
   assert(!uncovered.size,'Unreviewed game files: '+[...uncovered].join(', '));
 }
 
-function check(base,head='HEAD',draft=false){
+function check(base,head='HEAD',draft=false,report=console.log){
   assert(/^[0-9a-f]{40}$/.test(base),'Expected the live commit');
   const start=Date.now();
   const diff=scope(base,head);
@@ -106,7 +106,7 @@ function check(base,head='HEAD',draft=false){
   const prior=tree(base);
   // One batch avoids starting a process for every linked page on Windows.
   const cache=new Map();
-  const docs=[...files].filter(f=>/^(?:AGENTS\.md|README\.md|game\/STYLE\.md|game\/docs\/.*\.md|\.agents\/skills\/.*\.md)$/.test(f));
+  const docs=[...files].filter(f=>f.endsWith('.md'));
   const batch=execFileSync('git',['cat-file','--batch'],{cwd:root,maxBuffer:64*1024*1024,
     input:docs.map(f=>head+':'+f+'\n').join('')});
   let pos=0;
@@ -130,7 +130,7 @@ function check(base,head='HEAD',draft=false){
   }
   assert.equal(read('game/STYLE.md'),read(dir+'04_WRITING_STYLE.md'),'Keep the writing guide and game/STYLE.md identical');
   links(files,read);
-  console.log('Documentation checked',diff.paths.length,'input paths in',Date.now()-start,'ms');
+  report('Documentation checked',docs.length,'Markdown files and',diff.paths.length,'input paths in',Date.now()-start,'ms');
 }
 module.exports={check,sections,scope,validate,links};
 if(require.main===module)(async()=>{

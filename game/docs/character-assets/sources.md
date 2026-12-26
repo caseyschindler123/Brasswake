@@ -6,6 +6,10 @@ Hashes identify the imported reference revision. Runtime catalogs own equippabil
 
 ```json
 {
+ "w34Jobs": {
+  "source": "game/docs/character-assets/character-bank.json · jobs and sourceDecisions by stable ID. W34_CHECKLIST.md records task views and revisions. Study revisions identify inputs only.",
+  "revision": "f5df5675b74eddec35353244b82fbf7471368550"
+ },
  "fieldMounts": {
   "source": "game/src/character_data.js · CharacterData.data.mounts",
   "revision": "b39a0ae9635bc7443481083c1778cd8029c38a20",
