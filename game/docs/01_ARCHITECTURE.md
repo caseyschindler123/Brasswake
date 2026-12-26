@@ -395,6 +395,8 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 
 ## Decision log
 
+- 2026-12-26. Use canonical casting for all named murderers. Keep the Bilge visitor and the saved meeting receipt distinct from the roaming combat life.
+
 - 2026-12-25. Finish a deck menu visit on a matching close. Keep the return in memory and reuse the saved action checks.
 
 - 2026-12-25. Defer optional sound loading when audio unlocks after the roster closes. The normal entry check still requires the click effect and offers recovery.

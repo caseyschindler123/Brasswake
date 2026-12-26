@@ -85,6 +85,8 @@ The [planned Red Widow conversation](plans/2026-12-26-murderer-conversations.md)
 
 ## Decision log
 
+- 2026-12-26. Stage the Red Widow in the sanctuary and frame her during the shared conversation. Keep the Floor 2 warning independent of the meeting receipt.
+
 - 2026-12-25. Keep the first Bilge floor safe from human hostility and limit hostile visitors elsewhere.
 
 - 2026-12-15 — Preserve a living pursuer’s last position when the player leaves a dungeon. It waits 90 seconds before walking home along passable floor. Resume the same wait or return on re-entry, and clear it on defeat. Fit the Bilge Vaults entrance collision to its painted base and keep the entrance visible from behind.

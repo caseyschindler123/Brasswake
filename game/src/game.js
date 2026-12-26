@@ -22105,6 +22105,7 @@
       requestAnimationFrame(() => {
         hudResizePending = false;
         syncHudSwitches();
+        if(SB?.bilge?.floor===0)fitPanel();
       });
     });
     hudResize.observe(nav);
