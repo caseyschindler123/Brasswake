@@ -1,0 +1,342 @@
+// A disposable stage clock. Seeking, finishing early and repainting after
+// a resize give the same light, pose, camera and debris at the same instant.
+const PilgrimageCinema=(()=>{
+  const duration=20000,impact=14000,tau=Math.PI*2;
+  const clamp=x=>Math.max(0,Math.min(1,x));
+  function ease(a,b,t){
+    const x=clamp((t-a)/(b-a));
+    return x*x*(3-2*x);
+  }
+  function sample(ms){
+    const t=Math.min(duration,Math.max(0,ms>=12000&&ms<13000?12000:ms));
+    const ramp=(a,b)=>ease(a,b,t);
+    const actor=(name,x,y,face)=>({name,x,y,face,row:-1,p:0});
+    const hero=actor('You',130,207,6),teacher=actor('Odalys Brine',116,156,7);
+    const master=actor('Hesper Coyle',314,157,1);
+    function step(a,x,y,start,end,run=false){
+      const u=ramp(start,end),dx=x-a.x,dy=y-a.y;
+      a.x+=dx*u;a.y+=dy*u;
+      if(u>0&&u<1){
+        a.travel=Math.hypot(dx,dy)*u;a.row=run?5:0;a.face=dx>0?6:2;
+      }
+    }
+    function pose(a,row,p){a.row=row;a.p=p;}
+    step(hero,174,184,0,775);
+    if(t>=775&&t<1450){
+      pose(hero,13,(t-775)/675);
+      hero.x+=7*Math.sin(hero.p*Math.PI);
+    }
+    // Back away after the ordinary push. The second thrust has no wind-up.
+    step(hero,135,184,1470,2000);
+    if(t>=2930){
+      const lift=ramp(2930,3980);
+      pose(hero,13,.02+.19*lift);
+      if(t>=13060)hero.p=.37;
+      if(t>=14200)hero.p=.37+.55*ramp(14200,14610);
+    }
+    if(t>=14610){
+      const down=ramp(14610,15950);
+      hero.x-=16*down;hero.y+=32*down;pose(hero,19,down);
+    }
+    step(teacher,80,151,0,1620);
+    step(teacher,55,148,8500,10750);
+    if(t>=10900){
+      pose(teacher,19,.58*ramp(10900,11800)*(1-ramp(15100,16100)));
+      if(t>=16100){
+        teacher.row=-1;
+        step(teacher,112,175,16100,17900,true);
+        if(t>=17900)pose(teacher,19,.34*ramp(17900,18600));
+      }
+    }
+    if(t>=11260&&t<16800)pose(master,19,.58*ramp(11260,11980)*(1-ramp(15900,16800)));
+    const hit=Math.max(0,t-1040),burst=t-impact;
+    return {t,actors:[hero,teacher,master],set:'hall',id:'M-06',
+      target:[227,184],tilt:.13*Math.sin(hit/82)*Math.exp(-hit/285),
+      grey:ramp(2000,3960)*(1-ramp(15400,19200)),
+      sql:ramp(4000,11400),power:ramp(3250,6200)*(1-ramp(13200,13600)),
+      release:ramp(13150,impact),burst,dummy:burst>=0?'wreck':'whole',
+      camera:ramp(2000,6640)*(1-ramp(9000,11200)),
+      recoil:ramp(14000,14500),settle:ramp(16000,20000)};
+  }
+
+  // Contact is on the extended hand of the eastern unarmed attack. Use
+  // its cropped edge so outfit/body differences move the light with it.
+  function castLayer(g,f,readyFrame,paint){
+    const {oval}=paint(g);
+    let hand;
+    for(const a of f.actors.slice().sort((a,b)=>a.y-b.y)){
+      const image=readyFrame(a);
+      if(!image)continue;
+      const scale=a.name==='You'?1.43:1.25;
+      const x=a.x-image.originX*scale,y=a.y-image.originY*scale;
+      const prone=a.row===19&&a.p>=.75;
+      oval(a.x,a.y,prone?43:23,prone?9:6,'#160d0b99');
+      g.drawImage(image,x,y,image.width*scale,image.height*scale);
+      if(a.name==='You'&&a.row===13)hand={x:x+(image.width-3)*scale,y:y+image.height*scale*.24};
+    }
+    return hand||{x:169,y:108};
+  }
+
+  function glow(g,x,y,r,inner,mid){
+    const light=g.createRadialGradient(x,y,0,x,y,r);
+    light.addColorStop(0,inner);light.addColorStop(.36,mid);light.addColorStop(1,'#ffc56900');
+    g.fillStyle=light;g.fillRect(x-r,y-r,r*2,r*2);
+  }
+
+  // The desks sit behind the cast. Candle smoke and lofted leaves show
+  // the changing air pressure before there is any visible impact.
+  function furniture(g,f,paint){
+    const {wood,oval,paper,line,rect}=paint(g);
+    for(const side of [-1,1]){
+      const x=192+side*(119+f.recoil*37),y=107;
+      oval(x,y+7,51,7,'#1a0d09a0');
+      for(const dx of [-32,27]){
+        wood(x+dx,y-27,7,36);
+        rect(x+dx,y+4,7,2,'#655245');
+      }
+      wood(x-39,y-29,80,8);wood(x-32,y-15,65,4);
+      rect(x-37,y-34,75,5,'#b88446');rect(x-36,y-33,73,1,'#e1b677');
+      const cx=x+side*27,cy=y-47;
+      oval(cx,cy+12,7,2.6,'#704425');oval(cx,cy+11,7,2,'#e7b25a');
+      rect(cx-2,cy,4,11,'#ffebbd');line('#362518',1,cx,cy,cx,cy-3);
+      const off=side>0?9630:9860;
+      if(f.t<off){
+        const flicker=Math.sin(f.t/51+side);
+        glow(g,cx,cy-4,32,'#ffdf75cd','#ff812644');
+        oval(cx+.56*flicker,cy-5,2,3.8+.6*flicker,'#fff2ac');
+        oval(cx,cy-4,1,2,'#fffde7');
+      }else if(f.t<off+1200){
+        const u=(f.t-off)/1200;
+        for(let i=0;i<7;i++)oval(cx+u*side*(11+i*3),cy-u*(41-i*4),1+u*4,2+u*5,'#ddd6ca35');
+      }
+      for(let i=0;i<3;i++){
+        const up=ease(8300+310*i,11100,f.t),fall=ease(14000,16400+i*900,f.t);
+        const wind=f.t<14000?f.t:14000;
+        const drift=Math.sin(wind/524+i)*up;
+        const dx=side*(i*5-14-up*(32+i*14)+drift*11+fall*(60-i*10));
+        const dy=-36+i-up*(38+i*22+drift*7);
+        g.save();g.translate(x+dx,y+dy+(85-dy+i*21)*fall);
+        g.rotate((i-.8)*.15+side*(up*(i+.6)+drift+fall*(tau-.7)));
+        g.scale(.47,.43-.31*Math.abs(Math.sin(fall*7+up*i*2.1)));
+        paper(0,0);g.restore();
+      }
+    }
+  }
+
+  function strokeArc(g,x,y,r,start,sweep,color,line){
+    g.strokeStyle=color;g.lineWidth=line;g.beginPath();
+    g.arc(x,y,r,start,start+sweep);g.stroke();
+  }
+
+  // Rings act as moving type. Each keeps only its most recent arc of
+  // characters. Keep the top semicircle readable from left to right.
+  function inscription(g,f,query,hand){
+    const {t,power}=f;
+    const collapse=ease(13000,13450,t);
+    const spin=Math.max(0,(Math.min(t,12000)-4000)/1000);
+    const text=query.replace(/\s+/g,' ');
+    const count=Math.ceil(f.sql*text.length);
+    const light=ease(3800,4360,t);
+    const cx=hand.x,cy=hand.y;
+    g.save();g.translate(cx,cy);g.globalAlpha=power;
+    glow(g,0,0,153,'#ffec9a93','#ffb13146');
+    g.textBaseline='middle';g.textAlign='center';
+    for(let i=0;i<3;i++){
+      const rise=ease(3970+i*1250,4630+i*1250,t);
+      if(!rise)continue;
+      const radius=[78,103,127][i];
+      const size=rise*(1-.94*collapse);
+      const direction=i===1?-1:1;
+      const angle=direction*(.035*spin+.014*spin*spin+.44*i+collapse*2.4);
+      const alpha=power*light*rise*(1-collapse);
+      g.save();g.scale(size,size);
+      g.globalAlpha=alpha;
+      // The engraving turns at its own speed inside the lettering.
+      for(let j=0;j<6;j++){
+        const start=j*tau/6+angle;
+        strokeArc(g,0,0,radius-10,start,.984,'#e8a3319c',.75);
+        strokeArc(g,0,0,radius-8,start+.1,.77,'#ffdf8380',.45);
+        const x=Math.cos(start),y=Math.sin(start);
+        for(let k=0;k<6;k++){
+          const a=start+k*tau/36;
+          strokeArc(g,0,0,radius-10,a,.006,'#fff4b5',k?2:5.5);
+        }
+        glow(g,x*(radius-10),y*(radius-10),7,'#fffdeb','#ffc24c84');
+      }
+      // Keep both sides of the circle upright. The bottom characters
+      // run the other way round so they never have to be read upside down.
+      const pitch=7.35/radius,half=Math.floor((Math.PI-.15)/pitch);
+      const end=Math.max(0,count-[0,39,93][i]);
+      const begin=Math.max(0,end-half*2);
+      g.font='bold 11.5px monospace';
+      for(let j=begin;j<end;j++){
+        if(text[j]===' ')continue;
+        const lower=Math.floor(j/half)%2;
+        const arc=(j*pitch+angle+Math.PI) % Math.PI;
+        const a=lower?Math.PI-arc:arc-Math.PI;
+        const x=Math.cos(a),y=Math.sin(a);
+        const k=end-j;
+        g.save();
+        g.translate(radius*x,radius*y);
+        g.rotate(a+(lower?-1:1)*Math.PI/2);
+        g.globalAlpha=alpha*(1-.16*i);
+        g.fillStyle=k<6?'#fffce0':i?'#ffce62':'#ffe081';
+        g.fillText(text[j],0,0);g.restore();
+      }
+      g.restore();
+    }
+    g.globalAlpha=power;
+    for(let i=0;i<45;i++){
+      const a=i*2.39+spin*(i%2?.3:-.38),r=(9+((i*71+t/26)%97))*(1-collapse);
+      const x=Math.sin(a)*r,y=Math.cos(a)*r;
+      g.fillStyle=i%4?'#ffe8a6cd':'#fffde7';
+      g.fillRect(x,y,i%3?1:2,i%3?1:2);
+    }
+    const fire=1+.07*Math.sin(t/71);
+    glow(g,0,0,41*fire,'#fffdea','#ffb62ba3');
+    g.fillStyle='#fffde7';g.beginPath();g.arc(0,0,(2+collapse*11)*fire,0,tau);g.fill();
+    g.restore();
+  }
+
+  function wave(g,f,hand,paint){
+    const {line,oval}=paint(g);
+    const {t,release,burst}=f;
+    // Two nearly parallel glints begin right on the painted hand. They
+    // meet as the compressed front travels to the chest of the dummy.
+    const endX=f.target[0]-2,endY=f.target[1]-59;
+    const x=hand.x+(endX-hand.x)*release,y=hand.y+(endY-hand.y)*release;
+    const front=ease(13030,13210,t)*(1-ease(14000,14130,t));
+    if(front){
+      g.save();g.globalAlpha=front;
+      glow(g,x,y,42,'#fffde1','#ffc53abf');
+      for(const side of [-1,1]){
+        const start=hand.y+side*1.4;
+        line('#ffbf26ac',2.8,hand.x-1,start,x+5,y+side*(1-release)*1.6);
+        line('#fffede',1,hand.x-1,start,x+5,y+side*(1-release)*1.6);
+      }
+      for(let i=0;i<3;i++){
+        const u=release*(1-.22*i);
+        const px=hand.x+(endX-hand.x)*u;
+        g.beginPath();g.ellipse(px,y,2+u*14,6+u*53,0,-1.36,1.36);
+        g.strokeStyle=i?'#ffd460b8':'#fffaca';g.lineWidth=i?1:2.5;g.stroke();
+      }
+      oval(x,y,5,6,'#fffde6');
+      g.restore();
+    }
+    if(burst<0||burst>1180)return;
+    g.save();
+    const u=clamp(burst/810),radius=6+314*u*(1.7-.7*u);
+    g.globalAlpha=(1-u)*(1-u);
+    glow(g,endX,endY,263,'#fffde7','#ffcf68e3');
+    glow(g,endX,endY,110,'#ffffff','#fffceb');
+    g.strokeStyle='#fffad5';g.lineWidth=2+9*(1-u);
+    g.beginPath();g.ellipse(endX,endY,radius,radius*.89,0,0,tau);g.stroke();
+    for(let i=0;i<52;i++){
+      const a=i*2.4,dx=Math.cos(a),dy=Math.sin(a);
+      const r=radius*(.61+(i*13%32)/40);
+      line(i%3?'#ffc650':'#fffde1',i%3?1:2.4,endX+dx*r*.36,endY+dy*r*.36,endX+dx*r,endY+dy*r);
+    }
+    // A second, shallow wave sweeps the floorboards.
+    g.globalAlpha=.77*(1-burst/1180);
+    const sweep=23+burst*.28;
+    g.beginPath();g.ellipse(227,184,sweep,.31*sweep,0,0,tau);
+    g.strokeStyle='#ffe2a6';g.lineWidth=2;g.stroke();
+    g.restore();
+  }
+
+  // These fittings fly farther than the practice prop's splinters.
+  // Measure height separately from floor depth. Each piece can bounce once.
+  function wreckage(g,burst,paint){
+    const {line,oval,wood}=paint(g);
+    for(let i=0;i<54;i++){
+      const a=i*2.39996,heavy=i%8===0;
+      const range=52+(i*19)%119;
+      const height=heavy?63+i%26:68+(17*i)%124;
+      const duration=Math.sqrt((height+53)/.00043)+Math.sqrt(height/.00043);
+      const age=burst-3*(i%17);
+      const u=clamp(age/duration);
+      const bounce=clamp((age-duration)/260);
+      const x=227+Math.cos(a)*range*(u+.13*bounce);
+      const floor=184+Math.sin(a)*range*.38*u;
+      // Ballistic solution passes through the origin height and lands at zero.
+      const lift=53*(1-u)+.00043*duration*duration*u*(1-u)+34*bounce*(1-bounce);
+      const y=floor-lift;
+      oval(x,floor,heavy?6:3,1.3,'#29161139');
+      g.save();g.translate(x,y);g.rotate(a+u*(heavy?3:9)+bounce*.7);
+      if(heavy){
+        wood(-9,-3,18,6);
+        line('#423325',1,-6,-3,-6,3);
+        line('#ffd784',1,-5,-3,-5,3);
+      }else if(i%5===0){
+        strokeArc(g,0,0,7,.6,1.9,'#3f3532',3);
+        strokeArc(g,0,0,6,.6,1.9,'#c4d3db',1.4);
+      }else{
+        line('#8c581c',1.6,-4,0,5,1);
+        line('#ffda72',.9,-3,-.7,7,.3);
+      }
+      g.restore();
+    }
+    // Slow-falling chaff catches the returning window light.
+    for(let i=0;i<43;i++){
+      const age=clamp((burst-320-i*55)/3100);
+      if(!age||age===1)continue;
+      const x=186+Math.cos(i*2.4)*153+9*Math.sin(14*age+i);
+      const y=-30+age*245;
+      line('#ffdda8c7',1.3,x,y,x+3*Math.sin(age*20),y+1);
+    }
+  }
+
+  function draw({g,w,h,t,query,cast,setting,practice,paint,readyFrame}){
+    const f=sample(t),{camera,settle,burst}=f;
+    const shake=burst>=0?Math.exp(-burst/231):0;
+    const zoom=1+.45*camera+.22*settle-.081*shake;
+    const scale=zoom*Math.min(w/362,h/224,2.75);
+    const centerX=192-25*camera-28*settle+shake*9*Math.cos(burst/23);
+    const centerY=133-19*camera+13*settle+shake*6*Math.sin(burst/18);
+    g.save();
+    g.fillStyle='#170f0c';g.fillRect(0,0,w,h);
+    g.save();
+    g.translate(w/2,h/2);g.scale(scale,scale);g.translate(-centerX,-centerY);
+    const room=setting(g,f,cast);
+    furniture(g,f,paint);
+    // Draw the wreck behind anyone approaching the hero.
+    const broken=burst>=0;
+    let prop;
+    if(broken){
+      prop=practice(g,f,cast);
+      wreckage(g,burst,paint);
+    }
+    const hand=castLayer(g,f,readyFrame,paint);
+    if(!broken)prop=practice(g,f,cast);
+    if(f.grey){
+      // Desaturate in place. Only the real scene is affected. The warm
+      // inscription and point lighting are painted after restoring source-over.
+      g.save();g.globalCompositeOperation='saturation';
+      g.globalAlpha=f.grey;g.fillStyle='#888';g.fillRect(-220,-190,824,643);
+      g.globalCompositeOperation='source-over';g.globalAlpha=f.grey*.55;
+      g.fillStyle='#081422';g.fillRect(-220,-190,824,643);g.restore();
+    }
+    if(f.power)inscription(g,f,query,hand);
+    if(f.t>=13000&&burst<=1180)wave(g,f,hand,paint);
+    if(burst>0&&burst<6000){
+      g.save();g.globalAlpha=.5*ease(0,350,burst)*(1-ease(390,5900,burst));
+      for(let i=0;i<15;i++){
+        const u=ease(0,3100+i*90,burst);
+        const x=227+Math.cos(i*2.4)*u*(65+5*i);
+        const y=146+Math.sin(i*2.4)*u*43-u*i*4;
+        glow(g,x,y,20+44*u,'#fcdeaa91','#d9b68b6e');
+      }
+      g.restore();
+    }
+    g.restore();
+    const radius=Math.hypot(w,h)*.5;
+    const edge=g.createRadialGradient(w/2,h/2,0,w/2,h/2,radius);
+    edge.addColorStop(0,'#10090000');edge.addColorStop(.52,'#10090000');
+    edge.addColorStop(1,'#100900cc');g.fillStyle=edge;g.fillRect(0,0,w,h);
+    g.restore();
+    return room&&prop;
+  }
+
+  return {draw,sample,duration};
+})();
+if(typeof module!=='undefined')module.exports=PilgrimageCinema;
