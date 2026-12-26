@@ -178,13 +178,17 @@ const PilgrimageCampaign = (() => {
     const spoken = beat => beat?.kind === 'line' && beat.speaker === 'You' && !beat.observation;
     const plain = beat => ['line','letter'].includes(beat.kind) && !beat.action && !beat.label && !beat.closes;
     const following = plain(current) && !spoken(current) ? next(current) : null;
+    // Keep the invitation on screen through Tamsin’s aside.
+    const aside=following?.aside && plain(following) ? following : null;
+    const prompt=aside ? next(aside) : following;
     const question = current.kind === 'choice' ? current :
-      following?.kind === 'choice' && !following.text ? following : null;
-    if (!question && !spoken(current) && !spoken(following)) return null;
+      prompt?.kind === 'choice' && !prompt.text ? prompt : null;
+    if (!question && !spoken(current) && (!spoken(following) || following.pairAnswer)) return null;
 
     const options = (question?.choices || [null]).map(choice => {
       const steps = [];
       if (current !== question && !spoken(current)) steps.push({id:current.id});
+      if (question && aside) steps.push({id:aside.id});
       if (question) steps.push({id:question.id,choice:choice.id});
       let line = question ? find(body,choice.next) : spoken(current) ? current : following;
       const words = [];
@@ -193,11 +197,16 @@ const PilgrimageCampaign = (() => {
         steps.push({id:line.id});
         line = next(line);
       }
+      let answer;
+      if (!question && current.pairAnswer && line && plain(line) && line.kind==='line' && !line.observation) {
+        answer = {speaker:line.speaker,text:render(line.text,ctx)};
+        steps.push({id:line.id});
+      }
       const label = choice && render(choice.label,ctx);
-      return {id:choice?.id || steps.at(-1).id, label:words.join('\n') || label,
+      return {id:choice?.id || (answer ? current.id : steps.at(-1).id), answer, label:words.join('\n') || label,
         context:words.length && question?.explainAction ? label : undefined, steps};
     });
-    return {options, speaking:spoken(current)};
+    return {options, question, aside, speaking:spoken(current)};
   }
 
   function view(state, shared, ctx) {
@@ -223,8 +232,24 @@ const PilgrimageCampaign = (() => {
     if (beat.entries) visible.entries = beat.entries.map(key => ({day: p.slips[key].day, text: render(slipText(slips.indexOf(key)), ctx)}));
     const turn = exchange(body, beat, ctx);
     if (turn) {
-      visible.responses = turn.options.map(({id,label,context})=>({id,label,context}));
-      visible.speaking = turn.speaking;
+      if (turn.question) {
+        visible.responses = turn.options.map(({id,label,context})=>({id,label,context}));
+        // A legacy save can start on the menu itself. Restore its prompt without
+        // rewinding the saved position or applying the previous line twice.
+        const prior=turn.question===beat && !beat.text ? body[body.indexOf(beat)-1] : beat;
+        const aside=turn.aside || (prior?.aside ? prior : null);
+        const prompt=aside ? body[body.indexOf(aside)-1] : prior;
+        if (aside) visible.aside={speaker:aside.speaker,text:render(aside.text,ctx)};
+        if (prompt!==beat && ['line','letter'].includes(prompt?.kind) && !prompt.action &&
+            !prompt.direct && !prompt.closes && !prompt.observation) {
+          visible.text=render(prompt.text,ctx);
+          visible.speaker=prompt.speaker;
+        }
+      } else {
+        const [{id,label,answer}]=turn.options;
+        visible.reading={id,text:label,answer};
+        visible.speaking=turn.speaking;
+      }
     }
     delete visible.direct;
     return visible;

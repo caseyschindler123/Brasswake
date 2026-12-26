@@ -103,7 +103,9 @@ const PilgrimageCampaignScenes = (() => {
       case 'M-04':
         return [...range(114,117),action(117,'cleat','Pull the rope tight','world'),...range(118,122),
           ...[16,18,20,24].map(n => line(n,copy.lessons,0,{id:'line:deck-' + n, deckExample:n})),
-          action(121,'lesson','Try the query','lesson',{lessonId:'L1'}),...range(123,132),
+          action(121,'lesson','Try the query','lesson',{lessonId:'L1'}),
+          // Read each question with Tamsin’s answer. Earlier saves can still open either line.
+          ...range(123,132).map(beat=>({...beat, pairAnswer:beat.speaker==='You'})),
           action(135,'land','Walk down the gangplank','world')];
       case 'landing': return [...range(141,147),...variants(149,2)];
       case 'M-05':
@@ -121,7 +123,7 @@ const PilgrimageCampaignScenes = (() => {
         return [...range(229,277,copy.main,p.introduction ? [253] : []),
           ...replies('privacy',[['named',281,282],['sealed',283,284]],'line:285'),...range(285,292),
           action('tip','tip-block','Tip the block'),action('stop','stop-block','Stop'),
-          ...range(294,306),...invitation()];
+          ...range(294,304),line(305),line(306,copy.main,0,{aside:true}),...invitation()];
       case 'invitation': return [line(317),...invitation()];
       case 'M-08': return [...range(327,339),...variants(341,3,'line:350'),line(350)];
       case 'M-16': return [...range(648,660),...variants(662,3,'line:673'),line(673)];

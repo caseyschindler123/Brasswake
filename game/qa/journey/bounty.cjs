@@ -298,18 +298,18 @@ async function bilgeSanctuary(ctx){
   await enter();
   await introduction.waitFor({timeout:60000});
   await read(passage,'Five innocent lives earn you one.');
-  await use(button('Continue'));
+  await use(button('Next passage'));
   await read(passage,'copper in your pocket.');
   await use(button('Previous passage'));
   await read(passage,'Five innocent lives earn you one.');
-  await use(button('Continue'));
+  await use(button('Next passage'));
   await read(passage,'copper in your pocket.');
-  await use(button('Continue'));
+  await use(button('Next passage'));
   await read(passage,'deeper floors.');
   assert.match(await passage.innerText(),/creatures can still hurt you.*level ten/i);
   await inFrame();
   assert.equal(await heading.evaluate(title=>title.scrollWidth<=title.clientWidth+1),true);
-  await use(button('Continue'));
+  await use(button('Next passage'));
   await read(passage,'more interesting conversation.');
   await page.evaluate(key=>{
     const set=Storage.prototype.setItem;

@@ -67,6 +67,7 @@ const MenuComponents = (() => {
     button.hidden = false;
     bind(state, button, action.id, action.targetId, action.enabled !== false);
     attr(button, 'aria-label', action.accessibleLabel ?? null);
+    attr(button, 'data-dialogue-next', action.nextPassage ? '' : null);
     attr(button, 'aria-disabled', action.enabled === false ? 'true' : null);
     attr(button, 'aria-pressed', typeof action.pressed === 'boolean' ? action.pressed : null);
     attr(button, 'title', action.enabled === false ? action.reason : null);
