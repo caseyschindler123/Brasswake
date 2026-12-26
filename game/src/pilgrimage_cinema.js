@@ -71,7 +71,12 @@ const PilgrimageCinema=(()=>{
       const x=a.x-image.originX*scale,y=a.y-image.originY*scale;
       const prone=a.row===19&&a.p>=.75;
       oval(a.x,a.y,prone?43:23,prone?9:6,'#160d0b99');
-      g.drawImage(image,x,y,image.width*scale,image.height*scale);
+      g.save();
+      if(f.grey){
+        g.shadowColor='rgba(255,247,205,'+(.86*f.grey)+')';
+        g.shadowBlur=4;g.shadowOffsetX=a.x>192?-1.5:1.5;g.shadowOffsetY=-1;
+      }
+      g.drawImage(image,x,y,image.width*scale,image.height*scale);g.restore();
       if(a.name==='You'&&a.row===13)hand={x:x+(image.width-3)*scale,y:y+image.height*scale*.24};
     }
     return hand||{x:169,y:108};
@@ -128,73 +133,73 @@ const PilgrimageCinema=(()=>{
     g.arc(x,y,r,start,start+sweep);g.stroke();
   }
 
-  // Rings act as moving type. Each keeps only its most recent arc of
-  // characters. Keep the top semicircle readable from left to right.
-  function inscription(g,f,query,hand){
-    const {t,power}=f;
+  // The script climbs above the casting hand. Keep a clear corridor
+  // between the witnesses' faces, the hand and the dummy's painted eye.
+  function inscription(g,f,query,hand,paint,short){
+    const {line}=paint(g),{t,power}=f;
     const collapse=ease(13000,13450,t);
-    const spin=Math.max(0,(Math.min(t,12000)-4000)/1000);
+    const spin=clamp((t-4000)/8000)*8;
     const text=query.replace(/\s+/g,' ');
     const count=Math.ceil(f.sql*text.length);
-    const light=ease(3800,4360,t);
-    const cx=hand.x,cy=hand.y;
-    g.save();g.translate(cx,cy);g.globalAlpha=power;
-    glow(g,0,0,153,'#ffec9a93','#ffb13146');
+    g.save();g.translate(hand.x,hand.y);g.globalAlpha=power;
     g.textBaseline='middle';g.textAlign='center';
-    for(let i=0;i<3;i++){
-      const rise=ease(3970+i*1250,4630+i*1250,t);
-      if(!rise)continue;
-      const radius=[78,103,127][i];
-      const size=rise*(1-.94*collapse);
-      const direction=i===1?-1:1;
-      const angle=direction*(.035*spin+.014*spin*spin+.44*i+collapse*2.4);
-      const alpha=power*light*rise*(1-collapse);
-      g.save();g.scale(size,size);
+    let tail=count;
+    for(let i=0;i<(short?2:3);i++){
+      const rise=ease(3950+i*1160,4520+i*1160,t);
+      if(!rise)break;
+      const radius=(short?63:76)+24*i;
+      const span=2.25-.25*i;
+      const size=(.7+.3*rise)*(1-.92*collapse);
+      const angle=-Math.PI/2-span/2+.065*Math.sin((i===1?-1:1)*spin*1.4);
+      const alpha=power*rise*(1-collapse);
+      g.save();g.scale(size,size);g.translate(0,-10);
       g.globalAlpha=alpha;
-      // The engraving turns at its own speed inside the lettering.
-      for(let j=0;j<6;j++){
-        const start=j*tau/6+angle;
-        strokeArc(g,0,0,radius-10,start,.984,'#e8a3319c',.75);
-        strokeArc(g,0,0,radius-8,start+.1,.77,'#ffdf8380',.45);
-        const x=Math.cos(start),y=Math.sin(start);
-        for(let k=0;k<6;k++){
-          const a=start+k*tau/36;
-          strokeArc(g,0,0,radius-10,a,.006,'#fff4b5',k?2:5.5);
-        }
-        glow(g,x*(radius-10),y*(radius-10),7,'#fffdeb','#ffc24c84');
+      strokeArc(g,0,0,radius-10,angle,span,'#ffc449af',.75);
+      strokeArc(g,0,0,radius-8,angle+.06,span-.12,'#ffe9ac6b',.55);
+      for(let j=0;j<=24;j++){
+        const a=angle+j*span/24;
+        strokeArc(g,0,0,radius-10,a,.006,'#ffebaa',j%6?2:5);
+        if(j%6===0)glow(g,Math.cos(a)*(radius-10),Math.sin(a)*(radius-10),6,'#fffdeb','#ffc24c84');
       }
-      // Keep both sides of the circle upright. The bottom characters
-      // run the other way round so they never have to be read upside down.
-      const pitch=7.35/radius,half=Math.floor((Math.PI-.15)/pitch);
-      const end=Math.max(0,count-[0,39,93][i]);
-      const begin=Math.max(0,end-half*2);
+      // No wrapping at the seam. A line has exactly as many slots as
+      // fit along this arc. The previous letters spill into the next.
+      const pitch=7.85/radius,slots=Math.floor(span/pitch);
+      const end=tail,begin=Math.max(0,end-slots);
+      tail=begin;
       g.font='bold 11.5px monospace';
       for(let j=begin;j<end;j++){
         if(text[j]===' ')continue;
-        const lower=Math.floor(j/half)%2;
-        const arc=(j*pitch+angle+Math.PI) % Math.PI;
-        const a=lower?Math.PI-arc:arc-Math.PI;
-        const x=Math.cos(a),y=Math.sin(a);
-        const k=end-j;
-        g.save();
-        g.translate(radius*x,radius*y);
-        g.rotate(a+(lower?-1:1)*Math.PI/2);
-        g.globalAlpha=alpha*(1-.16*i);
-        g.fillStyle=k<6?'#fffce0':i?'#ffce62':'#ffe081';
+        const a=angle+(j-begin+.5)*pitch;
+        g.save();g.translate(radius*Math.cos(a),radius*Math.sin(a));
+        g.rotate(a+Math.PI/2);
+        g.globalAlpha=alpha;
+        g.fillStyle=end-j<=4?'#fffde8':i?'#ffcd67':'#ffe999';
         g.fillText(text[j],0,0);g.restore();
       }
       g.restore();
     }
-    g.globalAlpha=power;
-    for(let i=0;i<45;i++){
-      const a=i*2.39+spin*(i%2?.3:-.38),r=(9+((i*71+t/26)%97))*(1-collapse);
-      const x=Math.sin(a)*r,y=Math.cos(a)*r;
-      g.fillStyle=i%4?'#ffe8a6cd':'#fffde7';
-      g.fillRect(x,y,i%3?1:2,i%3?1:2);
+    // Broken, accelerating traces describe the rest of the orbit. They
+    // thin into a few sparks rather than passing through the faces.
+    g.globalAlpha=power*(1-collapse);
+    for(let i=0;i<66;i++){
+      const phase=(i*.618+spin*spin*.009*(i%2?1:-1)+1)%1;
+      const a=phase*Math.PI,r=(50+i*31%69)*(1-collapse);
+      const x=Math.cos(a)*r,y=Math.sin(a)*r;
+      if(y<23||x<-18&&x>-60&&y<66)continue;
+      const d=i%4?2:7;
+      line(i%3?'#ffcb6387':'#fffde6',i%4?.85:1.4,x,y,x-d*Math.sin(a),y+d*Math.cos(a));
     }
+    // Fine sparks rise from the palm to the freshly written letters.
+    for(let i=0;i<25;i++){
+      const v=(i*.618+spin*.74)%1;
+      const x=Math.sin(6*v+i)*12*v;
+      const y=-v*(60+i%6*8)*(1-collapse);
+      line('#fff6bdbb',1,x,y,x+.6,y-1.5);
+    }
+    g.globalAlpha=power;
     const fire=1+.07*Math.sin(t/71);
-    glow(g,0,0,41*fire,'#fffdea','#ffb62ba3');
-    g.fillStyle='#fffde7';g.beginPath();g.arc(0,0,(2+collapse*11)*fire,0,tau);g.fill();
+    glow(g,0,0,29*fire,'#fffdea','#ffb62b82');
+    g.fillStyle='#fffde7';g.beginPath();g.arc(0,0,(2+collapse*9)*fire,0,tau);g.fill();
     g.restore();
   }
 
@@ -208,7 +213,7 @@ const PilgrimageCinema=(()=>{
     const front=ease(13030,13210,t)*(1-ease(14000,14130,t));
     if(front){
       g.save();g.globalAlpha=front;
-      glow(g,x,y,42,'#fffde1','#ffc53abf');
+      glow(g,x,y,25,'#fffde1','#ffc53a86');
       for(const side of [-1,1]){
         const start=hand.y+side*1.4;
         line('#ffbf26ac',2.8,hand.x-1,start,x+5,y+side*(1-release)*1.6);
@@ -226,7 +231,7 @@ const PilgrimageCinema=(()=>{
     if(burst<0||burst>1180)return;
     g.save();
     const u=clamp(burst/810),radius=6+314*u*(1.7-.7*u);
-    g.globalAlpha=(1-u)*(1-u);
+    g.globalAlpha=(1-u)*(1-u*.7);
     glow(g,endX,endY,263,'#fffde7','#ffcf68e3');
     glow(g,endX,endY,110,'#ffffff','#fffceb');
     g.strokeStyle='#fffad5';g.lineWidth=2+9*(1-u);
@@ -289,10 +294,14 @@ const PilgrimageCinema=(()=>{
   function draw({g,w,h,t,query,cast,setting,practice,paint,readyFrame}){
     const f=sample(t),{camera,settle,burst}=f;
     const shake=burst>=0?Math.exp(-burst/231):0;
-    const zoom=1+.45*camera+.22*settle-.081*shake;
+    // Portrait has extra headroom. Push the camera closer while the
+    // inscription is forming, then pull out to show both witnesses.
+    const tall=ease(.8,1.48,h/w),short=h/w<.92;
+    const frame=ease(.6,1.27,h/w);
+    const zoom=1+(.08+.37*frame)*camera+.22*settle-.081*shake+tall*(.125+.14*camera-.115*settle);
     const scale=zoom*Math.min(w/362,h/224,2.75);
-    const centerX=192-25*camera-28*settle+shake*9*Math.cos(burst/23);
-    const centerY=133-19*camera+13*settle+shake*6*Math.sin(burst/18);
+    const centerX=192-25*camera-28*settle+shake*9*Math.cos(burst/23)-7*tall*(1-camera);
+    const centerY=133-19*camera+13*settle+shake*6*Math.sin(burst/18)-17*tall*camera-(short?20:31)*f.power;
     g.save();
     g.fillStyle='#170f0c';g.fillRect(0,0,w,h);
     g.save();
@@ -306,6 +315,11 @@ const PilgrimageCinema=(()=>{
       prop=practice(g,f,cast);
       wreckage(g,burst,paint);
     }
+    if(f.grey){
+      g.save();g.globalAlpha=f.grey;
+      glow(g,175,115,162,'#fff9cbed','#fff2c55b');
+      g.restore();
+    }
     const hand=castLayer(g,f,readyFrame,paint);
     if(!broken)prop=practice(g,f,cast);
     if(f.grey){
@@ -313,10 +327,10 @@ const PilgrimageCinema=(()=>{
       // inscription and point lighting are painted after restoring source-over.
       g.save();g.globalCompositeOperation='saturation';
       g.globalAlpha=f.grey;g.fillStyle='#888';g.fillRect(-220,-190,824,643);
-      g.globalCompositeOperation='source-over';g.globalAlpha=f.grey*.55;
+      g.globalCompositeOperation='source-over';g.globalAlpha=f.grey*.19;
       g.fillStyle='#081422';g.fillRect(-220,-190,824,643);g.restore();
     }
-    if(f.power)inscription(g,f,query,hand);
+    if(f.power)inscription(g,f,query,hand,paint,short);
     if(f.t>=13000&&burst<=1180)wave(g,f,hand,paint);
     if(burst>0&&burst<6000){
       g.save();g.globalAlpha=.5*ease(0,350,burst)*(1-ease(390,5900,burst));
