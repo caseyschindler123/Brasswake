@@ -3816,7 +3816,11 @@
         el.innerHTML='<section class="menu-ui-surface-workbench sql-lesson-surface">'+bar+editor+'</section>';
       } else {
         const workDecision=Q.workDecision;
-        const workNotice=workDecision?.prompt?`<p class="cap2">Circle ${masteryNumerals[workDecision.circle]} · ${workDecision.required?'SQL required':'Optional SQL boost'}${workDecision.bonusPercent?' · +'+workDecision.bonusPercent+'% to '+workDecision.component:''}</p>`:'';
+        const learningTurn=workDecision?.bonusPercent && t.newTeaching;
+        const workHint=learningTurn?'New lesson. This answer does not earn a boost or count toward Mastery.':
+          workDecision?.required?'SQL required':'Optional SQL boost';
+        const workEffect=taming?'trust':Q.req?.op==='harvest'?'samples':workDecision?.component;
+        const workNotice=workDecision?.prompt?`<p class="cap2">Circle ${masteryNumerals[workDecision.circle]} · ${workHint}${!learningTurn&&workDecision.bonusPercent?' · +'+workDecision.bonusPercent+'% to '+workEffect:''}</p>`:'';
         const patternHTML=Q.reidBench?`<p class="workshop-pattern"><b>${esc(Q.recipe.name)}</b> · ${Q.recipe.mats} × ${esc(MATS[Q.r])} supplied</p>`:'';
         el.innerHTML = `<div class="battle-question">${head('Your turn')}<div class="q-body" id="q-body">${queryInstructions(`${patternHTML}${workNotice}${Q.station?'<p>'+esc(Q.station.visible)+'</p>':''}${Q.kind==='town-quest'?townOddsHTML():''}${Q.req?.risk?`<p class="farm-risk">${esc(Q.req.risk)}</p>`:''}<p class="ask">${esc(t.ask)}</p>${needsHTML(t)}<p class="eyebrow">${Q.tasks ? `${Q.i + 1} of ${Q.tasks.length}` : esc(Q.title || '')}</p>${Q.kind==='learning'?'<p class="practice-safety">'+(Q.independent?'Independent practice':'Dojo practice')+' · no resources or RPG rewards</p>':''}${t.teaching||''}${t.tip ? `<p class="tip">${esc(t.tip)}</p>` : ''}${Q.kind === 'intro' ? introTaskLesson() : ''}${queryOddsHTML()}`)}<div id="q-out"></div></div></div>
           ${editor}`;

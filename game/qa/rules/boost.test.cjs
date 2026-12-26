@@ -253,3 +253,48 @@ for(const weapon of ['swords','magery']){
     assert.equal(h.sequence().pips,0);
   });
 }
+
+test('a registered ripe plot offers Boost only while eligible and toggles without spending the crop',()=>{
+  const Farm=require('../../src/farm'), FarmField=require('../../src/farm_field');
+  const FieldJournal=require('../../src/field_journal');
+  const screen=vm.runInNewContext(fs.readFileSync(require.resolve('../../src/farm_screen'),'utf8')+'\nFarmScreen',
+    {Farm,FarmField,FieldJournal});
+  const actor={uid:'owner',sk:{harvesting:30}}, entity={kind:'farmplot',hid:'home',cell:'0,0'};
+  const crop={id:'oats',elapsed:Farm.crops.oats.time*Farm.minute,life:1};
+  const tile={crop},farm={gold:8,parcels:{home:{tiles:{'0,0':tile}}}};
+  const original=structuredClone(farm);
+  let earned=false,armed=false,near=true;
+  const ui=screen.create({farm:()=>farm,character:()=>actor,world:()=>0,reach:()=>near,
+    estate:()=>({id:'home'}),skill:key=>actor.sk[key]||0,
+    workState:(op,frame,key)=>{
+      assert.equal(frame.liveEntity,entity);
+      const req=FarmField.taskRequest(farm,actor,op,frame,key);
+      if (!req||typeof req==='string'||!FarmField.workComponent(farm,req)) return null;
+      return earned?{bonus:5,effect:'samples'}:{locked:'Finish practice'};
+    },
+    workArmed:()=>armed,workNotice:()=>armed?'Ready':'Arm',toggleWork:()=>armed=!armed});
+  const menu=()=>ui.registeredFarm(entity,'plot',{});
+  const submit=cmd=>ui.registeredCommand(entity,'plot',{},cmd);
+  assert.equal(menu().rows[0].reason,'Finish practice');
+  assert.match(submit(menu().rows[0].command),/no longer available/);
+  assert.equal(armed,false);
+  earned=true;
+  const arm=menu().rows[0].command;
+  assert.equal(submit(arm),true);
+  assert.match(submit(arm),/no longer available/);
+  const [cancel,harvest]=menu().rows;
+  assert.equal(harvest.sqlBonus,5);
+  assert.equal(harvest.command.kind,'query');
+  assert.equal(submit(harvest.command).frame.entity,entity);
+  assert.equal(submit(cancel.command),true);
+  assert.equal(armed,false);
+  assert.equal(menu().actions.find(a=>a.id==='harvest').sqlBonus,undefined);
+  assert.deepEqual(farm,original);
+  near=false;
+  assert.match(submit(arm),/no longer available/);
+  near=true;
+  delete tile.crop;
+  tile.soil='rough';
+  assert.match(submit(arm),/no longer available/);
+  assert.equal(armed,false);
+});
