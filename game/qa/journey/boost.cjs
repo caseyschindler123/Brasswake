@@ -51,16 +51,14 @@ async function boostAvailability(ctx){
     }
     throw Error('No visible ordinary Wharf Rat with a clear adjacent tile.');
   });
-  assert.ok(life);
+  assert.ok(selected.life&&selected.id);
   await page.waitForFunction(()=>Scene.debug().viewSettled);
-  const label=await page.waitForFunction(life=>{
-    const target=Scene.debug().labels.find(row=>row.plate&&row.e.lifeKey===life);
-    return target&&[...document.querySelectorAll('button.creature-plate')].find(button=>
-      parseFloat(button.style.left)===target.x&&parseFloat(button.style.top)===target.y+13)||null;
-  },life);
-  await use(label.asElement());
-  await label.dispose();
+  const label=page.locator('button.creature-plate[data-creature-id="'+selected.id+'"]');
+  await label.waitFor();
+  assert.match(await label.getAttribute('aria-label'),/Wharf Rat/);
+  await use(label);
   await see('#combat-target',/Wharf Rat/);
+  assert.equal(await page.evaluate(()=>__bw.Combat.snapshot().target.id),selected.id);
   const boost=page.locator('#combat-bar .combat-sql-control');
   const state=()=>page.evaluate(()=>{
     const {A,S,Combat,F}=__bw, sequence=Combat.snapshot().sequence;
