@@ -4,6 +4,20 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Conversations and field sounds
+
+Verified December 26, 2026 UTC. [PR #22](https://github.com/caseyschindler123/Brasswake/pull/22) delivered [0874b0d1](https://github.com/caseyschindler123/Brasswake/commit/0874b0d1845b5957d1cee09dbc2a26e3687ac8c5), replacing `01d6ddcf`. [PR #23](https://github.com/caseyschindler123/Brasswake/pull/23) completed verification with a reload repair in [25382ed6](https://github.com/caseyschindler123/Brasswake/commit/25382ed6e05269795736024be54cccc2328f1c4e). The [release plan](plans/2026-12-26-dialogue-and-sound.md) covers both.
+
+Scripted replies appear once in the conversation. Tap to read on. Choices, optional questions and actions keep their controls. Creature loot keeps its sparkle without the coin sound. Wooden doors and mounted riders use recorded sounds. Streams, rivers and surf fade with distance. The periodic harbour splash is gone.
+
+The [first review](https://github.com/caseyschindler123/Brasswake/actions/runs/51976432261) caught a missed tap in the crossing. We reproduced it by tapping successive passages in the same place. The readers now accept both taps and protect a newly displayed answer. We checked this with Odalys on both emulated phone browsers. The [combined review](https://github.com/caseyschindler123/Brasswake/actions/runs/51980100237) passed 141 journeys. The [combined delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/51983752790) served the reviewed archive, but one of 24 hosted checks failed. After reaching Tallyport, a reload brought up the recovery screen on phone Chromium. We reproduced the warning locally by delaying the two storage notifications from the departing page.
+
+After the repair, a successful departure save prevents a second write from the following hidden event. Other tabs still lose write permission if they see conflicting data. The [repair review](https://github.com/caseyschindler123/Brasswake/actions/runs/51985427918) passed all 142 journeys on phone Chromium (47), phone WebKit (47) and desktop Chromium (48).
+
+The [repair delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/51989281780) passed all 24 hosted checks after one [phone Chromium replay](https://github.com/caseyschindler123/Brasswake/actions/runs/51989281780/job/160745932955). Pages had returned HTTP 503 twice for the existing sword swing sound before the rescue. We confirmed the original asset and the served game matched the reviewed files before rerunning that job. The replay left the live build unchanged. Other verification included 232 developer tests, 30 paired fault checks, offline restart, stale tabs and a failed departure write. The checks used disposable characters and browser emulation. Local Windows WebKit had no audio context. The GitHub coastal checks ran with audio.
+
+The public receipt, root, index, app and offline manifests, service worker, SQL library, game bundle, icon and 17 changed effects matched the final local build. HTML SHA-256 was `b544370c198b528f36f160b980bd594a21e1ec0c92560579e9ecb2ff365c380c`. Archive SHA-256 was `b5c2d8439a5249d140c1bc6f3931682644fdc750c7bf6826ef9898fa4e0b36a8`. Package SHA-256 was `148ffe4da709d5ba147cde5a50a992839159ccc73b99878aa3cf0cfa6cd88dc3`.
+
 ## The first strike
 
 Verified December 26, 2026 UTC. [PR #20](https://github.com/caseyschindler123/Brasswake/pull/20) merged as [01d6ddcf](https://github.com/caseyschindler123/Brasswake/commit/01d6ddcf5de9a80f19fb22bef8f9852ae1740f53), replacing `71a31377`. [The first strike](plans/2026-12-26-first-strike.md) now plays from a small push to the player's collapse without intervening prompts. Players can skip motion, read the full statement afterward and resume at the same conversation. Older saves retain their place. The [template review](plans/2026-12-26-template-recovery.md) records how to verify and reuse existing art.
