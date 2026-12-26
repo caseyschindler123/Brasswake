@@ -237,7 +237,8 @@ const PilgrimagePerformance=(()=>{
         const take={line:972,belt:1032,watch:942,release:1006}[set];
         f.tension=id==='R4-B'?1:n<take?0:n===take?r(100,900):1;
         if(set==='release'&&n>=1010)f.tension=n===1010?1-r(140,1320):0;
-        if(set==='belt'&&n>=1028)walk(actors[2],140,138,n===1028?0:-1500,n===1028?1370:-1);
+        if(set==='belt'){actors[3].x=227;actors[3].y=131;actors[2].x=156;}
+        if(set==='belt'&&n>=1028)walk(actors[2],172,133,n===1028?0:-1500,n===1028?1370:-1);
         if(id==='M-22-return'&&n>=974&&actors[2])walk(actors[2],148,147,n===974?0:-1500,n===974?1100:-1);
       }
       if([551,509,513,477,440].includes(n)||id==='R4-bunkhouse'&&n===124)push(player,300);

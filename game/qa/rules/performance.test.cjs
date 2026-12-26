@@ -65,6 +65,9 @@ test('stage can finish early without mutating either outcome or any return',()=>
   assert.equal(sample(stage('M-21','action:demo-b'),5000).caught,false);
   assert.equal(sample(stage('M-21',893),5000).caught,true);
   assert.equal(stage('unrelated',23),null);
+  const crew=sample(stage('M-23-return',1028),1400);
+  assert.ok(actor(crew,'Deckhand').x>actor(crew,'You').x+50);
+  assert.ok(actor(crew,'Sailor').x>actor(crew,'Deckhand').x+45);
   assert.equal(sample(stage('M-24',1090),1980).still,true);
   assert.equal(sample(stage('M-23',1010),1590).tension,0);
   assert.equal(sample(stage('M-24',1078),0).dummy,'whole');

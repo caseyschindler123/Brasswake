@@ -150,7 +150,12 @@ const PilgrimageStage=(()=>{
       if(f.still){g.strokeStyle='#ffedac';g.lineWidth=1.4;g.strokeRect(-19,-32,20,32);}
       g.restore();
     }
-    if(f.id==='M-24'&&f.n===1090)wood(366-38*ease(f.t/1100),101,42,64);
+    if(f.id==='M-24'&&f.n===1090){
+      const x=389-18*ease(f.t/1100);
+      wood(x,91,9,80);
+      for(let i=0;i<4;i++)wood(x-5-i*4,97+i*2,4,62);
+      for(const y of [108,142])line('#573012',4,x,y,x-18,y+10);
+    }
     return !!image;
   }
 
@@ -174,7 +179,7 @@ const PilgrimageStage=(()=>{
     const reach=x+25+(f.caught?41:50)*cast-(f.caught?39:34)*pull;
     const y=196+(f.caught?-9:16)*cast-34*Math.sin(cast*Math.PI);
     rope(x+21,195,reach-6,y,11*(1-pull));loop(reach,y,9+5*cast,6+4*cast);
-    if(f.caught)rope(309,104,267,113,16-13*pull);
+    if(f.caught)rope(f.actors[4].x-4,104,259,111,16-13*pull);
   }
 
   function business(g,f,cast){
@@ -211,9 +216,9 @@ const PilgrimageStage=(()=>{
           if(n>=980){wood(255,180,24,24);loop(267,180,12,4);}
         }
         wood(188,175,10,29);wood(176,173,35,7);loop(193,181,9,4);
-        rope(a.x+41,a.y-78+end,193,181,66*(1-f.tension));rope(193,181,b.x-38,b.y-74,59*(1-f.tension));
+        rope(a.x+41,a.y-74+end,193,181,66*(1-f.tension));rope(193,181,b.x+3,b.y-60,59*(1-f.tension));
         if(set==='release'&&n>=1010)loop(193+25*(1-f.tension),180+26*(1-f.tension),9,5);
-        if(set==='belt'&&n<1030)rope(f.actors[2].x,112,f.actors[3].x,108,19);
+        if(set==='belt'&&n<1030)rope(f.actors[2].x,f.actors[2].y-39,f.actors[3].x-4,92,10);
         if(set==='belt'&&n===1048){bench();cup(176+26*u,193);}
         break;
       }
