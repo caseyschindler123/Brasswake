@@ -9,6 +9,12 @@ const {project}=require('../worktrees.cjs');
 const {validateClosure}=require('../release.cjs');
 const {digest}=require('../package.cjs');
 
+test('Importing the release proof has no Git checkout dependency',()=>{
+  const script="const {validateClosure}=require('./release.cjs');require('node:assert/strict').equal(typeof validateClosure,'function')";
+  execFileSync(process.execPath,['-e',script],{cwd:path.join(__dirname,'..'),stdio:'pipe',
+    env:{...process.env,GIT_DIR:path.join(__dirname,'worktrees.test.cjs')}});
+});
+
 const git=(cwd,...args)=>execFileSync('git',args,{cwd,encoding:'utf8',stdio:'pipe'}).trim();
 function setup(t){
   const root=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),'bw-retire-test-'));

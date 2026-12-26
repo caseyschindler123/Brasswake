@@ -111,6 +111,7 @@ const PilgrimageCampaignScenes = (() => {
           action(172,'lesson','Try the practice exercise','lesson',{lessonId:'L2-assigned'})];
       case 'M-06':
         return [...range(178,181),action(182,'incident','Continue','performance',{
+          speaker:'Narration',text:'You finish the query. Your hand is still pointing at the dummy.',
           cue:'first-lesson',sql:copy.extraordinary,rows:resultRows
         }),...range(184,211),...variants(212,3,'line:223'),line(223)];
       case 'M-07':

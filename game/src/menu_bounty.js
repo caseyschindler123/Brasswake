@@ -15,6 +15,7 @@ const MenuBounty = (() => {
   const accept = action('accept','Accept bounty','primary');
   const drop = action('drop','Drop bounty');
   const ask = action('ask','Ask about bounty');
+  const talk = action('talk','Talk');
   const pay = action('pay','Pay in full','primary');
   const offer = action('offer','Offer carried gold','primary');
   const refuse = action('refuse','Refuse');
@@ -42,7 +43,7 @@ const MenuBounty = (() => {
         slots:['details','dock'], actions:[accept,drop,ask] },
       { ...base, id:'bounty.inspect', title:'Inspect traveler', entryPoints:['bounty.inspect'],
         states:['peaceful','hostile','protected'], fixtures:['bounty.inspect'],
-        slots:['details','dock'], actions:[board,ask,attack,pursue,stop,call,cancel] },
+        slots:['details','dock'], actions:[board,ask,talk,attack,pursue,stop,call,cancel] },
       { ...base, id:'bounty.shakedown', title:'Bandit demand', family:'activity', entryPoints:['bounty.shakedown'],
         states:['full','partial','none'], fixtures:['bounty.shakedown'],
         exitPolicy:{close:'guarded', guard:() => ({status:'block',reason:'Choose how to answer the bandit.'})},

@@ -13,15 +13,15 @@ Show all four practice orders with Tamsin’s question, the example and the edit
 | 102 | 8 | 320 | 2026-02-13 |
 | 103 | 7 | 75 | 2026-02-10 |
 
-**Tamsin** “These are copies of four orders. See the first column? It’s called order_id. That’s where we keep the order numbers. What’s the first one?”
+**Tamsin** “We’ll use these four orders for practice. See the first column, order_id? That’s the order number. What’s the first one?”
 
 **You** “101.”
 
-**Tamsin** “Right. Now suppose I want all four order numbers. Here’s what I’d write.”
+**Tamsin** “Right. Here’s how to get all four numbers.”
 
 **Worked example** `SELECT order_id FROM orders`
 
-**Tamsin** “That’s a query. SELECT tells it what information I want, and FROM tells it where to look. I want the order_id column from the orders table. Keep hold of the rope and try it.”
+**Tamsin** “That’s a query, an instruction written in SQL. SELECT order_id picks the order number column. FROM orders tells us which table to use. Hold on tight and try it.”
 
 **Try it** “Show all the order numbers in the orders table. Enter your query and tap Run query.”
 
@@ -37,9 +37,9 @@ Show all four practice orders with Tamsin’s question, the example and the edit
 
 ## L2 • Odalys, before the interruption
 
-**Odalys, if new to this** “A query is a question you write in SQL. Put the column you want after SELECT and the table name after FROM.”
+**Odalys, if new to this** “A query is an instruction you write in SQL. Put the column name after SELECT and the table name after FROM.”
 
-**Odalys** “This table is called orders. Each row represents one order. Each column tells you something about it. For example, customer 8 placed order 101 on February 8. The total was 125.”
+**Odalys** “We’ll use a practice table called orders. Each row represents one order. Each column tells you something about it. For example, customer 8 placed order 101 on February 8. The total was 125.”
 
 Leave all four rows visible. Demonstrate the push and show the example before asking about the largest order.
 
@@ -47,7 +47,7 @@ Leave all four rows visible. Demonstrate the push and show the example before as
 
 The canvas dents under two fingers and springs back.
 
-**Odalys** “Now I’ll get the four order numbers and try again with the same two fingers.”
+**Odalys** “Now I’ll run this query and push again with the same two fingers. Watch how far the dummy turns.”
 
 She runs it. The same two fingers turn the dummy a quarter circle. She holds it still by the peg until the player has stepped clear of its return.
 
@@ -57,7 +57,7 @@ She runs it. The same two fingers turn the dummy a quarter circle. She holds it 
 
 **Otherwise** “Find the largest number in the order_total column. Then look for the order number in the same row.”
 
-**Odalys** “This time I’d like you to get the date of every order. Which column would you use?”
+**Odalys** “Your turn. Change the query so it gives you the date of each order. Which column would you use?”
 
 **Right** “That’s right. You want order_date. We’re using the same table, so you only need to change what comes after SELECT.”
 
@@ -143,31 +143,31 @@ The local practice screen shows the question and a fresh copy of the same four o
 
 ### First Circle • Tallyport
 
-**Davy Pruitt** “The carts arrive in no particular order. Before I give the list to the foreman, I use `ORDER BY` to sort it by order number.” `SELECT order_id FROM orders ORDER BY order_id`
+**Davy Pruitt** “Look at the order numbers in the practice table. They start with 101, then jump to 104. `ORDER BY order_id` puts them in order from 101 to 104.” `SELECT order_id FROM orders ORDER BY order_id`
 
-**Ines Marlowe** “I only have time to check the two largest orders. `DESC` puts the highest totals first, and `LIMIT 2` gives me just the first two rows.” `SELECT order_total FROM orders ORDER BY order_total DESC LIMIT 2`
+**Ines Marlowe** “I like to check the first two rows. `DESC` puts the highest totals first. `LIMIT 2` gives us just those two rows, 850 and 320.” `SELECT order_total FROM orders ORDER BY order_total DESC LIMIT 2`
 
-**Bo Kettering** “Customer 8 placed two orders. I only want to send one invitation per customer, so I use `DISTINCT` to get each customer number once.” `SELECT DISTINCT customer_id FROM orders`
+**Bo Kettering** “See how customer 8 appears twice? When you select just `customer_id`, `DISTINCT` gives you each customer number once.” `SELECT DISTINCT customer_id FROM orders`
 
 **Try** “Find the two smallest order numbers and list the smaller one first.” `SELECT order_id FROM orders ORDER BY order_id LIMIT 2` → 101, 102. **Retry** “Use `ORDER BY` to sort the order numbers before you use `LIMIT` to take the first two.” **Return** “Would you like to practise sorting orders?”
 
 ### Second Circle • Brackwater
 
-**Fen Abbot** “We send large orders on a separate boat. I use `WHERE` to find orders that meet my conditions. `AND` means both conditions must be true. With `OR`, either one is enough.” `SELECT order_id FROM orders WHERE order_total > 300 AND customer_id = 8`
+**Fen Abbot** “In this practice table, look for customer 8’s orders over 300. `WHERE` filters the rows. `AND` means both conditions have to be true. With `OR`, either one is enough.” `SELECT order_id FROM orders WHERE order_total > 300 AND customer_id = 8`
 
-**Lew Cattail** “I’m delivering to customers 7 and 9. I use `IN` to check a list of customer numbers and `BETWEEN` to check a range of totals. The range includes both 75 and 850.” `SELECT order_id FROM orders WHERE customer_id IN (7, 9) AND order_total BETWEEN 75 AND 850`
+**Lew Cattail** “`IN (7, 9)` matches either customer number. `BETWEEN 75 AND 850` includes both ends of the range. Look at the totals for orders 103 and 104.” `SELECT order_id FROM orders WHERE customer_id IN (7, 9) AND order_total BETWEEN 75 AND 850`
 
-**Tad Mossop** “I know the order was placed between February 10 and 19. I use `LIKE` to match a pattern. The percent sign (`%`) can stand for any number of characters. Here it matches the last digit of the date. I use `IS NULL` to check for missing dates.” `SELECT order_id FROM orders WHERE order_date LIKE '2026-02-1%' OR order_date IS NULL`
+**Tad Mossop** “`LIKE` matches a pattern. In `2026-02-1%`, the percent sign can stand for any number of characters. Here it matches the last digit of the date. `IS NULL` also lets us check for a missing date.” `SELECT order_id FROM orders WHERE order_date LIKE '2026-02-1%' OR order_date IS NULL`
 
 **Try** “Which orders did customer 8 place for less than 200? Show just the order numbers.” `SELECT order_id FROM orders WHERE customer_id = 8 AND order_total < 200` → 101. **Retry** “Check the customer number and the order total together. Use `AND` so both conditions apply to each order.” **Return** “Which orders do you need to find?”
 
 ### Third Circle • Haverly
 
-**Clara Penn** “I need to check our sales. `COUNT(*)` counts the orders, `SUM` adds up the totals and `AVG` gives me the average order total.” `SELECT COUNT(*), SUM(order_total), AVG(order_total) FROM orders`
+**Clara Penn** “Try these three together on the practice table. `COUNT(*)` counts all four rows. `SUM` adds the totals to get 1,370. `AVG` gives you the average, 342.5.” `SELECT COUNT(*), SUM(order_total), AVG(order_total) FROM orders`
 
-**Ambrose Tull** “I’m preparing one bill per customer. With `GROUP BY customer_id`, I can use `SUM` to get a separate total for each person.” `SELECT customer_id, SUM(order_total) FROM orders GROUP BY customer_id`
+**Ambrose Tull** “`GROUP BY customer_id` puts both of customer 8’s orders in one group. `SUM` adds 125 and 320 to give you 445 for that customer.” `SELECT customer_id, SUM(order_total) FROM orders GROUP BY customer_id`
 
-**Polly Fairweather** “I want to know which customers ordered more than once. After I group the orders by customer, `HAVING` lets me keep only the groups with more than one order.” `SELECT customer_id FROM orders GROUP BY customer_id HAVING COUNT(*) > 1`
+**Polly Fairweather** “Look at the groups now. `HAVING COUNT(*) > 1` keeps only the ones with more than one order. That leaves customer 8.” `SELECT customer_id FROM orders GROUP BY customer_id HAVING COUNT(*) > 1`
 
 **Try** “Show each customer number and how many orders that customer placed. Sort by customer number, lowest first.” `SELECT customer_id, COUNT(*) FROM orders GROUP BY customer_id ORDER BY customer_id` → (7, 1), (8, 2), (9, 1). **Retry** “If you got a single count of four, you counted all the orders together. Group them by customer number first.” **Return** “Would you like to work out another total?”
 
@@ -175,47 +175,47 @@ The local practice screen shows the question and a fresh copy of the same four o
 
 The `boarding` table lists the part of the boat assigned to each order. Its columns are `order_id` and `berth`. It holds (101, 'Bow'), (103, 'Stern'), (104, 'Bow'). The three teachers set it beside the familiar four orders. There is room for more than one parcel in a berth.
 
-**Hob Wheatley** “I need to know where we put each order on the boat. `JOIN` matches rows from the `orders` and `boarding` tables by order number. I use `AS` to give the tables shorter names, `o` and `b`.” `SELECT o.order_id, b.berth FROM orders AS o JOIN boarding AS b ON b.order_id = o.order_id`
+**Hob Wheatley** “These practice tables both have an `order_id` column. `JOIN` matches rows with the same order number. `AS` lets me call the tables o and b for short.” `SELECT o.order_id, b.berth FROM orders AS o JOIN boarding AS b ON b.order_id = o.order_id`
 
-**Rosa Benn** “I need a list of every order. A `LEFT JOIN` keeps all the orders, even if we haven’t assigned a berth yet. You’ll see `NULL` for the missing berth.” `SELECT o.order_id, b.berth FROM orders AS o LEFT JOIN boarding AS b ON b.order_id = o.order_id`
+**Rosa Benn** “Watch what happens to order 102. It has no match in boarding. A `LEFT JOIN` keeps it in the result and shows `NULL` in the berth column.” `SELECT o.order_id, b.berth FROM orders AS o LEFT JOIN boarding AS b ON b.order_id = o.order_id`
 
-**Jory Long** “I want to find pairs of orders from the same customer. I join the `orders` table to itself using two names, `a` and `b`. I put the lower order number first so I only get each pair once.” `SELECT a.order_id, b.order_id FROM orders AS a JOIN orders AS b ON a.customer_id = b.customer_id AND a.order_id < b.order_id`
+**Jory Long** “You can `JOIN` a table to itself. I’ve called the two copies a and b. The customer numbers have to match. I put the smaller order number first so we get the pair 101 and 102 just once.” `SELECT a.order_id, b.order_id FROM orders AS a JOIN orders AS b ON a.customer_id = b.customer_id AND a.order_id < b.order_id`
 
 **Try** “Find the orders missing from the `boarding` table and show their order numbers.” `SELECT o.order_id FROM orders AS o LEFT JOIN boarding AS b ON b.order_id = o.order_id WHERE b.order_id IS NULL` → 102. **Retry** “Start with a `LEFT JOIN` so you keep all the orders. Then look for rows where the order number from the `boarding` table is `NULL`.” **Return** “Which two tables do you want to join?”
 
 ### Fifth Circle • Cinderwick
 
-**Cass Ferrow** “In this example, I send two people to carry orders over 320. I use `CASE` to choose the label. In the second example, `COALESCE` returns the first value that isn’t `NULL`, so a missing berth shows up as ‘Waiting’.” `SELECT order_id, CASE WHEN order_total > 320 THEN 'Pair' ELSE 'One' END FROM orders` and `SELECT o.order_id, COALESCE(b.berth, 'Waiting') FROM orders AS o LEFT JOIN boarding AS b ON b.order_id = o.order_id ORDER BY o.order_id`
+**Cass Ferrow** “In this practice example, `CASE` gives totals over 320 the label ‘Pair’. The rest get ‘One’. In the second example, `COALESCE` uses the first value that isn’t `NULL`. A missing berth shows up as ‘Waiting’.” `SELECT order_id, CASE WHEN order_total > 320 THEN 'Pair' ELSE 'One' END FROM orders` and `SELECT o.order_id, COALESCE(b.berth, 'Waiting') FROM orders AS o LEFT JOIN boarding AS b ON b.order_id = o.order_id ORDER BY o.order_id`
 
-**Dunstan Cole** “I can only fit three letters on a tag. `substr(berth, 1, 3)` gives me the first three letters of the berth. In the second example, `ROUND` gives me the average order total to one decimal place.” `SELECT substr(berth, 1, 3) FROM boarding` and `SELECT ROUND(AVG(order_total), 1) FROM orders`
+**Dunstan Cole** “Try `substr(berth, 1, 3)` on ‘Stern’. You’ll get ‘Ste’, the first three letters. In the next example, `ROUND` gives the average to one decimal place.” `SELECT substr(berth, 1, 3) FROM boarding` and `SELECT ROUND(AVG(order_total), 1) FROM orders`
 
-**Kit Spindle** “We deliver the day after an order comes in. I use `date` with `'+1 day'` to get the delivery date, even at the end of a month.” `SELECT order_id, date(order_date, '+1 day') FROM orders`
+**Kit Spindle** “Try `date(order_date, '+1 day')` on February 8. You’ll get February 9. It works on the last day of the month too.” `SELECT order_id, date(order_date, '+1 day') FROM orders`
 
-**Try** “Show each order number and label it ‘Pair’ if the total is 320 or more, or ‘One’ if it’s less. Sort by order number, lowest first.” `SELECT order_id, CASE WHEN order_total >= 320 THEN 'Pair' ELSE 'One' END FROM orders ORDER BY order_id` → (101, One), (102, Pair), (103, One), (104, Pair). **Retry** “For this task, an order of exactly 320 needs two people too. Use `>=` to include it.” **Return** “Would you like to practise making labels?”
+**Try** “Show each order number and label it ‘Pair’ if the total is 320 or more, or ‘One’ if it’s less. Sort by order number, lowest first.” `SELECT order_id, CASE WHEN order_total >= 320 THEN 'Pair' ELSE 'One' END FROM orders ORDER BY order_id` → (101, One), (102, Pair), (103, One), (104, Pair). **Retry** “For this exercise, the label for 320 is ‘Pair’ too. Use `>=` to include it.” **Return** “Would you like to practise making labels?”
 
 ### Sixth Circle • Kell
 
-**Lorne Vey** “We need a list of orders that cost more than average. I use a query inside another query, called a subquery. The inner query finds the average. The outer one compares each order total with it.” `SELECT order_id FROM orders WHERE order_total > (SELECT AVG(order_total) FROM orders)`
+**Lorne Vey** “Let’s try a query inside another query. It’s called a subquery. The inner query uses `AVG` to find the average total in our practice table. The outer one keeps orders above that average.” `SELECT order_id FROM orders WHERE order_total > (SELECT AVG(order_total) FROM orders)`
 
-**Silla Grey** “To find out which orders are on the boat, I check for each order number in the `boarding` table. `EXISTS` is true if the subquery finds at least one match.” `SELECT o.order_id FROM orders AS o WHERE EXISTS (SELECT 1 FROM boarding AS b WHERE b.order_id = o.order_id)`
+**Silla Grey** “`EXISTS` is true if the subquery returns at least one row. Try order 102. There’s no matching row in boarding, so 102 drops out.” `SELECT o.order_id FROM orders AS o WHERE EXISTS (SELECT 1 FROM boarding AS b WHERE b.order_id = o.order_id)`
 
-**Ash Mott** “I like to name each step of a long query. Here I use `WITH` to give the first result a name, `sizes`. I can use `sizes` like a table for the rest of the query.” `WITH sizes AS (SELECT AVG(order_total) AS mean FROM orders) SELECT mean FROM sizes`
+**Ash Mott** “I like to name each step of a long query. `WITH` lets me call the first result sizes. I can use sizes like a table in the rest of the query.” `WITH sizes AS (SELECT AVG(order_total) AS mean FROM orders) SELECT mean FROM sizes`
 
 **Try** “Use `WITH` to calculate the average order total. Find the orders below that average and list their order numbers from lowest to highest.” `WITH sizes AS (SELECT AVG(order_total) AS mean FROM orders) SELECT order_id FROM orders WHERE order_total < (SELECT mean FROM sizes) ORDER BY order_id` → 101, 102, 103. **Retry** “The average is 342.5. In your `WHERE` condition, compare each order total with the average from the table you named.” **Return** “Would you like to work through a longer query together?”
 
 ### Seventh Circle • Highwatch
 
-**Britta Lund** “I want to rank the orders by total. `OVER` lets me compare the rows and still show each order. If two orders tie for first, `RANK` gives the next one third place and `DENSE_RANK` gives it second. `ROW_NUMBER` gives every order a different number.” `SELECT order_id, RANK() OVER (ORDER BY order_total DESC) FROM orders`
+**Britta Lund** “Let’s rank the practice orders. `ORDER BY` inside `OVER` puts the highest total first for `RANK`. If two rows tie for first, `RANK` puts the next row third. `DENSE_RANK` puts it second. `ROW_NUMBER` gives each row a different number.” `SELECT order_id, RANK() OVER (ORDER BY order_total DESC) FROM orders`
 
-**Ivo Strand** “I need to see each customer’s total beside every order they placed. `PARTITION BY customer_id` tells `SUM` to add up each customer’s orders separately.” `SELECT order_id, SUM(order_total) OVER (PARTITION BY customer_id) FROM orders`
+**Ivo Strand** “`PARTITION BY customer_id` tells `SUM` to add each customer’s totals separately. Both rows for customer 8 stay in the result. Each shows 445.” `SELECT order_id, SUM(order_total) OVER (PARTITION BY customer_id) FROM orders`
 
-**Tilde Rask** “I want to compare each order with the previous one. `LAG` gives me the total from the row before it when I sort by order number. The first row has no previous order, so it gets `NULL`.” `SELECT order_id, LAG(order_total) OVER (ORDER BY order_id) FROM orders ORDER BY order_id`
+**Tilde Rask** “After we sort by order number, `LAG` gives us the previous row’s total. Order 102 comes after 101, so it shows 125. The first row has no previous row, so it gets `NULL`.” `SELECT order_id, LAG(order_total) OVER (ORDER BY order_id) FROM orders ORDER BY order_id`
 
 **Try** “List the order numbers from lowest to highest. Beside each one, show the running total of all orders up to and including that order.” **Show me** “Inside `OVER`, sort by order number. `ROWS UNBOUNDED PRECEDING` includes every row from the first through the current one. The final `ORDER BY` sorts the results you see.” `SELECT order_id, SUM(order_total) OVER (ORDER BY order_id ROWS UNBOUNDED PRECEDING) FROM orders ORDER BY order_id` → (101, 125), (102, 445), (103, 520), (104, 1370). **Retry** “If every row shows 1370, you’ve added all four orders each time. Check that you have `ORDER BY order_id` inside `OVER`.” **Return** “Which orders would you like to compare?”
 
 ### Eighth Circle • Aldermoot
 
-**Bryn Okoro** “We’ll use a fresh practice copy each time. You can try a change here without affecting the original records.” Each submission starts with a fresh practice copy. No edit ever affects a real sale, the draw, the household book or the closing choice.
+**Bryn Okoro** “Here’s a fresh practice table. You can change any row in it. When you start the exercise again, you’ll get the original rows back.” Each submission starts with a fresh practice copy. No edit ever affects a real sale, the draw, the household book or the closing choice.
 
 **Edmund Sallow** “Use `INSERT` to add a row, `UPDATE` to change it and `DELETE` to remove it. Check your `WHERE` condition before you run `UPDATE` or `DELETE`. If you leave it out, you’ll affect every row.” Run one at a time in the same demonstration copy.
 
@@ -225,9 +225,9 @@ UPDATE boarding SET berth = 'Stern' WHERE order_id = 102;
 DELETE FROM boarding WHERE order_id = 102;
 ```
 
-**Lavinia Stroud** “Let’s make a list of seats and guests. We use `CREATE TABLE` to name the table and its columns. We’ll use `INTEGER` for seat numbers and `TEXT` for names.” `CREATE TABLE seats (seat INTEGER, guest TEXT)`
+**Lavinia Stroud** “Let’s make a practice table called seats. `CREATE` `TABLE` lets you name the table and its columns. Use `INTEGER` for the seat number and `TEXT` for the guest’s name.” `CREATE TABLE seats (seat INTEGER, guest TEXT)`
 
-**Percy Nib** “I use `BEGIN` to start a transaction. I can then undo the changes with `ROLLBACK`. In the last example, `UNION` combines the order numbers from two lists and removes duplicates.” Show the two results of the transaction, then the combined list.
+**Percy Nib** “`BEGIN` starts a transaction. Here we delete a row, then undo the change with `ROLLBACK`. The count goes from two back to three. In the last example, `UNION` combines two sets of order numbers and removes duplicates.” Show the two results of the transaction, then the combined list.
 
 ```sql
 BEGIN;

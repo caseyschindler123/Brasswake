@@ -54,6 +54,8 @@ Missing or loading art must not silently reveal a crude production fallback. Pre
 
 ## People
 
+**Pilgrimage close views.** Anchor each painted performer at the same contact point used in the field. Use the saved appearance, distance gait and directional poses. Keep props in the same plane as the hand or floor they touch. Reserve a clear strip above the actors for moving query text and keep choices outside the picture. Inspect approach, contact and recovery in [motion review](character-assets/motion.md).
+
 **Field movement.** Compare the [mounted rider](character-assets/measurements/mounted-field-fit.md) and [swimmer](character-assets/measurements/playable-swim-fit.md) to the same person running at the same camera scale. Keep planted hooves steady during support. On foot in water, keep the surface against the legs at rest, omit the dry shadow and show small splashes on contact.
 
 Use the [character art master register](character-assets/README.md) for the required figures, wearables, movement, horses and measured fits. Resolve the asset ID and source coordinate system there before creating a new painting or changing an existing fit.
@@ -346,6 +348,8 @@ The earlier overhead artwork remains reproducible from `arttools/prologue_prompt
 
 ## Living places and actor readability
 
+**[Outdoor meetings](plans/2026-12-26-stadium-signals.md).** At the start of an official bout the caller steps up beside two moving flags. The signals rise clear of the fighting ground. At the gate the opponent steps away after a recorded result. The flags cross for a new mark or title as a seal lands on the road book. The next background bout waits until the call ends. Choosing to watch a bout starts it immediately. Keep these movements separate from the cached stands and leave the player in control.
+
 Buildings and dungeon masonry use the regional component system above. Service plaques share their symbols with discovered map destinations. Natural ground feathers through texture masks. Across every town and the wilderness, grass, sand and exposed rock should meet in a continuous fade, including after a player returns to an area. Shallows deepen gradually along a shelving shore. Deep water can meet the bank directly at a steep drop or a working quay. Fit outdoor construction materials beside a standing adult at the playing camera. Ordinary cobbles read as boot-sized stones, long deck boards have distinct seams that stay readable at phone size, and dressed quay stones read larger than street cobbles. Aldermoot’s cut plaza tiles retain their original full-size repeat. Constructed paving ends in fitted masonry courses with joined corners and restrained relief. On the waterfront, the seawall texture forms a retaining face under the beveled coping. Timber rims and end boards finish exposed plank decks. The painted dirt of a path blends directly into the adjoining ground. Flat gray rock blends at its edges and reads as walkable ground. Raised cliff faces and boulders show where movement stops. Subdued smoke follows fitted chimneys. Dungeon landmarks use measured contacts and readable silhouettes. Fixed furnishings can use wall recesses or stand on an appropriate platform. Keep floor details low-contrast behind actors. Visible-only drips, ripples and motes preserve readability.
 
 Use the current fitted actor and its authored gait phases for gameplay. Actor separation uses ground shadows and a very thin, low-opacity dark edge; Casey rejected the stronger early outline. Twelve-pixel overhead names follow rendered head/silhouette geometry. Real-iPhone visual approval remains external.
@@ -383,6 +387,9 @@ Use the three leather covers in `art/profession-books/` as the actual guide cont
 The [source receipt](../../arttools/creature_sketches.json) identifies 18 built-in ImageGen sheets and crops for 226 individual studies. To rebuild, place sharp 0.34.5 on NODE_PATH and run `node arttools/creature_sketches.cjs <original-folder>` from the repository root. The original PNGs remain in the local generated image archive. [The packer](../../arttools/creature_sketches.cjs) checks their hashes and the journal roster before writing 432 px WebP files. Review the assembled studies at discovery and page sizes. Preserve the palette of each animal, including the two horse breeds.
 
 ## Decision log
+
+- 2026-12-26. The [stadium signals](plans/2026-12-26-stadium-signals.md) reuse the fitted town cast and painted book and seal. Show the award only after the result saves.
+- 2026-12-26 · Frame story actions with the current painted cast. Preserve the world position, equipment and profile when a close view ends.
 
 - 2026-12-25. Complete the creature book in loose pencil and sparse color. Use the approved shoulder, coat and scale studies as the reference for [directional world paintings](CREATURE_ANIMATION.md).
 

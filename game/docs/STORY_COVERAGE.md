@@ -4,6 +4,14 @@ Source reviews recorded 2026-11-22 and 2026-11-23; the boat-intro/writing releas
 
 Use [05_CODING_WORKFLOW.md](05_CODING_WORKFLOW.md) for current gates and scope-based criteria, with implementation tracked in the testing plan. A wording edit does not by itself require a complete profession journey; changed teaching, branch/checkpoint or progression behavior needs its affected checks under the current gate. Direct Dev setup does not prove an earned first-day path. Historical case counts and observations in this register describe the original releases and are not instructions to rerun every case for every edit.
 
+## Physical action review, December 26, 2026
+
+The [scene review](plans/2026-12-26-living-story.md) separates active routes, returns, rehearsals and working notes. A visible performance follows a saved result. The stage cannot grant progress.
+
+## SQL dialogue review, December 26, 2026
+
+The [correction](plans/2026-12-26-sql-language.md) covers the crossing, skipped and earlier introductions, local and visiting teachers, the eight sets of lesson notes, alternate conversations, activities and road book. Follow the [writing rules](04_WRITING_STYLE.md#instructions-and-sql) for new dialogue. Keep working exercises and ordinary written records distinct from what the characters can do with magic.
+
 ## Plain English review, December 25, 2026
 
 See the [writing review](plans/2026-12-25-plain-english.md) for the shipped changes. Use the [speaker descriptions](CHARACTER_PERSONALITIES.md), [current writing rules](04_WRITING_STYLE.md) and [examples](WRITING_EXAMPLES.md) for additions. Keep ordinary, already clear lines when they fit.
@@ -19,6 +27,8 @@ See the [writing review](plans/2026-12-25-plain-english.md) for the shipped chan
 Read the assembled dialogue too. A statement in the manuscript may be absent from a particular route. Introductory examples are in the [writing checks](../qa/rules/writing.test.cjs) and [arrival journey](../qa/journey/arrival.cjs). The pass covers authored story and dialogue, including optional and returning conversations. It does not certify every combination of generated text, simulate every game state or make the historic drafts current.
 
 ## Pilgrimage coverage
+
+The [staging inventory](plans/2026-12-26-pilgrimage-staging.md) maps the ship, landing, campaign, return and supporting visits to their physical cues. [Performance rules](../qa/rules/performance.test.cjs) sample authored positions, skip, reduced motion and restoration. The [monastery journey](../qa/journey/performance.cjs) checks one synthetic service visit, the committed result and a return. Browser proof remains with integration.
 
 The [private manuscript index](pilgrimage/README.md) and [integration checklist](plans/pilgrimage/READINESS.md) cover the [verified release](RELEASE_HISTORY.md#pilgrimage). The [rules](../qa/rules/pilgrimage.test.cjs) distinguish the main character from all four visitors at every monastery. They cover a saved lesson, competition eligibility, household discoveries and refused writes. The [household journey](../qa/journey/household.cjs) opens a supporting character from a synthetic save. These checks do not certify every line, accessibility path or a complete human playthrough. The entries below record earlier releases.
 

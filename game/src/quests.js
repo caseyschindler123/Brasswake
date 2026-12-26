@@ -185,7 +185,7 @@ const Content = (() => {
   const GOSSIP = [
     "“When you tie up a boat, leave enough room to slip a finger under the rope. It’ll tighten as the boat moves.”",
     "“My brother taught me to put my heel down first when the boards are wet. I find it easier to keep my balance that way.”",
-    "“My neighbour’s son is learning SQL. He showed us how to sort a list after dinner yesterday.”",
+    "“My neighbour’s son is learning SQL. Yesterday he lifted a full bucket of water with one finger.”",
     "“I try each new cut on a scrap of wood first. Last week that saved a good piece of ash.”",
     "“I saw a gilded creature by the road. I’ve heard they carry rare pages for the Book of Arms.”",
     "“I found an old chest by the fence. I’d have missed it if I’d stayed on the road.”",

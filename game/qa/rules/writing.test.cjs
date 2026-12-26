@@ -296,3 +296,69 @@ test('inspection, disclosure, deferral, confirmation and back are still separate
   const reply=savedTurn('M-23','line:1006',{branch:'B'},{place:'berth'});
   assert.match(reply.show().responses[0].label,/^Mira\.\nTake my name/);
 });
+
+test('Tamsin and Odalys teach the same magic on the crossing, ashore and in older conversations', () => {
+  const host=read('src/game.js');
+  const deck=host.split('const deckLines =')[1].split('function drawDeckLesson')[0];
+  const run=crossing('warrior');
+  for (const id of ['M-01','M-02','M-03']) run.scene(id);
+  const before=run.scene('M-04').map(b=>b.text).join(' ');
+  run.submit('run','SELECT order_id FROM orders');
+  const after=run.scene('M-04').map(b=>b.text).join(' ');
+  for (const text of [deck,before+' '+after]) {
+    assert.match(text,/magical language/);
+    assert.match(text,/rope/);
+    assert.match(text,/nobody knows why/i);
+    assert.match(text,/practice/);
+    assert.doesNotMatch(text,/information from records|work with information/);
+  }
+  assert.match(before,/order_id.*SELECT.*FROM.*orders/);
+  assert.match(after,/rope went tight/);
+  run.ctx.place='pier';
+  run.scene('landing');
+  run.ctx.place='practice';
+  const arrived=run.scene('M-05').map(b=>b.text).join(' ');
+  const skipped=savedTurn('M-05','line:164',{arrival:'shore'},{place:'practice'});
+  const welcome=skipped.show();
+  const answer=skipped.show(skipped.answer(welcome.responses[0].id).personal);
+  for (const intro of [arrived,welcome.text+' '+answer.text]) {
+    assert.match(intro,/SQL/);
+    assert.match(intro,/nobody knows why/i);
+    assert.match(intro,/dummy/);
+  }
+  assert.match(welcome.text,/magical language/);
+  assert.match(host.split('function presentOdalys')[1].split('const invitation=')[0],/magical language/);
+  assert.match(host.split('function advanceOdalysStrike')[1].split('demo.result =')[0],/nobody knows why/i);
+});
+
+test('Iven separates what he can do from what he believes and the road book describes a rescue', () => {
+  const bench=savedTurn('R1-belief','line:25',{}, {place:'monastery',actor:'Brother Iven'}).show();
+  assert.match(bench.text,/warm.*water/i);
+  assert.match(bench.text,/I believe/);
+  assert.match(bench.text,/don’t know why/);
+  assert.match(bench.text,/sister/);
+  assert.match(copy.returns[27][1][1],/^No\./);
+  const state=campaign.normalize({v:1,owner:'reader',worldId:0,slips:{'M-15':{eventId:'seven'}}});
+  const journal=campaign.journal(state,{characterId:'reader',worldId:0,isMain:true});
+  assert.match(journal.entries.find(e=>e.id==='M-15').text,/reach.*water/);
+});
+
+test('all eight Circles teach with practice examples, including alternate greetings', () => {
+  const greetings=require('../../src/dojo').STUDENT_GREETING;
+  const welcome=require('../../src/town_dialogue').towns[7].circle.opening;
+  assert.match(welcome.join(' '),/practice table/);
+  const story=require('../../src/quests').GOSSIP.find(line=>line.includes('learning SQL'));
+  assert.match(story,/lifted.*bucket/);
+  const notes=read('docs/pilgrimage/LESSONS.md').replaceAll('`','');
+  for(let i=0;i<8;i++) {
+    const {teachers}=lessons.view('L4-'+(i+1));
+    assert.match(teachers[0].reason,/practice/i,teachers[0].speaker);
+    for (const {speaker,reason,forms} of teachers) {
+      assert.ok(notes.includes(reason),speaker+' lesson differs from manuscript');
+      assert.ok(Object.values(copy.lessons).some(group=>group.some(([s,t])=>s===speaker && t===reason)),speaker);
+      if(forms.length) assert.match(reason,/\b[A-Z]{2,}\b|substr|date\(/,speaker);
+    }
+    assert.doesNotMatch([...greetings[i],...teachers.map(t=>t.reason)].join(' '),
+      /sort deliveries|preparing one bill|check our sales|list to the foreman|I’m delivering|comparing tournament results|which orders are on the boat/);
+  }
+});

@@ -163,10 +163,10 @@ const NpcAppearance = (() => {
     (!e.kind&&Boolean(named(e.name))) || Boolean(encounter(e));
   const named = name => Object.prototype.hasOwnProperty.call(NAMED, name) && NAMED[name];
 
-  function stableIdentity(e) {
+  function stableIdentity(e, murderer) {
     if (e.adventurer) {
       const {id, life, identityLife} = e.adventurer;
-      return ['adventurer', id, identityLife ?? life].join('|');
+      return ['adventurer', id, murderer ? 0 : identityLife ?? life].join('|');
     }
     if (named(e.name) || (Number.isInteger(e.dojoStudentIndex))) return e.name;
     // Repeated occupation labels identify distinct extras by their original placements.
@@ -184,7 +184,10 @@ const NpcAppearance = (() => {
 
   function describe(e) {
     if (!isHuman(e)) return null;
-    const identity = stableIdentity(e);
+    const murderer = e.adventurer && (typeof Adventurers==='undefined'?require('./adventurers'):Adventurers)
+      .murdererProfile(e.adventurer.id);
+    const widow=murderer?.name==='The Red Widow';
+    const identity = stableIdentity(e,murderer);
     const seed = index => hash(identity + ':' + index);
     let parts = named(e.name) || encounter(e);
     let generated = false;
@@ -194,8 +197,8 @@ const NpcAppearance = (() => {
     }
     if (!parts) {
       generated = true;
-      const body = seed(0) % 2, role = ROLES[e.role] || ROLES[e.kind] || {};
-      const [skinWeights, hairWeights] = TOWN_PALETTES[e.adventurer?.region||e.r] || TOWN_PALETTES[8];
+      const body = widow ? 1 : seed(0) % 2, role = ROLES[e.role] || ROLES[e.kind] || {};
+      const [skinWeights, hairWeights] = TOWN_PALETTES[murderer?.region||e.adventurer?.region||e.r] || TOWN_PALETTES[8];
       const older = seed(6) % 6 === 0;
       const colour = older ? 4 + seed(7) % 2 : weightedIndex(hairWeights, seed(3));
       const skin = TOWN_SKIN[weightedIndex(skinWeights, seed(4))];
@@ -209,10 +212,11 @@ const NpcAppearance = (() => {
     const view = typeof PaintedCharacterView === 'undefined' ? require('./painted_character_view') : PaintedCharacterView;
     const woman = combo > 5;
     const alternate = generated && seed(9) % 3 === 0;
-    const hairstyle = NAMED_HAIR[e.name] || (woman ? (alternate ? 'long' : 'ponytail') : (alternate ? 'gathered' : 'shoulder'));
+    const hairstyle = widow ? 'gathered' : NAMED_HAIR[e.name] || (woman ? (alternate ? 'long' : 'ponytail') : (alternate ? 'gathered' : 'shoulder'));
     const wardrobe = e.name === 'Sorrel Ashby' ? {gear:{cloak:'cloak-travelling',weapon:'w'+wpn}} : {};
     const finish = encounter(e) || e.kind==='boss' ? {enemyFinish:true} : {};
-    return {...wardrobe,...finish,combo,build:profile.build,height:profile.height,hair:woman?9:5,hairstyle,hc:HAIR[colour],skin,skinTone:view.skinTone(null, skin),cloth,beard:-1,hat,wpn,wkind,style,shield,metal};
+    return {...wardrobe,...finish,combo,build:profile.build,height:profile.height,hair:woman?9:5,hairstyle,hc:HAIR[colour],skin,skinTone:view.skinTone(null, skin),cloth,beard:-1,hat,wpn,wkind,style,shield,metal,
+      ...(murderer&&{murderer:true})};
   }
 
   // Screen coordinates, clockwise from south through west. The legacy cardinal

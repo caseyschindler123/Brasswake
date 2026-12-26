@@ -18,15 +18,15 @@ After accepting in M-07, the first entry is available. A deferred acceptance sta
 
 **You** “I’ve seen people use SQL to load a cart. When you use it here, you take your shoes off. Is it part of your religion?”
 
-**Brother Iven** “For me it is. Let me show you what I mean. I’ve mixed water from these two bowls. Does it feel warm to you?”
+**Brother Iven** “For me it is. I poured a little water from each bowl into this cup and used SQL to warm it. Does it feel warm to you?”
 
 **You** “A little.”
 
-**Iven** “I can use SQL to describe how much water I poured and how warm it was. I believe the world was made using that same language. Studying it is a way for me to understand how that happened.”
+**Iven** “I can warm the water a little or bring it to a boil. I don’t know why it works. I believe the world was made with SQL. My sister thinks people invented it.”
 
-- **You** “Do you have to believe that to study here?” **Iven** “No. My sister thinks people invented SQL to describe things they’d seen. She teaches the morning class.”
+- **You** “Do you have to believe that to study here?” **Iven** “No. My sister teaches the morning class. You’re welcome to study with either of us.”
 - **You** “Who do you think created the world?” **Iven** “I don’t know. Even here at the monastery, people have different ideas about that.”
-- **You** “Do you use those bowls in your lessons?” **Iven** “Yes. I use them when we’re learning about measurements. The cup is for washing ink out of brushes.”
+- **You** “Do you use those bowls in your lessons?” **Iven** “Yes. We practise warming one bowl of water and leaving the other one cold. The cup is for washing ink out of brushes.”
 
 **If asked about the garden**. A bell has been set upside down in a bed of moss. Rain gathers in it. A little animal with a luminous breast comes to drink. Iven sets down the broom.
 
@@ -73,7 +73,7 @@ The road book has two bookmarks, **Next meeting** and **People I meant to see**.
 | Fourth | Gus, bridgehead | “Bram counted the crew twice. Everyone was safe. The pull affected the whole front of the ship.” |
 | Fifth | Ness, quench trough | “Ness thinks something’s still pulling on the ship. She wants to know what the crew said on watch that night.” |
 | Sixth | Aurel, east court | “Tamsin said, ‘Help us reach anyone out there who needs us.’ The words don’t name the person who needs help.” |
-| Seventh | Signe, sheltered bench | “The query could find someone the writer had never met. That’s how it found me. The ship’s safe for now. Odalys wants to meet me at the berth after Aldermoot.” |
+| Seventh | Signe, sheltered bench | “The old query helped the crew reach me in the water. The woman who wrote it never even knew my name. The ship’s safe for now. Odalys wants to meet me at the berth after Aldermoot.” |
 | Title | Sorrel, exit passage | “I won the championship at Aldermoot. Sorrel’s by the exit if I want to talk. I can visit the Marigold in Tallyport whenever I’m ready.” |
 
 **Long absence, no slate** **You** “When’s my next tournament?” **Attendant** “It’s in [Town] on [full date]. You can still sign up.” Show this only while qualified to progress. With a slate use P0b. Before the lesson show **Talk with Odalys in Tallyport**. For a deferred invitation show **Speak with Hesper in the Tallyport practice room** with the original accept and defer replies. After acceptance with no marks, track the Tallyport board. After the title show **Call at the berth**, **Finish our visit** or **Read the last entry** according to the saved closing beat.

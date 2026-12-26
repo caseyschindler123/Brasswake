@@ -139,6 +139,8 @@ const MenuDialogue = (() => {
           const actions = passage > 0 ? [{ id: 'previous', targetId: live.turnId,
             passageControl: true, label: '↶', accessibleLabel: 'Previous passage' }] : [];
           const notes = [live.note];
+          if (live.earlyReply) actions.push({id:'reply',targetId:live.earlyReply.id,
+            label:live.earlyReply.label,accessibleLabel:live.earlyReply.accessibleLabel,passageControl:true});
           if (passage < lines.length - 1) actions.push({ id: 'continue', targetId: live.turnId });
           else if (!live.paced || live.read) {
             for (const option of live.replies ?? []) {
@@ -171,7 +173,7 @@ const MenuDialogue = (() => {
               command: host.command })
             : undefined;
           return { title: live.speaker?.name ?? title, subtitle: live.speaker?.sub, workspace,
-            layout: speech ? 'sheet' : undefined, portrait: live.speaker?.portrait,
+            layout: speech ? 'sheet' : undefined, surface: live.surface, portrait: live.speaker?.portrait,
             summary: lines[passage], note: notes.filter(Boolean).join(' / ') || undefined,
             actionLayout: list ? 'list' : 'choices',
             ...(docked ? { dock: { actions } } : { actions }) };

@@ -95,5 +95,39 @@ async function run(ctx) {
   assert.deepEqual(await page.evaluate(()=>['b101','b102','b304','l25','unknown'].map(tpl=>Effects.leavesMark({tpl}))),
     [true,false,false,false,false]);
   log('Closed threshold, unchanged world, personal owner and creature reactions verified');
+
+  // Start at a safe public approach. Only the actual reply can record a finding.
+  await page.evaluate(()=>{
+    const e=Scene.pilgrimageSite('pw-site-beam',false);
+    if(!e||e.solid)throw Error('No public approach');
+    Scene.hop(e.x,e.y);
+  });
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  const approach=()=>page.evaluate(()=>{
+    const e=Scene.pilgrimageSite('pw-site-beam');
+    if(!e)throw Error('The observation cannot be reached from its public approach');
+    __bw.HOST.interact(e);
+  });
+  const finding=page.locator('dialog[open] canvas[data-finding="rubbing"]');
+  await approach();
+  await button('Copy the shelter beam').waitFor();
+  assert.equal(await finding.count(),0);
+  await use(button('Copy the shelter beam'));
+  await finding.waitFor();
+  assert.ok(await finding.evaluate(el=>{
+    const box=el.getBoundingClientRect(),panel=el.parentElement.querySelector('.story-conversation');
+    return box.width>=100 && box.bottom<=panel.getBoundingClientRect().top &&
+      getComputedStyle(el).pointerEvents==='none' &&
+      el.getContext('2d').getImageData(el.width/2,el.height/2,1,1).data[3]>0;
+  }),'An illustrated result must appear above the replies and leave them usable');
+  await use(button('Leave'));
+  await finding.waitFor({state:'detached'});
+  await approach();
+  await button('Leave').waitFor();
+  assert.equal(await button('Copy the shelter beam').count(),0);
+  assert.equal(await finding.count(),0);
+  await use(button('Leave'));
+  assert.deepEqual(await state(),original);
+  log('One signed finding showed its close-up once and left the reader in control');
 }
 module.exports=[{name:'household-progress',localOnly:true,run}];

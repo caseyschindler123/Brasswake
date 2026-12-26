@@ -18,11 +18,13 @@ const FarmScreen = (() => {
   }
   function create(host) {
     let page, serial=0, guidePage=0, listScroll=0, creatureScroll=0, parentCreature=null, lastCreature=null, planting=null;
+    let boostLock='';
     const {esc,sheet,toast,weightMeta}=host;
     const f=host.farm, s=host.character;
     const button=(label,op,key='',off=false)=>{
       const work=!off&&host.workState?.(op,page,key);
-      return `<button class="btn sm${work?.armed?' sql-boost-ready':''}" data-a="farmcmd" data-token="${serial}" data-op="${op}" data-key="${esc(key)}"${off?' disabled':''}${work?' data-work-eligible="true"':''}${work?.armed?' data-sql-bonus="'+work.bonus+'" aria-label="'+esc(label)+' · SQL boost +'+work.bonus+'% '+work.effect+'"':''}>${esc(label)}</button>`;
+      if(work?.locked&&!boostLock)boostLock=work.locked;
+      return `<button class="btn sm${work?.armed?' sql-boost-ready':''}" data-a="farmcmd" data-token="${serial}" data-op="${op}" data-key="${esc(key)}"${off?' disabled':''}${work?.bonus?' data-work-eligible="true"':''}${work?.armed?' data-sql-bonus="'+work.bonus+'" aria-label="'+esc(label)+' · SQL boost +'+work.bonus+'% '+work.effect+'"':''}>${esc(label)}</button>`;
     };
     const guideBack=()=>MenuFrame.back('Back',`data-a="farmcmd" data-token="${serial}" data-op="return"`);
     const list=rows=>rows.length?`<ul class="goods farm-goods">${rows.map(row=>`<li>${row}</li>`).join('')}</ul>`:'<p>Nothing here yet.</p>';
@@ -36,7 +38,12 @@ const FarmScreen = (() => {
       const creatureBook=view==='creatures'||view==='creature'||parentCreature&&view==='plant';
       const household=!guide;
       const frame=guide?{layout:'field-guide',title,back}:undefined;
-      sheet(`<section class="farm-sheet${creatureBook?' creature-book':''}">${frame?'':`<header><h2>${esc(title)}</h2>${household?`<p>Household gold ${f().gold} · Workday ${Farm.currentDay(f())+1}</p>`:''}</header>`}${body.includes('data-work-eligible')?`<button class="btn sm work-sql-toggle" data-a="farmcmd" data-token="${serial}" data-op="workToggle" aria-label="SQL boost for your next work action" aria-pressed="${host.workArmed()}">SQL Boost</button>`:''}${body}</section>`,frame);
+      const boosts=body.includes('data-work-eligible');
+      const armed=host.workArmed?.();
+      const workControls=boosts||armed&&boostLock?`<button class="btn sm work-sql-toggle" data-a="farmcmd" data-token="${serial}" data-op="workToggle" aria-label="SQL boost for your next work action" aria-pressed="${armed}">SQL Boost</button>`:'';
+      const workNotice=boosts?host.workNotice?.():boostLock?'SQL Boost · '+boostLock:'';
+      boostLock='';
+      sheet(`<section class="farm-sheet${creatureBook?' creature-book':''}">${frame?'':`<header><h2>${esc(title)}</h2>${household?`<p>Household gold ${f().gold} · Workday ${Farm.currentDay(f())+1}</p>`:''}</header>`}${workControls}${workNotice?`<p>${esc(workNotice)}</p>`:''}${body}</section>`,frame);
     }
     const wallet=()=>`<details><summary>Household funds</summary><p>Carried ${s().gold} · Personal bank ${s().bank.gold}</p>${input('gold','Gold')}<div class="row">${button('Deposit cash','cashin')}${button('Deposit from bank','bankin')}${button('Withdraw to bag','cashout')}${button('Withdraw to bank','bankout')}</div></details>`;
     function open(view,entity,key) {
@@ -528,6 +535,29 @@ const FarmScreen = (() => {
       command: { op, key, kind: values.kind ?? 'mutation', form: values.form }
     });
     const farmLink = (id, label, view, params = {}) => ({ id, label, destination: { view, params } });
+    // The registered plot and animal pages use bindings, not the legacy sheet.
+    // Rebuild every offer from its live food reference on display and dispatch.
+    function fieldChoices(frame, actions) {
+      const rates = new Map();
+      for (const item of actions) {
+        if (item.reason || !item.command) continue;
+        const { op, key, kind, form } = item.command;
+        if (op!=='harvest' && op!=='offer') continue;
+        const state = host.workState(op,frame,key,kind==='offering' ? JSON.parse(form) : undefined);
+        if (state) rates.set(item,state);
+      }
+      if (!rates.size) return {actions};
+      const armed=host.workArmed(), available=[...rates.values()].some(rate=>rate.bonus);
+      const info=available ? host.workNotice() : rates.values().next().value.locked;
+      const toggle=liveBinding('work-boost',armed?'Cancel SQL Boost':'SQL Boost','workToggle',armed,
+        {reason:available||armed ? undefined : info});
+      const rows=[{...toggle,note:available?info:undefined,selected:armed}];
+      if (armed) for (const [item,rate] of rates) {
+        if (rate.bonus) rows.push({...item,sqlBonus:rate.bonus,
+          accessibleLabel:item.label+' · SQL boost +'+rate.bonus+'% '+rate.effect});
+      }
+      return {rows,actions:actions.filter(item=>!armed||!rates.get(item)?.bonus)};
+    }
     function registeredFarm(entity, view, params) {
       const frame = registeredFrame(entity, view, params);
       if (!frame) return null;
@@ -589,7 +619,7 @@ const FarmScreen = (() => {
         if (host.skill('farming') >= 60) for (const cell of Object.keys(parcel.tiles).filter(cell => distance(cell, key) === 1)) {
           actions.push(liveBinding('furrow-' + cell, 'Irrigate with ' + cell + ' · 40 gold', 'furrow', cell));
         }
-        return { title: tile.greenhouse?'Greenhouse plot '+key:'Plot '+key, details:details.join('\n'), balance:rental?{label:'Purse',amount:actor.gold}:balance, actions,
+        return { title: tile.greenhouse?'Greenhouse plot '+key:'Plot '+key, details:details.join('\n'), balance:rental?{label:'Purse',amount:actor.gold}:balance, ...fieldChoices(frame, actions),
           note: species?.poison ? 'Failed harvest has a ' + species.poison[0] * 100 + '% chance of ' +
             species.poison[1] + ' poison damage. It can be fatal.' : undefined };
       }
@@ -735,7 +765,7 @@ const FarmScreen = (() => {
         }
         return { title: species.name, summary: ['SQL Circle ' + species.circle, entity.young?'Young':null,
           entity.winterCoat?'Winter coat':null].filter(Boolean).join(' · '), note,
-          icon: species.sprite === 's4' ? 'farm-mount-' + entity.species : undefined, actions };
+          icon: species.sprite === 's4' ? 'farm-mount-' + entity.species : undefined, ...fieldChoices(frame, actions) };
       }
       if (view === 'lesson') {
         const lesson = host.lesson?.(entity, key);
@@ -777,6 +807,11 @@ const FarmScreen = (() => {
         return 'This farm action is no longer available.';
       }
       const frame = registeredFrame(entity, view, params);
+      if (command.op === 'workToggle') {
+        if (host.workArmed()!==command.key || host.toggleWork()===command.key)
+          return 'SQL Boost is unavailable. Check the current action.';
+        return true;
+      }
       if (command.op === 'chooseSeed') {
         planting={id:command.key,owner:frame.owner,world:frame.world};
         return { command: { ...command, kind: 'seed-ready' }, frame,

@@ -14,10 +14,10 @@ const Controller=vm.runInNewContext(
   {LiveCombat,Techniques,structuredClone}
 );
 
-function exercise(weapon,{required=false,restore,guided=false}={}){
+function exercise(weapon,{required=false,restore,guided=false,fresh=false}={}){
   const actor=restore || {uid:'tester',sk:{},attr:{dex:10},hp:100,mana:100,stamina:100};
   const world={sqlMastery:Mastery.fresh()};
-  Object.assign(world.sqlMastery.circles[1],{attempts:10,recent:Array(10).fill(1)});
+  if(!fresh)Object.assign(world.sqlMastery.circles[1],{attempts:10,recent:Array(10).fill(1)});
   const target={kind:'mon',id:'practice',r:1,inst:{tpl:guided?'b102':'b401'}};
   const questions=[],strikes=[],draws=[],notes=[];
   let fight=null, draft='', spent=0, engaged=0;
@@ -65,10 +65,37 @@ function exercise(weapon,{required=false,restore,guided=false}={}){
     c.resolve(fight,result);
     return fight;
   }
-  return {actor,target,questions,strikes,draws,notes,c,id,start,answer,
+  return {actor,world,target,questions,strikes,draws,notes,c,id,start,answer,
     setDraft:value=>{draft=value;},current:()=>fight,tick:()=>c.tick(4,false),
     spent:()=>spent,engaged:()=>engaged,sequence:()=>c.snapshot().sequence};
 }
+
+test('a fresh Circle explains the locked Boost and offers a choice at the first eligible threshold',()=>{
+  const h=exercise('swords',{fresh:true});
+  assert.equal(h.sequence().boostBlock,'mastery');
+  assert.equal(h.sequence().sqlEnabled,false);
+  assert.equal(h.c.toggleSQL(),false);
+  assert.deepEqual(h.draws,[]);
+  assert.equal(h.actor.stamina,100);
+  assert.deepEqual(Mastery.nextImprovement(h.world,1),{answers:5,automaticPercent:25});
+  const progress=h.world.sqlMastery.circles[1];
+  Object.assign(progress,{attempts:4,recent:[1,1,1,1]});
+  assert.equal(Mastery.nextImprovement(h.world,1).answers,1);
+  assert.equal(h.sequence().sqlEnabled,false);
+  progress.attempts++;
+  progress.recent.push(1);
+  assert.equal(h.sequence().sqlEnabled,true);
+  assert.equal(h.c.toggleSQL(),true);
+  const attack=h.c.snapshot().actions.find(action=>action.id===h.id);
+  assert.equal(attack.boostChoice,true);
+  assert.equal(attack.bonusPercent,5);
+  assert.equal(h.c.request(h.id),true);
+  assert.equal(h.questions.length,1);
+  h.answer(true);
+  for(let strike=0;strike<5;strike++)h.tick();
+  assert.deepEqual(h.strikes,[105,105,105,105,105]);
+  assert.equal(h.questions.length,1);
+});
 
 for(const [name,weapon] of [['Attack','swords'],['Spark','magery']]){
   for(const required of [false,true]){
@@ -226,3 +253,48 @@ for(const weapon of ['swords','magery']){
     assert.equal(h.sequence().pips,0);
   });
 }
+
+test('a registered ripe plot offers Boost only while eligible and toggles without spending the crop',()=>{
+  const Farm=require('../../src/farm'), FarmField=require('../../src/farm_field');
+  const FieldJournal=require('../../src/field_journal');
+  const screen=vm.runInNewContext(fs.readFileSync(require.resolve('../../src/farm_screen'),'utf8')+'\nFarmScreen',
+    {Farm,FarmField,FieldJournal});
+  const actor={uid:'owner',sk:{harvesting:30}}, entity={kind:'farmplot',hid:'home',cell:'0,0'};
+  const crop={id:'oats',elapsed:Farm.crops.oats.time*Farm.minute,life:1};
+  const tile={crop},farm={gold:8,parcels:{home:{tiles:{'0,0':tile}}}};
+  const original=structuredClone(farm);
+  let earned=false,armed=false,near=true;
+  const ui=screen.create({farm:()=>farm,character:()=>actor,world:()=>0,reach:()=>near,
+    estate:()=>({id:'home'}),skill:key=>actor.sk[key]||0,
+    workState:(op,frame,key)=>{
+      assert.equal(frame.liveEntity,entity);
+      const req=FarmField.taskRequest(farm,actor,op,frame,key);
+      if (!req||typeof req==='string'||!FarmField.workComponent(farm,req)) return null;
+      return earned?{bonus:5,effect:'samples'}:{locked:'Finish practice'};
+    },
+    workArmed:()=>armed,workNotice:()=>armed?'Ready':'Arm',toggleWork:()=>armed=!armed});
+  const menu=()=>ui.registeredFarm(entity,'plot',{});
+  const submit=cmd=>ui.registeredCommand(entity,'plot',{},cmd);
+  assert.equal(menu().rows[0].reason,'Finish practice');
+  assert.match(submit(menu().rows[0].command),/no longer available/);
+  assert.equal(armed,false);
+  earned=true;
+  const arm=menu().rows[0].command;
+  assert.equal(submit(arm),true);
+  assert.match(submit(arm),/no longer available/);
+  const [cancel,harvest]=menu().rows;
+  assert.equal(harvest.sqlBonus,5);
+  assert.equal(harvest.command.kind,'query');
+  assert.equal(submit(harvest.command).frame.entity,entity);
+  assert.equal(submit(cancel.command),true);
+  assert.equal(armed,false);
+  assert.equal(menu().actions.find(a=>a.id==='harvest').sqlBonus,undefined);
+  assert.deepEqual(farm,original);
+  near=false;
+  assert.match(submit(arm),/no longer available/);
+  near=true;
+  delete tile.crop;
+  tile.soil='rough';
+  assert.match(submit(arm),/no longer available/);
+  assert.equal(armed,false);
+});

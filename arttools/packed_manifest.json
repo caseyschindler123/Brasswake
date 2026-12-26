@@ -8843,9 +8843,27 @@
     ]
   },
   {
+    "path": "art/p/named/alba-scree.webp",
+    "size": 37578,
+    "sha256": "5b15014bd3512bd5ea089fc0d97c045ebb13a813d7248b94ea3b755c01b08df1",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/p/named/ambrose-tull.webp",
     "size": 34314,
     "sha256": "5bccd294c041307c0e4ba3d1cc10488eb85960b56908141793834ec8833bc391",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/anwen-coil.webp",
+    "size": 37132,
+    "sha256": "5066a2c140130cdcda05ff8aab11b4b90f04ca2e57bfffe93a8399410f565a03",
     "dimensions": [
       352,
       352
@@ -8906,6 +8924,15 @@
     ]
   },
   {
+    "path": "art/p/named/brea-mask.webp",
+    "size": 37732,
+    "sha256": "66f7538118e011cf75af856ec699f017faaea49bcdbdfa77a5e8371ec9c5b5c7",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/p/named/brick-dorran.webp",
     "size": 30270,
     "sha256": "7f42bc2af2f2bbabf4e52c0ddbb7f82e39d635afd7b262e44fe53b8d303cff9d",
@@ -8933,6 +8960,15 @@
     ]
   },
   {
+    "path": "art/p/named/brynn-soot.webp",
+    "size": 40020,
+    "sha256": "5a09bbf473486b1747ffbc86f191455e250ad184e0b0a1b3876882c91c56262b",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/p/named/calla-vane.webp",
     "size": 32306,
     "sha256": "c450647330c9309a9ca9ca041a871b340462052d4f63d1dcb6885cadbc18caf7",
@@ -8951,6 +8987,24 @@
     ]
   },
   {
+    "path": "art/p/named/cedar-frost.webp",
+    "size": 40536,
+    "sha256": "4e6b9569729bf8b41911721123ce2278c4ae5259b7595f0b66ec01f4e4b6c84e",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/cera-halfmoon.webp",
+    "size": 36350,
+    "sha256": "c260d5a8bfb767caa72e35c57f992bd702ae487f40d29246e7427c1c371ff592",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/p/named/clara-penn.webp",
     "size": 38048,
     "sha256": "52da67f181a7a7e88bb24a3fc2af60ad68f5a9435dea28ecd5314bb05189484f",
@@ -8963,6 +9017,15 @@
     "path": "art/p/named/corwin-dale.webp",
     "size": 34504,
     "sha256": "006fe12ea02d0984db6ca01cbb68d9202fcc27ad293c485ea26978970af6116c",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/daren-spoke.webp",
+    "size": 37598,
+    "sha256": "d386e559d3674722cd41d99d2d7842ceb19a19f7f6005aefe83b3a6a75cc110f",
     "dimensions": [
       352,
       352
@@ -9005,6 +9068,24 @@
     ]
   },
   {
+    "path": "art/p/named/elowen-hush.webp",
+    "size": 33724,
+    "sha256": "245d7889afba24faf0dff1695223243508fed490534bb5c7074db9dfc68b40fd",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/ember-jack.webp",
+    "size": 39082,
+    "sha256": "8c8b8873796e7280894fed10c5615360e1ed13058cb2bf53a9cc3a9dfa87a3dc",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/p/named/fen-abbot.webp",
     "size": 38712,
     "sha256": "6d82975420b96a14d1c0b8e7cac88e9ec0de689440d99a2964f128f2246614cf",
@@ -9014,9 +9095,54 @@
     ]
   },
   {
+    "path": "art/p/named/fia-flintlock.webp",
+    "size": 38218,
+    "sha256": "6342300beb2c93c41b5de1582d2a13bee0f19b2c73eca1e1a3636a7cfa661c4b",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/finch-stonehand.webp",
+    "size": 42674,
+    "sha256": "2ad92878a832827a8a8ab68b68cfbf1026d6936fe2e26cf86a112e584b92a008",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/garn-silt.webp",
+    "size": 36948,
+    "sha256": "f7711e1d9d35cd76bd7b30e8e85b3e48e0bacde63853d90740b9a2cab0db9af5",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/garrick-vane.webp",
+    "size": 39932,
+    "sha256": "6ddf8872e802ddc8efd0d3ce51de58941f481b7d11d98175b192498800ac0359",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/p/named/granny-wick.webp",
     "size": 41804,
     "sha256": "560992b2acd0ad5db577fc815b69529848a9826fd99730843f0aa366d2c54072",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/greta-bracken.webp",
+    "size": 34250,
+    "sha256": "1cf1448e1703535d770073ab9d0cf7b20177a7c9d0fe4c2292c21d1c79eeb0b1",
     "dimensions": [
       352,
       352
@@ -9035,6 +9161,15 @@
     "path": "art/p/named/hale-verity.webp",
     "size": 34874,
     "sha256": "8f88ccb47a8ff29b58168be098ed4bee83f956b998a99f7b1aceafb31faef88c",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/harrow-rusk.webp",
+    "size": 34144,
+    "sha256": "6d15d0a60ccd7f0d0d2c028019155043e263e39a595dca98f586fb41b02062ba",
     "dimensions": [
       352,
       352
@@ -9068,6 +9203,15 @@
     ]
   },
   {
+    "path": "art/p/named/ilan-redford.webp",
+    "size": 37440,
+    "sha256": "8b95180a84f49f3e33adce7964599b7ab9936cd55cc0b3c4c377eb3ad060664f",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/p/named/ilse-fenn.webp",
     "size": 38362,
     "sha256": "55c178cd25ac01f506b9234f44d8e94463ffe0485365a495ef9c8ec5fe981d1f",
@@ -9095,6 +9239,24 @@
     ]
   },
   {
+    "path": "art/p/named/iona-fen.webp",
+    "size": 38328,
+    "sha256": "8a5b6551b8a40847ffc26f27c4bef906cab824640b2bbdd69f7a09bcb8c67f3a",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/ivan-crowe.webp",
+    "size": 32204,
+    "sha256": "f908b078d0d6184c9a2e6567a236a338c2dcb3a04ac2a6875a36cdf73ac640ef",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/p/named/ivo-strand.webp",
     "size": 35428,
     "sha256": "6d5e8dedee810a59149af08c61207e6e67aab4118b215be6145e7a78d180a032",
@@ -9113,9 +9275,36 @@
     ]
   },
   {
+    "path": "art/p/named/jeven-pinn.webp",
+    "size": 32796,
+    "sha256": "021f12e7996b69d815fa87255ecbecdc4acd37de10dae3f09dc1992b90ee0c63",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/p/named/jory-long.webp",
     "size": 33564,
     "sha256": "f8d08a99a762a20b7c59bb27acaa826b675f6a800192015a820d7eb52bf8ac56",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/kelda-blackfin.webp",
+    "size": 40682,
+    "sha256": "84c7b912a8278ca06a4d9d7f6b129077d1a3dda9f20ff24cae2896bf14176d39",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/kestrel-knot.webp",
+    "size": 35516,
+    "sha256": "cfd57a2826f217cfafed442d88bf067adaaafb3cb60c240760e6f6d26e7edd7d",
     "dimensions": [
       352,
       352
@@ -9149,6 +9338,15 @@
     ]
   },
   {
+    "path": "art/p/named/lennox-harp.webp",
+    "size": 33114,
+    "sha256": "584d678f69c6751b25236aec6359331fac219bff16b5fa869bbe4b73082c3dd2",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/p/named/lew-cattail.webp",
     "size": 35810,
     "sha256": "739713117d09468a9a79e3783267ec215d061366653b96a933380aa374c9c913",
@@ -9170,6 +9368,24 @@
     "path": "art/p/named/lune-farrow.webp",
     "size": 39236,
     "sha256": "c0538231faf3ccb8b923b46b66f587def1e164d24715a4fca97b3a051788f4bd",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/lysa-copper.webp",
+    "size": 34094,
+    "sha256": "62c58be9a4b9df277c5b5eca80c5b48d78f8259c98b19b4d31a9ebe1bd72d8e4",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/mab-rivet.webp",
+    "size": 38112,
+    "sha256": "83ef3809639facb9ea096a530914c909d6023c5b01692ac5361fe642f0579c60",
     "dimensions": [
       352,
       352
@@ -9212,9 +9428,36 @@
     ]
   },
   {
+    "path": "art/p/named/meris-skell.webp",
+    "size": 39220,
+    "sha256": "1cb4927b2c510d6d3484f3ff85cdd0bdd2d4ca89646629c84d2077b55fec1c74",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/mord-slate.webp",
+    "size": 34480,
+    "sha256": "5bed9982a178c34d8be7ffb80db97415d5d68f4f3e1e4e1387005abbc6b801f2",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/p/named/ness-corrigan.webp",
     "size": 33136,
     "sha256": "58a243cc4ba832c12181a0a0fdd921589147f541b60f7f3b66ff2559f5a2917b",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/nessa-hollow.webp",
+    "size": 36342,
+    "sha256": "cd4e9a3f45395890c77b26b6866fd5c85fbf46cb87641b4b5240bf3258d4384d",
     "dimensions": [
       352,
       352
@@ -9248,6 +9491,15 @@
     ]
   },
   {
+    "path": "art/p/named/oren-scar.webp",
+    "size": 36520,
+    "sha256": "122b2a425e8306dcedeeb91ede83e01f32a5d765aeb295c0ac31bb27b8214f26",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/p/named/orrin-dusk.webp",
     "size": 44030,
     "sha256": "7eb2b8e8271f380f0fc275508235569073aaa83b3f8cde1fe3b91dce47a597ba",
@@ -9260,6 +9512,33 @@
     "path": "art/p/named/oswin-gale.webp",
     "size": 37758,
     "sha256": "8db125fcf3273bba230a4f73c24998b37b8a62aa9d9d45c86bf757c832314317",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/otto-grin.webp",
+    "size": 39850,
+    "sha256": "c92f382ab9fdd7dfc33cf901b85f3e4414ee190b821147bbdba6824b8dab938b",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/pate-jackal.webp",
+    "size": 45064,
+    "sha256": "3d6871127cab76df3dc49b410b9ab42c61f8327525e5f7aeb37738116c08c45d",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/pell-aster.webp",
+    "size": 38828,
+    "sha256": "a3db361e1b2d1a7a7eb895549a1d470a231a017c9bf7f4ea04dc9b3fc604527a",
     "dimensions": [
       352,
       352
@@ -9329,6 +9608,33 @@
     ]
   },
   {
+    "path": "art/p/named/ren-briar.webp",
+    "size": 37828,
+    "sha256": "7dcc75aeebccfdba76da9e75292da1c7cee6fa49693da5535f7617bf5ce122e2",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/rena-tarn.webp",
+    "size": 33872,
+    "sha256": "2abe9efde8729afb4908d3ef540794ab31623f101229aed19f1f44c3d9b4ae53",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/rook-tanner.webp",
+    "size": 41030,
+    "sha256": "f65a03035444442c344ea54a4f8a6bd655215dcf2586f89dfc1b9267aceb0357",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/p/named/rosa-benn.webp",
     "size": 31036,
     "sha256": "1f23bea2eccc47d0cbe4d5b3ac11554b84259200f9cb547c36bb0f5e5df813b2",
@@ -9338,9 +9644,27 @@
     ]
   },
   {
+    "path": "art/p/named/sable-wynn.webp",
+    "size": 37824,
+    "sha256": "295dee1a8fe04b12b336581f58d06d37266c1c5318af5c490a62add4079eb593",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/p/named/scrivener-hale-quarto.webp",
     "size": 40690,
     "sha256": "e1dec7c0dc308cb260f9ac9a8ac265a66e39ec820557f95bd2e4c65148fc83ae",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/sedge-miller.webp",
+    "size": 38058,
+    "sha256": "f8c446bf97193a1f33dbc49b532b8567450a1948c6149332e248b82b60e9687f",
     "dimensions": [
       352,
       352
@@ -9368,6 +9692,15 @@
     "path": "art/p/named/signe-vale.webp",
     "size": 40300,
     "sha256": "9e744b1461b8eefb2211fd9019542268d0307a454984540e9c62ec5741e1c304",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/silas-crow.webp",
+    "size": 36082,
+    "sha256": "7fccd179eb3d62805348648a5cae29b59f863cbc4a798a0a2a4d90af40b97911",
     "dimensions": [
       352,
       352
@@ -9419,9 +9752,36 @@
     ]
   },
   {
+    "path": "art/p/named/tamsel-hook.webp",
+    "size": 35606,
+    "sha256": "872ccb77a7fc08881ac3a9f4cdb9c2bfa95b0f6fc832750316143342b1bd5f6f",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/p/named/tamsin.webp",
     "size": 35942,
     "sha256": "712fcd1946955aea385cd8e82c2ac3b5def1695c70f47cfc7a8d8b1dc395d2aa",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/taran-ember.webp",
+    "size": 35020,
+    "sha256": "8a607d31c46d37e97a9e5fb6b6a7e226a303461532ede502c861a47def65461d",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/taron-crowl.webp",
+    "size": 34406,
+    "sha256": "e0b413166efd18ce44a565547e30244ceb39dd5c29f33539537b88d6b01da771",
     "dimensions": [
       352,
       352
@@ -9446,6 +9806,24 @@
     ]
   },
   {
+    "path": "art/p/named/the-glass-captain.webp",
+    "size": 43878,
+    "sha256": "36dff86aa6c733371c6f6c5a5c58136d53b6e1d8cb8f062bade76117df0c9263",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/the-red-widow.webp",
+    "size": 34964,
+    "sha256": "8ef877e558980342b2bc323edaf92adc1a38b0e0ba2c59b6e299d8c0bf9e8bdb",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/p/named/tilde-rask.webp",
     "size": 37132,
     "sha256": "e85398d0d34cc0fd1db20661b6912e3894341809ef8465566b1b4a7f2874efa9",
@@ -9464,9 +9842,63 @@
     ]
   },
   {
+    "path": "art/p/named/torr-valebreak.webp",
+    "size": 35784,
+    "sha256": "6558ee9056956a8b67e6f018d239dbe881c0ce0cd37679dac4848d762cc2ae11",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/vane-starling.webp",
+    "size": 37498,
+    "sha256": "ef47134cafd40bd6da20e104ea28b4dba48f0189382ff7d76427034e9800a67a",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/varin-grey.webp",
+    "size": 34968,
+    "sha256": "16b7e940d5ddd1892950b1466f4b4ac016219fa43e8ba88d1baf98e71d6b0a3b",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/vessa-tin.webp",
+    "size": 38164,
+    "sha256": "0fef60246b79e65d2496d6ad6657592e8e9408089f3f5cd3c1ed178a68b1f7df",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/vilda-pikehall.webp",
+    "size": 40426,
+    "sha256": "914812c32340eb19923525aac132e455472a94aa16e534e29f1ec44f4cdaf458",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/p/named/wex-carrow.webp",
     "size": 45338,
     "sha256": "e3d55a9e2b0efbfc29459e6212f55b2680f2cf3d2441164a8ee306b86935e23e",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/wyllow-hart.webp",
+    "size": 39586,
+    "sha256": "2abeb8f4646f4c409af33c1ead01adc7cc047d01dbc103a29147b792a77ed97f",
     "dimensions": [
       352,
       352

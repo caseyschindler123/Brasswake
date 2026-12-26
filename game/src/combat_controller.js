@@ -286,6 +286,17 @@ const CombatController = (() => {
         }
       }
       sql.sqlEnabled=armed||!paused&&(support||canBoostAttack);
+      if(!sql.sqlEnabled){
+        if(paused)sql.boostBlock='paused';
+        else if(h.guided?.(e)||guided)sql.boostBlock='guided';
+        else if(!e)sql.boostBlock='target';
+        else if(!sql.eligible)sql.boostBlock='authored';
+        else if(sequence.retry)sql.boostBlock='retry';
+        else if(sql.assisted)sql.boostBlock='assisted';
+        else if(!sql.potentialBonus)sql.boostBlock='mastery';
+        else if(!sql.canArm&&attack.eligible)sql.boostBlock='full';
+        else sql.boostBlock='attack';
+      }
       return {version:1,active:active(),locked:armed||active()||paused,worldPaused:armed||paused,
         target:facts?{...facts,entity:undefined,id:e.id||'target',sqlCircle:targetCircle(e),
           ceiling:enemy(e)?.config.opponent?.ceiling,reason:h.targetReason?.(e)||''}:null,

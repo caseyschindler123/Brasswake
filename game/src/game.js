@@ -2700,7 +2700,19 @@
     else if(S&&!F&&!DU&&!staleDevice())workSqlArm={owner:S,world:A.world};
     return isWorkSqlArmed();
   }
-  function workSqlRate(circle,eligible){return eligible?(SqlMastery.summary(activeLearningWorld(),circle)?.bonusPercent||0):0;}
+  function sqlBoostProgress(circle){
+    const next=SqlMastery.nextImprovement(activeLearningWorld(),circle);
+    if(!next)return 'See Ledger → Mastery for this Circle.';
+    const answers=next.answers===1?'answer':'answers';
+    return `Circle ${masteryNumerals[circle]} · At least ${next.answers} more correct first ${answers} without Assist. See Ledger → Mastery.`;
+  }
+  function workSqlRate(circle,eligible){return eligible&&!PracticeBoot.active?(SqlMastery.summary(activeLearningWorld(),circle)?.bonusPercent||0):0;}
+  function workBoostNotice(circles,available,action){
+    if(PracticeBoot.active)return '';
+    if(available)return isWorkSqlArmed()?`Next, ${action}.`:'Arm SQL Boost to add a bonus to your next eligible action.';
+    if(!circles.length)return 'SQL Boost is unavailable for the current choices.';
+    return 'SQL Boost · '+sqlBoostProgress(circles[0]);
+  }
   function workSqlButton(circle,eligible,label){
     const percent=workSqlRate(circle,eligible);
     return percent&&isWorkSqlArmed()?` data-sql-bonus="${percent}" aria-label="${esc(label)} · SQL boost +${percent}% success chance"`:'';
@@ -3804,7 +3816,11 @@
         el.innerHTML='<section class="menu-ui-surface-workbench sql-lesson-surface">'+bar+editor+'</section>';
       } else {
         const workDecision=Q.workDecision;
-        const workNotice=workDecision?.prompt?`<p class="cap2">Circle ${masteryNumerals[workDecision.circle]} · ${workDecision.required?'SQL required':'Optional SQL boost'}${workDecision.bonusPercent?' · +'+workDecision.bonusPercent+'% to '+workDecision.component:''}</p>`:'';
+        const learningTurn=workDecision?.bonusPercent && t.newTeaching;
+        const workHint=learningTurn?'New lesson. This answer does not earn a boost or count toward Mastery.':
+          workDecision?.required?'SQL required':'Optional SQL boost';
+        const workEffect=taming?'trust':Q.req?.op==='harvest'?'samples':workDecision?.component;
+        const workNotice=workDecision?.prompt?`<p class="cap2">Circle ${masteryNumerals[workDecision.circle]} · ${workHint}${!learningTurn&&workDecision.bonusPercent?' · +'+workDecision.bonusPercent+'% to '+workEffect:''}</p>`:'';
         const patternHTML=Q.reidBench?`<p class="workshop-pattern"><b>${esc(Q.recipe.name)}</b> · ${Q.recipe.mats} × ${esc(MATS[Q.r])} supplied</p>`:'';
         el.innerHTML = `<div class="battle-question">${head('Your turn')}<div class="q-body" id="q-body">${queryInstructions(`${patternHTML}${workNotice}${Q.station?'<p>'+esc(Q.station.visible)+'</p>':''}${Q.kind==='town-quest'?townOddsHTML():''}${Q.req?.risk?`<p class="farm-risk">${esc(Q.req.risk)}</p>`:''}<p class="ask">${esc(t.ask)}</p>${needsHTML(t)}<p class="eyebrow">${Q.tasks ? `${Q.i + 1} of ${Q.tasks.length}` : esc(Q.title || '')}</p>${Q.kind==='learning'?'<p class="practice-safety">'+(Q.independent?'Independent practice':'Dojo practice')+' · no resources or RPG rewards</p>':''}${t.teaching||''}${t.tip ? `<p class="tip">${esc(t.tip)}</p>` : ''}${Q.kind === 'intro' ? introTaskLesson() : ''}${queryOddsHTML()}`)}<div id="q-out"></div></div></div>
           ${editor}`;
@@ -3827,6 +3843,18 @@
       kbDraw(); kbFocus(); return;
     }
     el.innerHTML = head('Result') + `<div class="q-body">${Q.result}${resultExplanation(Q)}</div><footer class="q-foot">${Q.nextId ? `<button class="btn big" data-a="qnext">Next exercise</button>` : ''}<button class="btn solid big" data-a="qleave">Continue</button></footer>`;
+    if (Q.kind==='town-quest') {
+      const scene=el.querySelector('.town-work-scene');
+      if(scene) {
+        const still=Q.townSceneShown || SeasonalEnvironment.preference('reducedEffects') ||
+          matchMedia('(prefers-reduced-motion: reduce)').matches;
+        Q.townSceneShown=true;
+        TownWorkScene.play(scene,Q.path.id,Q.townWorked,app(),Q.speaker,still).catch(error=>{
+          scene.remove();
+          console.warn('Town work illustration unavailable',error);
+        });
+      }
+    }
   }
   function introTableHTML(mode) {
     const pick = (kind,value) => mode===kind
@@ -3837,7 +3865,7 @@
   }
 
   const tableSteps={
-    i1:['Tables','Each row in orders is one purchase. Each column tells you one thing about it.',null,'irow'],
+    i1:['Tables','This practice table is called orders. Each row shows one order. Each column tells you one thing about it.',null,'irow'],
     irow:['Rows','Tap the largest purchase total.','row','icol'],
     icol:['Columns','Tap the heading above the dates.','column','irepeat'],
     irepeat:['Repeated values','Which customer bought twice? Tap either of their customer numbers.','repeat','i2']
@@ -3850,7 +3878,7 @@
     const title=step?.[0]||'Choose a column';
     const body=step?'<p>'+step[1]+'</p>'+introTableHTML(kind)+(Q.bout||''):
       '<p><b>SELECT</b> chooses a column. <b>FROM</b> names its table.</p><pre class="code">'+codeHL(example)+'</pre>'+
-      tableHTML(Engine.readTask(FirstDay.deckTask,example))+'<p>Those are receipt numbers. Try a different column on the dummy.</p>';
+      tableHTML(Engine.readTask(FirstDay.deckTask,example))+'<p>Those are the order numbers. Try a different column on the dummy.</p>';
     el.innerHTML=head+'<div class="q-body"><p class="eyebrow">Odalys Brine</p><h2>'+title+'</h2>'+body+
       '</div><footer class="q-foot"><button class="btn solid big" data-a="qstep" data-s="'+next+'"'+(unlocked?'':' disabled')+'>'+
       (next==='write'?'Write your query':next==='strike'?'Watch Odalys':'Continue')+'</button></footer>';
@@ -4015,7 +4043,7 @@
     holds: ['The rope tightens around the cleat. “That should hold. Thanks!”', 'What was that?', 'question'],
     question: ['“Do you mean what I wrote?”', 'Yes. I didn’t understand any of it.', 'answer'],
     answer: ['“It’s called SQL. Have you used it before?”', 'I’ve never seen it before in my life.', 'laugh'],
-    laugh: ['“We use SQL to get information from records. It also helps us do things like pull that rope tight. Honestly, I don’t know why it works.”\n\n“When we get to shore, I’ll introduce you to my friend Odalys. She teaches SQL at the monastery.”', 'Back to the deck', 'done']
+    laugh: ['“SQL is a magical language. I used it to pull that rope tight. The order numbers were just for practice. Nobody knows why it works.”\n\n“When we get to shore, I’ll introduce you to my friend Odalys. She teaches SQL at the monastery.”', 'Back to the deck', 'done']
   };
 
   function drawDeckLesson(step) {
@@ -4942,7 +4970,7 @@
           rows.push({id:clue.key,name:clue.label,note:[clue.place,clue.speaker,Math.max(0,Math.floor(age/60))+' min ago'].filter(Boolean).join(' · ')});
       }
       return {title:look.name,subtitle:'Circle '+look.circle+' · Lv '+look.level,rows,
-        summary:estateMoney(warrant.amount),portrait:'bounty-person:'+warrant.id,
+        summary:estateMoney(warrant.amount),portrait:look.role==='murderer'?'named-portrait:'+look.name:'bounty-person:'+warrant.id,
         actions:[bountyButton(active?'drop':'accept',warrant.id,warrant.life,active?'Drop bounty':'Accept bounty',
           !active && contract ? 'Drop your current bounty to accept this one.' : '')]};
     }
@@ -4976,6 +5004,8 @@
     const clue=bountyFacts(e)[0], plate=humanPlate(e), opts=[];
     const id=actor?.id || e.kind, revision=actor?.life || 0;
     if(clue)opts.push(bountyButton('ask',clue.key,revision,'Ask about bounty'));
+    if(e.travelerProfile?.role==='murderer' && actor && !actor.dead && Scene.farmReach(e) && !activePursuit())
+      opts.push(bountyButton('talk',id,revision,'Talk'));
     if((e.watchId || e.kind==='tavern') && facts.watch)opts.push(bountyButton('board',id,revision,'Bounty board'));
     if(choice?.ok && !actor.dead){
       opts.push(bountyButton('attack',id,revision+(confirmedHuman?.target===e?':confirm':''),
@@ -4991,11 +5021,8 @@
       {id:'health',name:'Health',note:Math.ceil(e.adventurer.hp)+' / '+profile.hp}]:[];
     return {title:e.name,subtitle:actor?plate.word+' · Circle '+plate.circle+' · Lv '+actor.level:'',rows,
       summary:safe?'This person is protected here.':choice?.reason==='murder-floor'?murderFloorNotice:
-        confirmedHuman?.target===e?'This attack is a crime. Guards may intervene.':
-        e.name==='The Red Widow' && S.metRedWidow ? (player.level>=55?
-          '“You’ve come a long way since the vaults. Perhaps we can have that conversation now.”':
-          '“I remember you from the vaults. Take care on the deeper floors.”'):'',
-      actions:opts};
+        confirmedHuman?.target===e?'This attack is a crime. Guards may intervene.':'',
+      portrait:e.travelerProfile?.role==='murderer'?'named-portrait:'+e.name:undefined,actions:opts};
   }
 
   function applyBountyMenu(action,entry) {
@@ -5021,6 +5048,13 @@
     }
     const e=inspectedHuman;
     if(!e || !Scene.ents().includes(e))return fail();
+    if(id==='talk'){
+      const actor=humanRef(e);
+      if(entry.pageId!=='bounty.inspect' || !currentMenuEntry(entry) || !actor || actor.dead || target!==actor.id ||
+        e.travelerProfile?.role!=='murderer' || !farmReach(e) || S.deathPending || F || activePursuit() || Combat.active())return fail();
+      if(registeredMenus.close().status!=='ok')return fail();
+      return presentPlaceSpeech(e,murdererConversation(e),[])?menuOk():fail();
+    }
     if(id==='board')return registeredMenus.push({pageId:'bounty.board'});
     if(id==='cancel')return end();
     if(id==='ask')return shareHumanClue(e,bountyFacts(e).find(c=>c.key===target))?menuOk():fail();
@@ -5043,6 +5077,17 @@
       return menuOk();
     }
     return fail();
+  }
+
+  function murdererConversation(e) {
+    if(e.name==='The Red Widow' && S.metRedWidow)return humanLevel()>=55 ?
+      'You’ve come a long way since the vaults. Perhaps we can talk properly now.' :
+      'I remember you from the vaults. Take care on the deeper floors.';
+    const {archetype}=e.travelerProfile;
+    if(archetype==='honorable')return 'I choose who I fight. Go on if you have no quarrel with me.';
+    if(archetype==='duelist')return 'If you’re looking for a fight, tell me so. Otherwise, let me pass.';
+    if(archetype==='bully' || archetype==='bloodthirsty')return 'If you’ve got something to say, say it before I lose interest.';
+    return 'Keep your purse close on these roads. You never know who’s watching.';
   }
 
   const isHumanCombatant=e=>!!(e?.adventurer || e?.watchId);
@@ -5139,8 +5184,8 @@
     if(!livePaused() && S?.path){
       CriminalLaw.tick(humanLaw(),dt,humanRef(null));
       tickBlackwakeVoyage(dt);
-      checkBilgeIntroduction();
-      if(!widowDialog?.open)resumeHumanDemand();
+      if(checkBilgeIntroduction())return;
+      resumeHumanDemand();
     }
     let closing=false;
     const chase=humanPursuit;
@@ -5172,66 +5217,63 @@
     if(candidates.length)toast('The town watch responds.');
   }
 
-  let widowDialog=null;
+  let deferredBilgeSpeech=null;
+  const widowIntroduction=[
+    'See this red cloak? Five innocent lives earn you one.',
+    'Some of us have a code. I leave people alone while they’re learning to survive. Others would kill you for the copper in your pocket.',
+    'This floor is safe from people like me. The creatures can still hurt you. Once you reach level ten, murderers can hunt you on the deeper floors.',
+    'If we meet again when you’re stronger, we might have a more interesting conversation.'
+  ];
+
+  function bilgeSpeechCurrent(speech) {
+    const visit=speech?.bilge;
+    return !!visit && !!DG && visit.owner===S && visit.run===DG && visit.floor===DG.f && DG.r===1 && !DG.tutorial &&
+      Scene.inDungeonMap() && !S.deathPending && !staleDevice() &&
+      (visit.floor===0 ? !S.metRedWidow && Scene.widowVisitCurrent(speech.speaker) :
+        visit.floor===1 && !S.warnedBilgeDescent);
+  }
+
+  function openBilgeSpeech(speaker, lines) {
+    if(livePaused() || registeredMenus.current() || F || Combat.active() || activePursuit())return false;
+    const speech={speaker,parts:lines,i:0,opts:[],sceneSpeech:true,
+      bilge:{owner:S,run:DG,floor:DG?.f}};
+    if(!bilgeSpeechCurrent(speech))return false;
+    CE=speaker;
+    SB=speech;
+    const opened=openPlaceSpeech(speech,undefined,true);
+    if(opened)fitPanel();
+    else if(deferredBilgeSpeech===speech.bilge)deferredBilgeSpeech=null;
+    return opened;
+  }
+
+  function finishBilgeSpeech(entry,target,skip=false) {
+    const speech=registeredPlacesVisit(entry)?.speech;
+    const live=registeredPlacesConversation(entry);
+    if(!currentMenuEntry(entry) || !target || SB!==speech || !bilgeSpeechCurrent(speech) ||
+        (skip ? live?.earlyReply?.id!==target : live?.finishToken!==target))
+      return menuRejected('This conversation is unavailable.');
+    if(!criminalTransaction([],()=>{
+      if(speech.bilge.floor===0)S.metRedWidow=true;
+      else S.warnedBilgeDescent=true;
+      return true;
+    }))return menuRejected('Could not save. Try again.');
+    if(speech.bilge.floor===0)Scene.dismissWidowVisit(speech.speaker);
+    return registeredMenus.close();
+  }
+
   function checkBilgeIntroduction() {
+    const deferred=deferredBilgeSpeech;
+    if(deferred && (deferred.owner!==S || deferred.run!==DG || deferred.floor!==DG?.f))deferredBilgeSpeech=null;
     if(!sceneUp || !DG || DG.r!==1 || DG.tutorial || gOn() || S.firstDay && S.firstDay.stage!=='done' ||
-        openingPresentation() || activePursuit() || registeredMenus?.current()) return;
-    const meeting=DG.f===0 && !S.metRedWidow;
-    const descent=DG.f===1 && S.metRedWidow && !S.warnedBilgeDescent;
-    if(!meeting && !descent || widowDialog?.open)return;
-    const person=meeting && (A.adventurers?.people||[]).find(person=>Adventurers.describe(person).name==='The Red Widow');
-    const profile=person && Adventurers.describe(person);
-    if(person && !Scene.showWidowVisit(profile,person))return;
-    const actor=S, node=document.createElement('dialog');
-    widowDialog=node;
-    node.className='pilgrimage-seal';
-    const title=document.createElement('h2');
-    title.textContent=meeting?'The Red Widow · Circle VIII · Lv 70':'Leaving protected territory';
-    node.append(title);
-    if(meeting){
-      if(person){
-        const model={kind:'adventurer',r:profile.region,name:profile.name,adventurer:person,
-          outfit:profile.outfit,carried:profile.gear,humanStanding:'murderer'};
-        const look=NpcAppearance.describe(model);
-        if(look)Scene.humanPortrait({...look,murderer:true},model).then(source=>{
-          if(!source || !node.isConnected)return;
-          const portrait=document.createElement('img');portrait.src=source;portrait.alt='The Red Widow in her Death Robe';
-          portrait.className='pilgrimage-seal-image';title.after(portrait);
-        }).catch(()=>{});
-      }
+        openingPresentation() || activePursuit() || Combat.active() || F || SB || registeredMenus?.current() ||
+        deferredBilgeSpeech || !Scene.viewSettled())return false;
+    if(DG.f===0 && !S.metRedWidow){
+      const speaker=Scene.showWidowVisit();
+      return !!speaker && openBilgeSpeech(speaker,widowIntroduction);
     }
-    const lines=meeting?[
-      'See this red robe? Five innocent lives earn you one.',
-      'Some of us have a code. I leave people alone while they’re learning to survive. Others would kill you for the copper in your pocket.',
-      'This floor is safe from people like me. The creatures can still hurt you. Below these stairs, keep your eyes open.',
-      'If we meet again when you’re stronger, we might have a more interesting conversation.'
-    ]:['Travelers can attack or steal below this floor.'];
-    for(const line of lines){
-      const text=document.createElement('p');text.textContent=line;node.append(text);
-    }
-    const finish=()=>{
-      if(actor!==S){node.close();return;}
-      if(!criminalTransaction([],()=>{
-        if(meeting)S.metRedWidow=true;
-        else S.warnedBilgeDescent=true;
-        return true;
-      }))return;
-      node.close();
-    };
-    for(const label of meeting?['Continue','Skip']:['Continue']){
-      const button=document.createElement('button');
-      button.type='button';button.textContent=label;button.addEventListener('click',finish);node.append(button);
-    }
-    node.addEventListener('cancel',event=>{event.preventDefault();finish();});
-    node.addEventListener('close',()=>{
-      node.remove();
-      if(widowDialog===node)widowDialog=null;
-      if(meeting)Scene.dismissWidowVisit();
-      if(sceneUp)Scene.resume();
-    },{once:true});
-    document.body.append(node);
-    Scene.pause();
-    node.showModal();
+    if(DG.f===1 && !S.warnedBilgeDescent)
+      return openBilgeSpeech({kind:'npc',name:'Leaving protected territory'},['Travelers can attack or steal below the first floor.']);
+    return false;
   }
 
   function tickBlackwakeVoyage(dt) {
@@ -5818,6 +5860,14 @@
     }
     return best;
   }
+  // Only a successful transaction may start a close-up. Resolve the saved
+  // entry now and dismiss it if its player leaves or changes household.
+  function showNewFinding(leaf) {
+    const actor=S, world=A.world;
+    const entry=PilgrimageFindingView.observation(calendarWorld().pilgrimage.expeditions.leaves,leaf);
+    PilgrimageFindingView.show(entry,()=>S===actor && A?.world===world && sceneUp && sceneOwner===actor,
+      SeasonalEnvironment.settings().reducedEffects);
+  }
   // Called inside farmCommit. Roll back the observation with its source action.
   function recordFieldActivity(kind,subject) {
     const world=calendarWorld();
@@ -5876,7 +5926,10 @@
       });
       if (ok) {
         clearStoryScene();leaveStartup();
-        if (result.leaf) toast('You add a page to Unusual Findings.');
+        if (result.leaf) {
+          showNewFinding(result.leaf);
+          toast('You add a page to Unusual Findings.');
+        }
         return pilgrimageSiteMenu(entity);
       }
       const status=storyScene?.querySelector('[data-site-status]');
@@ -5910,9 +5963,11 @@
     const close=()=>{clearStoryScene();leaveStartup();};
     const add=(t,run)=>actions.push({t,run});
     function update(fn) {
+      let result;
       const ok=journeyCommit(ticket,({shared,player,world})=>farmReach(bench) &&
-        fn(shared.expeditions,journeyReceipt(player,world)));
+        (result=fn(shared.expeditions,journeyReceipt(player,world))));
       if (!ok) return toast('The work could not be saved. Try again.');
+      if(result?.leaf)showNewFinding(result.leaf);
       close();
       if (!expeditionWorkshop(bench)) openWorkbench(bench,true);
     }
@@ -5956,7 +6011,10 @@
         {...journeyReceipt(player,world),source:payload.source});
       return result.ok ? result : false;
     });
-    if (saved && result?.leaf) toast('You make a sketch in Unusual Findings.');
+    if (saved && result?.leaf) {
+      showNewFinding(result.leaf);
+      toast('You make a sketch in Unusual Findings.');
+    }
     if (!saved && result?.reason==='already-earned') toast('You already recorded this.');
     return saved;
   }
@@ -6007,14 +6065,16 @@
     presentGuideConversation();
     const stage=$('#stage'), sr=stage.getBoundingClientRect();
     app.style.setProperty('--stage-top',Math.ceil(sr.top-ar.top)+'px');
-    const panel=$('#fight:not([hidden],.battle-workspace), #onboard:not([hidden],.boat-hint)');
+    const widow=SB?.bilge?.floor===0 ? SB.speaker : null;
+    const panel=$('#fight:not([hidden],.battle-workspace), #onboard:not([hidden],.boat-hint)') ||
+      (widow && $('#registered-menu > .menu-ui-surface-conversation:not([hidden])'));
     let right=0,bottom=0;
     if(panel){
       const pr=panel.getBoundingClientRect();
-      if(pr.width<sr.width*.88&&pr.left>sr.left+20)right=Math.max(0,sr.right-pr.left);
+      if(!widow&&pr.width<sr.width*.88&&pr.left>sr.left+20)right=Math.max(0,sr.right-pr.left);
       else bottom=Math.max(0,sr.bottom-pr.top);
     }
-    Scene.FX.viewport({right,bottom},panel?F?.ent:null);
+    Scene.FX.viewport({right,bottom},panel?(widow||F?.ent):null);
     showFirstLevelCue();
   }
   window.addEventListener('orientationchange',fitPanel);
@@ -6944,8 +7004,23 @@
         '<span>'+ (S.stamina>0 ? 'Low stamina · reach shore' : 'Drowning · reach shore')+'</span>' : '');
     fitPanel();
   }
-  let combatUiTick=0, lastSwimHud=-Infinity;
+  let combatUiTick=0, lastSwimHud=-Infinity, boostHelpFor=null;
   function combatView(){return typeof Combat!=='undefined'&&Combat.snapshot?Combat.snapshot():null;}
+  function combatBoostHelp(view){
+    const sequence=view?.sequence;
+    const basic=view?.actions[0];
+    switch(sequence?.boostBlock){
+      case 'guided': return 'Finish the guided lesson before using SQL Boost.';
+      case 'target': return 'Select an ordinary creature to check Boost for Attack.';
+      case 'authored': return 'This opponent has its own SQL rules. Select an ordinary creature.';
+      case 'retry': return `Make ${sequence.retry} more basic ${sequence.retry===1?'attack':'attacks'} before trying Attack Boost again.`;
+      case 'assisted': return 'Use the remaining assisted attacks before boosting Attack.';
+      case 'mastery': return sqlBoostProgress(basic.sqlCircle);
+      case 'full': return 'Use an attack from the full boosted sequence first.';
+      case 'attack': return basic.reason==='Recovering.'?'Wait for weapon recovery, then tap SQL Boost.':basic.reason||'Ready an action, then tap SQL Boost.';
+      default: return 'Finish or leave the current activity to use SQL Boost.';
+    }
+  }
   function wildTameTarget(){
     if(F||Q||rankedBout||!sceneUp||tab!=='world'||!S?.path||S.tut<1||boatActive()||activePursuit())return null;
     const e=Scene.find(actor=>actor.kind==='mon'&&Combat.selected(actor));
@@ -6985,6 +7060,7 @@
     bar.classList.toggle('speech-theft',!!speakingTheft);
     const visible=!!view&&sceneUp&&tab==='world'&&$('#title').hidden&&!boatActive()&&!Q&&!DU&&!ODX&&!FI&&!WH&&!BJ&&!PK&&$('#enc').hidden&&$('#sheet').hidden&&(!SB||speakingTheft)&&$('#coach').hidden;
     const barHidden=!visible||F?.st==='prompt'||!!F?.over;
+    if(barHidden)boostHelpFor=null;
     if(bar.hidden!==barHidden){bar.hidden=barHidden;fitPanel();}
     const autoResult=!F&&combatAutoResult?.until>now?combatAutoResult:null;
     target.hidden=!visible||!view?.target;
@@ -7028,7 +7104,7 @@
       const previousSlots = new Map(Array.from(bar.querySelectorAll('.combat-techniques [data-slot]'),
         button => [button.dataset.slot, button]));
       bar.dataset.layout=key;
-      bar.innerHTML=`<div class="combat-basics">${actions.filter(a=>a.slot===null).map(a=>combatButton(a)).join('')}</div><div class="combat-techniques" aria-label="Four customizable action slots">${actions.filter(a=>a.slot!==null).map(a=>combatButton(a)).join('')}</div><div class="combat-sql-tools" hidden><span class="combat-sql-state" role="status"></span><span class="combat-first-cue" role="status" hidden>Attacks repeat. Tap again to stop. Required SQL opens automatically.</span></div><div class="boost-pause" role="status" hidden><strong>Ⅱ Time paused</strong><span>Select an action to boost</span></div>`;
+      bar.innerHTML=`<div class="combat-basics">${actions.filter(a=>a.slot===null).map(a=>combatButton(a)).join('')}</div><div class="combat-techniques" aria-label="Four customizable action slots">${actions.filter(a=>a.slot!==null).map(a=>combatButton(a)).join('')}</div><div class="combat-sql-tools" hidden><span class="combat-sql-state" role="status"></span><span class="combat-first-cue" role="status" hidden>Attacks repeat. Tap again to stop. Required SQL opens automatically.</span></div><div class="boost-pause" role="status" hidden><strong>Ⅱ Time paused</strong><span>Tap a gold action to answer SQL</span></div>`;
       bar.querySelector('.combat-sql-tools').prepend(MenuCharacter.boostControl(document));
       for (const button of bar.querySelectorAll('.combat-techniques [data-slot]')) {
         const previous = previousSlots.get(button.dataset.slot);
@@ -7041,23 +7117,37 @@
     }
     const sequence=view.sequence;
     const sqlTools=bar.querySelector('.combat-sql-tools'),sqlControl=sqlTools.querySelector('.combat-sql-control');
-    const toolsHidden=!sequence.eligible&&!sequence.repeating&&!sequence.guided&&!sequence.sqlEnabled||!!speakingTheft;
-    bar.querySelector('.boost-pause').hidden=!sequence.armed;
+    const toolsHidden=!!speakingTheft||!!rankedBout||!view.target&&!sequence.sqlEnabled&&!sequence.repeating;
     if(sqlControl.hidden!==sequence.guided){sqlControl.hidden=sequence.guided;fitPanel();}
     if(sqlTools.hidden!==toolsHidden){sqlTools.hidden=toolsHidden;fitPanel();}
     sqlControl.setAttribute('aria-pressed',String(sequence.armed));
-    sqlControl.setAttribute('aria-disabled',String(!sequence.sqlEnabled));
+    const unavailable=!sequence.sqlEnabled;
+    sqlControl.classList.toggle('boost-unavailable',unavailable);
     const retry=sequence.retry?sequence.retry+(sequence.retry===1?' attack':' attacks'):'';
     const sqlStatus=retry?retry+' until attack boost':'';
     const statusNode=sqlTools.querySelector('.combat-sql-state');
     if(statusNode.textContent!==sqlStatus)statusNode.textContent=sqlStatus;
     // A required question can hide the bar for minutes. Start the cue on return.
-    const showCue=!bar.hidden&&!toolsHidden&&!sequence.armed&&(sequence.pending||sequence.repeating)&&combatSequenceCue?.owner===S;
+    if(boostHelpFor&&(sequence.sqlEnabled||boostHelpFor.owner!==S||boostHelpFor.target!==view.target?.id))boostHelpFor=null;
+    const showHelp=!!boostHelpFor&&!toolsHidden&&!sqlControl.hidden;
+    const showCue=!showHelp&&!bar.hidden&&!toolsHidden&&!sequence.armed&&(sequence.pending||sequence.repeating)&&combatSequenceCue?.owner===S;
     if(showCue&&combatSequenceCue.until===null)combatSequenceCue.until=now+3600;
     sqlTools.querySelector('.combat-first-cue').hidden=!showCue||combatSequenceCue.until<=now;
-    sqlControl.setAttribute('aria-label',sequence.armed?'Cancel SQL boost':retry?'SQL boost · Attack bonus available after '+retry:'SQL boost');
-    sqlControl.setAttribute('aria-description',sequence.armed?'Cancel and resume time.':sequence.sqlEnabled?
-      'Pause time and choose a highlighted action.':'No action can be boosted right now.');
+    const boostStatus=sequence.armed?'Cancel and resume time.':unavailable?
+      combatBoostHelp(view):'Pause time, then tap a gold action to answer SQL.';
+    const panel=bar.querySelector('.boost-pause');
+    panel.hidden=!sequence.armed&&!showHelp;
+    panel.classList.toggle('boost-availability',showHelp);
+    if(!panel.hidden){
+      const heading=panel.querySelector('strong'), detail=panel.querySelector('span');
+      const title=showHelp?'SQL Boost':'Ⅱ Time paused';
+      const message=showHelp?boostStatus:'Tap a gold action to answer SQL';
+      if(heading.textContent!==title)heading.textContent=title;
+      if(detail.textContent!==message)detail.textContent=message;
+    }
+    sqlControl.setAttribute('aria-label',sequence.armed?'Cancel SQL boost':unavailable?'SQL Boost availability':'SQL boost');
+    if(sqlControl.getAttribute('aria-description')!==boostStatus)sqlControl.setAttribute('aria-description',boostStatus);
+    sqlControl.title=boostStatus;
     const buttons=[...bar.querySelectorAll('.combat-action')];
     actions.forEach((a,index)=>{
       const button=buttons[index];if(!button)return;
@@ -7083,7 +7173,7 @@
       button.classList.toggle('sql-boost-ready',boost);
       const pips=button.querySelector('.attack-pips');
       if(pips){
-        pips.hidden=sqlTools.hidden;
+        pips.hidden=sqlTools.hidden||!(sequence.eligible||sequence.repeating||sequence.guided);
         pips.classList.toggle('gold',!!a.pipBoost);
         [...pips.children].forEach((pip,i)=>pip.classList.toggle('filled',i<a.pipCount));
       }
@@ -7446,7 +7536,7 @@
     'Sefa Lund','Sela Marrow','Signe Vale','Silla Grey',
     'Sister Calloway','Sorrel Ashby','Tad Mossop','Tam Osk',
     'Tamsin','Tessaly Roe','The Archivist Under','Tilde Rask',
-    'Tobin Ash','Wex Carrow','Ysolt Karn',
+    'Tobin Ash','Wex Carrow','Ysolt Karn', ...Adventurers.murdererNames,
   ]);
   function portraitHTML(entity,className=''){
     if(!entity)return '';
@@ -8588,6 +8678,10 @@
   function closeSay(deliberate = false) {
     const closing=SB;
     SB=null;
+    if(closing?.bilge){
+      if(bilgeSpeechCurrent(closing))deferredBilgeSpeech=closing.bilge;
+      fitPanel();
+    }
     const receipt=closing?.guideAcknowledgment;
     if(receipt&&receipt.actor===S&&receipt.step===S.gd&&closing.done){
       if(receipt.farewell)delete S.seen['guide.farewell.pending'];
@@ -8755,10 +8849,11 @@
     const reply=PilgrimageCampaignTowns.jobCopy(quest.r,success?'succeeded':'failed',path.id,true)?.line?.text;
     const replies=reply?[reply]:original;
     Q.sqlReviewSettled=success;
+    Q.townWorked=success;
     settleNativeSqlMotion(result);
     Q.result='<p class="rollline"><b class="g-'+result.grade+'">'+GRADE_N[result.grade]+'</b> query · '+chance+'% chance</p>'+
       '<h2 class="'+(success?'good':'bad')+'">'+(success?'Work done':'Try again')+'</h2>'+
-      '<p>'+esc(narration)+'</p>'+
+      TownWorkScene.markup+'<p>'+esc(narration)+'</p>'+
       conversationMarkup(Q.speaker,{body:replies.map(line=>conversationPassage(line)).join('')})+
       '<p>'+(success?'Report back to '+esc(FOLK[quest.r-1][quest.giver][0])+'.':'Speak to '+esc(FOLK[quest.r-1][quest.worker][0])+' to retry or choose the other route.')+'</p>'+
       gainsHTML(skillGain?[skillGain]:[])+(result.ok?'':'<p>'+esc(result.msg||'Revise the query and try again.')+'</p>');
@@ -9176,7 +9271,7 @@
       }
       return {ok:true};
     });
-    clearRankedBout();
+    clearRankedBout(saved ? event : null);
     retireLiveFight();
     if (saved && won) Sound.sfx('win');
     const text=!saved?'The result could not be saved. Your place is kept at the same bell.':
@@ -9188,14 +9283,14 @@
     toast(text);
     renderHud();
   }
-  function clearRankedBout() {
+  function clearRankedBout(fieldResult) {
     const bout=rankedBout;
     if(!bout)return;
     rankedBout=null;
     if (bout.config) {
       PilgrimageCompetitionFight.restore(bout.owner,bout.resources);
       Combat.resetBout(bout.master);
-      Scene.endPilgrimageBout();
+      Scene.endPilgrimageBout(true, fieldResult);
       return;
     }
     delete bout.owner.healingRecovery;
@@ -9657,9 +9752,9 @@
     const landed = demo.phase === 'landed', striking = demo.phase === 'striking';
     el.innerHTML = '<div class="f-head"><b>Odalys Brine</b><div class="f-btns">' +
       button('sparexit','Leave') + '</div></div>' +
-      '<div class="battle-question"><p class="ask">Show the receipt numbers.</p></div>' +
+      '<div class="battle-question"><p class="ask">Show the order numbers in the practice table.</p></div>' +
       '<div class="f-result" aria-live="polite">' + sparSqlExample(odalysStrikeSql) +
-      '<p>SELECT chooses the receipt number column. FROM names the orders table.</p>' +
+      '<p>SELECT order_id gives us the order numbers. FROM orders names the table.</p>' +
       (demo.result ? tableHTML(demo.result) : '') +
       (landed ? '<p>Odalys strikes the dummy.</p>' : '') + '</div>' +
       button('sparadvance', landed ? 'Continue' : striking ? 'Odalys is striking' : 'Watch strike', true, striking);
@@ -9676,7 +9771,7 @@
       CE = teacher;
       const students = [0,1].map(i => Scene.find(e => e.kind === 'student' && e.i === i));
       const names = students.map(e => e?.name.split(' ')[0]).filter(Boolean).join(' and ');
-      presentPlaceSpeech(teacher, '“The words power the strike. The numbers are just for practice. Watch how '+(names || 'my students')+' take their turns.”',
+      presentPlaceSpeech(teacher, '“Nobody knows why SQL works. With practice, you can control how hard you hit. Watch how '+(names || 'my students')+' take their turns.”',
         [{t:'Watch the match', a:'odx', d:{n:2}}, {t:'Try the dummy',a:'firstattack'}], {contactTarget});
       return;
     }
@@ -10183,7 +10278,7 @@
       ...MenuActivityGames.entrySheet, contextId: JSON.stringify([menuScope(),r,table]), title: room.name || PK_TITLE,
       balance: { amount: S.gold, label: 'Purse' },
       details: 'Six-handed no-limit Hold’em · ' + bb / 2 + '/' + bb + ' gold blinds.\n' +
-        'Once per street on your turn, submit a SQL read to study the other players’ wagers. Any answer spends that read.',
+        'Once per street on your turn, you can try a read. Answer a practice SQL question for a chance to notice how the others bet. Any answer spends that read.',
       actions: [20,50,100].map(multiplier => ({ id: 'games.pokerSit', target: multiplier * bb, revision: bb,
         label: multiplier * bb + ' gold · ' + multiplier + ' BB',
         reason: S.gold < multiplier * bb ? 'You need more carried gold.' : undefined }))
@@ -11192,9 +11287,11 @@
     const portions = water.patchFootprint?.length ?? water.patchCapacity;
     const daily = fishingQuotas(water).reduce((sum,id) => sum + fishLeft(id), 0);
     const remaining = water.inspectOnly ? 0 : Math.min(portions || 0, daily);
-    const boost = remaining > 0 && preview.available.some(entry =>
+    const boostCircles = remaining > 0 ? preview.available.filter(entry =>
       ordinaryLanding(FishingCatalog.get(entry.id),{fid:named?.fid}) &&
-      workSqlRate(entry.sqlCircle, odds(rv('fishing'), diffOf(Math.max(1,entry.sqlCircle)), 'correct').p < 95));
+      odds(rv('fishing'), diffOf(Math.max(1,entry.sqlCircle)), 'correct').p < 95).map(entry=>entry.sqlCircle) : [];
+    const boost = boostCircles.some(circle=>workSqlRate(circle,true));
+    const boostArmed=isWorkSqlArmed();
     const hold = water.boatId && BoatCargo.view(S,A.world,water.boatId);
     const space = hold ? formatWeight(hold.freeMg)+' free aboard' :
       Math.max(0,fishingCatchCapacity()-FishingRecords.carriedCount(S,A.world))+' catch spaces free';
@@ -11215,6 +11312,7 @@
         school, remaining ? remaining+' '+(remaining===1?'cast':'casts')+' left in this patch' :
           water.patchId ? 'No casts are available here right now.' : 'No active patch here.',
         ...seasonalFishingNotes(water,remaining),
+        workBoostNotice(boostCircles,boost,'cast here and hook an eligible fish for a landing query'),
         space, preview.unidentified && 'There may be an unidentified fish in this water.',
         !preview.canCast && (({tackle:'Equip a rig to cast.',depth:'Try water that fits your tackle.',boat:'Reach this water in a boat.'})[preview.reason] ||
           'Try another patch or rig.')
@@ -11226,7 +11324,7 @@
       ],
       actions:[
         { id:'fishing.waterTackle' },
-        ...(boost ? [{ id:'fishing.waterBoost', revision:water.patchId, label:'SQL Boost · '+(isWorkSqlArmed()?'On':'Off') }] : []),
+        ...(boost||boostArmed ? [{ id:'fishing.waterBoost', revision:water.patchId, label:boostArmed?'Cancel SQL Boost':'Arm SQL Boost' }] : []),
         ...(named ? [{ id:'fishing.waterPractice', target:named.fid }] : []),
         ...(named && hasInspection(named) ? [{ id:'fishing.waterOrder', target:named.fid }] : [])
       ]
@@ -12264,9 +12362,10 @@
           const quote = standardCraftQuote(recipe,tier,pattern,variant,entity);
           const inputs = variant ? '4 ' + MATS[tier] + ' + Bladderwrack' :
             recipe.mats + ' ' + MATS[tier] + (recipe.sigils ? ' + ' + recipe.sigils + ' sigils' : '');
-          const sqlRate = workSqlRate(sharedForgeRecipe(recipe, tier) ? 1 : pattern?.c,
-            craftMasteryEligible(recipe) && quote.eligible && quote.correctChance < 95);
-          return { recipe, variant, quote, inputs, sqlRate, icon:craftOutputIcon(recipe,tier,selection),
+          const sqlCircle=sharedForgeRecipe(recipe, tier) ? 1 : pattern?.c;
+          const boostCandidate=craftMasteryEligible(recipe)&&quote.eligible&&quote.correctChance<95&&SqlMastery.validCircle(sqlCircle);
+          const sqlRate = workSqlRate(sqlCircle,boostCandidate);
+          return { recipe, variant, quote, inputs, sqlRate, boostCircle:boostCandidate?sqlCircle:null, icon:craftOutputIcon(recipe,tier,selection),
             description: gear ? appearance : undefined,
             selection: gear ? [selection.slot, selection.shape, selection.material] : undefined,
             label: variant ? 'Healing Draught with Bladderwrack' : recipe.id === 'scroll' ? 'Hint Key' :
@@ -12276,9 +12375,10 @@
       if(gear)for(const recipe of SkillCrafting.recipes.filter(row=>['carpentry','inscription'].includes(row.skill))){
         const eligible = SkillCrafting.can(S, recipe.id, tier);
         const difficulty = Math.min(95, recipe.diff + (tier - 1) * 5);
-        const sqlRate = workSqlRate(tier, eligible && odds(rv(recipe.skill), difficulty, 'correct').p < 95);
+        const boostCandidate=eligible&&odds(rv(recipe.skill),difficulty,'correct').p<95;
+        const sqlRate = workSqlRate(tier,boostCandidate);
         professionRecipes.push({ recipe, operation: 'skill-craft', icon:craftOutputIcon(recipe,tier,selection),
-          quote: { eligible }, sqlRate, inputs: recipe.mats + ' ' + MATS[tier] });
+          quote: { eligible }, sqlRate, boostCircle:boostCandidate?tier:null, inputs: recipe.mats + ' ' + MATS[tier] });
       }
       const active=orderState().active[S.uid];
       if(active?.sponsor){
@@ -12300,6 +12400,8 @@
       const kit = WorkshopKits.kits[kitId];
       const tool = WorkshopKits.benchTool(workshopContext(kitId, entity), kitId);
       const boostArmed = isWorkSqlArmed();
+      const boostAvailable=professionRecipes.some(recipe=>recipe.sqlRate>0);
+      const boostCircles=professionRecipes.map(recipe=>recipe.boostCircle).filter(SqlMastery.validCircle);
       const stock = WorkshopKits.stock(workshopContext(kitId, entity), tier);
       const stockText = stock.material + ' ' + MATS[tier] + ' · ' + stock.sigil + ' Brass Sigils' +
         (gear ? '' : ' · ' + stock.specimen + ' Bladderwrack');
@@ -12307,7 +12409,7 @@
         links: ['materials', 'enchant', 'orders', 'scrolls'],
         recipes: professionRecipes, kit: { id: kitId, name: kit.name, icon: kit.tool.icon },
         note: tool?.loan ? tool.name + ' · Workbench loan' : undefined,
-        boostArmed, boostAvailable: professionRecipes.some(recipe => recipe.sqlRate > 0) };
+        boostArmed, boostAvailable, boostNotice:workBoostNotice(boostCircles,boostAvailable,'choose a gold recipe to review its SQL bonus') };
     }
     if (page === 'profession.materials') {
       const selection = workbenchSelection(here());
@@ -12862,6 +12964,17 @@
     const state=S.pilgrimage.campaign, shared=calendarWorld().pilgrimage.campaign;
     const id=requested || PilgrimagePlay.route(state,shared,ctx);
     if (!id) return false;
+    // Talk to Odalys can start in her service directory or a return visit.
+    // Retire this live contact before the story makes its own menu stale.
+    const entry=registeredMenus.current();
+    if (place==='practice' && actor?.kind==='odalys' && entry) {
+      const contact=registeredPlacesVisit(entry);
+      const target=contact?.speech?.contactTarget ?? actor;
+      if (contact?.vendor!==actor || !currentMenuEntry(entry) || !registeredPlacesReach(target) ||
+          registeredMenus.close().status!=='ok') return false;
+      if (contact.actor!==S || contact.account!==A || contact.world!==A.world ||
+          staleDevice() || !registeredPlacesReach(target)) return false;
+    }
     if (state.active!==id && !journeyCommit(journeyTicket('open:'+id),
       draft=>PilgrimagePlay.stage(draft,ctx,'open',id))) return false;
     return drawPilgrimage(ctx,undefined,initialRows);
@@ -12883,7 +12996,7 @@
       add('Save draft',()=>submit('draft',null,query()));
     }
   }
-  function drawPilgrimage(ctx,feedback,rows) {
+  function drawPilgrimage(ctx,feedback,rows,impact=false) {
     const beat=PilgrimagePlay.current(S,calendarWorld(),ctx);
     if (!beat) return false;
     if (ctx.place==='ship' && (PilgrimagePlay.tool(beat) || PilgrimagePlay.gate(beat,S.prologue))) {
@@ -12920,15 +13033,9 @@
         if (status) status.textContent='Could not save. Your place is kept. Try again.';
         return;
       }
-      if (result.effects.some(effect=>effect.kind==='incident')) {
-        const dummy=Scene.find(e=>e.kind==='dummy');
-        if (dummy) {
-          Scene.FX.swing('me',dummy,'spell');
-          Scene.FX.hit(dummy,'✦','#ffe9a0');
-        }
-        Sound.sfx('win');
+      if (S.pilgrimage.campaign.active && method!=='close') {
+        return drawPilgrimage(ctx,result.feedback,result.rows,result.effects.some(e=>e.kind==='incident'));
       }
-      if (S.pilgrimage.campaign.active && method!=='close') return drawPilgrimage(ctx,result.feedback,result.rows);
       clearStoryScene();
       leaveStartup();
       if (ctx.place==='ship') return boatRender();
@@ -12940,7 +13047,7 @@
     }
     const options=[];
     const add=(t,run,extra)=>options.push({t,run,...extra});
-    const body=[feedback,studyRows(rows),beat.historical && 'An earlier account',!beat.speaking && beat.text,beat.sql,beat.entries?.map(e=>e.text).join('\n')];
+    const body=[feedback,studyRows(rows),beat.historical && 'An earlier account',!beat.speaking && beat.text,beat.cue==='first-lesson'?null:beat.sql,beat.entries?.map(e=>e.text).join('\n')];
     if (lesson) {
       studyActions(lesson,body,add,submit);
     } else if (beat.responses) {
@@ -12969,7 +13076,7 @@
       if (focus) replies[show?first:first-1].focus({preventScroll:true});
     }
     storyCards([{who:beat.speaker || (lesson?'Practice':'Road book'),t:body.filter(Boolean).join('\n\n'),
-      opts:options,journey:true}],null,'pilgrimage');
+      opts:options,journey:true,performance:{beat,impact,region:ctx.region}}],null,'pilgrimage');
     if (ctx.place==='ship') confirmSkip(false,false);
     const text=storyScene.querySelector('#story-conversation-text');
     attachStudyInputs(text,lesson || (beat.reference && {reference:beat.reference}));
@@ -13095,6 +13202,7 @@
   function clearStoryScene(){
     STY=null;
     if(!storyScene)return;
+    storyScene.performanceView?.dispose();
     storyScene.studyObserver?.disconnect();
     storyScene.study?.dispose();
     storyScene.close();
@@ -13103,6 +13211,8 @@
   }
   function storyDraw() {
     const scene = storyScene, story = STY, index = story.i;
+    scene.performanceView?.dispose();
+    scene.performanceView=null;
     scene.studyObserver?.disconnect();
     scene.studyObserver=null;
     scene.study?.dispose();
@@ -13132,6 +13242,12 @@
         bodyId:'story-conversation-text',body:`<p class="say-text tt-story">${esc(c.t)}</p>`,
         footer:`<div class="conversation-replies">${replies}</div>`});
       scene.innerHTML=`${backdrop}<div class="story-conversation">${conversation}</div>`;
+    }
+    if(c.performance){
+      const {beat,impact,region}=c.performance;
+      const plan=PilgrimagePerformance.plan(beat,impact);
+      if(plan)scene.performanceView=PilgrimageStage.mount(scene,beat,Scene.storyCast(region),
+        effect=>Sound.sfx(effect),plan);
     }
     const repliesRoot = scene.querySelector(c.who ? '.conversation-replies' : '.tt-box');
     repliesRoot.querySelectorAll('button').forEach((button, option) => {
@@ -16142,6 +16258,7 @@
       for (const page of book.found) {
         if (page.entries.length<=(old[page.id]?.length || 0)) continue;
         const entry=page.entries.at(-1);
+        showNewFinding(page.id);
         toast(entry.kind==='firsthand' ? 'You trace the strange pattern in '+book.tab+'.' :
           (entry.drawing || page.title)+' · Added to '+book.tab);
       }
@@ -16615,13 +16732,16 @@
     estate:e=>homeById(e?.homeId||e?.hid),
     closeEnough:e=>Scene.farmOfferReach(e),region:r=>region(r).name,carrier:id=>MONSTERS[id]?.[0]||(id==='cave-moth'?'Cave moth':id),bagLimit:100,commit:farmCommit,
     query:beginFarmQuery,ride:farmRide,portrait:farmAnimalPortrait,mapSize:Scene.size,
-    workArmed:isWorkSqlArmed,workState:(op,page,key)=>{
-      if(!['harvest','offer'].includes(op)||op==='offer'&&!Scene.farmOfferReach(page.entity))return null;
-      const req=FarmField.taskRequest(farmState(),S,op,page,key);
+    workArmed:isWorkSqlArmed,workState:(op,page,key,offering)=>{
+      const entity=page.liveEntity||page.entity;
+      if(!['harvest','offer'].includes(op)||op==='offer'&&!Scene.farmOfferReach(entity))return null;
+      const req=FarmField.taskRequest(farmState(),S,op,page,key,
+        page.liveEntity ? fieldContext(undefined,offering) : undefined);
       if(!req||typeof req==='string'||!farmMasteryEligible(req)||!FarmField.workComponent(farmState(),req))return null;
       const bonus=workSqlRate(req.circle,true);
-      return bonus?{bonus,armed:isWorkSqlArmed(),effect:op==='offer'?'trust':'samples'}:null;
-    },toggleWork:toggleWorkSql,
+      return bonus?{bonus,armed:isWorkSqlArmed(),effect:op==='offer'?'trust':'samples'}:
+        !PracticeBoot.active?{locked:sqlBoostProgress(req.circle)}:null;
+    },workNotice:()=>isWorkSqlArmed()?'Choose a gold action to answer SQL.':'Arm SQL Boost for your next eligible action.',toggleWork:toggleWorkSql,
     harvestBatch:beginHarvestBatch,refreshField:()=>Scene.farmRefresh(),
     guideWaters:Scene.fishingGuideWaters,
     fishBest(id) {
@@ -17343,7 +17463,15 @@
       renderCombatUI(true);
     },
     combatback:()=>{stashFightDraft();if(combatView())Combat.cancel();renderCombatUI(true);fitPanel();},
-    combatsql:()=>{if(!Combat.toggleSQL())toast('No action can be boosted right now.');renderCombatUI(true);},
+    combatsql:()=>{
+      if(Combat.toggleSQL())boostHelpFor=null;
+      else if(staleDevice())toast('A newer save is open. Reload before continuing.');
+      else{
+        const target=combatView()?.target?.id;
+        boostHelpFor=boostHelpFor?.owner===S&&boostHelpFor.target===target?null:{owner:S,target};
+      }
+      renderCombatUI(true);
+    },
     sqlfeedback: inspectCombatSql,
     combatdetails: () => F?.live && F.res ? openJActivity('combat.details', jMenuId(F)) : undefined,
     queryhelp:()=>kbView('help'),
@@ -18132,6 +18260,7 @@
       return outcome;
     });
     if (!saved) return menuRejected(outcome?.reason || 'The shelf could not be updated. Try again.');
+    if (outcome.leaf) showNewFinding(outcome.leaf);
     if (outcome.arrival) {
       registeredMenus.invalidate();
       tab='world';
@@ -18554,14 +18683,17 @@
     }] : speech.opts;
     const replies = MenuDialogue.replies(accepted
       ? options.filter(option => option.a !== 'eroffer') : options);
+    if(speech.bilge && !bilgeSpeechCurrent(speech))return null;
     const textOnly = ['folk', 'venuefolk', 'banker'].includes(speaker.kind) && !speakerPortrait(speaker);
     return { available: true, speaker: { name: speaker.name, sub: speaker.sub,
-      portrait: visit.vendor && !textOnly ? 'speaker-' + entry.npcId :
+      portrait: speech.bilge?.floor===1 ? undefined : visit.vendor && !textOnly ? 'speaker-' + entry.npcId :
         speaker === CE && (speaker.kind === 'guide' || speech.sceneSpeech) ? 'speaker-scene' : undefined },
       passages: speech.parts, passage: speech.i, note: visit.note,
+      surface: speech.bilge || speaker.travelerProfile?.role==='murderer' ? 'conversation' : undefined,
       turnId: visit.id + ':' + speech.turn,
       paced: true, read: speech.read,
-      finishToken: speech.done && !replies.length ? visit.id : undefined, replies };
+      finishToken: speech.done && !replies.length ? visit.id : undefined, replies,
+      earlyReply:speech.bilge?.floor===0 ? {id:visit.id+':skip',label:'Skip',accessibleLabel:'Skip introduction'} : undefined };
   }
 
   function openPlaceSpeech(speech, note, ordinaryContact = false) {
@@ -18734,13 +18866,13 @@
   function presentOdalys(e, contactTarget) {
       const visit=gid()==='page' && !S.firstDay ? null : availableVisit(e);
       if (visit && visit!=='invitation' && visit!=='R1' && openPilgrimageAt(1,'practice',e,visit)) return;
-      if(gid()==='page')return presentPlaceSpeech(e,'“Win three short exchanges to learn four techniques. We’ll choose columns and sort names.”',
+      if(gid()==='page')return presentPlaceSpeech(e,'“Win three short exchanges to learn four techniques. We’ll practise choosing columns and sorting rows.”',
         [{t:'Begin technique training',a:'learnpractice'}]);
       if(gid()==='odalys'&&!S.seen['intro.practice']){
         if(S.met['1.0'])return presentPlaceSpeech(e,'“The practice dummy is ready whenever you are.”',[{t:'Try the dummy',a:'intropractice'}],{contactTarget});
         S.met['intro.odalys']=1;save();
         return presentPlaceSpeech(e,[...(S.seen['intro.cargo']?['Tamsin says, “Odalys, this is the person we found in the water three days ago. I told them you’d help.”']:[]),
-          '“Welcome to Tallyport. Watch what happens when I use SQL.”'],
+          '“Welcome to Tallyport. I’m Odalys. SQL is a magical language. Watch how hard I can hit the dummy when I use it.”'],
           [{t:'Watch Odalys',a:'odx',d:{n:1}}],{contactTarget});
       }
       const invitation=isMain() && availableVisit(e)==='invitation';
@@ -18997,7 +19129,8 @@
   }
 
   function interactWithSceneEntity(entity) {
-    if (!entity || entity.storyVisitor) return;
+    if (!entity) return;
+    if(entity.storyVisitor)return openBilgeSpeech(entity,widowIntroduction);
     if (entity.blackwakeAction && ['warning','guild','broker','passage'].includes(entity.blackwakeAction))return blackwakeContact(entity);
     if (registeredPlacesOpenServices(entity)) return;
     switch (entity.kind) {
@@ -19264,7 +19397,9 @@
         speech.lastBodyTap = now;
         if (!speech.read) return read(speech);
         if (!speech.done) return move(speech, 1);
-        return registeredPlacesConversation(entry)?.finishToken ? registeredMenus.close() : menuOk();
+        const finishToken=registeredPlacesConversation(entry)?.finishToken;
+        if(!finishToken)return menuOk();
+        return speech.bilge ? finishBilgeSpeech(entry,finishToken) : registeredMenus.close();
       },
       previous(entry, target) {
         const speech = passage(entry, target);
@@ -19274,9 +19409,12 @@
         const speech = passage(entry, target);
         return speech ? speech.read ? move(speech, 1) : read(speech) : unavailable();
       },
-      finish: () => registeredMenus.close(),
+      finish(entry,target) {
+        return registeredPlacesVisit(entry)?.speech?.bilge ? finishBilgeSpeech(entry,target) : registeredMenus.close();
+      },
       reply(entry, target, live) {
         const visit = registeredPlacesVisit(entry);
+        if(visit?.speech?.bilge && target===live.earlyReply?.id)return finishBilgeSpeech(entry,target,true);
         if (visit.contactPicker) {
           const picker = visit.contactPicker;
           const choice = picker.choices.find(item => item.id === target);
@@ -22077,6 +22215,7 @@
       requestAnimationFrame(() => {
         hudResizePending = false;
         syncHudSwitches();
+        if(SB?.bilge?.floor===0)fitPanel();
       });
     });
     hudResize.observe(nav);

@@ -19,7 +19,7 @@ async function teaching(ctx) {
   await reply(/Yes. I didn’t understand any of it/);
   await reply(/seen it before/);
   // While letters are still appearing, Continue completes the current line.
-  await see('.menu-dialogue-speech', /I don’t know why it works/);
+  await see('.menu-dialogue-speech', /SQL is a magical language.*rope tight.*practice.*Nobody knows why it works/);
   await use(button('Continue'));
   await reply(/Back to the deck/);
   await see('#onboard', /Walk down the gangplank/);

@@ -40,6 +40,8 @@ const Adventurers = (() => {
     id < 208 ? Math.max(1, Math.ceil(murderers[id - 160][1] * 8 / 70)) : id - 207;
   const roleOf = id => id < lawfulCount ? 'adventurer' : id < 144 ? 'thief' :
     id < 160 ? 'bandit' : id < 208 ? 'murderer' : 'hunter';
+  const murdererNames = Object.freeze(murderers.map(([name])=>name));
+  const murdererProfile = id => Number.isInteger(id) && murdererNames[id-160] ? criminalProfile(id,'murderer') : null;
   const band = id => {
     const slot = id % perRegion;
     return slot < 7 ? 0 : slot < 11 ? 1 : slot < 14 ? 2 : 3;
@@ -378,7 +380,7 @@ const Adventurers = (() => {
     a.pursuit = {uid,until:clock+150};
   }
   return {version,count,lawfulCount,capacity,home,describe,normalize,fresh,scene,depth,outing,chooseDestination,canEnter,recordExit,
-    murderChance,fightThreshold,rescueChance,
+    murdererNames,murdererProfile,murderChance,fightThreshold,rescueChance,
     roll,receive,sell,deposit,lift,spoil,pursue,remains,updateRemains,die,respawn};
 })();
 if (typeof module !== 'undefined') module.exports = Adventurers;
