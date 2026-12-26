@@ -203,11 +203,24 @@ function project(root,key){
     assert(/^100(?:644|755) blob /.test(git(root,'ls-tree',tip,'--',guide))&&git(root,'show',tip+':'+guide).trim(),
       'Missing committed reference '+guide);
   }
+  function checkGuides(id,tip,reference,main){
+    validateReference(tip,reference);
+    const opened=JSON.parse(read(record(id,'opened')));
+    assert(opened.id===id&&opened.project===key&&hex.test(opened.base));
+    const changed=(a,b)=>git(root,'diff','--name-only','--no-renames','-z',a,b,'--','game/docs/').split('\0');
+    const guides=changed(opened.base,tip).filter(f=>/^game\/docs\/(?!plans\/|studies\/|RELEASE_HISTORY\.md$).+\.md$/i.test(f));
+    if(reference.guide==='unchanged')assert(!guides.length,'A changed guide needs a reference');
+    else guides.push(reference.guide);
+    if(main&&guides.length){
+      const later=new Set(changed(tip,main));
+      for(const guide of guides)assert(!later.has(guide),'Integrated reference differs '+guide);
+    }
+  }
   function handoff(id,sha,reference){
     return exclusive(()=>{
       assert(idPattern.test(id)&&hex.test(sha),'Invalid handoff');
       assert(!exists(record(id,'retiring')),'Already retiring');
-      validateReference(sha,reference);
+      checkGuides(id,sha,reference);
       const config=inspect(id,sha);
       write(record(id,'released'),{project:key,id,sha,config,reference});
       return {id,sha,ownerReleased:true};
@@ -233,12 +246,7 @@ function project(root,key){
       const changes=git(root,'diff','--name-only','--no-renames','-z',opened.base,sha).split('\0').filter(Boolean);
       assert(changes.every(f=>/^(?:game\/(?:qa|docs)\/|\.agents\/skills\/|[\w./-]+\.md$)/.test(f)),
         'Only documentation and QA tooling qualify without delivery');
-      validateReference(sha,reference);
-      validateReference(main,reference);
-      if(reference.guide!=='unchanged'){
-        const spec=':'+reference.guide;
-        assert.equal(git(root,'rev-parse',sha+spec),git(root,'rev-parse',main+spec),'Integrated reference differs');
-      }
+      checkGuides(id,sha,reference,main);
       const proof={source:sha,main,live};
       if(exists(record(id,'retired'))){
         assert.equal(JSON.parse(read(record(id,'retired'))).sha,sha);
@@ -277,7 +285,8 @@ function project(root,key){
         assert(ticket.id===id&&ticket.project===key&&hex.test(ticket.sha),'Invalid owner handoff');
         git(root,'merge-base','--is-ancestor',ticket.sha,proof.source);
         git(root,'merge-base','--is-ancestor',proof.source,proof.main);
-        if(ticket.reference)validateReference(proof.main,ticket.reference);
+        assert(ticket.reference,'Legacy handoff needs reference review');
+        checkGuides(id,ticket.sha,ticket.reference,proof.main);
         assert.equal(inspect(id,ticket.sha),ticket.config??null,'Worktree configuration changed since handoff');
         const evidence={...ticket,...proof,at:new Date().toISOString()};
         write(record(id,'retiring'),evidence);

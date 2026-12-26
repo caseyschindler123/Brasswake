@@ -30,4 +30,6 @@ The review checked current guides, changed local material and subject-specific c
 
 The broader link check initially exposed an incorrect Journal image path and a retired tooling heading. Both references were reconciled. The completion fixtures first exposed missing reference enforcement and the missing non-game completion command. The CLI rehearsal also caught an incorrect fixture root. The corrected fixture exercises a genuine repository root with private local tools isolated from the checked-in game.
 
+Independent review found that a reverted guide could pass a file existence check. A failing fixture reproduced missing enforcement. Both paths now compare the cited and changed guides with main and hold a legacy handoff without reference evidence.
+
 Use the developer suite, the test inventory, the character and packed-art controls and a rebuild carrying the public source identity. Compare the package and served HTML with the verified release. Keep the exact final commit, test results, private evidence paths and closure receipt in the local project record. Repeat the tests after any correction and retain the original failure evidence.

@@ -82,6 +82,28 @@ test('Finishing integrated documentation retires only that ID, without a game de
   assert.equal((await close()).results[0].status,'already retired');
 });
 
+test('A changed guide needs handoff evidence and survives a revert until reviewed',async t=>{
+  const {root,base,job}=setup(t);
+  const w=await job.open(base);
+  const guide='game/docs/fitting.md';
+  fs.mkdirSync(path.join(w.path,'game','docs'),{recursive:true});
+  fs.writeFileSync(path.join(w.path,guide),'Grip at the measured socket.');
+  git(w.path,'add',guide);
+  git(w.path,'commit','-qm','record fit');
+  const tip=git(w.path,'rev-parse','HEAD');
+  git(root,'merge','--ff-only',tip);
+  const summary='Record the measured socket for the grip';
+  await assert.rejects(job.finish(w.id,tip,{guide:'unchanged',summary},
+    async()=>({main:tip,live:base})),/changed guide/i);
+  await assert.rejects(job.handoff(w.id,tip,{guide:'unchanged',summary}),/changed guide/i);
+  await job.handoff(w.id,tip,{guide,summary});
+  fs.writeFileSync(path.join(root,guide),'Old fitting notes.');
+  git(root,'commit','-qam','undo measurements');
+  const result=await job.close(()=>({source:tip,main:git(root,'rev-parse','HEAD')}));
+  assert(result.outstanding&&fs.existsSync(w.path));
+  assert.match(result.results[0].reason,/Integrated reference differs/);
+});
+
 test('A game change cannot use the documentation and tooling shortcut',async t=>{
   const {root,base,job}=setup(t);
   const w=await job.open(base);
