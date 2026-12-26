@@ -7925,7 +7925,7 @@
     inBlackwakeTerritory, blackwakePlaceVisible, blackwakeVoyageValid,
     blackwakeWarning:entity=>entity?.blackwakeAction==='warning'&&map===world&&world.ents.includes(entity)?
       entity.warning:null,
-    viewSettled,moveHumanPursuit,endHumanPursuit,showWidowVisit,dismissWidowVisit,
+    viewSettled,moveHumanPursuit,endHumanPursuit,showWidowVisit,widowVisitCurrent,dismissWidowVisit,
     watchActors:()=>world&&map===world?Array.from(world.townWatch?.values()||[]):[],
     surveyedSpot(id){const at=world?.spots[id];return !!(at&&world.seen[at[1]*world.w+at[0]]);}, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
     pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({

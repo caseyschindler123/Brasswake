@@ -4942,7 +4942,7 @@
           rows.push({id:clue.key,name:clue.label,note:[clue.place,clue.speaker,Math.max(0,Math.floor(age/60))+' min ago'].filter(Boolean).join(' · ')});
       }
       return {title:look.name,subtitle:'Circle '+look.circle+' · Lv '+look.level,rows,
-        summary:estateMoney(warrant.amount),portrait:'bounty-person:'+warrant.id,
+        summary:estateMoney(warrant.amount),portrait:look.role==='murderer'?'named-portrait:'+look.name:'bounty-person:'+warrant.id,
         actions:[bountyButton(active?'drop':'accept',warrant.id,warrant.life,active?'Drop bounty':'Accept bounty',
           !active && contract ? 'Drop your current bounty to accept this one.' : '')]};
     }
@@ -4976,6 +4976,8 @@
     const clue=bountyFacts(e)[0], plate=humanPlate(e), opts=[];
     const id=actor?.id || e.kind, revision=actor?.life || 0;
     if(clue)opts.push(bountyButton('ask',clue.key,revision,'Ask about bounty'));
+    if(e.travelerProfile?.role==='murderer' && actor && !actor.dead && Scene.farmReach(e) && !activePursuit())
+      opts.push(bountyButton('talk',id,revision,'Talk'));
     if((e.watchId || e.kind==='tavern') && facts.watch)opts.push(bountyButton('board',id,revision,'Bounty board'));
     if(choice?.ok && !actor.dead){
       opts.push(bountyButton('attack',id,revision+(confirmedHuman?.target===e?':confirm':''),
@@ -4991,11 +4993,8 @@
       {id:'health',name:'Health',note:Math.ceil(e.adventurer.hp)+' / '+profile.hp}]:[];
     return {title:e.name,subtitle:actor?plate.word+' · Circle '+plate.circle+' · Lv '+actor.level:'',rows,
       summary:safe?'This person is protected here.':choice?.reason==='murder-floor'?murderFloorNotice:
-        confirmedHuman?.target===e?'This attack is a crime. Guards may intervene.':
-        e.name==='The Red Widow' && S.metRedWidow ? (player.level>=55?
-          '“You’ve come a long way since the vaults. Perhaps we can have that conversation now.”':
-          '“I remember you from the vaults. Take care on the deeper floors.”'):'',
-      actions:opts};
+        confirmedHuman?.target===e?'This attack is a crime. Guards may intervene.':'',
+      portrait:e.travelerProfile?.role==='murderer'?'named-portrait:'+e.name:undefined,actions:opts};
   }
 
   function applyBountyMenu(action,entry) {
@@ -5021,6 +5020,13 @@
     }
     const e=inspectedHuman;
     if(!e || !Scene.ents().includes(e))return fail();
+    if(id==='talk'){
+      const actor=humanRef(e);
+      if(entry.pageId!=='bounty.inspect' || !currentMenuEntry(entry) || !actor || actor.dead || target!==actor.id ||
+        e.travelerProfile?.role!=='murderer' || !farmReach(e) || S.deathPending || F || activePursuit() || Combat.active())return fail();
+      if(registeredMenus.close().status!=='ok')return fail();
+      return presentPlaceSpeech(e,murdererConversation(e),[])?menuOk():fail();
+    }
     if(id==='board')return registeredMenus.push({pageId:'bounty.board'});
     if(id==='cancel')return end();
     if(id==='ask')return shareHumanClue(e,bountyFacts(e).find(c=>c.key===target))?menuOk():fail();
@@ -5043,6 +5049,17 @@
       return menuOk();
     }
     return fail();
+  }
+
+  function murdererConversation(e) {
+    if(e.name==='The Red Widow' && S.metRedWidow)return humanLevel()>=55 ?
+      'You’ve come a long way since the vaults. Perhaps we can talk properly now.' :
+      'I remember you from the vaults. Take care on the deeper floors.';
+    const {archetype}=e.travelerProfile;
+    if(archetype==='honorable')return 'I choose who I fight. Go on if you have no quarrel with me.';
+    if(archetype==='duelist')return 'If you’re looking for a fight, tell me so. Otherwise, let me pass.';
+    if(archetype==='bully' || archetype==='bloodthirsty')return 'If you’ve got something to say, say it before I lose interest.';
+    return 'Keep your purse close on these roads. You never know who’s watching.';
   }
 
   const isHumanCombatant=e=>!!(e?.adventurer || e?.watchId);
@@ -5139,8 +5156,8 @@
     if(!livePaused() && S?.path){
       CriminalLaw.tick(humanLaw(),dt,humanRef(null));
       tickBlackwakeVoyage(dt);
-      checkBilgeIntroduction();
-      if(!widowDialog?.open)resumeHumanDemand();
+      if(checkBilgeIntroduction())return;
+      resumeHumanDemand();
     }
     let closing=false;
     const chase=humanPursuit;
@@ -5172,66 +5189,63 @@
     if(candidates.length)toast('The town watch responds.');
   }
 
-  let widowDialog=null;
+  let deferredBilgeSpeech=null;
+  const widowIntroduction=[
+    'See this red cloak? Five innocent lives earn you one.',
+    'Some of us have a code. I leave people alone while they’re learning to survive. Others would kill you for the copper in your pocket.',
+    'This floor is safe from people like me. The creatures can still hurt you. Once you reach level ten, murderers can hunt you on the deeper floors.',
+    'If we meet again when you’re stronger, we might have a more interesting conversation.'
+  ];
+
+  function bilgeSpeechCurrent(speech) {
+    const visit=speech?.bilge;
+    return !!visit && !!DG && visit.owner===S && visit.run===DG && visit.floor===DG.f && DG.r===1 && !DG.tutorial &&
+      Scene.inDungeonMap() && !S.deathPending && !staleDevice() &&
+      (visit.floor===0 ? !S.metRedWidow && Scene.widowVisitCurrent(speech.speaker) :
+        visit.floor===1 && !S.warnedBilgeDescent);
+  }
+
+  function openBilgeSpeech(speaker, lines) {
+    if(livePaused() || registeredMenus.current() || F || Combat.active() || activePursuit())return false;
+    const speech={speaker,parts:lines,i:0,opts:[],sceneSpeech:true,
+      bilge:{owner:S,run:DG,floor:DG?.f}};
+    if(!bilgeSpeechCurrent(speech))return false;
+    CE=speaker;
+    SB=speech;
+    const opened=openPlaceSpeech(speech,undefined,true);
+    if(opened)fitPanel();
+    else if(deferredBilgeSpeech===speech.bilge)deferredBilgeSpeech=null;
+    return opened;
+  }
+
+  function finishBilgeSpeech(entry,target,skip=false) {
+    const speech=registeredPlacesVisit(entry)?.speech;
+    const live=registeredPlacesConversation(entry);
+    if(!currentMenuEntry(entry) || !target || SB!==speech || !bilgeSpeechCurrent(speech) ||
+        (skip ? live?.earlyReply?.id!==target : live?.finishToken!==target))
+      return menuRejected('This conversation is unavailable.');
+    if(!criminalTransaction([],()=>{
+      if(speech.bilge.floor===0)S.metRedWidow=true;
+      else S.warnedBilgeDescent=true;
+      return true;
+    }))return menuRejected('Could not save. Try again.');
+    if(speech.bilge.floor===0)Scene.dismissWidowVisit(speech.speaker);
+    return registeredMenus.close();
+  }
+
   function checkBilgeIntroduction() {
+    const deferred=deferredBilgeSpeech;
+    if(deferred && (deferred.owner!==S || deferred.run!==DG || deferred.floor!==DG?.f))deferredBilgeSpeech=null;
     if(!sceneUp || !DG || DG.r!==1 || DG.tutorial || gOn() || S.firstDay && S.firstDay.stage!=='done' ||
-        openingPresentation() || activePursuit() || registeredMenus?.current()) return;
-    const meeting=DG.f===0 && !S.metRedWidow;
-    const descent=DG.f===1 && S.metRedWidow && !S.warnedBilgeDescent;
-    if(!meeting && !descent || widowDialog?.open)return;
-    const person=meeting && (A.adventurers?.people||[]).find(person=>Adventurers.describe(person).name==='The Red Widow');
-    const profile=person && Adventurers.describe(person);
-    if(person && !Scene.showWidowVisit(profile,person))return;
-    const actor=S, node=document.createElement('dialog');
-    widowDialog=node;
-    node.className='pilgrimage-seal';
-    const title=document.createElement('h2');
-    title.textContent=meeting?'The Red Widow · Circle VIII · Lv 70':'Leaving protected territory';
-    node.append(title);
-    if(meeting){
-      if(person){
-        const model={kind:'adventurer',r:profile.region,name:profile.name,adventurer:person,
-          outfit:profile.outfit,carried:profile.gear,humanStanding:'murderer'};
-        const look=NpcAppearance.describe(model);
-        if(look)Scene.humanPortrait({...look,murderer:true},model).then(source=>{
-          if(!source || !node.isConnected)return;
-          const portrait=document.createElement('img');portrait.src=source;portrait.alt='The Red Widow in her Death Robe';
-          portrait.className='pilgrimage-seal-image';title.after(portrait);
-        }).catch(()=>{});
-      }
+        openingPresentation() || activePursuit() || Combat.active() || F || SB || registeredMenus?.current() ||
+        deferredBilgeSpeech || !Scene.viewSettled())return false;
+    if(DG.f===0 && !S.metRedWidow){
+      const speaker=Scene.showWidowVisit();
+      return !!speaker && openBilgeSpeech(speaker,widowIntroduction);
     }
-    const lines=meeting?[
-      'See this red robe? Five innocent lives earn you one.',
-      'Some of us have a code. I leave people alone while they’re learning to survive. Others would kill you for the copper in your pocket.',
-      'This floor is safe from people like me. The creatures can still hurt you. Below these stairs, keep your eyes open.',
-      'If we meet again when you’re stronger, we might have a more interesting conversation.'
-    ]:['Travelers can attack or steal below this floor.'];
-    for(const line of lines){
-      const text=document.createElement('p');text.textContent=line;node.append(text);
-    }
-    const finish=()=>{
-      if(actor!==S){node.close();return;}
-      if(!criminalTransaction([],()=>{
-        if(meeting)S.metRedWidow=true;
-        else S.warnedBilgeDescent=true;
-        return true;
-      }))return;
-      node.close();
-    };
-    for(const label of meeting?['Continue','Skip']:['Continue']){
-      const button=document.createElement('button');
-      button.type='button';button.textContent=label;button.addEventListener('click',finish);node.append(button);
-    }
-    node.addEventListener('cancel',event=>{event.preventDefault();finish();});
-    node.addEventListener('close',()=>{
-      node.remove();
-      if(widowDialog===node)widowDialog=null;
-      if(meeting)Scene.dismissWidowVisit();
-      if(sceneUp)Scene.resume();
-    },{once:true});
-    document.body.append(node);
-    Scene.pause();
-    node.showModal();
+    if(DG.f===1 && !S.warnedBilgeDescent)
+      return openBilgeSpeech({kind:'npc',name:'Leaving protected territory'},['Travelers can attack or steal below the first floor.']);
+    return false;
   }
 
   function tickBlackwakeVoyage(dt) {
@@ -6007,14 +6021,16 @@
     presentGuideConversation();
     const stage=$('#stage'), sr=stage.getBoundingClientRect();
     app.style.setProperty('--stage-top',Math.ceil(sr.top-ar.top)+'px');
-    const panel=$('#fight:not([hidden],.battle-workspace), #onboard:not([hidden],.boat-hint)');
+    const widow=SB?.bilge?.floor===0 ? SB.speaker : null;
+    const panel=$('#fight:not([hidden],.battle-workspace), #onboard:not([hidden],.boat-hint)') ||
+      (widow && $('#registered-menu > .menu-ui-surface-conversation:not([hidden])'));
     let right=0,bottom=0;
     if(panel){
       const pr=panel.getBoundingClientRect();
       if(pr.width<sr.width*.88&&pr.left>sr.left+20)right=Math.max(0,sr.right-pr.left);
       else bottom=Math.max(0,sr.bottom-pr.top);
     }
-    Scene.FX.viewport({right,bottom},panel?F?.ent:null);
+    Scene.FX.viewport({right,bottom},panel?(widow||F?.ent):null);
     showFirstLevelCue();
   }
   window.addEventListener('orientationchange',fitPanel);
@@ -7446,7 +7462,7 @@
     'Sefa Lund','Sela Marrow','Signe Vale','Silla Grey',
     'Sister Calloway','Sorrel Ashby','Tad Mossop','Tam Osk',
     'Tamsin','Tessaly Roe','The Archivist Under','Tilde Rask',
-    'Tobin Ash','Wex Carrow','Ysolt Karn',
+    'Tobin Ash','Wex Carrow','Ysolt Karn', ...Adventurers.murdererNames,
   ]);
   function portraitHTML(entity,className=''){
     if(!entity)return '';
@@ -8588,6 +8604,10 @@
   function closeSay(deliberate = false) {
     const closing=SB;
     SB=null;
+    if(closing?.bilge){
+      if(bilgeSpeechCurrent(closing))deferredBilgeSpeech=closing.bilge;
+      fitPanel();
+    }
     const receipt=closing?.guideAcknowledgment;
     if(receipt&&receipt.actor===S&&receipt.step===S.gd&&closing.done){
       if(receipt.farewell)delete S.seen['guide.farewell.pending'];
@@ -18554,14 +18574,16 @@
     }] : speech.opts;
     const replies = MenuDialogue.replies(accepted
       ? options.filter(option => option.a !== 'eroffer') : options);
+    if(speech.bilge && !bilgeSpeechCurrent(speech))return null;
     const textOnly = ['folk', 'venuefolk', 'banker'].includes(speaker.kind) && !speakerPortrait(speaker);
     return { available: true, speaker: { name: speaker.name, sub: speaker.sub,
-      portrait: visit.vendor && !textOnly ? 'speaker-' + entry.npcId :
+      portrait: speech.bilge?.floor===1 ? undefined : visit.vendor && !textOnly ? 'speaker-' + entry.npcId :
         speaker === CE && (speaker.kind === 'guide' || speech.sceneSpeech) ? 'speaker-scene' : undefined },
       passages: speech.parts, passage: speech.i, note: visit.note,
       turnId: visit.id + ':' + speech.turn,
       paced: true, read: speech.read,
-      finishToken: speech.done && !replies.length ? visit.id : undefined, replies };
+      finishToken: speech.done && !replies.length ? visit.id : undefined, replies,
+      earlyReply:speech.bilge?.floor===0 ? {id:visit.id+':skip',label:'Skip introduction'} : undefined };
   }
 
   function openPlaceSpeech(speech, note, ordinaryContact = false) {
@@ -18997,7 +19019,8 @@
   }
 
   function interactWithSceneEntity(entity) {
-    if (!entity || entity.storyVisitor) return;
+    if (!entity) return;
+    if(entity.storyVisitor)return openBilgeSpeech(entity,widowIntroduction);
     if (entity.blackwakeAction && ['warning','guild','broker','passage'].includes(entity.blackwakeAction))return blackwakeContact(entity);
     if (registeredPlacesOpenServices(entity)) return;
     switch (entity.kind) {
@@ -19264,7 +19287,9 @@
         speech.lastBodyTap = now;
         if (!speech.read) return read(speech);
         if (!speech.done) return move(speech, 1);
-        return registeredPlacesConversation(entry)?.finishToken ? registeredMenus.close() : menuOk();
+        const finishToken=registeredPlacesConversation(entry)?.finishToken;
+        if(!finishToken)return menuOk();
+        return speech.bilge ? finishBilgeSpeech(entry,finishToken) : registeredMenus.close();
       },
       previous(entry, target) {
         const speech = passage(entry, target);
@@ -19274,9 +19299,12 @@
         const speech = passage(entry, target);
         return speech ? speech.read ? move(speech, 1) : read(speech) : unavailable();
       },
-      finish: () => registeredMenus.close(),
+      finish(entry,target) {
+        return registeredPlacesVisit(entry)?.speech?.bilge ? finishBilgeSpeech(entry,target) : registeredMenus.close();
+      },
       reply(entry, target, live) {
         const visit = registeredPlacesVisit(entry);
+        if(visit?.speech?.bilge && target===live.earlyReply?.id)return finishBilgeSpeech(entry,target,true);
         if (visit.contactPicker) {
           const picker = visit.contactPicker;
           const choice = picker.choices.find(item => item.id === target);

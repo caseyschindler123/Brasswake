@@ -16,6 +16,11 @@ async function finishCombatAudio(page) {
   },undefined,{timeout:12000});
 }
 
+async function loadedNamedPortrait(page, area, slug){
+  const portrait=area.locator('img[src="art/p/named/'+slug+'.webp"]');
+  await page.waitForFunction(image=>image.complete&&image.naturalWidth>0,await portrait.elementHandle(),{timeout:8000});
+}
+
 // Locate a real outdoor lane where wildlife and unrelated travelers cannot dominate the case.
 async function quietLane(page, length, clearance) {
   return page.evaluate(({length,clearance})=>{
@@ -96,6 +101,14 @@ async function bountyBoard(ctx) {
   await page.waitForFunction(key=>!JSON.parse(localStorage.getItem(key)).worlds[0].slots[0].criminalBounty,key);
   const dropped=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).worlds[0].slots[0].criminalBounty,key);
   assert.equal(dropped,undefined);
+  await use(button('Back'));
+  const murdererTab=page.locator('#registered-menu select:visible, #registered-menu button[data-menu-section="murderers"]:visible').first();
+  await murdererTab.waitFor();
+  if(await murdererTab.evaluate(element=>element.tagName==='SELECT'))await murdererTab.selectOption('murderers');
+  else await use(murdererTab);
+  await use(page.getByRole('button',{name:'View warrant for Pate Jackal'}));
+  await loadedNamedPortrait(page,page.locator('#registered-menu'),'pate-jackal');
+  await checkpoint(ctx,'murderer-bounty-dossier');
   await use(button('Close'));
   const paymentLane=await quietLane(page,2,16);
   await page.evaluate(lane=>{
@@ -246,11 +259,73 @@ async function bilgeSanctuary(ctx){
   }
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await enter();
-  const introduction=page.getByRole('dialog').filter({hasText:'The Red Widow'});
+  const conversation=page.locator('#registered-menu > .menu-ui-surface-conversation:visible');
+  const introduction=conversation.filter({hasText:'The Red Widow'});
+  const plate=page.getByRole('button',{name:'The Red Widow',exact:true});
+  const passage=introduction.getByRole('button',{name:'Conversation text'});
+  const receipt=()=>page.evaluate(key=>!!JSON.parse(localStorage.getItem(key)).worlds[0].slots[0].metRedWidow,key);
+  const read=async (control,text)=>{
+    await page.waitForFunction(({node,text})=>node.textContent.includes(text),
+      {node:await control.elementHandle(),text},{timeout:8000});
+  };
   await introduction.waitFor({timeout:60000});
-  assert.match(await introduction.innerText(),/creatures can still hurt you/i);
-  await use(button('Skip'));
-  assert.ok(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).worlds[0].slots[0].metRedWidow,key));
+  await scene(page);
+  assert.equal(await page.getByRole('dialog').filter({hasText:'The Red Widow'}).count(),0);
+  await loadedNamedPortrait(page,introduction,'the-red-widow');
+  await page.waitForFunction(({panel,label})=>{
+    const visitor=Scene.ents().find(e=>e.storyVisitor);
+    const head=label.getBoundingClientRect(), sheet=panel.getBoundingClientRect();
+    return visitor?.rendered && visitor.npcLook?.murderer && label.dataset.standing==='murderer' &&
+      head.width>0 && head.left>=0 && head.right<=innerWidth+1 && head.top>=0 && head.bottom<=sheet.top;
+  },{panel:await introduction.elementHandle(),label:await plate.elementHandle()},{timeout:8000});
+  assert.equal(await plate.locator('.creature-circle').textContent(),'VIII');
+  assert.match(await plate.locator('.human-level').textContent(),/70/);
+  await read(passage,'Five innocent lives');
+  assert.doesNotMatch(await introduction.innerText(),/creatures can still hurt you/i);
+  await checkpoint(ctx,'bilge-widow-arrival');
+  await use(button('Close'));
+  await introduction.waitFor({state:'hidden'});
+  assert.equal(await receipt(),false,'closing leaves the meeting unrecorded');
+  await plate.waitFor();
+  await use(plate);
+  if(!await introduction.isVisible())await use(plate);
+  await introduction.waitFor();
+  await finishCombatAudio(page);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await enter();
+  await introduction.waitFor({timeout:60000});
+  await read(passage,'Five innocent lives earn you one.');
+  await use(button('Continue'));
+  await read(passage,'copper in your pocket.');
+  await use(button('Previous passage'));
+  await read(passage,'Five innocent lives earn you one.');
+  await use(button('Continue'));
+  await read(passage,'copper in your pocket.');
+  await use(button('Continue'));
+  await read(passage,'deeper floors.');
+  assert.match(await passage.innerText(),/creatures can still hurt you.*level ten/i);
+  await use(button('Continue'));
+  await read(passage,'more interesting conversation.');
+  await page.evaluate(key=>{
+    const set=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(name,value){
+      if(this===localStorage && name===key){
+        Storage.prototype.setItem=set;
+        document.body.dataset.widowWriteFailed='yes';
+        throw new DOMException('Synthetic write failure','QuotaExceededError');
+      }
+      return set.call(this,name,value);
+    };
+  },key);
+  await use(button('Finish conversation'));
+  assert.equal(await page.locator('body').getAttribute('data-widow-write-failed'),'yes');
+  assert.equal(await receipt(),false,'a failed write leaves the visit pending');
+  assert.equal(await introduction.isVisible(),true);
+  await use(button('Skip introduction'));
+  await introduction.waitFor({state:'hidden'});
+  assert.equal(await receipt(),true);
+  await page.waitForFunction(()=>!Scene.ents().some(e=>e.storyVisitor),undefined,{timeout:10000});
+  await finishCombatAudio(page);
   await page.reload({waitUntil:'domcontentloaded'});
   await enter();
   await page.waitForFunction(()=>Scene.debug().viewSettled,{},{timeout:60000});
@@ -262,6 +337,25 @@ async function bilgeSanctuary(ctx){
       worldHasMonsters:ordinary.length>0};
   });
   assert.deepEqual(facts,{floor:0,tutorial:false,protected:true,worldHasMonsters:true});
+  // Exercise the same first-descent warning on a resumed deeper-floor save.
+  await page.evaluate(()=>sessionStorage.setItem('bilge-next-floor','1'));
+  await page.addInitScript(({key,origin})=>{
+    if(window!==top || location.origin!==origin || !sessionStorage.getItem('bilge-next-floor'))return;
+    sessionStorage.removeItem('bilge-next-floor');
+    const account=JSON.parse(localStorage.getItem(key));
+    account.worlds[0].slots[0].dungeon={r:1,f:1,tutorial:false};
+    localStorage.setItem(key,JSON.stringify(account));
+  },{key,origin:new URL(url).origin});
+  await finishCombatAudio(page);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await enter();
+  const warning=conversation.filter({hasText:'Leaving protected territory'});
+  await warning.waitFor({timeout:60000});
+  assert.equal(await warning.locator('.menu-ui-portrait-image').count(),0);
+  await read(warning.getByRole('button',{name:'Conversation text'}),'below the first floor.');
+  await use(warning.getByRole('button',{name:'Finish conversation',exact:true}));
+  await warning.waitFor({state:'hidden'});
+  assert.ok(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).worlds[0].slots[0].warnedBilgeDescent,key));
 }
 
 async function bountySettlement(ctx) {
@@ -588,6 +682,17 @@ async function murderFloor(ctx) {
   assert.equal(await page.evaluate(()=>__bw.S.hp),before.hp,'The murderer spoke without injuring the player.');
   await checkpoint(ctx,'murderer-taunt');
   await page.waitForFunction(()=>document.querySelector('#npc-murderer-taunt')?.textContent==='');
+  const murdererPlate=page.getByRole('button',{name:'Nessa Hollow',exact:true});
+  const menus=page.locator('#registered-menu');
+  await use(murdererPlate);
+  await use(murdererPlate.and(page.locator('[aria-pressed=true]')));
+  await loadedNamedPortrait(page,menus,'nessa-hollow');
+  await use(menus.getByRole('button',{name:'Talk',exact:true}));
+  const speech=menus.locator('.menu-ui-surface-conversation:visible').filter({hasText:'Nessa Hollow'});
+  await loadedNamedPortrait(page,speech,'nessa-hollow');
+  await checkpoint(ctx,'murderer-roaming-conversation');
+  await use(speech.getByRole('button',{name:'Finish conversation',exact:true}));
+  await speech.waitFor({state:'hidden'});
 }
 
 module.exports=[

@@ -195,13 +195,15 @@ Select a fleeing traveler and choose **Pursue** beside your combat actions. You 
 
 The Circle badge still shows the encounter’s SQL difficulty. The name and adjacent symbol show standing. Blue marks an innocent traveler. Grey marks a criminal such as a thief or bandit. Orange and scales mark a wanted target. Red and a skull identify a murderer. A gold name and shield identify the town watch. Inspect the traveler for combat details and legal consequences.
 
+In the [murderer conversation update](plans/2026-12-26-murderer-conversations.md), a nearby murderer you can safely approach has a **Talk** action in their inspection. Their painting appears in that conversation, their inspection and their bounty dossier.
+
 A deliberate assault can draw the watch even when the attack misses. Three active murders make you wanted. Five require the Death Robe and draw the watch on sight. One active murder clears after two hours of eligible play without another murder. At four, the robe clears. At two, the murder warrant closes. Death does not clear criminal standing.
 
 A criminal reward pays when you defeat the current life named in your accepted warrant and the defeat is credited to your lawful attack. It pays once. The wanted person’s eligible carried belongings go to the body separately. An incidental death closes the warrant without paying you.
 
 ### Dungeons
 
-The first ordinary floor of the Bilge Vaults protects people from human attacks and theft. Monsters remain dangerous. The Red Widow explains the protection on the first eligible visit.
+The first ordinary floor of the Bilge Vaults protects people from human attacks and theft. Monsters remain dangerous. The Red Widow explains the protection on the first eligible visit. In the [conversation update](plans/2026-12-26-murderer-conversations.md), she approaches in her Death Robe and speaks one passage at a time. You can close the conversation and speak to her again. Finish or skip the introduction to send her on her way. The first descent to Floor 2 carries its own warning.
 
 Each floor has a regional note. On the fourth floor, the note stays sealed until the character opens the vault. The player can read it immediately afterward without leaving the floor.
 
@@ -703,6 +705,8 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 - 2026-12-25. Show the player’s words once, on the button. Keep exits separate and let the player see the consequences before confirming.
 - 2026-12-25. The writing revision gives players the practice table and examples when each is discussed. Circle notes stay beside the exercise. Keep the full dates visible on phones and show when the player can scroll down. The [writing plan](plans/2026-12-25-plain-english.md) tracks release evidence.
+
+- 2026-12-26. Plan the [murderer conversation update](plans/2026-12-26-murderer-conversations.md). Keep named murderers recognizable across the world, conversation and bounty dossier. The Red Widow’s conversation saves when you finish or skip it.
 
 - 2026-12-25. Casey added personality-based murderer taunts for players below level 10. These brief lines use the world encounter and require no reply.
 

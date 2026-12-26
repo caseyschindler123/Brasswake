@@ -254,6 +254,8 @@ The phone shell uses a standalone manifest, viewport-fit, opaque status backing 
 
 The criminal law record belongs to the world. Character-owned warrants and knowledge follow the current player. Incidents and warrants bind to an actor and life generation. The roster keeps a separate identity seed so a death cannot change a named traveler’s appearance.
 
+The planned [murderer conversation update](plans/2026-12-26-murderer-conversations.md) casts each murderer by canonical roster ID and palette region, including older saves. The Red Widow’s first-floor visitor uses that look without adding another roster life or claiming a collision cell. The meeting and descent warning reuse the registered conversation and save transaction. Each receipt checks the current character, dungeon run, floor and menu entry. The meeting also checks the actual visitor.
+
 Criminal attack and shakedown eligibility use the target’s current level. Target selection, attack resolution, delayed damage and saved quote handling respect the level 10 floor. Saved incidents still bind to the same lives. A refused or pending quote against a protected player expires on their first active criminal-law tick.
 
 Current-format slots require distinct character IDs within each world. An ambiguous device roster opens recovery and retains its original bytes. A malformed import cannot replace a working roster. Duplicate display names and IDs in separate worlds remain supported.
