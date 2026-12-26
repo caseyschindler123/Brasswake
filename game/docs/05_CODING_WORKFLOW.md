@@ -25,7 +25,8 @@ Use Node from the root version file. In `game/`, run `npm ci` and install locked
 - `npm run build` writes the local package. `npm run dev` serves it only on [loopback](http://localhost:4173/Brasswake/). Use a clean browser profile. See [player checks](BROWSER_DEVELOPMENT.md).
 - `npm run inventory` shows the actual checks by profile and mode. `npm run play -- phone-webkit new-arrival` exercises one case on a built package. Rebuild after edits. Partial results never count as a release.
 - `npm run check` builds, validates packaged assets, runs developer checks and plays the normal journeys on all three profiles. `npm run full` also includes stress and fault scenarios. A specific device argument limits either local command. Run sequentially on constrained machines.
-- `npm run storage` reports and reclaims owned test output. [Retention and recovery](NIGHTLY.md) describes limits.
+- `node qa/storage.cjs report` forecasts cleanup without writing. The [storage policy](NIGHTLY.md#storage) explains what the next check or `npm run storage` will reclaim. Protect needed evidence before running checks. Keep the gameplay tester, private studies, approvals and unique outputs outside disposable storage.
+- For a temporary local build, use `npm run storage -- preview` from `game/`. After the last reader stops, run `npm run storage -- release-preview <preview-directory-name>`. Only explicitly released, unchanged previews qualify after 72 hours. Reclamation runs on use. No timer removes workspaces.
 
 ## Deployment test review
 
@@ -114,6 +115,8 @@ node game/qa/release.cjs close <full-live-sha> <delivery-run-id> <project>
 Both routes hold older handoffs lacking reference evidence and any later edits to the cited or changed current guides for manual review. Plans, studies and the release log do not count as current guides. Both routes use only registered IDs under `work/bw-disposable/`. They check ancestry, recovery objects, directory identity, contents, ignored files, links, locks and Git configuration. Only the exact disabled sparse defaults qualify when a worktree config exists. A squash or cherry-pick may require manual review. Exit 2 means a copy was held. Exit 1 means closure failed. Inspect the receipts under `brasswake-delivery/temporary/` in the common Git directory before any recovery. Never force removal, clear an unexplained lock or republish to retry cleanup. Restore source at a fresh path from the retained branch if necessary.
 
 ## Decision log
+
+- 2026-12-26. Add [owned output expiry](plans/2026-12-26-workspace-hygiene.md) and read-only reporting. A stale registration needs owner review. Age cannot authorize deleting source.
 
 - 2026-12-26. Require a lasting reference or recorded reason at handoff. Extend registered retirement to integrated documentation and QA tooling with verified unchanged game inputs. Check all tracked Markdown links. See the [reference review](plans/2026-12-26-reference-consolidation.md).
 

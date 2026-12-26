@@ -5,7 +5,7 @@ const path=require('node:path');
 const os=require('node:os');
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
-const {project}=require('../worktrees.cjs');
+const {project,reviewDue}=require('../worktrees.cjs');
 const {validateClosure}=require('../release.cjs');
 const {digest}=require('../package.cjs');
 
@@ -43,6 +43,25 @@ function setup(t){
   }
   return {root,base,key,job,ledger,start};
 }
+test('72 hours without a handoff triggers a review only',async t=>{
+  const {root,base,key,job}=setup(t);
+  const w=await job.open(base);
+  const receipts=path.join(root,'.git','brasswake-delivery','temporary');
+  fs.symlinkSync(root,path.join(receipts,'project-playtest-fixture'),'junction');
+  fs.symlinkSync(root,path.join(receipts,'project-player-study-fixture'),'junction');
+  assert.deepEqual(reviewDue(root,Date.now()+71*3600000),[]);
+  assert.deepEqual(reviewDue(root,Date.now()+73*3600000),[{project:key,id:w.id}]);
+  assert.equal(git(w.path,'rev-parse','HEAD'),base);
+  await job.handoff(w.id,base,{guide:'unchanged',summary:'No change to existing behavior'});
+  assert.deepEqual(reviewDue(root,Date.now()+71*3600000),[]);
+  const ledger=path.join(receipts,'project-'+key);
+  fs.mkdirSync(path.join(ledger,'busy'));
+  assert.deepEqual(reviewDue(root,Date.now()+73*3600000),[]);
+  fs.rmdirSync(path.join(ledger,'busy'));
+  fs.writeFileSync(path.join(ledger,w.id+'.retired'),'retired');
+  assert.deepEqual(reviewDue(root,Date.now()+73*3600000),[]);
+});
+
 test('Lasting documentation must be tracked in the exact tip, or explain why existing guidance stands',async t=>{
   const {start,job}=setup(t);
   const w=await start();

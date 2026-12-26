@@ -311,4 +311,37 @@ function project(root,key){
   }
   return {open,handoff,close,finish};
 }
-module.exports={project};
+// A stale assignment is a prompt to check with its owner, never a release ticket.
+// Read registration receipts only. Do not open somebody else's working files.
+function reviewDue(root,now=Date.now()){
+  const common=path.resolve(root,git(root,'rev-parse','--git-common-dir'));
+  directory(common);
+  const state=path.join(common,'brasswake-delivery');
+  if(!exists(state))return [];
+  directory(state);
+  const base=path.join(state,'temporary');
+  if(!exists(base))return [];
+  directory(base);
+  const due=[];
+  for(const name of fs.readdirSync(base)){
+    if(!/^project-[a-z0-9][a-z0-9-]{0,63}$/.test(name)||/play(?:er)?-?study|play-?test|tester/.test(name))continue;
+    const dir=path.join(base,name);
+    directory(dir);
+    if(exists(path.join(dir,'busy')))continue;
+    for(const receipt of fs.readdirSync(dir)){
+      if(!receipt.endsWith('.opened'))continue;
+      const id=receipt.slice(0,-7);
+      if(!idPattern.test(id))continue;
+      const record=kind=>path.join(dir,id+'.'+kind);
+      if(exists(record('retired')))continue;
+      const times=['opened','released','retiring'].filter(k=>exists(record(k))).map(k=>{
+        file(record(k));
+        const s=fs.lstatSync(record(k));
+        return Math.max(s.birthtimeMs,s.mtimeMs);
+      });
+      if(now-Math.max(...times)>=72*3600000)due.push({project:name.slice(8),id});
+    }
+  }
+  return due;
+}
+module.exports={project,reviewDue};

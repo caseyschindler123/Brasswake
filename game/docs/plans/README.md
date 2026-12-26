@@ -4,7 +4,7 @@ Each dated file records its own scope, status, and evidence. Use the status at t
 
 ## Reading a dated record
 
-For the latest verified controls and sleep changes see [playtest improvements](2026-12-26-playfeedback.md). For the review of current references, older work and workflow checks see [reference consolidation](2026-12-26-reference-consolidation.md). Current guidance takes precedence over instructions written for old workspaces. Keep measurements, rejected approaches and release evidence at their original paths.
+For workspace cleanup, artwork locations and output expiry see [workspace hygiene](2026-12-26-workspace-hygiene.md). For the latest verified controls and sleep changes see [playtest improvements](2026-12-26-playfeedback.md). For the review of current references, older work and workflow checks see [reference consolidation](2026-12-26-reference-consolidation.md). Current guidance takes precedence over instructions written for old workspaces. Keep measurements, rejected approaches and release evidence at their original paths.
 
 ### Earlier investigations by subject
 

@@ -1,5 +1,7 @@
 # Rebuild Brasswake art
 
+Use the [artwork index](game/docs/ARTWORK.md) to locate originals, comparison files and packed outputs.
+
 Human fit and mount changes start in the [character register](game/docs/character-assets/README.md). The original body-pack stage below covers base-kit replay. Current fitted identities, arm layers and horse atlases have separate production inputs.
 
 The repository owns the game source, packed art, pipeline and master context docs in `game/docs/`. This released-game pipeline reads its raw art from an external source archive. For human and mounted art follow the [sprite production handbook](game/docs/character-assets/SPRITE_PRODUCTION.md#files-and-reproducibility) and verify the private inputs before repacking. Existing art is never regenerated to fix a pipeline defect.

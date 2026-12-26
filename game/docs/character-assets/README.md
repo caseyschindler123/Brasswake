@@ -1,5 +1,7 @@
 # Character art master register
 
+The [artwork index](../ARTWORK.md) maps the source library, study files and packed outputs.
+
 **[Start here · Sprite production handbook](SPRITE_PRODUCTION.md)** · [Required controls](w34-methods.md) · [Job checklist](W34_CHECKLIST.md) · [Image database](character-bank.json) · [Recover and check templates](template-recovery.md)
 
 Use this register before drawing a person, wearable, action or mount. The handbook governs how to build. The records identify the subject and its proof. Use the shipped renderer to resolve the coordinate system and check the generated bank for current pixels. Earlier measurements belong only to the exact fixture and revision they describe. Never mix a reference crop, a native drawing and a field registration.

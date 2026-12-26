@@ -71,7 +71,7 @@ Use the existing checkout when available. Leave `game/dist/` to the build. Follo
 | What | Where | Notes |
 |---|---|---|
 | Game source, build, tests and context docs | `game/` in this repo | `game/docs/` is the project's memory. |
-| Packed art, fonts and music | `game/art/`, committed | `node build.js` copies this whole tree to `game/dist/art/`. Fonts and `mu/` are source assets; the art pipeline leaves them alone. |
+| Packed art, fonts and music | `game/art/`, committed | `node build.js` copies the [selected assets](ARTWORK.md#what-ships) to `game/dist/art/`. Historical character comparisons stay in source. Fonts and `mu/` are source assets; the art pipeline leaves them alone. |
 | Art pipeline and accepted output hashes/dimensions | `arttools/`, `arttools/packed_manifest.json` | The old live manifest remains a comparison reference. |
 | Recorded cuts and prompt snapshot | `art/sliced/manifest.json`, `art/base/art_prompts.json` | Only the manifest is stored here; no sliced pieces or raw sheets are committed. The prompt snapshot does not override Casey's master. |
 | Raw art, master prompts and image script | `<raw-art-archive>` | Read-only during rebuilds. The master prompts and `make_art.py` are in `kit/`; current PNGs are in `kit/out/`. Never commit this folder. |
@@ -406,6 +406,8 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 - Verify changes through actual player entry points in portrait, landscape and desktop. Preserve underlying gameplay assertions when changing browser locators. Account for every historic route and actor, review newly detected direct controls and prove removal of obsolete callers before retiring their test coverage.
 
 ## Decision log
+
+- 2026-12-26. Document the existing character packaging filter and keep one [artwork index](ARTWORK.md) for runtime routes, source banks and fitting evidence.
 
 Shared November 22–25 decisions on artwork, movement, terrain and sound are recorded once in the [art decision log](03_ART_STYLE.md#decision-log).
 
