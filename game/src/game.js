@@ -5818,6 +5818,14 @@
     }
     return best;
   }
+  // Only a successful transaction may start a close-up. Resolve the saved
+  // entry now and dismiss it if its player leaves or changes household.
+  function showNewFinding(leaf) {
+    const actor=S, world=A.world;
+    const entry=PilgrimageFindingView.observation(calendarWorld().pilgrimage.expeditions.leaves,leaf);
+    PilgrimageFindingView.show(entry,()=>S===actor && A?.world===world && sceneUp && sceneOwner===actor,
+      SeasonalEnvironment.settings().reducedEffects);
+  }
   // Called inside farmCommit. Roll back the observation with its source action.
   function recordFieldActivity(kind,subject) {
     const world=calendarWorld();
@@ -5876,7 +5884,10 @@
       });
       if (ok) {
         clearStoryScene();leaveStartup();
-        if (result.leaf) toast('You add a page to Unusual Findings.');
+        if (result.leaf) {
+          showNewFinding(result.leaf);
+          toast('You add a page to Unusual Findings.');
+        }
         return pilgrimageSiteMenu(entity);
       }
       const status=storyScene?.querySelector('[data-site-status]');
@@ -5910,9 +5921,11 @@
     const close=()=>{clearStoryScene();leaveStartup();};
     const add=(t,run)=>actions.push({t,run});
     function update(fn) {
+      let result;
       const ok=journeyCommit(ticket,({shared,player,world})=>farmReach(bench) &&
-        fn(shared.expeditions,journeyReceipt(player,world)));
+        (result=fn(shared.expeditions,journeyReceipt(player,world))));
       if (!ok) return toast('The work could not be saved. Try again.');
+      if(result?.leaf)showNewFinding(result.leaf);
       close();
       if (!expeditionWorkshop(bench)) openWorkbench(bench,true);
     }
@@ -5956,7 +5969,10 @@
         {...journeyReceipt(player,world),source:payload.source});
       return result.ok ? result : false;
     });
-    if (saved && result?.leaf) toast('You make a sketch in Unusual Findings.');
+    if (saved && result?.leaf) {
+      showNewFinding(result.leaf);
+      toast('You make a sketch in Unusual Findings.');
+    }
     if (!saved && result?.reason==='already-earned') toast('You already recorded this.');
     return saved;
   }
@@ -16142,6 +16158,7 @@
       for (const page of book.found) {
         if (page.entries.length<=(old[page.id]?.length || 0)) continue;
         const entry=page.entries.at(-1);
+        showNewFinding(page.id);
         toast(entry.kind==='firsthand' ? 'You trace the strange pattern in '+book.tab+'.' :
           (entry.drawing || page.title)+' · Added to '+book.tab);
       }
@@ -18132,6 +18149,7 @@
       return outcome;
     });
     if (!saved) return menuRejected(outcome?.reason || 'The shelf could not be updated. Try again.');
+    if (outcome.leaf) showNewFinding(outcome.leaf);
     if (outcome.arrival) {
       registeredMenus.invalidate();
       tab='world';

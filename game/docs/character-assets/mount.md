@@ -1,5 +1,7 @@
 # mount records
 
+**2026-12-26 · Planned field observation.** The brief close-up uses the existing free coat from region five, facing east with no tack or rider. Use the [field renderer](../../src/character_field.js) at its registered ground origin. Scale both dimensions equally, placing the ground at y 99 in the 280 × 120 study. Review the forefoot clearing the impression and the standing pose with reduced motion. The existing stride and outfit measurements are unchanged. [Review record](../plans/2026-12-26-field-observations.md)
+
 **Field registration · 22 December 2026.** Compare each W34 free coat, tack and rider at the same phase against the ground grid. Preserve breed markings, near and far contact, saddle, stirrup, grip and bit. Check the separate ground origin and bareback fit on all four farm mounts. See the [field measurements](measurements/mounted-field-fit.md).
 
 [Register and conventions](README.md)
