@@ -102,6 +102,7 @@ async function run(ctx) {
     await page.waitForFunction(() => [...liveLoops].some(n =>
       Math.abs(n.buffer.duration-Sound.SAMPLES.s_ambient_ocean)<.003));
   }
+  await page.waitForFunction(() => Scene.debug().viewSettled);
   await checkpoint(ctx,'at-the-water');
   await page.evaluate(pos => { window.waterLevels=null; Scene.hop(...pos); },far);
   await page.waitForFunction(() => window.waterLevels &&
