@@ -1,0 +1,104 @@
+'use strict';
+
+const assert=require('node:assert/strict');
+const {account,key}=require('../continuity/data.cjs');
+const {controls,scene,checkpoint}=require('./player.cjs');
+
+async function boostAvailability(ctx){
+  const {page,url,profile}=ctx;
+  const {use,see}=controls(ctx);
+  assert.equal(new URL(url).hostname,'localhost');
+  if(profile.startsWith('phone'))await page.setViewportSize({width:390,height:720});
+  const seed=account();
+  seed.worlds[0].slots[0].gd=-1;
+  await page.addInitScript(({seed,key,origin})=>{
+    if(window!==top||location.origin!==origin)return;
+    if(localStorage.length)throw Error('Boost requires a fresh synthetic origin.');
+    localStorage.setItem(key,JSON.stringify(seed));
+  },{seed,key,origin:new URL(url).origin});
+  await page.goto(url,{waitUntil:'domcontentloaded'});
+  await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
+  await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
+  await scene(page);
+  const life=await page.evaluate(()=>{
+    const {S,makeItem,Combat}=__bw;
+    const sword=makeItem('common',1,'weapon','swords',{source:'starter'});
+    S.inv.push(sword);
+    S.eq.weapon=sword.id;
+    const {world}=Scene.debug();
+    for(const enemy of world.ents){
+      if(enemy.kind!=='mon'||enemy.inst?.tpl!=='b101'||enemy.inst.elite||enemy.npcHunter||enemy.dead||enemy.dying!=null)continue;
+      const adjacent=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[enemy.x+dx,enemy.y+dy]).find(([x,y])=>{
+        const index=y*world.w+x;
+        return world.seen[index]&&!world.solid[index]&&!world.occ.has(index)&&world.t[index]!==4;
+      });
+      if(!adjacent)continue;
+      Scene.hop(...adjacent);
+      const facts=Scene.combatFacts(enemy);
+      if(!facts?.melee||!facts.lineOfFire)continue;
+      enemy.wander=enemy.agg=0;
+      enemy.tx=enemy.ty=null;
+      Object.assign(Combat.enemy(enemy),{hp:600,max:600,cooldown:120});
+      return enemy.lifeKey;
+    }
+    throw Error('No visible ordinary Wharf Rat with a clear adjacent tile.');
+  });
+  assert.ok(life);
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  const label=await page.waitForFunction(life=>{
+    const target=Scene.debug().labels.find(row=>row.plate&&row.e.lifeKey===life);
+    return target&&[...document.querySelectorAll('button.creature-plate')].find(button=>
+      parseFloat(button.style.left)===target.x&&parseFloat(button.style.top)===target.y+13)||null;
+  },life);
+  await use(label.asElement());
+  await label.dispose();
+  await see('#combat-target',/Wharf Rat/);
+  const boost=page.locator('#combat-bar .combat-sql-control');
+  const state=()=>page.evaluate(()=>{
+    const {A,S,Combat,F}=__bw, sequence=Combat.snapshot().sequence;
+    return {attempts:SqlMastery.summary(A.worlds[A.world],1).attempts, armed:sequence.armed,
+      pips:sequence.pips, bonus:sequence.bonusPercent, combatDecisions:S.combatDecisions||null,
+      prompt:F?.st==='prompt'};
+  });
+  const before=await state();
+  assert.equal(before.attempts,0);
+  await use(boost);
+  await see('#toast',/5 more correct first answers without Assist/);
+  assert.deepEqual(await state(),before,'Checking Boost availability cannot draw a query or spend an attack.');
+  await checkpoint(ctx,'boost-fresh-circle');
+
+  // Establish only the prior learning prerequisite. The target, tap, question,
+  // grading and attack run through the live controls.
+  await page.evaluate(()=>{
+    const {A}=__bw, world=A.worlds[A.world];
+    Learning.introduce(world.learning ||= Learning.fresh(),Learning.CONCEPTS.map(concept=>concept.id));
+    world.sqlMastery=SqlMastery.fresh();
+    Object.assign(world.sqlMastery.circles[1],{attempts:5,recent:[1,1,1,1,1]});
+    __bw.render();
+  });
+  await use(boost);
+  await see('#combat-bar .boost-pause',/Tap a gold action/);
+  const attack=page.locator('#combat-bar [data-id="basic.swords"][data-sql-bonus="5"]');
+  await attack.waitFor();
+  await checkpoint(ctx,'boost-choose-attack');
+  await use(attack);
+  const editor=page.getByRole('textbox',{name:'SQL query'});
+  await editor.waitFor();
+  await checkpoint(ctx,'boost-open-query');
+  const prepared=await page.evaluate(()=>{
+    const {F}=__bw;
+    return {sql:F.task.sql,required:F.decision.required,boosted:F.boostedBasic,foe:F.ent.id};
+  });
+  assert.equal(prepared.boosted,true);
+  assert.equal(await page.evaluate(()=>__bw.Combat.snapshot().target.id),prepared.foe);
+  await editor.fill(prepared.sql);
+  await use(page.getByRole('button',{name:'Run',exact:true}));
+  await page.waitForFunction(()=>__bw.Combat.snapshot().sequence.bonusPercent===5);
+  const after=await state();
+  assert.equal(after.armed,false);
+  assert.equal(after.prompt,false);
+  assert.ok(after.pips>=3&&after.pips<=5,'The earned five-attack sequence is active.');
+  assert.equal(after.attempts,6,'The real answer counts once toward mastery.');
+}
+
+module.exports={name:'boost-availability',run:boostAvailability,localOnly:true,timeout:120000};

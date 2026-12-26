@@ -14,10 +14,10 @@ const Controller=vm.runInNewContext(
   {LiveCombat,Techniques,structuredClone}
 );
 
-function exercise(weapon,{required=false,restore,guided=false}={}){
+function exercise(weapon,{required=false,restore,guided=false,fresh=false}={}){
   const actor=restore || {uid:'tester',sk:{},attr:{dex:10},hp:100,mana:100,stamina:100};
   const world={sqlMastery:Mastery.fresh()};
-  Object.assign(world.sqlMastery.circles[1],{attempts:10,recent:Array(10).fill(1)});
+  if(!fresh)Object.assign(world.sqlMastery.circles[1],{attempts:10,recent:Array(10).fill(1)});
   const target={kind:'mon',id:'practice',r:1,inst:{tpl:guided?'b102':'b401'}};
   const questions=[],strikes=[],draws=[],notes=[];
   let fight=null, draft='', spent=0, engaged=0;
@@ -65,10 +65,37 @@ function exercise(weapon,{required=false,restore,guided=false}={}){
     c.resolve(fight,result);
     return fight;
   }
-  return {actor,target,questions,strikes,draws,notes,c,id,start,answer,
+  return {actor,world,target,questions,strikes,draws,notes,c,id,start,answer,
     setDraft:value=>{draft=value;},current:()=>fight,tick:()=>c.tick(4,false),
     spent:()=>spent,engaged:()=>engaged,sequence:()=>c.snapshot().sequence};
 }
+
+test('a fresh Circle explains the locked Boost and offers a choice at the first eligible threshold',()=>{
+  const h=exercise('swords',{fresh:true});
+  assert.equal(h.sequence().boostBlock,'mastery');
+  assert.equal(h.sequence().sqlEnabled,false);
+  assert.equal(h.c.toggleSQL(),false);
+  assert.deepEqual(h.draws,[]);
+  assert.equal(h.actor.stamina,100);
+  assert.deepEqual(Mastery.nextImprovement(h.world,1),{answers:5,automaticPercent:25});
+  const progress=h.world.sqlMastery.circles[1];
+  Object.assign(progress,{attempts:4,recent:[1,1,1,1]});
+  assert.equal(Mastery.nextImprovement(h.world,1).answers,1);
+  assert.equal(h.sequence().sqlEnabled,false);
+  progress.attempts++;
+  progress.recent.push(1);
+  assert.equal(h.sequence().sqlEnabled,true);
+  assert.equal(h.c.toggleSQL(),true);
+  const attack=h.c.snapshot().actions.find(action=>action.id===h.id);
+  assert.equal(attack.boostChoice,true);
+  assert.equal(attack.bonusPercent,5);
+  assert.equal(h.c.request(h.id),true);
+  assert.equal(h.questions.length,1);
+  h.answer(true);
+  for(let strike=0;strike<5;strike++)h.tick();
+  assert.deepEqual(h.strikes,[105,105,105,105,105]);
+  assert.equal(h.questions.length,1);
+});
 
 for(const [name,weapon] of [['Attack','swords'],['Spark','magery']]){
   for(const required of [false,true]){
