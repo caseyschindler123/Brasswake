@@ -2897,8 +2897,12 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
 .menu-ui-page.menu-ui-surface-loot .menu-ui-rows:not(:has(button:is(:hover,:active))) button:focus-visible > .menu-ui-row-copy,
 .menu-ui-page.menu-ui-surface-loot .menu-ui-rows button:is(:hover,:active) > .menu-ui-row-copy { display: block; }
 .menu-ui-surface-loot .menu-ui-row-note { font-size: 12px; font-weight: 400; }
-#registered-menu [data-satchel] .menu-ui-actions:not([hidden]) {
+#registered-menu [data-satchel] .menu-ui-dock:not([hidden]) {
   position:absolute; inset:22px auto auto 18px; padding:0; z-index:4;
+  background:none; border:0; box-shadow:none; display:block;
+}
+#registered-menu [data-satchel] .menu-ui-dock .menu-ui-button {
+  min-block-size:44px; min-inline-size:80px; padding-inline:5px;
 }
 #registered-menu [data-satchel]:has([data-menu-action="loot.more"]) .menu-ui-heading {
   inset-inline-start:96px;

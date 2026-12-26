@@ -285,6 +285,10 @@ async function bilgeSanctuary(ctx){
   await read(passage,'Five innocent lives earn you one.');
   assert.equal(await heading.evaluate(title=>title.scrollWidth<=title.clientWidth+1),true);
   assert.doesNotMatch(await introduction.innerText(),/creatures can still hurt you/i);
+  const skipRect=await button('Skip introduction').boundingBox();
+  const nextRect=await button('Next passage').boundingBox();
+  assert.ok(skipRect?.height>=44 && nextRect?.height>=44);
+  assert.ok(skipRect.y+skipRect.height+8<=nextRect.y,'Skip needs a separate target above the reading control');
   await checkpoint(ctx,'bilge-widow-arrival');
   await use(button('Close'));
   await introduction.waitFor({state:'hidden'});

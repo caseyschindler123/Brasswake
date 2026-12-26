@@ -4,6 +4,10 @@ const {enter,checkpoint,controls}=require('./player.cjs');
 async function run(ctx){
   const {page}=ctx,{use}=controls(ctx);
   const play=await enter(ctx,'Briar',{gold:53,gd:999,bandages:0,tonics:0});
+  const bandage=page.locator('#combat-bar .combat-action:visible').filter({hasText:'Bandage'});
+  await bandage.waitFor();
+  assert.ok(await bandage.isDisabled());
+  assert.match(await bandage.innerText(),/0 left/);
   const id=await page.evaluate(()=>{
     const {S,makeItem,dropBody,save,surfaceBodies}=__bw;
     const weapon=makeItem('common',1,'weapon','swords');
