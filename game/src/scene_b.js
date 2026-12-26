@@ -4240,6 +4240,7 @@
     (!map.layout?.diagonal||map.layout.flights.every(stair=>DungeonDiagonal.flightClear(stair,[x,y],[nx,ny])))&&
     DungeonDiagonal.fixtureClear(map.layout,x,y,nx,ny)&&
     venueStairStepClear(x,y,nx,ny)&&
+    (map!==world||P?.venueFloor||onWaterLevel()||bridgeFootClear(map,x,y,nx,ny,Movement.radius))&&
     landmarkStepClear(map,x,y,nx,ny,!!P?.venueFloor,map===world&&onWaterLevel(),true)&&householdStepClear(nx,ny,x,y)&&
     !buildingFloorHit(map,P?.venueFloor,x,y,nx,ny,Movement.radius,false,P?.venueSteps,true);
   function playerMovementSlide(x,y,nx,ny){
