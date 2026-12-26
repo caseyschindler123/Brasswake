@@ -27,6 +27,8 @@ Sampling has no effect while the machine is off. Cleanup runs on next use. A PID
 
 ## Decision log
 
+- 2026-12-26. The [hosted restore check](https://github.com/caseyschindler123/Brasswake/actions/runs/51867612301/job/160357484678) interrupted an image download when it reloaded the character list. An image cancellation can also fail the service worker’s request. Before that deliberate reload, wait for both sets of art requests to finish and for half a second without new art activity. Keep the network failure checks, exact backup comparison, reload assertions and existing time limit.
+
 - 2026-12-25. Before the warrant and shakedown checks reload a resolved fight, require the sound queue and active effects downloads to empty within 12 seconds. [Phone Chromium](https://github.com/caseyschindler123/Brasswake/actions/runs/51856350240/job/160320871355) reported a canceled hit sound even though the answer sound had finished. Keep the specific answer download, payment deadline and network failure checks.
 
 - 2026-12-25. In the warrant settlement check, wait for the correct-answer sound to finish downloading before reloading the save. [Phone WebKit](https://github.com/caseyschindler123/Brasswake/actions/runs/51846275222/job/160288504042) reported a canceled request after the page had already loaded. Start listening before Run and check payment concurrently. A missing transfer fails after 12 seconds. Keep the existing payment deadline, reload assertions and network failure checks.

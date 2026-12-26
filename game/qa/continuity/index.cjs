@@ -154,8 +154,34 @@ async function entry(env) {
   await backup(page, JSON.stringify(account()));
 }
 
+// World selection starts a series of art requests. A service worker can
+// still be fetching a sheet after the page first reports network idle.
+function watchWorldArt(context) {
+  const pending = new Set();
+  let lastChange = Date.now();
+  function start(request) {
+    if (!new URL(request.url()).pathname.includes('/art/')) return;
+    pending.add(request);
+    lastChange = Date.now();
+  }
+  function end(request) {
+    if (pending.delete(request)) lastChange = Date.now();
+  }
+  context.on('request', start).on('requestfinished', end).on('requestfailed', end);
+  return async page => {
+    try {
+      while (pending.size || Date.now() - lastChange < 500) {
+        await page.waitForTimeout(100);
+      }
+    } finally {
+      context.off('request', start).off('requestfinished', end).off('requestfailed', end);
+    }
+  };
+}
+
 async function restore(env) {
   const {page} = env;
+  const artSettled = watchWorldArt(env.context);
   const before = account();
   before.worlds[0].cur = -1;
   const raw = JSON.stringify(before, null, 1);
@@ -176,6 +202,7 @@ async function restore(env) {
   preserved(restored, before);
   assert.ok(restored.rev > altered.rev);
   await effectsSettled(page);
+  await artSettled(page);
   await page.reload({waitUntil:'domcontentloaded'});
   await ready(page);
   await play(page, 'c90000').waitFor();
