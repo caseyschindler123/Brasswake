@@ -4318,3 +4318,13 @@ aside.wildlife-sketch {pointer-events:none}
   .wildlife-sketch img {animation:field-sketch-in .55s ease-out}
   @keyframes field-sketch-in {from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 }
+
+/* Keep duration and wake time aligned as the clock ticks in the open sheet. */
+.menu-ui-page[data-menu-page="calendar.sleep"] {
+  .menu-ui-summary, .menu-ui-total { text-align:center; font-variant-numeric:tabular-nums; }
+  .menu-ui-total { white-space:pre-line; }
+  .menu-ui-steppers { grid-template-columns:minmax(0,1fr); max-inline-size:17rem; margin-inline:auto; }
+  .menu-ui-stepper-value { font-size:1.25em; font-weight:700; }
+  .menu-ui-dock .menu-ui-actions { grid-template-columns:minmax(0,1fr); grid-auto-flow:row; }
+  .menu-ui-reason { text-align:start; }
+}

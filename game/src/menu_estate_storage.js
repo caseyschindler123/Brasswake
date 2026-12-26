@@ -41,7 +41,7 @@ const MenuEstateStorage = (() => {
       actions: [['storage', 'Open storage'], ['furnish', 'Furnish room'], ['recovery', 'Household recovery'],
         ['upgrade', 'Review upgrade'], ['relocate', 'Move house'], ['abandon', 'Abandon house'],
         ['confirm-abandon', 'Abandon house', 'destructive'], ['rest', 'Rest'],
-        ['calendar-sleep', 'Sleep until a time'], ['study', 'Study'],
+        ['calendar-sleep', 'Sleep'], ['study', 'Study'],
         ['plot', 'Till a square'], ['stall', 'Place stall'], ['farm', 'Household farm'],
         ['enter', 'Enter house'], ['install-pad', 'Install teleport pad'], ['install-atlas', 'Install atlas'],
         ['trophies', 'Trophy shelf'], ['display-trophy', 'Display trophy'], ['pack-trophy', 'Pack trophy'],

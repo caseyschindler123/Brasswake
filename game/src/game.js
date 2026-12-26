@@ -495,7 +495,7 @@
 
   function openCalendarCamp(entity) {
     if (activePursuit()) return toast('Lose your pursuer before resting.');
-    return calendarOpenSleep({ kind: 'camp', entity }, ['dawn', 'dusk']);
+    return calendarOpenSleep({ kind: 'camp', entity });
   }
   function calendarSiteAvailable(site) {
     if (!site) return false;
@@ -509,22 +509,21 @@
     }
     return false;
   }
-  function calendarSleepPreview(phase) {
+  function calendarSleepPreview(hours) {
     const world = calendarWorld(), site = calendarSite;
     if (!calendarCanRun() || !calendarSiteAvailable(site) || staleDevice() || activePursuit() ||
         F || Q || DU || ODX || rankedBout || PL || Scene.traveling() || Scene.piloting() ||
         S.deathPending || S.hp <= 0 || S.horse?.mounted || farmRider() || PersonalBoats.active(S, A.world) ||
         FishingCast.get(S, A.world) || FishingCast.pendingLanding(S, A.world) || castRuntime?.blocking() ||
         pendingSale || merchantReview ||
-        calendarSleepGuards.some(guard => guard({ site, actor: S, world, phase }) === false)) {
+        calendarSleepGuards.some(guard => guard({ site, actor: S, world, hours }) === false)) {
       return { ok: false, reason: 'Finish your current activity and find a safe place to sleep.' };
     }
-    const preview = WorldCalendar.sleepPreview(world.calendar, phase);
+    const preview = WorldCalendar.sleepPreview(world.calendar, hours);
     if (!preview.wake) return preview;
     const weatherRegion = Scene.region() || S.region;
     return {
-      ...preview, weather: calendarWeather(weatherRegion),
-      wakeWeather: WorldWeather.at({ ...world.calendar, elapsedMs: preview.wake.elapsedMs }, weatherRegion),
+      ...preview,
       missed: WorldWeather.eventsBetween(world.calendar, weatherRegion, preview.before.elapsedMs,
         preview.wake.elapsedMs).concat(FishingSeasons.eventsBetween(preview.before.elapsedMs,
           preview.wake.elapsedMs, WorldCalendar.phaseStart, world.calendar.seed)
@@ -535,12 +534,13 @@
             event.kind !== 'weather-end' && event.kind !== 'snow-thaw')
     };
   }
-  function calendarSleepCommit(phase) {
-    const preview = calendarSleepPreview(phase);
+  function calendarSleepCommit(hours) {
+    const preview = calendarSleepPreview(hours);
     if (!preview.ok) return preview;
     const previous = calendarPreview;
     if (!previous || !WorldTransaction.current(previous.ticket, calendarSleepOwner()) ||
-        previous.phase !== phase || previous.wake.elapsedMs !== preview.wake.elapsedMs ||
+        previous.hours !== hours || previous.wake.minuteOfDay !== preview.wake.minuteOfDay ||
+        previous.wake.absoluteDay !== preview.wake.absoluteDay ||
         previous.before.absoluteDay !== preview.before.absoluteDay ||
         previous.missed.map(event => event.id).join() !== preview.missed.map(event => event.id).join()) {
       return { ok: false, reason: 'Review the current wake time before sleeping.' };
@@ -561,21 +561,28 @@
     return { world: calendarWorld(), actor: S, site: calendarSite };
   }
   const calendarSleepPage = 'calendar.sleep';
-  const calendarPhaseLabels = { dawn: 'morning', day: 'daylight', dusk: 'evening', night: 'night' };
-  function calendarChooseWake(phase, error) {
-    const preview = calendarSleepPreview(phase);
-    calendarVisit.phase = phase;
-    calendarVisit.preview = preview;
-    calendarVisit.error = error;
+  function calendarChooseWake(hours, error) {
+    const preview = calendarSleepPreview(hours);
+    const now = preview.before || calendarSnapshot();
+    Object.assign(calendarVisit, {hours, preview, error, now});
     calendarPreview = preview.ok
-      ? { ...preview, phase, ticket: WorldTransaction.prepare(calendarSleepOwner(), {}, null) } : null;
+      ? { ...preview, hours, ticket: WorldTransaction.prepare(calendarSleepOwner(), {}, null) } : null;
   }
-  function calendarOpenSleep(site, phases = ['dawn', 'day', 'dusk', 'night']) {
+  // Menus do not pause the world. Refresh the same controls at game-minute
+  // boundaries, then validate the displayed minute and event IDs on commit.
+  calendarObservers.add(() => {
+    if (!calendarVisit || registeredMenus.current()?.pageId !== calendarSleepPage) return;
+    const now = calendarSnapshot(), last = calendarVisit.now;
+    if (last.absoluteDay === now.absoluteDay && last.minuteOfDay === now.minuteOfDay) return;
+    calendarChooseWake(calendarVisit.hours, calendarVisit.error);
+    registeredMenus.refresh();
+  });
+  function calendarOpenSleep(site) {
     if (!calendarSiteAvailable(site)) return false;
-    const visit = { id: ++calendarVisitSerial, site, phases, actor: S, world: calendarWorld() };
+    const visit = { id: ++calendarVisitSerial, site, actor: S, world: calendarWorld() };
     calendarVisit = visit;
     calendarSite = site;
-    calendarChooseWake(phases[0]);
+    calendarChooseWake(8);
     const request = { pageId: calendarSleepPage, params: { visitId: visit.id } };
     const result = registeredMenus.current() ? registeredMenus.push(request) : registeredMenus.open(request);
     if (result?.status !== 'ok' && calendarVisit === visit) calendarVisit = calendarSite = calendarPreview = null;
@@ -586,22 +593,23 @@
     return Math.floor(seconds/60)+'m '+String(seconds%60).padStart(2,'0')+'s';
   }
   function calendarSleepMessage(visit) {
-    const preview = visit.preview;
-    const lines = [visit.error || preview.reason];
-    if (preview.wake) {
-      lines.push('Wake · ' + CalendarScreen.date(preview.wake) + ' · ' + CalendarScreen.describeWeather(preview.wakeWeather) +
-        '. Skip ' + activeDuration(preview.skipMs) + ' of play time.');
-      if (preview.missed.length) lines.push('Events while asleep · ' + preview.missed.map(event => event.label).join(', '));
-      if (preview.ok) lines.push('Next rest from ' + CalendarScreen.date(WorldCalendar.snapshot({
-        elapsedMs: Math.max(preview.wake.elapsedMs,preview.nextSleepDay*WorldCalendar.DAY)
-      })) + ' after ' + activeDuration(preview.nextDebtMs) + ' of active play. ' + calendarDebtHelp);
-      else {
-        if (preview.before.lastSleepDay===preview.before.absoluteDay)
-          lines.push('Next day in '+activeDuration((preview.before.absoluteDay+1)*WorldCalendar.DAY-preview.before.elapsedMs)+'.');
-        if (preview.before.sleepDebtMs)lines.push(activeDuration(preview.before.sleepDebtMs)+' of active play left. '+calendarDebtHelp);
-      }
-    }
-    return lines.filter(Boolean).join(' ');
+    const {preview,now} = visit;
+    if (!preview.wake) return preview.reason;
+    const lines = [];
+    if (now.lastSleepDay===now.absoluteDay) lines.push('You already slept today.');
+    if (now.sleepDebtMs) lines.push(activeDuration(now.sleepDebtMs)+' of active play left.');
+    return lines.join(' ');
+  }
+  function sleepTime({minuteOfDay}) {
+    const hour = Math.floor(minuteOfDay/60);
+    return (hour%12||12)+':'+String(minuteOfDay%60).padStart(2,'0')+(hour<12?' AM':' PM');
+  }
+  function sleepSummary({now, preview}) {
+    if (!preview.wake) return '';
+    const tomorrow = preview.wake.absoluteDay > now.absoluteDay;
+    const wake = 'Wake up at '+sleepTime(preview.wake)+(tomorrow?' tomorrow':'')+'.';
+    const events = [...new Set(preview.missed.map(event=>event.label))];
+    return preview.ok && events.length ? wake+'\nWhile asleep · '+events.join(', ') : wake;
   }
   function restAtCalendarCamp() {
     if (activePursuit()) return menuRejected('Lose your pursuer before resting.');
@@ -618,8 +626,9 @@
     return registeredMenus.close();
   }
   function registeredCalendarSleep() {
-    const phaseActions = Object.entries(calendarPhaseLabels).map(([phase, label]) =>
-      ({ id: 'calendar.' + phase, label: 'Until ' + label, command: 'calendar.' + phase, role: 'secondary' }));
+    const less = { id: 'calendar.less', label: '−', command: 'calendar.less', role: 'secondary' };
+    const more = { id: 'calendar.more', label: '+', command: 'calendar.more', role: 'secondary' };
+    const why = { id: 'calendar.why', label: 'Why?', command: 'calendar.why', role: 'secondary' };
     const rest = { id: 'calendar.rest', label: 'Rest by the fire', command: 'calendar.rest', role: 'secondary' };
     const sleep = { id: 'calendar.commit', label: 'Sleep', command: 'calendar.commit', role: 'primary' };
     function available(entry) {
@@ -628,34 +637,48 @@
     }
     function view(entry) {
       if (!available(entry)) return null;
-      const { phases, phase, site, preview } = calendarVisit;
+      const {hours, site, preview, now, explain, error} = calendarVisit;
+      const stepper = { id:'sleep-hours', label:'Sleep for', value:hours+(hours===1?' hour':' hours') };
+      const blocked = !preview.ok && preview.wake;
       return {
-        title: site.kind === 'camp' ? 'Campfire' : 'Sleep', layout: 'sheet', actionLayout: 'choices',
-        message: calendarSleepMessage(calendarVisit),
-        actions: [
-          ...phaseActions.filter(action => phases.includes(action.id.slice(9))).map(action =>
-            ({ id: action.id, label: action.label, pressed: action.id === 'calendar.' + phase })),
-          { id: sleep.id, label: sleep.label, enabled: preview.ok, reason: preview.ok ? undefined : preview.reason },
-          ...(site.kind === 'camp' ? [{ id: rest.id, label: rest.label }] : [])
-        ]
+        title: site.kind === 'camp' ? 'Campfire' : 'Sleep', layout:'sheet', actionLayout:'steppers',
+        summary:'Current time · '+sleepTime(now),
+        message:error,
+        actions:[
+          { id:less.id, label:less.label, accessibleLabel:'Sleep one hour less', enabled:hours>1,
+            reason:'Minimum one hour', showReason:false, stepper:{...stepper,side:'decrease'} },
+          { id:more.id, label:more.label, accessibleLabel:'Sleep one hour more', enabled:hours<24,
+            reason:'Maximum 24 hours', showReason:false, stepper:{...stepper,side:'increase'} }
+        ],
+        dock:{ summary:sleepSummary(calendarVisit), actions:[
+          { id:sleep.id, label:sleep.label, enabled:preview.ok,
+            reason:preview.ok ? undefined : calendarSleepMessage(calendarVisit)+(explain && blocked ?
+              ' Sleep once per day. Play actively for 45 minutes or the time skipped, whichever is longer. '+calendarDebtHelp : '') },
+          ...(blocked ? [{id:why.id,label:explain?'Hide details':why.label,pressed:!!explain}] : []),
+          ...(site.kind==='camp' ? [{id:rest.id,label:rest.label}] : [])
+        ] }
       };
     }
     function dispatch(id, _target, entry) {
       if (!currentMenuEntry(entry) || !available(entry)) return menuRejected('This resting place has changed.');
       if (id === rest.id && calendarVisit.site.kind === 'camp') return restAtCalendarCamp();
+      const {hours} = calendarVisit;
+      if (id === why.id && !calendarVisit.preview.ok) {
+        calendarVisit.explain=!calendarVisit.explain;
+        return menuOk();
+      }
       if (id === sleep.id) {
-        const phase = calendarVisit.phase;
-        const result = calendarSleepCommit(phase);
+        const result = calendarSleepCommit(hours);
         if (!result.ok) {
-          calendarChooseWake(phase, result.reason);
+          calendarChooseWake(hours, result.reason);
           return menuRejected(result.reason);
         }
-        toast('You wake · ' + CalendarScreen.date(result.wake));
+        toast('You wake at '+sleepTime(result.wake)+'.');
         return registeredMenus.close();
       }
-      const phase = id.slice(9);
-      if (!calendarVisit.phases.includes(phase) || id !== 'calendar.' + phase) return menuRejected('Choose a wake time.');
-      calendarChooseWake(phase);
+      const delta = id===less.id ? -1 : id===more.id ? 1 : 0;
+      if (!delta || hours+delta<1 || hours+delta>24) return menuRejected('Choose 1 to 24 hours.');
+      calendarChooseWake(hours+delta);
       return menuOk();
     }
     function discard(entry) {
@@ -665,7 +688,7 @@
       id: calendarSleepPage, title: 'Sleep', owner: 'Calendar', family: 'activity', sections: [],
       entryPoints: ['camp', 'lodging', 'estate.manage'], fixtures: ['calendar.sleep.camp', 'calendar.sleep.lodging'],
       states: ['ready', 'debt', 'unsafe'], inputMode: 'menu', exitPolicy: { close: 'scene' },
-      availability: available, provider: view, actions: [...phaseActions, sleep, rest]
+      availability: available, provider: view, actions: [less, more, sleep, why, rest]
     }] };
   }
   const calendarDebtHelp = 'Move through the world or write SQL for crafting, farming or paid work and submit it. Waiting and practice give no credit.';
@@ -18229,7 +18252,7 @@
     add('recovery', 'Household recovery');
     if (!outside && HousingFurnishings.editable(home)) add('furnish', 'Furnish this room');
     if (canSleep(home)) add('rest', 'Rest in the bed', S.hp >= maxHp() ? 'You are already well.' : undefined);
-    if (!outside && canSleep(home)) add('calendar-sleep', 'Sleep until a time');
+    if (!outside && canSleep(home)) add('calendar-sleep', 'Sleep');
     if (!home.pad) add('install-pad', 'Install teleport pad · 1 rune', S.runes ? undefined : 'You need a rune.');
     if (outside) add('enter', 'Enter house');
     if (outside && home.blueprint) {
@@ -19266,7 +19289,7 @@
         const shortfall = price => S.gold < price ? 'Not enough gold.' : undefined;
         const unavailable = S.hp >= maxHp() ? 'You are already well.' : shortfall(cost);
         const options = [
-          { t: 'Sleep until a time', a: 'town-calendar-sleep', ic: 'stew' },
+          { t: 'Sleep', a: 'town-calendar-sleep', ic: 'stew' },
           { t: 'A meal and a bed' + ' · ' + estateMoney(cost),
             a: 'town-rest', ic: 'stew', off: Boolean(unavailable),
             n: unavailable || 'Back to full health.' }

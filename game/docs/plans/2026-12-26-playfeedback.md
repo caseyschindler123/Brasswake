@@ -19,6 +19,10 @@ The first dungeon prompt was checked in phone and desktop Chromium. Reviewed 390
 
 At ce932db1 one continuous pointer drag on the joystick stopped a synthetic player against a real exterior for four frames. Keeping the stick angled into the wall moved the player over 1.35 tiles along the wall, then over 0.8 tiles in reverse. Steering outward released the player without lifting the pointer. The measured gap stayed 0.16 tiles at all three checkpoints on desktop Chromium, phone Chromium and phone WebKit. The first sustained-contact check sampled the approach too early. The final test waits within the page for four stable frames before turning. This tests one straight wall directly. It does not establish that all artwork lines up with every collision edge.
 
-## Sleep design under discussion
+## Adjustable sleep · approved for local implementation
 
-The local preview still uses day phases. Casey pointed out that showing the calendar, weather, time skipped and the next rest rules together obscures the choice. Consider showing the current time, an adjustable duration in game hours and the resulting wake time. Show the remaining active time only when blocked, with an explanation available on demand. Preserve meaningful warnings about events that will be missed. This proposal has not been implemented.
+Changing the wake time affects shared world transitions and persistent rest limits. Keep this part in the same held batch.
+
+- [ ] Replace phase choices with an eight-hour default and one-hour steps from 1 to 24 game hours at all sleep sites. Show current time, wake time and relevant missed events. Keep camp healing separate.
+- [ ] Recheck ownership, events, elapsed time and availability on confirmation. Keep daily limits and active play requirements. Explain blocked sleep on request.
+- [ ] Verify elapsed time, midnight, blocked attempts, save failures, stable controls and touch layouts on disposable profiles. Review the guides and record the local handoff.

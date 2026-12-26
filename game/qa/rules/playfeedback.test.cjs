@@ -92,3 +92,34 @@ test('cost, risk and active time agree with work and rest rules',()=>{
   Calendar.advance(c,10000,5000);
   assert.equal(c.sleepDebtMs,wake.nextDebtMs-5000);
 });
+
+test('hourly sleep crosses midnight and seasons without giving active play credit',()=>{
+  const hour=Calendar.DAY/24;
+  const c=Calendar.fresh(42);
+  c.elapsedMs=39*Calendar.DAY+21*hour+17;
+  const before=structuredClone(c);
+  for(const invalid of [0,-1,25,1.25,Infinity,NaN,'8',null])assert.equal(Calendar.sleepPreview(c,invalid).ok,false);
+  for(let hours=1;hours<=24;hours++){
+    const p=Calendar.sleepPreview(c,hours);
+    assert.ok(p.ok);
+    assert.equal(p.wake.elapsedMs,c.elapsedMs+hours*hour);
+    assert.equal(p.wake.minuteOfDay,((21+hours)%24)*60);
+    assert.equal(p.wake.absoluteDay,hours>=3?40:39);
+    assert.equal(p.nextDebtMs,Math.max(45*Calendar.MINUTE,hours*hour));
+  }
+  assert.deepEqual(c,before);
+  const preview=Calendar.sleepPreview(c,8);
+  Calendar.advance(c,100);
+  assert.equal(Calendar.sleepCommit(c,preview),false);
+  assert.ok(Calendar.sleepCommit(c,Calendar.sleepPreview(c,8)));
+  assert.equal(Calendar.snapshot(c).minuteOfDay,300);
+  Calendar.advance(c,Calendar.DAY,0);
+  assert.equal(Calendar.sleepPreview(c,1).ok,false);
+  Calendar.advance(c,45*Calendar.MINUTE,45*Calendar.MINUTE);
+  assert.equal(Calendar.sleepPreview(c,1).ok,true);
+  const early=Calendar.fresh(42);
+  early.elapsedMs=0;
+  assert.ok(Calendar.sleepCommit(early,Calendar.sleepPreview(early,1)));
+  Calendar.advance(early,45*Calendar.MINUTE,45*Calendar.MINUTE);
+  assert.equal(Calendar.sleepPreview(early,1).reason,'You already slept today.');
+});
