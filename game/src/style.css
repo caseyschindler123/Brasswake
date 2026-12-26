@@ -3251,6 +3251,7 @@ button.tracked-item {outline:2px solid #efc35b;outline-offset:2px}
 .query-instructions[open] > summary::before {transform:rotate(225deg)}
 .query-instructions > summary:focus-visible {outline:2px solid #ffdc92;outline-offset:-2px}
 .query-instructions-content {padding:4px 8px}
+#enc.battle-workspace .query-instructions-content > .cap2 {color:#f9e3ac}
 #fight.st-prompt.battle-workspace > .battle-question:has(> .query-instructions),
 #enc.battle-workspace > .battle-question:has(.query-instructions) {
   display:flex;flex-direction:column;min-height:0;max-height:clamp(114px,30dvh,198px);
