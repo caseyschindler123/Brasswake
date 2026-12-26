@@ -1,6 +1,6 @@
 {
   "live": "25382ed6e05269795736024be54cccc2328f1c4e",
-  "inputs": "836eb60f38d1ca85c2f9a43ee3a4f22b209313d8b2d78e88636db97638b8b87e",
+  "inputs": "be5392129bd6e05effc9a5b47b155a1d0da30e31d5e42ebce481bab604d89240",
   "changes": [
     {
       "paths": [
@@ -144,12 +144,25 @@
     },
     {
       "paths": [
-        "game/src/game.js"
+        "game/src/game.js",
+        "game/src/style.css",
+        "game/src/menu_estate_storage.js",
+        "game/src/world_calendar.js"
       ],
       "guide": "02_GAMEPLAY.md",
+      "before": "Choose the next occurrence of a phase. The preview shows the wake date and weather.",
+      "after": "Sleep starts at eight hours. Use − and + to choose from 1 to 24 game hours.",
+      "why": "Check all sleep sites, tomorrow at midnight, the hour buttons and the explanation of active play."
+    },
+    {
+      "paths": [
+        "game/src/world_calendar.js",
+        "game/src/game.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
       "before": "",
-      "after": "shows the time skipped and remaining active time to the second.",
-      "why": "Check the first lodging action and the calendar preview against actual sleep debt and phase boundaries."
+      "after": "The preview refreshes each game minute. Confirmation checks the chosen hours, wake day and minute, and the list of events the player would miss.",
+      "why": "Check the running clock, event warnings, ownership and a refused save before retrying."
     },
     {
       "paths": [
