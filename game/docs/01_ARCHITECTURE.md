@@ -2,6 +2,8 @@
 
 ## Pilgrimage integration
 
+The [story stage](plans/2026-12-26-pilgrimage-staging.md) has its own short animation clock while the world is paused. The performance reads the saved scene and cursor. It draws the current cast and props without spawning actors or writing game state. The practice incident plays its impact on the transition. A restored aftermath starts with the damaged target. Dispose the canvas, listeners and pending frame on redraw or close. The native rescue, deck tools and lesson editor keep their own surfaces.
+
 In the [writing update](plans/2026-12-25-plain-english.md), the ship hands off to the campaign after the player gives their name and homeland. On the marked deck lines, `PilgrimageCampaign.view` reads the practice orders and example from the same lesson the player will run. Only the lesson action starts the editor. If a conversation opens over a newly loaded ship or pier, finish the entry fade before pausing the world. Leave the loading screen in place while scene assets are pending. Keep saved scene IDs, choice keys, cursors and lesson actions stable. The two noticeboard copies have their own text so the journal can reopen either saved entry without changing the original record.
 
 Conversations keep every saved cursor. The campaign builds each response from the current prompt, an optional choice and any consecutive player lines. A saved choice or player line can start the same process. On input, check the scene, cursor and revision again. Resolve the response ID against the saved scene and apply all its steps in one draft. Commit once through the usual transaction. Stop at actions, lessons, observations, exits and confirmations. The panel keeps the original option indices when moving secondary controls into the heading.
@@ -254,7 +256,7 @@ The phone shell uses a standalone manifest, viewport-fit, opaque status backing 
 
 The criminal law record belongs to the world. Character-owned warrants and knowledge follow the current player. Incidents and warrants bind to an actor and life generation. The roster keeps a separate identity seed so a death cannot change a named traveler’s appearance.
 
-The planned [murderer conversation update](plans/2026-12-26-murderer-conversations.md) casts each murderer by canonical roster ID and palette region, including older saves. The Red Widow’s first-floor visitor uses that look without adding another roster life or claiming a collision cell. The meeting and descent warning reuse the registered conversation and save transaction. Each receipt checks the current character, dungeon run, floor and menu entry. The meeting also checks the actual visitor.
+The [murderer conversation update](plans/2026-12-26-murderer-conversations.md) casts each murderer by canonical roster ID and palette region, including older saves. The Red Widow’s first-floor visitor uses that look without adding another roster life or claiming a collision cell. The meeting and descent warning reuse the registered conversation and save transaction. Each receipt checks the current character, dungeon run, floor and menu entry. The meeting also checks the actual visitor.
 
 Criminal attack and shakedown eligibility use the target’s current level. Target selection, attack resolution, delayed damage and saved quote handling respect the level 10 floor. Saved incidents still bind to the same lives. A refused or pending quote against a protected player expires on their first active criminal-law tick.
 
@@ -394,6 +396,8 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 - Verify changes through actual player entry points in portrait, landscape and desktop. Preserve underlying gameplay assertions when changing browser locators. Account for every historic route and actor, review newly detected direct controls and prove removal of obsolete callers before retiring their test coverage.
 
 ## Decision log
+
+- 2026-12-26 · Separate close views from the paused world. Keep the registered dialogue and a visible temporary visitor for the first sanctuary meeting. A visiting actor never adds a second roster life.
 
 - 2026-12-25. Finish a deck menu visit on a matching close. Keep the return in memory and reuse the saved action checks.
 

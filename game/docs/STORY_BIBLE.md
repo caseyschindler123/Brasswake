@@ -4,7 +4,7 @@ The [Pilgrimage release](RELEASE_HISTORY.md#pilgrimage) uses the [continuity boo
 
 ## Synopsis
 
-Tamsin pulls the stranger from the sea. Aboard the Marigold, the player gives their name, learns about the Ledger and helps with a rope. The [planned dialogue revision](plans/2026-12-26-sql-language.md) introduces SQL on deck or, if the player skips the crossing, in the practice room. After landing, Odalys teaches control. The opening incident happens once. The pilgrimage gives the entrant a way to learn control, earn seven marks and compete for the title at Aldermoot.
+Tamsin pulls the stranger from the sea. Aboard the Marigold, the player gives their name, learns about the Ledger and helps with a rope. The [dialogue revision](plans/2026-12-26-sql-language.md) introduces SQL on deck or, if the player skips the crossing, in the practice room. After landing, Odalys teaches control. The opening incident happens once. The pilgrimage gives the entrant a way to learn control, earn seven marks and compete for the title at Aldermoot.
 
 ## SQL in Brasswake
 
@@ -26,7 +26,7 @@ The [earlier story bible](https://github.com/caseyschindler123/Brasswake/blob/ad
 
 ## Decision log
 
-- 2026-12-26. The planned script correction gives SQL the same meaning on both routes into the first lesson. The player can master the language without learning why it works.
+- 2026-12-26. The script correction gives SQL the same meaning on both routes into the first lesson. The player can master the language without learning why it works.
 
 - 2026-12-25. Casey chose plain conversation throughout the script and short personality descriptions for named speakers. The [writing plan](plans/2026-12-25-plain-english.md) tracks implementation and verification.
 

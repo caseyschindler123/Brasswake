@@ -2,11 +2,13 @@
 
 ## Pilgrimage progression
 
+In a [staged conversation](plans/2026-12-26-living-story.md), the action plays above the dialogue. **Skip motion** shows the end of the movement. It leaves the current line and choices in place. Skipping the crossing is a separate decision. Reduced motion shows the settled view. The first lesson shows how the same spell can move a target with different amounts of force.
+
 The [Pilgrimage plan](plans/2026-12-22-pilgrimage-release.md) shipped in the [verified release](RELEASE_HISTORY.md#pilgrimage). A main character can follow the scheduled outdoor competition while household members explore, study and contribute discoveries. The Road book keeps personal progress. Unusual Findings collects observations for the household. A displayed trophy offers travel from home to a safe approach outside its dungeon. See [competition entry](#11-dojos) for the schedule and [the story guide](STORY_BIBLE.md) for continuity.
 
 ### Optional town work
 
-In the [planned town work scenes](plans/2026-12-26-town-work-scenes.md), each town offers two ways to help. After a query runs, the result shows what happened at the work site. A correct query can still fail the skill roll. Try either route again after a failed attempt. Success lets you report back and collect the payment once. Leaving early or correcting SQL syntax shows no outcome. Reduced effects or reduced motion shows the final scene immediately.
+In the [town work scenes](plans/2026-12-26-town-work-scenes.md), each town offers two ways to help. After a query runs, the result shows what happened at the work site. A correct query can still fail the skill roll. Try either route again after a failed attempt. Success lets you report back and collect the payment once. Leaving early or correcting SQL syntax shows no outcome. Reduced effects or reduced motion shows the final scene immediately.
 
 ### Opening conversations and lesson notes
 
@@ -16,7 +18,7 @@ Closing the requested menu takes you straight to Tamsin’s next line. You can l
 
 The same revision changes conversations throughout the story. Players see their answers on buttons under the question. Tapping one moves straight to the next event. **Continue** advances narration or another speaker’s next line. **Skip the crossing** and **Return later** sit to the side and keep a touch target at least 44 pixels high. Players can cancel a skip and keep their draft query. A choice that needs confirmation still has a separate screen with a way back.
 
-In the [planned SQL dialogue](plans/2026-12-26-sql-language.md), Tamsin uses SQL to tighten a rope. A player who skips the crossing first hears about the magical language from Odalys. Both routes use the same practice data. The teachers can explain how to control a push and what each part of the query does. Nobody knows why the magic works.
+In the [SQL dialogue](plans/2026-12-26-sql-language.md), Tamsin uses SQL to tighten a rope. A player who skips the crossing first hears about the magical language from Odalys. Both routes use the same practice data. The teachers can explain how to control a push and what each part of the query does. Nobody knows why the magic works.
 
 Tamsin shows the four practice orders before asking for the first order number. She shows the query before the player uses **Run query**. In the monastery Odalys demonstrates selecting order numbers, asks which order has the highest total and has the player select the dates. A successful first assignment shows the dates and awards the existing one-time payment. The next scene is a story event, separate from grading. A player arriving without the deck lesson gets the introductory explanation.
 
@@ -24,7 +26,7 @@ On a 390-pixel phone, all four practice columns fit across the screen. **Scroll 
 
 A copied noticeboard entry and a firsthand account have separate text in Unusual Findings. Both remain readable after a reload, with their recorded authors and sources.
 
-**Planned · Field observations.** A brief close-up shows a new observation as it is recorded. Copies show the marks on the copy. A firsthand observation shows its own subject. The close-up leaves the controls available and disappears on its own. Reduced effects and the device’s reduced motion setting show the finished image. Revisiting a saved page keeps the usual journal view.
+**Field observations.** A brief close-up shows a new observation as it is recorded. Copies show the marks on the copy. A firsthand observation shows its own subject. The close-up leaves the controls available and disappears on its own. Reduced effects and the device’s reduced motion setting show the finished image. Revisiting a saved page keeps the usual journal view.
 
 ## Seasons and livelihoods
 
@@ -295,7 +297,7 @@ Defeating a qualifying opponent settles XP once for that life, using the encount
 
 **[SQL Boost pause](plans/2026-12-21-sql-boost-pause.md).** Tap the gold SQL control to pause on the battlefield. The scene dims, a time-paused cue appears and available actions show their gold bonuses. Pick a highlighted action to open its query or tap SQL again to cancel. A required basic attack query opens automatically in blue. A voluntary query uses gold. Cancelling a required question stops repetition and retains the draft for the next attempt. After an incorrect or partial required answer, the attack resolves and Details stays available. A syntax correction also leaves time to review unless it earns a sequence. A correct first lesson keeps auto-attack available without granting extra attacks. Tap Attack or Spark after recovery to try again. A voluntary refresh of remaining attacks preserves the previous repeat setting. If the same action already has a required question, Boost uses that question and its draft. A correct SQL Boost answer for Attack or Spark satisfies the ordinary check for five strikes. An opening strike that lands immediately counts as the first and leaves four. An independent answer earns bonus damage. A correct answer with help or syntax repair covers the five strikes at normal damage. Unrelated actions, a failed answer and a new encounter still follow their own checks.
 
-**[Planned Boost guidance](plans/2026-12-26-sql-boost-usability.md).** Tap the dimmed SQL control beside an ordinary target to see the current reason and next step. Fresh Circles require ordinary checks until enough qualifying correct first answers improve automatic execution. See Ledger → Mastery for that Circle. When Boost lights up, tap it and then tap a gold action to answer SQL. Workbenches, eligible field work and fishing water inspection explain which action can use the bonus or why it is unavailable.
+**[Boost guidance](plans/2026-12-26-sql-boost-usability.md).** Tap the dimmed SQL control beside an ordinary target to see the current reason and next step. Fresh Circles require ordinary checks until enough qualifying correct first answers improve automatic execution. See Ledger → Mastery for that Circle. When Boost lights up, tap it and then tap a gold action to answer SQL. Workbenches, eligible field work and fishing water inspection explain which action can use the bonus or why it is unavailable.
 
 An independent answer can boost five ordinary attacks or the selected support action once. Bandages and draughts remain instant unless selected for Boost. An unsuccessful optional supply or recovery attempt gives the ordinary effect. Mend, required Recover, Steal and Hide keep their existing checks and consequences. Recovery and healing respect resource limits. Steal and Hide multiply the normal chance by the applicable mastery bonus factor, capped at 95%. Authored challenges keep their restrictions.
 
@@ -711,17 +713,17 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 ## Decision log
 
-- 2026-12-26. The planned SQL revision describes physical actions in conversations and keeps the working examples in the lessons. The queries, grading and rewards stay the same.
-- 2026-12-26 (planned). Explain why SQL Boost is unavailable and point to the next step. Keep the existing mastery thresholds and action settlement. [SQL Boost guidance](plans/2026-12-26-sql-boost-usability.md)
-- 2026-12-26 · Planned field observations show the action after a successful save. They add no objective or reward. [Presentation and checks](plans/2026-12-26-field-observations.md)
-- 2026-12-26. Planned [town work scenes](plans/2026-12-26-town-work-scenes.md) show the result of the skill roll. The [shore journey](../qa/journey/shore.cjs) checks a failed roll with correct SQL, the alternative route and payment across reloads.
+- 2026-12-26. The SQL revision describes physical actions in conversations and keeps the working examples in the lessons. The queries, grading and rewards stay the same.
+- 2026-12-26. Explain why SQL Boost is unavailable and point to the next step. Keep the existing mastery thresholds and action settlement. [SQL Boost guidance](plans/2026-12-26-sql-boost-usability.md)
+- 2026-12-26 · Field observations show the action after a successful save. They add no objective or reward. [Presentation and checks](plans/2026-12-26-field-observations.md)
+- 2026-12-26. The [town work scenes](plans/2026-12-26-town-work-scenes.md) show the result of the skill roll. The [shore journey](../qa/journey/shore.cjs) checks a failed roll with correct SQL, the alternative route and payment across reloads.
 
 - 2026-12-25. Explain each menu once during the crossing. Closing Map, Bag, Character or Ledger at Tamsin’s request now completes that step without another tap.
 
 - 2026-12-25. Show the player’s words once, on the button. Keep exits separate and let the player see the consequences before confirming.
 - 2026-12-25. The writing revision gives players the practice table and examples when each is discussed. Circle notes stay beside the exercise. Keep the full dates visible on phones and show when the player can scroll down. The [writing plan](plans/2026-12-25-plain-english.md) tracks release evidence.
 
-- 2026-12-26. Plan the [murderer conversation update](plans/2026-12-26-murderer-conversations.md). Keep named murderers recognizable across the world, conversation and bounty dossier. The Red Widow’s conversation saves when you finish or skip it.
+- 2026-12-26. Stage the [murderer conversation update](plans/2026-12-26-murderer-conversations.md). Keep named murderers recognizable across the world, conversation and bounty dossier. The Red Widow’s conversation saves when you finish or skip it.
 
 - 2026-12-25. Casey added personality-based murderer taunts for players below level 10. These brief lines use the world encounter and require no reply.
 

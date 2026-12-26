@@ -4,6 +4,8 @@ For development, start with the [repository instructions](../../AGENTS.md), then
 
 ## Current game references
 
+See the [story coverage register](STORY_COVERAGE.md) for the dialogue, physical action and teaching reviews. The [combined delivery plan](plans/2026-12-26-living-story.md) tracks verification and publication.
+
 | Topic | Rules and implementation | Related checks |
 | --- | --- | --- |
 | Pilgrimage, marks and household discoveries | [Progression](02_GAMEPLAY.md#pilgrimage-progression), [entry schedule](02_GAMEPLAY.md#11-dojos), [story guide](STORY_BIBLE.md) | [Related checks](../qa/rules/pilgrimage.test.cjs) |

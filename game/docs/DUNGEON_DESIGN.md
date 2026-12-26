@@ -81,9 +81,11 @@ Author expanded plans after the base [floor register](../src/dungeon_diagonal_pl
 
 Bilge Vaults Floor 1 allows ordinary monster fights and protects travelers against human attack and theft. Criminal visits to deeper floors share capacity across the dungeon and a cooldown after departure.
 
-The [planned Red Widow conversation](plans/2026-12-26-murderer-conversations.md) stages a visible, nonsolid level 70 visitor in the sanctuary. An open route lets her approach on foot. When the route is blocked she appears within speaking distance. The normal portrait sheet keeps the visitor in view while the player reads. Closing the sheet leaves her available to talk. Finishing or skipping saves the introduction and sends her toward the stairs. Floor 2’s warning has its own receipt.
+The [Red Widow conversation](plans/2026-12-26-murderer-conversations.md) stages a visible, nonsolid level 70 visitor in the sanctuary. An open route lets her approach on foot. When the route is blocked she appears within speaking distance. The normal portrait sheet keeps the visitor in view while the player reads. Closing the sheet leaves her available to talk. Finishing or skipping saves the introduction and sends her toward the stairs. Floor 2’s warning has its own receipt.
 
 ## Decision log
+
+- 2026-12-26 · Show the visitor even when the stairs are blocked. Check the same speaker and run when closing the introduction and preserve the separate descent warning.
 
 - 2026-12-25. Keep the first Bilge floor safe from human hostility and limit hostile visitors elsewhere.
 
