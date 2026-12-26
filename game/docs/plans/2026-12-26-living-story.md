@@ -11,7 +11,7 @@
 - [x] Trace Boost from an untrained world through eligibility, real input, selected action, query and result. Explain unavailability and preserve progression, costs, assistance and balance.
 - [x] Check actual visible changes at 390 × 720, desktop and relevant landscape sizes, including WebKit. Check departure, cancellation, reload, first-time and bypass routes using disposable characters. Prove that the failure cases detect a stationary scene, absent visitor, mismatched portrait or unusable control. Keep existing checks and required art baselines.
 - [x] Verify the entire cumulative change against the public revision, update all affected guides and the rolling review, and collect exact package, hosted, offline and recovery evidence. Coordinate the ongoing playtest across cutover.
-- [ ] After verified delivery and release documentation, retire eligible managed source copies and review the remaining workspace independently before removing obsolete material. Preserve required evidence, recovery, all active and unique files, original art and personal data.
+- [x] Complete the [workspace review](2026-12-26-current-workspace.md#verified-closure) after delivery and documentation. Retain branches, recovery records, active work, original art and personal data.
 
 ## Evidence
 
