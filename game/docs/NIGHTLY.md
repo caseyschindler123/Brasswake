@@ -29,6 +29,8 @@ Use [automatic worktree retirement](05_CODING_WORKFLOW.md#automatic-worktree-ret
 
 ## Decision log
 
+- 2026-12-25. Planned worker safeguard. Keep temporary recordings under the worker's scratch directory. The worker checks its output directory during a run and before completion. It rejects unexpected files, directories and changes to screenshot sizes. Investigate the writer if this check fails. Preserve required diagnostics separately before the next cleanup. Historical evidence remains outside the collector.
+
 - 2026-12-26. The [hosted restore check](https://github.com/caseyschindler123/Brasswake/actions/runs/51867612301/job/160357484678) interrupted an image download when it reloaded the character list. An image cancellation can also fail the service worker’s request. Before that deliberate reload, wait for both sets of art requests to finish and for half a second without new art activity. Keep the network failure checks, exact backup comparison, reload assertions and existing time limit.
 
 - 2026-12-25. Before the warrant and shakedown checks reload a resolved fight, require the sound queue and active effects downloads to empty within 12 seconds. [Phone Chromium](https://github.com/caseyschindler123/Brasswake/actions/runs/51856350240/job/160320871355) reported a canceled hit sound even though the answer sound had finished. Keep the specific answer download, payment deadline and network failure checks.

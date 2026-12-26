@@ -74,7 +74,19 @@ function lease(base=cache,quota=limits) {
   const scratch=path.join(dir,'scratch');
   fs.mkdirSync(dir,{mode:0o700});
   fs.mkdirSync(scratch);
+  const images=new Map();
+  function checkOutputs(){
+    inspect(dir);
+    inspect(scratch);
+    for(const name of fs.readdirSync(dir)){
+      if(name==='scratch')continue;
+      const file=fs.lstatSync(path.join(dir,name));
+      assert(file.isFile() && file.nlink===1 && images.get(name)===file.size,
+        'Unexpected retained output. Keep recordings and temporary files in worker scratch.');
+    }
+  }
   const guard=()=>{
+    checkOutputs();
     const disk=fs.statfsSync(dir);
     assert(disk.bavail*disk.bsize>=quota.free,'Low disk space. Stop browser work to preserve player data.');
     assert(bytes(scratch)<=quota.scratch,'Browser scratch budget exceeded');
@@ -88,12 +100,15 @@ function lease(base=cache,quota=limits) {
     save(name,buffer){
       assert(/^[\w-]+\.png$/.test(name));
       if(written+buffer.length>8*MiB)throw Error('Screenshot budget exceeded');
-      fs.writeFileSync(path.join(dir,name),buffer,{flag:'wx'});written+=buffer.length;
+      assert(Buffer.isBuffer(buffer),'Expected screenshot bytes');
+      fs.writeFileSync(path.join(dir,name),buffer,{flag:'wx'});
+      images.set(name,buffer.length);
+      written+=buffer.length;
     },
     finish(report,keep=false) {
-      inspect(dir);
+      checkOutputs();
       fs.rmSync(scratch,{recursive:true,force:true,maxRetries:4,retryDelay:250});
-      if(!keep)for(const file of fs.readdirSync(dir))if(file.endsWith('.png'))fs.unlinkSync(path.join(dir,file));
+      if(!keep)for(const file of images.keys())fs.unlinkSync(path.join(dir,file));
       const output=JSON.stringify(report);
       assert(Buffer.byteLength(output)<=MiB,'Evidence summary over 1 MiB');
       fs.writeFileSync(path.join(dir,'complete.json'),output,{flag:'wx'});
