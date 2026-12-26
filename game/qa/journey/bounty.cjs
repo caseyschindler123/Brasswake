@@ -263,6 +263,7 @@ async function bilgeSanctuary(ctx){
   const introduction=conversation.filter({hasText:'The Red Widow'});
   const plate=page.locator('.npc-nameplate[data-standing="murderer"]').filter({hasText:'The Red Widow'});
   const passage=introduction.getByRole('button',{name:'Conversation text'});
+  const heading=introduction.getByRole('heading',{name:'The Red Widow',exact:true});
   const receipt=()=>page.evaluate(key=>!!JSON.parse(localStorage.getItem(key)).worlds[0].slots[0].metRedWidow,key);
   const read=async (control,text)=>{
     await page.waitForFunction(({node,text})=>node.textContent.includes(text),
@@ -281,7 +282,8 @@ async function bilgeSanctuary(ctx){
   await inFrame();
   assert.equal(await plate.locator('.creature-circle').textContent(),'VIII');
   assert.match(await plate.locator('.human-level').textContent(),/70/);
-  await read(passage,'Five innocent lives');
+  await read(passage,'Five innocent lives earn you one.');
+  assert.equal(await heading.evaluate(title=>title.scrollWidth<=title.clientWidth+1),true);
   assert.doesNotMatch(await introduction.innerText(),/creatures can still hurt you/i);
   await checkpoint(ctx,'bilge-widow-arrival');
   await use(button('Close'));
@@ -306,6 +308,7 @@ async function bilgeSanctuary(ctx){
   await read(passage,'deeper floors.');
   assert.match(await passage.innerText(),/creatures can still hurt you.*level ten/i);
   await inFrame();
+  assert.equal(await heading.evaluate(title=>title.scrollWidth<=title.clientWidth+1),true);
   await use(button('Continue'));
   await read(passage,'more interesting conversation.');
   await page.evaluate(key=>{

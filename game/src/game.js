@@ -18584,7 +18584,7 @@
       turnId: visit.id + ':' + speech.turn,
       paced: true, read: speech.read,
       finishToken: speech.done && !replies.length ? visit.id : undefined, replies,
-      earlyReply:speech.bilge?.floor===0 ? {id:visit.id+':skip',label:'Skip introduction'} : undefined };
+      earlyReply:speech.bilge?.floor===0 ? {id:visit.id+':skip',label:'Skip',accessibleLabel:'Skip introduction'} : undefined };
   }
 
   function openPlaceSpeech(speech, note, ordinaryContact = false) {

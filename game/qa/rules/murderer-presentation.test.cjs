@@ -72,7 +72,7 @@ test('a framed introduction uses the standard portrait sheet, passage and skip c
   const page=Dialogue.create({bind:(_owner,pages)=>pages}).find(page=>page.id==='town.rivals');
   const live={speaker:{name:'The Red Widow',portrait:'speaker-scene'},
     passages:['First line','Second line'],passage:0,turnId:'place-1:0',paced:true,
-    surface:'conversation',earlyReply:{id:'place-1:skip',label:'Skip introduction'}};
+    surface:'conversation',earlyReply:{id:'place-1:skip',label:'Skip',accessibleLabel:'Skip introduction'}};
   const view=page.project(live,{});
   assert.equal(view.layout,'sheet');
   assert.equal(view.surface,'conversation');
@@ -80,6 +80,8 @@ test('a framed introduction uses the standard portrait sheet, passage and skip c
   assert.equal(view.summary,'First line');
   assert.deepEqual(view.dock.actions.map(action=>[action.id,action.targetId]),
     [['reply','place-1:skip'],['continue','place-1:0']]);
+  assert.equal(view.dock.actions[0].label,'Skip');
+  assert.equal(view.dock.actions[0].accessibleLabel,'Skip introduction');
   assert.equal(page.project({...live,surface:undefined,earlyReply:undefined},{}).surface,undefined);
 });
 

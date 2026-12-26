@@ -140,7 +140,7 @@ const MenuDialogue = (() => {
             passageControl: true, label: '↶', accessibleLabel: 'Previous passage' }] : [];
           const notes = [live.note];
           if (live.earlyReply) actions.push({id:'reply',targetId:live.earlyReply.id,
-            label:live.earlyReply.label,passageControl:true});
+            label:live.earlyReply.label,accessibleLabel:live.earlyReply.accessibleLabel,passageControl:true});
           if (passage < lines.length - 1) actions.push({ id: 'continue', targetId: live.turnId });
           else if (!live.paced || live.read) {
             for (const option of live.replies ?? []) {
