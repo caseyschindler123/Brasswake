@@ -57,13 +57,13 @@ const PilgrimageCampaignText = (() => {
     117: [["Tamsin","Pull it tight and wrap it around that metal fitting on the rail. It’s called a cleat."]],
     118: [["Narration","As the ship rolls, the rope slips loose."]],
     119: [["You","I thought I had it."]],
-    120: [["Tamsin","It’s harder than it looks. Here, hold this end. I’m going to use SQL. Have you used it before?"]],
+    120: [["Tamsin","It’s harder than it looks. Here, hold this end. Have you ever used SQL?"]],
     121: [["You","I’ve never heard of it. What is it?"]],
-    122: [["Tamsin","It’s a language we use to get information from records. It can also help you do things you wouldn’t normally be strong enough to do. Hold on to the rope while I show you."]],
+    122: [["Tamsin","It’s a magical language. I use it to pull ropes tight when I can’t do it on my own. Hold on and I’ll show you."]],
     123: [["You","The rope went tight before you even pulled. How did you do that?"]],
-    125: [["Tamsin","You ran the query, and I could tighten the rope with hardly any effort."]],
+    125: [["Tamsin","You ran the query. All I had to do was tie the knot."]],
     127: [["You","What do those orders have to do with the rope?"]],
-    128: [["Tamsin","Honestly, I don’t know. I know how to use SQL, but I’ve never understood why it works."]],
+    128: [["Tamsin","Nothing. The orders are just for practice. Nobody knows why SQL works. I use it every day and it still surprises me."]],
     129: [["You","Can everyone here do that?"]],
     130: [["Tamsin","Most people know enough to help with their work. Sailors use it, cooks use it, farmers use it. Some people spend their whole lives studying it."]],
     131: [["You","Where can I learn more?"]],
@@ -78,10 +78,10 @@ const PilgrimageCampaignText = (() => {
     153: [["You","Yes. Could you come with me?"]],
     154: [["Tamsin","I can walk you to the corner. Then I’d better get back and help unload the ship."]],
     158: [["Odalys Brine","Hello. You must be [Name]. I’m Odalys. Tamsin told me you tried SQL on the ship. How did you get on?"]],
-    160: [["You","I got a list of order numbers. Then somehow that helped us tighten a rope. I’d like to know how that happened."]],
-    164: [["Odalys Brine","Hello, I’m Odalys. I teach SQL here at the monastery. It’s a language we use to work with information. We also use it to help us lift heavy objects or hit harder in a fight."]],
+    160: [["You","I ran a query and the rope went tight in my hands. How did that happen?"]],
+    164: [["Odalys Brine","Hello, I’m Odalys. I teach SQL here at the monastery. It’s a magical language. You can use it to lift something heavy or hit harder in a fight."]],
     166: [["You","How does that work?"]],
-    170: [["Odalys Brine","I’ll show you. Stand beside me so you can see what I do."]],
+    170: [["Odalys Brine","Nobody knows why it works. You can learn to control it, though. Come stand beside me and watch the dummy."]],
     178: [["Odalys Brine","You got all four dates right. Now give the dummy a push."]],
     179: [["Narration","The dummy rocks a little. Before you can try again, your hand starts moving on its own. You’re writing a much longer query. You don’t recognize most of it."]],
     180: [["Odalys Brine","[Name]? What are you doing?"]],
@@ -136,11 +136,11 @@ const PilgrimageCampaignText = (() => {
     283: [["You","Please leave my name out of it."]],
     284: [["Odalys Brine","Of course. I’ll ask about the query and the passage. Your name stays between us."]],
     285: [["You","Can you teach me how to stop it from happening again?"]],
-    286: [["Hesper Coyle","We can help you learn how the query works. We group the lessons by difficulty. Each level is called a Circle. You can start here and study with other teachers as you travel."]],
+    286: [["Hesper Coyle","We can teach you to control how hard you push. We’ll go through that query a bit at a time. Each level of difficulty is called a Circle. You can start here and keep learning as you travel."]],
     288: [["You","I want to understand the whole query. I don’t want to lose control like that again."]],
     290: [["Odalys Brine","Then we’ll write down as much as we can remember. Take a copy with you and ask the other teachers about anything you don’t understand."]],
     291: [["Narration","Odalys puts a small block of straw on the floor."]],
-    292: [["Odalys Brine","Let’s try the same query you used to get the dates. Tip the block over, then stop it when it’s about halfway down."]],
+    292: [["Odalys Brine","Try the same query again, the one with order_date. Tip the block over, then stop it when it’s about halfway down."]],
     294: [["You","I did it. I could feel the block starting to fall."]],
     296: [["Odalys Brine","Good. Now take your fingers away."]],
     298: [["Narration","The block stays where you stopped it."]],
@@ -279,7 +279,7 @@ const PilgrimageCampaignText = (() => {
     673: [["Sorrel Ashby","Mum packed two cakes. Would you like one?"]],
     681: [["Oswin Gale","Welcome to Aldermoot. I’m Oswin. People get pretty quiet in here when they’re working. You can always come over and ask me a question."]],
     683: [["You","What do you teach here?"]],
-    685: [["Oswin Gale","At this Circle we learn how to change records with SQL. I’ll give you a practice copy so you can try it safely."]],
+    685: [["Oswin Gale","Here you’ll learn to add, change and remove rows. I’ll give you a fresh practice table each time."]],
     689: [["Oswin Gale","You’ll need all seven marks to compete at the coliseum. You can study here whenever you like."]],
     693: [["Oswin Gale","Signe wrote to me about the last two columns in that book. I used to think the author left one empty for a student to finish the query. Now I think she was waiting for someone in particular."]],
     695: [["You","Who was she waiting for?"]],
@@ -326,7 +326,7 @@ const PilgrimageCampaignText = (() => {
     810: [["You","You’d have thrown it to me no matter how I got there."]],
     812: [["Tamsin","Of course I would. I’ve been worried you’d think I only helped because of what I said when I tied that knot. I saw you struggling in the water and I wanted to get you out."]],
     818: [["You","Before we look at the ship, could you go over what you found?"]],
-    820: [["Odalys Brine","When Tamsin tied the knot, she asked for help reaching anyone in trouble. There was an old query in the wood under that ring. It followed the connections between everyone who’d helped the Marigold, all the way back to your shore. Hesper recognized the words, but it took what happened in the practice room for her to understand them."]],
+    820: [["Odalys Brine","When Tamsin tied the knot, she asked for help reaching anyone in trouble. There was an old SQL query in the wood under that ring. We think it followed the connections between everyone who’d helped the Marigold, all the way back to your shore. Hesper recognized the words, but it took what happened in the practice room for her to understand them."]],
     822: [["Tamsin","Everyone on watch felt the front of the ship dip. That’s when I saw you in the water and threw you the rope."]],
     826: [["Odalys Brine","Hesper wrote down what she saw in the practice room. You started with a simple query, then followed one connection after another. We think some of the force that brought you here was still with you when you went ashore. It came out when you hit the dummy."]],
     828: [["You","I used to think I’d have to do it again to understand what happened."]],
@@ -336,7 +336,7 @@ const PilgrimageCampaignText = (() => {
     839: [["Odalys Brine","Why does the result include the loose piece?"]],
     841: [["You","The query keeps every row from the first list, even if it doesn’t match anything on the second list."]],
     843: [["Tamsin","I didn’t know your name that night. I couldn’t have asked for you."]],
-    845: [["You","You didn’t have to. It could find me even though my name wasn’t on the list."]],
+    845: [["You","You didn’t have to. It could still reach me even though my name wasn’t on the list."]],
     851: [["Ness Corrigan","A shipwright and a diver helped me find what’s holding the bow together. It’s the timber under the ring, the one with all the names carved into it. The repairs we’ve made so far all depend on that piece of wood."]],
     853: [["You","Will the ship be safe if we leave it alone?"]],
     855: [["Ness Corrigan","We’ve braced the timber. It’ll hold for the usual trips along the coast as long as the crew uses an ordinary cleat for the night watch."]],
@@ -420,22 +420,22 @@ const PilgrimageCampaignText = (() => {
     1096: [["Sorrel Ashby","Have you got time for a practice fight? We could go for a walk first. I’d like to hear how you’re doing."]],
   };
   const lessons = {
-    16: [["Tamsin","These are copies of four orders. See the first column? It’s called order_id. That’s where we keep the order numbers. What’s the first one?"]],
+    16: [["Tamsin","We’ll use these four orders for practice. See the first column, order_id? That’s the order number. What’s the first one?"]],
     18: [["You","101."]],
-    20: [["Tamsin","Right. Now suppose I want all four order numbers. Here’s what I’d write."]],
-    24: [["Tamsin","That’s a query. SELECT tells it what information I want, and FROM tells it where to look. I want the order_id column from the orders table. Keep hold of the rope and try it."]],
+    20: [["Tamsin","Right. Here’s how to get all four numbers."]],
+    24: [["Tamsin","That’s a query, an instruction written in SQL. SELECT order_id picks the order number column. FROM orders tells us which table to use. Hold on tight and try it."]],
     26: [["Try it","Show all the order numbers in the orders table. Enter your query and tap Run query."]],
     28: [["If the heading is missing","Check the heading above 101. The column is called order_id, including the underscore."]],
     30: [["If the same constant was returned four times","You got the same number four times. Use the column name order_id after SELECT to get each order’s own number."]],
     32: [["If only one number was returned","You got one number. We need all four. Select order_id from the orders table without limiting the rows."]],
-    38: [["Odalys, if new to this","A query is a question you write in SQL. Put the column you want after SELECT and the table name after FROM."]],
-    40: [["Odalys","This table is called orders. Each row represents one order. Each column tells you something about it. For example, customer 8 placed order 101 on February 8. The total was 125."]],
+    38: [["Odalys, if new to this","A query is an instruction you write in SQL. Put the column name after SELECT and the table name after FROM."]],
+    40: [["Odalys","We’ll use a practice table called orders. Each row represents one order. Each column tells you something about it. For example, customer 8 placed order 101 on February 8. The total was 125."]],
     44: [["Odalys","Which order had the highest total? Choose its order number."]],
     46: [["If correct","That’s right. Order 104 had a total of 850."]],
     48: [["Otherwise","Find the largest number in the order_total column. Then look for the order number in the same row."]],
     50: [["Odalys","Watch what happens when I push the dummy with two fingers. It barely moves."]],
-    54: [["Odalys","Now I’ll get the four order numbers and try again with the same two fingers."]],
-    58: [["Odalys","This time I’d like you to get the date of every order. Which column would you use?"]],
+    54: [["Odalys","Now I’ll run this query and push again with the same two fingers. Watch how far the dummy turns."]],
+    58: [["Odalys","Your turn. Change the query so it gives you the date of each order. Which column would you use?"]],
     60: [["Right","That’s right. You want order_date. We’re using the same table, so you only need to change what comes after SELECT."]],
     62: [["Wrong","Look for the column that contains a year, a month and a day."]],
     64: [["Independent prompt","Show the date of every order in the orders table."],["Odalys","Check the spelling of the column and table names. You can edit your query and try again."],["","Select just the order_date column from orders. You should get four dates."]],
@@ -454,38 +454,38 @@ const PilgrimageCampaignText = (() => {
     130: [["Bag","Here’s your new weapon. Select [weapon] in your Bag and choose Equip. You can sell your old weapon at the stall if you like."]],
     132: [["Reid Wagner","Hi! I’m Reid. Tamsin said you might stop by. I’d love to show you what we do at the nursery. What would you like to try first?"],["After one","Come back anytime! There’s plenty more I can show you. You’ll find Tamsin down by the water."]],
     134: [["Tamsin","You can practise in the cellar under the harbour. If you’d rather fight another person, try the ring."]],
-    144: [["Davy Pruitt","The carts arrive in no particular order. Before I give the list to the foreman, I use ORDER BY to sort it by order number."]],
-    146: [["Ines Marlowe","I only have time to check the two largest orders. DESC puts the highest totals first, and LIMIT 2 gives me just the first two rows."]],
-    148: [["Bo Kettering","Customer 8 placed two orders. I only want to send one invitation per customer, so I use DISTINCT to get each customer number once."]],
+    144: [["Davy Pruitt","Look at the order numbers in the practice table. They start with 101, then jump to 104. ORDER BY order_id puts them in order from 101 to 104."]],
+    146: [["Ines Marlowe","I like to check the first two rows. DESC puts the highest totals first. LIMIT 2 gives us just those two rows, 850 and 320."]],
+    148: [["Bo Kettering","See how customer 8 appears twice? When you select just customer_id, DISTINCT gives you each customer number once."]],
     150: [["Try","Find the two smallest order numbers and list the smaller one first."],["Retry","Use ORDER BY to sort the order numbers before you use LIMIT to take the first two."],["Return","Would you like to practise sorting orders?"]],
-    154: [["Fen Abbot","We send large orders on a separate boat. I use WHERE to find orders that meet my conditions. AND means both conditions must be true. With OR, either one is enough."]],
-    156: [["Lew Cattail","I’m delivering to customers 7 and 9. I use IN to check a list of customer numbers and BETWEEN to check a range of totals. The range includes both 75 and 850."]],
-    158: [["Tad Mossop","I know the order was placed between February 10 and 19. I use LIKE to match a pattern. The percent sign (%) can stand for any number of characters. Here it matches the last digit of the date. I use IS NULL to check for missing dates."]],
+    154: [["Fen Abbot","In this practice table, look for customer 8’s orders over 300. WHERE filters the rows. AND means both conditions have to be true. With OR, either one is enough."]],
+    156: [["Lew Cattail","IN (7, 9) matches either customer number. BETWEEN 75 AND 850 includes both ends of the range. Look at the totals for orders 103 and 104."]],
+    158: [["Tad Mossop","LIKE matches a pattern. In 2026-02-1%, the percent sign can stand for any number of characters. Here it matches the last digit of the date. IS NULL also lets us check for a missing date."]],
     160: [["Try","Which orders did customer 8 place for less than 200? Show just the order numbers."],["Retry","Check the customer number and the order total together. Use AND so both conditions apply to each order."],["Return","Which orders do you need to find?"]],
-    164: [["Clara Penn","I need to check our sales. COUNT(*) counts the orders, SUM adds up the totals and AVG gives me the average order total."]],
-    166: [["Ambrose Tull","I’m preparing one bill per customer. With GROUP BY customer_id, I can use SUM to get a separate total for each person."]],
-    168: [["Polly Fairweather","I want to know which customers ordered more than once. After I group the orders by customer, HAVING lets me keep only the groups with more than one order."]],
+    164: [["Clara Penn","Try these three together on the practice table. COUNT(*) counts all four rows. SUM adds the totals to get 1,370. AVG gives you the average, 342.5."]],
+    166: [["Ambrose Tull","GROUP BY customer_id puts both of customer 8’s orders in one group. SUM adds 125 and 320 to give you 445 for that customer."]],
+    168: [["Polly Fairweather","Look at the groups now. HAVING COUNT(*) > 1 keeps only the ones with more than one order. That leaves customer 8."]],
     170: [["Try","Show each customer number and how many orders that customer placed. Sort by customer number, lowest first."],["Retry","If you got a single count of four, you counted all the orders together. Group them by customer number first."],["Return","Would you like to work out another total?"]],
-    176: [["Hob Wheatley","I need to know where we put each order on the boat. JOIN matches rows from the orders and boarding tables by order number. I use AS to give the tables shorter names, o and b."]],
-    178: [["Rosa Benn","I need a list of every order. A LEFT JOIN keeps all the orders, even if we haven’t assigned a berth yet. You’ll see NULL for the missing berth."]],
-    180: [["Jory Long","I want to find pairs of orders from the same customer. I join the orders table to itself using two names, a and b. I put the lower order number first so I only get each pair once."]],
+    176: [["Hob Wheatley","These practice tables both have an order_id column. JOIN matches rows with the same order number. AS lets me call the tables o and b for short."]],
+    178: [["Rosa Benn","Watch what happens to order 102. It has no match in boarding. A LEFT JOIN keeps it in the result and shows NULL in the berth column."]],
+    180: [["Jory Long","You can JOIN a table to itself. I’ve called the two copies a and b. The customer numbers have to match. I put the smaller order number first so we get the pair 101 and 102 just once."]],
     182: [["Try","Find the orders missing from the boarding table and show their order numbers."],["Retry","Start with a LEFT JOIN so you keep all the orders. Then look for rows where the order number from the boarding table is NULL."],["Return","Which two tables do you want to join?"]],
-    186: [["Cass Ferrow","In this example, I send two people to carry orders over 320. I use CASE to choose the label. In the second example, COALESCE returns the first value that isn’t NULL, so a missing berth shows up as ‘Waiting’."]],
-    188: [["Dunstan Cole","I can only fit three letters on a tag. substr(berth, 1, 3) gives me the first three letters of the berth. In the second example, ROUND gives me the average order total to one decimal place."]],
-    190: [["Kit Spindle","We deliver the day after an order comes in. I use date with '+1 day' to get the delivery date, even at the end of a month."]],
-    192: [["Try","Show each order number and label it ‘Pair’ if the total is 320 or more, or ‘One’ if it’s less. Sort by order number, lowest first."],["Retry","For this task, an order of exactly 320 needs two people too. Use >= to include it."],["Return","Would you like to practise making labels?"]],
-    196: [["Lorne Vey","We need a list of orders that cost more than average. I use a query inside another query, called a subquery. The inner query finds the average. The outer one compares each order total with it."]],
-    198: [["Silla Grey","To find out which orders are on the boat, I check for each order number in the boarding table. EXISTS is true if the subquery finds at least one match."]],
-    200: [["Ash Mott","I like to name each step of a long query. Here I use WITH to give the first result a name, sizes. I can use sizes like a table for the rest of the query."]],
+    186: [["Cass Ferrow","In this practice example, CASE gives totals over 320 the label ‘Pair’. The rest get ‘One’. In the second example, COALESCE uses the first value that isn’t NULL. A missing berth shows up as ‘Waiting’."]],
+    188: [["Dunstan Cole","Try substr(berth, 1, 3) on ‘Stern’. You’ll get ‘Ste’, the first three letters. In the next example, ROUND gives the average to one decimal place."]],
+    190: [["Kit Spindle","Try date(order_date, '+1 day') on February 8. You’ll get February 9. It works on the last day of the month too."]],
+    192: [["Try","Show each order number and label it ‘Pair’ if the total is 320 or more, or ‘One’ if it’s less. Sort by order number, lowest first."],["Retry","For this exercise, the label for 320 is ‘Pair’ too. Use >= to include it."],["Return","Would you like to practise making labels?"]],
+    196: [["Lorne Vey","Let’s try a query inside another query. It’s called a subquery. The inner query uses AVG to find the average total in our practice table. The outer one keeps orders above that average."]],
+    198: [["Silla Grey","EXISTS is true if the subquery returns at least one row. Try order 102. There’s no matching row in boarding, so 102 drops out."]],
+    200: [["Ash Mott","I like to name each step of a long query. WITH lets me call the first result sizes. I can use sizes like a table in the rest of the query."]],
     202: [["Try","Use WITH to calculate the average order total. Find the orders below that average and list their order numbers from lowest to highest."],["Retry","The average is 342.5. In your WHERE condition, compare each order total with the average from the table you named."],["Return","Would you like to work through a longer query together?"]],
-    206: [["Britta Lund","I want to rank the orders by total. OVER lets me compare the rows and still show each order. If two orders tie for first, RANK gives the next one third place and DENSE_RANK gives it second. ROW_NUMBER gives every order a different number."]],
-    208: [["Ivo Strand","I need to see each customer’s total beside every order they placed. PARTITION BY customer_id tells SUM to add up each customer’s orders separately."]],
-    210: [["Tilde Rask","I want to compare each order with the previous one. LAG gives me the total from the row before it when I sort by order number. The first row has no previous order, so it gets NULL."]],
+    206: [["Britta Lund","Let’s rank the practice orders. ORDER BY inside OVER puts the highest total first for RANK. If two rows tie for first, RANK puts the next row third. DENSE_RANK puts it second. ROW_NUMBER gives each row a different number."]],
+    208: [["Ivo Strand","PARTITION BY customer_id tells SUM to add each customer’s totals separately. Both rows for customer 8 stay in the result. Each shows 445."]],
+    210: [["Tilde Rask","After we sort by order number, LAG gives us the previous row’s total. Order 102 comes after 101, so it shows 125. The first row has no previous row, so it gets NULL."]],
     212: [["Try","List the order numbers from lowest to highest. Beside each one, show the running total of all orders up to and including that order."],["Show me","Inside OVER, sort by order number. ROWS UNBOUNDED PRECEDING includes every row from the first through the current one. The final ORDER BY sorts the results you see."],["Retry","If every row shows 1370, you’ve added all four orders each time. Check that you have ORDER BY order_id inside OVER."],["Return","Which orders would you like to compare?"]],
-    216: [["Bryn Okoro","We’ll use a fresh practice copy each time. You can try a change here without affecting the original records."]],
+    216: [["Bryn Okoro","Here’s a fresh practice table. You can change any row in it. When you start the exercise again, you’ll get the original rows back."]],
     218: [["Edmund Sallow","Use INSERT to add a row, UPDATE to change it and DELETE to remove it. Check your WHERE condition before you run UPDATE or DELETE. If you leave it out, you’ll affect every row."]],
-    226: [["Lavinia Stroud","Let’s make a list of seats and guests. We use CREATE TABLE to name the table and its columns. We’ll use INTEGER for seat numbers and TEXT for names."]],
-    228: [["Percy Nib","I use BEGIN to start a transaction. I can then undo the changes with ROLLBACK. In the last example, UNION combines the order numbers from two lists and removes duplicates."]],
+    226: [["Lavinia Stroud","Let’s make a practice table called seats. CREATE TABLE lets you name the table and its columns. Use INTEGER for the seat number and TEXT for the guest’s name."]],
+    228: [["Percy Nib","BEGIN starts a transaction. Here we delete a row, then undo the change with ROLLBACK. The count goes from two back to three. In the last example, UNION combines two sets of order numbers and removes duplicates."]],
     239: [["Try","In the practice copy of the boarding table, change the berth for order 101 to ‘Stern’. Leave every other order where it is."],["Retry","The practice copy has been reset. Two orders are in ‘Bow’, so use WHERE to select order 101 by number."],["Return","Would you like another practice copy?"]],
     243: [["Teacher, if new","Take your time. We can finish this when you get back."],["Return after an interruption","Would you like to continue with [concept]?"]],
   };
@@ -495,12 +495,12 @@ const PilgrimageCampaignText = (() => {
     13: [["Odalys, named letters","Yes. I told the masters what we saw and asked the others to welcome you as one of my students. Some people heard the noise from the street, so you might get a few questions."]],
     15: [["Odalys, unsigned letters","I asked the other teachers about the query and left your name out of it. Some people heard the noise from the street, but I haven’t told them what happened."]],
     19: [["You","I’ve seen people use SQL to load a cart. When you use it here, you take your shoes off. Is it part of your religion?"]],
-    21: [["Brother Iven","For me it is. Let me show you what I mean. I’ve mixed water from these two bowls. Does it feel warm to you?"]],
+    21: [["Brother Iven","For me it is. I poured a little water from each bowl into this cup and used SQL to warm it. Does it feel warm to you?"]],
     23: [["You","A little."]],
-    25: [["Iven","I can use SQL to describe how much water I poured and how warm it was. I believe the world was made using that same language. Studying it is a way for me to understand how that happened."]],
-    27: [["You","Do you have to believe that to study here?"],["Iven","No. My sister thinks people invented SQL to describe things they’d seen. She teaches the morning class."]],
+    25: [["Iven","I can warm the water a little or bring it to a boil. I don’t know why it works. I believe the world was made with SQL. My sister thinks people invented it."]],
+    27: [["You","Do you have to believe that to study here?"],["Iven","No. My sister teaches the morning class. You’re welcome to study with either of us."]],
     28: [["You","Who do you think created the world?"],["Iven","I don’t know. Even here at the monastery, people have different ideas about that."]],
-    29: [["You","Do you use those bowls in your lessons?"],["Iven","Yes. I use them when we’re learning about measurements. The cup is for washing ink out of brushes."]],
+    29: [["You","Do you use those bowls in your lessons?"],["Iven","Yes. We practise warming one bowl of water and leaving the other one cold. The cup is for washing ink out of brushes."]],
     33: [["Iven","We leave the water in that old bell for the animals. There’s one drinking from it now. Some have started bringing their young here too."]],
     35: [["You","What’s growing under the bell?"]],
     37: [["Iven","Three kinds of mushrooms. We keep a record of each one. I also write down the dreams people remember after they’ve stayed here overnight for the vigil."]],
@@ -531,7 +531,7 @@ const PilgrimageCampaignText = (() => {
     24: [["Player","Is there somewhere I can sit?"]],
     26: [["Pim Underhill","Sure, there’s room beside me. Just watch your coat. It can get caught under the short leg of the bench."]],
     28: [["Player","What are you studying, Brother Iven?"]],
-    30: [["Brother Iven","I’m trying to work out why my query returned these three rows. I used to rush through the exercises, and I missed a lot that way."]],
+    30: [["Brother Iven","I’m practising with a query that gives me three rows. I’m trying to work out why it kept those three. I used to rush through this part."]],
     34: [["Brother Iven","Odalys asked me to save you a place to study in private. You can use the bench by the wall."]],
     36: [["Player","Did she tell you what happened?"]],
     38: [["Brother Iven","She told me how to set up the room safely. You can tell me the rest if you want to. I put up a screen for you, but I can take it down if you’d like more light."]],
@@ -646,12 +646,12 @@ const PilgrimageCampaignText = (() => {
     427: [["Brother Mikel","I’m showing Corwin how I record river crossings. This wagon crossed in the morning and came back in the afternoon, so I wrote it down twice."]],
     429: [["Corwin Dale","I helped that driver on both trips, but I stayed on this side of the river. That’s why I’m on the crew list and you won’t see my name on the crossing list."]],
     431: [["Player","Why do you use those lists in your lessons?"]],
-    433: [["Brother Mikel","I used to have trouble teaching people how to combine two tables. It’s easier when they know the drivers and the crew. They can check their results by asking who helped with each wagon."]],
+    433: [["Brother Mikel","It’s easier to practise joining two tables when you know the people in them. We make copies of both lists for the lesson. Then you can tell if you’ve paired the right driver with each crew."]],
     435: [["Player","Do the drivers eat here too?"]],
     437: [["Corwin Dale","They’re welcome to. I usually save a plate for Bly because she’s out working through supper."]],
     441: [["Brother Mikel","I read Odalys’s letter. I’m happy to study with you here. If you want to talk about what she wrote, we can meet in private after supper."]],
     443: [["Player","I’d just like to study for now."]],
-    445: [["Brother Mikel","Of course. We’re checking the names on the crossing list. Try looking for mine."]],
+    445: [["Brother Mikel","Of course. We’re practising with a copy of the crossing list. See if you can find my name."]],
     453: [["Bly Hobb","Could you step back a bit? There’s a wagon coming through. Thanks. I’m Bly, the wagonmaster."]],
     455: [["Player","I’m just passing through."]],
     457: [["Bly Hobb","I’d take the bridge if I were you. The water’s deeper than it looks."]],
@@ -1092,7 +1092,7 @@ const PilgrimageCampaignText = (() => {
   [
     "Seventh",
     "Signe, sheltered bench",
-    "“The query could find someone the writer had never met. That’s how it found me. The ship’s safe for now. Odalys wants to meet me at the berth after Aldermoot.”"
+    "“The old query helped the crew reach me in the water. The woman who wrote it never even knew my name. The ship’s safe for now. Odalys wants to meet me at the berth after Aldermoot.”"
   ],
   [
     "Title",
@@ -1106,7 +1106,7 @@ const PilgrimageCampaignText = (() => {
   "463": "The marks under the ring show who helped get the Marigold ready for rescues. One stitch is missing. Gus Harrow has a rubbing of the marks in Four Fords.",
   "503": "The pull affected the whole front of the Marigold. Bram checked on the crew and everyone was safe. Gus sent the carpenter’s findings to Ness Corrigan in Cinderwick.",
   "545": "Ness thinks the old query was still working after the rescue. Tamsin remembers tying a rope to the ring when she started her watch. Aurel Dunn might recognize the words she used.",
-  "594": "The crew asks for help reaching anyone in trouble. Aurel thinks the old query followed the connections between people who helped the ship. It reached much farther than anyone expected. Signe Vale has an early copy.",
+  "594": "Aurel thinks the old query helped the crew reach me. It may have followed the connections between people who helped the ship. No one expected it to reach that far. Signe Vale has an early copy.",
   "642": "The oldest lesson lists people who helped each other all the way to the far shore. The writer left room for a stranger at the end. Odalys sent me news of the Marigold. I have all seven marks, so I can enter the championship at Aldermoot.",
   "772": "I won my third fight at Aldermoot and became champion. Tamsin’s waiting for me aboard the Marigold in Tallyport. Ness and Odalys will explain what we can do about the ring.",
   "998": "My name is still in the query that helps the harbor watch rescue people. The crew attached the Marigold’s bow timber to the quay. Tamsin’s on duty there. I can visit her at the shelter in Tallyport.",
@@ -1119,21 +1119,21 @@ const PilgrimageCampaignText = (() => {
     "teachers": [
       {
         "speaker": "Davy Pruitt",
-        "reason": "The carts arrive in no particular order. Before I give the list to the foreman, I use ORDER BY to sort it by order number.",
+        "reason": "Look at the order numbers in the practice table. They start with 101, then jump to 104. ORDER BY order_id puts them in order from 101 to 104.",
         "forms": [
           "SELECT order_id FROM orders ORDER BY order_id"
         ]
       },
       {
         "speaker": "Ines Marlowe",
-        "reason": "I only have time to check the two largest orders. DESC puts the highest totals first, and LIMIT 2 gives me just the first two rows.",
+        "reason": "I like to check the first two rows. DESC puts the highest totals first. LIMIT 2 gives us just those two rows, 850 and 320.",
         "forms": [
           "SELECT order_total FROM orders ORDER BY order_total DESC LIMIT 2"
         ]
       },
       {
         "speaker": "Bo Kettering",
-        "reason": "Customer 8 placed two orders. I only want to send one invitation per customer, so I use DISTINCT to get each customer number once.",
+        "reason": "See how customer 8 appears twice? When you select just customer_id, DISTINCT gives you each customer number once.",
         "forms": [
           "SELECT DISTINCT customer_id FROM orders"
         ]
@@ -1150,21 +1150,21 @@ const PilgrimageCampaignText = (() => {
     "teachers": [
       {
         "speaker": "Fen Abbot",
-        "reason": "We send large orders on a separate boat. I use WHERE to find orders that meet my conditions. AND means both conditions must be true. With OR, either one is enough.",
+        "reason": "In this practice table, look for customer 8’s orders over 300. WHERE filters the rows. AND means both conditions have to be true. With OR, either one is enough.",
         "forms": [
           "SELECT order_id FROM orders WHERE order_total > 300 AND customer_id = 8"
         ]
       },
       {
         "speaker": "Lew Cattail",
-        "reason": "I’m delivering to customers 7 and 9. I use IN to check a list of customer numbers and BETWEEN to check a range of totals. The range includes both 75 and 850.",
+        "reason": "IN (7, 9) matches either customer number. BETWEEN 75 AND 850 includes both ends of the range. Look at the totals for orders 103 and 104.",
         "forms": [
           "SELECT order_id FROM orders WHERE customer_id IN (7, 9) AND order_total BETWEEN 75 AND 850"
         ]
       },
       {
         "speaker": "Tad Mossop",
-        "reason": "I know the order was placed between February 10 and 19. I use LIKE to match a pattern. The percent sign (%) can stand for any number of characters. Here it matches the last digit of the date. I use IS NULL to check for missing dates.",
+        "reason": "LIKE matches a pattern. In 2026-02-1%, the percent sign can stand for any number of characters. Here it matches the last digit of the date. IS NULL also lets us check for a missing date.",
         "forms": [
           "SELECT order_id FROM orders WHERE order_date LIKE '2026-02-1%' OR order_date IS NULL"
         ]
@@ -1181,21 +1181,21 @@ const PilgrimageCampaignText = (() => {
     "teachers": [
       {
         "speaker": "Clara Penn",
-        "reason": "I need to check our sales. COUNT(*) counts the orders, SUM adds up the totals and AVG gives me the average order total.",
+        "reason": "Try these three together on the practice table. COUNT(*) counts all four rows. SUM adds the totals to get 1,370. AVG gives you the average, 342.5.",
         "forms": [
           "SELECT COUNT(*), SUM(order_total), AVG(order_total) FROM orders"
         ]
       },
       {
         "speaker": "Ambrose Tull",
-        "reason": "I’m preparing one bill per customer. With GROUP BY customer_id, I can use SUM to get a separate total for each person.",
+        "reason": "GROUP BY customer_id puts both of customer 8’s orders in one group. SUM adds 125 and 320 to give you 445 for that customer.",
         "forms": [
           "SELECT customer_id, SUM(order_total) FROM orders GROUP BY customer_id"
         ]
       },
       {
         "speaker": "Polly Fairweather",
-        "reason": "I want to know which customers ordered more than once. After I group the orders by customer, HAVING lets me keep only the groups with more than one order.",
+        "reason": "Look at the groups now. HAVING COUNT(*) > 1 keeps only the ones with more than one order. That leaves customer 8.",
         "forms": [
           "SELECT customer_id FROM orders GROUP BY customer_id HAVING COUNT(*) > 1"
         ]
@@ -1212,21 +1212,21 @@ const PilgrimageCampaignText = (() => {
     "teachers": [
       {
         "speaker": "Hob Wheatley",
-        "reason": "I need to know where we put each order on the boat. JOIN matches rows from the orders and boarding tables by order number. I use AS to give the tables shorter names, o and b.",
+        "reason": "These practice tables both have an order_id column. JOIN matches rows with the same order number. AS lets me call the tables o and b for short.",
         "forms": [
           "SELECT o.order_id, b.berth FROM orders AS o JOIN boarding AS b ON b.order_id = o.order_id"
         ]
       },
       {
         "speaker": "Rosa Benn",
-        "reason": "I need a list of every order. A LEFT JOIN keeps all the orders, even if we haven’t assigned a berth yet. You’ll see NULL for the missing berth.",
+        "reason": "Watch what happens to order 102. It has no match in boarding. A LEFT JOIN keeps it in the result and shows NULL in the berth column.",
         "forms": [
           "SELECT o.order_id, b.berth FROM orders AS o LEFT JOIN boarding AS b ON b.order_id = o.order_id"
         ]
       },
       {
         "speaker": "Jory Long",
-        "reason": "I want to find pairs of orders from the same customer. I join the orders table to itself using two names, a and b. I put the lower order number first so I only get each pair once.",
+        "reason": "You can JOIN a table to itself. I’ve called the two copies a and b. The customer numbers have to match. I put the smaller order number first so we get the pair 101 and 102 just once.",
         "forms": [
           "SELECT a.order_id, b.order_id FROM orders AS a JOIN orders AS b ON a.customer_id = b.customer_id AND a.order_id < b.order_id"
         ]
@@ -1243,7 +1243,7 @@ const PilgrimageCampaignText = (() => {
     "teachers": [
       {
         "speaker": "Cass Ferrow",
-        "reason": "In this example, I send two people to carry orders over 320. I use CASE to choose the label. In the second example, COALESCE returns the first value that isn’t NULL, so a missing berth shows up as ‘Waiting’.",
+        "reason": "In this practice example, CASE gives totals over 320 the label ‘Pair’. The rest get ‘One’. In the second example, COALESCE uses the first value that isn’t NULL. A missing berth shows up as ‘Waiting’.",
         "forms": [
           "SELECT order_id, CASE WHEN order_total > 320 THEN 'Pair' ELSE 'One' END FROM orders",
           "SELECT o.order_id, COALESCE(b.berth, 'Waiting') FROM orders AS o LEFT JOIN boarding AS b ON b.order_id = o.order_id ORDER BY o.order_id"
@@ -1251,7 +1251,7 @@ const PilgrimageCampaignText = (() => {
       },
       {
         "speaker": "Dunstan Cole",
-        "reason": "I can only fit three letters on a tag. substr(berth, 1, 3) gives me the first three letters of the berth. In the second example, ROUND gives me the average order total to one decimal place.",
+        "reason": "Try substr(berth, 1, 3) on ‘Stern’. You’ll get ‘Ste’, the first three letters. In the next example, ROUND gives the average to one decimal place.",
         "forms": [
           "SELECT substr(berth, 1, 3) FROM boarding",
           "SELECT ROUND(AVG(order_total), 1) FROM orders"
@@ -1259,14 +1259,14 @@ const PilgrimageCampaignText = (() => {
       },
       {
         "speaker": "Kit Spindle",
-        "reason": "We deliver the day after an order comes in. I use date with '+1 day' to get the delivery date, even at the end of a month.",
+        "reason": "Try date(order_date, '+1 day') on February 8. You’ll get February 9. It works on the last day of the month too.",
         "forms": [
           "SELECT order_id, date(order_date, '+1 day') FROM orders"
         ]
       }
     ],
     "prompt": "Show each order number and label it ‘Pair’ if the total is 320 or more, or ‘One’ if it’s less. Sort by order number, lowest first.",
-    "retry": "For this task, an order of exactly 320 needs two people too. Use >= to include it.",
+    "retry": "For this exercise, the label for 320 is ‘Pair’ too. Use >= to include it.",
     "repeat": "Would you like to practise making labels?",
     "example": "SELECT order_id, CASE WHEN order_total >= 320 THEN 'Pair' ELSE 'One' END FROM orders ORDER BY order_id"
   },
@@ -1276,21 +1276,21 @@ const PilgrimageCampaignText = (() => {
     "teachers": [
       {
         "speaker": "Lorne Vey",
-        "reason": "We need a list of orders that cost more than average. I use a query inside another query, called a subquery. The inner query finds the average. The outer one compares each order total with it.",
+        "reason": "Let’s try a query inside another query. It’s called a subquery. The inner query uses AVG to find the average total in our practice table. The outer one keeps orders above that average.",
         "forms": [
           "SELECT order_id FROM orders WHERE order_total > (SELECT AVG(order_total) FROM orders)"
         ]
       },
       {
         "speaker": "Silla Grey",
-        "reason": "To find out which orders are on the boat, I check for each order number in the boarding table. EXISTS is true if the subquery finds at least one match.",
+        "reason": "EXISTS is true if the subquery returns at least one row. Try order 102. There’s no matching row in boarding, so 102 drops out.",
         "forms": [
           "SELECT o.order_id FROM orders AS o WHERE EXISTS (SELECT 1 FROM boarding AS b WHERE b.order_id = o.order_id)"
         ]
       },
       {
         "speaker": "Ash Mott",
-        "reason": "I like to name each step of a long query. Here I use WITH to give the first result a name, sizes. I can use sizes like a table for the rest of the query.",
+        "reason": "I like to name each step of a long query. WITH lets me call the first result sizes. I can use sizes like a table in the rest of the query.",
         "forms": [
           "WITH sizes AS (SELECT AVG(order_total) AS mean FROM orders) SELECT mean FROM sizes"
         ]
@@ -1307,21 +1307,21 @@ const PilgrimageCampaignText = (() => {
     "teachers": [
       {
         "speaker": "Britta Lund",
-        "reason": "I want to rank the orders by total. OVER lets me compare the rows and still show each order. If two orders tie for first, RANK gives the next one third place and DENSE_RANK gives it second. ROW_NUMBER gives every order a different number.",
+        "reason": "Let’s rank the practice orders. ORDER BY inside OVER puts the highest total first for RANK. If two rows tie for first, RANK puts the next row third. DENSE_RANK puts it second. ROW_NUMBER gives each row a different number.",
         "forms": [
           "SELECT order_id, RANK() OVER (ORDER BY order_total DESC) FROM orders"
         ]
       },
       {
         "speaker": "Ivo Strand",
-        "reason": "I need to see each customer’s total beside every order they placed. PARTITION BY customer_id tells SUM to add up each customer’s orders separately.",
+        "reason": "PARTITION BY customer_id tells SUM to add each customer’s totals separately. Both rows for customer 8 stay in the result. Each shows 445.",
         "forms": [
           "SELECT order_id, SUM(order_total) OVER (PARTITION BY customer_id) FROM orders"
         ]
       },
       {
         "speaker": "Tilde Rask",
-        "reason": "I want to compare each order with the previous one. LAG gives me the total from the row before it when I sort by order number. The first row has no previous order, so it gets NULL.",
+        "reason": "After we sort by order number, LAG gives us the previous row’s total. Order 102 comes after 101, so it shows 125. The first row has no previous row, so it gets NULL.",
         "forms": [
           "SELECT order_id, LAG(order_total) OVER (ORDER BY order_id) FROM orders ORDER BY order_id"
         ]
@@ -1339,7 +1339,7 @@ const PilgrimageCampaignText = (() => {
     "teachers": [
       {
         "speaker": "Bryn Okoro",
-        "reason": "We’ll use a fresh practice copy each time. You can try a change here without affecting the original records.",
+        "reason": "Here’s a fresh practice table. You can change any row in it. When you start the exercise again, you’ll get the original rows back.",
         "forms": []
       },
       {
@@ -1353,14 +1353,14 @@ const PilgrimageCampaignText = (() => {
       },
       {
         "speaker": "Lavinia Stroud",
-        "reason": "Let’s make a list of seats and guests. We use CREATE TABLE to name the table and its columns. We’ll use INTEGER for seat numbers and TEXT for names.",
+        "reason": "Let’s make a practice table called seats. CREATE TABLE lets you name the table and its columns. Use INTEGER for the seat number and TEXT for the guest’s name.",
         "forms": [
           "CREATE TABLE seats (seat INTEGER, guest TEXT)"
         ]
       },
       {
         "speaker": "Percy Nib",
-        "reason": "I use BEGIN to start a transaction. I can then undo the changes with ROLLBACK. In the last example, UNION combines the order numbers from two lists and removes duplicates.",
+        "reason": "BEGIN starts a transaction. Here we delete a row, then undo the change with ROLLBACK. The count goes from two back to three. In the last example, UNION combines two sets of order numbers and removes duplicates.",
         "forms": [
           "BEGIN;",
           "DELETE FROM boarding WHERE order_id = 101;",

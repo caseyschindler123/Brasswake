@@ -3837,7 +3837,7 @@
   }
 
   const tableSteps={
-    i1:['Tables','Each row in orders is one purchase. Each column tells you one thing about it.',null,'irow'],
+    i1:['Tables','This practice table is called orders. Each row shows one order. Each column tells you one thing about it.',null,'irow'],
     irow:['Rows','Tap the largest purchase total.','row','icol'],
     icol:['Columns','Tap the heading above the dates.','column','irepeat'],
     irepeat:['Repeated values','Which customer bought twice? Tap either of their customer numbers.','repeat','i2']
@@ -3850,7 +3850,7 @@
     const title=step?.[0]||'Choose a column';
     const body=step?'<p>'+step[1]+'</p>'+introTableHTML(kind)+(Q.bout||''):
       '<p><b>SELECT</b> chooses a column. <b>FROM</b> names its table.</p><pre class="code">'+codeHL(example)+'</pre>'+
-      tableHTML(Engine.readTask(FirstDay.deckTask,example))+'<p>Those are receipt numbers. Try a different column on the dummy.</p>';
+      tableHTML(Engine.readTask(FirstDay.deckTask,example))+'<p>Those are the order numbers. Try a different column on the dummy.</p>';
     el.innerHTML=head+'<div class="q-body"><p class="eyebrow">Odalys Brine</p><h2>'+title+'</h2>'+body+
       '</div><footer class="q-foot"><button class="btn solid big" data-a="qstep" data-s="'+next+'"'+(unlocked?'':' disabled')+'>'+
       (next==='write'?'Write your query':next==='strike'?'Watch Odalys':'Continue')+'</button></footer>';
@@ -4015,7 +4015,7 @@
     holds: ['The rope tightens around the cleat. “That should hold. Thanks!”', 'What was that?', 'question'],
     question: ['“Do you mean what I wrote?”', 'Yes. I didn’t understand any of it.', 'answer'],
     answer: ['“It’s called SQL. Have you used it before?”', 'I’ve never seen it before in my life.', 'laugh'],
-    laugh: ['“We use SQL to get information from records. It also helps us do things like pull that rope tight. Honestly, I don’t know why it works.”\n\n“When we get to shore, I’ll introduce you to my friend Odalys. She teaches SQL at the monastery.”', 'Back to the deck', 'done']
+    laugh: ['“SQL is a magical language. I used it to pull that rope tight. The order numbers were just for practice. Nobody knows why it works.”\n\n“When we get to shore, I’ll introduce you to my friend Odalys. She teaches SQL at the monastery.”', 'Back to the deck', 'done']
   };
 
   function drawDeckLesson(step) {
@@ -9657,9 +9657,9 @@
     const landed = demo.phase === 'landed', striking = demo.phase === 'striking';
     el.innerHTML = '<div class="f-head"><b>Odalys Brine</b><div class="f-btns">' +
       button('sparexit','Leave') + '</div></div>' +
-      '<div class="battle-question"><p class="ask">Show the receipt numbers.</p></div>' +
+      '<div class="battle-question"><p class="ask">Show the order numbers in the practice table.</p></div>' +
       '<div class="f-result" aria-live="polite">' + sparSqlExample(odalysStrikeSql) +
-      '<p>SELECT chooses the receipt number column. FROM names the orders table.</p>' +
+      '<p>SELECT order_id gives us the order numbers. FROM orders names the table.</p>' +
       (demo.result ? tableHTML(demo.result) : '') +
       (landed ? '<p>Odalys strikes the dummy.</p>' : '') + '</div>' +
       button('sparadvance', landed ? 'Continue' : striking ? 'Odalys is striking' : 'Watch strike', true, striking);
@@ -9676,7 +9676,7 @@
       CE = teacher;
       const students = [0,1].map(i => Scene.find(e => e.kind === 'student' && e.i === i));
       const names = students.map(e => e?.name.split(' ')[0]).filter(Boolean).join(' and ');
-      presentPlaceSpeech(teacher, '“The words power the strike. The numbers are just for practice. Watch how '+(names || 'my students')+' take their turns.”',
+      presentPlaceSpeech(teacher, '“Nobody knows why SQL works. With practice, you can control how hard you hit. Watch how '+(names || 'my students')+' take their turns.”',
         [{t:'Watch the match', a:'odx', d:{n:2}}, {t:'Try the dummy',a:'firstattack'}], {contactTarget});
       return;
     }
@@ -10183,7 +10183,7 @@
       ...MenuActivityGames.entrySheet, contextId: JSON.stringify([menuScope(),r,table]), title: room.name || PK_TITLE,
       balance: { amount: S.gold, label: 'Purse' },
       details: 'Six-handed no-limit Hold’em · ' + bb / 2 + '/' + bb + ' gold blinds.\n' +
-        'Once per street on your turn, submit a SQL read to study the other players’ wagers. Any answer spends that read.',
+        'Once per street on your turn, you can try a read. Answer a practice SQL question for a chance to notice how the others bet. Any answer spends that read.',
       actions: [20,50,100].map(multiplier => ({ id: 'games.pokerSit', target: multiplier * bb, revision: bb,
         label: multiplier * bb + ' gold · ' + multiplier + ' BB',
         reason: S.gold < multiplier * bb ? 'You need more carried gold.' : undefined }))
@@ -18734,13 +18734,13 @@
   function presentOdalys(e, contactTarget) {
       const visit=gid()==='page' && !S.firstDay ? null : availableVisit(e);
       if (visit && visit!=='invitation' && visit!=='R1' && openPilgrimageAt(1,'practice',e,visit)) return;
-      if(gid()==='page')return presentPlaceSpeech(e,'“Win three short exchanges to learn four techniques. We’ll choose columns and sort names.”',
+      if(gid()==='page')return presentPlaceSpeech(e,'“Win three short exchanges to learn four techniques. We’ll practise choosing columns and sorting rows.”',
         [{t:'Begin technique training',a:'learnpractice'}]);
       if(gid()==='odalys'&&!S.seen['intro.practice']){
         if(S.met['1.0'])return presentPlaceSpeech(e,'“The practice dummy is ready whenever you are.”',[{t:'Try the dummy',a:'intropractice'}],{contactTarget});
         S.met['intro.odalys']=1;save();
         return presentPlaceSpeech(e,[...(S.seen['intro.cargo']?['Tamsin says, “Odalys, this is the person we found in the water three days ago. I told them you’d help.”']:[]),
-          '“Welcome to Tallyport. Watch what happens when I use SQL.”'],
+          '“Welcome to Tallyport. I’m Odalys. SQL is a magical language. Watch how hard I can hit the dummy when I use it.”'],
           [{t:'Watch Odalys',a:'odx',d:{n:1}}],{contactTarget});
       }
       const invitation=isMain() && availableVisit(e)==='invitation';

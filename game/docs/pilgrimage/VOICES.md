@@ -27,7 +27,7 @@ Pilgrimage manuscript. See the [writing guide](../04_WRITING_STYLE.md) for the p
 
 **Player** “What are you studying, Brother Iven?”
 
-**Brother Iven** “I’m trying to work out why my query returned these three rows. I used to rush through the exercises, and I missed a lot that way.”
+**Brother Iven** “I’m practising with a query that gives me three rows. I’m trying to work out why it kept those three. I used to rush through this part.”
 
 *Once the lesson is recorded and Iven has received the account, offer this private exchange to the named main character in a quiet place.*
 
@@ -430,7 +430,7 @@ Pilgrimage manuscript. See the [writing guide](../04_WRITING_STYLE.md) for the p
 
 **Player** “Why do you use those lists in your lessons?”
 
-**Brother Mikel** “I used to have trouble teaching people how to combine two tables. It’s easier when they know the drivers and the crew. They can check their results by asking who helped with each wagon.”
+**Brother Mikel** “It’s easier to practise joining two tables when you know the people in them. We make copies of both lists for the lesson. Then you can tell if you’ve paired the right driver with each crew.”
 
 **Player** “Do the drivers eat here too?”
 
@@ -442,7 +442,7 @@ Pilgrimage manuscript. See the [writing guide](../04_WRITING_STYLE.md) for the p
 
 **Player** “I’d just like to study for now.”
 
-**Brother Mikel** “Of course. We’re checking the names on the crossing list. Try looking for mine.”
+**Brother Mikel** “Of course. We’re practising with a copy of the crossing list. See if you can find my name.”
 
 *If the player hasn’t had the first exchange, use the sample line with the board visible and no claim that a previous lesson took place.*
 

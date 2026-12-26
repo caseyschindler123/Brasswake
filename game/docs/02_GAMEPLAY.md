@@ -12,6 +12,8 @@ Closing the requested menu takes you straight to Tamsin’s next line. You can l
 
 The same revision changes conversations throughout the story. Players see their answers on buttons under the question. Tapping one moves straight to the next event. **Continue** advances narration or another speaker’s next line. **Skip the crossing** and **Return later** sit to the side and keep a touch target at least 44 pixels high. Players can cancel a skip and keep their draft query. A choice that needs confirmation still has a separate screen with a way back.
 
+In the [planned SQL dialogue](plans/2026-12-26-sql-language.md), Tamsin uses SQL to tighten a rope. A player who skips the crossing first hears about the magical language from Odalys. Both routes use the same practice data. The teachers can explain how to control a push and what each part of the query does. Nobody knows why the magic works.
+
 Tamsin shows the four practice orders before asking for the first order number. She shows the query before the player uses **Run query**. In the monastery Odalys demonstrates selecting order numbers, asks which order has the highest total and has the player select the dates. A successful first assignment shows the dates and awards the existing one-time payment. The next scene is a story event, separate from grading. A player arriving without the deck lesson gets the introductory explanation.
 
 On a 390-pixel phone, all four practice columns fit across the screen. **Scroll for more** appears while there is more lesson content below. Each regional Circle exercise has expandable **Lesson notes** with the teachers’ explanations and SQL examples. Reading a note leaves the current draft, result and progress alone. The editor’s **Show example** action still opens the example for the assigned query.
@@ -698,6 +700,8 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 - Always pair a coin illustration with its numeric value. The five positive ranges are 1, 2–9, 10–39, 40–99 and 100 or more. A different pile size never changes a price.
 
 ## Decision log
+
+- 2026-12-26. The planned SQL revision describes physical actions in conversations and keeps the working examples in the lessons. The queries, grading and rewards stay the same.
 
 - 2026-12-25. Explain each menu once during the crossing. Closing Map, Bag, Character or Ledger at Tamsin’s request now completes that step without another tap.
 

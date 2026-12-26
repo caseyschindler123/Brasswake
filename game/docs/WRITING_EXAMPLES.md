@@ -27,6 +27,14 @@ Tamsin asks the warrior if they won a duel in Sunspire. The button reads **Yes, 
 
 Give her time to listen and let her offer help. End there.
 
+## Teaching SQL
+
+**You** “What do those orders have to do with the rope?”
+
+**Tamsin** “Nothing. The orders are just for practice. Nobody knows why SQL works. I use it every day and it still surprises me.”
+
+In the lesson, show `SELECT order_id FROM orders`. Explain which column the player picked and why there are four results. Tamsin can show the player how to tighten a rope without knowing why the magic works.
+
 ## Character and teaching
 
 **Reid** “Look at those little roots! I grew these from the oats we picked last week. Want to try planting some?”
@@ -42,5 +50,7 @@ His enthusiasm shows what he knows and enjoys. Use a shared memory only if this 
 The player learns exactly where to look. The interface can offer **Show example** separately.
 
 ## Decision log
+
+- 2026-12-26. Use the deck lesson to distinguish a result the teacher can explain from a physical effect nobody understands.
 
 - 2026-12-25. Use ordinary language for teaching, personal conversations and feedback. Check the final dialogue in play order.

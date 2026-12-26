@@ -48,7 +48,13 @@ Use brief status text during a wait and a clear action after a load failure. On 
 
 Use the labels the player can see. For example, the crossing uses **Run query**. A sign, heading, item caption or brief status such as "Saved" can be short when the context makes its meaning clear. Dialogue, narration, quest premises, task instructions, lessons and explanatory feedback follow the natural-prose rules above. A task instruction should state the action: "Show the names and cities of [tier]-tier customers in the [region] region" gives the player more direction than "[Tier]-tier customers in the [region] region." Feedback says what happened, where to look, or what the player can do next. Give actual numbers for rewards and healing when the game knows them.
 
-Tamsin introduces SQL after the player tries to tie the rope. Odalys teaches tables, rows and columns in the monastery practice room. Explain one idea at a time in ordinary words. Use the visible data directly. Leave analogies, personal anecdotes and button directions out of spoken explanations. Write task instructions for the editor and keep the characters' reactions grounded in what they see happen. Use neutral practice data. The editor owns results and grades. In ordinary conversation people can call the language SQL and leave its effect unexplained.
+People in Brasswake call their magical language SQL. Show what someone can do with it. Tamsin pulls a rope tight. Odalys moves a training dummy with two fingers. Nobody knows why SQL works. Even a master who can control a movement precisely can admit that. A character can have a personal belief about where SQL came from. Let other people disagree.
+
+Keep bookkeeping and information gathering out of the explanation. A sailor might keep a list of passengers by hand. A teacher might use a copy to explain JOIN. When someone uses SQL on the ship, describe what happens to the rope, the boat or the person doing the work. Never make the numbers in a practice table the source of the magic.
+
+Tamsin introduces SQL after the player tries to tie the rope. Odalys teaches tables, rows and columns in the monastery practice room. Teach one idea at a time using real SQL and visible practice data. Show the query, explain what its words do and check the result against the example. The editor owns instructions, results and grades. Keep button directions and analogies out of speech.
+
+Read both the normal and skipped introductions. Check repeat visits, all eight Circles, activity instructions, letters and journal summaries for the same distinction. A learner should be able to explain why a query returned four rows. Nobody can explain why it made the rope go tight.
 
 Use the names **SQL**, **query**, **table**, **column**, **row**, and **result**. Refer to clauses by their actual names, including `SELECT`, `FROM`, `WHERE`, `ORDER BY`, and `JOIN`. Define new terms with a visible example and use the same words for the same idea afterward. Write for SQLite as used here when behavior varies between databases.
 
@@ -67,6 +73,8 @@ Choose executable checks using the environment-use guide in `game/docs/05_CODING
 During the prose pass, restore omitted grammar wherever brevity has made a line sound clipped. Read it aloud again in the full exchange, checking contractions, connections between thoughts and variation in rhythm. Keep a fragment when the scene gives it a natural purpose. Recheck meaning and voice after any shortening; do not treat a scan for fragments as a substitute for editorial review.
 
 ## Decision log
+
+- 2026-12-26. Casey set the rule for SQL throughout the story. Show its physical effect, leave the cause unknown and teach real syntax with practice tables.
 
 - 2026-12-25. Casey wants the player to see what they’ll say before they tap. Show each reply once and keep exits separate from the answers.
 - 2026-12-25. Plain English applies to all writing. Casey ruled out written jokes and chose individual personality descriptions, examples and review of complete conversations. Goofy behavior can come from genuine enthusiasm.
