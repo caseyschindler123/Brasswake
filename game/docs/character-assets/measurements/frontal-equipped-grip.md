@@ -1,6 +1,6 @@
 # Frontal equipped arm and grip
 
-Casey approved the December 3 option 2 bent elbow with the subsequent proportion correction. This entry covers the stationary frontal paper doll, both body templates, all six outfits and the 24 primary weapons. Each equipped item retains its reviewed painting and measured handle. Resting hands, the closed book, cradled orb, shield poses and world motions retain their own registrations.
+These measurements identify the December 3 fixture only. Use [the production portrait registration](../SPRITE_PRODUCTION.md#people-and-equipment) and [CharacterPortrait](../../../src/character_portrait.js) for current work. Keep native W23 palm offsets and W26 sheet units separate from the display canvas.
 
 ## Native coordinates
 

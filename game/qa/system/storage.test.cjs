@@ -45,6 +45,30 @@ test('Interrupted worker cleanup protects concurrent sessions, unrelated files a
   assert.throws(()=>collect(path.dirname(base)));
   assert.throws(()=>lease(base,{...q,free:Number.MAX_SAFE_INTEGER}),/Low disk/);
 });
+test('Recordings stay transient and unregistered files cannot become retained evidence',t=>{
+  const base=area(t);
+  const q={...limits,free:0};
+  const run=lease(base,q);
+  const archive=path.join(run.dir,'trace.zip');
+  fs.writeFileSync(archive,'unexpected');
+  assert.throws(()=>run.guard(),/Unexpected retained output/);
+  assert.throws(()=>run.finish({passed:true}),/Unexpected retained output/);
+  assert(!fs.existsSync(path.join(run.dir,'complete.json')));
+  assert.equal(fs.readFileSync(archive,'utf8'),'unexpected');
+  fs.unlinkSync(archive);
+  fs.mkdirSync(path.join(run.dir,'report'));
+  assert.throws(()=>run.guard(),/Unexpected retained output/);
+  fs.rmdirSync(path.join(run.dir,'report'));
+  fs.writeFileSync(path.join(run.scratch,'trace.zip'),'temporary');
+  run.save('failure.png',Buffer.alloc(128));
+  run.guard();
+  const file=path.join(run.dir,'failure.png');
+  fs.appendFileSync(file,'unbudgeted');
+  assert.throws(()=>run.finish({passed:false},true),/Unexpected retained output/);
+  fs.truncateSync(file,128);
+  run.finish({passed:false},true);
+  assert.deepEqual(fs.readdirSync(run.dir).sort(),['complete.json','failure.png']);
+});
 test('Symbolic links and junctions cannot redirect the collector',t=>{
   const base=area(t);
   collect(base);

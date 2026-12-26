@@ -1,0 +1,15 @@
+# Renderer inputs for the marked mantle
+
+The [December 26 game](https://github.com/caseyschindler123/Brasswake/commit/1c65a25464354dcec1499706bbd6635c0efbd316) used the same 1,189 production paintings as W34. The [earlier lock](method-lock.json) identifies the original controls at revision 3944b8a5. The eight unique files in that lock appear in fourteen checks. Five files still match directly. The remaining three incorporate [the Murderer changes](https://github.com/caseyschindler123/Brasswake/commit/b2ce638f).
+
+The [next release](../RELEASE_HISTORY.md#living-story-and-named-encounters) at `71a31377` kept all eight files identical. All fourteen input checks match the earlier lock with the three recorded revisions. Its 48 [named portraits](person.md#named-murderer-portraits) are separate from the field paintings.
+
+For these releases, compare the raw Git blob bytes of each file below to its SHA-256. Use the earlier lock for the other five files. Recheck each occurrence of a shared input. Preserve both records. If a later revision differs, identify the change and test its actual poses before recording a new reference.
+
+| File | SHA-256 at 1c65a254 |
+| --- | --- |
+| [character_armed.js](../../src/character_armed.js) | `b52c2f2512cce5821450f2d04ca515e1b5a44513fc17b220aeee5a23368f28b4` |
+| [character_field.js](../../src/character_field.js) | `e19c552193c37b84efe2e8c114b1d06c1246c8f6395b5186a0f39a7e94c69f48` |
+| [character_identity.js](../../src/character_identity.js) | `b8597e9738639ea393bdfbd343fef8ab75893da559ebdc0930823aad54926335` |
+
+The [pose checks](w34-methods.md#later-renderer-changes) cover standing, seated and water transitions. This table records file identity only. The original review scope, physical-device limits and pending approvals remain unchanged.

@@ -100,8 +100,11 @@ For new game projects, use the local release tool for temporary source worktrees
 
 Only an exact ancestor of the delivered source with complete local Git objects, matching registration and a clean, fully tracked tree qualifies. Preserve ignored files, extra folders, links, locks, uncertain use, changed history and incomplete handoffs for review. A squash or cherry-pick can leave the original tip outside the delivered history. Tooling-only integrations and historical copies require separate review.
 
+Git can create `config.worktree` in a complete checkout. With the local worktree configuration extension enabled, only the exact disabled defaults for sparse checkout, cone mode and sparse index qualify. Handoff and removal check the same ordinary single-link file. Missing, replaced, customized or linked settings after handoff hold the copy. Leave those settings intact for review.
+
 ## Decision log
 
+- 2026-12-26. [Recognize Git’s complete checkout defaults](plans/2026-12-26-current-workspace.md) during owner handoff and verified closure. Keep custom workspace settings protected.
 - 2026-12-25. [Register temporary source trees at creation](plans/2026-12-25-automatic-worktree-retirement.md) and retire released copies automatically at verified local game release closure.
 
 - 2026-12-25. Track temporary storage from project start through closure in the existing record. See the [workspace review](plans/2026-12-25-deployment-coordination.md).

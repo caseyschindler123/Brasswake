@@ -241,3 +241,34 @@ test('Local release CLI closes a recorded delivery and reports held work without
   assert.equal(result.output.results.find(r=>r.id===second.id).status,'held');
   assert.equal(git(root,'rev-parse',first.branch),env.TIP);
 });
+
+test('Accept only the disabled sparse defaults and hold changes or links after owner release',async t=>{
+  const {root,start,job}=setup(t);
+  git(root,'config','extensions.worktreeConfig','true');
+  const w=await start();
+  const config=path.join(root,'.git','worktrees',w.id,'config.worktree');
+  const standard='[core]\n\tsparseCheckout = false\n\tsparseCheckoutCone = false\n[index]\n\tsparse = false\n';
+  fs.writeFileSync(config,standard);
+  git(root,'merge','--ff-only',w.tip);
+  await w.release();
+  for(const changed of [standard+'# keep\n',standard.replace('false','true'),standard+'[include]\n\tpath = extra\n']){
+    fs.writeFileSync(config,changed);
+    assert((await job.close(w.proof)).outstanding);
+    assert(fs.existsSync(w.path));
+  }
+  fs.writeFileSync(config,standard);
+  const outside=path.join(root,'config-twin');
+  fs.linkSync(config,outside);
+  assert((await job.close(w.proof)).outstanding);
+  fs.unlinkSync(outside);
+  const saved=path.join(root,'saved-config');
+  fs.renameSync(config,saved);
+  assert((await job.close(w.proof)).outstanding);
+  fs.writeFileSync(config,standard);
+  assert((await job.close(w.proof)).outstanding);
+  fs.unlinkSync(config);
+  fs.renameSync(saved,config);
+  assert(!(await job.close(w.proof)).outstanding);
+  assert(!fs.existsSync(w.path));
+  assert.equal(git(root,'rev-parse','refs/heads/'+w.branch),w.tip);
+});

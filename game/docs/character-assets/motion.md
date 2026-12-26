@@ -8,7 +8,7 @@ Use the existing W34 cast, distance gait, 12 strike slots and painted fall and r
 
 [Register and conventions](README.md)
 
-The illustrated human combat action bank shipped on December 8. The [production plan](../plans/2026-12-07-illustrated-human-combat.md) records the Watchman swing, Haverly jab and wider action checks. The [source receipt](../../../arttools/human_action_proof.json) records action bearings, outfits, original PNG hashes and assigned playback slots. [Verified release](../RELEASE_HISTORY.md#level-based-progression-and-illustrated-human-combat)
+Use the [production handbook](SPRITE_PRODUCTION.md#gait-riding-and-water) for gait, casting, mounted poses and swimming. For armed combat select the matching [action and bearing controls](w34-methods.md). The catalog entries below retain the evidence for each named view.
 
 ## Stadium signals
 
@@ -79,6 +79,7 @@ Surface locomotion reuses the rescue swim poses in all eight directions, with fo
   "Relevant held item and clothing overlap"
  ],
  "fits": [
+  "measurements/equipped-field-poses.md",
   "measurements/man-walk-e.md",
   "measurements/man-walk-s.md",
   "measurements/man-walk-n.md",
@@ -140,6 +141,7 @@ Surface locomotion reuses the rescue swim poses in all eight directions, with fo
   "Relevant held item and clothing overlap"
  ],
  "fits": [
+  "measurements/equipped-field-poses.md",
   "measurements/man-run-e.md",
   "measurements/man-run-se.md",
   "measurements/man-run-s.md",
@@ -226,14 +228,16 @@ Surface locomotion reuses the rescue swim poses in all eight directions, with fo
  "spec": {
   "catalogViews": 6,
   "viewScope": "View records can include technical or historical studies. Check the actual packed sprite and current review revision.",
-  "camera": "Approved elevated town camera for gameplay; separately framed frontal paper doll."
+  "camera": "Elevated field camera at the running actor scale"
  },
  "requires": [
-  "Frame order, cadence and facing",
-  "Planted foot or other contact, body anchor, shoulder/elbow motion",
-  "Relevant held item and clothing overlap"
+  "Same actor on foot and riding at equal zoom",
+  "Ground, seat, rein, stirrup or bareback registration",
+  "Correct bearing, gait and appearance through turns and loading"
  ],
- "fits": [],
+ "fits": [
+  "measurements/mounted-field-fit.md"
+ ],
  "sources": [
   "views"
  ],
@@ -256,14 +260,16 @@ Surface locomotion reuses the rescue swim poses in all eight directions, with fo
  "spec": {
   "catalogViews": 6,
   "viewScope": "View records can include technical or historical studies. Check the actual packed sprite and current review revision.",
-  "camera": "Approved elevated town camera for gameplay; separately framed frontal paper doll."
+  "camera": "Elevated field camera at the running actor scale"
  },
  "requires": [
-  "Frame order, cadence and facing",
-  "Planted foot or other contact, body anchor, shoulder/elbow motion",
-  "Relevant held item and clothing overlap"
+  "Same actor on foot and riding at equal zoom",
+  "Ground, seat, rein, stirrup or bareback registration",
+  "Correct bearing, gait and appearance through turns and loading"
  ],
- "fits": [],
+ "fits": [
+  "measurements/mounted-field-fit.md"
+ ],
  "sources": [
   "views"
  ],
@@ -286,14 +292,16 @@ Surface locomotion reuses the rescue swim poses in all eight directions, with fo
  "spec": {
   "catalogViews": 6,
   "viewScope": "View records can include technical or historical studies. Check the actual packed sprite and current review revision.",
-  "camera": "Approved elevated town camera for gameplay; separately framed frontal paper doll."
+  "camera": "Elevated field camera at the running actor scale"
  },
  "requires": [
-  "Frame order, cadence and facing",
-  "Planted foot or other contact, body anchor, shoulder/elbow motion",
-  "Relevant held item and clothing overlap"
+  "Same actor on foot and riding at equal zoom",
+  "Ground, seat, rein, stirrup or bareback registration",
+  "Correct bearing, gait and appearance through turns and loading"
  ],
- "fits": [],
+ "fits": [
+  "measurements/mounted-field-fit.md"
+ ],
  "sources": [
   "views"
  ],
@@ -316,14 +324,17 @@ Surface locomotion reuses the rescue swim poses in all eight directions, with fo
  "spec": {
   "catalogViews": 6,
   "viewScope": "View records can include technical or historical studies. Check the actual packed sprite and current review revision.",
-  "camera": "Approved elevated town camera for gameplay; separately framed frontal paper doll."
+  "camera": "Elevated field camera at the running actor scale"
  },
  "requires": [
-  "Frame order, cadence and facing",
-  "Planted foot or other contact, body anchor, shoulder/elbow motion",
-  "Relevant held item and clothing overlap"
+  "Shared water pivot and four stroke keys per second",
+  "Independent scripted rescue poses and clock",
+  "Hidden equipment in the water and correct restoration ashore",
+  "Projected wading line and foot contact in shallows"
  ],
- "fits": [],
+ "fits": [
+  "measurements/playable-swim-fit.md"
+ ],
  "sources": [
   "views"
  ],
@@ -356,6 +367,7 @@ Surface locomotion reuses the rescue swim poses in all eight directions, with fo
   "Relevant held item and clothing overlap"
  ],
  "fits": [
+  "measurements/equipped-field-poses.md",
   "measurements/pose-man-plate-slash.md",
   "measurements/pose-woman-plate-slash.md"
  ],
