@@ -4217,8 +4217,10 @@ button.tracked-item {outline:2px solid #efc35b;outline-offset:2px}
   box-shadow:0 3px 12px #0007,inset 0 0 0 2px #ffffff0b;
 }
 .boost-pause strong { font-size:12px; color:#ffdb83; letter-spacing:.12em; text-transform:uppercase; }
+.boost-pause.boost-availability { max-width:min(278px,calc(100vw - 28px)); text-align:left; }
 @media (min-width:560px) and (orientation:landscape) {
   .boost-pause { inset:62px calc(100% + 8px) auto auto; max-width:32vw; }
+  .boost-pause.boost-availability { max-width:min(278px,32vw); }
 }
 @media (prefers-reduced-motion:no-preference) {
   @keyframes boost-pulse { to { filter:brightness(1.35); } }
