@@ -41,7 +41,7 @@ const WorldCalendar = (() => {
     return {
       elapsedMs, absoluteDay, year: Math.floor(absoluteDay / 40) + 1,
       day: absoluteDay % 10 + 1, season: SEASONS[Math.floor(absoluteDay / 10) % 4],
-      phase, fraction: local / DAY, minuteOfDay: Math.floor(local / DAY * 1440),
+      phase, fraction: local / DAY, minuteOfDay: Math.floor(local / (DAY / 1440)),
       sleepDebtMs: calendar?.sleepDebtMs ?? 0, lastSleepDay: calendar?.lastSleepDay ?? null
     };
   }
@@ -70,10 +70,11 @@ const WorldCalendar = (() => {
     calendar.sleepDebtMs = Math.max(0, calendar.sleepDebtMs - eligibleMs);
     return calendar;
   }
-  function sleepPreview(calendar, phase) {
+  function sleepPreview(calendar, choice) {
     const before = snapshot(calendar);
-    const atMs = nextPhase(calendar, phase);
-    if (atMs === null) return { ok: false, reason: 'That wake time is unavailable.' };
+    const atMs = typeof choice==='string' ? nextPhase(calendar, choice) :
+      integer(choice,24) && choice>0 ? before.elapsedMs + choice*(DAY/24) : null;
+    if (atMs === null || atMs>MAX_TIME) return { ok: false, reason: 'That wake time is unavailable.' };
     const skipMs = atMs - before.elapsedMs;
     const sameDay = before.lastSleepDay === before.absoluteDay;
     const reason = sameDay ? 'You already slept today.' :

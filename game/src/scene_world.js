@@ -185,7 +185,7 @@
 
   // Floor coordinates match the renderer. Actor coordinates are converted
   // by the caller so the query can also serve stair landings and restoration.
-  function floorSolidHit(room,floor,x,y,nx,ny,radius,contact=false,opening=null){
+  function floorSolidHit(room,floor,x,y,nx,ny,radius,contact=false,opening=null,manual=false){
     const index=floorSolidIndex(room,floor);
     // A flight step can overrun the far lip. The arrival check owns the
     // destination floor, while structural edges still check the whole sweep.
@@ -199,16 +199,16 @@
           // Conversations and fixed service targets retain their authored
           // interaction reach across a table or counter.
           if((onFlight||contact)&&solid.furnishing)continue;
-          const edge=LandmarkFootprints.blockingEdge(solid,x,y,nx,ny,radius,true);
-          if(edge)return edge;
-          if(LandmarkFootprints.contains(solid.points,nx,ny))return solid.edges[0];
+          const edge=LandmarkFootprints.blockingEdge(solid,x,y,nx,ny,radius,true,manual);
+          if(edge)return manual?LandmarkFootprints.tangent(edge,x,y,nx-x,ny-y):edge;
+          if(LandmarkFootprints.contains(solid.points,nx,ny))return manual?[0,0]:solid.edges[0];
         }
       }
     return null;
   }
 
-  function buildingFloorHit(m,floor,x,y,nx,ny,radius,contact=false,flight=null){
-    if(m.estateRoom)return floorSolidHit(m.blds[0],null,x+.5,y+15/16,nx+.5,ny+15/16,radius,contact);
+  function buildingFloorHit(m,floor,x,y,nx,ny,radius,contact=false,flight=null,manual=false){
+    if(m.estateRoom)return floorSolidHit(m.blds[0],null,x+.5,y+15/16,nx+.5,ny+15/16,radius,contact,null,manual);
     if(m!==world)return null;
     function hit(building){
       const room=floor?venueRoom(floor).blds[0]:building;
@@ -217,7 +217,7 @@
       const opening=flight?.building===building&&!flight.measuredFlight&&flight.type!=='estate'?
         regionalStairOpening(building,flight):null;
       return floorSolidHit(room,floor,x-building.x+.5,y-building.y+.5,
-        nx-building.x+.5,ny-building.y+.5,radius,contact,opening);
+        nx-building.x+.5,ny-building.y+.5,radius,contact,opening,manual);
     }
     if(floor)return hit(floor.building);
     const buildingAt=(x,y)=>{
@@ -229,7 +229,7 @@
     return originHit||(to!==from&&to?.enter?hit(to):null);
   }
 
-  function landmarkStepClear(m,x,y,nx,ny,sealed=false,waterLevel=false){
+  function landmarkStepClear(m,x,y,nx,ny,sealed=false,waterLevel=false,manual=false){
     if(!sealed&&!regionalGradeClear(m,x,y,nx,ny,waterLevel))return false;
     if(Math.max(Math.abs(nx-x),Math.abs(ny-y))>2&&
       !surfaceEntranceClear(m,x,y,nx,ny,Movement.radius))return false;
@@ -241,7 +241,7 @@
         b.measuredCollision||b.regionalOutline||b.foundation||(!sealed&&(b.harbourCargoCollision||b.surfaceCollision));
       if(!shape)continue;
       if((b.harbourCargoCollision||b.surfaceEntranceCollision)&&LandmarkFootprints.footInside(shape,nx-b.x,ny-b.y))return false;
-      if(!LandmarkFootprints.footClear(shape,x-b.x,y-b.y,nx-b.x,ny-b.y,Movement.radius,sealed))return false;
+      if(!LandmarkFootprints.footClear(shape,x-b.x,y-b.y,nx-b.x,ny-b.y,Movement.radius,sealed,manual))return false;
     }
     return true;
   }

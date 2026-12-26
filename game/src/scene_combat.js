@@ -125,14 +125,14 @@
     if (!map || !P || !combatEntity(e) || !map.ents.includes(e)) return null;
     const state=combatState(e),d=LiveCombat.distance(P,e),visible=clearSight(P.fx,P.fy,e.fx,e.fy);
     return { entity:e,id:e.id||e,name:e.name,distance:d,visible,lineOfFire:visible,
-      melee:d<=LiveCombat.RULES.meleeRange&&interactionDistance(e)<Infinity,
+      melee:d<=LiveCombat.RULES.meleeRange&&interactionDistance(e,false)<Infinity,
       moving:!!(P.moving||P.path.length),returning:state?.phase==='return',
       hp:state?.hp,max:state?.max,aggro:state?.awareness||0,phase:state?.phase||'idle',
       windup:state?.windup||0,position:[e.fx,e.fy],player:[P.fx,P.fy] };
   }
   function theftFacts(e) {
     if(!map||!P||!visibleTarget(e)||e.dead||e.dying!=null||!(P.venueFloor?sceneEntities():map.ents).includes(e))return null;
-    const melee=Number.isFinite(interactionDistance(e));
+    const melee=Number.isFinite(interactionDistance(e,false));
     return {distance:LiveCombat.distance(P,e),lineOfFire:P.venueFloor?melee:sight(e),melee,returning:e.combat?.phase==='return'};
   }
   let combatApproach = null;
@@ -460,7 +460,7 @@
         const pattern=attack?attack.pattern:s.config.opponent?.pattern;
         const launches=attack&&['shot','line','mark'].includes(attack.type);
         const needsContact=!p.ranged&&range<=LiveCombat.RULES.meleeRange;
-        const canAttack=s.phase==='chase'&&d<=range&&visible&&detectable&&(!needsContact||interactionDistance(e)<Infinity);
+        const canAttack=s.phase==='chase'&&d<=range&&visible&&detectable&&(!needsContact||interactionDistance(e,false)<Infinity);
         if(s.phase==='chase'&&e.tx==null){
           if(oldWindup&&(pattern||launches)&&s.aim)faceActor(e,s.aim[0]-e.fx,s.aim[1]-e.fy);
           else if(visible)faceActor(e,P.fx-e.fx,P.fy-e.fy);

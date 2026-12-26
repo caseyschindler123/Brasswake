@@ -1026,11 +1026,14 @@ INSERT INTO leads VALUES ('Drew','Chicago'), ('Rin','Seattle');`;
     if (circle === 0 || specialistId === 'intro') return authored.filter(t => t.r === 0);
     return authored.filter(t => (!specialistId || t.specialist === specialistId) && (t.r === circle || (!specialistId && circle === 1 && t.r === 0)));
   }
-  function next(state, { circle, specialist = null, seed = 1, family = null, concept = null, introducedOnly = false, beginnerCreature = false, exactCircle = false, presented = [], projectionForm: requestedProjection = null, priorityConcepts = [] } = {}) {
+  function next(state, { circle, specialist = null, seed = 1, family = null, concept = null, introducedOnly = false, beginnerCreature = false, exactCircle = false, presented = [], credited = [], projectionForm: requestedProjection = null, priorityConcepts = [] } = {}) {
     // One in four creature questions asks for every column; both forms name a single table.
     const projection = seed % 4 === 0 ? /^SELECT \* FROM [a-z_]+$/i : /^SELECT [a-z_]+ FROM [a-z_]+$/i;
     let tasks = pool(circle, specialist).filter(t => (!exactCircle || t.r === circle) && (!requestedProjection || requestedProjection === projectionForm(t.sql)) && (!beginnerCreature || projection.test(t.sql)) && (!family || t.family === family) && (!concept || t.concepts.includes(concept)) && (!introducedOnly || !missing(state, t.concepts).length));
     if (!tasks.length) return null;
+    // A previously credited answer may still be ineligible for mastery.
+    const eligible = tasks.filter(t=>!credited.includes(t.fingerprint));
+    if (eligible.length) tasks = eligible;
     const oldest = Math.min(...tasks.map(t=>presented.lastIndexOf(t.sql)));
     tasks = tasks.filter(t=>presented.lastIndexOf(t.sql)===oldest);
     const history = state?.recent || [];
@@ -1049,6 +1052,27 @@ INSERT INTO leads VALUES ('Drew','Chicago'), ('Rin','Seattle');`;
     return ranked[0].task;
   }
 
-  return { CONCEPTS, projectionForm, specialists, regionConcepts, fresh, normalize, introduce, conceptsFor, annotate, record, ready, missing, pool, next };
+  // Offers are session-local. Looking at a question is neither an attempt nor evidence.
+  const practiceOffers = new WeakMap();
+  function practice(world, state, options) {
+    const { circle, concept } = options;
+    const offered = practiceOffers.get(world) || [];
+    const credited = world.sqlMastery?.circles?.[circle]?.recentFingerprints || [];
+    // Prefer the teacher who teaches this topic. A HAVING question may also
+    // contain grouping and an aggregate, but is a poor first drill for either.
+    const teacher = !options.specialist && concept && specialists(circle).find(s=>s.concepts.includes(concept));
+    const choose = specialist => next(state, {...options, specialist, presented:offered, credited});
+    let task = choose(options.specialist || teacher?.id);
+    if (teacher && (!task || credited.includes(task.fingerprint) || offered.at(-1)===task.sql))
+      task = choose(null) || task;
+    if (task) {
+      offered.push(task.sql);
+      if (offered.length>48) offered.shift();
+      practiceOffers.set(world,offered);
+    }
+    return task;
+  }
+
+  return { CONCEPTS, practice, projectionForm, specialists, regionConcepts, fresh, normalize, introduce, conceptsFor, annotate, record, ready, missing, pool, next };
 })();
 if (typeof module !== 'undefined') module.exports = Learning;

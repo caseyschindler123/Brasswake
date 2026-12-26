@@ -251,6 +251,18 @@
     return !barriers.has(Math.min(a,b)+':'+Math.max(a,b));
   }
 
+  // The first painted riser starts halfway across its tile. A tile-only
+  // height test lets a diagonal stride slip off before reaching step two.
+  function bridgeFootClear(m,x,y,nx,ny,radius){
+    const lane=m.regionalLanes?.get(Math.round(x)+Math.round(y)*m.w);
+    if(!lane?.bridgeTreads)return true;
+    const first=lane.knots[0],last=lane.knots.at(-1),vertical=first[0]===last[0];
+    const along=vertical?ny:nx,low=vertical?first[1]:first[0],high=vertical?last[1]:last[0];
+    if(along<=low||along>=high)return true;
+    const side=vertical?x:y,next=vertical?nx:ny,edge=(vertical?first[0]:first[1])-.5;
+    return next>=Math.min(side,edge+radius)&&next<=Math.max(side,edge+lane.width-radius);
+  }
+
   function regionalGradeClear(m,x,y,nx,ny,waterLevel=false){
     if(!regionalPartitionClear(m,x,y,nx,ny))return false;
     if(!m?.regionalGrade)return true;

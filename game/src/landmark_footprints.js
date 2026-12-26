@@ -110,14 +110,22 @@ const LandmarkFootprints = (() => {
   }
   // Minimum clearance of a moving circular foot, including diagonal sweeps and
   // the two endpoints of an open doorway. All inputs are in local tile units.
-  function blockingEdge(shape,x,y,nx,ny,radius,sealed){
+  function blockingEdge(shape,x,y,nx,ny,radius,sealed,release=false){
     const rr=radius*radius,dx=nx-x,dy=ny-y;
     for(const edge of shape.edges){
       const {a:[ax,ay],b:[bx,by],door}=edge;
       if(door&&!sealed)continue;
       if(Math.max(x,nx)+radius<Math.min(ax,bx)||Math.min(x,nx)-radius>Math.max(ax,bx)
         ||Math.max(y,ny)+radius<Math.min(ay,by)||Math.min(y,ny)-radius>Math.max(ay,by))continue;
-      if(pointDistance(nx,ny,ax,ay,bx,by)<rr||pointDistance(x,y,ax,ay,bx,by)<rr
+      const start=pointDistance(x,y,ax,ay,bx,by);
+      // A saved tile centre can already touch a wall. The nearest point's
+      // supporting plane permits a tangent or outward step, never a crossing.
+      if(release && start>1e-15 && start<=rr+1e-12 && (dx||dy)){
+        const ux=bx-ax,uy=by-ay;
+        const t=Math.max(0,Math.min(1,((x-ax)*ux+(y-ay)*uy)/(ux*ux+uy*uy||1)));
+        if(dx*(x-ax-t*ux)+dy*(y-ay-t*uy)>=-1e-13)continue;
+      }
+      if(pointDistance(nx,ny,ax,ay,bx,by)<rr||start<rr
         ||pointDistance(ax,ay,x,y,nx,ny)<rr||pointDistance(bx,by,x,y,nx,ny)<rr)return edge;
       const ex=bx-ax,ey=by-ay,den=dx*ey-dy*ex;
       if(den){
@@ -133,18 +141,24 @@ const LandmarkFootprints = (() => {
   // The painted hero's feet are eight logical pixels from the tile's left
   // edge and fifteen from its top (a tile is sixteen logical pixels).
   function footInside(shape,x,y){return contains(shape.points,x+.5,y+(shape.centerFeet ? .5 : 15/16));}
-  function footClear(shape,x,y,nx,ny,radius,sealed){
+  function footClear(shape,x,y,nx,ny,radius,sealed,release=false){
     const dy=shape.centerFeet ? .5 : 15/16;
-    return clear(shape,x+.5,y+dy,nx+.5,ny+dy,radius,sealed);
+    return !blockingEdge(shape,x+.5,y+dy,nx+.5,ny+dy,radius,sealed,release);
   }
   function footSlide(shape,x,y,nx,ny,radius,sealed){
     const offset=shape.centerFeet ? .5 : 15/16;
-    const edge=blockingEdge(shape,x+.5,y+offset,nx+.5,ny+offset,radius,sealed);
+    const edge=blockingEdge(shape,x+.5,y+offset,nx+.5,ny+offset,radius,sealed,true);
     if(!edge)return null;
-    const dx=edge.b[0]-edge.a[0],dy=edge.b[1]-edge.a[1],length=dx*dx+dy*dy;
-    const projection=((nx-x)*dx+(ny-y)*dy)/length;
-    return [dx*projection,dy*projection];
+    return tangent(edge,x+.5,y+offset,nx-x,ny-y);
   }
-  return {compile,compileTrace,contains,clear,blockingEdge,footInside,footClear,footSlide,traces};
+  function tangent(edge,x,y,vx,vy){
+    const [ax,ay]=edge.a,dx=edge.b[0]-ax,dy=edge.b[1]-ay;
+    // Round the end of a jamb instead of following its infinite extension.
+    const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));
+    const rx=x-ax-dx*t,ry=y-ay-dy*t;
+    const inward=Math.min(0,(vx*rx+vy*ry)/(rx*rx+ry*ry||1));
+    return [vx-rx*inward,vy-ry*inward];
+  }
+  return {compile,compileTrace,contains,clear,blockingEdge,tangent,footInside,footClear,footSlide,traces};
 })();
 if(typeof module!=='undefined')module.exports=LandmarkFootprints;

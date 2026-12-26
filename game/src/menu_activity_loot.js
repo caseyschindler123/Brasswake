@@ -10,13 +10,9 @@ const MenuActivityLoot = (() => {
     { id: 'loot', title: 'Loot', family: 'inventory', workspace: true, entryPoints: ['corpse', 'combat.victory'],
       states: ['ready', 'empty', 'full'], fixtures: ['loot.corpse', 'loot.overflow'],
       actions: [
-        { id: 'loot.inspect', label: 'Inspect', role: 'secondary', command: 'loot.inspect', destination: 'loot.item' },
         { id: 'loot.take', label: 'Take', role: 'secondary', command: 'loot.take' },
-        { id: 'loot.takeAll', label: 'Take all', role: 'primary', command: 'loot.takeAll' }
-      ] },
-    { id: 'loot.item', title: 'Loot item', family: 'inventory', workspace: true, entryPoints: ['loot.inspect'],
-      states: ['ready', 'full'], fixtures: ['loot.gear'],
-      actions: [{ id: 'loot.take', label: 'Take', role: 'primary', command: 'loot.take' }] }
+        { id: 'loot.more', label: 'Next pile', role: 'secondary', command: 'loot.more' }
+      ] }
   ];
 
   // Positions are ephemeral. The corpse owns the arrangement, never the save or the
@@ -83,7 +79,21 @@ const MenuActivityLoot = (() => {
     })) };
   }
 
+  // Personal belongings can fill several bags. Leave empty spaces where a
+  // stack was picked up so a second tap never takes its neighbour.
+  const pileSize=16;
+  function walkedAway([x,y],[px,py]) { return Math.hypot(px-x,py-y)>1; }
+  function livePage(parts,page=0,advance=false) {
+    const pages=Math.ceil(parts.length/pileSize);
+    for(let i=0;i<pages;i++){
+      const next=(page+i+Number(advance))%pages;
+      if(parts.slice(next*pileSize,(next+1)*pileSize).some(p=>!p.taken))return next;
+    }
+    return 0;
+  }
+
   function sameDrop(part, other) {
+    if(part.entryId!=null)return part.entryId===other.entryId && part.n===other.n;
     return part.k===other.k && part.it===other.it && part.x===other.x && part.id===other.id &&
       part.t===other.t && part.n===other.n;
   }
@@ -92,7 +102,8 @@ const MenuActivityLoot = (() => {
     let bag=bags.get(body);
     const left=bag?.parts.filter(p=>!p.taken);
     if (!left || left.length!==parts.length || !left.every((p,i)=>sameDrop(p,parts[i]))) {
-      bag={parts, ...arrange(parts,random)};
+      const layout=arrange(parts.slice(0,pileSize),random);
+      bag={parts,...layout};
       bags.set(body,bag);
     }
     return bag;
@@ -103,40 +114,22 @@ const MenuActivityLoot = (() => {
     return left.length===parts.length && left.every((p,i)=>sameDrop(p,parts[i]));
   }
 
-  function satchelView({contextId,title,revision,parts,expired,satchel,selected,notice}) {
-    const rows=parts.flatMap((part,index)=>part.taken ? [] : [{
+  function satchelView({contextId,title,revision,parts,expired,satchel,selected,notice,page}) {
+    const current=livePage(parts,page);
+    const more=livePage(parts,current,true)!==current;
+    const rows=parts.flatMap((part,index)=>part.taken || Math.floor(index/pileSize)!==current ? [] : [{
       label:part.label, icon:part.icon, coinAmount:part.coinAmount, count:part.count,
-      note:part.weight, satchelPoint:satchel.points[index], selected:index===selected,
+      note:part.weight, satchelPoint:satchel.points[index%pileSize], selected:index===selected,
       action:{id:'loot.take', target:index, revision, reason:expired?'This loot has expired.':undefined}
     }]);
     const item=parts[selected];
     return {contextId,title,rows,listKind:'inventory',surface:'loot',layout:'side-sheet',
-      workspaceId:contextId, satchel:true, size:satchel.size, actions:[],
+      workspaceId:contextId, satchel:true, size:satchel.size, actions:more?[{id:'loot.more',label:'Next pile',revision}]:[],
       message:notice || (item && !item.taken ? [item.label,item.takeReason || item.detail || item.weight].filter(Boolean).join(' · ') : undefined)};
   }
 
-  function readLoot(input, index) {
-    const { contextId, title, revision, parts, receipt, comparison, victoryPower, expired } = input;
-    if (input.satchel) return index == null && contextId != null ? satchelView(input) : null;
-    if (contextId == null) return null;
-    if (index != null) {
-      const item = parts[index];
-      if (!item || item.taken || !item.inspect) return null;
-      return { contextId, title: item.label, details: item.details, layout: 'side-sheet',
-        equipment: item.equipment, workspaceId: item.equipment ? JSON.stringify([contextId, index]) : undefined,
-        actions: [{ id: 'loot.take', target: index, revision, reason: item.takeReason }] };
-    }
-    const rows = parts.flatMap((part, index) => part.taken ? [] : [{
-      label: part.label, icon: part.icon, coinAmount: part.coinAmount, count: part.count, note: part.weight,
-      action: { id: part.inspect ? 'loot.inspect' : 'loot.take', target: index, revision,
-        reason: part.inspect ? undefined : part.takeReason }
-    }]);
-    return {
-      contextId, title, details: receipt, listKind: 'inventory', rows, surface: 'loot', layout: 'side-sheet',
-      workspaceId: comparison || victoryPower != null ? contextId : undefined,
-      message: rows.length ? undefined : 'Nothing on it.',
-      actions: rows.length ? [{ id: 'loot.takeAll', revision, label: 'Take all', reason: expired ? 'This loot has expired.' : undefined }] : []
-    };
+  function readLoot(input) {
+    return input.contextId!=null && input.satchel ? satchelView(input) : null;
   }
 
   function feedbackWorkspace(id, victory, { collapseForLoot = false } = {}) {
@@ -299,7 +292,7 @@ const MenuActivityLoot = (() => {
     };
   }
 
-  return { pages, readLoot, feedbackWorkspace, queryDisclosure, satchelFor, liveParts, arrange, satchelWorkspace };
+  return { pages, readLoot, feedbackWorkspace, queryDisclosure, satchelFor, liveParts, walkedAway, livePage, arrange, satchelWorkspace };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuActivityLoot;

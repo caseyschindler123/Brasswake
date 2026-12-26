@@ -1,15 +1,186 @@
 {
-  "live": "0874b0d1845b5957d1cee09dbc2a26e3687ac8c5",
-  "inputs": "fcf8f99954a09c7c395d9c1f4f4097276f81404510b99c0d8d964c4ea7655c37",
+  "live": "25382ed6e05269795736024be54cccc2328f1c4e",
+  "inputs": "be5392129bd6e05effc9a5b47b155a1d0da30e31d5e42ebce481bab604d89240",
   "changes": [
+    {
+      "paths": [
+        "game/src/scene_cartography.js",
+        "game/src/scene_personal_boats.js",
+        "game/src/game.js",
+        "game/src/scene_b.js"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "It turns toward the next stretch of traversable ground and directs sea crossings through a ferryman.",
+      "after": "The compass points straight to the destination.",
+      "why": "Checked indoor moving targets and direct bearings. Keep crossing decisions with the player."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/scene_cartography.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "The compass routes to the dojo door",
+      "after": "The compass points to Odalys when her position is available and falls back to the dojo.",
+      "why": "Use the teacher’s current position from the same map."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js",
+        "game/src/scene_world.js",
+        "game/src/scene_regional_grade.js",
+        "game/src/landmark_footprints.js"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "",
+      "after": "When you run diagonally into a wall, you can keep moving along it.",
+      "why": "Check the jamb, sealed wall and both approaches to each painted span."
+    },
+    {
+      "paths": [
+        "game/src/interaction_rules.js",
+        "game/src/scene_b.js",
+        "game/src/scene_combat.js",
+        "game/src/style.css"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "Nearby labels, body taps and contextual controls share an unobstructed 1.35-tile contact range.",
+      "after": "You can talk to people and select creatures from up to 2.5 tiles away across open ground.",
+      "why": "Check the downstairs keeper, separate pursuit from place labels and preserve theft and combat distances."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/learning.js"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "Read mastery and practice a specific concept from Ledger → Mastery after the opening lessons.",
+      "after": "Practice rotates through questions for that topic, even if you asked for help or left the previous one.",
+      "why": "Check repeated and topic-specific practice after assistance. Retain the mastery rules."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/profession_inventory.js",
+        "game/src/menu_activity_loot.js",
+        "game/src/menu_components.css"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "Player remains keep their recovery sheet and Take all.",
+      "after": "Pick up each stack separately.",
+      "why": "Verify personal, creature and adventurer interactions, larger piles, capacity, partial collection, failed saves and reopening."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/profession_inventory.js"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "Recovered gear goes back into the slot it was worn in",
+      "after": "Later pickups, purchases and rewards never equip themselves.",
+      "why": "Check new character creation as well as an empty slot and an occupied one."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/menu_input.js",
+        "game/src/scene_b.js"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "",
+      "after": "Moving more than one tile from where the satchel opened closes it.",
+      "why": "Move after focusing a stack and do not close on a blocked or tiny step."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/scene_b.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "",
+      "after": "Resuming a running scene inside its own draw must leave the frame and its building cache intact.",
+      "why": "Verify the interaction that previously caused a nested cache error in the walking test."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/combat_controller.js"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "",
+      "after": "The prepared healing supply shows its count and is unavailable when empty.",
+      "why": "Check the action bar and supply selection while empty. Confirm the old training message is absent."
+    },
     {
       "paths": [
         "game/src/game.js"
       ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "",
+      "after": "confirm or reset staged skills before spending attributes",
+      "why": "Verify the point prompt names the pending allocation."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/menu_profession.js",
+        "game/src/style.css",
+        "game/src/menu_components.css"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "",
+      "after": "Review the base success chance with correct SQL, inputs and failure costs before crafting.",
+      "why": "Check workbench detail, input costs, optional SQL and deductions."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/menu_profession.js"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "",
+      "after": "Paid work shows the active stage after acceptance.",
+      "why": "Check stage terms and movement time, including refusal when fresh terms have not been shown."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/style.css",
+        "game/src/menu_estate_storage.js",
+        "game/src/world_calendar.js"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "Choose the next occurrence of a phase. The preview shows the wake date and weather.",
+      "after": "Sleep starts at eight hours. Use − and + to choose from 1 to 24 game hours.",
+      "why": "Check all sleep sites, tomorrow at midnight, the hour buttons and the explanation of active play."
+    },
+    {
+      "paths": [
+        "game/src/world_calendar.js",
+        "game/src/game.js"
+      ],
       "guide": "01_ARCHITECTURE.md",
       "before": "",
-      "after": "After a successful pagehide save, the following hidden event must not write a second revision.",
-      "why": "Check reload and a tab moving into the background. Keep the existing ownership checks for another tab, including delayed events, backup before update and export."
+      "after": "The preview refreshes each game minute. Confirmation checks the chosen hours, wake day and minute, and the list of events the player would miss.",
+      "why": "Check the running clock, event warnings, ownership and a refused save before retrying."
+    },
+    {
+      "paths": [
+        "game/src/menu_components.css"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "",
+      "after": "The first dungeon conversation separates the option to skip from advancing the text.",
+      "why": "Verify a gap and touch height on both controls."
+    },
+    {
+      "paths": [
+        "game/src/game.js"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "",
+      "after": "Completing a pickup or crossing closes its menu without a second warning",
+      "why": "Retain rejection for unavailable actions. Verify final pickup closes once."
     }
   ]
 }

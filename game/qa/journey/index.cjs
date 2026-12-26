@@ -92,6 +92,9 @@ function practice(name, journey, extra = {}) {
 module.exports = [
   require('./dialogue.cjs'),
   require('./coast-sound.cjs'),
+  require('./corpse-bag.cjs'),
+  require('./workday.cjs'),
+  require('./wall-run.cjs'),
   ...require('./performance.cjs'),
   ...require('./household.cjs'),
   ...require('./shore.cjs'),
