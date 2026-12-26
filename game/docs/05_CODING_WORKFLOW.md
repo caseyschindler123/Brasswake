@@ -104,6 +104,8 @@ Git can create `config.worktree` in a complete checkout. With the local worktree
 
 ## Decision log
 
+- 2026-12-26. Start at the [current project map](../../README.md#find-the-current-files). Before removing a historical copy, check the individual paths, their owners and dependencies. Verify recovery and protect [character source material](character-assets/template-recovery.md). Keep required diagnostic evidence and label any discarded intermediate frames. A clean Git status alone cannot establish whether ignored files are disposable.
+
 - 2026-12-26. [Recognize Git’s complete checkout defaults](plans/2026-12-26-current-workspace.md) during owner handoff and verified closure. Keep custom workspace settings protected.
 - 2026-12-25. [Register temporary source trees at creation](plans/2026-12-25-automatic-worktree-retirement.md) and retire released copies automatically at verified local game release closure.
 
