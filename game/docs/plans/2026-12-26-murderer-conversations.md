@@ -1,6 +1,6 @@
 # Murderer conversations
 
-**Complex · Verified locally, pending integration.** A temporary introduction and a persistent meeting receipt share the dungeon and registered conversation lifecycle. The same 48 identities appear in the painted world and in menus.
+**Complex · Shipped.** A temporary introduction and a persistent meeting receipt share the dungeon and registered conversation lifecycle. The same 48 identities appear in the painted world and in menus.
 
 | Milestone | Acceptance | State |
 |---|---|---|
@@ -8,7 +8,7 @@
 | Arrival and exit | A level 70 visitor approaches or stages within view on ordinary Bilge Vaults Floor 1. The actor stays framed while speaking and leaves after completion. Blocked placement uses a nonsolid visitor. | Path, blocked staging, painted-frame requirement, departure and browser framing passed. |
 | Conversation | The normal portrait sheet shows one passage at a time. Closing leaves the introduction available. Finish and Skip save the meeting before she leaves. The next floor has its own warning. | Both browsers exercised the normal sheet, close and return, quota recovery, reload and the warning. The final phone capture shows the full name and visible **Skip** control. |
 | Roaming and bounties | A nearby eligible named murderer can speak through the same sheet. Inspection, conversation and the dossier use one portrait key. Ambient taunts remain in the scene. | Both browsers loaded the named bounty, inspection and conversation portraits. |
-| Verification and release | Verify a real actor, loaded art, desktop and 390 × 720 phone controls, a failed receipt and reload with a synthetic character. Review the owner guides and coordinate publication. | Local evidence complete. Integration and coordinated release pending. |
+| Verification and release | Verify a real actor, loaded art, desktop and 390 × 720 phone controls, a failed receipt and reload with a synthetic character. Review the owner guides and coordinate publication. | Local, integrated and hosted checks passed. |
 
 ## Scope
 
@@ -34,3 +34,5 @@ The phone review shortened the visible Skip label to fit the full NPC name and p
 | `game/src/scene_red_widow.js`, `game/src/scene_b.js`, `game/src/game.js`, `game/src/menu_dialogue.js` | `DUNGEON_DESIGN.md`. “Closing the sheet leaves her available to talk. Finishing or skipping saves the introduction and sends her toward the stairs.” | The scene adapter validates real path steps, actor ownership, paint readiness and departure. The sanctuary journey exercises framing, pacing, close and return, failure recovery and the separately saved Floor 2 warning. The first-day and campaign entry paths retain their own controls. |
 | `game/src/adventurers.js`, `game/src/npc_appearance.js`, `game/src/scene_red_widow.js` | `01_ARCHITECTURE.md`. “The Red Widow’s first-floor visitor uses that look without adding another roster life or claiming a collision cell.” | The appearance test compares all 48 identities across different worlds, palette regions and life generations. Blocked staging exercises a noncombat actor in the current scene. The existing roster and lawful appearance tests cover the other traveler types. |
 | `game/src/menu_bounty.js`, `game/src/game.js`, `game/art/` | `02_GAMEPLAY.md`. “Their painting appears in that conversation, their inspection and their bounty dossier.” | The catalogue and dialogue use the existing named speaker paths. All 48 roster names have distinct files. The bounty and roaming browser journeys assert decoded named art and retain the earlier thief and ambient taunt checks. The art register owns the portrait set measurements. |
+
+[Verified release and limits](../RELEASE_HISTORY.md#living-story-and-named-encounters) · December 26, 2026 UTC.

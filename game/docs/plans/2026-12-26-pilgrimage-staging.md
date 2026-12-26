@@ -1,12 +1,12 @@
 # Pilgrimage performance
 
-**Planned, December 26. Complex.** The saved response and the frame on screen must agree after a failed write, a switch or an interruption. The original scene paused the world and left most actions off screen. Keep that pause and give only the performance its own clock.
+**Shipped December 26. Complex.** The saved response and the frame on screen must agree after a failed write, a switch or an interruption. The original scene paused the world and left most actions off screen. Keep that pause and give only the performance its own clock.
 
 - [x] Audit main and return cursors, including player speech folded into a response.
 - [x] Mount a close view above the existing choices. Reuse CharacterField, the existing roster, ground anchors and painted equipment. Scene supplies the player appearance and regional assets. The presentation owns no world entities.
 - [x] Exercise both outcomes, saved re-entry, canceled animation and reduced motion in focused rules.
-- [ ] Review portrait, short landscape and desktop, failure recovery and the real service transition in the assigned verification checkout.
-- [ ] Integrate with the combined project. No independent publication.
+- [x] Review portrait, short landscape and desktop, failure recovery and the real service transition in the assigned verification checkout.
+- [x] Integrate with the combined project. No independent publication.
 
 ## Interface for integration
 
@@ -32,13 +32,13 @@ See [motion](../character-assets/motion.md), [architecture](../01_ARCHITECTURE.m
 | R1, R1-belief, R1-garden | Practice room, bowl and garden. |
 | R4-title, R4-A, R4-B, R4-support, R4-bunkhouse | Listeners and local work including the supporting character visit. R2 and R3 use the existing greetings and road book outside the saved campaign cursor list. |
 
-## Local evidence and remaining gates
+## Local evidence before integration
 
 The source checkpoint at 3d985520 passed twelve focused tests. At 976d4043 the movement and directory changes passed twenty-one. All 23 focused tests passed with no skips. The expanded rules exercise over 300 authored positions under two variants and drive a controlled presentation clock. The first fixture omitted the campaign version and the expanded fixture omitted the completion map. Both were corrected before rerunning. No player data was used.
 
-Portrait study at 390 by 720 in Chromium used the local 1c65a254 painted assets, a synthetic character and isolated stage crops. It exposed contact, occlusion and line-wrap issues. Reviewed the revised query clearance, first contact, aftermath, entrance and block. Subsequent cue, hand placement and wrapping changes still need integrated review. No desktop or physical device claim. The reference receipt changed to 8f9f5d02 before the contact probe and that probe stopped before opening the browser.
+Portrait study at 390 by 720 in Chromium used the local 1c65a254 painted assets, a synthetic character and isolated stage crops. It exposed contact, occlusion and line-wrap issues. Reviewed the revised query clearance, first contact, aftermath, entrance and block. The [integrated review](2026-12-26-living-story.md#local-review-before-publication) covers later corrections and desktop samples. No physical device claim. The reference receipt changed to 8f9f5d02 before the contact probe and that probe stopped before opening the browser.
 
-Run the registered monastery-performance case with the verified combined build on phone Chromium, phone WebKit and desktop Chromium. Open captures, exercise skip and the scrollable query, check the short landscape layout, compare both arrival routes and check the first real service visit after skipping. Check the later model casts and both returns visually as well. Preserve a failed write and a stale input in the combined save coverage. This worktree has no release or shared verification authority.
+The integrated monastery journey passed on phone Chromium, phone WebKit and desktop Chromium. The review used disposable characters, a skipped arrival, a direct service visit, short landscape, reduced motion and saved return checks. Later scenes were sampled with authored cursors. This does not establish that every route can be earned in a complete playthrough.
 
 ## Integration review entries
 
@@ -46,3 +46,5 @@ For the new rules the previous excerpt is empty. Keep the existing pause and fad
 
 - 01_ARCHITECTURE.md covers game/build.js, game/src/game.js, game/src/pilgrimage_performance.js and game/src/pilgrimage_stage.js. Use the excerpt “The performance reads the saved scene and cursor.” Checked campaign views, ship and lesson handoffs, service contacts and menu invalidation. The rules cover saved results, skip and reduced motion. The monastery journey covers the real menu transition.
 - 03_ART_STYLE.md covers game/src/scene_b.js, game/src/style.css and game/src/pilgrimage_stage.js. Use the excerpt “Anchor each painted performer at the same contact point used in the field.” Checked the field renderer, gait register, existing prop atlas and conversation panel. Review the staged contacts and query clearance with the three browser profiles.
+
+[Verified release and limits](../RELEASE_HISTORY.md#living-story-and-named-encounters) · December 26, 2026 UTC.

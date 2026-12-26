@@ -1,6 +1,6 @@
 # SQL Boost availability
 
-26 December 2026 · Complex · Planned for Living Story · Unshipped
+26 December 2026 · Complex · Shipped with Living Story
 
 The same action can have a required SQL check, a voluntary bonus, or neither. Help must describe the action without changing its draw, resources, recovery, earned mastery, or five-attack commitments.
 
@@ -8,7 +8,7 @@ The same action can have a required SQL check, a voluntary bonus, or neither. He
 - [x] Make the gold selection and next tap clear. The rule check opens one query and commits exactly five earned attacks.
 - [x] Explain the work bonus when a station can offer it and why no choice is available otherwise.
 - [x] Run focused rules and disposable browser checks. Review phone portrait and desktop.
-- [ ] The project owner integrates and releases.
+- [x] Integrated and released.
 
 ## Developer evidence
 
@@ -31,3 +31,5 @@ Phone WebKit on `588ea109` showed the new guidance at a workbench and at fishing
 An exploratory animal query expected a sixth Mastery attempt but saw five. The fixture had earned the rate without learning the concepts. A separate diagnostic confirmed the first lesson flag and ordinary 34% trust. With the concepts introduced the independent answer counted once, spent one fish and earned two extra trust points. Keep both policies. Tell the player which applies before submission. Physical phones and an earned crop playthrough were outside this review.
 
 Inspected both settled screens. The original caption was dark on brown. `cf40d2fd` applied a light caption on the dark instructions. Phone WebKit at 390×720 showed the guided explanation. Desktop Chromium at 1280×800 showed the independent rate. Each answer used one serving. The guided and independent cases left Mastery at five and six attempts respectively. HTML SHA-256 was `15d9f06a87984a8ece79ee70d79a94f050cabf634841b4b7574ff90915db2bf1`.
+
+[Verified release and limits](../RELEASE_HISTORY.md#living-story-and-named-encounters) · December 26, 2026 UTC.

@@ -61,7 +61,7 @@ In the harbour future the crew gives up the ship with consent. The watch gains a
 
 ## Decision log
 
-- 2026-12-26. Preserve the rescue and the evidence people find. The planned dialogue lets them describe what happened while the cause of SQL’s power remains unknown.
+- 2026-12-26. Preserve the rescue and the evidence people find. The dialogue lets them describe what happened while the cause of SQL’s power remains unknown.
 
 - 2026-12-25. Use the individual speaker briefs and plain English throughout playable conversations. Preserve the evidence and the player’s choices across saved scenes.
 
