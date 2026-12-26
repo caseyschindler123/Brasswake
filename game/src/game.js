@@ -9242,7 +9242,7 @@
       }
       return {ok:true};
     });
-    clearRankedBout();
+    clearRankedBout(saved ? event : null);
     retireLiveFight();
     if (saved && won) Sound.sfx('win');
     const text=!saved?'The result could not be saved. Your place is kept at the same bell.':
@@ -9254,14 +9254,14 @@
     toast(text);
     renderHud();
   }
-  function clearRankedBout() {
+  function clearRankedBout(fieldResult) {
     const bout=rankedBout;
     if(!bout)return;
     rankedBout=null;
     if (bout.config) {
       PilgrimageCompetitionFight.restore(bout.owner,bout.resources);
       Combat.resetBout(bout.master);
-      Scene.endPilgrimageBout();
+      Scene.endPilgrimageBout(true, fieldResult);
       return;
     }
     delete bout.owner.healingRecovery;

@@ -10,6 +10,10 @@ Use the existing W34 cast, distance gait, 12 strike slots and painted fall and r
 
 The illustrated human combat action bank shipped on December 8. The [production plan](../plans/2026-12-07-illustrated-human-combat.md) records the Watchman swing, Haverly jab and wider action checks. The [source receipt](../../../arttools/human_action_proof.json) records action bearings, outfits, original PNG hashes and assigned playback slots. [Verified release](../RELEASE_HISTORY.md#level-based-progression-and-illustrated-human-combat)
 
+## Stadium signals
+
+2026-12-26. [Planned staging](../plans/2026-12-26-stadium-signals.md) reuses [standing](#standing-idle) and [walking](#walk) at the existing town camera. Resolve the caller from a town appearance and the other participant from the actual field opponent. Keep the fitted origin at the feet and use the current profile, height and distance for walking. The signals belong to the stadium. No new hand positions, outfit, grip or painting. Source reference `209f0c38`. Phone and desktop review pending. No approval claimed.
+
 ## Surface swimming
 
 **Field fit · 22 December 2026.** Match playable swim head and exposed torso to the same running actor at equal zoom. On the way in, register the wading line against projected ground through idle, gait, long robes, rod carry and cast. Keep the scripted rescue independent. See [water measurements](measurements/playable-swim-fit.md) and [mounted gait measurements](measurements/mounted-field-fit.md) for the adjacent riding transition.
