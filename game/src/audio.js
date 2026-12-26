@@ -658,7 +658,7 @@ const Sound = (() => {
   }
   const DEFAULT_VOLUME = { mu: 45, fx: 70 };
   const XFADE = 1.6, AREA_SETTLE = 5, CACHE = 2, PREF = 'brasswake.sound';
-  let ctx = null, master = null, muBus = null, fxBus = null, noiseBuf = null, src = () => null, timer = 0;
+  let ctx = null, master = null, limiter = null, muBus = null, fxBus = null, noiseBuf = null, src = () => null, timer = 0;
   const percent = (value, fallback) => Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : fallback;
   let saved = null;
   try { saved = JSON.parse((typeof PracticeBoot==='undefined' ? localStorage : PracticeBoot.storage).getItem(PREF) || 'null'); } catch (e) { }
@@ -700,7 +700,7 @@ const Sound = (() => {
     try { ctx = new AC(); } catch (e) { return null; }
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
     master = ctx.createGain();
-    const limiter = ctx.createDynamicsCompressor(); limiter.threshold.value = -8; limiter.knee.value = 12; limiter.ratio.value = 6; limiter.attack.value = .003; limiter.release.value = .12;
+    limiter = ctx.createDynamicsCompressor(); limiter.threshold.value = -8; limiter.knee.value = 12; limiter.ratio.value = 6; limiter.attack.value = .003; limiter.release.value = .12;
     master.connect(limiter); limiter.connect(ctx.destination);
     muBus = ctx.createGain(); muBus.gain.value = level('mu'); muBus.connect(master);
     fxBus = ctx.createGain(); fxBus.gain.value = level('fx'); fxBus.connect(master);
@@ -1100,6 +1100,7 @@ const Sound = (() => {
     voice.disconnect();
   }
   function silenceEffects() {
+    incident?.quiet();
     pickerWarmAt = null;
     warmingPicker = false;
     firstActionUntil = 0;
@@ -1179,6 +1180,177 @@ const Sound = (() => {
     while (synthVoices.size >= 32) stopVoice(synthVoices.values().next().value, synthVoices);
     const voice = { node, disconnect }; synthVoices.add(voice);
     node.onended = () => { synthVoices.delete(voice); disconnect(); };
+  }
+
+  /* One disposable mono buffer (1.28 MB) for the first lesson. Noise through
+     two one-pole filters gives the rubbing, air and wood different grains.
+     The short, falling resonances below model the bodies the blows land on. */
+  function renderIncident() {
+    const rate = 16000, clip = ctx.createBuffer(1, 20 * rate, rate), data = clip.getChannelData(0);
+    let seed = 512;
+    const random = () => ((seed = Math.imul(seed, 1664525) + 1013904223 | 0) >>> 0) / 4294967296;
+    function air(at, length, low, high, volume, crest = .01) {
+      const first = Math.round(at * rate), n = Math.round(length * rate);
+      const a = 1 - Math.exp(-Math.PI * 2 * low / rate), b = 1 - Math.exp(-Math.PI * 2 * high / rate);
+      let slow = 0, fast = 0;
+      for (let i = 0; i < n; i++) {
+        const x = random() * 2 - 1, u = i / n;
+        slow += a * (x - slow);
+        fast += b * (x - fast);
+        const env = u < crest ? u / crest : (1 - u) / (1 - crest);
+        data[first + i] += (fast - slow) * volume * env * env;
+      }
+    }
+    function knock(at, length, high, low, volume) {
+      const first = Math.round(at * rate), n = Math.round(length * rate);
+      const decay = Math.exp(-7 / n), step = Math.PI * 2 / rate;
+      let phase = 0;
+      for (let i = 0; i < n; i++) {
+        const r = 1 - i / n;
+        phase += step * (low + (high - low) * r * r * r * r);
+        data[first + i] += Math.sin(phase) * volume * Math.min(i / 12, 1);
+        volume *= decay;
+      }
+    }
+    function wood(at, hz, force) {
+      // The higher modes of a slat ring out faster than the body.
+      air(at, .049, 850, 5800, force * 1.9);
+      knock(at, .19, hz, hz * .986, force);
+      knock(at, .102, hz * 2.68, hz * 2.66, force * .59);
+      knock(at, .069, hz * 5.14, hz * 5.12, force * .27);
+    }
+    // A small wood tap and the slack brace knocking back.
+    wood(1.04, 269, .145);
+    knock(1.04, .32, 133, 116, .103);
+    wood(1.15, 312, .081);
+    // Pressure gathers, with a higher, rougher layer audible on phone speakers.
+    air(2, 10, 24, 162, .68, .88);
+    for (let i = 0; i < 7; i++) {
+      air(2 + i * 1.15, 3.1, 42, 193 + 17 * i, .29 + i * .055, .45);
+      air(2 + i * 1.15, 2.35, 180, 470 + 91 * i, .08 + i * .022, .68);
+    }
+    let yaw = 0;
+    for (let i = 2 * rate; i < 12 * rate; i++) {
+      const t = i / rate - 2, swell = Math.min(1, t / 2, 10 - t);
+      yaw += (71 + 15 * Math.sin(t * 2) + t * 3.6) * 2 * Math.PI / rate;
+      data[i] += (.032 + t * .004) * swell * Math.sin(yaw) * Math.sin(yaw * .061);
+    }
+    // Air-written strokes accelerate, with short breaks between groups.
+    for (let t = 4, i = 0; t < 11; i++) {
+      const u = (t - 4) / 7, stress = i % 6 === 0 ? 1 : .55 + random() * .25;
+      const hz = 1210 + 1910 * random();
+      air(t, .024, 920, 5100, .24 * stress);
+      knock(t + .002, .114, hz, hz * .99, .063 * stress);
+      air(t + .021, .11, 410, 2720, .106 * stress, .34);
+      if (i % 6 === 0) air(t, .32, 870, 6120, .093, .42);
+      t += (.17 * (1 - u) ** 2 + .032) * (.48 + random()) + (i % 9 === 8 ? .092 : 0);
+    }
+    // Paper flutters and clothes brush the floor as the teachers take cover.
+    for (let i = 0; i < 9; i++) air(8.82 + i * .24, .36, 660, 2900, .18, .28);
+    air(11, .88, 70, 1310, .29, .39);
+    knock(11.38, .29, 162, 73, .14);
+    // Leave 12–13 seconds completely empty. A fingernail, then travelling air.
+    air(13, .026, 1350, 6600, .2);
+    knock(13, .044, 1320, 1281, .065);
+    air(13.04, .96, 90, 710, .49, .925);
+    air(13.23, .77, 420, 3470, .31, .96);
+    // Wood shears before the weight hits the boards. The walls answer late.
+    air(14, .22, 380, 6900, .94);
+    knock(14, .73, 179, 47, .58);
+    knock(14.012, 1.26, 77, 33, .46);
+    air(14, 1.88, 30, 413, .81);
+    for (const delay of [.078, .164, .287]) {
+      air(14 + delay, .65, 84, 2900, .45 - delay);
+      knock(14 + delay, .35, 272, 128, .33 - delay);
+    }
+    // Shattered slats, scattering metal, a body falling, the last loose chips.
+    for (let i = 0; i < 42; i++) {
+      const at = 14.13 + 3.7 * (i / 42) ** 2 + random() * .19, force = 1 - i / 56;
+      const hz = 240 + 570 * random();
+      wood(at, hz, .09 * force);
+      wood(at + random() * .2, hz * 1.06, .044 * force);
+      if (i % 7 === 0) knock(at, .53, 2840 + 230 * random(), 2810, .048 * force);
+    }
+    air(15.08, 1.13, 120, 1410, .34, .42);
+    knock(15.64, .54, 151, 58, .23);
+    air(15.64, .64, 50, 1900, .26);
+    air(16, 3.91, 190, 2400, .065, .14);
+    for (const at of [17.54, 17.71, 18.42, 19.21, 19.35]) {
+      wood(at, 450 + 470 * random(), .055);
+    }
+    // Two early wall reflections. Leave the hold and the end absolutely quiet.
+    for (const [start, end] of [[0, 12], [13, 19.98]]) {
+      const last = Math.round(end * rate);
+      for (let i = Math.max(781, rate * start); i < last; i++) {
+        const room = .23 * data[i - 509] + .18 * data[i - 781];
+        data[i] = (data[i] + room) * Math.min(1, (last - i) / 800);
+      }
+    }
+    for (let i = 0; i < data.length; i++) data[i] /= 1 + Math.abs(data[i]);
+    return clip;
+  }
+
+  let incident = null;
+  function beginIncident() {
+    incident?.stop();
+    let clip, voice, gain, end, origin, cut = false;
+    function quiet() {
+      if (voice) {
+        try { voice.stop(); } catch (e) { /* already ended */ }
+        voice.disconnect();
+        voice = null;
+      }
+      gain?.disconnect();
+      gain = null;
+    }
+    // Mute both ordinary buses downstream of the user's volume controls.
+    // Never change preferences or restart a one-shot location visit.
+    function cutRoom(next) {
+      if (next === cut || !master) return;
+      const p = master.gain, t = ctx.currentTime;
+      p.cancelScheduledValues(t);
+      p.setValueAtTime(p.value, t);
+      p.linearRampToValueAtTime(next ? 0 : 1, t + (next ? .012 : .24));
+      cut = next;
+    }
+    function stop() {
+      if (incident !== owner) return;
+      quiet();
+      cutRoom(false);
+      clip = null;
+      incident = null;
+    }
+    function frame(ms) {
+      if (incident !== owner) return;
+      if (ms >= 20000) return stop();
+      if (!ctx || ctx.state !== 'running' || document.hidden) return quiet();
+      cutRoom(ms >= 2000);
+      if (!level('fx') || (ms >= 12000 && ms < 13000)) return quiet();
+      // Gate each section on its displayed frame. Audio cannot run ahead of
+      // a slow device into the launch or the impact, even on a stalled tab.
+      const t = ms / 1000, until = t < 2 ? 2 : t < 12 ? 12 : t < 14 ? 14 : 20;
+      if (voice && end === until && Math.abs(ctx.currentTime - origin - t) < .1) return;
+      const start = until === 20 ? 14 : until === 14 ? 13 : 0;
+      const offset = end !== until && t - start < .09 ? start : t;
+      quiet();
+      try {
+        clip ||= renderIncident();
+        gain = ctx.createGain();
+        gain.gain.value = level('fx');
+        gain.connect(limiter);
+        voice = ctx.createBufferSource();
+        voice.buffer = clip;
+        voice.connect(gain);
+        end = until;
+        const when = ctx.currentTime;
+        origin = when - offset;
+        voice.start(when, offset, until - offset);
+      } catch (e) { stop(); } // An unavailable sink cannot stall the scene.
+    }
+    const owner = incident = {stop, quiet,
+      volume: value => gain?.gain.setTargetAtTime(value, ctx.currentTime, .05),
+      status: () => ({cut, voice: !!voice})};
+    return {tick: frame, stop};
   }
 
   /* ---------- immediate synthesis fallback ---------- */
@@ -1307,6 +1479,7 @@ const Sound = (() => {
     const music = channel === 'mu', bus = music ? muBus : fxBus, next = level(channel);
     if (!bus || previous === next) return;
     bus.gain.setTargetAtTime(next, ctx.currentTime, music ? .15 : .05);
+    if (!music) incident?.volume(next);
     if (Boolean(previous) === Boolean(next)) return;
     if (music) tick();
     else if (next) warmEffects();
@@ -1319,10 +1492,10 @@ const Sound = (() => {
   }
   /* source() returns title/fight/boss/dun/region/town, or null for silence. */
   function init(source) { src = source; if (!timer) timer = setInterval(tick, 400); }
-  return { init, unlock, prepareTitle, finishPickerWarmup, prepareEntry, cancelEntryAudio, finishEntry, sfx, buttonClick, setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),
+  return { init, unlock, beginIncident, prepareTitle, finishPickerWarmup, prepareEntry, cancelEntryAudio, finishEntry, sfx, buttonClick, setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),
     pref: () => ({ ...pref }), state: () => ctx ? ctx.state : 'none', playing: () => cur ? cur.id : null, MUSIC, trackFor, effects: () => Object.keys(SFX),
     SAMPLES, sampleFor, primeVoice,
-    status: () => ({ wanted: want, playing: cur ? cur.id : null, pending: pending ? pending.id : musicLoads.keys().next().value || null, loading:[...musicLoads.keys()], loadLimit:MUSIC_LOAD_LIMIT, cached: order.slice(), cue: cueId,
+    status: () => ({ incident: incident?.status() || null, wanted: want, playing: cur ? cur.id : null, pending: pending ? pending.id : musicLoads.keys().next().value || null, loading:[...musicLoads.keys()], loadLimit:MUSIC_LOAD_LIMIT, cached: order.slice(), cue: cueId,
       effects: { cached: [...fxBuffers.keys()], bytes: fxBytes, loading: [...fxLoads.keys()], queued: fxQueue.slice(), voices: fxVoices.size, synthVoices: synthVoices.size, lastSample, serial: effectSerial } }),
     /* test hook: exercises every synthesis fallback and returns failures */
     _check: () => !ctx ? ['no context'] : Object.keys(SFX).filter(k => { try { SFX[k](); return false; } catch (e) { return true; } }) };
