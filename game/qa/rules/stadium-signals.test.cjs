@@ -5,6 +5,7 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const grounds = require('../../src/pilgrimage_competition_grounds');
 const competition = require('../../src/pilgrimage_competition');
+const calendar = require('../../src/world_calendar');
 const scene = ['scene_pilgrimage_stadium','scene_pilgrimage'].map(name =>
   fs.readFileSync(require.resolve('../../src/'+name),'utf8')).join('\n');
 
@@ -22,7 +23,8 @@ function stage(pitch, mode = 'official', fighter = competition.exhibition(pitch.
     PilgrimageCompetition:competition, PilgrimageCompetitionGrounds:grounds,
     PilgrimageCompetitionFight:require('../../src/pilgrimage_competition_fight'),
     ActorRig:require('../../src/actor_rig'), K:3,T:16,TALLY_ADULT_SCALE:.85,
-    world,map:world,P:{},host:{},tacticalClock:5000,performance,
+    world,map:world,P:{fx:pitch.gate[0],fy:pitch.gate[1]},clearSight:()=>true,
+    host:{calendar:()=>({...calendar.normalize(),elapsedMs:calendar.phaseStart(1,'day')})},tacticalClock:5000,performance,
     mk:(width,height)=>({width,height,getContext:()=>paint}),
     img:name=>({ok:true,im:{name}}),humanShadow:()=>({name:'shadow'}),
     npcFrame:(look,pose,actor)=>({name:actor===caller?'caller':actor.pilgrimageFighter,
@@ -70,6 +72,8 @@ test('stadium signals move outside the cached stands and present each committed 
     assert.ok(early.angles[0]>start.angles[0]);
     assert.deepEqual(frame(3600).images,[]);
     finish({outcome:'win',kind:pitch.region===8?'title':'mark'});
+    context.updatePilgrimageWatch(0);
+    assert.equal(context.map.ents.filter(e=>e.pilgrimageSpectator).length,0);
     const call=frame(3800),stamp=frame(4800),pass=frame(6200);
     assert.equal(stamp.raster,start.raster);
     assert.ok(call.names.includes(fighter.id));
@@ -78,6 +82,8 @@ test('stadium signals move outside the cached stands and present each committed 
     assert.ok(stamp.angles[0]<0);
     assert.ok(pass.positions.at(-1)[0]>stamp.positions.at(-1)[0]);
     assert.deepEqual(frame(7200).images,[]);
+    context.updatePilgrimageWatch(0);
+    assert.equal(context.map.ents.filter(e=>e.pilgrimageSpectator).length,2);
   }
 });
 

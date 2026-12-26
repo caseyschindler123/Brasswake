@@ -1,6 +1,7 @@
 /* Outdoor competition uses ordinary world coordinates and the existing scene loop. */
   let pilgrimageBout = null, pilgrimageWatch = null, pilgrimageAmbient = null;
   let pilgrimageSignal = null;
+  const pilgrimageSignalMs = 3600;
 
   // A single short-lived performance in scene time. The caller and returning
   // opponent are painted only. Never place them in the interaction lists.
@@ -220,6 +221,9 @@
   }
   function updatePilgrimageWatch(dt) {
     if (map !== world || !P || P.venueFloor || pilgrimageBout) return;
+    // Let the returning opponent leave the gate before casting them again
+    // in the background. An explicit Watch request clears the signal.
+    if (!pilgrimageWatch && pilgrimageSignal?.result && tacticalClock - pilgrimageSignal.start < pilgrimageSignalMs) return;
     const weather = host.calendar?.();
     const meeting = PilgrimageCompetition.meeting(weather);
     if (!pilgrimageWatch) {
@@ -273,7 +277,7 @@
   }
   function drawPilgrimageGrounds(ctx, x0, y0, x1, y1) {
     if (map !== world || !world.pilgrimageGrounds) return;
-    if (pilgrimageSignal && tacticalClock - pilgrimageSignal.start >= 3600) pilgrimageSignal = null;
+    if (pilgrimageSignal && tacticalClock - pilgrimageSignal.start >= pilgrimageSignalMs) pilgrimageSignal = null;
     const calendar = host.calendar?.();
     const timing = PilgrimageCompetition.meeting(calendar);
     for (const pitch of world.pilgrimageGrounds.values()) {
