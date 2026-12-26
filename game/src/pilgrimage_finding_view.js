@@ -5,7 +5,7 @@ const PilgrimageFindingView = (() => {
     ['f01-copy','rubbing'], ['f02-copy','rubbing'], ['f03-copy','rubbing'],
     ['f04-copy','copy'], ['f05-copy','copy'], ['f06','rubbing'],
     ['f07','tag'], ['f07-copy','copy'], ['f08','book'], ['f09','reverse'],
-    ['f10','letter'], ['f10-copy','letter'], ['f11','brush'],
+    ['f10','letter'], ['f10-copy','letter'],
   ]);
   // Select only the raw persisted source. A copied lead and its firsthand
   // counterpart share a page, but do not have the same illustration.
@@ -101,22 +101,13 @@ const PilgrimageFindingView = (() => {
       g.drawImage(ring,-36,-42,72,84);
       if(p.turn>.5)drawing(g,path,-40,-26,1,1,'#412615');
     }else{
-      const brushed=action==='brush';
-      panel(g,parch,-57,-42,114,84,brushed?'#534326a0':action==='tag'?'#9e46108c':'#a5722c32');
-      if(action==='tag'||brushed) {
+      panel(g,parch,-57,-42,114,84,action==='tag'?'#9e46108c':'#a5722c32');
+      if(action==='tag') {
         g.fillStyle='#482b1f';
         for(const u of [-48,48]){g.beginPath();g.arc(u,-33,3,0,Math.PI*2);g.fill();}
       }
-      if(path)drawing(g,path,-54,-35,1.34,brushed?ease(p.turn,0,.9):1,'#472a19');
+      if(path)drawing(g,path,-54,-35,1.34,1,'#472a19');
       else if(!turn||p.turn>.5)ruled(g,-44,-20,90,1);
-      if(brushed && p.turn<1) {
-        g.translate(-56+112*p.turn,-4);
-        fold(g,[[-7,-54],[11,-54],[17,4],[-14,4]],'#d29d56');
-        panel(g,parch,-10,-67,23,41,'#68371acc');
-        for(let i=0;i<18;i++){
-          g.fillStyle='#ffe8aa9e';g.fillRect(i*1.7,7+9*Math.sin(i*4+p.turn*20),1.4,1.4);
-        }
-      }
     }
     g.restore();
     g.save();g.translate(205,59);g.rotate(.055);
@@ -154,8 +145,8 @@ const PilgrimageFindingView = (() => {
       const frame=CharacterField.mount(null,Mounts.regionalBreed(5),6,p.walk>0&&p.walk<1,false,0,p.walk*.99);
       if(!frame)return false;
       drawing(g,path,12,81,.64,ease(p.walk,0,.4),'#542f1d');
-      const z=87/frame.originY;
-      g.drawImage(frame,48+p.walk*64-frame.originX*z,99-frame.originY*z,frame.width*z,frame.height*z);
+      const z=.9;
+      g.drawImage(frame,52+p.walk*51-frame.originX*z,99-frame.originY*z,frame.width*z,frame.height*z);
     }
     g.save();g.translate(217,61);g.rotate(.075);
     panel(g,parch,-54,-43,108,86);

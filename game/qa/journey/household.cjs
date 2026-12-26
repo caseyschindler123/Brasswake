@@ -98,21 +98,21 @@ async function run(ctx) {
 
   // Start at a safe public approach. Only the actual reply can record a finding.
   await page.evaluate(()=>{
-    const e=Scene.pilgrimageSite('pw-site-hinge',false);
-    if(!e?.landing)throw Error('No public approach');
-    Scene.hop(...e.landing);
+    const e=Scene.pilgrimageSite('pw-site-beam',false);
+    if(!e||e.solid)throw Error('No public approach');
+    Scene.hop(e.x,e.y);
   });
   await page.waitForFunction(()=>Scene.debug().viewSettled);
   const approach=()=>page.evaluate(()=>{
-    const e=Scene.pilgrimageSite('pw-site-hinge');
+    const e=Scene.pilgrimageSite('pw-site-beam');
     if(!e)throw Error('The observation cannot be reached from its public approach');
     __bw.HOST.interact(e);
   });
-  const finding=page.locator('dialog[open] canvas[data-finding="brush"]');
+  const finding=page.locator('dialog[open] canvas[data-finding="rubbing"]');
   await approach();
-  await button('Look closer').waitFor();
+  await button('Copy the shelter beam').waitFor();
   assert.equal(await finding.count(),0);
-  await use(button('Look closer'));
+  await use(button('Copy the shelter beam'));
   await finding.waitFor();
   assert.ok(await finding.evaluate(el=>{
     const box=el.getBoundingClientRect(),panel=el.parentElement.querySelector('.story-conversation');
@@ -124,7 +124,7 @@ async function run(ctx) {
   await finding.waitFor({state:'detached'});
   await approach();
   await button('Leave').waitFor();
-  assert.equal(await button('Look closer').count(),0);
+  assert.equal(await button('Copy the shelter beam').count(),0);
   assert.equal(await finding.count(),0);
   await use(button('Leave'));
   assert.deepEqual(await state(),original);

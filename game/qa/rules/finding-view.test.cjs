@@ -32,12 +32,12 @@ test('A close-up uses the actual new entry on a shared page, including either or
 });
 test('Only active source actions get close-ups and reduced motion shows the finished work',()=>{
   const active={'f04-copy':'copy','f05-copy':'copy',f06:'rubbing',f07:'tag','f07-copy':'copy',
-    f08:'book',f09:'reverse',f10:'letter','f10-copy':'letter',f11:'brush'};
+    f08:'book',f09:'reverse',f10:'letter','f10-copy':'letter'};
   for(const [source,action] of Object.entries(active)){
     const id=Number(source.slice(1,3));
     assert.equal(view.observation({[id]:[{source}]},id).action,action);
   }
-  for(const source of ['f12','f12-closed','f08-copy','unknown'])
+  for(const source of ['f11','f12','f12-closed','f08-copy','unknown'])
     assert.equal(view.observation({12:[{source}]},12),null);
   for(const action of [...Object.values(active),'vision','hoof','landing']){
     const first=view.phase(action,0,true);
