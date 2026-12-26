@@ -85,7 +85,7 @@ The [Red Widow conversation](plans/2026-12-26-murderer-conversations.md) stages 
 
 ## Decision log
 
-- 2026-12-26 · Show the visitor even when the stairs are blocked. Check the same speaker and run when closing the introduction and preserve the separate descent warning.
+- 2026-12-26 · Show the visitor even when the approach from the stairs is blocked. Check the same speaker and run when closing the introduction and preserve the separate descent warning.
 
 - 2026-12-25. Keep the first Bilge floor safe from human hostility and limit hostile visitors elsewhere.
 

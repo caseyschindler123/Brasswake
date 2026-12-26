@@ -261,8 +261,9 @@ async function bilgeSanctuary(ctx){
   await enter();
   const conversation=page.locator('#registered-menu > .menu-ui-surface-conversation:visible');
   const introduction=conversation.filter({hasText:'The Red Widow'});
-  const plate=page.getByRole('button',{name:'The Red Widow',exact:true});
+  const plate=page.locator('.npc-nameplate[data-standing="murderer"]').filter({hasText:'The Red Widow'});
   const passage=introduction.getByRole('button',{name:'Conversation text'});
+  const heading=introduction.getByRole('heading',{name:'The Red Widow',exact:true});
   const receipt=()=>page.evaluate(key=>!!JSON.parse(localStorage.getItem(key)).worlds[0].slots[0].metRedWidow,key);
   const read=async (control,text)=>{
     await page.waitForFunction(({node,text})=>node.textContent.includes(text),
@@ -272,15 +273,17 @@ async function bilgeSanctuary(ctx){
   await scene(page);
   assert.equal(await page.getByRole('dialog').filter({hasText:'The Red Widow'}).count(),0);
   await loadedNamedPortrait(page,introduction,'the-red-widow');
-  await page.waitForFunction(({panel,label})=>{
-    const visitor=Scene.ents().find(e=>e.storyVisitor);
-    const head=label.getBoundingClientRect(), sheet=panel.getBoundingClientRect();
-    return visitor?.rendered && visitor.npcLook?.murderer && label.dataset.standing==='murderer' &&
-      head.width>0 && head.left>=0 && head.right<=innerWidth+1 && head.top>=0 && head.bottom<=sheet.top;
-  },{panel:await introduction.elementHandle(),label:await plate.elementHandle()},{timeout:8000});
+  const inFrame=async()=>page.waitForFunction(({panel,label})=>{
+      const visitor=Scene.ents().find(e=>e.storyVisitor);
+      const head=label.getBoundingClientRect(), sheet=panel.getBoundingClientRect();
+      return visitor?.rendered && visitor.npcLook?.murderer && label.dataset.standing==='murderer' &&
+        head.width>0 && head.left>=0 && head.right<=innerWidth+1 && head.top>=0 && head.bottom<=sheet.top;
+    },{panel:await introduction.elementHandle(),label:await plate.elementHandle()},{timeout:8000});
+  await inFrame();
   assert.equal(await plate.locator('.creature-circle').textContent(),'VIII');
   assert.match(await plate.locator('.human-level').textContent(),/70/);
-  await read(passage,'Five innocent lives');
+  await read(passage,'Five innocent lives earn you one.');
+  assert.equal(await heading.evaluate(title=>title.scrollWidth<=title.clientWidth+1),true);
   assert.doesNotMatch(await introduction.innerText(),/creatures can still hurt you/i);
   await checkpoint(ctx,'bilge-widow-arrival');
   await use(button('Close'));
@@ -304,6 +307,8 @@ async function bilgeSanctuary(ctx){
   await use(button('Continue'));
   await read(passage,'deeper floors.');
   assert.match(await passage.innerText(),/creatures can still hurt you.*level ten/i);
+  await inFrame();
+  assert.equal(await heading.evaluate(title=>title.scrollWidth<=title.clientWidth+1),true);
   await use(button('Continue'));
   await read(passage,'more interesting conversation.');
   await page.evaluate(key=>{
@@ -682,7 +687,7 @@ async function murderFloor(ctx) {
   assert.equal(await page.evaluate(()=>__bw.S.hp),before.hp,'The murderer spoke without injuring the player.');
   await checkpoint(ctx,'murderer-taunt');
   await page.waitForFunction(()=>document.querySelector('#npc-murderer-taunt')?.textContent==='');
-  const murdererPlate=page.getByRole('button',{name:'Nessa Hollow',exact:true});
+  const murdererPlate=page.locator('.npc-nameplate[data-standing="murderer"]').filter({hasText:'Nessa Hollow'});
   const menus=page.locator('#registered-menu');
   await use(murdererPlate);
   await use(murdererPlate.and(page.locator('[aria-pressed=true]')));

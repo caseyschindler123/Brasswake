@@ -16,4 +16,14 @@ The visit uses the roster appearance without creating a second combat life. A li
 
 ## Local evidence
 
-The focused murderer presentation, population, scene and criminal law suites passed 28 checks. The existing bounty, shakedown and lawful appearance assertions are included. The build-ordered scene and affected modules parse. Guide links resolve. The three extended browser cases are discoverable in the QA inventory. The warning uses a resumed deeper-floor fixture. The original sanctuary, thief warrant and low-level ambient taunt assertions remain in those cases.
+The focused murderer presentation, population, scene and criminal law suites passed 29 checks. The existing bounty, shakedown and lawful appearance assertions are included. The build-ordered scene and affected modules parse. Guide links resolve. The three extended browser cases are discoverable in the QA inventory. The warning uses a resumed deeper-floor fixture. The original sanctuary, thief warrant and low-level ambient taunt assertions remain in those cases.
+
+An in-memory fault that allowed a nameplate to stand in for a drawn visitor failed the painted-frame assertion. All 48 named WebP files are present and distinct in the merged art. The Red Widow’s portrait shows her dark mantle, gold studs, red robe and gathered hair.
+
+## Release review handoff
+
+| Affected inputs | Guide and current excerpt | Review basis |
+|---|---|---|
+| `game/src/scene_red_widow.js`, `game/src/scene_b.js`, `game/src/game.js`, `game/src/menu_dialogue.js` | `DUNGEON_DESIGN.md`. “Closing the sheet leaves her available to talk. Finishing or skipping saves the introduction and sends her toward the stairs.” | The scene adapter validates real path steps, actor ownership, paint readiness and departure. The sanctuary journey exercises framing, pacing, close and return, failure recovery and the separately saved Floor 2 warning. The first-day and campaign entry paths retain their own controls. |
+| `game/src/adventurers.js`, `game/src/npc_appearance.js`, `game/src/scene_red_widow.js` | `01_ARCHITECTURE.md`. “The Red Widow’s first-floor visitor uses that look without adding another roster life or claiming a collision cell.” | The appearance test compares all 48 identities across different worlds, palette regions and life generations. Blocked staging exercises a noncombat actor in the current scene. The existing roster and lawful appearance tests cover the other traveler types. |
+| `game/src/menu_bounty.js`, `game/src/game.js`, `game/art/` | `02_GAMEPLAY.md`. “Their painting appears in that conversation, their inspection and their bounty dossier.” | The catalogue and dialogue use the existing named speaker paths. All 48 roster names have distinct files. The bounty and roaming browser journeys assert decoded named art and retain the earlier thief and ambient taunt checks. The art register owns the portrait set measurements. |

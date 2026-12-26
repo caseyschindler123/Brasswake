@@ -397,7 +397,7 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 
 ## Decision log
 
-- 2026-12-26 · Separate close views from the paused world. Keep the registered dialogue and a visible temporary visitor for the first sanctuary meeting. A visiting actor never adds a second roster life.
+- 2026-12-26. Use canonical casting for all named murderers. Keep the Bilge visitor and the saved meeting receipt distinct from the roaming combat life.
 - 2026-12-26 · Separate the performance clock from campaign transactions. Suspend it on hide, release it on redraw or exit and let reduced motion show the settled frame.
 
 - 2026-12-25. Finish a deck menu visit on a matching close. Keep the return in memory and reuse the saved action checks.
