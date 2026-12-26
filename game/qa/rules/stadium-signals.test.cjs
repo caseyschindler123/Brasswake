@@ -70,6 +70,9 @@ test('stadium signals move outside the cached stands and present each committed 
     assert.equal(start.images[1].pose.row,-1);
     assert.equal(start.angles.length,2);
     assert.ok(early.angles[0]>start.angles[0]);
+    const screenX=([x,y])=>16*(x-y);
+    const offset=screenX(pitch.starts[0])-start.positions[0][0];
+    assert.ok(offset>38 && offset<55, 'The first flag must fit beside the fighter on a phone');
     assert.deepEqual(frame(3600).images,[]);
     finish({outcome:'win',kind:pitch.region===8?'title':'mark'});
     context.updatePilgrimageWatch(0);
@@ -80,7 +83,10 @@ test('stadium signals move outside the cached stands and present each committed 
     assert.ok(!call.names.includes('ui/seal.webp'));
     assert.deepEqual(stamp.names.slice(-2),['i/tome.webp','ui/seal.webp']);
     assert.ok(stamp.angles[0]<0);
-    assert.ok(pass.positions.at(-1)[0]>stamp.positions.at(-1)[0]);
+    const gate=screenX(pitch.gate);
+    const awayFromBoard=Math.sign(gate-screenX(pitch.board));
+    assert.ok((stamp.positions.at(-1)[0]-gate)*awayFromBoard>0);
+    assert.ok((stamp.positions.at(-1)[0]-pass.positions.at(-1)[0])*awayFromBoard>10);
     assert.deepEqual(frame(7200).images,[]);
     context.updatePilgrimageWatch(0);
     assert.equal(context.map.ents.filter(e=>e.pilgrimageSpectator).length,2);

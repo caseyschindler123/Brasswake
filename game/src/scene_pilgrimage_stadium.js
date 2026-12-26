@@ -190,7 +190,7 @@
 
     // The paired standards turn on their footings. Follow the fly edge with
     // a travelling ripple, leaving the stitched hoist attached to the shaft.
-    function standard(g, x, y, side, angle, t, cloth, fold) {
+    function standard(g, x, y, side, angle, t, cloth, fold, furl) {
       g.save();
       g.translate(x, y);
       g.scale(side, 1);
@@ -202,6 +202,8 @@
       g.lineWidth = 1; g.strokeStyle = '#e0b477'; g.stroke();
       g.beginPath(); g.arc(0, -35, 1.5, 0, Math.PI*2);
       g.fillStyle = '#f9d687'; g.fill();
+      // The fabric trails the swing, then streams out on the far side.
+      if (furl) g.scale(1-2*furl,1);
       g.beginPath();
       for (let j = 0; j <= 16; j++) {
         const u = j/16;
@@ -228,30 +230,35 @@
       const awarded = result?.outcome === 'win' && (result.kind === 'mark' || result.kind === 'title');
       // The player already has control on frame one. Stand beyond the
       // fighting boundary, then stage the call beside the real exit tile.
-      const [x,y] = result ? project(...pitch.gate, 0) :
-        project(pitch.bounds.left-.45, pitch.center[1]-1.5, 0);
-      const u = result ? x-42 : x, v = result ? y+5 : y;
+      // The isometric camera projects x-y horizontally. Keep the caller
+      // 2.8 projected tiles left of the player's start even on wide fields.
+      const rail = pitch.bounds.left-.45, [sx,sy] = pitch.starts[0];
+      const [x,y] = result ? project(...pitch.gate, 0) : project(rail,sy-(sx-rail)+2.8,0);
+      // Place the party on the side opposite the physical meeting board.
+      const side = pitch.direction?.[0] === 1 ? -1 : 1;
+      const u = result ? x-42*side : x, v = result ? y+5 : y;
       const [cloth,fold] = pitch.region === 6 ? ['#fffef2','#a6977e'] : designs[pitch.region];
       const raise = ease(t/.48), lower = ease((t-1.7)/.85);
-      const angle = !result ? .82-.66*raise+.79*lower :
-        awarded ? .51-.96*ease((t-.45)/.75) :
-        result.outcome === 'win' ? .81-.67*raise+.8*lower : .18+.92*ease(t/.85);
+      const angle = awarded ? .51-.96*ease((t-.45)/.75) :
+        !result || result.outcome === 'win' ? .82-.66*raise+.79*lower : .18+.92*ease(t/.85);
       g.save();
-      g.globalAlpha *= ease((3.6-t)/.65);
-      for (const side of [-1,1]) standard(g,u+side*8,v,side,angle,t,cloth,fold);
+      g.globalAlpha *= ease((pilgrimageSignalMs/1000-t)/.65);
+      for (const s of [-1,1]) standard(g,u+s*8,v,s,angle,t,cloth,fold,awarded && ease((t-.72)/.45));
       const step = Math.min(1, t/.68);
-      figure(g,cue.caller,u-17*(1-step),v+1,step<1 ? 6 : 7, step<1 ? step*17/(Math.SQRT2*T) : 0);
+      const toward = result ? side : 1;
+      figure(g,cue.caller,u-17*(1-step)*toward,v+1,step<1 ? 4+2*toward : (8-toward)%8,
+        step<1 ? step*17/(Math.SQRT2*T) : 0);
       if (result) {
         const retreat = ease((t-1.4)/1.3);
-        figure(g,cue.opponent,x-20-12*retreat,y+11+6*retreat,retreat ? 1 : 6,
+        figure(g,cue.opponent,x-(20+12*retreat)*side,y+19+6*retreat,retreat ? (8+side)%8 : 4+2*side,
           retreat && retreat<1 ? retreat*12/T : 0);
       }
       if (awarded) {
         const book = img('i/tome.webp',false,false), wax = img('ui/seal.webp',false,false);
         if (book.ok && wax.ok) {
           const present = ease((t-1.6)/.9);
-          g.translate(u + 12 + 19*present,v-14-16*raise+9*present);
-          g.rotate(-.33 + .46*present);
+          g.translate(u + side*(19+12*present),v-12-7*raise+8*present);
+          g.rotate(side*(-.33 + .46*present));
           g.drawImage(book.im,-8,-9,16,18);
           if (t > .55) {
             const press = ease((t-.55)/.53);
