@@ -219,6 +219,25 @@ test('only marked dialogue can advance by reading across the shared conversation
   }
 });
 
+test('a fresh passage accepts the next tap even when the browser continues the click count',()=>{
+  const dialogue=require('../../src/menu_dialogue');
+  const calls=[],events={};
+  const body={ownerDocument:{defaultView:{}},classList:{add(){},remove(){}},
+    isConnected:true,scrollHeight:80,clientHeight:80,
+    setAttribute(){},removeAttribute(){},addEventListener(name,fn){events[name]=fn;},
+    removeEventListener(name){delete events[name];}};
+  for(const turn of [1,2,3]){
+    const reader=dialogue.speechWorkspace({line:'Line '+turn,read:true,turn,
+      command:(name,id)=>calls.push([name,id])});
+    reader.mount(body);
+    events.click({type:'click',detail:turn});
+    reader.suspend();
+    events.click({type:'click',detail:turn+1});
+    reader.dispose();
+  }
+  assert.deepEqual(calls,[['speechBody',1],['speechBody',2],['speechBody',3]]);
+});
+
 test('a repeated tap in the reading position cannot select a newly opened decision',()=>{
   const dialogue=require('../../src/menu_dialogue');
   const body={scrollTop:0,clientHeight:110,scrollHeight:180};
@@ -232,10 +251,10 @@ test('a repeated tap in the reading position cannot select a newly opened decisi
       selector.endsWith('button,.menu-dialogue-speech') || reading ? this : null; },
     matches:selector=>selector==='button'
   });
-  function tap(reading,x,touch=false) {
+  function tap(reading,x,touch=false,detail=1) {
     const target=button(reading);
     let blocked=false;
-    const event={target,clientX:x,clientY:460,detail:touch?0:1,preventDefault(){},stopImmediatePropagation(){blocked=true;}};
+    const event={target,clientX:x,clientY:460,detail:touch?0:detail,preventDefault(){},stopImmediatePropagation(){blocked=true;}};
     events.pointerdown(event);
     events.click(event);
     return blocked;
@@ -243,6 +262,7 @@ test('a repeated tap in the reading position cannot select a newly opened decisi
   for (const touch of [false,true]) {
     assert.equal(tap(true,170,touch),false);
     assert.equal(tap(false,170,touch),true);
+    assert.equal(tap(false,170,touch,2),true);
     assert.equal(tap(false,80,touch),false);
   }
 });

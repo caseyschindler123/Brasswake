@@ -8709,7 +8709,7 @@
         if (event.target!==body || event.isComposing || !['Enter',' '].includes(event.key)) return;
         event.preventDefault();
         if (event.repeat) return;
-      } else if (ghost(event) || event.detail>1) return;
+      } else if (ghost(event)) return;
       const selection=window.getSelection();
       if (selection?.toString() && body.contains(selection.anchorNode)) return;
       event.stopPropagation();

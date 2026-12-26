@@ -116,7 +116,9 @@ const MenuDialogue = (() => {
     }
 
     function activate(event) {
-      if (!active || !body.isConnected || event.detail > 1) return;
+      // Browser click counts span successive passages at the same coordinates.
+      // The live passage owns this tap. protectChoices guards new decisions.
+      if (!active || !body.isConnected) return;
       if (event.type === 'keydown') {
         if (event.repeat || !['Enter', ' '].includes(event.key)) return;
         event.preventDefault();

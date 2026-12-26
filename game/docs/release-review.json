@@ -1,6 +1,6 @@
 {
   "live": "01d6ddcf5de9a80f19fb22bef8f9852ae1740f53",
-  "inputs": "d2b7cff0805b08794c5b9ebc8358359948035ec54dd14f4a932d5273e9eb09be",
+  "inputs": "747abb78c259e50cba68a993d69c2c372b2d58442b81fb0c1d4a524c2434b602",
   "changes": [
     {
       "paths": [
@@ -15,7 +15,7 @@
       "guide": "04_WRITING_STYLE.md",
       "before": "Put the player’s exact words on the reply button, even when there’s only one answer.",
       "after": "When the script gives the player a line, show it once under **You** in the conversation.",
-      "why": "Review native rescue, campaign, town services and older contacts. Check reading order, wrapped replies, keyboard activation, scrolling and the old crossing button failure."
+      "why": "Review native rescue, campaign, town services and older contacts. Check reading order, wrapped replies, keyboard activation, scrolling and the old crossing button failure. Check rapid taps on successive passages and guard a newly shown decision."
     },
     {
       "paths": [
