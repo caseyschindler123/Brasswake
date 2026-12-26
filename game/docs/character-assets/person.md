@@ -3306,3 +3306,7 @@ The 71 illustrated speaker files on the released branch match the [named portrai
   "gap": "Casey approved the private likeness on December 8, 2026. The packed 352 px portrait passed the nursery conversation in 390 × 720 and desktop browser captures. The hosted game portrait matched Casey’s approved private drawing. The separate phone art ledger still displayed revision v29 after its update timed out. The hosted dialogue portrait was inspected in desktop Chromium and 390×720 WebKit emulation."
 }
 ```
+
+## Named murderer portraits · planned 26 December 2026 UTC
+
+The [encounter review](../plans/2026-12-26-living-story.md) covers the 48 permanent murderer identities. Each needs an individual 352 × 352 head and shoulders painting in the existing named speaker series. Compare the resolved person in the world, the dialogue crop at 56 px and 46 px and the bounty portrait. Check the hair silhouette, skin, build, age cues, robe and role against the current appearance. An identity must remain recognizable across meetings. Keep the reviewed original speaker files intact. New portraits, measurements and approval status are pending.
