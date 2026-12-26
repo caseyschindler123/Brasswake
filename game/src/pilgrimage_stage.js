@@ -333,17 +333,118 @@ const PilgrimageStage=(()=>{
     if(f.blackout)rect(-230,-180,844,611,'rgba(13,9,7,'+f.blackout+')');
   }
 
-  function mount(dialog,beat,cast,sound,plan=PilgrimagePerformance.plan(beat)){
+  // The campaign has already saved the waking conversation. This clock cannot
+  // advance it. A skipped, interrupted or inaccessible scene ends at that save.
+  function cinema(dialog,beat,cast,sound,beginAudio){
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    const panel=dialog.querySelector('.story-conversation');
+    const shell=document.createElement('div'),canvas=document.createElement('canvas');
+    const subtitle=document.createElement('div'),finish=document.createElement('button');
+    shell.className='pilgrimage-stage strike-stage';
+    subtitle.className='strike-caption';subtitle.setAttribute('role','status');
+    finish.type='button';finish.className='stage-finish';finish.textContent='Skip motion';
+    shell.append(canvas,subtitle,finish);
+    const g=canvas.getContext('2d');
+    const seen=new Map(),query=PilgrimageCampaignText.extraordinary;
+    const resume=()=>mount(dialog,beat,cast,sound,PilgrimagePerformance.plan(beat));
+    if(!g||cast.reduced||reduced.matches)return resume();
+    panel.inert=true;panel.hidden=true;
+    dialog.prepend(shell);finish.focus({preventScroll:true});
+    canvas.dataset.performance=beat.sceneId;canvas.dataset.cursor=beat.cursor;
+    canvas.dataset.phase='loading';canvas.setAttribute('role','img');
+    canvas.setAttribute('aria-label','Your hand writes SQL on its own. A wave strikes the dummy.');
+    let elapsed=0,last,waiting=0,frameId=0,done=false,audio,after;
+    const queue=()=>{if(!done&&!frameId&&!document.hidden)frameId=requestAnimationFrame(frame);};
+    function visibility(){last=undefined;queue();}
+    function stop(){
+      if(done)return;
+      done=true;
+      cancelAnimationFrame(frameId);
+      document.removeEventListener('visibilitychange',visibility);
+      reduced.removeEventListener('change',settle);
+      finish.removeEventListener('click',settle);
+      audio?.stop();seen.clear();canvas.width=canvas.height=0;shell.remove();
+      panel.inert=false;panel.hidden=false;
+    }
+    function settle(){
+      if(done)return;
+      stop();
+      if(dialog.open&&panel.isConnected){
+        after=resume();
+        dialog.querySelector('#story-conversation-text')?.focus({preventScroll:true});
+      }
+    }
+    function frame(now){
+      frameId=0;
+      if(done||document.hidden)return;
+      if(!dialog.open||!shell.isConnected){stop();return;}
+      if(last!==undefined&&now-last<30){queue();return;}
+      const dt=last===undefined?0:Math.min(100,now-last);
+      last=now;
+      const w=shell.clientWidth,h=shell.clientHeight;
+      let ready=!!(w&&h);
+      if(ready){
+        const d=Math.min(2,window.devicePixelRatio||1,1750/Math.max(w,h));
+        if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
+          canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
+        }
+        g.setTransform(d,0,0,d,0,0);
+        const readyFrame=actor=>{
+          const image=cast.frame(actor);
+          if(image)seen.set(actor.name,image);
+          else ready=false;
+          return image||seen.get(actor.name);
+        };
+        const loaded=PilgrimageCinema.draw({g,w,h,t:elapsed,query,cast,setting,practice,paint,readyFrame});
+        ready=ready&&loaded;
+      }
+      if(!ready){
+        if(audio){audio.stop();audio=null;}
+        waiting+=dt;
+        if(waiting>8500){settle();return;}
+        queue();return;
+      }
+      waiting=0;
+      if(!audio)audio=beginAudio();
+      audio.tick(elapsed);
+      const t=elapsed;
+      canvas.dataset.cast=[...seen.keys()].join('|');
+      canvas.dataset.phase=t<2000?'push':t<4000?'still':t<9000?'inscription':t<11000?'warning':
+        t<12000?'duck':t<13000?'suspended':t<14000?'wave':t<15500?'impact':'fall';
+      const words=t>=9000&&t<11000?'Odalys: What are you doing?':
+        t>=11000&&t<12000?'Hesper: Odalys, get down!':'';
+      if(subtitle.textContent!==words)subtitle.textContent=words;
+      if(t>=PilgrimageCinema.duration){settle();return;}
+      elapsed=Math.min(PilgrimageCinema.duration,t+dt);
+      queue();
+    }
+    document.addEventListener('visibilitychange',visibility);
+    reduced.addEventListener('change',settle);
+    finish.addEventListener('click',settle);
+    queue();
+    return {dispose(){stop();after?.dispose();}};
+  }
+
+  function mount(dialog,beat,cast,sound,plan=PilgrimagePerformance.plan(beat),beginAudio){
     if(!plan||!cast)return null;
+    if(plan.cinema)return cinema(dialog,beat,cast,sound,beginAudio);
     const shell=document.createElement('div'),canvas=document.createElement('canvas');
     shell.className='pilgrimage-stage';shell.append(canvas);
     const g=canvas.getContext('2d');
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
     const query=beat.sceneId==='M-06'?PilgrimageCampaignText.extraordinary:'';
-    if(beat.cue==='first-lesson'){
+    const waking=beat.sceneId==='M-06'&&beat.cursor==='line:184';
+    if(beat.cue==='first-lesson'||waking){
       const details=document.createElement('details'),caption=document.createElement('summary'),code=document.createElement('pre');
       details.className='study-reference';caption.textContent='Read the query';code.textContent=query;
-      details.append(caption,code);dialog.querySelector('#story-conversation-text').append(details);
+      details.append(caption,code);
+      const body=dialog.querySelector('#story-conversation-text');
+      if(waking){
+        const note=document.createElement('p');note.className='strike-recap';
+        note.textContent='Your hand wrote a query on its own. The dummy flew apart. You wake up on the floor.';
+        body.prepend(note);
+      }
+      body.append(details);
     }
     const finish=document.createElement('button');
     finish.type='button';finish.textContent='Skip motion';finish.className='stage-finish';
@@ -381,6 +482,9 @@ const PilgrimageStage=(()=>{
       g.save();g.translate(w/2,h/2);g.scale(scale,scale);g.translate(-192,f.sql?-94:-128);
       const waiting=[];
       const hasSet=setting(g,f,cast);
+      if(f.set==='hall'&&['M-05','M-06','M-07','invitation','R1'].includes(f.id)){
+        PilgrimageCinema.drawRoom(g,paint,f.dummy==='wreck');
+      }
       if(f.set==='hall'&&f.dummy==='wreck'&&!practice(g,f,cast))waiting.push('target');
       for(const a of f.actors.slice().sort((a,b)=>a.y-b.y)){
         const im=cast.frame(a);

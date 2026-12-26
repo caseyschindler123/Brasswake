@@ -110,7 +110,10 @@ const PilgrimageCampaignScenes = (() => {
         return [...(p.deckPassed ? range(158,160) : range(164,166)),line(170),
           action(172,'lesson','Try the practice exercise','lesson',{lessonId:'L2-assigned'})];
       case 'M-06':
-        return [...range(178,181),action(182,'incident','Continue','performance',{
+        // The push commits directly to the waking conversation. Keep intermediate
+        // positions for saves made before the continuous performance.
+        return [line(178,copy.main,0,{action:'incident',label:'Push the dummy',direct:'line:184'}),
+          ...range(179,181),action(182,'incident','Continue','performance',{
           speaker:'Narration',text:'You finish the query. Your hand is still pointing at the dummy.',
           cue:'first-lesson',sql:copy.extraordinary,rows:resultRows
         }),...range(184,211),...variants(212,3,'line:223'),line(223)];

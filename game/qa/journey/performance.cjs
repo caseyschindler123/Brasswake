@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {account,key}=require('../continuity/data.cjs');
 const {controls}=require('./player.cjs');
 
-async function run(ctx){
+async function run(ctx,continuous=false){
   const {page,url,capture}=ctx;
   assert.equal(new URL(url).hostname,'localhost');
   const seed=account();
@@ -22,7 +22,7 @@ async function run(ctx){
   await page.waitForFunction(()=>Scene.debug().viewSettled);
   // Isolate one already earned lesson at the moment before the reveal.
   // The contact, every subsequent choice, commit and resume use the game.
-  await page.evaluate(()=>{
+  await page.evaluate(continuous=>{
     if(!Scene.enterHall(1))throw Error('Missing training hall');
     const e=Scene.find(a=>a.kind==='odalys');
     if(!e)throw Error('Missing teacher');
@@ -33,8 +33,8 @@ async function run(ctx){
     if(!Scene.farmReach(e))throw Error('No reachable teacher');
     const p=__bw.S.pilgrimage.campaign;
     Object.assign(p,{v:1,owner:__bw.S.uid,worldId:0,incident:'pending',active:'M-06',
-      completed:{'M-05':true},scenes:{'M-06':{cursor:'action:182',answers:{},variant:{}}}});
-  });
+      completed:{'M-05':true},scenes:{'M-06':{cursor:continuous?'line:178':'action:182',answers:{},variant:{}}}});
+  },continuous);
   await page.waitForFunction(()=>Scene.debug().viewSettled);
   const visit=async()=>{
     await page.evaluate(()=>{__bw.HOST.interact(Scene.find(e=>e.kind==='odalys'));});
@@ -50,6 +50,54 @@ async function run(ctx){
   const snapshot=()=>page.evaluate(()=>[__bw.S.uid,__bw.S.gold,Scene.pos(),JSON.stringify(__bw.A.worlds[0].calendar)]);
   const cursor=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)).worlds[0].slots[0].pilgrimage.campaign,key);
   await visit();
+  if(continuous){
+    const stage=dialog.locator('.strike-stage canvas');
+    const before=await snapshot();
+    await use(dialog.getByRole('button',{name:'Push the dummy',exact:true}));
+    const phase=async name=>dialog.locator('.strike-stage canvas[data-phase="'+name+'"]').waitFor();
+    await phase('inscription');
+    assert.equal(await dialog.locator('.conversation-replies:visible').count(),0);
+    const committed=await cursor();
+    assert.equal(committed.incident,'shown');
+    assert.equal(committed.scenes['M-06'].cursor,'line:184');
+    for(const actor of ['You','Odalys Brine','Hesper Coyle'])assert.ok((await stage.getAttribute('data-cast')).includes(actor));
+    const sound=()=>page.evaluate(()=>({state:Sound.state(),...Sound.status().incident}));
+    const writing=await sound();
+    if(writing.state==='running')assert.ok(writing.cut&&writing.voice);
+    assert.ok(await page.evaluate(()=>__bw.HOST.lessonWreck()));
+    await capture('inscription');
+    await phase('warning');
+    assert.match(await dialog.innerText(),/What are you doing/);
+    await phase('suspended');
+    assert.equal(await dialog.locator('.strike-caption').innerText(),'');
+    const silence=await sound();
+    assert.equal(silence.voice,false);
+    if(silence.state==='running')assert.equal(silence.cut,true);
+    await phase('impact');
+    const strike=await sound();
+    if(strike.state==='running')assert.ok(strike.cut&&strike.voice);
+    await capture('strike');
+    await phase('fall');
+    await capture('splinters');
+    await dialog.locator('[data-cursor="line:184"][data-phase="settled"]').waitFor();
+    assert.equal(await stage.count(),0);
+    assert.equal(await page.evaluate(()=>Sound.status().incident),null);
+    assert.deepEqual(await cursor(),committed);
+    assert.deepEqual(await snapshot(),before);
+    assert.match(await dialog.innerText(),/Are you hurt/);
+    await use(dialog.locator('summary'));
+    assert.match(await dialog.locator('details pre').innerText(),/WITH RECURSIVE[\s\S]*ORDER BY alone, depth, point$/);
+    await use(dialog.locator('summary'));
+    await capture('waking');
+    await use(dialog.getByRole('button',{name:'Return later'}));
+    await visit();
+    await dialog.locator('[data-cursor="line:184"][data-phase="settled"]').waitFor();
+    assert.equal(await stage.count(),0);
+    await use(dialog.getByRole('button',{name:'What happened?',exact:true}));
+    assert.match(await dialog.innerText(),/Did you hit your head/);
+    await use(dialog.getByRole('button',{name:'Return later'}));
+    return;
+  }
   const start=view('action:182');
   await start.waitFor();
   const before=await snapshot();
@@ -79,4 +127,5 @@ async function run(ctx){
   await use(dialog.getByRole('button',{name:'Return later'}));
   assert.equal(await page.locator('.pilgrimage-stage').count(),0);
 }
-module.exports=[{name:'monastery-performance',localOnly:true,run}];
+module.exports=[{name:'monastery-performance',localOnly:true,run},
+  {name:'first-strike',localOnly:true,run:ctx=>run(ctx,true)}];

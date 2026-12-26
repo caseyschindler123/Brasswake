@@ -39,7 +39,8 @@ const PilgrimagePerformance=(()=>{
     const [set,...people]=sites[id],n=number(beat);
     // Native rescue, tools and ship dialogue own their existing field view.
     if(set==='deck'||set==='sleeve'&&n<74||id==='M-04'&&beat.deckExample)return null;
-    const blast=id==='M-06'&&n===184&&impact;
+    const blast=id==='M-06'&&n===184&&!!impact;
+    const cinema=blast&&impact==='cinema';
     if(id==='M-06'&&n>206)people.pop();
     if(id==='M-07'&&n>=247)people.push(tam);
     if(id==='M-21'&&n>=851)people.push(ness,bram);
@@ -55,7 +56,7 @@ const PilgrimagePerformance=(()=>{
     const demo=id==='M-21'?(n===891?1:n===893?2:0):0;
     const duration=blast?3340:demo?3850:id==='M-05'&&n===170?3620:
       id==='M-06'&&n===179?2930:set==='hall'&&[206,229,247,1070,1078,1090].includes(n)?2170:1580;
-    return {id,n,set,people,speaker,blast,demo,duration,action:beat.action};
+    return {id,n,set,people,speaker,blast,cinema,demo,duration,action:beat.action};
   }
 
   function sample(plan,time) {
@@ -140,6 +141,7 @@ const PilgrimagePerformance=(()=>{
           if(!blast||t>=1090){
             const u=blast?r(1090,1660):1;
             player.x=185-66*u;player.y=184+32*u;
+            if(!blast&&n<196)Object.assign(teacher,{row:19,p:.34,face:7,x:112,y:175});
             const up=n>=196;
             player.row=up?20:19;player.face=6;
             player.p=up?(n===196?r(0,1240):1):u;
@@ -155,7 +157,8 @@ const PilgrimagePerformance=(()=>{
         if(sailor){
           sailor.x=333;sailor.y=218;
           if(n===247){
-            sailor.x=446;sailor.y=180;walk(sailor,333,218,220,1970);
+            sailor.x=446;sailor.y=180;walk(sailor,333,218,220,1610);
+            if(t>=1610){sailor.face=3;sailor.p=0;}
           }
           f.coil=true;
         }

@@ -4,7 +4,7 @@ The [Pilgrimage release](RELEASE_HISTORY.md#pilgrimage) uses the [continuity boo
 
 ## Synopsis
 
-Tamsin pulls the stranger from the sea. Aboard the Marigold, the player gives their name, learns about the Ledger and helps with a rope. The [dialogue revision](plans/2026-12-26-sql-language.md) introduces SQL on deck or, if the player skips the crossing, in the practice room. After landing, Odalys teaches control. The opening incident happens once. The pilgrimage gives the entrant a way to learn control, earn seven marks and compete for the title at Aldermoot.
+Tamsin pulls the stranger from the sea. Aboard the Marigold, the player gives their name, learns about the Ledger and helps with a rope. The [dialogue revision](plans/2026-12-26-sql-language.md) introduces SQL on deck or, if the player skips the crossing, in the practice room. After landing, Odalys teaches control. The opening incident happens once. Odalys and Hesper see the player’s hand move on its own. They duck before the blow. The player remembers the small push and waking up on the floor. Hesper catches part of the query. Nobody can explain why it worked. Tamsin is still on the ship. She sees the wreckage when Odalys sends for her. The pilgrimage gives the entrant a way to learn control, earn seven marks and compete for the title at Aldermoot.
 
 ## SQL in Brasswake
 
@@ -25,6 +25,8 @@ Use the [character personalities](CHARACTER_PERSONALITIES.md) for how each named
 The [earlier story bible](https://github.com/caseyschindler123/Brasswake/blob/ad60538f09d83b2e52ed2559c8cd8af414e62b51/game/docs/STORY_BIBLE.md) preserves the original Trials, archive, timelines and character notes for interpreting older material. [Historical coverage](STORY_COVERAGE.md) records the earlier editorial review.
 
 ## Decision log
+
+- 2026-12-26. [First strike](plans/2026-12-26-first-strike.md). Keep the player unaware of what they wrote and reserve Tamsin’s reaction for her arrival.
 
 - 2026-12-26. The script correction gives SQL the same meaning on both routes into the first lesson. The player can master the language without learning why it works.
 

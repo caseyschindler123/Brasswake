@@ -124,7 +124,7 @@ test('the presentation clock never advances a game or repeats a sound on skip, r
   const noop=()=>{};
   const context=new Proxy({createLinearGradient:()=>({addColorStop:noop}),
     createRadialGradient:()=>({addColorStop:noop})},{get:(t,k)=>t[k]||noop});
-  const dialog={open:true,prepend(node){shell=node;}};
+  const dialog={open:true,prepend(node){shell=node;},querySelector(){return {prepend:noop,append:noop};}};
   const shim={
     Image:class{naturalWidth=640;width=640;height=480;},
     ResizeObserver:class{constructor(f){resize=f;} observe(){} disconnect(){resize=null;}},
@@ -136,6 +136,7 @@ test('the presentation clock never advances a game or repeats a sound on skip, r
         addEventListener(k,f){this[k]=f;},remove(){this.isConnected=false;},setAttribute:noop,
         isConnected:true,clientWidth:370,clientHeight:330,getContext:()=>context};}
     },
+    PilgrimageCinema:require('../../src/pilgrimage_cinema'),
     PilgrimagePerformance:require('../../src/pilgrimage_performance'),
     PilgrimageCampaignText:require('../../src/pilgrimage_campaign_text')
   };

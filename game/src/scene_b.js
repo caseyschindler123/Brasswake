@@ -5703,6 +5703,11 @@
           if(P.fx+P.fy<e.fx+e.fy&&heroX>=left&&heroX<=left+lw(e.obj.c)*sc&&
             heroY>=top&&heroY<=top+lh(e.obj.c)*sc)alpha=.76;
         }
+        // Keep the usable target and its reach. The original lies beside it.
+        if(e.kind==='dummy'&&e.i===0&&e.r===1&&host.lessonWreck?.()){
+          const wreck=firstLessonRubble();
+          if(wreck)list.push([by-.4,wreck,bx-41,by-25,false,1]);
+        }
         const object=[by,environmentCropImage(e,e.obj.c),bx-e.obj.ax*sc,by-e.obj.ay*sc+1,!!e.obj.flip,sc,0,alpha];
         if(tallyView&&(e.kind==='board'||e.kind==='lookout')){object.tallyShear=true;e.tallyShear=tallyView.b;}
         list.push(object);
@@ -7892,6 +7897,29 @@
       },sites);
   }
   // The performance borrows the field renderer, never a mutable scene actor.
+  // One small, non-interactive pile on the mat. Keep the training target's
+  // collision, practice controls and hit rectangle attached to the upright prop.
+  let lessonRubble;
+  function firstLessonRubble(){
+    if(lessonRubble)return lessonRubble;
+    const stump=spr('dj_dummy2',1);
+    if(!stump?.c)return null;
+    const c=document.createElement('canvas');
+    c.width=112;c.height=85;c.hr=true;
+    const g=c.getContext('2d');
+    g.fillStyle='#24120660';g.beginPath();g.ellipse(54,53,42,16,0,0,Math.PI*2);g.fill();
+    for(let i=0;i<32;i++){
+      const a=i*2.4,r=18+i%7*4;
+      g.save();g.translate(54+Math.sin(a)*r,53+Math.cos(a)*r*.49);g.rotate(i*1.53);
+      const w=5+i%5*2;
+      g.fillStyle='#401c0c';g.fillRect(-w/2,-1,w,3);
+      g.fillStyle=i%3?'#ffd583':'#ad6032';g.fillRect(-w/2,-1,w,1.5);
+      g.restore();
+    }
+    g.drawImage(stump.c,31,4,47,57);
+    lessonRubble=c;
+    return c;
+  }
   function storyCast(region) {
     const roles=new Map(),hero=host.app();
     if(!hero)return null;

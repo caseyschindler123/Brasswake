@@ -13034,7 +13034,8 @@
         return;
       }
       if (S.pilgrimage.campaign.active && method!=='close') {
-        return drawPilgrimage(ctx,result.feedback,result.rows,result.effects.some(e=>e.kind==='incident'));
+        const hit=result.effects.some(e=>e.kind==='incident');
+        return drawPilgrimage(ctx,result.feedback,result.rows,hit&&beat.cursor==='line:178'?'cinema':hit);
       }
       clearStoryScene();
       leaveStartup();
@@ -13247,7 +13248,7 @@
       const {beat,impact,region}=c.performance;
       const plan=PilgrimagePerformance.plan(beat,impact);
       if(plan)scene.performanceView=PilgrimageStage.mount(scene,beat,Scene.storyCast(region),
-        effect=>Sound.sfx(effect),plan);
+        effect=>Sound.sfx(effect),plan,()=>Sound.beginIncident());
     }
     const repliesRoot = scene.querySelector(c.who ? '.conversation-replies' : '.tt-box');
     repliesRoot.querySelectorAll('button').forEach((button, option) => {
@@ -15277,6 +15278,8 @@
     lessonActorHidden: e=>e.lessonRole==='tamsin'&&gOn(),
     guideActive: () => gOn() && tab === 'world' && !rankedBout && !Q && !F && !SB && $('#sheet').hidden && $('#title').hidden,
     dojoRoster:hallFill, dojoEntered, dojoLeft,
+    lessonWreck:()=>isMain() && S?.pilgrimage?.campaign?.incident==='shown' &&
+      S.pilgrimage.campaign.owner===S.uid && S.pilgrimage.campaign.worldId===A.world,
     dojoCall:()=>S && Scene.inHall()===1 && gid()==='odalys' && !S.met['intro.odalys'] &&
       !S.met['1.0'] && !S.seen['intro.practice'] && !SB && !ODX && !Q && !F && !DU,
     guideGull:e=>S?.firstDay?.stage==='hunt' && S.firstDay.approach && !F && !SB && FirstDay.gull(e),

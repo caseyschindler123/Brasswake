@@ -576,6 +576,12 @@ h3.won { color: var(--verd); } h3.lost { color: var(--wax); }
 .tt-story { font: 400 21px/1.4 var(--display); color: #fff3d6; text-shadow: 0 1px 3px #000; text-align: left; margin-bottom: 8px; }
 #title.story-dialogue { align-items:center; padding:10px 10px calc(12px + env(safe-area-inset-bottom,0px)); }
 .pilgrimage-stage { position:relative; width:min(100%,900px); flex:1 1 auto; min-height:min(34dvh,250px); margin-bottom:6px; overflow:hidden; border:1px solid #ae824d; border-radius:7px; background:#25170e; box-shadow:0 5px 18px #170d08ab; }
+.pilgrimage-stage.strike-stage { position:absolute; inset:0; width:100%; height:100%; margin:0; border:0; border-radius:0; background:#120f10; }
+.strike-stage + .story-conversation[hidden] { display:none!important; }
+.pilgrimage-stage.strike-stage .stage-finish { top:max(7px,env(safe-area-inset-top)); right:max(9px,env(safe-area-inset-right)); background:#1b110ccf; border-color:#ffdf9970; }
+.strike-caption { position:absolute; bottom:max(7%,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:max-content; max-width:94%; text-align:center; padding:7px 16px; font:600 clamp(16px,2.6vmin,23px)/1.2 var(--body); color:#fff7db; background:#120e0ce6; border-block:1px solid #bea37080; }
+.strike-caption:empty { display:none; }
+.strike-recap { color:inherit; font-style:italic; margin:0 0 8px; }
 .pilgrimage-stage canvas { position:absolute; inset:0; width:100%; height:100%; }
 .pilgrimage-stage .stage-finish { position:absolute; right:4px; top:4px; padding:5px 10px; min-height:44px; color:#fff1cb; border:1px solid #cfa55c; border-radius:5px; background:#251607e0; font:600 14px var(--body); }
 .pilgrimage-stage + .story-conversation { flex:0 1 auto; max-height:59dvh; }
