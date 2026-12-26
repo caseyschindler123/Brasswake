@@ -120,4 +120,32 @@ async function frames({page, log, hosted}, fault = false) {
   assert.ok(result.repeats < 8, 'Repeated animation callbacks in the same frame');
 }
 
-module.exports = {open, controls, checkpoint, scene, frames};
+async function enter(ctx, tag, supplies) {
+  const {account, key} = require('../continuity/data.cjs');
+  const {page,url} = ctx;
+  const {use} = controls(ctx);
+  assert.equal(new URL(url).hostname, 'localhost');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const roster = account();
+  Object.assign(roster.worlds[0].slots[0], {name:tag, ...supplies});
+  await page.addInitScript(({origin,key,raw}) => {
+    if (window !== top || location.origin !== origin || sessionStorage.shoreActor) return;
+    if (localStorage.length) throw Error('Expected disposable empty origin');
+    sessionStorage.shoreActor = 'seeded';
+    localStorage.setItem(key,raw);
+  }, {origin:new URL(url).origin,key,raw:JSON.stringify(roster)});
+
+  const play = async () => {
+    await page.locator('#artload').waitFor({state:'hidden', timeout:60000});
+    await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
+    await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
+    await page.waitForFunction(() => Scene.debug().viewSettled);
+    assert.deepEqual(await page.evaluate(() => [__bw.A.world,__bw.S.uid,__bw.S.name]), [0,'c90000',tag]);
+    await scene(page);
+  };
+  await page.goto(url,{waitUntil:'domcontentloaded'});
+  await play();
+  return play;
+}
+
+module.exports = {enter, open, controls, checkpoint, scene, frames};
