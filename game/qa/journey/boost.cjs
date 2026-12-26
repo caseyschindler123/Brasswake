@@ -65,7 +65,7 @@ async function boostAvailability(ctx){
   const before=await state();
   assert.equal(before.attempts,0);
   await use(boost);
-  await see('#toast',/5 more correct first answers without Assist/);
+  await see('#combat-bar .boost-availability',/5 more correct first answers without Assist/);
   assert.deepEqual(await state(),before,'Checking Boost availability cannot draw a query or spend an attack.');
   await checkpoint(ctx,'boost-fresh-circle');
 
@@ -80,6 +80,7 @@ async function boostAvailability(ctx){
   });
   await use(boost);
   await see('#combat-bar .boost-pause',/Tap a gold action/);
+  assert.equal(await page.locator('#combat-bar .boost-availability:visible').count(),0);
   const attack=page.locator('#combat-bar [data-id="basic.swords"][data-sql-bonus="5"]');
   await attack.waitFor();
   await checkpoint(ctx,'boost-choose-attack');

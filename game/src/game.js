@@ -7000,7 +7000,7 @@
         '<span>'+ (S.stamina>0 ? 'Low stamina · reach shore' : 'Drowning · reach shore')+'</span>' : '');
     fitPanel();
   }
-  let combatUiTick=0, lastSwimHud=-Infinity;
+  let combatUiTick=0, lastSwimHud=-Infinity, boostHelpFor=null;
   function combatView(){return typeof Combat!=='undefined'&&Combat.snapshot?Combat.snapshot():null;}
   function combatBoostHelp(view){
     const sequence=view?.sequence;
@@ -7056,6 +7056,7 @@
     bar.classList.toggle('speech-theft',!!speakingTheft);
     const visible=!!view&&sceneUp&&tab==='world'&&$('#title').hidden&&!boatActive()&&!Q&&!DU&&!ODX&&!FI&&!WH&&!BJ&&!PK&&$('#enc').hidden&&$('#sheet').hidden&&(!SB||speakingTheft)&&$('#coach').hidden;
     const barHidden=!visible||F?.st==='prompt'||!!F?.over;
+    if(barHidden)boostHelpFor=null;
     if(bar.hidden!==barHidden){bar.hidden=barHidden;fitPanel();}
     const autoResult=!F&&combatAutoResult?.until>now?combatAutoResult:null;
     target.hidden=!visible||!view?.target;
@@ -7113,7 +7114,6 @@
     const sequence=view.sequence;
     const sqlTools=bar.querySelector('.combat-sql-tools'),sqlControl=sqlTools.querySelector('.combat-sql-control');
     const toolsHidden=!!speakingTheft||!!rankedBout||!view.target&&!sequence.sqlEnabled&&!sequence.repeating;
-    bar.querySelector('.boost-pause').hidden=!sequence.armed;
     if(sqlControl.hidden!==sequence.guided){sqlControl.hidden=sequence.guided;fitPanel();}
     if(sqlTools.hidden!==toolsHidden){sqlTools.hidden=toolsHidden;fitPanel();}
     sqlControl.setAttribute('aria-pressed',String(sequence.armed));
@@ -7124,11 +7124,23 @@
     const statusNode=sqlTools.querySelector('.combat-sql-state');
     if(statusNode.textContent!==sqlStatus)statusNode.textContent=sqlStatus;
     // A required question can hide the bar for minutes. Start the cue on return.
-    const showCue=!bar.hidden&&!toolsHidden&&!sequence.armed&&(sequence.pending||sequence.repeating)&&combatSequenceCue?.owner===S;
+    if(boostHelpFor&&(sequence.sqlEnabled||boostHelpFor.owner!==S||boostHelpFor.target!==view.target?.id))boostHelpFor=null;
+    const showHelp=!!boostHelpFor&&!toolsHidden&&!sqlControl.hidden;
+    const showCue=!showHelp&&!bar.hidden&&!toolsHidden&&!sequence.armed&&(sequence.pending||sequence.repeating)&&combatSequenceCue?.owner===S;
     if(showCue&&combatSequenceCue.until===null)combatSequenceCue.until=now+3600;
     sqlTools.querySelector('.combat-first-cue').hidden=!showCue||combatSequenceCue.until<=now;
     const boostStatus=sequence.armed?'Cancel and resume time.':unavailable?
       combatBoostHelp(view):'Pause time, then tap a gold action to answer SQL.';
+    const panel=bar.querySelector('.boost-pause');
+    panel.hidden=!sequence.armed&&!showHelp;
+    panel.classList.toggle('boost-availability',showHelp);
+    if(!panel.hidden){
+      const heading=panel.querySelector('strong'), detail=panel.querySelector('span');
+      const title=showHelp?'SQL Boost':'Ⅱ Time paused';
+      const message=showHelp?boostStatus:'Tap a gold action to answer SQL';
+      if(heading.textContent!==title)heading.textContent=title;
+      if(detail.textContent!==message)detail.textContent=message;
+    }
     sqlControl.setAttribute('aria-label',sequence.armed?'Cancel SQL boost':unavailable?'SQL Boost availability':'SQL boost');
     if(sqlControl.getAttribute('aria-description')!==boostStatus)sqlControl.setAttribute('aria-description',boostStatus);
     sqlControl.title=boostStatus;
@@ -17446,7 +17458,12 @@
     },
     combatback:()=>{stashFightDraft();if(combatView())Combat.cancel();renderCombatUI(true);fitPanel();},
     combatsql:()=>{
-      if(!Combat.toggleSQL())toast(staleDevice()?'A newer save is open. Reload before continuing.':combatBoostHelp(combatView()));
+      if(Combat.toggleSQL())boostHelpFor=null;
+      else if(staleDevice())toast('A newer save is open. Reload before continuing.');
+      else{
+        const target=combatView()?.target?.id;
+        boostHelpFor=boostHelpFor?.owner===S&&boostHelpFor.target===target?null:{owner:S,target};
+      }
       renderCombatUI(true);
     },
     sqlfeedback: inspectCombatSql,
