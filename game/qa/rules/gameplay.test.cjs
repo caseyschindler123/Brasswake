@@ -216,3 +216,81 @@ test('overlapping world event sources process a crossed boundary only once', () 
   assert.deepEqual(log, [['early',at+1],['late',at+20]]);
   assert.deepEqual(Transitions.between(world, at, at+20, sources), []);
 });
+
+test('a glancing step releases an overlapped foot but cannot tunnel through a jamb',()=>{
+  const Wall=require('../../src/landmark_footprints');
+  const shape={centerFeet:true,edges:[{a:[0,0],b:[4,0]},{a:[4,0],b:[5,0],door:true},{a:[5,0],b:[8,0]}]};
+  const move=(who,dx,dy,distance,sealed=false)=>Movement.advanceOnFoot(who,dx,dy,distance,()=>false,undefined,
+    (...s)=>Wall.footClear(shape,...s,Movement.radius,sealed,true),
+    (...s)=>Wall.footSlide(shape,...s,Movement.radius,sealed));
+  const hero={fx:1,fy:-.64,x:1,y:-1};
+  assert.equal(Wall.footClear(shape,1,-.64,1,-.64,.16),false);
+  assert.equal(move(hero,0,1,2),0);
+  assert.ok(move(hero,1,1,2)>1.35);
+  assert.ok(hero.fy<=-.64+1e-10);
+  assert.ok(move(hero,0,-1,.12)>.11);
+  assert.equal(Wall.footClear(shape,hero.fx,hero.fy,hero.fx,.4,.16,false,true),false);
+  for(const sealed of [true,false]){
+    const door={x:4,y:-1,fx:4,fy:-1};
+    move(door,0,1,1,sealed);
+    if(sealed)assert.ok(door.fy<=-.66);
+    else assert.ok(Math.abs(door.fy)<1e-8);
+  }
+  const edge={a:[0,0],b:[4,0]};
+  const [x,y]=Wall.tangent(edge,4.1,-.13,0,.05);
+  assert.ok(x>0&&y>0&&y<.05);
+});
+
+test('talking and selecting creatures across open ground never extend combat or fixture contact',()=>{
+  const R=require('../../src/interaction_rules');
+  const map={w:8,h:8,solid:new Uint8Array(64),occ:new Map()};
+  const hero={fx:2,fy:3};
+  for(const kind of ['mon','folk','odalys','tavern','adventurer']){
+    const e={kind,fx:4.4,fy:3};
+    const reach=R.interactionReach(e,kind==='tavern');
+    assert.ok(Number.isFinite(R.distance(hero,e,map,null,reach)));
+    assert.equal(R.distance(hero,e,map,null,R.reachFor(e,true)),Infinity);
+    map.solid[27]=1;
+    assert.equal(R.distance(hero,e,map,null,reach),Infinity);
+    map.solid[27]=0;
+    assert.equal(R.distance(hero,e,map,null,reach,()=>false),Infinity);
+    e.fx=4.51;
+    assert.equal(R.distance(hero,e,map,null,reach),Infinity);
+  }
+  for(const kind of ['corpse','dgate','chest','fish','farmwild'])
+    assert.equal(R.interactionReach({kind}),R.reachFor({kind},true));
+});
+
+test('practice rotates offers even without submissions and respects the selected topic and credit window',()=>{
+  const L=require('../../src/learning');
+  const M=require('../../src/sql_mastery');
+  const state=L.fresh(),world={sqlMastery:M.fresh()};
+  const before=JSON.stringify([world,state]);
+  const choose=concept=>L.practice(world,state,{circle:3,concept,exactCircle:true,seed:1});
+  const seen=new Set();
+  for(let i=0;i<16;i++){
+    const id=['agg','group','having'][i%3],task=choose(id);
+    assert.ok(task.concepts.includes(id));
+    assert.equal(task.r,3);
+    assert.equal(task.specialist,'3.'+(i%3));
+    if(i<15)assert.equal(seen.has(task.sql),false);
+    seen.add(task.sql);
+  }
+  assert.equal(JSON.stringify([world,state]),before);
+  const other={sqlMastery:M.fresh()};
+  const credited=other.sqlMastery.circles[3].recentFingerprints=L.pool(3,'3.2').slice(0,2).map(t=>t.fingerprint);
+  let last;
+  for(let i=0;i<16;i++){
+    const t=L.practice(other,state,{circle:3,concept:'having',exactCircle:true,seed:1});
+    assert.ok(!credited.includes(t.fingerprint));
+    assert.notEqual(t.sql,last);
+    L.record(state,t,{ok:i>0,assisted:i===0,sql:t.sql});
+    last=t.sql;
+  }
+  for(const c of L.CONCEPTS){
+    const a=L.practice(other,state,{circle:c.circle,concept:c.id,exactCircle:true});
+    const b=L.practice(other,state,{circle:c.circle,concept:c.id,exactCircle:true});
+    assert.ok(a.concepts.includes(c.id)&&b.concepts.includes(c.id));
+    assert.notEqual(a.sql,b.sql,c.id);
+  }
+});

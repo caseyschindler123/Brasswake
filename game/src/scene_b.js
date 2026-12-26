@@ -5,7 +5,7 @@
   const climateSample={};
   let world = null, curReg = 1, curB = 1, curT = null, tcheck = 0, inset = 0, locked = false, ambNow = 0, anims = [], floats = [], slashes = [], shots = [], bars = [];
   let viewportInsets={top:0,right:0,bottom:0,left:0},viewportFocus=null, lessonFrame=null;
-  let miniCanvas, miniContext, locationLabel, locationLeft=84;
+  let miniCanvas, miniContext, locationLabel, locationName, pursuitBadge, locationLeft=84;
   const miniMarkerColors={mon:'#e06a50',guard:'#e06a50',boss:'#ff5a3a',stairs:'#a98be6',chest:'#a98be6',page:'#f3c95a',corpse:'#f3c95a',camp:'#ff9a4a',architect:'#e8d79a'};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   Object.assign(ART, { s1: ['wolf', '#8a5a3a'], s2: ['bird', '#b0703a'], s3: ['wolf', '#e0a0a0'], s5: ['wolf', '#2a2a2a'], s6: ['bird', '#f0f0f0'], s7: ['bird', '#1a1a1a'], s8: ['wolf', '#8a8a8a'], a1: ['rat', '#9a7a5a'], a2: ['wolf', '#b08a5a'], a3: ['wolf', '#4a3a32'], a4: ['wolf', '#c9703a'], a5: ['bird', '#8a5a3a'], a6: ['wolf', '#d8d4c8'], a7: ['wolf', '#e6e0d0'], a8: ['rat', '#f0f0f0'] });
@@ -1225,8 +1225,16 @@
   }
   function updateLocationLabel(){
     // Keep the name above world nameplates, in the same column as the task.
-    const name=locked?'':locationFacts()?.name||'';
-    if(locationLabel.textContent!==name)locationLabel.textContent=name;
+    const place=locked?null:locationFacts();
+    const cell=place && map===world ? P.y*world.w+P.x : null;
+    const nearby=cell!==null && (world.venueRoofs?.get(cell)||world.landmarkCells?.get(cell));
+    const room=place && map===world && (P.venueFloor?.building || P.venueSteps?.building ||
+      (nearby?.enter&&buildingContainsPlayer(nearby)&&nearby));
+    const name=room?.name ? (room.r?host.regionName(room.r)+' · ':'')+room.name : place?.name||'';
+    if(locationName.textContent!==name)locationName.textContent=name;
+    const chasing=!!place&&!!host.activePursuit?.();
+    if(locationLabel.hidden===!!name)locationLabel.hidden=!name;
+    if(pursuitBadge.hidden===chasing)pursuitBadge.hidden=!chasing;
   }
   function drawDungeonAreaStatus(o) {
     if (!map.dungeonFloor || locked) return null;
@@ -4232,14 +4240,12 @@
     (!map.layout?.diagonal||map.layout.flights.every(stair=>DungeonDiagonal.flightClear(stair,[x,y],[nx,ny])))&&
     DungeonDiagonal.fixtureClear(map.layout,x,y,nx,ny)&&
     venueStairStepClear(x,y,nx,ny)&&
-    landmarkStepClear(map,x,y,nx,ny,!!P?.venueFloor,map===world&&onWaterLevel())&&householdStepClear(nx,ny,x,y)&&
-    !buildingFloorHit(map,P?.venueFloor,x,y,nx,ny,Movement.radius,false,P?.venueSteps);
+    (map!==world||P?.venueFloor||onWaterLevel()||bridgeFootClear(map,x,y,nx,ny,Movement.radius))&&
+    landmarkStepClear(map,x,y,nx,ny,!!P?.venueFloor,map===world&&onWaterLevel(),true)&&householdStepClear(nx,ny,x,y)&&
+    !buildingFloorHit(map,P?.venueFloor,x,y,nx,ny,Movement.radius,false,P?.venueSteps,true);
   function playerMovementSlide(x,y,nx,ny){
-    const edge=buildingFloorHit(map,P.venueFloor,x,y,nx,ny,Movement.radius,false,P.venueSteps);
-    if(!edge)return landmarkStepSlide(map,x,y,nx,ny,!!P.venueFloor);
-    const dx=edge.b[0]-edge.a[0],dy=edge.b[1]-edge.a[1];
-    const along=((nx-x)*dx+(ny-y)*dy)/(dx*dx+dy*dy);
-    return [dx*along,dy*along];
+    return buildingFloorHit(map,P.venueFloor,x,y,nx,ny,Movement.radius,false,P.venueSteps,true) ||
+      landmarkStepSlide(map,x,y,nx,ny,!!P.venueFloor);
   }
   function sceneEntities() {
     if(map!==world)return map.ents;
@@ -4444,12 +4450,22 @@
     o.lineTo(0,6);o.lineTo(-1.5,1.4);o.lineTo(-5,0);o.lineTo(-1.5,-1.4);
     o.closePath();o.stroke();o.fill();o.restore();
   }
-  function drawTaskBearing(ctx, heading, scale, cameraX, cameraY) {
-    if (!heading) return;
-    const [sx,sy] = heading;
+  function drawTaskBearing(ctx, marker, scale, cameraX, cameraY) {
+    if (!marker) return;
+    let [sx,sy] = marker.heading;
     const [x,y] = tallyEffectPoint(P.fx,P.fy,12,cameraX,cameraY);
+    let radius=42*dpr, size=dpr;
+    if(marker.to && Math.hypot(marker.to[0]-P.fx,marker.to[1]-P.fy)<8){
+      const [tx,ty]=tallyEffectPoint(...marker.to,12,cameraX,cameraY);
+      const span=Math.hypot(tx-x,ty-y);
+      if(span*scale<6*dpr)return;
+      sx=(tx-x)/span;sy=(ty-y)/span;
+      radius=Math.min(radius,span*scale*.56);
+      size=Math.min(size,span*scale/32);
+    }
     ctx.save();
-    ctx.translate(x*scale + sx*42*dpr, y*scale + sy*42*dpr);
+    ctx.translate(x*scale + sx*radius, y*scale + sy*radius);
+    ctx.scale(size/dpr,size/dpr);
     ctx.rotate(Math.atan2(sy,sx));
     ctx.beginPath();
     ctx.moveTo(12*dpr,0);
@@ -4465,13 +4481,14 @@
     ctx.restore();
   }
 
-  function interactionDistance(e) {
+  const interactionReach=e=>InteractionRules.interactionReach(e,npcIdentity(e));
+  function interactionDistance(e,extended=true) {
     if (!visibleTarget(e) || e.empty || e.entrance&&(P.fx-e.fx+P.fy-e.fy)<0) return Infinity;
     if(map===world&&!P.venueFloor&&!regionalContact(P,e,map))return Infinity;
     const clearContact=map===world?buildingContactClear:map.layout?.diagonal?
       (x,y,nx,ny)=>DungeonDiagonal.fixtureClear(map.layout,x,y,nx,ny,.015):null;
     return InteractionRules.distance(P,e,map,P.venueFloor?(x,y)=>venueCollision(P.venueFloor,x,y):null,
-      InteractionRules.reachFor(e,true),clearContact);
+      extended?interactionReach(e):InteractionRules.reachFor(e,true),clearContact);
   }
   function farmOfferReach(e){
     return visibleTarget(e)&&!e.tameFlight&&InteractionRules.distance(P,e,map,null,1.5,map===world?buildingContactClear:null)!==Infinity;
@@ -4482,7 +4499,7 @@
     let target = null, closest = Infinity;
     for (const e of sceneEntities()) {
       if(e.kind==='dojo'||e.kind==='fish')continue;
-      const range = InteractionRules.reachFor(e,true) +
+      const range = interactionReach(e) +
         (e.support || e.kind === 'dgate' ? 2 : 0);
       if (Math.abs(e.fx - P.fx) > range || Math.abs(e.fy - P.fy) > range) continue;
       const distance = interactionDistance(e);
@@ -6180,21 +6197,17 @@
     if(selectedNpc&&!drawnNpcs.has(selectedNpc))selectedNpc=null;
     for (const [e,{label}] of npcLabels) if (!drawnNpcs.has(e)) { label.remove(); npcLabels.delete(e); }
     for (const b of bars) { const e = b.e === 'me' ? P : b.e, sx = (e.rendered?e.rendered.headX-ox0:sceneGroundPoint(e.fx+.5,e.fy+.5)[0])*z, sy = (b.e === 'me' ? tallyEffectPoint(P.fx,P.fy,22,ox0,oy0)[1]*z : top(e)) - 6 * dpr, w = 44 * dpr, h = 6 * dpr; o.fillStyle = 'rgba(8,10,12,.85)'; o.fillRect(sx - w / 2 - dpr, sy - dpr, w + 2 * dpr, h + 2 * dpr); o.fillStyle = '#3a1c18'; o.fillRect(sx - w / 2, sy, w, h); o.fillStyle = b.e === 'me' ? '#6fbf5a' : '#e0563e'; o.fillRect(sx - w / 2, sy, w * clamp(b.pct, 0, 1), h); if (b.name) { o.lineWidth = 3 * dpr; o.strokeStyle = 'rgba(8,10,12,.85)'; o.strokeText(b.name, sx, sy - 4 * dpr); o.fillStyle = '#ece5d0'; o.fillText(b.name, sx, sy - 4 * dpr); } }
-    // the guided start: a bouncing arrow over the next thing to do, or at the screen edge pointing toward it
+    // Keep a direct bearing even when the teacher is close enough to call out.
     if (!locked && host.taskTarget) {
       const target=host.taskTarget();
-      const call=target?.role==='odalys' && [...drawnNpcs].some(e=>{
-        const plate=npcLabels.get(e);
-        return plate?.calling && plate.label.style.visibility!=='hidden';
-      });
       const selected=target?.starterGulls && plates.some(p=>p.selected && host.guideGull?.(p.e) &&
         p.x>=0 && p.x<ov.width/dpr && p.y>=0 && p.y<ov.height/dpr);
-      if(!call && !selected)drawTaskBearing(o, taskHeading(target), z, ox0, oy0);
+      if(!selected)drawTaskBearing(o, taskHeading(target,true), z, ox0, oy0);
     }
     else { const gt = !locked && host.guide && host.guide(); if (gt) { const [tx,ty]=tallyEffectPoint(gt[0],gt[1],38,ox0,oy0),gx=tx*z,gy=ty*z+Math.sin(now/220)*5*dpr, m = 26 * dpr, W2 = ov.width, H2 = ov.height, inside = gx > m && gx < W2 - m && gy > m && gy < H2 - m;
       o.save(); if (inside) { o.translate(gx, gy); o.rotate(Math.PI / 2); } else { const cx = W2 / 2, cy = H2 / 2, a = Math.atan2(gy - cy, gx - cx), k = Math.min((W2 / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (H2 / 2 - m) / Math.abs(Math.sin(a) || 1e-6)); o.translate(cx + Math.cos(a) * k, cy + Math.sin(a) * k); o.rotate(a); }
       const L = 22 * dpr; o.beginPath(); o.moveTo(L * .55, 0); o.lineTo(-L * .45, -L * .42); o.lineTo(-L * .2, 0); o.lineTo(-L * .45, L * .42); o.closePath(); o.lineWidth = 3 * dpr; o.strokeStyle = 'rgba(20,12,4,.9)'; o.stroke(); o.fillStyle = '#f2c94c'; o.fill(); o.restore(); } }
-    if (!frame) cartographyDrawGuide(o,now);
+    if (!frame) cartographyDrawGuide(o);
     floats = floats.filter(f => now - f.born < (f.duration || 1) * 1000);
     o.font = `700 ${17 * dpr}px 'Alegreya Sans', sans-serif`;
     for (const f of floats) {
@@ -6913,6 +6926,12 @@
     miniContext = miniCanvas?.getContext('2d');
     locationLabel=document.createElement('span');
     locationLabel.className='world-location';
+    locationName=document.createElement('span');
+    pursuitBadge=document.createElement('span');
+    pursuitBadge.className='world-pursuit';
+    pursuitBadge.textContent='Being chased';
+    pursuitBadge.hidden=locationLabel.hidden=true;
+    locationLabel.append(locationName,pursuitBadge);
     el.append(locationLabel);
     combatPlateLayer=document.createElement('div');combatPlateLayer.id='combat-nameplates';el.prepend(combatPlateLayer);
     npcLabelLayer=document.createElement('div');npcLabelLayer.id='npc-nameplates';el.append(npcLabelLayer);

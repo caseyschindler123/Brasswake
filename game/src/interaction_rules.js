@@ -7,6 +7,9 @@ const InteractionRules = (() => {
   ]);
   const reachFor = (entity, conversation) =>
     entity.kind==='farmwild' ? 4 : conversation && conversationKinds.has(entity.kind) ? 1.75 : reach;
+  const interactionReach = (entity, human = false) =>
+    human || conversationKinds.has(entity.kind) || ['mon','boss','guard','keeper','stallkeep','banker'].includes(entity.kind)
+      ? 2.5 : reachFor(entity,true);
   const cell = Math.round;
   const epsilon = 1e-9;
 
@@ -79,6 +82,6 @@ const InteractionRules = (() => {
     return nearest;
   }
 
-  return { distance, faces, reach, reachFor };
+  return { distance, faces, reach, reachFor, interactionReach };
 })();
 if (typeof module !== 'undefined') module.exports = InteractionRules;

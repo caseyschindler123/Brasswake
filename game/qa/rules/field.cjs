@@ -26,6 +26,7 @@ async function run({page, profile, url, log}) {
   log(JSON.stringify(findings));
   assert.equal(findings.banks,73);
   assert.equal(findings.routes,135);
+  assert.equal(await page.evaluate(bridgeChecks),8);
   const plot = await page.evaluate(cottage);
   log(JSON.stringify(plot));
   assert.deepEqual(findings.failures,[]);
@@ -33,6 +34,66 @@ async function run({page, profile, url, log}) {
   assert.equal(plot.duplicate,false);
   assert.equal(plot.entered,true);
   log('Entered and saved one owned cottage at ' + plot.at.join(','));
+  log('Downstairs contact at '+await page.evaluate(checkKeeper));
+  await page.locator('.world-location').filter({hasText:'The Sunken Reed'}).waitFor();
+  await page.evaluate(()=>{Scene.enterHall(1);});
+  await page.locator('.world-location').filter({hasText:'Harbour Training Hall'}).waitFor();
+  await page.evaluate(checkBearing);
+}
+
+// Use the painted ramps in both orientations. A glancing stride at the
+// first riser should keep advancing along the lane without losing a foot.
+function bridgeChecks(){
+  const {world,movementClear,movementTile}=Scene.debug();
+  const spans=world.raisedBridges.filter(b=>['Lake Gate span','Market span','Guild span','West Road span'].includes(b.name));
+  let walks=0;
+  for(const b of spans){
+    const axis=Number(b.knots[0][0]===b.knots[1][0]);
+    const first=b.knots[0],last=b.knots.at(-1);
+    for(const sign of [1,-1]){
+      const start=sign===1?first:last;
+      const point=(along,side)=>axis?[side,along]:[along,side];
+      const edge=start[1-axis]-.5;
+      const [fx,fy]=point(start[axis]+sign*.05,edge+.18);
+      const hero={fx,fy,x:Math.round(fx),y:Math.round(fy)};
+      const walk=(side,distance)=>Movement.advanceOnFoot(hero,...point(sign,side),distance,movementTile,undefined,movementClear);
+      walk(-1,1.2);
+      const pos=()=>[hero.fx,hero.fy];
+      if(pos()[1-axis]<edge+Movement.radius-1e-9||sign*(pos()[axis]-start[axis])<.8)
+        throw Error('Slipped off the ramp at '+b.name+' '+sign);
+      walk(0,Math.abs(last[axis]-first[axis])-.9);
+      if(Math.abs(pos()[axis]-(sign===1?last:first)[axis])>.2 ||
+        WaterLocomotion.mode(WaterLocomotion.sample(world,...pos(),{}),false)!=='walk')
+        throw Error('Blocked or wet deck at '+b.name+' '+sign);
+      walks++;
+    }
+  }
+  return walks;
+}
+
+function checkKeeper(){
+  const k=Scene.find(e=>e.kind==='tavern'&&e.r===2);
+  Scene.hop(k.x-2,k.y+1);
+  const {P,movementTile,movementClear}=Scene.debug();
+  const d=Scene.interactionDistance(k);
+  if(P.venueFloor||P.venueSteps||movementTile(P.x,P.y)||!movementClear(P.fx,P.fy,P.fx,P.fy)||
+    !(d>1.75&&d<=2.5)||Scene.theftFacts(k)?.melee)
+    throw Error('Downstairs keeper should be available for conversation from clear floor at '+d);
+  return d;
+}
+
+function checkBearing(){
+  const {P}=Scene.debug(),teacher=Scene.find(e=>e.kind==='odalys');
+  const target={kind:'npc',role:'odalys',region:1};
+  const [x,y]=[teacher.fx,teacher.fy];
+  try{
+    for(const [dx,dy] of [[.4,-.2],[-.2,.4],[.6,.9]]){
+      teacher.fx=P.fx+dx;teacher.fy=P.fy+dy;
+      const actual=Scene.taskHeading(target),expected=Scene.projectHeading(dx,dy);
+      if(!actual||Math.hypot(actual[0]-expected[0],actual[1]-expected[1])>1e-8)
+        throw Error('Bearing does not follow the moving teacher');
+    }
+  }finally{teacher.fx=x;teacher.fy=y;}
 }
 
 function survey() {
