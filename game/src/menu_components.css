@@ -2908,7 +2908,7 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
   background:none; border:0; box-shadow:none; display:block;
 }
 #registered-menu [data-satchel] .menu-ui-dock .menu-ui-button {
-  min-block-size:44px; min-inline-size:80px; padding-inline:5px;
+  min-block-size:44px; min-inline-size:78px; inline-size:78px; padding-inline:2px; font-size:14px;
 }
 #registered-menu [data-satchel]:has([data-menu-action="loot.more"]) .menu-ui-heading {
   inset-inline-start:96px;

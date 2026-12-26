@@ -179,6 +179,9 @@ const MenuInput = (() => {
     }
 
     function keyboard(event) {
+      // A field satchel is live. Movement keys still belong to the scene
+      // even after a keyboard user has focused an item inside the bag.
+      if (shell.fieldMovement?.(event)) return;
       const ctx = contextForTarget(event.target);
       const code = event.code || event.key;
       const held = keys.get(code);

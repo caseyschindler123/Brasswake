@@ -20,6 +20,8 @@
     shell: {
       current: target => registeredLegacy || registeredStartup && startupPending ||
         fieldLootInput(target) ? undefined : registeredMenus?.current(),
+      fieldMovement: event => /^(?:Arrow(?:Up|Down|Left|Right)|[wasd])$/i.test(event.key) &&
+        !event.target?.closest?.('input,textarea,select,[contenteditable="true"]') && activeSatchel(),
       dispatchInput: input => registeredMenus?.dispatchInput(input)
     },
     activity: registeredActivityInput,
@@ -21992,7 +21994,7 @@
       suspendCoachForMenu();
       registeredHost.hidden = false;
       cancelGearDrag();
-      if (sceneUp) Scene.pause();
+      if (sceneUp && !LB?.satchel) Scene.pause();
     }
 
     const places = MenuPlacesHost.create({
