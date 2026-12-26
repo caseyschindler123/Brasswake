@@ -12919,6 +12919,16 @@
     const state=S.pilgrimage.campaign, shared=calendarWorld().pilgrimage.campaign;
     const id=requested || PilgrimagePlay.route(state,shared,ctx);
     if (!id) return false;
+    // Talk to Odalys can start in her service directory or a return visit.
+    // Retire this live contact before the story makes its own menu stale.
+    const entry=registeredMenus.current();
+    if (place==='practice' && actor?.kind==='odalys' && entry) {
+      const contact=registeredPlacesVisit(entry);
+      if (contact?.vendor!==actor || !currentMenuEntry(entry) || !registeredPlacesReach(actor) ||
+          registeredMenus.close().status!=='ok') return false;
+      if (contact.actor!==S || contact.account!==A || contact.world!==A.world ||
+          staleDevice() || !registeredPlacesReach(actor)) return false;
+    }
     if (state.active!==id && !journeyCommit(journeyTicket('open:'+id),
       draft=>PilgrimagePlay.stage(draft,ctx,'open',id))) return false;
     return drawPilgrimage(ctx,undefined,initialRows);
@@ -12940,7 +12950,7 @@
       add('Save draft',()=>submit('draft',null,query()));
     }
   }
-  function drawPilgrimage(ctx,feedback,rows) {
+  function drawPilgrimage(ctx,feedback,rows,impact=false) {
     const beat=PilgrimagePlay.current(S,calendarWorld(),ctx);
     if (!beat) return false;
     if (ctx.place==='ship' && (PilgrimagePlay.tool(beat) || PilgrimagePlay.gate(beat,S.prologue))) {
@@ -12977,15 +12987,9 @@
         if (status) status.textContent='Could not save. Your place is kept. Try again.';
         return;
       }
-      if (result.effects.some(effect=>effect.kind==='incident')) {
-        const dummy=Scene.find(e=>e.kind==='dummy');
-        if (dummy) {
-          Scene.FX.swing('me',dummy,'spell');
-          Scene.FX.hit(dummy,'✦','#ffe9a0');
-        }
-        Sound.sfx('win');
+      if (S.pilgrimage.campaign.active && method!=='close') {
+        return drawPilgrimage(ctx,result.feedback,result.rows,result.effects.some(e=>e.kind==='incident'));
       }
-      if (S.pilgrimage.campaign.active && method!=='close') return drawPilgrimage(ctx,result.feedback,result.rows);
       clearStoryScene();
       leaveStartup();
       if (ctx.place==='ship') return boatRender();
@@ -12997,7 +13001,7 @@
     }
     const options=[];
     const add=(t,run,extra)=>options.push({t,run,...extra});
-    const body=[feedback,studyRows(rows),beat.historical && 'An earlier account',!beat.speaking && beat.text,beat.sql,beat.entries?.map(e=>e.text).join('\n')];
+    const body=[feedback,studyRows(rows),beat.historical && 'An earlier account',!beat.speaking && beat.text,beat.cue==='first-lesson'?null:beat.sql,beat.entries?.map(e=>e.text).join('\n')];
     if (lesson) {
       studyActions(lesson,body,add,submit);
     } else if (beat.responses) {
@@ -13026,7 +13030,7 @@
       if (focus) replies[show?first:first-1].focus({preventScroll:true});
     }
     storyCards([{who:beat.speaker || (lesson?'Practice':'Road book'),t:body.filter(Boolean).join('\n\n'),
-      opts:options,journey:true}],null,'pilgrimage');
+      opts:options,journey:true,performance:{beat,impact,region:ctx.region}}],null,'pilgrimage');
     if (ctx.place==='ship') confirmSkip(false,false);
     const text=storyScene.querySelector('#story-conversation-text');
     attachStudyInputs(text,lesson || (beat.reference && {reference:beat.reference}));
@@ -13152,6 +13156,7 @@
   function clearStoryScene(){
     STY=null;
     if(!storyScene)return;
+    storyScene.performanceView?.dispose();
     storyScene.studyObserver?.disconnect();
     storyScene.study?.dispose();
     storyScene.close();
@@ -13160,6 +13165,8 @@
   }
   function storyDraw() {
     const scene = storyScene, story = STY, index = story.i;
+    scene.performanceView?.dispose();
+    scene.performanceView=null;
     scene.studyObserver?.disconnect();
     scene.studyObserver=null;
     scene.study?.dispose();
@@ -13189,6 +13196,12 @@
         bodyId:'story-conversation-text',body:`<p class="say-text tt-story">${esc(c.t)}</p>`,
         footer:`<div class="conversation-replies">${replies}</div>`});
       scene.innerHTML=`${backdrop}<div class="story-conversation">${conversation}</div>`;
+    }
+    if(c.performance){
+      const {beat,impact,region}=c.performance;
+      const plan=PilgrimagePerformance.plan(beat,impact);
+      if(plan)scene.performanceView=PilgrimageStage.mount(scene,beat,Scene.storyCast(region),
+        effect=>Sound.sfx(effect),plan);
     }
     const repliesRoot = scene.querySelector(c.who ? '.conversation-replies' : '.tt-box');
     repliesRoot.querySelectorAll('button').forEach((button, option) => {
