@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
-  "date": "2026-12-22",
-  "provider": "ElevenLabs",
+  "date": "2026-12-26",
+  "provider": "ElevenLabs and CC0 field recordings",
   "channels": 1,
-  "description": "292 mono PCM16 effects. Read each sampleRate for decoded frame positions. Creature and riding additions use 16 kHz and earlier effects use 22.05 kHz.",
+  "description": "Mono PCM16 effects. Water loops use 12 kHz with preparation offsets in the 24 kHz auditions. Creature and riding additions use 16 kHz and earlier effects use 22.05 kHz.",
   "subjectiveListening": "Selected sounds reviewed in excerpts. Physical device listening pending.",
   "effects": {
     "s_door_open": {
@@ -1518,43 +1518,89 @@
       "samplePeakDBFS": -16.001,
       "rmsDBFS": -36.279
     },
-    "s_ambient_harbour": {
-      "path": "game/art/fx/s_ambient_harbour.wav",
-      "hook": "ambient:harbour",
+    "s_ambient_stream": {
+      "path": "game/art/fx/s_ambient_stream.wav",
+      "hook": "water:stream",
       "origin": {
-        "kind": "elevenlabs-sfx",
-        "model": "eleven_text_to_sound_v3",
-        "sourceDate": "2026-12-22",
-        "promptInfluence": 0.55,
-        "layers": [
-          {
-            "file": "ambient_harbour-1.audio",
-            "generationId": "smrKLHlXByTrojkRGRB7",
-            "sourceSHA256": "b240ae09d637505e23b00016276d306572f607344e25b1fc01484cfb7f272771",
-            "take": 1,
-            "prompt": "Quiet tidal harbour, water softly lapping at timber piles, a mooring rope creaks once far away. Sparse natural ambience, no voices, no music.",
-            "requestedSeconds": 3.8,
-            "loop": false,
-            "start": 0,
-            "end": 82908,
-            "offset": 0,
-            "level": 1.0,
-            "attack": 1698,
-            "release": 9922
-          }
-        ]
+        "kind": "field-recording",
+        "author": "SamsterBirdies",
+        "source": "https://freesound.org/people/SamsterBirdies/sounds/584269/",
+        "recording": "https://cdn.freesound.org/previews/584/584269_5487341-hq.mp3",
+        "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "auditionEdits": "Small brook, 27.5-41.5 s. Filtered at 135 Hz and 7.6 kHz, softened short peaks, 2 s equal-power overlap.",
+        "auditionRate": 24000,
+        "auditionSHA256": "ce4db806864872b4fc54005cc9b060845d3a5e3065d4876725a9cd5db7efd613"
       },
       "preparation": {
-        "peakCeilingDBFS": -24,
-        "highPassHz": 58
+        "start": 120000,
+        "frames": 84000,
+        "overlap": 18000,
+        "gainDB": -6,
+        "peakCeilingDBFS": -14
       },
-      "sampleRate": 22050,
+      "sampleRate": 12000,
       "channels": 1,
-      "duration": 3.785986,
-      "bytes": 167006,
-      "sha256": "468bd015a874a620c06a4d726aad430759edfb31e37082a1ef7c4014c35c2be2",
-      "samplePeakDBFS": -24.002,
-      "rmsDBFS": -46.436
+      "duration": 3.5,
+      "bytes": 84044,
+      "sha256": "e9136b8a9562517b6e10e3d81926f9ff0542856087c87c25c47eb92fae442d3d",
+      "samplePeakDBFS": -17.967,
+      "rmsDBFS": -34.782
+    },
+    "s_ambient_river": {
+      "path": "game/art/fx/s_ambient_river.wav",
+      "hook": "water:river",
+      "origin": {
+        "kind": "field-recording",
+        "author": "Auxide_Audio",
+        "source": "https://freesound.org/people/Auxide_Audio/sounds/588180/",
+        "recording": "https://cdn.freesound.org/previews/588/588180_13207434-hq.mp3",
+        "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "auditionEdits": "Mountain River, Large 001, Alberta, 31-45 s. Filtered at 83 Hz and 6.6 kHz, 2 s equal-power overlap.",
+        "auditionRate": 24000,
+        "auditionSHA256": "b33c4f49cb203687d75a2f4161e85c9a442d10aee5b08eda67bed4641bc76f00"
+      },
+      "preparation": {
+        "start": 24000,
+        "frames": 90000,
+        "overlap": 18000,
+        "gainDB": -6,
+        "peakCeilingDBFS": -14
+      },
+      "sampleRate": 12000,
+      "channels": 1,
+      "duration": 3.75,
+      "bytes": 90044,
+      "sha256": "a30205f88f7077288a643fc39db4cca927395fc0f6926ef1d66ba03a08bb0253",
+      "samplePeakDBFS": -20.195,
+      "rmsDBFS": -33.039
+    },
+    "s_ambient_ocean": {
+      "path": "game/art/fx/s_ambient_ocean.wav",
+      "hook": "water:ocean",
+      "origin": {
+        "kind": "field-recording",
+        "author": "amholma",
+        "source": "https://freesound.org/people/amholma/sounds/376795/",
+        "recording": "https://cdn.freesound.org/previews/376/376795_6128004-hq.mp3",
+        "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "auditionEdits": "Gentle Waves - Quiet Beach, Destin, Florida, 49.5-70.5 s. 3 s equal-power overlap, reduced rumble and hiss, mixed a quieter low-passed copy offset by 6.5 s, softened close splashes.",
+        "auditionRate": 24000,
+        "auditionSHA256": "aa42790e024191cdcffce12fbda3923d64e0beb6259d7f336455521eb233096b"
+      },
+      "preparation": {
+        "start": 246000,
+        "frames": 204000,
+        "overlap": 30000,
+        "gainDB": -6,
+        "peakCeilingDBFS": -14
+      },
+      "sampleRate": 12000,
+      "channels": 1,
+      "duration": 8.5,
+      "bytes": 204044,
+      "sha256": "812ba8f762d720c6c63da5f4976f1bec04b2bac98ef71a5861f01906a4e454e6",
+      "samplePeakDBFS": -17.942,
+      "rmsDBFS": -33.39
     },
     "s_ambient_market": {
       "path": "game/art/fx/s_ambient_market.wav",

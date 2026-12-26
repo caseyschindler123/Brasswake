@@ -1,4 +1,4 @@
-"""Rebuild the selected sound effects from private originals and effects.json."""
+"""Rebuild ElevenLabs effects and retain verified loops from prepare_water.py."""
 import argparse
 import hashlib
 import io
@@ -51,6 +51,15 @@ def render(catalog, sources, ffmpeg, rebuild=True):
     index = {row['path']: row for row in manifest}
     output = {}
     for key, entry in entries.items():
+        target = ROOT/'game/art/fx'/(key+'.wav')
+        if not re.fullmatch(r's_[a-z0-9_]+', key) or entry['path'] != target.relative_to(ROOT).as_posix():
+            raise ValueError(key)
+        if entry['origin']['kind'] == 'field-recording':
+            data = target.read_bytes()
+            if hashlib.sha256(data).hexdigest() != entry['sha256']:
+                raise ValueError('Rebuild with prepare_water.py first: ' + key)
+            output[target] = data
+            continue
         rate = entry['sampleRate']
         if rate not in (16000, SR):
             raise ValueError('Unsupported sample rate for ' + key)
@@ -61,9 +70,6 @@ def render(catalog, sources, ffmpeg, rebuild=True):
                 raise ValueError('Wrong original for ' + key)
             parts.append((layer, decode(path, ffmpeg, rate)))
         pcm = mix(parts, entry['preparation']['peakCeilingDBFS'], rate)
-        target = ROOT/'game/art/fx'/(key+'.wav')
-        if not re.fullmatch(r's_[a-z0-9_]+', key) or entry['path'] != target.relative_to(ROOT).as_posix():
-            raise ValueError(key)
         stream = io.BytesIO()
         wavfile.write(stream, rate, pcm)
         data = stream.getvalue()
