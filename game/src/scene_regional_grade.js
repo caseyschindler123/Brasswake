@@ -265,6 +265,9 @@
     }
     const lanes=m.regionalLanes,from=lanes.get(i),to=lanes.get(j);
     if(from&&from===to)return true;
+    // The lowest tread meets both the road and the water at grade zero.
+    // Keep feet on the deck at the wet edge. Swimmers still use the channel.
+    if(!waterLevel && from?.raised && m.t[j]===4 && !m.regionalDecks.has(j))return false;
     const difference=Math.abs(regionalCellGrade(m,x,y)-regionalCellGrade(m,nx,ny));
     if(difference<.002)return true;
     if(difference<=.226&&!from&&!to&&!m.regionalWet.has(i)&&!m.regionalWet.has(j))return true;

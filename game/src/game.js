@@ -3602,7 +3602,7 @@
     const score = old?.practiceScore || [0,0];
     const selection = old?.practiceSelection || {circle:[9,10].includes(+d.advanced)?+d.advanced:r,specialist:sp};
     const task = guidedTechnique ? FirstDay.techniqueRound(score[0]) :
-      selection.circle>8 ? AdvancedSQL.next(selection.circle,rid()) : Learning.next(learningState(),{...selection,seed:rid()});
+      selection.circle>8 ? AdvancedSQL.next(selection.circle,rid()) : Learning.practice(activeLearningWorld(),learningState(),{...selection,seed:rid()});
     if(!task)return toast('No practice question is available for that SQL concept.');
     openQ({kind:'learning',owner:S,world:A.world,r,specialist:sp,practiceSelection:selection,task:prepareLearning(task),title:guidedTechnique?'First technique training':sp?Learning.specialists(r).find(s=>s.id===sp)?.title:'Mixed dojo practice',step:guidedTechnique && score[0]===2 && !old?.sortTaught?'sort-demo':'turn',sortTaught:guidedTechnique && score[0]===2,practiceScore:score,guidedTechnique,assisted:false,first:true});
   }
@@ -3615,7 +3615,7 @@
       return openSqlReference('lesson', { lessonId: c.id, regionId: nativeRegion, prerequisites });
     }
     const r=+d.r||Math.max(1,c.circle),sp=d.spec||Learning.specialists(r).find(s=>s.concepts.includes(c.id))?.id||null;
-    const selection={circle:c.circle===0?0:r,specialist:c.circle===0?'intro':Learning.specialists(r).find(s=>s.id===sp&&s.concepts.includes(c.id))?.id||null,concept:c.id},task=Learning.next(learningState(),{...selection,seed:rid()});
+    const selection={circle:c.circle===0?0:r,specialist:c.circle===0?'intro':Learning.specialists(r).find(s=>s.id===sp&&s.concepts.includes(c.id))?.id||null,concept:c.id},task=Learning.practice(activeLearningWorld(),learningState(),{...selection,seed:rid()});
     if(!task)return toast('No practice question is available for this lesson.');
     const skipLesson=d.practice==='1';
     if(S.sqlLesson===c.id && !skipLesson){
@@ -3634,7 +3634,7 @@
     const builtin=progress.beginner;
     const starterForm=builtin&&(builtin.all<builtin.named||builtin.all<2&&builtin.all===builtin.named&&progress.attempts%2===1?'all':
       builtin.named<2?'named':builtin.all<2?'all':null);
-    const task=Learning.next(learningState(),{circle:c.circle,exactCircle:true,concept:id,
+    const task=Learning.practice(activeLearningWorld(),learningState(),{circle:c.circle,exactCircle:true,concept:id,
       projectionForm:starterForm||null,seed:rid()});
     if(!task)return toast('No practice question is available for this concept.');
     openQ({kind:'learning',independent:true,owner:S,world:A.world,r:c.circle,
@@ -10071,7 +10071,7 @@
       {kind:'npc',role:'reid',region:1};
     if(target?.kind!=='guide-step')return target;
     const region=1, npc=role=>({kind:'npc',role,region}), spot=id=>({kind:'spot',id,region});
-    const dojo=()=>Scene.inHall()?npc('odalys'):spot('dojo1');
+    const dojo=()=>npc('odalys');
     switch(GD[S.gd]?.id){
       case 'folk':return {kind:'folk',region};
       case 'odalys':return Scene.inHall()&&S.met['1.0']&&!S.seen['intro.practice'] ?
@@ -15293,7 +15293,7 @@
       return withMenuLauncher(button, activate);
     },
     moveCloser: () => toast('Move closer to interact.'),
-    cartography: () => CMap.visual(), waypoint: () => CMap.guide(), taskTarget:trackedBearingTarget, revealSurface: (x,y) => CMap.moved(x,y),
+    cartography: () => CMap.visual(), waypoint: () => CMap.guide(), taskTarget:trackedBearingTarget, activePursuit, revealSurface: (x,y) => CMap.moved(x,y),
     waterPaused:()=>staleDevice()||!!S.deathPending,
     savedWaterFooting:()=>S.waterFooting,
     waterMoved:(x,y)=>{S.pos=[x,y];CMap.moved(x,y);},
@@ -15373,9 +15373,8 @@
           Scene.inHall() || Scene.inDungeon() || Scene.inInterior() || Scene.inShip()) return null;
       const door = SP('dojo1');
       if (!door) return null;
-      const target = {id:'guide-dojo',name:'Dojo',kind:'dojo',x:door[0],y:door[1]};
-      const route = Scene.cartographyGuide(target.id,null,target);
-      return {id:target.id,name:target.name,at:route?.at || door,distance:route?.distance,tutorial:true};
+      const at=Scene.taskDestination({kind:'npc',role:'odalys',region:1},true)||door;
+      return {id:'guide-dojo',name:'Dojo',at,tutorial:true};
     },
     householdTrophies:(home,floor,supports)=>PilgrimageExpeditions.displayed(A?.worlds?.[A.world]?.pilgrimage?.expeditions,home,floor,supports),
     travelTrophy(region){
@@ -15886,7 +15885,7 @@
       (!intent.ref.specialistId || row.id === intent.ref.specialistId));
     const specialist = lesson.circle === 0 ? 'intro' : teacher?.id ?? null;
     const selection={circle:lesson.circle===0?0:regionId,specialist,concept:lesson.id};
-    const task=Learning.next(learningState(),{...selection,seed:rid()});
+    const task=Learning.practice(activeLearningWorld(),learningState(),{...selection,seed:rid()});
     if (!task) return menuRejected('No practice question is available for this lesson.');
     const saved=farmCommit(()=>{
       introduceConcepts([...prerequisiteIds(lesson.id),lesson.id]);

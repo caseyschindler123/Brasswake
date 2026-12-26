@@ -400,7 +400,8 @@
       cursor=0;
     }
     const remaining=boatGuide.path.length-1-cursor;
-    return {at:boatGuide.path[Math.min(cursor+1,boatGuide.path.length-1)],name:site.name,distance:remaining,arrived:!remaining};
+    const at=boatGuide.path.at(-1);
+    return {at,name:site.name,distance:Math.ceil(Math.hypot(at[0]-P.fx,at[1]-P.fy)),arrived:!remaining};
   }
 
   function sceneFishingOrigin() {

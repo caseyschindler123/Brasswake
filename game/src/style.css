@@ -2946,7 +2946,9 @@ body.ui #practice-bar .btn:is(:hover,:focus-visible), body.ui .practice-sql .btn
   font:600 13px/24px 'Alegreya Sans',sans-serif;color:#fff0ce;background:#121d1b;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;border-radius:4px;
 }
-.world-location:empty {display:none}
+.world-location:not([hidden]) {display:flex;align-items:center;gap:6px}
+.world-location>span:first-child {overflow:hidden;text-overflow:ellipsis}
+.world-pursuit {flex:none;color:#ffba94;border-left:1px solid #956e59;padding-left:6px}
 #tracked-task {
   /* The location plate occupies y=8..32 next to the 68px minimap. */
   position:absolute;z-index:4;top:36px;left:max(84px, env(safe-area-inset-left, 0px));

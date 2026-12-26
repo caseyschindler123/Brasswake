@@ -656,16 +656,10 @@
       cursor = 0;
     }
     const route = cache.route, remaining = route.path.length - cursor - 1;
-    // Aim down the current straight segment. Never sight across a wall at a turn.
-    let next = Math.min(cursor + 1, route.path.length - 1);
-    const dx = route.path[next][0] - start[0], dy = route.path[next][1] - start[1];
-    while (next + 1 < route.path.length && next < cursor + 12
-      && route.path[next + 1][0] - route.path[next][0] === dx && route.path[next + 1][1] - route.path[next][1] === dy) next++;
-    const boarding = route.boarding;
-    const berth = boarding && chart.named.get(chartFerryId(boarding.route, boarding.side));
-    return { at: remaining ? route.path[next] : berth ? berth.site : route.target.at,
-      name: remaining || !berth ? route.nextName : 'Board the ferry to ' + berth.name.slice('Ferry to '.length),
-      distance: remaining, boarding, target: route.target, adjusted:route.adjusted, arrived: remaining === 0 && !boarding };
+    // Keep route validation for arrival and access. The player chooses the way there.
+    const at=route.target.at,[x,y]=position||[P.fx,P.fy];
+    return {at,name:route.target.name,distance:Math.ceil(Math.hypot(at[0]-x,at[1]-y)),
+      target:route.target,arrived:remaining===0&&!route.boarding};
   }
 
   function taskDestination(t, direct = false) {
@@ -679,7 +673,7 @@
       let best=null,distance=Infinity;
       for(const e of sceneEntities()){
         if(e.dead||e.dying!=null||direct&&e.hidden||!predicate(e))continue;
-        const d=Math.hypot(e.x-P.x,e.y-P.y);
+        const d=direct?Math.hypot((e.fx??e.x)-P.fx,(e.fy??e.y)-P.fy):Math.hypot(e.x-P.x,e.y-P.y);
         if(d<distance){distance=d;best=e;}
       }
       return best;
@@ -756,10 +750,10 @@
       let closest=null, distance=Infinity;
       for(const e of world.ents){
         if(e.hidden||e.dead||e.dying!=null||!matches(e))continue;
-        const next=Math.hypot(e.x-origin.x,e.y-origin.y);
+        const next=Math.hypot((e.fx??e.x)-(origin.fx??origin.x),(e.fy??e.y)-(origin.fy??origin.y));
         if(next<distance){closest=e;distance=next;}
       }
-      return closest?.castAt || point(closest) || (t.kind==='sighting'?t.pos:null);
+      return closest?.castAt || point(closest) || (t.role==='odalys'?world.spots['dojo'+t.region]:t.kind==='sighting'?t.pos:null);
     }
     const dojoTarget=['master','odalys','bracket','rnote','dojo','dummy'].includes(t.role||t.id||t.kind);
     const building=actor?.venueId?world.blds.find(b=>b.plan?.id===actor.venueId):
@@ -770,16 +764,15 @@
     return actor?.castAt || point(actor) || (t.kind==='sighting'?t.pos:null);
   }
 
-  function taskHeading(target) {
+  function taskHeading(target,marker=false) {
     const destination = taskDestination(target, true);
     const to = destination?.local || destination;
     if (!to) return null;
     const estate = !destination.local && target.kind!=='point' && map.estateRoom?.home;
-    const building = map===world && (P.venueFloor?.building ||
-      world.landmarkCells?.get(P.y*world.w+P.x) || world.estates?.building.get(P.y*world.w+P.x));
-    const origin = estate || (building && (P.venueFloor || buildingContainsPlayer(building)) ? building : null);
-    if (!estate && Math.hypot(P.fx-to[0],P.fy-to[1])<.65) return null;
-    return Navigation.bearing(origin ? [origin.x,origin.y] : [P.fx,P.fy],to,projectHeading);
+    // Only a detached estate uses a different coordinate system.
+    const from = estate ? [estate.x,estate.y] : [P.fx,P.fy];
+    const heading=Navigation.bearing(from,to,projectHeading);
+    return heading && marker ? {heading,to:estate?null:to} : heading;
   }
 
   const dungeonChart = () => map?.dungeonFloor ? map : null;
@@ -816,34 +809,18 @@
     const path=dungeonGuidePath(floor,site,false);
     if (!path) return {id:site.id,name:site.name,waiting:true};
     if (path.length === 1) { floor.chartWaypoint = floor.chartRoute = null; return null; }
-    return {id:site.id,name:site.name,at:path[1],distance:path.length-1};
+    const at=e?[e.fx??e.x,e.fy??e.y]:[site.x,site.y];
+    return {id:site.id,name:site.name,at,distance:Math.ceil(Math.hypot(at[0]-P.fx,at[1]-P.fy))};
   }
 
-  function cartographyDrawGuide(o,now) {
+  function cartographyDrawGuide(o) {
     if(host.manualTaskGuide?.())return;
     const floor = dungeonChart();
     if (locked || !P || (!floor && (map !== world || !host.waypoint))) return;
-    const chart = floor || world.cartography;
     const step = floor ? dungeonChartGuide() : host.dojoGuide?.() || host.waypoint();
-    if(!step || step.arrived){chart.compass=null;return;}
-    const id=step.target?.id || step.id;
-    if(chart.compass?.id!==id)chart.compass={id};
-    const compass=chart.compass;
-    if(step.at) {
-      const dx=step.at[0]-P.fx,dy=step.at[1]-P.fy;
-      if(Math.hypot(dx,dy)>.05){
-        const [sx,sy]=projectHeading(dx,dy);
-        const aim=Math.atan2(sy,sx);
-        if(compass.angle==null || now-compass.time>500)compass.angle=aim;
-        else{
-          const delta=aim-compass.angle;
-          const turn=Math.atan2(Math.sin(delta),Math.cos(delta));
-          compass.angle+=turn*(1-Math.exp(-Math.max(0,now-compass.time)/85));
-        }
-      }
-    }
-    compass.time=now;
-    // Keep the bearing next to the distance. Only its needle turns at corners.
+    if(!step || step.arrived)return;
+    const heading=Navigation.bearing([P.fx,P.fy],step.at,projectHeading);
+    const angle=heading && Math.atan2(heading[1],heading[0]);
     const width=Math.min((step.tutorial?220:264)*dpr,ov.width-(step.tutorial?96:24)*dpr);
     const left=step.tutorial?Math.max(84*dpr,(ov.width-width)/2):(ov.width-width)/2;
     const needle=left+15*dpr;
@@ -856,13 +833,13 @@
     o.fillStyle=step.tutorial?'rgba(36,27,15,.94)':'rgba(12,36,42,.92)';o.fillRect(left,y-13*dpr,width,26*dpr);
     if(step.tutorial){o.strokeStyle='#ad8450';o.lineWidth=dpr;o.strokeRect(left,y-13*dpr,width,26*dpr);}
     o.font=`600 ${12*dpr}px 'Alegreya Sans',sans-serif`;o.textAlign='center';
-    const label=step.waiting?'Finding route · '+step.name:step.distance?step.name+' · '+step.distance+' tiles':step.name;
+    const label=step.waiting?step.name:step.distance?step.name+' · '+step.distance+' tiles':step.name;
     o.fillStyle=step.tutorial?'#fbe7ab':'#d1eff3';o.fillText(label,left+(width+22*dpr)/2,y+4*dpr,width-35*dpr);
     o.translate(needle,y);o.scale(dpr,dpr);
     o.lineWidth=2;o.strokeStyle=step.tutorial?'#392719':'#173942';o.fillStyle=step.tutorial?'#f5cc68':'#a5e5f4';o.beginPath();
-    if(step.waiting || compass.angle==null)o.arc(0,0,3,0,Math.PI*2);
+    if(step.waiting || angle==null)o.arc(0,0,3,0,Math.PI*2);
     else{
-      o.rotate(compass.angle);
+      o.rotate(angle);
       o.moveTo(8,0);o.lineTo(-6,-5.5);o.lineTo(-3,0);o.lineTo(-6,5.5);o.closePath();
     }
     o.stroke();o.fill();o.restore();
