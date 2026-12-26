@@ -23,7 +23,7 @@ Complex. Players may resume midway through a conversation or criminal encounter.
 - [x] Reconcile the guides and review the exact integrated package. Confirm hosted play and record the [verified release](../RELEASE_HISTORY.md#spoken-replies-and-level-protection).
 - [x] Check that a spoken response appears once on its button. Verify older saved lines, genuine decisions, long replies and the secondary exit controls on phone and desktop. See the [conversation review](2026-12-25-plain-english.md#reply-controls-before-release).
 - [x] Verify a protected player gets a single warning per murderer encounter about the level 10 boundary. Check that the encounter leaves the main story and protections intact.
-- [ ] After verified publication, have the cleanup owner identify obsolete duplicate worktrees. Independently verify the retained sources, recovery and clean rebuild. Remove only unchanged, confirmed duplicates in batches and verify the game again. Protect active work and set uncertain cases aside. Keep the inventory private.
+- [x] Verify the retained sources, recovery and clean rebuild before retiring obsolete copies. Keep active work, original assets, required evidence and recovery instructions. Leave anything uncertain in place.
 - [ ] After the workspace review, assess the player experience across the full game and individual towns. Report spoiler-free findings without editing the game.
 
 ## Combined local checks
@@ -34,6 +34,13 @@ Across four synthetic configurations in 37 scenes, 1,597 saved positions from `7
 
 The [post-cleanup sweep](https://github.com/caseyschindler123/Brasswake/actions/runs/51856350240) reported a canceled hit sound while reloading the saved payout. The two scripted combat reloads now wait for pending sound loads and queued effects. Keep the separate download check. A delayed unlock also started a click download while the world was loading. A delayed-activation probe reproduced the cancellation and then verified one entry download with the fix. Keep the network failure checks. Windows WebKit lacked Web Audio in the earlier local run. Require the GitHub WebKit result.
 
+## Workspace verification
+
+After the [combined release](../RELEASE_HISTORY.md#spoken-replies-and-level-protection), [PR #14](https://github.com/caseyschindler123/Brasswake/pull/14) added [automatic retirement](../05_CODING_WORKFLOW.md#automatic-worktree-retirement) for new temporary checkouts. Older workspaces received a separate review. Clean copies could be removed when their commits were retained. In mixed folders, Git can restore the omitted tracked files. The cleanup kept the release records and newer test evidence. Some superseded screenshots and temporary recordings cannot be recreated exactly.
+
+The [before](https://github.com/caseyschindler123/Brasswake/actions/runs/51869780087) and [after](https://github.com/caseyschindler123/Brasswake/actions/runs/51877910728) checks both verified the published package at `1c65a254`. All 126 browser journeys passed after cleanup. The retained workspace rebuilt all 3,036 package files exactly. All 6,577 packed art files and 179 local checks passed. Desktop checks with disposable characters also verified resuming a world, restoring a save and settling a warrant. Browser profiles used emulation.
+
 ## Decisions
 
 - 2026-12-25. The cleanup owner may retire verified obsolete worktree copies after independent review without a further itemized signoff. Keep the original review and recovery safeguards for every batch.
+- 2026-12-26. Record each cleanup operation separately. If a completion record is missing, check the original inventory and retained files before continuing. Two simultaneous log entries were lost during the review. Both operations were verified independently without repeating them.
