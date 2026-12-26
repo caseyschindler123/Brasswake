@@ -5703,6 +5703,11 @@
           if(P.fx+P.fy<e.fx+e.fy&&heroX>=left&&heroX<=left+lw(e.obj.c)*sc&&
             heroY>=top&&heroY<=top+lh(e.obj.c)*sc)alpha=.76;
         }
+        // Keep the usable target and its reach. The original lies beside it.
+        if(e.kind==='dummy'&&e.i===0&&e.r===1&&host.lessonWreck?.()){
+          const wreck=spr('dj_dummy2',1);
+          if(wreck?.c)list.push([by+.4,wreck.c,bx+10-wreck.ax*.78,by+5-wreck.ay*.78,false,.78]);
+        }
         const object=[by,environmentCropImage(e,e.obj.c),bx-e.obj.ax*sc,by-e.obj.ay*sc+1,!!e.obj.flip,sc,0,alpha];
         if(tallyView&&(e.kind==='board'||e.kind==='lookout')){object.tallyShear=true;e.tallyShear=tallyView.b;}
         list.push(object);

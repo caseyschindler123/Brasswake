@@ -230,23 +230,25 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 **Hesper Coyle** “Odalys, get down!”
 
-*Show the involuntary query from [the lessons](LESSONS.md) once. No player input is required to write it.*
+*From the first push through the fall, play one [continuous scene](../plans/2026-12-26-first-strike.md). The involuntary query from [the lessons](LESSONS.md) writes itself in the air. Keep the full text available to read afterwards.*
 
 *You finish the query. Your hand is still pointing at the dummy.*
 
-*The dummy breaks apart. When you open your eyes, you’re lying on the floor.*
+*The dummy flies apart. You fall. As the dust settles, Odalys kneels beside you.*
+
+**Odalys Brine** “Are you hurt?”
 
 **You** “What happened?”
 
-**Odalys Brine** “Stay where you are for a minute. Are you hurt?”
+**Odalys Brine** “You fell. Did you hit your head?”
 
 **You** “I don’t think so.”
 
 **You** “Did I do that to the dummy?”
 
-**Odalys Brine** “Yes. You started writing another query. It went by so fast I couldn’t read it all. Where did you learn to do that?”
+**Odalys Brine** “Yes. Do you remember what you wrote?”
 
-**You** “I don’t even remember writing it.”
+**You** “I didn’t write anything.”
 
 **Hesper Coyle** “I saw the last part. One row didn’t match any of the others, but your query included it anyway.”
 
@@ -310,7 +312,7 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 **Odalys Brine** “We should talk to Tamsin. She was the one who threw the rope.”
 
-*Odalys sends for Tamsin. A little while later, Tamsin arrives with a coil of rope over her shoulder.*
+*Odalys sends for Tamsin. Tamsin comes in with a coil of rope over her shoulder. She stops and stares at the broken dummy.*
 
 *Only if the introduction was missed.*
 
