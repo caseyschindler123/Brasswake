@@ -504,7 +504,45 @@ async function failedImport(env) {
   assert.equal(await read(page), raw);
 }
 
+// Chromium can queue storage notifications from the departing document
+// for the next one. Deliver its real writes after startup, in order.
+async function lateDeparture(env) {
+  const {page}=env;
+  await page.addInitScript(k=>{
+    const put=Storage.prototype.setItem, notices=[];
+    let leaving=false;
+    window.addEventListener('pagehide',()=>{leaving=true;},true);
+    Storage.prototype.setItem=function(name,value){
+      const capture=leaving && this===localStorage && name===k;
+      const oldValue=capture ? this.getItem(name) : null;
+      put.apply(this,arguments);
+      if(capture){
+        notices.push({oldValue,newValue:String(value)});
+        sessionStorage.setItem('qa-departure',JSON.stringify(notices));
+      }
+    };
+  },key);
+  const resume=await require('../journey/player.cjs').enter(env,'Rin',{});
+  await effectsSettled(page);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await ready(page);
+  const savedBytes=await read(page);
+  const result=await page.evaluate(k=>{
+    const notices=JSON.parse(sessionStorage.getItem('qa-departure'));
+    sessionStorage.removeItem('qa-departure');
+    const latest=notices.at(-1).newValue===localStorage.getItem(k);
+    for(const notice of notices) window.dispatchEvent(new StorageEvent('storage',
+      {...notice,key:k,storageArea:localStorage,url:location.href}));
+    return {writes:notices.length, latest, recovery:document.body.innerText.includes('Save needs recovery')};
+  },key);
+  assert.deepEqual(result,{writes:1,latest:true,recovery:false});
+  assert.equal(await read(page),savedBytes);
+  await selected(page,'c90000');
+  await resume();
+}
+
 module.exports = [
+  {name:'late-departure-notices',profiles:['phone-chromium'],localOnly:true,timeout:150000,run:lateDeparture},
   {name:'world-slot-resume', hosted:true, run:entry},
   {name:'restore-before-update', hosted:true, run:restore},
   {name:'stale-tab-export', hosted:true, run:stale},

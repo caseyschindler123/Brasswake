@@ -1,122 +1,15 @@
 {
-  "live": "01d6ddcf5de9a80f19fb22bef8f9852ae1740f53",
-  "inputs": "747abb78c259e50cba68a993d69c2c372b2d58442b81fb0c1d4a524c2434b602",
+  "live": "0874b0d1845b5957d1cee09dbc2a26e3687ac8c5",
+  "inputs": "fcf8f99954a09c7c395d9c1f4f4097276f81404510b99c0d8d964c4ea7655c37",
   "changes": [
     {
       "paths": [
-        "game/src/game.js",
-        "game/src/pilgrimage_campaign.js",
-        "game/src/pilgrimage_campaign_scenes.js",
-        "game/src/menu_dialogue.js",
-        "game/src/menu_components.js",
-        "game/src/menu_components.css",
-        "game/src/style.css"
-      ],
-      "guide": "04_WRITING_STYLE.md",
-      "before": "Put the player’s exact words on the reply button, even when there’s only one answer.",
-      "after": "When the script gives the player a line, show it once under **You** in the conversation.",
-      "why": "Review native rescue, campaign, town services and older contacts. Check reading order, wrapped replies, keyboard activation, scrolling and the old crossing button failure. Check rapid taps on successive passages and guard a newly shown decision."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/pilgrimage_campaign.js",
-        "game/src/menu_dialogue.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "Players see their answers on buttons under the question.",
-      "after": "Tap the passage or its down arrow to read on.",
-      "why": "Check reading controls against the opening, lesson, guided stops, towns, skip dialog and returning saves. Search the paired writing rules and examples for old button instructions."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/pilgrimage_campaign_text.js",
-        "game/src/pilgrimage_campaign.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "**Continue** advances narration or another speaker’s next line.",
-      "after": "Choose a reply when you have a decision to make.",
-      "why": "Check both shorter replies with the question about sharing a name, its entry in the manuscript, the resulting privacy record and the resumed reaction. Keep explicit decisions and service offers."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/pilgrimage_campaign_scenes.js",
-        "game/src/pilgrimage_campaign.js",
-        "game/src/menu_dialogue.js"
+        "game/src/game.js"
       ],
       "guide": "01_ARCHITECTURE.md",
       "before": "",
-      "after": "A reading gesture must never submit a newly displayed choice.",
-      "why": "Check saved cursors and transactions, consecutive lines, lesson questions, interjections, invitation context, and repeated taps before an answer."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "Taking the last drop keeps the sparkle and leaves out the coin sound.",
-      "why": "Compare the creature satchel and ordinary treasure. Collect an actual stack through the controls. Preserve the transfer, mundane clicks, combat, rare drops and purchased items."
-    },
-    {
-      "paths": [
-        "game/src/audio.js",
-        "game/src/scene_b.js",
-        "game/src/mount_view.js",
-        "game/art/"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "Mounted contacts alternate two hoof recordings per surface.",
-      "after": "Hooves follow the horse’s stride and the ground underfoot.",
-      "why": "Check rider phase, simultaneous player and passing contacts, direction, range, stops, surface differences, fallback and the unchanged mount art."
-    },
-    {
-      "paths": [
-        "game/src/audio.js",
-        "game/art/"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "Doors distinguish opening and closing.",
-      "after": "Wooden doors have separate opening and closing sounds.",
-      "why": "Inspect both door transitions, gains, decoded duration and effects mute. Recheck the town guide and offline copy of both files."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/audio.js",
-        "game/src/hydrology.js",
-        "game/art/"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "A stream, river or breaking wave grows louder as you approach the water and fades as you walk away.",
-      "why": "Check a coast and inland tile, river mouths, lake, ice, scene exits and stale requests. Remove the periodic harbour effect and retain fishing and dungeon drips."
-    },
-    {
-      "paths": [
-        "game/src/audio.js",
-        "game/src/scene_b.js",
-        "game/src/hydrology.js",
-        "game/art/"
-      ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "292 PCM effects with immediate synthesis fallback",
-      "after": "294 PCM effects including three water loops.",
-      "why": "Compare the runtime durations, inventory and mixer against all packed files. Check cold cache, voice limits, loss of focus, effects volume and offline restart."
-    },
-    {
-      "paths": [
-        "game/art/",
-        "arttools/packed_manifest.json",
-        "game/src/audio.js"
-      ],
-      "guide": "03_ART_STYLE.md",
-      "before": "The release replaces the effect library with Sound Effects v3 recordings.",
-      "after": "Use the approved CC0 recordings for wooden doors, hoof contacts, streams, rivers and surf.",
-      "why": "Reconcile the audio tools guide, provenance, actual PCM, seams and prepared hashes. No changes to music or image baselines. Keep all effects under 5 MiB."
+      "after": "After a successful pagehide save, the following hidden event must not write a second revision.",
+      "why": "Check reload and a tab moving into the background. Keep the existing ownership checks for another tab, including delayed events, backup before update and export."
     }
   ]
 }
