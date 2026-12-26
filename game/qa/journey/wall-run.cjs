@@ -45,7 +45,18 @@ async function run(ctx){
   await page.mouse.down();
   try{
     await steer(0,-wall.sign);
-    await page.waitForFunction(w=>w.sign*(Scene.dungeonFoot()[1]-w.y)<.26,wall,{timeout:4000});
+    // Let the head-on input reach the solid edge and stay blocked across
+    // frames. Turning early would miss the stuck-at-rest regression.
+    await page.waitForFunction(async w=>{
+      const gap=()=>w.sign*(Scene.dungeonFoot()[1]-w.y);
+      const at=gap();
+      if(at>Movement.radius+.06)return false;
+      for(let i=0;i<4;i++){
+        await new Promise(resolve=>requestAnimationFrame(resolve));
+        if(Math.abs(at-gap())>1e-6)return false;
+      }
+      return true;
+    },wall,{timeout:5000});
     const contact=await pos();
     await steer(1,-wall.sign);
     await page.waitForFunction(x=>Scene.dungeonFoot()[0]-x>1.35,contact[0],{timeout:4000});
@@ -58,7 +69,7 @@ async function run(ctx){
     const away=await pos();
     log(JSON.stringify({contact,along,reverse,away}));
     for(const point of [contact,along,reverse]){
-      assert.ok(gap(point)>=.1599 && gap(point)<.26,JSON.stringify({point,wall}));
+      assert.ok(gap(point)>=.1599 && gap(point)<=.22001,JSON.stringify({point,wall}));
       assert.ok(point[0]<wall.limit);
     }
     assert.ok(gap(away)>.7);
