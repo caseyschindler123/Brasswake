@@ -33,8 +33,10 @@ async function run(ctx){
   assert.match(preview,/Wake up at 5:\d\d AM tomorrow/);
   assert.doesNotMatch(preview,/active play|Until morning|Skip .*play time/);
   await use(action('more'));
+  await panel.filter({hasText:'9 hours'}).waitFor();
   assert.match(await panel.innerText(),/9 hours.*Wake up at 6:\d\d AM tomorrow/s);
   await use(action('less'));
+  await panel.filter({hasText:'8 hours'}).waitFor();
   assert.match(await panel.innerText(),/8 hours.*Wake up at 5:\d\d AM tomorrow/s);
   await checkpoint(ctx,'lodging');
   await use(action('commit'));
@@ -50,8 +52,11 @@ async function run(ctx){
   assert.doesNotMatch(await panel.innerText(),/Waiting and practice/);
   await checkpoint(ctx,'sleep-blocked');
   await use(action('why'));
+  await panel.filter({hasText:'Hide details'}).waitFor();
   assert.match(await panel.innerText(),/45 minutes of active play.*Waiting and practice/s);
   await use(action('why'));
+  await panel.filter({hasText:'Why?'}).waitFor();
+  assert.doesNotMatch(await panel.innerText(),/Waiting and practice/);
   await use(panel.getByRole('button',{name:'Close',exact:true}));
   await panel.waitFor({state:'hidden'});
   await visit('bench');
