@@ -348,7 +348,7 @@ The earlier overhead artwork remains reproducible from `arttools/prologue_prompt
 
 ## Living places and actor readability
 
-**[Outdoor meetings](plans/2026-12-26-stadium-signals.md) · planned for release.** At the start of an official bout the caller steps up beside two moving flags. The signals rise clear of the fighting ground. At the gate the opponent steps away after a recorded result. The flags cross for a new mark or title as a seal lands on the road book. The next background bout waits until the call ends. Choosing to watch a bout starts it immediately. Keep these movements separate from the cached stands and leave the player in control.
+**[Outdoor meetings](plans/2026-12-26-stadium-signals.md).** At the start of an official bout the caller steps up beside two moving flags. The signals rise clear of the fighting ground. At the gate the opponent steps away after a recorded result. The flags cross for a new mark or title as a seal lands on the road book. The next background bout waits until the call ends. Choosing to watch a bout starts it immediately. Keep these movements separate from the cached stands and leave the player in control.
 
 Buildings and dungeon masonry use the regional component system above. Service plaques share their symbols with discovered map destinations. Natural ground feathers through texture masks. Across every town and the wilderness, grass, sand and exposed rock should meet in a continuous fade, including after a player returns to an area. Shallows deepen gradually along a shelving shore. Deep water can meet the bank directly at a steep drop or a working quay. Fit outdoor construction materials beside a standing adult at the playing camera. Ordinary cobbles read as boot-sized stones, long deck boards have distinct seams that stay readable at phone size, and dressed quay stones read larger than street cobbles. Aldermoot’s cut plaza tiles retain their original full-size repeat. Constructed paving ends in fitted masonry courses with joined corners and restrained relief. On the waterfront, the seawall texture forms a retaining face under the beveled coping. Timber rims and end boards finish exposed plank decks. The painted dirt of a path blends directly into the adjoining ground. Flat gray rock blends at its edges and reads as walkable ground. Raised cliff faces and boulders show where movement stops. Subdued smoke follows fitted chimneys. Dungeon landmarks use measured contacts and readable silhouettes. Fixed furnishings can use wall recesses or stand on an appropriate platform. Keep floor details low-contrast behind actors. Visible-only drips, ripples and motes preserve readability.
 
@@ -388,7 +388,7 @@ The [source receipt](../../arttools/creature_sketches.json) identifies 18 built-
 
 ## Decision log
 
-- 2026-12-26. Planned [stadium signals](plans/2026-12-26-stadium-signals.md) reuse the fitted town cast and painted book and seal. Show the award only after the result saves.
+- 2026-12-26. The [stadium signals](plans/2026-12-26-stadium-signals.md) reuse the fitted town cast and painted book and seal. Show the award only after the result saves.
 - 2026-12-26 · Frame story actions with the current painted cast. Preserve the world position, equipment and profile when a close view ends.
 
 - 2026-12-25. Complete the creature book in loose pencil and sparse color. Use the approved shoulder, coat and scale studies as the reference for [directional world paintings](CREATURE_ANIMATION.md).

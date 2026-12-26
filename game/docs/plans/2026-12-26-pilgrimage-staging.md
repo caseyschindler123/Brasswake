@@ -44,5 +44,5 @@ Run the registered monastery-performance case with the verified combined build o
 
 For the new rules the previous excerpt is empty. Keep the existing pause and fade rules.
 
-- 01_ARCHITECTURE.md covers game/build.js, game/src/game.js, game/src/pilgrimage_performance.js and game/src/pilgrimage_stage.js. Use the excerpt “Keep the saved campaign cursor authoritative while a separate camera plays the action.” Checked campaign views, ship and lesson handoffs, service contacts and menu invalidation. The rules cover saved results, skip and reduced motion. The monastery journey covers the real menu transition.
+- 01_ARCHITECTURE.md covers game/build.js, game/src/game.js, game/src/pilgrimage_performance.js and game/src/pilgrimage_stage.js. Use the excerpt “The performance reads the saved scene and cursor.” Checked campaign views, ship and lesson handoffs, service contacts and menu invalidation. The rules cover saved results, skip and reduced motion. The monastery journey covers the real menu transition.
 - 03_ART_STYLE.md covers game/src/scene_b.js, game/src/style.css and game/src/pilgrimage_stage.js. Use the excerpt “Anchor each painted performer at the same contact point used in the field.” Checked the field renderer, gait register, existing prop atlas and conversation panel. Review the staged contacts and query clearance with the three browser profiles.

@@ -1,6 +1,6 @@
 {
   "live": "1c65a25464354dcec1499706bbd6635c0efbd316",
-  "inputs": "ffd93ac39e28c3fcf3a2727be6f526be13b526728bddbf024b172c9606ad5aab",
+  "inputs": "f93803db7fa30f16af8ccd82ca51eedc47dda76566a166b0ebf6f1ec331eb9eb",
   "changes": [
     {
       "paths": [
@@ -145,6 +145,27 @@
       "before": "",
       "after": "The performance reads the saved scene and cursor.",
       "why": "Checked story coverage and motion against the manuscript and both routes. Scene changes dispose the independent animation clock. Reopening an interrupted conversation must leave awards and response choices intact."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js",
+        "game/src/style.css",
+        "game/src/pilgrimage_stage.js"
+      ],
+      "guide": "03_ART_STYLE.md",
+      "before": "",
+      "after": "Anchor each painted performer at the same contact point used in the field.",
+      "why": "Checked the field renderer, gait register, existing prop atlas and conversation panel. Review contact, clearance for moving text, and continued access to responses."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/pilgrimage_stage.js"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "",
+      "after": "It leaves the current line and choices in place.",
+      "why": "Compared the motion shortcut, full query, crossing skip and saved return. The performance journey checks a real menu transfer and reduced motion."
     }
   ]
 }
