@@ -2,9 +2,9 @@
 
 ## Pilgrimage integration
 
-In the [planned writing update](plans/2026-12-25-plain-english.md), the ship hands off to the campaign after the player gives their name and homeland. On the marked deck lines, `PilgrimageCampaign.view` reads the practice orders and example from the same lesson the player will run. Only the lesson action starts the editor. If a conversation opens over a newly loaded ship or pier, finish the entry fade before pausing the world. Leave the loading screen in place while scene assets are pending. Keep saved scene IDs, choice keys, cursors and lesson actions stable. The two noticeboard copies have their own text so the journal can reopen either saved entry without changing the original record.
+In the [writing update](plans/2026-12-25-plain-english.md), the ship hands off to the campaign after the player gives their name and homeland. On the marked deck lines, `PilgrimageCampaign.view` reads the practice orders and example from the same lesson the player will run. Only the lesson action starts the editor. If a conversation opens over a newly loaded ship or pier, finish the entry fade before pausing the world. Leave the loading screen in place while scene assets are pending. Keep saved scene IDs, choice keys, cursors and lesson actions stable. The two noticeboard copies have their own text so the journal can reopen either saved entry without changing the original record.
 
-The planned conversation change keeps every saved cursor. The campaign builds each response from the current prompt, an optional choice and any consecutive player lines. A saved choice or player line can start the same process. On input, check the scene, cursor and revision again. Resolve the response ID against the saved scene and apply all its steps in one draft. Commit once through the usual transaction. Stop at actions, lessons, observations, exits and confirmations. The panel keeps the original option indices when moving secondary controls into the heading.
+Conversations keep every saved cursor. The campaign builds each response from the current prompt, an optional choice and any consecutive player lines. A saved choice or player line can start the same process. On input, check the scene, cursor and revision again. Resolve the response ID against the saved scene and apply all its steps in one draft. Commit once through the usual transaction. Stop at actions, lessons, observations, exits and confirmations. The panel keeps the original option indices when moving secondary controls into the heading.
 
 During the deck tour, a successful visit to the requested menu records a temporary return for the current session, character, world, saved position and revision. Closing the menu consumes that return once. Recheck the current step before using the existing ship transaction. Opening another menu alone, invalidating the session or restoring an old list of visited tools cannot advance the conversation. Preserve an explicit way to continue an interrupted visit.
 
@@ -399,7 +399,7 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 
 - 2026-12-25. Group the prompt and its reply for presentation and apply the selected steps in one transaction. Preserve older saves at intermediate lines and keep confirmation separate.
 
-- 2026-12-25. Finish the entry fade when resuming a conversation so the player can see the ship. Reuse the lesson data when teaching on deck. Supply the missing noticeboard copy and distinguish the two saved readings. The planned writing update keeps the existing save format.
+- 2026-12-25. Finish the entry fade when resuming a conversation so the player can see the ship. Reuse the lesson data when teaching on deck. Supply the missing noticeboard copy and distinguish the two saved readings. The writing update keeps the existing save format.
 
 - 2026-12-25. Apply the criminal level floor to live targets and to saved encounters when their owner resumes play. Keep the existing save format and require the exact quote ID when answering a demand.
 

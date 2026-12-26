@@ -4,6 +4,18 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Spoken replies and level protection
+
+Verified December 26, 2026 UTC. [PR #11](https://github.com/caseyschindler123/Brasswake/pull/11) merged at [1c65a254](https://github.com/caseyschindler123/Brasswake/commit/1c65a25464354dcec1499706bbd6635c0efbd316), replacing `70e5ed89`. The [script revision](plans/2026-12-25-plain-english.md) puts replies on buttons, advances the tour when the requested menu closes, clarifies lessons and keeps the ship visible on resume. [Level protection](plans/2026-12-25-murderer-system.md#level-10-follow-up) covers players and travelers below level 10. Murderers can warn a nearby protected player without stopping play. The main story remains independent. The game also defers an optional sound download during world construction.
+
+The [earlier review](https://github.com/caseyschindler123/Brasswake/actions/runs/51862593967) passed before the menu request. Only the [updated package](https://github.com/caseyschindler123/Brasswake/actions/runs/51864616328) shipped. Its review took 26m 16s and passed all 126 cases on the first attempt, including the new deck tour. Phone Chromium passed 41, phone WebKit 42 and desktop Chromium 43. The [local checks](plans/2026-12-25-deployment-coordination.md#combined-local-checks) covered 172 developer checks, synthetic saves and phone and desktop layouts. Windows WebKit lacked Web Audio. The GitHub WebKit sound check passed. No physical phone was tested.
+
+[Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/51867612301) published once. The [first hosted phone Chromium job](https://github.com/caseyschindler123/Brasswake/actions/runs/51867612301/job/160357484678) completed the restore assertions but the deliberate reload interrupted an image request. The public file matched the package. An isolated trace reproduced canceled image transfers and service worker failures during reload. [Only phone Chromium ran again](https://github.com/caseyschindler123/Brasswake/actions/runs/51867612301/attempts/2). All 24 hosted checks passed. Confirmed the public receipt and both HTML addresses at 00:13:48 UTC, 42m 31s after the updated review began and 1h 00m 30s after the first review began. [PR #12](https://github.com/caseyschindler123/Brasswake/pull/12) makes future restore checks wait for art requests. It changes no game files.
+
+- Archive SHA-256 `e05c080ce88114e46257b18e4be3ebd87814d5253b5fb9ca6759912e74e6426a`
+- Package SHA-256 `9b4a9e3d10d8830cba15523f696b1e449773093a797377cbfeb54a50e1f0880e`
+- Public receipt, root and index HTML SHA-256 `da2a6affc1ccdd028984a9809d6ff2508d0b53dd42d1b60f6582f1843269332e`
+
 ## Murderer System
 
 Verified December 25, 2026 UTC. [PR #7](https://github.com/caseyschindler123/Brasswake/pull/7) merged at [70e5ed89](https://github.com/caseyschindler123/Brasswake/commit/70e5ed89de87464272686471d0efb2ce36cbc849), replacing Living Wilderness `bf72f52f`. The [independent feature](plans/2026-12-25-murderer-system.md) adds permanent travelers, guards, criminal standing, optional combat and pursuit, witnessed clues, bounty hunting, bandit offers and the painted Death Robe. The main storyline and its requirements remain independent.

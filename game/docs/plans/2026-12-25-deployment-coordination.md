@@ -20,7 +20,7 @@ Complex. An older game project can accidentally replace current saves, artwork o
 Complex. Players may resume midway through a conversation or criminal encounter. Both changes must ship in one reviewed package. Use disposable characters for all checks.
 
 - [x] Reconcile the full script rewrite and protection from murder below level 10. Check saved conversations, progression, the opening after reload, both sides of the level boundary, shakedowns and self-defense. Review phone and desktop captures.
-- [ ] Reconcile the guides and rolling review against the published game. Verify the exact integrated commit and its package, then check hosted play and record the release.
+- [x] Reconcile the guides and review the exact integrated package. Confirm hosted play and record the [verified release](../RELEASE_HISTORY.md#spoken-replies-and-level-protection).
 - [x] Check that a spoken response appears once on its button. Verify older saved lines, genuine decisions, long replies and the secondary exit controls on phone and desktop. See the [conversation review](2026-12-25-plain-english.md#reply-controls-before-release).
 - [x] Verify a protected player gets a single warning per murderer encounter about the level 10 boundary. Check that the encounter leaves the main story and protections intact.
 - [ ] After verified publication, have the cleanup owner identify obsolete duplicate worktrees. Independently verify the retained sources, recovery and clean rebuild. Remove only unchanged, confirmed duplicates in batches and verify the game again. Protect active work and set uncertain cases aside. Keep the inventory private.

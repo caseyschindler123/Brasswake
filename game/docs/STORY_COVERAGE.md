@@ -6,7 +6,7 @@ Use [05_CODING_WORKFLOW.md](05_CODING_WORKFLOW.md) for current gates and scope-b
 
 ## Plain English review, December 25, 2026
 
-This [revision](plans/2026-12-25-plain-english.md) is planned for release. Use the [speaker descriptions](CHARACTER_PERSONALITIES.md), [current writing rules](04_WRITING_STYLE.md) and [examples](WRITING_EXAMPLES.md) for additions. Keep ordinary, already clear lines when they fit.
+See the [writing review](plans/2026-12-25-plain-english.md) for the shipped changes. Use the [speaker descriptions](CHARACTER_PERSONALITIES.md), [current writing rules](04_WRITING_STYLE.md) and [examples](WRITING_EXAMPLES.md) for additions. Keep ordinary, already clear lines when they fit.
 
 | Area | Sources reviewed | What to check |
 | --- | --- | --- |

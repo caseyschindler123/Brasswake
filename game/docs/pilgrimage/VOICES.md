@@ -1082,4 +1082,4 @@ Pilgrimage manuscript. See the [writing guide](../04_WRITING_STYLE.md) for the p
 
 ## Decision log
 
-- 2026-12-25. The planned script revision uses everyday speech for town conversations, requests and replies. Each worker explains both choices. Failure and return lines refer to the work the player actually did. The controls show the payment and the next step.
+- 2026-12-25. The script uses everyday speech for town conversations, requests and replies. Each worker explains both choices. Failure and return lines refer to the work the player actually did. The controls show the payment and the next step.
