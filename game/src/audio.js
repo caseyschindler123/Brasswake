@@ -380,7 +380,9 @@ const Sound = (() => {
     "s_creature_stone": 0.85356,
     "s_creature_insect": 0.223356,
     "s_creature_wet": 0.360771,
-    "s_ambient_harbour": 3.785986,
+    "s_ambient_stream": 3.5,
+    "s_ambient_river": 3.75,
+    "s_ambient_ocean": 8.5,
     "s_ambient_market": 3.805986,
     "s_ambient_hearth": 3.435964,
     "s_ambient_cave": 3.734875,
@@ -1126,8 +1128,34 @@ const Sound = (() => {
     crowd.gain.setTargetAtTime(amount * .4, now, .35);
     if (!amount) crowd.quiet = now;
   }
+  // The scene sends fresh distances every .2 s. A finished download alone
+  // must never start a loop after the player has left the bank.
+  const water = new Map();
+  const waterAllowed = s => s && !entryAudio && !s.entering && !s.title && !s.venue && !s.dun && !s.fight;
+  function mixWater(levels) {
+    const now = ctx.currentTime;
+    for (const kind of ['stream', 'river', 'ocean']) {
+      const amount = levels?.[kind] || 0;
+      if (amount && !water.has(kind) && fxVoices.size < FX_VOICES) {
+        const id = 's_ambient_' + kind;
+        if (!fxBuffers.has(id)) { loadEffect(id, false); continue; }
+        playSample(id, 'water', kind);
+      }
+      const v = water.get(kind);
+      if (!v) continue;
+      if (amount) v.last = now;
+      if (v.amount === amount) continue;
+      v.amount = amount;
+      v.gain.setTargetAtTime(amount * .3, now, .25);
+      if (!amount) v.quiet = now;
+    }
+  }
   function updateEffectContext() {
     let s = null; try { s = src(); } catch (e) { }
+    if (water.size) {
+      if (!waterAllowed(s) || [...water.values()].every(v => ctx.currentTime - v.last > 1)) mixWater(null);
+      for (const v of water.values()) if (!v.amount && ctx.currentTime - v.quiet > 2) stopVoice(v, fxVoices);
+    }
     const key = s ? [s.title, s.fight, s.dun, s.region, s.town, s.venue].join(':') : '';
     if (crowd && (!townCrowd(s) || ctx.currentTime - crowd.last > 2)) mixCrowd(0);
     if (crowd && !crowd.amount && ctx.currentTime - crowd.quiet > 2.5) stopVoice(crowd, fxVoices);
@@ -1149,7 +1177,9 @@ const Sound = (() => {
     }
     if (!b) return false;
     if (fxBuffers.has(id)) { fxBuffers.delete(id); fxBuffers.set(id, b); }
-    while (fxVoices.size >= FX_VOICES) stopVoice(fxVoices.values().next().value, fxVoices);
+    // Steal the oldest one-shot first. A sustained water loop may already
+    // have left the LRU and must not refetch on every burst of action.
+    while (fxVoices.size >= FX_VOICES) stopVoice([...fxVoices].find(v => !v.node.loop) || fxVoices.values().next().value, fxVoices);
     const node = ctx.createBufferSource(), gain = ctx.createGain(); node.buffer = b;
     const variable = ['step', 'hoof', 'swing', 'thrust', 'bow', 'hit', 'miss', 'creature', 'animal', 'wound', 'fall'].includes(name);
     if (node.playbackRate) node.playbackRate.value = name === 'hoof' ? .94 + Math.random() * .12 : variable ? .98 + Math.random() * .04 : 1;
@@ -1172,6 +1202,14 @@ const Sound = (() => {
     node.connect(gain); gain.connect(panner || fxBus);
     if (panner) panner.connect(fxBus);
     const voice = { node, ambient: name === 'ambient' || name === 'wildlife' || name === 'animal', distant: name === 'wildlife', disconnect: () => { node.disconnect(); gain.disconnect(); panner?.disconnect(); } };
+    if (name === 'water') {
+      node.loop = true;
+      gain.gain.value = 0;
+      voice.gain = gain.gain;
+      const disconnect = voice.disconnect;
+      voice.disconnect = () => { water.delete(detail); disconnect(); };
+      water.set(detail, voice);
+    }
     if (name === 'crowd') {
       // Matching upward zero crossings in the 22,050 Hz market sample.
       // Avoid repeating the recording's quiet tail on every loop.
@@ -1441,7 +1479,6 @@ const Sound = (() => {
     ambient: place => {
       const t = ctx.currentTime, k = vary();
       switch (place) {
-        case 'harbour': noise(t, .4, .045, 'lowpass', 850, 280, .75); break;
         case 'market': noise(t, .22, .025, 'bandpass', 650, 420, .6); noise(t + .2, .12, .022, 'bandpass', 490, 670, .65); break;
         case 'hearth': [0, .085, .18].forEach(dt => noise(t + dt, .035, .028, 'bandpass', 1550 * k, 450, .85)); break;
         case 'cave': noise(t, .4, .026, 'lowpass', 375, 145, .55); break;
@@ -1456,6 +1493,11 @@ const Sound = (() => {
     /* One musical phrase; effects-only cues remain available when music is muted. */
     if ((name === 'win' || name === 'death') && cue(name === 'win' ? 'm_victory' : 'm_death')) return;
     if (!ctx || ctx.state !== 'running' || document.hidden || !level('fx')) return;
+    if (name === 'water') {
+      if (water.size || detail?.stream || detail?.river || detail?.ocean)
+        mixWater(detail && waterAllowed(src()) ? detail : null);
+      return;
+    }
     if (name === 'crowd') {
       if (detail || crowd) mixCrowd(detail && townCrowd(src()) ? detail : 0);
       return;

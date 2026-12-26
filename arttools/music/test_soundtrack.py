@@ -284,15 +284,19 @@ class EffectAssetTests(unittest.TestCase):
     def test_complete_effect_inventory_and_actual_pcm(self):
         catalog=json.loads((HERE/'effects.json').read_text())
         effects=catalog['effects']
-        self.assertEqual(len(effects),292)
+        water={'s_ambient_stream':3.5, 's_ambient_river':3.75, 's_ambient_ocean':8.5}
+        self.assertEqual(len(effects),294)
+        self.assertEqual({k for k,e in effects.items() if e['origin']['kind']=='field-recording'},set(water))
+        self.assertEqual(len({effects[k]['origin']['auditionSHA256'] for k in water}),3)
+        self.assertLessEqual(sum(effects[k]['bytes'] for k in water),380000)
         self.assertEqual({(music.ROOT/e['path']).name for e in effects.values()}, {p.name for p in (music.ROOT/'game/art/fx').iterdir() if p.is_file()})
-        self.assertEqual(len({e['sha256'] for e in effects.values()}),292)
+        self.assertEqual(len({e['sha256'] for e in effects.values()}),294)
         foley={key for key in effects if key.startswith(('s_door_', 's_hoof_'))}
         self.assertEqual(len(foley),14)
-        generated=[layer for key,entry in effects.items() if key not in foley for layer in entry['origin']['layers']]
-        self.assertEqual(len(generated),280)
-        self.assertEqual(len({layer['sourceSHA256'] for layer in generated}),280)
-        self.assertEqual(len({layer['generationId'] for layer in generated}),280)
+        generated=[layer for key,entry in effects.items() if key not in foley and key not in water for layer in entry['origin']['layers']]
+        self.assertEqual(len(generated),279)
+        self.assertEqual(len({layer['sourceSHA256'] for layer in generated}),279)
+        self.assertEqual(len({layer['generationId'] for layer in generated}),279)
         recorded=[layer for key in foley for layer in effects[key]['origin']['layers']]
         self.assertEqual(len(recorded),15)
         self.assertEqual(len({(part['sourceSHA256'],part['start'],part['end']) for part in recorded}),15)
@@ -305,7 +309,7 @@ class EffectAssetTests(unittest.TestCase):
                 self.assertEqual(path.stat().st_size,entry['bytes'])
                 sr,pcm=music.wavfile.read(path)
                 extra=ident.startswith(('s_call_', 's_wound_', 's_fall_', 's_far_', 's_hoof_'))
-                self.assertEqual(sr,16000 if extra else 22050)
+                self.assertEqual(sr,12000 if ident in water else 16000 if extra else 22050)
                 self.assertEqual(entry['sampleRate'],sr)
                 if ident.startswith('s_hoof_'):
                     self.assertLess(entry['duration'],.18)
@@ -316,12 +320,25 @@ class EffectAssetTests(unittest.TestCase):
                 self.assertEqual(pcm.dtype,np.dtype('int16'))
                 self.assertLess(abs(len(pcm)/sr-entry['duration']),1/sr)
                 self.assertGreater(entry['duration'],.03)
-                self.assertLess(entry['duration'],4.1)
+                if ident in water:
+                    self.assertEqual(entry['duration'],water[ident])
+                else:
+                    self.assertLess(entry['duration'],4.1)
                 y=pcm.astype(np.float64)/32768
                 peak=float(np.max(np.abs(y)))
                 self.assertGreater(peak,.001)
                 self.assertLess(peak,10**((entry['preparation']['peakCeilingDBFS']+.02)/20))
                 self.assertLess(float(np.sqrt(np.mean(y*y))),10**((entry['preparation']['peakCeilingDBFS']-6.9)/20))
+                if ident in water:
+                    origin=entry['origin']
+                    self.assertEqual(origin['license'],'https://creativecommons.org/publicdomain/zero/1.0/')
+                    self.assertIn('/people/'+origin['author']+'/',origin['source'])
+                    self.assertRegex(origin['auditionSHA256'],r'^[0-9a-f]{64}$')
+                    self.assertLess(abs(y[0]-y[-1]),.004)
+                    self.assertLess(abs(y[0]-y[-1]),np.median(np.abs(np.diff(y))))
+                    for edge in (y[:sr//20],y[-sr//20:]):
+                        self.assertGreater(np.sqrt(np.mean(edge**2)),.003)
+                    continue
                 self.assertLess(np.max(np.abs(y[-round(.02*sr):])),.0001)
                 activity=np.flatnonzero(np.abs(y)>peak*.01)
                 self.assertLess(activity[0]/sr,.15 if ident.startswith('s_ambient_') else .06)

@@ -1133,7 +1133,7 @@
     for(const [x,y]of [[-1,0],[1,0],[0,-1],[0,1]])g.drawImage(matte,4+x,4+y);
     ACTOR_EDGES.set(image,edge);return edge;
   }
-  let lastPlace='',ambientWait=8;
+  let lastPlace='',ambientWait=8,waterWait=0;
   function locationFacts(){
     if(!map||!P||map.ship)return null;
     if(map.estateRoom){
@@ -1213,9 +1213,14 @@
     lastPlace=place.id;
     if(locked||document.hidden)return;
     nearbySounds(dt, place);
+    if((waterWait-=dt)<=0){
+      waterWait=.2;
+      const outside=map===world&&!P.venueFloor&&!P.venueSteps&&!environmentRoom;
+      emit('water',outside?Hydrology.soundMix(map,P.fx,P.fy):null);
+    }
     if((ambientWait-=dt)<=0){ambientWait=10+Math.random()*7;
-      if(!place.town||place.region===1)
-        emit('ambient',map.cave?'cave':map.dungeon&&!map.hall?(map.r===1||map.r===2?'drip':map.r===7?'draft':'cave'):place.town?'harbour':'draft');
+      if(!place.town)
+        emit('ambient',map.cave?'cave':map.dungeon&&!map.hall?(map.r===1||map.r===2?'drip':map.r===7?'draft':'cave'):'draft');
     }
   }
   function updateLocationLabel(){

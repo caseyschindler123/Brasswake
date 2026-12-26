@@ -1,0 +1,43 @@
+{
+  "sourceCommit": "0733e916e98f6a39a402522631f4936afcff7729",
+  "effects": {
+    "s_ambient_harbour": {
+      "path": "game/art/fx/s_ambient_harbour.wav",
+      "hook": "ambient:harbour",
+      "origin": {
+        "kind": "elevenlabs-sfx",
+        "model": "eleven_text_to_sound_v3",
+        "sourceDate": "2026-12-22",
+        "promptInfluence": 0.55,
+        "layers": [
+          {
+            "file": "ambient_harbour-1.audio",
+            "generationId": "smrKLHlXByTrojkRGRB7",
+            "sourceSHA256": "b240ae09d637505e23b00016276d306572f607344e25b1fc01484cfb7f272771",
+            "take": 1,
+            "prompt": "Quiet tidal harbour, water softly lapping at timber piles, a mooring rope creaks once far away. Sparse natural ambience, no voices, no music.",
+            "requestedSeconds": 3.8,
+            "loop": false,
+            "start": 0,
+            "end": 82908,
+            "offset": 0,
+            "level": 1.0,
+            "attack": 1698,
+            "release": 9922
+          }
+        ]
+      },
+      "preparation": {
+        "peakCeilingDBFS": -24,
+        "highPassHz": 58
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 3.785986,
+      "bytes": 167006,
+      "sha256": "468bd015a874a620c06a4d726aad430759edfb31e37082a1ef7c4014c35c2be2",
+      "samplePeakDBFS": -24.002,
+      "rmsDBFS": -46.436
+    }
+  }
+}

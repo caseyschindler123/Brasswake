@@ -55,7 +55,8 @@ def render(catalog, sources, ffmpeg, rebuild=True, foley=None):
         target = ROOT/'game/art/fx'/(key+'.wav')
         if not re.fullmatch(r's_[a-z0-9_]+', key) or entry['path'] != target.relative_to(ROOT).as_posix():
             raise ValueError(key)
-        if sources is None and entry['origin']['kind'] != 'cc0-foley':
+        kind = entry['origin']['kind']
+        if kind == 'field-recording' or (sources is None and kind != 'cc0-foley'):
             if digest(target) != entry['sha256']:
                 raise ValueError('Unverified retained effect ' + key)
             retained_bytes += target.stat().st_size

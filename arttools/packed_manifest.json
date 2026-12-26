@@ -5479,11 +5479,6 @@
     "sha256": "9fbc55fb1e7a9b30e8e6f876831fff4c3b204c34efc3ed27595868d22ac82eec"
   },
   {
-    "path": "art/fx/s_ambient_harbour.wav",
-    "size": 167006,
-    "sha256": "468bd015a874a620c06a4d726aad430759edfb31e37082a1ef7c4014c35c2be2"
-  },
-  {
     "path": "art/fx/s_ambient_hearth.wav",
     "size": 151570,
     "sha256": "a26b1ffdefd98bcebe6a949b9941849f2f66b51a1b4df5f8650e04fe3a37a89e"
@@ -5492,6 +5487,21 @@
     "path": "art/fx/s_ambient_market.wav",
     "size": 167888,
     "sha256": "d162bb18211e01edcc789d5c3da4c84ee770417f6189817aa49d882f5cf82a12"
+  },
+  {
+    "path": "art/fx/s_ambient_ocean.wav",
+    "size": 204044,
+    "sha256": "812ba8f762d720c6c63da5f4976f1bec04b2bac98ef71a5861f01906a4e454e6"
+  },
+  {
+    "path": "art/fx/s_ambient_river.wav",
+    "size": 90044,
+    "sha256": "a30205f88f7077288a643fc39db4cca927395fc0f6926ef1d66ba03a08bb0253"
+  },
+  {
+    "path": "art/fx/s_ambient_stream.wav",
+    "size": 84044,
+    "sha256": "e9136b8a9562517b6e10e3d81926f9ff0542856087c87c25c47eb92fae442d3d"
   },
   {
     "path": "art/fx/s_bow.wav",
