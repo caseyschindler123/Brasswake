@@ -399,12 +399,13 @@ const PilgrimageStage=(()=>{
         ready=ready&&loaded;
       }
       if(!ready){
+        if(audio){audio.stop();audio=null;}
         waiting+=dt;
         if(waiting>8500){settle();return;}
         queue();return;
       }
       waiting=0;
-      audio??=beginAudio();
+      if(!audio)audio=beginAudio();
       audio.tick(elapsed);
       const t=elapsed;
       canvas.dataset.cast=[...seen.keys()].join('|');
