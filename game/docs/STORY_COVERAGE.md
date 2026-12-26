@@ -28,7 +28,7 @@ Read the assembled dialogue too. A statement in the manuscript may be absent fro
 
 ## Pilgrimage coverage
 
-The [staging inventory](plans/2026-12-26-pilgrimage-staging.md) maps the ship, landing, campaign, return and supporting visits to their physical cues. [Performance rules](../qa/rules/performance.test.cjs) sample authored positions, skip, reduced motion and restoration. The [monastery journey](../qa/journey/performance.cjs) checks one synthetic service visit, the committed result and a return. Browser proof remains with integration.
+The [staging inventory](plans/2026-12-26-pilgrimage-staging.md) maps the ship, landing, campaign, return and supporting visits to their physical cues. [Performance rules](../qa/rules/performance.test.cjs) sample authored positions, skip, reduced motion and restoration. The [monastery journey](../qa/journey/performance.cjs) checks one synthetic service visit, the committed result and a return. See the [verified release](RELEASE_HISTORY.md#living-story-and-named-encounters) for browser evidence and limits.
 
 The [private manuscript index](pilgrimage/README.md) and [integration checklist](plans/pilgrimage/READINESS.md) cover the [verified release](RELEASE_HISTORY.md#pilgrimage). The [rules](../qa/rules/pilgrimage.test.cjs) distinguish the main character from all four visitors at every monastery. They cover a saved lesson, competition eligibility, household discoveries and refused writes. The [household journey](../qa/journey/household.cjs) opens a supporting character from a synthetic save. These checks do not certify every line, accessibility path or a complete human playthrough. The entries below record earlier releases.
 
