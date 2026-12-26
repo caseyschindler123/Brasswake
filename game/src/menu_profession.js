@@ -63,8 +63,8 @@ const MenuProfession = (() => {
         ...base, listKind: 'catalogue', summary: live.summary, note: live.note, actionLayout: 'list',
         rows: [
           ...(live.boostAvailable || live.boostArmed ? [{
-            id: 'workbench-boost', actionId: 'toggle-boost', label: 'SQL Boost', selected: live.boostArmed
-          }] : []),
+            id: 'workbench-boost', actionId: 'toggle-boost', label: 'SQL Boost', selected: live.boostArmed, note: live.boostNotice
+          }] : live.boostNotice ? [{id:'workbench-boost',label:'SQL Boost',note:live.boostNotice}] : []),
           ...live.rows.map(row => {
             const review = Boolean(inspectRoute[entry.pageId]);
             const sqlBonus = live.boostArmed && !row.reason ? row.sqlRate || undefined : undefined;
@@ -163,7 +163,8 @@ const MenuProfession = (() => {
       }));
     }
     return { title: data.title, subtitle: data.subtitle, summary: data.summary, balance: data.balance,
-      links: data.links, kit: data.kit, note: data.note, boostAvailable: data.boostAvailable, boostArmed: data.boostArmed, rows };
+      links: data.links, kit: data.kit, note: data.note, boostAvailable: data.boostAvailable, boostArmed: data.boostArmed,
+      boostNotice: data.boostNotice, rows };
   }
   function createHost(game) {
     let contact;

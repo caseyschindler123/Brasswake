@@ -2700,7 +2700,19 @@
     else if(S&&!F&&!DU&&!staleDevice())workSqlArm={owner:S,world:A.world};
     return isWorkSqlArmed();
   }
-  function workSqlRate(circle,eligible){return eligible?(SqlMastery.summary(activeLearningWorld(),circle)?.bonusPercent||0):0;}
+  function sqlBoostProgress(circle){
+    const next=SqlMastery.nextImprovement(activeLearningWorld(),circle);
+    if(!next)return 'See Ledger → Mastery for this Circle.';
+    const answers=next.answers===1?'answer':'answers';
+    return `Circle ${masteryNumerals[circle]} · At least ${next.answers} more correct first ${answers} without Assist. See Ledger → Mastery.`;
+  }
+  function workSqlRate(circle,eligible){return eligible&&!PracticeBoot.active?(SqlMastery.summary(activeLearningWorld(),circle)?.bonusPercent||0):0;}
+  function workBoostNotice(circles,available,action){
+    if(PracticeBoot.active)return '';
+    if(available)return isWorkSqlArmed()?`Next, ${action}.`:'Arm SQL Boost to add a bonus to your next eligible action.';
+    if(!circles.length)return 'SQL Boost is unavailable for the current choices.';
+    return 'SQL Boost · '+sqlBoostProgress(circles[0]);
+  }
   function workSqlButton(circle,eligible,label){
     const percent=workSqlRate(circle,eligible);
     return percent&&isWorkSqlArmed()?` data-sql-bonus="${percent}" aria-label="${esc(label)} · SQL boost +${percent}% success chance"`:'';
@@ -6962,6 +6974,21 @@
   }
   let combatUiTick=0, lastSwimHud=-Infinity;
   function combatView(){return typeof Combat!=='undefined'&&Combat.snapshot?Combat.snapshot():null;}
+  function combatBoostHelp(view){
+    const sequence=view?.sequence;
+    const basic=view?.actions[0];
+    switch(sequence?.boostBlock){
+      case 'guided': return 'Finish the guided lesson before using SQL Boost.';
+      case 'target': return 'Select an ordinary creature to check Boost for Attack.';
+      case 'authored': return 'This opponent has its own SQL rules. Select an ordinary creature.';
+      case 'retry': return `Make ${sequence.retry} more basic ${sequence.retry===1?'attack':'attacks'} before trying Attack Boost again.`;
+      case 'assisted': return 'Use the remaining assisted attacks before boosting Attack.';
+      case 'mastery': return sqlBoostProgress(basic.sqlCircle);
+      case 'full': return 'Use an attack from the full boosted sequence first.';
+      case 'attack': return basic.reason==='Recovering.'?'Wait for weapon recovery, then tap SQL Boost.':basic.reason||'Ready an action, then tap SQL Boost.';
+      default: return 'Finish or leave the current activity to use SQL Boost.';
+    }
+  }
   function wildTameTarget(){
     if(F||Q||rankedBout||!sceneUp||tab!=='world'||!S?.path||S.tut<1||boatActive()||activePursuit())return null;
     const e=Scene.find(actor=>actor.kind==='mon'&&Combat.selected(actor));
@@ -7044,7 +7071,7 @@
       const previousSlots = new Map(Array.from(bar.querySelectorAll('.combat-techniques [data-slot]'),
         button => [button.dataset.slot, button]));
       bar.dataset.layout=key;
-      bar.innerHTML=`<div class="combat-basics">${actions.filter(a=>a.slot===null).map(a=>combatButton(a)).join('')}</div><div class="combat-techniques" aria-label="Four customizable action slots">${actions.filter(a=>a.slot!==null).map(a=>combatButton(a)).join('')}</div><div class="combat-sql-tools" hidden><span class="combat-sql-state" role="status"></span><span class="combat-first-cue" role="status" hidden>Attacks repeat. Tap again to stop. Required SQL opens automatically.</span></div><div class="boost-pause" role="status" hidden><strong>Ⅱ Time paused</strong><span>Select an action to boost</span></div>`;
+      bar.innerHTML=`<div class="combat-basics">${actions.filter(a=>a.slot===null).map(a=>combatButton(a)).join('')}</div><div class="combat-techniques" aria-label="Four customizable action slots">${actions.filter(a=>a.slot!==null).map(a=>combatButton(a)).join('')}</div><div class="combat-sql-tools" hidden><span class="combat-sql-state" role="status"></span><span class="combat-first-cue" role="status" hidden>Attacks repeat. Tap again to stop. Required SQL opens automatically.</span></div><div class="boost-pause" role="status" hidden><strong>Ⅱ Time paused</strong><span>Tap a gold action to answer SQL</span></div>`;
       bar.querySelector('.combat-sql-tools').prepend(MenuCharacter.boostControl(document));
       for (const button of bar.querySelectorAll('.combat-techniques [data-slot]')) {
         const previous = previousSlots.get(button.dataset.slot);
@@ -7057,12 +7084,13 @@
     }
     const sequence=view.sequence;
     const sqlTools=bar.querySelector('.combat-sql-tools'),sqlControl=sqlTools.querySelector('.combat-sql-control');
-    const toolsHidden=!sequence.eligible&&!sequence.repeating&&!sequence.guided&&!sequence.sqlEnabled||!!speakingTheft;
+    const toolsHidden=!!speakingTheft||!!rankedBout||!view.target&&!sequence.sqlEnabled&&!sequence.repeating;
     bar.querySelector('.boost-pause').hidden=!sequence.armed;
     if(sqlControl.hidden!==sequence.guided){sqlControl.hidden=sequence.guided;fitPanel();}
     if(sqlTools.hidden!==toolsHidden){sqlTools.hidden=toolsHidden;fitPanel();}
     sqlControl.setAttribute('aria-pressed',String(sequence.armed));
-    sqlControl.setAttribute('aria-disabled',String(!sequence.sqlEnabled));
+    const unavailable=!sequence.sqlEnabled;
+    sqlControl.classList.toggle('boost-unavailable',unavailable);
     const retry=sequence.retry?sequence.retry+(sequence.retry===1?' attack':' attacks'):'';
     const sqlStatus=retry?retry+' until attack boost':'';
     const statusNode=sqlTools.querySelector('.combat-sql-state');
@@ -7071,9 +7099,11 @@
     const showCue=!bar.hidden&&!toolsHidden&&!sequence.armed&&(sequence.pending||sequence.repeating)&&combatSequenceCue?.owner===S;
     if(showCue&&combatSequenceCue.until===null)combatSequenceCue.until=now+3600;
     sqlTools.querySelector('.combat-first-cue').hidden=!showCue||combatSequenceCue.until<=now;
-    sqlControl.setAttribute('aria-label',sequence.armed?'Cancel SQL boost':retry?'SQL boost · Attack bonus available after '+retry:'SQL boost');
-    sqlControl.setAttribute('aria-description',sequence.armed?'Cancel and resume time.':sequence.sqlEnabled?
-      'Pause time and choose a highlighted action.':'No action can be boosted right now.');
+    const boostStatus=sequence.armed?'Cancel and resume time.':unavailable?
+      combatBoostHelp(view):'Pause time, then tap a gold action to answer SQL.';
+    sqlControl.setAttribute('aria-label',sequence.armed?'Cancel SQL boost':unavailable?'SQL Boost availability':'SQL boost');
+    if(sqlControl.getAttribute('aria-description')!==boostStatus)sqlControl.setAttribute('aria-description',boostStatus);
+    sqlControl.title=boostStatus;
     const buttons=[...bar.querySelectorAll('.combat-action')];
     actions.forEach((a,index)=>{
       const button=buttons[index];if(!button)return;
@@ -7099,7 +7129,7 @@
       button.classList.toggle('sql-boost-ready',boost);
       const pips=button.querySelector('.attack-pips');
       if(pips){
-        pips.hidden=sqlTools.hidden;
+        pips.hidden=sqlTools.hidden||!(sequence.eligible||sequence.repeating||sequence.guided);
         pips.classList.toggle('gold',!!a.pipBoost);
         [...pips.children].forEach((pip,i)=>pip.classList.toggle('filled',i<a.pipCount));
       }
@@ -11212,9 +11242,11 @@
     const portions = water.patchFootprint?.length ?? water.patchCapacity;
     const daily = fishingQuotas(water).reduce((sum,id) => sum + fishLeft(id), 0);
     const remaining = water.inspectOnly ? 0 : Math.min(portions || 0, daily);
-    const boost = remaining > 0 && preview.available.some(entry =>
+    const boostCircles = remaining > 0 ? preview.available.filter(entry =>
       ordinaryLanding(FishingCatalog.get(entry.id),{fid:named?.fid}) &&
-      workSqlRate(entry.sqlCircle, odds(rv('fishing'), diffOf(Math.max(1,entry.sqlCircle)), 'correct').p < 95));
+      odds(rv('fishing'), diffOf(Math.max(1,entry.sqlCircle)), 'correct').p < 95).map(entry=>entry.sqlCircle) : [];
+    const boost = boostCircles.some(circle=>workSqlRate(circle,true));
+    const boostArmed=isWorkSqlArmed();
     const hold = water.boatId && BoatCargo.view(S,A.world,water.boatId);
     const space = hold ? formatWeight(hold.freeMg)+' free aboard' :
       Math.max(0,fishingCatchCapacity()-FishingRecords.carriedCount(S,A.world))+' catch spaces free';
@@ -11235,6 +11267,7 @@
         school, remaining ? remaining+' '+(remaining===1?'cast':'casts')+' left in this patch' :
           water.patchId ? 'No casts are available here right now.' : 'No active patch here.',
         ...seasonalFishingNotes(water,remaining),
+        workBoostNotice(boostCircles,boost,'cast here and hook an eligible fish for a landing query'),
         space, preview.unidentified && 'There may be an unidentified fish in this water.',
         !preview.canCast && (({tackle:'Equip a rig to cast.',depth:'Try water that fits your tackle.',boat:'Reach this water in a boat.'})[preview.reason] ||
           'Try another patch or rig.')
@@ -11246,7 +11279,7 @@
       ],
       actions:[
         { id:'fishing.waterTackle' },
-        ...(boost ? [{ id:'fishing.waterBoost', revision:water.patchId, label:'SQL Boost · '+(isWorkSqlArmed()?'On':'Off') }] : []),
+        ...(boost||boostArmed ? [{ id:'fishing.waterBoost', revision:water.patchId, label:boostArmed?'Cancel SQL Boost':'Arm SQL Boost' }] : []),
         ...(named ? [{ id:'fishing.waterPractice', target:named.fid }] : []),
         ...(named && hasInspection(named) ? [{ id:'fishing.waterOrder', target:named.fid }] : [])
       ]
@@ -12284,9 +12317,10 @@
           const quote = standardCraftQuote(recipe,tier,pattern,variant,entity);
           const inputs = variant ? '4 ' + MATS[tier] + ' + Bladderwrack' :
             recipe.mats + ' ' + MATS[tier] + (recipe.sigils ? ' + ' + recipe.sigils + ' sigils' : '');
-          const sqlRate = workSqlRate(sharedForgeRecipe(recipe, tier) ? 1 : pattern?.c,
-            craftMasteryEligible(recipe) && quote.eligible && quote.correctChance < 95);
-          return { recipe, variant, quote, inputs, sqlRate, icon:craftOutputIcon(recipe,tier,selection),
+          const sqlCircle=sharedForgeRecipe(recipe, tier) ? 1 : pattern?.c;
+          const boostCandidate=craftMasteryEligible(recipe)&&quote.eligible&&quote.correctChance<95&&SqlMastery.validCircle(sqlCircle);
+          const sqlRate = workSqlRate(sqlCircle,boostCandidate);
+          return { recipe, variant, quote, inputs, sqlRate, boostCircle:boostCandidate?sqlCircle:null, icon:craftOutputIcon(recipe,tier,selection),
             description: gear ? appearance : undefined,
             selection: gear ? [selection.slot, selection.shape, selection.material] : undefined,
             label: variant ? 'Healing Draught with Bladderwrack' : recipe.id === 'scroll' ? 'Hint Key' :
@@ -12296,9 +12330,10 @@
       if(gear)for(const recipe of SkillCrafting.recipes.filter(row=>['carpentry','inscription'].includes(row.skill))){
         const eligible = SkillCrafting.can(S, recipe.id, tier);
         const difficulty = Math.min(95, recipe.diff + (tier - 1) * 5);
-        const sqlRate = workSqlRate(tier, eligible && odds(rv(recipe.skill), difficulty, 'correct').p < 95);
+        const boostCandidate=eligible&&odds(rv(recipe.skill),difficulty,'correct').p<95;
+        const sqlRate = workSqlRate(tier,boostCandidate);
         professionRecipes.push({ recipe, operation: 'skill-craft', icon:craftOutputIcon(recipe,tier,selection),
-          quote: { eligible }, sqlRate, inputs: recipe.mats + ' ' + MATS[tier] });
+          quote: { eligible }, sqlRate, boostCircle:boostCandidate?tier:null, inputs: recipe.mats + ' ' + MATS[tier] });
       }
       const active=orderState().active[S.uid];
       if(active?.sponsor){
@@ -12320,6 +12355,8 @@
       const kit = WorkshopKits.kits[kitId];
       const tool = WorkshopKits.benchTool(workshopContext(kitId, entity), kitId);
       const boostArmed = isWorkSqlArmed();
+      const boostAvailable=professionRecipes.some(recipe=>recipe.sqlRate>0);
+      const boostCircles=professionRecipes.map(recipe=>recipe.boostCircle).filter(SqlMastery.validCircle);
       const stock = WorkshopKits.stock(workshopContext(kitId, entity), tier);
       const stockText = stock.material + ' ' + MATS[tier] + ' · ' + stock.sigil + ' Brass Sigils' +
         (gear ? '' : ' · ' + stock.specimen + ' Bladderwrack');
@@ -12327,7 +12364,7 @@
         links: ['materials', 'enchant', 'orders', 'scrolls'],
         recipes: professionRecipes, kit: { id: kitId, name: kit.name, icon: kit.tool.icon },
         note: tool?.loan ? tool.name + ' · Workbench loan' : undefined,
-        boostArmed, boostAvailable: professionRecipes.some(recipe => recipe.sqlRate > 0) };
+        boostArmed, boostAvailable, boostNotice:workBoostNotice(boostCircles,boostAvailable,'choose a gold recipe to review its SQL bonus') };
     }
     if (page === 'profession.materials') {
       const selection = workbenchSelection(here());
@@ -16640,8 +16677,9 @@
       const req=FarmField.taskRequest(farmState(),S,op,page,key);
       if(!req||typeof req==='string'||!farmMasteryEligible(req)||!FarmField.workComponent(farmState(),req))return null;
       const bonus=workSqlRate(req.circle,true);
-      return bonus?{bonus,armed:isWorkSqlArmed(),effect:op==='offer'?'trust':'samples'}:null;
-    },toggleWork:toggleWorkSql,
+      return bonus?{bonus,armed:isWorkSqlArmed(),effect:op==='offer'?'trust':'samples'}:
+        !PracticeBoot.active?{locked:sqlBoostProgress(req.circle)}:null;
+    },workNotice:()=>isWorkSqlArmed()?'Choose a gold action to answer SQL.':'Arm SQL Boost for your next eligible action.',toggleWork:toggleWorkSql,
     harvestBatch:beginHarvestBatch,refreshField:()=>Scene.farmRefresh(),
     guideWaters:Scene.fishingGuideWaters,
     fishBest(id) {
@@ -17363,7 +17401,10 @@
       renderCombatUI(true);
     },
     combatback:()=>{stashFightDraft();if(combatView())Combat.cancel();renderCombatUI(true);fitPanel();},
-    combatsql:()=>{if(!Combat.toggleSQL())toast('No action can be boosted right now.');renderCombatUI(true);},
+    combatsql:()=>{
+      if(!Combat.toggleSQL())toast(staleDevice()?'A newer save is open. Reload before continuing.':combatBoostHelp(combatView()));
+      renderCombatUI(true);
+    },
     sqlfeedback: inspectCombatSql,
     combatdetails: () => F?.live && F.res ? openJActivity('combat.details', jMenuId(F)) : undefined,
     queryhelp:()=>kbView('help'),
