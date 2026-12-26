@@ -78,4 +78,4 @@ function build(){
   execFileSync(process.execPath,['build.js'],{cwd:path.dirname(dist),env:{...process.env,GITHUB_SHA:source},stdio:'inherit'});
   return verify(source);
 }
-module.exports={commit,hex,build,verify,hosted,live,digest};
+module.exports={commit,hex,build,verify,hosted,live,digest,download};

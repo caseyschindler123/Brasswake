@@ -5,7 +5,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {execFileSync}=require('node:child_process');
-const {live,hex}=require('./package.cjs');
+const {live,hex,download,digest}=require('./package.cjs');
+const {project}=require('./worktrees.cjs');
 const {eligible}=require('./proof.cjs');
 const repo='caseyschindler123/Brasswake';
 const root=path.resolve(__dirname,'../..');
@@ -40,8 +41,31 @@ function job(run){
   assert(result?.conclusion==='success'&&jobs.every(j=>j.conclusion==='success'),'Incomplete jobs');
   return String(result.databaseId);
 }
-async function mainCommand([action,sha,run,hash,...extra]){
+async function mainCommand([action,...args]){
+  const [sha,run,hash,...extra]=args;
   assert(!extra.length);
+  if(action==='open'){
+    const [key]=args;
+    assert(args.length===1,'open <project>');
+    unheld();
+    const job=project(root,key);
+    const base=main();
+    checkSource(base);
+    return console.log(JSON.stringify(await job.open(base)));
+  }
+  if(action==='handoff'){
+    const [key,id,tip]=args;
+    unheld();
+    return console.log(JSON.stringify(await project(root,key).handoff(id,tip)));
+  }
+  if(action==='close'){
+    const [source,delivery,key]=args;
+    unheld();
+    const result=await project(root,key).close(()=>closure(source,delivery));
+    console.log(JSON.stringify(result,null,2));
+    if(result.outstanding)process.exitCode=2;
+    return;
+  }
   if(action==='hold'){
     fs.mkdirSync(state,{recursive:true});
     fs.writeFileSync(hold,new Date().toISOString());
@@ -89,5 +113,39 @@ async function mainCommand([action,sha,run,hash,...extra]){
   unheld();
   console.log(gh('workflow','run','deliver.yml','--ref','main','-f','review='+run,
     '-f','baseline='+baseline,'-f','archive='+hash));
+  console.log('After hosted verification and documentation merge, finish each project with release.cjs close',sha,'<delivery-id> <project>');
+}
+function validateClosure({source,delivery,record,jobs,receipt,html,history}){
+  assert(hex.test(source)&&/^[1-9]\d+$/.test(delivery));
+  assert.equal(String(record.id),delivery);
+  assert.equal(record.head_repository.full_name,repo);
+  assert.equal(record.path,'.github/workflows/deliver.yml');
+  assert.equal(record.event,'workflow_dispatch');
+  assert.equal(record.head_branch,'main');
+  assert.equal(record.head_sha,source);
+  assert(record.status==='completed'&&record.conclusion==='success','Delivery incomplete');
+  const required=['prepare','publish',...require('./browser.cjs').profiles.map(name=>'hosted ('+name+')')];
+  assert.deepEqual(jobs.map(j=>j.name).sort(),required.sort(),'Missing or unexpected delivery job');
+  assert(jobs.every(j=>j.status==='completed'&&j.conclusion==='success'),'Hosted verification incomplete');
+  assert.equal(receipt.commit,source);
+  assert.equal(receipt.htmlSha256,digest(html),'Public HTML differs');
+  const entry=history.split(/^## /m)[1]||'';
+  assert(entry.includes(source)&&entry.includes('https://github.com/'+repo+'/actions/runs/'+delivery+')')&&entry.includes(receipt.htmlSha256),
+    'Record this delivery, source and public HTML in the newest release entry before closure');
+}
+async function closure(source,delivery){
+  assert(hex.test(source)&&/^[1-9]\d+$/.test(delivery),'close <live-sha> <delivery-id> <project>');
+  const head=main();
+  checkSource(head);
+  const record=JSON.parse(invoke('gh',['api','repos/'+repo+'/actions/runs/'+delivery]));
+  const jobs=JSON.parse(gh('run','view',delivery,'--json','jobs')).jobs;
+  const history=git('show',head+':game/docs/RELEASE_HISTORY.md');
+  const receipt=await live();
+  validateClosure({source,delivery,record,jobs,receipt,html:await download('index.html'),history});
+  assert.deepEqual(await live(),receipt);
+  assert.equal(main(),head);
+  unheld();
+  return {source,delivery,main:head,htmlSha256:receipt.htmlSha256};
 }
 if(require.main===module)mainCommand(process.argv.slice(2)).catch(e=>{console.error(e.message);process.exitCode=1;});
+module.exports={validateClosure};

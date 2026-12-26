@@ -89,7 +89,20 @@ Record total elapsed time to verified live, including repair cycles. Aim for sec
 
 At handoff, account for each temporary path. After verified integration, retire only authorized outputs and clean worktrees the project created. Check ignored files, links, other users of the path and the recovery source first. Preserve drafts, original assets, saves and required evidence. Record what remains, why, and who will revisit it. The [QA cleanup limits](NIGHTLY.md#storage) cover test output only.
 
+### Automatic worktree retirement
+
+For new game projects, use the local release tool for temporary source worktrees by default. Run these commands at the root of a separate, durable control checkout in the same clone. Respect holds at every step. Only newly registered copies under `work/bw-disposable/` qualify. Existing, personal, writing, evidence, standing deployment and verification workspaces stay outside this process.
+
+1. Fetch main. Run `node game/qa/release.cjs open <project>` for each needed source copy. Use one unique lowercase project key throughout the release. Record the returned ID, branch, base, path and owner in the project record. Keep the generated branch. Use a reusable verification checkout at the exact source commit for builds, dependencies and tests. Keep outputs and evidence out of temporary trees.
+2. At final handoff, the owner must confirm all readers, chats, jobs and shared references have finished with that path and all wanted work is committed. Leave the directory. Run `node game/qa/release.cjs handoff <project> <id> <full-tip-sha>` from the control checkout and record the result. This releases that exact copy for removal. Never resume work there. If a need arises, stop closure and lock the tree with `git worktree lock` first. External readers cannot be detected reliably.
+3. After delivery, all hosted checks and the release documentation merge, use a clean control checkout at current remote main. The newest release entry must include the full live SHA, a Markdown link to the delivery run and the public HTML SHA-256. Finish each registered project with `node game/qa/release.cjs close <full-live-sha> <delivery-run-id> <project>`. This verifies the release and automatically removes eligible worktrees through Git without force. No hook or background sweep runs. Keep branches for recovery via `git worktree add <fresh-path> <retained-branch>`.
+4. Match every ID to the project record. Exit 2 means a copy was held. Exit 1 means closure failed. Record the reason and follow-up owner. Never republish to fix cleanup. Check private receipts under `brasswake-delivery/temporary/` in the Git common directory. Reconcile an interrupted operation or busy lock with the owner before any retry. Never clear it blindly.
+
+Only an exact ancestor of the delivered source with complete local Git objects, matching registration and a clean, fully tracked tree qualifies. Preserve ignored files, extra folders, links, locks, uncertain use, changed history and incomplete handoffs for review. A squash or cherry-pick can leave the original tip outside the delivered history. Tooling-only integrations and historical copies require separate review.
+
 ## Decision log
+
+- 2026-12-25. [Register temporary source trees at creation](plans/2026-12-25-automatic-worktree-retirement.md) and retire released copies automatically at verified local game release closure.
 
 - 2026-12-25. Track temporary storage from project start through closure in the existing record. See the [workspace review](plans/2026-12-25-deployment-coordination.md).
 
