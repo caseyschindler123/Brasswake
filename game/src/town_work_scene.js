@@ -78,10 +78,10 @@ const TownWorkScene = (() => {
       shade(x,y,12);
       prop('shiplantern',x,y,50);
       if(fire){
-        glow(x,y-16,86*fire,'#ffbd37ed');
+        glow(x,y-16,81*fire,'#ffbd37a5');
         glow(x,y-17,19*fire,'#ffffc9');
       }else{
-        oval(x,y-17,9,12,'#151526e6');
+        oval(x,y-17,8,10,'#151526c2');
         for(let i=0;i<3;i++)oval(x+3*i,y-42-i*5,4+i,4,'#7f899280');
       }
     };
@@ -100,7 +100,7 @@ const TownWorkScene = (() => {
       g.save();g.translate(180,85);g.rotate(tilt);
       wood(-190,-12,205,58);
       prop('fishbarrel',-154,35,55);
-      person('hero',-71,12);
+      person('hero',-42,19);
       // The bolt and the tail of the knot respond to the load separately.
       g.translate(-9,-2);
       if(path==='brace')g.rotate(back*.92);
@@ -108,7 +108,10 @@ const TownWorkScene = (() => {
       metal([[-12,-12],[12,-12]],5);
       g.restore();
       const slack=path==='line'?back:0;
-      rope([[171+slack*34,74+slack*33],[204,76+slack*37],[254,63],[275+move*10,60]]);
+      const knot=path==='line';
+      if(knot)wood(253,42,13,48);
+      rope([[171+slack*34,74+slack*33],[204,76+slack*37],[258,63],[281+move*10,65]]);
+      if(knot)for(let i=0;i<3;i++)rope([[252,60+i*3],[267,61+i*3]]);
       for(let i=0;i<3;i++)rope([[166+i*3+slack*34,71+slack*33],[169+i*3+slack*34,78+slack*33]]);
       person('worker',287+move*10,94,2);
       ripples(202,117,20);
@@ -116,11 +119,11 @@ const TownWorkScene = (() => {
       box(0,0,width,height,'#03657458');
       prop('lilies',35,39,29);bank(16,112);bank(320,38);
       const channel=path==='channel';
-      const boat=channel?99+move*146:68;
+      const boat=channel?114+move*146:68;
       if(channel){
         for(let i=0;i<5;i++)prop('reeds',146+i*18,62-act*(12+i*3),59);
         prop('driftwood',165,95,36);
-        person('hero',100,101);
+        person('hero',82,101);
       }else{
         wood(194,64,185,53);
         prop('fence',309,75,53);
@@ -128,8 +131,13 @@ const TownWorkScene = (() => {
         if(back)ripples(168,106,14);
       }
       const walk=channel?0:at(.25,.94)*(ok?157:52);
-      person('extra',boat+walk,73+walk*.12,6,.68,channel?-1:stride);
       prop('rowboat',boat,106,70,true);
+      g.save();
+      if(channel||walk<20) {
+        g.beginPath();g.rect(boat-18,10,36,56);g.clip();
+      }
+      person('extra',boat+walk,80+walk*.12,6,.71,channel?-1:stride);
+      g.restore();
       ripples(boat,101,23);
       if(channel){
         for(let i=0;i<4;i++)prop('reeds',147+i*23,139+act*21,55);
@@ -158,12 +166,12 @@ const TownWorkScene = (() => {
         prop('fence',248,58,49);
         person('hero',75+act*57,107,6,.96,stride);
         for(let i=0;i<3;i++){
-          const x=108+i*34+act*113+back*(i===0?-168:i===1?70:13);
-          const y=65+i*17+back*(i===1?-49:16);
+          const x=108+i*34+act*113+back*(i===0?-168:i===1?67:13);
+          const y=68+i*16+back*(i===1?-25:12);
           sheep(x,y-(walking?Math.abs(wave(t*7+i))*3:0),.52,i!==0||ok);
         }
         prop('fence',252,132,52);
-        prop('gate',207,69,52);
+        prop('gate',192,53,50);
       }
     }else if(path==='pin'||path==='guard'){
       if(path==='pin'){
@@ -179,14 +187,15 @@ const TownWorkScene = (() => {
         metal([[x-7,y+3],[x+7,y-3]],5);
         oval(x+6,y-3,3,4,'#eee1be');
       }else{
-        bank(22,95);prop('stones',220,100,37);prop('wetrock',133,126,35);
-        wood(279,65,98,77);
-        const x=38+move*165;
-        prop('wagon',x,93,72);
-        rope([[x+16,74],[x+95,64]]);
+        bank(13,102);prop('wetrock',133,126,35);
+        wood(170,65,205,77);
+        const x=53+move*136;
+        prop('wagon',x,93,72,true);
+        rope([[x+16,74],[x+85,68]]);
         for(let i=0;i<2;i++)person('horse',x+81+i*10,81+13*i,6,.55,stride);
-        if(!ok)ripples(207,109,21);
-        person('hero',187+move*116,119,6,.88,stride);
+        prop('stones',151,105,29);
+        if(!ok)ripples(164,109,21);
+        person('hero',199+move*124,119,6,.88,stride);
       }
     }else if(path==='brake'||path==='cooling'){
       box(0,0,width,height,'#1c0c14a0');
@@ -218,7 +227,7 @@ const TownWorkScene = (() => {
       if(path==='repair'){
         wood(145,93,67,13);
         person('worker',241,98,2,1.02);person('hero',112,111,6,1.04);
-        const fire=ok ? .65+.35*act : .24+.38*wave(t*8)**2;
+        const fire=ok ? .48+.22*act : .12+.38*wave(t*8)**2;
         lantern(179,93,fire);
         wood(167-act*10,56,5+back*13,34);
       }else{
@@ -227,12 +236,13 @@ const TownWorkScene = (() => {
         const exit=ok?at(.4,.98):0;
         person('extra',222-exit*104,104,2,.85,exit?stride:-1);
         person('hero',94+move*70-exit*81,114,exit?2:6,.94,stride);
-        if(!ok)for(let i=0;i<5;i++)prop('wetrock',195+i*17-settle*72,80+i*7+settle*18,14+i*2);
+        if(!ok)for(let i=0;i<5;i++)prop('wetrock',206+i*17-settle*(62+i*3),79+i*7+settle*18,14+i*2);
       }
     }else{
       const snow=path==='deliver'||path==='watch';
       box(0,0,360,134,snow?'#2b456c80':'#97472342');
       for(let i=0;i<5;i++)wood(61-i*12,65+i*13,249+i*24,13);
+      box(206,30,48,42,'#251810b5');
       prop('archway',230,79,106);
       if(snow){
         prop('ice',32,90,83);
@@ -241,27 +251,27 @@ const TownWorkScene = (() => {
           line([[x,y],[x-5,y-2]],1.4,'#edf5ffae');
         }
         if(path==='deliver'){
-          person('hero',108+act*84,110-act*34,6,.91,stride);
+          person('hero',108+act*60,110-act*25,6,.91,stride);
           lantern(132+act*92,98-act*31,1-back);
         }else{
           person('hero',93,113,6);
-          person('worker',226-move*94,74+move*43,1,.91,stride);
-          person('extra',242-move*68,64+move*36,1,.82,stride);
-          g.save();g.translate(201,25);g.rotate(back*.97);
-          prop('gate',-8,50,50);g.restore();
+          person('worker',250-move*117,83+move*37,1,.91,stride);
+          person('extra',265-move*76,71+move*43,1,.82,stride);
+          g.save();g.translate(192,22);g.rotate(back*-1.08);
+          prop('gate',-19,48,43);g.restore();
         }
       }else{
         prop('banner',301,91,93);
         if(path==='hinge'){
           person('hero',158,101,6,1.06);person('worker',282,94,2);
-          g.save();g.translate(205,19);g.rotate(back*.12);
-          const w=49-40*move;
+          g.save();g.translate(205,19);g.rotate(back*.08);
+          const w=49-35*move;
           wood(0,0,w,59);
           for(let i=0;i<2;i++)metal([[0,8+42*i],[w*.57,8+42*i]],3);
           oval(w-6,31,3,3,'#ffd589');g.restore();
           if(back)line([[231,81],[222,82],[216,84]],3,'#53321f');
         }else{
-          person('hero',186,86,2,.88);
+          person('hero',148,86,6,.88);
           const through=at(.05,.86);
           for(let i=0;i<4;i++){
             const f=ok?turn(through,i*.15,.55+i*.15):through;
