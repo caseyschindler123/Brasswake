@@ -2,6 +2,8 @@
 
 ## Pilgrimage integration
 
+**Planned performance.** Keep the saved campaign cursor authoritative while a separate camera plays the action. [PilgrimagePerformance](../src/pilgrimage_performance.js) samples positions and props for the current view. [PilgrimageStage](../src/pilgrimage_stage.js) renders them over a paused field with a disposable clock. Only a successful incident commit can start the impact. Resume at the saved result. Close a live Odalys service contact before showing the story and recheck its owner and reach. Leave genuine invalidation warnings intact. [Coverage and checks](plans/2026-12-26-pilgrimage-staging.md).
+
 In the [writing update](plans/2026-12-25-plain-english.md), the ship hands off to the campaign after the player gives their name and homeland. On the marked deck lines, `PilgrimageCampaign.view` reads the practice orders and example from the same lesson the player will run. Only the lesson action starts the editor. If a conversation opens over a newly loaded ship or pier, finish the entry fade before pausing the world. Leave the loading screen in place while scene assets are pending. Keep saved scene IDs, choice keys, cursors and lesson actions stable. The two noticeboard copies have their own text so the journal can reopen either saved entry without changing the original record.
 
 Conversations keep every saved cursor. The campaign builds each response from the current prompt, an optional choice and any consecutive player lines. A saved choice or player line can start the same process. On input, check the scene, cursor and revision again. Resolve the response ID against the saved scene and apply all its steps in one draft. Commit once through the usual transaction. Stop at actions, lessons, observations, exits and confirmations. The panel keeps the original option indices when moving secondary controls into the heading.
@@ -392,6 +394,8 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 - Verify changes through actual player entry points in portrait, landscape and desktop. Preserve underlying gameplay assertions when changing browser locators. Account for every historic route and actor, review newly detected direct controls and prove removal of obsolete callers before retiring their test coverage.
 
 ## Decision log
+
+- 2026-12-26 · Planned. Separate the performance clock from campaign transactions. Suspend it on hide, release it on redraw or exit and let reduced motion show the settled frame.
 
 - 2026-12-25. Finish a deck menu visit on a matching close. Keep the return in memory and reuse the saved action checks.
 

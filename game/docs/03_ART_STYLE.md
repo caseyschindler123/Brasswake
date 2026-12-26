@@ -54,6 +54,8 @@ Missing or loading art must not silently reveal a crude production fallback. Pre
 
 ## People
 
+**Planned Pilgrimage close views.** Anchor each painted performer at the same contact point used in the field. Use the saved appearance, distance gait and directional poses. Keep props in the same plane as the hand or floor they touch. Reserve a clear strip above the actors for moving query text and keep choices outside the picture. Inspect approach, contact and recovery in [motion review](character-assets/motion.md).
+
 **Field movement.** Compare the [mounted rider](character-assets/measurements/mounted-field-fit.md) and [swimmer](character-assets/measurements/playable-swim-fit.md) to the same person running at the same camera scale. Keep planted hooves steady during support. On foot in water, keep the surface against the legs at rest, omit the dry shadow and show small splashes on contact.
 
 Use the [character art master register](character-assets/README.md) for the required figures, wearables, movement, horses and measured fits. Resolve the asset ID and source coordinate system there before creating a new painting or changing an existing fit.
@@ -383,6 +385,8 @@ Use the three leather covers in `art/profession-books/` as the actual guide cont
 The [source receipt](../../arttools/creature_sketches.json) identifies 18 built-in ImageGen sheets and crops for 226 individual studies. To rebuild, place sharp 0.34.5 on NODE_PATH and run `node arttools/creature_sketches.cjs <original-folder>` from the repository root. The original PNGs remain in the local generated image archive. [The packer](../../arttools/creature_sketches.cjs) checks their hashes and the journal roster before writing 432 px WebP files. Review the assembled studies at discovery and page sizes. Preserve the palette of each animal, including the two horse breeds.
 
 ## Decision log
+
+- 2026-12-26 · Planned. Frame story actions with the current painted cast. Preserve the world position, equipment and profile when a close view ends.
 
 - 2026-12-25. Complete the creature book in loose pencil and sparse color. Use the approved shoulder, coat and scale studies as the reference for [directional world paintings](CREATURE_ANIMATION.md).
 
