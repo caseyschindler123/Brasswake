@@ -10,6 +10,7 @@ const CharacterIdentity=require('../../src/character_identity');
 const LiveCombat=require('../../src/live_combat');
 const Bounty = require('../../src/menu_bounty');
 const Registry = require('../../src/menu_registry');
+const Dialogue = require('../../src/menu_dialogue');
 const NpcAppearance = require('../../src/npc_appearance');
 
 function menu(model) {
@@ -66,6 +67,21 @@ test('a migrated adventurer retains their appearance after respawning', () => {
 });
 
 const src=name=>readFileSync(resolve(__dirname,'../../src',name+'.js'),'utf8');
+
+test('a framed introduction uses the standard portrait sheet, passage and skip control',()=>{
+  const page=Dialogue.create({bind:(_owner,pages)=>pages}).find(page=>page.id==='town.rivals');
+  const live={speaker:{name:'The Red Widow',portrait:'speaker-scene'},
+    passages:['First line','Second line'],passage:0,turnId:'place-1:0',paced:true,
+    surface:'conversation',earlyReply:{id:'place-1:skip',label:'Skip introduction'}};
+  const view=page.project(live,{});
+  assert.equal(view.layout,'sheet');
+  assert.equal(view.surface,'conversation');
+  assert.equal(view.portrait,'speaker-scene');
+  assert.equal(view.summary,'First line');
+  assert.deepEqual(view.dock.actions.map(action=>[action.id,action.targetId]),
+    [['reply','place-1:skip'],['continue','place-1:0']]);
+  assert.equal(page.project({...live,surface:undefined,earlyReply:undefined},{}).surface,undefined);
+});
 
 test('all 48 murderer appearances use one identity across worlds, regions and lives',()=>{
   assert.equal(Adventurers.murdererNames.length,48);

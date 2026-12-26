@@ -173,7 +173,7 @@ const MenuDialogue = (() => {
               command: host.command })
             : undefined;
           return { title: live.speaker?.name ?? title, subtitle: live.speaker?.sub, workspace,
-            layout: speech ? 'sheet' : undefined, portrait: live.speaker?.portrait,
+            layout: speech ? 'sheet' : undefined, surface: live.surface, portrait: live.speaker?.portrait,
             summary: lines[passage], note: notes.filter(Boolean).join(' / ') || undefined,
             actionLayout: list ? 'list' : 'choices',
             ...(docked ? { dock: { actions } } : { actions }) };

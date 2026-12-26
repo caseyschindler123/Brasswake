@@ -16,7 +16,9 @@ The visit uses the roster appearance without creating a second combat life. A li
 
 ## Local evidence
 
-The focused murderer presentation, population, scene and criminal law suites passed 28 checks. The existing bounty, shakedown and lawful appearance assertions are included. The build-ordered scene and affected modules parse. Guide links resolve. The three extended browser cases are discoverable in the QA inventory. The warning uses a resumed deeper-floor fixture. The original sanctuary, thief warrant and low-level ambient taunt assertions remain in those cases.
+The focused murderer presentation, population, scene and criminal law suites passed 29 checks. The existing bounty, shakedown and lawful appearance assertions are included. The build-ordered scene and affected modules parse. Guide links resolve. The three extended browser cases are discoverable in the QA inventory. The warning uses a resumed deeper-floor fixture. The original sanctuary, thief warrant and low-level ambient taunt assertions remain in those cases.
+
+An in-memory fault that allowed a nameplate to stand in for a drawn visitor failed the painted-frame assertion. All 48 named WebP files are present and distinct in the merged art. The Red Widow’s portrait shows her dark mantle, gold studs, red robe and gathered hair.
 
 ## Release review handoff
 

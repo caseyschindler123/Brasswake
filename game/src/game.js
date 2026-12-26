@@ -6027,7 +6027,7 @@
     let right=0,bottom=0;
     if(panel){
       const pr=panel.getBoundingClientRect();
-      if(pr.width<sr.width*.88&&pr.left>sr.left+20)right=Math.max(0,sr.right-pr.left);
+      if(!widow&&pr.width<sr.width*.88&&pr.left>sr.left+20)right=Math.max(0,sr.right-pr.left);
       else bottom=Math.max(0,sr.bottom-pr.top);
     }
     Scene.FX.viewport({right,bottom},panel?(widow||F?.ent):null);
@@ -18580,6 +18580,7 @@
       portrait: speech.bilge?.floor===1 ? undefined : visit.vendor && !textOnly ? 'speaker-' + entry.npcId :
         speaker === CE && (speaker.kind === 'guide' || speech.sceneSpeech) ? 'speaker-scene' : undefined },
       passages: speech.parts, passage: speech.i, note: visit.note,
+      surface: speech.bilge || speaker.travelerProfile?.role==='murderer' ? 'conversation' : undefined,
       turnId: visit.id + ':' + speech.turn,
       paced: true, read: speech.read,
       finishToken: speech.done && !replies.length ? visit.id : undefined, replies,
