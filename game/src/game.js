@@ -7020,7 +7020,11 @@
   function renderCombatUI(force=false) {
     const bar=$('#combat-bar'),target=$('#combat-target'),result=$('#combat-result'),context=$('#combat-context');if(!bar)return;
     const now=performance.now();if(!force&&now-combatUiTick<80)return;combatUiTick=now;
-    if (LB?.satchel && activeSatchel() && !currentSatchel(LB)) registeredMenus.close();
+    if (LB?.satchel && activeSatchel() && !currentSatchel(LB)) {
+      // Scene rendering calls the HUD before it releases this frame's assets.
+      const claim=LB;
+      queueMicrotask(()=>{ if(LB===claim && activeSatchel())registeredMenus.close(); });
+    }
     if (sqlInvitation && (sqlInvitation.owner!==S || sqlInvitation.world!==A.world || !sceneUp ||
         tab!=='world' || F?.st==='prompt' || choosingBoost)) dismissSqlInvitation();
     if (sqlInvitation) $('#combat-sql-feedback').hidden=!canInspectCombatSql(registeredMenus?.current());

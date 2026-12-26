@@ -5476,6 +5476,7 @@
   }
 
   let spareChargeActors = [];
+  let drawingFrame = false;
   function draw() {
     heroPaintImage=null;
     const paintedHero = P && host.app?.();
@@ -5489,6 +5490,7 @@
     }
     beginRockRelief();
     WORLD_BUILDING_CACHE.beginFrame();
+    drawingFrame = true;
     const chargeActors = spareChargeActors || [];
     spareChargeActors = null;
     try {
@@ -6294,6 +6296,7 @@
       spareChargeActors = chargeActors;
       finishRockRelief();
       WORLD_BUILDING_CACHE.endFrame();
+      drawingFrame = false;
     }
   }
   function trackedFarmEntity(e){
@@ -7591,7 +7594,11 @@
     }
   }
   function refresh() { if (!map) return; if(map.dungeonFloor && host.dungeonState)dungeonApply(map,host.dungeonState()); if (P) P.spr = heroArt(); for (const e of map.ents) if (e.kind === 'cache' && e.ok === 'chest' && host.cacheOpen(e.cid)) { e.ok = 'chestopen'; e.obj = null; e.sv = -1; } const c = map.ents.find(e => e.kind === 'chest'); if (c && host.chestOpen()) { c.ok = 'chestopen'; c.obj = spr('chestopen', c.r); c.sub = 'Open'; } }
-  function resume() { size(); if (!map || running) { if (map) draw(); return; } running = true; last = performance.now(); if (!raf) raf = requestAnimationFrame(loop); }
+  function resume() {
+    // A live HUD callback can restore the world during its own draw.
+    // Keep the current frame and let the existing loop paint the next one.
+    if (running && drawingFrame) return;
+    size(); if (!map || running) { if (map) draw(); return; } running = true; last = performance.now(); if (!raf) raf = requestAnimationFrame(loop); }
   function pause(options) {
     running = false;
     // A conversation can open immediately after loading the ship or the pier.
