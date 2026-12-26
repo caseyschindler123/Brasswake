@@ -12,7 +12,9 @@ The illustrated human combat action bank shipped on December 8. The [production 
 
 ## Stadium signals
 
-2026-12-26. [Planned staging](../plans/2026-12-26-stadium-signals.md) reuses [standing](#standing-idle) and [walking](#walk) at the existing town camera. Resolve the caller from a town appearance and the other participant from the actual field opponent. Keep the fitted origin at the feet and use the current profile, height and distance for walking. The signals belong to the stadium. No new hand positions, outfit, grip or painting. Source reference `209f0c38`. Phone and desktop review pending. No approval claimed.
+2026-12-26. [Planned staging](../plans/2026-12-26-stadium-signals.md) reuses [standing](#standing-idle) and [walking](#walk) at the existing town camera. Resolve the caller from a town appearance and the other participant from the actual field opponent. Keep the fitted origin at the feet and use the current profile, height and distance for walking. The signals belong to the stadium. No new hand positions, outfit, grip or painting. Source reference `209f0c38`.
+
+Local review `f3a9158e` used the existing elevated camera and 24 walking slots. The caller travels 17 logical pixels in 0.68 seconds. The opponent retreats 12 pixels across and 6 down. Reviewed the entry, raised signals, gate, seal and release in 390×720 WebKit and 1280×800 Chromium. The [review notes](../plans/2026-12-26-stadium-signals.md#local-review) record coverage and visibility limits. No new character approval claimed.
 
 ## Surface swimming
 
