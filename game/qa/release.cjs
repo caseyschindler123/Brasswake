@@ -13,8 +13,9 @@ const root=path.resolve(__dirname,'../..');
 const invoke=(cmd,args)=>execFileSync(cmd,args,{cwd:root,encoding:'utf8',maxBuffer:16*1024*1024}).trim();
 const git=(...args)=>invoke('git',args);
 const gh=(...args)=>invoke('gh',[...args,'--repo',repo]);
-const state=path.resolve(root,git('rev-parse','--git-common-dir'),'brasswake-delivery');
-const hold=path.join(state,'hold');
+// Proof consumers, including container tests, need no local Git state.
+const state=()=>path.resolve(root,git('rev-parse','--git-common-dir'),'brasswake-delivery');
+const hold=()=>path.join(state(),'hold');
 const main=()=>git('ls-remote','origin','refs/heads/main').split(/\s/)[0];
 function checkSource(source){
   assert(hex.test(source)&&source===git('rev-parse','HEAD'),'Expected exact current commit');
@@ -22,7 +23,7 @@ function checkSource(source){
   assert.match(git('remote','get-url','--push','origin'),/^(https:\/\/github\.com\/|git@github\.com:)caseyschindler123\/Brasswake(?:\.git)?$/i);
 }
 function unheld(){
-  assert(!fs.existsSync(hold),'Deployment held. Check Casey’s instructions.');
+  assert(!fs.existsSync(hold()),'Deployment held. Check Casey’s instructions.');
 }
 function report(run,source){
   assert(/^[1-9]\d+$/.test(run));
@@ -67,18 +68,18 @@ async function mainCommand([action,...args]){
     return;
   }
   if(action==='hold'){
-    fs.mkdirSync(state,{recursive:true});
-    fs.writeFileSync(hold,new Date().toISOString());
+    fs.mkdirSync(state(),{recursive:true});
+    fs.writeFileSync(hold(),new Date().toISOString());
     console.log('Local hold active. Stop any in-flight publisher on GitHub separately.');
     return;
   }
   if(action==='resume'){
     assert.equal(sha,'authorized');
-    fs.unlinkSync(hold);
+    fs.unlinkSync(hold());
     return;
   }
   if(action==='status'){
-    console.log({hold:fs.existsSync(hold),main:main(),live:await live()});
+    console.log({hold:fs.existsSync(hold()),main:main(),live:await live()});
     console.log(gh('run','list','--limit','8'));
     return;
   }
