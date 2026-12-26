@@ -1,14 +1,14 @@
 # Murderer conversations
 
-**Complex · Local implementation.** A temporary introduction and a persistent meeting receipt share the dungeon and registered conversation lifecycle. The same 48 identities appear in the painted world and in menus.
+**Complex · Verified locally, pending integration.** A temporary introduction and a persistent meeting receipt share the dungeon and registered conversation lifecycle. The same 48 identities appear in the painted world and in menus.
 
 | Milestone | Acceptance | State |
 |---|---|---|
-| Casting | Each permanent murderer keeps one visual identity across saves, regions and lives. The Red Widow wears the Death Robe and both appearances use the same face and staff. | Source implemented. The coordinator reviewed the 48-actor renderer contact sheet and owns the paintings. |
-| Arrival and exit | A level 70 visitor approaches or stages within view on ordinary Bilge Vaults Floor 1. The actor stays framed while speaking and leaves after completion. Blocked placement never reserves a player or dungeon cell. | Path, blocked staging, painted-frame requirement and departure passed focused rules. Browser framing pending. |
-| Conversation | The normal portrait sheet shows one passage at a time. Closing leaves the introduction available. Finish and Skip save the meeting before she leaves. The next floor has its own warning. | Source implemented. Focused validation in progress. |
-| Roaming and bounties | A nearby eligible named murderer can speak through the same sheet. Inspection, conversation and the dossier use one portrait key. Ambient taunts remain in the scene. | Roster and law rules passed. Integrated art and browser verification pending. |
-| Verification and release | Verify a real actor, loaded art, desktop and 390 × 720 phone controls, a failed receipt and reload with a synthetic character. Review the owner guides and coordinate publication. | Pending isolated browser run and integrated paintings. |
+| Casting | Each permanent murderer keeps one visual identity across saves, regions and lives. The Red Widow wears the Death Robe and both appearances use the same face and staff. | The renderer contact sheet, 48 canonical files and focused identity rules passed. |
+| Arrival and exit | A level 70 visitor approaches or stages within view on ordinary Bilge Vaults Floor 1. The actor stays framed while speaking and leaves after completion. Blocked placement uses a nonsolid visitor. | Path, blocked staging, painted-frame requirement, departure and browser framing passed. |
+| Conversation | The normal portrait sheet shows one passage at a time. Closing leaves the introduction available. Finish and Skip save the meeting before she leaves. The next floor has its own warning. | Both browsers exercised the normal sheet, close and return, quota recovery, reload and the warning. The final phone capture shows the full name and visible **Skip** control. |
+| Roaming and bounties | A nearby eligible named murderer can speak through the same sheet. Inspection, conversation and the dossier use one portrait key. Ambient taunts remain in the scene. | Both browsers loaded the named bounty, inspection and conversation portraits. |
+| Verification and release | Verify a real actor, loaded art, desktop and 390 × 720 phone controls, a failed receipt and reload with a synthetic character. Review the owner guides and coordinate publication. | Local evidence complete. Integration and coordinated release pending. |
 
 ## Scope
 
@@ -16,9 +16,16 @@ The visit uses the roster appearance without creating a second combat life. A li
 
 ## Local evidence
 
-The focused murderer presentation, population, scene and criminal law suites passed 29 checks. The existing bounty, shakedown and lawful appearance assertions are included. The build-ordered scene and affected modules parse. Guide links resolve. The three extended browser cases are discoverable in the QA inventory. The warning uses a resumed deeper-floor fixture. The original sanctuary, thief warrant and low-level ambient taunt assertions remain in those cases.
+The focused murderer presentation, population, scene and criminal law suites passed 29 checks. The build-ordered scene and affected modules parse. Guide links and the three proposed review entries pass the local documentation validator. The browser cases exercise sanctuary, the thief warrant, bandit payment and the ambient level warning alongside the new dialogue. The descent-warning case loads a synthetic save at Floor 2.
 
 An in-memory fault that allowed a nameplate to stand in for a drawn visitor failed the painted-frame assertion. All 48 named WebP files are present and distinct in the merged art. The Red Widow’s portrait shows her dark mantle, gold studs, red robe and gathered hair.
+
+| Profile | Exact package source | Passing journeys |
+|---|---|---|
+| Desktop Chromium 1280 × 800 | `bb4afecf2b73ca85e72e3dfad0b417e11ed34c6d` | Bilge sanctuary, criminal bounty board, murder protection and roaming conversation |
+| Phone WebKit 390 × 720 | `cbc61d47d2ab036e49210dab1f850eea1aede745` | Bilge sanctuary, criminal bounty board, murder protection and roaming conversation |
+
+The phone review shortened the visible Skip label to fit the full NPC name and preserved the accessible label “Skip introduction”. The production diff since the passing desktop package contains this label change. The later phone package has HTML SHA-256 `c1460d781cd8a867f7e97bc57cb58f646fb36bbd913d6dc87ffcd92a5e844a87`. Both profiles are browser simulations. Blocked staging was exercised at scene level with the real path finder. The phone runner logged canceled image prefetches during the scripted murder-protection reload. All asserted portrait loads and journeys passed.
 
 ## Release review handoff
 
