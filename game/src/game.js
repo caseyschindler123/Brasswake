@@ -685,7 +685,7 @@
       if (entry.params?.visitId === calendarVisit?.id) calendarVisit = calendarSite = calendarPreview = null;
     }
     return { view, dispatch, discard, pages: [{
-      id: calendarSleepPage, title: 'Sleep', owner: 'Calendar', family: 'activity', sections: [],
+      id: calendarSleepPage, title: 'Sleep', owner: 'Calendar', family: 'activity', sections: [], slots:['dock'],
       entryPoints: ['camp', 'lodging', 'estate.manage'], fixtures: ['calendar.sleep.camp', 'calendar.sleep.lodging'],
       states: ['ready', 'debt', 'unsafe'], inputMode: 'menu', exitPolicy: { close: 'scene' },
       availability: available, provider: view, actions: [less, more, sleep, why, rest]
