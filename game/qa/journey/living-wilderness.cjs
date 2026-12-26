@@ -126,6 +126,8 @@ async function sketchTame(ctx) {
   await see('#combat-target',/Harbor Gull/);
   await checkpoint(ctx,'harbor-gull-quay');
   await use(page.locator('#combat-context').getByRole('button',{name:'Tame',exact:true}));
+  await see('#registered-menu',/SQL Boost/);
+  await see('#registered-menu',/5 more correct first answers without Assist/);
   await use(page.getByRole('button',{name:/^Offer Fish\b/i}));
   const next=page.locator('#enc button[data-a="farmnext"]:visible');
   for (const [i,percent] of [34,68,100].entries()){

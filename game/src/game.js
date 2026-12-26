@@ -16728,9 +16728,11 @@
     estate:e=>homeById(e?.homeId||e?.hid),
     closeEnough:e=>Scene.farmOfferReach(e),region:r=>region(r).name,carrier:id=>MONSTERS[id]?.[0]||(id==='cave-moth'?'Cave moth':id),bagLimit:100,commit:farmCommit,
     query:beginFarmQuery,ride:farmRide,portrait:farmAnimalPortrait,mapSize:Scene.size,
-    workArmed:isWorkSqlArmed,workState:(op,page,key)=>{
-      if(!['harvest','offer'].includes(op)||op==='offer'&&!Scene.farmOfferReach(page.entity))return null;
-      const req=FarmField.taskRequest(farmState(),S,op,page,key);
+    workArmed:isWorkSqlArmed,workState:(op,page,key,offering)=>{
+      const entity=page.liveEntity||page.entity;
+      if(!['harvest','offer'].includes(op)||op==='offer'&&!Scene.farmOfferReach(entity))return null;
+      const req=FarmField.taskRequest(farmState(),S,op,page,key,
+        page.liveEntity ? fieldContext(undefined,offering) : undefined);
       if(!req||typeof req==='string'||!farmMasteryEligible(req)||!FarmField.workComponent(farmState(),req))return null;
       const bonus=workSqlRate(req.circle,true);
       return bonus?{bonus,armed:isWorkSqlArmed(),effect:op==='offer'?'trust':'samples'}:

@@ -535,6 +535,29 @@ const FarmScreen = (() => {
       command: { op, key, kind: values.kind ?? 'mutation', form: values.form }
     });
     const farmLink = (id, label, view, params = {}) => ({ id, label, destination: { view, params } });
+    // The registered plot and animal pages use bindings, not the legacy sheet.
+    // Rebuild every offer from its live food reference on display and dispatch.
+    function fieldChoices(frame, actions) {
+      const rates = new Map();
+      for (const item of actions) {
+        if (item.reason || !item.command) continue;
+        const { op, key, kind, form } = item.command;
+        if (op!=='harvest' && op!=='offer') continue;
+        const state = host.workState(op,frame,key,kind==='offering' ? JSON.parse(form) : undefined);
+        if (state) rates.set(item,state);
+      }
+      if (!rates.size) return {actions};
+      const armed=host.workArmed(), available=[...rates.values()].some(rate=>rate.bonus);
+      const info=available ? host.workNotice() : rates.values().next().value.locked;
+      const toggle=liveBinding('work-boost',armed?'Cancel SQL Boost':'SQL Boost','workToggle',armed,
+        {reason:available||armed ? undefined : info});
+      const rows=[{...toggle,note:available?info:undefined,selected:armed}];
+      if (armed) for (const [item,rate] of rates) {
+        if (rate.bonus) rows.push({...item,sqlBonus:rate.bonus,
+          accessibleLabel:item.label+' · SQL boost +'+rate.bonus+'% '+rate.effect});
+      }
+      return {rows,actions:actions.filter(item=>!armed||!rates.get(item)?.bonus)};
+    }
     function registeredFarm(entity, view, params) {
       const frame = registeredFrame(entity, view, params);
       if (!frame) return null;
@@ -596,7 +619,7 @@ const FarmScreen = (() => {
         if (host.skill('farming') >= 60) for (const cell of Object.keys(parcel.tiles).filter(cell => distance(cell, key) === 1)) {
           actions.push(liveBinding('furrow-' + cell, 'Irrigate with ' + cell + ' · 40 gold', 'furrow', cell));
         }
-        return { title: tile.greenhouse?'Greenhouse plot '+key:'Plot '+key, details:details.join('\n'), balance:rental?{label:'Purse',amount:actor.gold}:balance, actions,
+        return { title: tile.greenhouse?'Greenhouse plot '+key:'Plot '+key, details:details.join('\n'), balance:rental?{label:'Purse',amount:actor.gold}:balance, ...fieldChoices(frame, actions),
           note: species?.poison ? 'Failed harvest has a ' + species.poison[0] * 100 + '% chance of ' +
             species.poison[1] + ' poison damage. It can be fatal.' : undefined };
       }
@@ -742,7 +765,7 @@ const FarmScreen = (() => {
         }
         return { title: species.name, summary: ['SQL Circle ' + species.circle, entity.young?'Young':null,
           entity.winterCoat?'Winter coat':null].filter(Boolean).join(' · '), note,
-          icon: species.sprite === 's4' ? 'farm-mount-' + entity.species : undefined, actions };
+          icon: species.sprite === 's4' ? 'farm-mount-' + entity.species : undefined, ...fieldChoices(frame, actions) };
       }
       if (view === 'lesson') {
         const lesson = host.lesson?.(entity, key);
@@ -784,6 +807,11 @@ const FarmScreen = (() => {
         return 'This farm action is no longer available.';
       }
       const frame = registeredFrame(entity, view, params);
+      if (command.op === 'workToggle') {
+        if (host.workArmed()!==command.key || host.toggleWork()===command.key)
+          return 'SQL Boost is unavailable. Check the current action.';
+        return true;
+      }
       if (command.op === 'chooseSeed') {
         planting={id:command.key,owner:frame.owner,world:frame.world};
         return { command: { ...command, kind: 'seed-ready' }, frame,
