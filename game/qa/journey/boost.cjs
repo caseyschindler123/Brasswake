@@ -22,7 +22,7 @@ async function boostAvailability(ctx){
   await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
   await page.waitForFunction(()=>Scene.debug().viewSettled);
   await scene(page);
-  const life=await page.evaluate(()=>{
+  const selected=await page.evaluate(()=>{
     const {S,makeItem,Combat}=__bw;
     const sword=makeItem('common',1,'weapon','swords',{source:'starter'});
     S.inv.push(sword);
@@ -30,6 +30,12 @@ async function boostAvailability(ctx){
     const {world}=Scene.debug();
     for(const enemy of world.ents){
       if(enemy.kind!=='mon'||enemy.inst?.tpl!=='b101'||enemy.inst.elite||enemy.npcHunter||enemy.dead||enemy.dying!=null)continue;
+      // A fixture or adventurer under a plate owns that pointer hit. A
+      // roaming hunter can also claim an otherwise idle spawn as we enter.
+      // Start this single-target exercise in open terrain, away from both.
+      if(!enemy.lifeKey||enemy.tx!=null||enemy.engaged||enemy.returning||
+          world.ents.some(e=>e!==enemy&&!e.dead&&
+            Math.hypot(e.x-enemy.x,e.y-enemy.y)<(e.kind==='adventurer'?18:3)))continue;
       const adjacent=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[enemy.x+dx,enemy.y+dy]).find(([x,y])=>{
         const index=y*world.w+x;
         return world.seen[index]&&!world.solid[index]&&!world.occ.has(index)&&world.t[index]!==4;
@@ -41,7 +47,7 @@ async function boostAvailability(ctx){
       enemy.wander=enemy.agg=0;
       enemy.tx=enemy.ty=null;
       Object.assign(Combat.enemy(enemy),{hp:600,max:600,cooldown:120});
-      return enemy.lifeKey;
+      return {life:enemy.lifeKey,id:enemy.id};
     }
     throw Error('No visible ordinary Wharf Rat with a clear adjacent tile.');
   });
