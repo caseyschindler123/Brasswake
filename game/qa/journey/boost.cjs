@@ -33,7 +33,7 @@ async function boostAvailability(ctx){
       // A fixture or adventurer under a plate owns that pointer hit. A
       // roaming hunter can also claim an otherwise idle spawn as we enter.
       // Start this single-target exercise in open terrain, away from both.
-      if(!enemy.lifeKey||enemy.tx!=null||enemy.engaged||enemy.returning||
+      if(!enemy.lifeKey||enemy.busy||enemy.tx!=null||enemy.engaged||enemy.returning||
           world.ents.some(e=>e!==enemy&&!e.dead&&
             Math.hypot(e.x-enemy.x,e.y-enemy.y)<(e.kind==='adventurer'?18:3)))continue;
       const adjacent=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[enemy.x+dx,enemy.y+dy]).find(([x,y])=>{
@@ -44,6 +44,9 @@ async function boostAvailability(ctx){
       Scene.hop(...adjacent);
       const facts=Scene.combatFacts(enemy);
       if(!facts?.melee||!facts.lineOfFire)continue;
+      // Travellers can spawn after the hop and claim this rat during the
+      // arrival banner. Reserve it only until the real plate selects it.
+      enemy.busy=1;
       enemy.wander=enemy.agg=0;
       enemy.tx=enemy.ty=null;
       Object.assign(Combat.enemy(enemy),{hp:600,max:600,cooldown:120});
@@ -59,6 +62,13 @@ async function boostAvailability(ctx){
   await use(label);
   await see('#combat-target',/Wharf Rat/);
   assert.equal(await page.evaluate(()=>__bw.Combat.snapshot().target.id),selected.id);
+  const ready=await page.evaluate(({id,life})=>{
+    const rat=Scene.debug().world.ents.find(e=>e.id===id&&e.lifeKey===life);
+    if(!rat||rat.npcHunter||rat.dead||!rat.busy)return false;
+    Scene.free(rat);
+    return !rat.busy&&__bw.Combat.snapshot().target.id===id;
+  },selected);
+  assert.ok(ready,'The selected ordinary rat must be free before testing Boost.');
   const boost=page.locator('#combat-bar .combat-sql-control');
   const state=()=>page.evaluate(()=>{
     const {A,S,Combat,F}=__bw, sequence=Combat.snapshot().sequence;
