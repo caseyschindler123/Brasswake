@@ -36,13 +36,18 @@ test('the room holds still before the small gesture and only the arriving wave b
 
 test('draw one cast with grounded origins and real SQL, waiting for the room and dummy',()=>{
   const frames=[],words=[];
-  let layer=0;
+  let layer=0,x=0,y=0,scale=1;
+  const layout=[],letters=[];
   const call=(...args)=>{
     for(const n of args)if(typeof n==='number')assert.ok(Number.isFinite(n));
   };
   const gradient={addColorStop:call};
-  const g=new Proxy({save(){layer++;},restore(){assert.ok(--layer>=0);},
-    fillText(s,...args){words.push(s);call(...args);},
+  const g=new Proxy({save(){layer++;layout.push([x,y,scale]);},
+    restore(){assert.ok(--layer>=0);[x,y,scale]=layout.pop();},
+    translate(dx,dy){x+=scale*dx;y+=scale*dy;},
+    scale(s){scale*=s;},
+    // Glyphs rotate in place after translation. Capture their centres.
+    fillText(s,...args){words.push(s);letters.push({x,y,scale});call(...args);},
     createLinearGradient:()=>gradient,createRadialGradient:()=>gradient
   },{get:(o,k)=>k in o?o[k]:call});
   const body={originX:24,originY:72,width:54,height:75};
@@ -50,11 +55,19 @@ test('draw one cast with grounded origins and real SQL, waiting for the room and
     paint:()=>({rect:call,line:call,oval:call,wood:call,paper:call,loop:call}),
     setting:()=>true,practice:()=>true};
   for(const [w,h] of [[352,440],[300,168],[900,425]]){
-    for(const t of [0,1040,4200,4700,6200,9890,12600,13600,14000,14460,15600,18100,20000]){
-      frames.length=0;
+    for(const t of [0,1040,4200,4700,5300,5420,6200,6500,6620,9890,12600,13600,14000,14460,15600,18100,20000]){
+      frames.length=letters.length=0;
       assert.equal(draw({...scene,w,h,t}),true);
       assert.deepEqual(frames.sort(),['Hesper Coyle','Odalys Brine','You']);
       assert.equal(layer,0);
+      for(const a of letters){
+        const margin=5*a.scale;
+        assert.ok(a.x>=margin&&a.y>=margin&&a.x<=w-margin&&a.y<=h-margin,'script outside the frame at '+t);
+        for(const b of letters){
+          if(a===b)continue;
+          assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>7*Math.min(a.scale,b.scale),'overlapping glyphs at '+t);
+        }
+      }
     }
   }
   assert.ok(words.join('').includes('RECURSIVE'));

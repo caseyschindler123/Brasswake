@@ -149,7 +149,7 @@ const PilgrimageCinema=(()=>{
       if(!rise)break;
       const radius=(short?63:76)+24*i;
       const span=2.25-.25*i;
-      const size=(.7+.3*rise)*(1-.92*collapse);
+      const size=(.97+.03*rise)*(1-.92*collapse);
       const angle=-Math.PI/2-span/2+.065*Math.sin((i===1?-1:1)*spin*1.4);
       const alpha=power*rise*(1-collapse);
       g.save();g.scale(size,size);g.translate(0,-10);
