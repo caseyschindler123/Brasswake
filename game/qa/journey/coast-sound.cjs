@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const {enter,checkpoint} = require('./player.cjs');
+const {enter,checkpoint,controls} = require('./player.cjs');
 
 // Observe actual Web Audio nodes without replacing the mixer or its clock.
 function recordLoops() {
@@ -57,10 +57,43 @@ function placeAtShore() {
   return {near,far};
 }
 
+// Start with a synthetic drop at the character's feet. Its selection,
+// collection and empty-body effects still run through the normal controls.
+async function satchel(ctx) {
+  const {page} = ctx;
+  const {use} = controls(ctx);
+  const before = await page.evaluate(() => {
+    const [x,y] = Scene.pos(), host=__bw.HOST, sound=host.sound;
+    const body={x,y,fx:x,fy:y,name:'Wharf Rat, dead',kind:'corpse',dead:1,decay:300,
+      r:1,sub:'Body',loot:{gold:7},fallenAt:performance.now()};
+    Scene.debug().world.ents.push(body);
+    window.awardSounds=[];
+    host.sound=(name,detail)=>{awardSounds.push(name); return sound(name,detail);};
+    host.interact(body);
+    return __bw.S.gold;
+  });
+  const coin = page.locator('[data-satchel] [data-menu-action="loot.take"]:visible');
+  await use(coin);
+  assert.equal(await page.evaluate(()=>__bw.S.gold),before);
+  await checkpoint(ctx,'satchel');
+  await use(coin);
+  await coin.waitFor({state:'hidden'});
+  const result = await page.evaluate(()=>({gold:__bw.S.gold, sounds:awardSounds,closed:!__bw.LB}));
+  assert.equal(result.gold,before+7);
+  assert.ok(result.closed);
+  assert.ok(!result.sounds.includes('coins'),'Creature satchel played the coin flourish');
+  assert.ok(await page.evaluate(()=>{
+    const at=Scene.pos();
+    Scene.FX.treasure(...at);
+    return awardSounds.includes('coins');
+  }),'Ordinary treasure lost its coin cue');
+}
+
 async function run(ctx) {
   const {page,log} = ctx;
   await page.addInitScript(recordLoops);
   await enter(ctx,'Nell',{});
+  await satchel(ctx);
   const {near,far} = await page.evaluate(placeAtShore);
   const audio = await page.evaluate(() => Sound.state());
   log(JSON.stringify({near,far,audio}));
