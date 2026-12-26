@@ -1,11 +1,16 @@
 # Source inventory
 
-For walk and run, the [painting hashes](../../../character-studies/production/guides/gait-materials/sources.json) tie each arm and sleeve guide to its source atlas. The [fit guide](measurements/gait-arm-materials.md) records the packing procedure and verified release.
+For field registrations start with the [production handbook](SPRITE_PRODUCTION.md), [bank](character-bank.json) and [method inputs](method-lock.json). Imported receipts below retain the provenance of reviewed images.
 
 Hashes identify the imported reference revision. Runtime catalogs own equippability and gameplay behavior. Dated studies are design evidence; a source file or automated fit check does not establish approval.
 
 ```json
 {
+ "fieldMounts": {
+  "source": "game/src/character_data.js · CharacterData.data.mounts",
+  "revision": "b39a0ae9635bc7443481083c1778cd8029c38a20",
+  "scope": "W33 horse rows 9000–9119 and bareback species rows 4521–4568. See measurements/mounted-field-fit.md for field registration."
+ },
  "namedPortraitFiles": {
   "source": "codex/named-portrait-review ed9b12b, game/art/p/named/<person slug>.webp. Digest of sorted UTF-8 lines: slug, one ASCII space, lowercase file SHA-256, LF.",
   "sha256": "b70e9d51d69fe7145b9e958cb1e787d70e6e4845ab116f8c195be19fb6964a50"

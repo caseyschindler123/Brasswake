@@ -2,7 +2,7 @@
 
 [Female rear arm protection during hair cleanup · equipped field measurements](measurements/equipped-field-poses.md)
 
-The [packed identity index](../../src/artfittedidentities.js) selects the free or compressed painting by profile, style and projection. The [identity renderer](../../src/painted_identity.js) owns shell-dependent edge clipping and the dark man’s frontal shaggy Leather Cap override. The [shoulder contact guide](measurements/loose-shoulder-contact.md) identifies the eight revised loose-hair tiles.
+Use [CharacterIdentity](../../src/character_identity.js) to select the cut and bearing for the current actor. Follow [the fit procedure](SPRITE_PRODUCTION.md#people-and-equipment) and compare free and compressed hair against the same bare head.
 
 [Register and conventions](README.md)
 

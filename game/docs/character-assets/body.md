@@ -2,7 +2,7 @@
 
 [Whole-head placement and skin matching · equipped field measurements](measurements/equipped-field-poses.md)
 
-Each registered source head keeps its expression. Look up its packed destination using the same profile and one of the six projection keys in [the fitted identity index](../../src/artfittedidentities.js). The two body templates share anatomical conventions. A landmark hidden in profile remains unmeasured.
+Use [CharacterIdentity](../../src/character_identity.js) for the resolved W34 head, bearing and seat. Follow [the whole-head procedure](SPRITE_PRODUCTION.md#people-and-equipment) for both bodies. Preserve the face and mark hidden landmarks as unmeasured.
 
 [Register and conventions](README.md)
 
