@@ -4,6 +4,16 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Playtest improvements and adjustable sleep
+
+Verified December 26, 2026 UTC. [PR #25](https://github.com/caseyschindler123/Brasswake/pull/25) delivered [f5df5675](https://github.com/caseyschindler123/Brasswake/commit/f5df5675b74eddec35353244b82fbf7471368550) over `25382ed6`. See the [playtest plan](plans/2026-12-26-playfeedback.md).
+
+Players can slide along walls, follow a direct compass bearing and reach a nearby speaker more easily. The update separates pursuit from building names, rotates practice questions, puts equipment in the Bag and lets players recover one stack at a time. It clarifies skill, healing, crafting and job controls. At a bed, lodging or campfire, choose 1 to 24 hours and see when you will wake.
+
+The [review](https://github.com/caseyschindler123/Brasswake/actions/runs/52000335702) passed 151 journeys on phone Chromium (50), phone WebKit (50) and desktop Chromium (51), plus 30 paired fault checks. The [delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52004579586) passed all 24 hosted checks. Verification used disposable profiles and browser emulation. We fixed a nested draw during loot dismissal. The earlier report of an intermittent blank scene during travel remains unconfirmed.
+
+Public HTML SHA-256 `99ce266ff0de092c42631bbcc6dbd14d52e63014b4cc7e88fb1efbc64b9822d9`.
+
 ## Conversations and field sounds
 
 Verified December 26, 2026 UTC. [PR #22](https://github.com/caseyschindler123/Brasswake/pull/22) delivered [0874b0d1](https://github.com/caseyschindler123/Brasswake/commit/0874b0d1845b5957d1cee09dbc2a26e3687ac8c5), replacing `01d6ddcf`. [PR #23](https://github.com/caseyschindler123/Brasswake/pull/23) completed verification with a reload repair in [25382ed6](https://github.com/caseyschindler123/Brasswake/commit/25382ed6e05269795736024be54cccc2328f1c4e). The [release plan](plans/2026-12-26-dialogue-and-sound.md) covers both.

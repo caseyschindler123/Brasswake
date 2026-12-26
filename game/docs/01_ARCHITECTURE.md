@@ -22,7 +22,7 @@ The [official draw](../src/pilgrimage_competition.js) records entry without spen
 
 `TownPosition` applies regional layout 2 after older regional and world translations. Read each original location once, including when another building reuses that land. Preserve private interiors and active vessels. Resolve blocked arrivals against the loaded surface. Exercise all five slots and interrupted writes before publication.
 
-**Scene safeguard in the local playtest build.** A live satchel can close as the player moves. Queue that dismissal after the active frame. Resuming a running scene inside its own draw must leave the frame and its building cache intact. Retain the nested cache assertion. The movement check exercises this interaction independently of the earlier intermittent report after travel.
+**Closing a satchel during movement.** A live satchel can close as the player moves. Queue that dismissal after the active frame. Resuming a running scene inside its own draw must leave the frame and its building cache intact. Retain the nested cache assertion. The movement check exercises this interaction independently of the earlier intermittent report after travel.
 
 ## Shared world calendar and travel
 
@@ -32,7 +32,7 @@ See the [combined seasons plan](plans/2026-12-20-seasons-and-rebalance.md) and t
 
 - [WorldCalendar](../src/world_calendar.js) projects the played millisecond count into year, season, local day and phase. [WorldWeather](../src/world_weather.js) uses the stored seed, calendar and region for both forecast and live conditions. Changing real time cannot select a night, reroll weather or mature a field.
 - The foreground clock runs through menus. The [SQL Boost choice](plans/2026-12-21-sql-boost-pause.md) suspends that clock and the scene until selection or cancellation. The editor then uses ordinary query timing. Motion, hazard simulation, vision duration, labor, sleep eligibility and paid orders have separate rules. Elapsed time alone cannot settle a stage. The scene reports the share of simulated travel that moved the player. [CareerContracts](../src/career_contracts.js) projects that share onto bounded foreground time. A stall, a blocked input or a scene change cannot pay a walking stage.
-- Sleep uses a registered page with a specific caller. The planned hourly selector uses the same page at all three sites. The preview refreshes each game minute. Confirmation checks the chosen hours, wake day and minute, and the list of events the player would miss. Preview and commit recheck the camp, bed or lodging, active character, household, safety and storage state. [WorldTransitions](../src/world_transitions.js) orders boundaries on a disposable draft. [WorldTransaction](../src/world_transaction.js) guards the device write. Live state changes after persistence. Rejected writes leave the wake and payment available for retry.
+- Sleep uses a registered page with a specific caller. The hourly selector uses the same page at all three sites. The preview refreshes each game minute. Confirmation checks the chosen hours, wake day and minute, and the list of events the player would miss. Preview and commit recheck the camp, bed or lodging, active character, household, safety and storage state. [WorldTransitions](../src/world_transitions.js) orders boundaries on a disposable draft. [WorldTransaction](../src/world_transaction.js) guards the device write. Live state changes after persistence. Rejected writes leave the wake and payment available for retry.
 - [SeasonalSurface](../src/seasonal_surface.js) combines climate, active fishing commitments, holes, vessels and swimmers before hydrology updates. [Scene staging](../src/scene_seasonal_surface.js) tests the proposed surface on a temporary map. It checks the entire roster, return points and remains before applying a change. The scene remembers a deferred body and rechecks occupants when a swimmer lands or a vessel leaves. Refresh the chart and navigation from the committed surface. Keep undiscovered terrain hidden.
 - [Fishing supply](../src/fishing_supply.js) tracks each character’s four casts per ground separately from the household’s two-minute water cell reservations. [Gameplay](../src/game.js) advances both clocks during eligible movement or live combat. A ground recovers one cast per six active minutes for its owner. Seasonal fishing checks cover migration, switching characters and reopening a save.
 - [Seasonal environment](../src/scene_environment.js) uses the same projection for daylight, weather, windows and foliage. Display preferences affect the rendering. Interaction eligibility depends on the world clock. The development fixture is restricted to the visual test surface.
@@ -405,11 +405,11 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 
 ## Decision log
 
-- 2026-12-26. The planned [hourly sleep controls](plans/2026-12-26-playfeedback.md) reuse the calendar transaction. A changed wake time or event list requires a fresh confirmation. Existing saves keep their rest limits.
+- 2026-12-26. The [hourly sleep controls](plans/2026-12-26-playfeedback.md) reuse the calendar transaction. A changed wake time or event list requires a fresh confirmation. Existing saves keep their rest limits.
 
-- 2026-12-26. The [playtest follow-up](plans/2026-12-26-playfeedback.md) keeps the active scene frame intact when a live bag closes. Retain the building cache check and the original failure evidence. Planned for release.
+- 2026-12-26. The [playtest follow-up](plans/2026-12-26-playfeedback.md) keeps the active scene frame intact when a live bag closes. Retain the building cache check and the original failure evidence.
 
-- 2026-12-26. Playtest follow-up, planned for the next selected release. Separate the visible bearing from route validation, sliding from wall crossing, conversation from combat reach and question offers from scored attempts.
+- 2026-12-26. Playtest follow-up. Separate the visible bearing from route validation, sliding from wall crossing, conversation from combat reach and question offers from scored attempts.
 
 - 2026-12-26. [Departure on reload](plans/2026-12-26-dialogue-and-sound.md#reload-repair). Prevent a duplicate write at departure. Keep the existing guard against conflicting storage notices, even when the latest bytes match.
 
