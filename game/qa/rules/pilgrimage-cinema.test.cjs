@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {sample,draw,duration}=require('../../src/pilgrimage_cinema');
+const {sample,draw,drawRoom,duration}=require('../../src/pilgrimage_cinema');
 const {extraordinary:query}=require('../../src/pilgrimage_campaign_text');
 
 test('the room holds still before the small gesture and only the arriving wave breaks the dummy',()=>{
@@ -58,7 +58,66 @@ test('draw one cast with grounded origins and real SQL, waiting for the room and
     }
   }
   assert.ok(words.join('').includes('RECURSIVE'));
+  const desks=[];
+  const art=()=>({...scene.paint(),wood:(...p)=>desks.push(p)});
+  drawRoom(g,art,false);
+  const first=desks.splice(0);
+  drawRoom(g,art,true);
+  assert.ok(desks.length>first.length);
+  assert.ok(desks[0][0]<first[0][0]);
+  assert.equal(layer,0);
   for(const key of ['setting','practice']){
     assert.equal(draw({...scene,w:360,h:315,t:14000,[key]:()=>false}),false);
+  }
+});
+
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const {resolve,paths}=require('../../src/character_identity');
+
+test('default bodies and both teachers have sheets for every cinematic pose type',()=>{
+  const code=['character_data','character_bank'].map(f=>
+    fs.readFileSync(path.resolve(__dirname,'../../src/'+f+'.js'),'utf8')).join('\n');
+  const bank=vm.runInNewContext(code+'\nCharacterBank');
+  const offers=new Set();
+  const roles=new Map();
+  for(let ms=0;ms<=duration;ms+=10){
+    for(const actor of sample(ms).actors){
+      assert.ok(Number.isInteger(actor.face)&&actor.face>=0&&actor.face<8);
+      assert.ok(Number.isFinite(actor.p)&&actor.p>=0&&actor.p<=1);
+      if(!roles.has(actor.name))roles.set(actor.name,new Set());
+      roles.get(actor.name).add(actor.row);
+    }
+  }
+  for(const [name,rows] of roles){
+    for(const combo of name==='You'?[1,2,3,4,5,6,7,8,9,10]:[1]){
+      const look=resolve({combo,gear:{weapon:null,shield:null}},name==='You'?undefined:{kind:'folk',name,r:1});
+      const body=look.sex==='w'?'Woman':'Man';
+      for(const key of paths(look))offers.add(key);
+      for(const row of rows){
+        if(row===19){
+          const item=bank.data('activity').find(a=>a.body===body&&a.key===look.suit&&a.activity==='fall');
+          assert.equal(item.frames,4);
+          offers.add('activity/'+item.file);
+        }else if(row===13){
+          const attack=bank.data('combat');
+          const east=attack.rows.find(a=>a.sex===body&&a.heading==='E');
+          const sheet=attack.atlas[(look.suit==='tunic'?'':look.suit+'-')+east.bank];
+          assert.equal(east.frames.length,12);
+          offers.add('combat/'+sheet.file);
+        }else{
+          const motion={'-1':'Turn',0:'Walk',5:'Run'}[row];
+          const sheet=bank.data('cloth').find(a=>a.body===body&&a.key===look.suit&&a.action===motion);
+          offers.add('folio/cloth/'+sheet.file);
+        }
+      }
+    }
+  }
+  for(const key of offers){
+    const url=bank.url(key);
+    assert.ok(url,key);
+    assert.ok(fs.existsSync(path.resolve(process.env.BW_GAME_ASSETS||path.resolve(__dirname,'../../art'),
+      url.slice('art/'.length))),key);
   }
 });

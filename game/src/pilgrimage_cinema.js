@@ -337,6 +337,16 @@ const PilgrimageCinema=(()=>{
     return room&&prop;
   }
 
-  return {draw,sample,duration};
+  // The neighbouring dialogue uses the same furniture, exactly at rest.
+  // The stage still owns the dummy and its original fragments.
+  function drawRoom(g,paint,wreck){
+    const f=sample(wreck?duration:0);
+    g.save();
+    furniture(g,f,paint);
+    if(wreck)wreckage(g,f.burst,paint);
+    g.restore();
+  }
+
+  return {draw,drawRoom,sample,duration};
 })();
 if(typeof module!=='undefined')module.exports=PilgrimageCinema;
