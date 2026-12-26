@@ -4806,22 +4806,47 @@
     stepAmbientWildlife(dt);
   }
   function advanceGait(actor,distance,running) {
+    const before=actor.wd||0;
     const ordinarySteps=ActorRig.advance(actor,distance,running);
-    if(actor!==P)return;
+    if(actor!==P){
+      if(!actor.mounted || actor.dead || actor.quarry || actor.tx==null || !(distance>0) || !P)return;
+      const dx=actor.fx-P.fx, dy=actor.fy-P.fy, range=Math.hypot(dx,dy);
+      if(!(range<12))return;
+      // The field renderer phases passing mounts from total travel, even after a remount.
+      const stride=MountArt.stride.gallop, cycle=actor.wd/stride;
+      if(!MountView.contacts(before/stride,cycle,true))return;
+      const lateral=tallyView?tallyView.a*dx+tallyView.c*dy:dx;
+      emit('hoof',{
+        surface:footSurface(Math.round(actor.fx),Math.round(actor.fy),false),
+        gain:gallopWeight(cycle%1)*.86*(1-range/12)**1.6,
+        pan:.85*lateral/Math.hypot(2,lateral)
+      });
+      return;
+    }
     const riding=host.mounted?.();
     const contacts=riding?MountView.advance(actor,distance,running):ordinarySteps;
     if(!riding)delete actor.mountCycle;
-    for(let n=contacts;n>0;n--)footfall(riding);
+    for(let n=contacts;n>0;n--)footfall(riding,running);
   }
-  function footfall(riding) {
-    const i = P.y * map.w + P.x, k = map.t[i], region = map.reg?.[i], room = (map.blds || []).find(o => o.enter && buildingContainsPlayer(o));
+  function gallopWeight(phase) {
+    // The last strike before suspension carries the weight. Soften the gathered pair.
+    const beats=MountArt.strikes.gallop;
+    return phase < beats[1] ? 1 : phase < beats[2] ? .62 : phase < beats[3] ? .81 : .52;
+  }
+  function footfall(riding,running) {
+    const room = (map.blds || []).find(o => o.enter && buildingContainsPlayer(o));
+    const surface=footSurface(P.x,P.y,room);
+    emit(riding?'hoof':'step',riding&&running?{surface,gain:gallopWeight(P.mountCycle)}:surface);
+  }
+  function footSurface(x,y,room) {
+    const i = y * map.w + x, k = map.t[i], region = map.reg?.[i];
     let surface = 'earth';
     if (room) surface = room.room.fl === 'flag' ? 'stone' : 'wood';
     else if (map.hall || k === 6) surface = 'wood';
     else if (map.cave || map.dungeon || k === 3 || k === 7) surface = 'stone';
     else if (k === 5) surface = map.surface?.[i] === 5 ? 'stone' : 'sand';
     else if (k < 2) surface = region === 7 ? 'snow' : region === 5 || region === 6 ? 'earth' : 'grass';
-    emit(riding?'hoof':'step',surface);
+    return surface;
   }
   function onTile() {
     if (map.dungeonFloor) dungeonReveal(map,P.x,P.y);
@@ -7822,7 +7847,12 @@
       if(!sprites?.fall8)return;
       P.falling={started:performance.now(),facing:P.d8??0,sprites};
     },
-    heal() { if (map && P) { emit('heal'); slashes.push({ x: P.fx, y: P.fy - .5, t: 0, row: 3, f: 0, d: .9, rise: .8 }); } }, treasure(x, y) { if (map) { emit('coins'); slashes.push({ x, y: y - .4, t: 0, row: 3, f: 3, d: .8, rise: .6 }); } },
+    heal() { if (map && P) { emit('heal'); slashes.push({ x: P.fx, y: P.fy - .5, t: 0, row: 3, f: 0, d: .9, rise: .8 }); } },
+    treasure(x, y, {silent=false}={}) {
+      if (!map) return;
+      if (!silent) emit('coins');
+      slashes.push({ x, y: y - .4, t: 0, row: 3, f: 3, d: .8, rise: .6 });
+    },
     lesson(actors=null, attacking=0, roles=false) {
       const building = actors && currentDojo(), previous = lessonFrame;
       if (previous && previous.actors !== actors) previous.actors.forEach((actor,i) => { actor.npcFacing = previous.facing[i]; });

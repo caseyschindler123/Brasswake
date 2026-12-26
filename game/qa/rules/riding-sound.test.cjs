@@ -1,0 +1,172 @@
+'use strict';
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const fs = require('node:fs');
+const {createHash} = require('node:crypto');
+const read = name => fs.readFileSync(require.resolve('../../src/'+name+'.js'),'utf8');
+const scene = read('scene_b'), game = read('game');
+const ActorRig = require('../../src/actor_rig'), MountView = require('../../src/mount_view');
+const MountArt = require('../../src/artmount');
+
+test('the last creature drop keeps the sparkle without ringing the currency cue', () => {
+  const events = [], slashes = [], emptied = [];
+  const FX = new Function('map','emit','slashes', scene.slice(scene.indexOf('const FX = {'),scene.indexOf('    lesson(actors='))+
+    '}; return FX;')({}, name=>events.push(name), slashes);
+  const finish = new Function('Scene','LB','gid','save','renderHud','closeSheet','lootDraw',
+    game.slice(game.indexOf('function lootDone()'),game.indexOf('function tapSatchel('))+'lootDone();');
+  const collect = (satchel,taken) => finish({FX,emptied:e=>emptied.push(e)},{
+    e:{x:3,y:7},satchel,L:[{taken:true},{taken}]
+  },()=>null,()=>{},()=>{},()=>{},()=>{});
+  collect({},false);
+  assert.equal(emptied.length,0);
+  assert.equal(slashes.length,0);
+  collect({},true);
+  assert.equal(emptied.length,1);
+  assert.deepEqual(slashes.map(s=>[s.x,s.y]),[[3,6.6]]);
+  assert.deepEqual(events,[]);
+  collect(null,true); // Non-satchel remains
+  FX.treasure(8,9); // Cache
+  assert.deepEqual(events,['coins','coins']);
+});
+
+function field() {
+  const P={x:20,y:20,fx:20,fy:20}, events=[];
+  const map={w:50,t:new Uint8Array(2500)};
+  map.t[20*50+20]=3;
+  const advance = new Function('ActorRig','MountView','MountArt','P','map','host','tallyView','emit',
+    scene.slice(scene.indexOf('function advanceGait('),scene.indexOf('function onTile()'))+'return advanceGait;')(
+    ActorRig,MountView,MountArt,P,map,{mounted:()=>true},{a:1,c:-1},(name,detail)=>events.push({name,detail}));
+  return {P,events,advance};
+}
+
+test('four hoof contacts per mounted stride, none when stopped or out of range', () => {
+  const {P,events,advance}=field();
+  const ride=(actor,running=true)=>{
+    const stride=running?MountArt.stride.gallop:MountArt.stride.walk;
+    for(let i=0;i<32;i++)advance(actor,stride/32,running);
+  };
+  const npc={kind:'adventurer',mounted:true,x:18,y:20,fx:18,fy:20,tx:19,wd:.21};
+  for(const change of [{mounted:false},{dead:true},{quarry:{}},{fx:48},{tx:null}])ride({...npc,...change});
+  advance(npc,0,true);
+  assert.equal(events.length,0);
+  ride(npc);
+  assert.equal(events.length,4);
+  assert.ok(events.every(({name,detail})=>name==='hoof' && detail.surface==='grass' && detail.pan<0));
+  const near=events[0].detail.gain;
+  events.length=0;
+  ride({...npc,fx:20,fy:12,x:20,y:12});
+  assert.equal(events.length,4);
+  assert.ok(events.every(({detail})=>detail.pan>0 && detail.gain>0 && detail.gain<near));
+  events.length=0;
+  ride(P);
+  assert.equal(new Set(events.map(e=>e.detail.gain)).size,4,'the gallop has four different accents');
+  ride(P,false);
+  assert.equal(events.length,8);
+  assert.ok(events.every(({name,detail})=>name==='hoof' && (detail.surface||detail)==='stone'));
+});
+
+test('actual adventurer movement fades in, crosses the listener and recedes, then stops',()=>{
+  const {events,advance}=field();
+  const combat=read('scene_combat');
+  const move=new Function('advanceGait',combat.slice(combat.indexOf('function combatMove('),
+    combat.indexOf('function offerEvasiveOpening('))+'return combatMove;')(advance);
+  const horse={kind:'adventurer',mounted:true,fx:6,fy:21,x:7,y:21};
+  for(let x=7;x<=34;x++){
+    horse.tx=x;
+    horse.ty=21;
+    for(let i=0;i<16;i++)move(horse,null,1/60,4.3);
+    assert.equal(horse.tx,null);
+  }
+  const count=events.length;
+  assert.ok(count>=28 && count<=32);
+  const loudest=Math.max(...events.map(e=>e.detail.gain));
+  assert.ok(loudest>.6);
+  assert.ok(events[0].detail.pan<-.7 && events[0].detail.gain<.05);
+  assert.ok(events.at(-1).detail.pan>.7 && events.at(-1).detail.gain<.05);
+  move(horse,null,1,4.3);
+  assert.equal(events.length,count);
+});
+
+async function soundFixture() {
+  const nodes=[];
+  const unit=()=>({connect(out){this.out=out;},disconnect(){this.out=null;}});
+  const ctx={currentTime:1,state:'running',sampleRate:16000,destination:{},
+    createDynamicsCompressor:()=>({...unit(),threshold:{},knee:{},ratio:{},attack:{},release:{}}),
+    createGain:()=>({...unit(),gain:{value:1,setTargetAtTime(v){this.value=v;}}}),
+    createStereoPanner:()=>({...unit(),pan:{value:0}}),
+    createBuffer:()=>({getChannelData:()=>new Float32Array(16000)}),
+    createBufferSource(){
+      const n={...unit(),playbackRate:{},start(){nodes.push(this);},stop(){}};
+      return n;
+    },
+    decodeAudioData(id,resolve){resolve({id,duration:sound.SAMPLES[id],length:3000,numberOfChannels:1});}
+  };
+  const fetch=async url=>({ok:true,arrayBuffer:()=>url.split('/').at(-1).slice(0,-4)});
+  const sound=new Function('document','window','localStorage','navigator','fetch','setInterval',read('audio')+';return Sound;')(
+    {hidden:false,addEventListener(){}},{AudioContext:function(){return ctx;}},{getItem(){},setItem(){}},{},fetch,()=>1);
+  sound.init(()=>({entering:true}));
+  sound.unlock();
+  return {ctx,sound,nodes};
+}
+
+test('a passing rider pans through the effects bus without stealing the player contact',async()=>{
+  const {ctx,sound,nodes}=await soundFixture();
+  const passing={surface:'grass',pan:-.6,gain:.25};
+  sound.sfx('hoof',passing);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(nodes.length,0,'no loud synthesized step or delayed replay on a distant cache miss');
+  ctx.currentTime+=.1;
+  sound.sfx('hoof',passing);
+  sound.sfx('hoof','grass');
+  assert.equal(nodes.length,2);
+  const [rider,player]=nodes;
+  assert.match(rider.buffer.id,/^s_hoof_grass_/);
+  assert.equal(rider.out.out.pan.value,-.6);
+  assert.equal(rider.out.out.out,player.out.out);
+  assert.ok(rider.out.gain.value<player.out.gain.value*.3);
+  const panner=rider.out.out;
+  rider.onended();
+  assert.equal(panner.out,null);
+  sound.setFx(false);
+  ctx.currentTime+=1;
+  sound.sfx('hoof',passing);
+  assert.equal(nodes.length,2);
+});
+
+test('mono devices still attenuate centered passing riders and retain both door transitions',async()=>{
+  const {ctx,sound,nodes}=await soundFixture();
+  delete ctx.createStereoPanner;
+  const passing={surface:'wood',pan:0,gain:.2};
+  sound.sfx('hoof',passing);
+  await new Promise(resolve=>setImmediate(resolve));
+  ctx.currentTime+=.1;
+  sound.sfx('hoof',passing);
+  sound.sfx('hoof',{surface:'wood',gain:1});
+  assert.equal(nodes.length,2);
+  assert.equal(nodes[0].out.out,nodes[1].out.out);
+  assert.ok(nodes[0].out.gain.value<nodes[1].out.gain.value*.25);
+  assert.equal(sound.sampleFor('door','opening'),'s_door_open');
+  assert.equal(sound.sampleFor('door','closing'),'s_door_close');
+});
+
+test('approved door and hoof cuts match provenance, playback durations and the asset budget',async()=>{
+  const {sound}=await soundFixture();
+  const {effects}=require('../../../arttools/music/effects.json');
+  const cuts=Object.entries(effects).filter(([id])=>/^s_(door|hoof)_/.test(id));
+  assert.equal(cuts.length,14);
+  let bytes=0;
+  for(const [id,entry] of cuts){
+    const pcm=fs.readFileSync(require.resolve('../../../'+entry.path));
+    bytes+=pcm.length;
+    assert.equal(entry.origin.kind,'cc0-foley',id);
+    assert.equal(createHash('sha256').update(pcm).digest('hex'),entry.sha256);
+    assert.equal(pcm.readUInt16LE(22),1);
+    assert.equal(pcm.readUInt16LE(34),16);
+    const rate=pcm.readUInt32LE(24), frames=pcm.readUInt32LE(40)/2;
+    assert.equal(rate,entry.sampleRate);
+    assert.ok(Math.abs(frames/rate-sound.SAMPLES[id])<1/rate);
+    assert.ok(pcm.subarray(-Math.round(.02*rate)*2).every(v=>v===0));
+    if(id.startsWith('s_hoof_'))assert.ok(frames/rate<.18);
+  }
+  assert.ok(bytes<=15122+14146+12*5196+90000);
+});
