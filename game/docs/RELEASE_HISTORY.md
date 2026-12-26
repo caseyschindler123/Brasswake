@@ -4,6 +4,14 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## The first strike
+
+Verified December 26, 2026 UTC. [PR #20](https://github.com/caseyschindler123/Brasswake/pull/20) merged as [01d6ddcf](https://github.com/caseyschindler123/Brasswake/commit/01d6ddcf5de9a80f19fb22bef8f9852ae1740f53), replacing `71a31377`. [The first strike](plans/2026-12-26-first-strike.md) now plays from a small push to the player's collapse without intervening prompts. Players can skip motion, read the full statement afterward and resume at the same conversation. Older saves retain their place. The [template review](plans/2026-12-26-template-recovery.md) records how to verify and reuse existing art.
+
+The [first review](https://github.com/caseyschindler123/Brasswake/actions/runs/51942833456) passed in 27m 07s. All 135 journeys passed on phone Chromium (44), phone WebKit (45) and desktop Chromium (46). Local verification included 216 developer checks, earlier saves, sound controls, an interrupted performance, the practice mat and the character fit references. Phone checks were emulated. The local Windows WebKit landscape check had no audio context.
+
+[Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/51945849930) published the reviewed archive. All 24 hosted checks passed on the first attempt. At 12:18:29 UTC the public receipt, site root, index, app manifest, offline manifest, service worker, SQL library, game bundle and icon matched the local verification build. The public HTML SHA-256 was `adbbde89010f4e25033d77ae7339b6f9ce050925e39408d5cbeaf9fea8fdc4dd`. Archive SHA-256 was `6f27620c15686650af7b40dd06576f609c40b814f4d1af5904b5b1b622f90cf8`. Package SHA-256 was `d42fcd066b6f396de587c26d7cc9f3cfefd1be2e5e526637b79440365f2880f1`.
+
 ## Living story and named encounters
 
 Verified December 26, 2026 UTC. [PR #16](https://github.com/caseyschindler123/Brasswake/pull/16) merged as [71a31377](https://github.com/caseyschindler123/Brasswake/commit/71a313773c9c72c8e83e11da819efa6c52cad947), replacing `1c65a254`. The [story review](plans/2026-12-26-living-story.md) connects spoken cues to visible action, including the monastery lesson, entrances, moving equipment, impact and aftermath. [SQL](plans/2026-12-26-sql-language.md) is the world’s magical language. Teachers can explain its syntax. Nobody knows why it works. [Boost](plans/2026-12-26-sql-boost-usability.md) explains its lock and next step. Eligible plots and food offers expose the control. The [Bilge Vaults visit and roaming encounters](plans/2026-12-26-murderer-conversations.md) use the standard conversation panel and 48 individual portraits.

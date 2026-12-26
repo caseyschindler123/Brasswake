@@ -4,7 +4,7 @@ For development, start with the [repository instructions](../../AGENTS.md), then
 
 ## Current game references
 
-See the [story coverage register](STORY_COVERAGE.md) for the dialogue, physical action and teaching reviews. The [combined delivery plan](plans/2026-12-26-living-story.md) tracks verification and publication.
+See the [story coverage register](STORY_COVERAGE.md) for the dialogue, physical action and teaching reviews. See the [original staging review](plans/2026-12-26-living-story.md), the [first strike](plans/2026-12-26-first-strike.md) and the [character template checks](character-assets/template-recovery.md).
 
 | Topic | Rules and implementation | Related checks |
 | --- | --- | --- |

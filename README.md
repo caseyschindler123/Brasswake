@@ -4,6 +4,17 @@ Brasswake is a mobile fantasy RPG where players learn SQL through combat, trade,
 
 [Play Brasswake](https://caseyschindler123.github.io/Brasswake/) · [Documentation](game/docs/README.md) · [Release history](game/docs/RELEASE_HISTORY.md)
 
+## Find the current files
+
+| Task | Start here |
+| --- | --- |
+| Play or check a release | [Public game](https://caseyschindler123.github.io/Brasswake/) and [verified releases](game/docs/RELEASE_HISTORY.md) |
+| Change play or dialogue | [Source](game/src/), [gameplay](game/docs/02_GAMEPLAY.md) and [story coverage](game/docs/STORY_COVERAGE.md) |
+| Extend a character or fit a weapon | [Sprite handbook](game/docs/character-assets/SPRITE_PRODUCTION.md) and [template checks](game/docs/character-assets/template-recovery.md) |
+| Test a change | [Checks](game/qa/) and [scope guide](game/docs/05_CODING_WORKFLOW.md#scope-based-criteria) |
+
+Use the latest main as the source for a new working copy. The local `work/` directory can contain experiments, shared tools and older evidence. Check ownership and recovery records before moving files there.
+
 ## Build and test locally
 
 From the repository root:
