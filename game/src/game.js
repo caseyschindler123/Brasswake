@@ -571,7 +571,8 @@
   // Menus do not pause the world. Refresh the same controls at game-minute
   // boundaries, then validate the displayed minute and event IDs on commit.
   calendarObservers.add(() => {
-    if (!calendarVisit || registeredMenus.current()?.pageId !== calendarSleepPage) return;
+    if (!calendarVisit || (calendarVisit.preview.ok && !calendarPreview) ||
+        registeredMenus.current()?.pageId !== calendarSleepPage) return;
     const now = calendarSnapshot(), last = calendarVisit.now;
     if (last.absoluteDay === now.absoluteDay && last.minuteOfDay === now.minuteOfDay) return;
     calendarChooseWake(calendarVisit.hours, calendarVisit.error);
@@ -653,7 +654,7 @@
         dock:{ summary:sleepSummary(calendarVisit), actions:[
           { id:sleep.id, label:sleep.label, enabled:preview.ok,
             reason:preview.ok ? undefined : calendarSleepMessage(calendarVisit)+(explain && blocked ?
-              ' Sleep once per day. Play actively for 45 minutes or the time skipped, whichever is longer. '+calendarDebtHelp : '') },
+              ' Sleep once per game day. The wait is at least 45 minutes of active play, or longer if you skipped more time. '+calendarDebtHelp : '') },
           ...(blocked ? [{id:why.id,label:explain?'Hide details':why.label,pressed:!!explain}] : []),
           ...(site.kind==='camp' ? [{id:rest.id,label:rest.label}] : [])
         ] }
