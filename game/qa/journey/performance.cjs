@@ -55,6 +55,7 @@ async function run(ctx){
   const before=await snapshot();
   await dialog.locator('[data-cursor="action:182"][data-phase="settled"]').waitFor();
   assert.ok((await start.getAttribute('data-cast')).includes('Hesper Coyle'));
+  assert.match(await dialog.innerText(),/Your hand is still pointing at the dummy/);
   await capture('warning');
   await use(dialog.locator('summary'));
   assert.match(await dialog.locator('details pre').innerText(),/SELECT/i);

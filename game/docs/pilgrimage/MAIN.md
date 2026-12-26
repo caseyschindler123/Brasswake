@@ -232,6 +232,8 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 *Show the involuntary query from [the lessons](LESSONS.md) once. No player input is required to write it.*
 
+*You finish the query. Your hand is still pointing at the dummy.*
+
 *The dummy breaks apart. When you open your eyes, you’re lying on the floor.*
 
 **You** “What happened?”

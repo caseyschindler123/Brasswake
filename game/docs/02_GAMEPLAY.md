@@ -2,7 +2,7 @@
 
 ## Pilgrimage progression
 
-In a [staged conversation](plans/2026-12-26-living-story.md), the action plays above the dialogue. **Skip motion** shows the end of the movement. It leaves the current line and choices in place. Skipping the crossing is a separate decision. Reduced motion shows the settled view. The first lesson shows how the same spell can move a target with different amounts of force.
+In a [staged conversation](plans/2026-12-26-living-story.md), the action plays alongside the dialogue. **Skip motion** shows the end of the movement. It leaves the current line and choices in place. Skipping the crossing is a separate decision. Reduced motion shows the settled view. Odalys demonstrates how to vary the force of a push. The player’s longer query writes itself. Choose **Read the query** to see it in full before the strike.
 
 The [Pilgrimage plan](plans/2026-12-22-pilgrimage-release.md) shipped in the [verified release](RELEASE_HISTORY.md#pilgrimage). A main character can follow the scheduled outdoor competition while household members explore, study and contribute discoveries. The Road book keeps personal progress. Unusual Findings collects observations for the household. A displayed trophy offers travel from home to a safe approach outside its dungeon. See [competition entry](#11-dojos) for the schedule and [the story guide](STORY_BIBLE.md) for continuity.
 

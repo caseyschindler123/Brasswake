@@ -23,6 +23,8 @@ test('two distinct pushes lead to the smaller attempt, warning and a committed i
   const p={v:1,worldId:0,owner:'me',incident:'pending',active:'M-06',scenes:{'M-06':{cursor:'action:182'}}};
   const view=campaign.view(p,{},ctx);
   assert.equal(view.cue,'first-lesson');
+  assert.equal(view.speaker,'Narration');
+  assert.equal(view.text,'You finish the query. Your hand is still pointing at the dummy.');
   const saved=campaign.advance(p,{},ctx,play.move(view,{action:'incident'}));
   assert.equal(saved.effects.filter(e=>e.kind==='incident').length,1);
   const next=campaign.view(saved.personal,saved.shared,ctx);

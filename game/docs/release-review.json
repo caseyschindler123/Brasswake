@@ -1,6 +1,6 @@
 {
   "live": "1c65a25464354dcec1499706bbd6635c0efbd316",
-  "inputs": "9969ab3b67d9d62df8657b4b8d91885e87ba701fd08bc18f83d3fa5ff8bbbe38",
+  "inputs": "b81ec3d381c546423fe436119518c0b0eae119de9fa44f6ff86f1c7389657d4d",
   "changes": [
     {
       "paths": [
@@ -166,6 +166,17 @@
       "before": "",
       "after": "It leaves the current line and choices in place.",
       "why": "Compared the motion shortcut, full query, crossing skip and saved return. The performance journey checks a real menu transfer and reduced motion."
+    },
+    {
+      "paths": [
+        "game/src/pilgrimage_campaign_scenes.js",
+        "game/src/pilgrimage_stage.js",
+        "game/src/game.js"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "",
+      "after": "Choose **Read the query** to see it in full before the strike.",
+      "why": "The manuscript and campaign now give the involuntary query a narrated pause. The prior heading and empty body fail the new control. The stage test checks the optional disclosure, impact, saved return and floor position."
     }
   ]
 }
