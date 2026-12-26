@@ -2,7 +2,9 @@
 
 ## Pilgrimage progression
 
-In a [staged conversation](plans/2026-12-26-living-story.md), the action plays alongside the dialogue. **Skip motion** shows the end of the movement. It leaves the current line and choices in place. Skipping the crossing is a separate decision. Reduced motion shows the settled view. Odalys demonstrates how to vary the force of a push. The player’s longer query writes itself. Choose **Read the query** to see it in full before the strike.
+In a [staged conversation](plans/2026-12-26-living-story.md), the action plays alongside the dialogue. **Skip motion** shows the end of the movement. It leaves the current line and choices in place. Skipping the crossing is a separate decision. Reduced motion shows the settled view. Odalys demonstrates how to vary the force of a push. After the first assignment, choose **Push the dummy**. The next twenty seconds play without further input. Your hand writes SQL on its own. Skip motion goes straight to Odalys. Choose **Read the query** when you wake up to see the whole statement. Returning to the lesson keeps your answer open and does not repeat the strike or the reward.
+
+The broken dummy remains beside a working practice target in the Tallyport monastery. You can still train there.
 
 The [Pilgrimage plan](plans/2026-12-22-pilgrimage-release.md) shipped in the [verified release](RELEASE_HISTORY.md#pilgrimage). A main character can follow the scheduled outdoor competition while household members explore, study and contribute discoveries. The Road book keeps personal progress. Unusual Findings collects observations for the household. A displayed trophy offers travel from home to a safe approach outside its dungeon. See [competition entry](#11-dojos) for the schedule and [the story guide](STORY_BIBLE.md) for continuity.
 
@@ -712,6 +714,8 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 - Always pair a coin illustration with its numeric value. The five positive ranges are 1, 2–9, 10–39, 40–99 and 100 or more. A different pile size never changes a price.
 
 ## Decision log
+
+- 2026-12-26. [First strike](plans/2026-12-26-first-strike.md). Use one push to begin the scene. Keep the readable query at the waking conversation.
 
 - 2026-12-26. The SQL revision describes physical actions in conversations and keeps the working examples in the lessons. The queries, grading and rewards stay the same.
 - 2026-12-26. Explain why SQL Boost is unavailable and point to the next step. Keep the existing mastery thresholds and action settlement. [SQL Boost guidance](plans/2026-12-26-sql-boost-usability.md)

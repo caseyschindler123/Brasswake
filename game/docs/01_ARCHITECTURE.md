@@ -2,7 +2,11 @@
 
 ## Pilgrimage integration
 
-The performance reads the saved scene and cursor. The native rescue, deck tools and lesson editor keep their own surfaces. [PilgrimagePerformance](../src/pilgrimage_performance.js) samples positions and props for the current view. [PilgrimageStage](../src/pilgrimage_stage.js) renders them over a paused field with a disposable clock. Only a successful incident commit can start the impact. Resume at the saved result. Close a live Odalys service contact before showing the story and recheck its owner and reach. Leave genuine invalidation warnings intact. [Coverage and checks](plans/2026-12-26-pilgrimage-staging.md).
+The performance reads the saved scene and cursor. The native rescue, deck tools and lesson editor keep their own surfaces. [PilgrimagePerformance](../src/pilgrimage_performance.js) samples positions and props for the current view. [PilgrimageStage](../src/pilgrimage_stage.js) renders them over a paused field with a disposable clock. Only a successful incident commit can start the impact. The new push saves the waking conversation in one transaction. Earlier intermediate positions remain valid. [First strike](../src/pilgrimage_cinema.js) samples the cast, camera, room and inscriptions from elapsed time for twenty seconds. The stage pauses on a hidden tab. Its only input during playback is Skip motion. Return, reload and reduced motion show the saved result. Neither a repaint nor a timer can write a save.
+
+[Sound](../src/audio.js) gates a temporary mono effect on the displayed action. The ordinary room falls silent after two seconds. At twelve seconds even the inscription stops. Release and impact wait for the thirteen and fourteen second frames. Stop the effect and restore the room on exit. Respect effects volume, reduced motion and unavailable audio contexts. No new media files or downloads are required.
+
+The field draws a broken practice dummy beside the replacement on its original mat. Require the main character’s own first-lesson record in the current world. Keep the prop out of interaction, targeting and collision. The lesson does not modify the town map. Close a live Odalys service contact before showing the story and recheck its owner and reach. Leave genuine invalidation warnings intact. [Coverage and checks](plans/2026-12-26-pilgrimage-staging.md).
 
 In the [writing update](plans/2026-12-25-plain-english.md), the ship hands off to the campaign after the player gives their name and homeland. On the marked deck lines, `PilgrimageCampaign.view` reads the practice orders and example from the same lesson the player will run. Only the lesson action starts the editor. If a conversation opens over a newly loaded ship or pier, finish the entry fade before pausing the world. Leave the loading screen in place while scene assets are pending. Keep saved scene IDs, choice keys, cursors and lesson actions stable. The two noticeboard copies have their own text so the journal can reopen either saved entry without changing the original record.
 
@@ -396,6 +400,8 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 - Verify changes through actual player entry points in portrait, landscape and desktop. Preserve underlying gameplay assertions when changing browser locators. Account for every historic route and actor, review newly detected direct controls and prove removal of obsolete callers before retiring their test coverage.
 
 ## Decision log
+
+- 2026-12-26. [First strike](plans/2026-12-26-first-strike.md). Save the waking conversation before the continuous performance. Keep sound, props and camera on the presentation side.
 
 - 2026-12-26. Use canonical casting for all named murderers. Keep the Bilge visitor and the saved meeting receipt distinct from the roaming combat life.
 - 2026-12-26 · Separate the performance clock from campaign transactions. Suspend it on hide, release it on redraw or exit and let reduced motion show the settled frame.

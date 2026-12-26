@@ -1,193 +1,73 @@
 {
-  "live": "1c65a25464354dcec1499706bbd6635c0efbd316",
-  "inputs": "541b90b441ac317abac12b3202e0c2f4a579a712cf3d0f3cd28850c6aadf7d93",
+  "live": "71a313773c9c72c8e83e11da819efa6c52cad947",
+  "inputs": "2fec27b61f924327c0efcd7bda7408a14b7dab696321762479a402779a5ffc48",
   "changes": [
     {
       "paths": [
-        "arttools/packed_manifest.json",
-        "game/art/"
-      ],
-      "guide": "character-assets/person.md",
-      "before": "",
-      "after": "Each named murderer has an individual painting for conversation and the bounty record.",
-      "why": "Reviewed person, NPC appearance, conversation selection and the full packed manifest. Named-paintings matches all 48 resolved identities to unique files without changing the original art."
-    },
-    {
-      "paths": [
         "game/src/game.js",
-        "game/src/pilgrimage_campaign_text.js",
-        "game/src/dojo.js",
-        "game/src/quests.js",
-        "game/src/town_dialogue.js"
-      ],
-      "guide": "04_WRITING_STYLE.md",
-      "before": "In ordinary conversation people can call the language SQL and leave its effect unexplained.",
-      "after": "People in Brasswake call their magical language SQL.",
-      "why": "Checked both deck scripts, the skipped lesson, regional teachers, practice prompts, action descriptions, older dialogue and local gossip. The lessons teach syntax with practice tables."
-    },
-    {
-      "paths": [
-        "game/src/pilgrimage_campaign_text.js"
-      ],
-      "guide": "STORY_BIBLE.md",
-      "before": "After landing, Odalys introduces the connection between a query and a skilled action.",
-      "after": "Nobody knows why it works. People can study a particular event and disagree about the origins of SQL.",
-      "why": "Keep individual beliefs separate from what a teacher can prove. Compared the road book, returns and scene text."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/pilgrimage_campaign_text.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "The teachers can explain how to control a push and what each part of the query does.",
-      "why": "Reviewed both arrivals and the earlier strike. Checked the eight Circle examples with the working practice data and existing results."
-    },
-    {
-      "paths": [
-        "game/src/combat_controller.js",
-        "game/src/game.js",
-        "game/src/style.css"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "Tap the dimmed SQL control beside an ordinary target to see the current reason and next step.",
-      "why": "Compared the pause plan, mastery, support and repeat rules. The fresh Circle test checks both sides of the threshold. The availability journey taps the real control and submits a voluntary attack."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/menu_profession.js",
-        "game/src/farm_screen.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "Workbenches, eligible field work and fishing water inspection explain which action can use the bonus or why it is unavailable.",
-      "why": "Compared crafting, water and farm action eligibility with the work bonus and refusal rules. Selecting a different action must preserve costs and mastery."
-    },
-    {
-      "paths": [
-        "game/src/town_work_scene.js",
-        "game/src/game.js",
-        "game/build.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "After a query runs, the result shows what happened at the work site.",
-      "why": "The shore-town-work journey challenges a correct query losing the skill roll and switching route. Compared VOICES, STORY_BIBLE, optional work, town dialogue and receipts."
-    },
-    {
-      "paths": [
-        "game/build.js",
-        "game/src/game.js",
-        "game/src/pilgrimage_finding_view.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "A brief close-up shows a new observation as it is recorded. Copies show the marks on the copy.",
-      "why": "Reviewed Pilgrimage, household displays and the mount register. Finding-view checks missing and reversed observations. Household-progress exercises the saved reply and dismissal."
-    },
-    {
-      "paths": [
-        "game/src/scene_pilgrimage.js",
-        "game/src/scene_pilgrimage_stadium.js"
-      ],
-      "guide": "03_ART_STYLE.md",
-      "before": "",
-      "after": "At the start of an official bout the caller steps up beside two moving flags.",
-      "why": "Checked the controls in gameplay, pitch placement in town design and rendering in architecture. Stadium signals check opening motion, framing and the stadium raster at all eight sites."
-    },
-    {
-      "paths": [
-        "game/src/scene_pilgrimage.js",
-        "game/src/scene_pilgrimage_stadium.js",
-        "game/src/game.js"
-      ],
-      "guide": "03_ART_STYLE.md",
-      "before": "",
-      "after": "The flags cross for a new mark or title as a seal lands on the road book.",
-      "why": "Only a saved result triggers the award. The brief gate scene holds the automatic background exhibition. Explicit Watch stays available. Checked competition entry, failed and ordinary results and return to play."
-    },
-    {
-      "paths": [
-        "game/src/adventurers.js",
-        "game/src/game.js",
-        "game/src/npc_appearance.js",
-        "game/src/menu_bounty.js",
-        "game/src/menu_dialogue.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "Their painting appears in that conversation, their inspection and their bounty dossier.",
-      "why": "Compared bounty, pursuit and dialogue actions with the canonical roster, role, older appearance and reach checks. The named portrait tests bind all 48 people."
-    },
-    {
-      "paths": [
-        "game/src/scene_red_widow.js",
-        "game/src/game.js"
-      ],
-      "guide": "DUNGEON_DESIGN.md",
-      "before": "",
-      "after": "An open route lets her approach on foot. When the route is blocked she appears within speaking distance.",
-      "why": "Reviewed adventure state, floor geometry, sanctuary protection, inspection and descent. Verify the visible visitor on an open and obstructed approach and close and resume before committing the introduction."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/build.js",
-        "game/src/pilgrimage_performance.js",
+        "game/src/pilgrimage_campaign_scenes.js",
         "game/src/pilgrimage_stage.js",
-        "game/src/scene_b.js",
         "game/src/style.css"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "Choose **Read the query** to see it in full before the strike.",
+      "after": "Choose **Read the query** when you wake up to see the whole statement.",
+      "why": "Keep the question and the player’s reply out of the moving scene. Check the readable statement, reduced motion, leaving, returning and the old saved query position."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/pilgrimage_campaign_scenes.js",
+        "game/src/pilgrimage_stage.js"
       ],
       "guide": "01_ARCHITECTURE.md",
       "before": "",
-      "after": "The performance reads the saved scene and cursor.",
-      "why": "Checked story coverage and motion against the manuscript and both routes. Scene changes dispose the independent animation clock. Reopening an interrupted conversation must leave awards and response choices intact."
+      "after": "The new push saves the waking conversation in one transaction.",
+      "why": "Reject stale turns and the wrong actor. Re-enter directly at the question after a successful push. No second lesson award."
     },
     {
       "paths": [
-        "game/src/scene_b.js",
-        "game/src/style.css",
-        "game/src/pilgrimage_stage.js"
+        "game/src/pilgrimage_campaign_text.js",
+        "game/src/pilgrimage_campaign_scenes.js"
       ],
-      "guide": "03_ART_STYLE.md",
+      "guide": "STORY_BIBLE.md",
       "before": "",
-      "after": "Anchor each painted performer at the same contact point used in the field.",
-      "why": "Checked the field renderer, gait register, existing prop atlas and conversation panel. Review contact, clearance for moving text, and continued access to responses."
+      "after": "The player remembers the small push and waking up on the floor.",
+      "why": "Check the manuscript, player reply, both teachers and later arrival against the timing of the warning and the fall."
     },
     {
       "paths": [
-        "game/src/game.js",
-        "game/src/pilgrimage_stage.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "It leaves the current line and choices in place.",
-      "why": "Compared the motion shortcut, full query, crossing skip and saved return. The performance journey checks a real menu transfer and reduced motion."
-    },
-    {
-      "paths": [
-        "game/src/pilgrimage_campaign_scenes.js",
+        "game/build.js",
+        "game/src/pilgrimage_cinema.js",
+        "game/src/pilgrimage_performance.js",
         "game/src/pilgrimage_stage.js",
-        "game/src/game.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "Choose **Read the query** to see it in full before the strike.",
-      "why": "The manuscript and campaign now give the involuntary query a narrated pause. The prior heading and empty body fail the new control. The stage test checks the optional disclosure, impact, saved return and floor position."
-    },
-    {
-      "paths": [
-        "game/src/farm_screen.js",
-        "game/src/game.js",
         "game/src/style.css"
       ],
+      "guide": "character-assets/motion.md",
+      "before": "",
+      "after": "Keep the gold lettering above the cast and the teachers in view during the warning.",
+      "why": "Check the final assembled game, teacher retreat, light trails, impact and kneel across narrow, landscape and desktop views."
+    },
+    {
+      "paths": [
+        "game/src/audio.js",
+        "game/src/game.js",
+        "game/src/pilgrimage_stage.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "",
+      "after": "Release and impact wait for the thirteen and fourteen second frames.",
+      "why": "Exercise effects levels, clip boundaries, muted room, suspended context, background changes, skip and disposal."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/scene_b.js"
+      ],
       "guide": "02_GAMEPLAY.md",
       "before": "",
-      "after": "On an eligible ripe plot or common animal, choose SQL Boost and then the gold Harvest or food offer. Cancel SQL Boost to return to the ordinary action without spending a crop or serving. A new lesson explains when the answer is guided and cannot earn a bonus or count toward Mastery.",
-      "why": "Check the actual plot and tame menu, fresh Circle guidance, earned bonus, cancellation and stale controls. Preserve the offering reference and allow one settlement per answer. Check the explanation against the dark query instructions on phone and desktop."
+      "after": "The broken dummy remains beside a working practice target in the Tallyport monastery.",
+      "why": "Keep practice available and check the visible remains against the current actor, hall, world, and assignment status."
     }
   ]
 }
