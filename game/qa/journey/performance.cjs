@@ -16,6 +16,7 @@ async function run(ctx){
   },{seed,key});
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto(url,{waitUntil:'domcontentloaded'});
+  await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
   await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
   await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
   await page.waitForFunction(()=>Scene.debug().viewSettled);
@@ -31,7 +32,14 @@ async function run(ctx){
       completed:{'M-05':true},scenes:{'M-06':{cursor:'action:182',answers:{},variant:{}}}});
   });
   await page.waitForFunction(()=>Scene.debug().viewSettled);
-  const visit=()=>page.evaluate(()=>__bw.HOST.interact(Scene.find(e=>e.kind==='odalys')));
+  const visit=async()=>{
+    await page.evaluate(()=>{__bw.HOST.interact(Scene.find(e=>e.kind==='odalys'));});
+    const talk=page.getByRole('button',{name:'Talk to Odalys',exact:true});
+    await use(talk);
+    await dialog.waitFor();
+    assert.equal(await page.locator('#registered-menu').isVisible(),false);
+    assert.doesNotMatch(await page.locator('#toast').innerText(),/This menu is no longer available/);
+  };
   const dialog=page.locator('dialog[data-story-scene][open]');
   const view=cursor=>dialog.locator('canvas[data-cursor="'+cursor+'"]');
   const snapshot=()=>page.evaluate(()=>[__bw.S.uid,__bw.S.gold,Scene.pos(),JSON.stringify(__bw.A.worlds[0].calendar)]);
@@ -43,6 +51,9 @@ async function run(ctx){
   await dialog.locator('[data-cursor="action:182"][data-phase="settled"]').waitFor();
   assert.ok((await start.getAttribute('data-cast')).includes('Hesper Coyle'));
   await capture('warning');
+  await use(dialog.locator('summary'));
+  assert.match(await dialog.locator('details pre').innerText(),/SELECT/i);
+  await use(dialog.locator('summary'));
   await use(dialog.getByRole('button',{name:'Continue',exact:true}));
   await dialog.locator('[data-cursor="line:184"][data-phase="impact"]').waitFor();
   await capture('impact');

@@ -90,6 +90,7 @@ function practice(name, journey, extra = {}) {
 }
 
 module.exports = [
+  ...require('./performance.cjs'),
   ...require('./household.cjs'),
   ...require('./shore.cjs'),
   ...require('./grounds.cjs'),

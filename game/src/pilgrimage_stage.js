@@ -64,7 +64,10 @@ const PilgrimageStage=(()=>{
         wood(x-5,-70,11,189);
       }
       wood(-210,104,810,15);
-      rect(-210,-122,818,242,'#24181268');
+      rect(-210,-122,818,228,'#24181244');
+      const haze=g.createLinearGradient(0,-60,0,116);
+      haze.addColorStop(0,'#1f130e');haze.addColorStop(1,'#3c261400');
+      rect(-210,-126,810,243,haze);
       for(let i=0;i<22;i++){
         const y=118+i*7+i*i*.47;
         line('#24110996',1,-210,y,600,y);line('#ffc18246',.8,-210,y+1,600,y+1);
@@ -76,7 +79,20 @@ const PilgrimageStage=(()=>{
       oval(195,181,151,49,'#23130e51');
       oval(195,180,148,48,'#843931');oval(195,180,145,46,'#dab56e');
       oval(195,180,140,44,'#873e2a');oval(195,180,122,38,'#b36e42');
-      for(let x=65;x<330;x+=12)rect(x,177,4,1,'#ffe2a94a');
+      g.save();g.beginPath();g.ellipse(195,180,141,43,0,0,tau);g.clip();
+      const cloth=texture('ui/b_leather.webp');
+      g.globalAlpha=.22;
+      if(cloth)g.drawImage(cloth,52,136,288,88);
+      g.globalAlpha=.72;
+      for(let i=0;i<80;i++){
+        const a=i*tau/80;
+        line('#f7cd91',1,195+138*Math.cos(a),180+42*Math.sin(a),195+130*Math.cos(a),180+39*Math.sin(a));
+      }
+      for(let i=0;i<480;i++){
+        const px=58+(i*91.123)%278,py=141+(i*57.35)%83;
+        line(i%2?'#ffdea324':'#35160b25',.65,px,py,px+2+i%7,py);
+      }
+      g.restore();
     }else if(bg){
       const w=690,h=w*bg.height/bg.width;
       g.drawImage(bg,192-w/2,119-h*.445,w,h);
@@ -103,7 +119,7 @@ const PilgrimageStage=(()=>{
     const image=cast.prop(wreck?'dj_dummy2':'dj_dummy');
     oval(x,y,23,6,'#210f0999');
     if(image){
-      const h=wreck?40:91,w=h*image.width/image.height;
+      const h=wreck?35:91,w=h*image.width/image.height;
       g.save();g.translate(x,y);g.rotate(f.tilt);g.drawImage(image,-w/2,-h,w,h);g.restore();
     }
     if(wreck){
@@ -119,9 +135,12 @@ const PilgrimageStage=(()=>{
       }
     }
     if(f.page)paper(286,110,-.18);
-    if(f.coil)for(let i=0;i<4;i++)loop(f.actors.at(-1).x-21,162+i*2,10+i,14);
+    if(f.coil){
+      const a=f.actors.find(person=>person.name==='Tamsin');
+      for(let i=0;i<4;i++)loop(a.x-9,a.y-53+i*2,9+i,14);
+    }
     if(f.block){
-      g.save();g.translate(193,212-(1-f.block)*55);g.rotate(f.angle);
+      g.save();g.translate(187,212-(1-f.block)*55);g.rotate(f.angle);
       rect(-19,-32,20,32,'#5f3516');rect(-18,-31,18,30,'#d79d42');
       for(let i=0;i<9;i++)line(i%2?'#f6cf6c':'#985e25',1,-18+i*2,-31-i%3,-17+i*2,0);
       for(const y of [-25,-7])line('#633515',3,-20,y,1,y);
@@ -150,12 +169,15 @@ const PilgrimageStage=(()=>{
     const reach=x+25+60*cast-39*pull;
     const y=196+(f.caught?-9:16)*cast-34*Math.sin(cast*Math.PI);
     rope(x+21,195,reach-6,y,11*(1-pull));loop(reach,y,9+5*cast,6+4*cast);
-    if(f.caught)rope(328,128,299,136,16-13*pull);
+    if(f.caught)rope(309,104,267,113,16-13*pull);
   }
 
   function business(g,f,cast){
     const {rect,wood,oval,line,rope,paper,loop,cup}=paint(g);
-    const {set,n,t}=f,u=ease(t/1150),hand=f.actors[1];
+    const {set,n,t}=f,hand=f.actors[1];
+    // Leave props where they came to rest on subsequent dialogue.
+    const moves=[74,80,86,350,364,440,455,477,509,513,551,608,620,648,673,693,711,782,826,954,1048];
+    const u=moves.includes(n)||f.id==='R4-bunkhouse'&&n===124||set==='garden'||set==='bowl'?ease(t/1150):1;
     const x=190;
     function bench(){
       wood(125,193,135,10);for(const x of [130,249])wood(x,203,6,26);
@@ -174,7 +196,7 @@ const PilgrimageStage=(()=>{
       case 'cleat':case 'watch':case 'release':case 'line':case 'belt':{
         const a=f.actors[0],b=f.actors[1],end=set==='release'?36*(1-f.tension):0;
         wood(188,175,10,29);wood(176,173,35,7);loop(193,181,9,4);
-        rope(a.x+18,153+end,193,181,55*(1-f.tension));rope(193,181,b.x-17,b.y-42,42*(1-f.tension));
+        rope(a.x+41,a.y-78+end,193,181,66*(1-f.tension));rope(193,181,b.x-38,b.y-74,59*(1-f.tension));
         if(set==='release'&&n>=1010)loop(193+25*(1-f.tension),180+26*(1-f.tension),9,5);
         if(set==='belt'&&n<1030)rope(f.actors[2].x,112,f.actors[3].x,108,19);
         if(set==='watch'&&n>=954||set==='belt'&&n===1048){bench();cup(176+26*u,193);}
@@ -208,7 +230,7 @@ const PilgrimageStage=(()=>{
       case 'cloth':
         bench();rect(131,150,118,38,'#eedcb6');
         for(let i=0;i<21;i++)line('#655042',1,134+i*5,154,134+i*5,184);
-        rope(134,167,154+(n>=438?88*u:0),167,n>=438?0:24);break;
+        rope(134,167,154+(n>=440?88*u:0),167,n>=440?0:24);break;
       case 'iron':
         bench();g.save();g.translate(152,178);g.rotate(n<=513?-.39*(1-u):0);
         rect(0,-6,88,13,'#332d31');rect(1,-5,86,4,'#999192');
@@ -226,7 +248,8 @@ const PilgrimageStage=(()=>{
         bench();loop(191,168,33,18);wood(161,163,61,30);
         for(let i=0;i<2;i++)oval(178+i*21+(i?12:-22)*u,164,11,6,'#efae57');break;
       case 'crate':
-        wood(151,169-21*u,73,48);line('#f6c175',4,154,172-21*u,221,213-21*u);break;
+        {const lift=n===124?21*u:0;
+          wood(151,169-lift,73,48);line('#f6c175',4,154,172-lift,221,213-lift);break;}
       case 'pages':case 'letter':case 'desk':case 'model':
         bench();paper(193,176,.17*(1-u));
         if(set==='pages'||set==='model')paper(194-38*u,176,-.09);
@@ -238,12 +261,14 @@ const PilgrimageStage=(()=>{
   function arc(g,f,query){
     const {rect,line,oval}=paint(g);
     if(f.sql){
+      g.save();g.translate(0,-51);
       const text=query.slice(0,Math.ceil(f.sql*query.length));
-      const rows=text.split('\n').flatMap(s=>s.match(/.{1,47}/g)||['']).slice(-5);
+      const rows=text.split('\n').flatMap(s=>s.trim().match(/.{1,47}(?:\s+|$)|.{1,47}/g)||['']).slice(-5);
       rect(23,3,338,76,'#121c20eb');
       rect(23,77,338*f.sql,2,'#ffe097');
       g.font='11.3px monospace';
       rows.forEach((s,i)=>{g.fillStyle=i===rows.length-1?'#fff2ba':'#a7d6cd';g.fillText(s,30,17+14*i);});
+      g.restore();
     }
     if(f.power){
       const x=210,y=139;g.save();g.globalAlpha=f.power;
@@ -277,7 +302,7 @@ const PilgrimageStage=(()=>{
     const query=beat.sceneId==='M-06'?PilgrimageCampaignText.extraordinary:'';
     if(beat.cue==='first-lesson'){
       const details=document.createElement('details'),caption=document.createElement('summary'),code=document.createElement('pre');
-      caption.textContent='Read the query';code.textContent=query;
+      details.className='study-reference';caption.textContent='Read the query';code.textContent=query;
       details.append(caption,code);dialog.querySelector('#story-conversation-text').append(details);
     }
     const finish=document.createElement('button');
@@ -312,11 +337,12 @@ const PilgrimageStage=(()=>{
       }
       g.setTransform(d,0,0,d,0,0);
       // Fit the cast horizontally and keep their feet above every reply.
-      const scale=Math.min(w/384,h/(f.sql?246:220),2.05);
-      g.save();g.translate(w/2,h/2);g.scale(scale,scale);g.translate(-192,f.sql?-121:-128);
+      const scale=Math.min(w/384,h/(f.sql?301:220),2.05);
+      g.save();g.translate(w/2,h/2);g.scale(scale,scale);g.translate(-192,f.sql?-94:-128);
       const waiting=[];
       const hasSet=setting(g,f,cast);
-      for(const a of f.actors.sort((a,b)=>a.y-b.y)){
+      if(f.set==='hall'&&f.dummy==='wreck'&&!practice(g,f,cast))waiting.push('target');
+      for(const a of f.actors.slice().sort((a,b)=>a.y-b.y)){
         const im=cast.frame(a);
         if(im)seen.set(a.name,im);
         else waiting.push(a.name);
@@ -333,13 +359,13 @@ const PilgrimageStage=(()=>{
         g.drawImage(body,a.x-body.originX*s,a.y-body.originY*s*breathe,body.width*s,body.height*s*breathe);
       }
       if(f.set==='hall'){
-        if(!practice(g,f,cast))waiting.push('target');
+        if(f.dummy!=='wreck'&&!practice(g,f,cast))waiting.push('target');
       }else business(g,f,cast);
       canvas.style.filter=f.grey?'grayscale('+f.grey+')':'';
       arc(g,f,query);g.restore();
       ready=hasSet&&!waiting.length;
       const done=elapsed===plan.duration;
-      canvas.dataset.phase=done?'settled':!ready?'loading':f.burst>=0?'impact':'playing';
+      canvas.dataset.phase=!ready?'loading':done?'settled':f.burst>=90?'impact':'playing';
       canvas.dataset.cast=[...seen.keys()].join('|');
       if(!skipped&&!reduced()){
         const hits=plan.blast?[730]:plan.id==='M-05'&&plan.n===170?[1220,2110]:
@@ -348,6 +374,7 @@ const PilgrimageStage=(()=>{
       }
       previous=elapsed;
       finish.hidden=done||plan.duration<1800;
+      finish.style.top=f.sql?'auto':'4px';finish.style.bottom=f.sql?'4px':'auto';
       if(!ready&&now-started>8500) {
         // A failed layer must never trap the player or spin forever.
         canvas.dataset.phase='incomplete';finish.hidden=true;return;

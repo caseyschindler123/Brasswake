@@ -12862,6 +12862,16 @@
     const state=S.pilgrimage.campaign, shared=calendarWorld().pilgrimage.campaign;
     const id=requested || PilgrimagePlay.route(state,shared,ctx);
     if (!id) return false;
+    // Talk to Odalys can start in her service directory or a return visit.
+    // Retire this live contact before the story makes its own menu stale.
+    const entry=registeredMenus.current();
+    if (place==='practice' && actor?.kind==='odalys' && entry) {
+      const contact=registeredPlacesVisit(entry);
+      if (contact?.vendor!==actor || !currentMenuEntry(entry) || !registeredPlacesReach(actor) ||
+          registeredMenus.close().status!=='ok') return false;
+      if (contact.actor!==S || contact.account!==A || contact.world!==A.world ||
+          staleDevice() || !registeredPlacesReach(actor)) return false;
+    }
     if (state.active!==id && !journeyCommit(journeyTicket('open:'+id),
       draft=>PilgrimagePlay.stage(draft,ctx,'open',id))) return false;
     return drawPilgrimage(ctx,undefined,initialRows);

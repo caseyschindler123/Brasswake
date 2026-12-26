@@ -40,6 +40,8 @@ test('two distinct pushes lead to the smaller attempt, warning and a committed i
 
 test('visits carry visible people, a letter, an exit, an arrival and the stopped block',()=>{
   assert.ok(sample(stage('M-02',80),1400).letter);
+  assert.equal(sample(stage('M-04','action:117'),1500).tension,0);
+  assert.equal(sample(stage('M-04',118),350).tension,1);
   assert.equal(sample(stage('M-04',118),1500).tension,0);
   assert.equal(sample(stage('M-04',123),1000).tension,1);
   const at=(id,n,t=2200)=>sample(stage(id,n),t);
@@ -57,9 +59,11 @@ test('visits carry visible people, a letter, an exit, an arrival and the stopped
 });
 
 test('stage can finish early without mutating either outcome or any return',()=>{
-  const demo=(key,cue)=>sample(stage('M-21','action:demo-'+key,{cue}),5000);
-  assert.equal(demo('a','first-demonstration').caught,false);
-  assert.equal(demo('b','second-demonstration').caught,true);
+  assert.equal(stage('M-21','action:demo-a').demo,0);
+  assert.equal(sample(stage('M-21','action:demo-b'),5000).caught,false);
+  assert.equal(sample(stage('M-21',893),5000).caught,true);
+  assert.equal(stage('unrelated',23),null);
+  assert.equal(sample(stage('M-24',1090),1980).still,true);
   assert.equal(sample(stage('M-23',1010),1590).tension,0);
   assert.equal(sample(stage('M-24',1078),0).dummy,'whole');
   assert.equal(plan({sceneId:'M-05',cursor:'action:172',kind:'lesson'}),null);

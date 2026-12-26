@@ -7,7 +7,7 @@ const PilgrimagePerformance=(()=>{
     'M-01':['deck',tam,bram], 'M-02':['sleeve',tam], 'M-03':['deck',tam], 'M-04':['cleat',tam],
     landing:['pier',tam,bram], invitation:['hall',od,hes],
     'M-05':['hall',od,hes], 'M-06':['hall',od,hes], 'M-07':['hall',od,hes],
-    'M-08':['gate',sor], 'M-09':['splinter',hes], 'M-10':['cart','Pell Rushing'],
+    'M-08':['gate',sor], 'M-09':['splinter',hes,od], 'M-10':['cart','Pell Rushing'],
     'M-11':['cloth','Sela Marrow'], 'M-12':['brace','Gus Harrow'], 'M-13':['iron',ness],
     'M-14':['cups','Aurel Dunn'], 'M-15':['pages','Signe Vale'], 'M-16':['cakes',sor],
     'M-17':['desk','Oswin Gale'], 'M-17-private':['pages','Oswin Gale'], 'M-18':['letter'],
@@ -35,7 +35,7 @@ const PilgrimagePerformance=(()=>{
   }
   function plan(beat,impact=false) {
     const id=beat.sceneId;
-    if(!sites[id]||beat.kind==='lesson')return null;
+    if(!Object.hasOwn(sites,id)||!beat.cursor||beat.kind==='lesson')return null;
     const [set,...people]=sites[id],n=number(beat);
     // Native rescue, tools and ship dialogue own their existing field view.
     if(set==='deck'||set==='sleeve'&&n<74||id==='M-04'&&beat.deckExample)return null;
@@ -48,9 +48,11 @@ const PilgrimagePerformance=(()=>{
     const name=beat.speaking||beat.speaker==='Visitor'?'You':beat.speaker;
     const speaker=people.find(p=>p===name||p.startsWith(name+' ')||p.endsWith(' '+name))||
       (name==='You'?'You':null);
-    const demo=beat.cue==='first-demonstration'?1:beat.cue==='second-demonstration'?2:0;
+    // Show the result of the demonstration the player just chose. The
+    // next button offers the next action and must not give it away.
+    const demo=id==='M-21'?(n===891?1:n===893?2:0):0;
     const duration=blast?3340:demo?3850:id==='M-05'&&n===170?3620:
-      id==='M-06'&&n===179?2930:set==='hall'&&[206,229,247,1070,1078].includes(n)?2170:1580;
+      id==='M-06'&&n===179?2930:set==='hall'&&[206,229,247,1070,1078,1090].includes(n)?2170:1580;
     return {id,n,set,people,speaker,blast,demo,duration,action:beat.action};
   }
 
@@ -89,7 +91,7 @@ const PilgrimagePerformance=(()=>{
       f.dummy=broken?'wreck':'whole';
       f.target=[227,184];
       Object.assign(player,{x:86,y:203});
-      Object.assign(teacher,{x:116,y:156});
+      Object.assign(teacher,{x:after?85:116,y:156});
       if(master)Object.assign(master,{x:314,y:157});
       if(intro&&n===170){
         walk(teacher,185,184,80,940);
@@ -116,20 +118,26 @@ const PilgrimagePerformance=(()=>{
           if(n===181)walk(teacher,61,139,100,800,true);
           if(n===182)Object.assign(teacher,{x:61,y:139});
         }
-        if(n>=179&&n<=182)player.face=6;
+        if(n>=179&&n<=182){
+          player.face=6;
+          if(!pushBeat||t>=1395){
+            player.row=13;
+            player.p=.39+.047*Math.sin(t/47);
+          }
+        }
         if(n>=184){
           if(blast){
             f.dummy=t<730?'whole':'wreck';
             f.grey=1-r(1750,2950);f.power=1-r(700,860);
             f.burst=t-730;
             teacher.x=61;teacher.y=139;
-            walk(teacher,109,155,1540,3010);
+            walk(teacher,112,155,1540,3010);
             push(player,445,1.35);player.face=6;
             f.blackout=r(1450,1860)*(1-r(2100,3070));
           }
           if(!blast||t>=1090){
             const u=blast?r(1090,1660):1;
-            player.x=185-27*u;player.y=184+22*u;
+            player.x=185-66*u;player.y=184+32*u;
             const up=n>=196;
             player.row=up?20:19;player.face=6;
             player.p=up?(n===196?r(0,1240):1):u;
@@ -138,13 +146,14 @@ const PilgrimagePerformance=(()=>{
           if(master&&n===206)walk(master,433,116,50,1810);
         }
       }else if(after){
-        Object.assign(player,{x:158,y:206});
+        Object.assign(player,{x:135,y:213});
         if(n===229){master.x=433;master.y=116;walk(master,314,157,0,1710);}
         f.page=n<247;
+        f.target=[268,166];
         if(sailor){
-          sailor.x=318;sailor.y=214;
+          sailor.x=333;sailor.y=218;
           if(n===247){
-            sailor.x=446;sailor.y=180;walk(sailor,318,214,220,1970);
+            sailor.x=446;sailor.y=180;walk(sailor,333,218,220,1970);
           }
           f.coil=true;
         }
@@ -153,14 +162,22 @@ const PilgrimagePerformance=(()=>{
           f.angle=n<293?0:n===293?.69*r(0,1200):.69;
           f.still=n>=294;
           if(n===291){walk(teacher,169,153,0,740);push(teacher,754);}
-          if(n===293)push(player,0);
-          if(n>=298)player.x-=n===298?33*r(0,1010):33;
+          if(n>=293&&n<=296){player.x=144;player.row=13;player.face=6;player.p=n===293?.41*r(0,460):.41;}
+          if(n>=298)walk(player,112,216,n===298?0:-1100,n===298?1010:-1);
         }
       }else if(id==='M-24'){
         const pupil=find('Pupil');pupil.x=185;pupil.y=184;
+        teacher.x=100;teacher.y=136;master.x=309;master.y=144;
         player.x=61;player.y=204;
         if(n===1070||n===1078){push(pupil,300);f.tilt=.22*Math.sin((t-570)/100)*r(570,650)*(1-r(800,1700));}
-        if(n>=1086){pupil.x=285;pupil.y=216;f.block=1;f.angle=.69*r(0,780);}
+        if(n>=1086){
+          pupil.x=275;pupil.y=216;f.block=1;f.angle=0;
+          if(n===1090){
+            walk(player,143,214,0,830);
+            f.angle=.69*r(1060,1670);f.still=t>=1670;
+            if(t>=830){player.row=13;player.face=6;player.p=.41*r(830,1100);}
+          }
+        }
         if(n===1090)walk(master,349,163,0,920);
       }
     }else{
@@ -170,13 +187,14 @@ const PilgrimagePerformance=(()=>{
         f.letter=n<80||n>86?0:n===80?r(0,900):n===86?1-r(0,820):1;
       }
       if(set==='cleat'){
-        f.tension=n<117?0:n===117?r(0,810):n===118?1-r(80,830):
+        sailor.x=279;sailor.y=187;
+        f.tension=n===118?r(0,300)*(1-r(410,1080)):
           n<123?0:n===123?r(40,660):1;
-        if(n===123){walk(sailor,309,184,150,1050);push(player,250);}
+        if(n>=123)walk(sailor,309,184,n===123?150:-1250,n===123?1050:-1);
       }
       if(set==='pier')walk(player,132,200,n===141?0:-1200,n===141?1160:-1);
-      if(set==='cart'&&n===386)walk(actors[1],222,175,0,1240);
-      if(set==='trolley'&&[729,733].includes(n))walk(actors[1],238,165,0,1300);
+      if(set==='cart'&&n>=386)walk(actors[1],222,175,n===386?0:-1300,n===386?1240:-1);
+      if(set==='trolley'&&n>=729)walk(actors[1],238,165,n<=733?0:-1400,n<=733?1300:-1);
       if(set==='gate'&&n===350)walk(actors[1],335,163,0,1170);
       if(set==='cloth'){actors[1].row=23;actors[1].face=2;}
       if(set==='model'&&n===851){
@@ -188,14 +206,27 @@ const PilgrimagePerformance=(()=>{
         f.boat=demo===1?0:r(100,1320);
         f.loop=r(670,1640);f.pull=r(2380,3420);
         f.caught=demo===2;
-        if(demo===2)walk(find(bram),330,176,80,1260);
+        Object.assign(sailor,{x:257,y:152});
+        Object.assign(player,{x:43,y:214});
+        Object.assign(teacher,{x:91,y:132});
+        Object.assign(find(ness),{x:175,y:141});
+        if(demo===2)walk(find(bram),319,143,80,1260);
         if(t>520&&t<1280){sailor.row=13;sailor.p=r(520,1280);sailor.face=2;}
       }
       if(['line','belt','watch','release'].includes(set)) {
-        f.tension=set==='release'?(n<1010?1:n===1010?1-r(140,1320):0):r(140,1210);
-        if(set==='belt'&&n<1030)walk(actors[2],140,138,0,1370);
+        const take={line:972,belt:1032,watch:942,release:1006}[set];
+        f.tension=id==='R4-B'?1:n<take?0:n===take?r(100,900):1;
+        if(set==='release'&&n>=1010)f.tension=n===1010?1-r(140,1320):0;
+        if(set==='belt'&&n>=1028)walk(actors[2],140,138,n===1028?0:-1500,n===1028?1370:-1);
+        if(id==='M-22-return'&&n>=974)walk(actors[2],148,147,n===974?0:-1500,n===974?1100:-1);
       }
-      if(['cups','iron','brace','cloth','crate','bowl'].includes(set))push(player,300);
+      if([551,509,513,477,440].includes(n)||id==='R4-bunkhouse'&&n===124)push(player,300);
+    }
+    if(set==='line'||set==='belt'||set==='release'||set==='watch'||set==='cleat'){
+      for(const a of [player,actors[1]]){
+        a.face=a===player?6:2;
+        if(a.row===-1){a.row=13;a.p=.34+.05*(f.tension||0);}
+      }
     }
     const focus=find(speaker)||player;
     for(const a of actors){
