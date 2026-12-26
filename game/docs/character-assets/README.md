@@ -1,6 +1,6 @@
 # Character art master register
 
-**[Start here · Sprite production handbook](SPRITE_PRODUCTION.md)** · [Required controls](w34-methods.md) · [Job checklist](W34_CHECKLIST.md) · [Image database](character-bank.json)
+**[Start here · Sprite production handbook](SPRITE_PRODUCTION.md)** · [Required controls](w34-methods.md) · [Job checklist](W34_CHECKLIST.md) · [Image database](character-bank.json) · [Recover and check templates](template-recovery.md)
 
 Use this register before drawing a person, wearable, action or mount. The handbook governs how to build. The records identify the subject and its proof. Use the shipped renderer to resolve the coordinate system and check the generated bank for current pixels. Earlier measurements belong only to the exact fixture and revision they describe. Never mix a reference crop, a native drawing and a field registration.
 
@@ -39,3 +39,7 @@ Each section contains one JSON object per fenced block. The stable `id`, `group`
 **Evidence has a scope.** A paper-doll grip measurement verifies that fixture. A plate slash study supplies a reference for that weapon, outfit and action. Neither certifies every body, angle or movement. A family proof, a historical approval and a current item-specific approval are different facts. An empty review list means that no review revision is linked. An empty fit list means no numeric fit has been linked to this record. Some entries, such as colors, intentionally inherit their fit from the underlying item.
 
 When changing a gameplay catalog or adding art, compare its affected IDs against this directory. Check that each applicable ID resolves to one entry, aliases resolve to the same design, required views are represented or marked open, linked files exist, and every review link resolves to the intended item and revision. Historical records keep their IDs when a source is superseded.
+
+## Decision log
+
+- 2026-12-26. [Check template recovery](template-recovery.md) from both the game checkout and the private source material before retiring a working copy that might contain the last usable art inputs. Preserve the original review evidence independently.
