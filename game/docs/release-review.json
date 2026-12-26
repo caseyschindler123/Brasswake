@@ -1,6 +1,6 @@
 {
   "live": "1c65a25464354dcec1499706bbd6635c0efbd316",
-  "inputs": "25a2af487d0adb9d3e1c4656ffb4769d266ffe0cf85f15317e475e98268c914c",
+  "inputs": "541b90b441ac317abac12b3202e0c2f4a579a712cf3d0f3cd28850c6aadf7d93",
   "changes": [
     {
       "paths": [
@@ -177,6 +177,17 @@
       "before": "",
       "after": "Choose **Read the query** to see it in full before the strike.",
       "why": "The manuscript and campaign now give the involuntary query a narrated pause. The prior heading and empty body fail the new control. The stage test checks the optional disclosure, impact, saved return and floor position."
+    },
+    {
+      "paths": [
+        "game/src/farm_screen.js",
+        "game/src/game.js",
+        "game/src/style.css"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "",
+      "after": "On an eligible ripe plot or common animal, choose SQL Boost and then the gold Harvest or food offer. Cancel SQL Boost to return to the ordinary action without spending a crop or serving. A new lesson explains when the answer is guided and cannot earn a bonus or count toward Mastery.",
+      "why": "Check the actual plot and tame menu, fresh Circle guidance, earned bonus, cancellation and stale controls. Preserve the offering reference and allow one settlement per answer. Check the explanation against the dark query instructions on phone and desktop."
     }
   ]
 }

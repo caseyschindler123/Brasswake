@@ -20,4 +20,14 @@ An initial WebKit run on `6fa1fb77` failed at the canvas check while the charact
 
 Built and verified `476bae2ae627eda41bc2046657fa809445009de5`. The package HTML SHA-256 is `66fb608cbe534d8fe2eeb034db743ba7dbf8b18de10e93086c0ed184d6785f85`. The focused player journey passed on phone WebKit, desktop Chromium and phone Chromium. Inspected the locked explanation and gold choice at 390×720 and 1280×800, plus the query workspace. Local QA records under `brasswake-qa-v1` are `run-27976-d9f52dce-23f2-45e3-ac28-25e336808ad9`, `run-63032-4ec9a1f4-dbe0-4963-bf5e-c508182a443d` and `run-60544-591dbb96-0e75-4f1f-8724-96fe96e871b9`. The original failure record is `run-56056-d00b5bf8-6b66-41a3-a50c-751ad8ec1ee8`.
 
-The focused browser journey covers combat. Workbench, field work and fishing messages still need integrated browser coverage. Physical phones and landscape were outside this verification pass. The verifier returned clean at `476bae2a` for coordinator use.
+The first journey covered combat. The verifier returned clean at `476bae2a` for integration.
+
+## Field review
+
+Phone WebKit on `588ea109` showed the new guidance at a workbench and at fishing water. The initial fixtures had stopped in a directory and at water without eligible fish. The live Harbor Gull offered only Fish. The actual animal and plot menus build their own choices. The earlier change reached the older sheet but missed those menus.
+
+`c7c43d69` routes eligible offers and single plots through the same checks, using the live animal and exact food source. The existing taming journey now requires a fresh Circle explanation. Phone WebKit and desktop Chromium passed through all three answers, a single serving, stable transfer and reload. The phone check with five qualifying answers showed +5% trust and kept both fish on cancellation. The plot check uses the real farm request and menu with a synthetic host. It checks the lock, arm, query intent, cancel, an expired command, changed reach and a missing crop.
+
+An exploratory animal query expected a sixth Mastery attempt but saw five. The fixture had earned the rate without learning the concepts. A separate diagnostic confirmed the first lesson flag and ordinary 34% trust. With the concepts introduced the independent answer counted once, spent one fish and earned two extra trust points. Keep both policies. Tell the player which applies before submission. Physical phones and an earned crop playthrough were outside this review.
+
+Inspected both settled screens. The original caption was dark on brown. `cf40d2fd` applied a light caption on the dark instructions. Phone WebKit at 390×720 showed the guided explanation. Desktop Chromium at 1280×800 showed the independent rate. Each answer used one serving. The guided and independent cases left Mastery at five and six attempts respectively. HTML SHA-256 was `15d9f06a87984a8ece79ee70d79a94f050cabf634841b4b7574ff90915db2bf1`.

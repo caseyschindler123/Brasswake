@@ -47,3 +47,7 @@ The first combined tree at `a34667a5` passed all 196 developer checks across 32 
 ### First remote review
 
 [Examine 51918812431](https://github.com/caseyschindler123/Brasswake/actions/runs/51918812431) checked `a75c748c`. The desktop container refused the outer checkout during a Git lookup at module import. The closure validator only needs the evidence supplied by its caller. Resolve local delivery state at command time, preserving every hold and checkout check. A new isolated process with an unusable Git directory reproduced the old import failure and passed the correction. All 202 deep developer checks passed locally. No change to the game or browser expectations. Preserve the failed run and review the corrected integration separately.
+
+### Additional work action checks
+
+The integrated town and field review found that the current menu missed the earlier Boost guidance. [The field review](2026-12-26-sql-boost-usability.md#field-review) covers the reproduction, case changes and confirmation. `83ee587c` also tells the player when a new lesson precludes a work bonus. Phone WebKit and desktop Chromium on the same 3,084-file package verified the two distinct outcomes. Synthetic positions and learning states were used. The same SQL graded correctly in the two cases. No change to eligibility, assisted answers, drop rates, conflict checks, thresholds or progression.
