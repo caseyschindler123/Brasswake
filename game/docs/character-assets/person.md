@@ -4,7 +4,7 @@
 
 [Register and conventions](README.md)
 
-The 71 illustrated speaker files on the released branch match the [named portrait hash receipt](sources.md). Each measures 352 × 352 px. For a new comparison resolve the actor in its current scene using [NPC appearance](../../src/npc_appearance.js) and the [actual portrait consumer](../../src/game.js). All 71 registered profiles match the runtime descriptors for complexion, hairstyle, hair palette, cloth, hat, build and height at the December 4 audit. Student identities use their assigned dojo row and region.
+The original 71 illustrated speaker files match the [named portrait hash receipt](sources.md). Each measures 352 × 352 px. For a new comparison resolve the actor in its current scene using [NPC appearance](../../src/npc_appearance.js) and the [actual portrait consumer](../../src/game.js). All 71 registered profiles match the runtime descriptors for complexion, hairstyle, hair palette, cloth, hat, build and height at the December 4 audit. Student identities use their assigned dojo row and region.
 
 ## Brick Dorran
 
@@ -3307,6 +3307,74 @@ The 71 illustrated speaker files on the released branch match the [named portrai
 }
 ```
 
-## Named murderer portraits · planned 26 December 2026 UTC
+## Named murderer portraits
 
-The [encounter review](../plans/2026-12-26-living-story.md) covers the 48 permanent murderer identities. Each needs an individual 352 × 352 head and shoulders painting in the existing named speaker series. Compare the resolved person in the world, the dialogue crop at 56 px and 46 px and the bounty portrait. Check the hair silhouette, skin, build, age cues, robe and role against the current appearance. An identity must remain recognizable across meetings. Keep the reviewed original speaker files intact. New portraits, measurements and approval status are pending.
+The [encounter review](../plans/2026-12-26-living-story.md) covers the 48 permanent murderer identities. Each named murderer has an individual painting for conversation and the bounty record. Match the face to the resolved actor, including skin, hair silhouette and visible headwear. The common red robe and dark mantle distinguish the group. Compare the Red Widow’s gathered auburn hair with her world sprite. The comparison below records the design reference. Colour varies in painted light.
+
+The eight original sheets and prompts are private art inputs. Each sheet has three columns and two rows. Read tiles left to right, then down. Inset the 512 px square by four pixels on each edge, resample the inner 504 px to 352 px with high quality canvas smoothing in Chromium 159.0.8154.6 and encode opaque WebP at quality 0.92. The [packed manifest](../../../arttools/packed_manifest.json) pins each final file and dimensions. Keep the original sheets for future revisions. Review revision `9c09bd9d` covers 48 paintings and 1,793,502 packed bytes. Reviewed the full set at 56 and 46 px in a contact sheet. This is a local production review. Individual player approval is unrecorded.
+
+| Identity | Actor | Hair and light | Hat | Sheet / tile | Packed file under art/p/named |
+| --- | --- | --- | --- | --- | --- |
+| 160 Pate Jackal | woman dark | loose #cfcfcf | none | 2 / 1 | pate-jackal.webp |
+| 161 Iona Fen | man dark | loose #ffffff | none | 1 / 6 | iona-fen.webp |
+| 162 Kestrel Knot | woman dark | gathered #8f5e34 | none | 2 / 5 | kestrel-knot.webp |
+| 163 Mab Rivet | woman dark | loose #5c4a3e | none | 5 / 5 | mab-rivet.webp |
+| 164 Sedge Miller | man dark | loose #ecd08a | none | 3 / 1 | sedge-miller.webp |
+| 165 Nessa Hollow | man dark | loose #5c4a3e | none | 4 / 1 | nessa-hollow.webp |
+| 166 Taron Crowl | woman standard | gathered #8f5e34 | leather | 1 / 3 | taron-crowl.webp |
+| 167 Sable Wynn | man dark | loose #c4602c | none | 7 / 1 | sable-wynn.webp |
+| 168 Alba Scree | woman dark | loose #c4602c | none | 4 / 4 | alba-scree.webp |
+| 169 Tamsel Hook | woman dark | gathered #ecd08a | none | 7 / 4 | tamsel-hook.webp |
+| 170 Cera Halfmoon | woman standard | gathered #ecd08a | none | 5 / 1 | cera-halfmoon.webp |
+| 171 Pell Aster | man standard | loose #5c4a3e | none | 1 / 2 | pell-aster.webp |
+| 172 Otto Grin | woman standard | loose #5c4a3e | none | 3 / 2 | otto-grin.webp |
+| 173 Varin Grey | woman standard | gathered #5c4a3e | none | 4 / 6 | varin-grey.webp |
+| 174 Fia Flintlock | woman standard | gathered #8f5e34 | none | 6 / 1 | fia-flintlock.webp |
+| 175 Garn Silt | man standard | loose #8f5e34 | leather | 2 / 2 | garn-silt.webp |
+| 176 Elowen Hush | woman standard | gathered #5c4a3e | none | 7 / 2 | elowen-hush.webp |
+| 177 Torr Valebreak | man standard | gathered #8f5e34 | none | 7 / 5 | torr-valebreak.webp |
+| 178 Kelda Blackfin | woman standard | gathered #c4602c | none | 3 / 4 | kelda-blackfin.webp |
+| 179 Mord Slate | woman standard | gathered #5c4a3e | none | 8 / 1 | mord-slate.webp |
+| 180 Rook Tanner | man standard | loose #8f5e34 | none | 2 / 4 | rook-tanner.webp |
+| 181 Anwen Coil | woman standard | gathered #cfcfcf | leather | 3 / 3 | anwen-coil.webp |
+| 182 Lysa Copper | woman standard | gathered #8f5e34 | none | 8 / 5 | lysa-copper.webp |
+| 183 Ivan Crowe | man dark | gathered #5c4a3e | leather | 5 / 2 | ivan-crowe.webp |
+| 184 Brynn Soot | woman dark | loose #c4602c | none | 6 / 3 | brynn-soot.webp |
+| 185 Finch Stonehand | woman standard | loose #cfcfcf | none | 1 / 5 | finch-stonehand.webp |
+| 186 Ren Briar | man standard | loose #8f5e34 | none | 8 / 2 | ren-briar.webp |
+| 187 Greta Bracken | woman light | gathered #8f5e34 | none | 4 / 2 | greta-bracken.webp |
+| 188 Oren Scar | woman standard | gathered #8f5e34 | none | 5 / 3 | oren-scar.webp |
+| 189 Cedar Frost | man standard | loose #8f5e34 | none | 6 / 2 | cedar-frost.webp |
+| 190 Vessa Tin | man light | loose #ecd08a | none | 1 / 4 | vessa-tin.webp |
+| 191 Vane Starling | man light | loose #ecd08a | none | 3 / 6 | vane-starling.webp |
+| 192 Ilan Redford | man light | loose #8f5e34 | none | 7 / 3 | ilan-redford.webp |
+| 193 Meris Skell | man light | loose #ecd08a | none | 5 / 6 | meris-skell.webp |
+| 194 Brea Mask | man light | loose #ecd08a | none | 4 / 3 | brea-mask.webp |
+| 195 Lennox Harp | woman light | gathered #ecd08a | none | 2 / 3 | lennox-harp.webp |
+| 196 Jeven Pinn | woman light | gathered #ecd08a | none | 8 / 3 | jeven-pinn.webp |
+| 197 Silas Crow | woman light | gathered #5c4a3e | none | 6 / 4 | silas-crow.webp |
+| 198 Wyllow Hart | man dark | loose #ecd08a | none | 3 / 5 | wyllow-hart.webp |
+| 199 Daren Spoke | man light | gathered #ffffff | leather | 6 / 5 | daren-spoke.webp |
+| 200 Rena Tarn | man light | gathered #cfcfcf | none | 4 / 5 | rena-tarn.webp |
+| 201 Garrick Vane | man light | loose #8f5e34 | none | 5 / 4 | garrick-vane.webp |
+| 202 Harrow Rusk | man dark | gathered #5c4a3e | leather | 8 / 4 | harrow-rusk.webp |
+| 203 Vilda Pikehall | woman standard | gathered #cfcfcf | none | 7 / 6 | vilda-pikehall.webp |
+| 204 Taran Ember | woman light | gathered #5c4a3e | none | 6 / 6 | taran-ember.webp |
+| 205 The Red Widow | woman dark | gathered #c4602c | none | 1 / 1 | the-red-widow.webp |
+| 206 The Glass Captain | woman light | loose #ffffff | none | 2 / 6 | the-glass-captain.webp |
+| 207 Ember Jack | woman light | loose #ecd08a | none | 8 / 6 | ember-jack.webp |
+
+| Sheet | Original SHA-256 | Prompt receipt SHA-256 |
+| --- | --- | --- |
+| 1 | 366e9097f1d2f4ee2fe8e0b4c1197ab49192cdc7f7a56f06cfde8f717b8b8ccb | bd0379342f983393359d1135a032407724fda2b3f2e371da810cc8503ca8d732 |
+| 2 | 0f4ce427ff940a9ee902abd1d9046e4f8e0a3d337f59631f964da087c2c1cff9 | 30cda15df244e097cca82ce46911c118b25b7c0e8c02b796f79cb438bcbe1fb2 |
+| 3 | e960984bb0b3905842c95a39241d171e5f28ed109e7e87823dbe23ecdaca468d | c4978cadd2d4186e5aac65ef4fe86caa0f22cac40d3ec98287a35360a4284f9f |
+| 4 | 248c90338cc0ab96704cb9a3dd6ed5448b56d3481181d9b08d2d432edb3ca450 | 8a4d53338a784c60e4ec12f1b769032d7b6e6766d9db3040c7672ec72d8b566b |
+| 5 | ae4d00055c00523a30d8b8a6976a50c681ed7b9dfe9e871daade8b738e3f19a6 | 2a6b40c1bcaaf3306c84117e69ed2ac00c7a58dd64ffec58113434f6ed351588 |
+| 6 | 2415269392bcc20da65656103cdb14e39ad2eccf70b0bf437af13ffeab91eb98 | edbc3bdc466ed480a295e497927008f5481d7c4ec07ea611e8fecaa7c6860d62 |
+| 7 | c63166847754d98ad535eea088fd173dadb5490835bab7b0614f1e61c1ae6c1d | 2ce139da5b8512e69f2ea33c246013ea7ab3697a91a56e361056a5746d58208f |
+| 8 | 9142c0b3be4708e5a9315b903dab93334ca51d4170f023451412f3571287aac3 | e3aa647309c369326a839e957cd9007420e60c20388128f612c2e253fc6ab008 |
+
+## Decision log
+
+- 2026-12-26 UTC · Added a permanent portrait for each named murderer. Checked the complete packed set against the earlier 6,577 manifest entries and all 6,625 on-disk hashes. The existing speaker paintings remain unchanged.
