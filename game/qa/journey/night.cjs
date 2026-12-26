@@ -8,19 +8,24 @@ async function teaching(ctx) {
   const {button, use, see} = controls(ctx);
   await open(ctx,'intro',{lesson:'cargo'});
   const reply = pattern => use(page.getByRole('button',{name:pattern}));
-  await reply(/Why do I feel so weak/);
+  const scripted = async pattern => {
+    await see('.menu-dialogue-speech [data-dialogue-you]',pattern);
+    assert.equal(await page.getByRole('button',{name:pattern}).count(),0);
+    await use(button('Next passage'));
+  };
+  await scripted(/Why do I feel so weak/);
   await reply(/Watch Tamsin/);
   await see('#cargo-next',/Now tap Run/);
   const editor = page.locator('#sql');
   assert.equal(await editor.inputValue(),'SELECT order_id\nFROM orders');
   assert.ok(!await editor.isEditable());
   await use(button('Run'));
-  await reply(/What was that/);
-  await reply(/Yes. I didn’t understand any of it/);
-  await reply(/seen it before/);
-  // While letters are still appearing, Continue completes the current line.
+  await scripted(/What was that/);
+  await scripted(/Yes. I didn’t understand any of it/);
+  await scripted(/seen it before/);
+  // During the reveal the arrow completes the current line.
   await see('.menu-dialogue-speech', /SQL is a magical language.*rope tight.*practice.*Nobody knows why it works/);
-  await use(button('Continue'));
+  await use(button('Next passage'));
   await reply(/Back to the deck/);
   await see('#onboard', /Walk down the gangplank/);
   await scene(page);

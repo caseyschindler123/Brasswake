@@ -4050,7 +4050,8 @@
     const [line, label, next] = deckLines[step];
     if(boatActive())boatRender();
     const tamsin=Scene.find(e=>e.shipPerson==='tamsin'||e.lessonRole==='tamsin');
-    presentPlaceSpeech(tamsin,line,[{t:label,a:'cargostep',d:{step:next}}],{sceneSpeech:true});
+    const scripted=['pull','holds','question','answer'].includes(step);
+    presentPlaceSpeech(tamsin,line,[{t:label,a:'cargostep',d:{step:next},scripted}],{sceneSpeech:true});
     if (boatActive() && SB?.opts[0]?.a === 'cargostep') $('#onboard').hidden = true;
   }
 
@@ -8323,30 +8324,38 @@
         cargo:{t:'Help with the rope',a:'boatmanifest'}}[p.phase];
       const response=tool?{t:'Continue',a:'boatnext',d:{step:'continue'},off:!p.tools.includes(tool)}:reply;
       const nameField=p.phase==='name'&&!knownName?`<label class="boat-name">Your name<input id="boat-name" maxlength="16" autocomplete="off" autocapitalize="words" value="${esc(S.name)}"></label>`:'';
-      const options=p.phase==='decktalk'&&!deckReply?
+      const reading=(knownName && p.phase==='name') || ['home','recognition','question'].includes(p.phase);
+      const options=reading ? nextPassage('data-a="'+reply.a+'"'+(reply.d?' data-step="'+reply.d.step+'"':'')) :
+        p.phase==='decktalk'&&!deckReply?
         [{t:'Better. Thank you for pulling me out.',a:'boatfeeling',d:{feeling:'better'}},{t:'Still a bit shaky.',a:'boatfeeling',d:{feeling:'shaky'}}].map(optHTML).join(''):
         showingTool && response.off ? '' : optHTML(response);
       const notice=error?`<p class="boat-error" role="alert">${esc(error)}</p>`:'';
       panel.innerHTML=conversationMarkup(Scene.find(e=>e.shipPerson==='tamsin'),{
         bodyId:'boat-dialogue-text',
-        body:paragraphs+instruction,
+        body:paragraphs+instruction+(reading?dialogueLines({text:reply.t}):''),
         footer:`<footer class="boat-replies">${notice}<div class="opts boat-actions">${nameField}${options}</div><div class="boat-menu"><button data-a="skipguide">Skip the crossing</button></div></footer>`
       });
     }else{
       panel.innerHTML=`<div class="boat-content"><p class="eyebrow">${esc(beat.title)}</p>${paragraphs}${instruction}</div>${free?'':'<div class="boat-actions"><button class="btn quiet" data-a="boatskiprescue">Continue after the rescue</button></div>'}`;
     }
     const skip=panel.querySelector('.boat-menu button');
+    // Saving can normalize the prologue into a new object at the same step.
+    const owner=S, session=menuScope().sessionId, world=A.world;
+    bindPassage(panel,()=>S===owner && A.world===world && session===menuScope().sessionId &&
+      boatActive() && S.prologue.phase===p.phase && !staleDevice() && !STY && skip?.isConnected);
     if(skip)skip.addEventListener('click',event=>{
       event.stopPropagation();
       const menu=skip.parentElement;
       if(!boatActive()||!menu?.isConnected)return;
       const back=document.createElement('button'),leave=document.createElement('button');
+      const next=panel.querySelector('[data-dialogue-next]');
       back.type=leave.type='button';
       back.textContent='Keep learning';leave.textContent='Skip and go ashore';
       back.className='btn solid';leave.className='btn quiet';
       leave.dataset.confirmSkip='';
-      back.onclick=()=>{menu.replaceChildren(skip);skip.focus();};
+      back.onclick=()=>{menu.replaceChildren(skip);if(next)next.hidden=false;skip.focus();};
       leave.onclick=()=>{if(menu.isConnected&&boatActive()&&S.prologue===p)boatLand(true);};
+      if (next) next.hidden=true;
       menu.replaceChildren(back,leave);back.focus({preventScroll:true});
     });
     const name=$('#boat-name');if(name)name.addEventListener('keydown',e=>{if(e.key==='Enter')boatName();});
@@ -8653,6 +8662,49 @@
   }
   function paintedSpeaker(id,className) {
     return id ? `<img class="${className}" alt="" src="art/p/${esc(id)}.webp">` : '';
+  }
+  function dialogueAside(line) {
+    return line?'<b class="dialogue-speaker">'+esc(line.speaker)+'</b><p class="say-text">'+esc(line.text)+'</p>':'';
+  }
+  function dialogueLines(reading,playerFirst=false) {
+    if (!reading) return '';
+    const player=(playerFirst?'':'<b class="dialogue-speaker">You</b>')+
+      '<p class="say-text" data-dialogue-you>'+esc(reading.text)+'</p>';
+    return player+dialogueAside(reading.answer);
+  }
+  function nextPassage(attributes) {
+    return '<button type="button" data-dialogue-next aria-label="Next passage" '+attributes+'>▾</button>';
+  }
+  // A passage can only trigger its own reading control. Never resolve a new
+  // button from the replacement panel after the game commits this turn.
+  function bindPassage(panel,valid) {
+    const next=panel.querySelector('[data-dialogue-next]');
+    const body=panel.querySelector('.conversation-body');
+    if (!next || !body) return;
+    body.dataset.dialogueRead='';
+    function available() {
+      return next.isConnected && !next.closest('[hidden],[inert],:disabled') && valid();
+    }
+    next.addEventListener('click',event=>{
+      if (available() && !MenuDialogue.scrollPassage(body)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    },true);
+    function read(event) {
+      if (event.defaultPrevented || !available() ||
+          event.target.closest('details,button,a,input,textarea,select,table,[contenteditable]')) return;
+      if (event.type==='keydown') {
+        if (event.target!==body || event.isComposing || !['Enter',' '].includes(event.key)) return;
+        event.preventDefault();
+        if (event.repeat) return;
+      } else if (ghost(event) || event.detail>1) return;
+      const selection=window.getSelection();
+      if (selection?.toString() && body.contains(selection.anchorNode)) return;
+      event.stopPropagation();
+      next.click();
+    }
+    body.addEventListener('click',read);
+    body.addEventListener('keydown',read);
   }
   function conversationMarkup(speaker, {portrait = speakerPortrait(speaker), body, bodyId, heading, footer = ''}) {
     const tag = /^h[1-6]$/.test(heading) ? heading : 'b';
@@ -13051,12 +13103,16 @@
     const body=[feedback,studyRows(rows),beat.historical && 'An earlier account',!beat.speaking && beat.text,beat.cue==='first-lesson'?null:beat.sql,beat.entries?.map(e=>e.text).join('\n')];
     if (lesson) {
       studyActions(lesson,body,add,submit);
+    } else if (beat.reading) {
+      add('Next passage',()=>advance({response:beat.reading.id}),{reading:true});
     } else if (beat.responses) {
       for (const option of beat.responses) {
         add(option.label,()=>advance({response:option.id}),{spoken:true,context:option.context});
       }
     } else if (beat.choices) {
       for (const choice of beat.choices) add(choice.label,()=>advance({choice:choice.id}),{spoken:true});
+    } else if (!beat.action && !beat.label && ['line','letter'].includes(beat.kind)) {
+      add('Next passage',()=>advance(),{reading:true});
     } else add(beat.label || 'Continue',()=>advance({value:S.name}));
     if (ctx.place!=='ship') add('Return later',()=>perform('close',PilgrimagePlay.move(beat)),{secondary:true});
     else {
@@ -13077,6 +13133,7 @@
       if (focus) replies[show?first:first-1].focus({preventScroll:true});
     }
     storyCards([{who:beat.speaker || (lesson?'Practice':'Road book'),t:body.filter(Boolean).join('\n\n'),
+      reading:beat.reading,playerFirst:beat.speaking,aside:beat.aside,
       opts:options,journey:true,performance:{beat,impact,region:ctx.region}}],null,'pilgrimage');
     if (ctx.place==='ship') confirmSkip(false,false);
     const text=storyScene.querySelector('#story-conversation-text');
@@ -13112,7 +13169,8 @@
         const table=sample.querySelector('table');
         table.createCaption().textContent=name;
         table.parentElement.tabIndex=0;
-        text.append(sample);
+        // Keep the practice data above the player's scripted answer.
+        text.insertBefore(sample,text.querySelector('.dialogue-speaker'));
       }
       if (lesson.kind==='query') {
         const slot=document.createElement('div');
@@ -13228,10 +13286,12 @@
     const backdrop = inWorld ? '' : `<div class="tt-art"${bg}></div>`;
     const buttonClass = c.who ? 'btn solid' : 'tt-btn';
     const replies = c.opts ? c.opts.map((o,i) => {
+      if (o.reading) return nextPassage('data-a="storyreply" data-i="'+i+'"');
       const style = o.secondary ? 'story-secondary' : buttonClass + (o.spoken ? ' story-spoken' : '');
       const context = o.context ? '<small>'+esc(o.context)+'</small>' : '';
       return '<button class="'+style+'" data-a="'+(o.a||'storyreply')+'" data-i="'+i+'">'+context+esc(o.t)+'</button>';
     }).join('')
+      : c.who && !last ? nextPassage('data-a="sbeat"')
       : `<button class="${buttonClass}" data-a="sbeat">${last ? 'Close' : 'Continue'}</button>`;
     Object.assign(storyScene.style,{display:'flex',flexDirection:'column',justifyContent:'flex-end',
       alignItems:c.who?'center':'stretch',padding:c.who?'10px 10px calc(12px + env(safe-area-inset-bottom, 0px))':'0'});
@@ -13240,7 +13300,8 @@
     } else {
       const speaker={name:c.who,pt:c.pt && art?.story?.[c.pt]};
       const conversation=conversationMarkup(speaker,{portrait:speakerPortrait(speaker,'say-port art face tt-pt'),
-        bodyId:'story-conversation-text',body:`<p class="say-text tt-story">${esc(c.t)}</p>`,
+        bodyId:'story-conversation-text',
+        body:(c.t || !c.reading ? `<p class="say-text tt-story">${esc(c.t)}</p>` : '')+dialogueLines(c.reading,c.playerFirst)+dialogueAside(c.aside),
         footer:`<div class="conversation-replies">${replies}</div>`});
       scene.innerHTML=`${backdrop}<div class="story-conversation">${conversation}</div>`;
     }
@@ -13271,7 +13332,8 @@
     // Keep exits out of the response list and out of the primary focus path.
     const secondary=repliesRoot.querySelector('.story-secondary');
     if (secondary) scene.querySelector('.conversation-head').append(secondary);
-    const focus=c.who && c.t ? scene.querySelector('#story-conversation-text') : repliesRoot.querySelector('button');
+    bindPassage(scene,()=>storyScene===scene && scene.open && STY===story && story.i===index);
+    const focus=c.who && (c.t || c.reading) ? scene.querySelector('#story-conversation-text') : repliesRoot.querySelector('button');
     focus?.focus({preventScroll:true});
   }
   function storyNext() { if (!STY || STY.cards[STY.i].opts) return; if (STY.i < STY.cards.length - 1) { STY.i++; return storyDraw(); } const d = STY.done; clearStoryScene(); leaveStartup(); if (d) d(); }
@@ -19400,7 +19462,10 @@
         speech.lastBodyTap = now;
         if (!speech.read) return read(speech);
         if (!speech.done) return move(speech, 1);
-        const finishToken=registeredPlacesConversation(entry)?.finishToken;
+        const live=registeredPlacesConversation(entry);
+        const player=MenuDialogue.scripted(live);
+        if (player) return registeredPlacesReply(player.payload);
+        const finishToken=live?.finishToken;
         if(!finishToken)return menuOk();
         return speech.bilge ? finishBilgeSpeech(entry,finishToken) : registeredMenus.close();
       },
@@ -22427,6 +22492,7 @@
       event.stopImmediatePropagation();
     }
   },true);
+  MenuDialogue.protectChoices(document);
   const nativeActionSurface = [
     '#practice-bar', '#nav', '#hud', '#stage', '#combat-target', '#combat-context',
     '#combat-result', '#combat-sql-feedback', '#combat-bar', '#fight', '#odq', '#enc', '#sheet', '#title', '#coach'

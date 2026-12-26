@@ -2376,6 +2376,11 @@ button.btn[aria-label="Dismiss healing result"]:active {
   margin-inline-end: 8px;
 }
 .menu-ui-page:has(.menu-session-form[data-session-layout="practice"]) .menu-ui-row-main[aria-expanded="true"] .menu-ui-row-label::before { content: '−'; }
+.menu-ui-page .menu-ui-actions button[data-dialogue-next] {
+  min-block-size:44px; min-inline-size:56px; border:0; background:transparent;
+  color:inherit; text-shadow:none; font:24px/1 system-ui,sans-serif; touch-action:manipulation;
+}
+.menu-ui-page .menu-ui-actions button[data-dialogue-next] .menu-ui-action-label { font:inherit; }
 .menu-ui-introduction .menu-dialogue-speech {
   min-block-size: 44px;
   max-block-size: min(18rem, 45dvh);

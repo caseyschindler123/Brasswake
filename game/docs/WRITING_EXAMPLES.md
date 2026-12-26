@@ -11,9 +11,22 @@ Use these examples with the [writing rules](04_WRITING_STYLE.md). The [opening](
 | Can you make that line fast to the cleat? | Can you pull that rope tight and tie it to the cleat? |
 | The road remembers your victories. | You’ve earned three marks. |
 
-## A single reply
+## A scripted reply
 
-Tamsin asks the warrior if they won a duel in Sunspire. The button reads **Yes, that’s me. Where are we?** When the player taps it, Tamsin tells them where they are. The player sees their own words just once. **Skip the crossing** sits beside Tamsin’s name.
+**Tamsin** “Are you the one who won that duel in Sunspire? One of our sailors was there. He said the two of you fought all afternoon.”
+
+**You** “Yes, that’s me. Where are we?”
+
+Show both lines together. Tapping the passage or **▾** takes the player to Tamsin’s answer. Keep **Skip the crossing** separate.
+
+## A choice
+
+**Odalys** “Just the people in this room. I’d like to ask some of the other teachers about it, starting with Pell in Brackwater. Would you like me to leave your name out of the letters?”
+
+- **You can use my name.**
+- **Please leave it out.**
+
+Keep both answers available until the player chooses one. Tapping Odalys’s words cannot give permission. After the choice, show her reaction.
 
 ## A conversation
 
@@ -50,6 +63,8 @@ His enthusiasm shows what he knows and enjoys. Use a shared memory only if this 
 The player learns exactly where to look. The interface can offer **Show example** separately.
 
 ## Decision log
+
+- 2026-12-26. Show the difference between reading an exchange and answering a question about consent.
 
 - 2026-12-26. Use the deck lesson to distinguish a result the teacher can explain from a physical effect nobody understands.
 

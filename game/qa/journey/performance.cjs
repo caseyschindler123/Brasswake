@@ -93,8 +93,11 @@ async function run(ctx,continuous=false){
     await visit();
     await dialog.locator('[data-cursor="line:184"][data-phase="settled"]').waitFor();
     assert.equal(await stage.count(),0);
-    await use(dialog.getByRole('button',{name:'What happened?',exact:true}));
+    assert.equal(await dialog.locator('[data-dialogue-you]').innerText(),'What happened?');
+    assert.equal(await dialog.getByRole('button',{name:'What happened?',exact:true}).count(),0);
+    await use(dialog.getByRole('button',{name:'Next passage',exact:true}));
     assert.match(await dialog.innerText(),/Did you hit your head/);
+    assert.equal(await dialog.locator('[data-dialogue-you]').textContent(),'I don’t think so.\nDid I do that to the dummy?');
     await use(dialog.getByRole('button',{name:'Return later'}));
     return;
   }

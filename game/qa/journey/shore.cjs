@@ -218,7 +218,7 @@ async function townWork(ctx) {
     await page.waitForFunction(()=>__bw.SB?.read);
     while (!await page.evaluate(()=>__bw.SB.done)) {
       const turn=await page.evaluate(()=>__bw.SB.turn);
-      await use(speech.getByRole('button',{name:'Continue',exact:true}));
+      await use(speech.getByRole('button',{name:'Next passage',exact:true}));
       await page.waitForFunction(old=>__bw.SB?.read && __bw.SB.turn>old,turn);
     }
     const choice=speech.getByRole('button',{name:label,exact:true});
