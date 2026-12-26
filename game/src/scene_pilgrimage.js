@@ -1,5 +1,18 @@
 /* Outdoor competition uses ordinary world coordinates and the existing scene loop. */
   let pilgrimageBout = null, pilgrimageWatch = null, pilgrimageAmbient = null;
+  let pilgrimageSignal = null;
+
+  // A single short-lived performance in scene time. The caller and returning
+  // opponent are painted only. Never place them in the interaction lists.
+  function signalPilgrimageField(pitch, opponent, result) {
+    const caller = map.ents.find(e => e.kind === 'folk' && e.r === pitch.region && e.npcLook)
+      || map.ents.find(e => e.kind === 'folk' && e.npcLook);
+    pilgrimageSignal = {pitch, caller, opponent, result, start:tacticalClock};
+    if (!result) {
+      img('i/tome.webp', false, false);
+      img('ui/seal.webp', false, false);
+    }
+  }
 
   function installPilgrimageGrounds(surface, reachable) {
     const grounds = surface.pilgrimageGrounds = new Map();
@@ -125,15 +138,21 @@
     entity.pilgrimageContestant = fighter;
     pilgrimageBout = { pitch, entity };
     pilgrimagePosition(pitch.starts[0]);
+    pilgrimageSignal = null;
+    if (mode === 'official') signalPilgrimageField(pitch);
     return entity;
   }
-  function endPilgrimageBout(returnToGate = true) {
+  function endPilgrimageBout(returnToGate = true, result) {
+    pilgrimageSignal = null;
     const bout = pilgrimageBout;
     if (!bout) return false;
     pilgrimageBout = null;
     removePilgrimageActors([bout.entity]);
     if (map === world && returnToGate) {
       withPilgrimageExit(bout.pitch);
+      if (bout.entity.pilgrimageMode === 'official' && result?.region === bout.pitch.region &&
+          result.opponentId === bout.entity.pilgrimageFighter)
+        signalPilgrimageField(bout.pitch, bout.entity, result);
       return true;
     }
     return false;
@@ -180,6 +199,7 @@
       pilgrimageWatch = makePilgrimageExhibition(pitch);
     }
     pilgrimagePosition(pitch.watchView ?? pitch.railView);
+    pilgrimageSignal = null;
     return true;
   }
   function pilgrimageWatching() {
@@ -253,6 +273,7 @@
   }
   function drawPilgrimageGrounds(ctx, x0, y0, x1, y1) {
     if (map !== world || !world.pilgrimageGrounds) return;
+    if (pilgrimageSignal && tacticalClock - pilgrimageSignal.start >= 3600) pilgrimageSignal = null;
     const calendar = host.calendar?.();
     const timing = PilgrimageCompetition.meeting(calendar);
     for (const pitch of world.pilgrimageGrounds.values()) {
@@ -262,7 +283,9 @@
         right < x0 - 2 || left > x1 + 2 || bottom < y0 - 3 || top - pitch.tiers > y1 + 3) continue;
       PilgrimageCompetitionGrounds.paint(ctx, pitch,
         (x, y, z) => sceneGroundPoint(x + .5, y + .5, regionalElevation(map, x, y) + z),
-        { renderer: paintPilgrimageStadium, phase: pitch.mode === 'official' ? timing.phase : 'quiet', season: timing.now.season, time: tacticalClock / 1000 });
+        { renderer: paintPilgrimageStadium, phase: pitch.mode === 'official' ? timing.phase : 'quiet',
+          season: timing.now.season, time: tacticalClock / 1000,
+          signal: pilgrimageSignal?.pitch === pitch ? pilgrimageSignal : null });
     }
     const watching = pilgrimageWatch?.match || pilgrimageAmbient?.match;
     if (!watching) return;
