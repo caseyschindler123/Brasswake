@@ -2,7 +2,7 @@
 
 Human fit and mount changes start in the [character register](game/docs/character-assets/README.md). The original body-pack stage below covers base-kit replay. Current fitted identities, arm layers and horse atlases have separate production inputs.
 
-The repository owns the game source, packed art, pipeline and master context docs in `game/docs/`. This released-game pipeline reads its raw art from an external source archive. The separately tracked [painted character studies](character-studies/README.md) include the authored sheets and offline wardrobe viewer for continuation on another computer. Existing art is never regenerated to fix a pipeline defect.
+The repository owns the game source, packed art, pipeline and master context docs in `game/docs/`. This released-game pipeline reads its raw art from an external source archive. For human and mounted art follow the [sprite production handbook](game/docs/character-assets/SPRITE_PRODUCTION.md#files-and-reproducibility) and verify the private inputs before repacking. Existing art is never regenerated to fix a pipeline defect.
 
 The commands below verify the art pipeline; they are not the complete release gate or a requirement for every cosmetic edit. Choose current release checks using [05_CODING_WORKFLOW.md](game/docs/05_CODING_WORKFLOW.md). Use the scope-based implementation and canonical criteria. A coordinate/anchor change has broader risk than an isolated decorative recolor; retain affected integrity and opened captures.
 
@@ -76,7 +76,7 @@ python -I arttools/slice.py "<raw folder>" work/sliced new --manifest art/sliced
 - [Painted outdoor approaches and direction boards](arttools/surface_art.py) with [source receipt](arttools/surface_art_inputs.json). Retained independent dungeon terrain, props and creature cuts use [the dungeon kit packer](arttools/dungeon_art.py). The former interior portal paintings and flat gate atlas are historical.
 - [Walk-in estate registration](arttools/walk_in_estate_art.cjs) reads the archived facades and emits only geometry. Keep the 33 blueprint registrations, traces, heights and legacy door metadata. [Estate fixtures](arttools/estate_art.cjs) rebuild the retained soil and grain. The diagonal renderer draws physical stall rails. Archive recipes and the [perimeter kit receipt](arttools/estate_fence_source.json) document the old images. Build validation rejects the retired facade, fence and stable-kit output paths. [Measured estate materials](game/docs/03_ART_STYLE.md#buildings-homes-places)
 - [Creature Animation](game/docs/CREATURE_ANIMATION.md) gives the native directional and illustrated motion rebuild commands and required source receipts.
-- [Directional creature crops](arttools/creature_facings.py), [monster family art](arttools/monster_families.py), [fitted character packs](character-studies/production/README.md) and the [painted horse herd](game/docs/PAINTED_HORSES.md) each preserve their own source registrations. Use the command in the relevant handoff.
+- Use [creature animation](game/docs/CREATURE_ANIMATION.md) for monsters and [the sprite handbook](game/docs/character-assets/SPRITE_PRODUCTION.md) for people, outfits, equipment and mounts.
 
 Keep the source and generated paths listed by each packer. The legacy base pack and these newer packers cover different inputs. Use the [packed integrity checker](arttools/check_packed_art.js) on the final committed inventory.
 

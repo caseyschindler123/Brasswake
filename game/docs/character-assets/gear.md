@@ -2,7 +2,7 @@
 
 [Spellbook, Glass Orb, shield and weapon attachment · equipped field measurements](measurements/equipped-field-poses.md)
 
-[Register and conventions](README.md) · [Frontal equipped arm, grip and fittings](measurements/frontal-equipped-grip.md)
+[Register and conventions](README.md) · [Current doll, clothing, grip and icon procedure](SPRITE_PRODUCTION.md#people-and-equipment)
 
 ## Hoe
 

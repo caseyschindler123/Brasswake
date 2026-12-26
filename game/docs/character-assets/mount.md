@@ -4,17 +4,19 @@
 
 [Register and conventions](README.md)
 
-The base bay supplies the common 168 × 152 frame and (84,117) origin. Its [packed gait registration](../../src/artmount.js) records distance per full cycle, bit, rider seat and near/far mask placement. The ten named breed records below inherit that frame. Walk speed follows the regular character run speed and gallop scales it by 1.7 at full pace in [the riding rules](../../src/mounts.js).
+The [sprite handbook](SPRITE_PRODUCTION.md#gait-riding-and-water) uses the [field renderer](../../src/character_field.js) for size and the [mount rules](../../src/mounts.js) for travel. The mounted source rows live in [CharacterData](../../src/character_data.js). Read row numbers by species, gait and mode. The composite dimensions refer to the complete drawing before trimming. Resolve ground by heading. Compare the rider with the same actor running at equal zoom.
 
 ## Farm horse artwork
 
-Farm and riding horses share the same painted herd files. Pasture and wild horses use the free coat and distance-driven walk. The stable card, taming screen and published field guide show the free coat. The planned [Living Wilderness guide](../03_ART_STYLE.md#creature-field-studies) uses a separate sketch for each creature. On mounting, render the matching saddled coat with the seated player. Ordinary regional livestock uses its regional mount breed. The pack pony uses Tideglass Grey and the Cinder courser uses Cinder Draft. Keep the retired livestock horse cell empty when repacking the creature atlas. The farm browser suite follows a pony from its visible field frame through taming, its stall and the mounted frame.
+Farm and riding horses share the same painted herd files. Pasture and wild horses use the free coat and distance-driven walk. The stable card, taming screen and published field guide show the free coat. The [Living Wilderness guide](../03_ART_STYLE.md#creature-field-studies) uses a separate sketch for each creature. On mounting, render the matching saddled coat with the seated player. Ordinary regional livestock uses its regional mount breed. The pack pony uses Tideglass Grey and the Cinder courser uses Cinder Draft. Keep the retired livestock horse cell empty when repacking the creature atlas. The farm browser suite follows a pony from its visible field frame through taming, its stall and the mounted frame.
 
 **2026-12-24 · Local guide review.** Source reference `f4d3db47` supplies the free coats. Compare the pony’s dappled grey and dark mane with the courser’s chestnut and flaxen mane. The new [guide studies](../../../arttools/creature_sketches.json) retain those markings. The guide uses a square image without tack, rider, seat coordinates or stride. Mounted frames and fit measurements are unchanged.
 
 ## Hart, ram, elk and Glasshorn
 
-These animals reuse the world body and its travel phases. The rider uses the existing seated outfit with its directional leg overlap. Register the seat from the resting body's back and use the same ground origin as the unmounted animal. Compare all eight headings through the full distance-driven cycle, including transitions to standing. The [illustrated creature motion plan](../plans/2026-12-05-illustrated-creature-motion.md) tracks local review of this fit.
+Use the bareback rider rows for these four species. Match the resting back, leg overlap and ground through turns and transitions. A saddle study in the catalog does not add wearable tack to a bareback rider.
+
+The ten breed review IDs retain their original scope. The [movement release](../RELEASE_HISTORY.md#movement-and-audio) establishes current field scale. Each ID below matches a job in the [bank](character-bank.json). Its field row numbers come from the generated mount table.
 
 ## Brine Coast Cob
 
@@ -25,58 +27,46 @@ These animals reuse the world body and its travel phases. The rider uses the exi
  "title": "Brine Coast Cob",
  "spec": {
   "appearance": "compact deep-barreled piebald cob, irregular deep seal-black and warm ivory large patches, thick black-and-cream mane, light feathering at the fetlocks",
-  "sourceFramePx": [
-   168,
-   152
+  "fieldCompositePx": [
+   564,
+   516
   ],
-  "groundOriginPx": [
-   84,
-   117
+  "fieldGridPx": [
+   188,
+   172
   ],
-  "atlasPx": [
-   2856,
-   3990
-  ],
-  "versions": [
-   "Wild",
-   "Saddled"
-  ],
-  "states": [
-   "Idle",
-   "Walk",
-   "Gallop"
-  ],
-  "paintedFacings": [
-   "S",
-   "SE",
-   "E",
-   "NE",
-   "N"
-  ],
+  "groundOrigin": "Use the mounted field fit table by species and scene heading",
   "worldFacings": 8,
-  "walk": {
-   "tilesPerSecond": 3.119,
-   "secondsPerCycle": 1.064
+  "fieldRows": [
+   9000,
+   9001,
+   9002,
+   9003,
+   9004,
+   9005,
+   9006,
+   9007,
+   9008,
+   9009,
+   9010,
+   9011
+  ],
+  "samplesPerCycle": {
+   "walk": 32,
+   "gallop": 32
   },
-  "gallop": {
-   "tilesPerSecond": 5.302,
-   "secondsPerCycle": 0.5833333333333334
-  },
-  "hoofContactsPerCycle": 4,
-  "supportTolerancePx": 2,
-  "packedSHA256": "3f9e0efa6810c7160056e64eca64b6fd5a33f284152cce48db6ff792cb547bcc",
-  "sourceSHA256": "7e3f589a75ab25346f6e4fc9d89c3b8fab473c4a33191f4d2690a51c6310e10e"
+  "rider": "saddled"
  },
  "requires": [
   "Hoof contacts and ground travel",
   "Saddle, reins, rider seat and far boot",
   "Wild and saddled compared at the same phase"
  ],
- "fits": [],
+ "fits": [
+  "measurements/mounted-field-fit.md"
+ ],
  "sources": [
-  "horseAtlas",
-  "breeds",
-  "horseMethod"
+  "fieldMounts"
  ],
  "review": [
   {
@@ -96,58 +86,46 @@ These animals reuse the world body and its travel phases. The rider uses the exi
  "title": "Cinder Draft",
  "spec": {
   "appearance": "broad and muscular copper chestnut draught horse, broad ivory blaze, flaxen mane and pale feathered fetlocks",
-  "sourceFramePx": [
-   168,
-   152
+  "fieldCompositePx": [
+   564,
+   516
   ],
-  "groundOriginPx": [
-   84,
-   117
+  "fieldGridPx": [
+   188,
+   172
   ],
-  "atlasPx": [
-   2856,
-   3990
-  ],
-  "versions": [
-   "Wild",
-   "Saddled"
-  ],
-  "states": [
-   "Idle",
-   "Walk",
-   "Gallop"
-  ],
-  "paintedFacings": [
-   "S",
-   "SE",
-   "E",
-   "NE",
-   "N"
-  ],
+  "groundOrigin": "Use the mounted field fit table by species and scene heading",
   "worldFacings": 8,
-  "walk": {
-   "tilesPerSecond": 3.119,
-   "secondsPerCycle": 1.064
+  "fieldRows": [
+   9012,
+   9013,
+   9014,
+   9015,
+   9016,
+   9017,
+   9018,
+   9019,
+   9020,
+   9021,
+   9022,
+   9023
+  ],
+  "samplesPerCycle": {
+   "walk": 32,
+   "gallop": 32
   },
-  "gallop": {
-   "tilesPerSecond": 5.302,
-   "secondsPerCycle": 0.5833333333333334
-  },
-  "hoofContactsPerCycle": 4,
-  "supportTolerancePx": 2,
-  "packedSHA256": "1252f2438622fbc0e8ab96bbd0806c6ea61250a55e8051a4775f3e648bc664bf",
-  "sourceSHA256": "e69ceb51e9da9cece0efe0e5cebe3205472cbf0f6edf173b9cb6efc80909c481"
+  "rider": "saddled"
  },
  "requires": [
   "Hoof contacts and ground travel",
   "Saddle, reins, rider seat and far boot",
   "Wild and saddled compared at the same phase"
  ],
- "fits": [],
+ "fits": [
+  "measurements/mounted-field-fit.md"
+ ],
  "sources": [
-  "horseAtlas",
-  "breeds",
-  "horseMethod"
+  "fieldMounts"
  ],
  "review": [
   {
@@ -167,58 +145,46 @@ These animals reuse the world body and its travel phases. The rider uses the exi
  "title": "Northpass Fjord",
  "spec": {
   "appearance": "stocky golden dun mountain pony with upright two-tone cream and dark upright hogged mane, dark dorsal stripe and striped dark lower legs",
-  "sourceFramePx": [
-   168,
-   152
+  "fieldCompositePx": [
+   564,
+   516
   ],
-  "groundOriginPx": [
-   84,
-   117
+  "fieldGridPx": [
+   188,
+   172
   ],
-  "atlasPx": [
-   2856,
-   3990
-  ],
-  "versions": [
-   "Wild",
-   "Saddled"
-  ],
-  "states": [
-   "Idle",
-   "Walk",
-   "Gallop"
-  ],
-  "paintedFacings": [
-   "S",
-   "SE",
-   "E",
-   "NE",
-   "N"
-  ],
+  "groundOrigin": "Use the mounted field fit table by species and scene heading",
   "worldFacings": 8,
-  "walk": {
-   "tilesPerSecond": 3.119,
-   "secondsPerCycle": 1.064
+  "fieldRows": [
+   9024,
+   9025,
+   9026,
+   9027,
+   9028,
+   9029,
+   9030,
+   9031,
+   9032,
+   9033,
+   9034,
+   9035
+  ],
+  "samplesPerCycle": {
+   "walk": 32,
+   "gallop": 32
   },
-  "gallop": {
-   "tilesPerSecond": 5.302,
-   "secondsPerCycle": 0.5833333333333334
-  },
-  "hoofContactsPerCycle": 4,
-  "supportTolerancePx": 2,
-  "packedSHA256": "07d5879938e44e338fbe8a985c0f2b9924e907c4d7f799d66a3bd3517038644b",
-  "sourceSHA256": "bdccdca29465cd7789b69d99d9e3a782f0df47b4cb02c74136eb0aaff44f5a11"
+  "rider": "saddled"
  },
  "requires": [
   "Hoof contacts and ground travel",
   "Saddle, reins, rider seat and far boot",
   "Wild and saddled compared at the same phase"
  ],
- "fits": [],
+ "fits": [
+  "measurements/mounted-field-fit.md"
+ ],
  "sources": [
-  "horseAtlas",
-  "breeds",
-  "horseMethod"
+  "fieldMounts"
  ],
  "review": [
   {
@@ -238,58 +204,46 @@ These animals reuse the world body and its travel phases. The rider uses the exi
  "title": "Lantern Courser",
  "spec": {
   "appearance": "fine, leggy golden palomino, long flowing pale ivory mane and tail, small star, fine clean legs",
-  "sourceFramePx": [
-   168,
-   152
+  "fieldCompositePx": [
+   564,
+   516
   ],
-  "groundOriginPx": [
-   84,
-   117
+  "fieldGridPx": [
+   188,
+   172
   ],
-  "atlasPx": [
-   2856,
-   3990
-  ],
-  "versions": [
-   "Wild",
-   "Saddled"
-  ],
-  "states": [
-   "Idle",
-   "Walk",
-   "Gallop"
-  ],
-  "paintedFacings": [
-   "S",
-   "SE",
-   "E",
-   "NE",
-   "N"
-  ],
+  "groundOrigin": "Use the mounted field fit table by species and scene heading",
   "worldFacings": 8,
-  "walk": {
-   "tilesPerSecond": 3.119,
-   "secondsPerCycle": 1.064
+  "fieldRows": [
+   9036,
+   9037,
+   9038,
+   9039,
+   9040,
+   9041,
+   9042,
+   9043,
+   9044,
+   9045,
+   9046,
+   9047
+  ],
+  "samplesPerCycle": {
+   "walk": 32,
+   "gallop": 32
   },
-  "gallop": {
-   "tilesPerSecond": 5.302,
-   "secondsPerCycle": 0.5833333333333334
-  },
-  "hoofContactsPerCycle": 4,
-  "supportTolerancePx": 2,
-  "packedSHA256": "81644698bb6f5830a5738a14b0690ae2e5565a57a3f78b7ec45bbe970b06ea8e",
-  "sourceSHA256": "82f565cc2eb77cb2c0cc64cdafdcaec7856c3d5ba1cc9cd3a703d2c254c75d67"
+  "rider": "saddled"
  },
  "requires": [
   "Hoof contacts and ground travel",
   "Saddle, reins, rider seat and far boot",
   "Wild and saddled compared at the same phase"
  ],
- "fits": [],
+ "fits": [
+  "measurements/mounted-field-fit.md"
+ ],
  "sources": [
-  "horseAtlas",
-  "breeds",
-  "horseMethod"
+  "fieldMounts"
  ],
  "review": [
   {
@@ -309,58 +263,46 @@ These animals reuse the world body and its travel phases. The rider uses the exi
  "title": "Tideglass Grey",
  "spec": {
   "appearance": "elegant dapple-grey horse, charcoal dapple rings on silver coat, darker steel mane and legs, white face, substantial curved neck",
-  "sourceFramePx": [
-   168,
-   152
+  "fieldCompositePx": [
+   564,
+   516
   ],
-  "groundOriginPx": [
-   84,
-   117
+  "fieldGridPx": [
+   188,
+   172
   ],
-  "atlasPx": [
-   2856,
-   3990
-  ],
-  "versions": [
-   "Wild",
-   "Saddled"
-  ],
-  "states": [
-   "Idle",
-   "Walk",
-   "Gallop"
-  ],
-  "paintedFacings": [
-   "S",
-   "SE",
-   "E",
-   "NE",
-   "N"
-  ],
+  "groundOrigin": "Use the mounted field fit table by species and scene heading",
   "worldFacings": 8,
-  "walk": {
-   "tilesPerSecond": 3.119,
-   "secondsPerCycle": 1.064
+  "fieldRows": [
+   9048,
+   9049,
+   9050,
+   9051,
+   9052,
+   9053,
+   9054,
+   9055,
+   9056,
+   9057,
+   9058,
+   9059
+  ],
+  "samplesPerCycle": {
+   "walk": 32,
+   "gallop": 32
   },
-  "gallop": {
-   "tilesPerSecond": 5.302,
-   "secondsPerCycle": 0.5833333333333334
-  },
-  "hoofContactsPerCycle": 4,
-  "supportTolerancePx": 2,
-  "packedSHA256": "580cc1e2da871450379b491fce616480b330a39d27988bfb609392a38163f954",
-  "sourceSHA256": "e95dbc22c46c162e81d62a1169fc8aa146ec5a612f7ec1e32e7dd25b5502b1ed"
+  "rider": "saddled"
  },
  "requires": [
   "Hoof contacts and ground travel",
   "Saddle, reins, rider seat and far boot",
   "Wild and saddled compared at the same phase"
  ],
- "fits": [],
+ "fits": [
+  "measurements/mounted-field-fit.md"
+ ],
  "sources": [
-  "horseAtlas",
-  "breeds",
-  "horseMethod"
+  "fieldMounts"
  ],
  "review": [
   {
@@ -380,58 +322,46 @@ These animals reuse the world body and its travel phases. The rider uses the exi
  "title": "Fenland Roan",
  "spec": {
   "appearance": "sturdy blue-roan pony with cool salt-and-pepper torso, black head, ears and legs, shaggy black mane and tail",
-  "sourceFramePx": [
-   168,
-   152
+  "fieldCompositePx": [
+   564,
+   516
   ],
-  "groundOriginPx": [
-   84,
-   117
+  "fieldGridPx": [
+   188,
+   172
   ],
-  "atlasPx": [
-   2856,
-   3990
-  ],
-  "versions": [
-   "Wild",
-   "Saddled"
-  ],
-  "states": [
-   "Idle",
-   "Walk",
-   "Gallop"
-  ],
-  "paintedFacings": [
-   "S",
-   "SE",
-   "E",
-   "NE",
-   "N"
-  ],
+  "groundOrigin": "Use the mounted field fit table by species and scene heading",
   "worldFacings": 8,
-  "walk": {
-   "tilesPerSecond": 3.119,
-   "secondsPerCycle": 1.064
+  "fieldRows": [
+   9060,
+   9061,
+   9062,
+   9063,
+   9064,
+   9065,
+   9066,
+   9067,
+   9068,
+   9069,
+   9070,
+   9071
+  ],
+  "samplesPerCycle": {
+   "walk": 32,
+   "gallop": 32
   },
-  "gallop": {
-   "tilesPerSecond": 5.302,
-   "secondsPerCycle": 0.5833333333333334
-  },
-  "hoofContactsPerCycle": 4,
-  "supportTolerancePx": 2,
-  "packedSHA256": "a88935334080c2c343d1f761dc31f9a05bd57b8272f6782cafad38dfd4ef70f7",
-  "sourceSHA256": "b20674baf1394e6a8ee2c721c7aafa5f71e0d3c1486ae7ff3e87ea1622f5fa0b"
+  "rider": "saddled"
  },
  "requires": [
   "Hoof contacts and ground travel",
   "Saddle, reins, rider seat and far boot",
   "Wild and saddled compared at the same phase"
  ],
- "fits": [],
+ "fits": [
+  "measurements/mounted-field-fit.md"
+ ],
  "sources": [
-  "horseAtlas",
-  "breeds",
-  "horseMethod"
+  "fieldMounts"
  ],
  "review": [
   {
@@ -451,58 +381,46 @@ These animals reuse the world body and its travel phases. The rider uses the exi
  "title": "Redbank Spotted Horse",
  "spec": {
   "appearance": "rust-red stock horse, bold ivory blanket across croup with dark rust spots, ginger mane and dark auburn tail",
-  "sourceFramePx": [
-   168,
-   152
+  "fieldCompositePx": [
+   564,
+   516
   ],
-  "groundOriginPx": [
-   84,
-   117
+  "fieldGridPx": [
+   188,
+   172
   ],
-  "atlasPx": [
-   2856,
-   3990
-  ],
-  "versions": [
-   "Wild",
-   "Saddled"
-  ],
-  "states": [
-   "Idle",
-   "Walk",
-   "Gallop"
-  ],
-  "paintedFacings": [
-   "S",
-   "SE",
-   "E",
-   "NE",
-   "N"
-  ],
+  "groundOrigin": "Use the mounted field fit table by species and scene heading",
   "worldFacings": 8,
-  "walk": {
-   "tilesPerSecond": 3.119,
-   "secondsPerCycle": 1.064
+  "fieldRows": [
+   9072,
+   9073,
+   9074,
+   9075,
+   9076,
+   9077,
+   9078,
+   9079,
+   9080,
+   9081,
+   9082,
+   9083
+  ],
+  "samplesPerCycle": {
+   "walk": 32,
+   "gallop": 32
   },
-  "gallop": {
-   "tilesPerSecond": 5.302,
-   "secondsPerCycle": 0.5833333333333334
-  },
-  "hoofContactsPerCycle": 4,
-  "supportTolerancePx": 2,
-  "packedSHA256": "c05bf01d9e1b440122ec3fb6ce72f6adebef1dc371ba0476bf7b3dca8caddad3",
-  "sourceSHA256": "1a2b7ede3a3bec99ddc7920c2498d2f28c7851643bbd90417cb9f11299efe7a5"
+  "rider": "saddled"
  },
  "requires": [
   "Hoof contacts and ground travel",
   "Saddle, reins, rider seat and far boot",
   "Wild and saddled compared at the same phase"
  ],
- "fits": [],
+ "fits": [
+  "measurements/mounted-field-fit.md"
+ ],
  "sources": [
-  "horseAtlas",
-  "breeds",
-  "horseMethod"
+  "fieldMounts"
  ],
  "review": [
   {
@@ -522,58 +440,46 @@ These animals reuse the world body and its travel phases. The rider uses the exi
  "title": "Highwatch Destrier",
  "spec": {
   "appearance": "powerful arched-neck jet-black warhorse with blue-black highlights, long wavy black mane, small white forehead star and one rear white sock",
-  "sourceFramePx": [
-   168,
-   152
+  "fieldCompositePx": [
+   564,
+   516
   ],
-  "groundOriginPx": [
-   84,
-   117
+  "fieldGridPx": [
+   188,
+   172
   ],
-  "atlasPx": [
-   2856,
-   3990
-  ],
-  "versions": [
-   "Wild",
-   "Saddled"
-  ],
-  "states": [
-   "Idle",
-   "Walk",
-   "Gallop"
-  ],
-  "paintedFacings": [
-   "S",
-   "SE",
-   "E",
-   "NE",
-   "N"
-  ],
+  "groundOrigin": "Use the mounted field fit table by species and scene heading",
   "worldFacings": 8,
-  "walk": {
-   "tilesPerSecond": 3.119,
-   "secondsPerCycle": 1.064
+  "fieldRows": [
+   9084,
+   9085,
+   9086,
+   9087,
+   9088,
+   9089,
+   9090,
+   9091,
+   9092,
+   9093,
+   9094,
+   9095
+  ],
+  "samplesPerCycle": {
+   "walk": 32,
+   "gallop": 32
   },
-  "gallop": {
-   "tilesPerSecond": 5.302,
-   "secondsPerCycle": 0.5833333333333334
-  },
-  "hoofContactsPerCycle": 4,
-  "supportTolerancePx": 2,
-  "packedSHA256": "a49573a3610684082f96d39ab00edead791f174bd10f324095786def6f426215",
-  "sourceSHA256": "ac30a2d6d92648988996f11e06ae711fe261901745d47f740bdf58ac67baa659"
+  "rider": "saddled"
  },
  "requires": [
   "Hoof contacts and ground travel",
   "Saddle, reins, rider seat and far boot",
   "Wild and saddled compared at the same phase"
  ],
- "fits": [],
+ "fits": [
+  "measurements/mounted-field-fit.md"
+ ],
  "sources": [
-  "horseAtlas",
-  "breeds",
-  "horseMethod"
+  "fieldMounts"
  ],
  "review": [
   {
@@ -593,58 +499,46 @@ These animals reuse the world body and its travel phases. The rider uses the exi
  "title": "Sunglass Runner",
  "spec": {
   "appearance": "slender desert horse, delicately dished head, warm sand buckskin coat, charcoal mane and points, fine black tail, light elegant neck",
-  "sourceFramePx": [
-   168,
-   152
+  "fieldCompositePx": [
+   564,
+   516
   ],
-  "groundOriginPx": [
-   84,
-   117
+  "fieldGridPx": [
+   188,
+   172
   ],
-  "atlasPx": [
-   2856,
-   3990
-  ],
-  "versions": [
-   "Wild",
-   "Saddled"
-  ],
-  "states": [
-   "Idle",
-   "Walk",
-   "Gallop"
-  ],
-  "paintedFacings": [
-   "S",
-   "SE",
-   "E",
-   "NE",
-   "N"
-  ],
+  "groundOrigin": "Use the mounted field fit table by species and scene heading",
   "worldFacings": 8,
-  "walk": {
-   "tilesPerSecond": 3.119,
-   "secondsPerCycle": 1.064
+  "fieldRows": [
+   9096,
+   9097,
+   9098,
+   9099,
+   9100,
+   9101,
+   9102,
+   9103,
+   9104,
+   9105,
+   9106,
+   9107
+  ],
+  "samplesPerCycle": {
+   "walk": 32,
+   "gallop": 32
   },
-  "gallop": {
-   "tilesPerSecond": 5.302,
-   "secondsPerCycle": 0.5833333333333334
-  },
-  "hoofContactsPerCycle": 4,
-  "supportTolerancePx": 2,
-  "packedSHA256": "012eee28ed99f2a3739ae4e544f026a223081ceead42417afc593762c410472f",
-  "sourceSHA256": "a02345c034135d3e231a1d60a7deb95ba53c1f078fef3aba2b4a283d02e52c8d"
+  "rider": "saddled"
  },
  "requires": [
   "Hoof contacts and ground travel",
   "Saddle, reins, rider seat and far boot",
   "Wild and saddled compared at the same phase"
  ],
- "fits": [],
+ "fits": [
+  "measurements/mounted-field-fit.md"
+ ],
  "sources": [
-  "horseAtlas",
-  "breeds",
-  "horseMethod"
+  "fieldMounts"
  ],
  "review": [
   {
@@ -664,58 +558,46 @@ These animals reuse the world body and its travel phases. The rider uses the exi
  "title": "Orchard Hackney",
  "spec": {
   "appearance": "refined upright liver-chestnut carriage horse, rich red-brown glossy coat, red mane and tail, broad white blaze and four clean white stockings",
-  "sourceFramePx": [
-   168,
-   152
+  "fieldCompositePx": [
+   564,
+   516
   ],
-  "groundOriginPx": [
-   84,
-   117
+  "fieldGridPx": [
+   188,
+   172
   ],
-  "atlasPx": [
-   2856,
-   3990
-  ],
-  "versions": [
-   "Wild",
-   "Saddled"
-  ],
-  "states": [
-   "Idle",
-   "Walk",
-   "Gallop"
-  ],
-  "paintedFacings": [
-   "S",
-   "SE",
-   "E",
-   "NE",
-   "N"
-  ],
+  "groundOrigin": "Use the mounted field fit table by species and scene heading",
   "worldFacings": 8,
-  "walk": {
-   "tilesPerSecond": 3.119,
-   "secondsPerCycle": 1.064
+  "fieldRows": [
+   9108,
+   9109,
+   9110,
+   9111,
+   9112,
+   9113,
+   9114,
+   9115,
+   9116,
+   9117,
+   9118,
+   9119
+  ],
+  "samplesPerCycle": {
+   "walk": 32,
+   "gallop": 32
   },
-  "gallop": {
-   "tilesPerSecond": 5.302,
-   "secondsPerCycle": 0.5833333333333334
-  },
-  "hoofContactsPerCycle": 4,
-  "supportTolerancePx": 2,
-  "packedSHA256": "aff396ed7e343fc12fd9dd4d18841ab1715c927c61ca28deca368ae49baf1bdd",
-  "sourceSHA256": "e1711a9a6c072f616775ecad7ee049813bcb1d93d6e9f89223369667e2d73d20"
+  "rider": "saddled"
  },
  "requires": [
   "Hoof contacts and ground travel",
   "Saddle, reins, rider seat and far boot",
   "Wild and saddled compared at the same phase"
  ],
- "fits": [],
+ "fits": [
+  "measurements/mounted-field-fit.md"
+ ],
  "sources": [
-  "horseAtlas",
-  "breeds",
-  "horseMethod"
+  "fieldMounts"
  ],
  "review": [
   {
@@ -723,5 +605,221 @@ These animals reuse the world body and its travel phases. The rider uses the exi
    "revision": "68a8f54c076a7c2b"
   }
  ]
+}
+```
+
+## Marsh hart
+
+```json
+{
+ "id": "mount/marsh-hart",
+ "group": "mount",
+ "title": "Marsh hart",
+ "spec": {
+  "fieldCompositePx": [
+   564,
+   516
+  ],
+  "fieldGridPx": [
+   188,
+   172
+  ],
+  "groundOrigin": "Use the mounted field fit table by species and scene heading",
+  "worldFacings": 8,
+  "fieldRows": [
+   4521,
+   4522,
+   4523,
+   4524,
+   4525,
+   4526,
+   4527,
+   4528,
+   4529,
+   4530,
+   4531,
+   4532
+  ],
+  "samplesPerCycle": {
+   "walk": 8,
+   "gallop": 8
+  },
+  "rider": "bareback"
+ },
+ "requires": [
+  "Bareback registration and ground contact",
+  "Rider seat, rein hand where visible and far boot",
+  "Free and ridden at matching phase on both bodies"
+ ],
+ "fits": [
+  "measurements/mounted-field-fit.md"
+ ],
+ "sources": [
+  "fieldMounts"
+ ],
+ "review": [],
+ "gap": "Field control covers placement. No separate personal approval recorded here for this species."
+}
+```
+
+## Hill ram
+
+```json
+{
+ "id": "mount/hill-ram",
+ "group": "mount",
+ "title": "Hill ram",
+ "spec": {
+  "fieldCompositePx": [
+   564,
+   516
+  ],
+  "fieldGridPx": [
+   188,
+   172
+  ],
+  "groundOrigin": "Use the mounted field fit table by species and scene heading",
+  "worldFacings": 8,
+  "fieldRows": [
+   4533,
+   4534,
+   4535,
+   4536,
+   4537,
+   4538,
+   4539,
+   4540,
+   4541,
+   4542,
+   4543,
+   4544
+  ],
+  "samplesPerCycle": {
+   "walk": 8,
+   "gallop": 8
+  },
+  "rider": "bareback"
+ },
+ "requires": [
+  "Bareback registration and ground contact",
+  "Rider seat, rein hand where visible and far boot",
+  "Free and ridden at matching phase on both bodies"
+ ],
+ "fits": [
+  "measurements/mounted-field-fit.md"
+ ],
+ "sources": [
+  "fieldMounts"
+ ],
+ "review": [],
+ "gap": "Field control covers placement. No separate personal approval recorded here for this species."
+}
+```
+
+## Snow elk
+
+```json
+{
+ "id": "mount/snow-elk",
+ "group": "mount",
+ "title": "Snow elk",
+ "spec": {
+  "fieldCompositePx": [
+   564,
+   516
+  ],
+  "fieldGridPx": [
+   188,
+   172
+  ],
+  "groundOrigin": "Use the mounted field fit table by species and scene heading",
+  "worldFacings": 8,
+  "fieldRows": [
+   4545,
+   4546,
+   4547,
+   4548,
+   4549,
+   4550,
+   4551,
+   4552,
+   4553,
+   4554,
+   4555,
+   4556
+  ],
+  "samplesPerCycle": {
+   "walk": 4,
+   "gallop": 4
+  },
+  "rider": "bareback"
+ },
+ "requires": [
+  "Bareback registration and ground contact",
+  "Rider seat, rein hand where visible and far boot",
+  "Free and ridden at matching phase on both bodies"
+ ],
+ "fits": [
+  "measurements/mounted-field-fit.md"
+ ],
+ "sources": [
+  "fieldMounts"
+ ],
+ "review": [],
+ "gap": "Field control covers placement. No separate personal approval recorded here for this species."
+}
+```
+
+## Glasshorn
+
+```json
+{
+ "id": "mount/glasshorn",
+ "group": "mount",
+ "title": "Glasshorn",
+ "spec": {
+  "fieldCompositePx": [
+   564,
+   516
+  ],
+  "fieldGridPx": [
+   188,
+   172
+  ],
+  "groundOrigin": "Use the mounted field fit table by species and scene heading",
+  "worldFacings": 8,
+  "fieldRows": [
+   4557,
+   4558,
+   4559,
+   4560,
+   4561,
+   4562,
+   4563,
+   4564,
+   4565,
+   4566,
+   4567,
+   4568
+  ],
+  "samplesPerCycle": {
+   "walk": 4,
+   "gallop": 4
+  },
+  "rider": "bareback"
+ },
+ "requires": [
+  "Bareback registration and ground contact",
+  "Rider seat, rein hand where visible and far boot",
+  "Free and ridden at matching phase on both bodies"
+ ],
+ "fits": [
+  "measurements/mounted-field-fit.md"
+ ],
+ "sources": [
+  "fieldMounts"
+ ],
+ "review": [],
+ "gap": "Field control covers placement. No separate personal approval recorded here for this species."
 }
 ```

@@ -24,7 +24,7 @@ For development, start with the [repository instructions](../../AGENTS.md), then
 
 ## Art, audio and writing
 
-- Start with [Art Style](03_ART_STYLE.md) for the look, curation and asset families. Use the [character art register](character-assets/README.md) for current fits and [Art Review Protocol](ART_REVIEW_PROTOCOL.md) for approval scope and evidence. Follow the [art rebuild guide](../../REBUILD_ART.md) for the raw-to-packed workflow.
+- For the look, curation and asset families see [Art Style](03_ART_STYLE.md). Start sprite work in the [production handbook](character-assets/SPRITE_PRODUCTION.md). Use the [character art register](character-assets/README.md) for current fits and [Art Review Protocol](ART_REVIEW_PROTOCOL.md) for approval scope and evidence. Follow the [art rebuild guide](../../REBUILD_ART.md) for the raw-to-packed workflow.
 - [Creature Animation](CREATURE_ANIMATION.md) covers native render and illustrated motion, contact registration, packing and runtime verification.
 - [Human motion records](character-assets/motion.md) cover the illustrated weapon, casting, defense and dojo actions.
 - [Audio preparation](../../arttools/music/README.md) covers the soundtrack and effects catalog.
@@ -35,4 +35,4 @@ For development, start with the [repository instructions](../../AGENTS.md), then
 - The [Seasons release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) shipped on December 22, 2026 UTC. The [project records](plans/README.md#seasons-world-travel-and-livelihoods) cover the world redesign, career and combat studies, and six equipped sprite corrections.
 - [Release History](RELEASE_HISTORY.md) records exact public evidence. The [plans index](plans/README.md) links related build records, superseded studies and tooling changes.
 - The [path playthrough audit](PATH_PLAYTHROUGH_AUDIT.md) preserves the pre-level, use-based skill campaigns and findings from its dated checkpoint. Use the [coding workflow](05_CODING_WORKFLOW.md) to choose current checks.
-- [Living world passes](../PLAN_LIVING_WORLD.md), [art delivery passes](../../arttools/WHEN_ART_ARRIVES.md), [painted-character pipeline replay](../../arttools/PAINTED_CHARACTERS.md) and [character studies](../../character-studies/README.md) preserve earlier tooling, experiments and visual provenance.
+- [Living world passes](../PLAN_LIVING_WORLD.md) and [art delivery passes](../../arttools/WHEN_ART_ARRIVES.md) preserve earlier tooling, experiments and visual provenance.

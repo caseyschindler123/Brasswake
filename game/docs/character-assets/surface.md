@@ -162,12 +162,17 @@ The deck uses the saved fitted appearance for the player across the rescue, aboa
  "group": "surface",
  "title": "Seated rider",
  "spec": {
-  "requirements": "Both bodies, build, wardrobe, reins, far boot, stirrup and saddle"
+  "requirements": "Both bodies, build, wardrobe, reins, far boot, stirrup and saddle",
+  "camera": "Elevated field camera at the running actor scale"
  },
  "requires": [
-  "Both bodies, build, wardrobe, reins, far boot, stirrup and saddle"
+  "Same actor on foot and riding at equal zoom",
+  "Ground, seat, rein, stirrup or bareback registration",
+  "Correct bearing, gait and appearance through turns and loading"
  ],
- "fits": [],
+ "fits": [
+  "measurements/mounted-field-fit.md"
+ ],
  "sources": [
   "views"
  ],
