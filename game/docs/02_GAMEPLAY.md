@@ -4,6 +4,10 @@
 
 The [Pilgrimage plan](plans/2026-12-22-pilgrimage-release.md) shipped in the [verified release](RELEASE_HISTORY.md#pilgrimage). A main character can follow the scheduled outdoor competition while household members explore, study and contribute discoveries. The Road book keeps personal progress. Unusual Findings collects observations for the household. A displayed trophy offers travel from home to a safe approach outside its dungeon. See [competition entry](#11-dojos) for the schedule and [the story guide](STORY_BIBLE.md) for continuity.
 
+### Optional town work
+
+In the [planned town work scenes](plans/2026-12-26-town-work-scenes.md), each town offers two ways to help. After a query runs, the result shows what happened at the work site. A correct query can still fail the skill roll. Try either route again after a failed attempt. Success lets you report back and collect the payment once. Leaving early or correcting SQL syntax shows no outcome. Reduced effects or reduced motion shows the final scene immediately.
+
 ### Opening conversations and lesson notes
 
 In the [writing revision](plans/2026-12-25-plain-english.md), a new arrival gives their name and homeland aboard the Marigold. Tamsin recognizes the player’s class and hears when they left home. The next conversation introduces Edda’s name before the player asks about it. Open Map, Bag, Character and Ledger in turn. Loading a save during a conversation brings back the ship and the current line. The crossing can still be skipped.
@@ -710,6 +714,7 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 - 2026-12-26. The planned SQL revision describes physical actions in conversations and keeps the working examples in the lessons. The queries, grading and rewards stay the same.
 - 2026-12-26 (planned). Explain why SQL Boost is unavailable and point to the next step. Keep the existing mastery thresholds and action settlement. [SQL Boost guidance](plans/2026-12-26-sql-boost-usability.md)
 - 2026-12-26 · Planned field observations show the action after a successful save. They add no objective or reward. [Presentation and checks](plans/2026-12-26-field-observations.md)
+- 2026-12-26. Planned [town work scenes](plans/2026-12-26-town-work-scenes.md) show the result of the skill roll. The [shore journey](../qa/journey/shore.cjs) checks a failed roll with correct SQL, the alternative route and payment across reloads.
 
 - 2026-12-25. Explain each menu once during the crossing. Closing Map, Bag, Character or Ledger at Tamsin’s request now completes that step without another tap.
 
