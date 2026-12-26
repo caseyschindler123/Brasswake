@@ -6,15 +6,15 @@
 
 A sailor asks for help for someone she cannot see. A stranger who has nobody to send a letter to answers a form whose writer could not have known them. By the end that stranger has enough power and enough friends to make a decision which will outlive their own stay in the harbour.
 
-The current underneath the eight meetings is the difference between being able to find a person in a record and having the right to decide for them. The form found the stranger. Tamsin still had to throw the rope. The matches give the player control, witnesses and the time to learn how the rescue worked. The championship belongs to the player regardless of the decision. Leave the conclusion with people who will have to live in the place they change.
+The crew could reach a stranger in the water. That gives them no right to decide for the stranger. Tamsin still had to throw the rope. The matches give the player control, witnesses and the time to learn how the rescue worked. The championship belongs to the player regardless of the decision. Leave the conclusion with people who will have to live in the place they change.
 
 ### What is true
 
-- SQL is the language in which the world works. People disagree about authorship, devotion and whether a true reading is always a wise use. The disagreement at the wash bench belongs to the characters. The fiction never requires the player to profess belief or substitutes religious vocabulary for a SQL clause.
+- People call the magical language SQL. Nobody knows why using it can make a rope tighten or a dummy turn. Mastery means knowing what to do and how to control the effect. Iven believes the world was made with SQL. His sister thinks people invented it. The player can study with either teacher whatever they believe.
 - The houses copy a pupil’s work, admit guests to the common table and witness public marks. Prayer, physical discipline, teaching, repair and keeping accounts are ordinary parts of life there. A new name inside a cuff honours a person who helped. The name may be kept private. A missing inscription is a possible act of consent, never an excuse to supply someone’s name for them.
 - The Marigold’s fitting carries an old chain of assistance stretching to a distant shore. The wording leaves room for someone unknown. The author could foresee the possibility of the crossing, never the identity or worth of the arrival. The exercise predicts a situation. It confers no divine office.
 - On watch Tamsin makes the hitch and speaks. There is a single extraordinary pull on the hull. She sees a sleeve, climbs the rail and calls to Bram, who takes her belt. The rope and two people’s work pull the traveller aboard. The load on the fitting survives the rescue. Its one involuntary discharge at a practice dummy gives the teachers something they can investigate.
-- The four order amounts are a classroom model. The advanced query retrieves a disconnected row and adds its weight to a total. It never measures a person’s value. Only the text and result can be revisited. The player chooses every consequential use afterward.
+- The orders and boarding tables are for practice. The teachers can explain which rows a query returns. The four order amounts are a classroom model. The advanced query retrieves a disconnected row and adds its weight to a total. It never measures a person’s value. Only the text and result can be revisited. The player chooses every consequential use afterward.
 - Sacred living things have histories independent of the traveller. Some of the same signs recur in the human work of keeping water, animals and shelter available. No monastery has a complete answer. The old fitting and the lower works are distinct projects. Neither ending solves the other adventure.
 
 ## Voices to protect
@@ -60,6 +60,8 @@ In the harbour future the crew gives up the ship with consent. The watch gains a
 - Old saves remain unchanged. An imported win can only be described as witnessed if an equivalent event is established. Any later migration of qualifications needs an explicit game design and its own verification.
 
 ## Decision log
+
+- 2026-12-26. Preserve the rescue and the evidence people find. The planned dialogue lets them describe what happened while the cause of SQL’s power remains unknown.
 
 - 2026-12-25. Use the individual speaker briefs and plain English throughout playable conversations. Preserve the evidence and the player’s choices across saved scenes.
 

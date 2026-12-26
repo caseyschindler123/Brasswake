@@ -150,21 +150,21 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 **You** “I thought I had it.”
 
-**Tamsin** “It’s harder than it looks. Here, hold this end. I’m going to use SQL. Have you used it before?”
+**Tamsin** “It’s harder than it looks. Here, hold this end. Have you ever used SQL?”
 
 **You** “I’ve never heard of it. What is it?”
 
-**Tamsin** “It’s a language we use to get information from records. It can also help you do things you wouldn’t normally be strong enough to do. Hold on to the rope while I show you.”
+**Tamsin** “It’s a magical language. I use it to pull ropes tight when I can’t do it on my own. Hold on and I’ll show you.”
 
 *Try the query in [L1](LESSONS.md). The rope tightens as Tamsin ties it off.*
 
 **You** “The rope went tight before you even pulled. How did you do that?”
 
-**Tamsin** “You ran the query, and I could tighten the rope with hardly any effort.”
+**Tamsin** “You ran the query. All I had to do was tie the knot.”
 
 **You** “What do those orders have to do with the rope?”
 
-**Tamsin** “Honestly, I don’t know. I know how to use SQL, but I’ve never understood why it works.”
+**Tamsin** “Nothing. The orders are just for practice. Nobody knows why SQL works. I use it every day and it still surprises me.”
 
 **You** “Can everyone here do that?”
 
@@ -206,17 +206,17 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 **Odalys Brine** “Hello. You must be [Name]. I’m Odalys. Tamsin told me you tried SQL on the ship. How did you get on?”
 
-**You** “I got a list of order numbers. Then somehow that helped us tighten a rope. I’d like to know how that happened.”
+**You** “I ran a query and the rope went tight in my hands. How did that happen?”
 
 *If there was no deck lesson, use this opening instead.*
 
-**Odalys Brine** “Hello, I’m Odalys. I teach SQL here at the monastery. It’s a language we use to work with information. We also use it to help us lift heavy objects or hit harder in a fight.”
+**Odalys Brine** “Hello, I’m Odalys. I teach SQL here at the monastery. It’s a magical language. You can use it to lift something heavy or hit harder in a fight.”
 
 **You** “How does that work?”
 
 *Both routes continue here.*
 
-**Odalys Brine** “I’ll show you. Stand beside me so you can see what I do.”
+**Odalys Brine** “Nobody knows why it works. You can learn to control it, though. Come stand beside me and watch the dummy.”
 
 *Use [L2](LESSONS.md). Only a successful first assigned attempt leads to the incident. Preserve the reward on retry.*
 
@@ -354,7 +354,7 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 **You** “Can you teach me how to stop it from happening again?”
 
-**Hesper Coyle** “We can help you learn how the query works. We group the lessons by difficulty. Each level is called a Circle. You can start here and study with other teachers as you travel.”
+**Hesper Coyle** “We can teach you to control how hard you push. We’ll go through that query a bit at a time. Each level of difficulty is called a Circle. You can start here and keep learning as you travel.”
 
 **You** “I want to understand the whole query. I don’t want to lose control like that again.”
 
@@ -362,7 +362,7 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 *Odalys puts a small block of straw on the floor.*
 
-**Odalys Brine** “Let’s try the same query you used to get the dates. Tip the block over, then stop it when it’s about halfway down.”
+**Odalys Brine** “Try the same query again, the one with order_date. Tip the block over, then stop it when it’s about halfway down.”
 
 *Tip the block, then stop it. Resume at the unfinished action.*
 
@@ -673,7 +673,7 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 *Ledger resumption.*
 
-> The crew asks for help reaching anyone in trouble. Aurel thinks the old query followed the connections between people who helped the ship. It reached much farther than anyone expected. Signe Vale has an early copy.
+> Aurel thinks the old query helped the crew reach me. It may have followed the connections between people who helped the ship. No one expected it to reach that far. Signe Vale has an early copy.
 
 ## M-15 · The first letter from home
 
@@ -764,7 +764,7 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 **You** “What do you teach here?”
 
-**Oswin Gale** “At this Circle we learn how to change records with SQL. I’ll give you a practice copy so you can try it safely.”
+**Oswin Gale** “Here you’ll learn to add, change and remove rows. I’ll give you a fresh practice table each time.”
 
 *With fewer than seven marks.*
 
@@ -899,7 +899,7 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 **You** “Before we look at the ship, could you go over what you found?”
 
-**Odalys Brine** “When Tamsin tied the knot, she asked for help reaching anyone in trouble. There was an old query in the wood under that ring. It followed the connections between everyone who’d helped the Marigold, all the way back to your shore. Hesper recognized the words, but it took what happened in the practice room for her to understand them.”
+**Odalys Brine** “When Tamsin tied the knot, she asked for help reaching anyone in trouble. There was an old SQL query in the wood under that ring. We think it followed the connections between everyone who’d helped the Marigold, all the way back to your shore. Hesper recognized the words, but it took what happened in the practice room for her to understand them.”
 
 **Tamsin** “Everyone on watch felt the front of the ship dip. That’s when I saw you in the water and threw you the rope.”
 
@@ -924,7 +924,7 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 **Tamsin** “I didn’t know your name that night. I couldn’t have asked for you.”
 
-**You** “You didn’t have to. It could find me even though my name wasn’t on the list.”
+**You** “You didn’t have to. It could still reach me even though my name wasn’t on the list.”
 
 *Odalys holds the page against the wind with her little finger. The player is still holding the other corner.*
 
