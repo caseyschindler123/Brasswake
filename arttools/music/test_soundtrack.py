@@ -287,10 +287,17 @@ class EffectAssetTests(unittest.TestCase):
         self.assertEqual(len(effects),292)
         self.assertEqual({(music.ROOT/e['path']).name for e in effects.values()}, {p.name for p in (music.ROOT/'game/art/fx').iterdir() if p.is_file()})
         self.assertEqual(len({e['sha256'] for e in effects.values()}),292)
-        layers=[layer for entry in effects.values() for layer in entry['origin']['layers']]
-        self.assertEqual(len(layers),294)
-        self.assertEqual(len({layer['sourceSHA256'] for layer in layers}),294)
-        self.assertEqual(len({layer['generationId'] for layer in layers}),294)
+        foley={key for key in effects if key.startswith(('s_door_', 's_hoof_'))}
+        self.assertEqual(len(foley),14)
+        generated=[layer for key,entry in effects.items() if key not in foley for layer in entry['origin']['layers']]
+        self.assertEqual(len(generated),280)
+        self.assertEqual(len({layer['sourceSHA256'] for layer in generated}),280)
+        self.assertEqual(len({layer['generationId'] for layer in generated}),280)
+        recorded=[layer for key in foley for layer in effects[key]['origin']['layers']]
+        self.assertEqual(len(recorded),15)
+        self.assertEqual(len({(part['sourceSHA256'],part['start'],part['end']) for part in recorded}),15)
+        self.assertEqual(len({part['sourceSHA256'] for part in recorded}),3)
+        self.assertEqual(catalog['foley']['license'],'CC0-1.0')
         for ident,entry in effects.items():
             with self.subTest(effect=ident):
                 path=music.ROOT/entry['path']
@@ -319,6 +326,23 @@ class EffectAssetTests(unittest.TestCase):
                 activity=np.flatnonzero(np.abs(y)>peak*.01)
                 self.assertLess(activity[0]/sr,.15 if ident.startswith('s_ambient_') else .06)
                 origin=entry['origin']
+                if ident in foley:
+                    self.assertEqual(origin['kind'],'cc0-foley')
+                    collection='riding' if ident.startswith('s_hoof_') else 'doors'
+                    self.assertEqual(origin['collection'],collection)
+                    recordings=catalog['foley'][collection]['recordings']
+                    self.assertEqual(len(recordings),2 if collection=='riding' else 1)
+                    for source in recordings:
+                        self.assertTrue(source['author'])
+                        self.assertTrue(source['url'].startswith('https://freesound.org/people/'+source['author']+'/sounds/'))
+                    parts=origin['layers']
+                    self.assertEqual(len(parts),2 if ident=='s_door_open' else 1)
+                    for part in parts:
+                        self.assertEqual(part['file'],'gallop.wav' if collection=='riding' else ident[2:].replace('_','-')+'.wav')
+                        self.assertRegex(part['sourceSHA256'],r'^[0-9a-f]{64}$')
+                        self.assertLess(part['start'],part['end'])
+                        self.assertLessEqual(part['offset']+part['end']-part['start'],len(pcm))
+                    continue
                 self.assertEqual(origin['kind'],'elevenlabs-sfx')
                 self.assertEqual(origin['model'],'eleven_text_to_sound_v3')
                 self.assertEqual(origin['promptInfluence'],.55)

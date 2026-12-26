@@ -1568,7 +1568,19 @@
     }
     if(e.adventurer)Adventurers.updateRemains(e.adventurer,o);
     p.taken = true; const g = grant(one); if (!quiet) { const bits = bitsOf(g).concat(g.items.map(x => x.name + (x.sold ? ` (bag full: sold for ${x.sold})` : '')), g.scrolls.map(x => 'Scroll: ' + x.name)); toast(bits.join(' · ')); } return g; }
-  function lootDone() { if (!LB || LB.bodyId) return; if (gid() === 'loot' && !LB.e.mine) setTimeout(() => gDone('loot'), 50); if (LB.e.mine) { if (LB.L.every(p => p.taken)) S.remains = null; save(); } if (LB.L.every(p => p.taken)) { Scene.FX.treasure(LB.e.x, LB.e.y); Scene.emptied(LB.e); LB = null; closeSheet(); } else lootDraw(); save(); renderHud(); }
+  function lootDone() {
+    if (!LB || LB.bodyId) return;
+    if (gid() === 'loot' && !LB.e.mine) setTimeout(() => gDone('loot'), 50);
+    if (LB.e.mine) { if (LB.L.every(p => p.taken)) S.remains = null; save(); }
+    if (LB.L.every(p => p.taken)) {
+      Scene.FX.treasure(LB.e.x, LB.e.y, {silent: !!LB.satchel});
+      Scene.emptied(LB.e);
+      LB = null;
+      closeSheet();
+    } else lootDraw();
+    save();
+    renderHud();
+  }
   function tapSatchel(index) {
     const entry=registeredMenus.current(), claim=LB, part=claim?.L[index];
     if (!activeSatchel(entry) || !part || part.taken || S.hp<=0 || choosingBoost || staleDevice() || !currentSatchel(claim) ||

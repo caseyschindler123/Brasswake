@@ -1,34 +1,37 @@
 {
   "schemaVersion": 2,
-  "date": "2026-12-22",
-  "provider": "ElevenLabs",
+  "date": "2026-12-26",
+  "provider": "ElevenLabs and Freesound contributors",
   "channels": 1,
   "description": "292 mono PCM16 effects. Read each sampleRate for decoded frame positions. Creature and riding additions use 16 kHz and earlier effects use 22.05 kHz.",
-  "subjectiveListening": "Selected sounds reviewed in excerpts. Physical device listening pending.",
+  "subjectiveListening": "Casey approved the door, gallop and passing rider auditions. In-game mix and physical device listening pending.",
   "effects": {
     "s_door_open": {
       "path": "game/art/fx/s_door_open.wav",
       "hook": "door:opening",
       "origin": {
-        "kind": "elevenlabs-sfx",
-        "model": "eleven_text_to_sound_v3",
-        "sourceDate": "2026-12-22",
-        "promptInfluence": 0.55,
+        "kind": "cc0-foley",
+        "collection": "doors",
         "layers": [
           {
-            "file": "door_open-1.audio",
-            "generationId": "YAgmW5GhFtBUL2c06Rl9",
-            "sourceSHA256": "99409ce6152fa1c0172eac900178696686ad46e585be6838a6e4893f0b3f28a2",
-            "take": 1,
-            "prompt": "A small iron latch lifts with a dry tick and an oak door swings inward on one gently creaking hinge. Understated, isolated close Foley, immediate onset, dry short decay, no dialogue or music.",
-            "requestedSeconds": 1.2,
-            "loop": false,
-            "start": 1082,
-            "end": 8048,
+            "file": "door-open.wav",
+            "sourceSHA256": "b9faf1d7d1102b057c2fa69b1e9c76951700e8ed283aaaa5bedf17db3f7b517b",
+            "start": 0,
+            "end": 6946,
             "offset": 0,
-            "level": 1.0,
-            "attack": 22,
-            "release": 706
+            "level": 1,
+            "attack": 44,
+            "release": 1499
+          },
+          {
+            "file": "door-open.wav",
+            "sourceSHA256": "b9faf1d7d1102b057c2fa69b1e9c76951700e8ed283aaaa5bedf17db3f7b517b",
+            "start": 9195,
+            "end": 19580,
+            "offset": 4079,
+            "level": 0.9,
+            "attack": 132,
+            "release": 2139
           }
         ]
       },
@@ -38,35 +41,28 @@
       },
       "sampleRate": 22050,
       "channels": 1,
-      "duration": 0.341905,
-      "bytes": 15122,
-      "sha256": "bffed59788fcdd60fb7bb5617c2727d816209734bbbcc3f935e9b3f67f769b00",
+      "duration": 0.68195,
+      "bytes": 30118,
+      "sha256": "d1c2db3cc0a734a8ab0f4b3b16495d9af330c1d14e3a44c162b3d2d998ee8776",
       "samplePeakDBFS": -15.0,
-      "rmsDBFS": -36.234
+      "rmsDBFS": -28.979
     },
     "s_door_close": {
       "path": "game/art/fx/s_door_close.wav",
       "hook": "door:closing",
       "origin": {
-        "kind": "elevenlabs-sfx",
-        "model": "eleven_text_to_sound_v3",
-        "sourceDate": "2026-12-22",
-        "promptInfluence": 0.55,
+        "kind": "cc0-foley",
+        "collection": "doors",
         "layers": [
           {
-            "file": "door_close-1.audio",
-            "generationId": "6LrHxB0vwhNWP8onjENu",
-            "sourceSHA256": "92aad98a3417581995b71875a1ff950426ce301fa82526dae548b1ff6918edc2",
-            "take": 1,
-            "prompt": "An oak door settles gently into its frame with a low cushioned wooden thunk and one soft iron latch click. Understated, isolated close Foley, immediate onset, dry short decay, no dialogue or music.",
-            "requestedSeconds": 0.8,
-            "loop": false,
-            "start": 2032,
-            "end": 8510,
+            "file": "door-close.wav",
+            "sourceSHA256": "5eac0af7589a23914a7576d7a69278c5be77478277f5a688025e6a80218d6b9b",
+            "start": 4520,
+            "end": 18081,
             "offset": 0,
-            "level": 1.0,
-            "attack": 22,
-            "release": 706
+            "level": 1,
+            "attack": 88,
+            "release": 2381
           }
         ]
       },
@@ -76,11 +72,11 @@
       },
       "sampleRate": 22050,
       "channels": 1,
-      "duration": 0.319773,
-      "bytes": 14146,
-      "sha256": "2d4e00c7390ba9cf7f6773a989f96de2b1a9ede152b9a68c9a2d9d7b4f75f193",
+      "duration": 0.640998,
+      "bytes": 28312,
+      "sha256": "f27fc3a3f18f0218854ae7e7f02d1d448c73b03a83b64bac0c9019aed1e0fcc2",
       "samplePeakDBFS": -15.0,
-      "rmsDBFS": -39.204
+      "rmsDBFS": -32.663
     },
     "s_swing": {
       "path": "game/art/fx/s_swing.wav",
@@ -9312,457 +9308,385 @@
       "path": "game/art/fx/s_hoof_stone_1.wav",
       "hook": "hoof:stone_1",
       "origin": {
-        "kind": "elevenlabs-sfx",
-        "model": "eleven_text_to_sound_v3",
-        "sourceDate": "2026-12-22",
-        "promptInfluence": 0.55,
+        "kind": "cc0-foley",
+        "collection": "riding",
         "layers": [
           {
-            "file": "hoof_stone_1.audio",
-            "generationId": "8qWTUnHb7fxXaJuDxK2N",
-            "sourceSHA256": "7dc323fbe5f38901ba3dfc85f9b976696c0bc37c7e19d5b65af9ffdde8543142",
-            "take": 1,
-            "prompt": "One firm front horse hoof landing on paving stone, clean bright hollow clop. Single quick contact, no second step. One short dry natural sound, immediate onset, isolated close recording, quiet tail. No speech, music or accompaniment.",
-            "requestedSeconds": 0.5,
-            "loop": false,
-            "start": 1402,
-            "end": 3562,
+            "file": "gallop.wav",
+            "sourceSHA256": "1a4ef8f4ca1956e986237f470fb79cbef804642987c7f30cd0ffe9ff777c1037",
+            "start": 3744,
+            "end": 5808,
             "offset": 0,
-            "level": 1.0,
-            "attack": 32,
-            "release": 416
+            "level": 1,
+            "attack": 80,
+            "release": 512
           }
         ]
       },
       "preparation": {
         "peakCeilingDBFS": -18,
-        "highPassHz": 58
+        "highPassHz": 58,
+        "lowPassHz": 4800
       },
       "sampleRate": 16000,
       "channels": 1,
-      "duration": 0.161,
-      "bytes": 5196,
-      "sha256": "4aa92e920ae271a2895e6915f7bf627ccc14b27373e00fa32a75bd4b3ac8eb1a",
+      "duration": 0.155,
+      "bytes": 5004,
+      "sha256": "47ddcfd8e1e2128d63a3d7c20e84bed26a6b0323cda9678df5e3068f406a760a",
       "samplePeakDBFS": -18.001,
-      "rmsDBFS": -31.535
+      "rmsDBFS": -31.468
     },
     "s_hoof_stone_2": {
       "path": "game/art/fx/s_hoof_stone_2.wav",
       "hook": "hoof:stone_2",
       "origin": {
-        "kind": "elevenlabs-sfx",
-        "model": "eleven_text_to_sound_v3",
-        "sourceDate": "2026-12-22",
-        "promptInfluence": 0.55,
+        "kind": "cc0-foley",
+        "collection": "riding",
         "layers": [
           {
-            "file": "hoof_stone_2.audio",
-            "generationId": "Ir9va6YUsFppa3eRmEnG",
-            "sourceSHA256": "746320df310ac6adfc7dac9b12a84b906d75cbede762d986d14ab4f38dc22b78",
-            "take": 1,
-            "prompt": "One lighter hind horse hoof landing on paving stone, clean bright hollow clop. Single quick contact, no second step. One short dry natural sound, immediate onset, isolated close recording, quiet tail. No speech, music or accompaniment.",
-            "requestedSeconds": 0.5,
-            "loop": false,
-            "start": 440,
-            "end": 2600,
+            "file": "gallop.wav",
+            "sourceSHA256": "1a4ef8f4ca1956e986237f470fb79cbef804642987c7f30cd0ffe9ff777c1037",
+            "start": 56752,
+            "end": 58848,
             "offset": 0,
-            "level": 1.0,
-            "attack": 32,
-            "release": 416
+            "level": 1,
+            "attack": 80,
+            "release": 512
           }
         ]
       },
       "preparation": {
         "peakCeilingDBFS": -18,
-        "highPassHz": 58
+        "highPassHz": 58,
+        "lowPassHz": 4800
       },
       "sampleRate": 16000,
       "channels": 1,
-      "duration": 0.161,
-      "bytes": 5196,
-      "sha256": "42081651dd4815dc23a94ba2e4fd90e2ed432ad435625245c88c730505e72c64",
+      "duration": 0.157,
+      "bytes": 5068,
+      "sha256": "ad544b9aa52c8fa47fc2706057b42201a47f0d950de1a8a2e3b6392571a08799",
       "samplePeakDBFS": -18.001,
-      "rmsDBFS": -33.498
+      "rmsDBFS": -31.915
     },
     "s_hoof_wood_1": {
       "path": "game/art/fx/s_hoof_wood_1.wav",
       "hook": "hoof:wood_1",
       "origin": {
-        "kind": "elevenlabs-sfx",
-        "model": "eleven_text_to_sound_v3",
-        "sourceDate": "2026-12-22",
-        "promptInfluence": 0.55,
+        "kind": "cc0-foley",
+        "collection": "riding",
         "layers": [
           {
-            "file": "hoof_wood_1.audio",
-            "generationId": "W0mNdRww4FYvc7fDQxW7",
-            "sourceSHA256": "d17d9ed282c885b1a7bcb9069d9663bc2bb476fd3c22658036bec8c3d43f9800",
-            "take": 1,
-            "prompt": "One firm front horse hoof landing on a wooden bridge plank, resonant wooden knock. Single quick contact, no second step. One short dry natural sound, immediate onset, isolated close recording, quiet tail. No speech, music or accompaniment.",
-            "requestedSeconds": 0.5,
-            "loop": false,
-            "start": 106,
-            "end": 2266,
+            "file": "gallop.wav",
+            "sourceSHA256": "1a4ef8f4ca1956e986237f470fb79cbef804642987c7f30cd0ffe9ff777c1037",
+            "start": 11200,
+            "end": 13152,
             "offset": 0,
-            "level": 1.0,
-            "attack": 32,
-            "release": 416
+            "level": 1,
+            "attack": 80,
+            "release": 512
           }
         ]
       },
       "preparation": {
         "peakCeilingDBFS": -18,
-        "highPassHz": 58
+        "highPassHz": 58,
+        "lowPassHz": 3350
       },
       "sampleRate": 16000,
       "channels": 1,
-      "duration": 0.161,
-      "bytes": 5196,
-      "sha256": "29919f111b62c9b5eb40ab9e57997c1ddae4c43c5d7d80083201b51dcb273f8b",
+      "duration": 0.148,
+      "bytes": 4780,
+      "sha256": "96da4e788f374cff7f1267760c8874945569ede214e5958ed24bd14b6901a4dc",
       "samplePeakDBFS": -18.001,
-      "rmsDBFS": -32.192
+      "rmsDBFS": -30.867
     },
     "s_hoof_wood_2": {
       "path": "game/art/fx/s_hoof_wood_2.wav",
       "hook": "hoof:wood_2",
       "origin": {
-        "kind": "elevenlabs-sfx",
-        "model": "eleven_text_to_sound_v3",
-        "sourceDate": "2026-12-22",
-        "promptInfluence": 0.55,
+        "kind": "cc0-foley",
+        "collection": "riding",
         "layers": [
           {
-            "file": "hoof_wood_2.audio",
-            "generationId": "jTWwFh4RhxTULMRU3j5k",
-            "sourceSHA256": "dd872d03033ce30b1626cfba924f7516aaabcaa8ab18fb44bd7cb4607391b46a",
-            "take": 1,
-            "prompt": "One lighter hind horse hoof landing on a wooden bridge plank, resonant wooden knock. Single quick contact, no second step. One short dry natural sound, immediate onset, isolated close recording, quiet tail. No speech, music or accompaniment.",
-            "requestedSeconds": 0.5,
-            "loop": false,
-            "start": 0,
-            "end": 2160,
+            "file": "gallop.wav",
+            "sourceSHA256": "1a4ef8f4ca1956e986237f470fb79cbef804642987c7f30cd0ffe9ff777c1037",
+            "start": 64720,
+            "end": 66752,
             "offset": 0,
-            "level": 1.0,
-            "attack": 32,
-            "release": 416
+            "level": 1,
+            "attack": 80,
+            "release": 512
           }
         ]
       },
       "preparation": {
         "peakCeilingDBFS": -18,
-        "highPassHz": 58
+        "highPassHz": 58,
+        "lowPassHz": 3350
       },
       "sampleRate": 16000,
       "channels": 1,
-      "duration": 0.161,
-      "bytes": 5196,
-      "sha256": "ccbbcd8b95f134fd5928e66437ce3ed82770f815245cbd1ea4c7ece5827911c2",
+      "duration": 0.153,
+      "bytes": 4940,
+      "sha256": "7b1e4a3cb8c5f3be2e80c11fc139576c02e89a479f048706b0ef056ad9be2db3",
       "samplePeakDBFS": -18.001,
-      "rmsDBFS": -31.402
+      "rmsDBFS": -32.426
     },
     "s_hoof_soil_1": {
       "path": "game/art/fx/s_hoof_soil_1.wav",
       "hook": "hoof:soil_1",
       "origin": {
-        "kind": "elevenlabs-sfx",
-        "model": "eleven_text_to_sound_v3",
-        "sourceDate": "2026-12-22",
-        "promptInfluence": 0.55,
+        "kind": "cc0-foley",
+        "collection": "riding",
         "layers": [
           {
-            "file": "hoof_soil_1.audio",
-            "generationId": "LZgsMSIAGC56dcvd8eMt",
-            "sourceSHA256": "3bd9b34e96689497576bdd6d417ec53cdb4d6070f53ef6b9a182d96e8d22c6af",
-            "take": 1,
-            "prompt": "One firm front horse hoof landing on dry packed earth, dull clop and dust. Single quick contact, no second step. One short dry natural sound, immediate onset, isolated close recording, quiet tail. No speech, music or accompaniment.",
-            "requestedSeconds": 0.5,
-            "loop": false,
-            "start": 362,
-            "end": 2522,
+            "file": "gallop.wav",
+            "sourceSHA256": "1a4ef8f4ca1956e986237f470fb79cbef804642987c7f30cd0ffe9ff777c1037",
+            "start": 18752,
+            "end": 20848,
             "offset": 0,
-            "level": 1.0,
-            "attack": 32,
-            "release": 416
+            "level": 1,
+            "attack": 80,
+            "release": 512
           }
         ]
       },
       "preparation": {
         "peakCeilingDBFS": -18,
-        "highPassHz": 58
+        "highPassHz": 58,
+        "lowPassHz": 2700
       },
       "sampleRate": 16000,
       "channels": 1,
-      "duration": 0.161,
-      "bytes": 5196,
-      "sha256": "8b001df08c6a4b7bb98da75beb8ca219b3cd9bc2813ce467d340187d640ffffc",
+      "duration": 0.157,
+      "bytes": 5068,
+      "sha256": "d685c03ca1ba0b3b500603feaac022246940f7a954337e17fb4ae68a40b68437",
       "samplePeakDBFS": -18.001,
-      "rmsDBFS": -31.643
+      "rmsDBFS": -31.507
     },
     "s_hoof_soil_2": {
       "path": "game/art/fx/s_hoof_soil_2.wav",
       "hook": "hoof:soil_2",
       "origin": {
-        "kind": "elevenlabs-sfx",
-        "model": "eleven_text_to_sound_v3",
-        "sourceDate": "2026-12-22",
-        "promptInfluence": 0.55,
+        "kind": "cc0-foley",
+        "collection": "riding",
         "layers": [
           {
-            "file": "hoof_soil_2.audio",
-            "generationId": "KHBINuUgiWuWhSveWoI4",
-            "sourceSHA256": "b84ca9002feef65e574c8820fbe69c61c663a7ef56d957086c6f35a5c3f6f211",
-            "take": 1,
-            "prompt": "One lighter hind horse hoof landing on dry packed earth, dull clop and dust. Single quick contact, no second step. One short dry natural sound, immediate onset, isolated close recording, quiet tail. No speech, music or accompaniment.",
-            "requestedSeconds": 0.5,
-            "loop": false,
-            "start": 545,
-            "end": 2705,
+            "file": "gallop.wav",
+            "sourceSHA256": "1a4ef8f4ca1956e986237f470fb79cbef804642987c7f30cd0ffe9ff777c1037",
+            "start": 25952,
+            "end": 28080,
             "offset": 0,
-            "level": 1.0,
-            "attack": 32,
-            "release": 416
+            "level": 1,
+            "attack": 80,
+            "release": 512
           }
         ]
       },
       "preparation": {
         "peakCeilingDBFS": -18,
-        "highPassHz": 58
+        "highPassHz": 58,
+        "lowPassHz": 2700
       },
       "sampleRate": 16000,
       "channels": 1,
-      "duration": 0.161,
-      "bytes": 5196,
-      "sha256": "45d792b4f576d72607205253fde05bf5dfd83b37b69a0c1c658d773fda741326",
+      "duration": 0.159,
+      "bytes": 5132,
+      "sha256": "86319181923ffa167a72aca556901454846b876f4dec2f8eeea5f0b7e15188fd",
       "samplePeakDBFS": -18.001,
-      "rmsDBFS": -29.589
+      "rmsDBFS": -29.598
     },
     "s_hoof_grass_1": {
       "path": "game/art/fx/s_hoof_grass_1.wav",
       "hook": "hoof:grass_1",
       "origin": {
-        "kind": "elevenlabs-sfx",
-        "model": "eleven_text_to_sound_v3",
-        "sourceDate": "2026-12-22",
-        "promptInfluence": 0.55,
+        "kind": "cc0-foley",
+        "collection": "riding",
         "layers": [
           {
-            "file": "hoof_grass_1.audio",
-            "generationId": "qrwiKarLniCz55VepZdp",
-            "sourceSHA256": "0040a654e32084746a8b25128cf86fe589d1caba6815de5829eb27d57f13ed1d",
-            "take": 1,
-            "prompt": "One firm front horse hoof landing on turf, muffled thump and soft grass scuff. Single quick contact, no second step. One short dry natural sound, immediate onset, isolated close recording, quiet tail. No speech, music or accompaniment.",
-            "requestedSeconds": 0.5,
-            "loop": false,
-            "start": 717,
-            "end": 2877,
+            "file": "gallop.wav",
+            "sourceSHA256": "1a4ef8f4ca1956e986237f470fb79cbef804642987c7f30cd0ffe9ff777c1037",
+            "start": 34000,
+            "end": 36064,
             "offset": 0,
-            "level": 1.0,
-            "attack": 32,
-            "release": 416
+            "level": 1,
+            "attack": 80,
+            "release": 512
           }
         ]
       },
       "preparation": {
         "peakCeilingDBFS": -18,
-        "highPassHz": 58
+        "highPassHz": 58,
+        "lowPassHz": 1750
       },
       "sampleRate": 16000,
       "channels": 1,
-      "duration": 0.161,
-      "bytes": 5196,
-      "sha256": "34677c4aac4d8dde31070f3a46b215a068c2b1d63d8d8bbbbd222aed7144f646",
+      "duration": 0.155,
+      "bytes": 5004,
+      "sha256": "a9741398d67672c8fb98f739e10109d90cf5f9a756c5438c898a44033f62a493",
       "samplePeakDBFS": -18.001,
-      "rmsDBFS": -31.302
+      "rmsDBFS": -31.68
     },
     "s_hoof_grass_2": {
       "path": "game/art/fx/s_hoof_grass_2.wav",
       "hook": "hoof:grass_2",
       "origin": {
-        "kind": "elevenlabs-sfx",
-        "model": "eleven_text_to_sound_v3",
-        "sourceDate": "2026-12-22",
-        "promptInfluence": 0.55,
+        "kind": "cc0-foley",
+        "collection": "riding",
         "layers": [
           {
-            "file": "hoof_grass_2.audio",
-            "generationId": "t6b4A9d53x9gU7BWPbVh",
-            "sourceSHA256": "381b86ad8c5a3fb769fcc17cb8d102cedf0bc08aced5b424a0cab7e44e753812",
-            "take": 1,
-            "prompt": "One lighter hind horse hoof landing on turf, muffled thump and soft grass scuff. Single quick contact, no second step. One short dry natural sound, immediate onset, isolated close recording, quiet tail. No speech, music or accompaniment.",
-            "requestedSeconds": 0.5,
-            "loop": false,
-            "start": 0,
-            "end": 2160,
+            "file": "gallop.wav",
+            "sourceSHA256": "1a4ef8f4ca1956e986237f470fb79cbef804642987c7f30cd0ffe9ff777c1037",
+            "start": 72256,
+            "end": 74432,
             "offset": 0,
-            "level": 1.0,
-            "attack": 32,
-            "release": 416
+            "level": 1,
+            "attack": 80,
+            "release": 512
           }
         ]
       },
       "preparation": {
         "peakCeilingDBFS": -18,
-        "highPassHz": 58
+        "highPassHz": 58,
+        "lowPassHz": 1750
       },
       "sampleRate": 16000,
       "channels": 1,
-      "duration": 0.161,
-      "bytes": 5196,
-      "sha256": "2d7a345c633eab6108f69457a1b2465ee9a153ac6ba23b1d1f77c5a3a119159a",
+      "duration": 0.162,
+      "bytes": 5228,
+      "sha256": "713ff129d44595211d279f2fd7f3bd52dfc8c9a8f25eda3cb14d6e9ca3c09b2b",
       "samplePeakDBFS": -18.001,
-      "rmsDBFS": -32.927
+      "rmsDBFS": -30.868
     },
     "s_hoof_snow_1": {
       "path": "game/art/fx/s_hoof_snow_1.wav",
       "hook": "hoof:snow_1",
       "origin": {
-        "kind": "elevenlabs-sfx",
-        "model": "eleven_text_to_sound_v3",
-        "sourceDate": "2026-12-22",
-        "promptInfluence": 0.55,
+        "kind": "cc0-foley",
+        "collection": "riding",
         "layers": [
           {
-            "file": "hoof_snow_1.audio",
-            "generationId": "703pkj91z91nyodIlcpB",
-            "sourceSHA256": "58ca80e09f53e6fe0dceb4c66468024e9805d0a0a47261ec045b1f6a9bfe6096",
-            "take": 1,
-            "prompt": "One firm front horse hoof landing on snow, compact crunch. Single quick contact, no second step. One short dry natural sound, immediate onset, isolated close recording, quiet tail. No speech, music or accompaniment.",
-            "requestedSeconds": 0.5,
-            "loop": false,
-            "start": 259,
-            "end": 2419,
+            "file": "gallop.wav",
+            "sourceSHA256": "1a4ef8f4ca1956e986237f470fb79cbef804642987c7f30cd0ffe9ff777c1037",
+            "start": 41504,
+            "end": 43648,
             "offset": 0,
-            "level": 1.0,
-            "attack": 32,
-            "release": 416
+            "level": 1,
+            "attack": 80,
+            "release": 512
           }
         ]
       },
       "preparation": {
         "peakCeilingDBFS": -18,
-        "highPassHz": 58
+        "highPassHz": 58,
+        "lowPassHz": 1250
       },
       "sampleRate": 16000,
       "channels": 1,
-      "duration": 0.161,
-      "bytes": 5196,
-      "sha256": "f95c9dd00e9341d95788aff094cca1a1b2d57a4b3cbd8f781eb5f628c603e04d",
+      "duration": 0.16,
+      "bytes": 5164,
+      "sha256": "f73cd20f36a4306e11b8a8ec98de4266b4b135ea85f3936dca1ac0a62ffe2074",
       "samplePeakDBFS": -18.001,
-      "rmsDBFS": -33.164
+      "rmsDBFS": -29.913
     },
     "s_hoof_snow_2": {
       "path": "game/art/fx/s_hoof_snow_2.wav",
       "hook": "hoof:snow_2",
       "origin": {
-        "kind": "elevenlabs-sfx",
-        "model": "eleven_text_to_sound_v3",
-        "sourceDate": "2026-12-22",
-        "promptInfluence": 0.55,
+        "kind": "cc0-foley",
+        "collection": "riding",
         "layers": [
           {
-            "file": "hoof_snow_2.audio",
-            "generationId": "LA4F3wBZYFfLJhqeJCei",
-            "sourceSHA256": "35228c81c299c045c98cb196a4935e8a237757c563fe133f48c2a31237d8e6ea",
-            "take": 1,
-            "prompt": "One lighter hind horse hoof landing on snow, compact crunch. Single quick contact, no second step. One short dry natural sound, immediate onset, isolated close recording, quiet tail. No speech, music or accompaniment.",
-            "requestedSeconds": 0.5,
-            "loop": false,
-            "start": 431,
-            "end": 2591,
+            "file": "gallop.wav",
+            "sourceSHA256": "1a4ef8f4ca1956e986237f470fb79cbef804642987c7f30cd0ffe9ff777c1037",
+            "start": 48848,
+            "end": 50720,
             "offset": 0,
-            "level": 1.0,
-            "attack": 32,
-            "release": 416
+            "level": 1,
+            "attack": 80,
+            "release": 512
           }
         ]
       },
       "preparation": {
         "peakCeilingDBFS": -18,
-        "highPassHz": 58
+        "highPassHz": 58,
+        "lowPassHz": 1250
       },
       "sampleRate": 16000,
       "channels": 1,
-      "duration": 0.161,
-      "bytes": 5196,
-      "sha256": "aa27da3ef3ca41a5ffcbbb195ad96e18097db0f5a8086a440a1a7a9a8c99a22e",
+      "duration": 0.143,
+      "bytes": 4620,
+      "sha256": "7ec1a25293ca98bada3f4f4c5b45f23afa5ce19614c56d23bde599eb94bc2a45",
       "samplePeakDBFS": -18.001,
-      "rmsDBFS": -32.217
+      "rmsDBFS": -30.074
     },
     "s_hoof_sand_1": {
       "path": "game/art/fx/s_hoof_sand_1.wav",
       "hook": "hoof:sand_1",
       "origin": {
-        "kind": "elevenlabs-sfx",
-        "model": "eleven_text_to_sound_v3",
-        "sourceDate": "2026-12-22",
-        "promptInfluence": 0.55,
+        "kind": "cc0-foley",
+        "collection": "riding",
         "layers": [
           {
-            "file": "hoof_sand_1.audio",
-            "generationId": "1vxYhnPb8fhbwIsffdyg",
-            "sourceSHA256": "b88373a03964d652b29612e1ea827c1401c0f41a109cb2a332f236ac4c15d2d4",
-            "take": 1,
-            "prompt": "One firm front horse hoof landing on beach sand, soft hollow thud with gritty scatter. Single quick contact, no second step. One short dry natural sound, immediate onset, isolated close recording, quiet tail. No speech, music or accompaniment.",
-            "requestedSeconds": 0.5,
-            "loop": false,
-            "start": 848,
-            "end": 3008,
+            "file": "gallop.wav",
+            "sourceSHA256": "1a4ef8f4ca1956e986237f470fb79cbef804642987c7f30cd0ffe9ff777c1037",
+            "start": 54208,
+            "end": 55952,
             "offset": 0,
-            "level": 1.0,
-            "attack": 32,
-            "release": 416
+            "level": 1,
+            "attack": 80,
+            "release": 512
           }
         ]
       },
       "preparation": {
         "peakCeilingDBFS": -18,
-        "highPassHz": 58
+        "highPassHz": 58,
+        "lowPassHz": 2100
       },
       "sampleRate": 16000,
       "channels": 1,
-      "duration": 0.161,
-      "bytes": 5196,
-      "sha256": "4232f43f53b9721e73384c27c52bfea749da0426383d0d9890fd31fe08e1f5bc",
+      "duration": 0.135,
+      "bytes": 4364,
+      "sha256": "b5f1a1193230dc95d12574fe3678aabf147629e0fc28b638c769ccbe758a81df",
       "samplePeakDBFS": -18.001,
-      "rmsDBFS": -32.981
+      "rmsDBFS": -33.847
     },
     "s_hoof_sand_2": {
       "path": "game/art/fx/s_hoof_sand_2.wav",
       "hook": "hoof:sand_2",
       "origin": {
-        "kind": "elevenlabs-sfx",
-        "model": "eleven_text_to_sound_v3",
-        "sourceDate": "2026-12-22",
-        "promptInfluence": 0.55,
+        "kind": "cc0-foley",
+        "collection": "riding",
         "layers": [
           {
-            "file": "hoof_sand_2.audio",
-            "generationId": "J0LtZdKorZrujeY0YFlf",
-            "sourceSHA256": "d055365697f495f394722aae4c3e34f1b56fe6b01ed058d5f6c1705e3d28c1f4",
-            "take": 1,
-            "prompt": "One lighter hind horse hoof landing on beach sand, soft hollow thud with gritty scatter. Single quick contact, no second step. One short dry natural sound, immediate onset, isolated close recording, quiet tail. No speech, music or accompaniment.",
-            "requestedSeconds": 0.5,
-            "loop": false,
-            "start": 1723,
-            "end": 3883,
+            "file": "gallop.wav",
+            "sourceSHA256": "1a4ef8f4ca1956e986237f470fb79cbef804642987c7f30cd0ffe9ff777c1037",
+            "start": 61520,
+            "end": 63360,
             "offset": 0,
-            "level": 1.0,
-            "attack": 32,
-            "release": 416
+            "level": 1,
+            "attack": 80,
+            "release": 512
           }
         ]
       },
       "preparation": {
         "peakCeilingDBFS": -18,
-        "highPassHz": 58
+        "highPassHz": 58,
+        "lowPassHz": 2100
       },
       "sampleRate": 16000,
       "channels": 1,
-      "duration": 0.161,
-      "bytes": 5196,
-      "sha256": "afc2c3108095bb51618cbaf85af15eb82c30f3f11e3c478933110b26a98a0556",
+      "duration": 0.141,
+      "bytes": 4556,
+      "sha256": "1af13607ce637c44ab0332c490861de200e36d7150aea81c274a8ca67186ccdf",
       "samplePeakDBFS": -18.001,
-      "rmsDBFS": -37.867
+      "rmsDBFS": -30.465
     },
     "s_far_0": {
       "path": "game/art/fx/s_far_0.wav",
@@ -11131,6 +11055,41 @@
       "sha256": "b59136dfaa3e7a24c6ac9bbd3e6f7c1e7dfa23866fdff8099f957fefae05cf2f",
       "samplePeakDBFS": -14.0,
       "rmsDBFS": -29.581
+    }
+  },
+  "foley": {
+    "license": "CC0-1.0",
+    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sourceDirectory": "work/audio-auditions-1226/foley",
+    "preparation": "Approved 22.05 kHz mono PCM16 audition WAVs. FFmpeg 7.1 decodes at each output rate before filtering and frame selection. Attack, release and offset are in output frames. Each cut ends with 26 ms of silence.",
+    "doors": {
+      "recordings": [
+        {
+          "author": "Ryding",
+          "title": "Wooden door open-close",
+          "url": "https://freesound.org/people/Ryding/sounds/125958/",
+          "preview": "https://cdn.freesound.org/previews/125/125958_981397-hq.mp3"
+        }
+      ],
+      "edits": "Wooden door opening at 0.86x and closing at 0.92x, emphasizing wood resonance and softening the latch. Shortened the gap between the two opening sounds and trimmed the approach to the close."
+    },
+    "riding": {
+      "recordings": [
+        {
+          "author": "Max_Headroom",
+          "title": "Horse Galloping.wav",
+          "url": "https://freesound.org/people/Max_Headroom/sounds/175356/",
+          "preview": "https://cdn.freesound.org/previews/175/175356_2861652-hq.mp3"
+        },
+        {
+          "author": "gbnelso",
+          "title": "HorseGallop1.wav",
+          "url": "https://freesound.org/people/gbnelso/sounds/684446/",
+          "preview": "https://cdn.freesound.org/previews/684/684446_12716775-hq.mp3"
+        }
+      ],
+      "edits": "Mixed real hard-ground gallop and dirt hoof sounds into ten strides. Isolated twelve different contacts with softer high frequencies on yielding surfaces. Passing riders use these same contacts with live distance and pan.",
+      "passReferenceSHA256": "18b4cf7d3de98c6dd2918288989b3e0f73e15a9333dddae063d476d18dcf216b"
     }
   }
 }
