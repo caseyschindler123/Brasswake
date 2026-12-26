@@ -22,7 +22,7 @@ function stage(pitch, mode = 'official', fighter = competition.exhibition(pitch.
   const context = {
     PilgrimageCompetition:competition, PilgrimageCompetitionGrounds:grounds,
     PilgrimageCompetitionFight:require('../../src/pilgrimage_competition_fight'),
-    ActorRig:require('../../src/actor_rig'), K:3,T:16,TALLY_ADULT_SCALE:.85,
+    ActorRig:require('../../src/actor_rig'), K:3,T:16,TALLY_ADULT_SCALE:.85,vw:178,
     world,map:world,P:{fx:pitch.gate[0],fy:pitch.gate[1]},clearSight:()=>true,
     host:{calendar:()=>({...calendar.normalize(),elapsedMs:calendar.phaseStart(1,'day')})},tacticalClock:5000,performance,
     mk:(width,height)=>({width,height,getContext:()=>paint}),
@@ -73,6 +73,11 @@ test('stadium signals move outside the cached stands and present each committed 
     const screenX=([x,y])=>16*(x-y);
     const offset=screenX(pitch.starts[0])-start.positions[0][0];
     assert.ok(offset>38 && offset<55, 'The first flag must fit beside the fighter on a phone');
+    context.vw=388;
+    const desktop=frame(800);
+    const [x,y]=pitch.starts[0];
+    const depth=8*(x+y+1)-desktop.positions[0][1];
+    assert.ok(depth>0 && depth<=60,'Move the flags below the desktop status and navigation panels');
     assert.deepEqual(frame(3600).images,[]);
     finish({outcome:'win',kind:pitch.region===8?'title':'mark'});
     context.updatePilgrimageWatch(0);

@@ -190,10 +190,10 @@
 
     // The paired standards turn on their footings. Follow the fly edge with
     // a travelling ripple, leaving the stitched hoist attached to the shaft.
-    function standard(g, x, y, side, angle, t, cloth, fold, furl) {
+    function standard(g, x, y, side, angle, t, cloth, fold, furl, scale) {
       g.save();
       g.translate(x, y);
-      g.scale(side, 1);
+      g.scale(side*scale, scale);
       g.rotate(angle);
       g.lineCap = 'round';
       g.beginPath();
@@ -230,10 +230,11 @@
       const awarded = result?.outcome === 'win' && (result.kind === 'mark' || result.kind === 'title');
       // The player already has control on frame one. Stand beyond the
       // fighting boundary, then stage the call beside the real exit tile.
-      // The isometric camera projects x-y horizontally. Keep the caller
-      // 2.8 projected tiles left of the player's start even on wide fields.
+      // The isometric camera projects x-y horizontally. Move down the rail
+      // on wider screens to stay below the HUD. Reserve room for both flags.
       const rail = pitch.bounds.left-.45, [sx,sy] = pitch.starts[0];
-      const [x,y] = result ? project(...pitch.gate, 0) : project(rail,sy-(sx-rail)+2.8,0);
+      const offset = Math.min(sx-rail, Math.max(0, (vw/2-44)/T));
+      const [x,y] = result ? project(...pitch.gate, 0) : project(rail,sy-(sx-rail)+offset,0);
       // Place the party on the side opposite the physical meeting board.
       const side = pitch.direction?.[0] === 1 ? -1 : 1;
       const u = result ? x-42*side : x, v = result ? y+5 : y;
@@ -243,7 +244,8 @@
         !result || result.outcome === 'win' ? .82-.66*raise+.79*lower : .18+.92*ease(t/.85);
       g.save();
       g.globalAlpha *= ease((pilgrimageSignalMs/1000-t)/.65);
-      for (const s of [-1,1]) standard(g,u+s*8,v,s,angle,t,cloth,fold,awarded && ease((t-.72)/.45));
+      const scale = !result && pitch.region === 8 ? .66 : 1;
+      for (const s of [-1,1]) standard(g,u+s*8,v,s,angle,t,cloth,fold,awarded && ease((t-.72)/.45),scale);
       const step = Math.min(1, t/.68);
       const toward = result ? side : 1;
       figure(g,cue.caller,u-17*(1-step)*toward,v+1,step<1 ? 4+2*toward : (8-toward)%8,
@@ -257,7 +259,7 @@
         const book = img('i/tome.webp',false,false), wax = img('ui/seal.webp',false,false);
         if (book.ok && wax.ok) {
           const present = ease((t-1.6)/.9);
-          g.translate(u + side*(19+12*present),v-12-7*raise+8*present);
+          g.translate(u + side*(19+12*present),v-17-18*raise+6*present);
           g.rotate(side*(-.33 + .46*present));
           g.drawImage(book.im,-8,-9,16,18);
           if (t > .55) {
