@@ -12,9 +12,9 @@ test('the last creature drop keeps the sparkle without ringing the currency cue'
   const events = [], slashes = [], emptied = [];
   const FX = new Function('map','emit','slashes', scene.slice(scene.indexOf('const FX = {'),scene.indexOf('    lesson(actors='))+
     '}; return FX;')({}, name=>events.push(name), slashes);
-  const finish = new Function('Scene','LB','gid','save','renderHud','closeSheet','lootDraw',
+  const finish = new Function('MenuActivityLoot','Scene','LB','gid','save','renderHud','closeSheet','lootDraw',
     game.slice(game.indexOf('function lootDone()'),game.indexOf('function tapSatchel('))+'lootDone();');
-  const collect = (satchel,taken) => finish({FX,emptied:e=>emptied.push(e)},{
+  const collect = (satchel,taken) => finish(require('../../src/menu_activity_loot'),{FX,emptied:e=>emptied.push(e)},{
     e:{x:3,y:7},satchel,L:[{taken:true},{taken}]
   },()=>null,()=>{},()=>{},()=>{},()=>{});
   collect({},false);
