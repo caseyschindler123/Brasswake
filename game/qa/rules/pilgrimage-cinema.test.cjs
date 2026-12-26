@@ -11,6 +11,9 @@ test('the room holds still before the small gesture and only the arriving wave b
   assert.equal(sample(6000).grey,1);
   assert.equal(sample(3999).sql,0);
   assert.ok(sample(8000).sql>0&&sample(8000).sql<1);
+  assert.equal(sample(7500).camera,1);
+  assert.equal(sample(9000).camera,0,'return to the wide shot before Odalys speaks');
+  assert.equal(sample(9900).camera,0);
   const held=sample(12000);
   assert.deepEqual(sample(12999),held);
   assert.equal(held.sql,1);

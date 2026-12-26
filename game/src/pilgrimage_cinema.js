@@ -55,7 +55,7 @@ const PilgrimageCinema=(()=>{
       grey:ramp(2000,3960)*(1-ramp(15400,19200)),
       sql:ramp(4000,11400),power:ramp(3250,6200)*(1-ramp(13200,13600)),
       release:ramp(13150,impact),burst,dummy:burst>=0?'wreck':'whole',
-      camera:ramp(2000,6640)*(1-ramp(9000,11200)),
+      camera:ramp(2000,6640)*(1-ramp(7500,9000)),
       recoil:ramp(14000,14500),settle:ramp(16000,20000)};
   }
 
@@ -298,9 +298,9 @@ const PilgrimageCinema=(()=>{
     // inscription is forming, then pull out to show both witnesses.
     const tall=ease(.8,1.48,h/w),short=h/w<.92;
     const frame=ease(.6,1.27,h/w);
-    const zoom=1+(.08+.37*frame)*camera+.22*settle-.081*shake+tall*(.125+.14*camera-.115*settle);
+    const zoom=1+(.08+.37*frame)*camera+.22*settle-.081*shake+tall*(.125+.14*camera-.19*settle);
     const scale=zoom*Math.min(w/362,h/224,2.75);
-    const centerX=192-25*camera-28*settle+shake*9*Math.cos(burst/23)-7*tall*(1-camera);
+    const centerX=192-25*camera-(28-22*tall)*settle+shake*9*Math.cos(burst/23)-7*tall*(1-camera);
     const centerY=133-19*camera+13*settle+shake*6*Math.sin(burst/18)-17*tall*camera-(short?20:31)*f.power;
     g.save();
     g.fillStyle='#170f0c';g.fillRect(0,0,w,h);
