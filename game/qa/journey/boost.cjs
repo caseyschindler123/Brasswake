@@ -65,7 +65,7 @@ async function boostAvailability(ctx){
   const ready=await page.evaluate(({id,life})=>{
     const rat=Scene.debug().world.ents.find(e=>e.id===id&&e.lifeKey===life);
     if(!rat||rat.npcHunter||rat.dead||!rat.busy)return false;
-    Scene.free(rat);
+    rat.busy=0;
     return !rat.busy&&__bw.Combat.snapshot().target.id===id;
   },selected);
   assert.ok(ready,'The selected ordinary rat must be free before testing Boost.');
