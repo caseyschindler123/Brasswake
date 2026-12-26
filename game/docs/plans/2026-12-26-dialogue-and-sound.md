@@ -15,6 +15,16 @@ Approved for one release on 26 December 2026. Complex because a saved conversati
 
 The [first review](https://github.com/caseyschindler123/Brasswake/actions/runs/51976432261) stopped publication. Phone Chromium stayed on the coast after a tap on the second scripted answer. A local reproduction recorded separate taps on two different passages at the same coordinates. Chromium counted the second click as two and the reader discarded it. Both readers now check the current passage instead of the click count. Keep the separate protection against selecting a choice. The regression test failed before the repair. Preserve the original journey, timeout, failure screenshot and logs.
 
+## Reload repair
+
+The [combined delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/51983752790) served the approved changes together. In the hosted phone Chromium check, the character reached Tallyport with 55 gold and a reload brought up the recovery screen. The save itself remained readable in a local reproduction. The departing page saved twice. The new page could receive a notice of the earlier revision after reading the later one.
+
+This repair is complex because weakening the conflict check could allow another tab to overwrite progress. Keep the ownership check, update backup, export and all save formats unchanged.
+
+- [ ] In a disposable world capture the actual departure writes. Deliver the notices after roster startup and prove the previous game locks entry.
+- [ ] Avoid the duplicate hidden-page write after a successful page departure. Preserve ordinary background saves and the ability to retry a failed write. Check the active character, delayed conflicts and offline restart.
+- [ ] Review the exact fix and verify the served package and all hosted profiles. Keep the original failure and its cause on record.
+
 ## Status
 
 The three branches are integrated from `0733e916`. Awaiting exact release verification. Local checks used disposable accounts. The campaign audit covered 474 saved positions in 37 scripts. The original build showed an unwanted single-answer button and played the coin flourish. It sent no shoreline levels. The corrected controls, gold settlement and coastal mix passed on the combined build. All 231 developer checks passed. The audio inventory is 5,167,938 bytes across 294 effects. The installed game checks cover both doors, all twelve hoof contacts and all three water loops.

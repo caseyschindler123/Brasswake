@@ -22770,8 +22770,11 @@
   });
   document.addEventListener('visibilitychange', () => {
     calendarResetTick();
-    if(document.hidden)storeDeparture();
-    else{calendarCheckOwnership();if(!SB)guidePresentation=null;fitPanel();}
+    if(document.hidden){
+      // pagehide can run first. A second revision here can reach the new
+      // roster as two competing storage events from this same departure.
+      if(!calendarSuspended || deviceSave.ok!==true)storeDeparture();
+    }else{calendarCheckOwnership();if(!SB)guidePresentation=null;fitPanel();}
   });
   function startupSnapshot(device, hot) {
     if (!device || hot?.deviceSnapshot!==deviceSnapshot || staleDevice()) return null;
