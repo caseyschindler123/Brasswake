@@ -21,12 +21,12 @@ The [combined delivery](https://github.com/caseyschindler123/Brasswake/actions/r
 
 This repair is complex because weakening the conflict check could allow another tab to overwrite progress. Keep the ownership check, update backup, export and all save formats unchanged.
 
-- [ ] In a disposable world capture the actual departure writes. Deliver the notices after roster startup and prove the previous game locks entry.
+- [x] In a disposable world capture the actual departure writes. Deliver the notices after roster startup and prove the previous game locks entry.
 - [ ] Avoid the duplicate hidden-page write after a successful page departure. Preserve ordinary background saves and the ability to retry a failed write. Check the active character, delayed conflicts and offline restart.
 - [ ] Review the exact fix and verify the served package and all hosted profiles. Keep the original failure and its cause on record.
 
 ## Status
 
-The three branches are integrated from `0733e916`. Awaiting exact release verification. Local checks used disposable accounts. The campaign audit covered 474 saved positions in 37 scripts. The original build showed an unwanted single-answer button and played the coin flourish. It sent no shoreline levels. The corrected controls, gold settlement and coastal mix passed on the combined build. All 231 developer checks passed. The audio inventory is 5,167,938 bytes across 294 effects. The installed game checks cover both doors, all twelve hoof contacts and all three water loops.
+The three branches shipped together in `0874b0d1`. The hosted check found a reload issue after the crossing. The repair needs its own verification. Local checks used disposable accounts. The campaign audit covered 474 saved positions in 37 scripts. The original build showed an unwanted single-answer button and played the coin flourish. It sent no shoreline levels. The corrected controls, gold settlement and coastal mix passed on the combined build. All 232 developer checks passed after the tap repair. The audio inventory is 5,167,938 bytes across 294 effects. The installed game checks cover both doors, all twelve hoof contacts and all three water loops.
 
 Inspected the 390 × 720 crossing and privacy prompts and the 1280 × 800 keyboard path. Local Windows WebKit reported no audio context. Chromium exercised playback nodes and shutdown. These are emulated devices. The independent playthrough and the separate retention work are outside this release.
