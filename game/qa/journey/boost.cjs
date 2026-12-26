@@ -19,6 +19,8 @@ async function boostAvailability(ctx){
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
   await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
+  await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
   await scene(page);
   const life=await page.evaluate(()=>{
     const {S,makeItem,Combat}=__bw;
