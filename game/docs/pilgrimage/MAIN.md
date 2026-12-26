@@ -344,13 +344,13 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 *Choose whether teachers may use your name.*
 
-**You** “You can tell them who I am.”
+**You** “You can use my name.”
 
 **Odalys Brine** “All right. I’ll send them what I remember of the query and a copy of the passage Hesper found.”
 
 *Or*
 
-**You** “Please leave my name out of it.”
+**You** “Please leave it out.”
 
 **Odalys Brine** “Of course. I’ll ask about the query and the passage. Your name stays between us.”
 

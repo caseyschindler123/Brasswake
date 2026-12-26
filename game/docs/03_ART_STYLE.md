@@ -247,11 +247,13 @@ Recursive discovery prefers current `kit/out` over archived/test copies, exclude
 
 ## Music and sound effects
 
-**[Wildlife, monster and riding sounds](plans/2026-12-22-wildlife-audio.md).** The expanded catalog includes 220 new individually generated ElevenLabs Sound Effects v3 recordings. Give recognizable calls to wildlife, separate enemy attack sounds from the 26 shared injury and defeat families, and use sparse, quiet ambient calls. Resolve dungeon species and art before generic loot templates. Keep horse contacts brief and quieter on grass than paving. No changes to horse art, frame timing, movement or combat rules. The original eight creature sounds remain available for actors without a matching identity.
+**[Wildlife, monster and riding sounds](plans/2026-12-22-wildlife-audio.md).** Use the species recordings for calls and reactions. Use recorded horse contacts for both the player and nearby riders. Give recognizable calls to wildlife, separate enemy attack sounds from the 26 shared injury and defeat families, and use sparse, quiet ambient calls. Resolve dungeon species and art before generic loot templates. Keep horse contacts brief and quieter on grass than paving. No changes to horse art, frame timing, movement or combat rules. The original eight creature sounds remain available for actors without a matching identity.
 
 **[Seasonal Suno score](plans/2026-12-22-suno-score.md).** One instrumental take per piece. Ask for sparse acoustic string playing with natural rests and a small dynamic range. Keep dungeons especially quiet. Avoid vocals, drums and dramatic builds. The 56 entries cover 24 town arrivals, 16 seasonal wilderness tracks, eight dungeons, three venues, title, Examiner, a reserved combat track and two cues. Each location edit fades into silence. The playback gain is 0.62 before the device volume. See the [audio tools](../../arttools/music/README.md) for reproducible preparation and the [arrival policy](02_GAMEPLAY.md).
 
-**[ElevenLabs sound effects](plans/2026-12-22-elevenlabs-sound.md).** The release replaces the effect library with Sound Effects v3 recordings. Each surface keeps four individual contacts and the existing playback gains. Casts combine a rod swish, quiet line and small splash into one sample. Catch and empty-line feedback play after settlement. The timed fishing inputs stay silent. The three fishing samples warm alongside the other common sounds. Music, mute behavior, load limits and saved preferences stay the same. The effect catalog records the selected sources, generation IDs, prompts, frame ranges and levels. Use `prepare_elevenlabs.py` to reproduce the WAVs from the private originals.
+**[ElevenLabs sound effects](plans/2026-12-22-elevenlabs-sound.md).** The generated effects include four footstep samples per surface. Casts combine a rod swish, quiet line and small splash into one sample. Catch and empty-line feedback play after settlement. The timed fishing inputs stay silent. The three fishing samples warm alongside the other common sounds. Music, mute behavior, load limits and saved preferences stay the same. The effect catalog records generation IDs and prompts for generated sounds, with frame ranges and levels.
+
+**[Recorded effects](../../arttools/music/README.md).** Use the approved CC0 recordings for wooden doors, hoof contacts, streams, rivers and surf. Keep a horse’s surface and stride audible. Use stereo position and distance for passing riders. Keep loop seams quiet, preserve the field sound during playback and fade it with distance. Check the 5 MiB limit across all effects and keep the listening sources outside the game.
 
 ### Historical music and effects
 
@@ -367,6 +369,8 @@ Use the three leather covers in `art/profession-books/` as the actual guide cont
 The [source receipt](../../arttools/creature_sketches.json) identifies 18 built-in ImageGen sheets and crops for 226 individual studies. To rebuild, place sharp 0.34.5 on NODE_PATH and run `node arttools/creature_sketches.cjs <original-folder>` from the repository root. The original PNGs remain in the local generated image archive. [The packer](../../arttools/creature_sketches.cjs) checks their hashes and the journal roster before writing 432 px WebP files. Review the assembled studies at discovery and page sizes. Preserve the palette of each animal, including the two horse breeds.
 
 ## Decision log
+
+- 2026-12-26. [Recorded outdoor sounds](plans/2026-12-26-dialogue-and-sound.md). Use the approved real recordings for water, doors and mounts. Keep the licensed sources and loop cuts reproducible.
 
 - 2026-12-26. The [stadium signals](plans/2026-12-26-stadium-signals.md) reuse the fitted town cast and painted book and seal. Show the award only after the result saves.
 - 2026-12-26 · Frame story actions with the current painted cast. Preserve the world position, equipment and profile when a close view ends.
