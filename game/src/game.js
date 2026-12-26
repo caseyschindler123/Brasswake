@@ -3827,6 +3827,18 @@
       kbDraw(); kbFocus(); return;
     }
     el.innerHTML = head('Result') + `<div class="q-body">${Q.result}${resultExplanation(Q)}</div><footer class="q-foot">${Q.nextId ? `<button class="btn big" data-a="qnext">Next exercise</button>` : ''}<button class="btn solid big" data-a="qleave">Continue</button></footer>`;
+    if (Q.kind==='town-quest') {
+      const scene=el.querySelector('.town-work-scene');
+      if(scene) {
+        const still=Q.townSceneShown || SeasonalEnvironment.preference('reducedEffects') ||
+          matchMedia('(prefers-reduced-motion: reduce)').matches;
+        Q.townSceneShown=true;
+        TownWorkScene.play(scene,Q.path.id,Q.townWorked,app(),Q.speaker,still).catch(error=>{
+          scene.remove();
+          console.warn('Town work illustration unavailable',error);
+        });
+      }
+    }
   }
   function introTableHTML(mode) {
     const pick = (kind,value) => mode===kind
@@ -8755,10 +8767,11 @@
     const reply=PilgrimageCampaignTowns.jobCopy(quest.r,success?'succeeded':'failed',path.id,true)?.line?.text;
     const replies=reply?[reply]:original;
     Q.sqlReviewSettled=success;
+    Q.townWorked=success;
     settleNativeSqlMotion(result);
     Q.result='<p class="rollline"><b class="g-'+result.grade+'">'+GRADE_N[result.grade]+'</b> query · '+chance+'% chance</p>'+
       '<h2 class="'+(success?'good':'bad')+'">'+(success?'Work done':'Try again')+'</h2>'+
-      '<p>'+esc(narration)+'</p>'+
+      TownWorkScene.markup+'<p>'+esc(narration)+'</p>'+
       conversationMarkup(Q.speaker,{body:replies.map(line=>conversationPassage(line)).join('')})+
       '<p>'+(success?'Report back to '+esc(FOLK[quest.r-1][quest.giver][0])+'.':'Speak to '+esc(FOLK[quest.r-1][quest.worker][0])+' to retry or choose the other route.')+'</p>'+
       gainsHTML(skillGain?[skillGain]:[])+(result.ok?'':'<p>'+esc(result.msg||'Revise the query and try again.')+'</p>');

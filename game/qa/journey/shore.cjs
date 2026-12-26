@@ -257,7 +257,7 @@ async function townWork(ctx) {
     await page.reload({waitUntil:'domcontentloaded'});
     await play();
   };
-  const perform = async (label,sql,roll,outcome) => {
+  const perform = async (label,sql,roll,outcome,path,result) => {
     await talk(1);
     await use(job);
     await reply(label);
@@ -276,8 +276,10 @@ async function townWork(ctx) {
     } finally {
       await page.evaluate(()=>window.restoreShoreRoll());
     }
+    await require('./town-work-scene.cjs')(ctx,path,result);
     await use(button('Continue'));
     await page.locator('#enc').waitFor({state:'hidden'});
+    assert.equal(await page.locator('.town-work-scene').count(),0);
   };
 
   await talk(2);
@@ -285,9 +287,14 @@ async function townWork(ctx) {
   await reply('Offer to help');
   await reply('Finish conversation');
   assert.deepEqual(await state(),[{phase:'accepted'},140,0,115]);
-  await perform('Bolt on another cleat','SELECT 1',.99,/Try again/);
+  await perform('Bolt on another cleat','SELECT 1',.99,/Try again/,'brace','retry');
   assert.deepEqual(await state(),[{phase:'accepted',retried:true},140,0,115]);
-  await perform('Tie the dock to the shore','SELECT sample FROM examples ORDER BY sequence',.02,/Work done/);
+  // A correct SQL answer can still lose the skill roll.
+  const query='SELECT sample FROM examples ORDER BY sequence';
+  await perform('Bolt on another cleat',query,.99,/Try again/,'brace','retry');
+  assert.deepEqual(await state(),[{phase:'accepted',retried:true},140,0,115]);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await perform('Tie the dock to the shore',query,.02,/Work done/,'line','done');
   const worked=[{phase:'worked',path:'line'},140,1,115];
   assert.deepEqual(await state(),worked);
   await checkpoint(ctx,'shore-work-done');
