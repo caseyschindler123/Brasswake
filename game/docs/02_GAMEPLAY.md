@@ -20,6 +20,8 @@ On a 390-pixel phone, all four practice columns fit across the screen. **Scroll 
 
 A copied noticeboard entry and a firsthand account have separate text in Unusual Findings. Both remain readable after a reload, with their recorded authors and sources.
 
+**Planned · Field observations.** A brief close-up shows a new observation as it is recorded. Copies show the marks on the copy. A firsthand observation shows its own subject. The close-up leaves the controls available and disappears on its own. Reduced effects and the device’s reduced motion setting show the finished image. Revisiting a saved page keeps the usual journal view.
+
 ## Seasons and livelihoods
 
 **[Fishing in shallow water](plans/2026-12-22-movement-water.md).** Walk into the shallows on foot and stop with the water around your knees. Equip a rod and aim at a fishing spot within the usual shore range. You can set the hook and reel in from there. Once you start swimming, return to shallow water or the bank to cast again.
@@ -707,6 +709,7 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 - 2026-12-26. The planned SQL revision describes physical actions in conversations and keeps the working examples in the lessons. The queries, grading and rewards stay the same.
 - 2026-12-26 (planned). Explain why SQL Boost is unavailable and point to the next step. Keep the existing mastery thresholds and action settlement. [SQL Boost guidance](plans/2026-12-26-sql-boost-usability.md)
+- 2026-12-26 · Planned field observations show the action after a successful save. They add no objective or reward. [Presentation and checks](plans/2026-12-26-field-observations.md)
 
 - 2026-12-25. Explain each menu once during the crossing. Closing Map, Bag, Character or Ledger at Tamsin’s request now completes that step without another tap.
 
