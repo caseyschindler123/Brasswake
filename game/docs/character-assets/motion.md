@@ -1,5 +1,9 @@
 # motion records
 
+## Pilgrimage performance · planned December 26, 2026
+
+Use the existing W34 cast, distance gait, 12 strike slots and painted fall and recovery. The stage uses the same 72-unit source height, per-frame origin and eight bearings as the field. Suppress carried weapons for bare-hand contact without changing the equipped item. Keep Tamsin’s registered shoulder coil. No new painting, skeleton or changed fit. Check contact, retreat, fall and return at both screen sizes. Record revision and evidence in the [performance plan](../plans/2026-12-26-pilgrimage-staging.md).
+
 [Walk, run and one-hand slash · equipped field measurements](measurements/equipped-field-poses.md)
 
 [Register and conventions](README.md)
