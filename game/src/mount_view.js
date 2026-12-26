@@ -49,8 +49,12 @@ const MountView = (() => {
     if (!(distance > 0) || !Number.isFinite(distance)) return 0;
     const from = actor.mountCycle || 0;
     const to = from + distance / (running ? art.stride.gallop : art.stride.walk);
-    const strikes = running ? art.strikes.gallop : art.strikes.walk;
     actor.mountCycle = to % 1;
+    return contacts(from, to, running);
+  }
+
+  function contacts(from, to, running) {
+    const strikes = running ? art.strikes.gallop : art.strikes.walk;
     return strikes.reduce((sum, beat) => sum + Math.floor(to - beat) - Math.floor(from - beat), 0);
   }
 
@@ -216,6 +220,6 @@ const MountView = (() => {
     return canvas;
   }
 
-  return { preload, advance, pose, standing, unridden, horse:unridden, frame };
+  return { preload, advance, contacts, pose, standing, unridden, horse:unridden, frame };
 })();
 if (typeof module !== 'undefined') module.exports = MountView;

@@ -192,6 +192,81 @@ test('the first lessons distinguish a missing table from a missing column', () =
   }
 });
 
+test('only marked dialogue can advance by reading across the shared conversation panels',()=>{
+  const dialogue=require('../../src/menu_dialogue');
+  const pages=dialogue.create({bind:(_,pages)=>pages,services:()=>[]});
+  const options=[{t:'I’ve never seen it before in my life.',a:'cargostep',scripted:true}];
+  const base={paced:true,read:true,passages:['Have you used it before?'],passage:0,turnId:'visit:1'};
+  const live={...base,replies:dialogue.replies(options)};
+  for (const page of pages) {
+    const actions=view=>view.dock?.actions || view.actions;
+    const project=state=>actions(page.project(state,{}));
+    const [next]=project({...live,passages:['First','Second']});
+    assert.equal(next.id,'continue');
+    assert.equal(next.accessibleLabel,'Next passage');
+    assert.equal(next.nextPassage,true);
+    const [reply]=project(live);
+    assert.equal(reply.nextPassage,true);
+    assert.equal(reply.targetId,live.replies[0].id);
+    assert.equal(dialogue.scripted(live).label,options[0].t);
+    assert.equal(dialogue.scripted({...live,read:false}),null);
+    for (const action of ['roadtopic','reidfarewell','eraccept','townwork','firstattack','odx','gskip']) {
+      const decision={...base,replies:dialogue.replies([{t:'Choose',a:action}])};
+      assert.equal(dialogue.scripted(decision),null);
+      assert.equal(project(decision)[0].nextPassage,undefined);
+      assert.equal(dialogue.scripted({...live,replies:live.replies.concat(decision.replies)}),null);
+    }
+  }
+});
+
+test('a fresh passage accepts the next tap even when the browser continues the click count',()=>{
+  const dialogue=require('../../src/menu_dialogue');
+  const calls=[],events={};
+  const body={ownerDocument:{defaultView:{}},classList:{add(){},remove(){}},
+    isConnected:true,scrollHeight:80,clientHeight:80,
+    setAttribute(){},removeAttribute(){},addEventListener(name,fn){events[name]=fn;},
+    removeEventListener(name){delete events[name];}};
+  for(const turn of [1,2,3]){
+    const reader=dialogue.speechWorkspace({line:'Line '+turn,read:true,turn,
+      command:(name,id)=>calls.push([name,id])});
+    reader.mount(body);
+    events.click({type:'click',detail:turn});
+    reader.suspend();
+    events.click({type:'click',detail:turn+1});
+    reader.dispose();
+  }
+  assert.deepEqual(calls,[['speechBody',1],['speechBody',2],['speechBody',3]]);
+});
+
+test('a repeated tap in the reading position cannot select a newly opened decision',()=>{
+  const dialogue=require('../../src/menu_dialogue');
+  const body={scrollTop:0,clientHeight:110,scrollHeight:180};
+  assert.equal(dialogue.scrollPassage(body),true);
+  assert.ok(body.scrollTop>0);
+  assert.equal(dialogue.scrollPassage(body),false);
+  const events={};
+  dialogue.protectChoices({addEventListener:(name,run)=>events[name]=run});
+  const button=reading=>({
+    closest(selector) { return selector==='button' || selector.startsWith('.conversation-panel') ||
+      selector.endsWith('button,.menu-dialogue-speech') || reading ? this : null; },
+    matches:selector=>selector==='button'
+  });
+  function tap(reading,x,touch=false,detail=1) {
+    const target=button(reading);
+    let blocked=false;
+    const event={target,clientX:x,clientY:460,detail:touch?0:detail,preventDefault(){},stopImmediatePropagation(){blocked=true;}};
+    events.pointerdown(event);
+    events.click(event);
+    return blocked;
+  }
+  for (const touch of [false,true]) {
+    assert.equal(tap(true,170,touch),false);
+    assert.equal(tap(false,170,touch),true);
+    assert.equal(tap(false,170,touch,2),true);
+    assert.equal(tap(false,80,touch),false);
+  }
+});
+
 function savedTurn(scene, cursor, data={}, context={}) {
   const ctx={characterId:'reader',worldId:0,name:'Mira',origin:'Sunspire',startingClass:'warrior',
     isMain:true,region:1,place:'ship',...context};
@@ -204,12 +279,13 @@ function savedTurn(scene, cursor, data={}, context={}) {
   return {show,answer,state,ctx,shared,input};
 }
 
-test('a spoken reply replaces Continue once on every class route and survives an old save',()=>{
+test('scripted speech appears as reading once on every class route and survives an old save',()=>{
   for(const startingClass of ['warrior','mage','thief','crafter']){
     const turn=savedTurn('M-01','line:44',{}, {startingClass});
-    const [reply]=turn.show().responses;
+    const reply=turn.show().reading;
+    assert.equal(turn.show().responses,undefined);
     assert.match(turn.show().text,/last thing you remember/);
-    assert.equal(reply.label,copy.main[46+['warrior','mage','thief','crafter'].indexOf(startingClass)][0][1]);
+    assert.equal(reply.text,copy.main[46+['warrior','mage','thief','crafter'].indexOf(startingClass)][0][1]);
     assert.equal(turn.answer('line:53').ok,false);
     const moved=turn.answer(reply.id);
     assert.equal(moved.personal.revision,turn.state.revision+1);
@@ -217,20 +293,39 @@ test('a spoken reply replaces Continue once on every class route and survives an
     assert.equal(turn.answer(reply.id,moved.personal).ok,false);
     const old=savedTurn('M-01',reply.id,{}, {startingClass});
     assert.equal(old.show().speaking,true);
-    assert.equal(old.show().responses[0].label,reply.label);
+    assert.equal(old.show().reading.text,reply.text);
     assert.equal(old.show(old.answer(reply.id).personal).cursor,'line:51');
   }
   assert.equal(savedTurn('M-01','line:33').show().responses,undefined);
   const table=savedTurn('M-04','line:deck-16',{completed:{'M-03':true}});
-  const [number]=table.show().responses;
-  assert.equal(number.label,'101.');
+  const number=table.show().reading;
+  assert.equal(number.text,'101.');
   assert.equal(table.show().reference.orders.rows[0][0],101);
   assert.match(table.show(table.answer(number.id).personal).sql,/SELECT order_id/);
+});
+
+test('after the query, questions and answers stay together without skipping an old position',()=>{
+  const turn=cursor=>savedTurn('M-04',cursor,{completed:{'M-03':true},deckPassed:true});
+  for (const [question,answer,next] of [[123,125,127],[127,128,129],[129,130,131],[131,132,135]]) {
+    const pair=turn('line:'+question);
+    const beat=pair.show();
+    assert.equal(beat.responses,undefined);
+    assert.equal(beat.reading.text,copy.main[question][0][1]);
+    assert.deepEqual(beat.reading.answer,{speaker:'Tamsin',text:copy.main[answer][0][1]});
+    const moved=pair.answer(beat.reading.id);
+    assert.equal(moved.personal.revision,1);
+    assert.equal(pair.show(moved.personal).cursor,(next===135?'action:':'line:')+next);
+    const old=turn('line:'+answer).show();
+    assert.equal(old.text,copy.main[answer][0][1]);
+    assert.equal(old.reading,undefined);
+  }
 });
 
 test('questions show their real options immediately and only commit the selected response',()=>{
   const ask=savedTurn('M-07','line:277',{completed:{'M-06':true}},{place:'practice'});
   assert.deepEqual(ask.show().responses.map(o=>o.id),['named','sealed']);
+  assert.equal(ask.show().reading,undefined);
+  assert.deepEqual(ask.show().responses.map(o=>o.label),['You can use my name.','Please leave it out.']);
   assert.equal(ask.answer('accept').ok,false);
   for(const choice of ['named','sealed']){
     const res=ask.answer(choice);
@@ -238,20 +333,33 @@ test('questions show their real options immediately and only commit the selected
     assert.equal(res.personal.revision,1);
     assert.equal(res.personal.scenes['M-07'].answers['choice:privacy'],choice);
     assert.equal(ask.show(res.personal).cursor,'line:reply-privacy-'+choice);
-    assert.match(ask.show(res.personal).responses[0].label,/teach me/);
+    assert.match(ask.show(res.personal).reading.text,/teach me/);
   }
   assert.equal(ask.state.privacy,'');
   const offer=savedTurn('M-07','line:306',{completed:{'M-06':true}},{place:'practice'});
   assert.deepEqual(offer.show().responses.map(o=>o.id),['accept','defer']);
+  for (const cursor of ['line:305','line:306','choice:invitation']) {
+    const turn=savedTurn('M-07',cursor,{completed:{'M-06':true}},{place:'practice'});
+    assert.match(turn.show().text,/Would you like to try it/);
+    assert.equal(turn.show().aside.text,copy.main[306][0][1]);
+    assert.deepEqual(turn.show().responses,offer.show().responses);
+    assert.equal(turn.show().reading,undefined);
+    const res=turn.answer('defer');
+    assert.equal(res.personal.revision,1);
+    assert.equal(turn.show(res.personal).cursor,'line:reply-invitation-defer');
+  }
   assert.ok(offer.answer('accept').personal.accepted);
   const deferred=offer.answer('defer').personal;
   assert.ok(deferred.heardOffer && !deferred.accepted);
   assert.equal(offer.show(deferred).cursor,'line:reply-invitation-defer');
   const side=savedTurn('M-07','choice:privacy',{completed:{'M-06':true}},{place:'practice'});
   assert.deepEqual(side.show().responses,ask.show().responses);
+  assert.equal(side.show().text,ask.show().text);
+  assert.equal(side.show().speaker,ask.show().speaker);
+  assert.equal(side.show().reading,undefined);
   const joined=savedTurn('M-06','line:190',{incident:'shown'},{place:'practice'});
-  const [reply]=joined.show().responses;
-  assert.equal(reply.label,'I don’t think so.\nDid I do that to the dummy?');
+  const reply=joined.show().reading;
+  assert.equal(reply.text,'I don’t think so.\nDid I do that to the dummy?');
   assert.equal(joined.show(joined.answer(reply.id).personal).cursor,'line:194');
   const prompt=savedTurn('M-06','line:211',{incident:'shown'},{place:'practice'});
   assert.equal(prompt.show().responses.length,3);
@@ -294,7 +402,7 @@ test('inspection, disclosure, deferral, confirmation and back are still separate
   assert.equal(action.show().responses,undefined);
   assert.equal(action.answer('line:1006').ok,false);
   const reply=savedTurn('M-23','line:1006',{branch:'B'},{place:'berth'});
-  assert.match(reply.show().responses[0].label,/^Mira\.\nTake my name/);
+  assert.match(reply.show().reading.text,/^Mira\.\nTake my name/);
 });
 
 test('Tamsin and Odalys teach the same magic on the crossing, ashore and in older conversations', () => {
@@ -320,7 +428,7 @@ test('Tamsin and Odalys teach the same magic on the crossing, ashore and in olde
   const arrived=run.scene('M-05').map(b=>b.text).join(' ');
   const skipped=savedTurn('M-05','line:164',{arrival:'shore'},{place:'practice'});
   const welcome=skipped.show();
-  const answer=skipped.show(skipped.answer(welcome.responses[0].id).personal);
+  const answer=skipped.show(skipped.answer(welcome.reading.id).personal);
   for (const intro of [arrived,welcome.text+' '+answer.text]) {
     assert.match(intro,/SQL/);
     assert.match(intro,/nobody knows why/i);

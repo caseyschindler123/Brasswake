@@ -83,6 +83,34 @@ const Hydrology = (() => {
     return {...profile,kind:mouth?'mouth':waterKind,reachId:reach?key:null,deck};
   }
 
+  // A wide channel should sound no louder than a narrow one at the same
+  // distance. Measure the nearest cell of each kind, including under bridges.
+  function soundMix(map,x,y) {
+    const radius=9, mix={stream:0,river:0,ocean:0};
+    for(let j=Math.max(0,Math.ceil(y-radius));j<=Math.min(map.h-1,y+radius);j++){
+      for(let i=Math.max(0,Math.ceil(x-radius));i<=Math.min(map.w-1,x+radius);i++){
+        const distance=Math.hypot(i-x,j-y);
+        if(distance>=radius)continue;
+        const water=facts(map,i,j);
+        if(!water||iceAt(map,i,j)==='stable')continue;
+        const gain=smooth((radius-distance)/(radius-1));
+        if(water.kind==='stream')mix.stream=Math.max(mix.stream,gain);
+        else if(water.kind==='sea')mix.ocean=Math.max(mix.ocean,gain);
+        // The navigation model also has a freshwater mouth at Central Lake.
+        else if(water.kind==='mouth'&&water.salinity==='brackish'){
+          mix.river=Math.max(mix.river,gain*Math.SQRT1_2);
+          mix.ocean=Math.max(mix.ocean,gain*Math.SQRT1_2);
+        }else if(water.kind==='river'||water.kind==='mouth'||water.bodyId==='aldermoot-river'){
+          mix.river=Math.max(mix.river,gain);
+        }
+      }
+    }
+    // Bound the combined power at a confluence without amplifying distant water.
+    const scale=Math.max(1,Math.hypot(mix.stream,mix.river,mix.ocean));
+    for(const kind of Object.keys(mix))mix[kind]/=scale;
+    return mix;
+  }
+
   // Use absolute world positions and retain a single line identity across
   // bends so proximity to adjacent water does not select a different reach.
   function currentAt(map,x,y,out={}) {
@@ -212,6 +240,6 @@ const Hydrology = (() => {
     if(changed){state.ice=next;state.iceRevision++;}
     return changed;
   }
-  return {prepare,sample,currentAt,navigationAt,iceAt,applyIce,successor};
+  return {prepare,sample,soundMix,currentAt,navigationAt,iceAt,applyIce,successor};
 })();
 if (typeof module !== 'undefined') module.exports=Hydrology;

@@ -1,12 +1,14 @@
 # Brasswake writing rules
 
-Last updated 2026-12-25. Keep `game/STYLE.md` byte-for-byte identical to this file. The [story bible](/game/docs/STORY_BIBLE.md) owns continuity and what each scene can assume. The [speaker briefs](/game/docs/CHARACTER_PERSONALITIES.md) describe each character. The [coverage register](/game/docs/STORY_COVERAGE.md) records the content families reviewed in the current pass. Repository-root links work from both copies.
+Last updated 2026-12-26. Keep `game/STYLE.md` byte-for-byte identical to this file. The [story bible](/game/docs/STORY_BIBLE.md) owns continuity and what each scene can assume. The [speaker briefs](/game/docs/CHARACTER_PERSONALITIES.md) describe each character. The [coverage register](/game/docs/STORY_COVERAGE.md) records the content families reviewed in the current pass. Repository-root links work from both copies.
 
 ## Character conversations
 
 Use the shared conversation panel whenever a character speaks to the player. Show the speaker’s name and approved portrait when available. If a passage overflows, show a visible scroll cue that works with touch and keyboard. Keep every reply reachable on phone and desktop. Narration may use a story card. Show prices, task controls, combat choices and SQL results in the activity that owns them.
 
-Put the player’s exact words on the reply button, even when there’s only one answer. Show the answers with the question. If the player says two things in a row, keep both on the same button in reading order. After a tap, go straight to what happens next. Use **Continue** when the player is listening or reading. Give actions their own labels and ask separately before a lasting decision.
+When the script gives the player a line, show it once under **You** in the conversation. Keep consecutive thoughts together. Show the question and answer in reading order. Let the player tap the passage or use **▾** (Next passage) to read on at their own pace.
+
+Give players short, natural answers when they have a choice. Keep the question visible and go straight to the reaction after they choose. A single optional question, offer or invitation still needs its own control. Make the meaning of consent clear before the tap. Keep physical actions, lesson controls, costs and confirmations separate. Tapping through dialogue must never decide for the player.
 
 Let long answers wrap in sentence case. Put **Skip the crossing** and **Return later** to the side. Keep them easy to tap. Read each exchange on a phone and check that the question, the answer and any facts needed to answer it are easy to find together.
 
@@ -40,7 +42,7 @@ Show costs and lasting consequences before the player commits. A barber preview 
 
 Review the phone layout from a new player's perspective. Can they tell what they can do, what it costs, and what changed? Cut lines that repeat the controls. If a routine action needs a sentence of directions, revisit its icon, placement or feedback. Give SQL lessons and dialogue the space they need.
 
-Keep character creation focused on the choices in each step. Ask for the name and class first. Use a turnable, moving preview for appearance. Use the supplied name as the ready reply in the rescue dialogue. Give an older arrival that still needs to supply a name a text field.
+Keep character creation focused on the choices in each step. Ask for the name and class first. Use a turnable, moving preview for appearance. Show the supplied name under **You** when Tamsin asks for it. Give an older arrival that still needs to supply a name a text field.
 
 Use brief status text during a wait and a clear action after a load failure. On dungeon stairs, use one caption for the destination floor and its combat Circle. Let creature posture, gathered magic and impact effects communicate attacks. Keep tactical coaching out of creature labels, battle panels and hunting charts.
 
@@ -73,6 +75,8 @@ Choose executable checks using the environment-use guide in `game/docs/05_CODING
 During the prose pass, restore omitted grammar wherever brevity has made a line sound clipped. Read it aloud again in the full exchange, checking contractions, connections between thoughts and variation in rhythm. Keep a fragment when the scene gives it a natural purpose. Recheck meaning and voice after any shortening; do not treat a scan for fragments as a substitute for editorial review.
 
 ## Decision log
+
+- 2026-12-26. Casey approved reading scripted exchanges together and reserving response buttons for choices and actions across the game. Show each line once and keep exits separate.
 
 - 2026-12-26. Casey set the rule for SQL throughout the story. Show its physical effect, leave the cause unknown and teach real syntax with practice tables.
 

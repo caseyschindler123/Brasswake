@@ -20,7 +20,7 @@ test('One small push commits the incident before motion, with no intervening sav
   assert.equal(story.advance(q,{},ctx,move).ok,false);
   const wake=story.view(q,{},ctx);
   assert.equal(wake.cursor,'line:184');
-  assert.equal(wake.responses[0].label,'What happened?');
+  assert.equal(wake.reading.text,'What happened?');
   assert.match(wake.text,/Are you hurt/);
 });
 test('Old midway positions remain readable and reach the same single result',()=>{

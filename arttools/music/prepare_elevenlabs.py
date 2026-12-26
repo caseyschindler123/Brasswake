@@ -1,4 +1,4 @@
-"""Rebuild the selected sound effects from private originals and effects.json."""
+"""Rebuild effects from private originals, approved local WAVs and effects.json."""
 import argparse
 import hashlib
 import io
@@ -44,26 +44,38 @@ def mix(parts, ceiling, rate=SR):
     return np.round(np.pad(y * gain, (0, round(rate*.026))) * 32767).astype('<i2')
 
 
-def render(catalog, sources, ffmpeg, rebuild=True):
+def render(catalog, sources, ffmpeg, rebuild=True, foley=None):
     entries = catalog['effects']
     packed = ROOT/'arttools/packed_manifest.json'
     manifest = json.loads(packed.read_text())
     index = {row['path']: row for row in manifest}
     output = {}
+    retained_bytes = 0
     for key, entry in entries.items():
+        target = ROOT/'game/art/fx'/(key+'.wav')
+        if not re.fullmatch(r's_[a-z0-9_]+', key) or entry['path'] != target.relative_to(ROOT).as_posix():
+            raise ValueError(key)
+        kind = entry['origin']['kind']
+        if kind == 'field-recording' or (sources is None and kind != 'cc0-foley'):
+            if digest(target) != entry['sha256']:
+                raise ValueError('Unverified retained effect ' + key)
+            retained_bytes += target.stat().st_size
+            continue
         rate = entry['sampleRate']
         if rate not in (16000, SR):
             raise ValueError('Unsupported sample rate for ' + key)
         parts = []
+        directory = foley if foley and entry['origin']['kind'] == 'cc0-foley' else sources
         for layer in entry['origin']['layers']:
-            path = sources / layer['file']
-            if path.resolve().parent != sources.resolve() or digest(path) != layer['sourceSHA256']:
+            path = directory / layer['file']
+            if path.resolve().parent != directory.resolve() or digest(path) != layer['sourceSHA256']:
                 raise ValueError('Wrong original for ' + key)
-            parts.append((layer, decode(path, ffmpeg, rate)))
+            source = decode(path, ffmpeg, rate)
+            cutoff = entry['preparation'].get('lowPassHz')
+            if cutoff:
+                source = signal.sosfilt(signal.butter(2, cutoff, fs=rate, output='sos'), source)
+            parts.append((layer, source))
         pcm = mix(parts, entry['preparation']['peakCeilingDBFS'], rate)
-        target = ROOT/'game/art/fx'/(key+'.wav')
-        if not re.fullmatch(r's_[a-z0-9_]+', key) or entry['path'] != target.relative_to(ROOT).as_posix():
-            raise ValueError(key)
         stream = io.BytesIO()
         wavfile.write(stream, rate, pcm)
         data = stream.getvalue()
@@ -81,7 +93,7 @@ def render(catalog, sources, ffmpeg, rebuild=True):
     text = script.read_text(encoding='utf-8')
     region, = re.findall(r'  const SAMPLES = (\{.*?\});', text, flags=re.S)
     timing = {key: row['duration'] for key, row in entries.items()}
-    if timing.keys() != json.loads(region).keys() or sum(map(len, output.values())) >= 5*1024**2:
+    if timing.keys() != json.loads(region).keys() or retained_bytes + sum(map(len, output.values())) >= 5*1024**2:
         raise ValueError('Invalid inventory or effects size')
     for target, data in output.items():
         target.write_bytes(data)
@@ -93,7 +105,10 @@ def render(catalog, sources, ffmpeg, rebuild=True):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('sources', type=Path)
+    parser.add_argument('sources', type=Path, nargs='?', help='Original sources. Omit to render only --foley.')
+    parser.add_argument('--foley', type=Path, help='Approved door and gallop WAV directory (defaults to sources)')
     parser.add_argument('--ffmpeg', default='ffmpeg')
     args = parser.parse_args()
-    render(json.loads((HERE/'effects.json').read_text(encoding='utf-8')), args.sources, args.ffmpeg)
+    if not args.sources and not args.foley:
+        parser.error('Provide original sources or --foley')
+    render(json.loads((HERE/'effects.json').read_text(encoding='utf-8')), args.sources, args.ffmpeg, foley=args.foley)

@@ -1,0 +1,207 @@
+'use strict';
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const fs = require('node:fs');
+const path = require('node:path');
+const {createHash} = require('node:crypto');
+const Hydrology = require('../../src/hydrology');
+const {characterAsset} = require('../../character-package.cjs');
+const root = path.resolve(__dirname,'../../..');
+const source = name => fs.readFileSync(path.join(root,'game/src',name+'.js'),'utf8');
+const kinds = ['stream','river','ocean'];
+
+function coast() {
+  const w=40, h=36, profiles=new Map();
+  const map={w,h,t:new Uint8Array(w*h),b:new Uint8Array(w*h),freshwater:new Set(),
+    bridgeWater:new Map(),pal:[{}, {liquid:'lava'}],blds:[],
+    hydrology:{ice:new Map(),lines:new Map([['tallyport',{}]]),mouths:new Map(),
+      profileAt:(x,y)=>profiles.get(y*w+x)}};
+  function wet(x,y,profile) {
+    const i=y*w+x;
+    map.t[i]=4;
+    if(profile){map.freshwater.add(i);profiles.set(i,profile);}
+    return i;
+  }
+  return {map,wet};
+}
+
+test('measure fractional bank distance across terrain and at confluences',()=>{
+  const {map,wet}=coast();
+  const mix=(x,y=15)=>Hydrology.soundMix(map,x,y);
+  const silent={stream:0,river:0,ocean:0};
+  wet(14,14,{name:'Central Lake'});
+  wet(16,15,{kind:'pond'});
+  map.b[wet(15,15)]=1;
+  assert.deepEqual(mix(15),silent);
+  const i=wet(10,15,{kind:'stream',habitat:'river-run'});
+  assert.deepEqual(mix(11),{...silent,stream:1});
+  assert.ok(mix(13).stream>mix(13.25).stream&&mix(13.25).stream>0);
+  assert.deepEqual(mix(25),silent);
+  map.hydrology.ice.set(i,'stable');
+  assert.deepEqual(mix(10),silent);
+  map.hydrology.ice.clear();
+  map.t[i]=6;map.bridgeWater.set(i,3);
+  assert.equal(mix(10).stream,1);
+  wet(12,15,{name:'Tallyport River'});
+  wet(13,15);
+  const overlap=mix(12);
+  assert.ok(kinds.every(k=>overlap[k]>0));
+  assert.ok(Math.hypot(...Object.values(overlap))<=1+1e-10);
+  const shore=wet(35,28);
+  assert.deepEqual(mix(35,28),{...silent,ocean:1});
+  map.t[shore]=0;
+  wet(35,28,{kind:'river',salinity:'brackish'});
+  assert.ok(mix(35,28).river>0&&mix(35,28).ocean>0);
+  assert.deepEqual(mix(0,0),silent);
+});
+
+test('Highwatch River enters Central Lake without bringing the ocean inland',()=>{
+  const geography=require('../../src/geography');
+  const atlas=require('../../src/world_atlas');
+  const [w,h]=geography.size;
+  const map={w,h,t:[],b:[],freshwater:new Set()};
+  Hydrology.prepare(map,atlas);
+  const x=1139,y=1375;
+  for(let j=y-9;j<=y+9;j++)for(let i=x-9;i<=x+9;i++){
+    if(!geography.freshwaterAt(i,j))continue;
+    map.t[j*w+i]=4;map.b[j*w+i]=1;map.freshwater.add(j*w+i);
+  }
+  assert.equal(Hydrology.sample(map,x,y).kind,'lake');
+  const mix=Hydrology.soundMix(map,x,y);
+  assert.ok(mix.river>0);
+  assert.equal(mix.ocean,0);
+});
+
+test('Tallyport uses real water proximity without a periodic harbour plop, preserving dungeon drips',()=>{
+  const text=source('scene_b');
+  const {map,wet}=coast();
+  wet(14,15);
+  const calls=[], P={fx:14,fy:15};
+  const show=new Function('map','P','emit','Hydrology',`
+    let world=map, lastPlace='', ambientWait=0, waterWait=0, locked=false, document={hidden:false}, banner;
+    let place, environmentRoom=false;
+    const nearbySounds=()=>{},locationFacts=()=>place;
+    ${text.slice(text.indexOf('  function placePresentation('),text.indexOf('  function updateLocationLabel('))}
+    return p=>{place=p;placePresentation(18);};`)(map,P,(...a)=>calls.push(a),Hydrology);
+  show({town:true,region:1});
+  assert.ok(!calls.some(([k,v])=>k==='ambient'&&v==='harbour'));
+  assert.ok(calls.some(([k,v])=>k==='water'&&v.ocean>0));
+  P.fx=36;
+  show({town:true,region:1});
+  assert.equal(calls.filter(([k])=>k==='water').at(-1)[1].ocean,0);
+  map.dungeon=true;map.r=2;
+  show({town:false,region:2});
+  assert.deepEqual(calls.at(-1),['ambient','drip']);
+});
+
+test('approved PCM loops match the runtime, packed and offline inventories within budget',()=>{
+  const catalog=require('../../../arttools/music/effects.json').effects;
+  const packed=require('../../../arttools/packed_manifest.json');
+  const samples=JSON.parse(source('audio').match(/const SAMPLES = (\{[\s\S]*?\});/)[1]);
+  assert.ok(!samples.s_ambient_harbour&&!catalog.s_ambient_harbour);
+  assert.ok(!fs.existsSync(path.join(root,'game/art/fx/s_ambient_harbour.wav')));
+  assert.ok(!packed.some(r=>r.path==='art/fx/s_ambient_harbour.wav'));
+  let bytes=0;
+  for(const kind of kinds){
+    const id='s_ambient_'+kind, entry=catalog[id], file='art/fx/'+id+'.wav';
+    assert.equal(entry.path,'game/'+file);
+    assert.ok(characterAsset(file));
+    const data=fs.readFileSync(path.join(root,entry.path));
+    const sha256=createHash('sha256').update(data).digest('hex');
+    assert.equal(sha256,entry.sha256);
+    assert.deepEqual(packed.find(r=>r.path===file),{path:file,size:data.length,sha256});
+    bytes+=data.length;
+    assert.equal(data.readUInt16LE(22),1);
+    assert.equal(data.readUInt16LE(34),16);
+    const pcm=new Int16Array(data.buffer,data.byteOffset+44,(data.length-44)/2);
+    assert.equal(pcm.length/data.readUInt32LE(24),samples[id]);
+    assert.equal(samples[id],entry.duration);
+    assert.ok(Math.abs(pcm[0]-pcm.at(-1))<128);
+    assert.ok(pcm.some(v=>Math.abs(v)>300));
+  }
+  assert.ok(bytes<=380000);
+});
+
+function mixer(){
+  let tick;
+  const nodes=[],requests=[],listeners={},state={region:1,town:true};
+  const document={hidden:false,addEventListener:(k,f)=>{listeners[k]=f;}};
+  const node=()=>({connect(out){this.out=out;},disconnect(){this.out=null;}});
+  const ctx={currentTime:0,state:'running',sampleRate:48000,destination:{},
+    createDynamicsCompressor:()=>({...node(),threshold:{},knee:{},ratio:{},attack:{},release:{}}),
+    createGain:()=>({...node(),gain:{value:1,ramps:[],setTargetAtTime(...args){this.ramps.push(args);}}}),
+    createBuffer:(_,n)=>({getChannelData:()=>new Float32Array(n)}),
+    createBufferSource(){
+      const n={...node(),start(){this.initial=this.out.gain.value;},stop(){this.stopped=true;}};
+      nodes.push(n);return n;
+    },
+    decodeAudioData(id,ready){
+      const duration=Sound.SAMPLES[id];
+      ready({duration,length:Math.round(duration*this.sampleRate),numberOfChannels:1,id});
+    },
+    async suspend(){this.state='suspended';}
+  };
+  const fetch=async url=>{
+    const id=path.basename(url,'.wav');requests.push(id);
+    return {ok:true,arrayBuffer:()=>id};
+  };
+  const Sound=new Function('document','window','navigator','localStorage','setInterval','fetch',
+    source('audio')+';return Sound;')(document,{AudioContext:function(){return ctx;}},{},
+    {getItem:()=>'{"mu":0}',setItem(){}},f=>{tick=f;return 1;},fetch);
+  state.entering=true;
+  Sound.init(()=>state);Sound.unlock();state.entering=false;
+  return {Sound,nodes,requests,state,advance(t){ctx.currentTime+=t;tick();},
+    hide(){document.hidden=true;listeners.visibilitychange();},
+    mix(amount){Sound.sfx('water',amount);}};
+}
+const loaded=()=>new Promise(resolve=>setImmediate(resolve));
+
+test('water fades smoothly, survives town boundaries and releases stale voices without replaying late loads',async()=>{
+  const {Sound,nodes,requests,state,advance,mix}=mixer();
+  mix({river:1});mix({river:1});
+  await loaded();
+  assert.deepEqual(requests,['s_ambient_river']);
+  mix({});
+  assert.equal(nodes.length,0);
+  mix({river:.25});
+  const n=nodes[0], ramps=n.out.gain.ramps;
+  assert.equal(n.loop,true);assert.equal(n.initial,0);
+  state.town=false;advance(.2);mix({river:1});
+  assert.ok(ramps[1][0]>ramps[0][0]&&ramps[1][0]<.5);
+  mix({});
+  assert.equal(ramps.at(-1)[0],0);
+  assert.ok(ramps.every(r=>r[2]>=.2));
+  advance(.6);mix({river:.5});
+  assert.equal(nodes.length,1);
+  assert.ok(!n.stopped);
+  advance(3);
+  assert.equal(ramps.at(-1)[0],0);
+  advance(3);
+  assert.ok(n.stopped&&!n.out);
+  assert.equal(Sound.status().effects.voices,0);
+});
+
+test('active loops survive effect churn, yield to scene changes and obey mute and hidden tabs',async()=>{
+  const {Sound,state,nodes,requests,advance,mix,hide}=mixer();
+  const all={river:.5,stream:.5,ocean:.5};
+  mix(all);await loaded();mix(all);
+  assert.equal(nodes.length,3);
+  for(const id of Object.keys(Sound.SAMPLES).filter(id=>id.startsWith('s_call_')).slice(0,30)){
+    Sound.primeVoice(id.slice(7));await loaded();mix(all);
+  }
+  assert.equal(requests.filter(id=>id.startsWith('s_ambient_')).length,3);
+  assert.ok(Sound.status().effects.bytes<=4194304);
+  Sound.sfx('hit');await loaded();
+  for(let i=0;i<15;i++){advance(.04);Sound.sfx('hit');mix(all);}
+  assert.equal(Sound.status().effects.voices,12);
+  assert.ok(nodes.slice(0,3).every(n=>!n.stopped));
+  assert.equal(nodes.at(-1).buffer.id,'s_hit');
+  state.venue='tavern';advance(.4);
+  assert.ok(nodes.slice(0,3).every(n=>n.out.gain.ramps.at(-1)[0]===0));
+  state.venue=null;mix(all);Sound.setVolume('fx',0);mix(all);
+  assert.equal(Sound.status().effects.voices,0);
+  Sound.setVolume('fx',70);await loaded();mix(all);await loaded();mix(all);
+  assert.equal(Sound.status().effects.voices,3);
+  hide();
+  assert.equal(Sound.status().effects.voices,0);
+});

@@ -29,6 +29,7 @@ See the [story coverage register](STORY_COVERAGE.md) for the dialogue, physical 
 - For the look, curation and asset families see [Art Style](03_ART_STYLE.md). Start sprite work in the [production handbook](character-assets/SPRITE_PRODUCTION.md). Use the [character art register](character-assets/README.md) for current fits and [Art Review Protocol](ART_REVIEW_PROTOCOL.md) for approval scope and evidence. Follow the [art rebuild guide](../../REBUILD_ART.md) for the raw-to-packed workflow.
 - [Creature Animation](CREATURE_ANIMATION.md) covers native render and illustrated motion, contact registration, packing and runtime verification.
 - [Human motion records](character-assets/motion.md) cover the illustrated weapon, casting, defense and dojo actions.
+- [Dialogue and field sounds](plans/2026-12-26-dialogue-and-sound.md) covers reading, decisions, quiet loot, passing mounts and water. Browser checks include `dialogue-consent`, `coast-sound` and offline restart.
 - [Audio preparation](../../arttools/music/README.md) covers the soundtrack and effects catalog.
 - Use [Writing Style](04_WRITING_STYLE.md) for prose and menus, [examples](WRITING_EXAMPLES.md) for tone, [character personalities](CHARACTER_PERSONALITIES.md) for speakers and the [Story Bible](STORY_BIBLE.md) for continuity. [Story Coverage](STORY_COVERAGE.md) records dated editorial review scope. [The game writing guide](../STYLE.md) mirrors the writing master.
 

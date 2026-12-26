@@ -1,6 +1,6 @@
 # Audio preparation
 
-The music catalog contains 56 Suno tracks and cues. The current effect catalog contains 292 ElevenLabs effects. Normal game builds use committed audio and need no Python, generation-service login or paid tool. Raw sources stay read-only in ignored `work/`; account and credit receipts are never published.
+The music catalog contains 56 Suno tracks and cues. The effects catalog contains 277 generated effects, 14 door and hoof recordings and three water loops. Normal game builds use committed audio and need no Python, generation-service login or paid tool. Raw sources stay read-only in ignored `work/`; account and credit receipts are never published.
 
 ## Reproduce the seasonal Suno score
 
@@ -13,13 +13,20 @@ python -I arttools/music/test_soundtrack.py --ffmpeg <ffmpeg.exe>
 
 One selected instrumental per role. The game uses shorter 44.1 kHz stereo edits with fades and a constant gain per track. Two cues use PCM16 WAV and 54 tracks use 96 kb/s MP3. Only the title, Examiner and reserved combat track have decoder safety tails. The catalog records the source, prompt, model, trim, levels and prepared hash. The 28-entry predecessor is in `history/soundtrack-before-seasonal-2026-12-22.json`.
 
-## Reproduce the ElevenLabs effects
+## Reproduce the effects
 
-With the pinned local requirements and ffmpeg 7.1, supply the private directory of original downloads. Each layer in `effects.json` identifies a file by its local name and SHA-256. Use each entry's `sampleRate` for frame indices after mono decoding. The end is exclusive. The original 72 use 22,050 Hz. The 220 new wildlife and riding effects use 16,000 Hz to keep the combined WAV inventory below 5 MiB. Each of the 148 calls, 52 family reactions, 12 hoof contacts and eight distant cues uses its own generation. Use the same input directory for both batches. The script checks every input and prepared hash before writing the WAVs, runtime durations and packed metadata.
+Use the pinned local requirements and ffmpeg 7.1. Keep the approved audition WAVs and their source notes in separate private water and foley directories. The CC0 recordings are credited in [the effect catalog](effects.json). Its hashes identify the approved excerpts. Keep both folders when retiring a temporary checkout.
+
+Rebuild the three water loops from the approved 24 kHz stream, river and ocean files first. The water script verifies the source hashes and the resulting mono 12 kHz WAVs. The second command rebuilds the door and hoof contacts and requires the other committed effects to match the catalog.
 
 ```powershell
-python -I arttools/music/prepare_elevenlabs.py work/audio/elevenlabs --ffmpeg <ffmpeg.exe>
+python -I arttools/music/prepare_water.py work/audio-auditions-1226/water
+python -I arttools/music/prepare_elevenlabs.py --foley work/audio-auditions-1226/foley --ffmpeg <ffmpeg.exe>
+python -I arttools/music/test_soundtrack.py EffectAssetTests
+node arttools/check_packed_art.js
 ```
+
+To include the generated sounds, pass the private directory of the original downloads as a positional argument to `prepare_elevenlabs.py` alongside the foley option. Each layer names its file and SHA-256. Use the specified sample rate for frame positions after mono decoding. The end is exclusive. The 148 calls, 52 family reactions, 12 hoof contacts and eight distant cues use 16 kHz. Other one-shots use 22,050 Hz. The combined WAV inventory must stay below 5 MiB. Check the runtime durations and the packed hashes after rebuilding.
 
 The remaining recipes describe earlier batches. Running historical preparation can overwrite the current files.
 

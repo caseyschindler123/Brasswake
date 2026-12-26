@@ -24,7 +24,54 @@ const MenuDialogue = (() => {
     })));
   }
 
-  function speechWorkspace({ line, turn, read, entry, command }) {
+  // Only authored, non-optional speech can be read through. A lone offer
+  // (even one with a separate Close control) is still a decision.
+  function scripted(live) {
+    if (!live?.paced || !live.read || live.replies?.length!==1 ||
+        (live.passage ?? 0)!==live.passages.length-1) return null;
+    const [only]=live.replies;
+    return only.payload?.scripted && !only.reason ? only : null;
+  }
+
+  function scrollPassage(body) {
+    if (body.scrollHeight - body.clientHeight - body.scrollTop <= 1) return false;
+    body.scrollTop += Math.max(24, body.clientHeight - 24);
+    return true;
+  }
+
+  // A second tap at the reading position must not select a newly exposed
+  // choice. Remember the pointer for touch controls replayed as button.click().
+  function protectChoices(root) {
+    let pointer, last;
+    root.addEventListener('pointerdown',event=>{
+      const target=event.target.closest?.('button,.menu-dialogue-speech');
+      pointer=target ? {target,x:event.clientX,y:event.clientY} : null;
+    },true);
+    root.addEventListener('keydown',event=>{
+      pointer=null;
+      if (event.repeat && ['Enter',' '].includes(event.key) && event.target.closest?.('.conversation-panel button')) {
+        event.preventDefault();
+      }
+    },true);
+    root.addEventListener('click',event=>{
+      if (!event.target.closest) return;
+      const target=event.target.closest('button') || event.target;
+      const point=event.detail ? {x:event.clientX,y:event.clientY} : pointer?.target===target ? pointer : null;
+      pointer=null;
+      if (!point) return;
+      const reading=target.closest('[data-dialogue-next],[data-dialogue-read],.menu-dialogue-speech');
+      if (reading) {
+        last={x:point.x,y:point.y,at:performance.now()};
+        return;
+      }
+      if (!last || performance.now()-last.at>320 || Math.hypot(point.x-last.x,point.y-last.y)>24) return;
+      if (!target.matches('button') || !target.closest('.conversation-panel,[data-menu-page],.tt-box')) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    },true);
+  }
+
+  function speechWorkspace({ line, turn, read, entry, command, player }) {
     let body, motion, active = false, timer, count = 0;
     const characters = Array.from(line);
     const call = action => command(action, turn, entry);
@@ -69,17 +116,16 @@ const MenuDialogue = (() => {
     }
 
     function activate(event) {
-      if (!active || !body.isConnected || event.detail > 1) return;
+      // Browser click counts span successive passages at the same coordinates.
+      // The live passage owns this tap. protectChoices guards new decisions.
+      if (!active || !body.isConnected) return;
       if (event.type === 'keydown') {
         if (event.repeat || !['Enter', ' '].includes(event.key)) return;
         event.preventDefault();
       }
       const selection = body.ownerDocument.defaultView.getSelection?.();
       if (selection?.toString() && body.contains(selection.anchorNode)) return;
-      if (read && body.scrollHeight - body.clientHeight - body.scrollTop > 1) {
-        body.scrollTop += Math.max(24, body.clientHeight - 24);
-        return;
-      }
+      if (read && scrollPassage(body)) return;
       call('speechBody');
     }
 
@@ -93,8 +139,17 @@ const MenuDialogue = (() => {
         body.tabIndex = 0;
         body.setAttribute('role', 'button');
         body.setAttribute('aria-label', 'Conversation text');
-        body.setAttribute('aria-description', line);
+        body.setAttribute('aria-description', player ? line+'\nYou\n'+player : line);
         body.textContent = read ? line : '';
+        if (player) {
+          const name=body.ownerDocument.createElement('b');
+          name.className='dialogue-speaker';
+          name.textContent='You';
+          const text=body.ownerDocument.createElement('span');
+          text.dataset.dialogueYou='';
+          text.textContent=player;
+          body.append(name,text);
+        }
         body.scrollTop = 0;
         body.addEventListener('click', activate);
         body.addEventListener('keydown', activate);
@@ -139,11 +194,17 @@ const MenuDialogue = (() => {
           const actions = passage > 0 ? [{ id: 'previous', targetId: live.turnId,
             passageControl: true, label: '↶', accessibleLabel: 'Previous passage' }] : [];
           const notes = [live.note];
+          const player = scripted(live);
+          const next = {label:'▾',accessibleLabel:'Next passage',nextPassage:true};
           if (live.earlyReply) actions.push({id:'reply',targetId:live.earlyReply.id,
             label:live.earlyReply.label,accessibleLabel:live.earlyReply.accessibleLabel,passageControl:true});
-          if (passage < lines.length - 1) actions.push({ id: 'continue', targetId: live.turnId });
+          if (passage < lines.length - 1) actions.push({ id: 'continue', targetId: live.turnId, ...next });
           else if (!live.paced || live.read) {
             for (const option of live.replies ?? []) {
+              if (option===player) {
+                actions.push({id:'reply',targetId:option.id,...next});
+                continue;
+              }
               if (option.payload?.a === 'gskip' && !option.payload.d?.choice) {
                 actions.push({ id: 'reply', targetId: option.id, label: 'Skip guide',
                   accessibleLabel: option.label, passageControl: true,
@@ -170,7 +231,7 @@ const MenuDialogue = (() => {
             actions.every(action => action.enabled !== false);
           const workspace = speech && live.paced && lines[passage] != null
             ? speechWorkspace({ line: lines[passage], turn: live.turnId, read: live.read, entry,
-              command: host.command })
+              command: host.command, player:player?.label })
             : undefined;
           return { title: live.speaker?.name ?? title, subtitle: live.speaker?.sub, workspace,
             layout: speech ? 'sheet' : undefined, surface: live.surface, portrait: live.speaker?.portrait,
@@ -186,7 +247,7 @@ const MenuDialogue = (() => {
     }));
   }
 
-  return { create, replies, vendorChoices, speechWorkspace };
+  return { create, replies, vendorChoices, speechWorkspace, scripted, scrollPassage, protectChoices };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuDialogue;

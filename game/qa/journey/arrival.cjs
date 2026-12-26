@@ -54,9 +54,11 @@ module.exports = async function arrival(ctx) {
   await see('#onboard', /rescue/);
   await scene(page);
   await use(button('Continue after the rescue'));
-  await see('#onboard', /Mira/);
+  await see('#boat-dialogue-text [data-dialogue-you]', /Mira/);
+  assert.equal(await page.locator('#onboard [data-a=boatname][data-dialogue-next]').count(),1);
   await use('[data-a=boatname]');
-  await see('[data-a=boathome]', /Sunspire/);
+  await see('#boat-dialogue-text [data-dialogue-you]', /Sunspire/);
+  assert.equal(await page.locator('#onboard [data-a=boathome][data-dialogue-next]').count(),1);
   await use('[data-a=boathome]');
   await see('[data-story-scene] #story-conversation-text', /glass in Tallyport/);
   await scene(page);
@@ -71,16 +73,18 @@ module.exports = async function arrival(ctx) {
   const story = page.locator('[data-story-scene]');
   const speech = story.locator('#story-conversation-text');
   const reply = async (name, next) => {
-    const answer = story.getByRole('button',{name,exact:true});
+    const answer = speech.locator('[data-dialogue-you]');
     await answer.waitFor();
+    assert.equal(await answer.textContent(),name);
+    assert.equal((await story.innerText()).split(name).length,2,'Show each line exactly once');
+    assert.equal(await story.getByRole('button',{name,exact:true}).count(),0);
     assert.equal(await story.getByRole('button',{name:'Continue',exact:true}).count(),0);
-    assert.ok(!(await speech.innerText()).includes(name),'A reply must appear only on its button');
-    assert.ok(await answer.evaluate(el=>el.clientWidth+1>=el.scrollWidth &&
-      el.getBoundingClientRect().height>=44 && getComputedStyle(el).textTransform==='none'));
+    assert.ok(await answer.evaluate(el=>el.clientWidth+1>=el.scrollWidth && getComputedStyle(el).textTransform==='none'));
+    assert.ok(await story.locator('[data-dialogue-next]').evaluate(el=>el.getBoundingClientRect().height>=44));
     await use(answer);
     await see('[data-story-scene] #story-conversation-text',next);
   };
-  await use(story.getByRole('button',{name:'Continue',exact:true}));
+  await use(story.getByRole('button',{name:'Next passage',exact:true}));
   await see('[data-story-scene] #story-conversation-text',/duel in Sunspire/);
   await checkpoint(ctx,'class-question');
   await reply('Yes, that’s me. Where are we?',/coast of Brasswake/);
@@ -152,7 +156,7 @@ module.exports.deckMenus = async function deckMenus(ctx) {
     await page.locator('#artload').waitFor({state:'hidden', timeout:60000});
     await use('[data-menu-action="session.play"][data-menu-target="'+uid+'"]:visible');
   }
-  const next = () => use(page.locator('[data-story-scene]').getByRole('button',{name:'Continue',exact:true}));
+  const next = () => use(page.locator('[data-story-scene]').getByRole('button',{name:'Next passage',exact:true}));
   // Run every layout assertion, retaining one before/after pair within the capture budget.
   const tour = {...ctx, capture:label => label.endsWith('-map') && ctx.capture(label)};
   const cursor = () => page.evaluate(() => {
@@ -188,7 +192,8 @@ module.exports.deckMenus = async function deckMenus(ctx) {
     assert.ok(await page.locator('#onboard').isHidden());
     await checkpoint(tour, 'after-'+tool);
     if (tool === 'bag') {
-      await use(button('I remember how to do it. I just don’t feel as strong as I used to.'));
+      await see(story+' [data-dialogue-you]', /I remember how to do it\. I just don’t feel as strong as I used to\./);
+      await next();
       await see(story, /nearly drowned/);
     }
   }

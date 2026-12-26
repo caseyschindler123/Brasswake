@@ -423,10 +423,11 @@ async function offline(env) {
   await cold.waitForFunction(() => typeof window.initSqlJs === 'function');
   await cold.getByText(/Preparing world/).waitFor({state:'hidden'});
   // The trusted world click starts delayed picker audio. The load queue
-  // can still be empty before the first tick. Verify both affected door
-  // samples from the installed copy, even on devices without Web Audio.
+  // can still be empty before the first tick. Verify doors, hooves and water
+  // from the installed copy, even on devices without Web Audio.
   const audio=await cold.evaluate(async ()=>{
-    for(const name of ['s_door_open','s_door_close']){
+    const hooves=['stone','wood','soil','snow','sand','grass'].flatMap(s=>['s_hoof_'+s+'_1','s_hoof_'+s+'_2']);
+    for(const name of ['s_door_open','s_door_close','s_ambient_stream','s_ambient_river','s_ambient_ocean',...hooves]){
       const response=await fetch('art/fx/'+name+'.wav',{cache:'no-cache'});
       const bytes=await response.arrayBuffer();
       if(!response.ok || bytes.byteLength<=44 || new DataView(bytes).getUint32(0)!==0x52494646)
@@ -440,7 +441,7 @@ async function offline(env) {
   }
   await cold.waitForFunction(()=>!CharacterBank.status().pending && Array.from(document.images).every(i=>i.complete));
   await effectsSettled(cold);
-  log('Offline door effects verified before refresh, audio context '+audio);
+  log('Offline door, hoof and water effects verified before refresh, audio context '+audio);
   await disconnectedLoad(() => cold.reload({waitUntil:'domcontentloaded'}));
   await ready(cold);
   await selected(cold, 'c90001');

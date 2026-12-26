@@ -5479,11 +5479,6 @@
     "sha256": "9fbc55fb1e7a9b30e8e6f876831fff4c3b204c34efc3ed27595868d22ac82eec"
   },
   {
-    "path": "art/fx/s_ambient_harbour.wav",
-    "size": 167006,
-    "sha256": "468bd015a874a620c06a4d726aad430759edfb31e37082a1ef7c4014c35c2be2"
-  },
-  {
     "path": "art/fx/s_ambient_hearth.wav",
     "size": 151570,
     "sha256": "a26b1ffdefd98bcebe6a949b9941849f2f66b51a1b4df5f8650e04fe3a37a89e"
@@ -5492,6 +5487,21 @@
     "path": "art/fx/s_ambient_market.wav",
     "size": 167888,
     "sha256": "d162bb18211e01edcc789d5c3da4c84ee770417f6189817aa49d882f5cf82a12"
+  },
+  {
+    "path": "art/fx/s_ambient_ocean.wav",
+    "size": 204044,
+    "sha256": "812ba8f762d720c6c63da5f4976f1bec04b2bac98ef71a5861f01906a4e454e6"
+  },
+  {
+    "path": "art/fx/s_ambient_river.wav",
+    "size": 90044,
+    "sha256": "a30205f88f7077288a643fc39db4cca927395fc0f6926ef1d66ba03a08bb0253"
+  },
+  {
+    "path": "art/fx/s_ambient_stream.wav",
+    "size": 84044,
+    "sha256": "e9136b8a9562517b6e10e3d81926f9ff0542856087c87c25c47eb92fae442d3d"
   },
   {
     "path": "art/fx/s_bow.wav",
@@ -6335,13 +6345,13 @@
   },
   {
     "path": "art/fx/s_door_close.wav",
-    "size": 14146,
-    "sha256": "2d4e00c7390ba9cf7f6773a989f96de2b1a9ede152b9a68c9a2d9d7b4f75f193"
+    "size": 28312,
+    "sha256": "f27fc3a3f18f0218854ae7e7f02d1d448c73b03a83b64bac0c9019aed1e0fcc2"
   },
   {
     "path": "art/fx/s_door_open.wav",
-    "size": 15122,
-    "sha256": "bffed59788fcdd60fb7bb5617c2727d816209734bbbcc3f935e9b3f67f769b00"
+    "size": 30118,
+    "sha256": "d1c2db3cc0a734a8ab0f4b3b16495d9af330c1d14e3a44c162b3d2d998ee8776"
   },
   {
     "path": "art/fx/s_fall_bird.wav",
@@ -6600,63 +6610,63 @@
   },
   {
     "path": "art/fx/s_hoof_grass_1.wav",
-    "size": 5196,
-    "sha256": "34677c4aac4d8dde31070f3a46b215a068c2b1d63d8d8bbbbd222aed7144f646"
+    "size": 5004,
+    "sha256": "a9741398d67672c8fb98f739e10109d90cf5f9a756c5438c898a44033f62a493"
   },
   {
     "path": "art/fx/s_hoof_grass_2.wav",
-    "size": 5196,
-    "sha256": "2d7a345c633eab6108f69457a1b2465ee9a153ac6ba23b1d1f77c5a3a119159a"
+    "size": 5228,
+    "sha256": "713ff129d44595211d279f2fd7f3bd52dfc8c9a8f25eda3cb14d6e9ca3c09b2b"
   },
   {
     "path": "art/fx/s_hoof_sand_1.wav",
-    "size": 5196,
-    "sha256": "4232f43f53b9721e73384c27c52bfea749da0426383d0d9890fd31fe08e1f5bc"
+    "size": 4364,
+    "sha256": "b5f1a1193230dc95d12574fe3678aabf147629e0fc28b638c769ccbe758a81df"
   },
   {
     "path": "art/fx/s_hoof_sand_2.wav",
-    "size": 5196,
-    "sha256": "afc2c3108095bb51618cbaf85af15eb82c30f3f11e3c478933110b26a98a0556"
+    "size": 4556,
+    "sha256": "1af13607ce637c44ab0332c490861de200e36d7150aea81c274a8ca67186ccdf"
   },
   {
     "path": "art/fx/s_hoof_snow_1.wav",
-    "size": 5196,
-    "sha256": "f95c9dd00e9341d95788aff094cca1a1b2d57a4b3cbd8f781eb5f628c603e04d"
+    "size": 5164,
+    "sha256": "f73cd20f36a4306e11b8a8ec98de4266b4b135ea85f3936dca1ac0a62ffe2074"
   },
   {
     "path": "art/fx/s_hoof_snow_2.wav",
-    "size": 5196,
-    "sha256": "aa27da3ef3ca41a5ffcbbb195ad96e18097db0f5a8086a440a1a7a9a8c99a22e"
+    "size": 4620,
+    "sha256": "7ec1a25293ca98bada3f4f4c5b45f23afa5ce19614c56d23bde599eb94bc2a45"
   },
   {
     "path": "art/fx/s_hoof_soil_1.wav",
-    "size": 5196,
-    "sha256": "8b001df08c6a4b7bb98da75beb8ca219b3cd9bc2813ce467d340187d640ffffc"
+    "size": 5068,
+    "sha256": "d685c03ca1ba0b3b500603feaac022246940f7a954337e17fb4ae68a40b68437"
   },
   {
     "path": "art/fx/s_hoof_soil_2.wav",
-    "size": 5196,
-    "sha256": "45d792b4f576d72607205253fde05bf5dfd83b37b69a0c1c658d773fda741326"
+    "size": 5132,
+    "sha256": "86319181923ffa167a72aca556901454846b876f4dec2f8eeea5f0b7e15188fd"
   },
   {
     "path": "art/fx/s_hoof_stone_1.wav",
-    "size": 5196,
-    "sha256": "4aa92e920ae271a2895e6915f7bf627ccc14b27373e00fa32a75bd4b3ac8eb1a"
+    "size": 5004,
+    "sha256": "47ddcfd8e1e2128d63a3d7c20e84bed26a6b0323cda9678df5e3068f406a760a"
   },
   {
     "path": "art/fx/s_hoof_stone_2.wav",
-    "size": 5196,
-    "sha256": "42081651dd4815dc23a94ba2e4fd90e2ed432ad435625245c88c730505e72c64"
+    "size": 5068,
+    "sha256": "ad544b9aa52c8fa47fc2706057b42201a47f0d950de1a8a2e3b6392571a08799"
   },
   {
     "path": "art/fx/s_hoof_wood_1.wav",
-    "size": 5196,
-    "sha256": "29919f111b62c9b5eb40ab9e57997c1ddae4c43c5d7d80083201b51dcb273f8b"
+    "size": 4780,
+    "sha256": "96da4e788f374cff7f1267760c8874945569ede214e5958ed24bd14b6901a4dc"
   },
   {
     "path": "art/fx/s_hoof_wood_2.wav",
-    "size": 5196,
-    "sha256": "ccbbcd8b95f134fd5928e66437ce3ed82770f815245cbd1ea4c7ece5827911c2"
+    "size": 4940,
+    "sha256": "7b1e4a3cb8c5f3be2e80c11fc139576c02e89a479f048706b0ef056ad9be2db3"
   },
   {
     "path": "art/fx/s_hurt.wav",

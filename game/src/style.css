@@ -489,6 +489,19 @@ h3.won { color: var(--verd); } h3.lost { color: var(--wax); }
 .conversation-body { min-height:0; padding:8px 12px; overflow:auto; overscroll-behavior:contain; }
 .conversation-replies { display:flex; flex-wrap:wrap; gap:4px; min-height:0; padding:4px 8px; overflow:auto; overscroll-behavior:contain; }
 .conversation-replies :is(button,a) { min-height:44px; }
+.dialogue-speaker { display:block; margin:10px 0 2px; font:700 15px/1.25 var(--body); color:#693725; }
+[data-dialogue-you] { white-space:pre-line; overflow-wrap:anywhere; }
+.conversation-body[data-dialogue-read] { cursor:pointer; touch-action:manipulation; }
+.conversation-panel button[data-dialogue-next] {
+  min-height:44px; min-width:56px; margin-left:auto; padding:0 14px; touch-action:manipulation;
+  border:0; background:none; color:#673922; text-shadow:none; font:24px/1 system-ui,sans-serif;
+}
+.conversation-panel button[data-dialogue-next]:is(:focus-visible,:active) { outline:2px solid currentColor; outline-offset:-3px; border-radius:6px; }
+#onboard.boat-dialogue .conversation-panel .boat-replies:has([data-dialogue-next]) {
+  flex-direction:row-reverse; justify-content:space-between; align-items:center; flex-wrap:wrap;
+}
+#onboard.boat-dialogue .boat-replies:has([data-dialogue-next]) .boat-menu { order:0; }
+#onboard.boat-dialogue .boat-replies:has([data-dialogue-next]) .boat-actions { margin-left:auto; }
 .conversation-body:focus-visible { outline:2px solid #653425; outline-offset:-2px; }
 .conversation-panel .say-text { margin:0; min-height:1.3em; font:400 18px/1.3 var(--display); overflow-wrap:anywhere; }
 .conversation-body .say-text + .say-text:not([aria-hidden]) { margin-top:.55em; }
