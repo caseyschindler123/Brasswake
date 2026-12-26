@@ -1454,12 +1454,11 @@
     if (!LB) return;
     const subject = jMenuId(LB);
     const entry = registeredMenus.current();
-    if (entry?.pageId === 'loot' && entry.params.subject === subject ||
-        entry?.pageId === 'loot.item' && entry.params.subject?.corpse === subject) return registeredMenus.refresh();
+    if (entry?.pageId === 'loot' && entry.params.subject === subject) return registeredMenus.refresh();
     return openJActivity('loot', subject);
   }
 
-  function readCorpseLoot(subject, index) {
+  function readCorpseLoot(subject) {
     const loot = LB;
     if (!loot || loot.owner !== S || loot.worldId !== A.world || jMenuId(loot) !== subject || staleDevice()) return null;
     const expired = loot.e.kind !== 'corpse' || !(loot.e.decay > 0);
@@ -1471,45 +1470,14 @@
       const gold = (part.k === 'gold' || part.ref?.store === 'gold') && Number.isSafeInteger(part.n) && part.n > 0;
       return { label: part.nm, icon: gold ? undefined : part.ic, coinAmount: gold ? part.n : undefined,
         count: part.n, weight: lootWeight(part),
-        detail: !loot.satchel ? undefined : !item ? lootWeight(part,true) :
-          full ? 'Sells for gold · Bag full' : [item.rarity, item.slot && bagSlotName(item.slot)].filter(Boolean).join(' · '),
-        taken: part.taken, inspect: !!item, takeReason,
-        ...(item && loot.L[index] === part && !part.taken ? {
-          details: lootGearDetails(item, lootWeight(part),
-            takeReason ?? (full ? 'Your bag is full. Taking this item will sell it for gold.' : '')),
-          equipment: GearScreen.inspect(item)
-        } : {}) };
+        detail: item ? [item.rarity,item.slot && bagSlotName(item.slot)].filter(Boolean).join(' · ') : lootWeight(part,true),
+        taken: part.taken, takeReason };
     });
-    const victory = loot.victory;
     const revision = JSON.stringify(loot.L.map(part => [jMenuId(part), Boolean(part.taken), part.n]));
     return MenuActivityLoot.readLoot({
-      contextId: subject, title: loot.nm, revision, parts,
-      satchel:loot.satchel, page:loot.page, selected:loot.selected, notice:loot.notice,
-      receipt: victory?.gains?.join('\n'), comparison: victory?.feedback ? victory.comparison : undefined,
-      victoryPower: victory?.feedback ? victory.power : undefined, note: victory?.note, expired
-    }, index);
-  }
-  function lootGearDetails(item, weight, warning) {
-    const level = equipmentRequirement(item);
-    const material = EquipmentRules.materialOf(item);
-    const quality = EquipmentRules.QUALITY[item.equipment?.quality] || EquipmentRules.QUALITY.standard;
-    const embers = item.slot === 'weapon' && item.stats?.embers;
-    return [
-      warning,
-      [item.rarity, item.slot && bagSlotName(item.slot)].filter(Boolean).join(' · '),
-      item.w && rpgName(item.w),
-      level > 1 && 'Equip at level ' + level,
-      item.unique && 'Named rare',
-      item.unique || item.bless ? 'Blessed' : item.ins && 'Insured',
-      S.eq[item.slot] === item.id && 'Equipped',
-      material && 'Material · ' + material.name + ' · Craftsmanship · ' + quality.name,
-      item.lore,
-      item.stats && registeredGearStats(item.stats),
-      weight,
-      embers && ('+' + embers * EquipmentRules.creatureProfile('Frost Harpy').fireFactor +
-        '% fire damage to frost creatures and +' + embers * EquipmentRules.creatureProfile('Ember Moth').fireFactor +
-        '% to fire creatures.')
-    ].filter(Boolean).join('\n');
+      contextId: subject, title: loot.nm, revision, parts, expired,
+      satchel:loot.satchel, page:loot.page, selected:loot.selected, notice:loot.notice
+    });
   }
 
   function takePersonal(part) {
@@ -2183,8 +2151,9 @@
         });
         addons.append(format);
       }
-      if(question?.recipe && (question.workQuote || question.work==='craft') && !question.reidBench && !question.sponsor) {
-        const {recipe,r,variant}=question;
+      const recipe=question?.work==='craft' ? SkillCrafting.find(question.options?.recipe) : question?.workQuote && question.recipe;
+      if(recipe && !question.reidBench && !question.sponsor) {
+        const {r,variant}=question;
         const costs=WorkshopKits.costs(recipe,variant);
         const quote=question.workQuote ?? {correctChance:odds(rv(question.csk),question.diff,'correct').p,failureCosts:costs.failure};
         const inputs=costs.success.material+' '+MATS[r]+(costs.success.specimen?' + Bladderwrack':'')+
@@ -8235,7 +8204,7 @@
       const weapon=p.id==='warrior'&&CR.weapon==='archery'?'archery':WSTART[p.id];
       const slot=CR.slot; if (A.slots[slot]) return menuRejected('That character slot is occupied.'); syncA();
       const main = A.main < 0 || !A.slots[A.main]; A.cur = slot; if (main) A.main = slot;
-      resetTactics();S = linkS(fresh()); ReidLessons.captureHistoricPier(S); S.rev = rev; S.name = nm; S.path = p.id; S.look = look; S.app={...CR.app,hair:CR.app.body?9:5,beard:-1,headStyle:PaintedTwoBody.headStyle(CR.app.body),wear:p.id==='mage'?1:0}; Object.assign(S, CharacterLevels.newProgression(p.id,weapon)); Progression.normalize(S); S.hp = maxHp(); give(makeItem('common', 1, 'weapon', weapon,{source:'starter'})); for (const id of { warrior: ['a1'], thief: ['a1', 'h1'], mage: ['s1'], crafter: ['a1', 'c1'] }[p.id]) S.pages[id] = 1; S.intro = 1; S.pos = null; S.prologue=main?{...Prologue.fresh(),named:true}:null; if(main)FirstDay.begin(S).stage='dojo';
+      resetTactics();S = linkS(fresh()); ReidLessons.captureHistoricPier(S); S.rev = rev; S.name = nm; S.path = p.id; S.look = look; S.app={...CR.app,hair:CR.app.body?9:5,beard:-1,headStyle:PaintedTwoBody.headStyle(CR.app.body),wear:p.id==='mage'?1:0}; Object.assign(S, CharacterLevels.newProgression(p.id,weapon)); Progression.normalize(S); S.hp = maxHp(); S.eq.weapon = give(makeItem('common', 1, 'weapon', weapon,{source:'starter'})).id; for (const id of { warrior: ['a1'], thief: ['a1', 'h1'], mage: ['s1'], crafter: ['a1', 'c1'] }[p.id]) S.pages[id] = 1; S.intro = 1; S.pos = null; S.prologue=main?{...Prologue.fresh(),named:true}:null; if(main)FirstDay.begin(S).stage='dojo';
       if (!calendarWorld().pilgrimage) PilgrimageState.initialize(calendarWorld(),A.world,pilgrimageRules(),false);
       PilgrimageState.initialize(S,A.world,pilgrimageRules(),true);
       CR = null; DG = null; Q = null; F = null; if(sceneUp){guidePresentation=null;Scene.guideOff();} $('#enc').hidden = true; $('#fight').hidden = true; $('#nav').hidden = false; tab = 'world'; save();
@@ -14294,7 +14263,6 @@
         loot: subject => readCorpseLoot(subject),
         'loot.lock': readTreasureLock,
         'loot.cache': readSurfaceCache,
-        'loot.item': subject => readCorpseLoot(subject?.corpse, subject?.index),
         'boats.shipCrate': readShipCargo,
         'games.directory': casinoDirectoryFacts,
         'fishing.counter': (subject, entry) => fishingCounterFacts(subject,entry.section),
@@ -14361,10 +14329,7 @@
           F.st==='after'&&F.sqlReview?.task===F.task?F.sqlReview:null,MenuActivityLoot.feedbackWorkspace(subject, {
             comparison: F.comparison, power: F.queryPower, attackTier:F.definition?.target==='self'?0:F.attackAssistTier, compareOpen: F.detailsExpanded !== false
           })) : undefined,
-        loot: (subject,facts) => facts.satchel ? MenuActivityLoot.satchelWorkspace(subject,facts.size) :
-          LB && jMenuId(LB) === subject ? sqlReviewWorkspace(subject,LB.victory?.sqlReview,
-          LB.victory?MenuActivityLoot.feedbackWorkspace(subject, LB.victory, { collapseForLoot: true }):undefined) : undefined,
-        'loot.item': (id, facts) => MenuBag.equipmentWorkspace(id, facts.equipment)
+        loot: (subject,facts) => MenuActivityLoot.satchelWorkspace(subject,facts.size)
       },
       requestExit: {
         'fishing.landing': () => ({ status: 'blocked', reason: 'Land or release the fish before leaving.' }),
@@ -14602,7 +14567,7 @@
           }
           closeF();
           if (F) return menuRejected('The result could not be saved. Try again.');
-          registeredMenus.invalidate();
+          registeredMenus.invalidate('');
           return menuOk();
         },
         'loot.unlock'(_subject,difficulty,method) {
@@ -14611,9 +14576,6 @@
           if (close.status !== 'ok') return close;
           beginSkillWork(method,{ key:lock.key, r:lock.e.r, diff:difficulty });
           return menuOk();
-        },
-        'loot.inspect'(corpse, _revision, index) {
-          return openJActivity('loot.item', { corpse, index }, true);
         },
         'loot.take'(_subject, _revision, index) {
           return commandOutcome(tapSatchel(index));
@@ -18328,7 +18290,7 @@
     if (!saved) return menuRejected(outcome?.reason || 'The shelf could not be updated. Try again.');
     if (outcome.leaf) showNewFinding(outcome.leaf);
     if (outcome.arrival) {
-      registeredMenus.invalidate();
+      registeredMenus.invalidate('');
       tab='world';
       Scene.load(outcome.arrival.position,region);
       sel=region;
@@ -19524,7 +19486,7 @@
           if (option?.a === 'town-rumor') {
             if (!ready) return menuRejected(engineErr || 'The Ledger is still opening');
             START.rumor({ id: option.d.id });
-            if (Q) registeredMenus.invalidate();
+            if (Q) registeredMenus.invalidate('');
             return menuOk();
           }
           const vendor = visit.vendor;

@@ -35,6 +35,22 @@ async function run(ctx){
   await use(weapon);
   assert.equal(await page.evaluate(id=>__bw.S.inv.some(i=>i.id===id),id),false);
   await checkpoint(ctx,'personal-satchel');
+  // Fail just this transfer, not an unrelated clock tick.
+  await page.evaluate(({id,key})=>{
+    const set=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(name,value){
+      if(name===key && JSON.parse(value).worlds[0].slots[0].inv.some(item=>item.id===id)){
+        Storage.prototype.setItem=set;
+        window.pickupDenied=true;
+        throw new DOMException('Synthetic write failure','QuotaExceededError');
+      }
+      return set.call(this,name,value);
+    };
+  },{id,key:require('../continuity/data.cjs').key});
+  await use(weapon);
+  assert.deepEqual(await page.evaluate(id=>[!!window.pickupDenied,__bw.S.inv.some(i=>i.id===id),
+    __bw.S.remains.profession.entries.filter(p=>p.item?.id===id).length],id),[true,false,1]);
+  assert.equal(await items.count(),count);
   await use(weapon);
   await page.waitForFunction(id=>__bw.S.inv.some(i=>i.id===id),id);
   assert.equal(await items.count(),count-1);
@@ -52,5 +68,28 @@ async function run(ctx){
   await bag.waitFor({state:'hidden'});
   assert.deepEqual(await page.evaluate(()=>[__bw.S.gold,!!__bw.S.remains,!!__bw.LB]),[53,false,false]);
   assert.equal(await page.getByText('This menu is no longer available.').count(),0);
+  await page.evaluate(()=>{
+    const [x,y]=Scene.pos();
+    const body={kind:'corpse',name:'Traveller',x,y,fx:x,fy:y,r:1,dead:1,decay:300,
+      loot:{items:Array.from({length:17},()=>__bw.makeItem('common',1,'weapon','swords'))}};
+    Scene.debug().world.ents.push(body);
+    __bw.HOST.interact(body);
+  });
+  await bag.waitFor();
+  await checkpoint(ctx,'large-satchel');
+  await use(bag.getByRole('button',{name:'Next pile'}));
+  assert.equal(await items.count(),1);
+  await use(bag.getByRole('button',{name:'Next pile'}));
+  assert.equal(await items.count(),16);
+  if(ctx.profile==='desktop-chromium'){
+    const at=await page.evaluate(()=>Scene.dungeonFoot());
+    await page.keyboard.down('ArrowRight');
+    try{await bag.waitFor({state:'hidden',timeout:4000});}
+    finally{await page.keyboard.up('ArrowRight');}
+    assert.ok(await page.evaluate(([x,y])=>{
+      const [px,py]=Scene.dungeonFoot();
+      return Math.hypot(px-x,py-y)>1 && Scene.find(e=>e.loot?.items?.length===17);
+    },at));
+  }
 }
 module.exports={name:'corpse-bag',localOnly:true,run,timeout:120000};

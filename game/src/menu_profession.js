@@ -63,7 +63,7 @@ const MenuProfession = (() => {
         const stage=['career-work','career-deliver'].includes(recipe.operation);
         if(stage)reviewed={instance:entry.instanceId,id:recipe.id,terms:stableTerms(recipe)};
         const stale = !stage && stableTerms(recipe) !== entry.params.terms;
-        return { ...base, title: recipe.label, detailIcon: recipe.icon, details: recipe.details, note: recipe.note,
+        return { ...base, title: recipe.label, detailIcon: recipe.icon, details: recipe.details, note: recipe.commitment ? undefined : recipe.note,
           dock: { summary:recipe.commitment, actions: [commandAction(recipe, stale ? 'The requirements changed. Review this again.' : recipe.reason)] } };
       }
       return {
@@ -153,7 +153,7 @@ const MenuProfession = (() => {
       rows = (data.recipes ?? []).map(({ recipe, variant, orderId, quote, inputs, description, selection, sqlRate, icon, label, reason, intent = 'Craft', operation = 'craft' }) => ({
         id: recipe.id + (variant ? ':' + variant : ''), subject: { recipe: recipe.id, variant, ...(orderId ? { orderId } : {}) },
         icon, sqlRate, commitment:craftTerms(quote,inputs), label: label ?? recipe.name, note: detail([inputs, Number.isFinite(quote.correctChance) ?
-          quote.correctChance + '% if correct' : null]), details: detail([description, inputs]),
+          quote.correctChance + '% if correct' : null]), details: craftTerms(quote,inputs) ? description : detail([description, inputs]),
         operation, intent,
         reason: reason ?? (quote.eligible ? null : 'The workbench requirements are unmet.'),
         terms: [quote.eligible, quote.correctChance, quote.successCosts, quote.failureCosts, inputs, selection]

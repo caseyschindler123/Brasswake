@@ -38,7 +38,7 @@ The [combined seasons plan](plans/2026-12-20-seasons-and-rebalance.md) records t
 
 **Time.** A day lasts 90 minutes. Time passes while you read menus and answer SQL. Opening [SQL Boost](RELEASE_HISTORY.md#sql-boost-and-optional-quest-tracking) pauses the calendar until you select an action or cancel. Ten days make a season and four seasons make a year. Without sleep, a year takes 60 hours. The game stops counting while hidden. Characters in the same world share its date. Tap the calendar just left of HP to check the local forecast. Winter brings one five-minute light snowfall to Tallyport, with colder conditions inland. Brighter nights and reduced effects do not change what can be caught or encountered.
 
-**Rest.** Rest at a campfire to recover health or preview sleep at a safe fire, lodging or suitable bed. Choose the next occurrence of a phase. The preview shows the wake date and weather. Only one sleep can start on a given game day. Before the next sleep, play actively for at least 45 minutes or the length of the skip, whichever is longer. Waiting in a menu advances daylight without paying off this requirement. Sleep does not simulate a paid shift.
+**Rest.** Rest at a campfire to recover health or preview sleep at a safe fire, lodging or suitable bed. Choose the next occurrence of a phase. The preview shows the wake date and weather. The planned lodging update puts the sleep choice first and shows the time skipped and remaining active time to the second. Moving through the world and active SQL editing submitted for crafting, farming or paid work earn credit. Practice and idle time do not. Only one sleep can start on a given game day. Before the next sleep, play actively for at least 45 minutes or the length of the skip, whichever is longer. Waiting in a menu advances daylight without paying off this requirement. Sleep does not simulate a paid shift.
 
 **Water and travel.** On foot, you wade in shallows and swim automatically in deep water. Check the current before crossing or launching a boat. Treading water uses stamina at half the swimming rate. Once exhausted, you lose health until you reach safety. Selected cold ponds freeze first and larger lakes follow. Boats and swimmers can keep a body of water open. Stable ice supports travelers. Use an auger to make a fishing hole. Thaw checks saved characters as well as the current player. See the [route guide](WORLD_ROUTES.md) for crossings and fixed fires and the [cave notes](MOUNTAINS_AND_CAVES.md) for underground routes.
 
@@ -289,6 +289,8 @@ Allocate STR, DEX and INT in whole points. Each has a floor of 10 and a level-de
 
 ## 5. Combat and covert work
 
+**Planned playtest changes.** Target details omit the obsolete skill training limit. The prepared healing supply shows its count and is unavailable when empty. In Character, confirm or reset staged skills before spending attributes and vice versa. The first dungeon conversation separates the option to skip from advancing the text.
+
 **Guided SQL and loot.** The shared SQL editor shows guided fields as outlined, tinted slots. Tap one to select the full field for typing, a shortcut or deletion. Run points to any unfinished field in the editor and preserves the attempt. Wrong answers and syntax errors still go through grading. The table key has a grid symbol and distinct color. Casting shows the SQL verdict separately from damage or XP. Tap the brief SQL prompt to review an answer independently of the creature’s loot. See [rewards](#7-rewards-the-faucets) for pickup and recovery.
 
 Hostile creatures brace, cast or draw back before an attack and recover after the release. Physical shots and travelling spells use the same world sightlines as the player. Moving creatures use distance-driven gaits and turn across eight bearings. Passive wildlife can flee, and tamed or stabled animals keep their household behavior. Shots can lead a player who is moving steadily. Moving out of the attack’s path or reaching solid cover can prevent the hit. The combat clock advances the flight and impact, including bursts, breath, lines and aimed marks. Pausing for SQL, menus, loading or a backgrounded tab pauses these clocks. An Ashwing Dragon fires across open ground and breathes a cone nearby. Seers, witches, archers and mechanical throwers use distinct attacks where they fit the encounter. Consult the [world creature combat plan](plans/2026-12-04-world-creature-combat.md) for regional coverage.
@@ -373,7 +375,7 @@ Optional surface treasure and dungeon caches offer Lockpicking with disarming or
 - **Guided first day.** The modern guide protects against fall losses until Tamsin’s farewell or the guide is skipped. Preserved historical guides retain their bank checkpoint. Speak to the banker, choose Open the bank, then use Deposit all to advance that older route. Ordinary death and recovery rules apply after the protected guide stages.
 - **What drops:** your gold and bag stay on your body, along with **any worn item that is not blessed or insured**. Uniques are always blessed.
   - You wake at the town healer and have 10 minutes to get back. Dying again before that replaces the old body.
-  - Recovered gear goes back into the slot it was worn in, and recovered gold takes no gold bonus.
+  - In the planned [playtest update](plans/2026-12-26-playfeedback.md), tap your body to open its satchel. Pick up each stack separately. Recovered gear stays in the Bag until you equip it. Recovered gold keeps its original amount.
 - **Bless deed** (`BLESS_C` 1500 at any banker): blesses one item for good. Rare drops:
   - elite: 1.5%
   - vault chest: 6%
@@ -384,7 +386,7 @@ Optional surface treasure and dungeon caches offer Lockpicking with disarming or
 
 Named dungeon keepsakes roll at one in 500 eligible ordinary kills. Deep-boss weapons, armor and trophies retain their independent rolls. Ordinary gear can still carry early enchantments, with fewer items receiving the Rare grade over a full campaign.
 
-- **Creature loot and Bag selection.** The [worn satchel](plans/2026-12-22-creature-loot-satchel.md) opens on a kill. All drops appear together in a loose pile without scrolling. The camera stays centered and the area soundtrack continues. If another creature falls, open that body separately. Tap once for a brief description and a steady gold highlight, then tap the same item again to collect it. A quick double tap collects one stack. There is no Take all button for creatures. Switching the selection or closing the satchel leaves the remaining items in place. Taking the last drop keeps the sparkle and leaves out the coin sound. Ordinary treasure and purchases still have their own sound. Combat continues while the satchel is open. Tamsin waits until the player closes or empties it before offering the third gull reward. Player remains keep their recovery sheet and Take all. The regular Bag highlights the item you just inspected when you return from details.
+- **Loot and Bag selection · planned.** The [worn satchel](plans/2026-12-22-creature-loot-satchel.md) opens on a kill. Tap any lootable body to reopen it, including an adventurer or your own character. Tap an item once to inspect it, then again to take the stack. Use **Next pile** when more than sixteen stacks remain across several piles. Leaving a slot empty never equips new gear. A full Bag leaves equipment on the body. Movement and combat continue. Moving more than one tile from where the satchel opened closes it. A blocked step or small adjustment leaves it open. Unclaimed items remain until expiry. The last pickup sparkles quietly. Ordinary treasure and purchases retain their own sound. Guide speech waits until the bag closes. The regular Bag highlights the item you just inspected when you return from details.
 - **Optional combat SQL review.** A correct answer at full power shows **SQL ✓ 100%** for five seconds. Tap the prompt for the question and feedback. After a defeat the player can review the last answer against that enemy, if there was one. Reading, dismissing or ignoring the prompt leaves the loot untouched.
 - **Hostile creatures.** Ordinary hostiles roll independently for gold at 65% and gear at 12% on the surface or 20% in a dungeon. Equipment is 40% weapons and 60% armor, shields, headwear, gloves, footwear or cloaks. The base purse follows the creature’s Circle. Circles I and II add two gold to the original base. Dungeon gold is 40% higher. Elites, seal bearers and keepers have a guaranteed double purse and a 50% gear roll. Passive wildlife keeps its natural drops if provoked. Corpse collection pays each component once.
 - **Steal:** (12 × circle + 8) purse gold and double materials; selecting an identified prize gives that item at half gold and −15 effective skill. Rewards are limited to one successful lift per living creature.
@@ -618,6 +620,8 @@ Readiness advises the player when to try the same techniques in the wilderness o
 
 ### Professional work
 
+**Planned playtest changes.** Review the base success chance with correct SQL, inputs and failure costs before crafting. Paid work shows the active stage after acceptance. The movement requirement counts time spent travelling. Leaving a menu open cannot complete a shift.
+
 Workbench Carpentry crafts storage chests (6 regional materials, difficulty 25), feather beds (12, difficulty 45) and study shelves (8, difficulty 35). Inscription crafts prepared spell scrolls (3, difficulty 30). Regional work adds five difficulty per later region, capped at 95. Success consumes full materials and creates the furnishing/scroll; spoiled work consumes half rounded up. Install furniture through the actual owned-house panel. Chests add ten storage slots up to five crafted expansions; beds use the existing well-rested effect; shelves grant the study XP bonus for ten minutes and can be used again after it expires. Existing paid house upgrades remain available.
 
 ### Journal task tracking
@@ -716,6 +720,8 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 - Always pair a coin illustration with its numeric value. The five positive ranges are 1, 2–9, 10–39, 40–99 and 100 or more. A different pile size never changes a price.
 
 ## Decision log
+
+- 2026-12-26. [Planned playtest follow-up](plans/2026-12-26-playfeedback.md). Use one per-stack bag on every lootable body. Keep equipment choices manual and allow small movements while looting. Show commitment costs, pending decisions, active work, rest requirements and empty supplies where the player acts.
 
 - 2026-12-26. [Dialogue and field sounds](plans/2026-12-26-dialogue-and-sound.md). Show scripted speech once and stop for decisions. Tie water, doors and hoofbeats to the scene and keep creature collection quiet.
 

@@ -10,13 +10,9 @@ const MenuActivityLoot = (() => {
     { id: 'loot', title: 'Loot', family: 'inventory', workspace: true, entryPoints: ['corpse', 'combat.victory'],
       states: ['ready', 'empty', 'full'], fixtures: ['loot.corpse', 'loot.overflow'],
       actions: [
-        { id: 'loot.inspect', label: 'Inspect', role: 'secondary', command: 'loot.inspect', destination: 'loot.item' },
         { id: 'loot.take', label: 'Take', role: 'secondary', command: 'loot.take' },
         { id: 'loot.more', label: 'Next pile', role: 'secondary', command: 'loot.more' }
-      ] },
-    { id: 'loot.item', title: 'Loot item', family: 'inventory', workspace: true, entryPoints: ['loot.inspect'],
-      states: ['ready', 'full'], fixtures: ['loot.gear'],
-      actions: [{ id: 'loot.take', label: 'Take', role: 'primary', command: 'loot.take' }] }
+      ] }
   ];
 
   // Positions are ephemeral. The corpse owns the arrangement, never the save or the
@@ -132,28 +128,8 @@ const MenuActivityLoot = (() => {
       message:notice || (item && !item.taken ? [item.label,item.takeReason || item.detail || item.weight].filter(Boolean).join(' · ') : undefined)};
   }
 
-  function readLoot(input, index) {
-    const { contextId, title, revision, parts, receipt, comparison, victoryPower, expired } = input;
-    if (input.satchel) return index == null && contextId != null ? satchelView(input) : null;
-    if (contextId == null) return null;
-    if (index != null) {
-      const item = parts[index];
-      if (!item || item.taken || !item.inspect) return null;
-      return { contextId, title: item.label, details: item.details, layout: 'side-sheet',
-        equipment: item.equipment, workspaceId: item.equipment ? JSON.stringify([contextId, index]) : undefined,
-        actions: [{ id: 'loot.take', target: index, revision, reason: item.takeReason }] };
-    }
-    const rows = parts.flatMap((part, index) => part.taken ? [] : [{
-      label: part.label, icon: part.icon, coinAmount: part.coinAmount, count: part.count, note: part.weight,
-      action: { id: part.inspect ? 'loot.inspect' : 'loot.take', target: index, revision,
-        reason: part.inspect ? undefined : part.takeReason }
-    }]);
-    return {
-      contextId, title, details: receipt, listKind: 'inventory', rows, surface: 'loot', layout: 'side-sheet',
-      workspaceId: comparison || victoryPower != null ? contextId : undefined,
-      message: rows.length ? undefined : 'Nothing on it.',
-      actions: []
-    };
+  function readLoot(input) {
+    return input.contextId!=null && input.satchel ? satchelView(input) : null;
   }
 
   function feedbackWorkspace(id, victory, { collapseForLoot = false } = {}) {

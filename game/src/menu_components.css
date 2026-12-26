@@ -1776,6 +1776,12 @@ button.btn[aria-label="Dismiss healing result"]:active {
 .menu-ui-introduction:has(.menu-ui-detail-art:not([hidden])) .menu-ui-summary { margin: 0; }
 
 /* Give the cropped output art a stable slot within the recipe rows. */
+@media (max-width: 480px) {
+  .menu-ui-page.menu-ui-surface-crafting .menu-ui-dock:has(.menu-ui-total:not([hidden])) {
+    grid-template-columns: minmax(0,1fr);
+    gap: 6px;
+  }
+}
 .menu-ui-surface-crafting .menu-ui-row-main {
   min-block-size: 48px;
 }
