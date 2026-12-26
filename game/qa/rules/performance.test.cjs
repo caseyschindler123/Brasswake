@@ -78,3 +78,86 @@ test('stage can finish early without mutating either outcome or any return',()=>
     assert.deepEqual(sample(take,Infinity),sample(take,take.duration));
   }
 });
+
+test('authored and resumed positions resolve for both branches including private replies',()=>{
+  const {script}=require('../../src/pilgrimage_campaign_scenes');
+  const slips=['M-09','M-10','M-11','M-12','M-13','M-14','M-15','M-19'];
+  const info={slips,masters:slips.map(s=>sites[s][1]),marks:()=>7,slipText:()=>''};
+  const positions=new Set();
+  for(const branch of ['A','B'])for(const sceneId of Object.keys(sites)){
+    const returning=branch==='B';
+    const state={branch,deckPassed:returning,letters:{},scenes:{},completed:{},slips:Object.fromEntries(slips.map(k=>[k,{}]))};
+    const row={variant:{returning,anonymous:returning,recap:returning,mayReply:true},answers:{}};
+    const beats=script(state,{},{name:'Aster',startingClass:'mage'},sceneId,row,info);
+    assert.ok(beats.length,sceneId);
+    for(const beat of beats){
+      const take=plan({...beat,sceneId,cursor:beat.id});
+      if(!take){
+        assert.ok(['M-01','M-02','M-03'].includes(sceneId)||beat.deckExample||beat.kind==='lesson',sceneId);
+        continue;
+      }
+      positions.add(sceneId+' '+beat.id);
+      for(const ms of [0,665,Infinity]){
+        const frame=sample(take,ms);
+        assert.equal(new Set(frame.actors.map(a=>a.name)).size,frame.actors.length);
+        for(const a of frame.actors)assert.ok([a.x,a.y,a.face,a.p,a.row].every(Number.isFinite),sceneId+' '+beat.id);
+      }
+    }
+  }
+  assert.ok(positions.size>=300,positions.size);
+  const show=(n,t)=>sample(stage('M-21',n),t);
+  assert.equal(show(907,1500).actors.filter(a=>a.x>0&&a.x<384).length,2);
+  assert.equal(show(909,0).actors.length,2);
+  assert.equal(show('action:demo-b',4400).boat,0);
+  assert.equal(show(893,4400).boat,1);
+});
+
+test('the presentation clock never advances a game or repeats a sound on skip, resize or reduced motion',()=>{
+  // Control the animation boundary without loading a world or a real save.
+  const fs=require('node:fs'),vm=require('node:vm');
+  let raf,resize,media,visible,shell,hidden=false;
+  const noop=()=>{};
+  const context=new Proxy({createLinearGradient:()=>({addColorStop:noop}),
+    createRadialGradient:()=>({addColorStop:noop})},{get:(t,k)=>t[k]||noop});
+  const dialog={open:true,prepend(node){shell=node;}};
+  const shim={
+    Image:class{naturalWidth=640;width=640;height=480;},
+    ResizeObserver:class{constructor(f){resize=f;} observe(){} disconnect(){resize=null;}},
+    matchMedia:()=>({matches:false,addEventListener(k,f){media=f;},removeEventListener(){media=null;}}),
+    requestAnimationFrame(f){assert.ok(!raf);raf=f;return 1;},cancelAnimationFrame(){raf=null;},
+    window:{devicePixelRatio:1},document:{
+      get hidden(){return hidden;},addEventListener(k,f){visible=f;},removeEventListener(){visible=null;},
+      createElement(){return {dataset:{},style:{},children:[],append(node){this.children.push(node);},
+        addEventListener(k,f){this[k]=f;},remove(){this.isConnected=false;},setAttribute:noop,
+        isConnected:true,clientWidth:370,clientHeight:330,getContext:()=>context};}
+    },
+    PilgrimagePerformance:require('../../src/pilgrimage_performance'),
+    PilgrimageCampaignText:require('../../src/pilgrimage_campaign_text')
+  };
+  const stageSource=fs.readFileSync(require.resolve('../../src/pilgrimage_stage'),'utf8');
+  const mount=vm.runInNewContext(stageSource+'\nPilgrimageStage.mount',shim);
+  const image={width:40,height:72,originX:20,originY:72};
+  for(const mode of ['play','skip','reduce']){
+    const sounds=[];
+    const take=stage('M-06',184,{},true);
+    const view=mount(dialog,{sceneId:'M-06',cursor:'line:184'},
+      {reduced:mode==='reduce',prop:()=>image,frame:()=>image},key=>sounds.push(key),take);
+    const [canvas,skip]=shell.children;
+    let now=0;
+    function tick(){const next=raf;raf=null;next(now+=50);}
+    tick();
+    if(mode==='skip')skip.click();
+    if(mode==='play'){
+      hidden=true;visible();tick();
+      assert.ok(!raf);
+      now+=5000;hidden=false;visible();tick();
+      assert.equal(canvas.dataset.phase,'playing');
+    }
+    while(raf&&now<15000)tick();
+    assert.equal(canvas.dataset.phase,'settled');
+    resize();tick();media();tick();
+    assert.deepEqual(sounds,mode==='play'?['hit']:[]);
+    view.dispose();
+    assert.ok(!raf&&!visible&&!media&&!resize&&!shell.isConnected);
+  }
+});

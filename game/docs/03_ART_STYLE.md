@@ -54,6 +54,8 @@ Missing or loading art must not silently reveal a crude production fallback. Pre
 
 ## People
 
+**Pilgrimage close views.** Anchor each painted performer at the same contact point used in the field. Use the saved appearance, distance gait and directional poses. Keep props in the same plane as the hand or floor they touch. Reserve a clear strip above the actors for moving query text and keep choices outside the picture. Inspect approach, contact and recovery in [motion review](character-assets/motion.md).
+
 **Field movement.** Compare the [mounted rider](character-assets/measurements/mounted-field-fit.md) and [swimmer](character-assets/measurements/playable-swim-fit.md) to the same person running at the same camera scale. Keep planted hooves steady during support. On foot in water, keep the surface against the legs at rest, omit the dry shadow and show small splashes on contact.
 
 Use the [character art master register](character-assets/README.md) for the required figures, wearables, movement, horses and measured fits. Resolve the asset ID and source coordinate system there before creating a new painting or changing an existing fit.
@@ -387,6 +389,7 @@ The [source receipt](../../arttools/creature_sketches.json) identifies 18 built-
 ## Decision log
 
 - 2026-12-26. Planned [stadium signals](plans/2026-12-26-stadium-signals.md) reuse the fitted town cast and painted book and seal. Show the award only after the result saves.
+- 2026-12-26 · Frame story actions with the current painted cast. Preserve the world position, equipment and profile when a close view ends.
 
 - 2026-12-25. Complete the creature book in loose pencil and sparse color. Use the approved shoulder, coat and scale studies as the reference for [directional world paintings](CREATURE_ANIMATION.md).
 

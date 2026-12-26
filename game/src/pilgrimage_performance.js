@@ -9,10 +9,10 @@ const PilgrimagePerformance=(()=>{
     'M-05':['hall',od,hes], 'M-06':['hall',od,hes], 'M-07':['hall',od,hes],
     'M-08':['gate',sor], 'M-09':['splinter',hes,od], 'M-10':['cart','Pell Rushing'],
     'M-11':['cloth','Sela Marrow'], 'M-12':['brace','Gus Harrow'], 'M-13':['iron',ness],
-    'M-14':['cups','Aurel Dunn'], 'M-15':['pages','Signe Vale'], 'M-16':['cakes',sor],
+    'M-14':['cups','Aurel Dunn','Novice'], 'M-15':['pages','Signe Vale'], 'M-16':['cakes',sor],
     'M-17':['desk','Oswin Gale'], 'M-17-private':['pages','Oswin Gale'], 'M-18':['letter'],
     'M-19':['trolley',sor], 'M-20':['stool',tam,bram], 'M-21':['model',od,tam],
-    'M-22':['watch',tam,ness,od], 'M-23':['release',tam,ness,bram],
+    'M-22':['watch',tam,ness,od], 'M-23':['release',tam,ness,od],
     'M-22-return':['line',tam,'Young fellow'], 'M-23-return':['belt',tam,'Deckhand','Sailor'],
     'M-24':['hall',hes,od,'Pupil'], R1:['hall',od], 'R1-belief':['bowl','Brother Iven'],
     'R1-garden':['garden','Brother Iven'], 'R4-title':['gate','First novice','Second novice'],
@@ -43,6 +43,8 @@ const PilgrimagePerformance=(()=>{
     if(id==='M-06'&&n>206)people.pop();
     if(id==='M-07'&&n>=247)people.push(tam);
     if(id==='M-21'&&n>=851)people.push(ness,bram);
+    if(id==='M-21'&&n>907)people.splice(0,people.length,tam);
+    if(id==='M-22-return'&&n>=980)people.pop();
     if(id==='M-22'&&n>=948)people.splice(1);
     if(id==='M-23'&&n>=1014)people.splice(1);
     const name=beat.speaking||beat.speaker==='Visitor'?'You':beat.speaker;
@@ -194,35 +196,53 @@ const PilgrimagePerformance=(()=>{
       }
       if(set==='pier')walk(player,132,200,n===141?0:-1200,n===141?1160:-1);
       if(set==='cart'&&n>=386)walk(actors[1],222,175,n===386?0:-1300,n===386?1240:-1);
-      if(set==='trolley'&&n>=729)walk(actors[1],238,165,n<=733?0:-1400,n<=733?1300:-1);
-      if(set==='gate'&&n===350)walk(actors[1],335,163,0,1170);
+      if(set==='trolley'&&n===741){
+        walk(actors[1],208,176,250,960);
+        f.cart=305-147*r(0,1410);
+        if(t>950)walk(actors[1],242,183,950,1480);
+      }
+      if(id==='M-08'){
+        f.gate=n<335?.35:n===335?.35+.55*r(0,670):n===350?.90-.7*r(310,1060):.90;
+        if(n===335||n===350)walk(actors[1],318,166,0,840);
+        if(n===335)push(actors[1],830);
+      }
+      if(id==='M-14'&&n===551)walk(actors[2],220,151,110,960);
       if(set==='cloth'){actors[1].row=23;actors[1].face=2;}
       if(set==='model'&&n===851){
         for(const person of [find(ness),find(bram)]){
           const x=person.x;person.x+=190;walk(person,x,person.y,0,1540);
         }
       }
-      if(demo){
-        f.boat=demo===1?0:r(100,1320);
-        f.loop=r(670,1640);f.pull=r(2380,3420);
-        f.caught=demo===2;
+      if(set==='model'&&n===907){
+        for(const person of [teacher,find(ness),find(bram)]){
+          walk(person,person.x<180?-115:512,128,0,1450);
+        }
+      }
+      if(demo||set==='model'&&n>=895&&n<=903){
+        f.tray=true;
+        f.righting=n===897?.41*r(300,1080):n===901?.41*(1-r(260,1080)):0;
+        f.boat=demo===1?0:demo===2?r(100,1320):1;
+        f.loop=demo?r(670,1640):1;f.pull=demo?r(2380,3420):1;
+        f.caught=demo!==1;
         Object.assign(sailor,{x:257,y:152});
         Object.assign(player,{x:43,y:214});
         Object.assign(teacher,{x:91,y:132});
         Object.assign(find(ness),{x:175,y:141});
         if(demo===2)walk(find(bram),319,143,80,1260);
-        if(t>520&&t<1280){sailor.row=13;sailor.p=r(520,1280);sailor.face=2;}
+        if(n===901){const helper=find(bram);helper.x=318;helper.row=13;helper.face=2;helper.p=.46*r(80,540);}
+        if(demo&&t>520&&t<1280){sailor.row=13;sailor.p=r(520,1280);sailor.face=2;}
       }
+      if(set==='watch'&&n>=948||set==='release'&&n===1020)f.unbound=true;
       if(['line','belt','watch','release'].includes(set)) {
         const take={line:972,belt:1032,watch:942,release:1006}[set];
         f.tension=id==='R4-B'?1:n<take?0:n===take?r(100,900):1;
         if(set==='release'&&n>=1010)f.tension=n===1010?1-r(140,1320):0;
         if(set==='belt'&&n>=1028)walk(actors[2],140,138,n===1028?0:-1500,n===1028?1370:-1);
-        if(id==='M-22-return'&&n>=974)walk(actors[2],148,147,n===974?0:-1500,n===974?1100:-1);
+        if(id==='M-22-return'&&n>=974&&actors[2])walk(actors[2],148,147,n===974?0:-1500,n===974?1100:-1);
       }
       if([551,509,513,477,440].includes(n)||id==='R4-bunkhouse'&&n===124)push(player,300);
     }
-    if(set==='line'||set==='belt'||set==='release'||set==='watch'||set==='cleat'){
+    if(!f.unbound&&['line','belt','release','watch','cleat'].includes(set)){
       for(const a of [player,actors[1]]){
         a.face=a===player?6:2;
         if(a.row===-1){a.row=13;a.p=.34+.05*(f.tension||0);}

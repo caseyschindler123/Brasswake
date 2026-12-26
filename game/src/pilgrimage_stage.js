@@ -134,7 +134,10 @@ const PilgrimageStage=(()=>{
         g.restore();
       }
     }
-    if(f.page)paper(286,110,-.18);
+    if(f.page){
+      const holder=f.actors.find(a=>a.name==='Hesper Coyle');
+      paper(holder.x-28,holder.y-47,-.18);
+    }
     if(f.coil){
       const a=f.actors.find(person=>person.name==='Tamsin');
       for(let i=0;i<4;i++)loop(a.x-9,a.y-53+i*2,9+i,14);
@@ -159,14 +162,16 @@ const PilgrimageStage=(()=>{
     for(let i=0;i<33;i++)line('#acd9c354',1,70+i*7,170+i*13%58,80+i*7,169+i*13%58);
     for(const x of [156,245])line('#faf2cf',1.7,x,166,x,231);
     wood(65,174,54,48);
+    g.save();g.translate(x,195);g.rotate(f.righting);g.translate(-x,-195);
     oval(x,197,30,14,'#512315');oval(x,195,29,13,'#d18e52');oval(x,195,22,9,'#69371d');
-    wood(x-13,185,6,20);loop(x+24,195,4,4);
+    wood(x-13,185,6,20);loop(x+24,195,4,4);g.restore();
     const pull=f.pull,cast=f.loop;
-    const first=201-34*pull,second=282+13*cast-(f.caught?39*pull:0);
+    const first=f.caught?167:201-34*pull;
+    const second=f.caught?295-39*pull:223+72*cast;
     for(const [cx,y] of [[first,212],[second,187]]){
       oval(cx,y+2,8,3,'#b1e5db');oval(cx,y,5,5,'#ffe4a0');oval(cx,y-2,4,3,'#c5793e');
     }
-    const reach=x+25+60*cast-39*pull;
+    const reach=x+25+(f.caught?41:50)*cast-(f.caught?39:34)*pull;
     const y=196+(f.caught?-9:16)*cast-34*Math.sin(cast*Math.PI);
     rope(x+21,195,reach-6,y,11*(1-pull));loop(reach,y,9+5*cast,6+4*cast);
     if(f.caught)rope(309,104,267,113,16-13*pull);
@@ -176,13 +181,13 @@ const PilgrimageStage=(()=>{
     const {rect,wood,oval,line,rope,paper,loop,cup}=paint(g);
     const {set,n,t}=f,hand=f.actors[1];
     // Leave props where they came to rest on subsequent dialogue.
-    const moves=[74,80,86,350,364,440,455,477,509,513,551,608,620,648,673,693,711,782,826,954,1048];
+    const moves=[74,80,86,350,364,440,455,477,509,513,551,555,608,620,656,673,693,711,782,808,826,954,960,1020,1048];
     const u=moves.includes(n)||f.id==='R4-bunkhouse'&&n===124||set==='garden'||set==='bowl'?ease(t/1150):1;
     const x=190;
     function bench(){
       wood(125,193,135,10);for(const x of [130,249])wood(x,203,6,26);
     }
-    if(f.demo)return demonstration(g,f);
+    if(f.tray)return demonstration(g,f);
     switch(set){
       case 'sleeve':
         if(f.patch){
@@ -195,11 +200,21 @@ const PilgrimageStage=(()=>{
         break;
       case 'cleat':case 'watch':case 'release':case 'line':case 'belt':{
         const a=f.actors[0],b=f.actors[1],end=set==='release'?36*(1-f.tension):0;
+        if(f.unbound){
+          if(set==='release'){bench();loop(194+53*u,174-51*u,11,12);}
+          else if(n>=954){bench();cup(249-53*(n===954?u:1),153+40*(n===960?u:0));}
+          break;
+        }
+        if(f.id==='M-22-return'){
+          wood(118,204,158,8);wood(123,212,8,18);wood(259,212,8,18);
+          if(n>=970)cup(232,204);
+          if(n>=980){wood(255,180,24,24);loop(267,180,12,4);}
+        }
         wood(188,175,10,29);wood(176,173,35,7);loop(193,181,9,4);
         rope(a.x+41,a.y-78+end,193,181,66*(1-f.tension));rope(193,181,b.x-38,b.y-74,59*(1-f.tension));
         if(set==='release'&&n>=1010)loop(193+25*(1-f.tension),180+26*(1-f.tension),9,5);
         if(set==='belt'&&n<1030)rope(f.actors[2].x,112,f.actors[3].x,108,19);
-        if(set==='watch'&&n>=954||set==='belt'&&n===1048){bench();cup(176+26*u,193);}
+        if(set==='belt'&&n===1048){bench();cup(176+26*u,193);}
         break;
       }
       case 'pier':{
@@ -207,37 +222,54 @@ const PilgrimageStage=(()=>{
         break;
       }
       case 'gate':{
-        const a=set==='gate'&&n===350?u:.45;
+        const a=f.gate??.45;
         for(const x of [302,362])wood(x,83,9,96);
         for(let i=0;i<5;i++)wood(365-i*(8-6*a),95+i*a*3,6,71);
         for(let i=0;i<2;i++)line('#672f15',6,366,106+i*43,366-4*(8-6*a),106+i*43+a*12);
         break;
       }
       case 'cart':case 'trolley':{
-        const cx=hand.x-65;
+        if(set==='trolley'&&!f.cart)break;
+        const cx=f.cart??hand.x-65;
         for(const x of [cx-17,cx+17]){loop(x,189,10,10);line('#573413',2,x-9,189,x+9,189);}
         wood(cx-30,170,60,16);wood(cx+24,165,29,5);
         if(set==='trolley')for(let i=0;i<3;i++)cup(cx-20+20*i,170);
-        else if(n>=394)paper(cx,166,-.13);
+        else if(n>=390)paper(cx,166,-.13);
+        if(set==='cart'&&n===402)rect(hand.x-34,123,30,10,'#e7ce9c');
+        if(set==='cart'&&n===406)paper(153,147,.14);
         break;
       }
-      case 'stool':wood(164+20*u,182,42,8);for(let i=0;i<2;i++)wood(168+20*u+i*28,190,6,23);break;
+      case 'stool':{
+        const seat=n===782?164+20*u:184;
+        wood(seat,182,42,8);for(let i=0;i<2;i++)wood(seat+4+i*28,190,6,23);
+        if(f.id==='M-20'){
+          const winding=n===808?Math.sin(u*Math.PI):0;
+          rope(seat+38,182,hand.x-14,hand.y-47,46-40*winding);
+          if(winding>.45)loop(hand.x-15,hand.y-46,5,6);
+        }
+        break;
+      }
       case 'splinter':case 'brace':{
         bench();g.save();g.translate(x,173);g.rotate(-.23*u);wood(-36,-6,74,12);
         loop(20,0,7,7);line('#301d11',2,29,-6,22,0,32,5);g.restore();
-        if(n===370||n===485)paper(145,176,.24);break;
+        if([370,481,485,487,495].includes(n))paper(145,176,.24);break;
       }
       case 'cloth':
         bench();rect(131,150,118,38,'#eedcb6');
         for(let i=0;i<21;i++)line('#655042',1,134+i*5,154,134+i*5,184);
-        rope(134,167,154+(n>=440?88*u:0),167,n>=440?0:24);break;
+        rope(134,167,154+(n>=440?88*u:0),167,n>=440?0:24);
+        if(n===432||n===434)paper(157,147,.08);break;
       case 'iron':
         bench();g.save();g.translate(152,178);g.rotate(n<=513?-.39*(1-u):0);
         rect(0,-6,88,13,'#332d31');rect(1,-5,86,4,'#999192');
+        if(n>=517){rect(42,-6,6,13,'#653a20');loop(35,0,4,4);loop(55,0,4,4);}
         loop(48,1,6,6);g.restore();if(n>=525)paper(193,166,.13);break;
       case 'cups':case 'bowl':case 'garden':
         bench();
-        if(set==='cups'){cup(200-49*u,192);cup(229,192);}
+        if(set==='cups'){
+          cup(200-49*(n<555?0:u),192);cup(229,192);
+          if(n===559||n===561)paper(200,165,-.14);
+        }
         else{
           oval(x,180,25,14,'#724427');oval(x,176,27,10,'#c17b48');oval(x,175,23,8,'#53958a');
           loop(x,174,5+15*u,2+4*u);
@@ -246,13 +278,16 @@ const PilgrimageStage=(()=>{
         break;
       case 'cakes':
         bench();loop(191,168,33,18);wood(161,163,61,30);
-        for(let i=0;i<2;i++)oval(178+i*21+(i?12:-22)*u,164,11,6,'#efae57');break;
+        oval(209,164,11,6,'#efae57');
+        for(const side of [-1,1])oval(179+side*(5+(n<656?0:u*8)),164,6,6,'#efae57');
+        if(n<656)rope(157,167,225,165,13);break;
       case 'crate':
         {const lift=n===124?21*u:0;
           wood(151,169-lift,73,48);line('#f6c175',4,154,172-lift,221,213-lift);break;}
       case 'pages':case 'letter':case 'desk':case 'model':
         bench();paper(193,176,.17*(1-u));
         if(set==='pages'||set==='model')paper(194-38*u,176,-.09);
+        if(set==='pages'&&n===624)paper(177,150,.12);
         if(set==='model'){wood(207,146,10,46);wood(219,155,28,7);wood(229+11*u,174,16,6);}
         break;
     }

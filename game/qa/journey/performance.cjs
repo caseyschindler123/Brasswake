@@ -8,12 +8,12 @@ async function run(ctx){
   assert.equal(new URL(url).hostname,'localhost');
   const seed=account();
   const {use}=controls(ctx);
-  await page.addInitScript(({seed,key})=>{
-    if(window!==top||sessionStorage.stageSeed)return;
+  await page.addInitScript(({seed,key,origin})=>{
+    if(window!==top||location.origin!==origin||sessionStorage.stageSeed)return;
     if(localStorage.length)throw Error('Expected disposable origin');
     sessionStorage.stageSeed='1';
     localStorage.setItem(key,JSON.stringify(seed));
-  },{seed,key});
+  },{seed,key,origin:new URL(url).origin});
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
@@ -26,15 +26,20 @@ async function run(ctx){
     if(!Scene.enterHall(1))throw Error('Missing training hall');
     const e=Scene.find(a=>a.kind==='odalys');
     if(!e)throw Error('Missing teacher');
-    Scene.hop(e.x,e.y+1);
+    for(const [dx,dy] of [[0,1],[-1,0],[1,0],[0,-1]]){
+      Scene.hop(e.x+dx,e.y+dy);
+      if(Scene.farmReach(e))break;
+    }
+    if(!Scene.farmReach(e))throw Error('No reachable teacher');
     const p=__bw.S.pilgrimage.campaign;
-    Object.assign(p,{owner:__bw.S.uid,worldId:0,incident:'pending',active:'M-06',
+    Object.assign(p,{v:1,owner:__bw.S.uid,worldId:0,incident:'pending',active:'M-06',
       completed:{'M-05':true},scenes:{'M-06':{cursor:'action:182',answers:{},variant:{}}}});
   });
   await page.waitForFunction(()=>Scene.debug().viewSettled);
   const visit=async()=>{
     await page.evaluate(()=>{__bw.HOST.interact(Scene.find(e=>e.kind==='odalys'));});
     const talk=page.getByRole('button',{name:'Talk to Odalys',exact:true});
+    await talk.waitFor();
     await use(talk);
     await dialog.waitFor();
     assert.equal(await page.locator('#registered-menu').isVisible(),false);

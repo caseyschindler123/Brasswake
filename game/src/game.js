@@ -12953,10 +12953,11 @@
     const entry=registeredMenus.current();
     if (place==='practice' && actor?.kind==='odalys' && entry) {
       const contact=registeredPlacesVisit(entry);
-      if (contact?.vendor!==actor || !currentMenuEntry(entry) || !registeredPlacesReach(actor) ||
+      const target=contact?.speech?.contactTarget ?? actor;
+      if (contact?.vendor!==actor || !currentMenuEntry(entry) || !registeredPlacesReach(target) ||
           registeredMenus.close().status!=='ok') return false;
       if (contact.actor!==S || contact.account!==A || contact.world!==A.world ||
-          staleDevice() || !registeredPlacesReach(actor)) return false;
+          staleDevice() || !registeredPlacesReach(target)) return false;
     }
     if (state.active!==id && !journeyCommit(journeyTicket('open:'+id),
       draft=>PilgrimagePlay.stage(draft,ctx,'open',id))) return false;
