@@ -53,7 +53,7 @@ The charter test boards at a real wharf and restores a disposable save near arri
 
 ## Level 10 follow-up
 
-**Simple · Locally implemented and planned for the combined script rewrite release.** The same floor applies to players and travelers. Before level 10, deliberate criminal attacks and bandit demands are unavailable. Level 10 is eligible. Lawful defense, warrants, enforcement, theft, creatures and existing sanctuaries keep their rules.
+**Simple.** See the [verified release](../RELEASE_HISTORY.md#spoken-replies-and-level-protection). The same floor applies to players and travelers. Before level 10, deliberate criminal attacks and bandit demands are unavailable. Level 10 is eligible. Lawful defense, warrants, enforcement, theft, creatures and existing sanctuaries keep their rules.
 
 Base `492bf9e5`. The feature worktree reuses the locked browser engines and rebuilds one local package. The development owner retains the source branch and local evidence. The deployment coordinator owns the combined documentation fingerprint, integrated review and publication.
 
@@ -63,14 +63,14 @@ Local acceptance covers level 9, level 10 and level 11, varied murderer profiles
 - The developer suite passed 159 checks. Reducing the floor to level 9 made the boundary, theft escalation and saved-incident checks fail. Reintroducing a missing-ID fallback made the quote check report an unauthorized five-gold payment. Both controls ran in memory.
 - A temporary staged review validated the four changed gameplay files against live `70e5ed89` and checked the documentation links. The combined release owns the rolling review file.
 - Desktop Chromium passed all six criminal journeys. Local phone WebKit passed five, including the new level 9 save-and-contact case and both level 10 bandit cases. Its warrant run paid 118 gold and saved the correct corpse before timing out on the existing correct-answer audio transfer requirement.
-- The Windows WebKit audio diagnostic recorded `Sound.state() === 'none'`, an empty decoded effect cache and zero grade-correct resource transfers. A standalone trusted touch reported both `AudioContext` and `webkitAudioContext` as undefined. Desktop Chromium completed and decoded that 18,788-byte effect on the same package. Phone Chromium completed the payout, correct-answer transfer and reload assertions. The existing request watcher then reported a canceled `s_hit.wav`. The coordinator owns the audio-queue drain in the combined branch. The warrant sound listener and reload gate remain as they were.
+- The Windows WebKit audio diagnostic recorded `Sound.state() === 'none'`, an empty decoded effect cache and zero grade-correct resource transfers. A standalone trusted touch reported both `AudioContext` and `webkitAudioContext` as undefined. Desktop Chromium completed and decoded that 18,788-byte effect on the same package. Phone Chromium completed the payout, correct-answer transfer and reload assertions. The existing request watcher then reported a canceled `s_hit.wav`. The combined branch waits for pending audio before the scripted reload. The warrant sound listener and reload gate remain as they were.
 - Inspected the protection notice and Leave control in the live 1280×800 desktop and 390×720 emulated phone captures. Physical phone playback remains unmeasured.
 
 ## Encounter taunts
 
-**Simple · Locally verified and planned for the combined release.** A murderer who sees a player below level 10 within five tiles can display a brief line in their own voice. A player can hear that murderer again after spending eight active seconds out of earshot. Scenes with existing human combat protection defer the line. The caption leaves movement and combat input available and clears after 6.5 seconds.
+**Simple.** See the [verified release](../RELEASE_HISTORY.md#spoken-replies-and-level-protection). A murderer who sees a player below level 10 within five tiles can display a brief line in their own voice. A player can hear that murderer again after spending eight active seconds out of earshot. Scenes with existing human combat protection defer the line. The caption leaves movement and combat input available and clears after 6.5 seconds.
 
-Gameplay source `9c4ec92895972bbbbcfde13e005fd068d2cc11ea` follows the level-floor handoff `e2a47247`. Local HTML SHA-256 `035d754bfb6cfebaec697b93dc2085e8f6b2b6684505a3a51010df6a6553c376`. The coordinator owns the combined release review and publication.
+Gameplay source `9c4ec92895972bbbbcfde13e005fd068d2cc11ea` follows the level-floor handoff `e2a47247`. Local HTML SHA-256 `035d754bfb6cfebaec697b93dc2085e8f6b2b6684505a3a51010df6a6553c376`. The combined review covered both changes.
 
 - The 160 developer checks passed. The focused perception case covers level 9 and 10, distance, blocked sight, sheltered scenes, personality, and repeated proximity. A control without the encounter cooldown caused three captions instead of one and failed the repeated-proximity assertion.
 - Desktop Chromium and emulated phone WebKit passed `criminal-murder-floor` on the exact gameplay package. The existing legacy quote, damage and inspection assertions were retained. The extended case verifies speaker and wording, noninteractive status, continued play and automatic dismissal.
