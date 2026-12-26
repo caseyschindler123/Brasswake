@@ -121,6 +121,17 @@ function project(root,key){
     assert.equal(path.resolve(admin,read(path.join(admin,'commondir'))),common);
     return info;
   }
+  // Git can write these defaults even for a complete, non-sparse checkout.
+  // Never parse arbitrary local settings as permission to remove a tree.
+  function defaultConfig(id){
+    const p=path.join(common,'worktrees',id,'config.worktree');
+    if(!exists(p))return null;
+    const stamp=file(p);
+    const defaults='[core]\n\tsparseCheckout = false\n\tsparseCheckoutCone = false\n[index]\n\tsparse = false\n';
+    assert(fs.lstatSync(p).size===defaults.length && fs.readFileSync(p).equals(Buffer.from(defaults)),'Custom worktree configuration');
+    assert.equal(git(root,'config','--local','--get','extensions.worktreeConfig'),'true');
+    return stamp;
+  }
   function inspect(id,sha){
     assert(idPattern.test(id)&&hex.test(sha));
     const dir=tree(id);
@@ -131,7 +142,8 @@ function project(root,key){
     assert.deepEqual(location(id),item.identity,'Path identity changed');
     assert(!inside(dir,root)&&!inside(dir,process.cwd()),'Checkout is in use');
     const admin=path.join(common,'worktrees',id);
-    const permitted=new Set(['HEAD','index','logs','commondir','gitdir','ORIG_HEAD','COMMIT_EDITMSG','refs']);
+    const config=defaultConfig(id);
+    const permitted=new Set(['config.worktree','HEAD','index','logs','commondir','gitdir','ORIG_HEAD','COMMIT_EDITMSG','refs']);
     for(const name of fs.readdirSync(admin)){
       assert(permitted.has(name),'Lock or additional worktree state '+name);
       const target=path.join(admin,name);
@@ -162,6 +174,8 @@ function project(root,key){
     exactTree(dir,sha);
     assert.deepEqual(location(id),item.identity,'Checkout replaced');
     available();
+    assert.equal(defaultConfig(id),config,'Worktree configuration changed');
+    return config;
   }
   function open(baseSha){
     return exclusive(()=>{
@@ -179,8 +193,8 @@ function project(root,key){
     return exclusive(()=>{
       assert(idPattern.test(id)&&hex.test(sha),'Invalid handoff');
       assert(!exists(record(id,'retiring')),'Already retiring');
-      inspect(id,sha);
-      write(record(id,'released'),{project:key,id,sha});
+      const config=inspect(id,sha);
+      write(record(id,'released'),{project:key,id,sha,config});
       return {id,sha,ownerReleased:true};
     });
   }
@@ -207,7 +221,7 @@ function project(root,key){
           assert(ticket.id===id&&ticket.project===key&&hex.test(ticket.sha),'Invalid owner handoff');
           git(root,'merge-base','--is-ancestor',ticket.sha,proof.source);
           git(root,'merge-base','--is-ancestor',proof.source,proof.main);
-          inspect(id,ticket.sha);
+          assert.equal(inspect(id,ticket.sha),ticket.config??null,'Worktree configuration changed since handoff');
           const evidence={...ticket,...proof,at:new Date().toISOString()};
           write(record(id,'retiring'),evidence);
           available();
@@ -216,6 +230,7 @@ function project(root,key){
           assert.equal(git(tree(id),'symbolic-ref','HEAD'),'refs/heads/'+branch(id));
           assert.equal(git(tree(id),'rev-parse','HEAD'),ticket.sha);
           available();
+          assert.equal(defaultConfig(id),ticket.config??null,'Worktree configuration changed during closure');
           git(root,'worktree','remove','--',tree(id));
           assert(!exists(tree(id)),'Checkout remains');
           assert.equal(git(root,'rev-parse','refs/heads/'+branch(id)),ticket.sha);

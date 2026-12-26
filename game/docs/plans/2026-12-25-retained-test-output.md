@@ -10,4 +10,4 @@ This is a complex storage change because browser tests may share the machine wit
 
 ## Status
 
-Implemented locally for review. The new synthetic ZIP case failed on the original worker. Eight focused storage and documentation tests passed with the existing YAML dependency. The inventory command passed. Browser journeys and full release checks remain with the integration owner. No publication or historical cleanup by the runner.
+[Integration review](2026-12-26-current-workspace.md) covers the current runner. The new synthetic ZIP case failed on the original worker. Eight focused storage and documentation tests passed with the existing YAML dependency. The inventory command passed. The integration owner verifies the browser journeys separately. No publication or historical cleanup by the runner.

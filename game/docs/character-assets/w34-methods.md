@@ -28,7 +28,7 @@ The image database distinguishes decisions, source evidence, placement checks an
 
 ## Later renderer changes
 
-The live release at `1c65a254` retains all 1,189 W34 paintings. Its [armed renderer](../../src/character_armed.js), [pose selection](../../src/character_field.js) and [identity compositor](../../src/character_identity.js) include the Murderer mantle added in `b2ce638f`. The [armed template](../../tools/character-armed/runtime.js) includes the same correction. Compare ordinary gait and armed movement, the standing jab and cast, seated bench and rider, and a swimming turn. Use the same camera, heading and body with and without the mark. Inspect the hem, near shoulder, grip and the point where the cloak meets the water.
+Both `1c65a254` and `71a31377` retain all 1,189 W34 paintings. Their [armed renderer](../../src/character_armed.js), [pose selection](../../src/character_field.js) and [identity compositor](../../src/character_identity.js) include the Murderer mantle added in `b2ce638f`. The [armed template](../../tools/character-armed/runtime.js) includes the same correction. Compare ordinary gait and armed movement, the standing jab and cast, seated bench and rider, and a swimming turn. Use the same camera, heading and body with and without the mark. Inspect the hem, near shoulder, grip and the point where the cloak meets the water.
 
 The [original lock](method-lock.json) is the reference at `3944b8a5`. Preserve those historical checks. The [released input comparison](renderer-revisions.md) identifies the later bytes separately. Neither file grants approval to a new visual combination.
 
