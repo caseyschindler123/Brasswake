@@ -37,6 +37,10 @@ const MenuProfession = (() => {
 
   function create(host) {
     const running = new Set();
+    // Bind a career review to the accepted contract for the life of this
+    // detail page. A new stage must be displayed before it can be started.
+    let reviewed;
+    const currentReview=entry=>reviewed?.instance===entry.instanceId && entry.pageId==='profession.order' ? reviewed : null;
     const pages = Object.entries(ROUTES).map(([id, [title, family, entryPoint]]) => ({
       id, owner: 'D-H', family, title, entryPoints: [entryPoint], inputMode: 'menu',
       sections: id === 'profession.workbench' ? [section('equipment', 'Equipment'), section('alchemy', 'Alchemy')] : [],
@@ -53,11 +57,14 @@ const MenuProfession = (() => {
         surface, subtitle: live.subtitle, rows: [], actions: [], message: live.reason };
       if (live.reason) return base;
       if (isDetail(entry.pageId)) {
-        const recipe = live.rows.find(row => row.id === entry.params?.subject);
+        const career=currentReview(entry);
+        const recipe = live.rows.find(row => row.id === (career?.id ?? entry.params?.subject));
         if (!recipe) return { ...base, message: 'This offer is no longer available.' };
-        const stale = stableTerms(recipe) !== entry.params.terms;
+        const stage=['career-work','career-deliver'].includes(recipe.operation);
+        if(stage)reviewed={instance:entry.instanceId,id:recipe.id,terms:stableTerms(recipe)};
+        const stale = !stage && stableTerms(recipe) !== entry.params.terms;
         return { ...base, title: recipe.label, detailIcon: recipe.icon, details: recipe.details, note: recipe.note,
-          dock: { actions: [commandAction(recipe, stale ? 'The requirements changed. Review this again.' : recipe.reason)] } };
+          dock: { summary:recipe.commitment, actions: [commandAction(recipe, stale ? 'The requirements changed. Review this again.' : recipe.reason)] } };
       }
       return {
         ...base, listKind: 'catalogue', summary: live.summary, note: live.note, actionLayout: 'list',
@@ -107,13 +114,19 @@ const MenuProfession = (() => {
         });
       }
       const detail = isDetail(entry.pageId);
+      const review=currentReview(entry);
       if (row.reason || !row.operation || (detail ? id !== 'run' ||
-        row.id !== entry.params.subject || stableTerms(row) !== entry.params.terms : id !== 'select')) {
+        row.id !== (review?.id ?? entry.params.subject) || stableTerms(row) !== (review?.terms ?? entry.params.terms) : id !== 'select')) {
         return refuse(row.reason ?? 'Review this option again.');
       }
       running.add(entry.instanceId);
       try {
-        return await host.execute(entry, target, stableTerms(row));
+        const result=await host.execute(entry, target, stableTerms(row));
+        if(row.operation==='career-accept' && result?.status==='committed') {
+          const job=host.snapshot(entry).rows?.find(item=>['career-work','career-deliver'].includes(item.operation));
+          if(job)reviewed={instance:entry.instanceId,id:job.id};
+        }
+        return result;
       } finally {
         running.delete(entry.instanceId);
       }
@@ -126,6 +139,12 @@ const MenuProfession = (() => {
       materials.reduce((best, material) => !best || material.tier > best.tier ? material : best, undefined);
   }
 
+  function craftTerms(quote,inputs) {
+    if(!Number.isFinite(quote.correctChance)||!quote.failureCosts)return;
+    const loss=quote.failureCosts;
+    return [quote.correctChance+'% with correct SQL',inputs,
+      'Failure costs '+loss.material+' material'+(loss.material===1?'':'s')+(loss.specimen?' + Bladderwrack':'')].join(' · ');
+  }
   function describe(route, data) {
     if (data.reason) return data;
     const detail = parts => parts.filter(Boolean).join(' · ');
@@ -133,7 +152,7 @@ const MenuProfession = (() => {
     if (route === 'profession.workbench') {
       rows = (data.recipes ?? []).map(({ recipe, variant, orderId, quote, inputs, description, selection, sqlRate, icon, label, reason, intent = 'Craft', operation = 'craft' }) => ({
         id: recipe.id + (variant ? ':' + variant : ''), subject: { recipe: recipe.id, variant, ...(orderId ? { orderId } : {}) },
-        icon, sqlRate, label: label ?? recipe.name, note: detail([inputs, Number.isFinite(quote.correctChance) ?
+        icon, sqlRate, commitment:craftTerms(quote,inputs), label: label ?? recipe.name, note: detail([inputs, Number.isFinite(quote.correctChance) ?
           quote.correctChance + '% if correct' : null]), details: detail([description, inputs]),
         operation, intent,
         reason: reason ?? (quote.eligible ? null : 'The workbench requirements are unmet.'),
@@ -242,7 +261,7 @@ const MenuProfession = (() => {
       reason: progress.ready ? null : minutes ? 'Finish the active shift and any remaining requirements.' : 'Complete the remaining work first.' };
   }
 
-  return { create, createHost, describe, chooseMaterial, describeOrder, orderDirections };
+  return { create, createHost, craftTerms, describe, chooseMaterial, describeOrder, orderDirections };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuProfession;

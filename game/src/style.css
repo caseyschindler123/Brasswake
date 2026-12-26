@@ -1962,6 +1962,13 @@ body:not(:has(> #placebar)) #app:not(.prologue):has(#stage:not([hidden])) {
   gap: 4px;
   padding-block: 4px 2px;
 }
+.legacy-sql-actions .craft-commitment {
+  order: 1;
+  flex: 1 1 162px;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: start;
+}
 .legacy-sql-actions .btn.legacy-sql-run {
   order: 2;
   min-inline-size: 76px;

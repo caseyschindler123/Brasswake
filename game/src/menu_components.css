@@ -2548,6 +2548,14 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
   #app .dojo-first-practice[data-dojo-practice-step="result"] .res th:last-child {width:28%}
 }
 
+/* Keep skipping an introduction separate from advancing the text. */
+.menu-ui-page:has([aria-label="Skip introduction"]) .menu-ui-header .menu-ui-passage-buttons {
+  gap: 10px;
+}
+.menu-ui-page:has([aria-label="Skip introduction"]) :is([aria-label="Skip introduction"],[data-dialogue-next]) {
+  min-block-size: 44px;
+  min-inline-size: 52px;
+}
 /* Keep the 44px touch target, with a quieter treatment than the speaker's replies. */
 .menu-ui-header .menu-ui-passage-buttons:not([hidden]) { display: flex; gap: 4px; flex: none; }
 .menu-ui-header .menu-ui-passage-buttons .menu-ui-action { display: block; }
@@ -2889,7 +2897,13 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
 .menu-ui-page.menu-ui-surface-loot .menu-ui-rows:not(:has(button:is(:hover,:active))) button:focus-visible > .menu-ui-row-copy,
 .menu-ui-page.menu-ui-surface-loot .menu-ui-rows button:is(:hover,:active) > .menu-ui-row-copy { display: block; }
 .menu-ui-surface-loot .menu-ui-row-note { font-size: 12px; font-weight: 400; }
-/* Creature satchel. The registered page keeps the controls and claim bindings. */
+#registered-menu [data-satchel] .menu-ui-actions:not([hidden]) {
+  position:absolute; inset:22px auto auto 18px; padding:0; z-index:4;
+}
+#registered-menu [data-satchel]:has([data-menu-action="loot.more"]) .menu-ui-heading {
+  inset-inline-start:96px;
+}
+/* Corpse satchel. The registered page keeps the controls and claim bindings. */
 #app > .menu-ui-host > .menu-ui-page[data-satchel] {
   --pack-width: 252px;
   --pack-height: 275px;

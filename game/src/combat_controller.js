@@ -507,7 +507,7 @@ const CombatController = (() => {
       h.retire();h.resume();h.changed();return true;
     }
     function equip(id,slot){sync();const result=Techniques.equip(state(),id,slot,{weapon:equippedWeapon(),combat:active()||!!h.fight()||h.pausedForLoadout()});if(result.ok){h.save();h.changed();}else h.message(result.reason);return result;}
-    function setSupply(kind){sync();if(!['bandage','draught'].includes(kind)||active()||h.fight())return false;state().techniques.supply=kind;h.save();h.changed();return true;}
+    function setSupply(kind){sync();if(!['bandage','draught'].includes(kind)||!(state()[kind==='draught'?'tonics':'bandages']>0)||active()||h.fight())return false;state().techniques.supply=kind;h.save();h.changed();return true;}
     function combatOpening(e) {
       if(e?.combat?.phase==='chase'&&e.combat.evasiveOpening>0&&recoveringTarget&&
         weapon()==='magery'&&(state().sk.magery||0)>=50&&

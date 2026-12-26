@@ -579,17 +579,25 @@
     if (result?.status !== 'ok' && calendarVisit === visit) calendarVisit = calendarSite = calendarPreview = null;
     return result?.status === 'ok';
   }
+  function activeDuration(ms) {
+    const seconds=Math.ceil(ms/1000);
+    return Math.floor(seconds/60)+'m '+String(seconds%60).padStart(2,'0')+'s';
+  }
   function calendarSleepMessage(visit) {
     const preview = visit.preview;
     const lines = [visit.error || preview.reason];
     if (preview.wake) {
-      lines.push('Wake · ' + CalendarScreen.date(preview.wake) + ' · ' + CalendarScreen.describeWeather(preview.wakeWeather));
+      lines.push('Wake · ' + CalendarScreen.date(preview.wake) + ' · ' + CalendarScreen.describeWeather(preview.wakeWeather) +
+        '. Skip ' + activeDuration(preview.skipMs) + ' of play time.');
       if (preview.missed.length) lines.push('Events while asleep · ' + preview.missed.map(event => event.label).join(', '));
-      if (preview.ok) lines.push('Sleep again from day ' + (preview.nextSleepDay % 10 + 1) +
-        ' of ' + WorldCalendar.snapshot({ elapsedMs: preview.nextSleepDay * WorldCalendar.DAY }).season +
-        ' after ' + Math.ceil(preview.nextDebtMs / WorldCalendar.MINUTE) + ' minutes of active play. ' + calendarDebtHelp);
-      else if (preview.before.sleepDebtMs) lines.push(Math.ceil(preview.before.sleepDebtMs / WorldCalendar.MINUTE) +
-        ' minutes of active play remaining. ' + calendarDebtHelp);
+      if (preview.ok) lines.push('Next rest from ' + CalendarScreen.date(WorldCalendar.snapshot({
+        elapsedMs: Math.max(preview.wake.elapsedMs,preview.nextSleepDay*WorldCalendar.DAY)
+      })) + ' after ' + activeDuration(preview.nextDebtMs) + ' of active play. ' + calendarDebtHelp);
+      else {
+        if (preview.before.lastSleepDay===preview.before.absoluteDay)
+          lines.push('Next day in '+activeDuration((preview.before.absoluteDay+1)*WorldCalendar.DAY-preview.before.elapsedMs)+'.');
+        if (preview.before.sleepDebtMs)lines.push(activeDuration(preview.before.sleepDebtMs)+' of active play left. '+calendarDebtHelp);
+      }
     }
     return lines.filter(Boolean).join(' ');
   }
@@ -658,7 +666,7 @@
       availability: available, provider: view, actions: [...phaseActions, sleep, rest]
     }] };
   }
-  const calendarDebtHelp = 'Travel or complete active work to recover.';
+  const calendarDebtHelp = 'Move through the world or write SQL for crafting, farming or paid work and submit it. Waiting and practice give no credit.';
   function calendarDetails() {
     const now = calendarSnapshot(), world = calendarWorld(), area = Scene.region() || S.region;
     const daylight = WorldCalendar.snapshot({ elapsedMs: WorldCalendar.nextPhase(world.calendar, 'day') });
@@ -667,7 +675,7 @@
       .slice(0, 3).map(event => CalendarScreen.describeWeather(event) + ' · ' +
         CalendarScreen.date(WorldCalendar.snapshot({ elapsedMs: event.atMs })));
     const sleep = now.sleepDebtMs > 0
-      ? 'Sleep · ' + Math.ceil(now.sleepDebtMs / WorldCalendar.MINUTE) + ' minutes of active play remaining. ' + calendarDebtHelp
+      ? 'Sleep · ' + activeDuration(now.sleepDebtMs) + ' of active play remaining. ' + calendarDebtHelp
       : now.lastSleepDay === now.absoluteDay ? 'Sleep · Available again tomorrow'
       : 'Sleep · Available at a safe camp or lodging';
     return { now, daylight, weather, forecast, sleep,
@@ -1210,14 +1218,14 @@
   const uniq = id => { const i = UNIQUES.findIndex(u => u.id === id), u = JSON.parse(JSON.stringify(UNIQUES[i])); u.slot = 'relic'; u.ic = 'u' + (i + 1); return u; };
   function give(it) {
     if (it.unique) { if (S.codex[it.id]) return null; S.codex[it.id] = now(); }
-    if (it.was) { const sl = it.was; delete it.was; S.inv.push(it); if (!S.eq[sl]) S.eq[sl] = it.id; return it; }
+    if (it.was) { delete it.was; S.inv.push(it); return it; }
     if(S.inv.length>=60&&it.advancement){
       const awaiting=S.pendingAdvanceItems ||= [];
       if(!awaiting.some(row=>row.item.id===it.id))awaiting.push({item:it,region:S.region});
       return {...it,waiting:true};
     }
     if (S.inv.length >= 60 && !it.unique) { S.gold += worth(it); return Object.assign({ sold: worth(it) }, it); }
-    S.inv.push(it); if (!it.trophy&&!S.eq[it.slot]) S.eq[it.slot] = it.id; return it;
+    S.inv.push(it); return it;
   }
   const attackChance=(base,skill)=>{const weapon=itemById(S.eq.weapon);return Math.max(2,Math.min(95,base+(weapon?.w===skill?weapon.stats.precision||0:0)));};
   const dmgPct = w => { const it = itemById(S.eq.weapon); return (it && it.w === w ? it.stats.dmg || 0 : 0) + bonus('xp'); };   // a weapon only helps the skill it is made for
@@ -1421,12 +1429,14 @@
     const e=claim.e;
     return claim===LB && claim.owner===S && claim.worldId===A.world &&
       e.kind==='corpse' && !e.empty && e.decay>0 && Scene.ents().includes(e) &&
-      (!e.bodyKey || !!S.surfaceBodies?.[e.bodyKey]) && e.loot===claim.source;
+      (!e.bodyKey || !!S.surfaceBodies?.[e.bodyKey]) && e.loot===claim.source &&
+      (!claim.bodyId || (e.bodyId===claim.bodyId && S.remains?.profession?.id===claim.bodyId && S.remains.until>Date.now())) &&
+      !MenuActivityLoot.walkedAway(claim.openedAt,Scene.dungeonFoot());
   }
   function lootOpen(e, victory) {
     if (!e || e.kind !== 'corpse') return;
     const body = e.mine && S.remains;
-    if (body?.profession && e.bodyId !== body.profession.id) return;
+    if (e.mine && (!body || e.bodyId !== body.profession?.id || body.until<=Date.now())) return;
     const L = body?.profession ? personalLoot(body) : lootParts(e.loot);
     if (!L.length) {
       if (!victory) toast(e.empty ? 'Picked clean' : 'Nothing on it');
@@ -1434,12 +1444,11 @@
       if (gid()==='loot'&&!e.mine) gDone('loot');
       return;
     }
-    const satchel = !e.mine && !e.adventurer ? MenuActivityLoot.satchelFor(e, L) : null;
-    LB = {e, L:satchel?.parts ?? L, satchel, source:e.loot, victory, owner:S, worldId:A.world,
+    const satchel = MenuActivityLoot.satchelFor(e, L);
+    LB = {e, L:satchel.parts, satchel, openedAt:Scene.dungeonFoot(), source:e.loot, victory, owner:S, worldId:A.world,
       bodyId:body?.profession?.id, nm:e.name.replace(', dead', '')};
-    if (!satchel && gid()!=='loot') coach('loot');
     lootDraw();
-    if (satchel && activeSatchel() && sceneUp && !livePaused()) Scene.resume();
+    if (activeSatchel() && sceneUp && !livePaused()) Scene.resume();
   }
   function lootDraw() {
     if (!LB) return;
@@ -1458,7 +1467,7 @@
     const parts = loot.L.map(part => {
       const item = part.it;
       const takeReason = expired ? 'This loot has expired.' :
-        full && (loot.bodyId || item?.huntFind || item?.advancement) && item ? 'Make room in your bag to take this item.' : undefined;
+        full && item ? 'Make room in your bag to take this item.' : undefined;
       const gold = (part.k === 'gold' || part.ref?.store === 'gold') && Number.isSafeInteger(part.n) && part.n > 0;
       return { label: part.nm, icon: gold ? undefined : part.ic, coinAmount: gold ? part.n : undefined,
         count: part.n, weight: lootWeight(part),
@@ -1475,7 +1484,7 @@
     const revision = JSON.stringify(loot.L.map(part => [jMenuId(part), Boolean(part.taken), part.n]));
     return MenuActivityLoot.readLoot({
       contextId: subject, title: loot.nm, revision, parts,
-      satchel:loot.satchel, selected:loot.selected, notice:loot.notice,
+      satchel:loot.satchel, page:loot.page, selected:loot.selected, notice:loot.notice,
       receipt: victory?.gains?.join('\n'), comparison: victory?.feedback ? victory.comparison : undefined,
       victoryPower: victory?.feedback ? victory.power : undefined, note: victory?.note, expired
     }, index);
@@ -1503,28 +1512,28 @@
     ].filter(Boolean).join('\n');
   }
 
-  function takePersonal(parts) {
-    if(!LB || LB.owner!==S || LB.worldId!==A.world || !(LB.e.decay>0) ||
-        S.remains?.profession?.id!==LB.bodyId)return null;
-    let taken=0, left=false;
+  function takePersonal(part) {
+    const claim=LB;
+    let result;
     const committed=farmCommit(()=>{
-      for(const p of parts){
-        const result=ProfessionInventory.recover(inventoryContext(),
-          {body:S.remains,bodyId:LB.bodyId,entryId:p.entryId});
-        if(result.ok){taken+=result.taken;left||=result.left>0;}
-        else left=true;
-      }
-      if(!taken)return left?'Make room to recover the belongings on your body.':false;
+      result=ProfessionInventory.recover(inventoryContext(),
+        {body:S.remains,bodyId:claim.bodyId,entryId:part.entryId});
+      if(!result.ok)return false;
       if(!S.remains.profession.entries.length)S.remains=null;
       return true;
     });
-    if(committed!==true){if(typeof committed==='string')toast(committed);return null;}
-    toast(left?'Recovered what fits. The rest remains on your body.':'Belongings recovered.');
-    if(S.remains){LB.L=personalLoot(S.remains);lootDraw();}
-    else {Scene.emptied(LB.e);LB=null;closeSheet();}
-    return {taken};
+    if(committed!==true){
+      claim.notice=result?.reason==='capacity' ? 'Make room in your Bag.' :
+        typeof committed==='string' ? committed : 'Could not take that item. Try again.';
+      return null;
+    }
+    if(result.left) {
+      part.n=result.left;
+      claim.notice='Took '+result.taken+' · Make room for the rest.';
+    } else part.taken=true;
+    return result;
   }
-  function lootTake(i, quiet) { const p = LB && LB.L[i]; if (!p || p.taken || staleDevice()) return null; if(LB.bodyId)return takePersonal([p]); const e = LB.e, o = e.loot || {}, one = { mats: {}, items: [], scrolls: [] };
+  function lootTake(i, quiet) { const p = LB && LB.L[i]; if (!p || p.taken || staleDevice()) return null; if(LB.bodyId)return takePersonal(p); const e = LB.e, o = e.loot || {}, one = { mats: {}, items: [], scrolls: [] };
     if(e.kind!=='corpse'||!(e.decay>0)||(e.bodyKey&&!S.surfaceBodies?.[e.bodyKey]))return null;
     if(p.k==='field-page'){
       if(o.fieldPage!==p.id)return null;
@@ -1556,7 +1565,7 @@
       p.taken=true;if(!quiet)toast(`Took ${qty} ${p.nm}`);
       return {gold:0,items:[],scrolls:[],mats:{},food:{},dyes:{}};
     }
-    if(p.k==='item'&&(p.it.huntFind||p.it.advancement)&&S.inv.length>=60){
+    if(p.k==='item'&&S.inv.length>=60){
       if(!quiet)toast('Make room in your bag. '+p.it.name+' remains on the body.');
       return null;
     }
@@ -1569,22 +1578,26 @@
     if(e.adventurer)Adventurers.updateRemains(e.adventurer,o);
     p.taken = true; const g = grant(one); if (!quiet) { const bits = bitsOf(g).concat(g.items.map(x => x.name + (x.sold ? ` (bag full: sold for ${x.sold})` : '')), g.scrolls.map(x => 'Scroll: ' + x.name)); toast(bits.join(' · ')); } return g; }
   function lootDone() {
-    if (!LB || LB.bodyId) return;
+    if (!LB) return;
     if (gid() === 'loot' && !LB.e.mine) setTimeout(() => gDone('loot'), 50);
-    if (LB.e.mine) { if (LB.L.every(p => p.taken)) S.remains = null; save(); }
+    const saved=!!LB.bodyId;
+    if (LB.e.mine && !saved && LB.L.every(p => p.taken)) S.remains = null;
     if (LB.L.every(p => p.taken)) {
       Scene.FX.treasure(LB.e.x, LB.e.y, {silent: !!LB.satchel});
       Scene.emptied(LB.e);
       LB = null;
       closeSheet();
-    } else lootDraw();
-    save();
+    } else {
+      LB.page=MenuActivityLoot.livePage(LB.L,LB.page);
+      lootDraw();
+    }
+    if(!saved)save();
     renderHud();
   }
   function tapSatchel(index) {
     const entry=registeredMenus.current(), claim=LB, part=claim?.L[index];
     if (!activeSatchel(entry) || !part || part.taken || S.hp<=0 || choosingBoost || staleDevice() || !currentSatchel(claim) ||
-        !MenuActivityLoot.liveParts(claim,lootParts(claim.e.loot))) return false;
+        !MenuActivityLoot.liveParts(claim,claim.bodyId ? personalLoot(S.remains) : lootParts(claim.e.loot))) return false;
     claim.notice='';
     if (claim.selected!==index) {
       claim.selected=index;
@@ -1592,50 +1605,13 @@
     }
     const received=lootTake(index,true);
     if (!received) {
-      claim.notice=part.k==='farm' ? 'Make room in your Field Satchel.' : 'Make room in your Bag.';
+      claim.notice ||= part.k==='farm' ? 'Make room in your Field Satchel.' : 'Make room in your Bag.';
       return true;
     }
     claim.selected=undefined;
     lootDone();
     if (!LB && claim.L.every(p=>p.taken) && currentMenuEntry(entry)) registeredMenus.invalidate('');
     return true;
-  }
-  function lootAll() {
-    if (LB?.satchel) return;
-    if(!LB)return;
-    if(LB.bodyId)return takePersonal(LB.L);
-    const all={gold:0,mats:{},items:[],scrolls:[],food:{},dyes:{},sigils:0,meat:0,hide:0,runes:0};
-    let fieldPages=0;
-    LB.L.forEach((_,i)=>{
-      const grant=lootTake(i,true);
-      if(!grant)return;
-      if(grant.fieldPage)fieldPages++;
-      for(const key of ['gold','sigils','meat','hide','runes'])all[key]+=grant[key];
-      for(const key of ['mats','food','dyes'])
-        for(const [id,count] of Object.entries(grant[key]))all[key][id]=(all[key][id]||0)+count;
-      all.items.push(...grant.items);
-      all.scrolls.push(...grant.scrolls);
-    });
-    const left = LB.L.some(p=>!p.taken&&(p.it?.huntFind||p.it?.advancement));
-    const messages = bitsOf(all).concat(all.items.map(x=>x.name),all.scrolls.map(x=>'Scroll: '+x.name));
-    if(fieldPages)messages.push('Sealed field page added to your Bag.');
-    if(left)messages.push('Make room in your bag to take the rare find.');
-    toast(messages.join(' · '));
-    lootDone();
-    return all;
-  }
-  function takeRegisteredLootAll(subject) {
-    const entry = registeredMenus.current();
-    const claim = LB;
-    const completingRoot = entry?.pageId === 'loot' && !entry.callerInstanceId &&
-      entry.params.subject === subject && currentMenuEntry(entry) &&
-      claim && !claim.bodyId && claim.owner === S && claim.worldId === A.world &&
-      jMenuId(claim) === subject && claim.L.some(part => !part.taken);
-    const outcome = lootAll();
-    // An exhausted corpse invalidates its own view after a successful claim.
-    if (completingRoot && outcome && !LB && claim.L.every(part => part.taken) &&
-        currentMenuEntry(entry)) registeredMenus.invalidate('');
-    return outcome;
   }
 
   function rewardCoinHTML(amount) {
@@ -2206,6 +2182,17 @@
           input.dispatchEvent(new Event('input', { bubbles: true }));
         });
         addons.append(format);
+      }
+      if(question?.recipe && (question.workQuote || question.work==='craft') && !question.reidBench && !question.sponsor) {
+        const {recipe,r,variant}=question;
+        const costs=WorkshopKits.costs(recipe,variant);
+        const quote=question.workQuote ?? {correctChance:odds(rv(question.csk),question.diff,'correct').p,failureCosts:costs.failure};
+        const inputs=costs.success.material+' '+MATS[r]+(costs.success.specimen?' + Bladderwrack':'')+
+          (costs.success.sigil?' + '+costs.success.sigil+' sigils':'');
+        const risk=document.createElement('span');
+        risk.className='craft-commitment';
+        risk.textContent=MenuProfession.craftTerms(quote,inputs);
+        addons.append(risk);
       }
       addons.append(run);
       const practice = slot.querySelector('.practice-sql');
@@ -3111,7 +3098,7 @@
         delivery&&!ready ? stage.kind==='gear'&&job.evidence?.payload&&Object.values(S.eq).includes(job.evidence.payload) ?
           'Take off the forged piece in your bag before delivering it.' : CareerContracts.instructions(stage) :
         stage?.material&&supply<stage.units ? 'The stage has used its issued stock. Cancel to release the unpaid reservation.' :
-        remaining ? 'Travel for '+Math.ceil(remaining/60000)+' more working minutes.' :
+        remaining ? 'Move for '+activeDuration(remaining)+' more. Standing still gives no credit.' :
         CareerContracts.canWork(state,job,time) ? null : 'This employer has used its current budget.';
       return [
         {id:job.id,subject:job.id,name:job.title,operation:delivery?'career-deliver':'career-work',intent:delivery?'Deliver and collect pay':'Start stage',reason,
@@ -7164,6 +7151,8 @@
     const buttons=[...bar.querySelectorAll('.combat-action')];
     actions.forEach((a,index)=>{
       const button=buttons[index];if(!button)return;
+      const stock=a.id==='supply' ? (a.effect==='draught'?S.tonics:S.bandages)||0 : null;
+      button.disabled=stock===0;
       button.inert=sequence.armed?!a.boostChoice:!!speakingTheft&&a.id!=='steal';
       const ready=!!a.ready,canApproach=!!a.canApproach;
       button.classList.toggle('guided-strike',sequence.guided && a.id.startsWith('basic.') &&
@@ -7190,20 +7179,19 @@
         pips.classList.toggle('gold',!!a.pipBoost);
         [...pips.children].forEach((pip,i)=>pip.classList.toggle('filled',i<a.pipCount));
       }
-      const label=(a.slot!==null?'Slot '+(a.slot+1)+': ':'')+a.name+(a.targetName?' from '+a.targetName:'')+
+      const label=(a.slot!==null?'Slot '+(a.slot+1)+': ':'')+a.name+(stock!==null?' · '+stock+' left':'')+(a.targetName?' from '+a.targetName:'')+
         (a.countercast?' · Countercast ready':'')+(a.sqlRequired?' · SQL required':'')+(pips&&!pips.hidden?' · '+a.pipCount+' of 5 attacks'+(a.pipBoost?' boosted':''):'')+
         (boost?' · +'+percent+'% '+(a.id==='recover'?'recovery':a.id==='steal'||a.id==='hide'?'chance':a.id.startsWith('basic.')?'damage':'healing'):'')+(a.repeating&&!sequence.armed?' · Tap again to stop':reason?' · '+reason:'');
       if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
       button.querySelector('.action-recovery i').style.width=(ready?100:a.eligible?Math.round(100*(a.recoveryFraction||0)):0)+'%';
       const meta=button.querySelector('.action-meta'),text=a.id==='steal'?(a.reason||a.targetName):a.id==='hide'&&CONCEAL.hidden?Math.ceil(CONCEAL.steps)+' steps':a.eligible&&!ready?Math.max(.1,a.remaining||view.recovery.remaining).toFixed(1)+'s':a.sqlOffset?(a.sqlCircle===0?'Circle 0 SQL':'+'+a.sqlOffset+' SQL'):a.mana?a.mana+' mana':a.stamina?a.stamina+' stam.':'';
-      const detail=a.countercast&&ready?'Countercast':text;
+      const detail=stock!==null && (ready||!stock||!a.eligible)?stock+' left':a.countercast&&ready?'Countercast':text;
       if(meta.textContent!==detail)meta.textContent=detail;
     });
     if(!target.hidden){
       const t=view.target;
       const status=Scene.approaching(t.id)?(CONCEAL.hidden?'Walking into reach…':'Running into range…'):t.reason||(t.returning?'Returning home':!t.visible?'Behind cover':t.distance.toFixed(1)+' tiles away');
-      const ceiling=t.ceiling??Progression.combatCeilings[t.sqlCircle];
-      const html=`<b>${esc(t.name||'Selected opponent')}</b><span>${Math.max(0,Math.round(t.hp||0))} / ${t.max||t.maxHp||0} HP</span><small>${esc(status)}</small>${rankedBout?'<small>Stadium bout</small>':ceiling!=null?`<small>Trains skills below ${ceiling}</small>`:''}`;
+      const html=`<b>${esc(t.name||'Selected opponent')}</b><span>${Math.max(0,Math.round(t.hp||0))} / ${t.max||t.maxHp||0} HP</span><small>${esc(status)}</small>${rankedBout?'<small>Stadium bout</small>':''}`;
       if(target.innerHTML!==html)target.innerHTML=html;
     }
     if(!result.hidden){
@@ -8952,7 +8940,7 @@
     { id: 'folk', ob: 'Walk up to someone on the dock and tap to talk', at: () => off(T1(), -14, 2), arrow: () => nearest(e => e.kind === 'folk' && e.r === 1), say: '"A few people on the dock were asking how you’re doing. Go and say hello. I’ll wait here."' },
     { id: 'odalys', ob: 'Enter the monastery and speak to Odalys', at: () => off(SP('dojo1'), 1, 1), arrow: () => SP('dojo1'), hall: () => entAt(x => x.kind === 'odalys'), say: '"Let’s go and find Odalys Brine. Follow the street around the fence. Go through the open door of the monastery."' },
     { id: 'fight', ob: 'Follow the guide marker and tap a creature’s name', tabs: ['ledger'], at: () => off(T1(), 5, 13), arrow: () => nearest(e => e.kind === 'mon' && e.r === 1 && !e.inst.elite), say: ['"Want to practise what you learned? There are crabs and rats down by the water."','"If you like being outdoors, my friend Reid Wagner works at the town nursery. He loves showing people around. You should go and say hi sometime."'] },
-    { id: 'loot', ob: 'Choose an item or tap Take all.', arrow: () => nearest(e => e.kind === 'corpse' && e.r === 1 && e.loot), say: '"Nice! It dropped something."' },
+    { id: 'loot', ob: 'Tap an item twice to collect it.', arrow: () => nearest(e => e.kind === 'corpse' && e.r === 1 && e.loot), say: '"Nice! It dropped something."' },
     { id: 'bag', ob: 'Open your Bag, tap the weapon and choose Equip. Bread restores 12 health.', tabs: ['bag', 'hero'], say: '"We had a spare weapon on the Marigold, so I brought it for you. I brought some bread too, in case you get hungry."' },
     { id: 'sell', ob: 'Sell the old weapon at the stall', at: () => off(entAt(x => x.kind === 'stallkeep' && x.r === 1), 1, 1), arrow: () => entAt(x => x.kind === 'stallkeep' && x.r === 1), say: '"Your old weapon won’t fetch much, but the stallkeeper will take it."' },
     { id: 'page', ob: 'Complete Odalys’s free technique training at the dojo', at: () => Scene.inHall()?off(entAt(x=>x.kind==='odalys'),1,1):off(SP('dojo1'),0,2), arrow: () => Scene.inHall()?entAt(x=>x.kind==='odalys'):SP('dojo1'), say: '"Odalys said she’d teach you a few moves if you went back. It’s free, so you might as well."' },
@@ -12442,7 +12430,7 @@
         const boostCandidate=eligible&&odds(rv(recipe.skill),difficulty,'correct').p<95;
         const sqlRate = workSqlRate(tier,boostCandidate);
         professionRecipes.push({ recipe, operation: 'skill-craft', icon:craftOutputIcon(recipe,tier,selection),
-          quote: { eligible }, sqlRate, boostCircle:boostCandidate?tier:null, inputs: recipe.mats + ' ' + MATS[tier] });
+          quote: { eligible, correctChance:odds(rv(recipe.skill),difficulty,'correct').p, failureCosts:WorkshopKits.costs(recipe).failure }, sqlRate, boostCircle:boostCandidate?tier:null, inputs: recipe.mats + ' ' + MATS[tier] });
       }
       const active=orderState().active[S.uid];
       if(active?.sponsor){
@@ -14447,7 +14435,7 @@
           if (LB && jMenuId(LB) !== subject) return;
           if (LB?.satchel && details.reason==='replace' && sceneUp) Scene.pause();
           LB = null;
-          // Take all can clear the corpse before the registered frame disposes.
+          // A final pickup can clear the corpse before the registered frame disposes.
           // Retire its suspended coach before the scene can resume it.
           if (COACH === 'loot' && deferredCoach?.content === coachDialog()?.firstElementChild) deferredCoach = null;
           unCoach('loot');
@@ -14627,14 +14615,15 @@
         'loot.inspect'(corpse, _revision, index) {
           return openJActivity('loot.item', { corpse, index }, true);
         },
-        'loot.take'(subject, _revision, index) {
-          if (LB?.satchel) return commandOutcome(tapSatchel(index));
-          const outcome = lootTake(index);
-          lootDone();
-          return commandOutcome(outcome);
+        'loot.take'(_subject, _revision, index) {
+          return commandOutcome(tapSatchel(index));
         },
-        'loot.takeAll'(subject) {
-          return commandOutcome(takeRegisteredLootAll(subject));
+        'loot.more'() {
+          if(!activeSatchel() || !currentSatchel(LB))return commandOutcome(false);
+          LB.page=MenuActivityLoot.livePage(LB.L,LB.page,true);
+          LB.selected=undefined;
+          LB.notice='';
+          return menuOk();
         },
         'dojo.openRank': () => openRankedOffer(),
         'dojo.beginRanked'() {
@@ -19310,10 +19299,10 @@
         const shortfall = price => S.gold < price ? 'Not enough gold.' : undefined;
         const unavailable = S.hp >= maxHp() ? 'You are already well.' : shortfall(cost);
         const options = [
+          { t: 'Sleep until a time', a: 'town-calendar-sleep', ic: 'stew' },
           { t: 'A meal and a bed' + ' · ' + estateMoney(cost),
             a: 'town-rest', ic: 'stew', off: Boolean(unavailable),
-            n: unavailable || 'Back to full health.' },
-          { t: 'Sleep until a time', a: 'town-calendar-sleep', ic: 'stew' }
+            n: unavailable || 'Back to full health.' }
         ];
         const rumor = RUMORS[t - 1];
         const reason = S.rum[rumor.id] ? 'Completed.' : !rumorReady(t) ?
@@ -19654,7 +19643,7 @@
           const vendor = visit.vendor;
           boardFerry({ ticket, route: visit.route, side: visit.side }, visit.ferryTicket);
           if (CE === vendor) return menuRejected('The crossing could not start.');
-          registeredMenus.invalidate();
+          registeredMenus.invalidate('');
           return menuOk();
         }
       }
@@ -20752,8 +20741,8 @@
 
     const actions = ['bandage', 'draught'].map(id => ({
       id: 'supply-' + id, operation: 'technique.supply', ref: id,
-      label: (id === 'bandage' ? 'Bandage' : 'Draught') + (combat.supply === id ? ' equipped' : ''),
-      reason: blocked
+      label: (id === 'bandage' ? 'Bandage ×' + (S.bandages||0) : 'Draught ×' + (S.tonics||0)) + (combat.supply === id ? ' equipped' : ''),
+      reason: blocked || (!(id==='bandage'?S.bandages:S.tonics) ? 'None in your Bag.' : undefined)
     }));
     const loadout = combat.loadout.map((move, slot) => ({
       id: 'action-slot-' + slot, label: 'Slot ' + (slot + 1), note: move?.name ?? 'Empty',
@@ -20878,13 +20867,14 @@
         (stat ? ' unspent attribute points' : ' unspent skill points')) + (allocated ? ' · ' + allocated + ' staged' : ''),
       actions: allocated ? [{ id: 'reset-points', label: 'Reset', operation: 'points.reset' }] : [],
       review: characterReviewForEntry(draft, kind, entry),
-      message: entry.params?.development && S.seen?.firstLevelCue && !S.seen.firstPointInvested &&
+      message: draft && draft.kind!==kind ? 'Confirm or reset your '+(stat?'skill':'attribute')+' changes first.' :
+        entry.params?.development && S.seen?.firstLevelCue && !S.seen.firstPointInvested &&
         (budget?.unspent ?? 0) > 0 ? 'Stage points, then review your changes.' : undefined,
       rows: [...records.map(([id, label, details, group]) => {
         const count = (stat ? S.attr : S.sk)[id] ?? 0;
         const staged = values[id] ?? 0;
         const cap = stat ? budget?.ceiling : budget?.caps?.[id];
-        const reason = draft && draft.kind !== kind ? 'Finish your other point changes first.' :
+        const reason = draft && draft.kind !== kind ? 'Confirm or reset your '+(stat?'skill':'attribute')+' changes first.' :
           charge ? retrain.mode !== kind ? 'This charge is locked to a different mode.' :
             charge.rows?.find(row => row.id === id)?.canStage ? undefined :
               charge.reason || 'No points can be reclaimed from this rank.' :
