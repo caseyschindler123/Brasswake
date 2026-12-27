@@ -404,7 +404,7 @@ test('Local release CLI closes a recorded delivery and reports held work without
   const qa=path.join(root,'game','qa');
   fs.appendFileSync(path.join(root,'.git','info','exclude'),'\n/game/qa/\n');
   fs.mkdirSync(qa,{recursive:true});
-  for(const name of ['release','package','worktrees','proof','browser','storage','site','docs','links']){
+  for(const name of ['release','package','worktrees','proof','browser','storage','site','docs','links','managed','cleanup']){
     fs.copyFileSync(path.join(__dirname,'..',name+'.cjs'),path.join(qa,name+'.cjs'));
   }
   const stub=path.join(qa,'local.cjs');
@@ -433,6 +433,11 @@ test('Local release CLI closes a recorded delivery and reports held work without
     return {code:result.status,output:JSON.parse(result.stdout)};
   }
   const local=invoke('open','notes').output;
+  const profileCache=path.join(local.output,'brasswake-qa-v2');
+  require('../storage.cjs').collect(profileCache);
+  const checked=path.join(profileCache,'run-2147483647-'+require('node:crypto').randomUUID());
+  fs.mkdirSync(checked);
+  fs.writeFileSync(path.join(checked,'complete.json'),JSON.stringify({passed:true,retainedImages:[]}));
   const folder=path.join(local.path,'game','docs');
   fs.mkdirSync(folder,{recursive:true});
   fs.writeFileSync(path.join(folder,'guide.md'),'# Guide\nThe reference is in main.\n');
@@ -444,6 +449,9 @@ test('Local release CLI closes a recorded delivery and reports held work without
   const finished=invoke('finish','notes',local.id,integrated,'game/docs/guide.md','Record the durable reference in main');
   assert.equal(finished.output.results[0].status,'retired');
   assert(!fs.existsSync(local.path));
+  assert.equal(finished.code,0);
+  assert.equal(finished.output.cleanup.held.length,0);
+  assert(!fs.existsSync(local.output));
   const first=invoke('open','demo').output;
   assert.equal(first.base,integrated);
   const second=invoke('open','demo').output;
@@ -477,7 +485,8 @@ test('Local release CLI closes a recorded delivery and reports held work without
   const recovered=invoke('retire','demo',deferred.id);
   assert.equal(recovered.output.results[0].status,'retired');
   assert(!fs.existsSync(deferred.path)&&fs.existsSync(second.path));
-  assert.equal(git(root,'rev-parse',first.branch),original);
+  assert.equal(git(root,'branch','--list',first.branch),'');
+  assert.equal(git(root,'merge-base',original,'main'),original);
   assert.equal(recovered.output.source,original);
 });
 
@@ -510,4 +519,115 @@ test('Accept only the disabled sparse defaults and hold changes or links after o
   assert(!(await job.close(w.proof)).outstanding);
   assert(!fs.existsSync(w.path));
   assert.equal(git(root,'rev-parse','refs/heads/'+w.branch),w.tip);
+});
+
+test('Cleanup requires verified retirement and checks changes, unknown files and protections by class',async t=>{
+  const {root,base,job}=setup(t);
+  const {cleanup,finish}=require('../cleanup.cjs');
+  const w=await job.open(base);
+  const shot=path.join(w.output,'shots','view.png'),keep=path.join(w.output,'shots','approved.png');
+  const script=path.join(w.output,'scripts','case.js'),log=path.join(w.output,'logs','test.log');
+  const ordinary=path.join(w.output,'shots','obsolete.png');
+  for(const f of [shot,ordinary,keep,script,log])fs.writeFileSync(f,'first');
+  await job.handoff(w.id,base,{guide:'unchanged',summary:'No changes to current guidance'});
+  assert(cleanup(root,w.id).held.length);
+  assert(fs.existsSync(shot)&&fs.existsSync(script));
+  fs.writeFileSync(shot,'other');
+  const proof={source:base,main:base,delivery:'11',htmlSha256:digest('game')};
+  const result=finish(root,await job.close(()=>proof));
+  assert(result.outstanding);
+  assert.equal(result.cleanup.worktrees,1);
+  assert.equal(result.cleanup.branches,1);
+  assert.equal(result.cleanup.pending.length,1);
+  assert(result.cleanup.held.some(x=>x.reason.includes('File changed')));
+  assert(!fs.existsSync(script)&&fs.existsSync(log));
+  assert.equal(fs.readFileSync(shot,'utf8'),'other');
+  assert(!fs.existsSync(ordinary));
+  assert(fs.existsSync(keep));
+  cleanup(root,w.id,Date.now()+73*3600000);
+  assert(!fs.existsSync(log)&&fs.existsSync(shot)&&fs.existsSync(keep));
+});
+test('Restart drains a verified inventory, skips active siblings and expires only due logs and failures',async t=>{
+  const {root,base,job}=setup(t);
+  const {cleanup,recover}=require('../cleanup.cjs');
+  const w=await job.open(base),other=await job.open(base);
+  const add=(name,data='test')=>fs.writeFileSync(path.join(w.output,name),data);
+  add('shots/phone.png');add('failures/original.png');add('logs/test.log');
+  const active=path.join(other.output,'shots','active.png');
+  fs.writeFileSync(active,'personal review');
+  const cache=path.join(w.output,'brasswake-qa-v2');
+  const {collect}=require('../storage.cjs');
+  collect(cache);
+  const make=()=>path.join(cache,'run-2147483647-'+require('node:crypto').randomUUID());
+  const run=make(),orphan=make();
+  fs.mkdirSync(run);
+  fs.writeFileSync(path.join(run,'capture.png'),'picture');
+  fs.writeFileSync(path.join(run,'complete.json'),JSON.stringify({passed:true,retainedImages:['capture.png']}));
+  fs.mkdirSync(path.join(orphan,'scratch','browser'),{recursive:true});
+  fs.writeFileSync(path.join(orphan,'scratch','browser','cache'),'old');
+  const result=await job.finish(w.id,base,{guide:'unchanged',summary:'No changed guidance in this task'},async()=>({main:base,live:base}));
+  assert(!result.outstanding);
+  const hold=path.join(root,'.git','brasswake-delivery','hold');
+  fs.writeFileSync(hold,'pause');
+  assert(cleanup(root,w.id).held.length);
+  assert(fs.existsSync(run));
+  fs.unlinkSync(hold);
+  const [receipt]=await recover(root);
+  assert.deepEqual(receipt.held,[]);
+  assert.equal(receipt.screenshots,2);
+  assert.equal(receipt.pending.length,2);
+  assert(!fs.existsSync(run)&&!fs.existsSync(orphan)&&fs.existsSync(active));
+  const later=cleanup(root,w.id,Date.now()+73*3600000);
+  assert.deepEqual(later.held,[]);
+  assert.equal(later.screenshots,1);
+  assert(!fs.existsSync(w.output)&&fs.existsSync(active));
+  assert.deepEqual(await recover(root),[]);
+});
+test('Cleanup refuses redirected directories, post-handoff additions and branch changes',async t=>{
+  const {root,base,job}=setup(t);
+  const {finish}=require('../cleanup.cjs');
+  const w=await job.open(base);
+  const outside=path.join(root,'unmanaged');
+  fs.mkdirSync(outside);
+  fs.writeFileSync(path.join(outside,'test.png'),'outside');
+  const shots=path.join(w.output,'shots');
+  fs.writeFileSync(path.join(shots,'test.png'),'original');
+  const result=await job.finish(w.id,base,{guide:'unchanged',summary:'No documentation changed'},async()=>({main:base,live:base}));
+  fs.renameSync(shots,path.join(root,'moved'));
+  fs.symlinkSync(outside,shots,'junction');
+  fs.writeFileSync(path.join(w.output,'scripts','new.js'),'late');
+  git(root,'commit','--allow-empty','-qm','new activity');
+  git(root,'branch','-f',w.branch,'HEAD');
+  const report=finish(root,result);
+  assert(report.outstanding&&report.cleanup.held.length>=3);
+  assert.equal(git(root,'rev-parse',w.branch),git(root,'rev-parse','HEAD'));
+  assert.equal(fs.readFileSync(path.join(outside,'test.png'),'utf8'),'outside');
+  assert(fs.existsSync(path.join(w.output,'scripts','new.js')));
+});
+
+test('A worker blocks handoff, an unverified direct build stays in place and a changed receipt blocks removal',async t=>{
+  const {root,base,job}=setup(t);
+  const w=await job.open(base);
+  const release=()=>job.handoff(w.id,base,{guide:'unchanged',summary:'No change to approved behavior'});
+  const qa=require('../storage.cjs');
+  const run=qa.lease(path.join(w.output,'brasswake-qa-v2'),{...qa.limits,free:0});
+  await assert.rejects(release(),/Active QA worker/);
+  assert(fs.existsSync(run.scratch));
+  // This test process outlives its synthetic worker. Simulate exit with an unused PID.
+  run.finish({passed:true});
+  fs.renameSync(run.dir,run.dir.replace('run-'+process.pid+'-','run-2147483647-'));
+  const dist=path.join(w.path,'game','dist');
+  fs.mkdirSync(dist,{recursive:true});
+  fs.writeFileSync(path.join(dist,'personal.txt'),'unknown');
+  await assert.rejects(release(),/ENOENT/);
+  assert(fs.existsSync(path.join(dist,'personal.txt')));
+  fs.renameSync(path.join(w.path,'game'),path.join(root,'quarantined'));
+  await release();
+  const summary=await job.close(()=>({source:base,main:base,delivery:'88',htmlSha256:digest('page')}));
+  const inv=path.join(root,'.git','brasswake-delivery','outputs',w.id,'inventory');
+  fs.appendFileSync(inv,'invalid');
+  const result=require('../cleanup.cjs').finish(root,summary);
+  assert(result.outstanding&&result.cleanup.held.length);
+  assert(fs.existsSync(w.output));
+  assert.equal(git(root,'rev-parse',w.branch),base);
 });

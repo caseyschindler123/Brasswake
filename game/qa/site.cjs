@@ -5,7 +5,10 @@ const path = require('node:path');
 const types = {html:'text/html; charset=utf-8', js:'text/javascript', json:'application/json',
   webmanifest:'application/manifest+json', webp:'image/webp',jpg:'image/jpeg',png:'image/png',
   wav:'audio/wav',mp3:'audio/mpeg',woff2:'font/woff2',ttf:'font/ttf',svg:'image/svg+xml',gif:'image/gif'};
-const dist = path.resolve(__dirname,'../dist');
+const workspace=require('./managed.cjs').current();
+const standard=path.resolve(__dirname,'../dist');
+// Direct npm builds still target game/dist. Preserve build -> dev/play.
+const dist = workspace && !fs.lstatSync(standard,{throwIfNoEntry:false}) ? path.join(workspace.dir,'dist') : standard;
 const site = 'https://caseyschindler123.github.io/Brasswake/';
 function serve(port=0, root=dist, offlineManifest) {
   const server = http.createServer((req,res)=>{

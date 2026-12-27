@@ -15,39 +15,7 @@ function knownReceipt(name){
   const [id,kind,...extra]=name.split('.');
   return !extra.length&&idPattern.test(id)&&['intent','opened','released','verified','retiring','retired'].includes(kind);
 }
-const exists=p=>!!fs.lstatSync(p,{throwIfNoEntry:false});
-const identity=st=>[st.dev,st.ino,st.birthtimeNs].join(':');
-function directory(dir,create=false){
-  const parent=path.dirname(dir);
-  if(parent!==dir)directory(parent,create);
-  if(create&&!exists(dir)){
-    try{fs.mkdirSync(dir,{mode:0o700});}catch(e){if(e.code!=='EEXIST')throw e;}
-  }
-  const st=fs.lstatSync(dir,{bigint:true});
-  assert(st.isDirectory()&&!st.isSymbolicLink(),'Unsafe directory '+dir);
-  return identity(st);
-}
-function file(p){
-  const st=fs.lstatSync(p,{bigint:true});
-  assert(st.isFile()&&st.nlink===1n,'Linked or unusual file '+p);
-  return identity(st);
-}
-function read(p){
-  file(p);
-  return fs.readFileSync(p,'utf8').trim();
-}
-function write(p,data){
-  fs.writeFileSync(p,JSON.stringify(data)+'\n',{flag:'wx',mode:0o600,flush:true});
-}
-// Append-only private receipts. Checksums detect damage, not a malicious local writer.
-function seal(p,data){
-  write(p,{...data,checksum:digest(JSON.stringify(data))});
-}
-function sealed(p){
-  const {checksum,...data}=JSON.parse(read(p));
-  assert.equal(checksum,digest(JSON.stringify(data)),'Damaged closure receipt');
-  return data;
-}
+const {exists,directory,file,read,write,seal,sealed}=require('./managed.cjs');
 function stamp(p){
   return {identity:file(p),checksum:digest(fs.readFileSync(p))};
 }
@@ -82,6 +50,7 @@ function exactTree(dir,head){
     for(let p=path.posix.dirname(name);p!=='.';p=path.posix.dirname(p))folders.add(p);
   }
   const names=[];
+  let bytes=0;
   function visit(folder){
     for(const name of fs.readdirSync(folder)){
       const p=path.join(folder,name);
@@ -94,6 +63,7 @@ function exactTree(dir,head){
       }else{
         assert(expected.has(relative),'Unregistered path '+relative);
         file(p);
+        bytes+=fs.lstatSync(p).size;
         names.push(relative);
       }
     }
@@ -105,6 +75,7 @@ function exactTree(dir,head){
   // Hashing disk contents doesn't prove that the Git copy can be recovered.
   const objects=localGit(dir,['cat-file','--batch-check=%(objecttype)'],hashes.join('\n')+'\n').split(/\r?\n/);
   assert(objects.length===hashes.length&&objects.every(type=>type==='blob'),'Missing recovery object');
+  return bytes;
 }
 
 function project(root,key){
@@ -199,11 +170,11 @@ function project(root,key){
     assert(!git(dir,'ls-files','-v','-z').split('\0').some(s=>s&&!s.startsWith('H ')),'Nonstandard index');
     assert(hex.test(item.base));
     git(root,'merge-base','--is-ancestor',item.base,sha);
-    exactTree(dir,sha);
+    const bytes=exactTree(dir,sha);
     assert.deepEqual(location(id),item.identity,'Checkout replaced');
     available();
     assert.equal(defaultConfig(id),config,'Worktree configuration changed');
-    return config;
+    return {config,bytes};
   }
   function open(baseSha,remote=baseSha){
     return exclusive(()=>{
@@ -218,8 +189,9 @@ function project(root,key){
       assert(!exists(dir));
       write(record(id,'intent'),{project:key,id,base:baseSha});
       git(root,'worktree','add','--quiet','-b',branch(id),dir,baseSha);
-      write(record(id,'opened'),{project:key,id,base:baseSha,identity:location(id)});
-      return {project:key,id,path:dir,branch:branch(id),base:baseSha};
+      const output=require('./cleanup.cjs').allocate(primary,key,id);
+      write(record(id,'opened'),{project:key,id,base:baseSha,identity:location(id),managed:directory(output)});
+      return {project:key,id,path:dir,branch:branch(id),base:baseSha,output};
     });
   }
   function validateReference(tip,reference){
@@ -245,13 +217,19 @@ function project(root,key){
       for(const guide of guides)assert(!later.has(guide),'Integrated reference differs '+guide);
     }
   }
+  function releaseOwner(id,sha,reference,config){
+    const output=require('./cleanup.cjs').freeze(primary,key,id);
+    available();
+    write(record(id,'released'),{project:key,id,sha,config,reference,...(output?{output}:{})});
+  }
   function handoff(id,sha,reference){
     return exclusive(()=>{
       assert(idPattern.test(id)&&hex.test(sha),'Invalid handoff');
       assert(!exists(record(id,'retiring')),'Already retiring');
       checkGuides(id,sha,reference);
-      const config=inspect(id,sha);
-      write(record(id,'released'),{project:key,id,sha,config,reference});
+      require('./cleanup.cjs').parkBuild(primary,id,sha);
+      const {config}=inspect(id,sha);
+      releaseOwner(id,sha,reference,config);
       return {id,sha,ownerReleased:true};
     });
   }
@@ -284,9 +262,10 @@ function project(root,key){
         return {project:key,...proof,results:[{id,status:'already retired'}],outstanding:false};
       }
       assert(!exists(record(id,'retiring'))&&!exists(record(id,'released')),'Prior handoff or removal requires review');
-      const config=inspect(id,sha);
+      require('./cleanup.cjs').parkBuild(primary,id,sha);
+      const {config}=inspect(id,sha);
       pinned();
-      write(record(id,'released'),{project:key,id,sha,config,reference});
+      releaseOwner(id,sha,reference,config);
       return complete([id],proof,pinned);
     });
   }
@@ -385,9 +364,10 @@ function project(root,key){
           seal(verified,expected);
         }
         checkBinding();
-        assert.equal(inspect(id,ticket.sha),ticket.config??null,'Worktree configuration changed since handoff');
+        const treeCheck=inspect(id,ticket.sha);
+        assert.equal(treeCheck.config,ticket.config??null,'Worktree configuration changed since handoff');
         checkBinding();
-        const evidence={...ticket,...proof,retiredAtMain:current,at:new Date().toISOString()};
+        const evidence={...ticket,...proof,treeBytes:treeCheck.bytes,retiredAtMain:current,at:new Date().toISOString()};
         write(record(id,'retiring'),evidence);
         available();
         assert.equal(git(root,'rev-parse','HEAD'),current,'Closure checkout moved');
@@ -401,7 +381,7 @@ function project(root,key){
         git(root,'worktree','remove','--',tree(id));
         assert(!exists(tree(id)),'Checkout remains');
         assert.equal(git(root,'rev-parse','refs/heads/'+branch(id)),ticket.sha);
-        write(record(id,'retired'),evidence);
+        seal(record(id,'retired'),evidence);
         results.push({id,status:'retired'});
       }catch(e){
         results.push({id,status:'held',reason:e.message.split('\n')[0]});

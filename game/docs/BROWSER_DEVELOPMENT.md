@@ -1,6 +1,6 @@
 # Player checks
 
-Start in `game/` with [locked dependencies](05_CODING_WORKFLOW.md#commands-and-selection). Run `npm run build`, then `npm run inventory` and `npm run play -- phone-chromium query-retry`. The case filter is a substring. Use `phone-webkit` or `desktop-chromium` for the other profiles. Inspect the actual plan printed before execution. Rebuild after source changes.
+Start in `game/` with [locked dependencies](05_CODING_WORKFLOW.md#commands-and-selection). In a registered worktree use the [managed build and scratch tools](NIGHTLY.md#project-cleanup). Elsewhere run `npm run build`. Then run `npm run inventory` and `npm run play -- phone-chromium query-retry`. The case filter is a substring. Use `phone-webkit` or `desktop-chromium` for the other profiles. Inspect the actual plan printed before execution. Rebuild after source changes.
 
 For local visual review set `BW_CAPTURES=1` for the command. Open the PNGs in the reported results directory, check controls and readability at 390×720 and 1280×800, then clear that setting. Phone emulation cannot establish physical iPhone performance, audio policy, browser chrome, or storage durability on a real device.
 
@@ -9,3 +9,7 @@ Use [journeys](../qa/journey/index.cjs) for player actions. Prefer named control
 Use [continuity](../qa/continuity/index.cjs) for synthetic storage. Avoid private saves. A claimed recovery must perform a real reload or restart and compare field values. Deliberate failure injection is limited to the named check. Scope expected network failures to the exact URL, cause and deliberate fault period.
 
 A new scenario exports a unique name and an async function in its owner's case list. Standard checks run in the local and release inventories. A deep check runs in release and nightly. Set hosted only for production-safe journeys with isolated user data. A case limited to a specific engine must give its exact profiles. Never mark unexecuted evidence as passing. [Delivery and diagnosis](05_CODING_WORKFLOW.md#scope-based-criteria).
+
+## Decision log
+
+- 2026-12-27. Use the registered output area for local player checks and custom diagnostic sessions. Keep the player and gameplay tester profiles separate.
