@@ -4,7 +4,7 @@
 
 A selection can change until the player submits it. Charge for the round once and keep the study record separate from [household SQL mastery](sql-mastery.md).
 
-**Code**  [casino.js](../../src/casino.js) · [poker.js](../../src/poker.js) · [capital_poker.js](../../src/capital_poker.js) · [exam_mastery.js](../../src/exam_mastery.js) · [menu_activity_games.js](../../src/menu_activity_games.js)
+**Code**  [casino.js](../../src/casino.js) · [poker.js](../../src/poker.js) · [capital_poker.js](../../src/capital_poker.js) · [exam_mastery.js](../../src/learning/exam_mastery.js) · [menu_activity_games.js](../../src/menu_activity_games.js)
 
 **Checks**  [night.cjs](../../qa/journey/night.cjs)
 

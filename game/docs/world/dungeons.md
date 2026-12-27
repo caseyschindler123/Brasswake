@@ -4,7 +4,7 @@
 
 Keep expedition progress separate from the surface return. A rebuilt floor may need a new safe landing while keeping its rewards and shortcuts. [Dungeon Design](../DUNGEON_DESIGN.md) owns construction and [inventory](../systems/inventory.md#6-death) owns recovery after defeat.
 
-**Code**  [dungeon_play.js](../../src/dungeon_play.js) · [dungeon_progress.js](../../src/dungeon_progress.js) · [dungeon_diagonal.js](../../src/dungeon_diagonal.js) · [dungeon_expeditions.js](../../src/dungeon_expeditions.js)
+**Code**  [dungeon_play.js](../../src/world/dungeon_play.js) · [dungeon_progress.js](../../src/dungeon_progress.js) · [dungeon_diagonal.js](../../src/dungeon_diagonal.js) · [dungeon_expeditions.js](../../src/dungeon_expeditions.js)
 
 **Checks**  [world.test.cjs](../../qa/rules/world.test.cjs) · [gameplay.test.cjs](../../qa/rules/gameplay.test.cjs) · [index.cjs](../../qa/continuity/index.cjs)
 
@@ -44,7 +44,7 @@ The eight regional dungeons each have four floors with a distinct roster on each
 - **Dungeon spatial revision.** [DungeonDiagonal.revisionFor](../../src/dungeon_diagonal.js) adds one to the base revision of 6 when all four expanded floors are registered. All eight regional dungeons qualify for revision 7. Read the regional revision through `Dungeons.revision(r)`. Keep world-grid coordinates for movement and use the measured diagonal plan for render geometry. Old tile fog clears at first load while visited floors, stable gates, notes, kills, seals and earned claims persist. An older expedition resumes on its own floor’s safe arrival landing. Unexpired enemy loot moves to the floor’s landing, including orphan corpse records on authored floors. Valid current saves retain fractional feet positions. Movement and sight/fire use separate masks. Water and hazard cells can stop feet while allowing sight and shots, and closed solid gates block both. `Dungeons.roomAt` uses actual chamber membership. [Measured dungeon design](../DUNGEON_DESIGN.md)
 - **Paired openings.** Eight surface connections and 24 internal connections keep stable pair IDs. Endpoints share measured apertures, crossing lines, reciprocal landings and validated clearance for the actor’s full radius. Dungeon waypoints stay on their current floor and avoid stair activation bands. Render foreground rims low enough to reveal traversable descents.
 
-**Sealed arch.** [The scope correction](../plans/pilgrimage/EXPEDITIONS.md#december-23-scope-correction--controlling-decision) retires the internal expedition. `showPilgrimageSeal` pauses the surface and checks ownership before resuming on dismissal. [DungeonPlay](../../src/dungeon_play.js) blocks entry and discards a retired room reference on restore. Preserve the saved surface position and household discoveries.
+**Sealed arch.** [The scope correction](../plans/pilgrimage/EXPEDITIONS.md#december-23-scope-correction--controlling-decision) retires the internal expedition. `showPilgrimageSeal` pauses the surface and checks ownership before resuming on dismissal. [DungeonPlay](../../src/world/dungeon_play.js) blocks entry and discards a retired room reference on restore. Preserve the saved surface position and household discoveries.
 
 ## Decision log
 

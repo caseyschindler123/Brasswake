@@ -6,7 +6,7 @@ Each dated file records its own scope, status, and evidence. Use the status at t
 
 | Project | Scope and status |
 | --- | --- |
-| `2026-12-27-autonomous-development.md` | Source organization, documentation, release workflow and cleanup. See the plan for current milestones, risks and verification. |
+| [Autonomous development](2026-12-27-autonomous-development.md) | Source organization, documentation, release workflow and cleanup. See the plan for current milestones, risks and verification. |
 
 When starting a complex project, link its plan here and identify the owner and next unresolved milestone in the plan. On completion, move its index entry to the appropriate historical section. Keep the dated file and its evidence at the original path. Check with the recorded owner before acting on a hold or resuming an older project. A missing entry cannot establish that a workspace has been released.
 

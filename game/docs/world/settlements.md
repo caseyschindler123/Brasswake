@@ -4,7 +4,7 @@
 
 Keep each door, room, sign and return position on the same building. Use [Town Design](../TOWN_DESIGN.md) for surveyed placement and [travel](movement.md) for reach and map controls.
 
-**Code**  [world_atlas.js](../../src/world_atlas.js) · [scene_world.js](../../src/scene_world.js) · [regional_town_plans.js](../../src/regional_town_plans.js) · [scene_venues.js](../../src/scene_venues.js) · [scene_pilgrimage_towns.js](../../src/scene_pilgrimage_towns.js)
+**Code**  [world_atlas.js](../../src/world_atlas.js) · [scene_world.js](../../src/scene_world.js) · [regional_town_plans.js](../../src/world/regional_town_plans.js) · [scene_venues.js](../../src/scene_venues.js) · [scene_pilgrimage_towns.js](../../src/scene_pilgrimage_towns.js)
 
 **Checks**  [world.test.cjs](../../qa/rules/world.test.cjs) · [gameplay.test.cjs](../../qa/rules/gameplay.test.cjs) · [arrival.cjs](../../qa/journey/arrival.cjs)
 

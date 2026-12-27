@@ -4,7 +4,7 @@
 
 Credit only the actor or household that earned the payment. Recheck the offer when confirming so stale quotes cannot turn a moved item into gold. See [professions](professions.md) for wages and [inventory](inventory.md#bank) for deposits.
 
-**Code**  [creature_loot.js](../../src/creature_loot.js) · [advancement_rewards.js](../../src/advancement_rewards.js) · [menu_market_host.js](../../src/menu_market_host.js) · [menu_trade.js](../../src/menu_trade.js) · [game.js](../../src/game.js)
+**Code**  [creature_loot.js](../../src/combat/creature_loot.js) · [advancement_rewards.js](../../src/advancement_rewards.js) · [menu_market_host.js](../../src/interface/menu_market_host.js) · [menu_trade.js](../../src/interface/menu_trade.js) · [game.js](../../src/game.js)
 
 **Checks**  [boundaries.test.cjs](../../qa/rules/boundaries.test.cjs) · [gameplay.test.cjs](../../qa/rules/gameplay.test.cjs) · [livelihood.test.cjs](../../qa/rules/livelihood.test.cjs)
 

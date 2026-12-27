@@ -27,7 +27,7 @@ Mark both return routes and the optional stops the player can see from the impor
 
 ### Measured surface entrances
 
-The [entrance register](../src/dungeon_surface_entrances.js) traces the painted ground contacts in packed pixels and projects them back into world tiles. The open sill shares these measurements. An inward crossing through it enters floor one. The context control works from the approach side and reaches only the open mouth. The chart pin marks the doorway, while route guidance and adventurers use the public approach. Returning places the character outside the activation strip on the measured landing or an adjacent dry position if occupied.
+The [entrance register](../src/world/dungeon_surface_entrances.js) traces the painted ground contacts in packed pixels and projects them back into world tiles. The open sill shares these measurements. An inward crossing through it enters floor one. The context control works from the approach side and reaches only the open mouth. The chart pin marks the doorway, while route guidance and adventurers use the public approach. Returning places the character outside the activation strip on the measured landing or an adjacent dry position if occupied.
 
 The world builder surveys support, frontage and connections after roads, bridges and fixed buildings have been fitted. It keeps the standing area and the short approach available for movement. Bilge uses a dry dockside abutment. Ice Halls sits clear of the bridge and feathers into surrounding frost. The Stacks opens on an Aldermoot street away from the old quay. Tanglewarren takes a separate route from the west road. The table records the measured results with Four Fords and the fourteen camps in the same generated world.
 

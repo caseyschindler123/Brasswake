@@ -4,7 +4,7 @@
 
 A character can keep more gear than they can move with. Dropping a stack, storing it and recovering it after a fall each have a different owner and clock. Check [equipment](equipment.md) for item bonuses and [housing](housing.md) for household property.
 
-**Code**  [carry_load.js](../../src/carry_load.js) · [item_mass.js](../../src/item_mass.js) · [profession_inventory.js](../../src/profession_inventory.js) · [menu_activity_loot.js](../../src/menu_activity_loot.js) · [menu_bag.js](../../src/menu_bag.js) · [menu_bank.js](../../src/menu_bank.js)
+**Code**  [carry_load.js](../../src/carry_load.js) · [item_mass.js](../../src/item_mass.js) · [profession_inventory.js](../../src/profession_inventory.js) · [menu_activity_loot.js](../../src/menu_activity_loot.js) · [menu_bag.js](../../src/interface/menu_bag.js) · [menu_bank.js](../../src/interface/menu_bank.js)
 
 **Checks**  [carry_load.test.cjs](../../qa/rules/carry_load.test.cjs) · [playfeedback.test.cjs](../../qa/rules/playfeedback.test.cjs) · [carry.cjs](../../qa/journey/carry.cjs) · [corpse-bag.cjs](../../qa/journey/corpse-bag.cjs)
 

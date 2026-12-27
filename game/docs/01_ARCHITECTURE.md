@@ -59,7 +59,17 @@ The accepted files, hashes and dimensions are recorded in `arttools/packed_manif
 
 ## Source layout (`game/` in the repo)
 
-The [build](../build.js) determines script order. The [game adapter](../src/game.js) connects rules to the [scene](../src/scene_a.js) and [menus](systems/menus.md). The [QA entry point](../qa/check.cjs) selects rules, player journeys and recovery checks. Use the [workflow](05_CODING_WORKFLOW.md) for verification and delivery.
+The [build](../build.js) consumes the explicit [bundle order](../src/bundle.json). Keep each script in dependency order and each stylesheet in cascade order. Add new modules under the system they serve and register them once. Use distinct JavaScript basenames. Keep the shared scene closure together. The generated banks, tightly coupled CommonJS inputs and entry points keep their stable paths until their readers can move as a group.
+
+| Under `game/src/` | Responsibility |
+| --- | --- |
+| `core/`, `persistence/` | Initialization, transitions, offline state and recovery |
+| `player/`, `inventory/`, `combat/` | Progression, items, attacks and action controls |
+| `world/`, `creatures/`, `economy/` | Places, wildlife, trade and livelihoods |
+| `story/`, `learning/` | Encounters, lesson presentation and SQL practice |
+| `interface/`, `rendering/`, `audio/` | Shared controls, scenes and sound |
+
+Keep state mutation and event ordering with their owning system. The [game adapter](../src/game.js) connects rules to the [scene](../src/scene_a.js) and [menus](systems/menus.md). The [QA entry point](../qa/check.cjs) selects rules, player journeys and recovery checks. Use the [workflow](05_CODING_WORKFLOW.md) for verification and delivery.
 
 | Boundary | Read first |
 | --- | --- |
@@ -177,5 +187,7 @@ GitHub Pages uses the Actions publishing source. The publication payload include
 [Verified assets, interrupted updates and device limits](systems/saves.md#offline-play-saves-and-remaining-device-checks)
 
 ## Decision log
+
+- 2026-12-27. Use a manifest for ordered JavaScript and CSS so a system can grow without adding its implementation to the central adapter. Preserve the existing bundle and offline identity across this move.
 
 - 2026-12-27. Link each subsystem to its runtime rules and verification. Retain the [earlier architecture decisions](reference/architecture-decisions.md) and the original source map for historical work.

@@ -4,7 +4,7 @@
 
 Use the animal’s identity to bind taming, discoveries and rewards. A shared SQL exercise can serve several species. Follow [professions](../systems/professions.md#stalls-and-taming) for paid attempts and [creature animation](../CREATURE_ANIMATION.md) for fitting.
 
-**Code**  [wilderness_population.js](../../src/wilderness_population.js) · [wilderness_species.js](../../src/wilderness_species.js) · [wilderness_groups.js](../../src/wilderness_groups.js) · [scene_wilderness.js](../../src/scene_wilderness.js)
+**Code**  [wilderness_population.js](../../src/creatures/wilderness_population.js) · [wilderness_species.js](../../src/wilderness_species.js) · [wilderness_groups.js](../../src/creatures/wilderness_groups.js) · [scene_wilderness.js](../../src/scene_wilderness.js)
 
 **Checks**  [wilderness.test.cjs](../../qa/rules/wilderness.test.cjs) · [wilderness-combat.test.cjs](../../qa/rules/wilderness-combat.test.cjs) · [living-wilderness.cjs](../../qa/journey/living-wilderness.cjs)
 
@@ -44,7 +44,7 @@ Surface wildlife, farm animals and dungeon creatures can move and face all eight
 
 ## Species and territories
 
-**[Living Wilderness](../plans/2026-12-23-living-wilderness.md).** [Species](../../src/wilderness_species.js) supplies canonical identity and traits. [Population](../../src/wilderness_population.js) fits additional homes after protected routes, using independent world-seeded draws. [Groups](../../src/wilderness_groups.js) proposes moves. [Scene](../../src/scene_wilderness.js) enforces local occupancy, compatible banks, weather and group rest. Territories share activity, while lives and taming reservations remain per member. Keep existing authored keys and farm rolls stable. Award first-sighting notices after the character journal saves successfully. [The site survey](../../src/scene_wilderness_sites.js) fills missing regional homes on compatible ground. Some of these are outdoor counterparts of dangerous creatures. A natural encounter keeps its actual species for artwork, taming and combat while its exercise uses a regional SQL template. Never use a template or shared illustration as the ownership key. Reject protected encounters and preserve pending offers during activity changes.
+**[Living Wilderness](../plans/2026-12-23-living-wilderness.md).** [Species](../../src/wilderness_species.js) supplies canonical identity and traits. [Population](../../src/creatures/wilderness_population.js) fits additional homes after protected routes, using independent world-seeded draws. [Groups](../../src/creatures/wilderness_groups.js) proposes moves. [Scene](../../src/scene_wilderness.js) enforces local occupancy, compatible banks, weather and group rest. Territories share activity, while lives and taming reservations remain per member. Keep existing authored keys and farm rolls stable. Award first-sighting notices after the character journal saves successfully. [The site survey](../../src/scene_wilderness_sites.js) fills missing regional homes on compatible ground. Some of these are outdoor counterparts of dangerous creatures. A natural encounter keeps its actual species for artwork, taming and combat while its exercise uses a regional SQL template. Never use a template or shared illustration as the ownership key. Reject protected encounters and preserve pending offers during activity changes.
 
 ## Decision log
 

@@ -4,7 +4,7 @@
 
 A warrant follows a particular life. Track that identity through pursuit and settlement so a replacement cannot inherit an earlier reward. See [combat](combat.md) for attack timing.
 
-**Code**  [criminal_law.js](../../src/criminal_law.js) · [adventurers.js](../../src/adventurers.js) · [scene_adventurers.js](../../src/scene_adventurers.js) · [menu_bounty.js](../../src/menu_bounty.js)
+**Code**  [criminal_law.js](../../src/criminal_law.js) · [adventurers.js](../../src/adventurers.js) · [scene_adventurers.js](../../src/scene_adventurers.js) · [menu_bounty.js](../../src/interface/menu_bounty.js)
 
 **Checks**  [criminal-law.test.cjs](../../qa/rules/criminal-law.test.cjs) · [murderer-presentation.test.cjs](../../qa/rules/murderer-presentation.test.cjs) · [bounty.cjs](../../qa/journey/bounty.cjs)
 

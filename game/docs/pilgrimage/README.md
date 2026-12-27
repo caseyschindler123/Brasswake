@@ -10,7 +10,7 @@ The books preserve the December 22 draft, including alternate lines and earlier 
 
 | Manuscript | Playable adaptation |
 | --- | --- |
-| Main and Returns | [Scene branches](../../src/pilgrimage_campaign_scenes.js), [dialogue](../../src/pilgrimage_campaign_text.js), [performance](../../src/pilgrimage_performance.js) and [first strike](../../src/pilgrimage_cinema.js) |
+| Main and Returns | [Scene branches](../../src/pilgrimage_campaign_scenes.js), [dialogue](../../src/pilgrimage_campaign_text.js), [performance](../../src/story/pilgrimage_performance.js) and [first strike](../../src/story/pilgrimage_cinema.js) |
 | Lessons and Arenas | [Lesson actions](../../src/pilgrimage_campaign_lessons.js) and [official draws and results](../../src/pilgrimage_competition.js) |
 | Voices | [Town encounters](../../src/pilgrimage_campaign_towns.js) and [speaker briefs](../CHARACTER_PERSONALITIES.md) |
 | Depths | [Expedition rules](../../src/pilgrimage_expeditions.js) and [readings](../../src/pilgrimage_expeditions_content.js). The [scope correction](../plans/pilgrimage/EXPEDITIONS.md#december-23-scope-correction--controlling-decision) supersedes the earlier route proposals. |

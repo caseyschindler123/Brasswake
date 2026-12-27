@@ -6,7 +6,7 @@ The [approved town survey](plans/pilgrimage/TOWNS.md) gives new addresses and pu
 
 ## Released survey
 
-Use this method for new or rebuilt towns. The surface uses a shared 2:1 projection, with separate registered layouts for owned estates and dungeon interiors. Start with the [Tallyport register](../src/tallyport_plan.js) and [regional plans](../src/regional_town_plans.js). Check each address against the [lot moves](../src/pilgrimage_town_plan.js) and [competition grounds](../src/pilgrimage_competition_grounds.js) before placing doors, stairs, actors or markers. The [measured walks](../src/regional_walks.js) supply public grade, entrance and floor data.
+Use this method for new or rebuilt towns. The surface uses a shared 2:1 projection, with separate registered layouts for owned estates and dungeon interiors. Start with the [Tallyport register](../src/tallyport_plan.js) and [regional plans](../src/world/regional_town_plans.js). Check each address against the [lot moves](../src/pilgrimage_town_plan.js) and [competition grounds](../src/pilgrimage_competition_grounds.js) before placing doors, stairs, actors or markers. The [measured walks](../src/regional_walks.js) supply public grade, entrance and floor data.
 
 ## Survey the working settlement
 
@@ -223,7 +223,7 @@ The western market and guild use a bank walk to the fishing piers. The lake boat
 
 ## Outdoor camps in the world expansion
 
-The fourteen active camps use the approved Eightfold envelopes in the [surface register](../src/world_atlas.js). The [district plans](../src/wilderness_camps.js) assign separate approach trails, habitat, structures, encounter packs and optional caches. Each exit belongs to the permanently walkable network. Pack homes stay away from the checked bypasses. Split Weir retains both river crossings. Wharf rats at the Net Sheds and Warden’s Mill give hunters two optional pulls away from the crossing routes. Shore crabs and harbor gulls remain available for early hunts. Smugglers’ Cove has a navigable ocean frontage, a dry route and two gangways to the captain’s deck.
+The fourteen active camps use the approved Eightfold envelopes in the [surface register](../src/world_atlas.js). The [district plans](../src/creatures/wilderness_camps.js) assign separate approach trails, habitat, structures, encounter packs and optional caches. Each exit belongs to the permanently walkable network. Pack homes stay away from the checked bypasses. Split Weir retains both river crossings. Wharf rats at the Net Sheds and Warden’s Mill give hunters two optional pulls away from the crossing routes. Shore crabs and harbor gulls remain available for early hunts. Smugglers’ Cove has a navigable ocean frontage, a dry route and two gangways to the captain’s deck.
 
 - 2026-12-12 — Trade three Split Weir Net Sheds crab slots for ordinary Wharf Rats. Keep the existing camp population, three caches, and dry and water routes.
 

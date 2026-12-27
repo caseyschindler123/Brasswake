@@ -4,7 +4,7 @@
 
 The calendar can advance while a job stays paused. Require the actual work and a valid owner for each paid stage. Use [fishing](fishing.md) for water access and catches, [inventory](inventory.md) for kit custody and [SQL mastery](sql-mastery.md) for automatic checks.
 
-**Code**  [career_contracts.js](../../src/career_contracts.js) · [rural_careers.js](../../src/rural_careers.js) · [profession_work.js](../../src/profession_work.js) · [farm.js](../../src/farm.js) · [farm_field.js](../../src/farm_field.js) · [field_journal.js](../../src/field_journal.js)
+**Code**  [career_contracts.js](../../src/economy/career_contracts.js) · [rural_careers.js](../../src/rural_careers.js) · [profession_work.js](../../src/profession_work.js) · [farm.js](../../src/farm.js) · [farm_field.js](../../src/farm_field.js) · [field_journal.js](../../src/field_journal.js)
 
 **Checks**  [livelihood.test.cjs](../../qa/rules/livelihood.test.cjs) · [gameplay.test.cjs](../../qa/rules/gameplay.test.cjs) · [playfeedback.test.cjs](../../qa/rules/playfeedback.test.cjs) · [workday.cjs](../../qa/journey/workday.cjs)
 

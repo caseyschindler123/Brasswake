@@ -13,4 +13,8 @@ Complex project. Several features can change at once, but the public game and th
 
 ## Status
 
-Integration in progress. The player experience should stay unchanged. Private assignment, recovery and approval evidence stay with the coordinator.
+Integrated locally for exact candidate verification. The new layout moves 133 unchanged source files into 13 folders. Twenty-four linked topic guides retain the previous gameplay and architecture headings. The developer checks exercised stale heads, project holds, duplicate wakeups, interrupted main updates and dispatches, artifact expiry and retirement after later work.
+
+Compared all 3,085 offline files, the offline manifest and the service worker with a separate build of the previous production inputs. All bytes matched. Only the release receipt carries the new revision. The journey inventory also matched. Desktop Chromium and phone WebKit completed the local arrival sequence. Some phone captures showed missing Bag icon artwork. A separate instrumented phone session displayed the icons at opening and both later samples. The cause remains unconfirmed. Preserve the original captures. Emulated browsers cannot establish physical phone results.
+
+Awaiting the nonpublishing review and hosted checks. Private assignment, recovery and approval evidence stay with the coordinator.

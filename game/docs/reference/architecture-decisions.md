@@ -76,7 +76,7 @@ Shared November 22–25 decisions on artwork, movement, terrain and sound are re
 - 2026-12-23 · [Movement and audio](../RELEASE_HISTORY.md#movement-and-audio). Keep separate rendering paths for mounted travel, playable swimming and the rescue. The offline build contains 56 music tracks and 292 effects.
 
 - 2026-12-22 · Keep the rider mounted during a cold gait change. Separate playable and scripted swimming. Use real footing to qualify a shallow cast and leave the visual transition independent of stamina and motion.
-- 2026-12-22. The [released world](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) uses [shared water queries](../../src/hydrology.js) for [wading and swimming](../../src/water_locomotion.js) and [boat clearance](../../src/boat_routes.js). Keep [route crossings](../WORLD_ROUTES.md#route-and-crossing-records) consistent with the same surface after a freeze or thaw.
+- 2026-12-22. The [released world](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) uses [shared water queries](../../src/hydrology.js) for [wading and swimming](../../src/player/water_locomotion.js) and [boat clearance](../../src/boat_routes.js). Keep [route crossings](../WORLD_ROUTES.md#route-and-crossing-records) consistent with the same surface after a freeze or thaw.
 
 - 2026-12-22 — Keep the existing account and file formats. Preserve up to three original device generations before bundle updates. Export a dated copy for explicit restoration through the normal validated import.
 
@@ -359,7 +359,7 @@ Dated decisions and earlier implementation records follow. Use the sections abov
 
 - 2026-11-25: Candidate equipment/town/horse release uses independent pure rules and bounded rendering caches; compatible character-v8 records add optional persistent identity, mount state and version-1 item metadata without changing the account-v9 structure. Deletion saves before scene rebuild, requests immediate serialized cloud writes, rejects stale targets and preserves newer device deletion over stale hot/startup snapshots. New item comparisons share the actual rounded strike function with combat. Scope and exact release evidence belong to the coordinated plan.
 
-- 2026-12-10. Character saves retain rod ownership and use the weapon equipment slot for the active rod. A legacy equipped flag moves an owned rod into the weapon slot once and leaves the exact former weapon in the Bag. No character save version bump. Existing paid casts without a recorded hook-window duration keep their original 3,000 ms window. [Rod migration](../../src/reid_lessons.js) · [Cast persistence](../../src/fishing_cast.js) Implemented in the [guided-play release](../RELEASE_HISTORY.md#guided-play-fishing-and-town-usability).
+- 2026-12-10. Character saves retain rod ownership and use the weapon equipment slot for the active rod. A legacy equipped flag moves an owned rod into the weapon slot once and leaves the exact former weapon in the Bag. No character save version bump. Existing paid casts without a recorded hook-window duration keep their original 3,000 ms window. [Rod migration](../../src/learning/reid_lessons.js) · [Cast persistence](../../src/fishing_cast.js) Implemented in the [guided-play release](../RELEASE_HISTORY.md#guided-play-fishing-and-town-usability).
 
 - 2026-12-21. Evaluate household placement before player creation using ground-floor collision rules. A saved castle landing must load with the correct floor and a working route back downstairs.
 

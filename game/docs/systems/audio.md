@@ -4,7 +4,7 @@
 
 Choose music by place and time. Route action sounds through the same volume and mute controls, including fallbacks when the requested effect is still loading. See [the score and effect sources](../../../arttools/music/README.md).
 
-**Code**  [audio.js](../../src/audio.js) · [effects.js](../../src/effects.js)
+**Code**  [audio.js](../../src/audio/audio.js) · [effects.js](../../src/rendering/effects.js)
 
 **Checks**  [incident-audio.test.cjs](../../qa/rules/incident-audio.test.cjs) · [riding-sound.test.cjs](../../qa/rules/riding-sound.test.cjs) · [water-sound.test.cjs](../../qa/rules/water-sound.test.cjs) · [coast-sound.cjs](../../qa/journey/coast-sound.cjs)
 
@@ -16,7 +16,7 @@ Choose music by place and time. Route action sounds through the same volume and 
 
 ## Score, effects and controls
 
-- **Sound** (`src/audio.js`): contextual music, recorded outdoor sounds and generated effects; the complete classical refresh is verified at `e6075e4`, tracked in the [batch plan](../plans/2026-11-25-classical-audio-batch.md).
+- **Sound** (`src/audio/audio.js`): contextual music, recorded outdoor sounds and generated effects; the complete classical refresh is verified at `e6075e4`, tracked in the [batch plan](../plans/2026-11-25-classical-audio-batch.md).
   - **[Suno score](../plans/2026-12-22-suno-score.md).** Eight towns each use a morning theme from dawn to 11 am, a daytime theme from 11 am to dusk, and a night theme from dusk to dawn. Each pair of regions shares four wilderness themes by season. Each dungeon has a theme. The tavern, dojo and card room have separate music.
   - Outdoor transitions require five continuous seconds and crossfade over 1.6 seconds. The theme plays once. A change of hour or season during a visit leaves the music alone. A return after less than 20 minutes away resumes an interrupted theme or preserves silence. A new arrival after 20 minutes away on the audio clock can start a fresh theme. Returning to the title clears visit history.
   - The title starts on a gesture. Ordinary fights preserve area playback. Victory and death cues take priority. Music and effects have independent controls. The short cues can play through effects when music is muted. Hidden tabs stop playback. Two music requests and two cached buffers keep loading bounded.

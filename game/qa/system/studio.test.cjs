@@ -59,6 +59,17 @@ test('Joint ready event is atomic, interrupted locks and invalid state fail clos
   fs.writeFileSync(path.join(dir,'studio.json'),'truncated');
   assert.throws(()=>q.read());
 });
+test('Expired, missing and duplicate review artifacts block the main update',()=>{
+  const {validateArtifacts}=require('../flight.cjs');
+  const artifacts=['tested-game','result-phone-chromium','result-desktop-chromium','result-phone-webkit']
+    .map(name=>({name,size_in_bytes:25,expired:false,expires_at:new Date(20).toISOString()}));
+  validateArtifacts(artifacts,10);
+  assert.throws(()=>validateArtifacts(artifacts,21));
+  assert.throws(()=>validateArtifacts(artifacts.slice(1),10));
+  assert.throws(()=>validateArtifacts([...artifacts,artifacts[0]],10));
+  artifacts[0].expired=true;
+  assert.throws(()=>validateArtifacts(artifacts,10));
+});
 test('Changed bases, PR state and approvals require reconciliation',()=>{
   for(const change of [{isDraft:true},{isCrossRepository:true},{baseRefName:'branch'},{mergeable:'UNKNOWN'},
       {state:'CLOSED'},{reviewDecision:'CHANGES_REQUESTED'},{reviewDecision:'REVIEW_REQUIRED'},

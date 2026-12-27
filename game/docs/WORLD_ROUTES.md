@@ -11,7 +11,7 @@ See the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoo
 
 ### Pilgrimage plank crossings
 
-The [town review](plans/pilgrimage/TOWNS.md) covers four two-row timber spans. The [route atlas](../src/world_route_atlas.js) records their dry ends and connecting trails. Coordinates include both end tiles.
+The [town review](plans/pilgrimage/TOWNS.md) covers four two-row timber spans. The [route atlas](../src/world/world_route_atlas.js) records their dry ends and connecting trails. Coordinates include both end tiles.
 
 | Route | Deck columns | Deck rows | Connection |
 |---|---|---|---|

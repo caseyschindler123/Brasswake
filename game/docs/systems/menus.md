@@ -4,7 +4,7 @@
 
 A page owns its draft and return route. The activity checks ownership and costs again on submission so switching views cannot act on a different item or character. See [inventory](inventory.md), [SQL mastery](sql-mastery.md) and [combat](combat.md) for activity rules.
 
-**Code**  [menu_manifest.js](../../src/menu_manifest.js) · [menu_registry.js](../../src/menu_registry.js) · [menu_navigation.js](../../src/menu_navigation.js) · [menu_input.js](../../src/menu_input.js) · [menu_components.js](../../src/menu_components.js)
+**Code**  [menu_manifest.js](../../src/interface/menu_manifest.js) · [menu_registry.js](../../src/interface/menu_registry.js) · [menu_navigation.js](../../src/interface/menu_navigation.js) · [menu_input.js](../../src/interface/menu_input.js) · [menu_components.js](../../src/interface/menu_components.js)
 
 **Checks**  [boundaries.test.cjs](../../qa/rules/boundaries.test.cjs) · [controls.cjs](../../qa/journey/controls.cjs) · [arrival.cjs](../../qa/journey/arrival.cjs)
 

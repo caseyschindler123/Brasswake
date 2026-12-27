@@ -4,7 +4,7 @@
 
 The position the player sees determines contact. Measure distance actually moved so pushing into a wall cannot earn steps or wages. Check [carried weight](../systems/inventory.md#item-weight), [surface routes](../WORLD_ROUTES.md) and [terrain](../MOUNTAINS_AND_CAVES.md) before changing speed or access.
 
-**Code**  [movement.js](../../src/movement.js) · [scene_controls.js](../../src/scene_controls.js) · [interaction_rules.js](../../src/interaction_rules.js) · [scene_water_locomotion.js](../../src/scene_water_locomotion.js) · [cartography.js](../../src/cartography.js) · [personal_boats.js](../../src/personal_boats.js)
+**Code**  [movement.js](../../src/player/movement.js) · [scene_controls.js](../../src/scene_controls.js) · [interaction_rules.js](../../src/core/interaction_rules.js) · [scene_water_locomotion.js](../../src/scene_water_locomotion.js) · [cartography.js](../../src/cartography.js) · [personal_boats.js](../../src/personal_boats.js)
 
 **Checks**  [gameplay.test.cjs](../../qa/rules/gameplay.test.cjs) · [travel.test.cjs](../../qa/rules/travel.test.cjs) · [wall-run.cjs](../../qa/journey/wall-run.cjs) · [shore.cjs](../../qa/journey/shore.cjs)
 

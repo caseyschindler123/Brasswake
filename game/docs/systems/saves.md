@@ -4,7 +4,7 @@
 
 Resolve the world and character before accepting a write. Keep the last readable account when a record is ambiguous or the device refuses storage. See [characters](characters.md) for household boundaries and [inventory](inventory.md) for item ownership.
 
-**Code**  [character_worlds.js](../../src/character_worlds.js) · [progression_snapshots.js](../../src/progression_snapshots.js) · [progression_reset.js](../../src/progression_reset.js) · [world_transaction.js](../../src/world_transaction.js) · [offline.js](../../src/offline.js) · [service-worker.js](../../src/service-worker.js)
+**Code**  [character_worlds.js](../../src/character_worlds.js) · [progression_snapshots.js](../../src/progression_snapshots.js) · [progression_reset.js](../../src/progression_reset.js) · [world_transaction.js](../../src/world_transaction.js) · [offline.js](../../src/persistence/offline.js) · [service-worker.js](../../src/service-worker.js)
 
 **Checks**  [saves.test.cjs](../../qa/continuity/saves.test.cjs) · [worker.test.cjs](../../qa/continuity/worker.test.cjs) · [index.cjs](../../qa/continuity/index.cjs) · [boundaries.test.cjs](../../qa/rules/boundaries.test.cjs)
 

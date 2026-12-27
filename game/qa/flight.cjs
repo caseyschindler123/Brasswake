@@ -4,6 +4,14 @@
 const assert=require('node:assert/strict');
 const studio=require('./studio.cjs');
 
+function validateArtifacts(records,now=Date.now()){
+  const names=['tested-game',...require('./browser.cjs').profiles.map(n=>'result-'+n)];
+  for(const name of names){
+    const found=records.filter(r=>r.name===name);
+    assert(found.length===1&&!found[0].expired&&found[0].size_in_bytes>0&&Date.parse(found[0].expires_at)>now,
+      'Missing or expired artifact: '+name);
+  }
+}
 function validatePR(p,head,base){
   assert(p.state==='OPEN'&&!p.isDraft&&!p.isCrossRepository&&p.baseRefName==='main','Open local PR to main required');
   assert.equal(p.headRefOid,head,'PR head changed');
@@ -108,4 +116,4 @@ function worker({q,git,main,live,pr,deliveries,push,dispatch,unheld},who,batch){
     }
   };
 }
-module.exports={worker,validatePR};
+module.exports={worker,validatePR,validateArtifacts};

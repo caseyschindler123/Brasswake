@@ -4,7 +4,7 @@
 
 A home belongs to a household. Moving a table or replacing a building must preserve the objects on display and who owns them. See [professions](professions.md) for plots and [prices](economy.md#9-spending-the-sinks) for blueprints and upgrades.
 
-**Code**  [estates.js](../../src/estates.js) · [housing_furnishings.js](../../src/housing_furnishings.js) · [furnishing_geometry.js](../../src/furnishing_geometry.js) · [menu_housing.js](../../src/menu_housing.js) · [scene_estates.js](../../src/scene_estates.js)
+**Code**  [estates.js](../../src/estates.js) · [housing_furnishings.js](../../src/world/housing_furnishings.js) · [furnishing_geometry.js](../../src/world/furnishing_geometry.js) · [menu_housing.js](../../src/interface/menu_housing.js) · [scene_estates.js](../../src/scene_estates.js)
 
 **Checks**  [world.test.cjs](../../qa/rules/world.test.cjs) · [boundaries.test.cjs](../../qa/rules/boundaries.test.cjs)
 

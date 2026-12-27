@@ -45,7 +45,7 @@ cd game
 node --test qa/rules/graphics.test.cjs
 ```
 
-The build emits action atlases, a generated runtime register and updated inventory records. The evidence folder records the approved inputs and source hashes. The regional release has 2,724 packed cels and 92 retained walking slots across 43 effective illustrated bodies. Six bodies retain some legacy walking slots. The eight-direction Guard uses four walking and eight attack cels per bearing. Ashwing uses six walking and six attack cels per bearing. Species aliases and finish variants resolve through the [runtime adapter](../src/illustrated_creature_view.js).
+The build emits action atlases, a generated runtime register and updated inventory records. The evidence folder records the approved inputs and source hashes. The regional release has 2,724 packed cels and 92 retained walking slots across 43 effective illustrated bodies. Six bodies retain some legacy walking slots. The eight-direction Guard uses four walking and eight attack cels per bearing. Ashwing uses six walking and six attack cels per bearing. Species aliases and finish variants resolve through the [runtime adapter](../src/rendering/illustrated_creature_view.js).
 
 The packer caps each decoded page at 8 MiB. Illustrated and native motion share a 20 MiB decoded budget. Until a page loads or when many actors compete for the cache, the runtime can use a neutral or legacy draw. Check eight bearings, repeated attack and turn transitions, busy crowds, phone WebKit cold start and offline reopen against real packed assets. Keep the scope and fallback observations with the [illustrated release plan](plans/2026-12-05-illustrated-creature-motion.md).
 

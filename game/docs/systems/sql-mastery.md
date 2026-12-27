@@ -4,7 +4,7 @@
 
 Each world learns together. A character’s RPG level stays separate. Check [dojos](../story/dojos.md) for readiness and [combat](combat.md) for how a graded answer affects one action.
 
-**Code**  [sql_mastery.js](../../src/sql_mastery.js) · [learning_history.js](../../src/learning_history.js) · [profession_curriculum.js](../../src/profession_curriculum.js) · [engine.js](../../src/engine.js) · [menu_ledger.js](../../src/menu_ledger.js)
+**Code**  [sql_mastery.js](../../src/sql_mastery.js) · [learning_history.js](../../src/learning_history.js) · [profession_curriculum.js](../../src/profession_curriculum.js) · [engine.js](../../src/engine.js) · [menu_ledger.js](../../src/interface/menu_ledger.js)
 
 **Checks**  [sql.test.cjs](../../qa/rules/sql.test.cjs) · [gameplay.test.cjs](../../qa/rules/gameplay.test.cjs) · [boost.test.cjs](../../qa/rules/boost.test.cjs) · [boost.cjs](../../qa/journey/boost.cjs)
 

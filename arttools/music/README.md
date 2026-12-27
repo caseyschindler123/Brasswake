@@ -39,7 +39,7 @@ python -I arttools/music/prepare_stable_audio.py --ffmpeg <ffmpeg.exe> --music-s
 python -I arttools/music/test_soundtrack.py --ffmpeg <ffmpeg.exe>
 ```
 
-The input folders contain the local source-capture manifests and originals. The preparer verifies original source hashes and makes no service requests. It writes browser assets, both tracked catalogs, the explicit `MUSIC`/`SAMPLES` metadata in `game/src/audio.js`, and audio entries in the packed manifest. It never changes image coordinates or writes `game/dist/`.
+The input folders contain the local source-capture manifests and originals. The preparer verifies original source hashes and makes no service requests. It writes browser assets, both tracked catalogs, the explicit `MUSIC`/`SAMPLES` metadata in `game/src/audio/audio.js`, and audio entries in the packed manifest. It never changes image coordinates or writes `game/dist/`.
 
 `soundtrack.json` records all 28 sources, exact submitted prompts, model, source/output hashes, phrase selection, loop points and measured output levels. It retains no old music entries in shipped playback. `effects.json` records the 64 effects, event destinations, source hashes, exact individual prompts, trimming, fades and levels. Sampler footstep sources retain material/variation identity and archive/source hashes; their exact pack prompt text was not retained. Private account/project URLs are omitted.
 

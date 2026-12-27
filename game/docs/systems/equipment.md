@@ -4,7 +4,7 @@
 
 Use this guide for generating, comparing and equipping gear. A preview uses an ordinary attack so two weapons can be compared under the same conditions. See [combat](combat.md) for live encounters, [inventory](inventory.md) for carried weight and [movement](../world/movement.md) for armor pace.
 
-**Code**  [equipment_rules.js](../../src/equipment_rules.js) · [equipment_screen.js](../../src/equipment_screen.js) · [equipment_view.js](../../src/equipment_view.js) · [skill_crafting.js](../../src/skill_crafting.js)
+**Code**  [equipment_rules.js](../../src/equipment_rules.js) · [equipment_screen.js](../../src/inventory/equipment_screen.js) · [equipment_view.js](../../src/inventory/equipment_view.js) · [skill_crafting.js](../../src/economy/skill_crafting.js)
 
 **Checks**  [boundaries.test.cjs](../../qa/rules/boundaries.test.cjs) · [gameplay.test.cjs](../../qa/rules/gameplay.test.cjs) · [carry.cjs](../../qa/journey/carry.cjs)
 

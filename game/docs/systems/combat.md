@@ -4,7 +4,7 @@
 
 Separate the chance to hit from the strength of a SQL answer. The player can study a query without losing time to an attack. Between actions, enemies keep their own schedules. See [dojos](../story/dojos.md) for learning a Technique and [inventory](inventory.md#6-death) for a fall.
 
-**Code**  [live_combat.js](../../src/live_combat.js) · [combat_controller.js](../../src/combat_controller.js) · [battle_rules.js](../../src/battle_rules.js) · [scene_combat.js](../../src/scene_combat.js) · [backstab.js](../../src/backstab.js) · [query_feedback.js](../../src/query_feedback.js)
+**Code**  [live_combat.js](../../src/combat/live_combat.js) · [combat_controller.js](../../src/combat/combat_controller.js) · [battle_rules.js](../../src/battle_rules.js) · [scene_combat.js](../../src/scene_combat.js) · [backstab.js](../../src/combat/backstab.js) · [query_feedback.js](../../src/query_feedback.js)
 
 **Checks**  [gameplay.test.cjs](../../qa/rules/gameplay.test.cjs) · [boost.test.cjs](../../qa/rules/boost.test.cjs) · [boundaries.test.cjs](../../qa/rules/boundaries.test.cjs) · [boost.cjs](../../qa/journey/boost.cjs)
 
@@ -80,7 +80,7 @@ Verified SQL battle-feedback release ([plan](../plans/2026-11-24-sql-battle-feed
 
 ### Battle interface
 
-The top-left gear opens character settings beside the HP, Mana and Stamina meters. The [exploration shortcuts](../systems/menus.md#journal-task-tracking) open Bag, Character, Journal and Ledger. Below the top bar on the right, basic actions sit beside four numbered slots for learned Techniques or Hide. Steal and Backstab retain their contextual openings. The upper-left minimap opens the full map, and the joystick midway down the left edge controls movement. Close a menu with × to return to the world. Bag shows worn equipment and the paper doll beside inventory and carried gold. The [Character menu](../../src/menu_character.js) includes Skills, Attributes, Techniques, Statistics and Development. Unavailable actions keep their slot and show the reason. The Techniques tab shows learned knowledge, requirements, effects, resource costs and opponent-relative SQL offsets, with four-slot equip and clear controls and safe supply selection.
+The top-left gear opens character settings beside the HP, Mana and Stamina meters. The [exploration shortcuts](../systems/menus.md#journal-task-tracking) open Bag, Character, Journal and Ledger. Below the top bar on the right, basic actions sit beside four numbered slots for learned Techniques or Hide. Steal and Backstab retain their contextual openings. The upper-left minimap opens the full map, and the joystick midway down the left edge controls movement. Close a menu with × to return to the world. Bag shows worn equipment and the paper doll beside inventory and carried gold. The [Character menu](../../src/interface/menu_character.js) includes Skills, Attributes, Techniques, Statistics and Development. Unavailable actions keep their slot and show the reason. The Techniques tab shows learned knowledge, requirements, effects, resource costs and opponent-relative SQL offsets, with four-slot equip and clear controls and safe supply selection.
 
 ### Hiding, Stealth and Stealing
 
