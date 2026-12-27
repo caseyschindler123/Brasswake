@@ -18,6 +18,8 @@ Choose music by place and time. Route action sounds through the same volume and 
 
 The [bird table](../../src/audio/field_sound.js) checks region, nearby habitat, season and the local daylight phase together. The eight regions share 23 real bird species and 57 recorded phrases. Listen for spring oystercatchers on the Tallyport shore, reed warblers by marsh reeds in the warmer months, summer nightjars at a woodland edge or winter coal tits near pines. A stretch without matching birds stays quiet.
 
+Each bird phrase has been cleaned to reduce the background that used to rise and fall with the call. Rain and wind play separately. The recordings keep their original pitch and timing. Other birds can remain audible where calls overlap. See [how the recordings are prepared](../../../arttools/music/README.md#prepare-the-field-recordings).
+
 The first opportunity comes after 5 to 12 seconds of eligible play. Some singers wait for more light at dawn. After a call the next gap varies from 10 to 20 seconds at dawn, 23 to 46 by day, 19 to 38 at dusk and 48 to 96 at night. Winter stretches those gaps by 65%. Each voice rests independently. Another eligible voice takes priority and each set of phrases plays in shuffled order before it can repeat. A loading call expires after three seconds. Calls stay in place and fade with distance. Shelter, ash or weather at half intensity or stronger silences the birds.
 
 Rain blends between exposed ground, foliage and water. Wind follows reeds, leaves and pines, including a snow-covered pine recording. Deciduous rustle weakens in autumn and stops in winter. Up to three layers play together with brief overlaps during fades. Ordinary shelter reduces the mix to 18%. Reduced effects and pursuit suppress these sounds. Birds and weather share the Effects control. Calls soften under music. Sound settings link to the [field recording credits](../../art/field/credits.txt). No playback state enters saves.
@@ -37,7 +39,15 @@ See the [field tests](../../qa/rules/field-sound.test.cjs) and [coastal play che
   - Effects use a 24-entry/4 MiB LRU, at most two downloads, 16 queued requests and 12 sample voices. Cold action samples give immediate synthesis, load for a subsequent event and never produce delayed duplicate feedback. Frequent world cues remain throttled.
   - Settings → Sound gives music and effects separate 0–100% sliders beside their on/off switches. Defaults are 45% for music and 70% for effects. The sliders update the live mix. Muting preserves the chosen level, and both settings are saved on the device. Audio unlocks on touch or keyboard input. The game requests an iOS 17+ playback session. Subjective listening and physical iPhone silent-switch behavior remain unverified.
 
+## Checking a busy mixer
+
+In the [water and mixer tests](../../qa/rules/water-sound.test.cjs), wait for each compressed voice to decode before measuring a full cache. A single event loop turn can leave both download slots occupied. Check immediate fallback and absence of delayed replay separately with two downloads held open.
+
 ## Decision log
+
+- 2026-12-27. Separate checks for full sample playback and feedback during pending downloads.
+
+- 2026-12-27. Reduce background noise in all 57 recorded phrases while preserving the local weather mix and bird selection rules.
 
 - 2026-12-27. Use recorded birds and weather with local cover, daylight and seasonal limits. Reserve action voices for direct feedback.
 

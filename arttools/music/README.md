@@ -4,14 +4,18 @@ The music catalog contains 56 Suno tracks and cues. The source catalogs retain 2
 
 ## Prepare the field recordings
 
-Keep the originals under the filenames in [field.json](field.json). Use ffmpeg 7.1. The preparer checks original hashes and output bytes. The indexer checks the clips and writes the durations, [public credits](../../game/art/field/credits.txt) and packed manifest entries. Preserve the source licenses and attribution when adapting excerpts.
+Keep the originals under the filenames in [field.json](field.json). Use ffmpeg 7.1 and a dedicated Python 3.13 environment with NumPy 2.3.5 and SciPy 1.16.3 for these clips. These authoring versions match the listening samples. The preparer checks original hashes and output bytes. The indexer checks the clips and writes the durations, [public credits](../../game/art/field/credits.txt) and packed manifest entries. Preserve the source licenses and attribution when adapting excerpts.
 
 ```powershell
 python -I arttools/music/prepare_field.py <originals> --ffmpeg <ffmpeg.exe>
 node arttools/music/index_field.cjs
 ```
 
-The 57 bird excerpts retain natural timing. Seven rain and wind recordings use crossfaded 5.8 second loops with 0.30 second handles. Check the published effects total including credits against 5 MiB.
+The 57 bird excerpts retain natural timing. Each isolation recipe sets a frequency band with soft edges in Hz. Optional windows select a time range and fade width in seconds. An exclusion combines a time range with a frequency band. Set the opening adjustment for a moving lower cutoff and sustain for long trills. The gate controls the minimum contrast above the estimated background and depth below the strongest note, each followed by the transition width in dB.
+
+Match the 96th percentile of 40 ms RMS windows to the earlier foreground level, with a peak ceiling of -4 dBFS before encoding. The preparer rejects silent inputs, clipped output, timing errors over 3 ms and decoded foreground differences over 1 dB. Listen to the exported phrases for softer syllables and unwanted sounds between calls. Overlapping birds may remain audible.
+
+Seven rain and wind recordings use crossfaded 5.8 second loops with 0.30 second handles. Check the published effects total including credits against 5 MiB.
 
 ## Reproduce the seasonal Suno score
 
@@ -77,5 +81,7 @@ python -I arttools/music/build_soundtrack.py --ffmpeg <ffmpeg.exe> --render-midi
 `loops.py`, `make_loops.py` and `seam_check.py` preserve the original analysis workflow for reference. They do not supply the shipped replacement soundtrack.
 
 ## Decision log
+
+- 2026-12-27. Apply a separate time and frequency mask to each bird and leave the seven weather loops on their original processing path.
 
 - 2026-12-27. Reproduce the field library from verified recordings and include attribution offline.

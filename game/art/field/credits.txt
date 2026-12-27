@@ -1,5 +1,5 @@
 Brasswake field recordings
-Each excerpt was trimmed, mixed to mono, high-pass filtered, level adjusted and encoded as 22.05 kHz MP3. Birds fade in and out. Rain and wind crossfade with a 0.30 s handle at each end. Adaptations retain the license shown for the corresponding source.
+Excerpts were trimmed, mixed to mono, filtered, level adjusted and encoded as 22.05 kHz MP3. Bird clips use time and frequency masks to reduce background sounds, with short fades. Rain and wind crossfade with a 0.30 s handle at each end. Adaptations retain the license shown for the corresponding source.
 
 Turdus philomelos - Song Thrush XC107864.mp3 — Alexander Kurthy
 https://commons.wikimedia.org/wiki/File:Turdus_philomelos_-_Song_Thrush_XC107864.mp3

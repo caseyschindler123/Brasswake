@@ -28,6 +28,8 @@ Current-format slots require distinct character IDs within each world. An ambigu
 
 **Device save ownership.** After a successful pagehide save, the following hidden event must not write a second revision. A tab that goes into the background still saves, and a failed departure save can be retried. A document may save only while the primary record matches the bytes it read at startup or last wrote. A failed read blocks writes, account replacement and character entry. A document that observes a different record loses write authority until reload. This includes a delayed local storage event that reports competing bytes even when the current record already matches this document again. A successful full account save includes the active farm, so its next periodic checkpoint comes due after another five seconds of farm time. A failed save cannot postpone that checkpoint. Refresh checks run when the page resumes, and entry checks run again after asynchronous preparation. A stale roster retires its old characters and offers a separate export of this tab’s progress when available. Explicit import and deletion commit before replacing the in-memory account or completing the action. Save formats and pre-update history retain their existing rules. These checks detect observed conflicts. Browser storage has no atomic compare-and-swap operation across tabs.
 
+If another tab is still playing, a new save there can immediately retire a reloaded roster. Finish playing in the tab with the latest progress and close it before reloading the other tab. The [takeover check](../../qa/continuity/index.cjs) exercises both the competing write and the final handoff, including the selected character, inventory and spent bandage.
+
 ## Supported formats
 
 - **Account envelope.** Version 10 carries progression era 1, the selected world, three households, revision and save time. The plain JSON account lives under `brasswake.acct.v10`. The optional account adapter uses the separate `acct-progression-v1` document. The new game leaves earlier keys and the old remote document untouched.
@@ -63,5 +65,7 @@ For local records see [rooms](../world/settlements.md), [houses](housing.md), [d
 - **Multiplayer:** discussed and set aside.
 
 ## Decision log
+
+- 2026-12-27. Verify a competing field save after reload separately from roster selection after the writer closes.
 
 - 2026-12-27. Keep device write protection, supported formats and interrupted offline recovery together. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.
