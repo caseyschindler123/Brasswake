@@ -60,7 +60,7 @@ These are proposed attacks for existing creatures. Counts give baseline ordinary
 5. **Check actual routes.** For every region, sample a through-road, hunt or lair entrance, dungeon approach, stairs and retreat path. Check each floor's densest overlapping sightline. Record damage on a straight run and on a correctly executed escape, with a ranged ally and a melee pursuer where the map provides them. If correct play still exposes the player to unavoidable stacked hits, adjust the sightline or timing and repeat.
 6. **Review before closing.** Use the existing creature art manifests, scene renderer, live combat controller, spell effects, dungeon/world builders and balance harness. Exercise saved characters and returning sessions through normal game entry points. Attach the roster, route results, balance comparison and reviewed visual evidence to the implementation record. Mark each region complete only after both its outdoor and underground checks pass.
 
-Implementation references include the [creature art guide](../03_ART_STYLE.md), [live combat rules](../../src/live_combat.js), [combat controller](../../src/combat_controller.js), [visual effects](../../src/effects.js), [dungeon definitions](../../src/dungeons.js), [wilderness camps](../../src/wilderness_camps.js) and battle studies.
+Implementation references include the [creature art guide](../03_ART_STYLE.md), [live combat rules](../../src/combat/live_combat.js), [combat controller](../../src/combat/combat_controller.js), [visual effects](../../src/rendering/effects.js), [dungeon definitions](../../src/dungeons.js), [wilderness camps](../../src/creatures/wilderness_camps.js) and battle studies.
 
 ## Acceptance measurements on the revised dungeons
 

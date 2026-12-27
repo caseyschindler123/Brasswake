@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
@@ -21,7 +22,7 @@ function stage(pitch, mode = 'official', fighter = competition.exhibition(pitch.
     {get:(obj,key)=>obj[key] || noop});
   const context = {
     PilgrimageCompetition:competition, PilgrimageCompetitionGrounds:grounds,
-    PilgrimageCompetitionFight:require('../../src/pilgrimage_competition_fight'),
+    PilgrimageCompetitionFight:require(sourcePath('pilgrimage_competition_fight')),
     ActorRig:require('../../src/actor_rig'), K:3,T:16,TALLY_ADULT_SCALE:.85,vw:178,
     world,map:world,P:{fx:pitch.gate[0],fy:pitch.gate[1]},clearSight:()=>true,
     host:{calendar:()=>({...calendar.normalize(),elapsedMs:calendar.phaseStart(1,'day')})},tacticalClock:5000,performance,

@@ -1,5 +1,9 @@
 # Brasswake development and release
 
+## Start here
+
+Follow [parallel development](DEVELOPMENT.md) for project intake, ready work and automatic coordination. Follow the [release runbook](RELEASE.md) for the exact commands and interruption handling. The [documentation index](README.md) maps each topic to its owner.
+
 ## Classify and scope
 
 Investigations stay read-only. Start work on Casey's instruction and preserve unrelated edits. State the observable behavior, risk, affected systems, checks and stopping point. Default to simple. For consequential uncertainty, especially ownership, migrations, combat balance or publication, keep the milestones, evidence and remaining risks in a dated plan. Use a clean worktree based on current main. Follow the [project instructions](PROJECT_INSTRUCTIONS.md) and the relevant topic owner.
@@ -25,7 +29,8 @@ Use Node from the root version file. In `game/`, run `npm ci` and install locked
 - `npm run build` writes the local package. `npm run dev` serves it only on [loopback](http://localhost:4173/Brasswake/). Use a clean browser profile. See [player checks](BROWSER_DEVELOPMENT.md).
 - `npm run inventory` shows the actual checks by profile and mode. `npm run play -- phone-webkit new-arrival` exercises one case on a built package. Rebuild after edits. Partial results never count as a release.
 - `npm run check` builds, validates packaged assets, runs developer checks and plays the normal journeys on all three profiles. `npm run full` also includes stress and fault scenarios. A specific device argument limits either local command. Run sequentially on constrained machines.
-- `npm run storage` reports and reclaims owned test output. [Retention and recovery](NIGHTLY.md) describes limits.
+- `node qa/storage.cjs report` forecasts cleanup without writing. The [storage policy](NIGHTLY.md#storage) explains what the next check or `npm run storage` will reclaim. Protect needed evidence before running checks. Keep the gameplay tester, private studies, approvals and unique outputs outside disposable storage.
+- For a temporary local build, use `npm run storage -- preview` from `game/`. After the last reader stops, run `npm run storage -- release-preview <preview-directory-name>`. Only explicitly released, unchanged previews qualify after 72 hours. Reclamation runs on use. No timer removes workspaces.
 
 ## Deployment test review
 
@@ -54,7 +59,7 @@ Both the local operator and GitHub check the committed revision before review an
 
 ## Development and release selection
 
-Finish implementation by committing intended files, reporting the SHA, measured checks, limitations, dependencies and holds to the owner. Retain source branches until integrated. Review unmerged work with `git worktree list`, `git branch --no-merged origin/main` and the relevant project records. Integrate only authorized sources into one clean branch using Git. Resolve overlaps against current main and review the cumulative diff. Avoid merging retired tooling from older branches. The local branch and project record identify ready work.
+Finish implementation by committing intended files, reporting the SHA, measured checks, limitations, dependencies and holds to the owner. Retain source branches until integrated. Review unmerged work with `git worktree list`, `git branch --no-merged origin/main` and the relevant project records. Integrate only authorized sources into one clean branch using Git. Resolve overlaps against current main and review the cumulative diff. Avoid merging retired tooling from older branches. The [private queue](DEVELOPMENT.md#queue-commands) records the exact ready tips and elects one writer. Use one combined integration PR for the selected scopes.
 
 ## Coordinated pull requests
 
@@ -66,7 +71,7 @@ For documentation alone, review the proposed text, links and whitespace, merge t
 
 ## Commit, CI and publication
 
-The [release skill](../../.agents/skills/brasswake-release/SKILL.md) owns commands. A deployment requires Casey's authorization for that scope. An authorized owner continues autonomously unless Casey reserves personal review, selection or a hold. Honor later holds across repairs. A local hold blocks the operator in all worktrees of this clone. If a dispatch is already in flight, explicitly stop it on GitHub and verify what reached Pages. A paused publisher is never an invitation to take over.
+The [release skill](../../.agents/skills/brasswake-release/SKILL.md) owns commands. A clear request to implement the scope grants deployment authority unless Casey sets an earlier stopping point. An authorized owner continues autonomously unless Casey reserves personal review, selection or a hold. Honor later holds across repairs. A local hold blocks the operator in all worktrees of this clone. If a dispatch is already in flight, explicitly stop it on GitHub and verify what reached Pages. A paused publisher is never an invitation to take over.
 
 1. Check public identity, selected main and candidate. Submit a nonpublishing review. Watch all jobs and investigate failures immediately as other checks finish. Preserve the original diagnostic.
 2. The review requires all three results, ordered named assertions, consistent package hashes and the actual tar. Review the full SHA, public baseline, run, tar SHA-256 and remaining limits. Record the owner decision before publication, including any required personal approval.
@@ -89,20 +94,43 @@ Record total elapsed time to verified live, including repair cycles. Aim for sec
 
 At handoff, account for each temporary path. After verified integration, retire only authorized outputs and clean worktrees the project created. Check ignored files, links, other users of the path and the recovery source first. Preserve drafts, original assets, saves and required evidence. Record what remains, why, and who will revisit it. The [QA cleanup limits](NIGHTLY.md#storage) cover test output only.
 
+Before removing historical output, follow the [local reference library](ARTWORK.md#local-reference-library). Check guide citations, review records, evidence manifests, filenames and content hashes. A browser-generated filename, old date or test directory alone cannot establish that a capture is disposable. Preserve the identified evidence, related measurements and approval limits together. Check that each retained item opens and matches its recorded content before releasing the working copy. If a reference is missing, record the gap in the owning guide.
+
 ### Automatic worktree retirement
 
-For new game projects, use the local release tool for temporary source worktrees by default. Run these commands at the root of a separate, durable control checkout in the same clone. Respect holds at every step. Only newly registered copies under `work/bw-disposable/` qualify. Existing, personal, writing, evidence, standing deployment and verification workspaces stay outside this process.
+Use this procedure for **each new temporary source workspace**, including documentation, tests and tooling. The integration owner runs completion as part of finishing the job. The owner of the copy must first release it. There is no age sweep. Keep standing controls, private studies, original artwork, user data, evidence and the game tester outside the registered area.
 
-1. Fetch main. Run `node game/qa/release.cjs open <project>` for each needed source copy. Use one unique lowercase project key throughout the release. Record the returned ID, branch, base, path and owner in the project record. Keep the generated branch. Use a reusable verification checkout at the exact source commit for builds, dependencies and tests. Keep outputs and evidence out of temporary trees.
-2. At final handoff, the owner must confirm all readers, chats, jobs and shared references have finished with that path and all wanted work is committed. Leave the directory. Run `node game/qa/release.cjs handoff <project> <id> <full-tip-sha>` from the control checkout and record the result. This releases that exact copy for removal. Never resume work there. If a need arises, stop closure and lock the tree with `git worktree lock` first. External readers cannot be detected reliably.
-3. After delivery, all hosted checks and the release documentation merge, use a clean control checkout at current remote main. The newest release entry must include the full live SHA, a Markdown link to the delivery run and the public HTML SHA-256. Finish each registered project with `node game/qa/release.cjs close <full-live-sha> <delivery-run-id> <project>`. This verifies the release and automatically removes eligible worktrees through Git without force. No hook or background sweep runs. Keep branches for recovery via `git worktree add <fresh-path> <retained-branch>`.
-4. Match every ID to the project record. Exit 2 means a copy was held. Exit 1 means closure failed. Record the reason and follow-up owner. Never republish to fix cleanup. Check private receipts under `brasswake-delivery/temporary/` in the Git common directory. Reconcile an interrupted operation or busy lock with the owner before any retry. Never clear it blindly.
+1. From the repository root of a separate control checkout, fetch and verify main. Run `node game/qa/release.cjs open <project>` with a unique project key. Record each ID, owner, path, branch and base before assigning the copy. Start from remote main or an authorized local main ahead only in non-game inputs. The control checkout must have clean tracked files. Its unrelated untracked work stays in place. Use a separate verifier and private temporary storage for installs, builds, logs and captures.
+2. Before handoff, put durable decisions, behavior, failed approaches worth remembering, reproduction steps, review limits and recovery instructions in the relevant [current reference](README.md). Replace conflicting guidance and add the dated decision in that guide. Keep private materials local. Record safe identifiers, measurements and approval scope in the register. A plan, chat, branch or local report alone cannot serve as the current reference. Include evidence for removals and an explicit record of uncertainties.
+3. Commit and verify the guide with the work. List the guide paths, exact source tip, evidence and outstanding limits in the handoff. For the commands below, use the primary tracked guide path under `game/docs/` and a quoted, specific summary. When no lasting rule or current guide changed, use `unchanged` and explain why. Confirm all people, processes, other chats and shared readers have left the path. Leave it yourself. Never reopen a released copy.
+4. Choose the matching completion below. Confirm each referenced decision actually reached main and the result covers each ID. A change in SHA, owner, readiness, evidence, hold or checkout contents requires review. Retain the branch and record held IDs with a reason and owner. Stop before removing a copy another owner still needs.
 
-Only an exact ancestor of the delivered source with complete local Git objects, matching registration and a clean, fully tracked tree qualifies. Preserve ignored files, extra folders, links, locks, uncertain use, changed history and incomplete handoffs for review. A squash or cherry-pick can leave the original tip outside the delivered history. Tooling-only integrations and historical copies require separate review.
+**Documentation and QA tooling.** After approved integration, from the exact local main run the following once per registered ID. This command records handoff and automatically removes that eligible workspace. It checks local main contains the tip and remote main, compares the game inputs to the public receipt, verifies served HTML and the documentation, and checks the cited guide against main. It neither pushes nor publishes. For other tooling outside this scope use a separate integration review.
 
-Git can create `config.worktree` in a complete checkout. With the local worktree configuration extension enabled, only the exact disabled defaults for sparse checkout, cone mode and sparse index qualify. Handoff and removal check the same ordinary single-link file. Missing, replaced, customized or linked settings after handoff hold the copy. Leave those settings intact for review.
+```sh
+node game/qa/release.cjs finish <project> <id> <full-tip-sha> <guide-or-unchanged> "<summary>" [owner batch]
+```
+
+**Game releases.** When the owner has finished, record the exact tip and reference from the control checkout. After delivery, all hosted checks and the release documentation merge, the release owner runs close from a clean checkout of current remote main. It verifies the delivery and removes eligible owner-released copies for that project. Keep the full live SHA, delivery link and public HTML hash in the newest release entry.
+
+```sh
+node game/qa/release.cjs handoff <project> <id> <full-tip-sha> <guide-or-unchanged> "<summary>"
+node game/qa/release.cjs complete <owner> <batch> <delivery-run-id>
+```
+
+For pre-queue deliveries only, use the original `close <full-live-sha> <delivery-run-id> <project>` against the matching newest release. For a verified deferred copy follow [storage](NIGHTLY.md#storage).
+
+Both routes hold older handoffs lacking reference evidence and any later edits to the cited or changed current guides for manual review. Plans, studies and the release log do not count as current guides. Both routes use only registered IDs under `work/bw-disposable/`. They check ancestry, recovery objects, directory identity, contents, ignored files, links, locks and Git configuration. Only the exact disabled sparse defaults qualify when a worktree config exists. A squash or cherry-pick may require manual review. Exit 2 means a copy was held. Exit 1 means closure failed. Inspect the receipts under `brasswake-delivery/temporary/` in the common Git directory before any recovery. Never force removal, clear an unexplained lock or republish to retry cleanup. Restore source at a fresh path from the retained branch if necessary.
 
 ## Decision log
+
+- 2026-12-27. Elect a single delivery owner, review one integration PR for compatible work and bind retirement to the verified result.
+
+- 2026-12-26. Treat the local reference library and its source map as durable material. Inspect the owning evidence records before disposing of historical test files.
+
+- 2026-12-26. Add [owned output expiry](plans/2026-12-26-workspace-hygiene.md) and read-only reporting. A stale registration needs owner review. Age cannot authorize deleting source.
+
+- 2026-12-26. Require a lasting reference or recorded reason at handoff. Extend registered retirement to integrated documentation and QA tooling with verified unchanged game inputs. Check all tracked Markdown links. See the [reference review](plans/2026-12-26-reference-consolidation.md).
 
 - 2026-12-26. Start at the [current project map](../../README.md#find-the-current-files). Before removing a historical copy, check the individual paths, their owners and dependencies. Verify recovery and protect [character source material](character-assets/template-recovery.md). Keep required diagnostic evidence and label any discarded intermediate frames. A clean Git status alone cannot establish whether ignored files are disposable.
 

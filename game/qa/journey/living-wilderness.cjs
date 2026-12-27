@@ -221,27 +221,37 @@ function launchSwimmer() {
   return {from,to,deck:[right,y],survey};
 }
 
-async function cross(ctx,destination) {
+async function steer(ctx,destination,positioning=false) {
   const {page,profile}=ctx;
-  const {x,y,stamina}=await page.evaluate(([u,v])=>{
+  const {x,y,stamina}=await page.evaluate(([[u,v],positioning])=>{
     const box=document.querySelector('#stage').getBoundingClientRect();
     const [dx,dy]=Scene.projectWater(u+.5,v+.5);
     const x=box.left+dx,y=box.top+dy;
     if(!document.elementFromPoint(x,y)?.closest('#stage'))throw Error('Water target is obstructed');
     if(!Scene.isSwimming())throw Error('Crossing started out of the water');
+    const {P,world}=Scene.debug();
+    if(!positioning&&world.steppedBridgeWater.has(P.y*world.w+P.x))throw Error('Swimmer drifted under the deck before input');
     return {x,y,stamina:__bw.S.stamina};
-  },destination);
+  },[destination,positioning]);
   if(profile.startsWith('phone'))await page.touchscreen.tap(x,y);
   else await page.mouse.click(x,y);
-  await page.waitForFunction(()=>{
+  return stamina;
+}
+
+async function cross(ctx,destination) {
+  const {page}=ctx;
+  const stamina=await steer(ctx,destination);
+  // Capture the first observed deck frame atomically. Never wait for the
+  // assertion to become true (treading water alone spends stamina).
+  const frame=await page.waitForFunction(()=>{
     const {P,world}=Scene.debug();
-    return world.steppedBridgeWater.has(P.y*world.w+P.x);
-  });
-  const under=await page.evaluate(()=>{
-    const {P,world}=Scene.debug();
+    if(!world.steppedBridgeWater.has(P.y*world.w+P.x))return false;
     return [!!WaterLocomotion.sample(world,P.fx,P.fy,{}).deck,
       Scene.isSwimming(),__bw.S.waterFooting,__bw.S.stamina];
   });
+  const under=await frame.jsonValue();
+  await frame.dispose();
+  ctx.log('First observed deck frame '+JSON.stringify({destination,stamina,under}));
   assert.deepEqual(under.slice(0,3),[true,true,'swim']);
   assert.ok(under[3]<stamina,'Swimming to the deck must cost stamina');
   await checkpoint(ctx,'water-level-'+destination.join('-'));
@@ -258,6 +268,14 @@ async function river(ctx) {
   const lane=await page.evaluate(launchSwimmer);
   log('North street lane '+JSON.stringify(lane));
   await page.waitForFunction(()=>Scene.debug().viewSettled);
+  // Current can move the actor under the bridge during the arrival banner.
+  // Swim back to the original deep cell with real input before measuring.
+  await steer(ctx,lane.from,true);
+  await page.waitForFunction(([x,y])=>{
+    const {P,world}=Scene.debug();
+    return Scene.isSwimming()&&!world.steppedBridgeWater.has(P.y*world.w+P.x)&&
+      Math.hypot(P.fx-x,P.fy-y)<.15;
+  },lane.from);
   await cross(ctx,lane.to);
   await cross(ctx,lane.from);
   // The same deck cell must also support a pedestrian without a swim flag.

@@ -1,6 +1,5 @@
 'use strict';
-// The candidate is a normal, inspectable branch. No private copy of the game,
-// background process, automatic promotion or long-lived release queue.
+// The queue stores private coordination data. Source and proof stay in Git and Actions.
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
@@ -17,9 +16,9 @@ const gh=(...args)=>invoke('gh',[...args,'--repo',repo]);
 const state=()=>path.resolve(root,git('rev-parse','--git-common-dir'),'brasswake-delivery');
 const hold=()=>path.join(state(),'hold');
 const main=()=>git('ls-remote','origin','refs/heads/main').split(/\s/)[0];
-function checkSource(source){
+function checkSource(source,opening=false){
   assert(hex.test(source)&&source===git('rev-parse','HEAD'),'Expected exact current commit');
-  assert.equal(git('status','--porcelain'),'','Commit intended work or isolate it first');
+  assert.equal(git('status','--porcelain',...(opening?['-uno']:[])),'','Commit intended work or isolate it first');
   assert.match(git('remote','get-url','--push','origin'),/^(https:\/\/github\.com\/|git@github\.com:)caseyschindler123\/Brasswake(?:\.git)?$/i);
 }
 function unheld(){
@@ -29,6 +28,8 @@ function report(run,source){
   assert(/^[1-9]\d+$/.test(run));
   const record=JSON.parse(invoke('gh',['api','repos/'+repo+'/actions/runs/'+run]));
   eligible(record,source);
+  const artifacts=JSON.parse(invoke('gh',['api','repos/'+repo+'/actions/runs/'+run+'/artifacts']));
+  require('./flight.cjs').validateArtifacts(artifacts.artifacts);
   const logs=invoke('gh',['api','repos/'+repo+'/actions/jobs/'+job(run)+'/logs','--allow-escape-sequences']);
   const archive=logs.match(/\b([a-f0-9]{64})  artifact\.tar\b/);
   const identity=logs.match(/Complete release ([a-f0-9]{40}) ([a-f0-9]{64})/);
@@ -42,23 +43,126 @@ function job(run){
   assert(result?.conclusion==='success'&&jobs.every(j=>j.conclusion==='success'),'Incomplete jobs');
   return String(result.databaseId);
 }
+function coordinator(who,batch){
+  const fields='headRefOid,baseRefOid,baseRefName,state,isDraft,isCrossRepository,mergeable,mergeStateStatus,reviewDecision';
+  return require('./flight.cjs').worker({
+    q:require('./studio.cjs').queue(),git,main,live,unheld,
+    pr:number=>JSON.parse(gh('pr','view',number,'--json',fields)),
+    deliveries:source=>{
+      const list=(...args)=>JSON.parse(gh('run','list','--workflow','deliver.yml','--limit','30',
+        '--json','databaseId,headSha,status',...args));
+      const active=list().filter(r=>r.headSha!==source);
+      return [...active,...list('--commit',source)];
+    },
+    push:(source,ref)=>console.log(git('push','origin',source+':refs/heads/'+ref)),
+    dispatch:info=>console.log(gh('workflow','run','deliver.yml','--ref','main','-f','review='+info.run,
+      '-f','baseline='+info.baseline,'-f','archive='+info.archive))
+  },who,batch);
+}
+async function finishBatch(who,batch,delivery){
+  const studio=require('./studio.cjs'),q=studio.queue();
+  const current=()=>studio.active(q.read(),who,batch,['verifying','dispatching','delivered']);
+  const b=current(),source=b.source;
+  const proof=await closure(source,delivery);
+  assert.equal(require('./docs.cjs').scope(source,proof.main).paths.length,0,'Main has other game changes');
+  require('./docs.cjs').check(source,proof.main,false,console.error);
+  q.edit(s=>{
+    const active=studio.active(s,who,batch,[b.phase]);
+    assert(!active.delivery||active.delivery===delivery);
+    Object.assign(active,{phase:'delivered',delivery});
+  });
+  const results=Object.create(null);
+  for(const id of b.ids){
+    current();
+    results[id]=await project(root,id).close(async()=>{
+      current();
+      assert.equal(main(),proof.main);
+      assert.equal((await live()).commit,source);
+      unheld();
+      return proof;
+    });
+  }
+  const next=q.edit(s=>studio.finish(s,who,batch,results));
+  console.log(JSON.stringify({results,...next},null,2));
+  if(Object.values(results).some(r=>r.outstanding))process.exitCode=2;
+}
 async function mainCommand([action,...args]){
   const [sha,run,hash,...extra]=args;
-  assert(!extra.length);
+  if(action==='retire'){
+    assert.equal(args.length,2);
+    unheld();
+    const result=await project(root,sha).retire(run,async()=>{
+      const head=main();
+      checkSource(head,true);
+      unheld();
+      return {main:head};
+    });
+    console.log(JSON.stringify(result,null,2));
+    if(result.outstanding)process.exitCode=2;
+    return;
+  }
+  if(action==='complete'){
+    assert.equal(args.length,3);
+    unheld();
+    return finishBatch(...args);
+  }
+  if(action==='reconcile'){
+    assert.equal(args.length,3);
+    return console.log(await coordinator(sha,run).reconcile(hash));
+  }
+  if(action==='handoff'||action==='finish'){
+    const [key,id,tip,guide,summary,who,batch]=args;
+    assert(args.length===5||action==='finish'&&args.length===7,action+' <project> <id> <tip> <game/docs/guide.md|unchanged> "<summary>" [owner batch]');
+    unheld();
+    const job=project(root,key);
+    const reference={guide,summary};
+    if(action==='handoff')return console.log(JSON.stringify(await job.handoff(id,tip,reference)));
+    const studio=batch&&require('./studio.cjs'),q=batch&&studio.queue();
+    if(batch){
+      const s=q.read();
+      assert.deepEqual(studio.active(s,who,batch,['integrating']).ids,[key]);
+      assert(studio.item(s,key).tip===tip&&studio.item(s,key).mode==='control');
+    }
+    const result=await job.finish(id,tip,reference,async()=>{
+      const head=git('rev-parse','refs/heads/main');
+      assert.equal(git('rev-parse','HEAD'),head,'Run from integrated local main');
+      assert.equal(git('status','--porcelain','-uno'),'','Tracked control changes');
+      const remote=main();
+      assert(hex.test(remote));
+      git('merge-base','--is-ancestor',remote,head);
+      const receipt=await live();
+      assert(hex.test(receipt.commit));
+      const docs=require('./docs.cjs');
+      assert.equal(docs.scope(receipt.commit,head).paths.length,0,'Game inputs changed. Require verified delivery');
+      docs.check(receipt.commit,head,false,console.error);
+      assert.equal(digest(await download('index.html')),receipt.htmlSha256,'Public HTML differs');
+      assert.deepEqual(await live(),receipt);
+      assert.equal(main(),remote);
+      unheld();
+      return {main:head,live:receipt.commit};
+    });
+    if(batch)result.next=q.edit(s=>studio.finish(s,who,batch,{[key]:result}));
+    console.log(JSON.stringify(result,null,2));
+    if(result.outstanding)process.exitCode=2;
+    return;
+  }
+  assert(!extra.length||['review','publish','dispatch'].includes(action));
   if(action==='open'){
     const [key]=args;
     assert(args.length===1,'open <project>');
     unheld();
     const job=project(root,key);
-    const base=main();
-    checkSource(base);
-    return console.log(JSON.stringify(await job.open(base)));
+    const remote=main(),base=git('rev-parse','HEAD');
+    checkSource(base,true);
+    assert(hex.test(remote)&&remote===git('rev-parse','refs/remotes/origin/main'),'Refresh origin/main first');
+    if(base!==remote){
+      assert.equal(base,git('rev-parse','refs/heads/main'),'Expected local main');
+      git('merge-base','--is-ancestor',remote,base);
+      assert.equal(require('./docs.cjs').scope(remote,base).paths.length,0,'Resolve pending game changes first');
+    }
+    return console.log(JSON.stringify(await job.open(base,remote)));
   }
-  if(action==='handoff'){
-    const [key,id,tip]=args;
-    unheld();
-    return console.log(JSON.stringify(await project(root,key).handoff(id,tip)));
-  }
+
   if(action==='close'){
     const [source,delivery,key]=args;
     unheld();
@@ -93,28 +197,22 @@ async function mainCommand([action,...args]){
   git('merge-base','--is-ancestor',baseline,sha);
   require('./docs.cjs').check(baseline,sha);
   if(action==='review'){
-    assert(!run);
+    assert(args.length===4,'review <sha> <owner> <batch> <pr>');
     git('diff','--check',baseline,sha);
     console.log({baseline,remote,sha});
     console.log(git('diff','--stat',baseline,sha));
     assert(!git('ls-remote','origin','refs/heads/candidate/'+sha),'Review already submitted');
     unheld();
-    console.log(git('push','origin',sha+':refs/heads/candidate/'+sha));
-    return;
+    return coordinator(run,hash).submit(sha,remote,baseline,extra[0]);
   }
-  assert.equal(action,'publish');
+  assert(['publish','dispatch'].includes(action)&&args.length===5,'publish <sha> <run> <archive> <owner> <batch>');
   const info=report(run,sha);
   assert.equal(info.baseline,baseline,'Public version changed after review');
   assert.equal(info.archive,hash,'Unapproved archive');
   assert.notEqual(sha,baseline,'Already live. Verify in place.');
   unheld();
-  if(remote!==sha)console.log(git('push','origin',sha+':refs/heads/main'));
-  assert.equal(main(),sha);
-  assert.equal((await live()).commit,baseline);
-  unheld();
-  console.log(gh('workflow','run','deliver.yml','--ref','main','-f','review='+run,
-    '-f','baseline='+baseline,'-f','archive='+hash));
-  console.log('After hosted verification and documentation merge, finish each project with release.cjs close',sha,'<delivery-id> <project>');
+  await coordinator(...extra)[action](sha,info);
+  console.log('After hosted verification and documentation merge, run release.cjs complete',...extra,'<delivery-id>');
 }
 function validateClosure({source,delivery,record,jobs,receipt,html,history}){
   assert(hex.test(source)&&/^[1-9]\d+$/.test(delivery));
@@ -137,7 +235,7 @@ function validateClosure({source,delivery,record,jobs,receipt,html,history}){
 async function closure(source,delivery){
   assert(hex.test(source)&&/^[1-9]\d+$/.test(delivery),'close <live-sha> <delivery-id> <project>');
   const head=main();
-  checkSource(head);
+  checkSource(head,true);
   const record=JSON.parse(invoke('gh',['api','repos/'+repo+'/actions/runs/'+delivery]));
   const jobs=JSON.parse(gh('run','view',delivery,'--json','jobs')).jobs;
   const history=git('show',head+':game/docs/RELEASE_HISTORY.md');

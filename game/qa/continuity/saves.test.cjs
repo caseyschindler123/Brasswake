@@ -1,10 +1,11 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const saves = require('../../src/progression_snapshots');
 const worlds = require('../../src/character_worlds');
 const reset = require('../../src/progression_reset');
-const deletion = require('../../src/deletion_rules');
+const deletion = require(sourcePath('deletion_rules'));
 const expansion = require('../../src/world_expansion_save');
 const {key, history, account, preserved} = require('./data.cjs');
 

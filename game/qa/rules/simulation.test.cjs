@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Levels = require('../../src/character_levels');
 const Transaction = require('../../src/world_transaction');
 const Markets = require('../../src/regional_markets');
 const Farm = require('../../src/farm');
-const Navigation = require('../../src/navigation');
+const Navigation = require(sourcePath('navigation'));
 
 // Prefix-stable runs. A failing seed always has the same actions at every depth.
 const rounds = process.env.BW_DEEP === '1' ? 512 : 4;

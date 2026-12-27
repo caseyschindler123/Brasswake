@@ -1,10 +1,11 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const D = require('../../src/dungeons');
 const Progress = require('../../src/dungeon_progress');
 const Estates = require('../../src/estates');
-const Services = require('../../src/world_services');
+const Services = require(sourcePath('world_services'));
 const Adventurers = require('../../src/adventurers');
 const World = require('../../src/world');
 
@@ -122,9 +123,9 @@ test('estate prices, foundation limits and furnished interior access agree acros
 });
 
 test('continuous movement respects a furnished entry, solid walls and a newly occupied cell', () => {
-  const Buildings = require('../../src/buildings');
-  const Movement = require('../../src/movement');
-  const Interaction = require('../../src/interaction_rules');
+  const Buildings = require(sourcePath('buildings'));
+  const Movement = require(sourcePath('movement'));
+  const Interaction = require(sourcePath('interaction_rules'));
   const plan = Buildings.compile({id:'test-house',w:7,h:6});
   const occupant = new Map([[2*7+3,{kind:'desk'}]]);
   const blocked = (x,y) => Buildings.contains(plan,x,y) &&
@@ -152,7 +153,7 @@ test('continuous movement respects a furnished entry, solid walls and a newly oc
 });
 
 test('mountain art stays behind a road across the entire projected frontage', () => {
-  const Terrain = require('../../src/mountain_terrain');
+  const Terrain = require(sourcePath('mountain_terrain'));
   const cells = [];
   for (let x=10;x<=14;x++) for (let y=10;y<=14;y++) cells.push(y*32+x);
   const shape = Terrain.contact(cells,32);

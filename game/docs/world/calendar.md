@@ -1,0 +1,34 @@
+# Time, weather and sleep
+
+[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+
+Separate the world clock from eligible work time and real deadlines. Sleeping advances the calendar without completing [paid work](../systems/professions.md). [Dropped goods](../systems/inventory.md#item-weight) continue to expire with the game closed.
+
+**Code**  [world_calendar.js](../../src/world_calendar.js) · [world_weather.js](../../src/world_weather.js) · [world_transitions.js](../../src/core/world_transitions.js) · [seasonal_surface.js](../../src/world/seasonal_surface.js)
+
+**Checks**  [travel.test.cjs](../../qa/rules/travel.test.cjs) · [playfeedback.test.cjs](../../qa/rules/playfeedback.test.cjs) · [boundaries.test.cjs](../../qa/rules/boundaries.test.cjs)
+
+## Seasons and livelihoods
+
+The [combined seasons plan](../plans/2026-12-20-seasons-and-rebalance.md) records the balance studies and their limits. See the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) for the shipped build.
+
+**Time.** A day lasts 90 minutes. Time passes while you read menus and answer SQL. Opening [SQL Boost](../RELEASE_HISTORY.md#sql-boost-and-optional-quest-tracking) pauses the calendar until you select an action or cancel. Ten days make a season and four seasons make a year. Without sleep, a year takes 60 hours. The game stops counting while hidden. Characters in the same world share its date. Tap the calendar just left of HP to check the local forecast. Winter brings one five-minute light snowfall to Tallyport, with colder conditions inland. Brighter nights and reduced effects do not change what can be caught or encountered.
+
+**Rest.** At a campfire, choose **Rest by the fire** to recover health. You can sleep at a safe fire, at a lodging or in a suitable bed. At a lodging, **Sleep** is the first option. Sleep starts at eight hours. Use − and + to choose from 1 to 24 game hours. The current time and wake time advance together while you decide. Check for events you might miss, then tap **Sleep** to confirm. If you have to wait, tap **Why?** for details. Moving through the world and active SQL editing submitted for crafting, farming or paid work earn credit. Practice and idle time do not. Only one sleep can start on a given game day. Before the next sleep, play actively for at least 45 minutes or the length of the skip, whichever is longer. Waiting in a menu advances daylight without paying off this requirement. Sleep does not simulate a paid shift.
+
+**Seasonal work.** Dawn and dusk improve fishing opportunities. Look for spring smelt and herring, summer offshore visitors and autumn salmon. Some fish require night. Barn owls, horseshoe bats and badgers also favor nighttime encounters. Committed attempts keep their original terms. Cold outdoor regions offer fewer wild plants in winter. Check local sowing conditions, dormancy, rain and seed recovery before spending on a new field. Buyers consider training, season and suitability. Clear cargo and dismount before a permanent placement.
+
+## Shared world calendar and travel
+
+See the [combined seasons plan](../plans/2026-12-20-seasons-and-rebalance.md) and the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods). The game owns one calendar per household, shared by its five character slots. [CharacterWorlds](../../src/character_worlds.js) and the [legacy converter](../../src/progression_reset.js) derive the same initial weather seed from the original slot identity and world index. New households choose their own seeds.
+
+- [WorldCalendar](../../src/world_calendar.js) projects the played millisecond count into year, season, local day and phase. [WorldWeather](../../src/world_weather.js) uses the stored seed, calendar and region for both forecast and live conditions. Changing real time cannot select a night, reroll weather or mature a field.
+- The foreground clock runs through menus. The [SQL Boost choice](../plans/2026-12-21-sql-boost-pause.md) suspends that clock and the scene until selection or cancellation. The editor then uses ordinary query timing. Motion, hazard simulation, vision duration, labor, sleep eligibility and paid orders have separate rules. Elapsed time alone cannot settle a stage. The scene reports the share of simulated travel that moved the player. [CareerContracts](../../src/economy/career_contracts.js) projects that share onto bounded foreground time. A stall, a blocked input or a scene change cannot pay a walking stage.
+- Sleep uses a registered page with a specific caller. The hourly selector uses the same page at all three sites. The preview refreshes each game minute. Confirmation checks the chosen hours, wake day and minute, and the list of events the player would miss. Preview and commit recheck the camp, bed or lodging, active character, household, safety and storage state. [WorldTransitions](../../src/core/world_transitions.js) orders boundaries on a disposable draft. [WorldTransaction](../../src/world_transaction.js) guards the device write. Live state changes after persistence. Rejected writes leave the wake and payment available for retry.
+- [SeasonalSurface](../../src/world/seasonal_surface.js) combines climate, active fishing commitments, holes, vessels and swimmers before hydrology updates. [Scene staging](../../src/scene_seasonal_surface.js) tests the proposed surface on a temporary map. It checks the entire roster, return points and remains before applying a change. The scene remembers a deferred body and rechecks occupants when a swimmer lands or a vessel leaves. Refresh the chart and navigation from the committed surface. Keep undiscovered terrain hidden.
+
+- [Seasonal environment](../../src/scene_environment.js) uses the same projection for daylight, weather, windows and foliage. Display preferences affect the rendering. Interaction eligibility depends on the world clock. The development fixture is restricted to the visual test surface.
+
+## Decision log
+
+- 2026-12-27. Separate calendar time from productive time and real deadlines when reviewing an interaction. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

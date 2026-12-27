@@ -30,7 +30,7 @@ The build writes game/dist. The local server listens on [loopback](http://localh
 
 ## Automatic coding workflow
 
-Read [AGENTS.md](AGENTS.md) and the [project instructions](game/docs/PROJECT_INSTRUCTIONS.md). Hand off source commits and evidence to the authorized owner. The [release skill](.agents/skills/brasswake-release/SKILL.md) owns publishing.
+Read [AGENTS.md](AGENTS.md) and the [project instructions](game/docs/PROJECT_INSTRUCTIONS.md). Keep lasting decisions in the [owning reference](game/docs/README.md#which-document-to-use). Hand off the exact commit, reference and evidence. The owner [retires each registered workspace](game/docs/05_CODING_WORKFLOW.md#automatic-worktree-retirement) as part of verified completion. The [release skill](.agents/skills/brasswake-release/SKILL.md) owns publishing.
 
 ## Artwork
 

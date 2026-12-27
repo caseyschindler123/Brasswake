@@ -1,6 +1,6 @@
 # Measured dungeon design
 
-[Dungeons](../src/dungeons.js) owns the dungeon names, seals, story keepers, deep bosses and creature rosters. The [measured floor register](../src/dungeon_diagonal_plans.js) owns the walkable geography in local coordinates. The released revision 6 includes four floors per dungeon, 24 measured interior connections and eight painted outdoor entrances. The [build record](plans/2026-12-04-diagonal-dungeons.md) preserves the checks and their scope.
+[Dungeons](../src/dungeons.js) owns the dungeon names, seals, story keepers, deep bosses and creature rosters. The [measured floor register](../src/dungeon_diagonal_plans.js) owns the walkable geography in local coordinates. The [expanded register](../src/dungeon_diagonal.js) selects revision 7 for every region with four expanded plans. All eight qualify. The layout includes four floors per dungeon, 24 measured interior connections and eight painted outdoor entrances. The [build record](plans/2026-12-04-diagonal-dungeons.md) preserves the checks and their scope.
 
 ## Design the places people used
 
@@ -27,7 +27,7 @@ Mark both return routes and the optional stops the player can see from the impor
 
 ### Measured surface entrances
 
-The [entrance register](../src/dungeon_surface_entrances.js) traces the painted ground contacts in packed pixels and projects them back into world tiles. The open sill shares these measurements. An inward crossing through it enters floor one. The context control works from the approach side and reaches only the open mouth. The chart pin marks the doorway, while route guidance and adventurers use the public approach. Returning places the character outside the activation strip on the measured landing or an adjacent dry position if occupied.
+The [entrance register](../src/world/dungeon_surface_entrances.js) traces the painted ground contacts in packed pixels and projects them back into world tiles. The open sill shares these measurements. An inward crossing through it enters floor one. The context control works from the approach side and reaches only the open mouth. The chart pin marks the doorway, while route guidance and adventurers use the public approach. Returning places the character outside the activation strip on the measured landing or an adjacent dry position if occupied.
 
 The world builder surveys support, frontage and connections after roads, bridges and fixed buildings have been fitted. It keeps the standing area and the short approach available for movement. Bilge uses a dry dockside abutment. Ice Halls sits clear of the bridge and feathers into surrounding frost. The Stacks opens on an Aldermoot street away from the old quay. Tanglewarren takes a separate route from the west road. The table records the measured results with Four Fords and the fourteen camps in the same generated world.
 
@@ -60,15 +60,15 @@ Fit warning plates around actual HUD, player and viewport bounds, using the draw
 
 ## Save and terrain contract
 
-Revision 6 layouts retain each entity ID, encounter identity, hunt placement group, surface approach, arrival flag, gate state, daily seal, reward and story record. Terrain values remain wall 0, dry 1, water or drop 2, hazard 3 and crossing 4. Closed gates add both movement and sight barriers. Territorial placements use the same tile system for collision, targeting, AI spawn homes and charts.
+Expanded layouts retain each entity ID, encounter identity, hunt placement group, surface approach, arrival flag, gate state, daily seal, reward and story record. Terrain values remain wall 0, dry 1, water or drop 2, hazard 3 and crossing 4. Closed gates add both movement and sight barriers. Territorial placements use the same tile system for collision, targeting, AI spawn homes and charts.
 
 An older in-progress character resumes at the safe entry on the same floor. Regional adventurers route to the measured landing and use an integer tile for their path after crossing. Old fog coordinates clear while visits remain. Still-recoverable enemy corpses move to that floor’s landing with their original loot, expiry and collection state. Dropped player items remain tied to the existing recoverable surface body. Deliberate save or reload at a current landing retains fractional coordinates that pass the physical clearance check.
 
-The [Building Access collision work](plans/2026-12-07-interior-collision.md) plans small swept footprints at the painted bases of substantial secondary fittings. Ground roots, loose rope and the ice apron remain passable. Dungeon terrain cells continue to represent the original surveyed floors.
+[DungeonDiagonal.fixtureClear](../src/dungeon_diagonal.js) checks the swept path and destination against small footprints at the painted bases of substantial secondary fittings. Ground roots, loose rope and the ice apron remain passable. Dungeon terrain cells continue to represent the original surveyed floors.
 
 ## Expanded floors and deep hunts
 
-The [world expansion plan](plans/2026-12-11-world-hunting-and-settlements.md) covers one release. The published world has 32 expanded floors. The compiled layouts contain 64 repeatable salvage chests and 32 one-way town return pads. Keepers, seals, final vaults, tutorial encounters and clues retain their progression identities. Separate deep districts offer rare finds such as the Leviathan’s Copper Tag in the Trench, the Dark Seam Veilstone in the Crystal Vaults and the Blind Press Die in the Old Archive. These rolls are independent of keeper and vault claims.
+The eight regional dungeons have [32 expanded floors](plans/2026-12-11-world-hunting-and-settlements.md). The compiled layouts contain 64 repeatable salvage chests and 32 one-way town return pads. Keep stable IDs for keepers, seals, final vaults, tutorial encounters and clues. The [scene adapter](../src/scene_dungeon.js) skips the legacy `ltable` pedestal on ordinary Pilgrimage floors. It supplies the regional reading on the lore fixture. Check the [player rules](02_GAMEPLAY.md#dungeons) for the separate trophy, daily vault and fourth-floor note. Separate deep districts offer rare finds such as the Leviathan’s Copper Tag in the Trench, the Dark Seam Veilstone in the Crystal Vaults and the Blind Press Die in the Old Archive. These rolls are independent of keeper and vault claims.
 
 Author expanded plans after the base [floor register](../src/dungeon_diagonal_plans.js) and before the [compiler](../src/dungeon_diagonal.js). A regional owner can keep its four entries in one source file and register them under region and zero-based floor keys such as `2:0`. Use the dimensions and landmarks in the approved plan. Draw the real dry route, optional passages, banks and solid cover in tile coordinates. Shape ranges use origin, width and height. Later ranges can cut water, lay timber over it or mask a sightline. Leave a wall margin around the floor.
 
@@ -84,6 +84,8 @@ Bilge Vaults Floor 1 allows ordinary monster fights and protects travelers again
 The [Red Widow conversation](plans/2026-12-26-murderer-conversations.md) stages a visible, nonsolid level 70 visitor in the sanctuary. An open route lets her approach on foot. When the route is blocked she appears within speaking distance. The normal portrait sheet keeps the visitor in view while the player reads. Closing the sheet leaves her available to talk. Finishing or skipping saves the introduction and sends her toward the stairs. Floor 2’s warning has its own receipt.
 
 ## Decision log
+
+- 2026-12-26. Recorded the live fixture checks and distinguished the Pilgrimage readings from the retired pedestal route.
 
 - 2026-12-26 · Show the visitor even when the approach from the stairs is blocked. Check the same speaker and run when closing the introduction and preserve the separate descent warning.
 

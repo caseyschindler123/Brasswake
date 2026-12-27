@@ -1,0 +1,49 @@
+# Pilgrimage progression and dialogue
+
+[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+
+Keep personal progress with the main character and discoveries with the household. The [story bible](../STORY_BIBLE.md) owns continuity. See [arrival](arrival.md) for the crossing and [dojos](dojos.md) for official entry.
+
+**Code**  [pilgrimage_state.js](../../src/pilgrimage_state.js) · [pilgrimage_campaign.js](../../src/pilgrimage_campaign.js) · [pilgrimage_performance.js](../../src/story/pilgrimage_performance.js) · [pilgrimage_stage.js](../../src/story/pilgrimage_stage.js) · [pilgrimage_cinema.js](../../src/story/pilgrimage_cinema.js)
+
+**Checks**  [pilgrimage.test.cjs](../../qa/rules/pilgrimage.test.cjs) · [first-strike.test.cjs](../../qa/rules/first-strike.test.cjs) · [dialogue.cjs](../../qa/journey/dialogue.cjs) · [town-work-scene.cjs](../../qa/journey/town-work-scene.cjs)
+
+## Marks and discoveries
+
+The [Pilgrimage plan](../plans/2026-12-22-pilgrimage-release.md) shipped in the [verified release](../RELEASE_HISTORY.md#pilgrimage). A main character can follow the scheduled outdoor competition while household members explore, study and contribute discoveries. The Road book keeps personal progress. Unusual Findings collects observations for the household. A displayed trophy offers travel from home to a safe approach outside its dungeon. See [competition entry](../story/dojos.md) for the schedule and [the story guide](../STORY_BIBLE.md) for continuity.
+
+### Optional town work
+
+In the [town work scenes](../plans/2026-12-26-town-work-scenes.md), each town offers two ways to help. After a query runs, the result shows what happened at the work site. A correct query can still fail the skill roll. Try either route again after a failed attempt. Success lets you report back and collect the payment once. Leaving early or correcting SQL syntax shows no outcome. Reduced effects or reduced motion shows the final scene immediately.
+
+A copied noticeboard entry and a firsthand account have separate text in Unusual Findings. Both remain readable after a reload, with their recorded authors and sources.
+
+**Field observations.** A brief close-up shows a new observation as it is recorded. Copies show the marks on the copy. A firsthand observation shows its own subject. The close-up leaves the controls available and disappears on its own. Reduced effects and the device’s reduced motion setting show the finished image. Revisiting a saved page keeps the usual journal view.
+
+- **Story continuity.** The [story guide](../STORY_BIBLE.md) links the current script, cast, knowledge boundaries and the distinction between personal progress and household discoveries.
+
+**Optional town work.** Each character owns the quest receipt. An absent receipt allows an offer. Completing the skilled act makes the job payable, and collection closes the receipt. The [town work check](../../qa/journey/shore.cjs) verifies both stages across reloads. For older sponsorship and story fields see the [previous design](../plans/2026-12-08-still-hand-and-dojo-progression.md). Current competition progress follows the [Pilgrimage rules](../story/pilgrimage.md).
+
+## Dialogue
+
+In [conversations](../plans/2026-12-26-dialogue-and-sound.md), read your character’s scripted reply with the other speaker’s line. Tap the passage or its down arrow to read on. You can tap in the same spot to read the next passage. A quick second tap there cannot pick a newly displayed answer. When there’s more text below, read to the bottom first. On a keyboard, use Enter or Space on the reading control. Choose a reply when you have a decision to make. The other character responds without repeating your selection. Optional questions, actions and SQL exercises have their own controls. **Skip the crossing** and **Return later** sit to the side and keep a touch target at least 44 pixels high. Players can cancel a skip and keep their draft query. A choice that needs confirmation still has a separate screen with a way back.
+
+Conversations keep every saved cursor. Present fixed speech in the reading panel. Bind the reading control to the turn that drew it. A reading gesture must never submit a newly displayed choice. Keep service offers, consent, lesson controls and actions explicit. Preserve the intermediate save positions when a lesson question and its answer are read together. The campaign builds each response from the current prompt, an optional choice and any consecutive player lines. A saved choice or player line can start the same process. On input, check the scene, cursor and revision again. Resolve the response ID against the saved scene and apply all its steps in one draft. Commit once through the usual transaction. Stop at actions, lessons, observations, exits and confirmations. The panel keeps the original option indices when moving secondary controls into the heading.
+
+[Integration evidence](../plans/pilgrimage/READINESS.md) covers the [verified release](../RELEASE_HISTORY.md#pilgrimage). `PilgrimageState` validates the world index, character identity, domain versions and matching award records. `PilgrimagePlay` adapts authored actions to game controls. `WorldTransaction` stages related changes together and installs them only after device storage accepts the account. The existing device history captures pre-update bytes. Field actions use the existing farm transaction and restore household discoveries if the action fails. Trophy geometry derives from the saved support address and the current floor plan.
+
+## First strike and staging
+
+In a [staged conversation](../plans/2026-12-26-living-story.md), the action plays alongside the dialogue. **Skip motion** shows the end of the movement. It leaves the current line and choices in place. Skipping the crossing is a separate decision. Reduced motion shows the settled view. Odalys demonstrates how to vary the force of a push. After the first assignment, choose **Push the dummy**. The next twenty seconds play without further input. Your hand writes SQL on its own. The statement appears line by line above the practice mat. The dummy bursts apart. Skip motion goes straight to Odalys. When you wake up, choose **Read the query** to inspect the whole statement. **Continue conversation** works even with the query open. Returning to the lesson keeps your answer open and does not repeat the strike or the reward.
+
+The broken dummy remains beside a working practice target in the Tallyport monastery. You can still train there.
+
+The performance reads the saved scene and cursor. The opening ship scenes M-01 through M-04 keep the native field visible. The rescue, deck tools and lesson editor keep their own surfaces. [PilgrimagePerformance](../../src/story/pilgrimage_performance.js) samples positions and props for the current view. [PilgrimageStage](../../src/story/pilgrimage_stage.js) renders them over a paused field with a disposable clock. Only a successful incident commit can start the impact. The push saves the waking conversation in one transaction. Earlier intermediate positions remain valid. [First strike](../../src/story/pilgrimage_cinema.js) samples the cast, camera, room and inscriptions from elapsed time for twenty seconds. The stage pauses on a hidden tab. Its only input during playback is Skip motion. Return, reload and reduced motion show the saved result. Neither a repaint nor a timer can write a save.
+
+[Sound](../../src/audio/audio.js) gates a temporary mono effect on the displayed action. The ordinary room falls silent after two seconds. At twelve seconds even the inscription stops. Release and impact wait for the thirteen and fourteen second frames. Stop the effect and restore the room on exit. Respect effects volume, reduced motion and unavailable audio contexts. The sound uses the existing audio system. The [painted props](../03_ART_STYLE.md#people) ship with the offline package. The optional reference shows the same SQL that the performance wraps on word boundaries. At the waking line, route **Continue conversation** through the saved reading response. The button stays outside the scrolling query.
+
+The field draws a broken practice dummy beside the replacement on its original mat. Require the main character’s own first-lesson record in the current world. Keep the prop out of interaction, targeting and collision. The lesson does not modify the town map. Close a live Odalys service contact before showing the story and recheck its owner and reach. Leave genuine invalidation warnings intact. [Coverage and checks](../plans/2026-12-26-pilgrimage-staging.md).
+
+## Decision log
+
+- 2026-12-27. Review fixed speech, choice confirmation and the presentation clock against the same saved cursor. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

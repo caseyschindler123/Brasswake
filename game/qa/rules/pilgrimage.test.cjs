@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const state = require('../../src/pilgrimage_state');
@@ -324,7 +325,7 @@ test('failed storage, switched slots and stale tickets cannot install any person
 });
 
 test('the first-day indicator follows saved directions and missing equipment after reload', () => {
-  const day=require('../../src/first_day');
+  const day=require(sourcePath('first_day'));
   const main={path:'warrior',gd:4,gk:'gift',inv:[{id:'gift'}],firstDay:{stage:'equip'}};
   const context={pilgrimage:true};
   assert.equal(day.pending(main,null,context),true);

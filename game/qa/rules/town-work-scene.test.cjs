@@ -1,9 +1,10 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const assert=require('node:assert/strict');
 const {test}=require('node:test');
 const fs=require('node:fs');
 const {towns}=require('../../src/town_quests.js');
-const scene=require('../../src/town_work_scene.js');
+const scene=require(sourcePath('town_work_scene'));
 const source=fs.readFileSync(require.resolve('../../src/artdata.js'),'utf8');
 const atlas=JSON.parse(source.slice(source.indexOf('{'),source.lastIndexOf('}')+1));
 

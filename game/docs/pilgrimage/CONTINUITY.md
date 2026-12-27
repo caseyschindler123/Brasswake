@@ -1,6 +1,6 @@
 # The Pilgrimage • story bible and editorial key
 
-*Private. Contains the ending. This is the continuity reference for the [published Pilgrimage](../STORY_BIBLE.md). [Historical coverage](../STORY_COVERAGE.md) concerns the previous story.*
+*Private. Contains the ending. This book records manuscript continuity. Use the [story bible](../STORY_BIBLE.md) and [playable scene map](README.md#checking-a-playable-scene) for later revisions. The [coverage register](../STORY_COVERAGE.md) separates the adaptation from earlier releases.*
 
 ## A hand at either end
 

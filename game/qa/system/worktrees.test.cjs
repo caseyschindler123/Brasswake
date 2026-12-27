@@ -5,7 +5,7 @@ const path=require('node:path');
 const os=require('node:os');
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
-const {project}=require('../worktrees.cjs');
+const {project,reviewDue,registrationReport}=require('../worktrees.cjs');
 const {validateClosure}=require('../release.cjs');
 const {digest}=require('../package.cjs');
 
@@ -38,10 +38,111 @@ function setup(t){
     fs.writeFileSync(file,'delivered');
     git(w.path,'commit','-qam','feature');
     const tip=git(w.path,'rev-parse','HEAD');
-    return {...w,file,tip,release:()=>job.handoff(w.id,tip),proof:()=>({source:tip,main:tip,delivery:'1'})};
+    const note={guide:'unchanged',summary:'Restores an existing documented rule'};
+    return {...w,file,tip,release:()=>job.handoff(w.id,tip,note),
+      proof:()=>({source:tip,main:tip,delivery:'11',htmlSha256:digest('game')})};
   }
   return {root,base,key,job,ledger,start};
 }
+test('72 hours without a handoff triggers a review only',async t=>{
+  const {root,base,key,job}=setup(t);
+  const w=await job.open(base);
+  const receipts=path.join(root,'.git','brasswake-delivery','temporary');
+  fs.symlinkSync(root,path.join(receipts,'project-playtest-fixture'),'junction');
+  fs.symlinkSync(root,path.join(receipts,'project-player-study-fixture'),'junction');
+  assert.deepEqual(reviewDue(root,Date.now()+71*3600000),[]);
+  assert.deepEqual(reviewDue(root,Date.now()+73*3600000),[{project:key,id:w.id}]);
+  const report=()=>registrationReport(root,Date.now()+73*3600000);
+  assert.deepEqual(report().registrations.map(x=>x.status),['owner-active']);
+  assert.throws(()=>project(root,'gameplay-tester'),/Protected/);
+  assert.equal(git(w.path,'rev-parse','HEAD'),base);
+  await job.handoff(w.id,base,{guide:'unchanged',summary:'No change to existing behavior'});
+  assert.equal(report().registrations[0].status,'released');
+  assert.deepEqual(reviewDue(root,Date.now()+71*3600000),[]);
+  const ledger=path.join(receipts,'project-'+key);
+  fs.mkdirSync(path.join(ledger,'busy'));
+  assert.equal(report().registrations[0].status,'busy');
+  assert.deepEqual(reviewDue(root,Date.now()+73*3600000),[]);
+  fs.rmdirSync(path.join(ledger,'busy'));
+  fs.writeFileSync(path.join(ledger,w.id+'.retired'),'retired');
+  assert.deepEqual(reviewDue(root,Date.now()+73*3600000),[]);
+});
+
+test('Lasting documentation must be tracked in the exact tip, or explain why existing guidance stands',async t=>{
+  const {start,job}=setup(t);
+  const w=await start();
+  for(const evidence of [undefined,{}, {guide:'unchanged',summary:'todo'},
+    {guide:'../README.md',summary:'Escape into the parent checkout'},
+    {guide:'game/docs/absent.md',summary:'A file that does not exist'},
+    {guide:'game/docs/plans/draft.md',summary:'A proposal alone cannot own current guidance'}]){
+    await assert.rejects(job.handoff(w.id,w.tip,evidence),/reference|summary/i);
+  }
+  assert(fs.existsSync(w.file));
+});
+
+test('Finishing integrated documentation retires only that ID, without a game delivery',async t=>{
+  const {root,base,job,ledger}=setup(t);
+  const w=await job.open(base),other=await job.open(base);
+  const note={guide:'game/docs/guide.md',summary:'Explain how to check the map legend'};
+  fs.mkdirSync(path.join(w.path,'game','docs'),{recursive:true});
+  fs.writeFileSync(path.join(w.path,note.guide),'# Map\nUse the legend.\n');
+  git(w.path,'add',note.guide);
+  git(w.path,'commit','-qm','guide');
+  const tip=git(w.path,'rev-parse','HEAD');
+  const close=()=>job.finish(w.id,tip,note,async()=>({main:tip,live:base}));
+  await assert.rejects(close());
+  assert(fs.existsSync(w.path));
+  git(root,'merge','--ff-only',tip);
+  await assert.rejects(job.finish(w.id,tip,note,async()=>({main:base,live:base})));
+  await assert.rejects(job.finish(w.id,tip,note,async()=>{throw Error('verification failed');}),/verification failed/);
+  fs.writeFileSync(path.join(w.path,'keep'),'private');
+  await assert.rejects(close(),/Dirty/);
+  assert(fs.existsSync(w.path));
+  fs.unlinkSync(path.join(w.path,'keep'));
+  const result=await close();
+  assert(!result.outstanding);
+  assert(!fs.existsSync(w.path)&&fs.existsSync(other.path));
+  assert.equal(git(root,'rev-parse',w.branch),tip);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(ledger,w.id+'.retired'))).reference,note);
+  assert.equal((await close()).results[0].status,'already retired');
+});
+
+test('A changed guide needs handoff evidence and survives a revert until reviewed',async t=>{
+  const {root,base,job}=setup(t);
+  const w=await job.open(base);
+  const guide='game/docs/fitting.md';
+  fs.mkdirSync(path.join(w.path,'game','docs'),{recursive:true});
+  fs.writeFileSync(path.join(w.path,guide),'Grip at the measured socket.');
+  git(w.path,'add',guide);
+  git(w.path,'commit','-qm','record fit');
+  const tip=git(w.path,'rev-parse','HEAD');
+  git(root,'merge','--ff-only',tip);
+  const summary='Record the measured socket for the grip';
+  await assert.rejects(job.finish(w.id,tip,{guide:'unchanged',summary},
+    async()=>({main:tip,live:base})),/changed guide/i);
+  await assert.rejects(job.handoff(w.id,tip,{guide:'unchanged',summary}),/changed guide/i);
+  await job.handoff(w.id,tip,{guide,summary});
+  fs.writeFileSync(path.join(root,guide),'Old fitting notes.');
+  git(root,'commit','-qam','undo measurements');
+  const result=await job.close(()=>({source:tip,main:git(root,'rev-parse','HEAD'),delivery:'11',htmlSha256:digest('game')}));
+  assert(result.outstanding&&fs.existsSync(w.path));
+  assert.match(result.results[0].reason,/Integrated reference differs/);
+});
+
+test('A game change cannot use the documentation and tooling shortcut',async t=>{
+  const {root,base,job}=setup(t);
+  const w=await job.open(base);
+  fs.mkdirSync(path.join(w.path,'game','src'),{recursive:true});
+  fs.writeFileSync(path.join(w.path,'game','src','file.js'),'newGame()');
+  git(w.path,'add','game/src/file.js');
+  git(w.path,'commit','-qm','game');
+  const tip=git(w.path,'rev-parse','HEAD');
+  git(root,'merge','--ff-only',tip);
+  await assert.rejects(job.finish(w.id,tip,{guide:'unchanged',summary:'No new instructions required'},
+    async()=>({main:tip,live:base})),/delivery/);
+  assert(fs.existsSync(w.path));
+});
+
 test('Delivery proof binds public receipt, exact run, all profiles, live bytes and current closure record',()=>{
   const source='a'.repeat(40);
   const html='game';
@@ -86,6 +187,113 @@ test('Verified closure removes only its released tree, preserves source, and saf
   assert((await job.close(w.proof)).outstanding);
   assert(fs.existsSync(w.path));
 });
+test('A verified lock survives release turnover and only the exact released ID can retire',async t=>{
+  const {root,job,start,ledger,base}=setup(t);
+  const w=await start(),late=await job.open(base);
+  const verified=path.join(ledger,w.id+'.verified');
+  git(root,'merge','--ff-only',w.tip);
+  await w.release();
+  git(root,'worktree','lock',w.path);
+  await assert.rejects(job.close(()=>{throw Error('Incomplete delivery');}),/Incomplete/);
+  assert(!fs.existsSync(verified)&&!fs.existsSync(path.join(ledger,'closure')));
+  const first=await job.close(w.proof);
+  assert(first.outstanding&&first.results.every(r=>r.status==='held'));
+  const saved=fs.readFileSync(verified,'utf8');
+  assert.equal(registrationReport(root).registrations.find(r=>r.id===w.id).status,'verified');
+  assert(!fs.existsSync(path.join(ledger,late.id+'.verified')));
+  await assert.rejects(job.open(base),/closed/i);
+  await job.handoff(late.id,base,{guide:'unchanged',summary:'No change to existing behavior'});
+  git(root,'commit','--allow-empty','-qm','another delivery');
+  const main=git(root,'rev-parse','HEAD'),current=()=>({main});
+  assert((await job.close(()=>({...w.proof(),source:main,main,delivery:'22'}))).outstanding);
+  assert.equal(fs.readFileSync(verified,'utf8'),saved);
+  assert(!fs.existsSync(path.join(ledger,late.id+'.verified')));
+  assert((await job.retire(late.id,current)).outstanding);
+  assert.equal(registrationReport(root).registrations.find(r=>r.id===late.id).status,'review');
+  assert((await job.retire(w.id,current)).outstanding);
+  git(root,'worktree','unlock',w.path);
+  const hold=path.join(root,'.git','brasswake-delivery','hold');
+  fs.writeFileSync(hold,'paused');
+  await assert.rejects(job.retire(w.id,current),/held/);
+  fs.unlinkSync(hold);
+  await assert.rejects(job.retire(w.id,()=>({main:base})),/moved/i);
+  assert(fs.existsSync(w.file));
+  const result=await job.retire(w.id,current);
+  assert.deepEqual(result.results,[{id:w.id,status:'retired'}]);
+  const evidence=JSON.parse(fs.readFileSync(path.join(ledger,w.id+'.retired')));
+  assert.equal(evidence.source,w.tip);
+  assert.equal(evidence.delivery,'11');
+  assert.equal(evidence.main,w.tip);
+  assert.equal(evidence.retiredAtMain,main);
+  assert.equal(git(root,'rev-parse',w.branch),w.tip);
+  assert(!fs.existsSync(w.path)&&fs.existsSync(late.path));
+  assert.equal((await job.retire(w.id,current)).results[0].status,'already retired');
+  fs.mkdirSync(w.path);
+  assert((await job.retire(w.id,current)).outstanding);
+  assert(fs.existsSync(w.path));
+});
+
+test('A damaged proof, changed handoff, dirty tree or changed current guide holds a deferred removal',async t=>{
+  const {root,job,ledger,base}=setup(t);
+  const w=await job.open(base),guide='game/docs/guide.md';
+  fs.mkdirSync(path.join(w.path,'game/docs'),{recursive:true});
+  fs.writeFileSync(path.join(w.path,guide),'Current policy');
+  git(w.path,'add',guide);
+  git(w.path,'commit','-qm','guide');
+  const tip=git(w.path,'rev-parse','HEAD');
+  git(root,'merge','--ff-only',tip);
+  await job.handoff(w.id,tip,{guide,summary:'Record the current policy'});
+  const proof={source:tip,main:tip,delivery:'123',htmlSha256:digest('game')};
+  const pathOf=kind=>path.join(ledger,w.id+'.'+kind);
+  const draft=path.join(w.path,'draft');
+  fs.writeFileSync(draft,'hold');
+  assert((await job.close(()=>({...proof,htmlSha256:''}))).outstanding);
+  assert(!fs.existsSync(pathOf('verified'))&&!fs.existsSync(path.join(ledger,'closure')));
+  assert((await job.close(()=>proof)).outstanding);
+  const held=async reason=>{
+    const result=await job.retire(w.id,()=>({main:git(root,'rev-parse','HEAD')}));
+    assert(result.outstanding);
+    assert.match(result.results[0].reason,reason);
+    assert(fs.existsSync(w.path)&&!fs.existsSync(pathOf('retiring')));
+  };
+  await held(/Dirty/);
+  fs.unlinkSync(draft);
+  fs.writeFileSync(pathOf('hold'),'needs review');
+  assert.equal(registrationReport(root).registrations[0].status,'review');
+  await held(/Unknown project state/);
+  fs.unlinkSync(pathOf('hold'));
+  for(const kind of ['verified','opened','released','intent']){
+    const file=pathOf(kind),saved=path.join(root,'saved-'+kind);
+    fs.renameSync(file,saved);
+    await held(/ENOENT|No verified|Owner still active/);
+    if(kind==='verified'){
+      const data=JSON.parse(fs.readFileSync(saved));
+      data.proof.delivery='456';
+      fs.writeFileSync(file,JSON.stringify(data));
+      await held(/Damaged/);
+    }else{
+      fs.copyFileSync(saved,file);
+      await held(/Changed closure/);
+    }
+    fs.unlinkSync(file);
+    fs.renameSync(saved,file);
+  }
+  fs.writeFileSync(path.join(root,guide),'Later policy');
+  git(root,'commit','-qam','change policy');
+  await held(/Integrated reference differs/);
+  git(root,'checkout','--detach',base);
+  await held(/merge-base/);
+});
+
+test('A verified game delivery cannot absorb a later unintegrated workspace',async t=>{
+  const {job,base,start,ledger}=setup(t);
+  const w=await start();
+  await w.release();
+  assert((await job.close(()=>({...w.proof(),source:base,main:base}))).outstanding);
+  assert(!fs.existsSync(path.join(ledger,w.id+'.verified')));
+  assert(fs.existsSync(w.path));
+});
+
 test('Reject dirty, hidden, ignored, replaced and extra paths even after handoff',async t=>{
   const {root,job,start}=setup(t);
   const w=await start();
@@ -144,7 +352,7 @@ test('Reject locks, nested checkouts, unknown owners and unintegrated or moved h
   await assert.rejects(job.handoff(w.id,base));
   await w.release();
   assert((await job.close(()=>({source:base,main:base}))).outstanding);
-  assert((await job.close(()=>({source:w.tip,main:base}))).outstanding);
+  assert((await job.close(()=>({...w.proof(),main:base}))).outstanding);
   git(root,'merge','--ff-only',w.tip);
   git(root,'worktree','lock',w.path);
   assert((await job.close(w.proof)).outstanding);
@@ -184,6 +392,7 @@ test('A competing operation, a deployment hold or interrupted removal cannot del
   fs.unlinkSync(hold);
   fs.writeFileSync(path.join(ledger,w.id+'.retiring'),'interrupted');
   assert((await job.close(w.proof)).outstanding);
+  assert.equal(registrationReport(root).registrations[0].status,'interrupted');
   fs.mkdirSync(path.join(ledger,'busy'));
   await assert.rejects(job.close(w.proof),/interrupted/);
   assert(fs.existsSync(w.file));
@@ -191,9 +400,11 @@ test('A competing operation, a deployment hold or interrupted removal cannot del
 
 test('Local release CLI closes a recorded delivery and reports held work without contacting GitHub',async t=>{
   const {root,base}=setup(t);
-  const qa=path.join(root,'work','controller','game','qa');
+  // Use a repository-root control so Git resolves the same document paths as production.
+  const qa=path.join(root,'game','qa');
+  fs.appendFileSync(path.join(root,'.git','info','exclude'),'\n/game/qa/\n');
   fs.mkdirSync(qa,{recursive:true});
-  for(const name of ['release','package','worktrees','proof','browser','storage','site']){
+  for(const name of ['release','package','worktrees','proof','browser','storage','site','docs','links']){
     fs.copyFileSync(path.join(__dirname,'..',name+'.cjs'),path.join(qa,name+'.cjs'));
   }
   const stub=path.join(qa,'local.cjs');
@@ -221,12 +432,28 @@ test('Local release CLI closes a recorded delivery and reports held work without
     assert([0,2].includes(result.status),result.stderr);
     return {code:result.status,output:JSON.parse(result.stdout)};
   }
+  const local=invoke('open','notes').output;
+  const folder=path.join(local.path,'game','docs');
+  fs.mkdirSync(folder,{recursive:true});
+  fs.writeFileSync(path.join(folder,'guide.md'),'# Guide\nThe reference is in main.\n');
+  git(local.path,'add','game/docs/guide.md');
+  git(local.path,'commit','-qm','record durable note');
+  const integrated=git(local.path,'rev-parse','HEAD');
+  git(root,'merge','--ff-only',integrated);
+  env.TIP=base;
+  const finished=invoke('finish','notes',local.id,integrated,'game/docs/guide.md','Record the durable reference in main');
+  assert.equal(finished.output.results[0].status,'retired');
+  assert(!fs.existsSync(local.path));
   const first=invoke('open','demo').output;
+  assert.equal(first.base,integrated);
   const second=invoke('open','demo').output;
+  const deferred=invoke('open','demo').output;
+  invoke('handoff','demo',deferred.id,deferred.base,'unchanged','Integration reference already covers this unchanged copy');
+  git(root,'worktree','lock',deferred.path);
   fs.writeFileSync(path.join(first.path,'src','file'),'ship');
   git(first.path,'commit','-qam','implement');
   env.TIP=git(first.path,'rev-parse','HEAD');
-  invoke('handoff','demo',first.id,env.TIP);
+  invoke('handoff','demo',first.id,env.TIP,'unchanged','Existing guide already covers this restoration');
   git(root,'merge','--ff-only',env.TIP);
   fs.mkdirSync(path.join(root,'game','docs'),{recursive:true});
   fs.writeFileSync(path.join(root,'game','docs','RELEASE_HISTORY.md'),
@@ -239,7 +466,19 @@ test('Local release CLI closes a recorded delivery and reports held work without
   assert(result.output.outstanding);
   assert(!fs.existsSync(first.path)&&fs.existsSync(second.path));
   assert.equal(result.output.results.find(r=>r.id===second.id).status,'held');
-  assert.equal(git(root,'rev-parse',first.branch),env.TIP);
+  assert.equal(result.output.results.find(r=>r.id===deferred.id).status,'held');
+  assert.equal(invoke('retire','demo',second.id).code,2);
+  assert.equal(invoke('retire','demo',deferred.id).code,2);
+  git(root,'worktree','unlock',deferred.path);
+  const original=env.TIP;
+  git(root,'commit','--allow-empty','-qm','later work');
+  env.MAIN=git(root,'rev-parse','HEAD');
+  env.TIP=env.MAIN;
+  const recovered=invoke('retire','demo',deferred.id);
+  assert.equal(recovered.output.results[0].status,'retired');
+  assert(!fs.existsSync(deferred.path)&&fs.existsSync(second.path));
+  assert.equal(git(root,'rev-parse',first.branch),original);
+  assert.equal(recovered.output.source,original);
 });
 
 test('Accept only the disabled sparse defaults and hold changes or links after owner release',async t=>{

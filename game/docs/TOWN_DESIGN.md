@@ -6,7 +6,7 @@ The [approved town survey](plans/pilgrimage/TOWNS.md) gives new addresses and pu
 
 ## Released survey
 
-Use this method for new or rebuilt towns. The surface uses a shared 2:1 projection, with separate registered layouts for owned estates and dungeon interiors. Use the [Tallyport register](../src/tallyport_plan.js) and the [regional plans](../src/regional_town_plans.js) for current lots and routes. The [measured walks](../src/regional_walks.js) supply public grade, entrance and floor data.
+Use this method for new or rebuilt towns. The surface uses a shared 2:1 projection, with separate registered layouts for owned estates and dungeon interiors. Start with the [Tallyport register](../src/tallyport_plan.js) and [regional plans](../src/world/regional_town_plans.js). Check each address against the [lot moves](../src/pilgrimage_town_plan.js) and [competition grounds](../src/pilgrimage_competition_grounds.js) before placing doors, stairs, actors or markers. The [measured walks](../src/regional_walks.js) supply public grade, entrance and floor data.
 
 ## Survey the working settlement
 
@@ -102,9 +102,9 @@ Set the eave beyond the wall where the form supports it. Model the edge thicknes
 
 ## Tallyport
 
-The formal core is 53 × 36 tiles from (294,909) through (346,944). Keep the stable, tavern and three detached harbour premises on their surveyed outer lots. The square is 17 × 6. The three 57 × 3 piers meet the 8 × 77 quay. Preserve the Marigold arrival (288,931), ferry (289,973) and fishing stance (238,932). The westward piers read up-left with the 2:1 camera.
+World coordinates run east and south from the northwest. The 53 × 36 core runs from (961,2089) through (1013,2124), equivalent to survey (294,909) through (346,944). Keep the stable, tavern and three detached harbour premises on their surveyed outer lots. The square is 17 × 6. The three 57 × 3 piers meet the 8 × 77 quay. Preserve the world anchors for Marigold arrival (955,2111), ferry (956,2153) and fishing stance (905,2112). The westward piers read up-left with the 2:1 camera.
 
-Keep the round Training Hall inside the 13 × 7 parcel at (329,922). The south pupil opening occupies bays 6–7 and the east exit uses bay 4. The 2 × 1 equipment rack occupies local (10,1). The 1 × 3 flight begins at local (0,2) inside its 2-tile-wide stair hall, clear of the curved shoulder. The bank has a records cellar and an occupied clerks’ floor.
+Keep the round Training Hall inside the 13 × 7 world parcel at (1003,2103). Interior coordinates below are local to the parcel. The south pupil opening occupies bays 6–7 and the east exit uses bay 4. The 2 × 1 equipment rack occupies local (10,1). The 1 × 3 flight begins at local (0,2) inside its 2-tile-wide stair hall, clear of the curved shoulder. The bank has a records cellar and an occupied clerks’ floor.
 
 The dojo gallery has 2.40 m of clear height. Its main drum measures 10 × 5 modules (15.0 × 7.5 m), starting at local (1.5,1), with rounded corner radii of 2.5 × 1.5 modules. The west stair enclosure meets the drum at local x=2.611, between y=1.253 and 5.747. It returns to x=0.35 at those two ends and x=0.05 along the flight between y=2 and 5. The resulting upper outline includes 55 tile centres, compared with 87 downstairs. The lower roof shoulders remain outside the gallery.
 
@@ -120,54 +120,68 @@ Map uninterrupted building materials using a continuous coordinate along the wal
 
 ## Tallyport parcel and street schedule
 
-Each dimension below counts 1.50 m modules from the northwest tile. Entrance codes give the face and zero-based bay. S6–7 spans two adjacent bays on the south face. The register also includes each level’s room boundaries, internal openings, fittings and elevations. Update these tables when changing the surveyed parcels or public spaces.
+Use world tiles for both tables. [Geography.fromTownSurvey](../src/geography.js) adds (667,1180) to Tallyport survey points. [TallyportPlan](../src/tallyport_plan.js) also applies setbacks, shifts and the Pilgrimage destinations to buildings. For example, Training Hall survey (329,922) translates to (996,2102), shifts east three tiles to (999,2102), then moves to (1003,2103). The [scene](../src/scene_tallyport_layout.js) uses the exported coordinates directly. Applying the translation again would displace the building. Preserve earlier addresses for [save translation](01_ARCHITECTURE.md#pilgrimage-integration).
 
-| Premises | Northwest tile | Width × depth | Floors | Exterior entrances |
+Each module measures 1.50 m. Entrance codes give the face and zero-based bay. S6–7 spans two adjacent bays on the south face. Check room boundaries, openings, fittings and elevations in the register. When updating this schedule, read the exported buildings and roads together. The road rectangles describe base paving before the [additional public walks](../src/scene_pilgrimage_towns.js).
+
+| Premises | World northwest | Width × depth | Floors | Exterior entrances |
 | --- | --- | --- | --- | --- |
-| Harbour Counting House | (300, 922) | 10 × 6 | cellar, ground, upper | S4 customers · E1 staff |
-| Harbour Guildhall | (313, 923) | 7 × 5 | ground | S3 guild entrance |
-| Harbour Training Hall | (329, 922) | 13 × 7 | ground, upper | S6–7 pupils · E4 court exit |
-| Harbour Exchange | (300, 935) | 12 × 9 | ground, upper | E4 public counter · S1–2 cargo entry |
-| Harbour Card Room | (315, 936) | 14 × 7 | ground | E5 evening entrance |
-| The Brass Anchor | (325, 951) | 7 × 7 | ground, upper | E4 guests · S3 kitchen delivery |
-| Harbour Workshop | (333, 938) | 6 × 4 | ground | E1–2 cart doors |
-| Harbour Provisioners | (340, 936) | 6 × 5 | ground | S2 customers · E1 stock |
-| Harbour Infirmary | (314, 911) | 7 × 5 | ground, upper | E3 patients |
-| Tallyport Map Room | (323, 910) | 8 × 7 | ground | S4 cartographer |
-| Harbour Stables | (314, 901) | 12 × 8 | ground | S5–6 horse doors · E6 keeper |
-| Netmaker’s house | (300, 909) | 5 × 4 | ground | S1 home |
-| Pilot’s cottage | (307, 909) | 5 × 4 | ground | E2 home |
-| Chandler’s house | (334, 910) | 5 × 4 | ground | S3 home |
-| Ferryman’s cottage | (341, 910) | 5 × 4 | ground | E2 home |
-| Marigold Stores | (300, 953) | 13 × 9 | ground | S6–7 cargo · E1 tally clerk |
-| Harbour Warehouse | (320, 970) | 12 × 9 | ground | S4–5 freight · E6 dispatch |
-| Harbour Office | (284, 989) | 11 × 8 | ground | S6 port business |
+| Harbour Counting House | (967, 2102) | 10 × 6 | cellar, ground, upper | S4 customers · E1 staff |
+| Harbour Guildhall | (980, 2103) | 7 × 5 | ground | S3 guild entrance |
+| Harbour Training Hall | (1003, 2103) | 13 × 7 | ground, upper | S6–7 pupils · E4 court exit |
+| Harbour Exchange | (967, 2115) | 12 × 9 | ground, upper | E4 public counter · S1–2 cargo entry |
+| Harbour Card Room | (1003, 2132) | 14 × 7 | ground | E5 evening entrance |
+| The Brass Anchor | (992, 2131) | 7 × 7 | ground, upper | E4 guests · S3 kitchen delivery |
+| Harbour Workshop | (1003, 2116) | 6 × 4 | ground | E1–2 cart doors |
+| Harbour Provisioners | (1016, 2115) | 6 × 5 | ground | S2 customers · E1 stock |
+| Harbour Infirmary | (981, 2091) | 7 × 5 | ground, upper | E3 patients |
+| Tallyport Map Room | (967, 2089) | 8 × 7 | ground | S4 cartographer |
+| Harbour Stables | (982, 2079) | 12 × 8 | ground | S5–6 horse doors · E6 keeper |
+| Netmaker’s house | (966, 2081) | 5 × 4 | ground | S1 home |
+| Pilot’s cottage | (973, 2082) | 5 × 4 | ground | E2 home |
+| Chandler’s house | (1005, 2083) | 5 × 4 | ground | S3 home |
+| Ferryman’s cottage | (1008, 2090) | 5 × 4 | ground | E2 home |
+| Marigold Stores | (966, 2133) | 13 × 9 | ground | S6–7 cargo · E1 tally clerk |
+| Harbour Warehouse | (987, 2150) | 12 × 9 | ground | S4–5 freight · E6 dispatch |
+| Harbour Office | (951, 2169) | 11 × 8 | ground | S6 port business |
 
-| Public space | Northwest tile | Width × depth |
+| Public space | World northwest | Width × depth |
 | --- | --- | --- |
-| Town square | (309, 929) | 17 × 6 |
-| Quay Street | (299, 929) | 50 × 3 |
-| Chandlers’ Lane | (299, 918) | 48 × 2 |
-| Counting Lane | (310, 918) | 2 × 11 |
-| School Lane | (326, 918) | 2 × 18 |
-| East Road | (346, 909) | 2 × 36 |
-| South Market Lane | (299, 944) | 49 × 2 |
-| Exchange Lane | (312, 932) | 2 × 13 |
-| Card Room Bend | (329, 932) | 2 × 13 |
-| Smiths’ Lane | (338, 932) | 2 × 13 |
-| Quayside | (292, 908) | 8 × 77 |
-| North pier | (238, 931) | 57 × 3 |
-| Cargo apron | (278, 931) | 17 × 11 |
-| Middle pier | (238, 950) | 57 × 3 |
-| Ferry pier | (238, 972) | 57 × 3 |
-| Examiner’s court | (348, 921) | 7 × 7 |
-| Gate turn | (346, 907) | 4 × 3 |
-| Stable Mews | (312, 909) | 15 × 1 |
-| Wick Alley | (312, 909) | 2 × 11 |
-| Warehouse cartway | (332, 946) | 2 × 35 |
-| Stores loading apron | (299, 962) | 11 × 2 |
-| Warehouse turning apron | (323, 979) | 11 × 2 |
-| Horse yard | (316, 909) | 7 × 2 |
+| Town square | (976, 2109) | 17 × 6 |
+| Quay Street | (966, 2109) | 37 × 3 |
+| Chandlers’ Lane | (966, 2098) | 48 × 2 |
+| Counting Lane | (977, 2098) | 2 × 11 |
+| Market crossing | (1003, 2110) | 16 × 2 |
+| School Lane | (1016, 2098) | 2 × 14 |
+| East Road | (1013, 2089) | 2 × 10 |
+| East turn | (1013, 2098) | 5 × 2 |
+| Trade lane | (1012, 2112) | 2 × 13 |
+| Map Room frontage | (969, 2096) | 5 × 3 |
+| Mews approach | (967, 2087) | 28 × 1 |
+| North walk | (979, 2086) | 2 × 4 |
+| South Market Lane | (966, 2124) | 49 × 2 |
+| Exchange Lane | (979, 2112) | 1 × 13 |
+| Card Room frontage | (1017, 2134) | 1 × 8 |
+| Card Room lane | (999, 2141) | 19 × 1 |
+| Smiths’ Lane | (1009, 2117) | 4 × 2 |
+| Shopfront | (1013, 2120) | 6 × 1 |
+| Quayside | (959, 2088) | 7 × 77 |
+| Quay link | (965, 2109) | 2 × 3 |
+| North quay link | (965, 2098) | 2 × 2 |
+| South quay link | (965, 2124) | 2 × 2 |
+| Loading walk | (965, 2142) | 2 × 2 |
+| North pier | (905, 2111) | 57 × 3 |
+| Cargo apron | (945, 2111) | 17 × 11 |
+| Middle pier | (905, 2130) | 57 × 3 |
+| Ferry pier | (905, 2152) | 57 × 3 |
+| Monastery court | (1016, 2101) | 6 × 7 |
+| Gate turn | (1013, 2087) | 4 × 3 |
+| Stable Mews | (979, 2089) | 15 × 1 |
+| Wick Alley | (979, 2089) | 2 × 11 |
+| Warehouse cartway | (999, 2126) | 2 × 35 |
+| Stores loading apron | (966, 2142) | 11 × 2 |
+| Warehouse turning apron | (990, 2159) | 11 × 2 |
+| Horse yard | (983, 2089) | 5 × 2 |
 
 ## Regional streets, grades and windows
 
@@ -209,7 +223,7 @@ The western market and guild use a bank walk to the fishing piers. The lake boat
 
 ## Outdoor camps in the world expansion
 
-The fourteen active camps use the approved Eightfold envelopes in the [surface register](../src/world_atlas.js). The [district plans](../src/wilderness_camps.js) assign separate approach trails, habitat, structures, encounter packs and optional caches. Each exit belongs to the permanently walkable network. Pack homes stay away from the checked bypasses. Split Weir retains both river crossings. Wharf rats at the Net Sheds and Warden’s Mill give hunters two optional pulls away from the crossing routes. Shore crabs and harbor gulls remain available for early hunts. Smugglers’ Cove has a navigable ocean frontage, a dry route and two gangways to the captain’s deck.
+The fourteen active camps use the approved Eightfold envelopes in the [surface register](../src/world_atlas.js). The [district plans](../src/creatures/wilderness_camps.js) assign separate approach trails, habitat, structures, encounter packs and optional caches. Each exit belongs to the permanently walkable network. Pack homes stay away from the checked bypasses. Split Weir retains both river crossings. Wharf rats at the Net Sheds and Warden’s Mill give hunters two optional pulls away from the crossing routes. Shore crabs and harbor gulls remain available for early hunts. Smugglers’ Cove has a navigable ocean frontage, a dry route and two gangways to the captain’s deck.
 
 - 2026-12-12 — Trade three Split Weir Net Sheds crab slots for ordinary Wharf Rats. Keep the existing camp population, three caches, and dry and water routes.
 
@@ -228,6 +242,8 @@ Eight named watches serve each lawful town. Their posts cover the road, market, 
 ## Decision log
 
 - 2026-12-26. Place overlapping exterior pieces behind a player standing in front of the facade. Keep rear cutaways and collision boundaries unchanged.
+
+- 2026-12-26. Reconciled the Tallyport schedule with exported world positions and road dimensions. Preserve the original survey, parcel shifts and Pilgrimage destinations for migration.
 
 - 2026-12-25. Add eight town watches and a guardless private settlement. Keep private routes out of the public chart until discovery.
 

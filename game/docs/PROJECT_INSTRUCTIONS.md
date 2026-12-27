@@ -20,7 +20,11 @@ Update the owning document when behavior or a lasting decision changes. Put the 
 
 Label future work as planned. Reconcile current descriptions against the verified behavior, keep earlier drafts and test evidence in their dated records, and use the [release record procedure](05_CODING_WORKFLOW.md#verification-and-release-records) after publication. Keep `game/STYLE.md` byte-for-byte identical to `game/docs/04_WRITING_STYLE.md` when changing writing rules.
 
+Follow [workspace completion](05_CODING_WORKFLOW.md#automatic-worktree-retirement) for every temporary source copy. Confirm the durable reference is in main before closing. Keep originals, review evidence and private recovery data separate from the temporary checkout.
+
 ## How to work with Casey
+
+Follow [parallel development](DEVELOPMENT.md). A direct implementation request authorizes the full scoped delivery through verification and cleanup unless Casey reserves a review, preview or hold. Plans and questions remain limited to the requested response. The elected coordinator handles integration and publication. Continue through routine decisions and report the player outcome first.
 
 - Lead with the conclusion. Be concise; he plays and reads on his phone.
 - Separate what you observed (in the code, a test, a screenshot) from what you infer.
@@ -38,6 +42,10 @@ Label future work as planned. Reconcile current descriptions against the verifie
 
 
 ## Decision log
+
+- 2026-12-27. Make personal review opt-in and preserve explicit limits, art permissions and consequential decisions.
+
+- 2026-12-26. Require a main-project reference at completion and account for every registered workspace.
 
 These dated entries record the policy at the time. The [current workflow](05_CODING_WORKFLOW.md) governs classification, cost reporting and explicit release selection.
 

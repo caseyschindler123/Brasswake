@@ -1,0 +1,58 @@
+# Artwork
+
+Use this page to find the source, fit and approval for a change. Paths start at the repository root. Each file stays with the tool or record that owns it.
+
+## Find the design
+
+| Subject | Start here |
+|---|---|
+| People, clothing, weapons, portraits and riders | Open the [character register](character-assets/README.md) first. Follow the subject’s measurements and [renderer revision](character-assets/renderer-revisions.md). |
+| Animals and monsters | Use [creature animation](CREATURE_ANIMATION.md) for the family, gait and anchors. Check the [mount fit](character-assets/measurements/mounted-field-fit.md) for riders. |
+| Scenery, buildings and props | Use [art direction](03_ART_STYLE.md), the [town](TOWN_DESIGN.md) or [dungeon](DUNGEON_DESIGN.md) guide and the [owning packer](../../REBUILD_ART.md). |
+| Approved examples and unresolved issues | Follow the [review protocol](ART_REVIEW_PROTOCOL.md). Match the exact revision, pose and view before relying on a prior approval. |
+
+## Where files belong
+
+| Material | Home and handling |
+|---|---|
+| Original artwork and private studies | Keep the private source library outside the game checkout. Preserve original names, folders, ignored inputs, licenses, prompts, masks, motion sources, viewer and approval evidence together. Keep private locations out of Git. |
+| Tracked templates and evidence | Keep [character studies](../../character-studies/README.md), fitting records in [character-assets](character-assets/README.md), [reference material](reference/) and [test controls](../qa/rules/reference/) at their recorded paths. Preserve earlier revisions for comparison. |
+| Recipes and input records | [arttools](../../arttools/) contains packers and manifests. [Character tools](../tools/) build the fitted bank. Root `art/` holds the prompt snapshot and historical cut manifest. |
+| Game assets | Add new packed files to the owning family under `game/art/`. For people and mounts use the [character bank folders](character-assets/SPRITE_PRODUCTION.md#files-and-reproducibility) under `game/art/characters/`. Leave generated coordinates to the packers. |
+| Temporary files | Put disposable slices and previews in the current job’s designated work area. Preserve unique inputs and review evidence separately before cleanup. Only the build writes `game/dist/art/`. |
+
+For a new family, record its stable IDs, source hashes, packer, destination and runtime consumer in the owning guide or manifest. Link that guide here. Reuse shared files through their recorded routes. Matching pixels alone do not establish that a path can be removed.
+
+## Local reference library
+
+On the primary machine, start at `work/Library/README.md`. Search `work/Library/INDEX.tsv` for the old relative path, subject or filename. Each row identifies the source, original path, location in the library and Git blob ID of the original bytes. Several rows can point to a single file. Use the source number to distinguish revisions. The index covers the historical transfer. Check the current register and packer for authoritative inputs.
+
+The library is private, ignored by Git and absent from fresh checkouts. Consult it from the primary project. Keep it out of temporary workspaces, automated expiry and publication. Never run old code from the library as a recovery step. Use a reviewed current tool. If a named historical file has moved, locate its row and check the recorded bytes and approval scope before relying on it.
+
+Before retiring a file, check every original name, its content hashes, guide links and review records. Keep the supporting measurements and any files needed to reconstruct a package. A newer screenshot can replace a routine check only when it covers the same view and the earlier one has no separate evidentiary use. Keep cited comparisons and failure records. The December 26 curation records in the common Git directory under `brasswake-projects/curation-1226` identify retired names and the sources of recoverable package members. They do not restore deleted screenshots or original archive containers.
+
+| Material | Start in the library |
+| --- | --- |
+| Body, equipment and hair studies | `Artwork/review/T519/` |
+| Combat source package and pose evidence | `Artwork/human-combat-proof/T356/` |
+| Fishing measurements | `Artwork/rod-motion-audit/T211/` and the [recording exception](character-assets/measurements/2026-12-08-fishing-cast-fit.md) |
+| Landmark sources and comparisons | `Artwork/landmark-art/T604/` |
+| Variants found only in preview builds | `Artwork/Packed variants/` |
+
+Keep the independent source library, the private study checkout and approved source locations in place. A migrated study is historical evidence. Only the register can establish which revision Casey approved. Local verification and recovery records for the transfer live under `brasswake-projects/library-1226` in the common Git directory.
+
+## What ships
+
+The [build](../build.js) applies the [character selection](../character-package.cjs) before hashing, copying and listing files for offline use. It keeps comparison banks out of the package. The [retired path check](../retired-art.js) rejects selected files with superseded paths.
+
+At `3a57dc82`, the selection split the 6,627 tracked files in `game/art/` into 3,075 eligible files (366.69 MiB, including fonts and audio) and 3,552 historical comparison files (296.75 MiB). No tracked path matched the retired path check. The separate `character-studies/` tree included 25 files in `earlier-studies/`. These are Git file sizes at that revision. The private inventory was outside this count.
+
+To recount, use `git ls-tree -lr HEAD -- game/art`, remove the leading `game/` from each path and apply the two checks above. Before changing a source location, follow [template recovery](character-assets/template-recovery.md) and [rebuild verification](../../REBUILD_ART.md). Stop on missing inputs or unexplained changes. An excluded file may still be the only surviving fit or comparison.
+
+## Decision log
+
+- 2026-12-26. Verify all retained library files against the catalog after curation. Keep each source path and recovery dependency with its review record.
+
+- 2026-12-26. Catalog private historical references in the primary project by original path and content. Keep approvals and their measurements tied to the actual source revision.
+
+- 2026-12-26. Use one artwork index across production, private sources and historical comparisons. Preserve existing paths so packers, fitting records and reviewed examples still resolve.

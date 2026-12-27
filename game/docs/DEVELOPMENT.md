@@ -1,0 +1,41 @@
+# Development with parallel agents
+
+Use [the index](README.md) to find a rule and its checks. Start at [AGENTS.md](../../AGENTS.md). Keep one repository and one delivery queue per designated clone.
+
+## Intake
+
+An explicit implementation request delegates delivery of that scope through hosted verification and cleanup. A Go on a defined proposal does the same. Take normal engineering decisions yourself. Ask about a genuine design ambiguity, a consequential irreversible choice or a separate spending or art permission. Honor the latest instructions even if an older record grants broader authority. Questions stay read-only. Stop at a requested plan, preview, personal review or hold.
+
+## Work ownership
+
+1. Check status, live identity and any existing owner. Create a private [project record](../../.agents/skills/brasswake-coordinator/references/project-record.md) in the common Git directory with the request, boundaries, latest authority, evidence, owner, dependencies and next action. Use a short unique project ID. Use lowercase letters, digits and hyphens for IDs and owners.
+2. Register the assignment below. Run [open](05_CODING_WORKFLOW.md#automatic-worktree-retirement) once per temporary checkout. Keep every ID. Never borrow an active copy. Read architecture and the affected guide, then run the [scope checks](05_CODING_WORKFLOW.md#scope-based-criteria).
+3. One owner resolves any shared state, handler, guide or ordering dependency. Separate functions with independent effects can proceed in parallel. Keep new code with the owning system. Use `game/src/bundle.json` for explicit script and CSS order. Keep current entry points, generated data and tightly coupled inputs stable until their dependencies can move together. Verify module registration, output order, the actual test inventory and representative interactions.
+4. Commit intended work and the lasting rules. Record the exact tip, checks, limits and private evidence. Keep the workspace available to the integration owner. Send readiness only for a completed deliverable. The agent that receives the assignment **continues in the same turn** through [release and closure](RELEASE.md). A waiting agent records its dependency and leaves the workspace to the elected owner.
+
+## Queue commands
+
+Run from a current checkout in the same clone. The following commands illustrate one assignment. Replace placeholders before use.
+
+```sh
+node game/qa/studio.cjs status
+node game/qa/studio.cjs start <project> <owner> "<scope>" "<authority reference>" group
+node game/qa/release.cjs open <project>
+node game/qa/studio.cjs ready <project> <owner> <tip> "<evidence reference>"
+node game/qa/studio.cjs work <owner>
+```
+
+- Use `group` for compatible independent gameplay changes, `solo` for isolated or risky work, `control` for a documentation or QA task, and `preview` for a requested review. Append existing dependency IDs after the mode. A dependency must close before selection. Respect any explicit priority by recording the required order.
+- A multi-part project owner can submit several ready tips together with `together <owner> <project> <tip> "<evidence>"` and more triples. Each owner is responsible for its own review. A single project may instead use multiple registered copies and one integrated tip.
+- Ready wakes the first eligible agent, which collects compatible work immediately. While a batch is active, new arrivals wait for the next selection. Run `work <owner>` on resumption and after closure until idle. It returns the original assignment if already selected. A different chat must respect the owner. The queue persists across sessions in `brasswake-delivery/studio.json` in the common Git directory. The working agent runs the process. No unattended job runs while all agents are offline.
+- Use `hold <project> "<reason>"` to block a project. Its owner can `resume <project> <owner> "<new authority>"`. For an explicitly approved preview use `authorize <project> <owner> "<decision>"`, then ready. Use `withdraw <project> <owner> "<reason>"` for canceled, unselected work. Preserve its unique data. Global stops take precedence.
+- `return <batch> <owner> "<diagnosis>"` releases the selection before promotion. First record failure evidence and park any held scope. Refresh repaired tips before selecting again. A frozen result cannot be edited. Never reuse its proof after a change.
+- Reconcile the named owner, actual jobs, receipts, current Git refs and new instructions before `transfer <old-owner> <new-owner> "<handover evidence>"`. Confirm the former writer has stopped. Time alone never authorizes takeover. A leftover `studio.lock` requires checking its process, recorded state and any interrupted write before manual recovery.
+
+## Writing a guide
+
+Lead with the observable outcome. State the controlling rules, exceptions and recovery steps. Link the dependencies, source and tests. Keep one dated decision explaining each lasting change. Use short headings, direct sentences and concrete examples. Treat plans as intent and release history as verification. Update one owner and link to it. Preserve old anchors. Keep private evidence and volatile counts out of prose. New owners must also pass the guide checks in [docs.cjs](../qa/docs.cjs).
+
+## Decision log
+
+- 2026-12-27. Let the first ready owner coordinate publication, keep routine reviews delegated, and assign one writer for each shared decision.

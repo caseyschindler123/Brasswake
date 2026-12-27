@@ -1,7 +1,8 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {sample,draw,drawRoom,duration,sqlLines}=require('../../src/pilgrimage_cinema');
+const {sample,draw,drawRoom,duration,sqlLines}=require(sourcePath('pilgrimage_cinema'));
 const {extraordinary:query}=require('../../src/pilgrimage_campaign_text');
 
 test('the inscription preserves complete SQL tokens, line order, indentation and punctuation',()=>{

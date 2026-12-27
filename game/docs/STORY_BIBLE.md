@@ -1,6 +1,6 @@
 # Brasswake story bible
 
-The [Pilgrimage release](RELEASE_HISTORY.md#pilgrimage) uses the [continuity book](pilgrimage/CONTINUITY.md) for the cast, chronology, knowledge boundaries and ending. The linked books contain spoilers. Use [gameplay](02_GAMEPLAY.md#pilgrimage-progression) for controls and eligibility and [writing style](04_WRITING_STYLE.md) for dialogue.
+The [Pilgrimage release](RELEASE_HISTORY.md#pilgrimage) adapts the [continuity book](pilgrimage/CONTINUITY.md). Use it for the cast, chronology, knowledge boundaries and ending. Later dialogue and staging revisions are reflected below. Check the [playable scene map](pilgrimage/README.md#checking-a-playable-scene) for the actual route, speaker and wording. The linked books contain spoilers. Use [gameplay](02_GAMEPLAY.md#pilgrimage-progression) for controls and eligibility and [writing style](04_WRITING_STYLE.md) for dialogue.
 
 ## Synopsis
 
@@ -25,6 +25,8 @@ Use the [character personalities](CHARACTER_PERSONALITIES.md) for how each named
 The [earlier story bible](https://github.com/caseyschindler123/Brasswake/blob/ad60538f09d83b2e52ed2559c8cd8af414e62b51/game/docs/STORY_BIBLE.md) preserves the original Trials, archive, timelines and character notes for interpreting older material. [Historical coverage](STORY_COVERAGE.md) records the earlier editorial review.
 
 ## Decision log
+
+- 2026-12-26. Keep the manuscript intact and trace each playable scene to the saved route and its released dialogue.
 
 - 2026-12-26. [First strike](plans/2026-12-26-first-strike.md). Keep the player unaware of what they wrote and reserve Tamsin’s reaction for her arrival.
 

@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
@@ -7,10 +8,10 @@ const {resolve}=require('node:path');
 const {runInNewContext}=require('node:vm');
 const Adventurers=require('../../src/adventurers');
 const CharacterIdentity=require('../../src/character_identity');
-const LiveCombat=require('../../src/live_combat');
-const Bounty = require('../../src/menu_bounty');
-const Registry = require('../../src/menu_registry');
-const Dialogue = require('../../src/menu_dialogue');
+const LiveCombat=require(sourcePath('live_combat'));
+const Bounty = require(sourcePath('menu_bounty'));
+const Registry = require(sourcePath('menu_registry'));
+const Dialogue = require(sourcePath('menu_dialogue'));
 const NpcAppearance = require('../../src/npc_appearance');
 
 function menu(model) {

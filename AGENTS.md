@@ -4,23 +4,26 @@
 
 For deployment from a named project chat or an existing release queue, use the [Deployment Coordinator skill](.agents/skills/brasswake-deployment-coordinator/SKILL.md). Preserve the active owner and follow the [pull request procedure](game/docs/05_CODING_WORKFLOW.md#coordinated-pull-requests). Status questions stay read-only.
 
-For “you’re a new coordinator” or resuming coordination, follow the [Coordinator skill](.agents/skills/brasswake-coordinator/SKILL.md). Ask about personal review first, then “What are we building?” one question at a time. Wait for Go. An authorized owner handles integration, verification and publication unless Casey reserves decisions or a stopping point. Honor holds, verification-only work, excluded changes and existing release ownership.
+Use the [Coordinator skill](.agents/skills/brasswake-coordinator/SKILL.md) for coordination. An explicit request to implement a change, or Go on a defined brief, delegates its integration, verification, necessary repairs, publication and closure. Personal review is opt-in. Do not ask for routine confirmations or make Casey relay assignments. A role assignment alone opens discussion. Ask only for the missing brief.
 
 ## Investigate by default
 
-Treat ideas, questions, investigations and recommendations as read-only. Implement only on Casey's instruction. Agreement is feedback. A request for a document or plan authorizes that artifact only.
+Ideas, questions, status and recommendations stay read-only. Agreement is feedback. A plan, preview or verification request ends at that deliverable. Respect exclusions, reserved review, paid-work and artwork permissions, holds, irreversible decisions and existing owners. Ask one short question only when authority or an important outcome remains genuinely unresolved.
+
+For implementation, use the [shared queue](game/docs/DEVELOPMENT.md) and [release runbook](game/docs/RELEASE.md). Register each project, record the exact authority and run readiness from the owning chat. The elected coordinator drains the queue through verified closure. A queued change never takes over another active release. Put durable knowledge in the [owning system guide](game/docs/README.md).
 
 ## Start every implementation task
 
-1. Inspect status and preserve unrelated work. Use an isolated worktree at current main. For new temporary game source copies, follow [automatic worktree retirement](game/docs/05_CODING_WORKFLOW.md#automatic-worktree-retirement) from creation through release closure. Read [Project Instructions](game/docs/PROJECT_INSTRUCTIONS.md), [Architecture](game/docs/01_ARCHITECTURE.md) and relevant topic docs. For docs or instructions also read [Coding Workflow](game/docs/05_CODING_WORKFLOW.md).
+1. Inspect status and preserve unrelated work. Use an isolated worktree at current main. For every new temporary source copy, including documentation and QA tooling, follow [automatic worktree retirement](game/docs/05_CODING_WORKFLOW.md#automatic-worktree-retirement) from creation through verified completion. Use the registered open command before assigning a path. Read [Project Instructions](game/docs/PROJECT_INSTRUCTIONS.md), [Architecture](game/docs/01_ARCHITECTURE.md) and relevant topic docs. For docs or instructions also read [Coding Workflow](game/docs/05_CODING_WORKFLOW.md).
 2. Default to simple. Report classification, reason, approach and observable acceptance criteria. Use complex for a consequential risk or unresolved decision. Keep complex milestones, checks and release status current in game/docs/plans. Casey can override classification.
-3. For human artwork, animation, wearables, held items, portraits or mounts, consult the [character register](game/docs/character-assets/README.md) first. Record missing requirements, measurements, evidence and review revision there.
+3. For human artwork, animation, wearables, held items, portraits or mounts, consult the [character register](game/docs/character-assets/README.md) first. Record missing requirements, measurements, evidence and review revision there. Use the [artwork index](game/docs/ARTWORK.md) for locations, source ownership and what ships.
 
 ## Required completion gates
 
 - Follow [scope criteria](game/docs/05_CODING_WORKFLOW.md#scope-based-criteria). Use the actual inventory. Protect saves, character and world identity, restore/export and interrupted offline updates. Use synthetic data. Preserve failure evidence and approved art baselines. Inspect relevant 390×720 and desktop captures and state device limits.
 - Add coverage for changed behavior, prove the failure on bad inputs and preserve real player actions. Disclose any changed assertions, thresholds, timeouts, skips or exclusions. No retries to green.
 - Replace obsolete guidance, document new behavior in each affected guide and update its dated decision log. Follow [documentation before publication](game/docs/05_CODING_WORKFLOW.md#documentation-before-publication) for every game release. Mark unshipped work as planned. Leave generated coordinates and game/dist to build tools.
+- Put all lasting knowledge in the owning main-project reference. Cite its path and commit at handoff, or explain why no durable guidance changed. Verify it reached main. Complete registered workspace retirement automatically with the matching finish or handoff and close procedure. Report any hold.
 - Commit only intended files. Follow the [developer handoff](.agents/skills/brasswake-developer/SKILL.md). For authorized deployment use the [release skill](.agents/skills/brasswake-release/SKILL.md). Require exact source, tested package, public identity and hosted play. Record one [verified release](game/docs/RELEASE_HISTORY.md) with source, run, date, HTML hash and limitations. Follow [nightly recovery and storage limits](game/docs/NIGHTLY.md).
 - Report classification, outcome, checks, commit or local status, deployment and limitations. The main agent owns integration. Delegate bounded independent work when it materially helps.
 

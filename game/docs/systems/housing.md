@@ -1,0 +1,45 @@
+# Houses and furnishings
+
+[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+
+A home belongs to a household. Moving a table or replacing a building must preserve the objects on display and who owns them. See [professions](professions.md) for plots and [prices](economy.md#9-spending-the-sinks) for blueprints and upgrades.
+
+**Code**  [estates.js](../../src/estates.js) · [housing_furnishings.js](../../src/world/housing_furnishings.js) · [furnishing_geometry.js](../../src/world/furnishing_geometry.js) · [menu_housing.js](../../src/interface/menu_housing.js) · [scene_estates.js](../../src/scene_estates.js)
+
+**Checks**  [world.test.cjs](../../qa/rules/world.test.cjs) · [boundaries.test.cjs](../../qa/rules/boundaries.test.cjs)
+
+## 10. Houses
+
+- **Buying.** Each of the eight architects sells four original home designs in the local style. The Aldermoot architect also sells the castle. Buy a blueprint from your purse and bank, then open it from your bag. Drag the translucent home onto legal countryside. Each tree or loose rock moved for construction costs 100 gold. Water, bog, mountains, paths, towns and fixed objects block construction. The confirmation shows the total before spending.
+- **Walk-in homes.** Walk through the door as it opens. The roof and front wall fade and you can still see the yard outside. The cutaway follows the painted foundation. The cottage is 5×5, the homestead is 7×6, the great house is 9×7, the manor is 12×9 and the castle is 18×14. A great house has two floors. A manor and the castle have three, linked by physical stairs. The castle is a single roofed keep with an enclosed great hall on its ground floor. Newly constructed player homes have empty rooms ready to furnish.
+- **Open ground.** A new home requires a one-tile dry, buildable setback on every side and corner and a clear approach to the door. The ground stays open and there is no yard purchase. At the home, choose a separate square to till or a site for a stall. An in-place house upgrade previews the price difference and any construction clearance.
+- **Existing homes.** Earlier homes retain their contents, registered plots, cultivated crops, bought stalls and valid saved positions. Saved parcel limits remain readable for compatibility. They no longer enclose or reserve the ground. A smaller historical house can update in place if its foundation and approach fit. When the site is constrained, preview free relocation with its crops and stalls. [Save compatibility](../systems/saves.md)
+- **Home features and fittings**
+  - a chest (10–40 slots through manor, 60 in the castle) whose contents survive death and are shared by all your characters
+  - a bed for full health once fitted
+  - a trophy shelf
+  - paint
+  - an optional teleport pad (1 rune)
+- **Upgrades:**
+  - The feather bed grants one hour of rested XP bonus. Rest and study each add 2.5%. Learning equipment adds up to 10%. The combined bonus is capped at 12.5%.
+  - The garden gives 2 food and 2–3 of the region's material once a day.
+
+### Player furnishings
+
+New houses start empty, with their architecture and stairs ready. Visit the regional woodworker through the town shop, then choose **Furnish** inside a house. Tap the floor or wall to aim, or select a tabletop or shelf. Rotate, nudge and check the preview before placing. Recover a small or obscured item from **On this floor**. Moving a table carries its contents. Picking it up offers to pack the complete group.
+
+Existing houses keep their fitted rooms and previously purchased upgrades. Household storage stays accessible inside empty houses. A placed bed enables sleep, and the crafted study shelf enables study. The display retains the exact item, its condition and ownership. Stacked goods return to their original inventory family and quantities. Items that move to recovery during replacement or abandonment are available under **Household recovery** in the Bag. [Prices and placement coverage](../plans/2026-12-07-player-furnishings.md)
+
+## Entrance and recovery
+
+**Walk-in estates.** Each blueprint keeps its registered door aperture, footprint and floor profile. The diagonal renderer paints walls, roofs, stairs, stall rails and crops on the same surface coordinates. Placement quotes the footprint and one-tile construction clearance against actual world obstacles, house/stall approaches and registered farm squares. Only the physical buildings and farm installations claim ground. Device saves may still carry historic land and gate data. Those fields have no part in placement, rendering or collision. The saved home supplies the instance and origin. Layout 2 uses the town cutaway and stairs on the surface map. Estate-aware progress saves home, layout, local floor position and exterior landing. Prior interior positions recover to a safe landing after conversion. Relocation preserves household contents and moves crops, furrows, worker assignments and stalls with the home.
+
+**Household entry.** On a cold load, the scene checks a safe ground position before creating the player and restoring the saved floor. Respect ground-floor furniture and reserve stair treads until the arriving player has an approach direction. The interior tests exercise this order without a prior player.
+
+**Coastal estate recovery.** The restore path checks open sea, water beneath raised terrain and freshwater landworks before placing an existing estate. It uses the normal estate siting check to recover the foundation, entrance and attached plots and stalls on dry ground. Recovery stays on the recorded landmass when the saved origin is on land. An origin in open water searches for a usable shore, preferring the recorded region.
+
+**Household furnishings.** Homes own a versioned placement list with character ownership, exact inventory payloads and floor-local transforms. Tabletop and shelf placements reference a parent and a named support. New homes initialize an empty list, and existing houses retain the legacy layout on first edit. Account normalization retains world-level recovery even after the world has zero homes. A furnishing transaction replaces affected home and recovery records so a failed device write restores the inventories and scene state together. [Player furnishings plan](../plans/2026-12-07-player-furnishings.md)
+
+## Decision log
+
+- 2026-12-27. Distinguish available fittings from the contents of a new home. Check restoration on both empty and fitted floors. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

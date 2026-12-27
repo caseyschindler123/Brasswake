@@ -1,0 +1,43 @@
+# Crime and bounties
+
+[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+
+A warrant follows a particular life. Track that identity through pursuit and settlement so a replacement cannot inherit an earlier reward. See [combat](combat.md) for attack timing.
+
+**Code**  [criminal_law.js](../../src/criminal_law.js) · [adventurers.js](../../src/adventurers.js) · [scene_adventurers.js](../../src/scene_adventurers.js) · [menu_bounty.js](../../src/interface/menu_bounty.js)
+
+**Checks**  [criminal-law.test.cjs](../../qa/rules/criminal-law.test.cjs) · [murderer-presentation.test.cjs](../../qa/rules/murderer-presentation.test.cjs) · [bounty.cjs](../../qa/journey/bounty.cjs)
+
+- **Regional adventurers.** Each world has 128 lawful adventurers, with 16 based in each lawful town. Thieves, bandits, murderers and bounty hunters travel in the same world. Most outings stay near home. Travelers can walk around town, ride on outdoor routes, explore landmarks or hunt ordinary creatures. Warriors and mages wear different gear and use different fighting ranges. Beginners can hunt on the first floor of a dungeon. Only Grandmasters hunt on floor 4. A hunter can return with wounds and a full bag, sell hides or spare gear at a stall, and bank the proceeds and other supplies. Travelers leave guided encounters, seals, keepers and vault bosses to players. The player’s selected or engaged creature is reserved for the player. A creature already fighting an adventurer is unavailable to the player until the adventurer lets it go. Their activity advances during active play. A qualified thief can use a Shadows opening to take real gold or cargo once per traveler life. Both a successful theft and a caught attempt make the traveler give chase at a sprint and attack within reach. They give up after 150 seconds of active world time. A fallen traveler’s body can hold eligible belongings for three active minutes. The same individual returns after ten active minutes with their permanent identity and bank intact.
+
+### Crime and bounties
+
+Players and travelers below level 10 are protected from unprovoked human attacks and bandit shakedowns. Level 10 is the first level at risk. Theft, lawful self-defense, guard enforcement, accepted bounty combat, and fights with creatures still follow their usual rules.
+
+If you’re below level 10, a nearby murderer may warn you that you’ll be fair game at level 10. The warning appears over the murderer and fades on its own. You can keep moving. A murderer speaks once while you stay nearby.
+
+Speak to a town guard to open the bounty board. You can follow one criminal warrant at a time. Guards can share crimes reported in their region and known hunting grounds. Adventurers who saw your quarry may walk up and tell you where they saw them. A gold parchment marks a person with new information. Learn habits across repeated hunts. Sightings may already be out of date.
+
+A bandit’s demand follows the victim’s level. Pay the full amount to get safe passage from that bandit for 150 active seconds measured from the start of the encounter. If you are short, the share of the demand you can pay is your chance of acceptance. You get one offer and keep the gold if they reject it. You can also refuse, flee or fight.
+
+Select a fleeing traveler and choose **Pursue** beside your combat actions. You move faster while closing the distance, spend additional stamina and stop at attack range. Tapping **Stop pursuit**, taking over movement or losing sight can end the chase. You choose when to strike.
+
+The Circle badge still shows the encounter’s SQL difficulty. The name and adjacent symbol show standing. Blue marks an innocent traveler. Grey marks a criminal such as a thief or bandit. Orange and scales mark a wanted target. Red and a skull identify a murderer. A gold name and shield identify the town watch. Inspect the traveler for combat details and legal consequences.
+
+In the [murderer conversation update](../plans/2026-12-26-murderer-conversations.md), a nearby murderer you can safely approach has a **Talk** action in their inspection. Their painting appears in that conversation, their inspection and their bounty dossier.
+
+A deliberate assault can draw the watch even when the attack misses. Three active murders make you wanted. Five require the Death Robe and draw the watch on sight. One active murder clears after two hours of eligible play without another murder. At four, the robe clears. At two, the murder warrant closes. Death does not clear criminal standing.
+
+A criminal reward pays when you defeat the current life named in your accepted warrant and the defeat is credited to your lawful attack. It pays once. The wanted person’s eligible carried belongings go to the body separately. An incidental death closes the warrant without paying you.
+
+## Identity and eligibility
+
+The criminal law record belongs to the world. Character-owned warrants and knowledge follow the current player. Incidents and warrants bind to an actor and life generation. The roster keeps a separate identity seed so a death cannot change a named traveler’s appearance.
+
+The [murderer conversation update](../plans/2026-12-26-murderer-conversations.md) casts each murderer by canonical roster ID and palette region, including older saves. The Red Widow’s first-floor visitor uses that look without adding another roster life or claiming a collision cell. The meeting and descent warning reuse the registered conversation and save transaction. Each receipt checks the current character, dungeon run, floor and menu entry. The meeting also checks the actual visitor.
+
+Criminal attack and shakedown eligibility use the target’s current level. Target selection, attack resolution, delayed damage and saved quote handling respect the level 10 floor. Saved incidents still bind to the same lives. A refused or pending quote against a protected player expires on their first active criminal-law tick.
+
+## Decision log
+
+- 2026-12-27. Keep attack protection, persistent identity and warrant settlement together so the same conditions apply across a save. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

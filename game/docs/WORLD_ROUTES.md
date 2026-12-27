@@ -6,12 +6,12 @@ See the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoo
 
 - Keep the 135 ledger IDs stable. A branch joins its stated parent. Households and landmarks use live IDs, including the Four Fords household on route 46. Ferry approaches resolve the cardinal boarding stands of the four existing services.
 - Fit the route to live dry terrain. Follow the survey near useful bends and terrain openings, favor shared tread when finding a detour, and retain a checked link via the existing road if survey fitting fails. Each record exposes fitted distance and traversal failures for the travel study.
-- W3 supplies fresh water classifications before bridge and road fitting. The route crossing functions accept a classification callback for the early survey stage. Legacy samples leave new crossing intents pending. The integrated route fits each resolved span as a required, continuous section. Plank decks reserve the walking surface while retaining the underlying water. Chart routing admits designated fords only when the shared movement rules allow wading on foot and mounted and leave the channel closed to hulls.
+- [Hydrology](../src/hydrology.js) supplies freshwater classifications before bridge and road fitting. The route crossing functions accept a classification callback for the early survey stage. Legacy samples leave new crossing intents pending. The integrated route fits each resolved span as a required, continuous section. Plank decks reserve the walking surface while retaining the underlying water. Chart routing admits designated fords only when the shared movement rules allow wading on foot and mounted and leave the channel closed to hulls.
 - Rerun the ledger and crossing audits after scenery and thaw or freeze. Check actual movement and vessel footprints against the same geometry. Do not count a disconnected ledger entry as a route.
 
 ### Pilgrimage plank crossings
 
-The [town review](plans/pilgrimage/TOWNS.md) covers four two-row timber spans. The [route atlas](../src/world_route_atlas.js) records their dry ends and connecting trails. Coordinates include both end tiles.
+The [town review](plans/pilgrimage/TOWNS.md) covers four two-row timber spans. The [route atlas](../src/world/world_route_atlas.js) records their dry ends and connecting trails. Coordinates include both end tiles.
 
 | Route | Deck columns | Deck rows | Connection |
 |---|---|---|---|
@@ -33,7 +33,7 @@ Supplementary forage, roaming animals and threats use seeded patches beside the 
 ## Fixed fires
 
 - Fit 40 fixed traveler fires to dry clearings off the main tread. Retain the legacy fire positions and Wayfarers where legal. Keep the nearest safe contact pads open and exclude regular wild creature spawning from each clearing. Existing pursuit continues to govern restoration.
-- Rest keeps the half-max-HP heal, the health check, the pursuit lock and the 120-second cooldown. Eligible sleep is available independently of current health. Preview next dawn or dusk and ask for confirmation of the wake time, forecast and sleep eligibility.
+- Rest keeps the half-max-HP heal, the health check, the pursuit lock and the 120-second cooldown. Eligible sleep is available independently of current health. Use the shared [sleep selector](02_GAMEPLAY.md#seasons-and-livelihoods) to choose 1–24 hours. Check the proposed wake time and missed events before confirming.
 - The camp supplies its current site ID through the Scene contact check. The shared calendar owns sleep guards, the preview receipt, event staging, world debt and durable commitment. The camp view requires a public preview summary or a structured wake date and rejects a commitment if the actor leaves the fire.
 
 ## Private voyages
@@ -41,6 +41,8 @@ Supplementary forage, roaming animals and threats use seeded patches beside the 
 A discovered private wharf offers passage to known lawful coastal ports. The player boards from the wharf and arrives at a checked landing after active sailing time. A saved passage must still match the route before arrival. Some roaming criminals sail eligible routes in their own skiffs. Private vessels and destinations are excluded from public chart guidance.
 
 ## Decision log
+
+- 2026-12-26. Reconciled fixed fires with the shared hourly sleep selector.
 
 - 2026-12-25. Add private voyages, restore their trip state and preserve existing public crossings.
 
