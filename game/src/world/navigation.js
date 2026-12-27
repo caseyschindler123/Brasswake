@@ -9,7 +9,7 @@ const Navigation = (() => {
       && at[0] >= 0 && at[1] >= 0 && at[0] < width && at[1] < height;
     const index = at => at[1] * width + at[0];
 
-    function route(start, goal, ferries = [], limit = size, { rejectEnclosedGoal = false } = {}) {
+    function route(start, goal, ferries = [], limit = size, { rejectEnclosedGoal = false, preferStep } = {}) {
       if (!valid(start) || !valid(goal) || !walkable(...start) || !walkable(...goal)) return null;
       const endpoints = [], crossings = new Map();
       for (const ferry of ferries) {
@@ -34,7 +34,8 @@ const Navigation = (() => {
           Math.abs(x - endpoints[i][0]) + Math.abs(y - endpoints[i][1]) + toGoal[i]);
         return best;
       };
-      const heap = [], earlier = (a, b) => a.f < b.f || (a.f === b.f && a.g > b.g);
+      const heap = [], earlier = (a, b) => a.f < b.f || (a.f === b.f &&
+        (a.g > b.g || (a.g === b.g && preferStep && a.preference > b.preference)));
       function push(node) {
         let i = heap.length;
         heap.push(node);
@@ -126,7 +127,10 @@ const Navigation = (() => {
           store(ni,step,id);
           if (edge) usedCrossing.set(ni, edge);
           else if (usedCrossing.has(ni)) usedCrossing.delete(ni);
-          push({ id: ni, f: step + estimate(nx, ny), g: step });
+          const candidate = { id: ni, f: step + estimate(nx, ny), g: step };
+          // Only break ties. Route cost, reachability and the expansion budget stay authoritative.
+          if (preferStep) candidate.preference = preferStep(x,y,nx,ny);
+          push(candidate);
         }
         if (x > 0) visit(x - 1, y);
         if (x + 1 < width) visit(x + 1, y);
