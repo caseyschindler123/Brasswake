@@ -47,6 +47,20 @@ const SeasonalEnvironment = (() => {
     const weight = ease((elapsedMs - start) / Math.max(1, end - start));
     return { night: dawn ? 1 - weight : weight, tint: Math.sin(Math.PI * weight), dawn };
   }
+  // One shared sun for the whole scene. East and west are world axes.
+  function sunlight(elapsed, sunrise, sunset, night, interior, weather, winter, reduced) {
+    const daylight = (1 - night) * (1 - interior);
+    if (daylight <= .01 || !(sunset > sunrise)) return null;
+    const hour = unit((elapsed - sunrise) / (sunset - sunrise)) * 2 - 1;
+    const cover = ['rain','snow','mist','ash'].includes(weather.kind) ? unit(weather.intensity) : 0;
+    const direct = daylight * (1 - .86 * cover);
+    return {
+      east: hour * (.86 + winter * .12), north: .13 + winter * .1,
+      opacity: reduced ? 0 : direct * (.23 - .05 * Math.abs(hour)),
+      warmth: direct * hour * hour * (hour < 0 ? .058 : .083),
+      morning: hour < 0
+    };
+  }
   function snow(calendar, weather, region, phaseStart, weights) {
     const ground = seasonalSnow[region] * (weights?.winter ?? seasons(calendar).winter) || 0;
     const event = weather?.kind === 'snow' ? unit(weather.intensity || 0) : 0;
@@ -62,6 +76,6 @@ const SeasonalEnvironment = (() => {
     }
     return ground;
   }
-  return { settings, setPreference, preference: name => preferences[name], seasons, daylight, snow };
+  return { settings, sunlight, setPreference, preference: name => preferences[name], seasons, daylight, snow };
 })();
 if (typeof module !== 'undefined') module.exports = SeasonalEnvironment;

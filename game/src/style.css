@@ -754,7 +754,7 @@ table.demo-t .hc { background: rgba(36, 102, 173, .16); } table.demo-t tr.hr td 
 .query-explain, .query-error { margin: 0; font-size: 14px; line-height: 1.3; }
 .query-error { color: #813c2b; font-size: 12px; overflow-wrap: anywhere; }
 .query-pair { display: grid; gap: 6px; min-width: 0; }
-.query-pair > div { min-width: 0; padding: 6px 8px; border-left: 3px solid #b15e43; background: #f3e6cf; border-radius: 3px; }
+.query-pair > :is(div,section) { min-width: 0; padding: 6px 8px; border-left: 3px solid #b15e43; background: #f3e6cf; color: #332b24; border-radius: 3px; }
 .query-pair .query-solution { border-color: #35745a; background: #e6efdd; }
 .query-pair b { font: 700 12px var(--body); }
 .query-pair pre { margin: 3px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.35 var(--mono); color: #332b24; }
@@ -776,7 +776,10 @@ table.demo-t .hc { background: rgba(36, 102, 173, .16); } table.demo-t tr.hr td 
 .f-result > * { flex-shrink: 0; }
 .f-actions:empty { display: none; }
 .f-actions { padding-top: 4px; }
-@media (min-width: 700px) { .query-pair { grid-template-columns: 1fr 1fr; } }
+@media (orientation: landscape) { .query-pair { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+.activity-sql-feedback .query-fix { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 6px; padding:4px 6px; }
+.activity-sql-feedback .query-fix .query-error { font-size:14px; }
+.activity-sql-feedback .query-fix .combat-query-key { grid-area:1 / 2 / 3; min-inline-size:70px; }
 /* examiner card */
 #enc.bcard { justify-content: flex-end; } .card-bg { position: absolute; inset: 0; background: #2c4a2c center / cover no-repeat; }
 .examiner-conversation { position:relative; align-self:center; display:flex; min-height:0; width:min(calc(100% - 16px),720px); margin:8px; }
@@ -904,7 +907,6 @@ li.good .ico { border-radius: 6px; background-color: rgba(120, 95, 50, .16); } l
   .corpse-loot-sheet .lb-cell { min-height:0; padding-block:3px; }
   .corpse-loot-sheet .lb-grid { row-gap:4px; padding:5px; }
 }
-.corpse-loot-sheet .query-pair { grid-template-columns:minmax(0,1fr); }
 #sheet.corpse-loot-sheet .menu-frame-header h2 { overflow-wrap:anywhere; }
 .lb-cell:active { transform: scale(.94); } .lb-cell small { font-size: 10.5px; line-height: 1.1; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb-cell.gone { border: 2px dashed rgba(233,196,106,.15); background: none; }
@@ -2066,6 +2068,7 @@ body:not(:has(> #placebar)) #app:not(.prologue):has(#stage:not([hidden])) {
   }
   .sandbox-workspace .combat-query-controls:has(.combat-query-keys:not([hidden])) .combat-query-common-symbols {
     grid-area: 1 / 3;
+    display: flex;
     align-self: start;
     border: 0;
     padding: 0;
@@ -2884,6 +2887,9 @@ body.ui #practice-bar .btn:is(:hover,:focus-visible), body.ui .practice-sql .btn
 #app.practice-running { --practice-top:calc(env(safe-area-inset-top,0px) + 44px); }
 .practice-running > .menu-ui-host { inset-block-start: var(--practice-top); }
 #app.practice-running #fight.battle-workspace { top:var(--practice-top); max-height:calc(100% - var(--practice-top) - var(--kb,0px)); }
+/* Registered lessons already live inside the inset menu host. Direct lessons
+   need the same allowance or the last keyboard row falls under the screen. */
+#app.practice-running > #enc.q.battle-workspace:has(.sql-lesson-surface) { height:calc(100% - var(--practice-top)); }
 #app.practice-running #enc, #app.practice-running #sheet { top:max(var(--practice-top), var(--hud-bottom,0px)); }
 #app.practice-running:has(.battle-workspace:not([hidden])) #enc,
 #app.practice-running:has(.battle-workspace:not([hidden])) #sheet { top:var(--practice-top); }

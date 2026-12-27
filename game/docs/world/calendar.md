@@ -12,7 +12,7 @@ Separate the world clock from eligible work time and real deadlines. Sleeping ad
 
 The [combined seasons plan](../plans/2026-12-20-seasons-and-rebalance.md) records the balance studies and their limits. See the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) for the shipped build.
 
-**Time.** A day lasts 90 minutes. Time passes while you read menus and answer SQL. Opening [SQL Boost](../RELEASE_HISTORY.md#sql-boost-and-optional-quest-tracking) pauses the calendar until you select an action or cancel. Ten days make a season and four seasons make a year. Without sleep, a year takes 60 hours. The game stops counting while hidden. Characters in the same world share its date. Tap the calendar just left of HP to check the local forecast. Winter brings one five-minute light snowfall to Tallyport, with colder conditions inland. Brighter nights and reduced effects do not change what can be caught or encountered.
+**Time.** A day lasts 90 minutes. Time passes while you read menus and answer SQL. Opening [SQL Boost](../RELEASE_HISTORY.md#sql-boost-and-optional-quest-tracking) pauses the calendar until you select an action or cancel. Ten days make a season and four seasons make a year. Without sleep, a year takes 60 hours. The game stops counting while hidden. Characters in the same world share its date. Tap the calendar just left of HP to check the local forecast. Winter brings one five-minute light snowfall to Tallyport, with colder conditions inland. [Outdoor light and shade](../artwork/field.md#outdoor-sunlight) follow the daylight hours of each season. Brighter nights and reduced effects do not change what can be caught or encountered.
 
 **Rest.** At a campfire, choose **Rest by the fire** to recover health. You can sleep at a safe fire, at a lodging or in a suitable bed. At a lodging, **Sleep** is the first option. Sleep starts at eight hours. Use − and + to choose from 1 to 24 game hours. The current time and wake time advance together while you decide. Check for events you might miss, then tap **Sleep** to confirm. If you have to wait, tap **Why?** for details. Moving through the world and active SQL editing submitted for crafting, farming or paid work earn credit. Practice and idle time do not. Only one sleep can start on a given game day. Before the next sleep, play actively for at least 45 minutes or the length of the skip, whichever is longer. Waiting in a menu advances daylight without paying off this requirement. Sleep does not simulate a paid shift.
 
@@ -30,5 +30,7 @@ See the [combined seasons plan](../plans/2026-12-20-seasons-and-rebalance.md) an
 - [Seasonal environment](../../src/scene_environment.js) uses the same projection for daylight, weather, windows and foliage. Display preferences affect the rendering. Interaction eligibility depends on the world clock. The development fixture is restricted to the visual test surface.
 
 ## Decision log
+
+- 2026-12-27. Use world time for the sun so sleep and a restored world show the right light immediately.
 
 - 2026-12-27. Separate calendar time from productive time and real deadlines when reviewing an interaction. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

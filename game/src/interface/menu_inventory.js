@@ -34,7 +34,7 @@ const MenuInventory = (() => {
     const dollRegion = element('div', 'menu-inventory-doll');
     const compartments = element('div', 'menu-inventory-compartments');
     const groups = new Map();
-    let bagDivider, bagContext, shellHeading, headingHome, headingNext;
+    let bagDivider, bagContext, bagPreview, previewName, previewDetail, shellHeading, headingHome, headingNext;
     let lastModel, lastRows, revealedRow;
     const observer = document.defaultView?.ResizeObserver
       ? new document.defaultView.ResizeObserver(() => {
@@ -74,9 +74,19 @@ const MenuInventory = (() => {
             headingNext = shellHeading.nextSibling;
             bagDivider.append(shellHeading);
           }
-          bagDivider.append(bagContext);
           compartments.insertBefore(bagDivider, compartments.children[0] ?? null);
+          // Reserve the same space before and after selection so a second tap stays on target.
+          bagPreview = element('div', 'menu-inventory-preview');
+          bagPreview.setAttribute('role', 'status');
+          previewName = element('strong', 'menu-inventory-preview-name');
+          previewDetail = element('span', 'menu-inventory-preview-detail');
+          bagPreview.append(previewName, previewDetail);
+          bagDivider.append(bagPreview, bagContext);
         }
+        const name = model.preview?.name ?? '';
+        const detail = model.preview?.detail ?? 'Tap an item to preview it. Tap again for details.';
+        if (previewName.textContent !== name) previewName.textContent = name;
+        if (previewDetail.textContent !== detail) previewDetail.textContent = detail;
         bagContext.hidden = !model.atlasHome;
         bagContext.textContent = model.atlasHome ? 'Grand Atlas · Installed at ' + model.atlasHome : '';
       }
@@ -134,7 +144,9 @@ const MenuInventory = (() => {
               trackedCell = { node, grid: record.grid };
             } else {
               delete node.dataset.bagTrackedItem;
-              node.removeAttribute('aria-description');
+              if (model.layout === 'bag' && row.id === model.inspectedRowId)
+                node.setAttribute('aria-description', 'Select again for details.');
+              else node.removeAttribute('aria-description');
             }
             if (row.gearSlot) node.dataset.equipDrag = row.gearSlot;
             else delete node.dataset.equipDrag;

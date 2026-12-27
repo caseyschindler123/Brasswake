@@ -22,6 +22,8 @@ async function exercise(ctx, write = false) {
     await see('#enc',/Wrong SQL/);
     assert.doesNotMatch(await page.locator('#enc').innerText(),/Exercise done|\+\d+ gold/);
     await checkpoint(ctx,'query-correction');
+    assert.ok(await button('Show keys').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1),
+      'Practice must leave the keyboard switch visible below the shortcuts');
   }
   await submit(ctx,write ? "INSERT INTO shipping_rates VALUES (7,'Standard',4)" :
     'SELECT drill, site FROM safety_drills');
@@ -85,13 +87,16 @@ async function harvest(ctx) {
   await use(button('Continue'));
   await use(button('Bag'));
   await button('Oat Seeds · Quantity ' + reward[1]).waitFor();
-  await use(button('Oat bundle · Quantity ' + reward[2]));
-  await see('#registered-menu',/Oat bundle/i);
+  const oats=button('Oat bundle · Quantity ' + reward[2]);
+  await use(oats);
+  await see('[data-menu-page="bag.items"]:visible .menu-inventory-preview',/Oat bundle/i);
+  await use(oats);
+  await see('[data-menu-page="bag.item"]:visible',/Oat bundle/i);
 }
 
 async function battle(ctx) {
   const {page} = ctx;
-  const {use, see} = controls(ctx);
+  const {button, use, see} = controls(ctx);
   await open(ctx,'combat');
   await scene(page);
   await see('#combat-target',/Wharf Rat/);
@@ -99,12 +104,81 @@ async function battle(ctx) {
   const hp = health.match(/\d+\s*\/\s*\d+ HP/);
   assert.ok(hp, health);
   await use(page.locator('#combat-bar').getByRole('button',{name:/^Attack/}));
-  await page.getByRole('textbox',{name:'SQL query'}).waitFor();
+  const editor = page.getByRole('textbox',{name:'SQL query'});
+  await editor.waitFor();
   await checkpoint(ctx,'combat-workbench');
-  await submit(ctx,'SELECT 1');
+  const broken = 'SELECT 1)';
+  await submit(ctx,broken);
+  await see('.query-fix', /One free fix/);
+  assert.equal(await editor.inputValue(), broken);
+  assert.equal(await editor.isEditable(), true);
+  assert.equal(await page.locator('.query-fix pre').count(), 0, 'Repair must show only the editable draft');
+  await checkpoint(ctx,'combat-repair');
+  assert.deepEqual(await editor.evaluate(e=>[e.selectionStart,e.selectionEnd]),[8,9]);
+  const phone = ctx.profile.startsWith('phone');
+  if (phone) {
+    await button('Hide keys').waitFor();
+    assert.ok(await button('Space').evaluate(e=>e.getBoundingClientRect().bottom <= innerHeight+1));
+    await page.setViewportSize({width:844,height:390});
+    await use(button('Edit SQL'));
+    await checkpoint(ctx,'combat-repair-landscape');
+    assert.equal(await editor.inputValue(), broken);
+    assert.deepEqual(await editor.evaluate(e=>[e.selectionStart,e.selectionEnd]),[8,9]);
+  }
+  const quick = page.getByRole('group',{name:'Common SQL symbols'});
+  const remove = () => use(page.locator('.combat-query-backspace:visible, .combat-query-keys button[aria-label="Delete"]:visible').first());
+  // A touch can resolve before the browser dispatches its click. Wait for
+  // each edit, then verify exactly what the one physical tap produced.
+  const edited = async (tap,expected) => {
+    const before=await editor.inputValue();
+    await tap();
+    await page.waitForFunction(({field,before})=>field.value!==before,
+      {field:await editor.elementHandle(),before},{timeout:3000});
+    assert.equal(await editor.inputValue(),expected);
+  };
+  if (!ctx.hosted) await page.evaluate(()=>{
+    const play=Sound.sfx;
+    window.keyTaps=[];
+    Sound.sfx=(name,detail)=>{
+      if(name==='click') keyTaps.push(detail);
+      return play(name,detail);
+    };
+  });
+  await edited(remove,'SELECT 1');
+  for (const sign of ['+','-','=','(',')']) {
+    await edited(()=>use(quick.getByText(sign,{exact:true})),'SELECT 1'+sign);
+    await edited(remove,'SELECT 1');
+  }
+  if (!ctx.hosted) assert.deepEqual(await page.evaluate(()=>keyTaps),Array(11).fill('sql'));
+  assert.equal(await editor.inputValue(), 'SELECT 1');
+  if (phone) await page.setViewportSize({width:390,height:720});
+  await use(button('Run'));
   await see('#combat-result',/Wrong|no useful effect/);
   await see('#combat-sql-feedback',/0%/);
   assert.ok((await page.locator('#combat-target').innerText()).includes(hp[0]), 'Wrong SQL damaged an enemy');
+  await use('#combat-sql-feedback');
+  const pair = page.locator('.query-disclosure .query-pair');
+  await pair.waitFor();
+  await see('.menu-ui-workspace',/1 row returned/);
+  assert.equal(await pair.locator('.query-yours pre').textContent(),'SELECT 1');
+  assert.equal(await pair.locator('.query-solution .s-kw').first().textContent(),'SELECT');
+  // A solution ending in LIMIT 1 can legitimately share the last token.
+  assert.equal(await pair.locator('.query-yours .s-nu').textContent(),'1');
+  assert.match(await pair.locator('.query-solution mark').textContent(),/\bFROM\b/);
+  assert.match(await pair.locator('.query-solution pre').textContent(),/\nFROM\b/);
+  const compare = async landscape => {
+    await pair.scrollIntoViewIfNeeded();
+    const a = await pair.locator('.query-yours').boundingBox();
+    const b = await pair.locator('.query-solution').boundingBox();
+    if (landscape) assert.ok(b.x >= a.x + a.width && Math.abs(a.y-b.y)<1);
+    else assert.ok(b.y >= a.y + a.height);
+    await checkpoint(ctx,landscape?'combat-side-by-side':'combat-stacked');
+  };
+  await compare(!phone);
+  if (phone) {
+    await page.setViewportSize({width:844,height:390});
+    await compare(true);
+  }
 }
 
 function practice(name, journey, extra = {}) {
@@ -122,6 +196,7 @@ module.exports = [
   require('./carry.cjs'),
   require('./workday.cjs'),
   require('./wall-run.cjs'),
+  require('./dungeon-movement.cjs'),
   ...require('./performance.cjs'),
   ...require('./household.cjs'),
   ...require('./shore.cjs'),

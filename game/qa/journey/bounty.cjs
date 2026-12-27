@@ -243,10 +243,12 @@ async function bountyBoard(ctx) {
 }
 
 async function bilgeSanctuary(ctx){
+  const started = Date.now();
+  let visits = 0;
   const {page,url}=ctx, {use,button}=controls(ctx);
   const owner=account(), slot=owner.worlds[0].slots[0];
   slot.gd=-1;
-  slot.dungeon={r:1,f:0,tutorial:false};
+  // Cross the actual sill first. The later reload also exercises a saved visit.
   await page.addInitScript(({owner,key,origin})=>{
     if(window!==top || location.origin!==origin || sessionStorage.getItem('bilge-check'))return;
     if(localStorage.length)throw Error('A fresh synthetic origin is required.');
@@ -254,11 +256,22 @@ async function bilgeSanctuary(ctx){
     sessionStorage.setItem('bilge-check','1');
   },{owner,key,origin:new URL(url).origin});
   async function enter(){
+    ctx.log('Bilge visit '+(++visits)+' at '+(Date.now()-started)+' ms');
     await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
     await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
   }
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await enter();
+  await page.waitForFunction(()=>Scene.debug().viewSettled,undefined,{timeout:60000});
+  await page.evaluate(()=>{
+    const {x,y}=Scene.debug().world.surfaceEntrances.get(1);
+    Scene.hop(x+1,y+1);
+  });
+  await page.waitForFunction(()=>Scene.viewSettled());
+  await page.keyboard.down('ArrowUp');
+  try{
+    await page.waitForFunction(()=>Scene.inDungeonMap(),undefined,{timeout:8000});
+  }finally{await page.keyboard.up('ArrowUp');}
   const conversation=page.locator('#registered-menu > .menu-ui-surface-conversation:visible');
   const introduction=conversation.filter({hasText:'The Red Widow'});
   const plate=page.locator('.npc-nameplate[data-standing="murderer"]').filter({hasText:'The Red Widow'});
@@ -327,6 +340,8 @@ async function bilgeSanctuary(ctx){
     };
   },key);
   await use(button('Finish conversation'));
+  // WebKit may dispatch the synthetic touch click after tap() resolves.
+  await page.locator('body[data-widow-write-failed="yes"]').waitFor();
   assert.equal(await page.locator('body').getAttribute('data-widow-write-failed'),'yes');
   assert.equal(await receipt(),false,'a failed write leaves the visit pending');
   assert.equal(await introduction.isVisible(),true);
@@ -690,6 +705,16 @@ async function murderFloor(ctx) {
   assert.equal(await page.locator('#registered-menu:visible').count(),0,'The taunt must leave play in the world.');
   assert.equal(await page.evaluate(()=>__bw.S.hp),before.hp,'The murderer spoke without injuring the player.');
   await checkpoint(ctx,'murderer-taunt');
+  // Brief loss of a nameplate used to cancel the whole warning.
+  await page.evaluate(async()=>{
+    const e=Scene.ents().find(actor=>actor.adventurer?.id===165);
+    const hidden=e.hidden;
+    try{
+      e.hidden=true;
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    }finally{e.hidden=hidden;}
+  });
+  assert.match(await taunt.innerText(),/At level 10/);
   await page.waitForFunction(()=>document.querySelector('#npc-murderer-taunt')?.textContent==='');
   const murdererPlate=page.locator('.npc-nameplate[data-standing="murderer"]').filter({hasText:'Nessa Hollow'});
   const menus=page.locator('#registered-menu');

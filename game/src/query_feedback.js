@@ -19,7 +19,7 @@ const QueryFeedback = (() => {
     const name = (near?.[1] || missing?.[1].split('.').at(-1) || '').toUpperCase();
     const candidates = name ? words.filter(t => t.text.toUpperCase() === name) : [];
     if (candidates.length === 1) return { start: candidates[0].at, end: candidates[0].end };
-    const at = /^Incomplete input\./i.test(error) ? words.at(-1)?.end : words[0]?.at;
+    const at = /^Incomplete input\./i.test(error) ? words.at(-1)?.end : sql.length;
     return { start: at ?? 0, end: at ?? 0 };
   }
   function projectionAdvice(yours, got, want) {
@@ -87,7 +87,9 @@ const QueryFeedback = (() => {
     }
     const diff = difference(yours, solution), replacement = solution.slice(diff.solution.start, diff.solution.end).trim();
     const limitFix = corrected && /\bLIMIT\s*$/i.test(solution.slice(0, diff.solution.start)) && /^\d+$/.test(replacement) && Number(replacement) === res.info?.wantRows;
-    return { yours, solution, corrected, diff, message: limitFix ? `Use LIMIT ${replacement} to return the requested ${replacement} rows.` : explain(task, yours, res), counts: res.got && res.want ? `${res.got.rows.length} rows returned · ${res.want.rows.length} needed` : '' };
+    const returned = res.got?.rows.length;
+    const counts = res.got && res.want ? `${returned} row${returned === 1 ? '' : 's'} returned · ${res.want.rows.length} needed` : '';
+    return { yours, solution, corrected, diff, message: limitFix ? `Use LIMIT ${replacement} to return the requested ${replacement} rows.` : explain(task, yours, res), counts };
   }
   function power(res, { shown = false, hint = 0 } = {}) {
     if (shown) return RULES.shownPower;
@@ -109,16 +111,29 @@ const QueryFeedback = (() => {
     return esc(before) + (token ? '<mark>' + esc(token) + '</mark>' : '') + esc(after);
   }
 
+  const editor = () => typeof module !== 'undefined' && module.exports ? require('./sqled') : SqlEd;
   function markedCode(document, sql, range, full, limit) {
     const pre = document.createElement('pre');
     const { before, token, after } = excerpt(sql, range ?? { start: 0, end: 0 }, full, limit);
-    pre.append(before);
+    // Keep the exact attempt and its difference range, even when the answer wraps.
+    function append(parent, fragment) {
+      const parts = editor().tokens(fragment);
+      for (let i=0; i<parts.length; i++) {
+        const cls = editor().tokenClass(parts,i), text = parts[i][1];
+        if (!cls) { parent.append(text); continue; }
+        const span = document.createElement('span');
+        span.className = 's-' + cls;
+        span.textContent = text;
+        parent.append(span);
+      }
+    }
+    append(pre,before);
     if (token) {
       const mark = document.createElement('mark');
-      mark.textContent = token;
+      append(mark,token);
       pre.append(mark);
     }
-    pre.append(after);
+    append(pre,after);
     return pre;
   }
 
@@ -129,6 +144,18 @@ const QueryFeedback = (() => {
     heading.textContent = label;
     query.append(heading, markedCode(document, text, range, true));
     return query;
+  }
+
+  // Format only what we display. Keep compact literals the editor tokenizes
+  // as multiple words intact (for example 1e-3 and x'1234').
+  function displaySolution(sql) {
+    const syntax = editor();
+    if (/\d[eE][+-]?\d|\b0x[0-9a-f]|\bx'/i.test(sql)) return sql;
+    const formatted = syntax.format(sql);
+    const signature = text => syntax.tokens(text).filter(([type]) => type !== 'ws')
+      .map(([type,value]) => type === 'w' ? value.toUpperCase() : value);
+    const original = signature(sql), shown = signature(formatted);
+    return original.length === shown.length && original.every((v,i) => v === shown[i]) ? formatted : sql;
   }
 
   function queryDisclosure(document, model, open = false) {
@@ -142,11 +169,16 @@ const QueryFeedback = (() => {
     detail.addEventListener('toggle', updateLabel);
     updateLabel();
     detail.append(summary);
-    if (model.yours) detail.append(queryCard(document, 'Your query', model.yours, model.diff?.yours, 'query-yours'));
+    const pair = document.createElement('div');
+    pair.className = 'query-pair';
+    if (model.yours) pair.append(queryCard(document, 'Your query', model.yours, model.diff?.yours, 'query-yours'));
     if (model.solution) {
       const label = model.corrected ? 'Corrected query' : 'One correct solution';
-      detail.append(queryCard(document, label, model.solution, model.diff?.solution, 'query-solution'));
+      const text = displaySolution(model.solution);
+      const mark = model.error ? null : difference(model.yours, text).solution;
+      pair.append(queryCard(document, label, text, mark, 'query-solution'));
     }
+    detail.append(pair);
     return detail;
   }
 
@@ -160,22 +192,8 @@ const QueryFeedback = (() => {
     error.textContent = 'One free fix. ' + model.error;
     const note = document.createElement('p');
     note.className = 'cap2';
-    note.textContent = 'Edit and try again. Another query that cannot run uses your turn.';
-
-    const pair = document.createElement('div');
-    pair.className = 'query-pair';
-    const { yours, diff } = model;
-    const limit = RULES.repairSnippet;
-    if (yours.length <= limit) {
-      pair.append(queryCard(document, 'Your query', yours, diff.yours, 'query-yours'));
-    } else {
-      const preview = markedCode(document, yours, diff.yours, false, limit);
-      preview.className = 'query-repair-preview';
-      const disclosure = queryDisclosure(document, { yours, diff });
-      disclosure.addEventListener('toggle', () => { preview.hidden = disclosure.open; });
-      pair.append(preview, disclosure);
-    }
-    panel.append(error, pair, note);
+    note.textContent = 'Another error uses your turn.';
+    panel.append(error, note);
     return panel;
   }
 
@@ -184,16 +202,17 @@ const QueryFeedback = (() => {
     const bar = free ? '<b>One free fix</b>' : hidePower ? '' : `<div class="query-power"><b>${pct}% power</b><span>${esc(note || (pct === 100 ? 'Full strength' : pct ? 'Reduced strength' : 'No useful effect'))}</span></div><div class="query-meter" role="meter" aria-label="Query power" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>`;
     if (!model && hidePower) return '';
     if (!model) return `<section class="query-feedback query-clean">${bar}</section>`;
-    const solution = !free && model.solution;
+    const solution = !free && model.solution && displaySolution(model.solution);
     const limit = free ? RULES.repairSnippet : RULES.snippet, errorLimit = 220;
     const long = model.yours.length > limit || solution?.length > limit || model.error?.length > errorLimit;
     const error = model.error && !open && model.error.length > errorLimit ? model.error.slice(0, errorLimit) + '…' : model.error;
     const explanation = error ? `<p class="query-error">${esc(error)}</p>` : !free && model.message ? `<p class="query-explain">${esc(model.message)}</p>` : '';
-    const pair = solution ? `<div class="query-solution"><b>${model.corrected ? 'Corrected query' : 'One correct solution'}</b><pre>${code(solution, model.diff.solution, open, limit)}</pre></div>` : '';
+    const mark = solution && !model.error ? difference(model.yours, solution).solution : model.diff.solution;
+    const pair = solution ? `<div class="query-solution"><b>${model.corrected ? 'Corrected query' : 'One correct solution'}</b><pre>${code(solution, mark, open, limit)}</pre></div>` : '';
     const counts = solution && model.counts ? `<small>${esc(model.counts)}</small>` : '';
     const expand = long ? `<button class="btn sm quiet" data-a="fcompare" aria-expanded="${open}">${open ? 'Show less' : solution ? 'Full queries' : 'Full query'}</button>` : '';
     return `<section class="query-feedback${free ? ' query-fix' : ''}" aria-label="${solution ? 'Query comparison' : 'Query feedback'}">${bar}${explanation}<div class="query-pair"><div class="query-yours"><b>Your query</b><pre>${code(model.yours, model.diff.yours, open, limit)}</pre></div>${pair}</div>${counts}${expand}${free ? '<p class="cap2">Edit and try again. Another query that cannot run uses your turn.</p>' : ''}</section>`;
   }
-  return { RULES, tokens, difference, explain, prepare, power, queryDisclosure, repairView, html };
+  return { RULES, tokens, difference, explain, prepare, power, displaySolution, queryDisclosure, repairView, html };
 })();
 if (typeof module !== 'undefined') module.exports = QueryFeedback;

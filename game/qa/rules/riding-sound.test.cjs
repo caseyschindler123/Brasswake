@@ -9,25 +9,27 @@ const scene = read('scene_b'), game = read('game');
 const ActorRig = require('../../src/actor_rig'), MountView = require('../../src/mount_view');
 const MountArt = require('../../src/artmount');
 
-test('the last creature drop keeps the sparkle without ringing the currency cue', () => {
+test('the last creature drop is quiet and leaves no icon, while other treasure still sparkles', () => {
   const events = [], slashes = [], emptied = [];
   const FX = new Function('map','emit','slashes', scene.slice(scene.indexOf('const FX = {'),scene.indexOf('    lesson(actors='))+
     '}; return FX;')({}, name=>events.push(name), slashes);
   const finish = new Function('MenuActivityLoot','Scene','LB','gid','save','renderHud','closeSheet','lootDraw',
     game.slice(game.indexOf('function lootDone()'),game.indexOf('function tapSatchel('))+'lootDone();');
-  const collect = (satchel,taken) => finish(require('../../src/menu_activity_loot'),{FX,emptied:e=>emptied.push(e)},{
-    e:{x:3,y:7},satchel,L:[{taken:true},{taken}]
+  const collect = (satchel,taken,body) => finish(require('../../src/menu_activity_loot'),{FX,emptied:e=>emptied.push(e)},{
+    bodyId:body?.mine,e:{x:3,y:7,...body},satchel,L:[{taken:true},{taken}]
   },()=>null,()=>{},()=>{},()=>{},()=>{});
   collect({},false);
   assert.equal(emptied.length,0);
   assert.equal(slashes.length,0);
   collect({},true);
   assert.equal(emptied.length,1);
-  assert.deepEqual(slashes.map(s=>[s.x,s.y]),[[3,6.6]]);
+  assert.deepEqual(slashes,[]);
   assert.deepEqual(events,[]);
+  collect({},true,{mine:true});
   collect(null,true); // Non-satchel remains
   FX.treasure(8,9); // Cache
   assert.deepEqual(events,['coins','coins']);
+  assert.deepEqual(slashes.map(s=>[s.x,s.y]),[[3,6.6],[3,6.6],[8,8.6]]);
 });
 
 function field() {
@@ -103,12 +105,31 @@ async function soundFixture() {
     decodeAudioData(id,resolve){resolve({id,duration:sound.SAMPLES[id],length:3000,numberOfChannels:1});}
   };
   const fetch=async url=>({ok:true,arrayBuffer:()=>url.split('/').at(-1).slice(0,-4)});
-  const sound=new Function('document','window','localStorage','navigator','fetch','setInterval',read('effect_files')+read('audio')+';return Sound;')(
-    {hidden:false,addEventListener(){}},{AudioContext:function(){return ctx;}},{getItem(){},setItem(){}},{},fetch,()=>1);
+  const sound=new Function('document','window','localStorage','navigator','fetch','setInterval','performance',read('effect_files')+read('audio')+';return Sound;')(
+    {hidden:false,addEventListener(){}},{AudioContext:function(){return ctx;}},{getItem(){},setItem(){}},{},fetch,()=>1,{now:()=>ctx.currentTime*1000});
   sound.init(()=>({entering:true}));
   sound.unlock();
   return {ctx,sound,nodes};
 }
+
+test('SQL controls play one quiet menu click on the effects bus and respect mute',async()=>{
+  const {ctx,sound,nodes}=await soundFixture();
+  const key={closest:selector=>selector==='.sql-workbench'};
+  sound.buttonClick(key);
+  await new Promise(resolve=>setImmediate(resolve));
+  ctx.currentTime+=.1;
+  sound.buttonClick(key);
+  sound.sfx('click','sql');
+  ctx.currentTime+=.1;
+  sound.buttonClick({});
+  assert.deepEqual(nodes.map(n=>n.buffer.id),['s_click','s_click']);
+  assert.equal(nodes[0].out.out,nodes[1].out.out);
+  assert.ok(nodes[0].out.gain.value>0 && nodes[0].out.gain.value<nodes[1].out.gain.value*.25);
+  sound.setFx(false);
+  ctx.currentTime+=.1;
+  sound.sfx('click','sql');
+  assert.equal(nodes.length,2);
+});
 
 test('a passing rider pans through the effects bus without stealing the player contact',async()=>{
   const {ctx,sound,nodes}=await soundFixture();

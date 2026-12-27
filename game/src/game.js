@@ -1667,7 +1667,7 @@
     if (!saved && LB.e.mine && LB.L.every(p => p.taken)) S.remains = null;
     if (LB.L.every(p => p.taken)) {
       if(!LB.ground) {
-        Scene.FX.treasure(LB.e.x, LB.e.y, {silent: !!LB.satchel});
+        if(!LB.satchel || LB.e.mine || LB.e.adventurer)Scene.FX.treasure(LB.e.x, LB.e.y, {silent: !!LB.satchel});
         Scene.emptied(LB.e);
       }
       LB = null;
@@ -2101,7 +2101,7 @@
       '<pre class="code">'+esc(sql)+'</pre>'+(summary?'<p>'+esc(summary)+'</p>':'')+
       (table?.cols.length?'<details><summary>Returned rows</summary>'+tableHTML(table,6)+'</details>':'')+'</details>'+
       (worked?'<details class="lesson sql-worked"><summary>Worked solution</summary><pre class="code">'+
-        esc(worked.sql)+'</pre>'+list(worked.steps)+'</details>':'');
+        esc(QueryFeedback.displaySolution(worked.sql))+'</pre>'+list(worked.steps)+'</details>':'');
   }
   function clearEditedSqlFeedback(question,sql,feedback){
     if(!feedback||question.sqlReview?.sql===sql)return;
@@ -5354,7 +5354,7 @@
     CE=speaker;
     SB=speech;
     const opened=openPlaceSpeech(speech,undefined,true);
-    if(opened)fitPanel();
+    if(opened){deferredBilgeSpeech=null;fitPanel();}
     else if(deferredBilgeSpeech===speech.bilge)deferredBilgeSpeech=null;
     return opened;
   }
@@ -8858,7 +8858,8 @@
     const closing=SB;
     SB=null;
     if(closing?.bilge){
-      if(bilgeSpeechCurrent(closing))deferredBilgeSpeech=closing.bilge;
+      // A displaced conversation can reopen when the floor is safe. Only an explicit close defers it.
+      if(bilgeSpeechCurrent(closing))deferredBilgeSpeech=deliberate ? closing.bilge : null;
       fitPanel();
     }
     const receipt=closing?.guideAcknowledgment;
@@ -9068,7 +9069,7 @@
     { id: 'odalys', ob: 'Enter the monastery and speak to Odalys', at: () => off(SP('dojo1'), 1, 1), arrow: () => SP('dojo1'), hall: () => entAt(x => x.kind === 'odalys'), say: '"Let’s go and find Odalys Brine. Follow the street around the fence. Go through the open door of the monastery."' },
     { id: 'fight', ob: 'Follow the guide marker and tap a creature’s name', tabs: ['ledger'], at: () => off(T1(), 5, 13), arrow: () => nearest(e => e.kind === 'mon' && e.r === 1 && !e.inst.elite), say: ['"Want to practise what you learned? There are crabs and rats down by the water."','"If you like being outdoors, my friend Reid Wagner works at the town nursery. He loves showing people around. You should go and say hi sometime."'] },
     { id: 'loot', ob: 'Tap an item twice to collect it.', arrow: () => nearest(e => e.kind === 'corpse' && e.r === 1 && e.loot), say: '"Nice! It dropped something."' },
-    { id: 'bag', ob: 'Open your Bag, tap the weapon and choose Equip. Bread restores 12 health.', tabs: ['bag', 'hero'], say: '"We had a spare weapon on the Marigold, so I brought it for you. I brought some bread too, in case you get hungry."' },
+    { id: 'bag', ob: 'Open your Bag, tap the weapon twice and choose Equip. Bread restores 12 health.', tabs: ['bag', 'hero'], say: '"We had a spare weapon on the Marigold, so I brought it for you. I brought some bread too, in case you get hungry."' },
     { id: 'sell', ob: 'Sell the old weapon at the stall', at: () => off(entAt(x => x.kind === 'stallkeep' && x.r === 1), 1, 1), arrow: () => entAt(x => x.kind === 'stallkeep' && x.r === 1), say: '"Your old weapon won’t fetch much, but the stallkeeper will take it."' },
     { id: 'page', ob: 'Complete Odalys’s free technique training at the dojo', at: () => Scene.inHall()?off(entAt(x=>x.kind==='odalys'),1,1):off(SP('dojo1'),0,2), arrow: () => Scene.inHall()?entAt(x=>x.kind==='odalys'):SP('dojo1'), say: '"Odalys said she’d teach you a few moves if you went back. It’s free, so you might as well."' },
     { id: 'bank', ob: 'Talk to the banker and deposit your gold', at: () => off(entAt(x => x.kind === 'banker' && x.r === 1), -1, 0), arrow: () => entAt(x => x.kind === 'banker' && x.r === 1), say: '"Let’s stop at the bank. You don’t want to carry all your gold around with you."' },
@@ -13087,7 +13088,7 @@
         if(result.receipt?.equip)purchasedTool={actor:S,contactId:registeredMenus.current()?.contactId,tool:result.receipt.equip};
         if (pageId === 'services.stable') MountView.preload(true, S.horse?.breed);
         renderHud();
-        Sound.sfx('coins');
+        if (pageId !== 'shop.special-sales' && !result.receipt?.sold) Sound.sfx('coins');
       }
     });
     const hooks = { activity, form, actor, navigation, scope, isFormFor:workspace.isFormFor };
@@ -15522,7 +15523,7 @@
       if (e.kind === 'poi') { const kd = PLACES[e.pk][3]; if (Object.values(S.er.a).some(x => x.type === 'find' && x.at === e.pid && !x.found)) return ['!', BRASS]; return kd === 'tale' || (kd === 'heal' ? S.poi[e.pid] === dayKey() : S.poi[e.pid]) ? null : ['✦', '#ffffff']; } if (e.kind === 'npc') { if (t === 1 && e.i === 0 && (gid() === 'page' || (!gOn() && S.tut === 0))) return ['!', BRASS]; return townQuestOption(e) ? ['!', '#ffffff'] : null; }
       if (e.kind === 'boss') return S.boss[t] ? null : ['!', '#ff6a4a']; if (e.kind === 'tavern') return !S.rum[RUMORS[t - 1].id] && rumorReady(t) ? ['?', '#d9b8ff'] : null;
       if (e.kind === 'board') return S.stats.ok >= 4 && !(S.rounds && S.rounds.day === dayKey() && S.rounds.tasks.every(x => x.done)) ? ['!', '#8fe8cf'] : null;
-      if (e.kind === 'mon' && e.inst.elite) return ['★', '#f3a53f']; if (e.kind === 'chest' && DG && !DG.done && DG.left <= 0) return ['★', '#f3a53f']; if (e.kind === 'page' && !S.jr[t]) return ['★', BRASS]; if (e.kind === 'corpse') return e.empty ? null : ['✦', BRASS]; if (e.kind === 'lookout' && gid() === 'tower') return ['!', BRASS]; if ((e.kind === 'dojo' && t === 1 || e.kind === 'odalys') && gid() === 'odalys') return ['!', BRASS]; if (e.kind === 'master') { const d = DJ(t); return d.champ && !d.master ? ['!', BRASS] : !d.met ? ['?', '#ffffff'] : null; } if (e.kind === 'rnote' && !(S.djn || {})[t]) return ['!', '#ffffff']; return null;
+      if (e.kind === 'mon' && e.inst.elite) return ['★', '#f3a53f']; if (e.kind === 'chest' && DG && !DG.done && DG.left <= 0) return ['★', '#f3a53f']; if (e.kind === 'page' && !S.jr[t]) return ['★', BRASS]; if (e.kind === 'corpse') return !e.empty && (e.mine || e.adventurer) ? ['✦', BRASS] : null; if (e.kind === 'lookout' && gid() === 'tower') return ['!', BRASS]; if ((e.kind === 'dojo' && t === 1 || e.kind === 'odalys') && gid() === 'odalys') return ['!', BRASS]; if (e.kind === 'master') { const d = DJ(t); return d.champ && !d.master ? ['!', BRASS] : !d.met ? ['?', '#ffffff'] : null; } if (e.kind === 'rnote' && !(S.djn || {})[t]) return ['!', '#ffffff']; return null;
     },
     beforeInteract(e) {AMBUSH=backstabReason(e)===null?{e,owner:S,at:Scene.pos()}:null;},
     interact(e) { if(rankedBout)return;retireCombatResult();if (Q || F || DU || ODX) return; Combat.selectContact(e);CE = e;
@@ -16291,7 +16292,7 @@
       else if (kind === 'hit') { const family = Effects.creature(a && a.name); if(a && a.inst && a.inst.dungeon && a.inst.role==='caster'){kind='spell';style=Effects.spell(a.r || 6);} else if (family === 'spirit' || family === 'dragon') { kind = 'spell'; style = Effects.spell(family === 'dragon' ? 5 : a.r || 6); } else if (family === 'bow') kind = 'archery'; }
       return sw(a, b, kind, style);
     };
-    for (const k of Object.keys(ACT).filter(k => /^(buy|sell)|^(bdep|bwd)$/.test(k))) { const fn = ACT[k]; ACT[k] = (...args) => { const gold = S.gold, result = fn(...args); if (S.gold !== gold) Sound.sfx('coins'); return result; }; }
+    for (const k of Object.keys(ACT).filter(k => /^buy|^(bdep|bwd)$/.test(k))) { const fn = ACT[k]; ACT[k] = (...args) => { const gold = S.gold, result = fn(...args); if (S.gold !== gold) Sound.sfx('coins'); return result; }; }
     document.addEventListener('click', e => {
       const button = e.target.closest?.('.btn');
       if (button && !button.closest('#registered-menu [data-menu-action], #registered-menu .menu-ui-confirmation')) {
@@ -20475,6 +20476,7 @@
         review: 'Spend one bless deed. This equipment stays with you if you fall. Blessing ends its insurance.' });
     }
     return { description: details.filter(Boolean).join('\n'), weight, actions,
+      preview: [details[0], reason || (item.stats && registeredGearStats(item.stats)), weight].filter(Boolean).join(' · '),
       equipment: compare && !special && !item.trophy ? GearScreen.inspect(item) : undefined };
   }
 
@@ -22427,7 +22429,7 @@
       day: dayKey, saleVendor, itemIcon: marketItemArtKey,
       healerMerchant, bindHealerWounds,
       afterTrade(result) {
-        Sound.sfx('coins');
+        if(result.receipt?.direction!=='Sold')Sound.sfx('coins');
         if(result.advanceGuide)gEnter();
         renderHud();
       }
@@ -22483,7 +22485,9 @@
         { create: registeredSqlReference }, { create: registeredCalendarSleep }],
       scope: worldContext.scope,
       resolveContext: entry => registeredStartup ? registeredContext(entry) : worldContext.resolveContext(entry),
-      feedback: toast, restoreScene, suspendLegacy, playActivation: control => Sound.buttonClick(control),
+      feedback: toast, restoreScene, suspendLegacy, playActivation(control) {
+        if (!['loot.take','loot.amount','confirm-sale'].includes(control.dataset.menuAction)) Sound.buttonClick(control);
+      },
       nativeCallerSuspended: nativeRegisteredCallerSuspended,
       captureScene(source) {
         const control = menuLauncher?.isConnected ? menuLauncher : source ?? document.activeElement;
@@ -22644,7 +22648,7 @@
   initRegisteredMenus();
   $('#save-warning-backup').addEventListener('click', openSaveWarningBackup);
 
-  const gearBagRegion = '.bag-inventory, [data-inventory-group="gear"]';
+  const gearBagRegion = '[data-inventory-layout="bag"] [data-inventory-group="items"]';
   function startGearDrag(event) {
     const surface = event.currentTarget;
     const item = event.target.closest('[data-equip-drag]');
@@ -22652,6 +22656,9 @@
     if (!item || event.button !== 0 || !surface.contains(item)) return;
     const entry = registeredMenus.current();
     if (entry?.pageId !== 'bag.items' || !currentMenuEntry(entry)) return;
+    // Keep the gesture on its source as it crosses into the worn-gear workspace.
+    // The actual drop still uses the pointer coordinates and live slot checks.
+    item.setPointerCapture(event.pointerId);
     equipmentDrag = {
       item, surface, entry, id:event.pointerId, x:event.clientX, y:event.clientY, actor:S,
       source:{id:item.dataset.id, slot:item.dataset.equipDrag, worn:item.hasAttribute('data-worn-drag')}
@@ -22709,7 +22716,6 @@
       drag.preview.setAttribute('aria-hidden','true');
       drag.preview.tabIndex=-1;
       document.body.append(drag.preview);
-      drag.item.setPointerCapture(event.pointerId);
       drag.targets.forEach(node=>node.classList.add('gear-drop-slot'));
     }
     if(!drag.preview)return;

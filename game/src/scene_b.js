@@ -4394,11 +4394,13 @@
   function placeMurdererTaunt(drawn,width) {
     if(!murdererTaunt)return;
     const {speaker,line,until}=murdererTaunt;
-    if(performance.now()>=until || !drawn.has(speaker)){
+    if(performance.now()>=until || speaker.dead || !map.ents.includes(speaker)){
       murdererTaunt=null;
       murdererTauntLabel.textContent='';
       return;
     }
+    // Retain the last visible line through brief occlusion, without tracking a hidden speaker.
+    if(!drawn.has(speaker))return;
     const plate=npcLabels.get(speaker);
     const text=speaker.name+' · “'+line+'”';
     if(murdererTauntLabel.textContent!==text)murdererTauntLabel.textContent=text;
@@ -4853,6 +4855,15 @@
           (wildSurfaceGround(map,e.r,nx,ny)||e.island&&Geography.lakeIslandAt(nx,ny)?.name===e.island)) && npcWanderDestination(map,nx,ny) && npcStepClear(e,v[0],v[1]) && !(map.doorApproaches && map.doorApproaches.has(ny * map.w + nx)) && !heroOverlaps(nx,ny) && (e.roam ? nx >= e.roam[0] && ny >= e.roam[1] && nx <= e.roam[2] && ny <= e.roam[3] : e.wander === 3 || Math.hypot(nx - TOWN[e.r][0], ny - TOWN[e.r][1]) < 26)) { e.mv = v; e.dir = dirOf(v[0], v[1]); sit(map, e, nx, ny); e.tx = nx; e.ty = ny; e.t = Math.random() < .12 ? 1 + Math.random() * 4 : 0; } else { e.mv = null; e.t = .2 + Math.random() * .8; } }
         else if(e.kind==='mon'&&e.terr?.wilderness&&e.terr.mode){
           if(!locked&&!e.hunt&&!e.engaged)herdIntent(e);
+        }
+        else if(e.kind==='mon'&&map.dungeonFloor&&!map.tutorial&&e.huntDistrict){
+          if(locked||e.hunt||e.chase>0||e.engaged||e.npcHunter||e.combat&&e.combat.phase!=='idle')continue;
+          const step=DungeonMovement.idle(map,e,ACTOR_STEPS,npcStepClear);
+          if(step){
+            faceActor(e,...step);
+            sit(map,e,e.x+step[0],e.y+step[1]);
+            e.tx=e.x;e.ty=e.y;
+          }
         }
         else if (e.kind === 'mon') {   // creatures roam their ground: pick a spot, walk to it, rest, go again. Prey bolts when you come close, then tires.
           const tp = e.inst.tpl, fly = FLY[tp]; if (PREY[tp] && d < 4.4 && !(e.tired > 0)) { e.goal = [e.x + Math.round((e.x - P.x) / d * 5), e.y + Math.round((e.y - P.y) / d * 5)]; e.steps = 0; e.run = 1; e.tired = 4.5; }
@@ -6043,6 +6054,7 @@
     householdPaintLayers(list);
     landscapeOcclusion(list,woodedParcels,ox0,oy0);
     updateAmbientCanopies(list,ox0,oy0,now);
+    paintSunShadows(g,list,ox0,oy0);
     list.sort((a, c2) => a[0] - c2[0]);
     for (const layer of list) { if(layer.householdWindowOnly)continue; if((tallyView||layer.householdFurnishing||layer.boat||layer.waterContact)&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1); if(layer.floorClip){
       g.save();g.clip(layer.floorClip,'evenodd');
@@ -6193,7 +6205,15 @@
       const loot=e.kind==='corpse', gather=e.kind==='farmplant'||e.kind==='node';
       if(loot||gather){
         if(e.empty||(!loot&&e.dead)||locked||!visibleTarget(e))continue;
-        if(loot||d<=7)discoveryGlimmer(o,sx,sy-8*dpr,now,loot);
+        if(loot&&!e.mine&&!e.adventurer){
+          const [x,y]=tallyEffectPoint(e.fx,e.fy,0,ox0,oy0);
+          o.save();
+          o.translate(x*z,y*z);o.scale(dpr,dpr);
+          o.fillStyle='rgba(69,43,17,.48)';
+          o.beginPath();o.ellipse(0,2,6,2,0,0,Math.PI*2);o.fill();
+          o.fillStyle='#f4d490';o.fillRect(-3,1,4,1.5);o.fillRect(2,0,1.5,1.5);
+          o.restore();
+        }else if(loot||d<=7)discoveryGlimmer(o,sx,sy-8*dpr,now,loot);
         if(e!==near&&d>1.8)continue;
       }
       if ((plate || d < (e.kind === 'mon' ? 3.4 : e.kind === 'folk' ? 2.2 : 4.6)) && (plate||!bars.some(b => b.e === e))) {

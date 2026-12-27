@@ -25,7 +25,7 @@ Tap an outlined creature nameplate to select it. Selection shades the nameplate 
 
 Battle SQL fills the viewport. The question spans the top, Commands, Tables and Help open from the left, the editor sits on the right, and the shortcuts stay below. The game keyboard starts collapsed. In Tables, tap a name to insert it or tap Fields to browse its columns and preview rows. Help opens with relevant SQL explanations and examples on unrelated tables. Reading that reference leaves readiness credit intact. Requesting the question tip, query shape or answer counts as assistance where the encounter offers those controls. Common punctuation and Symbols sit beside the keyboard. Run and the action name share the lower right.
 
-The Bag shows the paper doll and worn slots on the left, with item icons, supply counts and gold on the right. Tap an item to inspect, equip or use it. Open Character to review your skills and attributes. Skills are grouped into Combat, Magic, Crafting & Gathering, and Thievery. Techniques are grouped by discipline and display their training requirements. Hide is under Utility and can be assigned to an action slot.
+The Bag shows the paper doll, worn slots, item icons, supply counts and gold. Tap a carried item to preview it. Tap it again for [details and available actions](inventory.md). Open Character to review your skills and attributes. Skills are grouped into Combat, Magic, Crafting & Gathering, and Thievery. Techniques are grouped by discipline and display their training requirements. Hide is under Utility and can be assigned to an action slot.
 
 ### Phone layout and touch alignment
 
@@ -41,7 +41,7 @@ An open phone keyboard puts SQL reference buttons on one row. Touching a referen
 
 The phone shell uses a standalone manifest, viewport-fit, opaque status backing and safe-area padding. The offline inventory includes opaque 180px Apple touch icons and 192/512px manifest icons, including maskable versions. Physical iPhone Home Screen clarity remains unverified.
 
-- **Query keyboard** (`kbDraw`/`kbPress` in game.js, helpers in sqled.js). Query shortcuts appear first. Show keys opens the optional letter rows. The bottom row contains 123, ⌨, `,` `*` `'`, space, return, Run (the three symbol keys are hidden on the 123 layer, which has them, and on the phone keyboard); a 123 layer with the full symbol set. The Commands panel opens with a top row `,` `*` `'` and a Symbols ▾ button (`KB.lsym`) that shows the rest of the Symbols group, then only the commands the account has been taught (see 02_GAMEPLAY.md, Learned commands). Both Commands and Fields have a fixed bottom row with Done, `,`, `*`, Return, backspace and Run; newline insertion preserves the open list and editor selection.
+- **Query keyboard.** The [shared editor](../../src/menu_sql_workbench.js) offers `,` `*` `'` `+` `-` `=` `(` `)` directly. Tap a symbol to insert it at the caret or replace the selection. **Show keys** opens the game keyboard. **Symbols** switches from letters to numbers and operators, including comparisons, division, percent, underscore and concatenation. **Letters** switches back. **Hide keys** leaves the shortcuts available. The [Effects control](audio.md) also governs the quiet key taps.
 
 ## Query workspace
 
@@ -49,7 +49,7 @@ Action queries use the same writing area as Attack. Open the instructions to rev
 
 The [Great Ledger](../systems/menus.md) opens on Progress. Choose Lessons to review examples. Quest links can open Lost tables directly. Sandbox shows examples and results with the editor closed. Choose **Write SQL** to type or **Hide editor** to return to reading. The draft, selection and latest result stay available when switching Ledger pages or rotating the device.
 
-When an attack or support action such as Mend calls for SQL, the question opens in a full-screen workspace. The question spans the top. Commands, Tables and Help share the reference panel beside the query, with shortcut controls below. The keyboard icon opens the game keys. Touching the draft places the caret. Arrival instructions remain visible beside the world. World conversations use the fixed reading panel. Draft, caret/selection, formatting and assistance remain tied to the prepared action across view changes, Back/reopen and rotation. Movement and live combat work in both portrait and landscape. Battle SQL uses the game keyboard. Tap the query to place the caret. The keyboard switch explicitly opens the phone keyboard or restores the game keys. Tapping a table name inserts it at the selection, and Fields opens its columns and row preview. Notifications stay bounded and clear of SQL controls and resources.
+When an attack or support action such as Mend calls for SQL, the question opens in a full-screen workspace. The question spans the top. Commands, Tables and Help share the reference panel beside the query, with shortcut controls below. Touching the draft places the caret. Arrival instructions remain visible beside the world. World conversations use the fixed reading panel. Draft, caret/selection, formatting and assistance remain tied to the prepared action across view changes, Back/reopen and rotation. Movement and live combat work in both portrait and landscape. Battle SQL uses the game keyboard. During a [free repair](combat.md), **Edit SQL** returns to the same draft. Tapping a table name inserts it at the selection, and Fields opens its columns and row preview. Notifications stay bounded and clear of SQL controls and resources.
 
 - Battle, field and Practice queries open with the full instructions expanded. The chevron toggles those instructions while keeping the SQL draft, selection and Run control available.
 
@@ -77,5 +77,8 @@ The [universal menu project](../plans/2026-12-15-universal-ui-framework.md) move
 - Verify changes through actual player entry points in portrait, landscape and desktop. Preserve underlying gameplay assertions when changing browser locators. Account for every historic route and actor, review newly detected direct controls and prove removal of obsolete callers before retiring their test coverage.
 
 ## Decision log
+
+- 2026-12-27. Keep arithmetic, equality and both parentheses within reach on the shared keyboard. Allow room for the Practice bar and the actual height of the folded battle prompt, including an Assist note. See the [battle and retry journeys](../../qa/journey/index.cjs).
+- 2026-12-27. Keep the first tap in the Bag grid and open details on the second activation of the same item.
 
 - 2026-12-27. Keep menu return behavior, phone layout and query drafts together. Follow the activity guide for the transaction. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.
