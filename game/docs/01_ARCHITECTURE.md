@@ -274,6 +274,10 @@ Current-format slots require distinct character IDs within each world. An ambigu
 
 **Household entry.** On a cold load, the scene checks a safe ground position before creating the player and restoring the saved floor. Respect ground-floor furniture and reserve stair treads until the arriving player has an approach direction. The interior tests exercise this order without a prior player.
 
+**Carried weight and timed piles (planned).** `CarryLoad` reads each physical row from `ProfessionInventory.listCarried` once, plus crafted furniture and older unboxed tackle. Weight comes from `ItemMass` in integer milligrams. The bag, equipment slots and profession selections are views of the same items. Current-format slots retain v10 and gain optional character fields `carryVersion` and `carryStore`. Mark new characters at version 1. After profession normalization, the first upgrade offers bank relief to existing characters over 80 lb. Keep relief deposits separate from timed pickups and end that option once the character reaches the normal limit.
+
+The pile store binds owner and world, keeps a monotonic serial for pile and stack IDs, and gives each timed payload an absolute deadline. Stack splits preserve the original deadline and invalidate the previous selection. Recheck proximity, active world, character, amount and expiry before transfer. The save transaction owns both sides. Reject an expired or repeated claim, retain items on refusal, and prune expired entries and empty piles. Keep the existing death and cargo records separate.
+
 **Profession inventory.** The [profession project](plans/2026-12-14-profession-containers.md) keeps v10. Each character owns kit tiers, tool and supply stores, selected references and a revision in `professionInventory`. Resolve references against the current character, world and authoritative stack. Quote and apply inside the owning save transaction. Invalidate stale selections, preserve capacity during upgrades and recover only quantities actually accepted. Shared farm goods, materials, food, field pages, catches and boat cargo retain their existing owners. A pending landing has one claim and one journal event through release, exchange or death.
 
 Household guide entitlements live in the world farm. `FieldJournal` stores character notes, encounters, older area totals and page state. `FieldTravelers` selects local reports and rare reunions using a character and day key. Scene habitat checks and the cartography view supply the range and personal layers without granting exploration. `ReidLessons` owns lesson completion and departure. The kit navigation session is transient and checked against the current actor and world on return.
@@ -404,6 +408,8 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 - Verify changes through actual player entry points in portrait, landscape and desktop. Preserve underlying gameplay assertions when changing browser locators. Account for every historic route and actor, review newly detected direct controls and prove removal of obsolete callers before retiring their test coverage.
 
 ## Decision log
+
+- 2026-12-26. Planned carry update. Reuse profession custody and bank payloads for timed piles. Preserve existing slot formats and run overload relief once per older character.
 
 - 2026-12-26. The [hourly sleep controls](plans/2026-12-26-playfeedback.md) reuse the calendar transaction. A changed wake time or event list requires a fresh confirmation. Existing saves keep their rest limits.
 
