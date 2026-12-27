@@ -17,16 +17,56 @@ async function exercise(ctx, write = false) {
   const {button, use, see} = controls(ctx);
   await open(ctx,'contract',{job:write ? 'write' : 'read'});
   await use(button('Try it'));
-  if (!write) {
-    await submit(ctx,'SELECT 1');
+  const editor = page.getByRole('textbox',{name:'SQL query'});
+  await editor.waitFor();
+  assert.doesNotMatch(await page.locator('.combat-query-instructions:visible').innerText(),/Query instructions/i);
+  assert.equal(await page.locator('.sql-assist-key:visible').count(),0,'Contracts exclude Assist');
+  if (write) {
+    const prompt = page.locator('.combat-query-instructions .sql-value-key');
+    await editor.fill('INSERT INTO shipping_rates VALUES (');
+    const tap = async key => {
+      const before = await editor.inputValue();
+      await use(key);
+      await page.waitForFunction(({field,before})=>field.value!==before,
+        {field:await editor.elementHandle(),before},{timeout:3000});
+    };
+    await tap(prompt.filter({hasText:/^7$/}));
+    await tap(button('Comma'));
+    await tap(prompt.filter({hasText:/^Standard$/}));
+    await tap(button('Comma'));
+    await tap(prompt.filter({hasText:/^4$/}));
+    await tap(button('Close parenthesis'));
+    assert.equal(await editor.inputValue(),"INSERT INTO shipping_rates VALUES (7, 'Standard', 4)");
+    assert.equal(await editor.getAttribute('inputmode'),'none');
+    await checkpoint(ctx,'write-from-question');
+    await use(button('Run'));
+  } else {
+    const show = button('Show keyboard');
+    assert.equal(await page.locator('.combat-query-keys').count(),0,'Use the device keyboard for letters');
+    assert.equal(await editor.getAttribute('inputmode'),'none');
+    const symbols=button('Symbols');
+    await use(symbols);
+    const extras=page.locator('.sql-extra-symbols');
+    await extras.getByText('>=',{exact:true}).waitFor();
+    await use(symbols);
+    await extras.waitFor({state:'hidden'});
+    assert.equal(await editor.inputValue(),'');
+    assert.equal(await editor.getAttribute('inputmode'),'none');
+    await use(show);
+    await button('Hide keyboard').waitFor();
+    assert.deepEqual(await editor.evaluate(e=>[e.inputMode,document.activeElement===e]),['text',true]);
+    await page.keyboard.type('SELECT 1');
+    await use(button('Hide keyboard'));
+    assert.equal(await editor.inputValue(),'SELECT 1');
+    assert.equal(await editor.getAttribute('inputmode'),'none');
+    await use(button('Run'));
     await see('#enc',/Wrong SQL/);
     assert.doesNotMatch(await page.locator('#enc').innerText(),/Exercise done|\+\d+ gold/);
     await checkpoint(ctx,'query-correction');
-    assert.ok(await button('Show keys').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1),
+    assert.ok(await show.evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1),
       'Practice must leave the keyboard switch visible below the shortcuts');
+    await submit(ctx,'SELECT drill, site FROM safety_drills');
   }
-  await submit(ctx,write ? "INSERT INTO shipping_rates VALUES (7,'Standard',4)" :
-    'SELECT drill, site FROM safety_drills');
   await see('#enc',/Exercise done/);
   const result = await page.locator('#enc').innerText();
   assert.match(result,/Correct SQL/);
@@ -58,11 +98,32 @@ async function exercise(ctx, write = false) {
 }
 
 async function sandbox(ctx) {
+  const {page} = ctx;
   const {button, use, see} = controls(ctx);
   await open(ctx,'sandbox');
   await submit(ctx,'CREATE TABLE qa_points AS SELECT 42 AS score');
   await see('#registered-menu',/1 row changed/);
-  await submit(ctx,'SELECT score + 2 AS answer FROM qa_points');
+  const editor = page.getByRole('textbox',{name:'SQL query'});
+  const phone = ctx.profile.startsWith('phone');
+  if (phone) await page.setViewportSize({width:844,height:390});
+  // A shortcut between two existing tokens must space both sides.
+  await editor.fill('SELECT score2');
+  await editor.press('ArrowLeft');
+  await use(button('Minus'));
+  await page.waitForFunction(el=>el.value.includes('-'),await editor.elementHandle(),{timeout:3000});
+  assert.equal(await editor.inputValue(),'SELECT score - 2');
+  if (phone) {
+    await checkpoint(ctx,'sandbox-landscape-minus');
+    await page.setViewportSize({width:390,height:720});
+    assert.equal(await editor.inputValue(),'SELECT score - 2');
+  }
+  const prefix='SELECT score + 2 AS answer FROM qa_points ORDER BY';
+  await editor.fill(prefix);
+  await use(page.locator('.sql-alias-key:visible').filter({hasText:'answer'}));
+  await page.waitForFunction(el=>el.value.includes('ORDER BY answer'),await editor.elementHandle(),{timeout:3000});
+  assert.equal((await editor.inputValue()).trim(),prefix+' answer');
+  await checkpoint(ctx,'sandbox-reuse-alias');
+  await use(button('Run'));
   await see('#registered-menu',/answer\s*44/);
   await use(button('Reset copy'));
   await submit(ctx,'SELECT score FROM qa_points');
@@ -138,7 +199,8 @@ async function battle(ctx) {
   assert.deepEqual(await editor.evaluate(e=>[e.selectionStart,e.selectionEnd]),[8,9]);
   const phone = ctx.profile.startsWith('phone');
   if (phone) {
-    await button('Hide keys').waitFor();
+    await button('Show keyboard').waitFor();
+    assert.equal(await editor.getAttribute('inputmode'),'none','Repair must leave the phone keyboard closed');
     assert.ok(await button('Space').evaluate(e=>e.getBoundingClientRect().bottom <= innerHeight+1));
     await page.setViewportSize({width:844,height:390});
     await use(button('Edit SQL'));
@@ -147,7 +209,7 @@ async function battle(ctx) {
     assert.deepEqual(await editor.evaluate(e=>[e.selectionStart,e.selectionEnd]),[8,9]);
   }
   const quick = page.getByRole('group',{name:'Common SQL symbols'});
-  const remove = () => use(page.locator('.combat-query-backspace:visible, .combat-query-keys button[aria-label="Delete"]:visible').first());
+  const remove = () => use(page.locator('.combat-query-backspace:visible'));
   // A touch can resolve before the browser dispatches its click. Wait for
   // each edit, then verify exactly what the one physical tap produced.
   const edited = async (tap,expected) => {
@@ -166,8 +228,8 @@ async function battle(ctx) {
     };
   });
   await edited(remove,'SELECT 1');
-  for (const sign of ['+','-','=','(',')']) {
-    await edited(()=>use(quick.getByText(sign,{exact:true})),'SELECT 1'+sign);
+  for (const [sign,inserted] of [['+',' + '],['-',' - '],['=',' = '],['(',' ('],[')',')']]) {
+    await edited(()=>use(quick.getByText(sign,{exact:true})),'SELECT 1'+inserted);
     await edited(remove,'SELECT 1');
   }
   if (!ctx.hosted) assert.deepEqual(await page.evaluate(()=>keyTaps),Array(11).fill('sql'));

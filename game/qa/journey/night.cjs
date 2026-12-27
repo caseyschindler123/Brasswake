@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const {open, controls, scene} = require('./player.cjs');
+const {open, controls, scene, checkpoint} = require('./player.cjs');
 
 async function teaching(ctx) {
   const {page} = ctx;
@@ -36,8 +36,14 @@ async function expedition(ctx) {
   const {button, use, see} = controls(ctx);
   await open(ctx,'dungeon',{job:'record'});
   await see('#registered-menu',/Crossing rail/);
-  await page.getByRole('textbox',{name:'SQL query'}).fill(
-    'SELECT id, observations FROM route_inspections WHERE observations >= 14');
+  const editor=page.getByRole('textbox',{name:'SQL query'});
+  const prefix='SELECT id, observations FROM route_inspections WHERE observations';
+  await editor.fill(prefix);
+  await use(page.locator('[aria-label="SQL commands"]').getByText('>=',{exact:true}));
+  await page.waitForFunction(el=>el.value.includes('>='),await editor.elementHandle(),{timeout:3000});
+  await use(page.locator('.combat-query-instructions .sql-value-key').filter({hasText:/^14$/}));
+  await page.waitForFunction(el=>el.value.includes('14'),await editor.elementHandle(),{timeout:3000});
+  assert.equal((await editor.inputValue()).trim(),prefix+' >= 14');
   await use(button('Run query'));
   await see('#registered-menu',/SQL complete/);
   await see('#registered-menu',/rail takes your weight/);
@@ -59,10 +65,68 @@ async function wheel(ctx) {
 }
 
 async function order(ctx) {
+  const {page} = ctx;
   const {button, use, see} = controls(ctx);
   await open(ctx,'order',{job:'water'});
   await see('#registered-menu',/Salt harbor/i);
+  // The order form and a practice cast have different rules and hosts.
+  await use(button('SQL practice and salvage'));
+  await see('#registered-menu',/4 of 4 casts/);
+  await use(page.getByRole('button',{name:/The near bank/}));
+  const editor=page.getByRole('textbox',{name:'SQL query'});
+  await editor.waitFor();
+  await editor.fill('SELECT 7');
+  await use(page.locator('.sql-assist-key:visible'));
+  const help=await see('.sql-workbench-help',/Free/);
+  assert.equal(await editor.inputValue(),'SELECT 7','Preview replaced the unassisted draft');
+  await use(help.getByRole('button',{name:'Use Assist'}));
+  const gaps=page.locator('.combat-query-highlight .s-gap');
+  const selected=page.locator('.combat-query-highlight .s-gap.is-selected');
+  await selected.waitFor();
+  const draft=await editor.inputValue();
+  const fields=[...draft.matchAll(/⟦[^⟧]+⟧/g)];
+  assert.ok(fields.length>=2,draft);
+  assert.equal(await gaps.count(),fields.length);
+  const checkSelection=async field=>{
+    await selected.filter({hasText:field[0]}).waitFor();
+    assert.deepEqual(await editor.evaluate(el=>[el.selectionStart,el.selectionEnd,el.inputMode]),
+      [field.index,field.index+field[0].length,'none']);
+  };
+  await checkSelection(fields[0]);
+  // The textarea sits over the colored SQL. Tap where the player sees the
+  // second empty field rather than setting a selection in the DOM.
+  const point=await gaps.nth(1).evaluate(el=>{
+    for(const r of el.getClientRects()){
+      const x=r.left+r.width/2, y=r.top+r.height/2;
+      if(document.elementFromPoint(x,y)?.matches('textarea.combat-query-text'))return {x,y};
+    }
+  });
+  assert.ok(point,'Second fishing field is obscured: '+draft);
+  if(ctx.profile.startsWith('phone'))await page.touchscreen.tap(point.x,point.y);
+  else await page.mouse.click(point.x,point.y);
+  await checkSelection(fields[1]);
+  await checkpoint(ctx,'fishing-assist-selected');
+  const column=page.getByRole('button',{name:/^Insert column /}).first();
+  const name=(await column.textContent()).trim();
+  await use(column);
+  await page.waitForFunction(({el,token})=>!el.value.includes(token),
+    {el:await editor.elementHandle(),token:fields[1][0]},{timeout:3000});
+  const guided=draft.replace(fields[1][0],name);
+  assert.equal((await editor.inputValue()).trim(),guided);
+  const tools=page.locator('.sql-draft-tools:visible');
+  await use(tools);
+  await use(button('Restore my SQL'));
+  await page.waitForFunction(el=>el.value==='SELECT 7',await editor.elementHandle(),{timeout:3000});
+  await use(tools);
+  await use(button('Guided copy'));
+  await page.waitForFunction(({el,guided})=>el.value.trim()===guided,
+    {el:await editor.elementHandle(),guided},{timeout:3000});
+  await use(button('Back'));
+  await see('#registered-menu',/4 of 4 casts/);
+  await use(button('Back'));
   await use(button('Inspect for your order'));
+  await editor.waitFor();
+  assert.equal(await page.locator('.sql-assist-key:visible').count(),0,'An inspection keeps its assessment rules');
   await submitExample(ctx);
   await see('#enc',/Query complete/);
   await see('#enc',/demonstrated the target concept/);
@@ -102,6 +166,21 @@ async function alchemy(ctx) {
   else await use(workbench);
   await ctx.page.locator('#registered-menu').waitFor({state:'hidden'});
   await see('#enc',/Healing Draught/i);
+  const {page}=ctx;
+  if (ctx.profile.startsWith('phone')) await page.setViewportSize({width:844,height:390});
+  const editor=page.getByRole('textbox',{name:'SQL query'});
+  await editor.fill('SELECT 7');
+  const assist=page.locator('.sql-assist-key:visible');
+  await use(assist);
+  const help=await see('.sql-workbench-help',/−15% XP/);
+  assert.doesNotMatch(await help.innerText(),/damage/i);
+  await checkpoint(ctx,'alchemy-assist-preview');
+  await use(help.getByRole('button',{name:'Cancel'}));
+  await help.waitFor({state:'hidden'});
+  assert.equal(await editor.inputValue(),'SELECT 7');
+  if (ctx.profile.startsWith('phone')) await page.setViewportSize({width:390,height:720});
+  assert.equal(await editor.inputValue(),'SELECT 7');
+  await editor.fill('');
   await submitExample(ctx);
   await see('#enc',/Correct query/);
   // Correct SQL does not guarantee a successful roll.
