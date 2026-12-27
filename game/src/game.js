@@ -8065,6 +8065,7 @@
             'world-'+(index+1),{used:world.slots.filter(Boolean).length,limit:NSLOT}
           ]));
           return {worldId:worldId(),sectionCounts,slots:slots(),busy:entry?.working,retry:!!entry?.error,
+            versionBadge:Offline.status().badge,
             entryStatus:entry?.error||(worldWarmup&&!worldWarmup.done?'Preparing world…':'')};
         }
         case 'settings.saves.recovery': {
@@ -8099,6 +8100,7 @@
         case 'settings':
           return {context:'World '+(A.world+1)+' · '+(isMain()?'Main character':'Supporting character')+' · '+rankName(),
             practice:PracticeBoot.active, units:weightPrefs.current(), sound:Sound.pref(), soundWarning:Sound.warning(),
+            versionBadge:PracticeBoot.active?undefined:Offline.status().badge,
             brighterNights:SeasonalEnvironment.preference('brighterNights'),
             reducedEffects:SeasonalEnvironment.preference('reducedEffects'),
             saveStatus:PracticeBoot.active?undefined:{text:saveMessage(),failed:deviceSave.ok===false},
@@ -8290,9 +8292,11 @@
         case 'cloudChoose':
           return resolveCloud(targetId,()=>stillCurrent(source)).catch(()=>menuRejected('Could not reach your account. Try again.'));
         case 'download':
-          if(Offline.reopen()){
+          if(targetId==='open' || targetId==='refresh'){
             if(!save())return menuRejected('Back up your save before reopening.');
-            location.assign(new URL('./',location.href));
+            const url=new URL('./',location.href);
+            if(targetId==='refresh')url.searchParams.set('refresh',Date.now());
+            location.assign(url);
             return menuOk();
           }
           return Offline.download().then(menuOk);
@@ -8323,8 +8327,11 @@
         pageId:intent.pageId,params:intent.params,returnFocusId:intent.returnFocusId
       }):menuRejected('Unknown session destination.')
     });
-    window.addEventListener('brasswake-offline-status',()=>{
-      if(current()?.pageId==='settings.offline')refresh();
+    let lastBadge;
+    window.addEventListener('brasswake-offline-status',({detail})=>{
+      const page=current()?.pageId;
+      if(page==='settings.offline' || (lastBadge!==detail.badge && ['start.world','settings'].includes(page)))refresh();
+      lastBadge=detail.badge;
     });
     return {...binding,openStart,openRecovery:openStart,openSettings,openChampion,closeStart,refresh,
       selectWorld:(section,source)=>stillCurrent(source)

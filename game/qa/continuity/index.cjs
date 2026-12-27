@@ -404,6 +404,83 @@ async function practice(env) {
   assert.equal(await read(page, history), null);
 }
 
+// The cold-start journeys below cover the entire pack. Use real shipped HTML,
+// SQL and runtime here, with a small manifest so this isolates the transition.
+async function installedUpdate(env) {
+  const {page,profile,capture}=env;
+  const pack=await (await fetch(env.url+'offline-manifest.json')).json();
+  pack.files=pack.files.filter(f=>!f.url.startsWith('art/'));
+  pack.bytes=pack.files.reduce((n,f)=>n+f.bytes,0);
+  const server=await require('../site.cjs').serve(0,undefined,pack);
+  const before=account();
+  before.world=1;
+  before.worlds[1].cur=4;
+  const use=button=>profile.startsWith('phone') ? button.tap() : button.click();
+  const current=pack.version.slice(0,8);
+  try {
+    await boot({...env,url:server.url},JSON.stringify(before));
+    await page.waitForFunction(()=>!Offline.status().disabled);
+    await page.waitForFunction(id=>Offline.status().versions.endsWith('Latest '+id),current);
+    const old=await page.evaluate(async pack=>{
+      await navigator.serviceWorker.ready;
+      const prefix='brasswake-offline-v1:'+location.pathname+':';
+      const meta=await caches.open(prefix+'meta');
+      if(await meta.match('__offline_active'))throw Error('First download was not opt-in');
+      const hash=async text=>Array.from(new Uint8Array(await crypto.subtle.digest(
+        'SHA-256',new TextEncoder().encode(text))),b=>b.toString(16).padStart(2,'0')).join('');
+      const previous=await hash('older version');
+      const cache=await caches.open(prefix+previous);
+      // Seed a complete older installation. The changed shell identifies the
+      // previous release while the trusted game runtime can drive both copies.
+      for(const f of pack.files){
+        let response=await fetch(f.url);
+        if(f.url==='index.html'){
+          const text=(await response.text()).replace(pack.version,previous);
+          f.sha256=await hash(text);
+          response=new Response(text,{headers:{'Content-Type':'text/html; charset=utf-8'}});
+        }
+        await cache.put(f.url,response);
+      }
+      await cache.put('__offline_complete__',new Response(JSON.stringify({...pack,version:previous})));
+      await meta.put('__offline_active',new Response(JSON.stringify(previous)));
+      return previous.slice(0,8);
+    },pack);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await ready(page);
+    await selected(page,'c90006');
+    await page.getByText('Version '+old+' · Update ready in Offline play',{exact:true}).waitFor();
+    await capture('update-roster');
+    await use(act(page,'offline'));
+    await page.getByText('Playing '+old+' · Offline '+current+' · Latest '+current,{exact:true}).waitFor();
+    await capture('update-ready');
+    const open=page.getByRole('button',{name:'Save and open update'});
+    await page.evaluate(key=>{
+      const write=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(k,v){
+        if(k===key)throw new DOMException('Full','QuotaExceededError');
+        return write.call(this,k,v);
+      };
+      window.restoreDeviceWrite=()=>{Storage.prototype.setItem=write;};
+    },key);
+    await use(open);
+    await page.getByText('Back up your save before reopening.').first().waitFor();
+    await page.evaluate(()=>window.restoreDeviceWrite());
+    await use(open);
+    await page.waitForFunction(id=>document.querySelector('meta[name=brasswake-release]')?.content===id,pack.version);
+    await ready(page);
+    await selected(page,'c90006');
+    preserved(await saved(page),before);
+    await use(play(page,'c90006'));
+    const settings=page.locator('#nav .settings-gear:visible');
+    await settings.waitFor({timeout:65000});
+    assert.match(await page.locator('#hud').innerText(),/16\s*\/\s*52/);
+    await use(settings);
+    await page.getByText('Version '+current,{exact:true}).waitFor();
+    await capture('updated-settings');
+    await effectsSettled(page);
+  } finally {server.close();}
+}
+
 async function offline(env) {
   const {page, url, restart, allowFailure, log, profile, context} = env;
   const phone = profile === 'phone-webkit';
@@ -412,12 +489,15 @@ async function offline(env) {
   const before = account();
   const version = await page.locator('meta[name="brasswake-release"]').getAttribute('content');
   assert.match(version, /^[a-f0-9]{64}$/);
+  const short = version.slice(0,8);
+  await page.getByText('Version ' + short, {exact:true}).waitFor();
   await page.waitForFunction(() => !Offline.status().disabled);
   await act(page, 'offline').click();
   await page.getByRole('button', {name:'Download for offline play'}).click();
   const terminal = page.locator('[data-session-offline-status]:visible').filter({hasText:/Ready for offline play|Download incomplete/});
   await terminal.waitFor({timeout: 280000});
   assert.equal(await terminal.textContent(), 'Ready for offline play');
+  await page.getByText('Playing ' + short + ' · Offline ' + short + ' · Latest ' + short, {exact:true}).waitFor();
   await effectsSettled(page);
   log(phone ? 'Offline copy complete, disconnecting WebKit' : 'Offline copy complete, relaunching temporary browser profile');
   if (phone) await context.setOffline(true);
@@ -484,6 +564,7 @@ async function offline(env) {
   await backup(cold, JSON.stringify(account()));
   await act(cold, 'offline').click();
   await cold.getByText('Ready for offline play',{exact:true}).waitFor();
+  await cold.getByText('Playing ' + short + ' · Offline ' + short, {exact:true}).waitFor();
 }
 
 // A newer write may already have been overwritten when this document handles
@@ -585,6 +666,7 @@ module.exports = [
   {name:'recover-corrupt-device', localOnly:true, run:recover},
   {name:'failed-delete-is-atomic', localOnly:true, deep:true, run:failedDelete},
   {name:'practice-isolation', localOnly:true, deep:true, run:practice},
+  {name:'offline-installed-update', localOnly:true, run:installedUpdate},
   {name:'offline-cold-restart', profiles:['desktop-chromium'], localOnly:true,
     persistent:true, timeout:360000, run:offline},
   {name:'overwritten-storage-event', localOnly:true, deep:true, run:displaced},

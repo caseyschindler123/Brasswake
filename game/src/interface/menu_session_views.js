@@ -20,6 +20,7 @@ const MenuSessionViews = (() => {
     const loadingReason = data.busy ? 'World is loading.' : undefined;
     return {
       title: 'Brasswake',
+      subtitle: data.versionBadge,
       activeWorld: data.worldId,
       sectionCounts: data.sectionCounts,
       actionLayout: 'list',
@@ -68,6 +69,7 @@ const MenuSessionViews = (() => {
     }));
     return {
       summary: data.context,
+      subtitle: data.versionBadge,
       form: form(fields, { layout: 'settings', saveStatus: data.saveStatus, groups: [
         { id: 'sound', label: data.soundWarning ? 'Sound · ' + data.soundWarning : 'Sound' }, { id: 'environment', label: 'Environment' }, { id: 'visibility', label: 'Character visibility' }
       ] }),
@@ -136,15 +138,16 @@ const MenuSessionViews = (() => {
       case 'settings': return settings(data);
       case 'settings.offline':
         return {
-          note: data.note, form: form([], { offline: { title:data.title, bytes:data.bytes, total:data.total, busy:data.busy } }), actions: [
-            ...(data.show ? [action('download', data.label, undefined, !data.disabled,
+          summary: data.versions, note: data.note, form: form([], { offline: { title:data.title, bytes:data.bytes, total:data.total, busy:data.busy } }), actions: [
+            ...(data.refreshOnline && !data.disabled ? [action('download', 'Save and refresh', 'refresh')] : []),
+            ...(data.show ? [action('download', data.label, data.reopen ? 'open' : undefined, !data.disabled,
               data.disabled ? data.note : undefined)] : []),
             action('offlineHelp', 'How it works')
           ]
         };
       case 'settings.offline.help':
         return {
-          summary: 'Download the game while connected. Wait for “Ready for offline play” before leaving Wi-Fi.',
+          summary: 'Download the game while connected. Wait for “Ready for offline play” before leaving Wi-Fi. Small updates download automatically. Large updates and limited connections need your tap. Updates open the next time you start the game.',
           note: 'On iPhone, use Safari’s Share menu to add the game to your Home Screen. Open that icon and download the offline copy there. Test reopening it in airplane mode with Wi-Fi off before leaving.'
         };
       case 'settings.saves':
