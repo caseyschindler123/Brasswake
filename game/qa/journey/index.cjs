@@ -302,6 +302,7 @@ module.exports = [
   require('./coast-sound.cjs'),
   require('./corpse-bag.cjs'),
   require('./carry.cjs'),
+  require('./stable.cjs'),
   require('./almanac.cjs'),
   require('./workday.cjs'),
   require('./wall-run.cjs'),

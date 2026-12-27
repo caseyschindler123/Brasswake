@@ -22,7 +22,20 @@ On foot, armor scales running travel once. Cloth and robes retain full pace, lea
 
 ### Riding horses
 
-Every town has a staffed stable. The stable offers a bay and ten named breeds for 650 gold. A character owns one horse. Breed, ownership and mounted state save with that character and stay isolated across slots/worlds. Hero offers Mount horse / Dismount; mounting requires outdoors and no active pursuit, battle or skill query. A walking horse travels at ordinary running speed. A galloping horse covers 1.7 times that distance, with hoof contacts driven by ground travel. Existing swept collision still prevents crossing walls/corners. Entering a building, dungeon, dojo, upper room, ship or combat dismounts immediately, including synchronous saves. Mounting reveals concealment; hiding requires dismounting. No permanent horse loss, feeding or upkeep charges. The customized rider sits on a directional painted horse with distance-based hoof motion.
+**Planned for the town trade release.** Ask any Stablekeeper where the current visiting horse is for sale. The report lists its town, price, road speed and time remaining. The two outside stalls hold the local breed. A visitor occupies the middle stall at just one public stable. Blackwake sells only a Bay and never hosts a visitor.
+
+| Grade | Gold | Road gallop relative to running |
+| --- | ---: | ---: |
+| Local horse or Bay | 650 | 1.70× |
+| Prize local with [gold trim and wine saddle cloth](../character-assets/mount.md) | 15,000 | 1.85× |
+| Redbank Spotted Horse | 45,000 | 2.00× |
+| Lantern Courser | 90,000 | 2.10× |
+
+[Mounts](../../src/mounts.js) counts 48-hour visits from 28 December 2026 at 00:00 UTC using the device clock. The eight towns take turns in Circle order. The first cycle offers Prize, Prize, Redbank, Prize, Prize, Lantern, Prize and Redbank. Move each grade forward one town each 16-day cycle. Sleeping in the game has no effect. A changed offer needs a new confirmation. Purchases apply only to the current character and never exhaust another character’s stock.
+
+Confirm a horse to buy it. Your first horse becomes active. Further purchases stay boarded until you choose **Make active** at any accessible stable. Boarding and switching are free. A character can own each breed and grade once. `S.horse.collection` stores these pairs. The selected breed, grade, ownership and mounted flag stay on `S.horse`. Existing owners keep the horse and riding state where legal. A horse with no breed becomes a Bay. Existing Redbank and Lantern owners receive the new speed without paying again. Preserve unknown saved records for recovery and exclude them from the list of rideable horses.
+
+Outdoors, use **Character → Statistics → Mount horse** or **Dismount**. A walk matches running speed. A gallop uses the table on roads, paving and bridge tiles and runs at 1.70× elsewhere. Mounted gait and hoof contacts follow actual distance. Keep load limits, existing collision checks, crossing rules and movement restrictions. Entering a building, dungeon, dojo, upper room, ship or combat dismounts the rider. Pursuit and skill questions prevent mounting. Mounting reveals concealment and hiding requires dismounting. A farm rider uses the animal’s speed alone.
 
 ## Water and boats
 
@@ -66,5 +79,7 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 - **Cartography state:** `S.cartography.v=1` owns compact four-tile exploration groups, eight boolean map entitlements and one stable-id waypoint. Active masks decode once; walking batches a device save within 1.5 seconds. Snapshots encode before export/cloud/slot saves; legacy saves seed known town anchors and recorded discoveries, without granting purchased maps. Unknown terrain is opaque black on map and minimap; surveyed pixels are muted. Preview and current maps have independent cached canvases. Public destination IDs resolve against the live registry, never caller-supplied coordinates. `CartographyScreen` checks live shop/house sessions, active character/account, purse and location on each action. `A.atlas={owned:true,homeId}` is a shared installed furnishing; the using character still needs all eight maps.
 
 ## Decision log
+
+- 2026-12-27 · Planned. Reuse the registered Stablekeeper catalogue and Offer review for local purchases, rotating visitors and free selection. Keep each collection with its character and apply the grade bonus only to a road gallop.
 
 - 2026-12-27. Connect movement speeds to the load and armor rules. Separate the stride clock from individual sheet lengths. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

@@ -1153,7 +1153,8 @@
         const gate=venuePiece('venue_stall_gate')?.c,back=venuePiece('venue_stall_back')?.c;
         const y=sy+.86;
         add(b.x+b.y+sx+sy+.12,g=>face(g,pr,back,[sx,sy-.55],[sx+2,sy-.55],z,z+1.58));
-        const horse=i===1?null:MountView.standing(i===0?1:3,{breed:Mounts.regionalBreed(1),saddled:true});
+        const display=Mounts.stall(1,i);
+        const horse=display && MountView.standing(i===0?1:3,{breed:display.breed,saddled:true,prize:display.grade==='prize'});
         if(horse)add(b.x+b.y+sx+sy+1.38,g=>{
           const a=pr(sx+1,sy+.38,z),scale=Math.abs(a[1]-pr(sx+1,sy+.38,z+1.66)[1])/(horse.originY*.71);
           g.drawImage(horse,a[0]-horse.originX*scale,a[1]-horse.originY*scale,horse.width*scale,horse.height*scale);

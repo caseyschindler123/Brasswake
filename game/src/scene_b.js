@@ -5911,7 +5911,7 @@
         const animal=host.farmMount?.();
         const farmKey=animal&&Object.entries(Farm.animals).find(([,v])=>v.sprite===animal.sprite)?.[0];
         const breed=({hart:'marsh-hart',ram:'hill-ram',elk:'snow-elk',glasshorn:'glasshorn'})[farmKey]||host.mountedBreed?.()||'highwatch-black';
-        actorImage=CharacterField.riding(CharacterIdentity.resolve(host.app()),breed,pictureFacing,moving,P.run&&!P.waterRide,P.wd||0,P.mountCycle)||baseImage;
+        actorImage=CharacterField.riding(CharacterIdentity.resolve(host.app()),breed,pictureFacing,moving,P.run&&!P.waterRide,P.wd||0,P.mountCycle,host.mountedPrize?.())||baseImage;
       }else if(me&&P.swim){
         actorImage=CharacterField.swim(host.app(),pictureFacing,P.swimClock||0)||(baseImage&&shipWaterFrame(baseImage));
       }else if(me&&baseImage&&map.ship?.phase==='rescue'&&map.ship.time<3.7){
@@ -8114,6 +8114,8 @@
     householdContext,householdCheck,householdReach,householdUpdate,householdSurfaces,
     householdPreview:piece=>{householdPreviewPiece=piece;},
     inInterior: () => !!(P?.venueFloor||P?.venueSteps||estateInteriorState()), outdoors:()=>!!(P&&map===world&&!world.blds.some(b=>b.enter&&buildingContainsPlayer(b))), venues: () => world && world.venues ? Array.from(world.venues.values()) : [],
+    // The same road, paving and bridge tiles used for public route signs.
+    onRidingRoad: () => !!(P && map===world && [2,3,6].includes(world.t[Math.round(P.fy)*world.w+Math.round(P.fx)])),
     traveling: () => !!(P && (P.moving||P.path.length)),
     townEntranceAudit: () => world ? townEntrances(world) : [],
     townCatalogAudit: () => ({

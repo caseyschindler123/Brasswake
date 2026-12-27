@@ -197,3 +197,166 @@ test('shore and boat fishing enforce cast distance, clear water and live stance'
   assert.equal(auger({},()=>lake,()=>true),false);
   assert.equal(auger({},(_,x)=>x===3?{...lake,ice:'open'}:lake),false);
 });
+
+const Horses = require('../../src/mounts');
+const epoch = Date.UTC(2026,11,28), twoDays = 48*60*60*1000;
+
+test('the horse market covers all eight towns once per cycle and rotates the rarest mount', () => {
+  const lanterns = new Set();
+  const sequence = ['prize','prize','redbank','prize','prize','lantern','prize','redbank'];
+  for (let cycle=0;cycle<8;cycle++) {
+    for (let i=0;i<8;i++) {
+      const now = epoch + (cycle*8+i)*twoDays, offer = Horses.market(now);
+      assert.equal(offer.region,i+1);
+      assert.equal(offer.grade,sequence[(i+8-cycle)%8]);
+      assert.equal(offer.endsAt,now+twoDays);
+      assert.deepEqual(Horses.market(offer.endsAt-1),offer);
+      assert.notEqual(Horses.market(offer.endsAt).region,i+1);
+      if (offer.grade==='lantern') lanterns.add(offer.region);
+      for(let r=0;r<=8;r++) {
+        const stock=Horses.stock(r,now);
+        assert.equal(stock.length, r===offer.region ? 2 : 1);
+        assert.equal(stock[0].breed,r ? Horses.regionalBreed(r) : 'bay');
+        assert.equal(stock[0].price,650);
+        for(const index of [0,2]) assert.ok(Horses.same(Horses.stall(r,index,now),stock[0]));
+        assert.deepEqual(Horses.stall(r,1,now),stock[1]??null);
+        if(r===offer.region) assert.deepEqual(stock[1],offer);
+      }
+    }
+  }
+  assert.equal(lanterns.size,8);
+  assert.equal(Horses.market(epoch-1).region,8);
+});
+
+test('legacy mounts survive, unknown records stay recoverable, switching is free and purchases are local', () => {
+  const bay=Horses.normalize({owned:true,mounted:true});
+  assert.equal(bay.breed,'bay');
+  assert.equal(bay.mounted,true);
+  const original={owned:true,mounted:true,breed:'redbank-appaloosa'};
+  const old=Horses.normalize(original);
+  assert.equal(old.grade,'redbank');
+  assert.equal(old.mounted,true);
+  const unknown={breed:'future-horse',grade:'gold',mark:7};
+  const recovered=Horses.normalize({owned:true,...unknown});
+  assert.equal(recovered.breed,'bay');
+  assert.deepEqual(recovered.collection[0],{owned:true,...unknown});
+  assert.deepEqual(Horses.normalize(recovered),recovered);
+  for(const breed of Object.keys(Horses.breeds)) {
+    const migrated=Horses.normalize({owned:true,breed,mounted:true});
+    assert.equal(migrated.breed,breed);
+    assert.equal(migrated.mounted,true);
+    assert.deepEqual(migrated.collection,[{breed,grade:migrated.grade}]);
+    assert.deepEqual(Horses.normalize(JSON.parse(JSON.stringify(migrated))),migrated);
+  }
+  const future=Horses.normalize({...original,collection:[unknown]});
+  assert.deepEqual(Horses.normalize(future),future);
+  assert.deepEqual(future.collection.find(h=>h.breed===unknown.breed),unknown);
+  assert.equal(Horses.select(future,unknown).ok,false);
+  const [local,prize]=Horses.stock(1,epoch);
+  const first=Horses.buy(old,15650,1,local,epoch);
+  assert.equal(first.gold,15000);
+  assert.equal(first.state.breed,old.breed);
+  const paid=Horses.buy(first.state,first.gold,1,prize,epoch);
+  assert.equal(paid.gold,0);
+  assert.equal(paid.state.collection.length,3);
+  assert.equal(Horses.buy(paid.state,90000,1,prize,epoch).reason,'owned');
+  assert.equal(Horses.buy(old,14999,1,prize,epoch).reason,'gold');
+  assert.equal(Horses.buy(old,90000,2,prize,epoch).ok,false);
+  assert.equal(Horses.buy(old,90000,1,{...prize,price:1},epoch).ok,false);
+  assert.equal(Horses.buy(old,90000,1,prize,prize.endsAt).ok,false);
+  assert.equal(Horses.buy(old,90000,1,prize,epoch+64*twoDays).ok,false);
+  assert.equal(Horses.select(old,prize).ok,false);
+  const active=Horses.select(paid.state,prize).state;
+  assert.equal(active.grade,'prize');
+  assert.equal(active.breed,local.breed);
+  assert.deepEqual(Horses.normalize(JSON.parse(JSON.stringify(active))),active);
+  assert.equal(Horses.dismount(active).collection.length,3);
+  assert.equal(Horses.select(active,local).state.grade,'regional');
+  assert.equal(Horses.buy(undefined,650,1,local,epoch).state.collection.length,1);
+  assert.equal(old.collection.length,1);
+});
+
+test('galloping bonuses only apply to roads and preserve the existing riding exclusions', () => {
+  for(const [i,price,multiplier] of [[0,15000,1.85],[2,45000,2],[5,90000,2.1]]) {
+    const now=epoch+i*twoDays, offer=Horses.market(now);
+    const bought=Horses.buy(null,price,i+1,offer,now);
+    assert.equal(bought.gold,0);
+    const ctx={outdoors:true,road:true}, mount=Horses.toggle(bought.state,ctx).state;
+    const travel=(context,pace=1)=>Horses.speed(mount,2,4,pace,context);
+    assert.equal(travel(ctx),4*multiplier);
+    assert.equal(travel(ctx,0),4);
+    assert.equal(travel({...ctx,road:false}),4*1.7);
+    for(const block of ['indoors','dungeon','ship','combat']){
+      const location={...ctx,[block]:true};
+      assert.equal(travel(location),2);
+      assert.equal(Horses.enforceContext(mount,location).mounted,false);
+    }
+  }
+  const legacy=Horses.normalize({owned:true,breed:'lantern-palomino',mounted:true});
+  assert.equal(Horses.speed(legacy,2,4,1,{outdoors:true,road:true}),8.4);
+});
+
+test('stable confirmations bind the actor, contact, visit and current ownership', async () => {
+  const buyer={gold:15650}, other={gold:15650};
+  let actor=buyer, now=epoch, entry, next=0;
+  const vendor={kind:'stablekeep',r:1}, scope={actorId:'A',worldId:1,sessionId:'live'};
+  const navigation={current:()=>entry,push:target=>entry={...target,instanceId:++next}};
+  const host=require('../../src/interface/menu_shop_host').create({
+    actor:()=>actor,vendor:()=>vendor,scope:()=>scope,canUse:()=>true,now:()=>now,
+    commit:op=>op(),mounts:Horses,regionName:r=>'Town '+r,navigation:()=>navigation
+  });
+  const shop=require('../../src/interface/menu_shop').create(host);
+  const visit=()=>{
+    host.push(vendor,'services.stable',{contactId:'stall',npcId:'keeper'});
+    return host.context(entry);
+  };
+  const inspect=()=>shop.dispatch('inspect',visit().offers[1].id,entry);
+  const confirm=()=>shop.dispatch('confirm',null,entry);
+  inspect();
+  actor=other;
+  assert.equal((await confirm()).status,'rejected');
+  actor=buyer;
+  inspect();
+  now+=64*twoDays; // Same town, breed, grade and price, different visit
+  assert.equal((await confirm()).status,'rejected');
+  assert.deepEqual(buyer,{gold:15650});
+  inspect();
+  assert.equal((await confirm()).status,'committed');
+  assert.equal((await confirm()).status,'rejected');
+  assert.equal(buyer.gold,650);
+  assert.equal(visit().offers[1].operation,'select');
+  actor=other;
+  assert.equal(visit().offers[1].operation,'buy');
+  assert.deepEqual(other,{gold:15650});
+  vendor.blackwakeService='stable';
+  const blackwake=visit();
+  assert.deepEqual(blackwake.offers.map(o=>o.horse.breed),['bay']);
+  assert.match(blackwake.note,/Town 1 · Prize Brine Coast Cob/);
+});
+
+test('flat-road travel uses physical distance and sweeps blockers even at the fastest gallop', t => {
+  const movement=require(sourcePath('movement')), pace=require('../../src/actor_rig').speed(true);
+  const road={outdoors:true,road:true};
+  const ride=horse=>Horses.speed(Horses.toggle(Horses.buy(null,90000,horse.region??1,
+    horse,horse.endsAt ? horse.endsAt-1 : epoch).state,road).state,1,pace,1,road);
+  const rates=[Horses.stock(1,epoch)[0],...[0,2,5].map(i=>Horses.market(epoch+i*twoDays))].map(ride);
+  const times=rates.map(speed=>{
+    const rider={x:0,y:0,fx:0,fy:0};
+    let steps=0;
+    while(rider.fx<1000 && steps<15000){
+      movement.advanceOnFoot(rider,1,0,speed/60,()=>false);
+      steps++;
+    }
+    assert.equal(rider.x,1000);
+    return Math.round(steps/60);
+  });
+  assert.deepEqual(times,[189,173,160,153]);
+  t.diagnostic('1000 flat road tiles at 60 Hz, seconds '+times.join(', '));
+  for(const dy of [0,1]){
+    const rider={x:0,y:0,fx:0,fy:0};
+    movement.advanceOnFoot(rider,1,dy,rates.at(-1),(x,y)=>x===1||y===1);
+    assert.ok(rider.fx<=.5-movement.radius && rider.fy<=.5-movement.radius);
+    assert.equal(rider.x,0);
+    assert.equal(rider.y,0);
+  }
+});
