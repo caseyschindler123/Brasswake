@@ -25,6 +25,8 @@ async function run(ctx){
   if(profile.startsWith('phone')){
     await page.setViewportSize({width:844,height:390});
     await checkpoint(ctx,'wide-pack');
+    const relic=await bag.locator('[data-gear-slot="relic"]').boundingBox();
+    assert.ok(relic.y+relic.height<=390,'Visible accessory controls');
   }
   await use(bag.locator('[data-menu-action="bag.inspect"][data-menu-target*="hides"]'));
   await use(page.locator('[data-menu-action="bag.drop"]:visible'));
@@ -38,9 +40,19 @@ async function run(ctx){
   await play();
   assert.deepEqual(await status(),[22,20,1]);
   await checkpoint(ctx,'ground-after-load');
-  await use(button('Bag'));
-  await use(bag.locator('.menu-ui-capacity'));
-  await use(page.getByRole('button',{name:/Pick up nearby/}));
+  if(profile==='phone-chromium'){
+    await use(button('Bag'));
+    await use(bag.locator('.menu-ui-capacity'));
+    await use(page.getByRole('button',{name:/Pick up nearby/}));
+  }else{
+    const {x,y}=await page.evaluate(()=>{
+      const stage=document.getElementById('stage').getBoundingClientRect();
+      const [target]=Scene.debug().groundTargets;
+      return {x:target.x+stage.left,y:target.y+stage.top};
+    });
+    if(profile==='phone-webkit')await page.touchscreen.tap(x,y);
+    else await page.mouse.click(x,y);
+  }
   const pile=page.locator('[data-satchel]:visible [data-menu-action="loot.take"]');
   await use(pile);
   await checkpoint(ctx,'dropped-stack');

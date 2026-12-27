@@ -4543,7 +4543,8 @@
     groundTargets=[];
     for(const pile of host.groundPiles?.()||[]){
       if(!Number.isFinite(pile.x)||!Number.isFinite(pile.y)||Math.hypot(P.fx-pile.x,P.fy-pile.y)>12)continue;
-      const [gx,gy]=sceneGroundPoint(pile.x+.5,pile.y+.5,tallyPlayerElevation());
+      const level=map===world&&!P.venueFloor?regionalElevation(map,pile.x,pile.y):tallyPlayerElevation();
+      const [gx,gy]=sceneGroundPoint(pile.x+.5,pile.y+.5,level);
       const x=gx*z,y=gy*z+5*dpr;
       if(x<0||y<0||x>ov.width||y>ov.height)continue;
       const reachable=groundReach(pile);
@@ -8075,6 +8076,7 @@
     watchActors:()=>world&&map===world?Array.from(world.townWatch?.values()||[]):[],
     surveyedSpot(id){const at=world?.spots[id];return !!(at&&world.seen[at[1]*world.w+at[0]]);}, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
     pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({
+      groundTargets:groundTargets.map(({x,y})=>({x,y})),
       ...(new URLSearchParams(location.search).has('visual_test')&&{environmentFixture:fixture=>{environmentFixture=fixture;clearEnvironment();},
         environmentLight:phase=>{if(phase===null||phase>=0&&phase<1)environmentPhaseOverride=phase;return {phase:environmentPhaseOverride??environmentCalendar?.fraction??clock,ambient:environmentAmbient,particles:parts.length,night:environmentLight.night,interior:environmentInterior,settings:SeasonalEnvironment.settings(),snow:environmentSnowAt(curReg),season:environmentCalendar?.season};}}),
       ...(new URLSearchParams(location.search).has('visual_test')&&{kellConditions:conditions=>{
