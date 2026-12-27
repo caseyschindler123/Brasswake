@@ -77,7 +77,6 @@ const MenuBank = (() => {
         const [from, to] = deposit ? [actor.inv, bank.items] : [bank.items, actor.inv];
         const position = from.findIndex(item => item.id === row.item.id);
         if (position < 0 || to.some(item => item.id === row.item.id)) return invalid('Equipment custody changed.');
-        if (!deposit && to.length >= max) return invalid('Your bag is full.');
         to.push(from.splice(position, 1)[0]);
         items++;
       } else if (deposit) {

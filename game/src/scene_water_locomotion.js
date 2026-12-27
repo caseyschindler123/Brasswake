@@ -143,7 +143,8 @@
       if (P.swim && !wasSwimming) host.swimEntered?.();
       wasSwimming = P.swim;
 
-      const speed = P.swim ? 1.5 * (host.swimArmorScale?.() ?? 1) : mode === 'ride-water' ? WALK * .5 : ordinary;
+      const speed = P.swim ? 1.5 * (host.swimArmorScale?.() ?? 1) * (host.carryScale?.() ?? 1) :
+        mode === 'ride-water' ? WALK * .5 * (host.carryScale?.() ?? 1) : ordinary;
       const flow = P.swim ? WaterLocomotion.current(map, P.fx, P.fy, swimFlow) : null;
       const [vx,vy] = flow && target ? WaterLocomotion.steer(dx,dy,speed,flow,true) : [
         (intent ? dx / intent * speed : 0) + (flow?.x ?? 0),

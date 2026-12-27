@@ -25,6 +25,11 @@ const ItemMass = (() => {
       'copper-lamp':1100, bookstand:6400, 'weather-chart':830, 'seal-desk':34000,
     },
     fishingRod: {'starter-rod':520},
+    tools: {
+      'starter-pole':520, 'ash-pole':630, 'hickory-pole':750, 'ironwood-pole':890,
+      'shelf-pole':1050, 'storm-pole':1170, 'bluewater-pole':1400,
+      'farm-hoe':1100, 'taming-crook':720, 'brewing-mortar':1200, 'trade-hammer':950,
+    },
     coinage: {gold:8},
     fishingFinds: {
       'old-boot':590, weed:120, 'waterlogged-hat':260, 'snapped-oar':1100,
@@ -129,6 +134,7 @@ const ItemMass = (() => {
   function gearGrams(item) {
     if (!item || typeof item !== 'object' || (item.name != null && typeof item.name !== 'string') ||
         (item.equipment?.material != null && typeof item.equipment.material !== 'string')) return null;
+    if (item.fieldTool) return get(stores.tools, item.id);
     if (item.slot === 'advancement') {
       const {kind,tier} = item.advancement || {};
       return positive(tier) && awards.price(kind,tier) ? get(advancement,kind) : null;
@@ -205,6 +211,7 @@ const ItemMass = (() => {
     switch (store) {
       case 'inv': return grams(gearGrams(value));
       case 'farmGoods': return specimenMass(key);
+      case 'supplies':
       case 'rigs': return grams(tackleGrams(key));
       case 'scr':
       case 'deeds':

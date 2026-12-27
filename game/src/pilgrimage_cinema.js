@@ -52,7 +52,7 @@ const PilgrimageCinema=(()=>{
     const hit=Math.max(0,t-1040),burst=t-impact;
     return {t,actors:[hero,teacher,master],set:'hall',id:'M-06',
       target:[227,184],tilt:.13*Math.sin(hit/82)*Math.exp(-hit/285),
-      grey:ramp(2000,3960)*(1-ramp(15400,19200)),
+      grey:ramp(2000,3960)*(1-ramp(14000,14800)),
       sql:ramp(4000,11400),power:ramp(3250,6200)*(1-ramp(13200,13600)),
       release:ramp(13150,impact),burst,dummy:burst>=0?'wreck':'whole',
       camera:ramp(2000,6640)*(1-ramp(7500,9000)),
@@ -133,17 +133,63 @@ const PilgrimageCinema=(()=>{
     g.arc(x,y,r,start,start+sweep);g.stroke();
   }
 
+  // Wrap on spaces in the authored statement. Its hanging lines keep
+  // their indentation, even when the portrait frame has to wrap a clause.
+  function sqlLines(query,columns){
+    const rows=[];
+    for(const source of query.split('\n')){
+      let rest=source;
+      const indent=' '.repeat(source.search(/\S/)+2);
+      while(rest.length>columns){
+        const cut=rest.lastIndexOf(' ',columns);
+        if(cut<=indent.length)break;
+        rows.push(rest.slice(0,cut));
+        rest=indent+rest.slice(cut+1);
+      }
+      rows.push(rest);
+    }
+    return rows;
+  }
+
+  // The same lines appear in the optional reference. Only light and
+  // particles move with the hand. Keep letters level during the zoom.
+  function script(g,f,query,w,h){
+    if(!f.sql||f.t>=13450)return;
+    const narrow=w<550&&h>=300;
+    const width=Math.min(820,w-(narrow?24:Math.min(148,w*.23)));
+    const size=Math.min(21,Math.max(13,Math.floor(width/34)));
+    const pitch=size*.625,leading=Math.ceil(size*1.32);
+    const columns=Math.floor((width-22)/pitch);
+    const text=sqlLines(query,columns).join('\n');
+    const visible=Math.min(8,Math.max(2,Math.floor((h*(w>h ? .25 : .30)-12)/leading)));
+    const fill=text.slice(0,Math.ceil(text.length*f.sql));
+    const lines=fill.split('\n').slice(-visible);
+    const x=narrow?(w-width)/2:Math.min((w-width)/2,Math.max(8,w-width-134));
+    const y=narrow?Math.min(115,h*.124):Math.min(72,h*.045);
+    g.save();g.globalAlpha=ease(4000,4550,f.t)*(1-ease(13000,13450,f.t));
+    const veil=g.createLinearGradient(x,y,x+width,y);
+    veil.addColorStop(0,'#0d151cee');veil.addColorStop(.93,'#0d151cc4');veil.addColorStop(1,'#0d151c00');
+    g.fillStyle=veil;g.fillRect(x,y,width,12+visible*leading);
+    g.fillStyle='#edbf69';g.fillRect(x,y,2,12+visible*leading);
+    g.font='bold '+size+'px monospace';g.textBaseline='middle';g.textAlign='left';
+    for(const [i,row] of lines.entries()){
+      for(const token of row.matchAll(/'[^']*'|[A-Za-z_]+|[0-9]+|[^\s]/g)){
+        const part=token[0];
+        g.fillStyle=/^[A-Z]+$/.test(part)?'#ffda84':/^['0-9]/.test(part)?'#9ce8dc':'#fff6e2';
+        g.save();g.translate(x+11+token.index*pitch,y+6+(i+.5)*leading);
+        g.fillText(part,0,0);g.restore();
+      }
+    }
+    g.restore();
+  }
+
   // The script climbs above the casting hand. Keep a clear corridor
   // between the witnesses' faces, the hand and the dummy's painted eye.
-  function inscription(g,f,query,hand,paint,short){
+  function inscription(g,f,hand,paint,short){
     const {line}=paint(g),{t,power}=f;
     const collapse=ease(13000,13450,t);
     const spin=clamp((t-4000)/8000)*8;
-    const text=query.replace(/\s+/g,' ');
-    const count=Math.ceil(f.sql*text.length);
     g.save();g.translate(hand.x,hand.y);g.globalAlpha=power;
-    g.textBaseline='middle';g.textAlign='center';
-    let tail=count;
     for(let i=0;i<(short?2:3);i++){
       const rise=ease(3950+i*1160,4520+i*1160,t);
       if(!rise)break;
@@ -160,21 +206,6 @@ const PilgrimageCinema=(()=>{
         const a=angle+j*span/24;
         strokeArc(g,0,0,radius-10,a,.006,'#ffebaa',j%6?2:5);
         if(j%6===0)glow(g,Math.cos(a)*(radius-10),Math.sin(a)*(radius-10),6,'#fffdeb','#ffc24c84');
-      }
-      // No wrapping at the seam. A line has exactly as many slots as
-      // fit along this arc. The previous letters spill into the next.
-      const pitch=7.85/radius,slots=Math.floor(span/pitch);
-      const end=tail,begin=Math.max(0,end-slots);
-      tail=begin;
-      g.font='bold 11.5px monospace';
-      for(let j=begin;j<end;j++){
-        if(text[j]===' ')continue;
-        const a=angle+(j-begin+.5)*pitch;
-        g.save();g.translate(radius*Math.cos(a),radius*Math.sin(a));
-        g.rotate(a+Math.PI/2);
-        g.globalAlpha=alpha;
-        g.fillStyle=end-j<=4?'#fffde8':i?'#ffcd67':'#ffe999';
-        g.fillText(text[j],0,0);g.restore();
       }
       g.restore();
     }
@@ -232,8 +263,11 @@ const PilgrimageCinema=(()=>{
     g.save();
     const u=clamp(burst/810),radius=6+314*u*(1.7-.7*u);
     g.globalAlpha=(1-u)*(1-u*.7);
-    glow(g,endX,endY,263,'#fffde7','#ffcf68e3');
-    glow(g,endX,endY,110,'#ffffff','#fffceb');
+    // Keep the shock front bright around the edges. Clear the flash
+    // before the painted pieces separate from the struck torso.
+    g.save();g.globalAlpha=1-ease(30,210,burst);
+    glow(g,endX,endY,208,'#fffde7','#ffcf68a6');
+    glow(g,endX,endY,110,'#ffffff','#fffceb');g.restore();
     g.strokeStyle='#fffad5';g.lineWidth=2+9*(1-u);
     g.beginPath();g.ellipse(endX,endY,radius,radius*.89,0,0,tau);g.stroke();
     for(let i=0;i<52;i++){
@@ -249,16 +283,18 @@ const PilgrimageCinema=(()=>{
     g.restore();
   }
 
-  // These fittings fly farther than the practice prop's splinters.
+  // Release the painted fibres, oak and torn bullseye from the impact.
   // Measure height separately from floor depth. Each piece can bounce once.
   function wreckage(g,burst,paint){
-    const {line,oval,wood}=paint(g);
-    for(let i=0;i<54;i++){
-      const a=i*2.39996,heavy=i%8===0;
-      const range=52+(i*19)%119;
+    const {oval,shard}=paint(g);
+    for(let i=0;i<27;i++){
+      const cell=i<6?i:6+i%3,heavy=cell<6;
+      const a=i*2.39996;
+      const range=42+(i*19)%100;
       const height=heavy?63+i%26:68+(17*i)%124;
       const duration=Math.sqrt((height+53)/.00043)+Math.sqrt(height/.00043);
-      const age=burst-3*(i%17);
+      const age=burst-110-3*(i%17);
+      if(age<=0)continue;
       const u=clamp(age/duration);
       const bounce=clamp((age-duration)/260);
       const x=227+Math.cos(a)*range*(u+.13*bounce);
@@ -268,17 +304,8 @@ const PilgrimageCinema=(()=>{
       const y=floor-lift;
       oval(x,floor,heavy?6:3,1.3,'#29161139');
       g.save();g.translate(x,y);g.rotate(a+u*(heavy?3:9)+bounce*.7);
-      if(heavy){
-        wood(-9,-3,18,6);
-        line('#423325',1,-6,-3,-6,3);
-        line('#ffd784',1,-5,-3,-5,3);
-      }else if(i%5===0){
-        strokeArc(g,0,0,7,.6,1.9,'#3f3532',3);
-        strokeArc(g,0,0,6,.6,1.9,'#c4d3db',1.4);
-      }else{
-        line('#8c581c',1.6,-4,0,5,1);
-        line('#ffda72',.9,-3,-.7,7,.3);
-      }
+      g.globalAlpha=ease(0,120,age);
+      shard(cell,heavy?[26,26,22,34,20,17][cell]:10+i%11);
       g.restore();
     }
     // Slow-falling chaff catches the returning window light.
@@ -287,7 +314,8 @@ const PilgrimageCinema=(()=>{
       if(!age||age===1)continue;
       const x=186+Math.cos(i*2.4)*153+9*Math.sin(14*age+i);
       const y=-30+age*245;
-      line('#ffdda8c7',1.3,x,y,x+3*Math.sin(age*20),y+1);
+      g.save();g.translate(x,y);g.rotate(age*9+i);
+      g.globalAlpha=.8*(1-ease(.85,1,age));shard(6+i%3,6+i%5);g.restore();
     }
   }
 
@@ -330,10 +358,10 @@ const PilgrimageCinema=(()=>{
       g.globalCompositeOperation='source-over';g.globalAlpha=f.grey*.19;
       g.fillStyle='#081422';g.fillRect(-220,-190,824,643);g.restore();
     }
-    if(f.power)inscription(g,f,query,hand,paint,short);
+    if(f.power)inscription(g,f,hand,paint,short);
     if(f.t>=13000&&burst<=1180)wave(g,f,hand,paint);
     if(burst>0&&burst<6000){
-      g.save();g.globalAlpha=.5*ease(0,350,burst)*(1-ease(390,5900,burst));
+      g.save();g.globalAlpha=.16*ease(0,350,burst)*(1-ease(390,4400,burst));
       for(let i=0;i<15;i++){
         const u=ease(0,3100+i*90,burst);
         const x=227+Math.cos(i*2.4)*u*(65+5*i);
@@ -348,11 +376,12 @@ const PilgrimageCinema=(()=>{
     edge.addColorStop(0,'#10090000');edge.addColorStop(.52,'#10090000');
     edge.addColorStop(1,'#100900cc');g.fillStyle=edge;g.fillRect(0,0,w,h);
     g.restore();
+    script(g,f,query,w,h);
     return room&&prop;
   }
 
   // The neighbouring dialogue uses the same furniture, exactly at rest.
-  // The stage still owns the dummy and its original fragments.
+  // The stage owns the floor contact of the painted dummy.
   function drawRoom(g,paint,wreck){
     const f=sample(wreck?duration:0);
     g.save();
@@ -361,6 +390,6 @@ const PilgrimageCinema=(()=>{
     g.restore();
   }
 
-  return {draw,drawRoom,sample,duration};
+  return {draw,drawRoom,sample,duration,sqlLines};
 })();
 if(typeof module!=='undefined')module.exports=PilgrimageCinema;

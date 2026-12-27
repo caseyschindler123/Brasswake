@@ -4,7 +4,7 @@ const PilgrimagePerformance=(()=>{
   const ease=x=>clamp(x)**2*(3-2*clamp(x));
   const od='Odalys Brine',hes='Hesper Coyle',tam='Tamsin',sor='Sorrel Ashby',ness='Ness Corrigan',bram='Bram Tull';
   const sites={
-    'M-01':['deck',tam,bram], 'M-02':['sleeve',tam], 'M-03':['deck',tam], 'M-04':['cleat',tam],
+    'M-01':['deck',tam,bram], 'M-02':['deck',tam], 'M-03':['deck',tam], 'M-04':['deck',tam],
     landing:['pier',tam,bram], invitation:['hall',od,hes],
     'M-05':['hall',od,hes], 'M-06':['hall',od,hes], 'M-07':['hall',od,hes],
     'M-08':['gate',sor], 'M-09':['splinter',hes,od], 'M-10':['cart','Pell Rushing'],
@@ -38,7 +38,7 @@ const PilgrimagePerformance=(()=>{
     if(!Object.hasOwn(sites,id)||!beat.cursor||beat.kind==='lesson')return null;
     const [set,...people]=sites[id],n=number(beat);
     // Native rescue, tools and ship dialogue own their existing field view.
-    if(set==='deck'||set==='sleeve'&&n<74||id==='M-04'&&beat.deckExample)return null;
+    if(set==='deck')return null;
     const blast=id==='M-06'&&n===184&&!!impact;
     const cinema=blast&&impact==='cinema';
     if(id==='M-06'&&n>206)people.pop();
@@ -186,17 +186,6 @@ const PilgrimagePerformance=(()=>{
         if(n===1090)walk(master,349,163,0,920);
       }
     }else{
-      if(set==='sleeve'){
-        f.patch=n<80;
-        if(n===74||n===80){sailor.row=13;sailor.p=.48*r(0,800);sailor.face=2;}
-        f.letter=n<80||n>86?0:n===80?r(0,900):n===86?1-r(0,820):1;
-      }
-      if(set==='cleat'){
-        sailor.x=279;sailor.y=187;
-        f.tension=n===118?r(0,300)*(1-r(410,1080)):
-          n<123?0:n===123?r(40,660):1;
-        if(n>=123)walk(sailor,309,184,n===123?150:-1250,n===123?1050:-1);
-      }
       if(set==='pier')walk(player,132,200,n===141?0:-1200,n===141?1160:-1);
       if(set==='cart'&&n>=386)walk(actors[1],222,175,n===386?0:-1300,n===386?1240:-1);
       if(set==='trolley'&&n===741){

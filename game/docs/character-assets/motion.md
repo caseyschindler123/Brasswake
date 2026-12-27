@@ -2,11 +2,11 @@
 
 ## First strike · December 26, 2026
 
-[First strike](../../src/pilgrimage_cinema.js) uses the W34 character frames and their own origins. Check the player's unarmed east jab on row 13. Two light trails start at the hand. They suggest the release without replacing the painted fist. Odalys and Hesper duck on the way down through row 19. Check the fallen player facing east and Odalys kneeling beside them facing southeast. Keep the gold lettering above the cast and the teachers in view during the warning. Check the [scene record](../plans/2026-12-26-first-strike.md) for tested sizes and limits. The source fit, bearing table, paintings and approval revisions are unchanged.
+[First strike](../../src/pilgrimage_cinema.js) uses the W34 character frames and their own origins. Check the player's unarmed east jab on row 13. Two light trails start at the hand. They suggest the release without replacing the painted fist. Odalys and Hesper duck on the way down through row 19. Check the fallen player facing east and Odalys kneeling beside them facing southeast. Keep the level SQL lines above the cast and the teachers in view during the warning. Check the [scene record](../plans/2026-12-26-first-strike.md) for tested sizes and limits. The source fit, bearing table, character paintings and approval revisions are unchanged. The [new practice props](../03_ART_STYLE.md#people) share the existing floor plane. The painted bullseye sits 54 scene units above the base on the 91-unit upright target.
 
 ## Pilgrimage performance · December 26, 2026
 
-Use the existing W34 cast, distance gait, 12 strike slots and painted fall and recovery. The stage uses the same 72-unit source height, per-frame origin and eight bearings as the field. Suppress carried weapons for bare-hand contact without changing the equipped item. Keep Tamsin’s registered shoulder coil. No new painting, skeleton or changed fit. Check contact, retreat, fall and return at both screen sizes. The [performance plan](../plans/2026-12-26-pilgrimage-staging.md) records the portrait study against 1c65a254 and the remaining device checks after 976d4043. The study is a placement review only.
+Use the existing W34 cast, distance gait, 12 strike slots and painted fall and recovery. The stage uses the same 72-unit source height, per-frame origin and eight bearings as the field. Suppress carried weapons for bare-hand contact without changing the equipped item. Keep Tamsin’s registered shoulder coil. Preserve the existing character paintings, skeleton and fit. Check contact, retreat, fall and return at both screen sizes. The [performance plan](../plans/2026-12-26-pilgrimage-staging.md) records the portrait study against 1c65a254 and the remaining device checks after 976d4043. The study is a placement review only.
 
 [Walk, run and one-hand slash · equipped field measurements](measurements/equipped-field-poses.md)
 
@@ -792,5 +792,7 @@ Ambient dojo partners use the shared one-hand thrust and hit poses for an unarme
 ```
 
 ## Decision log
+
+- 2026-12-26. Keep the character fit independent of the practice props. Inspect the hand, the dummy’s target and the two witnesses during the strike.
 
 - 2026-12-26. The [first strike](../plans/2026-12-26-first-strike.md) uses W34 grip and fall frames. Two trails convey the release at play size. This presentation does not certify a new finger pose.

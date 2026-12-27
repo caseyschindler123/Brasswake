@@ -97,6 +97,7 @@ module.exports = async function arrival(ctx) {
   await see('[data-story-scene] #story-conversation-text',/weeks to get here by ship/);
   await scene(page);
   assert.deepEqual(await character(page),created);
+  assert.equal(await story.locator('.pilgrimage-stage').count(),0);
   await checkpoint(ctx,'marigold-resumed');
   log('Named character saved. Entering Tallyport.');
   const skip = story.getByRole('button',{name:'Skip the crossing',exact:true});

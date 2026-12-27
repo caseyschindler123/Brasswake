@@ -34,7 +34,7 @@ test('every personal stack stays reachable in an oversized bag and replaced refe
   assert.equal(Loot.livePage(parts,0),3);
   assert.deepEqual(Loot.readLoot({contextId:1,parts,satchel}).actions,[]);
 });
-test('a stale, expired, foreign or full bag cannot consume another item or equip a pickup',()=>{
+test('recovery rejects stale, expired and foreign claims and allows a 61st item without equipping it',()=>{
   const item={id:'sword',slot:'weapon',was:'weapon'};
   const actor={uid:'unit',inv:[],eq:{}};
   const c={actor,worldId:1,now:100};
@@ -45,10 +45,9 @@ test('a stale, expired, foreign or full bag cannot consume another item or equip
     assert.equal(Inventory.recover({...c,...change},intent).ok,false);
   assert.equal(Inventory.recover(c,{...intent,bodyId:claim.id+1}).ok,false);
   actor.inv=Array.from({length:60},(_,i)=>({id:'full'+i}));
-  assert.equal(Inventory.recover(c,intent).reason,'capacity');
-  actor.inv=[];
+  const first = structuredClone(actor.inv);
   assert.equal(Inventory.recover(c,intent).ok,true);
-  assert.deepEqual(actor.inv,[{id:'sword',slot:'weapon'}]);
+  assert.deepEqual(actor.inv,[...first,{id:'sword',slot:'weapon'}]);
   assert.deepEqual(actor.eq,{});
   assert.equal(Inventory.recover(c,intent).ok,false);
 });

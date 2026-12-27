@@ -196,9 +196,17 @@ const MenuLedger = (() => {
       }
       if (!mastery.available) return { ...(section === 'progress' ? { section } : {}), message: mastery.reason || locked };
       if (section === 'titles') {
+        const title = mastery.title;
+        const titleProgress = title.next
+          ? 'Next: ' + title.next + (title.nextThrough < 0 ? ' with one qualifying answer.' :
+            ' by mastering through ' + circleLabel(title.nextThrough) + '.')
+          : 'Highest household title earned.';
         return {
-          summary: mastery.title.current,
-          details: (mastery.titles ?? []).map(({ name, through }) =>
+          summary: title.current + ' · ' + title.count + '/9 mastered. ' + titleProgress,
+          details: 'Tries shows how many first answers counted for your household. Guided lessons do not count.\n' +
+            'Recent shows how often you were right in your last 20 tries. Streak counts correct answers in a row. 20+ means at least 20.\n' +
+            'Auto shows how much power you get without writing SQL. Tap a Circle to see how to improve.\n\n' +
+            (mastery.titles ?? []).map(({ name, through }) =>
             name + ' · ' + (through < -1 ? 'Starting title' :
               through < 0 ? 'First qualifying attempt' : 'Master through ' + circleLabel(through))).join('\n')
         };
@@ -232,7 +240,6 @@ const MenuLedger = (() => {
           workspace: workspace('mastery', entry)
         };
       }
-      const title = mastery.title;
       const next = focusCircle(mastery);
       const concept = nextConcept(next);
       const skills = readRoute({ ...entry, pageId: 'ledger.progress.skills', params: {} });
@@ -240,25 +247,24 @@ const MenuLedger = (() => {
         ...(concept ? [practice(concept, mastery.practiceReason ?? concept.reason, 'primary', true)] : []),
         ...(skills ? [action('ledger.skills', 'Character SQL skills')] : [])
       ];
-      const titleProgress = title.next
-        ? 'Next: ' + title.next + (title.nextThrough < 0 ? ' with one qualifying answer.' :
-          ' by mastering through ' + circleLabel(title.nextThrough) + '.')
-        : 'Highest household title earned.';
       return {
-        section: 'progress', listKind: 'progress', itemLabel: 'Circle', countLabel: 'Automatic',
-        subtitle: 'SQL mastery · ' + title.current + ' · ' + title.count + '/9 mastered',
-        summary: titleProgress+(!title.count && !mastery.circles[0]?.started?' Guided lessons teach SQL. Independent answers count toward mastery.':''),
+        section: 'progress', listKind: 'progress',
+        masteryHeaders: ['Circle', 'Tries', 'Recent', 'Streak', 'Auto'],
         rows: mastery.circles.map(record => {
           const status = record.mastered ? 'Mastered' : record.started ? 'In progress' : 'Unattempted';
+          const accuracy = record.recentAttempts ? Math.round(record.accuracy) + '%' : '—';
+          const streak = record.recentStreak + (record.streakCapped ? '+' : '');
+          const power = record.mastered ? '100%' : record.started ? record.automaticPercent + '%' : 'New';
           return {
             id: 'circle-' + record.circle,
             label: (record.circle === 0 ? 'Intro' : numerals[record.circle]) + ' · ' + record.topic,
-            accessibleLabel: circleLabel(record.circle) + ' · ' + record.topic + ' · ' + rate(record) + ' · ' + status,
-            count: record.mastered ? 'Mastered' : record.started ? record.automaticPercent + '%' : 'New',
+            accessibleLabel: [circleLabel(record.circle), record.topic, record.attempts + ' tries',
+              record.started ? accuracy + ' recent accuracy' : '', 'Streak ' + streak, rate(record), status].filter(Boolean).join(' · '),
+            masteryCells: [String(record.attempts), accuracy, streak, power],
             actionId: 'ledger.circle'
           };
         }),
-        actions: mastery.titles?.length ? [action('ledger.titles', 'Household titles')] : [],
+        actions: mastery.titles?.length ? [{id:'ledger.titles', label:'?', accessibleLabel:'SQL mastery and household titles', passageControl:true}] : [],
         actionLayout: 'list',
         dock: dockActions.length ? { summary: concept?.title, actions: dockActions } : undefined
       };
@@ -373,7 +379,7 @@ const MenuLedger = (() => {
         exitPolicy: { close: 'guarded', guard: (entry, context) => host.guardWorkspace(entry, context) }
       },
       {
-        ...base, id: 'ledger.titles', title: 'Household SQL titles', entryPoints: ['ledger.titles'],
+        ...base, id: 'ledger.titles', title: 'SQL mastery', entryPoints: ['ledger.titles'],
         sections: [], actions: [], inputMode: 'menu', slots: ['details']
       },
       {

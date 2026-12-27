@@ -95,7 +95,13 @@ async function run(ctx,continuous=false){
     assert.equal(await stage.count(),0);
     assert.equal(await dialog.locator('[data-dialogue-you]').innerText(),'What happened?');
     assert.equal(await dialog.getByRole('button',{name:'What happened?',exact:true}).count(),0);
-    await use(dialog.getByRole('button',{name:'Next passage',exact:true}));
+    await use(dialog.locator('summary'));
+    const resume=dialog.getByRole('button',{name:'Continue conversation',exact:true});
+    assert.ok(await resume.evaluate(el=>el.getBoundingClientRect().height>=44));
+    assert.equal(await dialog.locator('details[open] pre').count(),1);
+    assert.ok(await dialog.locator('details[open] pre').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await capture('review-query');
+    await use(resume);
     assert.match(await dialog.innerText(),/Did you hit your head/);
     assert.equal(await dialog.locator('[data-dialogue-you]').textContent(),'I don’t think so.\nDid I do that to the dummy?');
     await use(dialog.getByRole('button',{name:'Return later'}));

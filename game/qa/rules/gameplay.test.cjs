@@ -294,3 +294,56 @@ test('practice rotates offers even without submissions and respects the selected
     assert.notEqual(a.sql,b.sql,c.id);
   }
 });
+
+test('The mastery grid reports only qualifying results and retains help and Circle routes', () => {
+  const ledger = require('../../src/menu_ledger');
+  const mastery = require('../../src/sql_mastery');
+  const world = {sqlMastery:{circles:[,{attempts:25,recent:Array(20).fill(1),masteredAt:null,samples:[]}]}};
+  const row = () => ({...mastery.summary(world,1), topic:'Sort and shape', concepts:[]});
+  const model = {available:true, title:{current:'Novice',count:0,prefix:-1}, titles:[{name:'Novice',through:-1}]};
+  const surface = ledger.create({available:()=>true,readMastery:()=>({...model,circles:[row()]}),route:r=>r});
+  const page = {pageId:'ledger.progress'};
+  const grid = surface.view(page);
+  assert.equal(grid.summary,undefined);
+  assert.equal(grid.actions[0].label,'?');
+  assert.deepEqual(grid.rows[0].masteryCells,['25','100%','20+',row().automaticPercent+'%']);
+  world.sqlMastery.circles[1].recent[16]=0;
+  assert.deepEqual(surface.view(page).rows[0].masteryCells.slice(0,3),['25','95%','3']);
+  assert.equal(surface.dispatch('ledger.circle','circle-1',page).params.circle,1);
+  const help=surface.dispatch('ledger.titles',null,page);
+  assert.match(surface.view(help).details,/Streak/);
+});
+
+test('Road book seal keeps the first owner’s page and earned notes reachable', () => {
+  const journal = require('../../src/menu_journal');
+  const entries=[{id:'field-front',label:'Unusual Findings',note:'Owner',details:'Keeper'}];
+  const surface=journal.create({available:()=>true,readJournal:()=>entries,route:r=>r});
+  const page={pageId:'journal',section:'story'};
+  assert.equal(surface.view(page).details,undefined);
+  assert.equal(surface.view(page).rows[0].note,undefined);
+  const read=id=>surface.view(surface.dispatch('journal.inspect',id,page));
+  assert.equal(read('field-front').details,'Keeper');
+  entries.push({id:'road-A',label:'Landing',note:'Day 2',details:'Landed'});
+  assert.equal(read('road-A').details,'Landed');
+  assert.equal(surface.view(page).rows[1].note,'Day 2');
+});
+
+test('The Training Hall exterior, both pupils door leaves and east exit respect continuous foot depth', () => {
+  const floor=require('../../src/measured_floor');
+  const hall=require('../../src/tallyport_plan').buildings.find(b=>b.id===3);
+  const points=floor.outline(hall,hall.levels.find(level=>level.name==='Ground'));
+  const edges=points.map((a,i)=>({a,b:points[(i+1)%points.length]}));
+  const origin=hall.x+hall.y;
+  for(const [x,y,midpoint] of [[5.84,7.16,13.2],[6.42,7.03,14.055],[13.03,4.22,17.555]]){
+    const feet={x:hall.x+x,y:hall.y+y};
+    const sort=floor.facadeOrder(hall,edges,feet);
+    const depth=feet.x+feet.y;
+    const offset=x-y;
+    const keys=[-.055,-.04,0,.002].map(delta=>sort(origin+midpoint+delta,offset-.5,offset+.5));
+    assert.ok(keys.every(k=>k<depth));
+    assert.ok(keys.every((k,i)=>!i||keys[i-1]<k),'Window, shell, leaf and trim keep their order');
+    assert.equal(sort(origin+midpoint,offset+4,offset+5),origin+midpoint);
+  }
+  const behind=floor.facadeOrder(hall,edges,{x:hall.x+6.5,y:hall.y+6.6});
+  assert.equal(behind(origin+14,-1,1),origin+14);
+});

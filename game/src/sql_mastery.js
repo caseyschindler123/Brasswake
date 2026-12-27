@@ -97,6 +97,9 @@ const SqlMastery = (() => {
     const automaticPercent = 100 - requiredPercent;
     return {
       circle, attempts, recentAttempts, recentCorrect, row: base.row, column: base.column,
+      // The bounded history can prove a run of at least WINDOW, never an exact longer run.
+      recentStreak: recentAttempts - 1 - record.recent.lastIndexOf(0),
+      streakCapped: attempts > WINDOW && !record.recent.includes(0),
       accuracy: recentAttempts ? recentCorrect * 100 / recentAttempts : null,
       started: attempts !== 0, mastered, masteredAt: record.masteredAt, conceptGate,
       conceptCount: concepts.length, readyCount: concepts.length - missing.length, missing, beginner,

@@ -641,11 +641,13 @@
     }
   }
 
-  function regionalDoor(b,bay,project,z,top,list,hits,inside,shape){
+  function regionalDoor(b,bay,project,z,top,list,hits,inside,shape,order=key=>key){
     const {a,b:e,normal,length,door}=bay, trim=bay.surveyed?.065:.16;
     const lo=regionalMix(a,e,trim),hi=regionalMix(a,e,1-trim);
     const p=(v,height)=>project(b.x+v[0],b.y+v[1],height);
-    const key=b.x+b.y+lo[0]+lo[1]+(hi[0]+hi[1]-lo[0]-lo[1])*.5+.018;
+    const depth=b.x+b.y+lo[0]+lo[1]+(hi[0]+hi[1]-lo[0]-lo[1])*.5+.018;
+    const orderDoor=delta=>order(depth+delta,a[0]-a[1],e[0]-e[1]);
+    const key=orderDoor(0);
     const head=Math.min(top-.20,z+2.05)-.11;
     const polygon=[p(lo,head),p(hi,head),p(hi,z),p(lo,z)];
     const t=b.doorMotion?.[b.plan.doors.indexOf(door)]?.amount||0;
@@ -667,12 +669,12 @@
     };
     const hit={polygon,index:b.plan.doors.indexOf(door),planId:b.plan.id};
     hits.push(hit);
-    regionalAdd(list,b,key+.003,g=>TallyportArchitecture.thresholdFrame(g,(x,y,h)=>local(x,y,z+h),lo,hi,head-z,normal,tallyView.focus,key,b.r),
+    regionalAdd(list,b,orderDoor(.003),g=>TallyportArchitecture.thresholdFrame(g,(x,y,h)=>local(x,y,z+h),lo,hi,head-z,normal,tallyView.focus,key,b.r),
       [...points,...polygon]);
     if(t>.08&&!inside){
       const view=townWindowDraw(b,'door'+hit.index,local,{a:lo,e:hi,sill:z,head},
         ()=>regionalRoomLayers(b,shape,local,z));
-      regionalAdd(list,b,key-.014,view.paint,view.polygon);
+      regionalAdd(list,b,orderDoor(-.014),view.paint,view.polygon);
     }
     regionalAdd(list,b,key,paint,[...points,...polygon],true,null,polygon,inside);
   }
@@ -963,6 +965,7 @@
     const shape=regionalShape(room),base=b.regionalRise||0,z=base+tallyElevation(level),height=regionalHeight(b);
     const pr=(x,y,h=0)=>tallyView.project(b.x+x,b.y+y,h);
     const min=b.x+b.y-.30;
+    const order=MeasuredFloor.facadeOrder(b,shape.bays,inside?null:{x:P.fx+.5,y:P.fy+.5});
     const points=(shape.points||[[0,0],[b.w,0],[b.w,b.h],[0,b.h]]);
     const venue=b.plan&&world.venues?.get(b.plan.id);
     const upper=!!(venue?.floor>0)||!!b.storeyLift;
@@ -1004,7 +1007,8 @@
     for(const [index,bay] of shape.bays.entries()){
       if(!inside&&!bay.front&&!bay.door&&!bay.passage)continue;
       const {a,b:e}=bay, mid=regionalMix(a,e,.5);
-      const key=b.x+b.y+mid[0]+mid[1];
+      const orderBay=delta=>order(b.x+b.y+mid[0]+mid[1]+delta,a[0]-a[1],e[0]-e[1]);
+      const key=orderBay(0);
       const front=bay.front;
       const wallZ=inside?top:base+height;
       const wallBounds=[a,e].flatMap(p=>[0,.55].flatMap(d=>{
@@ -1017,7 +1021,7 @@
         if(window.mode==='closed')townWindowClosed(b,index,pr,window);
         else{
           const view=townWindowDraw(b,index,pr,window,()=>regionalRoomLayers(b,shape,pr,z));
-          regionalAdd(list,b,key-.006,view.paint,view.polygon);
+          regionalAdd(list,b,orderBay(-.006),view.paint,view.polygon);
         }
       }
       const upperWindow=upperRoom&&!setback&&!bay.door?regionalUpperWindow(list,b,bay,index,pr,
@@ -1038,7 +1042,7 @@
           councilBanner(g,pr,a,e,bay.normal,z,wallZ);
         if(!inside&&upper&&!setback)regionalBay(g,pr,b,bay,base+height,top,index,{upper:true,window:upperWindow});
       },wallBounds,front||!!passage,'wall:'+index+':'+(level?.floor||0)+':'+inside+':'+wallZ+':'+(window?.mode||0)+':'+(upperWindow?.mode||0),passage,inside);
-      if(bay.door&&!level)regionalDoor(b,bay,tallyView.project,z,wallZ,list,doors,inside,shape);
+      if(bay.door&&!level)regionalDoor(b,bay,tallyView.project,z,wallZ,list,doors,inside,shape,order);
     }
     if(b.home&&!b.home.blueprint){
       // Older deeds use the doorstep action to enter a separate room. Mark that
