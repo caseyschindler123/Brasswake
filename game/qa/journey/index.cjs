@@ -93,6 +93,7 @@ module.exports = [
   require('./dialogue.cjs'),
   require('./coast-sound.cjs'),
   require('./corpse-bag.cjs'),
+  require('./carry.cjs'),
   require('./workday.cjs'),
   require('./wall-run.cjs'),
   ...require('./performance.cjs'),
