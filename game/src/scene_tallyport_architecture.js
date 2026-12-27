@@ -725,14 +725,6 @@
       trimShells();
       return item;
     }
-    function frontDepth(points,dx){
-      let front=-Infinity;
-      for(const s of points){const a=s.a[0]-s.a[1],b=s.b[0]-s.b[1];
-        if(dx<Math.min(a,b)-.0001||dx>Math.max(a,b)+.0001)continue;
-        if(Math.abs(a-b)<.00001){front=Math.max(front,depth(s.a),depth(s.b));continue;}
-        front=Math.max(front,depth(mix(s.a,s.b,(dx-a)/(b-a))));
-      }return front;
-    }
     // Fade each obstruction as a unit so its plaster, trim and windows agree.
     function reveal(g,draw,focus,box){
       if(!focus||!box||!g.getTransform||g.canvas.width<2){draw(g);return;}
@@ -783,7 +775,7 @@
       if(x0>=x1||y0>=y1)return false;
       const key=[x0,x1,y0,y1,hero].join(',');
       if(item.probe?.key===key)return item.probe.hit;
-      const depthAt=sourceX=>frontDepth(edges,(sourceX/n-item.px)/16)+base-.04;
+      const depthAt=sourceX=>MeasuredFloor.frontDepth(edges,(sourceX/n-item.px)/16)+base-.04;
       let hit=false;
       if(Math.max(depthAt(x0),depthAt(x1),depthAt((x0+x1)/2))>hero){
         const width=item.canvas.width;
@@ -793,15 +785,15 @@
       }
       item.probe={key,hit};return hit;
     }
-    function drawShell(b,points,pr,add,focus,facade){
+    function drawShell(b,points,pr,add,focus,facade,order){
       const item=shell(b,points,facade),origin=pr(0,0,0),scale=(pr(1,0,0)[0]-origin[0])/16,edges=spans(points).filter(s=>s.front);
       const unit=shellScale,cols=Math.ceil(item.w/16),base=b.x+b.y;
       const obstructs=shellOverlap(item,origin,scale,edges,focus,base);
       for(let i=0;i<cols;i++){
         const x=i*16,w=Math.min(16,item.w-x),dx=(x+w/2-item.px)/16;
-        const d=frontDepth(edges,Math.max(-b.h+.01,Math.min(b.w-.01,dx)));
+        const d=MeasuredFloor.frontDepth(edges,Math.max(-b.h+.01,Math.min(b.w-.01,dx)));
         if(!Number.isFinite(d)&&Math.abs(dx)>.5+Math.max(b.w,b.h))continue;
-        const key=base+(Number.isFinite(d)?d:b.w+b.h)-.04;
+        const key=order(base+(Number.isFinite(d)?d:b.w+b.h)-.04,(x-item.px)/16,(x+w-item.px)/16);
         const left=origin[0]+(x-item.px)*scale,top=origin[1]-item.py*scale,width=w*scale,height=item.h*scale;
         const draw=g=>g.drawImage(item.canvas,x*unit,0,w*unit,item.canvas.height,left,top,width,height);
         const box=[left,top,left+width,top+height];
@@ -1638,7 +1630,8 @@
       const center=player&&pr(player.x-b.x,player.y-b.y,(player.z||0)+.90);
       const focus=center?{x:center[0],y:center[1],worldX:player.x,worldY:player.y,depth:player.x+player.y,
         r:visibility?.radius??32,transparency:visibility?.transparency??.8}:null;
-      const shellView=occupied?null:drawShell(b,points,pr,add,focus,facade);
+      const order=MeasuredFloor.facadeOrder(b,spans(points),occupied?null:player);
+      const shellView=occupied?null:drawShell(b,points,pr,add,focus,facade,order);
       if(shellView&&facade){
         const ground=b.levels.find(l=>l.name==='Ground');
         for(const l of b.levels.filter(l=>l===ground||l.name==='Upper')){
@@ -1656,7 +1649,8 @@
             if(view.polygon.every(p=>p[0]<0)||view.polygon.every(p=>p[0]>vw))continue;
             // Skip the room raster only when its entire aperture is beyond the canvas.
             if(view.polygon.every(([,y])=>y < -2)||view.polygon.every(([,y])=>y > vh+2))continue;
-            add(view.limit-.053,view.paint);
+            const {a,e}=aperture;
+            add(order(view.limit-.053,a[0]-a[1],e[0]-e[1]),view.paint);
           }
         }
       }
@@ -1680,7 +1674,8 @@
         if(facade?.doorMotion?.[i])motion.amount=facade.doorMotion[i].amount;
         else motion.amount=clamp(motion.amount+(near?1:-1)*dt*6,0,1);
         motion.time=now;states[i]=motion;
-        const front=depth(worldMid)+.055;
+        const orderDoor=delta=>order(depth(worldMid)+.055+delta,a[0]-a[1],e[0]-e[1]);
+        const front=orderDoor(0);
         if(shellView){
           if(facade&&motion.amount>.08){
             const view=townWindowDraw(facade,'tally-door'+i,pr,{a,e,sill:0,head:d.heightMetres},()=>{
@@ -1688,18 +1683,18 @@
               occupiedRoom(b,lev,facade,points,pr,(depth,paint)=>layers.push([depth,null,paint]),null,true);
               return layers;
             });
-            add(front-.001,view.paint);
+            add(orderDoor(-.001),view.paint);
           }else{
             const {item,origin,scale}=shellView,{canvas,x,y,w,h}=item.previews[i];
-            add(front-.001,g=>g.drawImage(canvas,origin[0]+(x-item.px)*scale,origin[1]+(y-item.py)*scale,w*scale,h*scale));
+            add(orderDoor(-.001),g=>g.drawImage(canvas,origin[0]+(x-item.px)*scale,origin[1]+(y-item.py)*scale,w*scale,h*scale));
           }
         }
         const covered=focus&&front>focus.depth&&(wallCovers(b,pr,a,e,0,d.heightMetres,focus)||
           (occupied&&doorWithinReveal(polygon,focus)));
         const draw=g=>door(g,pr,b,d,motion.amount),box=covered&&wallBox(pr,{a,b:e},0,d.heightMetres+.5);
         add(front,covered?g=>reveal(g,draw,focus,box):draw);
-        add(front+.002,g=>thresholdFrame(g,pr,a,e,d.heightMetres,d.side==='S'?[0,1]:[1,0],focus,front));
-        if(covered&&!revealedVenue())add(front+.003,g=>innerDoorTrim(g,polygon,focus));
+        add(orderDoor(.002),g=>thresholdFrame(g,pr,a,e,d.heightMetres,d.side==='S'?[0,1]:[1,0],focus,front));
+        if(covered&&!revealedVenue())add(orderDoor(.003),g=>innerDoorTrim(g,polygon,focus));
         const info={at:d.at,outside:d.out,side:d.side,serviceId:facade?.serviceId,buildingId:b.id};
         hit.doors.push({...info,polygon});
       }

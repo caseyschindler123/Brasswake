@@ -205,6 +205,10 @@ const MenuInput = (() => {
     }
 
     function touchButton(ctx, button) {
+      // A touch may finish without a native click, especially on WebKit.
+      // Only the live modal's own buttons may replay while the page is inert.
+      if (ctx?.dialog) return ctx.area === ctx.dialog && button?.parentElement === ctx.dialog &&
+        button.matches('button.menu-ui-button');
       return Boolean(button && (ctx?.practiceButton === button ||
         (ctx?.area && ctx.mode !== 'pointer' && button.matches?.('button[data-menu-action], .menu-session-class-buttons button[data-session-choice]'))));
     }

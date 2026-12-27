@@ -97,6 +97,34 @@ const MeasuredFloor = (() => {
     const stair=level.rooms.find(q=>q.n==='Stair hall'), flight=stair&&{x:stair.x,y:stair.y+(level.stairOffset??b.stairOffset??1),w:1.28,h:3};
     return {plan,foundation,partitions,collision:{...foundation,edges:edges.concat(partitions)},flight};
   }
-  return {compile,outline};
+  // In the diagonal camera the sightline through a foot is x-y and the
+  // painter's depth is x+y. Use the nearest edge even on concave outlines.
+  function frontDepth(edges,offset){
+    let front=-Infinity;
+    for(const {a,b} of edges){
+      const left=a[0]-a[1],right=b[0]-b[1];
+      if(offset<Math.min(left,right)-.0001||offset>Math.max(left,right)+.0001)continue;
+      const start=a[0]+a[1],end=b[0]+b[1];
+      const d=Math.abs(left-right)<.00001?Math.max(start,end):
+        start+(end-start)*(offset-left)/(right-left);
+      front=Math.max(front,d);
+    }
+    return front;
+  }
+  const unchanged=key=>key;
+  function facadeOrder(b,edges,player){
+    if(!player)return unchanged;
+    const x=player.x-b.x,y=player.y-b.y,offset=x-y,feet=player.x+player.y;
+    if(x< -1||y< -1||x>b.w+1||y>b.h+1||frontDepth(edges,offset)>x+y+.00001)return unchanged;
+    // A strip's midpoint can lie in front of a player actually standing
+    // outside. Compress those overlapping layers just behind the feet,
+    // preserving the relative order of room preview, shell, leaf and trim.
+    const gap=.04;
+    return (key,left,right)=>{
+      if(key<=feet-gap||Math.min(left,right)>offset+1||Math.max(left,right)<offset-1)return key;
+      return feet-gap/(2+(key-feet)/gap);
+    };
+  }
+  return {compile,outline,frontDepth,facadeOrder};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=MeasuredFloor;
