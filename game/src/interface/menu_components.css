@@ -1065,11 +1065,6 @@ button.btn[aria-label="Dismiss healing result"]:active {
   background: #1d140e;
   border: 0;
 }
-@media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
-  .menu-ui-host > .menu-ui-surface-workbench:has(.activity-combat-query:not([hidden], [inert])) {
-    inline-size: min(100%, 90vw);
-  }
-}
 .menu-ui-surface-workbench:has(.combat-query-instructions[open]:not([hidden]) > p:not([hidden])) {
   --combat-prompt-height: var(--combat-instruction-height);
 }
@@ -2470,13 +2465,10 @@ button.btn[aria-label="Dismiss healing result"]:active {
   display:block; position:absolute; inset:0; padding:0; border:none; margin:0; height:100%; max-height:none; background:#1d140e;
 }
 .sql-lesson-surface {
-  block-size:100%; inline-size:min(100%,880px); margin:auto;
+  block-size:100%; inline-size:100%; margin:auto;
   --combat-left:max(var(--edge-left,0px),env(safe-area-inset-left,0px));
   --combat-right:max(var(--edge-right,0px),env(safe-area-inset-right,0px));
   padding:var(--combat-top) var(--combat-right) env(safe-area-inset-bottom,0px) var(--combat-left);
-}
-@media (min-width:1000px) and (hover:hover) and (pointer:fine) {
-  .sql-lesson-surface {inline-size:min(100%,90vw)}
 }
 .sql-lesson-surface > .menu-ui-header {pointer-events:auto}
 .sql-lesson-surface .q-x {pointer-events:auto}

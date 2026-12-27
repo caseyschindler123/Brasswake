@@ -1,6 +1,6 @@
 {
   "live": "acae65a0d5daab4f2e4d92dacb27dbdeb3af0dd9",
-  "inputs": "0b0dc31c93f2a84e864117b4c7ad83550f096f269f6975fdcdda5483873f8e73",
+  "inputs": "58f3c95ae87b45ed90500fe7793b57dae55743709cd9992806baa5f9cbc93c97",
   "changes": [
     {
       "guide": "systems/combat.md",
@@ -154,7 +154,8 @@
       "paths": [
         "game/src/game.js",
         "game/src/style.css",
-        "game/src/interface/menu_ledger.js"
+        "game/src/interface/menu_ledger.js",
+        "game/src/interface/menu_components.css"
       ],
       "before": "",
       "after": "Hide editor restores Ledger navigation. Write SQL restores the draft and selection.",
