@@ -1117,7 +1117,7 @@ button.btn[aria-label="Dismiss healing result"]:active {
   gap: var(--combat-workbench-gap);
 }
 /* During repair the folded prompt can still wrap an ability or Assist note.
-   Let its real height determine the space left for the game keys. */
+   Let its real height determine the space left for the shortcuts. */
 .menu-ui-surface-workbench .menu-ui-workspace:has(.query-fix) {
   block-size: calc(100cqh - var(--combat-status-height));
   grid-template-rows: auto minmax(0,1fr);
@@ -1142,6 +1142,41 @@ button.btn[aria-label="Dismiss healing result"]:active {
   font-weight: 700;
 }
 .combat-query-instructions > p { margin: 0 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.combat-query-instructions .sql-value-key, .combat-query-reference .sql-alias-key {
+  display: inline-block;
+  min-inline-size: 32px;
+  min-block-size: 30px;
+  max-inline-size: 100%;
+  padding: 3px 8px;
+  font: 700 14px/1.2 var(--body, serif);
+  vertical-align: middle;
+  background: #194b66;
+  color: #e0f6ff;
+  border: 1px solid #86c8ea;
+  border-radius: 1.2em;
+  touch-action: manipulation;
+}
+.combat-query-reference .sql-alias-key { min-block-size: 40px; }
+.combat-query-instructions .sql-value-key::before, .combat-query-reference .sql-alias-key::before {
+  content: "+";
+  color: #a6deff;
+  margin-inline-end: 4px;
+}
+.combat-query-instructions .sql-value-key:active, .combat-query-reference .sql-alias-key:active {
+  background: #2a6685;
+  outline: 2px solid #e2f6ff;
+}
+/* Keep the disclosure on its own hit target when the question is the only line. */
+.menu-ui-surface-workbench .combat-query-instructions[open]:has(> p:not([hidden])):not(:has(> summary > :not([hidden]))) > summary {
+  float: left;
+  min-block-size: 40px;
+  inline-size: 32px;
+  padding: 0;
+  align-content: center;
+}
+.menu-ui-surface-workbench .combat-query-instructions[open]:has(> p:not([hidden])):not(:has(> summary > :not([hidden]))) > p {
+  margin: 6px 38px 6px 32px;
+}
 .menu-ui-surface-workbench .combat-query-instructions { padding-inline-end: 10px; }
 .menu-ui-surface-workbench .combat-query-instructions[open]:has(> p[hidden]) { block-size: auto; }
 .menu-ui-surface-workbench .combat-query-instructions > summary {
@@ -1191,13 +1226,6 @@ button.btn[aria-label="Dismiss healing result"]:active {
 .menu-ui-surface-workbench .sql-workbench {
   block-size: max(118px, calc(100cqh - var(--combat-prompt-height) - var(--combat-status-height) - var(--combat-workbench-gap)));
   grid-template-rows: minmax(56px, 1fr) minmax(0, auto);
-}
-.menu-ui-surface-workbench .sql-workbench:has(.combat-query-keys:not([hidden])) {
-  grid-template-rows: minmax(92px, 1fr) max-content;
-}
-.menu-ui-surface-workbench .combat-query-controls:has(.combat-query-keys:not([hidden])) {
-  max-block-size: none;
-  padding-block-end: 8px;
 }
 .sql-workbench > * { min-inline-size: 0; }
 .sql-workbench-example { margin-block: 6px; }
@@ -1294,17 +1322,23 @@ button.btn[aria-label="Dismiss healing result"]:active {
 .combat-query-highlight .s-kw { color: #713608; }
 /* Paint the paper under each field without changing textarea advances or wraps. */
 .combat-query-highlight .s-gap {
-  background: #c2e4db;
-  color: #10483e;
-  outline: 1px dashed #196351;
-  outline-offset: -1px;
-  border-radius: 4px;
+  background: #fff6de;
+  color: #683400;
+  outline: 1px dashed #995000;
+  border-radius: 1em;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
-.combat-query-field:has(.s-gap) .combat-query-text::selection {
-  color: #fff9df;
-  background-color: #145a51;
+.combat-query-highlight .s-gap.is-selected {
+  background: #ffcf65;
+  color: #432300;
+  outline: 2px solid #824100;
+  box-shadow: 0 0 0 3px #edaf4644;
+}
+.combat-query-field:has(.s-gap) :is(.combat-query-text,.combat-query-highlight) { line-height: 1.8; }
+.combat-query-field:has(.s-gap.is-selected) .combat-query-text::selection {
+  color: transparent;
+  background-color: transparent;
 }
 .combat-query-highlight .s-tb { color: #22536b; }
 .combat-query-highlight .s-st { color: #386021; }
@@ -1323,7 +1357,7 @@ button.btn[aria-label="Dismiss healing result"]:active {
 .combat-query-controls {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 4px 6px;
   max-block-size: min(43dvh, 230px);
   overflow: auto;
@@ -1344,140 +1378,82 @@ button.btn[aria-label="Dismiss healing result"]:active {
   overflow-wrap: anywhere;
 }
 .combat-query-symbols {
-  grid-row: span 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+  min-inline-size: 0;
+}
+.combat-query-common-symbols, .sql-extra-symbols,
+.combat-query-keyboard-tools, .combat-query-keyboard-options {
   display: flex;
-  flex-wrap: wrap;
-  align-content: start;
   gap: 4px;
 }
-.combat-query-common-symbols, .combat-query-keyboard-tools {
-  display: flex;
-  justify-content: center;
-  gap: 3px;
-}
-.combat-query-common-symbols {
-  padding-inline-end: 6px;
-  border-inline-end: 1px solid #a67d4b;
+.sql-workbench :is(.combat-query-common-symbols,.sql-extra-symbols,.sql-alias-keys)[hidden] { display:none; }
+.combat-query-common-symbols, .sql-extra-symbols {
   overflow-x: auto;
-  justify-content: safe center;
+  scrollbar-width: thin;
 }
-.combat-query-common-symbols .combat-query-key { font-family: var(--mono, monospace); }
-.combat-query-keyboard-tools .combat-query-key:first-child {
-  font-size: 12px;
-  white-space: nowrap;
+:is(.combat-query-common-symbols, .sql-extra-symbols) .combat-query-key {
+  flex: 1 0 44px;
+  font: 600 18px/1 var(--mono, monospace);
 }
-.menu-ui-surface-workbench .combat-query-symbols {
-  align-self: start;
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 1;
-  background: #1d140e;
-}
-.combat-query-keys, .combat-query-keyboard-options { grid-column: 2; }
-.combat-query-keys { --query-key-gap: 3px; }
-.combat-query-key-row, .combat-query-keyboard-options {
-  display: flex;
-  justify-content: center;
-  gap: var(--query-key-gap, 4px);
-}
-.combat-query-keyboard-options { flex-wrap: wrap; }
+.combat-query-keyboard-tools .combat-query-key:first-child { font-size: 13px; }
 .combat-query-keyboard-options :is(.combat-query-return, .combat-query-backspace) {
   font: 20px/1 "Segoe UI Symbol", sans-serif;
 }
-.combat-query-key-row + .combat-query-key-row { margin-block-start: var(--query-key-gap); }
-.combat-query-key-row .combat-query-key {
-  touch-action: none;
-  flex: 0 0 min(44px, calc((100% - 9 * var(--query-key-gap)) / 10));
-  min-inline-size: 0;
-  padding-inline: 1px;
-  white-space: nowrap;
-}
-@media (orientation: landscape) and (min-width: 600px) {
-  .combat-query-controls:has(.combat-query-keys:not([hidden])) {
-    grid-template-columns: minmax(186px, 1fr) min(467px, calc(100% - 310px)) minmax(110px, 1fr);
-  }
-  .combat-query-controls:has(.combat-query-keys:not([hidden])) .combat-query-symbols {
-    display: grid;
-    justify-self: end;
-    inline-size: 186px;
-  }
-  .combat-query-controls:has(.combat-query-keys:not([hidden])) .combat-query-common-symbols {
-    display: grid;
-    grid-template-columns: repeat(4, 44px);
-    padding: 0;
-    border-inline-end: 0;
-    border-block-end: 1px solid #a67d4b;
-    padding-block-end: 3px;
-  }
-  .combat-query-controls:has(.combat-query-keys:not([hidden])) .combat-query-common-symbols .combat-query-key {
-    flex: 1;
-    min-inline-size: 0;
-  }
-}
-@media (orientation: landscape) and (min-width: 600px) {
-  .menu-ui-surface-workbench .combat-query-controls:has(.combat-query-keys:not([hidden])) {
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "symbols letters options" "symbols letters options";
-  }
-  .menu-ui-surface-workbench .combat-query-controls:has(.combat-query-keys:not([hidden])):has(.sql-workbench-help:not([hidden])) {
-    grid-template-rows: max-content repeat(2, minmax(0, 1fr));
-    grid-template-areas: "help help help" "symbols letters options" "symbols letters options";
-  }
-  .menu-ui-surface-workbench .combat-query-controls:has(.combat-query-keys:not([hidden])) > .sql-workbench-help {
-    grid-area: help;
-  }
-  .menu-ui-surface-workbench .combat-query-controls:has(.combat-query-keys:not([hidden])) > .combat-query-symbols {
-    grid-area: symbols;
-    align-self: stretch;
-    grid-template-rows: 2fr 1fr;
-  }
-  .menu-ui-surface-workbench .combat-query-controls:has(.combat-query-keys:not([hidden])) .combat-query-common-symbols {
-    border: 0;
-    padding: 0;
-    font-size: 18px;
-  }
-  .menu-ui-surface-workbench .combat-query-common-symbols .combat-query-key { font-size: 18px; }
-  .menu-ui-surface-workbench .combat-query-controls:has(.combat-query-keys:not([hidden])) .combat-query-keyboard-tools {
-    flex-direction: row-reverse;
-  }
-  .menu-ui-surface-workbench .combat-query-controls:has(.combat-query-keys:not([hidden])) > .combat-query-keys {
-    grid-area: letters;
-    align-self: start;
-  }
-  .menu-ui-surface-workbench .combat-query-controls:has(.combat-query-keys:not([hidden])) > .combat-query-keyboard-options {
-    grid-area: options;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-    inline-size: 110px;
-    justify-self: start;
-  }
-  .menu-ui-surface-workbench .combat-query-keys .combat-query-key-row:last-child > button:last-child { display: none; }
-  .menu-ui-surface-workbench .combat-query-space { grid-column: 1 / -1; font-size: 16px; }
-}
-@media (orientation: portrait), (max-width: 599px) {
+@media (max-width: 666px) {
   .combat-query-controls { grid-template-columns: auto minmax(0, 1fr); }
   .combat-query-controls .combat-query-symbols { display:contents; }
-  .combat-query-common-symbols { grid-column:1 / -1; padding:0; border:0; }
-  .combat-query-keyboard-tools { grid-area:3 / 1; }
-  .combat-query-keys { grid-area:2 / 1 / 3 / -1; }
-  .combat-query-keyboard-options { grid-area:3 / 2; }
-  .menu-ui-surface-workbench .combat-query-controls { scroll-padding-block-start: 48px; }
-  .menu-ui-surface-workbench .combat-query-controls:has(.combat-query-keys:not([hidden])) > .combat-query-keyboard-options {
-    inline-size: 94%;
-    justify-self: center;
-    flex-wrap: nowrap;
-    gap: 5px;
+  .combat-query-common-symbols, .sql-extra-symbols { grid-column: 1 / -1; }
+  .combat-query-common-symbols { gap: 2px; }
+  .combat-query-common-symbols .combat-query-key { min-inline-size: 34px; flex-basis: 34px; }
+  .combat-query-keyboard-tools { grid-area: 2 / 1; }
+  .combat-query-keyboard-options { grid-area: 2 / 2; }
+  .combat-query-space { order: -1; flex: 1; }
+  .combat-query-return { inline-size: 20%; }
+}
+.sql-workbench .combat-query-text[inputmode="text"] { caret-color:#422a19; }
+/* Leave room for the device keyboard. The keyboard icon always closes it. */
+#app.native-keyboard .menu-ui-surface-workbench:has(.combat-query-text:focus) {
+  --combat-instruction-height: clamp(44px, 15dvh, 86px);
+}
+#app.native-keyboard .menu-ui-surface-workbench .sql-workbench:has(.combat-query-text:focus) {
+  block-size: max(74px, calc(100cqh - var(--combat-prompt-height) - var(--combat-status-height) - 6px));
+  min-block-size: 0;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-rows: minmax(0, 5fr) minmax(56px, 4fr);
+  gap: 4px;
+}
+#app.native-keyboard .menu-ui-surface-workbench .sql-workbench:has(.combat-query-text:focus) .combat-query-writing {
+  grid-area: 1 / 1 / 2 / 3;
+  padding-inline-end: 0;
+}
+#app.native-keyboard .menu-ui-surface-workbench .combat-query-tools { grid-area: 2 / 1; overflow-y:auto; }
+#app.native-keyboard .menu-ui-surface-workbench .combat-query-reference { grid-area: 2 / 2 / 3 / 4; max-block-size:none; }
+#app.native-keyboard .menu-ui-surface-workbench .combat-query-controls {
+  grid-area: 1 / 3;
+  display: block;
+  overflow: visible;
+}
+#app.native-keyboard .sql-workbench :is(.combat-query-common-symbols, .sql-extra-symbols, .combat-query-keyboard-options, .combat-query-keyboard-tools button:first-child) { display:none; }
+#app.native-keyboard .sql-workbench .combat-query-symbols { display: block; }
+@container sql-surface (max-height: 265px) {
+  #app.native-keyboard .menu-ui-surface-workbench .menu-ui-workspace:has(> .sql-workbench) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
   }
-  .menu-ui-surface-workbench .combat-query-controls:has(.combat-query-keys:not([hidden])) .combat-query-backspace { display: none; }
-  .menu-ui-surface-workbench .combat-query-space { order: -1; flex: 1; font-size: 16px; }
-  .menu-ui-surface-workbench .combat-query-return { inline-size: 20%; }
+  #app.native-keyboard .menu-ui-surface-workbench :is(.menu-ui-workspace, .legacy-sql-workbench) > .combat-query-instructions { display:none; }
+  #app.native-keyboard .menu-ui-surface-workbench .sql-workbench:has(.combat-query-text:focus) {
+    block-size: max(60px, calc(100cqh - var(--combat-status-height)));
+    grid-template-columns: 44px minmax(0, 1fr) minmax(0, 2fr) 44px;
+    grid-template-rows: minmax(0,1fr);
+  }
+  #app.native-keyboard .menu-ui-surface-workbench .combat-query-tools { grid-area:1 / 1; }
+  #app.native-keyboard .menu-ui-surface-workbench .combat-query-reference { grid-area:1 / 2; }
+  #app.native-keyboard .menu-ui-surface-workbench .sql-workbench:has(.combat-query-text:focus) .combat-query-writing { grid-area:1 / 3; }
+  #app.native-keyboard .menu-ui-surface-workbench .combat-query-controls { grid-area:1 / 4; align-self:end; }
+  #app.native-keyboard .menu-ui-surface-workbench .combat-query-writing > .activity-sql-feedback {max-block-size:32%;}
 }
-.sql-workbench:has(.combat-query-text[inputmode="text"]) .combat-query-controls {
-  grid-template-columns: max-content minmax(0, 1fr);
-}
-.sql-workbench:has(.combat-query-text[inputmode="text"]) .combat-query-symbols { grid-row: auto; }
-.sql-workbench:has(.combat-query-text[inputmode="text"]) .combat-query-keyboard-options { grid-column: 2; }
 .combat-query-ability { grid-column: 1 / -1; margin: 0; font-size: .88em; }
 .menu-ui-surface-workbench > .menu-ui-dock:not([hidden]) {
   grid-area: 2 / 1;
@@ -1509,29 +1485,8 @@ button.btn[aria-label="Dismiss healing result"]:active {
     --combat-instruction-height: clamp(90px, 32dvh, 118px);
     --combat-workbench-gap: 5px;
   }
-  .combat-query-controls:not(:has(.combat-query-keys:not([hidden]))) { max-block-size: 66px; }
 }
 @media (orientation: landscape) and (max-height: 460px) {
-  .menu-ui-surface-workbench > .menu-ui-content:has(.combat-query-instructions[open] > p:not([hidden])):has(.combat-query-keys:not([hidden])) {
-    --combat-instruction-height: clamp(78px, calc(100cqh - 178px - var(--combat-status-height)), 136px);
-    --combat-prompt-height: var(--combat-instruction-height);
-  }
-  .menu-ui-surface-workbench .sql-workbench:has(.combat-query-keys:not([hidden])) {
-    grid-template-rows: minmax(68px, 1fr) max-content;
-  }
-  .menu-ui-surface-workbench .sql-workbench:has(.combat-query-keys:not([hidden])) :is(.combat-query-tools, .combat-query-controls) .combat-query-key {
-    min-block-size: 32px;
-  }
-  .menu-ui-surface-workbench .combat-query-controls:has(.combat-query-keys:not([hidden])) {
-    gap: 2px 6px;
-  }
-  .menu-ui-surface-workbench .combat-query-keys { --query-key-gap: 2px; }
-  .menu-ui-surface-workbench .sql-workbench:has(.combat-query-keys:not([hidden])) .combat-query-field {
-    min-block-size: 36px;
-  }
-  .menu-ui-surface-workbench .sql-workbench:has(.combat-query-keys:not([hidden])) .activity-sql-feedback {
-    max-block-size: calc(100% - 36px);
-  }
   .menu-ui-surface-workbench .combat-query-instructions > summary { min-block-size: 40px; }
 }
 @media (orientation: landscape) and (max-height: 360px) {
@@ -1542,10 +1497,6 @@ button.btn[aria-label="Dismiss healing result"]:active {
   .menu-ui-surface-workbench {
     --combat-instruction-height: clamp(104px, 28dvh, 204px);
     --combat-empty-prompt-height: 52px;
-  }
-  .menu-ui-surface-workbench > .menu-ui-content:has(.combat-query-instructions[open] > p:not([hidden])):has(.combat-query-keys:not([hidden])) {
-    --combat-instruction-height: clamp(108px, calc(100cqh - 360px - var(--combat-status-height)), 184px);
-    --combat-prompt-height: var(--combat-instruction-height);
   }
   .menu-ui-surface-workbench .combat-query-instructions > summary {
     display: block;
@@ -1566,9 +1517,6 @@ button.btn[aria-label="Dismiss healing result"]:active {
   }
   .combat-query-reference { grid-column: 2 / -1; }
   .combat-query-writing { grid-column: 1 / -1; }
-  .menu-ui-surface-workbench .sql-workbench:has(.combat-query-keys:not([hidden])) {
-    grid-template-rows: minmax(92px, 1fr) minmax(60px, 1fr) max-content;
-  }
 }
 
 /* A reduced visual viewport can cover the editor even with device input disabled. */
@@ -2598,8 +2546,6 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
 .sql-workbench .combat-query-reference.assist-open .sql-workbench-help-actions {order:2;}
 .sql-workbench .combat-query-reference.assist-open .sql-workbench-help-actions button {min-height:44px}
 .sql-workbench .combat-query-reference:not(.assist-open) > .sql-workbench-help[hidden] {display:none}
-.sql-lesson-surface .sql-workbench:has(.combat-query-keys:not([hidden])) {--combat-tool-width:44px;}
-.sql-lesson-surface .legacy-sql-workbench .sql-workbench:has(.combat-query-keys:not([hidden])) > .combat-query-tools {display:grid;}
 .sql-lesson-surface .legacy-sql-workbench .combat-query-keyboard-options .combat-query-key {padding-inline:4px;}
 .sql-lesson-surface .legacy-sql-workbench .combat-query-keyboard-options .combat-query-space {min-inline-size:48px;}
 @media(orientation:landscape) and (max-height:480px) {
@@ -2608,14 +2554,6 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
   .menu-ui-surface-workbench .combat-query-reference summary {min-height:22px;min-block-size:22px;}
 }
 .sql-explain p {padding:6px;}
-@media (orientation:portrait) and (min-height:481px) {
-  .sql-lesson-surface .legacy-sql-workbench .combat-query-keys {--query-key-gap:3px;}
-}
-@media (orientation:landscape) and (max-height:480px) {
-  .sql-lesson-surface .legacy-sql-workbench .combat-query-keyboard-options {gap:4px;}
-  .menu-ui-surface-workbench .combat-query-controls:not(:has(.combat-query-keys:not([hidden]))) .combat-query-keyboard-options {flex-wrap:wrap;gap:4px;}
-  .menu-ui-surface-workbench .combat-query-controls:not(:has(.combat-query-keys:not([hidden]))) .combat-query-keyboard-options .combat-query-space {flex:0 0 55px;}
-}
 
 /* Fit all four fields of the first full-table result on a phone. */
 @media(max-width:500px) {
@@ -2752,9 +2690,36 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
 .sql-workbench .sql-column-cue {margin:0 0 4px;color:#502e12;font:600 14px/1.1 var(--body,serif)}
 .sql-assist-status {color:#ffd88e;font:14px/1.2 var(--body,serif)}
 @media(orientation:portrait){.sql-assist-status:not([hidden]) {display:block;margin:0 0 4px 17px}}
-@media(orientation:landscape) and (max-height:480px) {
-  .menu-ui-surface-workbench .sql-workbench:has(.combat-query-keys:not([hidden])) .combat-query-tools :is(.sql-inline-assist .menu-ui-button,.sql-assist-key) {min-block-size:32px;block-size:32px}
-  .menu-ui-surface-workbench > .menu-ui-content:has(.combat-query-instructions[open]):has(.combat-query-keys:not([hidden])) {--combat-instruction-height:clamp(76px,calc(100cqh - 230px - var(--combat-status-height)),136px)}
+.sql-workbench[data-assist-tier] .combat-query-tools :is(.sql-assist-key,.sql-inline-assist .menu-ui-button) {
+  align-content: center;
+  gap: 3px;
+}
+.sql-workbench[data-assist-tier] .combat-query-tools :is(.sql-assist-key,.sql-inline-assist .menu-ui-button)::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--assist-two, #21433d);
+  box-shadow: 0 0 0 1px #f4dc99,
+    -10px 0 var(--assist-one, #21433d), -10px 0 0 1px #f4dc99,
+    10px 0 var(--assist-three, #21433d), 10px 0 0 1px #f4dc99;
+}
+.sql-workbench:is([data-assist-tier="1"],[data-assist-tier="2"],[data-assist-tier="3"]) { --assist-one: #ffdb84; }
+.sql-workbench:is([data-assist-tier="2"],[data-assist-tier="3"]) { --assist-two: #ffdb84; }
+.sql-workbench[data-assist-tier="3"] { --assist-three: #ffdb84; }
+@media (orientation: landscape) and (max-height: 480px) {
+  .menu-ui-surface-workbench:has(.sql-workbench) {
+    --combat-instruction-height: clamp(76px, 25dvh, 118px);
+  }
+  .sql-workbench .combat-query-tools {
+    overflow-y: auto;
+    min-block-size: 0;
+    scrollbar-width: none;
+  }
+  .sql-workbench .combat-query-tools :is(.sql-inline-assist .menu-ui-button,.combat-query-key,.sql-assist-key) {
+    min-block-size: 38px;
+    block-size: 38px;
+  }
 }
 .menu-ui-page:has(.battle-workspace .sql-lesson-surface) {position:absolute;isolation:isolate;inset:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;background:#1d140e;display:block}
 .menu-ui-page:has(.battle-workspace .sql-lesson-surface) > .menu-ui-header {display:none}

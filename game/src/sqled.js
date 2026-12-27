@@ -44,10 +44,11 @@ const SqlEd = (() => {
     return ({gap:'gap',str:'st',num:'nu',cm:'cm',op:'op',com:'op',par:'op'})[type];
   }
   // tables: the names to colour as tables
-  function hl(s, tables, caret) {
+  function hl(s, tables, caret, selection) {
     const T = tables || new Set(), tk = tokens(s, true); let h = '', at = 0; const CAR = '<span class="caret"></span>';
     for (let k = 0; k < tk.length; k++) { const v = tk[k][1], cls = tokenClass(tk,k,T);
-      const wrap = x => cls ? `<span class="s-${cls}">${esc(x)}</span>` : esc(x);
+      const selected = cls === 'gap' && selection?.start === at && selection.end === at + v.length;
+      const wrap = x => cls ? `<span class="s-${cls}${selected ? ' is-selected' : ''}">${esc(x)}</span>` : esc(x);
       if (caret != null && caret >= at && caret < at + v.length) { h += (caret > at ? wrap(v.slice(0, caret - at)) : '') + CAR + wrap(v.slice(caret - at)); caret = null; } else h += wrap(v); at += v.length; }
     if (caret != null) h += CAR;
     return h;
