@@ -1,0 +1,49 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {sourcePath}=require('../source.cjs');
+const env=require(sourcePath('seasonal_environment')), calendar=require(sourcePath('world_calendar'));
+const game=fs.readFileSync(sourcePath('game'),'utf8');
+
+test('seasonal shadows cross the ground, soften under cover and respect the interior and motion settings',()=>{
+  for(const day of [0,5,15,25,35,39]){
+    const sunrise=calendar.phaseStart(day,'day'), sunset=calendar.phaseStart(day,'dusk');
+    const sun=(hour,kind='clear',inside=0,reduced=false)=>{
+      const elapsed=Math.round(sunrise+(sunset-sunrise)*hour);
+      const now=calendar.snapshot({elapsedMs:elapsed});
+      const light=env.daylight(now,calendar.phaseStart);
+      return env.sunlight(elapsed,sunrise,sunset,light.night,inside,{kind,intensity:1},env.seasons(now).winter,reduced);
+    };
+    const early=sun(.1), noon=sun(.5), late=sun(.9);
+    assert.ok(early.east<0&&Math.abs(noon.east)<.001&&late.east>0);
+    assert.ok(early.warmth>noon.warmth&&late.warmth>early.warmth);
+    assert.ok(early.opacity>0&&sun(.1,'rain').opacity<early.opacity);
+    assert.ok(sun(.1,'mist').warmth<early.warmth);
+    assert.ok(sun(.1,'clear',.5).opacity<early.opacity);
+    assert.equal(sun(.1,'clear',1),null);
+    assert.equal(sun(.1,'clear',0,true).opacity,0);
+    assert.equal(env.sunlight(sunset+600000,sunrise,sunset,1,0,{},0,false),null);
+  }
+});
+
+test('sale settlement keeps the guide and HUD, only a purchase sounds coins',()=>{
+  const calls=[];
+  const at=game.indexOf('afterTrade(result) {');
+  const trade=new Function('Sound','renderHud','gEnter','return ({'+game.slice(at,game.indexOf('\n    });',at))+'}).afterTrade')(
+    {sfx:name=>calls.push(name)},()=>calls.push('hud'),()=>calls.push('guide'));
+  trade({receipt:{direction:'Sold'},advanceGuide:true});
+  assert.deepEqual(calls,['guide','hud']);
+  trade({receipt:{direction:'Bought'}});
+  assert.deepEqual(calls,['guide','hud','coins','hud']);
+});
+
+test('only a deliberate close postpones a valid Bilge visit',()=>{
+  const close=new Function('deliberate','fitPanel','bilgeSpeechCurrent','scheduleRegisteredReturn',
+    'const sceneUp=false, visit={}; let SB={bilge:visit},deferredBilgeSpeech=null;'+
+    game.slice(game.indexOf('function closeSay('),game.indexOf('const bye = {'))+
+    'closeSay(deliberate);return deferredBilgeSpeech===visit;');
+  assert.equal(close(true,()=>{},()=>true,()=>{}),true);
+  assert.equal(close(false,()=>{},()=>true,()=>{}),false);
+  assert.equal(close(true,()=>{},()=>false,()=>{}),false);
+});

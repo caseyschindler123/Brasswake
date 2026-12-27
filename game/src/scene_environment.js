@@ -1,6 +1,7 @@
   // The renderer samples world time. Scene motion continues to use its own frame delta.
   let environmentLight = { night: 0, tint: 0, dawn: false };
   let environmentAmbient = 0;
+  let environmentSun = null, sunStamp = null;
   let environmentCalendar = null, environmentSeasons = null, environmentInterior = 0;
   let environmentFixture = null, environmentRoom = false;
   const environmentWeather = [];
@@ -58,10 +59,14 @@
     if (cacheKey !== environmentSolar?.key) {
       const phase = environmentCalendar?.phase;
       environmentSolar = { key: cacheKey };
+      if (environmentCalendar && phase !== 'night') {
+        environmentSolar.sunrise = environmentPhaseStart(day, 'day');
+        environmentSolar.sunset = environmentPhaseStart(day, 'dusk');
+      }
       if (phase === 'dawn' || phase === 'dusk') {
         const start = environmentPhaseStart(day, phase);
         environmentSolar.start = start;
-        environmentSolar.end = phase === 'dawn' ? environmentPhaseStart(day, 'day') : start + 600_000;
+        environmentSolar.end = phase === 'dawn' ? environmentSolar.sunrise : start + 600_000;
       }
     }
     const override = environmentPhaseOverride;
@@ -78,6 +83,10 @@
     }
     const target = environmentExposure();
     environmentInterior += (target - environmentInterior) * Math.min(1, dt * 8);
+    environmentSun = map === world && environmentCalendar && override === null && environmentLight.night < 1
+      ? SeasonalEnvironment.sunlight(environmentCalendar.elapsedMs, environmentSolar.sunrise, environmentSolar.sunset,
+        environmentLight.night, environmentInterior, environmentAt(curReg), environmentSeasons.winter,
+        SeasonalEnvironment.settings().reducedEffects) : null;
     environmentLight.night *= 1 - environmentInterior;
     environmentLight.tint *= 1 - environmentInterior;
     environmentEmitters.length = 0;
@@ -105,6 +114,7 @@
     environmentRoom = false;
     environmentInterior = environmentExposure();
     environmentPhaseOverride = null;
+    environmentSolar = environmentSun = null;
     environmentFootprints.length = 0;
     environmentSnowTime = -1;
     environmentEmitters.length = 0;
@@ -215,8 +225,10 @@
       night * (prefs.brighterNights ? .15 : environmentCalendar ? .38 : .20),
       ambNow * (1 - (map === world ? environmentInterior * .65 : 0))));
     environmentAmbient = ambient;
-    if (tint > .01) {
-      g.fillStyle = `rgba(${dawn ? '246,167,104' : '216,120,53'},${tint * .11})`;
+    const warmth = environmentSun?.warmth || 0;
+    if (warmth + tint*.11 > .001) {
+      const early = environmentSun ? environmentSun.morning : dawn;
+      g.fillStyle = `rgba(${early ? '246,167,104' : '216,120,53'},${warmth + tint * .11})`;
       g.fillRect(0, 0, vw, vh);
     }
     if (ambient <= .03) return;
@@ -251,9 +263,47 @@
     g.drawImage(lightCv, 0, 0);
     g.globalCompositeOperation = 'lighter';
     for (const l of environmentEmitters)
-      gradient(g, l.x, l.y, l.radius * .7, l.color, l.strength * ambient * .34);
+      gradient(g, l.x, l.y, l.radius * .7, l.color, l.strength * ambient * (map === world ? .41 : .34));
     g.restore();
   }
+  // Paint beneath actors and walls, using the same projected roots as the visible art.
+  function paintSunShadows(g, list, left, top) {
+    if (!environmentSun || environmentSun.opacity < .01) return;
+    if (!sunStamp) {
+      sunStamp=mk(64,64);
+      const stamp=sunStamp.getContext('2d');
+      const fill=stamp.createRadialGradient(32,32,0,32,32,32);
+      fill.addColorStop(0,'#171928');
+      fill.addColorStop(.55,'#171928ab');
+      fill.addColorStop(1,'#17192800');
+      stamp.fillStyle=fill;
+      stamp.fillRect(0,0,64,64);
+    }
+    const {east,north,opacity}=environmentSun;
+    const dx=tallyView ? tallyView.a*east-tallyView.c*north : east;
+    const dy=tallyView ? tallyView.b*east-tallyView.d*north : -north;
+    const distance=Math.hypot(dx,dy);
+    const cos=dx/distance, sin=dy/distance;
+    g.save();
+    g.imageSmoothingEnabled=true;
+    for(const layer of list){
+      const im=layer[1], plant=layer[10];
+      if(!im || layer.floorClip || layer.householdWindowOnly)continue;
+      const tree=plant?.key.startsWith('tree');
+      if(!tree && im!==HUMAN_SHADOW && !im.contactShadow)continue;
+      const scale=layer[5]||1;
+      const x=layer[2]-left+(tree?plant.originX:lw(im)*scale*.5);
+      const y=layer[3]-top+(tree?plant.originY:lh(im)*scale*.5);
+      const size=tree?Math.min(37,plant.originY*.54):Math.min(15,lw(im)*scale*.85);
+      if(x < -2*size || y < -2*size || x>vw+2*size || y>vh+2*size)continue;
+      const length=size*distance, radius=tree?Math.min(13,plant.w*.22):size*.34;
+      g.setTransform(K*cos,K*sin,-K*sin,K*cos,K*x,K*y);
+      g.globalAlpha=opacity*(tree ? .83 : 1)*(layer[7]??1);
+      g.drawImage(sunStamp,-radius*.48,-radius,length+radius*1.2,2*radius);
+    }
+    g.restore();
+  }
+
   function paintEnvironmentGround(g, m, x, y, tile, left, top) {
     const water = WaterDepth.surfaceWater(m, tile);
     const sx = x * T - left, sy = y * T - top;

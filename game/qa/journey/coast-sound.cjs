@@ -68,6 +68,11 @@ async function satchel(ctx) {
       r:1,sub:'Body',loot:{gold:7},fallenAt:performance.now()};
     Scene.debug().world.ents.push(body);
     window.awardSounds=[];
+    const click=Sound.buttonClick;
+    Sound.buttonClick=button=>{
+      if(button.dataset.menuAction?.startsWith('loot.'))awardSounds.push('loot-click');
+      return click(button);
+    };
     host.sound=(name,detail)=>{awardSounds.push(name); return sound(name,detail);};
     host.interact(body);
     return __bw.S.gold;
@@ -81,6 +86,7 @@ async function satchel(ctx) {
   const result = await page.evaluate(()=>({gold:__bw.S.gold, sounds:awardSounds,closed:!__bw.LB}));
   assert.equal(result.gold,before+7);
   assert.ok(result.closed);
+  assert.ok(!result.sounds.includes('loot-click'),'A satchel tap still clicked');
   assert.ok(!result.sounds.includes('coins'),'Creature satchel played the coin flourish');
   assert.ok(await page.evaluate(()=>{
     const at=Scene.pos();

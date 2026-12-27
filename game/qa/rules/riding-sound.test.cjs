@@ -9,25 +9,27 @@ const scene = read('scene_b'), game = read('game');
 const ActorRig = require('../../src/actor_rig'), MountView = require('../../src/mount_view');
 const MountArt = require('../../src/artmount');
 
-test('the last creature drop keeps the sparkle without ringing the currency cue', () => {
+test('the last creature drop is quiet and leaves no icon, while other treasure still sparkles', () => {
   const events = [], slashes = [], emptied = [];
   const FX = new Function('map','emit','slashes', scene.slice(scene.indexOf('const FX = {'),scene.indexOf('    lesson(actors='))+
     '}; return FX;')({}, name=>events.push(name), slashes);
   const finish = new Function('MenuActivityLoot','Scene','LB','gid','save','renderHud','closeSheet','lootDraw',
     game.slice(game.indexOf('function lootDone()'),game.indexOf('function tapSatchel('))+'lootDone();');
-  const collect = (satchel,taken) => finish(require('../../src/menu_activity_loot'),{FX,emptied:e=>emptied.push(e)},{
-    e:{x:3,y:7},satchel,L:[{taken:true},{taken}]
+  const collect = (satchel,taken,body) => finish(require('../../src/menu_activity_loot'),{FX,emptied:e=>emptied.push(e)},{
+    bodyId:body?.mine,e:{x:3,y:7,...body},satchel,L:[{taken:true},{taken}]
   },()=>null,()=>{},()=>{},()=>{},()=>{});
   collect({},false);
   assert.equal(emptied.length,0);
   assert.equal(slashes.length,0);
   collect({},true);
   assert.equal(emptied.length,1);
-  assert.deepEqual(slashes.map(s=>[s.x,s.y]),[[3,6.6]]);
+  assert.deepEqual(slashes,[]);
   assert.deepEqual(events,[]);
+  collect({},true,{mine:true});
   collect(null,true); // Non-satchel remains
   FX.treasure(8,9); // Cache
   assert.deepEqual(events,['coins','coins']);
+  assert.deepEqual(slashes.map(s=>[s.x,s.y]),[[3,6.6],[3,6.6],[8,8.6]]);
 });
 
 function field() {

@@ -1667,7 +1667,7 @@
     if (!saved && LB.e.mine && LB.L.every(p => p.taken)) S.remains = null;
     if (LB.L.every(p => p.taken)) {
       if(!LB.ground) {
-        Scene.FX.treasure(LB.e.x, LB.e.y, {silent: !!LB.satchel});
+        if(!LB.satchel || LB.e.mine || LB.e.adventurer)Scene.FX.treasure(LB.e.x, LB.e.y, {silent: !!LB.satchel});
         Scene.emptied(LB.e);
       }
       LB = null;
@@ -5354,7 +5354,7 @@
     CE=speaker;
     SB=speech;
     const opened=openPlaceSpeech(speech,undefined,true);
-    if(opened)fitPanel();
+    if(opened){deferredBilgeSpeech=null;fitPanel();}
     else if(deferredBilgeSpeech===speech.bilge)deferredBilgeSpeech=null;
     return opened;
   }
@@ -8858,7 +8858,8 @@
     const closing=SB;
     SB=null;
     if(closing?.bilge){
-      if(bilgeSpeechCurrent(closing))deferredBilgeSpeech=closing.bilge;
+      // A displaced conversation can reopen when the floor is safe. Only an explicit close defers it.
+      if(bilgeSpeechCurrent(closing))deferredBilgeSpeech=deliberate ? closing.bilge : null;
       fitPanel();
     }
     const receipt=closing?.guideAcknowledgment;
@@ -16291,7 +16292,7 @@
       else if (kind === 'hit') { const family = Effects.creature(a && a.name); if(a && a.inst && a.inst.dungeon && a.inst.role==='caster'){kind='spell';style=Effects.spell(a.r || 6);} else if (family === 'spirit' || family === 'dragon') { kind = 'spell'; style = Effects.spell(family === 'dragon' ? 5 : a.r || 6); } else if (family === 'bow') kind = 'archery'; }
       return sw(a, b, kind, style);
     };
-    for (const k of Object.keys(ACT).filter(k => /^(buy|sell)|^(bdep|bwd)$/.test(k))) { const fn = ACT[k]; ACT[k] = (...args) => { const gold = S.gold, result = fn(...args); if (S.gold !== gold) Sound.sfx('coins'); return result; }; }
+    for (const k of Object.keys(ACT).filter(k => /^buy|^(bdep|bwd)$/.test(k))) { const fn = ACT[k]; ACT[k] = (...args) => { const gold = S.gold, result = fn(...args); if (S.gold !== gold) Sound.sfx('coins'); return result; }; }
     document.addEventListener('click', e => {
       const button = e.target.closest?.('.btn');
       if (button && !button.closest('#registered-menu [data-menu-action], #registered-menu .menu-ui-confirmation')) {
@@ -22427,7 +22428,7 @@
       day: dayKey, saleVendor, itemIcon: marketItemArtKey,
       healerMerchant, bindHealerWounds,
       afterTrade(result) {
-        Sound.sfx('coins');
+        if(result.receipt?.direction!=='Sold')Sound.sfx('coins');
         if(result.advanceGuide)gEnter();
         renderHud();
       }
@@ -22483,7 +22484,9 @@
         { create: registeredSqlReference }, { create: registeredCalendarSleep }],
       scope: worldContext.scope,
       resolveContext: entry => registeredStartup ? registeredContext(entry) : worldContext.resolveContext(entry),
-      feedback: toast, restoreScene, suspendLegacy, playActivation: control => Sound.buttonClick(control),
+      feedback: toast, restoreScene, suspendLegacy, playActivation(control) {
+        if (!['loot.take','loot.amount','confirm-sale'].includes(control.dataset.menuAction)) Sound.buttonClick(control);
+      },
       nativeCallerSuspended: nativeRegisteredCallerSuspended,
       captureScene(source) {
         const control = menuLauncher?.isConnected ? menuLauncher : source ?? document.activeElement;

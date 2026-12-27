@@ -10,6 +10,8 @@ Choose music by place and time. Route action sounds through the same volume and 
 
 ## Local cues
 
+**Taps and rewards.** SQL workbench keys use the menu click at 22% of its usual gain, including the fallback when the recording is unavailable. Holding Delete gives one tap. Effects volume and mute apply. Selecting or taking a stack in the loot satchel is quiet. Selling no longer plays the coin flourish. Purchases, chests and rare finds keep their own cues.
+
 **Water.** A stream, river or breaking wave grows louder as you approach the water and fades as you walk away. The sounds blend where flowing water meets the sea. A town visit alone no longer triggers a splash. Fishing and dungeon drips keep their own cues.
 
 **Town sound.** Crowd noise fades with the distance to multiple visible townspeople. One nearby resident alone is silent. The sound eases away when you leave the group.
@@ -44,6 +46,8 @@ See the [field tests](../../qa/rules/field-sound.test.cjs) and [coastal play che
 In the [water and mixer tests](../../qa/rules/water-sound.test.cjs), wait for each compressed voice to decode before measuring a full cache. A single event loop turn can leave both download slots occupied. Check immediate fallback and absence of delayed replay separately with two downloads held open.
 
 ## Decision log
+
+- 2026-12-27. Separate the quiet SQL key sound and routine collection and sales from purchase and reward sounds.
 
 - 2026-12-27. Separate checks for full sample playback and feedback during pending downloads.
 

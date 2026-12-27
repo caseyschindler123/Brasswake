@@ -14,7 +14,7 @@ A warrant follows a particular life. Track that identity through pursuit and set
 
 Players and travelers below level 10 are protected from unprovoked human attacks and bandit shakedowns. Level 10 is the first level at risk. Theft, lawful self-defense, guard enforcement, accepted bounty combat, and fights with creatures still follow their usual rules.
 
-If you’re below level 10, a nearby murderer may warn you that you’ll be fair game at level 10. The warning appears over the murderer and fades on its own. You can keep moving. A murderer speaks once while you stay nearby.
+If you’re below level 10, a nearby murderer may warn you that you’ll be fair game at level 10. The warning lasts up to 6.5 seconds. It stays at its last visible position if the murderer briefly passes out of view. You can keep moving. A murderer speaks once while you stay nearby.
 
 Speak to a town guard to open the bounty board. You can follow one criminal warrant at a time. Guards can share crimes reported in their region and known hunting grounds. Adventurers who saw your quarry may walk up and tell you where they saw them. A gold parchment marks a person with new information. Learn habits across repeated hunts. Sightings may already be out of date.
 
@@ -34,10 +34,12 @@ A criminal reward pays when you defeat the current life named in your accepted w
 
 The criminal law record belongs to the world. Character-owned warrants and knowledge follow the current player. Incidents and warrants bind to an actor and life generation. The roster keeps a separate identity seed so a death cannot change a named traveler’s appearance.
 
-The [murderer conversation update](../plans/2026-12-26-murderer-conversations.md) casts each murderer by canonical roster ID and palette region, including older saves. The Red Widow’s first-floor visitor uses that look without adding another roster life or claiming a collision cell. The meeting and descent warning reuse the registered conversation and save transaction. Each receipt checks the current character, dungeon run, floor and menu entry. The meeting also checks the actual visitor.
+The [murderer conversation update](../plans/2026-12-26-murderer-conversations.md) casts each murderer by canonical roster ID and palette region, including older saves. The Red Widow’s first-floor visitor uses that look without adding another roster life or claiming a collision cell. The meeting and descent warning reuse the registered conversation and save transaction. Each receipt checks the current character, dungeon run, floor and menu entry. The meeting also checks the actual visitor. If another activity interrupts the introduction, it can open again when play resumes safely. Closing it yourself leaves the visitor available to talk to.
 
 Criminal attack and shakedown eligibility use the target’s current level. Target selection, attack resolution, delayed damage and saved quote handling respect the level 10 floor. Saved incidents still bind to the same lives. A refused or pending quote against a protected player expires on their first active criminal-law tick.
 
 ## Decision log
+
+- 2026-12-27. Keep a passing warning readable across missed frames. Distinguish a displaced introduction from a deliberate close.
 
 - 2026-12-27. Keep attack protection, persistent identity and warrant settlement together so the same conditions apply across a save. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

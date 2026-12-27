@@ -52,7 +52,7 @@ If an older character first loads above 80 lb, they can send goods to the bank f
 
 ## Loot and retrieval
 
-- **Loot and Bag selection.** The [worn satchel](../plans/2026-12-22-creature-loot-satchel.md) opens on a kill. Tap any lootable body to reopen it, including an adventurer or your own character. Tap an item to inspect it and preview your load. Tap it again to take the stack. To take less, use − or + to set the amount first. The count wraps between one and the full stack. Any remainder stays on the body until its original expiry. Use **Next pile** when more than sixteen stacks remain across several piles. A new character begins with the selected starting weapon. Later pickups, purchases and rewards never equip themselves. Extra gear adds weight. It stays yours until you choose to part with it or lose it on death. Movement and combat continue. Moving more than one tile from where the satchel opened closes it. A blocked step or small adjustment leaves it open. Unclaimed items remain until expiry. The last pickup sparkles quietly. Ordinary treasure and purchases retain their own sound. Guide speech waits until the bag closes. The regular Bag highlights the item you just inspected when you return from details.
+- **Loot and Bag selection.** The [worn satchel](../plans/2026-12-22-creature-loot-satchel.md) opens on a kill. Tap any lootable body to reopen it, including an adventurer or your own character. Tap an item to inspect it and preview your load. Tap it again to take the stack. To take less, use − or + to set the amount first. The count wraps between one and the full stack. Any remainder stays on the body until its original expiry. Use **Next pile** when more than sixteen stacks remain across several piles. A new character begins with the selected starting weapon. Later pickups, purchases and rewards never equip themselves. Extra gear adds weight. It stays yours until you choose to part with it or lose it on death. Movement and combat continue. Moving more than one tile from where the satchel opened closes it. A blocked step or small adjustment leaves it open. Unclaimed items remain until expiry. A low glint marks unclaimed creature loot. Taking the last item clears the glint without a floating icon. Ordinary treasure and purchases retain their own sound. Guide speech waits until the bag closes. The regular Bag highlights the item you just inspected when you return from details.
 
 ## 6. Death
 
@@ -85,5 +85,7 @@ The pile store binds owner and world, keeps a monotonic serial for pile and stac
 **Closing a satchel during movement.** A live satchel can close as the player moves. Queue that dismissal after the active frame. Resuming a running scene inside its own draw must leave the frame and its building cache intact. Retain the nested cache assertion. The movement check exercises this interaction independently of the earlier intermittent report after travel.
 
 ## Decision log
+
+- 2026-12-27. Keep the creature loot cue on the ground until collection. Preserve personal recovery and chest markers.
 
 - 2026-12-27. Separate timed piles, personal remains and bank limits. Keep the original stack deadline when taking part of a pile. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

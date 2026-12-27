@@ -91,7 +91,7 @@ const NativeCreatureView = (() => {
   const shadows = new Map();
   function shadow(direction) {
     if (shadows.has(direction)) return shadows.get(direction);
-    const canvas = Object.assign(document.createElement('canvas'),{width:72,height:48,hr:1});
+    const canvas = Object.assign(document.createElement('canvas'),{width:72,height:48,hr:1,contactShadow:true});
     const angle = Math.PI/2 + keys.indexOf(direction)*Math.PI/4;
     const ctx = canvas.getContext('2d');
     ctx.translate(36,24);

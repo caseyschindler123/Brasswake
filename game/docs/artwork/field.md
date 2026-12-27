@@ -31,6 +31,12 @@ Butterflies are ivory or sulphur-yellow and only appear on open grass in the fou
 
 Rendered NPC head/silhouette geometry owns name placement (12 CSS px). Actor separation uses ground shadows plus a softened subpixel dark edge after Casey's capture feedback. Actor frame/head/body caches are bounded; creation transforms only needed head cuts rather than whole hair atlases. `previewHuman` renders actual directional avatars. Environment effects draw visible areas only; architecture decoration leaves compiled structural masks authoritative.
 
+## Outdoor sunlight
+
+A single sun follows the seasonal sunrise and sunset. Shadows point west in the morning, shorten at noon and stretch east late in the day. Rain, mist, ash and snow soften them. Reduced visual effects leaves the close ground shadows in place and skips the longer ones. The outdoor tint and directional shade fade indoors. Dungeons retain their own light.
+
+Use the projected tree roots and actor contact shadows already in the scene. The ground pass stretches one cached soft mark beneath those layers. Keep it below the actors, walls, labels and combat warnings. The same limited set of outdoor lamps and fires casts a warmer glow at night.
+
 ## Terrain and frame cost
 
 **Town rendering.** Overworld terrain creates at most one cold chunk per frame and keeps up to 70 recently used chunks. The [terrain renderer](../../src/scene_b.js) uses a temporary tile pass for visible chunks awaiting detail. It reads the actual land, water depth and built shoreline and anchors water textures to the world. The detailed overworld chunks extend their final row and column by two backing pixels so the diagonal projection cannot expose the backdrop between adjacent chunks. Static building layers share backing-pixel alignment. NPC composition skips offscreen figures where their registered art bounds allow it. Composed NPC frames use a 16 MiB budget and a 768-frame cap. Active input in town can recover part of a slow frame with a second simulation step of up to 50 ms. [Town rendering plan](../plans/2026-12-06-first-steps-town-rendering.md), [Terrain and actor follow-up](../plans/2026-12-06-first-steps-town-performance-followup.md)
@@ -44,5 +50,7 @@ Rendered NPC head/silhouette geometry owns name placement (12 CSS px). Actor sep
 **Phone frame timing.** The world canvas and native-resolution overlay retain their own backing scales. Scene rendering skips offscreen label work, resizes backing buffers only when their dimensions change, and limits sight traces to actors that can use them. Settings → Frame timing records up to 3,600 active scene intervals in memory. The clipboard report includes the build ID, viewport and canvas sizes, DPR, safe areas and standalone status. It excludes route, save and character fields. Local desktop WebKit timings do not establish physical iPhone performance. [iPhone Home Screen frame timing](../plans/2026-12-07-iphone-home-screen-performance.md)
 
 ## Decision log
+
+- 2026-12-27. Reuse visible contact points and one light direction to keep outdoor shade independent of navigation, sight and combat.
 
 - 2026-12-27. Check frame costs against the actual visible scene. Keep projection exceptions beside their terrain and window rules. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

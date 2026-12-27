@@ -4394,11 +4394,13 @@
   function placeMurdererTaunt(drawn,width) {
     if(!murdererTaunt)return;
     const {speaker,line,until}=murdererTaunt;
-    if(performance.now()>=until || !drawn.has(speaker)){
+    if(performance.now()>=until || speaker.dead || !map.ents.includes(speaker)){
       murdererTaunt=null;
       murdererTauntLabel.textContent='';
       return;
     }
+    // Retain the last visible line through brief occlusion, without tracking a hidden speaker.
+    if(!drawn.has(speaker))return;
     const plate=npcLabels.get(speaker);
     const text=speaker.name+' · “'+line+'”';
     if(murdererTauntLabel.textContent!==text)murdererTauntLabel.textContent=text;
@@ -6043,6 +6045,7 @@
     householdPaintLayers(list);
     landscapeOcclusion(list,woodedParcels,ox0,oy0);
     updateAmbientCanopies(list,ox0,oy0,now);
+    paintSunShadows(g,list,ox0,oy0);
     list.sort((a, c2) => a[0] - c2[0]);
     for (const layer of list) { if(layer.householdWindowOnly)continue; if((tallyView||layer.householdFurnishing||layer.boat||layer.waterContact)&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1); if(layer.floorClip){
       g.save();g.clip(layer.floorClip,'evenodd');
@@ -6193,7 +6196,15 @@
       const loot=e.kind==='corpse', gather=e.kind==='farmplant'||e.kind==='node';
       if(loot||gather){
         if(e.empty||(!loot&&e.dead)||locked||!visibleTarget(e))continue;
-        if(loot||d<=7)discoveryGlimmer(o,sx,sy-8*dpr,now,loot);
+        if(loot&&!e.mine&&!e.adventurer){
+          const [x,y]=tallyEffectPoint(e.fx,e.fy,0,ox0,oy0);
+          o.save();
+          o.translate(x*z,y*z);o.scale(dpr,dpr);
+          o.fillStyle='rgba(69,43,17,.48)';
+          o.beginPath();o.ellipse(0,2,6,2,0,0,Math.PI*2);o.fill();
+          o.fillStyle='#f4d490';o.fillRect(-3,1,4,1.5);o.fillRect(2,0,1.5,1.5);
+          o.restore();
+        }else if(loot||d<=7)discoveryGlimmer(o,sx,sy-8*dpr,now,loot);
         if(e!==near&&d>1.8)continue;
       }
       if ((plate || d < (e.kind === 'mon' ? 3.4 : e.kind === 'folk' ? 2.2 : 4.6)) && (plate||!bars.some(b => b.e === e))) {
