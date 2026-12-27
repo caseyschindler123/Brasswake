@@ -447,6 +447,9 @@ test('Local release CLI closes a recorded delivery and reports held work without
   const first=invoke('open','demo').output;
   assert.equal(first.base,integrated);
   const second=invoke('open','demo').output;
+  const deferred=invoke('open','demo').output;
+  invoke('handoff','demo',deferred.id,deferred.base,'unchanged','Integration reference already covers this unchanged copy');
+  git(root,'worktree','lock',deferred.path);
   fs.writeFileSync(path.join(first.path,'src','file'),'ship');
   git(first.path,'commit','-qam','implement');
   env.TIP=git(first.path,'rev-parse','HEAD');
@@ -463,7 +466,19 @@ test('Local release CLI closes a recorded delivery and reports held work without
   assert(result.output.outstanding);
   assert(!fs.existsSync(first.path)&&fs.existsSync(second.path));
   assert.equal(result.output.results.find(r=>r.id===second.id).status,'held');
-  assert.equal(git(root,'rev-parse',first.branch),env.TIP);
+  assert.equal(result.output.results.find(r=>r.id===deferred.id).status,'held');
+  assert.equal(invoke('retire','demo',second.id).code,2);
+  assert.equal(invoke('retire','demo',deferred.id).code,2);
+  git(root,'worktree','unlock',deferred.path);
+  const original=env.TIP;
+  git(root,'commit','--allow-empty','-qm','later work');
+  env.MAIN=git(root,'rev-parse','HEAD');
+  env.TIP=env.MAIN;
+  const recovered=invoke('retire','demo',deferred.id);
+  assert.equal(recovered.output.results[0].status,'retired');
+  assert(!fs.existsSync(deferred.path)&&fs.existsSync(second.path));
+  assert.equal(git(root,'rev-parse',first.branch),original);
+  assert.equal(recovered.output.source,original);
 });
 
 test('Accept only the disabled sparse defaults and hold changes or links after owner release',async t=>{
