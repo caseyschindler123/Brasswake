@@ -27,6 +27,12 @@ Butterflies are ivory or sulphur-yellow and only appear on open grass in the fou
 
 ## Motion and labels
 
+**Obstacles and sightlines.** The [visibility setting](../systems/menus.md) clears the area around the head and torso. A tall obstruction regains opacity near the boots to show its base. Keep low physical barriers visible at every setting, including the stair guards in the Harbour Training Hall, terrace rails, fences and low counters. Town walls and dividers up to 1.15 metres stay opaque. Set the height from the physical fitting. A long tabletop can occupy many pixels without hiding the player’s head.
+
+The [Tallyport renderer](../../src/scene_tallyport_architecture.js) and [regional renderer](../../src/scene_regional_diagonal.js) share the low barrier rule. [Households](../../src/scene_household_diagonal.js) keep their terrace guards visible. Collision still comes from the original floor and doorway measurements. The [grounds journey](../../qa/journey/grounds.cjs) checks both the closed edge and the open passage beside the dojo stairs.
+
+**Field labels.** Align the tracked task with the top of the minimap. A short geographic name below the map fades after ten seconds. Preserve the same timer across floors and shop entrances. Keep pursuit, danger and recommended skill visible independently. Reserve the centre banner for creature territory. The [field checks](../../qa/rules/field-hud.test.cjs) cover expiry and meeting countdowns across a new year.
+
 **Creature motion and attacks.** `creature_motion.js` and `creature_gaits.js` supply distance-driven directional gait and attack pose. `creature_attacks.js` assigns ordinary attacks by species or profile, with encounter-specific scripts retaining their authored behavior. `live_combat.js` owns attack timing and release. The scene advances released flights on active world time, using the same physical sight masks as the player. A flight can strike once, expire or stop at cover. Relocation clears flights. Use the visible movement and cover scenarios alongside the balance harness.
 
 Rendered NPC head/silhouette geometry owns name placement (12 CSS px). Actor separation uses ground shadows plus a softened subpixel dark edge after Casey's capture feedback. Actor frame/head/body caches are bounded; creation transforms only needed head cuts rather than whole hair atlases. `previewHuman` renders actual directional avatars. Environment effects draw visible areas only; architecture decoration leaves compiled structural masks authoritative.
@@ -50,6 +56,8 @@ Use the projected tree roots and actor contact shadows already in the scene. The
 **Phone frame timing.** The world canvas and native-resolution overlay retain their own backing scales. Scene rendering skips offscreen label work, resizes backing buffers only when their dimensions change, and limits sight traces to actors that can use them. Settings → Frame timing records up to 3,600 active scene intervals in memory. The clipboard report includes the build ID, viewport and canvas sizes, DPR, safe areas and standalone status. It excludes route, save and character fields. Local desktop WebKit timings do not establish physical iPhone performance. [iPhone Home Screen frame timing](../plans/2026-12-07-iphone-home-screen-performance.md)
 
 ## Decision log
+
+- 2026-12-27. Preserve the visible boundary at the dojo stairs and other low obstacles. Keep the field focused on the current task and show the location briefly on arrival.
 
 - 2026-12-27. Reuse visible contact points and one light direction to keep outdoor shade independent of navigation, sight and combat.
 

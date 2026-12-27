@@ -33,11 +33,17 @@ const TaskTracking = (() => {
       }[board?.status];
       const title = useBoard ? [action,board.venue,date && ['closed','settlement'].includes(board.status) ? date : '']
         .filter(Boolean).join(' · ') : objective.label;
+      // Journal entries retain the exact date. Compare played days so sleep
+      // and changes of season or year cannot skew the field countdown.
+      const days = remaining?.absoluteDay - board?.meeting?.now?.absoluteDay;
+      const due = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : 'In ' + days + ' days';
+      const preview = date && ['closed','settlement'].includes(board.status) && Number.isInteger(days) && days >= 0
+        ? ['Official meeting',board.venue,due].filter(Boolean).join(' · ') : undefined;
       const place = objective?.place;
       const target = useBoard || objective?.label === 'Next meeting' ? {kind:'pilgrimageBoard',region}
         : place === 'berth' ? {kind:'npc',role:'tamsin',region}
         : {kind:'npc',role:'odalys',region};
-      rows.push({taskId:campaignTask,group:'Pilgrimage',action:title,
+      rows.push({taskId:campaignTask,group:'Pilgrimage',action:title,preview,
         target:destination?.({kind:'road',objective,board,defaultTarget:target}) || target,
         status:['award','resume'].includes(board?.status) ? 'active' : 'available',
         ...(useBoard ? {progress:{label:'Marks',current:Math.min(7,board.marks || 0),total:7}} : {})

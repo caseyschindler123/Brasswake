@@ -995,16 +995,18 @@
       g.save();g.globalAlpha*=alpha;paint(g);g.restore();return;
     }
     const rings=[1,.87,.74,.61,0];
+    const outline=portion=>{
+      g.moveTo(x+radius*portion,y);
+      g.ellipse(x,y,radius*portion,revealBelowWaist(radius)*portion,0,0,Math.PI);
+      g.arc(x,y,radius*portion,Math.PI,Math.PI*2);
+    };
     for(let j=0;j<rings.length;j++){
       g.save();
       g.beginPath();
       if(j===0)g.rect(Math.min(...xs)-2,Math.min(...ys)-2,
         Math.max(...xs)-Math.min(...xs)+4,Math.max(...ys)-Math.min(...ys)+4);
-      else g.arc(x,y,radius*rings[j-1],0,Math.PI*2);
-      if(rings[j]){
-        g.moveTo(x+radius*rings[j],y);
-        g.arc(x,y,radius*rings[j],0,Math.PI*2);
-      }
+      else outline(rings[j-1]);
+      if(rings[j])outline(rings[j]);
       g.clip('evenodd');
       g.globalAlpha*=alpha*(1-transparency*j/(rings.length-1));
       paint(g);
@@ -1098,9 +1100,7 @@
             }
           }
           for(const [a,b,inward] of householdTerraceEdges(tx,ty,t.w,t.h,front)){
-            const focus=preview?null:tallyView.focus;
-            const bounds=householdWall(pr,a,b,terraceZ,terraceZ+.92);
-            householdReveal(g,g=>householdDeckGuard(g,pr,a,b,inward,terraceZ,plan.style),focus,bounds);
+            householdDeckGuard(g,pr,a,b,inward,terraceZ,plan.style);
           }
         },0);
       }
@@ -1384,11 +1384,7 @@
         const front=t.y+t.h>=h-.02;
         for(const [a,b,inward] of householdTerraceEdges(x+t.x,y+t.y,t.w,t.h,front)){
           const depth=(a[0]+a[1]+b[0]+b[1])/2;
-          add(depth,g=>{
-            const focus=tallyView.focus;
-            householdReveal(g,g=>householdDeckGuard(g,pr,a,b,inward,z,plan.style),
-              focus&&depth>focus.depth?focus:null,householdWall(pr,a,b,z,z+.92));
-          });
+          add(depth,g=>householdDeckGuard(g,pr,a,b,inward,z,plan.style));
         }
       }
       const view=worldView(room);

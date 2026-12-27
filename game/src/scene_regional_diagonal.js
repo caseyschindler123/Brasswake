@@ -1456,7 +1456,7 @@
         const top=[[x,y],[x+w,y],[x+w,y+d],[x,y+d]].map(p=>pr(...p,z+1));
         if(buildingContainsPlayer(b)&&!revealedVenue())rememberMapFixtureTarget(atlas,top);
         regionalAdd(list,b,b.x+b.y+cx+cy+.38,g=>TallyportArchitecture.grandAtlasDesk(g,pr,x,y,w,d,z),
-          [...top,pr(x+w,y+d,z),pr(x,y+d,z)],true,'grand-atlas-display');
+          [...top,pr(x+w,y+d,z),pr(x,y+d,z)],false,'grand-atlas-display');
       }
       if(!room.interiorDressing)venueSurfaceLayers(b,legacy);
       if(b.stalls)venueStableLayers(b,legacy);
@@ -1512,7 +1512,7 @@
       if(box){
         const [name,w,d,h]=box,ox=x-w/2,oy=y-d;
         regionalAdd(list,b,b.x+b.y+x+y,g=>TallyportArchitecture.furnishing(g,pr,[name,ox,oy,w,d],z),
-          [pr(ox,oy,z+h),pr(ox+w,oy,z+h),pr(ox,oy+d,z),pr(ox+w,oy+d,z)],h>1.15,'fitting:'+kind+':'+x+':'+y+':'+z);
+          [pr(ox,oy,z+h),pr(ox+w,oy,z+h),pr(ox,oy+d,z),pr(ox+w,oy+d,z)],h>LOW_OBSTACLE_HEIGHT,'fitting:'+kind+':'+x+':'+y+':'+z);
         continue;
       }
       const image=kind.startsWith('venue_')?venuePiece(kind)?.c:worldPiece(p)||worldPiece('f1_'+kind);
@@ -1630,7 +1630,7 @@
       const a=turn?[x+w*.54,y]:[x,y+d*.54],b=turn?[x+w*.54,y+d]:[x+w,y+d*.54];
       for(const z of [.32,.69])regionalWall(g,pr,mat,a,b,z,z+.10,'#786049',.16);
       for(const p of [a,b])regionalBox(g,pr,mat,p[0]-.065,p[1]-.065,.13,.13,0,top,'#786049');
-    },[pr(x,y,top),pr(x+w,y,top),pr(x,y+d,0),pr(x+w,y+d,0)],true);
+    },[pr(x,y,top),pr(x+w,y,top),pr(x,y+d,0),pr(x+w,y+d,0)],top>LOW_OBSTACLE_HEIGHT);
     return true;
   }
 

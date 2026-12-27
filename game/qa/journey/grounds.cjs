@@ -110,6 +110,37 @@ function saved() {
   return {world:account.world,slot:w.cur,uid:s.uid,gold:s.gold,competition:s.pilgrimage.competition};
 }
 
+// Restore a synthetic player at the guard, then compare the same instant
+// with maximum and zero visibility assistance. Sample the projected rail
+// around the boots with no moving overlays or intervening animation frame.
+function atLanding(y) {
+  const venue=Scene.venues().find(v=>v.r===1&&v.type==='dojo');
+  if(!Scene.restoreVenue({v:1,id:venue.id,r:venue.r,f:venue.floor,x:1,y})||
+    Scene.venueState().x!==1||Scene.venueState().y!==y)throw Error('Missing stair landing');
+  const {P,movementClear}=Scene.debug();
+  return movementClear(P.fx,P.fy,P.fx+1,P.fy);
+}
+
+function railIsStable() {
+  const {P,draw,zoom}=Scene.debug();
+  const canvas=document.querySelector('#stage canvas.game');
+  const ratio=canvas.width/canvas.getBoundingClientRect().width, size=Math.ceil(zoom*ratio*8);
+  const host=__bw.HOST, original=host.visibilitySettings;
+  function sample(transparency) {
+    host.visibilitySettings=()=>({radius:64,transparency});
+    draw();
+    const [x,y]=Scene.projectGround(P.fx+.5,P.fy+.5);
+    return canvas.getContext('2d').getImageData(Math.round(x*ratio)-size,
+      Math.round(y*ratio)-size,2*size,2*size).data;
+  }
+  try {
+    const solid=sample(0), assisted=sample(1);
+    // Opaque scene pixels with real texture keep this witness sensitive
+    // to blank or covered frames at the moment of the comparison.
+    return new Set(new Uint32Array(solid.buffer)).size>32 && solid.every((v,i)=>v===assisted[i]);
+  } finally { host.visibilitySettings=original;draw(); }
+}
+
 async function run(ctx) {
   const {page,log}=ctx;
   const {button,use,see}=controls(ctx);
@@ -125,6 +156,13 @@ async function run(ctx) {
   await use(button('Skip and go ashore'));
   await page.locator('#artload[hidden] ~ #app:not([inert]) #minimap').waitFor({timeout:60000});
   await see('#stage .world-location',/Tallyport/);
+  const layout=await page.evaluate(()=>{
+    const rect=sel=>document.querySelector(sel).getBoundingClientRect();
+    const map=rect('#minimap'),task=rect('#tracked-task'),name=rect('.world-location');
+    return {aligned:Math.abs(map.top-task.top)<1&&task.left>map.right,
+      below:name.top>map.bottom&&Math.abs((map.left+map.right-name.left-name.right)/2)<1};
+  });
+  assert.deepEqual(layout,{aligned:true,below:true});
   const before=await page.evaluate(saved);
   const result=await page.evaluate(survey);
   log('Generated surface '+JSON.stringify(result));
@@ -137,6 +175,12 @@ async function run(ctx) {
   assert.ok(result.surfaces>0);
   assert.equal(result.saddle,49);
   assert.deepEqual([result.gaps,result.roadHits,result.bridgeHits],[0,0,0]);
+
+  assert.equal(await page.evaluate(atLanding,2),false,'Guard stops movement');
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  assert.ok(await page.evaluate(railIsStable),'Low rail must remain visible');
+  await checkpoint(ctx,'dojo-stair-guard');
+  assert.equal(await page.evaluate(atLanding,3),true,'The opening beside the rail must stay clear');
 
   // Position only. The player must use the physical board, and this visitor
   // has not earned official entry or any marks by being on the grounds.
