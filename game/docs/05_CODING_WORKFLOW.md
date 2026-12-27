@@ -64,6 +64,23 @@ The draft suggests an owner and a file for direct edits to known templates. Veri
 
 For unrelated work such as a service worker repair, use one entry with `guide` set to `none`, an empty `example` and the technical reason. A new pattern requested by Casey needs a documented example in the relevant guide. Include the agreed scope without private correspondence. Never mark an unresolved choice as unrelated. The release owner checks the actual fit and any user decision. The [validator](../qa/guides.cjs) rejects missing, unlinked, repeated and unfinished entries. Documentation and QA alone need no rolling review.
 
+## Dialogue review
+
+Apply the [scene guide](guides/dialogue.md) to new or changed dialogue, scripted actions, narration, choices, generated variants and resumed exchanges anywhere in the game. At intake, trace the current route and read the speaker brief, examples and continuity. Routine writing can proceed. Check existing authority before consequential new lore or a personality change. Ask Casey about an unapproved change or ambiguous narrative choice before proceeding with that part.
+
+1. Stage the integrated production inputs and writing references. Run `node game/qa/docs.cjs draft`. Known dialogue modules propose the `dialogue` template. Inspect the entire diff, including shared files. If the script lives elsewhere, use `node game/qa/docs.cjs draft-dialogue` and supply the closest example from the dialogue guide alongside other applicable templates. For unrelated scripts or data explain why the exchange is unaffected in `dialogue.unaffected`. Keep the generated revision and reassess the explanation if inputs change. Never use that field for scene work.
+2. Send a second agent who authored none of the change the staged revision, assembled dialogue in play order, route details and reference links. Ask for an independent reading before sharing the writer’s opinion. Request specific evidence for naturalness, voice, knowledge, choices and consequences, including alternate and interrupted routes. Return findings to the writer and have the reader recheck the repaired scene. Do not self-approve. Hold the affected release if the reader is unavailable, findings remain or an answer is outstanding.
+3. Verify each affected scene in-game and record a new, specific scene and route observation plus limitations in [story coverage](STORY_COVERAGE.md). Use the actual inventory and [scope criteria](#scope-based-criteria). Keep private identities, assignments, user decisions, original reports and captures outside the public review.
+4. Complete the draft’s `dialogue` object for the entire batch. A shared reviewer must be independent of all its writers. When integrating several projects, reconcile their reviews against the final assembled scenes. The coordinator verifies the actual reviewer and evidence before candidate review and publication. The [checker](../qa/dialogue-review.cjs) can check the record and revision. Only an independent reader can evaluate the writing.
+
+| Field | Release evidence |
+| --- | --- |
+| `revision` | Have the reader return the generated fingerprint with their verdict. It covers the live baseline, production changes and writing references. If it changes, ask the reader to recheck the final revision. Never copy an old verdict onto a new draft. |
+| `writers`, `reviewer` | List all writer aliases in an array and one distinct reader alias. Use short lowercase labels such as `writer-a` and `reader-b`. Record the mapping privately. |
+| `verdict`, `authority` | Use `approved` only after the reader clears findings. Use `routine` for ordinary work or `confirmed` after verifying Casey’s decision. |
+| `coverage` | Quote new text from the coverage register naming the scene and routes checked. |
+| `reading`, `play` | Summarize concrete findings and resolutions, then separately give player actions, profiles, observed results and limits. Include every changed scene. |
+
 ## Documentation before publication
 
 Check the entire difference from the **published** game, including earlier work on main. Read the [topic index](README.md#current-game-references). For each changed behavior follow the player from prerequisites to result, including refusal, save and reload where relevant. Check the actual controls, rewards, values and exceptions. Search the current guides for former terms, aliases, numbers and links. Replace or remove obsolete passages wherever repeated. Update the index, cross-references, relevant architecture and dated decisions. Preserve the historical record and distinguish unfinished projects from current rules.
@@ -170,6 +187,8 @@ For pre-queue deliveries only, use the original `close <full-live-sha> <delivery
 Both routes hold older handoffs lacking reference evidence and any later edits to the cited or changed current guides for manual review. Plans, studies and the release log do not count as current guides. Both routes use only registered IDs under `work/bw-disposable/`. They check ancestry, recovery objects, directory identity, contents, ignored files, links, locks and Git configuration. Only the exact disabled sparse defaults qualify when a worktree config exists. A squash or cherry-pick may require manual review. Exit 2 means a copy was held. Exit 1 means closure failed. Inspect the receipts under `brasswake-delivery/temporary/` in the common Git directory before any recovery. Never force removal, clear an unexplained lock or republish to retry cleanup. Recover from the recorded commit on main at a fresh path. Verified new registrations remove merged temporary branches. Preserve a moved or still active branch for review.
 
 ## Decision log
+
+- 2026-12-27. Require a separate reading and in-game evidence for changed scripts. Check shared files explicitly.
 
 - 2026-12-27. Require a reasoned template choice for game reviews and ask Casey when the fit is ambiguous.
 

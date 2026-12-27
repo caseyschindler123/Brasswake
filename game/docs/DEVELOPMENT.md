@@ -1,5 +1,7 @@
 # Development with parallel agents
 
+Use the [dialogue guide](guides/dialogue.md) for conversations and scripted scenes in any feature. Check the speaker brief, continuity and existing interaction first. Ask Casey before consequential new lore, a personality change or an unresolved narrative choice. Require a separate agent to review the final exchange in play order and verify it in-game. Check [dialogue evidence](05_CODING_WORKFLOW.md#dialogue-review) before release.
+
 Start feature work with the [development guides](guides/README.md). Carry the example and reason through handoff. When the choice remains unclear, ask Casey before continuing that part.
 
 ## Find the right place
@@ -53,6 +55,8 @@ node game/qa/studio.cjs work <owner>
 Lead with the observable outcome. State the controlling rules, exceptions and recovery steps. Link the dependencies, source and tests. Keep one dated decision explaining each lasting change. Use short headings, direct sentences and concrete examples. Use [release history](RELEASE_HISTORY.md) for verification. Update one owner and link to it. Preserve old anchors. Keep private evidence and volatile counts out of prose. New owners must also pass the guide checks in [docs.cjs](../qa/docs.cjs).
 
 ## Decision log
+
+- 2026-12-27. Check independent review and playable evidence for dialogue and scripted scenes.
 
 - 2026-12-27. Carry the selected example from intake to release.
 

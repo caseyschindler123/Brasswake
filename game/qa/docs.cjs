@@ -151,7 +151,9 @@ function check(base,head='HEAD',draft=false,report=console.log){
   const diff=scope(base,head);
   if(draft){
     const {live,inputs,paths}=diff;
-    console.log(JSON.stringify({live,inputs,templates:require('./guides.cjs').suggest(paths),changes:[{paths,guide:'02_GAMEPLAY.md',before:'',after:'',why:''}]},null,2));
+    const templates=require('./guides.cjs').suggest(paths,draft==='draft-dialogue');
+    const evidence=require('./dialogue-review.cjs').draft(diff,templates,f=>git('show',head+':'+f));
+    console.log(JSON.stringify({live,inputs,templates,...evidence,changes:[{paths,guide:'02_GAMEPLAY.md',before:'',after:'',why:''}]},null,2));
     return;
   }
   const tree=ref=>new Set(git('ls-tree','-rz','--name-only',ref).split('\0').filter(Boolean));
@@ -187,7 +189,10 @@ function check(base,head='HEAD',draft=false,report=console.log){
     assert(files.has(review),'Missing '+review+'. Run node game/qa/docs.cjs draft and review the production diff.');
     assert(read(review).length<=65536,'Keep the rolling review under 64 KiB.');
     const record=JSON.parse(read(review));
-    if(files.has('game/src/bundle.json'))require('./guides.cjs').choices(record.templates,files,read,diff.paths);
+    if(files.has('game/src/bundle.json')){
+      require('./guides.cjs').choices(record.templates,files,read,diff.paths);
+      require('./dialogue-review.cjs').check(diff,record,read);
+    }
     validate(diff,record,read);
   }
   assert.equal(read('game/STYLE.md'),read(dir+'04_WRITING_STYLE.md'),'Keep the writing guide and game/STYLE.md identical');
@@ -198,7 +203,7 @@ function check(base,head='HEAD',draft=false,report=console.log){
 module.exports={index,check,sections,scope,validate,links};
 if(require.main===module)(async()=>{
   const [mode,sha]=process.argv.slice(2);
-  assert(['draft','check','verify'].includes(mode));
+  assert(['draft','draft-dialogue','check','verify'].includes(mode));
   const base=sha||(await require('./package.cjs').live()).commit;
-  check(base,mode==='verify'?'HEAD':git('write-tree').trim(),mode==='draft');
+  check(base,mode==='verify'?'HEAD':git('write-tree').trim(),mode.startsWith('draft')&&mode);
 })().catch(error=>{console.error(error.message);process.exitCode=1;});
