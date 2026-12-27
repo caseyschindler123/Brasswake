@@ -973,6 +973,24 @@
     ]
   },
   {
+    "path": "art/dj/first-strike.webp",
+    "size": 249782,
+    "sha256": "42daf6c34c1933a940ba70c37715c01aa95f4407da5af7b71ad40b42301d9066",
+    "dimensions": [
+      836,
+      836
+    ]
+  },
+  {
+    "path": "art/dj/strike-debris.webp",
+    "size": 53432,
+    "sha256": "91cd64e76bb163f7a9e1a339079df2aa425a53776a651771ae440f383372d4a4",
+    "dimensions": [
+      384,
+      384
+    ]
+  },
+  {
     "path": "art/dun/diagonal/1-fixture.webp",
     "size": 10828,
     "sha256": "7ff42aeb10814cb318599e2d9baea9eb260b613a84bba60b487e49349ac3da91",
