@@ -4,11 +4,11 @@ Each dated file records its own scope, status, and evidence. Use the status at t
 
 ## Active work
 
-- [Dungeon travelers, daylight and field controls](2026-12-27-daylight.md) is in integration.
-
 When starting a complex project, link its plan here and identify the owner and next unresolved milestone in the plan. On completion, move its index entry to the appropriate historical section. Keep the dated file and its evidence at the original path. Check with the recorded owner before acting on a hold or resuming an older project. A missing entry cannot establish that a workspace has been released.
 
 ## Recent history
+
+- [Dungeon travelers, daylight and field controls](2026-12-27-daylight.md) reached the [verified December 27 release](../RELEASE_HISTORY.md#dungeon-travelers-daylight-and-field-controls).
 
 - [Environmental sounds](2026-12-27-environmental-sounds.md) reached the [verified December 27 release](../RELEASE_HISTORY.md#environmental-sounds).
 
