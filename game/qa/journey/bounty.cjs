@@ -243,6 +243,8 @@ async function bountyBoard(ctx) {
 }
 
 async function bilgeSanctuary(ctx){
+  const started = Date.now();
+  let visits = 0;
   const {page,url}=ctx, {use,button}=controls(ctx);
   const owner=account(), slot=owner.worlds[0].slots[0];
   slot.gd=-1;
@@ -254,6 +256,7 @@ async function bilgeSanctuary(ctx){
     sessionStorage.setItem('bilge-check','1');
   },{owner,key,origin:new URL(url).origin});
   async function enter(){
+    ctx.log('Bilge visit '+(++visits)+' at '+(Date.now()-started)+' ms');
     await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
     await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
   }
