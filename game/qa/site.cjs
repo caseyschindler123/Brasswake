@@ -7,7 +7,7 @@ const types = {html:'text/html; charset=utf-8', js:'text/javascript', json:'appl
   wav:'audio/wav',mp3:'audio/mpeg',woff2:'font/woff2',ttf:'font/ttf',svg:'image/svg+xml',gif:'image/gif'};
 const dist = path.resolve(__dirname,'../dist');
 const site = 'https://caseyschindler123.github.io/Brasswake/';
-function serve(port=0, root=dist) {
+function serve(port=0, root=dist, offlineManifest) {
   const server = http.createServer((req,res)=>{
     const reject = code=>res.writeHead(code).end();
     let file;
@@ -16,6 +16,10 @@ function serve(port=0, root=dist) {
     if (!file.startsWith('/Brasswake/')) return reject(404);
     file = file.slice('/Brasswake/'.length)||'index.html';
     if(!/^[\w./-]+$/.test(file)||file.split('/').some(p=>!p||p.startsWith('.')))return reject(400);
+    if(file==='offline-manifest.json' && offlineManifest){
+      res.writeHead(200,{'Content-Type':types.json,'Cache-Control':'no-store'});
+      return res.end(JSON.stringify(offlineManifest));
+    }
     const full=path.join(root,file);
     fs.stat(full,(err,info)=>{
       if(err||!info.isFile())return reject(404);

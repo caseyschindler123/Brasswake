@@ -8,6 +8,10 @@ Choose music by place and time. Route action sounds through the same volume and 
 
 **Checks**  [incident-audio.test.cjs](../../qa/rules/incident-audio.test.cjs) · [riding-sound.test.cjs](../../qa/rules/riding-sound.test.cjs) · [water-sound.test.cjs](../../qa/rules/water-sound.test.cjs) · [coast-sound.cjs](../../qa/journey/coast-sound.cjs)
 
+## Entering play
+
+Title music, destination music and first actions warm in the background. Online, the character picker warms only the menu click among effects. Field sounds start after world construction. An idle offline picker can load field sounds from its installed copy. The first trusted input can start audio. Play continues even if the browser refuses audio or the connection stalls. Pending sounds join the live mixer once the scene opens. Abandoning a character cancels its warmup. Music retries use the mixer cooldown and effects can load on later use. Repeated failures appear under Sound in Settings. Keep the player’s existing mute and volume choices.
+
 ## Local cues
 
 **Taps and rewards.** SQL workbench keys use the menu click at 22% of its usual gain, including the fallback when the recording is unavailable. Holding Delete gives one tap. Effects volume and mute apply. Selecting or taking a stack in the loot satchel is quiet. Selling no longer plays the coin flourish, including hides, scrolls and charter goods. Purchases, chests and rare finds keep their own cues.
@@ -46,6 +50,8 @@ See the [field tests](../../qa/rules/field-sound.test.cjs) and [coastal play che
 In the [water and mixer tests](../../qa/rules/water-sound.test.cjs), wait for each compressed voice to decode before measuring a full cache. A single event loop turn can leave both download slots occupied. Check immediate fallback and absence of delayed replay separately with two downloads held open.
 
 ## Decision log
+
+- 2026-12-27. Keep audio recovery off the loading cover. Check both denied activation and recovery after a later gesture. Leave speculative network requests for footsteps and doors out of the character picker so world generation cannot stall their downloads.
 
 - 2026-12-27. Separate the quiet SQL key sound and routine collection and sales from purchase and reward sounds.
 

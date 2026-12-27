@@ -711,16 +711,36 @@ const Sound = (() => {
     return ctx;
   }
   const leavesDocument = target => target?.closest?.('[data-document-navigation]');
+  let unlockFailures = 0;
+  const soundFailures = new Map();
+  function failedSample(id) {
+    soundFailures.set(id, Math.min(2, (soundFailures.get(id) || 0) + 1));
+  }
+  function warning() {
+    if (!level('mu') && !level('fx')) return '';
+    if (unlockFailures >= 2 && ctx?.state !== 'running') return 'Audio unavailable. Tap to retry.';
+    if (ctx?.state !== 'running') return '';
+    if (level('mu') && want && soundFailures.get(want) >= 2) return 'Music unavailable. Retrying…';
+    if (level('fx') && ENTRY_EFFECTS.some(id => soundFailures.get(id) >= 2))
+      return 'Some effects are unavailable.';
+    return '';
+  }
   function unlock(event) {
     // Leave audio activation to the destination when this gesture navigates.
     if (leavesDocument(event?.target) && (event.type !== 'keydown' || event.key === 'Enter' || event.key === ' ')) return;
     const c = makeCtx();
-    if (!c) return;
+    if (!c) { unlockFailures++; return; }
     // A click may immediately start building a world. Only prefetch the
     // optional actions if the player stays on the picker after that gesture.
     if (event?.isTrusted && !entryAudio && src()?.picker && !document.hidden && level('fx'))
       pickerWarmAt = performance.now() + 800;
-    if (c.state !== 'running') c.resume().then(() => { tick(); warmEffects(); }).catch(() => { }); else { tick(); warmEffects(); }
+    const activated = () => {
+      if (c.state !== 'running') { unlockFailures++; return; }
+      unlockFailures = 0;
+      tick(); pumpEffects(); warmEffects();
+    };
+    if (c.state === 'running') activated();
+    else c.resume().then(activated, () => { unlockFailures++; });
   }
   document.addEventListener('pointerdown', unlock, true);
   document.addEventListener('touchend', unlock, true);
@@ -767,6 +787,7 @@ const Sound = (() => {
       .then(b => {
         /* One-shots play the whole buffer; rounded duration is not a loop boundary. */
         if (!(b.duration + (MUSIC[id].loop ? 0 : .05) >= MUSIC[id].b)) throw new Error('Music shorter than expected');
+        soundFailures.delete(id);
         buf[id] = b; order.push(id); trimCache();
         if (prepared) titleBytes = null;
       })
@@ -775,6 +796,7 @@ const Sound = (() => {
         if (controller.signal.aborted && request.entryCanceled) return;
         if (prepared && ctx.state !== 'running') return;
         if (prepared) titleBytes = null;
+        failedSample(id);
         retry[id] = ctx.currentTime + 10;
         if (want === id && !(areaOf.has(id) && cur && cur.id === surface)) stopCur(XFADE);
       })
@@ -963,9 +985,14 @@ const Sound = (() => {
           const delta = b.duration - expected;
           if (!(b.duration > 0 && delta > -.003 && delta < (period ? .12 : .003) &&
               b.length * b.numberOfChannels * 4 <= FX_BYTES)) throw new Error('Invalid effect buffer');
+          soundFailures.delete(id);
           fxBuffers.set(id, b); fxBytes += b.length * b.numberOfChannels * 4; trimEffects();
         })
-        .catch(() => { if (!request.canceled) fxRetry[id] = ctx.currentTime + 10; })
+        .catch(() => {
+          if (request.canceled) return;
+          if (ENTRY_EFFECTS.includes(id)) failedSample(id);
+          fxRetry[id] = ctx.currentTime + 10;
+        })
         .finally(() => { fxLoads.delete(id); pumpEffects(); });
     }
   }
@@ -994,9 +1021,9 @@ const Sound = (() => {
     // A delayed audio unlock can arrive after the picker drained its requests.
     // Leave the click to prepareEntry once the world is built.
     if (src()?.entering) return;
-    // A Play gesture can be followed by a long synchronous world build.
-    // Warm menu feedback now. The restored scene requests its own pack.
-    if (src()?.title && !idlePicker) { loadEffect('s_click', false); return; }
+    // World construction can outlast the network deadline. Only prewarm
+    // field effects on the picker when playing from the offline copy.
+    if (src()?.title && !(idlePicker && typeof navigator !== 'undefined' && navigator.onLine === false)) { loadEffect('s_click', false); return; }
     warmingPicker = idlePicker;
     fxWarmed = true;
     ['s_click', 's_door_open', 's_door_close', 's_step_stone_1', 's_step_wood_1', 's_step_soil_1', 's_swing', 's_thrust', 's_hit', 's_hurt', 's_bow', 's_miss',
@@ -1008,10 +1035,8 @@ const Sound = (() => {
       fxQueue.length = 0;
       warmingPicker = fxWarmed = false;
     }
-    // World construction can occupy the main thread longer than the audio
-    // deadline. Let the bounded in-flight picker work finish before that.
-    // The activating button can start its click after the picker closes,
-    // during the same event. Include that request before blocking on terrain.
+    // Include the activating click even if it starts as the picker closes.
+    // In-flight work drains independently of terrain preparation.
     await painted;
     const active = [...fxLoads.values()].filter(request => request.picker || request === fxLoads.get('s_click'));
     if (active.length) return Promise.all(active.map(request => request.settled));
@@ -1036,15 +1061,17 @@ const Sound = (() => {
     const request = musicLoads.get(track);
     if (request) { request.entryCanceled = true; request.controller.abort(); }
   }
-  function finishEntry(prepared = true) {
-    cancelEntryAudio();
-    if (prepared && level('fx') && !document.hidden && ctx?.state === 'running')
+  function finishEntry() {
+    // Hand live downloads to the mixer. An abandoned entry still aborts them.
+    entryAudio = null;
+    if (ctx?.state !== 'running') fxQueue.length = 0;
+    if (level('fx') && !document.hidden && ctx?.state === 'running')
       firstActionUntil = performance.now() + FIRST_ACTION_MS;
     surface = candidate = null;
     tick();
     warmEffects();
   }
-  async function prepareEntry(context, current = () => true) {
+  function prepareEntry(context) {
     pickerWarmAt = null;
     warmingPicker = false;
     firstActionUntil = 0;
@@ -1053,10 +1080,10 @@ const Sound = (() => {
     const visit = prior && (key === place || ctx?.currentTime - prior.left < REVISIT) ? prior : null;
     const track = visit ? (visit.finished ? null : visit.id) : base;
     const effects = context && !context.title ? ENTRY_EFFECTS : ['s_click'];
-    const request = entryAudio = { track, effects };
+    entryAudio = { track, effects };
     if ((!level('mu') && !level('fx')) || !makeCtx() ||
-        typeof fetch !== 'function' || typeof AbortController !== 'function') return 'ready';
-    const started = performance.now(), deadline = started + 10000;
+        typeof fetch !== 'function' || typeof AbortController !== 'function') return;
+    const started = performance.now();
     // Retry the entry's own sounds without inheriting a previous failure cooldown.
     if (track && level('mu')) {
       want = track;
@@ -1081,24 +1108,11 @@ const Sound = (() => {
     // Existing foreground work keeps its in-flight slots. Reserve queued slots for entry.
     fxQueue.length = 0;
     fxWarmed = false;
-    for (;;) {
-      if (entryAudio !== request) return 'canceled';
-      if (!current()) { cancelEntryAudio(); return 'canceled'; }
-      if (document.hidden) return 'retry';
-      const needMusic = level('mu') && track && !buf[track];
-      const needEffects = level('fx') && effects.some(id => !fxBuffers.has(id));
-      if (!needMusic && !needEffects && (ctx.state === 'running' || (!level('mu') && !level('fx')))) return 'ready';
-      if ((needMusic && retry[track] > ctx.currentTime) ||
-          (needEffects && effects.some(id => fxRetry[id] > ctx.currentTime))) return 'retry';
-      if (performance.now() >= deadline) return ctx.state === 'running' ? 'retry' : 'gesture';
-      if (needMusic && !musicLoads.has(track) && musicLoads.size < MUSIC_LOAD_LIMIT) {
-        load(track);
-      }
-      if (needEffects) for (const id of effects) loadEffect(id, false);
-      await new Promise(resolve => setTimeout(resolve, 50));
-    }
+    if (document.hidden) return;
+    if (track && level('mu') && !buf[track] && !musicLoads.has(track) && musicLoads.size < MUSIC_LOAD_LIMIT)
+      load(track);
+    if (level('fx')) for (const id of effects) loadEffect(id, false);
   }
-
   function stopVoice(voice, collection) {
     if (!collection.has(voice)) return;
     collection.delete(voice);
@@ -1618,7 +1632,7 @@ const Sound = (() => {
   }
   /* source() returns title/fight/boss/dun/region/town, or null for silence. */
   function init(source) { src = source; if (!timer) timer = setInterval(tick, 400); }
-  return { init, unlock, beginIncident, prepareTitle, finishPickerWarmup, prepareEntry, cancelEntryAudio, finishEntry, sfx, buttonClick, setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),
+  return { init, unlock, warning, beginIncident, prepareTitle, finishPickerWarmup, prepareEntry, cancelEntryAudio, finishEntry, sfx, buttonClick, setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),
     pref: () => ({ ...pref }), state: () => ctx ? ctx.state : 'none', playing: () => cur ? cur.id : null, MUSIC, trackFor, effects: () => Object.keys(SFX),
     SAMPLES, sampleFor, primeVoice,
     status: () => ({ incident: incident?.status() || null, wanted: want, playing: cur ? cur.id : null, pending: pending ? pending.id : musicLoads.keys().next().value || null, loading:[...musicLoads.keys()], loadLimit:MUSIC_LOAD_LIMIT, cached: order.slice(), cue: cueId,

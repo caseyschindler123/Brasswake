@@ -856,8 +856,8 @@ li.good .ico { border-radius: 6px; background-color: rgba(120, 95, 50, .16); } l
 .pk-body { gap: 4px; } .pk-seat { grid-template-columns: 1fr auto; } .pk-names { gap: 4px; flex-wrap: wrap; min-height: 0; } .pk-names .btn { min-height: 30px; padding: 0 8px; background: rgba(251, 240, 208, .94); color: #2b2116; font: 500 13px var(--mono); }
 .hs-res { background: #fbf6e6; color: #2b2116; border-radius: 6px; padding: 4px 6px; overflow-x: auto; font-size: 13px; } .hs-res table { width: 100%; } .pk-sizes .btn.on { background: #e9c46a; border-color: #e9c46a; } .pk-dock .row .pk-readb { flex: 1; }
 #enc.pk { background-size: cover; background-position: center; } .pk-av { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; vertical-align: -6px; margin-right: 6px; border: 1px solid #e9c46a; }
-#startup-sound-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
-#startup-retry, #startup-sound-actions button { min-height:44px; padding:0 18px; border:1px solid #c7a266; border-radius:4px; background:#644328; color:#fff0cb; }
+
+#startup-retry { min-height:44px; padding:0 18px; border:1px solid #c7a266; border-radius:4px; background:#644328; color:#fff0cb; }
 #enc.fi { background: #12374a; } .fi-ask { background: #f6ecd0; color: #2b2116; border-radius: 8px; padding: 10px 12px; font-size: 16px; line-height: 1.4; } .fi-ask p { margin: 0 0 4px; } .fi .spoils { color: #f3e7c4; } .fi .gain { color: #f3e7c4; }
 
 .wmap .dot { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #f4e6c3; box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); pointer-events: none; }
@@ -2958,19 +2958,18 @@ body.ui #practice-bar .btn:is(:hover,:focus-visible), body.ui .practice-sql .btn
 }
 
 .world-location {
-  position:absolute;z-index:3;top:8px;left:calc(84px + var(--edge-left,0px));
-  max-width:calc(100% - 100px - var(--edge-left,0px));padding:0 9px;
-  font:600 13px/24px 'Alegreya Sans',sans-serif;color:#fff0ce;background:#121d1b;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;border-radius:4px;
+  position:absolute;z-index:3;top:80px;left:calc(42px + var(--edge-left,0px));
+  transform:translateX(-50%);width:max-content;max-width:82px;pointer-events:none;
+  text-align:center;font:600 13px/16px 'Alegreya Sans',sans-serif;color:#fff0ce;
 }
-.world-location:not([hidden]) {display:flex;align-items:center;gap:6px}
-.world-location>span:first-child {overflow:hidden;text-overflow:ellipsis}
-.world-pursuit {flex:none;color:#ffba94;border-left:1px solid #956e59;padding-left:6px}
+.world-location:not([hidden]) {display:grid;justify-items:center;gap:3px}
+.world-location>span {background:rgba(13,23,24,.7);border-radius:4px;padding:2px 4px;overflow-wrap:anywhere}
+.world-pursuit {color:#ffba94}
 #tracked-task {
-  /* The location plate occupies y=8..32 next to the 68px minimap. */
-  position:absolute;z-index:4;top:36px;left:max(84px, env(safe-area-inset-left, 0px));
+  position:absolute;z-index:4;top:8px;left:max(84px, env(safe-area-inset-left, 0px));
   max-width:calc(100% - 100px - env(safe-area-inset-right,0px));min-height:32px;
-  padding:3px 9px;border:1px solid #a8874e;border-radius:5px;background:#1b211f;color:#fff4d6;
+  padding:4px 9px;border:0;border-radius:5px;background:rgba(12,21,20,.56);color:#fff4d6;
+  text-shadow:0 1px 2px #130f0b,0 0 3px #130f0b;
   display:flex;align-items:center;gap:.5rem;
   font:600 14px/1.15 'Alegreya Sans',sans-serif;text-align:left;cursor:pointer;
 }
@@ -4181,38 +4180,113 @@ button.tracked-item {outline:2px solid #efc35b;outline-offset:2px}
 #app #toast:has(> .errand-accepted:last-child) > :not(.errand-accepted) { display: none; }
 #toast .errand-accepted::before { content: "✓ "; color: #c6e98e; }
 
+/* Horizontal world clock. Keep the header's 36px rail and 44px touch target. */
 #hud .calendar-launcher {
-  flex:0 0 44px; width:44px; display:grid; place-items:center; box-shadow:none;
+  --tint:#ebaecc;
+  flex:none; width:clamp(108px,30vw,150px); display:grid; align-items:center;
+  color:#ffefd1; font:700 clamp(11.5px,3.1vw,15px)/1.2 var(--body); box-shadow:none;
+  text-shadow:0 1px 2px #210e04; font-variant-numeric:tabular-nums;
 }
-#hud .calendar-launcher svg { width:27px; height:27px; pointer-events:none; }
-#hud .calendar-launcher:active svg { transform:translateY(1px); }
+#hud .calendar-launcher[data-season="summer"] { --tint:#c0dc6b; }
+#hud .calendar-launcher[data-season="autumn"] { --tint:#ffa05a; }
+#hud .calendar-launcher[data-season="winter"] { --tint:#a9dcf1; }
+.clock-face {
+  display:grid; grid-template-columns:auto auto; justify-content:space-between; row-gap:4px;
+  margin-inline:2px; pointer-events:none;
+}
+.clock-face span { display:flex; align-items:center; gap:2px; white-space:nowrap; }
+.clock-face svg { width:1.23em; height:1.23em; filter:drop-shadow(0 1px 1px #1f1105); }
+.clock-track {
+  position:relative; grid-column:1/-1; height:4px; border-radius:2px; box-shadow:0 0 0 1px #876038;
+  background:linear-gradient(to right,var(--tint) var(--elapsed),#23170f var(--elapsed));
+}
+.clock-track::after {
+  content:''; position:absolute; top:-2px; left:var(--elapsed); width:2px; height:8px;
+  transform:translateX(-1px); background:#fffde3; box-shadow:0 0 2px #63390f,0 0 3px #ffe7af;
+}
+#hud .calendar-launcher:active .clock-face { transform:translateY(1px); }
 #hud .calendar-launcher:focus-visible { outline:2px solid #fff4d6; outline-offset:-3px; }
 #hud .calendar-launcher + .hud-resources { margin-left:0; }
-.calendar-details {
-  padding: .35em .65em;
-  color: inherit;
+@media (max-width:359px) {
+  #app #top #nav { padding-inline:0; }
+  #hud .calendar-launcher { width:96px; font-size:11px; }
+  .clock-face { margin-inline:1px; }
+  .clock-face svg { width:13px; height:13px; }
+  .clock-face span { gap:1px; }
+  #hud .hud-row, #hud .hud-resources { gap:2px; }
+  #hud .hud-resource, #hud .hud-level { font-size:11px; }
+  #hud .hpbar b, #hud .hud-level-progress i { font-size:10.5px; letter-spacing:-.25px; }
 }
-.calendar-details summary { cursor: pointer; padding-block: .35em; }
-@media (min-width: 600px), (hover: hover) and (pointer: fine) {
-  .menu-ui-workspace > .cmap-reader:has(> .calendar-details) { position: relative; }
-  .menu-ui-workspace > .cmap-reader > .calendar-details {
-    position: absolute;
-    z-index: 8;
-    inset-block-start: 8px;
-    inset-inline-end: 62px;
-    max-inline-size: min(22rem, 60%);
-    max-block-size: min(18rem, calc(100cqh - 20px));
-    overflow: auto;
-    overscroll-behavior: contain;
-    border: 1px solid #a68153;
-    border-radius: 5px;
-    background: #f7e7bd;
-    color: #402c1c;
-    box-shadow: 0 2px 6px #2b1c1166;
-  }
-  .menu-ui-workspace > .cmap-reader:has(> .cmap-expanded) > .calendar-details { display: none; }
+
+@media (max-width:460px) {
+  #hud .hud-level.points-available > :first-child { padding-right:10px; font-size:11px; }
+  #hud .hud-level-progress .long-total { font-size:10px; letter-spacing:-.3px; }
 }
-.calendar-details p { margin: .35em 0; }
+@media (min-width:700px) {
+  .menu-ui-host > .menu-ui-page[data-menu-page="calendar.almanac"] { block-size:auto; align-self:center; }
+}
+.almanac {
+  display:grid; gap:10px; margin:8px auto 14px; font:500 16px/1.24 var(--body);
+  font-variant-numeric:tabular-nums;
+}
+.almanac > section { min-width:0; }
+.almanac-date {
+  margin:0 0 6px; text-align:center; font:700 clamp(14px,4.4cqw,19px)/1.3 var(--title);
+}
+.almanac-sky {
+  display:grid; grid-template-columns:1fr 2fr 1fr; align-items:center;
+  background:linear-gradient(#144962,#398996 75%,#306471); border:1px solid #574022; border-radius:6px;
+  box-shadow:inset 0 0 0 2px #fff0bd22; padding:6px; font-size:14px; color:#fff6dc;
+  text-shadow:0 1px 2px #121927; text-align:center; white-space:nowrap;
+}
+.almanac-sky[data-phase="night"] { background:linear-gradient(#172338,#354569); }
+.almanac-sky:is([data-phase="dawn"],[data-phase="dusk"]) { background:linear-gradient(#422f4b,#a0543b); }
+.almanac-sky svg { width:100%; }
+.almanac-sky :is(b,strong) { display:block; color:#ffdea0; }
+.almanac-sky b { font-size:clamp(18px,5.6cqw,24px); }
+.almanac-seasons, .almanac-days {
+  display:grid; gap:5px; margin-top:10px; grid-template-columns:repeat(4,minmax(0,1fr));
+}
+.almanac button {
+  border:1px solid #9a743f; border-radius:5px; background:#fbefd590; min-height:44px;
+  color:#513119; font-weight:700; touch-action:manipulation;
+}
+.almanac-seasons button { font-size:clamp(14px,4cqw,17px); padding-bottom:3px; }
+.almanac-seasons svg { display:block; width:100%; margin-bottom:3px; border-radius:4px 4px 0 0; }
+.almanac-days { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.almanac-days button { position:relative; font-size:19px; padding-bottom:5px; }
+.almanac button[aria-current="date"] { box-shadow:inset 0 0 0 2px #d39232; }
+.almanac button[aria-pressed="true"] { background:#73301f; border-color:#562118; color:#fff3c6; }
+.almanac button:focus-visible { outline:2px solid #186379; outline-offset:1px; }
+.almanac i { display:inline-block; width:7px; height:7px; transform:rotate(45deg); background:#923b23; }
+.almanac-days i { position:absolute; bottom:5px; left:calc(50% - 3.5px); }
+.almanac-days [aria-pressed="true"] i { background:#ffd67c; }
+.almanac-key {
+  display:flex; justify-content:space-between; align-items:center; margin-top:4px;
+  color:#724128; font-weight:600; padding-left:6px;
+}
+.almanac-key i { margin-right:5px; }
+.almanac-key button { padding-inline:14px; }
+.almanac-reading { border-top:1px solid #a67d46; padding:9px 4px; }
+.almanac-reading h3 { font:700 15px/1.2 var(--title); color:#732f1f; margin:0 0 5px; }
+.almanac-reading p { margin:2px 0 0; white-space:pre-line; }
+.almanac-hours, .almanac-weather { font-weight:700; }
+.almanac-marked:empty { display:none; }
+@container (min-width:510px) and (max-width:699px) {
+  .almanac-days { grid-template-columns:repeat(10,minmax(0,1fr)); }
+}
+@container (min-width:700px) {
+  .almanac { grid-template-columns:1.08fr 1fr; gap:20px; padding:6px; font-size:17px; }
+  .almanac-reading { padding:12px 4px; }
+}
+@media (orientation:landscape) and (max-height:480px) {
+  .almanac { margin-top:4px; padding:0; font-size:15px; }
+  .almanac-date { font-size:16px; margin-bottom:3px; }
+  .almanac-sky { padding:3px; font-size:12px; }
+  .almanac-seasons, .almanac-days { margin-top:5px; gap:3px; }
+  .almanac-seasons svg { max-height:42px; }
+  .almanac-reading { padding:6px 4px; }
+}
 
 /* Combat time stops, while the existing controls stay bright and operable. */
 #combat-sql-feedback {

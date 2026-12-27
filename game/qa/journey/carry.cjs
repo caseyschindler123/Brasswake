@@ -104,8 +104,27 @@ async function run(ctx){
     assert.ok(!await page.evaluate(()=>__bw.S.eq.weapon));
   } else {
     await use(weapon);
-    await page.locator('[data-menu-page="bag.item"]:visible').waitFor();
-    await use(button('Back'));
+    const detail=page.locator('[data-menu-page="bag.item"]:visible');
+    await detail.waitFor();
+    const back=button('Back');
+    // Reproduce WebKit pointer releases without a native click. The first
+    // contact leaves the button and returns. The second stays inside it.
+    const drift=async (id,dx)=>back.evaluate((b,{id,dx})=>{
+      const box=b.getBoundingClientRect();
+      for (const [type,x] of [['pointerdown',0],['pointermove',dx],['pointerup',13]]) {
+        b.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,
+          isPrimary:true,pointerType:'touch',pointerId:id,
+          clientX:box.x+box.width/2+x,clientY:box.y+box.height/2}));
+      }
+      return new Promise(resolve=>setTimeout(resolve,0));
+    },{id,dx});
+    await drift(981,35);
+    assert.ok(await detail.isVisible());
+    await drift(982,13);
+    await bag.waitFor();
+    await use(weapon);
+    await detail.waitFor();
+    await use(back);
     await bag.waitFor();
     assert.ok(!await page.evaluate(()=>__bw.S.eq.weapon));
   }

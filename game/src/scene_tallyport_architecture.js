@@ -1,3 +1,8 @@
+  // Waist-high obstacles show where a step will stop. Keep the visibility
+  // circle above the waist and taper its lower half to the player's shoes.
+  const LOW_OBSTACLE_HEIGHT=1.15;
+  function revealBelowWaist(radius){return Math.min(radius,.9*TALLY_METRE);}
+
   // Project physical faces independently: ground distance is in tiles, elevation in metres.
   // Keep opacity queries on the CPU after building a static raster.
   function buildingOpacity(pixels) {
@@ -761,7 +766,16 @@
       if(transparency&&cx+radius>0&&cx-radius<w&&cy+radius>0&&cy-radius<h){
         const brush=q.createRadialGradient(cx,cy,radius*.60,cx,cy,radius);
         brush.addColorStop(0,'rgba(0,0,0,'+transparency+')');brush.addColorStop(1,'transparent');
-        q.save();q.globalCompositeOperation='destination-out';q.fillStyle=brush;q.fillRect(0,0,w,h);q.restore();
+        q.save();
+        q.globalCompositeOperation='destination-out';
+        q.fillStyle=brush;
+        const below=revealBelowWaist(r)/r,split=Math.round(cy);
+        if(split>0)q.fillRect(0,0,w,split);
+        if(split<h){
+          q.setTransform(1,0,0,below,0,split*(1-below));
+          q.fillRect(0,split,w,(h-split)/below);
+        }
+        q.restore();
       }
       g.save();g.setTransform(1,0,0,1,0,0);
       g.drawImage(revealLayer,0,0,w,h,x0,y0,w,h);g.restore();
@@ -1505,7 +1519,7 @@
       function obstructedPlanes(sections,height,outer){
         const planes=new Set();
         if(focus)for(const s of sections){
-          if(outer&&behindInside(b,s,focus))continue;
+          if(height(s)<=LOW_OBSTACLE_HEIGHT||outer&&behindInside(b,s,focus))continue;
           const lo=outer&&s.door&&lev.name==='Ground'?z+s.door.heightMetres:z;
           const a=s.front?s.a:s.ib,e=s.front?s.b:s.ia;
           if(wallCovers(b,pr,a,e,lo,z+height(s),focus))planes.add(outer&&b.id===3?'drum':plane(s));
@@ -1517,7 +1531,7 @@
         key=wallOrder(b,pr,s,z,z+h,focus,key,rear);
         const box=wallBox(pr,s,z,z+h);
         draw=reuse(s,box,draw);
-        if(!focus||rear||key<=focus.depth||!(hiddenPlanes.has('drum')||hiddenPlanes.has(plane(s)))){add(key,draw);return;}
+        if(h<=LOW_OBSTACLE_HEIGHT||!focus||rear||key<=focus.depth||!(hiddenPlanes.has('drum')||hiddenPlanes.has(plane(s)))){add(key,draw);return;}
         add(key,g=>reveal(g,draw,focus,box));
       }
       const outerPlanes=obstructedPlanes(walls,()=>lev.height,true);
@@ -1586,7 +1600,9 @@
           const faceOverhang = index === 4 || index === 5 ? width*unit/4 : 0;
           const box = [sx-width*unit/2-2,sy-height*unit-faceOverhang-2,sx+width*unit/2+2,sy+faceOverhang+2];
           const draw = reuse(f,box,g=>paintedFitting(g,pr,f,z));
-          const covers = focus && key > focus.depth && Math.hypot((box[0]+box[2])/2-focus.x,
+          // Sprite extents include the footprint. Only tall shelving,
+          // cabinets and masonry in this atlas can obscure the torso.
+          const covers = [4,5,19].includes(index) && focus && key > focus.depth && Math.hypot((box[0]+box[2])/2-focus.x,
             (box[1]+box[3])/2-focus.y) < Math.max(box[2]-box[0],box[3]-box[1]);
           add(key,covers ? g=>reveal(g,draw,focus,box) : draw);
           if (chair) {
@@ -1600,7 +1616,7 @@
         const a=[x+w,y],e=[x+w,y+h],c=[x,y+h];
         const box=wallBox(pr,{a,b:e,ia:c,ib:[x,y]},z,high+(label==='Cargo scale'?.66:0));
         const draw=reuse(f,box,g=>furnishing(g,pr,f,z));
-        const covers=focus&&key>focus.depth&&(wallCovers(b,pr,a,e,z,high,focus)||wallCovers(b,pr,e,c,z,high,focus));
+        const covers=high>z+LOW_OBSTACLE_HEIGHT&&focus&&key>focus.depth&&(wallCovers(b,pr,a,e,z,high,focus)||wallCovers(b,pr,e,c,z,high,focus));
         add(key,covers?g=>reveal(g,draw,focus,box):draw);
       }
       for(const f of geo?.furniture||[]){

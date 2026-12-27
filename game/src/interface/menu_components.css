@@ -85,6 +85,7 @@
   pointer-events: none;
 }
 .menu-ui-header-actions { display: flex; flex: none; }
+[data-menu-page="bag.item"] .menu-ui-chrome[data-menu-action="back"] { touch-action: none; }
 .menu-ui-header .menu-ui-chrome {
   inline-size: var(--menu-target);
   block-size: var(--menu-target);

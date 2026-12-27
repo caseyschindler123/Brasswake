@@ -552,7 +552,7 @@ const CartographyScreen = (() => {
       make(image, 'text', { x: shipX - 33, y: shipY + 24, fill: '#354e5c', 'font-size': 16 }, 'Marigold');
       make(image, 'text', { x: left + 14, y: top + 22, fill: '#4b5d66', 'font-size': 15 }, 'N ↑');
     }
-    function workspace(kind, entity, id, complete, { forecast = false } = {}) {
+    function workspace(kind, entity, id, complete) {
       current();
       const actor = state(), owner = account(), worldId = owner?.world;
       const chartReach = () => ['cartographer', 'regionchart'].includes(entity?.kind) &&
@@ -568,7 +568,6 @@ const CartographyScreen = (() => {
       let mode = kind === 'personal'
         ? (local && includesTile(local, ...scene.pos()) ? 'town' : 'region')
         : kind;
-      let showForecast = forecast;
       const handlers = new WeakMap();
       const landmarkControls = new WeakSet();
       const events = [];
@@ -660,12 +659,6 @@ const CartographyScreen = (() => {
         root.replaceChildren();
         const reader = add(root, 'section', 'cmap-reader');
         reader.setAttribute('aria-label', kind === 'personal' ? 'Personal map' : 'Regional survey');
-        if (kind === 'personal' && adapter.calendarMapPanel) {
-          const view = adapter.calendarMapPanel(root.ownerDocument, showForecast);
-          reader.append(view.panel);
-          listen(view.panel, 'toggle', () => { showForecast = view.panel.open; });
-          events.push(view.dispose);
-        }
         const canSwitchRegion = kind !== 'chart' && selectable.length > 1 && mode !== 'world';
         if (kind === 'personal') {
           const modes = add(reader, 'nav', 'cmap-mode');

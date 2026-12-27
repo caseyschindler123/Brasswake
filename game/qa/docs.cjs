@@ -134,6 +134,13 @@ function check(base,head='HEAD',draft=false,report=console.log){
     if(!cache.has(key))cache.set(key,git('show',key));
     return cache.get(key);
   };
+  const coverage='game/qa/journeys.json';
+  if(prior.has(coverage)||files.has(coverage)){
+    assert(files.has(coverage),'Missing player coverage record');
+    const previous=prior.has(coverage)?JSON.parse(read(coverage,true)):{};
+    const decisions=diff.paths.length&&files.has(review)?JSON.parse(read(review)).replacements:[];
+    require('./coverage.cjs').verify(previous,JSON.parse(read(coverage)),decisions);
+  }
   if(diff.paths.length){
     assert(files.has(review),'Missing '+review+'. Run node game/qa/docs.cjs draft and review the production diff.');
     assert(read(review).length<=65536,'Keep the rolling review under 64 KiB.');

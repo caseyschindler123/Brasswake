@@ -587,6 +587,20 @@ test('an unpaid preview cannot hold a distant herd awake or shelter prey after c
   assert.equal(m.respawn[0].slot,0);
 });
 
+test('the online picker never starts speculative field effects before world construction',()=>{
+  const audio=require('fs').readFileSync(sourcePath('audio'),'utf8');
+  const code=audio.slice(audio.indexOf('function warmEffects('),audio.indexOf('async function finishPickerWarmup('));
+  for(const online of [true, false]){
+    const requests=[];
+    const warm=new Function('src','loadEffect','navigator',
+      "const ctx={state:'running'},level=()=>1,document={hidden:false};let entryAudio=null,fxWarmed=false,warmingPicker=false;"+
+      code+';return warmEffects')(()=>({title:true,picker:true}),id=>requests.push(id),{onLine:online});
+    warm(true);
+    if(online)assert.deepEqual(requests,['s_click']);
+    else assert.ok(requests.includes('s_step_stone_1') && requests.includes('s_door_close'));
+  }
+});
+
 test('a late audio unlock leaves the click to entry preparation during world construction',()=>{
   const audio=require('fs').readFileSync(sourcePath('audio'),'utf8');
   const code=audio.slice(audio.indexOf('function warmEffects('),audio.indexOf('async function finishPickerWarmup('));
