@@ -77,6 +77,11 @@ async function satchel(ctx) {
     host.interact(body);
     return __bw.S.gold;
   });
+  const markers=await page.evaluate(()=>{
+    const body={kind:'corpse'};
+    return [{},{mine:true},{adventurer:{}},{mine:true,empty:1}].map(flags=>!!__bw.HOST.mark({...body,...flags}));
+  });
+  assert.deepEqual(markers,[false,true,true,false],'Only unclaimed personal and adventurer recoveries retain the floating mark');
   const coin = page.locator('[data-satchel] [data-menu-action="loot.take"]:visible');
   await use(coin);
   assert.equal(await page.evaluate(()=>__bw.S.gold),before);

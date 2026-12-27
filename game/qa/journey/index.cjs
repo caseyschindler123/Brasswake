@@ -127,12 +127,29 @@ async function battle(ctx) {
   }
   const quick = page.getByRole('group',{name:'Common SQL symbols'});
   const remove = () => use(page.locator('.combat-query-backspace:visible, .combat-query-keys button[aria-label="Delete"]:visible').first());
-  await remove();
+  // A touch can resolve before the browser dispatches its click. Wait for
+  // each edit, then verify exactly what the one physical tap produced.
+  const edited = async (tap,expected) => {
+    const before=await editor.inputValue();
+    await tap();
+    await page.waitForFunction(({field,before})=>field.value!==before,
+      {field:await editor.elementHandle(),before},{timeout:3000});
+    assert.equal(await editor.inputValue(),expected);
+  };
+  if (!ctx.hosted) await page.evaluate(()=>{
+    const play=Sound.sfx;
+    window.keyTaps=[];
+    Sound.sfx=(name,detail)=>{
+      if(name==='click') keyTaps.push(detail);
+      return play(name,detail);
+    };
+  });
+  await edited(remove,'SELECT 1');
   for (const sign of ['+','-','=','(',')']) {
-    await use(quick.getByText(sign,{exact:true}));
-    assert.equal(await editor.inputValue(), 'SELECT 1'+sign);
-    await remove();
+    await edited(()=>use(quick.getByText(sign,{exact:true})),'SELECT 1'+sign);
+    await edited(remove,'SELECT 1');
   }
+  if (!ctx.hosted) assert.deepEqual(await page.evaluate(()=>keyTaps),Array(11).fill('sql'));
   assert.equal(await editor.inputValue(), 'SELECT 1');
   if (phone) await page.setViewportSize({width:390,height:720});
   await use(button('Run'));
@@ -145,7 +162,9 @@ async function battle(ctx) {
   await see('.menu-ui-workspace',/1 row returned/);
   assert.equal(await pair.locator('.query-yours pre').textContent(),'SELECT 1');
   assert.equal(await pair.locator('.query-solution .s-kw').first().textContent(),'SELECT');
-  assert.equal(await pair.locator('.query-yours mark .s-nu').textContent(),'1');
+  // A solution ending in LIMIT 1 can legitimately share the last token.
+  assert.equal(await pair.locator('.query-yours .s-nu').textContent(),'1');
+  assert.match(await pair.locator('.query-solution mark').textContent(),/\bFROM\b/);
   assert.match(await pair.locator('.query-solution pre').textContent(),/\nFROM\b/);
   const compare = async landscape => {
     await pair.scrollIntoViewIfNeeded();

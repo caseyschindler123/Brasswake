@@ -27,6 +27,16 @@ test('seasonal shadows cross the ground, soften under cover and respect the inte
   }
 });
 
+test('the quest marker distinguishes ordinary corpses from personal and adventurer recoveries',()=>{
+  const at=game.indexOf('mark(e) {\n      if(e.kind===\'guide\'');
+  const mark=new Function('BRASS','return ({'+game.slice(at,game.indexOf('\n    beforeInteract(e)',at))+'}).mark')('gold');
+  const body={kind:'corpse'};
+  assert.equal(mark(body),null);
+  assert.equal(mark({...body,mine:true})[1],'gold');
+  assert.equal(mark({...body,adventurer:{}})[1],'gold');
+  assert.equal(mark({...body,mine:true,empty:1}),null);
+});
+
 test('sale settlement keeps the guide and HUD, only a purchase sounds coins',()=>{
   const calls=[];
   const at=game.indexOf('afterTrade(result) {');
@@ -36,6 +46,18 @@ test('sale settlement keeps the guide and HUD, only a purchase sounds coins',()=
   assert.deepEqual(calls,['guide','hud']);
   trade({receipt:{direction:'Bought'}});
   assert.deepEqual(calls,['guide','hud','coins','hud']);
+});
+
+test('special sales and hides keep their receipts without a purchase flourish',()=>{
+  const calls=[];
+  const at=game.indexOf('afterPurchase(pageId,result) {');
+  const purchase=new Function('Sound','renderHud','return ({'+game.slice(at,game.indexOf('\n    });',at))+'}).afterPurchase')(
+    {sfx:name=>calls.push(name)},()=>calls.push('hud'));
+  purchase('shop.special-sales',{receipt:{amount:12}});
+  purchase('shop.resident',{receipt:{sold:true,amount:8}});
+  assert.deepEqual(calls,['hud','hud']);
+  purchase('shop.resident',{receipt:{amount:10}});
+  assert.deepEqual(calls,['hud','hud','hud','coins']);
 });
 
 test('only a deliberate close postpones a valid Bilge visit',()=>{
