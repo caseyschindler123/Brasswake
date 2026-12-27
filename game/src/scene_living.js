@@ -80,6 +80,104 @@
   }
 
   const LIVING_NPCS = new WeakMap();
+  // Only anonymous street traffic keeps shop hours. Story, work and service
+  // contacts keep their normal access, including after a calendar jump.
+  function streetResident(e) {
+    return e.wander>=2&&['folk','resident','traveller'].includes(e.kind)&&
+      ['Townsfolk','Aldermoot','Harbour crew'].includes(e.sub)&&
+      !e.venueId&&!e.venueLine&&!e.hid&&e.i===undefined&&!e.quest&&!e.companion&&
+      !e.lessonRole&&!e.fieldId&&!e.venueFloor&&!e.blackwakeResident;
+  }
+  function streetShift(e,slot,time) {
+    const {minuteOfDay:minute,sunrise,sunset}=time;
+    const offset=(time.absoluteDay*13+slot*7+e.r*11)%29-14;
+    if(e.sub==='Harbour crew')return minute>=sunrise-90+slot*25+offset&&minute<sunset-45+slot*35;
+    const rank=slot%8;
+    if(rank===0)return minute<810+offset||minute>=sunset+75+offset;
+    const opening=Math.min(660,sunrise+(e.r===2?-80:e.r===8?5:-30)+rank*40);
+    const closing=Math.max(790,sunset+160-((rank*3)%8)*54);
+    return minute>=opening+offset&&minute<closing+offset;
+  }
+  function streetInView(e){
+    if(P.venueFloor||Math.abs(e.x-P.x)+Math.abs(e.y-P.y)>36)return false;
+    const [x,y]=tallyView?tallyView.project(e.fx+.5,e.fy+.5,regionalElevation(map,e.fx,e.fy)):
+      [(e.fx+.5)*T-cam.x,(e.fy+.5)*T-cam.y];
+    return x>=-36&&y>=-20&&x<=vw+36&&y<=vh+70;
+  }
+  function stepStreetHours(dt){
+    let hours=world.streetHours;
+    if(hours&&(hours.next-=dt)>0)return;
+    const time=host.townTime?.();
+    if(!time)return;
+    if(!hours){
+      const groups=new Map();
+      const people=world.ents.filter(e=>streetResident(e)&&!e.hidden).map(e=>{
+        const group=e.r+'/'+e.sub,slot=groups.get(group)||0;
+        groups.set(group,slot+1);
+        return {e,slot};
+      });
+      hours=world.streetHours={people};
+    }
+    const now=time.absoluteDay*1440+time.minuteOfDay;
+    const reset=hours.minute==null||Math.abs(now-hours.minute)>30;
+    hours.time=time;
+    hours.minute=now;
+    hours.next=1;
+    for(const row of hours.people){
+      const {e,slot}=row;
+      if(e.busy||e.dead||e===selectedNpc||!streetResident(e))continue;
+      const active=streetShift(e,slot,time);
+      if(active===!row.asleep)continue;
+      if(e.hidden&&!row.asleep)continue;
+      const i=e.y*world.w+e.x;
+      // Finish a visible walk at a frontage, or cross out of view first.
+      // A reload or a sleep already supplied a scene transition.
+      if(!reset&&streetInView(e)&&(!e.streetDoor||e.tx!=null||Math.hypot(e.fx-P.fx,e.fy-P.fy)<3))continue;
+      if(active){
+        if(world.occ.has(i)||world.solid[i]||heroOverlaps(e.x,e.y)||!npcWanderDestination(world,e.x,e.y))continue;
+        e.hidden=false;
+        if(e.solid)world.occ.set(i,e);
+        e.t=1+(slot*11)%17;
+      }else{
+        if(world.occ.get(i)===e)world.occ.delete(i);
+        e.hidden=true;
+        e.tx=e.ty=null;
+        e.fx=e.x;e.fy=e.y;
+        e.rendered=null;
+      }
+      row.asleep=!active;
+    }
+  }
+  function civilianAlarm(x,y){
+    const hours=world?.streetHours;
+    if(!hours||map!==world||!P||P.venueFloor||!Number.isFinite(x)||!Number.isFinite(y))return;
+    const now=world.wildernessClock||0;
+    if(hours.quietUntil>now)return;
+    const distance=e=>Math.hypot(e.fx-x,e.fy-y);
+    const nearby=hours.people.map(row=>row.e).filter(e=>!e.dead&&!e.hidden&&!e.busy&&
+      e!==selectedNpc&&e.tx==null&&streetResident(e)&&distance(e)<=5&&clearSight(e.fx,e.fy,x,y));
+    if(!nearby.length)return;
+    hours.quietUntil=now+12;
+    for(const e of nearby.sort((a,b)=>distance(a)-distance(b)).slice(0,2)){
+      const state=LIVING_NPCS.get(e);
+      const lane=state||{map,home:[e.x,e.y]};
+      let best=distance(e),move;
+      for(const [dx,dy] of D4){
+        const nx=e.x+dx,ny=e.y+dy,d=Math.hypot(nx-x,ny-y);
+        if(d<=best||!npcWanderDestination(map,nx,ny)||!livingNpcPublic(e,lane,nx,ny,true)||
+           map.stairApproaches?.has(ny*map.w+nx)||!npcStepClear(e,dx,dy))continue;
+        if(map.ents.some(other=>!other.hidden&&!other.dead&&(other.adventurer||other.watchId)&&
+          other.x===nx&&other.y===ny))continue;
+        best=d;move=[dx,dy];
+      }
+      if(!move)continue;
+      if(state)state.path=[];
+      const [dx,dy]=move;
+      faceActor(e,dx,dy);
+      sit(map,e,e.x+dx,e.y+dy);
+      e.tx=e.x;e.ty=e.y;e.t=12;e.streetDoor=false;e.mv=null;e.livingActivity='stand aside';
+    }
+  }
   function publicNpcGround(m,e,i) {
     const tile=m.t[i];
     return tile===2||tile===3||tile===6&&(e.wander===3||m.regionalDecks?.has(i));
@@ -120,17 +218,17 @@
   }
   function livingNpcStops(e,state,parent) {
     const m=state.map,stops=[];
-    const offer=(x,y,faceX,faceY,activity)=>{
+    const offer=(x,y,faceX,faceY,activity,door=false)=>{
       if(!parent.has(y*m.w+x)||Math.abs(x-state.home[0])+Math.abs(y-state.home[1])<2)return;
       if(stops.some(p=>p.x===x&&p.y===y))return;
-      stops.push({x,y,faceX,faceY,activity});
+      stops.push({x,y,faceX,faceY,activity,door});
     };
     for(const b of m.blds){
       if(b.r!==e.r||!b.modular||Math.abs(b.x-e.x)>b.w+12||Math.abs(b.y-e.y)>b.h+12)continue;
       for(const d of b.plan.doors){
         const xx=b.x+d.outside.x,yy=b.y+d.outside.y;
         const activity=['work','warehouse'].includes(b.slot)?'unload':b.slot==='tavern'?'rest':'browse';
-        for(const offset of [-3,-2,2,3])offer(xx+(d.facing.y?offset:0),yy+(d.facing.x?offset:0),b.x+d.x,b.y+d.y,activity);
+        for(const offset of [-3,-2,2,3])offer(xx+(d.facing.y?offset:0),yy+(d.facing.x?offset:0),b.x+d.x,b.y+d.y,activity,true);
       }
     }
     for(const p of m.props||[]){
@@ -153,24 +251,23 @@
   }
   function livingNpcStep(e,dt) {
     if(!map||map!==world||map.dungeon||map.venue||!P||!e||e.dead||e.busy||e.tx!=null
-      ||e.wander<2||!['folk','resident','traveller'].includes(e.kind)
-      ||!['Townsfolk','Aldermoot','Harbour crew'].includes(e.sub)
-      ||e.venueId||e.venueLine||e.hid||e.i!==undefined||e.quest||e.companion)return false;
+      ||!streetResident(e))return false;
     if(e.t>0)return true;
     let state=LIVING_NPCS.get(e);
     if(!state||state.map!==map){
       const home=Array.isArray(e.home)?e.home.slice():[e.x,e.y];
       const seed=[...(e.name||'')].reduce((n,ch)=>(n*31+ch.charCodeAt(0))>>>0,e.x*17+e.y*23);
       state={map,home,seed,index:0,path:[],stops:[],failures:0};
-      if(!livingNpcPublic(e,state,e.x,e.y)){LIVING_NPCS.delete(e);return false;}
+      if(!livingNpcPublic(e,state,e.x,e.y)){e.t=30+seed%45;return true;}
       state.stops=livingNpcStops(e,state,livingNpcReach(e,state));
-      if(state.stops.length<2)return false;
+      if(state.stops.length<2){e.t=30+seed%45;return true;}
       state.index=seed%state.stops.length;LIVING_NPCS.set(e,state);
     }
     const target=state.stops[state.index];
     if(e.x===target.x&&e.y===target.y){
-      e.dir=dirOf(target.faceX-e.x,target.faceY-e.y);
-      e.livingActivity=target.activity;e.mv=null;e.t=2.2+(state.seed+state.index*13)%35/10;
+      faceActor(e,target.faceX-e.x,target.faceY-e.y);
+      e.streetDoor=target.door;
+      e.livingActivity=target.activity;e.mv=null;e.t=30+(state.seed+state.index*13)%61;
       state.index=(state.index+1)%state.stops.length;state.path=[];state.failures=0;return true;
     }
     if(!state.path.length){
@@ -186,6 +283,6 @@
       if(++state.failures>=3){state.index=(state.index+1)%state.stops.length;state.failures=0;e.t=1.4;}
       return true;
     }
-    e.dir=dirOf(dx,dy);e.mv=[dx,dy];e.livingActivity='walking';
+    faceActor(e,dx,dy);e.mv=[dx,dy];e.livingActivity='walking';e.streetDoor=false;
     sit(map,e,x,y);e.tx=x;e.ty=y;e.t=0;state.path.shift();state.failures=0;return true;
   }

@@ -4,6 +4,8 @@ Each dated file records its own scope, status, and evidence. Use the status at t
 
 ## Active work
 
+- [Town life and expeditions](2026-12-27-town-life.md)
+
 When starting a complex project, link its plan here and identify the owner and next unresolved milestone in the plan. On completion, move its index entry to the appropriate historical section. Keep the dated file and its evidence at the original path. Check with the recorded owner before acting on a hold or resuming an older project. A missing entry cannot establish that a workspace has been released.
 
 ## Recent history

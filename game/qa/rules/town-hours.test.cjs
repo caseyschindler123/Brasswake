@@ -1,0 +1,288 @@
+'use strict';
+
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {runInNewContext}=require('node:vm');
+const {readFileSync}=require('node:fs');
+const {resolve}=require('node:path');
+const Adventurers=require('../../src/adventurers');
+const ActorRig=require('../../src/actor_rig');
+const Clock=require('../../src/world_calendar');
+const TownWatch=require('../../src/world/town_watch');
+const read=name=>readFileSync(resolve(__dirname,'../../src/'+name+'.js'),'utf8');
+const combat=read('scene_combat');
+const scene=[read('scene_living'),read('scene_adventurers'),read('scene_town_watch'),
+  combat.slice(combat.indexOf('function combatMove('),combat.indexOf('function offerEvasiveOpening(')),
+  '({streetResident,streetShift,stepStreetHours,civilianAlarm,travelerHomePoint,restAfterTimeSkip,travelerOut,travelerArrival,stepTraveler,placeTownWatch,stepTownWatch,combatMove})'].join('\n');
+
+function time(day,minuteOfDay){
+  const minutes=phase=>Math.round((Clock.phaseStart(day,phase)/Clock.DAY-day)*1440);
+  return {absoluteDay:day,minuteOfDay,sunrise:minutes('day'),sunset:minutes('dusk')};
+}
+function fixture(){
+  const world={w:80,h:80,ents:[],solid:new Uint8Array(6400),occ:new Map()};
+  const P={x:2,y:2,fx:2,fy:2};
+  const host={townTime:()=>time(0,720),combatEnabled:()=>true,combatRunning:()=>true};
+  const context={world,map:world,P,host,Adventurers,ActorRig,selectedNpc:null,advanceGait:ActorRig.advance,
+    heroOverlaps:(x,y)=>x===P.x&&y===P.y,tallyView:null,T:16,vw:390,vh:720,cam:{x:0,y:0},
+    chartRouteOpen:(m,x,y)=>!m.solid[y*m.w+x],TownWatch,townArrival:r=>[r*8,30],
+    addEnt(m,e){m.ents.push(e);return e;},
+    clearSight:(x,y)=>y!==12,faceActor(){},npcStepClear:()=>true,D4:[[1,0],[0,1],[-1,0],[0,-1]],
+    sit(m,e,x,y){m.occ.delete(e.y*m.w+e.x);e.x=x;e.y=y;m.occ.set(y*m.w+x,e);}};
+  return {world,P,host,functions:runInNewContext(scene,context)};
+}
+
+test('street shifts are staggered around noon across every season and spare service and lesson contacts',()=>{
+  const {functions:{streetShift,streetResident}}=fixture();
+  const citizen={kind:'folk',sub:'Townsfolk',r:1,wander:2};
+  for(const extra of [{lessonRole:'tamsin'},{i:0},{kind:'banker'},{kind:'townwatch'},{quest:1},{fieldId:'reid'},{sub:'On the road'}])
+    assert.equal(streetResident({...citizen,...extra}),false);
+  for(let day=0;day<40;day++){
+    const noon=time(day,720);
+    for(let r=1;r<=8;r++){
+      const count=minute=>Array.from({length:8},(_,i)=>streetShift({...citizen,r},i,{...noon,minuteOfDay:minute})).filter(Boolean).length;
+      assert.equal(count(720),8);
+      assert.equal(count(0),1);
+      assert.ok(count(noon.sunrise+60)>count(0)&&count(noon.sunrise+60)<count(720));
+      assert.ok(count(noon.sunset)<count(720));
+    }
+    const early={...noon,minuteOfDay:noon.sunrise-45};
+    assert.equal(streetShift({...citizen,sub:'Harbour crew'},0,early),true);
+    assert.equal(streetShift(citizen,2,early),false);
+  }
+});
+
+test('off-duty residents release occupancy and cannot wake on a player or another occupant',()=>{
+  const {world,host,P,functions:{stepStreetHours}}=fixture();
+  for(let i=0;i<8;i++){
+    const e={kind:'folk',name:'Test '+i,sub:'Townsfolk',r:1,solid:1,wander:2,x:15+i,y:12,fx:15+i,fy:12};
+    world.ents.push(e);
+    world.occ.set(e.y*world.w+e.x,e);
+  }
+  const e=world.ents[1],key=e.y*world.w+e.x;
+  stepStreetHours(1);
+  assert.equal(world.occ.size,8);
+  host.townTime=()=>time(1,0);
+  stepStreetHours(1);
+  assert.equal(world.occ.size,1);
+  assert.equal(e.hidden,true);
+  assert.equal(world.occ.has(key),false);
+  world.occ.set(key,{kind:'stock'});
+  host.townTime=()=>time(1,720);
+  stepStreetHours(1);
+  assert.equal(world.occ.get(key).kind,'stock');
+  world.occ.delete(key);
+  P.x=e.x;P.y=e.y;
+  host.townTime=()=>time(2,720);
+  stepStreetHours(1);
+  assert.equal(e.hidden,true);
+  P.x=P.y=65;
+  stepStreetHours(1);
+  assert.equal(e.hidden,false);
+  assert.equal(world.occ.get(key),e);
+});
+
+test('rest follows local hours, survives reload and never turns a calendar jump into a free trip',()=>{
+  const {functions:{travelerOut,travelerArrival,stepTraveler}}=fixture();
+  const roster=Adventurers.normalize(null,1);
+  const a=roster.people[1], look=Adventurers.describe(a);
+  a.at=[20,20];
+  const view={roster,runtime:new Map(),time:time(1,0)};
+  const active=()=>roster.people.filter(a=>travelerOut(view,a,Adventurers.describe(a)));
+  const late=active();
+  travelerArrival(view,a,{look},{action:'rest'},null);
+  assert.equal(a.lodged,true);
+  const restored=Adventurers.normalize(roster,1).people[1];
+  assert.equal(restored.lodged,true);
+  const {trip,purse,wait}=restored;
+  stepTraveler(view,restored,2,null);
+  assert.equal(restored.wait,wait-2);
+  assert.equal(view.runtime.size,0);
+  view.time=time(1,720);
+  const noon=active();
+  const compare=(list,role)=>list.filter(a=>Adventurers.describe(a).role===role).length;
+  assert.ok(compare(late,'murderer')>compare(noon,'murderer'));
+  assert.ok(compare(noon,'adventurer')>compare(late,'adventurer'));
+  view.runtime.set(1,{look,life:a.life,trip,route:[{action:'pass',scene:0}]});
+  stepTraveler(view,restored,2,null);
+  assert.equal(restored.lodged,undefined);
+  assert.deepEqual([restored.trip,restored.purse,restored.wait],[trip,purse,wait-4]);
+  const thief=roster.people[128];
+  thief.layLow=roster.clock+20;
+  assert.equal(travelerOut(view,thief,Adventurers.describe(thief)),false);
+  for(const invalid of [{scene:1},{leg:1},{hunt:30},{pursuit:{uid:'x',until:4}},{hp:0}]){
+    const bad=structuredClone(roster);
+    Object.assign(bad.people[1],invalid);
+    assert.equal(Adventurers.normalize(bad,1).people[1].lodged,undefined);
+  }
+});
+
+test('a visible pedestrian finishes walking before leaving and a watched traveler lingers',()=>{
+  const {world,host,functions:{stepStreetHours,streetShift,travelerArrival}}=fixture();
+  const e={kind:'folk',sub:'Townsfolk',r:1,x:10,y:8,fx:9.5,fy:8,tx:10,ty:8,wander:2,solid:1};
+  world.ents.push({...e,x:14},e);
+  const key=e.y*world.w+e.x;
+  world.occ.set(key,e);
+  let minute=720;
+  while(minute<1440&&streetShift(e,1,time(1,minute)))minute++;
+  assert.ok(minute<1440);
+  host.townTime=()=>time(1,minute-1);
+  stepStreetHours(1);
+  host.townTime=()=>time(1,minute);
+  stepStreetHours(1);
+  assert.equal(world.occ.get(key),e);
+  assert.equal(e.tx,10);
+  Object.assign(e,{tx:null,ty:null,fx:10,streetDoor:true});
+  stepStreetHours(1);
+  assert.equal(e.hidden,true);
+  assert.equal(world.occ.has(key),false);
+  const a=Adventurers.fresh(1,1);
+  a.at=[10,8];
+  const view={time:time(1,0),roster:{clock:100}};
+  const traveler={x:10,y:8,fx:10,fy:8};
+  travelerArrival(view,a,{look:Adventurers.describe(a)},{action:'rest'},traveler);
+  assert.equal(traveler.rest,2);
+  assert.equal(a.trip,0);
+  assert.equal(a.lodged,undefined);
+});
+
+test('home sites keep travelers clear of the watch and of each other in a new town',()=>{
+  const {world,functions:{travelerHomePoint}}=fixture();
+  world.townPublic=new Uint8Array(world.w*world.h).fill(1);
+  const guard=[47,40];
+  world.ents.push({npcLook:{},watchPost:guard,r:1});
+  const places=[guard];
+  for(const id of [...Array(16).keys(),128,136,144,152,208]){
+    const a=Adventurers.fresh(id,1),look=Adventurers.describe(a);
+    const home=travelerHomePoint(a,look,[40,40]);
+    assert.ok(places.every(p=>Math.abs(p[0]-home[0])+Math.abs(p[1]-home[1])>=4));
+    assert.deepEqual(home,travelerHomePoint(a,look,[40,40]));
+    places.push(home);
+  }
+});
+
+test('a jump to night puts idle travelers indoors without taking away combatants, quarry or expeditions',()=>{
+  const {world,host,functions:{restAfterTimeSkip}}=fixture();
+  const roster=Adventurers.normalize(null,1);
+  const view={roster,map:world,runtime:new Map(),actors:new Map(),time:time(4,0)};
+  host.humanContract=()=>({target:{id:'n:9'}});
+  host.humanLaw=()=>({clock:5,incidents:[{attacker:{id:'n:6'},victim:{id:'n:8'},until:30}]});
+  for(let id=0;id<10;id++){
+    const a=roster.people[id];
+    a.at=[20,20];
+    view.runtime.set(id,{look:Adventurers.describe(a),homeAt:a.at.slice()});
+    const e={adventurer:a,x:20,y:20};
+    view.actors.set(id,e);
+    world.ents.push(e);
+  }
+  roster.people[1].scene=1;
+  roster.people[2].hunt=100;
+  roster.people[3].leg=1;
+  view.runtime.get(4).engagement={target:null};
+  roster.people[5].at=[20,50];
+  restAfterTimeSkip(view);
+  assert.equal(roster.people[0].lodged,true);
+  assert.equal(view.actors.has(0),false);
+  assert.equal(world.ents.length,9);
+  for(let id=1;id<10;id++){
+    assert.equal(roster.people[id].lodged,undefined);
+    assert.ok(view.actors.has(id));
+  }
+});
+
+test('the same watch actor walks a patrol step and runs on pursuit',()=>{
+  const {world,functions:{stepTownWatch,combatMove}}=fixture();
+  const guard={x:3,y:2,fx:2,fy:2,tx:3,ty:2,npcLook:{},walk:0};
+  world.townWatch=new Map([['guard',guard]]);
+  stepTownWatch(.02);
+  assert.ok(guard.fx>2);
+  assert.equal(guard.npcRun,false);
+  guard.watchEngaged={};
+  const last=guard.fx;
+  stepTownWatch(.02);
+  assert.equal(guard.fx,last);
+  combatMove(guard,null,.02,ActorRig.speed(true));
+  assert.equal(guard.npcRun,true);
+  assert.ok(guard.fx-last>last-2);
+});
+
+test('a watch post leaves room for a seller while covering the market',()=>{
+  const {world,functions:{placeTownWatch}}=fixture();
+  world.ferries=[];
+  world.cartography={named:new Map()};
+  world.townPublic=new Uint8Array(world.w*world.h).fill(1);
+  world.ents.push({kind:'stallkeep',npcLook:{},r:1,x:12,y:14});
+  placeTownWatch(world);
+  const guard=world.townWatch.get('watch:1:4');
+  assert.equal(world.townWatch.size,64);
+  assert.ok(Math.abs(guard.x-12)+Math.abs(guard.y-14)>=4);
+  assert.ok(Math.abs(guard.x-12)+Math.abs(guard.y-14)<=5);
+});
+
+test('the shared Guard label preserves individual faces and shows the issued plate and arms in the field',()=>{
+  const game=read('game');
+  const kit=game.slice(game.indexOf('const SLOTS ='),game.indexOf('function watchProtection('));
+  const modules=['artpaintedgear','artreviewedarmory','painted_gear','character_data','character_bank',
+    'character_armed','character_identity','npc_appearance'].map(read);
+  const {watchKit,NpcAppearance,CharacterIdentity,CharacterArmed,CharacterBank}=runInNewContext(
+    [...modules,kit,'({watchKit,NpcAppearance,CharacterIdentity,CharacterArmed,CharacterBank})'].join('\n'),{
+      ArtData:{},EquipmentRules:require('../../src/equipment_rules'),
+      CharacterProfiles:require('../../src/character_profiles'),CharacterRoster:require('../../src/character_roster'),
+      PaintedCharacterView:require('../../src/painted_character_view')
+    });
+  const {world,host,functions:{placeTownWatch}}=fixture();
+  host.watchKit=watchKit;
+  world.ferries=[];
+  world.cartography={named:new Map()};
+  world.townPublic=new Uint8Array(world.w*world.h).fill(1);
+  placeTownWatch(world);
+  const bodies=new Set();
+  for(const guard of world.townWatch.values()){
+    const original=TownWatch.record(guard.r,Number(guard.watchId.split(':')[2]));
+    const before=NpcAppearance.describe({...guard,watchIdentity:null,name:original.name,watchKit:null});
+    const a=NpcAppearance.describe(guard);
+    assert.equal(guard.name,'Guard');
+    assert.equal(guard.watchIdentity,original.name);
+    for(const key of ['skin','hc','hairstyle','build','height'])assert.deepEqual(a[key],before[key]);
+    assert.equal(a.combo>5,before.combo>5);
+    for(const slot of ['armor','head','hand','foot','weapon','shield'])assert.equal(a[slot+'Material'].id,'starsteel');
+    const look=CharacterIdentity.resolve(a,guard);
+    bodies.add(look.sex);
+    assert.equal(look.hat,'steel');
+    assert.equal(look.suit,'knight');
+    assert.equal(look.right,'gear/w1');
+    assert.equal(look.left,'gear/shield-tower');
+    assert.equal(look.gear.hands,'hands-gilded');
+    assert.equal(look.gear.feet,'feet-gilded');
+    for(const pose of ['hold','walk','run','attack'])assert.ok(CharacterArmed.lookup(look,pose),pose);
+  }
+  assert.equal(bodies.size,2);
+  for(const dir of ['S','SW','W','NW','N','NE','E','SE'])assert.ok(CharacterBank.url('folio/shield29/tower-'+dir+'.webp'));
+});
+
+test('at most two street witnesses step away from an alarm while walls, services and doorways are respected',()=>{
+  const {world,functions:{civilianAlarm,stepStreetHours}}=fixture();
+  world.t=new Uint8Array(6400).fill(2);
+  const cell=(x,y)=>y*world.w+x;
+  world.doorApproaches=new Set([cell(12,10)]);
+  for(const [x,y] of [[11,10],[10,9],[10,12],[13,10],[14,10]]){
+    const e={kind:'folk',sub:'Townsfolk',r:1,wander:2,x,y,fx:x,fy:y,solid:1,t:90};
+    world.ents.push(e);
+    world.occ.set(cell(x,y),e);
+  }
+  stepStreetHours(1);
+  civilianAlarm(10,10);
+  const [first,second,behindWall,far]=world.ents;
+  assert.equal(world.ents.filter(e=>e.tx!=null).length,2);
+  assert.equal(first.t,12);
+  assert.equal(world.occ.has(cell(12,10)),false);
+  assert.equal(world.occ.has(cell(11,10)),false);
+  assert.equal(second.y,8);
+  assert.equal(behindWall.t,90);
+  civilianAlarm(10,10);
+  assert.equal(far.t,90);
+  world.wildernessClock=13;
+  world.solid.fill(1);
+  civilianAlarm(10,10);
+  assert.equal(far.t,90);
+});

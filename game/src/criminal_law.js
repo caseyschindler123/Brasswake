@@ -31,6 +31,7 @@ const CriminalLaw = (() => {
       row.quiet = number(value.quiet,REDEMPTION);
       row.alarm = number(value.alarm,out.clock+ALARM);
       row.paidUntil = number(value.paidUntil,out.clock+CLAIM_COOLDOWN);
+      if(value.safeUntil>out.clock)row.safeUntil=number(value.safeUntil,out.clock+1800);
       const w = value.warrant;
       if (validId(w) && life(w.life) && ['murder','property'].includes(w.kind) && integer(w.amount,45000)) {
         row.warrant = {id:w.id,life:w.life,kind:w.kind,amount:integer(w.amount,45000),

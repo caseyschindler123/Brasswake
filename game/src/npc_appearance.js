@@ -182,8 +182,24 @@ const NpcAppearance = (() => {
     return (value ^ value >>> 16) >>> 0;
   }
 
+  // Resolve the same items and finishes as the hero. Keep the numbered slots
+  // for legacy poses, with the exact plate and tower shield in the painted kit.
+  function watchAppearance(kit,woman) {
+    const gear=typeof PaintedGear==='undefined'?require('./painted_gear'):PaintedGear;
+    const identity=typeof CharacterIdentity==='undefined'?require('./character_identity'):CharacterIdentity;
+    const {materialOf}=typeof EquipmentRules==='undefined'?require('./equipment_rules'):EquipmentRules;
+    const {weapon,armor,shield,head,hands,feet}=kit;
+    return {combo:woman?10:5,wpn:weapon.v,wkind:'sword',style:'swing',hat:2,shield:21,
+      gear:gear.resolve(kit),armorGear:identity.item(armor),
+      armorMaterial:materialOf(armor),headMaterial:materialOf(head),
+      handMaterial:materialOf(hands),footMaterial:materialOf(feet),
+      weaponMaterial:materialOf(weapon),shieldMaterial:materialOf(shield)};
+  }
+
   function describe(e) {
     if (!isHuman(e)) return null;
+    // The public label is shared, but the original watch names seed individual faces.
+    if(e.kind==='townwatch'&&e.watchIdentity)e={...e,name:e.watchIdentity};
     const murderer = e.adventurer && (typeof Adventurers==='undefined'?require('./adventurers'):Adventurers)
       .murdererProfile(e.adventurer.id);
     const widow=murderer?.name==='The Red Widow';
@@ -216,7 +232,7 @@ const NpcAppearance = (() => {
     const wardrobe = e.name === 'Sorrel Ashby' ? {gear:{cloak:'cloak-travelling',weapon:'w'+wpn}} : {};
     const finish = encounter(e) || e.kind==='boss' ? {enemyFinish:true} : {};
     return {...wardrobe,...finish,combo,build:profile.build,height:profile.height,hair:woman?9:5,hairstyle,hc:HAIR[colour],skin,skinTone:view.skinTone(null, skin),cloth,beard:-1,hat,wpn,wkind,style,shield,metal,
-      ...(murderer&&{murderer:true})};
+      ...(murderer&&{murderer:true}),...(e.kind==='townwatch'&&e.watchKit&&watchAppearance(e.watchKit,woman))};
   }
 
   // Screen coordinates, clockwise from south through west. The legacy cardinal

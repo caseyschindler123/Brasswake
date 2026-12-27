@@ -194,7 +194,8 @@
     if(map!==world||e.busy||Math.hypot(e.x-P.x,e.y-P.y)>12)return false;
     duty.wait-=dt;
     if(duty.wait>0)return false;
-    duty.wait=4+(b.x%5)*.65;
+    duty.wait=28+(b.x%7)*5;
+    if(world.streetHours?.time.phase==='night')return false;
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
       const x=e.x+dx,y=e.y+dy,i=x+y*map.w;
       if(Math.hypot(x-home[0],y-home[1])>1||map.doorApproaches.has(i)||map.venueStairs.has(i)||map.venueGroundLandings.has(i)||

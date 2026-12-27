@@ -102,7 +102,7 @@ const Adventurers = (() => {
       if (good?.item && typeof good.item.id === 'string' && typeof good.item.name === 'string' && good.item.stats &&
           Object.values(good.item.stats).every(Number.isFinite) &&
           ['common','uncommon','rare','epic','legendary'].includes(good.item.rarity)) return [{item:good.item}];
-      if (good && /^(hide|meat|[1-8])$/.test(good.key) && integer(good.n,12)) return [{key:good.key,n:integer(good.n,12)}];
+      if (good && /^(hide|meat|tonics|bandages|[1-8])$/.test(good.key) && integer(good.n,12)) return [{key:good.key,n:integer(good.n,12)}];
       return [];
     });
   }
@@ -121,7 +121,7 @@ const Adventurers = (() => {
     const loot={gold:actor.purse,items:[],mats:{},hide:0,meat:0};
     for(const good of actor.bag){
       if(good.item)loot.items.push(good.item);
-      else if(good.key==='hide'||good.key==='meat')loot[good.key]+=good.n;
+      else if(['hide','meat','tonics','bandages'].includes(good.key))loot[good.key]=(loot[good.key]||0)+good.n;
       else loot.mats[good.key]=(loot.mats[good.key]||0)+good.n;
     }
     return loot;
@@ -145,7 +145,7 @@ const Adventurers = (() => {
     return true;
   }
   function respawn(actor) {
-    return {...fresh(actor.id,actor.seed,actor.life+1),identityLife:actor.identityLife ?? actor.life,
+    return {...fresh(actor.id,actor.seed,actor.life+1),...(actor.casing?{casing:actor.casing}:{}),identityLife:actor.identityLife ?? actor.life,
       identityRegion:actor.identityRegion || actor.region,
       ...(actor.roleMemory ? {roleMemory:actor.roleMemory} : {}), purse:0,bank:actor.bank,stored:actor.stored,
       trip:actor.trip+1};
@@ -170,9 +170,15 @@ const Adventurers = (() => {
       a.region = integer(old.region,8) || home(id);
       a.identityRegion=integer(old.identityRegion,8)||a.region;
       a.wait = amount(old.wait,600);
+      if(old.lodged===true&&a.at&&!a.scene&&!a.leg&&!old.voyage&&!old.landing&&!old.returning&&
+        !old.hunt&&!old.pursuit&&old.hp>0)a.lodged=true;
       if (old.awaySince!=null&&Number.isFinite(old.awaySince)&&old.awaySince<=clock) a.awaySince=Math.max(0,old.awaySince);
       if (old.homeRest>0) a.homeRest=amount(old.homeRest,3600);
-      a.hunt = amount(old.hunt,180);
+      a.hunt = amount(old.hunt,3600);
+      if(a.hunt){
+        a.search = amount(old.search,180);
+        a.site = integer(old.site,15);
+      }
       a.carrying = !!old.carrying;
       a.returning = !!old.returning;
       a.rb = !!old.rb;
@@ -180,7 +186,7 @@ const Adventurers = (() => {
       a.purse = integer(old.purse,1e8);
       a.bank = integer(old.bank,1e8);
       a.bag = cargo(old.bag);
-      for(const key of ['meat','1','2','3','4','5','6','7','8']){
+      for(const key of ['meat','tonics','bandages','1','2','3','4','5','6','7','8']){
         const n=integer(old.stored?.[key],1e8);
         if(n)a.stored[key]=n;
       }
@@ -198,6 +204,12 @@ const Adventurers = (() => {
         voyages++;
       }
       a.theft = !!old.theft;
+      if(old.layLow>clock)a.layLow=amount(old.layLow,clock+1800);
+      if(old.casing && roleOf(id)==='thief' && Number.isSafeInteger(old.casing.day) && old.casing.day>=0){
+        a.casing={day:old.casing.day,count:integer(old.casing.count,5),
+          next:amount(old.casing.next,clock+1800),
+          targets:(Array.isArray(old.casing.targets)?old.casing.targets:[]).filter(k=>typeof k==='string'&&/^[np]:[\w.-]{1,128}$/.test(k)).slice(0,5)};
+      }
       if (old.pursuit && typeof old.pursuit.uid === 'string') {
         const until = amount(old.pursuit.until,1e10);
         if (until > amount(value.clock,1e10)) a.pursuit = {uid:old.pursuit.uid.slice(0,128),until};
@@ -282,20 +294,36 @@ const Adventurers = (() => {
     return Math.max(0,Math.min(1,baseline+modifier));
   }
   const rescueChance = value => ({heroic:.95,helpful:.65,indifferent:.25,selfish:.05,cowardly:0}[value] || 0);
+  const huntingMinutes = [[15,25],[20,35],[25,45],[30,60]];
+  function huntSeconds(a, tier) {
+    const [low,high]=huntingMinutes[tier];
+    return 60*(low+roll(a,50)*(high-low));
+  }
+  // Opposed accuracy and answer quality are independent. This never touches
+  // player questions, SQL state or simulation time.
+  function attackPower(look,difficulty,random=Math.random) {
+    const quality=random() + (look.tier-1)*.07 + Math.max(-.15,Math.min(.1,(look.skill-difficulty)/200));
+    return quality<.05?0:quality<.10?.30:quality<.20?.60:quality<.35?.85:1;
+  }
+  function huntRank(profile) {
+    return Math.max(profile.diff,profile.combat?.rank||0,profile.dangerSkill||0);
+  }
+  function huntDamage(look,profile,casting,random=Math.random) {
+    const rank=huntRank(profile);
+    if(random()>=Math.max(.35,Math.min(.95,.50+.02*(look.skill-rank))))return 0;
+    return Math.round((11+look.skill*.22)*(casting?1.3:1)*attackPower(look,rank,random));
+  }
   function outing(a, neighbors) {
     const look = describe(a), slot = a.id % perRegion;
     if (look.role !== 'adventurer') return criminalOuting(a, look);
     const destination = neighbors.length && roll(a,61) < .15 ? neighbors[Math.floor(roll(a,37)*neighbors.length)] : look.region;
     const selection = roll(a,15);
-    if (look.tier === 0 && (a.trip === 0 ? slot < 2 : selection < .28)) return {destination,kind:'town'};
-    if (a.trip === 0 ? slot === 2 : selection < [.42,.45,.35,.20][look.tier]) return {destination,kind:'explore'};
-    if (a.trip === 0 ? [4,5,7,8].includes(slot) : selection < [.55,.74,.6,.36][look.tier]) return {destination,kind:'field'};
+    if (look.tier === 0 && (a.trip === 0 ? slot < 2 : selection < .06)) return {destination,kind:'town'};
+    if (a.trip === 0 ? slot === 2 : selection < .10) return {destination,kind:'explore'};
+    if (a.trip === 0 ? [4,5,7,8].includes(slot) : selection < [.46,.40,.32,.16][look.tier]) return {destination,kind:'field'};
     const chance = roll(a,27);
-    const grandmaster = (look.region-1)*2 + slot-14;
-    // Rotate three initial deep outings among the sixteen Grandmasters.
-    const deep = a.trip === 0 ? (grandmaster*5+a.seed*3)%16<3 : chance<.36;
-    const floor = look.tier === 3 && deep ? 3 : look.tier >= 2 && chance < .65 ? 2 :
-      look.tier >= 1 && chance < .80 ? 1 : 0;
+    const floor = look.tier===3 ? (chance<.8?3:chance<.90?2:chance<.96?1:0) :
+      look.tier===2 && chance<.85 ? 2 : look.tier>=1 && chance<.92 ? 1 : 0;
     return {destination,kind:'dungeon',floor};
   }
   const weights = [40,25,20,14,1];
@@ -318,7 +346,14 @@ const Adventurers = (() => {
   function criminalOuting(a, look) {
     const {role,region,habits}=look;
     const chance=roll(a,15);
-    if(role==='thief')return {destination:region,kind:chance<.8?'town':'explore',intent:'theft'};
+    if(role==='thief'){
+      // Pick a familiar route for this trip, including the trip restored from a save.
+      const floor=region===1?1:Math.min(2,Math.floor(look.level/24));
+      if(chance<.25)return {destination:region,kind:'dungeon',floor,intent:'theft'};
+      if(chance<.40)return {destination:region,kind:'road',intent:'theft'};
+      if(chance<.75)return {destination:region,kind:'home',homeActivity:chance<.55?'tavern':'shop'};
+      return {destination:region,kind:'town',intent:'theft'};
+    }
     if(role==='bandit')return {destination:region,kind:'road',intent:'extort'};
     if(role==='hunter')return {destination:region,kind:'explore',intent:'warrant'};
     if(a.homeRest>0||chance<habits.homeBias)return {destination:region,kind:'home',
@@ -336,11 +371,34 @@ const Adventurers = (() => {
   }
   function receive(actor, loot) {
     actor.purse += Math.max(0,Math.round(loot.gold || 0));
-    const goods = Object.entries(loot.mats || {}).map(([key,n]) => ({key,n}));
-    if (loot.hide) goods.push({key:'hide',n:loot.hide});
-    if (loot.meat) goods.push({key:'meat',n:loot.meat});
-    for (const item of loot.items || []) goods.push({item});
-    actor.bag.push(...goods.slice(0,capacity-actor.bag.length));
+    const left={};
+    for(const item of loot.items||[]){
+      if(actor.bag.length<capacity)actor.bag.push({item});
+      else (left.items??=[]).push(item);
+    }
+    const goods=Object.entries(loot.mats||{});
+    for(const key of ['hide','meat','tonics','bandages'])if(loot[key])goods.push([key,loot[key]]);
+    for(const [key,n] of goods){
+      let remaining=integer(n,capacity*12);
+      for(const slot of actor.bag){
+        if(slot.key!==key||slot.n>=12)continue;
+        const add=Math.min(remaining,12-slot.n);
+        slot.n+=add;
+        remaining-=add;
+      }
+      while(remaining&&actor.bag.length<capacity){
+        const add=Math.min(remaining,12);
+        actor.bag.push({key,n:add});
+        remaining-=add;
+      }
+      if(remaining){
+        if(loot.mats?.[key])(left.mats??={})[key]=remaining;
+        else left[key]=remaining;
+      }
+    }
+    if(loot.dyes)left.dyes=loot.dyes;
+    if(loot.scrolls?.length)left.scrolls=loot.scrolls;
+    return left;
   }
   function sell(actor, worth) {
     let gold = 0;
@@ -365,6 +423,7 @@ const Adventurers = (() => {
     return {gold,stacks:before-actor.bag.length};
   }
   function spoil(good) {
+    if(['tonics','bandages'].includes(good.key))return {[good.key]:good.n};
     return good?.item ? {items:[good.item]} : good?.key === 'meat' ? {meat:good.n} : good?.key === 'hide' ? {hide:good.n} :
       good ? {mats:{[good.key]:good.n}} : {};
   }
@@ -381,6 +440,6 @@ const Adventurers = (() => {
   }
   return {version,count,lawfulCount,capacity,home,describe,normalize,fresh,scene,depth,outing,chooseDestination,canEnter,recordExit,
     murdererNames,murdererProfile,murderChance,fightThreshold,rescueChance,
-    roll,receive,sell,deposit,lift,spoil,pursue,remains,updateRemains,die,respawn};
+    roll,huntSeconds,huntRank,attackPower,huntDamage,receive,sell,deposit,lift,spoil,pursue,remains,updateRemains,die,respawn};
 })();
 if (typeof module !== 'undefined') module.exports = Adventurers;

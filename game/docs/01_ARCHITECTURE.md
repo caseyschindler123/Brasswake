@@ -107,6 +107,8 @@ The [earlier file table](reference/architecture-decisions.md#earlier-source-layo
 
 ## Shared world calendar and travel
 
+The scene samples the host’s town time for [street activity](world/settlements.md). Traveler itineraries and active encounter time stay separate. Law records hold victim protection while the [saved roster](systems/law.md) holds each thief’s day and targets. A transient observed position, approach or open backpack cannot authorize a transfer after reload.
+
 [Calendar, sleep and surface changes](world/calendar.md#shared-world-calendar-and-travel)
 
 ## Character rendering · 19 December 2026 UTC
@@ -193,6 +195,8 @@ The running version comes from the release ID in the loaded HTML. The roster and
 [Verified assets, interrupted updates and device limits](systems/saves.md#offline-play-saves-and-remaining-device-checks)
 
 ## Decision log
+
+- 2026-12-27. Separate town schedules, active hunts and interrupted backpack interactions to preserve player control and inventory ownership across clock changes.
 
 - 2026-12-27. Let the scene become interactive while optional sound requests continue.
 - 2026-12-27. Keep running, installed and published content identities separate. Prepare updates for existing installations and never reload an active session automatically.

@@ -91,7 +91,7 @@
     const tasks=[];
     const request=(a,e)=>tasks.push(['Character drawing',()=>CharacterField.warm(a,e).then(results=>results.every(Boolean))]);
     if(appearance)request(appearance);
-    for(const e of map.ents)if(e.npcLook&&Math.abs(e.fx-P.fx)<vw/(2*T)+5&&Math.abs(e.fy-P.fy)<vh/(2*T)+5)request(e.npcLook,e);
+    for(const e of map.ents)if(!e.hidden&&e.npcLook&&Math.abs(e.fx-P.fx)<vw/(2*T)+5&&Math.abs(e.fy-P.fy)<vh/(2*T)+5)request(e.npcLook,e);
     return preloadFiles(files,tasks,progress).then(()=>{
       if(map!==scene||P!==player)return;
       player.spr=heroArt();
@@ -4316,6 +4316,7 @@
       const label = document.createElement('button');
       label.type = 'button';
       label.className = 'npc-nameplate';
+      if(e.watchId)label.dataset.watch=e.watchId;
       label.setAttribute('aria-label', e.name);
       label.addEventListener('click', () => activateNpcPlate(e,label));
       const name = document.createElement('b'), title=document.createElement('small');
@@ -4846,6 +4847,7 @@
     guideStep(dt);
     reidLessonStep(dt);
     combatStep(dt);
+    if(map===world&&!locked)stepStreetHours(dt);
     stepAdventurers(dt);
     stepTownWatch(dt);
     stepWidowVisit(dt);
@@ -8135,6 +8137,7 @@
     blackwakeWarning:entity=>entity?.blackwakeAction==='warning'&&map===world&&world.ents.includes(entity)?
       entity.warning:null,
     viewSettled,moveHumanPursuit,endHumanPursuit,showWidowVisit,widowVisitCurrent,dismissWidowVisit,
+    civilianAlarm,theftRisk:e=>travelerTheftRisk(P,e),
     watchActors:()=>world&&map===world?Array.from(world.townWatch?.values()||[]):[],
     surveyedSpot(id){const at=world?.spots[id];return !!(at&&world.seen[at[1]*world.w+at[0]]);}, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
     pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({

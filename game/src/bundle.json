@@ -253,6 +253,7 @@
     "world/seasonal_environment.js",
     "world/service_places.js",
     "adventurers.js",
+    "pickpockets.js",
     "world/dungeon_movement.js",
     "personal_boats.js",
     "boat_charters.js",
@@ -356,6 +357,7 @@
     "item_mass.js",
     "boat_cargo.js",
     "carry_load.js",
+    "snooping.js",
     "game.js"
   ],
   "styles": [

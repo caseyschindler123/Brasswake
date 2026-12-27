@@ -288,6 +288,15 @@
   }
   function calendarWorld() { return A?.worlds[A.world]; }
   function calendarSnapshot() { return WorldCalendar.snapshot(calendarWorld()?.calendar); }
+  let townDate;
+  function townTime(){
+    const time=calendarSnapshot(), day=time.absoluteDay;
+    if(townDate?.day!==day){
+      const minutes=phase=>Math.round((WorldCalendar.phaseStart(day,phase)/WorldCalendar.DAY-day)*1440);
+      townDate={day,sunrise:minutes('day'),sunset:minutes('dusk')};
+    }
+    return Object.assign(time,townDate);
+  }
   function calendarWeather(regionNumber) {
     const calendar = calendarWorld()?.calendar;
     const at = calendar?.elapsedMs;
@@ -1222,7 +1231,7 @@
     const choose = options.random ? choices => choices[Math.floor(random() * choices.length)] : pick;
     const integer = options.random ? (min,max) => min + Math.floor(random() * (max - min + 1)) : rint;
     slot = slot || choose(['weapon', 'weapon', 'armor', 'shield', 'ring', 'charm', 'head', 'hands', 'feet', 'cloak']); const ri = RAR.indexOf(rarity), g = GRADE[rarity], it = { id: options.id ?? ('i' + rid()), slot, rarity, tier, stats: {} };
-    if (slot === 'weapon') { it.w = w || choose(Object.keys(WEAP)); it.stats.dmg = [6, 12, 20, 30, 42][ri] + tier * 2 + integer(0, 3); const V = choose(WV.filter(x => x.w === it.w && x.g <= g&&(!options.material||EquipmentRules.eligibleMaterials({...it,v:x.v,name:x.n},tier).some(m=>m.id===options.material)))); it.v = V.v; it.name = PRE[rarity] + (MATW[it.w][g] ? MATW[it.w][g] + ' ' : '') + V.n; it.ic = V.ic || `w_${it.w}_${g + 1}`; }
+    if (slot === 'weapon') { it.w = w || choose(Object.keys(WEAP)); it.stats.dmg = [6, 12, 20, 30, 42][ri] + tier * 2 + integer(0, 3); const V = choose(WV.filter(x => x.w === it.w && x.g <= g&&(options.variant==null||x.v===options.variant)&&(!options.material||EquipmentRules.eligibleMaterials({...it,v:x.v,name:x.n},tier).some(m=>m.id===options.material)))); it.v = V.v; it.name = PRE[rarity] + (MATW[it.w][g] ? MATW[it.w][g] + ' ' : '') + V.n; it.ic = V.ic || `w_${it.w}_${g + 1}`; }
     else if (slot === 'head' || slot === 'hands' || slot === 'feet' || slot === 'cloak') { const thief = !options.archetype && slot === 'hands' && random() < .3; it.name = PRE[rarity] + (options.archetype || (thief ? 'Thief’s Gloves' : choose(GEAR[slot][g]))); it.stats.def = { head: [2, 4, 6, 9, 12], hands: [1, 3, 5, 7, 10], feet: [1, 3, 5, 7, 10], cloak: [1, 2, 4, 6, 8] }[slot][ri] + Math.ceil(tier / 3);
       if (thief) it.stats.deft = [4, 7, 10, 14, 18][ri] + Math.floor(tier / 2); else if (slot === 'cloak') it.stats[choose(['luck', 'learn'])] = integer(2, 4) + ri * 2; else if (/Wizard|Circlet/.test(it.name)) it.stats.learn = integer(2, 4) + ri * 2; it.ic = GEARIC(it.name.replace(PRE[rarity], '')); }
     else if (slot === 'shield' && !options.archetype && random() < .25) { const nm = choose(['Glass Orb', 'Spellbook']); it.stats.def = [2, 3, 5, 8, 11][ri] + Math.ceil(tier / 3); it.stats.learn = integer(3, 5) + ri * 2; it.name = PRE[rarity] + nm; it.ic = GEARIC(nm); it.off = nm === 'Glass Orb' ? 23 : 24; }
@@ -1231,6 +1240,28 @@
     if(options.archetype){it.name=options.archetype;if(slot==='shield'){it.off=20;it.ic='shield_1';}if(slot==='armor')it.ic=/Robe/.test(it.name)?'cloak_1':/Leather/.test(it.name)?'armor_1':/Chain/.test(it.name)?'armor_2':'armor_3';if(slot==='armor'&&/Robe/.test(it.name)){it.stats.def=Math.ceil(it.stats.def*.5);it.stats.learn=3+ri*2;}}
     const baseName=options.archetype||(slot==='weapon'?WV.find(x=>x.v===it.v)?.n:it.name.replace(PRE[rarity],''));
     return EquipmentRules.decorate(it,{random,luck:options.luck ?? (S?.inv?luck():0),baseName,...options});
+  }
+  // The watch uses the highest ordinary rolls without drawing from the world RNG.
+  // One read-only uniform, outside the loot and player inventory systems.
+  let watchUniform;
+  function watchKit(){
+    if(!watchUniform){
+      const slots=['weapon','armor','shield','head','hands','feet'];
+      const items=slots.map(slot=>[slot,makeItem('legendary',8,slot,'swords',{
+        id:'watch-'+slot,source:'watch',material:'starsteel',variant:1,luck:0,random:()=>.99999,
+        archetype:slot==='head'?'Gilded Helm':undefined
+      })]);
+      watchUniform=Object.freeze(Object.fromEntries(items));
+    }
+    return watchUniform;
+  }
+  function watchProtection(e,spell){
+    let def=0,ward=0;
+    for(const item of Object.values(e.watchKit)){
+      def+=item.stats.def||0;
+      ward+=item.stats.warding||0;
+    }
+    return 1-EquipmentRules.mitigation(def,ward,spell)/100;
   }
   const worth = it => {
     const appraisal=Math.round(Object.values(it.stats).reduce((a,b)=>a+b,0)*3+
@@ -1420,7 +1451,10 @@
       ic:item?.icon||item?.ic||icons[ref.store]||'herbs',n:count,entryId:id,ref,item};
   });
   let LB = null;
-  function lootParts(o) { const L = []; if (!o) return L; if (o.gold) L.push({ k: 'gold', n: Math.round(o.gold), nm: 'Gold' }); for (const t in (o.mats || {})) if (o.mats[t]) L.push({ k: 'mat', t, n: o.mats[t], ic: 'mat' + t, nm: matName(t) }); if (o.sigils) L.push({ k: 'sigils', n: o.sigils, ic: 'sigil', nm: 'Brass Sigil' }); if (o.meat) L.push({ k: 'meat', n: o.meat, ic: 'meat', nm: 'Meat' }); if (o.hide) L.push({ k: 'hide', n: o.hide, ic: 'hide', nm: 'Hide' }); if (o.runes) L.push({ k: 'runes', n: o.runes, ic: 'trune', nm: 'Teleport rune', rar: 'epic' }); if (o.bless) L.push({ k: 'bless', n: o.bless, ic: 'deed', nm: 'Bless deed', rar: 'epic' }); if (o.gscr) L.push({ k: 'gscr', n: o.gscr, ic: 'scroll', nm: 'Scroll of Study', rar: 'rare' }); (o.pscr || []).forEach(x => L.push({ k: 'pscr', x, ic: 'scroll', nm: pscrName(x), rar: x.cap >= 115 ? 'legendary' : 'epic' }));
+  function lootParts(o) { const L = []; if (!o) return L;
+    if(o.tonics)L.push({k:'tonics',n:o.tonics,nm:'Healing Draught',ic:'draught'});
+    if(o.bandages)L.push({k:'bandages',n:o.bandages,nm:'Bandage',ic:'bandage'});
+    if (o.gold) L.push({ k: 'gold', n: Math.round(o.gold), nm: 'Gold' }); for (const t in (o.mats || {})) if (o.mats[t]) L.push({ k: 'mat', t, n: o.mats[t], ic: 'mat' + t, nm: matName(t) }); if (o.sigils) L.push({ k: 'sigils', n: o.sigils, ic: 'sigil', nm: 'Brass Sigil' }); if (o.meat) L.push({ k: 'meat', n: o.meat, ic: 'meat', nm: 'Meat' }); if (o.hide) L.push({ k: 'hide', n: o.hide, ic: 'hide', nm: 'Hide' }); if (o.runes) L.push({ k: 'runes', n: o.runes, ic: 'trune', nm: 'Teleport rune', rar: 'epic' }); if (o.bless) L.push({ k: 'bless', n: o.bless, ic: 'deed', nm: 'Bless deed', rar: 'epic' }); if (o.gscr) L.push({ k: 'gscr', n: o.gscr, ic: 'scroll', nm: 'Scroll of Study', rar: 'rare' }); (o.pscr || []).forEach(x => L.push({ k: 'pscr', x, ic: 'scroll', nm: pscrName(x), rar: x.cap >= 115 ? 'legendary' : 'epic' }));
     for (const [id, count] of Object.entries(o.dyes || {})) {
       if (spec(id) && dyeCount(count)) L.push({ k:'dye', id, n:count, ic:'dye-'+id, nm:spec(id).n+' dye', rar:'rare' });
     }
@@ -1490,6 +1524,7 @@
   function lootMassRef(part) {
     if(part.massRef)return part.massRef;
     const counted = {
+      tonics:{store:'tonics'},bandages:{store:'bandages'},
       gold:{store:'coinage',key:'gold'}, sigils:{store:'mats',key:'sigil'}, hide:{store:'mats',key:'hide'},
       meat:{store:'meat'}, runes:{store:'runes'}, bless:{store:'blessd'}, gscr:{store:'gscr'},
     };
@@ -3804,12 +3839,13 @@
       bag[id] = Math.min(Number.MAX_SAFE_INTEGER, dyeCount(bag[id]) + count);
       dyes[id] = count;
     }
+    for(const key of ['tonics','bandages'])if(o[key])S[key]=(S[key]||0)+o[key];
     const gold = Math.round((o.gold || 0) * (o.raw ? 1 : 1 + bonus('gold') / 100)); S.gold += gold;   /* o.raw: your own gold back from your body is not a find */ for (const k in (o.mats || {})) S.mats[k] = have(k) + o.mats[k]; if (o.sigils) S.mats.sigil = have('sigil') + o.sigils; if (o.meat) S.meat = (S.meat || 0) + o.meat; for (const k in (o.food || {})) addFood(k, o.food[k]); if (o.hide) S.mats.hide = have('hide') + o.hide; if (o.runes) S.runes = (S.runes || 0) + o.runes; if (o.bless) S.blessd = (S.blessd || 0) + o.bless; if (o.gscr) S.gscr = (S.gscr || 0) + o.gscr; (o.pscr || []).forEach(x => (S.pscr = S.pscr || []).push(x));
     const scr = (o.scrolls || []).filter(id => !owned(id) && !S.scr[id]); scr.forEach(addScroll);
     if (!o.raw && ((o.items || []).some(it => it.unique || it.rarity === 'epic' || it.rarity === 'legendary') || scr.some(id => pageById(id).rare))) Sound.sfx('reward');
     const items = (o.items || []).map(give).filter(Boolean);
     for(const item of items)if(!o.raw&&item.huntFind&&!item.sold)(S.huntFinds ||= {})[item.huntFind]=true;
-    return { gold, mats: o.mats || {}, sigils: o.sigils || 0, meat: o.meat || 0, hide: o.hide || 0, runes: o.runes || 0, bless: o.bless || 0, gscr: o.gscr || 0, pscr: o.pscr || [], food: o.food || {}, dyes, items, scrolls: scr.map(pageById) };
+    return { gold, tonics:o.tonics||0, bandages:o.bandages||0, mats: o.mats || {}, sigils: o.sigils || 0, meat: o.meat || 0, hide: o.hide || 0, runes: o.runes || 0, bless: o.bless || 0, gscr: o.gscr || 0, pscr: o.pscr || [], food: o.food || {}, dyes, items, scrolls: scr.map(pageById) };
   }
   const capText = x => x.before>=skCap(x.id)?'Individual skill cap reached':x.before>=Progression.target(S,x.id)?'Stopping target reached':`${CAP} total cap. Set a skill to Lower.`;
   const gainEntries = g => {const grouped=new Map();for(const x of (g||[]).flatMap(x=>[x,...(x.losses||[]).map(y=>({...y,loss:true}))])){const k=x.id+':'+!!x.loss+':'+!!x.capped,old=grouped.get(k);if(old){old.before=x.loss?Math.max(old.before,x.before):Math.min(old.before,x.before);old.after=x.loss?Math.min(old.after,x.after):Math.max(old.after,x.after);}else grouped.set(k,{...x});}return [...grouped.values()];};
@@ -3817,7 +3853,7 @@
   const gainsHTML = g => gainEntries(g).length ? `<section class="practice-gains" aria-label="Practice results"><h3>Practice results</h3>${gainEntries(g).map(x=>`<div class="practice-gain"><b>${rpgName(x.id)}</b><span class="${x.capped?'cap':''}">${x.capped?capText(x):gainValue(x)}</span></div>`).join('')}</section>` : '';
   const gainLine = gainsHTML;
 
-  const bitsOf = g => { const bits = Object.entries(g.dyes || {}).map(([id,count]) => `+${count} ${spec(id).n} dye`); if (g.gold) bits.push(`+${g.gold} gold`); for (const k in (g.food || {})) bits.push(`+${g.food[k]} ${FOOD[k][0]}`); for (const k in g.mats) if (g.mats[k]) bits.push(`+${g.mats[k]} ${matName(k)}`); if (g.sigils) bits.push(`+${g.sigils} Brass Sigil`); if (g.meat) bits.push(`+${g.meat} Meat`); if (g.hide) bits.push(`+${g.hide} Hide`); if (g.runes) bits.push(`+${g.runes} Teleport rune`); if (g.bless) bits.push(`+${g.bless} Bless deed`); if (g.gscr) bits.push(`+${g.gscr} Scroll of Study`); (g.pscr || []).forEach(x => bits.push(pscrName(x))); return bits; };
+  const bitsOf = g => { const bits = Object.entries(g.dyes || {}).map(([id,count]) => `+${count} ${spec(id).n} dye`); if(g.tonics)bits.push('+'+g.tonics+' Healing Draught'); if(g.bandages)bits.push('+'+g.bandages+' Bandage'); if (g.gold) bits.push(`+${g.gold} gold`); for (const k in (g.food || {})) bits.push(`+${g.food[k]} ${FOOD[k][0]}`); for (const k in g.mats) if (g.mats[k]) bits.push(`+${g.mats[k]} ${matName(k)}`); if (g.sigils) bits.push(`+${g.sigils} Brass Sigil`); if (g.meat) bits.push(`+${g.meat} Meat`); if (g.hide) bits.push(`+${g.hide} Hide`); if (g.runes) bits.push(`+${g.runes} Teleport rune`); if (g.bless) bits.push(`+${g.bless} Bless deed`); if (g.gscr) bits.push(`+${g.gscr} Scroll of Study`); (g.pscr || []).forEach(x => bits.push(pscrName(x))); return bits; };
   function spoilsHTML(g) { const bits = bitsOf(Object.assign({}, g, {gold:0})); return `${g.gold ? `<p class="reward-gold">${rewardCoinHTML(g.gold)}<strong>+${g.gold} gold</strong></p>` : ''}${bits.length ? `<p class="spoils">${bits.map(esc).join(' · ')}</p>` : ''}${g.items.map(lootHTML).join('')}${(g.scrolls || []).map(page => scrollHTML(page)).join('')}`; }
   const codeHL = q => { try { return SqlEd.hl(SqlEd.format(String(q)), hlTables()); } catch (e) { return esc(String(q)); } };
   const answerHTML = t => `<details class="lesson" open><summary>What would have worked</summary><div class="lb"><pre class="code">${codeHL((t.sql))}</pre></div></details>`;
@@ -4777,7 +4813,12 @@
     const safe= !map || sheltered || !S?.path || S.tut<2 || gOn() || S.firstDay && S.firstDay.stage!=='done' ||
       openingPresentation() || !!rankedBout || Scene.inShip() || Scene.inInterior() || Scene.inCave() ||
       Scene.isSwimming() || boatActive() || S.blackwakeVoyage || dungeon && (dungeon.tutorial || dungeon.r===1 && dungeon.f===0);
-    const watch = !dungeon && !Scene.inBlackwake?.() && !!Scene.musicContext()?.town;
+    // An NPC crime belongs to the offender's street, even if the player stands outside the gate.
+    const suspect=from?.watchId ? to : from;
+    const cell=suspect&&map ? suspect.y*map.w+suspect.x : -1;
+    const watch=!dungeon && (cell>=0 ? !map.blackwake?.townCells.has(cell) &&
+      !!(Geography.inTown(suspect.x,suspect.y)||map.townPublic?.[cell]||map.publicVenueDistrict?.has(cell))
+      : !Scene.inBlackwake?.()&&!!Scene.musicContext()?.town);
     const w = target && CriminalLaw.warrantFor(humanLaw(),target);
     return {scene,protected:!!(safe || !source || !target || !present(from) || !present(to)),watch,
       warrant:!!w && (source?.role==='hunter' || source?.role==='townwatch' && watch ||
@@ -4844,6 +4885,7 @@
       return true;
     }
     const body=target.adventurer;
+    if(target.watchKit)damage=Math.round(damage*watchProtection(target,casting));
     const hp=body?.hp ?? target.combat?.hp ?? 455;
     if (damage < hp) {
       if (body) body.hp-=damage;
@@ -4884,12 +4926,14 @@
     if (action==='report') {
       const entry=law.incidents.find(i=>i.id===detail.incidentId);
       if (!entry?.crime || humanPlace().hidden || !CriminalLaw.same(entry.attacker,victim)) return false;
-      return CriminalLaw.addLead(law,{...humanPlace(),target:victim,id:entry.id,detail:entry.crime},true);
+      const report=CriminalLaw.addLead(law,{...humanPlace(),target:victim,id:entry.id,detail:entry.crime},true);
+      if(report&&facts.watch)alertTownWatch(entry);
+      return report;
     }
     if (facts.protected || livePaused()) return false;
     if (action==='defend') return CriminalLaw.joinDefense(law,attacker,victim,humanRef(detail.victim),facts);
     if (action==='shakedown') return beginHumanDemand(entity,target,attacker,victim,facts);
-    if (action==='theft') return npcHumanTheft(entity,target,attacker,victim,facts);
+    if (action==='snoop'||action==='theft')return npcHumanTheft(entity,target,attacker,victim,facts,action,detail);
     if (action==='attack' || action==='private hostility') {
       const entry=CriminalLaw.commit(law,attacker,victim,facts);
       if(!entry)return false;
@@ -4906,23 +4950,56 @@
     return false;
   }
 
-  function npcHumanTheft(entity,target,attacker,victim,facts) {
-    if (!entity?.adventurer || attacker.role!=='thief') return false;
-    const wallet=target?.adventurer;
-    const carried=target ? wallet?.purse||0 : S.gold;
-    if (carried<=0) return false;
-    const gold=Math.min(carried, Math.max(1,Math.round(2+victim.level*.7)));
-    const result=criminalTransaction([entity.adventurer,wallet],()=>{
-      if(!CriminalLaw.commit(humanLaw(),attacker,victim,{...facts,crime:'theft'}))return false;
-      if(rnd()<.28) return true;
-      if(wallet) wallet.purse-=gold;
-      else S.gold-=gold;
-      entity.adventurer.purse+=gold;
-      CriminalLaw.propertyCrime(humanLaw(),attacker,gold);
+  function npcHumanTheft(entity,target,attacker,victim,facts,action,detail) {
+    const thief=entity?.adventurer, wallet=target?.adventurer;
+    if(!thief || attacker.role!=='thief'||attacker.dead||victim.dead||target&&!wallet||
+       !['player','adventurer','hunter','bandit','murderer'].includes(victim.role)||
+       entity.tx!=null || !detail.risk || !CriminalLaw.same(detail.victim,victim))return false;
+    const law=humanLaw(),clock=A.adventurers.clock,look=entity.travelerProfile;
+    const owner=wallet||S, risk=detail.risk, day=townTime().absoluteDay;
+    const snoop=action==='snoop';
+    const opened=snoop && rnd()<Pickpockets.odds(look,victim,risk).open;
+    let crime,choice=detail.choice,taken=false,notice=false;
+    const ok=criminalTransaction([thief,wallet],()=>{
+      if(snoop){
+        if(!Pickpockets.start(thief,day,clock,law,victim,rnd))return false;
+        if(opened){
+          const mass=(key,item)=>ItemMass.measureMg(item?gearMassRef(item):key==='gold'?{store:'coinage',key}:
+            ['meat','bandages','tonics'].includes(key)?{store:key}:{store:'mats',key});
+          choice=Pickpockets.choose(owner,!wallet,thief,victim.level,mass,worth,rnd);
+          return true;
+        }
+        notice=true;
+      }else{
+        if(!choice||!thief.casing?.targets.includes(victim.id)||!(thief.casing.next>clock))return false;
+        const odds=Pickpockets.odds(look,victim,risk,choice);
+        taken=rnd()<odds.lift;
+        if(taken&&!Pickpockets.transfer(owner,!wallet,thief,choice))return false;
+        notice=risk.watch||rnd()<odds.notice+(taken?0:.24);
+        if(!wallet&&taken){
+          law.people[victim.id].safeUntil=law.clock+1800;
+          ProfessionInventory.reconcile(inventoryContext());
+        }
+      }
+      if(notice){
+        crime=CriminalLaw.commit(law,attacker,victim,{...facts,crime:'theft'});
+        if(!crime)return false;
+        if(taken)CriminalLaw.propertyCrime(law,attacker,choice.value);
+        thief.layLow=clock+900;
+      }
       return true;
     });
-    if(result && !target){toast(entity.name+(S.gold===carried?' tried to pick your pocket.':' stole '+gold+' gold.'));renderHud();}
-    return result;
+    if(!ok)return false;
+    if(crime&&facts.watch)alertTownWatch(crime);
+    if(!target){
+      if(taken){
+        const good=choice.key==='gold'?'gold':choice.itemId?thief.bag.at(-1).item.name:
+          ({tonics:'Healing Draught',bandages:'Bandage',meat:'Meat',hide:'Hide'})[choice.key]||matName(choice.key);
+        toast(notice?entity.name+' stole '+choice.count+' '+good+'.':'Missing from your bag · '+choice.count+' '+good);
+        renderHud();
+      }else if(notice)toast(entity.name+' reached into your bag.');
+    }
+    return {choice:opened?choice:null,notice};
   }
 
   function beginHumanDemand(entity,target,bandit,victim,facts) {
@@ -5126,6 +5203,10 @@
     const clue=bountyFacts(e)[0], plate=humanPlate(e), opts=[];
     const id=actor?.id || e.kind, revision=actor?.life || 0;
     if(clue)opts.push(bountyButton('ask',clue.key,revision,'Ask about bounty'));
+    if(canSnoop(e)){
+      const chance=Snooping.unnoticed(rv('snooping'),snoopRisk(e));
+      opts.push(bountyButton('snoop',id,revision,'Snoop · '+chance+'% unnoticed'));
+    }
     if(e.travelerProfile?.role==='murderer' && actor && !actor.dead && Scene.farmReach(e) && !activePursuit())
       opts.push(bountyButton('talk',id,revision,'Talk'));
     if((e.watchId || e.kind==='tavern') && facts.watch)opts.push(bountyButton('board',id,revision,'Bounty board'));
@@ -5141,6 +5222,11 @@
     const profile=e.travelerProfile || (e.adventurer && Adventurers.describe(e.adventurer));
     const rows=profile?[{id:'profession',name:'Discipline',note:profile.mage?'Mage':'Warrior'},
       {id:'health',name:'Health',note:Math.ceil(e.adventurer.hp)+' / '+profile.hp}]:[];
+    if(e.watchKit){
+      rows.push({id:'weapon',name:'Weapon',note:e.watchKit.weapon.name},
+        {id:'armor',name:'Armor',note:e.watchKit.armor.name},
+        {id:'shield',name:'Shield',note:e.watchKit.shield.name});
+    }
     return {title:e.name,subtitle:actor?plate.word+' · Circle '+plate.circle+' · Lv '+actor.level:'',rows,
       summary:safe?'This person is protected here.':choice?.reason==='murder-floor'?murderFloorNotice:
         confirmedHuman?.target===e?'This attack is a crime. Guards may intervene.':'',
@@ -5178,6 +5264,12 @@
       return presentPlaceSpeech(e,murdererConversation(e),[])?menuOk():fail();
     }
     if(id==='board')return registeredMenus.push({pageId:'bounty.board'});
+    if(id==='snoop'){
+      if(!currentMenuEntry(entry)||entry.pageId!=='bounty.inspect'||!canSnoop(e)||target!==humanRef(e).id||
+          registeredMenus.close().status!=='ok')return fail();
+      Combat.selectContact(e);
+      return Combat.request('steal')?menuOk():fail();
+    }
     if(id==='cancel')return end();
     if(id==='ask')return shareHumanClue(e,bountyFacts(e).find(c=>c.key===target))?menuOk():fail();
     if(id==='stop'){stopHumanPursuit();return end();}
@@ -5328,13 +5420,18 @@
     Combat.tick(dt,moving,swimming,closing);
   }
   function alertTownWatch(entry) {
-    const entity=humanEntity(entry.attacker.id);
-    const target=entry.attacker.id.startsWith('p:')?null:entity;
-    const candidates=Array.from(Scene.watchActors?.()||[]).filter(guard=>{
-      if(guard.dead || guard.watchEngaged || !Scene.ents().includes(guard))return false;
-      const origin=target?[target.fx,target.fy]:Scene.pos();
-      return Math.hypot(guard.fx-origin[0],guard.fy-origin[1])<=14;
-    }).slice(0,2);
+    const target=entry.attacker.id.startsWith('p:')?null:humanEntity(entry.attacker.id);
+    if(!CriminalLaw.same(humanRef(target),entry.attacker))return;
+    const guards=Scene.watchActors?.()||[], origin=target?[target.fx,target.fy]:Scene.pos();
+    if(!entry.warned){
+      entry.warned=true;
+      Scene.civilianAlarm?.(...origin);
+    }
+    const distance=g=>Math.hypot(g.fx-origin[0],g.fy-origin[1]);
+    const remaining=2-guards.filter(g=>CriminalLaw.same(g.watchEngaged?.victim,entry.attacker)).length;
+    if(remaining<=0)return;
+    const candidates=guards.filter(g=>!g.dead&&!g.watchEngaged&&distance(g)<=14&&Scene.ents().includes(g))
+      .sort((a,b)=>distance(a)-distance(b)).slice(0,remaining);
     for(const guard of candidates)guard.watchEngaged={victim:entry.attacker,until:humanLaw().clock+35};
     if(candidates.length)toast('The town watch responds.');
   }
@@ -5461,6 +5558,168 @@
     return startupPending||!ready||!S?.path||document.hidden||!!Q||!!DU||!!ODX||(conversation&&!speakingToTarget)||
       tab!=='world'||!$('#title').hidden||!$('#sheet').hidden||!$('#enc').hidden||!$('#coach').hidden||
       !!F&&(!F.live||F.st==='prompt'||!!F.busy||!!F.over);
+  }
+  let openBackpack=null;
+  function snoopRisk(e) {
+    return {...Scene.theftRisk(e),level:humanRef(e).level,hidden:!!CONCEAL.hidden};
+  }
+  function canSnoop(e) {
+    if(!e||e.kind!=='adventurer'||!sceneUp||staleDevice()||!S||S.deathPending||S.hp<=0||
+        !bestPage('shadow')||rankedBout||Scene.isSwimming()||e.adventurer?.theft||!(e.adventurer?.hp>0)||
+        A.adventurers?.people[e.adventurer.id]!==e.adventurer||humanFacts(null,e).protected)return false;
+    const reach=Scene.theftFacts(e);
+    return !!(reach?.lineOfFire&&reach.melee&&reach.distance<=1.35&&theftOpening(e));
+  }
+  function bagCurrent(bag) {
+    return !!bag && bag.owner===S && bag.world===A.worlds[A.world] && bag.playerLife===S.humanLife &&
+      bag.entity.adventurer===bag.actor && bag.life===bag.actor.life && canSnoop(bag.entity) &&
+      bag.entries.every(row=>Snooping.matches(bag.actor,row,row.count));
+  }
+  function caughtAtBag(e,value) {
+    const facts=humanFacts(null,e), thief=humanRef(null);
+    const crime=CriminalLaw.commit(humanLaw(),thief,humanRef(e),{...facts,confirmed:true,crime:'theft'});
+    if(!crime)return null;
+    if(value>0)CriminalLaw.propertyCrime(humanLaw(),thief,value);
+    Adventurers.pursue(e.adventurer,S.uid,A.adventurers.clock);
+    return crime;
+  }
+  function revealBagCrime(e,crime) {
+    Sneaking.reveal(CONCEAL);
+    if(humanFacts(null,e).watch)alertTownWatch(crime);
+  }
+  function snoopTraveler(e,boost) {
+    if(!canSnoop(e))return false;
+    const actor=e.adventurer, risk=snoopRisk(e);
+    if(rnd()*100>=Snooping.unnoticed(rv('snooping'),risk)){
+      let crime;
+      if(!criminalTransaction([actor],()=>{
+        actor.theft=true;
+        crime=caughtAtBag(e,0);
+        return !!crime;
+      }))return false;
+      revealBagCrime(e,crime);
+      toast(e.name+' caught you opening their bag!');
+      renderHud();
+      return true;
+    }
+    const entries=Snooping.inspect(actor);
+    if(!entries.length){toast('There’s nothing here to lift.');return true;}
+    openBackpack={owner:S,world:A.worlds[A.world],actor,entity:e,life:actor.life,playerLife:S.humanLife,
+      entries,boost,selected:0,amount:1};
+    return registeredMenus.open({pageId:'snoop.bag',params:{visit:jMenuId(openBackpack)}}).status==='ok';
+  }
+  function snoopRow(row){
+    const {good,count}=row;
+    if(!good)return {label:'Gold',icon:'gold',count};
+    if(good.item)return {label:good.item.name,icon:inventoryArt('gear',good.item.id,good.item.ic,good.item),count};
+    const label=({meat:'Meat',tonics:'Healing draught',bandages:'Bandage',hide:'Hide'})[good.key]||matName(good.key);
+    return {label,icon:cargoIcon(row.ref)||({meat:'meat',tonics:'draught'})[good.key],count};
+  }
+  function liftQuote(bag) {
+    const e=bag.entity, row=bag.entries[bag.selected], n=bag.amount;
+    const page=bestPage('shadow'), risk=snoopRisk(e), diff=diffOf(e.r);
+    const burden=Snooping.difficulty(row,n);
+    const skillBonus=10+(page.rare?15:0)-12*Math.max(0,e.r-page.c)+bonus('deft')+
+      (risk.behind?3:0)+(risk.hidden?3:0)-Math.round(risk.level/4)-burden;
+    const base=odds(rv('stealing')+skillBonus,diff,'correct').p;
+    const chance=bag.boost?SqlMastery.chance(base,bag.boost,95):base;
+    const quiet=Snooping.unnoticed(rv('stealing'),risk,burden);
+    return {risk,diff,skillBonus,chance,quiet,label:snoopRow(row).label,row,n,page};
+  }
+  function registeredBackpack() {
+    const actions=['select','less','more','all','lift'].map((key,i)=>({
+      id:'snoop.'+key,command:'snoop.'+key,label:['Inspect','−','+','All','Steal'][i],role:key==='lift'?'primary':'secondary'
+    }));
+    const [select,less,more,all,lift]=actions;
+    const available=entry=>!!openBackpack && entry.params?.visit===jMenuId(openBackpack) && bagCurrent(openBackpack);
+    const ticket=bag=>[bag.selected,bag.amount].join('/');
+    function view(entry){
+      if(!available(entry))return null;
+      const bag=openBackpack, {risk,row,n,label,chance,quiet}=liftQuote(bag);
+      const rows=bag.entries.map((item,index)=>{
+        const selected=index===bag.selected, display=snoopRow(item);
+        return {...display,id:String(index),actionId:select.id,selected,selectedQuantity:selected?n:undefined,
+          accessibleLabel:display.label+' · '+item.count+' available'};
+      });
+      const stepper={id:'snoop-count',label:'Quantity',value:n+' of '+row.count};
+      const controls=row.count>1?[
+        {id:less.id,label:less.label,accessibleLabel:'Decrease amount',enabled:n>1,reason:'Minimum selected.',showReason:false,stepper:{...stepper,side:'decrease'}},
+        {id:more.id,label:more.label,accessibleLabel:'Increase amount',enabled:n<row.count,reason:'Maximum selected.',showReason:false,stepper:{...stepper,side:'increase'}},
+        {id:all.id,label:'All',enabled:n<row.count,reason:'Maximum selected.',showReason:false}
+      ]:[];
+      const item=row.good?.item;
+      const warning=risk.watch?'A guard can see you.':risk.witnesses?'You’re in sight of bystanders.':'No witnesses in sight.';
+      return {title:bag.entity.name+'’s bag',layout:'sheet',actionLayout:'steppers',
+        detailIcon:rows[bag.selected].icon,
+        summary:[label,item?.rarity,formatWeight(row.mg*n),item?.stats&&registeredGearStats(item.stats)].filter(Boolean).join(' · '),
+        details:warning+'\n'+chance+'% to lift with correct SQL · '+quiet+'% to stay unnoticed',
+        rows,inventory:{layout:'grid',groups:[{id:'contents',label:'Choose one item or stack',rowIds:rows.map(row=>row.id),fillVisible:true}]},
+        actions:controls,dock:{actions:[{id:lift.id,label:'Steal '+label+(row.count>1?' ×'+n:''),targetId:ticket(bag),primary:true}]}};
+    }
+    function dispatch(id,target,entry){
+      const bag=openBackpack, invalid=()=>menuRejected('That bag has changed.');
+      if(!currentMenuEntry(entry)||!available(entry))return invalid();
+      const row=bag.entries[bag.selected];
+      if(id===select.id&&bag.entries.some((_,i)=>String(i)===target)){
+        bag.selected=Number(target);bag.amount=1;
+      }else if(id===less.id&&bag.amount>1)bag.amount--;
+      else if(id===more.id&&bag.amount<row.count)bag.amount++;
+      else if(id===all.id)bag.amount=row.count;
+      else if(id===lift.id&&target===ticket(bag)){
+        const quote=liftQuote(bag);
+        if(!Snooping.matches(bag.actor,row,bag.amount)||registeredMenus.close().status!=='ok')return invalid();
+        if(!bagCurrent(bag))return invalid();
+        const e=bag.entity,r=e.r,circle=Math.min(quote.page.c,r);
+        const bounty=pick(BOUNTIES.filter(b=>b.r===circle&&!/^b80[123]/.test(b.id)));
+        openF({kind:'adventurer',act:'steal',st:'prompt',ent:e,title:e.name,r,diff:quote.diff,page:quote.page,kc:circle,
+          verb:'Steal',bonus:quote.skillBonus,noHint:true,supportBoost:bag.boost,
+          bag,quote,task:makeTask({tpl:bounty.id,seed:seeded(bounty.id)})});
+      }else return invalid();
+      return menuOk();
+    }
+    function discard(entry){
+      if(openBackpack&&jMenuId(openBackpack)===entry.params?.visit)openBackpack=null;
+    }
+    return {view,dispatch,discard,pages:[{id:'snoop.bag',title:'Backpack',owner:'F',family:'inventory',sections:[],slots:['details','dock'],
+      entryPoints:['steal'],states:['open'],fixtures:['snoop.bag'],inputMode:'menu',exitPolicy:{close:'scene'},
+      availability:available,provider:view,actions}]};
+  }
+  function finishBagLift(f,success,gains) {
+    const {bag,quote,ent}=f;
+    if(!bagCurrent(bag)||!Snooping.matches(bag.actor,quote.row,quote.n)){
+      closeF();toast('That bag has changed.');return;
+    }
+    const quiet=rnd()*100<quote.quiet;
+    let crime,reward;
+    const committed=criminalTransaction([bag.actor],()=>{
+      let value=0;
+      if(success){
+        const loot=Snooping.take(bag.actor,quote.row,quote.n);
+        if(!loot)return false;
+        for(const item of loot.items||[]){
+          if(itemById(item.id))return 'That item is already in your bag.';
+          item.stolen=true;
+        }
+        value=loot.gold||loot.items?.reduce((sum,item)=>sum+worth(item),0)||quote.n;
+        reward=grant(loot);
+        bag.actor.event={kind:'theft',time:A.adventurers.clock};
+        S.stats.steals++;
+      }else bag.actor.theft=true;
+      if(!quiet){
+        crime=caughtAtBag(ent,value);
+        if(!crime)return false;
+      }
+      tick();
+      return true;
+    });
+    if(!committed){closeF();return;}
+    if(!quiet)revealBagCrime(ent,crime);
+    const note=quiet?'Nobody noticed.':ent.name+' caught you and gives chase!';
+    f.activityResult=success?activityVictoryReceipt('Lift successful',note,reward,gains):
+      activityFightResult('You came away empty-handed.\n'+note,gains);
+    f.over=true;
+    f.st='after';
+    renderHud();barsF();drawF();
   }
   function theftOpening(e){
     if(CONCEAL.hidden)return true;
@@ -5721,7 +5980,7 @@
       return theftOpening(e)?'':'Hide or approach from behind.';
     },
     steal:(e,boost)=>{
-      if(e.kind==='adventurer')START.adventurer({},e);
+      if(e.kind==='adventurer')return snoopTraveler(e,boost);
       else if(e.kind==='rival')START.rival({m:'steal'},e);
       else {if(openF({...liveEncounter(e),legacy:true})===false)return false;pickSteal();if(F?.act==='steal')setTimeout(()=>coach('stealth'),0);}
       if(F?.act!=='steal'||F.ent!==e)return false;
@@ -5783,7 +6042,7 @@
       const piercing=['pierce','expose'].includes(d.effect)||es.exposed>0;
       const defense=opponentCombat
         ? (1-BattleRules.rankMitigation(piercing?0:opponentCombat.armor,d.id==='magery.sunlance'?0:opponentCombat.ward,spell))*(piercing||spell?1:intent.physicalArmor)
-        : piercing?1:spell?(es.profile.magic?.85:1):armor;
+        : piercing?1:e.watchKit?watchProtection(e,spell)*(spell?1:intent.physicalArmor):spell?(es.profile.magic?.85:1):armor;
       const depthPower=!opponentCombat&&SliceTrials.deepNovice(e,f.opponent,skill,bonus('def'))?.32:1;
       const masteryPower=1+(d.id?.startsWith('basic.')?(f.damageBonusPct||0):0)/100;
       const strikePower=masteryPower*LiveCombat.assistDamage(f.attackAssistTier);
@@ -6217,7 +6476,7 @@
     const ambush=AMBUSH&&AMBUSH.e===cfg.ent&&AMBUSH.owner===S?AMBUSH:backstabReason(cfg.ent)===null?{e:cfg.ent,owner:S,at:Scene.pos()}:null;AMBUSH=null;
     F=Object.assign({st:'choose',round:0,busy:false,hint:0,hints:[],tries:0,chips:'',ambush},cfg);
     if(F.act==='fight'&&F.foe){F.engaged=!!(cfg.forced||F.ent&&(F.ent.forced||F.ent.engaged||F.ent.chase>0));if(F.engaged&&F.ent)F.ent.engaged=true;const old=!F.live&&Backstab.recall(WOUNDS,F.ent,S,F.kind,F.foe.max,Scene.tacticalTime());if(old){F.foe.hp=old.hp;F.round=old.round;}else if(!F.live&&F.engaged&&Number.isInteger(F.ent.battleRound))F.round=F.ent.battleRound;F.startRound=F.round;}
-    Scene.FX.lock(true);if(F.ent&&!cfg.live)Scene.FX.face(F.ent);$('#fight').hidden=false;$('#nav').hidden=true;$('#world-contact').hidden=true;$('#app').classList.add('infight');Scene.resume();barsF();drawF();if(F.act==='fight'&&F.kind!=='monster'&&F.baseHealed==null&&S.tut>=1&&!(F.tutorialSafe&&gid()==='chest'))coach('fight');
+    Scene.FX.lock(true);if(F.ent&&!cfg.live&&!cfg.bag)Scene.FX.face(F.ent);$('#fight').hidden=false;$('#nav').hidden=true;$('#world-contact').hidden=true;$('#app').classList.add('infight');Scene.resume();barsF();drawF();if(F.act==='fight'&&F.kind!=='monster'&&F.baseHealed==null&&S.tut>=1&&!(F.tutorialSafe&&gid()==='chest'))coach('fight');
   }
   const BODY_MS0 = 10 * 60 * 1000; let BODY_MS = BODY_MS0;
   function dropBody(deferBody=false) {
@@ -6456,9 +6715,8 @@
     const hints = fightQueryHints(fight, task);
     const rivalPrize = fight.kind === 'rival' ? S.rival[fight.r]?.item : undefined;
     const prizeName = fight.prizeItem?.name ?? rivalPrize?.name ?? 'Selected prize';
-    const prizes = fight.act === 'steal' && (fight.kind !== 'adventurer' || fight.prizeGood)
-      ? [{ id: 'purse', label: 'Purse · easier', reason: fight.kind === 'adventurer' && !fight.ent.adventurer.purse
-          ? 'This purse is empty.' : undefined }, { id: 'prize', label: prizeName + ' · −15 effective skill' }]
+    const prizes = fight.act === 'steal' && fight.kind !== 'adventurer'
+      ? [{ id: 'purse', label: 'Purse · easier' }, { id: 'prize', label: prizeName + ' · −15 effective skill' }]
         .filter(option => option.id !== fight.prize)
       : [];
     return MenuActivityCombat.readFight(pageId, {
@@ -6469,7 +6727,8 @@
       helpText: [fight.noHint ? 'No hints are available for this opponent.' : 'Reference examples are free. Hints can reduce action power and practice credit.',
         ...hints].join('\n'),
       helpTopics, helpTip, helpActions, prizes,
-      selection: fight.act === 'steal' && fight.prize === 'prize' ? 'Selected prize' : undefined,
+      selection: fight.bag ? fight.quote.n+' × '+fight.quote.label :
+        fight.act === 'steal' && fight.prize === 'prize' ? 'Selected prize' : undefined,
       assistAvailable,
       shownAnswer: fight.noHint || fight.act !== 'fight' || fight.shown || (assistAvailable && !confirmAssist) ||
         !!(fight.ent?.rankedOpponent || fight.opponent?.trial),
@@ -6760,7 +7019,7 @@
     if(F?.live)return Combat.resolve(F,res);
     if(staleDevice())return toast('A newer save is open. Reload before continuing.');
     const q=F.act==='fight'?(res.quality??queryQuality(res)):queryQuality(res),gl=[]; F.defenseTrained=false;
-    if(F.act==='steal'){Sneaking.reveal(CONCEAL);renderHud();}
+    if(F.act==='steal'&&!F.bag){Sneaking.reveal(CONCEAL);renderHud();}
     if(F.act!=='fight') {
       const sid=F.act==='steal'?'stealing':bestWeapon();
       const base=odds(rv(sid)+(F.bonus||0),F.diff,res.grade,res.share).p;
@@ -6771,6 +7030,7 @@
       const end=()=>{
         if(F!==encounter||S!==owner)return;
         F.busy=false;chip(win?'hit':'ouch',win?'success':'failed','You');
+        if(F.bag)return finishBagLift(F,win,gl);
         win?winF(res,gl):loseF(res,gl);
       };
       return FAST()?end():setTimeout(end,500);
@@ -6890,23 +7150,6 @@
         const fieldPage=FieldJournal.dropLeaf(S,t,rnd());
         if(fieldPage)o.fieldPage=fieldPage;
       } const guidedKill=!dn && FirstDay.victory(S,f.ent,life); Scene.corpse(f.ent, o); if(guidedKill)toast('Harbor Gulls '+S.firstDay.gulls+'/3'+(S.firstDay.gulls===3?' · Talk to Tamsin':'')); body = f.ent; for (const k in S.er.a) { const a = S.er.a[k]; if (a.type === 'hunt' && a.tpl === f.inst.tpl && a.have < a.n) { a.have++; toast(`${a.from}: ${a.have} of ${a.n} targets · ${a.x}`); } } f.ent = null; if (dn && DG) DP.snapshot(); if (S.tut === 1) S.tut = 2; if (!S.firstDay && gid() === 'fight') { S.gd++; gEnter(); } } }
-    else if (k === 'adventurer') {
-      const prize=f.prize==='prize';
-      if(humanFacts(null,f.ent).protected)return closeF();
-      const a=f.ent.adventurer;
-      const loot=Adventurers.lift(a,prize?f.prizeGood:null);
-      if(!loot)return closeF();
-      o={...loot,raw:true};
-      const thief=humanRef(null), victim=humanRef(f.ent);
-      const place=humanFacts(null,f.ent);
-      const crime=CriminalLaw.commit(humanLaw(),thief,victim,{...place,confirmed:true,crime:'theft'});
-      CriminalLaw.propertyCrime(humanLaw(),thief,(loot.gold||0)+(loot.items||[]).reduce((sum,item)=>sum+worth(item),0));
-      if(crime&&place.watch)alertTownWatch(crime);
-      a.event={kind:'theft',time:A.adventurers.clock};
-      Adventurers.pursue(a,S.uid,A.adventurers.clock);
-      S.stats.steals++;
-      head=prize?'Prize lifted':'Purse lifted';
-    }
     else if (k === 'rival') { const v = S.rival[t];
       if (f.act === 'steal') { o.gold = f.prize==='prize'?Math.round(v.gold/2):v.gold; if(f.prize==='prize')o.items.push(v.item); o.sigils = 1; o.scrolls.push('h' + t + 'r'); S.stats.steals++; head = f.prize==='prize'?'Prize lifted':'Purse lifted'; note = `${f.title} will not notice until morning.`; } else { o.gold = Math.round(v.gold / 2); head = 'Duel won'; note = TownDialogue.towns[t-1].rival[2]||`${f.title} pays the wager and leaves town for a while.`; } v.taken = true; v.away = 4; }
     else { const first = !S.boss[t], b = f.boss, life=combatLife(f.ent); S.boss[t] = S.boss[t] || now(); (S.examinerWins ||= {})[t]=(S.examinerWins[t]||0)+1; S.stats.kills++; experience(S,{source:'kill',danger,opportunity:life,eligibleXpShare:LiveCombat.killXpShare(f.live?f.ent?.combat:f.foe)});if(first&&isMain())experience(S,{source:'story',milestone:t,isMain:true}); o.gold = (60 * t + 40) * (first ? 1 : .4); o.sigils = first ? 2 : 1; o.items.push(first ? uniq(b.drop) : makeItem(rollRarity(lk, 2), t)); if (rnd() < (first ? .3 : .08)) o.bless = 1; if (!first)combatReceipt(t,life,o); if (rnd() < .5) o.gscr = 1; head = first ? `${tName(t)}’s mark` : b.name + ' yields again'; note = first?b.win:`${b.name} yields. Your mark is already held.`; if (t === 8 && first) S.won = now(); }
@@ -6923,18 +7166,6 @@
   function loseF(res, gl) {
     F.over = true; const t = F.r; let head, msg, fine = 0;
     if (F.kind === 'rival') { fine = Math.min(S.gold, (F.act === 'steal' ? 15 : 10) * t); S.gold -= fine; S.rival[t].away = 4; S.rival[t].taken = true; head = F.act === 'steal' ? 'Caught' : 'Duel lost'; msg = `${F.act!=='steal'&&TownDialogue.towns[t-1].rival[3]?(isMain()&&SliceTrials.sponsored(S)?TownDialogue.towns[t-1].rival[3]:TownDialogue.towns[t-1].rival[3].replace(' Go and tell them in Tallyport.','').replace(" That's what Tallyport's got?",''))+' ':''}${F.title} ${F.act === 'steal' ? 'catches your hand in the purse' : 'answers first'}. You pay ${fine} gold.`; }
-    else if (F.kind === 'adventurer') {
-      const a=F.ent.adventurer;
-      if(a.theft||a.hp<=0||staleDevice()||humanFacts(null,F.ent).protected)return closeF();
-      fine=Math.min(S.gold,5*t); S.gold-=fine;
-      a.theft=true;
-      a.purse+=fine;
-      const place=humanFacts(null,F.ent);
-      const crime=CriminalLaw.commit(humanLaw(),humanRef(null),humanRef(F.ent),{...place,confirmed:true,crime:'theft'});
-      if(crime&&place.watch)alertTownWatch(crime);
-      Adventurers.pursue(a,S.uid,A.adventurers.clock);
-      head='Caught'; msg=`${F.title} catches your wrist. You pay ${fine} gold to settle it.`;
-    }
     else if (F.act === 'steal') { fine = Math.min(S.gold, 5 * t); S.gold -= fine; F.caughtStealing = true; F.ent.alert = 8; F.ent.unseen = false; head = 'Caught'; msg = `It caught you. You drop ${fine} gold. It comes after you.`; }
     else { S.stats.falls++; F.kick = true; head = 'You fall'; const worn = new Set(Object.values(S.eq || {})), n = S.inv.filter(it => !worn.has(it.id)).length + Object.keys(S.scr || {}).length; const bare = Object.values(S.eq || {}).map(itemById).filter(it => it && !it.unique && !it.bless && !it.ins).length; msg = S.gold || n || bare ? `Your gold, your bag${bare ? ' and any gear that is not blessed or insured' : ''} stay on your body. You have ten minutes to get back to it.` : 'You had nothing on you to lose.'; }
     if(F.kind==='boss'&&t===6)msg=TownDialogue.towns[5].boss.lost+' '+msg;
@@ -7028,25 +7259,6 @@
       openQ({kind:'rumor',id:r.id,r:r.r,drop:r.drop,task,title:'Tavern challenge · '+r.title,noHint:true});
     },
     monster: e => { if(e.inst?.dungeon)return DP.fight(e); if(e.inst?.lair)(S.lairs ||= {})[e.inst.lair]=1; openF(liveEncounter(e)); },
-    adventurer: (d,e=CE) => {
-      if(e?.kind==='adventurer'&&humanFacts(null,e).protected)return;
-      const page = bestPage('shadow');
-      if (!page || e?.kind !== 'adventurer' || e.adventurer.theft || !theftOpening(e) ||
-          (!e.adventurer.purse&&!e.adventurer.bag.length)) return;
-      const r=e.r, circle=Math.min(page.c,r), diff=diffOf(r);
-      const bounty=pick(BOUNTIES.filter(b=>b.r===circle && !/^b80[123]/.test(b.id)));
-      const skillBonus=10+(page.rare?15:0)-12*(r-circle)+bonus('deft');
-      const prizeGood=e.adventurer.bag.find(g=>g.item)||e.adventurer.bag[0];
-      const prizeItem=prizeGood?.item|| (prizeGood&&{name:prizeGood.key==='meat'?'Meat':matName(prizeGood.key)});
-      const takeCargo=!e.adventurer.purse&&!!prizeGood;
-      const theftBonus=skillBonus-(takeCargo?15:0);
-      Sneaking.reveal(CONCEAL);
-      openF({kind:'adventurer',act:'steal',st:'prompt',ent:e,title:e.name,r,diff,page,kc:circle,
-        verb:'Steal',bonus:theftBonus,noHint:true,prize:takeCargo?'prize':'purse',
-        prizeGood,prizeItem,
-        task:S.tut<2?tutTask():makeTask({tpl:bounty.id,seed:seeded(bounty.id)}),
-        oddsLine:`${odds(rv('stealing')+theftBonus,diff,'correct').p}% if correct · one try`});
-    },
     rival: (d,e=CE) => { const t = e.r, R = RIVALS[t - 1], v = rival(t); if (v.away > 0) return; const diff = diffOf(t, true), st = d.m !== 'duel', sh = bestPage('shadow'); if (st && !sh) return toast('You own no page from the Book of Shadows'); if (d.m === 'sneak' && !sneak(diff)) return;
       if (!leaveRivalConversationForCombat(e)) return false;
       const c = st ? Math.min(sh.c, t) : t, b = pick(BOUNTIES.filter(x => x.r === c && !/^b80[123]/.test(x.id))), bonus2 = st ? 10 + (sh.rare ? 15 : 0) - 12 * Math.max(0, t - sh.c) : 0;
@@ -7307,7 +7519,7 @@
         pips.classList.toggle('gold',!!a.pipBoost);
         [...pips.children].forEach((pip,i)=>pip.classList.toggle('filled',i<a.pipCount));
       }
-      const label=(a.slot!==null?'Slot '+(a.slot+1)+': ':'')+a.name+(stock!==null?' · '+stock+' left':'')+(a.targetName?' from '+a.targetName:'')+
+      const label=(a.slot!==null?'Slot '+(a.slot+1)+': ':'')+a.name+(stock!==null?' · '+stock+' left':'')+(a.targetName?(a.name==='Snoop'?' · ':' from ')+a.targetName:'')+
         (a.countercast?' · Countercast ready':'')+(a.sqlRequired?' · SQL required':'')+(pips&&!pips.hidden?' · '+a.pipCount+' of 5 attacks'+(a.pipBoost?' boosted':''):'')+
         (boost?' · +'+percent+'% '+(a.id==='recover'?'recovery':a.id==='steal'||a.id==='hide'?'chance':a.id.startsWith('basic.')?'damage':'healing'):'')+(a.repeating&&!sequence.armed?' · Tap again to stop':reason?' · '+reason:'');
       if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
@@ -15366,7 +15578,7 @@
     },
     wildDamage(e,state,damage){creditCombatHit({...state.config,ent:e},null,0,state.hp,damage,[]);},
     wildSettled:save,
-    humanLaw,humanRef,humanIntent,humanFacts,humanContract,humanPlace,humanPlate,stopHumanPursuit,
+    watchKit,humanLaw,humanRef,humanIntent,humanFacts,humanContract,humanPlace,humanPlate,stopHumanPursuit,
     blackwakeKnown:()=>!!S?.blackwakeKnown,
     blackwakeVoyage:()=>S?.blackwakeVoyage||null,
     discoverBlackwake:()=>S.blackwakeKnown || criminalTransaction([],()=>{S.blackwakeKnown=true;return true;}),
@@ -15375,6 +15587,7 @@
       if(active&&bountyTarget(active.warrantId)?.look.homeSite==='blackwake')return 'hunter';
       return humanRef(null)?.standing || 'innocent';
     },
+    townTime,
     adventurerRoster:()=>{
       const roster=A.adventurers ||= Adventurers.normalize(null,A.world+1);
       const law=humanLaw();
@@ -16156,7 +16369,7 @@
     ['Combat',['swords','fencing','archery','tactics','parrying','anatomy','healing']],
     ['Magic',['magery','eval','meditation','resisting']],
     ['Crafting & Gathering',['smith','alchemy','carpentry','inscription','fishing','farming','harvesting','taming']],
-    ['Thievery',['hiding','stealth','stealing','lockpicking']],
+    ['Thievery',['hiding','stealth','snooping','stealing','lockpicking']],
   ];
   const STAT_ROWS = [
     ['str','Strength','Strength sets maximum health and physical power.'],
@@ -22496,7 +22709,8 @@
         places, market, player, shop: market.shop, activity: registeredActivity, session: registeredSession
       }), { create: () => MenuBounty.create({read:readBountyMenu,apply:applyBountyMenu,
         route:({pageId,params})=>registeredMenus.push({pageId,params})}) }, { create: registeredKitGuide }, { create: registeredBagSlot }, { create: registeredBagFinds },
-        { create: registeredSqlReference }, { create: registeredCalendarSleep }, { create: registeredAlmanac }],
+        { create: registeredSqlReference }, { create: registeredCalendarSleep }, { create: registeredAlmanac },
+        { create: registeredBackpack }],
       scope: worldContext.scope,
       resolveContext: entry => registeredStartup ? registeredContext(entry) : worldContext.resolveContext(entry),
       feedback: toast, restoreScene, suspendLegacy, playActivation(control) {

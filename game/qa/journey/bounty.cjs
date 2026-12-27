@@ -29,7 +29,7 @@ async function quietLane(page, length, clearance) {
     const open=([x,y])=>{
       const i=y*world.w+x;
       return x>=2 && y>=2 && x<world.w-2 && y<world.h-2 && world.seen[i] &&
-        world.forageReach[i] && !world.townPublic[i] && !world.solid[i] && !world.occ.has(i) &&
+        world.forageReach[i] && !Geography.inTown(x,y,4) && !world.townPublic[i] && !world.solid[i] && !world.occ.has(i) &&
         world.t[i]!==4 &&
         !world.blds.some(b=>x>=b.x-3 && x<=b.x+b.w+3 && y>=b.y-3 && y<=b.y+b.h+3) &&
         !danger.some(e=>Math.hypot(x-e.x,y-e.y)<clearance ||
@@ -75,12 +75,18 @@ async function bountyBoard(ctx) {
           !Scene.safePosition(at,1)?.every((v,i)=>v===at[i]))continue;
       Scene.hop(...at);
       if(Scene.outdoors() && Scene.sight(e) && Number.isFinite(Scene.debug().interactionDistance(e)) &&
-          host.humanFacts(null,e).watch)return e.name;
+          host.humanFacts(null,e).watch)return e.watchId;
     }
     throw Error('Could not reach a guard at an open town post.');
   });
   await page.waitForFunction(()=>Scene.debug().viewSettled);
-  const label=page.locator('.npc-nameplate').filter({hasText:guard});
+  const label=page.locator('.npc-nameplate[data-watch="'+guard+'"]');
+  assert.equal(await label.locator('b').innerText(),'Guard');
+  assert.equal(await label.getAttribute('aria-label'),'Guard, Town guard, Circle VIII, Level 70');
+  assert.ok(await page.evaluate(()=>Scene.watchActors().every(e=>e.name==='Guard'&&
+    e.watchKit.weapon.v===1&&e.watchKit.weapon.stats.dmg>60&&e.watchKit.armor.stats.def>26&&
+    Object.values(e.watchKit).length===6&&Object.values(e.watchKit).every(it=>
+      it.tier===8&&it.rarity==='legendary'&&it.equipment.material==='starsteel'&&it.equipment.quality==='masterwork'))));
   await use(label);
   await use(label.and(page.locator('[aria-pressed=true]')));
   await use(button('Bounty board'));
@@ -110,12 +116,30 @@ async function bountyBoard(ctx) {
   await loadedNamedPortrait(page,page.locator('#registered-menu'),'pate-jackal');
   await checkpoint(ctx,'murderer-bounty-dossier');
   await use(button('Close'));
+  // A murderer crossing a watch post must be challenged without a player attack or call.
+  const crossing=await page.evaluate(id=>{
+    const watch=Scene.watchActors().find(g=>g.watchId===id&&g.watchRegion===1);
+    const m=Scene.debug().world, actor=__bw.A.worlds[0].adventurers.people[207];
+    const [px,py]=Scene.pos();
+    for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
+      const x=watch.x+dx,y=watch.y+dy,i=y*m.w+x;
+      if(m.occ.has(i)||m.solid[i]||!m.townPublic[i]||Math.hypot(x-px,y-py)<.95)continue;
+      Object.assign(actor,{at:[x,y],scene:0,lodged:false,wait:60});
+      return actor.id;
+    }
+    throw Error('No open crossing next to the selected watch post.');
+  },guard);
+  await page.waitForFunction(id=>Scene.watchActors().some(g=>g.watchEngaged?.victim.id==='n:'+id),crossing,{timeout:8000});
+  assert.ok(await page.evaluate(id=>Scene.watchActors().filter(g=>g.watchEngaged?.victim.id==='n:'+id).length<=2,crossing));
+  assert.equal(await page.evaluate(id=>Scene.watchActors().some(g=>g.watchEngaged?.victim.id==='n:'+id&&g.chase>0),crossing),false,
+    'The watch pursuing an NPC does not mark the player as pursued.');
+  await checkpoint(ctx,'watch-intervention');
   const paymentLane=await quietLane(page,2,16);
   await page.evaluate(lane=>{
     const actor=__bw.A.worlds[0].adventurers.people[145];
     actor.at=lane[1];
     actor.scene=0;
-    actor.wait=0;
+    actor.wait=60;
     actor.targetMemory=null;
     Scene.hop(...lane[0]);
   },paymentLane);
@@ -124,7 +148,10 @@ async function bountyBoard(ctx) {
   catch(error){
     const diagnostic=await page.evaluate(()=>{
       const e=Scene.ents().find(actor=>actor.adventurer?.id===145), host=__bw.HOST;
-      return {materialized:!!e,facts:e&&host.humanFacts(e,null),active:host.combatRunning(),
+      const rt=Scene.debug().adventurers.runtime.get(145);
+      return {player:Scene.pos(),bandit:e&&[e.x,e.y],memory:e?.adventurer?.targetMemory,
+        action:rt?.engagement?.action,watch:e&&Geography.inTown(e.x,e.y,2),sight:e&&Scene.sight(e),
+        demands:host.humanLaw().demands,materialized:!!e,facts:e&&host.humanFacts(e,null),active:host.combatRunning(),
         interior:Scene.inInterior(),guide:__bw.S.gd,firstDay:__bw.S.firstDay?.stage,
         settled:Scene.viewSettled(),hp:__bw.S.hp,recovery:!!__bw.S.deathPending};
     });
@@ -386,6 +413,8 @@ async function bountySettlement(ctx) {
   const {page,url}=ctx, {use,button}=controls(ctx);
   const owner=account(), world=owner.worlds[0], slot=world.slots[0];
   slot.gd=-1;
+  const soundEvents=[];
+  page.on('requestfinished',req=>{if(req.url().includes('/s_grade_'))soundEvents.push(req.url())});
   const target={id:'n:135',life:0,role:'thief',level:4};
   world.adventurers=Adventurers.normalize(null,1);
   world.criminalLaw=Law.fresh();
@@ -486,7 +515,7 @@ async function bountySettlement(ctx) {
       return {gold:w.slots[0].gold,hp:w.adventurers.people[135].hp,claim:w.slots[0].criminalBounty,
         fight:__bw.F && {stage:__bw.F.st,message:__bw.F.pline,grade:__bw.F.res?.grade}};
     },key);
-    throw new Error('Warrant settlement did not complete '+JSON.stringify(state),{cause:error});
+    throw new Error('Warrant settlement did not complete '+JSON.stringify({...state,soundEvents,error:error.message,status:await page.evaluate(()=>Sound.status().effects)}),{cause:error});
   } finally {
     await page.evaluate(()=>{Math.random=window.restoreBountyRandom;delete window.restoreBountyRandom;});
   }
@@ -579,7 +608,7 @@ async function shakedownLoss(ctx) {
   const lane=await quietLane(page,2,16);
   const initial=await page.evaluate(lane=>{
     const bandit=__bw.A.worlds[0].adventurers.people[145];
-    bandit.at=lane[1];bandit.scene=0;bandit.wait=0;bandit.targetMemory=null;
+    bandit.at=lane[1];bandit.scene=0;bandit.wait=60;bandit.targetMemory=null;
     Math.random=()=>.91;
     Scene.hop(...lane[0]);
     __bw.S.pos=lane[0];
@@ -729,7 +758,97 @@ async function murderFloor(ctx) {
   await speech.waitFor({state:'hidden'});
 }
 
+async function criminalSnooping(ctx) {
+  const {page,url}=ctx, {use}=controls(ctx);
+  const owner=account(), world=owner.worlds[0], slot=world.slots[0];
+  Object.assign(slot,{gd:-1,pages:{a1:1,h1:1},sk:{snooping:30,stealing:40}});
+  world.adventurers=Adventurers.normalize(null,1);
+  await page.addInitScript(({owner,key,origin})=>{
+    if(window!==top||location.origin!==origin||sessionStorage.getItem('snoop-check'))return;
+    if(localStorage.length)throw Error('Expected a fresh synthetic origin.');
+    localStorage.setItem(key,JSON.stringify(owner));
+    sessionStorage.setItem('snoop-check','1');
+  },{owner,key,origin:new URL(url).origin});
+  await page.goto(url,{waitUntil:'domcontentloaded'});
+  await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
+  await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
+  await page.waitForFunction(()=>Scene.debug().viewSettled,{},{timeout:60000});
+  await scene(page);
+  const lane=await quietLane(page,5,15);
+  await page.evaluate(lane=>{
+    const person=__bw.A.worlds[0].adventurers.people[16];
+    const item=__bw.makeItem('common',1,'weapon','swords',{random:()=>.25,id:'qa-spare'});
+    Object.assign(person,{at:lane[2],scene:0,lodged:false,wait:100,purse:84,bag:[{key:'bandages',n:5},{item}]});
+    Scene.hop(...lane[1]);
+  },lane);
+  await page.waitForFunction(()=>Scene.debug().viewSettled&&Scene.ents().some(e=>e.adventurer?.id===16&&e.rendered));
+  const name=await page.evaluate(()=>{
+    const e=Scene.ents().find(e=>e.adventurer?.id===16);
+    e.npcFacing=6;
+    if(!Scene.behind(e))throw Error('Need a rear approach.');
+    window.restoreSnoopRandom=Math.random;
+    Math.random=()=>.035;
+    return e.name;
+  });
+  try {
+    await use(page.locator('.npc-nameplate').filter({hasText:name}));
+    const action=page.locator('#combat-bar').getByRole('button',{name:/^Snoop/});
+    assert.equal(await action.getAttribute('aria-disabled'),'false');
+    await use(action);
+    assert.ok(await page.locator('[data-menu-page="snoop.bag"]').isVisible(),await page.locator('#toast').innerText());
+    const menu=page.locator('[data-menu-page="snoop.bag"]');
+    await menu.waitFor();
+    assert.equal(await page.locator('textarea:visible').count(),0);
+    assert.equal(await menu.locator('[data-menu-action="snoop.select"]').count(),3);
+    await use(menu.locator('[data-menu-action="snoop.select"][data-menu-target="1"]'));
+    await use(menu.locator('[data-menu-action="snoop.more"]'));
+    const lift=menu.locator('[data-menu-action="snoop.lift"]').filter({hasText:/Steal Bandage ×2/});
+    assert.match(await lift.innerText(),/Steal Bandage ×2/);
+    await checkpoint(ctx,'snoop-bag');
+    await use(lift);
+    const query=page.getByRole('textbox',{name:'SQL query'});
+    await query.waitFor();
+    await query.fill(await page.evaluate(()=>__bw.F.task.sql));
+    await page.evaluate(key=>{
+      const set=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(name,value){
+        if(name===key&&JSON.parse(value).worlds[0].adventurers.people[16].theft){
+          Storage.prototype.setItem=set;
+          window.beforeDeclinedLift=localStorage.getItem(key);
+          throw new DOMException('QA lift write denied','QuotaExceededError');
+        }
+        return set.call(this,name,value);
+      };
+    },key);
+    await use(page.locator('[data-menu-action="combat.submit"]:visible'));
+    await page.waitForFunction(()=>window.beforeDeclinedLift&&!__bw.F);
+    assert.deepEqual(await page.evaluate(key=>{
+      const actor=__bw.A.worlds[0].adventurers.people[16];
+      return [__bw.S.bandages,actor.bag[0].n,!!actor.theft,!!actor.pursuit,localStorage.getItem(key)===window.beforeDeclinedLift];
+    },key),[2,5,false,false,true],'A failed save preserves the target, player and on-disk account');
+    await use(action);
+    await menu.waitFor();
+    await use(menu.locator('[data-menu-action="snoop.select"][data-menu-target="1"]'));
+    await use(menu.locator('[data-menu-action="snoop.more"]'));
+    assert.match(await lift.innerText(),/Steal Bandage ×2/);
+    await use(lift);
+    await query.waitFor();
+    await query.fill(await page.evaluate(()=>__bw.F.task.sql));
+    await use(page.locator('[data-menu-action="combat.submit"]:visible'));
+    await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).worlds[0].adventurers.people[16].theft,key);
+    const result=await page.evaluate(key=>{
+      const w=JSON.parse(localStorage.getItem(key)).worlds[0], player=w.slots[0],target=w.adventurers.people[16];
+      return [player.sk.snooping,player.bandages,player.gold,target.purse,target.bag[0].n,target.bag[1].item.id,
+        !!target.pursuit,w.criminalLaw.incidents.length];
+    },key);
+    assert.deepEqual(result,[30,4,110,84,3,'qa-spare',false,0]);
+  }finally{
+    await page.evaluate(()=>{Math.random=window.restoreSnoopRandom;delete window.restoreSnoopRandom;});
+  }
+}
+
 module.exports=[
+  {name:'criminal-snooping',run:criminalSnooping,localOnly:true,timeout:120000},
   {name:'criminal-bounty-board',run:bountyBoard,localOnly:true,timeout:120000},
   {name:'criminal-bilge-sanctuary',run:bilgeSanctuary,localOnly:true,timeout:150000},
   {name:'criminal-warrant-settlement',run:bountySettlement,localOnly:true,timeout:150000},
