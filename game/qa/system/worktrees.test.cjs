@@ -5,7 +5,7 @@ const path=require('node:path');
 const os=require('node:os');
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
-const {project,reviewDue}=require('../worktrees.cjs');
+const {project,reviewDue,registrationReport}=require('../worktrees.cjs');
 const {validateClosure}=require('../release.cjs');
 const {digest}=require('../package.cjs');
 
@@ -39,7 +39,8 @@ function setup(t){
     git(w.path,'commit','-qam','feature');
     const tip=git(w.path,'rev-parse','HEAD');
     const note={guide:'unchanged',summary:'Restores an existing documented rule'};
-    return {...w,file,tip,release:()=>job.handoff(w.id,tip,note),proof:()=>({source:tip,main:tip,delivery:'1'})};
+    return {...w,file,tip,release:()=>job.handoff(w.id,tip,note),
+      proof:()=>({source:tip,main:tip,delivery:'11',htmlSha256:digest('game')})};
   }
   return {root,base,key,job,ledger,start};
 }
@@ -51,11 +52,16 @@ test('72 hours without a handoff triggers a review only',async t=>{
   fs.symlinkSync(root,path.join(receipts,'project-player-study-fixture'),'junction');
   assert.deepEqual(reviewDue(root,Date.now()+71*3600000),[]);
   assert.deepEqual(reviewDue(root,Date.now()+73*3600000),[{project:key,id:w.id}]);
+  const report=()=>registrationReport(root,Date.now()+73*3600000);
+  assert.deepEqual(report().registrations.map(x=>x.status),['owner-active']);
+  assert.throws(()=>project(root,'gameplay-tester'),/Protected/);
   assert.equal(git(w.path,'rev-parse','HEAD'),base);
   await job.handoff(w.id,base,{guide:'unchanged',summary:'No change to existing behavior'});
+  assert.equal(report().registrations[0].status,'released');
   assert.deepEqual(reviewDue(root,Date.now()+71*3600000),[]);
   const ledger=path.join(receipts,'project-'+key);
   fs.mkdirSync(path.join(ledger,'busy'));
+  assert.equal(report().registrations[0].status,'busy');
   assert.deepEqual(reviewDue(root,Date.now()+73*3600000),[]);
   fs.rmdirSync(path.join(ledger,'busy'));
   fs.writeFileSync(path.join(ledger,w.id+'.retired'),'retired');
@@ -118,7 +124,7 @@ test('A changed guide needs handoff evidence and survives a revert until reviewe
   await job.handoff(w.id,tip,{guide,summary});
   fs.writeFileSync(path.join(root,guide),'Old fitting notes.');
   git(root,'commit','-qam','undo measurements');
-  const result=await job.close(()=>({source:tip,main:git(root,'rev-parse','HEAD')}));
+  const result=await job.close(()=>({source:tip,main:git(root,'rev-parse','HEAD'),delivery:'11',htmlSha256:digest('game')}));
   assert(result.outstanding&&fs.existsSync(w.path));
   assert.match(result.results[0].reason,/Integrated reference differs/);
 });
@@ -181,6 +187,113 @@ test('Verified closure removes only its released tree, preserves source, and saf
   assert((await job.close(w.proof)).outstanding);
   assert(fs.existsSync(w.path));
 });
+test('A verified lock survives release turnover and only the exact released ID can retire',async t=>{
+  const {root,job,start,ledger,base}=setup(t);
+  const w=await start(),late=await job.open(base);
+  const verified=path.join(ledger,w.id+'.verified');
+  git(root,'merge','--ff-only',w.tip);
+  await w.release();
+  git(root,'worktree','lock',w.path);
+  await assert.rejects(job.close(()=>{throw Error('Incomplete delivery');}),/Incomplete/);
+  assert(!fs.existsSync(verified)&&!fs.existsSync(path.join(ledger,'closure')));
+  const first=await job.close(w.proof);
+  assert(first.outstanding&&first.results.every(r=>r.status==='held'));
+  const saved=fs.readFileSync(verified,'utf8');
+  assert.equal(registrationReport(root).registrations.find(r=>r.id===w.id).status,'verified');
+  assert(!fs.existsSync(path.join(ledger,late.id+'.verified')));
+  await assert.rejects(job.open(base),/closed/i);
+  await job.handoff(late.id,base,{guide:'unchanged',summary:'No change to existing behavior'});
+  git(root,'commit','--allow-empty','-qm','another delivery');
+  const main=git(root,'rev-parse','HEAD'),current=()=>({main});
+  assert((await job.close(()=>({...w.proof(),source:main,main,delivery:'22'}))).outstanding);
+  assert.equal(fs.readFileSync(verified,'utf8'),saved);
+  assert(!fs.existsSync(path.join(ledger,late.id+'.verified')));
+  assert((await job.retire(late.id,current)).outstanding);
+  assert.equal(registrationReport(root).registrations.find(r=>r.id===late.id).status,'review');
+  assert((await job.retire(w.id,current)).outstanding);
+  git(root,'worktree','unlock',w.path);
+  const hold=path.join(root,'.git','brasswake-delivery','hold');
+  fs.writeFileSync(hold,'paused');
+  await assert.rejects(job.retire(w.id,current),/held/);
+  fs.unlinkSync(hold);
+  await assert.rejects(job.retire(w.id,()=>({main:base})),/moved/i);
+  assert(fs.existsSync(w.file));
+  const result=await job.retire(w.id,current);
+  assert.deepEqual(result.results,[{id:w.id,status:'retired'}]);
+  const evidence=JSON.parse(fs.readFileSync(path.join(ledger,w.id+'.retired')));
+  assert.equal(evidence.source,w.tip);
+  assert.equal(evidence.delivery,'11');
+  assert.equal(evidence.main,w.tip);
+  assert.equal(evidence.retiredAtMain,main);
+  assert.equal(git(root,'rev-parse',w.branch),w.tip);
+  assert(!fs.existsSync(w.path)&&fs.existsSync(late.path));
+  assert.equal((await job.retire(w.id,current)).results[0].status,'already retired');
+  fs.mkdirSync(w.path);
+  assert((await job.retire(w.id,current)).outstanding);
+  assert(fs.existsSync(w.path));
+});
+
+test('A damaged proof, changed handoff, dirty tree or changed current guide holds a deferred removal',async t=>{
+  const {root,job,ledger,base}=setup(t);
+  const w=await job.open(base),guide='game/docs/guide.md';
+  fs.mkdirSync(path.join(w.path,'game/docs'),{recursive:true});
+  fs.writeFileSync(path.join(w.path,guide),'Current policy');
+  git(w.path,'add',guide);
+  git(w.path,'commit','-qm','guide');
+  const tip=git(w.path,'rev-parse','HEAD');
+  git(root,'merge','--ff-only',tip);
+  await job.handoff(w.id,tip,{guide,summary:'Record the current policy'});
+  const proof={source:tip,main:tip,delivery:'123',htmlSha256:digest('game')};
+  const pathOf=kind=>path.join(ledger,w.id+'.'+kind);
+  const draft=path.join(w.path,'draft');
+  fs.writeFileSync(draft,'hold');
+  assert((await job.close(()=>({...proof,htmlSha256:''}))).outstanding);
+  assert(!fs.existsSync(pathOf('verified'))&&!fs.existsSync(path.join(ledger,'closure')));
+  assert((await job.close(()=>proof)).outstanding);
+  const held=async reason=>{
+    const result=await job.retire(w.id,()=>({main:git(root,'rev-parse','HEAD')}));
+    assert(result.outstanding);
+    assert.match(result.results[0].reason,reason);
+    assert(fs.existsSync(w.path)&&!fs.existsSync(pathOf('retiring')));
+  };
+  await held(/Dirty/);
+  fs.unlinkSync(draft);
+  fs.writeFileSync(pathOf('hold'),'needs review');
+  assert.equal(registrationReport(root).registrations[0].status,'review');
+  await held(/Unknown project state/);
+  fs.unlinkSync(pathOf('hold'));
+  for(const kind of ['verified','opened','released','intent']){
+    const file=pathOf(kind),saved=path.join(root,'saved-'+kind);
+    fs.renameSync(file,saved);
+    await held(/ENOENT|No verified|Owner still active/);
+    if(kind==='verified'){
+      const data=JSON.parse(fs.readFileSync(saved));
+      data.proof.delivery='456';
+      fs.writeFileSync(file,JSON.stringify(data));
+      await held(/Damaged/);
+    }else{
+      fs.copyFileSync(saved,file);
+      await held(/Changed closure/);
+    }
+    fs.unlinkSync(file);
+    fs.renameSync(saved,file);
+  }
+  fs.writeFileSync(path.join(root,guide),'Later policy');
+  git(root,'commit','-qam','change policy');
+  await held(/Integrated reference differs/);
+  git(root,'checkout','--detach',base);
+  await held(/merge-base/);
+});
+
+test('A verified game delivery cannot absorb a later unintegrated workspace',async t=>{
+  const {job,base,start,ledger}=setup(t);
+  const w=await start();
+  await w.release();
+  assert((await job.close(()=>({...w.proof(),source:base,main:base}))).outstanding);
+  assert(!fs.existsSync(path.join(ledger,w.id+'.verified')));
+  assert(fs.existsSync(w.path));
+});
+
 test('Reject dirty, hidden, ignored, replaced and extra paths even after handoff',async t=>{
   const {root,job,start}=setup(t);
   const w=await start();
@@ -239,7 +352,7 @@ test('Reject locks, nested checkouts, unknown owners and unintegrated or moved h
   await assert.rejects(job.handoff(w.id,base));
   await w.release();
   assert((await job.close(()=>({source:base,main:base}))).outstanding);
-  assert((await job.close(()=>({source:w.tip,main:base}))).outstanding);
+  assert((await job.close(()=>({...w.proof(),main:base}))).outstanding);
   git(root,'merge','--ff-only',w.tip);
   git(root,'worktree','lock',w.path);
   assert((await job.close(w.proof)).outstanding);
@@ -279,6 +392,7 @@ test('A competing operation, a deployment hold or interrupted removal cannot del
   fs.unlinkSync(hold);
   fs.writeFileSync(path.join(ledger,w.id+'.retiring'),'interrupted');
   assert((await job.close(w.proof)).outstanding);
+  assert.equal(registrationReport(root).registrations[0].status,'interrupted');
   fs.mkdirSync(path.join(ledger,'busy'));
   await assert.rejects(job.close(w.proof),/interrupted/);
   assert(fs.existsSync(w.file));
