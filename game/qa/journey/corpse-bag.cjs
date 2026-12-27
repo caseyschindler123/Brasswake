@@ -63,6 +63,7 @@ async function run(ctx){
   assert.ok(personalGold>=0);
   await use(items.nth(personalGold));
   await use(less);
+  await amount.filter({hasText:/^Take 52$/}).waitFor();
   assert.equal(await amount.textContent(),'Take 52');
   await use(amount);
   await page.waitForFunction(()=>__bw.S.gold===52);
@@ -90,6 +91,7 @@ async function run(ctx){
   });
   await use(items.first());
   await use(less);
+  await amount.filter({hasText:/^Take 2$/}).waitFor();
   assert.equal(await amount.textContent(),'Take 2');
   await checkpoint(ctx,'partial-hides');
   await use(items.first());

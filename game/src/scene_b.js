@@ -4534,13 +4534,38 @@
     return tapPixel.getImageData(0,0,1,1).data[3]>32;
   }
   // A loose item has no collision footprint. Use the exact projection for its hit area.
-  let groundTargets=[];
+  const groundButtons=new Map();
+  function syncGroundButtons(targets) {
+    if(!targets.length && !groundButtons.size)return;
+    for(const [key,button] of groundButtons)if(!targets.some(t=>t.key===key)){
+      button.remove();groundButtons.delete(key);
+    }
+    for(const {key,pile,x,y} of targets){
+      let button=groundButtons.get(key);
+      if(!button){
+        button=document.createElement('button');
+        button.type='button';
+        button.className='ground-loot';
+        button.setAttribute('aria-label','Pick up dropped items');
+        button.addEventListener('click',()=>{
+          if(!interactionAvailable() || GHOST?.kind || !button.isConnected)return;
+          selectedNpc=null;
+          stopCombatApproach();
+          host.openGround(pile);
+        });
+        groundButtons.set(key,button);
+        wrap.append(button);
+      }
+      const position='translate('+Math.round(x-22)+'px,'+Math.round(y-22)+'px)';
+      if(button.style.transform!==position)button.style.transform=position;
+    }
+  }
   function groundReach(pile){
     if(!P || !map)return false;
     return Number.isFinite(interactionDistance({kind:'drop',x:pile.x,y:pile.y,fx:pile.x,fy:pile.y,venueFloor:P.venueFloor}));
   }
   function drawGroundItems(o,z){
-    groundTargets=[];
+    const targets=[];
     for(const pile of host.groundPiles?.()||[]){
       if(!Number.isFinite(pile.x)||!Number.isFinite(pile.y)||Math.hypot(P.fx-pile.x,P.fy-pile.y)>12)continue;
       const level=map===world&&!P.venueFloor?regionalElevation(map,pile.x,pile.y):tallyPlayerElevation();
@@ -4563,15 +4588,14 @@
         else o.drawImage(sprite.im,at[0]*width,at[1]*width,width,width,x-r,y-r,2*r,2*r);
       }
       o.restore();
-      if(reachable)groundTargets.push({pile,x:x/dpr,y:y/dpr});
+      if(reachable&&!GHOST?.kind)targets.push({key:JSON.stringify([pile.world,pile.owner,pile.map,pile.id]),pile,x:x/dpr,y:y/dpr});
     }
+    syncGroundButtons(targets);
   }
   function tapAt(px, py, body=null) {
     if (!interactionAvailable()) return;
     selectedNpc=null;
     stopCombatApproach();
-    const ground=groundTargets.findLast(t=>Math.hypot(px-t.x,py-t.y)<=21);
-    if(ground&&!body)return host.openGround(ground.pile);
     const [wx,wy]=tallyGroundTap(px,py);
     if(isSwimming()&&waterTap(wx,wy))return;
     if(castInScene(fishingTargetAtPoint(px,py,body)))return;
@@ -6102,7 +6126,7 @@
     if (fade > 0) { g.fillStyle = `rgba(5,7,9,${fade})`; g.fillRect(0, 0, vw, vh); }
     // crisp overlay: names, markers, health bars, damage numbers, corner map
     const o = ox, z = zoom * dpr, plates=[], drawnNpcs=new Set(), dojoWin=host.dojoWin?.()||0; labelTargets = []; o.clearRect(0, 0, ov.width, ov.height); o.textAlign = 'center'; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
-    groundTargets=[];
+    if(frame)syncGroundButtons([]);
     if (!frame) {drawRoadDirections(o,z,ox0,oy0);drawGroundItems(o,z);}
     const top = e => tallyView ? (e.rendered ? e.rendered.topY-oy0 : tallyEffectPoint(e.fx,e.fy,20,ox0,oy0)[1])*z : e.curatedEntrance ? (e.y*T-(e.obj?.surfaceFile ? Math.max(13,e.obj.ay-29) : 13)-oy0)*z : e.rendered?(e.rendered.topY-oy0)*z:(e.fy * T - (e.spr && e.spr.art && e.spr.f[0] ? Math.max(6, lh(e.spr.f[0]) * (e.spr.msc || 1) - 13 * Math.min(1, e.spr.msc || 1)) : e.obj?.c?.hr ? lh(e.obj.c)*(e.objectScale||1) - 12 : e.big ? 34 : e.obj ? 8 : 12) - oy0) * z;
     if (frame) {
@@ -8076,7 +8100,6 @@
     watchActors:()=>world&&map===world?Array.from(world.townWatch?.values()||[]):[],
     surveyedSpot(id){const at=world?.spots[id];return !!(at&&world.seen[at[1]*world.w+at[0]]);}, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
     pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({
-      groundTargets:groundTargets.map(({x,y})=>({x,y})),
       ...(new URLSearchParams(location.search).has('visual_test')&&{environmentFixture:fixture=>{environmentFixture=fixture;clearEnvironment();},
         environmentLight:phase=>{if(phase===null||phase>=0&&phase<1)environmentPhaseOverride=phase;return {phase:environmentPhaseOverride??environmentCalendar?.fraction??clock,ambient:environmentAmbient,particles:parts.length,night:environmentLight.night,interior:environmentInterior,settings:SeasonalEnvironment.settings(),snow:environmentSnowAt(curReg),season:environmentCalendar?.season};}}),
       ...(new URLSearchParams(location.search).has('visual_test')&&{kellConditions:conditions=>{
