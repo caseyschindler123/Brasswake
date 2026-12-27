@@ -1,6 +1,18 @@
 {
   "live": "acae65a0d5daab4f2e4d92dacb27dbdeb3af0dd9",
   "inputs": "58f3c95ae87b45ed90500fe7793b57dae55743709cd9992806baa5f9cbc93c97",
+  "templates": [
+    {
+      "guide": "menus",
+      "example": "game/src/interface/menu_components.css",
+      "reason": "Use the existing combat SQL workbench and its safe-area layout for editable queries. The same input, prompt, Assist and keyboard controls now fill the available area in the Ledger, story and activity hosts."
+    },
+    {
+      "guide": "menus",
+      "example": "game/src/interface/menu_components.js",
+      "reason": "Reuse registered actions and workspace lifetimes for the query, answer review and return to the activity. Keep the existing combat action selector for Auto Boost and single-use support choices."
+    }
+  ],
   "changes": [
     {
       "guide": "systems/combat.md",
