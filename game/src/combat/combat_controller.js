@@ -18,7 +18,7 @@ const CombatController = (() => {
     function savedAssistedSequence(circle,guided=false) {
       const saved=state().assistedAttackSequence;
       if(!saved||saved.scope!==(h.scope?.()||state().uid)||saved.circle!==circle||saved.guided!==guided||
-          !Number.isInteger(saved.pips)||saved.pips<1||saved.pips>=LiveCombat.BASIC_COMMITMENTS||!tierOf(saved))return null;
+          !Number.isInteger(saved.pips)||saved.pips<1||saved.pips>=LiveCombat.BASIC_COMMITMENTS||!tierOf(saved)||!guided&&saved.assistTier===3)return null;
       return saved;
     }
     function restoreSequence(circle, guided=false) {
@@ -29,6 +29,7 @@ const CombatController = (() => {
       sequence.assistTier=tierOf(saved);
     }
     function endSequence(){
+      if(owner&&owner===state()&&ownerScope===scope())delete owner.assistedAttackSequence;
       sequenceReview=null;
       sequence=LiveCombat.basicSequence();
       setSelecting(false);
@@ -55,7 +56,7 @@ const CombatController = (() => {
     const sync=()=>{
       const actor=state(), nextScope=scope();
       if(owner!==actor || (ownerScope!=null && ownerScope!==nextScope)){
-        owner=actor;endSequence();presented.length=0;target=null;theftTarget=null;
+        endSequence();owner=actor;presented.length=0;target=null;theftTarget=null;
         cooldown=LiveCombat.recovery();healing=actor.healingRecovery||LiveCombat.recovery();
         recoveringTarget=shieldBrace=null;braceRecovery=0;
         protection=null;defensePractice=0;resetQuestions();Techniques.normalize(actor);
@@ -97,6 +98,7 @@ const CombatController = (() => {
       if(claimReason(e)){h.message(claimReason(e));return false;}
       const s=enemy(e,cfg);s.config={...cfg,foe:{...cfg.foe,hp:s.hp,max:s.max}};
       if(cfg.boss)e.combatAuthorized=true;
+      checkSequenceTarget(e);
       target=theftTarget=e;h.resume();h.changed();return true;
     }
     function resetBout(e) {
@@ -105,6 +107,17 @@ const CombatController = (() => {
       recoveringTarget=shieldBrace=null;braceRecovery=0;
       if(e){delete e.combatConfig;delete e.combat;}
     }
+    function checkSequenceTarget(e){
+      const guided=!!h.guidedGull?.(e);
+      const circle=targetCircle(e);
+      const compatible=guided||masteryTarget(e);
+      if(sequence.circle!==null && (circle!==sequence.circle||guidedSequence!==guided||!compatible))endSequence();
+      if(!sequence.pips&&state().assistedAttackSequence){
+        if(compatible)restoreSequence(circle,guided);
+        if(sequence.pips)guidedSequence=guided;
+        else delete state().assistedAttackSequence;
+      }
+    }
     function selectTarget(value,automatic=false) {
       sync();const e=typeof value==='string'?h.entities().find(e=>e.id===value):value;
       if(armed||!e||e.pilgrimageSpectator||!h.facts(e)||e.dead)return false;
@@ -112,13 +125,13 @@ const CombatController = (() => {
       if(claimReason(e)){if(!automatic)h.message(claimReason(e));return false;}
       if(automatic&&(loopTarget||validTarget(target)))return true;
       if(h.fight()?.live&&h.fight().st==='prompt')return false;
-      if(guidedSequence&&(!h.guidedGull?.(e)||targetCircle(e)!==sequence.circle))endSequence();
+      if(!enemy(e))return false;
+      if(!automatic)checkSequenceTarget(e);
       if(!automatic&&loopTarget&&loopTarget!==e){
         repeating=false;pending=null;
-        LiveCombat.bindSequence(sequence,targetCircle(e));
         loopTarget=e;wasChasing=e.combat?.phase==='chase';
       }
-      target=e;enemy(e);h.changed();return true;
+      target=e;h.changed();return true;
     }
     function selectContact(e){sync();if(armed||e?.pilgrimageSpectator)return;theftTarget=e;target=null;repeating=false;pending=null;h.changed();}
     const baseline=id=>{
@@ -203,17 +216,30 @@ const CombatController = (() => {
     const sameLoop = view => !!loopTarget && view.targetId===loopTarget.id && view.sqlCircle===sequence.circle;
     function sqlControlFor(view){
       const eligible=masteryTarget(target)&&view.targetId===target.id;
-      const required=eligible&&sameLoop(view)&&pending?.actionId===view.id;
+      const required=eligible&&sameLoop(view)&&pending?.actionId===view.id&&pending.decision.required;
       const potentialBonus=eligible?masterySummary(view.sqlCircle)?.bonusPercent||0:0;
-      const full=sameLoop(view)&&sequence.pips===LiveCombat.BASIC_COMMITMENTS&&sequence.bonusPercent>=potentialBonus;
-      const assisted=(!guidedSequence&&sequence.circle===view.sqlCircle&&!!sequence.assistTier)||
-        !!savedAssistedSequence(view.sqlCircle);
-      const canArm=eligible&&view.eligible&&potentialBonus>0&&!sequence.retry&&!assisted&&!full;
-      return {eligible,pending:required,potentialBonus,canArm,assisted};
+      const autoBoost=state().autoBoost===true;
+      const canArm=eligible&&(autoBoost||potentialBonus>0&&(view.eligible||view.canApproach));
+      return {eligible,pending:required,potentialBonus,canArm,autoBoost};
     }
     function assistedTheftBlocked(){
       const assisted=help=>help?.hint||help?.shown||help?.fixed||tierOf(help);
       return assisted(assistance)||Object.values(state().combatDecisions?.pending||{}).some(opportunity=>assisted(opportunity.assistance));
+    }
+    function healAmount(effect){
+      if(effect==='heal')return 8+(state().sk.magery||0)*.4;
+      return effect==='draught'?30:h.bandage();
+    }
+    // Price a boost with the same rounding and ceilings used at settlement.
+    function improvesSupport(view,percent){
+      const s=state(),factor=1+percent/100;
+      const improves=(base,room)=>Math.min(room,Math.round(base*factor))>Math.min(room,Math.round(base));
+      if(heals(view))return improves(healAmount(view.effect),h.maxHp()-s.hp);
+      if(view.id==='recover'&&h.recoveryPreview){
+        const next=h.recoveryPreview();
+        return improves(next.mana-s.mana,h.maxMana()-s.mana)||improves(next.stamina-s.stamina,h.maxStamina()-s.stamina);
+      }
+      return true;
     }
     function supportBonus(view){
       if(!view?.ready||!h.mastery||h.mastery.available?.()===false||
@@ -225,7 +251,8 @@ const CombatController = (() => {
       const circle=view.id==='steal'?(h.theftCircle?.(e)??view.sqlCircle):view.sqlCircle;
       if(!Number.isInteger(circle)||circle<0||circle>8)return 0;
       const percent=masterySummary(circle)?.bonusPercent||0;
-      return percent>0?(h.supportBonus?.(view,e,percent)??percent):0;
+      const bonus=percent>0?(h.supportBonus?.(view,e,percent)??percent):0;
+      return bonus>0&&improvesSupport(view,bonus)?bonus:0;
     }
     // Choosing an action never spends a queued attack or its unresolved SQL draw.
     function setSelecting(value){
@@ -259,15 +286,15 @@ const CombatController = (() => {
       sync();if(!validTarget(target))target=referenceTarget();
       const s=state(),e=referenceTarget(),facts=e&&h.facts(e),definitions=Techniques.catalog;
       const attack=descriptor('basic.'+weapon()),sql=sqlControlFor(attack);
-      const earned=sql.eligible&&sameLoop(attack)&&sequence.pips>0&&sequence.bonusPercent>0;
-      const canBoostAttack=sql.canArm&&(attack.ready||sequence.pips>0&&sameLoop(attack));
+      const guided=!!e&&attack.targetId===e.id&&!!h.guidedGull?.(e);
+      const carries=attack.sqlCircle===sequence.circle&&(guidedSequence?guided:sql.eligible);
+      const earned=carries&&sequence.pips>0&&sequence.bonusPercent>0;
+      const canBoostAttack=sql.canArm;
       const boostPreview=armed&&canBoostAttack;
       const bonusPercent=boostPreview?sql.potentialBonus:earned?sequence.bonusPercent:0;
-      const guided=!!e&&attack.targetId===e.id&&!!h.guidedGull?.(e);
-      const carriedPips=attack.sqlCircle===sequence.circle && (guided&&guidedSequence || !guided&&masteryTarget(e)&&!!sequence.assistTier);
-      const actions=[{...attack,bonusPercent,boostChoice:boostPreview,
+      const actions=[{...attack,bonusPercent,boostChoice:boostPreview,autoBoost:sql.eligible&&sql.autoBoost,
         sqlRequired:sql.pending, repeating:repeats(attack),
-        pipCount:sameLoop(attack)||carriedPips?sequence.pips:0, pipBoost:earned}];
+        pipCount:carries?sequence.pips:0, pipBoost:earned}];
       actions.push(descriptor('recover'),descriptor('supply'));
       if(e&&weapon()==='swords'&&h.shield?.()&&(s.sk.parrying||0)>=25)actions.push(descriptor('brace'));
       if(h.hideUnlocked?.())actions.push(descriptor('hide'));
@@ -291,10 +318,7 @@ const CombatController = (() => {
         else if(h.guided?.(e)||guided)sql.boostBlock='guided';
         else if(!e)sql.boostBlock='target';
         else if(!sql.eligible)sql.boostBlock='authored';
-        else if(sequence.retry)sql.boostBlock='retry';
-        else if(sql.assisted)sql.boostBlock='assisted';
         else if(!sql.potentialBonus)sql.boostBlock='mastery';
-        else if(!sql.canArm&&attack.eligible)sql.boostBlock='full';
         else sql.boostBlock='attack';
       }
       return {version:1,active:active(),locked:armed||active()||paused,worldPaused:armed||paused,
@@ -325,26 +349,31 @@ const CombatController = (() => {
       repeating=false;
       return openQuestion(action);
     }
-    function ordinaryBasic(action,view,askBoost=false){
+    function ordinaryBasic(action,view){
       if(!action.ent||h.stale?.())return false;
+      action.ordinaryBasic=true;
       const hasPips=sameLoop(view)&&sequence.pips>0;
-      if(!hasPips)action.decision=decisionFor(action);
-      if(!action.decision?.prompt&&askBoost)
-        action.decision=decisionFor(action,{voluntaryOnly:true,armed:true});
+      if(!hasPips){
+        // Persist the ordinary draw even if Auto Boost later changes. A skipped
+        // check can become optional, but a required check always keeps its draft.
+        action.decision=decisionFor(action);
+        if(!action.decision.prompt&&state().autoBoost===true&&masterySummary(action.kc)?.bonusPercent>0)
+          action.decision=decisionFor(action,{voluntaryOnly:true,armed:true});
+      }
       if(h.fight()?.live)h.retire();
       if(action.decision?.prompt){
-        // A required draw keeps its original receipt and draft. Boost is a
-        // choice on this opening, separate from the persisted draw.
-        action.boostedBasic=askBoost;
-        pending=action.decision.required?action:null;
-        if(pending&&!state().combatSequenceCue)h.sequenceCue?.();
+        action.boostedBasic=action.decision.reason==='voluntary';
+        pending=action;
+        if(!state().combatSequenceCue)h.sequenceCue?.();
         if(!openQuestion(action)){stopRepeating();return false;}
         return true;
       }
       pending=null;
       if(!hasPips){
         sequenceReview=null;
-        LiveCombat.fillSequence(sequence);
+        // Switching Auto Boost off after looking at a hint cannot erase it.
+        const help=currentOpportunity(action)?.assistance;
+        action.assistTier=help?.shown?3:tierOf(help);
       }
       if(!state().combatSequenceCue)h.sequenceCue?.();
       return automatic(action);
@@ -370,10 +399,20 @@ const CombatController = (() => {
         const menu=snapshot();
         const choice=[...menu.actions,...menu.loadout].find(a=>a?.id===id&&a.boostChoice);
         if(!choice){h.message('Choose a highlighted action or tap SQL again to cancel.');return false;}
+        if(basic(choice)){
+          const actor=state(),before=actor.autoBoost;
+          actor.autoBoost=before!==true;
+          if(h.save()===false){
+            if(before===undefined)delete actor.autoBoost;
+            else actor.autoBoost=before;
+            return false;
+          }
+          setSelecting(false);h.changed();return true;
+        }
         boost=choice.bonusPercent;
         setSelecting(false);
       }
-      if(!view?.ready&&!(boost&&basic(view))){h.message(view?.reason||'That action is unavailable.');return false;}
+      if(!view?.ready){h.message(view?.reason||'That action is unavailable.');return false;}
       const e=id==='steal'?theftTarget:view.targetId?h.entities().find(e=>e.id===view.targetId):null;
       if(id==='brace'){
         if(!e||h.stale?.())return false;
@@ -394,10 +433,12 @@ const CombatController = (() => {
       if(h.stale?.()){h.message('A newer save is open. Reload before continuing.');return false;}
       if(view.target==='enemy'&&h.human?.(e)&&!h.humanGate(e,false))return false;
       const action=buildAction(view,e);
+      if(basic(view)){
+        if(!e||!enemy(e))return false;
+        checkSequenceTarget(e);
+      }
       if(basic(view)&&h.guidedGull?.(e)){
-        if(!guidedSequence)endSequence();
         guidedSequence=true;
-        restoreSequence(action.kc,true);
         target=loopTarget=e;
         wasChasing=e.combat?.phase==='chase';
         LiveCombat.bindSequence(sequence,action.kc);
@@ -405,14 +446,11 @@ const CombatController = (() => {
         return guidedBasic({...action,guidedGull:true});
       }
       if(basic(view)&&masteryTarget(e)){
-        if(guidedSequence)endSequence();
         if(target!==e)target=e;
-        restoreSequence(action.kc);
-        const refreshing=boost&&sequence.pips>0&&sameLoop(view);
         loopTarget=e;wasChasing=e.combat?.phase==='chase';
         LiveCombat.bindSequence(sequence,action.kc);
-        if(!refreshing)repeating=true;
-        return ordinaryBasic(action,view,!!boost);
+        repeating=true;
+        return ordinaryBasic(action,view);
       }
       if(h.fight()?.live)h.retire();
       if(boost)action.supportBoost=boost;
@@ -426,7 +464,7 @@ const CombatController = (() => {
       if(view.effect==='bandage'||view.effect==='draught'){
         if(boost){action.optionalSupport=true;return openQuestion(action);}
         if(h.stale?.()){h.message('A newer save is open. Reload before healing.');return false;}
-        const s=state(),base=view.effect==='draught'?30:h.bandage();
+        const s=state(),base=healAmount(view.effect);
         s[view.effect==='draught'?'tonics':'bandages']--;
         startHealingRecovery();
         const healed=h.heal(base);
@@ -466,7 +504,10 @@ const CombatController = (() => {
       return action.decision && state().combatDecisions?.pending?.[action.actionId==='recover'?'recover':'basic'];
     }
     function questionCurrent(f) {
-      if(!f?.live||f!==h.fight()||f.st!=='prompt'||!prepared||owner!==state()||ownerScope!==scope()||
+      return f?.st==='prompt'&&questionBound(f);
+    }
+    function questionBound(f) {
+      if(!f?.live||f!==h.fight()||!prepared||owner!==state()||ownerScope!==scope()||
           f.task!==prepared.question.task||h.stale?.())return false;
       if(f.ent?.dead || (h.life?.(f.ent)||f.ent?.id||'self')!==prepared.life)return false;
       if(f.guidedGull && !h.guidedGull?.(f.ent))return false;
@@ -545,7 +586,7 @@ const CombatController = (() => {
       if(h.swimming?.()){
         f.st='prompt';f.busy=false;h.message(swimmingReason);return;
       }
-      if(f.decision?.reason==='voluntary'||f.supportBoost){
+      if((f.ordinaryBasic&&f.origin!=='automatic')||f.supportBoost){
         if(h.fight()!==f)return;
         const eligibility=commitEligibility();
         if(!eligibility.ok){
@@ -554,30 +595,15 @@ const CombatController = (() => {
       }
       if(d.target==='enemy'&&claimReason(e)){f.round--;f.st='prompt';h.message(claimReason(e));return;}
       const auto=f.origin==='automatic';
-      const assistTier=tierOf(f);
-      const answeredBoost=!auto&&f.boostedBasic&&res?.ok;
+      const assistTier=f.ordinaryBasic&&f.shown?3:tierOf(f);
       const independent=!!res?.ok&&!assistTier&&!f.hint&&!f.shown&&!f.fixed&&!f.readinessHelp&&!f.syntaxError&&!f.task?.newTeaching;
-      // Older saved prompts can carry a hint or revealed answer without an
-      // Assist tier. The opening strike receives the same power as its four successors.
-      if(answeredBoost)f.queryPower=1;
-      const es=e&&enemy(e),q=f.optionalSupport?1:f.queryPower||0,gains=[];
+      // Optional SQL only risks the bonus. A graded required miss still uses
+      // the actual result power. Keep the grade for learning and review.
+      const normal=f.optionalSupport||f.ordinaryBasic&&(f.boostedBasic||res?.ok);
+      const es=e&&enemy(e),q=normal?1:f.queryPower||0,gains=[];
       const supportPower=q*(1+(independent?f.supportBoost||0:0)/100);
       const gradeQuality=res?.quality??0;
       const quality=auto?1:basic(d)&&assistTier?gradeQuality:f.shown?0:gradeQuality*(f.hint?.6:1);
-      if(f.decision?.reason==='voluntary'){
-        f.committed=true;settleDecision(f);
-        // Voluntary checks do not pay for an immediate strike. A correct
-        // answer covers the next five, even after help or syntax repair.
-        if(res?.ok){
-          sequenceReview=f.sqlReview?.task===f.task?f.sqlReview:null;
-          LiveCombat.fillSequence(sequence,independent?f.decision.bonusPercent:0);
-        } else repeating=false;
-        if(!independent)sequence.retry=LiveCombat.BASIC_COMMITMENTS;
-        f.pline=independent?'Five attacks get +'+f.decision.bonusPercent+'% damage.':
-          res?.ok?'Five attacks at normal damage.':'Retry in 5 attacks.';
-        f.st='after';f.busy=false;resetQuestions();
-        h.finish(f.pline,gains);h.save();h.changed();return;
-      }
       const mana=manaFor(d,e);
       if(s.stamina<(d.stamina||0)||s.mana<mana&&!(s.prepared>0&&d.discipline==='magery')){f.round--;f.st='prompt';h.message('The action is no longer affordable.');return;}
       if(d.target==='enemy'&&h.human?.(e)&&!h.humanGate(e,true,f)){
@@ -592,7 +618,7 @@ const CombatController = (() => {
         // Keep the settled answer available on the last automatic hit, even
         // after the fifth pip is consumed. Never save it in the next question.
         if(auto && sequence.pips)f.sequenceReview=sequenceReview;
-        if(!auto)sequenceReview=res?.ok && (independent||assistTier||answeredBoost) && f.sqlReview?.task===f.task ? f.sqlReview : null;
+        if(!auto)sequenceReview=res?.ok && (independent||assistTier||f.ordinaryBasic) && f.sqlReview?.task===f.task ? f.sqlReview : null;
       }
       if(f.guidedGull){
         if(!auto&&(independent||res?.ok&&assistTier))LiveCombat.fillSequence(sequence,0,assistTier);
@@ -600,18 +626,18 @@ const CombatController = (() => {
         LiveCombat.commitBasic(sequence);
         rememberSequence();
         repeating=sequence.pips>0;
-      }else if(basic(d)&&(auto||f.decision)){
-        // Required openings spend the first pip through the normal strike
-        // and recovery path. Help forfeits only the bonus on an armed check.
-        if(answeredBoost)LiveCombat.fillSequence(sequence,independent?f.decision.bonusPercent:0);
-        else if(!auto&&(independent||res?.ok&&assistTier))LiveCombat.fillSequence(sequence,f.decision.bonusPercent,assistTier);
-        f.attackAssistTier=auto?tierOf(sequence):answeredBoost?0:assistTier;
+      }else if(f.ordinaryBasic){
+        // Every opening pays for one strike now, including optional Boost.
+        // A reveal or miss ends repetition at this strike.
+        if(f.decision){
+          if((auto||res?.ok)&&assistTier<3)
+            LiveCombat.fillSequence(sequence,independent?f.decision.bonusPercent:0,assistTier);
+          else repeating=false;
+        }
+        f.attackAssistTier=f.decision?assistTier:tierOf(sequence);
         f.damageBonusPct=LiveCombat.commitBasic(sequence);
         rememberSequence();
         pending=null;
-        // Leave a mistake or syntax correction available for review. A clean
-        // first lesson can lack bonus hits and still keep auto-attack active.
-        if(!auto&&f.decision.required&&!sequence.pips&&(!res?.ok||f.fixed||f.syntaxError))repeating=false;
       }
       f.attackAssistTier ??= assistTier;
       settleDecision(f);
@@ -635,7 +661,7 @@ const CombatController = (() => {
       if(e&&d.target==='enemy'){h.engage(e);h.reveal();}
       defensePractice=quality;f.strikes=[];
       if(d.effect==='bandage'||d.effect==='draught'){
-        const base=d.effect==='draught'?30:h.bandage();
+        const base=healAmount(d.effect);
         s[d.effect==='draught'?'tonics':'bandages']--;
         const amount=h.heal(Math.round(base*supportPower));
         h.healed?.(d.effect,amount);
@@ -654,7 +680,7 @@ const CombatController = (() => {
           note=`Recovered ${Math.round(manaGain*10)/10} mana and ${Math.round(staminaGain*10)/10} stamina.`;
         }
       }else if(d.effect==='heal'){
-        const amount=q>0?h.heal(Math.round((8+(s.sk.magery||0)*.4)*supportPower)):0;
+        const amount=q>0?h.heal(Math.round(healAmount(d.effect)*supportPower)):0;
         if(amount>0)h.practice('magery',f.diff,quality,gains);
         h.healed?.(d.effect,amount);
         note=amount?'Restored '+amount+' health.':note;
@@ -725,18 +751,19 @@ const CombatController = (() => {
       h.settled(e);
       f.pline=note;f.chips='';f.busy=false;f.st='after';
       if(es&&es.hp<=0){
-        if(loopTarget===e){
-          if(sequence.pips>0&&(sequence.assistTier||guidedSequence&&h.guidedGull?.(e))){
-            // Keep earned attacks, but the player selects and starts the next gull.
-            loopTarget=null;
-            repeating=wasChasing=false;
-          }else endSequence();
-        }
+        finishTarget(e);
         return h.victory(res,gains,f);
       }
       if(auto)h.automaticResult?.(f,note,gains);
       else h.finish(note,gains);
       h.save();h.changed();
+    }
+    function finishTarget(e){
+      if(loopTarget!==e)return;
+      if(!sequence.pips||(guidedSequence?!h.guidedGull?.(e):!masteryTarget(e)))return endSequence();
+      // Unspent strikes keep their power and XP tier. They cannot start combat.
+      loopTarget=pending=null;
+      repeating=wasChasing=false;
     }
     function hit(e,es,release) {
       if(armed||h.paused()||state().hp<=0||e.npcHunter||e.pilgrimageSpectator)return;
@@ -783,7 +810,10 @@ const CombatController = (() => {
       es.hp-=landed;
       h.present(e,{discipline:source?.skill||'swords'},landed);
       h.settled(e);
-      if(es.hp<=0&&source&&h.effectVictory)h.effectVictory(e,es,gains);
+      if(es.hp<=0&&source&&h.effectVictory){
+        finishTarget(e);
+        h.effectVictory(e,es,gains);
+      }
       else h.save();
     }
     function bleed(e,amount){if(e?.npcHunter)return;const es=enemy(e);if(es?.hp>0)damageOverTime(e,es,amount,es.bleedSource);}
@@ -795,6 +825,7 @@ const CombatController = (() => {
       if(!reason&&h.stale?.())reason='A newer save is open. Reload before continuing.';
       if(!reason&&h.swimming?.())reason=swimmingReason;
       if(!reason&&f.committed)reason='This action already settled.';
+      if(!reason&&f.ordinaryBasic&&!questionBound(f))reason='This attack is no longer prepared.';
       if(!reason)reason=h.actionReason?.(d,f.ent)||'';
       if(!reason&&f.ent)reason=h.targetReason?.(f.ent)||'';
       if(!reason&&f.guidedGull&&!h.guidedGull?.(f.ent))reason='This gull is no longer part of the hunt.';
