@@ -106,7 +106,7 @@ async function boostAvailability(ctx){
   assert.equal(toggled.repeating,false);
   assert.equal(toggled.pips,0);
   assert.equal(toggled.armed,false);
-  assert.equal(toggled.attempts,0);
+  assert.equal(toggled.attempts,5,'Toggling preserves the five seeded attempts.');
   const saved=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)).worlds.map(w=>w.slots.map(c=>c?.autoBoost===true)),key);
   const prefs=await saved();
   assert.equal(prefs[0][0],true);
