@@ -1437,7 +1437,11 @@ button.btn[aria-label="Dismiss healing result"]:active {
 }
 #app.native-keyboard .sql-workbench :is(.combat-query-common-symbols, .sql-extra-symbols, .combat-query-keyboard-options, .combat-query-keyboard-tools button:first-child) { display:none; }
 #app.native-keyboard .sql-workbench .combat-query-symbols { display: block; }
+#app.native-keyboard .sql-workbench .combat-query-keyboard-tools .combat-query-icon-key { min-block-size:44px; }
+/* Practice tools return with the shortcuts. Keep them out of the reduced typing area. */
+#app.native-keyboard .sql-lesson-surface .legacy-sql-workbench:has(.combat-query-field > .legacy-sql-run) > .legacy-sql-actions { display:none; }
 @container sql-surface (max-height: 265px) {
+  #app.native-keyboard .q.battle-workspace .sql-lesson-surface > .legacy-sql-workbench,
   #app.native-keyboard .menu-ui-surface-workbench .menu-ui-workspace:has(> .sql-workbench) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
