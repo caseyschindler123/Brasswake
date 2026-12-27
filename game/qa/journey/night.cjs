@@ -77,7 +77,8 @@ async function order(ctx) {
   await editor.waitFor();
   await editor.fill('SELECT 7');
   await use(page.locator('.sql-assist-key:visible'));
-  const help=await see('.sql-workbench-help',/Free/);
+  // A successful salvage cast earns profession XP even in the near-bank activity.
+  const help=await see('.sql-workbench-help',/−15% XP/);
   assert.equal(await editor.inputValue(),'SELECT 7','Preview replaced the unassisted draft');
   await use(help.getByRole('button',{name:'Use Assist'}));
   const gaps=page.locator('.combat-query-highlight .s-gap');

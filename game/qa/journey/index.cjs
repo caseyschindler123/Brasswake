@@ -113,6 +113,10 @@ async function sandbox(ctx) {
   await page.waitForFunction(el=>el.value.includes('-'),await editor.elementHandle(),{timeout:3000});
   assert.equal(await editor.inputValue(),'SELECT score - 2');
   if (phone) {
+    assert.ok(await editor.evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      return document.elementFromPoint(r.left+12,r.top+12)===el;
+    }),'The first line must remain visible above the shortcuts.');
     await checkpoint(ctx,'sandbox-landscape-minus');
     await page.setViewportSize({width:390,height:720});
     assert.equal(await editor.inputValue(),'SELECT score - 2');

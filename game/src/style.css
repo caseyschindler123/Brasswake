@@ -1994,6 +1994,16 @@ body:not(:has(> #placebar)) #app:not(.prologue):has(#stage:not([hidden])) {
     --sandbox-grid: "editor toolbar" 92px "editor results" minmax(0, 1fr) / minmax(0, 1fr) minmax(114px, 20%);
   }
   .sandbox-workspace .sandbox-header { height: 92px; padding-inline: 0; }
+  /* In short Ledger views, share one row between Commands and Tables.
+     Keep the draft and common shortcuts in view together. */
+  #app:not(.native-keyboard) .sandbox-workspace .legacy-sql-workbench > .sql-workbench {
+    --combat-tool-width:92px;
+    --combat-workbench-gap:2px;
+    grid-template-rows:minmax(44px,1fr) auto;
+  }
+  #app:not(.native-keyboard) .sandbox-workspace .combat-query-tools { display:flex; align-items:start; }
+  #app:not(.native-keyboard) .sandbox-workspace .combat-query-field { min-block-size:44px; }
+  .sandbox-workspace .legacy-sql-actions { padding-block:1px; }
   .sandbox-workspace .sandbox-actions {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
