@@ -17,7 +17,8 @@ A character can keep more gear than they can move with. Dropping a stack, storin
 
 **Profession slots.** In the Bag, look above the character portrait. Tap the compact icons for the Tackle Box, Field Satchel, Tamer’s Kit, Alchemist’s Case or Artisan’s Toolbox. Choose tools, tackle and supplies there. Equipping a pole marks the selected rod and announces the change. Opening the household farm provides a starter Field Satchel and hoe to a farmer who needs one. Buy and sell in person. The same harvested ingredient can appear in several recipes and kits and is spent once. Each container has two upgrades. See the [capacity and price tables](../plans/2026-12-14-profession-containers.md#starting-values-for-playtesting).
 
-- **Supplies:** Bag lists each food/draught name, quantity and healing effect. Tapping opens an Eat/Drink action and explains full health or unavailable use. Dark bread heals up to 12 HP; Healing Draught up to 30. Only missing health is restored and one item is consumed. Food guidance accepts full health without requiring damage.
+- **Carried items.** Tap an item in the Bag grid to highlight it and preview its name, stack count and a short description. Tap the same item again to open its details. There is no time limit between taps. Choosing a different item switches the preview. Enter or Space on a focused item follows the same steps. Returning from details keeps the selection while that item remains in the Bag. Closing the Bag clears the selection. Worn gear, profession kits and bank transfers keep their own controls.
+- **Supplies.** A food or draught preview shows how much health it can restore. Open the details to eat or drink and see why an action might be unavailable. Dark bread heals up to 12 HP and a Healing Draught up to 30. Only missing health is restored and one item is consumed. Food guidance accepts full health without requiring damage.
 
 ### Item weight
 
@@ -85,5 +86,7 @@ The pile store binds owner and world, keeps a monotonic serial for pile and stac
 **Closing a satchel during movement.** A live satchel can close as the player moves. Queue that dismissal after the active frame. Resuming a running scene inside its own draw must leave the frame and its building cache intact. Retain the nested cache assertion. The movement check exercises this interaction independently of the earlier intermittent report after travel.
 
 ## Decision log
+
+- 2026-12-27. Preview carried items in the Bag before opening details. Keep the grid in place for the second tap and read the selected item from the current Bag each time. The preview stays out of saves. Keep a gear drag on its source while crossing between the paper doll and the shared item grid. Resolve the drop at the release point.
 
 - 2026-12-27. Separate timed piles, personal remains and bank limits. Keep the original stack deadline when taking part of a pile. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

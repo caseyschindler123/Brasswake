@@ -22,13 +22,43 @@ async function run(ctx){
   assert.equal(await bag.locator('[data-inventory-group="gear"]').count(),0);
   assert.equal(await bag.locator('.menu-inventory-doll [data-inventory-group="kits"]').count(),1);
   assert.match(await bag.locator('.menu-ui-capacity').innerText(),/Cannot move/);
+  const hides=bag.locator('[data-menu-action="bag.inspect"][data-menu-target*="hides"]');
+  const preview=bag.locator('.menu-inventory-preview');
+  // Touch activation may finish after pointer release. Observe the selected
+  // cell before checking its text, rotating the screen or sending another tap.
+  const select=async item=>{
+    await use(item);
+    await item.and(bag.locator('[data-bag-inspected]')).waitFor();
+  };
+  const before=await hides.boundingBox();
+  await select(hides);
+  assert.ok(await bag.isVisible(),'First tap on a carried item must keep the Bag open');
+  assert.match(await preview.innerText(),/Hides ×42[\s\S]*Sell hides/);
+  assert.deepEqual(await hides.boundingBox(),before,'Preview moved the second tap target');
+  assert.deepEqual(await status(),[42,0,0]);
+  await checkpoint(ctx,'bag-preview');
+  const bandages=button('Bandages · Quantity 2');
+  await select(bandages);
+  assert.match(await preview.innerText(),/Bandages ×2[\s\S]*recover health/);
+  assert.equal(await hides.getAttribute('data-bag-inspected'),null);
+  if(profile==='desktop-chromium'){
+    await bandages.press('Enter');
+    const details=page.locator('[data-menu-page="bag.item"]:visible');
+    await details.waitFor();
+    assert.match(await details.innerText(),/Bandages/);
+    await use(details.getByRole('button',{name:'Back',exact:true}));
+    assert.ok(await bandages.evaluate(node=>node===document.activeElement));
+    assert.match(await preview.innerText(),/Bandages ×2/);
+  }
+  await select(hides);
   if(profile.startsWith('phone')){
     await page.setViewportSize({width:844,height:390});
     await checkpoint(ctx,'wide-pack');
     const relic=await bag.locator('[data-gear-slot="relic"]').boundingBox();
     assert.ok(relic.y+relic.height<=390,'Visible accessory controls');
   }
-  await use(bag.locator('[data-menu-action="bag.inspect"][data-menu-target*="hides"]'));
+  assert.match(await preview.innerText(),/Hides ×42/);
+  await use(hides);
   await use(page.locator('[data-menu-action="bag.drop"]:visible'));
   const qty=page.getByRole('spinbutton',{name:'Quantity'});
   await qty.fill('20');
@@ -54,5 +84,40 @@ async function run(ctx){
   await use(pile);
   await page.waitForFunction(()=>__bw.S.mats.hide===42);
   assert.deepEqual(await status(),[42,0,0]);
+  // A crowded Bag can scroll. Preparing it must not bypass the actual taps or drag.
+  await page.evaluate(()=>{
+    __bw.S.inv.push(...Array.from({length:33},()=>__bw.makeItem('common',1,'weapon','swords')));
+  });
+  if(profile.startsWith('phone'))await page.setViewportSize({width:390,height:720});
+  await use(button('Bag'));
+  const grid=bag.locator('[data-inventory-group="items"] .menu-inventory-grid');
+  const weapon=grid.locator('[data-equip-drag="weapon"]').first();
+  const id=await weapon.getAttribute('data-id');
+  await select(weapon);
+  assert.match(await preview.innerText(),/Weapon/);
+  await checkpoint(ctx,'gear-preview');
+  if(profile==='desktop-chromium'){
+    const hand=bag.locator('[data-gear-slot="weapon"]');
+    await weapon.dragTo(hand);
+    assert.equal(await page.evaluate(()=>__bw.S.eq.weapon),id);
+    await hand.dragTo(grid);
+    assert.ok(!await page.evaluate(()=>__bw.S.eq.weapon));
+  } else {
+    await use(weapon);
+    await page.locator('[data-menu-page="bag.item"]:visible').waitFor();
+    await use(button('Back'));
+    await bag.waitFor();
+    assert.ok(!await page.evaluate(()=>__bw.S.eq.weapon));
+  }
+  await page.setViewportSize({width:320,height:568});
+  const last=grid.locator('[data-menu-action="bag.inspect"]').last();
+  await select(last);
+  const where=await grid.evaluate(node=>node.scrollTop);
+  assert.ok(where>0);
+  if(profile==='desktop-chromium')await last.press('Space');
+  else await use(last);
+  await use(button('Back'));
+  assert.equal(await grid.evaluate(node=>node.scrollTop),where);
+  await checkpoint(ctx,'scrolled-back');
 }
 module.exports={name:'carry-ground',run,localOnly:true,timeout:120000};

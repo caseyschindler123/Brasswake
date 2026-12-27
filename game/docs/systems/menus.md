@@ -25,7 +25,7 @@ Tap an outlined creature nameplate to select it. Selection shades the nameplate 
 
 Battle SQL fills the viewport. The question spans the top, Commands, Tables and Help open from the left, the editor sits on the right, and the shortcuts stay below. The game keyboard starts collapsed. In Tables, tap a name to insert it or tap Fields to browse its columns and preview rows. Help opens with relevant SQL explanations and examples on unrelated tables. Reading that reference leaves readiness credit intact. Requesting the question tip, query shape or answer counts as assistance where the encounter offers those controls. Common punctuation and Symbols sit beside the keyboard. Run and the action name share the lower right.
 
-The Bag shows the paper doll and worn slots on the left, with item icons, supply counts and gold on the right. Tap an item to inspect, equip or use it. Open Character to review your skills and attributes. Skills are grouped into Combat, Magic, Crafting & Gathering, and Thievery. Techniques are grouped by discipline and display their training requirements. Hide is under Utility and can be assigned to an action slot.
+The Bag shows the paper doll, worn slots, item icons, supply counts and gold. Tap a carried item to preview it. Tap it again for [details and available actions](inventory.md). Open Character to review your skills and attributes. Skills are grouped into Combat, Magic, Crafting & Gathering, and Thievery. Techniques are grouped by discipline and display their training requirements. Hide is under Utility and can be assigned to an action slot.
 
 ### Phone layout and touch alignment
 
@@ -77,5 +77,7 @@ The [universal menu project](../plans/2026-12-15-universal-ui-framework.md) move
 - Verify changes through actual player entry points in portrait, landscape and desktop. Preserve underlying gameplay assertions when changing browser locators. Account for every historic route and actor, review newly detected direct controls and prove removal of obsolete callers before retiring their test coverage.
 
 ## Decision log
+
+- 2026-12-27. Keep the first tap in the Bag grid and open details on the second activation of the same item.
 
 - 2026-12-27. Keep menu return behavior, phone layout and query drafts together. Follow the activity guide for the transaction. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

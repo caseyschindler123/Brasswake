@@ -103,6 +103,13 @@ async function cottage(ctx) {
   await use(button('Bag'));
   const deed=page.locator('[data-menu-page="bag.items"]:visible button[data-menu-action="bag.inspect"][data-menu-target*="shore-deed"]:visible');
   const report=page.locator('[data-menu-page="estate.deed"]:visible');
+  const openDeed=async()=>{
+    await use(deed);
+    await deed.and(page.locator('[data-bag-inspected]')).waitFor();
+    assert.match(await page.locator('[data-menu-page="bag.items"]:visible .menu-inventory-preview').innerText(),/blueprint/i);
+    assert.equal(await report.isVisible(),false);
+    await use(deed);
+  };
   const previewDeed=report.locator('[data-menu-action="preview-deed"]');
   await deed.waitFor();
   // Reproduce the blocked blueprint with a real pursuit in the paused
@@ -113,7 +120,7 @@ async function cottage(ctx) {
     Scene.chase(e);
     return e;
   });
-  await use(deed);
+  await openDeed();
   assert.equal(await report.getByRole('status').innerText(),'Lose your pursuer before building.');
   assert.equal(await previewDeed.isDisabled(),true);
   assert.deepEqual(await page.evaluate(()=>[__bw.S.gold,__bw.S.homes.length,__bw.S.deeds.length]),[4000,0,1]);
@@ -121,7 +128,7 @@ async function cottage(ctx) {
   await pursuer.dispose();
   await use(report.getByRole('button',{name:'Close',exact:true}));
   await use(button('Bag'));
-  await use(deed);
+  await openDeed();
   await previewDeed.waitFor();
   assert.equal(await previewDeed.isEnabled(),true,await report.innerText());
   log('Pursuit blocked building until the threat ended');
