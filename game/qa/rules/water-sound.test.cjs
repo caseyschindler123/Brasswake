@@ -123,7 +123,11 @@ test('approved PCM loops match the runtime, packed and offline inventories withi
   assert.ok(bytes<=380000);
 });
 
-function mixer(){
+function mixer(holdVoices){
+  const decoding=new Map();
+  // Deflate streams settle on a later turn. Observe the real decode callback,
+  // then let the production promise chain commit the buffer to the cache.
+  const decoded=id=>new Promise(resolve=>decoding.set(id,()=>setImmediate(resolve)));
   let tick;
   const nodes=[],requests=[],listeners={},state={region:1,town:true};
   const document={hidden:false,addEventListener:(k,f)=>{listeners[k]=f;}};
@@ -140,11 +144,14 @@ function mixer(){
       if (id instanceof ArrayBuffer) id=Buffer.from(id).toString();
       const duration=Sound.SAMPLES[id] || field[id]+(/_\d+$/.test(id)?0:.6);
       ready({duration,length:Math.round(duration*this.sampleRate),numberOfChannels:1,id});
+      decoding.get(id)?.();
+      decoding.delete(id);
     },
     async suspend(){this.state='suspended';}
   };
   const fetch=async url=>{
     const id=path.parse(url).name;requests.push(id);
+    if (holdVoices && url.endsWith('.bin')) await holdVoices;
     if(url.endsWith('.bin'))return new Response(require('node:zlib').deflateSync(id));
     return {ok:true,arrayBuffer:()=>id};
   };
@@ -154,7 +161,7 @@ function mixer(){
     {getItem:()=>'{"mu":0}',setItem(){}},f=>{tick=f;return 1;},fetch);
   state.entering=true;
   Sound.init(()=>state);Sound.unlock();state.entering=false;
-  return {Sound,nodes,requests,state,advance(t){ctx.currentTime+=t;tick();},
+  return {Sound,nodes,requests,state,decoded,ctx,advance(t){ctx.currentTime+=t;tick();},
     hide(){document.hidden=true;listeners.visibilitychange();},
     mix(amount){Sound.sfx('water',amount);}};
 }
@@ -210,17 +217,50 @@ test('weather cannot replay after leaving cover and fades out on stale updates o
   observe();hide();assert.equal(Sound.status().effects.voices,0);
 });
 
+test('two pending voice downloads leave hits audible without replaying them later',async()=>{
+  const {promise,resolve}=Promise.withResolvers();
+  const {Sound,ctx,decoded}=mixer(promise);
+  let tones=0;
+  const param=()=>({setValueAtTime(){},exponentialRampToValueAtTime(){}});
+  ctx.createOscillator=()=>({frequency:param(),connect(){},start(){tones++;},stop(){}});
+  const gain=ctx.createGain;
+  ctx.createGain=()=>({...gain(),gain:param()});
+  ctx.createBiquadFilter=()=>({Q:{},frequency:param(),connect(){}});
+  const calls=Object.keys(Sound.SAMPLES).filter(id=>id.startsWith('s_call_')).slice(0,2);
+  const done=Promise.all([...calls,'s_hit'].map(decoded));
+  for(const id of calls) Sound.primeVoice(id.slice(7));
+  Sound.sfx('hit');
+  assert.deepEqual(Sound.status().effects.loading,calls);
+  assert.deepEqual(Sound.status().effects.queued,['s_hit']);
+  assert.equal(tones,1);
+  assert.equal(Sound.status().effects.voices,0);
+  resolve();
+  await done;
+  assert.ok(Sound.status().effects.cached.includes('s_hit'));
+  assert.equal(Sound.status().effects.voices,0);
+  Sound.sfx('hit');
+  assert.equal(tones,1);
+  assert.equal(Sound.status().effects.voices,1);
+  assert.equal(Sound.status().effects.lastSample,'s_hit');
+});
+
 test('active loops survive effect churn, yield to scene changes and obey mute and hidden tabs',async()=>{
-  const {Sound,state,nodes,requests,advance,mix,hide}=mixer();
+  const {Sound,state,nodes,requests,advance,mix,hide,decoded}=mixer();
   const all={river:.5,stream:.5,ocean:.5};
   mix(all);await loaded();mix(all);
   assert.equal(nodes.length,3);
   for(const id of Object.keys(Sound.SAMPLES).filter(id=>id.startsWith('s_call_')).slice(0,30)){
-    Sound.primeVoice(id.slice(7));await loaded();mix(all);
+    const done=decoded(id);
+    Sound.primeVoice(id.slice(7));
+    await done;
+    assert.ok(Sound.status().effects.cached.includes(id),id);
+    mix(all);
   }
   assert.equal(requests.filter(id=>id.startsWith('s_ambient_')).length,3);
   assert.ok(Sound.status().effects.bytes<=4194304);
-  Sound.sfx('hit');await loaded();
+  const hitReady=decoded('s_hit');
+  Sound.sfx('hit');await hitReady;
+  assert.ok(Sound.status().effects.cached.includes('s_hit'));
   for(let i=0;i<15;i++){advance(.04);Sound.sfx('hit');mix(all);}
   assert.equal(Sound.status().effects.voices,12);
   assert.ok(nodes.slice(0,3).every(n=>!n.stopped));
