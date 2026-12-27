@@ -38,7 +38,7 @@ For a new module, use the suggested folder under `game/src`, register the load o
 
 **interface**  [inventory_presentation.js](../src/interface/inventory_presentation.js) · [menu_bag.js](../src/interface/menu_bag.js) · [menu_bank.js](../src/interface/menu_bank.js) · [menu_inventory.css](../src/interface/menu_inventory.css) · [menu_inventory.js](../src/interface/menu_inventory.js)
 
-**inventory**  [field_kits.js](../src/inventory/field_kits.js) · [workshop_kit_panel.js](../src/inventory/workshop_kit_panel.js) · [workshop_kits.js](../src/inventory/workshop_kits.js)
+**inventory**  [field_kits.js](../src/inventory/field_kits.js) · [starter_weapon.js](../src/inventory/starter_weapon.js) · [workshop_kit_panel.js](../src/inventory/workshop_kit_panel.js) · [workshop_kits.js](../src/inventory/workshop_kits.js)
 
 ## Equipment and crafting
 
@@ -196,7 +196,7 @@ For a new module, use the suggested folder under `game/src`, register the load o
 
 [Guide](story/arrival.md) · [Check](../qa/journey/arrival.cjs) · New code in `story/`
 
-**story**  [first_day.js](../src/story/first_day.js) · [prologue.js](../src/story/prologue.js)
+**story**  [first_day.js](../src/story/first_day.js) · [harbour_walk.js](../src/story/harbour_walk.js) · [prologue.js](../src/story/prologue.js)
 
 ## Pilgrimage and dialogue
 

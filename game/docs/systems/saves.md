@@ -12,6 +12,10 @@ Resolve the world and character before accepting a write. Keep the last readable
 
 ## Backups and restore
 
+**Arrival and recovery.** The optional character records `walkAshore`, `starterWeapon` and `startingDiscipline` use the existing save format. The walk keeps the owner, stop, pause, gift, Armorer purchase, exact equipped item and defense change, skip, handoff and later reply apart from `firstDay`. The gift and purse commit together. A qualifying receipt records the exact purchased ID with the debit. Reopening a conversation or switching slots never repeats a payment.
+
+`starterWeapon` stores owner, item ID, discipline and grant source. Migration checks the surviving first-day reference on a named arrival, including both body formats and the bank. A later guide can begin with a different weapon. Never infer ownership from equipped gear, rarity, name or a generic starter roll. The free replacement and its claim commit together.
+
 **Auto Boost** belongs to the active character. Only a saved boolean true enables it. Older saves without this optional field start with it off. Switching the setting writes through the normal account guard. A refused write keeps the previous setting. Export and restore carry the preference with that character. Ordinary unassisted attack pips last only during play. [Combat](combat.md#choosing-an-action) handles assisted carry and pending questions separately.
 
 **Update recovery.** Choose **Your saves → Back up save → Save file** to export the current account. A dated **Before update** button downloads an earlier copy. Open **Your saves → Load save**, select the file and confirm the load to restore all worlds. Export current progress before restoring. Device copies can disappear if browser data is cleared. Keep an external file too.
@@ -71,6 +75,8 @@ For local records see [rooms](../world/settlements.md), [houses](housing.md), [d
 - **Multiplayer:** discussed and set aside.
 
 ## Decision log
+
+- 2026-12-27. Preserve one personal walk and starter grant across exports and restoration without changing the v10 envelope.
 
 - 2026-12-27. Save the optional Auto Boost preference on the character without changing the account format or sharing it across the household.
 

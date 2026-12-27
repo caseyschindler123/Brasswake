@@ -4,9 +4,9 @@
 
 Bind each conversation to the saved step. Resuming an older crossing must leave rewards and earlier acknowledgements intact. New arrivals continue to [Odalys and the official meeting](dojos.md).
 
-**Code**  [prologue.js](../../src/story/prologue.js) · [scene_ship.js](../../src/scene_ship.js) · [first_day.js](../../src/story/first_day.js) · [pilgrimage_campaign.js](../../src/pilgrimage_campaign.js)
+**Code**  [prologue.js](../../src/story/prologue.js) · [scene_ship.js](../../src/scene_ship.js) · [first_day.js](../../src/story/first_day.js) · [harbour_walk.js](../../src/story/harbour_walk.js) · [pilgrimage_campaign.js](../../src/pilgrimage_campaign.js)
 
-**Checks**  [arrival.cjs](../../qa/journey/arrival.cjs) · [dialogue.cjs](../../qa/journey/dialogue.cjs) · [pilgrimage.test.cjs](../../qa/rules/pilgrimage.test.cjs)
+**Checks**  [arrival.cjs](../../qa/journey/arrival.cjs) · [walk-ashore.cjs](../../qa/journey/walk-ashore.cjs) · [dialogue.cjs](../../qa/journey/dialogue.cjs) · [pilgrimage.test.cjs](../../qa/rules/pilgrimage.test.cjs)
 
 ## Boat intro
 
@@ -15,6 +15,14 @@ A new main character starts aboard the Marigold after [character creation](../sy
 Follow [Opening conversations and lesson notes](../story/arrival.md#opening-conversations-and-lesson-notes) for the deck tour and orders exercise. The minimap opens Tamsin’s coastal sketch. Reduced motion gives highlighted controls a steady outline. Cross the gangplank to meet Tamsin on the pier and head to Odalys at the monastery. **Skip the crossing** goes straight to land once the dock is ready. If loading fails, the last ship checkpoint remains available. Earlier saves can still resume the [cargo lesson](../story/arrival.md).
 
 Tamsin stays on the Marigold’s deck while you talk about the sleeve and try to pull the rope tight. You can still choose **Pull the rope tight** and practice the query on the ship.
+
+### Walking ashore with Tamsin
+
+After the rope lesson, Tamsin checks what she told Odalys. Answer that question first. **Show me around** starts a walk. **I’ll meet her there** goes directly to the usual monastery objective. Skipping the crossing omits the walk. At the monastery, Odalys still introduces SQL if you missed the lesson on deck.
+
+Follow Tamsin on foot past Marigold Stores, the warehouse, the Exchange and the bank to the Harbour Workshop. She waits when you stop or fall behind. Speak to her to pause, hear directions or carry on alone. Visiting Odalys early also ends the walk. After the forge she passes the Provisioners, Infirmary, Stables and Jeweler on her way to the monastery. She returns to the ship before the lesson. On a later quiet visit she asks how it went.
+
+At the anvil Tamsin tells you about Edda and gives you 10 gold once. You can save it. To try her suggestion, visit the Armorer on the right, inspect Leather gloves for 8 gold and confirm the purchase. The Bag highlights that pair. You decide whether to equip it. Tamsin can help with the fit. Go back to her to continue without shopping. During this stop the Tallyport Armorer is available even outside ordinary hours. The 25 gold for the first monastery exercise remains separate.
 
 ### Opening conversations and lesson notes
 
@@ -56,13 +64,13 @@ The existing prologue phase and first-day facts identify eligible conversations.
 | Cargo and arrival | Cargo opens its existing lesson. The accepted cargo acknowledgement exposes the gangplank. | Correct cargo receipt and existing acknowledgement, then actual landing. |
 | Odalys and the gull hunt | Arrival unlocks the dojo introduction. The completed dummy practice unlocks the hunt; approaching a gull unlocks the targeting tip. When the player releases manual movement, Tamsin can open the pending tip at the first controllable moment. | Acknowledge the introduction and both gull instructions with their matching responses. |
 | Gull reward and equipment | Three distinct qualifying gull lives unlock the gift. Issuing it unlocks the Bag instruction or the existing unavailable-gift recovery. | The existing gift ID guards the award. Equip the exact gift or use the recovery response when it is absent. |
-| Stallkeeper and Reid introduction | Equipping the gift unlocks the sale instruction. If the old weapon is missing, present the bank or lost-item recovery. The settled sale or explicit recovery unlocks Reid’s introduction. | Continue the instruction, settle the exact item sale, or accept recovery. Acknowledge the introduction before starting the activity. |
+| Stallkeeper and Reid introduction | Equipping the gift unlocks the resale lesson. A protected starter has a Keep reply even at an old sale checkpoint. For missing, unprotected gear, offer the bank or lost-item recovery. The settled sale or explicit recovery unlocks Reid’s introduction. | Continue the instruction, keep the starter, settle an eligible sale or accept recovery. Acknowledge the introduction before starting the activity. |
 | Vault invitation and farewell | Any one of Reid’s five lessons unlocks the invitation and goodbye. | Both farewell replies award one Hint Key and reveal the entrance. Only **Track the first seal** pins the Floor 1 task. **Goodbye, Tamsin** leaves any other choice intact. The practice cellar and official draw are optional for this farewell. |
 | Earlier saves on the numbered guide | Retain authored walk, run, dock, dojo, fight, loot, equipment, sale, training, bank, tower, fishing, vault and road gates. A completed road approach can leave a pending farewell even though the numbered guide is complete. | Record completion of the matching line with its existing progression action. Record the terminal Hint Key and farewell eligibility together, then clear only the pending line on acknowledgement. Previously completed saves stay complete. |
 
 **Released 12 December 2026 UTC.** Saved prerequisites and stable dialogue identities govern automatic delivery. Guide progress, rewards and legacy checkpoint recovery use their existing records. [Verified release](../RELEASE_HISTORY.md#shared-menus-sql-learning-and-field-play)
 
-- **Earlier guided first day.** Characters on the earlier guided hunt can still finish it. The main Pilgrimage lesson leads to the invitation. In the earlier route, Tamsin takes the player to hunt three Harbor Gulls. She explains selecting a gull and tapping Attack before the hunt. One independent correct query covers five basic attacks, including the first. Select the next gull and press Attack again to use remaining dots. This practice does not score household mastery. Each qualifying defeat counts once. After the third, speak to Tamsin to receive a weapon and bread, equip the weapon, then confirm the sale of the old weapon at the stall. Tamsin introduces Reid at the nursery. He accompanies the player on an activity. Tamsin then directs the player to Bilge Vaults Floor 1 and returns to the Marigold. A pending conversation draws three dots. A character already past the original first victory keeps the earlier guide route.
+- **Earlier guided first day.** Characters on the earlier guided hunt can still finish it. The main Pilgrimage lesson leads to the invitation. In the earlier route, Tamsin takes the player to hunt three Harbor Gulls. She explains selecting a gull and tapping Attack before the hunt. One independent correct query covers five basic attacks, including the first. Select the next gull and press Attack again to use remaining dots. This practice does not score household mastery. Each qualifying defeat counts once. After the third, speak to Tamsin to receive a weapon and bread, equip the weapon, then keep the blessed starter or sell an eligible spare at the stall. Tamsin introduces Reid at the nursery. He accompanies the player on an activity. Tamsin then directs the player to Bilge Vaults Floor 1 and returns to the Marigold. A pending conversation draws three dots. A character already past the original first victory keeps the earlier guide route.
 
 **Guided-play state.** The character’s optional `firstDay` record tracks its current task, gull count and conversation receipts, the original weapon’s identity, and whether its sale settled. A creature life records its own guided victory. The existing gift ID records issuance even after a weapon leaves the Bag. On loading an early guide save, the new task begins before the first wild victory. Historic late stages continue on their original numeric guide and terminal saves stay closed. The account and character envelope versions are unchanged. The selected task preview is restored synchronously when live combat retires, before scene movement unlocks. This keeps the landscape joystick in its final position for the next press and drag. Native canvas taps on painted human bodies resolve through the reachable contact selector before nearby fixture distances. A named fixture control retains its explicit target before nearby-person selection. When Chromium redirects a canvas touch to a nearby contact button, the original pointer-down pixel and coordinates preserve the canvas target. Overlapping people use the contact chooser, and explicit sign labels remain usable.
 
@@ -74,5 +82,7 @@ The [older first-day route](../story/arrival.md#earlier-first-day-routes) introd
 - 2026-12-12. Casey requested the query, Ledger and garden changes during the world expansion.
 
 ## Decision log
+
+- 2026-12-27. Separate the optional Tallyport walk and glove purchase from the earlier hunt. Preserve the landing question and the direct route to Odalys.
 
 - 2026-12-27. Keep the earlier first-day table for old saves and identify where the current route diverges. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

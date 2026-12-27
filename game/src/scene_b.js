@@ -7447,9 +7447,60 @@
     let at = null; for (let d = 0; d < 6 && !at; d++) for (let dy = -d; dy <= d && !at; dy++) for (let dx = -d; dx <= d; dx++) if ((Math.abs(dx) === d || Math.abs(dy) === d) && free(x + dx, y + dy) && !(P && P.x === x + dx && P.y === y + dy)) { at = [x + dx, y + dy]; break; }
     if (!at) return GUIDE; if (!GUIDE || !m.ents.includes(GUIDE)) { GUIDE = addEnt(m, Object.assign({ kind: 'guide', solid: 0, x: at[0], y: at[1], r: 1, name: 'Tamsin', sub: 'Deckhand, the Marigold', ak: AD && AD.chars.country ? AD.chars.country.fisher2 : null, pt: AD && AD.faces ? AD.faces.fisher : undefined }, o || {})); GUIDE.spr = folkSprite(GUIDE.ak, 'Tamsin', { hat: '#2e3a4a', top: '#3a5a6a' }); return GUIDE; }
     const k = GUIDE.y * m.w + GUIDE.x; if (m.occ.get(k) === GUIDE) m.occ.delete(k); GUIDE.x = at[0]; GUIDE.y = at[1]; GUIDE.fx = at[0]; GUIDE.fy = at[1]; GUIDE.tx = null; return GUIDE; }
+  function leadWalk(e,dt,walk,distance) {
+    const [tx,ty]=walk.at;
+    const facePlayer=()=>{
+      const dx=P.fx-e.fx,dy=P.fy-e.fy;
+      if (Math.abs(dx)+Math.abs(dy)>.05)
+        e.dir=Math.abs(dx)>Math.abs(dy)?dirOf(dx,0):dirOf(0,dy);
+      e.walk=0;
+    };
+    // Only the guide moves. Wait within sight, including when rounding a corner.
+    if (e.tx==null) {
+      if (distance>2.3 || walk.wait) {
+        if (distance>5) e.detour=true;
+        facePlayer();
+        return;
+      }
+      if (e.detour && distance<2.4) {e.detour=false;host.walkBack?.();}
+      const left=Math.abs(tx-e.x)+Math.abs(ty-e.y);
+      if (left<=1 || left<=3 && e.noRoute) {
+        facePlayer();
+        if (Math.hypot(P.fx-tx,P.fy-ty)<=3.1) host.walkStop(walk.role);
+        return;
+      }
+      const free=(x,y)=>!blocked(x,y,e) && world.t[y*world.w+x]!==4 &&
+        !world.venueRoofs.has(y*world.w+x);
+      if (e.road!==walk.role || !e.path?.length || !free(...e.path[0])) {
+        e.repath=(e.repath||0)-dt;
+        if (e.road===walk.role && e.repath>0) {facePlayer();return;}
+        e.road=walk.role;
+        e.repath=.25;
+        e.path=Companion.route([e.x,e.y],walk.at,free,16000,1);
+        if (!e.path.length) e.path=Companion.route([e.x,e.y],walk.at,free,16000,3);
+        e.noRoute=!e.path.length;
+        if (e.noRoute) {facePlayer();return;}
+      }
+      const [x,y]=e.path[0];
+      if (e.dir!==dirOf(x-e.x,y-e.y) && distance>1.8) {facePlayer();return;}
+      e.path.shift();
+      e.dir=dirOf(x-e.x,y-e.y);
+      e.tx=x;e.ty=y;
+    }
+    if (blocked(e.tx,e.ty,e)) {
+      e.tx=null;e.path=null;e.fx=e.x;e.fy=e.y;facePlayer();return;
+    }
+    const dx=e.tx-e.fx,dy=e.ty-e.fy,n=Math.hypot(dx,dy),step=WALK*dt;
+    advanceGait(e,Math.min(n,step),false);
+    e.walk=(e.walk||0)+dt*9*WALK_SCALE;
+    if (n<=step) {e.fx=e.x=e.tx;e.fy=e.y=e.ty;e.tx=null;}
+    else {e.fx+=dx/n*step;e.fy+=dy/n*step;}
+  }
   function guideStep(dt) {
     if (!GUIDE || map !== world || currentDojo() || P.venueFloor || P.venueSteps || locked || !host.guideActive || !host.guideActive()) return;
     const e = GUIDE, d = Math.hypot(e.fx-P.fx,e.fy-P.fy);
+    const walk=host.walkTarget?.();
+    if (walk) return leadWalk(e,dt,walk,d);
     if (d < 1.8 && e.tx == null) { e.walk=0; return; }
     e.repath = (e.repath || 0) - dt;
     if (e.tx == null && e.repath <= 0) {

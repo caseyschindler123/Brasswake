@@ -268,6 +268,7 @@ const EquipmentRules = (() => {
   }
 
   function enchantQuote(item, id, options = {}) {
+    if (item?.starterOwner) return { ok: false, reason: 'starter' };
     if (!availableEnchantments(item).includes(id)) return { ok: false, reason: 'incompatible' };
     const current = currentEnchantment(item);
     const replacing = Boolean(current && current.id !== id);

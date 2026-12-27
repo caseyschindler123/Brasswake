@@ -1,0 +1,143 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const Weapon=require('../../src/inventory/starter_weapon');
+const Walk=require('../../src/story/harbour_walk');
+const FirstDay=require('../../src/story/first_day');
+const Inventory=require('../../src/profession_inventory');
+const Load=require('../../src/carry_load');
+const Equipment=require('../../src/equipment_rules');
+const Housing=require('../../src/world/housing_furnishings');
+const fresh=(path='warrior',uid='sailor')=>({uid,path,inv:[],eq:{},gold:0,bank:{gold:0,items:[]},carryVersion:1});
+const gear=(id,w='swords')=>({id,w,slot:'weapon',v:1,name:'Longsword',tier:1,stats:{dmg:10}});
+const restored=actor=>JSON.parse(JSON.stringify(actor));
+
+test('the issued weapon alone stays bound through swaps, death and storage for all starts',()=>{
+  for(const uid of ['main','second']) for(const [path,w] of [
+    ['warrior','swords'],['warrior','archery'],['thief','fencing'],['mage','magery'],['crafter','swords']
+  ]) {
+    const actor=fresh(path,uid);
+    Inventory.normalize(actor,0);
+    const original=Weapon.bind(actor,gear('issued',w),'creation');
+    const other=gear('same',w);
+    actor.inv.push(original,other);
+    actor.eq.weapon=other.id;
+    assert.ok(Weapon.matches(actor,original) && original.bound && original.bless);
+    assert.ok(!Weapon.matches(actor,other));
+    assert.equal(Weapon.matches(fresh(path,'another'),original),false);
+    assert.equal(Load.drop(actor,'inv:issued',1,{map:'ground',x:1,y:2},0),false);
+    assert.equal(Inventory.quote({actor,worldId:0},{kind:'consume',ref:{store:'inv',id:'issued'},count:1}).ok,false);
+    assert.equal(Housing.take(actor,{store:'inv',key:'issued'},1),null);
+    assert.equal(Equipment.enchantQuote(original,'power',{circle:8,gold:5000,mats:{1:100}}).reason,'starter');
+    actor.bank.items.push(actor.inv.shift());
+    const save=restored(actor);
+    Weapon.migrate(save,0);
+    assert.equal(save.inv.length,1);
+    assert.equal(save.bank.items[0].id,original.id);
+    assert.equal(save.bank.gold,0);
+    assert.deepEqual(Weapon.choices(save),[]);
+  }
+});
+
+test('verified originals can return from either remains format once, leaving other loot and upgrades alone',()=>{
+  for(const modern of [true,false]) {
+    const actor=fresh();
+    actor.prologue={named:true};
+    actor.firstDay={version:1,oldWeapon:'issued',stage:'sell',saleDirections:true};
+    const original={...gear('issued'),stats:{dmg:25},was:'weapon',ins:1};
+    const other=gear('same');
+    const body=actor.remains={until:123,loot:{gold:11,items:[other]}};
+    if (modern) body.profession={owner:actor.uid,worldId:0,entries:[
+      {id:1,ref:{store:'inv',id:'issued'},count:1,item:original},{id:2,ref:{store:'gold'},count:20}
+    ]};
+    else body.loot.items.push(original);
+    Weapon.migrate(actor,0);
+    Weapon.migrate(actor,0);
+    assert.deepEqual(actor.inv,[original]);
+    assert.equal(original.ins,undefined);
+    assert.equal(original.stats.dmg,25);
+    assert.equal(body.until,123);
+    assert.deepEqual(body.loot,{gold:11,items:[other]});
+    if (modern) assert.deepEqual(body.profession.entries.map(e=>e.id),[2]);
+    actor.gd=7;
+    assert.equal(FirstDay.conversation(actor,null,{pilgrimage:true}).action,'keepGear');
+    assert.ok(FirstDay.keepGear(actor,{pilgrimage:true}));
+    assert.equal(actor.firstDay.stage,'introduction');
+  }
+});
+
+test('unproven and lost weapons allow one free claim, without binding a lookalike',()=>{
+  for(const path of ['warrior','mage','crafter','thief']){
+    const actor=fresh(path);
+    actor.inv.push(gear('lookalike'));
+    actor.eq.weapon='lookalike';
+    actor.firstDay={version:1,oldWeapon:'lookalike'};
+    actor.remains={until:500,loot:{gold:7}};
+    Weapon.migrate(actor,0);
+    assert.equal(actor.inv[0].bless,undefined);
+    const options=Weapon.choices(actor);
+    assert.equal(options.length,path==='warrior'?4:1);
+    assert.equal(Weapon.claim(actor,gear('bad','fishing')),false);
+    assert.ok(Weapon.claim(actor,gear('replacement',options[0])));
+    assert.equal(actor.eq.weapon,'lookalike');
+    assert.equal(actor.gold,0);
+    assert.equal(actor.remains.loot.gold,7);
+    assert.equal(Weapon.claim(restored(actor),gear('repeat',options[0])),false);
+  }
+});
+
+test('walking, saving the gift, refusing and ending never require buying, walking or paying twice',()=>{
+  for (const join of [false,true]) {
+    const actor=fresh();
+    assert.ok(Walk.begin(actor,join));
+    assert.ok(!Walk.begin(actor,true));
+    assert.ok(!Walk.arrive(actor,'armorer'));
+    assert.equal(actor.gold,0);
+    if (!join) {assert.equal(Walk.current(actor),null);continue;}
+    assert.ok(Walk.action('pause')(actor));
+    assert.ok(!Walk.arrive(actor,'fishmonger'));
+    Walk.action('resume')(actor);
+    for(const row of Walk.stops.slice(0,5)) assert.ok(Walk.arrive(actor,row.role));
+    assert.equal(actor.gold,10);
+    const saved=restored(actor);
+    assert.ok(!Walk.arrive(saved,'armorer'));
+    assert.equal(saved.gold,10);
+    assert.ok(Walk.action('save')(saved));
+    assert.equal(Walk.current(saved).role,'provisioner');
+    assert.ok(Walk.handoff(saved));
+    assert.ok(!Walk.handoff(saved));
+    assert.equal(Walk.current(saved),null);
+  }
+});
+
+test('only the Armorer receipt and the exact equipped pair advance the glove lesson',()=>{
+  const actor=fresh();
+  actor.gold=76;
+  Walk.begin(actor,true);
+  for(const row of Walk.stops.slice(0,5)) Walk.arrive(actor,row.role);
+  assert.doesNotMatch(Walk.advice(actor),/rope/);
+  actor.pilgrimage={campaign:{deckPassed:true}};
+  assert.match(Walk.advice(actor),/hands feeling after that rope/);
+  const e={tradeTown:1,tradeRole:'armorer'};
+  const item={id:'bought',slot:'hands'},other={...item,id:'already-owned'};
+  actor.inv.push(item,other);
+  assert.ok(!Walk.purchase(actor,e,item,9,'basic-gloves'));
+  assert.ok(!Walk.purchase(actor,{...e,tradeTown:2},item,8,'basic-gloves'));
+  assert.ok(!Walk.purchase(actor,e,{id:'missing',slot:'hands'},8,'basic-gloves'));
+  actor.gold-=8;
+  assert.ok(!Walk.purchase(actor,e,item,8,'other-gloves'));
+  assert.ok(Walk.purchase(actor,e,item,8,'basic-gloves'));
+  assert.equal(actor.gold,78);
+  const saved=restored(actor);
+  assert.ok(!Walk.purchase(saved,e,other,8,'basic-gloves'));
+  saved.eq.hands=other.id;
+  assert.ok(!Walk.equip(saved,other,1,4));
+  saved.eq.hands=item.id;
+  assert.ok(Walk.equip(saved,item,1,3));
+  assert.ok(!Walk.equip(saved,item,1,3));
+  assert.match(Walk.advice(saved,item,true),/1 → 3/);
+  assert.ok(Walk.onward(saved));
+  for(const row of Walk.stops.slice(5)) assert.ok(Walk.arrive(saved,row.role));
+  assert.equal(saved.walkAshore.skipped,false);
+  assert.equal(saved.walkAshore.handoff,true);
+});

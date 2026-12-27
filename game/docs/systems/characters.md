@@ -21,6 +21,8 @@ Choose a world before creating or loading a character. A supporting character ca
 
 Creation offers three cuts per body, including Shaggy for men and Low braid for women, seven hair colors, and Standard, Dark and Light skin tones. The default remains shoulder-length for men and ponytail for women. Existing saves retain equipment, clothing dyes and hair color. The numeric skin from earlier saves selects the matching preset, with the untouched source complexion as Standard.
 
+**First weapon.** Main and additional characters each receive one [blessed starter weapon](inventory.md#6-death). Warriors choose swords or archery, Thieves start with fencing, Mages with magery and Crafters with swords.
+
 **Warrior training.** Choose Sword or Bow under Starting weapon on the appearance screen. Both start with 40 points in the selected weapon and 30 Healing. Sword remains the default. This choice applies only to new Warriors. A fresh Tallyport stall also stocks a common 24-gold bow for anyone learning later. Newly stocked gear resells for at most three quarters of its retail price.
 
 ## 4. Characters, skills and paths
@@ -86,6 +88,8 @@ The describes disposable practice documents. The package uses the ordinary save 
 The [level schedule](../../src/character_levels.js) owns cumulative XP, point budgets and skill and stat ceilings.
 
 ## Decision log
+
+- 2026-12-27. Remember the discipline and exact item granted to every new character.
 
 - 2026-12-27. Keep the practice startup boundary and current level schedule discoverable.
 

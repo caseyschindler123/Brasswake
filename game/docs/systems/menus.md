@@ -85,7 +85,13 @@ Game menus share a registry. Follow the [route checks](#route-coverage) when cha
 
 Check the [route manifest](../../src/interface/menu_manifest.js) alongside the SH interaction table in [game.js](../../src/game.js). Exercise first and repeat visits, direct reopen, eligibility changes and return guards.
 
+## Named conversations
+
+Painted named speakers use the shared brass frame in ship, story and repeat conversations. At 390 × 720 it measures 96 × 96 CSS pixels, at 844 × 390 it measures 80 × 80 and on desktop 128 × 128. The passage flows beneath the frame. Unavailable paintings leave no empty frame. Occupation-only counters, item previews, reports and the paper doll keep their own dimensions.
+
 ## Decision log
+
+- 2026-12-27. Keep named speaker frames consistent across the story and registered menus.
 
 - 2026-12-27. Centralize token insertion, alias shortcuts, native keyboard access and guided selection in the shared workbench. Keep each activity responsible for its own outcomes. Keyboard geometry is checked through emulation. Physical iPhone keyboard and rotation behavior remain unverified.
 
