@@ -1,0 +1,39 @@
+# Fishing, tackle and catches
+
+[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+
+A cast reserves its outcome. Check the existing cast before spending tackle or paying for a find so an interruption cannot award the same catch twice. See [movement](../world/movement.md) for boats and [professions](professions.md) for field guides.
+
+**Code**  [fishing_cast.js](../../src/fishing_cast.js) · [fishing_supply.js](../../src/fishing_supply.js) · [boat_cargo.js](../../src/boat_cargo.js) · [menu_activity_fishing.js](../../src/menu_activity_fishing.js)
+
+**Checks**  [travel.test.cjs](../../qa/rules/travel.test.cjs) · [livelihood.test.cjs](../../qa/rules/livelihood.test.cjs) · [gameplay.test.cjs](../../qa/rules/gameplay.test.cjs) · [shore.cjs](../../qa/journey/shore.cjs)
+
+### Rod equipment and casting range
+
+Equip the starter fishing rod in the Bag’s Weapon slot. The actor carries it through ordinary interiors. Outdoors, a pale green arc shows the five-tile casting boundary on water and follows the player smoothly. Active green patches stay on their water through player turns and shoreline bends, including spots that need a different casting stance. A cast requires a clear lane and an available portion. A distant cast reports “Out of casting range.” A new hook sweeps for 1.5 seconds after the five-second wait, and a landed catch reels for 1.5 seconds.
+
+**[Fishing in shallow water](../plans/2026-12-22-movement-water.md).** Walk into the shallows on foot and stop with the water around your knees. Equip a rod and aim at a fishing spot within the usual shore range. You can set the hook and reel in from there. Once you start swimming, return to shallow water or the bank to cast again.
+
+A fishing pole includes the reel, line and bobber. Select a pole, a lure and optional bait. The pole occupies the weapon slot while equipped. Check its weight limit before casting. Read the actual water, shore or boat access, time and useful tackle. No depth selection is required. Starter, Angler’s and Master Angler’s boxes hold 10, 30 and 60 personal catches respectively. Boat cargo still uses weight. A full box lets the player release the new catch or exchange it for a carried catch. Either decision keeps one landing in the journal.
+
+The [skiff charter](../../src/boat_charters.js) charges a flat fee on successful launch. The owner takes a share only when you sell catches or finds from an older share-based charter.
+
+## Timing and outcomes
+
+New fishing casts use a silent 1,500 ms hook sweep. [The sound library](../plans/2026-12-22-elevenlabs-sound.md) adds a quiet cast and a distinct sound for a catch or an empty line. The bite, hook and reel phases stay silent. The wait, reel and visual cues remain separate. A saved cast retains the exact window it reserved. The rig and water habitat determine which depths can yield fish. Catch stock opens from the Bag, and fishing reports show recorded species and weights. Named fishing stations continue to offer optional SQL practice and salvage. A passing school cannot interrupt a station lesson or its result. A live cast still requires the original patch.
+
+- **Fishing:** equip a pole and lure in the Tackle Box. Tap green water from a reachable bank, pier or boat. The fishing spot determines the habitat. Coastal and offshore fish have different ranges. Tap Set the hook when the marker reaches the target. Higher Fishing skill opens rare fish and sunken finds. A landed named fish adds personal guide evidence.
+  - **River fishing.** On the Kell, Haverly and Four Fords rivers, casts from the bank and a riverboat share the same allowance for that fishing ground. Each character has up to four casts per ground. One spent cast returns every six minutes of movement or live combat by that character. Sleeping, reading menus and playing another character leave that allowance unchanged. [Fishing supply rules](../../src/fishing_supply.js)
+  - **Fishing finds.** A new timed cast reserves one optional find. A successfully kept, eligible fish can carry physical coins, supplies or equipment. The cast records Fishing rank at reservation. The higher of regional reward tier and the species SQL Circle sets the cap. Tiers 1–2 cap the table at rank 45, tiers 3–5 at 70, and tiers 6 or higher use the recorded rank up to 100. Equipment uses existing materials, enchantments and equip levels. [Fishing rules](../plans/2026-12-08-central-lake-and-fishing-records.md#tackle-and-catch-size) · [Reward selector](../../src/fishing_rewards.js)
+
+### Fishing schools and trophy catches
+
+Work freshwater seams in the riverboat, shelf schools in a lugger or offshore boat, and bluewater trophy schools in the offshore boat. Hold a green patch to inspect its conditions. Each school uses the original local fishing allowance. A rare fish still needs its normal Fishing skill, depth, time and tackle. An ordinary timed catch earns a 15% quality premium at the species’ 90th weight percentile or 35% at the 99th. Only the higher premium applies. The [reserved price](../plans/2026-12-21-fishing-specialist-income.md#fishing-terms) follows the fish to the buyer, whose offer also depends on season and available funds. [School routes and economy checks](../plans/2026-12-08-fishing-schools-and-trophy-balance.md)
+
+## Supply and ownership
+
+- [Fishing supply](../../src/fishing_supply.js) tracks each character’s four casts per ground separately from the household’s two-minute water cell reservations. [Gameplay](../../src/game.js) advances both clocks during eligible movement or live combat. A ground recovers one cast per six active minutes for its owner. Seasonal fishing checks cover migration, switching characters and reopening a save.
+
+## Decision log
+
+- 2026-12-27. Track catch custody, ground supply and boat capacity separately when verifying a cast. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

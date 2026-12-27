@@ -11,7 +11,13 @@ const review=dir+'release-review.json';
 const root=path.resolve(__dirname,'../..');
 const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',maxBuffer:32*1024*1024});
 const guides=new Set(['01_ARCHITECTURE','02_GAMEPLAY','03_ART_STYLE','04_WRITING_STYLE','WORLD_ROUTES',
-  'MOUNTAINS_AND_CAVES','DUNGEON_DESIGN','TOWN_DESIGN','STORY_BIBLE','CREATURE_ANIMATION'].map(n=>n+'.md'));
+  'MOUNTAINS_AND_CAVES','DUNGEON_DESIGN','TOWN_DESIGN','STORY_BIBLE','CREATURE_ANIMATION',
+  'systems/characters','systems/inventory','systems/equipment','systems/combat','systems/economy',
+  'systems/professions','systems/fishing','systems/housing','systems/sql-mastery','systems/saves',
+  'systems/menus','systems/audio','systems/law','systems/card-room',
+  'world/movement','world/calendar','world/wilderness','world/settlements','world/dungeons',
+  'story/pilgrimage','story/arrival','story/dojos','artwork/characters','artwork/field'
+].map(n=>n+'.md'));
 const current=file=>file.startsWith(dir)&&(guides.has(file.slice(dir.length))||
   /^game\/docs\/character-assets\/[\w/-]+\.md$/.test(file));
 function inputs(tree){
@@ -64,28 +70,33 @@ function validate(scope,record,read){
       uncovered.delete(f);
     }
     assert(typeof guide==='string' && current(dir+guide),'Use an owning guide, not a plan or release log: '+guide);
+    // A rule can move from the published guide to a new owner in this review.
+    const {beforeGuide=guide}=row;
+    assert(typeof beforeGuide==='string' && current(dir+beforeGuide),'Use an owning guide for the previous rule: '+beforeGuide);
+    assert(beforeGuide===guide||before,'beforeGuide needs the previous rule');
     const file=dir+guide;
     const next=read(file,false);
     assert(next, 'Missing current guide '+guide);
     const a=sections(read(file,true)||''),b=sections(next);
+    const previous=beforeGuide===guide?a:sections(read(dir+beforeGuide,true)||'');
     for(const [key,value] of Object.entries({before,after,why})){
       assert(typeof value==='string' && (value===''||normalize(value).length>=12) &&
         !/^(?:todo|tbd|placeholder|n\/a|fill in)\b/i.test(value.trim()),guide+' needs a specific '+key);
     }
     const old=normalize(before),now=normalize(after);
     assert(why.trim()&&(old||now),'Explain the change and cite an actual rule in '+guide);
-    if(old)assert(a.body.includes(old),'Previous rule not found in live '+guide+': '+old);
+    if(old)assert(previous.body.includes(old),'Previous rule not found in live '+beforeGuide+': '+old);
     if(now)assert(b.active.includes(now),'Current rule missing from '+guide+': '+now);
     if(old===now){
       console.log('Unchanged rule, review rationale:',guide,why);
       continue;
     }
-    if(old)for(const owner of new Set([guide,...guides])){
+    if(old)for(const owner of new Set([guide,beforeGuide,...guides])){
       const text=owner===guide?b:sections(read(dir+owner,false)||'');
       assert(!text.body.includes(old),'Obsolete wording remains in '+owner+': '+old);
     }
-    if(now)assert(!a.body.includes(now),'Cite the new wording in '+guide+': '+now);
-    assert(b.log.some(line=>/^\s*[-*] *\*{0,2}\d{4}-\d\d-\d\d\b/.test(line)&&!a.log.includes(line)),
+    if(now)assert(!a.body.includes(now)&&!previous.body.includes(now),'Cite the new wording in '+guide+': '+now);
+    assert(b.log.some(line=>/^\s*[-*] *\*{0,2}\d{4}-\d\d-\d\d\b/.test(line)&&!a.log.includes(line)&&!previous.log.includes(line)),
       'Add the dated decision to '+guide);
     console.log('Reviewed',guide,why);
   }

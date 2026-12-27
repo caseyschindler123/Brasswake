@@ -2,9 +2,23 @@
 
 Each dated file records its own scope, status, and evidence. Use the status at the top of the relevant plan and the exact [release record](../RELEASE_HISTORY.md) for published behavior. Current rules are in the [documentation index](../README.md).
 
+## Active work
+
+| Project | Scope and status |
+| --- | --- |
+| `2026-12-27-autonomous-development.md` | Source organization, documentation, release workflow and cleanup. See the plan for current milestones, risks and verification. |
+
+When starting a complex project, link its plan here and identify the owner and next unresolved milestone in the plan. On completion, move its index entry to the appropriate historical section. Keep the dated file and its evidence at the original path. Check with the recorded owner before acting on a hold or resuming an older project. A missing entry cannot establish that a workspace has been released.
+
+## Recent history
+
+- [Carried weight, timed drops and scene polish](2026-12-26-polish.md) reached the [verified December 27 release](../RELEASE_HISTORY.md#carried-weight-dropped-items-and-clearer-scenes).
+- [First strike](2026-12-26-first-strike.md), [staged conversations](2026-12-26-living-story.md) and [playtest improvements](2026-12-26-playfeedback.md) record December 26 gameplay work.
+- [Workspace hygiene](2026-12-26-workspace-hygiene.md) and [reference consolidation](2026-12-26-reference-consolidation.md) record local decisions and evidence. Follow the [current workflow](../05_CODING_WORKFLOW.md) when working with a copy.
+
 ## Reading a dated record
 
-For workspace cleanup, artwork locations and output expiry see [workspace hygiene](2026-12-26-workspace-hygiene.md). For the latest verified controls and sleep changes see [playtest improvements](2026-12-26-playfeedback.md). For the review of current references, older work and workflow checks see [reference consolidation](2026-12-26-reference-consolidation.md). Current guidance takes precedence over instructions written for old workspaces. Keep measurements, rejected approaches and release evidence at their original paths.
+Current guidance takes precedence over instructions written for old workspaces. Keep measurements, rejected approaches and release evidence at their original paths.
 
 ### Earlier investigations by subject
 
@@ -56,3 +70,7 @@ The [quality rebuild](2026-12-25-quality-rebuild.md) records the replacement pro
 
 - [Six-character production](2026-11-29-six-character-production.md), [four reviewed fit revisions](2026-12-01-four-review-fits.md), and [reviewed character art publication](2026-12-02-character-art-publication.md).
 - [Superseded paper-doll grip study](2026-12-03-paper-doll-grip.md) and [equipped frontal paper-doll release](2026-12-03-equipped-arm-release.md). Use the [character art register](../character-assets/README.md) for current measures, review revisions and proof links.
+
+## Decision log
+
+- 2026-12-27. List active work separately from historical records. Keep stable paths for evidence and use release history to confirm publication.
