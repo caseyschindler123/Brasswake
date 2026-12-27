@@ -4,6 +4,15 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Ground shadows and seasonal lighting
+
+On 2026-12-27 UTC [PR #50](https://github.com/caseyschindler123/Brasswake/pull/50) delivered [606b8ea9](https://github.com/caseyschindler123/Brasswake/commit/606b8ea9bfd76dfa602ff879a18e62efd1c03555) over `13cb6766`. Actors keep their close ground shadows. Actors and trees no longer cast extra shadows that stretch across the ground. [Outdoor lighting](artwork/field.md#outdoor-sunlight) still changes with time, season and weather.
+
+The [first review](https://github.com/caseyschindler123/Brasswake/actions/runs/52184043611) passed 393 rule checks, 30 paired fault checks and 169 browser journeys across phone WebKit (56), phone Chromium (56) and desktop Chromium (57). After GitHub confirmed the merge, [one delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52187267480) published the tested package and passed all 24 hosted checks. The public receipt and served HTML matched. Local checks found matching colors on the same patch of Tallyport grass in morning, noon, afternoon and night captures before and after the change. Phone profiles used emulation. Physical device performance and battery use remain unmeasured.
+
+- Reviewed archive SHA-256 `a0e14f2bebbf1451dff635a4623a4b4a601ee7f50023dbe16d3d0d32c75f23d5`
+- Public HTML SHA-256 `e4153fe7f53478ea1e74df98d2fd7e8a6ecfcd13edb42ff7957cb671312c02dc`
+
 ## Full-screen SQL and combat boosts
 
 On 2026-12-27 UTC [PR #46](https://github.com/caseyschindler123/Brasswake/pull/46) delivered [13cb6766](https://github.com/caseyschindler123/Brasswake/commit/13cb676600d37188574c2ca429ad83adaca6911b) over `acae65a0`. The shared SQL editor takes the available screen in battle, lessons, fishing, crafting, the Sandbox and other activities. Players can tap values in a question, select Assist gaps and open their device keyboard. The Sandbox restores the draft when reopened. Explanations for combat corrections open on demand.
