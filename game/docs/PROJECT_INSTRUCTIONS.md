@@ -1,5 +1,7 @@
 # Project instructions: Brasswake
 
+Start with the [existing templates](guides/README.md) for both development and delivery. Preserve current menus. Resolve an unclear choice with Casey before proceeding.
+
 Brasswake is a mobile SQL-learning RPG in the spirit of Ultima Online. Casey owns the design. The working source, tools and master documents live in this repository. GitHub Pages hosts the game. The older Claude artifact remains a playable preview.
 
 ## Read before you work
@@ -42,6 +44,8 @@ Follow [parallel development](DEVELOPMENT.md). A direct implementation request a
 
 
 ## Decision log
+
+- 2026-12-27. Start from the shipped template and preserve existing menus.
 
 - 2026-12-27. Route new work through the module map and transfer lasting guidance before release.
 

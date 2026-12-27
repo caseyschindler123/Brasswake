@@ -1,5 +1,7 @@
 # Towns and public buildings
 
+[NPC creation guide](../guides/npcs.md) · Start with the existing example before extending this system.
+
 [All topics](../README.md#current-game-references) · [Modules](../MODULES.md#towns-and-services) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
 Keep each door, room, sign and return position on the same building. Use [Town Design](../TOWN_DESIGN.md) for surveyed placement and [travel](movement.md) for reach and map controls.
@@ -69,6 +71,8 @@ Town placement uses `pilgrimage_town_plan.js` for original and new addresses and
 - **Upper-room state:** `S.interior` is a bounded version-1 `{id,r,f,x,y,back}` reference. Venue floors, including the dojo study galleries, match their supporting structure. Stairs share a local tile between levels. Scene exposes `inInterior`, `venueState` and validated restoration. Physical-world position remains in `S.pos`; upstairs movement autosaves local coordinates. `sceneOwner` prevents saving an old scene into a newly selected slot. New-character arrival rebinds ownership. Death recovery places indoor belongings at the ground stair. Cartography, surface corpses, birds, outdoor lighting and music distinguish upper rooms from the world and real dungeon expeditions.
 
 ## Decision log
+
+- 2026-12-27. Connect the existing rules to the npc creation example and checks.
 
 - 2026-12-27. Stagger outdoor routines around noon and local daylight. Use the walking gait for ordinary trips and patrols. Keep services available and leave a resident's collision cell free during their absence.
 

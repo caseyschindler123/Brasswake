@@ -105,6 +105,9 @@ function validate(scope,record,read){
 
 // The map is reviewed with the same staged or committed snapshot as the guides.
 function index(files,read,registered=guides){
+  if(files.has('game/src/bundle.json')||files.has(dir+'guides/README.md')){
+    require('./guides.cjs').catalog(files,read);
+  }
   const sources=new Set(),topics=new Set();
   const focused=/^(?:systems|world|story|artwork)\//;
   for(const file of files){
@@ -148,7 +151,7 @@ function check(base,head='HEAD',draft=false,report=console.log){
   const diff=scope(base,head);
   if(draft){
     const {live,inputs,paths}=diff;
-    console.log(JSON.stringify({live,inputs,changes:[{paths,guide:'02_GAMEPLAY.md',before:'',after:'',why:''}]},null,2));
+    console.log(JSON.stringify({live,inputs,templates:require('./guides.cjs').suggest(paths),changes:[{paths,guide:'02_GAMEPLAY.md',before:'',after:'',why:''}]},null,2));
     return;
   }
   const tree=ref=>new Set(git('ls-tree','-rz','--name-only',ref).split('\0').filter(Boolean));
@@ -183,7 +186,9 @@ function check(base,head='HEAD',draft=false,report=console.log){
   if(diff.paths.length){
     assert(files.has(review),'Missing '+review+'. Run node game/qa/docs.cjs draft and review the production diff.');
     assert(read(review).length<=65536,'Keep the rolling review under 64 KiB.');
-    validate(diff,JSON.parse(read(review)),read);
+    const record=JSON.parse(read(review));
+    if(files.has('game/src/bundle.json'))require('./guides.cjs').choices(record.templates,files,read,diff.paths);
+    validate(diff,record,read);
   }
   assert.equal(read('game/STYLE.md'),read(dir+'04_WRITING_STYLE.md'),'Keep the writing guide and game/STYLE.md identical');
   index(files,read);

@@ -1,5 +1,7 @@
 # Brasswake documentation
 
+**[Choose an existing template](guides/README.md)** before adding a vendor, screen, item, NPC, creature, building, quest or artwork. Each guide links the working example, reusable checklist and tests.
+
 For development, start with the [repository instructions](../../AGENTS.md), then [Project Instructions](PROJECT_INSTRUCTIONS.md) and the [Coding Workflow](05_CODING_WORKFLOW.md). The references below own current rules. Use the [source map](MODULES.md) for module owners, the [open issues](OPEN_ISSUES.md) for unresolved findings and [Release History](RELEASE_HISTORY.md) for public versions, checks and limitations.
 
 For parallel work, start with [Development](DEVELOPMENT.md). For a candidate or an interrupted delivery, use [Release](RELEASE.md). The [storage policy](NIGHTLY.md#storage) governs temporary output and deferred workspace checks.
@@ -71,6 +73,8 @@ For a release review, cite the guide containing the actual rule. If a rule moved
 - [Art delivery passes](../../arttools/WHEN_ART_ARRIVES.md) preserve earlier tooling, experiments and visual provenance.
 
 ## Decision log
+
+- 2026-12-27. Index seven development guides by task.
 
 - 2026-12-27. Connect every topic to its source owner and check. Use current guides, open issues and release evidence after task closure.
 

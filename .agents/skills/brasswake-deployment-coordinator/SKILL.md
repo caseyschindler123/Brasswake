@@ -5,6 +5,8 @@ description: Coordinate Brasswake releases from named development chats, take ov
 
 # Brasswake deployment coordinator
 
+Start with the [existing templates](../../../game/docs/guides/README.md). Match the player action to the shipped example before implementation or deployment. Preserve current menus and proceed when the match is clear. If unclear, ask Casey and hold that part until answered. Check the [template choice](../../../game/docs/05_CODING_WORKFLOW.md#template-choice) at handoff and before publication.
+
 Start from Casey's named project and the latest instructions. A status request is read-only. Resolve the exact chat title, host and project, then read its decisions, plans, unpublished changes and outstanding holds. Check earlier turns for changes after the written plan. Do not ask for already settled choices. Resolve ambiguity before assigning work. Message named owners only with Casey's permission. Preserve any existing release owner and follow its running work.
 
 ## Resume and reconcile
