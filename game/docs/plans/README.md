@@ -4,11 +4,11 @@ Each dated file records its own scope, status, and evidence. Use the status at t
 
 ## Active work
 
-- [Release cleanup](2026-12-27-cleanup.md) covers project output and verified retirement.
-
 When starting a complex project, link its plan here and identify the owner and next unresolved milestone in the plan. On completion, move its index entry to the appropriate historical section. Keep the dated file and its evidence at the original path. Check with the recorded owner before acting on a hold or resuming an older project. A missing entry cannot establish that a workspace has been released.
 
 ## Recent history
+
+- [Release cleanup](2026-12-27-cleanup.md) integrated in [PR #40](https://github.com/caseyschindler123/Brasswake/pull/40) with no game changes.
 
 - [Almanac and field controls](2026-12-27-almanac.md) reached the [verified December 27 release](../RELEASE_HISTORY.md#almanac-field-visibility-and-installed-updates).
 
