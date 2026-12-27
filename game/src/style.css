@@ -2887,6 +2887,9 @@ body.ui #practice-bar .btn:is(:hover,:focus-visible), body.ui .practice-sql .btn
 #app.practice-running { --practice-top:calc(env(safe-area-inset-top,0px) + 44px); }
 .practice-running > .menu-ui-host { inset-block-start: var(--practice-top); }
 #app.practice-running #fight.battle-workspace { top:var(--practice-top); max-height:calc(100% - var(--practice-top) - var(--kb,0px)); }
+/* Registered lessons already live inside the inset menu host. Direct lessons
+   need the same allowance or the last keyboard row falls under the screen. */
+#app.practice-running > #enc.q.battle-workspace:has(.sql-lesson-surface) { height:calc(100% - var(--practice-top)); }
 #app.practice-running #enc, #app.practice-running #sheet { top:max(var(--practice-top), var(--hud-bottom,0px)); }
 #app.practice-running:has(.battle-workspace:not([hidden])) #enc,
 #app.practice-running:has(.battle-workspace:not([hidden])) #sheet { top:var(--practice-top); }

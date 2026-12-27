@@ -78,6 +78,6 @@ The [universal menu project](../plans/2026-12-15-universal-ui-framework.md) move
 
 ## Decision log
 
-- 2026-12-27. Keep arithmetic, equality and both parentheses within reach on the shared keyboard. Fit the controls under the actual height of the folded battle prompt, including an Assist note. See the [battle journey](../../qa/journey/index.cjs).
+- 2026-12-27. Keep arithmetic, equality and both parentheses within reach on the shared keyboard. Allow room for the Practice bar and the actual height of the folded battle prompt, including an Assist note. See the [battle and retry journeys](../../qa/journey/index.cjs).
 
 - 2026-12-27. Keep menu return behavior, phone layout and query drafts together. Follow the activity guide for the transaction. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.
