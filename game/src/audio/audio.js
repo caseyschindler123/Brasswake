@@ -1021,9 +1021,9 @@ const Sound = (() => {
     // A delayed audio unlock can arrive after the picker drained its requests.
     // Leave the click to prepareEntry once the world is built.
     if (src()?.entering) return;
-    // A Play gesture can be followed by a long synchronous world build.
-    // Warm menu feedback now. The restored scene requests its own pack.
-    if (src()?.title && !idlePicker) { loadEffect('s_click', false); return; }
+    // World construction can outlast the network deadline. Only prewarm
+    // field effects on the picker when playing from the offline copy.
+    if (src()?.title && !(idlePicker && typeof navigator !== 'undefined' && navigator.onLine === false)) { loadEffect('s_click', false); return; }
     warmingPicker = idlePicker;
     fxWarmed = true;
     ['s_click', 's_door_open', 's_door_close', 's_step_stone_1', 's_step_wood_1', 's_step_soil_1', 's_swing', 's_thrust', 's_hit', 's_hurt', 's_bow', 's_miss',
@@ -1035,10 +1035,8 @@ const Sound = (() => {
       fxQueue.length = 0;
       warmingPicker = fxWarmed = false;
     }
-    // World construction can occupy the main thread longer than the audio
-    // deadline. Let the bounded in-flight picker work finish before that.
-    // The activating button can start its click after the picker closes,
-    // during the same event. Include that request before blocking on terrain.
+    // Include the activating click even if it starts as the picker closes.
+    // In-flight work drains independently of terrain preparation.
     await painted;
     const active = [...fxLoads.values()].filter(request => request.picker || request === fxLoads.get('s_click'));
     if (active.length) return Promise.all(active.map(request => request.settled));

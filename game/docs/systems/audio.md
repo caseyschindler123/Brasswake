@@ -10,7 +10,7 @@ Choose music by place and time. Route action sounds through the same volume and 
 
 ## Entering play
 
-Title music, destination music and first actions warm in the background. The first trusted input can start audio. Play continues even if the browser refuses audio or the connection stalls. Pending sounds join the live mixer once the scene opens. Abandoning a character cancels its warmup. Music retries use the mixer cooldown and effects can load on later use. Repeated failures appear under Sound in Settings. Keep the player’s existing mute and volume choices.
+Title music, destination music and first actions warm in the background. Online, the character picker warms only the menu click among effects. Field sounds start after world construction. An idle offline picker can load field sounds from its installed copy. The first trusted input can start audio. Play continues even if the browser refuses audio or the connection stalls. Pending sounds join the live mixer once the scene opens. Abandoning a character cancels its warmup. Music retries use the mixer cooldown and effects can load on later use. Repeated failures appear under Sound in Settings. Keep the player’s existing mute and volume choices.
 
 ## Local cues
 
@@ -51,7 +51,7 @@ In the [water and mixer tests](../../qa/rules/water-sound.test.cjs), wait for ea
 
 ## Decision log
 
-- 2026-12-27. Keep audio recovery off the loading cover. Check both denied activation and recovery after a later gesture.
+- 2026-12-27. Keep audio recovery off the loading cover. Check both denied activation and recovery after a later gesture. Leave speculative network requests for footsteps and doors out of the character picker so world generation cannot stall their downloads.
 
 - 2026-12-27. Separate the quiet SQL key sound and routine collection and sales from purchase and reward sounds.
 
