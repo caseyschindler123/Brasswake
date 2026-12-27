@@ -1,5 +1,6 @@
 {
   "phone-chromium/regular": [
+    "almanac",
     "boost-availability",
     "carry-ground",
     "coast-sound",
@@ -43,6 +44,7 @@
   ],
   "phone-chromium/full": [
     "advanced-write",
+    "almanac",
     "boost-availability",
     "carry-ground",
     "coast-sound",
@@ -107,6 +109,7 @@
     "world-slot-resume"
   ],
   "phone-webkit/regular": [
+    "almanac",
     "boost-availability",
     "carry-ground",
     "coast-sound",
@@ -149,6 +152,7 @@
   ],
   "phone-webkit/full": [
     "advanced-write",
+    "almanac",
     "boost-availability",
     "carry-ground",
     "coast-sound",
@@ -214,6 +218,7 @@
   ],
   "desktop-chromium/regular": [
     "active-field-tab-takeover",
+    "almanac",
     "boost-availability",
     "carry-ground",
     "coast-sound",
@@ -258,6 +263,7 @@
   "desktop-chromium/full": [
     "active-field-tab-takeover",
     "advanced-write",
+    "almanac",
     "boost-availability",
     "carry-ground",
     "coast-sound",

@@ -35,7 +35,7 @@ Start with [Gameplay](02_GAMEPLAY.md) by player action or [Architecture](01_ARCH
 | Who owns keyboard, touch, back and task state? | [Menus and input](systems/menus.md) | [Controls](../qa/journey/controls.cjs) |
 | What starts or stops a sound? | [Music and effects](systems/audio.md) and [birds and weather](systems/audio.md#birds-and-weather) | [Coast](../qa/journey/coast-sound.cjs) |
 | How do movement, contact and maps work? | [Movement and travel](world/movement.md) | [Routes](WORLD_ROUTES.md) and [mountains](MOUNTAINS_AND_CAVES.md) |
-| When does time advance? | [Time, weather and sleep](world/calendar.md) | [Sleep](../qa/rules/playfeedback.test.cjs) |
+| How do I read the clock and plan a day? | [Almanac, weather and sleep](world/calendar.md) | [Almanac](../qa/journey/almanac.cjs) and [sleep](../qa/rules/playfeedback.test.cjs) |
 | Where do animals appear and respawn? | [Wildlife](world/wilderness.md) | [Outdoor journeys](../qa/journey/living-wilderness.cjs) |
 | What belongs in each region and service? | [Towns and public buildings](world/settlements.md) | [Town Design](TOWN_DESIGN.md) and [Kell](TOWN_DESIGN.md#kell-and-the-crystal-archive) |
 | What happens when entering or leaving a floor? | [Dungeon play and recovery](world/dungeons.md) | [Dungeon Design](DUNGEON_DESIGN.md) |
