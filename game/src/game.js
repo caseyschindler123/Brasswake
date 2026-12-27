@@ -1429,6 +1429,7 @@
     const rows=CarryLoad.piles(S,where.map,time);
     let expires=Infinity;
     for(const pile of rows){
+      pile.owner=S.uid;pile.world=A.world;
       for(const row of pile.items)expires=Math.min(expires,row.until);
       pile.icon=carryIcon(pile.items[0]);
     }
@@ -1451,7 +1452,9 @@
     }));
   }
   function openGround(pile){
-    if(!groundPiles().includes(pile)||staleDevice()||F||DU||Q||rankedBout||S.hp<=0)return;
+    const live=groundPiles().find(p=>p.id===pile.id && p.map===pile.map && p.x===pile.x && p.y===pile.y);
+    if(!live||pile.owner!==S.uid||pile.world!==A.world||staleDevice()||F||DU||Q||rankedBout||S.hp<=0)return;
+    pile=live;
     if(!Scene.groundReach(pile))return toast('Move closer to the dropped items.');
     const claim={ground:pile.id,e:pile,owner:S,worldId:A.world,openedAt:Scene.dungeonFoot(),nm:'Dropped items'};
     const parts=groundParts(claim);
