@@ -1,6 +1,6 @@
 {
   "live": "66a0882f636faec9cc43f587487ba727c5de5598",
-  "inputs": "7c6dd316560435ed894ab03581e3f58aab3320646192215c41f92fabec2e7ad2",
+  "inputs": "2e52698a8784c522b21c97b010b572b0426a48d18687984dc4875c7eb0a78150",
   "changes": [
     {
       "paths": [
@@ -23,7 +23,7 @@
       "guide": "systems/audio.md",
       "before": "",
       "after": "Repeated failures appear under Sound in Settings",
-      "why": "Playback follows trusted gestures. Keep in-flight requests on successful entry and expose repeated trouble only in settings."
+      "why": "The online roster warms the click and defers field effects until after world construction. Keep successful entry downloads and show persistent trouble in Settings."
     },
     {
       "paths": [
