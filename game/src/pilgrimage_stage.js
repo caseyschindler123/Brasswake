@@ -37,22 +37,27 @@ const PilgrimageStage=(()=>{
       for(let k=1;k<4;k++)rect(x+w*.14*k,y+h*k/5,w*.4,.65,'#502a198c');
     }
     function paper(x,y,tilt=0){
-      g.save();g.translate(x,y);g.rotate(tilt);rect(-20,-14,42,30,'#583721');
-      rect(-20,-15,40,28,'#f6dfab');
-      for(let i=0;i<5;i++)rect(-15,-10+i*4,27-i*1.5,1,'#775031');
-      oval(12,8,4,4,'#942e1d');g.restore();
+      const sheet=texture('dj/first-strike.webp');
+      if(!sheet)return;
+      g.save();g.translate(x,y);g.rotate(tilt);
+      g.drawImage(sheet,418,465,418,330,-23,-18,46,36);
+      g.restore();
+    }
+    function shard(cell,size){
+      const debris=texture('dj/strike-debris.webp');
+      if(debris)g.drawImage(debris,cell%3*128,Math.floor(cell/3)*128,128,128,-size/2,-size/2,size,size);
     }
     function cup(x,y){
       loop(x+8,y-6,4,4);rect(x-7,y-12,14,12,'#985028');rect(x-4,y-12,5,12,'#e2ac65');
       oval(x,y-12,7,2.6,'#ffdfa0');oval(x,y-12,6,1.6,'#48271c');
     }
-    return {rect,oval,line,rope,loop,wood,paper,cup};
+    return {rect,oval,line,rope,loop,wood,paper,cup,shard};
   }
 
   function setting(g,f,cast){
     const {rect,line,wood,oval}=paint(g);
     const inside=['hall','bowl','desk','pages','letter','crate'].includes(f.set);
-    const boat=['cleat','sleeve','model','watch','release','belt'].includes(f.set);
+    const boat=['model','watch','release','belt'].includes(f.set);
     const bg=texture(inside?'bg/DJ03.jpg':'bg/I0'+(boat?1:cast.region||1)+'.jpg');
     rect(-210,-130,810,520,'#38231a');
     if(inside){
@@ -109,31 +114,32 @@ const PilgrimageStage=(()=>{
     const shade=g.createLinearGradient(0,-13,0,293);
     shade.addColorStop(0,'#150b058f');shade.addColorStop(.48,'#28160a00');shade.addColorStop(.78,'#28160a1c');shade.addColorStop(1,'#150906c9');
     rect(-210,-148,810,560,shade);
-    return !!bg;
+    return !!bg&&!!texture('dj/first-strike.webp');
   }
 
   function practice(g,f,cast){
     const {rect,line,wood,oval,paper,loop}=paint(g);
     const [x,y]=f.target;
     const wreck=f.dummy==='wreck',b=f.burst;
-    const image=cast.prop(wreck?'dj_dummy2':'dj_dummy');
+    const sheet=texture('dj/first-strike.webp'),debris=texture('dj/strike-debris.webp');
+    if(!sheet||!debris)return false;
     oval(x,y,23,6,'#210f0999');
-    if(image){
-      const h=wreck?35:91,w=h*image.width/image.height;
-      g.save();g.translate(x,y);g.rotate(f.tilt);g.drawImage(image,-w/2,-h,w,h);g.restore();
-    }
-    if(wreck){
-      // Distinct splinters and bundles follow ballistic arcs and then persist.
-      for(let i=1;i<=87;i++){
-        const seed=i*137.51,u=b==null?1:clamp(b/(540+i%7*80));
-        const dx=Math.cos(seed)*((i%11)*6+19),dy=6+Math.sin(seed)*(i%5*6);
-        g.save();g.translate(x+u*dx,y-51*(1-u)+dy*u-4*u*(1-u)*(38+i%8*7));
-        g.rotate(seed+u*7);
-        if(i%7===0)wood(-11,-3,22,6);
-        else line(['#865321','#efc262','#ffdf86'][i%3],1.4,-4-i%6,0,5,0);
-        g.restore();
+    g.save();g.translate(x,y);g.rotate(f.tilt);
+    if(!wreck){
+      g.drawImage(sheet,0,0,418,408,-50,-96,100,98);
+    }else{
+      // The base stays registered to the same place on the mat. The shower
+      // of separate airborne pieces takes over as the impact plate fades.
+      const u=b==null?1:clamp(b/600);
+      g.globalAlpha=ease(u);
+      g.drawImage(sheet,0,522,418,270,-47,-59,94,61);
+      if(u<1){
+        g.globalAlpha=1-ease((u-.35)/.65);
+        g.drawImage(sheet,418,0,418,408,-52,-96,104,98);
       }
+      g.globalAlpha=1;
     }
+    g.restore();
     if(f.page){
       const holder=f.actors.find(a=>a.name==='Hesper Coyle');
       paper(holder.x-28,holder.y-47,-.18);
@@ -156,7 +162,7 @@ const PilgrimageStage=(()=>{
       for(let i=0;i<4;i++)wood(x-5-i*4,97+i*2,4,62);
       for(const y of [108,142])line('#573012',4,x,y,x-18,y+10);
     }
-    return !!image;
+    return true;
   }
 
   function demonstration(g,f){
@@ -186,7 +192,7 @@ const PilgrimageStage=(()=>{
     const {rect,wood,oval,line,rope,paper,loop,cup}=paint(g);
     const {set,n,t}=f,hand=f.actors[1];
     // Leave props where they came to rest on subsequent dialogue.
-    const moves=[74,80,86,350,364,440,455,477,509,513,551,555,608,620,656,673,693,711,782,808,826,954,960,1020,1048];
+    const moves=[350,364,440,455,477,509,513,551,555,608,620,656,673,693,711,782,808,826,954,960,1020,1048];
     const u=moves.includes(n)||f.id==='R4-bunkhouse'&&n===124||set==='garden'||set==='bowl'?ease(t/1150):1;
     const x=190;
     function bench(){
@@ -194,16 +200,7 @@ const PilgrimageStage=(()=>{
     }
     if(f.tray)return demonstration(g,f);
     switch(set){
-      case 'sleeve':
-        if(f.patch){
-          const y=155-(n===74?u:1)*23;
-          rope(hand.x-16,142,210,y,10);
-          rect(162,y-16,81,34,'#283e54');rect(167,y-12,71,25,'#eeddb5');
-          g.fillStyle='#76312b';g.font='bold 15px Georgia';g.fillText('Edda',182,y+6);
-        }
-        if(f.letter)paper(266-53*f.letter,153,1-f.letter);
-        break;
-      case 'cleat':case 'watch':case 'release':case 'line':case 'belt':{
+      case 'watch':case 'release':case 'line':case 'belt':{
         const a=f.actors[0],b=f.actors[1],end=set==='release'?36*(1-f.tension):0;
         if(f.unbound){
           if(set==='release'){bench();loop(194+53*u,174-51*u,11,12);}
@@ -302,8 +299,8 @@ const PilgrimageStage=(()=>{
     const {rect,line,oval}=paint(g);
     if(f.sql){
       g.save();g.translate(0,-51);
-      const text=query.slice(0,Math.ceil(f.sql*query.length));
-      const rows=text.split('\n').flatMap(s=>s.trim().match(/.{1,47}(?:\s+|$)|.{1,47}/g)||['']).slice(-5);
+      const text=PilgrimageCinema.sqlLines(query,47).join('\n');
+      const rows=text.slice(0,Math.ceil(f.sql*text.length)).split('\n').slice(-5);
       rect(23,3,338,76,'#121c20eb');
       rect(23,77,338*f.sql,2,'#ffe097');
       g.font='11.3px monospace';
@@ -436,7 +433,10 @@ const PilgrimageStage=(()=>{
     const waking=beat.sceneId==='M-06'&&beat.cursor==='line:184';
     if(beat.cue==='first-lesson'||waking){
       const details=document.createElement('details'),caption=document.createElement('summary'),code=document.createElement('pre');
-      details.className='study-reference';caption.textContent='Read the query';code.textContent=query;
+      details.className='study-reference strike-query';caption.textContent='Read the query';code.textContent=query;
+      details.addEventListener('toggle',()=>{
+        if(details.open)caption.scrollIntoView({block:'start'});
+      });
       details.append(caption,code);
       const body=dialog.querySelector('#story-conversation-text');
       if(waking){

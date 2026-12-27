@@ -40,12 +40,13 @@ test('two distinct pushes lead to the smaller attempt, warning and a committed i
   assert.equal(campaign.advance(saved.personal,saved.shared,ctx,play.move(view,{action:'incident'})).ok,false);
 });
 
+test('the entire crossing stays on deck including the sleeve and both pulls',()=>{
+  for(const [id,turns] of [['M-02',[74,80,86]],['M-04',['action:117',118,123]]]){
+    for(const n of turns)assert.equal(stage(id,n),null,id+' '+n);
+  }
+});
+
 test('visits carry visible people, a letter, an exit, an arrival and the stopped block',()=>{
-  assert.ok(sample(stage('M-02',80),1400).letter);
-  assert.equal(sample(stage('M-04','action:117'),1500).tension,0);
-  assert.equal(sample(stage('M-04',118),350).tension,1);
-  assert.equal(sample(stage('M-04',118),1500).tension,0);
-  assert.equal(sample(stage('M-04',123),1000).tension,1);
   const at=(id,n,t=2200)=>sample(stage(id,n),t);
   assert.ok(actor(at('M-06',206),'Hesper Coyle').x>384);
   assert.ok(!actor(at('M-06',209),'Hesper Coyle'));
@@ -75,7 +76,7 @@ test('stage can finish early without mutating either outcome or any return',()=>
   for(const sceneId of Object.keys(sites)){
     const beat=Object.freeze({sceneId,cursor:'line:87'});
     const take=plan(beat);
-    if(!take){assert.ok(['M-01','M-03'].includes(sceneId));continue;}
+    if(!take){assert.ok(['M-01','M-02','M-03','M-04'].includes(sceneId));continue;}
     for(const t of [0,430,take.duration]){
       const f=sample(take,t);
       assert.ok(f.actors.every(a=>[a.x,a.y,a.face,a.row,a.p].every(Number.isFinite)),sceneId);
@@ -98,7 +99,7 @@ test('authored and resumed positions resolve for both branches including private
     for(const beat of beats){
       const take=plan({...beat,sceneId,cursor:beat.id});
       if(!take){
-        assert.ok(['M-01','M-02','M-03'].includes(sceneId)||beat.deckExample||beat.kind==='lesson',sceneId);
+        assert.ok(['M-01','M-02','M-03','M-04'].includes(sceneId)||beat.kind==='lesson',sceneId);
         continue;
       }
       positions.add(sceneId+' '+beat.id);

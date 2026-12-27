@@ -1,8 +1,20 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {sample,draw,drawRoom,duration}=require('../../src/pilgrimage_cinema');
+const {sample,draw,drawRoom,duration,sqlLines}=require('../../src/pilgrimage_cinema');
 const {extraordinary:query}=require('../../src/pilgrimage_campaign_text');
+
+test('the inscription preserves complete SQL tokens, line order, indentation and punctuation',()=>{
+  for(const columns of [26,39,68]){
+    const lines=sqlLines(query,columns);
+    assert.equal(lines[0],'WITH RECURSIVE');
+    assert.ok(lines.every(row=>row.length<=columns));
+    assert.ok(lines.some(row=>row.startsWith('    SELECT')));
+    assert.ok(lines.includes('FROM loads'));
+    assert.equal(lines.join(' ').replace(/\s+/g,' '),query.replace(/\s+/g,' '));
+    assert.ok(lines.at(-1).endsWith('point'));
+  }
+});
 
 test('the room holds still before the small gesture and only the arriving wave breaks the dummy',()=>{
   assert.equal(duration,20000);
@@ -49,13 +61,18 @@ test('draw one cast with grounded origins and real SQL, waiting for the room and
     restore(){assert.ok(--layer>=0);[x,y,scale]=layout.pop();},
     translate(dx,dy){x+=scale*dx;y+=scale*dy;},
     scale(s){scale*=s;},
-    // Glyphs rotate in place after translation. Capture their centres.
-    fillText(s,...args){words.push(s);letters.push({x,y,scale});call(...args);},
+    // Every token has a level origin. Capture all visible glyph centres.
+    fillText(s,...args){
+      words.push(s);
+      const dx=Number(this.font.match(/(\d+)px/)[1])*.625;
+      for(let i=0;i<s.length;i++)letters.push({x:x+dx*(i+.5),y,scale});
+      call(...args);
+    },
     createLinearGradient:()=>gradient,createRadialGradient:()=>gradient
   },{get:(o,k)=>k in o?o[k]:call});
   const body={originX:24,originY:72,width:54,height:75};
   const scene={g,cast:{},query,readyFrame:a=>{frames.push(a.name);return body;},
-    paint:()=>({rect:call,line:call,oval:call,wood:call,paper:call,loop:call}),
+    paint:()=>({rect:call,line:call,oval:call,wood:call,paper:call,loop:call,shard:call}),
     setting:()=>true,practice:()=>true};
   for(const [w,h] of [[352,440],[300,168],[900,425]]){
     for(const t of [0,1040,4200,4700,5300,5420,6200,6500,6620,9890,12600,13600,14000,14460,15600,18100,20000]){
@@ -74,12 +91,14 @@ test('draw one cast with grounded origins and real SQL, waiting for the room and
     }
   }
   assert.ok(words.join('').includes('RECURSIVE'));
-  const desks=[];
-  const art=()=>({...scene.paint(),wood:(...p)=>desks.push(p)});
+  const desks=[],shards=[];
+  const art=()=>({...scene.paint(),wood:(...p)=>desks.push(p),shard:id=>shards.push(id)});
   drawRoom(g,art,false);
   const first=desks.splice(0);
+  assert.deepEqual(shards,[]);
   drawRoom(g,art,true);
-  assert.ok(desks.length>first.length);
+  assert.equal(desks.length,first.length,'only the furniture uses drawn timber');
+  assert.deepEqual([...new Set(shards)].sort(),[0,1,2,3,4,5,6,7,8]);
   assert.ok(desks[0][0]<first[0][0]);
   assert.equal(layer,0);
   for(const key of ['setting','practice']){

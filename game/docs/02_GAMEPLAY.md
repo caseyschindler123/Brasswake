@@ -2,7 +2,9 @@
 
 ## Pilgrimage progression
 
-In a [staged conversation](plans/2026-12-26-living-story.md), the action plays alongside the dialogue. **Skip motion** shows the end of the movement. It leaves the current line and choices in place. Skipping the crossing is a separate decision. Reduced motion shows the settled view. Odalys demonstrates how to vary the force of a push. After the first assignment, choose **Push the dummy**. The next twenty seconds play without further input. Your hand writes SQL on its own. Skip motion goes straight to Odalys. Choose **Read the query** when you wake up to see the whole statement. Returning to the lesson keeps your answer open and does not repeat the strike or the reward.
+Tamsin stays on the Marigold’s deck while you talk about the sleeve and try to pull the rope tight. You can still choose **Pull the rope tight** and practice the query on the ship.
+
+In a [staged conversation](plans/2026-12-26-living-story.md), the action plays alongside the dialogue. **Skip motion** shows the end of the movement. It leaves the current line and choices in place. Skipping the crossing is a separate decision. Reduced motion shows the settled view. Odalys demonstrates how to vary the force of a push. After the first assignment, choose **Push the dummy**. The next twenty seconds play without further input. Your hand writes SQL on its own. The statement appears line by line above the practice mat. The dummy bursts apart. Skip motion goes straight to Odalys. When you wake up, choose **Read the query** to inspect the whole statement. **Continue conversation** works even with the query open. Returning to the lesson keeps your answer open and does not repeat the strike or the reward.
 
 The broken dummy remains beside a working practice target in the Tallyport monastery. You can still train there.
 
@@ -740,6 +742,7 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 ## Decision log
 
 - 2026-12-26. Planned carry update. Replace the 60-piece equipment limit with weight and a visible speed cost. Let players split stacks, retrieve their own drops and move excess belongings to safety when an older character first loads.
+- 2026-12-26. Keep the sleeve and rope exchanges on deck. In the monastery, let the player return to Odalys directly from the full query.
 
 - 2026-12-26. The [playtest update](plans/2026-12-26-playfeedback.md) lets players choose how long to sleep and see when they will wake. Campfire healing remains separate.
 
