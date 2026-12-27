@@ -1,24 +1,24 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 const Atlas = require('../../src/world_atlas');
-const { routes } = require('../../src/world_route_atlas');
-const Services = require('../../src/world_services');
+const { routes } = require(sourcePath('world_route_atlas'));
+const Services = require(sourcePath('world_services'));
 const Weather = require('../../src/world_weather');
 const Clock = require('../../src/world_calendar');
-const Combat = require('../../src/live_combat');
-const Sneak = require('../../src/sneaking');
-const Menu = require('../../src/menu_navigation');
+const Combat = require(sourcePath('live_combat'));
+const Sneak = require(sourcePath('sneaking'));
+const Menu = require(sourcePath('menu_navigation'));
 const Water = require('../../src/boat_routes');
-const Ice = require('../../src/fishing_ice');
+const Ice = require(sourcePath('fishing_ice'));
 
 // Route fitting expects Navigation in browser scope. Keep this binding private.
 const Routes = vm.runInNewContext(
-  fs.readFileSync(path.join(__dirname, '../../src/world_routes.js'), 'utf8') + '\nWorldRoutes',
-  { Navigation:require('../../src/navigation') });
+  fs.readFileSync(sourcePath('world_routes'), 'utf8') + '\nWorldRoutes',
+  { Navigation:require(sourcePath('navigation')) });
 
 test('surveyed paths have continuous steps and all regions connect by road and ferry', t => {
   const [w,h] = Atlas.size;

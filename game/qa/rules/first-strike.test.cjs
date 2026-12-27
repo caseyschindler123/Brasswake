@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const test=require('node:test'), assert=require('node:assert/strict');
 const story=require('../../src/pilgrimage_campaign');
 const play=require('../../src/pilgrimage_play');
@@ -42,8 +43,8 @@ test('Old midway positions remain readable and reach the same single result',()=
 
 test('A hidden, skipped or interrupted strike releases the sound and reveals one waking conversation',()=>{
   const fs=require('node:fs'),vm=require('node:vm');
-  const source=fs.readFileSync(require.resolve('../../src/pilgrimage_stage'),'utf8');
-  const performance=require('../../src/pilgrimage_performance');
+  const source=fs.readFileSync(sourcePath('pilgrimage_stage'),'utf8');
+  const performance=require(sourcePath('pilgrimage_performance'));
   const beat={sceneId:'M-06',cursor:'line:184',speaker:'Odalys Brine'};
   const plan=performance.plan(beat,'cinema');
   assert.equal(plan.cinema,true);

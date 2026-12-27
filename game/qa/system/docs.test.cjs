@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const {validate,links}=require('../docs.cjs');
+const {validate,links,sections}=require('../docs.cjs');
 const paths=['game/src/calendar.js','game/src/competition.js'];
 const scope={paths,live:'a'.repeat(40),inputs:'b'.repeat(64)};
 const before='Enter on the first day of a season.';
@@ -50,6 +50,54 @@ test('Block stale evidence, unrelated edits, missing paths and claims buried in 
   assert.throws(()=>verify(record,before,'<!-- '+after+' -->'+log),/Current rule/);
   assert.throws(()=>verify(record,before,'A shop now carries herbs.'+log),/Current rule/);
   verify(record,before,after+log+'\nPreviously '+before);
+});
+test('Current topic guides accept exact evidence and reject drafts, old rules and fabricated paths',()=>{
+  const row={...record.changes[0],guide:'systems/combat.md',beforeGuide:'02_GAMEPLAY.md'};
+  const run=(changes={},oldGuide=before,newGuide=after+log,stale='')=>validate(scope,
+    {...record,changes:[{...row,...changes}]},(file,old)=>{
+      if(old)return file==='game/docs/02_GAMEPLAY.md'?oldGuide:'';
+      if(file==='game/docs/world/movement.md')return stale;
+      return newGuide;
+    });
+  run();
+  run({after:before},before,before);
+  for(const guide of ['systems/sql-mastery.md','world/movement.md','story/pilgrimage.md','artwork/characters.md']){
+    verify({...record,changes:[{...row,guide,beforeGuide:undefined}]});
+  }
+  for(const guide of ['systems/README.md','systems/draft.md','systems/../02_GAMEPLAY.md','story/plan.md',
+    'world/Movement.md','artwork/study.md','reference/architecture-decisions.md']){
+    assert.throws(()=>run({guide}),/owning guide/);
+    assert.throws(()=>run({beforeGuide:guide}),/owning guide/);
+  }
+  assert.throws(()=>run({beforeGuide:'01_ARCHITECTURE.md'}),/Previous rule/);
+  assert.throws(()=>run({before:''}),/beforeGuide/);
+  assert.throws(()=>run({},before,'## Planned changes\n'+after+log),/Current rule/);
+  assert.throws(()=>run({},before,after),/dated decision/);
+  assert.throws(()=>run({},before,after+log,before),/Obsolete wording remains in world/);
+  assert.throws(()=>validate(scope,record,(file,old)=>old||file.endsWith('systems/inventory.md')?before:after+log),/Obsolete/);
+});
+test('Every registered topic has current rules, a dated decision, code, checks and a direct index entry',()=>{
+  const docs=path.resolve(__dirname,'../../docs');
+  const index=fs.readFileSync(path.join(docs,'README.md'),'utf8');
+  for(const folder of ['systems','world','story','artwork']){
+    const files=fs.readdirSync(path.join(docs,folder)).filter(file=>file.endsWith('.md') && file!=='README.md');
+    assert(files.length,'Missing topics in '+folder);
+    for(const file of files){
+      const guide=folder+'/'+file;
+      assert(index.includes(']('+guide+')'),'Unlisted owner '+guide);
+      const md=fs.readFileSync(path.join(docs,guide),'utf8');
+      const {active,log}=sections(md);
+      assert.match(active,/\]\(\.\.\/\.\.\/src\//,guide);
+      assert.match(active,/\]\(\.\.\/\.\.\/qa\//,guide);
+      assert(log.some(line=>/^- \d{4}-\d\d-\d\d\b/.test(line)),'Missing dated decision '+guide);
+      verify({...record,changes:[{...record.changes[0],guide}]});
+    }
+  }
+});
+test('Check links in historical plans, fit records and instructions outside game/docs',()=>{
+  for(const source of ['game/docs/plans/old.md','game/docs/character-assets/measurements/fit.md','arttools/WHEN_ART_ARRIVES.md']){
+    assert.throws(()=>links(new Set([source]),()=>'[missing](gone.md)'),/gone.md/);
+  }
 });
 test('An existing guide cannot silently link to a removed page or heading',()=>{
   const source='game/docs/README.md';

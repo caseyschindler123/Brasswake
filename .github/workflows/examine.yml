@@ -90,7 +90,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: failure-${{ matrix.device }}
-          path: /tmp/brasswake-qa-v1/run-*/failure-*.png
+          path: /tmp/brasswake-qa-v2/run-*/failure-*.png
           retention-days: 3
           if-no-files-found: ignore
       - if: env.MODE == 'release' && env.DEVICE == 'desktop-chromium'

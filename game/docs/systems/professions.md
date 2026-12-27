@@ -1,0 +1,69 @@
+# Professions and household work
+
+[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+
+The calendar can advance while a job stays paused. Require the actual work and a valid owner for each paid stage. Use [fishing](fishing.md) for water access and catches, [inventory](inventory.md) for kit custody and [SQL mastery](sql-mastery.md) for automatic checks.
+
+**Code**  [career_contracts.js](../../src/economy/career_contracts.js) · [rural_careers.js](../../src/rural_careers.js) · [profession_work.js](../../src/profession_work.js) · [farm.js](../../src/farm.js) · [farm_field.js](../../src/farm_field.js) · [field_journal.js](../../src/field_journal.js)
+
+**Checks**  [livelihood.test.cjs](../../qa/rules/livelihood.test.cjs) · [gameplay.test.cjs](../../qa/rules/gameplay.test.cjs) · [playfeedback.test.cjs](../../qa/rules/playfeedback.test.cjs) · [workday.cjs](../../qa/journey/workday.cjs)
+
+## Orders and wages
+
+**Pay and progression.** Employer work starts with supplied materials. Inspect the required activity, goods and stages before accepting. Correct work pays the current stage once. A failed save preserves the unpaid stage. The [advancement rules](../plans/2026-12-21-seasons-advancement.md) include earned cap tomes and scrolls through rank 120 for Farming, Foraging and Taming. The combined skill budget remains 700.
+
+**Deliveries.** An order for your own goods shows how much of the payment covers materials and delivery. Take off equipment before handing it over. Making the item awards XP. The buyer pays for it once and credits a qualifying completed contract toward the next cap. Changing to supplied work releases the delivery allowance and keeps wages already earned.
+
+**Wild harvests.** A local preserver or herbal buyer can pay for recent work. Keep a sample from the harvest. Each buyer accepts up to three lots per 12 minutes of field time. Bought stock alone cannot establish a harvest. Independent work earns both a sample payment and a survey fee. During a town order or nursery shift the wage covers fieldwork, so a separate find earns sample value only. The terms follow the sample even after you finish or cancel the job. A specimen pledged to an order cannot also earn an appraisal.
+
+**Nursery jobs.** Take one apprentice shift or one town order at a time. A shift pays 25 gold for verified local work. The person who accepted it must do the walking. Town orders keep their rank-based terms. If an older save has several open jobs, finish the town order first, then the earlier nursery job.
+
+### Professional work
+
+**Crafting and paid work.** Review the base success chance with correct SQL, inputs and failure costs before crafting. Paid work shows the active stage after acceptance. The movement requirement counts time spent travelling. Leaving a menu open cannot complete a shift.
+
+Workbench Carpentry crafts storage chests (6 regional materials, difficulty 25), feather beds (12, difficulty 45) and study shelves (8, difficulty 35). Inscription crafts prepared spell scrolls (3, difficulty 30). Regional work adds five difficulty per later region, capped at 95. Success consumes full materials and creates the furnishing/scroll; spoiled work consumes half rounded up. Install furniture through the actual owned-house panel. Chests add ten storage slots up to five crafted expansions; beds use the existing well-rested effect; shelves grant the study XP bonus for ten minutes and can be used again after it expires. Existing paid house upgrades remain available.
+
+### Household farming, foraging and taming
+
+A world household starts with an empty farm wallet. At an owned home, move gold explicitly between the household and a character’s carried cash or bank. The wallet pays for tilling, growing supplies, wages, market rent and stable stalls. The baker and farm stands pay into that balance. Each world has independent household property, books and operating time.
+
+From the household farm at an owned home, choose a clear countryside square. Tilling a new square costs 100 gold once from the farm wallet. Previously bought plots retain their preparation, and a previously registered rough or clear plot can finish preparation without the new fee. Adjacent squares show aligned diagonal rows. Crops and watered ground show where the work was done. Oat seed costs 3, and planting takes one seed and 1 gold. Water new crops and weed them halfway. Overdue care pauses growth. A ripe crop waits for its SQL harvest. A paid farmhand tends two assigned plots for 12 gold per active workday. At Farming 30, tend adjoining plots together. At 60, a 40-gold furrow waters two plots.
+
+An active workday is 12 minutes of eligible visible play in the household. SQL, menus, character selection and closed sessions pause it. The baker buys five oat bundles per workday at 2 gold each. Eight towns offer individual stalls for 8 gold per paid interval. Sellers carry their own stock, set per-unit prices and recover unsold stock in person. Local reference rates and the 80-gold town spending limit govern sales. An unpaid stand retains its goods for recovery.
+
+A successful SQL harvest yields seeds and a sample from farm crops. Foraging yields seeds and samples from wild crops or a specimen from other wild plants and fungi. Wild plants, mushrooms and gatherable materials are found on reachable ground outside town streets, yards and harbour districts. A foraging patch replenishes after six active minutes. The nursery and player plots use their supplied or cultivated crops. A submitted harvest or foraging query consumes the plant even if it fails. Silverthorn and glassbell can inflict lethal poison on failure. Previews show the damage and probability. Creature seeds are linked to actual species. Brackwater's Fen Toad carries dusk clover, the Dusk Moth carries duskflower, and Highwatch's Ice Wisp carries glassbell. All three farm skills use the character’s current skill budget. The town nursery offers supplied exercises, with two successful jobs per profession per household workday.
+
+The Hoe tills and plants through field taps on eligible plots. At the farmhouse, one SQL answer settles a selected group of ready crops from the same Circle. Each crop retains its own result and receipt. A Shepherd’s crook starts eligible taming with the appropriate bait, skill and stall requirements. The card room offers single-zero roulette and standard blackjack. Separate SQL practice does not use a live wager.
+
+- During Reid’s Water lesson, approach the teaching beds and choose **Town nursery**. Select **Visit nursery** to open the care sheet. Wandering townspeople leave the nursery interaction tile clear.
+
+## Field guides and discovery
+
+**Field guides.** A bookseller sells Fishing Waters, the Herbalist’s Atlas and the Field Guide to Creatures for 100 carried gold each. A household pays once per title. Read each guide through its illustrated cover inside the matching kit. The Dock Cat has a free entry. Practice and gather knowledge before buying. Common pages start with illustrations and basic facts. Unidentified rare entries stay sealed until a report, a bound page or a personal encounter reveals them. Use Add to Book on a loose page in the kit. Death preserves the bound page.
+
+Ask traveling fishers, foragers and tamers for local news. A saved lead gives a short overhead notice and a field note. Repeating it grants no extra credit. Use View Map on the species page for the gold habitat layer and independent personal markers. Reports can narrow a range but never create a personal marker. Sightings are white and landings, harvests and tames are green. Select a cluster to see individual events and dates. Older counts without exact coordinates stay unpinned. Return to the same species with Back.
+
+**Kell.** The [Crystal Archive](../TOWN_DESIGN.md#kell-and-the-crystal-archive) keeps its crystal trade. Nell Vesper identifies mushrooms on the terrace at any hour. You keep the specimen. Visit the east court in the evening to meet the residents. The town and its neighboring groves concentrate several visionary species that also grow elsewhere. An optional vision can highlight nearby forage or animal traces. A character can have only one active effect. Reading a guide or sharing an account does not award mastery.
+
+Duskflower petals dye clothing violet. Glassbell flowers reveal nearby tracks for 90 active seconds or feed a glasshorn. Silverthorn resin protects one piece from the next death for up to 12 active minutes.
+
+## Stalls and taming
+
+Place each new 2×3 stable stall on suitable open countryside for 400 gold plus necessary clearance. Previously paid capacity remains available alongside physical stalls. Each space holds one animal. Animals assigned to physical stalls appear inside their pens. A ridden mount keeps its space reserved. A companion at home can move to another vacant physical stall.
+
+Approach a wild animal with the required Taming skill, its preferred food and a free stall. The first submitted Tame answer spends one offering and reserves the stall. Graded SQL fills Tamed while each attempt spends Patience. Soothe spends an additional serving of the preferred food to restore Patience. Reach 100% Tamed to stable the animal. If Patience reaches zero first, the animal retreats and frees the reservation. A paid attempt resumes with its original owner and progress. Riding keeps the stall reserved. Named release frees it and preserves discovery. [Taming build and release checks](../plans/2026-12-02-regional-taming-and-creature-guide.md)
+
+**Historical migration.** The [December 3 estate release](../plans/2026-12-03-estates-farming-and-hunt-progression.md) records the one-time removal of pre-estate lots, cultivation, stalls, obsolete deeds and unfinished taming offers. Portable goods, household gold, guides and separate riding horses carried forward.
+
+## Saved work and reservations
+
+Household guide entitlements live in the world farm. `FieldJournal` stores character notes, encounters, older area totals and page state. `FieldTravelers` selects local reports and rare reunions using a character and day key. Scene habitat checks and the cartography view supply the range and personal layers without granting exploration. `ReidLessons` owns lesson completion and departure. The kit navigation session is transient and checked against the current actor and world on return.
+
+The profession build stores an optional version-1 `world.farm` record. It owns household gold and elapsed active time, parcels keyed by stable home and local cell, worker pay intervals, town leases and listings, field generations, seed counters, books, reservations and stable occupants. `Farm` and `FarmField` own rule transitions. `FarmScreen` validates UI sessions. Scene derives live interaction targets from those records through HOST. `S.farmGoods`, skills and temporary gear effects belong to the character. New farm data requires a reader that understands `world.farm`. A registered farm square is the durable proof of a paid or grandfathered claim. First till records the household debit and registered plot identity together. On load physical registered stall IDs determine physical capacity and the optional `legacyCapacity` field carries the earlier paid abstract spaces. Current normalization clamps aggregate capacity to these sources and preserves occupants and valid reservations.
+
+Regional taming stores a versioned paid-attempt payload inside each relevant sighting. A sighting life and attempt generation identify the encounter. A monotonic revision guards the next answer, Soothe, and leaving. The first answered turn saves the serving and stall reservation together. The stored turn, bars and plate restore with the same owner. [Taming build plan](../plans/2026-12-02-regional-taming-and-creature-guide.md)
+
+## Decision log
+
+- 2026-12-27. Review household work, personal orders and their distinct spending rules alongside saved reservations. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

@@ -112,7 +112,7 @@ def prepare(archive,sand_archive,ffmpeg):
         print(ident,len(pcm)/SR,catalog['effects'][ident]['samplePeakDBFS'])
     catalog.update(date='2026-11-26',provider='Stable Audio, Kenney and Fantozzi CC0',description='72 prepared mono PCM16 effects, including 20 short CC0 footfalls with subtle surface-dependent playback.')
     catalog_path.write_text(json.dumps(catalog,indent=2)+'\n')
-    script=ROOT/'game/src/audio.js'
+    script=ROOT/'game/src/audio/audio.js'
     text=script.read_text(encoding='utf-8')
     meta={k:v['duration'] for k,v in catalog['effects'].items()}
     text,count=re.subn(r'  const SAMPLES = \{.*?\};','  const SAMPLES = '+json.dumps(meta,indent=2).replace('\n','\n  ')+';',text,count=1,flags=re.S)

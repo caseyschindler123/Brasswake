@@ -1,9 +1,10 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const fs = require('node:fs');
 const {createHash} = require('node:crypto');
-const read = name => fs.readFileSync(require.resolve('../../src/'+name+'.js'),'utf8');
+const read = name => fs.readFileSync(sourcePath(name),'utf8');
 const scene = read('scene_b'), game = read('game');
 const ActorRig = require('../../src/actor_rig'), MountView = require('../../src/mount_view');
 const MountArt = require('../../src/artmount');

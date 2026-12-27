@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const fs = require('node:fs');
@@ -7,7 +8,7 @@ const {createHash} = require('node:crypto');
 const Hydrology = require('../../src/hydrology');
 const {characterAsset} = require('../../character-package.cjs');
 const root = path.resolve(__dirname,'../../..');
-const source = name => fs.readFileSync(path.join(root,'game/src',name+'.js'),'utf8');
+const source = name => fs.readFileSync(sourcePath(name),'utf8');
 const kinds = ['stream','river','ocean'];
 
 function coast() {

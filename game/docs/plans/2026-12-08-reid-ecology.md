@@ -191,7 +191,7 @@ Wavy Cap study requires an active-world personal wild specimen, an actual rare f
 
 ### Source anchors
 
-[Regional fish, shops and food](../../src/quests.js) · [Fishing settlement and profession hooks](../../src/game.js) · [Farm and crop tables](../../src/farm.js) · [Field lives](../../src/farm_field.js) · [Baker, market and dye](../../src/farm_screen.js) · [Regional geography](../../src/geography.js) · [Water](../../src/water_depth.js) · [World site placement](../../src/scene_b.js) · [Mastery](../../src/character_levels.js) · [XP and reward prices](../../src/advancement_rewards.js) · [Orders](../../src/advancement_orders.js) · [Profession economy study](2026-12-07-progression-profession-economy.md)
+[Regional fish, shops and food](../../src/quests.js) · [Fishing settlement and profession hooks](../../src/game.js) · [Farm and crop tables](../../src/farm.js) · [Field lives](../../src/farm_field.js) · [Baker, market and dye](../../src/interface/farm_screen.js) · [Regional geography](../../src/geography.js) · [Water](../../src/world/water_depth.js) · [World site placement](../../src/scene_b.js) · [Mastery](../../src/character_levels.js) · [XP and reward prices](../../src/advancement_rewards.js) · [Orders](../../src/advancement_orders.js) · [Profession economy study](2026-12-07-progression-profession-economy.md)
 
 ### Local implementation checkpoint
 

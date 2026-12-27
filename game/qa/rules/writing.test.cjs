@@ -1,9 +1,10 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const campaign = require('../../src/pilgrimage_campaign');
 const lessons = require('../../src/pilgrimage_campaign_lessons');
-const prologue = require('../../src/prologue');
+const prologue = require(sourcePath('prologue'));
 const copy = require('../../src/pilgrimage_campaign_text');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -160,7 +161,7 @@ test('the first successful lessons lead through both privacy choices and a resum
 });
 
 test('Reid notices the fish you landed and responds once for each catch', () => {
-  const reid=require('../../src/reid_lessons');
+  const reid=require(sourcePath('reid_lessons'));
   const actor={};
   reid.accompany(actor,true);
   let sequence=0;
@@ -193,7 +194,7 @@ test('the first lessons distinguish a missing table from a missing column', () =
 });
 
 test('only marked dialogue can advance by reading across the shared conversation panels',()=>{
-  const dialogue=require('../../src/menu_dialogue');
+  const dialogue=require(sourcePath('menu_dialogue'));
   const pages=dialogue.create({bind:(_,pages)=>pages,services:()=>[]});
   const options=[{t:'I’ve never seen it before in my life.',a:'cargostep',scripted:true}];
   const base={paced:true,read:true,passages:['Have you used it before?'],passage:0,turnId:'visit:1'};
@@ -220,7 +221,7 @@ test('only marked dialogue can advance by reading across the shared conversation
 });
 
 test('a fresh passage accepts the next tap even when the browser continues the click count',()=>{
-  const dialogue=require('../../src/menu_dialogue');
+  const dialogue=require(sourcePath('menu_dialogue'));
   const calls=[],events={};
   const body={ownerDocument:{defaultView:{}},classList:{add(){},remove(){}},
     isConnected:true,scrollHeight:80,clientHeight:80,
@@ -239,7 +240,7 @@ test('a fresh passage accepts the next tap even when the browser continues the c
 });
 
 test('a repeated tap in the reading position cannot select a newly opened decision',()=>{
-  const dialogue=require('../../src/menu_dialogue');
+  const dialogue=require(sourcePath('menu_dialogue'));
   const body={scrollTop:0,clientHeight:110,scrollHeight:180};
   assert.equal(dialogue.scrollPassage(body),true);
   assert.ok(body.scrollTop>0);

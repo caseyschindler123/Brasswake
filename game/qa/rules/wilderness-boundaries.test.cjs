@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
 const fs=require('node:fs');
 const path=require('node:path');
-const water=require('../../src/water_locomotion');
-const pop=require('../../src/wilderness_population');
+const water=require(sourcePath('water_locomotion'));
+const pop=require(sourcePath('wilderness_population'));
 const profiles=require('../../src/wilderness_species');
 const journal=require('../../src/field_journal');
 const field=require('../../src/farm_field');

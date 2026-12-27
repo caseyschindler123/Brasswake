@@ -5,9 +5,16 @@ const path=require('node:path');
 const assert=require('node:assert/strict');
 const {randomUUID}=require('node:crypto');
 const {execFileSync}=require('node:child_process');
-const {hex}=require('./package.cjs');
+const {hex,digest}=require('./package.cjs');
 
 const idPattern=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
+const protectedProject=/play(?:er)?-?study|play-?test|tester/;
+const redirectedGit=()=>Object.keys(process.env).some(k=>/^GIT_(?:DIR|COMMON_DIR|WORK_TREE|INDEX_FILE|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES)$/i.test(k));
+function knownReceipt(name){
+  if(name==='busy'||name==='closure')return true;
+  const [id,kind,...extra]=name.split('.');
+  return !extra.length&&idPattern.test(id)&&['intent','opened','released','verified','retiring','retired'].includes(kind);
+}
 const exists=p=>!!fs.lstatSync(p,{throwIfNoEntry:false});
 const identity=st=>[st.dev,st.ino,st.birthtimeNs].join(':');
 function directory(dir,create=false){
@@ -31,6 +38,25 @@ function read(p){
 }
 function write(p,data){
   fs.writeFileSync(p,JSON.stringify(data)+'\n',{flag:'wx',mode:0o600,flush:true});
+}
+// Append-only private receipts. Checksums detect damage, not a malicious local writer.
+function seal(p,data){
+  write(p,{...data,checksum:digest(JSON.stringify(data))});
+}
+function sealed(p){
+  const {checksum,...data}=JSON.parse(read(p));
+  assert.equal(checksum,digest(JSON.stringify(data)),'Damaged closure receipt');
+  return data;
+}
+function stamp(p){
+  return {identity:file(p),checksum:digest(fs.readFileSync(p))};
+}
+function deliveryProof(proof){
+  const {source,main,delivery,htmlSha256}=proof;
+  assert([source,main,delivery,htmlSha256].every(v=>typeof v==='string')&&
+    hex.test(source)&&hex.test(main)&&/^[1-9]\d+$/.test(delivery)&&
+    /^[a-f0-9]{64}$/.test(htmlSha256),'Incomplete delivery proof');
+  return {source,main,delivery,htmlSha256};
 }
 function localGit(root,args,input){
   // Older Git in test containers lacks the --no-lazy-fetch switch.
@@ -83,7 +109,8 @@ function exactTree(dir,head){
 
 function project(root,key){
   assert(typeof key==='string'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(key),'Expected project key');
-  assert(!Object.keys(process.env).some(k=>/^GIT_(?:DIR|COMMON_DIR|WORK_TREE|INDEX_FILE|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES)$/i.test(k)),'Redirected Git environment');
+  assert(!protectedProject.test(key),'Protected gameplay study');
+  assert(!redirectedGit(),'Redirected Git environment');
   const original=path.resolve(root,git(root,'rev-parse','--git-common-dir'));
   directory(original);
   const common=fs.realpathSync.native(original);
@@ -96,6 +123,7 @@ function project(root,key){
   const state=path.join(common,'brasswake-delivery');
   const ledger=path.join(state,'temporary','project-'+key);
   const lock=path.join(ledger,'busy');
+  const closure=path.join(ledger,'closure');
   const tree=id=>path.join(base,id);
   const record=(id,kind)=>path.join(ledger,id+'.'+kind);
   const branch=id=>'codex/temporary-'+id;
@@ -177,9 +205,14 @@ function project(root,key){
     assert.equal(defaultConfig(id),config,'Worktree configuration changed');
     return config;
   }
-  function open(baseSha){
+  function open(baseSha,remote=baseSha){
     return exclusive(()=>{
-      assert(hex.test(baseSha)&&git(root,'rev-parse','refs/remotes/origin/main')===baseSha,'Refresh origin/main first');
+      assert(!exists(closure),'Project closed. Use a fresh key');
+      assert(hex.test(baseSha)&&hex.test(remote)&&git(root,'rev-parse','refs/remotes/origin/main')===remote,'Refresh origin/main first');
+      if(remote!==baseSha){
+        assert.equal(git(root,'rev-parse','refs/heads/main'),baseSha);
+        git(root,'merge-base','--is-ancestor',remote,baseSha);
+      }
       const id=randomUUID(),dir=tree(id);
       directory(base,true);
       assert(!exists(dir));
@@ -189,60 +222,253 @@ function project(root,key){
       return {project:key,id,path:dir,branch:branch(id),base:baseSha};
     });
   }
-  function handoff(id,sha){
+  function validateReference(tip,reference){
+    const {guide,summary}=reference||{};
+    assert(typeof summary==='string'&&summary.trim().length>=12&&!/[\r\n]/.test(summary)&&
+      !/^(todo|tbd|placeholder|n\/a)\b/i.test(summary.trim()),'Give a specific handoff summary');
+    if(guide==='unchanged')return;
+    assert(typeof guide==='string'&&/^game\/docs\/(?!plans\/|studies\/|RELEASE_HISTORY\.md$)(?:[\w-]+\/)*[\w.-]+\.md$/.test(guide),
+      'Use a current game/docs reference or unchanged with a reason');
+    assert(/^100(?:644|755) blob /.test(git(root,'ls-tree',tip,'--',guide))&&git(root,'show',tip+':'+guide).trim(),
+      'Missing committed reference '+guide);
+  }
+  function checkGuides(id,tip,reference,main){
+    validateReference(tip,reference);
+    const opened=JSON.parse(read(record(id,'opened')));
+    assert(opened.id===id&&opened.project===key&&hex.test(opened.base));
+    const changed=(a,b)=>git(root,'diff','--name-only','--no-renames','-z',a,b,'--','game/docs/').split('\0');
+    const guides=changed(opened.base,tip).filter(f=>/^game\/docs\/(?!plans\/|studies\/|RELEASE_HISTORY\.md$).+\.md$/i.test(f));
+    if(reference.guide==='unchanged')assert(!guides.length,'A changed guide needs a reference');
+    else guides.push(reference.guide);
+    if(main&&guides.length){
+      const later=new Set(changed(tip,main));
+      for(const guide of guides)assert(!later.has(guide),'Integrated reference differs '+guide);
+    }
+  }
+  function handoff(id,sha,reference){
     return exclusive(()=>{
       assert(idPattern.test(id)&&hex.test(sha),'Invalid handoff');
       assert(!exists(record(id,'retiring')),'Already retiring');
+      checkGuides(id,sha,reference);
       const config=inspect(id,sha);
-      write(record(id,'released'),{project:key,id,sha,config});
+      write(record(id,'released'),{project:key,id,sha,config,reference});
       return {id,sha,ownerReleased:true};
     });
   }
   // No deletion on dispatch, failed delivery, a live job or an ambiguous prior attempt.
-  function close(verify){
+  // One explicit owner completion, restricted to a registered, integrated non-game change.
+  function finish(id,sha,reference,verify){
     return exclusive(async()=>{
-      const ids=new Set(fs.readdirSync(ledger).filter(n=>n!=='busy').map(n=>n.split('.')[0]));
-      assert(ids.size,'No registrations for this project');
-      const results=[];
-      const proof=await verify();
-      assert(hex.test(proof.source)&&hex.test(proof.main));
-      assert.equal(git(root,'rev-parse','HEAD'),proof.main,'Closure checkout moved');
-      available();
-      for(const id of ids){
-        try{
-          assert(idPattern.test(id),'Invalid registration');
-          if(exists(record(id,'retired'))){
-            assert(!exists(tree(id)),'Replacement at former path');
-            results.push({id,status:'already retired'});continue;
-          }
-          assert(!exists(record(id,'retiring')),'Interrupted removal, reconcile manually');
-          assert(exists(record(id,'released')),'Owner still active or handoff incomplete');
-          const ticket=JSON.parse(read(record(id,'released')));
-          assert(ticket.id===id&&ticket.project===key&&hex.test(ticket.sha),'Invalid owner handoff');
-          git(root,'merge-base','--is-ancestor',ticket.sha,proof.source);
-          git(root,'merge-base','--is-ancestor',proof.source,proof.main);
-          assert.equal(inspect(id,ticket.sha),ticket.config??null,'Worktree configuration changed since handoff');
-          const evidence={...ticket,...proof,at:new Date().toISOString()};
-          write(record(id,'retiring'),evidence);
-          available();
-          assert.equal(git(root,'rev-parse','HEAD'),proof.main,'Closure checkout moved');
-          assert.deepEqual(location(id),JSON.parse(read(record(id,'opened'))).identity);
-          assert.equal(git(tree(id),'symbolic-ref','HEAD'),'refs/heads/'+branch(id));
-          assert.equal(git(tree(id),'rev-parse','HEAD'),ticket.sha);
-          available();
-          assert.equal(defaultConfig(id),ticket.config??null,'Worktree configuration changed during closure');
-          git(root,'worktree','remove','--',tree(id));
-          assert(!exists(tree(id)),'Checkout remains');
-          assert.equal(git(root,'rev-parse','refs/heads/'+branch(id)),ticket.sha);
-          write(record(id,'retired'),evidence);
-          results.push({id,status:'retired'});
-        }catch(e){
-          results.push({id,status:'held',reason:e.message.split('\n')[0]});
-        }
+      assert(idPattern.test(id)&&hex.test(sha),'Invalid completion');
+      assert(!exists(closure),'Project closed. Review the original delivery');
+      const {main,live}=await verify();
+      assert(hex.test(main)&&hex.test(live));
+      function pinned(){
+        available();
+        assert.equal(git(root,'rev-parse','HEAD'),main,'Control checkout moved');
+        assert.equal(git(root,'rev-parse','refs/heads/main'),main,'Local main moved');
       }
-      return {project:key,...proof,results,outstanding:results.some(x=>x.status==='held')};
+      pinned();
+      const opened=JSON.parse(read(record(id,'opened')));
+      assert(opened.id===id&&opened.project===key&&hex.test(opened.base));
+      git(root,'merge-base','--is-ancestor',sha,main);
+      git(root,'merge-base','--is-ancestor',live,main);
+      const changes=git(root,'diff','--name-only','--no-renames','-z',opened.base,sha).split('\0').filter(Boolean);
+      assert(changes.every(f=>/^(?:game\/(?:qa|docs)\/|\.agents\/skills\/|[\w./-]+\.md$)/.test(f)),
+        'Only documentation and QA tooling qualify without delivery');
+      checkGuides(id,sha,reference,main);
+      const proof={source:sha,main,live};
+      if(exists(record(id,'retired'))){
+        assert.equal(JSON.parse(read(record(id,'retired'))).sha,sha);
+        assert(!exists(tree(id)),'Replacement at former path');
+        return {project:key,...proof,results:[{id,status:'already retired'}],outstanding:false};
+      }
+      assert(!exists(record(id,'retiring'))&&!exists(record(id,'released')),'Prior handoff or removal requires review');
+      const config=inspect(id,sha);
+      pinned();
+      write(record(id,'released'),{project:key,id,sha,config,reference});
+      return complete([id],proof,pinned);
     });
   }
-  return {open,handoff,close};
+  function readClosure(){
+    assert(fs.readdirSync(ledger).every(knownReceipt),'Unknown project state. Review manually');
+    const data=sealed(closure);
+    assert(data.project===key&&Array.isArray(data.ids)&&data.ids.length&&data.ids.every(id=>idPattern.test(id)),
+      'Invalid project closure');
+    return {ids:data.ids,proof:deliveryProof(data.proof)};
+  }
+  function binding(id,proof){
+    const saved=readClosure();
+    assert(saved.ids.includes(id),'ID absent from verified closure');
+    assert.deepEqual(saved.proof,proof,'Different verified delivery');
+    return {project:key,id,proof,closure:stamp(closure),intent:stamp(record(id,'intent')),
+      opened:stamp(record(id,'opened')),released:stamp(record(id,'released'))};
+  }
+  function blocked(ids,error){
+    const reason=error.message.split('\n')[0];
+    return {project:key,results:ids.map(id=>({id,status:'held',reason})),outstanding:true};
+  }
+  function close(verify){
+    return exclusive(async()=>{
+      const entries=fs.readdirSync(ledger).filter(n=>n!=='busy'&&n!=='closure');
+      const ids=[...new Set(entries.map(n=>n.split('.')[0]))].sort();
+      assert(ids.length,'No registrations for this project');
+      const verified=await verify();
+      available();
+      let proof;
+      try{
+        proof=deliveryProof(verified);
+        assert.equal(git(root,'rev-parse','HEAD'),proof.main,'Closure checkout moved');
+        git(root,'merge-base','--is-ancestor',proof.source,proof.main);
+        assert(entries.every(knownReceipt),'Unknown registration');
+        if(!exists(closure)){
+          assert(!entries.some(n=>n.endsWith('.verified')),'Missing original closure');
+          seal(closure,{project:key,ids,proof,at:new Date().toISOString()});
+        }
+        assert.deepEqual(readClosure(),{ids,proof},'Project already closed. Review the original delivery');
+      }catch(e){return blocked(ids,e);}
+      return complete(ids,proof,available,'close');
+    });
+  }
+  // Never consult a newer delivery to authorize removal of an earlier checkout.
+  function retire(id,verify){
+    return exclusive(async()=>{
+      assert(idPattern.test(id),'Invalid registration');
+      const {main}=await verify();
+      assert(hex.test(main));
+      function pinned(){
+        available();
+        assert.equal(git(root,'rev-parse','HEAD'),main,'Control checkout moved');
+        assert.equal(git(root,'status','--porcelain','-uno'),'','Tracked control changes');
+      }
+      pinned();
+      let proof;
+      try{
+        assert(exists(record(id,'verified')),'No verified handoff at closure. Review manually');
+        proof=readClosure().proof;
+        git(root,'merge-base','--is-ancestor',proof.main,main);
+      }catch(e){return blocked([id],e);}
+      return complete([id],proof,pinned,'retire',main);
+    });
+  }
+  function complete(ids,proof,pinned,action='finish',current=proof.main){
+    const results=[];
+    assert(hex.test(proof.source)&&hex.test(proof.main));
+    assert.equal(git(root,'rev-parse','HEAD'),current,'Closure checkout moved');
+    available();
+    for(const id of ids){
+      try{
+        assert(idPattern.test(id),'Invalid registration');
+        const verified=record(id,'verified');
+        function checkBinding(){
+          if(action!=='finish')assert.deepEqual(sealed(verified),binding(id,proof),'Changed closure or owner receipts');
+        }
+        if(exists(record(id,'retired'))){
+          if(action==='retire')checkBinding();
+          assert(!exists(tree(id)),'Replacement at former path');
+          results.push({id,status:'already retired'});continue;
+        }
+        assert(!exists(record(id,'retiring')),'Interrupted removal, reconcile manually');
+        assert(exists(record(id,'released')),'Owner still active or handoff incomplete');
+        if(action==='retire')checkBinding();
+        const expected=action==='close'?binding(id,proof):null;
+        const ticket=JSON.parse(read(record(id,'released')));
+        assert(ticket.id===id&&ticket.project===key&&hex.test(ticket.sha),'Invalid owner handoff');
+        git(root,'merge-base','--is-ancestor',ticket.sha,proof.source);
+        git(root,'merge-base','--is-ancestor',proof.source,proof.main);
+        assert(ticket.reference,'Legacy handoff needs reference review');
+        checkGuides(id,ticket.sha,ticket.reference,proof.main);
+        if(current!==proof.main)checkGuides(id,ticket.sha,ticket.reference,current);
+        if(action==='close'&&!exists(verified)){
+          available();
+          assert.equal(git(root,'rev-parse','HEAD'),current,'Closure checkout moved');
+          seal(verified,expected);
+        }
+        checkBinding();
+        assert.equal(inspect(id,ticket.sha),ticket.config??null,'Worktree configuration changed since handoff');
+        checkBinding();
+        const evidence={...ticket,...proof,retiredAtMain:current,at:new Date().toISOString()};
+        write(record(id,'retiring'),evidence);
+        available();
+        assert.equal(git(root,'rev-parse','HEAD'),current,'Closure checkout moved');
+        assert.deepEqual(location(id),JSON.parse(read(record(id,'opened'))).identity);
+        assert.equal(git(tree(id),'symbolic-ref','HEAD'),'refs/heads/'+branch(id));
+        assert.equal(git(tree(id),'rev-parse','HEAD'),ticket.sha);
+        available();
+        assert.equal(defaultConfig(id),ticket.config??null,'Worktree configuration changed during closure');
+        pinned();
+        checkBinding();
+        git(root,'worktree','remove','--',tree(id));
+        assert(!exists(tree(id)),'Checkout remains');
+        assert.equal(git(root,'rev-parse','refs/heads/'+branch(id)),ticket.sha);
+        write(record(id,'retired'),evidence);
+        results.push({id,status:'retired'});
+      }catch(e){
+        results.push({id,status:'held',reason:e.message.split('\n')[0]});
+      }
+    }
+    return {project:key,...proof,results,outstanding:results.some(x=>x.status==='held')};
+  }
+  return {open,handoff,close,finish,retire};
 }
-module.exports={project};
+// A stale assignment is a prompt to check with its owner, never a release ticket.
+// Read registration receipts only. Do not open somebody else's working files.
+function registrationReport(root,now=Date.now()){
+  const registrations=[],reviewDue=[];
+  const result={registrationState:'available',registrations,reviewDue};
+  let base,names;
+  try{
+    assert(!redirectedGit());
+    directory(root);
+    const marker=fs.lstatSync(path.join(root,'.git'));
+    assert(marker.isDirectory()||marker.isFile());
+    const common=path.resolve(root,git(root,'rev-parse','--git-common-dir'));
+    directory(common);
+    const state=path.join(common,'brasswake-delivery');
+    if(!exists(state))return result;
+    directory(state);
+    base=path.join(state,'temporary');
+    if(!exists(base))return result;
+    directory(base);
+    names=fs.readdirSync(base);
+  }catch{return {...result,registrationState:'unavailable'};}
+  for(const name of names){
+    if(!/^project-[a-z0-9][a-z0-9-]{0,63}$/.test(name)||protectedProject.test(name))continue;
+    const dir=path.join(base,name),project=name.slice(8);
+    try{
+      directory(dir);
+      if(exists(path.join(dir,'busy'))){
+        registrations.push({project,status:'busy',action:'Check owner or interrupted operation'});
+        continue;
+      }
+      const entries=fs.readdirSync(dir),closed=entries.includes('closure');
+      assert(entries.every(knownReceipt));
+      const ids=new Set(entries.filter(n=>n!=='closure').map(n=>n.split('.')[0]));
+      for(const id of ids){
+        assert(idPattern.test(id));
+        const has=kind=>entries.includes(id+'.'+kind);
+        if(has('retired'))continue;
+        const times=['intent','opened','released','verified','retiring'].filter(has).map(kind=>{
+          const receipt=path.join(dir,id+'.'+kind);
+          file(receipt);
+          const s=fs.lstatSync(receipt);
+          return Math.max(s.birthtimeMs,s.mtimeMs);
+        });
+        const review=Math.max(...times)+72*3600000;
+        const reviewAt=new Date(review).toISOString();
+        if(now>=review)reviewDue.push({project,id});
+        const [status,action]=
+          has('retiring')?['interrupted','Reconcile removal manually']:
+          !has('opened')||!has('intent')?['incomplete','Investigate registration with owner']:
+          !has('released')?['owner-active','Check with owner before handoff']:
+          has('verified')&&closed?['verified','Review hold before retiring this ID']:
+          closed||has('verified')?['review','Missing closure or ID proof. Review original delivery']:
+          ['released','Confirm original integration and closure'];
+        registrations.push({project,id,status,action,reviewAt});
+      }
+    }catch{registrations.push({project,status:'review',action:'Inspect unsafe or incomplete receipts manually'});}
+  }
+  return result;
+}
+const reviewDue=(root,now)=>registrationReport(root,now).reviewDue;
+module.exports={project,reviewDue,registrationReport};

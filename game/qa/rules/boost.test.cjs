@@ -1,16 +1,17 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const LiveCombat=require('../../src/live_combat');
+const LiveCombat=require(sourcePath('live_combat'));
 const Techniques=require('../../src/techniques');
 const Mastery=require('../../src/sql_mastery');
 const Feedback=require('../../src/query_feedback');
 
 // Bind the same two globals as the shipped controller in a disposable context.
 const Controller=vm.runInNewContext(
-  fs.readFileSync(require.resolve('../../src/combat_controller'),'utf8')+'\nCombatController',
+  fs.readFileSync(sourcePath('combat_controller'),'utf8')+'\nCombatController',
   {LiveCombat,Techniques,structuredClone}
 );
 
@@ -257,7 +258,7 @@ for(const weapon of ['swords','magery']){
 test('a registered ripe plot offers Boost only while eligible and toggles without spending the crop',()=>{
   const Farm=require('../../src/farm'), FarmField=require('../../src/farm_field');
   const FieldJournal=require('../../src/field_journal');
-  const screen=vm.runInNewContext(fs.readFileSync(require.resolve('../../src/farm_screen'),'utf8')+'\nFarmScreen',
+  const screen=vm.runInNewContext(fs.readFileSync(sourcePath('farm_screen'),'utf8')+'\nFarmScreen',
     {Farm,FarmField,FieldJournal});
   const actor={uid:'owner',sk:{harvesting:30}}, entity={kind:'farmplot',hid:'home',cell:'0,0'};
   const crop={id:'oats',elapsed:Farm.crops.oats.time*Farm.minute,life:1};

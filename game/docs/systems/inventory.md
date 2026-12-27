@@ -1,0 +1,89 @@
+# Inventory and recovery
+
+[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+
+A character can keep more gear than they can move with. Dropping a stack, storing it and recovering it after a fall each have a different owner and clock. Check [equipment](equipment.md) for item bonuses and [housing](housing.md) for household property.
+
+**Code**  [carry_load.js](../../src/carry_load.js) · [item_mass.js](../../src/item_mass.js) · [profession_inventory.js](../../src/profession_inventory.js) · [menu_activity_loot.js](../../src/menu_activity_loot.js) · [menu_bag.js](../../src/interface/menu_bag.js) · [menu_bank.js](../../src/interface/menu_bank.js)
+
+**Checks**  [carry_load.test.cjs](../../qa/rules/carry_load.test.cjs) · [playfeedback.test.cjs](../../qa/rules/playfeedback.test.cjs) · [carry.cjs](../../qa/journey/carry.cjs) · [corpse-bag.cjs](../../qa/journey/corpse-bag.cjs)
+
+[Bag and kits](#bag-and-kits) · [Weight and drops](#item-weight) · [Bank](#bank) · [Satchels](#loot-and-retrieval) · [Death](#6-death) · [Transfers](#ownership-and-interrupted-actions)
+
+## Bag and kits
+
+- In Bag, keep the paper doll and equipment available while browsing. Spare gear and items share one scrolling grid. A compact Profession kits row sits above the portrait. Show the carried weight and any slowdown. When space allows, show the Worn Gear heading. Label both occupied and empty slots, including Head and Weapon. Show names on inspection and provide accessible names for icons. Equipment supports drag and drop, tap and keyboard input.
+- Stack quantities and profession compartments follow their own limits. A kit shows its tier, compartment counts and empty slots. Bait stays separate from lure slots.
+
+**Profession slots.** In the Bag, look above the character portrait. Tap the compact icons for the Tackle Box, Field Satchel, Tamer’s Kit, Alchemist’s Case or Artisan’s Toolbox. Choose tools, tackle and supplies there. Equipping a pole marks the selected rod and announces the change. Opening the household farm provides a starter Field Satchel and hoe to a farmer who needs one. Buy and sell in person. The same harvested ingredient can appear in several recipes and kits and is spent once. Each container has two upgrades. See the [capacity and price tables](../plans/2026-12-14-profession-containers.md#starting-values-for-playtesting).
+
+- **Supplies:** Bag lists each food/draught name, quantity and healing effect. Tapping opens an Eat/Drink action and explains full health or unavailable use. Dark bread heals up to 12 HP; Healing Draught up to 30. Only missing health is restored and one item is consumed. Food guidance accepts full health without requiring damage.
+
+### Item weight
+
+Physical goods have a unit weight. Equipment weight comes from the original shape and material. Workmanship, rarity and magic effects leave that weight as it was. A measured fish keeps its landing weight. Older named fish without a measured weight use the species’ reference weight for cargo, marked as an estimate. Old fish provisions use their own unit weight. Gold coins have a unit weight when handled as physical cargo. Purse and bank balances, skills and other character counters stay outside cargo weight.
+
+Weight-limited storage accepts a load at exactly its limit. An unrecognized item keeps its original ownership and uses. Its weight is unknown, so it cannot enter weight-limited storage. An unknown item keeps its place in the Bag and adds no weight until its weight is known. Gear details, owned stacks, trades, loot and storage rows show the weight of the item or stack on offer. Settings → Weight units changes all item, catch, personal best and cargo labels together. The default is pounds and ounces. Grams and kilograms are available as a device preference. A practice activity starts with the device choice and keeps any override inside that activity.
+
+**Carrying and dropping items.** You can carry 80 lb at full speed. Each extra pound slows walking and running by two percentage points. At 100 lb you move at 60% speed. At 120 lb you stop. The Bag still opens so you can lighten the load. Extra gear no longer triggers an automatic sale.
+
+Worn and spare equipment, tools, food, carried fish, supplies, materials and furniture add weight. A stack selected in two profession kits counts once. Purse gold, knowledge, quest documents, bank deposits, household storage and cargo aboard a boat stay out of this total. A dockside consignment stays at the dock. Kit limits still apply.
+
+The Worn Gear heading disappears on short screens to leave room for every slot. Tap the weight meter to find the heaviest stacks or pick up nearby drops.
+
+Choose **Drop** and an amount to leave something at your feet. Remove worn gear first. Confirm rare, epic, legendary, unique, insured or blessed equipment before dropping it. Essential quest items stay with you. Dropping the last of a selected supply clears the kit selection. Tap a pile to take items back. Later drops at the same spot keep separate timers. Dropping something inside your house starts the same timer as dropping it outside. Use a chest for lasting storage.
+
+| Dropped goods | Time before disappearance |
+|---|---|
+| Meat, fish and other food | 5 minutes |
+| Herbs, seeds and harvested ingredients | 10 minutes |
+| Materials, hides, potions, other supplies and furniture | 15 minutes |
+| Ordinary equipment and tools | 30 minutes |
+| Rare, epic, legendary and unique equipment | 60 minutes |
+
+These are real minutes. Closing the game leaves the clock running. Items keep their full usefulness until they disappear. Personal remains use the [death timer](#6-death).
+
+If an older character first loads above 80 lb, they can send goods to the bank from the Bag until they reach 80 lb or less. This one-time option keeps existing belongings safe. Return to a bank to collect them.
+
+## Bank
+
+- At the banker, open **Bank** to select stored items and **Withdraw**, or **Bag** to select carried items and **Deposit**. Each tab shows one slot grid with a single transfer action. Select several items at once and choose quantities for stacks. Gold has a numbered coin stack in both views and in the ordinary Bag. It uses no item slot.
+- All portable goods can be stored, including food, materials, catches, gear, supplies, loose pages, maps and packed profession kits. Unequip or unassign active items first. Stored items stay unavailable until withdrawn. The Bank has 60 non-gold slots per character. Packed kits reserve space for their contents. The portable Grand Atlas stays shared within its world. Learned progress stays with its owner.
+
+## Loot and retrieval
+
+- **Loot and Bag selection.** The [worn satchel](../plans/2026-12-22-creature-loot-satchel.md) opens on a kill. Tap any lootable body to reopen it, including an adventurer or your own character. Tap an item to inspect it and preview your load. Tap it again to take the stack. To take less, use − or + to set the amount first. The count wraps between one and the full stack. Any remainder stays on the body until its original expiry. Use **Next pile** when more than sixteen stacks remain across several piles. A new character begins with the selected starting weapon. Later pickups, purchases and rewards never equip themselves. Extra gear adds weight. It stays yours until you choose to part with it or lose it on death. Movement and combat continue. Moving more than one tile from where the satchel opened closes it. A blocked step or small adjustment leaves it open. Unclaimed items remain until expiry. The last pickup sparkles quietly. Ordinary treasure and purchases retain their own sound. Guide speech waits until the bag closes. The regular Bag highlights the item you just inspected when you return from details.
+
+## 6. Death
+
+**Creature defeat.** A defeated creature leaves its usual body and loot. Certain living creatures also leave a momentary dark red mark. [Presentation details](../plans/2026-12-23-storyline-skills-and-defeat.md)
+
+**Profession recovery.** After first-day protection ends, carried supplies, loose pages, catches and selected tools can drop on the body. The container, tier, owned books, bound pages, knowledge and records survive. Recover what fits and return for remaining goods before the body expires. Household storage, stabled animals and cargo aboard a boat remain separate.
+
+- **Guided first day.** The modern guide protects against fall losses until Tamsin’s farewell or the guide is skipped. Preserved historical guides retain their bank checkpoint. Speak to the banker, choose Open the bank, then use Deposit all to advance that older route. Ordinary death and recovery rules apply after the protected guide stages.
+- **What drops:** your gold and bag stay on your body, along with **any worn item that is not blessed or insured**. Uniques are always blessed.
+  - You wake at the town healer and ordinarily have 10 real minutes to get back. The [legacy body gift](economy.md) extends this to 30 minutes when present. Dying again before that replaces the old body.
+  - Tap your body to open its satchel. Pick up each stack separately. Recovered gear stays in the Bag until you equip it. Recovered gold keeps its original amount.
+- **Bless deed** (`BLESS_C` 1500 at any banker): blesses one item for good. Rare drops:
+  - elite: 1.5%
+  - vault chest: 6%
+- **Insurance:** each insured item costs 20% of its shop price per fall, taken from the bank. If the bank can't pay, that item drops.
+- Bless and insure from the item sheet, or from the banker's "Protect your gear" section.
+
+## Ownership and interrupted actions
+
+**Carried weight and timed piles.** `CarryLoad` reads each physical row from `ProfessionInventory.listCarried` once, plus crafted furniture and older unboxed tackle. Weight comes from `ItemMass` in integer milligrams. The bag, equipment slots and profession selections are views of the same items. Current-format slots retain v10 and gain optional character fields `carryVersion` and `carryStore`. Mark new characters at version 1. After profession normalization, the first upgrade offers bank relief to existing characters over 80 lb. Keep relief deposits separate from timed pickups and end that option once the character reaches the normal limit.
+
+The pile store binds owner and world, keeps a monotonic serial for pile and stack IDs, and gives each timed payload an absolute deadline. Stack splits preserve the original deadline and invalidate the previous selection. Recheck proximity, active world, character, amount and expiry before transfer. The save transaction owns both sides. Reject an expired or repeated claim, retain items on refusal, and prune expired entries and empty piles. Keep the existing death and cargo records separate.
+
+**Profession inventory.** The [profession project](../plans/2026-12-14-profession-containers.md) keeps v10. Each character owns kit tiers, tool and supply stores, selected references and a revision in `professionInventory`. Resolve references against the current character, world and authoritative stack. Quote and apply inside the owning save transaction. Invalidate stale selections, preserve capacity during upgrades and recover only quantities actually accepted. Shared farm goods, materials, food, field pages, catches and boat cargo retain their existing owners. A pending landing has one claim and one journal event through release, exchange or death.
+
+- **Death transaction:** a fatal fight drops belongings and records `S.deathPending` plus the healer surface position before saving the defeat screen. Reload resolves that pending wake before restoring any dungeon. Normal waking clears it without charging or dropping equipment twice. Surface returns materialize only the current slot's saved remains. Movement autosaves are throttled/debounced, page hide/visibility flushes the latest state, and export snapshots discoveries before serializing the account.
+
+**[Creature loot satchel](../plans/2026-12-22-creature-loot-satchel.md).** See the [verified release](../RELEASE_HISTORY.md#creature-loot-and-sql-feedback). `menu_activity_loot.js` keeps a temporary layout per creature corpse. Its random sequence runs independently of reward rolls. The registered loot page routes both taps through the same validated action. `game.js` checks actor, world, current body, expiry and contents again before using the existing transfer logic. Only a live creature satchel permits movement and combat through the menu. `scene_b.js` shares one pending animation frame between the scene loop and a resume triggered inside combat. SQL Boost still pauses the scene. Optional combat SQL review retains its own answer for inspection and returns to the underlying page. Layouts, highlights and prompts stay out of saves.
+
+**Closing a satchel during movement.** A live satchel can close as the player moves. Queue that dismissal after the active frame. Resuming a running scene inside its own draw must leave the frame and its building cache intact. Retain the nested cache assertion. The movement check exercises this interaction independently of the earlier intermittent report after travel.
+
+## Decision log
+
+- 2026-12-27. Separate timed piles, personal remains and bank limits. Keep the original stack deadline when taking part of a pile. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

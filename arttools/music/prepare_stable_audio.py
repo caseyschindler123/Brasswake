@@ -189,7 +189,7 @@ def prepare(args):
                 raise ValueError('Refusing to replace an existing historical music entry')
             archive.write_text(previous)
         (HERE/'soundtrack.json').write_text(json.dumps(catalog,indent=2)+'\n')
-        script=ROOT/'game/src/audio.js'
+        script=ROOT/'game/src/audio/audio.js'
         meta={ident:{k:v[k] for k in ('a','b','v','loop')} for ident,v in catalog['tracks'].items()}
         text=re.sub(r'  const MUSIC = \{.*?\n  \};','  const MUSIC = '+json.dumps(meta,indent=2).replace('\n','\n  ')+';',script.read_text(encoding='utf-8'),count=1,flags=re.S)
         script.write_text(text,encoding='utf-8')
@@ -273,7 +273,7 @@ def prepare_effects(args,fx_root,fx_session,catalog,work):
     assert len(catalog['tracks'])==28 and len(effects['effects'])==64
     (HERE/'effects.json').write_text(json.dumps(effects,indent=2)+'\n')
     # Only explicit audio regions are synchronized; art coordinates are untouched.
-    script = ROOT/'game/src/audio.js'
+    script = ROOT/'game/src/audio/audio.js'
     text = script.read_text(encoding='utf-8')
     meta = {ident:{k:v[k] for k in ('a','b','v','loop')} for ident,v in catalog['tracks'].items()}
     text = re.sub(r'  const MUSIC = \{.*?\n  \};', '  const MUSIC = '+json.dumps(meta,indent=2).replace('\n','\n  ')+';',text,count=1,flags=re.S)

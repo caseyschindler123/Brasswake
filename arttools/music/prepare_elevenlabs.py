@@ -89,7 +89,7 @@ def render(catalog, sources, ffmpeg, rebuild=True, foley=None):
                      samplePeakDBFS=round(20*math.log10(np.max(abs(level))), 3),
                      rmsDBFS=round(20*math.log10(np.sqrt(np.mean(level*level))), 3))
         index[entry['path'][5:]].update(size=len(data), sha256=sha)
-    script = ROOT/'game/src/audio.js'
+    script = ROOT/'game/src/audio/audio.js'
     text = script.read_text(encoding='utf-8')
     region, = re.findall(r'  const SAMPLES = (\{.*?\});', text, flags=re.S)
     timing = {key: row['duration'] for key, row in entries.items()}

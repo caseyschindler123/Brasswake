@@ -101,7 +101,7 @@ Check a first useful upgrade in 30–60 minutes, a deliberately saved-for horse 
 
 ## Combat and the Magery skill premium
 
-Use [live recovery rules](../../src/live_combat.js) as the starting point. Moving recovery currently progresses at full speed for magic, 35% for bows and zero for melee. In 76 historical standing challenge rows, 12 mage rows exceeded 25% deaths compared with one archer row and none for swords or fencing. A separate dragon comparison went from 809 mage deaths in 1,300 stationary attempts to zero under precise sidesteps. These controlled fights measure movement sensitivity. They do not predict gold on a populated map.
+Use [live recovery rules](../../src/combat/live_combat.js) as the starting point. Moving recovery currently progresses at full speed for magic, 35% for bows and zero for melee. In 76 historical standing challenge rows, 12 mage rows exceeded 25% deaths compared with one archer row and none for swords or fencing. A separate dragon comparison went from 809 mage deaths in 1,300 stationary attempts to zero under precise sidesteps. These controlled fights measure movement sensitivity. They do not predict gold on a populated map.
 
 | Player behavior | Required outcome |
 |---|---|

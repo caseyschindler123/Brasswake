@@ -1,19 +1,20 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Levels = require('../../src/character_levels');
 const Battle = require('../../src/battle_rules');
-const Combat = require('../../src/live_combat');
+const Combat = require(sourcePath('live_combat'));
 const Dungeon = require('../../src/dungeon_progress');
-const Story = require('../../src/ilva_story');
-const Transitions = require('../../src/world_transitions');
+const Story = require(sourcePath('ilva_story'));
+const Transitions = require(sourcePath('world_transitions'));
 const Farm = require('../../src/farm');
 const Markets = require('../../src/regional_markets');
 const Calendar = require('../../src/world_calendar');
 const Cast = require('../../src/fishing_cast');
 const Find = require('../../src/fishing_rewards');
-const Navigation = require('../../src/navigation');
-const Movement = require('../../src/movement');
+const Navigation = require(sourcePath('navigation'));
+const Movement = require(sourcePath('movement'));
 
 test('starting characters, level thresholds, capped XP and story rewards', () => {
   for (const preset of ['warrior', 'thief', 'mage', 'crafter']) {
@@ -242,7 +243,7 @@ test('a glancing step releases an overlapped foot but cannot tunnel through a ja
 });
 
 test('talking and selecting creatures across open ground never extend combat or fixture contact',()=>{
-  const R=require('../../src/interaction_rules');
+  const R=require(sourcePath('interaction_rules'));
   const map={w:8,h:8,solid:new Uint8Array(64),occ:new Map()};
   const hero={fx:2,fy:3};
   for(const kind of ['mon','folk','odalys','tavern','adventurer']){
@@ -296,7 +297,7 @@ test('practice rotates offers even without submissions and respects the selected
 });
 
 test('The mastery grid reports only qualifying results and retains help and Circle routes', () => {
-  const ledger = require('../../src/menu_ledger');
+  const ledger = require(sourcePath('menu_ledger'));
   const mastery = require('../../src/sql_mastery');
   const world = {sqlMastery:{circles:[,{attempts:25,recent:Array(20).fill(1),masteredAt:null,samples:[]}]}};
   const row = () => ({...mastery.summary(world,1), topic:'Sort and shape', concepts:[]});
@@ -315,7 +316,7 @@ test('The mastery grid reports only qualifying results and retains help and Circ
 });
 
 test('Road book seal keeps the first owner’s page and earned notes reachable', () => {
-  const journal = require('../../src/menu_journal');
+  const journal = require(sourcePath('menu_journal'));
   const entries=[{id:'field-front',label:'Unusual Findings',note:'Owner',details:'Keeper'}];
   const surface=journal.create({available:()=>true,readJournal:()=>entries,route:r=>r});
   const page={pageId:'journal',section:'story'};
@@ -329,7 +330,7 @@ test('Road book seal keeps the first owner’s page and earned notes reachable',
 });
 
 test('The Training Hall exterior, both pupils door leaves and east exit respect continuous foot depth', () => {
-  const floor=require('../../src/measured_floor');
+  const floor=require(sourcePath('measured_floor'));
   const hall=require('../../src/tallyport_plan').buildings.find(b=>b.id===3);
   const points=floor.outline(hall,hall.levels.find(level=>level.name==='Ground'));
   const edges=points.map((a,i)=>({a,b:points[(i+1)%points.length]}));

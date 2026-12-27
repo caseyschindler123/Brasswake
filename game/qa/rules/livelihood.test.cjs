@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Fish = require('../../src/fishing_supply');
@@ -6,7 +7,7 @@ const Boats = require('../../src/personal_boats');
 const Cargo = require('../../src/boat_cargo');
 const Farm = require('../../src/farm');
 const Seasons = require('../../src/farm_seasons');
-const Careers = require('../../src/career_contracts');
+const Careers = require(sourcePath('career_contracts'));
 const Orders = require('../../src/advancement_orders');
 const Rewards = require('../../src/advancement_rewards');
 const Levels = require('../../src/character_levels');
