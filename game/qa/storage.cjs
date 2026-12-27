@@ -9,7 +9,8 @@ const MiB = 1024 ** 2;
 const limits = {slots:3, scratch:1536*MiB, free:2048*MiB, retained:48*MiB, runs:12, hours:72, summaryDays:30};
 // Older checkouts recursively remove complete runs, including held evidence.
 // Use both a separate namespace and a distinct ownership marker. Never adopt v1.
-const cache = path.join(os.tmpdir(),'brasswake-qa-v2');
+const workspace=require('./managed.cjs').current();
+const cache = path.join(workspace?.dir||os.tmpdir(),'brasswake-qa-v2');
 const marker = '.owned-by-brasswake-qa-v2';
 const id = /^run-([1-9]\d{0,9})-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const released=new Set();
@@ -209,7 +210,9 @@ function lease(base=cache,quota=limits) {
       checkOutputs();
       assert(disposableScratch(scratch),'Protected or linked scratch');
       keep=keep||heldReport(report)||[...images.keys()].some(protectedName);
-      const output=JSON.stringify({...report,retainedImages:keep?[...images.keys()].sort():[]});
+      const reclaimed=workspace&&base===cache?{scratchBytes:bytes(scratch),screenshots:keep?0:images.size,
+        imageBytes:keep?0:written}:undefined;
+      const output=JSON.stringify({...report,reclaimed,retainedImages:keep?[...images.keys()].sort():[]});
       assert(Buffer.byteLength(output)<=MiB,'Evidence summary over 1 MiB');
       fs.rmSync(scratch,{recursive:true,force:true,maxRetries:4,retryDelay:250});
       if(!keep)for(const file of images.keys())fs.unlinkSync(path.join(dir,file));
@@ -317,7 +320,8 @@ function scanPreviews(base,quota,now,apply,candidates){
   }
   return {previews,heldPreviews:found-previews};
 }
-module.exports={limits,cache,bytes,collect,report,lease,preview,releasePreview};
+module.exports={limits,cache,bytes,collect,report,lease,preview,releasePreview,
+  marker,id,previewId,active,owned,finished,disposableScratch,protectedName,previewFiles};
 if(require.main===module){
   const [cmd,arg,...extra]=process.argv.slice(2);
   assert(!extra.length);

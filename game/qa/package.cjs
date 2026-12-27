@@ -11,7 +11,7 @@ const digest=data=>createHash('sha256').update(data).digest('hex');
 const commit=()=>process.env.BW_SOURCE || execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8',cwd:__dirname}).trim();
 const read=(file,base=dist)=>fs.readFileSync(path.join(base,file));
 
-function verify(expected=commit(),base=dist){
+function verify(expected=commit(),base=dist,log=console.log){
   assert(hex.test(expected));
   const receipt=JSON.parse(read('release.json',base));
   assert.equal(receipt.commit,expected,'Wrong package revision');
@@ -40,12 +40,12 @@ function verify(expected=commit(),base=dist){
   assert.equal(hashes[bundle[0]],bundle[1]);
   assert.deepEqual([...required],[]);
   for(const name of ['release.json','offline-manifest.json','service-worker.js'])hashes[name]=digest(read(name,base));
-  assert.equal(hashes['service-worker.js'],digest(read('../src/service-worker.js')));
+  assert.equal(hashes['service-worker.js'],digest(fs.readFileSync(path.resolve(__dirname,'../src/service-worker.js'))));
   const files=fs.readdirSync(base,{recursive:true,withFileTypes:true});
   assert(!files.some(f=>f.isSymbolicLink()),'Symlink in deployment');
   assert.deepEqual(files.filter(f=>f.isFile()).map(f=>path.relative(base,path.join(f.parentPath,f.name)).replaceAll('\\','/')).sort(),Object.keys(hashes).sort());
   const result={...receipt,packageSha256:digest(JSON.stringify(hashes)),bytes,files:Object.keys(hashes).length};
-  console.log('Package',result);
+  log('Package',result);
   return result;
 }
 async function download(file){
@@ -75,7 +75,7 @@ function build(){
   const source=commit();
   assert(hex.test(source));
   assert(!process.env.BW_DIST && !process.env.BW_INLINE && !process.env.BW_ART_JS && !process.env.BW_WORLD_ART_JS,'Build overrides prohibited');
-  execFileSync(process.execPath,['build.js'],{cwd:path.dirname(dist),env:{...process.env,GITHUB_SHA:source},stdio:'inherit'});
+  execFileSync(process.execPath,['build.js'],{cwd:path.resolve(__dirname,'..'),env:{...process.env,GITHUB_SHA:source,BW_DIST:dist},stdio:'inherit'});
   return verify(source);
 }
 module.exports={commit,hex,build,verify,hosted,live,digest,download};

@@ -9,7 +9,7 @@ An explicit implementation request delegates delivery of that scope through host
 ## Work ownership
 
 1. Check status, live identity and any existing owner. Create a private [project record](../../.agents/skills/brasswake-coordinator/references/project-record.md) in the common Git directory with the request, boundaries, latest authority, evidence, owner, dependencies and next action. Use a short unique project ID. Use lowercase letters, digits and hyphens for IDs and owners.
-2. Register the assignment below. Run [open](05_CODING_WORKFLOW.md#automatic-worktree-retirement) once per temporary checkout. Keep every ID. Never borrow an active copy. Read architecture and the affected guide, then run the [scope checks](05_CODING_WORKFLOW.md#scope-based-criteria).
+2. Register the assignment below. Run [open](05_CODING_WORKFLOW.md#automatic-worktree-retirement) once per temporary checkout. Keep every ID and its assigned output folder. Give each builder the [managed output rules](NIGHTLY.md#project-cleanup). Never borrow an active copy. Read architecture and the affected guide, then run the [scope checks](05_CODING_WORKFLOW.md#scope-based-criteria).
 3. One owner resolves any shared state, handler, guide or ordering dependency. Separate functions with independent effects can proceed in parallel. Keep new code with the owning system. Use `game/src/bundle.json` for explicit script and CSS order. Keep current entry points, generated data and tightly coupled inputs stable until their dependencies can move together. Verify module registration, output order, the actual test inventory and representative interactions.
 4. Commit intended work and the lasting rules. Record the exact tip, checks, limits and private evidence. Keep the workspace available to the integration owner. Send readiness only for a completed deliverable. The agent that receives the assignment **continues in the same turn** through [release and closure](RELEASE.md). A waiting agent records its dependency and leaves the workspace to the elected owner.
 
@@ -37,5 +37,7 @@ node game/qa/studio.cjs work <owner>
 Lead with the observable outcome. State the controlling rules, exceptions and recovery steps. Link the dependencies, source and tests. Keep one dated decision explaining each lasting change. Use short headings, direct sentences and concrete examples. Treat plans as intent and release history as verification. Update one owner and link to it. Preserve old anchors. Keep private evidence and volatile counts out of prose. New owners must also pass the guide checks in [docs.cjs](../qa/docs.cjs).
 
 ## Decision log
+
+- 2026-12-27. Register each owner's temporary outputs at creation. The next checkout resumes due cleanup without crossing into active projects.
 
 - 2026-12-27. Let the first ready owner coordinate publication, keep routine reviews delegated, and assign one writer for each shared decision.

@@ -180,7 +180,7 @@ function finish(s,who,batch,result){
     assert(proof&&proof.project===id&&proof.results?.length&&
       (control?proof.source===it.tip:proof.source===b.source&&proof.delivery===b.delivery),'Missing verified closure '+id);
     Object.assign(it,{stage:'closed',source:proof.source,main:proof.main,delivery:proof.delivery,
-      cleanup:proof.results,closed:now(),batch:b.id});
+      cleanup:proof.results,receipt:proof.cleanup,closed:now(),batch:b.id});
   }
   s.batch=null;
   return {worker:wake(s),next:eligible(s).map(i=>i.id)};

@@ -12,7 +12,28 @@ Give releases priority. Cancel a competing nightly job if necessary. Never cance
 
 ## Storage
 
-The v2 runner uses a private `brasswake-qa-v2` directory under the OS temporary folder. From `game/`, use `node qa/storage.cjs report` to forecast cleanup without creating a cache or changing any files. The JSON lists eligible names and logical bytes under `candidates`. Projected `count` and `size` cover retained ordinary completed runs only. `busy` and `held` count active workers and protected runs. `previews` counts eligible previews and `heldPreviews` counts all other recognized previews. These figures exclude unknown folders and do not measure free space. `reviewDue` uses [registration receipts](05_CODING_WORKFLOW.md#automatic-worktree-retirement) for owner follow-up only.
+### Project cleanup
+
+Each new registered checkout owns a separate output folder under `work/bw-qa/<id>`. Its receipts bind the project and the exact folder to that checkout. The release command prints the path as `output`. Route every builder and custom check through its own registration. Never put personal work, approvals, saves, artwork sources or gameplay studies there. Keep project decisions and durable evidence outside disposable storage. Do not create extra test directories under the private Git project record.
+
+| Output | How to create it | When it leaves |
+|---|---|---|
+| Local game package | Run `node -e "require('./qa/package.cjs').build()"` from game. Standard QA builds use managed dist. A direct npm build uses game/dist. Handoff can move that package only when it verifies against the checkout tip. | After verified retirement and a complete package check |
+| Profiles, temporary copies, downloads | Run custom Node checks from game with `node qa/temporary.cjs <script>`. Use `process.env.BW_SCRATCH` for disposable files. The wrapper also sets temporary directory variables. | On worker exit. Eligible abandoned scratch is reclaimed on the next check or closure. |
+| One-off Node, Python and PowerShell scripts | Save plain files directly in `scripts` under the assigned output. | After verified retirement |
+| Reviewed disposable captures | Use `shots` for PNG, JPEG (.jpg) or WebP. The browser runner uses its own managed cache. | After verified retirement. Ordinary passing browser screenshots already expire at test completion. |
+| Unflagged diagnostic images and detailed logs | Put images directly in `failures` and .log or .txt files in `logs`. The browser runner records failed captures with its report. | Retain up to 72 hours before collection. Promote unresolved evidence or protect it first. |
+| Managed previews | Release through the preview command below. | At verified retirement if unchanged, otherwise subject to the ordinary cache rules. |
+
+Custom checks can use `process.env.BW_OUTPUT` for these folders. Use simple distinct filenames. Stop every writer before handoff. A hold, changed output, unexpected file, alternate tree or live process requires investigation. Do not clear a hold to obtain a clean receipt. The automatic scope excludes historical folders, unregistered projects and all tester data.
+
+At handoff the owner declares the disposable material complete. The tool binds a file inventory to the owner record. After the checkout has retired, cleanup checks identity, contents, links, local main and registered refs again. It reports logical bytes removed, separate worker totals, pending expiry dates and held items. Logical size differs from free disk space. Inspect each held item with its owner. Record the reason and next review at handoff or within 72 hours. Keep existing proof if recovery is uncertain.
+
+The next `release.cjs open` resumes eligible deferred work before starting the new checkout. Run `node game/qa/release.cjs cleanup` from the clean control checkout for an earlier pass. Recovery uses the original proof. It never republishes. There is no timer while agents are idle.
+
+### Ordinary worker limits
+
+Outside registered checkouts the v2 runner uses a private `brasswake-qa-v2` directory under the OS temporary folder. From `game/`, use `node qa/storage.cjs report` to forecast cleanup without creating a cache or changing any files. The JSON lists eligible names and logical bytes under `candidates`. Projected `count` and `size` cover retained ordinary completed runs only. `busy` and `held` count active workers and protected runs. `previews` counts eligible previews and `heldPreviews` counts all other recognized previews. These figures exclude unknown folders and do not measure free space. `reviewDue` uses [registration receipts](05_CODING_WORKFLOW.md#automatic-worktree-retirement) for owner follow-up only.
 
 `npm run storage` rechecks the cache and deletes eligible files. Checks and inventory also collect on startup, and browser workers collect again when they finish. No background task runs. The report is a snapshot. Install holds before running checks or allowing another worker to start. Deletion is irreversible.
 
@@ -47,9 +68,11 @@ Both storage commands include a read-only `registrations` list from the local re
 
 After a verified game close, the private project ledger in the common Git directory pins the original delivery, source, HTML hash, main revision and registered IDs. A separate receipt ties each eligible handoff to its exact registration before checking for transient blockers such as a Git lock. Use a fresh project key for subsequent work. If the live game has moved on, the release owner can resolve a hold and run `node game/qa/release.cjs retire <project> <id>` from a clean checkout of current remote main. This checks the original proof and current ancestry, references, source and recovery checks again. It neither publishes nor needs the old game to be live. A later release cannot replace the recorded proof.
 
-Keep missing, damaged, interrupted or late handoffs for manual review. Never reconstruct a receipt from a newer deployment. Private checksums detect accidental damage. Keep write access to the ledger restricted to trusted owners. To resume after retirement use the retained branch at a fresh path. Reopening a released path can race removal.
+Keep missing, damaged, interrupted or late handoffs for manual review. Never reconstruct a receipt from a newer deployment. Private checksums detect accidental damage. Keep write access to the ledger restricted to trusted owners. For recovery use the recorded commit on main at a fresh path. Older copies may also retain their branches. Reopening a released path can race removal.
 
 ## Decision log
+
+- 2026-12-27. Assign local test outputs at checkout creation. Bind cleanup to verified retirement and resume due collections on the next project. Keep protected material, historical data and active owners outside automatic removal.
 
 - 2026-12-27. Report registration state on use. Preserve an exact verified game delivery for later owner-directed retirement of a single held checkout. Keep expired assignments under owner review.
 

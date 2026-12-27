@@ -6,6 +6,8 @@ Use [development](DEVELOPMENT.md) for intake and [the coding workflow](05_CODING
 
 Check `node game/qa/release.cjs status`, queue status, standing holds and the latest private instructions. Respect existing assignments. The queue selects ready projects, keeping risky changes separate. Never wait for a batch to fill. New arrivals wait until the next turn. Resolve integration conflicts in a registered copy and preserve original tips. Use one integration PR containing the selected commits. Check head, main, review rules and affected outcomes, including earlier changes since the public receipt. Leave no unselected features in the tree.
 
+From each new registered PR checkout run `node game/qa/release.cjs stage` to push the generated branch printed by open. Use it as the PR head, including for closure documentation. Stage again after a repair. Review registers candidate refs automatically. Keep long-lived and unrelated branches outside this workflow.
+
 Fetch remote updates in the durable control checkout. The registered workspaces share its remote branches. A fetch inside a temporary checkout can leave a local Git receipt that blocks retirement. If a fetch there is necessary, use `git fetch --no-write-fetch-head origin main` and confirm the remote main revision. Investigate extra state before handoff and preserve any unique record.
 
 Prepare the exact integration commit with current main and the PR head as parents. Its tree must equal the reviewed PR head. Resolve conflicts and refresh the PR first if necessary. The coordinator alone writes the cumulative [documentation review](05_CODING_WORKFLOW.md#documentation-before-publication). Recheck all source references, automated assertions and limits. Confirm any requested personal review covers this combination.
@@ -46,7 +48,11 @@ node game/qa/studio.cjs work <owner>
 
 Complete verifies the delivery, records each retirement result and returns waiting work. Exit 2 reports outstanding copies. Name the owner, reason, proof and next check. A held copy can remain protected while independent releases continue once delivery proof and closure accounting succeeded. An incomplete delivery prevents advancement. Use [the retention procedure](NIGHTLY.md#storage) for individual recovery. Stop when idle and report the verified outcome in plain language.
 
+Before declaring completion, read the [cleanup receipt](NIGHTLY.md#project-cleanup) for each project, including the closure copy. Report worktrees, generated builds, captures, branches, bytes, deferred expiry and unresolved holds. Review any manual refs separately. The live release is independent of a cleanup exception. Resume cleanup without dispatching another delivery.
+
 ## Decision log
+
+- 2026-12-27. Use generated temporary PR heads and collect only recorded, merged refs. Attach cleanup results to verified game and tooling completion.
 
 - 2026-12-27. Check CLI write access separately from Git push access after a successful merge followed by a rejected workflow dispatch. Keep the last unambiguous phase so an account correction can resume safely. Fetch through the control checkout to keep temporary copies eligible for retirement.
 

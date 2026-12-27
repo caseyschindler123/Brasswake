@@ -6,6 +6,8 @@ const path=require('node:path');
 const {execFileSync}=require('node:child_process');
 const {live,hex,download,digest}=require('./package.cjs');
 const {project}=require('./worktrees.cjs');
+const cleanup=require('./cleanup.cjs');
+const {current}=require('./managed.cjs');
 const {eligible}=require('./proof.cjs');
 const repo='caseyschindler123/Brasswake';
 const root=path.resolve(__dirname,'../..');
@@ -55,7 +57,10 @@ function coordinator(who,batch){
       const active=list().filter(r=>r.headSha!==source);
       return [...active,...list('--commit',source)];
     },
-    push:(source,ref)=>console.log(git('push','origin',source+':refs/heads/'+ref)),
+    push:(source,ref)=>{
+      if(ref==='candidate/'+source&&current(root))cleanup.remember(current(root),'candidate',source);
+      console.log(git('push','origin',source+':refs/heads/'+ref));
+    },
     dispatch:info=>console.log(gh('workflow','run','deliver.yml','--ref','main','-f','review='+info.run,
       '-f','baseline='+info.baseline,'-f','archive='+info.archive))
   },who,batch);
@@ -82,13 +87,43 @@ async function finishBatch(who,batch,delivery){
       unheld();
       return proof;
     });
+    cleanup.finish(root,results[id]);
   }
   const next=q.edit(s=>studio.finish(s,who,batch,results));
   console.log(JSON.stringify({results,...next},null,2));
   if(Object.values(results).some(r=>r.outstanding))process.exitCode=2;
 }
+function recover(){
+  return cleanup.recover(root,async()=>{
+    unheld();
+    const head=main();
+    checkSource(head,true);
+    return {main:head};
+  });
+}
 async function mainCommand([action,...args]){
   const [sha,run,hash,...extra]=args;
+  if(action==='stage'){
+    assert.equal(args.length,0);
+    const p=current(root);
+    assert(p,'Stage from a registered working copy');
+    const head=git('rev-parse','HEAD'),ref='refs/heads/codex/temporary-'+p.id;
+    checkSource(head);
+    assert.equal(git('symbolic-ref','HEAD'),ref);
+    unheld();
+    cleanup.remember(p,'temporary',head);
+    console.log(git('push','origin',head+':'+ref));
+    return;
+  }
+  if(action==='cleanup'){
+    assert.equal(args.length,0);
+    unheld();
+    checkSource(main(),true);
+    const receipts=await recover();
+    console.log(JSON.stringify(receipts,null,2));
+    if(receipts.some(r=>r.held?.length))process.exitCode=2;
+    return;
+  }
   if(action==='retire'){
     assert.equal(args.length,2);
     unheld();
@@ -98,6 +133,7 @@ async function mainCommand([action,...args]){
       unheld();
       return {main:head};
     });
+    cleanup.finish(root,result);
     console.log(JSON.stringify(result,null,2));
     if(result.outstanding)process.exitCode=2;
     return;
@@ -142,6 +178,7 @@ async function mainCommand([action,...args]){
       unheld();
       return {main:head,live:receipt.commit};
     });
+    cleanup.finish(root,result);
     if(batch)result.next=q.edit(s=>studio.finish(s,who,batch,{[key]:result}));
     console.log(JSON.stringify(result,null,2));
     if(result.outstanding)process.exitCode=2;
@@ -161,6 +198,8 @@ async function mainCommand([action,...args]){
       git('merge-base','--is-ancestor',remote,base);
       assert.equal(require('./docs.cjs').scope(remote,base).paths.length,0,'Resolve pending game changes first');
     }
+    const recovered=await recover();
+    if(recovered.length)console.error('Prior cleanup',JSON.stringify(recovered));
     return console.log(JSON.stringify(await job.open(base,remote)));
   }
 
@@ -168,6 +207,7 @@ async function mainCommand([action,...args]){
     const [source,delivery,key]=args;
     unheld();
     const result=await project(root,key).close(()=>closure(source,delivery));
+    cleanup.finish(root,result);
     console.log(JSON.stringify(result,null,2));
     if(result.outstanding)process.exitCode=2;
     return;
