@@ -4,6 +4,15 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Environmental sounds
+
+Verified December 27, 2026 UTC. [PR #32](https://github.com/caseyschindler123/Brasswake/pull/32) delivered [4844323b](https://github.com/caseyschindler123/Brasswake/commit/4844323b42856a39824b1011d86a71ae1f51b17e) over `bd07527d`. [Birds and weather](systems/audio.md#birds-and-weather) use 57 recorded phrases from 23 species and seven rain and wind layers. The [plan](plans/2026-12-27-environmental-sounds.md) records local checks and device limits.
+
+The [first review](https://github.com/caseyschindler123/Brasswake/actions/runs/52069736188) passed 296 rule tests, 30 paired fault checks and 157 journeys across desktop Chromium (53), phone Chromium (52) and phone WebKit (52). Each played the recorded coastal bird and rain loop. After GitHub confirmed the merge, [delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52073252625) published the reviewed archive once and passed 24 hosted checks. The public receipt, HTML, offline manifest, 64 field clips, credits and a packed creature voice matched. Verification took about 60 minutes from project registration. Some bird clips retain background noise or other calls, particularly the heron, gull and chaffinch. Phone profiles used emulation. Physical iPhone playback and subjective balance remain unverified.
+
+- Reviewed archive SHA-256 `dc6abeb2f4cee442403db49ab60d4ed0e31bb2640dd714a63fb9d47414e5b6eb`
+- Public HTML SHA-256 `77dec02eb3dc6741468e86dbd1fa01cd03ac4611c3fd70300d1ae48219729b32`
+
 ## Autonomous development
 
 Verified December 27, 2026 UTC. [PR #29](https://github.com/caseyschindler123/Brasswake/pull/29) delivered [bd07527d](https://github.com/caseyschindler123/Brasswake/commit/bd07527d064882c78e5ac18c6e982f5f3928dee9) over `aca8c071`. The [plan](plans/2026-12-27-autonomous-development.md) records the source reorganization, guide structure, coordinated release queue and automatic workspace retirement. All 3,085 offline files, the offline manifest and service worker matched the previous production inputs byte for byte.
