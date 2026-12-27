@@ -33,7 +33,28 @@ async function exercise(ctx, write = false) {
   assert.match(result,write ? /\+156 gold/ : /\+25 gold/);
   await use(button('Continue'));
   await use(button('Bag'));
-  await button(write ? 'Gold · Quantity 656' : 'Gold · Quantity 525').waitFor();
+  const gold=button(write ? 'Gold · Quantity 656' : 'Gold · Quantity 525');
+  await gold.waitFor();
+  if (!write) {
+    // Verify the actual production Bag, including updates that still serve an old slot counter.
+    const bag=page.locator('[data-menu-page="bag.items"]:visible');
+    assert.equal(await bag.locator('[data-inventory-group="gear"]').count(),0);
+    assert.equal(await bag.locator('.menu-inventory-doll [data-inventory-group="kits"]').count(),1);
+    const load=bag.locator('.menu-ui-capacity');
+    assert.match(await load.innerText(),/80 lb/);
+    await use(gold);
+    await bag.locator('.menu-inventory-preview').filter({hasText:'Gold'}).waitFor();
+    await use(gold);
+    const detail=page.locator('[data-menu-page="bag.item"]:visible');
+    const back=detail.getByRole('button',{name:'Back',exact:true});
+    await back.waitFor();
+    await use(back);
+    await bag.waitFor();
+    await use(load);
+    await see('.carry-panel',/slow down above 80 lb and stop at 120 lb/);
+    await use(button('Back'));
+    await gold.waitFor();
+  }
 }
 
 async function sandbox(ctx) {

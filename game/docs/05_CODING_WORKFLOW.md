@@ -32,6 +32,12 @@ Use Node from the root version file. In `game/`, run `npm ci` and install locked
 - `node qa/storage.cjs report` forecasts cleanup without writing. The [storage policy](NIGHTLY.md#storage) explains what the next check or `npm run storage` will reclaim. Protect needed evidence before running checks. Keep the gameplay tester, private studies, approvals and unique outputs outside disposable storage.
 - For a temporary local build, use `npm run storage -- preview` from `game/`. After the last reader stops, run `npm run storage -- release-preview <preview-directory-name>`. Only explicitly released, unchanged previews qualify after 72 hours. Reclamation runs on use. No timer removes workspaces.
 
+## Preserve player coverage
+
+Add a real player check for each lasting feature. Exercise its failing state before release and keep its protections when changing the implementation. Compare the result of `node game/qa/coverage.cjs` with [the recorded journeys](../qa/journeys.json) and record deliberate additions. The developer suite checks every profile and mode. Candidate verification compares that record with the deployed one. An omitted check, narrower device list or move out of regular or public play fails verification.
+
+Keep existing checks unless Casey explicitly authorizes replacing the behavior. For each approved replacement, record the authority privately and add a `replacements` entry to the rolling release review for each affected profile and mode. Use `removed` for the prior profile/mode/name, `replacement` for the new journey name in the same group and `decision` for the ISO date and reason. Review the actual actions and assertions in both cases. Names alone cannot prove equivalent behavior.
+
 ## Deployment test review
 
 Before each candidate or repair, inspect the entire diff from the published commit, including unrelated-looking changes already on main. Check the author's instructions, held work, dependencies and observed defects. Record the file groups, changed player outcomes, implicated check names and profiles, proof of a failure on bad input, local results and any untested edge in the project record. Explain any edits to expectations, assets, thresholds, timeouts or registration. Do not relax an assertion to get a pass.
@@ -123,6 +129,8 @@ For pre-queue deliveries only, use the original `close <full-live-sha> <delivery
 Both routes hold older handoffs lacking reference evidence and any later edits to the cited or changed current guides for manual review. Plans, studies and the release log do not count as current guides. Both routes use only registered IDs under `work/bw-disposable/`. They check ancestry, recovery objects, directory identity, contents, ignored files, links, locks and Git configuration. Only the exact disabled sparse defaults qualify when a worktree config exists. A squash or cherry-pick may require manual review. Exit 2 means a copy was held. Exit 1 means closure failed. Inspect the receipts under `brasswake-delivery/temporary/` in the common Git directory before any recovery. Never force removal, clear an unexplained lock or republish to retry cleanup. Restore source at a fresh path from the retained branch if necessary.
 
 ## Decision log
+
+- 2026-12-27. Compare every candidate with the published player coverage and require explicit, tested replacements.
 
 - 2026-12-27. Elect a single delivery owner, review one integration PR for compatible work and bind retirement to the verified result.
 

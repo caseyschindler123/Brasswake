@@ -377,13 +377,23 @@ async function failedDelete(env) {
 async function practice(env) {
   const {page, url} = env;
   const raw = JSON.stringify(account());
+  // Reproduce a device that keeps audio suspended until a real gesture.
+  // Do not intercept game input, media responses or any player data.
+  await page.addInitScript(()=>{
+    if(!new URLSearchParams(location.search).has('practice'))return;
+    const type=window.AudioContext||window.webkitAudioContext;
+    if(!type)return;
+    const resume=type.prototype.resume;
+    type.prototype.resume=function(...args){
+      if(!window.qaAllowAudio)return Promise.reject(new Error('Gesture required'));
+      return resume.apply(this,args);
+    };
+    document.addEventListener('pointerdown',()=>{window.qaAllowAudio=true;},true);
+  });
   await boot({...env, url:url+'?practice=shore'}, raw);
-  // A direct practice link can require a user gesture to start audio.
-  const running = page.locator('#app.practice-running');
-  const enable = page.getByRole('button', {name:'Enable sound'});
-  await running.or(enable).first().waitFor({timeout:65000});
-  if (await enable.isVisible()) await enable.click();
-  await running.waitFor();
+  // A direct link must work before any trusted gesture, including on WebKit.
+  await page.locator('#app.practice-running').waitFor({timeout:65000});
+  assert.equal(await page.locator('#startup-sound-actions').count(),0);
   assert.equal(await read(page), raw);
   await effectsSettled(page);
   await page.locator('#practice-exit').click();

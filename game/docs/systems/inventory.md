@@ -13,6 +13,7 @@ A character can keep more gear than they can move with. Dropping a stack, storin
 ## Bag and kits
 
 - In Bag, keep the paper doll and equipment available while browsing. Spare gear and items share one scrolling grid. A compact Profession kits row sits above the portrait. Show the carried weight and any slowdown. When space allows, show the Worn Gear heading. Label both occupied and empty slots, including Head and Weapon. Show names on inspection and provide accessible names for icons. Equipment supports drag and drop, tap and keyboard input.
+- On item details, tap Back to return to the previous view with its selection and scroll position. Touch movement within Back is accepted. Leaving the button cancels the press. Inventory dragging retains its own threshold.
 - Stack quantities and profession compartments follow their own limits. A kit shows its tier, compartment counts and empty slots. Bait stays separate from lure slots.
 
 **Profession slots.** In the Bag, look above the character portrait. Tap the compact icons for the Tackle Box, Field Satchel, Tamer’s Kit, Alchemist’s Case or Artisan’s Toolbox. Choose tools, tackle and supplies there. Equipping a pole marks the selected rod and announces the change. Opening the household farm provides a starter Field Satchel and hoe to a farmer who needs one. Buy and sell in person. The same harvested ingredient can appear in several recipes and kits and is spent once. Each container has two upgrades. See the [capacity and price tables](../plans/2026-12-14-profession-containers.md#starting-values-for-playtesting).
@@ -86,6 +87,8 @@ The pile store binds owner and world, keeps a monotonic serial for pile and stac
 **Closing a satchel during movement.** A live satchel can close as the player moves. Queue that dismissal after the active frame. Resuming a running scene inside its own draw must leave the frame and its building cache intact. Retain the nested cache assertion. The movement check exercises this interaction independently of the earlier intermittent report after travel.
 
 ## Decision log
+
+- 2026-12-27. Use the visible Back button boundary for item return on touch screens. Check the combined Bag and weight display on the public site.
 
 - 2026-12-27. Keep the creature loot cue on the ground until collection. Preserve personal recovery and chest markers.
 - 2026-12-27. Preview carried items in the Bag before opening details. Keep the grid in place for the second tap and read the selected item from the current Bag each time. The preview stays out of saves. Keep a gear drag on its source while crossing between the paper doll and the shared item grid. Resolve the drop at the release point.

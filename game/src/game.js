@@ -8088,7 +8088,7 @@
         }
         case 'settings':
           return {context:'World '+(A.world+1)+' · '+(isMain()?'Main character':'Supporting character')+' · '+rankName(),
-            practice:PracticeBoot.active, units:weightPrefs.current(), sound:Sound.pref(),
+            practice:PracticeBoot.active, units:weightPrefs.current(), sound:Sound.pref(), soundWarning:Sound.warning(),
             brighterNights:SeasonalEnvironment.preference('brighterNights'),
             reducedEffects:SeasonalEnvironment.preference('reducedEffects'),
             saveStatus:PracticeBoot.active?undefined:{text:saveMessage(),failed:deviceSave.ok===false},
@@ -22916,12 +22916,8 @@
   function paintEntry(){
     if(entry){
       const cover=$('#artload'), status=$('#startup-status'), progress=$('#startup-progress');
-      cover.hidden=!entry.working&&!entry.audioIssue&&registeredSession.isStartOpen();
-      const message=entry.audioIssue?'Sound is taking longer to get ready.':
-        entry.waitingForAudio?'Preparing sound…':entry.working?'Preparing character…':entry.error;
-      $('#startup-sound-actions').hidden=!entry.audioIssue;
-      const retrySound=$('#startup-sound-retry'), soundAction=entry.audioIssue==='gesture'?'Enable sound':'Try sound again';
-      if(retrySound.textContent!==soundAction)retrySound.textContent=soundAction;
+      cover.hidden=!entry.working&&registeredSession.isStartOpen();
+      const message=entry.working?'Preparing character…':entry.error;
       if(status.textContent!==message)status.textContent=message;
       progress.hidden=!entry.working;
       progress.value=Math.max(entry.progress,entry.assets?.progress||0);
@@ -22929,12 +22925,11 @@
     }
     if(registeredSession.isStartOpen())registeredSession.refresh();
   }
-  function cancelEntry(){
+  function cancelEntry(entered=false){
     if(!entry)return;
     entry=null;
-    Sound.cancelEntryAudio();
+    if(!entered)Sound.cancelEntryAudio();
     startupPending=false;
-    $('#startup-sound-actions').hidden=true;
     $('#artload').hidden=true;
     syncStartupInput();
     paintEntry();
@@ -22956,7 +22951,10 @@
     syncStartupInput();
     paintEntry();
     try{
-      await Sound.finishPickerWarmup(afterPaint());
+      const painted=afterPaint();
+      // Let the picker drain independently. Only the paint is required for entry.
+      void Sound.finishPickerWarmup(painted).catch(()=>{});
+      await painted;
       if(!entryStillCurrent(request))return;
       const work=preparation(S.region||1);
       request.assets=work;
@@ -22977,17 +22975,19 @@
       else if(!sceneUp||sceneOwner!==S||resetSceneForEntry)restoreEntryScene();
       if(!entryStillCurrent(request))return;
       ready=true;
-      const audio=prepareEntrySound(request);
+      try { Sound.prepareEntry(sceneSoundContext()); } catch (_) { Sound.cancelEntryAudio(); }
       await Scene.warmScene(app(),(n,t)=>{
         if(entry!==request)return;
         request.progress=95+n*4/t;
         paintEntry();
       });
-      await waitForEntrySound(request,audio);
+      if(!entryStillCurrent(request))return;
+      cancelEntry(true);
+      try { request.finish(); }
+      finally { Sound.finishEntry(); }
     }catch(error){
       if(entry!==request||S!==request.owner)return;
       Sound.cancelEntryAudio();
-      request.waitingForAudio=false;
       if(!entryStillCurrent(request)){
         console.error(error);
         return;
@@ -23000,45 +23000,7 @@
       (registeredHost.querySelector('[data-menu-action="session.retry"]')||$('#startup-retry')).focus({preventScroll:true});
     }
   }
-  // The audio poll checks references only. Re-read storage at each handoff,
-  // including recovery gestures that may happen minutes after the first attempt.
-  function currentEntrySound(request){
-    return entry===request&&S===request.owner&&A===request.account&&A.world===request.world;
-  }
-  async function prepareEntrySound(request){
-    try { return await Sound.prepareEntry(sceneSoundContext(),()=>currentEntrySound(request)); }
-    catch (_) { return 'retry'; }
-  }
-  function finishPreparedEntry(request){
-    if(!entryStillCurrent(request))return;
-    cancelEntry();
-    try { request.finish(); }
-    finally { Sound.finishEntry(!request.audioIssue); }
-  }
-  async function waitForEntrySound(request,audio){
-    if(!entryStillCurrent(request))return;
-    request.waitingForAudio=true;
-    paintEntry();
-    const status=await audio;
-    if(status==='ready')return finishPreparedEntry(request);
-    if(!entryStillCurrent(request))return;
-    request.waitingForAudio=false;
-    request.working=false;
-    request.audioIssue=status;
-    paintEntry();
-    $('#startup-sound-retry').focus({preventScroll:true});
-  }
-  $('#startup-sound-retry').addEventListener('click',event=>{
-    if(!entry?.audioIssue||!entryStillCurrent(entry))return;
-    Sound.unlock(event);
-    const request=entry;
-    request.working=true;
-    request.audioIssue=null;
-    void waitForEntrySound(request,prepareEntrySound(request));
-  });
-  $('#startup-sound-continue').addEventListener('click',()=>{
-    if(entry?.audioIssue)finishPreparedEntry(entry);
-  });
+
   $('#startup-retry').addEventListener('click',()=>{if(entry?.error)runEntry(entry);});
   function enterPreparedScene(finish,restoreScene){
     worldWarmup=null;
@@ -23119,16 +23081,8 @@
     if(practiceSetupError)practicePicker('Could not prepare this activity. Choose it again to retry.');
     else title();
     soundUp();
-    // Download and decode before input when possible. A slow track can finish
-    // in the background while the roster is already usable.
-    let titleMusicDeadline;
-    try{
-      await Promise.race([
-        Sound.prepareTitle(),
-        new Promise(resolve=>{titleMusicDeadline=setTimeout(resolve,2500);})
-      ]);
-    }catch(_){ /* Music is optional at startup. */ }
-    finally{clearTimeout(titleMusicDeadline);}
+    // Neither a stalled request nor a suspended audio context can delay play.
+    void Promise.resolve().then(()=>Sound.prepareTitle()).catch(()=>{});
     startupPending=false;
     $('#st-load').hidden=true;
     $('#artload').hidden=true;

@@ -69,7 +69,7 @@ const MenuSessionViews = (() => {
     return {
       summary: data.context,
       form: form(fields, { layout: 'settings', saveStatus: data.saveStatus, groups: [
-        { id: 'sound', label: 'Sound' }, { id: 'environment', label: 'Environment' }, { id: 'visibility', label: 'Character visibility' }
+        { id: 'sound', label: data.soundWarning ? 'Sound · ' + data.soundWarning : 'Sound' }, { id: 'environment', label: 'Environment' }, { id: 'visibility', label: 'Character visibility' }
       ] }),
       listKind: 'catalogue', rows
     };
