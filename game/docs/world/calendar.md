@@ -12,7 +12,7 @@ Separate the world clock from eligible work time and real deadlines. Sleeping ad
 
 The records the balance studies and their limits. See the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) for the shipped build.
 
-**Time.** A day lasts 90 minutes. Time passes while you read menus and answer SQL. Opening [SQL Boost](../RELEASE_HISTORY.md#sql-boost-and-optional-quest-tracking) pauses the calendar until you select an action or cancel. Ten days make a season and four seasons make a year. Without sleep, a year takes 60 hours. The game stops counting while hidden. Characters in the same world share its date. Winter brings one five-minute light snowfall to Tallyport, with colder conditions inland. [Outdoor light and shade](../artwork/field.md#outdoor-sunlight) follow the daylight hours of each season. Brighter nights and reduced effects do not change what can be caught or encountered.
+**Time.** A day lasts 90 minutes. Time passes while you read menus and answer SQL. Opening [SQL Boost](../RELEASE_HISTORY.md#sql-boost-and-optional-quest-tracking) pauses the calendar until you select an action or cancel. Ten days make a season and four seasons make a year. Without sleep, a year takes 60 hours. The game stops counting while hidden. Characters in the same world share its date. Winter brings one five-minute light snowfall to Tallyport, with colder conditions inland. [Outdoor lighting](../artwork/field.md#outdoor-sunlight) follows the daylight hours of each season. Brighter nights and reduced effects do not change what can be caught or encountered.
 
 **Clock and Almanac.** Just left of HP, the clock shows the hour in AM or PM and the season. The sun appears at sunrise and the moon at sunset. The bright line under the clock marks how far you are through the ten days of the season. It moves throughout each day and returns to the left when a new season starts.
 
@@ -37,6 +37,8 @@ See the and the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-an
 - [Seasonal environment](../../src/scene_environment.js) uses the same projection for daylight, weather, windows and foliage. Display preferences affect the rendering. Interaction eligibility depends on the world clock. The development fixture is restricted to the visual test surface.
 
 ## Decision log
+
+- 2026-12-27. Seasonal sunrise and sunset still control outdoor color and brightness. The clock no longer changes the direction or length of shadows.
 
 - 2026-12-27. Keep departures on the shared calendar and progress on active play time so sleep can change a crowd without running expeditions in the background.
 

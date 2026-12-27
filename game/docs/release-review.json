@@ -1,177 +1,39 @@
 {
-  "live": "acae65a0d5daab4f2e4d92dacb27dbdeb3af0dd9",
-  "inputs": "58f3c95ae87b45ed90500fe7793b57dae55743709cd9992806baa5f9cbc93c97",
+  "live": "13cb676600d37188574c2ca429ad83adaca6911b",
+  "inputs": "c81d7cda948fba7dd2eccabb3bb3396080fb27c24bb7da41d52c9075b35958bf",
   "templates": [
     {
-      "guide": "menus",
-      "example": "game/src/interface/menu_components.css",
-      "reason": "Use the existing combat SQL workbench and its safe-area layout for editable queries. The same input, prompt, Assist and keyboard controls now fill the available area in the Ledger, story and activity hosts."
-    },
-    {
-      "guide": "menus",
-      "example": "game/src/interface/menu_components.js",
-      "reason": "Reuse registered actions and workspace lifetimes for the query, answer review and return to the activity. Keep the existing combat action selector for Auto Boost and single-use support choices."
+      "guide": "none",
+      "example": "",
+      "reason": "Renderer-only removal. Existing actor contact shadows and outdoor color stay in their original draw paths. No new artwork, animation, interaction or content pattern."
     }
   ],
+  "dialogue": {
+    "revision": "d40c658250905dc06301a8088bf2410bb4e13dd535627cec42054292d975c24b",
+    "unaffected": "The renderer drops one shadow pass. No dialogue, scripted scene, character behavior or player choices change."
+  },
   "changes": [
     {
-      "guide": "systems/combat.md",
       "paths": [
-        "game/src/game.js",
-        "game/src/combat/combat_controller.js",
-        "game/src/combat/live_combat.js",
-        "game/src/style.css"
+        "game/src/scene_b.js",
+        "game/src/scene_environment.js",
+        "game/src/rendering/native_creature_view.js",
+        "game/src/world/seasonal_environment.js"
       ],
-      "before": "A voluntary refresh of remaining attacks preserves the previous repeat setting.",
-      "after": "Changing it affects the next sequence.",
-      "why": "The pause selector now toggles Auto Boost without striking or replacing earned pips. The boost-availability journey exercises repeat, recovery, the gold state and the saved setting. Searched controls, SQL and combat rules for the old refresh command."
+      "guide": "artwork/field.md",
+      "before": "Shadows point west in the morning, shorten at noon and stretch east late in the day.",
+      "after": "Keep the original contact shadows beneath characters and creatures at every hour. The renderer projects no extra shadow from actors or trees.",
+      "why": "Removed the rotating shadow pass and its creature marker. Compared coast and town draws with reduced effects off, inspected ground contact at phone and desktop sizes, and checked the calendar and art direction guides."
     },
     {
-      "guide": "systems/combat.md",
       "paths": [
-        "game/src/combat/combat_controller.js",
-        "game/src/combat/live_combat.js",
-        "game/src/game.js"
+        "game/src/scene_environment.js",
+        "game/src/world/seasonal_environment.js"
       ],
-      "before": "Unrelated actions, a failed answer and a new encounter still follow their own checks.",
-      "after": "Select another ordinary creature of the same SQL Circle",
-      "why": "The opening spends one commitment. The combat rule tests cover ordinary carry, new target initiation, other Circles, misses, partial answers and authored fights. Checked guided gull rules and the separate arrival guide."
-    },
-    {
-      "guide": "systems/combat.md",
-      "paths": [
-        "game/src/combat/combat_controller.js",
-        "game/src/learning/sql_assist.js",
-        "game/src/combat/live_combat.js",
-        "game/src/game.js",
-        "game/src/menu_activity_loot.js"
-      ],
-      "before": "",
-      "after": "A correct answer deals normal damage.",
-      "why": "The three Assist levels keep their XP shares and suppress mastery. The last tier leaves no more attacks. Compared the damage, XP and review paths with the tier tests and checked the SQL, combat and menu references."
-    },
-    {
-      "guide": "systems/combat.md",
-      "paths": [
-        "game/src/combat/combat_controller.js",
-        "game/src/game.js"
-      ],
-      "before": "",
-      "after": "Healing and recovery only offer a boost if the rounded result can increase before hitting the resource limit.",
-      "why": "A support attempt is separate from attack power. Boost tests cover a small heal, resource caps, required Recover, baseline optional misses and independent attack pips. Checked the profession and mastery guides for work recovery."
-    },
-    {
-      "guide": "systems/combat.md",
-      "paths": [
-        "game/src/game.js",
-        "game/src/menu_activity_loot.js",
-        "game/src/query_feedback.js",
-        "game/src/style.css"
-      ],
-      "before": "Details pauses play and shows query power, result counts and the resolved action’s effects.",
-      "after": "Open **Explain** for the written feedback.",
-      "why": "The optional review shows the answer first and moves the comparison into Explain. Checked combat-miss for hidden repairs, colors, rows and both layout orientations, plus inventory for loot independence."
-    },
-    {
-      "guide": "systems/sql-mastery.md",
-      "paths": [
-        "game/src/game.js",
-        "game/src/menu_sql_workbench.js",
-        "game/src/pilgrimage_play.js",
-        "game/src/interface/menu_components.css"
-      ],
-      "before": "",
-      "after": "Never mount another SQL textarea or supply a replacement edit function.",
-      "why": "All adapters use the same editor. The ownership test checks the bundle. Reviewed campaign lessons, work terms, casino, fishing and practice adapters and their activity guides. Timers and submit rules stay with each caller."
-    },
-    {
-      "guide": "systems/sql-mastery.md",
-      "paths": [
-        "game/src/menu_sql_workbench.js",
-        "game/src/sqled.js",
-        "game/src/game.js",
-        "game/src/interface/menu_components.css"
-      ],
-      "before": "",
-      "after": "Prompts can only offer values already visible.",
-      "why": "Prompt values and aliases follow the visible wording. The workbench rules, advanced-write and sandbox-reset exercise quoting, insertion boundaries and reusable aliases. Checked prompt generation in the learning catalogue and lesson text."
-    },
-    {
-      "guide": "systems/sql-mastery.md",
-      "paths": [
-        "game/src/menu_sql_workbench.js",
-        "game/src/sqled.js",
-        "game/src/interface/menu_components.css",
-        "game/src/game.js",
-        "game/src/learning/sql_assist.js"
-      ],
-      "before": "",
-      "after": "Switching between drafts preserves the highest cost used for the attempt.",
-      "why": "Assist preview, cancel, selected gaps and draft switching are exercised in fishing, alchemy and combat. Checked profession XP, mastery and the live combat branches for costs and restrictions."
-    },
-    {
-      "guide": "systems/saves.md",
-      "paths": [
-        "game/src/combat/combat_controller.js",
-        "game/src/game.js"
-      ],
-      "before": "",
-      "after": "Only a saved boolean true enables it.",
-      "why": "The Auto Boost choice is scoped to the current character. The browser checks the account write and isolation. Refused writes are covered by the combat rules. Reviewed identity, save and architecture references for migration and recovery."
-    },
-    {
-      "guide": "systems/menus.md",
-      "paths": [
-        "game/src/menu_sql_workbench.js",
-        "game/src/game.js",
-        "game/src/interface/menu_components.css",
-        "game/src/style.css"
-      ],
-      "before": "**Show keys** opens the game keyboard.",
-      "after": "Use the keyboard icon to type on the device.",
-      "why": "The shared keyboard switch leaves the device keyboard closed when using shortcuts and supports explicit typing. Checked the sandbox, contract and battle on phones and the native viewport handling in menus and architecture."
-    },
-    {
-      "guide": "systems/menus.md",
-      "paths": [
-        "game/src/menu_sql_workbench.js",
-        "game/src/interface/menu_components.css",
-        "game/src/style.css"
-      ],
-      "before": "The game keyboard starts collapsed.",
-      "after": "Opening the phone keyboard keeps the SQL editor and keyboard switch accessible.",
-      "why": "The landscape sandbox keeps the first line and common shortcuts visible. Checked rotation in sandbox-reset, practice keyboard controls at reduced height and the related Ledger references."
-    },
-    {
-      "guide": "systems/combat.md",
-      "paths": [
-        "game/src/menu_sql_workbench.js",
-        "game/src/game.js"
-      ],
-      "before": "On a phone it folds the instructions and opens the game keys.",
-      "after": "Use the shortcuts or device keyboard to fix it, then tap **Run**.",
-      "why": "The first syntax repair selects the error with native typing opt-in. Reviewed the feedback clauses, editor and onboarding. Combat-miss checks repair range, reorientation and the absence of a solution before commitment."
-    },
-    {
-      "guide": "systems/sql-mastery.md",
-      "paths": [
-        "game/src/game.js"
-      ],
-      "before": "",
-      "after": "In crafting practice, Open workbench closes the directory before mounting the selected recipe.",
-      "why": "The practice entry previously mounted a query beneath the directory, causing a stale-menu warning. Checked the professions and menu guides. The alchemy journey checks both sides of the transition, preview, cancel and the original reward."
-    },
-    {
-      "guide": "systems/sql-mastery.md",
-      "paths": [
-        "game/src/game.js",
-        "game/src/style.css",
-        "game/src/interface/menu_ledger.js",
-        "game/src/interface/menu_components.css"
-      ],
-      "before": "",
-      "after": "Hide editor restores Ledger navigation. Write SQL restores the draft and selection.",
-      "why": "A 42 pixel landscape field left room for one line. The Ledger now gives writing the available screen, collapses stale results and restores the composer on return. Story exercises keep supporting text within the prompt. Verify surface bounds across activities, rotation, shortcuts and result visibility."
+      "guide": "world/calendar.md",
+      "before": "[Outdoor light and shade](../artwork/field.md#outdoor-sunlight) follow the daylight hours of each season.",
+      "after": "[Outdoor lighting](../artwork/field.md#outdoor-sunlight) follows the daylight hours of each season.",
+      "why": "The clock still sets light color and brightness. Checked seasonal timing, weather and indoor fade in daylight rules and compared four matching Tallyport samples. Reviewed the field guide and Almanac controls."
     }
   ]
 }

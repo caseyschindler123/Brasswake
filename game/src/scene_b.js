@@ -6070,7 +6070,6 @@
     householdPaintLayers(list);
     landscapeOcclusion(list,woodedParcels,ox0,oy0);
     updateAmbientCanopies(list,ox0,oy0,now);
-    paintSunShadows(g,list,ox0,oy0);
     list.sort((a, c2) => a[0] - c2[0]);
     for (const layer of list) { if(layer.householdWindowOnly)continue; if((tallyView||layer.householdFurnishing||layer.boat||layer.waterContact)&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1); if(layer.floorClip){
       g.save();g.clip(layer.floorClip,'evenodd');

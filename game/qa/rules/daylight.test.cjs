@@ -6,24 +6,28 @@ const {sourcePath}=require('../source.cjs');
 const env=require(sourcePath('seasonal_environment')), calendar=require(sourcePath('world_calendar'));
 const game=fs.readFileSync(sourcePath('game'),'utf8');
 
-test('seasonal shadows cross the ground, soften under cover and respect the interior and motion settings',()=>{
+test('seasonal sunlight supplies only tint, with warm mornings, neutral noon and warmer afternoons',()=>{
   for(const day of [0,5,15,25,35,39]){
     const sunrise=calendar.phaseStart(day,'day'), sunset=calendar.phaseStart(day,'dusk');
-    const sun=(hour,kind='clear',inside=0,reduced=false)=>{
+    const sun=(hour,kind='clear',inside=0)=>{
       const elapsed=Math.round(sunrise+(sunset-sunrise)*hour);
       const now=calendar.snapshot({elapsedMs:elapsed});
       const light=env.daylight(now,calendar.phaseStart);
-      return env.sunlight(elapsed,sunrise,sunset,light.night,inside,{kind,intensity:1},env.seasons(now).winter,reduced);
+      return env.sunlight(elapsed,sunrise,sunset,light.night,inside,{kind,intensity:1});
     };
     const early=sun(.1), noon=sun(.5), late=sun(.9);
-    assert.ok(early.east<0&&Math.abs(noon.east)<.001&&late.east>0);
-    assert.ok(early.warmth>noon.warmth&&late.warmth>early.warmth);
-    assert.ok(early.opacity>0&&sun(.1,'rain').opacity<early.opacity);
-    assert.ok(sun(.1,'mist').warmth<early.warmth);
-    assert.ok(sun(.1,'clear',.5).opacity<early.opacity);
+    assert.deepEqual(Object.keys(early).sort(),['morning','warmth']);
+    assert.equal(early.morning,true);
+    assert.equal(late.morning,false);
+    assert.ok(Math.abs(early.warmth-.058*.64)<.00001);
+    assert.ok(noon.warmth<.00001);
+    assert.ok(Math.abs(late.warmth-.083*.64)<.00001);
+    for(const kind of ['rain','mist','snow','ash']){
+      assert.ok(Math.abs(sun(.1,kind).warmth-early.warmth*.14)<.00001);
+    }
+    assert.equal(sun(.1,'clear',.5).warmth,early.warmth/2);
     assert.equal(sun(.1,'clear',1),null);
-    assert.equal(sun(.1,'clear',0,true).opacity,0);
-    assert.equal(env.sunlight(sunset+600000,sunrise,sunset,1,0,{},0,false),null);
+    assert.equal(env.sunlight(sunset+600000,sunrise,sunset,1,0,{}),null);
   }
 });
 
