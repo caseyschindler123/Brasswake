@@ -1,187 +1,97 @@
 {
-  "live": "322c7d97e4937a3f72a442eb356736cb50087773",
-  "inputs": "c3b62b66a979d2e782c1b30c46d6dae38ce746b1ddc0a394e344dd36ee41c548",
+  "live": "66a0882f636faec9cc43f587487ba727c5de5598",
+  "inputs": "7c6dd316560435ed894ab03581e3f58aab3320646192215c41f92fabec2e7ad2",
   "changes": [
     {
       "paths": [
-        "game/src/scene_adventurers.js",
-        "game/src/world/navigation.js",
-        "game/src/world/dungeon_movement.js",
-        "game/src/bundle.json"
-      ],
-      "guide": "world/dungeons.md",
-      "before": "",
-      "after": "A traveler’s disposition and permanent identity shape their pace and the way they search.",
-      "why": "Traveler styles vary approach, hunting sites, pace and scouting. Checked equal route costs and fixture clearance on all floors and visible hunters in Bilge. Reviewed travel, law and combat exceptions."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/world/dungeon_movement.js",
-        "game/src/bundle.json"
-      ],
-      "guide": "world/dungeons.md",
-      "before": "",
-      "after": "Rats favor edges, crabs sidestep, guards pace a short beat, spiders wait, spirits drift and wolves prowl.",
-      "why": "Idle groups keep their homes and safe clearance. Checked all ordinary spawns, pursuit exclusions and movement faults. Reviewed combat and dungeon encounter rules."
-    },
-    {
-      "paths": [
-        "game/src/world/seasonal_environment.js",
-        "game/src/scene_environment.js"
-      ],
-      "guide": "world/calendar.md",
-      "before": "",
-      "after": "[Outdoor light and shade](../artwork/field.md#outdoor-sunlight) follow the daylight hours of each season.",
-      "why": "Checked the sunrise, noon and sunset calculations across seasons and the field guide. No change to calendar duration or encounter timing."
-    },
-    {
-      "paths": [
-        "game/src/rendering/native_creature_view.js",
-        "game/src/scene_b.js",
-        "game/src/scene_environment.js",
-        "game/src/world/seasonal_environment.js"
-      ],
-      "guide": "artwork/field.md",
-      "before": "",
-      "after": "Shadows point west in the morning, shorten at noon and stretch east late in the day.",
-      "why": "Root and contact positions let one cached shadow follow daylight. Checked cover, indoor fade, reduced effects and phone and desktop captures against the calendar and dungeon guides."
-    },
-    {
-      "paths": [
-        "game/src/scene_environment.js"
-      ],
-      "guide": "artwork/field.md",
-      "before": "",
-      "after": "The same limited set of outdoor lamps and fires casts a warmer glow at night.",
-      "why": "Compared Tallyport after dark and Bilge against daylight. Reviewed calendar and field lighting, emitter limit and brighter nights."
-    },
-    {
-      "paths": [
         "game/src/game.js",
-        "game/src/interface/menu_bag.js",
-        "game/src/interface/menu_inventory.js",
-        "game/src/interface/menu_inventory.css"
+        "game/src/shell.html",
+        "game/src/style.css",
+        "game/src/audio/audio.js"
       ],
-      "guide": "systems/inventory.md",
-      "before": "Bag lists each food/draught name, quantity and healing effect.",
-      "after": "Tap an item in the Bag grid to highlight it and preview its name, stack count and a short description.",
-      "why": "Checked Bag selection, item descriptions and quantities, slow and rapid taps, Back, real gear dragging and recovery. Reviewed menus, the satchel and tutorial prompts."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_bag.js",
-        "game/src/interface/menu_inventory.js",
-        "game/src/interface/menu_inventory.css"
-      ],
-      "guide": "systems/menus.md",
-      "before": "Tap an item to inspect, equip or use it.",
-      "after": "Tap a carried item to preview it.",
-      "why": "The second activation opens the matching details and preserves scrolling. Checked phone rotation, desktop, farm harvest and deed journeys against inventory and arrival instructions."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "systems/inventory.md",
-      "before": "The last pickup sparkles quietly.",
-      "after": "A low glint marks unclaimed creature loot.",
-      "why": "The satchel check and effect tests distinguish a creature from personal recovery and treasure. Reviewed loot, artwork and audio guides."
-    },
-    {
-      "paths": [
-        "game/src/game.js"
-      ],
-      "guide": "systems/audio.md",
-      "before": "",
-      "after": "Selecting or taking a stack in the loot satchel is quiet.",
-      "why": "Checked real satchel pickup and ordinary treasure against inventory and the shared menu controls."
-    },
-    {
-      "paths": [
-        "game/src/game.js"
-      ],
-      "guide": "systems/audio.md",
-      "before": "",
-      "after": "Selling no longer plays the coin flourish, including hides, scrolls and charter goods.",
-      "why": "Checked sale and purchase receipts on both checkout paths and reviewed inventory, market and shop handling."
-    },
-    {
-      "paths": [
-        "game/src/game.js"
-      ],
-      "guide": "systems/law.md",
-      "before": "",
-      "after": "If another activity interrupts the introduction, it can open again when play resumes safely.",
-      "why": "Checked actual Bilge entry, deliberate dismissal, interruption, failed writes and reload. Reviewed the dungeon visitor and saved conversation rules."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js"
-      ],
-      "guide": "systems/law.md",
-      "before": "The warning appears over the murderer and fades on its own.",
-      "after": "It stays at its last visible position if the murderer briefly passes out of view.",
-      "why": "Checked a passing warning across occlusion and reviewed the protected level and dungeon exceptions in law and combat."
-    },
-    {
-      "paths": [
-        "game/src/menu_sql_workbench.js",
-        "game/src/interface/menu_components.css",
-        "game/src/query_feedback.js",
-        "game/src/style.css"
-      ],
-      "guide": "systems/combat.md",
-      "before": "a free syntax repair explains the execution error and keeps the draft for another attempt.",
-      "after": "The first execution error keeps combat paused and leaves one editable draft.",
-      "why": "Checked an erroneous query, one free correction, a second failure and the absence of a revealed answer against menus and mastery assistance rules."
-    },
-    {
-      "paths": [
-        "game/src/menu_sql_workbench.js",
-        "game/src/interface/menu_components.css",
-        "game/src/style.css"
-      ],
-      "guide": "systems/menus.md",
-      "before": "The keyboard switch explicitly opens the phone keyboard or restores the game keys.",
-      "after": "During a [free repair](combat.md), **Edit SQL** returns to the same draft.",
-      "why": "Checked the actual phone keys, caret and folded prompt after rotation and revisited combat and Practice controls."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/query_feedback.js",
-        "game/src/sqled.js",
-        "game/src/interface/menu_components.css",
-        "game/src/style.css"
-      ],
-      "guide": "systems/combat.md",
-      "before": "The free syntax repair stays above the editor.",
-      "after": "The formatted **Corrected query** or **One correct solution** appears beside it in landscape and underneath in portrait.",
-      "why": "Checked syntax colors, changed tokens, submitted text, solution formatting and result preservation in battle and shared feedback. Reviewed menu and mastery references."
-    },
-    {
-      "paths": [
-        "game/src/menu_sql_workbench.js",
-        "game/src/interface/menu_components.css",
-        "game/src/style.css"
-      ],
-      "guide": "systems/menus.md",
-      "before": "Query shortcuts appear first.",
-      "after": "**Hide keys** leaves the shortcuts available.",
-      "why": "Added plus, minus, equals and parentheses. Checked direct input and deletion, practice height and battle layout across orientations. Reviewed combat and the SQL editor."
+      "guide": "01_ARCHITECTURE.md",
+      "before": "2.5-second maximum startup wait for music",
+      "after": "never requires a launch decision",
+      "why": "Title, click and destination loads no longer delay the shell or scene. Required world errors and the ownership checks still run."
     },
     {
       "paths": [
         "game/src/audio/audio.js",
-        "game/src/menu_sql_workbench.js"
+        "game/src/game.js",
+        "game/src/interface/menu_session_views.js"
       ],
       "guide": "systems/audio.md",
       "before": "",
-      "after": "SQL workbench keys use the menu click at 22% of its usual gain",
-      "why": "Checked SQL and ordinary button gain, duplicate protection and effects mute. Reviewed menus, combat and the mixer fallback."
+      "after": "Repeated failures appear under Sound in Settings",
+      "why": "Playback follows trusted gestures. Keep in-flight requests on successful entry and expose repeated trouble only in settings."
+    },
+    {
+      "paths": [
+        "game/src/interface/menu_components.css",
+        "game/src/interface/menu_input.js"
+      ],
+      "guide": "systems/inventory.md",
+      "before": "",
+      "after": "Touch movement within Back is accepted",
+      "why": "Accept a release 13 pixels from contact inside Back, reject leaving and returning, and preserve scroll and drag behavior."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/style.css",
+        "game/src/scene_b.js",
+        "game/src/story/task_tracking.js"
+      ],
+      "guide": "systems/menus.md",
+      "before": "The location appears to the right of the minimap, above a compact task preview.",
+      "after": "The translucent task preview aligns with the top of the minimap.",
+      "why": "The tracked task leads and uses relative meeting dates. Keep full dates in the Journal."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js",
+        "game/src/style.css"
+      ],
+      "guide": "world/settlements.md",
+      "before": "Inside a public building, the location label names the building and its town.",
+      "after": "Stairs and room changes stay quiet.",
+      "why": "Show the town briefly below the map while leaving danger and pursuit cues available."
+    },
+    {
+      "paths": [
+        "game/src/scene_tallyport_architecture.js",
+        "game/src/scene_household_diagonal.js",
+        "game/src/scene_regional_diagonal.js",
+        "game/src/scene_b.js"
+      ],
+      "guide": "artwork/field.md",
+      "before": "",
+      "after": "Keep low physical barriers visible at every setting",
+      "why": "The dojo rail and other low obstacles retain their outlines. Limit the lower part of the reveal on tall structures. Movement is unchanged."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/calendar_screen.js",
+        "game/src/interface/cartography_screen.js",
+        "game/src/style.css"
+      ],
+      "guide": "world/calendar.md",
+      "before": "Tap the calendar just left of HP to check the local forecast.",
+      "after": "the clock shows the hour in AM or PM and the season",
+      "why": "A separate Almanac displays dates, daylight, weather and opportunities. The existing bar keeps its height and the map stays separate."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_session_views.js",
+        "game/src/persistence/offline.js",
+        "game/src/service-worker.js"
+      ],
+      "guide": "systems/saves.md",
+      "before": "",
+      "after": "prepare automatically for complete installations",
+      "why": "Preserve optional installation, compare loaded and available versions, stage verified changes, pin open tabs and require save success before switching an active game."
     }
   ]
 }

@@ -305,6 +305,11 @@ const MenuInput = (() => {
           (outcome?.preserveDefault || (ctx.surface && ['page', 'activity'].includes(outcome?.owner))));
         pointers.set(id, {
           ctx, native, target, binding: binding(target), boundedControl, outside, startedOutside: outside,
+          // A stationary header button is separate from the draggable inventory.
+          // Accept finger drift inside Back, but never a swipe out and back in.
+          itemBack: event.pointerType === 'touch' && ctx.entry?.pageId === 'bag.item' &&
+            !ctx.dialog && target?.matches?.('button.menu-ui-chrome[data-menu-action="back"]') &&
+            containsPoint(target, point),
           disclosure: disclosureSummary(target)?.parentElement, disclosureOwner: disclosureOwner(target),
           x: point.clientX, y: point.clientY, touch: point !== event,
           touchContact: event.pointerType === 'touch' || point !== event, dragged: event.isPrimary === false
@@ -315,7 +320,9 @@ const MenuInput = (() => {
       }
 
       if (type === 'pointermove') {
-        if (gesture && Math.hypot(point.clientX - gesture.x, point.clientY - gesture.y) > 10) {
+        if (gesture?.itemBack) {
+          if (!containsPoint(gesture.target, point)) gesture.dragged = true;
+        } else if (gesture && Math.hypot(point.clientX - gesture.x, point.clientY - gesture.y) > 10) {
           gesture.dragged = true;
         }
         if (!ctx && (!gesture || gesture.released)) return;
@@ -336,7 +343,8 @@ const MenuInput = (() => {
       if (type === 'pointerup' && gesture?.boundedControl &&
         !containsPoint(gesture.boundedControl, point)) gesture.outside = true;
       const sameTarget = Boolean(gesture && !gesture.outside && !gesture.dragged &&
-        Math.hypot(point.clientX - gesture.x, point.clientY - gesture.y) <= 10 &&
+        (gesture.itemBack ? containsPoint(gesture.target, point) :
+          Math.hypot(point.clientX - gesture.x, point.clientY - gesture.y) <= 10) &&
         matches(gesture, hit) && sameContext(gesture.ctx, contextForTarget(hit)));
       const outcome = !gesture?.startedOutside
         ? route(event, ctx, type, {pointerId: id, sameTarget}) : undefined;

@@ -53,6 +53,24 @@ function fixture() {
     hide(value) { document.hidden = value; listeners.visibilitychange(); }};
 }
 
+test('Two denied unlocks surface only in Sound settings and a successful gesture clears the warning',async()=>{
+  const {Sound,ctx}=fixture();
+  ctx.state='suspended';
+  const resume=ctx.resume;
+  ctx.resume=async()=>{throw Error('blocked');};
+  Sound.unlock();
+  await Promise.resolve();
+  assert.equal(Sound.warning(),'');
+  Sound.unlock();
+  await Promise.resolve();
+  assert.match(Sound.warning(),/unavailable/);
+  ctx.resume=resume;
+  Sound.unlock();
+  await Promise.resolve();
+  assert.equal(Sound.state(),'running');
+  assert.equal(Sound.warning(),'');
+});
+
 test('the hall falls quiet, holds its breath and waits for the displayed strike', () => {
   const {Sound, frame, ctx, buses, limiter, sources, writes} = fixture();
   Sound.unlock();

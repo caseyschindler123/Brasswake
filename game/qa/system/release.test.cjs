@@ -53,6 +53,20 @@ test('Nightly, candidate and delivery jobs have separate permissions, fixed depe
   }
 });
 
+test('Every production journey and profile is accounted for against the live inventory',()=>{
+  const {inventory,verify}=require('../coverage.cjs');
+  const current=inventory();
+  assert.deepEqual(current,require('../journeys.json'),'Review new checks and update the journey inventory');
+  const group='phone-webkit/public', removed=group+'/query-retry';
+  const short={...current,[group]:current[group].filter(name=>name!=='query-retry')};
+  assert.throws(()=>verify(current,short),/Lost player coverage/);
+  assert.throws(()=>verify(current,short,[{removed,replacement:'unknown'}]),/Missing replacement/);
+  const replacement='query-and-bag';
+  const next={...short,[group]:short[group].concat(replacement)};
+  assert.throws(()=>verify(current,next,[{removed,replacement}]),/explicit decision/);
+  verify(current,next,[{removed,replacement,decision:'2026-12-27 Approved fixture rename preserves the query and the Bag.'}]);
+});
+
 test('Every profile exercises real play and recovery before and after publication',()=>{
   const inventory=require('../browser.cjs').cases();
   for(const profile of profiles){

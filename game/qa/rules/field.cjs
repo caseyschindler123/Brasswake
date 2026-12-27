@@ -35,9 +35,12 @@ async function run({page, profile, url, log}) {
   assert.equal(plot.entered,true);
   log('Entered and saved one owned cottage at ' + plot.at.join(','));
   log('Downstairs contact at '+await page.evaluate(checkKeeper));
-  await page.locator('.world-location').filter({hasText:'The Sunken Reed'}).waitFor();
+  const geography=page.locator('.world-location > span:first-child');
+  await page.waitForFunction(()=>document.querySelector('.world-location > span').textContent===__bw.HOST.regionName(2));
+  assert.doesNotMatch(await geography.innerText(),/The Sunken Reed/);
   await page.evaluate(()=>{Scene.enterHall(1);});
-  await page.locator('.world-location').filter({hasText:'Harbour Training Hall'}).waitFor();
+  await geography.filter({hasText:/^Tallyport$/}).waitFor();
+  assert.doesNotMatch(await geography.innerText(),/Harbour Training Hall/);
   await page.evaluate(checkBearing);
 }
 

@@ -209,10 +209,6 @@
   const calendarStageTransition = [
     (draft, event) => event.kind !== 'ice' || Scene.stageSurface(draft, false, A.world)
   ];
-  const calendarOpportunities = [({ now, region, world }) =>
-    FishingSeasons.opportunities({ ...now, seed:world.calendar.seed }, region).map(run =>
-      fishRunNames[run.kind] + ' · ' + (run.active ? 'Under way' :
-        'Days ' + run.startDay + '–' + run.endDay + (run.phase === 'night' ? ' at night' : '')))];
   const calendarActivePlay = [];
   const calendarTransitionsCommitted = [({world, actor, events}) => {
     if (!events.some(event => event.kind === 'ice')) return;
@@ -231,7 +227,6 @@
   let calendarTravelMs = 0, calendarWorkEdit = null;
   const calendarWorkSessions = new WeakMap();
   const calendarMaxEditGapMs = 4000;
-  let calendarDungeonForecast = false;
   let calendarSuspended = false, calendarExplicitPause = false, calendarFraction = 0;
   let calendarWeatherCache;
 
@@ -693,43 +688,62 @@
     }] };
   }
   const calendarDebtHelp = 'Move through the world or write SQL for crafting, farming or paid work and submit it. Waiting and practice give no credit.';
-  function calendarDetails() {
-    const now = calendarSnapshot(), world = calendarWorld(), area = Scene.region() || S.region;
-    const daylight = WorldCalendar.snapshot({ elapsedMs: WorldCalendar.nextPhase(world.calendar, 'day') });
-    const weather = calendarWeather(area);
+  function calendarDetails(now, chosen) {
+    const world = calendarWorld(), area = Scene.region() || S.region;
     const forecast = WorldWeather.forecast(world.calendar, area).filter(event => event.atMs > now.elapsedMs)
-      .slice(0, 3).map(event => CalendarScreen.describeWeather(event) + ' · ' +
-        CalendarScreen.date(WorldCalendar.snapshot({ elapsedMs: event.atMs })));
+      .slice(0, 3).map(event => {
+        const when = WorldCalendar.snapshot({elapsedMs: event.atMs});
+        return CalendarScreen.describeWeather(event) + ' · ' + CalendarScreen.shortDate(when, now.year) +
+          ' · ' + CalendarScreen.time(when.minuteOfDay, true);
+      });
     const sleep = now.sleepDebtMs > 0
-      ? 'Sleep · ' + activeDuration(now.sleepDebtMs) + ' of active play remaining. ' + calendarDebtHelp
-      : now.lastSleepDay === now.absoluteDay ? 'Sleep · Available again tomorrow'
-      : 'Sleep · Available at a safe camp or lodging';
-    return { now, daylight, weather, forecast, sleep,
-      opportunities: calendarOpportunities.flatMap(read => read({ now, region: area, world, actor: S })) };
+      ? activeDuration(now.sleepDebtMs) + ' of active play remaining. ' + calendarDebtHelp
+      : now.lastSleepDay === now.absoluteDay ? 'Available again tomorrow.'
+      : 'Sleep at a safe fire, a lodging or a suitable bed.';
+    const today = chosen.absoluteDay === now.absoluteDay;
+    const opportunities = FishingSeasons.opportunities({ ...(today ? now : chosen), seed:world.calendar.seed }, area)
+      .map(run => fishRunNames[run.kind] + ' · ' + (today && run.active ? 'Under way' :
+        'Days ' + run.startDay + '–' + run.endDay + (run.phase === 'night' ? ' at night' : '')));
+    const competition = S.pilgrimage?.competition;
+    const marked = isMain() && competition?.reminder;
+    let reminder = '';
+    if (marked && marked === PilgrimageCompetition.progressRegion(competition)) {
+      const board = PilgrimageCompetition.board(competition, competitionContext(marked));
+      const {eligible, next} = board.meeting;
+      if (['eligible','closed','settlement'].includes(board.status) && (eligible || next)) {
+        reminder = 'Marked meeting · ' + board.venue + ' · ' +
+          (eligible ? 'Until dusk today' : CalendarScreen.shortDate(next, now.year));
+      }
+    }
+    return {place: region(area).name, weather: calendarWeather(area), forecast, sleep, opportunities, reminder};
   }
-  function calendarMapPanel(document, expanded) {
-    const view = CalendarScreen.mapDetails(document, calendarDetails);
-    view.panel.open = expanded;
-    view.update();
-    calendarObservers.add(view.update);
-    return { panel: view.panel, dispose: () => calendarObservers.delete(view.update) };
+  const almanacPage = 'calendar.almanac';
+  function registeredAlmanac() {
+    const available = () => canOpenHudDestination() && !boatActive();
+    function view(entry) {
+      const first = Math.floor(calendarSnapshot().absoluteDay / 10) * 10;
+      const meetingDays = Array.from({length:10}, (_, i) => i + 1).filter(day =>
+        PilgrimageCompetition.meeting({elapsedMs:(first + day - 1) * WorldCalendar.DAY}).opens !== null);
+      return { title: 'Almanac', workspace: CalendarScreen.workspace('almanac-' + entry.instanceId,
+        calendarSnapshot, calendarDetails, calendarObservers, meetingDays) };
+    }
+    return { view, pages: [{
+      id: almanacPage, title: 'Almanac', owner: 'Calendar', family: 'activity', sections: [], slots:['workspace'],
+      entryPoints: ['hud-calendar'], fixtures: ['calendar.almanac'], states: ['today', 'browsing'],
+      inputMode: 'workspace', exitPolicy: { close: 'scene' }, availability: available, provider: view, actions: []
+    }] };
+  }
+  function openAlmanac() {
+    if (!canOpenHudDestination() || registeredMenus.current() || boatActive()) return;
+    retireCombatResult();
+    if (!F) registeredResult(registeredMenus.open({pageId: almanacPage}));
   }
   function mountCalendarLauncher() {
     if (calendarButton) return;
     calendarButton = MenuComponents.sceneLauncher(document, {
       id: 'hud-calendar', className: 'calendar-launcher',
-      activate: control => withMenuLauncher(control, () => routeHudDestination({ t: 'map', forecast: true }))
+      activate: control => withMenuLauncher(control, openAlmanac)
     });
-    // The calendar stays recognizable through all four phases of the day.
-    calendarButton.innerHTML = `<svg viewBox="0 0 28 28" aria-hidden="true" focusable="false">
-      <rect x="2" y="4" width="24" height="22" rx="4" fill="#263c4d" stroke="#efd194" stroke-width="1.4"/>
-      <path d="M3 10V8a3 3 0 0 1 3-3h16a3 3 0 0 1 3 3v2Z" fill="#b34736"/>
-      <path d="M3 10h22" stroke="#f5cf90"/>
-      <path d="M8 2v5m12-5v5" stroke="#fff2cd" stroke-width="2.5" stroke-linecap="round"/>
-      <circle cx="10" cy="17" r="3.3" fill="#ffca4c"/>
-      <path d="M10 11.7v.7M5 17h.7m.7-3.7.5.5m6.3 0 .5-.5M6.4 20.6l.5-.5" stroke="#ffe092" stroke-width="1.4" stroke-linecap="round"/>
-      <path d="M12 23a3.1 3.1 0 1 1 .5-6.2 4.6 4.6 0 0 1 8.7.9 2.7 2.7 0 0 1-.6 5.3Z" fill="#e4f5ff" stroke="#263c4d" stroke-width="1.1"/>
-    </svg>`;
     // Keep the launcher mounted when the resource meters refresh.
     $('#hud .hud-resources').before(calendarButton);
   }
@@ -739,12 +753,7 @@
     const hidden = !sceneUp || !S?.path || openingPresentation() || boatActive();
     if (button.hidden !== hidden) button.hidden = hidden;
     if (hidden) return;
-    const snapshot = calendarSnapshot();
-    const label = CalendarScreen.phase(snapshot) + ' · ' + snapshot.season[0].toUpperCase() + snapshot.season.slice(1);
-    const title = CalendarScreen.date(snapshot);
-    if (button.title !== title) button.title = title;
-    const accessible = label + '. Open local forecast and calendar';
-    if (button.getAttribute('aria-label') !== accessible) button.setAttribute('aria-label', accessible);
+    CalendarScreen.paintHud(button, calendarSnapshot());
   }
 
   function save() {
@@ -7108,6 +7117,7 @@
       const bar=badge.querySelector('.hud-level-progress i');
       bar.style.setProperty('--progress',(p.atCap ? 100 : 100*earned/goal)+'%');
       bar.textContent=p.atCap ? 'MAX' : earned+'/'+goal;
+      bar.classList.toggle('long-total',bar.textContent.length>9);
     }
     renderTrackedHud();
     hud.querySelector('.hud-id b').textContent=S.name||'Brasswake';
@@ -8055,6 +8065,7 @@
             'world-'+(index+1),{used:world.slots.filter(Boolean).length,limit:NSLOT}
           ]));
           return {worldId:worldId(),sectionCounts,slots:slots(),busy:entry?.working,retry:!!entry?.error,
+            versionBadge:Offline.status().badge,
             entryStatus:entry?.error||(worldWarmup&&!worldWarmup.done?'Preparing world…':'')};
         }
         case 'settings.saves.recovery': {
@@ -8088,7 +8099,8 @@
         }
         case 'settings':
           return {context:'World '+(A.world+1)+' · '+(isMain()?'Main character':'Supporting character')+' · '+rankName(),
-            practice:PracticeBoot.active, units:weightPrefs.current(), sound:Sound.pref(),
+            practice:PracticeBoot.active, units:weightPrefs.current(), sound:Sound.pref(), soundWarning:Sound.warning(),
+            versionBadge:PracticeBoot.active?undefined:Offline.status().badge,
             brighterNights:SeasonalEnvironment.preference('brighterNights'),
             reducedEffects:SeasonalEnvironment.preference('reducedEffects'),
             saveStatus:PracticeBoot.active?undefined:{text:saveMessage(),failed:deviceSave.ok===false},
@@ -8280,9 +8292,11 @@
         case 'cloudChoose':
           return resolveCloud(targetId,()=>stillCurrent(source)).catch(()=>menuRejected('Could not reach your account. Try again.'));
         case 'download':
-          if(Offline.reopen()){
+          if(targetId==='open' || targetId==='refresh'){
             if(!save())return menuRejected('Back up your save before reopening.');
-            location.assign(new URL('./',location.href));
+            const url=new URL('./',location.href);
+            if(targetId==='refresh')url.searchParams.set('refresh',Date.now());
+            location.assign(url);
             return menuOk();
           }
           return Offline.download().then(menuOk);
@@ -8313,8 +8327,11 @@
         pageId:intent.pageId,params:intent.params,returnFocusId:intent.returnFocusId
       }):menuRejected('Unknown session destination.')
     });
-    window.addEventListener('brasswake-offline-status',()=>{
-      if(current()?.pageId==='settings.offline')refresh();
+    let lastBadge;
+    window.addEventListener('brasswake-offline-status',({detail})=>{
+      const page=current()?.pageId;
+      if(page==='settings.offline' || (lastBadge!==detail.badge && ['start.world','settings'].includes(page)))refresh();
+      lastBadge=detail.badge;
     });
     return {...binding,openStart,openRecovery:openStart,openSettings,openChampion,closeStart,refresh,
       selectWorld:(section,source)=>stillCurrent(source)
@@ -8686,11 +8703,10 @@
     });
   }
 
-  function tryOpenDungeonMap(forecast = false) {
+  function tryOpenDungeonMap() {
     if (!DG || !Scene.debug().map?.dungeonFloor) return false;
-    calendarDungeonForecast = forecast;
     const result = openJActivity('dungeon.map', DG.f);
-    if (result?.status !== 'ok') { calendarDungeonForecast = false; return false; }
+    if (result?.status !== 'ok') return false;
     unCoach('map');
     return true;
   }
@@ -8704,7 +8720,7 @@
     resized: fitPanel, afterTravel: surfaceBodies,
     errands: () => currentErrands(dayKey()).map(job => ({ id: job.id, title: job.what,
       note: job.from + ' · ' + errandProg(job) + ' · ' + job.gold + ' gold' })),
-    dropErrand: dropMapErrand, teleportHome: teleportFromMap, sketch: boatSketch, calendarMapPanel
+    dropErrand: dropMapErrand, teleportHome: teleportFromMap, sketch: boatSketch
   });
   function boatMapWorkspace(id) {
     let root;
@@ -10253,6 +10269,13 @@
     toast('Task selection could not be saved.');
     return false;
   }
+  // An idle player can cross midnight or reach the opening bell without
+  // changing position, inventory or task selection.
+  calendarObservers.add(() => {
+    if(tab!=='world'||trackedCache?.selected?.taskId!=='pilgrimage.road')return;
+    const clock=calendarSnapshot();
+    if(trackedCache.phaseKey!==clock.absoluteDay+'-'+clock.phase)renderTrackedHud();
+  });
   function renderTrackedHud() {
     const button=$('#tracked-task'), row=tab==='world'&&!F&&!Q&&!DU&&!PL&&$('#title').hidden?trackedTasks().selected:null;
     button.hidden=!row;
@@ -14216,31 +14239,13 @@
       if (!inputs || inputs.contextId !== id) return undefined;
       if (dungeonMapWorkspace?.id === id && dungeonMapWorkspace.chart === inputs.chart) return dungeonMapWorkspace.workspace;
       const floor = DG.f;
-      const chartWorkspace = MenuActivityDungeon.mapWorkspace(id, inputs, Scene.pos(),
+      const workspace = MenuActivityDungeon.mapWorkspace(id, inputs, Scene.pos(),
         site => editMapWaypoint(floor, site), () => {
           const current = registeredMenus.current();
           const live = mapInputs(floor);
           return current?.pageId === 'dungeon.map' && current.params.contextId === id &&
             live?.contextId === id && live.chart === inputs.chart;
         });
-      let forecast;
-      const workspace = {
-        ...chartWorkspace,
-        mount(root) {
-          forecast?.dispose();
-          forecast?.panel.remove();
-          forecast = calendarDungeonForecast ? calendarMapPanel(root.ownerDocument, true) : null;
-          calendarDungeonForecast = false;
-          if (forecast) root.append(forecast.panel);
-          chartWorkspace.mount(root);
-        },
-        dispose() {
-          forecast?.dispose();
-          forecast?.panel.remove();
-          forecast = null;
-          chartWorkspace.dispose();
-        }
-      };
       dungeonMapWorkspace = { id, chart: inputs.chart, workspace };
       return workspace;
     }
@@ -17964,6 +17969,16 @@
     if (input?.identity != null && input.surface?.isConnected) return input;
     const page = registeredHost.querySelector('.menu-ui-page:not([hidden], [inert])');
     if (!page || page.dataset.menuPage !== entry.pageId) return null;
+    if (entry.pageId === almanacPage) {
+      const surface = page.querySelector('.almanac');
+      return surface && {
+        surface, identity: surface, input: 'native',
+        replayTouchControl: (active, button) => active?.instanceId === entry.instanceId &&
+          currentMenuEntry(active) && registeredHost.contains(surface) && surface.contains(button) &&
+          button.matches('button[data-season-index], button[data-day], .almanac-key button') &&
+          !button.closest('[hidden], [inert], :disabled')
+      };
+    }
     if (entry.pageId === 'bag.items') {
       const gear = page.querySelector('.registered-equipment');
       if (!gear?.isConnected || gear.closest('[hidden], [inert]')) return null;
@@ -18144,10 +18159,10 @@
     return result?.status === 'ok';
   }
 
-  function registeredPlacesOpenMap(forecast = false) {
+  function registeredPlacesOpenMap() {
     if (!canOpenHudDestination() || DG || !registeredPlaces.supportsArea('map')) return false;
     retireCombatResult();
-    if (F || !registeredPlacesOpen('map', { forecast })) return false;
+    if (F || !registeredPlacesOpen('map')) return false;
     recordRegisteredMenuVisit('map', menuOk());
     return true;
   }
@@ -18204,8 +18219,7 @@
       return { available: true, title: 'Grand Atlas of Brasswake',
         description: 'Collect all eight regional maps on this character to use the Grand Atlas.' };
     }
-    const workspace = visit.workspace ?? CMap.workspace(mode, vendor, visit.id, () => registeredMenus.close(),
-      { forecast: visit.forecast });
+    const workspace = visit.workspace ?? CMap.workspace(mode, vendor, visit.id, () => registeredMenus.close());
     if (!workspace || vendor && !farmReach(vendor)) return null;
     visit.workspace = workspace;
     const regionName = region(vendor?.r ?? S.region).name;
@@ -22092,8 +22106,8 @@
     const { t, tasks } = request;
     if (rankedBout || !NAV.some(([id]) => id === t)) return;
     if (t === 'map') {
-      if (DG) return canOpenHudDestination() && tryOpenDungeonMap(request.forecast === true);
-      if (registeredPlacesOpenMap(request.forecast === true)) unCoach('map');
+      if (DG) return canOpenHudDestination() && tryOpenDungeonMap();
+      if (registeredPlacesOpenMap()) unCoach('map');
       return;
     }
     if (t === 'settings') return registeredResult(registeredSession.openSettings());
@@ -22482,7 +22496,7 @@
         places, market, player, shop: market.shop, activity: registeredActivity, session: registeredSession
       }), { create: () => MenuBounty.create({read:readBountyMenu,apply:applyBountyMenu,
         route:({pageId,params})=>registeredMenus.push({pageId,params})}) }, { create: registeredKitGuide }, { create: registeredBagSlot }, { create: registeredBagFinds },
-        { create: registeredSqlReference }, { create: registeredCalendarSleep }],
+        { create: registeredSqlReference }, { create: registeredCalendarSleep }, { create: registeredAlmanac }],
       scope: worldContext.scope,
       resolveContext: entry => registeredStartup ? registeredContext(entry) : worldContext.resolveContext(entry),
       feedback: toast, restoreScene, suspendLegacy, playActivation(control) {
@@ -22916,12 +22930,8 @@
   function paintEntry(){
     if(entry){
       const cover=$('#artload'), status=$('#startup-status'), progress=$('#startup-progress');
-      cover.hidden=!entry.working&&!entry.audioIssue&&registeredSession.isStartOpen();
-      const message=entry.audioIssue?'Sound is taking longer to get ready.':
-        entry.waitingForAudio?'Preparing sound…':entry.working?'Preparing character…':entry.error;
-      $('#startup-sound-actions').hidden=!entry.audioIssue;
-      const retrySound=$('#startup-sound-retry'), soundAction=entry.audioIssue==='gesture'?'Enable sound':'Try sound again';
-      if(retrySound.textContent!==soundAction)retrySound.textContent=soundAction;
+      cover.hidden=!entry.working&&registeredSession.isStartOpen();
+      const message=entry.working?'Preparing character…':entry.error;
       if(status.textContent!==message)status.textContent=message;
       progress.hidden=!entry.working;
       progress.value=Math.max(entry.progress,entry.assets?.progress||0);
@@ -22929,12 +22939,11 @@
     }
     if(registeredSession.isStartOpen())registeredSession.refresh();
   }
-  function cancelEntry(){
+  function cancelEntry(entered=false){
     if(!entry)return;
     entry=null;
-    Sound.cancelEntryAudio();
+    if(!entered)Sound.cancelEntryAudio();
     startupPending=false;
-    $('#startup-sound-actions').hidden=true;
     $('#artload').hidden=true;
     syncStartupInput();
     paintEntry();
@@ -22956,7 +22965,10 @@
     syncStartupInput();
     paintEntry();
     try{
-      await Sound.finishPickerWarmup(afterPaint());
+      const painted=afterPaint();
+      // Let the picker drain independently. Only the paint is required for entry.
+      void Sound.finishPickerWarmup(painted).catch(()=>{});
+      await painted;
       if(!entryStillCurrent(request))return;
       const work=preparation(S.region||1);
       request.assets=work;
@@ -22977,17 +22989,19 @@
       else if(!sceneUp||sceneOwner!==S||resetSceneForEntry)restoreEntryScene();
       if(!entryStillCurrent(request))return;
       ready=true;
-      const audio=prepareEntrySound(request);
+      try { Sound.prepareEntry(sceneSoundContext()); } catch (_) { Sound.cancelEntryAudio(); }
       await Scene.warmScene(app(),(n,t)=>{
         if(entry!==request)return;
         request.progress=95+n*4/t;
         paintEntry();
       });
-      await waitForEntrySound(request,audio);
+      if(!entryStillCurrent(request))return;
+      cancelEntry(true);
+      try { request.finish(); }
+      finally { Sound.finishEntry(); }
     }catch(error){
       if(entry!==request||S!==request.owner)return;
       Sound.cancelEntryAudio();
-      request.waitingForAudio=false;
       if(!entryStillCurrent(request)){
         console.error(error);
         return;
@@ -23000,45 +23014,7 @@
       (registeredHost.querySelector('[data-menu-action="session.retry"]')||$('#startup-retry')).focus({preventScroll:true});
     }
   }
-  // The audio poll checks references only. Re-read storage at each handoff,
-  // including recovery gestures that may happen minutes after the first attempt.
-  function currentEntrySound(request){
-    return entry===request&&S===request.owner&&A===request.account&&A.world===request.world;
-  }
-  async function prepareEntrySound(request){
-    try { return await Sound.prepareEntry(sceneSoundContext(),()=>currentEntrySound(request)); }
-    catch (_) { return 'retry'; }
-  }
-  function finishPreparedEntry(request){
-    if(!entryStillCurrent(request))return;
-    cancelEntry();
-    try { request.finish(); }
-    finally { Sound.finishEntry(!request.audioIssue); }
-  }
-  async function waitForEntrySound(request,audio){
-    if(!entryStillCurrent(request))return;
-    request.waitingForAudio=true;
-    paintEntry();
-    const status=await audio;
-    if(status==='ready')return finishPreparedEntry(request);
-    if(!entryStillCurrent(request))return;
-    request.waitingForAudio=false;
-    request.working=false;
-    request.audioIssue=status;
-    paintEntry();
-    $('#startup-sound-retry').focus({preventScroll:true});
-  }
-  $('#startup-sound-retry').addEventListener('click',event=>{
-    if(!entry?.audioIssue||!entryStillCurrent(entry))return;
-    Sound.unlock(event);
-    const request=entry;
-    request.working=true;
-    request.audioIssue=null;
-    void waitForEntrySound(request,prepareEntrySound(request));
-  });
-  $('#startup-sound-continue').addEventListener('click',()=>{
-    if(entry?.audioIssue)finishPreparedEntry(entry);
-  });
+
   $('#startup-retry').addEventListener('click',()=>{if(entry?.error)runEntry(entry);});
   function enterPreparedScene(finish,restoreScene){
     worldWarmup=null;
@@ -23119,16 +23095,8 @@
     if(practiceSetupError)practicePicker('Could not prepare this activity. Choose it again to retry.');
     else title();
     soundUp();
-    // Download and decode before input when possible. A slow track can finish
-    // in the background while the roster is already usable.
-    let titleMusicDeadline;
-    try{
-      await Promise.race([
-        Sound.prepareTitle(),
-        new Promise(resolve=>{titleMusicDeadline=setTimeout(resolve,2500);})
-      ]);
-    }catch(_){ /* Music is optional at startup. */ }
-    finally{clearTimeout(titleMusicDeadline);}
+    // Neither a stalled request nor a suspended audio context can delay play.
+    void Promise.resolve().then(()=>Sound.prepareTitle()).catch(()=>{});
     startupPending=false;
     $('#st-load').hidden=true;
     $('#artload').hidden=true;

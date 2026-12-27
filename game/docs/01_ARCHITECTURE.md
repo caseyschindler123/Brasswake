@@ -92,7 +92,7 @@ The [earlier file table](reference/architecture-decisions.md#earlier-source-layo
   - `#fight`: fight panel
   - `#enc`: exercise
   - `#title`: title and character select
-  - `#artload`: the shell's full-screen loading cover. At startup the title track can download and decode before audio is unlocked, with a 2.5-second maximum startup wait for music. Character entry reuses the cover until the scene is ready and returns to the roster for a retry if preparation fails. The [entry audio check](plans/2026-12-23-entry-audio.md) prepares destination music and first-action effects alongside scene warmup, with separate audio recovery on the cover. If audio unlocks during world construction, entry preparation loads the click sound once the world is ready.
+  - `#artload` covers required shell and scene loading. A failed character preparation returns to the roster for a retry. [Sound preparation](systems/audio.md#entering-play) proceeds independently of the loading cover and never requires a launch decision.
   - `#toast`, `#hud`, `#nav`
 
   Buttons carry `data-a="action"` plus `data-*` arguments. One delegated listener calls `ACT[a](dataset)`. Every new button is an `ACT` entry.
@@ -188,9 +188,14 @@ The [build](../build.js) and player share [effect file paths](../src/audio/effec
 
 ### Offline play, saves and remaining device checks
 
+The running version comes from the release ID in the loaded HTML. The roster and Settings show its first eight characters. Offline play distinguishes that running version from the verified installation and the latest release seen online. An installed game can prepare a new release while the current tab keeps its original files. Only a new navigation changes the running version.
+
 [Verified assets, interrupted updates and device limits](systems/saves.md#offline-play-saves-and-remaining-device-checks)
 
 ## Decision log
+
+- 2026-12-27. Let the scene become interactive while optional sound requests continue.
+- 2026-12-27. Keep running, installed and published content identities separate. Prepare updates for existing installations and never reload an active session automatically.
 
 - 2026-12-27. Check the complete effects budget after packing creature voices and adding field recordings.
 

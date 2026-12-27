@@ -1133,7 +1133,7 @@
     for(const [x,y]of [[-1,0],[1,0],[0,-1],[0,1]])g.drawImage(matte,4+x,4+y);
     ACTOR_EDGES.set(image,edge);return edge;
   }
-  let lastPlace='',ambientWait=8,waterWait=0;
+  let lastPlace='',placeUntil=0,ambientWait=8,waterWait=0;
   function locationFacts(){
     if(!map||!P||map.ship)return null;
     if(map.estateRoom){
@@ -1213,8 +1213,6 @@
   }
   function placePresentation(dt){
     const place=locationFacts();if(!place)return;
-    if(lastPlace&&lastPlace!==place.id&&!map.dungeon)banner={a:place.name,b:place.estate?(place.floor?'Floor '+(place.floor+1):'Ground floor'):place.water?'Inland water':place.camp?'Wilderness':place.town?'You have entered town.':'Beyond the town boundary',t:3.2};
-    lastPlace=place.id;
     if(locked||document.hidden)return;
     nearbySounds(dt, place);
     if((waterWait-=dt)<=0){
@@ -1229,23 +1227,39 @@
     }
   }
   function updateLocationLabel(){
-    // Keep the name above world nameplates, in the same column as the task.
     const place=locked?null:locationFacts();
-    const cell=place && map===world ? P.y*world.w+P.x : null;
-    const nearby=cell!==null && (world.venueRoofs?.get(cell)||world.landmarkCells?.get(cell));
-    const room=place && map===world && (P.venueFloor?.building || P.venueSteps?.building ||
-      (nearby?.enter&&buildingContainsPlayer(nearby)&&nearby));
-    const name=room?.name ? (room.r?host.regionName(room.r)+' · ':'')+room.name : place?.name||'';
-    if(locationName.textContent!==name)locationName.textContent=name;
+    const now=performance.now();
+    // Floors, shops and private rooms inherit the surrounding geography.
+    // Keep the pursuit warning independent of the short arrival label.
+    if(place && (!place.estate||!lastPlace)){
+      // Some public buildings (e.g. Brackwater's inn on stilts) reach
+      // outside the street boundary. Both storeys belong to the same town.
+      const cell=map===world&&P.y*world.w+P.x;
+      const nearby=cell!==false&&(world.venueRoofs?.get(cell)||world.landmarkCells?.get(cell));
+      const room=map===world&&(P.venueFloor?.building||P.venueSteps?.building||
+        (nearby?.enter&&buildingContainsPlayer(nearby)&&nearby));
+      const town=place.estate?place.region:!place.privateTown&&room?.r;
+      const id=town?'town:'+town:place.id;
+      const name=town?host.regionName(town):place.name;
+      if(id!==lastPlace){
+        lastPlace=id;
+        placeUntil=now+10000;
+        locationName.textContent=name;
+      }
+    }
+    const visible=!!place&&now<placeUntil;
     const chasing=!!place&&!!host.activePursuit?.();
-    if(locationLabel.hidden===!!name)locationLabel.hidden=!name;
+    if(locationName.hidden===visible)locationName.hidden=!visible;
     if(pursuitBadge.hidden===chasing)pursuitBadge.hidden=!chasing;
+    if(locationLabel.hidden===(visible||chasing))locationLabel.hidden=!visible&&!chasing;
+    const opacity=visible&&placeUntil-now<700?String((placeUntil-now)/700):'';
+    if(locationName.style.opacity!==opacity)locationName.style.opacity=opacity;
   }
   function drawDungeonAreaStatus(o) {
     if (!map.dungeonFloor || locked) return null;
-    const area=Dungeons.roomAt(map.layout,P.x,P.y);
     const danger=HuntCharts.floorInfo(map.r,map.f,map.layout);
-    const label=(danger?danger.caption:'Floor '+(map.f+1))+' · '+(area?area.name:map.layout.name);
+    if(!danger)return null;
+    const label=[danger.circle,danger.mastery].filter(Boolean).join(' · ');
     o.save();
     o.textAlign='left';
     o.font='600 '+12*dpr+"px 'Alegreya Sans', sans-serif";
@@ -4894,7 +4908,7 @@
     advanceRespawns(dt);
     const pi = P.y * map.w + P.x, r = map.dungeon ? map.r : (map.reg[pi] || curReg), nb = map.dungeon ? map.r : (map.b[pi] || curB); visualNorth=map===world&&world.north&&NorthernBiomes.northern(r)?world.north.at(P.fx,P.fy,climateSample):null;
     if (nb !== curB) { if (!visualNorth&&map.pal[nb].fx !== map.pal[curB].fx) parts = []; curB = nb; need(map.pal[nb].ar || r); }
-    if (r !== curReg) { curReg=r;need(r);const place=locationFacts();banner={a:place?place.name:host.regionName(r),b:place&&place.town?host.regionSub(r):'Countryside near '+host.regionName(r),t:3.2};host.entered(r); }
+    if (r !== curReg) { curReg=r;need(r);host.entered(r); }
     if (!map.dungeon && (tcheck -= dt) <= 0) { tcheck = .5; let in_ = null; for (const t of map.terr) if (Math.abs(t.x - P.x) < 14 && Math.hypot(t.x - P.x, t.y - P.y) < (t.rad || 7) + 2) { in_ = t; break; } if (in_ !== curT) { curT = in_; if (in_ && in_.name && !banner) banner = { a: in_.name, b: host.monName({ tpl: in_.tpl }) + ' ground', t: 3.2 }; } }
     const bio = map.pal[curB], fx = bio.fx;
     const northern=visualNorth?NorthernBiomes.weather(visualNorth):null;
@@ -6355,14 +6369,14 @@
         clamp(heroY,radius,miniCanvas.height-radius),radius,0,2*Math.PI);
       o.fillStyle='#fff9e5';o.fill();o.strokeStyle='#462f24';o.lineWidth=ms*.65;o.stroke(); }
     updateLocationLabel();
-    // Short landscape screens already have the location label in the corner.
+    // Reserve the central banner for dangerous creature territory.
     if (banner && !viewportInsets.right && (ov.height/dpr>=400||ov.width<=ov.height)) {
       const a = Math.min(1, banner.t, (3.2 - banner.t) * 2), by = Math.max(142*dpr,ov.height*.24);
       o.save();o.globalAlpha=Math.max(0,a);
       o.font=`400 ${30*dpr}px 'IM Fell English',Georgia,serif`;const titleWidth=o.measureText(banner.a).width;
       o.font=`italic 400 ${16*dpr}px 'IM Fell English',Georgia,serif`;
       const width=Math.min(ov.width-24*dpr,Math.max(titleWidth,o.measureText(banner.b).width)+32*dpr),left=(ov.width-width)/2;
-      // A single opaque plate keeps world labels from showing through the arrival text.
+      // An opaque plate protects the warning against busy terrain.
       o.fillStyle='#12191b';o.fillRect(left,by-34*dpr,width,70*dpr);
       o.strokeStyle='#79633e';o.lineWidth=dpr;o.strokeRect(left+.5*dpr,by-34*dpr+.5*dpr,width-dpr,70*dpr-dpr);
       o.font=`400 ${30*dpr}px 'IM Fell English',Georgia,serif`;o.fillStyle='#f3ead5';o.fillText(banner.a,ov.width/2,by,width-24*dpr);
@@ -6371,7 +6385,6 @@
     drawPilgrimageThreat(o,ov.width,ov.height,dpr);
     const dungeonStatus=drawDungeonAreaStatus(o);
     renderCombatPlates(interactionAvailable()?plates:[],dungeonStatus,drawnNpcs);
-    if(vFloor&&!locked){o.save();o.textAlign='left';o.font='600 '+12*dpr+'px Alegreya Sans, sans-serif';const label=vFloor.floor<0?vFloor.name:(vFloor.type==='estate'?'Floor '+(vFloor.floor+1):'Upper floor')+' · '+vFloor.name;const width=Math.min(ov.width-(locationLeft+8)*dpr,o.measureText(label).width+16*dpr);o.fillStyle='rgba(12,24,28,.9)';o.fillRect(locationLeft*dpr,84*dpr,width,23*dpr);o.fillStyle='#f4dfac';o.fillText(label,(locationLeft+8)*dpr,100*dpr,width-16*dpr);o.restore();}
     const contact = interactionAvailable() ? near : null;
     const targetAt=tallyView&&contact&&tallyView.project(contact.pool?.x??contact.fx+.5,contact.pool?.y??contact.fy+.5,tallyElevation(contact.venueFloor));
     const at = targetAt?{x:(contact.rendered?contact.rendered.headX-ox0:targetAt[0])*zoom,y:targetAt[1]*zoom}:contact && {x:((contact.rendered?.headX ?? ((contact.pool?.x??contact.fx+.5)*T))-ox0)*zoom,
@@ -7142,7 +7155,7 @@
     P={x,y,fx:x,fy:y,dir:'f',path:[],walk:0,wd:0,spr:heroArt()};
   }
   let SHOWB = false;
-  function go(m, x, y, resumeBoat=null, waterRestore=false) { endPilgrimageBout(false);endPilgrimageWatch(false);clearPilgrimageAmbient();if(P?.boatId){if(!resumeBoat&&P.boatOwner===host.activeBoat?.())host.boatOccupy(null);P.boatId=null;P.boatOwner=null;boatGuide=null;} adventurersChangingScene(m,x,y); if(host.relocated)host.relocated(); clearSceneControls(); if(P){P.venueFloor=null;P.venueSteps=null;} if(map){map.creatureFlights=[];map.creatureTarget=null;} map = m; visualNorth=null; place(x, y, !!resumeBoat, waterRestore); clearEnvironment(); if(resumeBoat){boatPlace(x,y,resumeBoat.id);P.d8=resumeBoat.heading;} updateDojo(); discoverServices(); if(!m.dungeon && !m.cave && !m.venue && host.revealSurface)host.revealSurface(P.x,P.y); fade = 1; parts = []; clearAmbientWildlife(); anims = []; floats = []; slashes = []; shots = []; bars = []; locked = false; curReg = m.dungeon ? m.r : (m.reg[y * m.w + x] || 1); curB = m.dungeon ? m.r : (m.b[y * m.w + x] || curReg); curT = null; ambNow = m.pal[curB].amb; need(curReg); if (!m.ship) host.entered(curReg); if (AD && !packs(curReg).every(have)) { m.pending = true; const t = setTimeout(() => { m.pending = false; }, 5000); Promise.all(packs(curReg).map(n => img(n).p)).then(() => { clearTimeout(t); m.pending = false; if (P) P.spr = heroArt(); }); } banner = m.ship ? null : { a: m.venue ? m.venue.name : m.hall ? 'The monastery' : m.dungeon ? host.dungeonName(Dungeons.mapRegion(m)) : (locationFacts()||{name:host.regionName(curReg)}).name, b: m.venue ? host.regionName(m.r) + ' Ã‚Â· Upper floor' : m.hall ? host.regionName(m.r) : m.dungeonFloor ? 'Floor ' + (m.f+1) + ' · ' + m.layout.name : m.dungeon ? 'walk in, walk out' : locationFacts()?.town?host.regionSub(curReg):'Countryside near '+host.regionName(curReg), t: 3.2 }; }
+  function go(m, x, y, resumeBoat=null, waterRestore=false) { endPilgrimageBout(false);endPilgrimageWatch(false);clearPilgrimageAmbient();if(P?.boatId){if(!resumeBoat&&P.boatOwner===host.activeBoat?.())host.boatOccupy(null);P.boatId=null;P.boatOwner=null;boatGuide=null;} adventurersChangingScene(m,x,y); if(host.relocated)host.relocated(); clearSceneControls(); if(P){P.venueFloor=null;P.venueSteps=null;} if(map){map.creatureFlights=[];map.creatureTarget=null;} map = m; visualNorth=null; place(x, y, !!resumeBoat, waterRestore); clearEnvironment(); if(resumeBoat){boatPlace(x,y,resumeBoat.id);P.d8=resumeBoat.heading;} updateDojo(); discoverServices(); if(!m.dungeon && !m.cave && !m.venue && host.revealSurface)host.revealSurface(P.x,P.y); fade = 1; parts = []; clearAmbientWildlife(); anims = []; floats = []; slashes = []; shots = []; bars = []; locked = false; curReg = m.dungeon ? m.r : (m.reg[y * m.w + x] || 1); curB = m.dungeon ? m.r : (m.b[y * m.w + x] || curReg); curT = null; ambNow = m.pal[curB].amb; need(curReg); if (!m.ship) host.entered(curReg); if (AD && !packs(curReg).every(have)) { m.pending = true; const t = setTimeout(() => { m.pending = false; }, 5000); Promise.all(packs(curReg).map(n => img(n).p)).then(() => { clearTimeout(t); m.pending = false; if (P) P.spr = heroArt(); }); } banner = null; }
   function load(pos, r, restorePilot=false) {
     if (!world) { resetCameraZoom(); world = genWorld(); }
     const fleet=restorePilot?boatFleet():[];
