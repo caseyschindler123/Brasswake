@@ -1,5 +1,7 @@
 # One release at a time
 
+Use the [dialogue guide](guides/dialogue.md) for conversations and scripted scenes in any feature. Check the speaker brief, continuity and existing interaction first. Ask Casey before consequential new lore, a personality change or an unresolved narrative choice. Require a separate agent to review the final exchange in play order and verify it in-game. Check [dialogue evidence](05_CODING_WORKFLOW.md#dialogue-review) before release.
+
 **Choose the template first.** Use the [development guides](guides/README.md) to identify the shipped example for every affected pattern. Verify the choice and reason against the cumulative change at intake and again before publication. When unclear, ask Casey before continuing this part of the release. Keep any active release with its owner. See [template choice](05_CODING_WORKFLOW.md#template-choice).
 
 Use [development](DEVELOPMENT.md) for intake and [the coding workflow](05_CODING_WORKFLOW.md) for exact gates. The queue belongs to a single designated control clone. Do not dispatch from other clones or rely on GitHub concurrency to elect a writer.
@@ -61,6 +63,8 @@ Complete verifies the delivery, records each retirement result and returns waiti
 Before declaring completion, read the [cleanup receipt](NIGHTLY.md#project-cleanup) for each project, including the closure copy. Report worktrees, generated builds, captures, branches, bytes, deferred expiry and unresolved holds. Review any manual refs separately. The live release is independent of a cleanup exception. Resume cleanup without dispatching another delivery.
 
 ## Decision log
+
+- 2026-12-27. Check independent review and playable evidence for dialogue and scripted scenes.
 
 - 2026-12-27. Check template fit before integration and publication.
 

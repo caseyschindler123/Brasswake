@@ -28,6 +28,8 @@ A copied noticeboard entry and a firsthand account have separate text in Unusual
 
 ## Dialogue
 
+Use [the dialogue and scripted scenes guide](../guides/dialogue.md) for the M-07 example, companion checks and independent review.
+
 In conversations, read your character’s scripted reply with the other speaker’s line. Tap the passage or its down arrow to read on. You can tap in the same spot to read the next passage. A quick second tap there cannot pick a newly displayed answer. When there’s more text below, read to the bottom first. On a keyboard, use Enter or Space on the reading control. Choose a reply when you have a decision to make. The other character responds without repeating your selection. Optional questions, actions and SQL exercises have their own controls. **Skip the crossing** and **Return later** sit to the side and keep a touch target at least 44 pixels high. Players can cancel a skip and keep their draft query. A choice that needs confirmation still has a separate screen with a way back.
 
 Conversations keep every saved cursor. Present fixed speech in the reading panel. Bind the reading control to the turn that drew it. A reading gesture must never submit a newly displayed choice. Keep service offers, consent, lesson controls and actions explicit. Preserve the intermediate save positions when a lesson question and its answer are read together. The campaign builds each response from the current prompt, an optional choice and any consecutive player lines. A saved choice or player line can start the same process. On input, check the scene, cursor and revision again. Resolve the response ID against the saved scene and apply all its steps in one draft. Commit once through the usual transaction. Stop at actions, lessons, observations, exits and confirmations. The panel keeps the original option indices when moving secondary controls into the heading.
@@ -47,6 +49,8 @@ The performance reads the saved scene and cursor. The opening ship scenes M-01 t
 The field draws a broken practice dummy beside the replacement on its original mat. Require the main character’s own first-lesson record in the current world. Keep the prop out of interaction, targeting and collision. The lesson does not modify the town map. Close a live Odalys service contact before showing the story and recheck its owner and reach. Leave genuine invalidation warnings intact.
 
 ## Decision log
+
+- 2026-12-27. Connect playable scene work to the independent dialogue review.
 
 - 2026-12-27. Connect the existing rules to the quest creation example and checks.
 

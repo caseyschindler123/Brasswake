@@ -4,6 +4,8 @@
 
 ## Choose a starting point
 
+For speech, responses and scripted scenes also use [the dialogue checklist](dialogue.md). Include alternate visits, an independent reading and in-game verification.
+
 Choose who owns the result and when the player can earn it again.
 
 - **One job per character in a town.** [TownQuests](../../src/town_quests.js) indexes one job per region and builds SQL data for two routes. Every current region has a job. A second job in one town needs explicit selection by ID throughout the offer, contact, task and claim flow. Appending a row would assign a new region.
@@ -47,5 +49,7 @@ Copy into the brief. Fill in both route rows in display order.
 Use the local [shore-town-work](../../qa/journey/shore.cjs) journey as a model. It controls the work roll, submits real SQL, switches routes after failure and reloads before and after collection. Extend the [scene checks](../../qa/rules/town-work-scene.test.cjs) for each new route. Inspect [both outcomes](../../qa/journey/town-work-scene.cjs) with motion enabled and reduced at 390×720 and desktop. Add cases for an unknown route, a stale speaker and a second claim. Use [synthetic saves](../../qa/continuity/saves.test.cjs) to verify restore, failed writes and isolation across characters and worlds.
 
 ## Decision log
+
+- 2026-12-27. Apply the dialogue review to new and changed conversations.
 
 - 2026-12-27. Trace a town job from offer to collection and keep route IDs stable across saved receipts, dialogue and work scenes.

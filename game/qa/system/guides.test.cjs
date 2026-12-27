@@ -5,6 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const guides=require('../guides.cjs');
 const vendors=require('../guide-vendors.cjs');
+const dialogue=require('../dialogue-review.cjs');
 const read=f=>fs.readFileSync(path.resolve(__dirname,'../../..',f),'utf8');
 const folder='game/docs/guides/';
 const files=new Set([folder+'README.md',...guides.names.map(n=>folder+n+'.md')]);
@@ -18,7 +19,7 @@ test('Every guide has one copyable checklist, a worked example and current owner
   assert.throws(()=>guides.catalog(files,replace('](menus.md)','](lost.md)')),/Catalog/);
   assert.throws(()=>guides.print(['../private'],read),/Unknown guide/);
   const copy=guides.print(guides.names,read);
-  assert.equal(copy.split('Existing template <').length-1,7);
+  assert.equal(copy.split('Existing template <').length-1,8);
   for(const name of guides.names)assert(copy.includes(folder+name+'.md'));
 });
 
@@ -41,6 +42,57 @@ test('Release choices must identify a linked example and explain why it fits',()
   for(const rows of [[],[choice,choice],[{...choice,guide:'unknown'}],[{...choice,reason:'TBD'}],
     [{...choice,example:'game/src/removed.js'}],[{...choice,example:'game/src/unrelated.js'}],
     [{...choice,guide:'none',example:''},choice]])assert.throws(()=>check(rows));
+});
+
+test('Dialogue drafts distinguish scripted scenes, shared hosts and unrelated files',()=>{
+  const mixed={paths:['game/src/game.js']},other={templates:[{guide:'none'}]};
+  const example='game/src/pilgrimage_campaign_scenes.js';
+  const draft=guides.suggest([example,'game/src/town_dialogue.js','game/src/town_quests.js']);
+  assert.deepEqual(draft.map(t=>t.guide),['dialogue','quests']);
+  assert.equal(guides.suggest(['game/src/story/new_dialogue.js'])[0].guide,'dialogue');
+  assert.throws(()=>guides.choices(other.templates,new Set(),read,[example]),/dialogue template/);
+  const shared=guides.suggest([...mixed.paths,'game/src/town_quests.js'],true);
+  assert.deepEqual(shared.map(t=>t.guide),['quests','dialogue']);
+  const impact=dialogue.draft(mixed,other.templates,read).dialogue;
+  assert.equal(impact.unaffected,'');
+  assert.match(impact.revision,/^[a-f0-9]{64}$/);
+  assert.throws(()=>dialogue.check(mixed,other,read),/impact/);
+  const noSpeech={...other,dialogue:{...impact,unaffected:'Only the movement speed calculation changed.'}};
+  dialogue.check(mixed,noSpeech,read);
+  assert.throws(()=>dialogue.check({...mixed,inputs:'changed'},noSpeech,read),/Recheck/);
+  assert.throws(()=>dialogue.check(mixed,{...other,dialogue:{...impact,unaffected:'TODO explain this'}},read),/impact/);
+  assert.throws(()=>dialogue.check(mixed,{...noSpeech,templates:draft},read),/independent/);
+  assert.deepEqual(dialogue.draft({paths:['game/art/']},other.templates,read),{});
+  dialogue.check({paths:['game/art/']},other,read);
+});
+
+test('An independent agent must clear the current script with new coverage and play evidence',()=>{
+  const paths=['game/src/pilgrimage_campaign_text.js'];
+  const diff={paths,live:'a'.repeat(40),inputs:'b'.repeat(64)};
+  const templates=guides.suggest(paths);
+  const coverage='M-07 both privacy routes and a return to the chosen reply.';
+  const lookup=(file,old)=>file.endsWith('STORY_COVERAGE.md')?(old?'Earlier scene':coverage):read(file);
+  const draft=dialogue.draft(diff,templates,lookup).dialogue;
+  assert.match(draft.revision,/^[a-f0-9]{64}$/);
+  const approved={...draft,writers:['writer-a','writer-b'],reviewer:'reader-c',verdict:'approved',
+    authority:'routine',coverage,reading:'Hesper admits uncertainty. Both answers preserve consent.',
+    play:'WebKit chose sealed and desktop chose named. Reopening retained both answers.'};
+  const check=(edits={},scope=diff,source=lookup)=>dialogue.check(scope,{templates,dialogue:{...approved,...edits}},source);
+  check();
+  check({authority:'confirmed'});
+  check({}, { ...diff, paths:['game/src/game.js'] });
+  const reflow=(f,old)=>old&&f.endsWith('STORY_COVERAGE.md')?coverage.replace('both privacy','both\n  privacy'):lookup(f,old);
+  assert.throws(()=>check({},diff,reflow),/new scene/);
+  assert.throws(()=>check({}, {...diff,inputs:'c'.repeat(64)}),/Stale/);
+  assert.throws(()=>check({}, {...diff,live:'c'.repeat(40)}),/Stale/);
+  assert.throws(()=>check({},diff,(f,old)=>f.endsWith('STORY_BIBLE.md')?'Changed canon':lookup(f,old)),/Stale/);
+  assert.throws(()=>check({},diff,f=>lookup(f,false)),/new scene/);
+  for(const edits of [draft,{writers:[]},{writers:['writer-a','writer-a']},{reviewer:''},
+    {reviewer:'writer-b'},{reviewer:'Writer-B'},{reviewer:'writer-b '},{verdict:'changes-requested'},
+    {authority:'pending'},{reading:'TODO read again'},{play:''},{play:approved.reading},
+    {coverage:'An invented route which is missing.'},{unaffected:'Only a single reply changed.'}]){
+    assert.throws(()=>check(edits));
+  }
 });
 
 test('Vendor examples keep distinct browsing, basket, sale and confirmation flows',()=>{

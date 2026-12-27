@@ -4,6 +4,8 @@
 
 ## Choose a starting point
 
+For speech, responses and scripted scenes also use [the dialogue checklist](dialogue.md). Include alternate visits, an independent reading and in-game verification.
+
 Start with what happens when the player taps the person. Check the [speaker brief](../CHARACTER_PERSONALITIES.md) and [writing rules](../04_WRITING_STYLE.md) before drafting dialogue.
 
 | Role | Starting point |
@@ -45,5 +47,7 @@ Copy one checklist per person. Use the same identity for every scheduled locatio
 Extend [town hours](../../qa/rules/town-hours.test.cjs) for schedule boundaries and blocked returns. Use [dialogue consent](../../qa/journey/dialogue.cjs) as a pattern for a real interaction with the new actor. Check the name, occupation, facing, approach, Back and repeat visit at 390×720 and desktop. Try a stale reply after losing eligibility. Verify no charge or grant and check the same character after reload. For Nell, test removing the offered specimen before selection.
 
 ## Decision log
+
+- 2026-12-27. Apply the dialogue review to new and changed conversations.
 
 - 2026-12-27. Use Kell to show how placement, appearance, dialogue and availability work together. Keep the regional speaker slots explicit.
