@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Cleaner regional bird calls
+
+Verified December 27, 2026 UTC. [PR #34](https://github.com/caseyschindler123/Brasswake/pull/34) delivered [322c7d97](https://github.com/caseyschindler123/Brasswake/commit/322c7d97e4937a3f72a442eb356736cb50087773) over `4844323b`. All 57 [bird phrases](systems/audio.md#birds-and-weather) received individual noise reduction. The seven weather clips, playback code and save rules are unchanged.
+
+The [first review](https://github.com/caseyschindler123/Brasswake/actions/runs/52075793887) exposed a test that counted voices before compressed sounds finished loading. The [next review](https://github.com/caseyschindler123/Brasswake/actions/runs/52076337484) exposed a roster check that relied on the other tab making no more saves. The revised checks observe actual decoding, immediate fallback, a competing write and a stable handoff after the active tab closes. Both repairs kept the original limits and assertions.
+
+The [full review](https://github.com/caseyschindler123/Brasswake/actions/runs/52079874072) passed 298 rule tests, 30 paired fault checks and 157 browser journeys across desktop Chromium (53), phone Chromium (52) and phone WebKit (52). All three played a coastal bird and rain. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52083855474) published the reviewed archive once and passed 24 hosted checks. The receipt, HTML, offline manifest, all field clips and credits matched. Verification took about 89 minutes including the two test repairs. Overlapping birds can remain audible. Phone profiles used emulation. Physical iPhone listening remains unverified.
+
+- Reviewed archive SHA-256 `5b5d91cece89e40c544900d986119118bc6a72d15104aa4d3a4f3cce4bb92d71`
+- Public HTML SHA-256 `a34962e8a45ded9389a96bd8efaf91a4037561d39fa69000be8813f9e318f50c`
+
 ## Environmental sounds
 
 Verified December 27, 2026 UTC. [PR #32](https://github.com/caseyschindler123/Brasswake/pull/32) delivered [4844323b](https://github.com/caseyschindler123/Brasswake/commit/4844323b42856a39824b1011d86a71ae1f51b17e) over `bd07527d`. [Birds and weather](systems/audio.md#birds-and-weather) use 57 recorded phrases from 23 species and seven rain and wind layers. The [plan](plans/2026-12-27-environmental-sounds.md) records local checks and device limits.
