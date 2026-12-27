@@ -2101,7 +2101,7 @@
       '<pre class="code">'+esc(sql)+'</pre>'+(summary?'<p>'+esc(summary)+'</p>':'')+
       (table?.cols.length?'<details><summary>Returned rows</summary>'+tableHTML(table,6)+'</details>':'')+'</details>'+
       (worked?'<details class="lesson sql-worked"><summary>Worked solution</summary><pre class="code">'+
-        esc(worked.sql)+'</pre>'+list(worked.steps)+'</details>':'');
+        esc(QueryFeedback.displaySolution(worked.sql))+'</pre>'+list(worked.steps)+'</details>':'');
   }
   function clearEditedSqlFeedback(question,sql,feedback){
     if(!feedback||question.sqlReview?.sql===sql)return;

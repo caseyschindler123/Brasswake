@@ -1230,6 +1230,7 @@ const Sound = (() => {
     if (node.playbackRate) node.playbackRate.value = name === 'hoof' ? .94 + Math.random() * .12 : variable ? .98 + Math.random() * .04 : 1;
     gain.gain.value = detail && detail.rare ? 1.1 : variable ? .94 + Math.random() * .12 : 1;
     if (name === 'step') gain.gain.value *= stepGain(detail) * (detail === 'grass' ? 1.6 : 1.4);
+    if (name === 'click' && detail === 'sql') gain.gain.value *= .22;
     let panner;
     if (name === 'hoof') {
       const ground = detail?.surface ?? detail;
@@ -1512,7 +1513,7 @@ const Sound = (() => {
     wrong: () => { const t = ctx.currentTime; tone('square', 220, 160, t, .01, .28, .09); tone('square', 185, 130, t + .14, .01, .3, .08); },
     win: () => notes([523, 659, 784, 1047, 784, 1047], 'triangle', .11, .2, .32),
     death: () => { const t = ctx.currentTime;[392, 330, 262, 196].forEach((f, i) => tone('triangle', f, f * .98, t + i * .32, .02, .6, .18)); },
-    click: () => tone('sine', 1800, 1200, ctx.currentTime, .001, .03, .05),
+    click: detail => tone('sine', 1800, 1200, ctx.currentTime, .001, .03, detail === 'sql' ? .011 : .05),
     creature: family => {
       const t = ctx.currentTime, k = vary();
       if (family === 'bow') return SFX.bow();
@@ -1593,7 +1594,7 @@ const Sound = (() => {
     try { SFX[effect](name === 'hoof' ? detail?.surface ?? detail : detail); } catch (e) { }
   }
   function buttonClick(button) {
-    if (!leavesDocument(button) || fxBuffers.has('s_click')) sfx('click');
+    if (!leavesDocument(button) || fxBuffers.has('s_click')) sfx('click',button?.closest?.('.sql-workbench') ? 'sql' : undefined);
   }
 
   function setLevel(channel, key, value) {

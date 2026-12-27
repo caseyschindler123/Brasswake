@@ -152,7 +152,8 @@ const MenuSqlWorkbench = (() => {
     let modifiers = { expanded: false, symbols: false, shift: false, reference: 'commands' };
     const authoredKeys = new WeakSet();
     const scrollKey = session.motionKey ?? {};
-    const commonSymbols = [[',', 'Comma'], ['*', 'Star'], ["'", 'Single quote']];
+    const commonSymbols = [[',', 'Comma'], ['*', 'Star'], ["'", 'Single quote'], ['+', 'Plus'],
+      ['-', 'Minus'], ['=', 'Equals'], ['(', 'Open parenthesis'], [')', 'Close parenthesis']];
     const letterRows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map(row => [...row]);
     const symbolRows = [[...'1234567890'], ['(', ')', '=', '<', '>', '<=', '>=', '<>', '!=', '_'], ['-', '+', '/', '%', ';', '.', '|', '||', '!']];
     const sourceTables = session.columns ?? {};
@@ -464,6 +465,20 @@ const MenuSqlWorkbench = (() => {
       return table;
     }
 
+    function editRepair() {
+      if (!active || !shownRepair || editor.readOnly) return;
+      if (root.ownerDocument.defaultView.matchMedia('(pointer: coarse)').matches) {
+        instructions.open = false;
+        modifiers.expanded = true;
+        rebuildKeys();
+      }
+      editor.focus({preventScroll:true});
+      const range = shownRepair.diff?.yours;
+      if (range && editor.value === shownRepair.yours) editor.setSelectionRange(range.start, range.end);
+      remember();
+      editor.scrollIntoView({block:'nearest'});
+    }
+
     function update() {
       if (!feedback) return;
       editor.readOnly = typeof session.readOnly === 'function' ? Boolean(session.readOnly()) : session.readOnly === true;
@@ -480,7 +495,9 @@ const MenuSqlWorkbench = (() => {
       shownRepair = repair;
       if (repair) {
         feedback.hidden = false;
-        feedback.replaceChildren((session.repairView ?? Feedback.repairView)(root.ownerDocument, repair));
+        const notice = (session.repairView ?? Feedback.repairView)(root.ownerDocument, repair);
+        notice.append(key('Edit SQL',editRepair));
+        feedback.replaceChildren(notice);
         return;
       }
       const error = session.error?.();
@@ -510,6 +527,13 @@ const MenuSqlWorkbench = (() => {
           if (selection?.[option] !== undefined) modifiers[option] = selection[option];
         }
         root = slot.ownerDocument.createElement('section');
+        // Both ordinary and replayed taps reach click. Hold-to-delete repeats
+        // edit directly and should not sound like several extra taps.
+        root.addEventListener('click', event => {
+          const control = event.target.closest('.combat-query-key');
+          if (active && control && !control.disabled && !control.closest('[hidden], [inert]'))
+            Sound.sfx('click','sql');
+        },true);
         if (session.submitControl) authoredKeys.add(session.submitControl);
         const surface = root;
         mountedTouch.set(surface, {
@@ -791,6 +815,7 @@ const MenuSqlWorkbench = (() => {
       beforeRun: () => active && !validateDraft() && session.help?.beforeRun?.(snapshot()) !== false,
       focusEditor({ revealFeedback = false } = {}) {
         update();
+        if (revealFeedback && shownRepair) return editRepair();
         if (revealFeedback) feedback?.scrollIntoView({ block: 'nearest' });
         editor?.focus({ preventScroll: true });
       },
