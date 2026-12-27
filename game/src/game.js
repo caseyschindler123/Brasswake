@@ -2036,6 +2036,7 @@
       const spar = task.sparPreview ? ODX : null;
       const cargo = question?.kind === 'cargo';
       const lesson=slot.closest('.sql-lesson-surface');
+      const activity=lesson?.dataset.sqlActivity;
       const run = document.createElement('button');
       const tables = [...KB.tables];
       const columns = name => task.columns?.[name] ?? task.patterns?.[name]?.cols ?? COLS[name] ?? [];
@@ -2051,12 +2052,13 @@
       const draft = spar ? task.demoDraft : task.sandbox ? con.sql : question?.draft ?? '';
       let selection = { start: draft.length, end: draft.length, reference: 'commands',
         ...(!cargo && !spar ? question?.nativeWorkbenchSelection : undefined) };
+      const helpState=sqlHelp(question,task,live);
       const workbench = MenuSqlWorkbench.create('native:' + jMenuId(task), {
         motionKey: spar || (task.sandbox ? task : question) || task,
         motionLive: live,
         submitControl:lesson ? run : undefined,
         firstCast:question?.kind==='firstpractice'&&question.round===0,
-        dockAssist:!!lesson,help: sqlHelp(question,task,live),
+        dockAssist:!!lesson,help:helpState,
         label: 'SQL workbench', readOnly: Boolean(spar || cargo),
         columns: toColumns(tables), otherTables: toColumns(outside),
         commands: task.sparPreview || cargo ? [['Commands', task.kw ?? ['SELECT', 'FROM']]] : combatReferenceCommands(task),
@@ -2083,9 +2085,9 @@
         },
         applyEdit(editor, value, kind) { if (live()) editCombatQuery(editor, value, kind); },
         highlight: (value, names) => SqlEd.hl(value, names),
-        instructions: () => lesson ? lessonInstructions(question) : '',
-        ability: () => question?.teachingRow ? 'Water · Free practice' :
-          lesson && question.kind==='learning' ? (question.independent?'Independent practice':'Dojo practice')+' · no resources or RPG rewards' : lesson ? [question.practicePage||'Practice',question.kind==='firstpractice'?'Circle 0 · Free':'Free practice'].join(' · ') : KB.run === 'Run' ? '' : KB.run,
+        instructions: () => activity ? task.ask : lesson ? lessonInstructions(question) : '',
+        ability: () => activity || (question?.teachingRow ? 'Water · Free practice' :
+          lesson && question.kind==='learning' ? (question.independent?'Independent practice':'Dojo practice')+' · no resources or RPG rewards' : lesson ? [question.practicePage||'Practice',question.kind==='firstpractice'?'Circle 0 · Free':'Free practice'].join(' · ') : KB.run === 'Run' ? '' : KB.run),
         repair: () => null
       });
       workbench.mount(slot);
@@ -2164,7 +2166,7 @@
       });
       const addons = document.createElement('div');
       addons.className = 'legacy-sql-actions';
-      if (!spar && !cargo && !lesson) {
+      if (!spar && !cargo && (!lesson || activity)) {
         const format = document.createElement('button');
         format.type = 'button';
         format.className = 'combat-query-key';
@@ -2175,7 +2177,7 @@
           input.setSelectionRange(input.value.length, input.value.length);
           input.dispatchEvent(new Event('input', { bubbles: true }));
         });
-        addons.append(format);
+        (activity ? instruction : addons).append(format);
       }
       const recipe=question?.work==='craft' ? SkillCrafting.find(question.options?.recipe) : question?.workQuote && question.recipe;
       if(recipe && !question.reidBench && !question.sponsor) {
@@ -2187,7 +2189,8 @@
         const risk=document.createElement('span');
         risk.className='craft-commitment';
         risk.textContent=MenuProfession.craftTerms(quote,inputs);
-        addons.append(risk);
+        if(activity)instruction.querySelector('.ask').before(risk);
+        else addons.append(risk);
       }
       addons.append(run);
       const practice = slot.querySelector('.practice-sql');
@@ -2210,6 +2213,7 @@
       else if(lesson){
         slot.classList.add('menu-ui-content');
         slot.querySelector('.combat-query-field').append(run);
+        if(activity && !helpState)tools.append(help);
         if(!addons.childElementCount)addons.remove();
       }
       else if (!task.sandbox) tools.append(help);
@@ -2461,7 +2465,7 @@
   function applyNativeQueryPointer(event) {
     const target = event.target;
     const kb = target.closest?.('#kb');
-    if (!kb || kb.closest('.legacy-sql-workbench') || target.closest('.query-reference, .battle-table-browser summary, .battle-table-rows, .battle-query-reference [data-a], .practice-sql')) return;
+    if (!kb || kb.matches('.sql-lesson-surface') || kb.closest('.legacy-sql-workbench') || target.closest('.query-reference, .battle-table-browser summary, .battle-table-rows, .battle-query-reference [data-a], .practice-sql')) return;
     event.preventDefault();
     if (nativeQueryRun(target) || target.closest('#klist')) return;
     const now = performance.now();
@@ -3764,7 +3768,21 @@
     const chance=grade=>Q.work==='hide'?Math.round(Sneaking.chance(rv('hiding'),Q.diff,{correct:1,close:.6,wrong:0}[grade],heavyArmor(),bonus('quieting'))):Q.work==='lock'||Q.work==='force'?SkillCrafting.lockChance(rv(Q.csk),Q.diff,{correct:1,close:.6,wrong:0}[grade],Q.work==='lock'):Q.work&&grade==='wrong'?0:odds(rv(Q.csk),Q.diff,grade).p;
     return `<p class="cap2">Your chance of success is ${chance('correct')}% if the query is correct, ${chance('close')}% if it’s close, and ${chance('wrong')}% if it’s wrong.${Q.work==='hide'&&heavyArmor()?' Heavy armor lowers concealment by 20 percentage points.':''}</p>`;
   }
-  const queryInstructions = content => '<details class="query-instructions" open><summary>Query instructions</summary><div class="query-instructions-content">'+content+'</div></details>';
+  // Editable action turns share the combat writer, including its instruction
+  // scroll area, inline Run and touch keyboard. The calling activity keeps
+  // its own costs, grading, interruption and exit rules.
+  function mountActionTurn(el,head,editor,caption,terms,before=''){
+    const bar=head('Your turn').replace('class="q-head"','class="menu-ui-header"');
+    el.innerHTML='<section class="menu-ui-surface-workbench sql-lesson-surface" data-sql-activity="'+
+      esc(caption||'SQL')+'">'+bar+editor+'</section>';
+    kbDraw();
+    const instructions=el.querySelector('.combat-query-instructions');
+    const ask=instructions.querySelector('.ask');
+    if(before)ask.insertAdjacentHTML('beforebegin',before);
+    if(terms)ask.insertAdjacentHTML('afterend','<div class="sql-action-terms">'+terms+'</div>');
+    kbFocus();
+    return instructions;
+  }
   function lessonInstructions(q) {
     const task=q.task;
     if(q.teachingRow)return task.ask;
@@ -3816,23 +3834,29 @@
         const workEffect=taming?'trust':Q.req?.op==='harvest'?'samples':workDecision?.component;
         const workNotice=workDecision?.prompt?`<p class="cap2">Circle ${masteryNumerals[workDecision.circle]} · ${workHint}${!learningTurn&&workDecision.bonusPercent?' · +'+workDecision.bonusPercent+'% to '+workEffect:''}</p>`:'';
         const patternHTML=Q.reidBench?`<p class="workshop-pattern"><b>${esc(Q.recipe.name)}</b> · ${Q.recipe.mats} × ${esc(MATS[Q.r])} supplied</p>`:'';
-        el.innerHTML = `<div class="battle-question">${head('Your turn')}<div class="q-body" id="q-body">${queryInstructions(`${patternHTML}${workNotice}${Q.station?'<p>'+esc(Q.station.visible)+'</p>':''}${Q.kind==='town-quest'?townOddsHTML():''}${Q.req?.risk?`<p class="farm-risk">${esc(Q.req.risk)}</p>`:''}<p class="ask">${esc(t.ask)}</p>${needsHTML(t)}<p class="eyebrow">${Q.tasks ? `${Q.i + 1} of ${Q.tasks.length}` : esc(Q.title || '')}</p>${Q.kind==='learning'?'<p class="practice-safety">'+(Q.independent?'Independent practice':'Dojo practice')+' · no resources or RPG rewards</p>':''}${t.teaching||''}${t.tip ? `<p class="tip">${esc(t.tip)}</p>` : ''}${Q.kind === 'intro' ? introTaskLesson() : ''}${queryOddsHTML()}`)}<div id="q-out"></div></div></div>
-          ${editor}`;
+        const title=Q.tasks ? (Q.i+1)+' of '+Q.tasks.length : Q.title || KB.run;
+        const terms=needsHTML(t)+(t.teaching||'')+(t.tip?'<p class="tip">'+esc(t.tip)+'</p>':'')+
+          (Q.kind==='intro'?introTaskLesson():'')+queryOddsHTML()+
+          (Q.kind==='town-quest'?townOddsHTML():'')+(Q.kind==='learning'?
+            '<p class="practice-safety">'+(Q.independent?'Independent practice':'Dojo practice')+' · no resources or RPG rewards</p>':'');
+        const before=patternHTML+workNotice+(Q.station?'<p>'+esc(Q.station.visible)+'</p>':'')+
+          (Q.req?.risk?'<p class="farm-risk">'+esc(Q.req.risk)+'</p>':'');
+        if(taming)KB.run='Tame';
+        const instructions=mountActionTurn(el,head,editor,title,terms,before);
         if(taming){
           const state=FarmField.tameState(farmState(),S,Q.req.page);
           if(state){
-            const cost=state.attempt?'':`<p class="farm-risk">First submission spends 1 ${esc(Farm.foodInfo(Q.req.key).name.toLowerCase())} and reserves a stall.</p>`;
-            const lead=document.createElement('div'), instructions=document.createElement('div'), ask=$('#q-body .ask');
-            lead.className='taming-query-lead';
-            ask.before(lead);
-            if(cost)instructions.insertAdjacentHTML('afterbegin',cost);
-            instructions.append(ask);
-            lead.append(instructions);
-            lead.insertAdjacentHTML('beforeend',`<section class="taming-query-preview"><h2>${esc(state.animal.name)}</h2>${TamingView.art(state.animal,state.plate,farmAnimalPortrait,'idle')}</section>`);
+            instructions.classList.add('taming-query-lead');
+            const cost=state.attempt?'':'<p class="farm-risk">First submission spends 1 '+
+              esc(Farm.foodInfo(Q.req.key).name.toLowerCase())+' and reserves a stall.</p>';
+            instructions.querySelector('.ask').insertAdjacentHTML('beforebegin',
+              '<section class="taming-query-preview"><h2>'+esc(state.animal.name)+'</h2>'+
+              TamingView.art(state.animal,state.plate,farmAnimalPortrait,'idle')+'</section>'+cost);
+            instructions.querySelector('.ask').after(el.querySelector('.q-steps'));
             TamingView.fitGround(el);
           }
-          KB.run='Tame';
         }
+        return;
       }
       kbDraw(); kbFocus(); return;
     }
@@ -4023,12 +4047,8 @@
       return;
     }
     const example = task.model ? '<p class="guided-dojo-example" data-lesson-example><b>Example</b> <code>' + esc(task.model) + '</code></p>' : '';
-    el.innerHTML = '<div class="battle-question">' + head('Your turn') +
-      '<div class="guided-dojo-prompt"><p class="ask">' + esc(task.ask) + '</p>' +
-      '<p class="guided-dojo-score">You ' + wins + ' · Odalys ' + losses + ' · First to 3</p>' + example +
-      '<div id="q-out"></div></div></div>' + kbHTML(task,Q.r,'Run');
-    kbDraw();
-    kbFocus();
+    mountActionTurn(el,head,kbHTML(task,Q.r,'Run'),'Training',
+      '<p class="guided-dojo-score">You '+wins+' · Odalys '+losses+' · First to 3</p>'+example);
   }
 
   const deckLines = {
@@ -12735,6 +12755,10 @@
       if(!current())return;
       const {a,fn}=button.dataset;
       if(a==='run'||fn==='run'&&event.detail===0)return runQ();
+      if((a==='qleave'||a==='farmleave')&&Q?.step==='turn'){
+        // The editor owns the visible exit, the host owns cancellation and its guard.
+        return registeredMenus.current()?.callerInstanceId ? registeredMenus.back() : registeredMenus.close();
+      }
       if(a==='qleave'){
         closeQ();
         if(record.pageId==='field.harvest')done();
@@ -17777,7 +17801,10 @@
           const req = currentTame();
           return !!req && button.dataset.stamp === TamingView.stamp(req);
         }
+        if(button.matches('.sql-lesson-surface > .menu-ui-header > .q-x'))return Q.step==='turn';
         const editor = button.closest('.legacy-sql-workbench');
+        const input=MenuSqlWorkbench.touchInput(button.closest('.sql-workbench'));
+        if(input?.replayTouchControl(active,button))return true;
         return surface.contains(editor) && nativeWorkbenchBySlot.get(editor)?.run === button;
       }
     };
