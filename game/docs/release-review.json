@@ -1,6 +1,6 @@
 {
   "live": "f5df5675b74eddec35353244b82fbf7471368550",
-  "inputs": "f593548b12a6c42321365c085154dab4ae3ca2c30c871180de0259a3b8a17336",
+  "inputs": "4b9116b6ac3bdb36dd5a8997f02733cc3ba1bb1ce6a2e3e95f4678618692a7ff",
   "changes": [
     {
       "paths": [
@@ -81,7 +81,8 @@
       "paths": [
         "game/art/",
         "game/src/pilgrimage_stage.js",
-        "game/src/pilgrimage_cinema.js"
+        "game/src/pilgrimage_cinema.js",
+        "arttools/packed_manifest.json"
       ],
       "guide": "03_ART_STYLE.md",
       "before": "Reserve a clear strip above the actors for moving query text and keep choices outside the picture.",
