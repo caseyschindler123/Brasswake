@@ -87,14 +87,6 @@ const Effects = (() => {
   const living = new Set(['rodent','imp','goblin','wing','frog','canine','rabbit','deer','boar','goat','seal','cat','reptile','dragon']);
   const leavesMark = e => living.has(reaction(e));
   const attackSound = e => voiceId(e) || creature(e?.name);
-  function distantCall(region, calendar) {
-    if (!(region >= 1 && region <= 8)) return null;
-    const night = calendar?.phase === 'night' || calendar?.phase === 'dusk';
-    const cold = calendar?.season === 'winter';
-    const band = Math.floor((region - 1) / 2);
-    // Coast, farmland, highlands and northern forest. No winter frogs or crickets.
-    return String(night ? (cold ? [3, 3, 7, 7] : [1, 3, 5, 7])[band] : [0, 2, 4, 6][band]);
-  }
 
   function drawMagic(g, s, phase, u) {
     const rare = s.rare ? 1.2 : 1;
@@ -151,5 +143,5 @@ const Effects = (() => {
     }
     return null;
   }
-  return { labelSlot, spell, creature, voiceId, reaction, leavesMark, attackSound, distantCall, creatureSpell, drawMagic, spells: () => SPELLS.map((_, i) => spell(i + 1)) };
+  return { labelSlot, spell, creature, voiceId, reaction, leavesMark, attackSound, creatureSpell, drawMagic, spells: () => SPELLS.map((_, i) => spell(i + 1)) };
 })();

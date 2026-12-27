@@ -156,6 +156,8 @@ See [wages and orders](systems/professions.md#orders-and-wages), [fishing](syste
 
 [Commands and SQL practice](systems/sql-mastery.md#practice-and-commands) · [Card room and exam study](systems/card-room.md) · [Music and effects](systems/audio.md)
 
+[Birds and weather](systems/audio.md#birds-and-weather) change with local cover and the seasons. Daylight determines which birds can call. Rain sounds different under trees and near water.
+
 ### Rod equipment and casting range
 
 [Weapon slot and safe casting](systems/fishing.md)
@@ -212,8 +214,10 @@ See [wages and orders](systems/professions.md#orders-and-wages), [fishing](syste
 
 - Duel opponent speed needs playtest tuning.
 - Mining, lumberjacking, cooking, scouting, poisoning, mace fighting, wrestling and bard disciplines remain deferred.
-- Continuous regional ambience and calls from idle creatures remain planned. Nearby animal calls, distant wildlife and shared creature defeat sounds shipped with the [wildlife update](plans/2026-12-22-wildlife-audio.md).
+- Additional idle creature calls remain planned.
 
 ## Decision log
+
+- 2026-12-27. Describe the seasonal birds and weather players can hear in the field.
 
 - 2026-12-27. Keep each current rule in its linked topic guide. Preserve [earlier gameplay decisions](reference/gameplay-decisions.md) as dated evidence.

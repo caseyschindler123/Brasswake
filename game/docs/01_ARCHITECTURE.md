@@ -182,11 +182,17 @@ GitHub Pages uses the Actions publishing source. The publication payload include
 
 `npm run build` and `npm test` are also available in `game/`. `node arttools/check_packed_art.js` checks assets without Python or raw art. Keep credentials outside the source tree.
 
+### Field recordings and creature voices
+
+The [build](../build.js) and player share [effect file paths](../src/audio/effect_files.js). The build omits eight retired distant calls and verifies that each deflated creature call, injury and defeat file inflates to the exact source WAV. The browser uses DecompressionStream before decoding these files. The 5 MiB published effects limit includes the field MP3s and their credits. The offline manifest identifies the actual shipped bytes.
+
 ### Offline play, saves and remaining device checks
 
 [Verified assets, interrupted updates and device limits](systems/saves.md#offline-play-saves-and-remaining-device-checks)
 
 ## Decision log
+
+- 2026-12-27. Check the complete effects budget after packing creature voices and adding field recordings.
 
 - 2026-12-27. Use a manifest for ordered JavaScript and CSS so a system can grow without adding its implementation to the central adapter. Preserve the existing bundle and offline identity across this move.
 

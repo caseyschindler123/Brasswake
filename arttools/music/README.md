@@ -1,6 +1,17 @@
 # Audio preparation
 
-The music catalog contains 56 Suno tracks and cues. The effects catalog contains 277 generated effects, 14 door and hoof recordings and three water loops. Normal game builds use committed audio and need no Python, generation-service login or paid tool. Raw sources stay read-only in ignored `work/`; account and credit receipts are never published.
+The music catalog contains 56 Suno tracks and cues. The source catalogs retain 277 generated effects, 14 door and hoof recordings, three water loops and 64 field clips. The build excludes the eight superseded distant calls and packs creature voices losslessly. Normal game builds use committed audio and need no Python, generation-service login or paid tool. Raw sources stay read-only in ignored `work/`; account and credit receipts are never published.
+
+## Prepare the field recordings
+
+Keep the originals under the filenames in [field.json](field.json). Use ffmpeg 7.1. The preparer checks original hashes and output bytes. The indexer checks the clips and writes the durations, [public credits](../../game/art/field/credits.txt) and packed manifest entries. Preserve the source licenses and attribution when adapting excerpts.
+
+```powershell
+python -I arttools/music/prepare_field.py <originals> --ffmpeg <ffmpeg.exe>
+node arttools/music/index_field.cjs
+```
+
+The 57 bird excerpts retain natural timing. Seven rain and wind recordings use crossfaded 5.8 second loops with 0.30 second handles. Check the published effects total including credits against 5 MiB.
 
 ## Reproduce the seasonal Suno score
 
@@ -64,3 +75,7 @@ python -I arttools/music/build_soundtrack.py --ffmpeg <ffmpeg.exe> --render-midi
 ```
 
 `loops.py`, `make_loops.py` and `seam_check.py` preserve the original analysis workflow for reference. They do not supply the shipped replacement soundtrack.
+
+## Decision log
+
+- 2026-12-27. Reproduce the field library from verified recordings and include attribution offline.

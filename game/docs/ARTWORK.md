@@ -47,9 +47,11 @@ The [build](../build.js) applies the [character selection](../character-package.
 
 At `3a57dc82`, the selection split the 6,627 tracked files in `game/art/` into 3,075 eligible files (366.69 MiB, including fonts and audio) and 3,552 historical comparison files (296.75 MiB). No tracked path matched the retired path check. The separate `character-studies/` tree included 25 files in `earlier-studies/`. These are Git file sizes at that revision. The private inventory was outside this count.
 
-To recount, use `git ls-tree -lr HEAD -- game/art`, remove the leading `game/` from each path and apply the two checks above. Before changing a source location, follow [template recovery](character-assets/template-recovery.md) and [rebuild verification](../../REBUILD_ART.md). Stop on missing inputs or unexplained changes. An excluded file may still be the only surviving fit or comparison.
+Count sources with `git ls-tree -lr HEAD -- game/art`. Count shipped files from the built offline manifest. [Audio packaging](01_ARCHITECTURE.md#field-recordings-and-creature-voices) excludes eight retired calls and compresses creature voices losslessly. Before changing a source location, follow [template recovery](character-assets/template-recovery.md) and [rebuild verification](../../REBUILD_ART.md). Stop on missing inputs or unexplained changes. An excluded file may still be the only surviving fit or comparison.
 
 ## Decision log
+
+- 2026-12-27. Count published audio from the built manifest and retain original WAVs for reproducibility.
 
 - 2026-12-26. Verify all retained library files against the catalog after curation. Keep each source path and recovery dependency with its review record.
 

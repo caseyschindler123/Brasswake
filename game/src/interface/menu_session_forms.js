@@ -22,6 +22,12 @@ const MenuSessionForms = (() => {
         const group = node('fieldset', { className: 'menu-session-group' });
         group.dataset.sessionGroup = id;
         group.append(node('legend', { className: 'menu-session-legend', textContent: definition.label }));
+        if (id === 'sound') {
+          const credits = node('a', { href: 'art/field/credits.txt', target: '_blank',
+            rel: 'noopener', textContent: 'Field recording credits' });
+          credits.style.color = 'inherit';
+          group.append(credits);
+        }
         fields.append(group);
         groups.set(id, group);
       }

@@ -103,7 +103,7 @@ async function soundFixture() {
     decodeAudioData(id,resolve){resolve({id,duration:sound.SAMPLES[id],length:3000,numberOfChannels:1});}
   };
   const fetch=async url=>({ok:true,arrayBuffer:()=>url.split('/').at(-1).slice(0,-4)});
-  const sound=new Function('document','window','localStorage','navigator','fetch','setInterval',read('audio')+';return Sound;')(
+  const sound=new Function('document','window','localStorage','navigator','fetch','setInterval',read('effect_files')+read('audio')+';return Sound;')(
     {hidden:false,addEventListener(){}},{AudioContext:function(){return ctx;}},{getItem(){},setItem(){}},{},fetch,()=>1);
   sound.init(()=>({entering:true}));
   sound.unlock();

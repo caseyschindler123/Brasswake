@@ -241,6 +241,10 @@ Follow [Rebuild art](../../REBUILD_ART.md) for the pinned commands, raw sheet ID
 
 **[Recorded effects](../../arttools/music/README.md).** Use the approved CC0 recordings for wooden doors, hoof contacts, streams, rivers and surf. Keep a horse’s surface and stride audible. Use stereo position and distance for passing riders. Keep loop seams quiet, preserve the field sound during playback and fade it with distance. Check the 5 MiB limit across all effects and keep the listening sources outside the game.
 
+### Field recordings
+
+Select real birds by habitat and phase. Keep distinct phrases, natural pitch, irregular rests and gentle fades. Blend wind and rain by the surfaces nearby. Preserve the source, recordist, license, edits and excerpt mapping for every clip in the [catalog](../../arttools/music/field.json) and [credits](../art/field/credits.txt). Keep each adaptation under the corresponding source license.
+
 ### Historical music and effects
 
 **Suno restoration (released `b0a4067`):** Casey prefers the original Suno music. All eight towns, Bilge Vaults, Sunken Sluice and regular battles use their previously shipped Suno sources. The other 17 Stable Audio themes/cues and all effects, including the quiet CC0 footsteps, remain in place. `restore_suno.py` recovers eight exact historical loops and prepares the three earliest songs from their original Git bytes, inside their former playback regions; no generation or service download is needed. Original model/prompt/song links for those earliest three are unavailable and are not invented. `history/soundtrack-before-seasonal-2026-12-22.json` preserves the mixed-source inventory; `history/soundtrack-before-suno-2026-11-26.json` preserves the replaced catalog.
@@ -355,6 +359,8 @@ Use the three leather covers in `art/profession-books/` as the actual guide cont
 The [source receipt](../../arttools/creature_sketches.json) identifies 18 built-in ImageGen sheets and crops for 226 individual studies. To rebuild, place sharp 0.34.5 on NODE_PATH and run `node arttools/creature_sketches.cjs <original-folder>` from the repository root. The original PNGs remain in the local generated image archive. [The packer](../../arttools/creature_sketches.cjs) checks their hashes and the journal roster before writing 432 px WebP files. Review the assembled studies at discovery and page sizes. Preserve the palette of each animal, including the two horse breeds.
 
 ## Decision log
+
+- 2026-12-27. Preserve individual licenses and natural variation in the environmental recordings.
 
 - 2026-12-26. Use original ImageGen paintings for the letter, training dummy, break and debris. Retain the painted actors, floor contacts and existing field atlas. Check the phone and desktop impact with the shock front in motion.
 

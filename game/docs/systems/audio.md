@@ -14,6 +14,16 @@ Choose music by place and time. Route action sounds through the same volume and 
 
 **Town sound.** Crowd noise fades with the distance to multiple visible townspeople. One nearby resident alone is silent. The sound eases away when you leave the group.
 
+## Birds and weather
+
+The [bird table](../../src/audio/field_sound.js) checks region, nearby habitat, season and the local daylight phase together. The eight regions share 23 real bird species and 57 recorded phrases. Listen for spring oystercatchers on the Tallyport shore, reed warblers by marsh reeds in the warmer months, summer nightjars at a woodland edge or winter coal tits near pines. A stretch without matching birds stays quiet.
+
+The first opportunity comes after 5 to 12 seconds of eligible play. Some singers wait for more light at dawn. After a call the next gap varies from 10 to 20 seconds at dawn, 23 to 46 by day, 19 to 38 at dusk and 48 to 96 at night. Winter stretches those gaps by 65%. Each voice rests independently. Another eligible voice takes priority and each set of phrases plays in shuffled order before it can repeat. A loading call expires after three seconds. Calls stay in place and fade with distance. Shelter, ash or weather at half intensity or stronger silences the birds.
+
+Rain blends between exposed ground, foliage and water. Wind follows reeds, leaves and pines, including a snow-covered pine recording. Deciduous rustle weakens in autumn and stops in winter. Up to three layers play together with brief overlaps during fades. Ordinary shelter reduces the mix to 18%. Reduced effects and pursuit suppress these sounds. Birds and weather share the Effects control. Calls soften under music. Sound settings link to the [field recording credits](../../art/field/credits.txt). No playback state enters saves.
+
+See the [field tests](../../qa/rules/field-sound.test.cjs) and [coastal play check](../../qa/journey/coast-sound.cjs).
+
 ## Score, effects and controls
 
 - **Sound** (`src/audio/audio.js`): contextual music, recorded outdoor sounds and generated effects; the complete classical refresh is verified at `e6075e4`, tracked in the [batch plan](../plans/2026-11-25-classical-audio-batch.md).
@@ -23,11 +33,12 @@ Choose music by place and time. Route action sounds through the same volume and 
   - Effects: prepared samples cover varied sword/fencing/bow attacks, hit/hurt/miss, creature voices, healing, transactions, rare rewards, query grades and quiet clicks. Crafting distinguishes smithing/alchemy/failure; fishing distinguishes casting/catch/empty line. Footsteps use quiet surface-dependent samples for grass, dirt, sand, snow, wood and stone. Grass remains softer than dirt. Each walking surface has four footstep samples. See [Art Style](../03_ART_STYLE.md#music-and-sound-effects) for recording guidance. Wooden doors have separate opening and closing sounds. Failed purchases and quiet passive recovery retain their current behavior.
   - Magic retains all eight spell identities and existing rare emphasis. Cast and impact samples are separate; spells/arrows still travel 0.26 seconds before hit/miss presentation. Misses fizzle; healing stays separate from damage flashes. No progression, damage or save rules change.
   - **[Wildlife and monster sounds](../plans/2026-12-22-wildlife-audio.md).** Species choose the call, and related creatures share injury and defeat recordings. Only damaging hits that leave the target alive request an injury sound. Ranged hits wait for impact. Misses, theft and healing have no injury sound. Nearby prey and farm animals can call as you approach. Stock responds on interaction. Hooves follow the horse’s stride and the ground underfoot. Nearby mounted travellers get louder as they approach, pass to your left or right and fade away. Standing horses are quiet.
-  - Distant wildlife uses pairs of regions, with a day and night choice and substitutions for winter frogs and crickets. After about 48 seconds outdoors, later opportunities are spaced 65–110 seconds apart. They require quiet wilderness, respect reduced effects and stop when the music or a fight starts.
-  - Subdued harbour/market/hearth/cave/drip/draft cues play at existing 10–17 second active-world opportunities, with the shared seven-second cooldown. They stop across context changes and obey effects mute; continuous ambience remains planned.
-  - Effects use a 24-entry/4 MiB LRU, at most two downloads, 16 queued requests and 12 sample voices. Cold samples give immediate synthesis, load for a subsequent event and never produce delayed duplicate feedback. Frequent world cues remain throttled.
+  - Local harbour, market, hearth, cave, drip and indoor draft cues stop across context changes and obey effects mute. Outdoor birds and weather follow the rules above.
+  - Effects use a 24-entry/4 MiB LRU, at most two downloads, 16 queued requests and 12 sample voices. Cold action samples give immediate synthesis, load for a subsequent event and never produce delayed duplicate feedback. Frequent world cues remain throttled.
   - Settings → Sound gives music and effects separate 0–100% sliders beside their on/off switches. Defaults are 45% for music and 70% for effects. The sliders update the live mix. Muting preserves the chosen level, and both settings are saved on the device. Audio unlocks on touch or keyboard input. The game requests an iOS 17+ playback session. Subjective listening and physical iPhone silent-switch behavior remain unverified.
 
 ## Decision log
+
+- 2026-12-27. Use recorded birds and weather with local cover, daylight and seasonal limits. Reserve action voices for direct feedback.
 
 - 2026-12-27. Keep distance cues, playback priorities and fallback behavior together. The soundtrack sources retain their own preparation records. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

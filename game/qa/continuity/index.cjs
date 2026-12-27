@@ -433,6 +433,13 @@ async function offline(env) {
       if(!response.ok || bytes.byteLength<=44 || new DataView(bytes).getUint32(0)!==0x52494646)
         throw Error('Missing offline sound '+name);
     }
+    for (const name of ['field_rain_water','field_wind_leaves','field_woodpecker_1']) {
+      const response=await fetch(EffectFiles.path(name),{cache:'no-cache'});
+      if (!response.ok || (await response.arrayBuffer()).byteLength<1024) throw Error('Missing offline field recording '+name);
+    }
+    const id='s_call_a22';
+    const pcm=await EffectFiles.bytes(id,await fetch(EffectFiles.path(id),{cache:'no-cache'}));
+    if (new DataView(pcm).getUint32(0)!==0x52494646) throw Error('Unreadable offline creature voice');
     return Sound.state();
   });
   if(audio==='running'){
@@ -441,7 +448,7 @@ async function offline(env) {
   }
   await cold.waitForFunction(()=>!CharacterBank.status().pending && Array.from(document.images).every(i=>i.complete));
   await effectsSettled(cold);
-  log('Offline door, hoof and water effects verified before refresh, audio context '+audio);
+  log('Offline door, hoof, water, field and compressed creature effects verified before refresh, audio context '+audio);
   await disconnectedLoad(() => cold.reload({waitUntil:'domcontentloaded'}));
   await ready(cold);
   await selected(cold, 'c90001');
