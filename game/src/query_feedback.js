@@ -111,16 +111,29 @@ const QueryFeedback = (() => {
     return esc(before) + (token ? '<mark>' + esc(token) + '</mark>' : '') + esc(after);
   }
 
+  const editor = () => typeof module !== 'undefined' && module.exports ? require('./sqled') : SqlEd;
   function markedCode(document, sql, range, full, limit) {
     const pre = document.createElement('pre');
     const { before, token, after } = excerpt(sql, range ?? { start: 0, end: 0 }, full, limit);
-    pre.append(before);
+    // Keep the exact attempt and its difference range, even when the answer wraps.
+    function append(parent, fragment) {
+      const parts = editor().tokens(fragment);
+      for (let i=0; i<parts.length; i++) {
+        const cls = editor().tokenClass(parts,i), text = parts[i][1];
+        if (!cls) { parent.append(text); continue; }
+        const span = document.createElement('span');
+        span.className = 's-' + cls;
+        span.textContent = text;
+        parent.append(span);
+      }
+    }
+    append(pre,before);
     if (token) {
       const mark = document.createElement('mark');
-      mark.textContent = token;
+      append(mark,token);
       pre.append(mark);
     }
-    pre.append(after);
+    append(pre,after);
     return pre;
   }
 
@@ -136,10 +149,10 @@ const QueryFeedback = (() => {
   // Format only what we display. Keep compact literals the editor tokenizes
   // as multiple words intact (for example 1e-3 and x'1234').
   function displaySolution(sql) {
-    const editor = typeof module !== 'undefined' && module.exports ? require('./sqled') : SqlEd;
+    const syntax = editor();
     if (/\d[eE][+-]?\d|\b0x[0-9a-f]|\bx'/i.test(sql)) return sql;
-    const formatted = editor.format(sql);
-    const signature = text => editor.tokens(text).filter(([type]) => type !== 'ws')
+    const formatted = syntax.format(sql);
+    const signature = text => syntax.tokens(text).filter(([type]) => type !== 'ws')
       .map(([type,value]) => type === 'w' ? value.toUpperCase() : value);
     const original = signature(sql), shown = signature(formatted);
     return original.length === shown.length && original.every((v,i) => v === shown[i]) ? formatted : sql;

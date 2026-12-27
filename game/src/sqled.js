@@ -30,13 +30,23 @@ const SqlEd = (() => {
     return out;
   }
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  function tokenClass(parts, index, tables) {
+    const [type,value] = parts[index];
+    if (type === 'w') {
+      const word = value.toLowerCase();
+      if (FN.has(word)) {
+        let next = index + 1;
+        while (parts[next]?.[0] === 'ws') next++;
+        if (parts[next]?.[1] === '(') return 'fn';
+      }
+      return KW.has(word) ? 'kw' : tables?.has(word) ? 'tb' : null;
+    }
+    return ({gap:'gap',str:'st',num:'nu',cm:'cm',op:'op',com:'op',par:'op'})[type];
+  }
   // tables: the names to colour as tables
   function hl(s, tables, caret) {
     const T = tables || new Set(), tk = tokens(s, true); let h = '', at = 0; const CAR = '<span class="caret"></span>';
-    for (let k = 0; k < tk.length; k++) { const [t, v] = tk[k]; let cls = null;
-      if (t === 'w') { const lw = v.toLowerCase(), next = tk.slice(k + 1).find(x => x[0] !== 'ws'); if (FN.has(lw) && next && next[1] === '(') cls = 'fn'; else if (KW.has(lw)) cls = 'kw'; else if (T.has(lw)) cls = 'tb'; }
-      else if (t === 'gap') cls = 'gap';
-      else if (t === 'str') cls = 'st'; else if (t === 'num') cls = 'nu'; else if (t === 'cm') cls = 'cm'; else if (t === 'op' || t === 'com' || t === 'par') cls = 'op';
+    for (let k = 0; k < tk.length; k++) { const v = tk[k][1], cls = tokenClass(tk,k,T);
       const wrap = x => cls ? `<span class="s-${cls}">${esc(x)}</span>` : esc(x);
       if (caret != null && caret >= at && caret < at + v.length) { h += (caret > at ? wrap(v.slice(0, caret - at)) : '') + CAR + wrap(v.slice(caret - at)); caret = null; } else h += wrap(v); at += v.length; }
     if (caret != null) h += CAR;
@@ -79,6 +89,6 @@ const SqlEd = (() => {
     ['Changing data', ['INSERT INTO', 'VALUES (', 'UPDATE', 'SET', 'DELETE FROM', 'CREATE TABLE', 'CREATE VIEW', 'CREATE INDEX']],
     ['Symbols', ['*', ',', '(', ')', "'", '%', '.', ';', '||', '+', '-', '/']]];
   const STARTS_LINE = new Set(['SELECT', 'FROM', 'WHERE', 'GROUP BY', 'HAVING', 'ORDER BY', 'LIMIT', 'JOIN', 'LEFT JOIN', 'UNION', 'UNION ALL', 'WITH', 'INSERT INTO', 'UPDATE', 'SET', 'DELETE FROM', 'CREATE TABLE', 'CREATE VIEW', 'CREATE INDEX', 'VALUES (']);
-  return { tokens, hl, format, LISTS, STARTS_LINE, UPWORD, FN };
+  return { tokens, tokenClass, hl, format, LISTS, STARTS_LINE, UPWORD, FN };
 })();
 if (typeof module !== 'undefined') module.exports = SqlEd;

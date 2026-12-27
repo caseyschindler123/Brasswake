@@ -141,6 +141,8 @@ async function battle(ctx) {
   await pair.waitFor();
   await see('.menu-ui-workspace',/1 row returned/);
   assert.equal(await pair.locator('.query-yours pre').textContent(),'SELECT 1');
+  assert.equal(await pair.locator('.query-solution .s-kw').first().textContent(),'SELECT');
+  assert.equal(await pair.locator('.query-yours mark .s-nu').textContent(),'1');
   assert.match(await pair.locator('.query-solution pre').textContent(),/\nFROM\b/);
   const compare = async landscape => {
     await pair.scrollIntoViewIfNeeded();
