@@ -128,12 +128,31 @@ async function run(ctx) {
   assert.ok(!state.cached.includes('s_ambient_harbour'));
 }
 
+// A water update follows the field mix in the same frame. Capture a new
+// sample while it is still attributable to this mix, before another effect
+// can overwrite lastSample. Never count a cached or previously played bird.
+function observeShower(host=__bw.HOST, effects=()=>Sound.status().effects, state=window) {
+  const sound=host.sound;
+  state.shoreCall=null;
+  host.sound=(name,detail)=>{
+    if (name!=='field') return sound(name,detail);
+    state.fieldState=detail;
+    const before=effects().serial;
+    const result=sound(name,detail);
+    const {serial,lastSample}=effects();
+    if (detail?.h.shore && detail.weather.kind==='rain' && serial>before &&
+        /^field_(curlew|oystercatcher)_/.test(lastSample)) state.shoreCall=lastSample;
+    return result;
+  };
+}
+
 async function fieldRecordings(ctx,near,audio) {
   const {page,log}=ctx;
   const {use}=controls(ctx);
   // Keep the reduced-motion shore checks above. Enable natural conditions for
   // a separate spring shower in the same disposable household.
   await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.evaluate(observeShower);
   await page.evaluate(pos=>{
     const w=__bw.A.worlds[0];
     for (let seed=1;seed<500;seed++) {
@@ -145,19 +164,14 @@ async function fieldRecordings(ctx,near,audio) {
       break;
     }
     if (__bw.HOST.weather(1).kind!=='rain') throw Error('No spring shower');
-    const sound=__bw.HOST.sound;
-    __bw.HOST.sound=(name,detail)=>{
-      if (name==='field') window.fieldState=detail;
-      return sound(name,detail);
-    };
     Scene.hop(...pos);
   },near);
   await page.waitForFunction(()=>window.fieldState?.h.shore && fieldState.weather.kind==='rain');
   await checkpoint(ctx,'spring-shower');
   if (audio==='running') {
     await page.waitForFunction(()=>[...liveLoops].some(n=>Math.abs(n.loopEnd-n.loopStart-FieldClips.field_rain_water)<.001));
-    await page.waitForFunction(()=>/^field_(curlew|oystercatcher)_/.test(Sound.status().effects.lastSample));
-    log('Recorded coastal bird and rain loop played');
+    await page.waitForFunction(()=>/^field_(curlew|oystercatcher)_/.test(window.shoreCall));
+    log('Recorded coastal bird and rain loop played '+await page.evaluate(()=>window.shoreCall));
   }
   await use('#nav .settings-gear:visible');
   const control='[data-session-field="fx"]:visible';
@@ -169,4 +183,4 @@ async function fieldRecordings(ctx,near,audio) {
   await page.waitForFunction(()=>!!Sound.pref().fx);
 }
 
-module.exports = {name:'coast-sound',localOnly:true,run};
+module.exports = {name:'coast-sound',localOnly:true,run,observeShower};
