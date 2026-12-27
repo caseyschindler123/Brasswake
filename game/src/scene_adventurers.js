@@ -55,7 +55,13 @@
       if(['dtravel','keeper','dcache','ltable','chest'].includes(e.kind))solid[e.y*w+e.x]=1;
     }
     const planning={w,h,r,f,solid,layout};
-    planning.navigate=Navigation.create(w,h,(x,y)=>!solid[y*w+x]);
+    // Use the same painted fixture footprints when planning offscreen as when
+    // taking a live step. A dry tile alone can still pass through a solid base.
+    for(const {x,y} of layout.fixtures){
+      if(!DungeonDiagonal.fixtureClear(layout,x,y,x,y))solid[y*w+x]=1;
+    }
+    planning.navigate=Navigation.create(w,h,(x,y)=>!solid[y*w+x],
+      (x,y,nx,ny)=>DungeonDiagonal.fixtureClear(layout,x,y,nx,ny));
     planning.portals=layout.entities.filter(e=>e.kind==='dtravel');
     const entry=layout.entry;
     planning.targets=layout.entities.filter(e=>e.kind==='dmon'&&!e.tutorial&&!e.lieutenant&&!e.deepBoss)
@@ -64,7 +70,7 @@
     return planning;
   }
 
-  function adventurerItinerary(a, look) {
+  function adventurerItinerary(a, look, style) {
     const towns=adventurerRegions(), home=towns[look.region], trip=Adventurers.outing(a,home.neighbors);
     const {destination:r,kind,floor}=trip, town=towns[r];
     const pick=(list,salt)=>list[Math.floor(Adventurers.roll(a,salt)*list.length)];
@@ -108,10 +114,15 @@
             continue;
           }
           const eligible=d.targets.filter(({e})=>adventurerRisk(look,e));
-          // Favor a reachable opponent near the incoming end of this expedition.
-          const candidates=eligible.slice(0,Math.min(5,eligible.length));
-          for(const {e} of [pick(candidates,17),...candidates].filter(Boolean)){
-            const at=adventurerPoint(d,pointOf(e),2,(x,y)=>x===e.x&&y===e.y);
+          // Keep the same leg indices on resume. Pick among reachable, eligible
+          // sites and rotate the approach instead of always starting north.
+          const candidates=eligible.slice(0,style.sites);
+          const first=pick(candidates,17);
+          const side=Math.floor(Adventurers.roll(a,91+id)*4);
+          for(const {e} of [first,...candidates.filter(site=>site!==first)].filter(Boolean)){
+            const [dx,dy]=D4[side];
+            const at=adventurerPoint(d,[e.x+dx,e.y+dy],1,(x,y)=>x===e.x&&y===e.y)||
+              adventurerPoint(d,pointOf(e),2,(x,y)=>x===e.x&&y===e.y);
             if(!at||!d.navigate.route(d.layout.entry,at))continue;
             stop(id,at,'hunt',{target:e});
             break;
@@ -167,7 +178,8 @@
     let rt=view.runtime.get(a.id);
     if(!rt||rt.life!==a.life||rt.trip!==a.trip){
       const look=Adventurers.describe(a);
-      rt={life:a.life,trip:a.trip,look,route:adventurerItinerary(a,look)};
+      const style=DungeonMovement.traveler(a,look);
+      rt={life:a.life,trip:a.trip,look,style,route:adventurerItinerary(a,look,style)};
       view.runtime.set(a.id,rt);
     }
     return rt;
@@ -339,10 +351,14 @@
     if(!foe){
       rt.scout=(rt.scout||0)-dt;
       if(rt.scout<=0){
-        const spots=D4.filter(([dx,dy])=>npcStepClear(e,dx,dy)&&walkDistance([e.x+dx,e.y+dy],stop.at)<6);
-        const turn=spots.find(([dx,dy])=>e.dir===LiveCombat.heading(dx,dy))||spots[0];
+        const style=a.scene?rt.style:null;
+        const spots=D4.filter(([dx,dy])=>npcStepClear(e,dx,dy)&&
+          walkDistance([e.x+dx,e.y+dy],stop.at)<=(style?.radius??5));
+        const turn=style?DungeonMovement.scout(map,e,spots,style):
+          spots.find(([dx,dy])=>e.dir===LiveCombat.heading(dx,dy))||spots[0];
+        if(style)e.scoutStep=turn;
         if(turn)combatMove(e,[e.x+turn[0],e.y+turn[1]],dt,2.3);
-        rt.scout=1.2+Math.random()*1.6;
+        rt.scout=style?style.scout*(1+Math.random()*.6):1.2+Math.random()*1.6;
       }
       return;
     }
@@ -457,7 +473,9 @@
     const publicFerry=world.cartography.ferryLinks;
     const privateFerry=rt.look.homeSite==='blackwake' ? world.blackwakeTraveler?.ferryLinks||[] : [];
     const ferry=d?[]:[...publicFerry,...privateFerry.map(link=>({...link,id:link.id||'private:9:'+link.region}))];
-    const result=nav.route(a.at,stop.at,ferry,d?5000:25000,{rejectEnclosedGoal:!d});
+    const preferStep=d&&!a.returning?
+      DungeonMovement.preference(d,rt.style,Adventurers.roll(a,317+a.leg)):undefined;
+    const result=nav.route(a.at,stop.at,ferry,d?5000:25000,{rejectEnclosedGoal:!d,preferStep});
     if(!result)return null;
     const path=result.path.slice(1);
     if(result.boarding){
@@ -474,7 +492,7 @@
   }
 
   function travelerWalk(view,a,rt,stop,e,dt){
-    const speed=e?.mounted ? 4.3 : a.scene?2.9:3.25;
+    const speed=e?.mounted ? 4.3 : a.scene?(a.returning?2.9:rt.style.speed):3.25;
     const distance=walkDistance(a.at,stop.at);
     const radius=stop.action==='pass'||stop.action==='rest'?2:stop.action==='hunt'?1:0;
     if(distance<=radius){
@@ -527,6 +545,10 @@
         return;
       }
       rt.blocked=0;
+      if(a.scene&&!a.returning&&rt.style.pause&&rt.path.length>1){
+        const after=rt.path[1];
+        if(after[0]!==e.x && after[1]!==e.y && Math.random()<.45)e.rest=rt.style.pause+1/speed;
+      }
       rt.path.shift();
       combatMove(e,next,dt,speed);
       return;
@@ -1054,7 +1076,8 @@
     if(e){
       e.rest=Math.max(0,e.rest-dt);
       if(e.tx!=null){
-        combatMove(e,null,dt,e.mounted?4.3:2.9);
+        const walking=a.scene&&!a.returning&&!a.hunt&&!e.toCollect;
+        combatMove(e,null,dt,e.mounted?4.3:walking?rt.style.speed:2.9);
         if(e.tx==null)a.at=pointOf(e);
         return;
       }
@@ -1070,6 +1093,8 @@
       return;
     }
     if(e)delete e.travelerActivity;
+    // A resumed hunt can lose its approach when a fixture closes a route.
+    if(a.hunt&&stop.action!=='hunt')a.hunt=0;
     if(a.hunt){
       travelerHunt(view,a,rt,stop,e,dt);
       return;

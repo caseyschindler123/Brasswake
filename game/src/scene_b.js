@@ -4856,6 +4856,15 @@
         else if(e.kind==='mon'&&e.terr?.wilderness&&e.terr.mode){
           if(!locked&&!e.hunt&&!e.engaged)herdIntent(e);
         }
+        else if(e.kind==='mon'&&map.dungeonFloor&&!map.tutorial&&e.huntDistrict){
+          if(locked||e.hunt||e.chase>0||e.engaged||e.npcHunter||e.combat&&e.combat.phase!=='idle')continue;
+          const step=DungeonMovement.idle(map,e,ACTOR_STEPS,npcStepClear);
+          if(step){
+            faceActor(e,...step);
+            sit(map,e,e.x+step[0],e.y+step[1]);
+            e.tx=e.x;e.ty=e.y;
+          }
+        }
         else if (e.kind === 'mon') {   // creatures roam their ground: pick a spot, walk to it, rest, go again. Prey bolts when you come close, then tires.
           const tp = e.inst.tpl, fly = FLY[tp]; if (PREY[tp] && d < 4.4 && !(e.tired > 0)) { e.goal = [e.x + Math.round((e.x - P.x) / d * 5), e.y + Math.round((e.y - P.y) / d * 5)]; e.steps = 0; e.run = 1; e.tired = 4.5; }
           if (!e.goal) { const a = Math.random() * 6.283, rr = 2 + Math.random() * e.range * (fly ? .95 : .65); e.goal = [Math.round(e.home[0] + Math.cos(a) * rr), Math.round(e.home[1] + Math.sin(a) * rr)]; e.steps = 0; e.run = 0; }

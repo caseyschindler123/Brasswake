@@ -170,6 +170,7 @@ module.exports = [
   require('./carry.cjs'),
   require('./workday.cjs'),
   require('./wall-run.cjs'),
+  require('./dungeon-movement.cjs'),
   ...require('./performance.cjs'),
   ...require('./household.cjs'),
   ...require('./shore.cjs'),
