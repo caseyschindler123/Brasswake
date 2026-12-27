@@ -1,0 +1,878 @@
+{
+  "changes": "Each excerpt was trimmed, mixed to mono, high-pass filtered, level adjusted and encoded as 22.05 kHz MP3. Birds fade in and out. Rain and wind crossfade with a 0.30 s handle at each end. Adaptations retain the license shown for the corresponding source.",
+  "sources": {
+    "thrush": {
+      "title": "Turdus philomelos - Song Thrush XC107864.mp3",
+      "recordist": "Alexander Kurthy",
+      "url": "https://commons.wikimedia.org/wiki/File:Turdus_philomelos_-_Song_Thrush_XC107864.mp3",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "file": "thrush.mp3",
+      "sha256": "66742f03268903b44baef8aea9578efd33f9b556e6362c02550d91f8e1737989"
+    },
+    "robin": {
+      "title": "Freesound 418425",
+      "recordist": "naturenotesuk",
+      "url": "https://freesound.org/people/naturenotesuk/sounds/418425/",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "file": "robin.mp3",
+      "sha256": "89aa04563c24eea80757863a57ab0d7da37cd4d0bae1bf0b55dbe0f28f0156da"
+    },
+    "blackbird": {
+      "title": "Freesound 627734",
+      "recordist": "innov8ting",
+      "url": "https://freesound.org/people/innov8ting/sounds/627734/",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "file": "blackbird.mp3",
+      "sha256": "d3ea80542f1087b2cb61c9e9bdaa36e83038bcb83a48d96f44e2e27ebe9f0d73",
+      "inputBytes": 1120000
+    },
+    "heron": {
+      "title": "Ardea cinerea - Grey Heron XC432919.mp3",
+      "recordist": "Joost van Bruggen",
+      "url": "https://commons.wikimedia.org/wiki/File:Ardea_cinerea_-_Grey_Heron_XC432919.mp3",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "file": "heron.mp3",
+      "sha256": "da40d69aa1ee9989478630145aeafdb0f0cda3c581bad3120b017c73a46f7dff"
+    },
+    "oystercatcher": {
+      "title": "Haematopus ostralegus - Eurasian Oystercatcher XC466474.mp3",
+      "recordist": "Pascal Christe",
+      "url": "https://commons.wikimedia.org/wiki/File:Haematopus_ostralegus_-_Eurasian_Oystercatcher_XC466474.mp3",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "file": "oystercatcher.mp3",
+      "sha256": "1007c2046f7af2c9399e7ce47dbb9b88f18b956a0b9a37af6d66d55102b7f1f4"
+    },
+    "woodpecker": {
+      "title": "Freesound 428146",
+      "recordist": "naturenotesuk",
+      "url": "https://freesound.org/people/naturenotesuk/sounds/428146/",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "file": "woodpecker.mp3",
+      "sha256": "fb186987595a5b69a734c5f70f9252c31fccdc2bc7683933f81d67de00c0fd29"
+    },
+    "chaffinch": {
+      "title": "Fringilla coelebs - Common Chaffinch XC108344.mp3",
+      "recordist": "Alexander Kurthy",
+      "url": "https://commons.wikimedia.org/wiki/File:Fringilla_coelebs_-_Common_Chaffinch_XC108344.mp3",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "file": "chaffinch.mp3",
+      "sha256": "5963150740dd36b9eebc715a0646fea71b54286c1d7c11e2664aa8b634ba7582"
+    },
+    "skylark": {
+      "title": "Freesound 244357",
+      "recordist": "squashy555",
+      "url": "https://freesound.org/people/squashy555/sounds/244357/",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "file": "skylark.mp3",
+      "sha256": "3ce13996464518b065154db94f39d1b83e810a03f89b35afd85a5f485c52b967"
+    },
+    "raven": {
+      "title": "Common Raven Grand Teton National Park.ogg",
+      "recordist": "National Park Service",
+      "url": "https://commons.wikimedia.org/wiki/File:Common_Raven_Grand_Teton_National_Park.ogg",
+      "license": "Public domain",
+      "licenseUrl": "https://commons.wikimedia.org/wiki/File:Common_Raven_Grand_Teton_National_Park.ogg#Licensing",
+      "file": "raven.ogg",
+      "sha256": "348bba28dad7abf476b441b806e84d0060877327ce0d523b28e5de548c7a4196"
+    },
+    "thermal_raven": {
+      "title": "Yellowstone sound library - Common Raven - 001.mp3",
+      "recordist": "NPS/David Restivo",
+      "url": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Common_Raven_-_001.mp3",
+      "license": "Public domain",
+      "licenseUrl": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Common_Raven_-_001.mp3#Licensing",
+      "file": "thermal_raven.mp3",
+      "sha256": "538acbc56806cf8f716c8c1cb91497a6ebf01904a64a497654f62eff797fbf13"
+    },
+    "swallow": {
+      "title": "Petrochelidon pyrrhonota - American Cliff Swallow XC254494.mp3",
+      "recordist": "Jonathon Jongsma",
+      "url": "https://commons.wikimedia.org/wiki/File:Petrochelidon_pyrrhonota_-_American_Cliff_Swallow_XC254494.mp3",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "file": "swallow.mp3",
+      "sha256": "f9ecebbbdb886d5d8f85ded87c2f168b0248a4bec7a7f694b8ea2002ea379d41"
+    },
+    "redstart": {
+      "title": "Black redstart calls.ogg",
+      "recordist": "Shyamal",
+      "url": "https://commons.wikimedia.org/wiki/File:Black_redstart_calls.ogg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "file": "redstart.ogg",
+      "sha256": "c7f00ec73a7d07e336459ab3734e091de5329ba13b18d6ae5641badb190a9f94"
+    },
+    "gull": {
+      "title": "Freesound 532092",
+      "recordist": "SiriusParsec",
+      "url": "https://freesound.org/people/SiriusParsec/sounds/532092/",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "file": "gull.mp3",
+      "sha256": "67cbeea53a7929c9f063056d391798951cdab0d802eb447b88eb4921a851d54c"
+    },
+    "reed_warbler": {
+      "title": "Acrocephalus scirpaceus - Eurasian Reed Warbler XC422189.mp3",
+      "recordist": "Tommy Andriollo",
+      "url": "https://commons.wikimedia.org/wiki/File:Acrocephalus_scirpaceus_-_Eurasian_Reed_Warbler_XC422189.mp3",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "file": "reed_warbler.mp3",
+      "sha256": "8565d536d73bcc9d51adb07db047895556f4fd50021e67729129e030ffa4f651"
+    },
+    "kite": {
+      "title": "Milvus milvus - Red Kite XC576967.mp3",
+      "recordist": "Pascal Christe",
+      "url": "https://commons.wikimedia.org/wiki/File:Milvus_milvus_-_Red_Kite_XC576967.mp3",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "file": "kite.mp3",
+      "sha256": "18732403a8ec8890daca49bb18963960fe4386e1c7a4651cbf103326f5163eea"
+    },
+    "curlew": {
+      "title": "Numenius arquata - Eurasian Curlew XC466469.mp3",
+      "recordist": "Pascal Christe",
+      "url": "https://commons.wikimedia.org/wiki/File:Numenius_arquata_-_Eurasian_Curlew_XC466469.mp3",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "file": "curlew.mp3",
+      "sha256": "686bf85a34fd23b01bbbbb38cdbd035607b0af3f0348331538293866005a893d"
+    },
+    "curlew_flight": {
+      "title": "Numenius arquata - Eurasian Curlew XC432918.mp3",
+      "recordist": "Joost van Bruggen",
+      "url": "https://commons.wikimedia.org/wiki/File:Numenius_arquata_-_Eurasian_Curlew_XC432918.mp3",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "file": "curlew_flight.mp3",
+      "sha256": "6611f052c481dd439b2a2b0019ce1da3886b5810157df78cb36073d68bca24e3"
+    },
+    "coal_tit": {
+      "title": "Periparus ater - Coal Tit XC391132.mp3",
+      "recordist": "Sander Pieterse",
+      "url": "https://commons.wikimedia.org/wiki/File:Periparus_ater_-_Coal_Tit_XC391132.mp3",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "file": "coal_tit.mp3",
+      "sha256": "576094e05f5f0e0fc9d6d156dde540aaa6f2d00ae605dded0103963f2a99749a"
+    },
+    "coal_tit_winter": {
+      "title": "Periparus ater - Coal Tit XC510932.mp3",
+      "recordist": "Marie-Lan Taÿ Pamart",
+      "url": "https://commons.wikimedia.org/wiki/File:Periparus_ater_-_Coal_Tit_XC510932.mp3",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "file": "coal_tit_winter.mp3",
+      "sha256": "ca819046741804ad05c45b3125979d136b16a938eccec6a413b99b989ea93320"
+    },
+    "pigeon": {
+      "title": "Freesound 649390",
+      "recordist": "5ro4",
+      "url": "https://freesound.org/people/5ro4/sounds/649390/",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "file": "pigeon.mp3",
+      "sha256": "8df78072e788a125b98392081f72db84785e762aad621aaa46193c9e7a9bceed"
+    },
+    "goose": {
+      "title": "Freesound 407490",
+      "recordist": "mike_stranks",
+      "url": "https://freesound.org/people/mike_stranks/sounds/407490/",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "file": "goose.mp3",
+      "sha256": "7fbf4d087004a274dbb4e01f0ee0b85a325f0a50262ef95a67077ff4703ddca1"
+    },
+    "nightingale": {
+      "title": "Luscinia megarhynchos - Common Nightingale XC130814.mp3",
+      "recordist": "Sander Pieterse",
+      "url": "https://commons.wikimedia.org/wiki/File:Luscinia_megarhynchos_-_Common_Nightingale_XC130814.mp3",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "file": "nightingale.mp3",
+      "sha256": "3c0a9b4dfafa734af43504d92fe118d70d93dc1a8d26e5f407256aecfcd44028"
+    },
+    "nightjar": {
+      "title": "Caprimulgus europaeus - European Nightjar XC1008591.mp3",
+      "recordist": "ChristianSW",
+      "url": "https://commons.wikimedia.org/wiki/File:Caprimulgus_europaeus_-_European_Nightjar_XC1008591.mp3",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "file": "nightjar.mp3",
+      "sha256": "3df9d68fec872706ec77b1a50df1123fd91135189a536f2427b8c72ba660c3ef"
+    },
+    "barn_owl": {
+      "title": "Tyto alba - Western Barn Owl XC436946.mp3",
+      "recordist": "Joost van Bruggen",
+      "url": "https://commons.wikimedia.org/wiki/File:Tyto_alba_-_Western_Barn_Owl_XC436946.mp3",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "file": "barn_owl.mp3",
+      "sha256": "54e979a29f6480032a91722a00ed8beca14c1762aea37df93c267d31bc8f9898"
+    },
+    "tawny_owl": {
+      "title": "Strix aluco - Tawny Owl XC457393.mp3",
+      "recordist": "Hannu Varkki",
+      "url": "https://commons.wikimedia.org/wiki/File:Strix_aluco_-_Tawny_Owl_XC457393.mp3",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "file": "tawny_owl.mp3",
+      "sha256": "796f9e88b467cdf0882ff4fb4e904a3fddec1fc2abf36e9162848bc8f83d590e"
+    },
+    "lapwing": {
+      "title": "Vanellus vanellus - Northern Lapwing XC436942.mp3",
+      "recordist": "Joost van Bruggen",
+      "url": "https://commons.wikimedia.org/wiki/File:Vanellus_vanellus_-_Northern_Lapwing_XC436942.mp3",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "file": "lapwing.mp3",
+      "sha256": "629a1b79e3b417dfcd84867e85fa9642ec5e006f4358a792983bcb3b5f02895c"
+    },
+    "rain_leaves": {
+      "title": "Freesound 584272",
+      "recordist": "SamsterBirdies",
+      "url": "https://freesound.org/people/SamsterBirdies/sounds/584272/",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "file": "rain_leaves.mp3",
+      "sha256": "2daf589e788e2e43ca4b3cfa8c23f751074d458811d8fbbcb17434afd68c41ee",
+      "inputBytes": 1120000
+    },
+    "rain_water": {
+      "title": "Freesound 572429",
+      "recordist": "TRP",
+      "url": "https://freesound.org/people/TRP/sounds/572429/",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "file": "rain_water.mp3",
+      "sha256": "0188cdd477d42b8207559f67c208d003ef2a4fab15c9de6daf26caef325d0929",
+      "inputBytes": 1120000
+    },
+    "wind_reeds": {
+      "title": "Freesound 521137",
+      "recordist": "itsnotfair",
+      "url": "https://freesound.org/people/itsnotfair/sounds/521137/",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "file": "wind_reeds.mp3",
+      "sha256": "ad9deabce898b48c51af1966535c7f660d19c3b50c8b2944e293169575b8d24c",
+      "inputBytes": 1120000
+    },
+    "wind_leaves": {
+      "title": "Freesound 575380",
+      "recordist": "Cinetony",
+      "url": "https://freesound.org/people/Cinetony/sounds/575380/",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "file": "wind_leaves.mp3",
+      "sha256": "c8e02094f862d8269ee49e866ed407ea2e1a66a76385d55c4e919a455abc87c1",
+      "inputBytes": 1120000
+    },
+    "wind_pines": {
+      "title": "Freesound 670307",
+      "recordist": "bruno.auzet",
+      "url": "https://freesound.org/people/bruno.auzet/sounds/670307/",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "file": "wind_pines.mp3",
+      "sha256": "cab8180d24198ade2b81a2a6def36bee1dcfeab82673cedde49fe4691d1e0b7a",
+      "inputBytes": 1120000
+    },
+    "wind_snow": {
+      "title": "Freesound 614931",
+      "recordist": "Benjifiguried",
+      "url": "https://freesound.org/people/Benjifiguried/sounds/614931/",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "file": "wind_snow.mp3",
+      "sha256": "9db4739141986b8cafa77eedbbe63e7fffb9c3cf342fdb71c07b37cf911de939",
+      "inputBytes": 1120000
+    }
+  },
+  "clips": {
+    "field_thrush_1": {
+      "source": "thrush",
+      "start": 3.34,
+      "seconds": 1.72,
+      "highpass": 900,
+      "crossfade": 0,
+      "sha256": "5bce7926e7e3bcd28c441a9085674afd2cf75ce5a357d6bd700a6db6a2cec09a",
+      "bytes": 9064
+    },
+    "field_thrush_2": {
+      "source": "thrush",
+      "start": 5.22,
+      "seconds": 2.16,
+      "highpass": 900,
+      "crossfade": 0,
+      "sha256": "a56e28cead53baa77337796242e152e2fb0ce0f23ef8f5f1c569d1475ba6ce32",
+      "bytes": 11284
+    },
+    "field_thrush_3": {
+      "source": "thrush",
+      "start": 22.32,
+      "seconds": 2.26,
+      "highpass": 900,
+      "crossfade": 0,
+      "sha256": "cbe621bb25750ab5d287ffe49dcf22f18821bfdda864eb102210b77cf03dcc28",
+      "bytes": 11806
+    },
+    "field_robin_1": {
+      "source": "robin",
+      "start": 0.38,
+      "seconds": 1.97,
+      "highpass": 1150,
+      "crossfade": 0,
+      "sha256": "6c0ae320736867a12445ea074fcea5c79b7dd5662b3cc50b137c0cba629081ef",
+      "bytes": 10370
+    },
+    "field_robin_2": {
+      "source": "robin",
+      "start": 5.62,
+      "seconds": 2.86,
+      "highpass": 1150,
+      "crossfade": 0,
+      "sha256": "76a20bfa239df9b6d34a7bbe2cfc49300913f0e9f3bc21ec3bb4e6305cd99f96",
+      "bytes": 14810
+    },
+    "field_robin_3": {
+      "source": "robin",
+      "start": 17.24,
+      "seconds": 1.82,
+      "highpass": 1150,
+      "crossfade": 0,
+      "sha256": "dc86603c86affb9944711cb6daed6b11004201f0716a94a57b4b79e3e0619fed",
+      "bytes": 9586
+    },
+    "field_blackbird_1": {
+      "source": "blackbird",
+      "start": 4.92,
+      "seconds": 3.96,
+      "highpass": 900,
+      "crossfade": 0,
+      "sha256": "260e1d8ed2c2ff101e33df3c3750555ad5a31396fc5389f711e239f0a3bd7855",
+      "bytes": 20296
+    },
+    "field_blackbird_2": {
+      "source": "blackbird",
+      "start": 12.22,
+      "seconds": 3.26,
+      "highpass": 900,
+      "crossfade": 0,
+      "sha256": "12afe6ee16f804baba753ca24f4c4bd9384ffd19e34c876b6ffc4a951aa1c4c0",
+      "bytes": 16770
+    },
+    "field_blackbird_3": {
+      "source": "blackbird",
+      "start": 20.74,
+      "seconds": 1.82,
+      "highpass": 900,
+      "crossfade": 0,
+      "sha256": "81eae5ce5894320e6b3893d3fbf651020689c4e98b5592ea3d5c30e84125f5a9",
+      "bytes": 9586
+    },
+    "field_heron_1": {
+      "source": "heron",
+      "start": 1.45,
+      "seconds": 1.65,
+      "highpass": 1100,
+      "crossfade": 0,
+      "sha256": "b1b12ad35ea2a5537d2577821ac9fc778b3910ad725c299e9badce06e21d5d69",
+      "bytes": 8802
+    },
+    "field_oystercatcher_1": {
+      "source": "oystercatcher",
+      "start": 4.54,
+      "seconds": 1.67,
+      "highpass": 1500,
+      "crossfade": 0,
+      "sha256": "598a526a4dc5a0cc77b03bbe15bf8d84a89bf87367d6198c020e8822477d890b",
+      "bytes": 8802
+    },
+    "field_oystercatcher_2": {
+      "source": "oystercatcher",
+      "start": 12.64,
+      "seconds": 1.72,
+      "highpass": 1500,
+      "crossfade": 0,
+      "sha256": "96dad8336c3cfff5bb34910fc6e93d3ca2f9b03fe0e081b9ace66ddd126abe58",
+      "bytes": 9064
+    },
+    "field_woodpecker_1": {
+      "source": "woodpecker",
+      "start": 2.22,
+      "seconds": 1.42,
+      "highpass": 350,
+      "crossfade": 0,
+      "sha256": "1077f47a15738efa684818d3ae4bfb5f4e3a68c361c35feb5a5fc22cdb21c238",
+      "bytes": 7627
+    },
+    "field_woodpecker_2": {
+      "source": "woodpecker",
+      "start": 8.24,
+      "seconds": 1.62,
+      "highpass": 350,
+      "crossfade": 0,
+      "sha256": "d5b193bf0960b2c2edc3067ed9980e3c02f347a5d353d62a4ee9384095c9d41f",
+      "bytes": 8672
+    },
+    "field_woodpecker_3": {
+      "source": "woodpecker",
+      "start": 17.04,
+      "seconds": 1.52,
+      "highpass": 350,
+      "crossfade": 0,
+      "sha256": "a01b59d8723dd6284d59cba37d54797b65fbaab300da048a9b195deb49d4c603",
+      "bytes": 8149
+    },
+    "field_chaffinch_1": {
+      "source": "chaffinch",
+      "start": 1.37,
+      "seconds": 2.36,
+      "highpass": 1550,
+      "crossfade": 0,
+      "sha256": "cbc87bc4b396fd8a4cf3c0ab8e89f9d8505edd72326c26450ed93b11fbb53537",
+      "bytes": 12329
+    },
+    "field_chaffinch_2": {
+      "source": "chaffinch",
+      "start": 8.42,
+      "seconds": 2.71,
+      "highpass": 1550,
+      "crossfade": 0,
+      "sha256": "01b87066b89c380c0975035f8174b590d9f1077e4bfa987bee10840932982921",
+      "bytes": 14027
+    },
+    "field_chaffinch_3": {
+      "source": "chaffinch",
+      "start": 12.92,
+      "seconds": 2.56,
+      "highpass": 1550,
+      "crossfade": 0,
+      "sha256": "928ddc26b1246ad1cc75878946d4b8b526312989e663cfedc36218ecbe7b9e5e",
+      "bytes": 13243
+    },
+    "field_skylark_1": {
+      "source": "skylark",
+      "start": 1.82,
+      "seconds": 2.76,
+      "highpass": 1050,
+      "crossfade": 0,
+      "sha256": "437080077041f53f3f27e0fa7a546836f906257bb730b442f0ab1e0c121350b3",
+      "bytes": 14288
+    },
+    "field_skylark_2": {
+      "source": "skylark",
+      "start": 7.22,
+      "seconds": 2.56,
+      "highpass": 1050,
+      "crossfade": 0,
+      "sha256": "b9f577b949be1ec1aa883ca360644940b98e82a1a166eec268cc28ffb50e1e64",
+      "bytes": 13243
+    },
+    "field_skylark_3": {
+      "source": "skylark",
+      "start": 15.12,
+      "seconds": 2.46,
+      "highpass": 1050,
+      "crossfade": 0,
+      "sha256": "b2e4df29a3ba9e2def452f86d3e227e634afd1ffdb0844851426ae7554fe9ef9",
+      "bytes": 12851
+    },
+    "field_raven_1": {
+      "source": "raven",
+      "start": 0.24,
+      "seconds": 2.17,
+      "highpass": 180,
+      "crossfade": 0,
+      "sha256": "ad7f480212a726ef76dc2edc513ddb68560e5823e1b1213d1b48d2ff18421a65",
+      "bytes": 11415
+    },
+    "field_raven_2": {
+      "source": "raven",
+      "start": 3.14,
+      "seconds": 2.12,
+      "highpass": 180,
+      "crossfade": 0,
+      "sha256": "2c4f5bf1c8542d6b925ac76a7aa8f6606ba631902f37a9639c5837050304b83f",
+      "bytes": 11153
+    },
+    "field_thermal_raven_1": {
+      "source": "thermal_raven",
+      "start": 3.69,
+      "seconds": 1.72,
+      "highpass": 190,
+      "crossfade": 0,
+      "sha256": "8f811562c69d270c0e608aff39f13db9527602f8eb96a54b9b3210fb5d9ba233",
+      "bytes": 9064
+    },
+    "field_thermal_raven_2": {
+      "source": "thermal_raven",
+      "start": 5.78,
+      "seconds": 2.16,
+      "highpass": 190,
+      "crossfade": 0,
+      "sha256": "1d0b86287c97338e796225446a2842f4d1c9e0882461b081508fb83e3f0caa2e",
+      "bytes": 11284
+    },
+    "field_swallow_1": {
+      "source": "swallow",
+      "start": 0.34,
+      "seconds": 2.12,
+      "highpass": 800,
+      "crossfade": 0,
+      "sha256": "bc9b2a55a3cb2b6267a485ae015c882d20bb7f62f991777e0652752aea7b0cca",
+      "bytes": 11153
+    },
+    "field_swallow_2": {
+      "source": "swallow",
+      "start": 9.42,
+      "seconds": 2.21,
+      "highpass": 800,
+      "crossfade": 0,
+      "sha256": "b224e59b8f41c99847cd367594b756b0357aecb4038a3a2de10ec93ddb9254f8",
+      "bytes": 11545
+    },
+    "field_redstart_1": {
+      "source": "redstart",
+      "start": 1.89,
+      "seconds": 1.67,
+      "highpass": 1500,
+      "crossfade": 0,
+      "sha256": "8a7146c460f6790cc130e0b2052f7a4c27b870935e575ec80add41549446b6b7",
+      "bytes": 8802
+    },
+    "field_redstart_2": {
+      "source": "redstart",
+      "start": 8.64,
+      "seconds": 1.72,
+      "highpass": 1500,
+      "crossfade": 0,
+      "sha256": "239a0b34fa5a32f45434d85ad07fa2564cf31b8b6c7ccf8a945c79fbcd292537",
+      "bytes": 9064
+    },
+    "field_gull_1": {
+      "source": "gull",
+      "start": 1.22,
+      "seconds": 1.07,
+      "highpass": 1550,
+      "crossfade": 0,
+      "sha256": "dde342bee02a67ddb51f105c68134dbb2ba2f168392858a7bfee8f0cd3dcb661",
+      "bytes": 5798
+    },
+    "field_gull_2": {
+      "source": "gull",
+      "start": 5.1,
+      "seconds": 1.4,
+      "highpass": 1550,
+      "crossfade": 0,
+      "sha256": "61e95fd5d930b0c18de63656943d4ce73c17fcc47b5d23978d812ef39261646d",
+      "bytes": 7496
+    },
+    "field_gull_3": {
+      "source": "gull",
+      "start": 7.44,
+      "seconds": 1.42,
+      "highpass": 1550,
+      "crossfade": 0,
+      "sha256": "82edd616dcfaa0d991a2e99aa8d0d481e20cdc12e16bc0caa47807439bf02420",
+      "bytes": 7627
+    },
+    "field_reed_warbler_1": {
+      "source": "reed_warbler",
+      "start": 6.52,
+      "seconds": 2.16,
+      "highpass": 900,
+      "crossfade": 0,
+      "sha256": "a868ef1ccc1bd90165c313b6cd7d9793e6fc8ee02f69744bab53ad58a3e8f536",
+      "bytes": 11284
+    },
+    "field_reed_warbler_2": {
+      "source": "reed_warbler",
+      "start": 10.14,
+      "seconds": 2.22,
+      "highpass": 900,
+      "crossfade": 0,
+      "sha256": "540416b46cb4a1fd6616974624437c56c3b85e796c5647a27725d682cfd0222d",
+      "bytes": 11545
+    },
+    "field_reed_warbler_3": {
+      "source": "reed_warbler",
+      "start": 14.32,
+      "seconds": 2.16,
+      "highpass": 900,
+      "crossfade": 0,
+      "sha256": "7560bbdb91c293f78584feafb9205c381913d7a11be765b3b34f8ff497344b85",
+      "bytes": 11284
+    },
+    "field_kite_1": {
+      "source": "kite",
+      "start": 10.02,
+      "seconds": 2.56,
+      "highpass": 550,
+      "crossfade": 0,
+      "sha256": "4c7662266c9625ab2c7633c8fa6352310ef6167d7189951f35117dbaaa3c029e",
+      "bytes": 13243
+    },
+    "field_kite_2": {
+      "source": "kite",
+      "start": 19.62,
+      "seconds": 2.66,
+      "highpass": 550,
+      "crossfade": 0,
+      "sha256": "30fb38c46e7769c63ad02c94fb4977ccb388241c45b0b0d8c7fc3453e3c256e9",
+      "bytes": 13766
+    },
+    "field_curlew_1": {
+      "source": "curlew",
+      "start": 4.14,
+      "seconds": 4.52,
+      "highpass": 600,
+      "crossfade": 0,
+      "sha256": "0b31b726771b8094f2887250310741fda8b2ded4cf3b738f893042e220378844",
+      "bytes": 23170
+    },
+    "field_curlew_flight_1": {
+      "source": "curlew_flight",
+      "start": 34.49,
+      "seconds": 1.62,
+      "highpass": 720,
+      "crossfade": 0,
+      "sha256": "af155fb945356115aa4c0c95f528d6d70639507b733a245b3189283fba7e1ffc",
+      "bytes": 8672
+    },
+    "field_curlew_flight_2": {
+      "source": "curlew_flight",
+      "start": 46.12,
+      "seconds": 1.56,
+      "highpass": 720,
+      "crossfade": 0,
+      "sha256": "d5b6fd320a24425fd187166947999461f7c3f0306a4a2132c73460f2e11678f5",
+      "bytes": 8280
+    },
+    "field_coal_tit_1": {
+      "source": "coal_tit",
+      "start": 2.42,
+      "seconds": 2.26,
+      "highpass": 1700,
+      "crossfade": 0,
+      "sha256": "5f18c604e2e161c6a3eeb22556a5bc4a2d60d7c67b59321f39ac87d12e0b58a1",
+      "bytes": 11806
+    },
+    "field_coal_tit_2": {
+      "source": "coal_tit",
+      "start": 20.9,
+      "seconds": 2.35,
+      "highpass": 1700,
+      "crossfade": 0,
+      "sha256": "0f00adf4d29f8adfd2d342e92d1e68b9338a44c72fb487d0b7e7624ea39b312d",
+      "bytes": 12198
+    },
+    "field_coal_tit_3": {
+      "source": "coal_tit",
+      "start": 23.87,
+      "seconds": 2.26,
+      "highpass": 1700,
+      "crossfade": 0,
+      "sha256": "024bf073079f9c6158265de9fd1b9daaf37dd4d02d69cd1cf062fa68fff47fc6",
+      "bytes": 11806
+    },
+    "field_coal_tit_winter_1": {
+      "source": "coal_tit_winter",
+      "start": 0.16,
+      "seconds": 1.87,
+      "highpass": 1400,
+      "crossfade": 0,
+      "sha256": "78f58411d91706a6147834c881f4a9dd5dbced114fdf01b1411069e289430406",
+      "bytes": 9847
+    },
+    "field_coal_tit_winter_2": {
+      "source": "coal_tit_winter",
+      "start": 5.52,
+      "seconds": 2.26,
+      "highpass": 1400,
+      "crossfade": 0,
+      "sha256": "b59f7747975360fa697ab1e63e2888357f097fa03a6e422f7886002df436ea5f",
+      "bytes": 11806
+    },
+    "field_pigeon_1": {
+      "source": "pigeon",
+      "start": 0.05,
+      "seconds": 1.13,
+      "highpass": 100,
+      "crossfade": 0,
+      "sha256": "b014c4478f3b9a703ba8081b7f0a66f1aebcd281e73947f9625b53fe176c5321",
+      "bytes": 6190
+    },
+    "field_pigeon_2": {
+      "source": "pigeon",
+      "start": 2.91,
+      "seconds": 1.35,
+      "highpass": 100,
+      "crossfade": 0,
+      "sha256": "1a277ea1f0537ab1f2985a91371c0c61c1b4848c1e7a6f9f06d35d2ba29d79f3",
+      "bytes": 7235
+    },
+    "field_goose_1": {
+      "source": "goose",
+      "start": 6.52,
+      "seconds": 4.41,
+      "highpass": 280,
+      "crossfade": 0,
+      "sha256": "1c8381469178bdfc1f95f4dd4e790e04a1b6660b9512bbfb564c32f0afdd1d1f",
+      "bytes": 22517
+    },
+    "field_nightingale_1": {
+      "source": "nightingale",
+      "start": 6.02,
+      "seconds": 2.21,
+      "highpass": 1000,
+      "crossfade": 0,
+      "sha256": "e6603b2cdbd704c3aa626cb531b7796e678650d6c8b720339af8bce499985b17",
+      "bytes": 11545
+    },
+    "field_nightingale_2": {
+      "source": "nightingale",
+      "start": 12.14,
+      "seconds": 1.94,
+      "highpass": 1000,
+      "crossfade": 0,
+      "sha256": "1fcd76d6693b6da2c9bc8001bdfbcd354c18502d6bc2cf13eae1cfe8337bcce8",
+      "bytes": 10239
+    },
+    "field_nightingale_3": {
+      "source": "nightingale",
+      "start": 15.52,
+      "seconds": 2.8,
+      "highpass": 1000,
+      "crossfade": 0,
+      "sha256": "4924e3c87d84c602efb88c0bca9ced4781f993cc5b9587ff1db0557987b3d304",
+      "bytes": 14549
+    },
+    "field_nightjar_1": {
+      "source": "nightjar",
+      "start": 1.22,
+      "seconds": 2.36,
+      "highpass": 500,
+      "crossfade": 0,
+      "sha256": "28b715096ab82995d646a03f42375e65e832d0a67c7d74e52cfa0f8ebd276a9e",
+      "bytes": 12329
+    },
+    "field_nightjar_2": {
+      "source": "nightjar",
+      "start": 5.92,
+      "seconds": 2.96,
+      "highpass": 500,
+      "crossfade": 0,
+      "sha256": "cea27c41011488f2f08ea77972a6f1f3ee3dfb8d9d22327a998e021a5dd284c6",
+      "bytes": 15333
+    },
+    "field_barn_owl_1": {
+      "source": "barn_owl",
+      "start": 2.54,
+      "seconds": 2.22,
+      "highpass": 580,
+      "crossfade": 0,
+      "sha256": "77087575beae222f56e5128e097db7ca6adf83b8e3ff46778d8cad3e8823462e",
+      "bytes": 11545
+    },
+    "field_tawny_owl_1": {
+      "source": "tawny_owl",
+      "start": 0.59,
+      "seconds": 2.22,
+      "highpass": 250,
+      "crossfade": 0,
+      "sha256": "47bf50232ce4806592a1eedf3fc75f9bdc931bb7ddb5d04f19d46d973bb34a55",
+      "bytes": 11545
+    },
+    "field_tawny_owl_2": {
+      "source": "tawny_owl",
+      "start": 4.82,
+      "seconds": 3.06,
+      "highpass": 250,
+      "crossfade": 0,
+      "sha256": "b1087bbf28fba4cf9953c6f9a3a7bbd5382b90107bab625b234c1b1b5a3a8fd9",
+      "bytes": 15855
+    },
+    "field_lapwing_1": {
+      "source": "lapwing",
+      "start": 3.01,
+      "seconds": 1.5,
+      "highpass": 1050,
+      "crossfade": 0,
+      "sha256": "75d3649cf367be1fdd79668bd5f0a9a4bbfe45db45b26c688231b6283414e500",
+      "bytes": 8019
+    },
+    "field_rain_leaves": {
+      "source": "rain_leaves",
+      "start": 12,
+      "seconds": 5.8,
+      "highpass": 110,
+      "crossfade": 1,
+      "sha256": "b5884fc0953bb59b1a6cf33b842431ce03c14b9faab6ecfebab7237ac1c714c6",
+      "bytes": 32443
+    },
+    "field_rain_water": {
+      "source": "rain_water",
+      "start": 24,
+      "seconds": 5.8,
+      "highpass": 130,
+      "crossfade": 1,
+      "sha256": "349ecabfefe2eb173c1c25b401775ce6e7ec6204119067beb78ebf486bc4d7e3",
+      "bytes": 32443
+    },
+    "field_rain": {
+      "source": "rain_water",
+      "start": 2,
+      "seconds": 5.8,
+      "highpass": 100,
+      "crossfade": 1,
+      "sha256": "08e120858662d64e6cc329b73ff41f1a86b563c8c8a4f80716fcf615da36751b",
+      "bytes": 32443
+    },
+    "field_wind_reeds": {
+      "source": "wind_reeds",
+      "start": 35.6,
+      "seconds": 5.8,
+      "highpass": 175,
+      "crossfade": 1,
+      "sha256": "3dce469ae51702775189ee0f2e7516e06db2bcd19e012af96c22dc425e488a68",
+      "bytes": 32443
+    },
+    "field_wind_leaves": {
+      "source": "wind_leaves",
+      "start": 4,
+      "seconds": 5.8,
+      "highpass": 100,
+      "crossfade": 1,
+      "sha256": "af3d5c74cd1ef1713ef31cb1b84b580cb0650626115b55fda20bd3121d5fd6c3",
+      "bytes": 32443
+    },
+    "field_wind_pines": {
+      "source": "wind_pines",
+      "start": 20.5,
+      "seconds": 5.8,
+      "highpass": 76,
+      "crossfade": 1,
+      "sha256": "7e78d8f2e09b59c89686f555c17d2e7bf72f8f877a32aaaae654cfc60de49c75",
+      "bytes": 32443
+    },
+    "field_wind_snow": {
+      "source": "wind_snow",
+      "start": 5,
+      "seconds": 5.8,
+      "highpass": 88,
+      "crossfade": 1,
+      "sha256": "3f9e8a57ef0241d31ffd53bfeee0799e4283f797bc940f6e2d545c1abfd98c5a",
+      "bytes": 32443
+    }
+  }
+}

@@ -905,7 +905,6 @@ const Sound = (() => {
       fxVariants[key] = fxVariants[key] === 1 ? 2 : 1;
       return key + fxVariants[key];
     }
-    if (name === 'wildlife') return 's_far_' + detail;
     if (name === 'wound' || name === 'fall') return 's_' + name + '_' + detail;
     if ((name === 'creature' || name === 'animal') && SAMPLES['s_call_' + detail]) return 's_call_' + detail;
     if (name === 'step') {
@@ -922,7 +921,7 @@ const Sound = (() => {
     if (['correct', 'close', 'partial', 'wrong'].includes(name)) return 's_grade_' + name;
     return Object.hasOwn(PACKED_EFFECT_NAMES, name) ? PACKED_EFFECT_NAMES[name] : 's_' + name;
   }
-  const sampleDuration = id => SAMPLES[id] || (isCue(id) ? MUSIC[id].b : 0);
+  const sampleDuration = id => SAMPLES[id] || (isCue(id) ? MUSIC[id].b : FieldClips[id]);
   function trimEffects() {
     // Nearby voices can fill the cache on the first frame. Evict older
     // background sounds first while entering and just after the cover closes.
@@ -952,12 +951,18 @@ const Sound = (() => {
       const controller = new AbortController(), request = { controller, canceled: false, expires:performance.now()+DECODE_MS,
         picker: warmingPicker || !!src()?.picker };
       fxLoads.set(id, request);
-      const bytes = fetch((MUSIC[id] ? 'art/mu/' : 'art/fx/') + id + '.wav', { signal: controller.signal, cache: 'no-cache' })
-        .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+      const url = MUSIC[id] ? 'art/mu/' + id + '.wav' : EffectFiles.path(id);
+      const bytes = fetch(url, { signal: controller.signal, cache: 'no-cache' })
+        .then(r => EffectFiles.bytes(id, r));
       request.settled = decodeRequest(controller, bytes)
         .then(b => {
           if (request.canceled) return;
-          if (!(b.duration > 0 && Math.abs(b.duration - sampleDuration(id)) < .003 && b.length * b.numberOfChannels * 4 <= FX_BYTES)) throw new Error('Invalid effect buffer');
+          // MP3 decoders may retain encoder padding. Loop handles sit outside the period.
+          const period = id.startsWith('field_') && FieldClips[id];
+          const expected = period && !/_\d+$/.test(id) ? period + .6 : sampleDuration(id);
+          const delta = b.duration - expected;
+          if (!(b.duration > 0 && delta > -.003 && delta < (period ? .12 : .003) &&
+              b.length * b.numberOfChannels * 4 <= FX_BYTES)) throw new Error('Invalid effect buffer');
           fxBuffers.set(id, b); fxBytes += b.length * b.numberOfChannels * 4; trimEffects();
         })
         .catch(() => { if (!request.canceled) fxRetry[id] = ctx.currentTime + 10; })
@@ -977,7 +982,6 @@ const Sound = (() => {
   // Warm only nearby actors. A completed fetch must never replay a stale hit.
   function primeVoice(id, family) {
     if (entryAudio || !ctx || ctx.state !== 'running' || document.hidden || !level('fx')) return;
-    if (id.startsWith('far_')) { loadEffect('s_' + id, false); return; }
     loadEffect('s_call_' + id, false);
     if (family) {
       loadEffect('s_wound_' + family, false);
@@ -1107,6 +1111,7 @@ const Sound = (() => {
     pickerWarmAt = null;
     warmingPicker = false;
     firstActionUntil = 0;
+    fieldCalls?.(null);
     for (const v of [...fxVoices]) stopVoice(v, fxVoices);
     for (const v of [...synthVoices]) stopVoice(v, synthVoices);
     fxQueue.length = 0; fxWarmed = false;
@@ -1150,6 +1155,48 @@ const Sound = (() => {
       if (!amount) v.quiet = now;
     }
   }
+  // Active nodes retain their buffers even after eviction. Never restart a loop
+  // from a download callback. Only a fresh observation can request playback.
+  const weatherVoices = new Map();
+  let fieldCalls, fieldAt = -Infinity, bird = null;
+  function mixField(s) {
+    const now = ctx.currentTime;
+    if (s) fieldAt = now;
+    const levels = s ? FieldSound.weatherMix(s) : {};
+    for (const id of Object.keys(levels)) {
+      if (weatherVoices.has(id) || weatherVoices.size >= 4 || fxVoices.size >= FX_VOICES-1) continue;
+      if (!fxBuffers.has(id)) loadEffect(id, false);
+      else playSample(id, 'weather', id);
+    }
+    for (const [id,v] of weatherVoices) {
+      const amount = levels[id] || 0;
+      if (v.amount !== amount) {
+        v.amount = amount;
+        v.gain.setTargetAtTime(.25*amount, now, .32);
+        if (!amount) v.quiet = now;
+      }
+      if (!amount && now-v.quiet>1.8) stopVoice(v, fxVoices);
+    }
+    if (!s) fieldCalls?.(null);
+    else {
+      fieldCalls ??= FieldSound.calls(FieldClips);
+      fieldCalls(s,now,(id,point)=>{
+        if (bird || fxVoices.size >= FX_VOICES-1) return false;
+        if (!fxBuffers.has(id)) { loadEffect(id,false); return false; }
+        return playSample(id,'bird',point);
+      });
+    }
+    if (bird) {
+      const point = bird.point;
+      const valid = s && FieldSound.eligible(s).some(([id])=>id===point.id);
+      const dx = valid ? point.x-s.x : 0, dy = valid ? point.y-s.y : 0;
+      const distance = valid ? FieldSound.falloff(Math.hypot(dx,dy)) : 0;
+      const weight = cur ? .55 : 1;
+      bird.gain.setTargetAtTime(point.level*distance*weight, now, .10);
+      bird.pan?.setTargetAtTime(Math.max(-.8,Math.min(.8,(dx-dy)/10)), now, .14);
+      if (!distance) point.id = null;
+    }
+  }
   function updateEffectContext() {
     let s = null; try { s = src(); } catch (e) { }
     if (water.size) {
@@ -1159,9 +1206,7 @@ const Sound = (() => {
     const key = s ? [s.title, s.fight, s.dun, s.region, s.town, s.venue].join(':') : '';
     if (crowd && (!townCrowd(s) || ctx.currentTime - crowd.last > 2)) mixCrowd(0);
     if (crowd && !crowd.amount && ctx.currentTime - crowd.quiet > 2.5) stopVoice(crowd, fxVoices);
-    if (cur || s?.fight) {
-      for (const v of [...fxVoices]) if (v.distant) stopVoice(v, fxVoices);
-    }
+    if (fieldCalls && (!waterAllowed(s) || ctx.currentTime-fieldAt > 1)) mixField(null);
     if (key !== effectContext) {
       effectContext = key;
       for (const v of [...fxVoices]) if (v.ambient) stopVoice(v, fxVoices);
@@ -1198,17 +1243,33 @@ const Sound = (() => {
       }
     }
     if (name === 'animal') gain.gain.value *= .48;
-    if (name === 'wildlife') gain.gain.value *= .44;
+    if (name === 'bird') {
+      gain.gain.value = 0;
+      if (ctx.createStereoPanner) panner = ctx.createStereoPanner();
+    }
     node.connect(gain); gain.connect(panner || fxBus);
     if (panner) panner.connect(fxBus);
-    const voice = { node, ambient: name === 'ambient' || name === 'wildlife' || name === 'animal', distant: name === 'wildlife', disconnect: () => { node.disconnect(); gain.disconnect(); panner?.disconnect(); } };
-    if (name === 'water') {
+    const voice = { node, ambient: name === 'ambient' || name === 'animal', disconnect: () => { node.disconnect(); gain.disconnect(); panner?.disconnect(); } };
+    if (name === 'bird') {
+      bird = voice;
+      voice.point = detail;
+      voice.gain = gain.gain;
+      voice.pan = panner?.pan;
+      const disconnect = voice.disconnect;
+      voice.disconnect = () => { if (bird === voice) bird = null; disconnect(); };
+    }
+    if (name === 'water' || name === 'weather') {
+      const loops = name === 'water' ? water : weatherVoices;
+      if (name === 'weather') {
+        node.loopStart = .45;
+        node.loopEnd = .45 + FieldClips[id];
+      }
       node.loop = true;
       gain.gain.value = 0;
       voice.gain = gain.gain;
       const disconnect = voice.disconnect;
-      voice.disconnect = () => { water.delete(detail); disconnect(); };
-      water.set(detail, voice);
+      voice.disconnect = () => { loops.delete(detail); disconnect(); };
+      loops.set(detail, voice);
     }
     if (name === 'crowd') {
       // Matching upward zero crossings in the 22,050 Hz market sample.
@@ -1224,7 +1285,9 @@ const Sound = (() => {
     }
     fxVoices.add(voice);
     node.onended = () => { fxVoices.delete(voice); voice.disconnect(); };
-    node.start(); lastSample = id; effectSerial++;
+    if (name === 'weather') node.start(0, node.loopStart + Math.random()*FieldClips[id]);
+    else node.start();
+    lastSample = id; effectSerial++;
     return true;
   }
   function boundSynth(node, disconnect) {
@@ -1502,19 +1565,23 @@ const Sound = (() => {
       if (detail || crowd) mixCrowd(detail && townCrowd(src()) ? detail : 0);
       return;
     }
-    if (name === 'wildlife' || name === 'animal') {
+    if (name === 'field') {
+      mixField(detail && waterAllowed(src()) && performance.now() >= firstActionUntil ? detail : null);
+      return;
+    }
+    if (name === 'animal') {
       const s = src();
-      if (!s || s.fight || s.title || s.venue || s.dun || (name === 'wildlife' && (cur || s.town !== false))) return;
+      if (!s || s.fight || s.title || s.venue || s.dun) return;
     }
     // A distant rider must never synthesize a full-volume step at the listener.
     const passing = name === 'hoof' && detail?.pan != null;
-    const sampleOnly = passing || ['wildlife', 'animal', 'wound', 'fall'].includes(name);
+    const sampleOnly = passing || ['animal', 'wound', 'fall'].includes(name);
     const effect = name === 'hoof' ? 'step' : name;
     if (!sampleOnly && !Object.hasOwn(SFX, effect)) return;
     /* Only repetitive world events are throttled; query and combat outcomes remain audible. */
     // Device audio clocks can remain at zero briefly after reporting running.
     // UI clicks follow real input time; world events retain the audio clock.
-    const gap = { step: .14, hoof: .035, door: .35, click: .025, ambient: 7, animal: 3, wildlife: 45, wound: .18 }[name] || 0,
+    const gap = { step: .14, hoof: .035, door: .35, click: .025, ambient: 7, animal: 3, wound: .18 }[name] || 0,
       t = name === 'click' ? performance.now() / 1000 : ctx.currentTime;
     const channel = passing ? 'passingHoof' : name;
     if (gap && recent[channel] != null && t - recent[channel] < gap) return;

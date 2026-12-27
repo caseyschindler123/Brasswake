@@ -1,0 +1,162 @@
+Brasswake field recordings
+Each excerpt was trimmed, mixed to mono, high-pass filtered, level adjusted and encoded as 22.05 kHz MP3. Birds fade in and out. Rain and wind crossfade with a 0.30 s handle at each end. Adaptations retain the license shown for the corresponding source.
+
+Turdus philomelos - Song Thrush XC107864.mp3 — Alexander Kurthy
+https://commons.wikimedia.org/wiki/File:Turdus_philomelos_-_Song_Thrush_XC107864.mp3
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+field_thrush_1, field_thrush_2, field_thrush_3
+
+Freesound 418425 — naturenotesuk
+https://freesound.org/people/naturenotesuk/sounds/418425/
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+field_robin_1, field_robin_2, field_robin_3
+
+Freesound 627734 — innov8ting
+https://freesound.org/people/innov8ting/sounds/627734/
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+field_blackbird_1, field_blackbird_2, field_blackbird_3
+
+Ardea cinerea - Grey Heron XC432919.mp3 — Joost van Bruggen
+https://commons.wikimedia.org/wiki/File:Ardea_cinerea_-_Grey_Heron_XC432919.mp3
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+field_heron_1
+
+Haematopus ostralegus - Eurasian Oystercatcher XC466474.mp3 — Pascal Christe
+https://commons.wikimedia.org/wiki/File:Haematopus_ostralegus_-_Eurasian_Oystercatcher_XC466474.mp3
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+field_oystercatcher_1, field_oystercatcher_2
+
+Freesound 428146 — naturenotesuk
+https://freesound.org/people/naturenotesuk/sounds/428146/
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+field_woodpecker_1, field_woodpecker_2, field_woodpecker_3
+
+Fringilla coelebs - Common Chaffinch XC108344.mp3 — Alexander Kurthy
+https://commons.wikimedia.org/wiki/File:Fringilla_coelebs_-_Common_Chaffinch_XC108344.mp3
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+field_chaffinch_1, field_chaffinch_2, field_chaffinch_3
+
+Freesound 244357 — squashy555
+https://freesound.org/people/squashy555/sounds/244357/
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+field_skylark_1, field_skylark_2, field_skylark_3
+
+Common Raven Grand Teton National Park.ogg — National Park Service
+https://commons.wikimedia.org/wiki/File:Common_Raven_Grand_Teton_National_Park.ogg
+Public domain https://commons.wikimedia.org/wiki/File:Common_Raven_Grand_Teton_National_Park.ogg#Licensing
+field_raven_1, field_raven_2
+
+Yellowstone sound library - Common Raven - 001.mp3 — NPS/David Restivo
+https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Common_Raven_-_001.mp3
+Public domain https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Common_Raven_-_001.mp3#Licensing
+field_thermal_raven_1, field_thermal_raven_2
+
+Petrochelidon pyrrhonota - American Cliff Swallow XC254494.mp3 — Jonathon Jongsma
+https://commons.wikimedia.org/wiki/File:Petrochelidon_pyrrhonota_-_American_Cliff_Swallow_XC254494.mp3
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+field_swallow_1, field_swallow_2
+
+Black redstart calls.ogg — Shyamal
+https://commons.wikimedia.org/wiki/File:Black_redstart_calls.ogg
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0
+field_redstart_1, field_redstart_2
+
+Freesound 532092 — SiriusParsec
+https://freesound.org/people/SiriusParsec/sounds/532092/
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+field_gull_1, field_gull_2, field_gull_3
+
+Acrocephalus scirpaceus - Eurasian Reed Warbler XC422189.mp3 — Tommy Andriollo
+https://commons.wikimedia.org/wiki/File:Acrocephalus_scirpaceus_-_Eurasian_Reed_Warbler_XC422189.mp3
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+field_reed_warbler_1, field_reed_warbler_2, field_reed_warbler_3
+
+Milvus milvus - Red Kite XC576967.mp3 — Pascal Christe
+https://commons.wikimedia.org/wiki/File:Milvus_milvus_-_Red_Kite_XC576967.mp3
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+field_kite_1, field_kite_2
+
+Numenius arquata - Eurasian Curlew XC466469.mp3 — Pascal Christe
+https://commons.wikimedia.org/wiki/File:Numenius_arquata_-_Eurasian_Curlew_XC466469.mp3
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+field_curlew_1
+
+Numenius arquata - Eurasian Curlew XC432918.mp3 — Joost van Bruggen
+https://commons.wikimedia.org/wiki/File:Numenius_arquata_-_Eurasian_Curlew_XC432918.mp3
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+field_curlew_flight_1, field_curlew_flight_2
+
+Periparus ater - Coal Tit XC391132.mp3 — Sander Pieterse
+https://commons.wikimedia.org/wiki/File:Periparus_ater_-_Coal_Tit_XC391132.mp3
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+field_coal_tit_1, field_coal_tit_2, field_coal_tit_3
+
+Periparus ater - Coal Tit XC510932.mp3 — Marie-Lan Taÿ Pamart
+https://commons.wikimedia.org/wiki/File:Periparus_ater_-_Coal_Tit_XC510932.mp3
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+field_coal_tit_winter_1, field_coal_tit_winter_2
+
+Freesound 649390 — 5ro4
+https://freesound.org/people/5ro4/sounds/649390/
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+field_pigeon_1, field_pigeon_2
+
+Freesound 407490 — mike_stranks
+https://freesound.org/people/mike_stranks/sounds/407490/
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+field_goose_1
+
+Luscinia megarhynchos - Common Nightingale XC130814.mp3 — Sander Pieterse
+https://commons.wikimedia.org/wiki/File:Luscinia_megarhynchos_-_Common_Nightingale_XC130814.mp3
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+field_nightingale_1, field_nightingale_2, field_nightingale_3
+
+Caprimulgus europaeus - European Nightjar XC1008591.mp3 — ChristianSW
+https://commons.wikimedia.org/wiki/File:Caprimulgus_europaeus_-_European_Nightjar_XC1008591.mp3
+CC0 https://creativecommons.org/publicdomain/zero/1.0/deed.en
+field_nightjar_1, field_nightjar_2
+
+Tyto alba - Western Barn Owl XC436946.mp3 — Joost van Bruggen
+https://commons.wikimedia.org/wiki/File:Tyto_alba_-_Western_Barn_Owl_XC436946.mp3
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+field_barn_owl_1
+
+Strix aluco - Tawny Owl XC457393.mp3 — Hannu Varkki
+https://commons.wikimedia.org/wiki/File:Strix_aluco_-_Tawny_Owl_XC457393.mp3
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+field_tawny_owl_1, field_tawny_owl_2
+
+Vanellus vanellus - Northern Lapwing XC436942.mp3 — Joost van Bruggen
+https://commons.wikimedia.org/wiki/File:Vanellus_vanellus_-_Northern_Lapwing_XC436942.mp3
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+field_lapwing_1
+
+Freesound 584272 — SamsterBirdies
+https://freesound.org/people/SamsterBirdies/sounds/584272/
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+field_rain_leaves
+
+Freesound 572429 — TRP
+https://freesound.org/people/TRP/sounds/572429/
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+field_rain_water, field_rain
+
+Freesound 521137 — itsnotfair
+https://freesound.org/people/itsnotfair/sounds/521137/
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+field_wind_reeds
+
+Freesound 575380 — Cinetony
+https://freesound.org/people/Cinetony/sounds/575380/
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+field_wind_leaves
+
+Freesound 670307 — bruno.auzet
+https://freesound.org/people/bruno.auzet/sounds/670307/
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+field_wind_pines
+
+Freesound 614931 — Benjifiguried
+https://freesound.org/people/Benjifiguried/sounds/614931/
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+field_wind_snow

@@ -33,7 +33,7 @@ Start with [Gameplay](02_GAMEPLAY.md) by player action or [Architecture](01_ARCH
 | Which attempts count for learning or automatic checks? | [Household SQL mastery](systems/sql-mastery.md) | [SQL grading](../qa/rules/sql.test.cjs) |
 | Where are exam study and gambling rules? | [Card rooms](systems/card-room.md) | [Wheel](../qa/journey/night.cjs) |
 | Who owns keyboard, touch, back and task state? | [Menus and input](systems/menus.md) | [Controls](../qa/journey/controls.cjs) |
-| What starts or stops a sound? | [Music and effects](systems/audio.md) | [Coast](../qa/journey/coast-sound.cjs) |
+| What starts or stops a sound? | [Music and effects](systems/audio.md) and [birds and weather](systems/audio.md#birds-and-weather) | [Coast](../qa/journey/coast-sound.cjs) |
 | How do movement, contact and maps work? | [Movement and travel](world/movement.md) | [Routes](WORLD_ROUTES.md) and [mountains](MOUNTAINS_AND_CAVES.md) |
 | When does time advance? | [Time, weather and sleep](world/calendar.md) | [Sleep](../qa/rules/playfeedback.test.cjs) |
 | Where do animals appear and respawn? | [Wildlife](world/wilderness.md) | [Outdoor journeys](../qa/journey/living-wilderness.cjs) |
@@ -73,6 +73,8 @@ For a release review, cite the guide containing the actual rule. If a rule moved
 - [Living world passes](../PLAN_LIVING_WORLD.md) and [art delivery passes](../../arttools/WHEN_ART_ARRIVES.md) preserve earlier tooling, experiments and visual provenance.
 
 ## Decision log
+
+- 2026-12-27. Index regional bird and weather rules alongside the coastal play check.
 
 - 2026-12-27. Link current rules, implementation and verification from the same topic. Keep published evidence and earlier decisions separate. Preserve earlier links through the gameplay and architecture indexes.
 

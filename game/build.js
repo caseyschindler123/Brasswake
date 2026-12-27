@@ -24,13 +24,26 @@ function walk(dir) {
 // Keep the historical source banks for regression comparison only. Neither the
 // downloadable package nor the served game can select one of their images.
 const {characterAsset}=require('./character-package.cjs');
-const publishedArt = walk('art').filter(characterAsset);
+const EffectFiles = require('./src/audio/effect_files');
+const {deflateSync, inflateSync} = require('node:zlib');
+const packedCalls = new Map();
+const publishedArt = walk('art').filter(characterAsset)
+  .filter(name => !name.startsWith('art/fx/s_far_'))
+  .map(name => {
+    if (!name.startsWith('art/fx/')) return name;
+    const id = path.basename(name, '.wav');
+    if (!EffectFiles.compressed(id)) return name;
+    const pcm = fs.readFileSync(name), packed = deflateSync(pcm);
+    if (!inflateSync(packed).equals(pcm)) throw new Error('Lossy effect ' + id);
+    packedCalls.set(EffectFiles.path(id), packed);
+    return EffectFiles.path(id);
+  });
 
 const {isRetiredArt} = require('./retired-art');
 const retiredArt = publishedArt.filter(isRetiredArt);
 if (retiredArt.length) throw new Error('Superseded game artwork in build: '+retiredArt.join(', '));
 const inputs = ['src/manifest.webmanifest', 'src/service-worker.js', ...publishedArt, ...walk('vendor'), require.resolve('sql.js/dist/sql-asm.js')];
-const version = hash(raw + inputs.map(f => f.replaceAll('\\', '/').split('/node_modules/').pop() + ':' + hash(fs.readFileSync(f))).join('\n'));
+const version = hash(raw + inputs.map(f => f.replaceAll('\\', '/').split('/node_modules/').pop() + ':' + hash(packedCalls.get(f) || fs.readFileSync(f))).join('\n'));
 const html = raw.replace('/*RELEASE*/', version);
 fs.mkdirSync(DIST, { recursive: true });
 fs.copyFileSync('src/manifest.webmanifest', DIST + '/manifest.webmanifest');
@@ -47,7 +60,9 @@ if (fs.existsSync(outputArt)) {
     if (!current.has(url)) fs.unlinkSync(file);
   }
 }
-fs.cpSync('art', outputArt, { recursive: true, filter: name=>characterAsset(name.split(path.sep).join('/')) });
+const selected = new Set(publishedArt);
+fs.cpSync('art', outputArt, { recursive: true, filter: name => selected.has(name.split(path.sep).join('/')) || fs.statSync(name).isDirectory() });
+for (const [file, data] of packedCalls) fs.writeFileSync(path.join(DIST, file), data);
 console.log('copied art/ to ' + DIST + '/art');
 fs.cpSync('vendor', DIST + '/vendor', { recursive: true });
 for (const name of fs.readdirSync(path.join(DIST, 'vendor'))) {
@@ -59,5 +74,8 @@ fs.copyFileSync(path.join(path.dirname(require.resolve('sql.js/dist/sql-asm.js')
 fs.copyFileSync('src/service-worker.js', DIST + '/service-worker.js');
 const files = ['index.html', 'manifest.webmanifest', ...publishedArt, ...walk('vendor'), 'vendor/sql-asm.js', 'vendor/SQL-LICENSE', ...(inline ? [] : [bundle])]
   .map(url => { const data=fs.readFileSync(DIST + '/' + url); return {url, bytes:data.length, sha256:hash(data)}; });
+const effectBytes = files.filter(f => /^art\/(fx|field)\//.test(f.url)).reduce((n,f) => n+f.bytes,0);
+if (effectBytes >= 5*1024*1024) throw new Error('Effects exceed 5 MiB: ' + effectBytes);
+console.log('Published effects:', effectBytes, 'bytes');
 fs.writeFileSync(DIST + '/offline-manifest.json', JSON.stringify({version, bytes:files.reduce((n,f)=>n+f.bytes,0), files}) + '\n');
 console.log('Offline copy: ' + files.length + ' files, ' + (files.reduce((n,f)=>n+f.bytes,0)/1e6).toFixed(1) + ' MB');

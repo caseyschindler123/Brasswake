@@ -81,7 +81,7 @@ test('Tallyport uses real water proximity without a periodic harbour plop, prese
   const show=new Function('map','P','emit','Hydrology',`
     let world=map, lastPlace='', ambientWait=0, waterWait=0, locked=false, document={hidden:false}, banner;
     let place, environmentRoom=false;
-    const nearbySounds=()=>{},locationFacts=()=>place;
+    const nearbySounds=()=>{},fieldPresentation=()=>{},locationFacts=()=>place;
     ${text.slice(text.indexOf('  function placePresentation('),text.indexOf('  function updateLocationLabel('))}
     return p=>{place=p;placePresentation(18);};`)(map,P,(...a)=>calls.push(a),Hydrology);
   show({town:true,region:1});
@@ -137,17 +137,20 @@ function mixer(){
       nodes.push(n);return n;
     },
     decodeAudioData(id,ready){
-      const duration=Sound.SAMPLES[id];
+      if (id instanceof ArrayBuffer) id=Buffer.from(id).toString();
+      const duration=Sound.SAMPLES[id] || field[id]+(/_\d+$/.test(id)?0:.6);
       ready({duration,length:Math.round(duration*this.sampleRate),numberOfChannels:1,id});
     },
     async suspend(){this.state='suspended';}
   };
   const fetch=async url=>{
-    const id=path.basename(url,'.wav');requests.push(id);
+    const id=path.parse(url).name;requests.push(id);
+    if(url.endsWith('.bin'))return new Response(require('node:zlib').deflateSync(id));
     return {ok:true,arrayBuffer:()=>id};
   };
+  const field=new Function(source('field_clips')+';return FieldClips')();
   const Sound=new Function('document','window','navigator','localStorage','setInterval','fetch',
-    source('audio')+';return Sound;')(document,{AudioContext:function(){return ctx;}},{},
+    ['effect_files','field_clips','field_sound','audio'].map(source).join('\n')+';return Sound;')(document,{AudioContext:function(){return ctx;}},{},
     {getItem:()=>'{"mu":0}',setItem(){}},f=>{tick=f;return 1;},fetch);
   state.entering=true;
   Sound.init(()=>state);Sound.unlock();state.entering=false;
@@ -180,6 +183,31 @@ test('water fades smoothly, survives town boundaries and releases stale voices w
   advance(3);
   assert.ok(n.stopped&&!n.out);
   assert.equal(Sound.status().effects.voices,0);
+});
+
+test('weather cannot replay after leaving cover and fades out on stale updates or combat',async()=>{
+  const {Sound,nodes,state,advance,hide}=mixer();
+  const patch={region:4,season:'spring',phase:'day',x:5,y:5,h:{leaves:{d:0}},time:0,snow:0,
+    weather:{kind:'rain',intensity:.6}};
+  const observe=()=>Sound.sfx('field',patch);
+  observe();await loaded();
+  Sound.sfx('field',null);
+  assert.equal(nodes.length,0,'late loading played a stale location');
+  observe();
+  const rain=nodes.find(n=>n.buffer.id==='field_rain_leaves');
+  assert.ok(rain.loop && rain.loopStart>0 && rain.loopEnd<rain.buffer.duration);
+  assert.equal(rain.initial,0);
+  const ramps=rain.out.gain.ramps, outside=ramps.at(-1)[0];
+  assert.ok(outside>0 && outside<.25);
+  patch.shelter=true;observe();
+  assert.ok(ramps.at(-1)[0]>0 && ramps.at(-1)[0]<outside*.25);
+  state.fight=true;advance(.4);
+  assert.equal(ramps.at(-1)[0],0);
+  state.fight=false;observe();
+  assert.ok(ramps.at(-1)[0]>0);
+  advance(1.2);assert.equal(ramps.at(-1)[0],0);
+  advance(2);assert.ok(rain.stopped);
+  observe();hide();assert.equal(Sound.status().effects.voices,0);
 });
 
 test('active loops survive effect churn, yield to scene changes and obey mute and hidden tabs',async()=>{

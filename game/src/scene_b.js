@@ -1160,7 +1160,7 @@
     }
     return {id:camp?'camp:'+camp.id:(c.town?'town:':'wild:')+c.region,name:camp?camp.name:c.town?host.regionName(c.region):'Wilderness',town:c.town,region:c.region,camp:!!camp};
   }
-  let voiceWait = 0, distantWait = 48;
+  let voiceWait = 0;
   const greeted = new WeakSet();
   function nearbySounds(dt, place) {
     if (!host.primeVoice || (voiceWait -= dt) > 0) return;
@@ -1193,19 +1193,23 @@
     for (const {e, id, d, ready} of nearby) {
       if (!ready || d >= 4.5 || !e.rendered || greeted.has(e) || !sight(e)) continue;
       if (!['farmwild','estateanimal','fieldcat'].includes(e.kind) && !(e.kind === 'mon' && PREY[id])) continue;
+      // Ambient birds follow daylight and habitat. Stock interactions and
+      // combat still use the individual actor's voice.
+      if (Effects.reaction(e)==='bird' || ['s2','s6','s7'].includes(id)) continue;
       greeted.add(e);
       emit('animal', id);
       break;
     }
-    if (place.town || SeasonalEnvironment.settings().reducedEffects) return;
-    const call = Effects.distantCall(place.region, host.calendar?.());
-    if (call == null) return;
-    distantWait -= voiceWait;
-    if (distantWait < 8) host.primeVoice('far_' + call);
-    if (distantWait <= 0) {
-      emit('wildlife', call);
-      distantWait = 65 + 45 * Math.random();
-    }
+  }
+  function fieldPresentation(place) {
+    const calendar=environmentCalendar;
+    if (!calendar || map!==world || place.estate || SeasonalEnvironment.settings().reducedEffects ||
+        host.activePursuit?.()) return emit('field',null);
+    const {region,town}=place, {fx:x,fy:y}=P;
+    const h=FieldSound.habitat(map,x,y,town,Hydrology);
+    emit('field',{region,x,y,h,season:calendar.season,phase:calendar.phase,
+      light:1-environmentLight.night,weather:environmentAt(region),snow:environmentSnowAt(region),
+      time:calendar.elapsedMs/1000,shelter:!!(environmentExposure()||P.venueSteps)});
   }
   function placePresentation(dt){
     const place=locationFacts();if(!place)return;
@@ -1215,11 +1219,12 @@
     nearbySounds(dt, place);
     if((waterWait-=dt)<=0){
       waterWait=.2;
+      fieldPresentation(place);
       const outside=map===world&&!P.venueFloor&&!P.venueSteps&&!environmentRoom;
       emit('water',outside?Hydrology.soundMix(map,P.fx,P.fy):null);
     }
     if((ambientWait-=dt)<=0){ambientWait=10+Math.random()*7;
-      if(!place.town)
+      if(!place.town && (map.cave || map.dungeon || place.estate))
         emit('ambient',map.cave?'cave':map.dungeon&&!map.hall?(map.r===1||map.r===2?'drip':map.r===7?'draft':'cave'):'draft');
     }
   }

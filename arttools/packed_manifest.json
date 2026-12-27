@@ -3304,6 +3304,331 @@
     ]
   },
   {
+    "path": "art/field/credits.txt",
+    "size": 7467,
+    "sha256": "bc4bbdf17162072733e7a8e807b9edfd5f65428d0b58dca20bbb9034ecaf771f"
+  },
+  {
+    "path": "art/field/field_barn_owl_1.mp3",
+    "size": 11545,
+    "sha256": "77087575beae222f56e5128e097db7ca6adf83b8e3ff46778d8cad3e8823462e"
+  },
+  {
+    "path": "art/field/field_blackbird_1.mp3",
+    "size": 20296,
+    "sha256": "260e1d8ed2c2ff101e33df3c3750555ad5a31396fc5389f711e239f0a3bd7855"
+  },
+  {
+    "path": "art/field/field_blackbird_2.mp3",
+    "size": 16770,
+    "sha256": "12afe6ee16f804baba753ca24f4c4bd9384ffd19e34c876b6ffc4a951aa1c4c0"
+  },
+  {
+    "path": "art/field/field_blackbird_3.mp3",
+    "size": 9586,
+    "sha256": "81eae5ce5894320e6b3893d3fbf651020689c4e98b5592ea3d5c30e84125f5a9"
+  },
+  {
+    "path": "art/field/field_chaffinch_1.mp3",
+    "size": 12329,
+    "sha256": "cbc87bc4b396fd8a4cf3c0ab8e89f9d8505edd72326c26450ed93b11fbb53537"
+  },
+  {
+    "path": "art/field/field_chaffinch_2.mp3",
+    "size": 14027,
+    "sha256": "01b87066b89c380c0975035f8174b590d9f1077e4bfa987bee10840932982921"
+  },
+  {
+    "path": "art/field/field_chaffinch_3.mp3",
+    "size": 13243,
+    "sha256": "928ddc26b1246ad1cc75878946d4b8b526312989e663cfedc36218ecbe7b9e5e"
+  },
+  {
+    "path": "art/field/field_coal_tit_1.mp3",
+    "size": 11806,
+    "sha256": "5f18c604e2e161c6a3eeb22556a5bc4a2d60d7c67b59321f39ac87d12e0b58a1"
+  },
+  {
+    "path": "art/field/field_coal_tit_2.mp3",
+    "size": 12198,
+    "sha256": "0f00adf4d29f8adfd2d342e92d1e68b9338a44c72fb487d0b7e7624ea39b312d"
+  },
+  {
+    "path": "art/field/field_coal_tit_3.mp3",
+    "size": 11806,
+    "sha256": "024bf073079f9c6158265de9fd1b9daaf37dd4d02d69cd1cf062fa68fff47fc6"
+  },
+  {
+    "path": "art/field/field_coal_tit_winter_1.mp3",
+    "size": 9847,
+    "sha256": "78f58411d91706a6147834c881f4a9dd5dbced114fdf01b1411069e289430406"
+  },
+  {
+    "path": "art/field/field_coal_tit_winter_2.mp3",
+    "size": 11806,
+    "sha256": "b59f7747975360fa697ab1e63e2888357f097fa03a6e422f7886002df436ea5f"
+  },
+  {
+    "path": "art/field/field_curlew_1.mp3",
+    "size": 23170,
+    "sha256": "0b31b726771b8094f2887250310741fda8b2ded4cf3b738f893042e220378844"
+  },
+  {
+    "path": "art/field/field_curlew_flight_1.mp3",
+    "size": 8672,
+    "sha256": "af155fb945356115aa4c0c95f528d6d70639507b733a245b3189283fba7e1ffc"
+  },
+  {
+    "path": "art/field/field_curlew_flight_2.mp3",
+    "size": 8280,
+    "sha256": "d5b6fd320a24425fd187166947999461f7c3f0306a4a2132c73460f2e11678f5"
+  },
+  {
+    "path": "art/field/field_goose_1.mp3",
+    "size": 22517,
+    "sha256": "1c8381469178bdfc1f95f4dd4e790e04a1b6660b9512bbfb564c32f0afdd1d1f"
+  },
+  {
+    "path": "art/field/field_gull_1.mp3",
+    "size": 5798,
+    "sha256": "dde342bee02a67ddb51f105c68134dbb2ba2f168392858a7bfee8f0cd3dcb661"
+  },
+  {
+    "path": "art/field/field_gull_2.mp3",
+    "size": 7496,
+    "sha256": "61e95fd5d930b0c18de63656943d4ce73c17fcc47b5d23978d812ef39261646d"
+  },
+  {
+    "path": "art/field/field_gull_3.mp3",
+    "size": 7627,
+    "sha256": "82edd616dcfaa0d991a2e99aa8d0d481e20cdc12e16bc0caa47807439bf02420"
+  },
+  {
+    "path": "art/field/field_heron_1.mp3",
+    "size": 8802,
+    "sha256": "b1b12ad35ea2a5537d2577821ac9fc778b3910ad725c299e9badce06e21d5d69"
+  },
+  {
+    "path": "art/field/field_kite_1.mp3",
+    "size": 13243,
+    "sha256": "4c7662266c9625ab2c7633c8fa6352310ef6167d7189951f35117dbaaa3c029e"
+  },
+  {
+    "path": "art/field/field_kite_2.mp3",
+    "size": 13766,
+    "sha256": "30fb38c46e7769c63ad02c94fb4977ccb388241c45b0b0d8c7fc3453e3c256e9"
+  },
+  {
+    "path": "art/field/field_lapwing_1.mp3",
+    "size": 8019,
+    "sha256": "75d3649cf367be1fdd79668bd5f0a9a4bbfe45db45b26c688231b6283414e500"
+  },
+  {
+    "path": "art/field/field_nightingale_1.mp3",
+    "size": 11545,
+    "sha256": "e6603b2cdbd704c3aa626cb531b7796e678650d6c8b720339af8bce499985b17"
+  },
+  {
+    "path": "art/field/field_nightingale_2.mp3",
+    "size": 10239,
+    "sha256": "1fcd76d6693b6da2c9bc8001bdfbcd354c18502d6bc2cf13eae1cfe8337bcce8"
+  },
+  {
+    "path": "art/field/field_nightingale_3.mp3",
+    "size": 14549,
+    "sha256": "4924e3c87d84c602efb88c0bca9ced4781f993cc5b9587ff1db0557987b3d304"
+  },
+  {
+    "path": "art/field/field_nightjar_1.mp3",
+    "size": 12329,
+    "sha256": "28b715096ab82995d646a03f42375e65e832d0a67c7d74e52cfa0f8ebd276a9e"
+  },
+  {
+    "path": "art/field/field_nightjar_2.mp3",
+    "size": 15333,
+    "sha256": "cea27c41011488f2f08ea77972a6f1f3ee3dfb8d9d22327a998e021a5dd284c6"
+  },
+  {
+    "path": "art/field/field_oystercatcher_1.mp3",
+    "size": 8802,
+    "sha256": "598a526a4dc5a0cc77b03bbe15bf8d84a89bf87367d6198c020e8822477d890b"
+  },
+  {
+    "path": "art/field/field_oystercatcher_2.mp3",
+    "size": 9064,
+    "sha256": "96dad8336c3cfff5bb34910fc6e93d3ca2f9b03fe0e081b9ace66ddd126abe58"
+  },
+  {
+    "path": "art/field/field_pigeon_1.mp3",
+    "size": 6190,
+    "sha256": "b014c4478f3b9a703ba8081b7f0a66f1aebcd281e73947f9625b53fe176c5321"
+  },
+  {
+    "path": "art/field/field_pigeon_2.mp3",
+    "size": 7235,
+    "sha256": "1a277ea1f0537ab1f2985a91371c0c61c1b4848c1e7a6f9f06d35d2ba29d79f3"
+  },
+  {
+    "path": "art/field/field_rain.mp3",
+    "size": 32443,
+    "sha256": "08e120858662d64e6cc329b73ff41f1a86b563c8c8a4f80716fcf615da36751b"
+  },
+  {
+    "path": "art/field/field_rain_leaves.mp3",
+    "size": 32443,
+    "sha256": "b5884fc0953bb59b1a6cf33b842431ce03c14b9faab6ecfebab7237ac1c714c6"
+  },
+  {
+    "path": "art/field/field_rain_water.mp3",
+    "size": 32443,
+    "sha256": "349ecabfefe2eb173c1c25b401775ce6e7ec6204119067beb78ebf486bc4d7e3"
+  },
+  {
+    "path": "art/field/field_raven_1.mp3",
+    "size": 11415,
+    "sha256": "ad7f480212a726ef76dc2edc513ddb68560e5823e1b1213d1b48d2ff18421a65"
+  },
+  {
+    "path": "art/field/field_raven_2.mp3",
+    "size": 11153,
+    "sha256": "2c4f5bf1c8542d6b925ac76a7aa8f6606ba631902f37a9639c5837050304b83f"
+  },
+  {
+    "path": "art/field/field_redstart_1.mp3",
+    "size": 8802,
+    "sha256": "8a7146c460f6790cc130e0b2052f7a4c27b870935e575ec80add41549446b6b7"
+  },
+  {
+    "path": "art/field/field_redstart_2.mp3",
+    "size": 9064,
+    "sha256": "239a0b34fa5a32f45434d85ad07fa2564cf31b8b6c7ccf8a945c79fbcd292537"
+  },
+  {
+    "path": "art/field/field_reed_warbler_1.mp3",
+    "size": 11284,
+    "sha256": "a868ef1ccc1bd90165c313b6cd7d9793e6fc8ee02f69744bab53ad58a3e8f536"
+  },
+  {
+    "path": "art/field/field_reed_warbler_2.mp3",
+    "size": 11545,
+    "sha256": "540416b46cb4a1fd6616974624437c56c3b85e796c5647a27725d682cfd0222d"
+  },
+  {
+    "path": "art/field/field_reed_warbler_3.mp3",
+    "size": 11284,
+    "sha256": "7560bbdb91c293f78584feafb9205c381913d7a11be765b3b34f8ff497344b85"
+  },
+  {
+    "path": "art/field/field_robin_1.mp3",
+    "size": 10370,
+    "sha256": "6c0ae320736867a12445ea074fcea5c79b7dd5662b3cc50b137c0cba629081ef"
+  },
+  {
+    "path": "art/field/field_robin_2.mp3",
+    "size": 14810,
+    "sha256": "76a20bfa239df9b6d34a7bbe2cfc49300913f0e9f3bc21ec3bb4e6305cd99f96"
+  },
+  {
+    "path": "art/field/field_robin_3.mp3",
+    "size": 9586,
+    "sha256": "dc86603c86affb9944711cb6daed6b11004201f0716a94a57b4b79e3e0619fed"
+  },
+  {
+    "path": "art/field/field_skylark_1.mp3",
+    "size": 14288,
+    "sha256": "437080077041f53f3f27e0fa7a546836f906257bb730b442f0ab1e0c121350b3"
+  },
+  {
+    "path": "art/field/field_skylark_2.mp3",
+    "size": 13243,
+    "sha256": "b9f577b949be1ec1aa883ca360644940b98e82a1a166eec268cc28ffb50e1e64"
+  },
+  {
+    "path": "art/field/field_skylark_3.mp3",
+    "size": 12851,
+    "sha256": "b2e4df29a3ba9e2def452f86d3e227e634afd1ffdb0844851426ae7554fe9ef9"
+  },
+  {
+    "path": "art/field/field_swallow_1.mp3",
+    "size": 11153,
+    "sha256": "bc9b2a55a3cb2b6267a485ae015c882d20bb7f62f991777e0652752aea7b0cca"
+  },
+  {
+    "path": "art/field/field_swallow_2.mp3",
+    "size": 11545,
+    "sha256": "b224e59b8f41c99847cd367594b756b0357aecb4038a3a2de10ec93ddb9254f8"
+  },
+  {
+    "path": "art/field/field_tawny_owl_1.mp3",
+    "size": 11545,
+    "sha256": "47bf50232ce4806592a1eedf3fc75f9bdc931bb7ddb5d04f19d46d973bb34a55"
+  },
+  {
+    "path": "art/field/field_tawny_owl_2.mp3",
+    "size": 15855,
+    "sha256": "b1087bbf28fba4cf9953c6f9a3a7bbd5382b90107bab625b234c1b1b5a3a8fd9"
+  },
+  {
+    "path": "art/field/field_thermal_raven_1.mp3",
+    "size": 9064,
+    "sha256": "8f811562c69d270c0e608aff39f13db9527602f8eb96a54b9b3210fb5d9ba233"
+  },
+  {
+    "path": "art/field/field_thermal_raven_2.mp3",
+    "size": 11284,
+    "sha256": "1d0b86287c97338e796225446a2842f4d1c9e0882461b081508fb83e3f0caa2e"
+  },
+  {
+    "path": "art/field/field_thrush_1.mp3",
+    "size": 9064,
+    "sha256": "5bce7926e7e3bcd28c441a9085674afd2cf75ce5a357d6bd700a6db6a2cec09a"
+  },
+  {
+    "path": "art/field/field_thrush_2.mp3",
+    "size": 11284,
+    "sha256": "a56e28cead53baa77337796242e152e2fb0ce0f23ef8f5f1c569d1475ba6ce32"
+  },
+  {
+    "path": "art/field/field_thrush_3.mp3",
+    "size": 11806,
+    "sha256": "cbe621bb25750ab5d287ffe49dcf22f18821bfdda864eb102210b77cf03dcc28"
+  },
+  {
+    "path": "art/field/field_wind_leaves.mp3",
+    "size": 32443,
+    "sha256": "af3d5c74cd1ef1713ef31cb1b84b580cb0650626115b55fda20bd3121d5fd6c3"
+  },
+  {
+    "path": "art/field/field_wind_pines.mp3",
+    "size": 32443,
+    "sha256": "7e78d8f2e09b59c89686f555c17d2e7bf72f8f877a32aaaae654cfc60de49c75"
+  },
+  {
+    "path": "art/field/field_wind_reeds.mp3",
+    "size": 32443,
+    "sha256": "3dce469ae51702775189ee0f2e7516e06db2bcd19e012af96c22dc425e488a68"
+  },
+  {
+    "path": "art/field/field_wind_snow.mp3",
+    "size": 32443,
+    "sha256": "3f9e8a57ef0241d31ffd53bfeee0799e4283f797bc940f6e2d545c1abfd98c5a"
+  },
+  {
+    "path": "art/field/field_woodpecker_1.mp3",
+    "size": 7627,
+    "sha256": "1077f47a15738efa684818d3ae4bfb5f4e3a68c361c35feb5a5fc22cdb21c238"
+  },
+  {
+    "path": "art/field/field_woodpecker_2.mp3",
+    "size": 8672,
+    "sha256": "d5b193bf0960b2c2edc3067ed9980e3c02f347a5d353d62a4ee9384095c9d41f"
+  },
+  {
+    "path": "art/field/field_woodpecker_3.mp3",
+    "size": 8149,
+    "sha256": "a01b59d8723dd6284d59cba37d54797b65fbaab300da048a9b195deb49d4c603"
+  },
+  {
     "path": "art/fishing/actions/natural-man-knight-0.png",
     "size": 87705,
     "sha256": "9ed3c18f2dcac797f816e71af33fff8e917a6af2c31073bd2032997388db23b6",

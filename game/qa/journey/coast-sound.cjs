@@ -111,9 +111,51 @@ async function run(ctx) {
     await page.waitForFunction(() => ![...liveLoops].some(n =>
       Math.abs(n.buffer.duration-Sound.SAMPLES.s_ambient_ocean)<.003));
   }
+  await fieldRecordings(ctx,near,audio);
   const state = await page.evaluate(() => Sound.status().effects);
   assert.ok(state.bytes<=4*1024*1024 && state.voices<=12);
   assert.ok(!state.cached.includes('s_ambient_harbour'));
+}
+
+async function fieldRecordings(ctx,near,audio) {
+  const {page,log}=ctx;
+  const {use}=controls(ctx);
+  // Keep the reduced-motion shore checks above. Enable natural conditions for
+  // a separate spring shower in the same disposable household.
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.evaluate(pos=>{
+    const w=__bw.A.worlds[0];
+    for (let seed=1;seed<500;seed++) {
+      const c=WorldCalendar.fresh(seed), shower=WorldWeather.schedule(c,1,2)[0];
+      if (!shower || shower.intensity>=.45) continue;
+      c.elapsedMs=shower.atMs+1000;
+      if (WorldCalendar.snapshot(c).phase!=='day') continue;
+      w.calendar=c;
+      break;
+    }
+    if (__bw.HOST.weather(1).kind!=='rain') throw Error('No spring shower');
+    const sound=__bw.HOST.sound;
+    __bw.HOST.sound=(name,detail)=>{
+      if (name==='field') window.fieldState=detail;
+      return sound(name,detail);
+    };
+    Scene.hop(...pos);
+  },near);
+  await page.waitForFunction(()=>window.fieldState?.h.shore && fieldState.weather.kind==='rain');
+  await checkpoint(ctx,'spring-shower');
+  if (audio==='running') {
+    await page.waitForFunction(()=>[...liveLoops].some(n=>Math.abs(n.loopEnd-n.loopStart-FieldClips.field_rain_water)<.001));
+    await page.waitForFunction(()=>/^field_(curlew|oystercatcher)_/.test(Sound.status().effects.lastSample));
+    log('Recorded coastal bird and rain loop played');
+  }
+  await use('#nav .settings-gear:visible');
+  const control='[data-session-field="fx"]:visible';
+  await page.locator('a[href="art/field/credits.txt"]:visible').waitFor();
+  await checkpoint(ctx,'sound-settings');
+  await use(control);
+  await page.waitForFunction(()=>!Sound.pref().fx && Sound.status().effects.voices===0);
+  await use(control);
+  await page.waitForFunction(()=>!!Sound.pref().fx);
 }
 
 module.exports = {name:'coast-sound',localOnly:true,run};
