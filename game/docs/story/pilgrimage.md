@@ -1,5 +1,7 @@
 # Pilgrimage progression and dialogue
 
+[Quest creation guide](../guides/quests.md) · Start with the existing example before extending this system.
+
 [All topics](../README.md#current-game-references) · [Modules](../MODULES.md#pilgrimage-and-dialogue) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
 Keep personal progress with the main character and discoveries with the household. The [story bible](../STORY_BIBLE.md) owns continuity. See [arrival](arrival.md) for the crossing and [dojos](dojos.md) for official entry.
@@ -45,5 +47,7 @@ The performance reads the saved scene and cursor. The opening ship scenes M-01 t
 The field draws a broken practice dummy beside the replacement on its original mat. Require the main character’s own first-lesson record in the current world. Keep the prop out of interaction, targeting and collision. The lesson does not modify the town map. Close a live Odalys service contact before showing the story and recheck its owner and reach. Leave genuine invalidation warnings intact.
 
 ## Decision log
+
+- 2026-12-27. Connect the existing rules to the quest creation example and checks.
 
 - 2026-12-27. Review fixed speech, choice confirmation and the presentation clock against the same saved cursor. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

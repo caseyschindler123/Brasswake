@@ -5,6 +5,8 @@ description: Verify, publish and recover authorized Brasswake changes with an ex
 
 # Release Brasswake
 
+Start with the [existing templates](../../../game/docs/guides/README.md). Match the player action to the shipped example before implementation or deployment. Preserve current menus and proceed when the match is clear. If unclear, ask Casey and hold that part until answered. Check the [template choice](../../../game/docs/05_CODING_WORKFLOW.md#template-choice) at handoff and before publication.
+
 Read current main's AGENTS.md, game/docs/05_CODING_WORKFLOW.md and game/docs/NIGHTLY.md. Use a separate clean worktree from current origin/main. Preserve Casey's holds, excluded work and explicitly reserved decisions. The project owner handles this scope only. Keep existing release ownership. No publication without deployment authority. Never disclose secrets.
 
 Follow the [queue and release runbook](../../../game/docs/RELEASE.md). From the repository root, use `node game/qa/release.cjs status` to check main, live, the local hold and recent jobs. Inspect the selected project record and new messages. If Casey pauses operations, run `node game/qa/release.cjs hold`, stop any in-flight publisher separately and confirm actual status. Only after Casey authorizes resumption run `node game/qa/release.cjs resume authorized` if a hold is set. This switch is shared by worktrees in this clone. It cannot cancel a remote workflow.

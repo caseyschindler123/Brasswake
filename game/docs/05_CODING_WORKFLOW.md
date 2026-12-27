@@ -44,11 +44,31 @@ Before each candidate or repair, inspect the entire diff from the published comm
 
 Use the complete release inventory on every candidate. All devices run in parallel on GitHub. The desktop worker also runs the pure rules, fault controls and art verification. One author checks the change locally and one exact combined revision goes through remote review. An existing green run applies only to the identical source, baseline and package. Add tests where the inventory does not cover a changed behavior. Reserve real interactions for controls, rendering, persistence and integration, including the normal first session. Practice shortcuts cannot establish that a player earned an unlock.
 
+## Template choice
+
+At intake, implementation and release, start with the [development guides](guides/README.md). Trace the intended player action to a working example. Reuse it without routine approval. Preserve existing menus. When the fit is unclear after inspection, **ask Casey** which interaction to use. Stop the affected change before implementation or publication, give a concise choice and keep unrelated work moving. Record the answer privately. Never infer it from a passing test or elapsed time.
+
+The draft suggests an owner and a file for direct edits to known templates. Verify those suggestions. For each distinct pattern in a game change, add one entry to the top-level `templates` array in the rolling review. The following entry illustrates a full vendor. Use the actual guide ID, a tracked example linked by that guide and a specific reason. Repeat for other affected patterns.
+
+```json
+{
+  "templates": [
+    {
+      "guide": "menus",
+      "example": "game/src/interface/menu_market.js",
+      "reason": "Players buy stock and review a basket of sales at one counter."
+    }
+  ]
+}
+```
+
+For unrelated work such as a service worker repair, use one entry with `guide` set to `none`, an empty `example` and the technical reason. A new pattern requested by Casey needs a documented example in the relevant guide. Include the agreed scope without private correspondence. Never mark an unresolved choice as unrelated. The release owner checks the actual fit and any user decision. The [validator](../qa/guides.cjs) rejects missing, unlinked, repeated and unfinished entries. Documentation and QA alone need no rolling review.
+
 ## Documentation before publication
 
 Check the entire difference from the **published** game, including earlier work on main. Read the [topic index](README.md#current-game-references). For each changed behavior follow the player from prerequisites to result, including refusal, save and reload where relevant. Check the actual controls, rewards, values and exceptions. Search the current guides for former terms, aliases, numbers and links. Replace or remove obsolete passages wherever repeated. Update the index, cross-references, relevant architecture and dated decisions. Preserve the historical record and distinguish unfinished projects from current rules.
 
-The release owner stages the integrated changes, runs `node game/qa/docs.cjs draft` from the repository root and uses its output to replace **one** rolling `game/docs/release-review.json`. Keep the generated live revision and input fingerprint. Split the generated paths into one entry per distinct behavior. Repeat shared files as needed. Packed assets share one path. Each entry names a guide relative to game/docs and explains the observed behavior, supporting check and other places searched in `why`. Cite distinctive, exact Markdown excerpts of at least twelve characters.
+The release owner stages the integrated changes, runs `node game/qa/docs.cjs draft` from the repository root and uses its output to replace **one** rolling `game/docs/release-review.json`. Keep the generated live revision and input fingerprint. Complete the [template choice](#template-choice) first. Split the generated paths into one entry per distinct behavior. Repeat shared files as needed. Packed assets share one path. Each entry names a guide relative to game/docs and explains the observed behavior, supporting check and other places searched in `why`. Cite distinctive, exact Markdown excerpts of at least twelve characters.
 
 | Situation | before | after |
 | --- | --- | --- |
@@ -150,6 +170,8 @@ For pre-queue deliveries only, use the original `close <full-live-sha> <delivery
 Both routes hold older handoffs lacking reference evidence and any later edits to the cited or changed current guides for manual review. Plans, studies and the release log do not count as current guides. Both routes use only registered IDs under `work/bw-disposable/`. They check ancestry, recovery objects, directory identity, contents, ignored files, links, locks and Git configuration. Only the exact disabled sparse defaults qualify when a worktree config exists. A squash or cherry-pick may require manual review. Exit 2 means a copy was held. Exit 1 means closure failed. Inspect the receipts under `brasswake-delivery/temporary/` in the common Git directory before any recovery. Never force removal, clear an unexplained lock or republish to retry cleanup. Recover from the recorded commit on main at a fresh path. Verified new registrations remove merged temporary branches. Preserve a moved or still active branch for review.
 
 ## Decision log
+
+- 2026-12-27. Require a reasoned template choice for game reviews and ask Casey when the fit is ambiguous.
 
 - 2026-12-27. Keep complex plans in registered output. Require committed references and issue transfer before verified retirement. Check the module map at staging and release.
 

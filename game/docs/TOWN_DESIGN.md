@@ -1,5 +1,7 @@
 # Measured town design
 
+[Building creation guide](guides/buildings.md) · Start with the existing example before extending this system.
+
 ## Eight-town revision
 
 The [approved town survey](../src/pilgrimage_town_plan.js) gives new addresses and public walks for the [verified release](RELEASE_HISTORY.md#pilgrimage). Use the original measured lots for identity and the destination register for placement. Survey both leaves of wide doors, the walking space beyond each threshold and the return trip from upper floors. The turn above the Kell hall drop leads to side stairs. Keep all three steps outside Tallyport Maps clear. Set the street approach, board and rail opening together at each stadium. Check both the daily street and an occupied meeting before accepting a site.
@@ -248,6 +250,8 @@ For a home built outside its region use the blueprint style in both preview and 
 The [approved survey](atlas/2026-12-05-eight-walks.html) supersedes the [earlier atlas](atlas/2026-12-05-town-atlas.html). Validate the survey with the [reviewer](atlas/review-eight-walks.cjs) and run the [compiler](atlas/compile-eight-walks.cjs) with --check from any directory. The generated header preserves the compiler’s original path for byte compatibility. Historical source labels in art manifests refer to their original revisions. Use Git at 00855c2d for original provenance and [field art](artwork/field.md) for current references.
 
 ## Decision log
+
+- 2026-12-27. Connect the existing rules to the building creation example and checks.
 
 - 2026-12-27. Keep the approved atlas, compiler and stadium sightlines together. Verify the last two points of each door grade against the actual approach and door.
 

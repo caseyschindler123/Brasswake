@@ -1,0 +1,36 @@
+# Choose the existing template first
+
+[Development](../DEVELOPMENT.md) · [Source map](../MODULES.md) · [Current rules](../README.md#current-game-references) · [Release](../RELEASE.md)
+
+## Before building or deploying
+
+1. Describe the player action, data owner and result. Look up the closest **shipped example** below. Inspect the implementation, its caller, the owning guide and checks. A template can be an existing page, data row, fitting record or tested interaction.
+2. If one fits, reuse it. Record the file, example and reason in the handoff. Keep existing layouts and behavior unless Casey asks to change them. For a mixed feature, select each applicable pattern separately.
+3. **Ask Casey if the choice remains unclear.** This includes two plausible templates, no matching template, or a change that would require a new design. Ask one concrete question showing how the choices differ for the player. Hold the affected implementation and deployment until answered. Continue independent work. Keep the decision with the private project record and carry any lasting rule into the owning guide.
+4. At release intake, compare the recorded choice with the actual integrated change. Reuse a clear decision. Resolve missing context by inspecting the game first. If ambiguity remains, ask Casey before review or publication. A failed check never authorizes a redesign.
+
+## Start from a working example
+
+| Task | Existing example | What to carry forward |
+| --- | --- | --- |
+| [Menus and vendors](menus.md) | Stallkeeper, travelling merchant, Offer | Page family, list, tabs, guards and receipts |
+| [Equipment](equipment.md) | Steel Longsword and Travelling Robe | Stats, effects, identity, weight and fitting |
+| [NPCs](npcs.md) | Nell Vesper in the Crystal Archive | Appearance, contact, hours, dialogue and service |
+| [Creatures](creatures.md) | Plains Bison | Habitat, group behavior, combat, loot and motion |
+| [Buildings](buildings.md) | Harbour Training Hall | Footprint, usable doors, levels, stairs and collision |
+| [Quests](quests.md) | Secure the landing stage | Actors, choices, saved progress and one-time payment |
+| [Assets and animation](assets.md) | Bellwarden Longsword | Registered source, pose, fit, approval and packing |
+
+Run `node game/qa/guides.cjs menus equipment npcs assets` at the repository root to print the matching instructions and reusable checklists. Supply any combination of the seven filenames without extensions. Use the relevant fields in the active task. Keep temporary notes in the [managed plan](../05_CODING_WORKFLOW.md#temporary-plans). The command only prints text.
+
+For example, a travelling sword seller with one offer at a time can reuse `shop.travel` and `shop.offer`. Trace the NPC interaction, the existing item variant and its artwork before changing the offer. If the request also calls for bulk sales, check `shop.sales`. Ask whether the player needs a persistent Buy/Sell stall only if the intended interaction is still unclear.
+
+## Verify and hand off
+
+Run the [required checks](../05_CODING_WORKFLOW.md#scope-based-criteria). Compare the control and the new case in the actual game. Record any changed assumptions, accepted differences, negative cases and device limits. The [example tests](../../qa/system/guides.test.cjs) protect reference behavior. They cannot decide which player experience Casey intended.
+
+The [release review](../05_CODING_WORKFLOW.md#documentation-before-publication) records choices for production changes. Keep rules in the linked system guides. Update the worked example, check and [catalog validator](../../qa/guides.cjs) together when a template changes.
+
+## Decision log
+
+- 2026-12-27. Reuse shipped patterns for development and publication. Ask Casey only when the template choice remains ambiguous.
