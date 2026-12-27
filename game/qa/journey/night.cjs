@@ -158,15 +158,16 @@ async function bout(ctx) {
 async function alchemy(ctx) {
   const {button, use, see} = controls(ctx);
   await open(ctx,'craft',{trade:'alchemy'});
-  // The practice route opens the workbench directory and the query together.
-  // Moving a desktop pointer dismisses the directory. On WebKit, its Close
-  // overlaps the query's Leave button. Choose the workbench on touch screens.
+  // Enter through the workbench. A duplicate editor behind this menu would
+  // invalidate the directory and leave a misleading stale-menu warning.
   const directory = await see('#registered-menu', /Workshop bench/);
+  assert.equal(await ctx.page.locator('#enc .combat-query-text').count(),0);
   const workbench = directory.getByRole('button',{name:/Open workbench/});
   if (ctx.profile === 'desktop-chromium') await workbench.press('Enter');
   else await use(workbench);
   await ctx.page.locator('#registered-menu').waitFor({state:'hidden'});
   await see('#enc',/Healing Draught/i);
+  assert.equal(await ctx.page.getByText('This menu is no longer available.',{exact:true}).count(),0);
   const {page}=ctx;
   if (ctx.profile.startsWith('phone')) await page.setViewportSize({width:844,height:390});
   const editor=page.getByRole('textbox',{name:'SQL query'});

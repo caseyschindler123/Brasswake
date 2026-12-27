@@ -7845,9 +7845,18 @@
         break;
       case 'outrecover': return beginSkillWork('recover');
       case 'profession':
-        if (SkillCrafting.can(S, data.id, here())) return beginSkillWork('craft', { recipe: data.id });
-        break;
-      case 'craft': return startShopCraft(data);
+      case 'craft': {
+        const start=()=>action==='craft'?startShopCraft(data):beginSkillWork('craft',{recipe:data.id});
+        if(action==='profession'&&!SkillCrafting.can(S,data.id,here()))break;
+        // The practice route has already opened the bench directory. Its
+        // ordinary Open action owns the transition to the chosen exercise.
+        const visit=registeredPlacesVisit(registeredMenus.current());
+        if(visit?.directory&&visit.vendor===CE&&CE?.kind==='bench'){
+          visit.practiceCraft=start;
+          return;
+        }
+        return start();
+      }
       case 'curriculumtask': {
         const result = openCurriculumService(undefined,data.profession);
         return result.status === 'ok' ? startCurriculumQuestion(curriculumMenuVisit.id,data.profession,data.id,data.mode) : result;
@@ -19667,6 +19676,14 @@
             return registeredMarket.open(visit.vendor, 'shop.stallkeeper', 'buy', fields);
           }
           if (visit.vendor.kind === 'bench') {
+            if (PracticeBoot.active && visit.practiceCraft) {
+              const result=registeredMenus.close();
+              if(result.status==='ok'&&visit.actor===S&&visit.world===A.world&&farmReach(visit.vendor)&&!staleDevice()){
+                CE=visit.vendor;
+                visit.practiceCraft();
+              }
+              return result;
+            }
             if (expeditionWorkshop(visit.vendor)) return menuOk();
             workbenchStarterKits(visit.vendor);
             return shopFeatureHost.profession.open('profession.workbench', visit.vendor, fields, benchSection);
