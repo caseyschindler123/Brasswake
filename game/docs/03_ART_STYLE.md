@@ -243,7 +243,7 @@ Follow [Rebuild art](../../REBUILD_ART.md) for the pinned commands, raw sheet ID
 
 ### Field recordings
 
-Select real birds by habitat and phase. Keep distinct phrases, natural pitch, irregular rests and gentle fades. Blend wind and rain by the surfaces nearby. Preserve the source, recordist, license, edits and excerpt mapping for every clip in the [catalog](../../arttools/music/field.json) and [credits](../art/field/credits.txt). Keep each adaptation under the corresponding source license.
+Select real birds by habitat and phase. Keep distinct phrases, natural pitch, irregular rests and gentle fades. Reduce background noise in each bird excerpt before mixing. Check the call at a matched foreground level and listen for lost first notes, clipped tails or metallic trills. Blend wind and rain by the surfaces nearby. Preserve the source, recordist, license, edits and excerpt mapping for every clip in the [catalog](../../arttools/music/field.json) and [credits](../art/field/credits.txt). Keep each adaptation under the corresponding source license.
 
 ### Historical music and effects
 
@@ -359,6 +359,8 @@ Use the three leather covers in `art/profession-books/` as the actual guide cont
 The [source receipt](../../arttools/creature_sketches.json) identifies 18 built-in ImageGen sheets and crops for 226 individual studies. To rebuild, place sharp 0.34.5 on NODE_PATH and run `node arttools/creature_sketches.cjs <original-folder>` from the repository root. The original PNGs remain in the local generated image archive. [The packer](../../arttools/creature_sketches.cjs) checks their hashes and the journal roster before writing 432 px WebP files. Review the assembled studies at discovery and page sizes. Preserve the palette of each animal, including the two horse breeds.
 
 ## Decision log
+
+- 2026-12-27. Match the body of each bird call during cleanup so quiet gaps stay quiet.
 
 - 2026-12-27. Preserve individual licenses and natural variation in the environmental recordings.
 
