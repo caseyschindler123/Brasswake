@@ -4,6 +4,15 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Autonomous development
+
+Verified December 27, 2026 UTC. [PR #29](https://github.com/caseyschindler123/Brasswake/pull/29) delivered [bd07527d](https://github.com/caseyschindler123/Brasswake/commit/bd07527d064882c78e5ac18c6e982f5f3928dee9) over `aca8c071`. The [plan](plans/2026-12-27-autonomous-development.md) records the source reorganization, guide structure, coordinated release queue and automatic workspace retirement. All 3,085 offline files, the offline manifest and service worker matched the previous production inputs byte for byte.
+
+After a river test correction, the [full review](https://github.com/caseyschindler123/Brasswake/actions/runs/52058813199) passed 157 journeys across phone Chromium (52), phone WebKit (52) and desktop Chromium (53), plus 30 paired fault checks. The [delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52062653735) published the reviewed archive once and passed 24 hosted checks. The [original hosted phone WebKit job](https://github.com/caseyschindler123/Brasswake/actions/runs/52062653735/job/160979534544) received HTTP 503 for an armor image. Two direct downloads matched the package. Only that job ran again. The public receipt and served files matched. Phone checks used emulation. Some local WebKit captures lacked Bag icons. A separate session showed them. Keep the original captures for investigation.
+
+- Reviewed archive SHA-256 `c4e631913ccb963419340a7a9b0cd263b552722e1b2163e0aebf0100e519295b`
+- Public HTML SHA-256 `c527c21d0a89453cb6239f3432d85695b67db7990c62d8b96f55a86ff69108e8`
+
 ## Carried weight, dropped items and clearer scenes
 
 Verified December 27, 2026 UTC. [PR #27](https://github.com/caseyschindler123/Brasswake/pull/27) delivered [aca8c071](https://github.com/caseyschindler123/Brasswake/commit/aca8c071a75782deda763eec956dd21b11f8260d) over `f5df5675`. See the [project plan](plans/2026-12-26-polish.md).
