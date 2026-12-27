@@ -10253,6 +10253,13 @@
     toast('Task selection could not be saved.');
     return false;
   }
+  // An idle player can cross midnight or reach the opening bell without
+  // changing position, inventory or task selection.
+  calendarObservers.add(() => {
+    if(tab!=='world'||trackedCache?.selected?.taskId!=='pilgrimage.road')return;
+    const clock=calendarSnapshot();
+    if(trackedCache.phaseKey!==clock.absoluteDay+'-'+clock.phase)renderTrackedHud();
+  });
   function renderTrackedHud() {
     const button=$('#tracked-task'), row=tab==='world'&&!F&&!Q&&!DU&&!PL&&$('#title').hidden?trackedTasks().selected:null;
     button.hidden=!row;
