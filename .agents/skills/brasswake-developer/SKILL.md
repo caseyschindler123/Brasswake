@@ -5,7 +5,7 @@ description: Prepare a source handoff and regression evidence for an authorized 
 
 # Developer handoff
 
-Use AGENTS.md and game/docs/05_CODING_WORKFLOW.md in a clean worktree from current main. Preserve unrelated edits and Casey's holds. Never push a project owner's work.
+Use AGENTS.md and game/docs/05_CODING_WORKFLOW.md in a clean worktree from current main. Preserve unrelated edits and Casey's holds. Feature builders stop at a clean, committed handoff unless they own the queue. Follow [development](../../../game/docs/DEVELOPMENT.md). The project owner sends readiness after integrating its builders. If elected, continue automatically as coordinator through closure. Only the elected owner may publish. A change to the same handler, shared state or execution order has one integration owner.
 
 Use the [registered workspace procedure](../../../game/docs/05_CODING_WORKFLOW.md#automatic-worktree-retirement) for all new temporary source copies. Commit durable explanations and constraints in the owning guide. Hand off its path, tip and summary, or record why existing guidance remains accurate. Keep verification outputs separate. Leave the path and release it only when all readers have finished. For integrated documentation and QA work the owner runs finish. For game work run handoff and have the release owner close after verified delivery. Account for holds and never reuse a released path.
 

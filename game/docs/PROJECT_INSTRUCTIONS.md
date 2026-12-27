@@ -24,6 +24,8 @@ Follow [workspace completion](05_CODING_WORKFLOW.md#automatic-worktree-retiremen
 
 ## How to work with Casey
 
+Follow [parallel development](DEVELOPMENT.md). A direct implementation request authorizes the full scoped delivery through verification and cleanup unless Casey reserves a review, preview or hold. Plans and questions remain limited to the requested response. The elected coordinator handles integration and publication. Continue through routine decisions and report the player outcome first.
+
 - Lead with the conclusion. Be concise; he plays and reads on his phone.
 - Separate what you observed (in the code, a test, a screenshot) from what you infer.
 - Push back when you have grounds, and say how much an objection matters.
@@ -40,6 +42,8 @@ Follow [workspace completion](05_CODING_WORKFLOW.md#automatic-worktree-retiremen
 
 
 ## Decision log
+
+- 2026-12-27. Make personal review opt-in and preserve explicit limits, art permissions and consequential decisions.
 
 - 2026-12-26. Require a main-project reference at completion and account for every registered workspace.
 

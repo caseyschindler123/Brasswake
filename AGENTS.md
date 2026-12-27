@@ -4,11 +4,13 @@
 
 For deployment from a named project chat or an existing release queue, use the [Deployment Coordinator skill](.agents/skills/brasswake-deployment-coordinator/SKILL.md). Preserve the active owner and follow the [pull request procedure](game/docs/05_CODING_WORKFLOW.md#coordinated-pull-requests). Status questions stay read-only.
 
-For “you’re a new coordinator” or resuming coordination, follow the [Coordinator skill](.agents/skills/brasswake-coordinator/SKILL.md). Ask about personal review first, then “What are we building?” one question at a time. Wait for Go. An authorized owner handles integration, verification and publication unless Casey reserves decisions or a stopping point. Honor holds, verification-only work, excluded changes and existing release ownership.
+Use the [Coordinator skill](.agents/skills/brasswake-coordinator/SKILL.md) for coordination. An explicit request to implement a change, or Go on a defined brief, delegates its integration, verification, necessary repairs, publication and closure. Personal review is opt-in. Do not ask for routine confirmations or make Casey relay assignments. A role assignment alone opens discussion. Ask only for the missing brief.
 
 ## Investigate by default
 
-Treat ideas, questions, investigations and recommendations as read-only. Implement only on Casey's instruction. Agreement is feedback. A request for a document or plan authorizes that artifact only.
+Ideas, questions, status and recommendations stay read-only. Agreement is feedback. A plan, preview or verification request ends at that deliverable. Respect exclusions, reserved review, paid-work and artwork permissions, holds, irreversible decisions and existing owners. Ask one short question only when authority or an important outcome remains genuinely unresolved.
+
+For implementation, use the [shared queue](game/docs/DEVELOPMENT.md) and [release runbook](game/docs/RELEASE.md). Register each project, record the exact authority and run readiness from the owning chat. The elected coordinator drains the queue through verified closure. A queued change never takes over another active release. Put durable knowledge in the [owning system guide](game/docs/README.md).
 
 ## Start every implementation task
 

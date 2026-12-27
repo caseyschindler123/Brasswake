@@ -13,6 +13,10 @@ Store one record per project under `brasswake-projects/<project-slug>/record.md`
 
 For each source ID record the guide, summary or no-change rationale, commit, integration check, owner release and retirement receipt. Name the owner and reason for any hold. Keep the durable reference in the main project.
 
+## Queue and continuity
+
+Link each assigned project ID in the [private queue](../../../../game/docs/DEVELOPMENT.md). Keep the latest authority, exclusions, original feature SHA, integration batch, acceptance evidence and named owner here. The queue stores the turn and current phase. Before changing owner confirm the former writer stopped and reconcile unfinished effects.
+
 ## Assignments
 
 | Deliverable | Chat and host | Worktree and branch | Owned files and dependencies | Plan approval and model | Current stage |

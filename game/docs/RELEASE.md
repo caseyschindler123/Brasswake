@@ -1,0 +1,45 @@
+# One release at a time
+
+Use [development](DEVELOPMENT.md) for intake and [the coding workflow](05_CODING_WORKFLOW.md) for exact gates. The queue belongs to a single designated control clone. Do not dispatch from other clones or rely on GitHub concurrency to elect a writer.
+
+## Integrate
+
+Check `node game/qa/release.cjs status`, queue status, standing holds and the latest private instructions. Respect existing assignments. The queue selects ready projects, keeping risky changes separate. Never wait for a batch to fill. New arrivals wait until the next turn. Resolve integration conflicts in a registered copy and preserve original tips. Use one integration PR containing the selected commits. Check head, main, review rules and affected outcomes, including earlier changes since the public receipt. Leave no unselected features in the tree.
+
+Prepare the exact integration commit with current main and the PR head as parents. Its tree must equal the reviewed PR head. Resolve conflicts and refresh the PR first if necessary. The coordinator alone writes the cumulative [documentation review](05_CODING_WORKFLOW.md#documentation-before-publication). Recheck all source references, automated assertions and limits. Confirm any requested personal review covers this combination.
+
+## Verify and deliver
+
+Run these from the clean candidate root. Replace the placeholders with the selected values.
+
+```sh
+node game/qa/release.cjs review <source> <owner> <batch> <pr-number>
+node game/qa/release.cjs inspect <source> <review-run>
+node game/qa/release.cjs publish <source> <review-run> <archive-hash> <owner> <batch>
+```
+
+The first command submits a nonpublishing candidate. Follow every job. Inspect the successful first attempt, exact tar, profiles, baseline, public receipt and changes. Record the decision before publishing. The worker checks the open PR, main and queue again, updates main and dispatches the tested package once. Verify the merged PR, delivery inputs, all hosted profiles and served HTML. A tooling or documentation change with unchanged game inputs follows its reviewed integration path without Pages. Use registered `finish` with the owner and batch appended for a queued single-copy control job.
+
+## Recover
+
+- Stop globally with `node game/qa/release.cjs hold`. Stop in-flight publication separately and check Pages. Honor later holds through repairs. Resume only with actual authority.
+- Before any retry, inspect actual main, PR, queue phase, candidate branch, live identity and Actions. A failed check requires diagnosis and fresh evidence. See [recovery](05_CODING_WORKFLOW.md#recover-from-a-failed-or-interrupted-check).
+- For an interrupted external action run `node game/qa/release.cjs reconcile <owner> <batch> "<diagnosis>"` after excluding a competing writer. A confirmed main update with no dispatch and the original live baseline allows `dispatch` with the same arguments as publish. A lost dispatch response requires finding the existing delivery. Never infer that nothing ran from a timeout. Preserve ambiguous state for explicit investigation.
+- If hosted play fails after publication, diagnose the failed job against the served package. Recheck only the permitted hosted failure or prepare a compatible forward repair. Never publish to retry a browser or retire files.
+
+## Close
+
+Before releasing each owner, review the exact integrated text of every changed guide. Fast-forward a still-active, clean registered branch to the verified integration when needed so its history and reviewed references are intact. Confirm no users or processes remain. Run [handoff](05_CODING_WORKFLOW.md#automatic-worktree-retirement) for every registered ID. Never reopen a released checkout.
+
+Merge one closure PR containing the release record and plan outcomes. Keep current guide corrections in the candidate. From a durable control checkout at verified remote main, run the following while this release is still live.
+
+```sh
+node game/qa/release.cjs complete <owner> <batch> <delivery-run>
+node game/qa/studio.cjs work <owner>
+```
+
+Complete verifies the delivery, records each retirement result and returns waiting work. Exit 2 reports outstanding copies. Name the owner, reason, proof and next check. A held copy can remain protected while independent releases continue once delivery proof and closure accounting succeeded. An incomplete delivery prevents advancement. Use [the retention procedure](NIGHTLY.md#storage) for individual recovery. Stop when idle and report the verified outcome in plain language.
+
+## Decision log
+
+- 2026-12-27. Preserve first-attempt review and hosted checks while batching compatible work. Record each external intent before publication to prevent duplicate dispatch after interruption.

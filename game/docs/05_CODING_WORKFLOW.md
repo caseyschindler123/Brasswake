@@ -1,5 +1,9 @@
 # Brasswake development and release
 
+## Start here
+
+Follow [parallel development](DEVELOPMENT.md) for project intake, ready work and automatic coordination. Follow the [release runbook](RELEASE.md) for the exact commands and interruption handling. The [documentation index](README.md) maps each topic to its owner.
+
 ## Classify and scope
 
 Investigations stay read-only. Start work on Casey's instruction and preserve unrelated edits. State the observable behavior, risk, affected systems, checks and stopping point. Default to simple. For consequential uncertainty, especially ownership, migrations, combat balance or publication, keep the milestones, evidence and remaining risks in a dated plan. Use a clean worktree based on current main. Follow the [project instructions](PROJECT_INSTRUCTIONS.md) and the relevant topic owner.
@@ -55,7 +59,7 @@ Both the local operator and GitHub check the committed revision before review an
 
 ## Development and release selection
 
-Finish implementation by committing intended files, reporting the SHA, measured checks, limitations, dependencies and holds to the owner. Retain source branches until integrated. Review unmerged work with `git worktree list`, `git branch --no-merged origin/main` and the relevant project records. Integrate only authorized sources into one clean branch using Git. Resolve overlaps against current main and review the cumulative diff. Avoid merging retired tooling from older branches. The local branch and project record identify ready work.
+Finish implementation by committing intended files, reporting the SHA, measured checks, limitations, dependencies and holds to the owner. Retain source branches until integrated. Review unmerged work with `git worktree list`, `git branch --no-merged origin/main` and the relevant project records. Integrate only authorized sources into one clean branch using Git. Resolve overlaps against current main and review the cumulative diff. Avoid merging retired tooling from older branches. The [private queue](DEVELOPMENT.md#queue-commands) records the exact ready tips and elects one writer. Use one combined integration PR for the selected scopes.
 
 ## Coordinated pull requests
 
@@ -67,7 +71,7 @@ For documentation alone, review the proposed text, links and whitespace, merge t
 
 ## Commit, CI and publication
 
-The [release skill](../../.agents/skills/brasswake-release/SKILL.md) owns commands. A deployment requires Casey's authorization for that scope. An authorized owner continues autonomously unless Casey reserves personal review, selection or a hold. Honor later holds across repairs. A local hold blocks the operator in all worktrees of this clone. If a dispatch is already in flight, explicitly stop it on GitHub and verify what reached Pages. A paused publisher is never an invitation to take over.
+The [release skill](../../.agents/skills/brasswake-release/SKILL.md) owns commands. A clear request to implement the scope grants deployment authority unless Casey sets an earlier stopping point. An authorized owner continues autonomously unless Casey reserves personal review, selection or a hold. Honor later holds across repairs. A local hold blocks the operator in all worktrees of this clone. If a dispatch is already in flight, explicitly stop it on GitHub and verify what reached Pages. A paused publisher is never an invitation to take over.
 
 1. Check public identity, selected main and candidate. Submit a nonpublishing review. Watch all jobs and investigate failures immediately as other checks finish. Preserve the original diagnostic.
 2. The review requires all three results, ordered named assertions, consistent package hashes and the actual tar. Review the full SHA, public baseline, run, tar SHA-256 and remaining limits. Record the owner decision before publication, including any required personal approval.
@@ -104,19 +108,23 @@ Use this procedure for **each new temporary source workspace**, including docume
 **Documentation and QA tooling.** After approved integration, from the exact local main run the following once per registered ID. This command records handoff and automatically removes that eligible workspace. It checks local main contains the tip and remote main, compares the game inputs to the public receipt, verifies served HTML and the documentation, and checks the cited guide against main. It neither pushes nor publishes. For other tooling outside this scope use a separate integration review.
 
 ```sh
-node game/qa/release.cjs finish <project> <id> <full-tip-sha> <guide-or-unchanged> "<summary>"
+node game/qa/release.cjs finish <project> <id> <full-tip-sha> <guide-or-unchanged> "<summary>" [owner batch]
 ```
 
 **Game releases.** When the owner has finished, record the exact tip and reference from the control checkout. After delivery, all hosted checks and the release documentation merge, the release owner runs close from a clean checkout of current remote main. It verifies the delivery and removes eligible owner-released copies for that project. Keep the full live SHA, delivery link and public HTML hash in the newest release entry.
 
 ```sh
 node game/qa/release.cjs handoff <project> <id> <full-tip-sha> <guide-or-unchanged> "<summary>"
-node game/qa/release.cjs close <full-live-sha> <delivery-run-id> <project>
+node game/qa/release.cjs complete <owner> <batch> <delivery-run-id>
 ```
+
+For pre-queue deliveries only, use the original `close <full-live-sha> <delivery-run-id> <project>` against the matching newest release. For a verified deferred copy follow [storage](NIGHTLY.md#storage).
 
 Both routes hold older handoffs lacking reference evidence and any later edits to the cited or changed current guides for manual review. Plans, studies and the release log do not count as current guides. Both routes use only registered IDs under `work/bw-disposable/`. They check ancestry, recovery objects, directory identity, contents, ignored files, links, locks and Git configuration. Only the exact disabled sparse defaults qualify when a worktree config exists. A squash or cherry-pick may require manual review. Exit 2 means a copy was held. Exit 1 means closure failed. Inspect the receipts under `brasswake-delivery/temporary/` in the common Git directory before any recovery. Never force removal, clear an unexplained lock or republish to retry cleanup. Restore source at a fresh path from the retained branch if necessary.
 
 ## Decision log
+
+- 2026-12-27. Elect a single delivery owner, review one integration PR for compatible work and bind retirement to the verified result.
 
 - 2026-12-26. Treat the local reference library and its source map as durable material. Inspect the owning evidence records before disposing of historical test files.
 
