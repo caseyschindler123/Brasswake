@@ -23,7 +23,7 @@ Startup shows a full-screen loading cover while the shell prepares the title. Ti
 
 Tap an outlined creature nameplate to select it. Selection shades the nameplate red. The action rail shows when moves can be used. Pressing the equipped Attack or Spark runs toward the selected creature when positioning is the only missing condition. Once in range, a required query opens automatically. Manual movement cancels the approach. Area music continues through ordinary fights. Active boss fights use the boss theme.
 
-Battle SQL fills the viewport. The question spans the top, Commands, Tables and Help open from the left, the editor sits on the right, and the shortcuts stay below. The game keyboard starts collapsed. In Tables, tap a name to insert it or tap Fields to browse its columns and preview rows. Help opens with relevant SQL explanations and examples on unrelated tables. Reading that reference leaves readiness credit intact. Requesting the question tip, query shape or answer counts as assistance where the encounter offers those controls. Common punctuation and Symbols sit beside the keyboard. Run and the action name share the lower right.
+Battle SQL fills the viewport. The question spans the top, Commands and Tables open from the left, the editor sits on the right and shortcuts stay below. Open the reference for SQL explanations and examples on unrelated tables. Reading it leaves readiness credit intact. Each activity sets the cost of any guided help. See [Query workspace](#query-workspace).
 
 The Bag shows the paper doll, worn slots, item icons, supply counts and gold. Tap a carried item to preview it. Tap it again for [details and available actions](inventory.md). Open Character to review your skills and attributes. Skills are grouped into Combat, Magic, Crafting & Gathering, and Thievery. Techniques are grouped by discipline and display their training requirements. Hide is under Utility and can be assigned to an action slot.
 
@@ -35,13 +35,13 @@ Touch alignment can fail while the game window still looks correctly placed. Aft
 
 Editable action turns share the combat SQL layout. The active question owns the draft and grading. Its host owns the exit decision, including confirmation and any earlier commitments. Keep the confirmation above the editor. On a touch that ends without a native click, replay only a matching press and release on a direct button in that same active confirmation.
 
-An open phone keyboard puts SQL reference buttons on one row. Touching a reference control keeps focus in the SQL editor. For a focused field in a sheet, the sheet uses the available height and scrolls the existing card to reveal the field.
+Opening the phone keyboard keeps the SQL editor and keyboard switch accessible. A short viewport prioritizes the draft and Run. Close the keyboard to see the full question and symbol shortcuts. For a focused field in a sheet, the sheet uses the available height and scrolls the existing card to reveal the field.
 
 **Phone HUD.** The canvas fills the landscape viewport. On phones with the cutout on the left, the action buttons sit farther right. Keep safe margins with a right or unknown cutout. Place the [Bag, Character, Journal and Ledger shortcuts](../systems/menus.md#journal-task-tracking) above the actions in portrait and beside or below them in landscape. When a portrait menu supports switching, the shortcuts replace the action bar. Add 24 CSS pixels above the installed iPhone portrait HUD. Keep the lower controls above the gesture area. The separate physical preview established the upper spacing. Production layout checks use emulation.
 
 The phone shell uses a standalone manifest, viewport-fit, opaque status backing and safe-area padding. The offline inventory includes opaque 180px Apple touch icons and 192/512px manifest icons, including maskable versions. Physical iPhone Home Screen clarity remains unverified.
 
-- **Query keyboard.** The [shared editor](../../src/menu_sql_workbench.js) offers `,` `*` `'` `+` `-` `=` `(` `)` directly. Tap a symbol to insert it at the caret or replace the selection. **Show keys** opens the game keyboard. **Symbols** switches from letters to numbers and operators, including comparisons, division, percent, underscore and concatenation. **Letters** switches back. **Hide keys** leaves the shortcuts available. The [Effects control](audio.md) also governs the quiet key taps.
+- **Query keyboard.** The [shared editor](../../src/menu_sql_workbench.js) offers `,` `*` `'` `+` `-` `=` `(` `)` directly. Tap a symbol to insert it at the caret or replace the selection. **Symbols** toggles additional operators and punctuation. Use the keyboard icon to type on the device. Computer keyboards work directly in the draft. The [Effects control](audio.md) governs key taps.
 
 ## Query workspace
 
@@ -49,7 +49,12 @@ Action queries use the same writing area as Attack. Open the instructions to rev
 
 The [Great Ledger](../systems/menus.md) opens on Progress. Choose Lessons to review examples. Quest links can open Lost tables directly. Sandbox shows examples and results with the editor closed. Choose **Write SQL** to type or **Hide editor** to return to reading. The draft, selection and latest result stay available when switching Ledger pages or rotating the device.
 
-When an attack or support action such as Mend calls for SQL, the question opens in a full-screen workspace. The question spans the top. Commands, Tables and Help share the reference panel beside the query, with shortcut controls below. Touching the draft places the caret. Arrival instructions remain visible beside the world. World conversations use the fixed reading panel. Draft, caret/selection, formatting and assistance remain tied to the prepared action across view changes, Back/reopen and rotation. Movement and live combat work in both portrait and landscape. Battle SQL uses the game keyboard. During a [free repair](combat.md), **Edit SQL** returns to the same draft. Tapping a table name inserts it at the selection, and Fields opens its columns and row preview. Notifications stay bounded and clear of SQL controls and resources.
+All SQL writing uses [MenuSqlWorkbench](../../src/menu_sql_workbench.js), including battle, fishing, crafting, field work, lessons, profession practice, minigames and the Sandbox. Pass the visible question as plain text, the source tables and commands, permitted help and callbacks for the draft, selection, submission and result. Each host keeps its clock, costs, permissions, grading and exit rules. Keep demonstrations read-only.
+
+- Blue buttons in the question insert recognizable numbers, dates, quoted text and names. Values come from displayed wording. Plain words with uncertain meaning may still require typing. The reference panel also offers aliases entered with `AS` in the current draft.
+- The [shortcut checks](../../qa/rules/workbench.test.cjs) cover spacing on both sides of selections, arithmetic, quotes, comments and compound comparisons. Backspace immediately after a tapped operator undoes its added spacing too. A paste leaves the submitted text intact.
+- Where available, **Assist** previews its cost before use. Dots show the tier used. Tap an outlined field in the guided copy to select it. Gold shows the current selection. A completed column list can advance to the table. **Drafts** switches between copies without clearing the highest tier used.
+- Touching the draft places the caret. During a [free repair](combat.md), **Edit SQL** returns to the same draft. Tap table names to insert them, and open table headings to see columns and row previews. Notifications stay bounded and clear of SQL controls and resources.
 
 - Battle, field and Practice queries open with the full instructions expanded. The chevron toggles those instructions while keeping the SQL draft, selection and Run control available.
 
@@ -81,6 +86,8 @@ Game menus share a registry. Follow the [route checks](#route-coverage) when cha
 Check the [route manifest](../../src/interface/menu_manifest.js) alongside the SH interaction table in [game.js](../../src/game.js). Exercise first and repeat visits, direct reopen, eligibility changes and return guards.
 
 ## Decision log
+
+- 2026-12-27. Centralize token insertion, alias shortcuts, native keyboard access and guided selection in the shared workbench. Keep each activity responsible for its own outcomes. Keyboard geometry is checked through emulation. Physical iPhone keyboard and rotation behavior remain unverified.
 
 - 2026-12-27. Connect the route registry and interaction checks to the current field labels.
 

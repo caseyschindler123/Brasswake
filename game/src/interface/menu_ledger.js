@@ -171,6 +171,7 @@ const MenuLedger = (() => {
           .map(([id]) => id);
         return {
           section,
+          surface: section === 'sandbox' && model?.editorOpen ? 'workbench' : undefined,
           workspace: section === 'sandbox' ? workspace(section, entry) : undefined,
           message: section !== 'sandbox' && !model ? 'This Ledger section is unavailable.' : undefined,
           summary: model?.summary,

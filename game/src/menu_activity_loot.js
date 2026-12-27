@@ -1,6 +1,6 @@
 /* Loot presentation from the active corpse or chest claim. */
 const MenuActivityLoot = (() => {
-  const { queryDisclosure } = typeof module !== 'undefined' && module.exports ? require('./query_feedback') : QueryFeedback;
+  const { queryDisclosure, queryPair } = typeof module !== 'undefined' && module.exports ? require('./query_feedback') : QueryFeedback;
   const pages = [
     { id:'loot.cache', title:'An old chest', family:'inventory', entryPoints:['cache'], states:['collected'],
       fixtures:['loot.surface-cache'], actions:[] },
@@ -176,7 +176,7 @@ const MenuActivityLoot = (() => {
     return input.contextId!=null && input.satchel ? satchelView(input) : null;
   }
 
-  function feedbackWorkspace(id, victory, { collapseForLoot = false } = {}) {
+  function feedbackWorkspace(id, victory, { collapseForLoot = false, postAction = false } = {}) {
     let node, review;
     return {
       id: 'loot.feedback:' + id,
@@ -190,7 +190,7 @@ const MenuActivityLoot = (() => {
         power.className = 'query-power';
         const tier=victory.attackTier||0;
         const share=victory.xpShare;
-        const damage=Math.round(percent*(1-tier*.05));
+        const damage=Math.round(percent*(victory.ordinaryBasic?1:1-tier*.05));
         power.textContent = tier||share<1
           ? [(tier?'Assist '+tier+' · ':'')+damage+'% damage',share<1?Math.round(100*share)+'% kill XP (rounded)':''].filter(Boolean).join(' · ')
           : percent + '% power · ' + (victory.note || (percent === 100 ? 'Full strength' : percent ? 'Reduced strength' : 'No useful effect'));
@@ -200,7 +200,21 @@ const MenuActivityLoot = (() => {
         meter.value = damage;
         meter.setAttribute('aria-label', tier?'Attack damage':'Query power');
         // Combat Details already opened the review. Only corpse loot needs a toggle.
-        if (collapseForLoot) {
+        if (postAction) {
+          const answer = victory.review;
+          node.className = 'post-action-sql';
+          const solution = model?.solution ? model : { solution: answer.sql, correct: true };
+          const summary = document.createElement('summary');
+          summary.textContent = 'Explain';
+          review = document.createElement('details');
+          review.className = 'lesson sql-explain';
+          review.append(summary);
+          const prompt = document.createElement('p');
+          prompt.textContent = answer.task.ask;
+          review.append(prompt);
+          node.append(queryPair(document, solution, true), review);
+          if (!model) review.append(queryPair(document, solution, true));
+        } else if (collapseForLoot) {
           review = document.createElement('details');
           review.className = 'loot-sql-review';
           const toggle = document.createElement('summary');
@@ -217,11 +231,27 @@ const MenuActivityLoot = (() => {
           const explanation = document.createElement('p');
           explanation.textContent = model.error || model.message || '';
           if (explanation.textContent) content.append(explanation);
-          content.append(queryDisclosure(document, model, victory.compareOpen));
+          content.append(postAction ? queryPair(document, model) : queryDisclosure(document, model, victory.compareOpen));
           if (model.counts) {
             const counts = document.createElement('p');
             counts.textContent = model.counts;
             content.append(counts);
+          }
+        }
+        if (postAction) {
+          const answer = victory.review;
+          const list = document.createElement('ul');
+          list.className = 'sql-review-steps';
+          for (const step of answer.steps) {
+            const item = document.createElement('li');
+            item.textContent = step;
+            list.append(item);
+          }
+          if (answer.steps.length) content.append(list);
+          if (answer.summary) {
+            const summary = document.createElement('p');
+            summary.textContent = answer.summary;
+            content.append(summary);
           }
         }
         slot.append(node);

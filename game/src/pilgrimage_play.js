@@ -95,6 +95,7 @@ const PilgrimagePlay = (() => {
     let draft=lesson.draft || '';
     const reference=lesson.reference || {};
     return Workbench.create('pilgrimage:'+id,{
+      instructions:()=>lesson.narration?.join('\n') || lesson.prompt,
       label:'Lesson SQL workbench',draft:()=>draft,edit(value){draft=value;},
       columns:Object.fromEntries(Object.entries(reference).map(([name,t])=>[name,t.columns])),
       preview(name){

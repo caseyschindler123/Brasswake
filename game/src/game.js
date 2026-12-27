@@ -1844,8 +1844,8 @@
   const FAST = () => !!window.__bwFast;
 
   /* ---------- the query panel: one text box, the game's own keyboard, and the phone's keyboard as a fallback ---------- */
-  const KWC = { 1: ['SELECT', 'FROM', 'ORDER BY', 'DESC', 'LIMIT', 'DISTINCT', 'AS'], 2: ['SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'IN', 'BETWEEN', 'LIKE', 'IS NULL', 'NOT', 'ORDER BY', 'DESC', 'LIMIT'] };
-  const KB = { sys: false, shift: false, sym: false, tbl: null, kw: null, tables: [], run: 'Run' };
+
+  const KB = { sys: false, tables: [], run: 'Run' };
   const tablesIn = sql => World.ORDER.concat(PracticeBank.tableNames).filter(t => new RegExp('\\b' + t + '\\b', 'i').test(sql));
   const nativePracticeGrade = Engine.grade;
   function practiceRead(script, sql, transform) {
@@ -1899,7 +1899,7 @@
     output.textContent = '';
   }
   function kbHTML(task, circle, runLabel, practiceAdapter) {
-    KB.task = task;KB.practiceAnswer=false; KB.tables = task.tables || tablesIn(task.sql + ' ' + (task.check || '')); KB.kw = task.kw || KWC[circle] || null; KB.tbl = KB.tables[0] || null; KB.expanded = KB.shift = KB.sym = false; KB.run = runLabel; KB.list = null;
+    KB.task = task;KB.practiceAnswer=false; KB.tables = task.tables || tablesIn(task.sql + ' ' + (task.check || '')); KB.run = runLabel; KB.list = null;
     KB.list = task.sandbox ? null : 'cmd';
     return '<div class="qp battle-query-editor legacy-sql-workbench">' +
       practiceSqlControls(task, practiceAdapter) + '</div>';
@@ -1933,7 +1933,7 @@
     const dummy=session.kind==='firstpractice';
     const practice=SqlAssist.isPractice(session);
     const teachComma=(session.teachingRow!=null||!actor.seen?.['sql.comma'])&&SqlAssist.multipleColumns(task.sql);
-    const mode=practice?'practice':session.optionalSupport||session.boostedBasic||decision?.reason==='voluntary'?'voluntary':session!==F?'work':
+    const mode=practice?'practice':session.ordinaryBasic?'basic':session.optionalSupport||session.boostedBasic||decision?.reason==='voluntary'?'voluntary':session!==F?'work':
       session.definition?.target!=='self'?'combat':session.definition.effect==='riposte'?'counter':'support';
     const options={free:!!practice,mode};
     const liveCombat=session===F&&session.live;
@@ -2025,19 +2025,29 @@
         offer=active&&!session.busy?SqlAssist.preview(state,task.sql,offerOptions()):null;
         const guided=active&&state.active==='assisted', last=session.sqlReview;
         const effectiveTier=Math.max(state.tier,LiveCombat.assistTier(session.assistTier));
-        const rates=SqlAssist.consequence(effectiveTier||offer?.tier,options);
-        const cost=practice?'Free':mode==='voluntary'?'No boost':mode==='support'?'No SQL mastery':[
-          '−'+(100-rates.xp)+'% XP',rates.damage<100?'−'+(100-rates.damage)+'% damage':''
+        const describe=tier=>{
+          const rates=SqlAssist.consequence(tier,options);
+          if(practice)return 'Free';
+          if(mode==='voluntary')return 'No boost';
+          if(mode==='support')return 'No mastery';
+          return [
+            '−'+(100-rates.xp)+'% XP',
+            rates.damage<100?'−'+(100-rates.damage)+'% damage':'',
+            mode==='basic'&&tier===3?'1 attack':''
+          ].filter(Boolean).join(' · ');
+        };
+        const nextCost=offer && [describe(Math.max(effectiveTier,offer.tier)),
+          !practice && (mode==='support'?'No boost':mode==='voluntary'||mode==='counter'?'No mastery':'No mastery or boost')
         ].filter(Boolean).join(' · ');
         return {
-          status:active&&effectiveTier?'Assist '+effectiveTier+(effectiveTier>state.tier?' already used':'')+' · '+cost+
-            (effectiveTier===1&&offer?.tier===2&&!practice&&mode!=='voluntary'&&mode!=='support'?
-              ' · Next −'+(100-offer.xp)+'% XP'+(offer.damage<100?' −'+(100-offer.damage)+'% damage':''):''):dummy&&session.round===0?'Tap Assist for a free example.':offer&&!practice?'If assisted · '+cost:'',
-          full:offer?.full, cost:offer?.cost,
+          tier:effectiveTier,
+          status:active&&effectiveTier?'Assist '+effectiveTier+' · '+describe(effectiveTier):
+            dummy&&session.round===0?'Tap Assist for a free example.':'',
+          full:offer?.full, cost:nextCost,
           assistLabel:offer?(confirm?(offer.full?'Reveal answer':'Use Assist'):'Assist'+['',' I',' II',' III'][offer.tier]):'',
           restoreLabel:active&&state.tier?(guided?'Restore my SQL':'Guided copy'):'',
           explainLabel:active&&last?.task===task?(explanation?'Hide explanation':'Explain SQL'):'',
-          assistDetail:confirm&&offer?(offer.tier===1?'Open a guided copy. Your SQL is saved. ':offer.full?'Reveal the full solution. ':'Fill another part. ')+offer.cost:detail,
+          assistDetail:confirm&&offer?nextCost:detail,
           clue:guided?state.clue:'',explanation:active&&last?.task===task?explanation:'',
           gaps:[]
         };
@@ -2209,7 +2219,10 @@
         draft: () => spar ? task.demoDraft : task.sandbox ? con.sql : question?.draft ?? '',
         edit(value) {
           if (spar || !live()) return;
-          if (task.sandbox) con.sql = value;
+          if (task.sandbox) {
+            if (value!==con.sql) showSandboxResults(slot.closest('#view'),false);
+            con.sql = value;
+          }
           else {
             if (lesson) clearEditedSqlFeedback(question,value,slot.querySelector('#q-out'));
             question.draft = value;
@@ -2226,7 +2239,7 @@
             vvFit();
           }
         },
-        applyEdit(editor, value, kind) { if (live()) editCombatQuery(editor, value, kind); },
+        canEdit: live,
         highlight: (value, names) => SqlEd.hl(value, names),
         instructions: () => activity ? task.ask : lesson ? lessonInstructions(question) : '',
         ability: () => activity || (question?.teachingRow ? 'Water · Free practice' :
@@ -2237,26 +2250,16 @@
       const input = slot.querySelector('textarea');
       input.id = 'sql';
       slot.querySelector('.combat-query-highlight').id = 'sqlhl';
-      // The native workbench keeps the highlight aligned after its own input handlers.
-      const syncCaret = () => hlSync(input);
-      for (const event of ['select', 'scroll', 'focus', 'blur', 'input']) input.addEventListener(event, syncCaret);
       const controls = slot.querySelector('.combat-query-controls');
       const keyboard = controls.closest('.sql-workbench');
       (lesson || slot).id = 'kb';
       const newLine = keyboard.querySelector('[aria-label="New line"]');
       if (newLine) newLine.dataset.fn = 'ret';
-      const gameKeys = controls.querySelector('.combat-query-symbols button[aria-expanded]');
-      if (gameKeys) gameKeys.dataset.fn = 'keys';
       keyboard.addEventListener('click', event => {
         const key = event.target.closest('.combat-query-key');
         if (!key) return;
         event.stopPropagation();
-        const pointed = event.detail > 0 || MenuInput.isTouchReplay(event);
-        const edits = key.closest('.combat-query-keys, .combat-query-symbols') &&
-          !key.hasAttribute('aria-pressed') && !key.hasAttribute('aria-expanded') ||
-          ['Space', 'Format'].includes(key.textContent) || ['New line', 'Delete last character'].includes(key.getAttribute('aria-label'));
-        if (pointed && edits && live() && input.inputMode === 'none') input.focus({ preventScroll: true });
-        syncCaret();
+        if (S?.klog) kbLog(key);
       });
       if (spar || cargo) {
         input.readOnly = true;
@@ -2451,185 +2454,17 @@
   }
   const kbFocus = () => { const ta = $('#sql'); if (ta && !KB.sys) { try { ta.focus({ preventScroll: true }); } catch (e) { } } };
   let HLT = null; const hlTables = () => HLT || (HLT = new Set(World.ORDER.concat(PracticeBank.tableNames, ['my_skills', 'bestiary', 'my_bag', 'my_materials', 'recipes']).map(t => t.toLowerCase())));
-  function hlSync(ta = $('#sql')) {
-    const pre = ta?.closest('.legacy-sql-workbench')?.querySelector('.combat-query-highlight') ?? $('#sqlhl');
-    if (!ta || !pre) return;
-    const focused = document.activeElement === ta;
-    pre.innerHTML = SqlEd.hl(ta.value, hlTables(), focused || !KB.sys ? ta.selectionEnd : null) + '\n';
-    pre.scrollTop = ta.scrollTop;
-    pre.scrollLeft = ta.scrollLeft;
-    pre.classList.toggle('ph', !ta.value);
-  }
-  function kbGrow() { const ta = $('#sql'); if (!ta) return; saveLessonDraft(ta); saveHookedDraft(ta); if (ta.closest('.battle-query-editor')) { hlSync(); return; } const style=getComputedStyle(ta),min = parseFloat(style.minHeight) || 52, lh = 16 * 1.3, max = parseFloat(style.getPropertyValue('--query-max-height'))||Math.round(lh * 6 + 16); ta.style.height = 'auto'; const h = Math.min(max, Math.max(min, ta.scrollHeight + 2)); ta.style.height = h + 'px'; if (ta.selectionStart >= ta.value.length) ta.scrollTop = ta.scrollHeight; hlSync(); if (h !== ta._h) { ta._h = h; fitAll(); } }
-  document.addEventListener('selectionchange', () => { if (document.activeElement && document.activeElement.id === 'sql') hlSync(); });
-  document.addEventListener('scroll', e => { if (e.target && e.target.id === 'sql') { const pre = $('#sqlhl'); if (pre) pre.scrollTop = e.target.scrollTop; } }, true);
-  function queryInsertion(text, word, before, prev, start) {
-    if (word) {
-      if (prev && /[A-Za-z0-9_,)'*]/.test(prev)) text = ' ' + text;
-      if (!/\($/.test(text)) text += ' ';
-    } else if (text === ',') {
-      if (prev === ' ' && /\S $/.test(before)) start--;
-      text = ', ';
-    } else if (text === '*') {
-      text = (prev && /[A-Za-z0-9_,]/.test(prev) ? ' ' : '') + '* ';
-    }
-    return { start, text };
-  }
-
-  function insert(text, word) {
-    const ta = $('#sql') || $('#view #sql'); if (!ta) return; let s = ta.selectionStart; const e = ta.selectionEnd, before = ta.value.slice(0, s), prev = before.slice(-1); let t = text;
-    ({ start: s, text: t } = queryInsertion(t, word, before, prev, s));
-    ta.setRangeText(t, s, e, 'end');
-  }
-
-  function insertIntoQuery(editor, text, word) {
-    const before = editor.value.slice(0, editor.selectionStart);
-    const insertion = queryInsertion(text, word, before, before.slice(-1), editor.selectionStart);
-    editor.setRangeText(insertion.text, insertion.start, editor.selectionEnd, 'end');
-  }
-  // the word just before the caret becomes capitals if it is SQL; functions only when a bracket follows. Text in quotes is left alone.
-  function upWord(ta, bracket) {
-    const start = ta.selectionStart;
-    const before = ta.value.slice(0, start);
-    if ((before.match(/'/g) || []).length % 2) return;
-    const match = /([A-Za-z_]+)$/.exec(before);
-    if (!match) return;
-    const word = match[1], lower = word.toLowerCase();
-    if ((SqlEd.UPWORD.has(lower) || (bracket && SqlEd.FN.has(lower))) && word !== word.toUpperCase())
-      ta.setRangeText(word.toUpperCase(), start - word.length, start, 'end');
-  }
-
-  function insertListedQuery(ta, value, symbol) {
-    const before = ta.value.slice(0, ta.selectionStart);
-    const line = before.split('\n').pop();
-    if (ta.selectionStart !== ta.selectionEnd) {
-      insertIntoQuery(ta, value, !symbol);
-      return;
-    }
-    if (symbol) {
-      if (/^[,()]$/.test(value)) upWord(ta, value === '(');
-      insertIntoQuery(ta, value, false);
-      return;
-    }
-    upWord(ta);
-    if (SqlEd.STARTS_LINE.has(value) && line.trim()) {
-      const spaces = (/ +$/.exec(ta.value.slice(0, ta.selectionStart)) || [''])[0].length;
-      if (spaces) ta.setRangeText('', ta.selectionStart - spaces, ta.selectionStart, 'end');
-      const indent = /^\s*/.exec(line)[0].replace(/  $/, '');
-      ta.setRangeText('\n' + indent, ta.selectionStart, ta.selectionEnd, 'end');
-    }
-    insertIntoQuery(ta, value, true);
-  }
-  function listIns(ta, v, cl) { insertListedQuery(ta, v, cl.contains('sy')); if (cl.contains('tb')) KB.tbl = v; }
   const fitAll = () => fitPanel();
-  function kbPress(b) {
-    const ta = $('#sql'), d = b.dataset; if (!ta) return;
-    if (d.fn === 'run') return runNativeSql();
-    if (d.fn === 'lcmd' || d.fn === 'lfld') return kbView(d.fn.slice(1));
-    if (d.fn === 'ldone') { KB.list=null;kbDraw();fitAll();if(KB.sys)ta.focus({preventScroll:true});else kbFocus();return; }
-    if (d.fn === 'fmt') { if (ta.value.trim()) { ta.value = SqlEd.format(ta.value); ta.setSelectionRange(ta.value.length, ta.value.length); } return kbGrow(); }
-    if (d.fn === 'ret') { const b0 = ta.value.slice(0, ta.selectionStart); upWord(ta); const cur = ta.value.slice(0, ta.selectionStart).split('\n').pop(), ind = (/^\s*/.exec(cur) || [''])[0], one = /^\s*(WHERE|HAVING|ON|JOIN|LEFT JOIN)\b/i.test(cur) ? '  ' : ''; ta.setRangeText('\n' + ind + one, ta.selectionStart, ta.selectionEnd, 'end'); return kbGrow(); }
-    if (d.ins != null) { listIns(ta, d.ins, b.classList); return kbGrow(); }
-    if (d.fn === 'shift') { KB.shift = !KB.shift; return kbDraw(); }
-    if (d.fn === 'keys' || d.fn === 'sym') {
-      const focused = b === document.activeElement;
-      if (d.fn === 'keys') {
-        KB.expanded = !KB.expanded;
-        KB.sym = KB.shift = false;
-      } else {
-        KB.expanded = true;
-        KB.sym = !KB.sym;
-      }
-      kbDraw();
-      if (focused) $(`#kb [data-fn=${d.fn}]`)?.focus({preventScroll:true});
-      fitAll();
-      return;
-    }
-    if (d.fn === 'lsym') { KB.lsym = !KB.lsym; return kbDraw(); }
-    if (d.fn === 'del') { const s = ta.selectionStart, e = ta.selectionEnd; if (s !== e) ta.setRangeText('', s, e, 'end'); else if (s > 0) ta.setRangeText('', s - 1, s, 'end'); return kbGrow(); }
-    if (d.tb != null) { if (d.tb === '+') KB.tables = World.ORDER.slice(); else { if (!new RegExp('\\b' + d.tb + '\\s*$', 'i').test(ta.value.slice(0, ta.selectionStart))) insert(d.tb, true); KB.tbl = d.tb; } kbDraw(); return kbGrow(); }
-    if (d.k == null) return; // Action buttons such as Sandbox Run have their own click handler.
-    const word = b.classList.contains('kw') || b.classList.contains('cl'); if (/^[ ,()]$/.test(d.k)) upWord(ta, d.k === '('); insert(d.k, word); if (KB.shift && !word) { KB.shift = false; kbDraw(); } kbGrow();
-  }
   // a touch that redraws the screen is followed by a click on whatever now sits under the finger: ignore that click
-  let kbRep = 0, tapT = 0; const ghost = e => e.detail!==0 && !FAST() && tapT > 0 && performance.now() - tapT < 450 && e.target.tagName !== 'CANVAS' && !e.target.closest('#kb');
+  let tapT = 0; const ghost = e => e.detail!==0 && !FAST() && tapT > 0 && performance.now() - tapT < 450 && e.target.tagName !== 'CANVAS' && !e.target.closest('#kb');
   document.addEventListener('pointerdown', e => {if(e.target?.tagName==='CANVAS')tapT=performance.now();else if(!e.target.closest?.('#kb'))tapT=0;}, true);
-  /* Which key a touch means. On the letters, a touch goes to the nearest key, gaps included, the way the phone's own keyboard behaves. The command, table and column
-     buttons above need a touch well inside them, and right after a letter only their upper part counts, so a thumb landing a little high on the top letter row types a letter, not a command. */
-  let kbLetterT = 0; const KLOG = [];
-  function kbPick(kb, x, y, tgt) {
-    const chip = tgt && tgt.closest('.chips .k'), now = performance.now(); if (!x && !y && tgt && tgt.closest('.k')) return [tgt.closest('.k'), 'on key'];   // an event with no position (keyboard access, tests): take its target
-    if (chip) { const r = chip.getBoundingClientRect(), recent = now - kbLetterT < 350; if (x < r.left + 2 || x > r.right - 2) return [null, 'chip edge']; if (y > r.bottom - (recent ? r.height * .45 : 3)) return [null, recent ? 'chip low after letter' : 'chip edge']; return [chip, 'chip']; }
-    if (tgt && tgt.closest('.chips')) return [null, 'chip gap'];
-    const barb = tgt && tgt.closest('.kbar .k, .row.last .k, .battle-query-run .k, .battle-query-symbols .k'); if (barb) return [barb, 'on key'];
-    if (tgt?.closest('.battle-query-controls')&&!tgt.closest('.battle-query-keys')) return [null, 'outside keyboard'];
-    const own = tgt && tgt.closest('.row .k'); if (own) return [own, 'on key'];
-    if (tgt?.closest('.is-keyboard-collapsed')) return [null, 'shortcut gap'];
-    const rows = [...(kb.querySelector('.battle-query-keys') || kb).querySelectorAll(':scope > .row')]; if (!rows.length) return [null, 'no rows']; if (y < rows[0].getBoundingClientRect().top - 12) return [null, 'above letters'];
-    let best = null, bd = 1e9; for (const row of rows) for (const k of row.querySelectorAll('.k')) { const r = k.getBoundingClientRect(), dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0, dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0, d = dx * dx + dy * dy * 1.4; if (d < bd) { bd = d; best = k; } }
-    return [best, bd ? 'nearest' : 'on key'];
-  }
-  function kbLog(k, why, dt) { const lab = k ? (k.dataset.fn || k.dataset.tb || k.dataset.k || '?') : '—'; KLOG.push(`${lab === ' ' ? '␣' : lab}${why === 'on key' || why === 'chip' ? '' : ' (' + why + ')'} +${Math.round(dt)}ms`); if (KLOG.length > 10) KLOG.shift(); const el = $('#klog'); if (el) el.textContent = KLOG.slice().reverse().join('  ·  '); }
-  let LT = null;
-  document.addEventListener('pointerdown', e => { const it = e.target.closest && e.target.closest('#klist .li'); if (it) { LT = { it, x: e.clientX, y: e.clientY }; e.preventDefault(); } }, true);
-  document.addEventListener('pointermove', e => { if (LT && Math.hypot(e.clientX - LT.x, e.clientY - LT.y) > 9) LT = null; }, true);
-  document.addEventListener('pointerup', e => { if (!LT) return; const it = LT.it; LT = null; it.classList.add('dn'); setTimeout(() => it.classList.remove('dn'), 120); kbPress(it); }, true);
-  document.addEventListener('pointercancel', () => { LT = null; }, true);
-  document.addEventListener('pointerdown', e => {
-    // Keep the caret in the current editor when toggling its own controls.
-    // Touch SQL uses the game keys, so keyboard mode cannot identify focus.
-    const editor=document.activeElement;
-    if(e.pointerType!=='touch'||editor?.id!=='sql'||editor.readOnly||editor.disabled)return;
-    const surface=editor.closest('.battle-workspace');
-    if(surface && surface.contains(e.target) && !surface.closest('[hidden], [inert]') &&
-        e.target.closest?.('.query-instructions > summary, .battle-query-reference :is(button,summary), .practice-sql button')) e.preventDefault();
-  }, true);
-  function nativeQueryRun(target) {
-    return target.closest?.('.battle-query-editor #kb button[data-fn=run]');
-  }
-
-  function activateNativeQueryKey(event) {
-    if (event.target.closest?.('.legacy-sql-workbench')) return;
-    const run = nativeQueryRun(event.target);
-    if (run) {
-      if (!run.disabled) kbPress(run);
-      return;
-    }
-    const key = event.detail === 0 &&
-      event.target.closest?.('.battle-query-editor #kb button:is([data-fn],[data-k],[data-ins])');
-    if (key && !key.disabled) kbPress(key);
-  }
-
-  function handleNativeKeyboardPointer(event) {
-    if (registeredMenus?.current() && !registeredLegacy) return;
-    applyNativeQueryPointer(event);
-  }
-
-  function applyNativeQueryPointer(event) {
-    const target = event.target;
-    const kb = target.closest?.('#kb');
-    if (!kb || kb.matches('.sql-lesson-surface') || kb.closest('.legacy-sql-workbench') || target.closest('.query-reference, .battle-table-browser summary, .battle-table-rows, .battle-query-reference [data-a], .practice-sql')) return;
-    event.preventDefault();
-    if (nativeQueryRun(target) || target.closest('#klist')) return;
-    const now = performance.now();
-    const [key, reason] = kbPick(kb, event.clientX, event.clientY, target);
-    if (S?.klog) kbLog(key, reason, now - (tapT || now));
-    if (!key || key.disabled) return;
-    tapT = now;
-    if (key.closest('.row') && !key.dataset.fn) kbLetterT = now;
-    key.classList.add('dn');
-    setTimeout(() => key.classList.remove('dn'), 110);
-    kbPress(key);
-    if (key.dataset.fn === 'del') {
-      clearTimeout(kbRep);
-      const repeat = () => {
-        const control = kb.querySelector('[data-fn=del]');
-        if (!kb.isConnected || !control || control.disabled) return;
-        kbPress(control);
-        kbRep = setTimeout(repeat, 70);
-      };
-      kbRep = setTimeout(repeat, 380);
-    }
+  const KLOG = [];
+  function kbLog(key) {
+    const label = key.getAttribute('aria-label') || key.textContent;
+    KLOG.unshift(label);
+    KLOG.length = Math.min(10, KLOG.length);
+    const log = $('#klog');
+    if (log) log.textContent = KLOG.join('  ·  ');
   }
 
   function runNativeSql() {
@@ -2653,11 +2488,8 @@
 
   for (const id of ['enc', 'fight', 'odq']) {
     const surface = document.getElementById(id);
-    surface.addEventListener('pointerdown', handleNativeKeyboardPointer);
-    surface.addEventListener('click', activateNativeQueryKey);
     surface.addEventListener('keydown', handleNativeSqlKey);
   }
-  for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => clearTimeout(kbRep));
   // Safari's visible rectangle can change independently of the layout viewport.
   // Leave intentional pinch zoom under browser control.
   const phoneShell = matchMedia('(pointer: coarse)');
@@ -2728,7 +2560,7 @@
         for (const edge of ['left','top','width','height']) root.removeProperty('--screen-' + edge);
       }
     }
-    const editingSql = KB.sys && document.activeElement?.id === 'sql';
+    const editingSql = document.activeElement?.matches('.combat-query-text') && nativeEditorFocused();
     const keyboardVisible = vv && Math.abs(vv.scale-1)<.01 && window.innerHeight - vv.height > 1;
     app.classList.toggle('native-keyboard', !!(editingSql && keyboardVisible));
     // Only lift a dock by the portion still covered after the shell has resized.
@@ -2751,10 +2583,10 @@
     fitMenuEditor(editingMenuField ? field : null, vv);
     fitTitleEditor(vv);
     fitPanel();
-    const editorHost = field?.id==='sql' && !field.readOnly && !field.disabled && field.closest('.battle-query-editor');
+    const editorHost = field?.matches('.combat-query-text') && !field.readOnly && !field.disabled && field.closest('.sql-workbench');
     if (editorHost && (phoneShell.matches || (editingSql && keyboardVisible))) {
       // Resizing the workspace can clip the existing selection without scrolling the textarea.
-      const highlight = editorHost.querySelector('#sqlhl'), caret = highlight?.querySelector('.caret');
+      const highlight = editorHost.querySelector('.combat-query-highlight'), caret = highlight?.querySelector('.caret');
       if (caret) {
         const box = field.getBoundingClientRect(), cursor = caret.getBoundingClientRect();
         const top = box.top + field.clientTop, bottom = top + field.clientHeight;
@@ -2793,7 +2625,7 @@
     if (!document.hidden) settlePhoneViewport();
   });
   document.addEventListener('focusin', vvFit); document.addEventListener('focusout', settlePhoneViewport);
-  document.addEventListener('input', e => { if (e.target && e.target.id === 'sql') { if (e.data && /^[ ,()\n]$/.test(e.data)) { const ta = e.target, s = ta.selectionStart; ta.setSelectionRange(s - 1, s - 1); upWord(ta, e.data === '('); const t = ta.selectionStart + 1; ta.setSelectionRange(t, t); } kbGrow(); } });
+
 
   /* ---------- rewards ---------- */
 
@@ -3091,7 +2923,7 @@
     }
     return question.workspace ||= MenuActivityGames.sqlPracticeWorkspace('curriculum:' + key, {
       instructions:()=>curriculumSqlInstructions(question), ability:()=>task.title || concept(task.conceptId)?.title,
-      submitAction:'curriculum.run', applyEdit:editCombatQuery,
+      submitAction:'curriculum.run',
       highlight:(text, tableNames)=>SqlEd.hl(text, tableNames),
       columns:task.columns, commands:task.kw ?? HKW,
       draft:()=>question.draft, edit:value=>{question.draft=value;},
@@ -4239,7 +4071,7 @@
       kbDraw();
       cue.textContent=step?.label||'There! Now tap Run.';
       input.value=deckQuerySteps.slice(0,index+1).map(item=>item.text).join('');
-      hlSync();
+      input.dispatchEvent(new Event('input', { bubbles: true }));
       if(step)setTimeout(()=>show(index+1),FAST()?120:850);
     }
     show(reduced?deckQuerySteps.length:0);
@@ -4740,7 +4572,7 @@
     if (review && review.task===fight.task && !fight.instant && fight.origin!=='automatic') {
       previousAnswer={owner:S,world:A.world,enemy:fight.ent,review,grade:fight.res?.grade,
         comparison:fight.comparison,power:fight.queryPower,compareOpen:true,
-        attackTier:fight.definition?.target==='self'?0:fight.attackAssistTier,
+        ordinaryBasic:fight.ordinaryBasic,attackTier:fight.definition?.target==='self'?0:fight.attackAssistTier,
         xpShare:fight.killXpShare ?? (fight.attackAssistTier && fight.definition?.target!=='self'
           ? LiveCombat.assistXpShare(fight.attackAssistTier) : undefined)};
     } else if (!defeated || !previousAnswer || previousAnswer.enemy!==fight.ent) return;
@@ -5937,14 +5769,15 @@
       if(rankedBout||PracticeBoot.active)return 0;
       if(view.id==='hide'){
         const base=Sneaking.chance(rv('hiding'),diffOf(here()),1,heavyArmor(),bonus('quieting'));
-        return base>0&&base<95?percent:0;
+        return SqlMastery.chance(base,percent,95)>base?percent:0;
       }
       if(view.id==='steal'){
         const page=bestPage('shadow');
         const skill=10+(page.rare?15:0)-12*Math.max(0,e.r-page.c)+(e.kind==='rival'?0:bonus('deft'));
         const diff=e.kind==='mon'?Dungeons.combatProfile(e).diff:diffOf(e.r,e.kind==='rival');
         const cargo=e.kind==='adventurer'&&!e.adventurer.purse?15:0;
-        return odds(rv('stealing')+skill-cargo,diff,'correct').p<95?percent:0;
+        const base=odds(rv('stealing')+skill-cargo,diff,'correct').p;
+        return SqlMastery.chance(base,percent,95)>base?percent:0;
       }
       return percent;
     },
@@ -6021,6 +5854,11 @@
     credit:creditCombatHit,
     defensivePractice:(e,skill,quality)=>{const gains=[];practiceDefense(e,skill,quality,gains);if(gains.length)save();},
     engage:e=>Scene.combatEngage(e),reveal:()=>{Sneaking.reveal(CONCEAL);AMBUSH=null;},push:(e,n)=>Scene.combatPush(e,n),
+    recoveryPreview:()=>{
+      const preview={...S};
+      Progression.recover(preview,safeRecovery(),activeCombatEffect('dragons-eye'));
+      return preview;
+    },
     recover:()=>Progression.recover(S,safeRecovery(),activeCombatEffect('dragons-eye')),bandage:()=>Progression.bandage(S),heal,
     recovered:()=>curriculumPractical(S,'meditate'),
     healed:(effect,amount)=>{if(effect==='bandage'&&amount>0)curriculumPractical(S,'bandage');},
@@ -6045,7 +5883,7 @@
         : piercing?1:e.watchKit?watchProtection(e,spell)*(spell?1:intent.physicalArmor):spell?(es.profile.magic?.85:1):armor;
       const depthPower=!opponentCombat&&SliceTrials.deepNovice(e,f.opponent,skill,bonus('def'))?.32:1;
       const masteryPower=1+(d.id?.startsWith('basic.')?(f.damageBonusPct||0):0)/100;
-      const strikePower=masteryPower*LiveCombat.assistDamage(f.attackAssistTier);
+      const strikePower=masteryPower*LiveCombat.assistDamage(f.attackAssistTier,!!f.ordinaryBasic);
       const timingPower=(1+(f.countercast||0)+(f.aimedShot?.1:0))*(es.relicCounter || 1);
       const strike=EquipmentRules.attack({weapon:itemById(S.eq.weapon),skillId:d.discipline,skill,damageBonus:bonus('xp'),accuracy:acc,range:W.dmg,swings:W.swings,
         accuracyLimits:opponentCombat?[0,100]:undefined,pageCircle:1,targetCircle:1,queryPower:q,attributeFactor:spell?Progression.spellFactor(S):Progression.physicalFactor(S),physicalFactor:timingPower*depthPower*defense*(es.exposed>0?1.2:1)*(d.power||1)*(opposed?.power??1)*(d.effect==='backstab'?1+(Backstab.factor(rv('stealth'))-1)*(f.shown?0:q):1),target:EquipmentRules.creatureProfile(e.name)});
@@ -6135,7 +5973,7 @@
     if(incompleteSql(sql))return;
     const res=Engine.grade(F.task,sql);rememberSqlResult(F,sql,res);if(!F.ent?.rankedOpponent)S.stats.q++;F.compareOpen=false;F.comparison=res.ok?null:QueryFeedback.prepare(F.task,sql,res,Engine,!!F.fixed);
     if(!F.ent?.rankedOpponent&&!F.guidedGull)recordAttempt(F,F.task,res,sql,{
-      assisted:!!F.hint||!!F.shown||!!F.syntaxError||!!F.readinessHelp,profession:'combat',
+      assisted:!!F.assistTier||!!F.hint||!!F.shown||!!F.syntaxError||!!F.readinessHelp,profession:'combat',
       masteryCircle:F.kc,masteryReceipt:F.decision?.receipt,
       masteryExcluded:guidedCombat(F.ent)||!!F.boss||!!F.opponent?.trial||!!F.ent?.deepBoss||F.ent?.kind==='guard'
     });
@@ -6143,7 +5981,7 @@
     const result=res.err?{ok:false,grade:'wrong',quality:0,share:0,used:[],msg:res.err}:res;
     F.activityWorkspace?.settleMotion(sqlVerdict(result));
     if(!F.ent?.rankedOpponent){
-      if(!F.guidedGull&&typeof SqlMastery==='undefined')recordLearning(F.task,{ok:result.ok,assisted:!!F.hint||!!F.shown||!!F.syntaxError||!!F.readinessHelp,first:true,sql});
+      if(!F.guidedGull&&typeof SqlMastery==='undefined')recordLearning(F.task,{ok:result.ok,assisted:!!F.assistTier||!!F.hint||!!F.shown||!!F.syntaxError||!!F.readinessHelp,first:true,sql});
       if(result.ok){S.stats.ok++;S.streak++;if(!LiveCombat.assistTier(F.assistTier)&&!F.shown&&!F.guidedGull)trainSql(result.used||[],F.kc,sql);}else S.streak=0;
     }
     F.queryPower=LiveCombat.assistTier(F.assistTier)?QueryFeedback.power(result):F.definition.target==='self'?(F.shown?0:QueryFeedback.power(result,{hint:F.hint})*(F.hint===1?.6:1)):QueryFeedback.power(result,{shown:F.shown,hint:F.hint});
@@ -6460,7 +6298,7 @@
   }
   window.addEventListener('orientationchange',fitPanel);
   new ResizeObserver(fitPanel).observe($('#tracked-task'));
-  window.addEventListener('resize',()=>{kbGrow();vvFit();if(tab==='ledger'&&lsub==='mastery'&&masteryPage.chart)requestAnimationFrame(renderMasteryTrace);});
+  window.addEventListener('resize',()=>{vvFit();if(tab==='ledger'&&lsub==='mastery'&&masteryPage.chart)requestAnimationFrame(renderMasteryTrace);});
   function syncStartupInput() {
     $('#app').inert=startupPending;
     fitPanel();
@@ -6627,7 +6465,7 @@
     ];
   }
 
-  function stashFightDraft() {const input=$('#fight #sql');if(F?.task&&input){F.drafts=F.drafts||{};F.drafts[F.task.sql]=input.value;F.editorState={start:input.selectionStart,end:input.selectionEnd,scroll:input.scrollTop,view:KB.list,expanded:KB.expanded,symbols:KB.sym,system:KB.sys,schema:input.closest('.battle-query-editor')?KB.schema:null};}}
+  function stashFightDraft() {const input=$('#fight #sql');if(F?.task&&input){F.drafts=F.drafts||{};F.drafts[F.task.sql]=input.value;F.editorState={start:input.selectionStart,end:input.selectionEnd,scroll:input.scrollTop,view:KB.list,system:KB.sys,schema:input.closest('.battle-query-editor')?KB.schema:null};}}
   function activityFightResult(note, gains) {
     return [note, ...gainEntries(gains).map(gain =>
       rpgName(gain.id) + ' ' + (gain.capped ? capText(gain) : gainValue(gain)))].filter(Boolean).join('\n');
@@ -6707,7 +6545,6 @@
       };
     });
     const assistAvailable=combatAssistAvailable(fight);
-    const confirmAssist=assistAvailable && fight.assistState?.tier===2;
     const helpTip = !fight.noHint && task?.tip && !fight.readinessHelp;
     const helpActions = [];
     if (!assistAvailable && !fight.noHint && !fight.shown && fight.act === 'fight' && fight.hint < 2)
@@ -6730,16 +6567,10 @@
       selection: fight.bag ? fight.quote.n+' × '+fight.quote.label :
         fight.act === 'steal' && fight.prize === 'prize' ? 'Selected prize' : undefined,
       assistAvailable,
-      shownAnswer: fight.noHint || fight.act !== 'fight' || fight.shown || (assistAvailable && !confirmAssist) ||
+      shownAnswer: fight.noHint || fight.act !== 'fight' || fight.shown || assistAvailable ||
         !!(fight.ent?.rankedOpponent || fight.opponent?.trial),
       answerRevealed: !!fight.shown,
-      answerConsequence: confirmAssist
-        ? (fight.optionalSupport ? 'Normal effect. No Boost for this attempt.' : (fight.boostedBasic || fight.decision?.reason==='voluntary') ? 'Base damage and XP. No Boost for this attempt.' :
-          fight.definition?.target==='self' ? (fight.definition.effect==='riposte' ?
-            'Assist III · 55% kill XP on counter hits.' : 'Assist III · Normal support effect.') :
-          'Assist III · 85% damage and 55% XP on eligible hits.') +
-          ' No SQL mastery. Normal skill and attribute practice rules apply. You can still restore your draft.'
-        : (fight.utility ? 'This demonstration gives no useful support effect.' : 'This attack will have only 5% power.') +
+      answerConsequence: (fight.utility ? 'This demonstration gives no useful support effect.' : 'This attack will have only 5% power.') +
         ' It grants no skill or attribute practice. The penalty lasts for this exchange, including if you change actions.',
       result: fight.activityResult || (fight.res ? (GRADE_N[fight.res.grade] ?? 'Action resolved') : ''),
       feedbackId: fight.res && !fight.kick ? subject : undefined, finishLabel: fight.kick ? 'Wake up' : fight.over ? 'Continue' : fight.live ? 'Continue moving' : 'Choose next action'
@@ -6758,23 +6589,6 @@
     ].filter(([, words]) => words.length);
   }
 
-  function editCombatQuery(editor, value, kind) {
-    const start = editor.selectionStart, end = editor.selectionEnd;
-    if (kind === 'delete') {
-      editor.setRangeText('', start === end ? Math.max(0, start - 1) : start, end, 'end');
-    } else if (kind === 'return') {
-      upWord(editor);
-      const line = editor.value.slice(0, editor.selectionStart).split('\n').pop();
-      const indent = /^\s*/.exec(line)[0] + (/^\s*(WHERE|HAVING|ON|JOIN|LEFT JOIN)\b/i.test(line) ? '  ' : '');
-      editor.setRangeText('\n' + indent, editor.selectionStart, editor.selectionEnd, 'end');
-    } else if (kind === 'clause') {
-      insertListedQuery(editor, value, false);
-    } else {
-      if (/^[ ,()]$/.test(value)) upWord(editor, value === '(');
-      insertIntoQuery(editor, value, kind === 'word');
-    }
-  }
-
   function registeredFightWorkspace(id) {
     const fight = F;
     if (fight && id === 'battle:'+jMenuId(fight)) {
@@ -6788,8 +6602,6 @@
     const workspace = MenuActivityCombat.queryWorkspace(id, {
       motionLive: () => F === fight && fight.task === task && fight.st === 'prompt',
       openReference:()=>{if(F===fight&&fight.task===task&&fight.st==='prompt')openJActivity('combat.help',jMenuId(fight),true);},
-      confirmReveal:()=>F===fight && fight.task===task && fight.st==='prompt' && combatAssistAvailable(fight) &&
-        fight.assistState?.tier===2 && openJActivity('combat.answer',jMenuId(fight),true),
       dockAssist:true,help:combatAssistAvailable(fight)?sqlHelp(fight,task,()=>F===fight&&fight.st==='prompt'):null,
       columns: Object.fromEntries(tables.map(table => [table, task.columns?.[table] ?? COLS[table] ?? []])),
       otherTables: Object.fromEntries(otherTables.map(table => [table, COLS[table] ?? []])),
@@ -6804,14 +6616,13 @@
       remember(position) {
         if (F === fight && fight.task === task) fight.editorState = { ...fight.editorState, ...position };
       },
-      applyEdit: editCombatQuery,
       highlight: (text, tableNames) => SqlEd.hl(text, tableNames),
       preview: table => tables.includes(table) || otherTables.includes(table) ? queryTableData(task, table) : null,
       repair: () => fight.syntaxError && fight.comparison?.error ? fight.comparison : null,
       repairView: QueryFeedback.repairView,
       instructions: () => fightQueryInstructions(task, fightQueryHints(fight, task)),
       sqlMode:()=>fight.decision?.reason==='voluntary'||fight.optionalSupport?'optional':'required',
-      ability: () => F === fight && fight.task === task ? [fight.verb, fOdds()].filter(Boolean).join(' · ') : ''
+      ability: () => F === fight && fight.task === task ? [fight.ordinaryBasic?'':fight.verb, fOdds()].filter(Boolean).join(' · ') : ''
     });
     return fight.activityWorkspace = {
       ...workspace,
@@ -6868,16 +6679,16 @@
     if(F.act==='steal'&&F.supportBoost){
       const base=fPct('correct');
       const raised=earnedSupport(F,{ok:true},F.supportBoost)?SqlMastery.chance(base,F.supportBoost,95):base;
-      return 'SQL required · '+formatOdds(raised)+'% if right'+(raised>base?' (boosted)':'')+' · one try';
+      return formatOdds(raised)+'% if right'+(raised>base?' (boosted)':'')+' · one try';
     }
     if(F.live){
       const focused=F.actionId==='recover'&&[1,2].includes(S.region)&&safeRecovery();
       const decision=F.decision;
-      const reason=decision?.reason==='voluntary'||F.optionalSupport?'Optional boost':'SQL required';
-      const canEarn=!F.assistTier&&!F.hint&&!F.shown&&!F.fixed&&!F.readinessHelp&&!F.syntaxError&&!F.task?.newTeaching;
-      const bonus=canEarn&&F.supportBoost?' · +'+F.supportBoost+'% '+(F.actionId==='recover'?'recovery':'healing'):
-        canEarn&&decision?.bonusPercent>0?' · +'+decision.bonusPercent+'% basic attack damage with an independent answer':'';
-      return 'Circle '+F.kc+' · '+reason+bonus+(focused?' · Double mana in safety':'');
+      const optional=decision?.reason==='voluntary'||F.optionalSupport;
+      const canEarn=earnedSupport(F,{ok:true},F.supportBoost||decision?.bonusPercent);
+      const bonus=canEarn&&F.supportBoost?'+'+F.supportBoost+'% '+(F.actionId==='recover'?'recovery':'healing'):
+        canEarn?'+'+decision.bonusPercent+'% damage':'';
+      return [optional?'Optional':'',bonus,focused?'Double mana in safety':''].filter(Boolean).join(' · ');
     }
     if(F.utility)return 'Query quality · 1 response round';
     return F.act==='fight'?`${Math.round(fPct('correct'))}% to hit`:`${fPct('correct')}% if right · one try`;
@@ -7107,7 +6918,7 @@
       return reportWithoutOpeningLoot();
     }
     lootOpen(body, {finalHp:f.foe.hp,feedback:!f.instant,comparison:f.comparison,power:f.queryPower,
-      grade:f.res?.grade, attackTier:f.attackAssistTier, xpShare:f.killXpShare,
+      grade:f.res?.grade, ordinaryBasic:f.ordinaryBasic, attackTier:f.attackAssistTier, xpShare:f.killXpShare,
       sqlReview:f.sequenceReview || (f.sqlReview?.task===f.task?f.sqlReview:null),
       compareOpen:f.compareOpen,note:f.shown?'Shown answer · no practice':f.hint>=2?'Shape hint':'',
       gains:gainEntries(gains).map(gain => rpgName(gain.id) + ' ' + (gain.capped ? capText(gain) : gainValue(gain)))});
@@ -7349,10 +7160,7 @@
       case 'guided': return 'Finish the guided lesson before using SQL Boost.';
       case 'target': return 'Select an ordinary creature to check Boost for Attack.';
       case 'authored': return 'This opponent has its own SQL rules. Select an ordinary creature.';
-      case 'retry': return `Make ${sequence.retry} more basic ${sequence.retry===1?'attack':'attacks'} before trying Attack Boost again.`;
-      case 'assisted': return 'Use the remaining assisted attacks before boosting Attack.';
       case 'mastery': return sqlBoostProgress(basic.sqlCircle);
-      case 'full': return 'Use an attack from the full boosted sequence first.';
       case 'attack': return basic.reason==='Recovering.'?'Wait for weapon recovery, then tap SQL Boost.':basic.reason||'Ready an action, then tap SQL Boost.';
       default: return 'Finish or leave the current activity to use SQL Boost.';
     }
@@ -7463,8 +7271,8 @@
     sqlControl.setAttribute('aria-pressed',String(sequence.armed));
     const unavailable=!sequence.sqlEnabled;
     sqlControl.classList.toggle('boost-unavailable',unavailable);
-    const retry=sequence.retry?sequence.retry+(sequence.retry===1?' attack':' attacks'):'';
-    const sqlStatus=retry?retry+' until attack boost':'';
+    const autoChoice=actions.find(a=>a.id.startsWith('basic.')&&a.boostChoice);
+    const sqlStatus=sequence.autoBoost?'Auto Boost on':'';
     const statusNode=sqlTools.querySelector('.combat-sql-state');
     if(statusNode.textContent!==sqlStatus)statusNode.textContent=sqlStatus;
     // A required question can hide the bar for minutes. Start the cue on return.
@@ -7474,14 +7282,14 @@
     if(showCue&&combatSequenceCue.until===null)combatSequenceCue.until=now+3600;
     sqlTools.querySelector('.combat-first-cue').hidden=!showCue||combatSequenceCue.until<=now;
     const boostStatus=sequence.armed?'Cancel and resume time.':unavailable?
-      combatBoostHelp(view):'Pause time, then tap a gold action to answer SQL.';
+      combatBoostHelp(view):'Pause to set Auto Boost or boost one action.';
     const panel=bar.querySelector('.boost-pause');
     panel.hidden=!sequence.armed&&!showHelp;
     panel.classList.toggle('boost-availability',showHelp);
     if(!panel.hidden){
       const heading=panel.querySelector('strong'), detail=panel.querySelector('span');
       const title=showHelp?'SQL Boost':'Ⅱ Time paused';
-      const message=showHelp?boostStatus:'Tap a gold action to answer SQL';
+      const message=showHelp?boostStatus:autoChoice?autoChoice.name+' · Auto Boost '+(sequence.autoBoost?'on':'off')+' · Tap to switch':'Tap a gold action to answer SQL';
       if(heading.textContent!==title)heading.textContent=title;
       if(detail.textContent!==message)detail.textContent=message;
     }
@@ -7497,8 +7305,12 @@
       const ready=!!a.ready,canApproach=!!a.canApproach;
       button.classList.toggle('guided-strike',sequence.guided && a.id.startsWith('basic.') &&
         !a.repeating && !F && (ready || canApproach));
-      const reason=a.boostChoice?'Answer SQL to boost this action.':canApproach?'Run into range.':a.id?(a.reason||(!ready?'Recovering.':'')):'Assign an action to this slot.';
-      if(a.id.startsWith('basic.'))button.setAttribute('aria-pressed',String(!sequence.armed&&!!a.repeating));
+      const basic=a.id.startsWith('basic.'),toggle=basic&&a.boostChoice;
+      const auto=basic&&sequence.autoBoost&&!sequence.guided;
+      button.classList.toggle('auto-boost',!!auto);
+      button.classList.toggle('auto-choice',!!toggle);
+      const reason=toggle?'Turn Auto Boost '+(auto?'off':'on')+'.':a.boostChoice?'Answer SQL to boost this action.':canApproach?'Run into range.':a.id?(a.reason||(!ready?'Recovering.':'')):'Assign an action to this slot.';
+      if(basic)button.setAttribute('aria-pressed',String(toggle?!!auto:!sequence.armed&&!!a.repeating));
       button.setAttribute('aria-disabled',String(sequence.armed?!a.boostChoice:!!a.id&&!a.repeating&&!ready&&!canApproach));
       button.classList.toggle('unavailable',!a.eligible&&!canApproach);
       button.classList.toggle('recovering',!!a.id&&!!a.eligible&&!ready);
@@ -7507,7 +7319,7 @@
       const percent=earned?sequence.bonusPercent:a.bonusPercent;
       const boost=earned||a.boostChoice;
       button.classList.toggle('sql-earned',earned);
-      if(boost){
+      if(boost&&percent>0){
         button.dataset.sqlBonus=Number(percent.toFixed(1));
         if(!button.classList.contains('sql-boost-ready'))
           button.style.setProperty('--sql-sheen-delay',-(now%2600)+'ms');
@@ -7521,11 +7333,11 @@
       }
       const label=(a.slot!==null?'Slot '+(a.slot+1)+': ':'')+a.name+(stock!==null?' · '+stock+' left':'')+(a.targetName?(a.name==='Snoop'?' · ':' from ')+a.targetName:'')+
         (a.countercast?' · Countercast ready':'')+(a.sqlRequired?' · SQL required':'')+(pips&&!pips.hidden?' · '+a.pipCount+' of 5 attacks'+(a.pipBoost?' boosted':''):'')+
-        (boost?' · +'+percent+'% '+(a.id==='recover'?'recovery':a.id==='steal'||a.id==='hide'?'chance':a.id.startsWith('basic.')?'damage':'healing'):'')+(a.repeating&&!sequence.armed?' · Tap again to stop':reason?' · '+reason:'');
+        (auto?' · Auto Boost on':'')+(boost&&percent>0?' · +'+percent+'% '+(a.id==='recover'?'recovery':a.id==='steal'||a.id==='hide'?'chance':a.id.startsWith('basic.')?'damage':'healing'):'')+(a.repeating&&!sequence.armed?' · Tap again to stop':reason?' · '+reason:'');
       if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
       button.querySelector('.action-recovery i').style.width=(ready?100:a.eligible?Math.round(100*(a.recoveryFraction||0)):0)+'%';
       const meta=button.querySelector('.action-meta'),text=a.id==='steal'?(a.reason||a.targetName):a.id==='hide'&&CONCEAL.hidden?Math.ceil(CONCEAL.steps)+' steps':a.eligible&&!ready?Math.max(.1,a.remaining||view.recovery.remaining).toFixed(1)+'s':a.sqlOffset?(a.sqlCircle===0?'Circle 0 SQL':'+'+a.sqlOffset+' SQL'):a.mana?a.mana+' mana':a.stamina?a.stamina+' stam.':'';
-      const detail=stock!==null && (ready||!stock||!a.eligible)?stock+' left':a.countercast&&ready?'Countercast':text;
+      const detail=toggle?(auto?'☑ Auto':'☐ Auto'):stock!==null && (ready||!stock||!a.eligible)?stock+' left':a.countercast&&ready?'Countercast':text;
       if(meta.textContent!==detail)meta.textContent=detail;
     });
     if(!target.hidden){
@@ -7701,7 +7513,15 @@
     heroTables();
     con.res = Engine.runSandbox(con.sql);
     output.innerHTML = conHTML(con.res);
-    hlSync();
+    showSandboxResults(view,true);
+  }
+
+  function showSandboxResults(view,open) {
+    const toggle=view.querySelector('[data-sandbox-results]');
+    if (!toggle) return;
+    toggle.hidden=!con.res;
+    toggle.setAttribute('aria-expanded',String(open));
+    view.querySelector('.battle-question').hidden=!open;
   }
 
   function resetSandboxCopy(view) {
@@ -7780,17 +7600,25 @@
     header.append(toolbar);
     if (con.editing && (!boatActive() || S.seen['intro.cargo'])) {
       mountQueryWorkspace(view);
+      const results=document.createElement('button');
+      results.type='button';
+      results.className='btn quiet sm';
+      results.textContent='Results';
+      results.dataset.sandboxResults='';
+      results.setAttribute('aria-controls','con-out');
+      results.onclick=()=>showSandboxResults(view,results.getAttribute('aria-expanded')!=='true');
+      toolbar.prepend(results);
       drawNativeWorkbench(view.querySelector('.legacy-sql-workbench'));
     }
     view.prepend(header);
     const input = view.querySelector('#sql');
     if (!input) return;
+    showSandboxResults(view,false);
     input.value = con.sql;
     input.setSelectionRange(con.start, con.end, con.direction);
     input.scrollTop = con.top || 0;
     input.scrollLeft = con.left || 0;
     kbDraw();
-    hlSync();
   }
 
   function restoreFishingSurvey(){
@@ -8038,9 +7866,18 @@
         break;
       case 'outrecover': return beginSkillWork('recover');
       case 'profession':
-        if (SkillCrafting.can(S, data.id, here())) return beginSkillWork('craft', { recipe: data.id });
-        break;
-      case 'craft': return startShopCraft(data);
+      case 'craft': {
+        const start=()=>action==='craft'?startShopCraft(data):beginSkillWork('craft',{recipe:data.id});
+        if(action==='profession'&&!SkillCrafting.can(S,data.id,here()))break;
+        // The practice route has already opened the bench directory. Its
+        // ordinary Open action owns the transition to the chosen exercise.
+        const visit=registeredPlacesVisit(registeredMenus.current());
+        if(visit?.directory&&visit.vendor===CE&&CE?.kind==='bench'){
+          visit.practiceCraft=start;
+          return;
+        }
+        return start();
+      }
       case 'curriculumtask': {
         const result = openCurriculumService(undefined,data.profession);
         return result.status === 'ok' ? startCurriculumQuestion(curriculumMenuVisit.id,data.profession,data.id,data.mode) : result;
@@ -8905,7 +8742,7 @@
     const tables = entry.task.tables ?? tablesIn(entry.task.sql);
     return entry.workspace = MenuActivityGames.sqlPracticeWorkspace('dungeon-record:'+subject, {
       instructions:()=>[entry.station.visible,entry.task.ask].filter(Boolean).join('\n'),
-      ability:()=>entry.station.title, submitAction:'dungeon.submitRecord', applyEdit:editCombatQuery,
+      ability:()=>entry.station.title, submitAction:'dungeon.submitRecord',
       highlight:(text, tableNames)=>SqlEd.hl(text, tableNames),
       selection:()=>entry.editorState, remember:position=>{entry.editorState=position;},
       columns:Object.fromEntries(tables.map(name => [name,entry.task.columns?.[name] ?? COLS[name] ?? []])),
@@ -9898,7 +9735,7 @@
         const hitTally = bout.mode === 'practice' && bout.n ? 'Clean hit · ' + bout.n + ' so far' : '';
         return [score, hitTally, progress?.label, progress?.code].filter(Boolean).join(' · ');
       },
-      submitAction: 'dojo.strike', applyEdit: editCombatQuery,
+      submitAction: 'dojo.strike',
       highlight: (text, tableNames) => SqlEd.hl(text, tableNames),
       selection: () => selection, remember: position => { selection = position; },
       columns: Object.fromEntries(tables.map(table => [table, task.columns?.[table] ?? COLS[table] ?? []])),
@@ -10864,7 +10701,7 @@
       let selection;
       value = MenuActivityGames.sqlPracticeWorkspace('poker:' + id, {
         instructions: () => facts.instructions, ability: () => facts.handContext,
-        submitAction: 'games.pokerRun', applyEdit: editCombatQuery,
+        submitAction: 'games.pokerRun',
         highlight: (text, tableNames) => SqlEd.hl(text, tableNames),
         selection: () => selection, remember: position => { selection = position; },
         columns: Object.fromEntries(tables.map(table => [table, task.columns?.[table] ?? COLS[table] ?? []])),
@@ -11971,7 +11808,6 @@
       edit(value) { if (current() && !session.busy) options.edit(value); },
       selection: () => session.editorState,
       remember(position) { if (current()) session.editorState = position; },
-      applyEdit: editCombatQuery,
       highlight: (text, tableNames) => SqlEd.hl(text, tableNames)
     });
   }
@@ -13089,9 +12925,6 @@
     root.style.inset='auto';
     const current=()=>!disposed&&shopQuestionWorkspace===active&&Q===active.question&&
       active.actor===S&&active.world===A.world;
-    function pointer(event) {
-      if (current() && !root.hidden && shopActivityContact(active.vendor)) applyNativeQueryPointer(event);
-    }
     function click(event) {
       const button=event.target.closest('button');
       if(!button||button.disabled||!root.contains(button))return;
@@ -13114,7 +12947,6 @@
       if(a==='farmend')return shopTameEnd(button.dataset);
       if(a==='qturn'){Q.step='turn';return drawQ();}
       if(a==='queryhelp'||a==='help')return kbView('help');
-      if(!a&&event.detail===0&&(fn||button.dataset.k||button.dataset.ins!=null))return kbPress(button);
     }
     function key(event) {
       if(!current()||event.isComposing||event.key!=='Enter'||!(event.ctrlKey||event.metaKey))return;
@@ -13122,7 +12954,6 @@
       event.stopPropagation();
       runQ();
     }
-    root.addEventListener('pointerdown',pointer);
     root.addEventListener('click',click);
     root.addEventListener('keydown',key);
     try {
@@ -13152,7 +12983,6 @@
       dispose(){
         disposed=true;
         if(shopQuestionWorkspace===active)shopQuestionWorkspace=null;
-        root.removeEventListener('pointerdown',pointer);
         root.removeEventListener('click',click);
         root.removeEventListener('keydown',key);
         if(Q&&Q===active.question){
@@ -13399,7 +13229,7 @@
     return drawPilgrimage(ctx,undefined,initialRows);
   }
   function studyActions(lesson,body,add,submit) {
-    body.push(lesson.narration?.join('\n') || lesson.prompt);
+    if (lesson.kind!=='query') body.push(lesson.narration?.join('\n') || lesson.prompt);
     if (lesson.kind==='demonstration') {
       body.push(lesson.example);
       add('Watch the query',()=>submit('demonstrate'));
@@ -13511,6 +13341,9 @@
     return true;
   }
   function attachStudyInputs(text,lesson) {
+    const status=document.createElement('p');
+    status.dataset.saveResult='';
+    status.setAttribute('role','status');
     if (lesson) {
       if (lesson.teachers?.length) {
         const notes=document.createElement('details');
@@ -13544,11 +13377,20 @@
       }
       if (lesson.kind==='query') {
         const slot=document.createElement('div');
-        slot.className='pilgrimage-study';
+        storyScene.style.padding='env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+        storyScene.style.background='#1d140e';
+        slot.className='menu-ui-surface-workbench pilgrimage-study';
+        const context=[...text.childNodes];
         text.append(slot);
         const workspace=PilgrimagePlay.studyWorkspace(lesson.id||lesson.title,lesson);
         storyScene.study=workspace;
         workspace.mount(slot);
+        // Keep the existing explanatory text, tables and notes in the scrollable
+        // question. Only the question scrolls, never the whole lesson and editor.
+        const prompt=slot.querySelector('.combat-query-instructions');
+        prompt.append(...context);
+        text.prepend(status);
+        return;
       }
       const cue=document.createElement('span');
       cue.className='study-scroll-cue';
@@ -13562,9 +13404,6 @@
       for (const part of text.children) observer.observe(part);
       storyScene.studyObserver=observer;
     }
-    const status=document.createElement('p');
-    status.dataset.saveResult='';
-    status.setAttribute('role','status');
     text.append(status);
   }
   function studyRows(rows) {
@@ -14503,7 +14342,7 @@
       return session.workspace = MenuActivityGames.sqlPracticeWorkspace(jMenuId(session) + ':' + mode, {
         instructions: () => wheelAnalysis(session.r)?.instructions,
         ability: () => mode === 'study' ? 'Study the spins' : 'Place a bet',
-        submitAction: 'games.wheelRun', applyEdit: editCombatQuery,
+        submitAction: 'games.wheelRun',
         highlight: (text, tableNames) => SqlEd.hl(text, tableNames),
         selection: () => session.editorState?.[mode],
         remember: position => { (session.editorState ??= {})[mode] = position; },
@@ -14538,7 +14377,7 @@
       return session.workspace ??= MenuActivityGames.sqlPracticeWorkspace(id, {
         instructions: () => counting(session.r)?.instructions,
         ability: () => 'Card counting practice',
-        submitAction: 'games.blackjackCount', applyEdit: editCombatQuery,
+        submitAction: 'games.blackjackCount',
         highlight: (text, tableNames) => SqlEd.hl(text, tableNames),
         selection: () => session.editorState, remember: position => { session.editorState = position; },
         columns: session.form.columns, commands: session.form.referenceCommands,
@@ -14640,7 +14479,7 @@
         'combat.help': subject => registeredFightInput('combat.help', subject),
         'combat.answer': subject => registeredFightInput('combat.answer', subject),
         'combat.details': subject => readingCombatSql(subject)
-          ? {contextId:subject,title:'SQL feedback',workspaceId:subject,details:sqlReading.review.task.ask,
+          ? {contextId:subject,title:'SQL feedback',workspaceId:subject,
             layout:'sheet',actions:[]}
           : registeredFightInput('combat.details', subject),
         loot: subject => readCorpseLoot(subject),
@@ -14707,10 +14546,10 @@
         'games.poker': registeredPokerWorkspace,
         'games.blackjack': (id, facts) => MenuActivityGames.blackjackWorkspace(id, facts.blackjack),
         'combat.details': subject => readingCombatSql(subject)
-          ? sqlReviewWorkspace(subject,sqlReading.review,MenuActivityLoot.feedbackWorkspace(subject,sqlReading))
+          ? MenuActivityLoot.feedbackWorkspace(subject,sqlReading,{postAction:true})
           : F && jMenuId(F) === subject ? sqlReviewWorkspace(subject,
           F.st==='after'&&F.sqlReview?.task===F.task?F.sqlReview:null,MenuActivityLoot.feedbackWorkspace(subject, {
-            comparison: F.comparison, power: F.queryPower, attackTier:F.definition?.target==='self'?0:F.attackAssistTier, compareOpen: F.detailsExpanded !== false
+            comparison: F.comparison, power: F.queryPower, ordinaryBasic:F.ordinaryBasic, attackTier:F.definition?.target==='self'?0:F.attackAssistTier, compareOpen: F.detailsExpanded !== false
           })) : undefined,
         loot: (subject,facts) => MenuActivityLoot.satchelWorkspace(subject,facts.size)
       },
@@ -14895,9 +14734,7 @@
         'combat.confirmAnswer'() {
           const result = registeredMenus.back();
           if (result.status !== 'ok') return result;
-          if(combatAssistAvailable(F)){
-            if(!F.activityWorkspace?.confirmAssist?.())return menuRejected('The guided copy could not be saved.');
-          }else fShowConfirmed();
+          fShowConfirmed();
           registeredMenus.refresh();
           F?.activityWorkspace?.focusEditor();
           return menuOk();
@@ -18057,7 +17894,7 @@
     ordersboard:()=>ordersBoard(),orderaccept:d=>orderAccept(d),orderreview:()=>orderReview(),
     ordercancel:()=>{if(!safeDevelopment()||!Scene.inHall())return;const result=farmCommit(()=>{delete orderState().active[S.uid];return true;});if(result===true)ordersBoard();else toast(result);},
     capitalroom: capitalRoom,
-    clear: () => { const ta = $('#sql'); if (ta) { ta.value = ''; kbGrow(); kbFocus(); } },
+    clear: () => { const ta = $('#sql'); if (ta) { ta.value = ''; ta.dispatchEvent(new Event('input', { bubbles: true })); kbFocus(); } },
     reset: () => returnCharacters()
   };
 
@@ -18140,7 +17977,7 @@
         }
         if(button.matches('.sql-lesson-surface > .menu-ui-header > .q-x'))return Q.step==='turn';
         const editor = button.closest('.legacy-sql-workbench');
-        const input=MenuSqlWorkbench.touchInput(button.closest('.sql-workbench'));
+        const input=MenuSqlWorkbench.touchInput(button.closest('.sql-workbench, .combat-query-instructions'));
         if(input?.replayTouchControl(active,button))return true;
         return surface.contains(editor) && nativeWorkbenchBySlot.get(editor)?.run === button;
       }
@@ -19869,6 +19706,14 @@
             return registeredMarket.open(visit.vendor, 'shop.stallkeeper', 'buy', fields);
           }
           if (visit.vendor.kind === 'bench') {
+            if (PracticeBoot.active && visit.practiceCraft) {
+              const result=registeredMenus.close();
+              if(result.status==='ok'&&visit.actor===S&&visit.world===A.world&&farmReach(visit.vendor)&&!staleDevice()){
+                CE=visit.vendor;
+                visit.practiceCraft();
+              }
+              return result;
+            }
             if (expeditionWorkshop(visit.vendor)) return menuOk();
             workbenchStarterKits(visit.vendor);
             return shopFeatureHost.profession.open('profession.workbench', visit.vendor, fields, benchSection);
@@ -20232,13 +20077,6 @@
         button.matches('.practice-sql button[data-grade="example"]') &&
         !button.closest('[hidden], [inert]') && button.getAttribute('aria-disabled') !== 'true') {
       void fillPracticeSql('example', button);
-    } else if (!action && button.closest('#kb') && !button.closest('.legacy-sql-workbench') &&
-        (button.dataset.fn || button.dataset.k || button.dataset.ins)) {
-      kbPress(button);
-      if ((event.detail > 0 || MenuInput.isTouchReplay(event)) &&
-          button.matches('.battle-query-controls button:is([data-k], [data-fn=del], [data-fn=ret], [data-fn=fmt])')) {
-        view.querySelector('#sql[inputmode="none"]')?.focus({ preventScroll: true });
-      }
     }
   }
 
@@ -22273,7 +22111,7 @@
         !canOpenHudDestination() || legacyVisible() || SB || registeredLegacy || registeredStartup || boatActive() ||
         registeredHost.querySelector('.menu-ui-confirmation')) return null;
     const page = registeredHost.querySelector(':scope > .menu-ui-page:not([hidden], [inert])');
-    return page;
+    return page?.querySelector('.sql-workbench .combat-query-text:not([readonly])') ? null : page;
   }
 
   function hudSwitchIsExposed(page) {
