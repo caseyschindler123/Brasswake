@@ -1475,19 +1475,19 @@
     else Object.assign(part,groundParts(claim)[index]);
     return {taken:count};
   }
-  function lootWeight(part, compact=false) {
+  function lootMassRef(part) {
+    if(part.massRef)return part.massRef;
     const counted = {
       gold:{store:'coinage',key:'gold'}, sigils:{store:'mats',key:'sigil'}, hide:{store:'mats',key:'hide'},
       meat:{store:'meat'}, runes:{store:'runes'}, bless:{store:'blessd'}, gscr:{store:'gscr'},
     };
     const keyed = {mat:'mats', dye:'dyes', 'field-page':'fieldLeaves', farm:'farmGoods', food:'food', scroll:'scr'};
-    const ref = part.k === 'personal' ?
-      (part.ref.store==='catch'?{kind:'catch',item:part.item}:{store:part.ref.store,key:part.ref.id}) :
+    return part.k === 'personal' ?
+      (part.ref.store==='catch'?{kind:'catch',item:part.item}:counted[part.ref.store] ||
+        (part.ref.store==='bandages'||part.ref.store==='tonics'?{store:part.ref.store}:{store:part.ref.store,key:part.ref.id})) :
       part.k === 'item' ? gearMassRef(part.it) :
       part.k === 'pscr' ? {store:'pscr',value:part.x} :
       counted[part.k] || {store:keyed[part.k],key:part.t ?? part.id};
-    const count = part.n ?? 1;
-    return weightLabel(ref,count,compact);
   }
   function activeSatchel(entry = registeredMenus?.current()) {
     return entry?.pageId === 'loot' && !!LB?.satchel && entry.params?.subject === jMenuId(LB) &&
@@ -1500,9 +1500,10 @@
     return activeSatchel(entry) && !!target.closest('#combat-bar,#combat-context,#combat-target,#stage,#combat-result');
   }
   function currentSatchel(claim) {
+    if (claim!==LB || claim.owner!==S || claim.worldId!==A.world) return false;
+    if (claim.ground) return currentGround(claim);
     const e=claim.e;
-    return claim===LB && claim.owner===S && claim.worldId===A.world &&
-      e.kind==='corpse' && !e.empty && e.decay>0 && Scene.ents().includes(e) &&
+    return e.kind==='corpse' && !e.empty && e.decay>0 && Scene.ents().includes(e) &&
       (!e.bodyKey || !!S.surfaceBodies?.[e.bodyKey]) && e.loot===claim.source &&
       (!claim.bodyId || (e.bodyId===claim.bodyId && S.remains?.profession?.id===claim.bodyId && S.remains.until>Date.now())) &&
       !MenuActivityLoot.walkedAway(claim.openedAt,Scene.dungeonFoot());
@@ -1535,29 +1536,31 @@
   function readCorpseLoot(subject) {
     const loot = LB;
     if (!loot || loot.owner !== S || loot.worldId !== A.world || jMenuId(loot) !== subject || staleDevice()) return null;
-    const expired = loot.e.kind !== 'corpse' || !(loot.e.decay > 0);
-    const parts = loot.L.map(part => {
-      const item = part.it;
+    const expired = loot.ground ? !currentGround(loot) : loot.e.kind !== 'corpse' || !(loot.e.decay > 0);
+    const parts = loot.L.map((part,i) => {
       const takeReason = expired ? 'This loot has expired.' : undefined;
       const gold = (part.k === 'gold' || part.ref?.store === 'gold') && Number.isSafeInteger(part.n) && part.n > 0;
-      return { label: part.nm, icon: gold ? undefined : part.ic, coinAmount: gold ? part.n : undefined,
-        count: part.n, weight: lootWeight(part),
-        detail: item ? [item.rarity,item.slot && bagSlotName(item.slot)].filter(Boolean).join(' · ') : lootWeight(part,true),
+      const ref=lootMassRef(part), qty=i===loot.selected ? loot.quantity : part.n ?? 1;
+      const unit=gold || ref.item?.consignment ? 0 : ItemMass.measureMg(ref);
+      const detail=i!==loot.selected ? undefined : unit==null ? 'Weight unknown' : carryLabel(carried().mg+unit*qty);
+      const label=part.it?[part.nm,part.it.rarity].filter(Boolean).join(' · '):part.nm;
+      return { label, icon: gold ? undefined : part.ic, coinAmount: gold ? part.n : undefined,
+        count:part.n, weight:gold ? undefined : weightLabel(ref,part.n??1), detail, expiry:part.expiry,
         taken: part.taken, takeReason };
     });
-    const revision = JSON.stringify(loot.L.map(part => [jMenuId(part), Boolean(part.taken), part.n]));
+    const revision = JSON.stringify([loot.selected,loot.quantity,loot.L.map(part => [jMenuId(part), Boolean(part.taken), part.n])]);
     return MenuActivityLoot.readLoot({
       contextId: subject, title: loot.nm, revision, parts, expired,
-      satchel:loot.satchel, page:loot.page, selected:loot.selected, notice:loot.notice
+      satchel:loot.satchel, page:loot.page, selected:loot.selected, notice:loot.notice, quantity:loot.quantity
     });
   }
 
-  function takePersonal(part) {
+  function takePersonal(part,count) {
     const claim=LB;
     let result;
     const committed=farmCommit(()=>{
       result=ProfessionInventory.recover(inventoryContext(),
-        {body:S.remains,bodyId:claim.bodyId,entryId:part.entryId});
+        {body:S.remains,bodyId:claim.bodyId,entryId:part.entryId,count});
       if(!result.ok)return false;
       if(!S.remains.profession.entries.length)S.remains=null;
       return true;
@@ -1569,11 +1572,16 @@
     }
     if(result.left) {
       part.n=result.left;
-      claim.notice='Took '+result.taken+' · Make room for the rest.';
+      claim.notice='Took '+result.taken+(result.taken<count?' · Make room for the rest.':' · '+result.left+' left');
     } else part.taken=true;
     return result;
   }
-  function lootTake(i, quiet) { const p = LB && LB.L[i]; if (!p || p.taken || staleDevice()) return null; if(LB.bodyId)return takePersonal(p); const e = LB.e, o = e.loot || {}, one = { mats: {}, items: [], scrolls: [] };
+  function lootTake(i, quiet, qty) {
+    const p = LB && LB.L[i];
+    if (!p || p.taken || staleDevice() || !Number.isSafeInteger(qty) || qty<1 || qty>(p.n??1)) return null;
+    if(LB.ground)return takeGround(p,qty);
+    if(LB.bodyId)return takePersonal(p,qty);
+    const e=LB.e,o=e.loot||{},one={mats:{},items:[],scrolls:[]};
     if(e.kind!=='corpse'||!(e.decay>0)||(e.bodyKey&&!S.surfaceBodies?.[e.bodyKey]))return null;
     if(p.k==='field-page'){
       if(o.fieldPage!==p.id)return null;
@@ -1583,68 +1591,114 @@
         if(!collected)return false;
         delete o.fieldPage;
         return true;
-      })!==true){o.fieldPage=p.id;return null;}
+      })!==true){o.fieldPage=p.id;if(e.bodyKey&&S.surfaceBodies?.[e.bodyKey])S.surfaceBodies[e.bodyKey].loot=o;return null;}
       p.taken=true;
       if(!quiet)toast(collected?'Sealed field page added to your Bag.':'You already have this field page.');
       return {gold:0,items:[],scrolls:[],mats:{},food:{},dyes:{},fieldPage:collected};
     }
     if(p.k==='farm'){
-      const qty=o.farm?.[p.id];
-      if(!qty)return null;
+      const before=o.farm?.[p.id];
+      if(before!==p.n)return null;
       if(farmCommit(()=>{
         const context=inventoryContext();
         const intent={kind:'add',ref:{store:'farmGoods',id:p.id},count:qty};
         const deposited=ProfessionInventory.apply(context,ProfessionInventory.quote(context,intent));
         if(!deposited.ok){if(!quiet)toast('Make room for the seed in your Field Satchel.');return false;}
-        delete o.farm[p.id];
+        if (before===qty) delete o.farm[p.id];
+        else o.farm[p.id]-=qty;
         const id=p.id.slice(5);
         if(p.id.startsWith('seed:')&&Farm.crops[id]?.band>=2)
           fieldObserved({kind:'report',book:'plants',id,source:'seed-carrier'});
         return true;
-      })!==true){o.farm[p.id]=qty;return null;}
-      p.taken=true;if(!quiet)toast(`Took ${qty} ${p.nm}`);
+      })!==true){o.farm[p.id]=before;if(e.bodyKey&&S.surfaceBodies?.[e.bodyKey])S.surfaceBodies[e.bodyKey].loot=o;return null;}
+      if(before===qty)p.taken=true;
+      else p.n-=qty;
+      if(!quiet)toast(`Took ${qty} ${p.nm}`);
       return {gold:0,items:[],scrolls:[],mats:{},food:{},dyes:{}};
     }
-    if (p.k === 'gold') { one.gold = o.gold; one.raw = !!e.mine; o.gold = 0; } else if (p.k === 'mat') { one.mats[p.t] = o.mats[p.t]; o.mats[p.t] = 0; } else if (p.k === 'sigils') { one.sigils = o.sigils; o.sigils = 0; } else if (p.k === 'meat') { one.meat = o.meat; o.meat = 0; } else if (p.k === 'hide') { one.hide = o.hide; o.hide = 0; } else if (p.k === 'runes') { one.runes = o.runes; o.runes = 0; } else if (p.k === 'bless') { one.bless = o.bless; o.bless = 0; } else if (p.k === 'gscr') { one.gscr = o.gscr; o.gscr = 0; } else if (p.k === 'pscr') { one.pscr = [p.x]; o.pscr = o.pscr.filter(x => x !== p.x); }
-    else if (p.k === 'food') { one.food = { [p.id]: o.food[p.id] }; delete o.food[p.id]; } else if (p.k === 'item'&&o.items?.includes(p.it)) { one.items = [p.it]; o.items.splice(o.items.indexOf(p.it),1); } else if (p.k === 'scroll'&&o.scrolls?.includes(p.id)) { one.scrolls = [p.id]; o.scrolls.splice(o.scrolls.indexOf(p.id),1); }
-    if (p.k === 'dye' && o.dyes?.[p.id]) {
-      one.dyes = {[p.id]:o.dyes[p.id]};
-      delete o.dyes[p.id];
+    let left=0;
+    const after={...o};
+    if(p.n!=null) {
+      const split=MenuActivityLoot.split(p,o,qty,e.mine?1:1+bonus('gold')/100);
+      if(!split)return null;
+      left=split.left;
+      Object.assign(after,split.remaining);
+      Object.assign(one,split.grant);
+    } else {
+      const list={pscr:'pscr',item:'items',scroll:'scrolls'}[p.k];
+      const value=p.x??p.it??p.id;
+      if(!list || !o[list]?.includes(value))return null;
+      one[list]=[value];
+      after[list]=o[list].slice();
+      after[list].splice(o[list].indexOf(value),1);
     }
-    if(e.adventurer)Adventurers.updateRemains(e.adventurer,o);
-    p.taken = true; const g = grant(one); if (!quiet) { const bits = bitsOf(g).concat(g.items.map(x => x.name + (x.sold ? ` (bag full: sold for ${x.sold})` : '')), g.scrolls.map(x => 'Scroll: ' + x.name)); toast(bits.join(' · ')); } return g; }
+    const previous={...o};
+    let reward,committed;
+    try {
+      committed=farmCommit(()=>{
+        Object.assign(o,after);
+        if(e.bodyKey)S.surfaceBodies[e.bodyKey].loot=o;
+        if(e.adventurer)Adventurers.updateRemains(e.adventurer,o);
+        reward=grant(one);
+        return true;
+      });
+    } finally {
+      if(committed!==true){
+        Object.assign(o,previous);
+        if(e.bodyKey&&S.surfaceBodies?.[e.bodyKey])S.surfaceBodies[e.bodyKey].loot=o;
+        if(e.adventurer)Adventurers.updateRemains(e.adventurer,o);
+      }
+    }
+    if(committed!==true){
+      LB.notice=typeof committed==='string'?committed:'Could not take that item.';
+      return null;
+    }
+    if(left)p.n=left;
+    else p.taken=true;
+    return reward;
+  }
   function lootDone() {
     if (!LB) return;
-    if (gid() === 'loot' && !LB.e.mine) setTimeout(() => gDone('loot'), 50);
-    const saved=!!LB.bodyId;
-    if (LB.e.mine && !saved && LB.L.every(p => p.taken)) S.remains = null;
+    if (!LB.ground && gid() === 'loot' && !LB.e.mine) setTimeout(() => gDone('loot'), 50);
+    const saved=!!LB.bodyId || !!LB.ground;
+    if (!saved && LB.e.mine && LB.L.every(p => p.taken)) S.remains = null;
     if (LB.L.every(p => p.taken)) {
-      Scene.FX.treasure(LB.e.x, LB.e.y, {silent: !!LB.satchel});
-      Scene.emptied(LB.e);
+      if(!LB.ground) {
+        Scene.FX.treasure(LB.e.x, LB.e.y, {silent: !!LB.satchel});
+        Scene.emptied(LB.e);
+      }
       LB = null;
       closeSheet();
     } else {
       LB.page=MenuActivityLoot.livePage(LB.L,LB.page);
       lootDraw();
     }
-    if(!saved)save();
+    if(!saved && !LB)save();
     renderHud();
   }
-  function tapSatchel(index) {
+  function tapSatchel(index,step=0) {
     const entry=registeredMenus.current(), claim=LB, part=claim?.L[index];
     if (!activeSatchel(entry) || !part || part.taken || S.hp<=0 || choosingBoost || staleDevice() || !currentSatchel(claim) ||
-        !MenuActivityLoot.liveParts(claim,claim.bodyId ? personalLoot(S.remains) : lootParts(claim.e.loot))) return false;
+        !MenuActivityLoot.liveParts(claim,claim.ground ? groundParts(claim) : claim.bodyId ? personalLoot(S.remains) : lootParts(claim.e.loot))) return false;
     claim.notice='';
-    if (claim.selected!==index) {
-      claim.selected=index;
+    if (step) {
+      const value=MenuActivityLoot.changeCount(claim.quantity,part.n,step);
+      if(claim.selected!==index || value===null)return false;
+      claim.quantity=value;
       return true;
     }
-    const received=lootTake(index,true);
+    if (claim.selected!==index) {
+      claim.selected=index;
+      claim.quantity=part.n??1;
+      return true;
+    }
+    const received=lootTake(index,true,claim.quantity);
     if (!received) {
       claim.notice ||= part.k==='farm' ? 'Make room in your Field Satchel.' : 'Make room in your Bag.';
       return true;
     }
     claim.selected=undefined;
+    claim.quantity=undefined;
     lootDone();
     if (!LB && claim.L.every(p=>p.taken) && currentMenuEntry(entry)) registeredMenus.invalidate('');
     return true;
@@ -14661,10 +14715,14 @@
         'loot.take'(_subject, _revision, index) {
           return commandOutcome(tapSatchel(index));
         },
+        'loot.less': (_,revision,index)=>commandOutcome(tapSatchel(index,-1)),
+        'loot.amount': (_,revision,index)=>commandOutcome(tapSatchel(index)),
+        'loot.extra': (_,revision,index)=>commandOutcome(tapSatchel(index,1)),
         'loot.more'() {
           if(!activeSatchel() || !currentSatchel(LB))return commandOutcome(false);
           LB.page=MenuActivityLoot.livePage(LB.L,LB.page,true);
           LB.selected=undefined;
+          LB.quantity=undefined;
           LB.notice='';
           return menuOk();
         },

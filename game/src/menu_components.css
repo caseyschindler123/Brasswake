@@ -2913,6 +2913,22 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
 #registered-menu [data-satchel]:has([data-menu-action="loot.more"]) .menu-ui-heading {
   inset-inline:84px 46px;
 }
+/* The stack controls replace the name inside the same leather flap. */
+#registered-menu [data-satchel]:has([data-menu-action="loot.less"]) .menu-ui-heading {
+  clip-path: inset(50%);
+}
+#registered-menu [data-satchel] .menu-ui-dock:has([data-menu-action="loot.less"]) {
+  inset-inline: 12px 62px;
+}
+#registered-menu [data-satchel] .menu-ui-dock .menu-ui-actions:has([data-menu-action="loot.less"]) {
+  gap: 2px; grid-template-columns: 44px minmax(0,1fr) 44px;
+}
+#registered-menu [data-satchel] .menu-ui-dock:has([data-menu-action="loot.less"]) .menu-ui-button {
+  inline-size:100%; min-inline-size:0; min-block-size:44px; padding:0; overflow-wrap:anywhere;
+}
+#registered-menu [data-satchel] :is([data-menu-action="loot.less"],[data-menu-action="loot.extra"]) .menu-ui-action-label {
+  font-size:20px;
+}
 /* Corpse satchel. The registered page keeps the controls and claim bindings. */
 #app > .menu-ui-host > .menu-ui-page[data-satchel] {
   --pack-width: 252px;
@@ -3001,6 +3017,9 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
   position: absolute; inset: auto 0 3px; text-align: center; padding: 1px 0; margin: 0;
   color: #ffedcb; font: 700 14px/1.1 var(--body); background: linear-gradient(90deg,transparent,#25100685 24%,#25100685 76%,transparent);
   max-height: 34px; overflow: hidden; text-wrap: balance;
+}
+#registered-menu [data-satchel]:has([aria-pressed="true"]) .menu-ui-message {
+  white-space:pre; text-overflow:ellipsis; font-size:13px;
 }
 .loot-sql-review {
   border-block: 1px solid #957246;
