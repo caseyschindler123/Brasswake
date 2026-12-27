@@ -87,8 +87,11 @@ async function harvest(ctx) {
   await use(button('Continue'));
   await use(button('Bag'));
   await button('Oat Seeds · Quantity ' + reward[1]).waitFor();
-  await use(button('Oat bundle · Quantity ' + reward[2]));
-  await see('#registered-menu',/Oat bundle/i);
+  const oats=button('Oat bundle · Quantity ' + reward[2]);
+  await use(oats);
+  await see('[data-menu-page="bag.items"]:visible .menu-inventory-preview',/Oat bundle/i);
+  await use(oats);
+  await see('[data-menu-page="bag.item"]:visible',/Oat bundle/i);
 }
 
 async function battle(ctx) {

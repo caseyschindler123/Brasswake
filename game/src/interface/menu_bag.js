@@ -59,7 +59,7 @@ const MenuBag = (() => {
   }
 
   function create(host) {
-    // A detail return identifies the last inspected item, independent of equipped state.
+    // Keep selection local to this Bag. Never retain the item or its commands.
     let inspected;
     // Bag item rows use container and id from the live inventory, including fixed slots and stacks.
     function items(entry) {
@@ -130,6 +130,21 @@ const MenuBag = (() => {
         enabled: !item.reason, reason: item.reason, actionId: 'bag.inspect',
         detailsActionId: itemIcon(item) && !item.reason ? 'bag.inspect' : undefined
       };
+    }
+
+    function preview(item) {
+      if (!item) return;
+      const name = item.name + (item.count > 1 ? ' ×' + item.count : '');
+      const summary = {
+        purse: 'Spend gold at shops and stalls.',
+        deed: 'Review this property and its building requirements.',
+        furnishing: 'Review this furnishing for your home.',
+        map: 'Open this regional map.'
+      }[item.container];
+      const detail = item.preview || summary || item.description?.split('\n')[0] ||
+        ({ atlas: 'Browse the Grand Atlas.', rare: 'Review named rare items.',
+          finds: 'Review your dungeon finds.', recovery: 'Review recovered household items.' })[item.id];
+      return { name, detail };
     }
 
     function view(entry) {
@@ -225,12 +240,14 @@ const MenuBag = (() => {
             const supplies = data.rows.filter(item => item.container !== 'gear' || item.trophy);
             const trackedRowId = data.trackedItemId == null ? undefined :
               gear.find(item => item.id === String(data.trackedItemId))?.rowId;
+            const selected = inspected?.instance === entry.instanceId &&
+              data.rows.find(item => item.rowId === inspected.id && !item.reason);
+            if (!selected) inspected = undefined;
             return {
               surface: 'inventory', balance: data.balance, summary: data.capacity ? undefined : data.summary,
               actions: data.capacity ? [{ id: 'bag.capacity', label: 'Inventory capacity' }] : [],
               inventory: { layout: 'bag', capacity: data.capacity, capacityActionId: 'bag.capacity', atlasHome: data.atlasHome, trackedRowId,
-                inspectedRowId: inspected && inspected.instance === entry.instanceId &&
-                  data.rows.some(item => item.rowId === inspected.id) ? inspected.id : undefined, groups: [
+                inspectedRowId: inspected?.id, preview: preview(selected), groups: [
                 { id: 'items', label: 'Bag contents', rowIds: data.rows.map(item => item.rowId), fillVisible: true },
                 { id: 'kits', label: 'Profession kits', rowIds: kits.map(slot => slot.id) }
               ] },
@@ -287,7 +304,11 @@ const MenuBag = (() => {
         const model = kitId ? kit(entry) : items(entry);
         const item = model?.rows.find(row => row.rowId === targetId);
         if (!item || item.reason) return rejected(item?.reason || 'This item is no longer available.');
-        if (entry.pageId === 'bag.items' && !kitId) inspected = { instance: entry.instanceId, id: item.rowId };
+        if (entry.pageId === 'bag.items' && !kitId && entry.section !== 'equipment' &&
+            (inspected?.instance !== entry.instanceId || inspected?.id !== item.rowId)) {
+          inspected = { instance: entry.instanceId, id: item.rowId };
+          return { status: 'ok', nextFocusId: item.rowId };
+        }
         if (item.inspect) {
           return host.execute({
             type: 'bag.inspect', operation: item.inspect.id, ref: item.inspect.ref,
