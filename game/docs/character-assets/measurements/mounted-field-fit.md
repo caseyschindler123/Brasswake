@@ -1,6 +1,6 @@
 # Mounted field fit
 
-[Released field fit](../../RELEASE_HISTORY.md#movement-and-audio), measured 22 December 2026. Applies to motion/mounted, motion/ride, motion/gallop, surface/rider and all fourteen [mount records](../mount.md). The [method review](../w34-reviews.json) identifies the source. The existing Highwatch decision covers the original profile. Casey approved the [seven integrated motion comparisons](../../plans/2026-12-22-world-movement.md) on `c91fe0f9` on December 22. The [published renderer](../../../src/character_field.js) shipped December 23 UTC. This approval covers the reviewed clips. Physical handset profiling remains separate.
+[Released field fit](../../RELEASE_HISTORY.md#movement-and-audio), measured 22 December 2026. Applies to motion/mounted, motion/ride, motion/gallop, surface/rider and all fourteen [mount records](../mount.md). The [method review](../w34-reviews.json) identifies the source. The existing Highwatch decision covers the original profile. Casey approved the seven integrated motion comparisons on `c91fe0f9` on December 22. The [published renderer](../../../src/character_field.js) shipped December 23 UTC. This approval covers the reviewed clips. Physical handset profiling remains separate.
 
 ## Ground and rider
 

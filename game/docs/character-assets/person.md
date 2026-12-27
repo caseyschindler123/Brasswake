@@ -1,6 +1,6 @@
 # person records
 
-**Profession update · 14 December 2026.** Existing speaker paintings render at 56 px, or 46 px in compact layouts. Reviewed the Tamsin deck introduction on desktop and Reid’s free pole dialogue at 390 × 720. Odalys’s plate follows her painted head at the dojo in phone and desktop captures. The portraits and identity descriptors are unchanged. Review revision `game/src` tree `57e43fa0c3e44d16614b6318a694638519e1624b`. See the [first-day checks](../plans/2026-12-14-profession-containers.md#arrival-and-first-day-revision--14-december). Phone checks use emulation.
+**Profession update · 14 December 2026.** Existing speaker paintings render at 56 px, or 46 px in compact layouts. Reviewed the Tamsin deck introduction on desktop and Reid’s free pole dialogue at 390 × 720. Odalys’s plate follows her painted head at the dojo in phone and desktop captures. The portraits and identity descriptors are unchanged. Review revision `game/src` tree `57e43fa0c3e44d16614b6318a694638519e1624b`. Phone checks use emulation.
 
 [Register and conventions](README.md)
 
@@ -3309,7 +3309,7 @@ The original 71 illustrated speaker files match the [named portrait hash receipt
 
 ## Named murderer portraits
 
-The [encounter review](../plans/2026-12-26-living-story.md) covers the 48 permanent murderer identities. Each named murderer has an individual painting for conversation and the bounty record. Match the face to the resolved actor, including skin, hair silhouette and visible headwear. The common red robe and dark mantle distinguish the group. Compare the Red Widow’s gathered auburn hair with her world sprite. The comparison below records the design reference. Colour varies in painted light.
+The encounter review covers the 48 permanent murderer identities. Each named murderer has an individual painting for conversation and the bounty record. Match the face to the resolved actor, including skin, hair silhouette and visible headwear. The common red robe and dark mantle distinguish the group. Compare the Red Widow’s gathered auburn hair with her world sprite. The comparison below records the design reference. Colour varies in painted light.
 
 The eight original sheets and prompts are private art inputs. Each sheet has three columns and two rows. Read tiles left to right, then down. Inset the 512 px square by four pixels on each edge, resample the inner 504 px to 352 px with high quality canvas smoothing in Chromium 159.0.8154.6 and encode opaque WebP at quality 0.92. The [packed manifest](../../../arttools/packed_manifest.json) pins each final file and dimensions. Keep the original sheets for future revisions. Review revision `9c09bd9d` covers 48 paintings and 1,793,502 packed bytes. Reviewed the full set at 56 and 46 px in a contact sheet. This is a local production review. Individual player approval is unrecorded.
 

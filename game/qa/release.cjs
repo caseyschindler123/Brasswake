@@ -110,6 +110,8 @@ async function mainCommand([action,...args]){
     const head=git('rev-parse','HEAD'),ref='refs/heads/codex/temporary-'+p.id;
     checkSource(head);
     assert.equal(git('symbolic-ref','HEAD'),ref);
+    const files=new Set(git('ls-tree','-rz','--name-only',head).split('\0').filter(Boolean));
+    require('./docs.cjs').index(files,file=>files.has(file)?git('show',head+':'+file):'');
     unheld();
     cleanup.remember(p,'temporary',head);
     console.log(git('push','origin',head+':'+ref));

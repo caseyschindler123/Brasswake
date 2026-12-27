@@ -12,85 +12,85 @@ Shared November 22–25 decisions on artwork, movement, terrain and sound are re
 
 - 2026-12-26. Separated the Pilgrimage opening and expeditions from legacy checkpoints. Reconciled the Ledger, mastery gates, charter and hold limits with the shipped rules.
 
-- 2026-12-26. The [playtest update](../plans/2026-12-26-playfeedback.md) lets players choose how long to sleep and see when they will wake. Campfire healing remains separate.
+- 2026-12-26. The playtest update lets players choose how long to sleep and see when they will wake. Campfire healing remains separate.
 
-- 2026-12-26. [Playtest follow-up](../plans/2026-12-26-playfeedback.md). Use one per-stack bag on every lootable body. Keep equipment choices manual and allow small movements while looting. Show commitment costs, pending decisions, active work, rest requirements and empty supplies where the player acts.
+- 2026-12-26. Playtest follow-up. Use one per-stack bag on every lootable body. Keep equipment choices manual and allow small movements while looting. Show commitment costs, pending decisions, active work, rest requirements and empty supplies where the player acts.
 - 2026-12-26. Playtest follow-up. Let players find their own crossings, slide along walls, talk from farther away and practice varied questions. Show the building and any active pursuit separately.
 
-- 2026-12-26. [Dialogue and field sounds](../plans/2026-12-26-dialogue-and-sound.md). Show scripted speech once and stop for decisions. Tie water, doors and hoofbeats to the scene and keep creature collection quiet.
+- 2026-12-26. Dialogue and field sounds. Show scripted speech once and stop for decisions. Tie water, doors and hoofbeats to the scene and keep creature collection quiet.
 
-- 2026-12-26. [First strike](../plans/2026-12-26-first-strike.md). Use one push to begin the scene. Keep the readable query at the waking conversation.
+- 2026-12-26. First strike. Use one push to begin the scene. Keep the readable query at the waking conversation.
 
 - 2026-12-26. The SQL revision describes physical actions in conversations and keeps the working examples in the lessons. The queries, grading and rewards stay the same.
-- 2026-12-26. Explain why SQL Boost is unavailable and point to the next step. Keep the existing mastery thresholds and action settlement. [SQL Boost guidance](../plans/2026-12-26-sql-boost-usability.md)
-- 2026-12-26 · Field observations show the action after a successful save. They add no objective or reward. [Presentation and checks](../plans/2026-12-26-field-observations.md)
-- 2026-12-26. The [town work scenes](../plans/2026-12-26-town-work-scenes.md) show the result of the skill roll. The [shore journey](../../qa/journey/shore.cjs) checks a failed roll with correct SQL, the alternative route and payment across reloads.
+- 2026-12-26. Explain why SQL Boost is unavailable and point to the next step. Keep the existing mastery thresholds and action settlement.
+- 2026-12-26 · Field observations show the action after a successful save. They add no objective or reward.
+- 2026-12-26. The town work scenes show the result of the skill roll. The [shore journey](../../qa/journey/shore.cjs) checks a failed roll with correct SQL, the alternative route and payment across reloads.
 
 - 2026-12-25. Explain each menu once during the crossing. Closing Map, Bag, Character or Ledger at Tamsin’s request now completes that step without another tap.
 
 - 2026-12-25. Show the player’s words once, on the button. Keep exits separate and let the player see the consequences before confirming.
-- 2026-12-25. The writing revision gives players the practice table and examples when each is discussed. Circle notes stay beside the exercise. Keep the full dates visible on phones and show when the player can scroll down. The [writing plan](../plans/2026-12-25-plain-english.md) tracks release evidence.
+- 2026-12-25. The writing revision gives players the practice table and examples when each is discussed. Circle notes stay beside the exercise. Keep the full dates visible on phones and show when the player can scroll down. The tracks release evidence.
 
-- 2026-12-26. Stage the [murderer conversation update](../plans/2026-12-26-murderer-conversations.md). Keep named murderers recognizable across the world, conversation and bounty dossier. The Red Widow’s conversation saves when you finish or skip it.
+- 2026-12-26. Stage the murderer conversation update. Keep named murderers recognizable across the world, conversation and bounty dossier. The Red Widow’s conversation saves when you finish or skip it.
 
 - 2026-12-25. Casey added personality-based murderer taunts for players below level 10. These brief lines use the world encounter and require no reply.
 
-- 2026-12-25. Casey set level 10 as the first level at risk of murder. Apply the floor to player and traveler targets, including bandit demands carried in older saves. See the [level 10 follow-up](../plans/2026-12-25-murderer-system.md#level-10-follow-up).
+- 2026-12-25. Casey set level 10 as the first level at risk of murder. Apply the floor to player and traveler targets, including bandit demands carried in older saves.
 
-- 2026-12-25. Add permanent criminal travelers, lawful town watches, criminal bounties and protected Bilge Vaults Floor 1. See [Murderer System](../plans/2026-12-25-murderer-system.md).
+- 2026-12-25. Add permanent criminal travelers, lawful town watches, criminal bounties and protected Bilge Vaults Floor 1.
 
-- 2026-12-25. [Living Wilderness](../plans/2026-12-23-living-wilderness.md) combines regional animal groups, field studies and roaming taming with route forage, threats, high bridge swimming, crowd fades and one ordinary attack check per successful Boost sequence.
+- 2026-12-25. Living Wilderness combines regional animal groups, field studies and roaming taming with route forage, threats, high bridge swimming, crowd fades and one ordinary attack check per successful Boost sequence.
 
 - 2026-12-25. Reconcile the [published Pilgrimage](../RELEASE_HISTORY.md#pilgrimage) with the gameplay instructions. Document official entry separately from indoor lessons, visitor practice and household discoveries. Remove the old entry charge from the spending table and explain the one-time refund. Move point spending, defeat feedback and SQL Assist into their active sections. Separate released wildlife sounds from planned ambience.
 
-- 2026-12-25. Pilgrimage [verified release](../RELEASE_HISTORY.md#pilgrimage). The crossing retains the visible ship during dialogue and offers a reversible skip prompt. Supporting characters share discoveries while their personal records and greetings remain separate. See the [verification checklist](../plans/pilgrimage/READINESS.md).
+- 2026-12-25. Pilgrimage [verified release](../RELEASE_HISTORY.md#pilgrimage). The crossing retains the visible ship during dialogue and offers a reversible skip prompt. Supporting characters share discoveries while their personal records and greetings remain separate.
 
 - 2026-12-24 · Planned Pilgrimage floor notes. A sealed note explains how to open it. Opening the vault updates the note in place. Reading it records the discovery without paying a second reward.
 - 2026-12-24 · Planned Pilgrimage corrections. The first lesson counts toward shared SQL study. A return visit keeps practice available alongside optional conversation. Accepting the first-day guide shows its current task unless the player chose a different task or turned tracking off. Sale directions stop reopening after acknowledgement. Ordinary dungeon charts and saves use the region number even on authored floors.
 - 2026-12-24 · Planned town and dungeon guidance. Hall attendants direct visitors to the stadium board. A classroom resident keeps their own introduction when the alternative is a generic welcome. Supporting characters have individual greeting history and do not inherit the main character’s introductions. The side chamber warning is independent of the fourth-floor vault note. If a job title would block a nearby control when selecting a person, it appears above the name so the second tap can still reach them.
-- 2026-12-24 · Planned [stadium review](../plans/pilgrimage/TOWNS.md#stadium-review-december-24). Watching an exhibition places the character beside the rail and returns them to the gate. Keep the two fighters out of player targeting and pursuit. Preserve camera visibility preferences while watching. The board closes before moving the player.
+- 2026-12-24 · Planned stadium review. Watching an exhibition places the character beside the rail and returns them to the gate. Keep the two fighters out of player targeting and pursuit. Preserve camera visibility preferences while watching. The board closes before moving the player.
 
 - 2026-12-24 · Planned Pilgrimage release. Keep the opening name and home replies and the four ship tool visits on their familiar controls. Save each story reply with the active character. Confirm a skip even during dialogue. Use the shared SQL editor for lessons. The distributed game contains the eight regional dungeon journeys and the sealed portal. It omits the retired destination maps.
 
-- 2026-12-23 · Planned Pilgrimage release. Use the [new town walks](../plans/pilgrimage/TOWNS.md) for ordinary errands and scheduled meetings. Official stadiums have a public gate and board. Practice stays independent. Preserve town access during bouts.
+- 2026-12-23 · Planned Pilgrimage release. Use the new town walks for ordinary errands and scheduled meetings. Official stadiums have a public gate and board. Practice stays independent. Preserve town access during bouts.
 
-- 2026-12-23 · [Sealed portal, unpublished](../plans/pilgrimage/EXPEDITIONS.md). All five characters in one world contribute to the same journal drawing. Contributions appear on the sheet automatically. The portal shows only the original design and never transports anyone, even after completion. A future destination needs separate authorization.
+- 2026-12-23 · Sealed portal, unpublished. All five characters in one world contribute to the same journal drawing. Contributions appear on the sheet automatically. The portal shows only the original design and never transports anyone, even after completion. A future destination needs separate authorization.
 
-- 2026-12-23 · [Pilgrimage, unpublished](../plans/pilgrimage/READINESS.md). Give one route responsibility for main progress. The Road book shows marked meetings, saved bouts and pending reports. A current visit points to the stadium board. Earlier memories stay readable without a map pin. Preserve independent dungeon play and voluntary study, household ownership of discoveries, and continued play after completion.
+- 2026-12-23 · Pilgrimage, unpublished. Give one route responsibility for main progress. The Road book shows marked meetings, saved bouts and pending reports. A current visit points to the stadium board. Earlier memories stay readable without a map pin. Preserve independent dungeon play and voluntary study, household ownership of discoveries, and continued play after completion.
 
-- 2026-12-23 · Include [compact point previews and quieter creature defeats](../plans/2026-12-23-storyline-skills-and-defeat.md) with Storyline after the save hotfix. Preserve point costs, confirmation, retraining, player death and loot behavior.
+- 2026-12-23 · Include compact point previews and quieter creature defeats with Storyline after the save hotfix. Preserve point costs, confirmation, retraining, player death and loot behavior.
 
-- **2026-12-25 · Shipped.** An explicit SQL Boost on Attack or Spark fulfills the ordinary check for five strikes, counting the opening strike if it already landed. Independent success earns the bonus. A correct answer with help grants five normal attacks. A committed miss stops repetition. Syntax repair stays on the same question. Existing required drafts survive cancellation. See [Living Wilderness](../plans/2026-12-23-living-wilderness.md).
+- **2026-12-25 · Shipped.** An explicit SQL Boost on Attack or Spark fulfills the ordinary check for five strikes, counting the opening strike if it already landed. Independent success earns the bonus. A correct answer with help grants five normal attacks. A committed miss stops repetition. Syntax repair stays on the same question. Existing required drafts survive cancellation.
 
 - **2026-12-24 · Shipped December 25.** Expand the initial 59 studies to 226 individual [pencil studies](../03_ART_STYLE.md#creature-field-studies). Use the existing discovery rules and leave plant and fishing entries unchanged.
 
-- **2026-12-24 · Shipped December 25.** Keep the regional roster, family behavior, field guide and taming with route coverage, bridge swimming and the crowd fade in [one build](../plans/2026-12-23-living-wilderness.md). Keep special crafting drops for a later build.
+- **2026-12-24 · Shipped December 25.** Keep the regional roster, family behavior, field guide and taming with route coverage, bridge swimming and the crowd fade in one build. Keep special crafting drops for a later build.
 
 - 2026-12-23 · [Creature loot and SQL feedback](../RELEASE_HISTORY.md#creature-loot-and-sql-feedback) shipped together. Keep combat live during collection and let players choose whether to open the last SQL answer.
 
-- 2026-12-22. Casey authorized the [loot and feedback update](../plans/2026-12-22-creature-loot-satchel.md) for the next release after the current deployment closes. Creature loot stays live and separate from SQL review. The selected item and corpse must still match when the player taps again. Retain normal inventory limits, decay and the SQL Boost pause.
+- 2026-12-22. Casey authorized the loot and feedback update for the next release after the current deployment closes. Creature loot stays live and separate from SQL review. The selected item and corpse must still match when the player taps again. Retain normal inventory limits, decay and the SQL Boost pause.
 
-- 2026-12-22. Casey approved the [golden selection halo](../plans/2026-12-22-creature-loot-satchel.md#selection-in-the-satchel-and-bag) for the planned satchel and regular Bag. Scatter smaller loot icons at random for each new drop and allow overlap. The full pile stays visible and items keep their positions as the player collects them.
+- 2026-12-22. Casey approved the golden selection halo for the planned satchel and regular Bag. Scatter smaller loot icons at random for each new drop and allow overlap. The full pile stays visible and items keep their positions as the player collects them.
 
-- 2026-12-22. Casey chose the [expandable satchel](../plans/2026-12-22-creature-loot-satchel.md) for future creature loot. Keep items in place during pickup, remove Take All and keep optional SQL feedback separate. The previous loot sheet stayed in use until the [satchel release](../RELEASE_HISTORY.md#creature-loot-and-sql-feedback).
+- 2026-12-22. Casey chose the expandable satchel for future creature loot. Keep items in place during pickup, remove Take All and keep optional SQL feedback separate. The previous loot sheet stayed in use until the [satchel release](../RELEASE_HISTORY.md#creature-loot-and-sql-feedback).
 
 - 2026-12-23 · [Movement and audio](../RELEASE_HISTORY.md#movement-and-audio). Open shallows allow a standing cast. Swimming still prevents it. Town music follows arrival time and outdoor themes follow the season.
 
 - 2026-12-22 · Allow ordinary shore fishing while standing in open shallow water. Keep the existing rules for ice holes, boats, swimmers and blocked casts.
-- 2026-12-22. The [Seasons release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) extended Power Scrolls to all skills and tied fishing recovery to active play. The [matched advancement study](../plans/2026-12-21-seasons-matched-xp.md) supported keeping the existing combat XP policy. Earnings and leveling times still vary by route.
+- 2026-12-22. The [Seasons release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) extended Power Scrolls to all skills and tied fishing recovery to active play. The matched advancement study supported keeping the existing combat XP policy. Earnings and leveling times still vary by route.
 
 - 2026-12-22 — Add dated exports of the three most recent update generations. Restoration still requires an explicit load.
 
-- 2026-12-22. [Keep portrait shortcuts reachable](../plans/2026-12-21-sql-boost-pause.md#december-22-integration) while switching between the map and other main menus. Keep the underlying combat controls out of the touch area.
-- 2026-12-22. [Leave required SQL feedback available](../plans/2026-12-21-sql-boost-pause.md#december-22-integration). A mistake or syntax repair without a repeat must not call up another editor over Details. Keep the cost, damage and recovery from the submitted action. Attacks that earn a sequence and optional Boost rolls keep their existing rules.
-- 2026-12-21. [Enlarge the four exploration icons](../plans/2026-12-21-sql-boost-pause.md#top-bar-and-preview-adjustment). Use the button border as the only frame and keep the existing tap areas.
-- 2026-12-21. [Move portrait shortcuts above the actions](../plans/2026-12-21-sql-boost-pause.md#top-bar-and-preview-adjustment). Use icons with accessible names and tooltips in both orientations. Keep the tutorial labels.
-- 2026-12-21. [Shorten the top bar and show level XP](../plans/2026-12-21-sql-boost-pause.md#top-bar-and-preview-adjustment). The XP numbers and gold fill both count from the start of the current level. Keep the character’s level button available for spending points.
-- 2026-12-21. [Compact the task preview and move the forecast beside HP](../plans/2026-12-21-sql-boost-pause.md#top-bar-and-preview-adjustment). Use a fixed calendar with a sun and cloud to make the forecast easy to find. Keep the gray Settings gear unframed and preserve full tap areas for all three controls.
+- 2026-12-22. Keep portrait shortcuts reachable while switching between the map and other main menus. Keep the underlying combat controls out of the touch area.
+- 2026-12-22. Leave required SQL feedback available. A mistake or syntax repair without a repeat must not call up another editor over Details. Keep the cost, damage and recovery from the submitted action. Attacks that earn a sequence and optional Boost rolls keep their existing rules.
+- 2026-12-21. Enlarge the four exploration icons. Use the button border as the only frame and keep the existing tap areas.
+- 2026-12-21. Move portrait shortcuts above the actions. Use icons with accessible names and tooltips in both orientations. Keep the tutorial labels.
+- 2026-12-21. Shorten the top bar and show level XP. The XP numbers and gold fill both count from the start of the current level. Keep the character’s level button available for spending points.
+- 2026-12-21. Compact the task preview and move the forecast beside HP. Use a fixed calendar with a sun and cloud to make the forecast easy to find. Keep the gray Settings gear unframed and preserve full tap areas for all three controls.
 
-- 2026-12-21. [Make quest tracking optional](../plans/2026-12-21-sql-boost-pause.md#optional-quests-and-location-layout) for every character. A discovered opportunity stays in the Journal until the player chooses it. Keep location, task and floor text clear of the minimap and calendar.
+- 2026-12-21. Make quest tracking optional for every character. A discovered opportunity stays in the Journal until the player chooses it. Keep location, task and floor text clear of the minimap and calendar.
 
-- 2026-12-21. [Pause on SQL Boost](../plans/2026-12-21-sql-boost-pause.md) so repeating attacks cannot interrupt the player's choice. Highlight eligible actions on the existing bar. Open required attack queries directly and use one answer for an eligible action and its bonus.
+- 2026-12-21. Pause on SQL Boost so repeating attacks cannot interrupt the player's choice. Highlight eligible actions on the existing bar. Open required attack queries directly and use one answer for an eligible action and its bonus.
 
 - 2026-12-21. When a manual land step meets a solid wall and cannot slide, finish the legal portion up to the collision boundary. Shorter frames can no longer produce a series of late steps against the same wall. Preserve clear routes, walking speed, boat and swimming motion, and the rule that stationary input earns no time toward work or sleep.
 
@@ -100,21 +100,21 @@ Shared November 22–25 decisions on artwork, movement, terrain and sound are re
 
 - 2026-12-21. Join seasons, travel, regional livelihoods, Kell’s archive, advancement, combat timing and equipped poses in one release. Evaluate net earnings after operating costs and time spent reaching work. Keep expert performance separate from ordinary and stationary play.
 
-- 2026-12-21. Published [casting feedback and loot](../plans/2026-12-20-menu-casting-polish.md). Distinguish guided blanks from SQL, use one caret and acknowledge incomplete attempts inline. Keep the world visible when taking loot. Give errand acceptance a visible, nonblocking receipt. Release coordination belongs to the iPhone performance project.
+- 2026-12-21. Published casting feedback and loot. Distinguish guided blanks from SQL, use one caret and acknowledge incomplete attempts inline. Keep the world visible when taking loot. Give errand acceptance a visible, nonblocking receipt. Release coordination belongs to the iPhone performance project.
 
-- 2026-12-20. Casey requested [one combined seasonal and economic update](../plans/2026-12-20-seasons-and-rebalance.md). Each active career should offer comparable wealth and character progression without compulsory hunting. Reward expert Magery above equally skilled swordplay on sustained hunts while preserving the cost of standing in danger. Planned, pending development and verification.
+- 2026-12-20. Casey requested one combined seasonal and economic update. Each active career should offer comparable wealth and character progression without compulsory hunting. Reward expert Magery above equally skilled swordplay on sustained hunts while preserving the cost of standing in danger. Planned, pending development and verification.
 
-- 2026-12-20. Casey combined the [world design and seasonal milestones](../plans/2026-12-20-seasons-and-rebalance.md#world-integration-and-joint-acceptance). Begin the full development pass only after verified publication of the existing iPhone performance and town update. Check travel and earnings on the revised geography before release.
+- 2026-12-20. Casey combined the world design and seasonal milestones. Begin the full development pass only after verified publication of the existing iPhone performance and town update. Check travel and earnings on the revised geography before release.
 
-- 2026-12-20. Casey added [Kell’s mushroom culture](../plans/2026-12-20-world-design.md#kell-and-the-crystal-archive) to the combined world and seasons plan. Enrich the variety and frequency of local finds while preserving other regions’ habitats. The initial frequency ratio is a balance proposal.
+- 2026-12-20. Casey added Kell’s mushroom culture to the combined world and seasons plan. Enrich the variety and frequency of local finds while preserving other regions’ habitats. The initial frequency ratio is a balance proposal.
 
 - 2026-12-20. [Published casting and targeting](../RELEASE_HISTORY.md#casting-first-lessons-and-world-targeting). Preserve the same pending question after a failed save. Refuse stale submissions and tell the player to reload. Keep the caret visible on rotation without opening the system keyboard. Retain the dungeon destination and danger on stairs while omitting ordinary door labels. Honor the original canvas touch beside names. Tie SQL practice to the named station so changing schools cannot invalidate a result.
 
-- 2026-12-19. [Casting and targeting](../plans/2026-12-19-casting-learning-and-targets.md) design decision. Share one animated editor, a free reference and three reversible Assist tiers. Required assisted basics deliver five attacks at 95/90/85% damage on success. Eligible XP uses 85/70/55%, weighted by actual damage for kills. Guided practice is free, gulls incur normal assistance costs, and neither grants mastery. Required independent answers can earn the available bonus. Optional assisted or failed Boost retains baseline damage and XP. Keep healing, theft and concealment on their own rules. Recovery and defensive spells do not pay an attack damage cost. Riposte can affect the XP share of counter hits. An assisted cast cannot demonstrate independent SQL mastery. Preserve speech timing through slow frames and restart timing after a pause. See the [coverage table](../plans/2026-12-19-casting-learning-and-targets.md#learning-review-decisions).
-- 2026-12-19. [W34 name and call preview](../plans/2026-12-19-world-labels.md#w34-names-and-calls). Anchor each name and spoken line directly above its owner, even in a crowd. Overlap never shifts or hides a label. Draw a caller first in visual priority, then the selected person. A quest mark sits beside the name. Draw the selection ring on the ground under the actor.
-- 2026-12-19. [World view preview](../plans/2026-12-19-world-labels.md). Keep names on visible monsters and prioritize the current speaker in crowded scenes. Omit door captions. Show a dummy name only at its contact, outside the opening call. Mark nearby gathering spots and unclaimed loot with glimmers. Trees reveal the player alone. The player can still adjust the reveal radius and strength.
+- 2026-12-19. Casting and targeting design decision. Share one animated editor, a free reference and three reversible Assist tiers. Required assisted basics deliver five attacks at 95/90/85% damage on success. Eligible XP uses 85/70/55%, weighted by actual damage for kills. Guided practice is free, gulls incur normal assistance costs, and neither grants mastery. Required independent answers can earn the available bonus. Optional assisted or failed Boost retains baseline damage and XP. Keep healing, theft and concealment on their own rules. Recovery and defensive spells do not pay an attack damage cost. Riposte can affect the XP share of counter hits. An assisted cast cannot demonstrate independent SQL mastery. Preserve speech timing through slow frames and restart timing after a pause.
+- 2026-12-19. W34 name and call preview. Anchor each name and spoken line directly above its owner, even in a crowd. Overlap never shifts or hides a label. Draw a caller first in visual priority, then the selected person. A quest mark sits beside the name. Draw the selection ring on the ground under the actor.
+- 2026-12-19. World view preview. Keep names on visible monsters and prioritize the current speaker in crowded scenes. Omit door captions. Show a dummy name only at its contact, outside the opening call. Mark nearby gathering spots and unclaimed loot with glimmers. Trees reveal the player alone. The player can still adjust the reveal radius and strength.
 
-- 2026-12-19. First lesson design. Give Odalys an in-world call and one first choice, Watch Odalys. Use a small arrow to reread dialogue. Confirm Skip guide and return to the same passage on cancel. Guide the player from gull selection to Attack. Give Reid six illustrated activities with a separate option to talk. Keep Run inside the editor and make Assist a single tap with visible costs. Keep optional ranked bouts separate from the route to Tamsin. See the [review plan](../plans/2026-12-19-sql-assist-and-first-lessons.md).
+- 2026-12-19. First lesson design. Give Odalys an in-world call and one first choice, Watch Odalys. Use a small arrow to reread dialogue. Confirm Skip guide and return to the same passage on cancel. Guide the player from gull selection to Attack. Give Reid six illustrated activities with a separate option to talk. Keep Run inside the editor and make Assist a single tap with visible costs. Keep optional ranked bouts separate from the route to Tamsin.
 
 - 2026-12-19. [W34 release](../RELEASE_HISTORY.md#w34-player-and-npc-art). When an empty combat slot opens the loadout, remember the actual button so closing the menu returns focus to that slot after assignment. WebKit can leave the page body focused during a tap.
 
@@ -131,10 +131,10 @@ Shared November 22–25 decisions on artwork, movement, terrain and sound are re
 - 2026-12-16. Planned for the next menu release. The Healer sells individual draughts and packs of five bandages together. Use Buy for supplies and Services for treatment and training. Keep Sell limited to merchants that buy items. The shared SQL editor uses a terminal symbol, a grid and a keyboard with accessible names. Keep the keyboard toggle visible while letters scroll. Use a short panel for Tavern selection, stakes and buy-in. Open the full table for play.
 - 2026-12-16. Planned menu feedback. Keep the appearance controls legible below the character. A clause replaces the highlighted text in the shared SQL editor. Preserve the profession bonus cue and keep the correction readable on the light SQL panel. Close successful, fully collected loot without an expired-menu warning.
 - 2026-12-16. Planned for every playable SQL question. Keep battle’s editor and controls familiar when the activity changes. Keep casting and the bite on the water and switch to that editor when the catch calls for SQL. Use the lighter Bag background with parchment behind worn gear.
-- 2026-12-16. Planned menu changes preserve the player's control over what is sold, crafted or bought. Restore the original bulk sale limits and best eligible crafting material default. Let the player review a quantity of five-bandage packs or individual healing draughts, see the total cost and leave without paying. Only Buy commits the purchase. See the [menu plan](../plans/2026-12-15-universal-ui-framework.md).
+- 2026-12-16. Planned menu changes preserve the player's control over what is sold, crafted or bought. Restore the original bulk sale limits and best eligible crafting material default. Let the player review a quantity of five-bandage packs or individual healing draughts, see the total cost and leave without paying. Only Buy commits the purchase.
 - 2026-12-16. Restore the original combat editor, fishing scene, startup cards, ferry dialogue and light Bag layout. Keep common controls and compare actual player actions and cues with the published game before approval.
 - 2026-12-16. Plan two Bank tabs for all carried goods, show gold as a stack, label empty equipment slots and rename the card room contact. These revisions await visual approval.
-- 2026-12-15. Use equal space for Gear and Items, compact profession kits and shared merchant lists. Keep SQL progression in Ledger and tasks in Journal. Planned in the [universal menu project](../plans/2026-12-15-universal-ui-framework.md).
+- 2026-12-15. Use equal space for Gear and Items, compact profession kits and shared merchant lists. Keep SQL progression in Ledger and tasks in Journal. Planned in the universal menu project.
 
 - 2026-12-15 · Keep the gold SQL Boost switch. Its moving highlight previews eligible actions and a steady gold edge marks earned damage. Depress the repeating basic attack until the player taps again or a required question interrupts it. Keep the next query and unspent attacks intact.
 
@@ -151,9 +151,9 @@ Shared November 22–25 decisions on artwork, movement, terrain and sound are re
 - 2026-12-13 (planned). Active fishing hints stay tied to their water as the player moves along a bank or past an obstructed cast approach. The water-only range outline follows continuous movement and turns smoothly. Casts still check the exact stance, lane, five-tile reach and available patch.
 
 - 2026-12-13. Planned fixed ordinary combat profiles for surface and dungeon placements, preserving separate practice and reward fields and authored trials. Diagonal rock paintings share the surveyed ground edge used to establish the surrounding walking routes.
-- 2026-12-13 (planned). Household mastery uses the tested Circle, a rolling 20-answer accuracy window, lifetime volume and varied concept evidence. Automatic work retains normal constraints. Voluntary work boosts apply once to the documented component. [SQL mastery plan](../plans/2026-12-12-sql-mastery-and-boost.md)
+- 2026-12-13 (planned). Household mastery uses the tested Circle, a rolling 20-answer accuracy window, lifetime volume and varied concept evidence. Automatic work retains normal constraints. Voluntary work boosts apply once to the documented component.
 
-- 2026-12-11. The shared details layout puts parent navigation beside the title and reserves the action row for item or transaction controls. Insurance shows its fee with the shared gold coin and offers a short explanation on request. See the [shared menus and gameplay plan](../plans/2026-12-11-shared-menus-and-gameplay.md).
+- 2026-12-11. The shared details layout puts parent navigation beside the title and reserves the action row for item or transaction controls. Insurance shows its fee with the shared gold coin and offers a short explanation on request.
 
 - 2026-12-11. Set a 15-gold four-cast charter and the 25-gold Tallyport tournament entry. [Verified release](../RELEASE_HISTORY.md#shared-menus-sql-learning-and-field-play) Keep old charter sales on their original agreement. Resolve new fishing layers from water and rig, and settle compatible ready crops with one SQL grade and individual crop receipts.
 
@@ -172,45 +172,45 @@ Shared November 22–25 decisions on artwork, movement, terrain and sound are re
 
 - 2026-12-08. Planned for the combined release. Ysolde fills a quiet beginner errand date with a 10-gold note delivery. The same character can claim it once for that local date.
 
-- 2026-12-08. Planned for the combined release. Publish the four approved boat prices for new purchases and an optional four-cast starter charter at Tallyport. Assess the owner's quarter share from ordinary sale proceeds, including receipts sold after return. Preserve saved hulls, old prices already paid, and collector bonuses. [Starter charter plan](../plans/2026-12-08-starter-skiff-charter.md)
+- 2026-12-08. Planned for the combined release. Publish the four approved boat prices for new purchases and an optional four-cast starter charter at Tallyport. Assess the owner's quarter share from ordinary sale proceeds, including receipts sold after return. Preserve saved hulls, old prices already paid, and collector bonuses.
 
-- 2026-12-08. Planned for the expanded-map release. Preserve starter skill allocations, current reward and XP rates, and the existing 292 paid fishing attempts per world and real date. River reaches distribute existing allowances across surveyed segments. Keep the legal bank seam access and measured riverboat return cost in future balancing. [Equal-time progression study](../plans/2026-12-08-fishing-progression-study.md#expanded-map-equal-time-comparison)
+- 2026-12-08. Planned for the expanded-map release. Preserve starter skill allocations, current reward and XP rates, and the existing 292 paid fishing attempts per world and real date. River reaches distribute existing allowances across surveyed segments. Keep the legal bank seam access and measured riverboat return cost in future balancing.
 
-- 2026-12-08. Planned for Eightfold. The shallow-draft riverboat has exclusive river access between the lake and estuary thresholds. Every hull keeps its own position, cargo and existing cast receipts. The riverboat adds a saved anchor choice. [Riverboat plan](../plans/2026-12-08-riverboat.md)
-- 2026-12-08. Planned for Eightfold. Tallyport Market Bridge opens for boats in either direction. It closes after the last stern clears, and a nearby anchored boat can wait while the bridge serves pedestrians. [Market drawbridge plan](../plans/2026-12-08-tallyport-market-drawbridge.md)
+- 2026-12-08. Planned for Eightfold. The shallow-draft riverboat has exclusive river access between the lake and estuary thresholds. Every hull keeps its own position, cargo and existing cast receipts. The riverboat adds a saved anchor choice.
+- 2026-12-08. Planned for Eightfold. Tallyport Market Bridge opens for boats in either direction. It closes after the last stern clears, and a nearby anchored boat can wait while the bridge serves pedestrians.
 
 - 2026-12-08. Planned for the combined release. Casey renamed the Harvesting profession to Foraging. Existing ranks, jobs and receipts use their original saved IDs. Ripe cultivated crops still use Harvest.
 
 - 2026-12-08. Casey extended the Still Hand rule to casino card play. Poker uses isolated rehearsal forms and public betting tells. Blackjack uses an isolated counting form and a native tally of shown cards. A resumed Capital hand preserves its spent street without exposing earlier private-hand query answers. The change is staged locally.
 
-- 2026-12-08 · Planned physical item weight. Use integer milligrams for measured catch, stacks and total capacity checks. Author fixed item weights and capacities in grams, with rounding reserved for display. Estimate a historical named fish from its species median without editing the record. Parts of a character’s save that represent currency balances, knowledge or statistics stay outside cargo. The display defaults to pounds and ounces, with grams and kilograms available in Settings. Device preferences and exact saved weights each keep their own storage. [Cargo and rewards integration status](../plans/2026-12-08-item-mass-boat-cargo-and-fishing-rewards.md)
+- 2026-12-08 · Planned physical item weight. Use integer milligrams for measured catch, stacks and total capacity checks. Author fixed item weights and capacities in grams, with rounding reserved for display. Estimate a historical named fish from its species median without editing the record. Parts of a character’s save that represent currency balances, knowledge or statistics stay outside cargo. The display defaults to pounds and ounces, with grams and kilograms available in Settings. Device preferences and exact saved weights each keep their own storage.
 
-- 2026-12-08. Planned for Central Lake. Add Developer Mode to the title with an isolated temporary world and character. Prepare the selected activity with native prerequisites and use the active grader to verify example SQL before filling the editor. The ordinary action runs the query and applies its result. [Developer Mode plan](../plans/2026-12-08-developer-mode.md)
-- 2026-12-08. Planned for Central Lake. Riverboat practice starts on navigable current with legal fishing water. Use the boat’s own hold and anchor controls. Natural ripple timing and the existing river quotas still apply. [Riverboat plan](../plans/2026-12-08-riverboat.md)
+- 2026-12-08. Planned for Central Lake. Add Developer Mode to the title with an isolated temporary world and character. Prepare the selected activity with native prerequisites and use the active grader to verify example SQL before filling the editor. The ordinary action runs the query and applies its result.
+- 2026-12-08. Planned for Central Lake. Riverboat practice starts on navigable current with legal fishing water. Use the boat’s own hold and anchor controls. Natural ripple timing and the existing river quotas still apply.
 
-- 2026-12-08. Planned for the eightfold world. Keep verified earlier sightings on their original map. New sightings and catches mark the expanded map. Regional fishing clues point to a water profile the player can actually reach. Use saved farm slot identities to migrate plants and active animal sightings. [Eightfold ecology plan](../plans/2026-12-08-eightfold-ecology.md)
+- 2026-12-08. Planned for the eightfold world. Keep verified earlier sightings on their original map. New sightings and catches mark the expanded map. Regional fishing clues point to a water profile the player can actually reach. Use saved farm slot identities to migrate plants and active animal sightings.
 
-- 2026-12-08. Planned for the Central Lake batch. Place wild plants, mushrooms and materials outside the finished town footprints. Relocate old saved wild patches within their habitats and preserve their life IDs, harvest cooldowns and recorded sightings. Reid’s lesson leads through the Haverly gate. [Wild forage placement plan](../plans/2026-12-08-town-wild-forage.md)
+- 2026-12-08. Planned for the Central Lake batch. Place wild plants, mushrooms and materials outside the finished town footprints. Relocate old saved wild patches within their habitats and preserve their life IDs, harvest cooldowns and recorded sightings. Reid’s lesson leads through the Haverly gate.
 
 - 2026-12-08. Planned for Central Lake. Select a ripe plot to open its Harvest query or tap a wild specimen to open its Forage query. Tap an eligible animal with one available, accepted offering to open its Tame query. Several offerings retain the food choice. The first query submission still pays for the attempt. Workshop recipes and nursery Circles open their queries directly after selection.
 
-- 2026-12-08. Planned for Central Lake. Tap highlighted water to cast on shore or from a skiff. Hold for the fish list and skill requirements. The casting scene shows Set Hook at the bite. [Fishing ground interaction](../plans/2026-12-08-central-lake-and-fishing-records.md#fishing-ground-appearance-and-inspection)
+- 2026-12-08. Planned for Central Lake. Tap highlighted water to cast on shore or from a skiff. Hold for the fish list and skill requirements. The casting scene shows Set Hook at the bite.
 
-- 2026-12-08. Planned for the expanded rivers. Bind a two-by-two water portion to one existing ground allowance at fixed survey stations. Preserve named ground keys and saved draws. [Fishing ground interaction](../plans/2026-12-08-central-lake-and-fishing-records.md#fishing-ground-appearance-and-inspection)
+- 2026-12-08. Planned for the expanded rivers. Bind a two-by-two water portion to one existing ground allowance at fixed survey stations. Preserve named ground keys and saved draws.
 
-- 2026-12-08. Planned for Central Lake. Cast up to five tiles from shore or an occupied boat. An attempt on an active spot farther away shows “Out of casting range.” Ordinary water still steers the boat. [Casting reach](../plans/2026-12-08-central-lake-and-fishing-records.md#five-tile-casting-reach)
-- 2026-12-08. Planned for Central Lake. The float dips when a fish bites, and the line draws taut toward the fish while the Set Hook sweep is active. Splashdown and the retrieve keep their round ripples. [Fishing presentation](../plans/2026-12-08-central-lake-and-fishing-records.md#fishing-animations-fitted-to-standing-appearance)
-- 2026-12-08. Planned for Central Lake. A hooked fish holds while the player writes a species-specific SQL query. Fishing uses the battle SQL grader and its graded chance rule. Fully wrong queries can land a fish, and correct queries can lose one. The reserved draw survives a syntax repair and reload. A cast already hooked in the held runtime opens its saved form and draft and settles against its original practice fixture. Personal records track the landed fish, while learning history tracks the answer. [Fishing design and checks](../plans/2026-12-08-central-lake-and-fishing-records.md#land-the-hooked-fish-with-sql)
+- 2026-12-08. Planned for Central Lake. Cast up to five tiles from shore or an occupied boat. An attempt on an active spot farther away shows “Out of casting range.” Ordinary water still steers the boat.
+- 2026-12-08. Planned for Central Lake. The float dips when a fish bites, and the line draws taut toward the fish while the Set Hook sweep is active. Splashdown and the retrieve keep their round ripples.
+- 2026-12-08. Planned for Central Lake. A hooked fish holds while the player writes a species-specific SQL query. Fishing uses the battle SQL grader and its graded chance rule. Fully wrong queries can land a fish, and correct queries can lose one. The reserved draw survives a syntax repair and reload. A cast already hooked in the held runtime opens its saved form and draft and settles against its original practice fixture. Personal records track the landed fish, while learning history tracks the answer.
 
-- 2026-12-08. Planned for Central Lake. A new timed catch’s first-sale quote uses its Fishing rank at landing, species, weight and whether its water shares the offshore school allowance. Buyers honor the same saved quote. Watershed takes its exact held catches from two or more fishing grounds. A catch spent elsewhere must be replaced by a new landing. [First-sale schedule and market rules](../plans/2026-12-08-central-lake-and-fishing-records.md#fish-market-and-tackle-loss) · [Economy study](../studies/2026-12-08-fishing-market.md)
+- 2026-12-08. Planned for Central Lake. A new timed catch’s first-sale quote uses its Fishing rank at landing, species, weight and whether its water shares the offshore school allowance. Buyers honor the same saved quote. Watershed takes its exact held catches from two or more fishing grounds. A catch spent elsewhere must be replaced by a new landing. First-sale schedule and market rules · [Economy study](../studies/2026-12-08-fishing-market.md)
 
-- 2026-12-08. Planned for Central Lake. Starting at Fishing 70, a landed catch in suitable river, lake wreck or deep offshore boat water can bring up a rare lure. Each source awards its lure once to the active character in that world. [Tackle and rare finds](../plans/2026-12-08-central-lake-and-fishing-records.md#tackle-and-catch-size)
+- 2026-12-08. Planned for Central Lake. Starting at Fishing 70, a landed catch in suitable river, lake wreck or deep offshore boat water can bring up a rare lure. Each source awards its lure once to the active character in that world.
 
 - 2026-12-08. Planned for Central Lake. Genuine kept fish can occasionally bring up physical coins, a bandage or food, an enchanted piece or rare equipment. The existing cast receipt controls the reserved draw. An unclaimed Collector opportunity or an existing rare-rig award takes precedence. The local selector still needs integrated mass, catch retention and settlement checks. Reward selector tests
 
 - 2026-12-08. Field guide purchases belong to the household. Reports and firsthand sightings and catches belong to the character. Sealed pages add a report when read. [Verified release](../RELEASE_HISTORY.md#reid-wagner-outdoor-lessons-and-coastal-exploration)
 
-- 2026-12-08. The planned Still Hand build teaches through disposable motion and craft forms. SQL answers are graded in the interface. Characters react to the physical work. The first deck form accepts saved queries from its previous version. [Plan and verification scope](../plans/2026-12-08-still-hand-and-dojo-progression.md)
+- 2026-12-08. The planned Still Hand build teaches through disposable motion and craft forms. SQL answers are graded in the interface. Characters react to the physical work. The first deck form accepts saved queries from its previous version.
 
 - 2026-12-08. Reid’s activities use ordinary profession settlement. At that release, a separate character tool slot held the rod, and the character keeps lesson receipts. The nursery’s unpaid practice credits the lesson after the household uses both paid Farming jobs. [Verified release](../RELEASE_HISTORY.md#reid-wagner-outdoor-lessons-and-coastal-exploration) The [guided-play release](../RELEASE_HISTORY.md#guided-play-fishing-and-town-usability) moves active rod equipment to the Weapon slot while preserving ownership and lesson receipts.
 
@@ -220,78 +220,78 @@ Shared November 22–25 decisions on artwork, movement, terrain and sound are re
 
 - 2026-12-07. Tie Tamsin’s Skills introduction to XP and the HUD level badge. Cue each character once at the first earned level-up and guide point investment through Character development.
 
-- 2026-12-07. Casey approved character levels and a shared professional SQL curriculum. Completed outcomes award RPG XP, characters choose where to invest points, and households share SQL history earned in the new era. Casey chose a fresh start for existing players. [Design and validation](../plans/2026-12-07-character-progression-and-sql-curriculum.md)
+- 2026-12-07. Casey approved character levels and a shared professional SQL curriculum. Completed outcomes award RPG XP, characters choose where to invest points, and households share SQL history earned in the new era. Casey chose a fresh start for existing players.
 
-- 2026-12-07. Give [ambient dojo partners](../plans/2026-12-07-ambient-dojo-contact.md) legal adjacent ring positions and time the recoil to the painted hand contact.
+- 2026-12-07. Give ambient dojo partners legal adjacent ring positions and time the recoil to the painted hand contact.
 - 2026-12-07. Player furnishings start new houses empty, preserve old furnished rooms and let characters place their own inventory. Confirm the placement against usable floor, wall or support space before taking items from the Bag.
 
-- 2026-12-06. First Steps teaches the manifest query aboard the Marigold, introduces basic selection through a dojo match and keeps the required return and entrance guardian within the taught forms. Implemented locally. [First Steps SQL plan](../plans/2026-12-06-first-steps-sql.md), [Guided return plan](../plans/2026-12-06-first-steps-guided-return.md)
+- 2026-12-06. First Steps teaches the manifest query aboard the Marigold, introduces basic selection through a dojo match and keeps the required return and entrance guardian within the taught forms. Implemented locally.
 
-- 2026-12-06. The Marigold uses Tallyport’s diagonal projection. Walking across its gangplank lands the character and starts Tamsin’s directions to Odalys at the existing dojo guide step. Early dock checkpoints also resume at this step. [Implementation and verification](../plans/2026-12-06-first-steps-marigold.md)
+- 2026-12-06. The Marigold uses Tallyport’s diagonal projection. Walking across its gangplank lands the character and starts Tamsin’s directions to Odalys at the existing dojo guide step. Early dock checkpoints also resume at this step.
 
 - 2026-12-06. The regional release removes estate expansion and perimeter fencing. Land around the house stays open. Each new tilled square has a single 100-gold fee, physical stalls retain their pricing, and saved plots and stall benefits carry forward. [Verified release](../RELEASE_HISTORY.md#regional-towns-households-dungeons-and-creature-motion)
 
 Dated decisions and proposals are historical records. Refer to the current sections above and [release history](../RELEASE_HISTORY.md) for shipped rules and evidence.
 
-- 2026-12-06. Use the same creation hairstyle labels for every skin tone. Keep the name field in the visible panel during native keyboard edits. Implemented locally for First Steps. [Builder record](../plans/2026-12-06-first-steps-creation-hair.md)
+- 2026-12-06. Use the same creation hairstyle labels for every skin tone. Keep the name field in the visible panel during native keyboard edits. Implemented locally for First Steps.
 - 2026-12-06. Use the shared human actions for dojo sparring and retain the named students and their looks as roster data.
 
 - 2026-12-05. Start character creation with name and class, then show a turnable appearance preview. The Marigold dialogue uses the saved name and the standard guided introduction stays available after landfall.
 - 2026-12-05. Show the destination floor and combat Circle on measured dungeon stairs. Keep attack coaching out of combat labels and charts. Creature pose, projectiles and impacts supply the cues.
 - 2026-12-05. Assign included estate ground in the placement quote. Offer optional fence handles and one-tile nudges, with extra connected land and clearance priced before confirmation.
 
-- 2026-12-04. Give ordinary hostile families readable preparation and release. Resolve creature shots on arrival with physical cover and stagger nearby signature casts that can see one another. Calibrate the Ashwing fireball and Glacier Seer ice bolt independently of melee and skill progression. [World creature combat](../plans/2026-12-04-world-creature-combat.md)
+- 2026-12-04. Give ordinary hostile families readable preparation and release. Resolve creature shots on arrival with physical cover and stagger nearby signature casts that can see one another. Calibrate the Ashwing fireball and Glacier Seer ice bolt independently of melee and skill progression.
 
 - 2026-12-04. Casey chose two-step character creation with a standard build for new characters, plus full-screen startup and character preparation so players can tell when the game is ready and when their selection has registered. Implemented locally for the coordinated release.
 
 - 2026-12-04 — Preserve the 32 floor identities and story, seal, cache and SQL rules through the measured redesign. Let travel teach the layout through landmarks, clear crossings and short optional detours.
 
-- 2026-12-04. Diagonal households keep their original foundations, doors, lots and saves. The optional fence editor preserves automatic placement and lets players buy extra connected dry land at the existing rate. [Implementation and catalog](../plans/2026-12-04-diagonal-households.md)
+- 2026-12-04. Diagonal households keep their original foundations, doors, lots and saves. The optional fence editor preserves automatic placement and lets players buy extra connected dry land at the existing rate.
 
-- 2026-12-04. Planned a world-wide creature combat review covering roaming encounters, outdoor hunts, lairs, all 32 dungeon floors and special fights. The build will use existing species and test damage and healing across skills and builds. [Scope and acceptance checks](../plans/2026-12-04-world-creature-combat.md)
+- 2026-12-04. Planned a world-wide creature combat review covering roaming encounters, outdoor hunts, lairs, all 32 dungeon floors and special fights. The build will use existing species and test damage and healing across skills and builds.
 
-- 2026-12-04. Tallyport’s charts rotate on a top-down plane. Projecting signs open service information and the dojo gallery and bank stairs require a clear landing. Nearby nameplates leave room to tap other characters. [Tallyport streets and interiors](../plans/2026-12-04-tallyport-streets-and-interiors.md)
+- 2026-12-04. Tallyport’s charts rotate on a top-down plane. Projecting signs open service information and the dojo gallery and bank stairs require a clear landing. Nearby nameplates leave room to tap other characters.
 
-- 2026-12-04. The Tallyport camera update adds camera-only pinch zoom and an adjustable foreground reveal. Settings stores the reveal size and strength on the device. Learning a Book of Shadows page reserves the Steal action in the basic action bar. Its availability follows the selected target, reach, line of sight and theft opening. [Release plan](../plans/2026-12-04-tallyport-camera-polish.md)
+- 2026-12-04. The Tallyport camera update adds camera-only pinch zoom and an adjustable foreground reveal. Settings stores the reveal size and strength on the device. Learning a Book of Shadows page reserves the Steal action in the basic action bar. Its availability follows the selected target, reach, line of sight and theft opening.
 
 - 2026-12-03. Adopted the measured Tallyport plan for the rebuild. Its 18 lots share the existing world grid. Entrances, furnishings and stairs occupy surveyed positions, including the two approaches to the round training hall. See [town design](../TOWN_DESIGN.md).
 
-- **2026-12-03 · Monster families and larger hunting grounds.** Add 20 repeatable variants across Tallyport, Brackwater, Haverly, Four Fords, Cinderwick and Aldermoot. Expand nine hunting floors and two camps, with readable dragon breath arcs and ordinary methods for earning loot and practice. [Build and checks](../plans/2026-12-03-monster-families-and-larger-camps.md)
+- **2026-12-03 · Monster families and larger hunting grounds.** Add 20 repeatable variants across Tallyport, Brackwater, Haverly, Four Fords, Cinderwick and Aldermoot. Expand nine hunting floors and two camps, with readable dragon breath arcs and ordinary methods for earning loot and practice.
 
 - 2026-12-03. The purchasable Aldermoot castle uses a continuous roof over an enclosed great hall, with two upper floors reached by the existing stairs.
 
-- 2026-12-03. Casey requested a one-tile band of usable ground around new estate foundations so the fence has room outside the house. The band counts toward the included yard. Existing parcels keep their saved limits. [Fence and setback plan](../plans/2026-12-03-estate-fence-and-setback.md)
+- 2026-12-03. Casey requested a one-tile band of usable ground around new estate foundations so the fence has room outside the house. The band counts toward the included yard. Existing parcels keep their saved limits.
 
 - 2026-12-03. Casey chose a 5×5 cottage and preserved the 18×14 castle interior as its exterior footprint. The estate implementation uses the 7×6 homestead, 9×7 great house and 12×9 manor for a progression in furnished space. Coastal lots preserve their included yard area and keep the waterfront open. Existing estates that cannot expand safely can use free relocation.
 
-- 2026-12-03. Casey selected the exponential 30-monster benchmark at 99→100, approved the loot direction, requested higher housing prices and authorized a one-time reset of existing estate property. The release shipped its tested prices and an individual generated exterior for each of the 32 town houses and the capital castle. [Closed estate and hunt plan](../plans/2026-12-03-estates-farming-and-hunt-progression.md)
+- 2026-12-03. Casey selected the exponential 30-monster benchmark at 99→100, approved the loot direction, requested higher housing prices and authorized a one-time reset of existing estate property. The release shipped its tested prices and an individual generated exterior for each of the 32 town houses and the capital castle.
 
-- 2026-12-02. Regional taming assigns a companion stall to each new regional species. River Otters take a Marsh pike caught using the normal Brackwater fishing action. Other offerings use the existing supplies and crop inventories. [Taming build plan](../plans/2026-12-02-regional-taming-and-creature-guide.md)
+- 2026-12-02. Regional taming assigns a companion stall to each new regional species. River Otters take a Marsh pike caught using the normal Brackwater fishing action. Other offerings use the existing supplies and crop inventories.
 
 - 2026-12-02. Players can start and continue playing with the phone upright or sideways. Rotating the phone keeps the current activity open.
 
-- 2026-12-02: Casey chose reading-first Ledger entry, a separate Settings gear, and labeled landscape exploration controls beneath the combat actions. [Phone UI plan](../plans/2026-12-02-phone-menus-and-ledger.md)
-- 2026-12-02: Casey assigned the encounter, wildlife, habitat art and guide to the taming agent and reserved deployment approval for that build. The December 2 updates chat owns the exploration menus and reading-first Ledger. [Taming plan](../plans/2026-12-02-regional-taming-and-creature-guide.md) · [Phone UI plan](../plans/2026-12-02-phone-menus-and-ledger.md)
+- 2026-12-02: Casey chose reading-first Ledger entry, a separate Settings gear, and labeled landscape exploration controls beneath the combat actions.
+- 2026-12-02: Casey assigned the encounter, wildlife, habitat art and guide to the taming agent and reserved deployment approval for that build. The December 2 updates chat owns the exploration menus and reading-first Ledger.
 
-- 2026-12-02: The standalone profession build adds an explicit world treasury and a 12-minute active workday. Farm, wild harvesting, market and stable outcomes use the shared world save. Existing personal banks and horses retain their owners. See the [farm implementation plan](../plans/2026-11-29-farm-professions-technical-spec.md).
+- 2026-12-02: The standalone profession build adds an explicit world treasury and a 12-minute active workday. Farm, wild harvesting, market and stable outcomes use the shared world save. Existing personal banks and horses retain their owners.
 
 - 2026-12-02. Casey asked for a slightly stronger footstep mix, quieter default music and separate volume controls beside the existing switches. Footsteps gain 20% over the wilderness release. Music defaults to 45% and effects to 70%. Muting keeps the selected level for that device.
 
-- 2026-12-02 — Casey approved all 24 wilderness sites and requested the battle SQL workspace for playable queries, including lockpicking. Raised rock paint must clear bridges and protected sites, with matching collision. Footsteps get a modest surface-dependent boost. [Implementation plan](../plans/2026-12-02-wilderness-camps.md)
+- 2026-12-02 — Casey approved all 24 wilderness sites and requested the battle SQL workspace for playable queries, including lockpicking. Raised rock paint must clear bridges and protected sites, with matching collision. Footsteps get a modest surface-dependent boost.
 
 - 2026-12-01 — The gameplay update builds eight curated entrances with dry approaches and protected road connections. Collected rare dyes become consumable loot. Map zoom expands the viewport, the paperdoll accepts equipment drops, and road signs mark the outgoing paths for ten seconds. Conversation reach increases to 1.75 tiles for eligible dialogue.
 
-- 2026-12-01 — Planned the eight accepted dungeon entrance designs, consumable dye pickups, expanding map viewer, paperdoll equipment drops, road-specific signposts and longer conversation reach. [Gameplay notes build plan](../plans/2026-12-01-gameplay-notes-build-plan.md)
+- 2026-12-01 — Planned the eight accepted dungeon entrance designs, consumable dye pickups, expanding map viewer, paperdoll equipment drops, road-specific signposts and longer conversation reach.
 
 - 2026-12-01. Casey set a full-size table requirement for Aldermoot’s poker gallery and asked to see the downstairs casino through an opening like the ones in the dojos.
 - 2026-12-01. Casey requested a second floor at the capital casino with weekday cash tables and a ten-table tournament on real weekends.
 
-- **2026-12-01 · Eight-region hunting candidate.** Align story keepers, Examiners and ranked dojo fights with useful regional hunting. Apply 2.35× eligible primary combat practice below 100, with 3.25× for on-tier Cinderwick prey and 3.35× for on-tier Highwatch prey to smooth the largest pacing gaps. The Brackwater cartographer teaches players to clear the extra Marsh Goblin first. Dojo progression, the Grand Audit and repeatable named finds record per character. [Implementation and release plan](../plans/2026-12-01-eight-region-hunting-release.md)
+- **2026-12-01 · Eight-region hunting candidate.** Align story keepers, Examiners and ranked dojo fights with useful regional hunting. Apply 2.35× eligible primary combat practice below 100, with 3.25× for on-tier Cinderwick prey and 3.35× for on-tier Highwatch prey to smooth the largest pacing gaps. The Brackwater cartographer teaches players to clear the extra Marsh Goblin first. Dojo progression, the Grand Audit and repeatable named finds record per character.
 
-- **2026-12-01 · Local Dev follow-up.** In Tallyport and Brackwater, a successful Recover between fights can restore twice its normal mana, capped by the character's maximum. A pursuit or ranked bout uses the regular recovery amount. A correct attack that lands weakly on an exceptionally strong regional guard explains the mismatch and how to leave. [Recovery, guard feedback and simultaneous-pull study](../plans/2026-12-01-recovery-and-extra-pulls.md)
+- **2026-12-01 · Local Dev follow-up.** In Tallyport and Brackwater, a successful Recover between fights can restore twice its normal mana, capped by the character's maximum. A pursuit or ranked bout uses the regular recovery amount. A correct attack that lands weakly on an exceptionally strong regional guard explains the mismatch and how to leave.
 
-- **2026-12-01 · Local Dev experiment.** Tallyport and Brackwater use measured keeper and ranked-dojo difficulty to encourage regional hunting. Local cartographers offer free hunt recommendations and a waypoint. Dungeon signs distinguish physical floor from combat Circle. Pair campaign wins and earned loadouts with independent attempts on the same character before extending the tuning to another town. [Study and current limits](../plans/2026-12-01-two-region-dev-slice.md)
-- **2026-12-01 · Regional hunting plan.** The Tallyport and Brackwater Dev study supports keeping the early skill curve, doubled safe mana recovery and weak-hit advice as the reference for the next comparison. The plan calls for testing target order, independent starting health and SQL accuracy, and a third patrol during retreat before widening combat tuning. Haverly through Aldermoot retain projected targets pending earned keeper and ranked-dojo journeys. [Full build plan and measured early milestones](../plans/2026-12-01-hunting-progression-and-cartographers.md)
+- **2026-12-01 · Local Dev experiment.** Tallyport and Brackwater use measured keeper and ranked-dojo difficulty to encourage regional hunting. Local cartographers offer free hunt recommendations and a waypoint. Dungeon signs distinguish physical floor from combat Circle. Pair campaign wins and earned loadouts with independent attempts on the same character before extending the tuning to another town.
+- **2026-12-01 · Regional hunting plan.** The Tallyport and Brackwater Dev study supports keeping the early skill curve, doubled safe mana recovery and weak-hit advice as the reference for the next comparison. The plan calls for testing target order, independent starting health and SQL accuracy, and a third patrol during retreat before widening combat tuning. Haverly through Aldermoot retain projected targets pending earned keeper and ranked-dojo journeys.
 
 - 2026-12-01. Casey renamed the six-seat game Brasswake Hold'em. The table gained street-aware sizing and a previous-hand recap modeled on online poker rooms.
 - 2026-12-01. Casey approved full MB-800 and MB-820 casino study games with selectable exam-area mastery, repeat practice, correct-answer prizes and a shared daily town allowance.
@@ -312,15 +312,15 @@ Dated decisions and proposals are historical records. Refer to the current secti
 
 - 2026-11-30 — Casey chose a fresh-game baseline for the town redesign. Verify saves and waypoints created on the redesigned streets.
 
-- 2026-11-30: Casey asked for followable regional adventurers, a larger persistent roster, four-floor skill bands, real cargo and shop and bank stops. Theft triggers a full-speed chase and can lead to a fight. The player and adventurers reserve their own monster targets. The [regional adventurer plan](../plans/2026-11-30-regional-adventurer-lives.md) records the local routes and release checks.
+- 2026-11-30: Casey asked for followable regional adventurers, a larger persistent roster, four-floor skill bands, real cargo and shop and bank stops. Theft triggers a full-speed chase and can lead to a fight. The player and adventurers reserve their own monster targets. The records the local routes and release checks.
 
 - 2026-11-30: Casey requested zoomable charts with direct marker waypoints and a compact searchable directory, timed overhead NPC identification, and dojo interiors that follow their exterior designs. Dojos use ground-floor training zones and a study gallery above.
 
-- 2026-11-30 — The four-floor dungeon and economy release uses fixed species profiles, one useful-health allowance per creature life, and separate story and daily vault rewards. The banker confirms the deed quote, and previously paid deeds redeem at their recorded shape and material. [Build and test plan](../plans/2026-11-29-combat-progression-loot-and-homeownership.md)
+- 2026-11-30 — The four-floor dungeon and economy release uses fixed species profiles, one useful-health allowance per creature life, and separate story and daily vault rewards. The banker confirms the deed quote, and previously paid deeds redeem at their recorded shape and material.
 
 - 2026-11-29: Show creature-specific weapon bonuses directly in item details so players can read them without selecting a target.
 
-- 2026-11-29: Casey set the build handoff at an owned, placed house. The profession build owns household funding, farm time, tile purchase and saves, creature seed-drop integration and the player journey from first planting to mounted tame. [Standalone profession plan](../plans/2026-11-29-farm-professions-technical-spec.md)
+- 2026-11-29: Casey set the build handoff at an owned, placed house. The profession build owns household funding, farm time, tile purchase and saves, creature seed-drop integration and the player journey from first planting to mounted tame.
 
 - 2026-11-29 — Removed the personal chart heading and moved its view controls to the left to recover chart height. The routed waypoint now turns in a fixed position next to its distance. Surface foot traffic leaves the compass visible.
 
@@ -338,13 +338,13 @@ Dated decisions and proposals are historical records. Refer to the current secti
 
 - On November 29, 2026, Casey approved keeping the Tallyport dojo in place where the Map Room can get a clear street entrance. The placement rule protects doorways in all eight towns, and tree fades and signage reflect obstacles and services that players can see.
 
-- 2026-11-29: Casey chose paired entrances and themed floor transitions for a single release of all seven remaining dungeons. Preserve the floor order, earned rewards and curriculum. Connect each optional SQL record to an environmental clue the player can also discover by exploring. [Seven-dungeon plan](../plans/2026-11-29-seven-dungeon-overhaul.md)
+- 2026-11-29: Casey chose paired entrances and themed floor transitions for a single release of all seven remaining dungeons. Preserve the floor order, earned rewards and curriculum. Connect each optional SQL record to an environmental clue the player can also discover by exploring.
 
-- 2026-11-29: Casey chose an immediate loading view, a responsive world picker and deferred scene entry. One press of the equipped basic attack approaches a selected creature when it needs range. Ordinary fights retain area music. Battle Help provides free reference and clearly marks optional task assistance. [Build plan](../plans/2026-11-29-startup-combat-and-dialogue-polish.md)
+- 2026-11-29: Casey chose an immediate loading view, a responsive world picker and deferred scene entry. One press of the equipped basic attack approaches a selected creature when it needs range. Ordinary fights retain area music. Battle Help provides free reference and clearly marks optional task assistance.
 
 - 2026-11-29: Bilge now leads the dungeon redesign as a complete three-floor slice. The authored approach, cargo record, working quays and hearing court express what the harbor was used for. Keep existing progression and payouts, and use landscape as the supported touch play orientation.
 
-- 2026-11-29 — The fitted appearance release gives players six haircuts and three skin tones. Towns weight the three skin tones directly. Brackwater favors Dark, Kell and Highwatch favor Light and blond hair, and Aldermoot uses even weights for general residents. NPCs use both body defaults. Named residents keep their authored appearance between scenes and older residents can have gray or white hair. [Fitted appearance plan](../plans/2026-11-28-fitted-character-appearance.md)
+- 2026-11-29 — The fitted appearance release gives players six haircuts and three skin tones. Towns weight the three skin tones directly. Brackwater favors Dark, Kell and Highwatch favor Light and blond hair, and Aldermoot uses even weights for general residents. NPCs use both body defaults. Named residents keep their authored appearance between scenes and older residents can have gray or white hair.
 
 - 2026-11-29: Common surface Harbor Gulls and Shore Crabs use Circle 0 questions with one named column or an occasional whole table, even with advanced attacks. Their physical combat and loot still use the regional tier.
 
@@ -355,19 +355,19 @@ Dated decisions and proposals are historical records. Refer to the current secti
 - 2026-11-29: Fit the usable dojo, counting house and card room to their painted foundations in all eight towns. Remove the decorative lighthouse from Tallyport Harbour.
 - 2026-11-28: Casey approved the regional landmark materials and records cellars in all eight banks. SQL concepts describe query knowledge and combat techniques describe learned moves. Creature silhouettes have a minimum of half an adult hero’s standing height, with a subtle contrast edge and nearby Circle badge.
 
-- 2026-11-28 — Creation has two hairstyles per body. NPCs use their body's default with varied skin, hair color, clothing color and wardrobe. Older residents can have gray or white hair. [Character art plan](../plans/2026-11-28-standard-character-art.md)
+- 2026-11-28 — Creation has two hairstyles per body. NPCs use their body's default with varied skin, hair color, clothing color and wardrobe. Older residents can have gray or white hair.
 
-- 2026-11-28: Casey requested that Tamsin use the same dialogue presentation as other named NPCs and that her walkthrough reflect the approved landscape controls. [Build plan](../plans/2026-11-28-battle-workspace-and-world-input.md#intro-preview)
-- 2026-11-28: Casey moved quick SQL punctuation and the Symbols toggle into their own rail beside the battle keyboard, leaving room for the learned Commands list. [Build plan](../plans/2026-11-28-battle-workspace-and-world-input.md#compact-menus-preview)
-- 2026-11-28: Casey approved combining the battle Tables and Columns tools and removing the repeated pane headings to save vertical space. The Tables tool opens the question's table automatically when there is exactly one. [Build plan](../plans/2026-11-28-battle-workspace-and-world-input.md#compact-menus-preview)
-- 2026-11-28: Casey approved slim character tabs, skill categories, discipline-based Technique groups with existing skill requirements on the cards, and distinct Columns and Tables icons for battle SQL. [Build plan](../plans/2026-11-28-battle-workspace-and-world-input.md#compact-menus-preview)
-- 2026-11-28: Casey requested a smaller Bag, Skills and Techniques interface with detail on tap. The Bag now uses worn gear slots for headwear and outfit changes. [Build plan](../plans/2026-11-28-battle-workspace-and-world-input.md#compact-menus-preview)
+- 2026-11-28: Casey requested that Tamsin use the same dialogue presentation as other named NPCs and that her walkthrough reflect the approved landscape controls.
+- 2026-11-28: Casey moved quick SQL punctuation and the Symbols toggle into their own rail beside the battle keyboard, leaving room for the learned Commands list.
+- 2026-11-28: Casey approved combining the battle Tables and Columns tools and removing the repeated pane headings to save vertical space. The Tables tool opens the question's table automatically when there is exactly one.
+- 2026-11-28: Casey approved slim character tabs, skill categories, discipline-based Technique groups with existing skill requirements on the cards, and distinct Columns and Tables icons for battle SQL.
+- 2026-11-28: Casey requested a smaller Bag, Skills and Techniques interface with detail on tap. The Bag now uses worn gear slots for headwear and outfit changes.
 
-- 2026-11-28: Casey requested a startup progress bar before character selection and movement through people and monsters. Nearby creatures use tappable nameplates so selection can lead directly to the action rail. [Build plan](../plans/2026-11-28-battle-workspace-and-world-input.md)
+- 2026-11-28: Casey requested a startup progress bar before character selection and movement through people and monsters. Nearby creatures use tappable nameplates so selection can lead directly to the action rail.
 
 - 2026-11-27: Casey moved Journal to the top icon row, centered the joystick down the left edge and raised the right-side actions to the top bar for thumb reach.
 
-- 2026-11-27: Casey approved the landscape release with a tappable minimap and a combined equipment and inventory Bag. Any character can practise Hiding and assign Hide to a shortcut alongside learned Techniques. [Landscape controls and Bag plan](../plans/2026-11-27-landscape-controls-and-bag.md)
+- 2026-11-27: Casey approved the landscape release with a tappable minimap and a combined equipment and inventory Bag. Any character can practise Hiding and assign Hide to a shortcut alongside learned Techniques.
 
 - 2026-11-27: Casey chose landscape phone play. Keep the character visible beside dialogue and action SQL, and let text wrap or scroll at readable sizes.
 
@@ -383,7 +383,7 @@ Dated decisions and proposals are historical records. Refer to the current secti
 
 - 2026-11-27: Casey requested loot that fits each enemy. Use explicit species profiles for wildlife, hostile beasts, magical creatures, constructs and carriers; bonuses and theft obey the same restrictions. Preserve chest and earned challenge rewards, and keep the guided equipment upgrade with Tamsin.
 
-- 2026-11-26: Casey requested a full build plan for landscape battle presentation, four equipped Techniques and the Technique Book. Keep HP, mana and stamina visible at the top right; put Tables/Help with the question and use Commands/Fields/reference views in place of letter keys while preserving the SQL draft. Record live-world combat integration and unresolved baseline actions, technique/Magery rules and migration as dependencies. This records planned design only and does not authorize implementation or publication; the [build plan](../plans/2026-11-26-landscape-battle-ui.md) owns execution status.
+- 2026-11-26: Casey requested a full build plan for landscape battle presentation, four equipped Techniques and the Technique Book. Keep HP, mana and stamina visible at the top right; put Tables/Help with the question and use Commands/Fields/reference views in place of letter keys while preserving the SQL draft. Record live-world combat integration and unresolved baseline actions, technique/Magery rules and migration as dependencies. This records planned design only and does not authorize implementation or publication; the owns execution status.
 
 - 2026-11-26: Casey requested one character entry in the bottom-middle Hero control, clearer numerical practice gains, an explained ability-page purchase, vendor-only individual sales, and a journal led by the next action. Keep equipped/named gear protected, review exact goods before selling, and separate optional/reference records from current guidance. Character artwork and locomotion are assigned to a separate task.
 
@@ -399,7 +399,7 @@ Dated decisions and proposals are historical records. Refer to the current secti
 
 - 2026-11-25: Casey requested a full plan before development for boat-wide navigation orientation, an incomplete map, dojo SQL specialists with safe repeatable practice, question diversity at the current learning level and removal of the homeland picker. Preserve the journey's story significance and omit a player label. The initial plan held implementation and publication until Casey approved the work.
 
-- 2026-11-25: Casey expanded the unpublished Tallyport trial to all 28 music entries and 64 effects. The classical batch preserves every context, event hook, sound preference, cache bound and save rule; strings and woodwinds replace the score's earlier percussion palette. Generate/download the whole batch before game integration, then publish together after technical/browser checks. The [batch plan](../plans/2026-11-25-classical-audio-batch.md) records release status and listening limits.
+- 2026-11-25: Casey expanded the unpublished Tallyport trial to all 28 music entries and 64 effects. The classical batch preserves every context, event hook, sound preference, cache bound and save rule; strings and woodwinds replace the score's earlier percussion palette. Generate/download the whole batch before game integration, then publish together after technical/browser checks. The records release status and listening limits.
 
 - 2026-11-25: Casey requested a single Tallyport music test with the approved classical strings/woodwinds brief and no percussion. The candidate keeps town routing and independent music/effects preferences; other town, venue, wilderness and battle tracks stay unchanged. Published status and verification belong in release history.
 

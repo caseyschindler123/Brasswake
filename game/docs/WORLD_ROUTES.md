@@ -11,7 +11,7 @@ See the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoo
 
 ### Pilgrimage plank crossings
 
-The [town review](plans/pilgrimage/TOWNS.md) covers four two-row timber spans. The [route atlas](../src/world/world_route_atlas.js) records their dry ends and connecting trails. Coordinates include both end tiles.
+The town review covers four two-row timber spans. The [route atlas](../src/world/world_route_atlas.js) records their dry ends and connecting trails. Coordinates include both end tiles.
 
 | Route | Deck columns | Deck rows | Connection |
 |---|---|---|---|
@@ -50,7 +50,7 @@ A discovered private wharf offers passage to known lawful coastal ports. The pla
 
 - 2026-12-23. Planned Pilgrimage change. Casey approved the four measured plank crossings. Fit each surveyed pair of dry landings before changing any water tiles and reserve the approaches for the road ledger. Recheck both walking lanes, rail collision and the retained stream under each span.
 
-- 2026-12-23. [High bridge swimming](plans/2026-12-23-high-bridge-swimming.md) shipped December 25. Restrict water passage to connected wet cells of fixed high spans. Keep the stairs, dry approaches and pedestrian collision on the upper level.
+- 2026-12-23. High bridge swimming shipped December 25. Restrict water passage to connected wet cells of fixed high spans. Keep the stairs, dry approaches and pedestrian collision on the upper level.
 
 - 2026-12-21. The eight public stairways use their fitted path, landing and sill for passage. Ordinary free-roaming creatures cannot begin a new ambush on these cells. A traveler can still provoke a fight. An existing chase or attack continues, and hostile camps and ranked opponents keep their normal detection. Off the marked path, detection works as before. The eastern Crystal Vaults survey now checks the reshaped three-cell channel and both banks.
 

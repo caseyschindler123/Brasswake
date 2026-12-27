@@ -1,6 +1,6 @@
 # Measured dungeon design
 
-[Dungeons](../src/dungeons.js) owns the dungeon names, seals, story keepers, deep bosses and creature rosters. The [measured floor register](../src/dungeon_diagonal_plans.js) owns the walkable geography in local coordinates. The [expanded register](../src/dungeon_diagonal.js) selects revision 7 for every region with four expanded plans. All eight qualify. The layout includes four floors per dungeon, 24 measured interior connections and eight painted outdoor entrances. The [build record](plans/2026-12-04-diagonal-dungeons.md) preserves the checks and their scope.
+[Dungeons](../src/dungeons.js) owns the dungeon names, seals, story keepers, deep bosses and creature rosters. The [measured floor register](../src/dungeon_diagonal_plans.js) owns the walkable geography in local coordinates. The [expanded register](../src/dungeon_diagonal.js) selects revision 7 for every region with four expanded plans. All eight qualify. The layout includes four floors per dungeon, 24 measured interior connections and eight painted outdoor entrances.
 
 ## Design the places people used
 
@@ -68,7 +68,7 @@ An older in-progress character resumes at the safe entry on the same floor. Regi
 
 ## Expanded floors and deep hunts
 
-The eight regional dungeons have [32 expanded floors](plans/2026-12-11-world-hunting-and-settlements.md). The compiled layouts contain 64 repeatable salvage chests and 32 one-way town return pads. Keep stable IDs for keepers, seals, final vaults, tutorial encounters and clues. The [scene adapter](../src/scene_dungeon.js) skips the legacy `ltable` pedestal on ordinary Pilgrimage floors. It supplies the regional reading on the lore fixture. Check the [player rules](02_GAMEPLAY.md#dungeons) for the separate trophy, daily vault and fourth-floor note. Separate deep districts offer rare finds such as the Leviathan’s Copper Tag in the Trench, the Dark Seam Veilstone in the Crystal Vaults and the Blind Press Die in the Old Archive. These rolls are independent of keeper and vault claims.
+The eight regional dungeons have 32 expanded floors. The compiled layouts contain 64 repeatable salvage chests and 32 one-way town return pads. Keep stable IDs for keepers, seals, final vaults, tutorial encounters and clues. The [scene adapter](../src/scene_dungeon.js) skips the legacy `ltable` pedestal on ordinary Pilgrimage floors. It supplies the regional reading on the lore fixture. Check the [player rules](02_GAMEPLAY.md#dungeons) for the separate trophy, daily vault and fourth-floor note. Separate deep districts offer rare finds such as the Leviathan’s Copper Tag in the Trench, the Dark Seam Veilstone in the Crystal Vaults and the Blind Press Die in the Old Archive. These rolls are independent of keeper and vault claims.
 
 Author expanded plans after the base [floor register](../src/dungeon_diagonal_plans.js) and before the [compiler](../src/dungeon_diagonal.js). A regional owner can keep its four entries in one source file and register them under region and zero-based floor keys such as `2:0`. Use the dimensions and landmarks in the approved plan. Draw the real dry route, optional passages, banks and solid cover in tile coordinates. Shape ranges use origin, width and height. Later ranges can cut water, lay timber over it or mask a sightline. Leave a wall margin around the floor.
 
@@ -81,9 +81,15 @@ Author expanded plans after the base [floor register](../src/dungeon_diagonal_pl
 
 Bilge Vaults Floor 1 allows ordinary monster fights and protects travelers against human attack and theft. Criminal visits to deeper floors share capacity across the dungeon and a cooldown after departure.
 
-The [Red Widow conversation](plans/2026-12-26-murderer-conversations.md) stages a visible, nonsolid level 70 visitor in the sanctuary. An open route lets her approach on foot. When the route is blocked she appears within speaking distance. The normal portrait sheet keeps the visitor in view while the player reads. Closing the sheet leaves her available to talk. Finishing or skipping saves the introduction and sends her toward the stairs. Floor 2’s warning has its own receipt.
+The Red Widow conversation stages a visible, nonsolid level 70 visitor in the sanctuary. An open route lets her approach on foot. When the route is blocked she appears within speaking distance. The normal portrait sheet keeps the visitor in view while the player reads. Closing the sheet leaves her available to talk. Finishing or skipping saves the introduction and sends her toward the stairs. Floor 2’s warning has its own receipt.
+
+## Crossing and furniture checks
+
+Test reciprocal crossings for the player and a traveling adventurer. Check the left edge, centre and right edge of landings and save and reload before reversing. For captions and furniture see the [inputs](../../arttools/dungeon_furnishings_inputs.json) and [packer](../../arttools/dungeon_furnishings_pack.cjs).
 
 ## Decision log
+
+- 2026-12-27. Connect traversal checks to landing coverage and furniture sources.
 
 - 2026-12-26. Recorded the live fixture checks and distinguished the Pilgrimage readings from the retired pedestal route.
 
@@ -92,12 +98,12 @@ The [Red Widow conversation](plans/2026-12-26-murderer-conversations.md) stages 
 - 2026-12-25. Keep the first Bilge floor safe from human hostility and limit hostile visitors elsewhere.
 
 - 2026-12-15 — Preserve a living pursuer’s last position when the player leaves a dungeon. It waits 90 seconds before walking home along passable floor. Resume the same wait or return on re-entry, and clear it on defeat. Fit the Bilge Vaults entrance collision to its painted base and keep the entrance visible from behind.
-- 2026-12-12 — The expansion adds authored district packs, paired salvage claims and one-way town pads to all 32 floors. The stairs and daily story rewards keep their existing rules. Expanded floors reuse the 35-chunk ground cache budget. [World expansion and verification](plans/2026-12-11-world-hunting-and-settlements.md)
+- 2026-12-12 — The expansion adds authored district packs, paired salvage claims and one-way town pads to all 32 floors. The stairs and daily story rewards keep their existing rules. Expanded floors reuse the 35-chunk ground cache budget.
 - 2026-12-12 — Share the measured ground contacts between the packed entrance paintings, swept collision, line of sight and mouth-side interaction. Survey the footprint and route before reserving the lot. Keep a separate approach, sill and return for every entrance. Verify them with the all-eight browser case.
 
 - 2026-12-07 — Register solid portions of the eight regional fixture cuts with the same placement anchor used by the renderer. Player movement, creature paths and saved-position checks use the resulting base. Keep the Bilge shortcut coil under the existing gate rules.
 
-- 2026-12-05 — Seat water landmarks at their measured contact height. Render one bearing under both supports of a crane or wheel, and a shallow eroded collar for a root crown or glacial formation. Replace the painted ground under isolated art with the actual liquid and keep submerged construction within its authored solid footprint. The backing wall of every ascent has a dark recess above the upper landing. Use real HUD bounds for stair warning plates, including a matched tap area. Vault chest art follows the local material and the current saved claim. [Catalog feedback and checks](plans/2026-12-05-dungeon-catalog-feedback.md)
+- 2026-12-05 — Seat water landmarks at their measured contact height. Render one bearing under both supports of a crane or wheel, and a shallow eroded collar for a root crown or glacial formation. Replace the painted ground under isolated art with the actual liquid and keep submerged construction within its authored solid footprint. The backing wall of every ascent has a dark recess above the upper landing. Use real HUD bounds for stair warning plates, including a matched tap area. Vault chest art follows the local material and the current saved claim.
 
 - 2026-12-05 — Shape the silhouette across the whole slate or ice boundary. Share relief heights at turns and inset the exposed cap between vertices. Follow a common mineral sample along the run so ridge highlights have texture. Leave stair surrounds and the registered wall foot intact. Tanglewarren's silt shelf varies in width on the wet side of the measured shoreline. Keep its clay grain beneath a water glaze and mask the vertical face against nearer dry ground.
 

@@ -1,6 +1,6 @@
 # Fishing market economy, December 8, 2026
 
-The approved first-sale quotes bring a traveling Fishing-100 specialist into range of a level-50 Swords-100 Warrior using a 280g kit. A two-hour fishing circuit clears about 2,600–2,900g before rare advancement rewards. The modest-kit Warrior controls return 2,972–3,168g. The sporting routes still have different costs, risks and repeat limits. The implementation is a local Central Lake candidate. [Fishing plan and pricing rules](../plans/2026-12-08-central-lake-and-fishing-records.md#fish-market-and-tackle-loss) · [Gameplay decisions](../02_GAMEPLAY.md#decision-log)
+The approved first-sale quotes bring a traveling Fishing-100 specialist into range of a level-50 Swords-100 Warrior using a 280g kit. A two-hour fishing circuit clears about 2,600–2,900g before rare advancement rewards. The modest-kit Warrior controls return 2,972–3,168g. The sporting routes still have different costs, risks and repeat limits. The implementation is a local Central Lake candidate. [Fishing and pricing rules](../systems/fishing.md) · [Gameplay decisions](../02_GAMEPLAY.md#decision-log)
 
 ## Method and purse results
 

@@ -72,7 +72,13 @@ For an earlier release record mistakenly registered with the game, first inspect
 
 Keep missing, damaged, interrupted or late handoffs for manual review. Never reconstruct a receipt from a newer deployment. Private checksums detect accidental damage. Keep write access to the ledger restricted to trusted owners. For recovery use the recorded commit on main at a fresh path. Older copies may also retain their branches. Reopening a released path can race removal.
 
+### Temporary work records
+
+Keep the [temporary plan](05_CODING_WORKFLOW.md#temporary-plans) in its registered output root. It expires with verified workspace retirement. Record each cleanup operation separately. If a completion entry is missing, reconcile the inventory with surviving files before acting again. Logical bytes removed can exceed disk space recovered when other hard links remain.
+
 ## Decision log
+
+- 2026-12-27. Count retired plans separately. Preserve changed files and active work.
 
 - 2026-12-27. Restrict explicit release record recovery to the exact merged documents. Ordinary deferred cleanup still requires the original verified game handoff.
 
@@ -84,7 +90,7 @@ Keep missing, damaged, interrupted or late handoffs for manual review. Never rec
 
 - 2026-12-26. Separate workspace completion from the QA scratch retention policy.
 
-- 2026-12-25. Planned worker safeguard. Keep temporary recordings under the worker's scratch directory. The worker checks its output directory during a run and before completion. It rejects unexpected files, directories and changes to screenshot sizes. Investigate the writer if this check fails. Preserve required diagnostics separately before the next cleanup. Historical evidence remains outside the collector.
+- 2026-12-25. Worker safeguard. Keep temporary recordings under the worker's scratch directory. The worker checks its output directory during a run and before completion. It rejects unexpected files, directories and changes to screenshot sizes. Investigate the writer if this check fails. Preserve required diagnostics separately before the next cleanup. Historical evidence remains outside the collector.
 
 - 2026-12-26. The [hosted restore check](https://github.com/caseyschindler123/Brasswake/actions/runs/51867612301/job/160357484678) interrupted an image download when it reloaded the character list. An image cancellation can also fail the service worker’s request. Before that deliberate reload, wait for both sets of art requests to finish and for half a second without new art activity. Keep the network failure checks, exact backup comparison, reload assertions and existing time limit.
 
@@ -94,4 +100,4 @@ Keep missing, damaged, interrupted or late handoffs for manual review. Never rec
 
 - 2026-12-25. In the warrant settlement check, wait for the correct-answer sound to finish downloading before reloading the save. [Phone WebKit](https://github.com/caseyschindler123/Brasswake/actions/runs/51846275222/job/160288504042) reported a canceled request after the page had already loaded. Start listening before Run and check payment concurrently. A missing transfer fails after 12 seconds. Keep the existing payment deadline, reload assertions and network failure checks.
 
-- 2026-12-25. One scheduled read-only sweep exercises the public version. The browser runner owns and bounds its scratch files. [Plan](plans/2026-12-25-quality-rebuild.md).
+- 2026-12-25. One scheduled read-only sweep exercises the public version. The browser runner owns and bounds its scratch files.

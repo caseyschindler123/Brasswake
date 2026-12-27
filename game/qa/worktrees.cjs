@@ -194,7 +194,7 @@ function project(root,key){
       git(root,'worktree','add','--quiet','-b',branch(id),dir,baseSha);
       const output=require('./cleanup.cjs').allocate(primary,key,id);
       write(record(id,'opened'),{project:key,id,base:baseSha,identity:location(id),managed:directory(output)});
-      return {project:key,id,path:dir,branch:branch(id),base:baseSha,output};
+      return {project:key,id,path:dir,branch:branch(id),base:baseSha,output,plan:path.join(output,'plan.md')};
     });
   }
   function validateReference(tip,reference){
@@ -221,7 +221,7 @@ function project(root,key){
     }
   }
   function releaseOwner(id,sha,reference,config){
-    const output=require('./cleanup.cjs').freeze(primary,key,id);
+    const output=require('./cleanup.cjs').freeze(primary,key,id,reference,sha);
     available();
     write(record(id,'released'),{project:key,id,sha,config,reference,...(output?{output}:{})});
   }

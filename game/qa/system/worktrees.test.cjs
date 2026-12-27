@@ -507,7 +507,10 @@ test('Local release CLI closes a recorded delivery and reports held work without
     assert([0,2].includes(result.status),result.stderr);
     return {code:result.status,output:JSON.parse(result.stdout)};
   }
+  const plan=guide=>'# Technical work\n## Handoff\nReference '+guide+'\nOpen issues none\nReady to retire\n';
   const local=invoke('open','notes').output;
+  assert.equal(local.plan,path.join(local.output,'plan.md'));
+  fs.writeFileSync(local.plan,plan('game/docs/guide.md'));
   const profileCache=path.join(local.output,'brasswake-qa-v2');
   require('../storage.cjs').collect(profileCache);
   const checked=path.join(profileCache,'run-2147483647-'+require('node:crypto').randomUUID());
@@ -526,10 +529,13 @@ test('Local release CLI closes a recorded delivery and reports held work without
   assert(!fs.existsSync(local.path));
   assert.equal(finished.code,0);
   assert.equal(finished.output.cleanup.held.length,0);
+  assert.equal(finished.output.cleanup.plans,1);
   assert(!fs.existsSync(local.output));
   const first=invoke('open','demo').output;
   assert.equal(first.base,integrated);
   const second=invoke('open','demo').output;
+  fs.writeFileSync(first.plan,plan('unchanged'));
+  fs.writeFileSync(second.plan,'Still active');
   const deferred=invoke('open','demo').output;
   invoke('handoff','demo',deferred.id,deferred.base,'unchanged','Integration reference already covers this unchanged copy');
   git(root,'worktree','lock',deferred.path);
@@ -537,6 +543,7 @@ test('Local release CLI closes a recorded delivery and reports held work without
   git(first.path,'commit','-qam','implement');
   env.TIP=git(first.path,'rev-parse','HEAD');
   invoke('handoff','demo',first.id,env.TIP,'unchanged','Existing guide already covers this restoration');
+  assert(fs.existsSync(first.plan));
   git(root,'merge','--ff-only',env.TIP);
   fs.mkdirSync(path.join(root,'game','docs'),{recursive:true});
   fs.writeFileSync(path.join(root,'game','docs','RELEASE_HISTORY.md'),
@@ -548,6 +555,8 @@ test('Local release CLI closes a recorded delivery and reports held work without
   assert.equal(result.code,2);
   assert(result.output.outstanding);
   assert(!fs.existsSync(first.path)&&fs.existsSync(second.path));
+  assert.equal(result.output.cleanup.plans,1);
+  assert(!fs.existsSync(first.plan)&&fs.existsSync(second.plan));
   assert.equal(result.output.results.find(r=>r.id===second.id).status,'held');
   assert.equal(result.output.results.find(r=>r.id===deferred.id).status,'held');
   assert.equal(invoke('retire','demo',second.id).code,2);
@@ -724,4 +733,25 @@ test('A worker blocks handoff, an unverified direct build stays in place and a c
   assert(result.outstanding&&result.cleanup.held.length);
   assert(fs.existsSync(w.output));
   assert.equal(git(root,'rev-parse',w.branch),base);
+});
+
+test('Plan disposal requires a matching handoff and preserves changes made after release',async t=>{
+  const {root,base,job}=setup(t);
+  const w=await job.open(base);
+  const handoff=()=>job.handoff(w.id,base,{guide:'unchanged',summary:'No change to documented behavior'});
+  const ready='# Survey\n## Handoff\nReference unchanged\nOpen issues none\nReady to retire\n';
+  for(const draft of ['Still editing',ready.replace('unchanged','game/docs/guide.md'),ready.replace('none','later')]){
+    fs.writeFileSync(w.plan,draft);
+    await assert.rejects(handoff(),/plan\.md|unresolved findings/);
+    assert.equal(fs.readFileSync(w.plan,'utf8'),draft);
+  }
+  fs.writeFileSync(w.plan,ready);
+  await handoff();
+  fs.appendFileSync(w.plan,'New work');
+  const result=require('../cleanup.cjs').finish(root,await job.close(()=>({
+    source:base,main:base,delivery:'11',htmlSha256:digest('game')
+  })));
+  assert.equal(result.cleanup.plans,0);
+  assert(result.cleanup.held.some(item=>item.name==='plan.md'));
+  assert(fs.existsSync(w.plan));
 });

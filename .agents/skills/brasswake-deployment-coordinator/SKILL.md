@@ -23,3 +23,5 @@ Start from Casey's named project and the latest instructions. A status request i
 6. Report the outcome in plain language with PR and verification links, timing, blockers, limitations and the next queued project. Advance automatically when verification and closure accounting succeed. Isolate any held workspace with its reason and proof. Never promote dependents of unresolved work.
 
 If cleanup was requested, verify no outstanding work before giving an all-clear. Check branches, worktrees, unique or untracked content, original assets, backups and running processes. Preserve the last recovery path. Require independent review and a clean reconstruction without deletion candidates, honor any pre-deletion approval, and compare the retained build and tests again afterward. Cleanup authority is separate from deployment authority.
+
+Use the [source map](../../../game/docs/MODULES.md) and [temporary plan procedure](../../../game/docs/05_CODING_WORKFLOW.md#temporary-plans). Transfer lasting details and unresolved findings before handoff. Keep build plans out of tracked files.

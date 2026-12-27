@@ -1,6 +1,6 @@
 # Houses and furnishings
 
-[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+[All topics](../README.md#current-game-references) · [Modules](../MODULES.md#housing-and-furnishings) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
 A home belongs to a household. Moving a table or replacing a building must preserve the objects on display and who owns them. See [professions](professions.md) for plots and [prices](economy.md#9-spending-the-sinks) for blueprints and upgrades.
 
@@ -28,7 +28,7 @@ A home belongs to a household. Moving a table or replacing a building must prese
 
 New houses start empty, with their architecture and stairs ready. Visit the regional woodworker through the town shop, then choose **Furnish** inside a house. Tap the floor or wall to aim, or select a tabletop or shelf. Rotate, nudge and check the preview before placing. Recover a small or obscured item from **On this floor**. Moving a table carries its contents. Picking it up offers to pack the complete group.
 
-Existing houses keep their fitted rooms and previously purchased upgrades. Household storage stays accessible inside empty houses. A placed bed enables sleep, and the crafted study shelf enables study. The display retains the exact item, its condition and ownership. Stacked goods return to their original inventory family and quantities. Items that move to recovery during replacement or abandonment are available under **Household recovery** in the Bag. [Prices and placement coverage](../plans/2026-12-07-player-furnishings.md)
+Existing houses keep their fitted rooms and previously purchased upgrades. Household storage stays accessible inside empty houses. A placed bed enables sleep, and the crafted study shelf enables study. The display retains the exact item, its condition and ownership. Stacked goods return to their original inventory family and quantities. Items that move to recovery during replacement or abandonment are available under **Household recovery** in the Bag.
 
 ## Entrance and recovery
 
@@ -38,8 +38,14 @@ Existing houses keep their fitted rooms and previously purchased upgrades. House
 
 **Coastal estate recovery.** The restore path checks open sea, water beneath raised terrain and freshwater landworks before placing an existing estate. It uses the normal estate siting check to recover the foundation, entrance and attached plots and stalls on dry ground. Recovery stays on the recorded landmass when the saved origin is on land. An origin in open water searches for a usable shore, preferring the recorded region.
 
-**Household furnishings.** Homes own a versioned placement list with character ownership, exact inventory payloads and floor-local transforms. Tabletop and shelf placements reference a parent and a named support. New homes initialize an empty list, and existing houses retain the legacy layout on first edit. Account normalization retains world-level recovery even after the world has zero homes. A furnishing transaction replaces affected home and recovery records so a failed device write restores the inventories and scene state together. [Player furnishings plan](../plans/2026-12-07-player-furnishings.md)
+**Household furnishings.** Homes own a versioned placement list with character ownership, exact inventory payloads and floor-local transforms. Tabletop and shelf placements reference a parent and a named support. New homes initialize an empty list, and existing houses retain the legacy layout on first edit. Account normalization retains world-level recovery even after the world has zero homes. A furnishing transaction replaces affected home and recovery records so a failed device write restores the inventories and scene state together.
+
+## Support geometry
+
+[Furnishing geometry](../../src/world/furnishing_geometry.js) measures in tiles from the center of the base. Check every corner of a prop against its named support. Turn the base, support and contents together in quarter turns. Rugs and supported props add no floor obstacle.
 
 ## Decision log
+
+- 2026-12-27. Record rotation and support geometry checks.
 
 - 2026-12-27. Distinguish available fittings from the contents of a new home. Check restoration on both empty and fitted floors. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

@@ -1,6 +1,6 @@
 # Crime and bounties
 
-[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+[All topics](../README.md#current-game-references) · [Modules](../MODULES.md#crime-and-bounties) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
 A warrant follows a particular life. Track that identity through pursuit and settlement so a replacement cannot inherit an earlier reward. See [combat](combat.md) for attack timing.
 
@@ -38,7 +38,7 @@ Select a fleeing traveler and choose **Pursue** beside your combat actions. You 
 
 The Circle badge still shows the encounter’s SQL difficulty. The name and adjacent symbol show standing. Blue marks an innocent traveler. Grey marks a criminal such as a thief or bandit. Orange and scales mark a wanted target. Red and a skull identify a murderer. A gold name and shield identify the town watch. Inspect the traveler for combat details and legal consequences.
 
-In the [murderer conversation update](../plans/2026-12-26-murderer-conversations.md), a nearby murderer you can safely approach has a **Talk** action in their inspection. Their painting appears in that conversation, their inspection and their bounty dossier.
+In the murderer conversation update, a nearby murderer you can safely approach has a **Talk** action in their inspection. Their painting appears in that conversation, their inspection and their bounty dossier.
 
 A deliberate assault can draw the watch even when the attack misses. Three active murders make you wanted. Five require the Death Robe and draw the watch on sight. One active murder clears after two hours of eligible play without another murder. At four, the robe clears. At two, the murder warrant closes. Death does not clear criminal standing.
 
@@ -48,7 +48,7 @@ A criminal reward pays when you defeat the current life named in your accepted w
 
 The criminal law record belongs to the world. Character-owned warrants and knowledge follow the current player. Incidents and warrants bind to an actor and life generation. The roster keeps a separate identity seed so a death cannot change a named traveler’s appearance.
 
-The [murderer conversation update](../plans/2026-12-26-murderer-conversations.md) casts each murderer by canonical roster ID and palette region, including older saves. The Red Widow’s first-floor visitor uses that look without adding another roster life or claiming a collision cell. The meeting and descent warning reuse the registered conversation and save transaction. Each receipt checks the current character, dungeon run, floor and menu entry. The meeting also checks the actual visitor. If another activity interrupts the introduction, it can open again when play resumes safely. Closing it yourself leaves the visitor available to talk to.
+The murderer conversation update casts each murderer by canonical roster ID and palette region, including older saves. The Red Widow’s first-floor visitor uses that look without adding another roster life or claiming a collision cell. The meeting and descent warning reuse the registered conversation and save transaction. Each receipt checks the current character, dungeon run, floor and menu entry. The meeting also checks the actual visitor. If another activity interrupts the introduction, it can open again when play resumes safely. Closing it yourself leaves the visitor available to talk to.
 
 Criminal attack and shakedown eligibility use the target’s current level. Target selection, attack resolution, delayed damage and saved quote handling respect the level 10 floor. Saved incidents still bind to the same lives. A refused or pending quote against a protected player expires on their first active criminal-law tick.
 

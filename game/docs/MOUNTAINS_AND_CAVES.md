@@ -6,11 +6,11 @@ Rock terrain is surveyed by cardinally connected formation. Outcrops are under 4
 
 The Highwatch saddle uses a curved corridor on the existing ground plane. Its narrow and wide sections reserve dry ground before scenery placement. Traversal remains subject to the ordinary movement rules.
 
-**[Mountain alignment](RELEASE_HISTORY.md#movement-and-audio).** The fitted rock cells also locate the visible stone at the foot of each mountain. Both ground axes follow the diagonal camera. The raised painting ends at the nearest face along each line of sight. A traveler behind the crest gets the same local visibility treatment as someone behind a building. The approach road, exposed flat rock and dry cave landings keep their existing movement rules. See the [mountain alignment checks](plans/2026-12-22-movement-terrain.md).
+**[Mountain alignment](RELEASE_HISTORY.md#movement-and-audio).** The fitted rock cells also locate the visible stone at the foot of each mountain. Both ground axes follow the diagonal camera. The raised painting ends at the nearest face along each line of sight. A traveler behind the crest gets the same local visibility treatment as someone behind a building. The approach road, exposed flat rock and dry cave landings keep their existing movement rules.
 
-**Road clearance.** Fit the raised face beside the finished road and its landings, including the north road from Tallyport. Where the road limits space, use a lower or narrower face on the rock footing. Keep low ledges and outlines by roads inside the same surveyed footprint as the painted ground and physical tile boundary. See the [Tallyport road checks](plans/2026-12-23-tallyport-mountain.md).
+**Road clearance.** Fit the raised face beside the finished road and its landings, including the north road from Tallyport. Where the road limits space, use a lower or narrower face on the rock footing. Keep low ledges and outlines by roads inside the same surveyed footprint as the painted ground and physical tile boundary.
 
-**Close-range relief.** Build local slopes and broken shelves from the solid rock footprint, using regional samples of the existing artwork. The renderer keeps the slope on the same ground plane as the path and keeps ground-level travel and cave approaches open. Chart imagery retains its existing presentation. See the [Option A prototype and checks](plans/option-a-mountain-relief.md).
+**Close-range relief.** Build local slopes and broken shelves from the solid rock footprint, using regional samples of the existing artwork. The renderer keeps the slope on the same ground plane as the path and keeps ground-level travel and cave approaches open. Chart imagery retains its existing presentation.
 
 Caves have ordinary interaction points at both ends of a passage or at the entrance of a pocket. Approach on foot and use the nearby contact. A two-ended passage requires a local surface alternative in the same region. No expedition or quest state is required. Discovery adds the entrance to the minimap after use. Surface positions and cave-local positions are saved separately. A recognized cave with an outdated layout returns the character to the entry landing. Death resolves the body on a dry surface recovery pad. Existing equipment protection and healer recovery apply.
 
@@ -18,9 +18,15 @@ Cave ecology anchors use stable local identities. The same anchor remains availa
 
 Entrance fitting runs against the completed permanent surface, including compiled water, camps and paths. It checks the physical step from the entrance to both dry pads. The shortcut survey considers permanent bridges for the surface alternative. Pads must stay on dry ground through a thaw. The survey tries nearby second mouths when the closest candidate would cut off the surface route.
 
-See [world design](plans/2026-12-20-world-design.md#7-mountains-and-cave-exploration) for the acceptance checks and the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) for results.
+See [relief checkpoints](#approved-relief-checkpoints) for the acceptance checks and the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) for results.
+
+## Approved relief checkpoints
+
+On 24 December 2026 UTC Casey approved the seventh rebuild c138143b30307d6c397c5a7c7129e6d76f839105 at normal phone and desktop scale. Decision 76e8edd265379a21f34b104309f6c4d70ceaaf9d. Recheck the north Tallyport bend (1013, 2005), shoulder (1026, 2013), Highwatch gap (1799, 352) and saddle midpoint. Material visual changes need renewed review.
 
 ## Decision log
+
+- 2026-12-27. Keep the approved relief revision and viewing checkpoints together.
 
 - 2026-12-23. Fit raised rock against the projected permanent roads, saddle and entrance landings after the surface is settled. Preserve the existing movement boundaries.
 

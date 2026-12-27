@@ -4,7 +4,7 @@ The [Pilgrimage release](RELEASE_HISTORY.md#pilgrimage) adapts the [continuity b
 
 ## Synopsis
 
-Tamsin pulls the stranger from the sea. Aboard the Marigold, the player gives their name, learns about the Ledger and helps with a rope. The [dialogue revision](plans/2026-12-26-sql-language.md) introduces SQL on deck or, if the player skips the crossing, in the practice room. After landing, Odalys teaches control. The opening incident happens once. Odalys and Hesper see the player’s hand move on its own. They duck before the blow. The player remembers the small push and waking up on the floor. Hesper catches part of the query. Nobody can explain why it worked. Tamsin is still on the ship. She sees the wreckage when Odalys sends for her. The pilgrimage gives the entrant a way to learn control, earn seven marks and compete for the title at Aldermoot.
+Tamsin pulls the stranger from the sea. Aboard the Marigold, the player gives their name, learns about the Ledger and helps with a rope. The dialogue revision introduces SQL on deck or, if the player skips the crossing, in the practice room. After landing, Odalys teaches control. The opening incident happens once. Odalys and Hesper see the player’s hand move on its own. They duck before the blow. The player remembers the small push and waking up on the floor. Hesper catches part of the query. Nobody can explain why it worked. Tamsin is still on the ship. She sees the wreckage when Odalys sends for her. The pilgrimage gives the entrant a way to learn control, earn seven marks and compete for the title at Aldermoot.
 
 ## SQL in Brasswake
 
@@ -28,11 +28,11 @@ The [earlier story bible](https://github.com/caseyschindler123/Brasswake/blob/ad
 
 - 2026-12-26. Keep the manuscript intact and trace each playable scene to the saved route and its released dialogue.
 
-- 2026-12-26. [First strike](plans/2026-12-26-first-strike.md). Keep the player unaware of what they wrote and reserve Tamsin’s reaction for her arrival.
+- 2026-12-26. First strike. Keep the player unaware of what they wrote and reserve Tamsin’s reaction for her arrival.
 
 - 2026-12-26. The script correction gives SQL the same meaning on both routes into the first lesson. The player can master the language without learning why it works.
 
-- 2026-12-25. Casey chose plain conversation throughout the script and short personality descriptions for named speakers. The [writing plan](plans/2026-12-25-plain-english.md) tracks implementation and verification.
+- 2026-12-25. Casey chose plain conversation throughout the script and short personality descriptions for named speakers. The tracks implementation and verification.
 
 - 2026-12-25. The published Pilgrimage replaces the earlier examination route. Keep one continuity book for the current story and preserve the old chronology at its original revision.
 
@@ -42,11 +42,11 @@ These dated entries preserve earlier decisions. The synopsis and world rules abo
 
 - 2026-12-08. Casey approved the following direction for the planned narrative rewrite. SQL is how people make skilled actions effective. Nobody knows why or calls it magic. A story query can never look up, audit or count anything in the world. Characters can teach real SQL syntax and respond to what happens at the bench, on the water or in a bout. The learning interface owns example rows, grades and chances. The guild becomes a secretive, robed order of SQL masters, separate from the fighting dojos. Remove the trading company, its staff positions, the invoice case and all quests premised on company data. Ordinary shops and fishing buyers continue to operate.
 - 2026-12-08. For the same planned rewrite, the dojo circuit carries progression. Town quests ask for practical help and use skills to perform the work. Preserve Tamsin’s rescue and handoff to Odalys, Reid’s optional nursery visit, the Dock Cat and his four outdoor lessons. Preserve the eight Examiners, eight marks and Tallyport’s council seat. Ilva’s investigation develops through ordinary skill and lesson play. Casey wants to discover the ending in play. Keep its content, clues and solution out of Casey-facing reviews and handoff prompts. Casey approved the Order of the Still Hand, its eight Circle masters and the separate dojo masters. The order’s ranks are Novice, Sworn Hand and Circle Master. Initiation pairs a novice with a teacher to repair a piece the novice spoiled, then the novice teaches the form to someone else. The towns recognize the Examiners under a civic compact.
-- 2026-12-08. Casey authorized the build and manuscript rewrite. Hesper can sponsor the player after their first ranked win and Varrick can offer sponsorship on an early visit. The player may defer. Each town offers one substantial optional quest with alternative skilled acts. Keep Bly as wagonmaster, remove Hale Verity, and recast Pim, Corwin, Sefa, Lune and Petra for the new quests. The story design is approved. The ending is writer-owned and unseen by Casey. The coordinator owns the held combined release. See the [build plan](plans/2026-12-08-still-hand-and-dojo-progression.md).
+- 2026-12-08. Casey authorized the build and manuscript rewrite. Hesper can sponsor the player after their first ranked win and Varrick can offer sponsorship on an early visit. The player may defer. Each town offers one substantial optional quest with alternative skilled acts. Keep Bly as wagonmaster, remove Hale Verity, and recast Pim, Corwin, Sefa, Lune and Petra for the new quests. The story design is approved. The ending is writer-owned and unseen by Casey. The coordinator owns the held combined release.
 
 - 2026-12-05. The new main character supplies their name before rescue. Tamsin uses it aboard the Marigold. Existing unresolved name checkpoints remain playable.
 
-- 2026-11-26: The released onboarding/dojo update removes the new-character homeland choice in favor of Sunspire while retaining legacy origins. The impossible passage, its evidence and later payoff are unchanged. Tamsin introduces the complete tray aboard; local dojo fighters teach SQL safely without replacing their tournament roles. Verified publication evidence is linked from the closed new-player plan and release history.
+- 2026-11-26: The released onboarding/dojo update removes the new-character homeland choice in favor of Sunspire while retaining legacy origins. The impossible passage, its evidence and later payoff are unchanged. Tamsin introduces the complete tray aboard; local dojo fighters teach SQL safely without replacing their tournament roles. Verified publication evidence is linked from release history.
 
 - 2026-11-24: The verified SQL-power release updates Odalys's mechanical explanation and battle help: query results set power while weapon skill determines accuracy. Keep the distinction in the world rules; story, characters and historical facts are unchanged.
 
@@ -54,4 +54,4 @@ These dated entries preserve earlier decisions. The synopsis and world rules abo
 
 - 2026-11-23. The boat-intro candidate makes the rescue, identity questions, reputation source and three-day passage playable. Tamsin explains the town’s loss ashore, and the ending returns to the named homeland. The canonical rescue/light dates, historical ship IDs and later evidence are unchanged.
 
-- 2026-11-24. Published the boat-intro/writing release after complete guided-day and exact-commit/hosted verification. The story dates, identity branches and shore handoff are verified; source and evidence are recorded in RELEASE_HISTORY.md and the completed boat-intro plan.
+- 2026-11-24. Published the boat-intro/writing release after complete guided-day and exact-commit/hosted verification. The story dates, identity branches and shore handoff are verified; source and evidence are recorded in RELEASE_HISTORY.md.

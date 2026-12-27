@@ -2,11 +2,11 @@
 
 ## First strike · December 26, 2026
 
-[First strike](../../src/story/pilgrimage_cinema.js) uses the W34 character frames and their own origins. Check the player's unarmed east jab on row 13. Two light trails start at the hand. They suggest the release without replacing the painted fist. Odalys and Hesper duck on the way down through row 19. Check the fallen player facing east and Odalys kneeling beside them facing southeast. Keep the level SQL lines above the cast and the teachers in view during the warning. Check the [scene record](../plans/2026-12-26-first-strike.md) for tested sizes and limits. The source fit, bearing table, character paintings and approval revisions are unchanged. The [new practice props](../03_ART_STYLE.md#people) share the existing floor plane. The painted bullseye sits 54 scene units above the base on the 91-unit upright target.
+[First strike](../../src/story/pilgrimage_cinema.js) uses the W34 character frames and their own origins. Check the player's unarmed east jab on row 13. Two light trails start at the hand. They suggest the release without replacing the painted fist. Odalys and Hesper duck on the way down through row 19. Check the fallen player facing east and Odalys kneeling beside them facing southeast. Keep the level SQL lines above the cast and the teachers in view during the warning. The source fit, bearing table, character paintings and approval revisions are unchanged. The [new practice props](../03_ART_STYLE.md#people) share the existing floor plane. The painted bullseye sits 54 scene units above the base on the 91-unit upright target.
 
 ## Pilgrimage performance · December 26, 2026
 
-Use the existing W34 cast, distance gait, 12 strike slots and painted fall and recovery. The stage uses the same 72-unit source height, per-frame origin and eight bearings as the field. Suppress carried weapons for bare-hand contact without changing the equipped item. Keep Tamsin’s registered shoulder coil. Preserve the existing character paintings, skeleton and fit. Check contact, retreat, fall and return at both screen sizes. The [performance plan](../plans/2026-12-26-pilgrimage-staging.md) records the portrait study against 1c65a254 and the remaining device checks after 976d4043. The study is a placement review only.
+Use the existing W34 cast, distance gait, 12 strike slots and painted fall and recovery. The stage uses the same 72-unit source height, per-frame origin and eight bearings as the field. Suppress carried weapons for bare-hand contact without changing the equipped item. Keep Tamsin’s registered shoulder coil. Preserve the existing character paintings, skeleton and fit. Check contact, retreat, fall and return at both screen sizes. The records the portrait study against 1c65a254 and the remaining device checks after 976d4043. The study is a placement review only.
 
 [Walk, run and one-hand slash · equipped field measurements](measurements/equipped-field-poses.md)
 
@@ -16,9 +16,9 @@ Use the [production handbook](SPRITE_PRODUCTION.md#gait-riding-and-water) for ga
 
 ## Stadium signals
 
-2026-12-26. [Staging](../plans/2026-12-26-stadium-signals.md) reuses [standing](#standing-idle) and [walking](#walk) at the existing town camera. Resolve the caller from a town appearance and the other participant from the actual field opponent. Keep the fitted origin at the feet and use the current profile, height and distance for walking. The signals belong to the stadium. No new hand positions, outfit, grip or painting. Source reference `209f0c38`.
+2026-12-26. Staging reuses [standing](#standing-idle) and [walking](#walk) at the existing town camera. Resolve the caller from a town appearance and the other participant from the actual field opponent. Keep the fitted origin at the feet and use the current profile, height and distance for walking. The signals belong to the stadium. No new hand positions, outfit, grip or painting. Source reference `209f0c38`.
 
-Local review `f3a9158e` used the existing elevated camera and 24 walking slots. The caller travels 17 logical pixels in 0.68 seconds. The opponent retreats 12 pixels across and 6 down. Reviewed the entry, raised signals, gate, seal and release in 390×720 WebKit and 1280×800 Chromium. The [review notes](../plans/2026-12-26-stadium-signals.md#local-review) record coverage and visibility limits. No new character approval claimed.
+Local review `f3a9158e` used the existing elevated camera and 24 walking slots. The caller travels 17 logical pixels in 0.68 seconds. The opponent retreats 12 pixels across and 6 down. Reviewed the entry, raised signals, gate, seal and release in 390×720 WebKit and 1280×800 Chromium. The [review limits](#tournament-review-limits) record coverage and visibility limits. No new character approval claimed.
 
 ## Surface swimming
 
@@ -428,7 +428,7 @@ Surface locomotion reuses the rescue swim poses in all eight directions, with fo
 
 ## Ambient dojo partner contact
 
-Ambient dojo partners use the shared one-hand thrust and hit poses for an unarmed drill. The first upper-body contact is on zero-based thrust frame 3, when the partner starts the hit pose. Both sprites settle back to guard as the hand retracts. The planted floor cells remain occupied throughout, and the rendered position carries the shadow and pick bounds. See the [ambient dojo contact plan](../plans/2026-12-07-ambient-dojo-contact.md) for the eight-hall checks.
+Ambient dojo partners use the shared one-hand thrust and hit poses for an unarmed drill. The first upper-body contact is on zero-based thrust frame 3, when the partner starts the hit pose. Both sprites settle back to guard as the hand retracts. The planted floor cells remain occupied throughout, and the rendered position carries the shadow and pick bounds.
 
 ## Polearm attack
 
@@ -793,9 +793,15 @@ Use the [current cast and earlier evidence](measurements/2026-12-08-fishing-cast
 }
 ```
 
+## Tournament review limits
+
+At f3a9158e, board entry and concession used real controls with prepared prerequisites. The award used a synthetic event and earned no mark. At the largest gate a roof briefly obscured the departing opponent, leaving book and seal visible. Alternate zoom levels and physical phones were untested.
+
 ## Decision log
+
+- 2026-12-27. Preserve limits on what the tournament motion review established.
 
 - 2026-12-26. Keep the character fit independent of the practice props. Inspect the hand, the dummy’s target and the two witnesses during the strike.
 
-- 2026-12-26. The [first strike](../plans/2026-12-26-first-strike.md) uses W34 grip and fall frames. Two trails convey the release at play size. This presentation does not certify a new finger pose.
+- 2026-12-26. The first strike uses W34 grip and fall frames. Two trails convey the release at play size. This presentation does not certify a new finger pose.
 - 2026-12-26. Use the current cast clock for production and preserve the pilot samples with their original scope.

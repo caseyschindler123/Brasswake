@@ -1,6 +1,6 @@
 # Time, weather and sleep
 
-[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+[All topics](../README.md#current-game-references) · [Modules](../MODULES.md#almanac-and-weather) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
 Separate the world clock from eligible work time and real deadlines. Sleeping advances the calendar without completing [paid work](../systems/professions.md). [Dropped goods](../systems/inventory.md#item-weight) continue to expire with the game closed.
 
@@ -10,7 +10,7 @@ Separate the world clock from eligible work time and real deadlines. Sleeping ad
 
 ## Seasons and livelihoods
 
-The [combined seasons plan](../plans/2026-12-20-seasons-and-rebalance.md) records the balance studies and their limits. See the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) for the shipped build.
+The records the balance studies and their limits. See the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) for the shipped build.
 
 **Time.** A day lasts 90 minutes. Time passes while you read menus and answer SQL. Opening [SQL Boost](../RELEASE_HISTORY.md#sql-boost-and-optional-quest-tracking) pauses the calendar until you select an action or cancel. Ten days make a season and four seasons make a year. Without sleep, a year takes 60 hours. The game stops counting while hidden. Characters in the same world share its date. Winter brings one five-minute light snowfall to Tallyport, with colder conditions inland. [Outdoor light and shade](../artwork/field.md#outdoor-sunlight) follow the daylight hours of each season. Brighter nights and reduced effects do not change what can be caught or encountered.
 
@@ -26,11 +26,11 @@ Tap the clock to open the **Almanac** in town, in the field or underground. The 
 
 ## Shared world calendar and travel
 
-See the [combined seasons plan](../plans/2026-12-20-seasons-and-rebalance.md) and the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods). The game owns one calendar per household, shared by its five character slots. [CharacterWorlds](../../src/character_worlds.js) and the [legacy converter](../../src/progression_reset.js) derive the same initial weather seed from the original slot identity and world index. New households choose their own seeds.
+See the and the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods). The game owns one calendar per household, shared by its five character slots. [CharacterWorlds](../../src/character_worlds.js) and the [legacy converter](../../src/progression_reset.js) derive the same initial weather seed from the original slot identity and world index. New households choose their own seeds.
 
 - [WorldCalendar](../../src/world_calendar.js) projects the played millisecond count into year, season, local day and phase. [WorldWeather](../../src/world_weather.js) uses the stored seed, calendar and region for both forecast and live conditions. Changing real time cannot select a night, reroll weather or mature a field.
 - [Daily routines](settlements.md#daily-routines) use local time, sunrise and sunset. A sleep or reload updates street attendance and eligibility to set out from home. A traveler already on an expedition keeps the route and continues on active play time. Skipping to morning grants no kills, earnings or credit toward a pursuit. Travelers resting indoors retain their identity, position and remaining rest across saves.
-- The foreground clock runs through menus. The [SQL Boost choice](../plans/2026-12-21-sql-boost-pause.md) suspends that clock and the scene until selection or cancellation. The editor then uses ordinary query timing. Motion, hazard simulation, vision duration, labor, sleep eligibility and paid orders have separate rules. Elapsed time alone cannot settle a stage. The scene reports the share of simulated travel that moved the player. [CareerContracts](../../src/economy/career_contracts.js) projects that share onto bounded foreground time. A stall, a blocked input or a scene change cannot pay a walking stage.
+- The foreground clock runs through menus. The SQL Boost choice suspends that clock and the scene until selection or cancellation. The editor then uses ordinary query timing. Motion, hazard simulation, vision duration, labor, sleep eligibility and paid orders have separate rules. Elapsed time alone cannot settle a stage. The scene reports the share of simulated travel that moved the player. [CareerContracts](../../src/economy/career_contracts.js) projects that share onto bounded foreground time. A stall, a blocked input or a scene change cannot pay a walking stage.
 - Sleep uses a registered page with a specific caller. The hourly selector uses the same page at all three sites. The preview refreshes each game minute. Confirmation checks the chosen hours, wake day and minute, and the list of events the player would miss. Preview and commit recheck the camp, bed or lodging, active character, household, safety and storage state. [WorldTransitions](../../src/core/world_transitions.js) orders boundaries on a disposable draft. [WorldTransaction](../../src/world_transaction.js) guards the device write. Live state changes after persistence. Rejected writes leave the wake and payment available for retry.
 - [SeasonalSurface](../../src/world/seasonal_surface.js) combines climate, active fishing commitments, holes, vessels and swimmers before hydrology updates. [Scene staging](../../src/scene_seasonal_surface.js) tests the proposed surface on a temporary map. It checks the entire roster, return points and remains before applying a change. The scene remembers a deferred body and rechecks occupants when a swimmer lands or a vessel leaves. Refresh the chart and navigation from the committed surface. Keep undiscovered terrain hidden.
 

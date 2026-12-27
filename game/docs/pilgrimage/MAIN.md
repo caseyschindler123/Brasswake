@@ -230,7 +230,7 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 **Hesper Coyle** “Odalys, get down!”
 
-*From the first push through the fall, play one [continuous scene](../plans/2026-12-26-first-strike.md). The involuntary query from [the lessons](LESSONS.md) writes itself in the air. Keep the full text available to read afterwards.*
+*From the first push through the fall, play one continuous scene. The involuntary query from [the lessons](LESSONS.md) writes itself in the air. Keep the full text available to read afterwards.*
 
 *You finish the query. Your hand is still pointing at the dummy.*
 

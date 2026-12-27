@@ -1,6 +1,6 @@
 # Rewards, prices and trade
 
-[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+[All topics](../README.md#current-game-references) · [Modules](../MODULES.md#trade-and-rewards) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
 Credit only the actor or household that earned the payment. Recheck the offer when confirming so stale quotes cannot turn a moved item into gold. See [professions](professions.md) for wages and [inventory](inventory.md#bank) for deposits.
 
@@ -64,6 +64,12 @@ Vendor receipts contribute to spendable gold when the sale occurs. Equipped and 
 | House upgrades | extra chest 400 × n (up to 4 more), feather bed 900, garden 700, paint 40 a coat |
 | Card room and games | the stakes |
 
+## Comparing advancement studies
+
+Match map, route, earned gear and SQL ability. Count travel, returns, menus, failures and recovery as foreground time, excluding sleep jumps. Subtract recurring costs from realized sales and payments. Separate capital costs, unsold goods, one-time rewards and capped XP. In the two-seed swords study, both 60- and 120-second returns missed the 55–70 hour level-50 target with the proposed XP change. Both slower runs earned less. Keep the existing curve and measure actual return trips before retuning.
+
 ## Decision log
+
+- 2026-12-27. Preserve the return-time comparison and measurement limits.
 
 - 2026-12-27. Identify first exercise payments by the selected world’s shared paid record and separate legacy gift flags from earnable rewards. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

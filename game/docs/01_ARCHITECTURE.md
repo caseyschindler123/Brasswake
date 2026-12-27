@@ -2,7 +2,7 @@
 
 This guide covers the runtime, source layout, physical world, saves and build. The repository holds the source, packed assets, tools and master docs. [Release history](RELEASE_HISTORY.md) records published revisions and evidence.
 
-[Setup](#starting-a-new-session) · [Source layout](#source-layout-game-in-the-repo) · [Runtime](#runtime-structure) · [World presentation](#continuous-motion-and-presentation) · [Saves](#state-and-saves) · [Verification](#build-test-publish) · [Offline play](#github-pages-hosting-and-offline-play) · [Boat intro](#boat-intro) · [Decision log](#decision-log)
+[Module owners](MODULES.md) · [Setup](#starting-a-new-session) · [Source layout](#source-layout-game-in-the-repo) · [Runtime](#runtime-structure) · [World presentation](#continuous-motion-and-presentation) · [Saves](#state-and-saves) · [Verification](#build-test-publish) · [Offline play](#github-pages-hosting-and-offline-play) · [Boat intro](#boat-intro) · [Decision log](#decision-log)
 
 Follow [the topic index](README.md#current-game-references) to the owning rules, code and tests. Update those guides with each behavior change.
 
@@ -12,7 +12,7 @@ The game is one HTML page, `dist/index.html`, plus the [selected assets](ARTWORK
 - slug `3c61f5cf-5c3e-4ea3-92c3-8f59472dd858`
 - https://claude.ai/artifact/8TU29g27SqEknG1MYuJB3u
 
-There is no framework and no bundler. Plain browser JavaScript modules are written as IIFEs (`const Name = (() => { ... return {...}; })();`) and concatenated in a fixed order. SQL runs in the browser through the locked npm sql.js asm build, copied to `vendor/sql-asm.js`, against a seeded in-memory SQLite database. All runtime fonts and dependencies are same-origin. Title/Hero download and save controls are released; the [offline plan](plans/2026-11-24-offline-play.md) and release history record exact CI/hosted evidence.
+There is no framework and no bundler. Plain browser JavaScript modules are written as IIFEs (`const Name = (() => {... return {...}; })();`) and concatenated in a fixed order. SQL runs in the browser through the locked npm sql.js asm build, copied to `vendor/sql-asm.js`, against a seeded in-memory SQLite database. All runtime fonts and dependencies are same-origin. Title/Hero download and save controls are released; release history records exact CI/hosted evidence.
 
 ## Starting a new session
 
@@ -38,7 +38,7 @@ Work in the [registered workspace](05_CODING_WORKFLOW.md#automatic-worktree-reti
 | Art pipeline and accepted output hashes/dimensions | `arttools/`, `arttools/packed_manifest.json` | The old live manifest remains a comparison reference. |
 | Recorded cuts and prompt snapshot | `art/sliced/manifest.json`, `art/base/art_prompts.json` | Only the manifest is stored here; no sliced pieces or raw sheets are committed. The prompt snapshot does not override Casey's master. |
 | Raw art, master prompts and image script | `<raw-art-archive>` | Read-only during rebuilds. The master prompts and `make_art.py` are in `kit/`; current PNGs are in `kit/out/`. Never commit this folder. |
-| Release completion summaries | `game/docs/RELEASE_HISTORY.md` and linked plans | Tracked commit/run/hash evidence and limitations; local receipts are supplementary. |
+| Release completion summaries | `game/docs/RELEASE_HISTORY.md` | Tracked commit/run/hash evidence and limitations; local receipts are supplementary. |
 | Sliced pieces, extracted ZIPs, local environments and logs | ignored `work/` | Disposable build inputs and diagnostics, not the sole source of release status. |
 | Built site | ignored `game/dist/` | Build output, served locally for visual checks. |
 | Hosted game | `https://caseyschindler123.github.io/Brasswake/` | GitHub Pages serves the reviewed package from [Delivery](../../.github/workflows/deliver.yml). Pushing main alone leaves the public game unchanged. |
@@ -195,6 +195,8 @@ The running version comes from the release ID in the loaded HTML. The roster and
 [Verified assets, interrupted updates and device limits](systems/saves.md#offline-play-saves-and-remaining-device-checks)
 
 ## Decision log
+
+- 2026-12-27. Give each source file one primary guide in the source map. Check ownership when files move.
 
 - 2026-12-27. Separate town schedules, active hunts and interrupted backpack interactions to preserve player control and inventory ownership across clock changes.
 

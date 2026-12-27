@@ -1,6 +1,6 @@
 # Playable swimming and wading
 
-[Released field fit](../../RELEASE_HISTORY.md#movement-and-audio), measured 22 December 2026, for [motion/water](../motion.md#surface-swimming). The [method review](../w34-reviews.json) identifies the field source. Casey approved the [integrated movement clips](../../plans/2026-12-22-world-movement.md) at `c91fe0f9` on December 22. The field and scene changes shipped on December 23 UTC.
+[Released field fit](../../RELEASE_HISTORY.md#movement-and-audio), measured 22 December 2026, for [motion/water](../motion.md#surface-swimming). The [method review](../w34-reviews.json) identifies the field source. Casey approved the integrated movement clips at `c91fe0f9` on December 22. The field and scene changes shipped on December 23 UTC.
 
 ## Surface stroke
 

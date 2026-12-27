@@ -53,7 +53,7 @@ The private four-bearing review uses manifest SHA-256 `f0aaacf40dc0240a683aafc14
 
 ### Four-bearing study retained for fitting history
 
-The [integration record](../../plans/2026-12-08-combined-release-integration.md) supersedes the open review above. Casey returned the 288-action set because the stroke looked like combat and idle lacked the rod. The local four-bearing notes (T337, base `24af3e0f`, `2026-12-08-fishing-four-bearing-private-fit.md`) identify combined revision `37963cacd848072a4d55a5b64b037cebf58e28bf26456e1c27bf83ecbae98ab1` and 864-image matrix `16fae4c2a4c1cca87a9c377caf5b080248b08e116a6d94be6f42246826fe8c8e`. Keep those references separate from the later accepted production fit.
+The release record supersedes the open review above. Casey returned the 288-action set because the stroke looked like combat and idle lacked the rod. The local four-bearing notes (T337, base `24af3e0f`, `2026-12-08-fishing-four-bearing-private-fit.md`) identify combined revision `37963cacd848072a4d55a5b64b037cebf58e28bf26456e1c27bf83ecbae98ab1` and 864-image matrix `16fae4c2a4c1cca87a9c377caf5b080248b08e116a6d94be6f42246826fe8c8e`. Keep those references separate from the later accepted production fit.
 
 For comparison, order the source and target boot contacts independently by screen X. Keep each anatomical label attached. Reverse the input order and check the colors still land on the intended boots. Inspect disconnected donor paint and southwest shoulder and crown overshoot. Use the idle figure facing the same way for the robe skirt and boots. Check the leather pigment against that same bearing after repair.
 
@@ -107,7 +107,13 @@ The [local library](../../ARTWORK.md#local-reference-library) retains `Artwork/r
 
 These seeded equipment and interaction checks establish standard-body motion and ownership coverage. They leave accessory, hairstyle, dye, skin and body-width combinations outside the exhaustive matrix. Physical-phone performance and manual inspection of every recorded frame remain unverified. Casey’s earlier personal approvals remain limited to their recorded examples. The earlier composed stills, packed palm checks and cast-art evidence remain separate.
 
+## Original motion reference
+
+The rear three-quarter robe study was approved for motion only. Its SHA-256 is 58de3ffadf04f8c51d52da2602e910967d6575d2bdaeba490a77cce4f3a20c03. Keep the right hand on the rod. In pose two the tip flexes back as the wrist advances.
+
 ## Decision log
+
+- 2026-12-27. Distinguish the motion study from approved fitted images.
 
 - 2026-12-26. Recorded the missing normal-speed audit capture, checked both receipts and verified all 18 entries listed by the surviving proof manifest.
 

@@ -1,6 +1,6 @@
 # Equipment and crafting
 
-[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+[All topics](../README.md#current-game-references) · [Modules](../MODULES.md#equipment-and-crafting) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
 Use this guide for generating, comparing and equipping gear. A preview uses an ordinary attack so two weapons can be compared under the same conditions. See [combat](combat.md) for live encounters, [inventory](inventory.md) for carried weight and [movement](../world/movement.md) for armor pace.
 
@@ -10,7 +10,7 @@ Use this guide for generating, comparing and equipping gear. A preview uses an o
 
 ## 8. Items
 
-The coordinated equipment, horse, town-interaction, appearance and deletion release is live at `f8dc391`. [Release evidence](../RELEASE_HISTORY.md#equipment-horses-and-lived-in-towns) · [Closed plan](../plans/2026-11-25-equipment-mounts-and-lived-in-towns.md)
+The coordinated equipment, horse, town-interaction, appearance and deletion release is live at `f8dc391`. [Release evidence](../RELEASE_HISTORY.md#equipment-horses-and-lived-in-towns)
 
 - **Slots:** weapon, shield, head, armor, hands, feet, cloak, ring, charm, relic.
 - **Gear and repeated menu actions.** Gear shows its slot, applicable combat skill and level requirement, bonuses, weight and equipped state in a shared format. Inspect shop gear to compare it with the worn build before buying, including when short on gold. The Field Guide returns focus to the selected entry when you go back.

@@ -1,6 +1,6 @@
 # Field rendering and performance
 
-[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+[All topics](../README.md#current-game-references) · [Modules](../MODULES.md#scenery-and-rendering) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
 Keep background effects and cache work separate from movement, timing and contact. Consult [art direction](../03_ART_STYLE.md), [creature animation](../CREATURE_ANIMATION.md) and [character registration](../character-assets/README.md) for the approved visuals.
 
@@ -45,7 +45,7 @@ Use the projected tree roots and actor contact shadows already in the scene. The
 
 ## Terrain and frame cost
 
-**Town rendering.** Overworld terrain creates at most one cold chunk per frame and keeps up to 70 recently used chunks. The [terrain renderer](../../src/scene_b.js) uses a temporary tile pass for visible chunks awaiting detail. It reads the actual land, water depth and built shoreline and anchors water textures to the world. The detailed overworld chunks extend their final row and column by two backing pixels so the diagonal projection cannot expose the backdrop between adjacent chunks. Static building layers share backing-pixel alignment. NPC composition skips offscreen figures where their registered art bounds allow it. Composed NPC frames use a 16 MiB budget and a 768-frame cap. Active input in town can recover part of a slow frame with a second simulation step of up to 50 ms. [Town rendering plan](../plans/2026-12-06-first-steps-town-rendering.md), [Terrain and actor follow-up](../plans/2026-12-06-first-steps-town-performance-followup.md)
+**Town rendering.** Overworld terrain creates at most one cold chunk per frame and keeps up to 70 recently used chunks. The [terrain renderer](../../src/scene_b.js) uses a temporary tile pass for visible chunks awaiting detail. It reads the actual land, water depth and built shoreline and anchors water textures to the world. The detailed overworld chunks extend their final row and column by two backing pixels so the diagonal projection cannot expose the backdrop between adjacent chunks. Static building layers share backing-pixel alignment. NPC composition skips offscreen figures where their registered art bounds allow it. Composed NPC frames use a 16 MiB budget and a 768-frame cap. Active input in town can recover part of a slow frame with a second simulation step of up to 50 ms.
 
 **Northern environments.** A lazily evaluated four-tile mesh supplies the Aldermoot, Highwatch and Kell influences. Ground chunks share interpolated masks across their boundaries. Established trunks choose a stable regional appearance, and the world chart and minimap use the same field before applying their normal fog and survey layers. Weather samples the field at the player’s foot, within the existing particle limit. The field consumes presentation coordinates and leaves region ownership, water, terrain codes and collision authoritative.
 
@@ -53,9 +53,45 @@ Use the projected tree roots and actor contact shadows already in the scene. The
 
 **Town window rendering.** Measured windows skip interior raster work when the entire projected opening is above or below the canvas. Partly visible openings still paint in the same frame and at the same depth.
 
-**Phone frame timing.** The world canvas and native-resolution overlay retain their own backing scales. Scene rendering skips offscreen label work, resizes backing buffers only when their dimensions change, and limits sight traces to actors that can use them. Settings → Frame timing records up to 3,600 active scene intervals in memory. The clipboard report includes the build ID, viewport and canvas sizes, DPR, safe areas and standalone status. It excludes route, save and character fields. Local desktop WebKit timings do not establish physical iPhone performance. [iPhone Home Screen frame timing](../plans/2026-12-07-iphone-home-screen-performance.md)
+**Phone frame timing.** The world canvas and native-resolution overlay retain their own backing scales. Scene rendering skips offscreen label work, resizes backing buffers only when their dimensions change, and limits sight traces to actors that can use them. Settings → Frame timing records up to 3,600 active scene intervals in memory. The clipboard report includes the build ID, viewport and canvas sizes, DPR, safe areas and standalone status. It excludes route, save and character fields. Local desktop WebKit timings do not establish physical iPhone performance.
+
+## Boat approvals
+
+Casey approved the continuous blue 4.95 × 1.58 m skiff from a north-facing, occupied 390 × 720 capture. The screenshot SHA-256 is 768bcc6b8a36f358b9ee4e5655905568287c2aeaeb24270084864e53e509926c. The approved master hashes below refer to the actual images.
+
+| Vessel | Heading | SHA-256 |
+| --- | --- | --- |
+| Textured lugger | 4 | 7b05386040df9e257b285ed8346d699215c6aa29125b1e1f25069c094a26b56b |
+| Offshore boat | 4 | 1ce8b90c1d765a4c7048eb27a45a1f948ac75221e1cb67ac26f96cfa3414f79c |
+| Green riverboat | 0 | b87a920b627f8c8e493d9a770eb9d60c2018c54f7ad03bf1fde297935173b084 |
+
+For all eight bearings, split the same registered pixels between rear and near-rail passes. An empty recomposite must match the original pixel for pixel. Keep actor and rod bearings independent in the [renderer](../../src/scene_personal_boats.js). Preserve the [economy comparison](../atlas/boat-economy-comparison.png) and [five-tile comparison](../atlas/boat-five-tile-comparison.png) as historical visual references.
+
+## Catch art approvals
+
+Casey approved the Sand Goby, Sun Carp and Ghost Eel transparent 128 × 128 PNGs after viewing the native phone catch panel on 2026-12-08. Casey subsequently approved the exact Bellwater Tench and Reed Perch PNGs for catch results after viewing them at game size over dark blue, parchment and blue-gray. The catch result uses the listed ID and image. Guide paintings retain their separate approval.
+
+| Catch ID | Image | SHA-256 |
+|---|---|---|
+| `fish-sand-goby` | `art/fishing/sand-goby.png` | `3f8b2a728bf05668127133b3b277754a40239543877a3bb0a12f53af3dbc8474` |
+| `fish-sun-carp` | `art/fishing/sun-carp.png` | `41716ae87c61f4df89aef02a9892bfd800764ae3f4f90622ab2a5d4f38b28411` |
+| `fish-ghost-eel` | `art/fishing/ghost-eel.png` | `0eadb260bffe218e07cd54bcf8128622d5d0d608be4b318b6967079aedf73ec1` |
+| `fish-bellwater-tench` | `art/fishing/bellwater-tench.png` | `bbff68f484197212be66263dde677b3de69ed3749dc7c55d6dacb849236a3fe7` |
+| `fish-reed-perch` | `art/fishing/reed-perch.png` | `36faefaa76f6f5f86ceb81bf85d2a6d777ffd4bc82aed5e66d1f2e371905cd09` |
+
+On December 8, Casey approved the 52 revised cutouts from the shipped species paintings. Those exact 256 × 160 RGBA files give all 56 original guide fish distinct catch art. Bellwater Tench keeps its separately approved image. The catch lookup accepts the canonical species ID and its dotted guide form. The static offline build inventories the same files under their game URLs. [Approval and source hashes](../../../arttools/central_lake_catch_sources.json) · [Replay packer](../../../arttools/pack_central_lake_catches.py)
+
+See [offshore sources](../../../arttools/central_lake_offshore_sources.json) and [shared fish](../../../arttools/central_lake_shared_fish_sources.json).
+
+## Field guide and crop registration
+
+The original 112 guide plates use 28 four-subject sheets, 352 × 352 output and stable catalog IDs. See the [row order](../../../arttools/field_guide_plate_plan.json), [cuts and overrides](../../../arttools/field_guide_plate_sources.json), [packer](../../../arttools/field_guide_plates.py) and [consumer](../../src/field_guide_art.js).
+
+Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Replay the [plant packer](../../../arttools/farm_plant_art.py) with Pillow 13 and the [source manifest](../../../arttools/farm_plant_art_sources.json).
 
 ## Decision log
+
+- 2026-12-27. Preserve approved boat and catch evidence, crop anchors and plate sources with rendering guidance.
 
 - 2026-12-27. Preserve the visible boundary at the dojo stairs and other low obstacles. Keep the field focused on the current task and show the location briefly on arrival.
 

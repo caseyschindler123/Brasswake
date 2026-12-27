@@ -12,3 +12,5 @@ Use the [registered workspace procedure](../../../game/docs/05_CODING_WORKFLOW.m
 Inspect the changed behavior, an actionable failure witness and the relevant assertions. In game run npm test and review npm run inventory. Add coverage to the appropriate owner in game/qa for new behavior. Prove the case detects the fault. For player changes rebuild and exercise the affected controls with real inputs, including WebKit for touch behavior. Inspect relevant captures, protect art baselines and use disposable profiles only.
 
 Commit intended files and report the SHA, base, dependency order, outcomes, tests run, limitations, changed expectations, failure diagnoses and capture locations. Document any untested risks. Keep the branch for the coordinating owner until verified closure. Approval of one revision never transfers to a new one. Coordinate integration before publication.
+
+Use the [source map](../../../game/docs/MODULES.md) and [temporary plan procedure](../../../game/docs/05_CODING_WORKFLOW.md#temporary-plans). Transfer lasting details and unresolved findings before handoff. Keep build plans out of tracked files.

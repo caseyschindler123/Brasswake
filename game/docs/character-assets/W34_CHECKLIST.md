@@ -1,7 +1,7 @@
 # W34 character production checklist
 
 Generated from the [character bank](character-bank.json).
-A checked box records evidence for the named task. Only explicit decisions count as approval. Study proofs and integrated checks are separate. See [methods](w34-methods.md), [team reviews](w34-reviews.json) and the [release plan](../plans/2026-12-19-character-integration.md).
+A checked box records evidence for the named task. Only explicit decisions count as approval. Study proofs and integrated checks are separate. See [methods](w34-methods.md), [team reviews](w34-reviews.json) and the
 
 ## Accessories
 

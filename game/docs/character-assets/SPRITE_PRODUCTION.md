@@ -51,7 +51,7 @@ Use the [registered equipment controls](measurements/registered-equipment-contro
 
 ## Gait, riding and water
 
-Compare the **same actor running** at the same zoom, camera, appearance and ground position. Use a short-haired standard tunic first, then repeat in a robe and with equipment. Check both bodies. Keep the original paint and timing fixed while measuring contact. The field order is S, SW, W, NW, N, NE, E, SE. Match by name when a study row begins S, SE, E. The [approved movement clips](../plans/2026-12-22-world-movement.md) and [release](../RELEASE_HISTORY.md#movement-and-audio) establish the field scale.
+Compare the **same actor running** at the same zoom, camera, appearance and ground position. Use a short-haired standard tunic first, then repeat in a robe and with equipment. Check both bodies. Keep the original paint and timing fixed while measuring contact. The field order is S, SW, W, NW, N, NE, E, SE. Match by name when a study row begins S, SE, E. The approved movement clips and [release](../RELEASE_HISTORY.md#movement-and-audio) establish the field scale.
 
 | State | Production rule | Acceptance check |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Compare the **same actor running** at the same zoom, camera, appearance and grou
 
 | Location | What to change |
 | --- | --- |
-| `game/docs/character-assets/` | Subject records, measured contacts and scoped evidence. [W34 checks](w34-checks.json) supply integration results. [Review receipts](w34-reviews.json) preserve the scope at the time of each trial. For the shipped clip decision use the [movement review](../plans/2026-12-22-world-movement.md). |
+| `game/docs/character-assets/` | Subject records, measured contacts and scoped evidence. [W34 checks](w34-checks.json) supply integration results. [Review receipts](w34-reviews.json) preserve the scope at the time of each trial. For the shipped clip decision use the [motion register](motion.md). |
 | Private study | Keep guides, prompts, full paintings, masks, source inventory, review assignments and revision receipts together. Keep unapproved work outside the runtime tree. |
 | `game/art/characters/` | Packer output only. Body and identity go in `bodies`, `faces`, `hair`, `headwear`. Wardrobe and items use `clothing`, `armor`, `weapons`, `accessories`, `icons`. Other outputs use `animations`, `portraits`, `mounts`. Shared bytes can serve many route names. |
 | `game/src/` | The [bank loader](../../src/character_bank.js) resolves routes. Edit the owning renderer or generator. Regenerate `character_data.js`, `character_sources.js` and `character_armed.js` through their respective tools. Distribution files belong to the game build. |
