@@ -1,7 +1,8 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const code = require('node:fs').readFileSync(require.resolve('../../src/audio.js'), 'utf8');
+const code = require('node:fs').readFileSync(sourcePath('audio'), 'utf8');
 
 // Exercise the real cut, generated samples and disposal paths. No actual device,
 // timers, saves or network. Follow each connection all the way to the limiter.

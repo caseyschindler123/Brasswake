@@ -92,7 +92,7 @@ def restore(ffmpeg):
     catalog['toolchain']['loopPreparation'] = 'Eight exact historical Suno loops (400 ms seam); three recovered Suno songs and retained Stable Audio loops use 8/16-bar recurrence (200 ms seam). All loops have a 1.25 s copied safety tail.'
     catalog['tracks'].update(restored)
     catalog_path.write_text(json.dumps(catalog, indent=2)+'\n')
-    script = ROOT/'game/src/audio.js'
+    script = ROOT/'game/src/audio/audio.js'
     text = script.read_text(encoding='utf-8')
     meta = {ident: {key: entry[key] for key in ('a','b','v','loop')}
             for ident, entry in catalog['tracks'].items()}

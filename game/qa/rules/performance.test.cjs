@@ -1,7 +1,8 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const assert=require('node:assert/strict');
 const test=require('node:test');
-const {plan,sample,sites}=require('../../src/pilgrimage_performance');
+const {plan,sample,sites}=require(sourcePath('pilgrimage_performance'));
 const campaign=require('../../src/pilgrimage_campaign');
 const play=require('../../src/pilgrimage_play');
 const stage=(sceneId,n,extra={},impact=false)=>plan({sceneId,cursor:typeof n==='number'?'line:'+n:n,...extra},impact);
@@ -137,11 +138,11 @@ test('the presentation clock never advances a game or repeats a sound on skip, r
         addEventListener(k,f){this[k]=f;},remove(){this.isConnected=false;},setAttribute:noop,
         isConnected:true,clientWidth:370,clientHeight:330,getContext:()=>context};}
     },
-    PilgrimageCinema:require('../../src/pilgrimage_cinema'),
-    PilgrimagePerformance:require('../../src/pilgrimage_performance'),
+    PilgrimageCinema:require(sourcePath('pilgrimage_cinema')),
+    PilgrimagePerformance:require(sourcePath('pilgrimage_performance')),
     PilgrimageCampaignText:require('../../src/pilgrimage_campaign_text')
   };
-  const stageSource=fs.readFileSync(require.resolve('../../src/pilgrimage_stage'),'utf8');
+  const stageSource=fs.readFileSync(sourcePath('pilgrimage_stage'),'utf8');
   const mount=vm.runInNewContext(stageSource+'\nPilgrimageStage.mount',shim);
   const image={width:40,height:72,originX:20,originY:72};
   for(const mode of ['play','skip','reduce']){

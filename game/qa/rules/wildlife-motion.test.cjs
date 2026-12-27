@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const assert=require('node:assert/strict');
 const test=require('node:test');
 const fs=require('node:fs');
@@ -8,7 +9,7 @@ const catalog=require('../../src/wilderness_species');
 const art=require('../../src/artwildernessmotion');
 const paintings=require('../../../arttools/wilderness_paintings.json');
 const manifest=new Map(require('../../../arttools/packed_manifest.json').map(f=>[f.path,f]));
-const view=new Function(fs.readFileSync(path.join(__dirname,'../../src/native_creature_view.js'),'utf8')+';return NativeCreatureView;')();
+const view=new Function(fs.readFileSync(sourcePath('native_creature_view'),'utf8')+';return NativeCreatureView;')();
 
 function registered(file,w,h){
   const f=manifest.get('art/'+file);

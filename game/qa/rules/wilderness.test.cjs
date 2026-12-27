@@ -1,9 +1,10 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Population = require('../../src/wilderness_population');
+const Population = require(sourcePath('wilderness_population'));
 const Species = require('../../src/wilderness_species');
-const Families = require('../../src/wilderness_groups');
+const Families = require(sourcePath('wilderness_groups'));
 const Calendar = require('../../src/world_calendar');
 const Farm = require('../../src/farm');
 const Field = require('../../src/farm_field');
@@ -587,7 +588,7 @@ test('an unpaid preview cannot hold a distant herd awake or shelter prey after c
 });
 
 test('a late audio unlock leaves the click to entry preparation during world construction',()=>{
-  const audio=require('fs').readFileSync(require.resolve('../../src/audio.js'),'utf8');
+  const audio=require('fs').readFileSync(sourcePath('audio'),'utf8');
   const code=audio.slice(audio.indexOf('function warmEffects('),audio.indexOf('async function finishPickerWarmup('));
   const context={title:true,entering:false},requests=[];
   const warm=new Function('src','loadEffect',
@@ -607,7 +608,7 @@ test('a late audio unlock leaves the click to entry preparation during world con
 });
 
 test('entry drains the activating click even when it starts after the picker closed',async()=>{
-  const audio=require('fs').readFileSync(require.resolve('../../src/audio.js'),'utf8');
+  const audio=require('fs').readFileSync(sourcePath('audio'),'utf8');
   const code=audio.slice(audio.indexOf('async function finishPickerWarmup('),audio.indexOf('const ENTRY_EFFECTS'));
   const loads=new Map(),queue=['optional'];
   const finish=new Function('fxLoads','fxQueue','let pickerWarmAt=1,warmingPicker=true,fxWarmed=true;'+code+';return finishPickerWarmup')(loads,queue);
