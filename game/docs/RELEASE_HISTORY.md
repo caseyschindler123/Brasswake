@@ -4,6 +4,16 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Carried weight, dropped items and clearer scenes
+
+Verified December 27, 2026 UTC. [PR #27](https://github.com/caseyschindler123/Brasswake/pull/27) delivered [aca8c071](https://github.com/caseyschindler123/Brasswake/commit/aca8c071a75782deda763eec956dd21b11f8260d) over `f5df5675`. See the [project plan](plans/2026-12-26-polish.md).
+
+The Bag groups equipment and supplies together, with profession kits above the portrait. Travel slows above 80 lb and stops at 120 lb. Players can drop and reclaim individual stacks. Older characters above the limit can set excess goods aside at the bank. The update also improves visibility at walls and doors, shows the Road book mark and a mastery table, and gives action queries the combat editor layout. Tamsin stays on deck. The monastery scene uses painted props, readable SQL and a clear return to dialogue.
+
+The [full review](https://github.com/caseyschindler123/Brasswake/actions/runs/52036883679) passed 157 journeys across phone Chromium (52), phone WebKit (52) and desktop Chromium (53), with 30 paired fault checks. The [delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52040772429) passed 24 hosted checks. The [first phone Chromium job](https://github.com/caseyschindler123/Brasswake/actions/runs/52040772429/job/160909240042) reported a failed request for an existing image during the intro. Two direct downloads matched the expected bytes. Only that hosted job ran again. Pages published once. The public receipt and served files matched the reviewed package. Verification used disposable profiles and simulated phones. No personal saves or physical phones were used.
+
+Archive SHA-256 `2ee0d79dcb05b23afcf31c9c86e8b40271b0213c92da527302f10a2143e5ab3a`. Public HTML SHA-256 `c527c21d0a89453cb6239f3432d85695b67db7990c62d8b96f55a86ff69108e8`.
+
 ## Playtest improvements and adjustable sleep
 
 Verified December 26, 2026 UTC. [PR #25](https://github.com/caseyschindler123/Brasswake/pull/25) delivered [f5df5675](https://github.com/caseyschindler123/Brasswake/commit/f5df5675b74eddec35353244b82fbf7471368550) over `25382ed6`. See the [playtest plan](plans/2026-12-26-playfeedback.md).

@@ -227,7 +227,7 @@ Eight named watches serve each lawful town. Their posts cover the road, market, 
 
 ## Decision log
 
-- 2026-12-26. Planned. Place overlapping exterior pieces behind a player standing in front of the facade. Keep rear cutaways and collision boundaries unchanged.
+- 2026-12-26. Place overlapping exterior pieces behind a player standing in front of the facade. Keep rear cutaways and collision boundaries unchanged.
 
 - 2026-12-25. Add eight town watches and a guardless private settlement. Keep private routes out of the public chart until discovery.
 
