@@ -32,9 +32,26 @@ A live or reused process ID holds the directory unless its own worker has finish
 
 Keep the gameplay tester's entire workspace, profiles, notes, screenshots, inputs, reports and checkpoints separate from disposable output. They remain protected at every age. The collector never searches personal folders, browser installations, historical checkouts or save backups. Existing historical test results require a separate inventory of known synthetic jobs under the same time rule. A failed outcome alone does not preserve a recording. Keep flagged cases, human approvals, recovery sources and compact outcomes. Never apply a date filter to a whole project.
 
+### Registered source trees
+
 Use [automatic worktree retirement](05_CODING_WORKFLOW.md#automatic-worktree-retirement) for every registered source tree. Finish documentation or QA copies after integration and game copies after verified release closure. Keep QA scratch and required evidence separate.
 
+Both storage commands include a read-only `registrations` list from the local receipt directory. A source archive without Git metadata reports `registrationState: unavailable`. Treat that as an unknown inventory. The list omits completed IDs and protected study projects. It never opens the assigned checkout. At `reviewAt`, 72 hours after the newest registration receipt, the ID also appears in `reviewDue`. Age only prompts a check with the project owner.
+
+| Status | Owner action |
+|---|---|
+| `owner-active` | Confirm whether the owner and readers still need the path. Keep all work until an explicit handoff. |
+| `released` | Confirm the original integration and complete its matching closure. Keep the path closed to readers. |
+| `verified` | A delivery receipt and an ID receipt are present. Resolve the hold and run the individual retirement command below. The command checks both receipts again. |
+| `busy`, `interrupted`, `incomplete`, `review` | Check the project record and receipts with the owner. Preserve the path, lock and recovery branch pending review. |
+
+After a verified game close, the private project ledger in the common Git directory pins the original delivery, source, HTML hash, main revision and registered IDs. A separate receipt ties each eligible handoff to its exact registration before checking for transient blockers such as a Git lock. Use a fresh project key for subsequent work. If the live game has moved on, the release owner can resolve a hold and run `node game/qa/release.cjs retire <project> <id>` from a clean checkout of current remote main. This checks the original proof and current ancestry, references, source and recovery checks again. It neither publishes nor needs the old game to be live. A later release cannot replace the recorded proof.
+
+Keep missing, damaged, interrupted or late handoffs for manual review. Never reconstruct a receipt from a newer deployment. Private checksums detect accidental damage. Keep write access to the ledger restricted to trusted owners. To resume after retirement use the retained branch at a fresh path. Reopening a released path can race removal.
+
 ## Decision log
+
+- 2026-12-27. Report registration state on use. Preserve an exact verified game delivery for later owner-directed retirement of a single held checkout. Keep expired assignments under owner review.
 
 - 2026-12-26. Isolate v2 evidence from older collectors. Add a read-only forecast and limit ordinary images and released previews to 72 hours and compact results to 30 days. Gameplay testing remains exempt.
 

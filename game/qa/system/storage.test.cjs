@@ -267,13 +267,16 @@ test('Read-only report projects cleanup without creating, editing or reclaiming 
 test('CLI report never initializes an absent cache or cleans abandoned scratch',t=>{
   const root=path.dirname(area(t)),qa=path.join(root,'game','qa');
   fs.mkdirSync(qa,{recursive:true});
-  execFileSync('git',['init','-q'],{cwd:root});
   for(const file of ['storage.cjs','worktrees.cjs','package.cjs','site.cjs'])
     fs.copyFileSync(path.join(__dirname,'..',file),path.join(qa,file));
   const read=()=>JSON.parse(execFileSync(process.execPath,['storage.cjs','report'],{
     cwd:qa,env:{...process.env,TEMP:root,TMP:root,TMPDIR:root},encoding:'utf8'
   }));
+  assert.equal(read().registrationState,'unavailable');
+  execFileSync('git',['init','-q'],{cwd:root});
   const first=read();
+  assert.equal(first.registrationState,'available');
+  assert.deepEqual(first.registrations,[]);
   assert(!fs.existsSync(first.cache));
   collect(first.cache);
   const abandoned=path.join(first.cache,'run-2147483647-'+randomUUID());

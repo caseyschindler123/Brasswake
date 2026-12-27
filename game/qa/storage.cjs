@@ -327,7 +327,7 @@ if(require.main===module){
   }else if(cmd==='release-preview'&&arg)releasePreview(arg);
   else{
     assert(arg===undefined&&(cmd===undefined||cmd==='report'));
-    const reviewDue=require('./worktrees.cjs').reviewDue(path.resolve(__dirname,'../..'));
-    console.log(JSON.stringify({cache,reviewDue,...(cmd==='report'?report():collect())}));
+    const workspaces=require('./worktrees.cjs').registrationReport(path.resolve(__dirname,'../..'));
+    console.log(JSON.stringify({cache,...workspaces,...(cmd==='report'?report():collect())}));
   }
 }
