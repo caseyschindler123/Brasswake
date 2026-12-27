@@ -1,5 +1,7 @@
 # One release at a time
 
+**Choose the template first.** Use the [development guides](guides/README.md) to identify the shipped example for every affected pattern. Verify the choice and reason against the cumulative change at intake and again before publication. When unclear, ask Casey before continuing this part of the release. Keep any active release with its owner. See [template choice](05_CODING_WORKFLOW.md#template-choice).
+
 Use [development](DEVELOPMENT.md) for intake and [the coding workflow](05_CODING_WORKFLOW.md) for exact gates. The queue belongs to a single designated control clone. Do not dispatch from other clones or rely on GitHub concurrency to elect a writer.
 
 ## Integrate
@@ -59,6 +61,8 @@ Complete verifies the delivery, records each retirement result and returns waiti
 Before declaring completion, read the [cleanup receipt](NIGHTLY.md#project-cleanup) for each project, including the closure copy. Report worktrees, generated builds, captures, branches, bytes, deferred expiry and unresolved holds. Review any manual refs separately. The live release is independent of a cleanup exception. Resume cleanup without dispatching another delivery.
 
 ## Decision log
+
+- 2026-12-27. Check template fit before integration and publication.
 
 - 2026-12-27. Keep release history in the separate closing PR. Retire the local plan with its owning workspace.
 

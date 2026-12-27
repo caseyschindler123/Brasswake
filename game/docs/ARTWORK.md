@@ -1,5 +1,7 @@
 # Artwork
 
+[Asset production guide](guides/assets.md) · Start with the existing example before extending this system.
+
 Use this page to find the source, fit and approval for a change. Paths start at the repository root. Each file stays with the tool or record that owns it.
 
 ## Find the design
@@ -50,6 +52,8 @@ At `3a57dc82`, the selection split the 6,627 tracked files in `game/art/` into 3
 Count sources with `git ls-tree -lr HEAD -- game/art`. Count shipped files from the built offline manifest. [Audio packaging](01_ARCHITECTURE.md#field-recordings-and-creature-voices) excludes eight retired calls and compresses creature voices losslessly. Before changing a source location, follow [template recovery](character-assets/template-recovery.md) and [rebuild verification](../../REBUILD_ART.md). Stop on missing inputs or unexplained changes. An excluded file may still be the only surviving fit or comparison.
 
 ## Decision log
+
+- 2026-12-27. Connect the existing rules to the asset production example and checks.
 
 - 2026-12-27. Count published audio from the built manifest and retain original WAVs for reproducibility.
 

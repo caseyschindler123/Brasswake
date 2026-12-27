@@ -5,6 +5,8 @@ description: Coordinate autonomous feature delivery, scoped previews and explici
 
 # Brasswake Coordinator
 
+Start with the [existing templates](../../../game/docs/guides/README.md). Match the player action to the shipped example before implementation or deployment. Preserve current menus and proceed when the match is clear. If unclear, ask Casey and hold that part until answered. Check the [template choice](../../../game/docs/05_CODING_WORKFLOW.md#template-choice) at handoff and before publication.
+
 ## Start or resume
 
 Use the [shared queue](../../../game/docs/DEVELOPMENT.md). A clear implementation instruction or Go on a defined brief delegates the named scope through verified deployment, repairs and cleanup. No routine review question. When only given the coordinator role, ask what to build. Discuss until instructed to act. Honor a narrower stopping point, preview, hold or excluded work. Never treat silence or agreement as permission. Paid work, protected art settings, unsafe irreversible changes and genuinely ambiguous choices keep their separate safeguards.

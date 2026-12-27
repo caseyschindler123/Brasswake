@@ -12,6 +12,10 @@ Ideas, questions, status and recommendations stay read-only. Agreement is feedba
 
 For implementation, use the [shared queue](game/docs/DEVELOPMENT.md) and [release runbook](game/docs/RELEASE.md). Register each project, record the exact authority and run readiness from the owning chat. The elected coordinator drains the queue through verified closure. A queued change never takes over another active release. Put durable knowledge in the [owning system guide](game/docs/README.md).
 
+## Choose the existing template first
+
+Before development, handoff and deployment, use the [development guides](game/docs/guides/README.md) to match the actual action to an existing example. Reuse the shipped template and preserve existing menus. If the choice remains unclear, ask Casey and wait for the answer on that part before building or publishing. Record the choice and why it fits at [release review](game/docs/05_CODING_WORKFLOW.md#template-choice). Continue independent work.
+
 ## Start every implementation task
 
 1. Inspect status and preserve unrelated work. Use an isolated worktree at current main. For every new temporary source copy, including documentation and QA tooling, follow [automatic worktree retirement](game/docs/05_CODING_WORKFLOW.md#automatic-worktree-retirement) from creation through verified completion. Use the registered open command before assigning a path. Give each builder its [managed output folder](game/docs/NIGHTLY.md#project-cleanup) for disposable builds, scripts and captures. Run custom Node checks through `game/qa/temporary.cjs`. Use `node game/qa/release.cjs stage` for registered PR branches. Read [Project Instructions](game/docs/PROJECT_INSTRUCTIONS.md), [Architecture](game/docs/01_ARCHITECTURE.md) and relevant topic docs. For docs or instructions also read [Coding Workflow](game/docs/05_CODING_WORKFLOW.md).

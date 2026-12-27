@@ -1,5 +1,7 @@
 # Rewards, prices and trade
 
+[Menus and vendors guide](../guides/menus.md) · Start with the existing example before extending this system.
+
 [All topics](../README.md#current-game-references) · [Modules](../MODULES.md#trade-and-rewards) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
 Credit only the actor or household that earned the payment. Recheck the offer when confirming so stale quotes cannot turn a moved item into gold. See [professions](professions.md) for wages and [inventory](inventory.md#bank) for deposits.
@@ -69,6 +71,8 @@ Vendor receipts contribute to spendable gold when the sale occurs. Equipped and 
 Match map, route, earned gear and SQL ability. Count travel, returns, menus, failures and recovery as foreground time, excluding sleep jumps. Subtract recurring costs from realized sales and payments. Separate capital costs, unsold goods, one-time rewards and capped XP. In the two-seed swords study, both 60- and 120-second returns missed the 55–70 hour level-50 target with the proposed XP change. Both slower runs earned less. Keep the existing curve and measure actual return trips before retuning.
 
 ## Decision log
+
+- 2026-12-27. Connect the existing rules to the menus and vendors example and checks.
 
 - 2026-12-27. Preserve the return-time comparison and measurement limits.
 
