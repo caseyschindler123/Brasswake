@@ -4,15 +4,21 @@
 
 Separate the world clock from eligible work time and real deadlines. Sleeping advances the calendar without completing [paid work](../systems/professions.md). [Dropped goods](../systems/inventory.md#item-weight) continue to expire with the game closed.
 
-**Code**  [world_calendar.js](../../src/world_calendar.js) · [world_weather.js](../../src/world_weather.js) · [world_transitions.js](../../src/core/world_transitions.js) · [seasonal_surface.js](../../src/world/seasonal_surface.js)
+**Code**  [calendar_screen.js](../../src/interface/calendar_screen.js) · [world_calendar.js](../../src/world_calendar.js) · [world_weather.js](../../src/world_weather.js) · [world_transitions.js](../../src/core/world_transitions.js) · [seasonal_surface.js](../../src/world/seasonal_surface.js)
 
-**Checks**  [travel.test.cjs](../../qa/rules/travel.test.cjs) · [playfeedback.test.cjs](../../qa/rules/playfeedback.test.cjs) · [boundaries.test.cjs](../../qa/rules/boundaries.test.cjs)
+**Checks**  [almanac.cjs](../../qa/journey/almanac.cjs) · [travel.test.cjs](../../qa/rules/travel.test.cjs) · [playfeedback.test.cjs](../../qa/rules/playfeedback.test.cjs) · [boundaries.test.cjs](../../qa/rules/boundaries.test.cjs)
 
 ## Seasons and livelihoods
 
 The [combined seasons plan](../plans/2026-12-20-seasons-and-rebalance.md) records the balance studies and their limits. See the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) for the shipped build.
 
-**Time.** A day lasts 90 minutes. Time passes while you read menus and answer SQL. Opening [SQL Boost](../RELEASE_HISTORY.md#sql-boost-and-optional-quest-tracking) pauses the calendar until you select an action or cancel. Ten days make a season and four seasons make a year. Without sleep, a year takes 60 hours. The game stops counting while hidden. Characters in the same world share its date. Tap the calendar just left of HP to check the local forecast. Winter brings one five-minute light snowfall to Tallyport, with colder conditions inland. [Outdoor light and shade](../artwork/field.md#outdoor-sunlight) follow the daylight hours of each season. Brighter nights and reduced effects do not change what can be caught or encountered.
+**Time.** A day lasts 90 minutes. Time passes while you read menus and answer SQL. Opening [SQL Boost](../RELEASE_HISTORY.md#sql-boost-and-optional-quest-tracking) pauses the calendar until you select an action or cancel. Ten days make a season and four seasons make a year. Without sleep, a year takes 60 hours. The game stops counting while hidden. Characters in the same world share its date. Winter brings one five-minute light snowfall to Tallyport, with colder conditions inland. [Outdoor light and shade](../artwork/field.md#outdoor-sunlight) follow the daylight hours of each season. Brighter nights and reduced effects do not change what can be caught or encountered.
+
+**Clock and Almanac.** Just left of HP, the clock shows the hour in AM or PM and the season. The sun appears at sunrise and the moon at sunset. The bright line under the clock marks how far you are through the ten days of the season. It moves throughout each day and returns to the left when a new season starts.
+
+Tap the clock to open the **Almanac** in town, in the field or underground. The top shows today's date, the time of day and the sun's path from sunrise to sunset. Choose a season and a day to check daylight and local fishing runs for that date in the current year. Diamonds mark [official meetings](../story/dojos.md) on days 2, 5 and 8. The main character can also check a meeting marked in the Road book. The stadium board handles entry.
+
+**Today** returns to the current date. Browsing leaves the shared clock running normally. The local forecast and sleep status always follow the current time. The forecast lists up to three upcoming weather changes through the next three days. Tap the minimap for the map.
 
 **Rest.** At a campfire, choose **Rest by the fire** to recover health. You can sleep at a safe fire, at a lodging or in a suitable bed. At a lodging, **Sleep** is the first option. Sleep starts at eight hours. Use − and + to choose from 1 to 24 game hours. The current time and wake time advance together while you decide. Check for events you might miss, then tap **Sleep** to confirm. If you have to wait, tap **Why?** for details. Moving through the world and active SQL editing submitted for crafting, farming or paid work earn credit. Practice and idle time do not. Only one sleep can start on a given game day. Before the next sleep, play actively for at least 45 minutes or the length of the skip, whichever is longer. Waiting in a menu advances daylight without paying off this requirement. Sleep does not simulate a paid shift.
 
@@ -30,6 +36,8 @@ See the [combined seasons plan](../plans/2026-12-20-seasons-and-rebalance.md) an
 - [Seasonal environment](../../src/scene_environment.js) uses the same projection for daylight, weather, windows and foliage. Display preferences affect the rendering. Interaction eligibility depends on the world clock. The development fixture is restricted to the visual test surface.
 
 ## Decision log
+
+- 2026-12-27. Give the clock its own Almanac in both the overworld and dungeons. Keep the top bar at its existing height and calculate the seasonal marker from the elapsed fraction of the current day. Preview dates without changing the shared calendar, tournament eligibility, fishing rolls or sleep credit.
 
 - 2026-12-27. Use world time for the sun so sleep and a restored world show the right light immediately.
 

@@ -68,6 +68,28 @@ test('surveyed paths have continuous steps and all regions connect by road and f
   t.diagnostic(routes.length + ' surveys, ' + cells + ' fitted cells');
 });
 
+test('the clock follows actual daylight, noon, midnight and fractional season progress', () => {
+  const Screen = require(sourcePath('calendar_screen'));
+  const dialAt = elapsedMs => Screen.dial(Clock.snapshot({elapsedMs}));
+  for (let day = 0; day < 40; day++) {
+    const {rise, set, sunrise, sunset} = Screen.daylight(day);
+    assert.match(sunrise, /^\d+:\d\d AM$/);
+    assert.match(sunset, /^\d+:\d\d PM$/);
+    assert.equal(dialAt(rise-1).sky, 'moon');
+    assert.equal(dialAt(rise).sky, 'sun');
+    assert.equal(dialAt(set-1).sky, 'sun');
+    assert.equal(dialAt(set).sky, 'moon');
+    const noon = (day + .5) * Clock.DAY;
+    assert.equal(dialAt(noon - 1).hour, '11 AM');
+    assert.equal(dialAt(noon).hour, '12 PM');
+    assert.equal(dialAt(noon).progress, (day % 10 + .5) / 10);
+    const midnight = (day + 1) * Clock.DAY;
+    assert.equal(dialAt(midnight - 1).hour, '11 PM');
+    assert.equal(dialAt(midnight).hour, '12 AM');
+    assert.equal(dialAt(midnight).progress, (day + 1) % 10 / 10);
+  }
+});
+
 test('weather survives split play sessions and winter snow thaws on schedule', t => {
   const seeds = process.env.BW_DEEP === '1' ? 64 : 2;
   const { DAY, MINUTE } = Clock;

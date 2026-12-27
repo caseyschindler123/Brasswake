@@ -1,0 +1,124 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {enter, controls, checkpoint} = require('./player.cjs');
+const {account} = require('../continuity/data.cjs');
+const {table} = require('../../src/character_levels');
+
+async function run(ctx) {
+  const {page, profile} = ctx;
+  const {button, use} = controls(ctx);
+  const progression = account().worlds[0].slots[0].progression;
+  // Exercise a full five-digit XP meter and a three-digit health reading.
+  progression.xp = table.at(-1).totalXp - 1;
+  progression.unlockedCap = table.at(-1).level;
+  await enter(ctx, 'Sage', {progression, hp:100, attr:{str:100, dex:70, int:70}, gd:-1, metRedWidow:true});
+  const clock = page.locator('#hud-calendar');
+  const panel = page.locator('[data-menu-page="calendar.almanac"]');
+  const map = page.locator('.cmap-reader');
+  const close = async view => {
+    await use(button('Close'));
+    await view.waitFor({state:'hidden'});
+  };
+  const setDay = day => page.evaluate(day => {
+    __bw.A.worlds[0].calendar.elapsedMs = Math.floor(day * WorldCalendar.DAY);
+  }, day);
+  await page.evaluate(() => {
+    const {campaign, competition} = __bw.S.pilgrimage;
+    campaign.completed['M-06'] = true;
+    campaign.accepted = true;
+    competition.reminder = 1;
+  });
+  await setDay(24.5);
+  await clock.locator('[data-sky="sun"]').filter({hasText:'12 PM'}).waitFor();
+  assert.match(await clock.getAttribute('aria-label'), /Autumn · Day 5 of 10 · Year 1 · 12 PM · Daylight/);
+  assert.doesNotMatch(await clock.innerText(), /:|Day 5/);
+  assert.equal(await page.locator('.hud-level-progress i').innerText(), '10399/10400');
+  assert.equal(await page.locator('[data-resource="hp"] b').innerText(), '100/100');
+  const before = await page.evaluate(() => {
+    __bw.HOST.calendarPause(true);
+    return __bw.A.worlds[0].calendar.elapsedMs;
+  });
+  const widths = profile.startsWith('phone') ? [[390,720],[320,640],[844,390]] : [[1280,800]];
+  for (const [width,height] of widths) {
+    await page.setViewportSize({width,height});
+    await page.evaluate(() => document.fonts.ready);
+    const bounds = await clock.evaluate(control => {
+      const rect = e => e.getBoundingClientRect();
+      const elements = [...document.querySelectorAll('.settings-gear,#hud-calendar,.hud-resource,.hud-level')];
+      const clipped = Array.from(document.querySelectorAll(
+        '#hud-calendar,.clock-face,.hud-resource > span,.hpbar b,.hud-level > span,.hud-level-progress i'
+      )).filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent.trim());
+      const level = document.querySelector('.hud-level.points-available');
+      const label = document.createRange();
+      label.selectNodeContents(level.firstElementChild);
+      const plus = getComputedStyle(level,'::after');
+      const plusLeft = rect(level).right - parseFloat(plus.right) - parseFloat(plus.width);
+      if (!(rect(label).right <= plusLeft)) clipped.push('XP label under point badge');
+      const bar = control.querySelector('.clock-track');
+      return {height:rect(document.querySelector('#top')).height, touch:rect(control).height,
+        ordered:elements.length === 6 && elements.every((e,i) => rect(e).width > 0 &&
+          (!i || rect(elements[i-1]).right <= rect(e).left) && rect(e).right <= innerWidth),
+        fill:parseFloat(control.style.getPropertyValue('--elapsed')),
+        marker:parseFloat(getComputedStyle(bar,'::after').height) > rect(bar).height, clipped};
+    });
+    assert.ok(bounds.height <= 37 && bounds.touch >= 44 && bounds.ordered, JSON.stringify(bounds));
+    assert.ok(bounds.fill >= 45 && bounds.fill < 45.1 && bounds.marker, JSON.stringify(bounds));
+    assert.deepEqual(bounds.clipped, [], 'Visible meters and clock at ' + width);
+    await checkpoint(ctx, 'clock-' + width);
+    await use(clock);
+    await panel.waitFor();
+    assert.equal(await map.count(), 0);
+    assert.equal(await panel.locator('.almanac-seasons svg').count(), 4);
+    assert.equal(await panel.locator('[data-day]').count(), 10);
+    assert.deepEqual(await panel.locator('[data-day]:has(i)').allTextContents(), ['2','5','8']);
+    assert.match(await panel.locator('.almanac-hours').innerText(), /Official meeting.*AM.*PM/);
+    assert.match(await panel.locator('.almanac-marked').innerText(), /Marked meeting.*Tallyport.*Until dusk today/);
+    assert.match(await panel.innerText(), /Sunrise[\s\S]*Sunset[\s\S]*Local forecast[\s\S]*Sleep/i);
+    assert.ok(await panel.evaluate(p => {
+      const area = p.querySelector('.menu-ui-content');
+      return area.scrollWidth <= area.clientWidth + 1 &&
+        [...p.querySelectorAll('button')].every(b => b.hidden || !b.clientWidth ||
+          (b.getBoundingClientRect().height >= 44 && b.getBoundingClientRect().width >= 44));
+    }), 'Almanac touch targets and width at ' + width);
+    await checkpoint(ctx, 'almanac-' + width);
+    await use(button('Spring'));
+    await panel.locator('.almanac-choice').filter({hasText:'Spring · Day 1'}).waitFor();
+    await use(panel.locator('[data-day="2"]'));
+    await panel.locator('.almanac-choice').filter({hasText:'Spring · Day 2'}).waitFor();
+    assert.match(await panel.locator('.almanac-fishing').innerText(), /Herring run/);
+    await use(button('Today'));
+    await panel.locator('.almanac-choice').filter({hasText:'Autumn · Day 5 · Today'}).waitFor();
+    await close(panel);
+  }
+  assert.equal(await page.evaluate(() => __bw.A.worlds[0].calendar.elapsedMs), before);
+  await use('#minimap');
+  await map.waitFor();
+  assert.equal(await page.locator('.calendar-details,.almanac').count(), 0);
+  await close(map);
+  await setDay(39.9);
+  await page.evaluate(() => __bw.HOST.calendarPause(false));
+  await clock.locator('[data-sky="moon"]').filter({hasText:'9 PM'}).waitFor();
+  await use(clock);
+  await panel.locator('.almanac-date').filter({hasText:'Winter · Day 10'}).waitFor();
+  await checkpoint(ctx, 'night');
+  await setDay(40 - 0.0002);
+  await panel.locator('.almanac-date').filter({hasText:'Spring · Day 1 of 10 · Year 2'}).waitFor();
+  assert.equal(await panel.locator('[aria-current="date"]').getAttribute('data-day'), '1');
+  await close(panel);
+  assert.match(await clock.getAttribute('aria-label'), /12 AM/);
+  await page.evaluate(() => {
+    const {x,y} = Scene.debug().world.surfaceEntrances.get(1);
+    Scene.hop(x+1,y+1);
+  });
+  await page.waitForFunction(() => Scene.viewSettled());
+  await page.keyboard.down('ArrowUp');
+  try { await page.waitForFunction(() => Scene.inDungeonMap(),undefined,{timeout:8000}); }
+  finally { await page.keyboard.up('ArrowUp'); }
+  await use(clock);
+  await panel.waitFor();
+  await close(panel);
+  await use('#minimap');
+  await page.locator('[data-menu-page="dungeon.map"]').waitFor();
+  assert.equal(await page.locator('.calendar-details,.almanac').count(), 0);
+}
+module.exports = {name:'almanac', localOnly:true, run, timeout:120000};
