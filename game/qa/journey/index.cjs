@@ -22,6 +22,8 @@ async function exercise(ctx, write = false) {
     await see('#enc',/Wrong SQL/);
     assert.doesNotMatch(await page.locator('#enc').innerText(),/Exercise done|\+\d+ gold/);
     await checkpoint(ctx,'query-correction');
+    assert.ok(await button('Show keys').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1),
+      'Practice must leave the keyboard switch visible below the shortcuts');
   }
   await submit(ctx,write ? "INSERT INTO shipping_rates VALUES (7,'Standard',4)" :
     'SELECT drill, site FROM safety_drills');
