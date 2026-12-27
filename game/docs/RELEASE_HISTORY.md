@@ -4,6 +4,15 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Town life, expeditions and the watch
+
+On 2026-12-27 UTC [PR #42](https://github.com/caseyschindler123/Brasswake/pull/42) delivered [acae65a0](https://github.com/caseyschindler123/Brasswake/commit/acae65a0d5daab4f2e4d92dacb27dbdeb3af0dd9) over `5ea6f62b`. Town streets fill toward noon and quiet down after dark. Hunters choose suitable ground and leave local prey for players. Thieves must stop to open a backpack and take something. Players can train Snooping and choose the goods to lift. Guards wear masterwork Starsteel equipment and intervene against visible murderers and wanted suspects.
+
+The [first review](https://github.com/caseyschindler123/Brasswake/actions/runs/52155949926) passed 356 rule checks, 30 paired controls and 169 browser journeys across phone Chromium (56), phone WebKit (56) and desktop Chromium (57). [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52159816905) passed all 24 hosted checks. Pages returned HTTP 503 for the unchanged Brackwater roof during the [initial WebKit visit](https://github.com/caseyschindler123/Brasswake/actions/runs/52159816905/job/161290472955). After verifying the served image, HTML and release identity, only the failed hosted job ran again. The published package stayed in place. The [project record](plans/2026-12-27-town-life.md) covers the balance study and device limits.
+
+- Reviewed archive SHA-256 `8d315f352d8c90734aede453c5c7b4214a32dedf98fbe75b056338eb61128797`
+- Public HTML SHA-256 `fff9f57fe38a4d8975e2796bb4b8e48165a93f86016122fbd08cfd8fe06dcf12`
+
 ## Almanac, field visibility and installed updates
 
 Verified December 27, 2026 UTC. [PR #38](https://github.com/caseyschindler123/Brasswake/pull/38) delivered [5ea6f62b](https://github.com/caseyschindler123/Brasswake/commit/5ea6f62b6a99ae556d51d7060b566e890708fc33) over `66a0882f`. The hour and season share the existing bar and open the Almanac. The current task leads, the region fades and low rails remain visible. Sound starts in the background. Bag Back accepts small movements inside its boundary. Installed games can prepare verified updates for a later launch. Release checks protect the existing journey inventory.
