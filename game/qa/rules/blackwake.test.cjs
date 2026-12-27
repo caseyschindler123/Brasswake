@@ -1,14 +1,15 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 
 const assert=require('node:assert/strict');
 const test=require('node:test');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const BlackwakePlan=require('../../src/blackwake_plan');
+const BlackwakePlan=require(sourcePath('blackwake_plan'));
 const Geography=require('../../src/geography');
-const Navigation=require('../../src/navigation');
-const TownWatch=require('../../src/town_watch');
+const Navigation=require(sourcePath('navigation'));
+const TownWatch=require(sourcePath('town_watch'));
 const BoatRoutes=require('../../src/boat_routes');
 
 test('each lawful town has eight distinct level 70 watches and their placement preserves exclusions',()=>{

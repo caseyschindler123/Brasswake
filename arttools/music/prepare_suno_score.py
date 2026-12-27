@@ -79,7 +79,7 @@ def render(sources, ffmpeg, origins, rebuild=True):
         if rebuild and json.loads(CATALOG.read_text(encoding='utf-8')) != catalog:
             raise ValueError('Rebuild differs from the approved catalog')
         meta = {key: {field: row[field] for field in ('a', 'b', 'v', 'loop')} for key, row in tracks.items()}
-        script = ROOT/'game/src/audio.js'
+        script = ROOT/'game/src/audio/audio.js'
         text = script.read_text(encoding='utf-8')
         section, = re.findall(r'  const MUSIC = (\{.*?\n  \});', text, flags=re.S)
         packed = ROOT/'arttools/packed_manifest.json'

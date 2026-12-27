@@ -1,9 +1,10 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const Loot=require('../../src/menu_activity_loot');
 const Inventory=require('../../src/profession_inventory');
-const Menu=require('../../src/menu_profession');
+const Menu=require(sourcePath('menu_profession'));
 const Calendar=require('../../src/world_calendar');
 const fs=require('node:fs');
 const game=fs.readFileSync(require.resolve('../../src/game'),'utf8');

@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -7,7 +8,7 @@ const {resolve} = require('node:path');
 const {runInNewContext} = require('node:vm');
 const Adventurers = require('../../src/adventurers');
 const BoatRoutes = require('../../src/boat_routes');
-const Navigation = require('../../src/navigation');
+const Navigation = require(sourcePath('navigation'));
 const PersonalBoats = require('../../src/personal_boats');
 
 const source=readFileSync(resolve(__dirname,'../../src/scene_traveler_boats.js'),'utf8');

@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
@@ -6,8 +7,8 @@ const fs=require('node:fs');
 const Species=require('../../src/wilderness_species');
 const Content=require('../../src/quests');
 const Dungeons=require('../../src/dungeons');
-const Loot=require('../../src/creature_loot');
-const LiveCombat=require('../../src/live_combat');
+const Loot=require(sourcePath('creature_loot'));
+const LiveCombat=require(sourcePath('live_combat'));
 
 const rows=Object.values(Species.species);
 const surface=rows.filter(p=>p.surface&&p.kind!=='monster'&&!/^a\d+$/.test(p.id));

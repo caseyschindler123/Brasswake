@@ -1,13 +1,14 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Worlds = require('../../src/character_worlds');
 const Levels = require('../../src/character_levels');
-const Housing = require('../../src/housing_furnishings');
+const Housing = require(sourcePath('housing_furnishings'));
 const Clock = require('../../src/world_calendar');
 const Battle = require('../../src/battle_rules');
-const Trade = require('../../src/menu_trade');
-const Inventory = require('../../src/inventory_presentation');
+const Trade = require(sourcePath('menu_trade'));
+const Inventory = require(sourcePath('inventory_presentation'));
 
 test('all level costs, thresholds and ceilings match the approved progression schedule', () => {
   const {columns,rows} = require('./reference/approved-table.json');

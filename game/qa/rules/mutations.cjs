@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 // Each child starts with a fresh module cache, read-only filesystem permissions,
 // no child spawning, no shell and one named test. Never patch production on disk.
 const assert = require('node:assert/strict');
@@ -78,7 +79,7 @@ function child(index, inject) {
   assert.ok(process.permission && !process.permission.has('fs.write') && !process.permission.has('child'));
   const [suite,,name,modify] = faults[index];
   if (inject) {
-    const file = require.resolve('../../src/' + name);
+    const file = sourcePath(name);
     const original = require(file);
     require.cache[file].exports = {...original,...modify(original)};
   }

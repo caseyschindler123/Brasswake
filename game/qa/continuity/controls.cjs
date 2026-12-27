@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('../source.cjs');
 // Exact substitutions from the controlled defect study, D01-D05 and H01-H06.
 // Each test must pass cleanly, then fail at a specific assertion. A missed
 // source anchor, harness exception, timeout, skipped test or different failure
@@ -45,7 +46,7 @@ const faults = [
 function child(index, mode) {
   assert.ok(process.permission && !process.permission.has('fs.write') && !process.permission.has('child'));
   const [, name, original, replacement] = faults[index];
-  const file = require.resolve('../../src/' + name);
+  const file = sourcePath(name);
   const target = pathToFileURL(file).href;
   const source = readFileSync(file, 'utf8');
   assert.equal(source.split(original).length, 2, 'source anchor must occur once');
@@ -70,6 +71,7 @@ function run() {
     for (const mode of ['clean', 'inject']) {
       const result = spawnSync(process.execPath, [
         '--permission', '--allow-fs-read=' + resolve(__dirname, '../../src'),
+        '--allow-fs-read=' + require.resolve('../source.cjs'),
         '--allow-fs-read=' + __dirname, '--test-reporter=tap', '--test-name-pattern=^' + title,
         __filename, '--child', String(index), mode
       ], {encoding:'utf8', env, windowsHide:true, timeout:15000});
