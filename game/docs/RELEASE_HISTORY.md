@@ -4,6 +4,15 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Almanac, field visibility and installed updates
+
+Verified December 27, 2026 UTC. [PR #38](https://github.com/caseyschindler123/Brasswake/pull/38) delivered [5ea6f62b](https://github.com/caseyschindler123/Brasswake/commit/5ea6f62b6a99ae556d51d7060b566e890708fc33) over `66a0882f`. The hour and season share the existing bar and open the Almanac. The current task leads, the region fades and low rails remain visible. Sound starts in the background. Bag Back accepts small movements inside its boundary. Installed games can prepare verified updates for a later launch. Release checks protect the existing journey inventory.
+
+The [first review](https://github.com/caseyschindler123/Brasswake/actions/runs/52117725290) caught two canceled audio requests during tab takeover. See the [reproduction and repair](plans/2026-12-27-almanac.md#evidence). The [repaired review](https://github.com/caseyschindler123/Brasswake/actions/runs/52121326400) passed 325 rule tests, 30 paired controls and 166 browser journeys across phone WebKit (55), phone Chromium (55) and desktop Chromium (56). The release command stopped before dispatch while the merge status updated. After confirming the exact merge, unchanged public baseline and no delivery, [one delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52125558095) published the reviewed archive. All 24 hosted journeys passed. Public identity, HTML, manifest, worker and runtime matched. Phone profiles used emulation. Older offline installations may need another connected launch to prepare the update.
+
+- Reviewed archive SHA-256 `8d53c1850697875a54be7371fa69e8238aebe17b1370018695f9fafeabfcdf6d`
+- Public HTML SHA-256 `aa7e3bf198b2569203bfb7d61282184c3b518bf64dd51d627d3c512596e06e59`
+
 ## Dungeon travelers, daylight and field controls
 
 Verified December 27, 2026 UTC. [PR #36](https://github.com/caseyschindler123/Brasswake/pull/36) delivered [66a0882f](https://github.com/caseyschindler123/Brasswake/commit/66a0882f636faec9cc43f587487ba727c5de5598) over `322c7d97`. Dungeon adventurers take different approaches to hunting and scouting. Idle creatures move by species. Light and shade follow outdoor conditions. The Bag previews a carried item on the first tap and opens it on the second. Routine looting and sales are quieter. The free SQL repair selects the problem in the draft. Formatted solutions sit beside the submitted query in landscape. Interrupted murderer introductions can resume.
