@@ -29,6 +29,16 @@ All eight towns use the diagonal surface camera and measured street approaches. 
 | 7 | Highwatch (snow) | OVER, PARTITION BY, RANK, LAG, running totals | The Ice Halls |
 | 8 | Aldermoot (marble city) | INSERT, UPDATE, DELETE, CREATE, UNION | The Sealed Stacks |
 
+## Daily routines
+
+Street activity peaks around noon. The harbour crew starts before sunrise, Brackwater stirs early and Aldermoot gets going later. Most residents retire in the evening, leaving a few people outside overnight. Shopkeepers, bankers, story contacts and the town watch keep their usual availability. Residents can finish a visible walk before leaving. Off-duty residents free their place on the street and wait for room before rejoining it.
+
+Townspeople spend 30 to 90 seconds browsing, unloading or resting at a stop. Travelers walk on errands and guards walk their beats. Running signals urgency, such as pursuit or flight. Hunters rest at different points around town and take a longer break near midday. Some adventurers work through the night. Blackwake sees more of its residents out after dark. The [calendar](calendar.md#shared-world-calendar-and-travel) controls departure times.
+
+The watch prefers posts with space around nearby stalls and other guards. When guards hear an alarm, up to two nearby pedestrians who can see the trouble take one safe step away and stand aside for 12 seconds. They keep doorways and stairs clear. A second alarm during that pause cannot scatter another group.
+
+See the [street schedules](../../src/scene_living.js), [traveler routines](../../src/scene_adventurers.js), [watch patrols](../../src/scene_town_watch.js), [seasonal checks](../../qa/rules/town-hours.test.cjs) and [Almanac walk-through](../../qa/journey/almanac.cjs).
+
 ## Public services
 
 - **Human residents:** named teachers, services, rivals, Tamsin, countryfolk and dojo fighters share the painted character system. They use each body's default hairstyle with regional skin and hair color palettes, role clothing and job accessories. Older residents can have gray or white hair. `CharacterProfiles` assigns average, muscular or heavy builds and modest authored height variation by identity or occupation. These choices affect presentation. Residents face eight directions, wander diagonally where corner clearance permits, and turn toward the player during nearby interaction. Creatures use their own artwork.
@@ -59,6 +69,8 @@ All eight towns use the diagonal surface camera and measured street approaches. 
 - **Upper-room state:** `S.interior` is a bounded version-1 `{id,r,f,x,y,back}` reference. Venue floors, including the dojo study galleries, match their supporting structure. Stairs share a local tile between levels. Scene exposes `inInterior`, `venueState` and validated restoration. Physical-world position remains in `S.pos`; upstairs movement autosaves local coordinates. `sceneOwner` prevents saving an old scene into a newly selected slot. New-character arrival rebinds ownership. Death recovery places indoor belongings at the ground stair. Cartography, surface corpses, birds, outdoor lighting and music distinguish upper rooms from the world and real dungeon expeditions.
 
 ## Decision log
+
+- 2026-12-27. Stagger outdoor routines around noon and local daylight. Use the walking gait for ordinary trips and patrols. Keep services available and leave a resident's collision cell free during their absence.
 
 - 2026-12-27. Keep the geographic label temporary and preserve warnings after it fades.
 

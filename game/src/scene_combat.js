@@ -244,11 +244,11 @@
     if(commit){clearSceneControls();P.x=P.fx=next[0];P.y=P.fy=next[1];P.path=[];P.moving=false;onTile();}
     return true;
   }
-  function combatMove(e,next,dt,speed) {
+  function combatMove(e,next,dt,speed,running=true) {
     if(e.tx==null&&next){const [nx,ny]=next;if(combatStepClear(e,nx-e.x,ny-e.y)){faceActor(e,nx-e.x,ny-e.y);sit(map,e,nx,ny);e.tx=nx;e.ty=ny;}}
     if(e.tx==null)return;
     const dx=e.tx-e.fx,dy=e.ty-e.fy,d=Math.hypot(dx,dy),step=Math.min(d,speed*dt);
-    advanceGait(e,step,true);e.walk=(e.walk||0)+step*2;
+    advanceGait(e,step,running);e.walk=(e.walk||0)+step*2;
     if(d<=step){e.fx=e.tx;e.fy=e.ty;e.tx=e.ty=null;}else{e.fx+=dx/d*step;e.fy+=dy/d*step;}
   }
   function offerEvasiveOpening(e,state,origin,range) {
@@ -328,7 +328,11 @@
     }
     const law=host.humanLaw?.(), player=host.humanRef?.(null);
     if(!law || !player || player.dead)return;
-    const watchers=Array.from(world.townWatch?.values()||[]).filter(guard=>Math.hypot(guard.fx-P.fx,guard.fy-P.fy)<23);
+    const watchers=[];
+    for(const guard of world.townWatch?.values()||[]){
+      if(Math.hypot(guard.fx-P.fx,guard.fy-P.fy)<23)watchers.push(guard);
+      else if(guard.watchEngaged){guard.watchEngaged=null;guard.chase=0;}
+    }
     for(const guard of watchers){
       const saved=host.humanRef(guard);
       if(saved?.dead){guard.dead=true;guard.watchEngaged=null;guard.chase=0;continue;}
@@ -338,26 +342,47 @@
         [guard.x,guard.y]=guard.watchPost;
         guard.fx=guard.x;guard.fy=guard.y;guard.tx=guard.ty=null;
       }
-      if(!guard.watchEngaged && ['murderer','wanted'].includes(player.standing) && sight(guard) &&
-          Math.hypot(guard.fx-P.fx,guard.fy-P.fy)<8){
-        guard.watchEngaged={victim:player,until:law.clock+35};
+      if(!guard.watchEngaged && (guard.scanAt||0)<=law.clock){
+        guard.scanAt=law.clock+.45;
+        let nearest=8, suspect;
+        const consider=(person,ref)=>{
+          if(!ref||ref.dead||!['murderer','wanted'].includes(ref.standing))return;
+          const d=Math.hypot(guard.fx-person.fx,guard.fy-person.fy);
+          if(d>=nearest || watchers.filter(g=>CriminalLaw.same(g.watchEngaged?.victim,ref)).length>=2)return;
+          if(person===P?!sight(guard):!clearSight(guard.fx,guard.fy,person.fx,person.fy))return;
+          const facts=host.humanFacts(guard,person===P?null:person);
+          if(!facts.watch||facts.protected)return;
+          nearest=d;suspect=ref;
+        };
+        consider(P,player);
+        for(const other of adventurerView?.actors.values()||[]){
+          if(!other.dead&&Math.abs(guard.fx-other.fx)<nearest&&Math.abs(guard.fy-other.fy)<nearest)
+            consider(other,host.humanRef(other));
+        }
+        if(suspect)guard.watchEngaged={victim:suspect,until:law.clock+35};
       }
       const pursuit=guard.watchEngaged;
       if(!pursuit)continue;
       const target=CriminalLaw.same(pursuit.victim,player) ? null :
-        map.ents.find(e=>e.adventurer && CriminalLaw.same(pursuit.victim,host.humanRef(e)));
+        adventurerView?.actors.get(Number(pursuit.victim.id.slice(2)));
+      if(target && !CriminalLaw.same(pursuit.victim,host.humanRef(target))){
+        guard.watchEngaged=null;guard.chase=0;continue;
+      }
       const facts=host.humanFacts(guard,target);
       const person=target||P;
-      if(target===undefined || host.humanRef(target)?.dead || facts.protected || !facts.watch || pursuit.until<=law.clock ||
+      if(target===undefined || host.humanRef(target)?.dead ||
+          !CriminalLaw.eligibility(law,saved,host.humanRef(target),facts).lawful || facts.protected || !facts.watch || pursuit.until<=law.clock ||
           Math.hypot(guard.fx-guard.watchPost[0],guard.fy-guard.watchPost[1])>23){
         guard.watchEngaged=null;guard.chase=0;continue;
       }
-      guard.chase=pursuit.until-law.clock;
+      // Only a chase against this character locks rest, travel and other encounters.
+      guard.chase=target?0:pursuit.until-law.clock;
       if(guard.tx!=null){combatMove(guard,null,dt,ActorRig.speed(true));continue;}
       const distance=Math.hypot(guard.fx-person.fx,guard.fy-person.fy);
       if(distance<=1.35 && clearSight(guard.fx,guard.fy,person.fx,person.fy)){
         if((guard.nextWatchStrike||0)<=law.clock){
-          const result=host.humanIntent(guard,target,'attack',{damage:32});
+          const damage=Math.round(guard.watchKit.weapon.stats.dmg*(.8+Math.random()*.2));
+          const result=host.humanIntent(guard,target,'attack',{damage});
           if(result){
             guard.nextWatchStrike=law.clock+1.8;
             FX.swing(guard,target||'me','swords');

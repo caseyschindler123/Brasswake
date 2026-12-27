@@ -86,7 +86,13 @@ The top-left gear opens character settings beside the HP, Mana and Stamina meter
 
 Any character can attempt Hide after the first SQL lesson from Skills or an optional action slot. The action opens a SQL question whose result helps determine whether concealment succeeds. Hide becomes Reveal in its slot while concealed. Hiding determines concealment chance: `clamp(0,95,35+Hiding×.7−difficulty×.25−heavyArmor20)×quality`. A successful setup grants `3+floor(Stealth/8)` concealed walking steps (skill bounded at 120), consumed per tile of actual distance and displayed in the HUD, and a translucent hero. Running, teleporting, an offensive action or close detection reveals the character. Walls block sight. Higher Stealth reduces the close detection range; ordinary facing/alert behavior still applies outside concealment. SQL panels pause detection. Concealment is temporary and never restored by reloading/importing a save.
 
-A concealed approach can open a Backstab opportunity. A character can also approach from behind without Hiding to attempt theft. A qualifying successful theft earns profession XP. A theft query chooses an easier purse or an identified equipment prize (−15 effective Stealing, half the purse gold). The attempt reveals the thief. Failure retains existing Circle-scaled gold fines and pursuit behavior. Rival prize pages remain part of their theft reward.
+A concealed approach can open a Backstab opportunity. A character can also approach from behind without Hiding to attempt theft. A qualifying successful theft earns profession XP. Against creatures and rivals a theft query chooses an easier purse or an identified equipment prize (−15 effective Stealing, half the purse gold). The attempt reveals the thief. Failure retains existing Circle-scaled gold fines and pursuit behavior. Rival prize pages remain part of their theft reward.
+
+**Snooping.** Learn a Book of Shadows page and get beside a traveler. Hide, approach from behind or wait until they are fighting a creature. Select their name and use **Snoop**. Opening the bag uses Snooping and requires no SQL. Higher skill and concealment help. The target’s level, nearby witnesses and guards who can see you increase the risk. A failed opening alerts the traveler and can draw guards even though you took nothing. Protected encounters, including the first ordinary floor of the Bilge Vaults, stay protected.
+
+**Choosing a lift.** Close the backpack to walk away, or choose one item and adjust the amount for coins and stacks. The bag shows the weight, the chance with correct SQL and the chance of escaping notice. Larger and heavier loads are harder to take. Stealing and one Shadows query determine whether you take the selected amount. A separate check decides whether anyone noticed, even if your hand came away empty. Detection breaks concealment and starts pursuit. [Crime and bounties](law.md) covers guard responses. A caught snoop or a resolved lift uses the one attempt on that traveler’s current life.
+
+The [backpack](../../src/snooping.js) lists the traveler’s actual eligible cargo and purse. Their bank, worn items and protected goods stay out of reach. The action checks the same character, world, traveler, life, reach and goods again before transfer. The crime record, purse and cargo change together. A failed save rolls them back. See the [rule checks](../../qa/rules/snooping.test.cjs) and [player journey](../../qa/journey/bounty.cjs).
 
 ### Backstab and repeat approaches
 
@@ -105,6 +111,8 @@ Optional surface treasure and dungeon caches offer Lockpicking with disarming or
 The character record supports an optional zero-based `hideSlot`. Technique IDs stay in the existing four-entry array so existing loadouts retain their order. Live combat uses `S.techniques.v=1` with a one-time `legacyMigrated` marker, learned IDs, four ordered equipped IDs, dojo completion and the selected supply type. Knowledge stays per character. Lowered skill disables use without deleting knowledge or rearranging slots. Runtime recovery, preparation drafts, awareness, living wounds and effect timers remain session state. See the [live combat and Techniques plan](../plans/2026-11-27-live-combat-and-techniques.md).
 
 ## Decision log
+
+- 2026-12-27. Let a player inspect eligible cargo and walk away before committing to one SQL lift. Evaluate discovery separately so an empty-handed attempt can still attract the watch.
 
 - 2026-12-27. Select the problem in the editable draft during the free fix. Format verified solutions for display and leave submissions and grading untouched. See [SQL checks](../../qa/rules/sql.test.cjs) and [battle controls](../../qa/journey/index.cjs).
 

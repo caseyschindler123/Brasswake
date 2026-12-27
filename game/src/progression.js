@@ -5,18 +5,20 @@ const Progression = (() => {
     ['farming','Farming','Raise crops and tend larger plots.'], ['harvesting','Foraging','Gather seeds and specimens from wild plants and fungi.'], ['taming','Animal Taming','Earn the trust of wild animals.'],
     ['swords', 'Swordsmanship', 'Heavy hits. Two swings an exchange.'], ['fencing', 'Fencing', 'Lighter hits. Three swings an exchange.'],
     ['archery', 'Archery', 'A safer ranged opening exchange.'], ['magery', 'Magery', 'Cast attack, healing and protective spells.'],
-    ['stealing', 'Stealing', 'Inspect a target and lift a purse or selected prize.'], ['hiding', 'Hiding', 'Become concealed before an approach.'],
+    ['stealing', 'Stealing', 'Lift coins or one selected item or stack with a Shadows query.'], ['hiding', 'Hiding', 'Become concealed before an approach.'],
     ['smith', 'Blacksmithing', 'Make equipment at the workbench.'], ['alchemy', 'Alchemy', 'Make draughts and Hint Keys.'],
     ['carpentry', 'Carpentry', 'Craft household storage, beds and shelves.'], ['healing', 'Healing', 'Bind wounds during and after combat.'],
     ['fishing', 'Fishing', 'Catch rare fish and sunken treasures.'], ['eval', 'Evaluating Intelligence', 'Strengthen attack spells and study magical defenses.'],
     ['meditation', 'Meditation', 'Recover mana by gathering your thoughts.'], ['inscription', 'Inscription', 'Craft spell scrolls and strengthen wards.'],
     ['resisting', 'Resisting Spells', 'Reduce hostile magical damage.'], ['tactics', 'Tactics', 'Strengthen physical attacks and combat maneuvers.'],
     ['anatomy', 'Anatomy', 'Study physical weaknesses and improve bandages.'], ['parrying', 'Parrying', 'Block physical attacks with an equipped shield.'],
-    ['stealth', 'Stealth', 'At 10, approach from behind for a Fencing Backstab. Running reveals you.'], ['lockpicking', 'Lockpicking', 'Open and disarm optional treasure containers.']
+    ['stealth', 'Stealth', 'At 10, approach from behind for a Fencing Backstab. Running reveals you.'], ['lockpicking', 'Lockpicking', 'Open and disarm optional treasure containers.'],
+    ['snooping', 'Snooping', 'Inspect a traveler’s bag without being noticed. Hide or approach from behind.']
   ];
   const ids = skills.map(s => s[0]), stats = ['str', 'dex', 'int'];
   const presets = { warrior: [60, 35, 25], thief: [35, 60, 25], crafter: [45, 40, 35], mage: [25, 35, 60] };
   const affinity = { farming:['str','dex'], harvesting:['dex','int'], taming:['int','dex'], swords: ['str','dex'], fencing: ['dex','str'], archery: ['dex','str'], magery: ['int','str'], stealing: ['dex','int'], hiding: ['dex','int'], smith: ['str','dex'], alchemy: ['int','dex'], carpentry: ['str','dex'], healing: ['int','dex'], fishing: ['dex','str'], eval: ['int','str'], meditation: ['int','dex'], inscription: ['int','dex'], resisting: ['str','int'], tactics: ['str','dex'], anatomy: ['int','str'], parrying: ['dex','str'], stealth: ['dex','int'], lockpicking: ['dex','int'] };
+  affinity.snooping = ['dex','int'];
   const finite = (n, fallback = 0) => Number.isFinite(n) ? n : fallback;
   const units = n => Math.round(finite(n) * 10), value = n => n / 10;
   const mode = (s, id, stat = false) => (stat ? s.attrModes : s.skillModes)?.[id] || 'up';

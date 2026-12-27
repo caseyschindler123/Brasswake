@@ -22,6 +22,18 @@ async function run(ctx) {
   const setDay = day => page.evaluate(day => {
     __bw.A.worlds[0].calendar.elapsedMs = Math.floor(day * WorldCalendar.DAY);
   }, day);
+  const street = async day => {
+    await page.waitForFunction(day => Scene.debug().world.streetHours?.time.absoluteDay === day, day);
+    return page.evaluate(() => {
+      const m=Scene.debug().world;
+      const people=m.ents.filter(e=>e.kind==='folk'&&['Townsfolk','Aldermoot','Harbour crew'].includes(e.sub));
+      return {
+        outside:people.filter(e=>!e.hidden).length,
+        blockers:people.filter(e=>e.hidden&&m.occ.get(e.y*m.w+e.x)===e).length,
+        staff:m.ents.filter(e=>['townwatch','banker','shopkeep','tavern'].includes(e.kind)&&!e.hidden).length
+      };
+    });
+  };
   await page.evaluate(() => {
     const {campaign, competition} = __bw.S.pilgrimage;
     campaign.completed['M-06'] = true;
@@ -38,6 +50,9 @@ async function run(ctx) {
     __bw.HOST.calendarPause(true);
     return __bw.A.worlds[0].calendar.elapsedMs;
   });
+  const noon=await street(24);
+  assert.ok(noon.outside>0&&noon.staff>0);
+  await checkpoint(ctx,'street-noon');
   const widths = profile.startsWith('phone') ? [[390,720],[320,640],[844,390]] : [[1280,800]];
   for (const [width,height] of widths) {
     await page.setViewportSize({width,height});
@@ -95,9 +110,16 @@ async function run(ctx) {
   await map.waitFor();
   assert.equal(await page.locator('.calendar-details,.almanac').count(), 0);
   await close(map);
+  if(profile.startsWith('phone'))await page.setViewportSize({width:390,height:720});
   await setDay(39.9);
   await page.evaluate(() => __bw.HOST.calendarPause(false));
   await clock.locator('[data-sky="moon"]').filter({hasText:'9 PM'}).waitFor();
+  const night=await street(39);
+  assert.ok(night.outside<noon.outside/2,JSON.stringify({noon,night}));
+  assert.equal(night.blockers,0);
+  assert.equal(night.staff,noon.staff);
+  await checkpoint(ctx,'street-night');
+  if(profile.startsWith('phone'))await page.setViewportSize({width:844,height:390});
   await use(clock);
   await panel.locator('.almanac-date').filter({hasText:'Winter · Day 10'}).waitFor();
   await checkpoint(ctx, 'night');

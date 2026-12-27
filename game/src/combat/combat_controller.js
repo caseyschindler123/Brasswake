@@ -128,7 +128,7 @@ const CombatController = (() => {
         return {id,name:effect==='draught'?'Draught':'Bandage',discipline:'support',target:'self',effect,mana:0,stamina:0,sqlOffset:0,range:0,recovery:2.8};
       }
       if(id==='backstab')return {id,name:'Backstab',discipline:'fencing',target:'enemy',effect:'backstab',power:1,mana:0,stamina:8,sqlOffset:0,range:1.35,recovery:3};
-      if(id==='steal')return {id,name:'Steal',discipline:'stealing',target:'enemy',effect:'covert',mana:0,stamina:0,sqlOffset:0,range:1.35,recovery:2};
+      if(id==='steal')return {id,name:theftTarget?.kind==='adventurer'?'Snoop':'Steal',discipline:'stealing',target:'enemy',effect:'covert',mana:0,stamina:0,sqlOffset:0,range:1.35,recovery:2};
       if(id==='hide')return {id,name:h.hidden?.()?'Reveal':'Hide',discipline:'support',target:'self',effect:'hide',mana:0,stamina:0,sqlOffset:0,range:0,recovery:2};
       if(id==='brace')return {id,name:'Brace Shield',discipline:'support',target:'self',effect:'brace',mana:0,stamina:8,sqlOffset:0,range:0,recovery:3.5};
       return id?.startsWith('basic.')?Techniques.basic(id.slice(6)):Techniques.get(id);

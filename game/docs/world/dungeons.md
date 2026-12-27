@@ -40,6 +40,25 @@ The eight regional dungeons each have four floors with a distinct roster on each
 - **Persistence:** mapped passages, opened shortcuts, read notes, kill/respawn times, unexpired corpse contents, seals and reward claims save per character and dungeon. Compact discovery bits reduce exploration storage across the fifteen character slots; older discovery arrays are read and compacted automatically. Expired corpse records are removed while live loot remains. Reload and save-code import restore the floor and a safe position; leaving returns to the surface entrance. Dungeon deaths leave belongings at that surface entrance for the [personal recovery window](../systems/inventory.md#6-death). The transition to expanded layout revision 7 clears old floor discovery tiles, preserves reached floors and stable progress, and moves the returning character and any live enemy loot to the safe arrival of their respective floors. Current-layout saves retain safe fractional positions.
 - **Starter-cellar practice.** The Bilge entrance offers **Practice in the starter cellar** when the character has completed the first-day stage, has the meeting with Tamsin recorded and has yet to claim the optional chest. Every combat action against that guardian uses the single-column or all-columns selection taught on the first day. Defeat the guardian to unlock the chest. Leaving before claiming it preserves the practice checkpoint. Characters on the historical late guide retain their cellar and chest step. Other dungeon encounters use their usual questions.
 
+## Watching an expedition
+
+Travelers choose a hunting ground before departure. A Grandmaster usually heads straight through the stairways to Floor 4. A passing hunter leaves creatures on the way down alone. When the chosen destination has no suitable prey, lawful hunters can change floors, try a safer region or travel to a surface hunting ground. [Travel plans](../../src/scene_adventurers.js)
+
+| Hunter | Planned hunting time in active minutes |
+| --- | --- |
+| Beginner | 15–25 |
+| Intermediate | 20–35 |
+| Advanced | 25–45 |
+| Grandmaster | 30–60 |
+
+The clock starts at the hunting ground. Hunters move between suitable sites, rest to recover health and mana, and take their earnings home. Serious injuries, a full bag or an epic or legendary find can end a hunt early. Matching supplies stack in groups of twelve. Equipment gets first choice of an open slot. Excess goods from a visible kill remain on the body.
+
+An adventurer compares skill with the highest of encounter difficulty, creature rank and the local danger skill. A target can be up to 30 points easier. Depending on temperament a traveler risks an opponent two to eight points stronger. Hit chance and attack strength vary independently. A weak or failed strike costs its normal recovery. NPCs do not open SQL panels, pause combat or show SQL messages. [Combat and cargo](../../src/adventurers.js)
+
+Each floor admits one active monster hunter per ten ordinary hostiles, rounded down with at least one place. Passing travelers do not occupy a hunting place. NPCs can start a fight only if at least 70% of the ordinary hostile population on the floor and in that district will remain free. Each surface hunting camp keeps at least half. Creatures selected by the player, ongoing fights, guided encounters, seals, keepers and bosses are reserved. These limits apply to NPCs. Players can keep hunting.
+
+Outside the player's vicinity a short simulated fight uses the same damage checks, mana costs and counterattack intervals. It can change the hunter's own health, purse and bag without consuming a real spawn or awarding player progress. Saving preserves the remaining hunt time, site index and interval before another encounter. A distant group of travelers can prepare one new dungeon layout per roster update. Visible travelers can proceed immediately.
+
 ## Saved floors and retired entrances
 
 - **Dungeon state:** `S.dungeon` is the active `{layout,r,f,x,y,back,tutorial}` expedition; `S.dungeons[r]` stores a version, local reward day, compact explored-tile bitsets per floor, opened gates, read notes, kill timestamps, unexpired corpse contents, daily floor seals, keeper unlock and claimed container ids. `DG` is an ephemeral game adapter for the current expedition. Scene receives plain progress data through HOST and never reads S. `save()` snapshots explored terrain/corpses and current position; reload/import/cloud replacement/slot selection restore a valid floor and safe coordinate.
@@ -49,6 +68,8 @@ The eight regional dungeons each have four floors with a distinct roster on each
 **Sealed arch.** [The scope correction](../plans/pilgrimage/EXPEDITIONS.md#december-23-scope-correction--controlling-decision) retires the internal expedition. `showPilgrimageSeal` pauses the surface and checks ownership before resuming on dismissal. [DungeonPlay](../../src/world/dungeon_play.js) blocks entry and discards a retired room reference on restore. Preserve the saved surface position and household discoveries.
 
 ## Decision log
+
+- 2026-12-27. Give each expedition an intended destination and an active time budget. Reserve prey by district and floor so a long NPC hunt leaves creatures for the player. Check [hunts, combat, supplies and limits](../../qa/rules/expedition-hunting.test.cjs) and [the passing Grandmaster](../../qa/journey/dungeon-movement.cjs).
 
 - 2026-12-27. Derive dungeon habits from existing identities and species. Keep route preferences separate from combat and save data. Check [all floors](../../qa/rules/dungeon-movement.test.cjs) and [two visible hunters](../../qa/journey/dungeon-movement.cjs) when changing routes or territory.
 

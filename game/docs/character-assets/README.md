@@ -15,6 +15,10 @@ Use this register before drawing a person, wearable, action or mount. The handbo
 | Mounts and color | [Horse breeds, tack, rider and ground contact](mount.md) · [Material finishes](finish.md) · [Cloth dyes and hair colors](dye.md) |
 | Technical evidence | [Measurement files](measurements/) · [Source revisions and hashes](sources.md) |
 
+### Town watch
+
+All 64 posts use the shared Guard label. The original identity still sets each face and body. [NPC appearance](../../src/npc_appearance.js) fits the same Circle VIII Starsteel items used by the [town watch](../systems/law.md#watch-and-witnesses) through the existing player equipment renderer. Use the Knight’s Plate fit with the longsword, tower shield, helm, gauntlets and sabatons. The shield keeps its painted secondary colors. [Roster and pose checks](../../qa/rules/town-hours.test.cjs) cover both bodies and the eight shield bearings. No source artwork or coordinates changed.
+
 ### Still Hand Circle masters
 
 The names below identify the robe fittings in the [roster](../../src/character_roster.js). For current monastery lessons use the [campaign teacher list and eligibility checks](../../src/pilgrimage_campaign.js). The first region includes Odalys and Hesper. Use the actual speaker and encounter when selecting a portrait.

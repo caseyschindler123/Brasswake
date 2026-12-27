@@ -8,7 +8,21 @@ A warrant follows a particular life. Track that identity through pursuit and set
 
 **Checks**  [criminal-law.test.cjs](../../qa/rules/criminal-law.test.cjs) · [murderer-presentation.test.cjs](../../qa/rules/murderer-presentation.test.cjs) · [bounty.cjs](../../qa/journey/bounty.cjs)
 
-- **Regional adventurers.** Each world has 128 lawful adventurers, with 16 based in each lawful town. Thieves, bandits, murderers and bounty hunters travel in the same world. Most outings stay near home. Travelers can walk around town, ride on outdoor routes, explore landmarks or hunt ordinary creatures. Warriors and mages wear different gear and use different fighting ranges. Beginners can hunt on the first floor of a dungeon. Only Grandmasters hunt on floor 4. A hunter can return with wounds and a full bag, sell hides or spare gear at a stall, and bank the proceeds and other supplies. Travelers leave guided encounters, seals, keepers and vault bosses to players. The player’s selected or engaged creature is reserved for the player. A creature already fighting an adventurer is unavailable to the player until the adventurer lets it go. Their activity advances during active play. A qualified thief can use a Shadows opening to take real gold or cargo once per traveler life. Both a successful theft and a caught attempt make the traveler give chase at a sprint and attack within reach. They give up after 150 seconds of active world time. A fallen traveler’s body can hold eligible belongings for three active minutes. The same individual returns after ten active minutes with their permanent identity and bank intact.
+- **Regional adventurers.** Each world has 128 lawful adventurers, with 16 based in each lawful town. Thieves, bandits, murderers and bounty hunters travel in the same world. Most outings stay near home. Travelers can walk around town, ride on outdoor routes, explore landmarks or hunt ordinary creatures. Warriors and mages wear different gear and use different fighting ranges. Beginners can hunt on the first floor of a dungeon. Only Grandmasters hunt on floor 4. A hunter can return with wounds and a full bag, sell hides or spare gear at a stall, and bank the proceeds and other supplies. Travelers leave guided encounters, seals, keepers and vault bosses to players. The player’s selected or engaged creature is reserved for the player. A creature already fighting an adventurer is unavailable to the player until the adventurer lets it go. Their activity advances during active play. [Snoop](combat.md#hiding-stealth-and-stealing) to inspect real cargo before deciding what to take. Only detection alerts the victim. A traveler who catches you can sprint after you and attack within reach for up to 150 seconds of active world time. A fallen traveler’s body can hold eligible belongings for three active minutes. The same individual returns after ten active minutes with their permanent identity and bank intact.
+
+## Recognizing a pickpocket
+
+A thief can watch a stationary traveler for 5–15 seconds, approach on foot and stop beside them. Opening a backpack and taking a single item or partial stack each require another 2–4 uninterrupted seconds. Moving away or turning to face the thief interrupts the attempt. Nearby watch patrols, a crowd or an approaching murderer can send them away. A thief may leave empty-handed. There is no overhead theft prompt.
+
+The sixteen thieves divide their outings between town errands, time at home, the roads and dungeon visits. A thief on a dungeon trip can search different chambers. The first ordinary floor of the Bilge Vaults remains safe. Each thief gets at most two to five snoops per calendar day and cannot open the same person's backpack twice that day. Opening attempts protect a player against all pickpockets for 20–30 active minutes. A successful theft makes that 30 minutes. A detected thief flees and lies low for 15 active minutes. Saving retains the day's targets, limits and remaining protection. [Thief decisions](../../src/pickpockets.js) · [Interruption checks](../../qa/rules/pickpockets.test.cjs)
+
+## Watch and witnesses
+
+Every town watch member appears as **Guard**. Their Circle VIII legendary masterwork Starsteel uniform includes a longsword, Knight’s Plate, tower shield, helm, gauntlets and sabatons. Inspect a guard to see the main pieces. Sword damage varies from 80% to 100% of the weapon rating. Armor uses the normal 60% mitigation cap. Piercing attacks can bypass it. Guards keep their own identities and posts. Their duty gear stays out of loot.
+
+The watch challenges visible murderers and wanted travelers, including players, within eight tiles. A grey name alone does not trigger an attack. A failed snoop or a noticed theft can draw up to two guards within fourteen tiles. An unsuccessful attempt starts a temporary alarm. A noticed successful theft can also create a property warrant. A watch pursuit of another traveler leaves your own controls available.
+
+An adventurer who sees a crime can report it. During an assault, up to two NPCs may help defend the victim, depending on their courage, level and willingness to help. Thieves avoid nearby violence. A murderer hunting people can occasionally target a thief or bandit. Combat between travelers uses variable attack power and a separate hit chance. Their actions run without a SQL prompt or an extra pause. Only the named life can be pursued on the resulting warrant. [Watch combat](../../src/scene_combat.js) · [Guard encounter](../../qa/journey/bounty.cjs)
 
 ### Crime and bounties
 
@@ -39,6 +53,8 @@ The [murderer conversation update](../plans/2026-12-26-murderer-conversations.md
 Criminal attack and shakedown eligibility use the target’s current level. Target selection, attack resolution, delayed damage and saved quote handling respect the level 10 floor. Saved incidents still bind to the same lives. A refused or pending quote against a protected player expires on their first active criminal-law tick.
 
 ## Decision log
+
+- 2026-12-27. Give bystanders time to react to stationary theft, persist victim protection across thieves and keep watch enforcement local to the offender. Apply the same detection consequences to both sides of a backpack encounter.
 
 - 2026-12-27. Keep a passing warning readable across missed frames. Distinguish a displaced introduction from a deliberate close.
 

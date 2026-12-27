@@ -144,7 +144,7 @@ const MenuActivityLoot = (() => {
       remaining.gold=left;
       grant.gold=Math.round(source.gold*multiplier)-Math.round(left*multiplier);
       grant.raw=true;
-    } else if (['sigils','meat','hide','runes','bless','gscr'].includes(k) && source[k]===n) {
+    } else if (['sigils','meat','hide','runes','bless','gscr','tonics','bandages'].includes(k) && source[k]===n) {
       remaining[k]=left;
       grant[k]=count;
     } else return null;

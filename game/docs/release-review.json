@@ -1,97 +1,178 @@
 {
-  "live": "66a0882f636faec9cc43f587487ba727c5de5598",
-  "inputs": "2e52698a8784c522b21c97b010b572b0426a48d18687984dc4875c7eb0a78150",
+  "live": "5ea6f62b6a99ae556d51d7060b566e890708fc33",
+  "inputs": "0e2d9a28017ee1449f9683c34e4f8b21048a13d81a3805cbbe86011d8f7c50db",
   "changes": [
     {
       "paths": [
-        "game/src/game.js",
-        "game/src/shell.html",
-        "game/src/style.css",
-        "game/src/audio/audio.js"
-      ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "2.5-second maximum startup wait for music",
-      "after": "never requires a launch decision",
-      "why": "Title, click and destination loads no longer delay the shell or scene. Required world errors and the ownership checks still run."
-    },
-    {
-      "paths": [
-        "game/src/audio/audio.js",
-        "game/src/game.js",
-        "game/src/interface/menu_session_views.js"
-      ],
-      "guide": "systems/audio.md",
-      "before": "",
-      "after": "Repeated failures appear under Sound in Settings",
-      "why": "The online roster warms the click and defers field effects until after world construction. Keep successful entry downloads and show persistent trouble in Settings."
-    },
-    {
-      "paths": [
-        "game/src/interface/menu_components.css",
-        "game/src/interface/menu_input.js"
-      ],
-      "guide": "systems/inventory.md",
-      "before": "",
-      "after": "Touch movement within Back is accepted",
-      "why": "Accept a release 13 pixels from contact inside Back, reject leaving and returning, and preserve scroll and drag behavior."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/style.css",
+        "game/src/scene_living.js",
+        "game/src/scene_regional_forms.js",
+        "game/src/scene_town_watch.js",
         "game/src/scene_b.js",
-        "game/src/story/task_tracking.js"
-      ],
-      "guide": "systems/menus.md",
-      "before": "The location appears to the right of the minimap, above a compact task preview.",
-      "after": "The translucent task preview aligns with the top of the minimap.",
-      "why": "The tracked task leads and uses relative meeting dates. Keep full dates in the Journal."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/style.css"
+        "game/src/scene_adventurers.js"
       ],
       "guide": "world/settlements.md",
-      "before": "Inside a public building, the location label names the building and its town.",
-      "after": "Stairs and room changes stay quiet.",
-      "why": "Show the town briefly below the map while leaving danger and pursuit cues available."
-    },
-    {
-      "paths": [
-        "game/src/scene_tallyport_architecture.js",
-        "game/src/scene_household_diagonal.js",
-        "game/src/scene_regional_diagonal.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "artwork/field.md",
       "before": "",
-      "after": "Keep low physical barriers visible at every setting",
-      "why": "The dojo rail and other low obstacles retain their outlines. Limit the lower part of the reveal on tall structures. Movement is unchanged."
+      "after": "Street activity peaks around noon.",
+      "why": "The Almanac walk compares Tallyport streets with the same services and town-hours checks exercise shifts, alarms, rest, patrols and availability. Reviewed calendar and settlement tables."
     },
     {
       "paths": [
         "game/src/game.js",
-        "game/src/interface/calendar_screen.js",
-        "game/src/interface/cartography_screen.js",
-        "game/src/style.css"
+        "game/src/scene_b.js",
+        "game/src/scene_adventurers.js",
+        "game/src/adventurers.js"
       ],
       "guide": "world/calendar.md",
-      "before": "Tap the calendar just left of HP to check the local forecast.",
-      "after": "the clock shows the hour in AM or PM and the season",
-      "why": "A separate Almanac displays dates, daylight, weather and opportunities. The existing bar keeps its height and the map stays separate."
+      "before": "",
+      "after": "Skipping to morning grants no kills, earnings or credit toward a pursuit.",
+      "why": "Checked traveler rest, departures and time jumps against settlement and calendar rules with the town-hours fixtures."
+    },
+    {
+      "paths": [
+        "game/src/scene_adventurers.js",
+        "game/src/adventurers.js"
+      ],
+      "guide": "world/dungeons.md",
+      "before": "",
+      "after": "A Grandmaster usually heads straight through the stairways to Floor 4.",
+      "why": "The movement journey checks an actual route past lower prey. Reviewed dungeon and regional traveler destinations against the route planner."
+    },
+    {
+      "paths": [
+        "game/src/adventurers.js",
+        "game/src/scene_adventurers.js"
+      ],
+      "guide": "world/dungeons.md",
+      "before": "",
+      "after": "The clock starts at the hunting ground.",
+      "why": "Expedition fixtures check tier durations and early returns. The synthetic roster comparison measures duration with simplified item rolls. Reviewed active time against calendar rules."
+    },
+    {
+      "paths": [
+        "game/src/adventurers.js",
+        "game/src/scene_adventurers.js"
+      ],
+      "guide": "world/dungeons.md",
+      "before": "",
+      "after": "NPCs can start a fight only if at least 70% of the ordinary hostile population on the floor and in that district will remain free.",
+      "why": "Checked floor, district and camp reserves, simultaneous hunts, protected targets and distant combat in expedition rules. Cross-checked law and combat eligibility."
+    },
+    {
+      "paths": [
+        "game/src/adventurers.js",
+        "game/src/scene_adventurers.js"
+      ],
+      "guide": "world/dungeons.md",
+      "before": "",
+      "after": "Hit chance and attack strength vary independently.",
+      "why": "Expedition tests vary rank, attack quality and counterattacks. Checked combat prompts and law for the same NPC behavior."
     },
     {
       "paths": [
         "game/src/game.js",
-        "game/src/interface/menu_session_views.js",
-        "game/src/persistence/offline.js",
-        "game/src/service-worker.js"
+        "game/src/scene_b.js",
+        "game/src/scene_town_watch.js",
+        "game/src/scene_combat.js",
+        "game/src/npc_appearance.js"
       ],
-      "guide": "systems/saves.md",
+      "guide": "systems/law.md",
       "before": "",
-      "after": "prepare automatically for complete installations",
-      "why": "Preserve optional installation, compare loaded and available versions, stage verified changes, pin open tabs and require save success before switching an active game."
+      "after": "Every town watch member appears as **Guard**.",
+      "why": "Town-hours checks preserve the 64 identities and resolve the top-tier field equipment. Bounty checks use the actual guard button and the guard weapon rating. Checked the character register and settlement guide."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/scene_combat.js",
+        "game/src/scene_adventurers.js"
+      ],
+      "guide": "systems/law.md",
+      "before": "",
+      "after": "The watch challenges visible murderers and wanted travelers, including players, within eight tiles.",
+      "why": "Pickpocket rules exercise suspect safety, stale life and reinforcement limit. The bounty journey requires the watch to intervene independently. Reviewed criminal standing and guard access."
+    },
+    {
+      "paths": [
+        "game/src/scene_adventurers.js",
+        "game/src/scene_living.js",
+        "game/src/game.js",
+        "game/src/scene_b.js"
+      ],
+      "guide": "systems/law.md",
+      "before": "",
+      "after": "Thieves avoid nearby violence.",
+      "why": "Reviewed roles, reports and bystander movement in settlement and law guides. Alarm tests bound the number of reacting residents and check walls."
+    },
+    {
+      "paths": [
+        "game/src/bundle.json",
+        "game/src/pickpockets.js",
+        "game/src/criminal_law.js",
+        "game/src/scene_adventurers.js",
+        "game/src/game.js",
+        "game/src/adventurers.js"
+      ],
+      "guide": "systems/law.md",
+      "before": "",
+      "after": "Opening attempts protect a player against all pickpockets for 20–30 active minutes.",
+      "why": "Pickpocket tests interrupt both stages, verify repeated targets and check saved protection and cargo. Checked calendar, inventory and combat rules for matching promises."
+    },
+    {
+      "paths": [
+        "game/src/pickpockets.js",
+        "game/src/game.js",
+        "game/src/adventurers.js",
+        "game/src/menu_activity_loot.js"
+      ],
+      "guide": "systems/inventory.md",
+      "before": "It stays yours until you choose to part with it or lose it on death.",
+      "after": "Pickpockets can take eligible spare gear.",
+      "why": "Tested actual stack and equipment movement, protected slots and corpse retrieval. Reviewed bag, bank and criminal recovery rules."
+    },
+    {
+      "paths": [
+        "game/src/progression.js",
+        "game/src/game.js"
+      ],
+      "guide": "systems/characters.md",
+      "before": "The 23 skills appear under Combat, Magic, Crafting & Gathering, and Thievery",
+      "after": "The 24 skills appear under Combat, Magic, Crafting & Gathering, and Thievery",
+      "why": "Snooping rules exercise old allocations and retraining. Searched combat and character references for prior skill counts."
+    },
+    {
+      "paths": [
+        "game/src/bundle.json",
+        "game/src/snooping.js",
+        "game/src/combat/combat_controller.js",
+        "game/src/interface/menu_bounty.js",
+        "game/src/game.js",
+        "game/src/scene_b.js"
+      ],
+      "guide": "systems/combat.md",
+      "before": "",
+      "after": "Opening the bag uses Snooping and requires no SQL.",
+      "why": "The new player journey checks no editor on opening, a specific stack, SQL for the lift and a refused storage write. Checked character prerequisites and inventory availability."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/snooping.js"
+      ],
+      "guide": "systems/combat.md",
+      "before": "A theft query chooses an easier purse or an identified equipment prize",
+      "after": "Against creatures and rivals a theft query chooses an easier purse",
+      "why": "Reviewed creature and rival rewards separately from traveler possessions in combat and inventory. The player journey selects only the actual bandages."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/snooping.js",
+        "game/src/scene_adventurers.js"
+      ],
+      "guide": "systems/law.md",
+      "before": "Both a successful theft and a caught attempt make the traveler give chase at a sprint and attack within reach.",
+      "after": "Only detection alerts the victim.",
+      "why": "Checked combat and law for one attempt per life. Snooping tests verify all four outcomes, real goods and the guard response."
     }
   ]
 }

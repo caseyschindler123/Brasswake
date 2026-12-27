@@ -1,7 +1,7 @@
   /* Watch actors share the physical town and mounted human renderer. */
   function placeTownWatch(m){
     const chart=m.cartography;
-    const used=new Set();
+    const used=new Set(m.ents.map(e=>e.y*m.w+e.x));
     m.townWatch=new Map();
     for(let r=1;r<=8;r++){
       const arrival=townArrival(r);
@@ -22,17 +22,24 @@
         const cell=y*m.w+x;
         return !!m.townPublic?.[cell]&&!m.doorApproaches?.has(cell)&&
           !m.stairApproaches?.has(cell)&&!m.occ.has(cell)&&!used.has(cell)&&
-          !m.blackwake?.townCells.has(cell)&&chartRouteOpen(m,x,y)&&
-          !m.ents.some(e=>e.x===x&&e.y===y);
+          !m.blackwake?.townCells.has(cell)&&chartRouteOpen(m,x,y);
       };
+      const neighbors=m.ents.filter(e=>e.r===r&&e.npcLook&&!e.venueFloor).map(point);
+      const spaced=(x,y)=>open(x,y)&&!neighbors.some(([u,v])=>
+        Math.abs(u-x)+Math.abs(v-y)<4||Math.abs(u+v-x-y)<2&&Math.abs(u-v-x+y)<5);
       anchors.forEach((anchor,index)=>{
-        const watch=TownWatch.record(r,index),at=TownWatch.nearest(anchor,open,32,index%4)||
+        const watch=TownWatch.record(r,index),at=TownWatch.nearest(anchor,spaced,5,index%4)||
+          TownWatch.nearest(anchor,open,32,index%4)||
           TownWatch.nearest(centre,open,55,index%4);
         if(!at)return;
         used.add(at[1]*m.w+at[0]);
-        const patrol=index>=6?TownWatch.nearest([at[0]+7,at[1]+3],open,6,(index+1)%4):null;
+        neighbors.push(at);
+        const turn=[at[0]+7,at[1]+3];
+        const patrol=index>=6?(TownWatch.nearest(turn,spaced,6,(index+1)%4)||
+          TownWatch.nearest(turn,open,6,(index+1)%4)):null;
+        if(patrol)neighbors.push(patrol);
         const e=addEnt(m,{
-          kind:'townwatch', role:'guard', r, name:watch.name, x:at[0], y:at[1], solid:0,
+          kind:'townwatch', role:'guard', r, name:'Guard', watchIdentity:watch.name, watchKit:host.watchKit?.(), x:at[0], y:at[1], solid:0,
           watchId:watch.id, watchPost:at, watchRegion:r, watchBeat:patrol?[at,patrol]:[at],
           watchDuty:watch.post, level:watch.level, circle:watch.circle, watchPhase:0,
           carried:'sword', outfit:4
@@ -47,11 +54,12 @@
     for(const e of world.townWatch.values()){
       if(e.dead||e.dying||e.watchEngaged||e.combat?.phase==='chase'||
         Math.hypot(e.fx-P.fx,e.fy-P.fy)>22)continue;
-      if(e.tx!=null){combatMove(e,null,dt,ActorRig.speed(false));continue;}
+      if(e.tx!=null){combatMove(e,null,dt,ActorRig.speed(false),false);continue;}
       const goal=e.watchBeat[e.watchPhase];
       if(e.x===goal[0]&&e.y===goal[1]){
+        if(e.watchBeat.length===1)continue;
         e.watchWait=(e.watchWait??0)+dt;
-        if(e.watchWait>=3){e.watchPhase=(e.watchPhase+1)%e.watchBeat.length;e.watchWait=0;}
+        if(e.watchWait>=12+e.watchPhase*5+e.watchRegion%4){e.watchPhase=(e.watchPhase+1)%e.watchBeat.length;e.watchWait=0;}
         continue;
       }
       e.watchPathWait=(e.watchPathWait??0)-dt;
@@ -60,7 +68,7 @@
         !world.townPublic[y*world.w+x]||blocked(x,y,e)||heroOverlaps(x,y),{
           range:.2,maxNodes:150,edgeClear:creatureEdgeClear
         });
-      if(next)combatMove(e,next,dt,ActorRig.speed(false));
+      if(next)combatMove(e,next,dt,ActorRig.speed(false),false);
       e.watchPathWait=.3;
     }
   }

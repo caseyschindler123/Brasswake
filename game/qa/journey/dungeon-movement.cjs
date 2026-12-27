@@ -35,10 +35,12 @@ async function run(ctx){
     return [3,14].map(id=>{
       const e=adventurers.actors.get(id), rt=adventurers.runtime.get(id);
       e.adventurer.wait=0;
-      return {id,x:e.fx,y:e.fy,pace:rt.style.speed,action:rt.route[e.adventurer.leg].action};
+      return {id,x:e.fx,y:e.fy,pace:rt.style.speed,action:rt.route[e.adventurer.leg].action,
+        hunt:rt.route.find(stop=>stop.action==='hunt')?.scene};
     });
   });
-  assert.deepEqual(initial.map(row=>row.action),['hunt','hunt']);
+  assert.deepEqual(initial.map(row=>row.action),['hunt','stairs']);
+  assert.deepEqual(initial.map(row=>row.hunt),[Adventurers.scene(1,0),Adventurers.scene(1,3)]);
   assert.ok(initial[0].pace<initial[1].pace);
   await page.waitForFunction(rows=>rows.every(({id,x,y})=>{
     const e=Scene.debug().adventurers.actors.get(id);

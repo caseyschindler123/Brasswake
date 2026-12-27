@@ -54,7 +54,9 @@ If an older character first loads above 80 lb, they can send goods to the bank f
 
 ## Loot and retrieval
 
-- **Loot and Bag selection.** The [worn satchel](../plans/2026-12-22-creature-loot-satchel.md) opens on a kill. Tap any lootable body to reopen it, including an adventurer or your own character. Tap an item to inspect it and preview your load. Tap it again to take the stack. To take less, use − or + to set the amount first. The count wraps between one and the full stack. Any remainder stays on the body until its original expiry. Use **Next pile** when more than sixteen stacks remain across several piles. A new character begins with the selected starting weapon. Later pickups, purchases and rewards never equip themselves. Extra gear adds weight. It stays yours until you choose to part with it or lose it on death. Movement and combat continue. Moving more than one tile from where the satchel opened closes it. A blocked step or small adjustment leaves it open. Unclaimed items remain until expiry. A low glint marks unclaimed creature loot. Taking the last item clears the glint without a floating icon. Ordinary treasure and purchases retain their own sound. Guide speech waits until the bag closes. The regular Bag highlights the item you just inspected when you return from details.
+**Stolen goods.** A pickpocket can take one spare piece of ordinary gear, some gold or part of a carried stack of materials, meat, bandages or Healing Draughts. Banked, equipped, insured, blessed, unique, quest and reserved gear stay safe. The actual goods move into the thief’s possession. If the thief dies before selling or banking them, check the body. Taking the goods once removes them from the saved remains. [Pickpocket rules](../../src/pickpockets.js) · [Crime and bounties](law.md)
+
+- **Loot and Bag selection.** The [worn satchel](../plans/2026-12-22-creature-loot-satchel.md) opens on a kill. Tap any lootable body to reopen it, including an adventurer or your own character. Tap an item to inspect it and preview your load. Tap it again to take the stack. To take less, use − or + to set the amount first. The count wraps between one and the full stack. Any remainder stays on the body until its original expiry. Use **Next pile** when more than sixteen stacks remain across several piles. A new character begins with the selected starting weapon. Later pickups, purchases and rewards never equip themselves. Extra gear adds weight. Pickpockets can take eligible spare gear. Movement and combat continue. Moving more than one tile from where the satchel opened closes it. A blocked step or small adjustment leaves it open. Unclaimed items remain until expiry. A low glint marks unclaimed creature loot. Taking the last item clears the glint without a floating icon. Ordinary treasure and purchases retain their own sound. Guide speech waits until the bag closes. The regular Bag highlights the item you just inspected when you return from details.
 
 ## 6. Death
 
@@ -87,6 +89,8 @@ The pile store binds owner and world, keeps a monotonic serial for pile and stac
 **Closing a satchel during movement.** A live satchel can close as the player moves. Queue that dismissal after the active frame. Resuming a running scene inside its own draw must leave the frame and its building cache intact. Retain the nested cache assertion. The movement check exercises this interaction independently of the earlier intermittent report after travel.
 
 ## Decision log
+
+- 2026-12-27. Move stolen goods directly and preserve supplies on the thief’s body so recovery returns the original amount and spare item.
 
 - 2026-12-27. Use the visible Back button boundary for item return on touch screens. Check the combined Bag and weight display on the public site.
 
