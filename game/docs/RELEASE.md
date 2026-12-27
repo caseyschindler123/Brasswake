@@ -6,9 +6,13 @@ Use [development](DEVELOPMENT.md) for intake and [the coding workflow](05_CODING
 
 Check `node game/qa/release.cjs status`, queue status, standing holds and the latest private instructions. Respect existing assignments. The queue selects ready projects, keeping risky changes separate. Never wait for a batch to fill. New arrivals wait until the next turn. Resolve integration conflicts in a registered copy and preserve original tips. Use one integration PR containing the selected commits. Check head, main, review rules and affected outcomes, including earlier changes since the public receipt. Leave no unselected features in the tree.
 
+Fetch remote updates in the durable control checkout. The registered workspaces share its remote branches. A fetch inside a temporary checkout can leave a local Git receipt that blocks retirement. If a fetch there is necessary, use `git fetch --no-write-fetch-head origin main` and confirm the remote main revision. Investigate extra state before handoff and preserve any unique record.
+
 Prepare the exact integration commit with current main and the PR head as parents. Its tree must equal the reviewed PR head. Resolve conflicts and refresh the PR first if necessary. The coordinator alone writes the cumulative [documentation review](05_CODING_WORKFLOW.md#documentation-before-publication). Recheck all source references, automated assertions and limits. Confirm any requested personal review covers this combination.
 
 ## Verify and deliver
+
+Check the GitHub CLI account's repository permission before starting. Git, the GitHub connector and the CLI can use different accounts on the same machine. The publish command requires a positive repository write result from the CLI before updating main and checks again before dispatch. This cannot guarantee workflow write permission. If the default session has read access only, use the already authorized repository owner session for the release process. On the primary Windows host the owner may already be signed in through Git Credential Manager. Confirm the repository, account and permission privately. Keep the default sign-in unchanged and never print, persist, commit or ask for a token.
 
 Run these from the clean candidate root. Replace the placeholders with the selected values.
 
@@ -21,6 +25,8 @@ node game/qa/release.cjs publish <source> <review-run> <archive-hash> <owner> <b
 The first command submits a nonpublishing candidate. Follow every job. Inspect the successful first attempt, exact tar, profiles, baseline, public receipt and changes. Record the decision before publishing. The worker checks the open PR, main and queue again, updates main and dispatches the tested package once. Verify the merged PR, delivery inputs, all hosted profiles and served HTML. A tooling or documentation change with unchanged game inputs follows its reviewed integration path without Pages. Use registered `finish` with the owner and batch appended for a queued single-copy control job.
 
 ## Recover
+
+- An explicit permission refusal differs from a timeout. Check the exact workflow, delivery history for that SHA, merged PR, holds, current main, live receipt and original reviewed archive again. If denied before promotion, resolve access and resume the pending publish. If GitHub explicitly refused the dispatch after main moved and no run exists, the owner can submit only the denied dispatch under the verified session using the identical review, baseline and archive. Use reconcile to adopt the resulting run. If the outcome is uncertain, stop before any new submission.
 
 - Stop globally with `node game/qa/release.cjs hold`. Stop in-flight publication separately and check Pages. Honor later holds through repairs. Resume only with actual authority.
 - Before any retry, inspect actual main, PR, queue phase, candidate branch, live identity and Actions. A failed check requires diagnosis and fresh evidence. See [recovery](05_CODING_WORKFLOW.md#recover-from-a-failed-or-interrupted-check).
@@ -41,5 +47,7 @@ node game/qa/studio.cjs work <owner>
 Complete verifies the delivery, records each retirement result and returns waiting work. Exit 2 reports outstanding copies. Name the owner, reason, proof and next check. A held copy can remain protected while independent releases continue once delivery proof and closure accounting succeeded. An incomplete delivery prevents advancement. Use [the retention procedure](NIGHTLY.md#storage) for individual recovery. Stop when idle and report the verified outcome in plain language.
 
 ## Decision log
+
+- 2026-12-27. Check CLI write access separately from Git push access after a successful merge followed by a rejected workflow dispatch. Keep the last unambiguous phase so an account correction can resume safely. Fetch through the control checkout to keep temporary copies eligible for retirement.
 
 - 2026-12-27. Preserve first-attempt review and hosted checks while batching compatible work. Record each external intent before publication to prevent duplicate dispatch after interruption.

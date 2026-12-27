@@ -47,6 +47,7 @@ function coordinator(who,batch){
   const fields='headRefOid,baseRefOid,baseRefName,state,isDraft,isCrossRepository,mergeable,mergeStateStatus,reviewDecision';
   return require('./flight.cjs').worker({
     q:require('./studio.cjs').queue(),git,main,live,unheld,
+    canPublish:()=>JSON.parse(invoke('gh',['api','repos/'+repo])).permissions?.push===true,
     pr:number=>JSON.parse(gh('pr','view',number,'--json',fields)),
     deliveries:source=>{
       const list=(...args)=>JSON.parse(gh('run','list','--workflow','deliver.yml','--limit','30',
