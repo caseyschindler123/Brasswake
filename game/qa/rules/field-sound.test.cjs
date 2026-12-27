@@ -99,6 +99,28 @@ test('every phrase has a reachable owner, distinct audio, attribution and a pack
   }
   for (const name of names) assert.ok(clips['field_'+name+'_1'],name);
 });
+test('only the 57 bird phrases use foreground isolation and the credits describe the edit',()=>{
+  const {clips:catalog,changes}=require('../../../arttools/music/field.json');
+  const notice=fs.readFileSync(require.resolve('../../art/field/credits.txt'),'utf8');
+  assert.ok(notice.includes(changes) && changes.includes('time and frequency masks'));
+  const birds=Object.entries(catalog).filter(([id])=>/_\d+$/.test(id));
+  assert.equal(birds.length,57);
+  for (const [id,clip] of birds) {
+    const {isolation,highpass,seconds}=clip;
+    assert.ok(isolation && !clip.crossfade,id);
+    const [lo,hi,width]=isolation.band;
+    assert.ok(highpass>0 && highpass<=lo && lo<hi && hi<11025 && width>0,id);
+    assert.ok(Number.isFinite(isolation.foregroundDb) && isolation.foregroundDb<0,id);
+    if (isolation.window) {
+      const [start,end,fade]=isolation.window;
+      assert.ok(start<end && start<seconds && end>0 && fade>0,id);
+    }
+  }
+  const weather=Object.values(catalog).filter(clip=>clip.crossfade);
+  assert.equal(weather.length,7);
+  assert.ok(weather.every(clip=>!clip.isolation));
+});
+
 test('compressed voices decode exactly. Damage fails closed',async()=>{
   const raw=fs.readFileSync(require.resolve('../../art/fx/s_call_a22.wav'));
   const bytes=require('node:zlib').deflateSync(raw);

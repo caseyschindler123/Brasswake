@@ -1,67 +1,16 @@
 {
-  "live": "bd07527d064882c78e5ac18c6e982f5f3928dee9",
-  "inputs": "6ce376c9dfc28eddb5facb7172dc10c7745efb00bcc0d9ca46485210f4d9690d",
+  "live": "4844323b42856a39824b1011d86a71ae1f51b17e",
+  "inputs": "c3a24925bd168e1e895ef3f115f39177d191aaa20b3086dc2f7f3f732122db07",
   "changes": [
     {
       "paths": [
-        "game/src/audio/audio.js",
-        "game/src/audio/field_clips.js",
-        "game/src/audio/field_sound.js",
-        "game/src/bundle.json",
-        "game/src/rendering/effects.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "systems/audio.md",
-      "before": "Distant wildlife uses pairs of regions, with a day and night choice and substitutions for winter frogs and crickets.",
-      "after": "The eight regions share 23 real bird species and 57 recorded phrases.",
-      "why": "Compared each scene and mixer route against the gameplay guide and field table. Verified habitat matches in all regions, changing daylight, shuffled phrases, individual rests and wrong-season rejection."
-    },
-    {
-      "paths": [
-        "game/src/audio/audio.js",
-        "game/src/audio/field_sound.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "systems/audio.md",
-      "before": "They stop across context changes and obey effects mute; continuous ambience remains planned.",
-      "after": "Rain blends between exposed ground, foliage and water.",
-      "why": "Checked the weather mix, muted and stale calls, reduced effects, shelter and the coastal shower in desktop and phone play. Preserved dungeon drips."
-    },
-    {
-      "paths": [
         "arttools/packed_manifest.json",
-        "game/art/",
-        "game/build.js",
-        "game/src/audio/audio.js",
-        "game/src/audio/effect_files.js",
-        "game/src/audio/field_clips.js",
-        "game/src/bundle.json"
-      ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "",
-      "after": "The browser uses DecompressionStream before decoding these files.",
-      "why": "Compared published paths with the artwork and audio guides. Verified source hashes, byte-exact inflation, 5 MiB limit, 64 browser decodes and offline refresh and restart."
-    },
-    {
-      "paths": [
-        "game/art/",
-        "game/src/interface/menu_session_forms.js"
+        "game/art/"
       ],
       "guide": "systems/audio.md",
       "before": "",
-      "after": "Sound settings link to the [field recording credits](../../art/field/credits.txt).",
-      "why": "Checked the new link in desktop and phone settings against the art guide, source catalog and offline attribution file."
-    },
-    {
-      "paths": [
-        "game/src/audio/field_sound.js",
-        "game/src/rendering/effects.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "Daylight determines which birds can call.",
-      "why": "Checked gameplay and audio guidance for remaining plans and confirmed direct creature interaction and combat still use actor voices."
+      "after": "Each bird phrase has been cleaned to reduce the background that used to rise and fall with the call.",
+      "why": "Compared all 57 encoded calls against the live versions and the art and preparation guides. Matched foreground levels, listened through the clips and verified seven unchanged weather hashes. Checked the coast and credits on three profiles, verified live audio nodes on both Chromium profiles, and verified offline refresh and restart."
     }
   ]
 }
