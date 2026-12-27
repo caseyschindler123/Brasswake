@@ -106,6 +106,8 @@ Phone play supports portrait and landscape touch input, with 844×390 as the sta
 
 Touch alignment can fail while the game window still looks correctly placed. After rotation, browser chrome changes, a keyboard dismissal or a return from the background, the joystick, world targets and map must respond at their displayed positions without reopening the game. Preserve the SQL draft and caret while the native keyboard pans the page. The phone scenarios exercise displacement with and without rotation. The intermittent offset on physical iPhone hardware remains unverified. [December 1 release evidence](RELEASE_HISTORY.md#fixed-conversations-selected-steal-touch-recovery-and-dungeon-exteriors)
 
+Editable action turns share the combat SQL layout. The active question owns the draft and grading. Its host owns the exit decision, including confirmation and any earlier commitments. Keep the confirmation above the editor. On a touch that ends without a native click, replay only a matching press and release on a direct button in that same active confirmation.
+
 An open phone keyboard puts SQL reference buttons on one row. Touching a reference control keeps focus in the SQL editor. For a focused field in a sheet, the sheet uses the available height and scrolls the existing card to reveal the field. [Phone gameplay usability study](plans/2026-12-08-phone-gameplay-usability.md)
 
 ## Source layout (`game/` in the repo)
@@ -404,6 +406,8 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 - Verify changes through actual player entry points in portrait, landscape and desktop. Preserve underlying gameplay assertions when changing browser locators. Account for every historic route and actor, review newly detected direct controls and prove removal of obsolete callers before retiring their test coverage.
 
 ## Decision log
+
+- 2026-12-26. Planned. Use the shared combat writer for action SQL. Check Leave, Cancel with a draft and confirmed exit on a short landscape screen. Derive the streak from the existing 20-answer window without extending saves.
 
 - 2026-12-26. The [hourly sleep controls](plans/2026-12-26-playfeedback.md) reuse the calendar transaction. A changed wake time or event list requires a fresh confirmation. Existing saves keep their rest limits.
 

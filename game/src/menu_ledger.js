@@ -203,7 +203,7 @@ const MenuLedger = (() => {
           : 'Highest household title earned.';
         return {
           summary: title.current + ' · ' + title.count + '/9 mastered. ' + titleProgress,
-          details: 'Tries counts qualifying first answers across your household. Guided lessons do not count.\n' +
+          details: 'Tries shows how many first answers counted for your household. Guided lessons do not count.\n' +
             'Recent shows how often you were right in your last 20 tries. Streak counts correct answers in a row. 20+ means at least 20.\n' +
             'Auto shows how much power you get without writing SQL. Tap a Circle to see how to improve.\n\n' +
             (mastery.titles ?? []).map(({ name, through }) =>
@@ -240,7 +240,6 @@ const MenuLedger = (() => {
           workspace: workspace('mastery', entry)
         };
       }
-      const title = mastery.title;
       const next = focusCircle(mastery);
       const concept = nextConcept(next);
       const skills = readRoute({ ...entry, pageId: 'ledger.progress.skills', params: {} });
