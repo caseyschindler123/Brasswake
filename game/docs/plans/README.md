@@ -8,6 +8,8 @@ When starting a complex project, link its plan here and identify the owner and n
 
 ## Recent history
 
+- [Release documentation workspaces](2026-12-27-release-records.md) covers the separate release record and recovery checks.
+
 - [Town life and expeditions](2026-12-27-town-life.md) reached the [verified December 27 release](../RELEASE_HISTORY.md#town-life-expeditions-and-the-watch).
 
 - [Release cleanup](2026-12-27-cleanup.md) integrated in [PR #40](https://github.com/caseyschindler123/Brasswake/pull/40) with no game changes.

@@ -68,9 +68,13 @@ Both storage commands include a read-only `registrations` list from the local re
 
 After a verified game close, the private project ledger in the common Git directory pins the original delivery, source, HTML hash, main revision and registered IDs. A separate receipt ties each eligible handoff to its exact registration before checking for transient blockers such as a Git lock. Use a fresh project key for subsequent work. If the live game has moved on, the release owner can resolve a hold and run `node game/qa/release.cjs retire <project> <id>` from a clean checkout of current remote main. This checks the original proof and current ancestry, references, source and recovery checks again. It neither publishes nor needs the old game to be live. A later release cannot replace the recorded proof.
 
+For an earlier release record mistakenly registered with the game, first inspect the original handoff and sealed closure. Only after explicit cleanup authorization, from current remote main run `node game/qa/release.cjs finish-record <project> <id> <record-tip>`. It requires one direct child of the game commit, an exact second parent and identical tree at the recorded merge, and only release history and plan documents. The original handoff must precede closure. The tool checks the registered inventory, checkout, current public HTML and unchanged game inputs. It preserves the game receipt and records separate retirement evidence. An interrupted removal, changed proof or missing registration still requires manual review. Future records follow [separate documentation completion](RELEASE.md#close).
+
 Keep missing, damaged, interrupted or late handoffs for manual review. Never reconstruct a receipt from a newer deployment. Private checksums detect accidental damage. Keep write access to the ledger restricted to trusted owners. For recovery use the recorded commit on main at a fresh path. Older copies may also retain their branches. Reopening a released path can race removal.
 
 ## Decision log
+
+- 2026-12-27. Restrict explicit release record recovery to the exact merged documents. Ordinary deferred cleanup still requires the original verified game handoff.
 
 - 2026-12-27. Assign local test outputs at checkout creation. Bind cleanup to verified retirement and resume due collections on the next project. Keep protected material, historical data and active owners outside automatic removal.
 

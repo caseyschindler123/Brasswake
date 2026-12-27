@@ -147,9 +147,10 @@ async function mainCommand([action,...args]){
     assert.equal(args.length,3);
     return console.log(await coordinator(sha,run).reconcile(hash));
   }
-  if(action==='handoff'||action==='finish'){
+  if(action==='handoff'||action==='finish'||action==='finish-record'){
     const [key,id,tip,guide,summary,who,batch]=args;
-    assert(args.length===5||action==='finish'&&args.length===7,action+' <project> <id> <tip> <game/docs/guide.md|unchanged> "<summary>" [owner batch]');
+    if(action==='finish-record')assert.equal(args.length,3,'finish-record <project> <id> <merged-record-tip>');
+    else assert(args.length===5||action==='finish'&&args.length===7,action+' <project> <id> <tip> <game/docs/guide.md|unchanged> "<summary>" [owner batch]');
     unheld();
     const job=project(root,key);
     const reference={guide,summary};
@@ -160,7 +161,7 @@ async function mainCommand([action,...args]){
       assert.deepEqual(studio.active(s,who,batch,['integrating']).ids,[key]);
       assert(studio.item(s,key).tip===tip&&studio.item(s,key).mode==='control');
     }
-    const result=await job.finish(id,tip,reference,async()=>{
+    const verify=async()=>{
       const head=git('rev-parse','refs/heads/main');
       assert.equal(git('rev-parse','HEAD'),head,'Run from integrated local main');
       assert.equal(git('status','--porcelain','-uno'),'','Tracked control changes');
@@ -177,7 +178,8 @@ async function mainCommand([action,...args]){
       assert.equal(main(),remote);
       unheld();
       return {main:head,live:receipt.commit};
-    });
+    };
+    const result=action==='finish-record'?await job.finishRecord(id,tip,verify):await job.finish(id,tip,reference,verify);
     cleanup.finish(root,result);
     if(batch)result.next=q.edit(s=>studio.finish(s,who,batch,{[key]:result}));
     console.log(JSON.stringify(result,null,2));

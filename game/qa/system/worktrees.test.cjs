@@ -44,6 +44,81 @@ function setup(t){
   }
   return {root,base,key,job,ledger,start};
 }
+test('pinned game projects refuse new trees before allocation and a separate record key can finish',async t=>{
+  const {root,base,key,job,ledger}=setup(t);
+  const state=path.join(root,'.git','brasswake-delivery');
+  const queue=require('../studio.cjs').store(state);
+  queue.edit(s=>{
+    s.items.push({id:key,stage:'selected'});
+    s.batch={ids:[key],source:base,phase:'verifying'};
+  });
+  await assert.rejects(job.open(base),/separate.*finish/i);
+  assert.deepEqual(fs.readdirSync(ledger),[]);
+  assert(!fs.existsSync(path.join(root,'work','bw-disposable')));
+  const docs=project(root,'demo-record');
+  const w=await docs.open(base);
+  const folder=path.join(w.path,'game','docs');
+  fs.mkdirSync(folder,{recursive:true});
+  fs.writeFileSync(path.join(folder,'RELEASE_HISTORY.md'),'Verified publication\n');
+  git(w.path,'add','game/docs');
+  git(w.path,'commit','-qm','release record');
+  const tip=git(w.path,'rev-parse','HEAD');
+  git(root,'merge','--no-ff','-m','merge docs',tip);
+  const main=git(root,'rev-parse','HEAD');
+  const closed=await docs.finish(w.id,tip,{guide:'unchanged',summary:'Release history only'},()=>({main,live:base}));
+  assert(!closed.outstanding);
+  assert(!fs.existsSync(w.path));
+  assert.equal(queue.read().batch.source,base);
+});
+
+async function heldRecord(t,extra){
+  const {root,base,job,ledger}=setup(t);
+  const w=await job.open(base);
+  const folder=path.join(w.path,'game','docs');
+  fs.mkdirSync(path.join(folder,'plans'),{recursive:true});
+  fs.writeFileSync(path.join(folder,'RELEASE_HISTORY.md'),'Verified publication\n');
+  fs.writeFileSync(path.join(folder,'plans','demo.md'),'Complete\n');
+  if(extra)fs.appendFileSync(path.join(w.path,'src','file'),'unrelated');
+  git(w.path,'add','.');
+  git(w.path,'commit','-qm','record release');
+  const tip=git(w.path,'rev-parse','HEAD');
+  git(root,'merge','--no-ff','-m','merge docs',tip);
+  const main=git(root,'rev-parse','HEAD');
+  await job.handoff(w.id,tip,{guide:'unchanged',summary:'Only the plan and public record changed'});
+  const held=await job.close(()=>({source:base,main,delivery:'11',htmlSha256:digest('game')}));
+  assert(held.outstanding);
+  assert(!fs.existsSync(path.join(ledger,w.id+'.verified')));
+  const finish=(expected=tip)=>job.finishRecord(w.id,expected,()=>({main,live:base}));
+  return {root,w,ledger,tip,finish};
+}
+
+test('an explicitly reviewed record merge can retire without changing the original game receipt',async t=>{
+  const {w,ledger,tip,finish}=await heldRecord(t);
+  const original=fs.readFileSync(path.join(ledger,'closure'));
+  await assert.rejects(finish('a'.repeat(40)));
+  const extra=path.join(w.path,'unexpected.txt');
+  fs.writeFileSync(extra,'keep');
+  assert((await finish()).outstanding);
+  assert(fs.existsSync(extra));
+  fs.unlinkSync(extra);
+  const result=await finish();
+  assert.equal(result.results[0].status,'retired');
+  assert.equal(result.source,tip);
+  assert(!fs.existsSync(w.path));
+  assert.deepEqual(fs.readFileSync(path.join(ledger,'closure')),original);
+  assert(!fs.existsSync(path.join(ledger,w.id+'.verified')));
+});
+
+test('release record recovery refuses other files and damaged original proof',async t=>{
+  const mixed=await heldRecord(t,true);
+  await assert.rejects(mixed.finish(),/release history and plans/i);
+  assert(fs.existsSync(mixed.w.path));
+  const damaged=await heldRecord(t);
+  fs.appendFileSync(path.join(damaged.ledger,'closure'),'bad receipt');
+  await assert.rejects(damaged.finish());
+  assert(fs.existsSync(damaged.w.path));
+});
+
 test('72 hours without a handoff triggers a review only',async t=>{
   const {root,base,key,job}=setup(t);
   const w=await job.open(base);
@@ -404,7 +479,7 @@ test('Local release CLI closes a recorded delivery and reports held work without
   const qa=path.join(root,'game','qa');
   fs.appendFileSync(path.join(root,'.git','info','exclude'),'\n/game/qa/\n');
   fs.mkdirSync(qa,{recursive:true});
-  for(const name of ['release','package','worktrees','proof','browser','storage','site','docs','links','managed','cleanup']){
+  for(const name of ['release','package','worktrees','studio','proof','browser','storage','site','docs','links','managed','cleanup']){
     fs.copyFileSync(path.join(__dirname,'..',name+'.cjs'),path.join(qa,name+'.cjs'));
   }
   const stub=path.join(qa,'local.cjs');
@@ -488,6 +563,25 @@ test('Local release CLI closes a recorded delivery and reports held work without
   assert.equal(git(root,'branch','--list',first.branch),'');
   assert.equal(git(root,'merge-base',original,'main'),original);
   assert.equal(recovered.output.source,original);
+
+  // A prior operator mistakenly opened the release note with the game key.
+  git(root,'update-ref','refs/remotes/origin/main',env.MAIN);
+  const record=invoke('open','old-game').output;
+  fs.writeFileSync(path.join(record.path,'game','docs','RELEASE_HISTORY.md'),
+    '## Release\n'+env.TIP+' [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/123) '+env.HTML);
+  git(record.path,'commit','-qam','record only');
+  const recordTip=git(record.path,'rev-parse','HEAD');
+  invoke('handoff','old-game',record.id,recordTip,'unchanged','Release history only');
+  git(root,'merge','--no-ff','-m','merge record',recordTip);
+  env.MAIN=git(root,'rev-parse','HEAD');
+  assert.equal(invoke('close',env.TIP,'123','old-game').code,2);
+  assert.equal(invoke('retire','old-game',record.id).code,2);
+  assert(fs.existsSync(record.path));
+  const finishedRecord=invoke('finish-record','old-game',record.id,recordTip);
+  assert.equal(finishedRecord.code,0);
+  assert.equal(finishedRecord.output.cleanup.held.length,0);
+  assert(!fs.existsSync(record.path)&&!fs.existsSync(record.output));
+  assert.equal(git(root,'branch','--list',record.branch),'');
 });
 
 test('Accept only the disabled sparse defaults and hold changes or links after owner release',async t=>{

@@ -179,6 +179,9 @@ function project(root,key){
   function open(baseSha,remote=baseSha){
     return exclusive(()=>{
       assert(!exists(closure),'Project closed. Use a fresh key');
+      const {batch,items}=require('./studio.cjs').store(state).read();
+      assert(!(batch?.source&&batch.ids.includes(key))&&!items.some(i=>i.id===key&&i.stage==='closed'),
+        'Project source already pinned. Use a separate key for release notes and run finish after the docs merge.');
       assert(hex.test(baseSha)&&hex.test(remote)&&git(root,'rev-parse','refs/remotes/origin/main')===remote,'Refresh origin/main first');
       if(remote!==baseSha){
         assert.equal(git(root,'rev-parse','refs/heads/main'),baseSha);
@@ -267,6 +270,52 @@ function project(root,key){
       pinned();
       releaseOwner(id,sha,reference,config);
       return complete([id],proof,pinned);
+    });
+  }
+  // A historical release note can be a direct child of the game, never part
+  // of its ancestry. Only the exact second parent of the sealed merge qualifies.
+  function finishRecord(id,sha,verify){
+    return exclusive(async()=>{
+      assert(idPattern.test(id)&&hex.test(sha),'Invalid release record');
+      const {main,live}=await verify();
+      assert(hex.test(main)&&hex.test(live));
+      const {proof}=readClosure();
+      const original=binding(id,proof);
+      const released=record(id,'released'),ticket=JSON.parse(read(released));
+      assert(ticket.id===id&&ticket.project===key&&ticket.sha===sha,'Unexpected record tip');
+      assert(!exists(record(id,'verified'))&&!exists(record(id,'retiring'))&&!exists(record(id,'retired')),
+        'Use the original retirement procedure');
+      assert.equal(ticket.reference?.guide,'unchanged','A current guide needs separate review');
+      assert(fs.statSync(released).mtimeMs<=fs.statSync(closure).mtimeMs,'Late documentation handoff');
+      const opened=JSON.parse(read(record(id,'opened')));
+      assert.equal(opened.base,proof.source);
+      assert.equal(git(root,'show','-s','--format=%P',sha),proof.source,'Expected one record commit');
+      assert.equal(git(root,'show','-s','--format=%P',proof.main),proof.source+' '+sha,'Different release merge');
+      assert.equal(git(root,'rev-parse',sha+'^{tree}'),git(root,'rev-parse',proof.main+'^{tree}'));
+      const changes=git(root,'diff','--no-renames','--name-only','-z',proof.source,sha).split('\0').filter(Boolean);
+      const history='game/docs/RELEASE_HISTORY.md';
+      assert(changes.includes(history)&&changes.every(f=>f===history||/^game\/docs\/plans\/[\w.-]+\.md$/.test(f)),
+        'Only release history and plans qualify');
+      for(const f of changes)assert(git(root,'ls-tree',sha,'--',f).startsWith('100644 blob '),'Expected regular documents');
+      git(root,'merge-base','--is-ancestor',proof.main,main);
+      git(root,'merge-base','--is-ancestor',live,main);
+      const managed=require('./managed.cjs'),p=managed.paths(primary,id);
+      function pinned(){
+        available();
+        assert.equal(git(root,'rev-parse','HEAD'),main,'Control checkout moved');
+        assert.equal(git(root,'rev-parse','refs/heads/main'),main);
+        assert.equal(git(root,'status','--porcelain','-uno'),'','Tracked control changes');
+        assert.deepEqual(binding(id,proof),original,'Changed release receipts');
+        const owner=managed.registered(p),manifest=path.join(p.ledger,'inventory');
+        assert.equal(owner.project,key);
+        assert.equal(owner.output,opened.managed);
+        assert.equal(directory(p.dir),owner.output);
+        const snapshot=sealed(manifest);
+        assert(snapshot.id===id&&snapshot.project===key&&snapshot.output===owner.output);
+        assert.equal(ticket.output,digest(fs.readFileSync(manifest)),'Changed output inventory');
+      }
+      pinned();
+      return complete([id],{source:sha,main,live,releaseRecord:original},pinned);
     });
   }
   function readClosure(){
@@ -389,7 +438,7 @@ function project(root,key){
     }
     return {project:key,...proof,results,outstanding:results.some(x=>x.status==='held')};
   }
-  return {open,handoff,close,finish,retire};
+  return {open,handoff,close,finish,finishRecord,retire};
 }
 // A stale assignment is a prompt to check with its owner, never a release ticket.
 // Read registration receipts only. Do not open somebody else's working files.

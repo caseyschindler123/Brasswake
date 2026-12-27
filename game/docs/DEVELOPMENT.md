@@ -13,6 +13,8 @@ An explicit implementation request delegates delivery of that scope through host
 3. One owner resolves any shared state, handler, guide or ordering dependency. Separate functions with independent effects can proceed in parallel. Keep new code with the owning system. Use `game/src/bundle.json` for explicit script and CSS order. Keep current entry points, generated data and tightly coupled inputs stable until their dependencies can move together. Verify module registration, output order, the actual test inventory and representative interactions.
 4. Commit intended work and the lasting rules. Record the exact tip, checks, limits and private evidence. Keep the workspace available to the integration owner. Send readiness only for a completed deliverable. The agent that receives the assignment **continues in the same turn** through [release and closure](RELEASE.md). A waiting agent records its dependency and leaves the workspace to the elected owner.
 
+Keep the existing release owner through [documentation closure](RELEASE.md#close). A fresh key for the release record keeps the later documentation commit separate from the pinned game source.
+
 ## Queue commands
 
 Run from a current checkout in the same clone. The following commands illustrate one assignment. Replace placeholders before use.
@@ -37,6 +39,8 @@ node game/qa/studio.cjs work <owner>
 Lead with the observable outcome. State the controlling rules, exceptions and recovery steps. Link the dependencies, source and tests. Keep one dated decision explaining each lasting change. Use short headings, direct sentences and concrete examples. Treat plans as intent and release history as verification. Update one owner and link to it. Preserve old anchors. Keep private evidence and volatile counts out of prose. New owners must also pass the guide checks in [docs.cjs](../qa/docs.cjs).
 
 ## Decision log
+
+- 2026-12-27. Reject new registrations on a pinned game source and use a separate key for the release record within the existing assignment.
 
 - 2026-12-27. Register each owner's temporary outputs at creation. The next checkout resumes due cleanup without crossing into active projects.
 
