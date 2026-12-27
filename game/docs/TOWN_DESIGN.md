@@ -241,7 +241,7 @@ Eight named watches serve each lawful town. Their posts cover the road, market, 
 
 ## Decision log
 
-- 2026-12-26. Planned. Place overlapping exterior pieces behind a player standing in front of the facade. Keep rear cutaways and collision boundaries unchanged.
+- 2026-12-26. Place overlapping exterior pieces behind a player standing in front of the facade. Keep rear cutaways and collision boundaries unchanged.
 
 - 2026-12-26. Reconciled the Tallyport schedule with exported world positions and road dimensions. Preserve the original survey, parcel shifts and Pilgrimage destinations for migration.
 

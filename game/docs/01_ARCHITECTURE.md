@@ -278,7 +278,7 @@ Current-format slots require distinct character IDs within each world. An ambigu
 
 **Household entry.** On a cold load, the scene checks a safe ground position before creating the player and restoring the saved floor. Respect ground-floor furniture and reserve stair treads until the arriving player has an approach direction. The interior tests exercise this order without a prior player.
 
-**Carried weight and timed piles (planned).** `CarryLoad` reads each physical row from `ProfessionInventory.listCarried` once, plus crafted furniture and older unboxed tackle. Weight comes from `ItemMass` in integer milligrams. The bag, equipment slots and profession selections are views of the same items. Current-format slots retain v10 and gain optional character fields `carryVersion` and `carryStore`. Mark new characters at version 1. After profession normalization, the first upgrade offers bank relief to existing characters over 80 lb. Keep relief deposits separate from timed pickups and end that option once the character reaches the normal limit.
+**Carried weight and timed piles.** `CarryLoad` reads each physical row from `ProfessionInventory.listCarried` once, plus crafted furniture and older unboxed tackle. Weight comes from `ItemMass` in integer milligrams. The bag, equipment slots and profession selections are views of the same items. Current-format slots retain v10 and gain optional character fields `carryVersion` and `carryStore`. Mark new characters at version 1. After profession normalization, the first upgrade offers bank relief to existing characters over 80 lb. Keep relief deposits separate from timed pickups and end that option once the character reaches the normal limit.
 
 The pile store binds owner and world, keeps a monotonic serial for pile and stack IDs, and gives each timed payload an absolute deadline. Stack splits preserve the original deadline and invalidate the previous selection. Recheck proximity, active world, character, amount and expiry before transfer. The save transaction owns both sides. Reject an expired or repeated claim, retain items on refusal, and prune expired entries and empty piles. Keep the existing death and cargo records separate.
 
@@ -413,9 +413,9 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 
 ## Decision log
 
-- 2026-12-26. Planned carry update. Reuse profession custody and bank payloads for timed piles. Preserve existing slot formats and run overload relief once per older character.
+- 2026-12-26. Carry update. Reuse profession custody and bank payloads for timed piles. Preserve existing slot formats and run overload relief once per older character.
 - 2026-12-26. Draw the inscription in screen coordinates while the camera moves. Preserve the ship, incident and waking cursors, including the older intermediate turns.
-- 2026-12-26. Planned. Use the shared combat writer for action SQL. Check Leave, Cancel with a draft and confirmed exit on a short landscape screen. Derive the streak from the existing 20-answer window without extending saves.
+- 2026-12-26. Use the shared combat writer for action SQL. Check Leave, Cancel with a draft and confirmed exit on a short landscape screen. Derive the streak from the existing 20-answer window without extending saves.
 
 - 2026-12-26. Document the existing character packaging filter and keep one [artwork index](ARTWORK.md) for runtime routes, source banks and fitting evidence.
 
