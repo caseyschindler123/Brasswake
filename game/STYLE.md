@@ -66,6 +66,8 @@ Useful game terms still need a first-use explanation. **SQL concepts** are the q
 
 ## Review in context
 
+Use the [dialogue and scripted scenes guide](/game/docs/guides/dialogue.md) for any change to a conversation or scripted scene. A separate agent reviews the final exchange. Follow [dialogue review](/game/docs/05_CODING_WORKFLOW.md#dialogue-review) for the evidence and decisions required before release.
+
 Have a second reader review changed scenes in play order against the examples. Ask what the player sees before each reply, what they understand and what they can do next. Include repeated, generated, interrupted and alternate routes. Read the final assembled strings with real substitutions. Reject artificial wording even if it passes a grammar check. Verify corrections in the playable source and record scope and gaps in the coverage register. A line count, phrase scan or passing browser journey alone cannot establish writing quality.
 
 Read the scene as a player who reached it normally and as someone who arrived early or came back after it. Check the identity and relationship the first line establishes, what the speaker actually knows, what the player must decide or do, and what follows as a result. Follow a pronoun back to its subject. Compare the task to its reference query, check the numbers against a real result, and verify that combat, item, or travel claims match what the game does. A clean line in isolation can still fail when repeated in a different state.
@@ -75,6 +77,8 @@ Choose executable checks using the environment-use guide in `game/docs/05_CODING
 During the prose pass, restore omitted grammar wherever brevity has made a line sound clipped. Read it aloud again in the full exchange, checking contractions, connections between thoughts and variation in rhythm. Keep a fragment when the scene gives it a natural purpose. Recheck meaning and voice after any shortening; do not treat a scan for fragments as a substitute for editorial review.
 
 ## Decision log
+
+- 2026-12-27. Require an independent agent to read changed dialogue and scripted scenes in context.
 
 - 2026-12-27. Use the coverage register and release history for writing evidence.
 

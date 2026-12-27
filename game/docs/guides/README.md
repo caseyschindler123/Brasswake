@@ -15,22 +15,27 @@
 | --- | --- | --- |
 | [Menus and vendors](menus.md) | Stallkeeper, travelling merchant, Offer | Page family, list, tabs, guards and receipts |
 | [Equipment](equipment.md) | Steel Longsword and Travelling Robe | Stats, effects, identity, weight and fitting |
+| [Dialogue and scripted scenes](dialogue.md) | Odalys’s privacy question in M-07 | Voice, knowledge, consent, saved reactions and independent reading |
 | [NPCs](npcs.md) | Nell Vesper in the Crystal Archive | Appearance, contact, hours, dialogue and service |
 | [Creatures](creatures.md) | Plains Bison | Habitat, group behavior, combat, loot and motion |
 | [Buildings](buildings.md) | Harbour Training Hall | Footprint, usable doors, levels, stairs and collision |
 | [Quests](quests.md) | Secure the landing stage | Actors, choices, saved progress and one-time payment |
 | [Assets and animation](assets.md) | Bellwarden Longsword | Registered source, pose, fit, approval and packing |
 
-Run `node game/qa/guides.cjs menus equipment npcs assets` at the repository root to print the matching instructions and reusable checklists. Supply any combination of the seven filenames without extensions. Use the relevant fields in the active task. Keep temporary notes in the [managed plan](../05_CODING_WORKFLOW.md#temporary-plans). The command only prints text.
+Run `node game/qa/guides.cjs menus equipment npcs assets` at the repository root to print the matching instructions and reusable checklists. Supply any combination of the eight filenames without extensions. Use the relevant fields in the active task. Keep temporary notes in the [managed plan](../05_CODING_WORKFLOW.md#temporary-plans). The command only prints text.
 
 For example, a travelling sword seller with one offer at a time can reuse `shop.travel` and `shop.offer`. Trace the NPC interaction, the existing item variant and its artwork before changing the offer. If the request also calls for bulk sales, check `shop.sales`. Ask whether the player needs a persistent Buy/Sell stall only if the intended interaction is still unclear.
 
 ## Verify and hand off
+
+Include `dialogue` for any scripted speech, scene or changed choice, including work inside another feature. Apply [independent review](../05_CODING_WORKFLOW.md#dialogue-review) before handoff and verify it again on the integrated revision.
 
 Run the [required checks](../05_CODING_WORKFLOW.md#scope-based-criteria). Compare the control and the new case in the actual game. Record any changed assumptions, accepted differences, negative cases and device limits. The [example tests](../../qa/system/guides.test.cjs) protect reference behavior. They cannot decide which player experience Casey intended.
 
 The [release review](../05_CODING_WORKFLOW.md#documentation-before-publication) records choices for production changes. Keep rules in the linked system guides. Update the worked example, check and [catalog validator](../../qa/guides.cjs) together when a template changes.
 
 ## Decision log
+
+- 2026-12-27. Include dialogue across features and require a separate reader.
 
 - 2026-12-27. Reuse shipped patterns for development and publication. Ask Casey only when the template choice remains ambiguous.

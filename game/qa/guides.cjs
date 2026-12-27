@@ -6,13 +6,17 @@ const path=require('node:path');
 const dir='game/docs/guides/';
 const home=dir+'README.md';
 const owners={
-  menus:'systems/menus',equipment:'systems/equipment',npcs:'world/settlements',
+  dialogue:'story/pilgrimage',menus:'systems/menus',equipment:'systems/equipment',npcs:'world/settlements',
   creatures:'world/wilderness',buildings:'world/settlements',quests:'story/pilgrimage',assets:'ARTWORK'
 };
 const names=Object.keys(owners);
 // Only direct template edits have an unambiguous owner. Callers such as game.js
 // span several systems. Leave them for the release owner to resolve.
 const patterns={
+  'pilgrimage_campaign_towns.js':'dialogue','story/prologue.js':'dialogue',
+  'town_dialogue.js':'dialogue','pilgrimage_campaign_text.js':'dialogue',
+  'pilgrimage_campaign_scenes.js':'dialogue','story/ilva_text.js':'dialogue',
+  'story/ilva_story.js':'dialogue','interface/menu_dialogue.js':'dialogue',
   'interface/menu_market.js':'menus','interface/menu_shop.js':'menus',
   'interface/menu_market_host.js':'menus','interface/menu_shop_host.js':'menus',
   'interface/menu_components.js':'menus','interface/menu_components.css':'menus',
@@ -25,13 +29,17 @@ const patterns={
   'scene_kell.js':'npcs','wilderness_species.js':'creatures',
   'tallyport_plan.js':'buildings','town_quests.js':'quests'
 };
-function suggest(paths){
+function suggest(paths,includeDialogue=false){
   const chosen=new Map();
   for(const example of paths){
     if(!example.startsWith('game/src/'))continue;
     const guide=patterns[example.slice('game/src/'.length)];
     if(typeof guide==='string'&&!chosen.has(guide))chosen.set(guide,{guide,example,reason:''});
   }
+  if(!chosen.has('dialogue')&&paths.some(p=>/^game\/src\/.*\bdialog(?:ue)?\b/i.test(p.replaceAll('_','-')))){
+    chosen.set('dialogue',{guide:'dialogue',example:'game/src/town_dialogue.js',reason:''});
+  }
+  if(includeDialogue&&!chosen.has('dialogue'))chosen.set('dialogue',{guide:'dialogue',example:'',reason:''});
   return chosen.size?[...chosen.values()]:[{guide:'',example:'',reason:''}];
 }
 const headings=['Choose a starting point','Worked example','Template','Verification','Decision log'];
