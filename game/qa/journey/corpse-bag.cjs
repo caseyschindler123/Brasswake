@@ -75,6 +75,7 @@ async function run(ctx){
   assert.equal(await items.count(),count-1);
   for(let n=count-1;n>0;n--){
     await use(items.first());
+    await bag.locator('[aria-pressed="true"]').waitFor();
     await use(items.first());
     await page.waitForFunction(n=>document.querySelectorAll('[data-satchel] [data-menu-action="loot.take"]').length===n,n-1);
     assert.equal(await items.count(),n-1);
@@ -98,6 +99,7 @@ async function run(ctx){
   await page.waitForFunction(before=>__bw.S.mats.hide===before+2,before);
   assert.equal(await page.evaluate(()=>__bw.LB.e.loot.hide),1);
   await use(items.first());
+  await bag.locator('[aria-pressed="true"]').waitFor();
   await use(items.first());
   await bag.waitFor({state:'hidden'});
   assert.equal(await page.evaluate(()=>__bw.S.mats.hide),before+3);

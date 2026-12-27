@@ -49,6 +49,7 @@ async function run(ctx){
   }
   const pile=page.locator('[data-satchel]:visible [data-menu-action="loot.take"]');
   await use(pile);
+  await page.locator('[data-satchel]:visible [aria-pressed="true"]').waitFor();
   await checkpoint(ctx,'dropped-stack');
   await use(pile);
   await page.waitForFunction(()=>__bw.S.mats.hide===42);

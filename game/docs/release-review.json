@@ -1,186 +1,148 @@
 {
-  "live": "25382ed6e05269795736024be54cccc2328f1c4e",
-  "inputs": "be5392129bd6e05effc9a5b47b155a1d0da30e31d5e42ebce481bab604d89240",
+  "live": "f5df5675b74eddec35353244b82fbf7471368550",
+  "inputs": "f593548b12a6c42321365c085154dab4ae3ca2c30c871180de0259a3b8a17336",
   "changes": [
     {
       "paths": [
-        "game/src/scene_cartography.js",
-        "game/src/scene_personal_boats.js",
+        "game/src/carry_load.js",
+        "game/src/item_mass.js",
+        "game/build.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "",
+      "after": "The pile store binds owner and world, keeps a monotonic serial for pile and stack IDs, and gives each timed payload an absolute deadline.",
+      "why": "Check fresh and old characters, refusal on a mismatched owner or world, interrupted writes, separate stack timers and real reload. Retain existing save envelope and offline protections."
+    },
+    {
+      "paths": [
+        "game/src/carry_load.js",
+        "game/src/item_mass.js",
         "game/src/game.js",
+        "game/src/scene_b.js",
+        "game/src/scene_water_locomotion.js"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "Character bags keep their existing carrying rules.",
+      "after": "You can carry 80 lb at full speed.",
+      "why": "Check the load curve, default and metric weights, mounted and manual travel, existing character relief and underwater inputs. Keep passive current and boat cargo separate."
+    },
+    {
+      "paths": [
+        "game/src/menu_activity_loot.js",
+        "game/src/game.js",
+        "game/src/menu_components.css",
         "game/src/scene_b.js"
       ],
       "guide": "02_GAMEPLAY.md",
-      "before": "It turns toward the next stretch of traversable ground and directs sea crossings through a ferryman.",
-      "after": "The compass points straight to the destination.",
-      "why": "Checked indoor moving targets and direct bearings. Keep crossing decisions with the player."
+      "before": "A full Bag leaves equipment on the body.",
+      "after": "Tap an item to inspect it and preview your load.",
+      "why": "Verify live personal, creature and ground satchels, quantity changes, expiry, stale references, save refusal and actual re-entry."
     },
     {
       "paths": [
         "game/src/game.js",
-        "game/src/scene_cartography.js"
+        "game/src/menu_bag.js",
+        "game/src/menu_components.css",
+        "game/src/menu_components.js",
+        "game/src/menu_inventory.css",
+        "game/src/menu_inventory.js",
+        "game/src/menu_player_host.js"
       ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "The compass routes to the dojo door",
-      "after": "The compass points to Odalys when her position is available and falls back to the dojo.",
-      "why": "Use the teacher’s current position from the same map."
+      "guide": "02_GAMEPLAY.md",
+      "before": "Gear and Items have equal space and scroll independently.",
+      "after": "Spare gear and items share one scrolling grid.",
+      "why": "Inspect portrait and landscape, kit strip, accessory controls and returning to an inspected item. Review quantity, drop confirmation and the weight header."
     },
     {
       "paths": [
-        "game/src/scene_b.js",
-        "game/src/scene_world.js",
-        "game/src/scene_regional_grade.js",
-        "game/src/landmark_footprints.js"
+        "game/src/housing_furnishings.js",
+        "game/src/menu_bank.js",
+        "game/src/menu_market_host.js",
+        "game/src/profession_inventory.js",
+        "game/src/profession_merchant_view.js",
+        "game/src/game.js"
       ],
       "guide": "02_GAMEPLAY.md",
       "before": "",
-      "after": "When you run diagonally into a wall, you can keep moving along it.",
-      "why": "Check the jamb, sealed wall and both approaches to each painted span."
+      "after": "Extra gear no longer triggers an automatic sale.",
+      "why": "Review claim, crafting, storage, recovery, merchant, stall and shop transfers for hard-coded sixty-piece limits. Keep bank and profession storage limits."
     },
     {
       "paths": [
-        "game/src/interaction_rules.js",
-        "game/src/scene_b.js",
-        "game/src/scene_combat.js",
-        "game/src/style.css"
+        "game/src/pilgrimage_performance.js",
+        "game/src/pilgrimage_stage.js"
       ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "Nearby labels, body taps and contextual controls share an unobstructed 1.35-tile contact range.",
-      "after": "You can talk to people and select creatures from up to 2.5 tiles away across open ground.",
-      "why": "Check the downstairs keeper, separate pursuit from place labels and preserve theft and combat distances."
+      "guide": "01_ARCHITECTURE.md",
+      "before": "The native rescue, deck tools and lesson editor keep their own surfaces.",
+      "after": "The opening ship scenes M-01 through M-04 keep the native field visible.",
+      "why": "Review sleeve, deck, rope pull and lesson transitions in new-arrival. Retain later crew actions."
     },
     {
       "paths": [
-        "game/src/game.js",
-        "game/src/learning.js"
+        "game/art/",
+        "game/src/pilgrimage_stage.js",
+        "game/src/pilgrimage_cinema.js"
       ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "Read mastery and practice a specific concept from Ledger → Mastery after the opening lessons.",
-      "after": "Practice rotates through questions for that topic, even if you asked for help or left the previous one.",
-      "why": "Check repeated and topic-specific practice after assistance. Retain the mastery rules."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/profession_inventory.js",
-        "game/src/menu_activity_loot.js",
-        "game/src/menu_components.css"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "Player remains keep their recovery sheet and Take all.",
-      "after": "Pick up each stack separately.",
-      "why": "Verify personal, creature and adventurer interactions, larger piles, capacity, partial collection, failed saves and reopening."
+      "guide": "03_ART_STYLE.md",
+      "before": "Reserve a clear strip above the actors for moving query text and keep choices outside the picture.",
+      "after": "The shadow stays on the mat. A short flash clears as the [nine painted fragments](../art/dj/strike-debris.webp) lift away, spin, land and bounce.",
+      "why": "Review painted props, moving debris and readable SQL in the current scene and the older strike. Keep player pose anchors and ground shadow."
     },
     {
       "paths": [
         "game/src/game.js",
-        "game/src/profession_inventory.js"
+        "game/src/style.css",
+        "game/src/pilgrimage_cinema.js",
+        "game/src/pilgrimage_stage.js"
       ],
       "guide": "02_GAMEPLAY.md",
-      "before": "Recovered gear goes back into the slot it was worn in",
-      "after": "Later pickups, purchases and rewards never equip themselves.",
-      "why": "Check new character creation as well as an empty slot and an occupied one."
+      "before": "Choose **Read the query** when you wake up to see the whole statement.",
+      "after": "**Continue conversation** works even with the query open.",
+      "why": "Review wrapping, query inspection, waking and a single deliberate advance. Preserve reduced motion, save cursor and skip."
     },
     {
       "paths": [
         "game/src/game.js",
         "game/src/menu_input.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "Moving more than one tile from where the satchel opened closes it.",
-      "why": "Move after focusing a stack and do not close on a blocked or tiny step."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/scene_b.js"
+        "game/src/menu_components.css"
       ],
       "guide": "01_ARCHITECTURE.md",
       "before": "",
-      "after": "Resuming a running scene inside its own draw must leave the frame and its building cache intact.",
-      "why": "Verify the interaction that previously caused a nested cache error in the walking test."
+      "after": "Editable action turns share the combat SQL layout.",
+      "why": "Keep costs, grading and confirmations with each activity. Check Leave and Cancel with a filled draft in phone WebKit."
     },
     {
       "paths": [
-        "game/src/game.js",
-        "game/src/combat_controller.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "The prepared healing supply shows its count and is unavailable when empty.",
-      "why": "Check the action bar and supply selection while empty. Confirm the old training message is absent."
-    },
-    {
-      "paths": [
-        "game/src/game.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "confirm or reset staged skills before spending attributes",
-      "why": "Verify the point prompt names the pending allocation."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/menu_profession.js",
-        "game/src/style.css",
+        "game/src/menu_journal.js",
         "game/src/menu_components.css"
       ],
       "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "Review the base success chance with correct SQL, inputs and failure costs before crafting.",
-      "why": "Check workbench detail, input costs, optional SQL and deductions."
+      "before": "Review personal objectives in the Road book and household discoveries in Unusual Findings.",
+      "after": "The Road book opens with the Brasswake mark.",
+      "why": "Verify the packaged emblem, original note and earned entries are accessible."
     },
     {
       "paths": [
-        "game/src/game.js",
-        "game/src/menu_profession.js"
+        "game/src/menu_components.js",
+        "game/src/menu_components.css",
+        "game/src/menu_ledger.js",
+        "game/src/sql_mastery.js"
       ],
       "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "Paid work shows the active stage after acceptance.",
-      "why": "Check stage terms and movement time, including refusal when fresh terms have not been shown."
+      "before": "Household rank stays on the main Progress page.",
+      "after": "Choose ? on Progress for your household rank, next title and column guide.",
+      "why": "Check all nine Circles on phones, keyboard access to rows, and the streak derived from existing attempts."
     },
     {
       "paths": [
-        "game/src/game.js",
-        "game/src/style.css",
-        "game/src/menu_estate_storage.js",
-        "game/src/world_calendar.js"
+        "game/src/scene_tallyport_architecture.js",
+        "game/src/scene_regional_diagonal.js",
+        "game/src/measured_floor.js"
       ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "Choose the next occurrence of a phase. The preview shows the wake date and weather.",
-      "after": "Sleep starts at eight hours. Use − and + to choose from 1 to 24 game hours.",
-      "why": "Check all sleep sites, tomorrow at midnight, the hour buttons and the explanation of active play."
-    },
-    {
-      "paths": [
-        "game/src/world_calendar.js",
-        "game/src/game.js"
-      ],
-      "guide": "01_ARCHITECTURE.md",
+      "guide": "TOWN_DESIGN.md",
       "before": "",
-      "after": "The preview refreshes each game minute. Confirmation checks the chosen hours, wake day and minute, and the list of events the player would miss.",
-      "why": "Check the running clock, event warnings, ownership and a refused save before retrying."
-    },
-    {
-      "paths": [
-        "game/src/menu_components.css"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "The first dungeon conversation separates the option to skip from advancing the text.",
-      "why": "Verify a gap and touch height on both controls."
-    },
-    {
-      "paths": [
-        "game/src/game.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "Completing a pickup or crossing closes its menu without a second warning",
-      "why": "Retain rejection for unavailable actions. Verify final pickup closes once."
+      "after": "At a measured exterior, compare the player’s feet with the nearest facade on the same diagonal sightline.",
+      "why": "Inspect doorway, threshold and adjacent wall in the Training Hall. Keep rear cutaways and collision limits."
     }
   ]
 }
