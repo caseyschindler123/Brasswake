@@ -49,6 +49,18 @@ async function checkpoint({page, capture}, label) {
     const {scrollWidth, clientWidth} = document.documentElement;
     if (scrollWidth > clientWidth + 2) return 'Page has horizontal scrolling: ' + scrollWidth + ' > ' + clientWidth;
     if (!document.querySelector('#save-warning').hidden) return 'Save failed';
+    // A shared writer inside a small sheet is still unusable. Check the actual
+    // outer surface at every captured SQL activity, including future callers.
+    for (const field of document.querySelectorAll('.sql-workbench .combat-query-text:not([readonly])')) {
+      if (!field.getClientRects().length || field.closest('[hidden], [inert]')) continue;
+      const host = field.closest('.menu-ui-page, [data-story-scene]') || field.closest('.sql-lesson-surface');
+      if (!host) return 'Editable SQL has no full-screen host';
+      const available = document.querySelector('#app').getBoundingClientRect();
+      const practice = document.querySelector('#practice-bar')?.getBoundingClientRect().height || 0;
+      const rect = host.getBoundingClientRect();
+      if (rect.width < available.width - 2 || rect.height < available.height - practice - 2)
+        return 'SQL host is inset inside the activity at '+rect.width+' × '+rect.height;
+    }
     const buttons = [...document.querySelectorAll('button:not(:disabled)')];
     const visible = buttons.filter(button => {
       const {x,y,width,height} = button.getBoundingClientRect();

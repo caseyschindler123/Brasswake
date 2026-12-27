@@ -2219,7 +2219,10 @@
         draft: () => spar ? task.demoDraft : task.sandbox ? con.sql : question?.draft ?? '',
         edit(value) {
           if (spar || !live()) return;
-          if (task.sandbox) con.sql = value;
+          if (task.sandbox) {
+            if (value!==con.sql) showSandboxResults(slot.closest('#view'),false);
+            con.sql = value;
+          }
           else {
             if (lesson) clearEditedSqlFeedback(question,value,slot.querySelector('#q-out'));
             question.draft = value;
@@ -7510,6 +7513,15 @@
     heroTables();
     con.res = Engine.runSandbox(con.sql);
     output.innerHTML = conHTML(con.res);
+    showSandboxResults(view,true);
+  }
+
+  function showSandboxResults(view,open) {
+    const toggle=view.querySelector('[data-sandbox-results]');
+    if (!toggle) return;
+    toggle.hidden=!con.res;
+    toggle.setAttribute('aria-expanded',String(open));
+    view.querySelector('.battle-question').hidden=!open;
   }
 
   function resetSandboxCopy(view) {
@@ -7588,11 +7600,20 @@
     header.append(toolbar);
     if (con.editing && (!boatActive() || S.seen['intro.cargo'])) {
       mountQueryWorkspace(view);
+      const results=document.createElement('button');
+      results.type='button';
+      results.className='btn quiet sm';
+      results.textContent='Results';
+      results.dataset.sandboxResults='';
+      results.setAttribute('aria-controls','con-out');
+      results.onclick=()=>showSandboxResults(view,results.getAttribute('aria-expanded')!=='true');
+      toolbar.prepend(results);
       drawNativeWorkbench(view.querySelector('.legacy-sql-workbench'));
     }
     view.prepend(header);
     const input = view.querySelector('#sql');
     if (!input) return;
+    showSandboxResults(view,false);
     input.value = con.sql;
     input.setSelectionRange(con.start, con.end, con.direction);
     input.scrollTop = con.top || 0;
@@ -13320,6 +13341,9 @@
     return true;
   }
   function attachStudyInputs(text,lesson) {
+    const status=document.createElement('p');
+    status.dataset.saveResult='';
+    status.setAttribute('role','status');
     if (lesson) {
       if (lesson.teachers?.length) {
         const notes=document.createElement('details');
@@ -13353,11 +13377,20 @@
       }
       if (lesson.kind==='query') {
         const slot=document.createElement('div');
-        slot.className='pilgrimage-study';
+        storyScene.style.padding='env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+        storyScene.style.background='#1d140e';
+        slot.className='menu-ui-surface-workbench pilgrimage-study';
+        const context=[...text.childNodes];
         text.append(slot);
         const workspace=PilgrimagePlay.studyWorkspace(lesson.id||lesson.title,lesson);
         storyScene.study=workspace;
         workspace.mount(slot);
+        // Keep the existing explanatory text, tables and notes in the scrollable
+        // question. Only the question scrolls, never the whole lesson and editor.
+        const prompt=slot.querySelector('.combat-query-instructions');
+        prompt.append(...context);
+        text.prepend(status);
+        return;
       }
       const cue=document.createElement('span');
       cue.className='study-scroll-cue';
@@ -13371,9 +13404,6 @@
       for (const part of text.children) observer.observe(part);
       storyScene.studyObserver=observer;
     }
-    const status=document.createElement('p');
-    status.dataset.saveResult='';
-    status.setAttribute('role','status');
     text.append(status);
   }
   function studyRows(rows) {
@@ -22081,7 +22111,7 @@
         !canOpenHudDestination() || legacyVisible() || SB || registeredLegacy || registeredStartup || boatActive() ||
         registeredHost.querySelector('.menu-ui-confirmation')) return null;
     const page = registeredHost.querySelector(':scope > .menu-ui-page:not([hidden], [inert])');
-    return page;
+    return page?.querySelector('.sql-workbench .combat-query-text:not([readonly])') ? null : page;
   }
 
   function hudSwitchIsExposed(page) {

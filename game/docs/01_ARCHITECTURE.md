@@ -141,7 +141,7 @@ Record compatibility changes here and update [supported formats](systems/saves.m
 
 ## Registered menus
 
-[SQL entry](systems/sql-mastery.md#editing-and-grading) has one implementation in [MenuSqlWorkbench](../src/menu_sql_workbench.js). Register the activity with its own draft and settlement callbacks. Shared touch, keyboard, question and Assist behavior belongs to the workbench. The optional Auto Boost flag travels with the [character save](systems/saves.md#backups-and-restore) and needs no account migration.
+[SQL entry](systems/sql-mastery.md#editing-and-grading) has one implementation in [MenuSqlWorkbench](../src/menu_sql_workbench.js). Register the activity with its own draft and settlement callbacks. The editor takes the available screen while active. Keep activity navigation outside it and verify the surface in a gameplay checkpoint. Shared touch, keyboard, question and Assist behavior belongs to the workbench. The optional Auto Boost flag travels with the [character save](systems/saves.md#backups-and-restore) and needs no account migration.
 
 [Registry, navigation and settlement](systems/menus.md#registered-menus)
 

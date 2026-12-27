@@ -45,6 +45,8 @@ A canceled editor preserves its pending draw. An unsuccessful purely optional qu
 
 **One SQL editor.** [MenuSqlWorkbench](../../src/menu_sql_workbench.js) owns question buttons, keyboard mode, insertions, selection, Assist controls and highlighting. Activities supply visible instructions, the allowed commands and tables, the draft, grading and commit or exit rules. Use its create function directly or through the activity adapter. Never mount another SQL textarea or supply a replacement edit function. See [touch controls](menus.md#phone-layout-and-touch-alignment) and the [editor ownership check](../../qa/system/sql-editor.test.cjs).
 
+**Writing space.** Open editable SQL in the full safe area left by the device keyboard and any Practice controls. Use the registered workbench surface, the full lesson surface or the full story dialog. The outer menu yields its tabs and world shortcuts until the player leaves the editor. Keep the prompt and supporting material separately scrollable. Run opens Sandbox results. Results can be folded and reopened, and editing folds the previous result. Hide editor restores Ledger navigation. Write SQL restores the draft and selection. Use the [shared journey checkpoint](../../qa/journey/player.cjs) for every new caller. Check phone rotation, the first line, keyboard dismissal and the actual writing height as well as the outside panel. The [Sandbox journey](../../qa/journey/index.cjs) checks at least 120 pixels of writing height at 844 × 390 even after reopening.
+
 Use the same controls for lessons, Pilgrimage, combat, dojo practice, the sandbox, professions and crafting, fishing, dungeon records and card room queries. Prompts can only offer values already visible. In crafting practice, Open workbench closes the directory before mounting the selected recipe. An empty sandbox has no prompt. Demonstrations remain read-only. Entry through the shared editor never grants access to hints, changes a catch deadline, submits a craft, or advances a lesson on its own.
 
 **Assist.** Check the cost before applying a tier. Cancel keeps both the SQL and the tier. Switching between drafts preserves the highest cost used for the attempt. Free practice stays free. Eligible XP shares are 85%, 70% and 55% of the normal award. Assisted answers earn no mastery or SQL bonus. [Ordinary attacks](combat.md#choosing-an-action) keep normal damage on a correct assisted answer. Revealing the solution limits the sequence to one attack. The ordinary mastery roll and Auto Boost both use the same first-answer test. Optional support and work retain their own baseline effects.
@@ -61,7 +63,7 @@ Engine splits SQL outside quoted strings and comments. Comments cannot count as 
 
 ## Decision log
 
-- 2026-12-27. Use one editor across activities so typing, question shortcuts and Assist stay consistent. Keep earned combat bonuses independent of the Auto Boost preference.
+- 2026-12-27. Use one editor across activities so typing, question shortcuts, Assist and the available writing area stay consistent. A shared input still needs a full surface when called from a smaller menu. Keep earned combat bonuses independent of the Auto Boost preference.
 
 - 2026-12-27. Keep learning examples and independent proof data separate.
 

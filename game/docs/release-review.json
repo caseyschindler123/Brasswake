@@ -1,6 +1,6 @@
 {
   "live": "acae65a0d5daab4f2e4d92dacb27dbdeb3af0dd9",
-  "inputs": "266913e2d60fe2b6140b1ae19eb8f6aa0ee15cbd4fb44666cca0a29352013cb5",
+  "inputs": "0b0dc31c93f2a84e864117b4c7ad83550f096f269f6975fdcdda5483873f8e73",
   "changes": [
     {
       "guide": "systems/combat.md",
@@ -148,6 +148,17 @@
       "before": "",
       "after": "In crafting practice, Open workbench closes the directory before mounting the selected recipe.",
       "why": "The practice entry previously mounted a query beneath the directory, causing a stale-menu warning. Checked the professions and menu guides. The alchemy journey checks both sides of the transition, preview, cancel and the original reward."
+    },
+    {
+      "guide": "systems/sql-mastery.md",
+      "paths": [
+        "game/src/game.js",
+        "game/src/style.css",
+        "game/src/interface/menu_ledger.js"
+      ],
+      "before": "",
+      "after": "Hide editor restores Ledger navigation. Write SQL restores the draft and selection.",
+      "why": "A 42 pixel landscape field left room for one line. The Ledger now gives writing the available screen, collapses stale results and restores the composer on return. Story exercises keep supporting text within the prompt. Verify surface bounds across activities, rotation, shortcuts and result visibility."
     }
   ]
 }

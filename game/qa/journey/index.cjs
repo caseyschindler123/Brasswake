@@ -118,6 +118,19 @@ async function sandbox(ctx) {
       return document.elementFromPoint(r.left+12,r.top+12)===el;
     }),'The first line must remain visible above the shortcuts.');
     await checkpoint(ctx,'sandbox-landscape-minus');
+    const results=button('Results');
+    assert.equal(await results.getAttribute('aria-expanded'),'false');
+    await use(results);
+    await page.locator('#con-out:visible').getByText(/1 row changed/).waitFor();
+    await use(results);
+    await page.locator('#con-out').waitFor({state:'hidden'});
+    const box=await editor.boundingBox();
+    ctx.log('Landscape sandbox writer '+box.width+' × '+box.height);
+    assert.ok(box.height>=120,'Landscape SQL needs room for several lines, got '+box.height+'px');
+    await use(button('Hide editor'));
+    await use(button('Write SQL'));
+    assert.equal(await editor.inputValue(),'SELECT score - 2');
+    assert.ok((await editor.boundingBox()).height>=120,'Reopening SQL should restore the full workspace');
     await page.setViewportSize({width:390,height:720});
     assert.equal(await editor.inputValue(),'SELECT score - 2');
   }
@@ -129,6 +142,8 @@ async function sandbox(ctx) {
   await checkpoint(ctx,'sandbox-reuse-alias');
   await use(button('Run'));
   await see('#registered-menu',/answer\s*44/);
+  await page.locator('#con-out:visible').waitFor();
+  await checkpoint(ctx,'sandbox-results');
   await use(button('Reset copy'));
   await submit(ctx,'SELECT score FROM qa_points');
   await see('#registered-menu',/No such table: qa_points/i);

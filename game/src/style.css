@@ -613,7 +613,33 @@ h3.won { color: var(--verd); } h3.lost { color: var(--wax); }
 .story-conversation { position:relative; display:flex; min-height:0; width:min(100%,720px); }
 .story-conversation .tt-story { color:inherit; text-shadow:none; white-space:pre-line; }
 .story-conversation pre { max-width:100%; overflow:auto; font:14px/1.45 monospace; }
-.story-conversation textarea { box-sizing:border-box; width:100%; padding:9px; min-height:82px; font:16px/1.4 monospace; color:#2e1f10; background:#fff9eb; }
+/* A query takes over the story panel until the normal lesson action returns. */
+[data-story-scene]:has(.pilgrimage-study) > .pilgrimage-stage { display:none; }
+[data-story-scene] .story-conversation:has(.pilgrimage-study),
+.story-conversation .conversation-panel:has(.pilgrimage-study) {
+  width:100%;height:100%;flex:1 1 auto;
+}
+.story-conversation #story-conversation-text:has(.pilgrimage-study) {
+  display:flex;flex:1 1 0;flex-direction:column;padding:0;background:#1d140e;color:#f7e8c9;
+}
+.story-conversation .pilgrimage-study {
+  flex:1 1 0;min-height:0;grid-template-rows:auto minmax(0,1fr);overflow:auto;
+}
+.story-conversation .pilgrimage-study > .sql-workbench { block-size:auto; }
+.pilgrimage-study .study-reference { padding:4px;background:#f4e6c8;color:#302010; }
+.story-conversation:has(.pilgrimage-study) .conversation-replies {
+  flex-wrap:nowrap;overflow:auto;
+}
+.story-conversation:has(.pilgrimage-study) .conversation-replies > button { flex-shrink:0;white-space:nowrap; }
+body.ui .story-conversation:has(.pilgrimage-study) .conversation-replies > .btn {
+  padding-inline:3px;font-size:14px;letter-spacing:normal;
+}
+#app.native-keyboard .story-conversation:has(.pilgrimage-study) :is(.conversation-head,.conversation-replies,.combat-query-instructions) { display:none; }
+#app.native-keyboard .story-conversation .pilgrimage-study { grid-template-rows:minmax(0,1fr); }
+@media (orientation:landscape) and (max-height:480px) {
+  .story-conversation .pilgrimage-study { --combat-instruction-height:clamp(66px,20dvh,94px); }
+  .story-conversation:has(.pilgrimage-study) .conversation-head { padding-block:0; }
+}
 .study-notes { border-block:1px solid currentColor; margin-block:8px; }
 .study-notes summary { cursor:pointer; padding:12px 0; font-weight:700; }
 .study-notes pre { white-space:pre-wrap; overflow-wrap:anywhere; margin:5px 0 12px; }
@@ -1990,36 +2016,7 @@ body:not(:has(> #placebar)) #app:not(.prologue):has(#stage:not([hidden])) {
   .legacy-sql-workbench .combat-query-key-row .combat-query-key { min-block-size: 32px; }
   .legacy-sql-workbench .combat-query-keyboard-options { flex-wrap: nowrap; gap: 2px; }
   .legacy-sql-workbench .combat-query-keyboard-options .combat-query-key { padding-inline: 3px; }
-  .menu-ui-workspace > .sandbox-workspace.battle-workspace:not([hidden]) {
-    --sandbox-grid: "editor toolbar" 92px "editor results" minmax(0, 1fr) / minmax(0, 1fr) minmax(114px, 20%);
-  }
-  .sandbox-workspace .sandbox-header { height: 92px; padding-inline: 0; }
-  /* In short Ledger views, share one row between Commands and Tables.
-     Keep the draft and common shortcuts in view together. */
-  #app:not(.native-keyboard) .sandbox-workspace .legacy-sql-workbench > .sql-workbench {
-    --combat-tool-width:92px;
-    --combat-workbench-gap:2px;
-    grid-template-rows:minmax(44px,1fr) auto;
-  }
-  #app:not(.native-keyboard) .sandbox-workspace .combat-query-tools { display:flex; align-items:start; }
-  #app:not(.native-keyboard) .sandbox-workspace .combat-query-field { min-block-size:44px; }
   .sandbox-workspace .legacy-sql-actions { padding-block:1px; }
-  .sandbox-workspace .sandbox-actions {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    margin: 0;
-    inline-size: 100%;
-  }
-  /* Reserve the Close button's column without narrowing Help or results. */
-  .sandbox-workspace .sandbox-actions > [data-sandbox-reset] {
-    justify-self: start;
-    inline-size: calc(100% - var(--menu-target, 44px));
-    border-width: 8px;
-    padding-inline: 2px;
-    font-size: 13px;
-    line-height: 1.05;
-    white-space: normal;
-  }
 }
 @media (max-height: 460px) and (orientation: landscape) {
   /* Keep all three reference buttons above the punctuation row in short encounters. */
@@ -3148,10 +3145,29 @@ button.tracked-item {outline:2px solid #efc35b;outline-offset:2px}
 #view.sandbox-workspace.battle-workspace:not([hidden]) {
   display:grid;
   --registered-workspace-display: grid;
-  grid-template: var(--sandbox-grid, "toolbar" 44px "results" minmax(46px, 11dvh) "editor" minmax(0, 1fr) / minmax(0, 1fr));
+  grid-template: "toolbar" 44px "editor" minmax(0,1fr) / minmax(0,1fr);
   gap:5px;
 }
-#view.sandbox-workspace > .battle-question { grid-area:results;min-height:0;padding-inline:9px; }
+#view.sandbox-workspace.battle-workspace:has(> .battle-question:not([hidden])) {
+  grid-template: "toolbar" 44px "results" minmax(68px,22%) "editor" minmax(0,1fr) / minmax(0,1fr);
+}
+@media (orientation:landscape) {
+  #view.sandbox-workspace.battle-workspace:has(> .battle-question:not([hidden])) {
+    grid-template: "toolbar toolbar" 44px "editor results" minmax(0,1fr) / minmax(0,1fr) 27%;
+  }
+}
+#view.sandbox-workspace.battle-workspace > .battle-question {
+  grid-area:results;min-height:0;padding-inline:9px;overflow:auto;color:#382418;background:#faefd5;
+}
+#view.sandbox-workspace > .sandbox-header { padding-inline:4px 52px; }
+#view.sandbox-workspace .sandbox-actions { margin-inline-start:0; }
+#view.sandbox-workspace [data-sandbox-results][aria-expanded=true] { outline:2px solid #ffc778;outline-offset:-4px; }
+#view.sandbox-workspace .sql-workbench { block-size:auto;min-block-size:0; }
+#app.native-keyboard #view.sandbox-workspace:not([hidden]) {
+  grid-template: "editor" minmax(0,1fr) / minmax(0,1fr);
+}
+#app.native-keyboard #view.sandbox-workspace > :is(.battle-question,.sandbox-header),
+#app.native-keyboard .menu-ui-page:has(.sandbox-workspace) .menu-ui-actions { display:none; }
 #view.sandbox-workspace > .battle-query-editor { grid-area:editor; }
 .sandbox-header {
   grid-area:toolbar;position:static;display:flex;align-items:center;justify-content:space-between;
@@ -3186,9 +3202,6 @@ button.tracked-item {outline:2px solid #efc35b;outline-offset:2px}
 .sql-outcome-mark { display:inline-grid;place-items:center;width:1.2em;height:1.2em;border:1px solid currentColor;border-radius:50%;line-height:1; }
 .sql-outcome-mark::before { content:attr(data-mark); }
 @media (max-width:540px) and (orientation:portrait) {
-  #view.sandbox-workspace.battle-workspace:not([hidden]) {
-    grid-template-rows:44px minmax(46px,11dvh) minmax(0,1fr);
-  }
   .sandbox-header { height:44px;padding-inline:9px; }
   .sandbox-actions { margin-inline-start:auto; }
   body.ui .sandbox-actions .btn,.sandbox-actions .btn { padding-inline:7px;font-size:13px; }
@@ -3540,7 +3553,28 @@ button.tracked-item {outline:2px solid #efc35b;outline-offset:2px}
   overflow: visible;
 }
 
-/* A mounted SQL editor shares the registered page's viewport and navigation. */
+/* The writing surface owns the available viewport, independent of its caller. */
+#app > .menu-ui-host > .menu-ui-page:has(.sql-workbench .combat-query-text:not([readonly])) {
+  inline-size:100%;block-size:100%;max-block-size:none;align-self:stretch;
+}
+.menu-ui-page:has(.sql-workbench .combat-query-text:not([readonly])) > .menu-ui-sections { display:none; }
+/* On a wide screen the Ledger actions fit between Help and Close. */
+@container registered-viewport (min-width:720px) {
+  .menu-ui-page:has(.sandbox-workspace) > .menu-ui-actions:not([hidden]) {
+    grid-area:1 / 1;align-self:start;justify-self:end;margin:0 54px 0 0;
+    padding:0;inline-size:min(42%,420px);z-index:1;
+  }
+  #app:not(.native-keyboard) .sandbox-workspace .sql-workbench {
+    grid-template-columns:44px minmax(0,30fr) minmax(0,70fr);
+  }
+}
+#registered-menu .menu-ui-workspace:has(> .sandbox-workspace) {
+  grid-template-rows:minmax(0,1fr);block-size:100cqh;
+}
+#registered-menu .menu-ui-workspace > #view.sandbox-workspace {
+  margin:0;box-shadow:none;min-block-size:0;z-index:auto;
+}
+
 .menu-ui-content:has(.menu-ui-workspace > .battle-workspace:not([hidden])) {
   display: flex;
   flex-direction: column;
