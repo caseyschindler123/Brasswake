@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Inventory = require('../../src/profession_inventory');
 const Load = require('../../src/carry_load');
+const Loot = require('../../src/menu_activity_loot');
 const axe = {id:'axe',slot:'weapon',name:'Broad Axe',v:3};
 const where = {map:'floor:2',x:4,y:8};
 const minute = 60000;
@@ -76,6 +77,7 @@ test('saved piles expire per original stack and reject wrong owner, world, count
   assert.deepEqual(actor,before);
   assert.equal(Load.take(actor,pile.id,pile.items[1].id,3,5*minute),true);
   assert.equal(Load.take(actor,pile.id,pile.items[1].id,3,5*minute),false);
+  assert.equal(Load.take(actor,pile.id,pile.items[1].id,1,5*minute),false);
   assert.equal(actor.meat,4);
   Load.prune(actor,6*minute);
   assert.equal(Load.piles(actor,where.map,6*minute)[0].items.length,1);
@@ -99,4 +101,45 @@ test('confirmed rare drops preserve identity, block duplicate recovery and prote
   assert.ok(Load.take(actor,pile.id,pile.items[0].id,1,0));
   assert.deepEqual(actor.inv.at(-1),rare);
   assert.equal(Load.take(actor,pile.id,pile.items[0].id,1,0),false);
+});
+
+test('a chosen quantity moves exactly once and unclaimed goods retain their identities',()=>{
+  assert.equal(Loot.changeCount(300,300,1),1);
+  assert.equal(Loot.changeCount(1,300,-1),300);
+  assert.equal(Loot.changeCount(1,1,1),null);
+  assert.equal(Loot.changeCount(7,6,-1),null);
+  for (const k of ['meat','hide','runes','sigils','gscr','bless']) {
+    const source={[k]:7,items:[axe]};
+    const result=Loot.split({k,n:7},source,3);
+    assert.equal(result.remaining[k],4);
+    assert.equal(result.grant[k],3);
+    assert.equal(source[k],7);
+    assert.equal(result.remaining.items[0],axe);
+    assert.equal(Loot.split({k,n:7},result.remaining,1),null);
+  }
+  for (const [k,table] of [['dye','dyes'],['mat','mats'],['food','food'],['farm','farm']]) {
+    const source={[table]:{a:5,b:2}},part={k,n:5,id:'a',t:'a'};
+    for(const qty of [0,6,1.5,-1])assert.equal(Loot.split(part,source,qty),null);
+    const partial=Loot.split(part,source,2);
+    assert.deepEqual(partial.grant,{[table]:{a:2}});
+    assert.deepEqual(partial.remaining,{[table]:{a:3,b:2}});
+    const end=Loot.split({...part,n:3},partial.remaining,3);
+    assert.deepEqual(end.remaining,{[table]:{b:2}});
+    assert.deepEqual(source,{[table]:{a:5,b:2}});
+  }
+  let gold=0;
+  for(let n=53;n>0;n--)gold+=Loot.split({k:'gold',n},{gold:n},1,1.18).grant.gold;
+  assert.equal(gold,Math.round(53*1.18));
+});
+
+test('the satchel shows the selected quantity and the resulting weight, never a bulk claim',()=>{
+  const parts=[{k:'meat',n:3,count:3,label:'Meat',detail:'74 / 80 lb',expiry:'4 min'}];
+  const satchel=Loot.satchelFor({},parts);
+  const input={contextId:'test',parts,satchel,revision:'r'};
+  assert.deepEqual(Loot.readLoot(input).actions,[]);
+  const selected=Loot.readLoot({...input,selected:0,quantity:2});
+  assert.deepEqual(selected.actions.map(a=>a.id),['loot.less','loot.amount','loot.extra']);
+  assert.equal(selected.actions[1].label,'Take 2');
+  assert.equal(selected.message,'Meat ×2 · 4 min\n74 / 80 lb');
+  assert.deepEqual(Loot.readLoot({...input,selected:0,quantity:2,expired:true}).actions,[]);
 });
