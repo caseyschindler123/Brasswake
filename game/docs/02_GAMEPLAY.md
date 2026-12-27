@@ -457,7 +457,7 @@ Physical goods have a unit weight. Equipment weight comes from the original shap
 
 Weight-limited storage accepts a load at exactly its limit. An unrecognized item keeps its original ownership and uses. Its weight is unknown, so it cannot enter weight-limited storage. An unknown item keeps its place in the Bag and adds no weight until its weight is known. Gear details, owned stacks, trades, loot and storage rows show the weight of the item or stack on offer. Settings → Weight units changes all item, catch, personal best and cargo labels together. The default is pounds and ounces. Grams and kilograms are available as a device preference. A practice activity starts with the device choice and keeps any override inside that activity.
 
-**Carrying and dropping items (planned).** You can carry 80 lb at full speed. Each extra pound slows walking and running by two percentage points. At 100 lb you move at 60% speed. At 120 lb you stop. The Bag still opens so you can lighten the load. Extra gear no longer triggers an automatic sale.
+**Carrying and dropping items.** You can carry 80 lb at full speed. Each extra pound slows walking and running by two percentage points. At 100 lb you move at 60% speed. At 120 lb you stop. The Bag still opens so you can lighten the load. Extra gear no longer triggers an automatic sale.
 
 Worn and spare equipment, tools, food, carried fish, supplies, materials and furniture add weight. A stack selected in two profession kits counts once. Purse gold, knowledge, quest documents, bank deposits, household storage and cargo aboard a boat stay out of this total. A dockside consignment stays at the dock. Kit limits still apply.
 
@@ -745,9 +745,9 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 ## Decision log
 
-- 2026-12-26. Planned carry update. Replace the 60-piece equipment limit with weight and a visible speed cost. Let players split stacks, retrieve their own drops and move excess belongings to safety when an older character first loads.
+- 2026-12-26. Carry update. Replace the 60-piece equipment limit with weight and a visible speed cost. Let players split stacks, retrieve their own drops and move excess belongings to safety when an older character first loads.
 - 2026-12-26. Keep the sleeve and rope exchanges on deck. In the monastery, let the player return to Odalys directly from the full query.
-- 2026-12-26. Planned. Keep Leave and the submit button visible in the action editor. Put mastery explanations behind ? and use the Brasswake mark for the opening Road book page. Keep every unlocked entry available.
+- 2026-12-26. Keep Leave and the submit button visible in the action editor. Put mastery explanations behind ? and use the Brasswake mark for the opening Road book page. Keep every unlocked entry available.
 
 - 2026-12-26. The [playtest update](plans/2026-12-26-playfeedback.md) lets players choose how long to sleep and see when they will wake. Campfire healing remains separate.
 
