@@ -19,7 +19,10 @@ function validatePR(p,head,base){
   assert(p.mergeable==='MERGEABLE'&&p.mergeStateStatus==='CLEAN','Resolve pending checks or conflicts');
   assert(['APPROVED','',null].includes(p.reviewDecision),'Required approval or changes pending');
 }
-function worker({q,git,main,live,pr,deliveries,push,dispatch,unheld},who,batch){
+function worker({q,git,main,live,pr,deliveries,push,dispatch,unheld,canPublish},who,batch){
+  function checkAccess(){
+    assert(canPublish()===true,'The active GitHub CLI session needs repository write and Actions access. Check the release runbook.');
+  }
   function check(s,phases){
     unheld();
     return studio.active(s,who,batch,phases);
@@ -64,6 +67,7 @@ function worker({q,git,main,live,pr,deliveries,push,dispatch,unheld},who,batch){
       const b=check(q.read(),['submitted']);
       same(b,source,info);
       confirm(b);
+      checkAccess();
       idle(source);
       assert.equal((await live()).commit,b.live,'Live advanced');
       q.edit(s=>{
@@ -83,6 +87,7 @@ function worker({q,git,main,live,pr,deliveries,push,dispatch,unheld},who,batch){
       assert.equal(main(),source,'Reconcile the main update');
       const p=pr(b.pr);
       assert(p.state==='MERGED'&&p.headRefOid===b.head,'Confirm exact PR merge');
+      checkAccess();
       idle(source);
       assert.equal((await live()).commit,b.live,'Live advanced');
       q.edit(s=>{check(s,['promoting']).phase='dispatching';});

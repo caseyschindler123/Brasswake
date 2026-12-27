@@ -81,8 +81,9 @@ function fixture(t){
   const {q,start,ready,act}=setup(t);
   start('boost');ready('boost');
   const b=act('work','boost').batch;
-  const env={remote:base,receipt:live,runs:[],events:[],pr:{...review}};
+  const env={remote:base,receipt:live,runs:[],events:[],pr:{...review},write:true};
   const driver=worker({q,
+    canPublish:()=>env.write,
     git:(cmd,arg)=>cmd==='rev-parse'&&arg==='HEAD'?source:'',
     main:()=>env.remote,live:async()=>({commit:env.receipt}),pr:()=>env.pr,deliveries:()=>env.runs,
     push:(sha,ref)=>{
@@ -95,6 +96,19 @@ function fixture(t){
   driver.submit(source,base,live,'77');
   return {q,b,driver,env,act};
 }
+test('Read-only and unknown CLI access leave main, delivery and the successful review untouched',async t=>{
+  const {q,driver,env}=fixture(t);
+  for(const permission of [false,undefined,'true']){
+    env.write=permission;
+    await assert.rejects(driver.publish(source,info),/repository write/);
+    assert.equal(q.read().batch.phase,'submitted');
+    assert.equal(env.remote,base);
+    assert.deepEqual(env.events,['candidate/'+source]);
+  }
+  env.write=true;
+  await driver.publish(source,info);
+  assert.deepEqual(env.events,['candidate/'+source,'main','dispatch']);
+});
 test('A frozen selection cannot publish on a stale baseline, stale PR, duplicate wake or hold',async t=>{
   const {driver,env,act}=fixture(t);
   env.hold=true;
