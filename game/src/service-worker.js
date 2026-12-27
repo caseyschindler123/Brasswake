@@ -5,6 +5,12 @@ const PREFIX = 'brasswake-offline-v1:' + new URL(ROOT).pathname + ':';
 const META = PREFIX + 'meta', COMPLETE = new URL('__offline_complete__', ROOT).href;
 const key = name => new URL('__offline_' + name, ROOT).href;
 const versionOK = v => /^[a-f0-9]{64}$/.test(v || '');
+// Bound the decoded size of new files. An offline installation is much larger.
+const AUTO_BYTES = 32 * 1024 * 1024;
+function constrained() {
+  const link = self.navigator?.connection;
+  return link?.saveData || link?.type === 'cellular' || ['slow-2g','2g','3g'].includes(link?.effectiveType);
+}
 let job = null;
 async function read(name) { const r = await (await caches.open(META)).match(key(name)); return r ? r.json() : null; }
 async function write(name, value) { await (await caches.open(META)).put(key(name), new Response(JSON.stringify(value), {headers:{'Content-Type':'application/json'}})); }
@@ -28,7 +34,7 @@ async function complete(version) {
 async function status(version, clientId) {
   if (clientId && versionOK(version)) await write('pin_' + clientId, version);
   const active = await read('active'), copy = await complete(active);
-  return {ready:!!copy, version:copy ? active : null, bytes:copy ? copy.manifest.bytes : 0};
+  return {ready:!!copy, version:copy ? active : null, bytes:copy ? copy.manifest.bytes : 0, canPrepare:true};
 }
 async function network(url) {
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 30000);
@@ -60,8 +66,26 @@ async function cleanup(previous) {
   for(const request of await meta.keys())if(request.url.startsWith(key('pin_'))&&!live.has(request.url))await meta.delete(request);
   for (const name of await caches.keys()) if (name.startsWith(PREFIX) && name !== META && !keep.has(name.slice(PREFIX.length))) await caches.delete(name);
 }
-async function download(send) {
-  const m = await manifest(), previous = await read('active'), cache = await caches.open(PREFIX + m.version);
+async function verified(response, file) {
+  if (response?.status !== 200) return false;
+  const body = await response.clone().arrayBuffer();
+  return body.byteLength === file.bytes && await digest(body) === file.sha256;
+}
+async function download(send, automatic, expected) {
+  const previous = await read('active'), installed = await complete(previous);
+  const current = {type:'done', ready:!!installed, version:installed ? previous : null, bytes:installed?.manifest.bytes || 0};
+  if (automatic && (!installed || constrained())) return {...current, deferred:true};
+  const m = await manifest();
+  if (automatic && expected && m.version !== expected) throw new Error('integrity');
+  if (automatic && m.version === previous) return current;
+  const reusable = new Map();
+  if (installed && previous !== m.version) {
+    for (const f of installed.manifest.files) reusable.set(f.url, f.sha256);
+  }
+  const changed = m.files.reduce((n,f) => n + (reusable.get(f.url) === f.sha256 ? 0 : f.bytes), 0);
+  if (automatic && changed > AUTO_BYTES) return {...current, deferred:true};
+  const cache = await caches.open(PREFIX + m.version);
+  let remaining = AUTO_BYTES;
   let bytes = 0, count = 0, next = 0;
   send({type:'progress', bytes, total:m.bytes, count, files:m.files.length});
   /* Bounded concurrency; only verified full responses are retained, also on retry. */
@@ -70,20 +94,48 @@ async function download(send) {
     while (next < m.files.length && !failure) {
       const f = m.files[next++], url = new URL(f.url, ROOT).href;
       try {
-        let old = await cache.match(url);
-        if(old){const body=await old.clone().arrayBuffer();if(body.byteLength!==f.bytes||await digest(body)!==f.sha256){await cache.delete(url);old=null;}}
-        if(!old){const r=await network(url),body=await r.clone().arrayBuffer();if(body.byteLength!==f.bytes||await digest(body)!==f.sha256)throw new Error('integrity');await cache.put(url,r);}
+        if (!await verified(await cache.match(url), f)) {
+          // Copy only reverified responses. Never remove a file from a live release.
+          let response = reusable.get(f.url) === f.sha256 && await installed.cache.match(url);
+          if (!await verified(response, f)) {
+            if (automatic && (constrained() || f.bytes > remaining)) throw new Error('deferred');
+            remaining -= f.bytes;
+            response = await network(url);
+            if (!await verified(response, f)) throw new Error('integrity');
+          }
+          await cache.put(url,response);
+        }
         bytes += f.bytes; count++; send({type:'progress', bytes, total:m.bytes, count, files:m.files.length});
       } catch (e) { failure = e; }
     }
   }));
+  if (failure?.message === 'deferred') return {...current, deferred:true};
   if (failure) throw failure;
+  // A rollout can change while copying the pack. Keep the running release
+  // if a later manifest or a competing worker already superseded this one.
+  if (automatic && (await manifest()).version !== m.version) throw new Error('integrity');
   await cache.put(COMPLETE, new Response(JSON.stringify(m), {headers:{'Content-Type':'application/json'}}));
   if (!await complete(m.version)) throw new Error('storage');
   /* A single pointer changes only after the entire release is stored. */
+  if (automatic && await read('active') !== previous) throw new Error('integrity');
   await write('active', m.version);
   await cleanup(previous).catch(()=>{});
   return {type:'done', ready:true, version:m.version, bytes:m.bytes};
+}
+async function transfer(automatic, send, expected) {
+  if (!job) {
+    const listeners = new Set();
+    job = {listeners};
+    job.promise = download(value => { for (const fn of listeners) fn(value); }, automatic, expected)
+      .finally(() => {job=null;});
+  }
+  const current=job;
+  if (send) current.listeners.add(send);
+  try {
+    const result=await current.promise;
+    // A manual request may have joined a constrained background check.
+    return !automatic && result.deferred ? transfer(false,send) : result;
+  } finally { current.listeners.delete(send); }
 }
 self.addEventListener('install', e => e.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
@@ -93,16 +145,17 @@ self.addEventListener('message', e => {
   const send = value => { try { port.postMessage(value); } catch (_) {} };
   e.waitUntil((async () => {
     try {
-      if (data.type === 'status') return send({type:'done', ...await status(data.version, e.source.id)});
-      if (data.type !== 'download') return;
-      if (versionOK(data.version)) await write('pin_' + e.source.id, data.version);
-      if (!job) {
-        const listeners = new Set();
-        job = {listeners};
-        job.promise = download(value => { for (const fn of listeners) fn(value); }).finally(() => {job=null;});
+      if (data.type === 'status') {
+        const copy = await status(data.version, e.source.id);
+        send({type:'done', ...copy});
+        // Installed shells from before automatic updates only send status.
+        // Keep the message event alive while staging for their next navigation.
+        if (!data.canPrepare && copy.ready && versionOK(data.version)) await transfer(true).catch(()=>{});
+        return;
       }
-      const current=job; current.listeners.add(send);
-      try { send(await current.promise); } finally { current.listeners.delete(send); }
+      if (data.type !== 'download' && data.type !== 'prepare') return;
+      if (versionOK(data.version)) await write('pin_' + e.source.id, data.version);
+      send(await transfer(data.type === 'prepare', send, data.expected));
     } catch (error) { send({type:'error', error:error.name === 'QuotaExceededError' ? 'quota' : error.message === 'integrity' ? 'integrity' : 'download'}); }
   })());
 });

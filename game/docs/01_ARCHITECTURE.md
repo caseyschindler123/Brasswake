@@ -188,9 +188,13 @@ The [build](../build.js) and player share [effect file paths](../src/audio/effec
 
 ### Offline play, saves and remaining device checks
 
+The running version comes from the release ID in the loaded HTML. The roster and Settings show its first eight characters. Offline play distinguishes that running version from the verified installation and the latest release seen online. An installed game can prepare a new release while the current tab keeps its original files. Only a new navigation changes the running version.
+
 [Verified assets, interrupted updates and device limits](systems/saves.md#offline-play-saves-and-remaining-device-checks)
 
 ## Decision log
+
+- 2026-12-27. Keep running, installed and published content identities separate. Prepare updates for existing installations and never reload an active session automatically.
 
 - 2026-12-27. Check the complete effects budget after packing creature voices and adding field recordings.
 
