@@ -90,6 +90,8 @@ Record total elapsed time to verified live, including repair cycles. Aim for sec
 
 At handoff, account for each temporary path. After verified integration, retire only authorized outputs and clean worktrees the project created. Check ignored files, links, other users of the path and the recovery source first. Preserve drafts, original assets, saves and required evidence. Record what remains, why, and who will revisit it. The [QA cleanup limits](NIGHTLY.md#storage) cover test output only.
 
+Before removing historical output, follow the [local reference library](ARTWORK.md#local-reference-library). Check guide citations, review records, evidence manifests, filenames and content hashes. A browser-generated filename, old date or test directory alone cannot establish that a capture is disposable. Preserve the identified evidence, related measurements and approval limits together. Check that each retained item opens and matches its recorded content before releasing the working copy. If a reference is missing, record the gap in the owning guide.
+
 ### Automatic worktree retirement
 
 Use this procedure for **each new temporary source workspace**, including documentation, tests and tooling. The integration owner runs completion as part of finishing the job. The owner of the copy must first release it. There is no age sweep. Keep standing controls, private studies, original artwork, user data, evidence and the game tester outside the registered area.
@@ -115,6 +117,8 @@ node game/qa/release.cjs close <full-live-sha> <delivery-run-id> <project>
 Both routes hold older handoffs lacking reference evidence and any later edits to the cited or changed current guides for manual review. Plans, studies and the release log do not count as current guides. Both routes use only registered IDs under `work/bw-disposable/`. They check ancestry, recovery objects, directory identity, contents, ignored files, links, locks and Git configuration. Only the exact disabled sparse defaults qualify when a worktree config exists. A squash or cherry-pick may require manual review. Exit 2 means a copy was held. Exit 1 means closure failed. Inspect the receipts under `brasswake-delivery/temporary/` in the common Git directory before any recovery. Never force removal, clear an unexplained lock or republish to retry cleanup. Restore source at a fresh path from the retained branch if necessary.
 
 ## Decision log
+
+- 2026-12-26. Treat the local reference library and its source map as durable material. Inspect the owning evidence records before disposing of historical test files.
 
 - 2026-12-26. Add [owned output expiry](plans/2026-12-26-workspace-hygiene.md) and read-only reporting. A stale registration needs owner review. Age cannot authorize deleting source.
 

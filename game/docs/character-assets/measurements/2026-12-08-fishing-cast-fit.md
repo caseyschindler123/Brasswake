@@ -101,10 +101,14 @@ The audit used source `5244aa20a8f4ad133118124ab217d7f544c5af87` and independent
 
 All 192 native movement crops on six contact sheets were opened, along with individual phone samples and doorway and desktop captures. The rod remained visible and attached in those samples. Four actual outside-to-inside doorway controls covered robe walking and plate running on both bodies and added 384 draw calls without missing grips. Their captures retain the visible Wilderness and camp scene labels. Two true desktop contexts at 1280 × 900 used native mouse movement for a man in a tunic walking and a woman in Knight’s Plate running. Both asserted the actual gait and grip and completed without page errors. The seeded owned Iron Sword stayed byte-identical in the Bag, and rod ownership and Weapon-slot selection persisted.
 
-The original normal-speed phone recording lasts 7 minutes 4.04 seconds at 390 × 720 and 25 fps. Its SHA-256 is `835765f0cc7a49b1374b9910e7f89d97bc7ad2cce04c95d684faa166842a92fb`. The motion receipt SHA-256 is `1010c0616b0c777e907b89ea048dc38b178105a01d657de87fcf32b65bddc8cc` and desktop receipt SHA-256 is `4d32a27661c9b9e93916f529739f62de54f7239e0aa50c2da021228f534fa5a5`. Ignored local evidence is retained under `work/rod-motion-audit/` with `findings.md` and `proof-hashes.json`.
+The original normal-speed phone recording lasted 7 minutes 4.04 seconds at 390 × 720 and 25 fps. Its SHA-256 was `835765f0cc7a49b1374b9910e7f89d97bc7ad2cce04c95d684faa166842a92fb`. **The original recording is missing.** A cleanup classified three browser videos in this audit as disposable, including this one. Preserve that hash for checking any recovered copy. A future capture needs its own revision and review.
+
+The [local library](../../ARTWORK.md#local-reference-library) retains `Artwork/rod-motion-audit/T211/` including `findings.md` and `proof-hashes.json`. The verified motion receipt SHA-256 is `1010c0616b0c777e907b89ea048dc38b178105a01d657de87fcf32b65bddc8cc` and desktop receipt SHA-256 is `4d32a27661c9b9e93916f529739f62de54f7239e0aa50c2da021228f534fa5a5`. The separate walking and running clip at `Artwork/Loose/T208/fishing-brass-anchor-walk-run.webm` covers a different check.
 
 These seeded equipment and interaction checks establish standard-body motion and ownership coverage. They leave accessory, hairstyle, dye, skin and body-width combinations outside the exhaustive matrix. Physical-phone performance and manual inspection of every recorded frame remain unverified. Casey’s earlier personal approvals remain limited to their recorded examples. The earlier composed stills, packed palm checks and cast-art evidence remain separate.
 
 ## Decision log
+
+- 2026-12-26. Recorded the missing normal-speed audit capture, checked both receipts and verified all 18 entries listed by the surviving proof manifest.
 
 - 2026-12-26. Separate the returned four-bearing study from the later production and travel evidence. Keep the original clips and approval limits.

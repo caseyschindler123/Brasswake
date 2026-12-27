@@ -1,6 +1,6 @@
 # Character art master register
 
-The [artwork index](../ARTWORK.md) maps the source library, study files and packed outputs.
+The [artwork index](../ARTWORK.md) maps the source library, study files and packed outputs. Use the [local catalog](../ARTWORK.md#local-reference-library) to find a moved study by its original relative path. Check the [missing fishing recording](measurements/2026-12-08-fishing-cast-fit.md) before citing travel evidence.
 
 **[Start here · Sprite production handbook](SPRITE_PRODUCTION.md)** · [Required controls](w34-methods.md) · [Job checklist](W34_CHECKLIST.md) · [Image database](character-bank.json) · [Recover and check templates](template-recovery.md)
 
@@ -46,6 +46,8 @@ Each section contains one JSON object per fenced block. The stable `id`, `group`
 When changing a gameplay catalog or adding art, compare its affected IDs against this directory. Check that each applicable ID resolves to one entry, aliases resolve to the same design, required views are represented or marked open, linked files exist, and every review link resolves to the intended item and revision. Historical records keep their IDs when a source is superseded.
 
 ## Decision log
+
+- 2026-12-26. Linked the private historical source catalog and the fishing recording exception. Existing measurement and approval limits still apply.
 
 - 2026-12-26. Resolve the displayed cut, garment and action through the [renderer](renderer-revisions.md). Keep study revisions, item measurements and personal approvals separate. The [hair](hair.md) and [wardrobe](gear.md) records include designs outside character creation.
 
