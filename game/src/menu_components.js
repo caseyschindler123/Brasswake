@@ -498,7 +498,14 @@ const MenuComponents = (() => {
         ? [{ key: 'group:' + (view.collapsibleGroups ? group : row.id), groupHeading: group,
           groupDetails: row.groupDetails, disclosure: view.collapsibleGroups }, item] : [item];
     });
+    if (view.masteryHeaders) list.unshift({key:'mastery-header',headings:view.masteryHeaders});
     reconcile(rows, list, entry => {
+      if (entry.headings) {
+        const header = region(doc, 'li', 'mastery-header');
+        attr(header, 'aria-hidden', true);
+        for (const title of entry.headings) header.append(element(doc, 'span', '', title));
+        return header;
+      }
       if (entry.groupHeading) {
         const heading = region(doc, 'li', 'row-group');
         if (entry.disclosure) {
@@ -536,6 +543,7 @@ const MenuComponents = (() => {
       rowParts.set(li, { main, icon, label, note, count, price, check, inspect, inline: null });
       return li;
     }, (li, row) => {
+      if (row.headings) return;
       attr(li, 'data-point-group', view.pointBudget ? row.groupHeading ?? row.group : null);
       if (row.groupHeading) {
         const [heading, details] = li.children;
@@ -615,6 +623,13 @@ const MenuComponents = (() => {
       if (icon.parentNode !== artParent) artParent.insertBefore(icon, artParent.firstElementChild ?? null);
       paintArt(state, icon, row.icon, row.coinAmount);
       text(label, row.label);
+      if (row.masteryCells) {
+        if (!parts.stats) {
+          parts.stats = row.masteryCells.map(() => region(doc, 'span', 'mastery-stat'));
+          main.append(...parts.stats);
+        }
+        parts.stats.forEach((cell,i) => text(cell,row.masteryCells[i]));
+      }
       const reason = row.enabled === false && row.reason !== row.note ? row.reason : null;
       const quantity = row.quantity > 1 ? row.quantity + ' selected' : '';
       text(note, [row.note, row.showReason !== false ? reason : null, quantity].filter(Boolean).join(' · '));
@@ -662,15 +677,15 @@ const MenuComponents = (() => {
     const limits = model?.capacity;
     hideAction(state, capacity);
     if (limits) {
-      const usage = limits.used + ' of ' + limits.max + ' inventory slots used';
+      const usage = limits.label || limits.used + ' of ' + limits.max + ' inventory slots used';
       capacity.hidden = false;
       capacity.disabled = !action;
-      const full = limits.used >= limits.max;
-      text(capacity, limits.used + '/' + limits.max + (full ? ' Full' : ' slots'));
+      const full = limits.label ? limits.used > limits.max : limits.used >= limits.max;
+      text(capacity, limits.label || limits.used + '/' + limits.max + (full ? ' Full' : ' slots'));
       capacity.className = 'menu-ui-capacity' + (full ? ' menu-ui-capacity-full' : '');
       const fill = limits.max > 0 ? Math.min(1, Math.max(0, limits.used / limits.max)) : 0;
       capacity.style?.setProperty('--menu-capacity-fill', fill * 100 + '%');
-      attr(capacity, 'aria-label', usage + (full ? '. Full' : '') + (action ? '. View capacity details' : ''));
+      attr(capacity, 'aria-label', usage + (full && !limits.label ? '. Full' : '') + (action ? '. View capacity details' : ''));
       attr(capacity, 'aria-disabled', action?.enabled === false ? 'true' : null);
       if (action) bind(state, capacity, action.id, null, action.enabled !== false);
     }

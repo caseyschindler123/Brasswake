@@ -62,10 +62,8 @@ const MenuJournal = (() => {
       }
       return {
         section, listKind: 'catalogue', collapsibleGroups: available.some(row => row.trackable != null),
-        details: entry.pageId === 'journal' && section === 'story'
-          ? 'Your road book follows your journey. Everyone in this household can read Unusual Findings.' : undefined,
         rows: available.map(record => ({
-          id: record.id, label: record.label, note: record.note, group: record.group, selected: record.selected,
+          id: record.id, label: record.label, note: record.id === 'field-front' ? undefined : record.note, group: record.group, selected: record.selected,
           icon: record.icon, actionId: 'journal.inspect', groupOpen: record.id === reveal, inlineActions: record.trackable ? [tracking(record)] : undefined
         })),
         message: available.length ? undefined : 'No entries here.'

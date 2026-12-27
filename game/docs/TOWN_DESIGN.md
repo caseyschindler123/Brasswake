@@ -68,6 +68,8 @@ For new or revised interior stairs, measure both mouths against their destinatio
 
 For each occupied floor, identify stationary work reused every frame. Start with the floor finish, fixed rugs, threshold wear and other painted floor details. Wall faces and caps, fixed counters, shelves, stair treads and rails are also candidates. Keep separate pieces wherever a character can pass behind or in front, or where a wall can fade. Composite those pieces in scene depth order. Keep people, moving doors, changing contents, animated light and the player’s transparency circle live.
 
+At a measured exterior, compare the player’s feet with the nearest facade on the same diagonal sightline. A character standing in front must stay visible across a wall seam, open door or threshold. Preserve the order of the preview, trim and door. Check both sides of the Harbour Training Hall entrance, including the final fraction of a tile.
+
 Reuse completed layers in the measured building cache. In Tallyport its 32 MiB budget covers exterior shells, aperture previews, occupied floors and the temporary reveal buffer. Identify occupied-floor entries by building instance, floor and the layout and artwork they represent. Reuse cached geometry at each zoom. Composite the reveal only where a foreground face intersects the player’s circle so the rest of the cached surface keeps its full opacity. Refresh affected pieces when furnishings move, a layout changes or final art replaces a temporary image. Save persistent gameplay facts such as furniture placement through their owning system. Recreate rendered layers from those facts on load.
 
 Profile a furnished room before choosing more layers. Compare frame times at the same camera position, then walk past a foreground wall and between furnishings with NPCs present. Check slow frames, cache memory across floor changes, and the view through an open door.
@@ -238,6 +240,8 @@ Keep window and threshold glow within the measured aperture. Shutters, jambs and
 Eight named watches serve each lawful town. Their posts cover the road, market, bank and harbour. The private criminal settlement uses an independent settlement identity and character discovery. Its reserved lane, lots and mooring fit against existing surface terrain.
 
 ## Decision log
+
+- 2026-12-26. Planned. Place overlapping exterior pieces behind a player standing in front of the facade. Keep rear cutaways and collision boundaries unchanged.
 
 - 2026-12-26. Reconciled the Tallyport schedule with exported world positions and road dimensions. Preserve the original survey, parcel shifts and Pilgrimage destinations for migration.
 

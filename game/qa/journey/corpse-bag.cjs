@@ -57,6 +57,17 @@ async function run(ctx){
   await page.waitForFunction(id=>__bw.S.inv.some(i=>i.id===id),id);
   assert.equal(await items.count(),count-1);
   assert.equal(await page.evaluate(()=>__bw.S.eq.weapon??null),null);
+  const less=bag.locator('[data-menu-action="loot.less"]');
+  const amount=bag.locator('[data-menu-action="loot.amount"]');
+  const personalGold=await page.evaluate(()=>__bw.LB.L.filter(p=>!p.taken).findIndex(p=>p.ref?.store==='gold'));
+  assert.ok(personalGold>=0);
+  await use(items.nth(personalGold));
+  await use(less);
+  await amount.filter({hasText:/^Take 52$/}).waitFor();
+  assert.equal(await amount.textContent(),'Take 52');
+  await use(amount);
+  await page.waitForFunction(()=>__bw.S.gold===52);
+  assert.equal(await page.evaluate(()=>__bw.S.remains.profession.entries.find(i=>i.ref.store==='gold').count),1);
   await page.reload({waitUntil:'domcontentloaded'});
   await play();
   assert.deepEqual(await page.evaluate(id=>[__bw.S.inv.filter(i=>i.id===id).length,__bw.S.eq.weapon??null],id),[1,null]);
@@ -64,6 +75,7 @@ async function run(ctx){
   assert.equal(await items.count(),count-1);
   for(let n=count-1;n>0;n--){
     await use(items.first());
+    await bag.locator('[aria-pressed="true"]').waitFor();
     await use(items.first());
     await page.waitForFunction(n=>document.querySelectorAll('[data-satchel] [data-menu-action="loot.take"]').length===n,n-1);
     assert.equal(await items.count(),n-1);
@@ -71,6 +83,26 @@ async function run(ctx){
   await bag.waitFor({state:'hidden'});
   assert.deepEqual(await page.evaluate(()=>[__bw.S.gold,!!__bw.S.remains,!!__bw.LB]),[53,false,false]);
   assert.equal(await page.getByText('This menu is no longer available.').count(),0);
+  const before=await page.evaluate(()=>{
+    const [x,y]=Scene.pos();
+    const body={kind:'corpse',name:'Deer',x,y,fx:x,fy:y,r:1,dead:1,decay:300,loot:{hide:3}};
+    Scene.debug().world.ents.push(body);
+    __bw.HOST.interact(body);
+    return __bw.S.mats.hide||0;
+  });
+  await use(items.first());
+  await use(less);
+  await amount.filter({hasText:/^Take 2$/}).waitFor();
+  assert.equal(await amount.textContent(),'Take 2');
+  await checkpoint(ctx,'partial-hides');
+  await use(items.first());
+  await page.waitForFunction(before=>__bw.S.mats.hide===before+2,before);
+  assert.equal(await page.evaluate(()=>__bw.LB.e.loot.hide),1);
+  await use(items.first());
+  await bag.locator('[aria-pressed="true"]').waitFor();
+  await use(items.first());
+  await bag.waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>__bw.S.mats.hide),before+3);
   await page.evaluate(()=>{
     const [x,y]=Scene.pos();
     const body={kind:'corpse',name:'Traveller',x,y,fx:x,fy:y,r:1,dead:1,decay:300,

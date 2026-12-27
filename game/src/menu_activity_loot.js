@@ -11,6 +11,9 @@ const MenuActivityLoot = (() => {
       states: ['ready', 'empty', 'full'], fixtures: ['loot.corpse', 'loot.overflow'],
       actions: [
         { id: 'loot.take', label: 'Take', role: 'secondary', command: 'loot.take' },
+        { id: 'loot.less', label: '−', role: 'secondary', command: 'loot.less' },
+        { id: 'loot.amount', label: 'Take amount', role: 'primary', command: 'loot.amount' },
+        { id: 'loot.extra', label: '+', role: 'secondary', command: 'loot.extra' },
         { id: 'loot.more', label: 'Next pile', role: 'secondary', command: 'loot.more' }
       ] }
   ];
@@ -114,7 +117,41 @@ const MenuActivityLoot = (() => {
     return left.length===parts.length && left.every((p,i)=>sameDrop(p,parts[i]));
   }
 
-  function satchelView({contextId,title,revision,parts,expired,satchel,selected,notice,page}) {
+  function changeCount(qty,max,step) {
+    if (!Number.isSafeInteger(max) || max<2 || !Number.isSafeInteger(qty) ||
+        qty<1 || qty>max || ![-1,1].includes(step)) return null;
+    // From a full stack one tap on + selects a single item.
+    return qty+step > max ? 1 : qty+step < 1 ? max : qty+step;
+  }
+
+  // Split before granting so a failed save can leave the original pile intact.
+  // Gold bonuses apply to the difference. Repeated single pickups never compound rounding.
+  function split(part,source,count,multiplier=1) {
+    const {k,id,t,n}=part;
+    if (!Number.isSafeInteger(n) || !Number.isSafeInteger(count) || count<1 || count>n) return null;
+    const key=k==='mat'?t:id;
+    const table={food:'food',dye:'dyes',mat:'mats',farm:'farm'}[k];
+    const remaining={...source}, grant={};
+    const left=n-count;
+    if (table) {
+      if (source[table]?.[key]!==n) return null;
+      remaining[table]={...source[table]};
+      if (left) remaining[table][key]=left;
+      else delete remaining[table][key];
+      grant[table]={[key]:count};
+    } else if (k==='gold') {
+      if (Math.round(source.gold)!==n) return null;
+      remaining.gold=left;
+      grant.gold=Math.round(source.gold*multiplier)-Math.round(left*multiplier);
+      grant.raw=true;
+    } else if (['sigils','meat','hide','runes','bless','gscr'].includes(k) && source[k]===n) {
+      remaining[k]=left;
+      grant[k]=count;
+    } else return null;
+    return {remaining,grant,left};
+  }
+
+  function satchelView({contextId,title,revision,parts,expired,satchel,selected,notice,page,quantity}) {
     const current=livePage(parts,page);
     const more=livePage(parts,current,true)!==current;
     const rows=parts.flatMap((part,index)=>part.taken || Math.floor(index/pileSize)!==current ? [] : [{
@@ -123,9 +160,16 @@ const MenuActivityLoot = (() => {
       action:{id:'loot.take', target:index, revision, reason:expired?'This loot has expired.':undefined}
     }]);
     const item=parts[selected];
+    const actions=more?[{id:'loot.more',label:'Next pile',revision}]:[];
+    if (item?.count>1 && !item.taken && !expired) {
+      if (!more) actions.push({id:'loot.amount',label:'Take '+quantity,revision,target:selected});
+      actions.unshift({id:'loot.less',revision,target:selected});
+      actions.push({id:'loot.extra',revision,target:selected});
+    }
     return {contextId,title,rows,listKind:'inventory',surface:'loot',layout:'side-sheet',
-      workspaceId:contextId, satchel:true, size:satchel.size, actions:more?[{id:'loot.more',label:'Next pile',revision}]:[],
-      message:notice || (item && !item.taken ? [item.label,item.takeReason || item.detail || item.weight].filter(Boolean).join(' · ') : undefined)};
+      workspaceId:contextId, satchel:true, size:satchel.size, actions,
+      message:notice || (item && !item.taken ? [[item.label+(item.count>1?' ×'+quantity:''),item.expiry].filter(Boolean).join(' · '),
+        item.takeReason || item.detail || item.weight].filter(Boolean).join('\n') : undefined)};
   }
 
   function readLoot(input) {
@@ -292,7 +336,7 @@ const MenuActivityLoot = (() => {
     };
   }
 
-  return { pages, readLoot, feedbackWorkspace, queryDisclosure, satchelFor, liveParts, walkedAway, livePage, arrange, satchelWorkspace };
+  return { pages, readLoot, feedbackWorkspace, queryDisclosure, satchelFor, liveParts, walkedAway, livePage, arrange, satchelWorkspace, changeCount, split };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuActivityLoot;

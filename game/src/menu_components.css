@@ -492,6 +492,53 @@ button.btn[aria-label="Dismiss healing result"]:active {
 .menu-ui-rows[data-menu-list-kind="trade"] .menu-ui-inspect {
   inset-inline-start: calc(5px + var(--menu-mark-column));
 }
+/* One button per Circle keeps the whole row tappable. */
+[data-menu-page="ledger.progress"] .menu-ui-rows:has(.menu-ui-mastery-header) {
+  grid-auto-rows: auto;
+  --menu-row: 44px;
+  --mastery-grid: minmax(0,1fr) 12% 16% 16% 14%;
+  font-variant-numeric: tabular-nums;
+}
+[data-menu-page="ledger.progress"] .menu-ui-mastery-header,
+[data-menu-page="ledger.progress"] .menu-ui-row-main:has(.menu-ui-mastery-stat) {
+  display: grid;
+  grid-template-columns: var(--mastery-grid);
+  align-items:center;
+  padding: 5px 0;
+  text-align: center;
+  font-size: clamp(13px,3.65vw,17px);
+  line-height: 1.18;
+}
+[data-menu-page="ledger.progress"] .menu-ui-mastery-header {
+  background:#99633a22; border-block:1px solid #98663880; font-weight:700;
+  font-size: clamp(12px,3.4vw,16px);
+}
+[data-menu-page="ledger.progress"] .menu-ui-mastery-header > :first-child,
+[data-menu-page="ledger.progress"] .menu-ui-row-main:has(.menu-ui-mastery-stat) > .menu-ui-row-copy {
+  grid-column:1;
+  text-align:start;
+  padding-inline-start:3px;
+}
+[data-menu-page="ledger.progress"] .menu-ui-row-main:has(.menu-ui-mastery-stat) > :is(.menu-ui-count,.menu-ui-price,.menu-ui-icon) {display:none}
+.menu-ui-mastery-stat {border-inline-start:1px solid #99633a50; overflow-wrap:anywhere}
+.menu-ui-mastery-stat:last-child {font-weight:700;color:#5c3921}
+.menu-ui-header .menu-ui-passage-buttons .menu-ui-button[data-menu-action="ledger.titles"] {
+  width:44px; height:44px; border-radius:50%; font-size:23px; text-decoration:none;
+  background:radial-gradient(circle, #f9e8c5 46%, #945c31 49%, transparent 53%);
+}
+[data-menu-page="journal"] .menu-ui-rows:has([data-menu-row="field-front"]) {grid-auto-rows:auto}
+[data-menu-page="journal"] [data-menu-row="field-front"] {box-shadow:none}
+[data-menu-page="journal"] [data-menu-row="field-front"] .menu-ui-row-main {
+  margin: 8px auto;
+  flex:none;
+  width:min(64%,33dvh,270px);
+  aspect-ratio:1;
+  border-radius:50%;
+  background: #171918 url("art/app/icon-512.png") center/cover no-repeat;
+  box-shadow: 0 2px 8px #4c28076e;
+}
+[data-menu-page="journal"] [data-menu-row="field-front"] .menu-ui-row-copy {display:none}
+
 .menu-ui-rows[data-menu-list-kind="progress"] .menu-ui-count { color: #735130; }
 
 /* Character spending keeps the controls at touch size around compact faces. */
@@ -2466,7 +2513,18 @@ button.btn[aria-label="Dismiss healing result"]:active {
 }
 .sql-lesson-surface > .menu-ui-header {pointer-events:auto}
 .sql-lesson-surface .q-x {pointer-events:auto}
-.sql-lesson-surface .q-steps {display:none}
+.sql-lesson-surface > .menu-ui-header .q-steps {display:none}
+/* An inert workspace must never paint over its owner's Leave / Cancel dialog. */
+.menu-ui-host > .menu-ui-page[inert]:has(#enc:not([hidden])) {isolation:isolate}
+#enc .sql-lesson-surface .combat-query-instructions.taming-query-lead {display:block}
+#enc .sql-lesson-surface .taming-query-preview {float:right; width:clamp(76px,22%,132px)}
+#enc .sql-lesson-surface .combat-query-instructions :is(.needs,.town-work-odds,.cap2,.craft-commitment,.tip,.eyebrow,.practice-safety) {
+  color:#f0dbb0; margin:0 0 4px; line-height:1.25;
+}
+#enc .sql-lesson-surface .combat-query-instructions .farm-risk {color:#ffce9a; margin:0 0 4px}
+#enc .sql-lesson-surface .combat-query-instructions .craft-commitment {display:block}
+#enc .sql-lesson-surface .combat-query-instructions .sql-action-terms {clear:both}
+
 #app .q.battle-workspace .sql-lesson-surface > .legacy-sql-workbench {
   display:grid;gap:6px;grid-template-rows:var(--combat-prompt-height) 1fr;align-content:start;
   margin:0;padding:0;overflow:auto;min-height:0;max-height:none; height:auto; background:none;border:0;
@@ -2683,7 +2741,7 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
   .menu-ui-surface-workbench .sql-workbench:has(.combat-query-keys:not([hidden])) .combat-query-tools :is(.sql-inline-assist .menu-ui-button,.sql-assist-key) {min-block-size:32px;block-size:32px}
   .menu-ui-surface-workbench > .menu-ui-content:has(.combat-query-instructions[open]):has(.combat-query-keys:not([hidden])) {--combat-instruction-height:clamp(76px,calc(100cqh - 230px - var(--combat-status-height)),136px)}
 }
-.menu-ui-page:has(.battle-workspace .sql-lesson-surface) {position:absolute;inset:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;background:#1d140e;display:block}
+.menu-ui-page:has(.battle-workspace .sql-lesson-surface) {position:absolute;isolation:isolate;inset:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;background:#1d140e;display:block}
 .menu-ui-page:has(.battle-workspace .sql-lesson-surface) > .menu-ui-header {display:none}
 .menu-ui-page:has(.battle-workspace .sql-lesson-surface) > .menu-ui-content,
 .menu-ui-page:has(.battle-workspace .sql-lesson-surface) :is(.menu-ui-workspace-disclosure,.menu-ui-workspace):has(.battle-workspace),
@@ -2913,6 +2971,22 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
 #registered-menu [data-satchel]:has([data-menu-action="loot.more"]) .menu-ui-heading {
   inset-inline:84px 46px;
 }
+/* The stack controls replace the name inside the same leather flap. */
+#registered-menu [data-satchel]:has([data-menu-action="loot.less"]) .menu-ui-heading {
+  clip-path: inset(50%);
+}
+#registered-menu [data-satchel] .menu-ui-dock:has([data-menu-action="loot.less"]) {
+  inset-inline: 12px 62px;
+}
+#registered-menu [data-satchel] .menu-ui-dock .menu-ui-actions:has([data-menu-action="loot.less"]) {
+  gap: 2px; grid-template-columns: 44px minmax(0,1fr) 44px;
+}
+#registered-menu [data-satchel] .menu-ui-dock:has([data-menu-action="loot.less"]) .menu-ui-button {
+  inline-size:100%; min-inline-size:0; min-block-size:44px; padding:0; overflow-wrap:anywhere;
+}
+#registered-menu [data-satchel] :is([data-menu-action="loot.less"],[data-menu-action="loot.extra"]) .menu-ui-action-label {
+  font-size:20px;
+}
 /* Corpse satchel. The registered page keeps the controls and claim bindings. */
 #app > .menu-ui-host > .menu-ui-page[data-satchel] {
   --pack-width: 252px;
@@ -3001,6 +3075,9 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
   position: absolute; inset: auto 0 3px; text-align: center; padding: 1px 0; margin: 0;
   color: #ffedcb; font: 700 14px/1.1 var(--body); background: linear-gradient(90deg,transparent,#25100685 24%,#25100685 76%,transparent);
   max-height: 34px; overflow: hidden; text-wrap: balance;
+}
+#registered-menu [data-satchel]:has([aria-pressed="true"]) .menu-ui-message {
+  white-space:pre; text-overflow:ellipsis; font-size:13px;
 }
 .loot-sql-review {
   border-block: 1px solid #957246;

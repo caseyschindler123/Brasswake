@@ -122,10 +122,10 @@ const ProfessionMerchantView = (() => {
     }, { stock: 1 });
     for (const item of stock?.items ?? []) add(item.id, item.name, item.ic, price(item), () => {
       const index = stock.items.findIndex(current => current.id === item.id);
-      if (index < 0 || actor.inv.length >= 60) return false;
+      if (index < 0) return false;
       stock.items.splice(index, 1);
       return Boolean(give(item));
-    }, { stock: 1, reason: actor.inv.length >= 60 ? 'Your bag is full.' : null, ...gearReview?.(item) });
+    }, { stock: 1, ...gearReview?.(item) });
     if (role.pages) products.push(...pages);
     const hides = actor.mats?.hide ?? 0;
     if (!role.materials && role.hides && hides) {

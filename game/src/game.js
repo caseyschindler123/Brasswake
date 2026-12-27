@@ -63,7 +63,7 @@
   let S, tab = 'world', sceneUp = false, sceneOwner = null, interiorSaveTimer = 0, lsub = 'grimoire', sel = null, ready = false, engineErr = '', COLS = {}, benchSlot = 'weapon', con = { sql: '', res: null, editing: true, start: 0, end: 0, scroll: {} };
   let startupPending=true,entry=null,worldWarmup=null,resetSceneForEntry=false;
   // Keep the additive v8 envelope readable by older account-v9 clients.
-  const fresh = () => ({ v: 8, uid:'c'+rid(), horse: {owned:false,mounted:false}, wv: WorldExpansionSave.revision, tallyportLayout: TallyportPlan.layoutRevision, regionalLayout: TownPosition.revision, cartography: Cartography.create(), prologue:null, interior: null, dungeon: null, dungeons: {}, deathPending: null, seen: {}, gd: -1, gn: 0, bank: { gold: 0, items: [] }, homes: [], runes: 0, tabs: {}, tw: {}, vault: {}, letter: 0, ilvaRevision: 1, ilvaWork: {}, archive: 0, cache: {}, campT: 0, meat: 0, met: {}, pk: { n: 0, net: 0 }, food: {}, er: { a: {}, d: {}, n: 0 }, poi: {}, fishd: {}, fishlog: {}, cs: {}, known: {}, name: '', tut: 0, pages: {}, techniques:{v:1,legacyMigrated:true,learned:{},equipped:[null,null,null,null],dojo:{},supply:'bandage'}, scr: {}, jr: {}, hints: 1, page: null, gold: 30, path: null, look: null, hp: 50, sk: {}, wsk: null, been: { 1: 1 }, skills: {}, done: {}, seen: {}, boss: {}, rum: {}, inv: [], eq: {}, codex: {}, mats: {}, tonics: 1, bandages: 4, streak: 0, best: 0, stats: { q: 0, ok: 0, kills: 0, steals: 0, dungeons: 0, falls: 0 }, region: 1, pos: null, intro: 0, mv: 0, talked: 0, rival: {}, dpity: {}, rounds: null, stall: null, won: 0, rev: 0, at: 0 });
+  const fresh = () => ({ v: 8, carryVersion:1, uid:'c'+rid(), horse: {owned:false,mounted:false}, wv: WorldExpansionSave.revision, tallyportLayout: TallyportPlan.layoutRevision, regionalLayout: TownPosition.revision, cartography: Cartography.create(), prologue:null, interior: null, dungeon: null, dungeons: {}, deathPending: null, seen: {}, gd: -1, gn: 0, bank: { gold: 0, items: [] }, homes: [], runes: 0, tabs: {}, tw: {}, vault: {}, letter: 0, ilvaRevision: 1, ilvaWork: {}, archive: 0, cache: {}, campT: 0, meat: 0, met: {}, pk: { n: 0, net: 0 }, food: {}, er: { a: {}, d: {}, n: 0 }, poi: {}, fishd: {}, fishlog: {}, cs: {}, known: {}, name: '', tut: 0, pages: {}, techniques:{v:1,legacyMigrated:true,learned:{},equipped:[null,null,null,null],dojo:{},supply:'bandage'}, scr: {}, jr: {}, hints: 1, page: null, gold: 30, path: null, look: null, hp: 50, sk: {}, wsk: null, been: { 1: 1 }, skills: {}, done: {}, seen: {}, boss: {}, rum: {}, inv: [], eq: {}, codex: {}, mats: {}, tonics: 1, bandages: 4, streak: 0, best: 0, stats: { q: 0, ok: 0, kills: 0, steals: 0, dungeons: 0, falls: 0 }, region: 1, pos: null, intro: 0, mv: 0, talked: 0, rival: {}, dpity: {}, rounds: null, stall: null, won: 0, rev: 0, at: 0 });
   // rare dyes: found, never bought. Iridescent ones shift colour as you move; glowing ones give off light.
   const SPECIAL = [{ id: 'iri', h: 76, n: 'Iridescent', base: '#d8d4f0', k: 'iri' }, { id: 'pearl', h: 0, n: 'Pearl shimmer', base: '#f2eef8', k: 'iri', soft: 1 }, { id: 'ember', h: 190, n: 'Ember glow', base: '#c8501e', k: 'glow', c: '#ff7a2a' }, { id: 'frost', h: 0, n: 'Frost glow', base: '#5aa8d8', k: 'glow', c: '#8fe0ff' },
     { id: 'witch', h: 275, n: 'Witchlight', base: '#3e9a4a', k: 'glow', c: '#7dff8a' }, { id: 'void', h: 65, n: 'Voidblack', base: '#221a2c', k: 'glow', c: '#a070ff' }, { id: 'gold', h: 220, n: 'Cloth of gold', base: '#e0b84a' }];
@@ -80,7 +80,7 @@
     delete character.dyeU;
   }
 
-  const migrate = o => { if (!o || ![5,6,7,8,9].includes(o.v)) return fresh(); const f = fresh(), s = Object.assign(f, o, {v:8}); if(typeof s.uid!=='string'||!s.uid)s.uid='c'+rid();if(s.app&&typeof s.app==='object'&&!Array.isArray(s.app))s.app.build=CharacterProfiles.normalize(s.app.build);equipmentTree(s);ReidLessons.migrateRod(s);migrateDyes(s);s.horse=Mounts.normalize(s.horse);if(s.dungeon||s.interior||s.prologue&&s.prologue.phase!=='done')s.horse=Mounts.dismount(s.horse);s.prologue=Prologue.normalize(s.prologue); if (!o.cartography) delete s.cartography; if (!o.seen && o.tut >= 3) s.seen = { fight: 1, fprompt: 1, bag: 1, hero: 1, map: 1, ledger: 1, shop: 1 }; if (!o.g && o.tut >= 3) s.g = 'done'; if (s.casino) { s.gold += s.casino.stack || 0; s.casino = null; } s.stats = Object.assign(fresh().stats, s.stats || {}); if(!o.techniques)delete s.techniques;Techniques.normalize(s);return Progression.normalize(IlvaStory.normalize(s,o)); };
+  const migrate = o => { if (!o || ![5,6,7,8,9].includes(o.v)) return fresh(); const f = fresh(), s = Object.assign(f, o, {v:8, carryVersion:o.carryVersion}); if(typeof s.uid!=='string'||!s.uid)s.uid='c'+rid();if(s.app&&typeof s.app==='object'&&!Array.isArray(s.app))s.app.build=CharacterProfiles.normalize(s.app.build);equipmentTree(s);ReidLessons.migrateRod(s);migrateDyes(s);s.horse=Mounts.normalize(s.horse);if(s.dungeon||s.interior||s.prologue&&s.prologue.phase!=='done')s.horse=Mounts.dismount(s.horse);s.prologue=Prologue.normalize(s.prologue); if (!o.cartography) delete s.cartography; if (!o.seen && o.tut >= 3) s.seen = { fight: 1, fprompt: 1, bag: 1, hero: 1, map: 1, ledger: 1, shop: 1 }; if (!o.g && o.tut >= 3) s.g = 'done'; if (s.casino) { s.gold += s.casino.stack || 0; s.casino = null; } s.stats = Object.assign(fresh().stats, s.stats || {}); if(!o.techniques)delete s.techniques;Techniques.normalize(s);return Progression.normalize(IlvaStory.normalize(s,o)); };
 
   /* ---------- saving: this device first, then the player's Claude account when available ---------- */
   const Cloud = { ref: null, state: 'device', busy: false, dirty: false, timer: 0 };
@@ -198,8 +198,8 @@
         return actor;
       });
     }
-    S = linkS(Progression.normalize(A.cur >= 0 && A.slots[A.cur] ? migrate(A.slots[A.cur]) : fresh())); ProfessionInventory.normalize(S,A.world); ReidLessons.captureHistoricPier(S); clampEquipment(S);if(S.progression?.era===1)Progression.normalize(S);if(S.farmGoods)S.farmGoods=Farm.stack(S.farmGoods); Sneaking.reveal(CONCEAL); if(S.deathPending){S.region=S.deathPending.r;S.pos=S.deathPending.at;S.dungeon=null;S.interior=null;S.hp=maxHp();S.deathPending=null;} if (!(S.hp > 0)) S.hp = maxHp(); if(sceneUp){guidePresentation=null;Scene.guideOff();} }
-  function syncA() { if(S?.professionInventory)ProfessionInventory.reconcile({actor:S,worldId:A.world}); const draft=boatActive()&&S.prologue.phase==='name'&&$('#boat-name');if(draft&&Prologue.cleanName(draft.value))S.name=Prologue.cleanName(draft.value); if(sceneUp && sceneOwner===S && boatActive() && Scene.inShip())S.prologue=Prologue.moved(S.prologue,Scene.pos()); clearTimeout(interiorSaveTimer);interiorSaveTimer=0; if(sceneUp && sceneOwner === S){S.interior=Scene.venueState();const landing=Scene.venueGround();if(landing)S.pos=landing;} if(sceneUp&&sceneOwner===S&&!Scene.inCave()&&!Scene.inDungeon()&&!Scene.inInterior()&&!Scene.inShip())S.pos=Scene.pos(); CMap.snapshot(); if (A && A.cur >= 0 && S && S.path) A.slots[A.cur] = slotOut(S); if(A)for(const w of A.worlds)for(const s of w.slots)if(s){if(w.learning)s.learningSnapshot=Learning.normalize(w.learning);if(s.openLocks)s.openLocks=Object.fromEntries(Object.entries(s.openLocks).filter(([,v])=>v===dayKey()));DungeonProgress.compact(s,now());if(s.cartography)s.cartography=Cartography.normalize(s.cartography);s.interior=Interiors.normalizeProgress(s.interior);} }
+    S = linkS(Progression.normalize(A.cur >= 0 && A.slots[A.cur] ? migrate(A.slots[A.cur]) : fresh())); ProfessionInventory.normalize(S,A.world); CarryLoad.migrate(S); loadStats=groundCache=null; ReidLessons.captureHistoricPier(S); clampEquipment(S);if(S.progression?.era===1)Progression.normalize(S);if(S.farmGoods)S.farmGoods=Farm.stack(S.farmGoods); Sneaking.reveal(CONCEAL); if(S.deathPending){S.region=S.deathPending.r;S.pos=S.deathPending.at;S.dungeon=null;S.interior=null;S.hp=maxHp();S.deathPending=null;} if (!(S.hp > 0)) S.hp = maxHp(); if(sceneUp){guidePresentation=null;Scene.guideOff();} }
+  function syncA() { loadStats=groundCache=null; if(S?.carryStore)CarryLoad.prune(S,Date.now()); if(S?.professionInventory)ProfessionInventory.reconcile({actor:S,worldId:A.world}); const draft=boatActive()&&S.prologue.phase==='name'&&$('#boat-name');if(draft&&Prologue.cleanName(draft.value))S.name=Prologue.cleanName(draft.value); if(sceneUp && sceneOwner===S && boatActive() && Scene.inShip())S.prologue=Prologue.moved(S.prologue,Scene.pos()); clearTimeout(interiorSaveTimer);interiorSaveTimer=0; if(sceneUp && sceneOwner === S){S.interior=Scene.venueState();const landing=Scene.venueGround();if(landing)S.pos=landing;} if(sceneUp&&sceneOwner===S&&!Scene.inCave()&&!Scene.inDungeon()&&!Scene.inInterior()&&!Scene.inShip())S.pos=Scene.pos(); CMap.snapshot(); if (A && A.cur >= 0 && S && S.path) A.slots[A.cur] = slotOut(S); if(A)for(const w of A.worlds)for(const s of w.slots)if(s){if(w.learning)s.learningSnapshot=Learning.normalize(w.learning);if(s.openLocks)s.openLocks=Object.fromEntries(Object.entries(s.openLocks).filter(([,v])=>v===dayKey()));DungeonProgress.compact(s,now());if(s.cartography)s.cartography=Cartography.normalize(s.cartography);s.interior=Interiors.normalizeProgress(s.interior);} }
   const calendarEventSource = [SeasonalSurface.events, (world, from, to) => {
     if (to <= from) return [];
     const released = Scene.releasedIce(A.cur,S) || world.iceReservations?.some(({slot, cast}) =>
@@ -1039,14 +1039,13 @@
 
   function dojoAdvancementFacts(region, section) {
     if (!S || !A || staleDevice() || Scene.inHall() !== region || here() !== region) return null;
-    const full = S.inv.length >= 60;
     const row = (kind,tier,label,skill='',group='Tomes and scrolls') => {
       const item = AdvancementRewards.item(kind,{id:'preview',tier,skill,skillName:skill?rpgName(skill):undefined});
       const price = AdvancementRewards.price(kind,tier);
       const comparison = kind === 'mastery' ? 'Current cap ' + skCap(skill) + ' · Scroll cap ' + (100 + 5 * tier) : '';
       return { label, group, note:[price + ' gold', weightLabel(gearMassRef(item), 1, true), comparison].filter(Boolean).join(' · '),
         action:{ id:'dojo.buyAdvancement', target:[kind,tier,skill].join(':'), revision:price,
-          reason:full?'Your bag is full.':S.gold<price?'You need '+price+' gold.':undefined } };
+          reason:S.gold<price?'You need '+price+' gold.':undefined } };
     };
     const pending = (S.pendingAdvanceItems || []).filter(entry => entry.region === region);
     const level = progressionView();
@@ -1066,7 +1065,7 @@
           action:{id:'dojo.claimAdvancement',target:'settle-combat-advancement'}
         }]:[]),
         ...pending.map(({ item }) => ({ label:item.name, group:'Ready to claim', note:weightLabel(gearMassRef(item),1,true),
-          action:{ id:'dojo.claimAdvancement', target:item.id, reason:full?'Your bag is full.':undefined } })),
+          action:{ id:'dojo.claimAdvancement', target:item.id, reason:undefined } })),
         row('retrain',1,'Retraining Scroll'),
         row('combined',1,'Combined Skill-Cap Tome'),
         ...[1,2,3,4].map(tier => row('level',tier,'Level-Cap Tome · '+(50+5*tier)))
@@ -1079,7 +1078,6 @@
     if (!safeDevelopment() || Scene.inHall() !== region) return false;
     if (id==='settle-combat-advancement') return settleCombatAdvancement();
     if (id.startsWith('earned-cap:')) return readEarnedCap(id);
-    if (S.inv.length >= 60) return false;
     return farmCommit(() => {
       const items = S.pendingAdvanceItems || [];
       const index = items.findIndex(entry => entry.region === region && entry.item.id === id);
@@ -1126,7 +1124,7 @@
     const transaction = result.transaction;
     if (transaction) {
       const spend = transaction.goldDebit || 0;
-      if (spend > S.gold || (transaction.addItem && S.inv.length>=60)) return toast('Check your purse and bag.');
+      if (spend > S.gold) return toast('Check your purse and bag.');
       if (op.item && op.type!=='purchase' && transaction.removeItem && !itemById(op.item.id)) return toast('That item is no longer in your bag.');
       S.gold -= spend;
       if (op.item && op.type!=='purchase' && transaction.removeItem) S.inv=S.inv.filter(it=>it.id!==op.item.id);
@@ -1245,12 +1243,6 @@
   function give(it) {
     if (it.unique) { if (S.codex[it.id]) return null; S.codex[it.id] = now(); }
     if (it.was) { delete it.was; S.inv.push(it); return it; }
-    if(S.inv.length>=60&&it.advancement){
-      const awaiting=S.pendingAdvanceItems ||= [];
-      if(!awaiting.some(row=>row.item.id===it.id))awaiting.push({item:it,region:S.region});
-      return {...it,waiting:true};
-    }
-    if (S.inv.length >= 60 && !it.unique) { S.gold += worth(it); return Object.assign({ sold: worth(it) }, it); }
     S.inv.push(it); return it;
   }
   const attackChance=(base,skill)=>{const weapon=itemById(S.eq.weapon);return Math.max(2,Math.min(95,base+(weapon?.w===skill?weapon.stats.precision||0:0)));};
@@ -1427,19 +1419,78 @@
     if(fieldLeaf)L.push({k:'field-page',id:fieldLeaf.code,ic:'scroll',nm:'Sealed field page',rar:'rare'});
     for(const [id,n] of Object.entries(o.farm||{}))if(n>0&&Farm.good(id))L.push({k:'farm',id,n,ic:'herbs',nm:farmScreen.name(id)});
     for (const id in (o.food || {})) L.push({ k: 'food', id, n: o.food[id], ic: FOOD[id][2], nm: FOOD[id][0] }); (o.items || []).forEach(it => L.push({ k: 'item', it, ic: it.ic, nm: it.name, rar: it.rarity })); (o.scrolls || []).forEach(id => { const p = pageById(id); if (p) L.push({ k: 'scroll', id, ic: 'scroll', nm: p.name, rar: p.rare ? 'epic' : 'uncommon' }); }); return L; }
-  function lootWeight(part, compact=false) {
+  function groundPiles(){
+    if(!S?.carryStore?.piles?.length || !sceneUp || sceneOwner!==S)return [];
+    const where=groundLocation();
+    if(!where)return [];
+    const time=Date.now();
+    if(groundCache?.actor===S && groundCache.map===where.map && groundCache.serial===S.carryStore.serial &&
+       time>=groundCache.created && time<groundCache.expires)return groundCache.rows;
+    const rows=CarryLoad.piles(S,where.map,time);
+    let expires=Infinity;
+    for(const pile of rows){
+      pile.owner=S.uid;pile.world=A.world;
+      for(const row of pile.items)expires=Math.min(expires,row.until);
+      pile.icon=carryIcon(pile.items[0]);
+    }
+    groundCache={actor:S,map:where.map,created:time,serial:S.carryStore.serial,expires,rows};
+    return rows;
+  }
+  function groundPile(claim){
+    return groundPiles().find(p=>p.id===claim.ground && p.map===claim.e.map && p.x===claim.e.x && p.y===claim.e.y);
+  }
+  function currentGround(claim){
+    const pile=groundPile(claim);
+    return claim===LB && claim.owner===S && claim.worldId===A.world && !!pile &&
+      !MenuActivityLoot.walkedAway(claim.openedAt,Scene.dungeonFoot()) &&
+      Scene.groundReach(pile) && MenuActivityLoot.liveParts(claim,groundParts(claim));
+  }
+  function groundParts(claim){
+    return (groundPile(claim)?.items || []).map(row=>({
+      k:'ground',entryId:row.id,n:row.count,nm:carryName(row),ic:carryIcon(row),massRef:row.ref,
+      expiry:'Gone in '+Math.max(1,Math.ceil((row.until-Date.now())/60000))+' min'
+    }));
+  }
+  function openGround(pile){
+    const live=groundPiles().find(p=>p.id===pile.id && p.map===pile.map && p.x===pile.x && p.y===pile.y);
+    if(!live||pile.owner!==S.uid||pile.world!==A.world||staleDevice()||F||DU||Q||rankedBout||S.hp<=0)return;
+    pile=live;
+    if(!Scene.groundReach(pile))return toast('Move closer to the dropped items.');
+    const claim={ground:pile.id,e:pile,owner:S,worldId:A.world,openedAt:Scene.dungeonFoot(),nm:'Dropped items'};
+    const parts=groundParts(claim);
+    if(!parts.length)return;
+    const satchel=MenuActivityLoot.satchelFor(pile,parts);
+    LB={...claim,satchel,L:satchel.parts};
+    lootDraw();
+    if(activeSatchel() && sceneUp && !livePaused())Scene.resume();
+  }
+  function takeGround(part,count=part.n){
+    const claim=LB;
+    if(!currentGround(claim))return null;
+    const index=groundPile(claim).items.findIndex(row=>row.id===part.entryId);
+    if(index<0)return null;
+    const saved=farmCommit(()=>CarryLoad.take(S,claim.ground,part.entryId,count,Date.now()));
+    if(saved!==true){
+      claim.notice=typeof saved==='string'?saved:'Could not pick that up. Check the space in your kit.';
+      return null;
+    }
+    if(count===part.n)part.taken=true;
+    else Object.assign(part,groundParts(claim)[index]);
+    return {taken:count};
+  }
+  function lootMassRef(part) {
+    if(part.massRef)return part.massRef;
     const counted = {
       gold:{store:'coinage',key:'gold'}, sigils:{store:'mats',key:'sigil'}, hide:{store:'mats',key:'hide'},
       meat:{store:'meat'}, runes:{store:'runes'}, bless:{store:'blessd'}, gscr:{store:'gscr'},
     };
     const keyed = {mat:'mats', dye:'dyes', 'field-page':'fieldLeaves', farm:'farmGoods', food:'food', scroll:'scr'};
-    const ref = part.k === 'personal' ?
-      (part.ref.store==='catch'?{kind:'catch',item:part.item}:{store:part.ref.store,key:part.ref.id}) :
+    return part.k === 'personal' ?
+      (part.ref.store==='catch'?{kind:'catch',item:part.item}:counted[part.ref.store] ||
+        (part.ref.store==='bandages'||part.ref.store==='tonics'?{store:part.ref.store}:{store:part.ref.store,key:part.ref.id})) :
       part.k === 'item' ? gearMassRef(part.it) :
       part.k === 'pscr' ? {store:'pscr',value:part.x} :
       counted[part.k] || {store:keyed[part.k],key:part.t ?? part.id};
-    const count = part.n ?? 1;
-    return weightLabel(ref,count,compact);
   }
   function activeSatchel(entry = registeredMenus?.current()) {
     return entry?.pageId === 'loot' && !!LB?.satchel && entry.params?.subject === jMenuId(LB) &&
@@ -1452,9 +1503,10 @@
     return activeSatchel(entry) && !!target.closest('#combat-bar,#combat-context,#combat-target,#stage,#combat-result');
   }
   function currentSatchel(claim) {
+    if (claim!==LB || claim.owner!==S || claim.worldId!==A.world) return false;
+    if (claim.ground) return currentGround(claim);
     const e=claim.e;
-    return claim===LB && claim.owner===S && claim.worldId===A.world &&
-      e.kind==='corpse' && !e.empty && e.decay>0 && Scene.ents().includes(e) &&
+    return e.kind==='corpse' && !e.empty && e.decay>0 && Scene.ents().includes(e) &&
       (!e.bodyKey || !!S.surfaceBodies?.[e.bodyKey]) && e.loot===claim.source &&
       (!claim.bodyId || (e.bodyId===claim.bodyId && S.remains?.profession?.id===claim.bodyId && S.remains.until>Date.now())) &&
       !MenuActivityLoot.walkedAway(claim.openedAt,Scene.dungeonFoot());
@@ -1487,31 +1539,31 @@
   function readCorpseLoot(subject) {
     const loot = LB;
     if (!loot || loot.owner !== S || loot.worldId !== A.world || jMenuId(loot) !== subject || staleDevice()) return null;
-    const expired = loot.e.kind !== 'corpse' || !(loot.e.decay > 0);
-    const full = S.inv.length >= 60;
-    const parts = loot.L.map(part => {
-      const item = part.it;
-      const takeReason = expired ? 'This loot has expired.' :
-        full && item ? 'Make room in your bag to take this item.' : undefined;
+    const expired = loot.ground ? !currentGround(loot) : loot.e.kind !== 'corpse' || !(loot.e.decay > 0);
+    const parts = loot.L.map((part,i) => {
+      const takeReason = expired ? 'This loot has expired.' : undefined;
       const gold = (part.k === 'gold' || part.ref?.store === 'gold') && Number.isSafeInteger(part.n) && part.n > 0;
-      return { label: part.nm, icon: gold ? undefined : part.ic, coinAmount: gold ? part.n : undefined,
-        count: part.n, weight: lootWeight(part),
-        detail: item ? [item.rarity,item.slot && bagSlotName(item.slot)].filter(Boolean).join(' · ') : lootWeight(part,true),
+      const ref=lootMassRef(part), qty=i===loot.selected ? loot.quantity : part.n ?? 1;
+      const unit=gold || ref.item?.consignment ? 0 : ItemMass.measureMg(ref);
+      const detail=i!==loot.selected ? undefined : unit==null ? 'Weight unknown' : carryLabel(carried().mg+unit*qty);
+      const label=part.it?[part.nm,part.it.rarity].filter(Boolean).join(' · '):part.nm;
+      return { label, icon: gold ? undefined : part.ic, coinAmount: gold ? part.n : undefined,
+        count:part.n, weight:gold ? undefined : weightLabel(ref,part.n??1), detail, expiry:part.expiry,
         taken: part.taken, takeReason };
     });
-    const revision = JSON.stringify(loot.L.map(part => [jMenuId(part), Boolean(part.taken), part.n]));
+    const revision = JSON.stringify([loot.selected,loot.quantity,loot.L.map(part => [jMenuId(part), Boolean(part.taken), part.n])]);
     return MenuActivityLoot.readLoot({
       contextId: subject, title: loot.nm, revision, parts, expired,
-      satchel:loot.satchel, page:loot.page, selected:loot.selected, notice:loot.notice
+      satchel:loot.satchel, page:loot.page, selected:loot.selected, notice:loot.notice, quantity:loot.quantity
     });
   }
 
-  function takePersonal(part) {
+  function takePersonal(part,count) {
     const claim=LB;
     let result;
     const committed=farmCommit(()=>{
       result=ProfessionInventory.recover(inventoryContext(),
-        {body:S.remains,bodyId:claim.bodyId,entryId:part.entryId});
+        {body:S.remains,bodyId:claim.bodyId,entryId:part.entryId,count});
       if(!result.ok)return false;
       if(!S.remains.profession.entries.length)S.remains=null;
       return true;
@@ -1523,11 +1575,16 @@
     }
     if(result.left) {
       part.n=result.left;
-      claim.notice='Took '+result.taken+' · Make room for the rest.';
+      claim.notice='Took '+result.taken+(result.taken<count?' · Make room for the rest.':' · '+result.left+' left');
     } else part.taken=true;
     return result;
   }
-  function lootTake(i, quiet) { const p = LB && LB.L[i]; if (!p || p.taken || staleDevice()) return null; if(LB.bodyId)return takePersonal(p); const e = LB.e, o = e.loot || {}, one = { mats: {}, items: [], scrolls: [] };
+  function lootTake(i, quiet, qty) {
+    const p = LB && LB.L[i];
+    if (!p || p.taken || staleDevice() || !Number.isSafeInteger(qty) || qty<1 || qty>(p.n??1)) return null;
+    if(LB.ground)return takeGround(p,qty);
+    if(LB.bodyId)return takePersonal(p,qty);
+    const e=LB.e,o=e.loot||{},one={mats:{},items:[],scrolls:[]};
     if(e.kind!=='corpse'||!(e.decay>0)||(e.bodyKey&&!S.surfaceBodies?.[e.bodyKey]))return null;
     if(p.k==='field-page'){
       if(o.fieldPage!==p.id)return null;
@@ -1537,72 +1594,114 @@
         if(!collected)return false;
         delete o.fieldPage;
         return true;
-      })!==true){o.fieldPage=p.id;return null;}
+      })!==true){o.fieldPage=p.id;if(e.bodyKey&&S.surfaceBodies?.[e.bodyKey])S.surfaceBodies[e.bodyKey].loot=o;return null;}
       p.taken=true;
       if(!quiet)toast(collected?'Sealed field page added to your Bag.':'You already have this field page.');
       return {gold:0,items:[],scrolls:[],mats:{},food:{},dyes:{},fieldPage:collected};
     }
     if(p.k==='farm'){
-      const qty=o.farm?.[p.id];
-      if(!qty)return null;
+      const before=o.farm?.[p.id];
+      if(before!==p.n)return null;
       if(farmCommit(()=>{
         const context=inventoryContext();
         const intent={kind:'add',ref:{store:'farmGoods',id:p.id},count:qty};
         const deposited=ProfessionInventory.apply(context,ProfessionInventory.quote(context,intent));
         if(!deposited.ok){if(!quiet)toast('Make room for the seed in your Field Satchel.');return false;}
-        delete o.farm[p.id];
+        if (before===qty) delete o.farm[p.id];
+        else o.farm[p.id]-=qty;
         const id=p.id.slice(5);
         if(p.id.startsWith('seed:')&&Farm.crops[id]?.band>=2)
           fieldObserved({kind:'report',book:'plants',id,source:'seed-carrier'});
         return true;
-      })!==true){o.farm[p.id]=qty;return null;}
-      p.taken=true;if(!quiet)toast(`Took ${qty} ${p.nm}`);
+      })!==true){o.farm[p.id]=before;if(e.bodyKey&&S.surfaceBodies?.[e.bodyKey])S.surfaceBodies[e.bodyKey].loot=o;return null;}
+      if(before===qty)p.taken=true;
+      else p.n-=qty;
+      if(!quiet)toast(`Took ${qty} ${p.nm}`);
       return {gold:0,items:[],scrolls:[],mats:{},food:{},dyes:{}};
     }
-    if(p.k==='item'&&S.inv.length>=60){
-      if(!quiet)toast('Make room in your bag. '+p.it.name+' remains on the body.');
+    let left=0;
+    const after={...o};
+    if(p.n!=null) {
+      const split=MenuActivityLoot.split(p,o,qty,e.mine?1:1+bonus('gold')/100);
+      if(!split)return null;
+      left=split.left;
+      Object.assign(after,split.remaining);
+      Object.assign(one,split.grant);
+    } else {
+      const list={pscr:'pscr',item:'items',scroll:'scrolls'}[p.k];
+      const value=p.x??p.it??p.id;
+      if(!list || !o[list]?.includes(value))return null;
+      one[list]=[value];
+      after[list]=o[list].slice();
+      after[list].splice(o[list].indexOf(value),1);
+    }
+    const previous={...o};
+    let reward,committed;
+    try {
+      committed=farmCommit(()=>{
+        Object.assign(o,after);
+        if(e.bodyKey)S.surfaceBodies[e.bodyKey].loot=o;
+        if(e.adventurer)Adventurers.updateRemains(e.adventurer,o);
+        reward=grant(one);
+        return true;
+      });
+    } finally {
+      if(committed!==true){
+        Object.assign(o,previous);
+        if(e.bodyKey&&S.surfaceBodies?.[e.bodyKey])S.surfaceBodies[e.bodyKey].loot=o;
+        if(e.adventurer)Adventurers.updateRemains(e.adventurer,o);
+      }
+    }
+    if(committed!==true){
+      LB.notice=typeof committed==='string'?committed:'Could not take that item.';
       return null;
     }
-    if (p.k === 'gold') { one.gold = o.gold; one.raw = !!e.mine; o.gold = 0; } else if (p.k === 'mat') { one.mats[p.t] = o.mats[p.t]; o.mats[p.t] = 0; } else if (p.k === 'sigils') { one.sigils = o.sigils; o.sigils = 0; } else if (p.k === 'meat') { one.meat = o.meat; o.meat = 0; } else if (p.k === 'hide') { one.hide = o.hide; o.hide = 0; } else if (p.k === 'runes') { one.runes = o.runes; o.runes = 0; } else if (p.k === 'bless') { one.bless = o.bless; o.bless = 0; } else if (p.k === 'gscr') { one.gscr = o.gscr; o.gscr = 0; } else if (p.k === 'pscr') { one.pscr = [p.x]; o.pscr = o.pscr.filter(x => x !== p.x); }
-    else if (p.k === 'food') { one.food = { [p.id]: o.food[p.id] }; delete o.food[p.id]; } else if (p.k === 'item'&&o.items?.includes(p.it)) { one.items = [p.it]; o.items.splice(o.items.indexOf(p.it),1); } else if (p.k === 'scroll'&&o.scrolls?.includes(p.id)) { one.scrolls = [p.id]; o.scrolls.splice(o.scrolls.indexOf(p.id),1); }
-    if (p.k === 'dye' && o.dyes?.[p.id]) {
-      one.dyes = {[p.id]:o.dyes[p.id]};
-      delete o.dyes[p.id];
-    }
-    if(e.adventurer)Adventurers.updateRemains(e.adventurer,o);
-    p.taken = true; const g = grant(one); if (!quiet) { const bits = bitsOf(g).concat(g.items.map(x => x.name + (x.sold ? ` (bag full: sold for ${x.sold})` : '')), g.scrolls.map(x => 'Scroll: ' + x.name)); toast(bits.join(' · ')); } return g; }
+    if(left)p.n=left;
+    else p.taken=true;
+    return reward;
+  }
   function lootDone() {
     if (!LB) return;
-    if (gid() === 'loot' && !LB.e.mine) setTimeout(() => gDone('loot'), 50);
-    const saved=!!LB.bodyId;
-    if (LB.e.mine && !saved && LB.L.every(p => p.taken)) S.remains = null;
+    if (!LB.ground && gid() === 'loot' && !LB.e.mine) setTimeout(() => gDone('loot'), 50);
+    const saved=!!LB.bodyId || !!LB.ground;
+    if (!saved && LB.e.mine && LB.L.every(p => p.taken)) S.remains = null;
     if (LB.L.every(p => p.taken)) {
-      Scene.FX.treasure(LB.e.x, LB.e.y, {silent: !!LB.satchel});
-      Scene.emptied(LB.e);
+      if(!LB.ground) {
+        Scene.FX.treasure(LB.e.x, LB.e.y, {silent: !!LB.satchel});
+        Scene.emptied(LB.e);
+      }
       LB = null;
       closeSheet();
     } else {
       LB.page=MenuActivityLoot.livePage(LB.L,LB.page);
       lootDraw();
     }
-    if(!saved)save();
+    if(!saved && !LB)save();
     renderHud();
   }
-  function tapSatchel(index) {
+  function tapSatchel(index,step=0) {
     const entry=registeredMenus.current(), claim=LB, part=claim?.L[index];
     if (!activeSatchel(entry) || !part || part.taken || S.hp<=0 || choosingBoost || staleDevice() || !currentSatchel(claim) ||
-        !MenuActivityLoot.liveParts(claim,claim.bodyId ? personalLoot(S.remains) : lootParts(claim.e.loot))) return false;
+        !MenuActivityLoot.liveParts(claim,claim.ground ? groundParts(claim) : claim.bodyId ? personalLoot(S.remains) : lootParts(claim.e.loot))) return false;
     claim.notice='';
-    if (claim.selected!==index) {
-      claim.selected=index;
+    if (step) {
+      const value=MenuActivityLoot.changeCount(claim.quantity,part.n,step);
+      if(claim.selected!==index || value===null)return false;
+      claim.quantity=value;
       return true;
     }
-    const received=lootTake(index,true);
+    if (claim.selected!==index) {
+      claim.selected=index;
+      claim.quantity=part.n??1;
+      return true;
+    }
+    const received=lootTake(index,true,claim.quantity);
     if (!received) {
       claim.notice ||= part.k==='farm' ? 'Make room in your Field Satchel.' : 'Make room in your Bag.';
       return true;
     }
     claim.selected=undefined;
+    claim.quantity=undefined;
     lootDone();
     if (!LB && claim.L.every(p=>p.taken) && currentMenuEntry(entry)) registeredMenus.invalidate('');
     return true;
@@ -2036,6 +2135,7 @@
       const spar = task.sparPreview ? ODX : null;
       const cargo = question?.kind === 'cargo';
       const lesson=slot.closest('.sql-lesson-surface');
+      const activity=lesson?.dataset.sqlActivity;
       const run = document.createElement('button');
       const tables = [...KB.tables];
       const columns = name => task.columns?.[name] ?? task.patterns?.[name]?.cols ?? COLS[name] ?? [];
@@ -2051,12 +2151,13 @@
       const draft = spar ? task.demoDraft : task.sandbox ? con.sql : question?.draft ?? '';
       let selection = { start: draft.length, end: draft.length, reference: 'commands',
         ...(!cargo && !spar ? question?.nativeWorkbenchSelection : undefined) };
+      const helpState=sqlHelp(question,task,live);
       const workbench = MenuSqlWorkbench.create('native:' + jMenuId(task), {
         motionKey: spar || (task.sandbox ? task : question) || task,
         motionLive: live,
         submitControl:lesson ? run : undefined,
         firstCast:question?.kind==='firstpractice'&&question.round===0,
-        dockAssist:!!lesson,help: sqlHelp(question,task,live),
+        dockAssist:!!lesson,help:helpState,
         label: 'SQL workbench', readOnly: Boolean(spar || cargo),
         columns: toColumns(tables), otherTables: toColumns(outside),
         commands: task.sparPreview || cargo ? [['Commands', task.kw ?? ['SELECT', 'FROM']]] : combatReferenceCommands(task),
@@ -2083,9 +2184,9 @@
         },
         applyEdit(editor, value, kind) { if (live()) editCombatQuery(editor, value, kind); },
         highlight: (value, names) => SqlEd.hl(value, names),
-        instructions: () => lesson ? lessonInstructions(question) : '',
-        ability: () => question?.teachingRow ? 'Water · Free practice' :
-          lesson && question.kind==='learning' ? (question.independent?'Independent practice':'Dojo practice')+' · no resources or RPG rewards' : lesson ? [question.practicePage||'Practice',question.kind==='firstpractice'?'Circle 0 · Free':'Free practice'].join(' · ') : KB.run === 'Run' ? '' : KB.run,
+        instructions: () => activity ? task.ask : lesson ? lessonInstructions(question) : '',
+        ability: () => activity || (question?.teachingRow ? 'Water · Free practice' :
+          lesson && question.kind==='learning' ? (question.independent?'Independent practice':'Dojo practice')+' · no resources or RPG rewards' : lesson ? [question.practicePage||'Practice',question.kind==='firstpractice'?'Circle 0 · Free':'Free practice'].join(' · ') : KB.run === 'Run' ? '' : KB.run),
         repair: () => null
       });
       workbench.mount(slot);
@@ -2164,7 +2265,7 @@
       });
       const addons = document.createElement('div');
       addons.className = 'legacy-sql-actions';
-      if (!spar && !cargo && !lesson) {
+      if (!spar && !cargo && (!lesson || activity)) {
         const format = document.createElement('button');
         format.type = 'button';
         format.className = 'combat-query-key';
@@ -2175,7 +2276,7 @@
           input.setSelectionRange(input.value.length, input.value.length);
           input.dispatchEvent(new Event('input', { bubbles: true }));
         });
-        addons.append(format);
+        (activity ? instruction : addons).append(format);
       }
       const recipe=question?.work==='craft' ? SkillCrafting.find(question.options?.recipe) : question?.workQuote && question.recipe;
       if(recipe && !question.reidBench && !question.sponsor) {
@@ -2187,7 +2288,8 @@
         const risk=document.createElement('span');
         risk.className='craft-commitment';
         risk.textContent=MenuProfession.craftTerms(quote,inputs);
-        addons.append(risk);
+        if(activity)instruction.querySelector('.ask').before(risk);
+        else addons.append(risk);
       }
       addons.append(run);
       const practice = slot.querySelector('.practice-sql');
@@ -2210,6 +2312,7 @@
       else if(lesson){
         slot.classList.add('menu-ui-content');
         slot.querySelector('.combat-query-field').append(run);
+        if(activity && !helpState)tools.append(help);
         if(!addons.childElementCount)addons.remove();
       }
       else if (!task.sandbox) tools.append(help);
@@ -2461,7 +2564,7 @@
   function applyNativeQueryPointer(event) {
     const target = event.target;
     const kb = target.closest?.('#kb');
-    if (!kb || kb.closest('.legacy-sql-workbench') || target.closest('.query-reference, .battle-table-browser summary, .battle-table-rows, .battle-query-reference [data-a], .practice-sql')) return;
+    if (!kb || kb.matches('.sql-lesson-surface') || kb.closest('.legacy-sql-workbench') || target.closest('.query-reference, .battle-table-browser summary, .battle-table-rows, .battle-query-reference [data-a], .practice-sql')) return;
     event.preventDefault();
     if (nativeQueryRun(target) || target.closest('#klist')) return;
     const now = performance.now();
@@ -3422,7 +3525,6 @@
       if(!active.sponsor&&row.id==='wards'&&(S.prepared||0)<2)return 'Bring both prepared scrolls.';
       const animal=row.id==='companion'?farmState().stable.animals[deliveries[0]?.payload]:null;
       if(row.id==='companion'&&(!animal||animal.rider||Object.keys(animal.cargo).length))return 'Bring the companion with an empty saddlebag.';
-      if(S.inv.length>=60)return 'Make room for a reward first.';
       const receipt=AdvancementOrders.settle(orderState(),S.uid,farmState().time,active.draw);
       if(!receipt)return 'The next reward window is still closed.';
       for(const [id,count] of Object.entries(goods))Farm.change(S.farmGoods,id,-count);
@@ -3764,7 +3866,21 @@
     const chance=grade=>Q.work==='hide'?Math.round(Sneaking.chance(rv('hiding'),Q.diff,{correct:1,close:.6,wrong:0}[grade],heavyArmor(),bonus('quieting'))):Q.work==='lock'||Q.work==='force'?SkillCrafting.lockChance(rv(Q.csk),Q.diff,{correct:1,close:.6,wrong:0}[grade],Q.work==='lock'):Q.work&&grade==='wrong'?0:odds(rv(Q.csk),Q.diff,grade).p;
     return `<p class="cap2">Your chance of success is ${chance('correct')}% if the query is correct, ${chance('close')}% if it’s close, and ${chance('wrong')}% if it’s wrong.${Q.work==='hide'&&heavyArmor()?' Heavy armor lowers concealment by 20 percentage points.':''}</p>`;
   }
-  const queryInstructions = content => '<details class="query-instructions" open><summary>Query instructions</summary><div class="query-instructions-content">'+content+'</div></details>';
+  // Editable action turns share the combat writer, including its instruction
+  // scroll area, inline Run and touch keyboard. The calling activity keeps
+  // its own costs, grading, interruption and exit rules.
+  function mountActionTurn(el,head,editor,caption,terms,before=''){
+    const bar=head('Your turn').replace('class="q-head"','class="menu-ui-header"');
+    el.innerHTML='<section class="menu-ui-surface-workbench sql-lesson-surface" data-sql-activity="'+
+      esc(caption||'SQL')+'">'+bar+editor+'</section>';
+    kbDraw();
+    const instructions=el.querySelector('.combat-query-instructions');
+    const ask=instructions.querySelector('.ask');
+    if(before)ask.insertAdjacentHTML('beforebegin',before);
+    if(terms)ask.insertAdjacentHTML('afterend','<div class="sql-action-terms">'+terms+'</div>');
+    kbFocus();
+    return instructions;
+  }
   function lessonInstructions(q) {
     const task=q.task;
     if(q.teachingRow)return task.ask;
@@ -3816,23 +3932,29 @@
         const workEffect=taming?'trust':Q.req?.op==='harvest'?'samples':workDecision?.component;
         const workNotice=workDecision?.prompt?`<p class="cap2">Circle ${masteryNumerals[workDecision.circle]} · ${workHint}${!learningTurn&&workDecision.bonusPercent?' · +'+workDecision.bonusPercent+'% to '+workEffect:''}</p>`:'';
         const patternHTML=Q.reidBench?`<p class="workshop-pattern"><b>${esc(Q.recipe.name)}</b> · ${Q.recipe.mats} × ${esc(MATS[Q.r])} supplied</p>`:'';
-        el.innerHTML = `<div class="battle-question">${head('Your turn')}<div class="q-body" id="q-body">${queryInstructions(`${patternHTML}${workNotice}${Q.station?'<p>'+esc(Q.station.visible)+'</p>':''}${Q.kind==='town-quest'?townOddsHTML():''}${Q.req?.risk?`<p class="farm-risk">${esc(Q.req.risk)}</p>`:''}<p class="ask">${esc(t.ask)}</p>${needsHTML(t)}<p class="eyebrow">${Q.tasks ? `${Q.i + 1} of ${Q.tasks.length}` : esc(Q.title || '')}</p>${Q.kind==='learning'?'<p class="practice-safety">'+(Q.independent?'Independent practice':'Dojo practice')+' · no resources or RPG rewards</p>':''}${t.teaching||''}${t.tip ? `<p class="tip">${esc(t.tip)}</p>` : ''}${Q.kind === 'intro' ? introTaskLesson() : ''}${queryOddsHTML()}`)}<div id="q-out"></div></div></div>
-          ${editor}`;
+        const title=Q.tasks ? (Q.i+1)+' of '+Q.tasks.length : Q.title || KB.run;
+        const terms=needsHTML(t)+(t.teaching||'')+(t.tip?'<p class="tip">'+esc(t.tip)+'</p>':'')+
+          (Q.kind==='intro'?introTaskLesson():'')+queryOddsHTML()+
+          (Q.kind==='town-quest'?townOddsHTML():'')+(Q.kind==='learning'?
+            '<p class="practice-safety">'+(Q.independent?'Independent practice':'Dojo practice')+' · no resources or RPG rewards</p>':'');
+        const before=patternHTML+workNotice+(Q.station?'<p>'+esc(Q.station.visible)+'</p>':'')+
+          (Q.req?.risk?'<p class="farm-risk">'+esc(Q.req.risk)+'</p>':'');
+        if(taming)KB.run='Tame';
+        const instructions=mountActionTurn(el,head,editor,title,terms,before);
         if(taming){
           const state=FarmField.tameState(farmState(),S,Q.req.page);
           if(state){
-            const cost=state.attempt?'':`<p class="farm-risk">First submission spends 1 ${esc(Farm.foodInfo(Q.req.key).name.toLowerCase())} and reserves a stall.</p>`;
-            const lead=document.createElement('div'), instructions=document.createElement('div'), ask=$('#q-body .ask');
-            lead.className='taming-query-lead';
-            ask.before(lead);
-            if(cost)instructions.insertAdjacentHTML('afterbegin',cost);
-            instructions.append(ask);
-            lead.append(instructions);
-            lead.insertAdjacentHTML('beforeend',`<section class="taming-query-preview"><h2>${esc(state.animal.name)}</h2>${TamingView.art(state.animal,state.plate,farmAnimalPortrait,'idle')}</section>`);
+            instructions.classList.add('taming-query-lead');
+            const cost=state.attempt?'':'<p class="farm-risk">First submission spends 1 '+
+              esc(Farm.foodInfo(Q.req.key).name.toLowerCase())+' and reserves a stall.</p>';
+            instructions.querySelector('.ask').insertAdjacentHTML('beforebegin',
+              '<section class="taming-query-preview"><h2>'+esc(state.animal.name)+'</h2>'+
+              TamingView.art(state.animal,state.plate,farmAnimalPortrait,'idle')+'</section>'+cost);
+            instructions.querySelector('.ask').after(el.querySelector('.q-steps'));
             TamingView.fitGround(el);
           }
-          KB.run='Tame';
         }
+        return;
       }
       kbDraw(); kbFocus(); return;
     }
@@ -4023,12 +4145,8 @@
       return;
     }
     const example = task.model ? '<p class="guided-dojo-example" data-lesson-example><b>Example</b> <code>' + esc(task.model) + '</code></p>' : '';
-    el.innerHTML = '<div class="battle-question">' + head('Your turn') +
-      '<div class="guided-dojo-prompt"><p class="ask">' + esc(task.ask) + '</p>' +
-      '<p class="guided-dojo-score">You ' + wins + ' · Odalys ' + losses + ' · First to 3</p>' + example +
-      '<div id="q-out"></div></div></div>' + kbHTML(task,Q.r,'Run');
-    kbDraw();
-    kbFocus();
+    mountActionTurn(el,head,kbHTML(task,Q.r,'Run'),'Training',
+      '<p class="guided-dojo-score">You '+wins+' · Odalys '+losses+' · First to 3</p>'+example);
   }
 
   const deckLines = {
@@ -4294,7 +4412,7 @@
     return ProfessionWork.quote({skill:rv(recipe.gear?'smith':'alchemy'),
       minimum:sharedForgeRecipe(recipe,tier)?ProfessionWork.standardForgeMinimum:0,
       difficulty:craftDifficulty(recipe,tier),commitment:'graded',
-      requirements:{pattern:!!page&&page.c>=tier,space:!recipe.gear||S.inv.length<60,
+      requirements:{pattern:!!page&&page.c>=tier,space:true,
         draughtRoom:PracticeBoot.active||recipe.id!=='tonic'||ProfessionInventory.quote(context,{kind:'add',ref:workshopTonicRef,count:2}).ok,
         tool:!kit||!!WorkshopKits.benchTool(context,kit)},
       available:stock,successCosts:costs.success,failureCosts:costs.failure});
@@ -6993,6 +7111,7 @@
     }
     renderTrackedHud();
     hud.querySelector('.hud-id b').textContent=S.name||'Brasswake';
+    showLoadBadge();
     hud.querySelector('.hud-resources').innerHTML=meter('hp','HP',S.hp,maxHp())+
       meter('mana','Mana',S.mana,Progression.maxMana(S))+meter('stamina','Stamina',S.stamina,maxStamina())+
       (sceneUp && Scene.isSwimming() && S.stamina<=maxStamina()*.25 ?
@@ -7272,6 +7391,14 @@
 
   const NAV = [['world', 'Adventure'], ['map', 'Map'], ['settings', 'Settings'], ['bag', 'Bag', 'bag', '◈'], ['hero', 'Character', 'sword', '⚔'], ['ledger', 'Ledger', 'tome', '❖']];
   const hudSwitchDestinations = new WeakMap();
+  function showLoadBadge(){
+    const button=$('#nav [data-t="bag"]');
+    if(!button||!S?.path)return;
+    const {mg,factor}=carried();
+    if(factor===1)delete button.dataset.carry;
+    else button.dataset.carry=factor?'−'+Math.max(1,Math.round(100*(1-factor)))+'%':'STOP';
+    button.title=factor===1?'Bag':'Bag · '+carryLabel(mg);
+  }
   function renderNav() {
     const aboard=boatActive(), rescue=aboard&&!Prologue.toolsAvailable(S.prologue), n=$('#nav');
     const target=trackedTasks().selected?.target;
@@ -7288,6 +7415,7 @@
       return `<button ${action} aria-label="${name}" title="${name}" class="${S.gn===id?'pulse':''} ${trackedTab===id?'tracked-item':''}"><span class="slot${journal?' journal-icon':''}" aria-hidden="true">${art}</span><span class="nav-name">${name}</span></button>`;
     });
     n.innerHTML = gear + '<div class="nav-destinations">' + buttons.join('') + '</div>';
+    showLoadBadge();
     if (rescue) return;
     const buttonsByDestination = Array.from(n.querySelectorAll('button'));
     for (const destination of ['settings', ...destinations.map(([id]) => id)]) {
@@ -11146,7 +11274,7 @@
       oversized ? 'This item is too large for the hold.' :
       boatId && (!hold || hold.freeMg == null) ? 'The original hold is unavailable.' :
       needed > room ? 'Choose held fish to release and make room.' : full ? 'Your Tackle Box is full.' :
-      !boatId && item?.ref.store === 'inv' && S.inv.length >= 60 ? 'Make room in your Bag.' : undefined;
+      undefined;
     return { contextId, title: label, details: [weight, full ? 'Your Tackle Box is full. Choose a fish to release and replace.' : '',
       needed ? formatWeight(needed) + ' more space needed.' : ''].filter(Boolean).join('\n'),
       revision: JSON.stringify([holdRevision, pending.stage, selected]), stage: pending.stage, holdRevision,
@@ -11743,7 +11871,7 @@
     const ref=found?.ref, count=found?.count;
     if(PersonalBoats.active(S,A.world) || !Number.isSafeInteger(count) || ItemMass.measureMg(ref,count)===null)return false;
     if(ref.store==='inv'){
-      if(S.inv.length>=60 || S.inv.some(item=>item.id===ref.value.id))return false;
+      if(S.inv.some(item=>item.id===ref.value.id))return false;
       return !!give(ref.value);
     }
     if(ref.store==='coinage' && ref.key==='gold' && Number.isSafeInteger(S.gold+count))S.gold+=count;
@@ -12735,6 +12863,10 @@
       if(!current())return;
       const {a,fn}=button.dataset;
       if(a==='run'||fn==='run'&&event.detail===0)return runQ();
+      if((a==='qleave'||a==='farmleave')&&Q?.step==='turn'){
+        // The editor owns the visible exit, the host owns cancellation and its guard.
+        return registeredMenus.current()?.callerInstanceId ? registeredMenus.back() : registeredMenus.close();
+      }
       if(a==='qleave'){
         closeQ();
         if(record.pageId==='field.harvest')done();
@@ -13103,7 +13235,10 @@
     if (lesson) {
       studyActions(lesson,body,add,submit);
     } else if (beat.reading) {
-      add('Next passage',()=>advance({response:beat.reading.id}),{reading:true});
+      // This optional reference can be much longer than the screen. A
+      // deliberate button stays available even halfway through the query.
+      const waking=beat.sceneId==='M-06'&&beat.cursor==='line:184';
+      add(waking?'Continue conversation':'Next passage',()=>advance({response:beat.reading.id}),{reading:!waking});
     } else if (beat.responses) {
       for (const option of beat.responses) {
         add(option.label,()=>advance({response:option.id}),{spoken:true,context:option.context});
@@ -14610,10 +14745,14 @@
         'loot.take'(_subject, _revision, index) {
           return commandOutcome(tapSatchel(index));
         },
+        'loot.less': (_,revision,index)=>commandOutcome(tapSatchel(index,-1)),
+        'loot.amount': (_,revision,index)=>commandOutcome(tapSatchel(index)),
+        'loot.extra': (_,revision,index)=>commandOutcome(tapSatchel(index,1)),
         'loot.more'() {
           if(!activeSatchel() || !currentSatchel(LB))return commandOutcome(false);
           LB.page=MenuActivityLoot.livePage(LB.L,LB.page,true);
           LB.selected=undefined;
+          LB.quantity=undefined;
           LB.notice='';
           return menuOk();
         },
@@ -15308,9 +15447,11 @@
       }
       return false;
     },
+    groundPiles, openGround, carryScale:()=>rankedBout?1:carried().factor,
     mountSafety:()=>{if(S.horse?.mounted&&!Mounts.canRide(mountContext())){S.horse=Mounts.dismount(S.horse);save();}},mounted, mountedBreed:()=>{const animal=Farm.animals[farmRider()?.species];return animal?Mounts.regionalBreed(animal.region):S.horse?.breed;}, travelSpeed:(running,ordinary)=>{
       const a=farmRider(), speed=ActorRig.speed(true)*(gift('run')?1.15:1), pace=running?1:.58;
-      return a&&Mounts.canRide(mountContext())?ordinary*(1-pace)+speed*Farm.animals[a.species].speed*pace:Mounts.speed(S.horse,ordinary,speed,running?1:0,mountContext());
+      const scale=rankedBout?1:carried().factor;
+      return scale*(a&&Mounts.canRide(mountContext())?ordinary*(1-pace)+speed*Farm.animals[a.species].speed*pace:Mounts.speed(S.horse,ordinary,speed,running?1:0,mountContext()));
     }, inspectService: inspectServiceLocation, ghostMoved: updateEstateGroundPreview, runMul: () => (gift('run') ? 1.15 : 1)*(mounted()?1:ActorRig.armorRunScale(CharacterIdentity.item(itemById(S.eq?.armor)))), keeperName: r => LAIRMON['k' + r], haveTable: r => haveT(r),
     app: () => ART && ArtData.body ? app() : null, role: () => S.path, look: () => S.look != null ? S.look : (LOOK0[S.path] || 0), thief: () => !!bestPage('shadow'), hue: r => HUES[r], folk: r => FOLK[r - 1], tavern: r => TAVERNS[r - 1], rivalName: r => RIVALS[r - 1].name, bossName: r => BOSSES[r - 1].name, dungeonName: r => Dungeons.get(r)?.name, matName: r => MATS[r], regionName: r => region(r).name, regionSub: r => region(r).sub,
     landmarkSurvey: r => Content.landmarkSurveys[A.landmarkSurvey-1][r-1],
@@ -16289,6 +16430,7 @@
         actor.sqlWork.circles[pendingCircle]=Object.assign(pendingWork,snapshot);
       }
       Object.assign(S,actor);
+      loadStats=groundCache=null;
     }
     const dungeon=DG;
     let result;
@@ -17597,7 +17739,7 @@
     ctrade: () => CE && countryStock(CE), buyfood: d => { const c = +d.c; if (S.gold < c) return; S.gold -= c; addFood(d.k, 1); save(); renderHud(); toast('Bought ' + FOOD[d.k][0]); if (CE) countryStock(CE); },
     buymat: d => { const c = +d.c, e = CE; if (!e || S.gold < c) return; S.gold -= c; S.mats[e.r] = have(e.r) + 1; save(); renderHud(); toast('Bought ' + MATS[e.r]); countryStock(e); },
     buykey: d => { const c = +d.c, e = CE; if (!e || S.gold < c || !S.cs[e.hid] || !S.cs[e.hid].key) return; S.gold -= c; S.hints++; S.cs[e.hid].key = 0; save(); renderHud(); toast('Bought a Hint Key'); countryStock(e); },
-    buygear: d => { const e = CE, st = e && S.cs[stockId(e)], it = st && st.items[+d.i]; if (!it || (d.stock && it.id !== d.stock) || S.gold < price(it)) return; if (S.inv.length >= 60) return toast('Your bag is full'); S.gold -= price(it); st.items.splice(+d.i, 1); give(it); save(); renderHud(); toast('Bought ' + it.name); countryStock(e); },
+    buygear: d => { const e = CE, st = e && S.cs[stockId(e)], it = st && st.items[+d.i]; if (!it || (d.stock && it.id !== d.stock) || S.gold < price(it)) return; S.gold -= price(it); st.items.splice(+d.i, 1); give(it); save(); renderHud(); toast('Bought ' + it.name); countryStock(e); },
     sellhides: () => { const e = CE, n = have('hide'); if (!e || !n) return; const g = n * SETTLE[e.role].hides * e.r; S.mats.hide = 0; S.gold += g; save(); renderHud(); toast(`Sold ${n} hide${n === 1 ? '' : 's'} for ${g} gold`); countryStock(e); },
     casinoexercise: openCasinoExercise,
     exammenu:d=>{
@@ -17621,7 +17763,7 @@
     hpick: harvestEstateGarden,
     hpad: installEstatePad,
     hput: d => { const h = homeById(d.h); if (!h || h.chest.length >= hCap(h)) return toast('The chest is full'); const i = S.inv.findIndex(it => it.id === d.id); if (i < 0) return; h.chest.push(S.inv.splice(i, 1)[0]); save(); homeSheet(h); },
-    htake: d => { const h = homeById(d.h); if (!h) return; if (S.inv.length >= 60) return toast('Your bag is full'); const i = h.chest.findIndex(it => it.id === d.id); if (i < 0) return; S.inv.push(h.chest.splice(i, 1)[0]); save(); homeSheet(h); },
+    htake: d => { const h = homeById(d.h); if (!h) return; const i = h.chest.findIndex(it => it.id === d.id); if (i < 0) return; S.inv.push(h.chest.splice(i, 1)[0]); save(); homeSheet(h); },
     help: () => helpSheet(),
     hint: takeHint,
     ftables: tablesSheet,
@@ -17681,7 +17823,7 @@
     installfurniture: installEstateFitting,
     studyshelf: studyEstateShelf,
     bench: () => openWorkbench(),
-    buy: d => { const st = stall(), it = st.stock[+d.i]; if (!it || (d.stock && it.id !== d.stock) || S.gold < price(it)) return; if (S.inv.length >= 60) return toast('Your bag is full'); S.gold -= price(it); st.stock.splice(+d.i, 1); give(it); save(); renderHud(); if (CE) openEquipmentFeature(CE); toast('Bought ' + it.name); },
+    buy: d => { const st = stall(), it = st.stock[+d.i]; if (!it || (d.stock && it.id !== d.stock) || S.gold < price(it)) return; S.gold -= price(it); st.stock.splice(+d.i, 1); give(it); save(); renderHud(); if (CE) openEquipmentFeature(CE); toast('Bought ' + it.name); },
     progression: () => {
       const result = registeredPlayer.openDevelopment();
       if (result?.status === 'ok' && firstLevelCueOwner === S) {
@@ -17777,7 +17919,10 @@
           const req = currentTame();
           return !!req && button.dataset.stamp === TamingView.stamp(req);
         }
+        if(button.matches('.sql-lesson-surface > .menu-ui-header > .q-x'))return Q.step==='turn';
         const editor = button.closest('.legacy-sql-workbench');
+        const input=MenuSqlWorkbench.touchInput(button.closest('.sql-workbench'));
+        if(input?.replayTouchControl(active,button))return true;
         return surface.contains(editor) && nativeWorkbenchBySlot.get(editor)?.run === button;
       }
     };
@@ -18175,7 +18320,7 @@
     if (!owns) return null;
     if (entry.pageId === 'estate.storage') {
       const state = MenuEstateStorage.storageFacts({ home, bag: S.inv, equipped: S.eq,
-        chestCapacity: hCap(home), bagCapacity: 60,
+        chestCapacity: hCap(home), bagCapacity: Number.MAX_SAFE_INTEGER,
         describe: item => ({ icon: item.ic, note: [item.rarity, item.slot,
           item.w && rpgName(item.w), weightLabel(gearMassRef(item))].filter(Boolean).join(' · ') })
       });
@@ -20432,12 +20577,183 @@
     };
   }
 
+  // Cache the movement multiplier across frames. Every committed inventory change invalidates it.
+  let loadOwner, loadStats, groundCache;
+  function carried() {
+    if (loadOwner!==S || !loadStats) {
+      loadOwner=S;
+      loadStats=CarryLoad.stats(S);
+    }
+    return loadStats;
+  }
+  function carryLabel(mg) {
+    const factor=CarryLoad.factor(mg);
+    const speed=factor===1?'':factor===0?' · Cannot move':' · −'+Math.max(1,Math.round((1-factor)*100))+'% speed';
+    return formatWeight(mg)+' / '+formatWeight(CarryLoad.normalMg)+speed;
+  }
+  function groundLocation() {
+    if (!sceneUp || sceneOwner!==S || !S?.uid || Scene.inShip() || rankedBout) return null;
+    const room=Scene.venueState(), cave=Scene.caveState();
+    const map=DG?'dungeon:'+DG.r+':'+DG.f:cave?'cave:'+cave.id+':'+cave.layout:
+      room?'room:'+room.id+':'+room.f:'surface';
+    const [x,y]=Scene.pos();
+    return {map,x,y};
+  }
+  function carryName(row) {
+    const {ref,store,key}=row;
+    const scalar={tonics:'Healing draught',meat:'Raw meat',hints:'Hint key',runes:'Rune',
+      blessd:'Bless deed',gscr:'Scroll of Study',prepared:'Prepared scroll',fishingRod:'Fishing rod'};
+    return scalar[store] || (store==='food' && FOOD[key]?.[0]) ||
+      (store==='dyes' && spec(key)?.n && spec(key).n+' dye') ||
+      (store==='houseGoods' && HousingFurnishings.catalogItem(key)?.name) ||
+      (store==='farmGoods' && farmScreen.name(key)) || row.item?.name || ref.value?.name ||
+      cargoName(ref) || String(key||store).replaceAll('-',' ');
+  }
+  function carryIcon(row) {
+    return cargoIcon(row.ref) || (row.store==='food' && FOOD[row.key]?.[2]) ||
+      (row.store==='dyes' && 'dye-'+row.key) || ({tonics:'draught',meat:'meat',hints:'hintkey',
+      runes:'sigil',blessd:'scroll',gscr:'scroll',fishingRod:'rod'})[row.store] || row.item?.ic || 'bag';
+  }
+  function bagWeightRow(row, byId) {
+    const id=row.id;
+    const store=({gear:'inv',farm:'farmGoods',dye:'dyes',scroll:'scr',furnishing:'houseGoods',deed:'deeds'})[row.container];
+    if (store) return byId.get(row.container==='scroll'&&id==='study'?'gscr:gscr':store+':'+id);
+    if(row.container!=='supplies')return;
+    return byId.get(({tonic:'tonics:tonics',keys:'hints:hints',hides:'mats:hide',sigils:'mats:sigil'})[id] ||
+      (['meat','bandages'].includes(id)?id+':'+id:FOOD[id]?'food:'+id:'mats:'+id));
+  }
+
+  function carryView(entry) {
+    const owner=S, world=A.world;
+    let root;
+    const bankNear=()=>!!Scene.find(e=>e.kind==='banker'&&farmReach(e));
+    function valid(){
+      return owner===S && world===A.world && currentMenuEntry(entry) && !staleDevice() &&
+        !S.deathPending && !rankedBout && !F && !Q && !DU;
+    }
+    function append(parent,tag,label,style) {
+      const el=document.createElement(tag);
+      el.textContent=label;
+      if(style)el.className=style;
+      parent.append(el);
+      return el;
+    }
+    function button(parent,text,act,style){
+      const el=append(parent,'button',text,style);
+      el.type='button';
+      el.addEventListener('click',()=>{
+        if(valid())act();
+        else toast('Open the Bag again.');
+      });
+      return el;
+    }
+    function show(selected,withdraw=false) {
+      root.replaceChildren();
+      const {mg}=carried();
+      append(root,'strong',carryLabel(mg));
+      const held=CarryLoad.piles(S,'bank',Date.now());
+      const stacks=CarryLoad.entries(S);
+      const found=withdraw?held.flatMap(p=>p.items).find(row=>row.id===selected):stacks.find(row=>row.id===selected);
+      const label=row=>carryName(row)+(row.count>1?' × '+row.count:'');
+      if (!found) {
+        append(root,'p','You slow down above '+formatWeight(CarryLoad.normalMg)+' and stop at '+formatWeight(CarryLoad.stopMg)+'.');
+        if(CarryLoad.relief(S))append(root,'p','Your old pack is heavy. Send items to the bank for free until you can travel at full speed.');
+        if(held.length){
+          append(root,'strong','Set aside at the bank');
+          if(!bankNear())append(root,'p','Stand beside a banker and open this screen to collect your belongings.');
+          else for(const pile of held)for(const row of pile.items)
+            button(root,label(row)+' · '+formatWeight(row.mg),()=>show(row.id,true));
+        }
+        for(const pile of groundPiles().filter(Scene.groundReach)){
+          button(root,'Pick up nearby · '+carryName(pile.items[0]),()=>{
+            registeredMenus.close();
+            openGround(pile);
+          });
+        }
+        append(root,'strong','Heaviest first');
+        for(const row of stacks.sort((a,b)=>b.mg-a.mg)){
+          const can=row.droppable;
+          const el=can?button(root,'',()=>show(row.id),'carry-stack'):append(root,'div','','carry-stack');
+          append(el,'span',label(row)+(row.worn?' · Worn':can?'':' · Kept'));
+          append(el,'span',row.mg==null?'Unknown':formatWeight(row.mg));
+        }
+        return;
+      }
+      const row=found;
+      append(root,'strong',label(row));
+      append(root,'p',formatWeight(row.mg/row.count)+' each · '+formatWeight(row.mg)+' total');
+      if(!withdraw && !row.droppable){append(root,'p','This item cannot be dropped.');return;}
+      const limit=row.count;
+      let count=limit, input;
+      if(limit>1){
+        const line=append(root,'div','','carry-line');
+        button(line,'−',()=>set(count-1));
+        input=append(line,'input','');
+        input.type='number';input.min='1';input.max=String(limit);input.inputMode='numeric';
+        input.setAttribute('aria-label','Quantity');input.value=String(count);
+        input.oninput=()=>{count=input.valueAsNumber;preview();};
+        button(line,'+',()=>set(count+1));
+        button(line,'All',()=>set(limit));
+      }
+      const after=append(root,'p',''), note=append(root,'p','');
+      const where=groundLocation();
+      function set(n){input.value=String(count=Math.min(limit,Math.max(1,n||1)));preview();}
+      function preview(){
+        after.textContent=Number.isSafeInteger(count)&&count>0&&count<=limit?
+          'Afterward · '+carryLabel(Math.round(mg+row.mg/limit*count*(withdraw?1:-1))):'Choose a quantity from 1 to '+limit+'.';
+        note.textContent=''; armed=false;
+      }
+      let armed=false;
+      function transfer(mode){
+        if(!Number.isSafeInteger(count)||count<1||count>limit)return;
+        if(mode==='drop'&&row.confirm&&!armed){
+          armed=true;
+          note.textContent='You could lose this item permanently. Tap Drop again to confirm.';
+          return;
+        }
+        const result=farmCommit(()=>{
+          const time=Date.now();
+          if(mode==='take'){
+            const pile=held.find(p=>p.items.includes(row));
+            return bankNear()&&CarryLoad.take(S,pile.id,row.id,count,time);
+          }
+          const live=CarryLoad.entries(S).find(r=>r.id===row.id);
+          if(!live?.droppable || live.count!==limit || JSON.stringify(row.ref)!==JSON.stringify(live.ref))return false;
+          if(mode==='store')return CarryLoad.store(S,row.id,count);
+          return !!where && JSON.stringify(where)===JSON.stringify(groundLocation()) &&
+            CarryLoad.drop(S,row.id,count,where,time,armed);
+        });
+        loadStats=groundCache=null;
+        if(result!==true){note.textContent=typeof result==='string'?result:'Could not move the item. Check your pack and location.';return;}
+        registeredMenus.close();
+        renderHud();
+        toast((mode==='drop'?'Dropped ':mode==='store'?'Banked ':'Collected ')+carryName(row)+' × '+count+' · '+carryLabel(carried().mg));
+      }
+      if(withdraw)button(root,'Collect from bank',()=>transfer('take'));
+      else {
+        if(CarryLoad.relief(S))button(root,'Send to bank',()=>transfer('store'));
+        if(where){
+          append(root,'p','Disappears after '+row.minutes+' minutes on the ground, even while away.');
+          button(root,'Drop',()=>transfer('drop'),'carry-confirm');
+        }else append(root,'p','Go ashore to drop items.');
+      }
+      preview();
+    }
+    return {title:entry.params?.dropId?'Drop item':'Carried weight',workspace:{
+      id:'carry-'+entry.instanceId,
+      mount(slot){root=append(slot,'section','','carry-panel');show(entry.params?.dropId);},
+      dispose(){root?.remove();}
+    }};
+  }
+
   function registeredBag(entry) {
     const row = (container, id, name, icon, count, operation, ref) => ({
       container, id: String(id), name, icon: inventoryArt(container, id, icon), count,
       inspect: operation ? { id: operation, ref } : undefined
     });
-    const capacity = { used: S.inv.length, max: 60 };
+    const load=CarryLoad.stats(S);
+    const byId=new Map(CarryLoad.entries(S).map(row=>[row.id,row]));
+    const capacity = { used: load.mg, max: CarryLoad.normalMg, label:carryLabel(load.mg) };
     const equippedIds = new Set(Object.values(S.eq));
     const gearOrder = item => -RAR.indexOf(item.rarity) * 100 -
       Object.values(item.stats || {}).reduce((total, stat) => total + stat, 0);
@@ -20501,12 +20817,19 @@
       return worn ?? row('slot',slot,bagSlotName(slot),null,'Empty','bagslot',{k:slot});
     });
     const spareGear = gear.filter(item => !equippedIds.has(item.id));
-    const capacityText = capacity.used + ' of ' + capacity.max + ' slots';
+    const capacityText = capacity.label;
     const atlasHome = CMap.atlasCustody()?.home?.name;
     const target = entry?.pageId === 'bag.items' && sceneUp ? trackedTasks().selected?.target : null;
     const trackedItemId = target?.kind === 'menu' && target.tab === 'bag' ? target.itemId : undefined;
     const review = entry?.pageId === 'bag.item' ? entry.params?.review : null;
-    const project = row => bagReviewRow(row, review);
+    const project = row => {
+      const value=bagReviewRow(row,review);
+      const stack=bagWeightRow(row,byId);
+      if(!stack || review)return value;
+      const weight='Weight '+formatWeight(stack.mg)+(stack.count>1?' total · '+formatWeight(stack.mg/stack.count)+' each':'');
+      return {...value,dropId:stack.droppable?stack.id:undefined,
+        description:[value.description,!value.description?.includes('Weight ')&&weight].filter(Boolean).join('\n')};
+    };
     return { summary: capacityText, capacityText, atlasHome, trackedItemId,
       capacity, spareGear, otherItems: items, items: [...spareGear, ...items].map(project),
       equipment: equipment.map(project) };
@@ -22114,7 +22437,7 @@
       rules: { ProfessionInventory, ProfessionKitView, FieldJournal, SqlMastery, Learning, ProfessionLearning },
       state: () => ({ actor:S, worldId:A?.world, boat:boatActive(), stale:staleDevice(), ranked:rankedBout,
         fighting:F, question:Q, dungeon:DU, ready }),
-      focus: focusRegisteredControl, feedback: toast, bag: registeredBag,
+      focus: focusRegisteredControl, feedback: toast, bag: registeredBag, carryView,
       kitContext: professionContext, kitAdapter: id => professionAdapters.get(id),
       kitIcon: id => ({ fishing:'rod',field:'herbbundle',taming:'hide',crafting:'hammer',alchemy:'draught' })[id],
       learningWorld: activeLearningWorld, masteryAllowed: masteryAvailable, masteryTopics,

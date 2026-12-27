@@ -62,7 +62,7 @@ const HousingFurnishings = (() => {
     if (arrays.includes(store)) {
       if (!value || typeof value !== 'object') return false;
       const list = slot[store] || [];
-      if (store === 'inv' && (list.length >= BAG_LIMIT || list.some(row => row.id === value.id))) return false;
+      if (store === 'inv' && (list.some(row => row.id === value.id))) return false;
       if (store === 'deeds' && list.some(row => row.uid === value.uid)) return false;
       (slot[store] ||= []).push(structuredClone(value));
       return true;
