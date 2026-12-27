@@ -103,12 +103,31 @@ async function soundFixture() {
     decodeAudioData(id,resolve){resolve({id,duration:sound.SAMPLES[id],length:3000,numberOfChannels:1});}
   };
   const fetch=async url=>({ok:true,arrayBuffer:()=>url.split('/').at(-1).slice(0,-4)});
-  const sound=new Function('document','window','localStorage','navigator','fetch','setInterval',read('effect_files')+read('audio')+';return Sound;')(
-    {hidden:false,addEventListener(){}},{AudioContext:function(){return ctx;}},{getItem(){},setItem(){}},{},fetch,()=>1);
+  const sound=new Function('document','window','localStorage','navigator','fetch','setInterval','performance',read('effect_files')+read('audio')+';return Sound;')(
+    {hidden:false,addEventListener(){}},{AudioContext:function(){return ctx;}},{getItem(){},setItem(){}},{},fetch,()=>1,{now:()=>ctx.currentTime*1000});
   sound.init(()=>({entering:true}));
   sound.unlock();
   return {ctx,sound,nodes};
 }
+
+test('SQL controls play one quiet menu click on the effects bus and respect mute',async()=>{
+  const {ctx,sound,nodes}=await soundFixture();
+  const key={closest:selector=>selector==='.sql-workbench'};
+  sound.buttonClick(key);
+  await new Promise(resolve=>setImmediate(resolve));
+  ctx.currentTime+=.1;
+  sound.buttonClick(key);
+  sound.sfx('click','sql');
+  ctx.currentTime+=.1;
+  sound.buttonClick({});
+  assert.deepEqual(nodes.map(n=>n.buffer.id),['s_click','s_click']);
+  assert.equal(nodes[0].out.out,nodes[1].out.out);
+  assert.ok(nodes[0].out.gain.value>0 && nodes[0].out.gain.value<nodes[1].out.gain.value*.25);
+  sound.setFx(false);
+  ctx.currentTime+=.1;
+  sound.sfx('click','sql');
+  assert.equal(nodes.length,2);
+});
 
 test('a passing rider pans through the effects bus without stealing the player contact',async()=>{
   const {ctx,sound,nodes}=await soundFixture();

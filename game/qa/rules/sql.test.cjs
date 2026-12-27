@@ -6,8 +6,43 @@ const World = require('../../src/world');
 const { CONTRACTS, BOSSES, BOUNTIES } = require('../../src/quests');
 const Advanced = require('../../src/advanced_sql');
 const Curriculum = require('../../src/profession_curriculum');
+const Feedback = require('../../src/query_feedback');
 
 before(async () => Engine.init(await require('sql.js/dist/sql-asm.js')(), World));
+
+test('battle repair locates a single error without giving away the answer',()=>{
+  const task = {sql:'SELECT 1'};
+  for (const sql of ['SELECT 1)', 'SELECT 1 FROM', 'SELECT 1))']) {
+    const result = Engine.runRead(sql);
+    assert.ok(result.err);
+    const free = Feedback.prepare(task,sql,result,Engine);
+    assert.equal(free.solution,undefined);
+    assert.equal(free.yours,sql);
+    assert.deepEqual(free.diff.yours, {start:sql==='SELECT 1)'?8:sql.length,end:sql.length});
+    assert.equal(Feedback.prepare(task,sql,result,Engine,true).solution,task.sql);
+  }
+});
+
+test('display formatting keeps the submitted SQL, literals and verified correction intact',()=>{
+  const yours = "select 'A FROM B' from customers limit 3";
+  const task = {sql:yours.replace('3','2')};
+  const result = Engine.grade(task,yours);
+  assert.equal(result.ok,false);
+  const model = Feedback.prepare(task,yours,result,Engine);
+  assert.equal(model.corrected,true);
+  const shown = Feedback.displaySolution(model.solution);
+  assert.equal(shown,"SELECT 'A FROM B'\nFROM customers\nLIMIT 2");
+  assert.ok(Engine.check(task,shown).ok);
+  assert.equal(model.yours,yours);
+  const mark = Feedback.difference(yours,shown).solution;
+  assert.equal(shown.slice(mark.start,mark.end),'2');
+  const comment = 'SELECT 1 -- Keep the following column\n, 2';
+  const shownComment = Feedback.displaySolution(comment);
+  assert.equal(shownComment,'SELECT 1\n-- Keep the following column\n, 2');
+  assert.deepEqual(Engine.runRead(shownComment).rows,[[1,2]]);
+  const exponent = 'SELECT 1e-3 FROM customers';
+  assert.equal(Feedback.displaySolution(exponent),exponent);
+});
 
 test('read tasks isolate writes and the private sandbox can be reset', () => {
   const count = 'SELECT COUNT(*) FROM customers';

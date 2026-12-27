@@ -91,7 +91,7 @@ async function harvest(ctx) {
 
 async function battle(ctx) {
   const {page} = ctx;
-  const {use, see} = controls(ctx);
+  const {button, use, see} = controls(ctx);
   await open(ctx,'combat');
   await scene(page);
   await see('#combat-target',/Wharf Rat/);
@@ -99,12 +99,60 @@ async function battle(ctx) {
   const hp = health.match(/\d+\s*\/\s*\d+ HP/);
   assert.ok(hp, health);
   await use(page.locator('#combat-bar').getByRole('button',{name:/^Attack/}));
-  await page.getByRole('textbox',{name:'SQL query'}).waitFor();
+  const editor = page.getByRole('textbox',{name:'SQL query'});
+  await editor.waitFor();
   await checkpoint(ctx,'combat-workbench');
-  await submit(ctx,'SELECT 1');
+  const broken = 'SELECT 1)';
+  await submit(ctx,broken);
+  await see('.query-fix', /One free fix/);
+  assert.equal(await editor.inputValue(), broken);
+  assert.equal(await editor.isEditable(), true);
+  assert.equal(await page.locator('.query-fix pre').count(), 0, 'Repair must show only the editable draft');
+  await checkpoint(ctx,'combat-repair');
+  assert.deepEqual(await editor.evaluate(e=>[e.selectionStart,e.selectionEnd]),[8,9]);
+  const phone = ctx.profile.startsWith('phone');
+  if (phone) {
+    await button('Hide keys').waitFor();
+    assert.ok(await button('Space').evaluate(e=>e.getBoundingClientRect().bottom <= innerHeight+1));
+    await page.setViewportSize({width:844,height:390});
+    await use(button('Edit SQL'));
+    await checkpoint(ctx,'combat-repair-landscape');
+    assert.equal(await editor.inputValue(), broken);
+    assert.deepEqual(await editor.evaluate(e=>[e.selectionStart,e.selectionEnd]),[8,9]);
+  }
+  const quick = page.getByRole('group',{name:'Common SQL symbols'});
+  const remove = () => use(page.locator('.combat-query-backspace:visible, .combat-query-keys button[aria-label="Delete"]:visible').first());
+  await remove();
+  for (const sign of ['+','-','=','(',')']) {
+    await use(quick.getByText(sign,{exact:true}));
+    assert.equal(await editor.inputValue(), 'SELECT 1'+sign);
+    await remove();
+  }
+  assert.equal(await editor.inputValue(), 'SELECT 1');
+  if (phone) await page.setViewportSize({width:390,height:720});
+  await use(button('Run'));
   await see('#combat-result',/Wrong|no useful effect/);
   await see('#combat-sql-feedback',/0%/);
   assert.ok((await page.locator('#combat-target').innerText()).includes(hp[0]), 'Wrong SQL damaged an enemy');
+  await use('#combat-sql-feedback');
+  const pair = page.locator('.query-disclosure .query-pair');
+  await pair.waitFor();
+  await see('.menu-ui-workspace',/1 row returned/);
+  assert.equal(await pair.locator('.query-yours pre').textContent(),'SELECT 1');
+  assert.match(await pair.locator('.query-solution pre').textContent(),/\nFROM\b/);
+  const compare = async landscape => {
+    await pair.scrollIntoViewIfNeeded();
+    const a = await pair.locator('.query-yours').boundingBox();
+    const b = await pair.locator('.query-solution').boundingBox();
+    if (landscape) assert.ok(b.x >= a.x + a.width && Math.abs(a.y-b.y)<1);
+    else assert.ok(b.y >= a.y + a.height);
+    await checkpoint(ctx,landscape?'combat-side-by-side':'combat-stacked');
+  };
+  await compare(!phone);
+  if (phone) {
+    await page.setViewportSize({width:844,height:390});
+    await compare(true);
+  }
 }
 
 function practice(name, journey, extra = {}) {
