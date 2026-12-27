@@ -39,9 +39,9 @@ Rendered NPC head/silhouette geometry owns name placement (12 CSS px). Actor sep
 
 ## Outdoor sunlight
 
-A single sun follows the seasonal sunrise and sunset. Shadows point west in the morning, shorten at noon and stretch east late in the day. Rain, mist, ash and snow soften them. Reduced visual effects leaves the close ground shadows in place and skips the longer ones. The outdoor tint and directional shade fade indoors. Dungeons retain their own light.
+Morning light warms the field, clears at noon and turns amber in the afternoon. Rain, mist, ash and snow soften the color. The outdoor tint fades indoors. Dungeons retain their own light. Lamps and fires glow at night.
 
-Use the projected tree roots and actor contact shadows already in the scene. The ground pass stretches one cached soft mark beneath those layers. Keep it below the actors, walls, labels and combat warnings. The same limited set of outdoor lamps and fires casts a warmer glow at night.
+Keep the original contact shadows beneath characters and creatures at every hour. The renderer projects no extra shadow from actors or trees. To check this, compare the same outdoor scene in morning and afternoon with reduced effects off. The light should change while the shadows stay close to the feet. See [field lighting](../../src/scene_environment.js) and [daylight checks](../../qa/rules/daylight.test.cjs).
 
 ## Terrain and frame cost
 
@@ -90,6 +90,8 @@ The original 112 guide plates use 28 four-subject sheets, 352 × 352 output and 
 Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Replay the [plant packer](../../../arttools/farm_plant_art.py) with Pillow 13 and the [source manifest](../../../arttools/farm_plant_art_sources.json).
 
 ## Decision log
+
+- 2026-12-27. Removed the separate pass that stretched shadows under selected actors and trees. Keep ground contact consistent with the surrounding scenery.
 
 - 2026-12-27. Preserve approved boat and catch evidence, crop anchors and plate sources with rendering guidance.
 
