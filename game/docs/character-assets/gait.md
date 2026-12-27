@@ -1,6 +1,6 @@
 # gait records
 
-**Profession update · 14 December 2026.** Reid uses the existing run phase when more than four tiles behind the player during an escort. He matches Tamsin’s catch-up speed and switches to the normal walk as he approaches. No authored frames or measured offsets changed. The integrated teaching-bed and fishing journeys exercise his escort. Review revision `game/src` tree `57e43fa0c3e44d16614b6318a694638519e1624b`. See the [first-day checks](../plans/2026-12-14-profession-containers.md#arrival-and-first-day-revision--14-december). Phone checks use emulation.
+**Profession update · 14 December 2026.** Reid uses the existing run phase when more than four tiles behind the player during an escort. He matches Tamsin’s catch-up speed and switches to the normal walk as he approaches. No authored frames or measured offsets changed. The integrated teaching-bed and fishing journeys exercise his escort. Review revision `game/src` tree `57e43fa0c3e44d16614b6318a694638519e1624b`. Phone checks use emulation.
 
 Use [the distance-driven field gait](SPRITE_PRODUCTION.md#gait-riding-and-water) and [equipped pose measurements](measurements/equipped-field-poses.md). The strip samples below preserve observations for their reviewed inputs. Derive current phase and contact from CharacterField and ActorRig.
 

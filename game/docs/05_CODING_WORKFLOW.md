@@ -6,7 +6,7 @@ Follow [parallel development](DEVELOPMENT.md) for project intake, ready work and
 
 ## Classify and scope
 
-Investigations stay read-only. Start work on Casey's instruction and preserve unrelated edits. State the observable behavior, risk, affected systems, checks and stopping point. Default to simple. For consequential uncertainty, especially ownership, migrations, combat balance or publication, keep the milestones, evidence and remaining risks in a dated plan. Use a clean worktree based on current main. Follow the [project instructions](PROJECT_INSTRUCTIONS.md) and the relevant topic owner.
+Investigations stay read-only. Start work on Casey's instruction and preserve unrelated edits. State the observable behavior, risk, affected systems, checks and stopping point. Default to simple. For consequential uncertainty, especially ownership, migrations, combat balance or publication, keep the milestones, evidence and remaining risks in a [temporary plan](#temporary-plans). Use a clean worktree based on current main. Follow the [project instructions](PROJECT_INSTRUCTIONS.md) and the relevant topic owner.
 
 Before creating a worktree or large output, check free space against estimated peak use. In the existing project record, name the owner, the sources to keep, temporary paths and when to retire them. Reuse the project's clean worktree and locked tools where possible.
 
@@ -61,7 +61,7 @@ For example, when entry moves from day 1 to day 2, quote the sentence giving day
 
 Use `02_GAMEPLAY.md` for player rules and the relevant [owner guide](../qa/docs.cjs) for other contracts. Add a new dated bullet under `## Decision log` for a changed rule. Keep current rules in topic sections. Stage the review and guides, then run `node game/qa/docs.cjs check`. After a production repair compare the new draft and refresh the affected entries. QA-only repairs leave the production fingerprint unchanged. Documentation and tooling alone still receive link and writing-mirror checks.
 
-Both the local operator and GitHub check the committed revision before review and delivery. A failed check stops publication. The release owner must compare the text with verified behavior, look for contradictions in other wording, and reject inaccurate rationales or unrelated citations. No automatic check can establish the truth of a description. After hosted success, update release history, remove temporary release labels and close the affected plans. Use the [release procedure](#commit-ci-and-publication).
+Both the local operator and GitHub check the committed revision before review and delivery. A failed check stops publication. The release owner must compare the text with verified behavior, look for contradictions in other wording, and reject inaccurate rationales or unrelated citations. No automatic check can establish the truth of a description. After hosted success, update release history, remove temporary release labels and follow [temporary plan retirement](#temporary-plans). Use the [release procedure](#commit-ci-and-publication).
 
 ## Development and release selection
 
@@ -82,7 +82,7 @@ The [release skill](../../.agents/skills/brasswake-release/SKILL.md) owns comman
 1. Check public identity, selected main and candidate. Submit a nonpublishing review. Watch all jobs and investigate failures immediately as other checks finish. Preserve the original diagnostic.
 2. The review requires all three results, ordered named assertions, consistent package hashes and the actual tar. Review the full SHA, public baseline, run, tar SHA-256 and remaining limits. Record the owner decision before publication, including any required personal approval.
 3. Publish only the tested tar. A fast-forward main push alone never deploys. The separate [delivery workflow](../../.github/workflows/deliver.yml) rechecks current main, review and live before Pages. It then checks the actual served game on all three profiles.
-4. For a tooling-only change with identical production inputs, verify the live hashes and reviewed tooling commit, then fast-forward main without publishing. For a changed game, wait for every hosted job and read the public receipt. Close the release record and plan only after success.
+4. For a tooling-only change with identical production inputs, verify the live hashes and reviewed tooling commit, then fast-forward main without publishing. For a changed game, wait for every hosted job and read the public receipt. Close the release record and retire the workspace only after success.
 
 ## Recover from a failed or interrupted check
 
@@ -93,6 +93,27 @@ If already live, preserve the public state. Correct the underlying failure. A ho
 ## Verification and release records
 
 Keep a single entry in [release history](RELEASE_HISTORY.md) per verified publication with date, source, Actions links, archive and public HTML hashes, method, coverage and remaining limits. Keep private approvals and diagnostics out of tracked files. Delete reviewed temporary branches only when covered by retained commits, never a held source.
+
+## Temporary plans
+
+A simple task needs no plan file. For complex work use the exact `plan` path returned by `node game/qa/release.cjs open <key>`. Each registered copy gets its own `work/bw-qa/<id>/plan.md` outside Git. Record the milestones, checks and risks there. Keep coordination and release status in the owner's private record across handoffs. A requested standalone deliverable or protected review belongs outside disposable output.
+
+Before releasing the copy, move lasting rules, constraints, rationale, reproduction steps and verification limits to their [topic](README.md#current-game-references). Preserve art measurements and approval scope in the register. Record unresolved findings in [open issues](OPEN_ISSUES.md). Confirm the destinations in the committed tip and have the owner check the transfer. End the temporary file with these four lines, using the exact guide passed to handoff or finish.
+
+```text
+## Handoff
+Reference game/docs/systems/inventory.md
+Open issues none
+Ready to retire
+```
+
+Use `Reference unchanged` only when guidance stays accurate and give the reason in the handoff summary. For unresolved findings replace the third line with `Open issues game/docs/OPEN_ISSUES.md`. A missing or mismatched confirmation blocks handoff. The tool checks paths and fingerprints. The owner verifies meaning. After handoff, leave the file alone.
+
+The existing [retirement procedure](#automatic-worktree-retirement) removes that file with its verified workspace and reports the plan count. Game work waits for confirmed public delivery and closure. Tooling waits for verified integration. Failed delivery, active siblings, protected output and changed files retain their safeguards. An interrupted cleanup uses the same sealed inventory. Never sweep by age, put plans in Git or create an archive. Treat retired local plans as unrecoverable.
+
+### Source and guide registration
+
+Choose the [primary owner](MODULES.md) by behavior. Add each new source file once under that heading and remove obsolete entries in the same change. For a new topic use one of `systems`, `world`, `story` or `artwork`. Register it in [docs.cjs](../qa/docs.cjs), add one [topic row](README.md#current-game-references) and a map section with a Guide, a Check and the preferred source folder. Link back to its Modules from the topic. Open with the current behavior. Include **Code** and **Checks** lines with direct links, exceptions, recovery and a dated Decision log. Link every new document from the index or a guide reachable through it. Stage the changes and run `node game/qa/docs.cjs check`. The same ownership checks run at PR staging and release verification.
 
 ## Completion and boundaries
 
@@ -130,6 +151,8 @@ Both routes hold older handoffs lacking reference evidence and any later edits t
 
 ## Decision log
 
+- 2026-12-27. Keep complex plans in registered output. Require committed references and issue transfer before verified retirement. Check the module map at staging and release.
+
 - 2026-12-27. Route the release record through documentation completion before closing the game batch. Preserve the original ancestry checks for every game handoff.
 
 - 2026-12-27. Include a checked output and branch receipt with every new registered retirement. Report protected or pending results and keep deployment success separate from cleanup status.
@@ -140,19 +163,19 @@ Both routes hold older handoffs lacking reference evidence and any later edits t
 
 - 2026-12-26. Treat the local reference library and its source map as durable material. Inspect the owning evidence records before disposing of historical test files.
 
-- 2026-12-26. Add [owned output expiry](plans/2026-12-26-workspace-hygiene.md) and read-only reporting. A stale registration needs owner review. Age cannot authorize deleting source.
+- 2026-12-26. Add owned output expiry and read-only reporting. A stale registration needs owner review. Age cannot authorize deleting source.
 
-- 2026-12-26. Require a lasting reference or recorded reason at handoff. Extend registered retirement to integrated documentation and QA tooling with verified unchanged game inputs. Check all tracked Markdown links. See the [reference review](plans/2026-12-26-reference-consolidation.md).
+- 2026-12-26. Require a lasting reference or recorded reason at handoff. Extend registered retirement to integrated documentation and QA tooling with verified unchanged game inputs. Check all tracked Markdown links.
 
 - 2026-12-26. Start at the [current project map](../../README.md#find-the-current-files). Before removing a historical copy, check the individual paths, their owners and dependencies. Verify recovery and protect [character source material](character-assets/template-recovery.md). Keep required diagnostic evidence and label any discarded intermediate frames. A clean Git status alone cannot establish whether ignored files are disposable.
 
-- 2026-12-26. [Recognize Git’s complete checkout defaults](plans/2026-12-26-current-workspace.md) during owner handoff and verified closure. Keep custom workspace settings protected.
-- 2026-12-25. [Register temporary source trees at creation](plans/2026-12-25-automatic-worktree-retirement.md) and retire released copies automatically at verified local game release closure.
+- 2026-12-26. Recognize Git’s complete checkout defaults during owner handoff and verified closure. Keep custom workspace settings protected.
+- 2026-12-25. Register temporary source trees at creation and retire released copies automatically at verified local game release closure.
 
-- 2026-12-25. Track temporary storage from project start through closure in the existing record. See the [workspace review](plans/2026-12-25-deployment-coordination.md).
+- 2026-12-25. Track temporary storage from project start through closure in the existing record.
 
-- 2026-12-25. Track named projects through a pull request, exact review, public proof and a documentation closure. See the [coordination plan](plans/2026-12-25-deployment-coordination.md).
+- 2026-12-25. Track named projects through a pull request, exact review, public proof and a documentation closure.
 
-- 2026-12-25. Check current and retired documentation against the published game before review and delivery. See the [documentation plan](plans/2026-12-25-release-documentation.md).
+- 2026-12-25. Check current and retired documentation against the published game before review and delivery.
 
-- 2026-12-25. Use independent rule checks, player journeys and restore tests, immutable build verification, an explicit publishing decision and a [pinned nightly](NIGHTLY.md). See the [replacement plan](plans/2026-12-25-quality-rebuild.md).
+- 2026-12-25. Use independent rule checks, player journeys and restore tests, immutable build verification, an explicit publishing decision and a [pinned nightly](NIGHTLY.md).

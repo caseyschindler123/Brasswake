@@ -1,0 +1,17 @@
+# Open issues
+
+Keep one entry per unresolved finding. Name the owning guide, affected behavior, evidence and closure check. Remove the entry when verified. Put lasting rules and rationale in the guide. See [the topic index](README.md#current-game-references) for ownership.
+
+## Dungeon entrance copy
+
+[Dungeon guide](world/dungeons.md) · [Entrance menu](../src/game.js) · Checked 2026-12-27
+
+The multiple-choice entrance menu in dungeonEntranceFacts can still promise a keeper’s travel note. Ordinary floors no longer have that pedestal. Direct descent bypasses this menu. Verify the offered choices and the ordinary floor together, then check direct descent and existing story readings. Keep puzzle details private.
+
+## Art reference gaps
+
+The [template register](character-assets/template-recovery.md) owns the remaining recovery gaps. Revisit the relevant entry before the next affected art or fitting change. Preserve the reviewed measurements and confirm each recovered template against the fitted result.
+
+## Decision log
+
+- 2026-12-27. Keep unresolved work visible across workspace retirement. Use the owning guide for accepted limitations and deliberately deferred features.

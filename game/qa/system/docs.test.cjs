@@ -99,6 +99,13 @@ test('Check links in historical plans, fit records and instructions outside game
     assert.throws(()=>links(new Set([source]),()=>'[missing](gone.md)'),/gone.md/);
   }
 });
+test('The guide index must reach every document, even in a self-contained group',()=>{
+  const pages=new Map([['game/docs/README.md',''],['game/docs/a.md','[b](b.md)'],['game/docs/b.md','[a](a.md)']]);
+  const run=()=>links(new Set(pages.keys()),f=>pages.get(f));
+  assert.throws(run,/Unindexed document/);
+  pages.set('game/docs/README.md','[a](a.md)');
+  run();
+});
 test('An existing guide cannot silently link to a removed page or heading',()=>{
   const source='game/docs/README.md';
   const pages=new Set([source,'game/docs/guide.md']);
@@ -118,4 +125,42 @@ test('Review and delivery both require documentation before their expensive or p
     else assert(!step.if);
     assert.equal(jobs[job==='pin'?'play':'publish'].needs,job);
   }
+});
+
+test('Each module and topic needs a single discoverable owner and completed plans stay out of Git',()=>{
+  const {index}=require('../docs.cjs');
+  const guide='systems/travel.md',home='game/docs/README.md',map='game/docs/MODULES.md';
+  const docs={
+    [home]:'[Map](MODULES.md)\n| [Travel](systems/travel.md) | [Modules](MODULES.md#travel) |',
+    [map]:'## Core\n[Guide](01_ARCHITECTURE.md) [Check](../qa/check.cjs) [Main](../src/main.js)\n'+
+      '## Travel\n[Guide](systems/travel.md) [Check](../qa/check.cjs) [Go](../src/travel.js)',
+    ['game/docs/'+guide]:'[Modules](../MODULES.md#travel)\n**Code** [Go](../../src/travel.js)\n**Checks** [QA](../../qa/check.cjs)'+log,
+    'game/src/main.js':'','game/src/travel.js':''
+  };
+  function check(change){
+    const next={...docs,...change};
+    index(new Set(Object.keys(next)),f=>next[f],new Set([guide]));
+  }
+  check();
+  for(const [change,reason] of [
+    [{'game/docs/plans/draft.md':''},/temporary plan/],
+    [{'game/src/extra.js':''},/Unindexed/],
+    [{'game/docs/story/arrival.md':''},/Unregistered/],
+    [{[home]:docs[home].split('\n')[0]},/Index the topic/],
+    [{[map]:docs[map]+' [Again](../src/main.js)'},/duplicate module/],
+    [{[map]:docs[map].replace('systems/travel.md','01_ARCHITECTURE.md')},/duplicate map owner/],
+    [{['game/docs/'+guide]:'No references'},/dated decision/]
+  ])assert.throws(()=>check(change),reason);
+});
+
+test('Survey thresholds match the final approach and door even on a longer flight',()=>{
+  const {threshold}=require('../../docs/atlas/review-eight-walks.cjs');
+  const b={id:'house',x:2,y:4,height:.75},m={x:1,y:0,outside:{x:1,y:1}};
+  const test=knots=>threshold({door:b.id,knots},b,m,.45);
+  const crossing=[[3,5,.45],[3,4,.75]];
+  assert(test(crossing));
+  assert(test([[3,7,0],[3,6,.225],...crossing]));
+  assert(!test([[2,5,.45],[2,4,.75]]));
+  assert(!test([...crossing,[3,3,.8]]));
+  assert(!test([[3,5,.45],[3,4,.7]]));
 });

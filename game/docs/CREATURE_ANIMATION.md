@@ -30,7 +30,7 @@ Review movement beside insects and a standing adult in Tanglewarren, snow, archi
 
 ## Illustrated directional motion
 
-Commission against the approved in-game body, its measured standing height, body parts, coat, worn equipment and attack type. Give the illustrator the eight screen bearings and the phase brief. Separate movement, anticipation, contact or release, and recovery. Review only paid runs and revisions Casey has authorized. Track each body, reused gait and variant in the [roster record](plans/2026-12-05-regional-creature-art.md) and archive raw sources, review outputs and signed-off frame receipts together.
+Commission against the approved in-game body, its measured standing height, body parts, coat, worn equipment and attack type. Give the illustrator the eight screen bearings and the phase brief. Separate movement, anticipation, contact or release, and recovery. Review only paid runs and revisions Casey has authorized. Track each body, reused gait and variant in the [creature guide](world/wilderness.md) and archive raw sources, review outputs and signed-off frame receipts together.
 
 Register an origin on the ground under the body, or its projected contact surface for a swimmer or flyer. Keep that origin fixed across each bearing and movement cycle. Scale every phase of a bearing from its walking baseline, including lunges and raised weapons. Use the approved cardinal gait where the roster calls for it. Verify travel phase wrap, opposite bearings and turns during attacks at ordinary and enlarged gameplay scale. Keep identity, coat, equipment handedness and grounded contact readable between movement and attacks. Check that the action’s visible contact or projectile release agrees with the real hit clock. Include at least one nearby player and overlapping actor in the depth review. For a farm mount, also check riding fit and transitions among pasture, physical stall and saddle.
 
@@ -47,7 +47,7 @@ node --test qa/rules/graphics.test.cjs
 
 The build emits action atlases, a generated runtime register and updated inventory records. The evidence folder records the approved inputs and source hashes. The regional release has 2,724 packed cels and 92 retained walking slots across 43 effective illustrated bodies. Six bodies retain some legacy walking slots. The eight-direction Guard uses four walking and eight attack cels per bearing. Ashwing uses six walking and six attack cels per bearing. Species aliases and finish variants resolve through the [runtime adapter](../src/rendering/illustrated_creature_view.js).
 
-The packer caps each decoded page at 8 MiB. Illustrated and native motion share a 20 MiB decoded budget. Until a page loads or when many actors compete for the cache, the runtime can use a neutral or legacy draw. Check eight bearings, repeated attack and turn transitions, busy crowds, phone WebKit cold start and offline reopen against real packed assets. Keep the scope and fallback observations with the [illustrated release plan](plans/2026-12-05-illustrated-creature-motion.md).
+The packer caps each decoded page at 8 MiB. Illustrated and native motion share a 20 MiB decoded budget. Until a page loads or when many actors compete for the cache, the runtime can use a neutral or legacy draw. Check eight bearings, repeated attack and turn transitions, busy crowds, phone WebKit cold start and offline reopen against real packed assets. Keep the scope and fallback observations with the
 
 ## Living Wilderness paintings
 
@@ -57,6 +57,12 @@ Each [source receipt](../../arttools/wilderness_paintings.json) pins an original
 
 Run `node arttools/pack_wilderness.cjs <original-folder>` with sharp 0.34.5 available to Node. Verify both WebP pages against the generated registry and packed manifest. Check movement on actual terrain, including open water and a smaller member of a group. The new pages share the existing native motion budget.
 
+## Approved wilderness studies
+
+Review site v30 at ded54ff88aff8902aa88e836b328c0f741cdda14. In player units, the bison measures 1.1 high × 1.7 long, the capybara 0.56 high and the green anaconda at least 0.5 visible × 3.25 long. Approval covered those three studies.
+
 ## Decision log
+
+- 2026-12-27. Preserve the measured wilderness studies and their approval limits.
 
 - 2026-12-25. Casey approved the bison, capybara and green anaconda studies beside the traveler. Keep the projected camera and separate color-pencil guide drawings. Store each production facing as a painted body and preserve eight travel directions.

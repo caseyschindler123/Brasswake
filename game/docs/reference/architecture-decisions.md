@@ -14,17 +14,17 @@ Shared November 22–25 decisions on artwork, movement, terrain and sound are re
 
 - 2026-12-26. Clarified the shipped account boundary, crossing checkpoints and reviewed package path. The converter’s older inputs remain outside live import.
 
-- 2026-12-26. The [hourly sleep controls](../plans/2026-12-26-playfeedback.md) reuse the calendar transaction. A changed wake time or event list requires a fresh confirmation. Existing saves keep their rest limits.
+- 2026-12-26. The hourly sleep controls reuse the calendar transaction. A changed wake time or event list requires a fresh confirmation. Existing saves keep their rest limits.
 
-- 2026-12-26. The [playtest follow-up](../plans/2026-12-26-playfeedback.md) keeps the active scene frame intact when a live bag closes. Retain the building cache check and the original failure evidence.
+- 2026-12-26. The playtest follow-up keeps the active scene frame intact when a live bag closes. Retain the building cache check and the original failure evidence.
 
 - 2026-12-26. Playtest follow-up. Separate the visible bearing from route validation, sliding from wall crossing, conversation from combat reach and question offers from scored attempts.
 
-- 2026-12-26. [Departure on reload](../plans/2026-12-26-dialogue-and-sound.md#reload-repair). Prevent a duplicate write at departure. Keep the existing guard against conflicting storage notices, even when the latest bytes match.
+- 2026-12-26. Departure on reload. Prevent a duplicate write at departure. Keep the existing guard against conflicting storage notices, even when the latest bytes match.
 
-- 2026-12-26. [Dialogue and field sounds](../plans/2026-12-26-dialogue-and-sound.md). Keep presentation separate from saved decisions. Use the existing bounded effects mixer for water and passing riders.
+- 2026-12-26. Dialogue and field sounds. Keep presentation separate from saved decisions. Use the existing bounded effects mixer for water and passing riders.
 
-- 2026-12-26. [First strike](../plans/2026-12-26-first-strike.md). Save the waking conversation before the continuous performance. Keep sound, props and camera on the presentation side.
+- 2026-12-26. First strike. Save the waking conversation before the continuous performance. Keep sound, props and camera on the presentation side.
 
 - 2026-12-26. Use canonical casting for all named murderers. Keep the Bilge visitor and the saved meeting receipt distinct from the roaming combat life.
 - 2026-12-26 · Separate the performance clock from campaign transactions. Suspend it on hide, release it on redraw or exit and let reduced motion show the settled frame.
@@ -49,29 +49,29 @@ Shared November 22–25 decisions on artwork, movement, terrain and sound are re
 - 2026-12-25. Reject duplicate character IDs within one household at the existing save boundary. Preserve raw recovery and do not rewrite ambiguous identities. Apply the guarded touch completion path to character class choices so WebKit can advance after one tap. Publication evidence belongs in [release history](../RELEASE_HISTORY.md).
 - 2026-12-24 · Planned Pilgrimage release. Give the level and action slot buttons stable IDs so closing the Character menu can return focus on touch browsers. These buttons live outside the navigation bar. The [player checks](../BROWSER_DEVELOPMENT.md) exercise the launchers after closing a page. Keep the existing guard when another control already has focus.
 
-- 2026-12-23 · Planned Pilgrimage release. Version the town survey independently of campaign progress. Keep old positions readable until conversion and preserve pre-update device history. [Verification](../plans/pilgrimage/READINESS.md) remains open.
+- 2026-12-23 · Planned Pilgrimage release. Version the town survey independently of campaign progress. Keep old positions readable until conversion and preserve pre-update device history. Verification remains open.
 
-- 2026-12-23 · Planned [portal and notebook](../plans/pilgrimage/EXPEDITIONS.md). Surface placement reserves a walkable footprint after other fixed contacts. The controller presents a modal with no destination. The notebook derives its paths from household proofs on read. Never load geometry or an unlock decision from player input.
+- 2026-12-23 · Planned portal and notebook. Surface placement reserves a walkable footprint after other fixed contacts. The controller presents a modal with no destination. The notebook derives its paths from household proofs on read. Never load geometry or an unlock decision from player input.
 
-- 2026-12-23 · [Pilgrimage, local only](../plans/2026-12-22-pilgrimage-release.md). Keep the v10 era 1 envelope and separate private character state from shared household records. Revalidate older readers and stale-world rejection on the verified hotfix before release.
+- 2026-12-23 · Pilgrimage, local only. Keep the v10 era 1 envelope and separate private character state from shared household records. Revalidate older readers and stale-world rejection on the verified hotfix before release.
 
-- **2026-12-24 · Shipped December 25.** Keep [world population](../plans/2026-12-23-living-wilderness.md) separate from authored territory generation. Key observations by species and encounter and validate the actual life before a wild offer. Rest cannot advance a kill, harvest or tame.
+- **2026-12-24 · Shipped December 25.** Keep world population separate from authored territory generation. Key observations by species and encounter and validate the actual life before a wild offer. Rest cannot advance a kill, harvest or tame.
 
-- 2026-12-24 · Shipped [first-action audio](../plans/2026-12-23-entry-audio.md). Keep prepared effects available when nearby creatures start loading sounds. Prefer other buffers for eviction during preparation and for three seconds after successful entry. The existing count and byte limits always apply.
+- 2026-12-24 · Shipped first-action audio. Keep prepared effects available when nearby creatures start loading sounds. Prefer other buffers for eviction during preparation and for three seconds after successful entry. The existing count and byte limits always apply.
 - 2026-12-25. Shipped with Living Wilderness. Stop optional picker warming immediately and include the activating click in the bounded audio handoff after the loading screen paints. This catches input delivered after the picker closes. Other background sounds keep their existing deadlines.
-- 2026-12-24 · Shipped [picker handoff](../plans/2026-12-23-tallyport-hotfix.md#picker-handoff-repair--24-december-2026-utc). Stop optional preloading when entry begins. Let up to two active picker effects settle within their original deadlines while the cover is visible. Recheck the character, world and device record before beginning world preparation.
+- 2026-12-24 · Shipped picker handoff. Stop optional preloading when entry begins. Let up to two active picker effects settle within their original deadlines while the cover is visible. Recheck the character, world and device record before beginning world preparation.
 - 2026-12-24 · Saved-character entry shares active effect requests. If building the world delayed an expired background request's timer, retire that request before preparing the character. Release its slot through normal cleanup. A failure during entry still requires the existing recovery controls.
 - 2026-12-24 · Title warming prepares the menu click and title music. After a trusted gesture, a player who stays on the character picker for at least 800 ms can also warm common actions. Leaving the picker stops that queue from starting further requests. Immediate Play defers the world sounds to the restored scene. Both door directions belong to the 16 initial effects, protected during preparation and for three seconds after successful entry. The two loading slots, 24 decoded effects and 4 MiB limit remain in force. The first ambient sample queues behind the opening effect burst so it remains available at the next interval. A returning character also retires expired destination music requests under the existing deadline.
 - 2026-12-23. Town crowd mix shipped December 25. The existing nearby actor scan samples visible townspeople within nine tiles every 0.75 seconds. Exclude the strongest contribution so one person is silent. Fade a single market loop toward the remaining distance-weighted total, capped at 40% before effects volume. Fade out on exit, combat or stale observations. Mute and hidden tabs stop it immediately. Keep the separate harbour, wilderness and cave cues.
 
-- 2026-12-23 · [Fishing banks](../plans/2026-12-22-creature-loot-satchel.md#fishing-banks-and-live-checks). Reserve all fitted named fishing approaches before placing the first gathering nodes. Use the same protected cells for initial placement and respawn.
+- 2026-12-23 · Fishing banks. Reserve all fitted named fishing approaches before placing the first gathering nodes. Use the same protected cells for initial placement and respawn.
 
-- 2026-12-23 · [Map persistence on entry](../plans/2026-12-22-creature-loot-satchel.md#arrival-and-save-ownership). Save a new landing reveal at the end of scene restoration, including reveals from the saved position. Leave ordinary movement on the existing delayed save. This closes one opportunity for competing writes without serializing independent tabs.
+- 2026-12-23 · Map persistence on entry. Save a new landing reveal at the end of scene restoration, including reveals from the saved position. Leave ordinary movement on the existing delayed save. This closes one opportunity for competing writes without serializing independent tabs.
 
-- 2026-12-23 · [Offline launch during satchel verification](../plans/2026-12-22-creature-loot-satchel.md#offline-launch-check). Require the exact manifest length and SHA-256 of the cached HTML before pinning a launch. If storage yields no usable launch and the navigation request rejects, check the complete active release once more. Preserve HTTP responses, cancellation and existing asset routing.
-- 2026-12-23 · [Protect saved characters during entry](../plans/2026-12-23-tallyport-hotfix.md). Require a successful save before switching actors or worlds. Check device ownership again after asynchronous scene and audio preparation and before acting on a sound recovery choice. A superseded page offers export of its progress and cannot write over another world.
+- 2026-12-23 · Offline launch during satchel verification. Require the exact manifest length and SHA-256 of the cached HTML before pinning a launch. If storage yields no usable launch and the navigation request rejects, check the complete active release once more. Preserve HTTP responses, cancellation and existing asset routing.
+- 2026-12-23 · Protect saved characters during entry. Require a successful save before switching actors or worlds. Check device ownership again after asynchronous scene and audio preparation and before acting on a sound recovery choice. A superseded page offers export of its progress and cannot write over another world.
 
-- 2026-12-23 · Gate character entry on the enabled destination track and a bounded set of first-action effects. Keep audio retry and the choice to continue on the startup cover. See the [entry audio plan](../plans/2026-12-23-entry-audio.md).
+- 2026-12-23 · Gate character entry on the enabled destination track and a bounded set of first-action effects. Keep audio retry and the choice to continue on the startup cover.
 
 - 2026-12-23 · [Movement and audio](../RELEASE_HISTORY.md#movement-and-audio). Keep separate rendering paths for mounted travel, playable swimming and the rescue. The offline build contains 56 music tracks and 292 effects.
 
@@ -82,9 +82,9 @@ Shared November 22–25 decisions on artwork, movement, terrain and sound are re
 
 - 2026-12-21. Keep wake, sleep and rest controls stable during a tap. A phone WebKit recording showed the camp buttons switching from a row to a stack and activating Rest during a tap on Until evening. The component test covers the two sheet sizes and a reduced viewport.
 
-- 2026-12-21. Keep the calendar, productive time and combat simulation distinct. Commit a household transition once, preserve unresolved interactions and verify bank access before thaw. See the [shared verification record](../plans/2026-12-20-seasons-and-rebalance.md#evidence-register).
+- 2026-12-21. Keep the calendar, productive time and combat simulation distinct. Commit a household transition once, preserve unresolved interactions and verify bank access before thaw.
 
-- 2026-12-21. Published [town performance work](../plans/2026-12-20-iphone-town-performance.md). Keep the visible interiors, 24 gait slots, draw order and simulation cadence. Reduce repeated pixel composition, distant prop work, charge scans, projection and label measurements. Compare complete walks against the published build before assessing gains.
+- 2026-12-21. Published town performance work. Keep the visible interiors, 24 gait slots, draw order and simulation cadence. Reduce repeated pixel composition, distant prop work, charge scans, projection and label measurements. Compare complete walks against the published build before assessing gains.
 
 - 2026-12-19. The [verified release](../RELEASE_HISTORY.md#shared-menus-and-exam-controls) uses shared navigation and input handling. Each activity owns its gameplay state and validates actions against the current character, world and interaction.
 
@@ -92,7 +92,7 @@ Shared November 22–25 decisions on artwork, movement, terrain and sound are re
 - 2026-12-16. For planned menu migrations, compare the action, available choices, defaults, cancellation and resulting game state with the original. A successful render can still hide a choice, obscure a timed event or commit a purchase during inspection. Check the actual sequence and inspect controls at phone and desktop widths.
 - 2026-12-16. Keep input, lifecycle and return handling shared. Allow an activity to retain its own composition, including an unobstructed casting scene or an editor with attached controls. Require gameplay comparison with the original alongside source and layout checks.
 - 2026-12-16. Plan a single bank transaction across selected gold, gear and portable goods. Recheck live quantities, assignments, capacity, identity and ownership on a draft. Commit the whole selection together or leave both balances and inventories intact. Preserve unique rewards, packed contents and catch provenance across reload. Preserve world ownership of a stored Grand Atlas even if the depositing character is deleted.
-- 2026-12-15. Centralize menu presentation and return behavior while retaining domain ownership of validation and settlement. The [planned migration](../plans/2026-12-15-universal-ui-framework.md) includes browser coverage and route checks.
+- 2026-12-15. Centralize menu presentation and return behavior while retaining domain ownership of validation and settlement. The planned migration includes browser coverage and route checks.
 
 - 2026-12-15 · Use the full phone viewport for the scene. Apply device insets to the controls and reserve room for a two-row menu before placing the SQL control. Combat.request handles manual repeat cancellation before readiness and approach. The stage border follows viewport dimensions so that activating touch leaves the joystick anchored. Cached 2× regional surfaces use a 1/64 backing-pixel offset at integer-aligned positions on the 3× canvas to keep WebKit sampling consistent through reveal compositing.
 
@@ -102,10 +102,10 @@ Shared November 22–25 decisions on artwork, movement, terrain and sound are re
 - 2026-12-14 · Keep a guided gull sequence separate from mastery decisions. Persist the tutorial bite in FishingCast and settle the real catch, journal and Reid receipt in a single transaction. The private pier portion leaves shared water unchanged. FirstDay tracks the vault until its first seal.
 - 2026-12-14 · Keep one physical item behind each profession reference, one save per committed transaction and a separate record of knowledge. Preserve the current save version and avoid generating coordinates from older area totals.
 
-- 2026-12-13 (planned) · Introduced versioned world-owned SQL mastery for fresh activity. One accepted first submission contributes to one Circle before concept evidence fans out. Bounded accuracy, chart points and permanently earned dates stay on the world. Work snapshots freeze their own temporary decision while retaining the task’s individual profession gates. [SQL mastery plan](../plans/2026-12-12-sql-mastery-and-boost.md)
+- 2026-12-13 (planned) · Introduced versioned world-owned SQL mastery for fresh activity. One accepted first submission contributes to one Circle before concept evidence fans out. Bounded accuracy, chart points and permanently earned dates stay on the world. Work snapshots freeze their own temporary decision while retaining the task’s individual profession gates.
 
 
-- 2026-12-12. Unify the walking view, chart color and weather through a cached northern terrain blend. Keep measured roads and shorelines outside the ground masks. [World expansion plan](../plans/2026-12-11-world-hunting-and-settlements.md#5-environments-that-change-over-a-journey)
+- 2026-12-12. Unify the walking view, chart color and weather through a cached northern terrain blend. Keep measured roads and shorelines outside the ground masks.
 
 - 2026-12-10. Include actual surface water and water beneath raised terrain in the estate restore check. Recover the existing estate and its contents through normal dry siting. Implemented in the [guided-play release](../RELEASE_HISTORY.md#guided-play-fishing-and-town-usability).
 
@@ -114,30 +114,30 @@ Shared November 22–25 decisions on artwork, movement, terrain and sound are re
 
 - 2026-12-10. Use a bounded reverse reachability check for surface travelers after live Tallyport profiles exposed repeated expensive failures. Keep each route on live geometry and preserve paths and ferry choices. Implemented in the [guided-play release](../RELEASE_HISTORY.md#guided-play-fishing-and-town-usability).
 
-- 2026-12-08. Fit the native SQL toolbar and focused sheet fields to the visible phone viewport, preserving focus and input across rotation. [Phone gameplay usability study](../plans/2026-12-08-phone-gameplay-usability.md)
+- 2026-12-08. Fit the native SQL toolbar and focused sheet fields to the visible phone viewport, preserving focus and input across rotation.
 
 - 2026-12-08. Approved five regional ambient birds, rare real-canopy perches, warm-region daylight butterflies and facing based on projected travel. Reduced flight scale and muted the plumage while preserving feather contrast. Canopy perches reuse painted standing wildlife from the creature atlas. Approved occasional close-range departures from trees for a lone raven or a small pigeon flock. Publication is pending.
 
-- 2026-12-08. Planned fishing schools bind the original water patch and occupied hull to a paid cast. The cast freezes its final mass and ordinary first-sale price. Full-hold settlement and later sales use those saved values. [Fishing schools and trophy balance](../plans/2026-12-08-fishing-schools-and-trophy-balance.md)
+- 2026-12-08. Planned fishing schools bind the original water patch and occupied hull to a paid cast. The cast freezes its final mass and ordinary first-sale price. Full-hold settlement and later sales use those saved values.
 
-- 2026-12-08. The planned eightfold surface uses 2,176 × 3,264 tiles with the existing 1.50 m tile scale. Raised crossings retain navigable water beneath their walking decks. The revision-4 fishing conversion validates old and current water and recomputes the receiving 2 × 2 portions. [Implementation and verification](../plans/2026-12-08-eightfold-world.md)
+- 2026-12-08. The planned eightfold surface uses 2,176 × 3,264 tiles with the existing 1.50 m tile scale. Raised crossings retain navigable water beneath their walking decks. The revision-4 fishing conversion validates old and current water and recomputes the receiving 2 × 2 portions.
 
-- 2026-12-08. Planned Central Lake revision. One offshore clearance query governs named fishing placement, highlights, inspection and paid casts. A timed landing stores its result on the original cast receipt before the reel. The remaining 1,500 ms animation is presentation only and cannot issue a second reward after reload. [Fishing design and checks](../plans/2026-12-08-central-lake-and-fishing-records.md#rod-motion-and-materials)
+- 2026-12-08. Planned Central Lake revision. One offshore clearance query governs named fishing placement, highlights, inspection and paid casts. A timed landing stores its result on the original cast receipt before the reel. The remaining 1,500 ms animation is presentation only and cannot issue a second reward after reload.
 
 - 2026-12-08 (planned). Use world terrain and decoded water textures to show the sea, lake and shoreline immediately on cold overworld frames. Keep detailed terrain on the existing one-chunk-per-frame budget. Extend the baked chunk edges beneath their neighbors to close antialiasing seams in the projected world.
 
-- 2026-12-08 (planned): Hosted Developer Mode uses a separate practice document on the existing index, an allowlisted scenario catalog and in-memory saves and preferences. Native activities retain their graders and settlement. The [implementation plan](../plans/2026-12-08-hosted-developer-mode.md) carries local and release evidence.
+- 2026-12-08 (planned): Hosted Developer Mode uses a separate practice document on the existing index, an allowlisted scenario catalog and in-memory saves and preferences. Native activities retain their graders and settlement. The carries local and release evidence.
 
 - 2026-12-08. Outdoor progression remains in the v10 account. Each character owns `reidLessons`, `fishingRod`, `fieldJournal`, `boats` and the active hull reference in that fleet. The world household owns `farm.books` and profession opportunities. Boat position and boarding state restore with the selected character, and legacy fish totals keep unknown locations. [Verified release](../RELEASE_HISTORY.md#reid-wagner-outdoor-lessons-and-coastal-exploration)
 
 - 2026-12-08. The separate progression era and household learning history shipped. The public browser check retained five synthetic historical keys and restored the first XP award from the new save. [Verified release](../RELEASE_HISTORY.md#level-based-progression-and-illustrated-human-combat)
 
-- 2026-12-07. Use an explicit progression era and new device and cloud namespaces for a fresh start. Keep household property and evidence independent of characters, and settle RPG rewards against the character responsible for a completed outcome. [Runtime and reset design](../plans/2026-12-07-progression-runtime-and-reset.md)
+- 2026-12-07. Use an explicit progression era and new device and cloud namespaces for a fresh start. Keep household property and evidence independent of characters, and settle RPG rewards against the character responsible for a completed outcome.
 
 - 2026-12-07. New-house furnishing records use additive house-level versioning. Preserve old fitted floor plans and ownership. Recovery belongs to the world and can outlive its last home.
 
-- 2026-12-07. Preserve the native overlay and the established world backing scale. Measure delivered frame intervals independently from simulation time, and offer an opt-in frame report in Character Settings. Implemented locally. [iPhone Home Screen frame timing](../plans/2026-12-07-iphone-home-screen-performance.md)
-- 2026-12-06. Use the same paved wall edges for route clearance and contact. Budget overworld terrain composition by frame and preserve shared backing-pixel alignment for town layers. Implemented locally. [World placement plan](../plans/2026-12-06-first-steps-world-placement.md), [Town rendering plan](../plans/2026-12-06-first-steps-town-rendering.md)
+- 2026-12-07. Preserve the native overlay and the established world backing scale. Measure delivered frame intervals independently from simulation time, and offer an opt-in frame report in Character Settings. Implemented locally.
+- 2026-12-06. Use the same paved wall edges for route clearance and contact. Budget overworld terrain composition by frame and preserve shared backing-pixel alignment for town layers. Implemented locally.
 
 - 2026-12-06. Build and till quotes inspect physical site claims. Historic land and gate fields are passive compatibility data, and legacy stable capacity is carried separately from physical stalls.
 
@@ -151,21 +151,21 @@ Dated decisions and earlier implementation records follow. Use the sections abov
 
 - 2026-12-04 — Dungeon layout revision 6 owns measured geometry, full-radius reciprocal landings and safe relocation for older floor addresses. Asset and wall caches remain local rendering state. [Dungeon design](../DUNGEON_DESIGN.md)
 
-- 2026-12-04. Tallyport’s personal chart and minimap rotate in their own top-down plane, with the same scale in both directions. Floor changes require a clear landing on the destination storey. Occupied-room surfaces retain separate depth and visibility in the measured building cache. NPC nameplate placement tries alternate positions before covering another painted body’s touch point. [Tallyport streets and interiors](../plans/2026-12-04-tallyport-streets-and-interiors.md)
+- 2026-12-04. Tallyport’s personal chart and minimap rotate in their own top-down plane, with the same scale in both directions. Floor changes require a clear landing on the destination storey. Occupied-room surfaces retain separate depth and visibility in the measured building cache. NPC nameplate placement tries alternate positions before covering another painted body’s touch point.
 
-- 2026-12-04. A pinch scales the world camera between its normal fit and twice that fit. World touch queries use the current zoom. World tile distance continues to set movement speed and stamina. Scene rendering reads the two device-local obstruction preferences from the host. [Camera and visibility plan](../plans/2026-12-04-tallyport-camera-polish.md)
+- 2026-12-04. A pinch scales the world camera between its normal fit and twice that fit. World touch queries use the current zoom. World tile distance continues to set movement speed and stamina. Scene rendering reads the two device-local obstruction preferences from the host.
 
 - 2026-12-03. The Tallyport rebuild uses a measured register shared by world placement, collision, the 2:1 camera and architectural painting. Stored positions stay in world coordinates. The camera projects walking directions, touch targets, actors and floor elevations at render time. Each storey supplies its own occupied outline. Wall sections use their physical thickness at cutaways, and tree roots and crowns respect building footprints. See [measured town design](../TOWN_DESIGN.md).
 
 - 2026-12-03. Player-built estates adopt layout version 2 and reuse physically registered foundations, surface cutaways and connected stair flights. Earlier estate saves convert safely in place or remain on their legacy layout until the household accepts a free relocation.
 
-- 2026-12-02. Regional taming keeps the account and character versions and migrates legacy Trust attempts within the sighting record. The paid owner, turn, stall reservation and encounter art live in the shared world snapshot. [Taming build plan](../plans/2026-12-02-regional-taming-and-creature-guide.md)
+- 2026-12-02. Regional taming keeps the account and character versions and migrates legacy Trust attempts within the sighting record. The paid owner, turn, stall reservation and encounter art live in the shared world snapshot.
 
 - 2026-12-02: Added an optional version-1 world farm record and personal farm goods within the existing account and character envelopes. Mutations that transfer value save the household and character together. A failed device write rolls back farm commands and can be retried.
 
 - 2026-11-30 playtest. The phone shell validates visual viewport measurements against the current layout during rotation. The scene observes its actual stage size so touch controls and painting use the same rectangle.
 
-- 2026-11-30 — Give each town its own public ground and parcels. Reserve streets before filling secondary lots. Regional roads connect through the designated gates, and charts, signs and safe arrival use the assembled town geometry. The [eight-town plan](../plans/2026-11-30-eight-town-layouts.md) tracks verification and publication.
+- 2026-11-30 — Give each town its own public ground and parcels. Reserve streets before filling secondary lots. Regional roads connect through the designated gates, and charts, signs and safe arrival use the assembled town geometry. The tracks verification and publication.
 
 - 2026-11-30: Persist an optional adventurer roster v1 in each account-v9 world. NPC travel position, injury, cargo and pursuit survive saves. Character-specific dungeon progress still owns the monsters in that expedition. Preserve account-v9 compatibility with previously shipped readers.
 
@@ -177,27 +177,27 @@ Dated decisions and earlier implementation records follow. Use the sections abov
 
 - 2026-11-29: Persist the selected landmark survey per world. Existing browser engines produced different landmark types from the same legacy seed. Recording the choice keeps a returning player's landmark rewards and destinations consistent after a transfer.
 
-- 2026-11-29: Casey approved one release for regions 2–8. A travel pair uses the same recognizable opening from both sides with dungeon-specific actions and safe reciprocal landings. Give those 25 floors layout revision 4 and keep stable reward and encounter IDs. Implementation and release evidence are tracked in the [seven-dungeon plan](../plans/2026-11-29-seven-dungeon-overhaul.md).
+- 2026-11-29: Casey approved one release for regions 2–8. A travel pair uses the same recognizable opening from both sides with dungeon-specific actions and safe reciprocal landings. Give those 25 floors layout revision 4 and keep stable reward and encounter IDs. Implementation and release evidence are tracked in the
 
-- 2026-11-29 — The startup follow-up introduces a lightweight hosted entry shell and versioned game script. The picker precedes scene preparation. Offline download and hosted verification retain integrity checks for both files. The artifact preview keeps its inline build option. [Build plan](../plans/2026-11-29-startup-combat-and-dialogue-polish.md)
+- 2026-11-29 — The startup follow-up introduces a lightweight hosted entry shell and versioned game script. The picker precedes scene preparation. Offline download and hosted verification retain integrity checks for both files. The artifact preview keeps its inline build option.
 
 - 2026-11-29: The Bilge Vaults uses explicit terrain, station, crossing and encounter anchors with the existing dungeon runtime contract. Layout revisions are selected per region. Bilge advances to 3 and resets its own stale tile discovery and active coordinates, retaining stable claims, lore, creatures and corpse loot. Other dungeon revisions remain 2.
 
-- 2026-11-29 — The fitted appearance release retains character v8, adds optional `app.skinTone` and extends `app.hairstyle` with two IDs. The authored skull anchors control all headwear views and crown compression. Two packed atlases supply registered strands and quarter-view equipment. [Fitted appearance plan](../plans/2026-11-28-fitted-character-appearance.md)
+- 2026-11-29 — The fitted appearance release retains character v8, adds optional `app.skinTone` and extends `app.hairstyle` with two IDs. The authored skull anchors control all headwear views and crown compression. Two packed atlases supply registered strands and quarter-view equipment.
 
 - 2026-11-29: Give the 24 painted town landmarks one native-coordinate boundary for rendering, physical movement and route validation. Keep stable doorway addresses and existing save IDs.
 
-- 2026-11-28: Casey approved a single eight-town rollout and walkable stairs with a continuous view. The candidate retains stable public service IDs and uses existing interior IDs for compatible saved upper rooms. The implementation and verification status are in the [town landmark plan](../plans/2026-11-28-town-landmarks-floors-and-combat-readability.md).
+- 2026-11-28: Casey approved a single eight-town rollout and walkable stairs with a continuous view. The candidate retains stable public service IDs and uses existing interior IDs for compatible saved upper rooms. The implementation and verification status are in the
 
-- 2026-11-28 — Store four full-figure hairstyles behind a body-specific optional field within character v8. Fitted art selects complete action and wardrobe frames and paper dolls. Existing palette fields and the equipped gear catalog are shared. [Character art rebuild](../plans/2026-11-28-standard-character-art.md)
+- 2026-11-28 — Store four full-figure hairstyles behind a body-specific optional field within character v8. Fitted art selects complete action and wardrobe frames and paper dolls. Existing palette fields and the equipped gear catalog are shared.
 
 - 2026-11-28 — The verified landscape workspace uses DOM creature nameplates with keyboard and touch selection. Nameplate placement reserves world fixture tap points. The startup gate waits for the packaged SQL engine and assets used by entry, including the active scene. [Release history](../RELEASE_HISTORY.md#landscape-battle-workspace-and-world-input)
 
-- 2026-11-28: The landscape build gates entry on the SQL engine, required image loads and the active scene. Failures keep entry blocked and expose retry. Player movement and saved placement use the terrain and fixture mask while NPC occupancy, pursuit and encounter locks keep their existing checks. [Battle workspace and world input plan](../plans/2026-11-28-battle-workspace-and-world-input.md)
+- 2026-11-28: The landscape build gates entry on the SQL engine, required image loads and the active scene. Failures keep entry blocked and expose retry. Player movement and saved placement use the terrain and fixture mask while NPC occupancy, pursuit and encounter locks keep their existing checks.
 
-- 2026-11-28: Casey requested a local review of a centered play camera, fixed-height landscape shell and full-screen live battle SQL. The preview keeps the question across the top, reference tools left, the editor right and the keyboard centered. [Battle workspace and world input plan](../plans/2026-11-28-battle-workspace-and-world-input.md)
+- 2026-11-28: Casey requested a local review of a centered play camera, fixed-height landscape shell and full-screen live battle SQL. The preview keeps the question across the top, reference tools left, the editor right and the keyboard centered.
 
-- 2026-11-27: Casey approved basic actions and configurable slots on the right, the upper-left minimap as the map entry point, and separate Bag and Skills views. The optional Hide shortcut uses an additive character field beside the existing ordered Technique IDs. [Landscape controls and Bag plan](../plans/2026-11-27-landscape-controls-and-bag.md)
+- 2026-11-27: Casey approved basic actions and configurable slots on the right, the upper-left minimap as the map entry point, and separate Bag and Skills views. The optional Hide shortcut uses an additive character field beside the existing ordered Technique IDs.
 
 - 2026-11-27: Casey chose landscape for phone play after dialogue and SQL hid the character and text was squeezed. Touch portrait displays a rotation prompt, the installed manifest requests landscape, and phone play tests use a landscape viewport with explicit portrait and rotation coverage. Dialogue and short-height SQL reserve space beside the scene.
 
@@ -392,7 +392,7 @@ This table describes the earlier flat layout. Use the [current source map](../01
 | `src/movement.js`, `src/actor_rig.js` | Swept continuous manual motion over tile collision; immutable-source skull calibration, canonical walking heads in running frames, restored contact/flight offsets and distance-paced gait. |
 | `src/terrain_edges.js`, `src/service_places.js`, `src/scene_services.js`, `src/scene_living.js` | Cached source-over material feathering and worn terrain edging, common sign/map symbol catalogue, visited services, fitted entrance decoration, purposeful generic residents and visible-only ambience. |
 | `src/npc_appearance.js`, `src/character_profiles.js` | Stable named palettes, weighted town skin and hair choices, wardrobe recipes and authored builds and heights. Named identities keep their appearance across scenes. |
-| `src/painted_two_body.js`, `src/painted_gaits.js`, `src/painted_character_view.js` | Registered painted movement and paper-doll bodies for all human builds, action rig finishes sampled from the same wardrobe, physical cadence and semantic equipment and dye composition. [Character rollout](../plans/2026-11-28-painted-character-rollout.md) |
+| `src/painted_two_body.js`, `src/painted_gaits.js`, `src/painted_character_view.js` | Registered painted movement and paper-doll bodies for all human builds, action rig finishes sampled from the same wardrobe, physical cadence and semantic equipment and dye composition. |
 | `src/backstab.js` | Pure covert rear-angle/readiness/multiplier rules; its legacy WeakMap remains for non-live consumers. Live wounds, player-query phase and enemy-attack phase belong to `entity.combat` with character UID ownership; full return/death/owner replacement resets them. Scene owns geometry, observation and paused tactical time; SQL preparation preserves actor facing/position. |
 | `src/geography.js` | Pure deterministic mainland/island masks, regional anchors, city envelopes, mainland road links and ferry recommendations. |
 | `src/world_atlas.js`, `src/world_expansion_save.js` | The 2,176 × 3,264 atlas supplies the surveyed settlements, rivers, roads and wildlife anchors. Revision 4 relocates stored surface positions and the fishing migration reads native water after generation. |
@@ -439,7 +439,6 @@ This table describes the earlier flat layout. Use the [current source map](../01
 | qa/ | Node rules, browser journeys, recovery checks and package verification. |
 
 | `STYLE.md` | Writing rules (= `docs/04_WRITING_STYLE.md`). |
-| `PLAN_LIVING_WORLD.md` | Pass-by-pass engineering notes. |
 | `docs/` | Master context documents and project memory, maintained in this repository. |
 
 Art tools live in repo-root `arttools/`, including `build_art.py`, `slice.py`, the packers, `verify_art.py`, contact-sheet tools and stand-in generators. Music tools, editable original MIDI scores and the measured soundtrack catalog are in `arttools/music/`; the art rebuild does not run them. The audio preparers verify the recorded water, door and hoof sources separately from the generated effects and music. See the [reproduction steps](../../../arttools/music/README.md) for source hashes and packed metadata. The older Stable Audio preparer is historical. The Suno restoration helper recovers existing Git source bytes and exact historical prepared loops; historical MIDI tools remain available for archival authoring. Audio source and asset regressions run in the release gate. See 03_ART_STYLE.md for inputs and generation rules.

@@ -2,7 +2,7 @@
 
 ## Eight-town revision
 
-The [approved town survey](plans/pilgrimage/TOWNS.md) gives new addresses and public walks for the [verified release](RELEASE_HISTORY.md#pilgrimage). Use the original measured lots for identity and the destination register for placement. Survey both leaves of wide doors, the walking space beyond each threshold and the return trip from upper floors. The turn above the Kell hall drop leads to side stairs. Keep all three steps outside Tallyport Maps clear. Set the street approach, board and rail opening together at each stadium. Check both the daily street and an occupied meeting before accepting a site.
+The [approved town survey](../src/pilgrimage_town_plan.js) gives new addresses and public walks for the [verified release](RELEASE_HISTORY.md#pilgrimage). Use the original measured lots for identity and the destination register for placement. Survey both leaves of wide doors, the walking space beyond each threshold and the return trip from upper floors. The turn above the Kell hall drop leads to side stairs. Keep all three steps outside Tallyport Maps clear. Set the street approach, board and rail opening together at each stadium. Check both the daily street and an occupied meeting before accepting a site.
 
 ## Released survey
 
@@ -60,9 +60,9 @@ Register each upper floor against its own exterior outline. Include stair enclos
 
 Check trees at both root and crown. Walk around the intact building and inspect each occupied floor from the nearest tree. Apply the same check after placing or restoring an owned home.
 
-The released public furnishing register covers 223 floors across eight towns. It includes the three pilot rooms and stock furnished residences. Keep player-owned homes, closed exterior lots and non-walkable openings out of this register. Fit portable objects to named supports and place wall-backed cases against opaque bays. [Worldwide furnishing review](plans/2026-12-07-interior-furnishing-pilot.md#worldwide-review)
+The released public furnishing register covers 223 floors across eight towns. It includes the three pilot rooms and stock furnished residences. Keep player-owned homes, closed exterior lots and non-walkable openings out of this register. Fit portable objects to named supports and place wall-backed cases against opaque bays.
 
-For new or revised interior stairs, measure both mouths against their destination floors and tie the visible tread, floor opening and accepted foot positions to the same flight. Prefer a continuous wall, or guard the exposed side where a short flight shares an aisle. Preserve the routes to the stair mouths when fitting furniture. [Interior stair placement and traversal](plans/2026-12-07-interior-stair-access.md)
+For new or revised interior stairs, measure both mouths against their destination floors and tie the visible tread, floor opening and accepted foot positions to the same flight. Prefer a continuous wall, or guard the exposed side where a short flight shares an aisle. Preserve the routes to the stair mouths when fitting furniture.
 
 ## Plan the interior render cache
 
@@ -112,7 +112,7 @@ Within that outline the stair hall uses the 2 × 5 planning rectangle at (0,1), 
 
 ## Regional street and building rollout
 
-Register through streets, market courts, secondary lanes and doorstep walks together. Preserve ferry berths, town gate cells and route joins. Place built districts over measured terrain and protect old positions and paid property. Review each doorway from a walking approach and against the overhead plan. Use the [eight-town atlas](plans/2026-12-05-eight-walks.html) for the measured design and check current coordinates against the runtime registers.
+Register through streets, market courts, secondary lanes and doorstep walks together. Preserve ferry berths, town gate cells and route joins. Place built districts over measured terrain and protect old positions and paid property. Review each doorway from a walking approach and against the overhead plan. Use the [eight-town atlas](atlas/2026-12-05-eight-walks.html) for the measured design and check current coordinates against the runtime registers.
 
 Large parcels normally use actual wings, courts, transepts, recessed bays or a setback occupied floor. Register each footprint with its openings, furniture, stair landings, roof and collision. Existing floor coordinates continue to refer to the same parcel. A retired legal position recovers to a safe point on the same connected floor.
 
@@ -187,7 +187,7 @@ Each module measures 1.50 m. Entrance codes give the face and zero-based bay. S6
 
 The Reedworkers’ Hall has an open framed passage from its south aisle to the drying courtyard. Keep the floor clear on both sides of the passage and retain solid jambs and courtyard walls.
 
-Lay out each settlement from its public routes and use the region's building vocabulary. Draw the actual floor, upper setbacks, passages, stair runs and protected approaches before editing terrain. The [eight-town atlas](plans/2026-12-05-eight-walks.html) gives the cell register, each doorway and the elevation profile. Keep the original building and service IDs as save keys. When a parcel moves, map its old coordinates once and preserve both room-local coordinates and adjoining buildings.
+Lay out each settlement from its public routes and use the region's building vocabulary. Draw the actual floor, upper setbacks, passages, stair runs and protected approaches before editing terrain. The [eight-town atlas](atlas/2026-12-05-eight-walks.html) gives the cell register, each doorway and the elevation profile. Keep the original building and service IDs as save keys. When a parcel moves, map its old coordinates once and preserve both room-local coordinates and adjoining buildings.
 
 Connect each flight to real terrain heights. Use one grade sampler for movement, camera, signs, actors and taps. Keep steep side edges closed. Reserve both landings and the full width of the flight. Before shipping, traverse at both edges and the centre, reverse on the run, reload at each landing and repeat at fractional zoom. Check both wet edge orientations, including the nearer dry side of an inside corner. Make overhead shelter locally transparent where it obstructs the player.
 
@@ -239,7 +239,17 @@ Keep window and threshold glow within the measured aperture. Shutters, jambs and
 
 Eight named watches serve each lawful town. Their posts cover the road, market, bank and harbour. The private criminal settlement uses an independent settlement identity and character discovery. Its reserved lane, lots and mooring fit against existing surface terrain.
 
+## Stadium sightlines and building style
+
+Casey approved all eight stadiums and the corrected gate sightlines in the 40-image in-game gallery on 24 December 2026. Material changes need personal review. The Chromium fixtures covered presentation only. Keep the entrance aisle free by standing three tiles down the rail, five in Aldermoot. Protect sightlines at Tallyport, Brackwater and Highwatch.
+
+For a home built outside its region use the blueprint style in both preview and completed house. Local climate still determines snow.
+
+The [approved survey](atlas/2026-12-05-eight-walks.html) supersedes the [earlier atlas](atlas/2026-12-05-town-atlas.html). Validate the survey with the [reviewer](atlas/review-eight-walks.cjs) and run the [compiler](atlas/compile-eight-walks.cjs) with --check from any directory. The generated header preserves the compiler’s original path for byte compatibility. Historical source labels in art manifests refer to their original revisions. Use Git at 00855c2d for original provenance and [field art](artwork/field.md) for current references.
+
 ## Decision log
+
+- 2026-12-27. Keep the approved atlas, compiler and stadium sightlines together. Verify the last two points of each door grade against the actual approach and door.
 
 - 2026-12-26. Place overlapping exterior pieces behind a player standing in front of the facade. Keep rear cutaways and collision boundaries unchanged.
 
@@ -247,7 +257,7 @@ Eight named watches serve each lawful town. Their posts cover the road, market, 
 
 - 2026-12-25. Add eight town watches and a guardless private settlement. Keep private routes out of the public chart until discovery.
 
-- 2026-12-23 · Planned Pilgrimage release. Apply the [eight town layouts](plans/pilgrimage/TOWNS.md) together. Preserve the measured footprints, watercourses, private property, ferry access and public routes. Review all venues in play with Casey.
+- 2026-12-23 · Planned Pilgrimage release. Apply the eight town layouts together. Preserve the measured footprints, watercourses, private property, ferry access and public routes. Review all venues in play with Casey.
 
 - 2026-12-21 — Give Kell’s evening gathering its own space in the east court. Keep the market and incline approaches open, and spread the residents so each conversation has a clear nameplate.
 
@@ -258,45 +268,45 @@ Eight named watches serve each lawful town. Their posts cover the road, market, 
 
 - 2026-12-09 — Keep each public town arrival clear when placing the Field bookseller. Place the bookseller on nearby dry public ground with at least three walkable approaches.
 
-- 2026-12-09 — The closed Tallyport Market drawbridge draws planks below pedestrians, with each rail at its own depth and the northwest hinge bearing behind the walking surface. [Market drawbridge follow-up](plans/2026-12-08-tallyport-market-drawbridge.md#december-9-footing-and-hinge-rendering)
+- 2026-12-09 — The closed Tallyport Market drawbridge draws planks below pedestrians, with each rail at its own depth and the northwest hinge bearing behind the walking surface.
 
-- 2026-12-09 — Keep wilderness camp footprints, encounter pockets and retreat routes in their owning region. Expanded camps retain their authored exit and encounter counts. [Eightfold world plan](plans/2026-12-08-eightfold-world.md#december-9-camp-approaches)
+- 2026-12-09 — Keep wilderness camp footprints, encounter pockets and retreat routes in their owning region. Expanded camps retain their authored exit and encounter counts.
 
 - 2026-12-10 — Seat the Brass Anchor at survey (325,951) and the Harbour Workshop at (333,938) to give the river a visible margin when the roofs are on. Keep their east and south approaches connected through the surveyed lanes. Verify the water margin from both banks. Match the quay crates and barrels to swept ground contacts and sort their painted pieces against the walking actor. Implemented in the [guided-play release](RELEASE_HISTORY.md#guided-play-fishing-and-town-usability).
 
 - 2026-12-09 — Mount the Tallyport Map Room sign near the southwest corner, where it remains visible and usable from the dry frontage beside the raised North Street Bridge.
 
-- 2026-12-08 — The planned Tallyport riverfront keeps ground parcels, doorstep aprons and pedestrian approaches on dry support. Surveyed turning water stays clear of occupied parcels, and the street spans retain continuous navigation below. [Eightfold riverfront plan](plans/2026-12-08-eightfold-world.md)
-- 2026-12-08 — The planned Market drawbridge seats both hinges on dry banks. Its short cobbled approaches connect the street to the timber leaves, which lift clear of the channel and nearby buildings. The other Tallyport street crossings retain their fixed spans. [Market drawbridge plan](plans/2026-12-08-tallyport-market-drawbridge.md)
+- 2026-12-08 — The planned Tallyport riverfront keeps ground parcels, doorstep aprons and pedestrian approaches on dry support. Surveyed turning water stays clear of occupied parcels, and the street spans retain continuous navigation below.
+- 2026-12-08 — The planned Market drawbridge seats both hinges on dry banks. Its short cobbled approaches connect the street to the timber leaves, which lift clear of the channel and nearby buildings. The other Tallyport street crossings retain their fixed spans.
 - 2026-12-08 — The Four Fords–Cinderwick review example uses stone stairs and flush landings on both banks. Timber braces rise from the abutments to the flat deck. The exposed railing shows grain and wear, dirt gathers on the treads, and moss spreads in patches across the stone sides. The central channel keeps its 3.5 tiles of clearance, with two-way riverboat passage. Review this crossing before applying the design elsewhere.
-- 2026-12-08 — Casey approved the weathered Four Fords crossing for the Eightfold release and requested the same stone stairs, flush landings, timber braces and level decks on the seven other fixed river bridges. [Fixed river bridge rollout](plans/2026-12-08-fixed-river-bridges.md)
-- 2026-12-08 — Seat fixed river bridge stairs beyond both the surveyed river and any older side channels. Fit each stair toe to a dry road on its own bank. Keep older water beneath the deck, and preserve the identity of any legacy cache moved out of the stair lane. [Fixed river bridge rollout](plans/2026-12-08-fixed-river-bridges.md)
+- 2026-12-08 — Casey approved the weathered Four Fords crossing for the Eightfold release and requested the same stone stairs, flush landings, timber braces and level decks on the seven other fixed river bridges.
+- 2026-12-08 — Seat fixed river bridge stairs beyond both the surveyed river and any older side channels. Fit each stair toe to a dry road on its own bank. Keep older water beneath the deck, and preserve the identity of any legacy cache moved out of the stair lane.
 
-- 2026-12-08 — Working hull scale review, pending Central Lake approval and release. Use the 1.50 m tile for each vessel's length, beam and usable wet berth. The 4.95 × 1.58 m fishing skiff uses a tapered waterline and a separate boarding anchor. Match the harbour Marigold envelope to its walkable deck. Fit hulls offshore with separate pier ramps. [Measurements and native proof](plans/2026-12-08-central-lake-boat-hulls.md#working-hull-dimensions-8-december-2026)
-- 2026-12-08 — Remaining vessels, planned for Central Lake. At a public berth, the rail opening follows the side and width of the ramp, and the ferry shelter leaves that aisle clear. Sort the long hull across its footprint at the quay. Use the painted small hull and its own near-wall coverage at beached rowboats. [Remaining-vessel plan](plans/2026-12-08-remaining-vessels.md)
+- 2026-12-08 — See [approved hulls](artwork/field.md#boat-approvals). Use the 1.50 m tile for each vessel's length, beam and usable wet berth. The 4.95 × 1.58 m fishing skiff uses a tapered waterline and a separate boarding anchor. Match the harbour Marigold envelope to its walkable deck. Fit hulls offshore with separate pier ramps.
+- 2026-12-08 — Remaining vessels, planned for Central Lake. At a public berth, the rail opening follows the side and width of the ramp, and the ferry shelter leaves that aisle clear. Sort the long hull across its footprint at the quay. Use the painted small hull and its own near-wall coverage at beached rowboats.
 
 - 2026-12-07 — Doorway readability covers measured entrances, regional passages and household exits. Physical trim and the reveal cue follow the opening’s geometry. [Building Access release](RELEASE_HISTORY.md#building-access)
 
-- 2026-12-07 — Interior stairs use directional mouth crossings, a shared tread and collision width, and a separate clearance check at arrival. The Haverly tread is 1.28 tiles wide with a retained service aisle. Touch can target the visible flight. [Interior stair placement and traversal](plans/2026-12-07-interior-stair-access.md)
+- 2026-12-07 — Interior stairs use directional mouth crossings, a shared tread and collision width, and a separate clearance check at arrival. The Haverly tread is 1.28 tiles wide with a retained service aisle. Touch can target the visible flight.
 
-- 2026-12-07 — The worldwide furnishing review registers 223 public and stock-residence floors. Modular settings follow room use and keep service approaches open. Cases require a solid wall bay and backed storage that cannot fit becomes a low chest in the existing reservation. [Worldwide furnishing review](plans/2026-12-07-interior-furnishing-pilot.md#worldwide-review)
+- 2026-12-07 — The worldwide furnishing review registers 223 public and stock-residence floors. Modular settings follow room use and keep service approaches open. Cases require a solid wall bay and backed storage that cannot fit becomes a low chest in the existing reservation.
 
-- 2026-12-07 — The three-room furnishing pilot uses opaque wall faces for bookcase attachment, named support surfaces for portable props and the floor paint pass for regional textiles. The approved pilot preceded the worldwide rollout. [Furnishing pilot](plans/2026-12-07-interior-furnishing-pilot.md)
+- 2026-12-07 — The three-room furnishing pilot uses opaque wall faces for bookcase attachment, named support surfaces for portable props and the floor paint pass for regional textiles. The approved pilot preceded the worldwide rollout.
 
 - 2026-12-06 — The Reedworkers’ Hall courtyard keeps its public walking route through one framed interior opening. The south street door keeps its original address and service key.
 
-- 2026-12-06 — First Steps placement audit, pending release. Physical courtyard and shared walls use the rendered wall edge where adjacent paving remains usable. Town placements and public walk routes account for walls, grades and connected approaches. [Audit coverage](plans/2026-12-06-first-steps-world-placement.md#full-placement-audit)
+- 2026-12-06 — First Steps placement audit, pending release. Physical courtyard and shared walls use the rendered wall edge where adjacent paving remains usable. Town placements and public walk routes account for walls, grades and connected approaches.
 
-- 2026-12-06 — First Steps, pending release. Surveyed surface foundations use the projected tile center for collision. Public bank signs and chart entries identify bank service, including Wool Bank in Haverly. Odalys meets townsfolk on Quay Street and has a persistent nearby nameplate in the training hall. [World placement plan](plans/2026-12-06-first-steps-world-placement.md)
+- 2026-12-06 — First Steps, pending release. Surveyed surface foundations use the projected tile center for collision. Public bank signs and chart entries identify bank service, including Wool Bank in Haverly. Odalys meets townsfolk on Quay Street and has a persistent nearby nameplate in the training hall.
 
-- 2026-12-06 — Worldwide room furnishing pending release. Regional trade benches, paintings, wall charts, storage and seating follow the purpose of each room. The fitting pass reserves ground space only when public approaches and prior circulation stay available. [Worldwide interiors](plans/2026-12-06-world-interiors.md)
+- 2026-12-06 — Worldwide room furnishing pending release. Regional trade benches, paintings, wall charts, storage and seating follow the purpose of each room. The fitting pass reserves ground space only when public approaches and prior circulation stay available.
 - 2026-12-06 — Tallyport furnishing pilot approved for the First Steps release. Painted furniture uses the measured plan's fitting footprints. Framed work attaches to a solid interior wall bay and shares its cutaway. Occupied chairs follow the direction and depth of the seated actor. Hearths cast a warm pool onto the room floor. Player estates retain their saved furnishings.
 - 2026-12-06 — The regional release ships the eight measured towns and updates architects, roofs, windows, rooms and street signs. Owned grounds stay open, and old paid house, farm and stable records remain readable. [Verified release](RELEASE_HISTORY.md#regional-towns-households-dungeons-and-creature-motion)
 
 - 2026-12-05 — The first diagonal estate release added the shared camera, measured shells and a boundary editor for all 33 blueprints. The December 6 release superseded the boundary editor.
 
 - 2026-12-04 — Keep projected pier and coastal drop faces off adjoining walkable tops in both visible orientations. Check exposed water and foreground ground separately at normal and increased zoom.
-- 2026-12-04 — Adopt projecting building signs, full-body clearance checks at stair transitions and a bounded interior render cache as town design rules. The [Tallyport streets and interiors build plan](plans/2026-12-04-tallyport-streets-and-interiors.md) records their implementation and verified release.
+- 2026-12-04 — Adopt projecting building signs, full-body clearance checks at stair transitions and a bounded interior render cache as town design rules. The records their implementation and verified release.
 - 2026-12-05 — Specify regional grade geometry, independent party-wall interiors, live window apertures, architectural scale and material continuity for the coordinated rollout.
 - 2026-12-05 — Sort cutaway roof segments by the local eave and limit farther gable paint at roof returns. Use a feathered exterior reveal over grounded actors and paths at the Bookbinder lane and other regional roof overlaps.
 - 2026-12-05 — Assign visible roof condition by lot and exposure. Highwatch keeps snow and ice, Brackwater grows moss and reeds, and formal and historic Aldermoot follow distinct maintenance patterns. Estate roof weather follows the placement site's climate.
@@ -304,4 +314,4 @@ Eight named watches serve each lawful town. Their posts cover the road, market, 
 - 2026-12-05 — Paint the covered part of Brackwater's channel in the continuous water pass. Shade gently below piles and retain the existing deck and shoreline depth.
 - 2026-12-05 — Give the Council Palace a clear ceremonial aisle, preserve continuous masonry at Kell's public grades, feather exposed Highwatch paving and strengthen the eaves and braces on covered walks and rain shutters.
 
-- 2026-12-05 — Mount service signs below the eaves, vary public shutters, fit service rooms to their uses and assign fixed props to their physical rooms. Tallyport's noticeboard is at (324,932). Kell's lower lapidary bench occupies the level 2 × 1 bay at (615,433). The [catalog fixes](plans/2026-12-05-town-catalog-fixes.md) record the review.
+- 2026-12-05 — Mount service signs below the eaves, vary public shutters, fit service rooms to their uses and assign fixed props to their physical rooms. Tallyport's noticeboard is at (324,932). Kell's lower lapidary bench occupies the level 2 × 1 bay at (615,433). The catalog fixes record the review.

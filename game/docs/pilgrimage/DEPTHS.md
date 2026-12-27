@@ -1,6 +1,6 @@
 # Depths and field accounts
 
-*Private manuscript. The [expedition scope correction](../plans/pilgrimage/EXPEDITIONS.md#december-23-scope-correction--controlling-decision) supersedes the route, entrance, workshop and lower works proposals below. The eight regional expeditions and household journal have their own readings. Earlier route notes stay separate from the text used by the current game. A saved reading is never proof that a route is open.*
+*Private manuscript. The [expedition scope correction](../world/dungeons.md#sealed-arch-scope) supersedes the route, entrance, workshop and lower works proposals below. The eight regional expeditions and household journal have their own readings. Earlier route notes stay separate from the text used by the current game. A saved reading is never proof that a route is open.*
 
 ## D-Shared Ledger at home
 

@@ -1,6 +1,6 @@
 # Character rendering
 
-[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+[All topics](../README.md#current-game-references) · [Modules](../MODULES.md#character-art-and-fitting) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
 Open the [character register](../character-assets/README.md) first. It owns measurements, revisions and approvals. This page covers runtime composition. A cached image must still match the actor’s appearance, equipment and mount. See the [artwork index](../ARTWORK.md) for sources.
 
@@ -10,11 +10,11 @@ Open the [character register](../character-assets/README.md) first. It owns meas
 
 ## Motion and cache reuse
 
-**[World movement](../plans/2026-12-22-world-movement.md).** The field rider can reuse the last cached mounted pose during a gait change only for a matching appearance and breed. Playable swimming has a distinct frame key so the scripted rescue keeps its original fit. Wading uses the projected foot origin for the waterline and the displayed foot contacts for splashes. The scene supplies a live wading stance on foot. Cast reservation checks that stance again using the actual surface beneath the actor. Dry ground, boat access, guide routes and saved locations retain their existing definitions.
+**World movement.** The field rider can reuse the last cached mounted pose during a gait change only for a matching appearance and breed. Playable swimming has a distinct frame key so the scripted rescue keeps its original fit. Wading uses the projected foot origin for the waterline and the displayed foot contacts for splashes. The scene supplies a live wading stance on foot. Cast reservation checks that stance again using the actual surface beneath the actor. Dry ground, boat access, guide routes and saved locations retain their existing definitions.
 
-The [W34 plan](../plans/2026-12-19-character-integration.md) connects CharacterIdentity, CharacterField, CharacterArmed and CharacterPortrait through a shared bounded CharacterBank. The offline packer filters retired paths before hashing, copying and manifest generation. W10 gait uses collision-limited distance and physical sole heights. The browser still uses 24 timing slots. Weighted attack keys are resolved continuously. The [method register](../character-assets/w34-methods.md) owns regeneration, custody and comparison instructions. See the [W34 release](../RELEASE_HISTORY.md#w34-player-and-npc-art) for verified package details. Complete verification plans retain all paths and reasons using level 9 deflate under the existing size limits.
+The W34 pipeline connects CharacterIdentity, CharacterField, CharacterArmed and CharacterPortrait through a shared bounded CharacterBank. The offline packer filters retired paths before hashing, copying and manifest generation. W10 gait uses collision-limited distance and physical sole heights. The browser still uses 24 timing slots. Weighted attack keys are resolved continuously. The [method register](../character-assets/w34-methods.md) owns regeneration, custody and comparison instructions. See the [W34 release](../RELEASE_HISTORY.md#w34-player-and-npc-art) for verified package details. Complete verification plans retain all paths and reasons using level 9 deflate under the existing size limits.
 
-The [town rendering changes](../plans/2026-12-20-iphone-town-performance.md) let CharacterField copy pixels from the newest equivalent walking or running frame in its existing FIFO cache. The key includes appearance, activity, direction and both cloth and identity steps. The destination owns a distinct canvas, anchor and gait metadata. Evicting the indexed canvas removes the lookup. The scene keeps the wider sprite loading bounds when rejecting distant props and preserves harbour and upper-floor exceptions.
+The town rendering changes let CharacterField copy pixels from the newest equivalent walking or running frame in its existing FIFO cache. The key includes appearance, activity, direction and both cloth and identity steps. The destination owns a distinct canvas, anchor and gait metadata. Evicting the indexed canvas removes the lookup. The scene keeps the wider sprite loading bounds when rejecting distant props and preserves harbour and upper-floor exceptions.
 
 ## Painted character system
 
@@ -26,7 +26,7 @@ The 300 × 450 frontal doll uses the registered raised arm for an equipped prima
 
 World and doll composition use bounded caches, lazy atlas decoding and semantic material masks. CharacterField evicts the oldest composed frame when it exceeds 768 entries or 16 MiB. It allows 32 material cells and 48 MiB of decoded assets. Preserve verified skin, hair, trim and garment boundaries. For cache or readiness changes consult the current [scene compositor](../../src/scene_b.js) and [two-body source selection](../../src/painted_two_body.js).
 
-Dojo students use the shared painted human attack, recoil and recovery poses. The roster still owns names and appearances. Lessons pause ambient sparring and frame the active participants. The packed fighter sheet was retired. [Dojo animation plan](../plans/2026-12-06-first-steps-npc-animation.md)
+Dojo students use the shared painted human attack, recoil and recovery poses. The roster still owns names and appearances. Lessons pause ambient sparring and frame the active participants. The packed fighter sheet was retired.
 
 ## Decision log
 

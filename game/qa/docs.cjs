@@ -103,6 +103,45 @@ function validate(scope,record,read){
   assert(!uncovered.size,'Unreviewed game files: '+[...uncovered].join(', '));
 }
 
+// The map is reviewed with the same staged or committed snapshot as the guides.
+function index(files,read,registered=guides){
+  const sources=new Set(),topics=new Set();
+  const focused=/^(?:systems|world|story|artwork)\//;
+  for(const file of files){
+    assert(!/^(?:game\/docs\/plans\/|(?:.*\/)?(?:plan|build[-_]plan|plan_living_world)\.md$)/i.test(file),
+      'Use the registered temporary plan path instead of '+file);
+    if(file.startsWith('game/src/'))sources.add(file.slice(9));
+    if(file.startsWith(dir)&&focused.test(file.slice(dir.length))&&file.endsWith('.md')){
+      const topic=file.slice(dir.length);
+      assert(registered.has(topic),'Unregistered topic '+topic);
+      topics.add(topic);
+    }
+  }
+  if(!sources.size&&!files.has(dir+'README.md')&&!topics.size)return;
+  const home=read(dir+'README.md'),map=read(dir+'MODULES.md');
+  assert(home.includes('](MODULES.md)')&&map,'Missing source map or index');
+  for(const topic of registered)if(focused.test(topic))assert(topics.has(topic),'Missing topic '+topic);
+  const remaining=new Set(['01_ARCHITECTURE.md',...topics]);
+  for(const block of map.split(/^## /m).slice(1)){
+    const anchor=block.split('\n')[0].trim().toLowerCase().replaceAll(' ','-');
+    const owners=[...block.matchAll(/\[Guide\]\(([^)]+)\)/g)];
+    const topic=owners[0]?.[1];
+    assert(owners.length===1&&remaining.delete(topic),'Unknown or duplicate map owner '+topic);
+    assert(/\[Check\]\(\.\.\/qa\/[^)]+\)/.test(block),'Missing check for '+topic);
+    const modules=[...block.matchAll(/\]\(\.\.\/src\/([^)]+)\)/g)];
+    assert(modules.length,'Empty module list for '+topic);
+    for(const [,file] of modules)assert(sources.delete(file),'Missing or duplicate module '+file);
+    if(!topics.has(topic))continue;
+    const rows=home.split('\n').filter(l=>l.startsWith('|')&&l.includes(']('+topic+')'));
+    assert(rows.length===1&&rows[0].includes('](MODULES.md#'+anchor+')'),'Index the topic once with its modules '+topic);
+    const text=read(dir+topic);
+    assert(text.includes('](../MODULES.md#'+anchor+')')&&
+      /^\*\*Code\*\*.*\]\(\.\.\/\.\.\/src\//m.test(text)&&/^\*\*Checks\*\*.*\]\(\.\.\/\.\.\/qa\//m.test(text)&&
+      /^## Decision log\s*[\s\S]*?^- \d{4}-\d\d-\d\d/m.test(text),'Missing module link, code, checks or dated decision in '+topic);
+  }
+  assert(!remaining.size,'Missing map owner '+[...remaining].join(', '));
+  assert(!sources.size,'Unindexed source '+[...sources].join(', '));
+}
 function check(base,head='HEAD',draft=false,report=console.log){
   assert(/^[0-9a-f]{40}$/.test(base),'Expected the live commit');
   const start=Date.now();
@@ -147,10 +186,11 @@ function check(base,head='HEAD',draft=false,report=console.log){
     validate(diff,JSON.parse(read(review)),read);
   }
   assert.equal(read('game/STYLE.md'),read(dir+'04_WRITING_STYLE.md'),'Keep the writing guide and game/STYLE.md identical');
+  index(files,read);
   links(files,read);
   report('Documentation checked',docs.length,'Markdown files and',diff.paths.length,'input paths in',Date.now()-start,'ms');
 }
-module.exports={check,sections,scope,validate,links};
+module.exports={index,check,sections,scope,validate,links};
 if(require.main===module)(async()=>{
   const [mode,sha]=process.argv.slice(2);
   assert(['draft','check','verify'].includes(mode));

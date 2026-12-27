@@ -1,6 +1,6 @@
 # Card rooms and exam study
 
-[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+[All topics](../README.md#current-game-references) · [Modules](../MODULES.md#card-rooms-and-exams) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
 A selection can change until the player submits it. Charge for the round once and keep the study record separate from [household SQL mastery](sql-mastery.md).
 
@@ -13,7 +13,7 @@ The night journey checks the wheel. Verify the dealer, scoring and saved review 
 ## Tables and dealers
 
 - **Card room:** each region has five seated patrons and separate dealers for poker, blackjack and the wheel on the ground floor. The casino footprint is 14×7 in the first seven towns and 28×15 in Aldermoot. Walk to the relevant table to join its game. A 12×8 stable adds stalls, two visible horses and a keeper. Taverns, banks, shops, infirmaries, guildhalls, workshops, dojos and civic rooms receive furnishings and residents suited to their work. Visible business signs have a minimum 44 CSS-pixel tap target and identify the premises and its services. Walk up to the staff or station to use a service. Casino discovery keeps its published ID. Stable discovery uses a region ID independent of parcel coordinates. Town maps include discovered outlying venues. The big blind in Brasswake Hold'em ranges from 2 to 500 gold across the eight rooms. Its six seats surround the felt, with the player's cards nearest the bottom, street wagers beside their owners, and shared cards and the pot in the middle. The action panel offers a one-gold slider and blind increments. Opening shortcuts use big blinds, then pot fractions apply after a raise or on later streets. Choosing a size previews the total until the player bets or raises. In the local Still Hand build, poker offers one synthetic SQL rehearsal per street on the player’s turn. Any submission spends that street’s read. A graded success earns an observation from publicly visible wagering behavior. The history retains public board and showdown cards, the player’s own cards, wagers and earned observations. Between blackjack hands, a synthetic counting form earns a running count derived from cards already shown. The Crooked Wheel still supports its spin study and pocket selection.
-- **Aldermoot poker gallery.** The upstairs gallery has ten full-size tables, six chairs at each table and sixteen seated patrons across eight tables. The railing overlooks the games below. Weekday blinds are 1/2, 5/10, 25/50 and 100/200 gold. The Capital Open starts on demand on real Saturdays and Sundays with 60 entrants, a 500-gold entry, 2,000 chips and 10/20 blinds. Six places share 30,000 gold. An account can enter once per weekend. The owning character can resume a saved hand after the weekend. [Room and tournament plan](../plans/2026-12-01-aldermoot-poker-room.md)
+- **Aldermoot poker gallery.** The upstairs gallery has ten full-size tables, six chairs at each table and sixteen seated patrons across eight tables. The railing overlooks the games below. Weekday blinds are 1/2, 5/10, 25/50 and 100/200 gold. The Capital Open starts on demand on real Saturdays and Sundays with 60 entrants, a 500-gold entry, 2,000 chips and 10/20 blinds. Six places share 30,000 gold. An account can enter once per weekend. The owning character can resume a saved hand after the weekend.
 
 - The card room contact is called Floor Manager.
 
@@ -25,6 +25,12 @@ The night journey checks the wheel. Verify the dealer, scoring and saved review 
 
 - MB-800 and MB-820 each offer four answers. Tap a row to select it. Choose a different row to change the selection. **Submit answer** becomes available after a selection and grades it once. Starting a paid round still costs the displayed fee. Changing the selection costs nothing and leaves progress and rewards untouched.
 
+## Tournament settlement
+
+The device-local Saturday identifies the weekend. Finish or forfeit an older entry before registering again. Resolve one hand at every table before rebalancing. Blinds advance every eight completed rounds. Rank simultaneous eliminations by starting stack, splitting tied places’ prizes with odd gold in entrant-ID order. Forfeiting redistributes chips to the remaining players and pays no prize. Settlement records the champion and clears the run once.
+
 ## Decision log
+
+- 2026-12-27. Clarify tournament identity, elimination and forfeiture.
 
 - 2026-12-27. Track exam study separately from SQL progress and state the limits of the wheel check. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

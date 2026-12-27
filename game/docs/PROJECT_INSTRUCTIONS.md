@@ -18,7 +18,7 @@ Use [Current game references](README.md#current-game-references) for the owning 
 
 Update the owning document when behavior or a lasting decision changes. Put the current rule in its topic section and record lasting decisions once in that document's dated decision log. Routine fixes that restore documented behavior leave the topic and decision log as they are. Source catalogs and manifests own volatile counts.
 
-Label future work as planned. Reconcile current descriptions against the verified behavior, keep earlier drafts and test evidence in their dated records, and use the [release record procedure](05_CODING_WORKFLOW.md#verification-and-release-records) after publication. Keep `game/STYLE.md` byte-for-byte identical to `game/docs/04_WRITING_STYLE.md` when changing writing rules.
+Label future work as planned. Reconcile current descriptions against the verified behavior, transfer lasting details from [temporary plans](05_CODING_WORKFLOW.md#temporary-plans) to [indexed guides](README.md#current-game-references), update the [source map](MODULES.md), preserve required evidence, and use the [release record procedure](05_CODING_WORKFLOW.md#verification-and-release-records) after publication. Keep `game/STYLE.md` byte-for-byte identical to `game/docs/04_WRITING_STYLE.md` when changing writing rules.
 
 Follow [workspace completion](05_CODING_WORKFLOW.md#automatic-worktree-retirement) for every temporary source copy. Confirm the durable reference is in main before closing. Keep originals, review evidence and private recovery data separate from the temporary checkout.
 
@@ -43,15 +43,17 @@ Follow [parallel development](DEVELOPMENT.md). A direct implementation request a
 
 ## Decision log
 
+- 2026-12-27. Route new work through the module map and transfer lasting guidance before release.
+
 - 2026-12-27. Make personal review opt-in and preserve explicit limits, art permissions and consequential decisions.
 
 - 2026-12-26. Require a main-project reference at completion and account for every registered workspace.
 
 These dated entries record the policy at the time. The [current workflow](05_CODING_WORKFLOW.md) governs classification, cost reporting and explicit release selection.
 
-- 2026-11-25: Casey requested simple by default, proportional test selection and less routine bookkeeping. Detailed commands/policy remain in 05_CODING_WORKFLOW.md; update owning context only for changed behavior or lasting decisions and retain concise release evidence without repeated narratives. The proportionate-framework plan records tooling validation and non-publication.
+- 2026-11-25: Casey requested simple by default, proportional test selection and less routine bookkeeping. Detailed commands/policy remain in 05_CODING_WORKFLOW.md; update owning context only for changed behavior or lasting decisions and retain concise release evidence without repeated narratives.
 
-- 2026-11-23: Casey requested correction of the context audit findings. Keep concise release closure in tracked RELEASE_HISTORY.md and plan statuses; local receipts/logs supplement that record. Reconcile stale planned/current sections and derive volatile asset counts from the manifest. This cleanup was initially held locally; Casey later explicitly authorized including all outstanding infrastructure/context work in the cartography release, now verified at 17441a1.
+- 2026-11-23: Casey requested correction of the context audit findings. Keep concise release closure in tracked RELEASE_HISTORY.md; local receipts/logs supplement that record. Reconcile stale planned/current sections and derive volatile asset counts from the manifest. This cleanup was initially held locally; Casey later explicitly authorized including all outstanding infrastructure/context work in the cartography release, now verified at 17441a1.
 
 - 2026-11-23: Casey requested concise per-task cost reporting and corrected the cost rule to simple. Check scope follows changed behavior; docs and Codex instructions do not need game tests or a deployment. Cost reporting uses existing evidence and never invents unavailable dollar amounts. This rule update was initially held locally and later included under Casey's explicit all-outstanding-changes release approval.
 

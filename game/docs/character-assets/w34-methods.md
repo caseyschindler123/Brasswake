@@ -13,7 +13,7 @@ Start with the [sprite production handbook](SPRITE_PRODUCTION.md). Use this tabl
 | Activities | W33 8200–8271 and 8500–8691 | Retain complete bodies, contact and recovery. Inspect 8505 east frame 3. Keep [surface swimming and wading](measurements/playable-swim-fit.md) separate from rescue. |
 | Mount | W25 Highwatch profile, W26 other mounts and W33 9000–9119 | Maintain quiet rider, seat, stirrups, correct horse and gait, separate tack, planted supporting shoe. Match the [released field scale and support intervals](measurements/mounted-field-fit.md). |
 
-The [December 23 movement release](../RELEASE_HISTORY.md#movement-and-audio) and [approved comparisons](../plans/2026-12-22-world-movement.md) close the integrated clip review for riding and swimming. The W34 receipts describe the scope of their original trials. Physical handset profiling is still open.
+The [December 23 movement release](../RELEASE_HISTORY.md#movement-and-audio) and approved comparisons close the integrated clip review for riding and swimming. The W34 receipts describe the scope of their original trials. Physical handset profiling is still open.
 
 The image database distinguishes decisions, source evidence, placement checks and runtime coverage. A study or sample alone never counts as a successful integration or review of its entire family.
 
@@ -38,4 +38,4 @@ The 40 files are immutable references. Production images occupy 12 folders under
 
 The fixed W23 hands keep their side, including bows carried in the right palm. Front-facing gear is cut by the actual glove mask. W10 uses 12 walk keys and 14 run keys with a western half-stride offset. The 24 time slots are samples. Foot clearance uses physical rig height and the painted sole edge. W26 combat-fit sheets have four cells read in eight slots. W30 action frames use weighted holds. The caster uses the field-shirt wrist angles, axial overrides, angular interpolation and a separate rod and line. W33 normalizes reel timing to the game action. Regular actions use six base garment cuts. Named actors retain authored conversation art where available.
 
-The [integration measurements](../plans/2026-12-19-character-integration.md) cover a desktop Chromium session with a simulated phone. The sheet cache has its own 112 MiB budget, separate from 16 MiB of composed frames and 48 MiB of material cells. These budgets do not measure total browser memory. Neither a passing frame count nor the matching reference hash proves every possible combination is visually ideal.
+The integration measurements cover a desktop Chromium session with a simulated phone. The sheet cache has its own 112 MiB budget, separate from 16 MiB of composed frames and 48 MiB of material cells. These budgets do not measure total browser memory. Neither a passing frame count nor the matching reference hash proves every possible combination is visually ideal.

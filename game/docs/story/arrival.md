@@ -1,6 +1,6 @@
 # Arrival and earlier saves
 
-[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+[All topics](../README.md#current-game-references) · [Modules](../MODULES.md#arrival-and-first-lessons) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
 Bind each conversation to the saved step. Resuming an older crossing must leave rewards and earlier acknowledgements intact. New arrivals continue to [Odalys and the official meeting](dojos.md).
 
@@ -18,17 +18,17 @@ Tamsin stays on the Marigold’s deck while you talk about the sleeve and try to
 
 ### Opening conversations and lesson notes
 
-In the [writing revision](../plans/2026-12-25-plain-english.md), a new arrival gives their name and homeland aboard the Marigold. Tamsin recognizes the player’s class and hears when they left home. The next conversation introduces Edda’s name before the player asks about it. Open Map, Bag, Character and Ledger in turn. Loading a save during a conversation brings back the ship and the current line. The crossing can still be skipped.
+In the writing revision, a new arrival gives their name and homeland aboard the Marigold. Tamsin recognizes the player’s class and hears when they left home. The next conversation introduces Edda’s name before the player asks about it. Open Map, Bag, Character and Ledger in turn. Loading a save during a conversation brings back the ship and the current line. The crossing can still be skipped.
 
 Closing the requested menu takes you straight to Tamsin’s next line. You can look in a different menu without losing your place. If you reload after opening a menu but before closing it, you can use **Continue** to finish that step.
 
-In the [SQL dialogue](../plans/2026-12-26-sql-language.md), Tamsin uses SQL to tighten a rope. A player who skips the crossing first hears about the magical language from Odalys. Both routes use the same practice data. The teachers can explain how to control a push and what each part of the query does. Nobody knows why the magic works.
+In the SQL dialogue, Tamsin uses SQL to tighten a rope. A player who skips the crossing first hears about the magical language from Odalys. Both routes use the same practice data. The teachers can explain how to control a push and what each part of the query does. Nobody knows why the magic works.
 
 Tamsin shows the four practice orders before asking for the first order number. She shows `SELECT order_id FROM orders` before the player uses **Run query**. In the monastery Odalys demonstrates selecting order numbers, asks which order has the highest total and has the player select the dates. You identify order 104, choose `order_date` and write the dates query. The first success shows the dates and pays 25 gold once. The next scene is a story event, separate from grading. A player arriving without the deck lesson gets the introductory explanation.
 
 On a 390-pixel phone, all four practice columns fit across the screen. **Scroll for more** appears while there is more lesson content below. Each regional Circle exercise has expandable **Lesson notes** with the teachers’ explanations and SQL examples. Reading a note leaves the current draft, result and progress alone. The editor’s **Show example** action still opens the example for the assigned query.
 
-In the [writing update](../plans/2026-12-25-plain-english.md), the ship hands off to the campaign after the player gives their name and homeland. On the marked deck lines, `PilgrimageCampaign.view` reads the practice orders and example from the same lesson the player will run. Only the lesson action starts the editor. If a conversation opens over a newly loaded ship or pier, finish the entry fade before pausing the world. Leave the loading screen in place while scene assets are pending. Keep saved scene IDs, choice keys, cursors and lesson actions stable. The two noticeboard copies have their own text so the journal can reopen either saved entry without changing the original record.
+In the writing update, the ship hands off to the campaign after the player gives their name and homeland. On the marked deck lines, `PilgrimageCampaign.view` reads the practice orders and example from the same lesson the player will run. Only the lesson action starts the editor. If a conversation opens over a newly loaded ship or pier, finish the entry fade before pausing the world. Leave the loading screen in place while scene assets are pending. Keep saved scene IDs, choice keys, cursors and lesson actions stable. The two noticeboard copies have their own text so the journal can reopen either saved entry without changing the original record.
 
 During the deck tour, a successful visit to the requested menu records a temporary return for the current session, character, world, saved position and revision. Closing the menu consumes that return once. Recheck the current step before using the existing ship transaction. Opening another menu alone, invalidating the session or restoring an old list of visited tools cannot advance the conversation. Preserve an explicit way to continue an interrupted visit.
 
@@ -68,10 +68,10 @@ The existing prologue phase and first-day facts identify eligible conversations.
 
 ## Reid’s outdoor lessons
 
-The [older first-day route](../story/arrival.md#earlier-first-day-routes) introduces [Reid Wagner](../plans/2026-12-14-profession-containers.md#reid-wagner-in-tallyport-and-beyond) at the Tallyport nursery. Reid gives the free starter Tackle Box, pole and lures when the player chooses fishing, even after skipping the guide. Reid offers five lessons in any order. Gather wild oats beyond the Haverly gate, equip a pole in the Tackle Box and cast from the pier, water the teaching row, brew a Healing Draught at the Harbour Workshop and earn the Dock Cat’s trust on the quay. Reid runs to keep up. At the pier he points out green water. The marker waits at the center for Set the hook. One tap lands a Harbor Sprat even at zero skill or with ordinary casts exhausted. Only a confirmed landing completes this lesson. The cat exercise uses practice food and needs neither a stall nor a purchased book. Unfinished lessons remain available. After all five, say farewell to Reid. He leaves town for that character and may turn up in remote places with rare knowledge. The [earlier four-lesson route](../plans/2026-12-08-reid-lessons.md) describes the preceding design.
+The [older first-day route](../story/arrival.md#earlier-first-day-routes) introduces Reid Wagner at the Tallyport nursery. Reid gives the free starter Tackle Box, pole and lures when the player chooses fishing, even after skipping the guide. Reid offers five lessons in any order. Gather wild oats beyond the Haverly gate, equip a pole in the Tackle Box and cast from the pier, water the teaching row, brew a Healing Draught at the Harbour Workshop and earn the Dock Cat’s trust on the quay. Reid runs to keep up. At the pier he points out green water. The marker waits at the center for Set the hook. One tap lands a Harbor Sprat even at zero skill or with ordinary casts exhausted. Only a confirmed landing completes this lesson. The cat exercise uses practice food and needs neither a stall nor a purchased book. Unfinished lessons remain available. After all five, say farewell to Reid. He leaves town for that character and may turn up in remote places with rare knowledge. The earlier four-lesson route describes the preceding design.
 
 - Reid leads the player to the fenced teaching garden for the Water lesson. Use the garden beds for the same farming action taught in the lesson. Chandler’s house occupies a dry parcel with a street approach.
-- 2026-12-12. Casey requested the query, Ledger and garden changes during the world expansion. [Expansion plan and verification](../plans/2026-12-11-world-hunting-and-settlements.md)
+- 2026-12-12. Casey requested the query, Ledger and garden changes during the world expansion.
 
 ## Decision log
 

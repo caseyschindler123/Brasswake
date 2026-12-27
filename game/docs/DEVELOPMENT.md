@@ -1,5 +1,17 @@
 # Development with parallel agents
 
+## Find the right place
+
+| Need | Destination |
+| --- | --- |
+| Find a rule or feature | [Topic index](README.md#current-game-references) and [open issues](OPEN_ISSUES.md) |
+| Find a file or choose a folder | [Source map](MODULES.md) with the guide and first check |
+| Change a rule | Update that guide, its dated decision and affected tests together. Link other guides to it. |
+| Add a module or guide | [Registration](05_CODING_WORKFLOW.md#source-and-guide-registration) before PR staging |
+| Record a complex task | [Temporary plan](05_CODING_WORKFLOW.md#temporary-plans) in the assigned output. Transfer lasting details before handoff. |
+| Preserve visual approvals | [Character register](character-assets/README.md) or [field artwork](artwork/field.md) |
+| Verify a release | [Release procedure](RELEASE.md) and [public evidence](RELEASE_HISTORY.md) |
+
 Use [the index](README.md) to find a rule and its checks. Start at [AGENTS.md](../../AGENTS.md). Keep one repository and one delivery queue per designated clone.
 
 ## Intake
@@ -36,9 +48,11 @@ node game/qa/studio.cjs work <owner>
 
 ## Writing a guide
 
-Lead with the observable outcome. State the controlling rules, exceptions and recovery steps. Link the dependencies, source and tests. Keep one dated decision explaining each lasting change. Use short headings, direct sentences and concrete examples. Treat plans as intent and release history as verification. Update one owner and link to it. Preserve old anchors. Keep private evidence and volatile counts out of prose. New owners must also pass the guide checks in [docs.cjs](../qa/docs.cjs).
+Lead with the observable outcome. State the controlling rules, exceptions and recovery steps. Link the dependencies, source and tests. Keep one dated decision explaining each lasting change. Use short headings, direct sentences and concrete examples. Use [release history](RELEASE_HISTORY.md) for verification. Update one owner and link to it. Preserve old anchors. Keep private evidence and volatile counts out of prose. New owners must also pass the guide checks in [docs.cjs](../qa/docs.cjs).
 
 ## Decision log
+
+- 2026-12-27. Use one module owner, one current guide and a temporary plan per active copy.
 
 - 2026-12-27. Reject new registrations on a pinned game source and use a separate key for the release record within the existing assignment.
 

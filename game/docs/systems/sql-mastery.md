@@ -1,6 +1,6 @@
 # Household SQL mastery
 
-[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+[All topics](../README.md#current-game-references) · [Modules](../MODULES.md#sql-and-practice) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
 Each world learns together. A character’s RPG level stays separate. Check [dojos](../story/dojos.md) for readiness and [combat](combat.md) for how a graded answer affects one action.
 
@@ -49,6 +49,12 @@ A canceled editor preserves its pending draw. An unsuccessful purely optional qu
 
 Engine splits SQL outside quoted strings and comments. Comments cannot count as statements or hide later techniques. SqlEd preserves quoted identifiers and comments.
 
+## Practice data
+
+[Instructor examples](../../src/learning.js) run on a disposable retail database. Execute both the example and the guided change on fresh data. In [profession tasks](../../src/profession_curriculum.js) distinguish guided instruction, practical work and independent variants. Use both dataset families, keep the proof fixture separate and preserve concept, variant and dataset identities.
+
 ## Decision log
+
+- 2026-12-27. Keep learning examples and independent proof data separate.
 
 - 2026-12-27. Use the Ledger’s current command records and derive the available count from the catalog. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

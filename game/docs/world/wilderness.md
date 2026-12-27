@@ -1,6 +1,6 @@
 # Wildlife and encounters
 
-[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+[All topics](../README.md#current-game-references) · [Modules](../MODULES.md#wildlife-and-taming) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
 Use the animal’s identity to bind taming, discoveries and rewards. A shared SQL exercise can serve several species. Follow [professions](../systems/professions.md#stalls-and-taming) for paid attempts and [creature animation](../CREATURE_ANIMATION.md) for fitting.
 
@@ -10,7 +10,7 @@ Use the animal’s identity to bind taming, discoveries and rewards. A shared SQ
 
 ## Finding animals
 
-**[Living Wilderness](../plans/2026-12-23-living-wilderness.md).** On the road from Four Fords to Tallyport, look beyond the road edge for forage, moving groups and avoidable threats. Empty stretches are normal. Each world has its own territories. Members graze, regroup, keep their distance and react to threats. Protective adults can turn toward danger and shelter their young. Predators may stalk nearby prey. Quietly approach a herd from the edge.
+**Living Wilderness.** On the road from Four Fords to Tallyport, look beyond the road edge for forage, moving groups and avoidable threats. Empty stretches are normal. Each world has its own territories. Members graze, regroup, keep their distance and react to threats. Protective adults can turn toward danger and shelter their young. Predators may stalk nearby prey. Quietly approach a herd from the edge.
 
 **Finding animals.** Look for bison on the open plains, ducks on ponds, capybaras on Brackwater banks, monitors on volcanic ground and caribou in colder country. Watch for the rarer anaconda or jaguar around the marsh and for magical creatures in the right weather. Each group shares a daily activity roll. Some homes have visiting days, so search another stretch of suitable habitat or come back at another time. A family near the traveler stays in view when the schedule changes. Clearing a site or reloading the game cannot reroll its schedule.
 
@@ -20,7 +20,7 @@ Use the animal’s identity to bind taming, discoveries and rewards. A shared SQ
 
 ## Population and respawn
 
-- **Whole-world living landscape:** eight regional families with two species and four authored growth stages each, individual proportions, bushes/ferns/reeds/grasses, fallen leaves/needles, roots, old timber/stumps, tended orchard rows/garden patches and worn homestead approaches. Subtle wind and branch wildlife, foreground actor reveal, unchanged physical navigation and saves. Released and verified at `3c80162`; [living-landscape plan](../plans/2026-11-25-living-landscape.md).
+- **Whole-world living landscape:** eight regional families with two species and four authored growth stages each, individual proportions, bushes/ferns/reeds/grasses, fallen leaves/needles, roots, old timber/stumps, tended orchard rows/garden patches and worn homestead approaches. Subtle wind and branch wildlife, foreground actor reveal, unchanged physical navigation and saves. Released and verified at `3c80162`;
 
 - **Population:**
   - Each region has two named lairs and one named hunting ground. Twenty-four custom landmarks mark these sites. Creatures spawn in separate habitat and guard areas around each landmark. The eight hunting grounds concentrate existing regional monster slots. The established lair identities carry discovery and creature life records forward.
@@ -44,7 +44,7 @@ Surface wildlife, farm animals and dungeon creatures can move and face all eight
 
 ## Species and territories
 
-**[Living Wilderness](../plans/2026-12-23-living-wilderness.md).** [Species](../../src/wilderness_species.js) supplies canonical identity and traits. [Population](../../src/creatures/wilderness_population.js) fits additional homes after protected routes, using independent world-seeded draws. [Groups](../../src/creatures/wilderness_groups.js) proposes moves. [Scene](../../src/scene_wilderness.js) enforces local occupancy, compatible banks, weather and group rest. Territories share activity, while lives and taming reservations remain per member. Keep existing authored keys and farm rolls stable. Award first-sighting notices after the character journal saves successfully. [The site survey](../../src/scene_wilderness_sites.js) fills missing regional homes on compatible ground. Some of these are outdoor counterparts of dangerous creatures. A natural encounter keeps its actual species for artwork, taming and combat while its exercise uses a regional SQL template. Never use a template or shared illustration as the ownership key. Reject protected encounters and preserve pending offers during activity changes.
+**Living Wilderness.** [Species](../../src/wilderness_species.js) supplies canonical identity and traits. [Population](../../src/creatures/wilderness_population.js) fits additional homes after protected routes, using independent world-seeded draws. [Groups](../../src/creatures/wilderness_groups.js) proposes moves. [Scene](../../src/scene_wilderness.js) enforces local occupancy, compatible banks, weather and group rest. Territories share activity, while lives and taming reservations remain per member. Keep existing authored keys and farm rolls stable. Award first-sighting notices after the character journal saves successfully. [The site survey](../../src/scene_wilderness_sites.js) fills missing regional homes on compatible ground. Some of these are outdoor counterparts of dangerous creatures. A natural encounter keeps its actual species for artwork, taming and combat while its exercise uses a regional SQL template. Never use a template or shared illustration as the ownership key. Reject protected encounters and preserve pending offers during activity changes.
 
 ## Decision log
 

@@ -1,6 +1,6 @@
 # Professions and household work
 
-[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+[All topics](../README.md#current-game-references) · [Modules](../MODULES.md#work-and-farming) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
 The calendar can advance while a job stays paused. Require the actual work and a valid owner for each paid stage. Use [fishing](fishing.md) for water access and catches, [inventory](inventory.md) for kit custody and [SQL mastery](sql-mastery.md) for automatic checks.
 
@@ -10,7 +10,7 @@ The calendar can advance while a job stays paused. Require the actual work and a
 
 ## Orders and wages
 
-**Pay and progression.** Employer work starts with supplied materials. Inspect the required activity, goods and stages before accepting. Correct work pays the current stage once. A failed save preserves the unpaid stage. The [advancement rules](../plans/2026-12-21-seasons-advancement.md) include earned cap tomes and scrolls through rank 120 for Farming, Foraging and Taming. The combined skill budget remains 700.
+**Pay and progression.** Employer work starts with supplied materials. Inspect the required activity, goods and stages before accepting. Correct work pays the current stage once. A failed save preserves the unpaid stage. The advancement rules include earned cap tomes and scrolls through rank 120 for Farming, Foraging and Taming. The combined skill budget remains 700.
 
 **Deliveries.** An order for your own goods shows how much of the payment covers materials and delivery. Take off equipment before handing it over. Making the item awards XP. The buyer pays for it once and credits a qualifying completed contract toward the next cap. Changing to supplied work releases the delivery allowance and keeps wages already earned.
 
@@ -52,9 +52,9 @@ Duskflower petals dye clothing violet. Glassbell flowers reveal nearby tracks fo
 
 Place each new 2×3 stable stall on suitable open countryside for 400 gold plus necessary clearance. Previously paid capacity remains available alongside physical stalls. Each space holds one animal. Animals assigned to physical stalls appear inside their pens. A ridden mount keeps its space reserved. A companion at home can move to another vacant physical stall.
 
-Approach a wild animal with the required Taming skill, its preferred food and a free stall. The first submitted Tame answer spends one offering and reserves the stall. Graded SQL fills Tamed while each attempt spends Patience. Soothe spends an additional serving of the preferred food to restore Patience. Reach 100% Tamed to stable the animal. If Patience reaches zero first, the animal retreats and frees the reservation. A paid attempt resumes with its original owner and progress. Riding keeps the stall reserved. Named release frees it and preserves discovery. [Taming build and release checks](../plans/2026-12-02-regional-taming-and-creature-guide.md)
+Approach a wild animal with the required Taming skill, its preferred food and a free stall. The first submitted Tame answer spends one offering and reserves the stall. Graded SQL fills Tamed while each attempt spends Patience. Soothe spends an additional serving of the preferred food to restore Patience. Reach 100% Tamed to stable the animal. If Patience reaches zero first, the animal retreats and frees the reservation. A paid attempt resumes with its original owner and progress. Riding keeps the stall reserved. Named release frees it and preserves discovery.
 
-**Historical migration.** The [December 3 estate release](../plans/2026-12-03-estates-farming-and-hunt-progression.md) records the one-time removal of pre-estate lots, cultivation, stalls, obsolete deeds and unfinished taming offers. Portable goods, household gold, guides and separate riding horses carried forward.
+**Historical migration.** The December 3 estate release records the one-time removal of pre-estate lots, cultivation, stalls, obsolete deeds and unfinished taming offers. Portable goods, household gold, guides and separate riding horses carried forward.
 
 ## Saved work and reservations
 
@@ -62,8 +62,14 @@ Household guide entitlements live in the world farm. `FieldJournal` stores chara
 
 The profession build stores an optional version-1 `world.farm` record. It owns household gold and elapsed active time, parcels keyed by stable home and local cell, worker pay intervals, town leases and listings, field generations, seed counters, books, reservations and stable occupants. `Farm` and `FarmField` own rule transitions. `FarmScreen` validates UI sessions. Scene derives live interaction targets from those records through HOST. `S.farmGoods`, skills and temporary gear effects belong to the character. New farm data requires a reader that understands `world.farm`. A registered farm square is the durable proof of a paid or grandfathered claim. First till records the household debit and registered plot identity together. On load physical registered stall IDs determine physical capacity and the optional `legacyCapacity` field carries the earlier paid abstract spaces. Current normalization clamps aggregate capacity to these sources and preserves occupants and valid reservations.
 
-Regional taming stores a versioned paid-attempt payload inside each relevant sighting. A sighting life and attempt generation identify the encounter. A monotonic revision guards the next answer, Soothe, and leaving. The first answered turn saves the serving and stall reservation together. The stored turn, bars and plate restore with the same owner. [Taming build plan](../plans/2026-12-02-regional-taming-and-creature-guide.md)
+Regional taming stores a versioned paid-attempt payload inside each relevant sighting. A sighting life and attempt generation identify the encounter. A monotonic revision guards the next answer, Soothe, and leaving. The first answered turn saves the serving and stall reservation together. The stored turn, bars and plate restore with the same owner.
+
+## Taming settlement
+
+At 100 Tamed and zero Patience together, taming wins. In a paid field attempt, Soothe spends one serving to restore up to 30 Patience without advancing the turn or awarding skill. A spook or confirmed abandonment releases the reservation for a two-active-minute retreat.
 
 ## Decision log
+
+- 2026-12-27. Record simultaneous taming outcomes and field reservations.
 
 - 2026-12-27. Review household work, personal orders and their distinct spending rules alongside saved reservations. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

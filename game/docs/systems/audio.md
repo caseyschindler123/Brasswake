@@ -1,6 +1,6 @@
 # Music and sound effects
 
-[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+[All topics](../README.md#current-game-references) · [Modules](../MODULES.md#music-and-effects) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
 Choose music by place and time. Route action sounds through the same volume and mute controls, including fallbacks when the requested effect is still loading. See [the score and effect sources](../../../arttools/music/README.md).
 
@@ -34,13 +34,13 @@ See the [field tests](../../qa/rules/field-sound.test.cjs) and [coastal play che
 
 ## Score, effects and controls
 
-- **Sound** (`src/audio/audio.js`): contextual music, recorded outdoor sounds and generated effects; the complete classical refresh is verified at `e6075e4`, tracked in the [batch plan](../plans/2026-11-25-classical-audio-batch.md).
-  - **[Suno score](../plans/2026-12-22-suno-score.md).** Eight towns each use a morning theme from dawn to 11 am, a daytime theme from 11 am to dusk, and a night theme from dusk to dawn. Each pair of regions shares four wilderness themes by season. Each dungeon has a theme. The tavern, dojo and card room have separate music.
+- **Sound** (`src/audio/audio.js`): contextual music, recorded outdoor sounds and generated effects; the complete classical refresh is verified at `e6075e4`, tracked in the
+  - **Suno score.** Eight towns each use a morning theme from dawn to 11 am, a daytime theme from 11 am to dusk, and a night theme from dusk to dawn. Each pair of regions shares four wilderness themes by season. Each dungeon has a theme. The tavern, dojo and card room have separate music.
   - Outdoor transitions require five continuous seconds and crossfade over 1.6 seconds. The theme plays once. A change of hour or season during a visit leaves the music alone. A return after less than 20 minutes away resumes an interrupted theme or preserves silence. A new arrival after 20 minutes away on the audio clock can start a fresh theme. Returning to the title clears visit history.
   - The title starts on a gesture. Ordinary fights preserve area playback. Victory and death cues take priority. Music and effects have independent controls. The short cues can play through effects when music is muted. Hidden tabs stop playback. Two music requests and two cached buffers keep loading bounded.
   - Effects: prepared samples cover varied sword/fencing/bow attacks, hit/hurt/miss, creature voices, healing, transactions, rare rewards, query grades and quiet clicks. Crafting distinguishes smithing/alchemy/failure; fishing distinguishes casting/catch/empty line. Footsteps use quiet surface-dependent samples for grass, dirt, sand, snow, wood and stone. Grass remains softer than dirt. Each walking surface has four footstep samples. See [Art Style](../03_ART_STYLE.md#music-and-sound-effects) for recording guidance. Wooden doors have separate opening and closing sounds. Failed purchases and quiet passive recovery retain their current behavior.
   - Magic retains all eight spell identities and existing rare emphasis. Cast and impact samples are separate; spells/arrows still travel 0.26 seconds before hit/miss presentation. Misses fizzle; healing stays separate from damage flashes. No progression, damage or save rules change.
-  - **[Wildlife and monster sounds](../plans/2026-12-22-wildlife-audio.md).** Species choose the call, and related creatures share injury and defeat recordings. Only damaging hits that leave the target alive request an injury sound. Ranged hits wait for impact. Misses, theft and healing have no injury sound. Nearby prey and farm animals can call as you approach. Stock responds on interaction. Hooves follow the horse’s stride and the ground underfoot. Nearby mounted travellers get louder as they approach, pass to your left or right and fade away. Standing horses are quiet.
+  - **Wildlife and monster sounds.** Species choose the call, and related creatures share injury and defeat recordings. Only damaging hits that leave the target alive request an injury sound. Ranged hits wait for impact. Misses, theft and healing have no injury sound. Nearby prey and farm animals can call as you approach. Stock responds on interaction. Hooves follow the horse’s stride and the ground underfoot. Nearby mounted travellers get louder as they approach, pass to your left or right and fade away. Standing horses are quiet.
   - Local harbour, market, hearth, cave, drip and indoor draft cues stop across context changes and obey effects mute. Outdoor birds and weather follow the rules above.
   - Effects use a 24-entry/4 MiB LRU, at most two downloads, 16 queued requests and 12 sample voices. Cold action samples give immediate synthesis, load for a subsequent event and never produce delayed duplicate feedback. Frequent world cues remain throttled.
   - Settings → Sound gives music and effects separate 0–100% sliders beside their on/off switches. Defaults are 45% for music and 70% for effects. The sliders update the live mix. Muting preserves the chosen level, and both settings are saved on the device. Audio unlocks on touch or keyboard input. The game requests an iOS 17+ playback session. Subjective listening and physical iPhone silent-switch behavior remain unverified.
@@ -49,7 +49,13 @@ See the [field tests](../../qa/rules/field-sound.test.cjs) and [coastal play che
 
 In the [water and mixer tests](../../qa/rules/water-sound.test.cjs), wait for each compressed voice to decode before measuring a full cache. A single event loop turn can leave both download slots occupied. Check immediate fallback and absence of delayed replay separately with two downloads held open.
 
+## Loop review
+
+In the [Stable Audio preparation tool](../../../arttools/music/prepare_stable_audio.py), filter joins by phraseSimilarity ≥ 0.80 and energyLogMismatch ≤ 0.5 before ranking. A higher-scoring failed join can hide a valid one.
+
 ## Decision log
+
+- 2026-12-27. Record loop acceptance criteria before ranking.
 
 - 2026-12-27. Keep audio recovery off the loading cover. Check both denied activation and recovery after a later gesture. Leave speculative network requests for footsteps and doors out of the character picker so world generation cannot stall their downloads.
 

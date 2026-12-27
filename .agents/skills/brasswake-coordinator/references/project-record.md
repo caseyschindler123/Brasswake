@@ -1,6 +1,6 @@
 # Local Coordinator project record
 
-Store one record per project under `brasswake-projects/<project-slug>/record.md` inside the directory returned by `git rev-parse --path-format=absolute --git-common-dir`. Choose a unique slug. This location persists across worktrees in the same clone. Keep private chat IDs, authorization references and local evidence paths out of tracked plans. Update the record at decisions, handoffs, reviews and release milestones.
+Store one record per project under `brasswake-projects/<project-slug>/record.md` inside the directory returned by `git rev-parse --path-format=absolute --git-common-dir`. Choose a unique slug. This location persists across worktrees in the same clone. Keep private chat IDs, authorization references and local evidence paths out of tracked documents. Update the record at decisions, handoffs, reviews and release milestones.
 
 ## Brief and authority
 

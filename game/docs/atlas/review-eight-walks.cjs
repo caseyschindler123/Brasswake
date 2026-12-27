@@ -4,6 +4,14 @@ const file=path.join(__dirname,'2026-12-05-eight-walks.html');
 const data=JSON.parse(fs.readFileSync(file,'utf8').match(/id="survey">([^<]+)<\/script>/)[1]);
 let parcels=0,entries=0,doors=0,levels=0;
 const at=(x,y)=>y*768+x;
+// An approach may start several cells below the door. Match the final crossing.
+function threshold(g,b,m,height){
+ const a=g.knots.at(-2),z=g.knots.at(-1);
+ return g.door===b.id&&a&&z&&a[0]===b.x+m.outside.x&&a[1]===b.y+m.outside.y&&a[2]===height&&
+   z[0]===b.x+m.x&&z[1]===b.y+m.y&&z[2]===b.height;
+}
+module.exports={threshold};
+if(require.main===module){
 for(const d of data){
  const c=d.concept,H=new Map(c.heights.map(([x,y,z])=>[at(x,y),z])),street=new Set(c.street.map(p=>at(...p))),seen=new Set([at(...c.paths[0].cells[0])]),grade=new Map,used=new Set;
  for(let g of c.grades.filter(g=>!g.door))for(let j=1;j<g.knots.length;j++){
@@ -32,7 +40,7 @@ for(const d of data){
   for(let m of b.doors){
    doors++;assert(seen.has(at(x+m.outside.x,y+m.outside.y)),b.id+' street');assert.equal(grid[m.y*w+m.x],'3',b.id);
    let approach=H.get(at(x+m.outside.x,y+m.outside.y))||0;
-   if(approach!==b.height)assert(c.grades.some(g=>g.door===b.id&&g.knots[0][2]===approach&&g.knots[1][2]===b.height),b.id+' threshold')
+   if(approach!==b.height)assert(c.grades.some(g=>threshold(g,b,m,approach)),b.id+' threshold')
   }
   for(let v of b.venues){levels++;assert.equal(b.upperGrid.length,w*h,b.id)}
   {
@@ -81,3 +89,4 @@ async function render(out){
  }finally{await browser.close()}
 }
 if(process.argv[2])render(process.argv[2]).catch(e=>{console.error(e);process.exitCode=1});
+}

@@ -42,7 +42,7 @@ function stamp(f){
   const id=file(f),s=fs.lstatSync(f);
   return {id,bytes:s.size,time:Math.max(s.birthtimeMs,s.mtimeMs),hash:digest(fs.readFileSync(f))};
 }
-function inventory(p){
+function inventory(p,reference,sha){
   const groups=[],held=[],dirs={},workers={runs:0,bytes:0,screenshots:0};
   function group(name,kind,files,delay=false,folders=[]){
     const rows=files.map(f=>({rel:path.relative(p.dir,f),...stamp(f)}));
@@ -111,6 +111,21 @@ function inventory(p){
   for(const name of fs.readdirSync(p.dir)){
     const dir=path.join(p.dir,name);
     inspect(name,()=>{
+      if(name==='plan.md'){
+        const before=stamp(dir);
+        const lines=read(dir).replaceAll('\r','').split('\n');
+        const [header,guide,issues,ready]=lines.slice(-4);
+        assert(header==='## Handoff'&&guide==='Reference '+reference.guide&&ready==='Ready to retire',
+          'Finish plan.md with the committed handoff reference and retirement confirmation');
+        if(issues!=='Open issues none'){
+          const register='game/docs/OPEN_ISSUES.md';
+          assert(issues==='Open issues '+register&&git(p.tree,'show',sha+':'+register),
+            'Record unresolved findings in '+register+' or state Open issues none');
+        }
+        group(name,'plan',[dir]);
+        assert.deepEqual(stamp(dir),before,'Plan changed during handoff');
+        return;
+      }
       if(name===cache)return inspectCache(dir);
       if(name==='dist'||name==='local-dist'){
         const rows=qa.previewFiles(dir);
@@ -153,7 +168,7 @@ function parkBuild(root,id,sha){
   fs.renameSync(dir,target);
   assert.equal(directory(target),original);
 }
-function freeze(root,key,id){
+function freeze(root,key,id,reference,sha){
   const loc=paths(root,id);
   const reg=path.join(loc.state,'temporary','project-'+key,id+'.opened');
   const opened=JSON.parse(read(reg));
@@ -174,7 +189,9 @@ function freeze(root,key,id){
     refs.push(ref);
   }
   const contents=exists(path.join(p.dir,'.keep'))?
-    {groups:[],dirs:{},held:[{name:'outputs',reason:'Protected at handoff'}]}:inventory(p);
+    {groups:[],dirs:{},held:[{name:'outputs',reason:'Protected at handoff'}]}:inventory(p,reference,sha);
+  const plan=contents.held.find(h=>h.name==='plan.md');
+  assert(!plan,plan?.reason);
   assert(!contents.held.some(h=>h.reason==='Live or reused process ID'),'Active QA worker. Wait for exit before release');
   const snapshot={id,project:key,output:p.output,refs,...contents};
   const dest=path.join(p.ledger,'inventory');
@@ -253,6 +270,7 @@ function cleanFiles(p,snapshot,receipt,now){
         fs.unlinkSync(f);
         assert(!exists(f),'Output remains');
         receipt.files++;
+        if(g.kind==='plan')receipt.plans++;
         receipt.bytes+=row.bytes;
         if(/\.(png|webp|jpg)$/i.test(f)&&g.kind!=='build'&&g.kind!=='preview')receipt.screenshots++;
       }
@@ -324,7 +342,7 @@ function cleanBranches(p,ticket,refs,receipt){
 }
 function cleanup(root,id,now=Date.now()){
   const loc=paths(root,id);
-  const receipt={id,files:0,builds:0,branches:0,screenshots:0,bytes:0,held:[],pending:[]};
+  const receipt={id,files:0,plans:0,builds:0,branches:0,screenshots:0,bytes:0,held:[],pending:[]};
   let claim;
   try{
     assert(!Object.keys(process.env).some(k=>/^GIT_(?:DIR|COMMON_DIR|WORK_TREE|INDEX_FILE|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES)$/i.test(k)),'Redirected Git environment');
@@ -380,13 +398,13 @@ function cleanup(root,id,now=Date.now()){
   return receipt;
 }
 function summarize(result,receipts){
-  const summary={worktrees:0,branches:0,builds:0,screenshots:0,files:0,logicalBytes:0,workerCleanup:{runs:0,bytes:0,screenshots:0},held:[],pending:[]};
+  const summary={worktrees:0,plans:0,branches:0,builds:0,screenshots:0,files:0,logicalBytes:0,workerCleanup:{runs:0,bytes:0,screenshots:0},held:[],pending:[]};
   for(const r of result.results){
     if(r.status==='retired')summary.worktrees++;
     if(r.status==='held')summary.held.push({id:r.id,reason:r.reason});
   }
   for(const r of receipts){
-    for(const k of ['branches','builds','screenshots','files'])summary[k]+=r[k];
+    for(const k of ['branches','builds','screenshots','files','plans'])summary[k]+=r[k]||0;
     summary.logicalBytes+=r.bytes;
     if(result.results.some(x=>x.id===r.id&&x.status==='retired')){
       summary.logicalBytes+=r.treeBytes||0;

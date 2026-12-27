@@ -1,6 +1,6 @@
 # Menus, input and navigation
 
-[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+[All topics](../README.md#current-game-references) · [Modules](../MODULES.md#menus-and-input) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
 A page owns its draft and return route. The activity checks ownership and costs again on submission so switching views cannot act on a different item or character. See [inventory](inventory.md), [SQL mastery](sql-mastery.md) and [combat](combat.md) for activity rules.
 
@@ -10,7 +10,7 @@ A page owns its draft and return route. The activity checks ownership and costs 
 
 ## Universal menus and navigation
 
-The [menu project](../plans/2026-12-15-universal-ui-framework.md) gives activities shared controls while keeping their own layouts.
+The menu project gives activities shared controls while keeping their own layouts.
 
 - Open Bag for possessions, Character for skills and attributes, Journal for tasks and Ledger for household SQL mastery. See [Ledger progress](sql-mastery.md#evidence-and-benefits) for household and character records. Lessons, Sandbox with table reference, and Exams share the same navigation. A specific task or practice link opens its destination directly.
 - Back returns to the caller with its selected item, scroll position and work intact. Close dismisses the menu stack when safe. Confirmations, active encounters and unsaved work retain their guards. The compact header and centered red seal keep the same touch targets in both orientations.
@@ -35,9 +35,9 @@ Touch alignment can fail while the game window still looks correctly placed. Aft
 
 Editable action turns share the combat SQL layout. The active question owns the draft and grading. Its host owns the exit decision, including confirmation and any earlier commitments. Keep the confirmation above the editor. On a touch that ends without a native click, replay only a matching press and release on a direct button in that same active confirmation.
 
-An open phone keyboard puts SQL reference buttons on one row. Touching a reference control keeps focus in the SQL editor. For a focused field in a sheet, the sheet uses the available height and scrolls the existing card to reveal the field. [Phone gameplay usability study](../plans/2026-12-08-phone-gameplay-usability.md)
+An open phone keyboard puts SQL reference buttons on one row. Touching a reference control keeps focus in the SQL editor. For a focused field in a sheet, the sheet uses the available height and scrolls the existing card to reveal the field.
 
-**[Phone HUD](../plans/2026-12-14-phone-hud-and-boost.md).** The canvas fills the landscape viewport. On phones with the cutout on the left, the action buttons sit farther right. Keep safe margins with a right or unknown cutout. Place the [Bag, Character, Journal and Ledger shortcuts](../systems/menus.md#journal-task-tracking) above the actions in portrait and beside or below them in landscape. When a portrait menu supports switching, the shortcuts replace the action bar. Add 24 CSS pixels above the installed iPhone portrait HUD. Keep the lower controls above the gesture area. The separate physical preview established the upper spacing. Production layout checks use emulation.
+**Phone HUD.** The canvas fills the landscape viewport. On phones with the cutout on the left, the action buttons sit farther right. Keep safe margins with a right or unknown cutout. Place the [Bag, Character, Journal and Ledger shortcuts](../systems/menus.md#journal-task-tracking) above the actions in portrait and beside or below them in landscape. When a portrait menu supports switching, the shortcuts replace the action bar. Add 24 CSS pixels above the installed iPhone portrait HUD. Keep the lower controls above the gesture area. The separate physical preview established the upper spacing. Production layout checks use emulation.
 
 The phone shell uses a standalone manifest, viewport-fit, opaque status backing and safe-area padding. The offline inventory includes opaque 180px Apple touch icons and 192/512px manifest icons, including maskable versions. Physical iPhone Home Screen clarity remains unverified.
 
@@ -55,7 +55,7 @@ When an attack or support action such as Mend calls for SQL, the question opens 
 
 ### Journal task tracking
 
-**[Tracking controls](../plans/2026-12-21-sql-boost-pause.md#optional-quests-and-location-layout).** Outside the guided start, each character chooses what to follow. In **Journal → View tasks**, choose **Track** to put one task and its direction on the playfield. Entering a town or dungeon leaves the selection alone. Completing, losing or untracking a task leaves the preview empty until another choice. The translucent task preview aligns with the top of the minimap. Meeting dates use relative days here and calendar dates in the Journal. The geographic name appears under the minimap for ten seconds. Buildings and floors do not add location notices. Keep pursuit and danger cues independent. Single-line previews are 32 pixels tall with a 44-pixel tap area. The top bar has an unframed gray Settings gear. The clock immediately left of HP shows the hour and season together. A thin bar marks progress through the season. Tap the clock for the separate [Almanac](../world/calendar.md), including the local forecast. The HP, Mana, Stamina and level labels sit above their meters. The gold bar shows XP earned this level against the amount needed to advance. It reads **MAX** at the current level cap. Tap it to open Character development. During exploration, Bag, Character, Journal and Ledger sit at the lower right. In portrait, a menu that supports switching replaces the action bar with these shortcuts. You can tap Bag directly from the map. Each icon fills a single framed button. In portrait, they form a row above the actions so the top bar has room for all four meters. In landscape, they sit beside or below the actions according to the available height. The guided opening still names the highlighted button.
+**Tracking controls.** Outside the guided start, each character chooses what to follow. In **Journal → View tasks**, choose **Track** to put one task and its direction on the playfield. Entering a town or dungeon leaves the selection alone. Completing, losing or untracking a task leaves the preview empty until another choice. The translucent task preview aligns with the top of the minimap. Meeting dates use relative days here and calendar dates in the Journal. The geographic name appears under the minimap for ten seconds. Buildings and floors do not add location notices. Keep pursuit and danger cues independent. Single-line previews are 32 pixels tall with a 44-pixel tap area. The top bar has an unframed gray Settings gear. The clock immediately left of HP shows the hour and season together. A thin bar marks progress through the season. Tap the clock for the separate [Almanac](../world/calendar.md), including the local forecast. The HP, Mana, Stamina and level labels sit above their meters. The gold bar shows XP earned this level against the amount needed to advance. It reads **MAX** at the current level cap. Tap it to open Character development. During exploration, Bag, Character, Journal and Ledger sit at the lower right. In portrait, a menu that supports switching replaces the action bar with these shortcuts. You can tap Bag directly from the map. Each icon fills a single framed button. In portrait, they form a row above the actions so the top bar has room for all four meters. In landscape, they sit beside or below the actions according to the available height. The guided opening still names the highlighted button.
 
 Tap the task preview to focus the selected row in the Journal. Choose **Track** to follow another task. The selection belongs to the character and persists through travel and reload. Check the competition board for the next eligible venue. The list groups current work, known opportunities and completed work. For tasks with counts, the completed step can display its checked count alongside the next instruction. A task arrow follows the selected destination or its entrance. The character keeps their separate map waypoint.
 
@@ -63,20 +63,26 @@ Tap the task preview to focus the selected row in the Journal. Choose **Track** 
 
 - **Journal.** Your next step appears first. The Road book opens with the Brasswake mark. Select the mark to read the original note in Unusual Findings. Your entries and the marks your household sketches appear as you find them. Named exercise givers, completed work and optional practice remain separate from competition entry.
 
-**[Task selection](../plans/2026-12-21-sql-boost-pause.md#optional-quests-and-location-layout).** TaskTracking resolves an explicit character task ID against unfinished rows. Only an active guided start with no saved preference can supply a default first-day row. The Journal, task preview and direction use the same selection. Existing IDs and the explicit untrack value remain valid. The scene places the location above world nameplates and aligns floor information with the map inset.
+**Task selection.** TaskTracking resolves an explicit character task ID against unfinished rows. Only an active guided start with no saved preference can supply a default first-day row. The Journal, task preview and direction use the same selection. Existing IDs and the explicit untrack value remain valid. The location appears briefly below the map. Keep building and floor labels off the field.
 
 ## Registered menus
 
 Sheets with choices use the available viewport height to decide whether the buttons need to scroll. Moving the buttons changes the sheet’s own height. Measuring that height again can move a different action under a player’s finger.
 
-The [universal menu project](../plans/2026-12-15-universal-ui-framework.md) moved game menus into a shared registry. Follow the [route inventory](../plans/2026-12-15-ui-routes.md) when changing an entry point or a return path.
+Game menus share a registry. Follow the [route checks](#route-coverage) when changing entry points and return paths.
 
 - Declare each page and its owner in the menu manifest and registry. Route launchers through the navigation and input owners. The active entry owns the caller, selected section, focus identity and scroll state. Restore presentation only for the same valid session and destination. Discard stale actions on world, character and encounter changes.
 - The shared shell and component renderer own the compact header, Back and Close, section selection, action sizing, focus handling, money display and disabled states. Use the inventory renderer for slots. Embedded editors, maps and activity boards keep their specialized input and drawing inside the shared frame.
 - Domain hosts project live data and validate actions again before settlement. A row ID identifies the item or offer. Recheck ownership, quantities, currency, destination capacity and limits before changing state. A reopened view must reflect the committed result.
 - Verify changes through actual player entry points in portrait, landscape and desktop. Preserve underlying gameplay assertions when changing browser locators. Account for every historic route and actor, review newly detected direct controls and prove removal of obsolete callers before retiring their test coverage.
 
+## Route coverage
+
+Check the [route manifest](../../src/interface/menu_manifest.js) alongside the SH interaction table in [game.js](../../src/game.js). Exercise first and repeat visits, direct reopen, eligibility changes and return guards.
+
 ## Decision log
+
+- 2026-12-27. Connect the route registry and interaction checks to the current field labels.
 
 - 2026-12-27. Give the objective the top position and keep time and season in the existing resource bar. Separate calendar and map navigation.
 

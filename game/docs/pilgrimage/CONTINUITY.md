@@ -65,4 +65,4 @@ In the harbour future the crew gives up the ship with consent. The watch gains a
 
 - 2026-12-25. Use the individual speaker briefs and plain English throughout playable conversations. Preserve the evidence and the player’s choices across saved scenes.
 
-**2026-12-22.** Adopted the single competitive road, first-lesson incident, travelling reputation, household field book and open-ended conclusion as a planned manuscript. Dates, field size, personal encounters, puzzles, reward details and final responses are authorial choices for this draft. They remain unshipped. [Editorial record](../plans/2026-12-22-pilgrimage-manuscript.md).
+**2026-12-22.** Adopted the single competitive road, first-lesson incident, travelling reputation, household field book and open-ended conclusion as a planned manuscript. Dates, field size, personal encounters, puzzles, reward details and final responses are authorial choices for this draft. They remain unshipped.

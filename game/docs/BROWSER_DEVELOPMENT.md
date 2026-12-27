@@ -10,6 +10,12 @@ Use [continuity](../qa/continuity/index.cjs) for synthetic storage. Avoid privat
 
 A new scenario exports a unique name and an async function in its owner's case list. Standard checks run in the local and release inventories. A deep check runs in release and nightly. Set hosted only for production-safe journeys with isolated user data. A case limited to a specific engine must give its exact profiles. Never mark unexecuted evidence as passing. [Delivery and diagnosis](05_CODING_WORKFLOW.md#scope-based-criteria).
 
+## Limits of prepared journeys
+
+The shore-cottage journey starts with a deed. It leaves architect purchase, cross-region placement and saved pier reactions after a catch unverified. The night-alchemy journey opens the workbench to avoid overlapping Close and Leave controls in WebKit. That route leaves their disambiguation untested.
+
 ## Decision log
+
+- 2026-12-27. Record the untested edges of the prepared shore and alchemy journeys.
 
 - 2026-12-27. Use the registered output area for local player checks and custom diagnostic sessions. Keep the player and gameplay tester profiles separate.

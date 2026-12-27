@@ -1,6 +1,6 @@
 # Warrior, mage and thief audit — 2026-11-23
 
-Historical audit of source `dab3b4a`, deployed and independently verified in November 2026. The closed [plan](plans/2026-11-23-path-playthrough-and-balance.md) and [release history](RELEASE_HISTORY.md) record exact source, Actions run, UTC verification time and hosted HTML hash. This records observed campaigns separately from prepared boundary regressions and source-module simulations.
+Historical audit of source `dab3b4a`, deployed and independently verified in November 2026. [release history](RELEASE_HISTORY.md) record exact source, Actions run, UTC verification time and hosted HTML hash. This records observed campaigns separately from prepared boundary regressions and source-module simulations.
 
 ## What was played
 
@@ -40,10 +40,10 @@ Defense skills rose more slowly: Parrying needs a shield and a live counterattac
 
 ## Reuse and limitations
 
-Current selection and scope criteria are owned by [05_CODING_WORKFLOW.md](05_CODING_WORKFLOW.md) and the scope-based implementation plan. These compressed campaigns are opt-in evidence for relevant progression/balance work, not a blanket prerequisite for a cosmetic change or prepared battle. Dev setup may supply items/skills/position for an isolated interaction; it cannot establish that this campaign earns them. Historical results below retain their original evidence boundaries.
+Current selection and scope criteria are owned by [05_CODING_WORKFLOW.md](05_CODING_WORKFLOW.md). These compressed campaigns are opt-in evidence for relevant progression/balance work, not a blanket prerequisite for a cosmetic change or prepared battle. Dev setup may supply items/skills/position for an isolated interaction; it cannot establish that this campaign earns them. Historical results below retain their original evidence boundaries.
 
 Three compressed campaigns exercised the paths below. One scenario injected a mistake every seventh answer. Each region used twelve encounters by default. Only synthetic saves were used.
 
-The automated compressed Trials audit used the then-current 28-floor catalog and sampled its required routes. It leaves optional content and full earned dungeon playthroughs outside its scope. The [current 32-floor catalog](02_GAMEPLAY.md#dungeons) and [December 5 release evidence](RELEASE_HISTORY.md#diagonal-world-and-character-entry) describe the later rebuild and its separate checks. Prepared browser tests separately exercise dungeon keepers and the full escape/reconceal/re-entry loop on phone Chromium/WebKit and desktop. No real iPhone or human beginner/long-session balance study was performed. Final local/CI/deployment evidence is recorded in the closed plan and release history.
+The automated compressed Trials audit used the then-current 28-floor catalog and sampled its required routes. It leaves optional content and full earned dungeon playthroughs outside its scope. The [current 32-floor catalog](02_GAMEPLAY.md#dungeons) and [December 5 release evidence](RELEASE_HISTORY.md#diagonal-world-and-character-entry) describe the later rebuild and its separate checks. Prepared browser tests separately exercise dungeon keepers and the full escape/reconceal/re-entry loop on phone Chromium/WebKit and desktop. No real iPhone or human beginner/long-session balance study was performed. Final local/CI/deployment evidence is recorded in release history.
 
 The all-floor component fixtures use an advancing test calendar away from midnight. The authored daily reset of seals/rewards is covered separately by pure regressions; completing one day’s vault is distinct from spanning a daily reset. This audit does not change that existing rule.

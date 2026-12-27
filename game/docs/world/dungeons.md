@@ -1,6 +1,6 @@
 # Dungeon play and recovery
 
-[All topics](../README.md#current-game-references) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
+[All topics](../README.md#current-game-references) · [Modules](../MODULES.md#dungeons-and-entrances) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
 Keep expedition progress separate from the surface return. A rebuilt floor may need a new safe landing while keeping its rewards and shortcuts. [Dungeon Design](../DUNGEON_DESIGN.md) owns construction and [inventory](../systems/inventory.md#6-death) owns recovery after defeat.
 
@@ -10,7 +10,7 @@ Keep expedition progress separate from the surface return. A rebuilt floor may n
 
 ### Dungeons
 
-The first ordinary floor of the Bilge Vaults protects people from human attacks and theft. Monsters remain dangerous. The Red Widow explains the protection on the first eligible visit. In the [conversation update](../plans/2026-12-26-murderer-conversations.md), she approaches in her Death Robe and speaks one passage at a time. You can close the conversation and speak to her again. Finish or skip the introduction to send her on her way. The first descent to Floor 2 carries its own warning.
+The first ordinary floor of the Bilge Vaults protects people from human attacks and theft. Monsters remain dangerous. The Red Widow explains the protection on the first eligible visit. In the conversation update, she approaches in her Death Robe and speaks one passage at a time. You can close the conversation and speak to her again. Finish or skip the introduction to send her on her way. The first descent to Floor 2 carries its own warning.
 
 Each ordinary regional floor has a note. The fourth-floor note stays sealed until you open the vault. You can then read it on the same visit. When several entry options are available, the entrance menu still mentions a travel note guarded by the keeper. The [current floor layout](../DUNGEON_DESIGN.md#expanded-floors-and-deep-hunts) omits that pedestal.
 
@@ -65,9 +65,19 @@ Outside the player's vicinity a short simulated fight uses the same damage check
 - **Dungeon spatial revision.** [DungeonDiagonal.revisionFor](../../src/dungeon_diagonal.js) adds one to the base revision of 6 when all four expanded floors are registered. All eight regional dungeons qualify for revision 7. Read the regional revision through `Dungeons.revision(r)`. Keep world-grid coordinates for movement and use the measured diagonal plan for render geometry. Old tile fog clears at first load while visited floors, stable gates, notes, kills, seals and earned claims persist. An older expedition resumes on its own floor’s safe arrival landing. Unexpired enemy loot moves to the floor’s landing, including orphan corpse records on authored floors. Valid current saves retain fractional feet positions. Movement and sight/fire use separate masks. Water and hazard cells can stop feet while allowing sight and shots, and closed solid gates block both. `Dungeons.roomAt` uses actual chamber membership. [Measured dungeon design](../DUNGEON_DESIGN.md)
 - **Paired openings.** Eight surface connections and 24 internal connections keep stable pair IDs. Endpoints share measured apertures, crossing lines, reciprocal landings and validated clearance for the actor’s full radius. Dungeon waypoints stay on their current floor and avoid stair activation bands. Render foreground rims low enough to reveal traversable descents.
 
-**Sealed arch.** [The scope correction](../plans/pilgrimage/EXPEDITIONS.md#december-23-scope-correction--controlling-decision) retires the internal expedition. `showPilgrimageSeal` pauses the surface and checks ownership before resuming on dismissal. [DungeonPlay](../../src/world/dungeon_play.js) blocks entry and discards a retired room reference on restore. Preserve the saved surface position and household discoveries.
+**Sealed arch.** The [sealed arch decision](#sealed-arch-scope) retires the internal expedition. `showPilgrimageSeal` pauses the surface and checks ownership before resuming on dismissal. [DungeonPlay](../../src/world/dungeon_play.js) blocks entry and discards a retired room reference on restore. Preserve the saved surface position and household discoveries.
+
+## Sealed arch scope
+
+The 23 December decision supersedes the earlier manuscript. Dismiss the plate in place without progress, hints or travel. The island remains deferred pending separate authorization. Keep solutions and coordinates out of reports. Review revealing captures privately.
+
+## Expedition timing evidence
+
+A local synthetic study of 384 dungeon expeditions with simplified rarity rolls averaged 19.9, 21.7, 28.7 and 40.9 active hunting minutes from Beginner to Grandmaster. Five hunters died. This measures trip length in simulation. Device performance and player encounter frequency remain unmeasured.
 
 ## Decision log
+
+- 2026-12-27. Preserve the sealed arch boundary and distinguish the synthetic timing study from observed play.
 
 - 2026-12-27. Give each expedition an intended destination and an active time budget. Reserve prey by district and floor so a long NPC hunt leaves creatures for the player. Check [hunts, combat, supplies and limits](../../qa/rules/expedition-hunting.test.cjs) and [the passing Grandmaster](../../qa/journey/dungeon-movement.cjs).
 
