@@ -73,7 +73,7 @@ async function boostAvailability(ctx){
   const state=()=>page.evaluate(()=>{
     const {A,S,Combat,F}=__bw, sequence=Combat.snapshot().sequence;
     return {attempts:SqlMastery.summary(A.worlds[A.world],1).attempts, armed:sequence.armed,
-      pips:sequence.pips, bonus:sequence.bonusPercent, combatDecisions:S.combatDecisions||null,
+      auto:sequence.autoBoost, repeating:sequence.repeating, pips:sequence.pips, bonus:sequence.bonusPercent, combatDecisions:S.combatDecisions||null,
       prompt:F?.st==='prompt'};
   });
   const before=await state();
@@ -93,12 +93,26 @@ async function boostAvailability(ctx){
     __bw.render();
   });
   await use(boost);
-  await see('#combat-bar .boost-pause',/Tap a gold action/);
+  await see('#combat-bar .boost-pause',/Auto Boost off/);
   assert.equal(await page.locator('#combat-bar .boost-availability:visible').count(),0);
   const attack=page.locator('#combat-bar [data-id="basic.swords"][data-sql-bonus="5"]');
   await attack.waitFor();
   await checkpoint(ctx,'boost-choose-attack');
+  const ordinary=page.locator('#combat-bar [data-id="basic.swords"]');
   await use(attack);
+  const toggled=await state();
+  assert.equal(toggled.auto,true);
+  assert.equal(toggled.prompt,false);
+  assert.equal(toggled.repeating,false);
+  assert.equal(toggled.pips,0);
+  assert.equal(toggled.armed,false);
+  assert.equal(toggled.attempts,5,'Toggling preserves the five seeded attempts.');
+  const saved=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)).worlds.map(w=>w.slots.map(c=>c?.autoBoost===true)),key);
+  const prefs=await saved();
+  assert.equal(prefs[0][0],true);
+  assert.equal(prefs.flat().filter(Boolean).length,1,'Only the current character opted in.');
+  assert.match(await ordinary.getAttribute('aria-label'),/Auto Boost on/);
+  await use(ordinary);
   const editor=page.getByRole('textbox',{name:'SQL query'});
   await editor.waitFor();
   await checkpoint(ctx,'boost-open-query');
@@ -106,7 +120,7 @@ async function boostAvailability(ctx){
     const {F}=__bw;
     return {sql:F.task.sql,required:F.decision.required,boosted:F.boostedBasic,foe:F.ent.id};
   });
-  assert.equal(prepared.boosted,true);
+  assert.equal(prepared.boosted,!prepared.required,'Auto Boost must not replace a required question.');
   assert.equal(await page.evaluate(()=>__bw.Combat.snapshot().target.id),prepared.foe);
   await editor.fill(prepared.sql);
   await use(page.getByRole('button',{name:'Run',exact:true}));
@@ -116,6 +130,47 @@ async function boostAvailability(ctx){
   assert.equal(after.prompt,false);
   assert.ok(after.pips>=3&&after.pips<=5,'The earned five-attack sequence is active.');
   assert.equal(after.attempts,6,'The real answer counts once toward mastery.');
+  await use(ordinary);
+  const stopped=await state();
+  assert.equal(stopped.repeating,false);
+  assert.ok(stopped.pips>0 && stopped.pips<=4,'The opening commitment uses one of five.');
+  await use(boost);
+  await see('#combat-bar .boost-pause',/Auto Boost on/);
+  await use(ordinary);
+  assert.deepEqual(await state(),{...stopped,auto:false},'Switching off leaves earned pips and the repeat setting intact.');
+  assert.equal((await saved())[0][0],false);
+  assert.equal(await ordinary.locator('.attack-pips.gold .filled').count(),stopped.pips);
+  await checkpoint(ctx,'boost-preserved');
+
+  // Re-enable during recovery. There is no race to tap Boost at the next roll.
+  await use(boost);
+  await use(ordinary);
+  assert.deepEqual(await state(),{...stopped,auto:true});
+  await page.waitForFunction(()=>__bw.Combat.snapshot().actions[0].ready);
+  await use(ordinary);
+  await page.waitForFunction(()=>__bw.F?.st==='prompt');
+  assert.equal((await state()).pips,0,'Only a fresh sequence can request SQL.');
+  if(profile.startsWith('phone'))await page.setViewportSize({width:844,height:390});
+  const assist=page.locator('[data-menu-action="combat.assist"]:visible');
+  const help=page.getByRole('region',{name:'SQL Assist'});
+  for(const [tier,cost] of [[1,15],[2,30],[3,45]]){
+    await use(assist);
+    await help.waitFor();
+    const message=await help.innerText();
+    assert.ok(message.includes('−'+cost+'% XP'),message);
+    assert.doesNotMatch(message,/% damage/);
+    if(tier===3)assert.match(message,/1 attack/);
+    await checkpoint(ctx,'boost-assist-'+tier);
+    await use(help.getByRole('button',{name:tier===3?'Reveal answer':'Use Assist'}));
+    await page.waitForFunction(t=>__bw.F?.assistTier===t,tier);
+  }
+  assert.equal(await editor.inputValue(),await page.evaluate(()=>__bw.F.task.sql));
+  await use(page.getByRole('button',{name:'Run',exact:true}));
+  await page.waitForFunction(()=>__bw.F?.st!=='prompt');
+  const shown=await state();
+  assert.equal(shown.pips,0);
+  assert.equal(shown.repeating,false);
+  assert.equal(shown.attempts,after.attempts,'A reveal cannot count toward mastery.');
 }
 
 module.exports={name:'boost-availability',run:boostAvailability,localOnly:true,timeout:120000};

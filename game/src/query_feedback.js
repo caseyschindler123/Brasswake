@@ -158,6 +158,22 @@ const QueryFeedback = (() => {
     return original.length === shown.length && original.every((v,i) => v === shown[i]) ? formatted : sql;
   }
 
+  function solutionCard(document, model) {
+    const label = model.correct ? 'Your query' : model.corrected ? 'Corrected query' : 'One correct solution';
+    const text = displaySolution(model.solution);
+    const mark = model.error || model.correct ? null : difference(model.yours, text).solution;
+    return queryCard(document, label, text, mark, 'query-solution');
+  }
+
+  function queryPair(document, model, solutionOnly = false) {
+    const pair = document.createElement('div');
+    pair.className = 'query-pair';
+    if (!solutionOnly && model.yours)
+      pair.append(queryCard(document, 'Your query', model.yours, model.diff?.yours, 'query-yours'));
+    if (model.solution) pair.append(solutionCard(document, model));
+    return pair;
+  }
+
   function queryDisclosure(document, model, open = false) {
     const detail = document.createElement('details');
     const summary = document.createElement('summary');
@@ -168,17 +184,7 @@ const QueryFeedback = (() => {
     };
     detail.addEventListener('toggle', updateLabel);
     updateLabel();
-    detail.append(summary);
-    const pair = document.createElement('div');
-    pair.className = 'query-pair';
-    if (model.yours) pair.append(queryCard(document, 'Your query', model.yours, model.diff?.yours, 'query-yours'));
-    if (model.solution) {
-      const label = model.corrected ? 'Corrected query' : 'One correct solution';
-      const text = displaySolution(model.solution);
-      const mark = model.error ? null : difference(model.yours, text).solution;
-      pair.append(queryCard(document, label, text, mark, 'query-solution'));
-    }
-    detail.append(pair);
+    detail.append(summary, queryPair(document, model));
     return detail;
   }
 
@@ -213,6 +219,6 @@ const QueryFeedback = (() => {
     const expand = long ? `<button class="btn sm quiet" data-a="fcompare" aria-expanded="${open}">${open ? 'Show less' : solution ? 'Full queries' : 'Full query'}</button>` : '';
     return `<section class="query-feedback${free ? ' query-fix' : ''}" aria-label="${solution ? 'Query comparison' : 'Query feedback'}">${bar}${explanation}<div class="query-pair"><div class="query-yours"><b>Your query</b><pre>${code(model.yours, model.diff.yours, open, limit)}</pre></div>${pair}</div>${counts}${expand}${free ? '<p class="cap2">Edit and try again. Another query that cannot run uses your turn.</p>' : ''}</section>`;
   }
-  return { RULES, tokens, difference, explain, prepare, power, displaySolution, queryDisclosure, repairView, html };
+  return { RULES, tokens, difference, explain, prepare, power, displaySolution, queryPair, queryDisclosure, repairView, html };
 })();
 if (typeof module !== 'undefined') module.exports = QueryFeedback;

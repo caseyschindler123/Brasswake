@@ -9,6 +9,25 @@ const Hydrology=require('../../src/hydrology');
 const Files=require('../../src/audio/effect_files');
 const clips=new Function(fs.readFileSync(sourcePath('field_clips'),'utf8')+';return FieldClips')();
 const point={x:10,y:10,d:0};
+test('coastal playback survives a same-frame water effect and rejects stale or off-shore calls',()=>{
+  const {observeShower}=require('../journey/coast-sound.cjs');
+  const state={}, fx={lastSample:'field_curlew_1',serial:1};
+  const host={sound(name,detail){
+    if (detail.play) {fx.lastSample=detail.play;fx.serial++;}
+    return name;
+  }};
+  observeShower(host,()=>fx,state);
+  const shower={h:{shore:point},weather:{kind:'rain'}};
+  host.sound('field',shower);
+  host.sound('field',{...shower,h:{},play:'field_oystercatcher_1'});
+  host.sound('field',{...shower,weather:{kind:'sun'},play:'field_curlew_1'});
+  host.sound('field',{...shower,play:'field_rain_water'});
+  assert.equal(state.shoreCall,null);
+  assert.equal(host.sound('field',{...shower,play:'field_oystercatcher_2'}),'field');
+  host.sound('water',{play:'s_ambient_ocean'});
+  assert.equal(fx.lastSample,'s_ambient_ocean');
+  assert.equal(state.shoreCall,'field_oystercatcher_2');
+});
 const context=(over={})=>({x:10,y:10,region:4,season:'spring',phase:'dawn',light:.8,
   h:{wood:point},time:0,snow:0,weather:{kind:'clear',intensity:0},...over});
 const ids=s=>Field.eligible(s).map(([id])=>id);

@@ -337,10 +337,12 @@ const SqlAssist = (() => {
     if (!template) return null;
     const tier = state.tier + 1, full = tier === 3;
     const free = !!options.free, mode = options.mode || 'combat';
-    const rates = consequence(Math.max(tier, options.minimumTier ?? 0),options), damage=rates.damage;
+    const effectiveTier = Math.max(tier, options.minimumTier ?? 0);
+    const rates = consequence(effectiveTier,options), damage=rates.damage;
     const cost = free || mode === 'practice' ? 'Free.'
       : mode === 'voluntary' ? 'No SQL Boost or mastery for this attempt.'
       : mode === 'support' ? 'Normal support effect. No SQL mastery.'
+      : mode === 'basic' ? (effectiveTier === 3 ? '1 attack · ' : '') + '−' + (100 - rates.xp) + '% kill XP · No boost or mastery'
       : mode === 'counter' ? rates.xp + '% of eligible kill XP on counter hits. No SQL mastery.'
       : mode === 'work' ? rates.xp + '% of eligible XP. No SQL Boost or mastery.'
       : rates.xp + '% of eligible kill XP and ' + damage + '% damage. No SQL Boost or mastery.';
