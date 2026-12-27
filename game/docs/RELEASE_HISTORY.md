@@ -4,6 +4,19 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Full-screen SQL and combat boosts
+
+On 2026-12-27 UTC [PR #46](https://github.com/caseyschindler123/Brasswake/pull/46) delivered [13cb6766](https://github.com/caseyschindler123/Brasswake/commit/13cb676600d37188574c2ca429ad83adaca6911b) over `acae65a0`. The shared SQL editor takes the available screen in battle, lessons, fishing, crafting, the Sandbox and other activities. Players can tap values in a question, select Assist gaps and open their device keyboard. The Sandbox restores the draft when reopened. Explanations for combat corrections open on demand.
+
+Ordinary attacks can carry unused charges to another target in the same Circle. A wrong required answer resolves one graded attack and stops repetition. Auto Boost applies at the next sequence and stays with the character. Healing and other support actions retain their own single-use boosts.
+
+The [first candidate](https://github.com/caseyschindler123/Brasswake/actions/runs/52171921878) timed out checking a coastal sound. QA now observes new shorebird playback before another effect can overwrite the sample name. The [revised review](https://github.com/caseyschindler123/Brasswake/actions/runs/52176748501) passed 391 rule checks and all 169 journeys across phone Chromium (56), phone WebKit (56) and desktop Chromium (57). [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52180948629) used that tested archive and passed all 24 hosted checks. Two clothing requests failed on desktop and a click sound request was canceled in WebKit. The public files matched the tracked files and manifest. Only those two hosted jobs ran again. The published package stayed in place.
+
+- Reviewed archive SHA-256 `2dcddc6c3ce36ab109c3ed6eb290fc96e70f766a8daf55cecb6a06db03cba1b5`
+- Public HTML SHA-256 `2bd8d6e91d5b6f6ed05462b7cb6b268dba84fa93314dc5ecfb22824b83671356`
+
+Phone layouts, rotation and a reduced keyboard viewport were checked in emulation. Physical iPhone typing and touch behavior remain unverified.
+
 ## Town life, expeditions and the watch
 
 On 2026-12-27 UTC [PR #42](https://github.com/caseyschindler123/Brasswake/pull/42) delivered [acae65a0](https://github.com/caseyschindler123/Brasswake/commit/acae65a0d5daab4f2e4d92dacb27dbdeb3af0dd9) over `5ea6f62b`. Town streets fill toward noon and quiet down after dark. Hunters choose suitable ground and leave local prey for players. Thieves must stop to open a backpack and take something. Players can train Snooping and choose the goods to lift. Guards wear masterwork Starsteel equipment and intervene against visible murderers and wanted suspects.
