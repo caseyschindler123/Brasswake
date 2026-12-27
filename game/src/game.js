@@ -13103,7 +13103,10 @@
     if (lesson) {
       studyActions(lesson,body,add,submit);
     } else if (beat.reading) {
-      add('Next passage',()=>advance({response:beat.reading.id}),{reading:true});
+      // This optional reference can be much longer than the screen. A
+      // deliberate button stays available even halfway through the query.
+      const waking=beat.sceneId==='M-06'&&beat.cursor==='line:184';
+      add(waking?'Continue conversation':'Next passage',()=>advance({response:beat.reading.id}),{reading:!waking});
     } else if (beat.responses) {
       for (const option of beat.responses) {
         add(option.label,()=>advance({response:option.id}),{spoken:true,context:option.context});
