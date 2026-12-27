@@ -46,6 +46,32 @@ async function sandbox(ctx) {
   await see('#registered-menu',/No such table: qa_points/i);
 }
 
+async function forageExit(ctx) {
+  const {page} = ctx;
+  const {button, use} = controls(ctx);
+  await page.setViewportSize({width:844,height:390});
+  await open(ctx,'gather');
+  const query = page.getByRole('textbox',{name:'SQL query'});
+  await query.waitFor();
+  await checkpoint(ctx,'foraging-landscape');
+  for (const selector of ['.q-x', '#sql', '.legacy-sql-run']) {
+    assert.ok(await page.locator('#enc ' + selector).evaluate(node => {
+      const r = node.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight &&
+        node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    }), 'Clipped or blocked ' + selector);
+  }
+  await query.fill('SELECT 2');
+  await use('#enc .q-x');
+  await use(button('Cancel'));
+  await page.getByRole('alertdialog').waitFor({state:'hidden'});
+  assert.equal(await query.inputValue(),'SELECT 2');
+  await use('#enc .q-x');
+  await use(button('Leave'));
+  await query.waitFor({state:'hidden'});
+  await scene(page);
+}
+
 async function harvest(ctx) {
   const {page} = ctx;
   const {button, use, see} = controls(ctx);
@@ -107,6 +133,7 @@ module.exports = [
   {name:'deck-menus', run:arrival.deckMenus, localOnly:true},
   practice('query-retry', exercise, {hosted:true}),
   practice('combat-miss', battle, {hosted:true}),
+  practice('forage-exit', forageExit, {localOnly:true}),
   practice('farm-harvest', harvest, {hosted:true}),
   practice('sandbox-reset', sandbox, {hosted:true}),
   {name:'journey-controls', run:require('./controls.cjs'), localOnly:true, deep:true},
