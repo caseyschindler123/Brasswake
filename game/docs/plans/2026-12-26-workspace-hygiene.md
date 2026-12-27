@@ -24,6 +24,12 @@ Pilot recovery from the main project, compare content and record each original p
 
 ### Local outcome
 
-The [library catalog](../ARTWORK.md#local-reference-library) maps 118,732 historical names to 82,267 files. The primary project keeps 154 distinct packed variants that were absent from Git. Retained edits and index states are private recovery records, separate from the deployed game. Two historical workspace renames were denied by Windows. Existing protected workspaces are outside this process.
+The initial [library catalog](../ARTWORK.md#local-reference-library) mapped 118,732 historical names to 82,267 files. The primary project keeps 154 distinct packed variants that were absent from Git. Retained edits and index states are private recovery records, separate from the deployed game. Two historical workspace renames were denied by Windows. Existing protected workspaces are outside this process.
 
 The earlier cleanup removed three fishing audit videos. The normal-speed study is missing its original recording. The [measurement record](../character-assets/measurements/2026-12-08-fishing-cast-fit.md) lists the verified surviving evidence. The workflow now requires checking references and hashes before disposal. The local project record contains the actual inventory, verification results, remaining boundaries and recovery instructions. No publication.
+
+### Evidence review
+
+Review historical screenshots, assessments and packages against the catalog, source hashes, citations and approval records. Exclude the artwork and guidance folders, current sources, private originals and the gameplay tester. Stage a reversible selection, check retained files and the catalog together, then retire verified obsolete material. Keep the local decision record in the common Git directory.
+
+The staged selection contained 327 superseded screenshots, 38 coordinate survey images, 36 simulation outputs, 43 cache files and 18 source packages. Verified all 6,720 package members against retained files or Git objects, including recorded line ending conversions. The revised catalog maps 118,270 names to 81,805 verified files. Preserved the 18 surviving fishing audit files and the record of the missing video. No game inputs or test expectations changed in this review.

@@ -29,6 +29,8 @@ On the primary machine, start at `work/Library/README.md`. Search `work/Library/
 
 The library is private, ignored by Git and absent from fresh checkouts. Consult it from the primary project. Keep it out of temporary workspaces, automated expiry and publication. Never run old code from the library as a recovery step. Use a reviewed current tool. If a named historical file has moved, locate its row and check the recorded bytes and approval scope before relying on it.
 
+Before retiring a file, check every original name, its content hashes, guide links and review records. Keep the supporting measurements and any files needed to reconstruct a package. A newer screenshot can replace a routine check only when it covers the same view and the earlier one has no separate evidentiary use. Keep cited comparisons and failure records. The December 26 curation records in the common Git directory under `brasswake-projects/curation-1226` identify retired names and the sources of recoverable package members. They do not restore deleted screenshots or original archive containers.
+
 | Material | Start in the library |
 | --- | --- |
 | Body, equipment and hair studies | `Artwork/review/T519/` |
@@ -48,6 +50,8 @@ At `3a57dc82`, the selection split the 6,627 tracked files in `game/art/` into 3
 To recount, use `git ls-tree -lr HEAD -- game/art`, remove the leading `game/` from each path and apply the two checks above. Before changing a source location, follow [template recovery](character-assets/template-recovery.md) and [rebuild verification](../../REBUILD_ART.md). Stop on missing inputs or unexplained changes. An excluded file may still be the only surviving fit or comparison.
 
 ## Decision log
+
+- 2026-12-26. Verify all retained library files against the catalog after curation. Keep each source path and recovery dependency with its review record.
 
 - 2026-12-26. Catalog private historical references in the primary project by original path and content. Keep approvals and their measurements tied to the actual source revision.
 
