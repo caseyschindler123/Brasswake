@@ -141,6 +141,8 @@ Record compatibility changes here and update [supported formats](systems/saves.m
 
 ## Registered menus
 
+[SQL entry](systems/sql-mastery.md#editing-and-grading) has one implementation in [MenuSqlWorkbench](../src/menu_sql_workbench.js). Register the activity with its own draft and settlement callbacks. Shared touch, keyboard, question and Assist behavior belongs to the workbench. The optional Auto Boost flag travels with the [character save](systems/saves.md#backups-and-restore) and needs no account migration.
+
 [Registry, navigation and settlement](systems/menus.md#registered-menus)
 
 ## Build, test, publish
@@ -195,6 +197,8 @@ The running version comes from the release ID in the loaded HTML. The roster and
 [Verified assets, interrupted updates and device limits](systems/saves.md#offline-play-saves-and-remaining-device-checks)
 
 ## Decision log
+
+- 2026-12-27. Route all SQL editing through the shared workbench and store Auto Boost per character. Existing save formats remain supported.
 
 - 2026-12-27. Give each source file one primary guide in the source map. Check ownership when files move.
 

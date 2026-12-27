@@ -141,6 +141,36 @@ async function boostAvailability(ctx){
   assert.equal((await saved())[0][0],false);
   assert.equal(await ordinary.locator('.attack-pips.gold .filled').count(),stopped.pips);
   await checkpoint(ctx,'boost-preserved');
+
+  // Re-enable during recovery. There is no race to tap Boost at the next roll.
+  await use(boost);
+  await use(ordinary);
+  assert.deepEqual(await state(),{...stopped,auto:true});
+  await page.waitForFunction(()=>__bw.Combat.snapshot().actions[0].ready);
+  await use(ordinary);
+  await page.waitForFunction(()=>__bw.F?.st==='prompt');
+  assert.equal((await state()).pips,0,'Only a fresh sequence can request SQL.');
+  if(profile.startsWith('phone'))await page.setViewportSize({width:844,height:390});
+  const assist=page.locator('[data-menu-action="combat.assist"]:visible');
+  const help=page.getByRole('region',{name:'SQL Assist'});
+  for(const [tier,cost] of [[1,15],[2,30],[3,45]]){
+    await use(assist);
+    await help.waitFor();
+    const message=await help.innerText();
+    assert.ok(message.includes('−'+cost+'% XP'),message);
+    assert.doesNotMatch(message,/% damage/);
+    if(tier===3)assert.match(message,/1 attack/);
+    await checkpoint(ctx,'boost-assist-'+tier);
+    await use(help.getByRole('button',{name:tier===3?'Reveal answer':'Use Assist'}));
+    await page.waitForFunction(t=>__bw.F?.assistTier===t,tier);
+  }
+  assert.equal(await editor.inputValue(),await page.evaluate(()=>__bw.F.task.sql));
+  await use(page.getByRole('button',{name:'Run',exact:true}));
+  await page.waitForFunction(()=>__bw.F?.st!=='prompt');
+  const shown=await state();
+  assert.equal(shown.pips,0);
+  assert.equal(shown.repeating,false);
+  assert.equal(shown.attempts,after.attempts,'A reveal cannot count toward mastery.');
 }
 
 module.exports={name:'boost-availability',run:boostAvailability,localOnly:true,timeout:120000};

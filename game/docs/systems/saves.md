@@ -12,6 +12,8 @@ Resolve the world and character before accepting a write. Keep the last readable
 
 ## Backups and restore
 
+**Auto Boost** belongs to the active character. Only a saved boolean true enables it. Older saves without this optional field start with it off. Switching the setting writes through the normal account guard. A refused write keeps the previous setting. Export and restore carry the preference with that character. Ordinary unassisted attack pips last only during play. [Combat](combat.md#choosing-an-action) handles assisted carry and pending questions separately.
+
 **Update recovery.** Choose **Your saves → Back up save → Save file** to export the current account. A dated **Before update** button downloads an earlier copy. Open **Your saves → Load save**, select the file and confirm the load to restore all worlds. Export current progress before restoring. Device copies can disappear if browser data is cleared. Keep an external file too.
 
 - **Starting fresh with levels.** The level-based game opens a new save with three empty households on first use. Pre-update characters, household property, items and SQL history stay in their old storage. Later visits reopen the level-based save, including any new characters and shared household history.
@@ -69,6 +71,8 @@ For local records see [rooms](../world/settlements.md), [houses](housing.md), [d
 - **Multiplayer:** discussed and set aside.
 
 ## Decision log
+
+- 2026-12-27. Save the optional Auto Boost preference on the character without changing the account format or sharing it across the household.
 
 - 2026-12-27. Preserve explicit first downloads, bound automatic updates by changed bytes and reported connection limits, and retain the installed release until the new copy passes verification. Require a successful device save for an immediate switch.
 

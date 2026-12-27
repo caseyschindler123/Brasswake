@@ -2557,7 +2557,7 @@
         for (const edge of ['left','top','width','height']) root.removeProperty('--screen-' + edge);
       }
     }
-    const editingSql = KB.sys && document.activeElement?.id === 'sql';
+    const editingSql = document.activeElement?.matches('.combat-query-text') && nativeEditorFocused();
     const keyboardVisible = vv && Math.abs(vv.scale-1)<.01 && window.innerHeight - vv.height > 1;
     app.classList.toggle('native-keyboard', !!(editingSql && keyboardVisible));
     // Only lift a dock by the portion still covered after the shell has resized.
@@ -2580,10 +2580,10 @@
     fitMenuEditor(editingMenuField ? field : null, vv);
     fitTitleEditor(vv);
     fitPanel();
-    const editorHost = field?.id==='sql' && !field.readOnly && !field.disabled && field.closest('.battle-query-editor');
+    const editorHost = field?.matches('.combat-query-text') && !field.readOnly && !field.disabled && field.closest('.sql-workbench');
     if (editorHost && (phoneShell.matches || (editingSql && keyboardVisible))) {
       // Resizing the workspace can clip the existing selection without scrolling the textarea.
-      const highlight = editorHost.querySelector('#sqlhl'), caret = highlight?.querySelector('.caret');
+      const highlight = editorHost.querySelector('.combat-query-highlight'), caret = highlight?.querySelector('.caret');
       if (caret) {
         const box = field.getBoundingClientRect(), cursor = caret.getBoundingClientRect();
         const top = box.top + field.clientTop, bottom = top + field.clientHeight;
@@ -13199,7 +13199,7 @@
     return drawPilgrimage(ctx,undefined,initialRows);
   }
   function studyActions(lesson,body,add,submit) {
-    body.push(lesson.narration?.join('\n') || lesson.prompt);
+    if (lesson.kind!=='query') body.push(lesson.narration?.join('\n') || lesson.prompt);
     if (lesson.kind==='demonstration') {
       body.push(lesson.example);
       add('Watch the query',()=>submit('demonstrate'));
@@ -17938,7 +17938,7 @@
         }
         if(button.matches('.sql-lesson-surface > .menu-ui-header > .q-x'))return Q.step==='turn';
         const editor = button.closest('.legacy-sql-workbench');
-        const input=MenuSqlWorkbench.touchInput(button.closest('.sql-workbench'));
+        const input=MenuSqlWorkbench.touchInput(button.closest('.sql-workbench, .combat-query-instructions'));
         if(input?.replayTouchControl(active,button))return true;
         return surface.contains(editor) && nativeWorkbenchBySlot.get(editor)?.run === button;
       }
