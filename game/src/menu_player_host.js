@@ -276,23 +276,17 @@ const MenuPlayerHost = (() => {
         refreshFocus(entry, 'journal.track', target);
         return ok();
       },
+      carryView: entry => game.carryView(entry),
       readBag(entry) {
         const bag = game.bag(entry);
         const actor = game.state().actor;
         const inv = actor.inv ?? [];
-        const equipped = new Set(Object.values(actor.eq ?? {}).map(String));
-        const capacityBreakdown = { worn: 0, unworn: 0, trophies: 0 };
-        for (const item of inv) {
-          if (item.trophy) capacityBreakdown.trophies++;
-          else if (equipped.has(String(item.id))) capacityBreakdown.worn++;
-          else capacityBreakdown.unworn++;
-        }
         const owned = new Map(inv.map(item => [String(item.id), item]));
         const items = (bag.items ?? []).map(row => {
           const gear = row.container === 'gear' && owned.get(row.id);
           return gear ? { ...row, trophy: !!gear.trophy, instanceId: gear.id, gearSlot: gear.slot } : row;
         });
-        return { ...bag, items, capacity: bag.capacity ?? { used: inv.length, max: 60 }, capacityBreakdown };
+        return { ...bag, items };
       },
       workspace, workspaceView,
       equipmentWorkspace: entry => game.equipmentActivity ? workspaceView('equipment', entry) : undefined,

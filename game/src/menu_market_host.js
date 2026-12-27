@@ -81,7 +81,7 @@ const MenuMarketHost = (() => {
       const buyerSnapshot=hideBuyer?game.buyerSnapshot():null;
       const buyerGold=hideBuyer ? RegionalMarkets.balance(buyerSnapshot,
         merchantBuyer(entity,'gear',1).buyer,game.productiveTime(),2500).gold : undefined;
-      return { ...base, hideBuyer, buyerGold, day: game.day(), balance: actor.gold, bagSpace: Math.max(0, 60 - actor.inv.length),
+      return { ...base, hideBuyer, buyerGold, day: game.day(), balance: actor.gold, bagSpace: Number.MAX_SAFE_INTEGER,
         stock: (actor.stall?.r === actor.region && actor.stall.n < 6 ? actor.stall.stock : [])
           .map(item => itemRow(item, game.price(item))),
         gear: canSell ? actor.inv.map(item => {
@@ -147,8 +147,7 @@ const MenuMarketHost = (() => {
       if (live.direction === 'buy') {
         const stock = actor.stall.stock;
         const acquired = order.lines.map(line => stock.find(item => item.id === line.id));
-        if (acquired.some(item => !item || item.unique && actor.codex[item.id]) ||
-          actor.inv.length + acquired.length > 60) return trade.reject('Stock or bag capacity changed.');
+        if (acquired.some(item => !item || item.unique && actor.codex[item.id])) return trade.reject('Stock changed.');
         const ids = new Set(acquired.map(item => item.id));
         actor.gold = order.balance;
         actor.stall.stock = stock.filter(item => !ids.has(item.id));

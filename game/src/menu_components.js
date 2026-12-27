@@ -662,15 +662,15 @@ const MenuComponents = (() => {
     const limits = model?.capacity;
     hideAction(state, capacity);
     if (limits) {
-      const usage = limits.used + ' of ' + limits.max + ' inventory slots used';
+      const usage = limits.label || limits.used + ' of ' + limits.max + ' inventory slots used';
       capacity.hidden = false;
       capacity.disabled = !action;
-      const full = limits.used >= limits.max;
-      text(capacity, limits.used + '/' + limits.max + (full ? ' Full' : ' slots'));
+      const full = limits.label ? limits.used > limits.max : limits.used >= limits.max;
+      text(capacity, limits.label || limits.used + '/' + limits.max + (full ? ' Full' : ' slots'));
       capacity.className = 'menu-ui-capacity' + (full ? ' menu-ui-capacity-full' : '');
       const fill = limits.max > 0 ? Math.min(1, Math.max(0, limits.used / limits.max)) : 0;
       capacity.style?.setProperty('--menu-capacity-fill', fill * 100 + '%');
-      attr(capacity, 'aria-label', usage + (full ? '. Full' : '') + (action ? '. View capacity details' : ''));
+      attr(capacity, 'aria-label', usage + (full && !limits.label ? '. Full' : '') + (action ? '. View capacity details' : ''));
       attr(capacity, 'aria-disabled', action?.enabled === false ? 'true' : null);
       if (action) bind(state, capacity, action.id, null, action.enabled !== false);
     }

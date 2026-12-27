@@ -128,7 +128,7 @@ const ProfessionInventory = (() => {
           existing && existing.kitId !== item.kitId) return 0;
       return capacity(c,{kitId:item.kitId,group:store},{id,ref});
     }
-    if (store === 'inv') return Number(item?.id === id && !existing && (c.actor.inv?.length ?? 0) < 60);
+    if (store === 'inv') return Number(item?.id === id && !existing);
     if (store === 'catch') return item?.catchId === id && carriedCatch(item) && !packed(c,'fishing') ?
       capacity(c,{kitId:'fishing',group:'catches'},{id,consignment:item.consignment}) : 0;
     if (store === 'fieldLeaves') return Number(!!journal().leaf(id) && own(c.actor.fieldJournal?.leaves,id) === undefined);

@@ -165,8 +165,9 @@ const MenuInventory = (() => {
           cell.node.remove();
           record.slots.delete(key);
         }
-        const next = compartments.children[index + (bagDivider ? 1 : 0)];
-        if (next !== record.node) compartments.insertBefore(record.node, next ?? null);
+        const parent = model.layout === 'bag' && group.id === 'kits' && doll ? dollRegion : compartments;
+        const next = parent === dollRegion ? parent.children[0] : compartments.children[index + (bagDivider ? 1 : 0)];
+        if (next !== record.node) parent.insertBefore(record.node, next ?? null);
       }
       for (const [id, record] of groups) if (!active.has(id)) {
         observer?.unobserve(record.grid);
