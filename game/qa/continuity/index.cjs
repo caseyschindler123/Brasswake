@@ -268,14 +268,31 @@ async function activeFieldTakeover(env) {
     assert.equal(await page.evaluate(()=>__bw.save()),false,'The displaced scene cannot write over the newer inventory.');
     await page.reload({waitUntil:'domcontentloaded'});
     await ready(page);
+    // Another field save after reload legitimately retires even the new roster.
+    // Exercise that conflict explicitly before testing a stable handoff.
+    const before=await saved(page);
+    assert.ok(await owner.evaluate(()=>__bw.save()),'The active field can still save.');
+    await page.getByText(/save on this device changed/i).waitFor();
+    assert.equal(await play(page,other.uid).count(),0,'Competing writes retire stale roster actions.');
+    const current=await saved(page);
+    assert.ok(current.rev>before.rev);
+    assert.deepEqual(current.worlds[1].slots[4].inv,inventory);
+    assert.equal(current.worlds[1].slots[4].bandages,other.bandages-1);
+    await env.capture('competing-field-save');
+    await effectsSettled(owner);
+    await owner.close();
+
+    await page.reload({waitUntil:'domcontentloaded'});
+    await ready(page);
     await selected(page,other.uid);
+    await env.capture('authoritative-roster');
     const result=await saved(page);
     assert.equal(result.world,1);
     assert.equal(result.worlds[1].slots[4].bandages,other.bandages-1);
     assert.deepEqual(result.worlds[1].slots[4].inv,inventory,'The newer slot keeps its unrelated inventory.');
     assert.equal(result.worlds[0].slots[0].uid,visitor.uid);
   } finally {
-    await owner.close();
+    if(!owner.isClosed())await owner.close();
   }
 }
 
