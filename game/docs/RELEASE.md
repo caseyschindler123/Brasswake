@@ -37,9 +37,17 @@ The first command submits a nonpublishing candidate. Follow every job. Inspect t
 
 ## Close
 
-Before releasing each owner, review the exact integrated text of every changed guide. Fast-forward a still-active, clean registered branch to the verified integration when needed so its history and reviewed references are intact. Confirm no users or processes remain. Run [handoff](05_CODING_WORKFLOW.md#automatic-worktree-retirement) for every registered ID. Never reopen a released checkout.
+Before releasing each owner, review the exact integrated text of every changed guide. Fast-forward a still-active, clean registered branch to the verified integration when needed so its history and reviewed references are intact. Confirm no users or processes remain. Run [handoff](05_CODING_WORKFLOW.md#automatic-worktree-retirement) for each registered copy included in the game source. Never reopen a released checkout.
 
-Merge one closure PR containing the release record and plan outcomes. Keep current guide corrections in the candidate. From a durable control checkout at verified remote main, run the following while this release is still live.
+After hosted success, open one **separate documentation key** for the release record and plan outcomes. The game batch stays with its current owner. The documentation key belongs to this batch’s closing work and does not need a second queue assignment. A pinned game project refuses new workspaces. Keep current guide corrections in the candidate.
+
+From current main run `node game/qa/release.cjs open <fresh-record-key>`. Use the returned branch and output area. Commit the release history and plan changes, stage the PR branch with `node game/qa/release.cjs stage` and merge the reviewed documentation PR. Verify the resulting tree and update the durable main checkout. Once all readers leave, finish the documentation key directly. Do not use game handoff for this copy. Run the following while this release is still live.
+
+```sh
+node game/qa/release.cjs finish <fresh-record-key> <record-id> <record-tip> unchanged "Release history and plan outcomes only"
+```
+
+Check that receipt, then close the original game batch.
 
 ```sh
 node game/qa/release.cjs complete <owner> <batch> <delivery-run>
@@ -51,6 +59,8 @@ Complete verifies the delivery, records each retirement result and returns waiti
 Before declaring completion, read the [cleanup receipt](NIGHTLY.md#project-cleanup) for each project, including the closure copy. Report worktrees, generated builds, captures, branches, bytes, deferred expiry and unresolved holds. Review any manual refs separately. The live release is independent of a cleanup exception. Resume cleanup without dispatching another delivery.
 
 ## Decision log
+
+- 2026-12-27. Give post-delivery records their own workspace key and finish receipt. A record created after publication cannot be an ancestor of the game commit.
 
 - 2026-12-27. Use generated temporary PR heads and collect only recorded, merged refs. Attach cleanup results to verified game and tooling completion.
 

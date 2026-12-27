@@ -117,7 +117,7 @@ Use this procedure for **each new temporary source workspace**, including docume
 node game/qa/release.cjs finish <project> <id> <full-tip-sha> <guide-or-unchanged> "<summary>" [owner batch]
 ```
 
-**Game releases.** When the owner has finished, record the exact tip and reference from the control checkout. After delivery, all hosted checks and the release documentation merge, the release owner runs close from a clean checkout of current remote main. It verifies the delivery and removes eligible owner-released copies for that project. Keep the full live SHA, delivery link and public HTML hash in the newest release entry.
+**Game releases.** For the later release record, use a [separate documentation key and finish](RELEASE.md#close). A game key stops accepting new workspaces when its source is pinned. When the game owner has finished, record the exact tip and reference from the control checkout. After delivery, all hosted checks and the release documentation merge, the release owner runs close from a clean checkout of current remote main. It verifies the delivery and removes eligible owner-released copies for that project. Keep the full live SHA, delivery link and public HTML hash in the newest release entry.
 
 ```sh
 node game/qa/release.cjs handoff <project> <id> <full-tip-sha> <guide-or-unchanged> "<summary>"
@@ -129,6 +129,8 @@ For pre-queue deliveries only, use the original `close <full-live-sha> <delivery
 Both routes hold older handoffs lacking reference evidence and any later edits to the cited or changed current guides for manual review. Plans, studies and the release log do not count as current guides. Both routes use only registered IDs under `work/bw-disposable/`. They check ancestry, recovery objects, directory identity, contents, ignored files, links, locks and Git configuration. Only the exact disabled sparse defaults qualify when a worktree config exists. A squash or cherry-pick may require manual review. Exit 2 means a copy was held. Exit 1 means closure failed. Inspect the receipts under `brasswake-delivery/temporary/` in the common Git directory before any recovery. Never force removal, clear an unexplained lock or republish to retry cleanup. Recover from the recorded commit on main at a fresh path. Verified new registrations remove merged temporary branches. Preserve a moved or still active branch for review.
 
 ## Decision log
+
+- 2026-12-27. Route the release record through documentation completion before closing the game batch. Preserve the original ancestry checks for every game handoff.
 
 - 2026-12-27. Include a checked output and branch receipt with every new registered retirement. Report protected or pending results and keep deployment success separate from cleanup status.
 
