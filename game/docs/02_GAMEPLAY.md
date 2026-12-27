@@ -461,6 +461,8 @@ Weight-limited storage accepts a load at exactly its limit. An unrecognized item
 
 Worn and spare equipment, tools, food, carried fish, supplies, materials and furniture add weight. A stack selected in two profession kits counts once. Purse gold, knowledge, quest documents, bank deposits, household storage and cargo aboard a boat stay out of this total. A dockside consignment stays at the dock. Kit limits still apply.
 
+Open the Bag to see one grid for spare gear and items. Profession kits sit above the character. The Worn Gear heading disappears on short screens to leave room for every slot. Tap the weight meter to find the heaviest stacks or pick up nearby drops.
+
 Choose **Drop** and an amount to leave something at your feet. Remove worn gear first. Confirm rare, epic, legendary, unique, insured or blessed equipment before dropping it. Essential quest items stay with you. Dropping the last of a selected supply clears the kit selection. Tap a pile to take items back. Later drops at the same spot keep separate timers. Dropping something inside your house starts the same timer as dropping it outside. Use a chest for lasting storage.
 
 | Dropped goods | Time before disappearance |
