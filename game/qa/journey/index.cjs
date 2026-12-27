@@ -178,7 +178,13 @@ async function battle(ctx) {
   await see('#combat-sql-feedback',/0%/);
   assert.ok((await page.locator('#combat-target').innerText()).includes(hp[0]), 'Wrong SQL damaged an enemy');
   await use('#combat-sql-feedback');
-  const pair = page.locator('.query-disclosure .query-pair');
+  const feedback = page.locator('.post-action-sql');
+  await feedback.locator('> .query-pair .query-solution pre').waitFor();
+  assert.equal(await feedback.locator('.query-yours:visible, .query-power:visible').count(),0);
+  assert.match(await feedback.locator('> .query-pair .query-solution mark').textContent(),/\bFROM\b/);
+  await checkpoint(ctx,'combat-solution');
+  await use(feedback.getByText('Explain',{exact:true}));
+  const pair = feedback.locator('details .query-pair');
   await pair.waitFor();
   await see('.menu-ui-workspace',/1 row returned/);
   assert.equal(await pair.locator('.query-yours pre').textContent(),'SELECT 1');
