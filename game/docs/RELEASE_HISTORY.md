@@ -4,6 +4,15 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Dungeon travelers, daylight and field controls
+
+Verified December 27, 2026 UTC. [PR #36](https://github.com/caseyschindler123/Brasswake/pull/36) delivered [66a0882f](https://github.com/caseyschindler123/Brasswake/commit/66a0882f636faec9cc43f587487ba727c5de5598) over `322c7d97`. Dungeon adventurers take different approaches to hunting and scouting. Idle creatures move by species. Light and shade follow outdoor conditions. The Bag previews a carried item on the first tap and opens it on the second. Routine looting and sales are quieter. The free SQL repair selects the problem in the draft. Formatted solutions sit beside the submitted query in landscape. Interrupted murderer introductions can resume.
+
+The [first review](https://github.com/caseyschindler123/Brasswake/actions/runs/52088987773) passed 313 rule tests, 30 paired fault checks and 160 browser journeys across phone WebKit (53), phone Chromium (53) and desktop Chromium (54). The release command stopped before dispatch while GitHub updated the merge status. After confirming the exact merge, unchanged public baseline and absence of any delivery, [one delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52092231147) published the tested archive. All 24 hosted checks passed. The receipt and served HTML matched. The project took about 111 minutes including the wait for the preceding release. See [local measurements and limits](plans/2026-12-27-daylight.md#local-review). Phone profiles used emulation. Battery use, physical phone performance and speaker volume remain unverified.
+
+- Reviewed archive SHA-256 `273e954fe22cbca5ae9440746423cc9be85978f1225cacc89e7a646189d6688e`
+- Public HTML SHA-256 `8daa819c3afcad924dcabd7b4358a141e5d5beb0889ee54fbc8410c476a137d4`
+
 ## Cleaner regional bird calls
 
 Verified December 27, 2026 UTC. [PR #34](https://github.com/caseyschindler123/Brasswake/pull/34) delivered [322c7d97](https://github.com/caseyschindler123/Brasswake/commit/322c7d97e4937a3f72a442eb356736cb50087773) over `4844323b`. All 57 [bird phrases](systems/audio.md#birds-and-weather) received individual noise reduction. The seven weather clips, playback code and save rules are unchanged.
