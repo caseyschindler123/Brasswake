@@ -39,7 +39,13 @@ See the [field tests](../../qa/rules/field-sound.test.cjs) and [coastal play che
   - Effects use a 24-entry/4 MiB LRU, at most two downloads, 16 queued requests and 12 sample voices. Cold action samples give immediate synthesis, load for a subsequent event and never produce delayed duplicate feedback. Frequent world cues remain throttled.
   - Settings → Sound gives music and effects separate 0–100% sliders beside their on/off switches. Defaults are 45% for music and 70% for effects. The sliders update the live mix. Muting preserves the chosen level, and both settings are saved on the device. Audio unlocks on touch or keyboard input. The game requests an iOS 17+ playback session. Subjective listening and physical iPhone silent-switch behavior remain unverified.
 
+## Checking a busy mixer
+
+In the [water and mixer tests](../../qa/rules/water-sound.test.cjs), wait for each compressed voice to decode before measuring a full cache. A single event loop turn can leave both download slots occupied. Check immediate fallback and absence of delayed replay separately with two downloads held open.
+
 ## Decision log
+
+- 2026-12-27. Separate checks for full sample playback and feedback during pending downloads.
 
 - 2026-12-27. Reduce background noise in all 57 recorded phrases while preserving the local weather mix and bird selection rules.
 
