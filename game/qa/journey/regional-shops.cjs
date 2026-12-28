@@ -45,6 +45,16 @@ function regionalShopSurvey(){
     }
     for(const {inside} of b.plan.doors)
       check(seen.has(at(b.x+inside.x,b.y+inside.y)),'obstructed threshold');
+    if(id==='building-4-337-711'||id==='building-8-303-213'||id==='civic-3'){
+      const v=m.venues.get(id),[x,y]=v.street;
+      const dir=Math.sign(v.stair.y-y);
+      // Check the center and both shoulders of the stair entrance, with
+      // the player's radius, before committing to a floor transition.
+      for(const dx of [-.28,0,.28]){
+        const u=x+dx,t=y+dir*.45;
+        check(movementClear(u,y,u,t)&&movementClear(u,t,u,y),'furniture blocks stair approach');
+      }
+    }
     if(!b.measured&&b.slot==='dojo'){
       const equipment=m.ents.filter(e=>e.venueId===id&&['dummy','bracket'].includes(e.kind));
       check(equipment.length===4,'missing tournament board or targets');

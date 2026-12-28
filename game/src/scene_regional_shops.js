@@ -101,7 +101,7 @@
         ['forge',.25,.2,2.34,.86],['quench',.24,1.27,.93,.91],['anvil',3.79,2.05,.84,.62],
         ['tools',3.11,.18,2.36,.67],['blades',.19,3.16,.48,2.11],['armor',7.03,1.13,.71,2.12],['ingots',5.88,.21,1.69,.72]],
       'building-6-620-440':[[1,2,1,3,1.20],[4,2,4,3,1.45],
-        ['forge',.26,.23,1.43,.91],['quench',.25,1.37,.67,.64],['anvil',3.29,1.72,.71,.57],
+        ['forge',.26,.23,1.43,.91],['quench',.25,1.37,.67,.64],['anvil',3.79,1.73,.76,.55],
         ['tools',1.96,.21,1.65,.59],['blades',.25,2.65,.55,1.76],['armor',3.99,.20,1.76,.59]],
       'building-7-616-149':[[2,2,2,3,1.82],[6,2,6,3,1.72],
         ['forge',5.39,.22,2.06,.94],['quench',6.97,1.45,.78,.77],['anvil',4.72,1.79,.80,.68],
@@ -212,7 +212,7 @@
     const halls={
       'civic-2':[
         ['carpenter',2,7,3,7,1.45],['tools',10,7,10,8,1.49]],
-      'civic-3':[['bookseller',8,2,8,4,2.24]],
+      'civic-3':[['bookseller',8,2,8,4,1.54]],
       'civic-5':[['jeweler',3,5,3,7,1.42],['stonemason',7,5,7,7,2.05]],
       'civic-6':[['bookseller',1,8,2,8,1.73]],
       'civic-7':[['bookseller',1,6,2,6,1.74]],
@@ -329,11 +329,14 @@
       const b=lots.get(id);
       refit(b);
       serve(b,'innkeeper',...bay);
-      piece(b,'dining',1.48,b.r===4||b.r===8?4.81:4.52,'dining-table',1,b.r);
-      if(b.r===4||b.r===8){
+      // The west bay is the full stair mouth in both recessed inns.
+      // Keep supper and its tucked chair on the east return instead.
+      const westFlight=b.r===4||b.r===8;
+      if(westFlight)piece(b,'dining',4.52,5.09,'dining-table',0,b.r);
+      else piece(b,'dining',1.48,4.52,'dining-table',1,b.r);
+      if(westFlight){
         add(b,'barrels',4.29,3.15,1.28,.64);
         piece(b,'hearth',3.52,.61);
-        piece(b,'settle',4.50,5.46);
       }else if(b.r===6){
         add(b,'barrels',2.72,.23,1.42,.72);
         piece(b,'hearth',1.29,.61);
