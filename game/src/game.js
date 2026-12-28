@@ -2673,7 +2673,7 @@
   /* ---------- rewards ---------- */
 
   /* ---------- learned commands (world-wide): A.cmds[lesson] is 1 once the lesson is opened (its commands join the Commands panel) and 2 once a correct query has used one of them ---------- */
-  const cmdTitle = k => k === 'intro' ? 'SELECT and FROM' : CONTRACTS.find(c=>c.id===k)?.title || 'Business reports';
+  const cmdTitle = k => k === 'intro' ? 'SELECT and FROM' : CMDS[k]?.map(token=>token.trim().replace(/\($/,'').trim()).join(' · ') || 'Business reports';
   const cmdSet = () => A.cmds || (A.cmds = {});
   function cmdTeach(k) { if (!CMDS[k] || cmdSet()[k]) return; A.cmds[k] = 1; if (!CMDS.intro.every(x => CMDS[k].includes(x))) toast('New SQL concept · ' + cmdTitle(k)); }
   const cmdHas = label => Object.keys(cmdSet()).some(k => CMDS[k] && CMDS[k].includes(label)) || Learning.CONCEPTS.some(c=>learningState().introduced[c.id]&&c.commands.some(t=>t.toUpperCase()===label.toUpperCase()));
@@ -13610,7 +13610,7 @@
     }
     const options=[];
     const add=(t,run,extra)=>options.push({t,run,...extra});
-    const body=[feedback,studyRows(rows),beat.historical && 'An earlier account',!beat.speaking && beat.text,beat.cue==='first-lesson'?null:beat.sql,beat.entries?.map(e=>e.text).join('\n')];
+    const body=[feedback,studyRows(rows??(beat.action==='read-results'?beat.rows:null)),beat.historical && 'An earlier account',!beat.speaking && beat.text,beat.cue==='first-lesson'?null:beat.sql,beat.entries?.map(e=>e.text).join('\n')];
     if (lesson) {
       studyActions(lesson,body,add,submit);
     } else if (beat.reading) {
@@ -13758,7 +13758,7 @@
     if (id==='L3') add('All columns',()=>localStudy(actor,'L3-all'));
     if (id!=='memory' && story.incident==='shown') add('Recall the first lesson',()=>localStudy(actor,'memory'));
     add('Leave',()=>{clearStoryScene();leaveStartup();render();},{secondary:true});
-    storyCards([{who:lesson?.title || actor.name,t:body.filter(Boolean).join('\n\n'),opts,journey:true}],null,'pilgrimage');
+    storyCards([{who:id==='memory'?'You':lesson?.title || actor.name,t:body.filter(Boolean).join('\n\n'),opts,journey:true}],null,'pilgrimage');
     attachStudyInputs(storyScene.querySelector('#story-conversation-text'),lesson);
     return true;
   }
@@ -18438,6 +18438,16 @@
     if (input?.identity != null && input.surface?.isConnected) return input;
     const page = registeredHost.querySelector('.menu-ui-page:not([hidden], [inert])');
     if (!page || page.dataset.menuPage !== entry.pageId) return null;
+    if (entry.pageId === 'ledger.circle') {
+      const surface=page.querySelector('#view[data-registered-activity="mastery"]');
+      return surface && {
+        surface, identity:surface, input:'native',
+        replayTouchControl:(active,button)=>active?.instanceId===entry.instanceId &&
+          currentMenuEntry(active) && registeredHost.contains(surface) && surface.contains(button) &&
+          button.matches('.sql-study button[data-a], .mastery-grid-section button[data-a]') &&
+          !button.closest('[hidden], [inert], :disabled')
+      };
+    }
     if (entry.pageId === almanacPage) {
       const surface = page.querySelector('.almanac');
       return surface && {

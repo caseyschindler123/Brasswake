@@ -86,6 +86,12 @@ test('all eight Circle assignments match the worked data and offer plain lesson 
     const id = 'L4-' + (index + 1);
     const lesson = lessons.view(id);
     assert.ok(lesson.teachers.length >= 3);
+    const previous = {sql:'SELECT old_name FROM retired',step:0};
+    assert.equal(lessons.view(id,previous).draft,'');
+    const edit = lessons.submit(id,previous,{action:'draft',sql:lesson.example}).draft;
+    const saved = campaign.normalize(JSON.parse(JSON.stringify({v:1,drafts:{[id]:edit}}))).drafts[id];
+    assert.equal(lessons.view(id,saved).draft,lesson.example);
+    assert.equal(saved.previousSql,previous.sql);
     assert.doesNotMatch(lesson.prompt, /`/);
     for (const teacher of lesson.teachers) {
       assert.ok(teacher.speaker && teacher.reason);

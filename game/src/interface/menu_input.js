@@ -118,6 +118,7 @@ const MenuInput = (() => {
       if (!disclosure || disclosure.firstElementChild !== summary || !summary.closest('.menu-ui-workspace')) return null;
       // These settled reviews own their text directly, without a live SQL editor.
       const pageId = summary.closest('[data-menu-page]')?.dataset.menuPage;
+      if (pageId === 'ledger.circle' && disclosure.closest('.sql-study')) return disclosure.closest('[data-registered-activity="mastery"]');
       if (pageId === 'loot' && disclosure.matches('details.loot-sql-review')) return disclosure;
       if (pageId === 'combat.details' &&
           (disclosure.matches('details.sql-worked') || disclosure.matches('details.sql-explain'))) return disclosure;
