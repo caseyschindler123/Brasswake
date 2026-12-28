@@ -309,7 +309,7 @@ class EffectAssetTests(unittest.TestCase):
                 self.assertEqual(path.stat().st_size,entry['bytes'])
                 sr,pcm=music.wavfile.read(path)
                 extra=ident.startswith(('s_call_', 's_wound_', 's_fall_', 's_far_', 's_hoof_'))
-                self.assertEqual(sr,12000 if ident in water else 16000 if extra else 22050)
+                self.assertEqual(sr,12000 if ident in water or ident=='s_ambient_market' else 16000 if extra else 22050)
                 self.assertEqual(entry['sampleRate'],sr)
                 if ident.startswith('s_hoof_'):
                     self.assertLess(entry['duration'],.18)
@@ -322,6 +322,9 @@ class EffectAssetTests(unittest.TestCase):
                 self.assertGreater(entry['duration'],.03)
                 if ident in water:
                     self.assertEqual(entry['duration'],water[ident])
+                elif ident=='s_ambient_market':
+                    self.assertEqual(entry['duration'],10)
+                    self.assertEqual(entry['preparation']['crossfadeSamples'],sr//2)
                 else:
                     self.assertLess(entry['duration'],4.1)
                 y=pcm.astype(np.float64)/32768
@@ -339,7 +342,12 @@ class EffectAssetTests(unittest.TestCase):
                     for edge in (y[:sr//20],y[-sr//20:]):
                         self.assertGreater(np.sqrt(np.mean(edge**2)),.003)
                     continue
-                self.assertLess(np.max(np.abs(y[-round(.02*sr):])),.0001)
+                if ident=='s_ambient_market':
+                    self.assertLess(abs(y[0]-y[-1]),.004)
+                    for edge in (y[:sr//20],y[-sr//20:]):
+                        self.assertGreater(np.sqrt(np.mean(edge**2)),.001)
+                else:
+                    self.assertLess(np.max(np.abs(y[-round(.02*sr):])),.0001)
                 activity=np.flatnonzero(np.abs(y)>peak*.01)
                 self.assertLess(activity[0]/sr,.15 if ident.startswith('s_ambient_') else .06)
                 origin=entry['origin']

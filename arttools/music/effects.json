@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
-  "date": "2026-12-26",
+  "date": "2026-12-28",
   "provider": "ElevenLabs and Freesound contributors",
   "channels": 1,
-  "description": "294 mono PCM16 effects. Water loops use 12 kHz with source frame positions at 24 kHz. Creature and riding additions use 16 kHz and earlier effects use 22.05 kHz.",
+  "description": "294 mono PCM16 effects. Water loops use 12 kHz with source frame positions at 24 kHz. The market loop uses 12 kHz throughout. Creature and riding additions use 16 kHz and earlier effects use 22.05 kHz.",
   "subjectiveListening": "Casey approved the water, door, gallop and passing rider auditions. In-game mix and physical device listening pending.",
   "effects": {
     "s_door_open": {
@@ -1615,26 +1615,27 @@
             "prompt": "Very distant small outdoor market heard from a quiet side street, faint overlapping indistinct adult murmurs, occasional soft steps on packed earth and a little cloth rustle, sparse and peaceful, no clear words or foreground sounds.",
             "requestedSeconds": 15,
             "loop": true,
-            "start": 70560,
-            "end": 153909,
+            "start": 30000,
+            "end": 156000,
             "offset": 0,
             "level": 1.0,
-            "attack": 1698,
-            "release": 9922
+            "attack": 0,
+            "release": 0
           }
         ]
       },
       "preparation": {
-        "peakCeilingDBFS": -24,
-        "highPassHz": 58
+        "peakCeilingDBFS": -29,
+        "highPassHz": 58,
+        "crossfadeSamples": 6000
       },
-      "sampleRate": 22050,
+      "sampleRate": 12000,
       "channels": 1,
-      "duration": 3.805986,
-      "bytes": 167888,
-      "sha256": "d162bb18211e01edcc789d5c3da4c84ee770417f6189817aa49d882f5cf82a12",
-      "samplePeakDBFS": -24.002,
-      "rmsDBFS": -39.64
+      "duration": 10,
+      "bytes": 240044,
+      "sha256": "89f7a3db248ee29de7d7c927b15a9362981694dcc1aca6504059b1e2e2f948f0",
+      "samplePeakDBFS": -28.997,
+      "rmsDBFS": -46.028
     },
     "s_ambient_hearth": {
       "path": "game/art/fx/s_ambient_hearth.wav",

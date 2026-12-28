@@ -26,7 +26,7 @@ Decoding can proceed before browser activation. Only a running context plays aud
 
 **Water.** A stream, river or breaking wave grows louder as you approach the water and fades as you walk away. The sounds blend where flowing water meets the sea. A town visit alone no longer triggers a splash. Fishing and dungeon drips keep their own cues.
 
-**Town sound.** Crowd noise fades with the distance to multiple visible townspeople. One nearby resident alone is silent. The sound eases away when you leave the group.
+**Town sound.** A quiet market murmur fades with distance from a group of visible townspeople. The ten-second recording starts at a random point on each new visit to a group. A half-second crossfade joins the ends. At equal distance the average level is about 11 dB lower than the former short loop. One nearby resident alone is silent. The sound eases away when you leave the group.
 
 ## Birds and weather
 
@@ -43,7 +43,7 @@ The first opportunity comes after 5 to 12 seconds. Some singers wait for more li
 
 Each species rests independently. Recordings shuffle until the available takes run out. Singers stay fixed throughout a sequence. Walking away changes direction and volume. A late first download expires after three seconds. Moving out of range or losing the habitat cancels pending phrases. Shelter, ash, strong wind and heavy precipitation silence birds. Cloud, mist and light precipitation soften them.
 
-Rain blends between exposed ground, foliage and water. Wind can accompany other weather and follows reeds, leaves and pines, including a snow-covered pine recording. Deciduous rustle weakens in autumn and stops in winter. Up to three layers play together with brief overlaps during fades. Ordinary shelter reduces the mix to 18%. Reduced effects and pursuit suppress these sounds. Birds and weather share the Effects control. Calls soften under music. Sound settings link to the [field recording credits](../../art/field/credits.txt). No playback state enters saves.
+Rain blends between exposed ground, foliage and water. In ordinary weather, a breeze rustles nearby leaves, pines and snowy branches for up to four seconds at a time. The timing varies within each 24-second interval, with at least ten seconds between swells. Calm air is quiet. Only high wind (strength 0.75 or higher) or a wind event sustains the tree sound. Tree wind peaks at 28% of the former full wind gain. Reeds still follow the exposed wind. Deciduous rustle weakens in autumn and stops in winter. Up to three layers play together with brief overlaps during fades. Ordinary shelter reduces the mix to 18%. Reduced effects and pursuit suppress these sounds. Birds and weather share the Effects control. Calls soften under music. Sound settings link to the [field recording credits](../../art/field/credits.txt). No playback state enters saves.
 
 See the [field tests](../../qa/rules/field-sound.test.cjs) and [coastal and lake play check](../../qa/journey/coast-sound.cjs).
 
@@ -69,6 +69,8 @@ In the [water and mixer tests](../../qa/rules/water-sound.test.cjs), wait for ea
 In the [Stable Audio preparation tool](../../../arttools/music/prepare_stable_audio.py), filter joins by phraseSimilarity ≥ 0.80 and energyLogMismatch ≤ 0.5 before ranking. A higher-scoring failed join can hide a valid one.
 
 ## Decision log
+
+- 2026-12-28. Use a longer, softer market recording with a varied starting point. Leave silence between ordinary tree rustles and keep high winds audible at a lower level.
 
 - 2026-12-28. Overlap destination audio with regional art preparation without changing mixer limits or readiness checks.
 

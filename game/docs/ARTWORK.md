@@ -54,7 +54,7 @@ The [build](../build.js) applies the [character selection](../character-package.
 
 At `3a57dc82`, the selection split the 6,627 tracked files in `game/art/` into 3,075 eligible files (366.69 MiB, including fonts and audio) and 3,552 historical comparison files (296.75 MiB). No tracked path matched the retired path check. The separate `character-studies/` tree included 25 files in `earlier-studies/`. These are Git file sizes at that revision. The private inventory was outside this count.
 
-Count sources with `git ls-tree -lr HEAD -- game/art`. Count shipped files from the built offline manifest. [Audio packaging](01_ARCHITECTURE.md#field-recordings-and-creature-voices) excludes eight retired calls and compresses creature voices and cave ambience losslessly. Before changing a source location, follow [template recovery](character-assets/template-recovery.md) and [rebuild verification](../../REBUILD_ART.md). Stop on missing inputs or unexplained changes. An excluded file may still be the only surviving fit or comparison.
+Count sources with `git ls-tree -lr HEAD -- game/art`. Count shipped files from the built offline manifest. [Audio packaging](01_ARCHITECTURE.md#field-recordings-and-creature-voices) excludes eight retired calls and compresses creature voices, cave ambience and the market loop losslessly. Before changing a source location, follow [template recovery](character-assets/template-recovery.md) and [rebuild verification](../../REBUILD_ART.md). Stop on missing inputs or unexplained changes. An excluded file may still be the only surviving fit or comparison.
 
 ## Fitted shop art
 
@@ -63,6 +63,8 @@ Five original transparent sheets supply 59 pieces for the town and rural plans. 
 [Shop fittings](../src/scene_shop_fittings.js) place the front corner on the near corner of the floor rectangle. Each visible face follows its own projected ground edge. Mirror the long axis for a counter running north to south. Reserve the same rectangle for walking and project the workbench hit area from the plan. Check both orientations with the seller, player and foreground edge visible.
 
 ## Decision log
+
+- 2026-12-28. Keep the ten-second market WAV as the source and ship its deflated bytes.
 
 - 2026-12-28. Fit counters, stocked cases and work surfaces to their measured floor rectangles. Keep the previous trade paintings for recovery.
 

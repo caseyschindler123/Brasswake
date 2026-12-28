@@ -383,7 +383,7 @@ const Sound = (() => {
     "s_ambient_stream": 3.5,
     "s_ambient_river": 3.75,
     "s_ambient_ocean": 8.5,
-    "s_ambient_market": 3.805986,
+    "s_ambient_market": 10,
     "s_ambient_hearth": 3.435964,
     "s_ambient_cave": 3.734875,
     "s_ambient_drip": 0.638413,
@@ -1190,7 +1190,7 @@ const Sound = (() => {
     if (amount > 0) crowd.last = now;
     if (crowd.amount === amount) return;
     crowd.amount = amount;
-    crowd.gain.setTargetAtTime(amount * .4, now, .35);
+    crowd.gain.setTargetAtTime(amount * .24, now, .35);
     if (!amount) crowd.quiet = now;
   }
   // The scene sends fresh distances every .2 s. A finished download alone
@@ -1334,10 +1334,6 @@ const Sound = (() => {
       loops.set(detail, voice);
     }
     if (name === 'crowd') {
-      // Matching upward zero crossings in the 22,050 Hz market sample.
-      // Avoid repeating the recording's quiet tail on every loop.
-      node.loopStart = 5418 / 22050;
-      node.loopEnd = 72803 / 22050;
       node.loop = true;
       gain.gain.value = 0;
       voice.gain = gain.gain;
@@ -1348,6 +1344,7 @@ const Sound = (() => {
     fxVoices.add(voice);
     node.onended = () => { fxVoices.delete(voice); voice.disconnect(); };
     if (name === 'weather') node.start(0, node.loopStart + Math.random()*FieldClips[id]);
+    else if (name === 'crowd') node.start(0, Math.random()*b.duration);
     else if (name === 'bird') node.start(detail.at);
     else node.start();
     lastSample = id; effectSerial++;

@@ -140,14 +140,21 @@ const FieldSound = (() => {
       result.rain_leaves=intensity*canopy;
       result.rain_water=intensity*wet;
     }
-    // A passing breeze is distinct from a forecast high wind.
+    // Reeds follow the exposed wind. In trees, leave space between rustles
+    // even when the forecast supplies a steady nonzero background wind.
     const pulse=Math.sin(time/8+region)*.45+Math.sin(time/21+region*2)*.55;
     const strength=weather.wind ?? (kind==='wind'?intensity:null);
     const wind=strength===null ? Math.max(0,pulse-.16)*.33 : strength*(.85+.15*pulse);
-    result.wind_leaves=leaves*wind;
+    // One four-second swell per 24 seconds. Offset its start within each
+    // interval so nearby trees move together without a metronomic beat.
+    const interval=Math.floor(time/24);
+    const age=time-interval*24-10-5*Math.sin(interval*2.4+region);
+    const swell=age>0 && age<4 ? Math.sin(Math.PI*age/4)**2 : 0;
+    const trees=kind==='wind' || strength>=.75 ? wind*.28 : (strength??.3)*.28*swell;
+    result.wind_leaves=leaves*trees;
     result.wind_reeds=level('reeds')*wind;
-    result.wind_pines=pine*wind*(1-snow);
-    result.wind_snow=pine*wind*snow;
+    result.wind_pines=pine*trees*(1-snow);
+    result.wind_snow=pine*trees*snow;
     return Object.fromEntries(Object.entries(result).filter(([,v])=>v>.008)
       .sort((a,b)=>b[1]-a[1]).slice(0,3).map(([key,v])=>['field_'+key,v*(shelter ? .18 : 1)]));
   }

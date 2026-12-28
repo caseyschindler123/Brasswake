@@ -1,6 +1,6 @@
 # Audio preparation
 
-The music catalog contains 56 Suno tracks and cues. The source catalogs retain 277 generated effects, 14 door and hoof recordings, three water loops and 83 field clips. The build excludes the eight superseded distant calls and packs creature voices and cave ambience losslessly. Normal game builds use committed audio and need no Python, generation-service login or paid tool. Raw sources stay read-only in ignored `work/`; account and credit receipts are never published.
+The music catalog contains 56 Suno tracks and cues. The source catalogs retain 277 generated effects, 14 door and hoof recordings, three water loops and 83 field clips. The build excludes the eight superseded distant calls and packs creature voices, cave ambience and the market loop losslessly. Normal game builds use committed audio and need no Python, generation-service login or paid tool. Raw sources stay read-only in ignored `work/`; account and credit receipts are never published.
 
 ## Prepare the field recordings
 
@@ -43,7 +43,7 @@ python -I arttools/music/test_soundtrack.py EffectAssetTests
 node arttools/check_packed_art.js
 ```
 
-To include the generated sounds, pass the private directory of the original downloads as a positional argument to `prepare_elevenlabs.py` alongside the foley option. Each layer names its file and SHA-256. Use the specified sample rate for frame positions after mono decoding. The end is exclusive. The 148 calls, 52 family reactions, 12 hoof contacts and eight distant cues use 16 kHz. Other one-shots use 22,050 Hz. The combined WAV inventory must stay below 5 MiB. Check the runtime durations and the packed hashes after rebuilding.
+To include the generated sounds, pass the private directory of the original downloads as a positional argument to `prepare_elevenlabs.py` alongside the foley option. Each layer names its file and SHA-256. Use the specified sample rate for frame positions after mono decoding. The end is exclusive. The 148 calls, 52 family reactions, 12 hoof contacts and eight distant cues use 16 kHz. The market loop uses 12 kHz. It overlaps the last 6,000 frames of the chosen 10.5 seconds with the opening using equal-power fades. Play all ten seconds without a padded tail. Other one-shots use 22,050 Hz. The combined WAV inventory must stay below 5 MiB. Check the runtime durations and the packed hashes after rebuilding.
 
 The remaining recipes describe earlier batches. Running historical preparation can overwrite the current files.
 
@@ -83,6 +83,8 @@ python -I arttools/music/build_soundtrack.py --ffmpeg <ffmpeg.exe> --render-midi
 `loops.py`, `make_loops.py` and `seam_check.py` preserve the original analysis workflow for reference. They do not supply the shipped replacement soundtrack.
 
 ## Decision log
+
+- 2026-12-28. Reuse the original second market take for a ten-second continuous loop. Crossfade the join before normalization and omit the one-shot tail.
 
 - 2026-12-28. Add 19 cleaned recordings and retain their individual licenses, recordists and source hashes.
 
