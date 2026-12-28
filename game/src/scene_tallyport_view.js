@@ -159,7 +159,7 @@
         if(s.doorFaces?.some(d=>tallyPointInFace(x,y,d.polygon)))continue;
       }
       if(tallySignCovered(s,face?x:center[0],face?y:center[1])||!face&&tallySignCovered(s,x,y))continue;
-      const p=world.cartography?.destinations.find(p=>p.kind==='service'&&p.building===s.facade);
+      const p=cartographyCatalogue().find(p=>p.kind==='service'&&p.building===s.facade);
       if(p&&host.inspectService){host.inspectService(ServicePlaces.inspect(p));return true;}
     }
     return false;
@@ -242,6 +242,11 @@
           add(chair.foreground,.002);
         }
       }
+    }
+    if(e.tradeRole)tradeDisplay(e,list,groundX,groundY,z,scale,now);
+    if(e.tradeGuide){
+      const sign=serviceSign('carpenter',1,'tools'),w=host.walkSign?.()===e.tradeGuide?24:18;
+      list.push([groundX+groundY+.04,sign,left+sx-w/2,top+sy-34,false,w/lw(sign),0,1]);
     }
     householdWindowActor(e,list,start,estate);
     const r=e.rendered;

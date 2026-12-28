@@ -43,6 +43,10 @@ Before retiring a file, check every original name, its content hashes, guide lin
 
 Keep the independent source library, the private study checkout and approved source locations in place. A migrated study is historical evidence. Only the register can establish which revision Casey approved. Local verification and recovery records for the transfer live under `brasswake-projects/library-1226` in the common Git directory.
 
+## Town trade paintings
+
+The [packing recipe](../../arttools/town_trade.cjs) reads seven private original PNGs identified by the [source hashes and prompts](../../arttools/town_trade_inputs.json). Use sharp 0.34.5 with their directory as the argument. Only three WebPs ship. The [Tamsin record](character-assets/person.md#tamsin) covers the named portrait and the corresponding five full-length views. In `game/art/venues/town-trade.webp` each of six columns uses a 192 px square with a bottom anchor. Index from zero across rows. Slots 0–15 hold inventory, 16–31 workstations and 32–47 desks for the matching trade. Slots 48–56 hold the complete forge kit. Slots 57–59 are the stone furnishings. The [site register](../src/scene_trade.js) selects the displays. Keep the public doorway, staff and customer clear in both projections.
+
 ## What ships
 
 The [build](../build.js) applies the [character selection](../character-package.cjs) before hashing, copying and listing files for offline use. It keeps comparison banks out of the package. The [retired path check](../retired-art.js) rejects selected files with superseded paths.
@@ -52,6 +56,8 @@ At `3a57dc82`, the selection split the 6,627 tracked files in `game/art/` into 3
 Count sources with `git ls-tree -lr HEAD -- game/art`. Count shipped files from the built offline manifest. [Audio packaging](01_ARCHITECTURE.md#field-recordings-and-creature-voices) excludes eight retired calls and compresses creature voices losslessly. Before changing a source location, follow [template recovery](character-assets/template-recovery.md) and [rebuild verification](../../REBUILD_ART.md). Stop on missing inputs or unexplained changes. An excluded file may still be the only surviving fit or comparison.
 
 ## Decision log
+
+- 2026-12-28. Use separate display, work and sales paintings at the town counters. Keep the smile, gathered hair, blue shirt and rope consistent across Tamsin’s paintings.
 
 - 2026-12-27. Connect the existing rules to the asset production example and checks.
 

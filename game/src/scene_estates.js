@@ -808,7 +808,8 @@
     }
     const style=Estates.plan(home.blueprint)?.style||home.r;
     const fittings=piece.shape==='cup'&&img('venues/fittings.webp');
-    const paint=fittings?.ok?cut('venues/fittings.webp',373,350,22,23):
+    const stone={plinth:57,'stone-bench':58,fountain:59}[piece.shape];
+    const paint=stone!=null?tradePainting(stone):fittings?.ok?cut('venues/fittings.webp',373,350,22,23):
       piece.shape==='frame'?kitPiece('w_painting'):piece.shape==='lamp'?kitPiece('w_lamp'):
       householdShapes[piece.shape]&&(worldPiece('f'+style+'_'+key)||worldPiece('f1_'+key));
     const [sx,sy]=project(geo.x,geo.y,geo.z*1.5);
@@ -839,7 +840,7 @@
         g.drawImage(paint,0,0,1,1);
         return;
       }
-      const width=piece.shape==='cup'?4:lw(paint)*(geo.turn%2?.82:1),height=width*lh(paint)/lw(paint);
+      const width=stone!=null?(stone===57?15:27):piece.shape==='cup'?4:lw(paint)*(geo.turn%2?.82:1),height=width*lh(paint)/lw(paint);
       g.translate(sx,sy);
       if(geo.turn>1)g.scale(-1,1);
       g.drawImage(paint,-width/2,-height,width,height);

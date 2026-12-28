@@ -65,13 +65,15 @@ If an older character first loads above 80 lb, they can send goods to the bank f
 **Profession recovery.** After first-day protection ends, carried supplies, loose pages, catches and selected tools can drop on the body. The container, tier, owned books, bound pages, knowledge and records survive. Recover what fits and return for remaining goods before the body expires. Household storage, stabled animals and cargo aboard a boat remain separate.
 
 - **Guided first day.** The modern guide protects against fall losses until Tamsin’s farewell or the guide is skipped. Preserved historical guides retain their bank checkpoint. Speak to the banker, choose Open the bank, then use Deposit all to advance that older route. Ordinary death and recovery rules apply after the protected guide stages.
-- **What drops:** your gold and bag stay on your body, along with **any worn item that is not blessed or insured**. Uniques are always blessed.
+- **Blessed starter weapon.** The first weapon stays with its owner when worn or carried, including when a fishing pole takes its place. Unequip it to deposit it at the bank. It stays there until you withdraw it for free. It cannot be sold, dropped, given away, shipped, stored in a shared chest, consumed or enchanted. It never incurs insurance fees or uses another deed. Other gear follows its usual rules.
+- **Older characters.** A verified original on a body returns to the Bag once, with its previous improvements. If no original can be verified, ask a public Weaponsmith for a free, bound replacement. The original discipline applies where known. Otherwise choose a sword, bow, fencing weapon or magical implement once. Existing weapons stay untouched. [Starter identity](../../src/inventory/starter_weapon.js) is specific to the character and item.
+- **What drops.** Your gold and ordinary Bag contents stay on the body, along with worn gear lacking blessing or paid insurance. Uniques are always blessed.
   - You wake at the town healer and ordinarily have 10 real minutes to get back. The [legacy body gift](economy.md) extends this to 30 minutes when present. Dying again before that replaces the old body.
   - Tap your body to open its satchel. Pick up each stack separately. Recovered gear stays in the Bag until you equip it. Recovered gold keeps its original amount.
 - **Bless deed** (`BLESS_C` 1500 at any banker): blesses one item for good. Rare drops:
   - elite: 1.5%
   - vault chest: 6%
-- **Insurance:** each insured item costs 20% of its shop price per fall, taken from the bank. If the bank can't pay, that item drops.
+- **Insurance.** Deduct 20% of the single-item reference price per fall from the bank. Round to the nearest gold with a minimum of 5. For retail gear use the regular price before discounts. Blessed starters stay free. If the bank cannot pay, the insured item drops.
 - Bless and insure from the item sheet, or from the banker's "Protect your gear" section.
 
 ## Ownership and interrupted actions
@@ -93,6 +95,9 @@ The pile store binds owner and world, keeps a monotonic serial for pile and stac
 NPC scavenging and wildlife eating dropped food remain deferred pending separate design review. See the tiers in [profession inventory](../../src/profession_inventory.js) for tool limits, supply stacks, personal catches and upgrade gold.
 
 ## Decision log
+
+- 2026-12-27. Keep the issued starter safe in the Bag, isolate older claims and leave ordinary death and insurance rules in place.
+- 2026-12-27. Use the regular single-item price for planned retail insurance and the paid price for sale limits.
 
 - 2026-12-27. Point capacity checks at the runtime tiers and clarify dropped food scope.
 

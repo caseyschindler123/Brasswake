@@ -89,7 +89,7 @@ const Farm = (() => {
   const good = key => typeof key === 'string' && /^(seed|crop):[a-z]+$/.test(key) && Object.hasOwn(crops,key.split(':')[1]) || !!ecology.item(key);
   const sharedStack = value => Object.fromEntries(Object.entries(stack(value)).filter(([key])=>!ecology.bound(key)));
   const stack = value => Object.fromEntries(Object.entries(record(value)?value:{}).filter(([key,n])=>good(key)&&whole(n)>0));
-  const create = () => ({v:1, time:0, gold:0, serial:0, parcels:{}, workers:{}, stands:{}, patches:{}, draws:{}, sightings:{}, pity:{}, drops:{}, stable:{capacity:0,animals:{}}, books:{}, discoveries:{}, jobs:{}, baker:{day:0,sold:0}, chests:{}});
+  const create = () => ({v:1, time:0, gold:0, serial:0, parcels:{}, workers:{}, stands:{}, patches:{}, draws:{}, sightings:{}, pity:{}, drops:{}, stable:{capacity:0,animals:{}}, books:{}, discoveries:{}, jobs:{}, seedOrders:{}, baker:{day:0,sold:0}, chests:{}});
   const validPosition=p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isSafeInteger(n)&&n>=0);
   // Match the actual surface member key produced by Scene.wildLife. Reject
   // lair leaders, dungeon stand-ins and borrowed exercise or portrait IDs.
@@ -250,6 +250,19 @@ const Farm = (() => {
   const tiles = f => Object.values(f.parcels).flatMap(p=>Object.values(p.tiles));
   const nextId = f => ++f.serial;
   const currentDay = f => Math.floor(f.time/day);
+  function replacementSeed(f,actor,region,id,skill) {
+    if (!['clover','carrot','pear','barley','silverthorn'].includes(id)) return null;
+    const crop=crops[id], price=seasons.seedPrice(crop);
+    if (!crop.regions.includes(region)) return null;
+    const records=actor.fieldJournal?.pages?.['plants:plant.'+id]?.events;
+    const harvested=actor.harvestedCrops?.[id]===true ||
+      Array.isArray(records) && records.some(event=>event?.kind==='harvest' && event.quantity>0);
+    const reason=!(skill>=crop.gate) ? 'Requires Farming '+crop.gate+'.' :
+      !harvested ? 'Harvest this crop yourself first.' :
+      f.seedOrders?.[id]>=currentDay(f) ? 'Sold until the next household workday.' :
+      f.gold<price ? 'Requires '+price+' household gold.' : null;
+    return {price,reason};
+  }
   const change = (bag,key,n) => {
     if (!good(key) || !Number.isSafeInteger(n)) return false;
     const result=(bag[key]||0)+n;
@@ -442,6 +455,6 @@ const Farm = (() => {
     const holds=[...Object.values(stable.animals),...Object.values(sightings).filter(s=>s.attempt?.step>0).map(s=>s.attempt)];
     return holds.filter(a=>!a.foster&&(!a.stall||!Object.hasOwn(stable.stalls||{},a.stall))).length<paid;
   }
-  return {seasons,minute,day,crops,animals,bands,rarities,offerFoods,foodKey,foodInfo,foodCount,spendFood,tameAttempt,reserveWild,create,normalize,seed,sample,good,stack,tileCount,tillPrice,tileId,claimTile,recordStall,shiftParcel,tiles,nextId,currentDay,change,size,transfer,chores,ripe,chore,tend,sow,liftDormant,harvest,marketGroup,reference,demand,shelf,stand,rent,hire,assign,activeWorker,advance,seedDrop,wildCrop,occupied,stallFree,freeStalls};
+  return {seasons,minute,day,crops,animals,bands,rarities,offerFoods,foodKey,foodInfo,foodCount,spendFood,tameAttempt,reserveWild,create,normalize,seed,sample,good,stack,tileCount,tillPrice,tileId,claimTile,recordStall,shiftParcel,tiles,nextId,currentDay,replacementSeed,change,size,transfer,chores,ripe,chore,tend,sow,liftDormant,harvest,marketGroup,reference,demand,shelf,stand,rent,hire,assign,activeWorker,advance,seedDrop,wildCrop,occupied,stallFree,freeStalls};
 })();
 if (typeof module!=='undefined') module.exports=Farm;

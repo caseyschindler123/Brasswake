@@ -15,8 +15,8 @@
     stable:['#75523d','#f2e2c7',[[.10,.05],[.90,.05],[.96,.52],[.80,.90],[.50,.98],[.20,.90],[.04,.52]]],
     civic:['#5c466a','#e7cb80',[[.04,.13],[.16,.05],[.84,.05],[.96,.13],[.89,.22],[.89,.78],[.96,.89],[.84,.95],[.16,.95],[.04,.89],[.11,.78],[.11,.22]]]
   };
-  function serviceSign(type,r){
-    const wood=architecturePiece(r,'upper_plain'),key=type+':'+r,cached=SERVICE_SIGNS.get(key);
+  function serviceSign(type,r,other){
+    const wood=architecturePiece(r,'upper_plain'),key=type+':'+r+':'+(other||''),cached=SERVICE_SIGNS.get(key);
     if(cached&&cached.wood===wood)return cached;
     const c=mk(108,86),g=c.getContext('2d'),[field,emblem,outline]=servicePlaques[type]||servicePlaques.shop;
     c.hr=1;c.wood=wood;
@@ -34,7 +34,8 @@
     sheen.addColorStop(0,'#f8e5b941');sheen.addColorStop(.62,'#19151600');sheen.addColorStop(1,'#201a1c46');
     g.fillStyle=sheen;g.fillRect(0,0,c.width,c.height);
     g.restore();
-    const mark=type==='architect'?45:type==='bank'?45:58,y=type==='architect'?26:13,x=(c.width-mark)/2;
+    const mark=other?39:type==='architect'?45:type==='bank'?45:58,y=other?23:type==='architect'?26:13,x=other?13:(c.width-mark)/2;
+    if(other){g.strokeStyle=emblem;ServicePlaces.paint(g,other,55,y,mark);}
     g.strokeStyle='#17110fdc';ServicePlaces.paint(g,type,x+1,y+2,mark);
     g.strokeStyle=emblem;ServicePlaces.paint(g,type,x,y,mark);
     if(type==='bank'){
@@ -63,7 +64,7 @@
       const x=(b.x+d.x)*T+(d.side==='west'?0:d.side==='east'?T-7:d.offset===b.w-2?-20:20);
       const top=y+(d.side==='south'?T:6)-32;
       if(x+18<cam.x||x>cam.x+vw||top+17<cam.y||top>cam.y+vh)continue;
-      const layer=[Math.max(y+1,b.by+1.8),serviceSign(p.type,p.r),x,top];
+      const layer=[Math.max(y+1,b.by+1.8),serviceSign(p.type,p.r,p.types?.[1]),x,top];
       layer.service=p;
       list.push(layer);
     }

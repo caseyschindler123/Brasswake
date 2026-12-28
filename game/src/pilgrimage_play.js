@@ -30,7 +30,10 @@ const PilgrimagePlay = (() => {
       if (input?.action==='name') p.named=true;
       if (result.personal.completed['M-01']) p.named=true;
     }
+    const walk = typeof HarbourWalk==='undefined'?require('./story/harbour_walk'):HarbourWalk;
+    if (method==='open' && input==='M-05') walk.handoff(player);
     for (const effect of result.effects) {
+      if (effect.kind==='harbour-walk') walk.begin(player,effect.together);
       if (effect.kind==='deck-practice-passed') player.seen['intro.cargo']=1;
       if (effect.kind==='name') player.name=effect.value;
       if (effect.kind==='first-practice-passed' && !player.met['1.0']) {

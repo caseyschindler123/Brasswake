@@ -363,10 +363,20 @@
       const type=b.regionalTrade?(b.regionalDesign.trade==='Map seller'?'cartographer':'shop'):ServicePlaces.typeFor(b),door=b.measured?b.plan.doors[0]:b.plan&&b.plan.doors.find(d=>d.side==='south')||b.plan&&b.plan.doors[0];
       if(!type||!door||b.home)continue;
       const at=nearest(b.x+door.outside.x,b.y+door.outside.y,4,accessible);
-      const name=b.name||ServicePlaces.types[type].name;
+      const name=type==='architect'?'Architect’s office':b.name||ServicePlaces.types[type].name;
       const label=type==='bank'&&name.endsWith('Counting House')?'Bank · '+name:name;
       const p=destination(b.serviceId||'service:'+b.r+':'+type+':'+b.x+':'+b.y,b.r,'service',label,[b.x+door.x,b.y+door.y],at);
-      if(p){p.type=type;Object.defineProperties(p,{building:{value:b},door:{value:door}});}
+      if(p){
+        p.type=b.tradeTypes?.[0]||(type==='shop'?'civic':type);
+        p.types=b.tradeTypes;p.roles=b.tradeNames;
+        Object.defineProperties(p,{building:{value:b},door:{value:door}});
+      }
+    }
+    for(const {type,e,team,grand} of m.tradeStalls){
+      const at=nearest(e.x,e.y,5,accessible);
+      const p=destination('stalls:'+e.r+':'+(grand?'grand':type),e.r,'tradeStall',
+        grand?'Grand Market':ServicePlaces.types[type].name,[e.x,e.y],at);
+      if(p){p.type=type;p.roles=team.map(s=>s.name);}
     }
     const ferryLinks = m.ferries.map(ferry => ({ id: ferry.id,
       from: named.get(chartFerryId(ferry.id, 'from')).at, to: named.get(chartFerryId(ferry.id, 'to')).at }));
@@ -392,6 +402,17 @@
       signs.push(addEnt(m, { kind:'roadsign',r,x:at[0],y:at[1],name,sub:'Read directions',
         ok:'road_sign',solid:0,destinations:targets }));
       m.keep[at[1] * m.w + at[0]] = 1;
+      return signs.at(-1);
+    }
+    // The freight entrance is around the far side of the harbour. Point out the
+    // cartway from South Market Lane so new arrivals needn't retrace both quays.
+    const freight=destinations.find(d=>d.r===1&&d.types?.includes('carpenter'));
+    if(freight){
+      const marker=sign(1,984,2125,[freight.id],6,'Carpenter and tools');
+      if(marker){
+        marker.tradeGuide='carpenter';
+        m.walkSigns.set('carpenter',[marker.x,marker.y]);
+      }
     }
     for (let r = 1; r <= 8; r++) {
       const [x,y] = townArrival(r);

@@ -1,6 +1,28 @@
 /* One symbol catalogue for street signs and remembered map businesses. */
 const ServicePlaces=(()=>{
   const types={
+    smith:{name:'Blacksmith',path:'M2 6H22V10H18Q17 15 13 15V18H17V20H6V18H10V15Q8 14 8 11Q4 11 2 6ZM8 10H18'},
+    jeweler:{name:'Jeweler',path:'M3 9L7 4H17L21 9L12 20ZM3 9H21M8 9L12 4L16 9L12 20Z'},
+    books:{name:'Bookseller',path:'M12 6Q7 3 2 5V18Q7 16 12 20Q17 16 22 18V5Q17 3 12 6V20'},
+    fishmonger:{name:'Fishmonger',path:'M2 12Q9 2 17 10L22 6V18L17 14Q9 22 2 12ZM7 11H7.5M11 7L10 4L15 6'},
+    carpenter:{name:'Carpenter',path:'M4 12V20M20 12V20M4 16H20M3 12H21V15H3ZM6 12V5H18V12M6 8H18'},
+    market:{name:'Market',path:'M2 10L5 4H19L22 10Q20 14 17 11Q14 14 12 11Q9 14 7 11Q4 14 2 10ZM5 13V20H19V13M5 16H19M9 4L7 10M15 4L17 10'},
+    tools:{name:'Tools',path:'M4 20L15 8M11 5L14 2L22 10L19 13ZM3 17L6 20'},
+    mason:{name:'Stonemason',path:'M2 5H22V19H2ZM2 12H22M12 5V12M7 12V19M17 12V19'},
+    clothier:{name:'Clothier',path:'M3 7L9 3Q12 10 15 3L21 7L19 12L16 10V21H8V10L5 12Z'},
+    stationer:{name:'Stationer',path:'M12 6Q7 3 2 5V18Q7 16 12 20Q17 16 22 18V5Q17 3 12 6V20'},
+    printer:{name:'Printer',path:'M12 6Q7 3 2 5V18Q7 16 12 20Q17 16 22 18V5Q17 3 12 6V20'},
+    dye:{name:'Dye Merchant',path:'M3 7L9 3Q12 10 15 3L21 7L19 12L16 10V21H8V10L5 12Z'},
+    mapSeller:{name:'Map Seller',path:'M2 5L9 3L15 6L22 4V19L15 21L9 18L2 20ZM9 3V18M15 6V21'},
+    ferry:{name:'Ferry',path:'M3 6H21L17 2M21 18H3L7 22M5 11H19L17 14H7Z'},
+    boat:{name:'Boat Seller',path:'M12 2V15H3L6 20H18L21 15H12M14 5L20 12H14ZM9 6L5 12H9Z'},
+    weaponsmith:{name:'Weaponsmith',path:'M4 20L9 15M6 12L12 18M8 14L17 3H21V7L10 16'},
+    armorer:{name:'Armorer',path:'M3 6L8 3Q12 10 16 3L21 6L18 11V20H6V11ZM7 10L12 13L17 10'},
+    fletcher:{name:'Fletcher',path:'M6 3Q24 12 6 21ZM3 12H22L19 9M22 12L19 15'},
+    farm:{name:'Farm Supplier',path:'M12 22V6M12 16Q5 16 5 10Q12 10 12 16ZM12 12Q19 12 19 6Q12 6 12 12ZM12 8Q6 6 9 2Q13 3 12 8Z'},
+    nursery:{name:'Nursery Keeper',path:'M12 22V13Q12 3 22 3Q22 13 12 13Q2 13 2 6Q12 6 12 13Z'},
+    apothecary:{name:'Apothecary',path:'M8 3H16M10 4V10L4 19Q4 21 6 21H18Q20 21 20 19L14 10V4M8 14H16'},
+    baker:{name:'Baker',path:'M3 14Q3 5 12 5T21 14V18H3ZM8 6L10 10M13 6L15 10'},
     shop:{name:'Provisioner',path:'M5 8h14l-1 13H6L5 8zm3 0V5a4 4 0 018 0v3'},
     bank:{name:'Bank',path:'M12 3v17m-5 1h10M4 6h16M4 6l-3 8h6L4 6zm16 0-3 8h6l-3-8z'},
     tavern:{name:'Tavern',path:'M5 5h11v15H5V5zm11 3h3a3 3 0 010 6h-3M5 3h11M9 8v9m4-9v9'},
@@ -21,10 +43,12 @@ const ServicePlaces=(()=>{
     architect:['Buy local building blueprints'],
     civic:['Speak to the keeper', 'Visit the upper rooms'], stable:['Buy a horse'],
   };
-  function typeFor(b){return b.cartographer?'cartographer':b.hall?'dojo':b.civic?'civic':b.slot==='stable'&&!b.stalls?null:types[b.slot]?b.slot:null;}
+  function typeFor(b){return b.tradeTypes?.[0]||(b.cartographer?'cartographer':b.hall?'dojo':b.civic?'civic':b.slot==='stable'&&!b.stalls?null:types[b.slot]?b.slot:null);}
   function inspect(place){
     const {id,name,type,r}=place;
-    return {id,name,type,r,services:name==='City Workshop'?['Local workshop premises']:(offerings[type]||[]).slice()};
+    const services=place.roles||place.building?.tradeNames||[];
+    const items=name==='City Workshop'&&!services.length?['Local workshop premises']:offerings[type]||[];
+    return {id,name,type,r,services:[...new Set([...services,...items])]};
   }
   function html(type){const def=types[type];return def?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${def.path}"/></svg>`:'';}
   function paint(g,type,x,y,size){const def=types[type];if(!def)return;g.save();g.translate(x,y);g.scale(size/24,size/24);g.lineWidth=1.8;g.lineJoin='round';g.lineCap='round';g.stroke(new Path2D(def.path));g.restore();}
