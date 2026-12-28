@@ -200,7 +200,7 @@
     const roof=regionalShape(room), lots=[], legacyCases=new Map(), legacyTables=new Map();
     const archivePilot=b.plan.id==='civic-6'&&venue?.floor===1;
     const tavernPilot=b.r===4&&b.slot==='tavern'&&!venue;
-    const opaqueBays=roof.bays.filter(bay=>!bay.front&&!bay.door&&!bay.passage);
+    const opaqueBays=roof.bays.filter(bay=>!bay.front&&!bay.court&&!bay.door&&!bay.passage);
     function addWallCase(piece,target,caseStock,id='wall-bookcase'){
       const seen=starts.map(reach);
       const candidates=opaqueBays.map(wall=>{
@@ -306,7 +306,7 @@
         if(roof.partitions.some(p=>Math.abs(cx-p.x-.5)<piece.span/2+.365+clearance&&
           Math.abs(cy-p.y-.5)<piece.depth/2+.365+clearance))continue;
         const wideFace=key==='archive'||key==='cabinet'||key==='gear';
-        const wall=wideFace&&roof.bays.some(s=>!s.front&&!s.door&&s.normal[1]<-.94&&
+        const wall=wideFace&&roof.bays.some(s=>!s.front&&!s.court&&!s.door&&s.normal[1]<-.94&&
           cx>=Math.min(s.a[0],s.b[0])-.1&&cx<=Math.max(s.a[0],s.b[0])+.1&&cy-s.a[1]<2);
         const edge=Math.min(x,w-across-x,y,h-along-y);
         const priority=target ? Math.hypot(x-target[0],y-target[1])*2.7 :
@@ -348,7 +348,7 @@
       // A wall hearth may occupy the shallow perimeter strip that is
       // already solid. Its firebox opens to the interior aisle.
       for(const bay of roof.bays){
-        if(bay.front||bay.door||bay.passage||bay.normal[1]>-.94||bay.length<.84)continue;
+        if(bay.front||bay.court||bay.door||bay.passage||bay.normal[1]>-.94||bay.length<.84)continue;
         const [x,y]=regionalMix(bay.a,bay.b,.5), back=y+.38;
         if(floor(Math.floor(x),Math.floor(back))&&!m.solid[cell(Math.floor(x),Math.floor(back))])continue;
         if(!floor(Math.floor(x),Math.floor(back+.77)))continue;
@@ -432,7 +432,7 @@
     }else if(!replacement&&!lots.length){
       // The smallest cottage has no free furniture square. Shelving hangs
       // on its own wall bay and leaves the interior walking mask intact.
-      wallStorage=roof.bays.find(s=>!s.front&&!s.door&&!s.passage&&s.length>=.74);
+      wallStorage=roof.bays.find(s=>!s.front&&!s.court&&!s.door&&!s.passage&&s.length>=.74);
     }
     const center=lots.find(p=>/dais|reader|dining|tea|desk|bed|chartTable/.test(p.key))||replacement||lots[0];
     const carpets=[];

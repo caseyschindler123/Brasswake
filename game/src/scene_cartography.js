@@ -105,8 +105,8 @@
         seen.add(i);cells.push([nx,ny]);
       }
       const bays=b.measured?TallyportArchitecture.mapChartBays(b):
-        regionalShape(b).bays.filter(s=>!s.front&&!s.door).map(wall=>{
-          const inset=([x,y])=>[x-wall.normal[0]*.13,y-wall.normal[1]*.13];
+        regionalShape(b).bays.filter(s=>!s.front&&!s.court&&!s.door).map(wall=>{
+          const inset=([x,y])=>[x-wall.normal[0]*regionalWallThickness,y-wall.normal[1]*regionalWallThickness];
           return {wall,a:inset(wall.b),e:inset(wall.a)};
         });
       let best=null;

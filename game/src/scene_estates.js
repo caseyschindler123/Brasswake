@@ -829,6 +829,20 @@
       return;
     }
     if(paint){
+      if(piece.transform.kind==='wall'&&home.blueprint&&tallyView){
+        // The saved mount keeps its own short section of backing even when
+        // its partition is cut down. Project the fitting onto that plane.
+        // All surveyed blueprints have a straight north wall at local y=0.
+        // The mounting cell centre is nearly a tile in front of that plane.
+        const rear=piece.transform.y<1&&geo.turn===0;
+        const {x,turn}=geo,y=rear?.015:geo.y,lower=geo.z*1.5,top=lower+.73;
+        const at=(u,h)=>turn%2?project(x,y-u,h):project(x+u,y,h);
+        const span=piece.shape==='frame'?.385:.19;
+        if(!rear)householdPanel(g,[at(-span-.06,0),at(span+.06,0),at(span+.06,top),at(-span-.06,top)],
+          householdStyles[style-1].wall,style-1,-.12,{finish:home.wall});
+        regionalFace(g,paint,at(-span,top-.06),at(span,top-.06),at(-span,lower));
+        return;
+      }
       if(piece.shape==='rug'){
         const corners=piece.transform.turn%2?[geo.h,geo.w]:[geo.w,geo.h];
         const points=[[-1,-1],[1,-1],[-1,1]].map(([a,b])=>{

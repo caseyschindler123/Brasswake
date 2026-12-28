@@ -8475,6 +8475,9 @@
     pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? findSceneEntity(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({
       ...(new URLSearchParams(location.search).has('visual_test')&&{environmentFixture:fixture=>{environmentFixture=fixture;clearEnvironment();},
         environmentLight:phase=>{if(phase===null||phase>=0&&phase<1)environmentPhaseOverride=phase;return {phase:environmentPhaseOverride??environmentCalendar?.fraction??clock,ambient:environmentAmbient,particles:parts.length,night:environmentLight.night,interior:environmentInterior,settings:SeasonalEnvironment.settings(),snow:environmentSnowAt(curReg),season:environmentCalendar?.season};}}),
+      townWindowSegments,
+      townSolids:(room,venue)=>[...new Set([...floorSolidIndex(room,venue).values()].flat())]
+        .map(({furnishing,points})=>({furnishing,points:points.map(p=>p.slice())})),
       ...(new URLSearchParams(location.search).has('visual_test')&&{kellConditions:conditions=>{
         if(world?.kellArchive)world.kellArchive.visualConditions=conditions;
       }}),
