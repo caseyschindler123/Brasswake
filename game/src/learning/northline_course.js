@@ -35,7 +35,11 @@ const NorthlineCourse = (() => {
     const id = 'northline.1.'+family+'.'+context+'.'+variant;
     const tables = [...new Set(names)];
     const columns = Object.fromEntries(tables.map(t=>[t,company.columns[t]]));
-    const {sample=true, setup='', extra={}, transfer=false, ...details}=opts;
+    const {sample=true, setup='', extra={}, transfer:reserved=false, ...details}=opts;
+    // Keep alternate methods available to study, reserving distinct cases
+    // from both sides of the business for transfer and delayed checks.
+    const transfer=reserved && (r>=9 || r===0 || family==='1b' || family==='1a' ||
+      ['sales','purchases','shipments','receipts'].includes(context));
     const script = held => (tables.length ? company.setup(tables,{sample,held})+'\n' : '') + setup +
       (held ? opts.probe || '' : '');
     const fixture = company.version + (sample ? '.sample' : '.full');
@@ -74,6 +78,8 @@ const NorthlineCourse = (() => {
       'SELECT '+q(a)+', '+q(b)+' FROM '+t,{transfer});
     add('0b',context,'whole',[table],'Inspect every field of every record in '+t+'. Use the whole-row shortcut.','all columns',
       'SELECT * FROM '+t,{transfer});
+    if (i<9) add('0b',context,'qualified',[table],'Export all fields and rows in '+t+'. Qualify the wildcard with the table name.','all columns',
+      'SELECT '+t+'.* FROM '+t,{transfer:false});
   });
 
   for (const side of ['customer','vendor']) {
@@ -208,6 +214,8 @@ const NorthlineCourse = (() => {
     reg('6d','exception',['Item',line],`List each item number and its smallest ${noun} document number at ${site}. Use COALESCE to show 'None' if absent.`,'No., document',
       `SELECT i.[No.], COALESCE(MIN(l.[Document No.]),'None') FROM Item i LEFT JOIN ${l} l ON l.[No.]=i.[No.] AND l.[Location Code]='${site}' GROUP BY i.[No.]`,transfer);
     const order=`PARTITION BY [Location Code] ORDER BY ${key}`;
+    reg('7a','subtotal',[line],`Show each ${noun} document, line number, and total quantity across all lines at that site. Keep the individual rows.`,key+', site units',
+      `SELECT ${key}, SUM(Quantity) OVER (PARTITION BY [Location Code]) FROM ${l}`,{must:['window']});
     reg('7a','sequence',[line],`Show ${noun} document number, line number and ROW_NUMBER restarting at each site. Sort within each site by document then line ascending.`,key+', position',
       `SELECT ${key}, ROW_NUMBER() OVER (${order}) FROM ${l}`,{must:['window']});
     reg('7a','latest',[header],`Return ${who} and most recent ${noun} number per ${who}, breaking ${dt} ties by highest number. Use ROW_NUMBER.`,who+', No.',
@@ -237,18 +245,22 @@ INSERT INTO ${name} VALUES (1,'A',3,'new'),(2,'A',1,'closed'),(3,'B',4,'new'),(4
     const stage=(family,variant,ask,sql,opts={})=>add(family,context,variant,[],
       `Use the ${noun} staging copy. ${ask}`,name,sql,{kind:'dml',setup,probe,check,extra,tip:'Preview the affected IDs and verify that other rows stay unchanged.',...opts});
     for(const held of [false,true]){
-      const part=held?'doc':'id', code=held?'TEXT':'INTEGER', next=held?3:1;
+      const part=held?'doc':'id', code=held?'TEXT':'INTEGER';
       const draft=context+(held?'_queue':'_draft');
       const rule=held?'units>=0':'units>0';
       add('8a',context,held?'unique':'required',[],
         `Create ${draft} for ${noun} reviews with ${part} ${code} NOT NULL PRIMARY KEY and units INTEGER NOT NULL. Check that units stores an integer and is ${held?'nonnegative':'positive'}.`,draft,
         `CREATE TABLE ${draft}(${part} ${code} NOT NULL PRIMARY KEY, units INTEGER NOT NULL CHECK(typeof(units)='integer' AND ${rule}))`,
-        {kind:'dml',setup:'PRAGMA foreign_keys=ON;',check:`SELECT name,type,[notnull],pk FROM pragma_table_info('${draft}') ORDER BY cid`,transfer:held,tip:'Check storage with typeof. An INTEGER declaration alone permits fractions.'});
-      stage('8b',held?'replace':'add',`Insert review ID 8 for document C with ${next} units and status new. Delete only ID ${held?4:2}.`,
-        `INSERT INTO ${name} VALUES (8,'C',${next},'new'); DELETE FROM ${name} WHERE id=${held?4:2}`,{transfer:held});
-      stage('8c',held?'adjust':'close',`In one transaction add two units to ID ${next} and set its status to closed. Commit the change.`,
-        `BEGIN; UPDATE ${name} SET units=units+2,status='closed' WHERE id=${next}; COMMIT`,{transfer:held});
-      const filter=held?"status='closed'":"status='new'";
+        {kind:'dml',setup:'PRAGMA foreign_keys=ON;',probe:'CREATE TABLE archived(id INTEGER PRIMARY KEY); INSERT INTO archived VALUES (1);',check:`SELECT name,type,[notnull],pk FROM pragma_table_info('${draft}') ORDER BY cid`,transfer:held,tip:'Check storage with typeof. An INTEGER declaration alone permits fractions.'});
+      if (held) stage('8b','replace','Delete review ID 4. Add review IDs 8 and 9, both for document C with 3 units and status new.',
+        `DELETE FROM ${name} WHERE id=4; INSERT INTO ${name} VALUES (8,'C',3,'new'),(9,'C',3,'new')`,{transfer:true});
+      else stage('8b','add','Insert review ID 8 for document C with 1 unit and status new. Delete only ID 2.',
+        `INSERT INTO ${name} VALUES (8,'C',1,'new'); DELETE FROM ${name} WHERE id=2`);
+      if (held) stage('8c','adjust','In one transaction double units on new reviews of document B. Commit the change.',
+        `BEGIN; UPDATE ${name} SET units=units*2 WHERE doc='B' AND status='new'; COMMIT`,{transfer:true});
+      else stage('8c','close','In one transaction add two units to ID 1 and set its status to closed. Commit the change.',
+        `BEGIN; UPDATE ${name} SET units=units+2,status='closed' WHERE id=1; COMMIT`);
+      const filter=held?"status='closed' AND units>0":"status='new'";
       stage('8d',held?'closed':'new',`Create a live view named queue with id and doc where ${filter}.`,
         `CREATE VIEW queue AS SELECT id,doc FROM ${name} WHERE ${filter}`,{transfer:held,check:'SELECT id,doc FROM queue ORDER BY id'});
       const keys = held?'doc, status, id':'status, units, id';
@@ -426,8 +438,28 @@ ORDER BY v.[Entry No.]`,
     'CREATE TABLE review(value_id INTEGER PRIMARY KEY, actual NUMERIC NOT NULL, posted NUMERIC); BEGIN; INSERT INTO review '+
       forms.find(f=>f.variant==='case14').sql+'; COMMIT;',
     {sample:false,kind:'dml',length:'project',check:'SELECT * FROM review ORDER BY value_id',
-      setup:'DELETE FROM [G/L - Item Ledger Relation] WHERE [Value Entry No.]=1;',
+      setup:"DELETE FROM [G/L Entry] WHERE [G/L Account No.]<>'1200'; DELETE FROM [G/L - Item Ledger Relation] WHERE [Value Entry No.]=1;",
       tip:'A missing link can hide an otherwise valid cost. Stage each exception for review before recommending a correction.'});
+  // Capstones compare reporting units across sources. Keep the whole parent
+  // and all lines, even where a document has more than one line.
+  streams.forEach(([context,header,line,party,price,noun],i)=>{
+    const h=q(header), l=q(line), who=q(party), pending=i>=6;
+    const match='h.[No.]=l.[Document No.]'+(pending?' AND h.[Document Type]=l.[Document Type]':'');
+    const transfer=pending;
+    const report='WITH documents AS (SELECT h.'+who+' AS account, h.[No.] AS document, SUM(l.Quantity) AS units FROM '+h+' h JOIN '+l+' l ON '+match+' GROUP BY h.'+who+', h.[No.])';
+    add('9',context,'concentration',[header,line],
+      'For each '+who+', find the '+noun+' with the largest total quantity. Include ties. Return account, document and units. Order by account then document ascending.'+(pending?' Match document type and number.':''),
+      'account, document, units',
+      report+' SELECT account, document, units FROM (SELECT *, DENSE_RANK() OVER (PARTITION BY account ORDER BY units DESC) AS place FROM documents) ranked WHERE place=1 ORDER BY account, document',
+      {sample:false,order:[0,1],length:'project',transfer,
+        tip:'Compute a total per document before comparing documents. Decide which ranking function keeps ties.'});
+    add('10',context,'publish',[header,line],
+      'Create a live view named volume with columns account, documents, units. For each '+who+' on a '+noun+' with lines, count documents and total all units.'+(pending?' Match document type and number.':'')+' Leave the source data unchanged.',
+      'account, documents, units',
+      'CREATE VIEW volume AS '+report+' SELECT account, COUNT(*) AS documents, SUM(units) AS units FROM documents GROUP BY account',
+      {sample:false,length:'project',transfer,kind:'dml',check:'SELECT account, documents, units FROM volume ORDER BY account',
+        tip:'Compare the sum of units to the unjoined lines. Check the document count against the headers with activity.'});
+  });
   return {company, forms, families, curriculum};
 })();
 if (typeof module !== 'undefined') module.exports = NorthlineCourse;
