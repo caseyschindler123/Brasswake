@@ -119,6 +119,8 @@ async function boostAvailability(ctx){
     };
     return [
       ['#combat-target .next-sql','#combat-sql-feedback'],
+      ['#combat-target .next-sql','#toast'],
+      ['#combat-target .target-health','#toast'],
       ['#combat-bar .combat-first-cue','#combat-result'],
       ['#combat-bar .combat-first-cue','#nav .nav-destinations']
     ].filter(([a,b])=>touches(a,b));

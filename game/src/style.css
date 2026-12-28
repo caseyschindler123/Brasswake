@@ -3332,6 +3332,19 @@ button.tracked-item {outline:2px solid #efc35b;outline-offset:2px}
 
 /* Preserve the existing action row, plate and pressed Attack treatment. */
 #combat-target { align-items:center; gap:4px 7px; }
+/* Keep the selected creature and its countdown readable during command awards. */
+#app:has(#combat-target:not([hidden])):not(:has(.battle-workspace:not([hidden]))) #toast {
+  top:calc(var(--hud-bottom,38px) + max(60px,var(--target-height,60px)) + 52px);
+  max-height:68px;
+  pointer-events:none;
+}
+#app:has(#combat-target:not([hidden])) #toast > div:not(:last-child) { display:none; }
+#app:has(#combat-target:not([hidden])) #toast > div { font:600 14px/1.2 var(--body); padding:5px 8px; }
+@media (orientation:landscape) {
+  #app:has(#combat-target:not([hidden])):not(:has(.battle-workspace:not([hidden]))) #toast {
+    right:auto; left:12px; width:min(34vw,300px);
+  }
+}
 #combat-target .creature-circle { margin:0; }
 #combat-target .target-health {
   width:66px; height:8px; border:1px solid #947d5b; border-radius:4px;
