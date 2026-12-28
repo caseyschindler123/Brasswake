@@ -78,9 +78,30 @@ Engine splits SQL outside quoted strings and comments. Comments cannot count as 
 
 ## Practice data
 
+Open Ledger → Progress → a Circle to choose a local learner, inspect a gap, practice a topic or take a due check. End an assessment with the requested choice in a SQL comment. Guided study and worked answers are separate from the two independent reports. The household grid displays work automation, while the Actions column shows the next combat refill.
+
 The common business catalog uses Northline Office Supply, a synthetic hard-goods distributor. The training database models Business Central reporting fields and includes no tenant data or game records. Each exercise declares its own set of tables and its visible and verification snapshots. The sandbox uses a disposable full-company copy. Reset discards all local changes.
 
+[Northline data](../../src/learning/northline_data.js) and the [course](../../src/learning/northline_course.js) share a Business Central reporting model. The SQLite extract has 33 tables and 225 fields. Use bracketed names, document and line numbers, posting dates and location codes. The fixtures include item movements, customer and vendor entries, posted sales and G/L entries. They teach reporting relationships with invented values. They cannot perform an ERP posting or connect to a tenant.
+
+| Circle | Decisions to practice |
+|---|---|
+| 0 | Select particular columns or every field of a record |
+| I | Filter queues, handle missing values, order and limit results |
+| II | Combine lists and ranges, clean text, deduplicate and calculate dates and amounts |
+| III | Measure, group and filter summaries |
+| IV | Match keys, preserve missing matches and distinguish repeated roles |
+| V | Use scalar and correlated comparisons and check existence |
+| VI | Reconcile sources and explain exceptions in named steps |
+| VII | Rank within partitions and compare successive or cumulative values |
+| VIII | Enforce keys and constraints, verify safe changes, build views and indexes |
+| IX–X | Combine earlier decisions in advanced reports |
+
+The [bank](../../src/learning/northline.js) contains 459 ordinary forms, 15 advanced forms and 138 withheld forms. A prerequisite can appear again in a later report. Only demonstrated decisions count. Use [the course checks](../../qa/rules/northline.test.cjs) when changing fixtures, identities or reserved examples.
+
 ## Decision log
+
+- 2026-12-28. Planned for Northline. Use a shared Business Central reporting extract across ordinary, advanced and assessment questions. Keep introductory four-order examples small.
 
 - 2026-12-28. Planned for the Northline release. Separate offensive allowances from work benefits, require independent transfer for new permanent awards and keep optional individual evidence in each world. Validate both report and write outcomes on changed data.
 

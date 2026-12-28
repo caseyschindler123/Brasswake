@@ -86,7 +86,7 @@ The pile store binds owner and world, keeps a monotonic serial for pile and stac
 
 - **Death transaction:** a fatal fight drops belongings and records `S.deathPending` plus the healer surface position before saving the defeat screen. Reload resolves that pending wake before restoring any dungeon. Normal waking clears it without charging or dropping equipment twice. Surface returns materialize only the current slot's saved remains. Movement autosaves are throttled/debounced, page hide/visibility flushes the latest state, and export snapshots discoveries before serializing the account.
 
-**Creature loot satchel.** See the [verified release](../RELEASE_HISTORY.md#creature-loot-and-sql-feedback). `menu_activity_loot.js` keeps a temporary layout per creature corpse. Its random sequence runs independently of reward rolls. The registered loot page routes both taps through the same validated action. `game.js` checks actor, world, current body, expiry and contents again before using the existing transfer logic. Only a live creature satchel permits movement and combat through the menu. `scene_b.js` shares one pending animation frame between the scene loop and a resume triggered inside combat. SQL Boost still pauses the scene. Optional combat SQL review retains its own answer for inspection and returns to the underlying page. Layouts, highlights and prompts stay out of saves.
+**Creature loot satchel.** See the [verified release](../RELEASE_HISTORY.md#creature-loot-and-sql-feedback). `menu_activity_loot.js` keeps a temporary layout per creature corpse. Its random sequence runs independently of reward rolls. The registered loot page routes both taps through the same validated action. `game.js` checks actor, world, current body, expiry and contents again before using the existing transfer logic. Only a live creature satchel permits movement and combat through the menu. `scene_b.js` shares one pending animation frame between the scene loop and a resume triggered inside combat. Opening an offensive question pauses combat. Optional combat SQL review retains its own answer for inspection and returns to the underlying page. Layouts, highlights and prompts stay out of saves.
 
 **Closing a satchel during movement.** A live satchel can close as the player moves. Queue that dismissal after the active frame. Resuming a running scene inside its own draw must leave the frame and its building cache intact. Retain the nested cache assertion. The movement check exercises this interaction independently of the earlier intermittent report after travel.
 
@@ -95,6 +95,8 @@ The pile store binds owner and world, keeps a monotonic serial for pile and stac
 NPC scavenging and wildlife eating dropped food remain deferred pending separate design review. See the tiers in [profession inventory](../../src/profession_inventory.js) for tool limits, supply stacks, personal catches and upgrade gold.
 
 ## Decision log
+
+- 2026-12-28. Planned for Northline. Keep the creature satchel live until a committed action needs a query.
 
 - 2026-12-28. Keep the Bag in place and disable its controls during inspection. Use the existing Close seal for the return. The [carry journey](../../qa/journey/carry.cjs) checks touch, keyboard focus, scrolling and Drop.
 

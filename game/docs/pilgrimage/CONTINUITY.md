@@ -14,7 +14,7 @@ The crew could reach a stranger in the water. That gives them no right to decide
 - The houses copy a pupil’s work, admit guests to the common table and witness public marks. Prayer, physical discipline, teaching, repair and keeping accounts are ordinary parts of life there. A new name inside a cuff honours a person who helped. The name may be kept private. A missing inscription is a possible act of consent, never an excuse to supply someone’s name for them.
 - The Marigold’s fitting carries an old chain of assistance stretching to a distant shore. The wording leaves room for someone unknown. The author could foresee the possibility of the crossing, never the identity or worth of the arrival. The exercise predicts a situation. It confers no divine office.
 - On watch Tamsin makes the hitch and speaks. There is a single extraordinary pull on the hull. She sees a sleeve, climbs the rail and calls to Bram, who takes her belt. The rope and two people’s work pull the traveller aboard. The load on the fitting survives the rescue. Its one involuntary discharge at a practice dummy gives the teachers something they can investigate.
-- The orders and boarding tables are for practice. The teachers can explain which rows a query returns. The four order amounts are a classroom model. The advanced query retrieves a disconnected row and adds its weight to a total. It never measures a person’s value. Only the text and result can be revisited. The player chooses every consequential use afterward.
+- The order and office examples are for practice. The teachers can explain which rows a query returns. The four order amounts are a classroom model. The advanced query retains East outside the HQ hierarchy and includes its sales in the running total. It never measures a person’s value. Only the text and result can be revisited. The player chooses every consequential use afterward.
 - Sacred living things have histories independent of the traveller. Some of the same signs recur in the human work of keeping water, animals and shelter available. No monastery has a complete answer. The old fitting and the lower works are distinct projects. Neither ending solves the other adventure.
 
 ## Voices to protect
@@ -60,6 +60,8 @@ In the harbour future the crew gives up the ship with consent. The watch gains a
 - Old saves remain unchanged. An imported win can only be described as witnessed if an equivalent event is established. Any later migration of qualifications needs an explicit game design and its own verification.
 
 ## Decision log
+
+- 2026-12-28. Planned for Northline. Preserve the M-06 result through later readings and M-21.
 
 - 2026-12-28. Use **Tournament** through Highwatch and **Grand Tournament** for the final competition at Aldermoot. Hesper gives the current entry date while registration is open, then the next date. If the calendar is unavailable she directs the player to the stadium board.
 

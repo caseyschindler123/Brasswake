@@ -26,13 +26,13 @@ Start with [Gameplay](02_GAMEPLAY.md) by player action or [Architecture](01_ARCH
 | What survives a failed write, import or update? | [Saves and account recovery](systems/saves.md) | [Continuity](../qa/continuity/index.cjs) · [Modules](MODULES.md#saves-and-offline-updates) |
 | What counts toward weight, drops or recovery? | [Inventory and recovery](systems/inventory.md) | [Load and timed piles](../qa/rules/carry_load.test.cjs) · [Modules](MODULES.md#bag-and-item-weight) |
 | What changes an item's stats? | [Equipment and crafting](systems/equipment.md) | [Actual bonuses](../src/equipment_rules.js) · [Modules](MODULES.md#equipment-and-crafting) |
-| How do attacks, SQL power and stealth interact? | [Combat and covert work](systems/combat.md) | [Boost](../qa/journey/boost.cjs) · [Modules](MODULES.md#combat-and-stealth) |
+| How do attacks, SQL power and stealth interact? | [Combat and covert work](systems/combat.md) | [Offensive actions](../qa/journey/boost.cjs) · [Modules](MODULES.md#combat-and-stealth) |
 | When can a traveler be attacked or a bounty paid? | [Crime and bounties](systems/law.md) | [Law](../qa/rules/criminal-law.test.cjs) · [Modules](MODULES.md#crime-and-bounties) |
 | How are loot, prices and sales calculated? | [Rewards, prices and trade](systems/economy.md) | [Town catalog](../src/economy/town_trade.js) · [Transactions](../qa/rules/boundaries.test.cjs) · [Modules](MODULES.md#trade-and-rewards) |
 | Which duties, costs and clocks apply to work? | [Professions and household work](systems/professions.md) | [Livelihoods](../qa/rules/livelihood.test.cjs) · [Modules](MODULES.md#work-and-farming) |
 | Which water, tackle or vessel can I use? | [Fishing, tackle and catches](systems/fishing.md) | [Shore access](../qa/rules/travel.test.cjs) · [Modules](MODULES.md#fishing-and-tackle) |
 | How do homes and objects move safely? | [Housing and furnishings](systems/housing.md) | [Foundations and access](../qa/rules/world.test.cjs) · [Modules](MODULES.md#housing-and-furnishings) |
-| Which attempts count for learning or automatic checks? | [Household SQL mastery](systems/sql-mastery.md) | [SQL grading](../qa/rules/sql.test.cjs) · [Modules](MODULES.md#sql-and-practice) |
+| How do Northline lessons, transfer checks and household benefits work? | [Household SQL mastery](systems/sql-mastery.md) | [Company fixtures](../qa/rules/northline.test.cjs) · [SQL grading](../qa/rules/sql.test.cjs) · [Modules](MODULES.md#sql-and-practice) |
 | Where are exam study and gambling rules? | [Card rooms](systems/card-room.md) | [Wheel](../qa/journey/night.cjs) · [Modules](MODULES.md#card-rooms-and-exams) |
 | Who owns keyboard, touch, back and task state? | [Menus and input](systems/menus.md) | [Controls](../qa/journey/controls.cjs) · [Modules](MODULES.md#menus-and-input) |
 | What starts or stops a sound? | [Music and effects](systems/audio.md) and [birds and weather](systems/audio.md#birds-and-weather) | [Coast](../qa/journey/coast-sound.cjs) · [Modules](MODULES.md#music-and-effects) |
@@ -73,6 +73,8 @@ For a release review, cite the guide containing the actual rule. If a rule moved
 - [Art delivery passes](../../arttools/WHEN_ART_ARRIVES.md) preserve earlier tooling, experiments and visual provenance.
 
 ## Decision log
+
+- 2026-12-28. Index the planned Northline reporting course and the revised offensive controls.
 
 - 2026-12-28. Index the measured service floors, countryside buildings and counter art.
 
