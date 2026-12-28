@@ -654,22 +654,26 @@
     const staff = venueRoomSpot(m,type==='dojo'?[8,2]:[w-2,2]);
     if (staff) addEnt(m,{ kind:'folk', x:staff[0],y:staff[1],r,name:attendant,sub:mother.name,job:type==='dojo'?'Dojo scribe':undefined,dojoStudy:type==='dojo',venueLine,
       spr:folkSprite(AD && AD.chars.extra.tavern,attendant + r) });
-    const furnishings = [];
-    const pieces = type === 'tavern' ? ['bed','bed','chest','rtable','stool'] : type === 'healer' ? ['bed','bed','cupboard']
-      : type==='bank'?['shelf','shelf','strongbox','rtable']: [...Interiors.civic[r].fittings,'shelf','bench'];
-    const positions = type==='civic'&&r===3?[[2,1],[5,1],[4,2],[7,1],[7,2]]:
-      [[1,1],[w-2,1],[w-2,h-2],[2,h-3],[3,h-2]];
-    const layout = type === 'dojo' ? Interiors.dojo.gallery : pieces.map((piece,i)=>[piece,...positions[i]]);
-    layout.forEach(([piece,x,y])=>{
-      const at=venueRoomSpot(m,[x,y]);
-      if (!at) return;
-      if(piece==='stool')m.solid[at[1]*w+at[0]]=1;
-      else reserveFloorFurniture(m,b,at[1]*w+at[0]);
-      furnishings.push([piece,at[0]+.5,at[1]+.9]);
-    });
-    if (type==='healer') furnishings.push(['!venue_medicine',w-1.6,1.45]);
-    if (type==='dojo') furnishings.push(['!venue_records',4.3,1.8]);
-    venueFit(b,furnishings);
+    // The regional room plan supplies its own solids after placing the
+    // attendant. Never reserve the old generic furniture underneath it.
+    if(r===1||!regionalUpperPlans[type]){
+      const furnishings = [];
+      const pieces = type === 'tavern' ? ['bed','bed','chest','rtable','stool'] : type === 'healer' ? ['bed','bed','cupboard']
+        : type==='bank'?['shelf','shelf','strongbox','rtable']: [...Interiors.civic[r].fittings,'shelf','bench'];
+      const positions = type==='civic'&&r===3?[[2,1],[5,1],[4,2],[7,1],[7,2]]:
+        [[1,1],[w-2,1],[w-2,h-2],[2,h-3],[3,h-2]];
+      const layout = type === 'dojo' ? Interiors.dojo.gallery : pieces.map((piece,i)=>[piece,...positions[i]]);
+      layout.forEach(([piece,x,y])=>{
+        const at=venueRoomSpot(m,[x,y]);
+        if (!at) return;
+        if(piece==='stool')m.solid[at[1]*w+at[0]]=1;
+        else reserveFloorFurniture(m,b,at[1]*w+at[0]);
+        furnishings.push([piece,at[0]+.5,at[1]+.9]);
+      });
+      if (type==='healer') furnishings.push(['!venue_medicine',w-1.6,1.45]);
+      if (type==='dojo') furnishings.push(['!venue_records',4.3,1.8]);
+      venueFit(b,furnishings);
+    }else b.furniture=[];
     for(const e of m.ents){e.x+=building.x;e.fx=e.x;e.y+=building.y;e.fy=e.y;e.venueFloor=mother;}
     return m;
   }
