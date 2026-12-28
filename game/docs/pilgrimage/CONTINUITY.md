@@ -31,12 +31,12 @@ The IDs below are directions for the manuscript, never player-facing codes. A sp
 | First controlled result | Successful assigned L2 → M-06 with P-SQL → M-07 | Recover a half-read scene without another strike. The controlled straw block in M-07 is a guided physical action. L3 is further practice. R1 and L3 are optional. |
 | Heading out | M-07 accept → [P0](ARENAS.md) → first eligible ring | Deferral points to Hesper. The street, houses, lessons, shore loop, work and regional expeditions stay open. M-08 is a meeting, never a registration requirement. |
 | Tallyport to Highwatch | P1 → M-09, P2 → M-10, P3 → M-11, P4 → M-12, P5 → M-13, P6 → M-14, P7 → M-15 | Each award advances eligibility immediately. Personal visits and the choice to show a private letter remain optional. [R2–R3](RETURNS.md) cover missed meetings. M-16 is a reunion before the grand draw. |
-| Grand meeting | M-17 if visited, M-18 available, P8 including actual final, award, M-19 | A stranger can meet Sorrel here. She earns her marks elsewhere on her own schedule. No side content gate. The steward’s sealed note waits for a quiet moment. Losing earns no champion call for the player. |
+| Grand Tournament | M-17 if visited, M-18 available, P8 including actual final, award, M-19 | A stranger can meet Sorrel here. She earns her marks elsewhere on her own schedule. No side content gate. The steward’s sealed note waits for a quiet moment. Losing earns no champion call for the player. |
 | Return | Title → M-20, private reading and joint consultation in M-21 | A visitor can skip every prior invitation. Bring the short recap forward, offer the trace, then demonstrate both physical outcomes. Ask for explicit confirmation. No expiry. |
 | Later life | Exactly one of M-22 and M-23, then M-24, R4 and ordinary visits | Settled scenes depend on the completed visit. The household sees the same pier. Another character never uses the protagonist’s private lines. |
 | Any day | [V-00 onward](VOICES.md), L4–L5, exhibitions, [expeditions](DEPTHS.md) | Neither parents nor siblings inherit a conversation. A household record carries its writer’s name. A reader is allowed to disagree. |
 
-The calendar belongs to the world. A registration belongs to the entrant. A safety stop, yield or withdrawal after a long break uses the day on which the result is settled. After winter day 8 the next fresh meeting is spring day 2 in the next year. A saved draw remains resumable. For a missed opportunity show a date, never a ticking penalty. An active championship can hold its particular field across days, leaving other sessions free to operate. Exhibition requests never replace an open slate.
+The calendar belongs to the world. A registration belongs to the entrant. A safety stop, yield or withdrawal after a long break uses the day on which the result is settled. After winter day 8 the next fresh tournament is spring day 2 in the next year. A saved draw remains resumable. For a missed opportunity show a date, never a ticking penalty. An active Grand Tournament can hold its particular field across days, leaving other sessions free to operate. Exhibition requests never replace an open slate.
 
 ### Who can know
 
@@ -54,12 +54,14 @@ In the harbour future the crew gives up the ship with consent. The watch gains a
 
 - The old rescue, guided day, training incident and hometown conversations give way to M and L. Keep the existing controls, neutral data, character identity, spontaneous late help and free access to ordinary professions.
 - The offer to represent a town, council seat, separate examinations, competing rank and fee boards, mandatory investigator letters and older closing scene have no place in this version. Replace their guidance, location prompts and descriptions with P0, R and the principal road-book entries. Varrick and Ilva retain only the lives supplied in V. No family of incidental text may send the player back to a retired objective.
-- Public labels read **Monastery**, **Practice**, **Official meeting**, **Road book**, **Marks**, **Unusual Findings** and **Exhibition**. Use **Circle** for study, **mark** for a regional victory and **Grand Champion** for the title. A specialist and a fighting master can be different people. Existing tournament rewards never imply a second compulsory challenge.
+- Public labels read **Monastery**, **Practice**, **Tournament**, **Grand Tournament**, **Road book**, **Marks**, **Unusual Findings** and **Exhibition**. Use **Circle** for study, **mark** for a regional victory and **Grand Champion** for the title. A specialist and a fighting master can be different people. Existing tournament rewards never imply a second compulsory challenge.
 - V supplies the new town scenes and all eight town jobs. L supplies the introductions and their teaching examples. Unaffected shop controls, numbers, field combat messages, contracts, ordinary specialist drills and profession exercises are retained in place. No previous plot passage is silently imported by that retention.
 - D replaces the old travel notes, regional plot claims and hidden route. Regional expeditions remain independent of the pilgrimage. The final household mystery crosses both journeys. The twelve signed discoveries are wider than the combination. Optional observations are kept even if the mechanism has already been solved.
 - Old saves remain unchanged. An imported win can only be described as witnessed if an equivalent event is established. Any later migration of qualifications needs an explicit game design and its own verification.
 
 ## Decision log
+
+- 2026-12-28. Use **Tournament** through Highwatch and **Grand Tournament** for the final competition at Aldermoot. Hesper gives the current entry date while registration is open, then the next date. If the calendar is unavailable she directs the player to the stadium board.
 
 - 2026-12-26. Preserve the rescue and the evidence people find. The dialogue lets them describe what happened while the cause of SQL’s power remains unknown.
 

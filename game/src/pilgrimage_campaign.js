@@ -1,5 +1,6 @@
 /* The host commits these drafts before installing state or presenting effects. */
 const PilgrimageCampaign = (() => {
+  const competition = typeof PilgrimageCompetition === 'undefined' ? require('./pilgrimage_competition') : PilgrimageCompetition;
   const copy = typeof PilgrimageCampaignText === 'undefined' ? require('./pilgrimage_campaign_text') : PilgrimageCampaignText;
   const lessons = () => typeof PilgrimageCampaignLessons === 'undefined'
     ? require('./pilgrimage_campaign_lessons') : PilgrimageCampaignLessons;
@@ -163,9 +164,15 @@ const PilgrimageCampaign = (() => {
 
   function render(value, ctx) {
     const origin = string(ctx.origin) || 'your old harbour';
-    const meeting = typeof ctx.meeting === 'string' ? ctx.meeting : ctx.meeting?.label;
+    const timing = ctx.meeting;
+    const day = timing?.eligible ? timing.now : timing?.next;
+    const date = day?.season && day.day && day.year
+      ? day.season[0].toUpperCase() + day.season.slice(1) + ' day ' + day.day + ', year ' + day.year
+      : typeof timing === 'string' ? timing : timing?.label;
     return value.replaceAll('Sunspire', origin).replace(/\[name\]/gi, string(ctx.name, 40).trim() || 'friend')
-      .replaceAll('[next meeting]', meeting || 'the next meeting').replaceAll(String.fromCharCode(96), '');
+      .replaceAll('[tournament]', date ? 'the tournament on ' + date : 'the next tournament')
+      .replaceAll('[tournament date]', date ? 'The next tournament is on ' + date + '.' : 'The stadium board shows the next tournament date.')
+      .replaceAll(String.fromCharCode(96), '');
   }
   const bodyFor = (p, w, ctx, id, row) => script(p, w, ctx, id, row, {slips, masters, marks, canReadPrivate, slipText});
   const find = (body, cursor) => body.find(beat => beat.id === cursor);
@@ -465,7 +472,8 @@ const PilgrimageCampaign = (() => {
     if (ctx.isMain) {
       if (book.ending) objective = book.ending.id==='M-24' ? {region:1,place:'practice',label:'Return to Odalys in Tallyport'} : {region: 1, place: 'berth', ...book.ending};
       else if (book.nextMeeting) objective = {...book.nextMeeting,
-        place:book.nextMeeting.region === 8 ? 'coliseum' : 'practice-yard', label:'Next meeting'};
+        place:book.nextMeeting.region === 8 ? 'coliseum' : 'practice-yard',
+        tournament:true, label:'Next ' + competition.tournamentName(book.nextMeeting.region, true)};
       else if (!p.heardOffer) objective = {region: 1, place: 'practice', label: 'Talk with Odalys in Tallyport'};
       else if (!p.accepted) objective = {region: 1, place: 'practice', label: 'Discuss the invitation with Odalys in Tallyport'};
     }

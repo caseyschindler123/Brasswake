@@ -7,7 +7,7 @@ Pilgrimage manuscript. See the [writing guide](../04_WRITING_STYLE.md) for the p
 - Talk opens the named exchange. Only the player lines shown as choices are selectable. A reply under a choice plays once and returns to the contact, unless it opens an existing service or advances a job. **Leave** closes any exchange. Paired speakers appear together for their exchanges. If one is absent, offer the initiating speaker’s neutral line or “Can I help you with anything while we wait?” and keep the exchange for another time. Job and service controls remain available independently at every contact, with a substitute clerk while a teacher is in the ring.
 - An ordinary first greeting works in any arrival order and on any character. On a known repeat, use the contact’s return line where supplied. A callback to a particular exchange requires that this character finished it. If no return line applies, repeat the ordinary greeting. Never infer an encounter from time, a location, a sibling character’s progress or a mark.
 - After M-07 the outer introduction must actually name the main for any letter greeting by a resident, including Calloway, Mikel, Marrow and Asa. A private disclosure to a master does not change the introduction or permit the master to share it. No other resident opens the master’s sealed account. A letter with the player’s name withheld leads to an ordinary welcome. A resident who received only a named visitor briefing from the letter’s recipient can welcome that visitor by name. A later public result or personal introduction lets the recipient use the main character’s name, while the letter’s subject still stays private unless the main character has authorized that link. Town rumours use independent local hearsay and address the listener as a stranger. Locals who recognize a pilgrim need a public sighting, introduction or report that identifies the active main character. Where evidence is missing, use the ordinary or explicitly neutral line. Supports get the same service and town work as the main and their own relationship callbacks.
-- Spectator scenes occur outside official bouts. Preparation means the speaker has a meeting in view. Result lines require that the speaker saw or heard the specified public result. Date and eligibility questions go to the notice or registration conversation. Official meetings fall on local days 2, 5 and 8 of each ten-day season, with daylight registration until dusk. Daily exhibitions have their own rules. Season or weather lines require the stated local condition. A traveller arriving in another season can pick up wherever they left off.
+- Spectator scenes occur outside official bouts. Preparation means the speaker has a tournament in view. Result lines require that the speaker saw or heard the specified public result. Date and eligibility questions go to the notice or registration conversation. Tournaments fall on local days 2, 5 and 8 of each ten-day season, with daylight registration until dusk. Daily exhibitions have their own rules. Season or weather lines require the stated local condition. A traveller arriving in another season can pick up wherever they left off.
 - Town jobs keep their named contacts, meeting places and two routes from [town work](../../src/town_quests.js), including skill and SQL handling, odds, supplies and existing payments. Job conversations are per character. After accepting, talk to the worker to select either route. A query that doesn’t run stays in the editor. A failed work attempt gets its route’s failure speech and leaves both routes open. Closing the editor keeps the accepted job with no new outcome. Report text requires a saved success and uses the saved route. Claiming pays once. Completed text is ordinary conversation with the giver. If a valid older save resumes without having seen the offer, resume at its current phase. Use the completed return as a neutral acknowledgement where success is known and the precise route is unavailable. The town job’s saved phase still controls whether payment is available. Seasonal dressing leaves both paths available.
 - Sleeve linen is personal. Seeing someone sew a strip or asking about one adds no item, record or requirement. The names people share belong to their own journeys.
 
@@ -47,7 +47,7 @@ Pilgrimage manuscript. See the [writing guide](../04_WRITING_STYLE.md) for the p
 
 ### V-01B — The name in the cuff
 
-*Talk to Varrick Stone by the quay outside the meeting. He props his elbow on a bollard and threads a needle.*
+*Talk to Varrick Stone by the quay outside tournament hours. He props his elbow on a bollard and threads a needle.*
 
 **Varrick Stone** “I’m trying to sew a name inside my sleeve. The wind keeps blowing the thread out of my fingers.”
 
@@ -164,7 +164,7 @@ Pilgrimage manuscript. See the [writing guide](../04_WRITING_STYLE.md) for the p
 
 **Bosun Marr** “I’m heading to the Brass Anchor. I like to sit by the window so I can keep an eye on the boats.”
 
-*If Wex is setting aside time to watch the next meeting, offer this independent topic.*
+*If Wex is setting aside time to watch the next tournament, offer this independent topic.*
 
 **Player** “Does the dock crew get to watch the tournament?”
 
@@ -216,7 +216,7 @@ Pilgrimage manuscript. See the [writing guide](../04_WRITING_STYLE.md) for the p
 
 **Tad Mossop** “I want to see if they’ll answer me. Dad thinks they’ll only answer another frog.”
 
-*When attending the next announced meeting.*
+*When attending the next announced tournament.*
 
 **Player** “Are you entering the tournament?”
 
@@ -456,7 +456,7 @@ Pilgrimage manuscript. See the [writing guide](../04_WRITING_STYLE.md) for the p
 
 **Bly Hobb** “I’d take the bridge if I were you. The water’s deeper than it looks.”
 
-**Player** “I’m planning to watch the tournament.” *Offer when preparing for the next meeting.*
+**Player** “I’m planning to watch the tournament.” *Offer when preparing for the next tournament.*
 
 **Bly Hobb** “I’ll be there as soon as the last cart’s across. I still have to write down which wagons came through today.”
 
@@ -613,7 +613,7 @@ Pilgrimage manuscript. See the [writing guide](../04_WRITING_STYLE.md) for the p
 
 **Kit Spindle** “I keep my good coat inside on days like this. The ash is hard to wash out.”
 
-*At the same contact in clear weather on an announced meeting day before the bouts.*
+*At the same contact in clear weather on an announced tournament day before the bouts.*
 
 **Kit Spindle** “I’ll take the cover off the rail when the gates open. I’ve marked the dusty side so I can fold it in and keep the seats clean.”
 
@@ -1081,5 +1081,7 @@ Pilgrimage manuscript. See the [writing guide](../04_WRITING_STYLE.md) for the p
 **Ilva Thorne** “The carpenter fixed the chair. I’ve put it by the window if you’d like to sit there.”
 
 ## Decision log
+
+- 2026-12-28. Use tournament dates for competition topics. Keep first encounters and ordinary appointments distinct from the draw.
 
 - 2026-12-25. The script uses everyday speech for town conversations, requests and replies. Each worker explains both choices. Failure and return lines refer to the work the player actually did. The controls show the payment and the next step.

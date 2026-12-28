@@ -127,7 +127,7 @@ const CalendarScreen = (() => {
         const number = Number(button.dataset.day);
         const isToday = chosen.season === now.season && number === now.day;
         button.setAttribute('aria-label', capitalize(chosen.season) + ' day ' + number +
-          (isToday ? ', today' : '') + (meetingDays.includes(number) ? ', official meeting' : ''));
+          (isToday ? ', today' : '') + (meetingDays.includes(number) ? ', tournament' : ''));
         button.setAttribute('aria-pressed', String(number === chosen.day));
         button.setAttribute('aria-current', isToday ? 'date' : 'false');
       }
@@ -135,7 +135,7 @@ const CalendarScreen = (() => {
       if (query('choice').textContent !== choice) query('choice').textContent = choice;
       query('marked').textContent = data.reminder;
       const {sunrise, sunset} = daylight(selected);
-      query('hours').textContent = (meetingDays.includes(chosen.day) ? 'Official meeting' : 'Daylight') +
+      query('hours').textContent = (meetingDays.includes(chosen.day) ? 'Tournament' : 'Daylight') +
         ' · ' + sunrise + ' – ' + sunset;
       query('fishing').textContent = data.opportunities.join(' · ') || 'No further fish runs this season.';
       query('place').textContent = data.place;
@@ -166,7 +166,7 @@ const CalendarScreen = (() => {
             ${days.map(n => `<button type="button" data-day="${n}">${n}${meetingDays.includes(n) ?
               '<i aria-hidden="true"></i>' : ''}</button>`).join('')}
           </div>
-          <div class="almanac-key"><span><i aria-hidden="true"></i> Official meeting</span>
+          <div class="almanac-key"><span><i aria-hidden="true"></i> Tournament</span>
             <button type="button">Today</button></div>
         </section>
         <section>

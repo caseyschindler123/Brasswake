@@ -1,6 +1,6 @@
 # The open rings
 
-*Performance book • P • contains story material.* Read with [the principal scenes](MAIN.md) and [the teaching pages](LESSONS.md). These are the words and actions for the official meetings. The personal exchange in each town follows the award. Where two people could greet the player, let the one with news speak first. Don’t play a whole queue of greetings.
+*Performance book • P • contains story material.* Read with [the principal scenes](MAIN.md) and [the teaching pages](LESSONS.md). These are the words and actions for the tournaments. The personal exchange in each town follows the award. Where two people could greet the player, let the one with news speak first. Don’t play a whole queue of greetings.
 
 ## P0 • The board and the bell
 
@@ -14,7 +14,7 @@ The public side of the board carries names and times. Turn the leaf for an impre
 
 [Stadium] · [season], day [day], year [year]
 
-Official meetings fall on days 2, 5 and 8 of every season. Enter during daylight. There’s no fee.
+Tournaments fall on days 2, 5 and 8 of every season. Enter during daylight. There’s no fee.
 
 [Date of next opening, including season and year] · [time until opening or closing]
 
@@ -53,12 +53,12 @@ Use the first applicable line. In all cases the player can watch or ask for a fr
 | The traveller has yet to accept the road | “Talk to Hesper in Tallyport about starting the pilgrimage.” |
 | Earlier marks missing | “You’re welcome to stay and watch. For the next mark you need [next town]. The master there is [master].” **Track [town]** |
 | Lost by any means or withdrew here on this settlement date | “Your next chance here is [full date]. Shall I save the date for you?” **Remind me** |
-| The meeting is closed | “Our next draw opens [full date] at sunrise. Shall I put a reminder in your journal?” |
+| The tournament is closed | “Our next draw opens [full date] at sunrise. Shall I put a reminder in your journal?” |
 | Eligible in daylight | “I’ve a place for you now. Shall I write your name in?” **Enter** or **I’ll watch** |
 
 **Remind me** → “I’ve marked [town] in your calendar. Come during daylight on [full date].” The optional reminder rolls to the next opening after a missed day. Show the next eligible town independently of any reminder. Time spent away from the game does not run the world clock. Another member playing or sleeping in the same world can move the date. A return from winter day 8 after dusk points to spring day 2 of the next year. No clock or deadline on reading dialogue.
 
-**On missing a meeting** A reminder reserves no place. Use “The ring’s closed for today. We open again [full date].” No reprimand, item loss or lost marks.
+**On missing a tournament** A reminder reserves no place. Use “The ring’s closed for today. We open again [full date].” No reprimand, item loss or lost marks.
 
 ### P0b • Once entered
 
@@ -70,7 +70,7 @@ Use the first applicable line. In all cases the player can watch or ask for a fr
 
 Use any line describing a specific move, a recovery, running out of breath or a family member in the stands only if witnessed in this bout. After an early yield the opponent says “Thanks for letting me know. Do you want a hand up?” Otherwise when the detail did not occur, use the opponent’s bow and **Caller** “The field is clear. Come back to the rail when you’re ready.” Never infer a tactic from an outcome.
 
-Slot the two named residents in the order printed below. For repeat entries after a loss, reverse the first two in the regional rings every other draw. Their lines concern the person or the ground, never round number. Keep the announced order for a saved draw. At the grand tournament retain the printed opponents and bracket. A postponed bout is honoured at the next visit even outside public sign-up hours. New entries always follow the calendar.
+Slot the two named residents in the order printed below. For repeat entries after a loss, reverse the first two in the regional rings every other draw. Their lines concern the person or the ground, never round number. Keep the announced order for a saved draw. At the Grand Tournament retain the printed opponents and bracket. A postponed bout is honoured at the next visit even outside public sign-up hours. New entries always follow the calendar.
 
 **Before the first bell** “Start at full strength. Run, use cover and heal as you would outside. Your opponent can do the same. We’ll put your supplies back when the bout ends. Raise your hand to yield.”
 
@@ -80,7 +80,7 @@ Slot the two named residents in the order printed below. For repeat entries afte
 
 **Loss** “[Opponent] takes the bout. [Player], give the attendant a moment to see to you.” Play that opponent’s loss exchange. **Journal** “My run here ended against [opponent]. I can enter a fresh draw at [town] on [full date]. I still have [marks] of the seven marks.” At seven, replace the last sentence with “I’m still qualified for Aldermoot.”
 
-**Withdraw** “Give up your place in this draw? You’ll start with a new first bout on [full date].” **Keep my place** or **Give up my place**. A defeat, yield or withdrawal bars a new official entry in that town on the same date. A meeting held over from a previous date counts on its date of settlement. All next dates for this ring, including reminders and journal entries after a loss, use the first eligible opening strictly after that date.
+**Withdraw** “Give up your place in this draw? You’ll start with a new first bout on [full date].” **Keep my place** or **Give up my place**. A defeat, yield or withdrawal bars a new official entry in that town on the same date. A tournament held over from a previous date counts on its date of settlement. All next dates for this ring, including reminders and journal entries after a loss, use the first eligible opening strictly after that date.
 
 **Resume** “Welcome back. Are you ready to fight [opponent]?” No repeat of the walk-in or memories the player has already seen.
 
@@ -283,7 +283,7 @@ The attendants shovel the last snow off the hard earth. Someone has put knitted 
 
 **Loss** “You’ve still got your first six marks. Have something hot to eat, then we can talk about what to practise.”
 
-**Award** The steward opens the road book flat to let Signe see the other six impressions. She turns it round for the player. **Signe** “Let’s check all seven marks together before you leave.” **Caller** “[Player] has earned all seven marks and can enter the championship at Aldermoot.”
+**Award** The steward opens the road book flat to let Signe see the other six impressions. She turns it round for the player. **Signe** “Let’s check all seven marks together before you leave.” **Caller** “[Player] has earned all seven marks and can enter the Grand Tournament at Aldermoot.”
 
 ## P8 • Aldermoot
 
@@ -295,7 +295,7 @@ The awning rises by hand in sections. A band of sunlight crosses the upper galle
 
 **Boy** “I watch from here every morning. I’d love to see it from the top row one day.”
 
-**Open draw** The clerk checks every book, including the favourite’s. For a new draw the other quarter-finals are already reported by the time the player reaches the slate. Read the left half as [player] against Granny Wick, Pip Lowell over Finch Tolley. On the right Sorrel Ashby beat Nell Sparrow and Corra Vane beat Brick Dorran. Until the player’s semi-final is settled, the other final place reads **Winner of Ashby and Vane**. On a retry the same seven visiting pilgrims regroup for another session of the open championship. A win recognises that meeting’s champion for life. It never takes a prior winner’s title away.
+**Open draw** The clerk checks every book, including the favourite’s. For a new draw the other quarter-finals are already reported by the time the player reaches the slate. Read the left half as [player] against Granny Wick, Pip Lowell over Finch Tolley. On the right Sorrel Ashby beat Nell Sparrow and Corra Vane beat Brick Dorran. Until the player’s semi-final is settled, the other final place reads **Winner of Ashby and Vane**. On a retry the same seven visiting pilgrims regroup for another Grand Tournament. A win recognises that tournament’s champion for life. It never takes a prior winner’s title away.
 
 **Caller** “We’ve checked all eight books. Please leave room for the families coming up from the landing.”
 
@@ -351,7 +351,7 @@ Offer the letter from [the principal scenes](MAIN.md) before calling the final. 
 
 **Victory** The attendant holds up the player’s hand. The echo of the bell dies away long before the shouting does. **Caller** “[Player] is the Grand Champion at Aldermoot!”
 
-Settle the title before the personal conclusion. Queue the household observation from [the discovery book](DEPTHS.md) silently until the next quiet moment, even if the player postpones the conversation. Never interrupt it with a rewards panel. If the result was already recorded, return to the first unanswered line in the closing scene. Keep the coliseum in use for exhibitions, spectators and future meetings.
+Settle the title before the personal conclusion. Queue the household observation from [the discovery book](DEPTHS.md) silently until the next quiet moment, even if the player postpones the conversation. Never interrupt it with a rewards panel. If the result was already recorded, return to the first unanswered line in the closing scene. Keep the coliseum in use for exhibitions, spectators and future tournaments.
 
 ### P9 • Short returns
 

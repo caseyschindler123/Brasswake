@@ -392,7 +392,7 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 **You** “I’d like to try the pilgrimage.”
 
-**Hesper Coyle** “Good. You can sign up at the tournament board for [next meeting]. You’re welcome to practise here in the meantime.”
+**Hesper Coyle** “Good. You can sign up at the stadium board for [tournament]. You’re welcome to practise here in the meantime.”
 
 *Or*
 
@@ -402,11 +402,11 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 *If the player comes back after deferring, offer the choice again.*
 
-**Hesper Coyle** “The next tournament is [next meeting]. Have you decided whether you’d like to try the pilgrimage?”
+**Hesper Coyle** “[tournament date] Have you decided whether you’d like to try the pilgrimage?”
 
 ## M-08 · Somebody to race
 
-*First Tallyport practice-yard visit after M-07 and before Sorrel appears in the championship. Sorrel comes by independently of the main’s practice record. If the main registered first, meet her beside the exit after the first tournament instead. Omit references to watching rounds unless she observed a specific recorded result.*
+*First Tallyport practice-yard visit after M-07 and before Sorrel appears in the Grand Tournament. Sorrel comes by independently of the main’s practice record. If the main registered first, meet her beside the exit after the first tournament instead. Omit references to watching rounds unless she observed a specific recorded result.*
 
 *Sorrel is trying to scrape mud off a boot with the other boot. She gets the first one fairly clean.*
 
@@ -725,7 +725,7 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 *Ledger resumption.*
 
-> The oldest lesson lists people who helped each other all the way to the far shore. The writer left room for a stranger at the end. Odalys sent me news of the Marigold. I have all seven marks, so I can enter the championship at Aldermoot.
+> The oldest lesson lists people who helped each other all the way to the far shore. The writer left room for a stranger at the end. Odalys sent me news of the Marigold. I have all seven marks, so I can enter the Grand Tournament at Aldermoot.
 
 ## M-16 · The street where everybody knows
 
@@ -861,7 +861,7 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 *After the title, the main can go to the Marigold berth in Tallyport whenever ready. Before the title, Tamsin is available to speak on ordinary shore or deck topics. If asked about Odalys’s letter early, use the brief pre-title beat and leave the conversation open for later. Award and open play proceed even if the harbor visit is deferred.*
 
-**Tamsin** “Ness and Odalys are helping Bram with the ship while we’re in port. Come back after the championship in Aldermoot. I’d like to hear what they’ve found too.”
+**Tamsin** “Ness and Odalys are helping Bram with the ship while we’re in port. Come back after the Grand Tournament in Aldermoot. I’d like to hear what they’ve found too.”
 
 *After the title. Tamsin unties a stool from the rail. If the letter was read, it’s exactly where she said. Tamsin has to untie her old coat from it before you can sit.*
 
@@ -876,7 +876,7 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 - **Place aboard**
   **Tamsin** “You’ll always be welcome here. It was good to see you walk up that gangplank.”
 
-**You** “I won the championship.”
+**You** “I won the Grand Tournament.”
 
 **Tamsin** “Congratulations! I heard the news from someone on the dock, but I wanted to hear it from you. What was that last fight like?”
 

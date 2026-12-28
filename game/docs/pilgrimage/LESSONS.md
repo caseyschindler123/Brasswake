@@ -120,7 +120,7 @@ In the practice menu, **Choosing columns** opens the exercise on order totals. T
 - **Learn a technique** “Open the Technique Book and choose a move you’d like to try. Let me know when you’re ready.” Offer the free local lesson. A known move opens practice. If skill is short, show the actual skill, current amount and required value before asking the player to equip it.
 - **Take a walk** “Tamsin’s down by the water. I’ll leave the block here in case you want to practise later.”
 
-**Optional guided shore loop** after hearing the invitation in M-07, even if deferred. At any step **Leave the guide** keeps earned items and returns to free play. A pending hunt never delays a meeting. Use only simple single-column selections from the orders table for this hunt.
+**Optional guided shore loop** after hearing the invitation in M-07, even if deferred. At any step **Leave the guide** keeps earned items and returns to free play. A pending hunt never delays a tournament. Use only simple single-column selections from the orders table for this hunt.
 
 **Tamsin** “Three gulls are tearing the packing out of that crate. Can you help me get rid of them?”
 
