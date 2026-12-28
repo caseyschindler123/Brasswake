@@ -175,7 +175,10 @@ const Buildings = (() => {
     }
     if (!['rect', 'L', 'courtyard'].includes(shape)) throw new TypeError(`Invalid building shape: ${shape}`);
     const min = { rect: 4, L: 8, courtyard: 11 }[shape];
-    if (!Number.isInteger(w) || !Number.isInteger(h) || w < min || h < min || w > MAX_SIDE || h > MAX_SIDE) {
+    // The old homestead parcels are four by three. Only one row of floor
+    // lies between the rear and front walls. Keep the general minimum.
+    const cabin = spec.homestead === true && shape === 'rect' && !diagram && w === 4 && h === 3;
+    if (!cabin && (!Number.isInteger(w) || !Number.isInteger(h) || w < min || h < min || w > MAX_SIDE || h > MAX_SIDE)) {
       throw new RangeError(`Building dimensions must be between ${min} and ${MAX_SIDE}`);
     }
     if (!Number.isSafeInteger(x - 1) || !Number.isSafeInteger(y - 1)

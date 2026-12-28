@@ -43,7 +43,7 @@ const ServicePlaces=(()=>{
     architect:['Buy local building blueprints'],
     civic:['Speak to the keeper', 'Visit the upper rooms'], stable:['Buy a horse'],
   };
-  function typeFor(b){return b.tradeTypes?.[0]||(b.cartographer?'cartographer':b.hall?'dojo':b.civic?'civic':b.slot==='stable'&&!b.stalls?null:types[b.slot]?b.slot:null);}
+  function typeFor(b){if(b.homesteadId)return null;return b.tradeTypes?.[0]||(b.cartographer?'cartographer':b.hall?'dojo':b.civic?'civic':b.slot==='stable'&&!b.stalls?null:types[b.slot]?b.slot:null);}
   function inspect(place){
     const {id,name,type,r}=place;
     const services=place.roles||place.building?.tradeNames||[];

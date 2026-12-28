@@ -5,7 +5,9 @@
 function regionalShopSurvey(){
   const {map:m,world,movementTile,movementClear}=Scene.debug();
   if(m!==world)throw Error('Regional survey needs the surface');
-  let rooms=0,counters=0,homes=0;
+  let rooms=0,counters=0,homes=0,homesteads=0,outbuildings=0;
+  const lots=new Map(m.sites.filter(s=>s.kind==='home').map(s=>[s.id,s]));
+  const owners=new Map(m.ents.filter(e=>e.kind==='home').map(e=>[e.hid,e]));
   const at=(x,y)=>y*m.w+x;
   const directions=[[1,0],[-1,0],[0,1],[0,-1]];
   function walk(x,y,dx,dy){
@@ -13,13 +15,13 @@ function regionalShopSurvey(){
     return Movement.advanceOnFoot(foot,dx,dy,1,movementTile,undefined,movementClear)>.999;
   }
   for(const b of m.blds){
-    if(!b.enter||!b.plan||b.measured||b.home||b.r===1&&!b.blackwake)continue;
+    if(!b.enter||!b.plan||b.measured||b.home||b.r===1&&!b.blackwake&&!b.homesteadId)continue;
     const id=b.plan.id;
     const check=(condition,message)=>{if(!condition)throw Error(id+' '+message);};
     const team=m.ents.filter(e=>e.venueId===id&&e.tradeRole);
     for(const role of b.tradeRoles||[])check(team.some(e=>e.tradeRole===role),'missing '+role);
     const house=['house','cottage'].includes(b.slot)&&!b.tradeRoles?.length;
-    if(!team.length&&!house)continue;
+    if(!team.length&&!house&&!b.homesteadId&&!b.shopFittings)continue;
     const fittings=b.shopFittings||[];
     const occupied=(f,g)=>f.x<g.x+g.w&&g.x<f.x+f.w&&f.y<g.y+g.h&&g.y<f.y+f.h;
     const clear=parts=>parts.every((p,i)=>p.w>0&&p.h>0&&!parts.slice(0,i).some(q=>occupied(p,q)));
@@ -43,6 +45,21 @@ function regionalShopSurvey(){
     }
     for(const {inside} of b.plan.doors)
       check(seen.has(at(b.x+inside.x,b.y+inside.y)),'obstructed threshold');
+    if(b.homesteadId){
+      const site=lots.get(b.homesteadId),owner=owners.get(b.homesteadId);
+      check(site&&owner&&owner.x===site.x&&owner.y===site.y&&owner.role===site.role,'displaced homesteader');
+      const annex=b.slot==='stable'||b.slot==='barn';
+      check(b.x===site.x+(annex?4:-1)&&b.y===site.y-3,'moved yard');
+      check(!m.cartography.destinations.some(s=>s.building===b),'spurious service pin');
+      check(seen.has(at(b.x+1,b.y+1)),'no route across cabin');
+      check(fittings.length>0,'missing local stock');
+      if(annex)outbuildings++;
+      else{
+        const bed=b.interiorDressing.pieces.find(p=>p.sleep);
+        check(bed&&!movementClear(b.x+bed.x-.5,b.y+bed.y-.5,b.x+bed.x-.5,b.y+bed.y-.5),'unfitted bed');
+        homesteads++;
+      }
+    }
     if(house){
       const pieces=b.interiorDressing.pieces;
       check(pieces.some(p=>p.sleep)&&pieces.some(p=>p.settings?.length),'missing household fittings');
@@ -69,6 +86,8 @@ function regionalShopSurvey(){
     }
   }
   if(!rooms||!counters||!homes)throw Error('Missing regional floor plans');
-  return {rooms,counters,homes};
+  if(homesteads!==lots.size||outbuildings!==[...lots.values()].filter(s=>['farmer','shepherd'].includes(s.role)).length)
+    throw Error('Missing rural rooms');
+  return {rooms,counters,homes,homesteads,outbuildings};
 }
 module.exports={regionalShopSurvey};

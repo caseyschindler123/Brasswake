@@ -482,4 +482,68 @@
       for(const p of pieces)add(b,...p);
     }
 
+
+    // Rural lots are fitted after terrain, wildlife and roads. Keep their
+    // original footprint, role, palette and yard owner. A south door at
+    // bay two leaves the owner's outside position at bay one undisturbed.
+    // Rows follow homestead IDs h<region>-<index>. Each records the rear
+    // work surface, its width, the bed wall and the table setting.
+    const farms=[null,
+      [['stock:tackle',1.72,'E','tea'],['preserves',1.46,'W','tea'],['sacks',1.87,'W','bedside'],
+        ['tools',1.55,'E','bedside'],['stock:carpenter',1.80,'W','tea'],['stock:clothier',1.84,'E','tea'],['stock:bookseller',1.42,'W','bedside']],
+      [['stock:apothecary',1.79,'E','tea'],['stock:tools',1.48,'W','bedside'],['stock:fishmonger',1.77,'W','tea'],
+        ['preserves',1.61,'E','bedside'],['stock:farm',1.72,'E','tea'],['tools',1.82,'W','bedside'],['bench',1.90,'E','tea']],
+      [['ingots',1.74,'W','bedside'],['sacks',1.69,'E','tea'],['stock:apothecary',1.46,'W','tea'],
+        ['bench',1.79,'W','bedside'],['stock:tackle',1.60,'E','bedside'],['preserves',1.73,'W','tea'],['stock:farm',1.81,'E','bedside']],
+      [['stock:clothier',1.42,'W','bedside'],['stock:bookseller',1.65,'E','tea'],['ingots',1.47,'E','bedside'],
+        ['sacks',1.58,'W','tea'],['stock:apothecary',1.86,'E','bedside'],['tools',1.35,'W','tea'],['stock:fishmonger',1.82,'E','tea']],
+      [['tools',1.65,'W','bedside'],['bench',1.73,'E','tea'],['stock:clothier',1.78,'W','tea'],
+        ['stock:bookseller',1.52,'E','bedside'],['ingots',1.82,'W','tea'],['sacks',1.79,'E','bedside'],['stock:apothecary',1.70,'W','bedside']],
+      [['preserves',1.89,'E','tea'],['sacks',1.92,'W','tea'],['tools',1.46,'W','bedside'],
+        ['stock:carpenter',1.92,'E','bedside'],['stock:clothier',1.56,'W','tea'],['stock:bookseller',1.63,'E','bedside'],['ingots',1.52,'W','tea']],
+      [['bench',1.74,'E','bedside'],['stock:tackle',1.64,'W','tea'],['preserves',1.55,'W','bedside'],
+        ['stock:farm',1.67,'E','bedside'],['tools',1.83,'W','tea'],['stock:carpenter',1.69,'E','tea'],['stock:clothier',1.73,'E','bedside']],
+      [['sacks',1.60,'E','tea'],['stock:apothecary',1.58,'W','bedside'],['stock:tools',1.86,'E','tea'],
+        ['stock:fishmonger',1.67,'W','bedside'],['preserves',1.66,'E','tea'],['stock:farm',1.89,'W','tea'],['tools',1.59,'E','bedside']],
+    ];
+    const yards=new Map();
+    for(const site of m.sites)if(site.kind==='home'){
+      yards.set((site.y-3)*m.w+site.x-1,site);
+      if(site.role==='farmer'||site.role==='shepherd')yards.set((site.y-3)*m.w+site.x+4,site);
+    }
+    for(const b of m.blds){
+      if(b.plan||b.w!==4||b.h!==3)continue;
+      const site=yards.get(b.y*m.w+b.x);
+      if(!site)continue;
+      const annex=site.x+4===b.x;
+      const [stock,length,bedWall,setting]=farms[site.r][Number(site.id.split('-')[1])];
+      const id='homestead:'+site.id+(annex?':'+b.slot:'');
+      const plan=Buildings.compile({id,x:b.x,y:b.y,w:b.w,h:b.h,homestead:true});
+      const d=plan.doors[0],cell=(u,v)=>(b.y+v)*m.w+b.x+u;
+      b.homesteadId=site.id;
+      worldBuilding(m,b,{plan,name:site.name});
+      b.furniture=[];
+      // The two formerly solid cells can only be entered from this apron.
+      for(const [i,roof] of plan.roof.entries())if(roof){
+        const index=cell(i%b.w,Math.floor(i/b.w));
+        m.venueRoofs.set(index,b);
+        if(!m.solid[index])reachable[index]=reachable[cell(d.outside.x,d.outside.y)];
+      }
+      for(const {x,y} of [d,d.inside,d.outside])m.doorApproaches.add(cell(x,y));
+      const east=bedWall==='E';
+      if(annex){
+        const barn=b.slot==='barn';
+        add(b,barn?'sacks':'stock:stablekeeper',.22,.20,length,.64);
+        add(b,barn?'packing':'bench',.25,1.21,.78,1.35);
+        add(b,barn?'barrels':'sacks',3.05,.40,.71,1.31);
+        continue;
+      }
+      const seed=Math.floor(hash(b.x,b.y,915)*0x1000000);
+      b.interiorDressing={pieces:[],frame:'painting',seed,legacyTables:new Map(),legacyCases:new Map(),
+        carpets:[{x:1.30,y:1.04,w:1.43,h:.93}],seats:new Set(),chairLayouts:new Map()};
+      add(b,stock,east?3.75-length:.25,.21,length,.61);
+      piece(b,'bed',east?3.32:.68,1.81,'guest-bed');
+      piece(b,setting,east?.77:3.25,1.46,'compact-table',0,seed);
+    }
+
   }
