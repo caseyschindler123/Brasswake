@@ -11,6 +11,7 @@ Use this page to find the source, fit and approval for a change. Paths start at 
 | People, clothing, weapons, portraits and riders | Open the [character register](character-assets/README.md) first. Follow the subject’s measurements and [renderer revision](character-assets/renderer-revisions.md). |
 | Animals and monsters | Use [creature animation](CREATURE_ANIMATION.md) for the family, gait and anchors. Check the [mount fit](character-assets/measurements/mounted-field-fit.md) for riders. |
 | Scenery, buildings and props | Use [art direction](03_ART_STYLE.md), the [town](TOWN_DESIGN.md) or [dungeon](DUNGEON_DESIGN.md) guide and the [owning packer](../../REBUILD_ART.md). |
+| Outdoor plants and tree silhouettes | See the [seasonal vegetation inventory](03_ART_STYLE.md#static-seasonal-vegetation) for habitat, seasonal paint, collision role and cost. The [generated cut register](../src/artlandscape.js) owns bounds and feet. |
 | Approved examples and unresolved issues | Follow the [review protocol](ART_REVIEW_PROTOCOL.md). Match the exact revision, pose and view before relying on a prior approval. |
 
 ## Where files belong
@@ -52,6 +53,8 @@ At `3a57dc82`, the selection split the 6,627 tracked files in `game/art/` into 3
 Count sources with `git ls-tree -lr HEAD -- game/art`. Count shipped files from the built offline manifest. [Audio packaging](01_ARCHITECTURE.md#field-recordings-and-creature-voices) excludes eight retired calls and compresses creature voices losslessly. Before changing a source location, follow [template recovery](character-assets/template-recovery.md) and [rebuild verification](../../REBUILD_ART.md). Stop on missing inputs or unexplained changes. An excluded file may still be the only surviving fit or comparison.
 
 ## Decision log
+
+- 2026-12-27. The planned ecology pass keeps the eight landscape sheets and registers their seasonal reuse with art direction.
 
 - 2026-12-27. Connect the existing rules to the asset production example and checks.
 
