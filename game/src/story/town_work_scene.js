@@ -61,7 +61,7 @@ const TownWorkScene = (() => {
       const sprite=figure(role,dir,step);
       if(!sprite)return;
       shade(x,y,16*size);
-      g.drawImage(sprite,x-sprite.originX*size,y-sprite.originY*size,sprite.width*size,sprite.height*size);
+      g.drawImage(sprite.detail||sprite,x-sprite.originX*size,y-sprite.originY*size,sprite.width*size,sprite.height*size);
     };
     const ripples=(x,y,size)=>{
       for(let i=0;i<5;i++){
@@ -302,7 +302,7 @@ const TownWorkScene = (() => {
         cast[role]={look:NpcAppearance.describe(actor),actor};
       }
       const person=cast[role];
-      return CharacterField.frame(person.look,{source,row:step<0?-1:0,frame:Math.max(0,step)*2},person.actor);
+      return CharacterField.frame(person.look,{cinema:true,source,row:step<0?-1:0,frame:Math.max(0,step)*2},person.actor);
     };
   }
 

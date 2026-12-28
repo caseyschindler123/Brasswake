@@ -500,7 +500,7 @@ const PilgrimageStage=(()=>{
           g.beginPath();g.ellipse(a.x,a.y,22,5,0,0,tau);g.stroke();
         }
         const breathe=1+.006*Math.sin((elapsed+a.x)/360);
-        g.drawImage(body,a.x-body.originX*s,a.y-body.originY*s*breathe,body.width*s,body.height*s*breathe);
+        g.drawImage(body.detail||body,a.x-body.originX*s,a.y-body.originY*s*breathe,body.width*s,body.height*s*breathe);
       }
       if(f.set==='hall'){
         if(f.dummy!=='wreck'&&!practice(g,f,cast))waiting.push('target');

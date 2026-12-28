@@ -34,7 +34,9 @@ const CharacterField=(()=>{
   const travelRasters=new Map(),rasterKeys=new WeakMap();
   const limit=768,budgetBytes=16*1024*1024,materialLimit=32,assetLimit=48*1024*1024;
   let bytes=0,assetBytes=0;
-  const size=im=>im.width*im.height*4;
+  const fieldDensity=108/72;
+  const pixels=im=>im.width*im.height;
+  const size=im=>4*(pixels(im)+(im.detail?pixels(im.detail):0));
   function stats(){return {limit,budgetBytes,frames:cache.size,size:cache.size,bytes,materials:cells.size,materialLimit,assetBytes,assetLimit}}
   function keep(key,image,rasterKey){
     if(!image)return null;
@@ -66,12 +68,28 @@ const CharacterField=(()=>{
     o.gait=action;o.riderAppearance=look;o.paintedTwoBody=true;o.integratedHair=true;o.characterStudy=true;
     return o;
   }
-  function finish(c,look,action,scale,x,y,anchor){
+  // Gameplay registration stays in the original grid. Draw the second raster
+  // directly from the fitted artwork before reducing it for contacts and hit tests.
+  function detail(frame,source,scale,x,y,cinema=false){
+    const density=cinema?1/scale:fieldDensity;
+    const image=create(Math.ceil(frame.width*density),Math.ceil(frame.height*density));
+    const g=context(image);
+    g.imageSmoothingQuality='high';
+    // Align a native crop on source texels. Only the transparent border rounds.
+    if(cinema)g.drawImage(source,Math.round(x*density),Math.round(y*density));
+    else g.drawImage(source,x*density,y*density,source.width*scale*density,source.height*scale*density);
+    frame.detail=image;
+    frame.density=density;
+  }
+  function finish(c,look,action,scale,x,y,cinema=false,armed=null){
     const b=bounds(c);if(!b)return null;
     const l=Math.max(0,b.l-2),t=Math.max(0,b.t-2);
     const w=Math.min(c.width-l,b.w+4),h=Math.min(c.height-t,b.h+4);
     const o=create(Math.ceil(w*scale),Math.ceil(h*scale)),g=context(o);
     g.imageSmoothingQuality='high';g.drawImage(c,l,t,w,h,0,0,w*scale,h*scale);
+    if(armed)detail(o,armed.canvas,armed.scale,armed.x-l,armed.y-t,cinema);
+    else detail(o,c,scale,-l*scale,-t*scale,cinema);
+    const anchor=armed?[136,look.sex==='w'?109:105]:null;
     return frameMetadata(o,look,action,(x-l)*scale,(y-t)*scale,
       [((anchor?.[1]??b.t)-t)*scale,((anchor?.[0]??x)-l)*scale,9]);
   }
@@ -84,6 +102,7 @@ const CharacterField=(()=>{
     const o=create(w,h),g=context(o);
     g.imageSmoothingQuality='high';
     g.drawImage(c,ox-x*scale,oy-y*scale,c.width*scale,c.height*scale);
+    if(look)detail(o,c,scale,ox-x*scale,oy-y*scale);
     return frameMetadata(o,look,action,ox,oy,[oy+(b.t-y)*scale,ox,9]);
   }
   const travelSuit=look=>look.cloak&&look.suit==='tunic'?look.cloak:look.suit;
@@ -107,14 +126,14 @@ const CharacterField=(()=>{
     rememberCell(id,c);
     return crop(c,0,0,c.width,c.height);
   }
-  function travel(look,action,dir,phase){
+  function travel(look,action,dir,phase,cinema){
     const suit=travelSuit(look),c=clothCell(look,action,dir,phase,suit);
     if(!c)return null;
     const turn=action==='Turn',h=turn?330:182,n=travelFrames(action),step=clamp(phase*n,n);
     if(look.cloak&&look.suit!=='tunic'&&!CharacterArmed.overcoat(c,look,action,dir,step))return null;
     const identityPhase=(step+(dir.includes('W')?n/2:0))%n;
     if(!CharacterIdentity.apply(c,look,dir,{bodyHeight:h,activity:action.toLowerCase(),phase:identityPhase,cut:suit}))return null;
-    return finish(c,look,action,72/h,c.width/2,turn?358:219);
+    return finish(c,look,action,72/h,c.width/2,turn?358:219,cinema);
   }
   function travelRasterKey(look,action,dir,phase){
     const r=clothRow(look,action,travelSuit(look));
@@ -123,7 +142,7 @@ const CharacterField=(()=>{
     // Cloth sheets can have a different number of samples from the head and cloak.
     return [look.key,action,dir,clamp(phase*r.frames,r.frames),clamp(phase*n,n)].join('|');
   }
-  function activity(look,name,dir,phase,swimming=false){
+  function activity(look,name,dir,phase,swimming=false,cinema=false){
     const r=daily.get([family(look.suit),body(look),name].join('/'));if(!r)return null;
     const {width:w,height:h,seq}=r,a=source.indexOf(dir),i=seq[clamp(phase*seq.length,seq.length)];
     const c=crop(CharacterBank.image('activity/'+r.file),Math.min(a,8-a)*w,i*h,w,h,a>4);
@@ -138,9 +157,9 @@ const CharacterField=(()=>{
       return registered(c,look,name,72*.175/head,w/2,229);
     }
     const ref=name==='fall'||name==='recover'?290:Math.max(220,b.h);
-    return finish(c,look,name,72/ref,w/2,b.b-3);
+    return finish(c,look,name,72/ref,w/2,b.b-3,cinema);
   }
-  function strike(look,dir,phase,hit,drilling){
+  function strike(look,dir,phase,hit,drilling,cinema){
     const row=combat.rows.find(r=>r.sex===body(look)&&r.heading===dir);
     const suit=drilling?'tunic':family(look.suit);
     const sheet=combat.atlas[hit?'hit':(suit==='tunic'?'':suit+'-')+row.bank];
@@ -153,7 +172,7 @@ const CharacterField=(()=>{
     const height=look.sex==='w'?282:300;
     if(!CharacterIdentity.apply(c,look,dir,{bodyHeight:height,activity:hit?'hit':'jab',phase:k,cut:suit,
       markMantle:'standing'}))return null;
-    return finish(c,look,'jab',72/300,280,374);
+    return finish(c,look,'jab',72/300,280,374,cinema);
   }
   function fish(look,dir,k){
     const suit=family(look.suit),cut=suit==='knight'?'plate':suit;
@@ -212,37 +231,39 @@ const CharacterField=(()=>{
     return c;
   }
   function frame(a,pose,e){
-    const {row,frame:k,source:d,progress,drill}=pose;
+    const {row,frame:k,source:d,progress,drill,cinema=false}=pose;
     const look=CharacterIdentity.resolve(a,e),dir=headings[d],moving=row>=0&&row<10;
     const action=row<0?'hold':moving?row<5?'walk':'run':'attack';
     const p=progress??k/(moving?24:12);
     const held=row===22?{...look,right:null}:look;
     const bearing=drill||row===19||row===20||row===23?null:CharacterArmed.lookup(held,action);
-    const key=[look.key,row,dir,drill,k,moving?Math.floor(p*(row<5?12:14)):k,
+    const key=[look.key,cinema,row,dir,drill,k,moving?Math.floor(p*(row<5?12:14)):k,
       bearing?CharacterArmed.keyAt(bearing,p):''].join('|');
     if(cache.has(key))return cache.get(key);
     let c,rasterKey;
-    if(row===23||row===19||row===20&&!drill)c=activity(look,row===23?'bench':row===19?'fall':'recover',dir,p);
-    else if(drill)c=strike(look,dir,p,drill==='drillHit',true);
+    if(row===23||row===19||row===20&&!drill)c=activity(look,row===23?'bench':row===19?'fall':'recover',dir,p,false,cinema);
+    else if(drill)c=strike(look,dir,p,drill==='drillHit',true,cinema);
     else {
       if(bearing){
         const canvas=create(272,252),g=context(canvas);
         if(!CharacterArmed.draw(g,held,action,dir,p,136,177,72))return null;
-        c=finish(canvas,look,action,1,136,177,[136,look.sex==='w'?109:105]);
+        c=finish(canvas,look,action,1,136,177,cinema,g.characterAudit);
         const {audit,scale,x,y,row:r,key:cell}=g.characterAudit;
         if(c){
           c.weaponPose={n:r.n,cell,direction:dir,gripY:audit.y,tipY:audit.tipY};
           c.supports=[audit.foot,audit.front].filter(Boolean).map(([u,v])=>[c.originX+x+u*scale-136,c.originY+y+v*scale-177]);
         }
-      }else if(action==='attack')c=strike(look,dir,p,false,false);
+      }else if(action==='attack')c=strike(look,dir,p,false,false,cinema);
       else {
         const travelAction=row<0?'Turn':row<5?'Walk':'Run';
-        if(moving)rasterKey=travelRasterKey(look,travelAction,dir,p);
+        if(moving&&!cinema)rasterKey=travelRasterKey(look,travelAction,dir,p);
         const raster=travelRasters.get(rasterKey);
         if(raster){
           const copy=crop(raster,0,0,raster.width,raster.height);
           c=frameMetadata(copy,look,travelAction,raster.originX,raster.originY,raster.anchor.slice());
-        }else c=travel(look,travelAction,dir,p);
+          copy.detail=raster.detail;
+          copy.density=raster.density;
+        }else c=travel(look,travelAction,dir,p,cinema);
       }
     }
     if(c){
@@ -409,7 +430,7 @@ const CharacterField=(()=>{
     const r=daily.get([family(look.suit),body(look),name].join('/'));
     if(!r)return null;
     const key=[look.key,dir,swimming?'surface':name,clamp(phase*r.seq.length,r.seq.length)].join('|');
-    return cache.get(key)||keep(key,activity(look,name,dir,phase,swimming));
+    return cache.get(key)||keep(key,activity(look,name,dir,phase,swimming,!swimming));
   }
   function swim(a,d,t=0){
     return waterFrame(a,d,'swim',t%1,true);

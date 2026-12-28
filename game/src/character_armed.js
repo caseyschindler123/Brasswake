@@ -1422,7 +1422,7 @@ function draw(g,look,action,dir,phase,x,y,height){
   const {canvas,audit}=result;
   const ref=row.mode===0?220:row.mode?182:174;
   const z=height/ref;
-  const placement={audit,row,key:i,scale:z,x:x-row.width*z/2,y:y-(row.mode?row.height/2+106:audit.floor)*z};
+  const placement={canvas,audit,row,key:i,scale:z,x:x-row.width*z/2,y:y-(row.mode?row.height/2+106:audit.floor)*z};
   g.drawImage(canvas,placement.x,placement.y,row.width*z,row.height*z);
   g.characterAudit=placement;
   return true;

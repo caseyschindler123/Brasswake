@@ -184,7 +184,7 @@
       if (!im) return;
       const scale = height*TALLY_ADULT_SCALE/K;
       g.drawImage(humanShadow(), x-6, y-1, 12, 10/3);
-      g.drawImage(im, x-(im.originX??im.width/2)*scale, y+1-(im.originY??im.height)*scale,
+      g.drawImage(im.detail||im, x-(im.originX??im.width/2)*scale, y+1-(im.originY??im.height)*scale,
         im.width*scale, im.height*scale);
     }
 
@@ -311,7 +311,7 @@
         const row = figures[+side], im = row[i%row.length];
         if (!im) return;
         const scale = TALLY_ADULT_SCALE/K*.86;
-        g.drawImage(im, u-(im.originX??im.width/2)*scale, v+2-(im.originY??im.height)*scale, im.width*scale, im.height*scale);
+        g.drawImage(im.detail||im, u-(im.originX??im.width/2)*scale, v+2-(im.originY??im.height)*scale, im.width*scale, im.height*scale);
       };
       // Shared crests are drawn on their own wall, field or lid planes.
       function crest(stroke) {

@@ -832,7 +832,7 @@
       progress: moving ? ActorRig.strideProgress(distance,!!e.npcRun,e.gaitProfile) : undefined };
   }
   function npcFrame(a,pose,actor) {
-    return CharacterField.frame(a,pose,actor);
+    return CharacterField.frame(a,map?.ship?.phase==='rescue'?{...pose,cinema:true}:pose,actor);
   }
   function retireNpcFrames(){
     while (NPC_FRAMES.size > 1 && (NPC_FRAMES.size > NPC_FRAME_LIMIT || npcFrameBytes > NPC_FRAME_BUDGET)) {
@@ -5597,6 +5597,66 @@
       g=>FishingView.draw(g,visual,grip,target,null,rod,axis&&[flip?-axis[0]:axis[0],axis[1]],lineExit,true,from));
   }
 
+  // Keep the world grid and the label canvas at their established sizes.
+  // Once a person is visible, later scenery paints into a transparent world
+  // buffer. Its actual alpha includes patterns, clipping paths and roof fades.
+  let foreground;
+  function beginPeople(){
+    ox.clearRect(0,0,ov.width,ov.height);
+    const z=zoom*dpr;
+    let front=null;
+    function flush(x,y,w,h){
+      // Copy in world pixels. Only foreground drawn since the last person
+      // at this location can cover the people already on screen.
+      cx.drawImage(foreground,x,y,w,h,x/K,y/K,w/K,h/K);
+      ox.save();
+      ox.setTransform(z/K,0,0,z/K,0,0);
+      ox.imageSmoothingEnabled=false;
+      ox.globalCompositeOperation='destination-out';
+      ox.drawImage(foreground,x,y,w,h,x,y,w,h);
+      ox.restore();
+      front.clearRect(x/K,y/K,w/K,h/K);
+    }
+    function draw(image,x,y,w,h,flip,alpha,flash,water,clip){
+      const dx=4*w/image.width,dy=4*h/image.height;
+      const left=Math.max(0,Math.floor((x-dx)*K)-1),top=Math.max(0,Math.floor((y-dy)*K)-1);
+      const right=Math.min(cv.width,Math.ceil((x+w+dx)*K)+1),bottom=Math.min(cv.height,Math.ceil((y+h+dy)*K)+1);
+      if(right<=left||bottom<=top)return front||cx;
+      if(front)flush(left,top,right-left,bottom-top);
+      else{
+        if(!foreground||foreground.width!==cv.width||foreground.height!==cv.height)
+          foreground=mk(cv.width,cv.height);
+        front=foreground.getContext('2d');
+        front.setTransform(K,0,0,K,0,0);
+        front.clearRect(0,0,vw,vh);
+        front.imageSmoothingEnabled=false;
+      }
+      ox.save();
+      ox.setTransform(z,0,0,z,0,0);
+      if(clip)ox.clip(clip,'evenodd');
+      if(water!=null){
+        ox.beginPath();ox.rect(x-4,y-4,w+8,water-y+4);ox.clip();
+      }
+      ox.globalAlpha=alpha??1;
+      ox.imageSmoothingEnabled=true;
+      ox.imageSmoothingQuality='high';
+      ox.translate(flip?x+w:x,y);
+      if(flip)ox.scale(-1,1);
+      ox.drawImage(actorEdge(image),-dx,-dy,w+2*dx,h+2*dy);
+      ox.drawImage(image.detail,0,0,w,h);
+      if(flash){
+        ox.globalCompositeOperation='lighter';
+        ox.drawImage(image.detail,0,0,w,h);
+      }
+      ox.restore();
+      return front;
+    }
+    function finish(){
+      if(front)flush(0,0,cv.width,cv.height);
+    }
+    return {draw,finish};
+  }
+
   let spareChargeActors = [];
   let drawingFrame = false;
   function draw() {
@@ -5622,7 +5682,8 @@
     const rodReady=rodHeld&&!P.moving&&!P.path.length;
     const fishingVisual=castFocus?cast:rodHeld?{phase:rodReady?'rodReady':'rodCarry'}:null;
     wrap.classList.toggle('fishing-in-motion',!!cast&&cast.phase!=='done');
-    const g = cx, visibleW=Math.max(60,vw-(viewportInsets.left+viewportInsets.right)/zoom), vv = Math.max(60, vh - (viewportInsets.top+Math.max(inset,viewportInsets.bottom)) / zoom), now = performance.now();
+    let g = cx;
+    const visibleW=Math.max(60,vw-(viewportInsets.left+viewportInsets.right)/zoom), vv = Math.max(60, vh - (viewportInsets.top+Math.max(inset,viewportInsets.bottom)) / zoom), now = performance.now();
     const baseX=viewportInsets.left+visibleW*zoom/2,baseY=viewportInsets.top+vv*zoom/2;
     cameraCenter=[baseX,baseY];
     if(!pinch&&now>wheelZoomUntil){
@@ -6097,7 +6158,15 @@
     landscapeOcclusion(list,woodedParcels,ox0,oy0);
     updateAmbientCanopies(list,ox0,oy0,now);
     list.sort((a, c2) => a[0] - c2[0]);
-    for (const layer of list) { if(layer.householdWindowOnly)continue; if((tallyView||layer.householdFurnishing||layer.boat||layer.waterContact)&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1); if(layer.floorClip){
+    const people=beginPeople();
+    for (const layer of list) { if(layer.householdWindowOnly)continue; if((tallyView||layer.householdFurnishing||layer.boat||layer.waterContact)&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1);
+    if(im.characterStudy&&im.detail){
+      const surface=layer.wade?Y+((im.originY??im.height)/K-wadeHeight(layer.wade))*sc:null;
+      g=people.draw(im,X,Y,w,h,flip,al,fl,surface,layer.floorClip);
+      if(layer.wade)wadeContact(g,im,X,Y,flip,sc,layer.wade,al,now);
+      continue;
+    }
+    if(layer.floorClip){
       g.save();g.clip(layer.floorClip,'evenodd');
       if(plant)landscapePaint(g,im,X,Y,flip,al,plant,now,layer[0],householdCrossing);
       else{g.globalAlpha=al??1;g.translate(flip?X+w:X,Y);if(flip)g.scale(-1,1);g.drawImage(im,0,0,w,h);}
@@ -6129,6 +6198,12 @@
       wadeContact(g,im,X,Y,flip,sc,layer.wade,al,now);
     }
     }
+    people.finish();
+    // Rope, weather, lighting and effects cover the fully composed scene.
+    g=ox;
+    g.save();
+    try {
+    g.setTransform(zoom*dpr,0,0,zoom*dpr,0,0);
     if (map.ship) shipOverlay(g);
     drawingNpcFrames = false;
     for (const canvas of npcRetired) releaseHumanFrame(canvas);
@@ -6182,8 +6257,9 @@
     if(SHOWB)for(const e of surfaceEntrances)drawSurfaceEntranceGround(g,e,true);
     if(GHOST&&diagonalHouseholds)householdPreview(g,GHOST);
     if (fade > 0) { g.fillStyle = `rgba(5,7,9,${fade})`; g.fillRect(0, 0, vw, vh); }
+    } finally { g.restore(); }
     // crisp overlay: names, markers, health bars, damage numbers, corner map
-    const o = ox, z = zoom * dpr, plates=[], drawnNpcs=new Set(), dojoWin=host.dojoWin?.()||0; labelTargets = []; o.clearRect(0, 0, ov.width, ov.height); o.textAlign = 'center'; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
+    const o = ox, z = zoom * dpr, plates=[], drawnNpcs=new Set(), dojoWin=host.dojoWin?.()||0; labelTargets = []; o.textAlign = 'center'; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
     if(frame)syncGroundButtons([]);
     if (!frame) {drawRoadDirections(o,z,ox0,oy0);drawGroundItems(o,z);}
     const top = e => tallyView ? (e.rendered ? e.rendered.topY-oy0 : tallyEffectPoint(e.fx,e.fy,20,ox0,oy0)[1])*z : e.curatedEntrance ? (e.y*T-(e.obj?.surfaceFile ? Math.max(13,e.obj.ay-29) : 13)-oy0)*z : e.rendered?(e.rendered.topY-oy0)*z:(e.fy * T - (e.spr && e.spr.art && e.spr.f[0] ? Math.max(6, lh(e.spr.f[0]) * (e.spr.msc || 1) - 13 * Math.min(1, e.spr.msc || 1)) : e.obj?.c?.hr ? lh(e.obj.c)*(e.objectScale||1) - 12 : e.big ? 34 : e.obj ? 8 : 12) - oy0) * z;
@@ -8178,7 +8254,7 @@
           roles.set(a.name,role);
         }
         const progress=a.travel!=null?ActorRig.strideProgress(a.travel/42,a.row===5,role.profile):a.p;
-        const pose={source:a.face,row:a.row,frame:Math.min(11,Math.floor(progress*12)),progress};
+        const pose={cinema:true,source:a.face,row:a.row,frame:Math.min(11,Math.floor(progress*12)),progress};
         return CharacterField.frame(role.look,pose,role.entity);
       }
     };
