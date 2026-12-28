@@ -257,11 +257,11 @@ INSERT INTO ${name} VALUES (1,'A',3,'new'),(2,'A',1,'closed'),(3,'B',4,'new'),(4
         `Create ${draft} for ${noun} reviews with ${part} ${code} NOT NULL PRIMARY KEY and units INTEGER NOT NULL. Check that units stores an integer and is ${held?'nonnegative':'positive'}.`,draft,
         `CREATE TABLE ${draft}(${part} ${code} NOT NULL PRIMARY KEY, units INTEGER NOT NULL CHECK(typeof(units)='integer' AND ${rule}))`,
         {kind:'dml',setup:'PRAGMA foreign_keys=ON;',probe:'CREATE TABLE archived(id INTEGER PRIMARY KEY); INSERT INTO archived VALUES (1);',check:`SELECT name,type,[notnull],pk FROM pragma_table_info('${draft}') ORDER BY cid`,transfer:held,tip:'Check storage with typeof. An INTEGER declaration alone permits fractions.'});
-      if (held) stage('8b','replace','Delete review ID 4. Add review IDs 8 and 9, both for document C with 3 units and status new.',
+      if (held) stage('8b','replace','Delete review ID 4. Add review IDs 8 and 9, both for document ‘C’ with 3 units and status ‘new’.',
         `DELETE FROM ${name} WHERE id=4; INSERT INTO ${name} VALUES (8,'C',3,'new'),(9,'C',3,'new')`,{transfer:true});
-      else stage('8b','add','Insert review ID 8 for document C with 1 unit and status new. Delete only ID 2.',
+      else stage('8b','add','Insert review ID 8 for document ‘C’ with 1 unit and status ‘new’. Delete only ID 2.',
         `INSERT INTO ${name} VALUES (8,'C',1,'new'); DELETE FROM ${name} WHERE id=2`);
-      if (held) stage('8c','adjust','In one transaction double units on new reviews of document B. Commit the change.',
+      if (held) stage('8c','adjust','In one transaction double units on ‘new’ reviews of document ‘B’. Commit the change.',
         `BEGIN; UPDATE ${name} SET units=units*2 WHERE doc='B' AND status='new'; COMMIT`,{transfer:true});
       else stage('8c','close','In one transaction add two units to ID 1 and set its status to closed. Commit the change.',
         `BEGIN; UPDATE ${name} SET units=units+2,status='closed' WHERE id=1; COMMIT`);
