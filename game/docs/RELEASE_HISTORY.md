@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Sound readiness and field recovery
+
+On 2026-12-28 UTC [PR #66](https://github.com/caseyschindler123/Brasswake/pull/66) delivered [1602eaed](https://github.com/caseyschindler123/Brasswake/commit/1602eaed760814cdc36dd6ee10b05d6fce5fb630) over `16f819ad`. The loading screen checks the first draw and [enabled destination sound](systems/audio.md#entering-play). It offers activation, retry or temporary silence when needed. A failed field frame gets a redraw without replaying movement. Repeated faults offer Resume. [Local diagnostics](01_ARCHITECTURE.md) stay separate from saves.
+
+[Review 52345569209](https://github.com/caseyschindler123/Brasswake/actions/runs/52345569209) passed all 181 journeys on the first attempt. Desktop Chromium and emulated phone Chromium and WebKit all reported Tallyport music playing when the cover closed. [Delivery 52350619891](https://github.com/caseyschindler123/Brasswake/actions/runs/52350619891) published the verified archive once. All 24 hosted journeys passed after one desktop-only replay. The restore check had canceled a pending SQL download during its deliberate reload. Delaying the same file locally reproduced the cancellation while the restored identity checks passed. The served script matched the package.
+
+- HTML SHA-256 `1a14c18ba183d58f400ba2244806ebcd3275c015b08bb142c2f13ae6c2bb71be`
+- Archive SHA-256 `b3e909c57614389d0256b0be533f9dca305a799e0ae0374f63aa7993d4bf6e35`
+
+Synthetic Tallyport walks with sound enabled and disabled in Chromium showed similar character image peaks before eviction. Cache estimates exclude process overhead. No physical iPhone or iPad was available to confirm the cause of the reported full-page blank screen.
+
 ## Quieter markets and passing breezes
 
 On 2026-12-28 UTC [PR #64](https://github.com/caseyschindler123/Brasswake/pull/64) delivered [16f819ad](https://github.com/caseyschindler123/Brasswake/commit/16f819ada8dcaa862665f3f925fd94f9662c155d) over `1cb2b182`. The [market murmur](systems/audio.md#local-cues) now plays ten seconds before repeating and starts at a different point on each approach. At equal crowd density it measures about 11 dB quieter. [Tree rustles](systems/audio.md#birds-and-weather) come in short swells with quiet gaps. High winds can still sustain them.
