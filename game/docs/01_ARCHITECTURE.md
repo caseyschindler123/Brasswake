@@ -127,7 +127,7 @@ The scene samples the host’s town time for [street activity](world/settlements
 
 ## State and saves
 
-**Planned commerce.** [TownTrade](../src/economy/town_trade.js) derives offers from the live role, local date, region and town. The registered hosts recheck identity, stock and payment before applying a quote. [Trade records](systems/saves.md#supported-formats) remain optional on the existing slot and household. Leave legacy random previews inert.
+**Commerce.** [TownTrade](../src/economy/town_trade.js) derives offers from the live role, local date, region and town. The registered hosts recheck identity, stock and payment before applying a quote. [Trade records](systems/saves.md#supported-formats) remain optional on the existing slot and household. Leave legacy random previews inert.
 
 [Account versions, save ownership, backup, import, device recovery and map migration](systems/saves.md)
 

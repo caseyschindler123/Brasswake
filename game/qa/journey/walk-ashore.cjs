@@ -54,5 +54,32 @@ async function run(ctx) {
   });
   assert.deepEqual(losses,[[true,true,false,true,0],[true,true,false,true,0],
     [true,true,false,true,0],[true,false,true,true,0]]);
+  // A prepared, skipped crossing after the lesson, with no earlier cargo greeting.
+  await page.evaluate(()=>{
+    const {S}=__bw;
+    S.gd=-1;S.firstDay.stage='done';S.walkAshore.skipped=true;
+    S.seen['intro.practice']=true;
+    delete S.met['intro.tamsin'];delete S.seen['intro.cargo'];
+    Object.assign(S.pilgrimage.campaign,{active:null,completed:{'M-05':true,'M-06':true,'M-07':true}});
+    Scene.guideOff();
+    const dock=Scene.find(e=>e.lessonRole==='tamsin');
+    for(const [dx,dy] of [[1,0],[0,-1],[0,1],[-1,0]]){
+      Scene.hop(dock.x+dx,dock.y+dy);
+      if(Scene.farmReach(dock))return;
+    }
+    throw Error('No approach to Tamsin');
+  });
+  const dock=page.locator('#world-contact[aria-label^="Tamsin"]');
+  await dock.waitFor();
+  await use(dock);
+  await button('I’d rather talk about something else.').waitFor();
+  await checkpoint(ctx,'post-lesson-visit');
+  await use(button('I’d rather talk about something else.'));
+  await use(button('Continue'));
+  assert.equal(await page.evaluate(()=>__bw.S.walkAshore.reunion),3);
+  await use(dock);
+  const repeat=page.getByText(/Hey, it’s good to see you/).first();
+  await repeat.waitFor();
+  await checkpoint(ctx,'repeat-visit');
 }
 module.exports={name:'walk-ashore',localOnly:true,run};

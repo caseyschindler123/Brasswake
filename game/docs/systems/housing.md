@@ -26,7 +26,7 @@ A home belongs to a household. Moving a table or replacing a building must prese
 
 ### Player furnishings
 
-**Planned stone counters.** Cinderwick and Aldermoot Stonemasons offer the Marble plinth for 95 gold, Carved stone bench for 145 and Marble fountain for 360. Purchases enter the furnishings bag. Show local blueprints opens the Architect’s service with its usual local design and eligibility checks.
+**Stone counters.** Cinderwick and Aldermoot Stonemasons offer the Marble plinth for 95 gold, Carved stone bench for 145 and Marble fountain for 360. Purchases enter the furnishings bag. Show local blueprints opens the Architect’s service with its usual local design and eligibility checks.
 
 New houses start empty, with their architecture and stairs ready. Visit the regional woodworker through the town shop, then choose **Furnish** inside a house. Tap the floor or wall to aim, or select a tabletop or shelf. Rotate, nudge and check the preview before placing. Recover a small or obscured item from **On this floor**. Moving a table carries its contents. Picking it up offers to pack the complete group.
 

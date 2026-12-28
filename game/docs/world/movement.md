@@ -22,7 +22,7 @@ On foot, armor scales running travel once. Cloth and robes retain full pace, lea
 
 ### Riding horses
 
-**Planned for the town trade release.** Ask any Stablekeeper where the current visiting horse is for sale. The report lists its town, price, road speed and time remaining. The two outside stalls hold the local breed. A visitor occupies the middle stall at just one public stable. Blackwake sells only a Bay and never hosts a visitor.
+**Regional stables.** Ask any Stablekeeper where the current visiting horse is for sale. The report lists its town, price, road speed and time remaining. The two outside stalls hold the local breed. A visitor occupies the middle stall at just one public stable. Blackwake sells only a Bay and never hosts a visitor.
 
 | Grade | Gold | Road gallop relative to running |
 | --- | ---: | ---: |
@@ -54,7 +54,7 @@ The riverboat drifts downstream when you pause in a river. Drop anchor to hold a
 
 ## Maps and waypoints
 
-**Planned Map Seller.** The Aldermoot seller shares the Cartographer’s regional surveys and Grand Atlas. Validate the current counter before purchase. A failed device write restores gold and the previous ownership record.
+**Map Seller.** The Aldermoot seller shares the Cartographer’s regional surveys and Grand Atlas. Validate the current counter before purchase. A failed device write restores gold and the previous ownership record.
 
 Regional surveys and local waypoints govern travel. The [release history](../RELEASE_HISTORY.md#cartography-travel-controls-and-towns) records the original cartography rollout.
 
@@ -64,6 +64,7 @@ Regional surveys and local waypoints govern travel. The [release history](../REL
 - The Grand Atlas costs 30,000 gold and is sold only in Aldermoot after that character owns all eight regional maps. It is one shared household furnishing, installed through a house panel. Global destination travel requires interacting with it inside the installed house and owning all eight maps on the using character. It is never usable as a portable map-menu shortcut.
 - **Surveys in the Bag.** Purchased regional surveys open their region from an item card. The household's unplaced Grand Atlas appears as a furnishing card. After installation the Bag displays the house that holds it. Tamsin’s coastal sketch stays in the starter map view.
 
+- The [Town shop pins](settlements.md#finding-a-shop) identify public businesses for free on arrival. Tap a pin for the trade and the roles on duty. Enter a business to remember its picture on the minimap. These pins do not buy a survey, chart the intervening streets or unlock paid travel.
 - Town, Region, World, dungeon, wall and Atlas charts support zoom and panning. Tapping a plotted place opens its name and waypoint action beside the marker. The card follows the pin through pan and zoom and fits inside the visible chart. Personal map directories search and sort discovered destinations. Recorded discoveries and owned homes can serve as walking waypoints. Dungeon waypoints follow surveyed passages on the current floor and end when the floor changes. Tamsin's arrival sketch supports zoom during onboarding. Survey ownership and Atlas installation still govern fast travel.
 
 A player-set waypoint can be toggled from a map marker or a destination row. The personal map keeps Town, Region and World views, with search and a compact region selector. The selected task has its own direct bearing to the person, object or entrance.
@@ -81,6 +82,8 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 - **Cartography state:** `S.cartography.v=1` owns compact four-tile exploration groups, eight boolean map entitlements and one stable-id waypoint. Active masks decode once; walking batches a device save within 1.5 seconds. Snapshots encode before export/cloud/slot saves; legacy saves seed known town anchors and recorded discoveries, without granting purchased maps. Unknown terrain is opaque black on map and minimap; surveyed pixels are muted. Preview and current maps have independent cached canvases. Public destination IDs resolve against the live registry, never caller-supplied coordinates. `CartographyScreen` checks live shop/house sessions, active character/account, purse and location on each action. `A.atlas={owned:true,homeId}` is a shared installed furnishing; the using character still needs all eight maps.
 
 ## Decision log
+
+- 2026-12-28. Separate public shop locations on the Town map from exploration, survey ownership, travel and private harbour discovery.
 
 - 2026-12-27 · Planned. Reuse the registered Stablekeeper catalogue and Offer review for local purchases, rotating visitors and free selection. Keep each collection with its character and apply the grade bonus only to a road gallop.
 - 2026-12-27. Use the same contact and ownership checks for both planned map counters.

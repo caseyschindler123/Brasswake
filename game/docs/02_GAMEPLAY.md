@@ -135,7 +135,7 @@ See [wages and orders](systems/professions.md#orders-and-wages), [fishing](syste
 
 ## Town trade
 
-The planned [regional catalog](systems/economy.md#buying-and-selling) keeps basic gear available at every forge. Inspect the item and compare its stats before buying. Public towns also offer featured gear, jewelry, a daily provision pack and a local Hint Key. Matching counters share the same limits.
+The [regional catalog](systems/economy.md#buying-and-selling) keeps basic gear available at every forge. Inspect the item and compare its stats before buying. Public towns also offer featured gear, jewelry, a daily provision pack and a local Hint Key. Matching counters share the same limits.
 
 ## 10. Houses
 

@@ -37,7 +37,7 @@ Named dungeon keepsakes roll at one in 500 eligible ordinary kills. Deep-boss we
 
 ## Buying and selling
 
-**Planned town trade.** The [town catalog](../../src/economy/town_trade.js) selects stock by role, town and local calendar day. Check the contact’s identity, reach and opening hours again at settlement. The purse pays for shop goods. Farm stands, crop payments and replacement seeds use household gold. The Map Seller and Cartographer share ownership. The Printer shows unlocked lesson notes. The Dye Merchant previews clothing on the character or shows a weapon glow swatch. Applying the color consumes one owned vial.
+**Town trade.** The [town catalog](../../src/economy/town_trade.js) selects stock by role, town and local calendar day. Check the contact’s identity, reach and opening hours again at settlement. The purse pays for shop goods. Farm stands, crop payments and replacement seeds use household gold. The Map Seller and Cartographer share ownership. The Printer shows unlocked lesson notes. The Dye Merchant previews clothing on the character or shows a weapon glow swatch. Applying the color consumes one owned vial.
 
 | Public town | Regional weapon or jerkin | Featured weapon or coat | Jewel | Daily pack |
 | --- | ---: | ---: | ---: | ---: |
@@ -82,7 +82,7 @@ Vendor receipts contribute to spendable gold when the sale occurs. Equipped and 
 | House upgrades | extra chest 400 × n (up to 4 more), feather bed 900, garden 700, paint 40 a coat |
 | Card room and games | the stakes |
 
-### Planned forge affordability
+### Forge affordability
 
 A 2026-12-27 rules sample used 20,000 [ordinary hostile rolls](../../src/combat/creature_loot.js) per setting and Circle. Round each purse to the nearest gold. Ignore bonuses, gear drops, elites and failed fights. Charge one draught and five bandages per ten wins. This costs 10 × Circle in town, or 11 × Circle with a road draught. The table divides the posted weapon and jerkin total by net gold per win.
 

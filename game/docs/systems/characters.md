@@ -23,7 +23,7 @@ Creation offers three cuts per body, including Shaggy for men and Low braid for 
 
 **First weapon.** Main and additional characters each receive one [blessed starter weapon](inventory.md#6-death). Warriors choose swords or archery, Thieves start with fencing, Mages with magery and Crafters with swords.
 
-**Warrior training.** Choose Sword or Bow under Starting weapon on the appearance screen. Both start with 40 points in the selected weapon and 30 Healing. Sword remains the default. This choice applies only to new Warriors. The planned [Weaponsmith](economy.md#buying-and-selling) offers a permanent 20-gold Ash short bow for anyone learning later.
+**Warrior training.** Choose Sword or Bow under Starting weapon on the appearance screen. Both start with 40 points in the selected weapon and 30 Healing. Sword remains the default. This choice applies only to new Warriors. The [Weaponsmith](economy.md#buying-and-selling) offers a permanent 20-gold Ash short bow for anyone learning later.
 
 ## 4. Characters, skills and paths
 

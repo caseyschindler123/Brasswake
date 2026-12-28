@@ -72,7 +72,7 @@ Tap the task preview to focus the selected row in the Journal. Choose **Track** 
 
 ## Registered menus
 
-**Planned town shops.** Reuse the [vendor guide](../guides/menus.md) examples. Mixed goods use `shop.stallkeeper` with Buy, Sell and Services. Singular equipment uses `shop.specialist` and `shop.offer` for inspection, comparison and receipt. Preserve Back and Close. At a stall, select two hides and check all five dock controls. The final button reads Review with the accessible name Review sale. Confirm the named goods on the next page. Check portrait, landscape and desktop.
+**Town shops.** Reuse the [vendor guide](../guides/menus.md) examples. Mixed goods use `shop.stallkeeper` with Buy, Sell and Services. Singular equipment uses `shop.specialist` and `shop.offer` for inspection, comparison and receipt. Preserve Back and Close. At a stall, select two hides and check all five dock controls. The final button reads Review with the accessible name Review sale. Confirm the named goods on the next page. Check portrait, landscape and desktop.
 
 Sheets with choices use the available viewport height to decide whether the buttons need to scroll. Moving the buttons changes the sheet’s own height. Measuring that height again can move a different action under a player’s finger.
 

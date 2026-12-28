@@ -73,7 +73,7 @@ If an older character first loads above 80 lb, they can send goods to the bank f
 - **Bless deed** (`BLESS_C` 1500 at any banker): blesses one item for good. Rare drops:
   - elite: 1.5%
   - vault chest: 6%
-- **Insurance.** Deduct 20% of the single-item reference price per fall from the bank. Round to the nearest gold with a minimum of 5. For planned retail gear use the regular price before discounts. Blessed starters stay free. If the bank cannot pay, the insured item drops.
+- **Insurance.** Deduct 20% of the single-item reference price per fall from the bank. Round to the nearest gold with a minimum of 5. For retail gear use the regular price before discounts. Blessed starters stay free. If the bank cannot pay, the insured item drops.
 - Bless and insure from the item sheet, or from the banker's "Protect your gear" section.
 
 ## Ownership and interrupted actions

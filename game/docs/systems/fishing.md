@@ -32,7 +32,7 @@ Work freshwater seams in the riverboat, shelf schools in a lugger or offshore bo
 
 ## Supply and ownership
 
-**Planned counters.** Fishmongers sell prepared fish and open the catch market. Tackle Dealers open the existing rig counter. Retain pole, loan and supply eligibility and dock shortcuts. Prepared fish use separate food IDs so buying a meal cannot create a catch, record or charter payment.
+**Counters.** Fishmongers sell prepared fish and open the catch market. Tackle Dealers open the existing rig counter. Retain pole, loan and supply eligibility and dock shortcuts. Prepared fish use separate food IDs so buying a meal cannot create a catch, record or charter payment.
 
 - [Fishing supply](../../src/fishing_supply.js) tracks each character’s four casts per ground separately from the household’s two-minute water cell reservations. [Gameplay](../../src/game.js) advances both clocks during eligible movement or live combat. A ground recovers one cast per six active minutes for its owner. Seasonal fishing checks cover migration, switching characters and reopening a save.
 
