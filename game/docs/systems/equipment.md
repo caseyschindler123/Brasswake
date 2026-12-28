@@ -36,6 +36,10 @@ The coordinated equipment, horse, town-interaction, appearance and deletion rele
   - The shield slot can roll a Glass Orb or Spellbook, which adds learn.
   - Rings, charms and relics roll gold, learn or luck.
 
+### Planned forge patterns
+
+The [catalog](../../src/economy/town_trade.js) uses fixed rolls and the ordinary equipment breakdown for both preview and delivery. Basic gear starts at level 1. Regional and featured gear require level 1 through Cinderwick, 20 at Kell and Highwatch and 32 at Aldermoot. Featured equipment uses Exceptional quality. The Marsh weapons and Watch scholar’s robe use a higher base roll to distinguish otherwise identical rounded bonuses. Compare matching names by stats across all four days. Preserve the name, paid cost and individual reference price during enchantment. See [trade](economy.md#buying-and-selling) for appraisal.
+
 ## Recipes and dyes
 
 - **Crafting** at a workbench: a query against the recipe's difficulty.
@@ -50,6 +54,8 @@ The coordinated equipment, horse, town-interaction, appearance and deletion rele
 - **Special dyes** come in single-use vials. Take them from eligible creature loot or starter and vault chests. The Bag shows each color and quantity alongside supplies and other items. Spare equipment shares that grid. Open the named rare collection and dungeon finds there too. Use a vial on clothing, or choose weapon glow for a glowing dye. The chosen effect lasts until replaced. Older saves retain their equipped effects and receive one vial for each collected color.
 
 ## Decision log
+
+- 2026-12-27. Plan fixed base rolls for regional patterns and retain material, slot and equip checks.
 
 - 2026-12-27. Use the live weapon table for variants and the equipment guide for worked examples.
 

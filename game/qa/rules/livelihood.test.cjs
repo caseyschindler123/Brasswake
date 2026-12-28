@@ -146,3 +146,26 @@ test('a sponsored issue requires distinct output, work and review before one pay
   assert.deepEqual(receipt.target, target);
   assert.equal(settle(), null);
 });
+
+test('replacement seed requires a personal harvest and spends the shared local workday',()=>{
+  const farm=Farm.create(), actor={harvestedCrops:{}};
+  farm.gold=50;
+  for(const [region,id,skill,price] of [[2,'clover',15,8],[3,'carrot',30,6],[5,'pear',45,12],
+    [6,'silverthorn',75,24],[7,'barley',60,14]]){
+    const quote=(owner=actor,household=farm)=>Farm.replacementSeed(household,owner,region,id,skill);
+    assert.equal(Farm.replacementSeed(farm,actor,1,id,100),null);
+    assert.match(quote().reason,/Harvest/);
+    actor.harvestedCrops[id]=true;
+    assert.match(Farm.replacementSeed(farm,actor,region,id,skill-1).reason,/Farming/);
+    assert.deepEqual(quote(),{price,reason:null});
+    const older={fieldJournal:{pages:{['plants:plant.'+id]:{events:[{kind:'harvest',quantity:1}]}}}};
+    assert.deepEqual(quote(older),{price,reason:null});
+    farm.seedOrders[id]=Farm.currentDay(farm);
+    assert.match(quote(older,Farm.normalize(farm)).reason,/workday/);
+    farm.time+=Farm.day;
+    assert.equal(quote(older).reason,null);
+  }
+  assert.equal(Farm.replacementSeed(farm,actor,2,'duskflower',100),null);
+  assert.equal(Farm.replacementSeed(farm,actor,7,'glassbell',100),null);
+  assert.equal(Farm.replacementSeed(farm,actor,1,'oats',100),null);
+});

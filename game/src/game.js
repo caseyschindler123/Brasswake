@@ -1266,7 +1266,8 @@
   const worth = it => {
     const appraisal=Math.round(Object.values(it.stats).reduce((a,b)=>a+b,0)*3+
       {common:4,uncommon:12,rare:35,epic:90,legendary:250}[it.rarity]);
-    return Number.isSafeInteger(it.shopBasis)&&it.shopBasis>0 ? Math.min(appraisal,Math.floor(it.shopBasis*.75)) : appraisal;
+    if (!Object.hasOwn(it,'shopBasis')) return appraisal;
+    return Number.isSafeInteger(it.shopBasis)&&it.shopBasis>=0 ? Math.min(appraisal,Math.floor(it.shopBasis*.75)) : 0;
   };
   function rollRarity(lk, min = 0, ordinaryHunt = false) {
     const luckWeight=1+lk/50;
@@ -1336,19 +1337,9 @@
     return S.rounds;
   }
   function rival(r) { let v = S.rival[r]; if (!v || (v.away <= 0 && v.taken)) v = S.rival[r] = { gold: rint(20, 40) * r, item: makeItem(rollRarity(0, 2), r), away: 0, taken: false }; return v; }
-  function stall() {
-    if (!S.stall || S.stall.r !== S.region || S.stall.n >= 6) {
-      const stock=[1,1,2,rnd()<.35?3:2].map(m=>makeItem(RAR[m],S.region,null,null,{source:'shop'}));
-      // The starting purse covers one ordinary bow without a lucky stock roll.
-      if(S.region===1)stock.push(makeItem('common',1,'weapon','archery',{source:'shop'}));
-      for(const item of stock)item.shopBasis=price(item);
-      S.stall={r:S.region,n:0,stock};
-    }
-    return S.stall;
-  }
-  const price = it => Math.round({ common: 20, uncommon: 60, rare: 160, epic: 420, legendary: 1200 }[it.rarity] * (1 + .2 * it.tier));
+  const price = it => Number.isSafeInteger(it.shopPrice) && it.shopPrice>0 ? it.shopPrice : Math.round({ common: 20, uncommon: 60, rare: 160, epic: 420, legendary: 1200 }[it.rarity] * (1 + .2 * it.tier));
 
-  function tick() { if (S.stall) S.stall.n++; for (const r in S.rival) if (S.rival[r].away > 0) S.rival[r].away--; }
+  function tick() { for (const r in S.rival) if (S.rival[r].away > 0) S.rival[r].away--; }
 
   /* ---------- hints ---------- */
   const KW = new Set('SELECT FROM WHERE AND OR NOT IN BETWEEN LIKE IS NULL ORDER BY GROUP HAVING LIMIT DISTINCT AS JOIN LEFT ON COUNT SUM AVG MIN MAX CASE WHEN THEN ELSE END DESC ASC WITH OVER PARTITION ROW_NUMBER RANK DENSE_RANK LAG LEAD ROWS PRECEDING CURRENT ROW UNION ALL EXISTS INSERT INTO VALUES UPDATE SET DELETE CREATE TABLE VIEW INDEX PRIMARY KEY INTEGER TEXT REAL ROUND COALESCE UPPER LOWER STRFTIME JULIANDAY'.split(' '));
@@ -8762,6 +8753,7 @@
 
   const CMap = CartographyScreen.create({
     state: () => S, account: () => A, scene: Scene, region, save:()=>!!S?.path&&save(), toast,
+    counterReach:vendor=>registeredContactAllowed(vendor),
     world: () => { tab = 'world'; render(); }, close: closeSheet, homes: () => S.homes || [],
     huntProfile: () => ({ weapon: itemById(S.eq.weapon)?.w || null, learning: learningState() }),
     blocked: () => !!(Q || F || DU || DG || gOn() || PL || (sceneUp && Scene.find(e => !e.pilgrimageSpectator && e.chase > 0))),
@@ -10857,32 +10849,185 @@
   function errandPay(a, e, line) {
     if(a.beginnerDeliveryDay)return payBeginnerDelivery(a,e);
     if (a.type === 'bring') { let n = a.n; if (a.item === 'meat') S.meat -= n; else if (a.item === 'hide') S.mats.hide = have('hide') - n; else if (a.item === 'mat') S.mats[a.r] = have(a.r) - n; else for(const key of errandFish){const units=Math.min(n,foodN(key));addFood(key,-units);n-=units;} }
-    const o = { gold: a.gold, items: [], food: {} }; if (a.bonus === 'food') o.food[pick(Object.keys(FOOD).filter(k => k !== 'meat' && k !== 'fish' && k !== 'marshpike'))] = 2; else if (a.bonus === 'gear') o.items.push(makeItem(rollRarity(luck(), 1), a.r)); else if (a.bonus === 'key') S.hints++;
+    const o = { gold: a.gold, items: [], food: {} }; if (a.bonus === 'food') o.food[pick(Object.keys(FOOD).filter(k => !k.startsWith('retail-') && k !== 'meat' && k !== 'fish' && k !== 'marshpike'))] = 2; else if (a.bonus === 'gear') o.items.push(makeItem(rollRarity(luck(), 1), a.r)); else if (a.bonus === 'key') S.hints++;
     delete S.er.a[a.id]; S.er.d[a.id] = dayKey(); S.er.n = (S.er.n || 0) + 1; const g = grant(o); save(); renderHud(); Scene.refresh();
     const receipt = bitsOf(g).concat(g.items.map(item => item.name), a.bonus === 'key' ? ['+1 Hint Key'] : []);
     dlg(e, line, [bye], {note: receipt.join(' · ')});
     if (!g.items.length) toast(receipt.join(' · '));
   }
-  const marketSpecialty = e => e && e.kind === 'specialist' ? WorldServices.specialists[e.specialty] : null;
-  const stockId = e => e.kind === 'specialist' ? 'specialist:' + e.specialty : e.hid;
-  // Country traders and Grand Market stalls share stock, prices and payments.
-  function countryMerchantState(e, initialize = false) {
-    const specialty = marketSpecialty(e), R = specialty || SETTLE[e.role], r = e.r, id = stockId(e);
-    if (!R) return;
-    const day = dayKey();
-    let st = S.cs[id];
-    if (!st || st.day !== day) {
-      if (!initialize) return null;
-      const items = specialty ? (R.gear || []).map(([slot, weapon], i) => makeItem(RAR[i+1],r,slot,weapon,{source:'shop'})) :
-        Array.from({ length: R.gear || 0 }, () => makeItem(rollRarity(luck(), 1),r,null,null,{source:'shop'}));
-      st = S.cs[id] = { day, items, key: R.keys ? 1 : 0 };
+  const specialistRoles = ['weaponsmith','armorer','fletcher','bookseller','apothecary','baker',
+    'fishmonger','clothier','carpenter','stonemason','jeweler','provisioner'];
+  const marketSpecialty = e => e?.kind === 'specialist' && WorldServices.specialists[e.specialty];
+  const tradeRole = e => e.tradeRole || (marketSpecialty(e) && specialistRoles[e.specialty]) ||
+    ({stallkeep:'stallkeeper',shopkeep:'provisioner',tavern:'innkeeper',peddler:'wayfarer',healer:'healer',
+      farmbookseller:'bookseller'}[e.kind] || e.role);
+  const tradeTitle = e => e.tradeRole ? e.name : SETTLE[e.role]?.n || ({
+    stallkeep:'Stallkeeper',shopkeep:'Provisioner',tavern:'Innkeeper',healer:'Healer',peddler:'Wayfarer',
+    farmbookseller:'Bookseller',farmmarket:'Farm Supplier',farmnursery:'Nursery Keeper'
+  }[e.kind] || e.name);
+  const shopRoles = new Set([...specialistRoles,'tools','stationer','printer','dye','innkeeper']);
+  const tradeTown = e => e.tradeTown ?? e.r;
+  const tradeMarket = e => e.tradeMarket || !e.tradeRole && !!marketSpecialty(e);
+  const tradeSpace = () => Math.max(0,CarryLoad.stopMg - 1 - CarryLoad.stats(S).mg);
+  const canTradeHere = e => !e?.tradeRole || typeof tradeCounterAvailable!=='function' || tradeCounterAvailable(e);
+  const protectedFromTrade = item => typeof isStarterWeapon === 'function' && isStarterWeapon(item);
+  const accepts = (e,item) => !protectedFromTrade(item) && TownTrade.accepts(tradeRole(e),item) &&
+    Number.isSafeInteger(worth(item)) && worth(item)>0;
+
+  function openTradeCounter(e) {
+    const role = tradeRole(e);
+    if (role==='innkeeper' || !shopRoles.has(role) && !['stallkeeper','tackle'].includes(role)) return false;
+    if (!registeredContactAllowed(e)) return true;
+    if (role==='provisioner' || role==='stallkeeper') openEquipmentFeature(e);
+    else if (role==='tackle') {
+      fishingCounterInvitation=merchantContext();
+      openFishingCounter('rigs');
+    } else {
+      openShopFeature(e,'shop.specialist');
+      if (role==='armorer' && typeof tourGloveLesson==='function' && tourGloveLesson(e)) {
+        const entry=registeredMenus.current();
+        if (entry?.pageId==='shop.specialist') shopFeatureHost.merchant.dispatch('inspect','basic-gloves',entry);
+      }
     }
-    return { role: R, stock: st };
+    return true;
   }
 
   function countryStock(e) {
-    if (!registeredContactAllowed(e) || !countryMerchantState(e, true)) return;
-    return openShopFeature(e, e.kind === 'specialist' ? 'shop.specialist' : 'shop.resident');
+    if (!registeredContactAllowed(e) || !SETTLE[e.role]) return;
+    return openShopFeature(e,'shop.resident');
+  }
+
+  function tradeSupplies(vendor) {
+    const role = tradeRole(vendor), town = tradeTown(vendor), day = TownTrade.day(), space = tradeSpace();
+    const goods = TownTrade.goods(vendor.r,role,FOOD,MATS,tradeMarket(vendor),SETTLE[role]);
+    const rows = TownTrade.supplyRows(S,town,day,goods,space,ItemMass);
+    for (const row of rows) {
+      const weight = formatWeight(row.costs.bagSpace);
+      row.details=[row.note,weight,row.reason].filter(Boolean).join(' · ');
+    }
+    return {rows,space,town,day};
+  }
+  function buySupplies(vendor,order) {
+    if (!registeredContactAllowed(vendor)) return false;
+    const {town,day,rows,space}=tradeSupplies(vendor);
+    return TownTrade.supply(S,town,day,rows,order,space);
+  }
+  function supplyProduct(vendor,row) {
+    return { ...row, stock:row.count, operation:'supplies', weight:'Weight '+formatWeight(row.costs.bagSpace),
+      quote:()=>({amount:row.price,available:row.enabled,reason:row.reason,destination:'Bag'}),
+      apply:()=>buySupplies(vendor,{lines:[{id:row.id,price:row.price,quantity:1}],balance:S.gold-row.price}) ?
+        MenuShopHost.committed(['gold','bag'],{item:row.id,amount:row.price}) : MenuShopHost.failed('Review the current stock.') };
+  }
+
+  function counterGear(vendor,day) {
+    const role = tradeRole(vendor), town=tradeTown(vendor);
+    return role==='jeweler' ? TownTrade.jewelry(town,day) :
+      TownTrade.forge(town,role,day,tradeMarket(vendor),{makeItem,variants:WV});
+  }
+  const tradePreviews = new Map();
+  function gearProduct(vendor,row,day,space) {
+    const {id,name,price,item,pool,pattern}=row;
+    const town=tradeTown(vendor),level=equipmentRequirement(item);
+    const sold=TownTrade.sold(S,town,day,pool);
+    const mass=ItemMass.measureMg(gearMassRef(item));
+    const reason = sold ? 'Sold today. Returns at local midnight.' :
+      !mass || space<mass ? 'Make room in your bag.' :
+      progressionView().level<level ? 'Requires level '+level+'.' : null;
+    const featured=pool ? 'Featured · '+(sold?'Sold':'One today')+' · Resets at local midnight' : null;
+    const grade = EquipmentRules.QUALITY[item.equipment?.quality]?.name;
+    const note=[featured,pattern,bagSlotName(item.slot),item.rarity,grade,'Level '+level].filter(Boolean).join(' · ');
+    const icon='trade-gear:'+town+':'+id;
+    tradePreviews.set(icon,item);
+    return {id,name,icon,stock:pool?Number(!sold):undefined,note,operation:'gear',
+      details:[note,item.w&&rpgName(item.w),registeredGearStats(item.stats),
+        'Insurance '+insFee(item)+' gold per fall'].filter(Boolean).join('\n'),
+      weight:weightLabel(gearMassRef(item)),equipmentComparison:GearScreen.inspect(item)?.comparison,
+      quote:()=>({amount:price,available:!reason,reason,destination:'Bag',
+        terms:[item.name,item.tier,item.stats,item.equipment?.material,S.eq[item.slot]]}),
+      apply(){
+        if(reason || !Number.isSafeInteger(S.gold) || S.gold<price || TownTrade.day()!==day ||
+          !registeredContactAllowed(vendor)) return MenuShopHost.failed(reason || 'Review the current offer.');
+        const bought={...item,id:'i'+rid()};
+        if (itemById(bought.id) || !TownTrade.record(S,town,day,[{id,price,quantity:1,itemId:bought.id,pool}]))
+          return MenuShopHost.failed('This item is unavailable.');
+        S.gold-=price;
+        give(bought);
+        if (town===1 && tradeRole(vendor)==='armorer' && id==='basic-gloves' && typeof recordTourPurchase==='function')
+          recordTourPurchase(vendor,bought,price,id);
+        return MenuShopHost.committed(['gold','inv','tradeDays'],{item:bought.id,amount:price});
+      }};
+  }
+  function stoneProduct(row,space) {
+    const weight=ItemMass.measureMg({store:'houseGoods',key:row.key});
+    const available=weight && weight<=space && Object.values(S.houseGoods||{}).reduce((n,v)=>n+v,0)<60;
+    return {id:row.key,name:row.name,icon:row.icon,operation:'furnishing',weight:weightLabel({store:'houseGoods',key:row.key}),
+      quote:()=>({amount:row.price,destination:'Furnishings bag',available,reason:available?null:'Make room in your bag.'}),
+      apply(){
+        if(!available || S.gold<row.price || !HousingFurnishings.receive(S,{store:'houseGoods',key:row.key,quantity:1},100))
+          return MenuShopHost.failed('This furnishing is unavailable.');
+        S.gold-=row.price;
+        return MenuShopHost.committed(['gold','houseGoods'],{item:row.key,amount:row.price});
+      }};
+  }
+  function dyeProducts() {
+    return SPECIAL.filter(dye=>S.dyes?.[dye.id]).flatMap(dye=>bagDyeRecord(dye).actions.map(action=>{
+      const {target,count}=action.ref;
+      return {id:dye.id+'-'+target,name:dye.n+' · '+action.label,icon:'dye-'+dye.id,stock:count,
+        preview(root) {
+          const appearance=appNow(S.eq.armor,{...(S.app||look0()),[target]:dye.id});
+          const swatch=root.ownerDocument.createElement('div');
+          swatch.style.cssText='height:12px;margin:8px auto;max-width:140px;border:1px solid #78532f';
+          swatch.style.backgroundColor=target==='dye'?dye.base:appearance.glow;
+          root.append(swatch);
+          if(target!=='dye')return;
+          const canvas=root.ownerDocument.createElement('canvas');
+          canvas.width=300;
+          canvas.height=450;
+          canvas.style.cssText='display:block;width:140px;max-width:100%;height:auto;margin:auto';
+          canvas.setAttribute('aria-label',dye.n+' clothing preview');
+          root.append(canvas);
+          Scene.drawDoll(canvas,appearance);
+        },
+        intent:'Apply',note:'Uses one owned vial',operation:'dye',
+        quote:()=>({amount:0,destination:action.label,terms:action.ref,available:!action.reason,reason:action.reason}),
+        apply(){
+          return applyOwnedDye(action.ref) ? MenuShopHost.committed(['dyes','app'],{item:dye.id}) :
+            MenuShopHost.failed('Review your dye.');
+        }};
+    }));
+  }
+  function counterProducts(live,services,domain) {
+    const {vendor}=live,role=tradeRole(vendor),{town,day,space,rows}=tradeSupplies(vendor);
+    const products = rows.map(row=>supplyProduct(vendor,row));
+    const extra = (id,label,icon)=>services.push({id,label,icon});
+    const country=live.root==='shop.resident' && SETTLE[role];
+    if (country && country.hides) products.push(...ProfessionMerchantView.countryProducts({
+      actor:S,vendor,role:{hides:country.hides}
+    }));
+    if (['weaponsmith','armorer','jeweler','clothier','fletcher','trapper','miner','tinker','shepherd'].includes(role))
+      products.push(...counterGear(vendor,day).map(row=>gearProduct(vendor,row,day,space)));
+    if (['weaponsmith','armorer'].includes(role)) extra('trade-sell','Sell unworn gear','coin');
+    if (role==='weaponsmith' && town!==9 && typeof starterChoices==='function')
+      for(const skill of starterChoices()) extra('starter-'+skill,'Free starter weapon · '+rpgName(skill),'w_'+skill+'_1');
+    if (role==='bookseller') {
+      products.push(...registeredPageProducts(vendor.r,true),...ProfessionMerchantView.fieldBookProducts(domain.books()));
+      extra('field.reports','Ask for a field report','scroll');
+    }
+    if (role==='apothecary' || role==='tools')
+      products.push(...ProfessionMerchantView.workshopProducts({...domain.workshop(),actor:S,brewingOnly:role==='apothecary'}));
+    if (role==='fishmonger') extra('trade-fish','Sell catches','fish');
+    if (role==='carpenter') extra('trade-furniture','Shop for furnishings','hammer');
+    if (role==='stonemason') {
+      products.push(...HousingFurnishings.stone.map(row=>stoneProduct(row,space)));
+      extra('trade-plans','Show local blueprints','scroll');
+    }
+    if (role==='dye') products.push(...dyeProducts());
+    if (role==='printer') for (const lesson of Learning.CONCEPTS)
+      if (A.learning?.introduced?.[lesson.id]) extra('print-'+lesson.id,lesson.title,'scroll');
+    const note = role==='stationer' ? 'Field guides are at the Bookseller.' :
+      role==='printer' ? 'Read study sheets from your unlocked lessons for free.' :
+      role==='dye' ? 'Bring a vial to preview the color. Application is free.' : undefined;
+    return {title:tradeTitle(vendor),balance:{label:'Purse',amount:S.gold},services,products,note};
   }
   function fishingCalendar() {
     if (typeof calendarSnapshot !== 'function') return null;
@@ -11059,7 +11204,8 @@
   }
   function openFishingCounter(section) {
     const context=merchantContext();
-    if(!context.inReach||!['boatseller','farmmarket','stallkeep','shopkeep'].includes(context.vendor.kind))return;
+    if(!context.inReach || !['boatseller','farmmarket','stallkeep','shopkeep'].includes(context.vendor.kind) &&
+        !['fishmonger','tackle'].includes(tradeRole(context.vendor)))return;
     const invite=fishingCounterInvitation;
     if(!invite||invite.actor!==context.actor||invite.world!==context.world||invite.vendor!==context.vendor)return;
     invalidateProfessionCommerce();
@@ -12814,9 +12960,9 @@
     });
   }
   function shopCharterOffers(vendor) {
-    if (saleVendor(vendor)!==vendor) return [];
+    if (saleVendor(vendor)!==vendor || ['armorer','weaponsmith'].includes(tradeRole(vendor))) return [];
     const worn=new Set(Object.values(S.eq));
-    const goods=S.inv.filter(item=>item.charter&&!item.unique&&!item.reserved&&!item.quest&&!worn.has(item.id))
+    const goods=S.inv.filter(item=>item.charter&&!protectedFromTrade(item)&&!item.unique&&!item.reserved&&!item.quest&&!worn.has(item.id))
       .map(item=>({id:'gear:'+item.id,name:item.name,icon:item.ic,item}));
     for(const id of Object.keys(S.scr).filter(id=>S.scr[id]>0&&owned(id))){
       const scroll=pageById(id);
@@ -13034,10 +13180,16 @@
     ];
     const shop = MenuShopHost.create({
       actor, vendor: () => CE, scope, navigation, form, canUse: registeredContactAllowed,
-      residentTrade: e => Boolean(SETTLE[e.role]),
+      residentTrade: e => Boolean(SETTLE[e.role]), tradeTitle, tradeDay:TownTrade.day,
+      allowsPage:(vendor,root)=> root==='shop.specialist' && shopRoles.has(tradeRole(vendor)) ||
+        root==='shop.special-sales' && tradeRole(vendor)==='provisioner',
+      travelGoods:({vendor,actor})=>tradeSupplies(vendor).rows.map(row=>({...row,destination:'Bag',
+        reason:row.reason || (actor.gold<row.price?'You need more gold.':null)})),
+      travelPurchase:({vendor},offer)=>supplyProduct(vendor,offer).apply(),
       prepareCatalogue(vendor, pageId) {
         if (pageId !== 'shop.resident' && pageId !== 'shop.specialist') return true;
-        return registeredContactAllowed(vendor, pageId) && Boolean(countryMerchantState(vendor, true));
+        return registeredContactAllowed(vendor,pageId) &&
+          (pageId==='shop.resident' ? !!SETTLE[vendor.role] : shopRoles.has(tradeRole(vendor)));
       },
       commit: farmCommit, commitSale:commitShopSpecialSale, mounts: Mounts, bankSlots: BANK_SLOTS,
       bankCustody: ProfessionInventory, bankWorld: () => A.worlds[A.world], bankSnapshot: slotOut,
@@ -13098,19 +13250,15 @@
       openSale: entry => registeredMarket.pushSale(entry, shop),
       catalogues: {
         specialSales:live=>shopCharterOffers(live.vendor),
-        country(live) {
-          const state = countryMerchantState(live.vendor);
-          return state && { ...state, foods: FOOD, material: MATS[live.vendor.r], price, give, addFood,
-            gearReview: item => ({ weight: weightLabel(gearMassRef(item)), comparison: GearScreen.inspect(item)?.comparison }),
-            pages: registeredPageProducts(live.vendor.r) };
-        },
+        trade(live,services) { return counterProducts(live,services,this); },
         circlePages({vendor}) {
           return circleMasterContact() && CE === vendor ? { title: 'Pages for sale',
             subtitle: CIRCLE[vendor.r] + ' Circle · ' + vendor.name,
             products: registeredPageProducts(vendor.r, true) } : null;
         },
         workshop: () => ({ worldId: A.world, inventory: ProfessionInventory, workshop: WorkshopKits,
-          context: kitId => workshopContext(kitId, null) }),
+          context: kitId => workshopContext(kitId, null),
+          grant:kit=>WorkshopKits.acquire({...workshopContext(kit,null),atBench:true},kit) }),
         field: () => ({ worldId: A.world, inventory: ProfessionInventory, kits: ProfessionKitView.kits,
           field: FarmField, context: inventoryContext,
           grant(kit, tool) {
@@ -13135,10 +13283,33 @@
         }
       },
       performService(live,id) {
+        if (live.root==='shop.specialist') {
+          const vendor=live.vendor;
+          if (id==='trade-sell') return registeredMarket.pushSale(live.entry,shop);
+          if (id==='trade-plans') return registeredMenus.push({pageId:'estate.architect',...menuScope(),
+            contactId:live.entry.contactId,npcId:live.entry.npcId});
+          if (id==='trade-furniture') return woodworker(vendor)?menuOk():menuRejected('Return to the Carpenter.');
+          if (id==='trade-fish') {
+            fishingCounterInvitation=merchantContext();
+            return openFishingCounter('catch') ?? menuRejected('Return to the Fishmonger.');
+          }
+          if (id.startsWith('starter-')) {
+            const skill=id.slice(8);
+            if (!starterChoices().includes(skill) || !claimStarterWeapon(skill))
+              return menuRejected('The starter weapon is unavailable.');
+            renderHud();
+            return registeredMenus.refresh();
+          }
+          if (id.startsWith('print-')) {
+            const lesson=concept(id.slice(6));
+            if (!lesson || !A.learning?.introduced?.[lesson.id]) return menuRejected('Unlock that lesson first.');
+            return openSqlReference('lesson',{lessonId:lesson.id,regionId:Math.min(8,Math.max(1,lesson.circle)),prerequisites:[]});
+          }
+        }
         if (live.root === 'shop.workshop-supplies' && id === 'merchant-chat') {
           return presentMerchantChat(live.vendor, registeredPlaces.contactFields(live.entry));
         }
-        if(live.root==='field.shop'&&id==='field.reports')return shop.farm.openChild(live.vendor,'reports',
+        if((live.root==='field.shop'||live.root==='shop.specialist')&&id==='field.reports')return shop.farm.openChild(live.vendor,'reports',
           registeredPlaces.contactFields(live.entry));
         if(live.root==='shop.travel'&&id==='shop.scroll-sales')return shop.push(live.vendor,'shop.special-sales',
           registeredPlaces.contactFields(live.entry));
@@ -13166,7 +13337,7 @@
     };
     shop.profession = createWorldProfessionMenuHost(hooks);
     shop.providers = [
-      { create: () => MenuShop.create(shop) },
+      { create: () => shop.merchant=MenuShop.create(shop) },
       { create: () => MenuFarm.create(shop.farm) },
       { create: () => MenuProfession.create(shop.profession) },
       ...workspace.providers
@@ -13174,7 +13345,8 @@
     shop.allowsActivity=shopActivityContact;
     shop.ownsMarketService = id => services.some(service=>service.id===id);
     shop.marketServices = live => services.filter(service=>(service.vendor===live.entity.kind||
-      service.vendor==='stallkeep'&&live.entity.kind==='shopkeep')&&
+      service.vendor==='stallkeep'&&tradeRole(live.entity)==='provisioner'&&
+        (live.entity.kind==='shopkeep'||service.route==='shop.special-sales'||service.id==='shop.wild-herbalist'))&&
       (service.route!=='shop.special-sales'||shopCharterOffers(live.entity).length));
     shop.marketService = (id, entry) => {
       const live=registeredMarket?.context(entry), service=live&&!live.reason&&shop.marketServices(live).find(row=>row.id===id);
@@ -13190,7 +13362,6 @@
 
   function openEquipmentFeature(entity) {
     if (!registeredMarket || !registeredPlaces || !registeredContactAllowed(entity, 'shop.stallkeeper')) return false;
-    stall();
     return registeredResult(registeredMarket.open(entity, 'shop.stallkeeper', 'buy', registeredPlaces.beginContact(entity)));
   }
   function peddlerMenu(vendor) {
@@ -13608,7 +13779,7 @@
   const estateStyle=h=>Estates.plan(h.blueprint);
   const estateMoney=n=>n.toLocaleString('en-US')+' gold';
   const nextEstateTier=h=>Estates.stock(estateStyle(h)?.style).find(p=>p.price>estateStyle(h)?.price);
-  const architectReach = () => liveService('architect')
+  const architectReach = () => CE?.tradeRole==='stonemason' ? registeredContactAllowed(CE) : liveService('architect')
     && Scene.farmReach(CE) && (Scene.inInterior() || !CE.venueFloor);
   const deedIndex = uid => S.deeds?.findIndex(deed => deed?.uid === uid) ?? -1;
   function startEstatePreview(kind,options){
@@ -13777,7 +13948,7 @@
     return true;
   }
   function homeById(id) { return (S.homes || []).find(h => h.id === id); }
-  const woodworkerAt = e => e && (['stallkeep','shopkeep'].includes(e.kind) || marketSpecialty(e)?.woodworker);
+  const woodworkerAt = e => e && (e.tradeRole==='carpenter' || ['stallkeep','shopkeep'].includes(e.kind) || marketSpecialty(e)?.woodworker);
   function woodworker(e) {
     if (!woodworkerAt(e) || !farmReach(e)) return;
     CE = e;
@@ -16190,8 +16361,8 @@
   function look0() { const lk = S.look != null ? S.look : 0, d = (LOOKAPP[S.path] || LOOKAPP.warrior)[lk % 2]; return { body: lk % 2, build:0,skin: 1, hair: d[0], hc: d[1], beard: d[2], hat: d[3], wear: S.path === 'mage' ? 1 : 0, dye: S.path === 'mage' ? (lk % 2 ? 4 : 2) : 0 }; }
   const myLook=()=>S.app=ActorRig.normalizeLook(S.app,look0());
   const WPN = { swords: [0, 1, 1, 2], fencing: [14, 15, 0, 1], archery: [25, 26, 26, 27], magery: [9, 8, 10, 12] }, SHD = [20, 22, 21, 21];
-  function appNow(armorId=S?.eq?.armor) {
-    if (!S || !S.path) return null; const L = myLook(), arm = itemById(armorId), held = itemById(S.eq.weapon), wp = held?.fieldTool ? null : held, sh = itemById(S.eq.shield), hd = itemById(S.eq.head), hn = itemById(S.eq.hands),ft=itemById(S.eq.feet),cl=itemById(S.eq.cloak),ri=itemById(S.eq.ring),ch=itemById(S.eq.charm),re=itemById(S.eq.relic);
+  function appNow(armorId=S?.eq?.armor,previewLook) {
+    if (!S || !S.path) return null; const L = previewLook || myLook(), arm = itemById(armorId), held = itemById(S.eq.weapon), wp = held?.fieldTool ? null : held, sh = itemById(S.eq.shield), hd = itemById(S.eq.head), hn = itemById(S.eq.hands),ft=itemById(S.eq.feet),cl=itemById(S.eq.cloak),ri=itemById(S.eq.ring),ch=itemById(S.eq.charm),re=itemById(S.eq.relic);
     const armorName=arm?.equipment?.baseName||arm?.name||'',outfit = arm ? (/Robe/.test(armorName)?1:/Leather/.test(armorName) ? 2 : /Chain/.test(armorName) ? 3 : 4) : L.wear, g = it => GRADE[it.equipment?.baseRarity||it.rarity] || 0;
     const metal = arm ? [null, null, '#b8c8dc', '#d8b048', '#e0b84a'][RAR.indexOf(arm.rarity)] : null, sp = typeof L.dye === 'string' ? spec(L.dye) : null;
     let wi = -1, wk = '', st = 'swing';
@@ -16359,7 +16530,8 @@
 
   let pendingSale=null;
   function saleVendor(vendor=CE) {
-    return tab==='world'&&!Q&&!F&&!DU&&sceneUp&&vendor&&['stallkeep','peddler'].includes(vendor.kind)&&Scene.find(e=>e===vendor)&&Number.isFinite(Scene.debug().interactionDistance(vendor)) ? vendor : null;
+    return vendor && tradeTown(vendor)!==9 && ['stallkeeper','wayfarer','provisioner','weaponsmith','armorer'].includes(tradeRole(vendor)) &&
+      registeredContactAllowed(vendor) && Number.isFinite(Scene.debug().interactionDistance(vendor)) ? vendor : null;
   }
   function saleChoices() {
     const vendor=saleVendor();
@@ -16524,7 +16696,7 @@
   const farmRider=()=>A&&S?.uid&&Object.values(A.worlds[A.world].farm?.stable.animals||{}).find(a=>a.rider===S.uid);
   function farmReach(e){
     if(!e)return true;
-    return sceneUp&&Scene.ents().includes(e)&&Scene.farmReach(e);
+    return sceneUp&&Scene.ents().includes(e)&&canTradeHere(e)&&Scene.farmReach(e);
   }
   function farmRide(a){
     if(a.foster)return 'Move this animal to your own stall before riding.';
@@ -16557,8 +16729,34 @@
     return 'market-item-' + item.id;
   }
 
+  // On a cold sheet the first request starts a decode. Replace the placeholder with
+  // the material-tinted crop only if the same row is still on screen.
+  function renderTradeGear(slot,key,item) {
+    function paint() {
+      const url=Scene.equipmentIcon(item);
+      if (!url) return false;
+      const image=slot.ownerDocument.createElement('img');
+      image.alt='';
+      image.src=url;
+      image.style.width='100%';
+      slot.replaceChildren(image);
+      return true;
+    }
+    if (!paint()) {
+      slot.innerHTML=itemIcon(item);
+      const initial=slot.firstElementChild;
+      CharacterBank.wait().then(()=>{
+        if (slot.isConnected && slot.dataset.artKey===key && slot.firstElementChild===initial) paint();
+      });
+    }
+    return true;
+  }
+
   function renderShopFeatureArt(slot, key) {
     if (typeof key !== 'string') return false;
+    if (key.startsWith('trade-gear:') && tradePreviews.has(key)) {
+      return renderTradeGear(slot,key,tradePreviews.get(key));
+    }
     const prefix = 'craft-material-';
     if (key.startsWith(prefix)) {
       const materialId = key.slice(prefix.length);
@@ -16576,10 +16774,10 @@
       if (key.startsWith('craft-output:')) item = craftOutputPreviews.get(key);
       else {
         const id = key.slice('market-item-'.length);
-        const stock = S?.stall?.r === S?.region && S?.stall?.n < 6 ? S.stall.stock : undefined;
-        item = S?.inv.find(candidate => candidate.id === id) ?? stock?.find(candidate => candidate.id === id);
+        item = S?.inv.find(candidate => candidate.id === id);
       }
       if (!item) return false;
+      if (key.startsWith('market-item-')) return renderTradeGear(slot,key,item);
       slot.innerHTML = itemIcon(item, true);
       if (key.startsWith('craft-output:') && item.slot === 'weapon') {
         slot.firstElementChild?.classList.add('craft-weapon-art');
@@ -17792,11 +17990,7 @@
     },
     closesheet: closeSheet,
     run: runNativeSql,
-    ctrade: () => CE && countryStock(CE), buyfood: d => { const c = +d.c; if (S.gold < c) return; S.gold -= c; addFood(d.k, 1); save(); renderHud(); toast('Bought ' + FOOD[d.k][0]); if (CE) countryStock(CE); },
-    buymat: d => { const c = +d.c, e = CE; if (!e || S.gold < c) return; S.gold -= c; S.mats[e.r] = have(e.r) + 1; save(); renderHud(); toast('Bought ' + MATS[e.r]); countryStock(e); },
-    buykey: d => { const c = +d.c, e = CE; if (!e || S.gold < c || !S.cs[e.hid] || !S.cs[e.hid].key) return; S.gold -= c; S.hints++; S.cs[e.hid].key = 0; save(); renderHud(); toast('Bought a Hint Key'); countryStock(e); },
-    buygear: d => { const e = CE, st = e && S.cs[stockId(e)], it = st && st.items[+d.i]; if (!it || (d.stock && it.id !== d.stock) || S.gold < price(it)) return; S.gold -= price(it); st.items.splice(+d.i, 1); give(it); save(); renderHud(); toast('Bought ' + it.name); countryStock(e); },
-    sellhides: () => { const e = CE, n = have('hide'); if (!e || !n) return; const g = n * SETTLE[e.role].hides * e.r; S.mats.hide = 0; S.gold += g; save(); renderHud(); toast(`Sold ${n} hide${n === 1 ? '' : 's'} for ${g} gold`); countryStock(e); },
+    ctrade: () => CE && countryStock(CE),
     casinoexercise: openCasinoExercise,
     exammenu:d=>{
       if(!ready || !registeredExamTown() || !['800','820'].includes(d.exam))return;
@@ -17879,7 +18073,6 @@
     installfurniture: installEstateFitting,
     studyshelf: studyEstateShelf,
     bench: () => openWorkbench(),
-    buy: d => { const st = stall(), it = st.stock[+d.i]; if (!it || (d.stock && it.id !== d.stock) || S.gold < price(it)) return; S.gold -= price(it); st.stock.splice(+d.i, 1); give(it); save(); renderHud(); if (CE) openEquipmentFeature(CE); toast('Bought ' + it.name); },
     progression: () => {
       const result = registeredPlayer.openDevelopment();
       if (result?.status === 'ok' && firstLevelCueOwner === S) {
@@ -18167,7 +18360,6 @@
     if (registeredMenus.current()) return true;
     const fields = registeredPlaces.beginContact(vendor);
     if (vendor.kind === 'farmmarket' || vendor.kind === 'stallkeep') {
-      if (vendor.kind === 'stallkeep') stall();
       registeredMarket.bindContact(vendor, fields);
     }
     return registeredPlaces.openContact(fields);
@@ -19226,8 +19418,7 @@
   }
 
   function presentSpecialist(e) {
-    if (!registeredContactAllowed(e, 'shop.specialist') ||
-        !marketSpecialty(e) || !countryMerchantState(e, true)) {
+    if (!registeredContactAllowed(e, 'shop.specialist') || !marketSpecialty(e)) {
       return menuRejected('Return to this specialist.');
     }
     return openPlacesShop(e, 'shop.specialist');
@@ -19399,6 +19590,7 @@
     if (!entity) return;
     if(entity.storyVisitor)return openBilgeSpeech(entity,widowIntroduction);
     if (entity.blackwakeAction && ['warning','guild','broker','passage'].includes(entity.blackwakeAction))return blackwakeContact(entity);
+    if (entity.tradeRole && openTradeCounter(entity)) return;
     if (registeredPlacesOpenServices(entity)) return;
     switch (entity.kind) {
       case 'caveEntry':
@@ -19500,6 +19692,7 @@
         const shortfall = price => S.gold < price ? 'Not enough gold.' : undefined;
         const unavailable = S.hp >= maxHp() ? 'You are already well.' : shortfall(cost);
         const options = [
+          { t: 'Takeaway food', a: 'town-food', ic: 'loaf' },
           { t: 'Sleep', a: 'town-calendar-sleep', ic: 'stew' },
           { t: 'A meal and a bed' + ' · ' + estateMoney(cost),
             a: 'town-rest', ic: 'stew', off: Boolean(unavailable),
@@ -19537,24 +19730,6 @@
       shopFeatureHost.open(vendor, pageId, fields);
   }
 
-  function healerOffer(vendor, id) {
-    if (vendor?.kind !== 'healer' || !['town-bandages', 'town-draught'].includes(id)) return null;
-    const bandage = id === 'town-bandages';
-    const store = bandage ? 'bandages' : 'tonics';
-    // Bandages cost three gold per five, multiplied by region and rounded once per basket line.
-    const price = (bandage ? 3 : 10) * vendor.r;
-    const divisor = bandage ? 5 : 1;
-    const capacity = bandage ? 999 : Number.MAX_SAFE_INTEGER;
-    const room = capacity - (S[store] ?? 0);
-    const maximum = Math.max(0, Math.min(room, Math.floor(S.gold * divisor / price)));
-    return { id, name: bandage ? 'Bandage' : 'Healing Draught', store, price, maximum,
-      ...(bandage ? { priceDivisor: divisor } : {}),
-      icon: bandage ? 'bandage' : 'draught',
-      description: bandage ? 'Each Bandage action uses one. Healing skill sets recovery.' :
-        'Restores 30 health, in or out of a fight.',
-      reason: maximum ? undefined : room < 1 ? 'No room for another ' + (bandage ? 'bandage.' : 'draught.') : 'Not enough gold.' };
-  }
-
   function openRegisteredHealer(vendor) {
     if (!registeredMarket || !registeredContactAllowed(vendor, 'shop.healer')) return false;
     return registeredResult(registeredMarket.open(vendor, 'shop.healer', 'buy', registeredPlaces.beginContact(vendor)));
@@ -19562,17 +19737,10 @@
 
   function healerMerchant(vendor) {
     if (vendor?.kind !== 'healer' || !registeredContactAllowed(vendor, 'shop.healer')) return null;
-    const offers = ['town-draught', 'town-bandages'].map(id => {
-      const offer = healerOffer(vendor, id);
-      const weight = weightLabel({ store: offer.store }, 1);
-      const rate = offer.priceDivisor ? offer.price + ' gold per 5, rounded up per order' : null;
-      return { ...offer, label: offer.name, max: offer.maximum, enabled: offer.maximum > 0,
-        note: [weight, rate].filter(Boolean).join(' · '),
-        details: [offer.description, weight, rate].filter(Boolean).join(' · ') };
-    });
+    const supplies = tradeSupplies(vendor), offers=supplies.rows;
     const cost = 3 * vendor.r;
     const reason = S.hp >= maxHp() ? 'You are already well.' : S.gold < cost ? 'Not enough gold.' : undefined;
-    return { offers, services: [{ id: 'bind-wounds', label: 'Bind my wounds · ' + estateMoney(cost),
+    return { offers, supplies, services: [{ id: 'bind-wounds', label: 'Bind my wounds · ' + estateMoney(cost),
       icon: 'salve', enabled: !reason, reason, note: 'Back to full health.' }] };
   }
 
@@ -19737,6 +19905,7 @@
             return menuOk();
           }
           const vendor = visit.vendor;
+          if (option?.a === 'town-food') return openPlacesShop(vendor,'shop.specialist');
           if (option?.a === 'town-calendar-sleep') {
             const site = { kind: 'lodging', entity: vendor };
             if (!calendarSiteAvailable(site)) return menuRejected('Lodging is unavailable.');
@@ -20619,6 +20788,17 @@
       actions: known ? [] : [{ id: 'scroll.learn', label: 'Add to the ' + book, ref: { id: page.id } }] };
   }
 
+  function applyOwnedDye(ref) {
+    const dye=spec(ref.id);
+    if (!dye || S.dyes?.[ref.id]!==ref.count || ref.count<1 ||
+        (ref.target!=='dye' && (ref.target!=='wglow' || dye.k!=='glow'))) return false;
+    const look=myLook();
+    if ((look[ref.target]??null)!==ref.before || look[ref.target]===dye.id) return false;
+    look[ref.target]=dye.id;
+    if (--S.dyes[dye.id]===0) delete S.dyes[dye.id];
+    return true;
+  }
+
   function bagDyeRecord(dye) {
     const count = S.dyes[dye.id], look = S.app || look0();
     const targets = [['dye', 'clothing'], ...(dye.k === 'glow' ? [['wglow', 'weapon glow']] : [])];
@@ -21432,12 +21612,7 @@
       const { ref, operation } = review;
       if (operation === 'dye.apply') {
         const dye = spec(ref.id);
-        if (!dye || S.dyes?.[ref.id] !== ref.count || ref.count < 1 ||
-            (ref.target !== 'dye' && (ref.target !== 'wglow' || dye.k !== 'glow'))) return false;
-        const look = myLook();
-        if ((look[ref.target] ?? null) !== ref.before || look[ref.target] === dye.id) return false;
-        look[ref.target] = dye.id;
-        if (--S.dyes[dye.id] === 0) delete S.dyes[dye.id];
+        if (!applyOwnedDye(ref)) return false;
         feedback = dye.n + ' dye applied.';
       } else {
         const item = itemById(ref.id);
@@ -22491,7 +22666,10 @@
       } },
       navigation: () => registeredMenus,
       farmCommit, castTransaction, supportsTimedFishing, price, worth, have, give, gid,
-      day: dayKey, saleVendor, itemIcon: marketItemArtKey,
+      day: dayKey, saleVendor, itemIcon: marketItemArtKey, tradeTitle, accepts,
+      sharedBuyer:vendor=>['stallkeeper','provisioner','armorer','weaponsmith'].includes(tradeRole(vendor)) ?
+        'merchant:'+tradeTown(vendor)+':stallkeep' : null,
+      supplies:tradeSupplies,buySupplies,
       healerMerchant, bindHealerWounds,
       afterTrade(result) {
         if(result.receipt?.direction!=='Sold')Sound.sfx('coins');

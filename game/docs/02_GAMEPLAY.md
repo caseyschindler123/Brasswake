@@ -132,6 +132,10 @@ See [wages and orders](systems/professions.md#orders-and-wages), [fishing](syste
 
 [Stable, ownership and mounted travel](world/movement.md#riding-horses)
 
+## Town trade
+
+The planned [regional catalog](systems/economy.md#buying-and-selling) keeps basic gear available at every forge. Inspect the item and compare its stats before buying. Public towns also offer featured gear, jewelry, a daily provision pack and a local Hint Key. Matching counters share the same limits.
+
 ## 10. Houses
 
 [Buying and placing a home](systems/housing.md)
@@ -217,6 +221,8 @@ See [wages and orders](systems/professions.md#orders-and-wages), [fishing](syste
 - Additional idle creature calls remain planned.
 
 ## Decision log
+
+- 2026-12-27. Plan permanent forge basics and daily stock through the existing merchant controls.
 
 - 2026-12-27. Describe the seasonal birds and weather players can hear in the field.
 

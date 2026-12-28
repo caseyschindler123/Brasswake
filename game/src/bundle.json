@@ -355,6 +355,7 @@
     "learning/practice_scenarios.js",
     "practice_answers.js",
     "item_mass.js",
+    "economy/town_trade.js",
     "boat_cargo.js",
     "carry_load.js",
     "snooping.js",

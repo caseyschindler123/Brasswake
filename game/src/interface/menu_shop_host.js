@@ -31,18 +31,18 @@ const MenuShopHost = (() => {
         !['contactId', 'npcId'].every(key => entry[key] === contact.fields[key]) ||
         !['actorId', 'worldId', 'sessionId'].every(key => scope[key] != null && scope[key] === entry[key]) ||
         !game.canUse(vendor, root) ||
-        !(allowed[root]?.includes(vendor?.kind) || root === 'shop.resident' && game.residentTrade?.(vendor))) {
+        !(allowed[root]?.includes(vendor?.kind) || game.allowsPage?.(vendor,root) || root === 'shop.resident' && game.residentTrade?.(vendor))) {
         return failed('This service is no longer available.');
       }
       const live = { actor, vendor, root, section: sourceSection ?? section, entry };
-      const title = vendor.name;
+      const title = game.tradeTitle?.(vendor) ?? vendor.name;
       const balance = { label: 'Purse', amount: actor.gold };
       let catalogData;
       if (root === 'services.stable') {
         catalogData = stable(live);
       } else if (root === 'shop.travel') {
         const normal = catalog(live) ?? {};
-        catalogData = { ...normal, offers: travelGoods(live), services: [
+        catalogData = { ...normal, offers: game.travelGoods?.(live) ?? travelGoods(live), services: [
           { id: 'sell-goods', label: 'Sell goods', icon: 'coin' },
           ...(normal.services ?? [])
         ] };
@@ -64,6 +64,10 @@ const MenuShopHost = (() => {
         catalogData = catalog(live);
       }
       if (!catalogData) return failed('This service is unavailable.');
+      if (game.tradeDay && root!=='services.stable' && root!=='services.bank') {
+        const day=game.tradeDay();
+        for (const offer of catalogData.offers) offer.terms=[day,vendor.r,vendor.tradeTown,vendor.tradeRole,offer.terms];
+      }
       return { ...live, title, balance, ...catalogData };
     }
 
@@ -177,6 +181,7 @@ const MenuShopHost = (() => {
         }
         if (live.root === 'services.bank' && live.section === 'protect') return protect(live.actor, offer);
         if (live.root === 'shop.travel') {
+          if (game.travelPurchase) return game.travelPurchase(live,offer);
           const field = offer.id === 'tonic' ? 'tonics' : 'meat';
           live.actor.gold -= offer.price;
           live.actor[field] = (live.actor[field] ?? 0) + 1;
@@ -243,6 +248,7 @@ const MenuShopHost = (() => {
       performService(entry, id) {
         const live = context(entry);
         if (live.reason || !current(entry)) return failed(live.reason ?? 'This service is no longer active.');
+        if (!live.services.some(service=>service.id===id && service.enabled!==false)) return failed('This service is unavailable.');
         if (live.root === 'shop.travel' && id === 'sell-goods') return game.openSale(entry);
         if (live.root === 'services.stable' && id === 'mount') return game.toggleMount();
         return game.performService(live, id);

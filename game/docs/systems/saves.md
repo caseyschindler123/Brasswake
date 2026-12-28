@@ -34,6 +34,8 @@ If another tab is still playing, a new save there can immediately retire a reloa
 
 ## Supported formats
 
+**Planned trade records.** Character slots gain optional `tradeDays`, `tradeReceipt` and `harvestedCrops`. Gear carries `shopBasis` for paid cost and `shopPrice` for insurance. Household `farm.seedOrders` stores each replacement crop’s workday. Older slots may prove harvest from personal journal entries. A missing record starts empty. Test purchase, failed write, reload, export, import, multiple characters and date reversal. Deliberate clock changes and restoration of older exports remain outside the guarantee.
+
 - **Account envelope.** Version 10 carries progression era 1, the selected world, three households, revision and save time. The plain JSON account lives under `brasswake.acct.v10`. The optional account adapter uses the separate `acct-progression-v1` document. The new game leaves earlier keys and the old remote document untouched.
 - **World household:** each owns `slots[5]`, `cur`, `main`, `homes`, `codex`, `paid`, `djp`, `cmds`, optional `atlas` and geography migration `wv`. `CharacterWorlds` normalizes/clones every ingress and supplies nonenumerable active-world facade properties (`A.slots`, etc.) for game adapters. JSON contains only canonical worlds. A fresh progression account starts with three empty households. Shared reward/learning state never crosses worlds. `cmdBackfill()` reconciles the selected household after boot/cloud/import and on world activation.
 
@@ -71,6 +73,8 @@ For local records see [rooms](../world/settlements.md), [houses](housing.md), [d
 - **Multiplayer:** discussed and set aside.
 
 ## Decision log
+
+- 2026-12-27. Keep planned trade receipts and household seed limits inside the existing export and recovery boundaries.
 
 - 2026-12-27. Save the optional Auto Boost preference on the character without changing the account format or sharing it across the household.
 
