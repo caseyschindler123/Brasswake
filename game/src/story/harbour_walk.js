@@ -2,15 +2,15 @@
 const HarbourWalk = (() => {
   const gift=10, price=8;
   const stops=[
-    ['fishmonger',16,'I caught my first fish off this pier. They’ll buy yours here, too. They sell poles and tackle.'],
-    ['carpenter',17,'See those two counters? Furniture on the left. Ask at the other one if you need a hammer.'],
-    ['bookseller',4,'The Bookseller has field guides. See the stall out front? That’s where I sell the things I don’t need.'],
+    ['fishmonger',16,'I caught my first fish off this pier. The Fishmonger here buys your catch. The Tackle Dealer sells poles and tackle.'],
+    ['carpenter',17,'That’s the Carpenter’s sign. They make furniture in there. Ask the Tool Merchant for a hammer if you’d like to try your hand at it.'],
+    ['bookseller',4,'The Bookseller has field guides. See that striped awning by the market? That’s where I sell things I don’t need.'],
     ['banker',1,'I leave most of my gold here before I sail. If you fall in a fight, the bank keeps it safe. Your first weapon’s blessed, too.'],
     ['armorer',7,'See the anvil? It’s the same one on the Town map. The Weaponsmith’s on the left and the Armorer’s on the right.'],
-    ['provisioner',8,'Try the bread here while it’s warm. I always buy two. One never makes it back to the ship.'],
+    ['provisioner',8,'I always stop at the Provisioner’s before we sail. The bread’s lovely with a bit of their cheese.'],
     ['healer',9,'The Healer can patch you up. The Apothecary sells potions you can take with you.'],
     ['stablekeeper',11,'Look for the horseshoe. They raise Brine Coast Cobs here. If there’s a horse in the middle stall, ask what they want for it.'],
-    ['jeweler',14,'That diamond means there’s a Jeweler here. Have a look at the rings and necklaces next time you’re up this way.'],
+    ['jeweler',14,'That diamond means there’s a Jeweler here. Have a look at the rings and amulets next time you’re up this way.'],
     ['monastery',3,'Odalys is in the practice room. I’m glad we got to walk together, [Name]. Come tell me how it went?']
   ].map(([role,lot,line])=>({role,lot,line}));
   const state=actor=>actor?.walkAshore?.owner===actor?.uid && actor?.walkAshore?.version===1 ? actor.walkAshore : null;
@@ -70,11 +70,11 @@ const HarbourWalk = (() => {
   const replies={
     save:'Of course you can save it. You know what you need better than I do.',
     alone:'Of course. You’ll find Odalys up School Lane. I’ll be down at the pier if you need me.',
-    fit:'Try making a fist. Can you wiggle your fingers? Good. That took me three pairs to figure out.'
+    fit:'When you put them on, try making a fist. The leather should bend easily across your knuckles.'
   };
   function advice(actor,pair,wearing) {
     const s=state(actor);
-    if (wearing) return 'Those look good on you! If I ever go overboard, I know who I’m calling.'+
+    if (wearing) return 'Those look good on you! I’m glad we stopped here together.'+
       '\n\nDefense   '+s.equipped.before+' → '+s.equipped.after;
     if (pair) return 'You’ve got your gloves. Want to try them on? You can leave them in your bag, too.';
     if (s.purchase) return 'We can look for your gloves later. Would you like to carry on?';

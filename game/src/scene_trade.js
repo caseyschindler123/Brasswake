@@ -82,6 +82,7 @@
     const d=b&&tradeDoor(b),east=d&&['east','west'].includes(d.side);
     const x0=b?b.x+d.outside.x:anchor.x,y0=b?b.y+d.outside.y:anchor.y;
     const inside=b&&!b.blackwake&&!['cottage','house'].includes(b.slot)&&
+      !(b.slot==='tavern'&&[4,6,8].includes(b.r))&&
       !(b.tradeTypes.includes('smith')&&b.r!==8);
     const options=[];
     const open=(x,y,room)=>{
@@ -276,7 +277,8 @@
       const type=({bookseller:'books',provisioner:'shop',stonemason:'mason',stallkeeper:'market',tackle:'fishmonger'})[role]||role;
       if(ServicePlaces.types[type]){
         const sign=serviceSign(type,e.r),w=11*scale;
-        list.push([gx+gy+.05,sign,x-5.5*scale,y-35*scale,false,w/lw(sign),0,1]);
+        const side=e.tradeSide||-1;
+        list.push([gx+gy+.05,sign,x+(side*14-5.5)*scale,y-25*scale,false,w/lw(sign),0,1]);
       }
     }
   }

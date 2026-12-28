@@ -9226,8 +9226,11 @@
     const base=stop.line.replace('[Name]',()=>S.name);
     if (stop.role==='banker' && !S.starterWeapon)
       return 'I leave most of my gold here before I sail. If you fall in a fight, it stays safe. The Weaponsmith can give you a blessed starter weapon.';
-    if (stop.role==='fishmonger' && !ReidLessons.ownsRod(S) && !ReidLessons.rodBanked(S))
-      return base+' If you’re out of poles, ask for a free one.';
+    if(stop.role==='fishmonger'){
+      const {tier,rows}=ProfessionInventory.view(S,A.world,'fishing');
+      if(tier&&!rows.some(row=>row.ref.store==='tools')&&!ReidLessons.rodBanked(S))
+        return base+' Ask for a free replacement pole while you’re here.';
+    }
     return base;
   }
   function walkRemark(line) {
@@ -15969,8 +15972,8 @@
         if (askAfterLesson(e)) return;
         if (S.firstDay?.guideOffered && offerPilgrimageGuide(e)) return;
         if(S.firstDay && gOn() && gid()!=='odalys')return firstDayTalk(e);
-        const first=!S.met['intro.tamsin'];
-        if(first){S.met['intro.tamsin']=1;save();}
+        const first=!S.met['intro.tamsin']&&!S.walkAshore?.reunion&&!S.pilgrimage?.campaign?.completed?.['M-07'];
+        if(!S.met['intro.tamsin']){S.met['intro.tamsin']=1;save();}
         const line=first&&!isMain()?'“Hi! I’m Tamsin. I work aboard the Marigold. Are you new in town?”':
           first&&!S.seen['intro.cargo']?'“There you are! I’m Tamsin. I don’t know if you remember much from the ship. I’m glad you’re up and about.”':
           S.pilgrimage.competition.marks[1]?'“Congratulations! We could hear everyone cheering from the docks.”':
