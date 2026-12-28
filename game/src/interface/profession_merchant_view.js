@@ -70,7 +70,7 @@ const ProfessionMerchantView = (() => {
         id: product.id, label: product.name, icon: product.icon, count: product.stock,
         price, quantity: quote.count, destination: quote.destination, operation: product.operation,
         intent: product.intent, sign: product.sign, note: product.note, details: [product.details ?? product.note, comparison].filter(Boolean).join(' · '),
-        weight: product.weight, equipmentComparison: product.equipmentComparison,
+        weight: product.weight, equipmentComparison: product.equipmentComparison, preview: product.preview,
         reason: quote.reason || (!quote.available ? 'This offer is unavailable.' :
           !Number.isSafeInteger(price) || price < 0 ? 'Price unavailable.' :
             product.sign !== '+' && price > collection.balance.amount ? 'You need more gold.' : null),
@@ -147,9 +147,10 @@ const ProfessionMerchantView = (() => {
   }
 
   function fieldBookProducts({ farm, journal, buy, icons }) {
-    return Object.entries(journal.books).filter(([id]) => !journal.owned(farm, id)).map(([id, name]) => ({
-      id, name, icon: icons[id], stock: 1, operation: 'field-book',
-      quote: () => ({ amount: journal.price, available: !journal.owned(farm, id), destination: 'Household' }),
+    return Object.entries(journal.books).map(([id, name]) => ({
+      id, name, icon: icons[id], stock: journal.owned(farm,id)?0:1, operation: 'field-book',
+      note: journal.owned(farm,id)?'In your household library':'Household library',
+      quote: () => ({ amount: journal.price, available: !journal.owned(farm, id), reason: journal.owned(farm,id)?'Already owned.':null, destination: 'Household' }),
       apply: () => buy(id) === true ? { status: 'committed', changes: ['gold', 'field.journal'],
         receipt: { item: id, amount: journal.price } } : { status: 'rejected', reason: 'This book is unavailable.' }
     }));
@@ -176,11 +177,21 @@ const ProfessionMerchantView = (() => {
     };
   }
 
-  function workshopProducts({ actor, worldId, inventory, workshop, context }) {
+  function workshopProducts({ actor, worldId, inventory, workshop, context, grant, brewingOnly }) {
     const products = [];
     for (const [kit, definition] of Object.entries(workshop.kits)) {
+      if (brewingOnly && kit !== 'alchemy') continue;
       const read = () => inventory.view(actor, worldId, kit);
       const opened = read(), tier = Math.max(2, opened.tier + 1);
+      if (!opened.tier && grant) {
+        const tool = workshop.starterTool(kit);
+        products.push({ id:kit+'-starter', name:definition.name, icon:'workshop-'+kit+'-1',
+          note:'Includes '+tool.name, stock:1, operation:'starter-kit',
+          quote:()=>({amount:0,available:!read().tier,destination:definition.name}),
+          apply:()=>grant(kit) ? {status:'committed',changes:['professionInventory'],receipt:{item:kit,amount:0}} :
+            {status:'rejected',reason:'The starter kit is unavailable.'} });
+        continue;
+      }
       if (tier <= 3) {
         const limits = tier === 2 ? [2, 8] : [4, 12];
         products.push(kitProduct({ inventory, context, kit, id: kit + '-tier-' + tier,
@@ -230,6 +241,7 @@ const ProfessionMerchantView = (() => {
       const purse = { label: 'Purse', amount: actor.gold };
       const services = domain.services?.(live) ?? [];
       if (root === 'shop.resident' || root === 'shop.specialist') {
+        if (domain.trade) return domain.trade(live,services);
         const state = domain.country(live);
         return state ? { balance: purse, services, products: countryProducts({ ...state, actor, vendor: live.vendor }) } : null;
       }

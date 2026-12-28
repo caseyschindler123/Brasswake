@@ -28,7 +28,7 @@ Start with [Gameplay](02_GAMEPLAY.md) by player action or [Architecture](01_ARCH
 | What changes an item's stats? | [Equipment and crafting](systems/equipment.md) | [Actual bonuses](../src/equipment_rules.js) · [Modules](MODULES.md#equipment-and-crafting) |
 | How do attacks, SQL power and stealth interact? | [Combat and covert work](systems/combat.md) | [Boost](../qa/journey/boost.cjs) · [Modules](MODULES.md#combat-and-stealth) |
 | When can a traveler be attacked or a bounty paid? | [Crime and bounties](systems/law.md) | [Law](../qa/rules/criminal-law.test.cjs) · [Modules](MODULES.md#crime-and-bounties) |
-| How are loot, prices and sales calculated? | [Rewards, prices and trade](systems/economy.md) | [Transactions](../qa/rules/boundaries.test.cjs) · [Modules](MODULES.md#trade-and-rewards) |
+| How are loot, prices and sales calculated? | [Rewards, prices and trade](systems/economy.md) | [Town catalog](../src/economy/town_trade.js) · [Transactions](../qa/rules/boundaries.test.cjs) · [Modules](MODULES.md#trade-and-rewards) |
 | Which duties, costs and clocks apply to work? | [Professions and household work](systems/professions.md) | [Livelihoods](../qa/rules/livelihood.test.cjs) · [Modules](MODULES.md#work-and-farming) |
 | Which water, tackle or vessel can I use? | [Fishing, tackle and catches](systems/fishing.md) | [Shore access](../qa/rules/travel.test.cjs) · [Modules](MODULES.md#fishing-and-tackle) |
 | How do homes and objects move safely? | [Housing and furnishings](systems/housing.md) | [Foundations and access](../qa/rules/world.test.cjs) · [Modules](MODULES.md#housing-and-furnishings) |
@@ -73,6 +73,8 @@ For a release review, cite the guide containing the actual rule. If a rule moved
 - [Art delivery passes](../../arttools/WHEN_ART_ARRIVES.md) preserve earlier tooling, experiments and visual provenance.
 
 ## Decision log
+
+- 2026-12-27. Index planned town stock under trade and rewards.
 
 - 2026-12-27. Add dialogue as the eighth development guide and require independent reading.
 

@@ -1215,12 +1215,16 @@ html,body{background:#2b1c11;overscroll-behavior:none}
 .cmap-service{position:absolute;transform:translate(-50%,-50%);width:27px;height:27px;border:1px solid #483b27;border-radius:5px;background:#f8e8bb;color:#302b20;z-index:5;display:grid;place-items:center}
 .cmap-service svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .cmap-service.waypoint{outline:3px solid #62c9d6}
+.cmap-local .cmap-service:not(.compact){min-width:30px;min-height:30px;box-shadow:0 1px 3px #30221580}
+.cmap-local .cmap-service.paired{width:49px;display:flex;align-items:center;justify-content:center;gap:1px}
+.cmap-local .cmap-service.prize::after{content:'★';position:absolute;top:-9px;right:-7px;color:#ffd565;background:#4f301a;border-radius:50%;padding:1px;font:15px/1 Georgia}
+.cmap-local .cmap-service::before{content:'';position:absolute;left:50%;top:50%;height:2px;width:var(--leader,0);transform-origin:left;transform:rotate(var(--angle,0));background:linear-gradient(to right,transparent 15px,#fff2bb 15px);filter:drop-shadow(0 1px 1px #34270f);z-index:-1;pointer-events:none}
 .cmap-service.compact{width:13px;height:13px;border-radius:2px}.cmap-service.compact svg{width:10px;height:10px}
 .cmap-service span { display:none; position:absolute; bottom:calc(100% + 2px); padding:2px 5px; border-radius:3px; white-space:nowrap; font:600 13px/1.15 var(--body); color:#fff5df; background:#332b22; }
 .cmap-service:is(:focus-visible,:hover,.waypoint) { z-index:6; }
 .cmap-service:is(:focus-visible,:hover,.waypoint) span { display:block; }
 @media (min-height:620px) {
-  .cmap-local .cmap-service span { display:block; bottom:calc(100% + 1px); font-size:11px; }
+  .cmap-local .cmap-service span { bottom:calc(100% + 1px); font-size:11px; pointer-events:none; }
 }
 @media (max-height:619px) {
   .cmap-local .cmap-service { width:20px; height:20px; border-radius:4px; }
@@ -3986,19 +3990,30 @@ button.tracked-item {outline:2px solid #efc35b;outline-offset:2px}
 }
 
 
-/* The opening ship scene leaves more of the prompt visible on short screens. */
-.prologue .menu-ui-portrait:has(> .menu-ui-portrait-image) {
-  flex-basis: 58px;
-  inline-size: 58px;
-  block-size: 58px;
+/* Named paintings share a frame in played scenes and registered conversations.
+   Reports, paper dolls and stock previews keep their own proportions. */
+:root { --named-frame: 128px; }
+@media (max-width: 600px) { :root { --named-frame: 96px; } }
+@media (orientation: landscape) and (max-height: 480px) { :root { --named-frame: 80px; } }
+body.ui .conversation-head > .say-port[src*="/p/named/"],
+.menu-ui-portrait:has(> .menu-ui-portrait-image[src*="/p/named/"]) {
+  box-sizing: border-box;
+  flex: none;
+  width: var(--named-frame);
+  height: var(--named-frame);
+  border: 2px solid #bd9650;
+  border-radius: 6px;
+  object-fit: cover;
 }
-@media (orientation: landscape) and (max-height: 480px) {
-  .prologue .menu-ui-portrait:has(> .menu-ui-portrait-image) {
-    flex-basis: 48px;
-    inline-size: 48px;
-    block-size: 48px;
-  }
+.menu-ui-introduction:has(> .menu-ui-portrait > [src*="/p/named/"]) {
+  display: grid;
+  justify-items: start;
 }
+.menu-ui-portrait:has(> [data-missing-portrait]) { display:none; }
+#toast:has(.harbour-remark) { max-height: min(192px,43vh); }
+#toast .harbour-remark { order:-1; }
+#toast .harbour-remark { max-width:min(100%,32em); font:600 16px/1.3 var(--body); }
+
 
 /* Native SQL controls shared by combat, practice and lesson workspaces. */
 .menu-ui-workspace section:has(> label > textarea):has(> section[aria-label="Tables and columns"]) {

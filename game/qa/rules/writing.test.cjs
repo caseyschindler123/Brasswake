@@ -132,7 +132,14 @@ test('the first successful lessons lead through both privacy choices and a resum
     assert.equal(view().cursor,'line:123');
     assert.equal(scene('M-04').at(-1).action,'land');
     ctx.place='pier';
-    scene('landing',{'choice:149':'reply-2'});
+    const together=privacy==='named';
+    const pier=scene('landing',{'choice:149':'reply-2','choice:walk':together?'together':'alone'});
+    const consent=pier.find(beat=>beat.id==='line:147');
+    assert.match(consent.text,/Was that all right/);
+    assert.deepEqual(consent.responses.map(reply=>reply.label),['Of course. Thanks for arranging it.','Yes. Did she say when I could come?']);
+    assert.deepEqual(pier.find(beat=>beat.id==='choice:walk').responses.map(reply=>reply.label),
+      ['Show me around','I’ll meet her there']);
+    assert.match(pier.at(-1).text,together?/start at the pier/:/School Lane/);
     ctx.place='practice';
     const intro=scene('M-05');
     assert.match(intro[0].text,/Mira/);

@@ -4,7 +4,7 @@
 
 Regional adventurers resolve through the [roster](../../src/adventurers.js) and [scene adapter](../../src/scene_adventurers.js). For a recurring adventurer, pass its persistent ID, life and home region to the appearance resolver at the actual location.
 
-Named architects are human actors on the existing painted rig. The [appearance roster](../../src/npc_appearance.js) defines Mara Vane, Nessa Ward, Hugh Dale, Edith Ford, Bram Voss, Anwen Flint, Runa Pine and Iona Vale. When adding a service role, verify that its actual runtime kind uses the human rig and that the worker resolves to a painted look at their registered room. Service markers and training equipment carry their own prop art.
+Architects use the painted human rig. Players see Architect or, in Blackwake, Builder. Keep personal names internal. The [appearance roster](../../src/npc_appearance.js) defines Mara Vane, Nessa Ward, Hugh Dale, Edith Ford, Bram Voss, Anwen Flint, Runa Pine and Iona Vale. When adding a service role, verify that its actual runtime kind uses the human rig and that the worker resolves to a painted look at their registered room. Service markers and training equipment carry their own prop art.
 
 ## miner
 
@@ -833,3 +833,7 @@ Named architects are human actors on the existing painted rig. The [appearance r
  ]
 }
 ```
+
+## Decision log
+
+- 2026-12-28. Separate the visible service title from the appearance roster.

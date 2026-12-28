@@ -996,7 +996,7 @@
     },points.map(p=>pr(...p,z)),false,'floor:'+(level?.floor||0)+':'+(opening?'open':'flat'));
     if(well&&z>base)regionalGalleryFrontage(b,list,pr,base,z);
     venueDoors(b,[],true);
-    const sign=!level&&world.cartography?.destinations.find(d=>d.kind==='service'&&d.building===b);
+    const sign=!level&&(b.blackwake?blackwakeMark(b.serviceId):world.cartography?.destinations.find(d=>d.kind==='service'&&d.building===b));
     const mount=sign&&regionalSignMount(b,shape,sign,height);
     const visual=mount&&TallyportArchitecture.signPanel({x:0,y:0,levels:[{height:base+height}]},
       {side:mount.side},mount.anchor,mount.normal,tallyView.project);
@@ -1066,7 +1066,7 @@
     }
     tallyDoorFaces.push(...doors);
     if(visual&&!inside){
-      visual.type=sign.type;visual.region=b.r;
+      visual.type=sign.type;visual.types=sign.types;visual.region=b.r;
       tallySignFaces.push({...visual,facade:b,depth:visual.key,doorFaces:doors,serviceId:sign.id});
       regionalAdd(list,b,visual.key,g=>TallyportArchitecture.sign(g,tallyView.project,visual),visual.polygon);
     }

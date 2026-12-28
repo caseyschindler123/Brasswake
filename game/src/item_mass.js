@@ -13,12 +13,14 @@ const ItemMass = (() => {
   const stores = {
     mats: {1:350, 2:900, 3:650, 4:430, 5:250, 6:180, 7:260, 8:150, sigil:35, hide:1400},
     food: {
+      ration:350, 'retail-meat':350, 'retail-fish':180, 'retail-bigfish':750, 'retail-marshpike':1400,
       meat:350, fish:180, bigfish:750, marshpike:1400, cheese:230, pie:320, honey:360,
       cider:420, loaf:450, eggs:58, herbs:30, apple:165, chicken:1050,
     },
     dyes: {iri:65, pearl:65, ember:65, frost:65, witch:65, void:65, gold:75},
     furniture: {chest:14000, bed:36000, shelf:9800},
     houseGoods: {
+      'marble-plinth':11000, 'stone-bench':18500, 'marble-fountain':25000,
       cup:140, 'p-exp-furnishing':140, stool:2900, chair:4600, rug:3200, chest:8600, shelf:7200,
       bench:11500, table:23000, desk:26000, bed:31000, frame:920,
       'tally-desk':29000, 'reed-basket':410, 'wool-rug':4900, 'ford-bench':15700,

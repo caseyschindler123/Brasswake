@@ -132,7 +132,7 @@ const PilgrimageCampaign = (() => {
       case 'M-02': return deck && s['M-01'];
       case 'M-03': return deck && s['M-02'];
       case 'M-04': return deck && s['M-03'];
-      case 'landing': return at(ctx, 1, 'pier') && s['M-04'];
+      case 'landing': return at(ctx, 1, 'pier') && s['M-04'] && !s['M-05'] && !p.firstPractice;
       case 'M-05': return practice && (!ctx.actor || ctx.actor === 'Odalys Brine')
         && (p.arrival === 'shore' || s.landing || s['M-04']);
       case 'M-06': return practice && !!p.incident;
@@ -380,6 +380,8 @@ const PilgrimageCampaign = (() => {
       w.revision++;
       effects.push({kind: 'berth-settled', branch: p.branch});
     }
+    if (id==='landing' && !next && row.answers['choice:walk'])
+      effects.push({kind:'harbour-walk',together:row.answers['choice:walk']==='together'});
     row.cursor = next;
     if (!row.cursor && p.active) finish(p, id);
   }

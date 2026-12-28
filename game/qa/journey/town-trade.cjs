@@ -1,0 +1,65 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {enter,controls,checkpoint}=require('./player.cjs');
+const plan=require('../../src/tallyport_plan');
+
+async function run(ctx){
+  const {page}=ctx,{button,use}=controls(ctx);
+  const pos=plan.buildings.find(b=>b.id===7).doors[0].out;
+  const play=await enter(ctx,'Cleo',{pos,wv:4,tallyportLayout:plan.layoutRevision,regionalLayout:2,
+    gd:3,tut:0,firstDay:{stage:'dojo',version:1},prologue:{v:1,phase:'done',named:true},
+    walkAshore:{owner:'c90000',version:1,stop:4,skipped:false,handoff:false}});
+  const saved=()=>page.evaluate(()=>{
+    const s=JSON.parse(localStorage.getItem('brasswake.acct.v10')).worlds[0].slots[0],w=s.walkAshore;
+    return [s.gold,w.gift?.gold,w.purchase?.price,w.purchase?.stockId,s.inv.filter(i=>i.id===w.purchase?.id).length];
+  });
+  await button('I’ll ask the Armorer').waitFor();
+  await use(button('I’ll ask the Armorer'));
+  await checkpoint(ctx,'forge-bays');
+  await use('#minimap');
+  await use(button('Town'));
+  const pins=page.locator('.cmap-local .cmap-service');
+  const smith=pins.filter({has:page.locator('span',{hasText:'Blacksmith'})});
+  await smith.waitFor();
+  await page.waitForFunction(()=>document.querySelector('.cmap-local .cmap-service')?.style.marginLeft);
+  const labels=await pins.evaluateAll(els=>{
+    const boxes=els.map(p=>p.getBoundingClientRect());
+    for(let i=0;i<boxes.length;i++)for(let j=0;j<i;j++){
+      const a=boxes[i],b=boxes[j];
+      if(a.right>b.left&&b.right>a.left&&a.top<b.bottom&&b.top<a.bottom)throw Error('Overlapping pins '+i+' and '+j);
+    }
+    return els.map(el=>el.getAttribute('aria-label'));
+  });
+  for(const role of ['Weaponsmith','Armorer','Stablekeeper','Jeweler','Nursery Keeper','Apothecary','Tool Merchant'])
+    assert.ok(labels.some(l=>l.includes(role)),role);
+  assert.ok(!labels.some(l=>l.includes('Blackwake')));
+  await use(smith);
+  const card=page.locator('.cmap-popover:visible');
+  await card.waitFor();
+  assert.match(await card.innerText(),/Weaponsmith · Armorer/);
+  assert.doesNotMatch(await card.innerText(),/Travel/);
+  await checkpoint(ctx,'forge-pin');
+  await use(button('Close'));
+  // Position only. The permanent seller and every quote, debit and receipt must be real.
+  await page.evaluate(()=>{
+    const e=Scene.find(e=>e.tradeRole==='armorer'&&e.tradeTown===1);
+    Scene.hop(...e.tradeCustomer);
+    if(!Scene.farmReach(e))throw Error('Staff cannot be reached from their counter');
+  });
+  const contact=page.locator('#world-contact[aria-label^="Armorer"]');
+  await contact.waitFor();
+  await use(contact);
+  const review=page.locator('[data-menu-page="shop.offer"]:visible');
+  await review.waitFor();
+  assert.match(await review.innerText(),/leather gloves/i);
+  assert.deepEqual((await saved()).slice(0,2),[120,10]);
+  await checkpoint(ctx,'leather-gloves');
+  await use(review.locator('[data-menu-action="confirm"]'));
+  const paid=[112,10,8,'basic-gloves',1];
+  await page.waitForFunction(()=>__bw.S.walkAshore.purchase?.id);
+  assert.deepEqual(await saved(),paid);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await play();
+  assert.deepEqual(await saved(),paid);
+}
+module.exports={name:'town-trade',localOnly:true,run,timeout:120000};

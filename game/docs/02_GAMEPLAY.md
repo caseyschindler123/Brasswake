@@ -16,6 +16,7 @@ Start with the relevant action below. Its guide owns the rule, exceptions, sourc
 - **Story.**
   - Tamsin rescues you aboard the Marigold. On the Pilgrimage you can earn seven marks and compete for the title at Aldermoot.
   - A household can explore the dungeons in any order. Shared discoveries and optional work never determine eligibility for the title.
+  - On arrival, [walk with Tamsin](story/arrival.md#walking-ashore-with-tamsin) or go directly to the monastery. Your [blessed starter weapon](systems/inventory.md#6-death) stays safe in the Bag and when equipped.
   - Odalys Brine teaches you the First Circle.
   - Tamsin introduces the ship’s tools and the first query on the crossing.
   - Sorrel Ashby competes on the same circuit.
@@ -132,6 +133,10 @@ See [wages and orders](systems/professions.md#orders-and-wages), [fishing](syste
 
 [Stable, ownership and mounted travel](world/movement.md#riding-horses)
 
+## Town trade
+
+The [regional catalog](systems/economy.md#buying-and-selling) keeps basic gear available at every forge. Inspect the item and compare its stats before buying. Public towns also offer featured gear, jewelry, a daily provision pack and a local Hint Key. Matching counters share the same limits.
+
 ## 10. Houses
 
 [Buying and placing a home](systems/housing.md)
@@ -217,6 +222,9 @@ See [wages and orders](systems/professions.md#orders-and-wages), [fishing](syste
 - Additional idle creature calls remain planned.
 
 ## Decision log
+
+- 2026-12-27. Make the walk and glove purchase optional. Keep the first weapon available after defeat.
+- 2026-12-27. Plan permanent forge basics and daily stock through the existing merchant controls.
 
 - 2026-12-27. Describe the seasonal birds and weather players can hear in the field.
 
