@@ -255,7 +255,7 @@ const Engine = (() => {
     if (v.ok && task.labels?.some((label, i) => label && label.toLowerCase() !== got.cols[i]?.toLowerCase())) {
       Object.assign(v,{ok:false, why:'label', msg:'Use the requested output column names.'});
     }
-    if (v.ok && task.must) for (const m of task.must) if (!usesMethod(b, m)) {
+    if (v.ok && task.must) for (const m of task.must) if (!usesMethod(b, m, userSql)) {
       v.ok = false; v.why = 'must'; v.msg = 'Rows are right, but this one needs ' + (MUST[m]?.label || m) + '.'; break;
     }
     return Object.assign(v, { got, want, used: skillsUsed(b) });
@@ -297,14 +297,24 @@ const Engine = (() => {
     return v;
   }
   const MUST = {
-    where: { re:/\bWHERE\b/, label:'WHERE' }, frame:{re:/\bROWS\s+(BETWEEN|UNBOUNDED|\d+)/,label:'a ROWS frame'},
+    wildcard:{re:/\bSELECT\s+(?:\w*\s*\.\s*)?\*\s+FROM\b/,label:'a whole-row wildcard'},
+    qualified:{re:/\bSELECT\s+\w*\s*\.\s*\*\s+FROM\b/,label:'a qualified wildcard'},
+    coalesce:{re:/\bCOALESCE\s*\(/,label:'COALESCE'}, nullif:{re:/\bNULLIF\s*\(/,label:'NULLIF'},
+    correlated:{label:'a correlated subquery'}, derived:{label:'a derived table'}, self:{label:'a self join'},
+    where: { re:/\bWHERE\b(?!\s*\(*\s*(?:1\s*=\s*1|TRUE)\s*\)*\s*(?:;|$|ORDER BY|GROUP BY|LIMIT))/, label:'a meaningful WHERE' }, frame:{re:/\bROWS\s+(BETWEEN|UNBOUNDED|\d+)/,label:'a ROWS frame'},
     row_number: {re:/\bROW_NUMBER\s*\(/,label:'ROW_NUMBER'}, rank:{re:/\bRANK\s*\(/,label:'RANK'},
     cte: { re: /^\s*WITH\b/, label: 'a CTE (WITH ... AS)' }, leftjoin: { re: /\bLEFT\s+(OUTER\s+)?JOIN\b/, label: 'LEFT JOIN' },
     window: { re: /\bOVER\s*\(/, label: 'a window function (OVER)' }, casewhen: { re: /\bCASE\b/, label: 'CASE WHEN' },
     exists: { re: /\bEXISTS\b/, label: 'EXISTS' }, union: { re: /\bUNION\b/, label: 'UNION' }, having: { re: /\bHAVING\b/, label: 'HAVING' },
     join: { re: /\bJOIN\b/, label: 'JOIN' }, subquery: { re: /\(\s*SELECT\b/, label: 'a subquery' }, groupby: { re: /\bGROUP\s+BY\b/, label: 'GROUP BY' }
   };
-  const usesMethod = (bareSql, name) => !!MUST[name]?.re.test(bareSql);
+  function usesMethod(bareSql, name, sql = bareSql) {
+    if (['correlated','derived','self'].includes(name)) {
+      const learning = typeof Learning === 'undefined' ? require('./learning') : Learning;
+      return learning.conceptsFor(sql).includes(name);
+    }
+    return !!MUST[name]?.re?.test(bareSql);
+  }
   function skillsUsed(b) {
     const u = [], has = re => re.test(b);
     if (has(/\bSELECT\b/)) u.push('select');
