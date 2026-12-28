@@ -755,7 +755,7 @@
       const board = PilgrimageCompetition.board(competition, competitionContext(marked));
       const {eligible, next} = board.meeting;
       if (['eligible','closed','settlement'].includes(board.status) && (eligible || next)) {
-        reminder = 'Marked meeting · ' + board.venue + ' · ' +
+        reminder = 'Marked ' + PilgrimageCompetition.tournamentName(marked, true) + ' · ' + board.venue + ' · ' +
           (eligible ? 'Until dusk today' : CalendarScreen.shortDate(next, now.year));
       }
     }
@@ -9623,7 +9623,7 @@
     return {...facts,rows:[
       availableVisit(actor) && control('dojo.conversation','Talk with '+actor.name,'Continue your journey'),
       control('dojo.study','Study the local exercise','Try a query or return to the basics'),
-      control('dojo.openTournament','Official meeting','Dates, eligibility and your place in the draw'),
+      control('dojo.openTournament',PilgrimageCompetition.tournamentName(actor.r),'Dates, eligibility and your place in the draw'),
       control('dojo.learn','Learn and practice SQL','Free, untimed specialist lessons'),
       actor.r===1 && S.seen['intro.practice'] && control('dojo.replay','Watch a practice match'),
       control('dojo.advancement','Advancement goods and orders','Tomes, scrolls and commissions')
@@ -9724,7 +9724,7 @@
       outcome==='tie'?'A draw. Return to the same bell.':
       event.kind==='title'?'Grand Champion · Your victory is recorded.':
       event.kind==='mark'?'Mark earned · '+tName(event.region):
-      won?'Bout won. Return to the board for the next bell.':'Your draw has ended. The next meeting is on the board.';
+      won?'Bout won. Return to the board for the next bell.':'Your draw has ended. Check the board for the next '+PilgrimageCompetition.tournamentName(event.region,true)+'.';
     toast(text);
     renderHud();
   }
@@ -19610,7 +19610,7 @@
       const line=pilgrimageGreeting(e,true) || '“Let’s see what you remember. Take your time.”';
       return presentPlaceSpeech(e,line,[invitation&&{t:'Discuss the invitation',a:'roadinvite'},
         visit==='R1'&&{t:'Could I stay a little longer?',a:'roadstay'},
-        {t:'How do meetings work?',a:'firstdayranks'},{t:'Free technique training',a:'learnpractice',d:{r:1}},...circleReplies(e),
+        {t:'How do tournaments work?',a:'firstdayranks'},{t:'Free technique training',a:'learnpractice',d:{r:1}},...circleReplies(e),
         {t:'Review the first lesson',a:'start',d:{k:'intro'}},{t:'Learn and practice SQL',a:'learninghub',d:{r:1}},S.seen['intro.practice']&&{t:'Replay the match',a:'sparreplay'},
         {t:'This place',a:'ask',d:{k:'place'}},bye]);
     }
@@ -21385,8 +21385,10 @@
       if (isMain() && region && (state.reminder===region || state.draw || state.pendingAwards[region])) {
         const board=PilgrimageCompetition.board(state,competitionContext(region));
         const summary=MenuActivityDojo.meetingReport({contextId:'road-book',board,field:false,venueName:tName});
-        const label={resume:'Continue the meeting',award:'Collect the report',eligible:'Marked meeting',
-          closed:'Marked meeting',settlement:'Marked meeting'}[board.status];
+        const tournament=PilgrimageCompetition.tournamentName(region,true);
+        const marked='Marked '+tournament;
+        const label={resume:'Continue the '+tournament,award:'Collect the report',eligible:marked,
+          closed:marked,settlement:marked}[board.status];
         if (label) records.unshift({id:'road-meeting',label,note:summary.title,details:summary.details});
       }
       return records;
@@ -22711,7 +22713,7 @@
     const report=registeredTournament(region);
     const option=report?.actions.find(item=>item.id==='dojo.'+action);
     if (!option || option.reason || revision!==option.revision)
-      return menuRejected(option?.reason || 'The meeting has changed. Read the board again.');
+      return menuRejected(option?.reason || 'The '+PilgrimageCompetition.tournamentName(region,true)+' has changed. Read the board again.');
     const rules=PilgrimageCompetition, personal=S.pilgrimage.competition;
     if (action==='withdraw' || action==='keep') {
       pendingWithdrawal=action==='keep'?null:{actor:S,serial:personal.draw.serial,region};

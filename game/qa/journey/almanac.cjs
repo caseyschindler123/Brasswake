@@ -86,8 +86,10 @@ async function run(ctx) {
     assert.equal(await panel.locator('.almanac-seasons svg').count(), 4);
     assert.equal(await panel.locator('[data-day]').count(), 10);
     assert.deepEqual(await panel.locator('[data-day]:has(i)').allTextContents(), ['2','5','8']);
-    assert.match(await panel.locator('.almanac-hours').innerText(), /Official meeting.*AM.*PM/);
-    assert.match(await panel.locator('.almanac-marked').innerText(), /Marked meeting.*Tallyport.*Until dusk today/);
+    assert.match(await panel.locator('[data-day="2"]').getAttribute('aria-label'), /tournament/);
+    assert.match(await panel.locator('.almanac-key').innerText(), /Tournament/);
+    assert.match(await panel.locator('.almanac-hours').innerText(), /Tournament.*AM.*PM/);
+    assert.match(await panel.locator('.almanac-marked').innerText(), /Marked tournament.*Tallyport.*Until dusk today/);
     assert.match(await panel.innerText(), /Sunrise[\s\S]*Sunset[\s\S]*Local forecast[\s\S]*Sleep/i);
     assert.ok(await panel.evaluate(p => {
       const area = p.querySelector('.menu-ui-content');

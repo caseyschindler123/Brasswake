@@ -1,6 +1,6 @@
 # When the road gets ahead of you
 
-*Linking scenes • R.* Use [the principal scenes](MAIN.md) for personal dialogue, [the town book](VOICES.md) for social encounters and [the rings](ARENAS.md) for the actual board. Use these conversations to help a returning player remember where they left off. Use only the first appropriate exchange per visit. A greeting never costs the player a meeting.
+*Linking scenes • R.* Use [the principal scenes](MAIN.md) for personal dialogue, [the town book](VOICES.md) for social encounters and [the rings](ARENAS.md) for the actual board. Use these conversations to help a returning player remember where they left off. Use only the first appropriate exchange per visit. A greeting never costs the player a tournament.
 
 ## R1 • At the threshold
 
@@ -61,7 +61,7 @@ The masters exchange copies of the passage and a drawing. In a named letter the 
 
 ## R3 • Picking up the thread
 
-The road book has two bookmarks, **Next meeting** and **People I meant to see**. The first follows the next unearned mark, the active slate or the championship. The second opens the first unfinished personal scene. They never overwrite each other. The player can track either destination, leave it for years or read a dated account of an already passed moment. Keep letters and in-person visits separate.
+The road book has two bookmarks, **Next tournament** and **People I meant to see**. The first follows the next unearned mark, the active slate or the Grand Tournament. The second opens the first unfinished personal scene. They never overwrite each other. The player can track either destination, leave it for years or read a dated account of an already passed moment. Keep letters and in-person visits separate.
 
 **If someone goes on ahead** Add one dated slip at each award, including the title. The table supplies its short text until the player attends. Then replace it with the personal version from the main scene in the same entry. If several are still unread on entering a later private scene, open the relevant preceding facts together before a dependent reply. Offer **Read what came before** at any later meeting. Show all still unread slips in travel order. Mark a slip read only on opening. It supplies the fact, never a relationship or a player reply. Offer the full event as a historical scene at the indicated bookmark, with personal replies confined to that recollection. After a decision, label all earlier meetings **From the road book**. They cannot undo an ending or change an already delivered letter.
 
@@ -74,7 +74,7 @@ The road book has two bookmarks, **Next meeting** and **People I meant to see**.
 | Fifth | Ness, quench trough | “Ness thinks something’s still pulling on the ship. She wants to know what the crew said on watch that night.” |
 | Sixth | Aurel, east court | “Tamsin said, ‘Help us reach anyone out there who needs us.’ The words don’t name the person who needs help.” |
 | Seventh | Signe, sheltered bench | “The old query helped the crew reach me in the water. The woman who wrote it never even knew my name. The ship’s safe for now. Odalys wants to meet me at the berth after Aldermoot.” |
-| Title | Sorrel, exit passage | “I won the championship at Aldermoot. Sorrel’s by the exit if I want to talk. I can visit the Marigold in Tallyport whenever I’m ready.” |
+| Title | Sorrel, exit passage | “I won the Grand Tournament at Aldermoot. Sorrel’s by the exit if I want to talk. I can visit the Marigold in Tallyport whenever I’m ready.” |
 
 **Long absence, no slate** **You** “When’s my next tournament?” **Attendant** “It’s in [Town] on [full date]. You can still sign up.” Show this only while qualified to progress. With a slate use P0b. Before the lesson show **Talk with Odalys in Tallyport**. For a deferred invitation show **Speak with Hesper in the Tallyport practice room** with the original accept and defer replies. After acceptance with no marks, track the Tallyport board. After the title show **Call at the berth**, **Finish our visit** or **Read the last entry** according to the saved closing beat.
 

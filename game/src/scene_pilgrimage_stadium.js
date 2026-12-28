@@ -235,7 +235,7 @@
       const rail = pitch.bounds.left-.45, [sx,sy] = pitch.starts[0];
       const offset = Math.min(sx-rail, Math.max(0, (vw/2-44)/T));
       const [x,y] = result ? project(...pitch.gate, 0) : project(rail,sy-(sx-rail)+offset,0);
-      // Place the party on the side opposite the physical meeting board.
+      // Place the party on the side opposite the physical tournament board.
       const side = pitch.direction?.[0] === 1 ? -1 : 1;
       const u = result ? x-42*side : x, v = result ? y+5 : y;
       const [cloth,fold] = pitch.region === 6 ? ['#fffef2','#a6977e'] : designs[pitch.region];

@@ -161,7 +161,10 @@ test('the first successful lessons lead through both privacy choices and a resum
     assert.match(offer[question+1].text,/Circle/);
     assert.deepEqual(offer.filter(b=>b.action).map(b=>b.action),['tip-block','stop-block']);
     assert.equal(status().accepted,false);
-    scene('invitation',{'choice:invitation':'accept'});
+    ctx.meeting = require('../../src/pilgrimage_competition').meeting({elapsedMs:0});
+    const returned=scene('invitation',{'choice:invitation':'accept'});
+    assert.match(returned[0].text,/next tournament is on Spring day 2, year 1/);
+    assert.match(returned.at(-1).text,/tournament on Spring day 2, year 1/);
     assert.equal(status().accepted,true);
     assert.equal(status().incident,'shown');
   }
@@ -327,6 +330,21 @@ test('after the query, questions and answers stay together without skipping an o
     assert.equal(old.text,copy.main[answer][0][1]);
     assert.equal(old.reading,undefined);
   }
+});
+
+test('Hesper gives today’s tournament during registration, the next date at dusk, and a usable fallback',()=>{
+  const calendar=require('../../src/world_calendar');
+  const competition=require('../../src/pilgrimage_competition');
+  const returning=meeting=>savedTurn('invitation','line:317',
+    {heardOffer:true,completed:{'M-07':true}}, {place:'practice',meeting});
+  for (const [phase,day] of [['day',2],['dusk',5]]) {
+    const turn=returning(competition.meeting({elapsedMs:calendar.phaseStart(1,phase)}));
+    assert.ok(turn.show().text.includes('Spring day '+day+', year 1.'));
+    assert.ok(turn.show(turn.answer('accept').personal).text.includes('Spring day '+day+', year 1.'));
+  }
+  const noDate=returning(null);
+  assert.match(noDate.show().text,/stadium board shows the next tournament date/);
+  assert.match(noDate.show(noDate.answer('accept').personal).text,/for the next tournament\./);
 });
 
 test('questions show their real options immediately and only commit the selected response',()=>{

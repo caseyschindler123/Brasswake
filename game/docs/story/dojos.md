@@ -1,4 +1,4 @@
-# Dojo practice and official meetings
+# Dojo practice and tournaments
 
 [All topics](../README.md#current-game-references) · [Modules](../MODULES.md#dojos-and-tournaments) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
@@ -16,9 +16,9 @@ Follow [Opening conversations and lesson notes](../story/arrival.md#opening-conv
 
 ## Entry and marks
 
-**Official competition.** Take the opening lesson and discuss the invitation with Odalys at the Tallyport monastery. Accept it to start the official route. Entry is free. The main character registers at the outdoor grounds on days 2, 5 and 8 of each season from sunrise until dusk begins. The board shows the next eligible venue and window. A reminder does not reserve a place. Approach on foot and choose **Enter the tournament**. Choose **Take the field** for each of the three bouts. Your place is saved between bouts. Resume an unfinished draw at its venue. After a loss, yield or withdrawal, wait for a later meeting before entering there again.
+**Official competition.** Take the opening lesson and discuss the invitation with Odalys at the Tallyport monastery. Accept it to start the official route. Entry is free. The main character registers at the outdoor grounds on days 2, 5 and 8 of each season from sunrise until dusk begins. The board shows the next eligible venue and window. A reminder does not reserve a place. Approach on foot and choose **Enter the tournament**. Choose **Take the field** for each of the three bouts. Your place is saved between bouts. Resume an unfinished draw at its venue. After a loss, yield or withdrawal, wait for a later tournament before entering there again.
 
-Choose **Collect the report** after a win. Earn a mark at each of the first seven venues to qualify for the grand meeting in Aldermoot. The tournament determines the title. Practice, watching from the rail, optional town jobs and regional expeditions remain available separately. See the [competition rules](dojos.md) and [entry checks](../../src/pilgrimage_competition.js).
+Choose **Collect the report** after a win. Earn a mark at each of the first seven venues to qualify for the Grand Tournament in Aldermoot. The tournament determines the title. Practice, watching from the rail, optional town jobs and regional expeditions remain available separately. See the [competition rules](dojos.md) and [entry checks](../../src/pilgrimage_competition.js).
 
 **Older saves.** If your character had a valid, unfinished paid bracket when the Pilgrimage arrived, the game closes that bracket and refunds the original fee to that character once. Completed and lost brackets receive no refund. See [how older entries are checked](../story/pilgrimage.md).
 
@@ -28,11 +28,11 @@ The [official draw](../../src/pilgrimage_competition.js) records entry without s
 
 - **Earlier dummy practice.** Odalys shows the SQL behind her first hit. Each student’s example stays visible through the result and strike so the player can compare the columns with the explanation. The first dummy uses the battle query controls. In landscape, the lesson keeps text and actions clear of the screen cutout on either side.
 - **In every town:** sparring students, practice dummies, bouts you can watch, and lessons. Ambient partners face one another on adjacent tiles and trade controlled jabs. The defender recoils when the hand reaches the upper body, and both return to guard.
-- **Meeting board.** Check **Official meeting** indoors for dates and eligibility. At the outdoor grounds, use **Watch a bout** during a meeting or **Practise on the field** to try an opponent. After winning at a venue, return for an exhibition. Entering the official draw costs no gold. [Board and actions](../../src/menu_activity_dojo.js) · [Registration and settlement](../../src/pilgrimage_competition.js)
+- **Tournament board.** Check **Tournament** indoors (**Grand Tournament** in Aldermoot) for dates and eligibility. At the outdoor grounds, use **Watch a bout** during a tournament or **Practise on the field** to try an opponent. After winning at a venue, return for an exhibition. Entering the official draw costs no gold. [Board and actions](../../src/menu_activity_dojo.js) · [Registration and settlement](../../src/pilgrimage_competition.js)
 
 **Onboarding.** Each town's three named students now explain their Circle's techniques, show a worked example and offer repeatable practice. Masters offer mixed reviews. In Tallyport, Davy teaches sorting and ties, Ines teaches top and bottom lists, and Bo teaches duplicate removal. Hesper covers calculations and output names. Ledger → Lessons keeps introduced techniques available for review, with links to practice. Regional practice forms introduce the techniques they teach.
 
-All eight dojos follow the foundations and doorways of their painted exteriors. The ground level has a central sparring ring, a practice lane with dummies and the meeting board, and seating by the side. An interior stair leads to a study gallery with shelves, a reading table and a named scribe who opens the Ledger to Lessons for review. Use the downstairs training area for lessons and sparring. Official Pilgrimage registration is outdoors.
+All eight dojos follow the foundations and doorways of their painted exteriors. The ground level has a central sparring ring, a practice lane with dummies and the tournament board, and seating by the side. An interior stair leads to a study gallery with shelves, a reading table and a named scribe who opens the Ledger to Lessons for review. Use the downstairs training area for lessons and sparring. Official Pilgrimage registration is outdoors.
 
 Teaching bouts are free and untimed. The first to three scored exchanges wins. Independent correct first submissions win a player's exchange, and executable wrong first submissions win the specialist's exchange. Hints, shown answers and syntax retries are available for practice and do not score. Teaching bouts preserve your gear, supplies, gold, health, mana, stamina, RPG skills and attributes, including when you lose or leave. Correct independent queries can build the existing SQL technique records and earn a first-time command reward that the household has yet to receive.
 
@@ -54,6 +54,8 @@ Readiness advises the player when to try the same techniques in the wilderness o
 The settlement day controls re-entry at that venue. Enter on day 2 and lose on day 5, then return on day 8. A tie keeps the same round.
 
 ## Decision log
+
+- 2026-12-28. Use **Tournament** for the first seven venues and **Grand Tournament** for Aldermoot. The stadium board, Journal, Road book and marked calendar reminder follow the venue. Practice, entry rules, saved draws and the Grand Champion title stay the same.
 
 - 2026-12-27. Document tournament re-entry relative to the settlement day.
 

@@ -155,7 +155,7 @@ The [regional catalog](systems/economy.md#buying-and-selling) keeps basic gear a
 
 ## 11. Dojos
 
-[Lessons, readiness, meetings and eligibility](story/dojos.md)
+[Lessons, readiness, tournaments and eligibility](story/dojos.md)
 
 ## 12. Other systems
 
