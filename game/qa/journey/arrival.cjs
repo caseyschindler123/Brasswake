@@ -7,6 +7,9 @@ async function character(page) {
     const account = JSON.parse(localStorage.getItem('brasswake.acct.v10'));
     const world = account.worlds[account.world];
     const actor = world.slots[world.cur];
+    const weapon=actor.inv.find(item=>item.id===actor.eq.weapon);
+    if (!weapon?.bound || !weapon.bless || weapon.starterOwner!==actor.uid || actor.starterWeapon?.id!==weapon.id)
+      throw Error('The exact issued weapon should remain blessed and bound');
     return {name: actor.name, uid: actor.uid, path: actor.path, main: world.main === world.cur,
       gold: actor.gold, phase: actor.prologue.phase, intro: actor.tut, starter: !!actor.eq.weapon};
   });
@@ -69,6 +72,9 @@ module.exports = async function arrival(ctx) {
   assert.ok(created.uid);
   assert.deepEqual(created, {name:'Mira',uid:created.uid,path:'warrior',main:true,gold:30,
     phase:'recognition',intro:0,starter:true});
+  const frame=await page.locator('[data-story-scene] .say-port[src$="/named/tamsin.webp"]').boundingBox();
+  const size=ctx.profile==='desktop-chromium'?128:96;
+  assert.deepEqual([frame.width,frame.height],[size,size]);
   await checkpoint(ctx,'marigold');
   const story = page.locator('[data-story-scene]');
   const speech = story.locator('#story-conversation-text');

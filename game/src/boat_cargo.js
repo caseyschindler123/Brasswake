@@ -69,7 +69,7 @@ const BoatCargo = (() => {
     }
     if(ref?.store==='inv'){
       const item=actor.inv?.find(item=>item.id===cargoId);
-      return item&&count===1&&!Object.values(actor.eq||{}).includes(cargoId)
+      return item&&!item.starterOwner&&count===1&&!Object.values(actor.eq||{}).includes(cargoId)
         ?{ref:{store:'inv',value:item},take:()=>actor.inv.splice(actor.inv.indexOf(item),1)}:null;
     }
     if(ref?.store==='rigs'){

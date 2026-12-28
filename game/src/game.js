@@ -111,6 +111,10 @@
   function slotOut(s) {
     const bout=rankedBout?.owner===s?rankedBout:null;
     const o={...s,...bout?.resources};
+    if (s.uid && HarbourWalk.current(s) && sceneUp && sceneOwner===s) {
+      const guide=Scene.guideEnt();
+      if (guide) o.walkAshore={...s.walkAshore,at:[guide.x,guide.y]};
+    }
     if(bout&&!Object.hasOwn(bout.resources,'healingRecovery'))delete o.healingRecovery;
     if (bout?.config) {
       PilgrimageCompetitionFight.restore(o,bout.resources);
@@ -194,11 +198,12 @@
         if(!slot)return null;
         TownPosition.migrate(slot,world.homes);
         const actor=migrate(slot);
+        StarterWeapon.migrate(actor,A.worlds.indexOf(world));
         VisionEffects.migrate(actor,time);
         return actor;
       });
     }
-    S = linkS(Progression.normalize(A.cur >= 0 && A.slots[A.cur] ? migrate(A.slots[A.cur]) : fresh())); ProfessionInventory.normalize(S,A.world); CarryLoad.migrate(S); loadStats=groundCache=null; ReidLessons.captureHistoricPier(S); clampEquipment(S);if(S.progression?.era===1)Progression.normalize(S);if(S.farmGoods)S.farmGoods=Farm.stack(S.farmGoods); Sneaking.reveal(CONCEAL); if(S.deathPending){S.region=S.deathPending.r;S.pos=S.deathPending.at;S.dungeon=null;S.interior=null;S.hp=maxHp();S.deathPending=null;} if (!(S.hp > 0)) S.hp = maxHp(); if(sceneUp){guidePresentation=null;Scene.guideOff();} }
+    S = linkS(Progression.normalize(A.cur >= 0 && A.slots[A.cur] ? migrate(A.slots[A.cur]) : fresh())); ProfessionInventory.normalize(S,A.world); CarryLoad.migrate(S); loadStats=groundCache=null; ReidLessons.captureHistoricPier(S); clampEquipment(S);if(S.progression?.era===1)Progression.normalize(S);if(S.farmGoods)S.farmGoods=Farm.stack(S.farmGoods); Sneaking.reveal(CONCEAL); if(S.deathPending){S.region=S.deathPending.r;S.pos=S.deathPending.at;S.dungeon=null;S.interior=null;S.hp=maxHp();S.deathPending=null;} if (!(S.hp > 0)) S.hp = maxHp(); if(sceneUp){guidePresentation=null;Scene.guideOff();$('#toast .harbour-remark')?.remove();} }
   function syncA() { loadStats=groundCache=null; if(S?.carryStore)CarryLoad.prune(S,Date.now()); if(S?.professionInventory)ProfessionInventory.reconcile({actor:S,worldId:A.world}); const draft=boatActive()&&S.prologue.phase==='name'&&$('#boat-name');if(draft&&Prologue.cleanName(draft.value))S.name=Prologue.cleanName(draft.value); if(sceneUp && sceneOwner===S && boatActive() && Scene.inShip())S.prologue=Prologue.moved(S.prologue,Scene.pos()); clearTimeout(interiorSaveTimer);interiorSaveTimer=0; if(sceneUp && sceneOwner === S){S.interior=Scene.venueState();const landing=Scene.venueGround();if(landing)S.pos=landing;} if(sceneUp&&sceneOwner===S&&!Scene.inCave()&&!Scene.inDungeon()&&!Scene.inInterior()&&!Scene.inShip())S.pos=Scene.pos(); CMap.snapshot(); if (A && A.cur >= 0 && S && S.path) A.slots[A.cur] = slotOut(S); if(A)for(const w of A.worlds)for(const s of w.slots)if(s){if(w.learning)s.learningSnapshot=Learning.normalize(w.learning);if(s.openLocks)s.openLocks=Object.fromEntries(Object.entries(s.openLocks).filter(([,v])=>v===dayKey()));DungeonProgress.compact(s,now());if(s.cartography)s.cartography=Cartography.normalize(s.cartography);s.interior=Interiors.normalizeProgress(s.interior);} }
   const calendarEventSource = [SeasonalSurface.events, (world, from, to) => {
     if (to <= from) return [];
@@ -1143,7 +1148,7 @@
     if (transaction) {
       const spend = transaction.goldDebit || 0;
       if (spend > S.gold) return toast('Check your purse and bag.');
-      if (op.item && op.type!=='purchase' && transaction.removeItem && !itemById(op.item.id)) return toast('That item is no longer in your bag.');
+      if (op.item && op.type!=='purchase' && transaction.removeItem && (!itemById(op.item.id)||isStarterWeapon(itemById(op.item.id)))) return toast('That item is no longer in your bag.');
       S.gold -= spend;
       if (op.item && op.type!=='purchase' && transaction.removeItem) S.inv=S.inv.filter(it=>it.id!==op.item.id);
       if (transaction.addItem) S.inv.push(transaction.addItem);
@@ -3051,7 +3056,7 @@
     }
     if(item.kind==='gear'){
       const gear=itemById(item.payload);
-      return gear&&!gear.quest&&!gear.unique&&!gear.charter&&!gear.reserved&&!Object.values(S.eq).includes(gear.id) ?
+      return gear&&!isStarterWeapon(gear)&&!gear.quest&&!gear.unique&&!gear.charter&&!gear.reserved&&!Object.values(S.eq).includes(gear.id) ?
         {gear:gear.id} : null;
     }
     if(item.kind==='chest')return S.furniture?.chest>0 ? {chest:true} : null;
@@ -3395,7 +3400,7 @@
         entry=>FishingRecords.orderCatch(S,A.world,entry.payload,entry.id,entry.site),foodN('fish')):null;
       if(watershed && !shipment)return 'Bring three catches from two fishing spots for this order.';
       if(shipment?.catches.length && !supportsTimedFishing())return 'Open the save in a browser that supports timed fishing to deliver these catches.';
-      if(!active.sponsor&&row.id==='fittings'&&deliveries.filter(e=>itemById(e.payload)&&!Object.values(S.eq).includes(e.payload)).length<2)return 'Bring two unequipped pieces of equipment made for this order.';
+      if(!active.sponsor&&row.id==='fittings'&&deliveries.filter(e=>itemById(e.payload)&&!isStarterWeapon(itemById(e.payload))&&!Object.values(S.eq).includes(e.payload)).length<2)return 'Bring two unequipped pieces of equipment made for this order.';
       if(!active.sponsor&&row.id==='shelving'&&(!S.furniture?.shelf||!S.furniture?.chest))return 'Bring the shelf and chest.';
       if(!active.sponsor&&row.id==='medical'&&(!S.hints||!S.tonics))return 'Bring the draught and Hint Key.';
       if(!active.sponsor&&row.id==='wards'&&(S.prepared||0)<2)return 'Bring both prepared scrolls.';
@@ -3410,7 +3415,7 @@
         if(shipment.legacyCount)addFood('fish',-shipment.legacyCount);
       }
       if(!active.sponsor&&row.id==='fittings'){
-        const ids=deliveries.filter(e=>itemById(e.payload)&&!Object.values(S.eq).includes(e.payload)).slice(0,2).map(e=>e.payload);
+        const ids=deliveries.filter(e=>itemById(e.payload)&&!isStarterWeapon(itemById(e.payload))&&!Object.values(S.eq).includes(e.payload)).slice(0,2).map(e=>e.payload);
         S.inv=S.inv.filter(it=>!ids.includes(it.id));
       }
       if(!active.sponsor&&row.id==='shelving'){S.furniture.chest--;S.furniture.shelf--;}
@@ -6317,11 +6322,22 @@
     Scene.FX.lock(true);if(F.ent&&!cfg.live&&!cfg.bag)Scene.FX.face(F.ent);$('#fight').hidden=false;$('#nav').hidden=true;$('#world-contact').hidden=true;$('#app').classList.add('infight');Scene.resume();barsF();drawF();if(F.act==='fight'&&F.kind!=='monster'&&F.baseHealed==null&&S.tut>=1&&!(F.tutorialSafe&&gid()==='chest'))coach('fight');
   }
   const BODY_MS0 = 10 * 60 * 1000; let BODY_MS = BODY_MS0;
+  const isStarterWeapon = item => StarterWeapon.matches(S,item);
+  const starterChoices = () => StarterWeapon.choices(S);
+  function claimStarterWeapon(skill) {
+    if (!starterChoices().includes(skill)) return false;
+    const saved=journeyCommit(journeyTicket('starter-reclaim'),({player})=>{
+      const item=makeItem('common',1,'weapon',skill,{source:'starter'});
+      return {ok:StarterWeapon.claim(player,item)};
+    });
+    if (saved) {renderHud();toast('Your blessed starter weapon is in your Bag.');}
+    return saved;
+  }
   function dropBody(deferBody=false) {
     Sound.sfx('death');
     if (gOn() && S.gd <= gix('bank')) return;
     // worn gear falls with you unless it is blessed or insured; insurance is paid from the bank, per item, per death
-    const keep = new Set(), D = S.lastDeath = { lost: [], ins: [], fee: 0, broke: [] };
+    const keep = new Set(S.inv.filter(isStarterWeapon).map(item=>item.id)), D = S.lastDeath = { lost: [], ins: [], fee: 0, broke: [] };
     if(S.farmBless?.until>farmState().time&&S.inv.some(it=>it.id===S.farmBless.item))keep.add(S.farmBless.item);
     for (const sl in (S.eq || {})) { const it = itemById(S.eq[sl]); if (!it) continue; if (it.unique || it.bless || keep.has(it.id)) { keep.add(it.id); continue; }
       if (it.ins) { const f = insFee(it); if (S.bank && S.bank.gold >= f) { S.bank.gold -= f; D.fee += f; D.ins.push(it.name); keep.add(it.id); continue; } D.broke.push(it.name); }
@@ -6978,7 +6994,11 @@
     F.over = true; const t = F.r; let head, msg, fine = 0;
     if (F.kind === 'rival') { fine = Math.min(S.gold, (F.act === 'steal' ? 15 : 10) * t); S.gold -= fine; S.rival[t].away = 4; S.rival[t].taken = true; head = F.act === 'steal' ? 'Caught' : 'Duel lost'; msg = `${F.act!=='steal'&&TownDialogue.towns[t-1].rival[3]?(isMain()&&SliceTrials.sponsored(S)?TownDialogue.towns[t-1].rival[3]:TownDialogue.towns[t-1].rival[3].replace(' Go and tell them in Tallyport.','').replace(" That's what Tallyport's got?",''))+' ':''}${F.title} ${F.act === 'steal' ? 'catches your hand in the purse' : 'answers first'}. You pay ${fine} gold.`; }
     else if (F.act === 'steal') { fine = Math.min(S.gold, 5 * t); S.gold -= fine; F.caughtStealing = true; F.ent.alert = 8; F.ent.unseen = false; head = 'Caught'; msg = `It caught you. You drop ${fine} gold. It comes after you.`; }
-    else { S.stats.falls++; F.kick = true; head = 'You fall'; const worn = new Set(Object.values(S.eq || {})), n = S.inv.filter(it => !worn.has(it.id)).length + Object.keys(S.scr || {}).length; const bare = Object.values(S.eq || {}).map(itemById).filter(it => it && !it.unique && !it.bless && !it.ins).length; msg = S.gold || n || bare ? `Your gold, your bag${bare ? ' and any gear that is not blessed or insured' : ''} stay on your body. You have ten minutes to get back to it.` : 'You had nothing on you to lose.'; }
+    else { S.stats.falls++; F.kick = true; head = 'You fall'; const worn = new Set(Object.values(S.eq || {})), n = S.inv.filter(it => !worn.has(it.id) && !isStarterWeapon(it)).length + Object.keys(S.scr || {}).length; const bare = Object.values(S.eq || {}).map(itemById).filter(it => it && !it.unique && !it.bless && !it.ins).length; msg = S.gold || n || bare ? `Your gold, your bag${bare ? ' and any gear that is not blessed or insured' : ''} stay on your body. You have ten minutes to get back to it.` : 'You had nothing on you to lose.';
+      msg += starterChoices().length ? ' Ask a public Weaponsmith for a free starter weapon.' :
+        S.bank?.items?.some(isStarterWeapon) ? ' Withdraw your starter weapon from the bank for free.' :
+        S.inv.some(isStarterWeapon) ? ' Your blessed starter weapon stays with you.' : '';
+    }
     if(F.kind==='boss'&&t===6)msg=TownDialogue.towns[5].boss.lost+' '+msg;
     if(F.kick){
       const committed=farmCommit(()=>prepareDeath()!==false,{death:true});
@@ -7685,7 +7705,7 @@
     applyGifts();
     restoreAccountScene(true);
     if (gOn()) {
-      if (!S.firstDay && S.gd<=4 && !S.gk) { const day=FirstDay.begin(S); day.stage=S.gd===4?'hunt':'dojo'; day.dojoReturn=S.gd===4; save(); }
+      if (!S.firstDay && S.gd<=4 && !S.gk) { const day=FirstDay.begin(S);day.lateStart=true; day.stage=S.gd===4?'hunt':'dojo'; day.dojoReturn=S.gd===4; save(); }
       const earlyDockStep = S.gd < gix('odalys');
       if (earlyDockStep) { S.gd = gix('odalys'); save(); }
       gEnter(true);
@@ -8428,7 +8448,7 @@
       const weapon=p.id==='warrior'&&CR.weapon==='archery'?'archery':WSTART[p.id];
       const slot=CR.slot; if (A.slots[slot]) return menuRejected('That character slot is occupied.'); syncA();
       const main = A.main < 0 || !A.slots[A.main]; A.cur = slot; if (main) A.main = slot;
-      resetTactics();S = linkS(fresh()); ReidLessons.captureHistoricPier(S); S.rev = rev; S.name = nm; S.path = p.id; S.look = look; S.app={...CR.app,hair:CR.app.body?9:5,beard:-1,headStyle:PaintedTwoBody.headStyle(CR.app.body),wear:p.id==='mage'?1:0}; Object.assign(S, CharacterLevels.newProgression(p.id,weapon)); Progression.normalize(S); S.hp = maxHp(); S.eq.weapon = give(makeItem('common', 1, 'weapon', weapon,{source:'starter'})).id; for (const id of { warrior: ['a1'], thief: ['a1', 'h1'], mage: ['s1'], crafter: ['a1', 'c1'] }[p.id]) S.pages[id] = 1; S.intro = 1; S.pos = null; S.prologue=main?{...Prologue.fresh(),named:true}:null; if(main)FirstDay.begin(S).stage='dojo';
+      resetTactics();S = linkS(fresh()); ReidLessons.captureHistoricPier(S); S.rev = rev; S.name = nm; S.path = p.id; S.look = look; S.app={...CR.app,hair:CR.app.body?9:5,beard:-1,headStyle:PaintedTwoBody.headStyle(CR.app.body),wear:p.id==='mage'?1:0}; Object.assign(S, CharacterLevels.newProgression(p.id,weapon)); Progression.normalize(S); S.hp = maxHp(); S.eq.weapon = StarterWeapon.bind(S,give(makeItem('common', 1, 'weapon', weapon,{source:'starter'})),'creation').id; for (const id of { warrior: ['a1'], thief: ['a1', 'h1'], mage: ['s1'], crafter: ['a1', 'c1'] }[p.id]) S.pages[id] = 1; S.intro = 1; S.pos = null; S.prologue=main?{...Prologue.fresh(),named:true}:null; if(main)FirstDay.begin(S).stage='dojo';
       if (!calendarWorld().pilgrimage) PilgrimageState.initialize(calendarWorld(),A.world,pilgrimageRules(),false);
       PilgrimageState.initialize(S,A.world,pilgrimageRules(),true);
       CR = null; DG = null; Q = null; F = null; if(sceneUp){guidePresentation=null;Scene.guideOff();} $('#enc').hidden = true; $('#fight').hidden = true; $('#nav').hidden = false; tab = 'world'; save();
@@ -8852,6 +8872,13 @@
     if (!crew && (!e.pt || (e.kind && !authoredSpeakers.has(e.kind)))) return '';
     return portraitHTML(e, className);
   }
+  document.addEventListener('error',event=>{
+    const image=event.target;
+    if (image.matches?.('img:is(.say-port,.menu-ui-portrait-image)[src*="/p/named/"]')) {
+      image.hidden=true;
+      image.dataset.missingPortrait='';
+    }
+  },true);
   function paintedSpeaker(id,className) {
     return id ? `<img class="${className}" alt="" src="art/p/${esc(id)}.webp">` : '';
   }
@@ -9190,6 +9217,117 @@
     } else return menuRejected('This guide is unavailable.');
     return registeredMenus.refresh();
   }
+  // The physical guide and sign highlight are transient. Only a committed
+  // encounter can advance the walk or spend a receipt.
+  let walkHighlight, walkPending;
+  const tourGloveLesson=e=>HarbourWalk.counter(S,e) && !S.walkAshore.purchase;
+  const recordTourPurchase=(e,item,price,stockId)=>HarbourWalk.purchase(S,e,item,price,stockId);
+  const walkTarget=()=>{
+    const stop=HarbourWalk.current(S);
+    if (!stop || S.region!==1) return null;
+    const at=Scene.walkSign?.(stop.role) || TallyportPlan.buildings.find(b=>b.id===stop.lot).doors[0].out;
+    const wait=S.walkAshore.paused || stop.role==='armorer' && S.walkAshore.gift ||
+      walkHighlight?.owner===S && performance.now()<walkHighlight.until;
+    return {at,role:stop.role,wait};
+  };
+  function walkLine(stop) {
+    const base=stop.line.replace('[Name]',()=>S.name);
+    if (stop.role==='banker' && !S.starterWeapon)
+      return 'I leave most of my gold here before I sail. If you fall in a fight, it stays safe. The Weaponsmith can give you a blessed starter weapon.';
+    if (stop.role==='fishmonger' && !ReidLessons.ownsRod(S) && !ReidLessons.rodBanked(S))
+      return base+' If you’re out of poles, ask for a free one.';
+    return base;
+  }
+  function walkRemark(line) {
+    $('#toast .harbour-remark')?.remove();
+    const notice=document.createElement('div');
+    notice.className='world-tip harbour-remark';
+    notice.setAttribute('role','status');
+    notice.textContent='Tamsin   “'+line+'”';
+    $('#toast').append(notice);
+    setTimeout(()=>notice.remove(),9500);
+  }
+  function walkStop(role) {
+    if (walkPending || HarbourWalk.current(S)?.role!==role || !Scene.viewSettled() || HOST.inputBlocked() || activePursuit()) return;
+    if (role==='armorer' && !(walkHighlight?.owner===S && walkHighlight.role===role)) {
+      walkHighlight={owner:S,role,until:performance.now()+6200};
+      walkRemark(walkLine(HarbourWalk.current(S)));
+      return;
+    }
+    const owner=S, stop=HarbourWalk.current(S);
+    walkPending=true;
+    queueMicrotask(()=>{
+      walkPending=false;
+      if (owner!==S || HarbourWalk.current(S)!==stop || HOST.inputBlocked() || activePursuit() ||
+          STY || F || Q || DU || SB || tab!=='world' || !Scene.guideEnt()) return;
+      const at=Scene.guideEnt();
+      if (!journeyCommit(journeyTicket('walk:'+role),({player})=>{
+        if (!HarbourWalk.arrive(player,role)) return false;
+        player.walkAshore.at=[at.x,at.y];
+        return {ok:true};
+      })) return;
+      walkHighlight={owner,role,until:performance.now()+7800};
+      if (role==='armorer') {
+        renderTrackedHud();
+        $('#toast .harbour-remark')?.remove();
+        toast('+10 gold · Purse '+S.gold+' gold','world');
+        return walkTalk('gift');
+      }
+      if (role==='monastery') return walkTalk('goodbye');
+      walkRemark(walkLine(stop));
+      HOST._k=null;
+      renderTrackedHud();
+    });
+  }
+  function walkTalk(stage='visit') {
+    const state=HarbourWalk.state(S), stop=HarbourWalk.current(S);
+    if (!state || !stop && stage!=='goodbye') return;
+    const forge=stop?.role==='armorer' && !!state.gift;
+    const pair=forge && state.purchase && itemById(state.purchase.id);
+    const wearing=pair && state.equipped && S.eq.hands===pair.id;
+    const ticket=journeyTicket('walk-talk:'+stage);
+    const options=[];
+    const add=(t,action)=>options.push({t,run(){
+      const update=HarbourWalk.action(action);
+      if (update && !journeyCommit(ticket,({player})=>({ok:update(player)}))) {
+        const status=storyScene.querySelector('[data-save-result]');
+        status.textContent='Could not save. Your place is kept. Try again.';
+        return;
+      }
+      clearStoryScene();leaveStartup();
+      if (action==='onward' || action==='save' || action==='alone') {
+        walkHighlight=null;
+        $('#toast .harbour-remark')?.remove();
+      }
+      render();
+      if (action==='bag') registeredResult(registeredPlayer.openBag());
+      if (['save','fit','alone'].includes(action)) walkRemark(HarbourWalk.replies[action]);
+      if (action==='shop') toast('Armorer on the right · Leather gloves · Hands · 8 gold. Talk to Tamsin to carry on.','world');
+    }});
+    let text;
+    if (stage==='goodbye') {
+      text=walkLine(HarbourWalk.stops.at(-1))+' I’d better get back to the ship.';
+      add('See you soon','close');
+    } else if (forge) {
+      const advice=HarbourWalk.advice(S,pair,wearing);
+      text=advice;
+      if (pair && !wearing) add('Show me in my Bag','bag');
+      if (pair) add('How should they fit?','fit');
+      if (!state.purchase && S.gold>=8) add('I’ll ask the Armorer','shop');
+      add(pair && !wearing?'I’ll keep them in my Bag':state.purchase?'Let’s keep walking':'I’ll keep the gold',state.purchase?'onward':'save');
+    } else {
+      const prior=HarbourWalk.stops[state.stop-1];
+      text=state.paused?'Ready to go on? We’ve got plenty of time.':
+        prior?walkLine(prior):'We’ll start at the fish sign. Just follow me.';
+      add(state.paused?'Let’s go':'Keep walking','resume');
+      if (!state.paused) add('Wait for me here','pause');
+    }
+    if (stop) add('I’ll go on alone','alone');
+    storyCards([{who:'Tamsin',t:text,journey:true,opts:options}],null,'pilgrimage');
+    const status=document.createElement('p');
+    status.dataset.saveResult='';status.setAttribute('role','status');
+    storyScene.querySelector('#story-conversation-text').append(status);
+  }
   function firstDayEquipped(item) {
     if(gid()!=='equip' || item.id!==S.gk)return false;
     S.firstDay.stage=S.firstDay.sold?'introduction':'sell';
@@ -9199,6 +9337,31 @@
   }
   function firstDaySet(stage,index) {
     S.firstDay.stage=stage; S.gd=index; save(); HOST._k=null; render();
+  }
+  function askAfterLesson(e) {
+    if (!isMain() || !S.seen['intro.practice'] || !S.pilgrimage.campaign.completed['M-07'] ||
+        S.pilgrimage.campaign.active || S.walkAshore?.reunion || !HarbourWalk.state(S)) return false;
+    const ticket=journeyTicket('walk-reunion');
+    const choices=[
+      ['She helped me get my hand under control.','Oh, I’m glad. You gave me quite a scare in there.'],
+      ['I’m still a bit shaken.','I can imagine. We can sit here a while if you like.'],
+      ['I’d rather talk about something else.','Of course. I’m glad you came to see me.']
+    ];
+    const finish=()=>{
+      clearStoryScene();leaveStartup();
+      if (S.firstDay?.guideOffered && offerPilgrimageGuide(e)) return;
+      render();
+    };
+    storyCards([{who:'Tamsin',journey:true,t:'There you are! How’d you get on with Odalys after all that?',
+      opts:choices.map(([t,reply],i)=>({t,run(){
+        if (!journeyCommit(ticket,({player})=>{
+          if (!HarbourWalk.state(player) || player.walkAshore.reunion) return false;
+          player.walkAshore.reunion=i+1;
+          return {ok:true};
+        })) return;
+        storyCards([{who:'Tamsin',journey:true,t:reply,opts:[{t:'Continue',run:finish}]}],null,'pilgrimage');
+      }}))}],null,'pilgrimage');
+    return true;
   }
   function offerPilgrimageGuide(e) {
     const copy=PilgrimageCampaign.guidance(S.pilgrimage.campaign,campaignContext(1,'pier',e),{stage:'offer'});
@@ -9227,6 +9390,10 @@
     const directions=stage==='introduction' || stage==='farewell' || stage==='hunt' && !day.directions;
     let line=directions ? firstDayLines[stage] : guide?.text || firstDayLines[stage], options;
     if(stage==='hunt' && day.directions && day.approachOffered && !day.approach){ line=firstDayLines.approach;options=firstDayOptions('approach'); }
+    else if(stage==='sell' && day.oldWeapon && day.oldWeapon===S.starterWeapon?.id){
+      line='“Keep your first weapon. It’s blessed, so even if you fall in a fight you’ll still have it. You can sell spare gear at the stall.”';
+      options=[{t:'Keep my weapon and meet Reid',a:'firstdayadvance',d:{step:'keepGear'}}];
+    }
     else if(stage==='sell' && !itemById(day.oldWeapon)){
       const stored=S.bank?.items?.some(it=>it.id===day.oldWeapon);
       line=stored?'“Your old weapon is in the bank. You can withdraw it and sell it at the stall, or keep it and come meet Reid.”':
@@ -9302,6 +9469,8 @@
       if(Prologue.canStartDeckTalk(S.prologue) && !reachPilgrimageDeck())boatAdvance('spoke');
       return;
     }
+    if (S.pilgrimage?.campaign.active==='landing' && gid()==='odalys' && !STY && !S.walkAshore &&
+        !Scene.inHall() && !Scene.inDungeon() && S.region===1 && openPilgrimageAt(1,'pier',null,'landing')) return;
     if(castRuntime?.blocking() || (ReidLessons.state(S).atPier && FishingCast.recentLanding(S,A.world,now())))return;
     const step=GD[S.gd], next=FirstDay.conversation(S,step,{pilgrimage:!!S.pilgrimage});
     if(!next){guidePresentation=null;return;}
@@ -9337,7 +9506,11 @@
       [{t:'Go back to Odalys',a:'legacytraining'},bye],{automaticGuide});
     return true;
   }
-  function gPlace() { if (!sceneUp || Scene.inShip()) return; if (!gOn() || S.region !== 1) return Scene.guideOff(); if (Scene.guideEnt()) return; const p = Scene.inHall() || Scene.inDungeon() ? S.pos || SP('dock') : Scene.pos(); if (p) Scene.guidePut(p[0] + 1, p[1]); }
+  function gPlace() { if (!sceneUp || Scene.inShip()) return; if (!gOn() || S.region !== 1 || gid()==='odalys' && (S.walkAshore?.handoff || S.walkAshore?.skipped)) return Scene.guideOff(); if (Scene.guideEnt()) return;
+    const at=HarbourWalk.state(S)?.at;
+    if (HarbourWalk.current(S) && Array.isArray(at) && at.length===2 && at.every(Number.isSafeInteger) &&
+        Geography.region(...at)===1 && Scene.guidePut(...at)) return;
+    const p = Scene.inHall() || Scene.inDungeon() ? S.pos || SP('dock') : Scene.pos(); if (p) Scene.guidePut(p[0] + 1, p[1]); }
   function gEnter(boot) { if (!gOn()) return; const g = GD[S.gd]; gPlace(); if (S.firstDay && S.firstDay.stage!=='dojo') { HOST._k=null;fitPanel();return; } if (g.tabs && !boot) S.gn = g.tabs[0]; renderNav(); if (g.id === 'bag') gGift();if(g.id==='vault'&&!S.knownEntrances?.[1]){S.knownEntrances=S.knownEntrances||{};S.knownEntrances[1]=true;save();} HOST._k = null;fitPanel(); }
   function gDone(id) { if (gid() !== id) return; S.gd++; save(); if (S.gd >= GD.length) return gEnd(); gEnter(); }
   function gGift(persist=true) { if (S.gk) return; const it = makeItem('uncommon', 1, 'weapon', S.path === 'mage' ? 'magery' : armsSkill()); S.inv.push(it); S.gk = it.id; addFood('loaf', 2); if(persist)save(); }
@@ -9360,7 +9533,9 @@
       `“You’re welcome. I’m glad we found you, ${S.name||'friend'}. Really. Look after yourself, okay?”`,[bye]);
   }
   let GW = 0; function gMoved(x, y, dun, run) { if (S.region !== 1) return; const id = gid(); if (id === 'walk' && ++GW >= 2) { GW = 0; gDone('walk'); } else if (id === 'run' && run && ++GW >= 3) { GW = 0; gDone('run'); } else if (id === 'road' && !dun) { const b = SP('boss1'); if (b && Math.hypot(b[0] - x, b[1] - y) < 6) gDone('road'); } }
-  function gSkip() { if(S.gd>=GD.length || staleDevice())return; if(S.firstDay)S.firstDay.stage='done'; if (!S.met['1.0']) { S.met['1.0'] = 1; S.done.c101 = S.done.c102 = { t: now(), tries: 0, hint: 0 }; S.gold += 25; } if (!S.gk) gGift(false); S.gd = GD.length; S.tut = 3; S.hints++; S.gn = 0; save(); if (sceneUp) Scene.guideOff(); closeSay(); render(); toast('Odalys Brine teaches Circle I SQL concepts in the dojo','world'); }
+  function gSkip() { if(S.gd>=GD.length || staleDevice())return;
+    if (HarbourWalk.current(S)) S.walkAshore.skipped=true;
+    if(S.firstDay)S.firstDay.stage='done'; if (!S.met['1.0']) { S.met['1.0'] = 1; S.done.c101 = S.done.c102 = { t: now(), tries: 0, hint: 0 }; S.gold += 25; } if (!S.gk) gGift(false); S.gd = GD.length; S.tut = 3; S.hints++; S.gn = 0; save(); if (sceneUp) Scene.guideOff(); closeSay(); render(); toast('Odalys Brine teaches Circle I SQL concepts in the dojo','world'); }
 
   /* ---------- the dojos: practice dummies, students sparring, a tournament in every town ---------- */
   const DJ = r => { S.dj = S.dj || {}; return S.dj[r] || (S.dj[r] = {}); };
@@ -10176,6 +10351,17 @@
     const next=PilgrimageCampaign.next(campaign,calendarWorld().pilgrimage.campaign,ctx);
     const pilgrimage={next,board:PilgrimageCompetition.board(competition,competitionContext(boardRegion))};
     const intro=FirstDay.trackedObjectives?.(S,{isMain:isMain(),guideStep,dungeon:DG,pilgrimage}) || {tasks:[],tamsinPending:false};
+    const tour=HarbourWalk.current(S);
+    if (tour && !boatPhase && !Scene.inHall()) {
+      const state=S.walkAshore;
+      const shop=tour.role==='armorer' && state.gift;
+      const gloves=shop && state.purchase && !state.equipped && itemById(state.purchase.id);
+      const target=gloves?{kind:'menu',tab:'bag',itemId:gloves.id}:{kind:'npc',role:'tamsin',region:1};
+      const task=state.paused?'Talk to Tamsin to resume your walk':gloves?'Try on the gloves in your Bag':
+        shop?state.purchase?'Talk to Tamsin to keep walking':'Visit the Armorer or talk to Tamsin':
+        'Follow Tamsin to '+TallyportPlan.buildings.find(b=>b.id===tour.lot).name;
+      intro.tasks.unshift({taskId:'first-day',stepId:'walk-'+tour.role,action:task,status:'active',target});
+    }
     const rows=intro.tasks.map(row=>{
       const item=row.target?.itemId && itemById(row.target.itemId);
       return item?{...row,action:row.action+' · '+item.name}:row;
@@ -12681,7 +12867,7 @@
     }
     if (page === 'profession.enchant') {
       const wallet = { circle:here(), gold:S.gold, mats:S.mats };
-      const candidates = S.inv.flatMap(item => EquipmentRules.availableEnchantments(item).map(effect => {
+      const candidates = S.inv.filter(item=>!isStarterWeapon(item)).flatMap(item => EquipmentRules.availableEnchantments(item).map(effect => {
         const quote = EquipmentRules.enchantQuote(item,effect,wallet), definition = EquipmentRules.ENCHANTMENTS[effect];
         const costs = quote.level ? [
           'Rank ' + quote.level, quote.gold + ' gold',
@@ -12816,7 +13002,7 @@
   function shopCharterOffers(vendor) {
     if (saleVendor(vendor)!==vendor) return [];
     const worn=new Set(Object.values(S.eq));
-    const goods=S.inv.filter(item=>item.charter&&!item.unique&&!item.reserved&&!item.quest&&!worn.has(item.id))
+    const goods=S.inv.filter(item=>item.charter&&!isStarterWeapon(item)&&!item.unique&&!item.reserved&&!item.quest&&!worn.has(item.id))
       .map(item=>({id:'gear:'+item.id,name:item.name,icon:item.ic,item}));
     for(const id of Object.keys(S.scr).filter(id=>S.scr[id]>0&&owned(id))){
       const scroll=pageById(id);
@@ -14006,7 +14192,12 @@
     CMap.restore();
     return moved;
   }
-  function presentTownGuide(e) { if(S.pilgrimage?.competition.title && openPilgrimageAt(1,'pier',e))return; if(S.firstDay && gOn() && gid()!=='odalys')return firstDayTalk(e); const g = gOn() && GD[S.gd];
+  function presentTownGuide(e) {
+    if (HarbourWalk.current(S)) return walkTalk();
+    const pier=S.pilgrimage?.campaign;
+    if (gid()==='odalys' && pier?.completed['M-04'] && !pier.completed.landing && !pier.completed['M-05'] &&
+        !S.walkAshore && !S.seen['intro.practice'] && openPilgrimageAt(1,'pier',e,'landing')) return;
+    if(S.pilgrimage?.competition.title && openPilgrimageAt(1,'pier',e))return; if(S.firstDay && gOn() && gid()!=='odalys')return firstDayTalk(e); const g = gOn() && GD[S.gd];
     if(offerLegacyStoredGift(e))return;
     dlg(e, (g && g.say) || '"Keep going. I’m right here."', [ g && g.id === 'fish' && { t: 'Skip the fishing', a: 'gnext' }, { t: 'Skip the rest of the guide', n: 'you can always ask the townsfolk', a: 'gskip' }, bye]); }
 
@@ -15527,7 +15718,14 @@
     ambush(e) { if (Q || F || !ready) return;if(e.kind==='boss'){const denied=bossAccess(e);if(denied){Scene.endChase(e);toast(denied);return;}}CE = e; e.unseen = false; closeSheet(); if (tab !== 'world') ACT.tab({ t: 'world' });
       e.engaged=true;e.forced=true;
       if(e.kind==='boss')START.boss();else if(e.inst&&e.inst.dungeon)DP.fight(e);else START.monster(e, ''); }, spawn: tpl => ({ tpl, elite: tpl[0] === 'b' && rnd() < 0.09 }), monName: inst => inst.nm || MONSTERS[inst.tpl][0], lairs: () => LAIRS, lairName: k => LAIRMON[k], townsfolk: r => FOLKN.slice(r % 5).concat(FOLKN.slice(0, r % 5)), folkIdx: n => Math.max(0, FOLKN.indexOf(n)), chestOpen: () => !!(DG && DG.done),
-    lessonActorHidden: e=>e.lessonRole==='tamsin'&&gOn(),
+    walkTarget,walkStop,
+    walkSign:()=>walkHighlight?.owner===S && performance.now()<walkHighlight.until ? walkHighlight.role : null,
+    tutorialCounter:e=>HarbourWalk.counter(S,e),
+    walkBack(){if(!S.walkAshore?.greeted && journeyCommit(journeyTicket('walk-return'),({player})=>{
+      if (!HarbourWalk.current(player) || player.walkAshore.greeted) return false;
+      player.walkAshore.greeted=true;return {ok:true};
+    })) walkRemark('There you are! Find anything good? You set the pace.');},
+    lessonActorHidden: e=>e.lessonRole==='tamsin'&&gOn()&&!(gid()==='odalys' && (S.walkAshore?.skipped || S.walkAshore?.handoff)),
     guideActive: () => gOn() && tab === 'world' && !rankedBout && !Q && !F && !SB && $('#sheet').hidden && $('#title').hidden,
     dojoRoster:hallFill, dojoEntered, dojoLeft,
     lessonWreck:()=>isMain() && S?.pilgrimage?.campaign?.incident==='shown' &&
@@ -15543,6 +15741,7 @@
     taskInspection:e=>hasInspection(e)?orderInspectionSite(e).kind:null,
     manualTaskGuide:()=>!!S.trackedTask && trackedCache?.selected?.taskId===S.trackedTask,
     dojoGuide() {
+      if (HarbourWalk.current(S)) return null;
       const targetTask=trackedCache?.selected?.target;
       const firstTeacher=targetTask?.kind==='npc' && targetTask.role==='odalys' && targetTask.region===1;
       if(S.trackedTask===false || HOST.manualTaskGuide() || (trackedCache?.selected && targetTask?.kind!=='guide-step' && !firstTeacher))return null;
@@ -15563,6 +15762,10 @@
     householdTap(x,y){furnishingAt(x,y);registeredPlacementChanged();},
     venueChanged() { S.interior=Scene.venueState();if(!S.interior)S.pos=Scene.pos();save();render(); },
     guide() {
+      if(HarbourWalk.current(S) && S.region===1 && Scene.guideEnt() && !Scene.inHall()) {
+        const e=Scene.guideEnt();
+        return [e.fx,e.fy];
+      }
       if(HOST.manualTaskGuide())return trackedDirection();
       if(gid()==='odalys' && !Scene.inHall() && (!FirstDay.trackedObjectives || trackedCache?.selected?.target?.kind==='guide-step' || HOST.dojoGuide()))return null;
       if(FirstDay.trackedObjectives || !gOn()){
@@ -15584,6 +15787,7 @@
     interact(e) { if(rankedBout)return;retireCombatResult();if (Q || F || DU || ODX) return; Combat.selectContact(e);CE = e;
       if(e.lessonRole==='tamsin'){
         if (S.pilgrimage.competition.title && openPilgrimageAt(1,'berth',e)) return;
+        if (askAfterLesson(e)) return;
         if (S.firstDay?.guideOffered && offerPilgrimageGuide(e)) return;
         if(S.firstDay && gOn() && gid()!=='odalys')return firstDayTalk(e);
         const first=!S.met['intro.tamsin'];
@@ -15645,6 +15849,16 @@
     hud(n,at) {
       // Registered menus can be open when a guide step is earned. Retry once the scene is available.
       if (!SB && !F && !Scene.traveling() && FirstDay.pending(S, GD[S?.gd])) presentGuideConversation();
+      const walk=HarbourWalk.state(S);
+      if (walk?.purchase && HarbourWalk.current(S)?.role==='armorer' &&
+          (!walk.prompt || walk.equipped && !walk.acknowledged) && !walkPending && !STY &&
+          !HOST.inputBlocked() && !activePursuit() && !F && !Q && !DU && !SB && tab==='world' && !Scene.traveling()) {
+        walkPending=true;
+        queueMicrotask(()=>{
+          walkPending=false;
+          if(walk===HarbourWalk.state(S) && !HOST.inputBlocked() && !STY && !registeredMenus.current()) walkTalk();
+        });
+      }
       const button=$('#world-contact'), aboard=boatActive();
       const rear=n && CONCEAL.hidden && Scene.behind(n) && Scene.sight(n) && backstabReason(n)!=='target';
       const plate=n && (['mon','guard','keeper'].includes(n.kind)||n.rankedOpponent) && !rear && HOST.combatEnabled() && Scene.sight(n);
@@ -17822,7 +18036,7 @@
     hup: upgradeEstateFittings,
     hpick: harvestEstateGarden,
     hpad: installEstatePad,
-    hput: d => { const h = homeById(d.h); if (!h || h.chest.length >= hCap(h)) return toast('The chest is full'); const i = S.inv.findIndex(it => it.id === d.id); if (i < 0) return; h.chest.push(S.inv.splice(i, 1)[0]); save(); homeSheet(h); },
+    hput: d => { const h = homeById(d.h); if (!h || h.chest.length >= hCap(h)) return toast('The chest is full'); const i = S.inv.findIndex(it => it.id === d.id); if (i < 0 || isStarterWeapon(S.inv[i])) return; h.chest.push(S.inv.splice(i, 1)[0]); save(); homeSheet(h); },
     htake: d => { const h = homeById(d.h); if (!h) return; const i = h.chest.findIndex(it => it.id === d.id); if (i < 0) return; S.inv.push(h.chest.splice(i, 1)[0]); save(); homeSheet(h); },
     help: () => helpSheet(),
     hint: takeHint,
@@ -20524,7 +20738,8 @@
     if (item.stats && Object.keys(item.stats).length) details.push(registeredGearStats(item.stats));
     const benefit=PilgrimageExpeditions.relicBenefit(item.pilgrimageId || item.id);
     if (benefit) details.push(benefit);
-    if (item.unique || item.bless) details.push('Blessed');
+    if (isStarterWeapon(item)) details.push('Blessed starter weapon','Yours for keeps. It stays with you when you fall, worn or in your Bag. You can bank it for free. It can’t be sold or upgraded.');
+    else if (item.unique || item.bless) details.push('Blessed');
     else if (item.ins) details.push('Insured · ' + insFee(item) + ' gold per fall');
     if (!item.trophy && !item.advancement) actions.push({ id: worn ? 'unequip' : 'equip',
       label: worn ? 'Take off' : 'Equip', ref: { id: item.id, s: item.slot }, reason });
@@ -20891,7 +21106,9 @@
     const capacityText = capacity.label;
     const atlasHome = CMap.atlasCustody()?.home?.name;
     const target = entry?.pageId === 'bag.items' && sceneUp ? trackedTasks().selected?.target : null;
-    const trackedItemId = target?.kind === 'menu' && target.tab === 'bag' ? target.itemId : undefined;
+    const walk=HarbourWalk.current(S)?.role==='armorer' && HarbourWalk.state(S);
+    const trackedItemId = walk?.purchase && !walk.equipped ? walk.purchase.id :
+      target?.kind === 'menu' && target.tab === 'bag' ? target.itemId : undefined;
     const review = entry?.pageId === 'bag.item' ? entry.params?.review : null;
     const project = row => {
       const value=bagReviewRow(row,review);
@@ -21956,7 +22173,9 @@
     const priorGuide = equip && gid() === 'bag' && item.id === S.gk;
     const saved = farmCommit(() => {
       if (equip) {
+        const priorDefense=bonus('def');
         S.eq[item.slot] = item.id;
+        HarbourWalk.equip(S,item,priorDefense,bonus('def'));
         guided = firstDayEquipped(item);
       } else delete S.eq[item.slot];
       Progression.normalize(S);

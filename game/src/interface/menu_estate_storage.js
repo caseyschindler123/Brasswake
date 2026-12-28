@@ -11,7 +11,7 @@ const MenuEstateStorage = (() => {
       homeName: home.name, capacity: chest.length + ' / ' + chestCapacity + ' chest slots',
       items: [
         ...chest.map(item => row(item, 'take', bag.length >= bagCapacity ? 'Your bag is full.' : undefined)),
-        ...bag.filter(item => !worn.has(item.id))
+        ...bag.filter(item => !item.starterOwner && !worn.has(item.id))
           .map(item => row(item, 'store', chest.length >= chestCapacity ? 'The chest is full.' : undefined))
       ]
     };

@@ -41,7 +41,7 @@ const HousingFurnishings = (() => {
     if (arrays.includes(store)) {
       const list = slot[store] || [];
       const index = indexOf(list, source), value = list[index];
-      if (quantity !== 1 || !value || (store === 'inv' && Object.values(slot.eq || {}).includes(value.id))) return null;
+      if (quantity !== 1 || !value || (store === 'inv' && (value.starterOwner || Object.values(slot.eq || {}).includes(value.id)))) return null;
       if (store === 'pscr' && JSON.stringify(value) !== source.signature) return null;
       list.splice(index, 1);
       return {store, value};
