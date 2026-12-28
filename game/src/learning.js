@@ -3,321 +3,203 @@ const Learning = (() => {
   const drills = typeof LearningDrills === 'undefined' ? require('./learning_drills.js') : LearningDrills;
   const bank = typeof PracticeBank === 'undefined' ? require('./practice_bank.js') : PracticeBank;
   const course = typeof NorthlineCourse === 'undefined' ? require('./learning/northline_course.js') : NorthlineCourse;
-  // The instructor's examples run on one small, disposable retail database.
-  const storeSetup = `CREATE TABLE customers(customer_id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT, city TEXT);
-INSERT INTO customers VALUES
- (8,'Ava','ava@example.org','Seattle'), (9,'Luis',NULL,'Portland'),
- (7,'Sal','sal@example.org','Seattle'), (6,'Kai',NULL,'Denver');
-
-CREATE TABLE orders(order_id INTEGER UNIQUE, customer_id INTEGER REFERENCES customers,
- order_total INTEGER, order_date TEXT);
-INSERT INTO orders VALUES
- (101,8,125,'2026-02-08'), (104,9,850,'2026-02-04'),
- (102,8,320,'2026-02-13'), (103,7,75,'2026-02-10');
-
-CREATE TABLE tickets(ticket_id INTEGER PRIMARY KEY, customer_id INTEGER REFERENCES customers,
- status TEXT, priority TEXT, subject TEXT, closed_on TEXT);
-INSERT INTO tickets VALUES
- (31,8,'Open','High','Refund request',NULL),
- (32,9,'Closed','High','Address change','2026-02-09'),
- (33,7,'Open','Low','Refund timing',NULL),
- (34,8,'Pending','Medium','Package tracking',NULL);
-
-CREATE TABLE employees(employee_id INTEGER PRIMARY KEY, name TEXT, manager_id INTEGER,
- team TEXT, hours INTEGER, calls INTEGER);
-INSERT INTO employees VALUES
- (1,'Imani',NULL,'Service',0,0), (2,'Noah',1,'Service',3,10),
- (3,'Jules',1,'Sales',5,12), (4,'Rosa',3,'Sales',4,10);
-
-CREATE TABLE invoices(invoice_id INTEGER PRIMARY KEY, customer_id INTEGER REFERENCES customers,
- amount INTEGER, paid INTEGER, due_date TEXT);
-INSERT INTO invoices VALUES
- (11,8,125,125,'2026-03-01'), (12,9,850,200,'2026-03-04'),
- (13,8,320,0,'2026-03-12'), (14,7,75,75,'2026-03-15');
-
-CREATE TABLE leads(name TEXT, city TEXT);
-INSERT INTO leads VALUES ('Drew','Chicago'), ('Rin','Seattle');`;
+  // The introductory four-row teaching view also drives Build one together.
   const examples = {
-    "select": {
-      question: "Support needs receipt numbers.",
-      code: "SELECT order_id FROM orders;",
-      body: "SELECT chooses a column. FROM names the table. All four receipts are here. Without a sorting rule, they can appear in any order.",
-      change: ["Add the amount","order_id","order_id, order_total"],
-    },
-    "sort": {
-      question: "Which purchases came first?",
-      code: "SELECT order_id, order_date FROM orders ORDER BY order_date;",
-      body: "ORDER BY sorts the result by one column. Dates read year, month, day. February 4 comes first. Each receipt moves with its date.",
-      change: ["Newest first","order_date;","order_date DESC;"],
-    },
-    "limit": {
-      question: "Which purchase was the largest?",
-      code: "SELECT order_id, order_total FROM orders ORDER BY order_total DESC LIMIT 1;",
-      body: "Sort first. Keeping just the first row now gives the largest sale. The four totals are different.",
-      change: ["Keep two","LIMIT 1","LIMIT 2"],
-    },
-    "distinct": {
-      question: "Which cities do our customers live in?",
-      code: "SELECT DISTINCT city FROM customers;",
-      body: "Ava and Sal live in Seattle. Their shared city appears once. DISTINCT compares the whole set of fields you select.",
-      change: ["Include names","DISTINCT city","DISTINCT city, name"],
-    },
-    "arithmetic": {
-      question: "What would each purchase cost with $5 shipping?",
-      code: "SELECT order_id, order_total + 5 FROM orders;",
-      body: "The expression adds five dollars to each purchase. The stored totals stay unchanged.",
-      change: ["Apply a $2 credit","+ 5","- 2"],
-    },
-    "alias": {
-      question: "Give the amount column a clearer report heading.",
-      code: "SELECT order_total AS total_usd FROM orders;",
-      body: "AS names the result column. The orders table still calls it order_total.",
-      change: ["Rename the heading","total_usd","sale_usd"],
-    },
-    "filter": {
-      question: "Which support tickets are open?",
-      code: "SELECT ticket_id FROM tickets WHERE status = 'Open';",
-      body: "WHERE keeps rows that pass a test. Quotes mark a text value. Pending and Open are different statuses.",
-      change: ["Find closed tickets","'Open'","'Closed'"],
-    },
-    "boolean": {
-      question: "Which open tickets need urgent attention?",
-      code: "SELECT ticket_id FROM tickets WHERE status = 'Open' AND priority = 'High';",
-      body: "AND requires both conditions. Ticket 32 is high priority but already closed.",
-      change: ["Match either condition"," AND "," OR "],
-    },
-    "in": {
-      question: "Which tickets still need attention?",
-      code: "SELECT ticket_id FROM tickets WHERE status IN ('Open','Pending');",
-      body: "IN accepts any member of the list. Each ticket appears once even if a value is listed twice.",
-      change: ["Only open tickets",",'Pending'",""],
-    },
-    "between": {
-      question: "Which purchases qualify for the $75 through $125 promotion?",
-      code: "SELECT order_id FROM orders WHERE order_total BETWEEN 75 AND 125;",
-      body: "Both endpoints count. Receipts 103 and 101 qualify at the two boundaries.",
-      change: ["Exclude $125","AND 125","AND 124"],
-    },
-    "like": {
-      question: "Which subjects start with Refund?",
-      code: "SELECT subject FROM tickets WHERE subject LIKE 'Refund%';",
-      body: "The percent sign matches any remaining text. Its position determines where the extra characters go.",
-      change: ["Match an ending","Refund%","%timing"],
-    },
-    "null": {
-      question: "Which customers have no email address on file?",
-      code: "SELECT name FROM customers WHERE email IS NULL;",
-      body: "NULL represents missing information. An empty string is a recorded value. Use IS NULL to check for missing data.",
-      change: ["Find recorded emails","IS NULL","IS NOT NULL"],
-    },
-    "agg": {
-      question: "How much did the store sell?",
-      code: "SELECT SUM(order_total) FROM orders;",
-      body: "SUM combines all four totals into one store total. Try COUNT(*) to count purchases and AVG(order_total) to find their mean.",
-      change: ["Find the mean","SUM","AVG"],
-    },
-    "group": {
-      question: "What did each customer spend?",
-      code: "SELECT customer_id, SUM(order_total) FROM orders GROUP BY customer_id;",
-      body: "One row now represents one customer who ordered. Receipts 101 and 102 give customer 8 a total of $445. Sorting alone would still leave four rows.",
-      change: ["Count purchases","SUM(order_total)","COUNT(*)"],
-    },
-    "having": {
-      question: "Who has ordered more than once?",
-      code: "SELECT customer_id, COUNT(*) FROM orders GROUP BY customer_id HAVING COUNT(*) > 1;",
-      body: "WHERE tests each purchase. HAVING tests the finished group. Customer 8 has two purchases.",
-      change: ["Require three orders","> 1","> 2"],
-    },
-    "join": {
-      question: "Put the customer name beside each receipt.",
-      code: "SELECT customers.name, orders.order_id FROM customers JOIN orders ON customers.customer_id = orders.customer_id;",
-      body: "The dot names a field in a particular table. ON matches the same customer ID. Ava appears twice because she placed two orders.",
-      change: ["Show purchase dates","orders.order_id","orders.order_date"],
-    },
-    "outer": {
-      question: "Show every customer with any receipt numbers, including customers without a purchase.",
-      code: "SELECT customers.name, orders.order_id FROM customers LEFT JOIN orders ON customers.customer_id = orders.customer_id;",
-      body: "Keep every row from the first table. Four purchases and Kai's unmatched row give five rows. Kai's NULL means no matching purchase here.",
-      change: ["Show purchase totals","orders.order_id","orders.order_total"],
-    },
-    "relation-alias": {
-      question: "Shorten a long field reference.",
-      code: "SELECT c.name FROM customers AS c;",
-      body: "AS c gives the table a short name within this query. The dot still points to a field within that table.",
-      change: ["Add city","c.name","c.name, c.city"],
-    },
-    "self": {
-      question: "Who manages each employee?",
-      code: "SELECT e.name AS employee, m.name AS manager FROM employees AS e LEFT JOIN employees AS m ON e.manager_id = m.employee_id;",
-      body: "The first copy supplies the worker. The second supplies the manager. Imani has no manager on file.",
-      change: ["Only people with managers","LEFT JOIN","JOIN"],
-    },
-    "case": {
-      question: "Which shift logs need review?",
-      code: "SELECT name, CASE WHEN hours = 0 THEN 'Review' ELSE 'Logged' END FROM employees;",
-      body: "CASE tests a condition for each row. ELSE supplies a label when it is false.",
-      change: ["Label shifts of four hours or more","hours = 0 THEN 'Review' ELSE 'Logged'","hours >= 4 THEN 'Long' ELSE 'Short'"],
-    },
-    "coalesce": {
-      question: "How can we show a useful contact label when email is missing?",
-      code: "SELECT name, COALESCE(email,'No email') FROM customers;",
-      body: "COALESCE takes the first available value. The original email field remains missing for Luis and Kai.",
-      change: ["Use the name","'No email'","name"],
-    },
-    "text": {
-      question: "Print team names in capitals.",
-      code: "SELECT UPPER(team) FROM employees;",
-      body: "UPPER changes the displayed letters. Preview LOWER for lowercase and LENGTH for the number of characters.",
-      change: ["Use lowercase","UPPER","LOWER"],
-    },
-    "rounding": {
-      question: "Estimate a 7.25% service charge in dollars.",
-      code: "SELECT order_id, ROUND(order_total * 0.0725, 2) FROM orders;",
-      body: "Multiply by the rate first. The second argument rounds to two decimal places. Formatting a trailing zero is a separate display choice.",
-      change: ["Round to dollars","0.0725, 2","0.0725, 0"],
-    },
-    "safe-math": {
-      question: "How many calls did each employee handle per hour?",
-      code: "SELECT name, 1.0 * calls / NULLIF(hours,0) FROM employees;",
-      body: "Multiplying by 1.0 keeps fractions. NULLIF returns NULL for zero hours, where a rate would be undefined.",
-      change: ["Try whole numbers","1.0 * ",""],
-    },
-    "date": {
-      question: "Which month does each order belong to?",
-      code: "SELECT order_id, strftime('%Y-%m',order_date) FROM orders;",
-      body: "%Y extracts the four-digit year and %m the two-digit month. The source date is still available.",
-      change: ["Add seven days","strftime('%Y-%m',order_date)","date(order_date,'+7 days')"],
-    },
-    "sub": {
-      question: "Which invoices exceed the average bill?",
-      code: "SELECT invoice_id FROM invoices WHERE amount > (SELECT AVG(amount) FROM invoices);",
-      body: "Run the inner SELECT first. Its single value is $342.50. The outer query compares each bill to that value.",
-      change: ["Compare with the smallest","AVG","MIN"],
-    },
-    "exists": {
-      question: "Which customers have an invoice?",
-      code: "SELECT c.name FROM customers AS c WHERE EXISTS (SELECT 1 FROM invoices AS i WHERE i.customer_id = c.customer_id);",
-      body: "The inner question can read c.customer_id from the current customer outside it. One matching invoice is enough. Ava appears once. Remove the comparison and even Kai qualifies because someone has an invoice.",
-      change: ["Find missing invoices","WHERE EXISTS","WHERE NOT EXISTS"],
-    },
-    "correlated": {
-      question: "Which invoice is the largest for its customer?",
-      code: "SELECT i.invoice_id FROM invoices AS i WHERE i.amount = (SELECT MAX(j.amount) FROM invoices AS j WHERE j.customer_id = i.customer_id);",
-      body: "The inner query refers to the current outer customer. Equal highest bills would all qualify.",
-      change: ["Find the smallest","MAX","MIN"],
-    },
-    "derived": {
-      question: "What is the average amount spent per buying customer?",
-      code: "SELECT AVG(spend) FROM (SELECT customer_id, SUM(order_total) AS spend FROM orders GROUP BY customer_id) AS totals;",
-      body: "First build three customer totals. The outer average uses those three rows. Customers with no orders are outside this report.",
-      change: ["Find the largest","AVG","MAX"],
-    },
-    "cte": {
-      question: "What unpaid balances should the collections team see?",
-      code: "WITH balances AS (SELECT invoice_id, amount - paid AS due FROM invoices) SELECT invoice_id, due FROM balances WHERE due > 0;",
-      body: "WITH gives a temporary name to a result. Read the named calculation first and then check which balances remain.",
-      change: ["Include paid invoices","due > 0","due >= 0"],
-    },
-    "window": {
-      question: "Show each receipt beside total store sales.",
-      code: "SELECT order_id, order_total, SUM(order_total) OVER () FROM orders;",
-      body: "OVER keeps the receipt rows. Compare four rows here with the single SUM result in Haverly.",
-      change: ["Count orders","SUM(order_total)","COUNT(*)"],
-    },
-    "rank": {
-      question: "Who handled the most calls?",
-      code: "SELECT name, calls, RANK() OVER (ORDER BY calls DESC) FROM employees;",
-      body: "Noah and Rosa share second place, so Imani ranks fourth. A window's order defines the calculation. Use an outer ORDER BY to order displayed rows.",
-      change: ["Rank without gaps","RANK()","DENSE_RANK()"],
-    },
-    "partition": {
-      question: "How many calls did each employee's team handle?",
-      code: "SELECT name, team, SUM(calls) OVER (PARTITION BY team) FROM employees;",
-      body: "Each row stays an employee. Only that employee's team contributes to the total.",
-      change: ["Find the team average","SUM","AVG"],
-    },
-    "frame": {
-      question: "What was cumulative revenue after each sale?",
-      code: "SELECT order_id, SUM(order_total) OVER (ORDER BY order_date, order_id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) FROM orders ORDER BY order_date, order_id;",
-      body: "The frame starts with the first sale and ends at the current one. A receipt number settles any date tie.",
-      change: ["Use only two rows","UNBOUNDED PRECEDING","1 PRECEDING"],
-    },
-    "lag": {
-      question: "What was the preceding sale worth?",
-      code: "SELECT order_id, LAG(order_total) OVER (ORDER BY order_date, order_id) FROM orders ORDER BY order_date, order_id;",
-      body: "Receipt 104 comes first and has no predecessor. The next row can read its $850 total.",
-      change: ["Look ahead","LAG","LEAD"],
-    },
-    "insert": {
-      question: "Add a lead from Austin.",
-      code: "INSERT INTO leads(name,city) VALUES ('Bo','Austin');",
-      body: "Match each value to the column in the same position. Check that only one new row appears.",
-      change: ["Add a second lead","('Bo','Austin')","('Bo','Austin'), ('Mia','Denver')"],
-      inspect: "SELECT name,city FROM leads",
-    },
-    "update": {
-      question: "Close support ticket 31.",
-      code: "UPDATE tickets SET status = 'Closed', closed_on = '2026-02-16' WHERE ticket_id = 31;",
-      body: "Preview the same WHERE with SELECT. Check both changed fields and verify ticket 33 stays open.",
-      change: ["Close ticket 33","= 31","= 33"],
-      inspect: "SELECT ticket_id,status,closed_on FROM tickets",
-    },
-    "delete": {
-      question: "Remove an expired lead.",
-      code: "DELETE FROM leads WHERE name = 'Drew' AND city = 'Chicago';",
-      body: "Preview the filter first. Here exactly one lead matches. DELETE removes the matching row with all its fields.",
-      change: ["Try a different filter","name = 'Drew' AND city = 'Chicago'","city = 'Seattle'"],
-      inspect: "SELECT name,city FROM leads",
-    },
-    "create": {
-      question: "Set up a mailing list.",
-      code: "CREATE TABLE subscribers (subscriber_id INTEGER, email TEXT);",
-      body: "A new table starts empty. INTEGER is for whole numbers and TEXT is for strings.",
-      change: ["Add a city","email TEXT","email TEXT, city TEXT"],
-      inspect: "SELECT name,type FROM pragma_table_info('subscribers')",
-    },
-    "constraints": {
-      question: "Prevent duplicate subscriber addresses.",
-      code: "CREATE TABLE subscribers (subscriber_id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE);",
-      body: "A primary key identifies each row. NOT NULL requires a value. UNIQUE rejects a repeated email. Demonstrate each rule on its own before combining them.",
-      change: ["Require a city too","NOT NULL UNIQUE","NOT NULL UNIQUE, city TEXT NOT NULL"],
-      inspect: "SELECT name, type, [notnull], pk FROM pragma_table_info('subscribers')",
-    },
-    "view": {
-      question: "Save the support team's open-ticket report.",
-      code: "CREATE VIEW open_tickets AS SELECT ticket_id, subject FROM tickets WHERE status = 'Open';",
-      body: "A view saves a query. Reading it again reflects the current source rows.",
-      change: ["Close ticket 31","CREATE VIEW","UPDATE tickets SET status = 'Closed' WHERE ticket_id = 31;\nCREATE VIEW"],
-      inspect: "SELECT * FROM open_tickets",
-    },
-    "index": {
-      question: "Support lookups by customer number.",
-      code: "CREATE INDEX orders_customer ON orders(customer_id);",
-      body: "An index gives the database an additional way to find matches. It does not promise a particular output order.",
-      change: ["Add the date","(customer_id)","(customer_id, order_date)"],
-      inspect: "SELECT name FROM pragma_index_info('orders_customer')",
-    },
-    "union": {
-      question: "Which cities have customers or leads?",
-      code: "SELECT city FROM customers UNION SELECT city FROM leads;",
-      body: "Both inputs provide one city column. Seattle occurs in both sources and appears once. UNION ALL keeps repeated rows.",
-      change: ["Keep repeats"," UNION "," UNION ALL "],
-    },
-    "transaction": {
-      question: "Rehearse a payment correction and undo it.",
-      code: "BEGIN; UPDATE invoices SET paid = 300 WHERE invoice_id = 12; SELECT paid FROM invoices WHERE invoice_id = 12; ROLLBACK;",
-      body: "Inside the transaction the payment is $300. Rolling back restores $200. COMMIT would keep the change in this copy.",
-      change: ["Keep the payment","ROLLBACK","COMMIT"],
-      inspect: "SELECT paid FROM invoices WHERE invoice_id = 12",
-    },
+    select: {
+      question:'Support needs receipt numbers.',
+      code:'SELECT order_id FROM orders;',
+      body:'SELECT chooses a column. FROM names the table. All four receipts are here. Without a sorting rule, they can appear in any order.',
+      change:['Add the amount','order_id','order_id, order_total'],
+      tables:['orders'],
+      practiceSetup:"CREATE TABLE orders(order_id INTEGER UNIQUE, customer_id INTEGER, order_total INTEGER, order_date TEXT); INSERT INTO orders VALUES (101,8,125,'2026-02-08'), (104,9,850,'2026-02-04'), (102,8,320,'2026-02-13'), (103,7,75,'2026-02-10');"
+    }
   };
+  function demo(id, names, question, code, body, change, inspect) {
+    const tables = names.split('|');
+    const staging = "CREATE TABLE review(id INTEGER PRIMARY KEY, doc TEXT NOT NULL, units INTEGER NOT NULL, status TEXT NOT NULL); INSERT INTO review VALUES (1,'A',3,'new'), (2,'A',1,'closed'), (3,'B',5,'new');";
+    const practiceSetup = tables[0]==='review' ? staging : course.company.setup(tables,{sample:true});
+    examples[id]={question,code,body,change,inspect,tables,practiceSetup};
+  }
+  demo('filter','Item','Which items are blocked?',
+    'SELECT [No.], Description FROM Item WHERE Blocked=1',
+    'Each row is one catalog item. Blocked stores 1 for yes and 0 for no. WHERE keeps rows that pass the test.',
+    ['Find unblocked items','Blocked=1','Blocked=0']);
+  demo('null','Vendor Ledger Entry','Which entries lack a due date?',
+    'SELECT [Entry No.], [Document Type] FROM [Vendor Ledger Entry] WHERE [Due Date] IS NULL',
+    'NULL means there is no value. Test it with IS NULL. The brackets keep spaces and punctuation inside a single name.',
+    ['Keep dated entries','IS NULL','IS NOT NULL']);
+  demo('boolean','Item','Which active items cost more than $100?',
+    'SELECT Description FROM Item WHERE Blocked=0 AND [Unit Cost]>100',
+    'AND needs both tests to pass. OR accepts either one. Use parentheses to control which tests belong together.',
+    ['Accept either condition',' AND ',' OR ']);
+  demo('sort','Item','How do list prices compare?',
+    'SELECT [No.], [Unit Price] FROM Item ORDER BY [Unit Price], [No.]',
+    'The default order is ascending. Each item number breaks a price tie without moving the price away from its item.',
+    ['Highest first','BY [Unit Price]','BY [Unit Price] DESC']);
+  demo('limit','Customer','Which customers have the largest credit limits?',
+    'SELECT [No.], Name FROM Customer ORDER BY [Credit Limit (LCY)] DESC, [No.] LIMIT 3',
+    'Sort before taking three. The customer number settles any tie at the cutoff. LCY means local currency, US dollars here.',
+    ['Keep five','LIMIT 3','LIMIT 5']);
+  demo('in','Vendor','Which vendors are in the Northwest?',
+    "SELECT Name FROM Vendor WHERE City IN ('Seattle','Portland')",
+    'IN checks a list of possible values. Quotation marks identify text values.',
+    ['Include Boise',"'Portland'","'Portland','Boise'"]);
+  demo('between','Item','Which items cost $35 through $55?',
+    'SELECT Description, [Unit Cost] FROM Item WHERE [Unit Cost] BETWEEN 35 AND 55',
+    'BETWEEN includes both endpoints. Look for items at exactly $35 and $55.',
+    ['Exclude the lower endpoint','35 AND','36 AND']);
+  demo('like','Vendor','Which vendor names begin with C?',
+    "SELECT Name FROM Vendor WHERE Name LIKE 'C%'",
+    'The percent sign stands for any number of characters. An underscore stands for one character.',
+    ['Find C anywhere',"'C%'","'%C%'"]);
+  demo('distinct','Customer','Which cities have customer accounts?',
+    'SELECT DISTINCT City FROM Customer',
+    'DISTINCT compares the complete set of output columns. Adding the account number makes same-city accounts distinct again.',
+    ['Add account numbers','DISTINCT City','DISTINCT City, [No.]']);
+  demo('text','Item','What are the first four characters of each item description?',
+    'SELECT [No.], SUBSTR(Description,1,4) FROM Item',
+    'SUBSTR starts at position one and takes four characters. UPPER and LOWER change the display case.',
+    ['Capitalize the sample','SUBSTR(Description,1,4)','UPPER(SUBSTR(Description,1,4))']);
+  demo('arithmetic','Item','How much does the list price exceed unit cost?',
+    'SELECT [No.], [Unit Price] - [Unit Cost] FROM Item',
+    'Each row uses its own price and cost. Parentheses make the subtraction happen before scaling the difference.',
+    ['Check ten units','[Unit Price] - [Unit Cost]','([Unit Price] - [Unit Cost])*10']);
+  demo('alias','Sales Line','What is each outstanding line worth at list price?',
+    'SELECT [Document No.], [Line No.], [Outstanding Quantity]*[Unit Price] AS remaining FROM [Sales Line]',
+    'AS names a result column. This order has yet to be invoiced. Its remaining amount belongs in the order book.',
+    ['Specify the currency','AS remaining','AS remaining_usd']);
+  demo('date','Purchase Header','Which month will each order arrive?',
+    "SELECT [No.], strftime('%Y-%m',[Expected Receipt Date]) FROM [Purchase Header]",
+    'SQLite extracts the year and month from an ISO date. These orders cross the year boundary.',
+    ['Compare order months','Expected Receipt Date','Order Date']);
+  demo('agg','Item','How many different items are listed?',
+    'SELECT COUNT(*) FROM Item',
+    'COUNT(*) counts rows. Other aggregate functions can return the smallest, largest, total or average value.',
+    ['Find the largest price','COUNT(*)','MAX([Unit Price])']);
+  demo('group','Customer','How many customer accounts are in each city?',
+    'SELECT City, COUNT(*) FROM Customer GROUP BY City',
+    'Each result row now stands for a city. Compare the count to the rows in the source.',
+    ['Compare combined credit limits','COUNT(*)','SUM([Credit Limit (LCY)])']);
+  demo('having','Sales Invoice Line','Which invoices have more than one line?',
+    'SELECT [Document No.], COUNT(*) FROM [Sales Invoice Line] GROUP BY [Document No.] HAVING COUNT(*)>1',
+    'WHERE filters individual lines. HAVING tests the groups after counting.',
+    ['Require three lines','>1','>2']);
+  demo('case','Item','Which items need a price review?',
+    "SELECT Description, CASE WHEN [Unit Price]>=150 THEN 'Review' ELSE 'Standard' END FROM Item",
+    'CASE takes the first true branch. ELSE covers every remaining row.',
+    ['Raise the threshold','>=150','>=200']);
+  demo('safe-math','Sales Line','How many units are outstanding per unit shipped?',
+    'SELECT [Document No.], 1.0*[Outstanding Quantity]/NULLIF([Quantity Shipped],0) FROM [Sales Line]',
+    'NULLIF changes a zero divisor to NULL. These orders have no shipments yet. Multiplying by 1.0 preserves fractions in SQLite.',
+    ['Compare against total units','[Quantity Shipped]','Quantity']);
+  demo('rounding','Item','What is the average item price by vendor?',
+    'SELECT [Vendor No.], ROUND(AVG([Unit Price]),2) FROM Item GROUP BY [Vendor No.]',
+    'Round after averaging to avoid changing the underlying values before calculation.',
+    ['Show whole dollars',',2)',',0)']);
+  demo('relation-alias','Item','How can we make a table name shorter?',
+    'SELECT i.[No.], i.Description FROM Item AS i',
+    'The alias i names the table in this statement. A period outside brackets connects the alias to a field.',
+    ['Show the vendor too','i.Description','i.Description, i.[Vendor No.]']);
+  demo('join','Item|Vendor','Who supplies each product?',
+    'SELECT i.Description, v.Name FROM Item i JOIN Vendor v ON i.[Vendor No.]=v.[No.]',
+    'Match the item’s vendor number to the vendor key. One vendor can supply several items. Joining on a descriptive label could pair unrelated rows.',
+    ['Add the supplier city','v.Name','v.Name, v.City']);
+  demo('outer','Item|Sales Line','How many open sales lines are there for each item?',
+    'SELECT i.[No.], COUNT(l.[Line No.]) FROM Item i LEFT JOIN [Sales Line] l ON i.[No.]=l.[No.] GROUP BY i.[No.]',
+    'LEFT JOIN keeps every item. Count a field from the matching lines so an unmatched item gets zero.',
+    ['Omit unmatched items','LEFT JOIN','JOIN']);
+  demo('self','Item','Which pairs of products share a vendor?',
+    'SELECT a.[No.], b.[No.] FROM Item a JOIN Item b ON a.[Vendor No.]=b.[Vendor No.] AND a.[No.]<b.[No.]',
+    'The aliases give one table two roles. Using less than gives each pair once. Compare the row count after allowing reversed pairs.',
+    ['Allow reversed pairs','<b.[No.]','<>b.[No.]']);
+  demo('sub','Item','Which products exceed the average price?',
+    'SELECT Description FROM Item WHERE [Unit Price]>(SELECT AVG([Unit Price]) FROM Item)',
+    'The inner query produces one value. The outer query compares each price with that value.',
+    ['Find below-average prices','>(', '<(']);
+  demo('exists','Customer|Sales Header','Which accounts have outstanding sales documents?',
+    'SELECT c.Name FROM Customer c WHERE EXISTS (SELECT 1 FROM [Sales Header] h WHERE h.[Sell-to Customer No.]=c.[No.])',
+    'EXISTS tests whether at least one related row qualifies. A customer with several orders still appears once.',
+    ['Find customers without orders','WHERE EXISTS','WHERE NOT EXISTS']);
+  demo('derived','Sales Invoice Line','What is the average invoice total?',
+    'SELECT AVG(total) FROM (SELECT [Document No.], SUM(Amount) AS total FROM [Sales Invoice Line] GROUP BY [Document No.]) t',
+    'Produce one total per invoice before averaging. Otherwise a three-line invoice influences the average more than a one-line invoice.',
+    ['Find the largest invoice','AVG(total)','MAX(total)']);
+  demo('correlated','Item','Which items are the most expensive from their vendor?',
+    'SELECT i.Description FROM Item i WHERE i.[Unit Price]=(SELECT MAX(x.[Unit Price]) FROM Item x WHERE x.[Vendor No.]=i.[Vendor No.])',
+    'The inner query refers to the vendor of the outer item. Two items can tie for the maximum.',
+    ['Find each minimum','MAX(','MIN(']);
+  demo('cte','Sales Invoice Line','Which invoices exceed $500?',
+    'WITH invoices AS (SELECT [Document No.], SUM(Amount) AS total FROM [Sales Invoice Line] GROUP BY [Document No.]) SELECT * FROM invoices WHERE total>500',
+    'WITH names the first report for the rest of this statement. The second step reads one row per invoice.',
+    ['Raise the threshold','>500','>1000']);
+  demo('union','Customer|Vendor','Which cities have customers or vendors?',
+    'SELECT City FROM Customer UNION SELECT City FROM Vendor',
+    'Both queries supply a city. UNION keeps distinct cities. UNION ALL preserves repeated observations, which matters when adding sales.',
+    ['Keep every occurrence',' UNION ',' UNION ALL ']);
+  demo('coalesce','Vendor Ledger Entry','Which due dates need review?',
+    "SELECT [Entry No.], COALESCE([Due Date],'Check document type') FROM [Vendor Ledger Entry]",
+    'COALESCE displays the first available value. A payment may have no due date. Keep that distinction in the underlying data.',
+    ['Show the document type',"'Check document type'",'[Document Type]']);
+  demo('window','Item','How does each price compare with the catalog average?',
+    'SELECT Description, [Unit Price], AVG([Unit Price]) OVER () FROM Item',
+    'OVER keeps each product row while calculating an average across the whole result.',
+    ['Compare with the maximum','AVG(','MAX(']);
+  demo('partition','Item','What is each vendor’s average price beside each product?',
+    'SELECT [Vendor No.], Description, AVG([Unit Price]) OVER (PARTITION BY [Vendor No.]) FROM Item',
+    'The partition restarts at each vendor. Count the products in each partition without losing their descriptions.',
+    ['Count products instead','AVG([Unit Price])','COUNT(*)']);
+  demo('rank','Item','How do prices rank across the catalog?',
+    'SELECT Description, [Unit Price], RANK() OVER (ORDER BY [Unit Price] DESC) FROM Item ORDER BY [Unit Price] DESC, [No.]',
+    'Equal prices share a rank. RANK leaves gaps after ties. The final sort breaks display ties without changing the ranks.',
+    ['Remove rank gaps','RANK()','DENSE_RANK()']);
+  demo('lag','Sales Invoice Line','How many units appeared on the previous line of the same invoice?',
+    'SELECT [Document No.], [Line No.], Quantity, LAG(Quantity) OVER (PARTITION BY [Document No.] ORDER BY [Line No.]) FROM [Sales Invoice Line]',
+    'LAG looks back one observation. The first line of each document has no predecessor and returns NULL.',
+    ['Look at the next line','LAG(','LEAD(']);
+  demo('frame','Sales Invoice Line','How does the amount accumulate within each invoice?',
+    'SELECT [Document No.], [Line No.], SUM(Amount) OVER (PARTITION BY [Document No.] ORDER BY [Line No.] ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) FROM [Sales Invoice Line]',
+    'The frame starts at the first line and ends at the current line. Check the third line after restricting the frame.',
+    ['Sum the last two lines','UNBOUNDED PRECEDING','1 PRECEDING']);
+  demo('create','review','How should a reporting team store comments?',
+    'CREATE TABLE notes(id INTEGER PRIMARY KEY, comment TEXT)',
+    'A table definition names fields, storage types and a key. Inspect the definition in this disposable copy.',
+    ['Require the comment','comment TEXT','comment TEXT NOT NULL'],"SELECT name,type,[notnull],pk FROM pragma_table_info('notes')");
+  demo('constraints','review','How can we prevent duplicate document assignments?',
+    'CREATE TABLE assignments(id INTEGER PRIMARY KEY, doc TEXT NOT NULL UNIQUE)',
+    'NOT NULL requires a value and UNIQUE rejects a second row for the same document. SQLite creates an index for this unique key.',
+    ['Allow repeat assignments',' UNIQUE',''],"SELECT COUNT(*) AS unique_indexes FROM pragma_index_list('assignments') WHERE [unique]=1");
+  demo('insert','review','How do we add a review?',
+    "INSERT INTO review(id,doc,units,status) VALUES (4,'C',3,'new')",
+    'The value order must match the named columns. Verify that the other reviews stay unchanged.',
+    ['Add two reviews',"(4,'C',3,'new')","(4,'C',3,'new'), (5,'C',1,'new')"],'SELECT * FROM review');
+  demo('delete','review','Which completed review can be removed?',
+    "DELETE FROM review WHERE status='closed'",
+    'Preview the matching rows first. The status check limits this cleanup to completed reviews in the staging copy.',
+    ['Restrict to document B',"status='closed'","status='closed' AND doc='B'"],'SELECT * FROM review');
+  demo('update','review','How do we close review 1?',
+    "UPDATE review SET status='closed' WHERE id=1",
+    'Preview using the same WHERE clause. Check that the intended ID changed and that the other reviews kept their values.',
+    ['Close review 3 instead','id=1','id=3'],'SELECT * FROM review');
+  demo('transaction','review','How do we rehearse a quantity correction?',
+    'BEGIN; UPDATE review SET units=7 WHERE id=3; SELECT units FROM review WHERE id=3; ROLLBACK;',
+    'Inside the transaction the revised value is seven. Rolling back restores five. Committing keeps the change only in this practice copy.',
+    ['Commit in the copy','ROLLBACK','COMMIT'],'SELECT units FROM review WHERE id=3');
+  demo('view','review','Can we publish a list of pending reviews?',
+    "CREATE VIEW pending AS SELECT id,doc FROM review WHERE status='new';",
+    'A view runs its query against current data. Change a status after creating the view and watch one review disappear.',
+    ['Close review 1 afterwards',";","; UPDATE review SET status='closed' WHERE id=1;"],'SELECT * FROM pending');
+  demo('index','review','How can we look up reviews by document?',
+    'CREATE INDEX lookup ON review(doc)',
+    'An index provides an access path and adds work on writes. Leading keys matter. A small teaching sample cannot establish a speed gain.',
+    ['Add status as a second key','(doc)','(doc,status)'],"SELECT name FROM pragma_index_info('lookup') ORDER BY seqno");
+
   const CONCEPTS = [];
   function lesson(id, circle, title, prerequisites, commands) {
     const lesson = examples[id];
-    const tables = ['orders','customers','tickets','employees','invoices','leads'].filter(name =>
-      new RegExp('\\b' + name + '\\b','i').test(lesson.code));
-    CONCEPTS.push({ id, circle, title, prerequisites, commands, ...lesson,
-      tables, practiceSetup:storeSetup, example:lesson.question });
+    CONCEPTS.push({ id, circle, title, prerequisites, commands, ...lesson, schemaOnly:true,
+      columns:Object.fromEntries(lesson.tables.map(name=>[name,course.company.columns[name] ||
+        (name==='review'?['id','doc','units','status']:['order_id','customer_id','order_total','order_date'])])),
+      example:lesson.question });
   }
 
   lesson('select', 0, 'Reading a table', [], ['SELECT', 'FROM']);
@@ -332,17 +214,17 @@ INSERT INTO leads VALUES ('Drew','Chicago'), ('Rin','Seattle');`;
   lesson('distinct', 2, 'Removing duplicate rows', ['select'], ['DISTINCT']);
   lesson('text', 2, 'Working with text', ['select'], ['LENGTH(', 'UPPER(', 'LOWER(', 'SUBSTR(', '||']);
   lesson('arithmetic', 2, 'Calculating a value on each row', ['select'], []);
-  lesson('alias', 2, 'Naming an output column', ['select'], ['AS']);
+  lesson('alias', 2, 'Naming an output column', ['arithmetic'], ['AS']);
   lesson('date', 2, 'Reporting dates and time spans', ['select'], ["strftime('%Y-%m', ", 'date(', 'julianday(']);
   lesson('agg', 3, 'Counting and measuring rows', ['select'], ['COUNT(', 'COUNT(*)', 'SUM(', 'AVG(', 'MIN(', 'MAX(']);
   lesson('group', 3, 'One result row per group', ['agg'], ['GROUP BY']);
   lesson('having', 3, 'Filtering after counting', ['group', 'filter'], ['HAVING']);
   lesson('case', 3, 'Choosing a value with CASE', ['filter'], ['CASE', 'WHEN', 'THEN', 'ELSE', 'END']);
   lesson('safe-math', 3, 'Handling zero and number types', ['arithmetic', 'null'], ['NULLIF(', 'CAST(']);
-  lesson('rounding', 3, 'Rounding a calculation', ['arithmetic'], ['ROUND(']);
-  lesson('join', 4, 'Connecting related rows', ['select'], ['JOIN', 'ON']);
+  lesson('rounding', 3, 'Rounding a calculation', ['arithmetic','group'], ['ROUND(']);
   lesson('relation-alias', 4, 'Giving tables short names', ['select'], ['AS']);
-  lesson('outer', 4, 'Keeping rows with no match', ['join', 'null'], ['LEFT JOIN']);
+  lesson('join', 4, 'Connecting related rows', ['relation-alias'], ['JOIN', 'ON']);
+  lesson('outer', 4, 'Keeping rows with no match', ['join', 'null', 'group'], ['LEFT JOIN']);
   lesson('self', 4, 'Joining two copies of a table', ['join', 'relation-alias', 'outer'], []);
   lesson('sub', 5, 'Using a query inside a query', ['filter', 'agg'], ['IN (']);
   lesson('exists', 5, 'Finding matching records', ['sub', 'relation-alias'], ['EXISTS (']);
@@ -352,23 +234,29 @@ INSERT INTO leads VALUES ('Drew','Chicago'), ('Rin','Seattle');`;
   lesson('union', 6, 'Combining result lists', ['select', 'distinct'], ['UNION', 'UNION ALL']);
   lesson('coalesce', 6, 'Filling blanks in a report', ['null', 'outer'], ['COALESCE(']);
   lesson('window', 7, 'Calculating across related rows', ['agg'], ['OVER (']);
-  lesson('partition', 7, 'Restarting a window by group', ['window'], ['PARTITION BY']);
+  lesson('partition', 7, 'Restarting a window by group', ['window', 'agg'], ['PARTITION BY']);
   lesson('rank', 7, 'Numbering and ranking rows', ['window', 'sort'], ['ROW_NUMBER()', 'RANK()', 'DENSE_RANK()']);
-  lesson('lag', 7, 'Comparing with an adjacent row', ['window', 'sort'], ['LAG(', 'LEAD(']);
-  lesson('frame', 7, 'Choosing which ordered rows count', ['window', 'sort', 'agg'], ['ROWS BETWEEN', 'UNBOUNDED PRECEDING', 'CURRENT ROW']);
+  lesson('lag', 7, 'Comparing with an adjacent row', ['window', 'sort', 'partition'], ['LAG(', 'LEAD(']);
+  lesson('frame', 7, 'Choosing which ordered rows count', ['window', 'sort', 'agg', 'partition'], ['ROWS BETWEEN', 'UNBOUNDED PRECEDING', 'CURRENT ROW']);
   lesson('create', 8, 'Defining a table', [], ['CREATE TABLE']);
   lesson('constraints', 8, 'Setting rules for a table', ['create', 'null'], ['PRIMARY KEY', 'NOT NULL', 'UNIQUE', 'CHECK (']);
-  lesson('insert', 8, 'Adding rows in a practice copy', [], ['INSERT INTO', 'VALUES (']);
+  lesson('insert', 8, 'Adding rows in a practice copy', ['create'], ['INSERT INTO', 'VALUES (']);
   lesson('delete', 8, 'Removing rows in a practice copy', ['filter'], ['DELETE FROM']);
   lesson('update', 8, 'Changing rows in a practice copy', ['filter'], ['UPDATE', 'SET']);
   lesson('transaction', 8, 'Reviewing changes together', ['update'], ['BEGIN', 'COMMIT', 'ROLLBACK']);
   lesson('view', 8, 'Saving a report as a view', ['filter'], ['CREATE VIEW']);
-  lesson('index', 8, 'Creating a lookup index', [], ['CREATE INDEX']);
+  lesson('index', 8, 'Creating a lookup index', ['create'], ['CREATE INDEX']);
 
   const byId = new Map(CONCEPTS.map(c => [c.id, c]));
   const {company, curriculum, families:FAMILIES} = course;
   function specialists(circle) {
-    return (curriculum[circle] || []).map(([title, ...concepts], i) => ({ id: circle ? `${circle}.${i}` : 'intro', title, concepts }));
+    // Keep prerequisite techniques in the examples, but introduce each only
+    // once in its own region, in the same sequence as the lessons index.
+    const remaining = new Set(regionConcepts(circle));
+    return (curriculum[circle] || []).map(([title, ...skills], i) => ({
+      id: circle ? `${circle}.${i}` : 'intro', title,
+      concepts: [...remaining].filter(id => skills.includes(id) && remaining.delete(id))
+    }));
   }
   const regionConcepts = circle => CONCEPTS.filter(c => c.circle === circle).map(c => c.id);
 

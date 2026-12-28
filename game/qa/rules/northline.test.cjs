@@ -1,0 +1,122 @@
+'use strict';
+const {test,before}=require('node:test');
+const assert=require('node:assert/strict');
+const Learning=require('../../src/learning');
+const Engine=require('../../src/engine');
+const World=require('../../src/world');
+const {company}=Learning;
+let SQL;
+before(async()=>{
+  SQL=await require('sql.js/dist/sql-asm.js')();
+  Engine.init(SQL,World);
+});
+
+test('Northline reporting extract matches the field guide and stock controls',()=>{
+  const db=new SQL.Database();
+  try {
+    db.run(company.setup());
+    assert.equal(company.tables.length,33);
+    assert.equal(Object.values(company.columns).flat().length,225);
+    let rows=0;
+    for(const name of company.tables){
+      const table=company.quote(name);
+      const info=db.exec('PRAGMA table_info('+table+')')[0].values;
+      assert.deepEqual(info.map(c=>c[1]),company.columns[name]);
+      assert.deepEqual(info.filter(c=>c[5]).map(c=>c[1]),company.guide[name].key);
+      rows+=db.exec('SELECT COUNT(*) FROM '+table)[0].values[0][0];
+    }
+    assert.equal(rows,22425);
+    const control=db.exec('SELECT [Location Code],SUM(Quantity) FROM [Item Ledger Entry] GROUP BY [Location Code] ORDER BY 1')[0].values;
+    assert.deepEqual(control,[['PDX',493],['SEA',455]]);
+    const wrong=db.exec('SELECT SUM(i.Quantity) FROM [Item Ledger Entry] i JOIN [Value Entry] v ON i.[Entry No.]=v.[Item Ledger Entry No.]')[0].values;
+    assert.deepEqual(wrong,[[23]],'summing after multiplying movements by valuation components loses units');
+    const report=Learning.businessById('northline.1.6c.report.case9');
+    assert.deepEqual(Engine.target(report).rows.map(row=>row.slice(0,2)),control);
+    const financial=Learning.businessById('northline.1.9.report.case13');
+    assert.deepEqual(Engine.target(financial).rows.map(row=>[row[0],row[4]]),[['1100',0],['1200',0],['2000',0]]);
+    assert.throws(()=>company.setup(['creatures']),/Unknown/);
+  } finally { db.close(); }
+});
+
+test('every specialist lesson changes a result and leads to independent practice at its Circle',()=>{
+  const prior=new Set();
+  assert.equal(Learning.CONCEPTS.length,44);
+  for(const c of Learning.CONCEPTS){
+    for(const id of c.prerequisites)assert.ok(prior.has(id),c.id+' needs '+id);
+    prior.add(c.id);
+    const teacher=Learning.specialists(c.circle).find(t=>t.concepts.includes(c.id));
+    assert.ok(teacher,c.id);
+    const independent=Learning.pool(c.circle).filter(t=>t.targetConceptIds.includes(c.id));
+    assert.ok(independent.length>=7,c.id);
+    const task=Learning.practice({},Learning.fresh(),{circle:c.circle,concept:c.id,exactCircle:true});
+    assert.equal(task.specialist,teacher.id,c.id);
+    assert.ok(task.concepts.includes(c.id));
+    const render=code=>{
+      const db=new SQL.Database();
+      try {
+        db.run(c.practiceSetup);
+        for(const name of c.tables)assert.ok(db.exec('SELECT * FROM '+company.quote(name))[0]);
+        return db.exec(code).concat(c.inspect?db.exec(c.inspect):[]);
+      } finally {db.close();}
+    };
+    assert.notDeepEqual(render(c.code),render(c.code.replace(c.change[1],c.change[2])),c.id);
+  }
+  for(let circle=0;circle<=8;circle++){
+    const all=Learning.specialists(circle).flatMap(t=>t.concepts);
+    assert.deepEqual(all.sort(),Learning.regionConcepts(circle).sort());
+  }
+});
+
+test('all exercise families rotate ordinary tasks separately from fresh checks',()=>{
+  assert.equal(Learning.FAMILIES.length,35);
+  for(const {id,circle} of Learning.FAMILIES){
+    const ordinary=Learning.pool(circle).filter(t=>t.family===id && t.length==='short');
+    const checks=Learning.pool(circle,null,true).filter(t=>t.family===id);
+    assert.ok(new Set(ordinary.map(t=>t.variant)).size>=2,id);
+    assert.ok(new Set(ordinary.map(t=>t.context)).size>=2,id);
+    assert.ok(new Set(checks.map(t=>t.fingerprint)).size>=2,id);
+    const fingerprints=new Set(ordinary.map(t=>t.fingerprint));
+    for(const task of checks)assert.ok(!fingerprints.has(task.fingerprint),task.id);
+    const farm=Learning.business(circle,'s1',{family:id,activity:'gather',animal:'pig'});
+    const attack=Learning.business(circle,'s1',{family:id,activity:'attack',monster:'gull'});
+    assert.equal(farm.id,attack.id);
+    assert.equal(farm.transfer,false);
+    assert.equal(Learning.business(circle,'s1',{family:id,transfer:true}).transfer,true);
+  }
+  const original=Learning.annotate({sql:'SELECT Name FROM Customer WHERE [Credit Limit (LCY)]>5000'});
+  const changed=Learning.annotate({sql:original.sql.replace('5000','10000')});
+  assert.equal(original.fingerprint,changed.fingerprint);
+});
+
+test('all supplied Northline solutions pass the activity grader on visible and held data',t=>{
+  const ids=new Set();
+  for(let r=0;r<=10;r++)for(const transfer of [false,true]){
+    const tasks=Learning.pool(r,null,transfer);
+    assert.ok(tasks.length>=(transfer?2:6));
+    for(const task of tasks){
+      assert.ok(!ids.has(task.id),task.id);
+      ids.add(task.id);
+      assert.equal(Learning.businessById(task.id),task);
+      assert.notEqual(task.practiceSetup,task.checkSetup);
+      assert.ok(task.schemaOnly && task.bankForm && task.northline);
+      assert.doesNotMatch([task.sql,task.ask,task.tip].join(' '),/\b(?:gulls?|monsters?|swords?|dungeons?|bandages?|xp|fishing|farming|spells?)\b/i);
+      const v=Engine.grade(task,task.sql);
+      assert.ok(v.ok,task.id+' '+(v.err||v.msg||v.why));
+      if(task.variant!=='case14')assert.ok(v.got.rows.length,task.id);
+    }
+  }
+  t.diagnostic(ids.size+' Northline forms');
+});
+
+test('equivalent rows on a teaching slice alone cannot pass a method or unseen fixture check',()=>{
+  const whole=Learning.businessById('northline.1.0b.export0.qualified');
+  assert.equal(Engine.grade(whole,'SELECT * FROM Customer').why,'must');
+  assert.ok(Engine.grade(whole,'SELECT c.* FROM Customer c').ok);
+  const task=Learning.businessById('northline.1.0a.export3.field');
+  const fixed="SELECT 'SEA' UNION ALL SELECT 'PDX'";
+  assert.ok(Engine.judge(Engine.readTask(task,fixed),Engine.target(task)).ok);
+  assert.equal(Engine.grade(task,fixed).why,'counterexample');
+  assert.equal(Engine.grade({...task,checkSetup:''},task.sql).ok,false);
+  assert.equal(Learning.businessById('northline.0.retired'),null);
+  assert.ok(Learning.businessById('practice.7.partition-moving')?.sql.includes('ROWS BETWEEN'));
+});
