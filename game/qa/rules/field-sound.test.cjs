@@ -7,6 +7,19 @@ const {sourcePath}=require('../source.cjs');
 const Field=require('../../src/audio/field_sound');
 const Hydrology=require('../../src/hydrology');
 const Files=require('../../src/audio/effect_files');
+const publishedEffectBytes=require('../../effect-budget.cjs');
+test('effects share a strict 10 MiB budget with field audio and credits, excluding music',()=>{
+  const mib=1024*1024;
+  const inventory=credits=>[
+    {url:'art/fx/s_ambient_market.bin',bytes:5*mib},
+    {url:'art/fx/s_door_open.wav',bytes:mib},
+    {url:'art/field/field_rain.mp3',bytes:4*mib-100},
+    {url:'art/field/credits.txt',bytes:credits},
+    {url:'art/mu/theme.mp3',bytes:mib}
+  ];
+  assert.equal(publishedEffectBytes(inventory(99)),10*mib-1);
+  for(const bytes of [100,101])assert.throws(()=>publishedEffectBytes(inventory(bytes)),/under 10 MiB/);
+});
 const clips=new Function(fs.readFileSync(sourcePath('field_clips'),'utf8')+';return FieldClips')();
 const point={x:10,y:10,d:0};
 test('coastal playback survives a same-frame water effect and rejects stale or off-shore calls',()=>{

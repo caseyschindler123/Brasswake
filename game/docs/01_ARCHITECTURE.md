@@ -194,7 +194,7 @@ GitHub Pages uses the Actions publishing source. The publication payload include
 
 ### Field recordings and creature voices
 
-The [build](../build.js) and player share [effect file paths](../src/audio/effect_files.js). The build omits eight retired distant calls and verifies that each deflated creature call, injury, defeat, cave ambience and market ambience file inflates to the exact source WAV. The browser uses DecompressionStream before decoding these files. The 5 MiB published effects limit includes the field MP3s and their credits. The offline manifest identifies the actual shipped bytes.
+The [build](../build.js) and player share [effect file paths](../src/audio/effect_files.js). The build omits eight retired distant calls and verifies that each deflated creature call, injury, defeat, cave ambience and market ambience file inflates to the exact source WAV. The browser uses DecompressionStream before decoding these files. The [published effects check](../effect-budget.cjs) requires the combined size of packaged effects, field MP3s and credits to stay below 10 MiB. The offline manifest identifies the actual shipped bytes.
 
 ### Offline play, saves and remaining device checks
 
@@ -207,6 +207,8 @@ The running version comes from the release ID in the loaded HTML. The roster and
 After seeded world construction, [measured plans](../src/tallyport_plan.js) and [regional parcels](../src/scene_regional_forms.js) establish doors and wall outlines. [Service placement](../src/scene_trade.js) then binds staff to their existing address. [Regional rooms](../src/scene_regional_shops.js) apply the local furniture and clear obsolete collision caches. Floor solids, contact and rendering read the same rectangles. Rebuild the rooms on entry to a world. Save owned furniture separately. [Layout 3 recovery](systems/saves.md) translates affected old locations once, independently of the account version. Keep rural site IDs separate from public services.
 
 ## Decision log
+
+- 2026-12-28. Double the build limit for sound effects to 10 MiB. Keep the same packaged paths and strict cutoff.
 
 - 2026-12-28. Protect first paint and the field loop, keep a bounded diagnostic history and coordinate sound recovery with the loading cover.
 

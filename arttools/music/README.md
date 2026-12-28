@@ -17,7 +17,7 @@ Match the 96th percentile of 40 ms RMS windows to the earlier foreground level, 
 
 Several sources can supply one species. Preserve the four original American crow groups (five, three, four and two caws). Reserve crow and raven take 5 for replies. Keep tawny owl takes 1 and 2 together at their original 4.23 second spacing. The [field scheduler](../../game/src/audio/field_sound.js) pairs them in play.
 
-Seven rain and wind recordings use crossfaded 5.8 second loops with 0.30 second handles. Check the published effects total including credits against 5 MiB.
+Seven rain and wind recordings use crossfaded 5.8 second loops with 0.30 second handles. Keep the published effects total including credits below 10 MiB.
 
 ## Reproduce the seasonal Suno score
 
@@ -43,7 +43,7 @@ python -I arttools/music/test_soundtrack.py EffectAssetTests
 node arttools/check_packed_art.js
 ```
 
-To include the generated sounds, pass the private directory of the original downloads as a positional argument to `prepare_elevenlabs.py` alongside the foley option. Each layer names its file and SHA-256. Use the specified sample rate for frame positions after mono decoding. The end is exclusive. The 148 calls, 52 family reactions, 12 hoof contacts and eight distant cues use 16 kHz. The market loop uses 12 kHz. It overlaps the last 6,000 frames of the chosen 10.5 seconds with the opening using equal-power fades. Play all ten seconds without a padded tail. Other one-shots use 22,050 Hz. The combined WAV inventory must stay below 5 MiB. Check the runtime durations and the packed hashes after rebuilding.
+To include the generated sounds, pass the private directory of the original downloads as a positional argument to `prepare_elevenlabs.py` alongside the foley option. Each layer names its file and SHA-256. Use the specified sample rate for frame positions after mono decoding. The end is exclusive. The 148 calls, 52 family reactions, 12 hoof contacts and eight distant cues use 16 kHz. The market loop uses 12 kHz. It overlaps the last 6,000 frames of the chosen 10.5 seconds with the opening using equal-power fades. Play all ten seconds without a padded tail. Other one-shots use 22,050 Hz. The combined WAV inventory must stay below 10 MiB. Check the runtime durations and the packed hashes after rebuilding.
 
 The remaining recipes describe earlier batches. Running historical preparation can overwrite the current files.
 
@@ -83,6 +83,8 @@ python -I arttools/music/build_soundtrack.py --ffmpeg <ffmpeg.exe> --render-midi
 `loops.py`, `make_loops.py` and `seam_check.py` preserve the original analysis workflow for reference. They do not supply the shipped replacement soundtrack.
 
 ## Decision log
+
+- 2026-12-28. Raise both effects checks to 10 MiB. Test the source WAV inventory separately from the compressed and uncompressed files that ship.
 
 - 2026-12-28. Reuse the original second market take for a ten-second continuous loop. Crossfade the join before normalization and omit the one-shot tail.
 

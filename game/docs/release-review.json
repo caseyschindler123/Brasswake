@@ -1,120 +1,27 @@
 {
-  "live": "1602eaed760814cdc36dd6ee10b05d6fce5fb630",
-  "inputs": "afad09ece46676555b619f97d4e6fc7b31bb55bbc6dc17d6f036a57cae903896",
+  "live": "71fcadda31941fc3eabd9268ed1e197ca74437a3",
+  "inputs": "f19ded948d2ce296630917f2a8c5da886462a0849d62656eaa6218203d952754",
   "templates": [
     {
-      "guide": "buildings",
-      "example": "game/src/tallyport_plan.js",
-      "reason": "The Harbour Training Hall and Workshop define fitted rooms, openings and physical reservations on an existing surveyed lot."
-    },
-    {
-      "guide": "buildings",
-      "example": "game/src/scene_venues.js",
-      "reason": "The same stair mouths control climbing, projected position and landing clearance in public venues and homes."
-    },
-    {
-      "guide": "buildings",
-      "example": "game/src/scene_regional_shops.js",
-      "reason": "Each local fitting uses an existing role, room and collision rectangle. Upper rooms use their own local floor."
-    },
-    {
-      "guide": "menus",
-      "example": "game/src/game.js",
-      "reason": "The Settings page uses the existing Effects checkbox interaction and local character visibility storage for the new door and stair switch."
-    },
-    {
-      "guide": "assets",
-      "example": "game/docs/03_ART_STYLE.md",
-      "reason": "Follow the fitted workshop atlas method for painted objects, both projected faces and visible contact on occupied floors."
+      "guide": "none",
+      "example": "",
+      "reason": "Reuse the build manifest byte check and the audio preparation inventory check. Neither changes a player interaction or a menu."
     }
   ],
   "dialogue": {
-    "revision": "ec37b64fd7e378d5acb81264fd5549353556cf22533569f6e014ef69c725211e",
-    "unaffected": "The visibility control, projected stair view, geometry and equipment placement leave all speakers, lines, quest stages, dialogue choices and scene triggers intact. Checked the venue interactions, tour and opening route for script changes."
+    "revision": "0934f93713cbdc61ea9fa0fcda2aca7b1616080582542a2634220a783d9c062d",
+    "unaffected": "Only the audio size limits change. No dialogue, scenes, recordings or player choices change."
   },
   "changes": [
     {
       "paths": [
-        "game/src/scene_tallyport_architecture.js",
-        "game/src/scene_household_diagonal.js",
-        "game/src/scene_regional_diagonal.js"
+        "game/build.js",
+        "game/effect-budget.cjs"
       ],
-      "guide": "artwork/field.md",
-      "before": "solid 0.24 m sill. Interior screens and courts drop to 0.32 m.",
-      "after": "solid 0.48 m sill. Interior screens and courts drop to 0.64 m.",
-      "why": "Check actual raised leaves and partitions in graphics tests. Reviewed the field guide, Town Design and Housing for the two previous heights and separate guard rules."
-    },
-    {
-      "paths": [
-        "game/src/scene_tallyport_architecture.js",
-        "game/src/scene_household_diagonal.js",
-        "game/src/scene_regional_diagonal.js",
-        "game/src/scene_venues.js"
-      ],
-      "guide": "TOWN_DESIGN.md",
-      "before": "",
-      "after": "Switch the cutaway once the boots project inside the opening on that floor.",
-      "why": "Review at each stair lip, mid-flight and during a reversal. Compare the Exchange and monastery with the raised estate, cellars and regional rules. The operator can still move back from an occupied landing."
-    },
-    {
-      "paths": [
-        "game/src/scene_estates.js",
-        "game/src/scene_household_diagonal.js"
-      ],
-      "guide": "systems/housing.md",
-      "before": "The roof lifts and the near wall drops to a low sill so you can see the yard.",
-      "after": "The visible floor changes when the player’s feet reach the framed stair opening.",
-      "why": "The manor and cottage checks cover guards, fittings and landings. Reviewed the housing and save guides against the active and restored floor."
-    },
-    {
-      "paths": [
-        "game/src/scene_estates.js",
-        "game/src/scene_venues.js"
-      ],
-      "guide": "systems/saves.md",
-      "before": "",
-      "after": "Save the home floor independently using the original 55% crossing point.",
-      "why": "Check the former home return separately from the new view during a climb. Reviewed regional layout recovery, owned building storage and public stair restoration."
-    },
-    {
-      "paths": [
-        "game/src/scene_tallyport_layout.js",
-        "game/src/tallyport_plan.js",
-        "game/src/scene_shop_fittings.js",
-        "game/src/shop_paint.js",
-        "game/art/",
-        "arttools/packed_manifest.json"
-      ],
-      "guide": "TOWN_DESIGN.md",
-      "before": "",
-      "after": "The monastery keeps the central sparring floor open.",
-      "why": "Compare the monastery and chart loft with the measured plans and artwork register. The route test checks all door leaves, house partitions, landing cells and the sealed stable counter control."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/game.js",
-        "game/src/interface/menu_input.js",
-        "game/src/interface/menu_session_views.js",
-        "game/src/scene_tallyport_view.js"
-      ],
-      "guide": "systems/menus.md",
-      "before": "",
-      "after": "Green lines brighten as you approach an entrance.",
-      "why": "The display control uses the existing local visibility settings. Check exterior, interior, courtyard and household guards in graphics tests and the switch alongside Effects in coast-sound on WebKit and Chromium. Reviewed Settings, Housing and Town Design."
-    },
-    {
-      "paths": [
-        "game/src/scene_regional_interiors.js",
-        "game/src/scene_regional_shops.js",
-        "game/src/scene_regional_diagonal.js",
-        "game/src/scene_venues.js",
-        "game/src/scene_world.js"
-      ],
-      "guide": "world/settlements.md",
-      "before": "",
-      "after": "The 239 ground floors outside the measured survey include Tallyport’s architect.",
-      "why": "Checked the regional rooms, cellar and gallery counts in the building survey against the plans. Verify access to every desk and stair, including the two inn tables and Wool Market aisle, with regional-shops and the town journey."
+      "guide": "01_ARCHITECTURE.md",
+      "before": "The 5 MiB published effects limit includes the field MP3s and their credits.",
+      "after": "The [published effects check](../effect-budget.cjs) requires the combined size of packaged effects, field MP3s and credits to stay below 10 MiB.",
+      "why": "Double the strict limit while retaining the same manifest paths. The field sound test covers both sides of the cutoff, credits and music exclusion. The preparation checks also cover the separate WAV budget. Reviewed the audio, architecture, art and preparation guides."
     }
   ]
 }

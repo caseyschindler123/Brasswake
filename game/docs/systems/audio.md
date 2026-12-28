@@ -72,7 +72,13 @@ In the [water and mixer tests](../../qa/rules/water-sound.test.cjs), wait for ea
 
 In the [Stable Audio preparation tool](../../../arttools/music/prepare_stable_audio.py), filter joins by phraseSimilarity ≥ 0.80 and energyLogMismatch ≤ 0.5 before ranking. A higher-scoring failed join can hide a valid one.
 
+## Effects budget
+
+Keep the source WAV inventory below 10 MiB (10,485,760 bytes). The [build](../01_ARCHITECTURE.md#build-test-publish) independently requires the packaged effects, field recordings and credits together to stay below 10 MiB. Music is separate. See [audio preparation](../../../arttools/music/README.md) and the [boundary tests](../../qa/rules/field-sound.test.cjs).
+
 ## Decision log
+
+- 2026-12-28. Raise the preparation and build thresholds to 10 MiB. This changes no playback settings or recordings.
 
 - 2026-12-28. Check decoded sound and browser activation before opening play. Bound retries, offer temporary silence and isolate mixer failures from the game loop.
 
