@@ -4,6 +4,15 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Sound effects budget
+
+On 2026-12-28 UTC [PR #70](https://github.com/caseyschindler123/Brasswake/pull/70) shipped `99871cdc449e65ba737c61c41f5895cd400f6b61`. The [effects budget](systems/audio.md#effects-budget) rose from 5 to 10 MiB for each of the source and published inventories. The package contains 5,223,954 bytes of effects including field recordings and credits. Audio files, playback and game controls stayed the same.
+
+[Review 52392980714](https://github.com/caseyschindler123/Brasswake/actions/runs/52392980714) passed 181 journeys on the first attempt. Two public receipt checks timed out before promotion. After verifying the baseline, [delivery 52398248440](https://github.com/caseyschindler123/Brasswake/actions/runs/52398248440) published the archive once and passed all 24 hosted journeys on desktop Chromium and emulated phone Chromium and WebKit. No physical handset was tested.
+
+- HTML SHA-256 `7e0508e0194052c63e57cc51cbcf7379b10946133cb5e6e4edc025002157a175`
+- Archive SHA-256 `2070ca7c83a923f273bbff7d6e78d067a7c1be145e64f6f88fc7ba8b5a0aa264`
+
 ## Fitted halls, stairs and entrances
 
 On 2026-12-28 UTC [PR #68](https://github.com/caseyschindler123/Brasswake/pull/68) shipped `71fcadda31941fc3eabd9268ed1e197ca74437a3`. The [Harbour Exchange and monastery](TOWN_DESIGN.md#harbour-room-plans) use fitted work areas and clear landings. The [regional rooms](world/settlements.md) keep paths to attendants and stairs. Stair cutaways now follow the climber’s feet. Lowered walls retain twice their former height. [Door and stair guides](systems/menus.md) mark passages and can be switched off.
