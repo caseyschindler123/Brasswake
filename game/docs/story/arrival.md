@@ -18,6 +18,8 @@ Tamsin stays on the Marigold’s deck while you talk about the sleeve and try to
 
 ### Walking ashore with Tamsin
 
+Tamsin checks each crossing against the player's walking rules. On the way to the infirmary, follow her around the foot of the bridge stairs.
+
 After the rope lesson, Tamsin checks what she told Odalys. Answer that question first. **Show me around** starts a walk. **I’ll meet her there** goes directly to the usual monastery objective. Skipping the crossing omits the walk. At the monastery, Odalys still introduces SQL if you missed the lesson on deck.
 
 Follow Tamsin on foot past Marigold Stores, the Carpenter and tools sign on South Market Lane, the Exchange and the bank to the Harbour Workshop. She waits when you stop or fall behind. Speak to her to pause, hear directions or carry on alone. Visiting Odalys early also ends the walk. After the forge she passes the Provisioners, Infirmary, Stables and Jeweler on her way to the monastery. She returns to the ship before the lesson. On a later quiet visit she asks how it went.

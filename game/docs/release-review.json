@@ -1,6 +1,6 @@
 {
   "live": "606b8ea9bfd76dfa602ff879a18e62efd1c03555",
-  "inputs": "1485f13d0437beafad8be16789f0e9ddd2a4045dc0cf3d5607970560e68ec651",
+  "inputs": "b9066634e35b08295d2c588f66177043e67ecfd481e07ca2ef6a15f97d92e28d",
   "templates": [
     {
       "guide": "equipment",
@@ -49,7 +49,7 @@
     }
   ],
   "dialogue": {
-    "revision": "c0bc0df14bb8c8cee09ddd64928f607f95137c076edb7e4102a8209662237bef",
+    "revision": "dcf2baec55d48b1ecb08fdf613f37f9fdfae529ea4aab6dac2a8a2195327484c",
     "writers": [
       "writer-a",
       "writer-b",
@@ -372,6 +372,16 @@
       "before": "",
       "after": "Keep solid innkeepers off fitted roads, shoulders and diagonal corners.",
       "why": "After the initial review reproduced three blocked routes, reran the deep field survey over 135 routes and confirmed tap access to the Guard beside the book board. Checked the private Boatman by role through sailing and reload."
+    },
+    {
+      "guide": "story/arrival.md",
+      "paths": [
+        "game/src/player/companion.js",
+        "game/src/scene_b.js"
+      ],
+      "before": "",
+      "after": "Tamsin checks each crossing against the player's walking rules.",
+      "why": "Checked the approach to the infirmary by the bridge and tested a closed rail with and without a way around it."
     }
   ]
 }
