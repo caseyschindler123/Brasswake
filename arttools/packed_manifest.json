@@ -3305,8 +3305,8 @@
   },
   {
     "path": "art/field/credits.txt",
-    "size": 7518,
-    "sha256": "8f42c189a500f5b4616228a6fb2f023bae6d08fe31af86cf2192553e08dff890"
+    "size": 9742,
+    "sha256": "4fe07a9aef341564e61a95978dd8bbbc4df39270ca7c6a087b710456061b0c6c"
   },
   {
     "path": "art/field/field_barn_owl_1.mp3",
@@ -3369,6 +3369,31 @@
     "sha256": "f1d730af811d224175eb3bf9df8d1d092e9bd3e101b6fbaa777686da5ed504ee"
   },
   {
+    "path": "art/field/field_crow_1.mp3",
+    "size": 10239,
+    "sha256": "e9497d0b2db669195c16188f6d0dd9ca73a64d25a913597bdf271bf0288277ce"
+  },
+  {
+    "path": "art/field/field_crow_2.mp3",
+    "size": 9847,
+    "sha256": "380f5719006e20577991c095bd54ec4446d191cfa9474c3e2aa58a1715eeb303"
+  },
+  {
+    "path": "art/field/field_crow_3.mp3",
+    "size": 9064,
+    "sha256": "2ccc79d520e2cbef2a5752be8723b3624fc207d30979fa96b565ee7ffa5daa4f"
+  },
+  {
+    "path": "art/field/field_crow_4.mp3",
+    "size": 5668,
+    "sha256": "560b3e47270690142535892ba59ea9546a072cad688aeeca96fa579b309bb3ee"
+  },
+  {
+    "path": "art/field/field_crow_5.mp3",
+    "size": 5798,
+    "sha256": "8a071b63df10903c980b99e8e7f87cf54819a9e4f31c8ecc78a1d3e0057ae7a9"
+  },
+  {
     "path": "art/field/field_curlew_1.mp3",
     "size": 23170,
     "sha256": "df3b8e539322607d610abba4df60e79a4fdd5406be875bee6f09e2365f950a06"
@@ -3404,6 +3429,21 @@
     "sha256": "5b9a35154daeb3b74eead62adcafcc9340137c26e17d08178f8872efbbe4e6ff"
   },
   {
+    "path": "art/field/field_hawk_1.mp3",
+    "size": 7496,
+    "sha256": "dbab10398490a02535a68a40901dc6de14535966533fd7a2fb571c5ccd15d27f"
+  },
+  {
+    "path": "art/field/field_hawk_2.mp3",
+    "size": 7366,
+    "sha256": "89bb0c9c1a59948bb938ddda27c553c95abc08c8076c9c46b80de93c42a317f5"
+  },
+  {
+    "path": "art/field/field_hawk_3.mp3",
+    "size": 7104,
+    "sha256": "d2e12295c61951f12c74d3974af4ee5e37cceaa1c139cb344fc8bcb4b9b2a8f9"
+  },
+  {
     "path": "art/field/field_heron_1.mp3",
     "size": 8802,
     "sha256": "6b50157010ef1b0a57c4a1c264584a3ce51030464533b156eab15f03a8a06da1"
@@ -3422,6 +3462,26 @@
     "path": "art/field/field_lapwing_1.mp3",
     "size": 8019,
     "sha256": "32351eb24af21dbe596f6097008edcd46c2407e9b21400949996ecca7cf87f6b"
+  },
+  {
+    "path": "art/field/field_loon_1.mp3",
+    "size": 17945,
+    "sha256": "c8a7e6ce56758313e174c59a01c1887aa840b5e8a8491c25bb67b9f2c3a076bb"
+  },
+  {
+    "path": "art/field/field_loon_2.mp3",
+    "size": 14680,
+    "sha256": "3ab8f62b87fc8c05311d9f4a92299215c4440ee3231a8d93190216524d572362"
+  },
+  {
+    "path": "art/field/field_loon_3.mp3",
+    "size": 9586,
+    "sha256": "5f6b9f4bdd0120dd82614e4724504e28620191173d0b1156a2f57118db18c05b"
+  },
+  {
+    "path": "art/field/field_loon_4.mp3",
+    "size": 10108,
+    "sha256": "14b1f8a0df6e487680ebf7c8e9be9cae29c37f71e45146f988ee9b09080d8a54"
   },
   {
     "path": "art/field/field_nightingale_1.mp3",
@@ -3494,6 +3554,21 @@
     "sha256": "d3e530b0acdb53278dad458505b64f9db5cb9516c324efc42ab433365249be1f"
   },
   {
+    "path": "art/field/field_raven_3.mp3",
+    "size": 8410,
+    "sha256": "50febfed865c271f432cb98ba22c69d114209a7e64f5ebc2bf32c695f5f16c41"
+  },
+  {
+    "path": "art/field/field_raven_4.mp3",
+    "size": 9586,
+    "sha256": "9db0476d733fa03c92fb4fa5da8c969880aa6ddc66d15e03ce311e208483d0be"
+  },
+  {
+    "path": "art/field/field_raven_5.mp3",
+    "size": 5668,
+    "sha256": "7ff4270ae8fec263b939646f99865f2ee5971f89fcf9b3c56fea6a9dfe329a6c"
+  },
+  {
     "path": "art/field/field_redstart_1.mp3",
     "size": 8802,
     "sha256": "c0ee13d9673144b148d1c3dd881f20556201ac5d8f65d0684a7ceaefaf5c93f9"
@@ -3502,6 +3577,26 @@
     "path": "art/field/field_redstart_2.mp3",
     "size": 9064,
     "sha256": "4399be740f8c5855593caf6d06fc42c464d4f5eedee56afa8a6c6f43a4a841de"
+  },
+  {
+    "path": "art/field/field_redwing_1.mp3",
+    "size": 8933,
+    "sha256": "2470eea5b75ae0ade860576058ebe8cced149c964fa1799890ba325d10d27d80"
+  },
+  {
+    "path": "art/field/field_redwing_2.mp3",
+    "size": 9194,
+    "sha256": "e79c516598120fc98e6143479f89f90aa092a18f5f696daf04a220bafa0808d2"
+  },
+  {
+    "path": "art/field/field_redwing_3.mp3",
+    "size": 5668,
+    "sha256": "362c2cc5744c6eac91880b301a8b93e1a362ac6576f77b05093d6376a490f31d"
+  },
+  {
+    "path": "art/field/field_redwing_4.mp3",
+    "size": 10370,
+    "sha256": "8c52d2a7d7873a8f8c05e022e1316a02545980b242a4aad5add7bc47c37fa531"
   },
   {
     "path": "art/field/field_reed_warbler_1.mp3",

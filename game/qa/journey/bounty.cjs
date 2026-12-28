@@ -22,8 +22,8 @@ async function loadedNamedPortrait(page, area, slug){
 }
 
 // Locate a real outdoor lane where wildlife and unrelated travelers cannot dominate the case.
-async function quietLane(page, length, clearance) {
-  return page.evaluate(({length,clearance})=>{
+async function quietLane(page, length, clearance, pursuit=false) {
+  return page.evaluate(({length,clearance,pursuit})=>{
     const world=Scene.debug().world, start=Scene.pos();
     const danger=world.ents.filter(e=>!e.dead && (e.kind==='mon' || e.adventurer || e.watchId));
     const open=([x,y])=>{
@@ -38,10 +38,18 @@ async function quietLane(page, length, clearance) {
     for(let r=32;r<100;r+=2)for(let i=0;i<=r;i+=2)
       for(const [dx,dy] of [[r,i],[-r,i],[r,-i],[-r,-i],[i,r],[i,-r],[-i,r],[-i,-r]]){
         const lane=Array.from({length},(_,j)=>[start[0]+dx+j,start[1]+dy]);
-        if(lane.every(open) && Scene.safePosition(lane[0],1)?.every((v,j)=>v===lane[0][j]))return lane;
+        if(!lane.every(open) || !Scene.safePosition(lane[0],1)?.every((v,j)=>v===lane[0][j]))continue;
+        if(pursuit){
+          // A traveler one tile east can flee southeast. Keep the diagonal and
+          // both corners of each step clear through the approach to nine tiles.
+          const [x,y]=lane[2];
+          const steps=Array.from({length:6},(_,j)=>[x+j+1,y+j+1]);
+          if(!steps.every(([u,v])=>open([u,v]) && open([u-1,v]) && open([u,v-1])))continue;
+        }
+        return lane;
       }
     throw Error('No clear outdoor lane for the criminal encounter fixture.');
-  },{length,clearance});
+  },{length,clearance,pursuit});
 }
 
 async function bountyBoard(ctx) {
@@ -204,7 +212,7 @@ async function bountyBoard(ctx) {
   assert.deepEqual(paid,{gold:carried-demand,purse:pending.purse+demand,demand:'paid',
     warrant:paid.warrant,fees:pending.fees+1,claim:pending.claim});
   assert.deepEqual(await livePayment(),paid,'The retried payment and property warrant agree with the save.');
-  const lane=await quietLane(page,10,14);
+  const lane=await quietLane(page,10,14,true);
   const witness=await page.evaluate(lane=>{
     const sword=__bw.makeItem('common',1,'weapon','swords',{random:()=>.25,id:'qa-sword'});
     __bw.S.inv.push(sword);

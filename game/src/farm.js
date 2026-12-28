@@ -374,12 +374,12 @@ const Farm = (() => {
       let dt=Math.min(end,(quota+1)*day)-start;
       for(const w of Object.values(f.workers))if(w.paid>start)dt=Math.min(dt,w.paid-start);
       const growing=[], waiting=[];
-      for(const [home,p] of Object.entries(f.parcels))for(const t of Object.values(p.tiles)){
+      for(const [home,p] of Object.entries(f.parcels))for(const [cell,t] of Object.entries(p.tiles)){
         const plant=t.crop;
         if(!plant||ripe(plant)||p.leaseUntil!=null&&p.leaseUntil<=start)continue;
         if(p.leaseUntil>start)dt=Math.min(dt,p.leaseUntil-start);
         const paid=activeWorker(f,t.id), irrigated=p.furrows.some(pair=>pair.includes(t.id));
-        const local=seasons.conditions(plant.id,t,environment?.atPlot?.(home,t));
+        const local=seasons.conditions(plant.id,t,environment?.atPlot?.(home,t,cell));
         if(local.dormant)continue;
         let due=chore(plant);
         while(due&&plant.elapsed>=due.at&&(paid||((irrigated||local.rain)&&due.kind==='Water'))){

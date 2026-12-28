@@ -23,7 +23,9 @@ const WildernessSpecies = (() => {
   // describe world terrain, distinct from the farm's precise placement tiles.
   function add(id,name,range,ground,tier,gate,food,social,group,temperament,height,habitat,options={}) {
     if (species[id] || Object.hasOwn(aliases,id)) throw new Error('Duplicate wilderness ID '+id);
-    const regions=Object.freeze(Array.from(String(range),Number)), habitats=Object.freeze(ground.split(' '));
+    const surveyRegions=Object.freeze(Array.from(String(range),Number)), habitats=Object.freeze(ground.split(' '));
+    const regions=ground==='desert'?Object.freeze([3]):surveyRegions;
+    if(ground==='desert')habitat='Haverly dunes. '+habitat;
     const circle=gates.indexOf(gate)+1;
     const sprite=options.sprite ?? id, kind=options.kind || 'animal';
     const activity=options.activity || 'day', pose=options.pose || 'ground';
@@ -32,7 +34,7 @@ const WildernessSpecies = (() => {
     const reason=options.reason || (kind==='fantasy'?'Magical nature and '+temperament+' behavior':
       temperament[0].toUpperCase()+temperament.slice(1)+' behavior in the wild');
     species[id]=Object.freeze({
-      id,name,kind,regions,region:regions[0],habitats,habitat,activity,pose,tier,tierName:tiers[tier],
+      id,name,kind,regions,surveyRegions,region:regions[0],habitats,habitat,activity,pose,tier,tierName:tiers[tier],
       social,group:Object.freeze(group),roam:Object.freeze(options.roam || defaultRoam[social]),
       temperament,behavior,protectsYoung,condition:options.condition || null,
       height,length:options.length ?? null,food,gate,circle,tameable:true,rating:ratings[circle-1],reason,
@@ -350,9 +352,9 @@ const WildernessSpecies = (() => {
   }
   const get=id=>species[canonical(id)] || null;
   const eligible=id=>get(id)?.tameable===true;
-  function forRegion(region,habitat) {
+  function forRegion(region,habitat,survey=false) {
     return surface.filter(p=>{
-      if (!p.regions.includes(region) || (habitat && !p.habitats.includes(habitat))) return false;
+      if (!(survey?p.surveyRegions:p.regions).includes(region) || (habitat && !p.habitats.includes(habitat))) return false;
       if (p.id==='a4' && habitat) {
         if (region===5) return habitat==='desert';
         if (region===6 && habitat==='desert') return false;

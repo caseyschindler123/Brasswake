@@ -217,6 +217,35 @@ test('weather cannot replay after leaving cover and fades out on stale updates o
   observe();hide();assert.equal(Sound.status().effects.voices,0);
 });
 
+test('a loon is a single positioned recording that fades with distance and stays quiet after shelter',async()=>{
+  const {Sound,nodes,ctx,state,hide}=mixer();
+  state.region=4;
+  const point={x:10,y:10,d:0};
+  const patch={region:4,season:'spring',phase:'dawn',x:10,y:10,h:{lake:point},time:0,snow:0,
+    weather:{kind:'clear',wind:0,intensity:0}};
+  const observe=()=>Sound.sfx('field',patch);
+  ctx.createStereoPanner=()=>({pan:{ramps:[],setTargetAtTime(...args){this.ramps.push(args);}},
+    connect(out){this.out=out;},disconnect(){this.out=null;}});
+  observe();
+  ctx.currentTime=12;observe();await loaded();
+  assert.equal(nodes.length,0);
+  observe();
+  const n=nodes[0];
+  assert.match(n.buffer.id,/^field_loon_[1-4]$/);
+  assert.ok(!n.loop);
+  assert.equal(n.initial,0);
+  const gain=n.out.gain.ramps,pan=n.out.out.pan.ramps,near=gain.at(-1)[0];
+  patch.x+=4;point.d=16;observe();
+  assert.ok(gain.at(-1)[0]>0 && gain.at(-1)[0]<near);
+  assert.ok(pan.at(-1)[0]<0);
+  patch.shelter=true;observe();
+  assert.equal(gain.at(-1)[0],0);
+  patch.shelter=false;observe();
+  assert.equal(gain.at(-1)[0],0);
+  hide();
+  assert.ok(n.stopped);
+});
+
 test('two pending voice downloads leave hits audible without replaying them later',async()=>{
   const {promise,resolve}=Promise.withResolvers();
   const {Sound,ctx,decoded}=mixer(promise);

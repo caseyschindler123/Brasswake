@@ -1198,15 +1198,16 @@ const Sound = (() => {
         if (bird || fxVoices.size >= FX_VOICES-1) return false;
         if (!fxBuffers.has(id)) { loadEffect(id,false); return false; }
         return playSample(id,'bird',point);
-      });
+      },id=>loadEffect(id,false));
     }
     if (bird) {
       const point = bird.point;
-      const valid = s && FieldSound.eligible(s).some(([id])=>id===point.id);
+      const valid = FieldSound.valid(s,point);
       const dx = valid ? point.x-s.x : 0, dy = valid ? point.y-s.y : 0;
       const distance = valid ? FieldSound.falloff(Math.hypot(dx,dy)) : 0;
       const weight = cur ? .55 : 1;
-      bird.gain.setTargetAtTime(point.level*distance*weight, now, .10);
+      const weather = valid && ['cloudy','mist','snow','rain'].includes(s.weather.kind) ? .82 : 1;
+      bird.gain.setTargetAtTime(point.level*distance*weight*weather, now, .10);
       bird.pan?.setTargetAtTime(Math.max(-.8,Math.min(.8,(dx-dy)/10)), now, .14);
       if (!distance) point.id = null;
     }
@@ -1301,6 +1302,7 @@ const Sound = (() => {
     fxVoices.add(voice);
     node.onended = () => { fxVoices.delete(voice); voice.disconnect(); };
     if (name === 'weather') node.start(0, node.loopStart + Math.random()*FieldClips[id]);
+    else if (name === 'bird') node.start(detail.at);
     else node.start();
     lastSample = id; effectSerial++;
     return true;

@@ -13,7 +13,7 @@
     return fraction ? Math.min(h.w-1,Math.floor(h.w*fraction)) : h.w>>1;
   }
   function estatePlotOrigin(home) {
-    return home.blueprint?[home.x,home.y]:[home.x+home.w+2,home.y+home.h+2];
+    return Estates.plotOrigin(home);
   }
   function fieldPlotMode() {
     if (map!==world || !P || P.venueFloor || P.venueSteps || P.boatId || GHOST ||
@@ -947,10 +947,11 @@
       const x=e.x*T-ox,y=e.y*T-oy;
       if(soil.ok)g.drawImage(soil.im,x,y,T+.25,T+.25);
       else {g.fillStyle='#5c3e2b';g.fillRect(x,y,T,T);}
-      const weather=environmentCalendar&&environmentAt(e.r||curReg);
+      const weather=environmentCalendar&&environmentReadWeather(e.r||curReg,e.x,e.y);
       const damp=e.watered||weather?.kind==='rain'&&weather.intensity>=.25;
       if(damp){g.fillStyle='#23191040';g.fillRect(x,y,T,T);}
-      if(weather&&environmentSnowAt(e.r||curReg)>.12){
+      if(weather&&SeasonalEnvironment.snow(environmentCalendar,weather,e.r||curReg,
+          environmentPhaseStart,environmentSeasonsAt(e.r||curReg))>.12){
         g.fillStyle='#c4d3ca70';
         g.fillRect(x+1,y+1,1.4,T-2);
         g.fillRect(x+T-2,y+1,1.1,T-2);

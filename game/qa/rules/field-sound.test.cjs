@@ -114,16 +114,22 @@ test('every phrase has a reachable owner, distinct audio, attribution and a pack
     assert.equal(clips[id],v.seconds);
     assert.ok(!hashes.has(v.sha256));hashes.add(v.sha256);
     if (v.crossfade) assert.ok(v.seconds>5 && v.seconds<8);
-    else {assert.ok(names.has(v.source));assert.ok(v.seconds<5);}
+    else {
+      const name=id.slice(6,id.lastIndexOf('_'));
+      const aliases={loon_b:'loon',loon_c:'loon',crow_b:'crow',raven_low:'raven',redwing_b:'redwing',redwing_c:'redwing'};
+      assert.ok(names.has(name));
+      assert.equal(aliases[v.source]||v.source,name);
+      assert.ok(v.seconds<5);
+    }
   }
   for (const name of names) assert.ok(clips['field_'+name+'_1'],name);
 });
-test('only the 57 bird phrases use foreground isolation and the credits describe the edit',()=>{
+test('only the 76 bird phrases use foreground isolation and the credits describe the edit',()=>{
   const {clips:catalog,changes}=require('../../../arttools/music/field.json');
   const notice=fs.readFileSync(require.resolve('../../art/field/credits.txt'),'utf8');
   assert.ok(notice.includes(changes) && changes.includes('time and frequency masks'));
   const birds=Object.entries(catalog).filter(([id])=>/_\d+$/.test(id));
-  assert.equal(birds.length,57);
+  assert.equal(birds.length,76);
   for (const [id,clip] of birds) {
     const {isolation,highpass,seconds}=clip;
     assert.ok(isolation && !clip.crossfade,id);
@@ -140,9 +146,162 @@ test('only the 57 bird phrases use foreground isolation and the credits describe
   assert.ok(weather.every(clip=>!clip.isolation));
 });
 
-test('compressed voices decode exactly. Damage fails closed',async()=>{
-  const raw=fs.readFileSync(require.resolve('../../art/fx/s_call_a22.wav'));
-  const bytes=require('node:zlib').deflateSync(raw);
-  assert.deepEqual(Buffer.from(await Files.bytes('s_call_a22',new Response(bytes))),raw);
-  await assert.rejects(Files.bytes('s_call_a22',new Response(bytes.slice(0,10))));
+test('compressed voices and cave decode exactly. Damage fails closed',async()=>{
+  for (const id of ['s_call_a22','s_ambient_cave']) {
+    const raw=fs.readFileSync(require.resolve('../../art/fx/'+id+'.wav'));
+    const bytes=require('node:zlib').deflateSync(raw);
+    assert.ok(Buffer.from(await Files.bytes(id,new Response(bytes))).equals(raw),id);
+    await assert.rejects(Files.bytes(id,new Response(bytes.slice(0,10))));
+  }
+});
+
+test('a large open lake, reed margin, farm, cliff and dry basin give different local voices',()=>{
+  const i=10*23+10,ice=new Map();
+  let zone='lake',profile={bodyId:'central-lake',habitat:'lake-rock'};
+  const m={w:23,h:23,t:[],o:[],b:[],pal:[],ecology:{at:()=>zone},freshwater:new Set([i]),
+    fields:[[14,10,2,2]],hydrology:{ice,profileAt:()=>profile}};
+  m.t[i]=4;m.b[i]=12;
+  const hear=(region,extra={})=>ids(context({region,h:Field.habitat(m,10,10,false,Hydrology),...extra}));
+  assert.ok(hear(4).includes('loon'));
+  assert.ok(hear(4).includes('crow'));
+  assert.ok(hear(7,{phase:'night'}).includes('loon'));
+  for (const change of [{season:'winter'},{shelter:true},{weather:{kind:'rain',intensity:.2},phase:'night'}])
+    assert.ok(!hear(4,change).includes('loon'));
+  for (const state of ['stable','hole']){
+    ice.set(i,state);assert.ok(!hear(4).includes('loon'));
+  }
+  ice.clear();profile={bodyId:'central-lake',habitat:'silt-outlet',cover:'reed'};
+  assert.ok(!hear(4).includes('loon'));
+  assert.ok(hear(4).includes('redwing'));
+  m.freshwater.clear();m.b[i]=0;zone='coast';
+  assert.ok(!hear(1).includes('redwing'));
+  zone='marsh';m.t[i+1]=1;
+  const reeds={...m,props:[{kind:'pi_reeds',x:11,y:10}]};
+  const marsh=context({region:2,h:Field.habitat(reeds,10,10,false,Hydrology)});
+  assert.ok(ids(marsh).includes('redwing'));
+  assert.ok(!ids({...marsh,phase:'night'}).includes('redwing'));
+  assert.ok(!ids({...marsh,season:'winter'}).includes('redwing'));
+  m.t[i]=9;zone='ridge';
+  for (const region of [6,7,8]) assert.ok(hear(region,{phase:'day'}).includes('raven'));
+  assert.ok(!hear(6,{phase:'night'}).includes('raven'));
+  m.t[i]=1;zone='desert';
+  assert.ok(hear(3,{phase:'day'}).includes('hawk'));
+  assert.ok(!hear(3).includes('hawk') && !hear(6,{phase:'day'}).includes('hawk'));
+  zone='forest';
+  assert.ok(!hear(3,{phase:'day'}).includes('hawk'));
+});
+
+test('wind has its own level and shelter, ash and storms suppress birds',()=>{
+  const s=context({h:{wood:point,leaves:point}});
+  const gust=wind=>({...s,weather:{kind:'cloudy',intensity:.8,wind}});
+  assert.deepEqual(Field.weatherMix(gust(0)),{});
+  assert.ok(Field.weatherMix(gust(.7)).field_wind_leaves>.4);
+  assert.ok(ids(gust(.35)).length);
+  assert.deepEqual(ids(gust(.85)),[]);
+  for (const kind of ['rain','snow','ash']) assert.deepEqual(ids({...s,weather:{kind,intensity:.7}}),[]);
+});
+
+test('only live trees and actual rushes rustle on an otherwise bare marsh bank',()=>{
+  const m={w:32,h:32,t:[],o:[],b:[],pal:[],ecology:{at:()=>'marsh'},
+    landscape:{trees:new Map(),buildingCells:new Set(),chunks:new Map()}};
+  const i=10*m.w+10,plants=[],Landscape=require('../../src/rendering/landscape');
+  m.landscape.chunks.set('0,0',plants);
+  m.t[i]=0;m.t[i+1]=4;m.b[i+1]=2;
+  m.o[i-1]=1;m.landscape.trees.set(i-1,{r:5,snag:true});
+  const at=()=>Field.habitat(m,10,10,false,Hydrology,Landscape);
+  assert.ok(!at().wood && !at().reeds && !at().margin);
+  plants.push({x:10,y:10,anchor:i,grass:true,r:2});
+  assert.ok(at().reeds && at().margin);
+  plants[0].r=1;
+  assert.ok(!at().reeds && !at().margin);
+});
+
+function listen(s,r=.99) {
+  const run=Field.calls(clips,()=>r),heard=[],warmed=[];
+  function at(t,state=s,loaded=true) {
+    run(state,t,(clip,p)=>loaded && !!heard.push({clip,...p}),id=>warmed.push(id));
+  }
+  at(0);at(12);
+  return {at,heard,warmed};
+}
+test('loon bouts stay fixed, spend later opportunities and stop at a changing shore',()=>{
+  const other={x:14,y:10,d:16},h={lake:point,sites:{lake:[point,other]}};
+  const s=context({h}),{heard,at}=listen(s);
+  const moved={...s,x:11,h:{...h,lake:other}};
+  for(let t=13;t<=70;t++)at(t,moved);
+  assert.equal(heard.length,3);
+  const [a,b,answer]=heard;
+  assert.equal(a.x,b.x);
+  assert.equal(a.y,b.y);
+  assert.notEqual(a.x,answer.x);
+  assert.ok(answer.level<a.level);
+  assert.ok(b.at-a.at>=5 && b.at-a.at<=15 && answer.at-b.at>=5 && answer.at-b.at<=15);
+  assert.equal(new Set(heard.map(n=>n.clip)).size,3);
+  at(71,context());
+  assert.equal(heard.length,3);
+  at(132);
+  assert.equal(heard.length,4);
+  assert.equal(new Set(heard.map(n=>n.clip)).size,4);
+  for (const change of [{h:{lake:other,sites:{lake:[other]}}},{shelter:true},{weather:{kind:'ash',intensity:.2}}]){
+    const interrupted=listen(s);
+    interrupted.at(13,{...s,...change});interrupted.at(27);
+    assert.equal(interrupted.heard.length,1);
+  }
+});
+test('crows and ravens keep their natural groups and can answer only from separate sites',()=>{
+  for(const [id,key,region] of [['crow','working',4],['raven','north',7]]){
+    const site={x:14,y:10,d:16};
+    const s=context({region,phase:'day',h:{[key]:point,sites:{[key]:[point,site]}}});
+    const {at,heard}=listen(s);
+    for(let t=13;t<35;t++)at(t);
+    assert.equal(heard.length,2);
+    assert.match(heard[0].clip,new RegExp('^field_'+id+'_[1-4]$'));
+    assert.equal(heard[1].clip,'field_'+id+'_5');
+    assert.notEqual(heard[0].x,heard[1].x);
+    const single=listen({...s,h:{[key]:point}});
+    for(let t=13;t<35;t++)single.at(t);
+    assert.equal(single.heard.length,1);
+  }
+});
+test('the owl hoot starts together at one location with the original 4.23 second spacing',()=>{
+  const s=context({region:6,phase:'night',season:'winter'});
+  const {at,heard,warmed}=listen(s);
+  assert.deepEqual(warmed,['field_tawny_owl_2']);
+  at(15.9);assert.equal(heard.length,1);
+  at(16.1);
+  assert.deepEqual(heard.map(a=>a.clip),['field_tawny_owl_1','field_tawny_owl_2']);
+  assert.equal(heard[1].at,heard[0].at+4.23);
+  assert.equal(heard[0].x,heard[1].x);
+  const cancelled=listen(s);
+  cancelled.at(13,null);cancelled.at(16.23);
+  assert.equal(cancelled.heard.length,1);
+});
+
+test('a long dawn varies the wails and spaces the sequences. Dry basin hawks stay rare',()=>{
+  function track(s) {
+    let n=12;
+    const run=Field.calls(clips,()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296));
+    const heard=[];
+    for (let tick=0;tick<6000;tick++)
+      run(s,tick/5,(clip,p)=>!!heard.push({clip,...p}));
+    return heard;
+  }
+  const calls=track(context({h:{lake:point}})),lengths=[];
+  let start=-Infinity,previous;
+  for (const call of calls) {
+    if (!previous || call.at-previous.at>15) {
+      if (previous) assert.ok(call.at-start>=60 && call.at-start<121);
+      start=call.at;
+      lengths.push(1);
+    } else {
+      assert.ok(call.at-previous.at>=5);
+      lengths[lengths.length-1]++;
+    }
+    assert.notEqual(call.clip,previous?.clip);
+    previous=call;
+  }
+  assert.deepEqual(new Set(lengths),new Set([1,2,3]));
+  const hawks=track(context({region:3,phase:'day',h:{dry:point}}));
+  assert.equal(new Set(hawks.map(c=>c.clip)).size,3);
+  for (let i=1;i<hawks.length;i++) assert.ok(hawks[i].at-hawks[i-1].at>=220);
 });
