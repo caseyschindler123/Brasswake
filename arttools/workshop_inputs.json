@@ -328,5 +328,111 @@
         1.19
       ]
     ]
+  },
+  "cloister": {
+    "file": "exec-da640fde-8d1e-458a-b7af-1b1d0bcc7e84.png",
+    "hash": "1ddd59a03867ea6b5abe0fd2287eb36d9d16229a7cd1100b2c249a2b8c6aaac2",
+    "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. SQUARE sprite sheet of EXACTLY NINE distinct isolated original medieval furnishings in a 3-column by 3-row equal grid on transparent background. All nine whole objects with large safe margins on all sides. No grid drawn. Objects never touch. Each furnishing is ONE connected silhouette. No other objects or people. No background or floor. Each is an individual game-ready hand-painted, highly detailed painterly pixel-art illustration, late medieval coastal town RPG. Crisp, legible at thumbnail size. Fine oak grain, wrought iron, brass trim, richly dyed fabric, deep occlusion shading. Soft golden sun from upper left. Match a raised orthographic isometric camera, 2:1 projection. See TOP, LONG FRONT and RIGHT END of each. Every long side goes diagonally down toward the right (2 across 1 down), short side runs diagonally up-right. Vertical edges truly vertical. Keep all 9 items on this exact same angle. Each is a rectangular furnishing twice as wide as deep, with shorter returns. No frontal views. Large individual silhouettes. Top row, from left: an oak training rack holding a row of upright practice swords made of blond wood, with two round red padded bucklers hanging on the front. Middle an ornate carved meditation altar with a golden sun disc on the backboard, lit candles and brass incense bowl. Right a scholar's writing desk with inkpot, quill and open vellum manuscript, rich green strip of cloth. Middle row from left: a low rectangular thick red and gold patterned woven meditation mat with one plump round red cushion in the centre. Middle a single carved oak bed with an off-white pillow, deep blue quilt with a gold stripe, sturdy headboard on the LEFT. Right a compact stone hearth with an arched blazing fire, stewpot, mantle, short tapering stone chimney. Bottom row from left: a long tavern table, serving platters of roast meat, tankards and bread, a bench tucked under front edge. Middle a harbour navigator's heavy chart table strewn with a blue and parchment chart of islands, divider and brass globe. Right a standing oak bookcase packed with tightly rolled pale scrolls and tied red manuscripts.",
+    "pieces": [
+      [
+        "practiceRack",
+        0.29,
+        1.25
+      ],
+      [
+        "shrine",
+        0.28,
+        1.65
+      ],
+      [
+        "studyDesk",
+        0.27,
+        1.16
+      ],
+      [
+        "cushion",
+        0.32,
+        0.29
+      ],
+      [
+        "linenBed",
+        0.29,
+        0.97
+      ],
+      [
+        "hearth",
+        0.23,
+        2.02
+      ],
+      [
+        "banquet",
+        0.29,
+        1.02
+      ],
+      [
+        "seaChart",
+        0.29,
+        1.27
+      ],
+      [
+        "scrollShelf",
+        0.28,
+        1.68
+      ]
+    ]
+  },
+  "house": {
+    "file": "exec-6245eabb-5f18-4719-879c-a5b59df8faa4.png",
+    "hash": "88d813cd770a54dd13bd79534d013baade9b104f0de6b7e8d79eae1bcab21c3e",
+    "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. SQUARE sprite sheet of EXACTLY NINE distinct isolated original medieval furnishings in a 3-column by 3-row equal grid on transparent background. All nine whole objects with large safe margins on all sides. No grid drawn. Objects never touch. Each furnishing is ONE connected silhouette. No other objects or people. No background or floor. Each is an individual game-ready hand-painted, highly detailed painterly pixel-art illustration, late medieval coastal town RPG. Crisp, legible at thumbnail size. Fine oak grain, wrought iron, brass trim, richly dyed fabric, deep occlusion shading. Soft golden sun from upper left. Match a raised orthographic isometric camera, 2:1 projection. See TOP, LONG FRONT and RIGHT END of each. Every long side goes diagonally down toward the right (2 across 1 down), short side runs diagonally up-right. Vertical edges truly vertical. Keep all 9 items on this exact same angle. Each is a rectangular furnishing twice as wide as deep, with shorter returns. No frontal views. Large individual silhouettes. Row one, left a sturdy oak rack supporting three large iron-hooped ale casks lying on their sides with brass taps on circular ends. Center a broad closed black iron strongbox with gleaming brass lock and elaborate corner bands. Right a healer's counter laden with small emerald glass bottles, lavender, herbs, pestle and mortar. Row two, left a broad tied bale of yellow straw with two grain sacks nestled against it. Center a town watch armory stand with deep blue gold-trimmed kite shields hanging on front and a pair of bright steel helmets displayed along the top. Right an oak washstand with a wide white earthenware bowl, blue ceramic ewer, pale draped hand towel. Row three: left a carved standing oak lectern with a large open illustrated book, blue cloth hanging down front. Center a neat rectangular pile of dockside wooden cargo crates stacked two high on a wooden pallet with a coil of thick rope. Right an open leather-bound equipment trunk packed with folded deep green and russet training tunics, bracers and gloves spilling over the rim.",
+    "mirror": true,
+    "alpha": 242,
+    "pieces": [
+      [
+        "caskRack",
+        0.32,
+        1.08
+      ],
+      [
+        "strongbox",
+        0.36,
+        0.79
+      ],
+      [
+        "remedy",
+        0.32,
+        1.24
+      ],
+      [
+        "grain",
+        0.3,
+        1
+      ],
+      [
+        "uniform",
+        0.31,
+        1.44
+      ],
+      [
+        "washstand",
+        0.27,
+        1.24
+      ],
+      [
+        "lectern",
+        0.26,
+        1.34
+      ],
+      [
+        "cargo",
+        0.28,
+        1.32
+      ],
+      [
+        "gearChest",
+        0.27,
+        0.94
+      ]
+    ]
   }
 }

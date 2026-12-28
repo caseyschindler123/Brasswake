@@ -8,17 +8,17 @@ async function collect(sheet) {
   const src=fs.readFileSync(path.resolve(process.argv[2],sheet.file));
   if(sha(src)!==sheet.hash)throw Error('Mismatched original '+sheet.file);
   const {data,info:{width:w,height:h}}=await sharp(src).ensureAlpha().raw().toBuffer({resolveWithObject:true});
-  const n=Math.sqrt(sheet.pieces.length);
+  const n=Math.sqrt(sheet.pieces.length),alpha=sheet.alpha??72;
   const used=new Uint8Array(w*h),objects=[];
   for(let i=0;i<w*h;i++){
-    if(used[i]||data[i*4+3]<72)continue;
+    if(used[i]||data[i*4+3]<alpha)continue;
     const todo=[i];used[i]=1;
     let x=w,y=h,right=0,bottom=0;
     for(let j=0;j<todo.length;j++){
       const p=todo[j],u=p%w,v=p/w|0;
       x=Math.min(x,u);right=Math.max(right,u);y=Math.min(y,v);bottom=Math.max(bottom,v);
       for(const a of [p-w,p+w,u?p-1:-1,u+1<w?p+1:-1]){
-        if(a>=0&&a<w*h&&!used[a]&&data[4*a+3]>=72){used[a]=1;todo.push(a);}
+        if(a>=0&&a<w*h&&!used[a]&&data[4*a+3]>=alpha){used[a]=1;todo.push(a);}
       }
     }
     if(todo.length>1800)objects.push({x,y,right,bottom,todo});
@@ -30,7 +30,8 @@ async function collect(sheet) {
     if(fits[name])throw Error('Duplicate '+name);
     const buf=Buffer.alloc(width*depth*4);
     for(const p of todo){
-      const offset=(p%w-x+((p/w|0)-y)*width)*4;
+      // Orient the nearest long face consistently before fitting it to the room.
+      const offset=((sheet.mirror?right-p%w:p%w-x)+((p/w|0)-y)*width)*4;
       data.copy(buf,offset,p*4,p*4+4);
     }
     const raw={width,height:depth,channels:4};
