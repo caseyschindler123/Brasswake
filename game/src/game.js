@@ -2725,16 +2725,16 @@
   function workSqlRate(circle,eligible){return eligible&&!PracticeBoot.active?(SqlMastery.summary(activeLearningWorld(),circle)?.bonusPercent||0):0;}
   function workBoostNotice(circles,available,action){
     if(PracticeBoot.active)return '';
-    if(available)return isWorkSqlArmed()?`Next, ${action}.`:'Arm SQL Boost to add a bonus to your next eligible action.';
-    if(!circles.length)return 'SQL Boost is unavailable for the current choices.';
-    return 'SQL Boost · '+sqlBoostProgress(circles[0]);
+    if(available)return isWorkSqlArmed()?`Next, ${action}.`:'Choose optional SQL to add a bonus to your next eligible action.';
+    if(!circles.length)return 'Optional SQL is unavailable for the current choices.';
+    return 'Optional SQL · '+sqlBoostProgress(circles[0]);
   }
   function workSqlButton(circle,eligible,label){
     const percent=workSqlRate(circle,eligible);
-    return percent&&isWorkSqlArmed()?` data-sql-bonus="${percent}" aria-label="${esc(label)} · SQL boost +${percent}% success chance"`:'';
+    return percent&&isWorkSqlArmed()?` data-sql-bonus="${percent}" aria-label="${esc(label)} · Work bonus +${percent}% success chance"`:'';
   }
   function workSqlClass(circle,eligible){return workSqlRate(circle,eligible)&&isWorkSqlArmed()?' sql-boost-ready':'';}
-  function workSqlToggle(visible){return visible?`<button class="btn sm work-sql-toggle" data-a="sqlwork" aria-label="SQL boost for your next work action" aria-pressed="${isWorkSqlArmed()}">SQL Boost</button>`:'';}
+  function workSqlToggle(visible){return visible?`<button class="btn sm work-sql-toggle" data-a="sqlwork" aria-label="Work bonus for your next work action" aria-pressed="${isWorkSqlArmed()}">Optional SQL</button>`:'';}
   function prepareWorkSql(circle,operation,component,{insideCommit=false}={}){
     if(!SqlMastery.validCircle(circle)||staleDevice()||PracticeBoot.active)return null;
     const state=S.sqlWork?.v===1?S.sqlWork:(S.sqlWork={v:1,circles:{}});
@@ -2765,7 +2765,7 @@
   const independentlyBoosted=(question,res)=>res?.ok&&!LiveCombat.assistTier(question.assistTier)&&!question.syntaxError&&!question.hint&&!question.shown&&
     !question.task?.newTeaching&&!PracticeBoot.active?(question.workDecision?.bonusPercent||0):0;
   const workGrade=(question,res)=>question.workDecision?.reason==='voluntary'&&!independentlyBoosted(question,res)?automaticWork:res;
-  function workBoostFeedback(base,raised){return raised>base?'<p class="gold">SQL boost · '+formatOdds(raised-base)+' percentage points</p>':'';}
+  function workBoostFeedback(base,raised){return raised>base?'<p class="gold">Work bonus · '+formatOdds(raised-base)+' percentage points</p>':'';}
   const formatOdds=value=>Number(value.toFixed(2));
   const workTaskSeed=decision=>S.sqlWork?.circles?.[decision.circle]?.exerciseSeed??rid();
   const workshopReady=entity=>entity?.kind==='bench'&&farmReach(entity)&&!staleDevice();
@@ -3849,7 +3849,7 @@
         const workDecision=Q.workDecision;
         const learningTurn=workDecision?.bonusPercent && t.newTeaching;
         const workHint=learningTurn?'New lesson. This answer does not earn a boost or count toward Mastery.':
-          workDecision?.required?'SQL required':'Optional SQL boost';
+          workDecision?.required?'SQL required':'Optional SQL practice';
         const workEffect=taming?'trust':Q.req?.op==='harvest'?'samples':workDecision?.component;
         const workNotice=workDecision?.prompt?`<p class="cap2">Circle ${masteryNumerals[workDecision.circle]} · ${workHint}${!learningTurn&&workDecision.bonusPercent?' · +'+workDecision.bonusPercent+'% to '+workEffect:''}</p>`:'';
         const patternHTML=Q.reidBench?`<p class="workshop-pattern"><b>${esc(Q.recipe.name)}</b> · ${Q.recipe.mats} × ${esc(MATS[Q.r])} supplied</p>`:'';
@@ -11971,7 +11971,7 @@
       ],
       actions:[
         { id:'fishing.waterTackle' },
-        ...(boost||boostArmed ? [{ id:'fishing.waterBoost', revision:water.patchId, label:boostArmed?'Cancel SQL Boost':'Arm SQL Boost' }] : []),
+        ...(boost||boostArmed ? [{ id:'fishing.waterBoost', revision:water.patchId, label:boostArmed?'Cancel Optional SQL':'Choose optional SQL' }] : []),
         ...(named ? [{ id:'fishing.waterPractice', target:named.fid }] : []),
         ...(named && hasInspection(named) ? [{ id:'fishing.waterOrder', target:named.fid }] : [])
       ]
@@ -12222,7 +12222,7 @@
       ability: () => [
         fish.name, session.c ? CIRCLE[session.c] + ' Circle' : 'Circle 0',
         chance('correct') + '% if correct · ' + chance('wrong') + '% if wrong',
-        decision?.prompt && (decision.required ? 'SQL required' : 'Optional SQL boost') +
+        decision?.prompt && (decision.required ? 'SQL required' : 'Optional SQL practice') +
           (decision.bonusPercent ? ' · +' + decision.bonusPercent + '% landing chance' : '')
       ].filter(Boolean).join(' · '),
       edit: value => saveHookedDraft({ value }),
@@ -12306,7 +12306,7 @@
       const result=landed?rewardWorldLanding(ended,quality):{...ended,text:overLimit?'The fish exceeded your pole’s weight limit.':'The fish slipped away.'};
       const label=verdict&&{correct:'Correct',close:'Close',partial:'Partly right',wrong:'Wrong'}[verdict.grade];
       result.text+=(label?' · '+label+' SQL':'')+' · '+formatOdds(chance)+'% landing chance'+
-        (chance>base?' · SQL boost +'+formatOdds(chance-base)+' points':'');
+        (chance>base?' · Work bonus +'+formatOdds(chance-base)+' points':'');
       if(landed&&!FishingCast.rememberLanding(S,A.world,result))throw new Error('The fishing result could not be saved');
       return {...result,sqlGrade:verdict};
     }).then(out=>{
@@ -17554,7 +17554,7 @@
       const bonus=workSqlRate(req.circle,true);
       return bonus?{bonus,armed:isWorkSqlArmed(),effect:op==='offer'?'trust':'samples'}:
         !PracticeBoot.active?{locked:sqlBoostProgress(req.circle)}:null;
-    },workNotice:()=>isWorkSqlArmed()?'Choose a gold action to answer SQL.':'Arm SQL Boost for your next eligible action.',toggleWork:toggleWorkSql,
+    },workNotice:()=>isWorkSqlArmed()?'Choose a gold action to answer SQL.':'Choose optional SQL for your next eligible action.',toggleWork:toggleWorkSql,
     harvestBatch:beginHarvestBatch,refreshField:()=>Scene.farmRefresh(),
     guideWaters:Scene.fishingGuideWaters,
     fishBest(id) {
@@ -17895,7 +17895,7 @@
       const sqlResult=verdict?(isTame?QueryFeedback.html(QueryFeedback.prepare(Q.task,sql,verdict,Engine,true),{power:quality}):
         verdict.err?'<p>'+esc(verdict.err)+'</p>':verdict.got?tableHTML(verdict.got,6):''):'';
       Q.result='<h2>'+heading+'</h2>'+(verdict?practiceGradeCaption(verdict):'')+'<p>'+esc(result.message)+'</p>'+
-        (result.extra>0?'<p class="gold">SQL boost · +'+result.extra+(isTame?' trust':' samples')+'</p>':'')+sqlResult;
+        (result.extra>0?'<p class="gold">Work bonus · +'+result.extra+(isTame?' trust':' samples')+'</p>':'')+sqlResult;
     }
     if(isTame)Q.tameOutcome={...result,startled:quality<.7};
     if (verdict) settleNativeSqlMotion(verdict);

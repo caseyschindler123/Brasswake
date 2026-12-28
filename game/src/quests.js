@@ -34,12 +34,12 @@ const Content = (() => {
   /* Existing exercise IDs keep their completion and reward receipts. */
   const course = () => typeof Learning === 'undefined' ? require('./learning.js') : Learning;
   const exercisesByCircle = {
-    1: ["filter","boolean","sort","limit","distinct","in","between","like","null"],
-    2: ["arithmetic","alias","date","text","rounding","coalesce","case","null","between","boolean"],
-    3: ["agg","group","having","agg","group","having","agg","group","having","agg"],
+    1: ["filter","boolean","sort","limit","null","filter","boolean","sort","limit"],
+    2: ["arithmetic","alias","date","text","in","between","like","distinct","date","alias"],
+    3: ["agg","group","having","case","safe-math","rounding","agg","group","having","agg"],
     4: ["join","relation-alias","outer","self","join","relation-alias","outer","self","join","relation-alias","outer","self"],
     5: ["sub","correlated","exists","derived","sub","correlated","exists","derived","sub","correlated","exists"],
-    6: ["cte","union","cte","union","cte","union","cte","union","cte","union","cte"],
+    6: ["cte","union","coalesce","union","cte","union","cte","union","cte","union","cte"],
     7: ["rank","partition","window","lag","frame","rank","partition","window","lag","frame"],
     8: ["insert","update","delete","constraints","create","view","index","transaction","insert","update","delete"],
   };
@@ -57,8 +57,8 @@ const Content = (() => {
 
   /* Creatures, locks, workshops and timed bouts share locally generated forms. */
   const exerciseFamilies = [
-    [['sort','Set the order'], ['limit','Keep the first rows'], ['distinct','One of each'], ['filter','Filter records']],
-    [['arithmetic','Calculate a value'], ['date','Compare dates'], ['rounding','Round a total'], ['text','Clean names'], ['case','Assign a label']],
+    [['sort','Set the order'], ['limit','Keep the first rows'], ['null','Find missing values'], ['filter','Filter records']],
+    [['arithmetic','Calculate a value'], ['date','Compare dates'], ['like','Match a pattern'], ['text','Clean names'], ['distinct','One of each']],
     [['group','Measure each group'], ['agg','Count and total'], ['having','Keep qualifying groups'], ['agg','Totals and extremes']],
     [['join','Match records'], ['join','Link related records'], ['join','Connect tables'], ['outer','Keep unmatched rows']],
     [['sub','Find the threshold'], ['correlated','Compare within a group'], ['exists','Check for a match'], ['derived','Summarize a result']],

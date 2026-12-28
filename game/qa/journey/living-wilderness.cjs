@@ -76,10 +76,11 @@ async function answer(ctx) {
   const ask=page.locator('#enc .taming-query-lead .ask:visible');
   await ask.waitFor();
   const words=(await ask.innerText()).replaceAll('’',"'").replaceAll('‘',"'").replace(/\s+/g,' ');
-  const task=words.match(/animal\s*=\s*'Harbor Gull' AND watch >= (\d+)\. Return (sign, site|site, visits|activity, watch) from wildlife_signs/i);
-  assert.ok(task,'Unexpected gull field exercise: '+words);
+  const task=await page.evaluate(()=>({sql:__bw.Q.task.sql,prompt:__bw.Q.task.ask,northline:__bw.Q.task.northline}));
+  assert.ok(task.northline && words.includes(task.prompt.replaceAll('’',"'").replaceAll('‘',"'").replace(/\s+/g,' ')),words);
+  assert.doesNotMatch(words,/wildlife_signs|Harbor Gull/i);
   const editor=page.getByRole('textbox',{name:'SQL query'});
-  await editor.fill("SELECT "+task[2]+" FROM wildlife_signs WHERE animal = 'Harbor Gull' AND watch >= "+task[1]);
+  await editor.fill(task.sql);
   await use(page.locator('#enc button[data-fn="run"]:visible'));
 }
 

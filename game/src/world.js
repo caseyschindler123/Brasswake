@@ -1,6 +1,5 @@
 /* ===== WORLD: independent SQL sandbox examples (deterministic seed data) ===== */
 const World = (() => {
-  const farmTasks=typeof FarmTasks!=='undefined'?FarmTasks:typeof require==='function'?require('./farm_tasks'):null;
   const TODAY = '2026-06-30';
   const SCHEMA = `
 CREATE TABLE employees (employee_id INTEGER PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, manager_id INTEGER, hire_date TEXT NOT NULL, salary REAL NOT NULL);
@@ -15,8 +14,6 @@ CREATE TABLE po_lines (po_id INTEGER NOT NULL, line_no INTEGER NOT NULL, item_id
 
   // table notes shown in the Atlas
   const NOTES = {
-    farm_records: 'Nursery beds, crops and their due chores. Minutes are measured from planting.',
-    feeding_signs: 'Food sightings recorded at wild feeding sites. Visits count signs at the same location.',
     customers: 'Sample retail accounts. rep_id is NULL when no account representative is assigned.',
     orders: 'Sales orders. status is Shipped, Open or Cancelled.',
     order_lines: 'One row per item on an order. Line revenue = qty * unit_price * (1 - discount).',
@@ -27,7 +24,7 @@ CREATE TABLE po_lines (po_id INTEGER NOT NULL, line_no INTEGER NOT NULL, item_id
     po_lines: 'One row per item on a purchase order.',
     employees: 'Sample staff. manager_id points at another employee.'
   };
-  const ORDER = ['customers', 'orders', 'order_lines', 'items', 'invoices', 'vendors', 'purchase_orders', 'po_lines', 'employees', 'farm_records', 'feeding_signs'];
+  const ORDER = ['customers', 'orders', 'order_lines', 'items', 'invoices', 'vendors', 'purchase_orders', 'po_lines', 'employees'];
 
   const CITIES = { Tallyport: 'Coast', Saltmere: 'Coast', Greywater: 'Coast', Emberfall: 'Midlands', Thornwick: 'Midlands', Highmoor: 'North', Frostgate: 'North' };
   const CATS = ['Arms', 'Armor', 'Potions', 'Provisions', 'Reagents', 'Tools'];
@@ -169,7 +166,6 @@ CREATE TABLE po_lines (po_id INTEGER NOT NULL, line_no INTEGER NOT NULL, item_id
   const heldPrefixSamples = new Set([0,7,13,18,24,32]);
   function build(SQL, heldFishing = false) {
     const db = new SQL.Database(); db.run(SCHEMA);
-    if(farmTasks)db.run(farmTasks.data);
     const T = generate();
     if (heldFishing) {
       // Older saved LIKE queries expect a mix of names with and without this prefix.
