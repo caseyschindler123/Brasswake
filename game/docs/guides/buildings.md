@@ -46,6 +46,12 @@ Copy into the task brief. Fill one floor and route row per level.
 
 Extend [door depth checks](../../qa/rules/gameplay.test.cjs) and [estate access checks](../../qa/rules/world.test.cjs) as applicable. [Grounds](../../qa/journey/grounds.cjs) checks the dojo guard blocks eastward movement at (1,2) and permits it at (1,3). Add an actual walk from the street. Use the service, ascend and descend on both rails and the centre, reverse on the last tread, reload upstairs and leave. Try a blocked landing and a retired save position. Inspect the threshold, stair guard and roof reveal at 390×720 and desktop. For homes, verify a second character cannot remove another's display.
 
+### Furnishing a shop
+
+Use the Harbour Workshop in [TallyportPlan](../../src/tallyport_plan.js) as the example. Start from the thresholds, place the staff, reserve an approach to each station, then fit the equipment. Specify the [painted piece](../ARTWORK.md#fitted-shop-art) in the sixth field of the measured fitting. [Regional plans](../../src/scene_regional_shops.js) use the same floor axes with fractional bounds. Remove the former reservation and clear its floor cache when replacing an object. Test every counter from the door in both directions, confirm that an obstacle blocks contact and check the actual purchase and reload.
+
 ## Decision log
+
+- 2026-12-28. Check the customer and seller positions against every physical fitting.
 
 - 2026-12-27. Use the Harbour Training Hall to connect measured plans, stair clearance and restore checks. Keep household permissions with the housing owner.

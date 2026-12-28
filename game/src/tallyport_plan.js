@@ -299,7 +299,7 @@ const TallyportPlan = ((geography, townPlan) => {
           ]),
       ]),
     parcel(14, "Chandler’s Jewels", 338, 903, 5, 4, [335,909],
-      [["S",3,1,"Home"]], [
+      [["S",3,1,"Customers"]], [
         level("Ground", 2.4,
           [
             ["Jewelry workshop", 0, 0, 5, 4]
@@ -574,23 +574,23 @@ const TallyportPlan = ((geography, townPlan) => {
   const newFittings = {
     1: {
       Cellar: [['Archive desk', 3, 4, 2, 1], ['Vault chests', 7, 0, 2, 1], ['Deed crates', 7, 5, 2, 1]],
-      Ground: [['Waiting bench', 5, 5, 2, 1], ['Ledger cabinet', 7, 0, 2, 1]],
+      Ground: [['Waiting bench', 5, 5, 2, 1], ['Ledger cabinet', 2, 0, 2, 1]],
       Upper: [['Reference shelf', 3, 0, 2, 1], ['Clerks’ desk', 3, 4, 2, 1], ['Ledger cabinet', 8, 5, 2, 1]],
     },
     2: { Ground: [['Settle', 5, 0, 2, 1]] },
     4: { Upper: [['Reference shelf', 9, 0, 2, 1], ['Instrument bench', 0, 4, 2, 1],
       ['Chart chest', 1, 7, 2, 1], ['Pilots’ desk', 8, 7, 2, 1], ['Settle', 10, 5, 2, 1]] },
-    6: { Ground: [['Supper table', 4, 1, 1, 2], ['Pantry stores', 2, 0, 2, 1],
+    6: { Ground: [['Supper table', 4, 5, 1, 2],
       ['Tea table', 6, 3, 1, 1]], Upper: [['Sea chest', 3, 3, 1, 1],
       ['Sea chest', 6, 5, 1, 1], ['Guest desk', 6, 0, 1, 1]] },
     9: { Upper: [['Settle', 5, 0, 2, 1]] },
     12: { Ground: [['Sea chest', 4, 0, 1, 1]] },
-    13: { Ground: [['Settle', 0, 0, 2, 1]] },
+    13: { Ground: [['Settle', 1, 3, 2, 1]] },
     14: { Ground: [['Sea chest', 0, 1, 1, 1]] },
-    15: { Ground: [['Fireplace', 3, 0, 2, 1]] },
+    15: { Ground: [['Tea table', 4, 0, 1, 1]] },
     16: { Ground: [['Splicing bench', 1, 7, 2, 1], ['Cargo supplies', 10, 7, 2, 1],
-      ['Ledger cabinet', 8, 0, 2, 1], ['Packing desk', 10, 3, 2, 1]] },
-    17: { Ground: [['Splicing bench', 0, 0, 2, 1], ['Cargo supplies', 0, 2, 2, 1],
+      ['Ledger cabinet', 8, 0, 2, 1], ['Packing desk', 10, 0, 2, 1]] },
+    17: { Ground: [['Splicing bench', 0, 6, 2, 1], ['Cargo supplies', 3, 0, 2, 1],
       ['Cargo supplies', 10, 3, 2, 1], ['Packing desk', 6, 5, 2, 1], ['Ledger cabinet', 10, 8, 2, 1]] },
     18: { Ground: [['Ledger cabinet', 2, 0, 2, 1], ['Harbourmaster’s desk', 2, 4, 2, 1],
       ['Waiting bench', 9, 4, 2, 1], ['Dispatch desk', 7, 0, 2, 1], ['Chart chest', 9, 6, 2, 1]] },

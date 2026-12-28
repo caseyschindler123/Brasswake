@@ -46,7 +46,7 @@ Keep the independent source library, the private study checkout and approved sou
 
 ## Town trade paintings
 
-The [packing recipe](../../arttools/town_trade.cjs) reads seven private original PNGs identified by the [source hashes and prompts](../../arttools/town_trade_inputs.json). Use sharp 0.34.5 with their directory as the argument. Only three WebPs ship. The [Tamsin record](character-assets/person.md#tamsin) covers the named portrait and the corresponding five full-length views. In `game/art/venues/town-trade.webp` each of six columns uses a 192 px square with a bottom anchor. Index from zero across rows. Slots 0–15 hold inventory, 16–31 workstations and 32–47 desks for the matching trade. Slots 48–56 hold the complete forge kit. Slots 57–59 are the stone furnishings. The [site register](../src/scene_trade.js) selects the displays. Keep the public doorway, staff and customer clear in both projections.
+The [packing recipe](../../arttools/town_trade.cjs) reads seven private original PNGs identified by the [source hashes and prompts](../../arttools/town_trade_inputs.json). Use sharp 0.34.5 with their directory as the argument. Only three WebPs ship. The [Tamsin record](character-assets/person.md#tamsin) covers the named portrait and the corresponding five full-length views. In `game/art/venues/town-trade.webp` each of six columns uses a 192 px square with a bottom anchor. Index from zero across rows. Slots 0–15 hold inventory, 16–31 workstations and 32–47 desks for the matching trade. Slots 48–56 hold the complete forge kit. Slots 57–59 are the stone furnishings. Only the three stone pieces still serve as furniture from this sheet. The earlier shop displays remain archived in slots 0–56. Keep the public doorway, staff and customer clear in both projections.
 
 ## What ships
 
@@ -56,7 +56,15 @@ At `3a57dc82`, the selection split the 6,627 tracked files in `game/art/` into 3
 
 Count sources with `git ls-tree -lr HEAD -- game/art`. Count shipped files from the built offline manifest. [Audio packaging](01_ARCHITECTURE.md#field-recordings-and-creature-voices) excludes eight retired calls and compresses creature voices and cave ambience losslessly. Before changing a source location, follow [template recovery](character-assets/template-recovery.md) and [rebuild verification](../../REBUILD_ART.md). Stop on missing inputs or unexplained changes. An excluded file may still be the only surviving fit or comparison.
 
+## Fitted shop art
+
+Five original transparent sheets supply 59 pieces for the town and rural plans. Use the [packing recipe](../../arttools/workshop.cjs) with the directory of originals named in [the input register](../../arttools/workshop_inputs.json). It verifies the hashes, isolates the paintings by alpha, packs eight columns of 224 px cells with a two-pixel inset, and writes `game/art/venues/workshop.webp`, the packed manifest and [ShopPaint](../src/shop_paint.js). Keep the source PNGs and prompts outside the distributed assets.
+
+[Shop fittings](../src/scene_shop_fittings.js) place the front corner on the near corner of the floor rectangle. Each visible face follows its own projected ground edge. Mirror the long axis for a counter running north to south. Reserve the same rectangle for walking and project the workbench hit area from the plan. Check both orientations with the seller, player and foreground edge visible.
+
 ## Decision log
+
+- 2026-12-28. Fit counters, stocked cases and work surfaces to their measured floor rectangles. Keep the previous trade paintings for recovery.
 
 - 2026-12-28. Use separate display, work and sales paintings at the town counters. Keep the smile, gathered hair, blue shirt and rope consistent across Tamsin’s paintings.
 

@@ -7508,7 +7508,8 @@
     if (!world) world = genWorld();
     r = r > 0 && r <= 8 ? r : pos && Geography.region(pos[0], pos[1]) || 1;
     const free = (x, y) => x > 1 && y > 1 && x < WW - 1 && y < WH - 1 && !world.solid[y * WW + x]
-      && landmarkStepClear(world,x,y,x,y) && !pilgrimageGroundCover(world,x,y) && world.t[y * WW + x] !== 4 && world.seen[y * WW + x] && (!world.occ.has(y * WW + x)||actorFootprint(world.occ.get(y * WW + x)));
+      && landmarkStepClear(world,x,y,x,y) && !pilgrimageGroundCover(world,x,y) && world.t[y * WW + x] !== 4 && world.seen[y * WW + x] && (!world.occ.has(y * WW + x)||actorFootprint(world.occ.get(y * WW + x)))
+      && (!restoring||!world.venueRoofs.get(y*WW+x)?.shopFittings||!buildingFloorHit(world,null,x,y,x,y,Movement.radius));
     if(Array.isArray(pos)&&pos.length===2&&pos.every(Number.isFinite)){
       const [px,py]=pos.map(Math.round), key=py*world.w+px;
       if(leaveIsland||world.freshwater?.has(key)&&!free(px,py)){

@@ -44,7 +44,7 @@ Keep the Tallyport dojo’s west rail as a regression case. A climb roughly one 
 
 ## Author from the ground outline
 
-Register a footprint for each storey. Use its outline for the exterior walls, interior floor, collision and occlusion at that elevation. Where an upper storey steps inward, the exposed lower roof ends at the upper wall. Include the stair enclosure in the occupied footprint. Register curved walls and door jambs first. Project the front, side and top of each surface independently. Register door leaves, lintels, sign faces, treads, risers, rails, furniture feet, piles and deck planks to their physical planes. Lift the occupied roof and keep the walls at their measured heights. When a foreground surface overlaps the character, fade its pixels inside a feathered circle around the character. Preserve wall detail beyond the circle and keep surfaces behind the character solid. Use a single aperture for the preview, the shell cut and the moving leaf. Paint the room and its furnishings behind the opening, then the threshold and leaves in depth order. Keep the masonry sill below the leaf. Along the east wall, align planks, rails and hardware with its projected plane. Preserve collision through the threshold.
+Register a footprint for each storey. Use its outline for the exterior walls, interior floor, collision and occlusion at that elevation. Where an upper storey steps inward, the exposed lower roof ends at the upper wall. Include the stair enclosure in the occupied footprint. Register curved walls and door jambs first. Project the front, side and top of each surface independently. Register door leaves, lintels, sign faces, treads, risers, rails, furniture feet, piles and deck planks to their physical planes. Lift the occupied roof. Keep the rear elevation and lower foreground walls and moving leaves to a solid 0.24 m sill. Use 0.13 tile returns and 0.32 m room, screen and courtyard dividers. Preserve the 0.93 m training guard, 1.02 m stall rail and terrace guards. Attach lights and window fittings to intact backing. Separate the full-height preview and occupied corner caches. When a foreground surface overlaps the character, fade its pixels inside a feathered circle around the character. Preserve wall detail beyond the circle and keep surfaces behind the character solid. Use a single aperture for the preview, the shell cut and the moving leaf. Paint the room and its furnishings behind the opening, then the threshold and leaves in depth order. Keep the masonry sill below the leaf. Along the east wall, align planks, rails and hardware with its projected plane. Preserve collision through the threshold.
 
 Use regional painted materials and daylight. Add wear where it has a cause, such as polished thresholds, replaced boards or damp masonry at grade. Check the finish at the actual play scale.
 
@@ -141,7 +141,7 @@ Each module measures 1.50 m. Entrance codes give the face and zero-based bay. S6
 | Harbour Stables | (982, 2079) | 12 × 8 | ground | S5–6 horse doors · E6 keeper |
 | Netmaker’s house | (966, 2081) | 5 × 4 | ground | S1 home |
 | Pilot’s cottage | (973, 2082) | 5 × 4 | ground | E2 home |
-| Chandler’s house | (1005, 2083) | 5 × 4 | ground | S3 home |
+| Chandler’s Jewels | (1005, 2083) | 5 × 4 | ground | S3 customers |
 | Ferryman’s cottage | (1008, 2090) | 5 × 4 | ground | E2 home |
 | Marigold Stores | (966, 2133) | 13 × 9 | ground | S6–7 cargo · E1 tally clerk |
 | Harbour Warehouse | (987, 2150) | 12 × 9 | ground | S4–5 freight · E6 dispatch |
@@ -275,6 +275,8 @@ For a home built outside its region use the blueprint style in both preview and 
 The [approved survey](atlas/2026-12-05-eight-walks.html) supersedes the [earlier atlas](atlas/2026-12-05-town-atlas.html). Validate the survey with the [reviewer](atlas/review-eight-walks.cjs) and run the [compiler](atlas/compile-eight-walks.cjs) with --check from any directory. The generated header preserves the compiler’s original path for byte compatibility. Historical source labels in art manifests refer to their original revisions. Use Git at 00855c2d for original provenance and [field art](artwork/field.md) for current references.
 
 ## Decision log
+
+- 2026-12-28. Keep full rear elevations and legible low foreground cutaways. Align both painted faces with walkable room geometry.
 
 - 2026-12-28. Give six regional workshops more floor space behind their existing doors. Preserve the Reed boardwalk, Ford bevel, Crystal side lane and all old service keys.
 
