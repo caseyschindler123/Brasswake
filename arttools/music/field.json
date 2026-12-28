@@ -295,6 +295,96 @@
       "file": "wind_snow.mp3",
       "sha256": "9db4739141986b8cafa77eedbbe63e7fffb9c3cf342fdb71c07b37cf911de939",
       "inputBytes": 1120000
+    },
+    "loon": {
+      "title": "Loon / Diver call 3",
+      "recordist": "nicStage",
+      "url": "https://freesound.org/people/nicStage/sounds/432603/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "file": "loon.mp3",
+      "sha256": "a5cb7bb3a309f9cb63c818a0513e1763da3964d9f312c639425f670111562235"
+    },
+    "loon_b": {
+      "title": "Loon / Diver call 2",
+      "recordist": "nicStage",
+      "url": "https://freesound.org/people/nicStage/sounds/432604/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "file": "loon_b.mp3",
+      "sha256": "a6df55fc43e76177b603531115472db5aff100a9695c72b7baacfd35858161b4"
+    },
+    "loon_c": {
+      "title": "Common Loon 210708.wav",
+      "recordist": "Robert.Crosley",
+      "url": "https://freesound.org/people/Robert.Crosley/sounds/634858/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "file": "loon_c.mp3",
+      "sha256": "ad4868b0a0ed3f2c6976f539397735d3ff41be7eefdbc87d237a132433d87124"
+    },
+    "crow": {
+      "title": "Corvus brachyrhynchos - American Crow XC112829.mp3",
+      "recordist": "Jonathon Jongsma",
+      "url": "https://commons.wikimedia.org/wiki/File:Corvus_brachyrhynchos_-_American_Crow_XC112829.mp3",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "file": "crow.mp3",
+      "sha256": "49f7ff7af0d6632d8ea8d44c9e94dbefdb25941aa451d5930bfe46dcc74dd33a"
+    },
+    "crow_b": {
+      "title": "American Crow.ogg",
+      "recordist": "G McGrane",
+      "url": "https://commons.wikimedia.org/wiki/File:American_Crow.ogg",
+      "license": "Public domain",
+      "licenseUrl": "https://commons.wikimedia.org/wiki/File:American_Crow.ogg#Licensing",
+      "file": "crow_b.ogg",
+      "sha256": "b880c85505e711a5a6f0bf04ebee72dfcefb067017b55de376b1a6d57e46bad5"
+    },
+    "redwing": {
+      "title": "Agelaius phoeniceus - Red-winged Blackbird XC130696.ogg",
+      "recordist": "Jonathon Jongsma",
+      "url": "https://commons.wikimedia.org/wiki/File:Agelaius_phoeniceus_-_Red-winged_Blackbird_XC130696.ogg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "file": "redwing.ogg",
+      "sha256": "8f4aa790fe2fdf933d26a3787a9638bad00bc5e76f9773dc6d7b11b3d1c03525"
+    },
+    "redwing_b": {
+      "title": "Agelaius phoeniceus - Red-winged Blackbird XC137775.ogg",
+      "recordist": "Jonathon Jongsma",
+      "url": "https://commons.wikimedia.org/wiki/File:Agelaius_phoeniceus_-_Red-winged_Blackbird_XC137775.ogg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "file": "redwing_b.ogg",
+      "sha256": "5210ccf43f3a2883e8224a937aff9c56981d7080656b52ebd611de4922e183b2"
+    },
+    "redwing_c": {
+      "title": "Yellowstone sound library - Red-Winged Blackbird - 001.mp3",
+      "recordist": "NPS & MSU Acoustic Atlas / Jennifer Jerrett",
+      "url": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Red-Winged_Blackbird_-_001.mp3",
+      "license": "Public domain",
+      "licenseUrl": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Red-Winged_Blackbird_-_001.mp3#Licensing",
+      "file": "redwing_c.mp3",
+      "sha256": "8633d725a7908bcf6e8d7ade2b02aaf2b5b8816bee92f24a1595a91f05c4da24"
+    },
+    "hawk": {
+      "title": "red-tailed-hawk.wav",
+      "recordist": "1888software",
+      "url": "https://freesound.org/people/1888software/sounds/575524/",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "file": "hawk.mp3",
+      "sha256": "e16d390a5e6554446556d3e5a1319741bf87d15b99c9ecd69df7f2db0621f5f9"
+    },
+    "raven_low": {
+      "title": "Ravens calling in rural Estonia (Kurgja)",
+      "recordist": "inspire153",
+      "url": "https://freesound.org/people/inspire153/sounds/849152/",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "file": "raven_low.mp3",
+      "sha256": "87106cb9eed869972e73272ee2c82cf64947eec2c8515409d837e9915de9e16b"
     }
   },
   "clips": {
@@ -930,6 +1020,196 @@
       "crossfade": 1,
       "sha256": "3f9e8a57ef0241d31ffd53bfeee0799e4283f797bc940f6e2d545c1abfd98c5a",
       "bytes": 32443
+    },
+    "field_loon_1": {
+      "source": "loon",
+      "start": 13.36,
+      "seconds": 3.48,
+      "highpass": 380,
+      "crossfade": 0,
+      "sha256": "c8a7e6ce56758313e174c59a01c1887aa840b5e8a8491c25bb67b9f2c3a076bb",
+      "bytes": 17945,
+      "isolation": {"band": [490, 1830, 70], "foregroundDb": -20, "sustain": 0.18, "gate": [7, 1.7, 31, 3]}
+    },
+    "field_loon_2": {
+      "source": "loon_b",
+      "start": 8.63,
+      "seconds": 2.83,
+      "highpass": 380,
+      "crossfade": 0,
+      "sha256": "3ab8f62b87fc8c05311d9f4a92299215c4440ee3231a8d93190216524d572362",
+      "bytes": 14680,
+      "isolation": {"band": [455, 1810, 64], "foregroundDb": -20, "sustain": 0.13, "gate": [7, 1.7, 31, 3]}
+    },
+    "field_loon_3": {
+      "source": "loon_c",
+      "start": 3.62,
+      "seconds": 1.82,
+      "highpass": 560,
+      "crossfade": 0,
+      "sha256": "5f6b9f4bdd0120dd82614e4724504e28620191173d0b1156a2f57118db18c05b",
+      "bytes": 9586,
+      "isolation": {"band": [650, 2130, 66], "foregroundDb": -20, "sustain": 0.17, "gate": [7, 1.7, 31, 3]}
+    },
+    "field_loon_4": {
+      "source": "loon_c",
+      "start": 6.48,
+      "seconds": 1.91,
+      "highpass": 560,
+      "crossfade": 0,
+      "sha256": "14b1f8a0df6e487680ebf7c8e9be9cae29c37f71e45146f988ee9b09080d8a54",
+      "bytes": 10108,
+      "isolation": {"band": [650, 2130, 66], "foregroundDb": -20, "sustain": 0.17, "gate": [7, 1.7, 31, 3]}
+    },
+    "field_crow_1": {
+      "source": "crow",
+      "start": 1.56,
+      "seconds": 1.95,
+      "highpass": 580,
+      "crossfade": 0,
+      "sha256": "e9497d0b2db669195c16188f6d0dd9ca73a64d25a913597bdf271bf0288277ce",
+      "bytes": 10239,
+      "isolation": {"band": [740, 6900, 200], "foregroundDb": -19, "sustain": 0.03, "gate": [7, 1.7, 31, 3]}
+    },
+    "field_crow_2": {
+      "source": "crow",
+      "start": 42.34,
+      "seconds": 1.88,
+      "highpass": 580,
+      "crossfade": 0,
+      "sha256": "380f5719006e20577991c095bd54ec4446d191cfa9474c3e2aa58a1715eeb303",
+      "bytes": 9847,
+      "isolation": {"band": [740, 6900, 200], "foregroundDb": -19, "sustain": 0.03, "gate": [7, 1.7, 31, 3]}
+    },
+    "field_crow_3": {
+      "source": "crow",
+      "start": 58.15,
+      "seconds": 1.7,
+      "highpass": 580,
+      "crossfade": 0,
+      "sha256": "2ccc79d520e2cbef2a5752be8723b3624fc207d30979fa96b565ee7ffa5daa4f",
+      "bytes": 9064,
+      "isolation": {"band": [740, 6900, 200], "foregroundDb": -19, "sustain": 0.03, "gate": [7, 1.7, 31, 3]}
+    },
+    "field_crow_4": {
+      "source": "crow",
+      "start": 9.17,
+      "seconds": 1.02,
+      "highpass": 580,
+      "crossfade": 0,
+      "sha256": "560b3e47270690142535892ba59ea9546a072cad688aeeca96fa579b309bb3ee",
+      "bytes": 5668,
+      "isolation": {"band": [740, 6900, 200], "foregroundDb": -19, "sustain": 0.03, "gate": [7, 1.7, 31, 3], "window": [0.2, 0.87, 0.009]}
+    },
+    "field_crow_5": {
+      "source": "crow_b",
+      "start": 0,
+      "seconds": 1.05,
+      "highpass": 590,
+      "crossfade": 0,
+      "sha256": "8a071b63df10903c980b99e8e7f87cf54819a9e4f31c8ecc78a1d3e0057ae7a9",
+      "bytes": 5798,
+      "isolation": {"band": [670, 6350, 120], "foregroundDb": -20, "sustain": 0.01, "gate": [7, 1.7, 31, 3], "window": [0.07, 0.73, 0.026]}
+    },
+    "field_redwing_1": {
+      "source": "redwing",
+      "start": 42.78,
+      "seconds": 1.68,
+      "highpass": 1120,
+      "crossfade": 0,
+      "sha256": "2470eea5b75ae0ade860576058ebe8cced149c964fa1799890ba325d10d27d80",
+      "bytes": 8933,
+      "isolation": {"band": [1260, 5780, 150], "foregroundDb": -20, "sustain": 0.04, "gate": [7, 1.7, 31, 3]}
+    },
+    "field_redwing_2": {
+      "source": "redwing",
+      "start": 47.74,
+      "seconds": 1.73,
+      "highpass": 1120,
+      "crossfade": 0,
+      "sha256": "e79c516598120fc98e6143479f89f90aa092a18f5f696daf04a220bafa0808d2",
+      "bytes": 9194,
+      "isolation": {"band": [1260, 5780, 150], "foregroundDb": -20, "sustain": 0.04, "gate": [7, 1.7, 31, 3]}
+    },
+    "field_redwing_3": {
+      "source": "redwing_b",
+      "start": 0.03,
+      "seconds": 1.03,
+      "highpass": 1550,
+      "crossfade": 0,
+      "sha256": "362c2cc5744c6eac91880b301a8b93e1a362ac6576f77b05093d6376a490f31d",
+      "bytes": 5668,
+      "isolation": {"band": [1850, 5600, 160], "foregroundDb": -20, "sustain": 0, "gate": [7, 1.7, 31, 3], "window": [0.17, 0.64, 0.025]}
+    },
+    "field_redwing_4": {
+      "source": "redwing_c",
+      "start": 9,
+      "seconds": 1.98,
+      "highpass": 920,
+      "crossfade": 0,
+      "sha256": "8c52d2a7d7873a8f8c05e022e1316a02545980b242a4aad5add7bc47c37fa531",
+      "bytes": 10370,
+      "isolation": {"band": [1100, 6280, 120], "foregroundDb": -20, "sustain": 0.02, "gate": [7, 1.7, 31, 3]}
+    },
+    "field_hawk_1": {
+      "source": "hawk",
+      "start": 5.93,
+      "seconds": 1.41,
+      "highpass": 790,
+      "crossfade": 0,
+      "sha256": "dbab10398490a02535a68a40901dc6de14535966533fd7a2fb571c5ccd15d27f",
+      "bytes": 7496,
+      "isolation": {"band": [930, 7280, 180], "foregroundDb": -20, "sustain": 0.05, "gate": [7, 1.7, 31, 3]}
+    },
+    "field_hawk_2": {
+      "source": "hawk",
+      "start": 13.61,
+      "seconds": 1.38,
+      "highpass": 790,
+      "crossfade": 0,
+      "sha256": "89bb0c9c1a59948bb938ddda27c553c95abc08c8076c9c46b80de93c42a317f5",
+      "bytes": 7366,
+      "isolation": {"band": [930, 7280, 180], "foregroundDb": -20, "sustain": 0.05, "gate": [7, 1.7, 31, 3]}
+    },
+    "field_hawk_3": {
+      "source": "hawk",
+      "start": 19.96,
+      "seconds": 1.32,
+      "highpass": 790,
+      "crossfade": 0,
+      "sha256": "d2e12295c61951f12c74d3974af4ee5e37cceaa1c139cb344fc8bcb4b9b2a8f9",
+      "bytes": 7104,
+      "isolation": {"band": [930, 7280, 180], "foregroundDb": -20, "sustain": 0.05, "gate": [7, 1.7, 31, 3]}
+    },
+    "field_raven_3": {
+      "source": "raven_low",
+      "start": 0.92,
+      "seconds": 1.59,
+      "highpass": 230,
+      "crossfade": 0,
+      "sha256": "50febfed865c271f432cb98ba22c69d114209a7e64f5ebc2bf32c695f5f16c41",
+      "bytes": 8410,
+      "isolation": {"band": [300, 3870, 85], "foregroundDb": -19, "sustain": 0.025, "gate": [7, 1.7, 31, 3]}
+    },
+    "field_raven_4": {
+      "source": "raven_low",
+      "start": 3.16,
+      "seconds": 1.82,
+      "highpass": 230,
+      "crossfade": 0,
+      "sha256": "9db0476d733fa03c92fb4fa5da8c969880aa6ddc66d15e03ce311e208483d0be",
+      "bytes": 9586,
+      "isolation": {"band": [300, 3870, 85], "foregroundDb": -19, "sustain": 0.025, "gate": [7, 1.7, 31, 3]}
+    },
+    "field_raven_5": {
+      "source": "raven_low",
+      "start": 9.42,
+      "seconds": 1.04,
+      "highpass": 230,
+      "crossfade": 0,
+      "sha256": "7ff4270ae8fec263b939646f99865f2ee5971f89fcf9b3c56fea6a9dfe329a6c",
+      "bytes": 5668,
+      "isolation": {"band": [300, 3870, 85], "foregroundDb": -23, "sustain": 0.025, "gate": [7, 1.7, 31, 3], "window": [0.15, 0.83, 0.026]}
     }
   }
 }

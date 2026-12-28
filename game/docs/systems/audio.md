@@ -22,15 +22,22 @@ Title music, destination music and first actions warm in the background. Online,
 
 ## Birds and weather
 
-The [bird table](../../src/audio/field_sound.js) checks region, nearby habitat, season and the local daylight phase together. The eight regions share 23 real bird species and 57 recorded phrases. Listen for spring oystercatchers on the Tallyport shore, reed warblers by marsh reeds in the warmer months, summer nightjars at a woodland edge or winter coal tits near pines. A stretch without matching birds stays quiet.
+The [bird table](../../src/audio/field_sound.js) checks region, nearby habitat, season and daylight together. The eight regions share 27 species and 76 real excerpts. A stretch without matching birds stays quiet.
+
+- At Four Fords and the large Highwatch lakes, listen for common loons in spring through autumn. They favor dawn, dusk and calm nights. One to three wails sound 5 to 15 seconds apart. Dawn sequences rest for 60 to 120 seconds. Ice, fishing holes, inlets and outlets do not count as open lake.
+- Spring and summer red-winged blackbirds sing at wet reeds and marsh banks. Bare surf beaches favor shorebirds.
+- American crows call from roads, roofs and fields in recorded groups of two to five caws. The occasional single answer comes from another perch.
+- Northern woods and cliffs carry ravens with occasional lower replies. Cinderwick keeps its own raven calls. A red-tailed hawk can call occasionally over dry desert and scrub by day.
 
 Each bird phrase has been cleaned to reduce the background that used to rise and fall with the call. Rain and wind play separately. The recordings keep their original pitch and timing. Other birds can remain audible where calls overlap. See [how the recordings are prepared](../../../arttools/music/README.md#prepare-the-field-recordings).
 
-The first opportunity comes after 5 to 12 seconds of eligible play. Some singers wait for more light at dawn. After a call the next gap varies from 10 to 20 seconds at dawn, 23 to 46 by day, 19 to 38 at dusk and 48 to 96 at night. Winter stretches those gaps by 65%. Each voice rests independently. Another eligible voice takes priority and each set of phrases plays in shuffled order before it can repeat. A loading call expires after three seconds. Calls stay in place and fade with distance. Shelter, ash or weather at half intensity or stronger silences the birds.
+The first opportunity comes after 5 to 12 seconds. Some singers wait for more light at dawn. One opportunity costs 10 to 20 seconds at dawn, 23 to 46 by day, 19 to 38 at dusk or 48 to 96 at night. Winter extends those intervals by 65%. Extra phrases and quieter answers spend future opportunities. The tawny owl’s two clips form one hoot, with the second starting 4.23 seconds after the first.
 
-Rain blends between exposed ground, foliage and water. Wind follows reeds, leaves and pines, including a snow-covered pine recording. Deciduous rustle weakens in autumn and stops in winter. Up to three layers play together with brief overlaps during fades. Ordinary shelter reduces the mix to 18%. Reduced effects and pursuit suppress these sounds. Birds and weather share the Effects control. Calls soften under music. Sound settings link to the [field recording credits](../../art/field/credits.txt). No playback state enters saves.
+Each species rests independently. Recordings shuffle until the available takes run out. Singers stay fixed throughout a sequence. Walking away changes direction and volume. A late first download expires after three seconds. Moving out of range or losing the habitat cancels pending phrases. Shelter, ash, strong wind and heavy precipitation silence birds. Cloud, mist and light precipitation soften them.
 
-See the [field tests](../../qa/rules/field-sound.test.cjs) and [coastal play check](../../qa/journey/coast-sound.cjs).
+Rain blends between exposed ground, foliage and water. Wind can accompany other weather and follows reeds, leaves and pines, including a snow-covered pine recording. Deciduous rustle weakens in autumn and stops in winter. Up to three layers play together with brief overlaps during fades. Ordinary shelter reduces the mix to 18%. Reduced effects and pursuit suppress these sounds. Birds and weather share the Effects control. Calls soften under music. Sound settings link to the [field recording credits](../../art/field/credits.txt). No playback state enters saves.
+
+See the [field tests](../../qa/rules/field-sound.test.cjs) and [coastal and lake play check](../../qa/journey/coast-sound.cjs).
 
 ## Score, effects and controls
 
@@ -54,6 +61,8 @@ In the [water and mixer tests](../../qa/rules/water-sound.test.cjs), wait for ea
 In the [Stable Audio preparation tool](../../../arttools/music/prepare_stable_audio.py), filter joins by phraseSimilarity ≥ 0.80 and energyLogMismatch ≤ 0.5 before ranking. A higher-scoring failed join can hide a valid one.
 
 ## Decision log
+
+- 2026-12-28. Keep recorded phrases intact and give sequences a fixed location, separate replies and a shared limit on call frequency.
 
 - 2026-12-27. Record loop acceptance criteria before ranking.
 
