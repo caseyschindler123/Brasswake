@@ -107,13 +107,17 @@
 
   function surfaceWaterStep(dt, manual, chartTile) {
     if (!waterSurface()) return false;
-    if (host.waterPaused?.()) return true;
-    if (!inputAvailable() || map.pending || document.hidden) return !!P.swim;
     const actor = P;
     let target = manual ? null : P.path[0];
-    if (manual) P.waterTapGoal = null;
     const mounted = !!host.mounted?.();
     const initialMode = waterMode(P.fx, P.fy, mounted);
+    // A stationary, dry actor has no change to authorize. Re-sample every step
+    // so ice, flooding and every movement still reach the live ownership check.
+    if (!manual && !target && !P.walk && !P.swim && !P.wading && !P.waterRide &&
+        initialMode === 'walk' && waterFoot.ice !== 'stable') return false;
+    if (host.waterPaused?.()) return true;
+    if (!inputAvailable() || map.pending || document.hidden) return !!P.swim;
+    if (manual) P.waterTapGoal = null;
     P.wading = initialMode === 'wade' || initialMode === 'ride-water';
     P.waterRide = initialMode === 'ride-water';
     // Leave the established dry gait, stairs and tile events on their current path.

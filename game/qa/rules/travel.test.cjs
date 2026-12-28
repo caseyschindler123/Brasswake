@@ -496,3 +496,26 @@ test('only the scheduled surface controls footing, cast reservations, boats and 
   assert.equal(surface.recover(world,p=>p[1]===0,()=>[0,1]),true);
   assert.deepEqual(world.slots.map(s=>s.pos),[[0,1],[1,0]]);
 });
+
+test('Only idle dry footing can omit the water-step ownership read', () => {
+  const code=fs.readFileSync(sourcePath('scene_water_locomotion'),'utf8');
+  const P={fx:2,fy:2,path:[],walk:0}, waterFoot={};
+  let reads=0, mode='walk';
+  const step=new Function('P','host','waterMode','waterFoot',
+    'const waterSurface=()=>true,inputAvailable=()=>true,map={},document={};'+
+    code.slice(code.indexOf('function surfaceWaterStep('),code.indexOf('function waterTap('))+
+    'return surfaceWaterStep;')(P,{waterPaused(){reads++;return true;}},()=>mode,waterFoot);
+  for(let i=0;i<60;i++)assert.equal(step(.016,null),false);
+  assert.equal(reads,0);
+  const check = (manual=null) => {
+    const before=structuredClone(P), prior=reads;
+    assert.equal(step(.016,manual),true);
+    assert.equal(reads,prior+1);
+    assert.deepEqual(P,before);
+  };
+  check([1,0]);
+  P.path=[[3,2]];check();P.path=[];
+  for (const key of ['swim','wading','waterRide']) {P[key]=true;check();P[key]=false;}
+  waterFoot.ice='stable';check();waterFoot.ice=null;
+  for (mode of ['wade','ride-water','swim'])check();
+});

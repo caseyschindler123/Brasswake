@@ -39,6 +39,8 @@ Outdoors, use **Character → Statistics → Mount horse** or **Dismount**. A wa
 
 ## Water and boats
 
+Planned for the performance release. Sample footing even when stationary. Only a settled, dry actor with no input or route can skip the water step's device check. Check ownership before changing movement or water state, including on ice and when existing wet footing clears.
+
 **Water and travel.** On foot, you wade in shallows and swim automatically in deep water. Check the current before crossing or launching a boat. Treading water uses stamina at half the swimming rate. Once exhausted, you lose health until you reach safety. Selected cold ponds freeze first and larger lakes follow. Boats and swimmers can keep a body of water open. Stable ice supports travelers. Use an auger to make a fishing hole. Thaw checks saved characters as well as the current player. See the [route guide](../WORLD_ROUTES.md) for crossings and fixed fires and the [cave notes](../MOUNTAINS_AND_CAVES.md) for underground routes.
 
 **Crossings.** Enter the river upstream or downstream of a high fixed span. Swim through the open channel under the deck. The stairs take walkers across on top. Depth, current, stamina, solid supports and the existing boat rules still apply.
@@ -82,6 +84,8 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 - **Cartography state:** `S.cartography.v=1` owns compact four-tile exploration groups, eight boolean map entitlements and one stable-id waypoint. Active masks decode once; walking batches a device save within 1.5 seconds. Snapshots encode before export/cloud/slot saves; legacy saves seed known town anchors and recorded discoveries, without granting purchased maps. Unknown terrain is opaque black on map and minimap; surveyed pixels are muted. Preview and current maps have independent cached canvases. Public destination IDs resolve against the live registry, never caller-supplied coordinates. `CartographyScreen` checks live shop/house sessions, active character/account, purse and location on each action. `A.atlas={owned:true,homeId}` is a shared installed furnishing; the using character still needs all eight maps.
 
 ## Decision log
+
+- 2026-12-28. Planned to skip the extra water ownership read on idle dry ground while retaining the check on every active water step.
 
 - 2026-12-28. Separate public shop locations on the Town map from exploration, survey ownership, travel and private harbour discovery.
 
