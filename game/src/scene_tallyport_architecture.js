@@ -1565,10 +1565,10 @@
       function wallLayer(s,key,h,hiddenPlanes,draw,outer=false){
         const rear=outer&&behindInside(b,s,focus);
         key=wallOrder(b,pr,s,z,z+h,focus,key,rear);
-        // A curved rear bay can miss the hero's sightline while still
-        // crossing the guard. Keep the shaft backing behind the whole run.
-        if(climbing&&focus&&(rear||!outer)&&Math.abs(s.mid[0]-flight.x)<=.5&&
-          s.mid[1]>=flight.y-.5&&s.mid[1]<=flight.y+flight.h+.5)
+        // A curved bay or court return can miss the hero's sightline
+        // while its end still crosses the far guard. Check the full span.
+        if(climbing&&focus&&Math.abs(Math.max(s.a[0],s.b[0])-flight.x)<=.5&&
+          Math.max(s.a[1],s.b[1])>=flight.y-.5&&Math.min(s.a[1],s.b[1])<=flight.y+flight.h+.5)
           key=Math.min(key,focus.depth-.002);
         const box=wallBox(pr,s,z,z+h);
         // Street previews need separate rasters even at full-height rear
