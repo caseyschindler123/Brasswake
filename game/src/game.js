@@ -10353,7 +10353,9 @@
       const target=gloves?{kind:'menu',tab:'bag',itemId:gloves.id}:{kind:'npc',role:'tamsin',region:1};
       const task=state.paused?'Talk to Tamsin to resume your walk':gloves?'Try on the gloves in your Bag':
         shop?state.purchase?'Talk to Tamsin to keep walking':'Visit the Armorer or talk to Tamsin':
-        'Follow Tamsin to '+TallyportPlan.buildings.find(b=>b.id===tour.lot).name;
+        'Follow Tamsin to '+({carpenter:'the Carpenter and tools sign',jeweler:'the Jeweler',
+          armorer:'the Blacksmith',bookseller:'the Bookseller',fishmonger:'the Fishmonger'}[tour.role]||
+          TallyportPlan.buildings.find(b=>b.id===tour.lot).name);
       intro.tasks.unshift({taskId:'first-day',stepId:'walk-'+tour.role,action:task,status:'active',target});
     }
     const rows=intro.tasks.map(row=>{
