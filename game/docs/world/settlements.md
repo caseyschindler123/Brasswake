@@ -41,6 +41,8 @@ The watch prefers posts with space around nearby stalls and other guards. When g
 
 See the [street schedules](../../src/scene_living.js), [traveler routines](../../src/scene_adventurers.js), [watch patrols](../../src/scene_town_watch.js), [seasonal checks](../../qa/rules/town-hours.test.cjs) and [Almanac walk-through](../../qa/journey/almanac.cjs).
 
+**Planned traveler scheduling.** Nearby travelers, active hunts, pursuit, returns, retries and boarding at a ferry keep immediate service. After two long remote surface searches in a group of eight, spread remaining eligible searches across frames in order. Keep each walk's original elapsed time. Finish pending walks before the next 75 ms group, when the player approaches or when changing maps. Recheck the same traveler, life, outing, stop, position and current route conditions before moving. Pending work belongs to the scene and never enters a save.
+
 ## Public services
 
 ### Finding a shop
@@ -93,6 +95,8 @@ Town placement uses `pilgrimage_town_plan.js` for original and new addresses and
 ## Decision log
 
 - 2026-12-28. Keep the free camera between 115% and 200% while retaining independent lesson framing and chart controls.
+
+- 2026-12-28 · Planned. Spread only distant surface travel that can wait safely between roster updates. The [traveler tests](../../qa/rules/traveler-scene.test.cjs) cover approach, stale trips, slow frames, blocking and ferry changes.
 
 - 2026-12-28. Reserve route clearance before moving an Innkeeper. Separate the Guard and Bookseller touch targets. Check the Boatman at the private wharf by trade.
 

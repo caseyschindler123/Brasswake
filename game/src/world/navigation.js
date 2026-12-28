@@ -1,13 +1,29 @@
 /* Cardinal surface paths. A ferry is an explicit graph edge between two dry boarding tiles. */
 const Navigation = (() => {
   const distance = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+  // Share at most 1 MiB of scratch space across all maps. A search owns its
+  // pages until it finishes, so nested routes cannot see one another's costs.
+  const pageBits=10,pageSize=1<<pageBits,pageMask=pageSize-1;
+  const freePages=[];
 
   function create(width, height, walkable, clearStep, {diagonal = false, edgeCost} = {}) {
     const size = width * height;
-    const pageBits=10,pageSize=1<<pageBits,pageMask=pageSize-1;
     const valid = at => Array.isArray(at) && Number.isInteger(at[0]) && Number.isInteger(at[1])
       && at[0] >= 0 && at[1] >= 0 && at[0] < width && at[1] < height;
     const index = at => at[1] * width + at[0];
+
+    // Only obstacle-free distances depend solely on ordered boarding tiles.
+    // Keep tile numbers because callers can move either end of an existing link.
+    let boardingTiles=[],lower=[];
+    function ferryDistances(endpoints){
+      if(endpoints.length===boardingTiles.length&&endpoints.every((p,i)=>index(p)===boardingTiles[i]))return lower;
+      boardingTiles=endpoints.map(index);
+      lower=endpoints.map((p,i)=>endpoints.map((q,j)=>j===(i^1)?1:distance(p,q)));
+      for (let k = 0; k < endpoints.length; k++)
+        for (let i = 0; i < endpoints.length; i++)
+          for (let j = 0; j < endpoints.length; j++) lower[i][j] = Math.min(lower[i][j], lower[i][k] + lower[k][j]);
+      return lower;
+    }
 
     function route(start, goal, ferries = [], limit = size, { rejectEnclosedGoal = false, preferStep } = {}) {
       if (!valid(start) || !valid(goal) || !walkable(...start) || !walkable(...goal)) return null;
@@ -22,12 +38,8 @@ const Navigation = (() => {
           crossings.get(id).push({ to: index(other), route: ferry.id, side });
         }
       }
-      // Distances in the small obstacle-free graph are admissible, also across multiple ferries.
-      const lower = endpoints.map((p, i) => endpoints.map((q, j) => j === (i ^ 1) ? 1 : distance(p, q)));
-      for (let k = 0; k < endpoints.length; k++)
-        for (let i = 0; i < endpoints.length; i++)
-          for (let j = 0; j < endpoints.length; j++) lower[i][j] = Math.min(lower[i][j], lower[i][k] + lower[k][j]);
-      const toGoal = endpoints.map((_, i) => Math.min(...endpoints.map((p, j) => lower[i][j] + distance(p, goal))));
+      const bounds=ferryDistances(endpoints);
+      const toGoal = endpoints.map((_, i) => Math.min(...endpoints.map((p, j) => bounds[i][j] + distance(p, goal))));
       const estimate = (x, y) => {
         let best = Math.abs(x - goal[0]) + Math.abs(y - goal[1]);
         for (let i = 0; i < endpoints.length; i++) best = Math.min(best,
@@ -60,13 +72,20 @@ const Navigation = (() => {
         return first;
       }
 
-      // Zero cost is an untouched tile. Allocate clear pages on demand and release them after routing.
+      // Zero cost is an untouched tile. Return only cleared pages to the pool.
       const pages=new Map();
+      function finish(result){
+        for(const page of pages.values()){
+          if(freePages.length>=128)break;
+          freePages.push(page.fill(0));
+        }
+        return result;
+      }
       const startId=index(start),endId=index(goal),usedCrossing=new Map();
       function store(id, distance, from){
         const key=id>>pageBits,at=(id&pageMask)*2;
         let page=pages.get(key);
-        if(!page){page=new Int32Array(pageSize*2);pages.set(key,page);}
+        if(!page){page=freePages.pop()||new Int32Array(pageSize*2);pages.set(key,page);}
         page[at]=distance+1;page[at+1]=from;
       }
       const seenCost=id=>(pages.get(id>>pageBits)?.[(id&pageMask)*2]||0)-1;
@@ -103,7 +122,7 @@ const Navigation = (() => {
         const node = pop(), id = node.id;
         if(node.g!==seenCost(id))continue;
         expanded++;
-        if (rejectEnclosedGoal && !diagonal && expanded === 512 && enclosedGoal()) return null;
+        if (rejectEnclosedGoal && !diagonal && expanded === 512 && enclosedGoal()) return finish(null);
         if (id === endId) {
           let boarding = null;
           const path = [];
@@ -115,7 +134,7 @@ const Navigation = (() => {
             } else path.push([at % width, Math.floor(at / width)]);
           }
           path.reverse();
-          return { path, boarding, distance: node.g };
+          return finish({ path, boarding, distance: node.g });
         }
         const x = id % width, y = Math.floor(id / width);
         function visit(nx, ny, edge, length = 1) {
@@ -123,7 +142,8 @@ const Navigation = (() => {
           if (!Number.isFinite(cost) || cost < length) return;
           const step = node.g + cost;
           const ni = ny * width + nx;
-          if ((seenCost(ni)>=0&&seenCost(ni)<=step) || !walkable(nx, ny) || (!edge&&clearStep&&!clearStep(x,y,nx,ny))) return;
+          const prior=seenCost(ni);
+          if ((prior>=0&&prior<=step) || !walkable(nx, ny) || (!edge&&clearStep&&!clearStep(x,y,nx,ny))) return;
           store(ni,step,id);
           if (edge) usedCrossing.set(ni, edge);
           else if (usedCrossing.has(ni)) usedCrossing.delete(ni);
@@ -145,7 +165,7 @@ const Navigation = (() => {
         }
         for (const edge of crossings.get(id) || []) visit(edge.to % width, Math.floor(edge.to / width), edge);
       }
-      return null;
+      return finish(null);
     }
     return { route };
   }

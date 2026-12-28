@@ -146,21 +146,31 @@ const CombatController = (() => {
       if(id==='brace')return {id,name:'Brace Shield',discipline:'support',target:'self',effect:'brace',mana:0,stamina:8,sqlOffset:0,range:0,recovery:3.5};
       return id?.startsWith('basic.')?Techniques.basic(id.slice(6)):Techniques.get(id);
     };
-    function validTarget(e){const facts=e&&!e.npcHunter&&!e.pilgrimageSpectator&&h.facts(e);return !!facts&&facts.distance<=LiveCombat.RULES.trackRange&&!e.dead&&enemy(e).hp>0;}
+    function validTarget(e,read){
+      const facts=e&&!e.npcHunter&&!e.pilgrimageSpectator&&(read?read(e):h.facts(e));
+      return !!facts&&facts.distance<=LiveCombat.RULES.trackRange&&!e.dead&&enemy(e).hp>0;
+    }
     const targetCircle = e => {
       const config=enemy(e).config;
       return config.opponent?.sql??LiveCombat.sqlCircle(e,config.r);
     };
     const harderFirst = (a,b) => targetCircle(b) - targetCircle(a);
-    function referenceTarget(){return validTarget(target)?target:h.entities().filter(e=>e.combat?.phase==='chase'&&validTarget(e)).sort(harderFirst)[0]||null;}
+    function referenceTarget(rows,read){
+      if(validTarget(target,read))return target;
+      return (rows||h.entities()).filter(e=>e.combat?.phase==='chase'&&validTarget(e,read)).sort(harderFirst)[0]||null;
+    }
     const heals = d => ['bandage','draught','heal'].includes(d.effect);
     function startHealingRecovery(){
       healing=LiveCombat.recovery(LiveCombat.HEALING_RECOVERY,'support');
       state().healingRecovery=healing;
     }
-    function descriptor(id) {
+    function descriptor(id,picture) {
       const d=baseline(id);if(!d)return null;
-      const s=state(),e=id==='steal'?theftTarget:id==='brace'?referenceTarget():d.target==='self'?(active()?h.entities().filter(pursuing).sort(harderFirst)[0]:null):referenceTarget(),facts=e&&(id==='steal'&&h.theftFacts?h.theftFacts(e):h.facts(e));
+      const s=state(),support=d.target==='self'&&id!=='brace';
+      const e=id==='steal'?theftTarget:support?
+        (picture?picture.pursuer:h.entities().filter(pursuing).sort(harderFirst)[0]||null):
+        (picture?picture.target:referenceTarget());
+      const facts=e&&(id==='steal'&&h.theftFacts?h.theftFacts(e):picture?picture.read(e):h.facts(e));
       const baseCircle=e?(id==='steal'?e.r:targetCircle(e)):h.circle(), circle=baseCircle===0?0:baseCircle+d.sqlOffset, mana=manaFor(d,e);
       let reason='';
       if(!matchingBasic(d))reason='Equip the matching weapon.';
@@ -168,8 +178,8 @@ const CombatController = (() => {
         if(!s.techniques.equipped.includes(id))reason='Equip this technique in the Technique Book.';
         else {const check=Techniques.eligibility(s,id,{weapon:equippedWeapon()});if(!check.ok)reason=check.reason;}
       }
-      if(!reason&&h.swimming?.())reason=swimmingReason;
-      if(!reason&&h.paused(id==='steal'?e:null))reason='Finish or leave the current activity.';
+      if(!reason&&(picture?picture.swimming:h.swimming?.()))reason=swimmingReason;
+      if(!reason&&(picture&&id!=='steal'?picture.paused:h.paused(id==='steal'?e:null)))reason='Finish or leave the current activity.';
       if(!reason)reason=h.actionReason?.(d,e)||'';
       if(!reason&&d.target==='enemy'&&!facts)reason='Choose a target.';
       if(!reason&&e&&id==='steal')reason=claimReason(e);
@@ -241,11 +251,11 @@ const CombatController = (() => {
       }
       return true;
     }
-    function supportBonus(view){
+    function supportBonus(view,selected){
       if(!view?.ready||!h.mastery||h.mastery.available?.()===false||
           !(heals(view)||['recover','steal','hide'].includes(view.id))||
           view.id==='hide'&&h.hidden?.()||view.id==='steal'&&assistedTheftBlocked())return 0;
-      const e=view.id==='steal'?theftTarget:referenceTarget();
+      const e=view.id==='steal'?theftTarget:selected;
       if(h.guided?.(e)||e?.rankedOpponent||e?.tutorial||e?.deepBoss||
           e&&e.kind!=='adventurer'&&e.kind!=='rival'&&!masteryTarget(e))return 0;
       const circle=view.id==='steal'?(h.theftCircle?.(e)??view.sqlCircle):view.sqlCircle;
@@ -282,10 +292,22 @@ const CombatController = (() => {
     function settleDecision(action){
       if(action.decision)delete state().combatDecisions.pending[action.actionId==='recover'?'recover':'basic'];
     }
-    function snapshot() {
-      sync();if(!validTarget(target))target=referenceTarget();
-      const s=state(),e=referenceTarget(),facts=e&&h.facts(e),definitions=Techniques.catalog;
-      const attack=descriptor('basic.'+weapon()),sql=sqlControlFor(attack);
+    function snapshot({catalog=true}={}) {
+      sync();
+      // Share sight and pursuit only while building this view. Action requests
+      // and even the next forced refresh must recheck the live scene.
+      const rows=h.entities(),known=new Map();
+      function read(entity){
+        if(!known.has(entity))known.set(entity,h.facts(entity));
+        return known.get(entity);
+      }
+      target=referenceTarget(rows,read);
+      const s=state(),e=target,facts=e&&read(e);
+      const pursuer=rows.filter(pursuing).sort(harderFirst)[0]||null;
+      // Theft can be available during a conversation with that specific target.
+      const paused=h.paused(),picture={target,read,pursuer,paused,swimming:h.swimming?.()};
+      const describe=id=>descriptor(id,picture);
+      const attack=describe('basic.'+weapon()),sql=sqlControlFor(attack);
       const guided=!!e&&attack.targetId===e.id&&!!h.guidedGull?.(e);
       const carries=attack.sqlCircle===sequence.circle&&(guidedSequence?guided:sql.eligible);
       const earned=carries&&sequence.pips>0&&sequence.bonusPercent>0;
@@ -295,17 +317,16 @@ const CombatController = (() => {
       const actions=[{...attack,bonusPercent,boostChoice:boostPreview,autoBoost:sql.eligible&&sql.autoBoost,
         sqlRequired:sql.pending, repeating:repeats(attack),
         pipCount:carries?sequence.pips:0, pipBoost:earned}];
-      actions.push(descriptor('recover'),descriptor('supply'));
-      if(e&&weapon()==='swords'&&h.shield?.()&&(s.sk.parrying||0)>=25)actions.push(descriptor('brace'));
-      if(h.hideUnlocked?.())actions.push(descriptor('hide'));
-      if(e&&(!h.backstab(e)||weapon()==='fencing'&&h.hidden?.()))actions.push(descriptor('backstab'));
-      if(h.theftUnlocked?.()||theftTarget&&h.offersTheft?.(theftTarget))actions.push({...descriptor('steal'),targetName:theftTarget?.name});
-      const loadout=s.techniques.equipped.map((id,slot)=>slot===Techniques.hideSlot(s)?descriptor('hide'):id?descriptor(id):null);
-      const paused=h.paused();
+      actions.push(describe('recover'),describe('supply'));
+      if(e&&weapon()==='swords'&&h.shield?.()&&(s.sk.parrying||0)>=25)actions.push(describe('brace'));
+      if(h.hideUnlocked?.())actions.push(describe('hide'));
+      if(e&&(!h.backstab(e)||weapon()==='fencing'&&h.hidden?.()))actions.push(describe('backstab'));
+      if(h.theftUnlocked?.()||theftTarget&&h.offersTheft?.(theftTarget))actions.push({...describe('steal'),targetName:theftTarget?.name});
+      const loadout=s.techniques.equipped.map((id,slot)=>slot===Techniques.hideSlot(s)?describe('hide'):id?describe(id):null);
       let support=false;
       if(!guided&&!paused&&(armed||!canBoostAttack)){
         for(const action of [...actions.slice(1).filter(a=>a.id!=='hide'),...loadout]){
-          const percent=supportBonus(action);
+          const percent=supportBonus(action,e);
           if(!percent)continue;
           support=true;
           if(!armed)break;
@@ -321,12 +342,13 @@ const CombatController = (() => {
         else if(!sql.potentialBonus)sql.boostBlock='mastery';
         else sql.boostBlock='attack';
       }
-      return {version:1,active:active(),locked:armed||active()||paused,worldPaused:armed||paused,
+      const result={version:1,active:!!pursuer,locked:armed||!!pursuer||paused,worldPaused:armed||paused,
         target:facts?{...facts,entity:undefined,id:e.id||'target',sqlCircle:targetCircle(e),
           ceiling:enemy(e)?.config.opponent?.ceiling,reason:h.targetReason?.(e)||''}:null,
         sequence:{...sequence,...sql,repeating,armed,guided},recovery:LiveCombat.recoveryView(cooldown),healingRecovery:LiveCombat.recoveryView(healing),resources:{hp:s.hp,maxHp:h.maxHp(),mana:s.mana,maxMana:h.maxMana(),stamina:s.stamina,maxStamina:h.maxStamina()},
-        actions,loadout,supply:s.techniques.supply,
-        techniques:definitions.map(d=>({...descriptor(d.id),learned:!!s.techniques.learned[d.id],equipped:s.techniques.equipped.indexOf(d.id),source:d.source}))};
+        actions,loadout,supply:s.techniques.supply};
+      if(catalog)result.techniques=Techniques.catalog.map(d=>({...describe(d.id),learned:!!s.techniques.learned[d.id],equipped:s.techniques.equipped.indexOf(d.id),source:d.source}));
+      return result;
     }
     function buildAction(view,e){
       const {id}=view;
@@ -381,7 +403,7 @@ const CombatController = (() => {
     function toggleSQL(){
       sync();
       if(armed){setSelecting(false);h.changed();return true;}
-      if(h.paused()||h.stale?.()||!snapshot().sequence.sqlEnabled)return false;
+      if(h.paused()||h.stale?.()||!snapshot({catalog:false}).sequence.sqlEnabled)return false;
       setSelecting(true);h.changed();return true;
     }
     function repeats(view){
@@ -396,7 +418,7 @@ const CombatController = (() => {
       let boost=0;
       if(armed){
         if(h.paused()||h.stale?.())return false;
-        const menu=snapshot();
+        const menu=snapshot({catalog:false});
         const choice=[...menu.actions,...menu.loadout].find(a=>a?.id===id&&a.boostChoice);
         if(!choice){h.message('Choose a highlighted action or tap SQL again to cancel.');return false;}
         if(basic(choice)){

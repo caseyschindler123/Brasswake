@@ -166,6 +166,42 @@ test('only a landed, kept catch can use its reserved find', () => {
   assert.equal(Find.select(cast, { ...receipt, collectorOpportunity:true }), null);
 });
 
+test('successive routes reuse cleared pages and ferry distances but read current links and blockers',()=>{
+  const {runInNewContext}=require('node:vm');
+  const {readFileSync}=require('node:fs');
+  let pages=0,mins=0;
+  const math=Object.create(Math);
+  math.min=(...values)=>{mins++;return Math.min(...values);};
+  const Nav=runInNewContext(readFileSync(sourcePath('navigation'),'utf8')+'\nNavigation',{
+    Math:math,Int32Array:class extends Int32Array{constructor(size){super(size);pages++;}}
+  });
+  const closed=new Set();
+  const open=(x,y)=>x%4!==3&&!closed.has(y*20+x);
+  const ferries=Array.from({length:4},(_,i)=>({id:'public'+i,from:[4*i+2,1],to:[4*i+4,1]}));
+  const navigator=Nav.create(19,3,open);
+  const check=(links=ferries,limit=57)=>{
+    const args=[[0,1],[18,1],links,limit];
+    const result=structuredClone(navigator.route(...args));
+    assert.deepEqual(result,Navigation.create(19,3,open).route(...args));
+    return result;
+  };
+  assert.equal(check().boarding.route,'public0');
+  const first=mins,initial=pages;
+  mins=0;
+  ferries[0].id='private';
+  assert.equal(check().boarding.route,'private');
+  assert.ok(mins<first,'unchanged ferry coordinates should reuse the lower bounds');
+  assert.equal(pages,initial,'a second search should reuse its scratch pages');
+  assert.equal(check(ferries,2),null);
+  closed.add(22);
+  assert.equal(check(),null);
+  closed.clear();
+  ferries[0].from[1]=0;
+  assert.deepEqual(check().path.at(-1),[2,0]);
+  assert.equal(check(ferries.slice(1)),null);
+  assert.equal(check(ferries.reverse()).boarding.route,'private');
+});
+
 test('route ends at ferry boarding and neither walking nor diagonal paths bypass walls', () => {
   const island = Navigation.create(5, 3, x => x !== 2);
   assert.equal(island.route([0,1], [4,1]), null);

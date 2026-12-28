@@ -79,6 +79,66 @@ function exercise(weapon,{required=false,restore,guided=false,fresh=false}={}){
     spent:()=>spent,engaged:()=>engaged,sequence:()=>c.snapshot().sequence};
 }
 
+test('the HUD reads each target once, preserves book actions and rechecks a blocked attack',()=>{
+  const {host,c,target,id,actor,entities,strikes}=exercise('swords');
+  let scans=0,reads=0,open=true;
+  host.entities=()=>{scans++;return entities;};
+  host.facts=()=>{reads++;return {distance:1,lineOfFire:open,melee:true};};
+  actor.hp=60;
+  actor.bandages=2;
+  target.combat.phase='chase';
+  const hud=c.snapshot({catalog:false});
+  assert.equal(scans,1);
+  assert.equal(reads,1);
+  assert.equal('techniques' in hud,false);
+  const {techniques,...book}=c.snapshot();
+  assert.equal(techniques.length,Techniques.catalog.length);
+  assert.deepEqual({...hud},book);
+  assert.equal(scans,2);
+  assert.equal(reads,2);
+  assert.ok(hud.actions[0].ready);
+  open=false;
+  assert.equal(c.request(id),false);
+  assert.deepEqual(strikes,[]);
+  assert.match(c.snapshot({catalog:false}).actions[0].reason,/obstacle/);
+  target.combat.phase='idle';
+  c.selectContact(null);
+  scans=reads=0;
+  const idle=c.snapshot({catalog:false});
+  assert.equal(idle.target,null);
+  assert.equal(idle.active,false);
+  assert.equal(scans,1);
+  assert.equal(reads,0);
+});
+
+test('one HUD pause and footing check still permits a theft from the active speaker',()=>{
+  const {host,c,target}=exercise('swords');
+  let pauses=0,swims=0;
+  host.theftUnlocked=()=>true;
+  host.paused=e=>{pauses++;return e!==target;};
+  host.swimming=()=>{swims++;return false;};
+  const hud=c.snapshot({catalog:false});
+  assert.ok(hud.worldPaused);
+  assert.ok(hud.actions.find(action=>action.id==='steal').ready);
+  assert.equal(hud.actions[0].ready,false);
+  assert.deepEqual([pauses,swims],[2,1]);
+});
+
+test('self actions use the hardest pursuer while attacks keep their selected target',()=>{
+  const {host,c,target,entities}=exercise('swords');
+  const other={kind:'mon',id:'other',r:3};
+  c.enemy(other,{...host.encounter(),r:3}).phase='chase';
+  entities.push(other);
+  target.combat.phase='chase';
+  const hud=c.snapshot({catalog:false});
+  assert.equal(hud.actions[0].targetId,target.id);
+  assert.equal(hud.actions[1].targetId,other.id);
+  target.dead=true;
+  assert.equal(c.snapshot({catalog:false}).target.id,other.id);
+  other.npcHunter={};
+  assert.equal(c.snapshot({catalog:false}).target,null);
+});
+
 test('a fresh Circle explains the locked Boost and offers a choice at the first eligible threshold',()=>{
   const h=exercise('swords',{fresh:true});
   assert.equal(h.sequence().boostBlock,'mastery');

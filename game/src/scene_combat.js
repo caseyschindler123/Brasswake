@@ -432,7 +432,15 @@
       }
       const s=combatState(e);if(!s)continue;
       if(s.striking>0)s.striking=Math.max(0,s.striking-dt);
-      const p=s.profile,anchor=e.pursuitAnchor||e.home||[e.x,e.y],d=LiveCombat.distance(P,e),oldPhase=s.phase;
+      const p=s.profile,oldPhase=s.phase;
+      // Neither safety nor a leash can lower awareness below zero. Only
+      // skip settled actors outside notice, after updating the strike timer.
+      if(oldPhase==='idle'&&s.awareness===0&&s.windup===0&&!e.pursuitAnchor&&!e.dungeonPursuit&&
+          (!e.agg||Math.abs(P.fx-e.fx)>p.noticeRange||Math.abs(P.fy-e.fy)>p.noticeRange)){
+        e.chase=0;e.engaged=false;e.hunt=false;e.alert=0;e.returning=false;
+        continue;
+      }
+      const anchor=e.pursuitAnchor||e.home||[e.x,e.y],d=LiveCombat.distance(P,e);
       // An idle or alerted creature can only gain awareness inside its notice range.
       // Chasing creatures still use sight for facing, pursuit and attacks at every distance.
       const needsSight=needsCombatSight(e,oldPhase,d<=p.noticeRange,publicApproach);
@@ -446,7 +454,7 @@
       const insideCamp=!e.terr?.camp||Math.hypot(P.fx-anchor[0],P.fy-anchor[1])<=Math.max(e.inst?.lead?4:5,p.attack?.notice?p.attack.range:0);
       const homeDistance=!e.pursuitAnchor&&roamingGroup(e)?0:Math.hypot(e.fx-anchor[0],e.fy-anchor[1]);
       LiveCombat.awareness(s,dt,{distance:d,homeDistance,visible,detectable,
-        aggressive:insideCamp&&!!e.agg&&host.aggro(),safe:!!host.safeGround?.(e)},p);
+        aggressive:oldPhase!=='chase'&&visible&&detectable&&insideCamp&&!!e.agg&&host.aggro(),safe:!!host.safeGround?.(e)},p);
       if(s.phase==='idle'&&e.pursuitAnchor&&roamingGroup(e))delete e.pursuitAnchor;
       if(e.dungeonPursuit){
         // Brief visibility alone must not restart or cancel the return clock.
