@@ -61,7 +61,7 @@
     "authority": "confirmed",
     "coverage": "The Armorer took 8 gold for one pair of leather gloves.",
     "reading": "Read the crossing, optional walk, gift, shopping, meeting Odalys and return to the pier in order. Removed misplaced jokes and premature equipment advice. Corrected the first fishing kit condition, repeat introduction and warehouse directions. The reader confirmed the warm, practical voice, matching map labels and freedom to leave or keep the money.",
-    "play": "Kept the gift and reloaded, then tested buying gloves separately from a prepared workshop checkpoint on desktop and emulated WebKit. Followed the route in two instrumented sections to the practice room. Checked the return after M-07 from a prepared save."
+    "play": "Walked all ten stops continuously by keyboard from a prepared pier save to the Odalys handoff, choosing to keep the gold. Verified the gift across reload and purchased gloves separately at a prepared workshop checkpoint on desktop and emulated WebKit. Checked the return after M-07 from a prepared save."
   },
   "changes": [
     {
