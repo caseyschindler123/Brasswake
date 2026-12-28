@@ -13,13 +13,28 @@
     LANDSCAPE_IMAGES.set(key,art);return art;
   }
 
-  function snowlessConifer(source) {
+  function landscapeBase(source,r,key) {
+    const snow=r===7,beech=r===8&&/^tree[0-3]$/.test(key);
+    const fruit=(r===4||r===5)&&/^tree[4-7]$/.test(key)||key==='detail1'&&r!==6&&r!==7;
+    if(!snow&&!beech&&!fruit)return source;
     const out=mk(source.width,source.height), g=out.getContext('2d',{willReadFrequently:true});
+    out.hr=source.hr;
     g.drawImage(source,0,0);
     const frame=g.getImageData(0,0,source.width,source.height), data=frame.data;
     for(let i=0;i<data.length;i+=4){
       if(!data[i+3])continue;
       const r=data[i],v=data[i+1],b=data[i+2], lo=Math.min(r,v,b),hi=Math.max(r,v,b);
+      if(!snow){
+        // Suppress fruit, petals and copper leaves outside their season.
+        const warm=r-v>19&&r>v*1.19&&r>70;
+        const red=r>63&&r>v*1.76&&r>b*1.63;
+        const petal=key==='detail1'&&(warm&&v-b<18||lo>126&&hi-lo<85);
+        if(beech?warm&&r>b*1.65&&v>b*1.45:red||petal){
+          const luma=r*.36+v*.54+b*.10;
+          data[i]=luma*.81;data[i+1]=luma*.95;data[i+2]=luma*.4;
+        }
+        continue;
+      }
       const strength=Math.max(0,Math.min(1,(lo-83)/63))*Math.max(0,1-(hi-lo)/50);
       if(!strength)continue;
       // Brown bark and green needles keep their original paint. The pale,
@@ -30,26 +45,104 @@
       data[i+2]=b+(27+luma*.21-b)*strength;
     }
     g.putImageData(frame,0,0);
+    out.seasonPaint=source;
     return out;
   }
-  function landscapePiece(r,key,snowless=false) {
+  function landscapePiece(r,key) {
     if(r===6&&key.startsWith('tree-'))return catalogSceneryPiece(key);
     if(typeof LandscapeArt==='undefined')return null;
     const name=LandscapeArt.files[r-1],rc=LandscapeArt.at[r]&&LandscapeArt.at[r][key];
     if(!name||!rc)return null;if(!IMG[name])img(name);if(!have(name))return null;
-    const id=r+'/'+key+(snowless?'/bare':'');if(LANDSCAPE_IMAGES.has(id))return LANDSCAPE_IMAGES.get(id);
-    const original=cut(name,...rc),c=snowless&&r===7&&/^tree[0-7]$/.test(key)?snowlessConifer(original):original,
+    const id=r+'/'+key;if(LANDSCAPE_IMAGES.has(id))return LANDSCAPE_IMAGES.get(id);
+    const c=landscapeBase(cut(name,...rc),r,key),
       anchor=LandscapeArt.anchors&&LandscapeArt.anchors[r][key];
     const s={c,ax:anchor?anchor[0]/K:lw(c)/2,ay:anchor?anchor[1]/K:lh(c)-1};LANDSCAPE_IMAGES.set(id,s);return s;
   }
+  // Assemble whole drifts once. All stems use the registered painted cuts,
+  // including a few ripe seed heads in the foreground of the meadow.
+  function landscapeDrift(o,source){
+    const id='grass/'+o.r+'/'+o.pattern;
+    if(LANDSCAPE_IMAGES.has(id))return LANDSCAPE_IMAGES.get(id);
+    const bank=o.r===2;
+    const accent=landscapePiece(bank?2:5,bank?'detail3':'detail2');
+    if(!accent)return source;
+    const w=bank?93:120,h=bank?81:66,c=mk(w,h),g=c.getContext('2d');
+    c.hr=1;
+    const count=bank?6:9;
+    for(let i=0;i<count;i++){
+      const u=Landscape.hash(i,o.pattern,312),v=Landscape.hash(i,o.pattern,313);
+      const top=i===o.pattern+1,smaller=!top&&i%4===0;
+      const cut=smaller?accent.c:source.c;
+      const across=((i*5+o.pattern)%count)/(count-1)-.5;
+      const x=w*(.5+across*.66+.08*(u-.5));
+      const y=h*(.78+v*.13+across*.2);
+      const height=Math.min(y-1,h*(top?.87:smaller?.29+u*.21:.42+.48*u));
+      const width=Math.min(w*.38,height*(bank?.65:.86));
+      g.save();g.translate(x,y);g.rotate((v-.5)*.32);g.scale(u>.5?-1:1,1);
+      g.globalAlpha=o.r===1&&smaller?.61:1;
+      g.drawImage(cut,-width*.5,-height,width,height);
+      g.restore();
+    }
+    // Blend low outer blades back into the ground instead of cutting a
+    // straight seam through the meadow at the foot of each clump.
+    const fade=g.createLinearGradient(0,h*.62,0,h);
+    fade.addColorStop(0,'#fff');fade.addColorStop(1,'rgba(255,255,255,0)');
+    g.globalCompositeOperation='destination-in';
+    g.fillStyle=fade;g.fillRect(0,0,w,h);
+    if(!bank&&o.r===1&&o.pattern!==1){
+      g.globalCompositeOperation='source-atop';
+      g.fillStyle=o.pattern===0?'#34501b4d':'#ceb05229';g.fillRect(0,0,w,h);
+    }
+    const piece={c,ax:w/K/2,ay:h*.91/K};
+    LANDSCAPE_IMAGES.set(id,piece);return piece;
+  }
+  // A second crown for oak, apple, birch and alder. Set back one shoulder
+  // and expose gaps between leaf masses. Keep the exact painted lower fork.
+  function landscapeCrown(o,source){
+    const id='crown/'+o.r+'/'+o.key;
+    if(LANDSCAPE_IMAGES.has(id))return LANDSCAPE_IMAGES.get(id);
+    function recut(original){
+      const {width:w,height:h}=original,c=mk(w,h),g=c.getContext('2d');
+      c.hr=original.hr;
+      for(let y=0;y<h;y++){
+        const lean=Math.max(0,1-y/(h*.65));
+        const shoulder=Math.min(.35,lean*lean*.65);
+        g.drawImage(original,0,y,w,1,0,y,w*(1-shoulder),1);
+      }
+      const ctx=g.getImageData(0,0,w,h),p=ctx.data;
+      for(let y=0;y<h*.62;y++)for(let x=0;x<w;x++){
+        const i=4*(x+w*y);
+        if(!p[i+3]||p[i]>p[i+1]+7)continue;
+        const gap=Landscape.field(x/26,y/18,352+o.r*8+o.species)*.75+
+          Landscape.field(x/6,y/5,357)*.25;
+        p[i+3]*=clamp((gap-.22)*9,0,1);
+      }
+      g.putImageData(ctx,0,0);
+      return c;
+    }
+    const c=recut(source.c);
+    if(source.c.seasonPaint)c.seasonPaint=recut(source.c.seasonPaint);
+    const piece={...source,c};
+    LANDSCAPE_IMAGES.set(id,piece);return piece;
+  }
+  function plantSeasons(region){
+    return typeof environmentSeasonsAt==='function'?environmentSeasonsAt(region):environmentSeasons;
+  }
   function landscapeEntry(o,foot,actors,now) {
-    const s=landscapePiece(o.r,o.key,o.snowless)||(o.fallbackKey&&o.fallbackKey!==o.key?landscapePiece(o.r,o.fallbackKey,o.snowless):null);
+    let s=landscapePiece(o.r,o.key)||(o.fallbackKey&&o.fallbackKey!==o.key?landscapePiece(o.r,o.fallbackKey):null);
     if(!s)return null;
-    const scale=o.scale||1,w=lw(s.c)*scale*(o.width||1),h=lh(s.c)*scale;
-    const originX=o.flip?w-s.ax*scale*(o.width||1):s.ax*scale*(o.width||1),originY=s.ay*scale;
+    const region=map.reg[Math.round(o.y)*map.w+Math.round(o.x)]||o.r;
+    const growth=Landscape.growth(o,plantSeasons(region),o.grass?environmentSnowAt(region):0);
+    if(growth<.035)return null;
+    if(o.grass)s=landscapeDrift(o,s);
+    else if(o.alternate)s=landscapeCrown(o,s);
+    const scale=o.scale||1,wide=o.grass?o.span*(.49+.51*growth):scale*(o.width||1);
+    const tall=o.grass?o.height/lh(s.c)*growth:scale*(o.annual?1:growth);
+    const w=lw(s.c)*wide,h=lh(s.c)*tall;
+    const originX=(o.flip?lw(s.c)-s.ax:s.ax)*wide,originY=s.ay*tall;
     const x=o.x*T+8-originX,y=foot-originY;
-    const al=actors.length&&o.key.startsWith('tree')?Landscape.alpha({x,y,w,h,foot},actors):1;
-    const item=[foot,s.c,x,y,o.flip,scale,0,al,0,null,{...o,w,h,originX,originY}];
+    const al=actors.length&&o.key.startsWith('tree')?Landscape.alpha({x,y,w,h,foot},actors):o.annual?growth:1;
+    const item=[foot,s.c,x,y,o.flip,scale,0,al,0,null,{...o,region,w,h,originX,originY}];
     if(!o.ground)landscapeRoot(item,o.x,o.y,foot);
     return item;
   }
@@ -133,15 +226,44 @@
       const i=y*map.w+x,o=map.landscape.trees.get(i);if(!o||map.o[i]<1||map.o[i]>3)continue;
       const s=landscapePiece(o.r,'detail4');if(!s)continue;
       const w=lw(s.c)*(.8+o.stage*.13),h=lh(s.c)*1.4;
-      g.save();g.globalAlpha=.55;g.drawImage(s.c,x*T+8-w/2-ox0,y*T+17-h/2-oy0,w,h);g.restore();
+      const season=plantSeasons(map.reg[i]);
+      g.save();g.globalAlpha=o.snag?.12:.34+.49*(season?.autumn||0)+.19*(season?.winter||0);
+      g.drawImage(s.c,x*T+8-w/2-ox0,y*T+17-h/2-oy0,w,h);
+      if(o.r===4&&o.species===1&&o.stage>=2&&season?.autumn>.15){
+        const fruit=landscapePiece(4,o.key)?.c.seasonPaint;
+        if(fruit){
+          // A handful of painted windfalls in the tree's own litter.
+          g.globalAlpha=.78*season.autumn;
+          const highlights=fruit.windfalls??=landscapeWindfalls(fruit);
+          for(let j=0;j<highlights.length;j++){
+            const [sx,sy]=highlights[j];
+            g.drawImage(fruit,sx-3,sy-3,7,7,x*T+2+Landscape.hash(x,y,j)*11-ox0,
+              y*T+13+Landscape.hash(x,y,j+17)*4-oy0,2.1,2.1);
+          }
+        }
+      }
+      g.restore();
     }
     for(const o of Landscape.visible(map.landscape,x0-2,y0-2,x1+2,y1+2)){
-      if(!o.ground||map.solid[o.anchor]||map.keep[o.anchor]||map.o[o.anchor]||map.estates?.building.has(o.anchor))continue;
+      if(!o.ground||map.solid[o.anchor]||map.keep[o.anchor]||map.o[o.anchor]||map.occ.has(o.anchor)||map.estates?.building.has(o.anchor))continue;
       const s=landscapePiece(o.r,o.key);if(!s)continue;const w=lw(s.c)*o.scale,h=lh(s.c)*o.scale;
       const x=o.x*T+8-w/2-ox0,y=o.y*T+15-h-oy0;
       g.save();g.globalAlpha=o.slot===4?.7:.87;
       if(o.flip){g.translate(x+w,y);g.scale(-1,1);g.drawImage(s.c,0,0,w,h);}else g.drawImage(s.c,x,y,w,h);g.restore();
     }
+  }
+  function landscapeWindfalls(im){
+    const {width:w,height:h}=im,data=im.getContext('2d').getImageData(0,0,w,h).data;
+    const samples=[];
+    for(let y=4;y<h*.63;y++)for(let x=4;x<w-4;x++){
+      const i=(w*y+x)*4;
+      if(data[i+3]>240&&data[i]>145&&data[i]>data[i+1]*2&&data[i]>data[i+2]*2){
+        samples.push([x,y]);
+        if(samples.length===3)return samples;
+        y+=8;break;
+      }
+    }
+    return samples;
   }
 
   // Rasterize the climate masks at their authored resolution and composite
@@ -180,9 +302,9 @@
       g.drawImage(layer.canvas,x,y);
     }
   }
-  function canopyOverHero(im,x,y,plant,flip,shear,focus){
-    const {w,h}=plant,margin=Math.abs(shear)*h;
-    if(focus.x+4<x-margin||focus.x-4>x+w+margin||focus.y+9<y||focus.y-9>y+h)return false;
+  function canopyOverHero(im,x,y,plant,flip,focus){
+    const {w,h}=plant;
+    if(focus.x+4<x||focus.x-4>x+w||focus.y+9<y||focus.y-9>y+h)return false;
     let solid=LANDSCAPE_SILHOUETTES.get(im);
     if(!solid){
       const alpha=im.getContext('2d').getImageData(0,0,im.width,im.height).data;
@@ -191,7 +313,7 @@
       LANDSCAPE_SILHOUETTES.set(im,solid);
     }
     for(let dy=-9;dy<=9;dy+=3)for(let dx=-3;dx<=3;dx+=2){
-      const v=focus.y+dy-y,u=focus.x+dx-x-shear*(v-plant.originY);
+      const v=focus.y+dy-y,u=focus.x+dx-x;
       if(u<0||u>=w||v<0||v>=h)continue;
       const col=Math.min(im.width-1,Math.floor((flip?1-u/w:u/w)*im.width)),row=Math.floor(v/h*im.height);
       const i=row*im.width+col;if(solid[i>>3]&(1<<(i&7)))return true;
@@ -201,26 +323,24 @@
   function landscapePaint(g,im,x,y,flip,al,plant,now,depth,householdCrossing=false) {
     const winter=dormantTreeWeight(plant);
     const winterImage=winter>0 ? environmentCanopy(im,'dormant',plant) : null;
-    const {w,h}=plant,shear=Landscape.wind(plant,now/1000,SeasonalEnvironment.settings().reducedEffects)
-      *(1-winter*.78);
+    const {w,h}=plant;
     const base=tallyView?.focus;
     const actor=householdCrossing&&base?{...base,r:Math.max(base.r,35),transparency:Math.max(base.transparency,.96)}:base;
     const canopy=winterImage&&winter>.5?winterImage:im;
     const tree=plant.key.startsWith('tree');
-    const fighter=tree&&tallyView?.ringFocus?.find(point=>depth>point.depth&&
-      canopyOverHero(canopy,x,y,plant,flip,shear,point));
-    const focus=fighter || (actor&&depth>actor.depth&&(householdCrossing||tree)&&
-      canopyOverHero(canopy,x,y,plant,flip,shear,actor)?actor:null);
+    const foreground=tree||plant.grass&&h>10;
+    const fighter=foreground&&tallyView?.ringFocus?.find(point=>depth>point.depth&&
+      canopyOverHero(canopy,x,y,plant,flip,point));
+    const focus=fighter || (actor&&depth>actor.depth&&(householdCrossing||foreground)&&
+      canopyOverHero(canopy,x,y,plant,flip,actor)?actor:null);
     if(focus){
-      const draw=q=>landscapeBrush(q,im,x,y,flip,1,plant,shear,winterImage,winter);
-      const margin=Math.abs(shear)*h+1;
-      TallyportArchitecture.reveal(g,draw,focus,[x-margin,y-1,x+w+margin,y+h+1]);
-    }else landscapeBrush(g,im,x,y,flip,al,plant,shear,winterImage,winter);
+      const draw=q=>landscapeBrush(q,im,x,y,flip,1,plant,winterImage,winter);
+      TallyportArchitecture.reveal(g,draw,focus,[x-1,y-1,x+w+1,y+h+1]);
+    }else landscapeBrush(g,im,x,y,flip,al,plant,winterImage,winter);
   }
-  function landscapeBrush(g,im,x,y,flip,al,plant,shear,winterImage,winter){
+  function landscapeBrush(g,im,x,y,flip,al,plant,winterImage,winter){
     const {w,h}=plant;
     g.save();g.globalAlpha=al==null?1:al;g.translate(x,y);
-    g.transform(1,0,shear,1,-shear*plant.originY,0);
     if(flip){g.translate(w,0);g.scale(-1,1);}
     if(!winterImage||winter<1){
       g.globalAlpha=(al??1)*(winterImage?1-winter:1);
@@ -231,7 +351,7 @@
       g.globalAlpha=(al??1)*winter;
       g.drawImage(winterImage,0,0,w,h);
     }
-    if(al<1){
+    if(al<1&&plant.key.startsWith('tree')){
       const ax=(flip?w-plant.originX:plant.originX)*im.width/w,ay=plant.originY*im.height/h;
       let trunk=LANDSCAPE_TRUNKS.get(im);
       if(!trunk){
@@ -304,8 +424,7 @@
     while(row<height && alpha[4*row+3]<150) row++;
     if(row===height) return null;
     const rise = row/image.height*plant.h;
-    const shear = Landscape.wind(plant,now/1000,false);
-    const x = left+plant.w*across+shear*(rise-plant.originY), y = top+rise-2;
+    const x = left+plant.w*across, y = top+rise-2;
     if(x<24 || x>vw-24 || y<24 || y>vh-24) return null;
     const [,rootY] = sceneGroundPoint(...layer.plantRoot);
     const z = (rootY-y)/TALLY_METRE;
