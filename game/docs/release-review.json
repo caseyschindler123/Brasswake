@@ -1,6 +1,6 @@
 {
   "live": "1602eaed760814cdc36dd6ee10b05d6fce5fb630",
-  "inputs": "011669025f697eb3de8548dc8f35e03bb5f9ee726399f3f4b5e2f9f4250bfa26",
+  "inputs": "afad09ece46676555b619f97d4e6fc7b31bb55bbc6dc17d6f036a57cae903896",
   "templates": [
     {
       "guide": "buildings",
@@ -29,7 +29,7 @@
     }
   ],
   "dialogue": {
-    "revision": "ee3b306c44ed957fbd1ead788991ed40ce9ef0251b0e84cd5c13eecd85f33cf2",
+    "revision": "ec37b64fd7e378d5acb81264fd5549353556cf22533569f6e014ef69c725211e",
     "unaffected": "The visibility control, projected stair view, geometry and equipment placement leave all speakers, lines, quest stages, dialogue choices and scene triggers intact. Checked the venue interactions, tour and opening route for script changes."
   },
   "changes": [
