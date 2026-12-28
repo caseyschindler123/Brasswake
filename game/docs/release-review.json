@@ -1,5 +1,5 @@
 {
-  "live": "71fcadda31941fc3eabd9268ed1e197ca74437a3",
+  "live": "99871cdc449e65ba737c61c41f5895cd400f6b61",
   "inputs": "f341889e9e96e1e61b3ae5fc14a8b256dbc149e08993efa4b575b0f30c1f1d14",
   "templates": [
     {
@@ -19,7 +19,7 @@
     }
   ],
   "dialogue": {
-    "revision": "141e30577542ef569f4335c0ed6fb907f6ac699b8cab36e968d8915ac22d8ab8",
+    "revision": "68cc7ec2c0b0f75add83a6c7990afa26f2f59a71dd73bb61853ee44a731ea2c5",
     "writers": [
       "lesson-writer",
       "activity-writer"

@@ -194,7 +194,7 @@ GitHub Pages uses the Actions publishing source. The publication payload include
 
 ### Field recordings and creature voices
 
-The [build](../build.js) and player share [effect file paths](../src/audio/effect_files.js). The build omits eight retired distant calls and verifies that each deflated creature call, injury, defeat, cave ambience and market ambience file inflates to the exact source WAV. The browser uses DecompressionStream before decoding these files. The 5 MiB published effects limit includes the field MP3s and their credits. The offline manifest identifies the actual shipped bytes.
+The [build](../build.js) and player share [effect file paths](../src/audio/effect_files.js). The build omits eight retired distant calls and verifies that each deflated creature call, injury, defeat, cave ambience and market ambience file inflates to the exact source WAV. The browser uses DecompressionStream before decoding these files. The [published effects check](../effect-budget.cjs) requires the combined size of packaged effects, field MP3s and credits to stay below 10 MiB. The offline manifest identifies the actual shipped bytes.
 
 ### Offline play, saves and remaining device checks
 
@@ -209,6 +209,7 @@ After seeded world construction, [measured plans](../src/tallyport_plan.js) and 
 ## Decision log
 
 - 2026-12-28. Planned for Northline. Keep company fixtures, learner evidence and character combat allowances in separate owners.
+- 2026-12-28. Double the build limit for sound effects to 10 MiB. Keep the same packaged paths and strict cutoff.
 
 - 2026-12-28. Protect first paint and the field loop, keep a bounded diagnostic history and coordinate sound recovery with the loading cover.
 

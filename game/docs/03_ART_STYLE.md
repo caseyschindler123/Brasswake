@@ -266,7 +266,7 @@ Follow [Rebuild art](../../REBUILD_ART.md) for the pinned commands, raw sheet ID
 
 **ElevenLabs sound effects.** The generated effects include four footstep samples per surface. Casts combine a rod swish, quiet line and small splash into one sample. Catch and empty-line feedback play after settlement. The timed fishing inputs stay silent. The three fishing samples warm alongside the other common sounds. Music, mute behavior, load limits and saved preferences stay the same. The effect catalog records generation IDs and prompts for generated sounds, with frame ranges and levels.
 
-**[Recorded effects](../../arttools/music/README.md).** Use the approved CC0 recordings for wooden doors, hoof contacts, streams, rivers and surf. Keep a horse’s surface and stride audible. Use stereo position and distance for passing riders. Keep loop seams quiet, preserve the field sound during playback and fade it with distance. Check the 5 MiB limit across all effects and keep the listening sources outside the game.
+**[Recorded effects](../../arttools/music/README.md).** Use the approved CC0 recordings for wooden doors, hoof contacts, streams, rivers and surf. Keep a horse’s surface and stride audible. Use stereo position and distance for passing riders. Keep loop seams quiet, preserve the field sound during playback and fade it with distance. Keep the combined effects below 10 MiB and keep the listening sources outside the game.
 
 ### Field recordings
 
@@ -415,6 +415,8 @@ The original frontal paintings used these materials. For the packed registration
 The approved study used three 1024 × 512 plates for the reed bank, willow wood and tidal inlet, with a 73 × 78 hart layer. The encounter uses the 410 × 440 profile art/f/F12_2.webp. [Habitat framing](../src/taming_habitats.js) owns all 24 views and pose contacts.
 
 ## Decision log
+
+- 2026-12-28. Allow up to the new 10 MiB boundary for effects while retaining the existing quality checks.
 
 - 2026-12-28. Reuse registered paintings for rooted, still vegetation and local seasonal changes. Keep art, movement, creature spawns and harvest eligibility separate.
 
