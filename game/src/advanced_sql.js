@@ -150,11 +150,15 @@ ORDER BY p.paid_date DESC, p.invoice_id DESC LIMIT 8`,
 
   // The pool is stable across a resumed prompt, even if its seed is a string ID.
   const empty = Object.freeze([]);
+  const learning = typeof Learning === 'undefined' ? require('./learning.js') : Learning;
+  for (const circle of [9,10]) pools[circle] = Object.freeze([...learning.pool(circle), ...pools[circle]]);
   const tasks = circle => circle === 9 || circle === 10 ? pools[circle] : empty;
   function next(circle, seed = 0, presented = []) {
     const all = tasks(circle);
     const oldest = Math.min(...all.map(t=>presented.lastIndexOf(t.sql)));
-    const pool = all.filter(t=>presented.lastIndexOf(t.sql)===oldest);
+    const eligible = all.filter(t=>presented.lastIndexOf(t.sql)===oldest);
+    const current = eligible.filter(t=>t.northline);
+    const pool = current.length ? current : eligible;
     if (!pool.length) return null;
     let hash = 2166136261;
     for (const char of String(seed)) hash = Math.imul(hash ^ char.codePointAt(0), 16777619);
