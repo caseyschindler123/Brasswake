@@ -4,6 +4,10 @@ Start with the [playable scene map](pilgrimage/README.md#checking-a-playable-sce
 
 Use [05_CODING_WORKFLOW.md](05_CODING_WORKFLOW.md) for current gates and scope-based criteria, with current checks selected from the inventory. A wording edit does not by itself require a complete profession journey; changed teaching, branch/checkpoint or progression behavior needs its affected checks under the current gate. Direct Dev setup does not prove an earned first-day path. Historical case counts and observations in this register describe the original releases and are not instructions to rerun every case for every edit.
 
+## Character detail, December 28, 2026
+
+M-01 on desktop Chromium and emulated 390 × 720 WebKit kept Tamsin and the player on deck. Resuming the class question preserved the reply. Canceling a skip continued the conversation, and confirming the skip reached Tallyport once. In M-06 the desktop strike broke the target, and the phone performance returned to Odalys after the query. The covered and revealed player and native standing and walking frames were checked separately. Desktop shore work showed the brace retry and the completed line before reload and payment. These are synthetic browser routes, without a physical phone test.
+
 ## Tournament names, December 28, 2026
 
 On desktop Chromium and emulated 390 × 720 phone WebKit, a prepared character returned to Odalys after deferring the invitation. Hesper offered both answers and named Spring day 2, year 1. Acceptance showed the same date and the stadium board. **How do tournaments work?** opened Odalys’s entry and rest instructions. [Writing checks](../qa/rules/writing.test.cjs) cover both privacy choices, deferral, an open date, dusk and a missing date.
