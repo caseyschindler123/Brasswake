@@ -106,6 +106,21 @@ function survey() {
   const habitat=world.ecology;
   if(!habitat||habitat!==Scene.surfaceEcology())throw Error('Missing surface survey');
   if(world.missingWildSites.length)failures.push('Unplaced wildlife '+world.missingWildSites.join());
+  // The surveyed ratios include clearings in a stand. Sample once per
+  // eight-tile cell, keeping shore water out of the land denominator.
+  const woods=Array(9).fill(0),land=Array(9).fill(0);
+  for(let y=4;y<world.h;y+=8)for(let x=4;x<world.w;x+=8){
+    const i=y*world.w+x,r=world.reg[i];
+    if(!r||world.t[i]===4)continue;
+    const zone=habitat.at(x,y);
+    land[r]++;
+    if(zone==='desert'&&r!==3)failures.push('Sand outside Haverly at '+[x,y]);
+    if(zone==='forest')woods[r]++;
+  }
+  for(const [i,[low,high]] of [[25,35],[25,40],[15,25],[25,40],[5,15],[55,70],[40,60],[40,55]].entries()){
+    const r=i+1,share=100*woods[r]/land[r];
+    if(!(share>=low&&share<=high))failures.push('Woodland coverage '+r+' '+share);
+  }
   for(const prop of world.props){
     if(/^sc_(cactus|palm|oasis|dune|sandstone)/.test(prop.kind)&&habitat.at(prop.x,prop.y)!=='desert')
       failures.push('Desert prop at '+[prop.x,prop.y]);
@@ -118,6 +133,8 @@ function survey() {
     if(!p.regions.includes(t.r)||hab!==t.hab||t.aquatic&&!t.shore||
         !(cave?hab===(t.aquatic?'water':'rock'):WildernessPopulation.matches(p,t.r,hab)))
       failures.push('Bad habitat '+[t.tpl,t.r,t.x,t.y,hab]);
+    if(t.condition==='volcanic'&&!WorldWeather.ashPossible(t.r,WorldWeather.site(t.r,habitat,t.x,t.y)))
+      failures.push('Ash cannot reach '+t.tpl);
     if(!t.resident)present.add(p.id);
     if(t.condition==='extensive')for(const [dx,dy] of [[12,0],[-12,0],[0,12],[0,-12]]){
       const x=t.x+dx,y=t.y+dy,i=y*world.w+x;

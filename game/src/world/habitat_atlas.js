@@ -19,7 +19,9 @@ const HabitatAtlas=(()=>{
     return Math.sqrt(best);
   }
   const wetBase=[0,.53,.84,.33,.6,.21,.78,.48,.54];
-  const grove=[0,.54,.47,.65,.63,.78,.30,.38,.48];
+  // Canopy includes gaps between trees. Leave the Four Fords plain open,
+  // keep the sheltered Kell forest deep and restrict Cinderwick to pockets.
+  const grove=[0,.52,.32,.515,.523,.48,.39,.35,.38];
   const unit=v=>Math.max(0,Math.min(1,v));
   // Distances are in eight-tile blocks. Keep the wet edges separate from
   // salt water, and exclude lava altogether.

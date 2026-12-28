@@ -69,7 +69,7 @@ function fitWilderness(m,atlas){
       schedule:seed+':local:'+t.r+':'+t.x+':'+t.y};
   });
   m.roaming=m.wilderness.concat(residents);
-  WildernessPopulation.resettle(m,WildernessSpecies,(x,y,r)=>wildernessGround(m,x,y,r),t=>shoreHabitat(m,t),TOWN);
+  WildernessPopulation.resettle(m,WildernessSpecies,(x,y,r)=>wildernessGround(m,x,y,r),t=>shoreHabitat(m,t),TOWN,WorldWeather);
   m.wildernessGroups=new Map();
   for(const t of m.roaming){
     if(t.type==='forage')continue;

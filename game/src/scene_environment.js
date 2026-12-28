@@ -295,6 +295,15 @@
     const terrain = kind === 3 ? 1 : kind === 2 ? .62 : .8;
     const snow = environmentSnowAt(region) * terrain;
     const {winter,autumn,spring} = environmentSeasonsAt(region);
+    // Let lowland soil lose its summer green even on a clear winter day.
+    // Preserve the painted texture, routes, cropland and permanent rock.
+    if(kind<3&&(snow>.05||winter>.12||autumn>.16)){
+      const alpha=g.globalAlpha;
+      g.fillStyle=snow>.05?'#dce3e4':'#ad8348';
+      g.globalAlpha=alpha*(snow>.05?.48*snow:region===5?0:.12*autumn+.15*winter);
+      g.fillRect(sx,sy,T,T);
+      g.globalAlpha=alpha;
+    }
     if (snow > .03 && local < snow * .86) {
       // Keep thin deposits broken up, especially in the projected town view
       // where repeating large rectangles turn into a grid of bright diamonds.

@@ -89,6 +89,10 @@
     fade.addColorStop(0,'#fff');fade.addColorStop(1,'rgba(255,255,255,0)');
     g.globalCompositeOperation='destination-in';
     g.fillStyle=fade;g.fillRect(0,0,w,h);
+    const sides=g.createLinearGradient(0,0,w,0);
+    sides.addColorStop(0,'rgba(255,255,255,0)');sides.addColorStop(.2,'#fff');
+    sides.addColorStop(.8,'#fff');sides.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle=sides;g.fillRect(0,0,w,h);
     if(!bank&&o.r===1&&o.pattern!==1){
       g.globalCompositeOperation='source-atop';
       g.fillStyle=o.pattern===0?'#34501b4d':'#ceb05229';g.fillRect(0,0,w,h);
@@ -129,6 +133,15 @@
     return typeof environmentSeasonsAt==='function'?environmentSeasonsAt(region):environmentSeasons;
   }
   function landscapeEntry(o,foot,actors,now) {
+    if(o.dryCut){
+      const cut=spr(o.dryCut,3);
+      if(cut?.c){
+        const w=lw(cut.c)*o.scale,h=lh(cut.c)*o.scale;
+        const x=o.x*T+8-(o.flip?w-cut.ax*o.scale:cut.ax*o.scale),y=foot-cut.ay*o.scale;
+        const alpha=actors.length?Landscape.alpha({x,y,w,h,foot},actors):1;
+        return landscapeRoot([foot,cut.c,x,y,o.flip,o.scale,0,alpha],o.x,o.y,foot);
+      }
+    }
     let s=landscapePiece(o.r,o.key)||(o.fallbackKey&&o.fallbackKey!==o.key?landscapePiece(o.r,o.fallbackKey):null);
     if(!s)return null;
     const region=map.reg[Math.round(o.y)*map.w+Math.round(o.x)]||o.r;

@@ -65,6 +65,23 @@ test('local season and snow change height, solid bushes remain and annual blooms
   assert.ok(Landscape.growth(fungus,season(25))>Landscape.growth(fungus,season(15)));
 });
 
+test('dune obstacles retain their surveyed footing without a stand of identical trunks',()=>{
+  const m=fixture('desert');
+  for(let y=12;y<42;y+=3)for(let x=12;x<42;x+=3){
+    const i=y*m.w+x;
+    m.o[i]=2;m.solid[i]=1;
+  }
+  const {trees}=Landscape.build(m);
+  const cuts=new Set();
+  for(const [i,t] of trees){
+    assert.equal(t.y*m.w+t.x,i);
+    assert.equal(m.solid[i],1);
+    if(t.dryCut)cuts.add(t.dryCut);
+  }
+  assert.ok(cuts.size>=6);
+  assert.ok([...trees.values()].filter(t=>!t.dryCut).length<15);
+});
+
 test('dry snags, wet alder and high conifers use the same rooted obstacle',()=>{
   for(const [habitat,region] of [['desert',5],['marsh',2],['ridge',7],['alpine',7],['volcanic',5]]){
     const m=fixture(habitat),i=m.w*30+31;

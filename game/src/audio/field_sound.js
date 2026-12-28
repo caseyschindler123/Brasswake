@@ -109,7 +109,7 @@ const FieldSound = (() => {
           if (bank || zone==='marsh') hear('margin',point);
         } else if (t<=1 && !o && !map.fo?.[i] && !town) {
           if (zone==='desert' || zone==='scrub') hear('dry',point);
-          else if (map.b[i]!==9) hear('open',point);
+          else if (zone ? zone==='meadow'||zone==='coast'||zone==='town' : map.b[i]!==9) hear('open',point);
         }
       }
     }

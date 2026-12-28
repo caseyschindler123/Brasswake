@@ -28,6 +28,9 @@ const Landscape = (() => {
       snag:appearance?.snag||false, snowless:r===7};
   }
   const family=(region,biome)=>biome>=1&&biome<=8?biome:biome===9?3:biome===10?7:region||1;
+  // Keep the original blocking foot. Exposed dunes rarely support a tall
+  // dead trunk. Alternate broken sandstone and smaller thorny survivors.
+  const duneCuts=['sc_sandstone0','sc_sandstone1','rock0','rock1','sc_cactus0','sc_cactus1','sc_cactus2','sc_thorn'];
   function treeFamily(x,y,habitat,base,moisture,north) {
     const u=hash(x,y,297);
     if(habitat==='desert'||habitat==='volcanic')
@@ -90,7 +93,7 @@ const Landscape = (() => {
       if(a.length>=MAX_CHUNK)return false;a.push(o);chunks.set(key,a);stats.details++;stats.regions[o.r]++;if(o.ground)stats.ground++;if(o.tended)stats.gardens++;return true;};
     const inside=(x,y)=>x>1&&y>1&&x<m.w-2&&y<m.h-2;
     const free=(x,y)=>{if(!inside(x,y))return false;const i=y*m.w+x;
-      return !buildingCells.has(i)&&m.t[i]<2&&!m.keep[i]&&!m.solid[i]&&!m.o[i]&&
+      return m.t[i]<2&&!m.keep[i]&&!m.solid[i]&&!m.o[i]&&!buildingCells.has(i)&&
         !m.doorApproaches?.has(i)&&!m.rockTravelLandings?.has(i)&&!m.occ?.has(i);};
     const gardenFree=(x,y)=>{if(!inside(x,y))return false;const i=y*m.w+x;
       return !buildingCells.has(i)&&m.t[i]<2&&!m.solid[i]&&!m.o[i]&&!m.doorApproaches?.has(i)
@@ -99,16 +102,27 @@ const Landscape = (() => {
         &&!(m.fields||[]).some(([a,b,w,h])=>x>=a&&x<a+w&&y>=b&&y<b+h);};
     for(let y=2;y<m.h-2;y++)for(let x=2;x<m.w-2;x++){
       const i=y*m.w+x,b=m.b[i],reg=m.reg[i],existingTree=m.o[i]>0&&m.o[i]<4;
-      if(!existingTree&&!free(x,y))continue;
+      // Reject water and empty ground before consulting the sparse building,
+      // door and actor maps. Every accepted plant keeps its coordinate hash.
+      if(!existingTree&&m.t[i]>=2)continue;
+      const u=hash(x,y,281);
+      if(!existingTree&&(u>.46||!free(x,y)))continue;
       const base=family(reg,m.ecology&&b===9?reg:b);
       if(existingTree&&!buildingCells.has(i)){
-        const appearance=treeFamily(x,y,m.ecology?.at(x,y),base,m.ecology?.moisture(x,y)??.5,paintFamily(x,y,reg,b));
+        const habitat=m.ecology?.at(x,y);
+        const appearance=treeFamily(x,y,habitat,base,m.ecology?.moisture(x,y)??.5,paintFamily(x,y,reg,b));
         const t=tree(x,y,appearance?.region??base,b,appearance);
+        if(habitat==='desert'&&hash(x,y,329)<.93){
+          const draw=hash(x,y,330),rocky=field(x/12,y/12,332)>.51;
+          const outcrop=rocky ? .21 : .04;
+          const index=draw<outcrop ? Math.floor(2*draw/outcrop) :
+            draw<.49 ? 2+(hash(x,y,333)<.5?0:1) : draw<.7 ? 4+Math.floor(hash(x,y,334)*3) : 7;
+          t.dryCut=duneCuts[index];
+          t.scale=(index<2?.51:.64)+hash(x,y,331)*.34;
+        }
         trees.set(i,t);stats.trees++;
       }
       if(existingTree)continue;
-      const u=hash(x,y,281);
-      if(u>.46)continue;
       const wet=m.t[i-m.w]===4||m.t[i+m.w]===4||m.t[i-1]===4||m.t[i+1]===4;
       const habitat=m.ecology?.at(x,y);
       const bare=habitat==='desert'||habitat==='volcanic'||habitat==='ridge';
@@ -117,7 +131,7 @@ const Landscape = (() => {
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
         const j=(y+dy)*m.w+x+dx,v=m.o[j];
         if(v>0&&v<4)nearTree=true;
-        if(m.t[j]===2||m.keep[j]||m.occ?.has(j))edge=true;
+        if(!edge&&(m.t[j]===2||m.keep[j]||m.occ?.has(j)))edge=true;
       }
       if(!nearTree&&!edge&&!bare)for(let dy=-2;dy<=2&&!nearTree;dy++)for(let dx=-2;dx<=2;dx++){
         if(Math.abs(dx)<2&&Math.abs(dy)<2)continue;

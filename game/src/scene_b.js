@@ -4102,7 +4102,7 @@
     const x1 = Math.min(x0 + CS, m.w), y1 = Math.min(y0 + CS, m.h);
     const northClimate={}, northTone=[];
     const fillAt = i => {
-      const t = m.t[i], biome = m.b[i], palette = m.pal[biome], surface = m.surface?.[i];
+      const t = m.t[i], biome = m.ecology?.palette(i)??m.b[i], palette = m.pal[biome], surface = m.surface?.[i];
       if (surface >= 1 && surface <= 3) {
         return paints[surface] ??= gpat(WORLD_SURFACE[surface]) || colOf(palette, 6);
       }

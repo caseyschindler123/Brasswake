@@ -50,7 +50,7 @@ Surface wildlife, farm animals and dungeon creatures can move and face all eight
 
 ### Following the terrain
 
-Look for oryx, gazelles and wild camels in northeastern Haverly. A herd needs accessible dry ground twelve tiles out in all four directions. Each aquatic family needs room along one continuous bank. Schools and pods require open water. Forest, exposed stone, high snow and dry scrub follow the [habitat survey](../MOUNTAINS_AND_CAVES.md#habitat-survey). A wind-sensitive group can become active in strong wind even when the sky stays clear.
+Look for oryx, gazelles and wild camels in northeastern Haverly. A herd needs accessible dry ground twelve tiles out in all four directions. Each aquatic family needs room along one continuous bank. Schools and pods require open water. Forest, exposed stone, high snow and dry scrub follow the [habitat survey](../MOUNTAINS_AND_CAVES.md#habitat-survey). The Ash Phoenix needs a rocky ledge inside the volcanic ash zone. A wind-sensitive group can become active in strong wind even when the sky stays clear.
 
 Generate the original survey first. Resolve each unsuitable home against the final surface while keeping the original species, group size, slot and schedule. The 192 older countryside groups use the same activity and placement rules. Their original anchors remain available for gathering and travel. Named hunts and monster camps keep their own assignments. Derive creature lives, paid taming reservations and journal group keys from the original region and coordinates. Use current coordinates for weather, region sightings and guide directions. Never serialize a second population or roll again on load.
 

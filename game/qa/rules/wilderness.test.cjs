@@ -197,6 +197,22 @@ test('Haverly is the only dune basin and excludes marsh, lakes, coast and summit
   assert.equal(Population.suitable({condition:'storm'},{phase:'day'},{kind:'clear',wind:.61}),true);
 });
 
+test('the ash phoenix needs a volcanic ledge within reach of the ash front',()=>{
+  const weather=require('../../src/world_weather');
+  const w=96,h=96,n=w*h;
+  const m={w,h,b:new Uint8Array(n).fill(5),reg:new Uint8Array(n).fill(5),
+    t:new Uint8Array(n),fo:new Uint8Array(n),terr:[],sites:[],missingWildSites:[]};
+  const t={x:12,y:14,r:5,hab:'rock',tpl:'ash-phoenix',type:'animal',condition:'volcanic',schedule:'ash'};
+  m.wilderness=[t];
+  m.ecology={at:()=>'ridge',habitat:x=>x>=60?'volcanic':'forest',moisture:()=>.2,altitude:()=>.5};
+  const legal=(x,y)=>x>=6&&y>=6&&x<w-6&&y<h-6;
+  assert.equal(weather.ashPossible(5,weather.site(5,m.ecology,t.x,t.y)),false);
+  Population.resettle(m,Species,legal,null,null,weather);
+  assert.equal(weather.ashPossible(5,weather.site(5,m.ecology,t.x,t.y)),true);
+  assert.deepEqual(t.lifeOrigin,[12,14]);
+  assert.deepEqual(m.missingWildSites,[]);
+});
+
 // A synthetic public road, one blocked strip, fields on the western half,
 // woods to the east and an existing authored encounter beside the road.
 function survey() {

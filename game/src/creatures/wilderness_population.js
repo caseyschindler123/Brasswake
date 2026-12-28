@@ -233,7 +233,7 @@ const WildernessPopulation=(()=>{
   }
   // Reuse the original survey's identity and random draws. A shifted home
   // keeps its old journal, tame offer and per-member generation keys.
-  function resettle(m,catalog,legal,shore,towns){
+  function resettle(m,catalog,legal,shore,towns,weather){
     const groups=m.roaming||m.wilderness;
     const occupied=[...m.terr,...groups],rosters=new Map();
     const room=(x,y,r)=>[[12,0],[-12,0],[0,12],[0,-12]].every(([dx,dy])=>
@@ -251,8 +251,10 @@ const WildernessPopulation=(()=>{
         if(!rosters.has(key))rosters.set(key,catalog.forRegion(r,hab));
         return rosters.get(key).includes(p);
       };
+      // A rocky ledge alone cannot sustain a bird whose visits require ash.
+      const exposed=(x,y,r)=>t.condition!=='volcanic'||weather.ashPossible(r,weather.site(r,m.ecology,x,y));
       const here=habitat(m,t.x,t.y),extensive=t.condition==='extensive';
-      if(accepts(t.r,here)&&(!t.resident||legal(t.x,t.y,t.r))&&(!t.aquatic||shore(t))&&
+      if(accepts(t.r,here)&&exposed(t.x,t.y,t.r)&&(!t.resident||legal(t.x,t.y,t.r))&&(!t.aquatic||shore(t))&&
          (!extensive||room(t.x,t.y,t.r))){t.hab=here;continue;}
       const desert=p.habitats.length===1&&p.habitats[0]==='desert'||t.tpl==='a4'&&t.r===5;
       const roll=random(t.schedule+':range');
@@ -264,7 +266,7 @@ const WildernessPopulation=(()=>{
       function visit(x,y){
         if(x<6||y<6||x>=m.w-6||y>=m.h-6||!legal(x,y,r))return false;
         const hab=habitat(m,x,y);
-        if(!accepts(r,hab)||extensive&&!room(x,y,r))return false;
+        if(!accepts(r,hab)||!exposed(x,y,r)||extensive&&!room(x,y,r))return false;
         if(occupied.some(a=>a!==t&&(x-a.x)**2+(y-a.y)**2<20**2)||
            m.sites.some(a=>a.r===r&&(x-a.x)**2+(y-a.y)**2<12**2))return false;
         if(t.aquatic&&(!['water','coast'].includes(hab)||!shore({...t,x,y,r,hab})))return false;

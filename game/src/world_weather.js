@@ -51,6 +51,9 @@ const WorldWeather = (() => {
     return {east,latitude,moisture,height:unit((heightSum-.30)/.70),desert:region===3?desert:0,exposure,wet,volcanic};
   }
 
+  function ashPossible(region,local){
+    return region===5&&local.volcanic>.25;
+  }
   function tallySnow(seed, day) {
     const year = Math.floor(day / 40);
     if (day !== year*40 + 30 + Math.floor(draw(seed,1,year,71)*10)) return null;
@@ -127,7 +130,7 @@ const WorldWeather = (() => {
         kind=frozen?'snow':'rain';
         label=frozen?'Snow':passSnow?'Rain · snow on high passes':'Rain';
         intensity=.20+.55*strength;
-      } else if (region===5 && volcanic>.25 && draw(seed,i,day,53)<.26*volcanic) {
+      } else if (ashPossible(region,local) && draw(seed,i,day,53)<.26*volcanic) {
         kind='ash'; label='Volcanic ash';
       } else if (hour>.1 && hour<.35 && wind<.36 && height<.4 &&
           draw(seed,i,day,59)<.10+.35*moisture+.45*wet) {
@@ -186,6 +189,6 @@ const WorldWeather = (() => {
       ]).filter(event => event.atMs > fromMs && event.atMs <= toMs)
       .sort((a, b) => a.atMs - b.atMs || a.id.localeCompare(b.id));
   }
-  return { site, schedule, projection, at, forecast, eventsBetween };
+  return { site, ashPossible, schedule, projection, at, forecast, eventsBetween };
 })();
 if (typeof module !== 'undefined') module.exports = WorldWeather;
