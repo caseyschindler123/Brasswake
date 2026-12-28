@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Fitted shops and walk-in buildings
+
+On 2026-12-28 UTC [PR #62](https://github.com/caseyschindler123/Brasswake/pull/62) delivered [1cb2b182](https://github.com/caseyschindler123/Brasswake/commit/1cb2b18233ab490657d730b48bc51e702bafef1c) over `783bf0aa`. The [Harbour Workshop and Provisioners](TOWN_DESIGN.md#harbour-trade-approaches) and six regional workshops gained floor space. [Fitted interiors](world/settlements.md#fitted-interiors) give sellers and customers room on opposite sides of the counter. The near walls lower on entry. [Older saves](systems/saves.md#map-migration) recover affected positions at the public entrance once.
+
+[Review 52270958716](https://github.com/caseyschindler123/Brasswake/actions/runs/52270958716) passed 178 journeys on the first attempt. [Delivery 52277096728](https://github.com/caseyschindler123/Brasswake/actions/runs/52277096728) published the tested archive once and passed all 24 hosted journeys across desktop Chromium and emulated phone Chromium and WebKit. The homepage, index and runtime matched the tested package.
+
+- HTML SHA-256 `87d5c076ef49c5d6af9539af3e3cb1e37d31b2aafad0a3379f066b7d8c0502f7`
+- Archive SHA-256 `5a0c8a206eba927f2b6e386f723c46f4e3fd5e1178720ceb2d846b744a5d054e`
+
+The floor survey covered 261 lots and 303 levels. All 265 door approaches were reachable. Four existing exterior sightline warnings remain. A separate public check with a synthetic character confirmed the Blacksmith map pin, Tamsin’s gift and one pair of gloves after reloading. Physical phones were untested.
+
 ## Field performance, character depth and camera zoom
 
 On 2026-12-28 UTC [PR #60](https://github.com/caseyschindler123/Brasswake/pull/60) delivered [783bf0aa](https://github.com/caseyschindler123/Brasswake/commit/783bf0aa9b796908209c039ff8bcd744755fb023) over `8eedbb07`. [Partial fades](artwork/field.md#motion-and-labels) cover players and bystanders at the correct depth while preserving 108-pixel character detail. The [world camera](systems/menus.md) starts at 115% and stays between 115% and 200%. The game skips offscreen drawing, shares combat and character work, spreads distant route searches and overlaps regional art preparation with entry.
