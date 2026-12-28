@@ -22,7 +22,7 @@ On foot, armor scales running travel once. Cloth and robes retain full pace, lea
 
 ### Riding horses
 
-**Planned field optimization.** Walking and running on foot retain the usual armor and carried-load rules and skip riding checks. Farm riders and mounted horses check current terrain and danger each time. The road bonus still depends on the live road and horse.
+**Travel pace.** Walking and running on foot retain the usual armor and carried-load rules and skip riding checks. Farm riders and mounted horses check current terrain and danger each time. The road bonus still depends on the live road and horse.
 
 **Regional stables.** Ask any Stablekeeper where the current visiting horse is for sale. The report lists its town, price, road speed and time remaining. The two outside stalls hold the local breed. A visitor occupies the middle stall at just one public stable. Blackwake sells only a Bay and never hosts a visitor.
 
@@ -41,7 +41,7 @@ Outdoors, use **Character → Statistics → Mount horse** or **Dismount**. A wa
 
 ## Water and boats
 
-Planned for the performance release. Sample footing even when stationary. Only a settled, dry actor with no input or route can skip the water step's device check. Check ownership before changing movement or water state, including on ice and when existing wet footing clears.
+Sample footing even when stationary. Only a settled, dry actor with no input or route can skip the water step's device check. Check ownership before changing movement or water state, including on ice and when existing wet footing clears.
 
 **Water and travel.** On foot, you wade in shallows and swim automatically in deep water. Check the current before crossing or launching a boat. Treading water uses stamina at half the swimming rate. Once exhausted, you lose health until you reach safety. Selected cold ponds freeze first and larger lakes follow. Boats and swimmers can keep a body of water open. Stable ice supports travelers. Use an auger to make a fishing hole. Thaw checks saved characters as well as the current player. See the [route guide](../WORLD_ROUTES.md) for crossings and fixed fires and the [cave notes](../MOUNTAINS_AND_CAVES.md) for underground routes.
 
@@ -75,7 +75,7 @@ A player-set waypoint can be toggled from a map marker or a destination row. The
 
 ## Collision, reach and saved charts
 
-**Planned route optimization.** Each navigator can reuse the obstacle-free distances between an identical sequence of valid ferry boarding tiles. Check current walkability and rebuild crossing identities and directions on every search. A shared pool retains up to 1 MiB of cleared search pages. No path, occupancy or actor data survives in the pool. Preserve cardinal order, preference ties, search limits and the enclosed-goal check.
+**Route planning.** Each navigator can reuse the obstacle-free distances between an identical sequence of valid ferry boarding tiles. Check current walkability and rebuild crossing identities and directions on every search. A shared pool retains up to 1 MiB of cleared search pages. No path, occupancy or actor data survives in the pool. Preserve cardinal order, preference ties, search limits and the enclosed-goal check.
 
 Manual movement uses fractional visible coordinates with swept body clearance, sliding and immediate steering. Integer tile ownership follows position; resource/step events use travelled distance so rocking across a boundary cannot farm steps. The concealment adapter passes one metered unit to `Sneaking.move` per actual-distance tick; coordinate displacement still detects teleports, independently of rounded tile ownership. Stopping never rewinds the visible actor. Scripted tile paths retain their existing behavior. The painted actor uses per-heading head registration and the authored phase anchor through walk/run. Foreground shoulder masks protect the moving arm.
 
@@ -89,9 +89,9 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 
 ## Decision log
 
-- 2026-12-28 · Planned. Skip unused mount queries and reuse only stable ferry distances and cleared scratch space. Verify [pace](../../qa/rules/travel.test.cjs) and [changing ferry access](../../qa/rules/gameplay.test.cjs).
+- 2026-12-28 · Skip unused mount queries and reuse only stable ferry distances and cleared scratch space. Verify [pace](../../qa/rules/travel.test.cjs) and [changing ferry access](../../qa/rules/gameplay.test.cjs).
 
-- 2026-12-28. Planned to skip the extra water ownership read on idle dry ground while retaining the check on every active water step.
+- 2026-12-28. Skip the extra water ownership read on idle dry ground while retaining the check on every active water step.
 
 - 2026-12-28. Separate public shop locations on the Town map from exploration, survey ownership, travel and private harbour discovery.
 

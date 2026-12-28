@@ -91,7 +91,7 @@ Verified SQL battle-feedback release ([release evidence](../RELEASE_HISTORY.md#s
 
 ### Battle interface
 
-**Planned field optimization.** The action bar reads the scene once per combat snapshot. Attacks keep the selected target and support actions still use the strongest pursuer. The controller shares sight, footing and pause checks only within that snapshot. Stealing checks the actual speaker separately. The Technique Book still requests the complete catalog. Requests, approaches and final commitments check live conditions again.
+**Action bar refresh.** The action bar reads the scene once per combat snapshot. Attacks keep the selected target and support actions still use the strongest pursuer. The controller shares sight, footing and pause checks only within that snapshot. Stealing checks the actual speaker separately. The Technique Book still requests the complete catalog. Requests, approaches and final commitments check live conditions again.
 
 Only settled idle creatures with zero awareness, no windup and no active return or pursuit anchor may skip distant detection work. Strike timers still run first. The ordinary movement pass processes decay and dying actors before skipping distance checks for stationary bystanders and fixtures. Alert, chase, leash and return transitions keep their ordinary update order.
 
@@ -131,7 +131,7 @@ Take stats from [combat profiles](../../src/creature_combat_profiles.js). Audit 
 
 ## Decision log
 
-- 2026-12-28 · Planned. Keep action checks live while sharing reads for each display refresh. Skip player checks for idle creatures that cannot gain awareness. See the [Boost tests](../../qa/rules/boost.test.cjs) and [wildlife checks](../../qa/rules/wilderness-combat.test.cjs).
+- 2026-12-28 · Keep action checks live while sharing reads for each display refresh. Skip player checks for idle creatures that cannot gain awareness. See the [Boost tests](../../qa/rules/boost.test.cjs) and [wildlife checks](../../qa/rules/wilderness-combat.test.cjs).
 
 - 2026-12-27. Let players choose Auto Boost before an attack sequence. Count the opening action once, preserve earned power across ordinary kills and keep healing independent. Retain assisted XP shares while restoring ordinary damage. Check the optional, required, reveal and capped-healing cases in [combat rules](../../qa/rules/boost.test.cjs).
 

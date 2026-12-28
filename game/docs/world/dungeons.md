@@ -59,7 +59,7 @@ Each floor admits one active monster hunter per ten ordinary hostiles, rounded d
 
 Outside the player's vicinity a short simulated fight uses the same damage checks, mana costs and counterattack intervals. It can change the hunter's own health, purse and bag without consuming a real spawn or awarding player progress. Saving preserves the remaining hunt time, site index and interval before another encounter. A distant group of travelers can prepare one new dungeon layout per roster update. Visible travelers can proceed immediately.
 
-**Planned floor preparation.** When an exact unweighted anchor is clear, the compiler can use it directly. Fallbacks retain row order and score ties. Only known rectangular fixtures completely outside the swept foot bounds skip edge checks. Existing floor identities, room membership, spawn positions and collision geometry stay unchanged.
+**Floor preparation.** When an exact unweighted anchor is clear, the compiler can use it directly. Fallbacks retain row order and score ties. Only known rectangular fixtures completely outside the swept foot bounds skip edge checks. Existing floor identities, room membership, spawn positions and collision geometry stay unchanged.
 
 ## Saved floors and retired entrances
 
@@ -79,7 +79,7 @@ A local synthetic study of 384 dungeon expeditions with simplified rarity rolls 
 
 ## Decision log
 
-- 2026-12-28 · Planned. Reduce the cost of the first floor visit while retaining one cold layout per distant group and immediate visible trips. Preserve [clearance and all 32 return routes](../../qa/rules/dungeon-movement.test.cjs).
+- 2026-12-28 · Reduce the cost of the first floor visit while retaining one cold layout per distant group and immediate visible trips. Preserve [clearance and all 32 return routes](../../qa/rules/dungeon-movement.test.cjs).
 
 - 2026-12-27. Preserve the sealed arch boundary and distinguish the synthetic timing study from observed play.
 

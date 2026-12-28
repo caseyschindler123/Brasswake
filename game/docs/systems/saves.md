@@ -28,7 +28,7 @@ The selection screen offers Delete a character and Delete this world. Both requi
 
 ## Write protection
 
-Planned for the performance release. Each save creates one fresh learning snapshot per populated world and serializes it with each of that world's characters. Treat those snapshots as read-only. Reuse a validated exploration string only on the same current-format chart object while the string is unchanged. Recheck map rights, waypoints, daily locks, dungeon progress and interiors each save. Ownership reads at writes, account transitions and entry checkpoints stay live. A motionless player on dry ground needs no extra water movement check.
+Each save creates one fresh learning snapshot per populated world and serializes it with each of that world's characters. Treat those snapshots as read-only. Reuse a validated exploration string only on the same current-format chart object while the string is unchanged. Recheck map rights, waypoints, daily locks, dungeon progress and interiors each save. Ownership reads at writes, account transitions and entry checkpoints stay live. A motionless player on dry ground needs no extra water movement check.
 
 Current-format slots require distinct character IDs within each world. An ambiguous device roster opens recovery and retains its original bytes. A malformed import cannot replace a working roster. Duplicate display names and IDs in separate worlds remain supported.
 
@@ -80,7 +80,7 @@ For local records see [rooms](../world/settlements.md), [houses](housing.md), [d
 
 ## Decision log
 
-- 2026-12-28. Planned reuse of validated chart strings and per-save world learning snapshots. Preserve the serialized backup, full account writes, deadlines and conflict checks.
+- 2026-12-28. Reuse validated chart strings and per-save world learning snapshots. Preserve the serialized backup, full account writes, deadlines and conflict checks.
 
 - 2026-12-27. Preserve one personal walk and starter grant across exports and restoration without changing the v10 envelope.
 - 2026-12-27. Keep planned trade receipts and household seed limits inside the existing export and recovery boundaries.
