@@ -5622,20 +5622,20 @@
   // Some buildings span several screens. Reject unrelated images before
   // applying their alpha to the overlay, including flipped and skewed cuts.
   const actorRects=[];
-  function coversActor(g,args){
+  function coversActor(g,args,rects){
     const t=g.getTransform(),i=args.length===9?5:1;
     const w=args[i+2]??args[0].width,h=args[i+3]??args[0].height;
     const x=args[i]+w/2,y=args[i+1]+h/2;
     const u=t.a*x+t.c*y+t.e,v=t.b*x+t.d*y+t.f;
     const dx=(Math.abs(t.a*w)+Math.abs(t.c*h))/2+1;
     const dy=(Math.abs(t.b*w)+Math.abs(t.d*h))/2+1;
-    return actorRects.some(r=>r.left<u+dx&&r.right>u-dx&&r.top<v+dy&&r.bottom>v-dy);
+    return rects.some(r=>r.left<u+dx&&r.right>u-dx&&r.top<v+dy&&r.bottom>v-dy);
   }
   // Keep terrain at its normal resolution. Once a person is visible,
   // later scenery also cuts its shape out of the people already drawn.
   // Mirror the drawing operations, including the striped roof's patterned
   // fill and wall clips, without copying a full canvas for every actor.
-  function depthPainter(world,overlay){
+  function depthPainter(world,overlay,rects=actorRects){
     const mirrored=new Set(['save','restore','translate','scale','rotate','transform',
       'beginPath','closePath','moveTo','lineTo','rect','roundRect','arc','arcTo','ellipse',
       'bezierCurveTo','quadraticCurveTo','clip','fill','stroke','fillRect','strokeRect',
@@ -5646,9 +5646,27 @@
         if(methods[key])return methods[key];
         const fn=g[key];
         if(typeof fn!=='function')return fn;
+        // Absolute transforms (including rock clips) address world backing pixels.
+        // Re-read the ratio on every reset because the painter survives resizes.
+        if(key==='setTransform'||key==='resetTransform')return methods[key]=function(...args){
+          fn.apply(g,args);
+          const t=g.getTransform(),ratio=zoom*dpr/K;
+          overlay.setTransform(t.a*ratio,t.b*ratio,t.c*ratio,t.d*ratio,t.e*ratio,t.f*ratio);
+        };
         return methods[key]=mirrored.has(key)?function(...args){
           fn.apply(g,args);
-          if(key!=='drawImage'||coversActor(g,args))overlay[key](...args);
+          if(key==='drawImage'){
+            if(!coversActor(g,args,rects))return;
+            if(TallyportArchitecture.isReveal(args[0])){
+              // Blend the faded wall or canopy into the person. Erasing alone
+              // would let the ground behind a translucent wall show through.
+              overlay.globalCompositeOperation='source-atop';
+              overlay.drawImage(...args);
+              overlay.globalCompositeOperation='destination-out';
+              return;
+            }
+          }
+          overlay[key](...args);
         }:fn.bind(g);
       },
       set(g,key,value){
@@ -8354,7 +8372,7 @@
       ...(new URLSearchParams(location.search).has('visual_test')&&{kellConditions:conditions=>{
         if(world?.kellArchive)world.kellArchive.visualConditions=conditions;
       }}),
-      forageInTown:(x,y)=>forageInTown(world,x,y), householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:viewSettled(), adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats,measuredFurnishingPlan:TallyportArchitecture.measuredFurnishingPlan,measuredWallDressing:TallyportArchitecture.measuredWallDressing,regionalWallDressing:(b,room,venue)=>[...(regionalInteriorMounts(b,room,regionalShape(room),0,regionalHeight(b),venue)||[])].map(([,kind])=>kind), measuredRearRoomWindowFaces:b=>TallyportArchitecture.rearRoomWindowFaces(b.measured,(x,y,z)=>sceneGroundPoint(x,y,z).map(v=>v*zoom)), regionalBuildingCache:regionalCacheStats, roofWeather:RoofWeather.stats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, heroPaintImage:()=>heroPaintImage, paintedDollFitting:CharacterPortrait.fitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, movementTile:playerMovementTile, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose,
+      forageInTown:(x,y)=>forageInTown(world,x,y), householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:viewSettled(), adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats,measuredFurnishingPlan:TallyportArchitecture.measuredFurnishingPlan,measuredWallDressing:TallyportArchitecture.measuredWallDressing,regionalWallDressing:(b,room,venue)=>[...(regionalInteriorMounts(b,room,regionalShape(room),0,regionalHeight(b),venue)||[])].map(([,kind])=>kind), measuredRearRoomWindowFaces:b=>TallyportArchitecture.rearRoomWindowFaces(b.measured,(x,y,z)=>sceneGroundPoint(x,y,z).map(v=>v*zoom)), regionalBuildingCache:regionalCacheStats, roofWeather:RoofWeather.stats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, heroPaintImage:()=>heroPaintImage, depthPainter, reveal:TallyportArchitecture.reveal, paintedDollFitting:CharacterPortrait.fitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, movementTile:playerMovementTile, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose,
       // Resolve real scene actors by their descriptor object. Synthetic
       // comparisons may intentionally change tone, clothing or equipment.
       npcFrame:(look,pose)=>npcFrame(look,pose,map?.ents.find(e=>e.npcLook===look)),
