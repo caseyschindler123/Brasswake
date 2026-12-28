@@ -59,6 +59,8 @@ Each floor admits one active monster hunter per ten ordinary hostiles, rounded d
 
 Outside the player's vicinity a short simulated fight uses the same damage checks, mana costs and counterattack intervals. It can change the hunter's own health, purse and bag without consuming a real spawn or awarding player progress. Saving preserves the remaining hunt time, site index and interval before another encounter. A distant group of travelers can prepare one new dungeon layout per roster update. Visible travelers can proceed immediately.
 
+**Floor preparation.** When an exact unweighted anchor is clear, the compiler can use it directly. Fallbacks retain row order and score ties. Only known rectangular fixtures completely outside the swept foot bounds skip edge checks. Existing floor identities, room membership, spawn positions and collision geometry stay unchanged.
+
 ## Saved floors and retired entrances
 
 - **Dungeon state:** `S.dungeon` is the active `{layout,r,f,x,y,back,tutorial}` expedition; `S.dungeons[r]` stores a version, local reward day, compact explored-tile bitsets per floor, opened gates, read notes, kill timestamps, unexpired corpse contents, daily floor seals, keeper unlock and claimed container ids. `DG` is an ephemeral game adapter for the current expedition. Scene receives plain progress data through HOST and never reads S. `save()` snapshots explored terrain/corpses and current position; reload/import/cloud replacement/slot selection restore a valid floor and safe coordinate.
@@ -76,6 +78,8 @@ The 23 December decision supersedes the earlier manuscript. Dismiss the plate in
 A local synthetic study of 384 dungeon expeditions with simplified rarity rolls averaged 19.9, 21.7, 28.7 and 40.9 active hunting minutes from Beginner to Grandmaster. Five hunters died. This measures trip length in simulation. Device performance and player encounter frequency remain unmeasured.
 
 ## Decision log
+
+- 2026-12-28 · Reduce the cost of the first floor visit while retaining one cold layout per distant group and immediate visible trips. Preserve [clearance and all 32 return routes](../../qa/rules/dungeon-movement.test.cjs).
 
 - 2026-12-27. Preserve the sealed arch boundary and distinguish the synthetic timing study from observed play.
 

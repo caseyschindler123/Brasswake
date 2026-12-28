@@ -62,3 +62,107 @@ test('Location fades once per area and expires independently of pursuit and buil
   assert.deepEqual(update(10001,home),[true,true,true,'Tallyport','']);
   assert.deepEqual(update(10002,{id:'wild:1',name:'Wilderness'}),[false,false,true,'Wilderness','']);
 });
+
+test('Surface rows and chunks retain every projected edge at fractional camera offsets',()=>{
+  const src=fs.readFileSync(sourcePath('scene_tallyport_view'),'utf8');
+  const windowFor=new Function('T',src.slice(src.indexOf('  function surfaceWindow('),src.indexOf('  function sceneGroundPoint('))+';return surfaceWindow')(16);
+  for(const [width,height] of [[170,314],[372,232],[1114,627]]){
+    for(const delta of [-.333,0,.667,7.25]){
+      const project=(x,y)=>[width/2+delta+16*(x-y),height/2-1600+8*(x+y)-delta];
+      const view=windowFor({project},width,height);
+      let visible=0;
+      for(let y=24;y<176;y++)for(let x=24;x<176;x++){
+        const [u,v]=project(x+.5,y+.5);
+        const inside=x>=view.first(y)&&x<=view.last(y);
+        const touches=u>=-18&&u<=width+18&&v>=-10&&v<=height+10;
+        assert.equal(inside,touches);
+        if(!inside)continue;
+        visible++;
+        assert.ok(view.intersects(x&~7,y&~7,8));
+      }
+      const span=(width+2*height)/32;
+      assert.ok(visible>0&&visible<.6*span*span,'Reject the invisible corners');
+    }
+  }
+});
+
+test('The local actor list keeps draw order, distant charges and separate map markers',()=>{
+  const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const select=new Function(src.slice(src.indexOf('  function fieldActors('),src.indexOf('  function minimapBounds('))+';return fieldActors')();
+  const all=[0,14,55,30,80,99,103].map(x=>({x,fx:x,y:23,fy:23}));
+  all[4].combat={windup:1};
+  all[5].atlasDesk={};
+  const query=()=>select(all,[20,20,35,35],{sx0:0,sy0:0,mw:63,mh:63});
+  assert.deepEqual(query().local,[all[1],all[3],all[4],all[5]]);
+  assert.deepEqual(query().markers,all.slice(0,4));
+  all[4].combat.windup=0;all[6].x=all[6].fx=22;
+  assert.deepEqual(query().local,[all[1],all[3],all[5],all[6]]);
+});
+
+test('Cold terrain spends its slot on the player before distant gaps and ahead of travel',()=>{
+  const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const map={w:160,h:160,chunks:new Map()};
+  const prepare=new Function('map','P','DIRV','CS',src.slice(src.indexOf('  function prepareTerrain('),src.indexOf('  function trim(limit'))+';return prepareTerrain')(map,{fx:20,fy:20,path:[1],dir:0},[[1,0]],8);
+  const next=()=>prepare({intersects:(x,y)=>y===16&&x>=8&&x<=24},8,16,31,23);
+  assert.deepEqual(next(),{count:3,next:{x:2,y:2,on:true}});
+  for(const x of [1,2,3])map.chunks.set(2000+x,{});
+  assert.deepEqual(next().next,{x:4,y:2,on:false});
+  map.chunks.set(2004,{});
+  assert.equal(next().next,null);
+});
+
+test('Actor silhouette includes painted extremities and ignores the faint halo',()=>{
+  const src=fs.readFileSync(sourcePath('character_field'),'utf8');
+  const bounds=new Function(src.slice(src.indexOf('  function silhouette('),src.indexOf('  function frameMetadata('))+';return silhouette')();
+  const pixels=new Uint8ClampedArray(8*5*4);
+  for(const [x,y,alpha] of [[0,0,45],[2,1,46],[6,3,190],[3,3,255],[7,4,40]])pixels[(y*8+x)*4+3]=alpha;
+  assert.deepEqual(bounds(8,5,pixels),{left:2,right:6,top:1,bottom:3});
+});
+
+test('Stationary fixtures skip distance checks without skipping death, return or chase updates',()=>{
+  const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const begin=src.indexOf('    for (const e of map.ents)',src.indexOf('    stepAdventurers(dt);'));
+  const end=src.indexOf('      const safeGround=',begin);
+  assert.ok(begin>0&&end>begin);
+  const tick=new Function('map','host',
+    'const P={fx:0,fy:0},dt=.25,locked=false,combatEntity=e=>!!e.combat,endChase=e=>{e.returning=true;};'+
+    src.slice(begin,end)+'}');
+  const fixture={kind:'board',get fx(){throw Error('unused position');}};
+  const corpse={kind:'mon',dead:true,decay:.1};
+  const npc={fx:80,fy:0,t:1,kind:'guard',chase:.2};
+  const busy={...npc,busy:true};
+  const active={...npc,combat:{phase:'chase'}};
+  let checks=0;
+  tick({ents:[fixture,corpse,npc,busy,active]},{chasing:()=>true,combatEnabled:()=>++checks});
+  assert.equal(corpse.dying,.4);
+  assert.equal(npc.t,.75);
+  assert.equal(busy.chase,0);
+  assert.equal(busy.t,1);
+  assert.equal(active.chase,.2);
+  assert.equal(checks,1);
+});
+
+test('World terrain chooses the same ground and biome without sampling unused layers',()=>{
+  const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const land=Uint8Array.from([0,2,1,1,1,1,1,1,1,1]);
+  const m={reg:[1,1,7,1,1,1,1,1,2,1],b:[],t:[]};
+  const town=Array.from({length:9},()=>[100,100]);
+  const bio=town.map((_,r)=>({liquid:r===2?'lava':'water'}));
+  const generate=new Function('TOWN','BIO','WW',src.slice(src.indexOf('  function generateTerrainRow('),
+    src.indexOf('  function* generateWorld('))+';return generateTerrainRow')(town,bio,land.length);
+  const used=[];
+  const noise=Array.from({length:10},(_,i)=>(x,y)=>{
+    const tile=Math.round(x*({0:6,1:6,4:38,5:12,6:50,8:27})[i]);
+    used.push([i,tile]);
+    if(i===4||i===5)return tile===2?.71:tile===3?.65:.5;
+    if(i===8)return tile===4?.85:tile===5?.74:.4;
+    if(i===6)return tile===6?.7:.4;
+    if(i===1)return .71;
+    return tile===9?.6:.5;
+  });
+  generate(m,0,land,noise,[],[],Array(9).fill(.8),Array(9).fill(.72));
+  assert.deepEqual(m.t,[4,5,9,0,4,5,0,0,5,1]);
+  assert.deepEqual(Array.from({length:10},(_,i)=>m.b[i]||0),[0,1,10,11,1,1,9,1,2,1]);
+  assert.deepEqual(used.filter(([i])=>i===1),[[1,8]]);
+  assert.deepEqual(used.filter(([i])=>i===6),[[6,6],[6,7],[6,9]]);
+});

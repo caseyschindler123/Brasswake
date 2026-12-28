@@ -121,8 +121,31 @@ function scene(){
   const source=['scene_combat','scene_wilderness'].map(file=>
     fs.readFileSync(require.resolve('../../src/'+file),'utf8')).join('\n');
   const engine=vm.runInNewContext(source+'\n({combatEngage,combatStep,combatBlocked,combatPush})',context);
-  return {e,map,frozen,key,engine,P};
+  return {e,map,frozen,key,engine,P,host};
 }
+
+test('distant idle wildlife skips player checks but updates strikes, alert decay and nearby detection',()=>{
+  const {e,P,engine,host}=scene();
+  let ground=0,aggro=0;
+  host.aggro=()=>{aggro++;return true;};
+  host.safeGround=()=>{ground++;return false;};
+  e.terr={wilderness:true,mode:'pack'};
+  e.inst={tpl:'b403'};
+  e.combat.striking=.5;
+  P.x=P.fx=8;
+  engine.combatStep(.25);
+  assert.equal(e.combat.striking,.25);
+  assert.equal(e.combat.phase,'idle');
+  assert.deepEqual([ground,aggro],[0,0]);
+  Object.assign(e.combat,{phase:'alert',awareness:90});
+  engine.combatStep(.1);
+  assert.ok(e.combat.awareness<90&&e.combat.awareness>0);
+  assert.deepEqual([ground,aggro],[1,0]);
+  P.x=P.fx=41;
+  engine.combatStep(.4);
+  assert.equal(e.combat.phase,'chase');
+  assert.deepEqual([ground,aggro],[2,1]);
+});
 
 test('a roaming swimmer chases from its current position, respects the shore and cannot be pushed onto ice',()=>{
   const {e,frozen,key,map,engine,P}=scene();

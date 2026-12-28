@@ -233,3 +233,42 @@ test('Duplicate character IDs cannot authorize a different slot in the same hous
   assert.equal(saves.accountFrom(save) === null, true, 'ambiguous household must be recoverable without authorizing play');
   assert.equal(JSON.stringify(save), before);
 });
+
+test('Saving a full roster normalizes learning once per world and reuses only unchanged chart strings', () => {
+  const fs = require('node:fs');
+  const game = fs.readFileSync(sourcePath('game'), 'utf8');
+  const chart = fs.readFileSync(sourcePath('cartography'), 'utf8');
+  let masks = 0, snapshots = 0;
+  class CountedMask extends Uint8Array { constructor(...args) { super(...args); masks++; } }
+  const Cartography = new Function('module','Geography','Uint8Array',chart+'\nreturn Cartography;')(
+    undefined, require('../../src/geography'), CountedMask);
+  const A = account();
+  for (const [index,w] of A.worlds.entries()) {
+    w.learning = {index};
+    w.slots = w.slots.map((_,i) => ({uid:index+'-'+i,cartography:{v:2,explored:'ab.c.b',maps:{1:true}}}));
+  }
+  const sync = new Function('A','Cartography','Learning',
+    'let S=null, loadStats, groundCache, sceneUp=false, interiorSaveTimer=0;'+
+    'const boatActive=()=>false, CMap={snapshot(){}}, DungeonProgress={compact(){}},'+
+    'now=()=>0, Interiors={normalizeProgress(){}};'+
+    game.slice(game.indexOf('function syncA('),game.indexOf('const calendarEventSource'))+
+    'return syncA;')(A,Cartography,{normalize(value){snapshots++;return {...value};}});
+  sync();
+  const first = JSON.stringify(A);
+  assert.equal(masks,15);
+  masks=0;
+  sync();
+  assert.equal(JSON.stringify(A),first);
+  assert.equal(masks,0);
+  assert.equal(snapshots,6);
+  const changed=A.worlds[2].slots[4].cartography;
+  changed.explored='!invalid';
+  changed.maps[1]='yes';
+  A.worlds[2].learning.index=9;
+  sync();
+  assert.equal(masks,1);
+  assert.equal(A.worlds[2].slots[4].cartography.explored,'');
+  assert.deepEqual(A.worlds[2].slots[4].cartography.maps,{});
+  assert.equal(A.worlds[2].slots[4].learningSnapshot.index,9);
+  assert.equal(A.worlds[1].slots[4].learningSnapshot.index,1);
+});

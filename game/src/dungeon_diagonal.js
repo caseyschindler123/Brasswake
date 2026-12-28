@@ -13,17 +13,27 @@ const DungeonDiagonal = (() => {
     [.02,-.38,.42,.42], [-.28,-.28,.60,.60], [-.18,-.18,.42,.42], null,
     [-.43,.01,.64,.56], [-.27,-.27,.60,.60], [-.29,-.23,.29,.29], [-.26,-.23,.58,.52],
   ];
+  const rectangles=new WeakSet();
   function fixtureBase(region,x,y){
     const base=fixtureBases[region-1];
     if(!base)return {x,y};
     const [dx,dy,w,h]=base,left=x+dx-w/2,top=y+dy-h/2;
     const points=[[left,top],[left+w,top],[left+w,top+h],[left,top+h]];
+    rectangles.add(points);
     return {x,y,points,edges:points.map((a,i)=>({a,b:points[(i+1)%points.length]}))};
   }
   function fixtureClear(layout,x,y,nx,ny,clearance=radius){
-    return !layout?.fixtures?.some(fixture=>fixture.points&&
-      (!footprints.clear(fixture,x,y,nx,ny,clearance)||
-        footprints.contains(fixture.points,nx,ny)));
+    if(!layout?.fixtures?.length)return true;
+    const left=Math.min(x,nx)-clearance,right=Math.max(x,nx)+clearance;
+    const top=Math.min(y,ny)-clearance,bottom=Math.max(y,ny)+clearance;
+    for(const fixture of layout.fixtures){
+      const p=fixture.points;
+      if(!p)continue;
+      // Only the rectangles built above have known opposite corners.
+      if(rectangles.has(p)&&(right<p[0][0]||left>p[2][0]||bottom<p[0][1]||top>p[2][1]))continue;
+      if(!footprints.clear(fixture,x,y,nx,ny,clearance)||footprints.contains(p,nx,ny))return false;
+    }
+    return true;
   }
   const dry = code => code === 1 || code === 4;
   const terrain = {'#':0,' ':0,X:0,K:0,'~':2,'!':3,'=':4};
@@ -249,11 +259,21 @@ const DungeonDiagonal = (() => {
     for(const cell of [...gate,...secret])taken.add(index(cell));
     for(let j=0;j<tiles.length;j++)if(dry(tiles[j]))dryCells.push([j%w,Math.floor(j/w)]);
     const dist=([x,y],[xx,yy])=>(x-xx)**2+(y-yy)**2;
-    const nearest=(target,filter=()=>true,prefer=()=>0)=>{
+    const nearest=(target,filter=()=>true,prefer)=>{
+      const [tx,ty]=target;
+      const available=(x,y,point)=>{
+        const i=y*w+x;
+        return !openingCells.has(i)&&!taken.has(i)&&fixtureClear(m,x,y,x,y)&&filter(point);
+      };
+      // A clear, unweighted, exact anchor has no competitor. Preserve the
+      // original row order for ties whenever the anchor needs a fallback.
+      if(!prefer&&Number.isInteger(tx)&&Number.isInteger(ty)&&dry(at(m,tx,ty))&&available(tx,ty,target))return target;
       let best=null,cost=Infinity;
       for(const point of dryCells){
-        const i=index(point), score=dist(point,target)+prefer(point);
-        if(score>=cost||openingCells.has(i)||taken.has(i)||!fixtureClear(m,...point,...point)||!filter(point))continue;
+        const x=point[0],y=point[1],base=(x-tx)**2+(y-ty)**2;
+        if(base>=cost)continue; // Crowd and exposure penalties are nonnegative.
+        const score=prefer?base+prefer(point):base;
+        if(score>=cost||!available(x,y,point))continue;
         best=point;cost=score;
       }
       if(!best)throw Error('No clear position '+r+'/'+f+' '+target);
@@ -283,8 +303,8 @@ const DungeonDiagonal = (() => {
     const roomIndex = new Int16Array(w*h).fill(-1);
     for(const point of dryCells){
       let chosen=-1,best=Infinity;
-      for(const [i,room] of rooms.entries()){
-        const score=dist(point,[room.cx,room.cy]);
+      for(let i=0;i<rooms.length;i++){
+        const room=rooms[i],score=(point[0]-room.cx)**2+(point[1]-room.cy)**2;
         if(score<best){chosen=i;best=score;}
       }
       const j=index(point);roomIndex[j]=chosen;rooms[chosen].cells.push(j);
@@ -393,9 +413,10 @@ const DungeonDiagonal = (() => {
       }
     }
     const ledges=new Map();
-    for(const [x,y] of dryCells)for(const [axis,[dx,dy]] of [[1,0],[0,1]].entries()){
-      const edge=ledge(m,x,y,dx,dy);
-      if(edge)ledges.set(index([x,y])*2+axis,edge);
+    for(const [x,y] of dryCells){
+      const horizontal=ledge(m,x,y,1,0),vertical=ledge(m,x,y,0,1);
+      if(horizontal)ledges.set((y*w+x)*2,horizontal);
+      if(vertical)ledges.set((y*w+x)*2+1,vertical);
     }
     return {...old,...m,diagonal:true,entry,up,down,flights:[up,down].filter(Boolean),entities,rooms,roomIndex,revision:revisionFor(r),stairWalls,ledges,
       opaque:Uint8Array.from(tiles,t=>+(t===0))};

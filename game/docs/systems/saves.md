@@ -28,6 +28,8 @@ The selection screen offers Delete a character and Delete this world. Both requi
 
 ## Write protection
 
+Each save creates one fresh learning snapshot per populated world and serializes it with each of that world's characters. Treat those snapshots as read-only. Reuse a validated exploration string only on the same current-format chart object while the string is unchanged. Recheck map rights, waypoints, daily locks, dungeon progress and interiors each save. Ownership reads at writes, account transitions and entry checkpoints stay live. A motionless player on dry ground needs no extra water movement check.
+
 Current-format slots require distinct character IDs within each world. An ambiguous device roster opens recovery and retains its original bytes. A malformed import cannot replace a working roster. Duplicate display names and IDs in separate worlds remain supported.
 
 **Update protection.** Before the first account write by a new content-addressed game bundle, keep the original stored bytes in a separate device record under the account key plus `.before-update`. Keep the newest three distinct update generations. Confirm the history write and unchanged source before replacing the account. An interrupted migration retains a recoverable copy. On quota or read-back failure preserve the primary record and signal a failed save. Practice mode never accesses the device history. Inline previews without a bundle ID have no update detection.
@@ -77,6 +79,8 @@ For local records see [rooms](../world/settlements.md), [houses](housing.md), [d
 - **Multiplayer:** discussed and set aside.
 
 ## Decision log
+
+- 2026-12-28. Reuse validated chart strings and per-save world learning snapshots. Preserve the serialized backup, full account writes, deadlines and conflict checks.
 
 - 2026-12-27. Preserve one personal walk and starter grant across exports and restoration without changing the v10 envelope.
 - 2026-12-27. Keep planned trade receipts and household seed limits inside the existing export and recovery boundaries.

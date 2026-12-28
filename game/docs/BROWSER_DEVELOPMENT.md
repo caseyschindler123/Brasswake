@@ -10,6 +10,23 @@ Use [continuity](../qa/continuity/index.cjs) for synthetic storage. Avoid privat
 
 A new scenario exports a unique name and an async function in its owner's case list. Standard checks run in the local and release inventories. A deep check runs in release and nightly. Set hosted only for production-safe journeys with isolated user data. A case limited to a specific engine must give its exact profiles. Never mark unexecuted evidence as passing. [Delivery and diagnosis](05_CODING_WORKFLOW.md#scope-based-criteria).
 
+## Field timing
+
+Use the [local benchmark](../qa/field-bench.cjs) from a registered checkout in `game/`. Build the exact commit with `node -e "require('./qa/package.cjs').build()"`. Keep another verified pre-change package in its own registered output until the comparison finishes. Set `$before` to that package’s absolute `dist` path in PowerShell. Run on a quiet machine, one benchmark at a time.
+
+```powershell
+node qa/temporary.cjs qa/field-bench.cjs --before "$before" --old-zoom 115 --runs 3
+node qa/temporary.cjs qa/field-bench.cjs --before "$before" --old-zoom 115 --diagnose
+```
+
+The first command compares the same effective 115% on both builds. The candidate starts with a saved 110% and must clamp it to 115%. Omit `--old-zoom` to also measure the previous 110% on each pass. The candidate measurement is shared across both comparisons. Each profile reverses build order on even runs. For standalone sampling, use `--baseline` in the pre-change checkout when the script is available there, or no arguments in the candidate. Use `--profile desktop` or `--profile phone` to isolate one device. Each window lasts 1,600 ms by default. For longer observations set `--ms` up to 10,000. A changed street, blocked input, unexpected zoom or interrupted capture invalidates the run. Check the raw evidence and [controls](../qa/system/field-bench.test.cjs) before investigating a new route.
+
+Each trial uses a fresh headless Chromium context with a synthetic account and seeded random stream. The desktop is 1280×800 at DPR 1 with ArrowRight. The 390×720 phone uses DPR 3 and holds a touch on the walking part of the joystick. Real time and ambient activity still vary. Navigation and Play durations end at a settled field. After idle at spawn, a prepared hop sets up each walk. The first pass and immediate repeat start on the same line through Tallyport, Aldermoot or woodland. The log separates entry and fade time from walking. First visits can share warm assets, especially near spawn.
+
+The managed `logs` folder gets newline-delimited JSON with package identities, raw scene frame intervals, memory snapshots and results. The table reports medians across trials. Each trial pools the six walk windows for frame p95 and counts over 50 and 100 ms per captured minute. Idle has its own p95. Compare raw counts and elapsed time as short samples can magnify a single stall. Movement uses tile displacement per elapsed second. Latency runs from the browser’s input timestamp to the first animation callback observing changed position. It excludes physical display latency. Heap and cache bytes are estimates and can overlap.
+
+The second command runs a separate instrumented pass. Divide Canvas 2D call counts and synchronous scene loop milliseconds by `diagnostics.loops` in each sample. Overlay and corner map operations are subsets of the canvas totals. Terrain hits and misses count chunk reads, including a miss served by the fallback. Startup and movement windows include Chromium CPU samples by function name. Compare self counts and inclusive stack counts separately. For example, look under `draw`, `paintEnvironmentLight`, `paintEnvironmentWeather`, `localChart`, `stepAdventurers`, `combatStep` and `save`. Calls with the same name share a count. Unobserved functions may be too short to sample. The instrumentation adds work. Keep its timing separate from clean trials. Neither pass establishes physical phone behavior, GPU cost or release readiness.
+
 ## Limits of prepared journeys
 
 The shore-cottage journey starts with a deed. It leaves architect purchase, cross-region placement and saved pier reactions after a catch unverified. The night-alchemy journey opens the workbench to avoid overlapping Close and Leave controls in WebKit. That route leaves their disambiguation untested.
@@ -19,6 +36,8 @@ The [bounty board journey](../qa/journey/bounty.cjs) needs an open escape diagon
 The level-nine protection journey must load a save with a legacy demand. Capture the stored bytes during the same browser operation that saves the synthetic demand. Load those bytes once before the game boots on reload. Check the demand ID at both boundaries. A live law tick can otherwise clear it before reload and leave the migration untested.
 
 ## Decision log
+
+- 2026-12-28. Compare field rendering at equal zoom with separate old-default measurements, real movement inputs and isolated diagnostic counters. Keep timing outside the delivery inventory.
 
 - 2026-12-28. Verify the legacy demand in storage and at reload before testing level-nine protection in play.
 

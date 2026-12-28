@@ -20,9 +20,74 @@ function fixture(sceneMethods) {
     corpse(entity,loot){entity.kind='corpse';entity.dead=true;entity.loot=loot;},
     addEnt(scene,entity){scene.ents.push(entity);return entity;},
     performance:{now:()=>0}};
-  const scene=runInNewContext(source+'\n({stepAdventurers,travelerDeath,rememberTravelerSighting,travelerSight,travelerPerception,travelerFight})',context);
+  const scene=runInNewContext(source+'\n({stepAdventurers,travelerDeath,rememberTravelerSighting,travelerSight,travelerPerception,travelerFight,current:()=>adventurerView})',context);
   return {scene,roster,world,P,host,context};
 }
+
+function distantWalks(){
+  const {scene,world,roster,P}=fixture();
+  const {people}=roster;
+  people.length=16;
+  const searches=[],closed=new Set();
+  const nav=require('../../src/world/navigation').create(120,20,(x,y)=>!closed.has(y*120+x));
+  world.cartography={ferryLinks:[],navigator:{route(from,to,links,...rest){
+    searches.push([from[1],links.length]);
+    return nav.route(from,to,links,...rest);
+  }}};
+  scene.stepAdventurers(0);
+  const view=scene.current();
+  for(const a of people){
+    Object.assign(a,{at:[60,a.id],scene:0,wait:a.id<8?0:5,leg:0});
+    view.last[a.id]=roster.clock-1;
+    view.runtime.set(a.id,{life:a.life,trip:a.trip,look:{},route:[{action:'pass',scene:0,at:[110,a.id]}]});
+  }
+  return {step:scene.stepAdventurers,world,people,view,searches,closed,P};
+}
+
+test('remote long searches spread across frames in roster order and earn the original movement credit',()=>{
+  const {step,people,view,searches}=distantWalks();
+  step(.08);
+  assert.deepEqual(searches,[[0,0],[1,0]]);
+  for(let i=0;i<3;i++)step(.016);
+  assert.deepEqual(searches,people.slice(0,8).map(a=>[a.id,0]));
+  for(const a of people.slice(0,8)){
+    assert.deepEqual(a.at,[63,a.id]);
+    assert.ok(Math.abs(view.runtime.get(a.id).credit-.51)<1e-9);
+  }
+  step(.08);
+  assert.equal(searches.length,8);
+  assert.ok(people[8].wait<4);
+});
+
+test('boarding, nearby visits and retries stay immediate and approaching a queue finishes it',()=>{
+  const {step,world,people,view,searches,P}=distantWalks();
+  world.cartography.ferryLinks.push({id:'cross',from:[60,3],to:[109,3]});
+  people[4].at=[35,4];
+  view.runtime.get(5).failures=1;
+  step(.08);
+  assert.deepEqual(searches,[[0,1],[1,1],[3,1],[4,1],[5,1]]);
+  assert.equal(people[3].rb,true);
+  assert.deepEqual(people[3].landing,[109,3]);
+  P.x=30;
+  people[4].lodged=true;
+  step(.01);
+  assert.deepEqual(searches.slice(5),[[2,1],[6,1],[7,1]]);
+});
+
+test('remote walks read current terrain and ferry links, discard stale trips and finish before a slow batch',()=>{
+  const {step,world,people,searches,closed}=distantWalks();
+  step(.08);
+  closed.add(120*2+61);
+  world.cartography.ferryLinks.push({id:'new',from:[61,3],to:[109,3]});
+  people[4].trip++;
+  people[5].lodged=true;
+  step(.08);
+  assert.deepEqual(searches,[[0,0],[1,0],[2,1],[3,1],[6,1],[7,1]]);
+  assert.notDeepEqual(people[2].at,[63,2]);
+  assert.deepEqual(people[3].at,[61,3]);
+  assert.deepEqual(people[4].at,[60,4]);
+  assert.deepEqual(people[5].at,[60,5]);
+});
 
 test('an already settled death becomes one body and can never mint a second purse', () => {
   const {scene,roster,world}=fixture();

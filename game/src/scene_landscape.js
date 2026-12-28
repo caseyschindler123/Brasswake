@@ -334,6 +334,7 @@
     return false;
   }
   function landscapePaint(g,im,x,y,flip,al,plant,now,depth,householdCrossing=false) {
+    if(x+plant.w < -2 || y+plant.h < -2 || x>vw+2 || y>vh+2)return;
     const winter=dormantTreeWeight(plant);
     const winterImage=winter>0 ? environmentCanopy(im,'dormant',plant) : null;
     const {w,h}=plant;

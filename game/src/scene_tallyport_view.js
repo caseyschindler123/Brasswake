@@ -65,6 +65,20 @@
       Math.min(map.w-1,Math.ceil(Math.max(...xs))+1),Math.min(map.h-1,Math.ceil(Math.max(...ys))+1)
     ]};
   }
+  // For the overworld x-y runs horizontally and x+y vertically. Work in
+  // tile units throughout. Leave tall layers on the wider camera bounds.
+  function surfaceWindow(view,width,height){
+    const [x,y]=view.project(0,0);
+    const pad=2;
+    const left=(-x-pad)/T,right=(width-x+pad)/T;
+    const top=2*(-y-pad)/T,bottom=2*(height-y+pad)/T;
+    return {
+      first:row=>Math.ceil(Math.max(left+row-1,top-row-2)),
+      last:row=>Math.floor(Math.min(right+row+1,bottom-row)),
+      intersects:(col,row,n)=>col-row+n>=left && col-row-n<=right &&
+        col+row+2*n>=top && col+row<=bottom
+    };
+  }
   function sceneGroundPoint(x,y,z=0) {
     if(tallyView)return tallyView.project(x,y,z);
     return [x*T-Math.round(cam.x*K)/K,y*T-Math.round(cam.y*K)/K-z*TALLY_METRE];

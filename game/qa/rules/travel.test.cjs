@@ -20,6 +20,36 @@ const Routes = vm.runInNewContext(
   fs.readFileSync(sourcePath('world_routes'), 'utf8') + '\nWorldRoutes',
   { Navigation:require(sourcePath('navigation')) });
 
+test('foot pace skips riding checks and riders use current terrain, danger and load',()=>{
+  const game=fs.readFileSync(require.resolve('../../src/game'),'utf8');
+  const context=game.slice(game.indexOf('function mountContext()'),game.indexOf('function mounted()'));
+  const speed=game.slice(game.indexOf('travelSpeed:(running,ordinary)'),game.indexOf(', inspectService: inspectServiceLocation'));
+  let rider=null,outdoors=0,pursuits=0,danger=false;
+  const state={S:{},sceneUp:true,rankedBout:false,F:null,Q:null,DU:null,
+    Scene:{outdoors:()=>{outdoors++;return true;},isSwimming:()=>false,inDungeon:()=>false,
+      inShip:()=>false,piloting:()=>false,onRidingRoad:()=>false},
+    activePursuit:()=>{pursuits++;return danger;},carried:()=>({factor:.5}),gift:()=>false,
+    ActorRig:{speed:()=>6},farmRider:()=>rider,Mounts:require('../../src/mounts'),
+    Farm:{animals:{horse:{speed:1.5}}}};
+  const pace=vm.runInNewContext(context+'\n({'+speed+'}).travelSpeed',state);
+  assert.equal(pace(true,4),2);
+  state.rankedBout=true;
+  assert.equal(pace(false,3),3);
+  assert.deepEqual([outdoors,pursuits],[0,0]);
+  state.rankedBout=false;
+  state.S.horse={owned:true,mounted:true};
+  assert.ok(pace(true,4)>3);
+  assert.deepEqual([outdoors,pursuits],[1,1]);
+  danger=true;
+  assert.equal(pace(true,4),2);
+  state.S.horse.mounted=false;
+  rider={species:'horse'};
+  assert.equal(pace(true,4),2);
+  danger=false;
+  assert.equal(pace(true,4),4.5);
+  assert.deepEqual([outdoors,pursuits],[4,4]);
+});
+
 test('surveyed paths have continuous steps and all regions connect by road and ferry', t => {
   const [w,h] = Atlas.size;
   const inside = (x,y) => x>0 && y>0 && x<w && y<h;
@@ -495,4 +525,27 @@ test('only the scheduled surface controls footing, cast reservations, boats and 
   world.slots.push({swim:true,pos:[1,0]});
   assert.equal(surface.recover(world,p=>p[1]===0,()=>[0,1]),true);
   assert.deepEqual(world.slots.map(s=>s.pos),[[0,1],[1,0]]);
+});
+
+test('Only idle dry footing can omit the water-step ownership read', () => {
+  const code=fs.readFileSync(sourcePath('scene_water_locomotion'),'utf8');
+  const P={fx:2,fy:2,path:[],walk:0}, waterFoot={};
+  let reads=0, mode='walk';
+  const step=new Function('P','host','waterMode','waterFoot',
+    'const waterSurface=()=>true,inputAvailable=()=>true,map={},document={};'+
+    code.slice(code.indexOf('function surfaceWaterStep('),code.indexOf('function waterTap('))+
+    'return surfaceWaterStep;')(P,{waterPaused(){reads++;return true;}},()=>mode,waterFoot);
+  for(let i=0;i<60;i++)assert.equal(step(.016,null),false);
+  assert.equal(reads,0);
+  const check = (manual=null) => {
+    const before=structuredClone(P), prior=reads;
+    assert.equal(step(.016,manual),true);
+    assert.equal(reads,prior+1);
+    assert.deepEqual(P,before);
+  };
+  check([1,0]);
+  P.path=[[3,2]];check();P.path=[];
+  for (const key of ['swim','wading','waterRide']) {P[key]=true;check();P[key]=false;}
+  waterFoot.ice='stable';check();waterFoot.ice=null;
+  for (mode of ['wade','ride-water','swim'])check();
 });

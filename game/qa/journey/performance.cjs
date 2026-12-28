@@ -8,6 +8,26 @@ const {controls}=require('./player.cjs');
 async function characterLayers(page){
   const check=await page.evaluate(async()=>{
     const d=Scene.debug(),{P,world}=d;
+    // A faded bay spans the hero and another person beyond the radius.
+    const context=(scale)=>{
+      const c=document.createElement('canvas');
+      c.width=Math.ceil(120*scale);c.height=Math.ceil(90*scale);
+      const g=c.getContext('2d');g.scale(scale,scale);return g;
+    };
+    const z=d.zoom*Math.min(3,devicePixelRatio);
+    const ground=context(3),people=context(z);
+    const pencil=d.depthPainter(ground,people,[{left:105,right:303,top:90,bottom:195}]);
+    const samples=[];
+    for(const transparency of [0,.01,.5,.8,.95]){
+      people.globalCompositeOperation='source-over';
+      people.fillStyle='red';
+      for(const x of [40,96])people.fillRect(x-5,30,10,35);
+      people.globalCompositeOperation='destination-out';
+      d.reveal(pencil,g=>{g.fillStyle='blue';g.fillRect(30,20,80,50);},
+        {x:40,y:40,r:24,transparency},[30,20,110,70]);
+      const pixel=(x,y)=>Array.from(people.getImageData(Math.round(x*z),Math.round(y*z),1,1).data);
+      samples.push([pixel(40,40),pixel(40,62),pixel(96,40)]);
+    }
     const cast=Scene.storyCast(1);
     const resolve=()=>[0,-1].map(row=>cast.frame({name:'You',face:0,row,p:0}));
     let frames=resolve();
@@ -35,9 +55,15 @@ async function characterLayers(page){
     }finally{stall.measuredBox=original}
     const after=sample(),hero=d.heroPaintImage();
     const changed=before.filter((a,i)=>a>220&&covered[i]<160&&after[i]>220).length;
-    return {changed,field:hero.density,detail:hero.detail?.height,base:hero.height,
+    return {samples,changed,field:hero.density,detail:hero.detail?.height,base:hero.height,
       cinema:frames.map(f=>f&&Math.round(f.density*72)),budget:d.npcCache()};
   });
+  for(const [i,[face,feet,bystander]] of check.samples.entries()){
+    const expected=Math.round([0,.01,.5,.8,.95][i]*255);
+    assert.ok(Math.abs(face[0]-expected)<=2&&Math.abs(face[2]+expected-255)<=2,
+      'Foreground must blend with the actor '+JSON.stringify(check.samples));
+    for(const solid of [feet,bystander])assert.deepEqual(solid,[0,0,255,255]);
+  }
   assert.equal(check.field,1.5);
   assert.equal(check.detail,Math.ceil(check.base*1.5));
   assert.deepEqual(check.cinema,[182,330]);
@@ -53,6 +79,7 @@ async function run(ctx,continuous=false){
   await page.addInitScript(({seed,key,origin})=>{
     if(window!==top||location.origin!==origin||sessionStorage.stageSeed)return;
     if(localStorage.length)throw Error('Expected disposable origin');
+    localStorage.setItem('brasswake.visibility',JSON.stringify({zoom:100,radius:32,transparency:80}));
     sessionStorage.stageSeed='1';
     localStorage.setItem(key,JSON.stringify(seed));
   },{seed,key,origin:new URL(url).origin});
@@ -62,7 +89,26 @@ async function run(ctx,continuous=false){
   await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
   await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
   await page.waitForFunction(()=>Scene.debug().viewSettled);
-  if(!continuous)await characterLayers(page);
+  if(!continuous){
+    const scales=await page.evaluate(()=>{
+      const canvas=document.querySelector('#stage canvas.over'),rect=canvas.getBoundingClientRect();
+      const read=()=>Math.round(Scene.debug().zoom*100/(canvas.parentElement.clientWidth>=1100?3:2));
+      const levels=[read()];
+      for(const deltaY of [600,-600,600]){
+        canvas.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,ctrlKey:true,deltaY,
+          clientX:rect.x+rect.width/2,clientY:rect.y+rect.height/2}));
+        levels.push(read());
+      }
+      const touch=(type,pointerId,x)=>canvas.dispatchEvent(new PointerEvent(type,{pointerType:'touch',
+        bubbles:true,pointerId,clientX:rect.x+x,clientY:rect.y+rect.height/2}));
+      touch('pointerdown',10,80);touch('pointerdown',11,140);
+      for(const x of [250,110]){touch('pointermove',11,x);levels.push(read());}
+      touch('pointerup',11,110);touch('pointerup',10,80);
+      return [...levels,JSON.parse(localStorage.getItem('brasswake.visibility')).zoom];
+    });
+    assert.deepEqual(scales,[115,115,200,115,200,115,100],'Gestures clamp without rewriting a legacy preference');
+    await characterLayers(page);
+  }
   // Isolate one already earned lesson at the moment before the reveal.
   // The contact, every subsequent choice, commit and resume use the game.
   await page.evaluate(continuous=>{

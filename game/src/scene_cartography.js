@@ -692,8 +692,9 @@
     const point=e=>e?(direct?[e.fx ?? e.x,e.fy ?? e.y]:[e.x,e.y]):null;
     const find=predicate=>{
       let best=null,distance=Infinity;
-      for(const e of sceneEntities()){
-        if(e.dead||e.dying!=null||direct&&e.hidden||!predicate(e))continue;
+      const {all,allowed}=sceneRoster();
+      for(const e of all){
+        if(e.dead||e.dying!=null||direct&&e.hidden||allowed&&!allowed(e)||!predicate(e))continue;
         const d=direct?Math.hypot((e.fx??e.x)-P.fx,(e.fy??e.y)-P.fy):Math.hypot(e.x-P.x,e.y-P.y);
         if(d<distance){distance=d;best=e;}
       }

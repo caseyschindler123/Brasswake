@@ -91,6 +91,10 @@ Verified SQL battle-feedback release ([release evidence](../RELEASE_HISTORY.md#s
 
 ### Battle interface
 
+**Action bar refresh.** The action bar reads the scene once per combat snapshot. Attacks keep the selected target and support actions still use the strongest pursuer. The controller shares sight, footing and pause checks only within that snapshot. Stealing checks the actual speaker separately. The Technique Book still requests the complete catalog. Requests, approaches and final commitments check live conditions again.
+
+Only settled idle creatures with zero awareness, no windup and no active return or pursuit anchor may skip distant detection work. Strike timers still run first. The ordinary movement pass processes decay and dying actors before skipping distance checks for stationary bystanders and fixtures. Alert, chase, leash and return transitions keep their ordinary update order.
+
 The top-left gear opens character settings beside the HP, Mana and Stamina meters. The [exploration shortcuts](../systems/menus.md#journal-task-tracking) open Bag, Character, Journal and Ledger. Below the top bar on the right, basic actions sit beside four numbered slots for learned Techniques or Hide. Steal and Backstab retain their contextual openings. The upper-left minimap opens the full map, and the joystick midway down the left edge controls movement. Close a menu with × to return to the world. Bag shows worn equipment and the paper doll beside inventory and carried gold. The [Character menu](../../src/interface/menu_character.js) includes Skills, Attributes, Techniques, Statistics and Development. Unavailable actions keep their slot and show the reason. The Techniques tab shows learned knowledge, requirements, effects, resource costs and opponent-relative SQL offsets, with four-slot equip and clear controls and safe supply selection.
 
 ### Hiding, Stealth and Stealing
@@ -126,6 +130,8 @@ The character record supports an optional zero-based `hideSlot`. Technique IDs s
 Take stats from [combat profiles](../../src/creature_combat_profiles.js). Audit actual spawn identities, gear and all four builds with standing, dodge and escape cases.
 
 ## Decision log
+
+- 2026-12-28 · Keep action checks live while sharing reads for each display refresh. Skip player checks for idle creatures that cannot gain awareness. See the [Boost tests](../../qa/rules/boost.test.cjs) and [wildlife checks](../../qa/rules/wilderness-combat.test.cjs).
 
 - 2026-12-27. Let players choose Auto Boost before an attack sequence. Count the opening action once, preserve earned power across ordinary kills and keep healing independent. Retain assisted XP shares while restoring ordinary damage. Check the optional, required, reveal and capped-healing cases in [combat rules](../../qa/rules/boost.test.cjs).
 

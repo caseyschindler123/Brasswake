@@ -11,7 +11,7 @@
   Object.assign(ART, { s1: ['wolf', '#8a5a3a'], s2: ['bird', '#b0703a'], s3: ['wolf', '#e0a0a0'], s5: ['wolf', '#2a2a2a'], s6: ['bird', '#f0f0f0'], s7: ['bird', '#1a1a1a'], s8: ['wolf', '#8a8a8a'], a1: ['rat', '#9a7a5a'], a2: ['wolf', '#b08a5a'], a3: ['wolf', '#4a3a32'], a4: ['wolf', '#c9703a'], a5: ['bird', '#8a5a3a'], a6: ['wolf', '#d8d4c8'], a7: ['wolf', '#e6e0d0'], a8: ['rat', '#f0f0f0'] });
   // new kinds of thing fall back to the nearest older picture until their own art is packed
   const XP = { pi_cabbage: 'flowers', pi_wheat: 'flowers', pi_hay: 'crate', pi_trough: 'crate', pi_fence: 'crate', pi_nets: 'board', pi_fishbarrel: 'crate', pi_traps: 'crate', pi_hides: 'board', pi_woodpile: 'crate', pi_beehives: 'crate', pi_cart: 'crate', pi_cairn: 'rock1', pi_well: 'well', pi_stones: 'pillar', pi_statue: 'pillar', pi_graves: 'bones', pi_camp: 'crate', pi_wagon: 'crate', pi_dig: 'bones', pi_hollow: 'rock0', pi_sign: 'sign', pi_palisade: 'crate', pi_lookout: 'pillar', pi_rack: 'board', pi_cage: 'crate', pi_bones: 'bones', pi_eggs: 'rock1', pi_hoard: 'crate', pi_webs: 'bones', pi_cocoon: 'rock1', pi_cauldron: 'well', pi_gianthut: 'crate', pi_ice: 'rock0', pi_altar: 'pillar', pi_wallbroken: 'rock0', pi_fire: 'fire', pi_hull: 'board', pi_tpad: 'pillar', pi_pedestal: 'pillar', pi_pedestal0: 'pillar', pi_banner: 'sign', pi_lbanner: 'sign', pi_crates: 'crate', pi_rowboat: 'board', pi_tent: 'crate', pi_ltent: 'crate', pi_chest: 'crate', pi_bed: 'board', pi_trophy: 'pillar' };
-  // sprites are resolved when first drawn and again whenever another image file arrives
+  // Props track shared artwork and their own regional pack.
   const SC = {};
   /* ---------- the paper doll: recoloured outfits, head layers, and equipment ---------- */
   // D8 order is S, SW, W, NW, N, NE, E, SE. Only head/legacy sheets use mirrored five-view sources.
@@ -89,6 +89,8 @@
     const rod=host.fishingRodArt?.();
     if(rod?.file)files.push(rod.file);
     const tasks=[];
+    // The ship does not draw the surface. Landing runs its own guarded entry.
+    if(!scene.ship)tasks.push(['Regional artwork',requireRegionArt]);
     const request=(a,e)=>tasks.push(['Character drawing',()=>CharacterField.warm(a,e).then(results=>results.every(Boolean))]);
     if(appearance)request(appearance);
     for(const e of map.ents)if(!e.hidden&&e.npcLook&&Math.abs(e.fx-P.fx)<vw/(2*T)+5&&Math.abs(e.fy-P.fy)<vh/(2*T)+5)request(e.npcLook,e);
@@ -896,8 +898,8 @@
     const murderer = e.humanStanding === 'murderer' || e.travelerProfile?.role === 'murderer';
     const look = murderer ? {...storyLook, murderer:true, key:storyLook.key+':death-robe'} : storyLook;
     const riding = e.mounted && !e.dead && !e.quarry;
-    const sourceImage = npcFrame(look, riding ? {...pose,row:-1,frame:0,progress:undefined} : pose,e);
     const horse = riding && CharacterField.mount(CharacterIdentity.resolve(look,e),Mounts.regionalBreed(e.r),pose.direction,e.tx!=null,true,e.wd||0);
+    const sourceImage = !horse && npcFrame(look, riding ? {...pose,row:-1,frame:0,progress:undefined} : pose,e);
     const previous = lastHumanFrame.get(e);
     const image = horse || sourceImage || (previous?.murderer === murderer && previous.image);
     if(horse||sourceImage)lastHumanFrame.set(e,{murderer,image});
@@ -1074,17 +1076,11 @@
   let HUMAN_SHADOW;
   function humanShadow(){if(HUMAN_SHADOW)return HUMAN_SHADOW;const c=mk(36,10);c.hr=1;const g=c.getContext('2d');g.fillStyle='rgba(13,19,15,.32)';g.beginPath();g.ellipse(18,5,17,4,0,0,Math.PI*2);g.fill();return HUMAN_SHADOW=c;}
   function actorBounds(image){
-    let bounds=ACTOR_BOUNDS.get(image);if(bounds)return bounds;
+    if(image.paintBounds)return image.paintBounds;
+    const raster=image.detail||image;
+    let bounds=ACTOR_BOUNDS.get(raster);if(bounds)return bounds;
     const w=image.width,h=image.height,pixels=image.getContext('2d').getImageData(0,0,w,h).data;
-    let left=w,right=0,top=h,bottom=0;
-    for(let y=0;y<h;y++){
-      const alpha=y*w*4+3;
-      let first=0;while(first<w&&pixels[alpha+first*4]<=45)first++;
-      if(first===w)continue;
-      let last=w-1;while(last>first&&pixels[alpha+last*4]<=45)last--;
-      left=Math.min(left,first);right=Math.max(right,last);top=Math.min(top,y);bottom=y;
-    }
-    bounds={left,right,top,bottom};ACTOR_BOUNDS.set(image,bounds);return bounds;
+    bounds=CharacterField.silhouette(w,h,pixels);ACTOR_BOUNDS.set(raster,bounds);return bounds;
   }
   // In the oblique town projection, the long axis of a diagonal profile
   // recedes into the ground plane while the legs and posts remain upright.
@@ -1127,13 +1123,14 @@
     return Math.max(scale*ratio,floor);
   }
   function actorEdge(image){
-    let edge=ACTOR_EDGES.get(image);if(edge)return edge;
+    const raster=image.detail||image;
+    let edge=ACTOR_EDGES.get(raster);if(edge)return edge;
     const matte=mk(image.width,image.height),q=matte.getContext('2d');q.drawImage(image,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#18201f';q.fillRect(0,0,image.width,image.height);
     edge=mk(image.width+8,image.height+8);const g=edge.getContext('2d');g.globalAlpha=.38;
     // Less than one CSS pixel on the phone, with soft coverage at the edge.
     // Ground shadows carry most of the separation from detailed backdrops.
     for(const [x,y]of [[-1,0],[1,0],[0,-1],[0,1]])g.drawImage(matte,4+x,4+y);
-    ACTOR_EDGES.set(image,edge);return edge;
+    ACTOR_EDGES.set(raster,edge);return edge;
   }
   let lastPlace='',placeUntil=0,ambientWait=8,waterWait=0;
   function locationFacts(){
@@ -1309,7 +1306,7 @@
     const id=kind.slice(5), dimensions=WildernessArt[id], file='camp/'+id.toLowerCase()+'.webp';
     if(!IMG[file])img(file);
     return artRect(file,[0,0,...dimensions]);
-  } if(kind.startsWith('venue_')) { const art=venueProp(kind,r); return art.c ? art : null; } if ((typeof WorldArt !== 'undefined' && WorldArt.at[kind]) || (typeof CartographyArt !== 'undefined' && CartographyArt.at[kind])) return worldProp(kind); const key = kind + '|' + r, c = SC[key]; if (c && c.v === artVer) return c.s; let s = artProp(kind, r); if (!s && XP[kind]) s = spr(XP[kind], r); else if (!s && kind.slice(0, 3) !== 'sc_' && kind.slice(0, 3) !== 'pi_' && kind.slice(0, 3) !== 'dj_') { const pk = { rock0: 'rock', rock1: 'rock', bush: 'rock', pillar: 'lamp', sign: 'board', fire: 'torch' }[kind] || kind; s = pk === 'flowers' || pk === 'bones' ? null : prop(pk, world ? world.pal[r] : map.pal[r], r, host.hue(r)); } SC[key] = { v: artVer, s }; return s; }
+  } if(kind.startsWith('venue_')) { const art=venueProp(kind,r); return art.c ? art : null; } if ((typeof WorldArt !== 'undefined' && WorldArt.at[kind]) || (typeof CartographyArt !== 'undefined' && CartographyArt.at[kind])) return worldProp(kind); const key = kind + '|' + r, c = SC[key]; if (c && c.v === spriteArtVer(r)) return c.s; let s = artProp(kind, r); if (!s && XP[kind]) s = spr(XP[kind], r); else if (!s && kind.slice(0, 3) !== 'sc_' && kind.slice(0, 3) !== 'pi_' && kind.slice(0, 3) !== 'dj_') { const pk = { rock0: 'rock', rock1: 'rock', bush: 'rock', pillar: 'lamp', sign: 'board', fire: 'torch' }[kind] || kind; s = pk === 'flowers' || pk === 'bones' ? null : prop(pk, world ? world.pal[r] : map.pal[r], r, host.hue(r)); } SC[key] = { v: spriteArtVer(r), s }; return s; }
   function bldSpr(o) { if(!o.home){const painted=architectureScenery(o);if(painted)return painted;} if (o.v === artVer && o.s) return o.s; o.v = artVer; if (o.home) return o.s = homeSpr(o); if (!o.p) o.p = building(o.w, o.h, world.pal[o.r], o.r * 100 + o.x, o.sign); return o.s = o.p; }
   /* ---------- walk-in rooms: an enterable building fades out and its room is drawn in the same footprint ---------- */
   // Furniture per room, in tiles from the building's top-left. p: kit piece, x: centre column (may be fractional), y: row it stands on, s: tiles it blocks.
@@ -1342,7 +1339,7 @@
   // Fade the building in or out as the hero crosses its footprint.
   function roomFade(o, dt) { if(o.indoor){o.inside=true;o.fa=0;return 0;} const inside = !!(P && (map === world || o.indoor) && buildingContainsPlayer(o)); if (!o.modular && o.inside != null && inside !== o.inside) emit('door', inside ? 'opening' : 'closing'); o.inside = inside; if(inside)environmentRoom=true; o.fa += ((inside ? 0 : 1) - o.fa) * Math.min(1, dt * 7); if (Math.abs(o.fa - (inside ? 0 : 1)) < .01) o.fa = inside ? 0 : 1; return o.fa; }
   function dress(e) {
-    e.sv = artVer;
+    e.sv = entityArtVer(e);
     if (e.wk || e.ak) {
       if (e.hop && e.spr && !e.spr.l) e.spr.one = 1;
     } else if (e.kind === 'mon' || e.kind === 'guard' && e.inst?.dungeon || e.kind === 'keeper' ||
@@ -3036,6 +3033,44 @@
     }
   }
 
+  // Keep the hot cell loop outside the yielding world builder. Noise is a
+  // pure coordinate lookup. Only sample layers that can affect this tile.
+  function generateTerrainRow(m,y,landCells,N,townBounds,protectedTerrain,lakeThreshold,puddleThreshold){
+    const near=TOWN.map((p,r)=>p&&[r,p[0],(y-p[1])**2]).filter(p=>p&&p[2]<26*26);
+    const cityRow=townBounds.filter(([,top,,bottom])=>y>=top-12&&y<=bottom+12);
+    const protectedRow=protectedTerrain.filter(([,top,,bottom])=>y>=top&&y<=bottom);
+    for(let x=0;x<WW;x++){
+      const i=y*WW+x,r=m.reg[i],land=landCells[x];
+      if(!land){m.t[i]=4;continue;}
+      if(land===2){m.t[i]=5;m.b[i]=r;continue;}
+      let d2=26*26;
+      for(const [other,u,dy2] of near)if(other!==r)d2=Math.min(d2,(x-u)**2+dy2);
+      const dx=x-TOWN[r][0],dy=y-TOWN[r][1];
+      const town=cityRow.length&&cityRow.some(([left,,right])=>x>=left-12&&x<=right+12);
+      const home=town?1:Math.abs(dx)<48&&Math.abs(dy)<48?clamp((48-Math.hypot(dx,dy))/16,0,1):0;
+      const border=1-Math.sqrt(d2)/26,cold=r===7;
+      const em=N[4](x/38,y/38)*.6+N[5](x/12,y/12)*.4+border*.2-home*.6;
+      if(em>.7){m.t[i]=9;m.b[i]=cold?10:r;continue;}
+      const baselineWater=home>0||protectedRow.length&&protectedRow.some(([left,,right])=>x>=left&&x<=right);
+      const standingCutoff=baselineWater?(cold?.84:.76):lakeThreshold[r];
+      const puddleCutoff=baselineWater?.72:puddleThreshold[r];
+      const lz=N[8](x/27,y/27)-home*.5;
+      const wet=home<.7&&(BIO[r].liquid==='pools'||BIO[r].liquid==='lava');
+      const nz=wet?N[1](x/6,y/6):0;
+      let k,b=r;
+      if(lz>standingCutoff)k=4;
+      else if(!cold&&lz>.73)k=5;
+      else if(wet&&nz>puddleCutoff)k=4;
+      else if(wet&&nz>puddleCutoff-.05)k=5;
+      else{
+        k=N[0](x/6,y/6)>.57?1:0;
+        if(em>.62)b=cold?10:11;
+        else if(r!==2&&r!==6&&!cold&&N[6](x/50,y/50)-home>.62)b=9;
+      }
+      m.t[i]=k;m.b[i]=b;
+    }
+  }
+
   function* generateWorld() {
     const n = WW * WH, m = { w: WW, h: WH, t: new Uint8Array(n), b: new Uint8Array(n), reg: new Uint8Array(n), solid: new Uint8Array(n), o: new Uint8Array(n), keep: new Uint8Array(n), blds: [], props: [], ents: [], lights: [], pal: [], dungeon: false, occ: new Map(), terr: [], chunks: new Map(), spots: {} };
     const X2 = { dw: '#8f8a80', df: '#77736c', mt: '#8d8a84' };
@@ -3058,32 +3093,7 @@
     for(let y=0;y<WH;y++){
       if(y%128===0)yield .23*y/WH;
       Geography.terrainRow(y,m.reg,landCells);
-      const near=TOWN.map((p,r)=>p&&[r,p[0],(y-p[1])**2]).filter(p=>p&&p[2]<26*26);
-      const cityRow=townBounds.filter(([,top,,bottom])=>y>=top-12&&y<=bottom+12);
-      const protectedRow=protectedTerrain.filter(([,top,,bottom])=>y>=top&&y<=bottom);
-      for(let x=0;x<WW;x++){
-      const i=ix(x,y),r=m.reg[i],land=landCells[x];
-      if(!land){m.t[i]=4;continue;}
-      if(land===2){m.t[i]=5;m.b[i]=r;continue;}
-      let d2=26*26;
-      for(const [other,u,dy2] of near)if(other!==r)d2=Math.min(d2,(x-u)**2+dy2);
-      const dx=x-TOWN[r][0],dy=y-TOWN[r][1];
-      const town=cityRow.some(([left,,right])=>x>=left-12&&x<=right+12);
-      const home=town?1:Math.abs(dx)<48&&Math.abs(dy)<48?clamp((48-Math.hypot(dx,dy))/16,0,1):0;
-      const border=1-Math.sqrt(d2)/26, bio=BIO[r], wet=bio.liquid==='pools'||bio.liquid==='lava';
-      const nz=N[1](x/6,y/6);
-      const em = N[4](x / 38, y / 38) * .6 + N[5](x / 12, y / 12) * .4 + border * .2 - home * .6, dz = N[6](x / 50, y / 50) - home, lz = N[8](x / 27, y / 27) - home * .5, cold = r === 7;
-      const baselineWater=home>0||protectedRow.some(([left,,right])=>x>=left&&x<=right);
-      const standingCutoff=baselineWater?(cold?.84:.76):lakeThreshold[r];
-      const puddleCutoff=baselineWater?.72:puddleThreshold[r];
-      let k = N[0](x / 6, y / 6) > .57 ? 1 : 0, b = r;
-      if (em > .7) { k = 9; if (cold) b = 10; }
-      else if (lz > standingCutoff) k = 4; else if (!cold && lz > .73) k = 5;
-      else if (wet && home < .7 && nz > puddleCutoff) k = 4; else if (wet && home < .7 && nz > puddleCutoff-.05) k = 5;
-      else if (em > .62) b = cold ? 10 : 11;
-      else if (dz > .62 && r !== 2 && r !== 6 && r !== 7) b = 9;
-      m.t[i] = k; m.b[i] = b;
-      }
+      generateTerrainRow(m,y,landCells,N,townBounds,protectedTerrain,lakeThreshold,puddleThreshold);
     }
     yield .23;
     worldPrepareGround(m);
@@ -4247,7 +4257,27 @@
     }
     return c;
   }
-  function trim(limit = 70) {
+  const terrainCapacity=70;
+  // Reserve the single detail slot for the closest visible gap. Only warm
+  // the next row in the direction of travel if all visible ground is ready.
+  function prepareTerrain(surface,x0,y0,x1,y1) {
+    const dir=P.path.length&&DIRV[P.dir];
+    let best=Infinity,next=null,count=0;
+    const margin=dir?1:0;
+    for(let y=Math.max(0,Math.floor(y0/CS)-margin);y<=Math.floor(y1/CS)+margin&&y*CS<map.h;y++){
+      for(let x=Math.max(0,Math.floor(x0/CS)-margin);x<=Math.floor(x1/CS)+margin&&x*CS<map.w;x++){
+        const col=x*CS,row=y*CS,on=surface.intersects(col,row,CS);
+        if(on)count++;
+        if(map.chunks.has(y*1000+x))continue;
+        if(!on&&(!dir||!surface.intersects(col-dir[0]*CS,row-dir[1]*CS,CS)))continue;
+        const dist=(col+CS/2-P.fx)**2+(row+CS/2-P.fy)**2;
+        const score=on?dist:dist+map.w**2+map.h**2;
+        if(score<best){best=score;next={x,y,on};}
+      }
+    }
+    return {next,count};
+  }
+  function trim(limit = terrainCapacity) {
     while (map.chunks.size > limit) {
       const [key, canvas] = map.chunks.entries().next().value;
       map.chunks.delete(key);
@@ -4302,11 +4332,19 @@
     return buildingFloorHit(map,P.venueFloor,x,y,nx,ny,Movement.radius,false,P.venueSteps,true) ||
       landmarkStepSlide(map,x,y,nx,ny,!!P.venueFloor);
   }
-  function sceneEntities() {
-    if(map!==world)return map.ents;
-    const dojo=currentDojo();
-    if(P?.venueFloor)return venueRoom(P.venueFloor).ents;
-    return map.ents.filter(e=>e.kind==='dojo'||!e.venueId?.startsWith('dojo-')||e.venueId===dojo?.plan.id);
+  function sceneRoster(){
+    if(map!==world)return {all:map.ents};
+    if(P?.venueFloor)return {all:venueRoom(P.venueFloor).ents};
+    const id=currentDojo()?.plan.id;
+    return {all:map.ents,allowed:e=>e.kind==='dojo'||!e.venueId?.startsWith('dojo-')||e.venueId===id};
+  }
+  function sceneEntities(){
+    const {all,allowed}=sceneRoster();
+    return allowed?all.filter(allowed):all;
+  }
+  function findSceneEntity(predicate){
+    const {all,allowed}=sceneRoster();
+    return allowed?all.find(e=>allowed(e)&&predicate(e)):all.find(predicate);
   }
   let labelTargets = [];
   const visibleTarget = e => e.kind!=='fish' && !host.lessonActorHidden?.(e) && !P?.venueSteps && (P?.venueFloor||null)===(e.venueFloor||null) && !e.hidden && e.dying == null && !venueHiddenEntity(e) && householdWindowReach(e);
@@ -4555,8 +4593,11 @@
   function contextTarget() {
     if (!interactionAvailable()) return null;
     let target = null, closest = Infinity;
-    for (const e of sceneEntities()) {
-      if(e.kind==='dojo'||e.kind==='fish')continue;
+    const {all,allowed}=sceneRoster();
+    for (const e of all) {
+      // The widest contact is a four-tile animal plus two for a support.
+      if(Math.abs(e.fx-P.fx)>6||Math.abs(e.fy-P.fy)>6)continue;
+      if(e.kind==='dojo'||e.kind==='fish'||(allowed&&!allowed(e)))continue;
       const range = interactionReach(e) +
         (e.support || e.kind === 'dgate' ? 2 : 0);
       if (Math.abs(e.fx - P.fx) > range || Math.abs(e.fy - P.fy) > range) continue;
@@ -4892,7 +4933,20 @@
       map.wildernessClock=(map.wildernessClock||0)+dt;
       updateWildActivity(map,dt);
     }
-    for (const e of map.ents) { if(e.hidden || e.dungeonPursuit || e.pilgrimageSpectator || e.pilgrimageOpponent || e.kind==='adventurer' || e.watchId)continue;if(e.regionalDuty&&e.tx==null&&!regionalResidentStep(e,dt))continue;if(e.kind==='farmwild'){startleFarmAnimal(e,dt);continue;}if(e.npcHunter&&!host.combatSelected?.(e)&&!e.chase){if(e.tx!=null)combatMove(e,null,dt,2.65);continue;}if(host.combatEnabled?.()&&combatEntity(e)&&(e.combat?.phase==='chase'||e.combat?.phase==='return'))continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy); if (e.dead && e.dying == null && (e.decay -= dt) <= 0) e.dying = 1; if (e.dying != null) { e.dying -= dt * 2.4; continue; } if(e.chase>0&&!locked&&host.chasing()&&d>26){e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if ((!e.wander && !(e.chase>0) && !e.returning && !['boss','guard','keeper'].includes(e.kind)) || e.busy || (d > 26 && !e.returning)) continue; e.t -= dt; if (e.tired > 0) e.tired -= dt; else if (d < 4.4 && e.kind === 'mon' && PREY[e.inst.tpl]) e.t = 0;   // prey reacts at once
+    for (const e of map.ents) {
+      if(e.hidden || e.dungeonPursuit || e.pilgrimageSpectator || e.pilgrimageOpponent || e.kind==='adventurer' || e.watchId)continue;
+      if(e.regionalDuty&&e.tx==null&&!regionalResidentStep(e,dt))continue;
+      if(e.kind==='farmwild'){startleFarmAnimal(e,dt);continue;}
+      if(e.npcHunter&&!host.combatSelected?.(e)&&!e.chase){if(e.tx!=null)combatMove(e,null,dt,2.65);continue;}
+      if((e.combat?.phase==='chase'||e.combat?.phase==='return')&&combatEntity(e)&&host.combatEnabled?.())continue;
+      if(e.dead && e.dying == null && (e.decay -= dt) <= 0)e.dying = 1;
+      if(e.dying != null){e.dying -= dt * 2.4;continue;}
+      // Fixtures and stationary bystanders have no distance-dependent work.
+      if(!e.wander && !(e.chase>0) && !e.returning && !['boss','guard','keeper'].includes(e.kind))continue;
+      const d = Math.hypot(e.fx - P.fx, e.fy - P.fy);
+      if(e.chase>0&&!locked&&host.chasing()&&d>26){e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);}
+      if(e.busy || (d > 26 && !e.returning))continue;
+      e.t -= dt; if (e.tired > 0) e.tired -= dt; else if (d < 4.4 && e.kind === 'mon' && PREY[e.inst.tpl]) e.t = 0;   // prey reacts at once
       const safeGround=hostile(e)&&host.safeGround&&host.safeGround(e);if(safeGround&&(e.chase>0||e.engaged))endChase(e);
       if (hostile(e) && !host.combatEnabled?.() && !locked && !safeGround && (host.chasing()||host.aggro())) { const v = DIRV[e.dir] || [0, 1], facing = (P.fx - e.fx) * v[0] + (P.fy - e.fy) * v[1] > 0; if (clearSight(e.fx,e.fy,P.fx,P.fy) && (host.detects ? host.detects(d,facing,e.agg) : (d < 3.2 && facing) || (e.agg && d < 6.5))) {e.alert = 4;if(host.noticed)host.noticed();} else if(host.visibility && host.visibility().hidden) {endChase(e);} else if (e.alert > 0) e.alert = Math.max(0, e.alert - dt); if (e.calm > 0) e.calm -= dt;
         if(e.pursuitAnchor && ['boss','guard','keeper'].includes(e.kind) && Math.hypot(e.x-e.pursuitAnchor[0],e.y-e.pursuitAnchor[1])>=CHASE_LEASH)endChase(e);if(e.chase>0){if(sight(e)&&d<16)e.lastSeen=[P.x,P.y];else e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if (e.wait > 0) e.wait -= dt; e.hunt = !(e.wait > 0) && (e.chase > 0 && d < 16 && !locked && host.chasing()) || (e.agg && e.alert > 0 && !(e.calm > 0) && d < 8 && sight(e) && !locked && host.aggro());
@@ -5622,33 +5676,57 @@
   // Some buildings span several screens. Reject unrelated images before
   // applying their alpha to the overlay, including flipped and skewed cuts.
   const actorRects=[];
-  function coversActor(g,args){
-    const t=g.getTransform(),i=args.length===9?5:1;
+  function coversActor(t,args,rects){
+    const i=args.length===9?5:1;
     const w=args[i+2]??args[0].width,h=args[i+3]??args[0].height;
     const x=args[i]+w/2,y=args[i+1]+h/2;
     const u=t.a*x+t.c*y+t.e,v=t.b*x+t.d*y+t.f;
     const dx=(Math.abs(t.a*w)+Math.abs(t.c*h))/2+1;
     const dy=(Math.abs(t.b*w)+Math.abs(t.d*h))/2+1;
-    return actorRects.some(r=>r.left<u+dx&&r.right>u-dx&&r.top<v+dy&&r.bottom>v-dy);
+    return rects.some(r=>r.left<u+dx&&r.right>u-dx&&r.top<v+dy&&r.bottom>v-dy);
   }
   // Keep terrain at its normal resolution. Once a person is visible,
   // later scenery also cuts its shape out of the people already drawn.
   // Mirror the drawing operations, including the striped roof's patterned
   // fill and wall clips, without copying a full canvas for every actor.
-  function depthPainter(world,overlay){
+  function depthPainter(world,overlay,rects=actorRects){
     const mirrored=new Set(['save','restore','translate','scale','rotate','transform',
       'beginPath','closePath','moveTo','lineTo','rect','roundRect','arc','arcTo','ellipse',
       'bezierCurveTo','quadraticCurveTo','clip','fill','stroke','fillRect','strokeRect',
       'drawImage','fillText','strokeText','setLineDash']);
     const methods=Object.create(null);
+    const changesMatrix=new Set(['translate','scale','rotate','transform','restore']);
+    let matrix;
+    methods.beginFrame=()=>{matrix=null;};
     return new Proxy(world,{
       get(g,key){
         if(methods[key])return methods[key];
         const fn=g[key];
         if(typeof fn!=='function')return fn;
+        // Absolute transforms (including rock clips) address world backing pixels.
+        // Re-read the ratio on every reset because the painter survives resizes.
+        if(key==='setTransform'||key==='resetTransform')return methods[key]=function(...args){
+          fn.apply(g,args);
+          matrix=g.getTransform();
+          const t=matrix,ratio=zoom*dpr/K;
+          overlay.setTransform(t.a*ratio,t.b*ratio,t.c*ratio,t.d*ratio,t.e*ratio,t.f*ratio);
+        };
+        const invalidate=changesMatrix.has(key);
         return methods[key]=mirrored.has(key)?function(...args){
           fn.apply(g,args);
-          if(key!=='drawImage'||coversActor(g,args))overlay[key](...args);
+          if(invalidate)matrix=null;
+          if(key==='drawImage'){
+            if(!coversActor(matrix??=g.getTransform(),args,rects))return;
+            if(TallyportArchitecture.isReveal(args[0])){
+              // Blend the faded wall or canopy into the person. Erasing alone
+              // would let the ground behind a translucent wall show through.
+              overlay.globalCompositeOperation='source-atop';
+              overlay.drawImage(...args);
+              overlay.globalCompositeOperation='destination-out';
+              return;
+            }
+          }
+          overlay[key](...args);
         }:fn.bind(g);
       },
       set(g,key,value){
@@ -5670,6 +5748,7 @@
       actorRects.push({left:(x-dx)*K,right:(x+w+dx)*K,top:(y-dy)*K,bottom:(y+h+dy)*K});
       if(!front){
         depth??=depthPainter(cx,ox);
+        depth.beginFrame();
         front=depth;
         ox.save();
         ox.setTransform(z,0,0,z,0,0);
@@ -5702,6 +5781,29 @@
     return {draw,finish};
   }
 
+  // Make fresh ordered selections each draw. Map entities can move, vanish,
+  // or switch floors between simulation ticks. Neither list owns gameplay.
+  function fieldActors(entities,bounds,mini){
+    const [x0,y0,x1,y1]=bounds,local=[],markers=[];
+    for(const e of entities){
+      if(mini && e.x>=mini.sx0 && e.y>=mini.sy0 &&
+          e.x<mini.sx0+mini.mw && e.y<mini.sy0+mini.mh)markers.push(e);
+      if(e.fx<x0-6||e.fx>x1+6||e.fy<y0-6||e.fy>y1+6){
+        // Retained poses drive charge effects even when outside the camera.
+        if(!e.combat?.windup&&!e.mapWallChart&&!e.atlasDesk)continue;
+      }
+      local.push(e);
+    }
+    return {local,markers};
+  }
+  function minimapBounds(){
+    const MS=44;
+    const [a,b,c,d]=chartAxes(),det=a*d-b*c;
+    const mw=Math.min(Math.ceil(MS*(Math.abs(d)+Math.abs(c))/det),map.w);
+    const mh=Math.min(Math.ceil(MS*(Math.abs(b)+a)/det),map.h);
+    const sx0=clamp(P.x-Math.floor(mw/2),0,map.w-mw),sy0=clamp(P.y-Math.floor(mh/2),0,map.h-mh);
+    return {MS,a,b,c,d,mw,mh,sx0,sy0};
+  }
   let spareChargeActors = [];
   let drawingFrame = false;
   function draw() {
@@ -5756,12 +5858,20 @@
     if(map.dungeonFloor){g.fillStyle='#070c1266';g.fillRect(0,0,vw,vh);}
     const [x0,y0,x1,y1]=tallyView?.bounds||[Math.max(0,ox0/T|0),Math.max(0,oy0/T|0),Math.min(map.w-1,(ox0+vw)/T|0),Math.min(map.h-1,(oy0+vh)/T|0)];
     if(tallyView){g.save();tallyGroundTransform(g,ox0,oy0);}
+    const surface=map===world?surfaceWindow(tallyView,vw,vh):null;
     // A pending overworld entry can stay fully faded for several frames.
     // Spend that time preparing one chunk at a time while art finishes loading.
     let budget = map !== world && fade >= 1 ? 99 : 1, missingGroundPaints;
     if (map.ship) { g.restore(); shipBackdrop(g, now); g.save(); tallyGroundTransform(g,ox0,oy0); budget = -1e9; }
     else if (map.paint) { if (!IMG[map.paint]) img(map.paint); if (have(map.paint)) g.drawImage(IMG[map.paint].im, -ox0, -oy0, map.w * T, map.h * T); else { g.fillStyle = '#6b4a2e'; g.fillRect(-ox0, -oy0, map.w * T, map.h * T); } budget = -1e9; }
+    const terrain=surface&&prepareTerrain(surface,x0,y0,x1,y1);
+    if(terrain?.next?.on){
+      const {x,y}=terrain.next;
+      map.chunks.set(y*1000+x,paintChunk(map,x,y));
+      budget--;
+    }
     if (!map.paint && !map.ship) for (let cY = y0 / CS | 0; cY <= (y1 / CS | 0); cY++) for (let cX = x0 / CS | 0; cX <= (x1 / CS | 0); cX++) {
+      if(surface&&!surface.intersects(cX*CS,cY*CS,CS))continue;
       const key = cY * 1000 + cX;
       let ch = map.chunks.get(key);
       if (ch && (map === world || map.layout?.diagonal)) { map.chunks.delete(key); map.chunks.set(key,ch); }
@@ -5785,28 +5895,36 @@
       }
       g.drawImage(ch, cX * CS * T - ox0, cY * CS * T - oy0, ch.width / K, ch.height / K);
     }
-    if (budget > 0 && !map.dungeon && P.path.length) { const v = DIRV[P.dir], cX = ((v[0] > 0 ? x1 : x0) / CS | 0) + v[0], cY = ((v[1] > 0 ? y1 : y0) / CS | 0) + v[1]; for (let k = -1; k <= 1 && budget > 0; k++) { const X = cX + (v[0] ? 0 : k), Y = cY + (v[1] ? 0 : k), key = Y * 1000 + X; if (X >= 0 && Y >= 0 && X * CS < map.w && Y * CS < map.h && !map.chunks.has(key)) { map.chunks.set(key, paintChunk(map, X, Y)); budget--; } } }
-    if (map === world) trim();
+    if(budget>0&&terrain?.next&&terrain.count<terrainCapacity){
+      const {x,y}=terrain.next;
+      map.chunks.set(y*1000+x,paintChunk(map,x,y));
+    }
+    if (!surface && budget > 0 && !map.dungeon && P.path.length) { const v = DIRV[P.dir], cX = ((v[0] > 0 ? x1 : x0) / CS | 0) + v[0], cY = ((v[1] > 0 ? y1 : y0) / CS | 0) + v[1]; for (let k = -1; k <= 1 && budget > 0; k++) { const X = cX + (v[0] ? 0 : k), Y = cY + (v[1] ? 0 : k), key = Y * 1000 + X; if (X >= 0 && Y >= 0 && X * CS < map.w && Y * CS < map.h && !map.chunks.has(key)) { map.chunks.set(key, paintChunk(map, X, Y)); budget--; } } }
+    if (map === world) trim(Math.max(terrainCapacity,terrain.count));
     if(map===world)RiverSurface.paint(g,map,x0,y0,x1,y1,ox0,oy0,tacticalClock,T,hash,
       typeof SeasonalEnvironment==='undefined'?null:SeasonalEnvironment.settings(),
-      typeof environmentLight==='undefined'?0:environmentLight.night);
+      typeof environmentLight==='undefined'?0:environmentLight.night,surface);
     const ph = now / 520 | 0, vl = [];
-    if(!map.ship)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-      const i=y*map.w+x;
+    if(!map.ship)for(let y=y0;y<=y1;y++){
+      const start=surface?Math.max(x0,surface.first(y)):x0;
+      const end=surface?Math.min(x1,surface.last(y)):x1;
+      for(let x=start;x<=end;x++){
+        const i=y*map.w+x;
 
-      if(map===world&&paintEnvironmentGround(g,map,x,y,i,ox0,oy0))continue;
-      if(!WaterDepth.surfaceWater(map,i)||map.layout?.diagonal&&map.dt[i]===2)continue;
-      const b=map.pal[map.b[i]],lava=b.liquid==='lava';
-      if(map===world&&!lava)continue;
-      const under=map.regionalWaterUnder?.has(i);
-      if(lava&&x%3===2&&y%3===2)vl.push({x:x+.5,y:y+.5,r:34,c:2});
+        if(map===world&&paintEnvironmentGround(g,map,x,y,i,ox0,oy0))continue;
+        if(!WaterDepth.surfaceWater(map,i)||map.layout?.diagonal&&map.dt[i]===2)continue;
+        const b=map.pal[map.b[i]],lava=b.liquid==='lava';
+        if(map===world&&!lava)continue;
+        const under=map.regionalWaterUnder?.has(i);
+        if(lava&&x%3===2&&y%3===2)vl.push({x:x+.5,y:y+.5,r:34,c:2});
 
-      const calm=map.b[i]===12;
-      const pale=calm?'rgba(196,223,209,.14)':b.fx==='snow'?'rgba(255,255,255,.5)':under?'rgba(190,220,225,.21)':'rgba(190,220,225,.34)';
-      for(let k=0;k<(calm?1:3);k++){
-        const hx=hash(x*3+k,y,ph)*13|0,hy=hash(x,y*3+k,ph+7)*15|0;
-        g.fillStyle=lava?(k?'#f0a03a':'#ffe08a'):pale;
-        g.fillRect(x*T+hx-ox0,y*T+hy-oy0,lava?2:3,1);
+        const calm=map.b[i]===12;
+        const pale=calm?'rgba(196,223,209,.14)':b.fx==='snow'?'rgba(255,255,255,.5)':under?'rgba(190,220,225,.21)':'rgba(190,220,225,.34)';
+        for(let k=0;k<(calm?1:3);k++){
+          const hx=hash(x*3+k,y,ph)*13|0,hy=hash(x,y*3+k,ph+7)*15|0;
+          g.fillStyle=lava?(k?'#f0a03a':'#ffe08a'):pale;
+          g.fillRect(x*T+hx-ox0,y*T+hy-oy0,lava?2:3,1);
+        }
       }
     }
     if(map.layout?.diagonal)diagonalRipples(g,map,x0,y0,x1,y1,ox0,oy0,now);
@@ -6033,22 +6151,25 @@
         (guardTarget?s.attackFrame?.(tallyView?tallyFacing(guardBearing):guardBearing,0):null) : null;
       const fallen=me ? P.falling?.sprites?.fall8?.[pictureFacing] : null;
       const fallImage=fallen?.[Math.max(0,Math.min(fallen.length-1,Math.floor((now-P.falling.started)*fallen.length/450)))];
-      const f = s.beast ? fr : (moving ? (me && s.w8 && !(P.atk > 0) ? ActorRig.phase(ActorRig.distance(P),P.run,fl.length,P.gaitProfile) : ((me ? P.walk : e.walk) | 0) % fl.length) : me && s.w8 && fl.length === 8 ? 2 : 0), ak = me && P.atk > 0 && s.af ? s.attack8?s.attack8[pictureFacing]:s['a' + (left ? 'l' : (e.dir || 'f'))] : null, reaction=me&&P.react&&P.react.until>performance.now()?(P.react.row===22?s.block8:s.recoil8)?.[pictureFacing]:null, baseImage = reaction?reaction[Math.min(reaction.length-1,Math.floor((1-(P.react.until-performance.now())/P.react.duration)*reaction.length))]:ak ? s.attackFrame?s.attackFrame(pictureFacing,1-P.atk/(P.atkDuration||.3)):ak[Math.min(ak.length-1,Math.floor((1-P.atk/(P.atkDuration||.3))*ak.length))] : bowPreparation || (me && !moving && s.idle8 ? s.idle8[pictureFacing][0] : me && moving && s.moveFrame ? s.moveFrame(pictureFacing,f,P.run,ActorRig.strideProgress(ActorRig.distance(P),P.run,P.gaitProfile)) : fl[f]);
+      const f = s.beast ? fr : (moving ? (me && s.w8 && !(P.atk > 0) ? ActorRig.phase(ActorRig.distance(P),P.run,fl.length,P.gaitProfile) : ((me ? P.walk : e.walk) | 0) % fl.length) : me && s.w8 && fl.length === 8 ? 2 : 0), ak = me && P.atk > 0 && s.af ? s.attack8?s.attack8[pictureFacing]:s['a' + (left ? 'l' : (e.dir || 'f'))] : null, reaction=me&&P.react&&P.react.until>performance.now()?(P.react.row===22?s.block8:s.recoil8)?.[pictureFacing]:null;
+      const baseImage = ()=>reaction?reaction[Math.min(reaction.length-1,Math.floor((1-(P.react.until-performance.now())/P.react.duration)*reaction.length))]:ak ? s.attackFrame?s.attackFrame(pictureFacing,1-P.atk/(P.atkDuration||.3)):ak[Math.min(ak.length-1,Math.floor((1-P.atk/(P.atkDuration||.3))*ak.length))] : bowPreparation || (me && !moving && s.idle8 ? s.idle8[pictureFacing][0] : me && moving && s.moveFrame ? s.moveFrame(pictureFacing,f,P.run,ActorRig.strideProgress(ActorRig.distance(P),P.run,P.gaitProfile)) : fl[f]);
       if(me&&fishingVisual)fishingVisual.facing=pictureFacing;
       const rodPose=me&&rodHeld&&!castFocus&&!rodReady
         ? CharacterField.frame({...host.app(),gear:{...host.app().gear,weapon:'rod',shield:null}},{source:pictureFacing,row:P.run?5:0,progress:ActorRig.strideProgress(ActorRig.distance(P),P.run,P.gaitProfile),frame:f})
         : me&&(castFocus||rodReady)?s.fishingFrame?.(pictureFacing,fishingVisual):null;
-      let actorImage=rodPose || fallImage || baseImage;
-      if(me&&baseImage&&host.mounted?.()){
+      let actorImage=rodPose || fallImage;
+      if(me&&host.mounted?.()){
         const animal=host.farmMount?.();
         const farmKey=animal&&Object.entries(Farm.animals).find(([,v])=>v.sprite===animal.sprite)?.[0];
         const breed=({hart:'marsh-hart',ram:'hill-ram',elk:'snow-elk',glasshorn:'glasshorn'})[farmKey]||host.mountedBreed?.()||'highwatch-black';
-        actorImage=CharacterField.riding(CharacterIdentity.resolve(host.app()),breed,pictureFacing,moving,P.run&&!P.waterRide,P.wd||0,P.mountCycle,host.mountedPrize?.())||baseImage;
+        actorImage=CharacterField.riding(CharacterIdentity.resolve(host.app()),breed,pictureFacing,moving,P.run&&!P.waterRide,P.wd||0,P.mountCycle,host.mountedPrize?.())||baseImage();
       }else if(me&&P.swim){
-        actorImage=CharacterField.swim(host.app(),pictureFacing,P.swimClock||0)||(baseImage&&shipWaterFrame(baseImage));
-      }else if(me&&baseImage&&map.ship?.phase==='rescue'&&map.ship.time<3.7){
-        actorImage=CharacterField.rescue(host.app(),pictureFacing,map.ship.time)||shipWaterFrame(baseImage);
-      }
+        actorImage=CharacterField.swim(host.app(),pictureFacing,P.swimClock||0);
+        if(!actorImage){const fallback=baseImage();actorImage=fallback&&shipWaterFrame(fallback);}
+      }else if(me&&map.ship?.phase==='rescue'&&map.ship.time<3.7){
+        actorImage=CharacterField.rescue(host.app(),pictureFacing,map.ship.time);
+        if(!actorImage){const fallback=baseImage();actorImage=fallback&&shipWaterFrame(fallback);}
+      }else actorImage ||= baseImage();
       if(me){
         const murderer = !!paintedHero?.murderer;
         if(actorImage)lastHumanFrame.set(P,{murderer,image:actorImage});
@@ -6128,11 +6249,14 @@
       }
     };
     drawingNpcFrames = true;
-    const visibleActors=frame?frame.actors:vFloor?map.ents.filter(e=>{
+    const mini=!locked&&!map.ship&&miniCanvas&&!miniCanvas.parentElement.hidden?minimapBounds():null;
+    const selection=surface&&!frame?fieldActors(map.ents,tallyView.bounds,mini):null;
+    const nearby=selection?.local||map.ents;
+    const visibleActors=frame?frame.actors:vFloor?nearby.filter(e=>{
       const b=vFloor.building, projectedY=e.fy+vFloor.floor*VENUE_STOREY_HEIGHT/T;
       return !buildingContains(b,e.x,e.y)&&!buildingContains(b,e.fx,projectedY);
-    }).concat(venueRoom(vFloor).ents):townWindowVenues.size?map.ents.concat(
-      [...townWindowVenues].flatMap(v=>venueRoom(v).ents)):map.ents;
+    }).concat(venueRoom(vFloor).ents):townWindowVenues.size?nearby.concat(
+      [...townWindowVenues].flatMap(v=>venueRoom(v).ents)):nearby;
     NativeCreatureView.trim(now);
     for (const e of visibleActors) {
       // Charge effects use the final pose, including retained offscreen poses.
@@ -6142,7 +6266,7 @@
       if(tallyView&&mapFixture){
         if(!buildingContainsPlayer(mapFixture)||vFloor)e.rendered=null;
         continue;
-      } if (tallyView ? e.fx<x0-6||e.fx>x1+6||e.fy<y0-6||e.fy>y1+6 : Math.abs(e.fx*T-ox0-vw/2)>vw/2+60 || Math.abs(e.fy*T-oy0-vh/2)>vh/2+70)continue; if (e.sv !== artVer) dress(e); if (e.flash > 0) e.flash -= .016; const start=list.length; e.rendered=null;
+      } if (tallyView ? e.fx<x0-6||e.fx>x1+6||e.fy<y0-6||e.fy>y1+6 : Math.abs(e.fx*T-ox0-vw/2)>vw/2+60 || Math.abs(e.fy*T-oy0-vh/2)>vh/2+70)continue; if (e.sv !== entityArtVer(e)) dress(e); if (e.flash > 0) e.flash -= .016; const start=list.length; e.rendered=null;
       if(e.flight&&tallyView){diagonalStairLayer(list,map,e,ox0,oy0);continue;}
       if(map.layout?.diagonal&&diagonalFurnishingLayer(list,map,e,ox0,oy0))continue;
       if(map.layout?.diagonal&&e.kind==='dgate'){diagonalGateLayer(list,map,e,ox0,oy0);continue;}
@@ -6479,12 +6603,9 @@
     }
     o.globalAlpha = 1; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
     drawBlackwakeSailing(o,now);
-    if (!locked && !map.ship && miniCanvas && !miniCanvas.parentElement.hidden) {
-      const o = miniContext, MS = 44, ms = miniCanvas.width/MS;
-      const [a,b,c,d]=chartAxes(), det=a*d-b*c;
-      const spanX=Math.ceil(MS*(Math.abs(d)+Math.abs(c))/det),spanY=Math.ceil(MS*(Math.abs(b)+a)/det);
-      const mw=Math.min(spanX,map.w),mh=Math.min(spanY,map.h);
-      const sx0=clamp(P.x-Math.floor(mw/2),0,map.w-mw),sy0=clamp(P.y-Math.floor(mh/2),0,map.h-mh);
+    if (mini) {
+      const {MS,a,b,c,d,mw,mh,sx0,sy0}=mini;
+      const o=miniContext,ms=miniCanvas.width/MS;
       const center=miniCanvas.width/2,midX=sx0+mw/2,midY=sy0+mh/2;
       const point=(x,y)=>[center+ms*(a*(x-midX)+c*(y-midY)),center+ms*(b*(x-midX)+d*(y-midY))];
       const cd = map===world && host.cartography ? host.cartography() : null;
@@ -6504,7 +6625,7 @@
         o.drawImage(map.mini,sx0*scale,sy0*scale,mw*scale,mh*scale,sx0,sy0,mw,mh);
       }
       o.restore();
-      for (const e of map.ents) {
+      for (const e of selection?.markers||map.ents) {
         if (e.x<sx0 || e.y<sy0 || e.x>=sx0+mw || e.y>=sy0+mh) continue;
         if (map.dungeonFloor && !map.discovered[e.y*map.w+e.x]) continue;
         if (cd && !cd.maps[e.r] && !Cartography.exploredAt(cd.mask,e.x,e.y)) continue;
@@ -7123,9 +7244,12 @@
     // before this frame ends. Reuse the callback already queued by resume.
     if(!raf)raf=requestAnimationFrame(loop);
   }
-  let cameraScale=1,cameraCenter=[0,0],cameraShift=[0,0],cameraDrawTime=0,wheelZoomUntil=0,pinch=null;
+  const cameraZoom=Object.freeze({min:115,max:200});
+  const cameraLimit=value=>clamp(value,cameraZoom.min/100,cameraZoom.max/100);
+  const preferredZoom=h=>cameraLimit(h.cameraDefault?.() ?? cameraZoom.min/100);
+  let cameraScale=cameraZoom.min/100,cameraCenter=[0,0],cameraShift=[0,0],cameraDrawTime=0,wheelZoomUntil=0,pinch=null;
   function resetCameraZoom() {
-    cameraScale=clamp(host.cameraDefault?.() ?? 1.1,1,2);
+    cameraScale=preferredZoom(host);
     cameraShift=[0,0];
     pinch=null;
     wheelZoomUntil=0;
@@ -7171,7 +7295,7 @@
     boatControls=document.createElement('div');
     boatControls.className='boat-controls';
     el.append(boatControls);
-    host = h; cameraScale=clamp(h.cameraDefault?.() ?? 1.1,1,2); wrap = el; cv = mk(1, 1); ov = mk(1, 1); cv.className = 'game'; ov.className = 'over'; el.prepend(ov); el.prepend(cv); cx = cv.getContext('2d'); ox = ov.getContext('2d');
+    host = h; cameraScale=preferredZoom(h); wrap = el; cv = mk(1, 1); ov = mk(1, 1); cv.className = 'game'; ov.className = 'over'; el.prepend(ov); el.prepend(cv); cx = cv.getContext('2d'); ox = ov.getContext('2d');
     document.addEventListener('visibilitychange', interruptFrameCapture);
     miniCanvas = el.querySelector('#minimap canvas');
     miniContext = miniCanvas?.getContext('2d');
@@ -8305,7 +8429,7 @@
       }
     };
   }
-  return { storyCast, isSwimming, swimSeconds:()=>lastSwimSeconds, reconcileWater, dryRecoveryBank, fixedCampSleepSite, worldRouteAudit:()=>worldRouteAudit(world), syncFieldTravelers, wildernessObservation, retireTamed, fieldSites, fieldRange, fishingGuideWaters, plantGuideSite, prepareFishingAppearance, riverFishingQuota, waterProfileAt:(x,y)=>BoatRoutes.waterProfile(world,x,y),validFishingMigrationStance, prepareSurface, ecologyLayoutAudit, householdThumb,householdSeamProof,projectGround,projectHeading,chartAxes,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, resetCameraZoom, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, entryAmbience, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonFoot: () => [P.fx,P.fy], dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
+  return { cameraZoom, storyCast, isSwimming, swimSeconds:()=>lastSwimSeconds, reconcileWater, dryRecoveryBank, fixedCampSleepSite, worldRouteAudit:()=>worldRouteAudit(world), syncFieldTravelers, wildernessObservation, retireTamed, fieldSites, fieldRange, fishingGuideWaters, plantGuideSite, prepareFishingAppearance, riverFishingQuota, waterProfileAt:(x,y)=>BoatRoutes.waterProfile(world,x,y),validFishingMigrationStance, prepareSurface, ecologyLayoutAudit, householdThumb,householdSeamProof,projectGround,projectHeading,chartAxes,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, resetCameraZoom, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, entryAmbience, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonFoot: () => [P.fx,P.fy], dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
     pilgrimageSite, pilgrimageReturn, resetPilgrimageKeeper,
     pilgrimageGround, pilgrimageGroundAudit, beginPilgrimageBout, endPilgrimageBout, pilgrimageSavePosition,
     watchPilgrimageBout, pilgrimageWatching, endPilgrimageWatch,
@@ -8348,13 +8472,13 @@
     surveyedSpot(id){const at=world?.spots[id];return !!(at&&world.seen[at[1]*world.w+at[0]]);}, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
     surfaceEcology:()=>world?.ecology,
     surfaceNursery:r=>world?.ents.find(e=>e.kind==='farmnursery'&&e.r===r),
-    pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({
+    pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? findSceneEntity(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({
       ...(new URLSearchParams(location.search).has('visual_test')&&{environmentFixture:fixture=>{environmentFixture=fixture;clearEnvironment();},
         environmentLight:phase=>{if(phase===null||phase>=0&&phase<1)environmentPhaseOverride=phase;return {phase:environmentPhaseOverride??environmentCalendar?.fraction??clock,ambient:environmentAmbient,particles:parts.length,night:environmentLight.night,interior:environmentInterior,settings:SeasonalEnvironment.settings(),snow:environmentSnowAt(curReg),season:environmentCalendar?.season};}}),
       ...(new URLSearchParams(location.search).has('visual_test')&&{kellConditions:conditions=>{
         if(world?.kellArchive)world.kellArchive.visualConditions=conditions;
       }}),
-      forageInTown:(x,y)=>forageInTown(world,x,y), householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:viewSettled(), adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats,measuredFurnishingPlan:TallyportArchitecture.measuredFurnishingPlan,measuredWallDressing:TallyportArchitecture.measuredWallDressing,regionalWallDressing:(b,room,venue)=>[...(regionalInteriorMounts(b,room,regionalShape(room),0,regionalHeight(b),venue)||[])].map(([,kind])=>kind), measuredRearRoomWindowFaces:b=>TallyportArchitecture.rearRoomWindowFaces(b.measured,(x,y,z)=>sceneGroundPoint(x,y,z).map(v=>v*zoom)), regionalBuildingCache:regionalCacheStats, roofWeather:RoofWeather.stats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, heroPaintImage:()=>heroPaintImage, paintedDollFitting:CharacterPortrait.fitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, movementTile:playerMovementTile, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose,
+      forageInTown:(x,y)=>forageInTown(world,x,y), householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:viewSettled(), adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats,measuredFurnishingPlan:TallyportArchitecture.measuredFurnishingPlan,measuredWallDressing:TallyportArchitecture.measuredWallDressing,regionalWallDressing:(b,room,venue)=>[...(regionalInteriorMounts(b,room,regionalShape(room),0,regionalHeight(b),venue)||[])].map(([,kind])=>kind), measuredRearRoomWindowFaces:b=>TallyportArchitecture.rearRoomWindowFaces(b.measured,(x,y,z)=>sceneGroundPoint(x,y,z).map(v=>v*zoom)), regionalBuildingCache:regionalCacheStats, roofWeather:RoofWeather.stats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, heroPaintImage:()=>heroPaintImage, depthPainter, reveal:TallyportArchitecture.reveal, paintedDollFitting:CharacterPortrait.fitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, movementTile:playerMovementTile, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose,
       // Resolve real scene actors by their descriptor object. Synthetic
       // comparisons may intentionally change tone, clothing or equipment.
       npcFrame:(look,pose)=>npcFrame(look,pose,map?.ents.find(e=>e.npcLook===look)),

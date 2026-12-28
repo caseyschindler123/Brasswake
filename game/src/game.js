@@ -40,7 +40,7 @@
   const weightPrefs = ItemMass.preferences(practiceStorage, PracticeBoot.active ?
     () => window.localStorage.getItem(ItemMass.preferenceKey) : undefined);
   const revealControls = {
-    zoom: {label:'Default camera zoom', min:100, max:200, initial:110, unit:'%'},
+    zoom: {label:'Default camera zoom', ...Scene.cameraZoom, initial:Scene.cameraZoom.min, unit:'%'},
     radius: {label:'Reveal radius', min:16, max:64, initial:32, unit:' px'},
     transparency: {label:'Obstruction transparency', min:0, max:95, initial:80, unit:'%'}
   };
@@ -204,7 +204,20 @@
       });
     }
     S = linkS(Progression.normalize(A.cur >= 0 && A.slots[A.cur] ? migrate(A.slots[A.cur]) : fresh())); ProfessionInventory.normalize(S,A.world); CarryLoad.migrate(S); loadStats=groundCache=null; ReidLessons.captureHistoricPier(S); clampEquipment(S);if(S.progression?.era===1)Progression.normalize(S);if(S.farmGoods)S.farmGoods=Farm.stack(S.farmGoods); Sneaking.reveal(CONCEAL); if(S.deathPending){S.region=S.deathPending.r;S.pos=S.deathPending.at;S.dungeon=null;S.interior=null;S.hp=maxHp();S.deathPending=null;} if (!(S.hp > 0)) S.hp = maxHp(); if(sceneUp){guidePresentation=null;Scene.guideOff();$('#toast .harbour-remark')?.remove();} }
-  function syncA() { loadStats=groundCache=null; if(S?.carryStore)CarryLoad.prune(S,Date.now()); if(S?.professionInventory)ProfessionInventory.reconcile({actor:S,worldId:A.world}); const draft=boatActive()&&S.prologue.phase==='name'&&$('#boat-name');if(draft&&Prologue.cleanName(draft.value))S.name=Prologue.cleanName(draft.value); if(sceneUp && sceneOwner===S && boatActive() && Scene.inShip())S.prologue=Prologue.moved(S.prologue,Scene.pos()); clearTimeout(interiorSaveTimer);interiorSaveTimer=0; if(sceneUp && sceneOwner === S){S.interior=Scene.venueState();const landing=Scene.venueGround();if(landing)S.pos=landing;} if(sceneUp&&sceneOwner===S&&!Scene.inCave()&&!Scene.inDungeon()&&!Scene.inInterior()&&!Scene.inShip())S.pos=Scene.pos(); CMap.snapshot(); if (A && A.cur >= 0 && S && S.path) A.slots[A.cur] = slotOut(S); if(A)for(const w of A.worlds)for(const s of w.slots)if(s){if(w.learning)s.learningSnapshot=Learning.normalize(w.learning);if(s.openLocks)s.openLocks=Object.fromEntries(Object.entries(s.openLocks).filter(([,v])=>v===dayKey()));DungeonProgress.compact(s,now());if(s.cartography)s.cartography=Cartography.normalize(s.cartography);s.interior=Interiors.normalizeProgress(s.interior);} }
+  function syncA() { loadStats=groundCache=null; if(S?.carryStore)CarryLoad.prune(S,Date.now()); if(S?.professionInventory)ProfessionInventory.reconcile({actor:S,worldId:A.world}); const draft=boatActive()&&S.prologue.phase==='name'&&$('#boat-name');if(draft&&Prologue.cleanName(draft.value))S.name=Prologue.cleanName(draft.value); if(sceneUp && sceneOwner===S && boatActive() && Scene.inShip())S.prologue=Prologue.moved(S.prologue,Scene.pos()); clearTimeout(interiorSaveTimer);interiorSaveTimer=0; if(sceneUp && sceneOwner === S){S.interior=Scene.venueState();const landing=Scene.venueGround();if(landing)S.pos=landing;} if(sceneUp&&sceneOwner===S&&!Scene.inCave()&&!Scene.inDungeon()&&!Scene.inInterior()&&!Scene.inShip())S.pos=Scene.pos(); CMap.snapshot(); if (A && A.cur >= 0 && S && S.path) A.slots[A.cur] = slotOut(S);
+    if(A)for(const w of A.worlds){
+      // The redundant learning records are read only between writes. Snapshot
+      // once per world, then serialize the full recovery record in every slot.
+      let snapshot;
+      for(const s of w.slots)if(s){
+        if(w.learning)s.learningSnapshot=snapshot??=Learning.normalize(w.learning);
+        if(s.openLocks)s.openLocks=Object.fromEntries(Object.entries(s.openLocks).filter(([,v])=>v===dayKey()));
+        DungeonProgress.compact(s,now());
+        if(s.cartography)s.cartography=Cartography.normalize(s.cartography);
+        s.interior=Interiors.normalizeProgress(s.interior);
+      }
+    }
+  }
   const calendarEventSource = [SeasonalSurface.events, (world, from, to) => {
     if (to <= from) return [];
     const released = Scene.releasedIce(A.cur,S) || world.iceReservations?.some(({slot, cast}) =>
@@ -982,7 +995,10 @@
   const activeCombatEffect = id => typeof VisionEffects !== 'undefined' &&
     VisionEffects.active(S)?.id === id;
   const castingCost = c => EquipmentRules.castCost(Progression.castCost(c),bonus('focus'));
-  function mountContext(){return {outdoors:sceneUp&&Scene.outdoors()&&!Scene.isSwimming(),indoors:sceneUp&&!Scene.outdoors(),dungeon:sceneUp&&Scene.inDungeon(),ship:sceneUp&&(Scene.inShip()||!!Scene.piloting()),combat:!!F||!!Q||!!DU||!!activePursuit()};}
+  function mountContext(){
+    const outside=sceneUp&&Scene.outdoors();
+    return {outdoors:outside&&!Scene.isSwimming(),indoors:sceneUp&&!outside,dungeon:sceneUp&&Scene.inDungeon(),ship:sceneUp&&(Scene.inShip()||!!Scene.piloting()),combat:!!F||!!Q||!!DU||!!activePursuit()};
+  }
   function mounted(){return !!((S.horse?.mounted||farmRider())&&Mounts.canRide(mountContext()));}
   function mountToggle(){const farmAnimal=farmRider();if(farmAnimal){farmCommit(()=>{farmRider().rider=null;return true;});render();return toast('Your animal returns to its stall.');}const result=Mounts.toggle(S.horse,mountContext());if(!result.ok)return toast(result.reason==='horse'?'Buy a horse from a stable first.':'You can mount outdoors after leaving danger.');S.horse=result.state;Sneaking.reveal(CONCEAL);if(S.horse.mounted)MountView.preload(true,S.horse?.breed);save();render();toast(S.horse.mounted?'You mount your horse.':'You dismount.');}
   function liveService(kind) {
@@ -7193,7 +7209,7 @@
     fitPanel();
   }
   let combatUiTick=0, lastSwimHud=-Infinity, boostHelpFor=null;
-  function combatView(){return typeof Combat!=='undefined'&&Combat.snapshot?Combat.snapshot():null;}
+  function combatView(options){return typeof Combat!=='undefined'&&Combat.snapshot?Combat.snapshot(options):null;}
   function combatBoostHelp(view){
     const sequence=view?.sequence;
     const basic=view?.actions[0];
@@ -7243,7 +7259,7 @@
     if (sqlInvitation && (sqlInvitation.owner!==S || sqlInvitation.world!==A.world || !sceneUp ||
         tab!=='world' || F?.st==='prompt' || choosingBoost)) dismissSqlInvitation();
     if (sqlInvitation) $('#combat-sql-feedback').hidden=!canInspectCombatSql(registeredMenus?.current());
-    const view=combatView();
+    const view=combatView({catalog:false});
     const rivalDialogue = SB?.speaker?.kind === 'rival' && registeredMenus?.current()?.pageId === 'town.rivals';
     const speakingTheft = SB && !rivalDialogue && view?.actions.some(action => action.id === 'steal') &&
       Combat.contactIs(SB.speaker);
@@ -15907,8 +15923,9 @@
     mountedBreed:()=>{const animal=Farm.animals[farmRider()?.species];return animal?Mounts.regionalBreed(animal.region):Mounts.coat(S.horse?.breed);},
     mountedPrize:()=>S.horse?.grade==='prize' && !farmRider(),
     travelSpeed:(running,ordinary)=>{
-      const a=farmRider(), speed=ActorRig.speed(true)*(gift('run')?1.15:1), pace=running?1:.58;
-      const scale=rankedBout?1:carried().factor;
+      const a=farmRider(),scale=rankedBout?1:carried().factor;
+      if(!a&&!S.horse?.mounted)return scale*ordinary;
+      const speed=ActorRig.speed(true)*(gift('run')?1.15:1),pace=running?1:.58;
       const context=mountContext();
       if(a&&Mounts.canRide(context))return scale*(ordinary*(1-pace)+speed*Farm.animals[a.species].speed*pace);
       context.road=!!(running && S.horse?.mounted && Scene.onRidingRoad());
@@ -23411,7 +23428,7 @@
     if(worldAssets.has(region))return worldAssets.get(region);
     const work={region,progress:0,done:false};
     let ledger=0,art=0;
-    const report=()=>{work.progress=ledger+art;paintEntry();};
+    const report=()=>{work.progress=ledger+art;paintEntry(false);};
     work.promise=Promise.all([
       bootEngine().then(()=>{ledger=20;report();}),
       Scene.preload(region,(n,t)=>{art=n*60/t;report();}),
@@ -23433,7 +23450,7 @@
     paintEntry();
     try{await worldWarmup.promise;}catch(_){}
   }
-  function paintEntry(){
+  function paintEntry(refreshRoster=true){
     if(entry){
       const cover=$('#artload'), status=$('#startup-status'), progress=$('#startup-progress');
       cover.hidden=!entry.working&&registeredSession.isStartOpen();
@@ -23443,7 +23460,7 @@
       progress.value=Math.max(entry.progress,entry.assets?.progress||0);
       $('#startup-retry').hidden=!entry.error||registeredSession.isStartOpen();
     }
-    if(registeredSession.isStartOpen())registeredSession.refresh();
+    if(refreshRoster&&registeredSession.isStartOpen())registeredSession.refresh();
   }
   function cancelEntry(entered=false){
     if(!entry)return;
@@ -23487,7 +23504,7 @@
         const current=()=>entryStillCurrent(request);
         const prepared=await Scene.prepareSurface(current,value=>{
           request.progress=80+15*value;
-          paintEntry();
+          paintEntry(false);
         });
         if(!prepared||!current())return;
       }
@@ -23501,7 +23518,7 @@
       const scene = Scene.warmScene(app(),(n,t)=>{
         if(entry!==request)return;
         request.progress=95+n*4/t;
-        paintEntry();
+        paintEntry(false);
       });
       await Promise.all([scene,audio]);
       if(!entryStillCurrent(request))return;

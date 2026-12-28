@@ -30,6 +30,11 @@ const Scene = (() => {
 
   /* ---------- generated art: the artifact's own image files. The painters below remain as the fallback. ---------- */
   var artVer = 0; const AD = typeof ArtData !== 'undefined' ? ArtData : null, IMG = {}, ACUT = {}; let curR = 1;
+  // Dynamic creatures and regional props cannot change a baked town surface.
+  let creatureVersion=0;
+  const propVersions=new Uint32Array(9);
+  const spriteArtVer=r=>artVer+(propVersions[r||curR]||0);
+  const entityArtVer=e=>spriteArtVer(e.r)+creatureVersion;
   function img(name,retry=false,affectsSceneArt=true) {
     if(retry&&IMG[name]?.failed)delete IMG[name];
     if(IMG[name])return IMG[name];
@@ -37,7 +42,12 @@ const Scene = (() => {
     entry.p=new Promise(resolve=>{
       const done=ok=>{
         clearTimeout(timer);entry.im.onload=entry.im.onerror=null;entry.ok=ok;entry.failed=!ok;
-        if(ok&&affectsSceneArt)artVer++;
+        if(ok&&affectsSceneArt){
+          const props=/^o([1-8])\.webp$/.exec(name);
+          if(props)propVersions[props[1]]++;
+          else if(affectsSceneArt==='creature')creatureVersion++;
+          else artVer++;
+        }
         resolve(ok);
       };
       const timer=setTimeout(()=>done(false),60000);
@@ -65,7 +75,7 @@ const Scene = (() => {
     // World creation also calls monSprite for offscreen actors. Start the
     // atlas request when dress encounters a visible representative.
     if (!have(entry.file)) {
-      if (requestTurns) img(entry.file);
+      if (requestTurns) img(entry.file,false,'creature');
       return null;
     }
     const [front,frontLeft,left,backLeft,back,backRight,right,frontRight] = entry.views.map(rect=>cut(entry.file,...rect));
@@ -89,7 +99,7 @@ const Scene = (() => {
     const native = WildernessMotionArt[id] || NativeCreatureArt[id];
     if (!native) return null;
     if (!have(native.still)) {
-      if (request) img(native.still);
+      if (request) img(native.still,false,'creature');
       return null;
     }
     if (!nativeCreatureStills.has(id)) {
@@ -116,7 +126,8 @@ const Scene = (() => {
   function artDead(k) { const M = AD && AD.mobs, q = M && M.dead ? M.dead[k] : null; if (!q) return null; if (!IMG['dead.webp']) img('dead.webp'); return have('dead.webp') ? cut('dead.webp', q[0] * M.cw, q[1] * M.ch, M.cw, M.ch) : null; }   // the fallen version of a creature
   function artFx(row, f) { const X = AD && AD.fx; if (!X) return null; if (!IMG['fx.webp']) img('fx.webp'); return have('fx.webp') ? cut('fx.webp', f * X.cell, row * X.cell, X.cell, X.cell) : null; }   // row 0 slash, 1 impact, 2 bolt, 3 heal, dust, hit flash, treasure
   function artFx2(row, f) { const X = AD && AD.fx2; if (!X) return null; if (!IMG['fx2.webp']) img('fx2.webp'); return have('fx2.webp') ? cut('fx2.webp', f * X.cell, row * X.cell, X.cell, X.cell) : null; }   // row 0 ripples, 1 a jumping fish, 2 a butterfly, 3 a bird
-  const rangeImg = n => { if (!AD || !AD.ranges || !AD.ranges[n]) return null; const o = img('mt/U' + String(n).padStart(2, '0') + '.webp'); o.im.sm = 1; return o.ok ? o.im : null; };   // a whole mountain range, drawn smoothed because it is scaled
+  // Range painters check the image directly on every draw.
+  const rangeImg = n => { if (!AD || !AD.ranges || !AD.ranges[n]) return null; const o = img('mt/U' + String(n).padStart(2, '0') + '.webp',false,false); o.im.sm = 1; return o.ok ? o.im : null; };
   // ground textures: each a repeating pattern, anchored to the land so neighbouring chunks line up
   var gVer = 0; const GPAT = {}; let gpCtx = null;
   // In-world repeats fitted beside a standing adult. Long boards use separate
@@ -152,11 +163,33 @@ const Scene = (() => {
       progress?.(++complete,jobs.length);
     }));
   }
+  const regionSheets=()=>[BakedRoof.files,
+    typeof LandscapeArt!=='undefined'?LandscapeArt.files:[],
+    typeof ArchitectureArt!=='undefined'?ArchitectureArt.files:[]];
+  // Landscapes, roofs and town paints cross regional boundaries. Overlap
+  // remaining sheets with construction and sound, but gate the first field.
+  let regionalWork=null, backgroundStarted=false;
+  function prepareRegionArt(){
+    if(regionalWork)return regionalWork;
+    const pending=regionSheets().flat().filter(name=>!have(name));
+    let ready=true;
+    async function worker(){
+      while(pending.length)if(!await img(pending.shift(),true).p)ready=false;
+    }
+    regionalWork=Promise.all(Array.from({length:Math.min(4,pending.length)},worker))
+      .then(()=>ready,()=>false);
+    return regionalWork;
+  }
+  async function requireRegionArt(){
+    const work=prepareRegionArt(), ready=await work;
+    if(!ready&&regionalWork===work)regionalWork=null;
+    return ready;
+  }
   // Fetch shared sheets and the starting and saved regions for the selected character.
   function preload(r, prog) {
     if (!AD) return Promise.resolve(); const M = AD.mobs;
     const ui=['parch','oak','frame1','b_oak','b_oak1','b_oak2','b_leather','b_leather1','b_leather2','seal','medallion'].map(name=>'ui/'+name+'.webp');
-    const first = [...BakedRoof.files,householdCatalogWalls,householdCatalogInterior,'t/J01.jpg','icons.webp','i/bag.webp','i/sword.webp','i/tome.webp',...ui].concat(typeof LandscapeArt !== 'undefined' ? LandscapeArt.files : [], typeof WorldArt !== 'undefined' ? WorldArt.files : [], typeof ArchitectureArt !== 'undefined' ? ArchitectureArt.files : [], typeof CartographyArt !== 'undefined' ? CartographyArt.files : [], typeof DungeonArt !== 'undefined' ? [DungeonArt.image, DungeonArt.creatures] : [], M.walk ? ['mobwalk.webp'] : [], M.dead ? ['dead.webp'] : [], AD.fx ? ['fx.webp'] : [], AD.scen ? ['sc.webp'] : [], AD.places ? ['pp.webp'] : [], AD.fx2 ? ['fx2.webp'] : [], Object.keys(AD.ground || {}).map(k => 'g/' + k + '.webp'), packs(1),packs(r||1));
+    const first = [...regionSheets().flatMap(files=>[files[0],files[(r||1)-1]]),householdCatalogWalls,householdCatalogInterior,'t/J01.jpg','icons.webp','i/bag.webp','i/sword.webp','i/tome.webp',...ui].concat(typeof WorldArt !== 'undefined' ? WorldArt.files : [], typeof CartographyArt !== 'undefined' ? CartographyArt.files : [], typeof DungeonArt !== 'undefined' ? [DungeonArt.image, DungeonArt.creatures] : [], M.walk ? ['mobwalk.webp'] : [], M.dead ? ['dead.webp'] : [], AD.fx ? ['fx.webp'] : [], AD.scen ? ['sc.webp'] : [], AD.places ? ['pp.webp'] : [], AD.fx2 ? ['fx2.webp'] : [], Object.keys(AD.ground || {}).map(k => 'g/' + k + '.webp'), packs(1),packs(r||1));
     const tasks=[['Plant artwork',()=>FarmArt.preload(file=>img(file,true))]];
     if(AD.painted)tasks.push(['Character artwork',()=>CharacterField.warm({combo:1,build:0}).then(images=>images.every(Boolean))]);
     if(document.fonts){
@@ -165,6 +198,9 @@ const Scene = (() => {
       tasks.push(['Game fonts',()=>Promise.all(faces.map(font=>document.fonts.load(font))).then(()=>true)]);
     }
     return preloadFiles(first,tasks,prog).then(() => {
+      prepareRegionArt();
+      if(backgroundStarted)return;
+      backgroundStarted=true;
       let p = Promise.resolve(); for (let k = 1; k <= 8; k++) if (k !== r) p = p.then(() => img('o' + k + '.webp').p);
       Object.keys(AD.ranges || {}).forEach(k => { p = p.then(() => { rangeImg(+k); return img('mt/U' + String(k).padStart(2, '0') + '.webp').p; }); });   // the mountain ranges, one at a time, behind everything else
       p.then(() => { (AD.tables ? ['bg/S01.jpg', 'bg/S02.jpg', 'bg/S03.jpg'] : []).forEach(f => { new Image().src = 'art/' + f; }); });

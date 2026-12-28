@@ -27,7 +27,7 @@ Butterflies are ivory or sulphur-yellow and only appear on open grass in the fou
 
 ## Motion and labels
 
-**Human depth.** Keep terrain on its world grid. The existing screen overlay draws the [higher-detail people](characters.md#motion-and-cache-reuse) at their registered size before it draws labels. After the first visible person, mirror scenery drawing operations onto the overlay as an alpha mask. Each operation hides only the people behind it. Preserve paths, patterned fills, floor clips and wall fades without reading back or copying a full canvas per person. Apply weather and lighting over the composed view. The monastery performance check covers and uncovers the player with the actual stall pattern.
+**Human depth.** Keep terrain on its world grid. The existing screen overlay draws the [higher-detail people](characters.md#motion-and-cache-reuse) at their registered size before it draws labels. After the first visible person, mirror scenery drawing operations onto the overlay as an alpha mask. Each operation hides only the people behind it. Preserve paths, patterned fills, floor clips and wall fades without reading back or copying a full canvas per person. Apply weather and lighting over the composed view. Map absolute transforms from terrain backing pixels to overlay pixels at the current zoom and device scale. Blend the reveal raster atop existing people so partially transparent leaves and walls retain their color and an opaque section still hides nearby people. The monastery performance check covers and uncovers the player with the actual stall pattern and checks the fade, boots and a bystander separately.
 
 **Obstacles and sightlines.** The [visibility setting](../systems/menus.md) clears the area around the head and torso. A tall obstruction regains opacity near the boots to show its base. Keep low physical barriers visible at every setting, including the stair guards in the Harbour Training Hall, terrace rails, fences and low counters. Town walls and dividers up to 1.15 metres stay opaque. Set the height from the physical fitting. A long tabletop can occupy many pixels without hiding the player’s head.
 
@@ -51,13 +51,15 @@ Keep the original contact shadows beneath characters and creatures at every hour
 
 ## Terrain and frame cost
 
-**Town rendering.** Overworld terrain creates at most one cold chunk per frame and keeps up to 70 recently used chunks. The [terrain renderer](../../src/scene_b.js) uses a temporary tile pass for visible chunks awaiting detail. It reads the actual land, water depth and built shoreline and anchors water textures to the world. The detailed overworld chunks extend their final row and column by two backing pixels so the diagonal projection cannot expose the backdrop between adjacent chunks. Static building layers share backing-pixel alignment. NPC composition skips offscreen figures where their registered art bounds allow it. Composed NPC frames use a 16 MiB budget and a 768-frame cap. Active input in town can recover part of a slow frame with a second simulation step of up to 50 ms.
+World construction samples only the noise layers that can still affect the terrain and biome. Keep the original seed, row order, yield points and exact thresholds. Compare every terrain, biome and region byte before changing this pass.
+
+**Town rendering.** Overworld terrain prepares one missing chunk per frame, nearest the player first. The cache keeps 70 chunks or the current visible set if larger. A diagonal ground row spans only the projected screen plus a two-pixel gutter. Water keeps a ripple margin. Tall scenery and lights keep their own bounds. Once detail is ready, walking can warm the leading edge without evicting visible ground. The [terrain renderer](../../src/scene_b.js) uses a temporary tile pass for visible chunks awaiting detail. It reads the actual land, water depth and built shoreline and anchors water textures to the world. The detailed overworld chunks extend their final row and column by two backing pixels so the diagonal projection cannot expose the backdrop between adjacent chunks. Static building layers share backing-pixel alignment. NPC composition skips offscreen figures where their registered art bounds allow it. Composed NPC frames use a 16 MiB budget and a 768-frame cap. Active input in town can recover part of a slow frame with a second simulation step of up to 50 ms.
 
 **Northern environments.** A lazily evaluated four-tile mesh supplies the Aldermoot, Highwatch and Kell influences. Ground chunks share interpolated masks across their boundaries. Established trunks choose a stable regional appearance, and the world chart and minimap use the same field before applying their normal fog and survey layers. The [habitat atlas](../MOUNTAINS_AND_CAVES.md#habitat-survey) supplies local weather at the player’s foot within the existing particle limit. The field consumes presentation coordinates and leaves region ownership, water, terrain codes and collision authoritative.
 
 **Surface traveler routing.** A long surface traveler search checks whether the goal is enclosed before continuing A*. The reverse check uses current occupancy and directional movement rules. It falls back to A* when it finds the start or a ferry connection, or reaches its own small search limit.
 
-**Town window rendering.** Measured windows skip interior raster work when the entire projected opening is above or below the canvas. Partly visible openings still paint in the same frame and at the same depth.
+**Town window rendering.** Measured windows skip interior raster work when the entire projected opening is above or below the canvas. Partly visible openings still paint in the same frame and at the same depth. Skip distant room occupants only beyond the aperture and doorway light margins.
 
 **Phone frame timing.** The world canvas and native-resolution overlay retain their own backing scales. Scene rendering skips offscreen label work, resizes backing buffers only when their dimensions change, and limits sight traces to actors that can use them. Settings → Frame timing records up to 3,600 active scene intervals in memory. The clipboard report includes the build ID, viewport and canvas sizes, DPR, safe areas and standalone status. It excludes route, save and character fields. Local desktop WebKit timings do not establish physical iPhone performance.
 
@@ -96,6 +98,10 @@ The original 112 guide plates use 28 four-subject sheets, 352 × 352 output and 
 Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Replay the [plant packer](../../../arttools/farm_plant_art.py) with Pillow 13 and the [source manifest](../../../arttools/farm_plant_art_sources.json).
 
 ## Decision log
+
+- 2026-12-28. Skip unused terrain samples during entry. Preserve all initial cells and the order of later world generation.
+
+- 2026-12-28. Align the foreground mask after an absolute transform. Reuse ordered local actors for labels and painting while keeping independent minimap bounds, distant charge effects and quest searches. Prepare only projected ground and preserve the nearest missing detail before prefetching.
 
 - 2026-12-28. Keep the player’s night light steady during movement while preserving its radius, brightness and position relative to the character.
 

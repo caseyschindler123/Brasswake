@@ -242,6 +242,12 @@ async function fieldRecordings(ctx,near,audio) {
   const control='[data-session-field="fx"]:visible';
   await page.locator('a[href="art/field/credits.txt"]:visible').waitFor();
   await checkpoint(ctx,'sound-settings');
+  const camera=page.locator('[data-session-field="zoom"]:visible');
+  assert.equal(await camera.inputValue(),'115');
+  await camera.press('End');
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('brasswake.visibility'))?.zoom===200);
+  await camera.press('Home');
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('brasswake.visibility'))?.zoom===115);
   await use(control);
   await page.waitForFunction(()=>!Sound.pref().fx && Sound.status().effects.voices===0);
   await use(control);
