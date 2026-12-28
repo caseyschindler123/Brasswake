@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Quieter markets and passing breezes
+
+On 2026-12-28 UTC [PR #64](https://github.com/caseyschindler123/Brasswake/pull/64) delivered [16f819ad](https://github.com/caseyschindler123/Brasswake/commit/16f819ada8dcaa862665f3f925fd94f9662c155d) over `1cb2b182`. The [market murmur](systems/audio.md#local-cues) now plays ten seconds before repeating and starts at a different point on each approach. At equal crowd density it measures about 11 dB quieter. [Tree rustles](systems/audio.md#birds-and-weather) come in short swells with quiet gaps. High winds can still sustain them.
+
+[Review 52332087932](https://github.com/caseyschindler123/Brasswake/actions/runs/52332087932) passed all 178 journeys on the first attempt. [Delivery 52337635487](https://github.com/caseyschindler123/Brasswake/actions/runs/52337635487) published that archive once. All 24 hosted journeys passed across desktop Chromium and emulated phone Chromium and WebKit. Desktop first encountered HTTP 503 responses for a door sound and a failed clothing image request. Both files matched the tested package when checked directly. Only the desktop hosted job ran again.
+
+- HTML SHA-256 `d24a148d4ad57dc50352169dc211dce8cd6e74aa9e625eaf9587408cde6f13a3`
+- Archive SHA-256 `7c320fb23da91b898499a2c0331361d807089dd3ea5e420462526027d68df5d1`
+
+The public homepage, index, runtime, market recording and offline manifest matched the reviewed build. Mixer checks measured gain and timing. Listening on physical devices remains unverified.
+
 ## Fitted shops and walk-in buildings
 
 On 2026-12-28 UTC [PR #62](https://github.com/caseyschindler123/Brasswake/pull/62) delivered [1cb2b182](https://github.com/caseyschindler123/Brasswake/commit/1cb2b18233ab490657d730b48bc51e702bafef1c) over `783bf0aa`. The [Harbour Workshop and Provisioners](TOWN_DESIGN.md#harbour-trade-approaches) and six regional workshops gained floor space. [Fitted interiors](world/settlements.md#fitted-interiors) give sellers and customers room on opposite sides of the counter. The near walls lower on entry. [Older saves](systems/saves.md#map-migration) recover affected positions at the public entrance once.
