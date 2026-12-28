@@ -5619,6 +5619,18 @@
       g=>FishingView.draw(g,visual,grip,target,null,rod,axis&&[flip?-axis[0]:axis[0],axis[1]],lineExit,true,from));
   }
 
+  // Some buildings span several screens. Reject unrelated images before
+  // applying their alpha to the overlay, including flipped and skewed cuts.
+  const actorRects=[];
+  function coversActor(g,args){
+    const t=g.getTransform(),i=args.length===9?5:1;
+    const w=args[i+2]??args[0].width,h=args[i+3]??args[0].height;
+    const x=args[i]+w/2,y=args[i+1]+h/2;
+    const u=t.a*x+t.c*y+t.e,v=t.b*x+t.d*y+t.f;
+    const dx=(Math.abs(t.a*w)+Math.abs(t.c*h))/2+1;
+    const dy=(Math.abs(t.b*w)+Math.abs(t.d*h))/2+1;
+    return actorRects.some(r=>r.left<u+dx&&r.right>u-dx&&r.top<v+dy&&r.bottom>v-dy);
+  }
   // Keep terrain at its normal resolution. Once a person is visible,
   // later scenery also cuts its shape out of the people already drawn.
   // Mirror the drawing operations, including the striped roof's patterned
@@ -5636,7 +5648,7 @@
         if(typeof fn!=='function')return fn;
         return methods[key]=mirrored.has(key)?function(...args){
           fn.apply(g,args);
-          overlay[key](...args);
+          if(key!=='drawImage'||coversActor(g,args))overlay[key](...args);
         }:fn.bind(g);
       },
       set(g,key,value){
@@ -5651,9 +5663,11 @@
     ox.clearRect(0,0,ov.width,ov.height);
     const z=zoom*dpr;
     let front=null;
+    actorRects.length=0;
     function draw(image,x,y,w,h,flip,alpha,flash,water,clip){
       const dx=4*w/image.width,dy=4*h/image.height;
       if(x+w+dx<0||y+h+dy<0||x-dx>vw||y-dy>vh)return front||cx;
+      actorRects.push({left:(x-dx)*K,right:(x+w+dx)*K,top:(y-dy)*K,bottom:(y+h+dy)*K});
       if(!front){
         depth??=depthPainter(cx,ox);
         front=depth;
