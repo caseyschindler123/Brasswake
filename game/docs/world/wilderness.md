@@ -50,6 +50,8 @@ Surface wildlife, farm animals and dungeon creatures can move and face all eight
 
 ## Decision log
 
+- 2026-12-28. Start the painted wildlife check at least twelve tiles from threats so a live hunt cannot interrupt the initial camera check. Retain the ordinary camera, living animal, four frames and original time limit.
+
 - 2026-12-27. Connect the existing rules to the creature creation example and checks.
 
 - 2026-12-27. Tie discovery and taming to actual species and member identity. Use the shared guide for personal recovery. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

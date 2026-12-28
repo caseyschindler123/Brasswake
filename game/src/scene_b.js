@@ -7482,8 +7482,9 @@
         if (e.road===walk.role && e.repath>0) {facePlayer();return;}
         e.road=walk.role;
         e.repath=.25;
-        e.path=Companion.route([e.x,e.y],walk.at,free,16000,1);
-        if (!e.path.length) e.path=Companion.route([e.x,e.y],walk.at,free,16000,3);
+        // A free tile across a railing still needs a walkable approach.
+        e.path=Companion.route([e.x,e.y],walk.at,free,16000,1,playerMovementClear);
+        if (!e.path.length) e.path=Companion.route([e.x,e.y],walk.at,free,16000,3,playerMovementClear);
         e.noRoute=!e.path.length;
         if (e.noRoute) {facePlayer();return;}
       }

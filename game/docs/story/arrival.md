@@ -83,6 +83,8 @@ The [older first-day route](../story/arrival.md#earlier-first-day-routes) introd
 
 ## Decision log
 
+- 2026-12-28. Tamsin checks each crossing against the player's walking rules. A clear destination beyond a stair rail still needs a legal approach.
+
 - 2026-12-27. Separate the optional Tallyport walk and glove purchase from the earlier hunt. Preserve the landing question and the direct route to Odalys.
 
 - 2026-12-27. Keep the earlier first-day table for old saves and identify where the current route diverges. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

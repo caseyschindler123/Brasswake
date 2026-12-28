@@ -12,6 +12,14 @@ const fresh=(path='warrior',uid='sailor')=>({uid,path,inv:[],eq:{},gold:0,bank:{
 const gear=(id,w='swords')=>({id,w,slot:'weapon',v:1,name:'Longsword',tier:1,stats:{dmg:10}});
 const restored=actor=>JSON.parse(JSON.stringify(actor));
 
+test('the guide takes a legal side approach or waits at a closed crossing',()=>{
+  const {route}=require('../../src/player/companion');
+  const ground=(x,y)=>x>=0&&x<=1&&y>=0&&y<=1;
+  const railing=(x,y,nx,ny)=>y!==0||ny!==0;
+  assert.deepEqual(route([0,0],[2,0],ground,20,1,railing),[[0,1],[1,1],[1,0]]);
+  assert.deepEqual(route([0,0],[2,0],ground,20,1,()=>false),[]);
+});
+
 test('the issued weapon alone stays bound through swaps, death and storage for all starts',()=>{
   for(const uid of ['main','second']) for(const [path,w] of [
     ['warrior','swords'],['warrior','archery'],['thief','fencing'],['mage','magery'],['crafter','swords']
