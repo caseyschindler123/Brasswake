@@ -279,7 +279,7 @@
   }
   function tallyStreetLayer(list,kind,box,entity){
     const [x,y,w,h]=box,pr=tallyView.project;
-    list.push([x+y+(w+h)/2,null,g=>tallyStreetFitting(g,pr,kind,...box)]);
+    if(kind)list.push([x+y+(w+h)/2,null,g=>tallyStreetFitting(g,pr,kind,...box)]);
     if(entity){
       const a=pr(x,y,.95),b=pr(x+w,y,.95),c=pr(x+w,y+h),d=pr(x,y+h,.95);
       const polygon=[a,b,pr(x+w,y),c,pr(x,y+h),d];

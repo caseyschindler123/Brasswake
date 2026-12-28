@@ -157,7 +157,7 @@
         if(!pitch)throw Error('No staffed counter for '+town+' '+role);
         const {x,y,room,customer}=pitch;
         occupied.add(y*m.w+x);occupied.add(customer[1]*m.w+customer[0]);
-        const e=addEnt(m,{kind:role==='provisioner'?'shopkeep':'specialist',name:tradeLabel(role),r:b?.r||town,x,y,solid:0,
+        const e=addEnt(m,{kind:role==='provisioner'?'shopkeep':'specialist',name:tradeLabel(role),r:b?.r||town,x,y,solid:pitch.desk?1:0,
           venueId:room?b.plan.id:undefined,tradeCustomer:customer,tradeFront:!room,shopDesk:pitch.desk,
           ...(town===9?{blackwakeResident:true,blackwakeService:b.plan.id.split(':')[1]}:{})});
         return staff(e,role,b);
@@ -174,6 +174,7 @@
           if(worker){
             const seat=harbourCounter(m,b,role);
             if(seat){
+              worker.solid=1;
               measuredSiting(m,worker,[seat.x,seat.y]);
               worker.shopDesk=seat.desk;
               worker.tradeCustomer=seat.customer;

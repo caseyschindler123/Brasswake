@@ -36,6 +36,11 @@
         d.legacyTables.clear();d.legacyCases.clear();
       }
       b.furniture=b.furniture.filter(f=>keep.includes(f.p.replace(/^f\d+_/,'')));
+      if(b.venueBench){
+        const e=b.venueBench;
+        e.fittedBench=[e.x-.20,e.y+.10,1.40,.64];
+        add(b,'bench',e.x-b.x-.20,e.y-b.y+.10,1.40,.64);
+      }
       floorSolids.delete(b);
     }
     function add(b,art,x,y,w,h){

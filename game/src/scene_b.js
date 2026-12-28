@@ -6283,6 +6283,7 @@
         tallyWaterfrontFixture(list,'board',e.x,e.y,e);
         continue;
       }
+      if(tallyView&&e.fittedBench){tallyStreetLayer(list,null,e.fittedBench,e);continue;}
       if(tallyView&&e.measuredFitting){tallyStreetLayer(list,e.measuredFitting,[e.x,e.y,1,1],e);continue;}
       if(diagonalHouseholds&&e.obj?.c&&(e.kind==='farmnursery'||e.kind==='farmplot'&&e.crop)){
         householdCropLayers(e,list,ox0,oy0);continue;

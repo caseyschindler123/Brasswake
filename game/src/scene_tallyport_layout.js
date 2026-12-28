@@ -358,9 +358,10 @@
       name:'Dock Cat',sub:'Inspect',solid:0,sprite:'a11'});
     const workshop=assignments.find(({spec})=>spec.id===7)?.b;
     if(workshop){
-      const reserved=measuredProtected(m,workshop);
-      const at=measuredSeat(m,workshop,[2,4],reserved);
-      if(at)addEnt(m,{kind:'bench',lessonBench:true,x:at[0],y:at[1],r:1,name:'Workshop bench',
-        solid:0,ok:'bench',venueId:workshop.plan.id});
+      const [,u,v,w,h]=workshop.measuredLevel.fit.find(f=>f[5]==='bench');
+      const x=workshop.x+u+1,y=workshop.y+v;
+      m.solid[y*m.w+x]=0;
+      addEnt(m,{kind:'bench',lessonBench:true,x,y,r:1,name:'Workshop bench',
+        fittedBench:[x-1,y,w,h],solid:1,ok:'bench',venueId:workshop.plan.id});
     }
   }

@@ -185,7 +185,7 @@ const TallyportPlan = ((geography, townPlan) => {
             ["Quench tub", 0, 1, 1, 1, "quench"],
             ["Tool rack", 0, 2, 1, 2, "tools"],
             ["Iron and coal", 0, 5, 1, 1, "ingots"],
-            ["Smith tools", 1, 5, 2, 1, "bench"],
+            ["Repair bench", 1, 4, 2, 1, "bench"],
             ["Helm stand", 3, 0, 2, 1, "armor"],
             ["Sword rack", 3, 5, 2, 1, "blades"],
             ["Sword counter", 6, 4, 1, 2, "desk:weaponsmith"],
