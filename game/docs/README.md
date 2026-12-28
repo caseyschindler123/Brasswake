@@ -39,7 +39,7 @@ Start with [Gameplay](02_GAMEPLAY.md) by player action or [Architecture](01_ARCH
 | How do movement, contact and maps work? | [Movement and travel](world/movement.md) | [Routes](WORLD_ROUTES.md) and [mountains](MOUNTAINS_AND_CAVES.md) · [Modules](MODULES.md#travel-and-maps) |
 | How do I read the clock and plan a day? | [Almanac, weather and sleep](world/calendar.md) | [Almanac](../qa/journey/almanac.cjs) and [sleep](../qa/rules/playfeedback.test.cjs) · [Modules](MODULES.md#almanac-and-weather) |
 | Where do animals appear and respawn? | [Wildlife](world/wilderness.md) | [Outdoor journeys](../qa/journey/living-wilderness.cjs) · [Modules](MODULES.md#wildlife-and-taming) |
-| What belongs in each region and service? | [Towns and public buildings](world/settlements.md) | [Town Design](TOWN_DESIGN.md) and [Kell](TOWN_DESIGN.md#kell-and-the-crystal-archive) · [Modules](MODULES.md#towns-and-services) |
+| What belongs in each region and service? | [Towns and public buildings](world/settlements.md) | [Town Design](TOWN_DESIGN.md), [floor survey](../qa/town-survey.cjs), [fitted counters](ARTWORK.md#fitted-shop-art) and [Kell](TOWN_DESIGN.md#kell-and-the-crystal-archive) · [Modules](MODULES.md#towns-and-services) |
 | What happens when entering or leaving a floor? | [Dungeon play and recovery](world/dungeons.md) | [Dungeon Design](DUNGEON_DESIGN.md) · [Modules](MODULES.md#dungeons-and-entrances) |
 | What advances an opening conversation or an older save? | [Arrival](story/arrival.md) | [Marigold](../qa/journey/arrival.cjs) · [Modules](MODULES.md#arrival-and-first-lessons) |
 | What belongs to the main story or household? | [Pilgrimage](story/pilgrimage.md) | [Story Bible](STORY_BIBLE.md) and [campaign checks](../qa/rules/pilgrimage.test.cjs) · [Modules](MODULES.md#pilgrimage-and-dialogue) |
@@ -73,6 +73,8 @@ For a release review, cite the guide containing the actual rule. If a rule moved
 - [Art delivery passes](../../arttools/WHEN_ART_ARRIVES.md) preserve earlier tooling, experiments and visual provenance.
 
 ## Decision log
+
+- 2026-12-28. Index the measured service floors, countryside buildings and counter art.
 
 - 2026-12-27. Index planned town stock under trade and rewards.
 
