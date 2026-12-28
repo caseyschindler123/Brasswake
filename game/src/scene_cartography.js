@@ -402,6 +402,17 @@
       signs.push(addEnt(m, { kind:'roadsign',r,x:at[0],y:at[1],name,sub:'Read directions',
         ok:'road_sign',solid:0,destinations:targets }));
       m.keep[at[1] * m.w + at[0]] = 1;
+      return signs.at(-1);
+    }
+    // The freight entrance is around the far side of the harbour. Point out the
+    // cartway from South Market Lane so new arrivals needn't retrace both quays.
+    const freight=destinations.find(d=>d.r===1&&d.types?.includes('carpenter'));
+    if(freight){
+      const marker=sign(1,984,2125,[freight.id],6,'Carpenter and tools');
+      if(marker){
+        marker.tradeGuide='carpenter';
+        m.walkSigns.set('carpenter',[marker.x,marker.y]);
+      }
     }
     for (let r = 1; r <= 8; r++) {
       const [x,y] = townArrival(r);

@@ -3,7 +3,7 @@ const HarbourWalk = (() => {
   const gift=10, price=8;
   const stops=[
     ['fishmonger',16,'I caught my first fish off this pier. The Fishmonger here buys your catch. The Tackle Dealer sells poles and tackle.'],
-    ['carpenter',17,'That’s the Carpenter’s sign. They make furniture in there. Ask the Tool Merchant for a hammer if you’d like to try your hand at it.'],
+    ['carpenter',17,'That sign points to the warehouse. The Carpenter sells furniture there, and the Tool Merchant has hammers if you fancy making your own.'],
     ['bookseller',4,'The Bookseller has field guides. See that striped awning by the market? That’s where I sell things I don’t need.'],
     ['banker',1,'I leave most of my gold here before I sail. If you fall in a fight, the bank keeps it safe. Your first weapon’s blessed, too.'],
     ['armorer',7,'See the anvil? It’s the same one on the Town map. The Weaponsmith’s on the left and the Armorer’s on the right.'],

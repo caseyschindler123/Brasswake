@@ -244,6 +244,10 @@
       }
     }
     if(e.tradeRole)tradeDisplay(e,list,groundX,groundY,z,scale,now);
+    if(e.tradeGuide){
+      const sign=serviceSign('carpenter',1,'tools'),w=host.walkSign?.()===e.tradeGuide?24:18;
+      list.push([groundX+groundY+.04,sign,left+sx-w/2,top+sy-34,false,w/lw(sign),0,1]);
+    }
     householdWindowActor(e,list,start,estate);
     const r=e.rendered;
     if(r){

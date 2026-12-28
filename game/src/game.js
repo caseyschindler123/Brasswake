@@ -9265,7 +9265,6 @@
       if (role==='armorer') {
         renderTrackedHud();
         $('#toast .harbour-remark')?.remove();
-        toast('+10 gold · Purse '+S.gold+' gold','world');
         return walkTalk('gift');
       }
       if (role==='monastery') return walkTalk('goodbye');
@@ -9297,7 +9296,7 @@
       render();
       if (action==='bag') registeredResult(registeredPlayer.openBag());
       if (['save','fit','alone'].includes(action)) walkRemark(HarbourWalk.replies[action]);
-      if (action==='shop') toast('Armorer on the right · Leather gloves · Hands · 8 gold. Talk to Tamsin to carry on.','world');
+      if (action==='shop') toast('Armorer on the right · Leather gloves · 8 gold','world');
     }});
     let text;
     if (stage==='goodbye') {
