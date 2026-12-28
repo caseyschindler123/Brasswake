@@ -7,6 +7,7 @@
       for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)reserved.add(index(i,j));
     };
     const shifts = new Map();
+    for(const b of TallyportPlan.buildings)if(b.seedSize)claim(b.x,b.y,b.w,b.h);
     for(const [r,x,y,u,v,w,h] of PilgrimageTownPlan.moves) {
       claim(u,v,w,h);
       if(r===1)continue; // The measured Tallyport rebuild and architects use the register directly.

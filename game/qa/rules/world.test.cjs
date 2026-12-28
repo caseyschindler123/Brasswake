@@ -191,3 +191,60 @@ test('a paid cottage keeps its deed, chest and recovery assets through normaliza
   assert.equal(restored.farm.parcels.house.tiles['2,3'].crop.id,'oats');
   assert.deepEqual(loaded.worlds[0].homes,[]);
 });
+
+test('Two Tallyport trade lots face a continuous loading and customer walk', () => {
+  const survey = require('../../src/tallyport_plan');
+  const streets = require('../../src/pilgrimage_town_plan');
+  const shop = id => survey.buildings.find(b=>b.id===id);
+  const boxes = [shop(7),shop(8)];
+  assert.deepEqual(boxes.map(b=>[b.x,b.y,b.w,b.h,...b.doors.map(d=>d.out)]),[
+    [1003,2116,9,6,[1012,2117]], [1015,2114,8,6,[1018,2120],[1023,2116]]
+  ]);
+  const occupied = (x,y) => boxes.some(b=>x>=b.x && y>=b.y && x<b.x+b.w && y<b.y+b.h);
+  const road = new Set();
+  function pave(x,y) {
+    assert.ok(!occupied(x,y),'Public walk inside the new walls at '+[x,y]);
+    road.add(x+','+y);
+  }
+  for(const [,u,v,w,h] of survey.roads)
+    for(let y=v;y<v+h;y++)for(let x=u;x<u+w;x++)pave(x,y);
+  for(const {path} of survey.spurs)for(const point of path)pave(...point);
+  for(const corners of streets.streets[1])streets.walk(corners,pave);
+  for(const [x,y] of [[1012,2117],[1012,2118],[1018,2120],[1023,2116],[1004,2115]])
+    assert.ok(!occupied(x,y));
+  for(let y=2117;y<=2120;y++)for(let x=1012;x<=1013;x++)assert.ok(road.has(x+','+y));
+  for(let x=1013;x<=1023;x++)assert.ok(road.has(x+',2120'));
+  for(let y=2116;y<=2120;y++)assert.ok(road.has('1023,'+y));
+});
+
+test('Regional layout 3 recovers only affected feet and body records after older translations', () => {
+  const {TownPosition} = require('../../src/regional_save');
+  const workshop=[1012,2117], shop=[1018,2120];
+  const old={regionalLayout:2,pos:[1009,2117],interior:{id:'bank-1',x:3,y:2,back:[1015,2114]},
+    deathPending:{at:[1011,2121]},dungeon:{back:[1022,2119],pos:[1,2]},
+    remains:{x:1007,y:2118,owner:'legacy'},surfaceBodies:{a:{x:1019,y:2117},b:{x:1014,y:2117}}};
+  TownPosition.migrate(old);
+  assert.equal(old.regionalLayout,3);
+  assert.deepEqual(old.pos,workshop);
+  assert.deepEqual(old.interior,{id:'bank-1',x:3,y:2,back:shop});
+  assert.deepEqual(old.deathPending.at,workshop);
+  assert.deepEqual(old.dungeon,{back:shop,pos:[1,2]});
+  assert.deepEqual(old.remains,{x:1012,y:2117,owner:'legacy'});
+  assert.deepEqual(old.surfaceBodies,{a:{x:1018,y:2120},b:{x:1014,y:2117}});
+  old.pos=[1009,2117];
+  TownPosition.migrate(old);
+  assert.deepEqual(old.pos,[1009,2117],'Player has walked inside on the new plan');
+  for(const sample of [{pos:[1000,2118]}, {pos:[1005,2116],boats:{active:'sloop'}},
+    {pos:[1017,2118],interior:{id:'estate:h1',back:[1017,2118]}}, {pos:[1015.25,2118]}]){
+    const slot={...structuredClone(sample),regionalLayout:2};
+    TownPosition.migrate(slot);
+    assert.deepEqual(slot,{...sample,regionalLayout:3});
+  }
+  const legacy={regionalLayout:1,pos:[1000,2118],remains:{x:1007,y:2116}};
+  TownPosition.migrate(legacy);
+  assert.deepEqual(legacy.pos,workshop);
+  assert.deepEqual(legacy.remains,{x:1018,y:2120});
+  const privatePlot={regionalLayout:2,pos:[1009,2118]};
+  TownPosition.migrate(privatePlot,[{x:1009,y:2118,w:4,h:3}]);
+  assert.deepEqual(privatePlot.pos,[1009,2118]);
+});

@@ -171,29 +171,27 @@ const TallyportPlan = ((geography, townPlan) => {
       [["E",1,2,"Cart doors"]], [
         level("Ground", 2.7,
           [
-            ["Tool store", 0, 0, 2, 4],
-            ["Repair floor", 2, 0, 4, 4]
+            ["Repair floor", 0, 0, 9, 6]
           ],
-          [[0,1,"E",2,1]],
+          [],
           [
-            ["Anvil", 4, 3, 1, 1],
-            ["Tool rack", 0, 0, 1, 2]
+            ["Anvil", 2, 1, 1, 1],
+            ["Tool rack", 0, 2, 1, 2]
           ]),
-      ]),
+      ], {refit:{x:1003,y:2116,w:9,h:6,doors:[["E",1,2,"Cart doors"]]}}),
     parcel(8, "Harbour Provisioners", 340, 936, 6, 5, [341,916],
       [["S",2,1,"Customers"],["E",1,1,"Stock"]], [
         level("Ground", 2.4,
           [
-            ["Stockroom", 0, 0, 6, 2],
-            ["Sales floor", 0, 2, 4, 3],
-            ["Packing bench", 4, 2, 2, 3]
+            ["Stockroom", 0, 0, 8, 2],
+            ["Sales and packing", 0, 2, 8, 4]
           ],
-          [[0,1,"S",1,2],[1,2,"E",4,3]],
+          [[0,1,"S",4,2]],
           [
-            ["Sales counter", 0, 2, 1, 2],
-            ["Stock shelves", 2, 0, 3, 1]
+            ["Sales counter", 1, 3, 2, 1],
+            ["Stock shelves", 2, 0, 2, 1]
           ]),
-      ]),
+      ], {refit:{x:1015,y:2114,w:8,h:6,doors:[["S",3,1,"Customers"],["E",2,1,"Stock"]]}}),
     parcel(9, "Harbour Infirmary", 314, 911, 7, 5, [302,913],
       [["E",3,1,"Patients"]], [
         level("Ground", 2.4,
@@ -361,7 +359,7 @@ const TallyportPlan = ((geography, townPlan) => {
     ["Exchange Lane", 312, 932, 1, 13, "lane"],
     ["Card Room frontage", 350, 954, 1, 8, "lane"],
     ["Card Room lane", 332, 961, 19, 1, "lane"],
-    ["Smiths’ Lane", 342, 937, 4, 2, "lane"],
+    ["Smiths’ Lane", 345, 937, 3, 2, "lane"],
     ["Shopfront", 346, 940, 6, 1, "lane"],
     ["Quayside", 292, 908, 7, 77, "quay"],
     ["Quay link", 298, 929, 2, 3, "quay"],
@@ -419,10 +417,10 @@ const TallyportPlan = ((geography, townPlan) => {
     ["Harbour Card Room / Evening entrance", [[350,957]]],
     ["The Brass Anchor / Guests", [[332,955]]],
     ["The Brass Anchor / Kitchen delivery", [[328,958],[332,958]]],
-    ["Harbour Workshop / Cart doors", [[342,937]]],
-    ["Harbour Workshop / Cart doors (second leaf)", [[342,938]]],
+    ["Harbour Workshop / Cart doors", [[345,937]]],
+    ["Harbour Workshop / Cart doors (second leaf)", [[345,938]]],
     ["Harbour Provisioners / Customers", [[351,940]]],
-    ["Harbour Provisioners / Stock", [[355,936],[355,940],[351,940]]],
+    ["Harbour Provisioners / Stock", [[356,936],[356,940],[351,940]]],
     ["Harbour Infirmary / Patients", [[321,914],[321,918]]],
     ["Tallyport Map Room / Cartographer", [[304,916],[304,918]]],
     ["Harbour Stables / Horse doors", [[320,907]]],
@@ -550,7 +548,6 @@ const TallyportPlan = ((geography, townPlan) => {
     6: { Ground: [['Supper table', 4, 1, 1, 2], ['Pantry stores', 2, 0, 2, 1],
       ['Tea table', 6, 3, 1, 1]], Upper: [['Sea chest', 3, 3, 1, 1],
       ['Sea chest', 6, 5, 1, 1], ['Guest desk', 6, 0, 1, 1]] },
-    7: { Ground: [['Splicing bench', 4, 0, 2, 1]] },
     9: { Upper: [['Settle', 5, 0, 2, 1]] },
     12: { Ground: [['Sea chest', 4, 0, 1, 1]] },
     13: { Ground: [['Settle', 0, 0, 2, 1]] },
@@ -589,6 +586,12 @@ const TallyportPlan = ((geography, townPlan) => {
   const tile=(x,y)=>geography.fromTownSurvey(1,x,y);
   const shifts=new Map([[3,3],[5,-2],[10,-1]]);
   const moved=buildings.map(b=>{
+    // The first two surveys still need the original dimensions and door bays.
+    // Apply the trade lots in world coordinates only after those translations.
+    if(b.refit){
+      const {x,y,w,h,doors}=b.refit;
+      return parcel(b.id,b.name,x,y,w,h,tile(...b.old),doors,b.levels,{seedSize:[b.w,b.h]});
+    }
     const [sx,sy]=riverSetbacks.get(b.id)||[shifts.get(b.id)||0,0];
     const [u,v]=tile(b.x,b.y);
     const [x,y]=townPlan.destination(1,u+sx,v+sy);
