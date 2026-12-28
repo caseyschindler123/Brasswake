@@ -1,6 +1,6 @@
 // Shared by the packager and the effects loader. Keep the approved PCM bit-for-bit.
 const EffectFiles = (() => {
-  const compressed = id => /^s_(call|wound|fall)_/.test(id);
+  const compressed = id => /^s_(call|wound|fall)_/.test(id) || id==='s_ambient_cave';
   const path = id => id.startsWith('field_') ? 'art/field/' + id + '.mp3'
     : 'art/fx/' + id + (compressed(id) ? '.bin' : '.wav');
   async function bytes(id, response) {

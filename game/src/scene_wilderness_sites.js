@@ -3,6 +3,7 @@
 // owns spawning, sleep, generation, offer reservations and retirement.
 function fitWildernessSites(m,seed,options={}){
   const catalog=options.catalog||WildernessSpecies;
+  const survey=!!options.survey;
   const population=options.population||WildernessPopulation;
   const legal=options.legal||wildernessGround,shore=options.shore||shoreHabitat;
   const reserved=[...m.terr,...m.wilderness];
@@ -74,7 +75,7 @@ function fitWildernessSites(m,seed,options={}){
       if(x<6||y<6||x>=m.w-6||y>=m.h-6||m.reg[y*m.w+x]!==r||!legal(m,x,y,r))continue;
       const hab=population.habitat(m,x,y);
       if(!population.matches(p,r,hab)||aquatic&&!['coast','water'].includes(hab))continue;
-      if(p.surface&&!(catalog.forRegion(r,hab).includes(p)||
+      if(p.surface&&!(catalog.forRegion(r,hab,survey).includes(p)||
           r===2&&hab==='water'&&p.habitats.includes('marsh')))continue;
       if(p.condition==='extensive'&&![[12,0],[-12,0],[0,12],[0,-12]].every(([dx,dy])=>
           legal(m,x+dx,y+dy,r)&&population.habitat(m,x+dx,y+dy)==='desert'))continue;
@@ -101,7 +102,7 @@ function fitWildernessSites(m,seed,options={}){
   for(const p of [...rows.filter(p=>p.site),...rows.filter(p=>p.surface&&p.kind!=='monster')]){
     if(placed.has(p.id)||!p.ready||!p.tameable)continue;
     let home;
-    for(const r of p.regions){
+    for(const r of survey?p.surveyRegions:p.regions){
       home=fit(p,r);
       if(home)break;
     }

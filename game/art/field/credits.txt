@@ -160,3 +160,53 @@ Freesound 614931 — Benjifiguried
 https://freesound.org/people/Benjifiguried/sounds/614931/
 CC0 https://creativecommons.org/publicdomain/zero/1.0/
 field_wind_snow
+
+Loon / Diver call 3 — nicStage
+https://freesound.org/people/nicStage/sounds/432603/
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+field_loon_1
+
+Loon / Diver call 2 — nicStage
+https://freesound.org/people/nicStage/sounds/432604/
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+field_loon_2
+
+Common Loon 210708.wav — Robert.Crosley
+https://freesound.org/people/Robert.Crosley/sounds/634858/
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+field_loon_3, field_loon_4
+
+Corvus brachyrhynchos - American Crow XC112829.mp3 — Jonathon Jongsma
+https://commons.wikimedia.org/wiki/File:Corvus_brachyrhynchos_-_American_Crow_XC112829.mp3
+CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0
+field_crow_1, field_crow_2, field_crow_3, field_crow_4
+
+American Crow.ogg — G McGrane
+https://commons.wikimedia.org/wiki/File:American_Crow.ogg
+Public domain https://commons.wikimedia.org/wiki/File:American_Crow.ogg#Licensing
+field_crow_5
+
+Agelaius phoeniceus - Red-winged Blackbird XC130696.ogg — Jonathon Jongsma
+https://commons.wikimedia.org/wiki/File:Agelaius_phoeniceus_-_Red-winged_Blackbird_XC130696.ogg
+CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0
+field_redwing_1, field_redwing_2
+
+Agelaius phoeniceus - Red-winged Blackbird XC137775.ogg — Jonathon Jongsma
+https://commons.wikimedia.org/wiki/File:Agelaius_phoeniceus_-_Red-winged_Blackbird_XC137775.ogg
+CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0
+field_redwing_3
+
+Yellowstone sound library - Red-Winged Blackbird - 001.mp3 — NPS & MSU Acoustic Atlas / Jennifer Jerrett
+https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Red-Winged_Blackbird_-_001.mp3
+Public domain https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Red-Winged_Blackbird_-_001.mp3#Licensing
+field_redwing_4
+
+red-tailed-hawk.wav — 1888software
+https://freesound.org/people/1888software/sounds/575524/
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+field_hawk_1, field_hawk_2, field_hawk_3
+
+Ravens calling in rural Estonia (Kurgja) — inspire153
+https://freesound.org/people/inspire153/sounds/849152/
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+field_raven_3, field_raven_4, field_raven_5

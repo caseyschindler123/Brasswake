@@ -190,7 +190,7 @@ GitHub Pages uses the Actions publishing source. The publication payload include
 
 ### Field recordings and creature voices
 
-The [build](../build.js) and player share [effect file paths](../src/audio/effect_files.js). The build omits eight retired distant calls and verifies that each deflated creature call, injury and defeat file inflates to the exact source WAV. The browser uses DecompressionStream before decoding these files. The 5 MiB published effects limit includes the field MP3s and their credits. The offline manifest identifies the actual shipped bytes.
+The [build](../build.js) and player share [effect file paths](../src/audio/effect_files.js). The build omits eight retired distant calls and verifies that each deflated creature call, injury, defeat and cave ambience file inflates to the exact source WAV. The browser uses DecompressionStream before decoding these files. The 5 MiB published effects limit includes the field MP3s and their credits. The offline manifest identifies the actual shipped bytes.
 
 ### Offline play, saves and remaining device checks
 
@@ -201,6 +201,8 @@ The running version comes from the release ID in the loaded HTML. The roster and
 ## Decision log
 
 - 2026-12-27. Plan one catalog per role and town and preserve existing household and character save boundaries.
+
+- 2026-12-28. Store cave ambience losslessly with the compressed voices so the expanded field library fits the existing 5 MiB limit.
 
 - 2026-12-27. Route all SQL editing through the shared workbench and store Auto Boost per character. Existing save formats remain supported.
 

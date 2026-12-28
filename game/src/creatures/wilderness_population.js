@@ -16,6 +16,14 @@ const WildernessPopulation=(()=>{
       if(m.fo[k])trees++;
       if(m.b[k]===11||m.t[k]===9)rock++;
     }
+    if(m.ecology){
+      const zone=m.ecology.at(x,y);
+      if(zone==='desert')return 'desert';
+      if(zone==='alpine'||b===10&&m.ecology.altitude(x,y)>.48)return 'snow';
+      if(zone==='ridge'||rock>6)return 'rock';
+      if(zone==='forest'||trees>=4&&zone!=='scrub'&&zone!=='meadow')return 'forest';
+      return road&&m.reg[y*m.w+x]===8?'road':'open';
+    }
     return b===9?'desert':b===10?'snow':rock>6?'rock':trees>=4?'forest':road&&m.reg[y*m.w+x]===8?'road':'open';
   }
   // Brackwater reed beds border fresh water. They share the same bank
@@ -39,7 +47,7 @@ const WildernessPopulation=(()=>{
     switch(t.condition){
       case 'rain':return kind==='rain'||kind==='mist';
       case 'summer-rain':return season==='summer'&&phase==='night'&&(kind==='rain'||kind==='mist');
-      case 'storm':return kind==='wind'||kind==='rain';
+      case 'storm':return kind==='wind'||kind==='rain'||weather?.wind>=.6;
       case 'fog':return phase==='dawn'&&(kind==='mist'||kind==='rain');
       case 'volcanic':return kind==='ash';
       case 'frozen-coast':return season==='winter'&&t.hab==='coast';
@@ -223,6 +231,65 @@ const WildernessPopulation=(()=>{
       }
     }
   }
-  return {fit,townEdges,random,habitat,pick,active,matches,behavior,suitable};
+  // Reuse the original survey's identity and random draws. A shifted home
+  // keeps its old journal, tame offer and per-member generation keys.
+  function resettle(m,catalog,legal,shore,towns,weather){
+    const groups=m.roaming||m.wilderness;
+    const occupied=[...m.terr,...groups],rosters=new Map();
+    const room=(x,y,r)=>[[12,0],[-12,0],[0,12],[0,-12]].every(([dx,dy])=>
+      legal(x+dx,y+dy,r)&&habitat(m,x+dx,y+dy)==='desert');
+    for(const t of groups){
+      if(t.type==='forage'){t.hab=habitat(m,t.x,t.y);continue;}
+      if(t.type!=='animal')continue;
+      const p=catalog.get(t.tpl);
+      const accepts=(r,hab)=>{
+        if(!p.regions.includes(r))return false;
+        if(t.resident&&p.habitats.includes('cave'))return hab===(t.aquatic?'water':'rock');
+        if(!matches(p,r,hab))return false;
+        if(!p.surface||r===2&&hab==='water'&&p.habitats.includes('marsh'))return true;
+        const key=r+':'+hab;
+        if(!rosters.has(key))rosters.set(key,catalog.forRegion(r,hab));
+        return rosters.get(key).includes(p);
+      };
+      // A rocky ledge alone cannot sustain a bird whose visits require ash.
+      const exposed=(x,y,r)=>t.condition!=='volcanic'||weather.ashPossible(r,weather.site(r,m.ecology,x,y));
+      const here=habitat(m,t.x,t.y),extensive=t.condition==='extensive';
+      if(accepts(t.r,here)&&exposed(t.x,t.y,t.r)&&(!t.resident||legal(t.x,t.y,t.r))&&(!t.aquatic||shore(t))&&
+         (!extensive||room(t.x,t.y,t.r))){t.hab=here;continue;}
+      const desert=p.habitats.length===1&&p.habitats[0]==='desert'||t.tpl==='a4'&&t.r===5;
+      const roll=random(t.schedule+':range');
+      // A Cinderwick fox could only use the retired sand patches. Keep
+      // that region out of the destinations for northern strays, too.
+      const regions=p.id==='a4'?p.regions.filter(r=>r!==5):p.regions;
+      const r=desert?3:regions.includes(t.r)?t.r:regions[Math.floor(roll()*regions.length)];
+      const [x0,y0]=desert?[1690,1653]:r===t.r?[t.x,t.y]:towns[r];
+      function visit(x,y){
+        if(x<6||y<6||x>=m.w-6||y>=m.h-6||!legal(x,y,r))return false;
+        const hab=habitat(m,x,y);
+        if(!accepts(r,hab)||!exposed(x,y,r)||extensive&&!room(x,y,r))return false;
+        if(occupied.some(a=>a!==t&&(x-a.x)**2+(y-a.y)**2<20**2)||
+           m.sites.some(a=>a.r===r&&(x-a.x)**2+(y-a.y)**2<12**2))return false;
+        if(t.aquatic&&(!['water','coast'].includes(hab)||!shore({...t,x,y,r,hab})))return false;
+        t.lifeOrigin=[t.x,t.y];t.lifeRegion=t.r;
+        t.x=x;t.y=y;t.r=r;t.hab=hab;
+        return true;
+      }
+      let found=false;
+      for(let n=0;n<1600&&!found;n++){
+        const radius=desert?168*Math.sqrt(roll()):Math.min(520,12+n*.4)*roll();
+        const angle=roll()*Math.PI*2;
+        found=visit(x0+Math.round(radius*Math.cos(angle)),y0+Math.round(radius*Math.sin(angle)));
+      }
+      if(!found){
+        const start=Math.floor(roll()*m.t.length);
+        for(let j=0;j<m.t.length&&!found;j++){
+          const i=(start+j)%m.t.length;
+          if(m.reg[i]===r&&m.t[i]<=1)found=visit(i%m.w,Math.floor(i/m.w));
+        }
+      }
+      if(!found)m.missingWildSites.push(p.id);
+    }
+  }
+  return {fit,townEdges,resettle,random,habitat,pick,active,matches,behavior,suitable};
 })();
 if(typeof module!=='undefined')module.exports=WildernessPopulation;

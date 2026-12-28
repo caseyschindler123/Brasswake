@@ -41,13 +41,15 @@ Rendered NPC head/silhouette geometry owns name placement (12 CSS px). Actor sep
 
 Morning light warms the field, clears at noon and turns amber in the afternoon. Rain, mist, ash and snow soften the color. The outdoor tint fades indoors. Dungeons retain their own light. Lamps and fires glow at night.
 
+Partly cloudy skies also soften outdoor warmth. Regional leaf color and ground cover follow a smooth seasonal transition. Spring reaches the south earlier, and northern trees turn earlier in autumn. Snow on the ground can persist through a clear spell and thaws faster on exposed ground. Crop appearance uses weather at the plot. A snow overlay never authorizes a crossing. See [regional weather](../world/calendar.md#regional-weather).
+
 Keep the original contact shadows beneath characters and creatures at every hour. The renderer projects no extra shadow from actors or trees. To check this, compare the same outdoor scene in morning and afternoon with reduced effects off. The light should change while the shadows stay close to the feet. See [field lighting](../../src/scene_environment.js) and [daylight checks](../../qa/rules/daylight.test.cjs).
 
 ## Terrain and frame cost
 
 **Town rendering.** Overworld terrain creates at most one cold chunk per frame and keeps up to 70 recently used chunks. The [terrain renderer](../../src/scene_b.js) uses a temporary tile pass for visible chunks awaiting detail. It reads the actual land, water depth and built shoreline and anchors water textures to the world. The detailed overworld chunks extend their final row and column by two backing pixels so the diagonal projection cannot expose the backdrop between adjacent chunks. Static building layers share backing-pixel alignment. NPC composition skips offscreen figures where their registered art bounds allow it. Composed NPC frames use a 16 MiB budget and a 768-frame cap. Active input in town can recover part of a slow frame with a second simulation step of up to 50 ms.
 
-**Northern environments.** A lazily evaluated four-tile mesh supplies the Aldermoot, Highwatch and Kell influences. Ground chunks share interpolated masks across their boundaries. Established trunks choose a stable regional appearance, and the world chart and minimap use the same field before applying their normal fog and survey layers. Weather samples the field at the player’s foot, within the existing particle limit. The field consumes presentation coordinates and leaves region ownership, water, terrain codes and collision authoritative.
+**Northern environments.** A lazily evaluated four-tile mesh supplies the Aldermoot, Highwatch and Kell influences. Ground chunks share interpolated masks across their boundaries. Established trunks choose a stable regional appearance, and the world chart and minimap use the same field before applying their normal fog and survey layers. The [habitat atlas](../MOUNTAINS_AND_CAVES.md#habitat-survey) supplies local weather at the player’s foot within the existing particle limit. The field consumes presentation coordinates and leaves region ownership, water, terrain codes and collision authoritative.
 
 **Surface traveler routing.** A long surface traveler search checks whether the goal is enclosed before continuing A*. The reverse check uses current occupancy and directional movement rules. It falls back to A* when it finds the start or a ferry connection, or reaches its own small search limit.
 
@@ -91,6 +93,7 @@ Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Repl
 
 ## Decision log
 
+- 2026-12-28. Regional seasons vary leaf timing, sky tint and settled snow without changing the contact shadows or movement rules.
 - 2026-12-27. Removed the separate pass that stretched shadows under selected actors and trees. Keep ground contact consistent with the surrounding scenery.
 
 - 2026-12-27. Preserve approved boat and catch evidence, crop anchors and plate sources with rendering guidance.
