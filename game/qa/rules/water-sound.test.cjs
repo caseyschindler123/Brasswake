@@ -169,6 +169,58 @@ function mixer(holdVoices,gate,settings={mu:0}){
 }
 const loaded=()=>new Promise(resolve=>setImmediate(resolve));
 
+test('arrival retries missing recordings once and distinguishes blocked playback from mute',async()=>{
+  let count=0;
+  const {Sound,state,ctx,requests}=mixer(null,id=>{
+    if(id==='m_tallyport' && !count++)throw Error('transient');
+  },{});
+  assert.equal(await Sound.prepareArrival(state,()=>({crowd:.5})),null);
+  assert.equal(count,2);
+  assert.equal(requests.filter(id=>id==='s_door_open').length,1);
+  ctx.state='suspended';
+  assert.equal(Sound.entryIssue(),'activation');
+  ctx.resume=async()=>{ctx.state='running';};
+  await Sound.unlock();
+  assert.equal(Sound.entryIssue(),null);
+  Sound.finishEntry();
+  assert.equal(Sound.playing(),'m_tallyport');
+  const silent=mixer(null,null,{mu:0,fxVolume:0});
+  silent.ctx.state='suspended';
+  assert.equal(await silent.Sound.prepareArrival(state),null);
+  assert.deepEqual(silent.requests,[]);
+});
+
+test('failed arrival offers a temporary silent session without changing stored settings',async()=>{
+  for(const fault of ['m_tallyport','s_hit','s_ambient_ocean']){
+    const {Sound,state,requests}=mixer(null,id=>{if(id===fault)throw Error('missing');},{});
+    assert.equal(await Sound.prepareArrival(state,()=>({water:{ocean:.7}})),'missing');
+    assert.equal(requests.filter(id=>id===fault).length,2);
+    Sound.continueSilent();
+    Sound.finishEntry();
+    assert.equal(Sound.playing(),null);
+    assert.equal(Sound.pref().mu,0);
+    assert.equal(Sound.pref().fx,0);
+    Sound.setFx(true);
+    assert.equal(Sound.pref().fx,1);
+    assert.equal(Sound.pref().mu,0);
+    Sound.resetSession();
+    assert.equal(Sound.pref().mu,1);
+  }
+});
+
+test('ambient start failures release their voices and leave the next observation usable',async()=>{
+  const {Sound,state,ctx,mix}=mixer();
+  await Sound.prepareEntry(state,()=>({water:{ocean:.8}}));
+  Sound.finishEntry();
+  const source=ctx.createBufferSource;
+  ctx.createBufferSource=()=>({...source(),start(){throw Error('interrupted');}});
+  assert.doesNotThrow(()=>mix({ocean:.8}));
+  assert.equal(Sound.status().effects.voices,0);
+  ctx.createBufferSource=source;
+  mix({ocean:.8});
+  assert.equal(Sound.status().effects.voices,1);
+});
+
 test('entry waits for the last destination recording before starting the live mix',async()=>{
   let release;
   const hold=new Promise(resolve=>{release=resolve;});
@@ -185,6 +237,55 @@ test('entry waits for the last destination recording before starting the live mi
   assert.ok(Sound.status().effects.cached.includes('s_fish_empty'));
   Sound.finishEntry(mix);
   assert.deepEqual(nodes.filter(n=>n.loop).map(n=>n.buffer.id).sort(),['s_ambient_market','s_ambient_ocean']);
+});
+
+test('a stalled decoder cannot hold entry indefinitely or start late audio',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const {Sound,state,requests,ctx}=mixer(null,null,{fx:0});
+  const callbacks=[];
+  ctx.decodeAudioData=(id,done)=>callbacks.push(done);
+  const pending=Sound.prepareArrival(state);
+  await loaded();
+  for(let n=0;n<2;n++){
+    t.mock.timers.tick(8000);
+    await loaded();
+  }
+  assert.equal(await pending,'missing');
+  assert.equal(requests.length,2);
+  Sound.continueSilent();
+  for(const done of callbacks)done({duration:70});
+  await loaded();
+  assert.equal(Sound.playing(),null);
+  assert.deepEqual(Sound.status().cached,[]);
+});
+
+test('decode rejection and disabled playback leave a usable retry',async()=>{
+  const {Sound,state,ctx}=mixer(null,null,{fx:0});
+  const decode=ctx.decodeAudioData;
+  ctx.decodeAudioData=(_,ok,fail)=>fail(Error('bad data'));
+  assert.equal(await Sound.prepareArrival(state),'missing');
+  ctx.decodeAudioData=decode;
+  ctx.state='suspended';
+  ctx.resume=async()=>{throw Error('blocked');};
+  await Sound.unlock();
+  assert.equal(await Sound.prepareArrival(state),'activation');
+  ctx.resume=async()=>{ctx.state='running';};
+  await Sound.unlock();
+  assert.equal(Sound.entryIssue(),null);
+  Sound.finishEntry();
+  assert.equal(Sound.playing(),'m_tallyport');
+});
+
+test('a device interruption resumes from a running game without another entry',async()=>{
+  const {Sound,state,ctx}=mixer(null,null,{fx:0});
+  await Sound.prepareArrival(state);
+  Sound.finishEntry();
+  ctx.resume=async()=>{ctx.state='running';};
+  ctx.state='interrupted';
+  ctx.onstatechange();
+  await loaded();
+  assert.equal(Sound.state(),'running');
+  assert.equal(Sound.playing(),'m_tallyport');
 });
 
 test('market uses the long recording at a varied offset and fades at a lower gain',async()=>{

@@ -19,7 +19,9 @@ The menu project gives activities shared controls while keeping their own layout
 
 The play surface centers the character during free movement. The joystick sits on the left and actions and their customizable slots sit on the right. In landscape, the four menu shortcuts sit beside or below the actions. The world camera starts at 115%. Under Settings, Character visibility, choose a starting zoom from 115% to 200%. Older lower values open at 115%. Pinching or using the trackpad stays within those limits and leaves the saved setting unchanged. The menus and controls keep their size. Tap the minimap to open the map. People and creatures are passable to the player. Walls, fixtures and locked encounter doors block movement. In open water, depth and footing determine whether you wade or swim.
 
-Startup shows a full-screen loading cover while the shell prepares the title. Title music and destination sounds load in the background. Play never waits for an audio choice. Check Settings for a persistent sound problem. The picker puts world choices above their roster and shows local saves before Ledger and regional art finish. World selection starts a quiet preparation strip. Character entry shows a full-screen progress bar and returns to the roster with Try again if a required load fails. Later regions load on approach. The picker also offers manual save, backup, restore and offline download.
+Startup shows a full-screen loading cover while the shell prepares the title. Title music loads in the background. The picker puts world choices above their roster and shows local saves before Ledger and regional art finish. World selection starts a quiet preparation strip. Character entry shows a full-screen progress bar and returns to the roster with Try again if scene preparation fails. Later regions load on approach. The picker also offers manual save, backup, restore and offline download.
+
+The loading cover waits for [enabled destination sounds](audio.md#entering-play). If sound cannot start, choose **Enable sound** or **Retry sound**, depending on the cause. **Continue without sound** preserves saved levels. A persistent drawing failure pauses play and offers **Resume** on the same cover. The game checks the display again before returning control.
 
 Tap an outlined creature nameplate to select it. Selection shades the nameplate red. The action rail shows when moves can be used. Pressing the equipped Attack or Spark runs toward the selected creature when positioning is the only missing condition. Once in range, a required query opens automatically. Manual movement cancels the approach. Area music continues through ordinary fights. Active boss fights use the boss theme.
 
@@ -92,6 +94,8 @@ Check the [route manifest](../../src/interface/menu_manifest.js) alongside the S
 Painted named speakers use the shared brass frame in ship, story and repeat conversations. At 390 × 720 it measures 96 × 96 CSS pixels, at 844 × 390 it measures 80 × 80 and on desktop 128 × 128. The passage flows beneath the frame. Unavailable paintings leave no empty frame. Occupation-only counters, item previews, reports and the paper doll keep their own dimensions.
 
 ## Decision log
+
+- 2026-12-28. Show audio choices and display recovery on the existing loading cover. Keep controls underneath inactive until recovery.
 
 - 2026-12-28. Set the starting and minimum world zoom to 115%. Clamp older preferences on read and save changes only through Settings.
 

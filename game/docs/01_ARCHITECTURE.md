@@ -92,7 +92,9 @@ The [earlier file table](reference/architecture-decisions.md#earlier-source-layo
   - `#fight`: fight panel
   - `#enc`: exercise
   - `#title`: title and character select
-  - `#artload` covers the shell, scene and enabled [destination sounds](systems/audio.md#entering-play). Scene warmup and audio decoding run together after restoring the character. A failed character preparation returns to the roster for a retry. Audio failures and gesture restrictions permit play without a separate launch decision.
+  - `#artload` covers the shell, scene and enabled [destination sounds](systems/audio.md#entering-play). After restoring the character, warm the scene and decode sound together. Check the first draw before committing the transition. A scene failure allows a retry. Audio failures allow another attempt or temporary silence.
+  - A failed field frame gets one redraw without repeating simulation. A failed redraw or another failure before a full frame succeeds pauses play. Wait up to 1.5 seconds for both lost canvas contexts to return before offering Resume. Resume repaints before restarting movement. Keep a single pending animation callback and never repeat the landing transaction.
+  - Outside Practice, `brasswake.diagnostics` holds up to twelve local records separate from saves. Page transitions, errors, audio problems, context loss and recovery record timings, visibility, dimensions, audio state and character image cache counters. Refresh a recent active sample every 30 seconds. A page kill can leave no final event. These counters do not measure process memory. No stack, URL, player data or coordinates are sent or recorded by this log.
   - Load shared art and the starting and saved regions first. Four workers prepare the other regional landscape, architecture and roof sheets during construction and destination warmup. The first surface frame waits for every sheet because local scenery can borrow from another region. The ship can open earlier and landing checks the full set. A failed sheet leaves entry retryable. This changes request order only, with every file still in the offline install.
   - The progress bar updates independently of roster status. Prop sheets invalidate their region, creature sheets refresh entity sprites, and mountain painters check their own images on each draw. None of these arrivals needs to rebuild town architecture.
   - `#toast`, `#hud`, `#nav`
@@ -205,6 +207,8 @@ The running version comes from the release ID in the loaded HTML. The roster and
 After seeded world construction, [measured plans](../src/tallyport_plan.js) and [regional parcels](../src/scene_regional_forms.js) establish doors and wall outlines. [Service placement](../src/scene_trade.js) then binds staff to their existing address. [Regional rooms](../src/scene_regional_shops.js) apply the local furniture and clear obsolete collision caches. Floor solids, contact and rendering read the same rectangles. Rebuild the rooms on entry to a world. Save owned furniture separately. [Layout 3 recovery](systems/saves.md) translates affected old locations once, independently of the account version. Keep rural site IDs separate from public services.
 
 ## Decision log
+
+- 2026-12-28. Protect first paint and the field loop, keep a bounded diagnostic history and coordinate sound recovery with the loading cover.
 
 - 2026-12-28. Apply lossless compression to the longer market loop and verify its offline decode within the existing effects budget.
 
