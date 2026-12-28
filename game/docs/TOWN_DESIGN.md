@@ -36,6 +36,8 @@ Reserve the bracket, board width, thickness and hanging height when laying out t
 
 ### Stair transitions
 
+Use the same surveyed run, width, deck height and rise for walking and drawing. Register the high landing at the north lip. Keep the whole tread surface and far rail behind the climber, with the near rail in front. Frame the opening at the higher floor, shade its lining and steps with depth, and clip only the descending flight. Switch the cutaway once the boots project inside the opening on that floor. The bank has two flights in one shaft. Hold the chosen flight through a reversal. Preserve the existing landing checks and save positions independently of the visible floor.
+
 At the floor-change line, sweep the character’s full collision radius along the centre and both usable edges of the flight. Use each storey’s actual wall outline, including bevels, rails and fixed obstacles. Switch floors only when the fractional foot position fits within the destination footprint and the approach to the landing is clear of walls and fixed obstacles. Commit the floor and position together. If the landing narrows, guide the approach into that clearance while the player can still back down.
 
 Reserve each surveyed landing on its own floor from fixed furniture and from the standing and walking routes of public-room workers. Check that a worker can keep moving and the player can still return down the stair.
@@ -44,7 +46,7 @@ Keep the Tallyport dojo’s west rail as a regression case. A climb roughly one 
 
 ## Author from the ground outline
 
-Register a footprint for each storey. Use its outline for the exterior walls, interior floor, collision and occlusion at that elevation. Where an upper storey steps inward, the exposed lower roof ends at the upper wall. Include the stair enclosure in the occupied footprint. Register curved walls and door jambs first. Project the front, side and top of each surface independently. Register door leaves, lintels, sign faces, treads, risers, rails, furniture feet, piles and deck planks to their physical planes. Lift the occupied roof. Keep the rear elevation and lower foreground walls and moving leaves to a solid 0.24 m sill. Use 0.13 tile returns and 0.32 m room, screen and courtyard dividers. Preserve the 0.93 m training guard, 1.02 m stall rail and terrace guards. Attach lights and window fittings to intact backing. Separate the full-height preview and occupied corner caches. When a foreground surface overlaps the character, fade its pixels inside a feathered circle around the character. Preserve wall detail beyond the circle and keep surfaces behind the character solid. Use a single aperture for the preview, the shell cut and the moving leaf. Paint the room and its furnishings behind the opening, then the threshold and leaves in depth order. Keep the masonry sill below the leaf. Along the east wall, align planks, rails and hardware with its projected plane. Preserve collision through the threshold.
+Register a footprint for each storey. Use its outline for the exterior walls, interior floor, collision and occlusion at that elevation. Where an upper storey steps inward, the exposed lower roof ends at the upper wall. Include the stair enclosure in the occupied footprint. Register curved walls and door jambs first. Project the front, side and top of each surface independently. Register door leaves, lintels, sign faces, treads, risers, rails, furniture feet, piles and deck planks to their physical planes. Lift the occupied roof. Keep the rear elevation and lower foreground walls and moving leaves to a solid 0.48 m sill. Use 0.13 tile returns and 0.64 m room, screen and courtyard dividers. Preserve the 0.93 m training guard, 1.02 m stall rail and terrace guards. Attach lights and window fittings to intact backing. Separate the full-height preview and occupied corner caches. When a foreground surface overlaps the character, fade its pixels inside a feathered circle around the character. Preserve wall detail beyond the circle and keep surfaces behind the character solid. Use a single aperture for the preview, the shell cut and the moving leaf. Paint the room and its furnishings behind the opening, then the threshold and leaves in depth order. Keep the masonry sill below the leaf. Along the east wall, align planks, rails and hardware with its projected plane. Preserve collision through the threshold.
 
 Use regional painted materials and daylight. Add wear where it has a cause, such as polished thresholds, replaced boards or damp masonry at grade. Check the finish at the actual play scale.
 
@@ -185,6 +187,12 @@ Each module measures 1.50 m. Entrance codes give the face and zero-based bay. S6
 | Warehouse turning apron | (990, 2159) | 11 × 2 |
 | Horse yard | (983, 2089) | 5 × 2 |
 
+### Harbour room plans
+
+The monastery keeps the central sparring floor open. Put practice weapons along the back behind the dummies. Keep the master’s desk and tunics beyond the east partition. The gallery’s study desk, notes and reading stand face the central well. Reserve the west landing and the path to the east meditation alcove. The Harbour Exchange separates weighed goods from manifests and sales downstairs. Upstairs, instruments belong by the court and the large navigator’s chart sits on the pilots’ side of the stair.
+
+At the stables, a passage at local (8,7) connects the main aisle to the customer side of the tack counter. Leave it open when moving stock. The [floor checks](../qa/rules/world.test.cjs) walk the compiled plan from a threshold or landing to both sides of every room link. Also check the staffed room using ordinary controls.
+
 ### Harbour trade approaches
 
 The workshop keeps its northwest corner. Its open repair floor reaches the two cart bays at (1011,2117) and (1011,2118). Smiths’ Lane now crosses Trade lane to the shop yard. Keep both door aprons clear and leave the outdoor workbench at (1004,2115). The two tiles south of the workshop separate it from South Market Lane. Provisioners expands a tile north, west and east. Customers still arrive at (1018,2120). The stock walk runs east to (1023,2120) and north to (1023,2116). Inside, the two-row stockroom connects at local (4,2) to the shared sales and packing floor.
@@ -275,6 +283,10 @@ For a home built outside its region use the blueprint style in both preview and 
 The [approved survey](atlas/2026-12-05-eight-walks.html) supersedes the [earlier atlas](atlas/2026-12-05-town-atlas.html). Validate the survey with the [reviewer](atlas/review-eight-walks.cjs) and run the [compiler](atlas/compile-eight-walks.cjs) with --check from any directory. The generated header preserves the compiler’s original path for byte compatibility. Historical source labels in art manifests refer to their original revisions. Use Git at 00855c2d for original provenance and [field art](artwork/field.md) for current references.
 
 ## Decision log
+
+- 2026-12-28. Raise occupied walls without widening the returns, fit the two harbour floors to their activities and connect the stable counter to both entrances.
+
+- 2026-12-28. Share the stair and landing renderer between Tallyport, the regions and homes. Use projected boot clearance for the visible floor so the stair stays underfoot through a reversal.
 
 - 2026-12-28. Keep full rear elevations and legible low foreground cutaways. Align both painted faces with walkable room geometry.
 

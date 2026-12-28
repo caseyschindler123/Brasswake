@@ -917,7 +917,10 @@
       return back?{v:1,id:'estate:'+id,r:curReg,f:floor,x:P.x,y:P.y,back}:null;
     }
     if(map!==world)return null;
-    const upper=revealedVenue();
+    // Saved home positions use the original handoff, independent of the
+    // camera's cutaway and which side of the flight the player stands on.
+    const stair=P.venueSteps;
+    const upper=stair?(venueProgress(stair)>=.55?stair:stair.parent):P.venueFloor;
     if(upper&&upper.type!=='estate')return null;
     const b=upper?.building||world.blds.find(o=>o.walkInEstate&&buildingContainsPlayer(o,false));
     if(!b)return null;

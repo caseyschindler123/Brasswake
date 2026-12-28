@@ -55,6 +55,8 @@ If another tab is still playing, a new save there can immediately retire a reloa
 
 ## Map migration
 
+A stair cutaway follows the projected feet. Save the home floor independently using the original 55% crossing point. Public rooms retain their existing landing and ground returns. If a new fitting blocks a saved arrival, the normal surface or room check finds a clear position on load. The [door and stair guides](menus.md) use the local visibility preference and do not travel with an exported character.
+
 - **World revision.** [WorldProgress](../../src/world_progress.js) handles revision 3. After Tallyport and regional placement checks, [WorldExpansionSave](../../src/world_expansion_save.js) upgrades the world to revision 4. Geography revisions are independent of the progression era. `loadCur()` migrates every world’s raw slots and household homes before fresh defaults merge; per-slot `wv` and account `wv` prevent repeated translation. Old town-relative surface positions, death returns, surface bodies and dungeon `.back` move to the new geography. Dungeon-local positions, explored bits, loot and progress stay intact. `Scene.restoreHomes` validates actual generated collision before loading the hero, preserving IDs/contents/footprints/paint; a safe existing plot stays fixed. Invalid-plot recovery searches every edge of bounded rings within the saved region, retaining clearance, protection, reachability and occupant restrictions. `Scene.safePosition` resolves surface positions onto reachable dry cells and preserves the requested region for fallback. Import, cloud replacement and slot selection use the same restoration path. Travel records the actual snapped position before saving. Required homesteads, POIs and lairs use a deterministic reachable-plot fallback instead of disappearing when island space is tighter. Saved find/delivery errands retain their IDs, progress and rewards while their displayed target names and compass directions reconcile with the new sites.
 
 `TownPosition` applies regional layout 2 after older regional and world translations, then layout 3 for the [refitted harbour shops](../TOWN_DESIGN.md#harbour-trade-approaches) and [six regional workshops](../TOWN_DESIGN.md#regional-workshops). Read each original location once, including when another building reuses that land. Preserve private interiors and active vessels. Resolve blocked arrivals against the loaded surface. Exercise all five slots and interrupted writes before publication.
@@ -81,6 +83,8 @@ For local records see [rooms](../world/settlements.md), [houses](housing.md), [d
 - **Multiplayer:** discussed and set aside.
 
 ## Decision log
+
+- 2026-12-28. Separate the camera’s stair opening from the saved household floor. Keep the existing world, character and regional layout versions.
 
 - 2026-12-28. Apply the two harbour and six workshop refits after prior Pilgrimage moves. Recover old feet and remains at the public entrances once, without changing character, world or account versions.
 

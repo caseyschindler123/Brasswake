@@ -1,79 +1,120 @@
 {
-  "live": "16f819ada8dcaa862665f3f925fd94f9662c155d",
-  "inputs": "598bbf1bc9662781dc96ca1c0ac585da5ee5b5eae93db254316dad2a28b329fe",
+  "live": "1602eaed760814cdc36dd6ee10b05d6fce5fb630",
+  "inputs": "afad09ece46676555b619f97d4e6fc7b31bb55bbc6dc17d6f036a57cae903896",
   "templates": [
     {
+      "guide": "buildings",
+      "example": "game/src/tallyport_plan.js",
+      "reason": "The Harbour Training Hall and Workshop define fitted rooms, openings and physical reservations on an existing surveyed lot."
+    },
+    {
+      "guide": "buildings",
+      "example": "game/src/scene_venues.js",
+      "reason": "The same stair mouths control climbing, projected position and landing clearance in public venues and homes."
+    },
+    {
+      "guide": "buildings",
+      "example": "game/src/scene_regional_shops.js",
+      "reason": "Each local fitting uses an existing role, room and collision rectangle. Upper rooms use their own local floor."
+    },
+    {
       "guide": "menus",
-      "example": "game/src/shell.html",
-      "reason": "The existing full-screen loading cover already provides a status and Try again button outside the roster. Its focus, progress and input protection fit sound choices and resuming a paused field."
+      "example": "game/src/game.js",
+      "reason": "The Settings page uses the existing Effects checkbox interaction and local character visibility storage for the new door and stair switch."
+    },
+    {
+      "guide": "assets",
+      "example": "game/docs/03_ART_STYLE.md",
+      "reason": "Follow the fitted workshop atlas method for painted objects, both projected faces and visible contact on occupied floors."
     }
   ],
   "dialogue": {
-    "revision": "0546f10efeb03944bc56e848547bd6f9677c2b0e63fbcfc6e8cd867e32c0fdc2",
-    "unaffected": "The player sees technical recovery controls. No story scenes, speaker lines or dialogue choices change."
+    "revision": "ec37b64fd7e378d5acb81264fd5549353556cf22533569f6e014ef69c725211e",
+    "unaffected": "The visibility control, projected stair view, geometry and equipment placement leave all speakers, lines, quest stages, dialogue choices and scene triggers intact. Checked the venue interactions, tour and opening route for script changes."
   },
   "changes": [
     {
       "paths": [
-        "game/src/audio/audio.js",
-        "game/src/game.js"
+        "game/src/scene_tallyport_architecture.js",
+        "game/src/scene_household_diagonal.js",
+        "game/src/scene_regional_diagonal.js"
       ],
-      "guide": "systems/audio.md",
-      "before": "A later trusted input can unlock it without a separate launch prompt.",
-      "after": "Give each attempt eight seconds and retry missing recordings once automatically.",
-      "why": "The water-sound tests reject a missing track, effect, ambient loop and stalled decoder. The loading cover checks activation after preparation. Checked the entry description in Architecture and Menus."
+      "guide": "artwork/field.md",
+      "before": "solid 0.24 m sill. Interior screens and courts drop to 0.32 m.",
+      "after": "solid 0.48 m sill. Interior screens and courts drop to 0.64 m.",
+      "why": "Check actual raised leaves and partitions in graphics tests. Reviewed the field guide, Town Design and Housing for the two previous heights and separate guard rules."
     },
     {
       "paths": [
+        "game/src/scene_tallyport_architecture.js",
+        "game/src/scene_household_diagonal.js",
+        "game/src/scene_regional_diagonal.js",
+        "game/src/scene_venues.js"
+      ],
+      "guide": "TOWN_DESIGN.md",
+      "before": "",
+      "after": "Switch the cutaway once the boots project inside the opening on that floor.",
+      "why": "Review at each stair lip, mid-flight and during a reversal. Compare the Exchange and monastery with the raised estate, cellars and regional rules. The operator can still move back from an occupied landing."
+    },
+    {
+      "paths": [
+        "game/src/scene_estates.js",
+        "game/src/scene_household_diagonal.js"
+      ],
+      "guide": "systems/housing.md",
+      "before": "The roof lifts and the near wall drops to a low sill so you can see the yard.",
+      "after": "The visible floor changes when the player’s feet reach the framed stair opening.",
+      "why": "The manor and cottage checks cover guards, fittings and landings. Reviewed the housing and save guides against the active and restored floor."
+    },
+    {
+      "paths": [
+        "game/src/scene_estates.js",
+        "game/src/scene_venues.js"
+      ],
+      "guide": "systems/saves.md",
+      "before": "",
+      "after": "Save the home floor independently using the original 55% crossing point.",
+      "why": "Check the former home return separately from the new view during a climb. Reviewed regional layout recovery, owned building storage and public stair restoration."
+    },
+    {
+      "paths": [
+        "game/src/scene_tallyport_layout.js",
+        "game/src/tallyport_plan.js",
+        "game/src/scene_shop_fittings.js",
+        "game/src/shop_paint.js",
+        "game/art/",
+        "arttools/packed_manifest.json"
+      ],
+      "guide": "TOWN_DESIGN.md",
+      "before": "",
+      "after": "The monastery keeps the central sparring floor open.",
+      "why": "Compare the monastery and chart loft with the measured plans and artwork register. The route test checks all door leaves, house partitions, landing cells and the sealed stable counter control."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js",
         "game/src/game.js",
-        "game/src/audio/audio.js",
-        "game/src/style.css",
-        "game/src/shell.html"
+        "game/src/interface/menu_input.js",
+        "game/src/interface/menu_session_views.js",
+        "game/src/scene_tallyport_view.js"
       ],
       "guide": "systems/menus.md",
-      "before": "Title music and destination sounds load in the background. Play never waits for an audio choice.",
-      "after": "If sound cannot start, choose **Enable sound** or **Retry sound**, depending on the cause. **Continue without sound** preserves saved levels.",
-      "why": "The arrival-recovery journey taps Retry sound or continues silently on a synthetic roster. Checked the matching audio guide, startup retry behavior and Settings preferences."
-    },
-    {
-      "paths": [
-        "game/src/audio/audio.js"
-      ],
-      "guide": "systems/audio.md",
       "before": "",
-      "after": "Failed ambience starts release their voices so fresh location updates can try again without interrupting movement.",
-      "why": "The water-sound tests throw at node start and interrupt a running audio context. Checked the ambience, volume and visibility handlers, including the market loop."
+      "after": "Green lines brighten as you approach an entrance.",
+      "why": "The display control uses the existing local visibility settings. Check exterior, interior, courtyard and household guards in graphics tests and the switch alongside Effects in coast-sound on WebKit and Chromium. Reviewed Settings, Housing and Town Design."
     },
     {
       "paths": [
-        "game/src/game.js",
-        "game/src/scene_b.js"
+        "game/src/scene_regional_interiors.js",
+        "game/src/scene_regional_shops.js",
+        "game/src/scene_regional_diagonal.js",
+        "game/src/scene_venues.js",
+        "game/src/scene_world.js"
       ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "Audio failures and gesture restrictions permit play without a separate launch decision.",
-      "after": "Check the first draw before committing the transition. A scene failure allows a retry. Audio failures allow another attempt or temporary silence.",
-      "why": "The field-hud arrival test forces a drawing error before the character transition. Checked the roster and ship landing paths and the updated Sound rules."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/scene_b.js",
-        "game/src/shell.html",
-        "game/src/style.css"
-      ],
-      "guide": "01_ARCHITECTURE.md",
+      "guide": "world/settlements.md",
       "before": "",
-      "after": "A failed field frame gets one redraw without repeating simulation.",
-      "why": "The field-hud tests interrupt simulation or drawing and lose both canvases. The arrival-recovery journey checks Resume and the visible field. Reviewed the paused menu and startup controls."
-    },
-    {
-      "paths": [
-        "game/src/game.js"
-      ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "",
-      "after": "Outside Practice, `brasswake.diagnostics` holds up to twelve local records separate from saves.",
-      "why": "The arrival-recovery journey checks local evidence across reload. Reviewed the Practice boundary, save keys, page transitions and field callbacks for data separation."
+      "after": "The 239 ground floors outside the measured survey include Tallyport’s architect.",
+      "why": "Checked the regional rooms, cellar and gallery counts in the building survey against the plans. Verify access to every desk and stair, including the two inn tables and Wool Market aisle, with regional-shops and the town journey."
     }
   ]
 }

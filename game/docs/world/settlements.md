@@ -98,9 +98,15 @@ The [harbour service plan](../../src/scene_shop_fittings.js) assigns 15 position
 
 [Regional plans](../../src/scene_regional_shops.js) assign 124 staffed positions in 95 premises, including Blackwake. They also locate furniture in 49 houses and cottages, three additional workshops, 56 rural homes and 11 outbuildings. Homesteaders retain their original outdoor roles. The barns and stables belong to their yards and have no public service pin. The four closed Blackwake cottages and hostile camps stay closed. [Player homes](../systems/housing.md) keep their owners’ furniture.
 
+**Regional halls.** The [regional floor plans](../../src/scene_regional_interiors.js) cover 29 upper rooms and seven bank cellars. The 239 ground floors outside the measured survey include Tallyport’s architect. Each dojo retains the targets, tournament board, gong and two mats. Its gallery keeps an open view down to the training floor, with books and a copying desk beside the scribe. The civic lofts follow the work of their halls, from wool weighing in Haverly to weather records at Highwatch. In the capital poker room, leave the short ends of the tables clear so visitors can pass the stair and reach the registration desk.
+
+Fit the active room in local floor coordinates. Use the same footprint for [projected furniture](../../src/scene_regional_diagonal.js) and collision. Skip generic reservations when a regional plan supplies the room. Verify the door and customer approaches, then restore each landing and walk to the attendant and back. Keep furniture off stair openings, gallery wells and occupied cells.
+
 Check the physical approaches with the [town trade journey](../../qa/journey/town-trade.cjs) and its [floor survey](../../qa/journey/regional-shops.cjs). The merchant still controls the same inventory, price and quest action. Tamsin’s tour uses the current public entrances.
 
 ## Decision log
+
+- 2026-12-28. Fitted individual furnishings for regional halls, galleries and cellars. Keep approaches open to each attendant, training target and dealer.
 
 - 2026-12-28. Give staffed premises an indoor service position, reserve the customer approach and fit the countryside yards.
 

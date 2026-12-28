@@ -6073,7 +6073,10 @@
     if(map.ship)shipLayers(list);
     if(tallyView){tallySceneryLayers(list);tallyLayers=list;
       if(diagonalHouseholds){regionalDesignLayers(list,x0,y0,x1,y1);pilgrimageTerraceRail(list,x0,y0,x1,y1);tallyPierEdges(list);regionalCityWall(list,x0,y0,x1,y1);for(const b of regionalVisible)regionalBuilding(b,list);}
-      tallyBuildings(list,measuredVisible,now);}
+      tallyBuildings(list,measuredVisible,now);
+      if(diagonalHouseholds&&tallyView.passageGuides&&!lessonFrame&&!GHOST)
+        tallyPassages(list,measuredVisible,regionalVisible,woodedParcels,vFloor);
+    }
     const fr=(now/260|0)%2,heroContact=P.fy*T+15;
     const heroDepth=(tallyView?heroContact:worldHeroSort(heroContact))+(vFloor?1000:0);
     const vision=!frame&&!locked?host.vision?.():null;

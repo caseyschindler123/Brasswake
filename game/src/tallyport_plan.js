@@ -29,8 +29,9 @@ const TallyportPlan = ((geography, townPlan) => {
           ],
           [[0,1,"E",2,2],[1,2,"E",6,2]],
           [
-            ["Deed shelves", 2, 0, 2, 1, "stock:bookseller"],
-            ["Strongboxes", 8, 1, 1, 3]
+            ["Deed shelves", 2, 0, 2, 1, "scrollShelf"],
+            ["Strongboxes", 8, 1, 1, 2, "strongbox"],
+            ["Coin scales", 6, 4, 2, 1, "desk:banker"]
           ]),
         level("Ground", 2.7,
           [
@@ -42,7 +43,7 @@ const TallyportPlan = ((geography, townPlan) => {
           [
             ["Strongboxes", 6, 0, 2, 1, "stock:banker"],
             ["Teller counter", 6, 3, 2, 1, "desk:banker"],
-            ["Writing desk", 9, 3, 1, 2]
+            ["Writing desk", 9, 3, 1, 2, "studyDesk"]
           ]),
         level("Upper", 2.4,
           [
@@ -52,7 +53,8 @@ const TallyportPlan = ((geography, townPlan) => {
           ],
           [[0,1,"E",2,2],[1,2,"E",7,2]],
           [
-            ["Meeting table", 7, 1, 2, 1]
+            ["Meeting table", 7, 1, 2, 1],
+            ["Accounts podium", 6, 0, 1, 1, "lectern"]
           ]),
       ]),
     parcel(2, "Harbour Guildhall", 313, 923, 7, 5, [311,923],
@@ -65,7 +67,8 @@ const TallyportPlan = ((geography, townPlan) => {
           ],
           [[0,1,"S",1,2],[1,2,"E",3,3]],
           [
-            ["Roll cabinet", 0, 0, 2, 1, "stock:bookseller"],
+            ["Roll cabinet", 0, 0, 2, 1, "scrollShelf"],
+            ["Guild register", 0, 2, 1, 2, "studyDesk"],
             ["Meeting table", 4, 1, 2, 2]
           ]),
       ]),
@@ -81,7 +84,12 @@ const TallyportPlan = ((geography, townPlan) => {
           [[0,1,"E",2,3],[1,3,"E",10,4],[1,2,"E",10,1]],
           [
             ["Training dummy", 8, 2, 1, 1],
-            ["Equipment rack", 10, 0, 2, 1, "blades"]
+            ["Practice rack", 3, 0, 2, 1, "practiceRack"],
+            ["Hall lectern", 7, 0, 1, 1, "lectern"],
+            ["Equipment rack", 10, 0, 2, 1, "armor"],
+            ["Spare tunics", 11, 2, 2, 1, "gearChest"],
+            ["Master’s desk", 10, 5, 2, 1, "studyDesk"],
+            ["Master’s scrolls", 8, 0, 2, 1, "scrollShelf"]
           ]),
         level("Upper", 2.4,
           [
@@ -91,7 +99,11 @@ const TallyportPlan = ((geography, townPlan) => {
           ],
           [[0,1,"E",2,3],[1,2,"E",9,3]],
           [
-            ["Study desks", 4, 1, 4, 1]
+            ["Study desk", 4, 1, 2, 1, "studyDesk"],
+            ["Practice notes", 6, 1, 2, 1, "scrollShelf"],
+            ["Reading stand", 3, 1, 1, 1, "lectern"],
+            ["Incense table", 9, 2, 2, 1, "shrine"],
+            ["Meditation cushion", 9, 4, 2, 1, "cushion"]
           ], {
             drum:{x:1.5,y:1,w:10,h:5,rx:2.5,ry:1.5},
             stairTower:{west:.05,capX:.35,springNorth:2,springSouth:5,shoulderStep:3},
@@ -111,6 +123,10 @@ const TallyportPlan = ((geography, townPlan) => {
           [[1,2,"E",4,5],[2,4,"E",6,5],[3,4,"S",8,3]],
           [
             ["Cargo scale", 0, 4, 2, 2],
+            ["Weighed goods", 0, 7, 1, 2, "cargo"],
+            ["Freight papers", 2, 3, 1, 1, "lectern"],
+            ["Manifest rolls", 11, 0, 1, 2, "scrollShelf"],
+            ["Dispatch bundles", 10, 7, 2, 1, "cargo"],
             ["Exchange counter", 7, 5, 2, 1, "desk:bookseller"],
             ["Bookcase", 6, 0, 2, 1, "stock:bookseller"],
             ["Printed sheets", 9, 0, 2, 1, "stock:stationer"]
@@ -124,7 +140,9 @@ const TallyportPlan = ((geography, townPlan) => {
           ],
           [[2,3,"E",6,4],[1,2,"E",4,5]],
           [
-            ["Chart table", 7, 2, 3, 2]
+            ["Chart table", 7, 2, 3, 2, "seaChart"],
+            ["Sounding tools", 0, 6, 1, 2, "stock:cartographer"],
+            ["Route atlas", 11, 1, 1, 2, "scrollShelf"]
           ]),
       ]),
     parcel(5, "Harbour Card Room", 315, 936, 14, 7, [315,936],
@@ -140,6 +158,8 @@ const TallyportPlan = ((geography, townPlan) => {
           [
             ["Poker table", 1, 1, 3, 2],
             ["Wheel", 6, 1, 2, 2],
+            ["House reserve", 0, 0, 2, 1, "strongbox"],
+            ["Patron casks", 12, 0, 2, 1, "caskRack"],
             ["Blackjack table", 10, 1, 3, 2]
           ]),
       ]),
@@ -154,10 +174,10 @@ const TallyportPlan = ((geography, townPlan) => {
           ],
           [[0,2,"E",2,4],[2,3,"E",4,4],[0,1,"E",2,1]],
           [
-            ["Cellar stock", 2, 0, 2, 1, "barrels"],
+            ["Cellar stock", 2, 0, 2, 1, "caskRack"],
             ["Tap rack", 4, 0, 2, 1, "stock:innkeeper"],
             ["Tap bench", 4, 2, 2, 1, "desk:innkeeper"],
-            ["Kitchen range", 2, 3, 1, 1, "oven"]
+            ["Kitchen range", 2, 3, 1, 1, "hearth"]
           ]),
         level("Upper", 2.4,
           [
@@ -168,8 +188,9 @@ const TallyportPlan = ((geography, townPlan) => {
           ],
           [[0,2,"E",2,4],[2,3,"E",4,4],[1,3,"S",5,2]],
           [
-            ["Bunks", 2, 5, 1, 2],
-            ["Guest bed", 4, 3, 2, 1]
+            ["Bunks", 2, 5, 1, 2, "linenBed"],
+            ["Guest basin", 4, 6, 2, 1, "washstand"],
+            ["Guest bed", 4, 3, 2, 1, "linenBed"]
           ]),
       ]),
     parcel(7, "Harbour Workshop", 332, 936, 6, 4, [334,937],
@@ -233,8 +254,9 @@ const TallyportPlan = ((geography, townPlan) => {
           ],
           [[0,1,"E",2,2],[1,2,"E",5,2]],
           [
-            ["Ward bed", 2, 0, 2, 1],
-            ["Ward bed", 2, 4, 2, 1]
+            ["Ward bed", 2, 0, 2, 1, "linenBed"],
+            ["Dressings", 5, 4, 2, 1, "remedy"],
+            ["Ward bed", 2, 4, 2, 1, "linenBed"]
           ]),
       ]),
     parcel(10, "Tallyport Map Room", 323, 910, 8, 7, [323,913],
@@ -248,7 +270,8 @@ const TallyportPlan = ((geography, townPlan) => {
           [[0,2,"S",1,2],[1,2,"S",5,2]],
           [
             ["Chart table", 3, 3, 3, 2],
-            ["Roll rack", 0, 0, 2, 1, "stock:cartographer"],
+            ["Roll rack", 0, 0, 2, 1, "scrollShelf"],
+            ["Coastal charts", 0, 5, 1, 2, "seaChart"],
             ["Chart samples", 5, 0, 2, 1, "desk:cartographer"]
           ]),
       ], {signWallOffset:.42}),
@@ -262,14 +285,14 @@ const TallyportPlan = ((geography, townPlan) => {
             ["Cross-aisle", 0, 4, 8, 4],
             ["Tack & feed", 8, 4, 4, 4]
           ],
-          [[0,1,"E",4,1],[0,3,"S",1,4],[1,2,"E",8,1],[2,4,"S",9,4]],
+          [[0,1,"E",4,1],[0,3,"S",1,4],[1,2,"E",8,1],[2,4,"S",9,4],[3,4,"E",8,7]],
           [
             ["West manger", 1, 0, 2, 1],
             ["Center manger", 5, 0, 2, 1],
             ["East manger", 9, 0, 2, 1],
             ["Saddle rack", 10, 4, 1, 2, "stock:stablekeeper"],
             ["Tack counter", 8, 6, 2, 1, "desk:stablekeeper"],
-            ["Feed", 0, 4, 1, 2, "sacks"]
+            ["Feed", 0, 4, 1, 2, "grain"]
           ]),
       ]),
     parcel(12, "Netmaker’s house", 300, 909, 5, 4, [310,915],
@@ -282,7 +305,8 @@ const TallyportPlan = ((geography, townPlan) => {
           [[0,1,"E",3,1]],
           [
             ["Net frame", 0, 0, 2, 1, "stock:tackle"],
-            ["Bed", 4, 1, 1, 2]
+            ["Bed", 4, 1, 1, 2, "linenBed"],
+            ["Net weights", 0, 2, 1, 1, "cargo"]
           ]),
       ]),
     parcel(13, "Pilot’s cottage", 307, 909, 5, 4, [316,913],
@@ -295,7 +319,8 @@ const TallyportPlan = ((geography, townPlan) => {
           [[0,1,"E",3,1]],
           [
             ["Chart desk", 3, 0, 2, 1, "desk:cartographer"],
-            ["Bed", 0, 0, 1, 2]
+            ["Bed", 0, 0, 1, 2, "linenBed"],
+            ["Basin", 2, 0, 1, 1, "washstand"]
           ]),
       ]),
     parcel(14, "Chandler’s Jewels", 338, 903, 5, 4, [335,909],
@@ -307,6 +332,7 @@ const TallyportPlan = ((geography, townPlan) => {
           [],
           [
             ["Jewel case", 1, 0, 2, 1, "stock:jeweler"],
+            ["Jewel safe", 4, 0, 1, 1, "strongbox"],
             ["Velvet counter", 1, 2, 2, 1, "desk:jeweler"]
           ]),
       ]),
@@ -319,8 +345,8 @@ const TallyportPlan = ((geography, townPlan) => {
           ],
           [[0,1,"E",2,1]],
           [
-            ["Bed", 0, 1, 1, 2],
-            ["Hearth", 2, 0, 1, 1, "oven"]
+            ["Bed", 0, 1, 1, 2, "linenBed"],
+            ["Fireplace", 2, 0, 2, 1, "hearth"]
           ]),
       ]),
     parcel(16, "Marigold Stores", 300, 953, 13, 9, [300,953],
@@ -340,7 +366,7 @@ const TallyportPlan = ((geography, townPlan) => {
             ["Rods and reels", 9, 3, 2, 1, "stock:tackle"],
             ["Tackle counter", 9, 5, 2, 1, "desk:tackle"],
             ["Tally desk", 5, 0, 2, 1],
-            ["Bonded crates", 1, 3, 2, 2]
+            ["Bonded crates", 1, 3, 2, 2, "cargo"]
           ]),
       ]),
     parcel(17, "Harbour Warehouse", 320, 970, 12, 9, [320,970],
@@ -354,7 +380,7 @@ const TallyportPlan = ((geography, townPlan) => {
           ],
           [[0,1,"E",5,2],[0,2,"S",2,5],[1,3,"S",9,5]],
           [
-            ["Barrel cradle", 9, 1, 2, 1, "barrels"],
+            ["Barrel cradle", 9, 1, 2, 1, "caskRack"],
             ["Lumber", 0, 0, 2, 1, "stock:carpenter"],
             ["Joinery bench", 0, 3, 2, 1, "desk:carpenter"],
             ["Tool store", 6, 0, 2, 1, "stock:tools"],
@@ -372,7 +398,9 @@ const TallyportPlan = ((geography, townPlan) => {
           ],
           [[0,1,"S",1,4],[0,2,"E",4,1]],
           [
-            ["Ledger shelves", 0, 0, 1, 2, "stock:bookseller"],
+            ["Ledger shelves", 0, 0, 1, 2, "scrollShelf"],
+            ["Watch equipment", 4, 5, 1, 2, "uniform"],
+            ["Harbour chart", 0, 5, 1, 2, "seaChart"],
             ["Permits counter", 6, 2, 3, 1]
           ]),
       ]),
@@ -573,14 +601,14 @@ const TallyportPlan = ((geography, townPlan) => {
   };
   const newFittings = {
     1: {
-      Cellar: [['Archive desk', 3, 4, 2, 1], ['Vault chests', 7, 0, 2, 1], ['Deed crates', 7, 5, 2, 1]],
+      Cellar: [['Archive desk', 3, 4, 2, 1], ['Vault chests', 7, 0, 2, 1, 'strongbox'], ['Deed crates', 7, 5, 2, 1, 'cargo']],
       Ground: [['Waiting bench', 5, 5, 2, 1], ['Ledger cabinet', 2, 0, 2, 1]],
       Upper: [['Reference shelf', 3, 0, 2, 1], ['Clerks’ desk', 3, 4, 2, 1], ['Ledger cabinet', 8, 5, 2, 1]],
     },
     2: { Ground: [['Settle', 5, 0, 2, 1]] },
-    4: { Upper: [['Reference shelf', 9, 0, 2, 1], ['Instrument bench', 0, 4, 2, 1],
+    4: { Upper: [['Reference shelf', 9, 0, 2, 1, 'scrollShelf'], ['Instrument bench', 0, 4, 2, 1],
       ['Chart chest', 1, 7, 2, 1], ['Pilots’ desk', 8, 7, 2, 1], ['Settle', 10, 5, 2, 1]] },
-    6: { Ground: [['Supper table', 4, 5, 1, 2],
+    6: { Ground: [['Supper table', 4, 5, 1, 2, 'banquet'],
       ['Tea table', 6, 3, 1, 1]], Upper: [['Sea chest', 3, 3, 1, 1],
       ['Sea chest', 6, 5, 1, 1], ['Guest desk', 6, 0, 1, 1]] },
     9: { Upper: [['Settle', 5, 0, 2, 1]] },
@@ -588,9 +616,9 @@ const TallyportPlan = ((geography, townPlan) => {
     13: { Ground: [['Settle', 1, 3, 2, 1]] },
     14: { Ground: [['Sea chest', 0, 1, 1, 1]] },
     15: { Ground: [['Tea table', 4, 0, 1, 1]] },
-    16: { Ground: [['Splicing bench', 1, 7, 2, 1], ['Cargo supplies', 10, 7, 2, 1],
+    16: { Ground: [['Splicing bench', 1, 7, 2, 1], ['Cargo supplies', 10, 7, 2, 1, 'cargo'],
       ['Ledger cabinet', 8, 0, 2, 1], ['Packing desk', 10, 0, 2, 1]] },
-    17: { Ground: [['Splicing bench', 0, 6, 2, 1], ['Cargo supplies', 3, 0, 2, 1],
+    17: { Ground: [['Splicing bench', 0, 6, 2, 1], ['Cargo supplies', 3, 0, 2, 1, 'cargo'],
       ['Cargo supplies', 10, 3, 2, 1], ['Packing desk', 6, 5, 2, 1], ['Ledger cabinet', 10, 8, 2, 1]] },
     18: { Ground: [['Ledger cabinet', 2, 0, 2, 1], ['Harbourmaster’s desk', 2, 4, 2, 1],
       ['Waiting bench', 9, 4, 2, 1], ['Dispatch desk', 7, 0, 2, 1], ['Chart chest', 9, 6, 2, 1]] },
@@ -603,7 +631,13 @@ const TallyportPlan = ((geography, townPlan) => {
       Ground: {lamps:[[3,0],[9,0]], rugs:[[3.1,3.1,3.4,1.6]]},
       Upper: {lamps:[[5,0],[9,0]], rugs:[[3,3.1,2.8,1.55],[7.3,3.3,2.2,1.35]]},
     },
-    4: {Upper: {lamps:[[1,3],[7,0]], rugs:[[6.65,1.75,3.6,2.55],[8,6.25,2.8,1.45]]}},
+    2: {Ground: {lamps:[[2,0],[6,0]],rugs:[[3.6,.8,2.8,2.6]]}},
+    3: {
+      Ground: {lamps:[[5,0],[9,0]],rugs:[[10.1,3.25,2.3,2.15]]},
+      Upper: {lamps:[[3,1],[8,1]]},
+    },
+    4: {Ground: {lamps:[[0,5],[6,0],[10,0]],rugs:[[6.6,4.5,2.8,2]]},
+      Upper: {lamps:[[1,3],[7,0]], rugs:[[6.65,1.75,3.6,2.55],[8,6.25,2.8,1.45]]}},
     6: {
       Ground: {lamps:[[3,0],[5,0]], rugs:[[4.2,1.15,2.4,2.5]]},
       Upper: {lamps:[[2,0],[6,0]], rugs:[[2.28,4.37,1.5,1.65],[4.4,3.25,1.75,2.66]]},
