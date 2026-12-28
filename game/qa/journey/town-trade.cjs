@@ -63,5 +63,7 @@ async function run(ctx){
   await page.reload({waitUntil:'domcontentloaded'});
   await play();
   assert.deepEqual(await saved(),paid);
+  assert.deepEqual(await page.evaluate(require('./regional-shops.cjs').regionalHallSurvey),
+    {ground:239,upper:29,cellars:7,galleries:7});
 }
 module.exports={name:'town-trade',localOnly:true,run,timeout:120000};

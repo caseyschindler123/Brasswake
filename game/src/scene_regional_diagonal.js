@@ -1279,7 +1279,7 @@
       const storage=dressing?.legacyCases.get(item);
       const surface=dressing?.legacyTables.get(item);
       if(storage){
-        if(!storage.hidden&&!dressing.archivePilot)add(floorRectangle(...TallyportArchitecture.furnishingBase(
+        if(!storage.hidden)add(floorRectangle(...TallyportArchitecture.furnishingBase(
           ['Chest',storage.x-.39,storage.y-.24,.78,.51])));
       }else if(surface){
         add(BW_FURNISHINGS.footprint(surface.id,surface));
@@ -1415,8 +1415,8 @@
           TallyportArchitecture.furnishingObject(g,pr,id,p,z,p.settings),
         bounds,!!p.wall,'furnishing:'+id+':'+p.x+':'+p.y+':'+z);
         if((['reader','desk','chartTable','dining'].includes(p.key)||dressing.drawingRoom&&p.key==='tea')&&p.settings?.length){
-          const cx=p.x+(p.copying?.69:-.08),cy=p.y+(p.copying?.09:p.key==='reader'?.49:.35);
-          const facing=p.copying?NpcAppearance.direction(-1,0):NpcAppearance.direction(0,-1);
+          const cx=p.x-.08,cy=p.y+(p.key==='reader'?.49:.35);
+          const facing=NpcAppearance.direction(0,-1);
           const [x,y]=pr(cx,cy,z),seat=tallyChair(tallyFacing(facing));
           if(seat)regionalAdd(list,b,b.x+b.y+cx+cy+.1,g=>
             g.drawImage(seat.image,x-unit*.30,y-metre*.94,unit*.60,metre*.94),
@@ -1493,11 +1493,11 @@
   function regionalFurniture(b,room,z,list,level){
     const pr=(x,y,h=0)=>tallyView.project(b.x+x,b.y+y,h);
     const legacy=[];
+    for(const part of room.shopFittings||[]){
+      const {depth,paint,box,tall}=shopPiece(part,pr,z);
+      regionalAdd(list,b,b.x+b.y+depth,paint,[[box[0],box[1]],[box[2],box[3]]],tall);
+    }
     if(!level){
-      for(const part of b.shopFittings||[]){
-        const {depth,paint,box,tall}=shopPiece(part,pr,z);
-        regionalAdd(list,b,b.x+b.y+depth,paint,[[box[0],box[1]],[box[2],box[3]]],tall);
-      }
       const atlas=b.atlasDisplay;
       if(atlas){
         const w=1.28,d=.89,cx=atlas.x-b.x+.5,cy=atlas.y-b.y+.5,x=cx-w/2,y=cy-d/2;
@@ -1519,7 +1519,7 @@
         [...room.interiorDressing.legacyCases.values()].some(storage=>storage.domestic))continue;
       const storage=room.interiorDressing?.legacyCases.get(f);
       if(storage){
-        if(!storage.hidden&&!room.interiorDressing.archivePilot){
+        if(!storage.hidden){
           const ox=storage.x-.39,oy=storage.y-.24;
           const top={x:storage.x,y:oy+.255};
           regionalAdd(list,b,b.x+b.y+x+y,g=>{
