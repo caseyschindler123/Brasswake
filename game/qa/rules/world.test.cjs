@@ -122,6 +122,20 @@ test('estate prices, foundation limits and furnished interior access agree acros
   }
 });
 
+test('only a four by three homestead fits the short rural parcel', () => {
+  const Buildings=require(sourcePath('buildings'));
+  const lot={id:'cabin',w:4,h:3};
+  assert.throws(()=>Buildings.compile(lot),RangeError);
+  assert.throws(()=>Buildings.compile({...lot,homestead:true,h:2}),RangeError);
+  assert.throws(()=>Buildings.compile({...lot,homestead:true,w:5}),RangeError);
+  const room=Buildings.compile({...lot,homestead:true});
+  assert.equal(room.doors.length,1);
+  assert.deepEqual(room.doors[0].outside,{x:2,y:3});
+  assert.deepEqual(room.doors[0].inside,{x:2,y:1});
+  assert.equal(Buildings.walkable(room,2,1),true);
+  assert.equal(Buildings.walkable(room,2,0),false);
+});
+
 test('continuous movement respects a furnished entry, solid walls and a newly occupied cell', () => {
   const Buildings = require(sourcePath('buildings'));
   const Movement = require(sourcePath('movement'));
@@ -190,6 +204,12 @@ test('a paid cottage keeps its deed, chest and recovery assets through normaliza
   assert.deepEqual(restored.slots[0].deeds,world.slots[0].deeds);
   assert.equal(restored.farm.parcels.house.tiles['2,3'].crop.id,'oats');
   assert.deepEqual(loaded.worlds[0].homes,[]);
+});
+
+test('only a public farm supplier receives a service marker', () => {
+  const places = require('../../src/world/service_places');
+  assert.equal(places.typeFor({slot:'farm',homesteadId:'h5-2'}),null);
+  assert.equal(places.typeFor({slot:'farm'}),'farm');
 });
 
 test('Two Tallyport trade lots face a continuous loading and customer walk', () => {
