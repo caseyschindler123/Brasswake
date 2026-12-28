@@ -14,7 +14,7 @@ const CombatController = (() => {
     let owner=null,ownerScope=null,target=null,theftTarget=null,cooldown=LiveCombat.recovery(),protection=null,prepared=null,defensePractice=0;
     let recoveringTarget=null,shieldBrace=null,braceRecovery=0;
     const reviews=new Map();
-    let offense,approaching=null;
+    let offense,approaching=null,serial=0;
     let healing=LiveCombat.recovery(),sequence=LiveCombat.basicSequence(),repeating=false,loopTarget=null,wasChasing=false,pending=null,guidedSequence=false;
     const basic = d => d.id.startsWith('basic.');
     const tierOf = action => LiveCombat.assistTier(action?.assistTier);

@@ -113,8 +113,9 @@ test('one HUD pause and footing check still permits a theft from the active spea
 
 test('self actions use the hardest pursuer while attacks keep their selected target',()=>{
   const {host,c,target,entities}=exercise('swords');
-  const other={kind:'mon',id:'other',r:3};
+  const other={kind:'mon',r:3};
   c.enemy(other,{...host.encounter(),r:3}).phase='chase';
+  assert.match(other.id,/^live-\d+$/);
   entities.push(other);
   target.combat.phase='chase';
   const hud=c.snapshot({catalog:false});
