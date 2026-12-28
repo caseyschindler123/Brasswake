@@ -99,7 +99,7 @@ async function run(ctx){
     Scene.hop(...stand);
   });
   await page.waitForFunction(()=>Scene.debug().viewSettled);
-  await use('#world-contact[aria-label="Anwen Carr"]');
+  await use('#world-contact[aria-label="Boatman"]');
   const sailing=page.getByRole('dialog').filter({hasText:'Private passage'});
   await sailing.waitFor();
   await use(sailing.getByRole('button',{name:/^Sail to /}).first());

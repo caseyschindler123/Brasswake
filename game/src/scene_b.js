@@ -6253,6 +6253,10 @@
             (e.agg&&!e.dead?'⚠ ':'')+(e.inst&&e.inst.elite?'Gilded ':'')+e.name;
           let width = o.measureText(txt).width + 6 * dpr;
           y=tallyLabelY(sx,y,width,z);
+          // Keep the book board and the adjacent Guard independently tappable,
+          // including the taller title after selecting the Guard.
+          if(e.kind==='farmbookseller' && visibleActors.some(a=>a.watchId&&
+            Math.hypot(a.fx-e.fx,a.fy-e.fy)<2)) y-=36*dpr;
           // The Wayfarer's name occupies the same band at shared roadside fires.
           // Move the caption and its tap target together.
           if(e.kind==='camp' && visibleActors.some(a=>a.kind==='peddler' &&

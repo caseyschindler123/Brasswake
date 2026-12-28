@@ -78,7 +78,7 @@
   }
   // Reserve both sides of the sale. Prefer an indoor counter in a staffed hall, or a
   // hatch beside the entrance when the floor belongs to a resident or a compact forge.
-  function tradePitch(m,b,anchor,side,reachable,occupied){
+  function tradePitch(m,b,anchor,side,reachable,occupied,protectedRoad){
     const d=b&&tradeDoor(b),east=d&&['east','west'].includes(d.side);
     const x0=b?b.x+d.outside.x:anchor.x,y0=b?b.y+d.outside.y:anchor.y;
     const inside=b&&!b.blackwake&&!['cottage','house'].includes(b.slot)&&
@@ -94,7 +94,7 @@
     };
     for(let dy=-8;dy<=8;dy++)for(let dx=-8;dx<=8;dx++){
       const x=x0+dx,y=y0+dy,room=inside&&x>b.x&&x<b.x+b.w-1&&y>b.y&&y<b.y+b.h-1;
-      if(!open(x,y,room))continue;
+      if(!open(x,y,room)||protectedRoad?.has(y*m.w+x))continue;
       const across=east?-dy:dx,along=east?dx:dy;
       for(const [u,v] of [[0,1],[1,0],[0,-1],[-1,0]]){
         if(!open(x+u,y+v,room)||!landmarkStepClear(m,x,y,x+u,y+v)||
@@ -121,6 +121,17 @@
   function fitTradeCounters(m,reachable){
     const lots=new Map(m.blds.map(b=>[b.plan?.id,b]));
     const occupied=new Set(m.ents.concat(m.props).map(e=>e.y*m.w+e.x));
+    // An innkeeper is solid. Preserve the fitted road, shoulders and both
+    // corner cells used by each diagonal step when choosing a serving hatch.
+    const roads=new Set();
+    for(const {path,area} of m.worldRouteLedger.values()){
+      for(const [x,y] of area)roads.add(y*m.w+x);
+      for(let i=0;i<(path?.length||0);i++){
+        const [x,y]=path[i], [u,v]=path[i-1]||path[i];
+        roads.add(y*m.w+x);
+        if(u!==x&&v!==y){roads.add(y*m.w+u);roads.add(v*m.w+x);}
+      }
+    }
     const grand=['weaponsmith','armorer','fletcher','bookseller','apothecary','baker','fishmonger','clothier',
       'carpenter','stonemason','jeweler','provisioner'];
     m.tradeStalls=[];
@@ -168,7 +179,7 @@
             if(role==='innkeeper'&&[4,6,8].includes(town)){
               // A guest at the dining table leaves only the landing. Use the
               // public serving hatch rather than blocking the top of the steps.
-              const pos=tradePitch(m,b,null,1,reachable,occupied);
+              const pos=tradePitch(m,b,null,1,reachable,occupied,roads);
               if(pos){
                 sit(m,worker,pos.x,pos.y);
                 worker.fx=worker.x;worker.fy=worker.y;worker.tradeCustomer=pos.customer;

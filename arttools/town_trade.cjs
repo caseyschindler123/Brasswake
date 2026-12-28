@@ -35,7 +35,7 @@ async function pack(){
   // Match the five 248px projection slots, standing line y=335 and 282px body.
   const poses=[];
   for(let i=0;i<5;i++){
-    const {data,info}=await original('turn').extract({left:434*i,top:78,width:434,height:602})
+    const {data,info}=await original('turn').extract({left:434*i,top:0,width:434,height:725})
       .png().toBuffer().then(b=>sharp(b).trim({threshold:35}).png().toBuffer())
       .then(b=>sharp(b).resize({height:282}).png().toBuffer({resolveWithObject:true}));
     poses.push({input:data,left:248*i+Math.round((248-info.width)/2),top:53});
