@@ -1,148 +1,27 @@
 {
-  "live": "55daa28383f44db6da8033a0687a4d1689ce70bd",
-  "inputs": "b937a791983795a9baf7ba6109dac60010954ee70183981991eac58382925cf3",
+  "live": "36296967ab716a33336fa0423016a470b53132c8",
+  "inputs": "2f217a15d3be9282abc2071b6c6ccd8b2708a52af74d605815d5c9ec0f6d6011",
   "templates": [
     {
-      "guide": "assets",
-      "example": "game/src/character_field.js",
-      "reason": "Use the existing W34 field and armed pose composition before reduction. Keep measured grip, body registration and gait contacts, and reuse the existing screen overlay and scenery order."
-    },
-    {
-      "guide": "dialogue",
-      "example": "game/src/story/pilgrimage_stage.js",
-      "reason": "The performance stage already registers the cast at foot level and handles interruption and reduced motion. Display the fitted source through that same camera and timing."
-    },
-    {
-      "guide": "menus",
-      "example": "game/src/interface/menu_bag.js",
-      "reason": "The Bag already provides live inspection, comparisons and actions. Reuse its sheet and Close seal above the suspended Bag so tab, selection and grid scroll persist."
-    },
-    {
-      "guide": "menus",
-      "example": "game/src/interface/menu_components.js",
-      "reason": "Keep the existing controls for the stadium, Road book and marked calendar day. Their labels follow the selected venue without changing the underlying actions."
-    },
-    {
-      "guide": "dialogue",
-      "example": "game/src/pilgrimage_campaign_text.js",
-      "reason": "Keep the existing invitation, player responses and later returns in the saved campaign. Resolve the tournament wording against the actual competition calendar."
+      "guide": "none",
+      "example": "",
+      "reason": "The existing paintEnvironmentLight pass still draws the same gradient. Only its projected center changes. No new interactions, templates or assets are introduced."
     }
   ],
   "dialogue": {
-    "revision": "4888bea8d5031a87fd6f71ea344d8b0cc329842cf81f374b8b0961e07d45bbd1",
-    "writers": [
-      "writer",
-      "stage"
-    ],
-    "reviewer": "reader",
-    "verdict": "approved",
-    "authority": "routine",
-    "coverage": "On desktop Chromium and emulated 390 × 720 phone WebKit, a prepared character returned to Odalys after deferring the invitation. Hesper offered both answers and named Spring day 2, year 1.",
-    "reading": "The independent reading followed the invitation, privacy branch, date variants and rules in order. Hesper leaves the answer to the player. The Highwatch caller, ledger and title slip distinguish eligibility from victory. Tamsin acknowledges what she heard on the dock after the player speaks, with three credible replies. Checked alternate letters and dormant line 778. The staged ship, strike and work paintings keep their original dialogue, timing and saved decisions. No outstanding findings.",
-    "play": "Desktop Chromium and emulated 390 × 720 WebKit used prepared states and the real invitation, Return later, both rules passages, seventh report, marking and entering Aldermoot and Tamsin’s post-title conversation. Separate crossing and M-06 checks included reload, skip, motion and return. The town work journey checks existing results. Ledger and slip text, alternate letters and dormant lines had source coverage. No physical phone or uninterrupted full championship run."
+    "revision": "f8f8d96129b54e85a8bdc4909c87c3a24382dd32c3aa379dc918a568f3140fa0",
+    "unaffected": "The ambient light follows the existing character position without changing conversations, scripted scenes, speakers or choices."
   },
   "changes": [
     {
       "paths": [
-        "game/src/character_field.js",
-        "game/src/character_armed.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "artwork/characters.md",
-      "before": "",
-      "after": "The adult reference for gameplay is 108 pixels at every camera zoom.",
-      "why": "The fitted pose feeds a second raster at fixed density. Checked armed and unarmed field dimensions, foot registration and the 16 MiB frame budget in the field, character register and performance journey. The Bag still uses its original paper doll."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js"
+        "game/src/scene_environment.js",
+        "game/src/scene_tallyport_view.js"
       ],
       "guide": "artwork/field.md",
       "before": "",
-      "after": "After the first visible person, mirror scenery drawing operations onto the overlay as an alpha mask.",
-      "why": "Existing scenery stays on the world grid while the screen overlay masks people behind later walls and fills. Reviewed outdoor paint, floor clipping, weather and wading order. The market test fails on a disabled mask and passes when the patterned roof covers and reveals the actor."
-    },
-    {
-      "paths": [
-        "game/src/character_field.js",
-        "game/src/character_armed.js",
-        "game/src/scene_b.js",
-        "game/src/scene_pilgrimage_stadium.js",
-        "game/src/story/pilgrimage_cinema.js",
-        "game/src/story/pilgrimage_stage.js",
-        "game/src/story/town_work_scene.js"
-      ],
-      "guide": "artwork/characters.md",
-      "before": "",
-      "after": "Scripted Marigold scenes, monastery performances and town work scenes use separate keys for native crops.",
-      "why": "Checked stage and stadium consumers, the crossing and work scene. Native standing and walking references are 330 and 182. The introduction and performance journeys exercise saved replies, motion skip and return while existing actor size and animation timing remain in force."
-    },
-    {
-      "paths": [
-        "game/src/audio/audio.js",
-        "game/src/game.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "systems/audio.md",
-      "before": "Title music, destination music and first actions warm in the background.",
-      "after": "After world construction, the loading screen stays up while the scene and enabled destination sounds prepare together.",
-      "why": "Keep the existing loading screen and mixer. Held real marketplace and door responses kept the cover visible until decode. Coast sound and mixer checks include saved levels, suspended playback, canceled entry, failure and cache pressure. Reviewed the architecture and entry paths."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js"
-      ],
-      "guide": "systems/audio.md",
-      "before": "",
-      "after": "Walking and running use the existing sand recordings on all beaches, including shingle.",
-      "why": "Shingle uses sand for human steps. The generated shore journey observes movement and both gaits. Checked snow, wood, stone, riding and the existing sample selectors."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_components.css",
-        "game/src/interface/menu_components.js",
-        "game/src/interface/menu_input.js",
-        "game/src/interface/menu_shell.js",
-        "game/src/style.css"
-      ],
-      "guide": "systems/inventory.md",
-      "before": "",
-      "after": "The Bag stays visible behind a smaller window when inspecting a carried or worn item.",
-      "why": "The item sheet retains the caller and disables its controls. Close returns focus, selection, scroll and tab. Checked worn gear, long titles, canceled taps, comparison, Drop and the separate book Back path in the carry and inventory journeys. Reviewed menu guidance, HUD inset and item guard code."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/calendar_screen.js",
-        "game/src/menu_activity_dojo.js",
-        "game/src/pilgrimage_competition.js",
-        "game/src/pilgrimage_competition_grounds.js",
-        "game/src/scene_pilgrimage_stadium.js",
-        "game/src/story/task_tracking.js"
-      ],
-      "guide": "world/calendar.md",
-      "before": "Diamonds mark [official meetings](../story/dojos.md) on days 2, 5 and 8.",
-      "after": "Diamonds mark [tournaments](../story/dojos.md) on days 2, 5 and 8.",
-      "why": "The almanac, board, reminders, tracking and entry labels agree across the eight venues. Reviewed calendar, journal and task wording. Stadium and almanac checks preserve closed windows, entry requirements and final eligibility."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/interiors.js",
-        "game/src/menu_activity_dojo.js",
-        "game/src/pilgrimage_campaign.js",
-        "game/src/pilgrimage_campaign_text.js",
-        "game/src/pilgrimage_competition.js",
-        "game/src/pilgrimage_competition_grounds.js",
-        "game/src/scene_pilgrimage.js",
-        "game/src/scene_pilgrimage_stadium.js",
-        "game/src/story/task_tracking.js"
-      ],
-      "guide": "story/dojos.md",
-      "before": "Earn a mark at each of the first seven venues to qualify for the grand meeting in Aldermoot.",
-      "after": "Earn a mark at each of the first seven venues to qualify for the Grand Tournament in Aldermoot.",
-      "why": "Tournament and Grand Tournament identify the ordinary and final events. Checked Hesper’s next or open date and fallback, rule questions, stadium, Highwatch report, M-15 ledger, M-19 slip and Tamsin’s return. Reviewed campaign sources, continuity and writing checks. Unrelated meetings, private keys, the Grand Champion title and competition rules remain intact."
+      "after": "At night the player’s light follows the character smoothly, even when the camera looks ahead.",
+      "why": "Reviewed field lighting, camera projection and the calendar rules. The daylight check pins the original lamp grid and off-center movement. In controlled desktop and phone night runs the player gradient stayed steady, and it remained absent at noon."
     }
   ]
 }
