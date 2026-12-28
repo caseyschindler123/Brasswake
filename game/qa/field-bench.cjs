@@ -67,17 +67,63 @@ function instrument(){
   for(const name of ['drawImage','fillRect','getImageData','putImageData','clearRect']){
     const proto=CanvasRenderingContext2D.prototype,original=proto[name];
     proto[name]=function(...args){
-      if(current)current[name]=(current[name]||0)+1;
+      if(current){
+        current[name]=(current[name]||0)+1;
+        const view=this.canvas;
+        if(view.className==='over'||view.parentNode?.id==='minimap'){
+          const key=(view.className==='over'?'overlay':'mini')+'_'+name;
+          current[key]=(current[key]||0)+1;
+        }
+      }
       return original.apply(this,args);
     };
   }
+}
+// Sample both startup and each scene in the diagnostic pass. Inclusive counts
+// overlap, so a caller cannot be added to any of its descendants.
+function cpuSamples({nodes,samples}){
+  const parents=new Map(),names=new Map();
+  for(const {id,callFrame,children} of nodes){
+    names.set(id,callFrame.functionName||'(anonymous)');
+    for(const child of children||[])parents.set(child,id);
+  }
+  const inclusive=Object.create(null),self=Object.create(null);
+  for(const id of samples){
+    const leaf=names.get(id);
+    self[leaf]=(self[leaf]||0)+1;
+    const seen=new Set();
+    for(let node=id;node!=null;node=parents.get(node)){
+      const name=names.get(node);
+      if(seen.has(name))continue;
+      seen.add(name);
+      inclusive[name]=(inclusive[name]||0)+1;
+    }
+  }
+  return {samples:samples.length,self,inclusive};
+}
+async function sampling(page){
+  const client=await page.context().newCDPSession(page);
+  await client.send('Profiler.enable');
+  return {
+    start:()=>client.send('Profiler.start'),
+    stop:async()=>cpuSamples((await client.send('Profiler.stop')).profile)
+  };
+}
+function monitorTerrain(){
+  const chunks=Scene.debug().world.chunks,get=chunks.get;
+  chunks.get=function(key){
+    const value=get.call(this,key),c=window.fieldCounters;
+    const name=value?'terrainHit':'terrainMiss';
+    c[name]=(c[name]||0)+1;
+    return value;
+  };
 }
 function memory(){
   const d=Scene.debug();
   const numeric=obj=>Object.fromEntries(Object.entries(obj).filter(([,n])=>Number.isFinite(n)));
   let chunkBytes=0;
   for(const ch of d.world.chunks.values())chunkBytes+=ch.width*ch.height*4;
-  return {heap:performance.memory?.usedJSHeapSize??null,chunks:d.world.chunks.size,chunkBytes,
+  return {actors:d.world.ents.length,heap:performance.memory?.usedJSHeapSize??null,chunks:d.world.chunks.size,chunkBytes,
     npc:numeric(d.npcCache()),regional:numeric(d.regionalBuildingCache()),measured:numeric(d.measuredBuildingCache()),
     buildings:numeric(d.buildingCache()),characters:numeric(CharacterBank.status())};
 }
@@ -172,17 +218,25 @@ async function trial(browser,url,job,options,log){
     const page=await context.newPage(),errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.on('response',r=>{if(r.status()>=400)errors.push(r.url()+' '+r.status());});
+    const profiler=options.diagnose?await sampling(page):null;
+    await profiler?.start();
     const startup=await boot(page,url,job.variant==='old115'?115:110,phone,options.diagnose);
+    if(profiler){
+      startup.cpu=await profiler.stop();
+      await page.evaluate(monitorTerrain);
+    }
     const controls=await input(page,phone),walks=[];
     log({...job,startup,memory:await page.evaluate(memory)});
     async function windowSample(name,pass,arrival){
       const walk=pass!=='idle';
+      await profiler?.start();
       await page.evaluate(arm,{event:walk?controls.event:null,ms:options.ms});
       if(walk)await controls.down();
       let sample;
       try{sample=await page.evaluate(()=>window.fieldSample);}
       finally{if(walk)await controls.up();}
       const {capture,dx,dy,latencyMs,elapsedMs,diagnostics}=sample;
+      if(profiler&&diagnostics)diagnostics.cpu=await profiler.stop();
       let timing;
       try{
         timing=check(sample,walk,zoom,phone);
@@ -203,7 +257,9 @@ async function trial(browser,url,job,options,log){
     }
     assert.deepEqual(errors,[],'Page errors '+errors.join('\n'));
     const sum=field=>walks.reduce((n,w)=>n+w[field],0);
-    return {...job,...startup,idleP95:idle.p95,...stats(walks.flatMap(w=>w.intervals)),
+    const walksTiming=stats(walks.flatMap(w=>w.intervals));
+    return {...job,navigationMs:startup.navigationMs,playMs:startup.playMs,idleP95:idle.p95,...walksTiming,
+      fps:round(1000*walksTiming.frames/walksTiming.ms),
       meanLatencyMs:round(sum('latencyMs')/walks.length),tilesPerSec:round(sum('tiles')*1000/sum('elapsedMs'))};
   }finally{await context.close();}
 }
@@ -216,7 +272,7 @@ function medians(rows){
   }
   return [...groups].map(([key,group])=>{
     const out={key,runs:group.length};
-    for(const k of ['navigationMs','playMs','idleP95','p95','perMin50','perMin100','meanLatencyMs','tilesPerSec']){
+    for(const k of ['navigationMs','playMs','idleP95','fps','p95','perMin50','perMin100','meanLatencyMs','tilesPerSec']){
       const a=group.map(row=>row[k]).sort((a,b)=>a-b);
       out[k]=round((a[(a.length-1)>>1]+a[a.length>>1])/2);
     }
@@ -264,5 +320,5 @@ async function main(args){
     throw error;
   }finally{await browser.close();}
 }
-module.exports={stats,check,schedule,medians};
+module.exports={stats,check,schedule,medians,cpuSamples};
 if(require.main===module)main(process.argv.slice(2)).catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {stats,check,schedule,medians}=require('../field-bench.cjs');
+const {stats,check,schedule,medians,cpuSamples}=require('../field-bench.cjs');
 
 test('Frame stalls use strict cutoffs and elapsed capture time',()=>{
   const sample=[100,50,120,10,20];
@@ -46,4 +46,14 @@ test('Alternating comparisons keep both baselines and profiles separate',()=>{
   assert.deepEqual(medians(rows).map(r=>[r.key,r.runs,r.p95,r.perMin50]),[
     ['desktop old110',3,8,16],['desktop old115',3,7,14],['desktop new115',3,6,12],
     ['phone old110',3,11,22],['phone old115',3,10,20],['phone new115',3,9,18]]);
+});
+
+test('CPU profiles attribute recursive calls only once per sample',()=>{
+  const node=(id,functionName,...children)=>({id,callFrame:{functionName},children});
+  const {self,inclusive,samples}=cpuSamples({
+    nodes:[node(1,'loop',2,4),node(2,'draw',3),node(3,'draw'),node(4,'step')],samples:[2,3,4]
+  });
+  assert.equal(samples,3);
+  assert.deepEqual({...self},{draw:2,step:1});
+  assert.deepEqual({...inclusive},{loop:3,draw:2,step:1});
 });

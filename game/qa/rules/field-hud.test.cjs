@@ -118,3 +118,26 @@ test('Actor silhouette includes painted extremities and ignores the faint halo',
   for(const [x,y,alpha] of [[0,0,45],[2,1,46],[6,3,190],[3,3,255],[7,4,40]])pixels[(y*8+x)*4+3]=alpha;
   assert.deepEqual(bounds(8,5,pixels),{left:2,right:6,top:1,bottom:3});
 });
+
+test('Stationary fixtures skip distance checks without skipping death, return or chase updates',()=>{
+  const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const begin=src.indexOf('    for (const e of map.ents)',src.indexOf('    stepAdventurers(dt);'));
+  const end=src.indexOf('      const safeGround=',begin);
+  assert.ok(begin>0&&end>begin);
+  const tick=new Function('map','host',
+    'const P={fx:0,fy:0},dt=.25,locked=false,combatEntity=e=>!!e.combat,endChase=e=>{e.returning=true;};'+
+    src.slice(begin,end)+'}');
+  const fixture={kind:'board',get fx(){throw Error('unused position');}};
+  const corpse={kind:'mon',dead:true,decay:.1};
+  const npc={fx:80,fy:0,t:1,kind:'guard',chase:.2};
+  const busy={...npc,busy:true};
+  const active={...npc,combat:{phase:'chase'}};
+  let checks=0;
+  tick({ents:[fixture,corpse,npc,busy,active]},{chasing:()=>true,combatEnabled:()=>++checks});
+  assert.equal(corpse.dying,.4);
+  assert.equal(npc.t,.75);
+  assert.equal(busy.chase,0);
+  assert.equal(busy.t,1);
+  assert.equal(active.chase,.2);
+  assert.equal(checks,1);
+});
