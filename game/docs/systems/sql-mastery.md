@@ -80,7 +80,7 @@ Engine splits SQL outside quoted strings and comments. Comments cannot count as 
 
 Open Ledger → Progress → a Circle to choose a local learner, inspect a gap, practice a topic or take a due check. End an assessment with the requested choice in a SQL comment. Guided study and worked answers are separate from the two independent reports. The household grid displays work automation, while the Actions column shows the next combat refill.
 
-The common business catalog uses Northline Office Supply, a synthetic hard-goods distributor. The training database models Business Central reporting fields and includes no tenant data or game records. Each exercise declares its own set of tables and its visible and verification snapshots. The sandbox uses a disposable full-company copy. Reset discards all local changes.
+The common business catalog uses Northline Office Supply, a synthetic hard-goods distributor. The training database models Business Central reporting fields and includes no tenant data or game records. Each exercise declares its own set of tables and its visible and verification snapshots. The sandbox uses a disposable full-company copy. Reset discards all local changes. Creating a table from a query reports the number of rows copied. Creating an empty table or keeping an existing one reports zero.
 
 [Northline data](../../src/learning/northline_data.js) and the [course](../../src/learning/northline_course.js) share a Business Central reporting model. The SQLite extract has 33 tables and 225 fields. Use bracketed names, document and line numbers, posting dates and location codes. The fixtures include item movements, customer and vendor entries, posted sales and G/L entries. They teach reporting relationships with invented values. They cannot perform an ERP posting or connect to a tenant.
 
@@ -106,6 +106,8 @@ In 100 synthetic sword campaigns with improving learners, all reached proficienc
 The study modeled level-by-level practice on successive days, 88% success on cross-checks, improving wrong-answer and help rates, full rest and replenished supplies. It used the course, grading, combat and experience rules before the final sword upgrade adjustment. Movement and kiting were excluded. The study measures opportunities under those assumptions. It cannot establish player proficiency or retention. About 45% of presented reference solutions exceeded 120 characters. Measure actual entry time on phones before increasing question frequency.
 
 ## Decision log
+
+- 2026-12-28. Count newly materialized rows directly because SQLite retains the previous write count across table creation.
 
 - 2026-12-28. Planned for Northline. Use a shared Business Central reporting extract across ordinary, advanced and assessment questions. Keep introductory four-order examples small.
 

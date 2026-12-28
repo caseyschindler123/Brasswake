@@ -81,12 +81,28 @@ const Engine = (() => {
     try { return select(ro, ss[0]); } catch (e) { return { err: friendly(e) }; }
   }
   // free play: anything goes, against a private practice database
+  // SQLite leaves changes() at the previous DML count after CREATE TABLE AS.
+  // Count the new table, including temporary and quoted names, only on creation.
+  function sandboxWrite(statement) {
+    if (!/^CREATE\s+(?:TEMP(?:ORARY)?\s+)?TABLE\b/i.test(statement)) {
+      sandbox.run(statement);
+      return /^(?:INSERT|REPLACE|UPDATE|DELETE)\b/i.test(statement) ? sandbox.getRowsModified() : 0;
+    }
+    const tables = () => select(sandbox,
+      "SELECT 'main',name FROM main.sqlite_schema WHERE type='table' UNION ALL "+
+      "SELECT 'temp',name FROM temp.sqlite_schema WHERE type='table'").rows
+      .map(([schema,name])=>schema+'."'+name.replaceAll('"','""')+'"');
+    const before = new Set(tables());
+    sandbox.run(statement);
+    const created = tables().find(table=>!before.has(table));
+    return created ? select(sandbox,'SELECT COUNT(*) FROM '+created).rows[0][0] : 0;
+  }
   function runSandbox(sql) {
     const ss = statements(sql); if (!ss.length) return { err: 'Write a query first.' };
     try {
       let last = null, changed = 0;
       for (const s of ss) { if (/^(ATTACH|DETACH|VACUUM|PRAGMA)\b/.test(bare(s))) return {err:'Use a query or edit your practice tables.'};
-        if (/^\s*(SELECT|WITH|VALUES|EXPLAIN)\b/i.test(s)) last = select(sandbox, s); else { sandbox.run(s); changed += sandbox.getRowsModified(); last = null; } }
+        if (/^\s*(SELECT|WITH|VALUES|EXPLAIN)\b/i.test(s)) last = select(sandbox, s); else { changed += sandboxWrite(s); last = null; } }
       return last || { cols: [], rows: [], note: `Done. ${changed} row${changed === 1 ? '' : 's'} changed in your sandbox copy.` };
     } catch (e) { return { err: friendly(e) }; }
   }
