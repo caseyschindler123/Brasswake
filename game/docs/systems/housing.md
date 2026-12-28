@@ -11,7 +11,7 @@ A home belongs to a household. Moving a table or replacing a building must prese
 ## 10. Houses
 
 - **Buying.** Each of the eight architects sells four original home designs in the local style. The Aldermoot architect also sells the castle. Buy a blueprint from your purse and bank, then open it from your bag. Drag the translucent home onto legal countryside. Each tree or loose rock moved for construction costs 100 gold. Water, bog, mountains, paths, towns and fixed objects block construction. The confirmation shows the total before spending.
-- **Walk-in homes.** Walk through the door as it opens. The roof lifts and the near wall drops to a low sill so you can see the yard. Rear walls keep their full height. Pictures, lamps and other wall furniture retain their original mounting plane. The cutaway follows the painted foundation. The cottage is 5×5, the homestead is 7×6, the great house is 9×7, the manor is 12×9 and the castle is 18×14. A great house has two floors. A manor and the castle have three, linked by physical stairs. The castle is a single roofed keep with an enclosed great hall on its ground floor. Newly constructed player homes have empty rooms ready to furnish.
+- **Walk-in homes.** Walk through the door as it opens. The roof lifts and the near wall drops to a 0.48 m sill. Room dividers retain 0.64 m of height. The visible floor changes when the player’s feet reach the framed stair opening. Rear walls keep their full height. Pictures, lamps and other wall furniture retain their original mounting plane. The cutaway follows the painted foundation. The cottage is 5×5, the homestead is 7×6, the great house is 9×7, the manor is 12×9 and the castle is 18×14. A great house has two floors. A manor and the castle have three, linked by physical stairs. The castle is a single roofed keep with an enclosed great hall on its ground floor. Newly constructed player homes have empty rooms ready to furnish.
 - **Open ground.** A new home requires a one-tile dry, buildable setback on every side and corner and a clear approach to the door. The ground stays open and there is no yard purchase. At the home, choose a separate square to till or a site for a stall. An in-place house upgrade previews the price difference and any construction clearance.
 - **Existing homes.** Earlier homes retain their contents, registered plots, cultivated crops, bought stalls and valid saved positions. Saved parcel limits remain readable for compatibility. They no longer enclose or reserve the ground. A smaller historical house can update in place if its foundation and approach fit. When the site is constrained, preview free relocation with its crops and stalls. [Save compatibility](../systems/saves.md)
 - **Home features and fittings**
@@ -47,6 +47,8 @@ Existing houses keep their fitted rooms and previously purchased upgrades. House
 [Furnishing geometry](../../src/world/furnishing_geometry.js) measures in tiles from the center of the base. Check every corner of a prop against its named support. Turn the base, support and contents together in quarter turns. Rugs and supported props add no floor obstacle.
 
 ## Decision log
+
+- 2026-12-28. Use the shared stair drawing and cutaway heights in walk-in homes. Preserve the original save position during a climb and every owner-selected furnishing.
 
 - 2026-12-28. Use low occupied edges for walk-in player homes. Retain the saved backing walls, stairs, floor assignments and owner permissions.
 
