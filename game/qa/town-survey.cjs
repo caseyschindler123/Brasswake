@@ -19,6 +19,20 @@ function inspectTownSites(){
   const bounds=new Set();
   for(const b of m.blds)for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)bounds.add(at(x,y));
   const access=Scene.townEntranceAudit();
+  // Exercise both cart leaves and the two shop entrances in each direction.
+  // The earlier shop has a different internal partition and no refit record.
+  for(const b of sites.filter(b=>b.measured?.seedSize)){
+    for(const d of b.plan.doors)for(let k=0;k<d.span;k++)for(const sign of [-1,1]){
+      const {x:dx,y:dy}=d.facing;
+      const x=b.x+d.x+dy*k-sign*dx,y=b.y+d.y+dx*k-sign*dy;
+      const hero={x,y,fx:x,fy:y};
+      const walked=Movement.advanceOnFoot(hero,sign*dx,sign*dy,2,debug.movementTile,undefined,debug.movementClear);
+      if(walked<1.99||hero.x!==x+sign*dx*2||hero.y!==y+sign*dy*2)
+        throw Error('Blocked '+b.name+' '+d.use+' from '+[x,y]);
+    }
+    if(b.measured.id===8&&[1,2,3].includes(m.o[at(1022,2123)]))
+      throw Error('Tree covers the Provisioners customer');
+  }
   const venues=[...m.venues.values()];
   const actors=rows=>rows.filter(e=>e.kind!=='mon'&&!e.hidden&&!e.dead);
   const marker=(e,b)=>[e.name||e.kind,e.x-b.x,e.y-b.y,e.dir,e.tradeCustomer?.map((v,i)=>v-(i?b.y:b.x))];

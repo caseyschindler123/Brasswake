@@ -126,10 +126,10 @@ const PilgrimageTownPlan = (() => {
       }
     }
   }
-  // The diagonal view puts these crowns directly over the gate, board
-  // or fighting rail. Keep only these dry verge tiles free of tall trees.
+  // The diagonal view puts these crowns directly over the gate, board,
+  // fighting rail or Provisioners customer. Clear only the dry verge.
   const gateVerge = {
-    1: [[1028,2087]],
+    1: [[1028,2087],[1022,2123]],
     2: [[1679,2691],[1681,2690]],
     7: [[1516,415],[1518,415],[1518,417]]
   };

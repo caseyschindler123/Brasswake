@@ -134,8 +134,8 @@ Each module measures 1.50 m. Entrance codes give the face and zero-based bay. S6
 | Harbour Exchange | (967, 2115) | 12 × 9 | ground, upper | E4 public counter · S1–2 cargo entry |
 | Harbour Card Room | (1003, 2132) | 14 × 7 | ground | E5 evening entrance |
 | The Brass Anchor | (992, 2131) | 7 × 7 | ground, upper | E4 guests · S3 kitchen delivery |
-| Harbour Workshop | (1003, 2116) | 6 × 4 | ground | E1–2 cart doors |
-| Harbour Provisioners | (1016, 2115) | 6 × 5 | ground | S2 customers · E1 stock |
+| Harbour Workshop | (1003, 2116) | 9 × 6 | ground | E1–2 cart doors |
+| Harbour Provisioners | (1015, 2114) | 8 × 6 | ground | S3 customers · E2 stock |
 | Harbour Infirmary | (981, 2091) | 7 × 5 | ground, upper | E3 patients |
 | Tallyport Map Room | (967, 2089) | 8 × 7 | ground | S4 cartographer |
 | Harbour Stables | (982, 2079) | 12 × 8 | ground | S5–6 horse doors · E6 keeper |
@@ -165,7 +165,7 @@ Each module measures 1.50 m. Entrance codes give the face and zero-based bay. S6
 | Exchange Lane | (979, 2112) | 1 × 13 |
 | Card Room frontage | (1017, 2134) | 1 × 8 |
 | Card Room lane | (999, 2141) | 19 × 1 |
-| Smiths’ Lane | (1009, 2117) | 4 × 2 |
+| Smiths’ Lane | (1012, 2117) | 3 × 2 |
 | Shopfront | (1013, 2120) | 6 × 1 |
 | Quayside | (959, 2088) | 7 × 77 |
 | Quay link | (965, 2109) | 2 × 3 |
@@ -184,6 +184,18 @@ Each module measures 1.50 m. Entrance codes give the face and zero-based bay. S6
 | Stores loading apron | (966, 2142) | 11 × 2 |
 | Warehouse turning apron | (990, 2159) | 11 × 2 |
 | Horse yard | (983, 2089) | 5 × 2 |
+
+### Harbour trade approaches
+
+The workshop keeps its northwest corner. Its open repair floor reaches the two cart bays at (1011,2117) and (1011,2118). Smiths’ Lane now crosses Trade lane to the shop yard. Keep both door aprons clear and leave the outdoor workbench at (1004,2115). The two tiles south of the workshop separate it from South Market Lane. Provisioners expands a tile north, west and east. Customers still arrive at (1018,2120). The stock walk runs east to (1023,2120) and north to (1023,2116). Inside, the two-row stockroom connects at local (4,2) to the shared sales and packing floor.
+
+Apply the two refits in world coordinates. The original 6 × 4 workshop and 6 × 5 shop still identify the seeded buildings and bound earlier [save translations](systems/saves.md#map-migration). Clear the seeded surfaces before resizing. Retain the plan IDs and the private homes, public walks, riverbanks and markets around these lots. Keep the dry verge at (1022,2123) free of tall trees. A willow there hides a customer’s feet at the shop threshold.
+
+### Reproduce a town survey
+
+From a registered checkout with a [managed build](NIGHTLY.md#project-cleanup), run `node qa/temporary.cjs qa/town-survey.cjs <output.html> [earlier.html]` in `game`. Use a fresh output name in the review folder. A single run records the built revision. Pass its HTML file as the optional last argument on the later build to compare maps and floor plans by stable ID. The [survey](../qa/town-survey.cjs) reads generated buildings, public paving, route areas, entrances, service positions and the actual rooms loaded for each upper floor and cellar. Camp and country footprints appear separately. The report uses a synthetic household with no personal homes.
+
+The December survey covers 194 town lots, 236 floors and 198 exterior door records, including 13 Blackwake lots with four closed cottages. A door can have two leaves. Check each leaf in play even when the first apron is dry and connected. Existing projected sightlines at Copper Counting House, Crystal Infirmary, Council Workshop and the Aldermoot townhouse at (860,739) require a two-way walking check. Keep those sightlines separate from route failures. A clear strip is only a first estimate of expansion space. Check loading turns, street traffic, stairs, adjacent walls and protected sites on the generated surface before changing a footprint.
 
 ## Regional streets, grades and windows
 
@@ -250,6 +262,8 @@ For a home built outside its region use the blueprint style in both preview and 
 The [approved survey](atlas/2026-12-05-eight-walks.html) supersedes the [earlier atlas](atlas/2026-12-05-town-atlas.html). Validate the survey with the [reviewer](atlas/review-eight-walks.cjs) and run the [compiler](atlas/compile-eight-walks.cjs) with --check from any directory. The generated header preserves the compiler’s original path for byte compatibility. Historical source labels in art manifests refer to their original revisions. Use Git at 00855c2d for original provenance and [field art](artwork/field.md) for current references.
 
 ## Decision log
+
+- 2026-12-28. Expand the two harbour shops for indoor services. Keep the original customer approach, open both cart bays onto Trade lane and reroute deliveries around the larger sales floor. Survey all nine towns from the generated surface.
 
 - 2026-12-27. Connect the existing rules to the building creation example and checks.
 
