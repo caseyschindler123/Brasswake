@@ -832,7 +832,9 @@
       progress: moving ? ActorRig.strideProgress(distance,!!e.npcRun,e.gaitProfile) : undefined };
   }
   function npcFrame(a,pose,actor) {
-    return CharacterField.frame(a,map?.ship?.phase==='rescue'?{...pose,cinema:true}:pose,actor);
+    // On the Marigold only walking the deck and leaving are free play.
+    const scripted=map?.ship && !['walk','arrival'].includes(map.ship.phase);
+    return CharacterField.frame(a,scripted?{...pose,cinema:true}:pose,actor);
   }
   function retireNpcFrames(){
     while (NPC_FRAMES.size > 1 && (NPC_FRAMES.size > NPC_FRAME_LIMIT || npcFrameBytes > NPC_FRAME_BUDGET)) {
@@ -5597,42 +5599,51 @@
       g=>FishingView.draw(g,visual,grip,target,null,rod,axis&&[flip?-axis[0]:axis[0],axis[1]],lineExit,true,from));
   }
 
-  // Keep the world grid and the label canvas at their established sizes.
-  // Once a person is visible, later scenery paints into a transparent world
-  // buffer. Its actual alpha includes patterns, clipping paths and roof fades.
-  let foreground;
+  // Keep terrain at its normal resolution. Once a person is visible,
+  // later scenery also cuts its shape out of the people already drawn.
+  // Mirror the drawing operations, including the striped roof's patterned
+  // fill and wall clips, without copying a full canvas for every actor.
+  function depthPainter(world,overlay){
+    const mirrored=new Set(['save','restore','translate','scale','rotate','transform',
+      'beginPath','closePath','moveTo','lineTo','rect','roundRect','arc','arcTo','ellipse',
+      'bezierCurveTo','quadraticCurveTo','clip','fill','stroke','fillRect','strokeRect',
+      'drawImage','fillText','strokeText','setLineDash']);
+    const methods=Object.create(null);
+    return new Proxy(world,{
+      get(g,key){
+        if(methods[key])return methods[key];
+        const fn=g[key];
+        if(typeof fn!=='function')return fn;
+        return methods[key]=mirrored.has(key)?function(...args){
+          fn.apply(g,args);
+          overlay[key](...args);
+        }:fn.bind(g);
+      },
+      set(g,key,value){
+        g[key]=value;
+        if(key!=='globalCompositeOperation')overlay[key]=value;
+        return true;
+      }
+    });
+  }
+  let depth;
   function beginPeople(){
     ox.clearRect(0,0,ov.width,ov.height);
     const z=zoom*dpr;
     let front=null;
-    function flush(x,y,w,h){
-      // Copy in world pixels. Only foreground drawn since the last person
-      // at this location can cover the people already on screen.
-      cx.drawImage(foreground,x,y,w,h,x/K,y/K,w/K,h/K);
-      ox.save();
-      ox.setTransform(z/K,0,0,z/K,0,0);
-      ox.imageSmoothingEnabled=false;
-      ox.globalCompositeOperation='destination-out';
-      ox.drawImage(foreground,x,y,w,h,x,y,w,h);
-      ox.restore();
-      front.clearRect(x/K,y/K,w/K,h/K);
-    }
     function draw(image,x,y,w,h,flip,alpha,flash,water,clip){
       const dx=4*w/image.width,dy=4*h/image.height;
-      const left=Math.max(0,Math.floor((x-dx)*K)-1),top=Math.max(0,Math.floor((y-dy)*K)-1);
-      const right=Math.min(cv.width,Math.ceil((x+w+dx)*K)+1),bottom=Math.min(cv.height,Math.ceil((y+h+dy)*K)+1);
-      if(right<=left||bottom<=top)return front||cx;
-      if(front)flush(left,top,right-left,bottom-top);
-      else{
-        if(!foreground||foreground.width!==cv.width||foreground.height!==cv.height)
-          foreground=mk(cv.width,cv.height);
-        front=foreground.getContext('2d');
-        front.setTransform(K,0,0,K,0,0);
-        front.clearRect(0,0,vw,vh);
-        front.imageSmoothingEnabled=false;
+      if(x+w+dx<0||y+h+dy<0||x-dx>vw||y-dy>vh)return front||cx;
+      if(!front){
+        depth??=depthPainter(cx,ox);
+        front=depth;
+        ox.save();
+        ox.setTransform(z,0,0,z,0,0);
+        ox.imageSmoothingEnabled=false;
+        ox.globalCompositeOperation='destination-out';
       }
       ox.save();
-      ox.setTransform(z,0,0,z,0,0);
+      ox.globalCompositeOperation='source-over';
       if(clip)ox.clip(clip,'evenodd');
       if(water!=null){
         ox.beginPath();ox.rect(x-4,y-4,w+8,water-y+4);ox.clip();
@@ -5652,7 +5663,7 @@
       return front;
     }
     function finish(){
-      if(front)flush(0,0,cv.width,cv.height);
+      if(front)ox.restore();
     }
     return {draw,finish};
   }
@@ -7121,6 +7132,7 @@
 
   /* ---------- public ---------- */
   function init(el, h) {
+    depth=null;
     el.classList.add('world-scene');
     boatControls=document.createElement('div');
     boatControls.className='boat-controls';
