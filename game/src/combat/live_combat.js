@@ -41,7 +41,7 @@ const LiveCombat = (() => {
   }
   const BASIC_COMMITMENTS = 5;
   const assistTier = tier => Number.isInteger(tier) && tier >= 1 && tier <= 3 ? tier : 0;
-  const assistDamage = (tier, ordinaryBasic = false) => ordinaryBasic ? 1 : (100 - 5 * assistTier(tier)) / 100;
+  const assistDamage = tier => (100 - 5 * assistTier(tier)) / 100;
   const assistXpShare = tier => (100 - 15 * assistTier(tier)) / 100;
   function recordDamage(enemy, amount, tier) {
     if (!(amount > 0)) return;
@@ -54,26 +54,88 @@ const LiveCombat = (() => {
     return total ? clamp(damage.reduce((sum, amount, tier) => sum + amount * assistXpShare(tier), 0) / total, .55, 1) : 1;
   }
   const HEALING_RECOVERY = 5;
-  const basicSequence = () => ({ circle: null, pips: 0, bonusPercent: 0 });
+  // Tutorial-only. The guided gull keeps its authored five-strike lesson.
+  const basicSequence = () => ({circle:null, pips:0, assistTier:0});
   function bindSequence(sequence, circle) {
-    if (sequence.circle === circle) return;
-    Object.assign(sequence, { circle, pips: 0, bonusPercent: 0 });
-    delete sequence.assistTier;
+    if (sequence.circle !== circle) Object.assign(sequence, basicSequence(), {circle});
   }
-  function fillSequence(sequence, bonusPercent = 0, tier = 0) {
+  function fillSequence(sequence, tier) {
     sequence.pips = BASIC_COMMITMENTS;
-    const assisted = assistTier(tier);
-    if (assisted) sequence.assistTier = assisted;
-    else delete sequence.assistTier;
-    sequence.bonusPercent = assisted ? 0 : bonusPercent;
+    sequence.assistTier = assistTier(tier);
   }
   function commitBasic(sequence) {
-    const bonusPercent = sequence.pips > 0 ? sequence.bonusPercent : 0;
-    if (sequence.pips > 0 && --sequence.pips === 0) {
-      sequence.bonusPercent = 0;
-      delete sequence.assistTier;
+    if (sequence.pips > 0 && --sequence.pips === 0) sequence.assistTier = 0;
+  }
+
+  const TECHNIQUE_RECOVERY = 6;
+  const MIX = [
+    [100], [25,75], [10,20,70], [6,12,17,65], [4,8,12,16,60],
+    [3,6,9,12,15,55], [2,5,7,10,12,14,50], [2,4,6,8,10,12,13,45], [2,3,5,7,8,10,12,13,40]
+  ];
+  const validCircle = n => Number.isInteger(n) && n >= 0 && n < MIX.length;
+  function validOrder(order,circle) {
+    if (!Array.isArray(order) || order.length !== 100) return false;
+    const counts = MIX[circle].slice();
+    return order.every(n => validCircle(n) && --counts[n] >= 0);
+  }
+  function drawCircle(bank,circle,random=Math.random) {
+    if (!bank.order || bank.position >= 100) {
+      bank.order = MIX[circle].flatMap((count,n) => Array(count).fill(n));
+      for (let i=99; i>0; i--) {
+        const j = Math.floor(random()*(i+1));
+        [bank.order[i],bank.order[j]] = [bank.order[j],bank.order[i]];
+      }
+      bank.position=0;
     }
-    return bonusPercent;
+    // Advance only once a question is available and pinned to the bank.
+    return bank.order[bank.position];
+  }
+  function normalizeOffense(actor,scope) {
+    const old=actor.offense?.scope===scope ? actor.offense : null;
+    const timer=(value,max)=>value && Number.isFinite(value.remaining) && value.remaining>=0 &&
+      value.remaining<=value.total && Number.isFinite(value.total) && value.total<=max ? value : recovery();
+    const serial=old?.serial??actor.combatDecisions?.serial;
+    const recent=Array.isArray(old?.recent)?old.recent.filter(t=>typeof t==='string').slice(-12):[];
+    const offense={scope,recent,serial:Number.isSafeInteger(serial)&&serial>=0?serial:0,
+      recovery:timer(old?.recovery,6),technique:timer(old?.technique,TECHNIQUE_RECOVERY),
+      banks:MIX.map((_,circle)=>{
+        const saved=old?.banks?.[circle], bank={remaining:0,assistTier:0};
+        if (!saved) return bank;
+        if (validOrder(saved.order,circle) && Number.isInteger(saved.position) && saved.position>=0 && saved.position<=100) {
+          bank.order=saved.order;
+          bank.position=saved.position;
+        }
+        if (Number.isInteger(saved.remaining) && saved.remaining>0 && saved.remaining<120 &&
+            [0,1,2].includes(saved.assistTier) && typeof saved.source==='string') {
+          Object.assign(bank,{remaining:saved.remaining,assistTier:saved.assistTier,source:saved.source});
+        } else if (saved.pending && validCircle(saved.pending.circle) && saved.pending.circle<=circle &&
+                   typeof saved.pending.receipt==='string') bank.pending=saved.pending;
+        return bank;
+      })};
+    const legacy=actor.assistedAttackSequence;
+    if (!actor.offense && legacy?.scope===scope && !legacy.guided && validCircle(legacy.circle) &&
+        Number.isInteger(legacy.pips) && legacy.pips>0 && legacy.pips<BASIC_COMMITMENTS && [0,1,2].includes(legacy.assistTier))
+      Object.assign(offense.banks[legacy.circle],{remaining:legacy.pips,assistTier:legacy.assistTier,source:'legacy'});
+    if (!actor.offense) {
+      // Keep private drafts and help. Replace retired tasks only on the next legal opening.
+      const previous=actor.combatDecisions?.pending?.basic;
+      for (const [key,question] of Object.entries(previous?.questions||{})) {
+        const circle=Number(key.split('|').at(-3));
+        if (!validCircle(circle)) continue;
+        const receipt=previous.decisions?.[key]?.receipt;
+        if (!receipt) continue;
+        const bank=offense.banks[circle];
+        bank.pending ||= {circle,receipt,presented:true,assistance:previous.assistance,question:{
+          fixed:question.fixed,historyAttempt:question.historyAttempt,assistTier:question.assistTier
+        }};
+        if (question.draft) (offense.retiredDrafts ||= []).push(question.draft);
+      }
+    } else if (old?.retiredDrafts) offense.retiredDrafts=old.retiredDrafts;
+    delete actor.combatDecisions;
+    delete actor.autoBoost;
+    if (!legacy?.guided) delete actor.assistedAttackSequence;
+    actor.offense=offense;
+    return offense;
   }
   function sqlCircle(e, regionalTier) {
     const inst = e.inst;
@@ -226,6 +288,6 @@ const LiveCombat = (() => {
     }
     return null;
   }
-  return { attacks, RULES, openingSeconds, evasionWardSeconds, evasiveOpening, countercastPower, labelLane, BASIC_COMMITMENTS, HEALING_RECOVERY, basicSequence, bindSequence, fillSequence, commitBasic, assistTier, assistDamage, assistXpShare, recordDamage, killXpShare, sqlCircle, recovery, advanceRecovery, recoveryView, profile, enemy, enemyManaCost, recoverEnemyMana, engage, awareness, advanceEnemy, cone, hitsPattern, interrupt, clearLine, pathStep, heading, distance };
+  return { attacks, RULES, openingSeconds, evasionWardSeconds, evasiveOpening, countercastPower, labelLane, BASIC_COMMITMENTS, HEALING_RECOVERY, TECHNIQUE_RECOVERY, drawCircle, normalizeOffense, basicSequence, bindSequence, fillSequence, commitBasic, assistTier, assistDamage, assistXpShare, recordDamage, killXpShare, sqlCircle, recovery, advanceRecovery, recoveryView, profile, enemy, enemyManaCost, recoverEnemyMana, engage, awareness, advanceEnemy, cone, hitsPattern, interrupt, clearLine, pathStep, heading, distance };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = LiveCombat;

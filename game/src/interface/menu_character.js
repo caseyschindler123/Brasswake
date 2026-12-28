@@ -270,14 +270,6 @@ const MenuCharacter = (() => {
     const meta = document.createElement('small');
     meta.className = 'action-meta';
     button.append(art, label, meta);
-    if (action.id.startsWith('basic.')) {
-      const pips = document.createElement('span');
-      pips.className = 'attack-pips';
-      pips.setAttribute('aria-hidden', 'true');
-      pips.hidden = true;
-      for (let index = 0; index < 5; index++) pips.append(document.createElement('i'));
-      button.append(pips);
-    }
     const recovery = document.createElement('span');
     recovery.className = 'action-recovery';
     recovery.setAttribute('aria-hidden', 'true');
@@ -295,18 +287,7 @@ const MenuCharacter = (() => {
     return button;
   }
 
-  function boostControl(document) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'combat-sql-control';
-    button.setAttribute('data-a', 'combatsql');
-    const face = document.createElement('span');
-    face.textContent = 'SQL';
-    button.append(face);
-    return button;
-  }
-
-  return { create, pointRecords, actionButton, contextAction, boostControl };
+  return { create, pointRecords, actionButton, contextAction };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuCharacter;
