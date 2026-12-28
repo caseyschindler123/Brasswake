@@ -1,126 +1,47 @@
 {
-  "live": "783bf0aa9b796908209c039ff8bcd744755fb023",
-  "inputs": "4051c50ac164a50889c887eaa7f3c3a057d24947a04c16dc9b06d131b7240d8c",
+  "live": "1cb2b18233ab490657d730b48bc51e702bafef1c",
+  "inputs": "db61f50416b86cc26290d72325ad00d11aabae9d6deb4b52c7f447fd83daa9c7",
   "templates": [
     {
-      "guide": "buildings",
-      "example": "game/src/tallyport_plan.js",
-      "reason": "Extend the measured Harbour Training Hall pattern with room-local rectangles, door leaves, solid reservations and separate floor levels. Apply the same approach to every staffed regional counter."
-    },
-    {
-      "guide": "assets",
-      "example": "game/docs/03_ART_STYLE.md",
-      "reason": "Use object curation for world props. Keep a transparent isolated sprite per measured counter or rack and inspect the assembled result beside a standing actor on both axes."
-    },
-    {
-      "guide": "npcs",
-      "example": "game/src/game.js",
-      "reason": "Existing businesses keep their service kind and shop, bank or place interaction. Align vendor position, facing and clear contact before invoking those handlers."
+      "guide": "none",
+      "example": "",
+      "reason": "Ambient sound uses the existing proximity mixer in audio.js and vegetation levels in field_sound.js. There is no menu, visual asset or interaction change."
     }
   ],
   "dialogue": {
-    "revision": "002c5dfbd50560bc64ccc67b7036cf5b18135297a43d81d44d47968724eae38a",
-    "unaffected": "The scene engine changes the rural location label, physical reach and priority, furniture rendering and floor recovery. No dialogue, scripted scene, tour state, speaker, route order, gift or purchase script was edited. The public addresses in the existing harbour walk still point to the corresponding doors."
+    "revision": "a0eff3237a913c2b44114e8c682c87a0b94e1772a597d138ff9a0607f66ba6e2",
+    "unaffected": "Only outdoor background effects and the market recording change. No spoken lines, character actions, scenes or choices are affected."
   },
   "changes": [
     {
       "paths": [
-        "game/src/pilgrimage_town_plan.js",
-        "game/src/regional_save.js",
-        "game/src/scene_b.js",
-        "game/src/scene_pilgrimage_towns.js",
-        "game/src/scene_regional_forms.js",
-        "game/src/scene_regional_grade.js",
-        "game/src/tallyport_plan.js"
-      ],
-      "guide": "systems/saves.md",
-      "before": "`TownPosition` applies regional layout 2 after older regional and world translations.",
-      "after": "then layout 3 for the [refitted harbour shops]",
-      "why": "Check the affected parcels after the pilgrimage translation, private plots, deck turn, vessels and unchanged feet in world.test and walk-ashore. Reviewed Architecture, Town Design and return positions."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/scene_cartography.js",
-        "game/src/scene_estates.js",
-        "game/src/scene_household_diagonal.js",
-        "game/src/scene_regional_diagonal.js",
-        "game/src/scene_regional_forms.js",
-        "game/src/scene_regional_interiors.js",
-        "game/src/scene_tallyport_architecture.js",
-        "game/src/scene_tallyport_view.js",
-        "game/src/scene_world.js"
-      ],
-      "guide": "TOWN_DESIGN.md",
-      "before": "Lift the occupied roof and keep the walls at their measured heights.",
-      "after": "Keep the rear elevation and lower foreground walls and moving leaves to a solid 0.24 m sill.",
-      "why": "Inspect occupied rooms, intact preview, wall returns and stair guards in graphics checks, then check the outdoor mask in field art and the housing guide."
-    },
-    {
-      "paths": [
-        "arttools/packed_manifest.json",
+        "game/src/audio/audio.js",
         "game/art/",
-        "game/src/bundle.json",
-        "game/src/scene_a.js",
-        "game/src/scene_regional_diagonal.js",
-        "game/src/scene_shop_fittings.js",
-        "game/src/scene_tallyport_architecture.js",
-        "game/src/scene_trade.js",
-        "game/src/shop_paint.js"
+        "arttools/packed_manifest.json"
       ],
-      "guide": "artwork/field.md",
-      "before": "",
-      "after": "Project each face along its own floor axis and mirror the long edge for a side aisle.",
-      "why": "Compare the two-axis cut against the asset registry, field art and building template. The graphics check measures both orientations and the front anchor, with the old stone pieces still available."
+      "guide": "systems/audio.md",
+      "before": "Crowd noise fades with the distance to multiple visible townspeople.",
+      "after": "A quiet market murmur fades with distance from a group of visible townspeople. The ten-second recording starts at a random point on each new visit to a group. A half-second crossfade joins the ends.",
+      "why": "The market PCM and mixer lower the old loop by about 11 dB together. EffectAssetTests checks the join and wilderness-crowd checks group approach and release. The preparation guide and catalog agree."
     },
     {
       "paths": [
-        "game/src/bundle.json",
-        "game/src/core/interaction_rules.js",
-        "game/src/scene_b.js",
-        "game/src/scene_cartography.js",
-        "game/src/scene_regional_diagonal.js",
-        "game/src/scene_regional_forms.js",
-        "game/src/scene_regional_interiors.js",
-        "game/src/scene_regional_shops.js",
-        "game/src/scene_shop_fittings.js",
-        "game/src/scene_tallyport_architecture.js",
-        "game/src/scene_tallyport_layout.js",
-        "game/src/scene_tallyport_view.js",
-        "game/src/scene_trade.js",
-        "game/src/scene_world.js",
-        "game/src/tallyport_plan.js",
-        "game/src/world/service_places.js"
+        "game/src/audio/field_sound.js"
       ],
-      "guide": "world/settlements.md",
-      "before": "Street hatches keep the residence, apprentice or workbench accessible.",
-      "after": "The service button favors that seller over a nearby apprentice or repair bench when contact is clear.",
-      "why": "Inspect shop signs, named customer positions and occlusion, then use town-trade to check every indoor approach, map pins, a single purchase and reload. Checked the Tamsin tour and economy for unchanged gifts and prices."
+      "guide": "systems/audio.md",
+      "before": "Wind can accompany other weather and follows reeds, leaves and pines, including a snow-covered pine recording.",
+      "after": "In ordinary weather, a breeze rustles nearby leaves, pines and snowy branches for up to four seconds at a time. The timing varies within each 24-second interval, with at least ten seconds between swells.",
+      "why": "Field and mixer tests cover ordinary pauses, high winds and released voices. Reviewed the calendar, field cues and coast-sound for unchanged weather generation, reeds, shelter, seasons and rain."
     },
     {
       "paths": [
-        "game/src/bundle.json",
-        "game/src/scene_b.js",
-        "game/src/scene_regional_diagonal.js",
-        "game/src/scene_regional_shops.js",
-        "game/src/scene_world.js",
-        "game/src/world/buildings.js",
-        "game/src/world/service_places.js"
+        "game/src/audio/effect_files.js",
+        "game/art/"
       ],
-      "guide": "world/settlements.md",
-      "before": "",
-      "after": "Homesteaders retain their original outdoor roles.",
-      "why": "Verify the rural plan against each yard identity, the original owner and the absence of a public pin. Check entry and movement sweeps in the regional survey and compare with the separate housing rules."
-    },
-    {
-      "paths": [
-        "game/src/scene_tallyport_architecture.js",
-        "game/src/scene_tallyport_view.js"
-      ],
-      "guide": "artwork/field.md",
-      "before": "",
-      "after": "a separate roof hiding Tamsin as she rounds a corner uses the same visibility settings.",
-      "why": "The occupied wall rule differs from following Tamsin on the street. Check the roof overlap and preference mask against the walk-ashore corner capture with the tour active."
+      "guide": "01_ARCHITECTURE.md",
+      "before": "each deflated creature call, injury, defeat and cave ambience file",
+      "after": "each deflated creature call, injury, defeat, cave ambience and market ambience file",
+      "why": "The existing deflate path keeps the longer market within the package budget. The field tests check byte equality and damage rejection. The offline journey reads the installed copy. The artwork inventory and preparation guide describe the same packaging."
     }
   ]
 }

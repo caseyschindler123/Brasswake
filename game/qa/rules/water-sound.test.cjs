@@ -138,7 +138,7 @@ function mixer(holdVoices,gate,settings={mu:0}){
       setValueAtTime(){},linearRampToValueAtTime(){}}}),
     createBuffer:(_,n)=>({getChannelData:()=>new Float32Array(n)}),
     createBufferSource(){
-      const n={...node(),start(){this.initial=this.out.gain.value;},stop(){this.stopped=true;}};
+      const n={...node(),start(at,offset){this.initial=this.out.gain.value;this.offset=offset;},stop(){this.stopped=true;}};
       nodes.push(n);return n;
     },
     decodeAudioData(id,ready){
@@ -185,6 +185,21 @@ test('entry waits for the last destination recording before starting the live mi
   assert.ok(Sound.status().effects.cached.includes('s_fish_empty'));
   Sound.finishEntry(mix);
   assert.deepEqual(nodes.filter(n=>n.loop).map(n=>n.buffer.id).sort(),['s_ambient_market','s_ambient_ocean']);
+});
+
+test('market uses the long recording at a varied offset and fades at a lower gain',async()=>{
+  const {Sound,nodes,state}=mixer();
+  const mix=()=>({crowd:1});
+  await Sound.prepareEntry(state,mix);
+  Sound.finishEntry(mix);
+  const n=nodes.find(v=>v.buffer.id==='s_ambient_market');
+  assert.ok(n.loop && n.buffer.duration>=10 && !n.loopStart && !n.loopEnd);
+  assert.ok(n.offset>=0 && n.offset<n.buffer.duration);
+  assert.equal(n.out.gain.ramps.at(-1)[0],.24);
+  Sound.sfx('crowd',.5);
+  assert.equal(n.out.gain.ramps.at(-1)[0],.12);
+  Sound.sfx('crowd',0);
+  assert.equal(n.out.gain.ramps.at(-1)[0],0);
 });
 
 test('enabled music waits for decode, disabled channels need no requests, and a later gesture can start play',async()=>{
@@ -263,6 +278,23 @@ test('water fades smoothly, survives town boundaries and releases stale voices w
   advance(3);
   assert.ok(n.stopped&&!n.out);
   assert.equal(Sound.status().effects.voices,0);
+});
+
+test('a passing rustle fades to silence and releases the tree loop between gusts',async()=>{
+  const {Sound,nodes,ctx}=mixer();
+  const patch={region:4,season:'spring',phase:'day',x:5,y:5,h:{leaves:{d:0}},snow:0,
+    weather:{kind:'clear',intensity:0,wind:.45}};
+  const observe=time=>{ctx.currentTime=time;Sound.sfx('field',{...patch,time});};
+  for(let i=0;i<120;i++){
+    observe(i/5);
+    await loaded();
+  }
+  const trees=nodes.filter(n=>n.buffer.id==='field_wind_leaves');
+  assert.equal(trees.length,1);
+  const [tree]=trees;
+  assert.equal(tree.initial,0);
+  assert.ok(tree.stopped);
+  assert.equal(tree.out,null);
 });
 
 test('weather cannot replay after leaving cover and fades out on stale updates or combat',async()=>{

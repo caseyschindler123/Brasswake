@@ -547,7 +547,7 @@ async function offline(env) {
     const notice=await fetch('art/field/credits.txt',{cache:'no-cache'});
     const credits=await notice.text();
     if (!notice.ok || !Object.keys(FieldClips).every(id=>credits.includes(id))) throw Error('Missing offline field credits');
-    for (const id of ['s_call_a22','s_ambient_cave']) {
+    for (const id of ['s_call_a22','s_ambient_cave','s_ambient_market']) {
       const pcm=await EffectFiles.bytes(id,await fetch(EffectFiles.path(id),{cache:'no-cache'}));
       if (new DataView(pcm).getUint32(0)!==0x52494646) throw Error('Unreadable offline sound '+id);
     }

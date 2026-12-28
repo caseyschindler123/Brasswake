@@ -386,10 +386,10 @@ async function crowd(ctx) {
       const fade=await page.evaluate(()=>wildMix.ramps.find(r=>r.target===0));
       assert.ok(fade,'Crowd did not release when the group dispersed');
       for(const ramp of [...incoming.ramps,fade]){
-        assert.ok(ramp.target>=0&&ramp.target<=.4,'Crowd exceeded the effects ceiling');
+        assert.ok(ramp.target>=0&&ramp.target<=.24,'Crowd exceeded the effects ceiling');
         assert.equal(ramp.constant,.35,'Crowd gain did not ease toward its target');
       }
-      assert.ok(incoming.ramps.some(r=>r.target>0&&incoming.reports.some(s=>Math.abs(.4*s.amount-r.target)<1e-6)));
+      assert.ok(incoming.ramps.some(r=>r.target>0&&incoming.reports.some(s=>Math.abs(.24*s.amount-r.target)<1e-6)));
       log('Web Audio attack and release envelopes observed');
     }else log('WebKit silent path. Verified scene proximity only, no native audio claim.');
   }finally{await page.evaluate(()=>wildMix.restore());}

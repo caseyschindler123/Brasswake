@@ -28,7 +28,7 @@ def decode(path, ffmpeg, rate=SR):
     return signal.sosfilt(signal.butter(2, 58, btype='highpass', fs=rate, output='sos'), y)
 
 
-def mix(parts, ceiling, rate=SR):
+def mix(parts, ceiling, rate=SR, crossfade=0):
     # Normalize layers separately so that the line stays behind the rod and lure.
     y = np.zeros(max(layer['offset'] + layer['end'] - layer['start'] for layer, _ in parts))
     for layer, source in parts:
@@ -39,9 +39,15 @@ def mix(parts, ceiling, rate=SR):
             edge[:samples] *= np.sin(np.linspace(0, np.pi / 2, samples)) ** 2
         offset = layer['offset']
         y[offset:offset+len(x)] += x * layer['level'] / np.max(np.abs(x))
+    if crossfade:
+        # Overlap the final half second with the opening. Preserve continuous
+        # samples on either side of the wrap instead of padding with silence.
+        phase = np.linspace(0, np.pi / 2, crossfade)
+        y[:crossfade] = y[:crossfade] * np.sin(phase) + y[-crossfade:] * np.cos(phase)
+        y = y[:-crossfade]
     gain = min(10**(ceiling/20)/np.max(np.abs(y)),
                10**((ceiling-8)/20)/np.sqrt(np.mean(y*y)))
-    return np.round(np.pad(y * gain, (0, round(rate*.026))) * 32767).astype('<i2')
+    return np.round(np.pad(y * gain, (0, 0 if crossfade else round(rate*.026))) * 32767).astype('<i2')
 
 
 def render(catalog, sources, ffmpeg, rebuild=True, foley=None):
@@ -62,7 +68,7 @@ def render(catalog, sources, ffmpeg, rebuild=True, foley=None):
             retained_bytes += target.stat().st_size
             continue
         rate = entry['sampleRate']
-        if rate not in (16000, SR):
+        if rate not in (12000, 16000, SR):
             raise ValueError('Unsupported sample rate for ' + key)
         parts = []
         directory = foley if foley and entry['origin']['kind'] == 'cc0-foley' else sources
@@ -75,7 +81,8 @@ def render(catalog, sources, ffmpeg, rebuild=True, foley=None):
             if cutoff:
                 source = signal.sosfilt(signal.butter(2, cutoff, fs=rate, output='sos'), source)
             parts.append((layer, source))
-        pcm = mix(parts, entry['preparation']['peakCeilingDBFS'], rate)
+        pcm = mix(parts, entry['preparation']['peakCeilingDBFS'], rate,
+                  entry['preparation'].get('crossfadeSamples', 0))
         stream = io.BytesIO()
         wavfile.write(stream, rate, pcm)
         data = stream.getvalue()

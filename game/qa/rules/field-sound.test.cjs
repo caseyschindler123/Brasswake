@@ -146,8 +146,8 @@ test('only the 76 bird phrases use foreground isolation and the credits describe
   assert.ok(weather.every(clip=>!clip.isolation));
 });
 
-test('compressed voices and cave decode exactly. Damage fails closed',async()=>{
-  for (const id of ['s_call_a22','s_ambient_cave']) {
+test('compressed voices, cave and market decode exactly. Damage fails closed',async()=>{
+  for (const id of ['s_call_a22','s_ambient_cave','s_ambient_market']) {
     const raw=fs.readFileSync(require.resolve('../../art/fx/'+id+'.wav'));
     const bytes=require('node:zlib').deflateSync(raw);
     assert.ok(Buffer.from(await Files.bytes(id,new Response(bytes))).equals(raw),id);
@@ -191,11 +191,35 @@ test('a large open lake, reed margin, farm, cliff and dry basin give different l
   assert.ok(!hear(3,{phase:'day'}).includes('hawk'));
 });
 
+test('ordinary tree wind has brief soft swells with long gaps, unlike high wind',()=>{
+  const mix=(wind,time)=>Field.weatherMix(context({h:{leaves:point,pine:point},time,
+    weather:{kind:'clear',intensity:0,wind}}));
+  const starts=[];
+  let previous=0,active=0,peak=0;
+  for(let i=0;i<1200;i++){
+    const m=mix(.45,i/5),v=m.field_wind_leaves||0;
+    assert.equal(v,m.field_wind_pines||0);
+    if(v && !previous)starts.push(i/5);
+    assert.ok(Math.abs(v-previous)<.1,'gust must fade');
+    if(v)active++;
+    previous=v;
+    peak=Math.max(peak,v);
+    assert.ok(mix(.85,i/5).field_wind_pines>0);
+  }
+  assert.ok(starts.length>=8 && starts.length<=12);
+  assert.ok(active>100 && active<260);
+  assert.ok(peak>.05 && peak<.2);
+  const gaps=starts.slice(1).map((t,i)=>t-starts[i]);
+  assert.ok(Math.min(...gaps)>14 && Math.max(...gaps)-Math.min(...gaps)>3);
+});
+
 test('wind has its own level and shelter, ash and storms suppress birds',()=>{
   const s=context({h:{wood:point,leaves:point}});
   const gust=wind=>({...s,weather:{kind:'cloudy',intensity:.8,wind}});
   assert.deepEqual(Field.weatherMix(gust(0)),{});
-  assert.ok(Field.weatherMix(gust(.7)).field_wind_leaves>.4);
+  assert.deepEqual(Field.weatherMix(gust(.7)),{});
+  const strong=Field.weatherMix(gust(.75)).field_wind_leaves;
+  assert.ok(strong>.14 && strong<=.21+1e-9);
   assert.ok(ids(gust(.35)).length);
   assert.deepEqual(ids(gust(.85)),[]);
   for (const kind of ['rain','snow','ash']) assert.deepEqual(ids({...s,weather:{kind,intensity:.7}}),[]);
