@@ -112,6 +112,18 @@ async function boostAvailability(ctx){
   await page.waitForFunction(()=>__bw.Combat.snapshot().sequence.remaining===4);
   assert.equal(await attack.getAttribute('aria-pressed'),'true');
   await checkpoint(ctx,'attack-pressed');
+  const collisions=await page.evaluate(()=>{
+    const touches=(a,b)=>{
+      const x=document.querySelector(a).getBoundingClientRect(),y=document.querySelector(b).getBoundingClientRect();
+      return x.width&&y.width&&x.left<y.right&&y.left<x.right&&x.top<y.bottom&&y.top<x.bottom;
+    };
+    return [
+      ['#combat-target .next-sql','#combat-sql-feedback'],
+      ['#combat-bar .combat-first-cue','#combat-result'],
+      ['#combat-bar .combat-first-cue','#nav .nav-destinations']
+    ].filter(([a,b])=>touches(a,b));
+  });
+  assert.deepEqual(collisions,[]);
   await use(attack);
   const stopped=await state();
   assert.equal(stopped.repeating,false);
