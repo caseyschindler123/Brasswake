@@ -610,7 +610,7 @@ The original 71 illustrated speaker files match the [named portrait hash receipt
 
 ## Tamsin
 
-**Town trade review · December 28, 2026.** Tamsin wears the same blue work shirt, shoulder rope and diagonal strap in the portrait and all five standing views. Keep the loose brown ponytail and open smile. The 352 × 352 portrait has SHA-256 `3c5880851a59117530a9b2eed6af2c432f19bb7e56353aa26f5f01cae7eb032a`. Each 248 × 344 standing frame uses a 282 px figure with a baseline at y = 335 in the sheet with SHA-256 `7ed26761ed63f117e278f0156614cce553b10a669eb0168e0a4f1a1344699db3`. The walking rig carries the painted head and rope. Inspect the settled pose and walking transitions separately. Desktop and emulated phone review covered the conversation and harbour guide. See [art ownership](../ARTWORK.md) and [named conversations](../systems/menus.md#named-conversations) for the 80, 96 and 128 px frames. The previous review below remains historical.
+**Town trade review · December 28, 2026.** Tamsin wears the same blue work shirt, shoulder rope and diagonal strap in the portrait and all five standing views. Keep the wavy honey-blonde ponytail, side part and open smile. The 352 × 352 portrait has SHA-256 `5f39c44f18c1f291485a419651fc01baca4060b9bb44fe6a4621cda02c309a62`. Each 248 × 344 standing frame uses a 282 px figure with a baseline at y = 335 in the sheet with SHA-256 `51b3ac2a824ecc051d05dc9a150ea95758d28cfae35e99679428e8b0cc99dfb1`. The walking rig carries the painted head and rope. Inspect the settled pose and walking transitions separately. Desktop and emulated phone review covered the conversation and harbour guide. See [art ownership](../ARTWORK.md) and [named conversations](../systems/menus.md#named-conversations) for the 80, 96 and 128 px frames. At ground scale compare the blonde hair and rope across eight headings. The [current proof](https://brasswake-character-review.bronze-pond-5587.chatgpt.site/review.html?item=named-portraits%3Atamsin) covers the painted turn and walk. The earlier portrait reviews and appearance palette remain historical.
 
 ```json
 {
@@ -648,6 +648,14 @@ The original 71 illustrated speaker files match the [named portrait hash receipt
   "portraits"
  ],
  "review": [
+  {
+   "id": "named-portraits:tamsin",
+   "revision": "6c9e6d73dec28426b63153de"
+  },
+  {
+   "id": "named-portraits:tamsin",
+   "revision": "850d8af709bab72a397ab3de"
+  },
   {
    "id": "named-portraits:tamsin",
    "revision": "4a940c6291c9489e"
@@ -3379,6 +3387,6 @@ The eight original sheets and prompts are private art inputs. Each sheet has thr
 
 ## Decision log
 
-- 2026-12-28. Pair the harbour guide with her new portrait and record both field and conversation measurements.
+- 2026-12-28. Match the harbour guide’s blonde hair and expression to her revised portrait and record both field and conversation measurements.
 
 - 2026-12-26 UTC · Added a permanent portrait for each named murderer. Checked the complete packed set against the earlier 6,577 manifest entries and all 6,625 on-disk hashes. The existing speaker paintings remain unchanged.

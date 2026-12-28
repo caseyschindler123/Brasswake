@@ -45,7 +45,7 @@ See the [street schedules](../../src/scene_living.js), [traveler routines](../..
 
 ### Finding a shop
 
-**Town trade release.** The [counter register](../../src/scene_trade.js) pairs each surveyed building ID with its [picture sign](../../src/world/service_places.js), merchant roles and stock display. Use the building’s live public door. Street hatches keep the residence, apprentice or workbench accessible. Signs use the same symbols at every town, even if the house has a different name. Tap the sign or a Town map pin for the people inside. Paired symbols share a single pin. Nearby pins separate on resize with a line back to the door. A star marks the current [rare horse](movement.md). The Town map grants neither travel nor survey credit. The private harbour requires discovery.
+**Town trade release.** The [counter register](../../src/scene_trade.js) pairs each surveyed building ID with its [picture sign](../../src/world/service_places.js), merchant roles and stock display. Use the building’s live public door. Street hatches keep the residence, apprentice or workbench accessible. Keep solid innkeepers off fitted roads, shoulders and diagonal corners. At a watch post, raise the field book board’s caption and tap target together so the Guard remains selectable. Signs use the same symbols at every town, even if the house has a different name. Tap the sign or a Town map pin for the people inside. Paired symbols share a single pin. Nearby pins separate on resize with a line back to the door. A star marks the current [rare horse](movement.md). The Town map grants neither travel nor survey credit. The private harbour requires discovery.
 
 Each public town has a Blacksmith with a Weaponsmith and Armorer, a Jeweler, Bookseller, Provisioner, Carpenter, Tool Merchant, Fishmonger, Tackle Dealer and Apothecary. Ask the Healer for treatment, the Innkeeper for food, the Banker for storage, the Architect for plans, the Cartographer for maps, and the Stablekeeper for horses. Sell eligible goods to a Stallkeeper at market. The Farm Supplier and Nursery Keeper work there too. Services stay available when residents retire for the night. Story speakers keep their identities and quest duties. See the [stock and resale rules](../systems/economy.md#buying-and-selling).
 
@@ -91,6 +91,8 @@ Town placement uses `pilgrimage_town_plan.js` for original and new addresses and
 - **Upper-room state:** `S.interior` is a bounded version-1 `{id,r,f,x,y,back}` reference. Venue floors, including the dojo study galleries, match their supporting structure. Stairs share a local tile between levels. Scene exposes `inInterior`, `venueState` and validated restoration. Physical-world position remains in `S.pos`; upstairs movement autosaves local coordinates. `sceneOwner` prevents saving an old scene into a newly selected slot. New-character arrival rebinds ownership. Death recovery places indoor belongings at the ground stair. Cartography, surface corpses, birds, outdoor lighting and music distinguish upper rooms from the world and real dungeon expeditions.
 
 ## Decision log
+
+- 2026-12-28. Reserve route clearance before moving an Innkeeper. Separate the Guard and Bookseller touch targets. Check the Boatman at the private wharf by trade.
 
 - 2026-12-28. Fit trade displays to existing town lots and doors. Identify sellers by occupation and show public shops on first arrival. Preserve the street schedule and discovery limits.
 

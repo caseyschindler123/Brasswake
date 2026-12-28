@@ -1,6 +1,6 @@
 {
   "live": "606b8ea9bfd76dfa602ff879a18e62efd1c03555",
-  "inputs": "ffc41c32b05856be3de0c47e889255a37d09eb43666b806d0eb2db163937bffe",
+  "inputs": "1485f13d0437beafad8be16789f0e9ddd2a4045dc0cf3d5607970560e68ec651",
   "templates": [
     {
       "guide": "equipment",
@@ -49,7 +49,7 @@
     }
   ],
   "dialogue": {
-    "revision": "f11a43aafba81c6bdd6a5fbc835535448b5893e3c204ec581bc32c5b1dee984b",
+    "revision": "c0bc0df14bb8c8cee09ddd64928f607f95137c076edb7e4102a8209662237bef",
     "writers": [
       "writer-a",
       "writer-b",
@@ -362,6 +362,16 @@
       "before": "",
       "after": "The local calendar date determines the day number",
       "why": "Compared the four-day cycle with saved per-character limits and changing calendar dates."
+    },
+    {
+      "guide": "world/settlements.md",
+      "paths": [
+        "game/src/scene_trade.js",
+        "game/src/scene_b.js"
+      ],
+      "before": "",
+      "after": "Keep solid innkeepers off fitted roads, shoulders and diagonal corners.",
+      "why": "After the initial review reproduced three blocked routes, reran the deep field survey over 135 routes and confirmed tap access to the Guard beside the book board. Checked the private Boatman by role through sailing and reload."
     }
   ]
 }

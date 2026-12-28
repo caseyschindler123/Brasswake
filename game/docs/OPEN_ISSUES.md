@@ -16,7 +16,7 @@ The [template register](character-assets/template-recovery.md) owns the remainin
 
 [Vendor guide](guides/menus.md) · [Existing stall](../src/interface/menu_market.js) · Reproduced 2026-12-27
 
-The control reads Review when the quantity actions are visible and retains the accessible name Review sale. Select two hides from Sell and check the five buttons, review and settlement. WebKit at 390 × 720 and Chromium at 844 × 390 and 1280 × 800 passed on a synthetic merchant contact. Verify the final placed merchant and physical device behavior before retiring this finding.
+The control reads Review when the quantity actions are visible and retains the accessible name Review sale. Select two hides from Sell and check the five buttons, review and settlement. WebKit at 390 × 720 and Chromium at 844 × 390 and 1280 × 800 passed at the placed Tallyport Provisioner with a synthetic character. Selling two of three hides left one and paid 6 gold. Verify physical device behavior before retiring this finding.
 
 ## Decision log
 
