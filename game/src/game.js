@@ -297,15 +297,33 @@
     }
     return Object.assign(time,townDate);
   }
-  function calendarWeather(regionNumber) {
-    const calendar = calendarWorld()?.calendar;
-    const at = calendar?.elapsedMs;
-    if (!calendarWeatherCache || calendarWeatherCache.calendar !== calendar || calendarWeatherCache.at !== at) {
-      calendarWeatherCache = { calendar, at, byRegion: new Map() };
+  function calendarSky(r,x,y) {
+    const calendar=calendarWorld()?.calendar, ecology=Scene.surfaceEcology?.();
+    const day=Math.floor((calendar?.elapsedMs ?? 0)/WorldCalendar.DAY);
+    if (!calendarWeatherCache || calendarWeatherCache.calendar!==calendar || calendarWeatherCache.seed!==calendar?.seed ||
+        calendarWeatherCache.ecology!==ecology || calendarWeatherCache.day!==day) {
+      calendarWeatherCache={calendar,ecology,day,seed:calendar?.seed,sites:new Map()};
     }
-    const cache = calendarWeatherCache.byRegion;
-    if (!cache.has(regionNumber)) cache.set(regionNumber, Object.freeze(WorldWeather.at(calendar, regionNumber)));
-    return cache.get(regionNumber);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      [x,y]=r===Scene.region()&&!Scene.inDungeonMap()&&Scene.pos() || Geography.towns[r] || [];
+    }
+    const cache=calendarWeatherCache.sites;
+    const key=r+'/'+x+'/'+y;
+    let sky=cache.get(key);
+    if (!sky) {
+      if (cache.size>=1024) cache.clear();
+      sky=WorldWeather.projection(calendar,r,day,WorldWeather.site(r,ecology,x,y));
+      cache.set(key,sky);
+    }
+    return sky;
+  }
+  function calendarWeather(r,x,y) {
+    const sky=calendarSky(r,x,y), calendar=calendarWorld()?.calendar;
+    if (!sky.live || sky.at!==calendar?.elapsedMs) {
+      sky.at=calendar?.elapsedMs;
+      sky.live=Object.freeze(WorldWeather.at(calendar,r,sky.local,sky));
+    }
+    return sky.live;
   }
   function calendarCanRun() {
     return !!(calendarWorld()?.calendar && ready && !startupPending && !entry && !registeredStartup &&
@@ -529,7 +547,7 @@
     return {
       ...preview,
       missed: WorldWeather.eventsBetween(world.calendar, weatherRegion, preview.before.elapsedMs,
-        preview.wake.elapsedMs).concat(FishingSeasons.eventsBetween(preview.before.elapsedMs,
+        preview.wake.elapsedMs, calendarSky(weatherRegion).local).concat(FishingSeasons.eventsBetween(preview.before.elapsedMs,
           preview.wake.elapsedMs, WorldCalendar.phaseStart, world.calendar.seed)
           .filter(event => event.region === weatherRegion)
           .map(event => ({...event,label:fishRunNames[event.run]})),
@@ -699,12 +717,24 @@
   const calendarDebtHelp = 'Move through the world or write SQL for crafting, farming or paid work and submit it. Waiting and practice give no credit.';
   function calendarDetails(now, chosen) {
     const world = calendarWorld(), area = Scene.region() || S.region;
-    const forecast = WorldWeather.forecast(world.calendar, area).filter(event => event.atMs > now.elapsedMs)
-      .slice(0, 3).map(event => {
-        const when = WorldCalendar.snapshot({elapsedMs: event.atMs});
-        return CalendarScreen.describeWeather(event) + ' · ' + CalendarScreen.shortDate(when, now.year) +
-          ' · ' + CalendarScreen.time(when.minuteOfDay, true);
-      });
+    const local=calendarSky(area).local;
+    const outlook=WorldWeather.forecast(world.calendar,area,3,local);
+    // Keep three rows in the existing Almanac. Highlight the next wet spell
+    // or local hazard in each 24-hour interval, falling back to dry cloud.
+    const forecast=[0,1,2].map(offset=>{
+      const start=now.elapsedMs+offset*WorldCalendar.DAY;
+      const events=outlook.filter(event=>event.atMs>=start&&event.atMs<start+WorldCalendar.DAY);
+      const event=events.find(e=>e.thawMs)||events.find(e=>e.passSnow)||
+        events.find(e=>e.kind!=='cloud')||events[0];
+      if (!event) return '';
+      const when=WorldCalendar.snapshot({elapsedMs:event.atMs});
+      return CalendarScreen.describeWeather(event)+' · '+CalendarScreen.shortDate(when,now.year)+' · '+CalendarScreen.time(when.minuteOfDay,true);
+    }).filter(Boolean);
+    if (!forecast.length && outlook.length) {
+      const when=WorldCalendar.snapshot({elapsedMs:outlook[0].endMs});
+      forecast.push('Clearing · '+CalendarScreen.shortDate(when,now.year)+' · '+CalendarScreen.time(when.minuteOfDay,true));
+    }
+    const terrain=local.desert>.5?' basin':local.height>.4?' uplands':area===3?' hills':'';
     const sleep = now.sleepDebtMs > 0
       ? activeDuration(now.sleepDebtMs) + ' of active play remaining. ' + calendarDebtHelp
       : now.lastSleepDay === now.absoluteDay ? 'Available again tomorrow.'
@@ -724,7 +754,7 @@
           (eligible ? 'Until dusk today' : CalendarScreen.shortDate(next, now.year));
       }
     }
-    return {place: region(area).name, weather: calendarWeather(area), forecast, sleep, opportunities, reminder};
+    return {place: region(area).name+terrain, weather: calendarWeather(area), forecast, sleep, opportunities, reminder};
   }
   const almanacPage = 'calendar.almanac';
   function registeredAlmanac() {
@@ -16386,8 +16416,18 @@
     return typeof calendarSnapshot==='function'?calendarSnapshot():null;
   }
   function ruralEnvironment(entity,calendar=ruralCalendar()) {
-    const r=entity?.r||entity?.region||(entity?.hid&&homeById(entity.hid)?.r)||1;
-    const weather=calendar?calendarWeather(r):null;
+    const lease=/^lease:([1-8]):/.exec(entity?.hid);
+    const estate=entity?.hid&&!lease&&homeById(entity.hid);
+    const r=Number(lease?.[1])||estate?.r||estate?.region||entity?.r||entity?.region||1;
+    let {x,y}=entity||{};
+    if (estate && entity.cell) {
+      const [ox,oy]=Estates.plotOrigin(estate), [u,v]=Estates.xy(entity.cell);
+      x=ox+u; y=oy+v;
+    } else if (lease) {
+      const nursery=Scene.surfaceNursery?.(r);
+      [x,y]=nursery?[nursery.x,nursery.y]:Geography.towns[r];
+    }
+    const weather=calendar?calendarWeather(r,x,y):null;
     return {calendar,region:r,weather};
   }
   const farmState=()=>A.worlds[A.world].farm ||= Farm.create();
@@ -17392,13 +17432,8 @@
     }
     farmFraction-=ms;
     const calendar=ruralCalendar();
-    const localByRegion=new Map();
-    const settled=Farm.advance(f,ms,plant=>grown.push(plant),calendar&&{calendar,atPlot(home){
-      const rental=/^lease:([1-8]):/.exec(home);
-      const estate=homeById(home);
-      const region=Number(rental?.[1])||estate?.r||estate?.region||1;
-      if(!localByRegion.has(region))localByRegion.set(region,ruralEnvironment({r:region},calendar));
-      return localByRegion.get(region);
+    const settled=Farm.advance(f,ms,plant=>grown.push(plant),calendar&&{calendar,atPlot(hid,tile,cell){
+      return ruralEnvironment({hid,cell},calendar);
     }});
     if(otherWalk)CareerContracts.credit(careers,S.uid,otherWalk);
     if(settled||grown.length){

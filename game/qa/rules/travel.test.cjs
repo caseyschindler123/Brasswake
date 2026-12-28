@@ -197,3 +197,139 @@ test('shore and boat fishing enforce cast distance, clear water and live stance'
   assert.equal(auger({},()=>lake,()=>true),false);
   assert.equal(auger({},(_,x)=>x===3?{...lake,ice:'open'}:lake),false);
 });
+
+test('a century of played time matches the local seasonal sky budgets within three percentage points',t=>{
+  const targets=[
+    [1, [49,12,0, 64,7,0, 43,15,0, 40,12,.6]],
+    [2, [38,18,0, 43,21,0, 42,16,0, 49,10,0]],
+    [3, [60,10,0, 82,3,0, 57,12,0, 51,14,0]],
+    [3, [83,3,0, 92,1,0, 82,3,0, 76,5,0], 'desert'],
+    [4, [47,15,1, 62,10,0, 45,14,1, 42,5,12]],
+    [5, [52,10,0, 69,5,0, 47,12,0, 44,12,0]],
+    [6, [35,18,2, 48,13,0, 32,19,2, 33,9,10]],
+    [7, [40,6,10, 57,10,0, 36,7,11, 37,1,21]],
+    [8, [48,11,3, 62,9,0, 42,14,3, 42,4,15]]
+  ];
+  for(const [region,target,habitat='meadow'] of targets){
+    const [x,y]=habitat==='desert'?[1690,1653]:Atlas.towns[region];
+    const site=Weather.site(region,{at:()=>habitat,altitude:()=>.2,moisture:()=>.5},x,y);
+    const totals=target.map(()=>0);
+    for(let seed=0;seed<100;seed++)for(let day=0;day<40;day++){
+      const base=3*Math.floor(day/10);
+      totals[base]+=Clock.DAY;
+      let previous=day*Clock.DAY;
+      for(const event of Weather.schedule({seed},region,day,site)){
+        const duration=event.endMs-event.atMs;
+        assert.ok(event.atMs>previous&&duration>0&&event.endMs<(day+1)*Clock.DAY);
+        previous=event.endMs;
+        totals[base]-=duration;
+        if(event.kind==='rain')totals[base+1]+=duration;
+        if(event.kind==='snow')totals[base+2]+=duration;
+      }
+    }
+    const percentages=totals.map(ms=>ms/(10*Clock.DAY));
+    t.diagnostic(region+' '+habitat+' '+percentages.map(n=>n.toFixed(1)).join(' '));
+    for(const [i,n] of percentages.entries())
+      assert.ok(Math.abs(target[i]-n)<=3,region+' '+habitat+' index '+i+' expected '+target[i]+' observed '+n);
+  }
+});
+
+test('local forecasts agree with live weather across sleep, restore, altitude and dry breaks',()=>{
+  const region=6, calendar=Clock.fresh(17);
+  const terrain={at:()=> 'river',altitude:()=>0,moisture:()=>.95};
+  const low=Weather.site(region,terrain,...Atlas.towns[region]);
+  const high=Weather.site(region,{...terrain,at:()=> 'ridge',altitude:()=>1},...Atlas.towns[region]);
+  const live=(event,local)=>Weather.at({...calendar,elapsedMs:event.atMs},region,local);
+  let warning,settled,mist;
+  for(let day=0;day<40;day++)for(const event of Weather.schedule(calendar,region,day,low)){
+    if(event.passSnow){
+      warning=event;
+      assert.equal(live(event,low).kind,'rain');
+      assert.equal(live(event,high).kind,'snow');
+    }
+    if(event.kind==='mist'){
+      mist=event;
+      assert.ok(live(event,low).wind<.36);
+      assert.ok(event.endMs%Clock.DAY<Clock.DAY/2);
+    }
+    if(event.kind==='snow'){
+      const clear=Weather.at({...calendar,elapsedMs:event.endMs},region,low);
+      assert.equal(clear.kind,'clear');
+      assert.ok(clear.accumulation>0);
+      settled=true;
+    }
+  }
+  assert.ok(warning&&settled&&mist);
+  calendar.elapsedMs=warning.atMs-Clock.DAY;
+  const forecast=Weather.forecast(calendar,region,3,low);
+  assert.ok(forecast.some(event=>event.id===warning.id));
+  const check=events=>{
+    for(const event of events)assert.equal(event.kind,live(event,low).kind,'incorrect forecast '+event.id);
+  };
+  check(forecast);
+  assert.throws(()=>check([{...warning,kind:'snow'}]),/incorrect forecast/);
+  const sleep=Clock.sleepPreview(calendar,24);
+  assert.equal(sleep.ok,true);
+  const crossed=Weather.eventsBetween(calendar,region,sleep.before.elapsedMs,sleep.wake.elapsedMs,low);
+  assert.equal(crossed.at(-1).id,warning.id);
+  assert.equal(Clock.sleepCommit(calendar,sleep),true);
+  const restored=Clock.normalize(JSON.parse(JSON.stringify(calendar)));
+  assert.deepEqual(Weather.at(restored,region,low),live(warning,low));
+  assert.equal(Weather.at(restored,region,high).kind,'snow');
+});
+
+test('fronts travel both ways, shelter softens wind and isolated rocks leave the basin climate intact',()=>{
+  const terrain={at:()=> 'ridge',habitat:()=> 'desert',altitude:()=>.1,moisture:()=>.1};
+  const west=Weather.site(3,terrain,200,1400), east=Weather.site(3,terrain,1900,1400);
+  assert.equal(west.desert,1);
+  const exposed=Weather.site(3,{...terrain,habitat:()=> 'ridge'},200,1400);
+  const forest=Weather.site(3,{...terrain,habitat:()=> 'forest'},200,1400);
+  let eastward=0,westward=0;
+  for(let day=0;day<400;day++){
+    const calendar={seed:17,elapsedMs:day*Clock.DAY};
+    assert.ok(Weather.at(calendar,3,exposed).wind>Weather.at(calendar,3,forest).wind);
+    const other=Weather.schedule(calendar,3,day,east);
+    for(const e of Weather.schedule(calendar,3,day,west)){
+      const pair=other.find(f=>e.id===f.id);
+      if(!pair)continue;
+      if(pair.atMs>e.atMs)eastward++;
+      if(pair.atMs<e.atMs)westward++;
+    }
+  }
+  assert.ok(eastward>westward&&westward>0);
+});
+
+test('only the scheduled surface controls footing, cast reservations, boats and swimmers through thaw',()=>{
+  const surface=require(sourcePath('seasonal_surface'));
+  const pond={region:6,salinity:'fresh',bodyId:'pond',kind:'pond',habitat:'meadow-pond'};
+  const lake={region:7,salinity:'fresh',bodyId:'lake',kind:'lake',habitat:'north-lake'};
+  const map={w:2,h:1,freshwater:new Set([0,1]),hydrology:{profileAt:x=>x?lake:pond}};
+  const hydro={sample:(_,x)=>map.hydrology.profileAt(x)};
+  const world={calendar:Clock.fresh(31),slots:[{}],iceHoles:[1]};
+  const mask=day=>{
+    world.calendar.elapsedMs=Clock.DAY*day;
+    return surface.mask(map,world,hydro,Clock.DAY);
+  };
+  assert.deepEqual(surface.events(world,30*Clock.DAY,40*Clock.DAY,Clock.DAY).map(e=>e.atMs/Clock.DAY),[31,33,39]);
+  assert.equal(mask(30).frozenBodyIds.size,0);
+  assert.deepEqual([...mask(31).frozenBodyIds],['pond']);
+  assert.deepEqual([...mask(33).frozenBodyIds],['pond','lake']);
+  assert.deepEqual([...mask(33).holes],[1]);
+  world.slots=[{swim:true,pos:[0,0]},{boats:{fleet:[{id:'hull',x:1,y:0}]}}];
+  const blocked=mask(35);
+  assert.equal(blocked.frozenBodyIds.size,0);
+  assert.equal(blocked.deferred.length,2);
+  world.slots[0].swim=false;
+  assert.equal(surface.released(map,blocked.deferred,0,world.slots[0],hydro),true);
+  world.slots=[{pos:[0,0]}];
+  surface.reserveCasts(map,world,hydro,()=>({id:'open',context:{waterTile:[0,0]}}));
+  assert.deepEqual([...mask(38).frozenBodyIds],['lake']);
+  surface.reserveCasts(map,world,hydro,()=>({id:'hole',context:{waterTile:[1,0],iceHole:1}}));
+  assert.deepEqual([...mask(39).frozenBodyIds],['lake']);
+  surface.reserveCasts(map,world,hydro,()=>null);
+  assert.equal(mask(39).frozenBodyIds.size,0);
+  assert.equal(mask(39).holes.size,0);
+  world.slots.push({swim:true,pos:[1,0]});
+  assert.equal(surface.recover(world,p=>p[1]===0,()=>[0,1]),true);
+  assert.deepEqual(world.slots.map(s=>s.pos),[[0,1],[1,0]]);
+});

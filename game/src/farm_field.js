@@ -350,7 +350,7 @@ const FarmField = (() => {
       if(!plant)return 'This plant is no longer ready.';
       if(page.view==='wild'&&context?.swimming)return 'Reach dry footing before foraging.';
       const c=crops[plant.id]||ecology.species(plant.id);
-      const environment=plant.tile&&context?.environment?.(page.entity);
+      const environment=plant.tile&&context?.environment?.({...page.entity,cell:page.key});
       const skill=environment?.calendar?'farming':'harvesting';
       if((s.sk[skill]||0)<c.gate)return (skill==='farming'?'Farming ':'Foraging ')+c.gate+' is required.';
       if(page.view!=='wild'&&!context?.addHarvest&&Farm.size(s.farmGoods||{})>95)return 'Make room for both the sample and seeds.';
@@ -416,7 +416,7 @@ const FarmField = (() => {
   function workPlot(f,s,home,cell,sowing,skill,context) {
     const tile=f.parcels[home]?.tiles[cell];
     if(!hasTool(s,'hoe',context)||!tile||tile.crop)return false;
-    if(sowing)return Farm.sow(f,tile,s.farmGoods||{},sowing,skill,context?.environment?.({hid:home}));
+    if(sowing)return Farm.sow(f,tile,s.farmGoods||{},sowing,skill,context?.environment?.({hid:home,cell}));
     if(tile.soil!=='rough'&&tile.soil!=='clear')return false;
     tile.soil='tilled';
     return true;

@@ -146,3 +146,35 @@ test('a sponsored issue requires distinct output, work and review before one pay
   assert.deepEqual(receipt.target, target);
   assert.equal(settle(), null);
 });
+
+test('remote plots use their saved cells for independent frost and rain checks',()=>{
+  const farm=Farm.create(), bag={'seed:oats':2};
+  farm.gold=500;
+  const spring={region:6,calendar:{season:'spring'}};
+  const tiles=['-3,2','11,0'].map(cell=>{
+    assert.ok(Farm.claimTile(farm,'home',cell));
+    const t=farm.parcels.home.tiles[cell];
+    assert.ok(Farm.sow(farm,t,bag,'oats',100,spring));
+    return t;
+  });
+  Farm.advance(farm,3*minute,()=>assert.fail('early maturity'),{atPlot(home,tile,cell){
+    assert.equal(home,'home');
+    assert.equal(tile,farm.parcels[home].tiles[cell]);
+    return {...spring,weather:{kind:cell==='-3,2'?'rain':'snow',intensity:.55}};
+  }});
+  assert.equal(tiles[0].crop.wateredBy,'rain');
+  assert.equal(tiles[1].crop.elapsed,0);
+});
+
+test('plot weather resolves blueprint and legacy offsets and the correct town rental',()=>{
+  const game=require('node:fs').readFileSync(sourcePath('game'),'utf8');
+  const source=game.slice(game.indexOf('  function ruralEnvironment('),game.indexOf('  const farmState='));
+  const homes={old:{r:3,x:40,y:84,w:2,h:4},local:{r:7,blueprint:'7-cottage',x:31,y:29}};
+  const project=new Function('Estates','homeById','Scene','calendarWeather',
+    source+'return ruralEnvironment')(require(sourcePath('estates')),id=>homes[id],
+      {surfaceNursery:r=>r===6?{x:42,y:71}:null},(...site)=>site);
+  const at=hid=>project({hid,r:1,x:2,y:3,cell:'-3,2'},{season:'spring'}).weather;
+  assert.deepEqual(at('old'),[3,41,92]);
+  assert.deepEqual(at('local'),[7,28,31]);
+  assert.deepEqual(at('lease:6:actor'),[6,42,71]);
+});

@@ -73,3 +73,25 @@ test('only a deliberate close postpones a valid Bilge visit',()=>{
   assert.equal(close(false,()=>{},()=>true,()=>{}),false);
   assert.equal(close(true,()=>{},()=>false,()=>{}),false);
 });
+
+test('regional leaf timing and snow painting leave the date and safe ice calendar alone',()=>{
+  const north=7,south=2, weather=require(sourcePath('world_weather'));
+  const advance=day=>calendar.snapshot({elapsedMs:day*calendar.DAY});
+  assert.ok(env.seasons(advance(1),north).spring<env.seasons(advance(1),south).spring);
+  assert.ok(env.seasons(advance(20),north).autumn>env.seasons(advance(20),south).autumn);
+  assert.equal(advance(1).season,'spring');
+  assert.equal(env.snow(advance(35),{},south,calendar.phaseStart),0);
+  assert.ok(env.snow(advance(35),{kind:'clear'},north,calendar.phaseStart)>.75);
+  const seed=42;
+  const snow=weather.eventsBetween({seed},1,30*calendar.DAY,40*calendar.DAY).find(e=>e.kind==='snow');
+  const at=elapsedMs=>env.snow(calendar.snapshot({elapsedMs}),weather.at({elapsedMs,seed},1),1,calendar.phaseStart);
+  assert.equal(at(snow.atMs),0);
+  assert.equal(at(snow.endMs),.24);
+  let last=.24;
+  for(let elapsed=snow.endMs;elapsed<=snow.thawMs;elapsed+=calendar.MINUTE){
+    const layer=at(elapsed);
+    assert.ok(layer<=last);
+    last=layer;
+  }
+  assert.equal(at(snow.thawMs),0);
+});

@@ -525,7 +525,7 @@ const FarmScreen = (() => {
       if (view === 'deliveries' && entity.kind!=='farmmarket')return null;
       if (view === 'tame' && entity.kind !== 'farmwild' &&
           !(entity.kind==='mon' && entity.wildSpecies && FarmField.tameState(f(),s(),{entity}))) return null;
-      return { view, entity: { ...entity, hid: estate }, liveEntity: entity,
+      return { view, entity: { ...entity, hid: estate, cell: view==='plot' ? params.key ?? entity.cell : entity.cell }, liveEntity: entity,
         key: params.key ?? entity.cell, ...(rental?{parcelId:estate}:{}), params, owner: s(), world: host.world(),
         chestSource: params.source === 'chest' ? 'chest' : 'bag' };
     }

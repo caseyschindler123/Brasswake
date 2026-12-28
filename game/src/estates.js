@@ -106,6 +106,8 @@ const Estates = (() => {
   }
   const directions = [[0,-1],[1,0],[0,1],[-1,0]];
   const cell = (x,y) => x+','+y;
+  // Legacy parcels measured cell offsets from the far edge of the house.
+  const plotOrigin = home => home.blueprint ? [home.x,home.y] : [home.x+home.w+2,home.y+home.h+2];
   const xy = key => key.split(',').map(Number);
   const rect = (x,y,w,h) => Array.from({length:w*h},(_,i)=>cell(x+i%w,y+Math.floor(i/w)));
   function setback(x,y,w,h) {
@@ -184,6 +186,6 @@ const Estates = (() => {
     }
     return world;
   }
-  return {catalog,plan,stock,architect,structure,entryProfile,roomLayout,prices,cell,xy,rect,setback,neighbors,validHome,resetLegacy,normalizeDeeds,preservePaidEstates};
+  return {catalog,plan,stock,architect,structure,entryProfile,roomLayout,prices,cell,xy,plotOrigin,rect,setback,neighbors,validHome,resetLegacy,normalizeDeeds,preservePaidEstates};
 })();
 if (typeof module!=='undefined') module.exports = Estates;
