@@ -58,11 +58,13 @@ Count sources with `git ls-tree -lr HEAD -- game/art`. Count shipped files from 
 
 ## Fitted shop art
 
-Five original transparent sheets supply 59 pieces for the town and rural plans. Use the [packing recipe](../../arttools/workshop.cjs) with the directory of originals named in [the input register](../../arttools/workshop_inputs.json). It verifies the hashes, isolates the paintings by alpha, packs eight columns of 224 px cells with a two-pixel inset, and writes `game/art/venues/workshop.webp`, the packed manifest and [ShopPaint](../src/shop_paint.js). Keep the source PNGs and prompts outside the distributed assets.
+Seven original sheets supply 77 pieces for the town and rural plans. The two newest sheets add 18 furnishings for the training halls, offices, households and stores. The household sheet faces left in the source and has a translucent pale background. Its packing entry isolates connected pixels at alpha 242 and reflects each piece before projection. The other sheets keep the original alpha 72 cut. Use the [packing recipe](../../arttools/workshop.cjs) with the directory of originals named in [the input register](../../arttools/workshop_inputs.json). It verifies the hashes, isolates the paintings by alpha, packs eight columns of 224 px cells with a two-pixel inset, and writes `game/art/venues/workshop.webp`, the packed manifest and [ShopPaint](../src/shop_paint.js). Keep the source PNGs and prompts outside the distributed assets.
 
 [Shop fittings](../src/scene_shop_fittings.js) place the front corner on the near corner of the floor rectangle. Each visible face follows its own projected ground edge. Mirror the long axis for a counter running north to south. Reserve the same rectangle for walking and project the workbench hit area from the plan. Check both orientations with the seller, player and foreground edge visible.
 
 ## Decision log
+
+- 2026-12-28. Keep cells 0–58 in their original order. Pack the two additional sheets after them with a separate cut for the mirrored household art.
 
 - 2026-12-28. Keep the ten-second market WAV as the source and ship its deflated bytes.
 
