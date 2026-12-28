@@ -77,9 +77,9 @@ const NorthlineCourse = (() => {
     add('0a',context,'pair',[table],'Export '+q(a)+' followed by '+q(b)+' for every record in '+t+'.',a+', '+b,
       'SELECT '+q(a)+', '+q(b)+' FROM '+t,{transfer});
     add('0b',context,'whole',[table],'Inspect every field of every record in '+t+'. Use the whole-row shortcut.','all columns',
-      'SELECT * FROM '+t,{transfer});
+      'SELECT * FROM '+t,{transfer,must:['wildcard']});
     if (i<9) add('0b',context,'qualified',[table],'Export all fields and rows in '+t+'. Qualify the wildcard with the table name.','all columns',
-      'SELECT '+t+'.* FROM '+t,{transfer:false});
+      'SELECT '+t+'.* FROM '+t,{transfer:false,must:['qualified']});
   });
 
   for (const side of ['customer','vendor']) {
@@ -104,7 +104,12 @@ const NorthlineCourse = (() => {
     const match='h.[No.]=l.[Document No.]'+(pending?' AND h.[Document Type]=l.[Document Type]':'');
     const focus = pending ? ' Order documents only. Match document type as well as number.' : '';
     const numeric=price?q(price):'Quantity';
-    const reg = (family,variant,from,ask,ret,sql,opts={})=>add(family,context,variant,from,ask,ret,sql,opts);
+    const required = {'3d':'nullif','4d':'self','5c':'derived','5d':'correlated','6d':'coalesce','7d':'frame'};
+    const reg = (family,variant,from,ask,ret,sql,opts={})=>{
+      const method=required[family];
+      const must=method?[...opts.must||[],method]:opts.must;
+      add(family,context,variant,from,ask,ret,sql,{...opts,must});
+    };
     const transfer={transfer:true};
     const top=i%2?4:3;
     reg('1a','site',[line],`List the ${noun} document and line numbers for location ${site}.`,key,
@@ -214,19 +219,19 @@ const NorthlineCourse = (() => {
     reg('6d','exception',['Item',line],`List each item number and its smallest ${noun} document number at ${site}. Use COALESCE to show 'None' if absent.`,'No., document',
       `SELECT i.[No.], COALESCE(MIN(l.[Document No.]),'None') FROM Item i LEFT JOIN ${l} l ON l.[No.]=i.[No.] AND l.[Location Code]='${site}' GROUP BY i.[No.]`,transfer);
     const order=`PARTITION BY [Location Code] ORDER BY ${key}`;
-    reg('7a','subtotal',[line],`Show each ${noun} document, line number, and total quantity across all lines at that site. Keep the individual rows.`,key+', site units',
+    reg('7a','subtotal',[line],`Show each ${noun} document, line number, and total quantity across all lines at that site. Use a window to keep the individual rows.`,key+', site units',
       `SELECT ${key}, SUM(Quantity) OVER (PARTITION BY [Location Code]) FROM ${l}`,{must:['window']});
     reg('7a','sequence',[line],`Show ${noun} document number, line number and ROW_NUMBER restarting at each site. Sort within each site by document then line ascending.`,key+', position',
-      `SELECT ${key}, ROW_NUMBER() OVER (${order}) FROM ${l}`,{must:['window']});
+      `SELECT ${key}, ROW_NUMBER() OVER (${order}) FROM ${l}`,{must:['window','row_number']});
     reg('7a','latest',[header],`Return ${who} and most recent ${noun} number per ${who}, breaking ${dt} ties by highest number. Use ROW_NUMBER.`,who+', No.',
-      `SELECT ${who}, [No.] FROM (SELECT ${who}, [No.], ROW_NUMBER() OVER (PARTITION BY ${who} ORDER BY ${dt} DESC, [No.] DESC) AS n FROM ${h}) t WHERE n=1`,{must:['window'],transfer:true});
-    reg('7b','ties',[line],`Show ${noun} document and line numbers and rank by quantity descending. Share ranks on ties and leave gaps.`,key+', rank',
+      `SELECT ${who}, [No.] FROM (SELECT ${who}, [No.], ROW_NUMBER() OVER (PARTITION BY ${who} ORDER BY ${dt} DESC, [No.] DESC) AS n FROM ${h}) t WHERE n=1`,{must:['window','row_number'],transfer:true});
+    reg('7b','ties',[line],`Show ${noun} document and line numbers and rank by quantity descending. Use a window function. Share ranks on ties and leave gaps.`,key+', rank',
       `SELECT ${key}, RANK() OVER (ORDER BY Quantity DESC) FROM ${l}`,{must:['window']});
-    reg('7b','dense',[line],`Show ${noun} document, line and rank by ${numeric} descending per site. Ties share a rank. Leave no gaps.`,key+', rank',
+    reg('7b','dense',[line],`Show ${noun} document, line and rank by ${numeric} descending per site. Use a window function. Ties share a rank. Leave no gaps.`,key+', rank',
       `SELECT ${key}, DENSE_RANK() OVER (PARTITION BY [Location Code] ORDER BY ${numeric} DESC) FROM ${l}`,{must:['window'],transfer:true});
     for (const held of [false,true]) {
       const offset = held?'LEAD':'LAG', direction = held?'next':'prior';
-      reg('7c',direction,[line],`Show ${noun} document, line and the ${direction} line’s quantity at the same site in ascending document then line order. Missing neighbors stay NULL.`,key+', '+direction,
+      reg('7c',direction,[line],`Show ${noun} document, line and the ${direction} line’s quantity at the same site in ascending document then line order. Use a window function. Missing neighbors stay NULL.`,key+', '+direction,
         `SELECT ${key}, ${offset}(Quantity) OVER (${order}) FROM ${l}`,{must:['window'],transfer:held});
       const fn=held?'SUM':'AVG', bound=held?'UNBOUNDED':'2', metric=held?'cumulative units':'average units over this and up to two preceding lines';
       reg('7d',held?'running':'moving',[line],`Show ${noun} document, line and ${metric} within each site. Use a ROWS frame in ascending document then line order.`,key+', value',
