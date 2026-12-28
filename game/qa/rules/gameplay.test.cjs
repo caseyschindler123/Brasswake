@@ -348,7 +348,7 @@ test('The mastery grid reports only qualifying results and retains help and Circ
   const grid = surface.view(page);
   assert.equal(grid.summary,undefined);
   assert.equal(grid.actions[0].label,'?');
-  assert.deepEqual(grid.rows[0].masteryCells,['25','100%','20+',row().automaticPercent+'%']);
+  assert.deepEqual(grid.rows[0].masteryCells,['25','100%','20+',String(row().allowance)]);
   world.sqlMastery.circles[1].recent[16]=0;
   assert.deepEqual(surface.view(page).rows[0].masteryCells.slice(0,3),['25','95%','3']);
   assert.equal(surface.dispatch('ledger.circle','circle-1',page).params.circle,1);

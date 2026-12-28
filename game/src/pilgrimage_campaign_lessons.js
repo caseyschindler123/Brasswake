@@ -5,11 +5,10 @@ const PilgrimageCampaignLessons = (() => {
     columns: ['order_id','customer_id','order_total','order_date'],
     rows: [[101,8,125,'2026-02-08'],[104,9,850,'2026-02-04'],[102,8,320,'2026-02-13'],[103,7,75,'2026-02-10']]
   };
-  const boarding = {columns:['order_id','berth'],rows:[[101,'Bow'],[103,'Stern'],[104,'Bow']]};
+
   const ordersSQL = "CREATE TABLE orders(order_id INTEGER, customer_id INTEGER, order_total INTEGER, order_date TEXT);"
     + "INSERT INTO orders VALUES (101,8,125,'2026-02-08'),(104,9,850,'2026-02-04'),(102,8,320,'2026-02-13'),(103,7,75,'2026-02-10');";
-  const boardingSQL = "CREATE TABLE boarding(order_id INTEGER, berth TEXT);"
-    + "INSERT INTO boarding VALUES (101,'Bow'),(103,'Stern'),(104,'Bow');";
+
   const words = (line, index = 0) => text.lessons[line]?.[index]?.[1] || '';
   const table = row => ({columns:row.columns.slice(),rows:row.rows.map(r => r.slice())});
   const projection = (prompt, column, retry) => ({prompt, example:'SELECT ' + column + ' FROM orders', retry});
@@ -20,8 +19,18 @@ const PilgrimageCampaignLessons = (() => {
     L1:l1, L2:l2, 'L2-assigned':l2, 'L2-basics':l2,
     L3:l3, 'L3-all':projection('Show every column in the orders table.','*', 'Use * after SELECT to get all the columns.')
   };
-  const orderedCircles = [1, 3, 5, 6, 7, 8];
-  const prereq = [null,'L4-1','L4-2','L4-3','L4-4','L4-3','L4-6','L4-4'];
+  const prereq = [null,'L4-1','L4-2','L4-3','L4-4','L4-5','L4-6','L4-7'];
+  function assignment(data){
+    const learning=typeof Learning==='undefined'?require('./learning'):Learning;
+    return learning.businessById(data.taskId);
+  }
+  function studyReference(task){
+    const db=typeof Engine==='undefined'?require('./engine'):Engine;
+    return Object.fromEntries(task.tables.map(name=>{
+      const sample=db.ready()&&db.readTask(task,'SELECT * FROM ['+name+']');
+      return [name,{columns:sample?.cols||task.columns[name],rows:sample?.rows||[]}];
+    }));
+  }
   const circleNumber = id => /^L4-[1-8]$/.test(id) ? Number(id.slice(-1)) : 0;
   const guided = id => id === 'L2' || id === 'L2-assigned';
 
@@ -35,11 +44,12 @@ const PilgrimageCampaignLessons = (() => {
     if (!data) return null;
     const circle = circleNumber(id);
     const step = saved?.step || 0;
-    const reference = {orders:table(orders)};
-    if (circle >= 4) reference.boarding = table(boarding);
+    const exercise=circle?assignment(data):null;
+    if(circle&&!exercise)return null;
+    const reference=circle?studyReference(exercise):{orders:table(orders)};
     const display = {
-      id, step, draft:saved?.sql || '', passed:!!saved?.passed, kind:'query',
-      prompt:data.prompt, example:data.example, reference, ...table(orders),
+      id, step, draft:saved?.sql && (!circle || saved.exerciseId===exercise.id)?saved.sql:'',passed:!!saved?.passed,kind:'query',
+      prompt:exercise?.ask||data.prompt,example:exercise?.sql||data.example,reference,...Object.values(reference)[0],
       ...(circle ? {
         title:data.name,
         teachers:data.teachers.map(({speaker,reason,forms}) => ({speaker,reason,forms:forms.slice()})),
@@ -56,16 +66,9 @@ const PilgrimageCampaignLessons = (() => {
   }
 
   function engineTask(id, data) {
-    const circle = circleNumber(id);
-    const task = {
-      kind:circle === 8 ? 'dml' : 'read', sql:data.example, schemaOnly:true,
-      tables:circle >= 4 ? ['orders','boarding'] : ['orders'],
-      practiceSetup:ordersSQL + (circle >= 4 ? boardingSQL : ''),
-      order:orderedCircles.includes(circle) ? [0] : null
+    return circleNumber(id)?assignment(data):{
+      kind:'read',sql:data.example,schemaOnly:true,tables:['orders'],practiceSetup:ordersSQL
     };
-    if (circle === 6) task.must = ['cte'];
-    if (circle === 8) task.check = 'SELECT order_id, berth FROM boarding ORDER BY order_id, berth';
-    return task;
   }
 
   function submit(id, previous, input, grader, deckPassed) {
@@ -73,6 +76,10 @@ const PilgrimageCampaignLessons = (() => {
     const current = view(id, previous, deckPassed);
     if (!data || !current) return {ok:false, reason:'unknown-lesson'};
     const draft = previous ? {...previous} : {sql:'',step:0,passed:false};
+    if(data.taskId && draft.exerciseId!==data.taskId){
+      if(draft.sql)draft.previousSql=draft.sql;
+      draft.sql='';draft.exerciseId=data.taskId;
+    }
     const done = (extra = {}) => ({ok:true,draft,...extra});
     if (input.action === 'restart') return {ok:true,draft:{sql:'',step:0,passed:false}};
     if (input.action === 'draft') {
@@ -117,7 +124,7 @@ const PilgrimageCampaignLessons = (() => {
   }
 
   function memory(marks) {
-    const rows = marks >= 7 ? [['foot',0,125],['brace',1,445],['arm',2,520],['loose',-1,1370]] : undefined;
+    const rows = marks >= 7 ? [['HQ',0,125],['West',1,445],['Portland',2,520],['East',-1,1370]] : undefined;
     return {sql:text.extraordinary,narrative:words(marks >= 7 ? 107 : marks >= 4 ? 105 : 103),rows,
       explain:marks >= 7 ? 'L4-7' : marks >= 4 ? 'L4-4' : null};
   }

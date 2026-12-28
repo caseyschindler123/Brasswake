@@ -73,40 +73,40 @@ The editor is gone. The form runs across the underside of the table, backwards t
 
 ```sql
 WITH RECURSIVE
-  rig(point, parent, receipt) AS (
-    VALUES ('foot', NULL, 101), ('brace', 'foot', 102),
-           ('arm', 'brace', 103), ('loose', NULL, 104)
+  offices(point, parent, receipt) AS (
+    VALUES ('HQ', NULL, 101), ('West', 'HQ', 102),
+           ('Portland', 'West', 103), ('East', NULL, 104)
   ),
-  pull(point, depth, path) AS (
+  tree(point, depth, path) AS (
     SELECT point, 0, '/' || point || '/'
-    FROM rig WHERE point = 'foot'
+    FROM offices WHERE point = 'HQ'
     UNION ALL
     SELECT r.point, p.depth + 1, p.path || r.point || '/'
-    FROM pull AS p JOIN rig AS r ON r.parent = p.point
+    FROM tree AS p JOIN offices AS r ON r.parent = p.point
     WHERE instr(p.path, '/' || r.point || '/') = 0
   ),
   loads AS (
-    SELECT r.point, p.depth, o.order_total AS weight,
+    SELECT r.point, p.depth, o.order_total AS sales,
            CASE WHEN p.point IS NULL THEN 1 ELSE 0 END AS alone
-    FROM rig AS r
+    FROM offices AS r
     JOIN orders AS o ON o.order_id = r.receipt
-    LEFT JOIN pull AS p ON p.point = r.point
+    LEFT JOIN tree AS p ON p.point = r.point
   )
-SELECT point, COALESCE(depth, -1) AS reach,
-       SUM(weight) OVER (
+SELECT point, COALESCE(depth, -1) AS level,
+       SUM(sales) OVER (
          ORDER BY alone, depth, point ROWS UNBOUNDED PRECEDING
-       ) AS strain
+       ) AS running_sales
 FROM loads
 ORDER BY alone, depth, point
 ```
 
-*For the reader.* The recursion reaches foot, brace and arm. The left join keeps loose. The resulting triples are (foot, 0, 125), (brace, 1, 445), (arm, 2, 520), (loose, −1, 1370). Let the physical event occur once, at the cut back to M-06. Ordinary SQL later on has ordinary, predictable effects. The player can inspect the remembered form without activating it. There is no hidden exercise in reproducing it.
+*For the reader.* The regional hierarchy reaches HQ, West and Portland. The outer join retains East. The four running sales totals are 125, 445, 520 and 1370.
 
 **On reopening the memory, early** **You** “I remember the peg hitting the door. I couldn’t read the whole query before it disappeared.”
 
-**After Fourth Mark, if inspected** **Study this part** opens Fourth Circle practice on joins. **You** “Now I see why the loose piece was there. A `LEFT JOIN` keeps every row from the first table, even when there’s no match in the second.”
+**After Fourth Mark, if inspected** **Study this part** opens Fourth Circle practice on joins. **You** “Now I see why that last office was there. A `LEFT JOIN` keeps every row from the first table, even when there’s no match in the second.”
 
-**After Seventh Mark, if inspected** **Study this part** opens the Seventh Circle exercise on running totals. **You** “The last column adds up the weight as it goes. Now I can see how much each piece added.” The four result rows appear below the query. **Local exercise** returns to practice for this town.
+**After Seventh Mark, if inspected** **Study this part** opens the Seventh Circle notes on running totals and ranking. **You** “The last column adds up the sales as it goes. Now I can see how much each office added.” The four result rows appear below the query. **Local exercise** returns to practice for this town.
 
 ## L3 • The second dummy and the first day
 
@@ -137,108 +137,105 @@ In the practice menu, **Choosing columns** opens the exercise on order totals. T
 
 ## L4 • The long bench
 
-The local practice screen shows the question and a fresh copy of the same four orders at every monastery. From the Fourth Circle on, the reference also includes the boarding table. These are independent exercises. **Show example** displays a sample answer. **Run query** checks the player’s work. Open **Lesson notes** above the reference tables for the teachers’ explanations and SQL examples. The task and its answer are separate from those examples. The draft stays in the editor when you open or close the notes. The **Return** lines below are alternate greetings in the manuscript.
-
-**Review the basics** opens an earlier exercise without requiring a trip to the other town or a tournament win. **Local exercise** returns to the current town’s exercise.
+Each town opens a short Northline assignment. The notes use the same tables as the exercise. Choose **Review the basics** for earlier practice or **Local exercise** to return. The Ledger keeps the full lessons and independent practice separate.
 
 ### First Circle • Tallyport
 
-**Davy Pruitt** “Look at the order numbers in the practice table. They start with 101, then jump to 104. `ORDER BY order_id` puts them in order from 101 to 104.” `SELECT order_id FROM orders ORDER BY order_id`
+**Davy Pruitt** “Plan the order first. In this practice table, ORDER BY Quantity puts the smallest lines at the top.” `SELECT Quantity FROM [Sales Line] ORDER BY Quantity`
 
-**Ines Marlowe** “I like to check the first two rows. `DESC` puts the highest totals first. `LIMIT 2` gives us just those two rows, 850 and 320.” `SELECT order_total FROM orders ORDER BY order_total DESC LIMIT 2`
+**Ines Marlowe** “Try LIMIT 2. Now try 3. How many rows did you get each time?” `SELECT Quantity FROM [Sales Line] ORDER BY Quantity LIMIT 2`
 
-**Bo Kettering** “See how customer 8 appears twice? When you select just `customer_id`, `DISTINCT` gives you each customer number once.” `SELECT DISTINCT customer_id FROM orders`
+**Bo Kettering** “What if the quantities match? Give ORDER BY a second column, then a third. That way you can tell exactly which line comes first.” `SELECT Quantity, [Document No.], [Line No.] FROM [Sales Line] ORDER BY Quantity, [Document No.], [Line No.]`
 
-**Try** “Find the two smallest order numbers and list the smaller one first.” `SELECT order_id FROM orders ORDER BY order_id LIMIT 2` → 101, 102. **Retry** “Use `ORDER BY` to sort the order numbers before you use `LIMIT` to take the first two.” **Return** “Would you like to practise sorting orders?”
+**Try** “In this sample, show document, line and quantity for the 3 sales order lines with the lowest quantities. Break ties by document then line ascending.” `SELECT [Document No.], [Line No.], Quantity FROM [Sales Line] ORDER BY Quantity, [Document No.], [Line No.] LIMIT 3`
+
+**Retry** “Sort by quantity, then document and line number. Apply LIMIT last.” **Return** “Would you like another try?”
 
 ### Second Circle • Brackwater
 
-**Fen Abbot** “In this practice table, look for customer 8’s orders over 300. `WHERE` filters the rows. `AND` means both conditions have to be true. With `OR`, either one is enough.” `SELECT order_id FROM orders WHERE order_total > 300 AND customer_id = 8`
+**Fen Abbot** “How many different days do you see in this practice sample? SELECT the posting dates before you group them by month.” `SELECT [Posting Date] FROM [Sales Shipment Header]`
 
-**Lew Cattail** “`IN (7, 9)` matches either customer number. `BETWEEN 75 AND 850` includes both ends of the range. Look at the totals for orders 103 and 104.” `SELECT order_id FROM orders WHERE customer_id IN (7, 9) AND order_total BETWEEN 75 AND 850`
+**Lew Cattail** “You can get the year and month together. Give strftime the format you want and the date to use.” `SELECT strftime('%Y-%m',[Posting Date]) FROM [Sales Shipment Header]`
 
-**Tad Mossop** “`LIKE` matches a pattern. In `2026-02-1%`, the percent sign can stand for any number of characters. Here it matches the last digit of the date. `IS NULL` also lets us check for a missing date.” `SELECT order_id FROM orders WHERE order_date LIKE '2026-02-1%' OR order_date IS NULL`
+**Tad Mossop** “Look closely at the dates. Several shipments can go out on one day. DISTINCT keeps just one copy of each value you show.” `SELECT DISTINCT [Posting Date] FROM [Sales Shipment Header]`
 
-**Try** “Which orders did customer 8 place for less than 200? Show just the order numbers.” `SELECT order_id FROM orders WHERE customer_id = 8 AND order_total < 200` → 101. **Retry** “Check the customer number and the order total together. Use `AND` so both conditions apply to each order.” **Return** “Which orders do you need to find?”
+**Try** “In this sample, return the distinct shipment months using [Posting Date], formatted YYYY-MM.” `SELECT DISTINCT strftime('%Y-%m', [Posting Date]) FROM [Sales Shipment Header]`
+
+**Retry** “Format the posting date first, then keep distinct months.” **Return** “Would you like another try?”
 
 ### Third Circle • Haverly
 
-**Clara Penn** “Try these three together on the practice table. `COUNT(*)` counts all four rows. `SUM` adds the totals to get 1,370. `AVG` gives you the average, 342.5.” `SELECT COUNT(*), SUM(order_total), AVG(order_total) FROM orders`
+**Clara Penn** “I like to check the total first. SUM adds up the units on all the credit lines in this practice sample.” `SELECT SUM(Quantity) FROM [Sales Cr.Memo Line]`
 
-**Ambrose Tull** “`GROUP BY customer_id` puts both of customer 8’s orders in one group. `SUM` adds 125 and 320 to give you 445 for that customer.” `SELECT customer_id, SUM(order_total) FROM orders GROUP BY customer_id`
+**Ambrose Tull** “I split the lines up by location. GROUP BY gives me one total for each one.” `SELECT [Location Code], SUM(Quantity) FROM [Sales Cr.Memo Line] GROUP BY [Location Code]`
 
-**Polly Fairweather** “Look at the groups now. `HAVING COUNT(*) > 1` keeps only the ones with more than one order. That leaves customer 8.” `SELECT customer_id FROM orders GROUP BY customer_id HAVING COUNT(*) > 1`
+**Polly Fairweather** “I’ll check the smaller totals. HAVING lets us choose which groups to keep once we’ve added everything up.” `SELECT [Location Code] FROM [Sales Cr.Memo Line] GROUP BY [Location Code] HAVING SUM(Quantity)<18`
 
-**Try** “Show each customer number and how many orders that customer placed. Sort by customer number, lowest first.” `SELECT customer_id, COUNT(*) FROM orders GROUP BY customer_id ORDER BY customer_id` → (7, 1), (8, 2), (9, 1). **Retry** “If you got a single count of four, you counted all the orders together. Group them by customer number first.” **Return** “Would you like to work out another total?”
+**Try** “In this sample, list sales credit memo locations and total units for locations totaling at least 3 units. Use HAVING.” `SELECT [Location Code], SUM(Quantity) FROM [Sales Cr.Memo Line] GROUP BY [Location Code] HAVING SUM(Quantity)>=3`
+
+**Retry** “Check the threshold against the total for each group.” **Return** “Would you like another try?”
 
 ### Fourth Circle • Four Fords
 
-The `boarding` table lists the part of the boat assigned to each order. Its columns are `order_id` and `berth`. It holds (101, 'Bow'), (103, 'Stern'), (104, 'Bow'). The three teachers set it beside the familiar four orders. There is room for more than one parcel in a berth.
+**Hob Wheatley** “Let’s agree on which number to use. In these practice tables, the item number is No. on both sides of the JOIN.” `SELECT i.[No.], l.[Document No.] FROM Item i JOIN [Purch. Rcpt. Line] l ON i.[No.]=l.[No.]`
 
-**Hob Wheatley** “These practice tables both have an `order_id` column. `JOIN` matches rows with the same order number. `AS` lets me call the tables o and b for short.” `SELECT o.order_id, b.berth FROM orders AS o JOIN boarding AS b ON b.order_id = o.order_id`
+**Rosa Benn** “An item might never have arrived. A LEFT JOIN keeps it in the list even when we can’t find a receipt.” `SELECT i.Description, l.[Document No.] FROM Item i LEFT JOIN [Purch. Rcpt. Line] l ON i.[No.]=l.[No.]`
 
-**Rosa Benn** “Watch what happens to order 102. It has no match in boarding. A `LEFT JOIN` keeps it in the result and shows `NULL` in the berth column.” `SELECT o.order_id, b.berth FROM orders AS o LEFT JOIN boarding AS b ON b.order_id = o.order_id`
+**Jory Long** “Check the receipt’s document number. If there’s no matching receipt, you’ll see NULL there.”
 
-**Jory Long** “You can `JOIN` a table to itself. I’ve called the two copies a and b. The customer numbers have to match. I put the smaller order number first so we get the pair 101 and 102 just once.” `SELECT a.order_id, b.order_id FROM orders AS a JOIN orders AS b ON a.customer_id = b.customer_id AND a.order_id < b.order_id`
+**Try** “In this sample, using LEFT JOIN, list item numbers with no receipt lines.” `SELECT i.[No.] FROM Item i LEFT JOIN [Purch. Rcpt. Line] l ON l.[No.]=i.[No.] WHERE l.[Document No.] IS NULL`
 
-**Try** “Find the orders missing from the `boarding` table and show their order numbers.” `SELECT o.order_id FROM orders AS o LEFT JOIN boarding AS b ON b.order_id = o.order_id WHERE b.order_id IS NULL` → 102. **Retry** “Start with a `LEFT JOIN` so you keep all the orders. Then look for rows where the order number from the `boarding` table is `NULL`.” **Return** “Which two tables do you want to join?”
+**Retry** “Keep every item, then check for a missing document number.” **Return** “Would you like another try?”
 
 ### Fifth Circle • Cinderwick
 
-**Cass Ferrow** “In this practice example, `CASE` gives totals over 320 the label ‘Pair’. The rest get ‘One’. In the second example, `COALESCE` uses the first value that isn’t `NULL`. A missing berth shows up as ‘Waiting’.” `SELECT order_id, CASE WHEN order_total > 320 THEN 'Pair' ELSE 'One' END FROM orders` and `SELECT o.order_id, COALESCE(b.berth, 'Waiting') FROM orders AS o LEFT JOIN boarding AS b ON b.order_id = o.order_id ORDER BY o.order_id`
+**Cass Ferrow** “Pick one item from the practice list. Look for its number on a purchase invoice. EXISTS tells you whether you found a match.” `SELECT i.[No.] FROM Item i WHERE EXISTS (SELECT 1 FROM [Purch. Inv. Line] l WHERE l.[No.]=i.[No.])`
 
-**Dunstan Cole** “Try `substr(berth, 1, 3)` on ‘Stern’. You’ll get ‘Ste’, the first three letters. In the next example, `ROUND` gives the average to one decimal place.” `SELECT substr(berth, 1, 3) FROM boarding` and `SELECT ROUND(AVG(order_total), 1) FROM orders`
+**Dunstan Cole** “Here’s how I find the lines from SEA. Inside Cass’s subquery, add that condition with AND so the same line has to match both tests.” `SELECT [No.] FROM [Purch. Inv. Line] WHERE [Location Code]='SEA'`
 
-**Kit Spindle** “Try `date(order_date, '+1 day')` on February 8. You’ll get February 9. It works on the last day of the month too.” `SELECT order_id, date(order_date, '+1 day') FROM orders`
+**Kit Spindle** “As soon as you find one matching line, you can stop looking. NOT EXISTS keeps the items where that search comes up empty.”
 
-**Try** “Show each order number and label it ‘Pair’ if the total is 320 or more, or ‘One’ if it’s less. Sort by order number, lowest first.” `SELECT order_id, CASE WHEN order_total >= 320 THEN 'Pair' ELSE 'One' END FROM orders ORDER BY order_id` → (101, One), (102, Pair), (103, One), (104, Pair). **Retry** “For this exercise, the label for 320 is ‘Pair’ too. Use `>=` to include it.” **Return** “Would you like to practise making labels?”
+**Try** “In this sample, using NOT EXISTS, list items with no purchase invoice lines at SEA. Return number and description.” `SELECT i.[No.], i.Description FROM Item i WHERE NOT EXISTS (SELECT 1 FROM [Purch. Inv. Line] l WHERE l.[No.]=i.[No.] AND l.[Location Code]='SEA')`
+
+**Retry** “Look for a match on both item and location inside NOT EXISTS.” **Return** “Would you like another try?”
 
 ### Sixth Circle • Kell
 
-**Lorne Vey** “Let’s try a query inside another query. It’s called a subquery. The inner query uses `AVG` to find the average total in our practice table. The outer one keeps orders above that average.” `SELECT order_id FROM orders WHERE order_total > (SELECT AVG(order_total) FROM orders)`
+**Lorne Vey** “I’d break this practice report into two counts. Start with the purchases. WITH gives that first result a name.” `WITH purchases AS (SELECT COUNT(*) AS n FROM [Purchase Line]) SELECT n FROM purchases`
 
-**Silla Grey** “`EXISTS` is true if the subquery returns at least one row. Try order 102. There’s no matching row in boarding, so 102 drops out.” `SELECT o.order_id FROM orders AS o WHERE EXISTS (SELECT 1 FROM boarding AS b WHERE b.order_id = o.order_id)`
+**Silla Grey** “Check the invoices separately. If you JOIN the raw lines by location, one purchase could match dozens of sales.” `SELECT [Location Code], COUNT(*) FROM [Sales Invoice Line] GROUP BY [Location Code]`
 
-**Ash Mott** “I like to name each step of a long query. `WITH` lets me call the first result sizes. I can use sizes like a table in the rest of the query.” `WITH sizes AS (SELECT AVG(order_total) AS mean FROM orders) SELECT mean FROM sizes`
+**Ash Mott** “I call my two counts purchases and sales. Once each has one row per location, an INNER JOIN gives me the places they share.”
 
-**Try** “Use `WITH` to calculate the average order total. Find the orders below that average and list their order numbers from lowest to highest.” `WITH sizes AS (SELECT AVG(order_total) AS mean FROM orders) SELECT order_id FROM orders WHERE order_total < (SELECT mean FROM sizes) ORDER BY order_id` → 101, 102, 103. **Retry** “The average is 342.5. In your `WHERE` condition, compare each order total with the average from the table you named.” **Return** “Would you like to work through a longer query together?”
+**Try** “In this sample, use WITH to compare purchase order and sales invoice line counts by [Location Code]. Return the key and both totals in that order for keys in both sources only.” `WITH a AS (SELECT [Location Code], COUNT(*) AS n FROM [Purchase Line] GROUP BY [Location Code]), b AS (SELECT [Location Code], COUNT(*) AS n FROM [Sales Invoice Line] GROUP BY [Location Code]) SELECT a.[Location Code], a.n, b.n FROM a JOIN b ON a.[Location Code]=b.[Location Code]`
+
+**Retry** “Count each source by location before joining the results.” **Return** “Would you like another try?”
 
 ### Seventh Circle • Highwatch
 
-**Britta Lund** “Let’s rank the practice orders. `ORDER BY` inside `OVER` puts the highest total first for `RANK`. If two rows tie for first, `RANK` puts the next row third. `DENSE_RANK` puts it second. `ROW_NUMBER` gives each row a different number.” `SELECT order_id, RANK() OVER (ORDER BY order_total DESC) FROM orders`
+**Britta Lund** “Here’s a practice ranking. If two lines tie for third, is the next one fourth or fifth? RANK puts it fifth.” `SELECT Quantity, RANK() OVER (ORDER BY Quantity) FROM [Purch. Inv. Line]`
 
-**Ivo Strand** “`PARTITION BY customer_id` tells `SUM` to add each customer’s totals separately. Both rows for customer 8 stay in the result. Each shows 445.” `SELECT order_id, SUM(order_total) OVER (PARTITION BY customer_id) FROM orders`
+**Ivo Strand** “Check which end you started from. DESC puts the biggest quantity first.” `SELECT Quantity FROM [Purch. Inv. Line] ORDER BY Quantity DESC`
 
-**Tilde Rask** “After we sort by order number, `LAG` gives us the previous row’s total. Order 102 comes after 101, so it shows 125. The first row has no previous row, so it gets `NULL`.” `SELECT order_id, LAG(order_total) OVER (ORDER BY order_id) FROM orders ORDER BY order_id`
+**Tilde Rask** “See how the running total grows with each line? SUM keeps adding. For a ranking, use RANK instead and order by quantity alone so ties stay together.” `SELECT SUM(Quantity) OVER (ORDER BY [Document No.], [Line No.] ROWS UNBOUNDED PRECEDING) FROM [Purch. Inv. Line]`
 
-**Try** “List the order numbers from lowest to highest. Beside each one, show the running total of all orders up to and including that order.” **Show me** “Inside `OVER`, sort by order number. `ROWS UNBOUNDED PRECEDING` includes every row from the first through the current one. The final `ORDER BY` sorts the results you see.” `SELECT order_id, SUM(order_total) OVER (ORDER BY order_id ROWS UNBOUNDED PRECEDING) FROM orders ORDER BY order_id` → (101, 125), (102, 445), (103, 520), (104, 1370). **Retry** “If every row shows 1370, you’ve added all four orders each time. Check that you have `ORDER BY order_id` inside `OVER`.” **Return** “Which orders would you like to compare?”
+**Try** “In this sample, show purchase invoice document and line numbers and rank by quantity descending. Share ranks on ties and leave gaps.” `SELECT [Document No.], [Line No.], RANK() OVER (ORDER BY Quantity DESC) FROM [Purch. Inv. Line]`
+
+**Retry** “Use RANK with only the quantity inside the window order.” **Return** “Would you like another try?”
 
 ### Eighth Circle • Aldermoot
 
-**Bryn Okoro** “Here’s a fresh practice table. You can change any row in it. When you start the exercise again, you’ll get the original rows back.” Each submission starts with a fresh practice copy. No edit ever affects a real sale, the draw, the household book or the closing choice.
+**Bryn Okoro** “How do we find the row to change? Let’s check the ID on the practice copy first.” `SELECT * FROM orders_review WHERE id=1`
 
-**Edmund Sallow** “Use `INSERT` to add a row, `UPDATE` to change it and `DELETE` to remove it. Check your `WHERE` condition before you run `UPDATE` or `DELETE`. If you leave it out, you’ll affect every row.” Run one at a time in the same demonstration copy.
+**Edmund Sallow** “Check the WHERE clause before you change anything. Does it pick out just one row?” `SELECT COUNT(*) FROM orders_review WHERE id=1`
 
-```sql
-INSERT INTO boarding (order_id, berth) VALUES (102, 'Bow');
-UPDATE boarding SET berth = 'Stern' WHERE order_id = 102;
-DELETE FROM boarding WHERE order_id = 102;
-```
+**Lavinia Stroud** “You can set two columns with one UPDATE. Use a comma between the changes.” `UPDATE orders_review SET units=units+1, status='new' WHERE id=2`
 
-**Lavinia Stroud** “Let’s make a practice table called seats. `CREATE` `TABLE` lets you name the table and its columns. Use `INTEGER` for the seat number and `TEXT` for the guest’s name.” `CREATE TABLE seats (seat INTEGER, guest TEXT)`
+**Percy Nib** “I like a rehearsal. BEGIN starts the transaction and ROLLBACK undoes it. When you want to keep your changes, finish with COMMIT.” `BEGIN; UPDATE orders_review SET units=0 WHERE id=1; ROLLBACK;`
 
-**Percy Nib** “`BEGIN` starts a transaction. Here we delete a row, then undo the change with `ROLLBACK`. The count goes from two back to three. In the last example, `UNION` combines two sets of order numbers and removes duplicates.” Show the two results of the transaction, then the combined list.
+**Try** “Use the sales order staging copy. In one transaction add two units to ID 1 and set its status to closed. Commit the change.” `BEGIN; UPDATE orders_review SET units=units+2,status='closed' WHERE id=1; COMMIT`
 
-```sql
-BEGIN;
-DELETE FROM boarding WHERE order_id = 101;
-SELECT COUNT(*) FROM boarding;
-ROLLBACK;
-SELECT COUNT(*) FROM boarding;
-SELECT order_id FROM orders UNION SELECT order_id FROM boarding;
-```
-
-**Try** “In the practice copy of the `boarding` table, change the berth for order 101 to ‘Stern’. Leave every other order where it is.” `UPDATE boarding SET berth = 'Stern' WHERE order_id = 101` → three rows, 101 Stern, 103 Stern, 104 Bow. **Retry** “The practice copy has been reset. Two orders are in ‘Bow’, so use `WHERE` to select order 101 by number.” **Return** “Would you like another practice copy?”
+**Retry** “Start a transaction, change only ID 1 and commit.” **Return** “Would you like another try?”
 
 ### L5 • Leaving a lesson
 

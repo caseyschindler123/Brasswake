@@ -73,14 +73,14 @@ test('all eight Circle assignments match the worked data and offer plain lesson 
   const lessons = require('../../src/pilgrimage_campaign_lessons');
   engine.init(await require('sql.js/dist/sql-asm.js')(), require('../../src/world'));
   const results = [
-    [[101], [102]],
-    [[101]],
-    [[7, 1], [8, 2], [9, 1]],
-    [[102]],
-    [[101, 'One'], [102, 'Pair'], [103, 'One'], [104, 'Pair']],
-    [[101], [102], [103]],
-    [[101, 125], [102, 445], [103, 520], [104, 1370]],
-    [[101, 'Stern'], [103, 'Stern'], [104, 'Bow']]
+    [["SO0715",10000,5],["SO0712",10000,8],["SO0702",10000,9]],
+    [["2025-01"]],
+    [["PDX",16],["SEA",19]],
+    [["IT0013"],["IT0014"],["IT0015"],["IT0016"],["IT0017"],["IT0018"]],
+    [["IT0013","Dual display bracket"],["IT0014","Office air filter"],["IT0015","Desktop document holder"],["IT0016","Portable label printer"],["IT0017","Replacement power adapter"],["IT0018","Wall display mount"]],
+    [["PDX",8,24],["SEA",8,22]],
+    [["PI0004",10000,1],["PI0001",10000,2],["PI0006",10000,3],["PI0024",10000,3],["PI0002",10000,5],["PI0018",10000,5],["PI0009",10000,7],["PI0016",10000,7],["PI0003",10000,9],["PI0010",10000,10],["PI0012",10000,11],["PI0020",10000,11],["PI0007",10000,13],["PI0011",10000,13],["PI0015",10000,13],["PI0019",10000,13],["PI0021",10000,17],["PI0014",10000,18],["PI0005",10000,19],["PI0013",10000,20],["PI0008",10000,21],["PI0017",10000,21],["PI0023",10000,21],["PI0022",10000,24]],
+    [[1,"A",5,"closed"],[2,"A",1,"closed"],[3,"B",4,"new"],[4,"B",2,"new"]],
   ];
   for (const [index, expected] of results.entries()) {
     const id = 'L4-' + (index + 1);
@@ -93,8 +93,8 @@ test('all eight Circle assignments match the worked data and offer plain lesson 
     }
     const submit = sql => lessons.submit(id, null, { action: 'run', sql }, engine.grade);
     const wrong = submit(index === 7
-      ? "UPDATE boarding SET berth = 'Stern'"
-      : 'SELECT * FROM orders');
+      ? "BEGIN; UPDATE orders_review SET units=units+2,status='closed'; COMMIT"
+      : 'SELECT 1');
     assert.ok(wrong.ok && !wrong.passed && wrong.feedback);
     assert.doesNotMatch(wrong.feedback, /`/);
     const answer = submit(lesson.example);

@@ -241,7 +241,7 @@ async function townWork(ctx) {
     await talk(1);
     await use(job);
     await reply(label);
-    await page.getByRole('textbox',{name:'SQL query'}).fill(sql);
+    await page.getByRole('textbox',{name:'SQL query'}).fill(sql??await page.evaluate(()=>__bw.Q.task.sql));
     // Fix the dice during this work decision only. The engine still grades
     // the actual SQL and computes success and settlement itself.
     await page.evaluate(n=>{
@@ -270,7 +270,7 @@ async function townWork(ctx) {
   await perform('Bolt on another cleat','SELECT 1',.99,/Try again/,'brace','retry');
   assert.deepEqual(await state(),[{phase:'accepted',retried:true},140,0,115]);
   // A correct SQL answer can still lose the skill roll.
-  const query='SELECT sample FROM examples ORDER BY sequence';
+  const query=null; // Each visit has an independent business exercise.
   await perform('Bolt on another cleat',query,.99,/Try again/,'brace','retry');
   assert.deepEqual(await state(),[{phase:'accepted',retried:true},140,0,115]);
   await page.emulateMedia({reducedMotion:'no-preference'});
