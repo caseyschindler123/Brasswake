@@ -1,7 +1,16 @@
   // [seller x,y, visitor x,y] in the same local cells as the measured plans.
   const harbourService={
+    1:{banker:[7,2,7,4]},
+    4:{bookseller:[7,4,7,6]},
+    6:{innkeeper:[5,1,5,3]},
     7:{weaponsmith:[5,4,7,4],armorer:[5,1,7,1]},
-    8:{provisioner:[2,2,2,4]}
+    8:{provisioner:[2,2,2,4]},
+    9:{healer:[3,1,3,3],apothecary:[5,1,5,3]},
+    10:{cartographer:[6,4,6,5]},
+    11:{stablekeeper:[8,5,8,7]},
+    14:{jeweler:[1,1,1,3]},
+    16:{fishmonger:[6,4,6,6],tackle:[9,4,9,6]},
+    17:{carpenter:[1,2,1,4],tools:[6,2,6,4]}
   };
   function harbourCounter(m,b,role){
     const seat=harbourService[b?.measured?.id]?.[role];

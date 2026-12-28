@@ -971,13 +971,6 @@
       const xy=(u,v,high)=>pr(...pos(u,v),z+high);
       const shadow=[xy(.04,.05,.02),xy(.98,.05,.02),xy(.98,.99,.02),xy(.04,.99,.02)];
       path(g,shadow);g.fillStyle='rgba(49,38,27,.16)';g.fill();
-      const icon={'Anvil':49,'Tool rack':48,'Stock shelves':4,'Dispensary cabinet':1,'Saddle rack':15,
-        'Net frame':12,'Rope rack':12,'Roll rack':9,'Deed shelves':8,'Ledger shelves':7}[name];
-      if(icon!=null){
-        const painting=tradePainting(icon),[cx,cy]=xy(.5,.62,.01);
-        const size=icon===49?17:icon===48?37:28;
-        if(painting){g.drawImage(painting,cx-size/2,cy-size,size,size);return;}
-      }
       if(support==='upright'){
         const timber=drum(176,524,36,148);
         if(name==='Bonded crates'){

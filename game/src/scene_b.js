@@ -1257,7 +1257,7 @@
       const nearby=cell!==false&&(world.venueRoofs?.get(cell)||world.landmarkCells?.get(cell));
       const room=map===world&&(P.venueFloor?.building||P.venueSteps?.building||
         (nearby?.enter&&buildingContainsPlayer(nearby)&&nearby));
-      const town=place.estate?place.region:!place.privateTown&&room?.r;
+    const town=place.estate?place.region:!place.privateTown&&!room?.homesteadId&&room?.r;
       const id=town?'town:'+town:place.id;
       const name=town?host.regionName(town):place.name;
       if(id!==lastPlace){

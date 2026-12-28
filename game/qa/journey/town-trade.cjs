@@ -14,6 +14,7 @@ async function run(ctx){
     return [s.gold,w.gift?.gold,w.purchase?.price,w.purchase?.stockId,s.inv.filter(i=>i.id===w.purchase?.id).length];
   });
   await button('I’ll ask the Armorer').waitFor();
+  await page.evaluate(require('./regional-shops.cjs').regionalShopSurvey);
   await use(button('I’ll ask the Armorer'));
   await checkpoint(ctx,'forge-bays');
   await use('#minimap');

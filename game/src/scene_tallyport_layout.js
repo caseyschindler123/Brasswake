@@ -120,7 +120,8 @@
         const f=b.measuredLevel.fit.find(([name])=>name==='Training dummy'),at=[b.x+f[1],b.y+f[2]];
         m.solid[at[1]*m.w+at[0]]=0;measuredSiting(m,e,at);continue;
       }
-      const position=b.measured.id===8?(e.kind==='shopkeep'?[2,2]:[6,3]):
+      const position=b.measured.id===9?(e.kind==='healer'?[3,1]:[4,4]):
+        b.measured.id===8?(e.kind==='shopkeep'?[2,2]:[6,3]):
         b.measured.id===7?[2,3]:null;
       const want=position||(e.station?casino[e.station]:e.kind==='banker'?[7,1]:e.kind==='cartographer'?[6,4]:old);
       const at=measuredSeat(m,b,want,reserved);
