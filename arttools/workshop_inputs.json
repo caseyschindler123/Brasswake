@@ -1,0 +1,106 @@
+{
+  "hotshop": {
+    "file": "exec-0e34ff5e-ac8a-4d31-b67e-45fa4cd0e405.png",
+    "hash": "a10f921d301c38b660850798fd0c78f48750781689fdd4974030f14b90f6032f",
+    "prompt": "Production art for an original late-medieval harbour RPG. A SQUARE sprite sheet, transparent background, exactly 3 * 3 equal cells (3 columns and 3 rows). No grid lines or text. Each cell shows one entirely isolated beautiful hand-painted detailed pixel-art game furnishing, with empty space around the silhouette. NO floor, NO people, no cast shadow, no props outside the cells. The same strict orthographic 2:1 isometric projection for EVERY piece. Camera sees the TOP, long front face and RIGHT end. All long edges go diagonally DOWN to the RIGHT at exactly 26.565 degrees (2 across, 1 down), short edges up-right at 26.565 degrees. Uprights stay vertical. Nothing frontal. Every piece is built on a RECTANGULAR PARALLELOGRAM base twice as long as deep. Use the full space of each cell with a clear margin of transparency. Realism, rich natural color, sharp craftsmanship, nicely textured and legible at thumbnail scale. Warm golden-brown oak, visible joinery, dark forged iron, brass, hand-cut limestone, distinct glints and deep painted ambient occlusion. Soft sun high left. Painterly pixel RPG detail without outlines or cartoon proportions. The nine blacksmith workshop objects. Row 1 left clean soot-dark stone forge with a tall tapering square stone chimney and blazing amber coals under an arch with a great iron hood. Center heavy steel anvil with horn on a short broad cut oak stump. Right squat quench barrel open full of dark blue water rimmed in metal. Row 2 left a LONG standing armory rack of SIX different vertical steel swords points down, visible hilts, oiled oak crossbars. Center a broad wooden display of overlapping blue, gold and red kite shields with burnished helmets along its top shelf. Right upright oak pegboard hung with smith tools, hammers, tongs and iron implements. Row 3 left a single long low ornate merchant counter, red runner on top, polished sword displayed flat along the length of the counter, brass trim. Center matching long low ornate sales counter, deep blue runner draped across its middle, bright steel helmet and gleaming gauntlets on top. Right broad low stack of steel ingots and a coal scuttle on a pallet. Keep all nine distinct. Align ALL furniture to the same isometric grid.",
+    "pieces": [
+      [
+        "forge",
+        0.255,
+        1.91
+      ],
+      [
+        "anvil",
+        0.275,
+        0.81
+      ],
+      [
+        "quench",
+        0,
+        0.68
+      ],
+      [
+        "blades",
+        0.29,
+        1.4
+      ],
+      [
+        "armor",
+        0.295,
+        1.48
+      ],
+      [
+        "tools",
+        0.29,
+        1.52
+      ],
+      [
+        "desk:weaponsmith",
+        0.345,
+        0.89
+      ],
+      [
+        "desk:armorer",
+        0.305,
+        1.06
+      ],
+      [
+        "ingots",
+        0.29,
+        0.66
+      ]
+    ]
+  },
+  "pantry": {
+    "file": "exec-cb3d6d54-dd4a-46ee-bdca-ac12e63b6bee.png",
+    "hash": "dc3ee212598427c868be06545d46a181ab15af1f0b08f4d74a2bb0238f68a317",
+    "prompt": "Production art for an original late-medieval harbour RPG. A SQUARE sprite sheet, transparent background, exactly 3 * 3 equal cells (3 columns and 3 rows). No grid lines or text. Each cell shows one entirely isolated beautiful hand-painted detailed pixel-art game furnishing, with empty space around the silhouette. NO floor, NO people, no cast shadow, no props outside the cells. The same strict orthographic 2:1 isometric projection for EVERY piece. Camera sees the TOP, long front face and RIGHT end. All long edges go diagonally DOWN to the RIGHT at exactly 26.565 degrees (2 across, 1 down), short edges up-right at 26.565 degrees. Uprights stay vertical. Nothing frontal. Every piece is built on a RECTANGULAR PARALLELOGRAM base twice as long as deep. Use the full space of each cell with a clear margin of transparency. Realism, rich natural color, sharp craftsmanship, nicely textured and legible at thumbnail scale. Warm golden-brown oak, visible joinery, dark forged iron, brass, hand-cut limestone, distinct glints and deep painted ambient occlusion. Soft sun high left. Painterly pixel RPG detail without outlines or cartoon proportions. Harbour Provisioner store furnishings, exactly 9 distinct pieces with neat margins. Row one left: a wide freestanding four tier cabinet heaped with red apples, green pears, yellow fruit, greens and turnips in wooden bins. Row one center: freestanding wall rack of country bread on flour dusted shelves with hanging pretzels. Row one right: A long waist high GROCER SALES COUNTER of carved dark oak paneled with warm brass inlays, aged teal runner, finely painted copper balance scales on top at one end, parchment, loaf of bread and wedge of cheese at the other. Row two left: several ancient full burlap flour sacks tied and open on a pallet; middle: a pair of oak barrels and stoppered amphorae; right: tiny stone brick bread oven with plump loaves and a fire, stout iron chimney pipe. Row three left: long packing table with twine, parcels, tools and folded linens; middle: sturdy blacksmith workbench with vise, hammer, blacksmith's tongs, nails; right: tall open wooden kitchen dresser stocked with wheels of cheese, herbs, honey jars, cured sausages and preserves. All long fronts face left, run down-right. Carefully render ALL parts within their own cells leaving clear empty margins all around.",
+    "pieces": [
+      [
+        "stock:provisioner",
+        0.29,
+        1.42
+      ],
+      [
+        "bread",
+        0.307,
+        1.5
+      ],
+      [
+        "desk:provisioner",
+        0.295,
+        1.02
+      ],
+      [
+        "sacks",
+        0.28,
+        0.71
+      ],
+      [
+        "barrels",
+        0.22,
+        0.94
+      ],
+      [
+        "oven",
+        0.25,
+        1.28
+      ],
+      [
+        "packing",
+        0.295,
+        0.87
+      ],
+      [
+        "bench",
+        0.296,
+        0.88
+      ],
+      [
+        "preserves",
+        0.205,
+        1.49
+      ]
+    ]
+  }
+}

@@ -175,8 +175,16 @@ const TallyportPlan = ((geography, townPlan) => {
           ],
           [],
           [
-            ["Anvil", 2, 1, 1, 1],
-            ["Tool rack", 0, 2, 1, 2]
+            ["Smith hearth", 0, 0, 2, 1, "forge"],
+            ["Anvil", 2, 1, 1, 1, "anvil"],
+            ["Quench tub", 0, 1, 1, 1, "quench"],
+            ["Tool rack", 0, 2, 1, 2, "tools"],
+            ["Iron and coal", 0, 5, 1, 1, "ingots"],
+            ["Smith tools", 1, 5, 2, 1, "bench"],
+            ["Helm stand", 3, 0, 2, 1, "armor"],
+            ["Sword rack", 3, 5, 2, 1, "blades"],
+            ["Sword counter", 6, 4, 1, 2, "desk:weaponsmith"],
+            ["Armor counter", 6, 0, 1, 2, "desk:armorer"]
           ]),
       ], {refit:{x:1003,y:2116,w:9,h:6,doors:[["E",1,2,"Cart doors"]]}}),
     parcel(8, "Harbour Provisioners", 340, 936, 6, 5, [341,916],
@@ -188,8 +196,14 @@ const TallyportPlan = ((geography, townPlan) => {
           ],
           [[0,1,"S",4,2]],
           [
-            ["Sales counter", 1, 3, 2, 1],
-            ["Stock shelves", 2, 0, 2, 1]
+            ["Sales counter", 1, 3, 2, 1, "desk:provisioner"],
+            ["Stock shelves", 2, 0, 2, 1, "preserves"],
+            ["Flour sacks", 0, 0, 2, 1, "sacks"],
+            ["Cider barrels", 6, 0, 2, 1, "barrels"],
+            ["Fruit bins", 0, 2, 1, 2, "stock:provisioner"],
+            ["Bread rack", 0, 4, 1, 2, "bread"],
+            ["Baking hearth", 7, 3, 1, 1, "oven"],
+            ["Packing table", 5, 4, 2, 1, "packing"]
           ]),
       ], {refit:{x:1015,y:2114,w:8,h:6,doors:[["S",3,1,"Customers"],["E",2,1,"Stock"]]}}),
     parcel(9, "Harbour Infirmary", 314, 911, 7, 5, [302,913],

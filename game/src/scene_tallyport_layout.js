@@ -13,7 +13,8 @@
     'Dispatch desk':'ltable','Ledger shelves':'shelf','Permits counter':'counter',
   };
   function measuredFittings(spec,level){
-    const pieces=level.fit.map(([label,x,y,w,h])=>{
+    const pieces=level.fit.map(([label,x,y,w,h,art])=>{
+      if(art)return {p:'f1_counter',x:x+w/2,y:y+h-.1,label,box:[x,y,w,h],shopArt:art};
       const key=measuredArt[label],p=/^(venue_|dj_|chart_|scroll_)/.test(key)?key:'f1_'+key;
       return {p,x:x+w/2,y:y+h-.1,label,box:[x,y,w,h]};
     });
@@ -119,7 +120,9 @@
         const f=b.measuredLevel.fit.find(([name])=>name==='Training dummy'),at=[b.x+f[1],b.y+f[2]];
         m.solid[at[1]*m.w+at[0]]=0;measuredSiting(m,e,at);continue;
       }
-      const want=e.station?casino[e.station]:e.kind==='banker'?[7,1]:e.kind==='cartographer'?[6,4]:old;
+      const position=b.measured.id===8?(e.kind==='shopkeep'?[2,2]:[6,3]):
+        b.measured.id===7?[2,3]:null;
+      const want=position||(e.station?casino[e.station]:e.kind==='banker'?[7,1]:e.kind==='cartographer'?[6,4]:old);
       const at=measuredSeat(m,b,want,reserved);
       if(!at)throw Error('No staff position for '+e.name+' in '+b.name);
       measuredSiting(m,e,at);e.venueId=b.plan.id;
@@ -355,7 +358,7 @@
     const workshop=assignments.find(({spec})=>spec.id===7)?.b;
     if(workshop){
       const reserved=measuredProtected(m,workshop);
-      const at=measuredSeat(m,workshop,[4,2],reserved);
+      const at=measuredSeat(m,workshop,[2,4],reserved);
       if(at)addEnt(m,{kind:'bench',lessonBench:true,x:at[0],y:at[1],r:1,name:'Workshop bench',
         solid:0,ok:'bench',venueId:workshop.plan.id});
     }

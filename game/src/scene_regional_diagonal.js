@@ -1451,6 +1451,10 @@
     const pr=(x,y,h=0)=>tallyView.project(b.x+x,b.y+y,h);
     const legacy=[];
     if(!level){
+      for(const part of b.shopFittings||[]){
+        const {depth,paint,box,tall}=shopPiece(part,pr,z);
+        regionalAdd(list,b,b.x+b.y+depth,paint,[[box[0],box[1]],[box[2],box[3]]],tall);
+      }
       const atlas=b.atlasDisplay;
       if(atlas){
         const w=1.28,d=.89,cx=atlas.x-b.x+.5,cy=atlas.y-b.y+.5,x=cx-w/2,y=cy-d/2;

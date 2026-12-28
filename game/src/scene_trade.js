@@ -23,9 +23,9 @@
     // Four Fords
     {smith:'building-4-363-717', stable:'stable-4', bank:'bank-4',
       healer:'building-4-336-684', tavern:'building-4-337-711', architect:'architect-4',
-      jeweler:'building-4-334-718', books:'building-4-351-678', fishmonger:'building-4-331-712',
+      jeweler:'building-4-334-718', fishmonger:'building-4-331-712',
       carpenter:'building-4-344-683', shop:'building-4-373-694', tools:'building-4-344-683',
-      cartographer:'building-4-351-678', guild:'building-4-343-692', dojo:'dojo-4',
+      cartographer:'building-4-351-678', books:'building-4-351-678', guild:'building-4-343-692', dojo:'dojo-4',
       casino:'casino-4'},
     // Cinderwick
     {smith:'building-5-118-511', stable:'stable-5', bank:'bank-5',
@@ -157,12 +157,12 @@
         return e;
       }
       function hire(role,b,anchor,side){
-        const pitch=tradePitch(m,b,anchor,side,reachable,occupied);
+        const pitch=harbourCounter(m,b,role)||tradePitch(m,b,anchor,side,reachable,occupied);
         if(!pitch)throw Error('No staffed counter for '+town+' '+role);
         const {x,y,room,customer}=pitch;
         occupied.add(y*m.w+x);occupied.add(customer[1]*m.w+customer[0]);
         const e=addEnt(m,{kind:role==='provisioner'?'shopkeep':'specialist',name:tradeLabel(role),r:b?.r||town,x,y,solid:0,
-          venueId:room?b.plan.id:undefined,tradeCustomer:customer,tradeFront:!room,
+          venueId:room?b.plan.id:undefined,tradeCustomer:customer,tradeFront:!room,shopDesk:pitch.desk,
           ...(town===9?{blackwakeResident:true,blackwakeService:b.plan.id.split(':')[1]}:{})});
         return staff(e,role,b);
       }
@@ -176,6 +176,12 @@
           const worker=team.find(e=>!e.tradeRole&&['shopkeep','specialist','stablekeep','healer','banker','tavern',
             'architect','cartographer','stallkeep'].includes(e.kind));
           if(worker){
+            const seat=harbourCounter(m,b,role);
+            if(seat){
+              measuredSiting(m,worker,[seat.x,seat.y]);
+              worker.shopDesk=seat.desk;
+              worker.tradeCustomer=seat.customer;
+            }
             if(role==='innkeeper'&&[4,6,8].includes(town)){
               // A guest at the dining table leaves only the landing. Use the
               // public serving hatch rather than blocking the top of the steps.
@@ -244,6 +250,7 @@
     return img(file)?.ok?cut(file,tile%6*192,Math.floor(tile/6)*192,192,192):null;
   }
   function tradeDisplay(e,list,gx,gy,z,scale,now){
+    if(e.shopDesk)return;
     const role=e.tradeRole,goods=tradeWares[role],smith=role==='armorer'||role==='weaponsmith';
     if((goods==null&&!smith)||e.dead||e.hidden)return;
     const [sx,sy]=tallyView.project(gx,gy,z),x=Math.round(cam.x*K)/K+sx,y=Math.round(cam.y*K)/K+sy;

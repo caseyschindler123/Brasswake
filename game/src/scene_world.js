@@ -179,6 +179,7 @@
           setup?.substitute?['Chest',x,y,Math.min(w,.95),Math.min(h,.65)]:f)),true);
       }
     }
+    for(const {x,y,w,h} of room.shopFittings||[])add(floorRectangle(x,y,w,h),true);
     floorSolids.set(room,index);
     return index;
   }

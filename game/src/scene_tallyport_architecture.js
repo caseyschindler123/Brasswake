@@ -958,7 +958,6 @@
 
     function furnishingBase([name,x,y,w,h]){
       const margin=w<1?.03:.09;
-      if(name==='Anvil')return [x+.14,y+.54,w-.28,.28];
       return [x+margin,y+margin,w-2*margin,h-2*margin];
     }
 
@@ -1416,6 +1415,7 @@
         !windowOpening(b,wall,wall.ib,wall.ia,z,z+lev.height,wall.door));
       const used=new Set(), plan=new Map();
       for(const [i,f] of lev.fit.entries()){
+        if(f[5])continue;
         const [label,x,y,w,h]=f, target=[x+w/2,y+h/2];
         if(/shel(?:f|ves)|(?:roll|ledger|dispensary) (?:rack|cabinet)/i.test(label)){
           const stock=/roll/i.test(label)?'scrolls':/ledger|deed|dispensary/i.test(label)?'ledgers':'books';
@@ -1582,6 +1582,12 @@
       const fitted=measuredFurnishingPlan(b,lev);
       for(const f of lev.fit) {
         const [label,x,y,w,h]=f;
+        if(f[5]){
+          const {depth,paint,box,tall}=shopPiece({art:f[5],x:x+.09,y:y+.09,w:w-.18,h:h-.18},pr,z);
+          const key=base+depth,draw=reuse(f,box,paint);
+          add(key,tall&&focus&&key>focus.depth?g=>reveal(g,draw,focus,box):draw);
+          continue;
+        }
         if(label==='Training dummy'&&facade)continue; // The training target is the live, interactive dummy at this fitting.
         const key=base+x+y+(w+h)*.54,high=z+(fixtures[label]?.[1]||diagonalFittings[label]?.[2]||1);
         const setup=fitted.get(f);
