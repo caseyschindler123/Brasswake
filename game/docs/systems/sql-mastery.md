@@ -99,6 +99,12 @@ The common business catalog uses Northline Office Supply, a synthetic hard-goods
 
 The [bank](../../src/learning/northline.js) contains 459 ordinary forms, 15 advanced forms and 138 withheld forms. A prerequisite can appear again in a later report. Only demonstrated decisions count. Use [the course checks](../../qa/rules/northline.test.cjs) when changing fixtures, identities or reserved examples.
 
+## Pilot evidence
+
+In 100 synthetic sword campaigns with improving learners, all reached proficiency through VII by level 50. Seventy-four mastered 0–VII and four mastered VIII. The median journey used 514 combat questions, 49 optional exercises and nine check attempts. Across 32 matched starts, 24 mastered through VII with optional practice and five did without it. Among 16 learners revisiting mastered enemies, 44,280 actions required 389 questions at 120 actions per refill and 773 at 60.
+
+The study modeled level-by-level practice on successive days, 88% success on cross-checks, improving wrong-answer and help rates, full rest and replenished supplies. It used the course, grading, combat and experience rules before the final sword upgrade adjustment. Movement and kiting were excluded. The study measures opportunities under those assumptions. It cannot establish player proficiency or retention. About 45% of presented reference solutions exceeded 120 characters. Measure actual entry time on phones before increasing question frequency.
+
 ## Decision log
 
 - 2026-12-28. Planned for Northline. Use a shared Business Central reporting extract across ordinary, advanced and assessment questions. Keep introductory four-order examples small.
