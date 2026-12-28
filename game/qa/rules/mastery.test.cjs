@@ -211,3 +211,16 @@ test('ordinary attempts are bounded, stages persist and unrounded thresholds app
   record.recent.fill(0);
   assert.equal(M.summary(world,0,day).allowance,60);
 });
+test('explicit methods reject coincidentally identical reports and tautological clauses',()=>{
+  const wild = fixture(company,delta,'SELECT [orders].* FROM [orders]',{must:['qualified']});
+  assert.equal(E.grade(wild,wild.sql).ok,true);
+  assert.equal(E.grade(wild,'SELECT * FROM orders').why,'must');
+  assert.equal(E.grade({...wild,must:['wildcard']},'SELECT id,account,status FROM orders').why,'must');
+  const moved = join.sql.replace(' WHERE ',' AND ') + ' WHERE 1=1';
+  assert.equal(E.grade({...join,must:['where']},moved).why,'must');
+  const frame = fixture(company,delta,'SELECT SUM(id) OVER(ORDER BY id ROWS UNBOUNDED PRECEDING) FROM orders',{must:['frame']});
+  assert.equal(E.grade(frame,frame.sql).ok,true);
+  assert.equal(E.grade(frame,frame.sql.replace(' ROWS UNBOUNDED PRECEDING','')).why,'must');
+  const a = fixture(company,delta,'SELECT COALESCE(id,0) FROM orders',{must:['coalesce']});
+  assert.equal(E.grade(a,a.sql.replace('COALESCE','IFNULL')).why,'must');
+});
