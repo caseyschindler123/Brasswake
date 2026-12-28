@@ -1,6 +1,6 @@
 # Audio preparation
 
-The music catalog contains 56 Suno tracks and cues. The source catalogs retain 277 generated effects, 14 door and hoof recordings, three water loops and 64 field clips. The build excludes the eight superseded distant calls and packs creature voices losslessly. Normal game builds use committed audio and need no Python, generation-service login or paid tool. Raw sources stay read-only in ignored `work/`; account and credit receipts are never published.
+The music catalog contains 56 Suno tracks and cues. The source catalogs retain 277 generated effects, 14 door and hoof recordings, three water loops and 83 field clips. The build excludes the eight superseded distant calls and packs creature voices and cave ambience losslessly. Normal game builds use committed audio and need no Python, generation-service login or paid tool. Raw sources stay read-only in ignored `work/`; account and credit receipts are never published.
 
 ## Prepare the field recordings
 
@@ -11,9 +11,11 @@ python -I arttools/music/prepare_field.py <originals> --ffmpeg <ffmpeg.exe>
 node arttools/music/index_field.cjs
 ```
 
-The 57 bird excerpts retain natural timing. Each isolation recipe sets a frequency band with soft edges in Hz. Optional windows select a time range and fade width in seconds. An exclusion combines a time range with a frequency band. Set the opening adjustment for a moving lower cutoff and sustain for long trills. The gate controls the minimum contrast above the estimated background and depth below the strongest note, each followed by the transition width in dB.
+The 76 bird excerpts retain natural timing. Each isolation recipe sets a frequency band with soft edges in Hz. Optional windows select a time range and fade width in seconds. An exclusion combines a time range with a frequency band. Set the opening adjustment for a moving lower cutoff and sustain for long trills. The gate controls the minimum contrast above the estimated background and depth below the strongest note, each followed by the transition width in dB.
 
 Match the 96th percentile of 40 ms RMS windows to the earlier foreground level, with a peak ceiling of -4 dBFS before encoding. The preparer rejects silent inputs, clipped output, timing errors over 3 ms and decoded foreground differences over 1 dB. Listen to the exported phrases for softer syllables and unwanted sounds between calls. Overlapping birds may remain audible.
+
+Several sources can supply one species. Preserve the four original American crow groups (five, three, four and two caws). Reserve crow and raven take 5 for replies. Keep tawny owl takes 1 and 2 together at their original 4.23 second spacing. The [field scheduler](../../game/src/audio/field_sound.js) pairs them in play.
 
 Seven rain and wind recordings use crossfaded 5.8 second loops with 0.30 second handles. Check the published effects total including credits against 5 MiB.
 
@@ -81,6 +83,8 @@ python -I arttools/music/build_soundtrack.py --ffmpeg <ffmpeg.exe> --render-midi
 `loops.py`, `make_loops.py` and `seam_check.py` preserve the original analysis workflow for reference. They do not supply the shipped replacement soundtrack.
 
 ## Decision log
+
+- 2026-12-28. Add 19 cleaned recordings and retain their individual licenses, recordists and source hashes.
 
 - 2026-12-27. Apply a separate time and frequency mask to each bird and leave the seven weather loops on their original processing path.
 

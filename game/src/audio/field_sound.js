@@ -29,7 +29,11 @@ const FieldSound = (() => {
     ['tawny_owl',[6],'wood',cold,['night','dawn'],145],
     ['coal_tit',[6,7],'pine',spring,morning],
     ['coal_tit_winter',[6,7],'pine',['winter'],['day','dusk'],85],
-    ['raven',[7],'crag',all,['day'],140],
+    ['raven',[6,7,8],'north',all,daylight,82],
+    ['loon',[3,4,6,7],'lake',[...warm,'autumn'],[...daylight,'night'],130],
+    ['redwing',[1,2,3,4,6,8],'margin',warm,daylight,48],
+    ['crow',[1,2,3,4,6,7,8],'working',all,daylight,72],
+    ['hawk',[3],'dry',all,['day'],220],
     ['kite',[8],'open',warm,['day'],140],
     ['pigeon',[8],'town',all,['day'],85]
   ];
@@ -42,46 +46,81 @@ const FieldSound = (() => {
       if (p.kind === 'pi_reeds') plants.set(i,'reeds');
       if (/^tree[0-2]$/.test(p.kind)) plants.set(i,p.r===7?'pine':'leaves');
     }
+    for (const [x,y,w,h] of map.fields || []) {
+      for (let v=y;v<y+h;v++) for (let u=x;u<x+w;u++) {
+        const i=v*map.w+u;
+        if (!plants.has(i)) plants.set(i,'field');
+      }
+    }
     props.set(map,plants);
     return plants;
   }
-  // Keep the nearest real source for direction. Only scan the audible square.
-  function habitat(map,x,y,town,hydrology) {
-    const h = {}, plants = index(map);
-    function hear(kind,dx,dy,d) {
-      if (!h[kind] || d < h[kind].d) h[kind]={x:x+dx,y:y+dy,d};
+  // Measure cover once per observation. The nearest point drives wind and rain.
+  // Keep actual patches for singers too, so a reply can come from across the water.
+  function habitat(map,x,y,town,hydrology,landscape=typeof Landscape==='undefined'?null:Landscape) {
+    const sites={}, h={sites}, plants=index(map);
+    // Use planted rushes at their original tile, independent of animation.
+    const rushes=new Set();
+    if (landscape && map.landscape?.chunks) {
+      for (const p of landscape.visible(map.landscape,x-10,y-10,x+10,y+10))
+        if (p.grass && p.r===2) rushes.add(p.anchor);
+    }
+    function hear(kind,point) {
+      if (!h[kind] || point.d<h[kind].d) h[kind]=point;
+      (sites[kind]??=[]).push(point);
     }
     for (let v=Math.max(0,Math.ceil(y-9));v<=Math.min(y+9,map.h-1);v++) {
       for (let u=Math.max(0,Math.ceil(x-9));u<=Math.min(x+9,map.w-1);u++) {
-        const dx=u-x,dy=v-y,d=dx*dx+dy*dy;
+        const d=(u-x)**2+(v-y)**2;
         if (d>=81) continue;
-        const i=v*map.w+u, t=map.t[i], o=map.o[i];
-        if (t===9) hear('crag',dx,dy,d);
-        if (t===4 && hydrology.iceAt(map,u,v)!=='stable') {
-          if (map.pal[map.b[i]]?.liquid==='lava') hear('lava',dx,dy,d);
-          else {
-            hear('water',dx,dy,d);
-            if (!map.b[i] && !map.freshwater?.has(i)) hear('shore',dx,dy,d);
-            if (map.b[i]===2 || plants.get(i)==='reeds') hear('reeds',dx,dy,d);
+        const point={x:u,y:v,d},i=v*map.w+u,t=map.t[i],o=map.o[i];
+        const prop=plants.get(i),zone=map.ecology?.at(u,v);
+        if (t===9) { hear('crag',point); hear('north',point); }
+        if (t===4) {
+          const ice=hydrology.iceAt(map,u,v);
+          if (ice==='stable') continue;
+          if (map.pal[map.b[i]]?.liquid==='lava') { hear('lava',point); continue; }
+          hear('water',point);
+          const fresh=map.freshwater?.has(i);
+          const profile=fresh && map.hydrology?.profileAt?.(u,v);
+          if (!map.b[i] && !fresh) hear('shore',point);
+          // Inlets, river reaches and the estuary share Central Lake's body ID.
+          const large=profile ? profile.bodyId==='central-lake' && profile.habitat?.startsWith('lake-') ||
+            ['highwatch-north-lake','highwatch-saddle-lake'].includes(profile.bodyId) : zone==='lake';
+          if (large && ice==='open') hear('lake',point);
+          if (prop==='reeds' || profile?.cover==='reed' || (!zone && map.b[i]===2)) {
+            hear('reeds',point);
+            if (ice==='open') hear('margin',point);
           }
+          continue;
         }
-        if (map.estates?.treeClearance.has(i) || map.landscape?.buildingCells.has(i)) continue;
+        const roof=map.landscape?.buildingCells.has(i);
+        if ((t===2 || roof || prop==='field') && zone!=='desert') hear('working',point);
+        if (map.estates?.treeClearance.has(i) || roof) continue;
         const tree=o>0&&o<4 && map.landscape?.trees.get(i);
-        const prop=plants.get(i);
-        if (tree?.r===6 && !tree.species) continue; // Kell mushroom
+        if (tree?.snag || tree?.r===6 && !tree.species) continue; // dead wood or Kell mushroom
         const kind=tree ? (tree.r===7 || tree.r===3 && tree.species===1 ? 'pine':'leaves') : prop;
         if (kind==='leaves'||kind==='pine') {
-          hear(kind,dx,dy,d);
-          hear('wood',dx,dy,d);
+          hear(kind,point); hear('wood',point); hear('north',point);
+        } else if (kind==='reeds' || rushes.has(i)) {
+          const bank=[i-1,i+1,i-map.w,i+map.w].some(j=>map.t[j]===4 &&
+            map.pal[map.b[j]]?.liquid!=='lava' && hydrology.iceAt(map,j%map.w,Math.floor(j/map.w))==='open');
+          hear('reeds',point);
+          if (bank || zone==='marsh') hear('margin',point);
+        } else if (t<=1 && !o && !map.fo?.[i] && !town) {
+          if (zone==='desert' || zone==='scrub') hear('dry',point);
+          else if (zone ? zone==='meadow'||zone==='coast'||zone==='town' : map.b[i]!==9) hear('open',point);
         }
       }
     }
-    if (town) hear('town',0,0,0);
-    else {
+    if (town) {
+      h.town=h.working || {x,y,d:0};
+      sites.town=sites.working || [h.town];
+    } else {
       const i=Math.round(y)*map.w+Math.round(x);
-      if (map.t[i]<2 && map.b[i]!==9 && !map.fo?.[i] && (!h.wood || h.wood.d>9)) hear('open',0,0,0);
-      if (h.wood && !map.fo?.[i]) h.edge=h.wood;
-      if (h.wood && h.water) h.thicket=h.wood;
+      if (h.wood && h.wood.d<=9 || map.fo?.[i]) delete h.open;
+      if (h.wood && !map.fo?.[i]) { h.edge=h.wood; sites.edge=sites.wood; }
+      if (h.wood && h.water) { h.thicket=h.wood; sites.thicket=sites.wood; }
     }
     return h;
   }
@@ -103,7 +142,8 @@ const FieldSound = (() => {
     }
     // A passing breeze is distinct from a forecast high wind.
     const pulse=Math.sin(time/8+region)*.45+Math.sin(time/21+region*2)*.55;
-    const wind=kind==='wind'?intensity*(.85+.15*pulse):Math.max(0,pulse-.16)*.33;
+    const strength=weather.wind ?? (kind==='wind'?intensity:null);
+    const wind=strength===null ? Math.max(0,pulse-.16)*.33 : strength*(.85+.15*pulse);
     result.wind_leaves=leaves*wind;
     result.wind_reeds=level('reeds')*wind;
     result.wind_pines=pine*wind*(1-snow);
@@ -112,59 +152,119 @@ const FieldSound = (() => {
       .sort((a,b)=>b[1]-a[1]).slice(0,3).map(([key,v])=>['field_'+key,v*(shelter ? .18 : 1)]));
   }
   function eligible(s) {
-    if (s.shelter || s.weather.kind==='ash' || s.weather.intensity>=.5) return [];
+    const {kind,intensity,wind=0}=s.weather;
+    if (s.shelter || kind==='ash' || wind>=.75 ||
+        (['rain','snow','wind'].includes(kind) && intensity>=.5)) return [];
     return birds.filter(([name,regions,key,seasons,phases])=>{
       if (!regions.includes(s.region)||!s.h[key]||s.h[key].d>64||
           !seasons.includes(s.season)||!phases.includes(s.phase)) return false;
-      if (s.phase==='dawn' && s.light<.4 && ['chaffinch','woodpecker','coal_tit','reed_warbler'].includes(name)) return false;
+      if (name==='loon' && s.phase==='night' && (kind==='rain'||kind==='snow'||wind>.4)) return false;
+      if (name==='hawk' && (s.h.water || s.h.wood?.d<=9 || kind==='rain'||kind==='snow')) return false;
+      if (s.phase==='dawn' && s.light<.4 && ['chaffinch','woodpecker','coal_tit','reed_warbler','crow','redwing'].includes(name)) return false;
       return !(name==='tawny_owl' && s.phase==='dawn' && s.light>.45);
     });
+  }
+  // Chance of a second phrase, minimum and maximum onset spacing in seconds,
+  // and chance of an answer. Other takes already contain a complete sequence.
+  const bouts={
+    loon:[.68,5,15,.22], redwing:[.45,4,9,.18],
+    crow:[0,3,8,.22], raven:[0,4,9,.27], thermal_raven:[0,4,10,.12],
+    thrush:[.52,3.5,6,.15], robin:[.39,4,8,.12], blackbird:[.42,5,9,.15],
+    chaffinch:[.5,4,7,.16], nightingale:[.62,4,7,.2], redstart:[.35,3,6,.12],
+    coal_tit:[.43,3,7,.13], coal_tit_winter:[.15,5,9,.08],
+    woodpecker:[.3,4,8,.1], reed_warbler:[.55,3,6,.14], skylark:[.35,4,7,0],
+    nightjar:[.38,4,8,0], pigeon:[.29,3,6,.08], gull:[0,3,6,.23], oystercatcher:[0,3,7,.17]
+  };
+  function valid(s,point) {
+    if (!s || !point.id || !eligible(s).some(([id])=>id===point.id)) return false;
+    const sites=s.h.sites?.[point.key] || [s.h[point.key]];
+    return sites.some(p=>p.x===point.x && p.y===point.y);
   }
   function calls(clips,random=Math.random) {
     let next=null, pending=null, previous=null;
     const rests=new Map(),takes=new Map(),phrases=new Map();
     for (const clip of Object.keys(clips)) {
       const match=/^field_(.+)_\d+$/.exec(clip);
-      if (!match) continue;
+      if (!match || ['field_crow_5','field_raven_5'].includes(clip)) continue;
       if (!phrases.has(match[1])) phrases.set(match[1],[]);
       phrases.get(match[1]).push(clip);
     }
     const pick=list=>list[Math.floor(random()*list.length)];
-    function update(s,now,play) {
+    function plan(s,now) {
+      const options=eligible(s).filter(([id])=>(rests.get(id)||0)<=now && phrases.has(id));
+      if (!options.length) return null;
+      const others=options.filter(([id])=>id!==previous);
+      const lake=options.find(([id])=>id==='loon' && s.phase!=='day' && s.h.lake.d<=25);
+      const beach=others.filter(row=>row[2]==='shore' && s.h.shore.d<=4);
+      const row=lake || pick(beach.length?beach:others.length?others:options);
+      const [id,,key]=row, site=s.h[key], level=.15+random()*.09;
+      const {x,y}=site, singer={x,y,id,key,level};
+      const queue=[];
+      // Only commit shuffled takes on actual playback, including partial bouts.
+      const variants=phrases.get(id);
+      let used=takes.get(id)||[];
+      function add(point,delay) {
+        const exhausted=used.length===variants.length;
+        const skip=exhausted ? used.slice(0,variants.length>1 ? 1 : 0) : used;
+        const clip=pick(variants.filter(k=>!skip.includes(k)));
+        used=[clip,...(exhausted ? [] : used)];
+        queue.push({point,clip,delay,used});
+      }
+      if (id==='tawny_owl') {
+        queue.push({point:singer,clip:'field_tawny_owl_1',delay:0},
+          {point:singer,clip:'field_tawny_owl_2',delay:4.23});
+      } else {
+        add(singer,0);
+        if (bouts[id]) {
+          const [again,low,high,reply]=bouts[id];
+          const delay=()=>low+random()*(high-low);
+          if (random()>1-again) add(singer,delay());
+          const nearby=s.h.sites?.[key]||[];
+          const other=nearby.filter(p=>p.d<=42 && (p.x-x)**2+(p.y-y)**2>=9);
+          if (other.length && random()>1-reply) {
+            const {x,y}=pick(other), answer={x,y,id,key,level:level*.63};
+            if (id==='crow' || id==='raven') queue.push({point:answer,clip:'field_'+id+'_5',delay:delay()});
+            else add(answer,delay());
+          } else if (id==='loon' && queue.length===2 && random()>.68) add(singer,delay());
+        }
+      }
+      return {row,queue,due:now,first:true};
+    }
+    function update(s,now,play,warm) {
       if (!s) { pending=next=null; return; }
       if (next===null) next=now+5+random()*7;
-      if (now<next) return;
-      const options=eligible(s).filter(([id])=>(rests.get(id)||0)<=now);
-      if (pending && (!options.includes(pending.row)||now>pending.until)) {
-        pending=null; next=now+4; return;
-      }
       if (!pending) {
-        if (!options.length) { next=now+3+random()*4; return; }
-        const others=options.filter(([id])=>id!==previous);
-        const row=pick(others.length?others:options), id=row[0];
-        // Reshuffle after exhausting the bag. Never repeat the last phrase
-        // across the boundary if another take is available.
-        const variants=phrases.get(id)||[];
-        const recent=takes.get(id)||[];
-        const exhausted=recent.length===variants.length;
-        const skip=exhausted ? recent.slice(0,variants.length>1 ? 1 : 0) : recent;
-        const clip=pick(variants.filter(k=>!skip.includes(k)));
-        if (!clip) { next=now+5; return; }
-        pending={row,clip,until:now+3,used:exhausted ? [] : recent};
+        if (now<next) return;
+        pending=plan(s,now);
+        if (!pending) { next=now+3+random()*4; return; }
       }
-      const {row,clip,used}=pending, [id,,key,,,rest=38]=row;
-      const point=s.h[key];
-      const offset=point.d===0?(random()-.5)*9:0;
-      if (!play(clip,{x:point.x+offset,y:point.y,id,level:.15+random()*.09})) return;
-      previous=id;
-      takes.set(id,[clip,...used]);
-      rests.set(id,now+rest*(1+random()*.55));
-      const gap={dawn:10,day:23,dusk:19,night:48}[s.phase];
-      next=now+gap*(1+random())*(s.season==='winter'?1.65:1);
-      pending=null;
+      const {row,queue,due,first}=pending, [id,,,,,rest=38]=row;
+      const {point,clip,used}=queue[0];
+      // A fresh observation must confirm even a prefetched note. An interrupted
+      // sequence never catches up or follows the listener to the next patch.
+      if (!valid(s,point) || now>due+(first?3:.45)) {
+        pending=null; next=Math.max(next,now+4); return;
+      }
+      if (now+.25<due) return;
+      const at=Math.max(now,due);
+      if (!play(clip,{...point,at})) return;
+      if (used) takes.set(id,used);
+      if (first) {
+        previous=id;
+        const dawn=id==='loon' && s.phase==='dawn';
+        rests.set(id,at+(dawn?60+random()*60:rest*(1+random()*.55)));
+        const gap={dawn:10,day:23,dusk:19,night:48}[s.phase];
+        const cost=id==='tawny_owl'?1:queue.length;
+        next=at+gap*cost*(1+random())*(s.season==='winter'?1.65:1);
+      }
+      queue.shift();
+      if (!queue.length) { pending=null; return; }
+      pending.first=false;
+      pending.due=at+queue[0].delay;
+      warm?.(queue[0].clip);
     }
     return update;
   }
-  return {habitat,weatherMix,eligible,calls,falloff,birds};
+  return {habitat,weatherMix,eligible,calls,falloff,birds,valid};
 })();
 if (typeof module!=='undefined') module.exports=FieldSound;

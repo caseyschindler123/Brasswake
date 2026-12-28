@@ -22,15 +22,20 @@
     if (environmentFixture) return day * 5_400_000 + environmentFixture.boundaries[phase];
     return WorldCalendar.phaseStart(day, phase);
   }
-  function environmentReadWeather(region) {
-    return environmentFixture ? environmentFixture.weather[region] : host.weather?.(region);
+  function environmentReadWeather(region,x,y) {
+    return environmentFixture ? environmentFixture.weather[region] : host.weather?.(region,x,y);
   }
   const environmentEmitters = [];
   const warmLight = [255, 189, 105];
   let environmentPhaseOverride = null, environmentSolar = null;
   const environmentFootprints = [];
   let environmentSnow = [];
-  let environmentSnowTime = -1;
+  let environmentSnowTime = -1, environmentX, environmentY, environmentRegion;
+  const environmentRegionalSeasons = [];
+  function environmentSeasonsAt(region) {
+    if (!environmentCalendar) return null;
+    return environmentRegionalSeasons[region] ??= SeasonalEnvironment.seasons(environmentCalendar,region);
+  }
   const environmentFoliage = new Map();
   const environmentFoliageBudget = 4 * 1024 * 1024;
   let environmentFoliageBytes = 0, environmentFoliageBuilds = 0;
@@ -48,11 +53,14 @@
   function environmentFrame(dt) {
     environmentFoliageBuilds = 0;
     environmentCalendar = environmentSnapshot();
-    if (!environmentCalendar || environmentCalendar.elapsedMs !== environmentSnowTime) {
+    if (!environmentCalendar || environmentCalendar.elapsedMs !== environmentSnowTime ||
+        P.x!==environmentX || P.y!==environmentY || curReg!==environmentRegion) {
+      environmentX=P.x; environmentY=P.y; environmentRegion=curReg;
+      environmentRegionalSeasons.length=0;
       environmentSnowTime = environmentCalendar?.elapsedMs ?? -1;
       environmentWeather.length = 0;
       environmentSnow.length = 0;
-      environmentSeasons = environmentCalendar && SeasonalEnvironment.seasons(environmentCalendar);
+      environmentSeasons = environmentSeasonsAt(curReg);
     }
     const day = environmentCalendar?.absoluteDay;
     const cacheKey = environmentCalendar ? day + '/' + environmentCalendar.phase : null;
@@ -107,7 +115,7 @@
   function environmentSnowAt(region) {
     if (!environmentCalendar) return 0;
     return environmentSnow[region] ??= SeasonalEnvironment.snow(
-      environmentCalendar, environmentAt(region), region, environmentPhaseStart, environmentSeasons);
+      environmentCalendar, environmentAt(region), region, environmentPhaseStart, environmentSeasonsAt(region));
   }
   function clearEnvironment() {
     environmentRoom = false;
@@ -116,6 +124,7 @@
     environmentSolar = environmentSun = null;
     environmentFootprints.length = 0;
     environmentSnowTime = -1;
+    environmentRegionalSeasons.length=0;
     environmentEmitters.length = 0;
     environmentWeather.length = 0;
     environmentSnow.length = 0;
@@ -156,7 +165,7 @@
     let alive = 0;
     for (const p of parts) {
       if (p.fx !== spawn && weather) p.l -= dt * 3;
-      if (p.fx === 'rain') { p.y += 260 * dt; p.x -= 40 * dt; }
+      if (p.fx === 'rain') { p.y += 260 * dt; p.x -= (16+48*(weather?.wind??.5)) * dt; }
       else if (p.fx === 'snow') { p.y += (18 + p.s * 16) * dt; p.x += Math.sin(p.y / 14 + p.s * 9) * 12 * dt; }
       else if (p.fx === 'ember') { p.y -= (20 + p.s * 26) * dt; p.l -= dt * .35; }
       else { p.x += (p.fx === 'mist' ? 8 : 3) * dt; p.y -= 4 * dt; p.l -= dt * .2; }
@@ -174,7 +183,7 @@
   function paintEnvironmentWeather(g) {
     if (environmentCalendar && environmentInterior > .6) return;
     const weather = environmentCalendar && environmentAt(curReg);
-    if (weather?.intensity>0 && (weather.kind==='mist'||weather.kind==='rain'||weather.kind==='ash')){
+    if (weather?.intensity>0 && (weather.kind==='mist'||weather.kind==='rain'||weather.kind==='cloud'||weather.kind==='ash')){
       const color=weather.kind==='ash'?'91,75,70':weather.kind==='mist'?'166,181,176':'122,144,156';
       const intensity=weather.intensity*(1-environmentInterior)*(weather.kind==='mist'?.16:.075);
       g.fillStyle=`rgba(${color},${intensity})`;
@@ -285,9 +294,16 @@
     const local = hash(x, y, 1534);
     const terrain = kind === 3 ? 1 : kind === 2 ? .62 : .8;
     const snow = environmentSnowAt(region) * terrain;
-    const winter = environmentSeasons.winter;
-    const autumn = environmentSeasons.autumn;
-    const spring = environmentSeasons.spring;
+    const {winter,autumn,spring} = environmentSeasonsAt(region);
+    // Let lowland soil lose its summer green even on a clear winter day.
+    // Preserve the painted texture, routes, cropland and permanent rock.
+    if(kind<3&&(snow>.05||winter>.12||autumn>.16)){
+      const alpha=g.globalAlpha;
+      g.fillStyle=snow>.05?'#dce3e4':'#ad8348';
+      g.globalAlpha=alpha*(snow>.05?.48*snow:region===5?0:.12*autumn+.15*winter);
+      g.fillRect(sx,sy,T,T);
+      g.globalAlpha=alpha;
+    }
     if (snow > .03 && local < snow * .86) {
       // Keep thin deposits broken up, especially in the projected town view
       // where repeating large rectangles turn into a grid of bright diamonds.
@@ -313,24 +329,45 @@
     return false;
   }
   function dormantTreeWeight(plant) {
-    if (!environmentSeasons?.winter || !/^tree[0-7]$/.test(plant.key) ||
+    if(plant.snag)return 1;
+    if (!/^tree[0-7]$/.test(plant.key) ||
         plant.r===3 || plant.r===7 || plant.r===6 && plant.species===0) return 0;
+    const seasons=plantSeasons(plant.region);
+    if(!seasons)return 0;
+    const {winter,spring}=seasons;
     const variation = Landscape.hash(plant.x,plant.y,1781) * .35;
-    return clamp((environmentSeasons.winter-variation)/.60,0,1);
+    const retain=plant.r===8&&plant.species===0&&variation>.23?.09:0;
+    return clamp((winter-variation)/.60+spring*variation*.55,0,1)*(1-retain);
   }
   function paintEnvironmentCanopy(g, im, plant, alpha) {
-    if (!environmentSeasons || !/^tree[0-7]$/.test(plant.key) ||
-        plant.r===6 && plant.species===0) return;
-    if (plant.r === 7) {
-      paintVariant('snow',environmentSnowAt(plant.r));
-    } else {
-      const {spring,autumn} = environmentSeasons;
-      paintVariant('spring',spring);
-      paintVariant('autumn',autumn);
+    const season=plantSeasons(plant.region);
+    const tree=/^tree[0-7]$/.test(plant.key);
+    if (!season || plant.snag || plant.r===6&&(tree&&plant.species===0||plant.slot===0) ||
+        !tree&&plant.slot===undefined)return;
+    const {spring,summer,autumn,winter}=season;
+    const evergreen=tree&&(plant.r===7||plant.r===3)||plant.slot===0&&(plant.r===7||plant.r===8);
+    const offset=tree?Landscape.hash(plant.x,plant.y,1778)*.3:0;
+    if(tree||plant.slot<4){
+      paintVariant('spring',spring*(tree?1:.6));
+      if(!evergreen){
+        const turning=clamp((autumn-offset)/(.99-offset),0,1);
+        paintVariant(plant.grass?'straw':'autumn',turning);
+        if(!tree)paintVariant('straw',winter);
+      }
+    }
+    if(im.seasonPaint){
+      if(plant.r===7)paintVariant('paint',environmentSnowAt(plant.region));
+      else if(tree&&plant.r===8)paintVariant('paint',autumn);
+      else if(tree||plant.r===2){
+        // The red dots in the original painting belong to late fruit only.
+        const day=environmentCalendar.elapsedMs/5_400_000%10;
+        const ripeness=clamp((day-4-offset*5)/3,0,1);
+        paintVariant('ripe',autumn*.85+summer*(day<3&&autumn?1:ripeness));
+      }else paintVariant('paint',summer+.72*spring);
     }
     function paintVariant(mode, weight) {
       if (weight < .005) return;
-      const image = environmentCanopy(im,mode,plant);
+      const image = mode==='paint'?im.seasonPaint:environmentCanopy(im,mode,plant);
       if (!image) return;
       g.globalAlpha = alpha * weight;
       g.drawImage(image,0,0,plant.w,plant.h);
@@ -385,12 +422,13 @@
     const {width:w,height:h}=im;
     const rootY=Math.floor(plant.originY*h/plant.h);
     const rootX=Math.round((plant.flip?plant.w-plant.originX:plant.originX)*w/plant.w);
-    const source=im.getContext('2d').getImageData(0,0,w,h);
+    const original=plant.r===8&&plant.species===0?im:im.seasonPaint||im;
+    const source=original.getContext('2d').getImageData(0,0,w,h);
     const pixels=source.data, state=new Uint8Array(w*h), queue=new Int32Array(w*h);
     const pale=plant.r===6||plant.r===1&&plant.species===1;
     for(let i=0;i<state.length;i++){
       const p=i*4,r=pixels[p],green=pixels[p+1],b=pixels[p+2];
-      const bark=r-green>Math.max(2,(green-b)*.30) ||
+      const bark=r-green>Math.max(2,(green-b)*.30)&&r<green*1.85 ||
         pale&&r>=green-3&&Math.max(r,green,b)-Math.min(r,green,b)<29;
       if(pixels[p+3]>=48&&bark&&green>28)state[i]=1;
     }
@@ -410,13 +448,50 @@
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)add(x+dx,y+dy);
     }
     // Borrow a registered bare crown when paint conceals this source branch structure.
-    if(highest>rootY*.49||count<state.length*.016||count>state.length*.23)return false;
-    for(let i=0;i<state.length;i++)if(state[i]!==2&&Math.floor(i/w)<rootY*.91)pixels[i*4+3]=0;
+    if(highest>rootY*.68||count<state.length*.009||count>state.length*.28)return false;
+    for(let i=0;i<state.length;i++){
+      if(state[i]!==2&&(Math.floor(i/w)<rootY*.91||Math.abs(i%w-rootX)>w*.2))pixels[i*4+3]=0;
+    }
     g.putImageData(source,0,0);
+    // Carry the actual painted forks into the fine tracery of a bare crown.
+    // Find the high points of connected bark in strips, never detached leaves.
+    const gap=Math.max(6,Math.floor(w/14)),seed=plant.r*9+plant.species;
+    g.save();g.lineCap='round';
+    for(let left=0;left<w;left+=gap){
+      let joint;
+      for(let y=highest;!joint&&y<rootY*.68;y++)for(let x=left;x<Math.min(w,left+gap);x++){
+        if(state[y*w+x]===2){joint=[x,y];break;}
+      }
+      if(!joint)continue;
+      const [x,y]=joint;
+      const paleBark=pale?'#b6a692':'#68523c';
+      const willow=plant.r===2&&plant.species===0;
+      const spread=plant.r===4?.28:plant.r===2?.21:.18;
+      const dx=(x-rootX)*.4+(Landscape.hash(left,seed,1761)-.5)*w*spread;
+      const dy=-Math.min(y*.44,h*(.1+.16*Landscape.hash(left,seed,1762)));
+      function branch(a,b,u,v,size,n){
+        const kink=Landscape.hash(a,b,n+seed)-.5;
+        const endX=a+u,endY=b+v;
+        if(endX<1||endY<1||endX>w-1||endY>h-1)return;
+        g.beginPath();g.moveTo(a,b);g.lineTo(a+u*.4+v*kink*.43,b+v*.55);
+        g.lineTo(endX,endY);g.lineWidth=size;g.strokeStyle='#392f24';g.stroke();
+        if(!n)return;
+        g.lineWidth=size*.45;g.strokeStyle=paleBark;g.stroke();
+        branch(endX,endY,u*.55+v*kink*.36,v*.49,size*.58,n-1);
+        branch(endX,endY,v*(kink<0?.44:-.44),v*(willow?-.75:.32),size*.42,n-1);
+        if(n>1)branch(a+u*.4+v*kink*.43,b+v*.55,v*kink*.8,v*.41,size*.48,n-1);
+      }
+      branch(x,y,dx,dy,Math.max(1.6,w/89),3);
+    }
+    g.restore();
     return true;
   }
   function environmentCanopy(im, mode, plant) {
-    const size = im.width * im.height * 4;
+    // Two samples per logical pixel on mature crowns leave space for several
+    // overlapping forest families during a transition within the same 4 MiB.
+    const factor=plant&&im.width>=200?2/3:1;
+    const width=Math.ceil(im.width*factor),height=Math.ceil(im.height*factor);
+    const size = width * height * 4;
     if (size > environmentFoliageBudget) return null;
     let variants = environmentFoliage.get(im);
     if (variants) { environmentFoliage.delete(im); environmentFoliage.set(im, variants); }
@@ -433,16 +508,36 @@
       if (oldest === im) variants = null;
       environmentFoliage.delete(oldest);
     }
-    const image = mk(im.width, im.height), g = image.getContext('2d', { willReadFrequently: true });
+    const image = mk(width,height), g = image.getContext('2d', { willReadFrequently: true });
     image.hr=im.hr;
     image.sm=im.sm;
     if(mode==='dormant'){
-      if(!paintRegisteredBark(g,im,plant)&&!paintBorrowedBark(g,im,plant))return null;
+      const target=factor===1?g:mk(im.width,im.height).getContext('2d');
+      if(!paintRegisteredBark(target,im,plant)&&!paintBorrowedBark(target,im,plant))return null;
+      if(target!==g)g.drawImage(target.canvas,0,0,width,height);
     }else{
-      g.drawImage(im, 0, 0);
-      const frame = g.getImageData(0, 0, im.width, im.height), p = frame.data;
-      const color = { snow:[166,184,180], autumn:[175,103,50], spring:[163,173,109], dormantCrop:[145,123,89] }[mode];
+      g.drawImage(im,0,0,width,height);
+      const frame = g.getImageData(0,0,width,height), p = frame.data;
+      const color = { straw:[177,146,91], autumn:plant?.species?[189,144,60]:[175,103,50],
+        spring:[154,176,101], dormantCrop:[145,123,89] }[mode];
+      const blossoms=mode==='spring'&&im.seasonPaint&&plant.r!==7&&plant.r!==8;
+      let original;
+      if(blossoms||mode==='ripe'){
+        g.clearRect(0,0,width,height);
+        g.drawImage(im.seasonPaint,0,0,width,height);
+        original=g.getImageData(0,0,width,height).data;
+      }
       for (let i = 0; i < p.length; i += 4) {
+        if(!p[i+3])continue;
+        if(mode==='ripe'){
+          if(original[i]-p[i]>18){
+            p[i]=original[i];p[i+1]=original[i+1];p[i+2]=original[i+2];
+          }else p[i+3]=0;
+          continue;
+        }
+        if(original&&original[i]-p[i]>18){
+          p[i]=236;p[i+1]=204;p[i+2]=187;continue;
+        }
         const green = Math.max(0, Math.min(1, (p[i+1] - p[i+2] - 3) / 42)) *
           Math.max(0, Math.min(1, (p[i+1] - p[i] + 10) / 33));
         const light = p[i+1] / 138;
@@ -450,16 +545,6 @@
           p[i+channel] += (color[channel] * light - p[i+channel]) * green;
       }
       g.putImageData(frame, 0, 0);
-      if(mode==='spring'&&plant&&(plant.r===1||plant.r===4||plant.r===8)&&plant.species===1){
-        for(let i=0;i<24;i++){
-          const x=Math.floor(Landscape.hash(plant.r,i,1741)*im.width),
-            y=Math.floor(Landscape.hash(plant.stage,i,1742)*im.height*.68);
-          const index=(y*im.width+x)*4;
-          if(p[index+3]<250||p[index+1]-p[index+2]<18)continue;
-          g.fillStyle=i%3?'#e3c9adad':'#d4aba3c2';
-          g.beginPath();g.ellipse(x,y,im.width*.011,im.width*.007,-.5,0,Math.PI*2);g.fill();
-        }
-      }
     }
     variants ||= {};
     variants[mode] = image;
@@ -471,7 +556,7 @@
   function environmentCropImage(e, image) {
     if (!environmentCalendar || e.kind!=='farmplot' || !e.crop || typeof FarmSeasons==='undefined') return image;
     const region=e.r||curReg;
-    const conditions=FarmSeasons.conditions(e.crop,e,{calendar:environmentCalendar,region,weather:environmentAt(region)});
+    const conditions=FarmSeasons.conditions(e.crop,e,{calendar:environmentCalendar,region,weather:environmentReadWeather(region,e.x,e.y)});
     if (!conditions.dormant) return image;
     return environmentCanopy(image,'dormantCrop') || image;
   }

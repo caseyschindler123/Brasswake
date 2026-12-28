@@ -25,10 +25,14 @@ const SeasonalEnvironment = (() => {
   }
   const unit = n => Math.max(0, Math.min(1, n));
   function ease(n) { const t = unit(n); return t * t * (3 - 2 * t); }
-  const seasonalSnow = [0, 0, .11, .16, .54, 0, .19, .90, .62];
+  const seasonalSnow = [0, 0, 0, 0, .49, 0, .17, .83, .55];
+  // Northern leaf-out lags the calendar and autumn arrives earlier. Keep
+  // the date itself fixed for fishing, farming and the scheduled ice rules.
+  const springLag = [0,-.4,-1.2,-.5,0,-.7,.65,1.5,.9];
   const dayMs = 5_400_000;
-  function seasons(calendar) {
-    const position = calendar.elapsedMs / dayMs % 40;
+  function seasons(calendar,region=0) {
+    const date = calendar.elapsedMs / dayMs % 40;
+    const position = (date+40-(springLag[region]||0)*Math.cos(date*Math.PI/20))%40;
     const season = Math.floor(position / 10);
     const day = position % 10;
     const weights = [0, 0, 0, 0];
@@ -52,7 +56,7 @@ const SeasonalEnvironment = (() => {
     const daylight = (1 - night) * (1 - interior);
     if (daylight <= .01 || !(sunset > sunrise)) return null;
     const hour = unit((elapsed - sunrise) / (sunset - sunrise)) * 2 - 1;
-    const cover = ['rain','snow','mist','ash'].includes(weather.kind) ? unit(weather.intensity) : 0;
+    const cover = ['rain','snow','mist','ash','cloud'].includes(weather.kind) ? unit(weather.intensity) : 0;
     const direct = daylight * (1 - .86 * cover);
     return {
       warmth: direct * hour * hour * (hour < 0 ? .058 : .083),
@@ -60,19 +64,22 @@ const SeasonalEnvironment = (() => {
     };
   }
   function snow(calendar, weather, region, phaseStart, weights) {
-    const ground = seasonalSnow[region] * (weights?.winter ?? seasons(calendar).winter) || 0;
+    const winter = weights?.winter ?? seasons(calendar,region).winter;
+    const ground = (seasonalSnow[region] || 0) * winter;
     const event = weather?.kind === 'snow' ? unit(weather.intensity || 0) : 0;
     const at = calendar.elapsedMs;
     if (region === 1 && (event || weather?.accumulation > 0)) {
       const lastDawn = phaseStart(calendar.absoluteDay, 'dawn');
       const day = calendar.absoluteDay - (at < lastDawn ? 1 : 0);
-      const start = weather.atMs ?? phaseStart(day, 'day') + 300_000;
-      const end = weather.endMs ?? start + 300_000;
-      const thaw = weather.thawMs ?? phaseStart(day + 1, 'dawn');
+      const fall = weather.settled ?? weather;
+      const start = fall.atMs ?? phaseStart(day, 'day') + 300_000;
+      const end = fall.endMs ?? start + 300_000;
+      const thaw = fall.thawMs ?? phaseStart(day + 1, 'dawn');
       return .24 * ease((at - start) / Math.max(1, end - start)) *
         (1 - ease((at - end) / Math.max(1, thaw - end)));
     }
-    return ground;
+    const high = region===1||region===2||region===5 ? 0 : (weather?.altitude||0)*winter*.38;
+    return unit(ground + high + (weather?.accumulation||0));
   }
   return { settings, sunlight, setPreference, preference: name => preferences[name], seasons, daylight, snow };
 })();

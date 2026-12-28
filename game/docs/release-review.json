@@ -1,387 +1,129 @@
 {
-  "live": "606b8ea9bfd76dfa602ff879a18e62efd1c03555",
-  "inputs": "b9066634e35b08295d2c588f66177043e67ecfd481e07ca2ef6a15f97d92e28d",
+  "live": "429b16c4bb636dd25331f893acd6bffdf25e26a1",
+  "inputs": "5938ee527955bef660184d98fe7b1929ffd33364aa7fc01cfa6738713163cb43",
   "templates": [
     {
-      "guide": "equipment",
-      "example": "game/src/equipment_rules.js",
-      "reason": "Keep fixed catalogue pieces inside the normal equipment and defense calculation."
-    },
-    {
-      "guide": "menus",
-      "example": "game/src/interface/menu_components.css",
-      "reason": "Extend existing responsive merchant and speaker controls for touch and keyboard."
-    },
-    {
-      "guide": "dialogue",
-      "example": "game/src/pilgrimage_campaign_scenes.js",
-      "reason": "Use the existing speaker card and reply flow for the pier and workshop."
-    },
-    {
-      "guide": "quests",
-      "example": "game/src/quests.js",
-      "reason": "Keep lesson gates, optional company and resumable objectives with the active character."
-    },
-    {
-      "guide": "buildings",
-      "example": "game/src/scene_venues.js",
-      "reason": "Reuse the physical counter, footprint and doorway system for every shop."
-    },
-    {
       "guide": "assets",
-      "example": "game/src/character_roster.js",
-      "reason": "Match the named portrait with her existing directional rig and packed art paths."
+      "example": "game/docs/03_ART_STYLE.md",
+      "reason": "Use the registered outdoor art cuts with their existing painted foot, collision and scale conventions. The seasonal vegetation and desert substitutions share the original sheets."
     },
     {
-      "guide": "npcs",
-      "example": "game/src/scene_b.js",
-      "reason": "Use existing world contacts and reach checks for trade staff."
-    },
-    {
-      "guide": "menus",
-      "example": "game/src/interface/menu_shop.js",
-      "reason": "Present buying and selling through the standard merchant controls."
+      "guide": "creatures",
+      "example": "game/src/wilderness_species.js",
+      "reason": "Use the Plains Bison species row, territory fitter and group behavior for habitat placement, activity and individual tame identities."
     },
     {
       "guide": "menus",
       "example": "game/src/interface/menu_market.js",
-      "reason": "Keep the existing market and stable interactions for regional riders."
+      "reason": "Follow the existing registered menu pattern for showing current local information. Keep the existing Almanac, farm controls and action guards."
     }
   ],
   "dialogue": {
-    "revision": "dcf2baec55d48b1ecb08fdf613f37f9fdfae529ea4aab6dac2a8a2195327484c",
-    "writers": [
-      "writer-a",
-      "writer-b",
-      "writer-c",
-      "writer-d"
-    ],
-    "reviewer": "reader-a",
-    "verdict": "approved",
-    "authority": "confirmed",
-    "coverage": "The Armorer took 8 gold for one pair of leather gloves.",
-    "reading": "Read the crossing, optional walk, gift, shopping, meeting Odalys and return to the pier in order. Removed misplaced jokes and premature equipment advice. Corrected the first fishing kit condition, repeat introduction and warehouse directions. The reader confirmed the warm, practical voice, matching map labels and freedom to leave or keep the money.",
-    "play": "Walked all ten stops continuously by keyboard from a prepared pier save to the Odalys handoff, choosing to keep the gold. Verified the gift across reload and purchased gloves separately at a prepared workshop checkpoint on desktop and emulated WebKit. Checked the return after M-07 from a prepared save."
+    "revision": "9172c3c6f14e7ee420062262e5cab6c7e6fba296c86be9fe91652e8482ae8dd2",
+    "unaffected": "Terrain, plant paint, wildlife activity, ambient sound, local weather and farm projection feed existing player controls. No dialogue, scripted encounters, choices or speaker changes enter this revision."
   },
   "changes": [
     {
-      "guide": "story/arrival.md",
-      "paths": [
-        "game/src/game.js",
-        "game/src/pilgrimage_campaign.js",
-        "game/src/pilgrimage_campaign_scenes.js",
-        "game/src/pilgrimage_campaign_text.js",
-        "game/src/pilgrimage_play.js",
-        "game/src/quests.js",
-        "game/src/story/first_day.js",
-        "game/src/story/harbour_walk.js"
-      ],
-      "before": "",
-      "after": "At the anvil Tamsin tells you about Edda and gives you 10 gold once.",
-      "why": "Checked the optional walk, one gift on reload and the later meeting against arrival and pilgrimage guidance."
-    },
-    {
-      "guide": "story/arrival.md",
-      "paths": [
-        "game/src/game.js",
-        "game/src/story/first_day.js"
-      ],
-      "before": "Equipping the gift unlocks the sale instruction.",
-      "after": "Equipping the gift unlocks the resale lesson.",
-      "why": "Keep the earlier lesson distinct from the protected weapon and voluntary glove purchase."
-    },
-    {
-      "guide": "story/pilgrimage.md",
-      "paths": [
-        "game/src/pilgrimage_campaign.js",
-        "game/src/pilgrimage_campaign_scenes.js",
-        "game/src/pilgrimage_campaign_text.js",
-        "game/src/pilgrimage_play.js"
-      ],
-      "before": "",
-      "after": "Older `choice:149` replies lead to",
-      "why": "Checked legacy replies against the current privacy branch and interruption handling."
-    },
-    {
-      "guide": "systems/inventory.md",
-      "paths": [
-        "game/src/boat_cargo.js",
-        "game/src/bundle.json",
-        "game/src/game.js",
-        "game/src/interface/menu_estate_storage.js",
-        "game/src/inventory/starter_weapon.js",
-        "game/src/profession_inventory.js"
-      ],
-      "before": "",
-      "after": "The first weapon stays with its owner when worn or carried",
-      "why": "Controlled defeats covered worn, carried, pole and bank cases. Checked transfer boundaries against the inventory and save guides."
-    },
-    {
-      "guide": "systems/inventory.md",
-      "paths": [
-        "game/src/game.js",
-        "game/src/inventory/starter_weapon.js"
-      ],
-      "before": "",
-      "after": "A verified original on a body returns to the Bag once",
-      "why": "Check old remains without turning lookalike weapons into new entitlements."
-    },
-    {
-      "guide": "systems/characters.md",
-      "paths": [
-        "game/src/economy/town_trade.js",
-        "game/src/game.js",
-        "game/src/inventory/starter_weapon.js"
-      ],
-      "before": "A fresh Tallyport stall also stocks a common 24-gold bow",
-      "after": "20-gold Ash short bow",
-      "why": "Compared character creation and the standard Weaponsmith list."
-    },
-    {
-      "guide": "systems/economy.md",
       "paths": [
         "game/src/bundle.json",
-        "game/src/economy/town_trade.js",
-        "game/src/equipment_rules.js",
-        "game/src/game.js",
-        "game/src/interface/menu_shop.js",
-        "game/src/interface/menu_shop_host.js"
+        "game/src/world/habitat_atlas.js",
+        "game/src/scene_regional_towns.js",
+        "game/src/scene_b.js"
       ],
-      "before": "a stall sells up to an epic",
-      "after": "Every forge keeps four 20-gold weapons and basic armor from 8 gold.",
-      "why": "Checked permanent and rotating stock across the eight public towns against the forge tables and recovery cost."
-    },
-    {
-      "guide": "systems/economy.md",
-      "paths": [
-        "game/src/economy/town_trade.js",
-        "game/src/interface/menu_market.js",
-        "game/src/interface/menu_market_host.js",
-        "game/src/interface/menu_shop.js",
-        "game/src/interface/menu_shop_host.js",
-        "game/src/interface/profession_merchant_view.js"
-      ],
+      "guide": "MOUNTAINS_AND_CAVES.md",
       "before": "",
-      "after": "Stallkeepers and Provisioners accept mixed eligible goods.",
-      "why": "Compared specialist acceptance with general sale and buyback handling."
+      "after": "The dry basin stops at rivers and the coast.",
+      "why": "Rechecked regional terrain, chart privacy, approved relief, settlement and movement guides. The full field survey covers all eight regions, fishing, routes and protected terrain. Atlas paint leaves the original terrain and solids intact."
     },
     {
-      "guide": "systems/economy.md",
       "paths": [
-        "game/src/economy/town_trade.js",
+        "game/src/creatures/wilderness_population.js",
+        "game/src/wilderness_species.js",
+        "game/src/scene_wilderness.js",
+        "game/src/scene_wilderness_sites.js",
+        "game/src/scene_b.js",
         "game/src/game.js"
       ],
-      "before": "20% of shop price per fall",
-      "after": "20% of the single-item reference price per fall",
-      "why": "Checked earnings estimates and consistent resale values against the equipment guide."
+      "guide": "world/wilderness.md",
+      "before": "Each region has two named lairs and one named hunting ground.",
+      "after": "The 192 older countryside groups use the same activity and placement rules.",
+      "why": "The full survey and synthetic unreachable herd cover both home systems. Checked current camp definitions and terrain, field guide and taming rules for stale assignments. The survey still supplies saved animal identifiers and route reservations."
     },
     {
-      "guide": "systems/equipment.md",
       "paths": [
-        "game/src/economy/town_trade.js",
-        "game/src/equipment_rules.js",
-        "game/src/item_mass.js"
+        "game/src/rendering/landscape.js",
+        "game/src/scene_b.js",
+        "game/src/scene_environment.js",
+        "game/src/scene_landscape.js"
       ],
-      "before": "",
-      "after": "uses fixed rolls and the ordinary equipment breakdown",
-      "why": "Compared previews, item weight and final equipment with existing calculation rules."
+      "guide": "03_ART_STYLE.md",
+      "before": "Deciduous crowns shed on staggered dates.",
+      "after": "In Haverly, alternate sparse deadwood with thorn, cactus and sandstone at the same foot.",
+      "why": "Checked artwork and field rendering references, original sheets, landscape controls and seasonal phone and desktop captures. Terrain drives rooted static grass, bare wood and fruit. Reused paintings keep collision, foreground reveal and seasonal variants bounded."
     },
     {
-      "guide": "systems/saves.md",
       "paths": [
-        "game/src/economy/town_trade.js",
+        "game/src/scene_environment.js",
+        "game/src/scene_landscape.js",
+        "game/src/world/seasonal_environment.js"
+      ],
+      "guide": "artwork/field.md",
+      "before": "",
+      "after": "Regional leaf color and ground cover follow a smooth seasonal transition.",
+      "why": "Daylight, weather and landscape checks exercise seasonal timing, local snow and illumination. Checked calendar, plant inventory and field references against clear and overcast views."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/scene_b.js",
+        "game/src/world_weather.js",
+        "game/src/world/seasonal_environment.js",
+        "game/src/scene_environment.js"
+      ],
+      "guide": "world/calendar.md",
+      "before": "The forecast lists up to three upcoming weather changes through the next three days.",
+      "after": "Watch for warnings of snow on high passes during lowland rain.",
+      "why": "Compared seasonal simulations, the Almanac and sleep rules with local weather, seasonal surfaces, audio and farm references. The three forecast periods share the same seeded fronts and local projections as field play."
+    },
+    {
+      "paths": [
+        "game/src/estates.js",
+        "game/src/scene_estates.js",
         "game/src/farm.js",
         "game/src/farm_field.js",
-        "game/src/farm_seasons.js",
-        "game/src/game.js",
         "game/src/interface/farm_screen.js",
-        "game/src/inventory/starter_weapon.js"
-      ],
-      "before": "",
-      "after": "Character slots gain optional `tradeDays`, `tradeReceipt` and `harvestedCrops`",
-      "why": "Check per-character limits and restoration without imposing a reset or sharing a purchase across saves."
-    },
-    {
-      "guide": "systems/menus.md",
-      "paths": [
         "game/src/game.js",
-        "game/src/interface/menu_components.css",
-        "game/src/style.css"
+        "game/src/scene_b.js"
       ],
-      "before": "",
-      "after": "Painted named speakers use the shared brass frame",
-      "why": "Checked named dialogue at desktop, portrait and landscape touch widths."
-    },
-    {
-      "guide": "systems/menus.md",
-      "paths": [
-        "game/src/interface/cartography_screen.js",
-        "game/src/interface/menu_components.css",
-        "game/src/interface/menu_estate_storage.js",
-        "game/src/interface/menu_market.js",
-        "game/src/interface/menu_market_host.js",
-        "game/src/interface/menu_places_host.js",
-        "game/src/interface/menu_shop.js",
-        "game/src/interface/menu_shop_host.js",
-        "game/src/interface/profession_merchant_view.js"
-      ],
-      "before": "",
-      "after": "Mixed goods use `shop.stallkeeper`",
-      "why": "Compared trade entry points and map roles with the premises registry."
-    },
-    {
-      "guide": "systems/fishing.md",
-      "paths": [
-        "game/src/economy/town_trade.js",
-        "game/src/game.js",
-        "game/src/interface/menu_market.js",
-        "game/src/interface/menu_market_host.js"
-      ],
-      "before": "",
-      "after": "Fishmongers sell prepared fish and open the catch market.",
-      "why": "Checked the first fishing kit separately from a pole replacement and the fish counter."
-    },
-    {
-      "guide": "systems/housing.md",
-      "paths": [
-        "game/src/economy/town_trade.js",
-        "game/src/interface/menu_estate_storage.js",
-        "game/src/scene_estates.js",
-        "game/src/world/housing_furnishings.js"
-      ],
-      "before": "",
-      "after": "Cinderwick and Aldermoot Stonemasons offer",
-      "why": "Verified regional fixtures against the property and trade guides."
-    },
-    {
       "guide": "systems/professions.md",
-      "paths": [
-        "game/src/economy/town_trade.js",
-        "game/src/farm.js",
-        "game/src/farm_field.js",
-        "game/src/farm_seasons.js",
-        "game/src/interface/farm_screen.js",
-        "game/src/interface/profession_merchant_view.js",
-        "game/src/profession_inventory.js"
-      ],
       "before": "",
-      "after": "After a personal harvest and the required Farming level, one replacement seed",
-      "why": "Checked fallback seed access against the harvest record and profession menu."
+      "after": "Sowing, frost dormancy, growth and wet soil use that same location.",
+      "why": "Compared the estate and rental placement logic, plot checks, farm harvest journey and calendar guide. A crop uses its plot location even when its owner travels. Sleep still provides no labor."
     },
     {
-      "guide": "world/movement.md",
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_market.js",
-        "game/src/interface/menu_market_host.js",
-        "game/src/mount_view.js",
-        "game/src/mounts.js"
-      ],
-      "before": "The stable offers a bay and ten named breeds for 650 gold.",
-      "after": "Ask any Stablekeeper where the current visiting horse is for sale.",
-      "why": "Checked visiting horse timing and the regional catalogue against stable offers."
-    },
-    {
-      "guide": "world/movement.md",
-      "paths": [
-        "game/src/character_field.js",
-        "game/src/mount_view.js",
-        "game/src/mounts.js",
-        "game/src/scene_b.js"
-      ],
-      "before": "",
-      "after": "A gallop uses the table on roads",
-      "why": "Compared mounted road and off-road speeds and legacy collection behavior."
-    },
-    {
-      "guide": "world/settlements.md",
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/cartography_screen.js",
-        "game/src/scene_a.js",
-        "game/src/scene_b.js",
-        "game/src/scene_blackwake.js",
-        "game/src/scene_cartography.js",
-        "game/src/scene_estates.js",
-        "game/src/scene_regional_diagonal.js",
-        "game/src/scene_services.js",
-        "game/src/scene_tallyport_architecture.js",
-        "game/src/scene_tallyport_view.js",
-        "game/src/scene_trade.js",
-        "game/src/scene_venues.js",
-        "game/src/world/service_places.js"
-      ],
-      "before": "service premises have named staff",
-      "after": "service premises have staff labelled by trade",
-      "why": "Checked all public towns and Blackwake for reachable roles, desks and the correct approach."
-    },
-    {
-      "guide": "world/settlements.md",
       "paths": [
         "arttools/packed_manifest.json",
         "game/art/",
-        "game/src/interface/cartography_screen.js",
-        "game/src/scene_a.js",
-        "game/src/scene_b.js",
-        "game/src/scene_blackwake.js",
-        "game/src/scene_cartography.js",
-        "game/src/scene_estates.js",
-        "game/src/scene_regional_diagonal.js",
-        "game/src/scene_services.js",
-        "game/src/scene_tallyport_architecture.js",
-        "game/src/scene_tallyport_view.js",
-        "game/src/scene_trade.js",
-        "game/src/scene_venues.js",
-        "game/src/world/service_places.js"
+        "game/src/audio/audio.js",
+        "game/src/audio/field_clips.js",
+        "game/src/audio/field_sound.js"
       ],
-      "before": "Business picture signs use the same symbol catalogue as persistent discovered service markers",
-      "after": "Business picture signs and the Town map share one symbol catalogue.",
-      "why": "Inspected trade-specific painted stock and checked map and outdoor signs against the registered doors."
+      "guide": "systems/audio.md",
+      "before": "The eight regions share 23 real bird species and 57 recorded phrases",
+      "after": "The eight regions share 27 species and 76 real excerpts.",
+      "why": "Checked the audio sources, credits, artwork and gameplay references. Species rules and the coast journey exercise open water, shore cover, seasonal voices, variable phrases, answers, fading and weather."
     },
     {
-      "guide": "character-assets/person.md",
       "paths": [
-        "arttools/packed_manifest.json",
+        "game/src/audio/effect_files.js",
+        "game/src/audio/audio.js",
         "game/art/",
-        "game/src/character_field.js"
+        "arttools/packed_manifest.json"
       ],
-      "before": "",
-      "after": "The walking rig carries the painted head and rope.",
-      "why": "Compared the portrait and five standing views with the guide in motion and at the workshop."
-    },
-    {
-      "guide": "systems/economy.md",
-      "paths": [
-        "game/src/economy/town_trade.js",
-        "game/src/interface/menu_market.js",
-        "game/src/interface/menu_market_host.js",
-        "game/src/interface/menu_shop.js",
-        "game/src/interface/menu_shop_host.js",
-        "game/src/interface/profession_merchant_view.js"
-      ],
-      "before": "",
-      "after": "The local calendar date determines the day number",
-      "why": "Compared the four-day cycle with saved per-character limits and changing calendar dates."
-    },
-    {
-      "guide": "world/settlements.md",
-      "paths": [
-        "game/src/scene_trade.js",
-        "game/src/scene_b.js"
-      ],
-      "before": "",
-      "after": "Keep solid innkeepers off fitted roads, shoulders and diagonal corners.",
-      "why": "After the initial review reproduced three blocked routes, reran the deep field survey over 135 routes and confirmed tap access to the Guard beside the book board. Checked the private Boatman by role through sailing and reload."
-    },
-    {
-      "guide": "story/arrival.md",
-      "paths": [
-        "game/src/player/companion.js",
-        "game/src/scene_b.js"
-      ],
-      "before": "",
-      "after": "Tamsin checks each crossing against the player's walking rules.",
-      "why": "Checked the approach to the infirmary by the bridge and tested a closed rail with and without a way around it."
+      "guide": "01_ARCHITECTURE.md",
+      "before": "each deflated creature call, injury and defeat file inflates to the exact source WAV",
+      "after": "each deflated creature call, injury, defeat and cave ambience file inflates to the exact source WAV",
+      "why": "The asset index, source inventory, package and offline checks agree on effect paths and decoded WAV identity. The field recordings and credits remain in the offline package within the existing effect limit."
     }
   ]
 }

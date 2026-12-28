@@ -153,13 +153,40 @@ The built-in image generator supplied a closed exterior and a matched open-door 
 
 ### Whole-world vegetation kit (2026-11-25)
 
-The is released and verified at `3c80162`; exact evidence is in [release history](RELEASE_HISTORY.md#whole-world-living-landscape). Eight new transparent regional sheets supply eight tree silhouettes (two species, four ages) and eight undergrowth/debris pieces each. New-only prompts live in `arttools/landscape_prompts.json`; `arttools/landscape_art.py` records source hashes/crops, removes transparent matte fringe, derives ground-contact anchors from opaque base pixels and packs independent `art/landscape/region-*.webp` atlases plus generated `src/artlandscape.js`. Existing packed artwork, master prompts and generation settings remain unchanged. Eight built-in image-generation calls supplied the kit; no CLI/API image run was used. Raw filenames remain intact in the local source archive. Managed orchard rows reuse the Four Fords apple silhouettes near suitable temperate farms; wild trees follow the ground biome.
+The original kit shipped at `3c80162`. See [release history](RELEASE_HISTORY.md#whole-world-living-landscape). The eight regional sheets each contain two tree species at four ages and eight undergrowth or debris pieces. The prompts live in `arttools/landscape_prompts.json`. The packer in `arttools/landscape_art.py` records the source hashes and crops, removes transparent fringe and derives ground contact from the opaque base. It writes `art/landscape/region-*.webp` and the generated [cut and anchor register](../src/artlandscape.js). The original eight built-in image runs and their source archive remain unchanged.
 
 Kell keeps its pale birch and older mushroom art alongside two additional giant mushroom silhouettes, an olive shelfcap and a russet inkcap. Mature mushroom variants are selected from stable ground coordinates and share the same planted foot and terrain behavior. Highwatch uses four painted street-rock silhouettes with independent shape and scale variation at registered positions. The [catalog scenery source record](reference/town-catalog-scenery-sources.md) contains the prompts, anchors and atlas recipe.
 
-**Northern transitions.** Aldermoot retains its autumn canopy and adds unsnowed pine and spruce toward the wooded outskirts and Brass Barracks. The warm cuts reuse the planted feet and alpha of the painted Highwatch conifers, with neutral frost highlights mapped to shaded needle colors. Between the three northern regions, variegated soil and rock give way to frost, and pale birch precedes the mature Kell mushrooms. Roads and wet margins keep their existing surface art.
+### Static seasonal vegetation
 
-**Seasonal vegetation.** Deciduous crowns shed on staggered dates. The winter cut retains connected bark from the registered asset where the painted branch structure is exposed. Crowns with covered limbs borrow bark from the registered coastal birch cuts. Scale and shade the branches to fit the host crown and preserve its painted root flare. Keep evergreen cypress and conifers and the giant Kell mushrooms distinct. Apple, lime and birch family cuts reuse existing spring color and opaque canopy marks. Keep growth scale, ground contact, mirror and reveal aligned with the existing sprite. The winter cuts and dormant crop variants share the bounded foliage cache. Build one new variant per frame, using the existing sprite while it warms.
+The [placement module](../src/rendering/landscape.js) chooses a habitat at each planted foot. It uses the northern transition through pale birch to mature Kell caps, favors willow and alder along fresh water and keeps apple rows on existing accessible farm trunks. Dry snags and stunted ridge conifers retain their original obstacle cells. In Haverly, alternate sparse deadwood with thorn, cactus and sandstone at the same foot. Rocky patches favor weathered stone. Lowland soil loses green as autumn advances and takes a cool tint under settled snow. Every decorative plant, including fallen fruit, is scenery. Only the existing physical trees, bushes and solid props block travel. Gathering belongs to the separate resource layer.
+
+Each row identifies one packed sheet. The first species occupies `tree0` through `tree3` and the second occupies `tree4` through `tree7`, in sapling, young, mature and veteran order. Detail names follow their numeric IDs from left to right. The generated register above gives each exact source rectangle and foot in pixels at three samples per logical pixel. Packed cost belongs to the whole shared sheet.
+
+| Region and substrate | Tree pair | detail0–3 | detail4–7 | WebP bytes |
+|---|---|---|---|---:|
+| 1 Coastal soil | Oak, silver birch | Hazel, dog rose, fern, salt grass | Leaves, roots, log, stump | 509,178 |
+| 2 Water margins | Willow, black alder | Bog myrtle, bramble, cattails, sedge | Wet leaves, roots, log, stump | 560,304 |
+| 3 Dry scrub | Holm oak, cypress | Rosemary, rockrose, dry fern, gold grass | Dry leaves, roots, log, stump | 381,278 |
+| 4 Temperate meadow | Oak, apple | Hawthorn, rose, fern, field flowers | Leaves, roots, log, firewood | 522,332 |
+| 5 Volcanic and exposed soil | Ash, rowan | Heather, juniper, wiry grass, flowers | Litter, roots, branch, stump | 433,640 |
+| 6 Damp Kell soil | Giant cap, pale birch | Small cap, fern, moss, grass | Litter, roots, log, stump | 348,886 |
+| 7 Cold high ground | Scots pine, spruce | Juniper, heather, fern, alpine grass | Needles, roots, log, stump | 439,614 |
+| 8 Formal gardens and woods | Beech, lime | Box, flowering bush, fern, garden flowers | Copper leaves, roots, log, firewood | 556,766 |
+
+The [scene painter](../src/scene_landscape.js) recomposes the registered oak, birch, alder and apple crowns above the same lower forks. The [seasonal renderer](../src/scene_environment.js) extends the exposed bark into bare twig silhouettes. If a summer painting conceals its limbs, fit coastal birch branches to the host's painted root. The table also applies to the two Kell catalog caps. No foliage sways.
+
+| Material | Spring | Summer | Autumn | Winter and snow |
+|---|---|---|---|---|
+| Broadleaf crowns | New growth and some visible branches | Full green, varied shoulder and gaps | Staggered gold and rust, copper beech | Bare branches, some retained beech leaves |
+| Apples, rowan and bramble | Blossom on fruit marks | Green, then ripe pigment | Ripe fruit and painted apple windfalls | Bare tree or dormant shrub |
+| Evergreen trees | Fresh tips | Full needles or leaves | Evergreen | Keep needles. Restore snow to Highwatch paint with local accumulation |
+| Grass, rushes and ferns | Short shoots | Filled drifts and seed heads | Straw | Stubble shortens under snow |
+| Shrubs and flower beds | Fresh leaves and blooms | Full leaves and scattered flowers | Fading flowers and turning leaves | Annual accents disappear. Solid bushes keep their shape |
+| Kell mushrooms | Scattered small caps | Giant caps | Small colonies and giant caps | Giant caps persist |
+| Litter, wood, roots and snags | Light litter | Light litter | Heavier leaf fall | Residual litter. Highwatch wood regains snow with accumulation |
+
+Keep clipped box in tended areas. Shorten verges, leave active paths and occupied cells open, and sort foreground clumps by the foot. Tall plants share the player and fighter reveal. Meadow and straw drifts use 120 × 66 pixels and rushes 93 × 81, anchored centrally at 91% height. Three variants of each occupy 280,476 RGBA bytes. The maximum additional base and alternate crown rasters total 4,642,656 RGBA bytes if all are visited. These are separate from the 4 MiB seasonal and dormant crop cache, which builds one new image per frame. The 110-detail limit per 16 × 16 chunk remains. Added packed artwork costs zero bytes.
 
 ### Cartography (2026-11-23)
 
@@ -388,6 +415,8 @@ The original frontal paintings used these materials. For the packed registration
 The approved study used three 1024 × 512 plates for the reed bank, willow wood and tidal inlet, with a 73 × 78 hart layer. The encounter uses the 410 × 440 profile art/f/F12_2.webp. [Habitat framing](../src/taming_habitats.js) owns all 24 views and pose contacts.
 
 ## Decision log
+
+- 2026-12-28. Reuse registered paintings for rooted, still vegetation and local seasonal changes. Keep art, movement, creature spawns and harvest eligibility separate.
 
 - 2026-12-27. Keep the original landmark palette and approved habitat dimensions with the visual rules.
 
