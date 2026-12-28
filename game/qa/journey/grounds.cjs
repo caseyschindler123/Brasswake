@@ -176,6 +176,26 @@ async function run(ctx) {
   assert.equal(result.saddle,49);
   assert.deepEqual([result.gaps,result.roadHits,result.bridgeHits],[0,0,0]);
 
+  // Stage at the foot. From there use a real tap on a tread in each direction.
+  await page.evaluate(()=>Scene.hop(...Scene.debug().world.venues.get('civic-1').street));
+  for(const upper of [true,false]){
+    await page.waitForFunction(()=>Scene.debug().viewSettled);
+    const [x,y]=await page.evaluate(()=>{
+      const {P,world,draw,householdHeight}=Scene.debug(),v=world.venues.get('civic-1');
+      draw();
+      const rect=document.querySelector('#stage canvas.game').getBoundingClientRect();
+      const point=Scene.projectGround(v.stair.x+.61,v.stair.y+.5,householdHeight()+(P.venueFloor?-1:1)*1.45);
+      return [rect.x+point[0],rect.y+point[1]];
+    });
+    if(ctx.profile.startsWith('phone'))await page.touchscreen.tap(x,y);
+    else await page.mouse.click(x,y);
+    await page.waitForFunction(up=>{
+      const {P}=Scene.debug();
+      return !P.path.length&&!P.venueSteps&&(up?P.venueFloor?.id==='civic-1':!P.venueFloor);
+    },upper);
+    if(upper)await checkpoint(ctx,'exchange-upper');
+  }
+
   assert.equal(await page.evaluate(atLanding,2),false,'Guard stops movement');
   await page.waitForFunction(()=>Scene.debug().viewSettled);
   assert.ok(await page.evaluate(railIsStable),'Low rail must remain visible');
