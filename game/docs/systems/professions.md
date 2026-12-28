@@ -30,6 +30,8 @@ A world household starts with an empty farm wallet. At an owned home, move gold 
 
 From the household farm at an owned home, choose a clear countryside square. Tilling a new square costs 100 gold once from the farm wallet. Previously bought plots retain their preparation, and a previously registered rough or clear plot can finish preparation without the new fee. Adjacent squares show aligned diagonal rows. Crops and watered ground show where the work was done. Oat seed costs 3, and planting takes one seed and 1 gold. Water new crops and weed them halfway. Overdue care pauses growth. A ripe crop waits for its SQL harvest. A paid farmhand tends two assigned plots for 12 gold per active workday. At Farming 30, tend adjoining plots together. At 60, a 40-gold furrow waters two plots.
 
+In the planned [regional weather update](../world/calendar.md#regional-weather-planned), check weather at each saved plot even when its owner travels. For owned ground, apply the plot’s cell offset to the estate origin. A rental uses its town nursery. Sowing, frost dormancy, growth and wet soil use that same location. Rain of intensity 0.25 or higher can meet a watering chore during active farm time. Sleep still grants no labor.
+
 An active workday is 12 minutes of eligible visible play in the household. SQL, menus, character selection and closed sessions pause it. The baker buys five oat bundles per workday at 2 gold each. Eight towns offer individual stalls for 8 gold per paid interval. Sellers carry their own stock, set per-unit prices and recover unsold stock in person. Local reference rates and the 80-gold town spending limit govern sales. An unpaid stand retains its goods for recovery.
 
 A successful SQL harvest yields seeds and a sample from farm crops. Foraging yields seeds and samples from wild crops or a specimen from other wild plants and fungi. Wild plants, mushrooms and gatherable materials are found on reachable ground outside town streets, yards and harbour districts. A foraging patch replenishes after six active minutes. The nursery and player plots use their supplied or cultivated crops. A submitted harvest or foraging query consumes the plant even if it fails. Silverthorn and glassbell can inflict lethal poison on failure. Previews show the damage and probability. Creature seeds are linked to actual species. Brackwater's Fen Toad carries dusk clover, the Dusk Moth carries duskflower, and Highwatch's Ice Wisp carries glassbell. All three farm skills use the character’s current skill budget. The town nursery offers supplied exercises, with two successful jobs per profession per household workday.
@@ -70,6 +72,7 @@ At 100 Tamed and zero Patience together, taming wins. In a paid field attempt, S
 
 ## Decision log
 
+- 2026-12-28. Planned plot weather uses the estate origin and saved local cell for both field taps and household actions. Keep the legacy plot origin and the nursery rental position.
 - 2026-12-27. Record simultaneous taming outcomes and field reservations.
 
 - 2026-12-27. Review household work, personal orders and their distinct spending rules alongside saved reservations. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

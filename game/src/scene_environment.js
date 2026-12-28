@@ -22,15 +22,20 @@
     if (environmentFixture) return day * 5_400_000 + environmentFixture.boundaries[phase];
     return WorldCalendar.phaseStart(day, phase);
   }
-  function environmentReadWeather(region) {
-    return environmentFixture ? environmentFixture.weather[region] : host.weather?.(region);
+  function environmentReadWeather(region,x,y) {
+    return environmentFixture ? environmentFixture.weather[region] : host.weather?.(region,x,y);
   }
   const environmentEmitters = [];
   const warmLight = [255, 189, 105];
   let environmentPhaseOverride = null, environmentSolar = null;
   const environmentFootprints = [];
   let environmentSnow = [];
-  let environmentSnowTime = -1;
+  let environmentSnowTime = -1, environmentX, environmentY, environmentRegion;
+  const environmentRegionalSeasons = [];
+  function environmentSeasonsAt(region) {
+    if (!environmentCalendar) return null;
+    return environmentRegionalSeasons[region] ??= SeasonalEnvironment.seasons(environmentCalendar,region);
+  }
   const environmentFoliage = new Map();
   const environmentFoliageBudget = 4 * 1024 * 1024;
   let environmentFoliageBytes = 0, environmentFoliageBuilds = 0;
@@ -48,11 +53,14 @@
   function environmentFrame(dt) {
     environmentFoliageBuilds = 0;
     environmentCalendar = environmentSnapshot();
-    if (!environmentCalendar || environmentCalendar.elapsedMs !== environmentSnowTime) {
+    if (!environmentCalendar || environmentCalendar.elapsedMs !== environmentSnowTime ||
+        P.x!==environmentX || P.y!==environmentY || curReg!==environmentRegion) {
+      environmentX=P.x; environmentY=P.y; environmentRegion=curReg;
+      environmentRegionalSeasons.length=0;
       environmentSnowTime = environmentCalendar?.elapsedMs ?? -1;
       environmentWeather.length = 0;
       environmentSnow.length = 0;
-      environmentSeasons = environmentCalendar && SeasonalEnvironment.seasons(environmentCalendar);
+      environmentSeasons = environmentSeasonsAt(curReg);
     }
     const day = environmentCalendar?.absoluteDay;
     const cacheKey = environmentCalendar ? day + '/' + environmentCalendar.phase : null;
@@ -107,7 +115,7 @@
   function environmentSnowAt(region) {
     if (!environmentCalendar) return 0;
     return environmentSnow[region] ??= SeasonalEnvironment.snow(
-      environmentCalendar, environmentAt(region), region, environmentPhaseStart, environmentSeasons);
+      environmentCalendar, environmentAt(region), region, environmentPhaseStart, environmentSeasonsAt(region));
   }
   function clearEnvironment() {
     environmentRoom = false;
@@ -116,6 +124,7 @@
     environmentSolar = environmentSun = null;
     environmentFootprints.length = 0;
     environmentSnowTime = -1;
+    environmentRegionalSeasons.length=0;
     environmentEmitters.length = 0;
     environmentWeather.length = 0;
     environmentSnow.length = 0;
@@ -156,7 +165,7 @@
     let alive = 0;
     for (const p of parts) {
       if (p.fx !== spawn && weather) p.l -= dt * 3;
-      if (p.fx === 'rain') { p.y += 260 * dt; p.x -= 40 * dt; }
+      if (p.fx === 'rain') { p.y += 260 * dt; p.x -= (16+48*(weather?.wind??.5)) * dt; }
       else if (p.fx === 'snow') { p.y += (18 + p.s * 16) * dt; p.x += Math.sin(p.y / 14 + p.s * 9) * 12 * dt; }
       else if (p.fx === 'ember') { p.y -= (20 + p.s * 26) * dt; p.l -= dt * .35; }
       else { p.x += (p.fx === 'mist' ? 8 : 3) * dt; p.y -= 4 * dt; p.l -= dt * .2; }
@@ -174,7 +183,7 @@
   function paintEnvironmentWeather(g) {
     if (environmentCalendar && environmentInterior > .6) return;
     const weather = environmentCalendar && environmentAt(curReg);
-    if (weather?.intensity>0 && (weather.kind==='mist'||weather.kind==='rain'||weather.kind==='ash')){
+    if (weather?.intensity>0 && (weather.kind==='mist'||weather.kind==='rain'||weather.kind==='cloud'||weather.kind==='ash')){
       const color=weather.kind==='ash'?'91,75,70':weather.kind==='mist'?'166,181,176':'122,144,156';
       const intensity=weather.intensity*(1-environmentInterior)*(weather.kind==='mist'?.16:.075);
       g.fillStyle=`rgba(${color},${intensity})`;
@@ -285,9 +294,7 @@
     const local = hash(x, y, 1534);
     const terrain = kind === 3 ? 1 : kind === 2 ? .62 : .8;
     const snow = environmentSnowAt(region) * terrain;
-    const winter = environmentSeasons.winter;
-    const autumn = environmentSeasons.autumn;
-    const spring = environmentSeasons.spring;
+    const {winter,autumn,spring} = environmentSeasonsAt(region);
     if (snow > .03 && local < snow * .86) {
       // Keep thin deposits broken up, especially in the projected town view
       // where repeating large rectangles turn into a grid of bright diamonds.
@@ -471,7 +478,7 @@
   function environmentCropImage(e, image) {
     if (!environmentCalendar || e.kind!=='farmplot' || !e.crop || typeof FarmSeasons==='undefined') return image;
     const region=e.r||curReg;
-    const conditions=FarmSeasons.conditions(e.crop,e,{calendar:environmentCalendar,region,weather:environmentAt(region)});
+    const conditions=FarmSeasons.conditions(e.crop,e,{calendar:environmentCalendar,region,weather:environmentReadWeather(region,e.x,e.y)});
     if (!conditions.dormant) return image;
     return environmentCanopy(image,'dormantCrop') || image;
   }

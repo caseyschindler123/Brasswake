@@ -155,16 +155,18 @@ async function fieldRecordings(ctx,near,audio) {
   await page.evaluate(observeShower);
   await page.evaluate(pos=>{
     const w=__bw.A.worlds[0];
+    Scene.hop(...pos);
+    const local=WorldWeather.site(1,Scene.surfaceEcology?.(),...pos);
     for (let seed=1;seed<500;seed++) {
-      const c=WorldCalendar.fresh(seed), shower=WorldWeather.schedule(c,1,2)[0];
-      if (!shower || shower.intensity>=.45) continue;
+      const c=WorldCalendar.fresh(seed);
+      const shower=WorldWeather.schedule(c,1,2,local).find(e=>e.kind==='rain'&&e.intensity<.45);
+      if (!shower) continue;
       c.elapsedMs=shower.atMs+1000;
-      if (WorldCalendar.snapshot(c).phase!=='day') continue;
+      if (WorldCalendar.snapshot(c).phase!=='day'||WorldWeather.at(c,1,local).wind>=.65) continue;
       w.calendar=c;
       break;
     }
     if (__bw.HOST.weather(1).kind!=='rain') throw Error('No spring shower');
-    Scene.hop(...pos);
   },near);
   await page.waitForFunction(()=>window.fieldState?.h.shore && fieldState.weather.kind==='rain');
   await checkpoint(ctx,'spring-shower');

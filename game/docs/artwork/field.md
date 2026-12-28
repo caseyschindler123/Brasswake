@@ -41,6 +41,8 @@ Rendered NPC head/silhouette geometry owns name placement (12 CSS px). Actor sep
 
 Morning light warms the field, clears at noon and turns amber in the afternoon. Rain, mist, ash and snow soften the color. The outdoor tint fades indoors. Dungeons retain their own light. Lamps and fires glow at night.
 
+In the planned ecology update, partly cloudy skies also soften outdoor warmth. Regional leaf color and ground cover follow a smooth seasonal transition. Spring reaches the south earlier, and northern trees turn earlier in autumn. Snow on the ground can persist through a clear spell and thaws faster on exposed ground. Crop appearance uses weather at the plot. A snow overlay never authorizes a crossing. See [regional weather](../world/calendar.md#regional-weather-planned).
+
 Keep the original contact shadows beneath characters and creatures at every hour. The renderer projects no extra shadow from actors or trees. To check this, compare the same outdoor scene in morning and afternoon with reduced effects off. The light should change while the shadows stay close to the feet. See [field lighting](../../src/scene_environment.js) and [daylight checks](../../qa/rules/daylight.test.cjs).
 
 ## Terrain and frame cost
@@ -91,6 +93,7 @@ Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Repl
 
 ## Decision log
 
+- 2026-12-28. Planned regional seasons vary leaf timing, sky tint and settled snow without changing the contact shadows or movement rules.
 - 2026-12-27. Removed the separate pass that stretched shadows under selected actors and trees. Keep ground contact consistent with the surrounding scenery.
 
 - 2026-12-27. Preserve approved boat and catch evidence, crop anchors and plate sources with rendering guidance.
