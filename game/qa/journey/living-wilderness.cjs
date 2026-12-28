@@ -474,19 +474,26 @@ async function wildlifeArt(ctx){
       (p.site||p.surface&&p.kind!=='monster')&&!ids.has(p.id)).map(p=>p.id);
     const available=m.ents.filter(e=>e.terr?.type==='animal'&&WildernessMotionArt[e.inst?.tpl]&&
       !e.dead&&!e.agg&&!e.hidden&&!e.terr.resting&&!e.npcHunter);
+    // Give the camera time to settle without spawning the observer inside a hunt.
+    const threats=m.ents.filter(e=>!e.dead&&(e.agg||e.hunt||e.npcHunter||
+      ['rival','boss','guard','keeper'].includes(e.kind)||e.kind==='mon'&&e.terr?.type!=='animal'));
+    const near=(x,y,e)=>Math.hypot(x-e.x,y-e.y)<12;
     const rank=e=>e.inst.tpl==='bison'?0:e.inst.tpl==='capybara'?1:e.terr.n>2?2:3;
     for(const e of available.sort((a,b)=>rank(a)-rank(b))){
       for(const [dx,dy] of [[0,3],[3,0],[-3,0],[0,-3],[2,2],[-2,-2]]){
         const x=e.x+dx,y=e.y+dy,i=y*m.w+x;
         if(!m.seen[i]||m.t[i]>1||m.solid[i]||m.occ.has(i))continue;
+        if(threats.some(actor=>near(x,y,actor)))continue;
         Scene.hop(x,y);
         if(Scene.sight(e))return {id:e.inst.tpl,life:e.lifeKey,missing,live:available.length,
+          clearance:Math.min(...threats.map(a=>Math.hypot(x-a.x,y-a.y))),
           count:ids.size,resting:homes.filter(t=>t.resting).length};
       }
     }
     throw Error('No accessible, awake painterly wildlife');
   });
   log('Regional homes '+JSON.stringify(observation));
+  assert.ok(observation.clearance>=12);
   assert.deepEqual(observation.missing,[]);
   assert.ok(observation.resting>0);
   await page.waitForFunction(({life,id})=>{

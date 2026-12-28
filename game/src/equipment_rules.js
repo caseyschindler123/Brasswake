@@ -212,7 +212,7 @@ const EquipmentRules = (() => {
     const state = item.equipment;
     const quality = QUALITY[state?.quality];
     const magic = currentEnchantment(item);
-    const parts = [quality && quality.factor ? quality.name : '', materialOf(item).name, shapeName(baseName)];
+    const parts = item.shopName ? [item.shopName] : [quality && quality.factor ? quality.name : '', materialOf(item).name, shapeName(baseName)];
     if (magic) parts.push(`of ${ENCHANTMENTS[magic.id].name} ${LEVELS[magic.level]}`);
     return parts.filter(Boolean).join(' ');
   }
@@ -268,6 +268,7 @@ const EquipmentRules = (() => {
   }
 
   function enchantQuote(item, id, options = {}) {
+    if (item?.starterOwner) return { ok: false, reason: 'starter' };
     if (!availableEnchantments(item).includes(id)) return { ok: false, reason: 'incompatible' };
     const current = currentEnchantment(item);
     const replacing = Boolean(current && current.id !== id);

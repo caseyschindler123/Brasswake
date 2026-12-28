@@ -337,6 +337,12 @@ const Content = (() => {
   /* ---------- the living world: country people, their goods, fish, places to find, errands ---------- */
   // food: name, health restored, icon, price
   const FOOD = { meat: ['Meat', 15, 'meat', 6], fish: ['Fish', 12, 'fish', 5], bigfish: ['Fine fish', 26, 'bigfish', 14], marshpike: ['Marsh pike', 26, 'pike', 14], cheese: ['Cheese', 20, 'cheese', 9], pie: ['Meat pie', 36, 'pie', 18], honey: ['Honey', 16, 'honey', 8], cider: ['Cider', 10, 'cider', 4], loaf: ['Dark bread', 12, 'loaf', 5], eggs: ['Eggs', 10, 'eggs', 4], herbs: ['Healing herbs', 26, 'herbs', 12], apple: ['Apple', 6, 'apple', 2], chicken: ['Roast chicken', 30, 'chicken', 15] };
+  FOOD.ration = ['Trail ration',15,'ration',3];
+  // Prepared food cannot enter a legacy catch sale or a bring-meat errand via storage.
+  for (const key of ['fish','bigfish','marshpike','meat']) {
+    const [name,...effects] = FOOD[key];
+    FOOD['retail-'+key] = [name+' · prepared',...effects];
+  }
   // who lives out in the country: what they are called, the home they keep, what they sell, the animals about the place, and how they greet you
   const SETTLE = {
     farmer: { n: 'Farmer', slot: 'farm', sells: ['cheese', 'eggs', 'loaf', 'apple'], stock: ['s1', 's3', 's2'], say: ["“Please walk around the cabbages. Would you like some fresh eggs? I collected them this morning.”","“Are you hungry? I’ve got bread and cheese.”"] },

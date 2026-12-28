@@ -473,6 +473,9 @@ button.btn[aria-label="Dismiss healing result"]:active {
 .menu-ui-rows[data-menu-list-kind="trade"] {
   --menu-art-column: 44px;
 }
+/* Leave room for five-digit prices and the coin at the stable. */
+[data-menu-page="services.stable"] .menu-ui-content { --menu-price-column: 86px; }
+[data-menu-page="services.stable"] .menu-ui-price .menu-ui-amount-value { white-space: nowrap; }
 .menu-ui-page .menu-ui-rows[data-menu-list-kind="trade"] .menu-ui-row-main {
   grid-template-columns: var(--menu-mark-column) var(--menu-art-column) minmax(0, 1fr)
     var(--menu-count-column) var(--menu-price-column);

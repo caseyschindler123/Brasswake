@@ -72,6 +72,8 @@ Tap the task preview to focus the selected row in the Journal. Choose **Track** 
 
 ## Registered menus
 
+**Town shops.** Reuse the [vendor guide](../guides/menus.md) examples. Mixed goods use `shop.stallkeeper` with Buy, Sell and Services. Singular equipment uses `shop.specialist` and `shop.offer` for inspection, comparison and receipt. Preserve Back and Close. At a stall, select two hides and check all five dock controls. The final button reads Review with the accessible name Review sale. Confirm the named goods on the next page. Check portrait, landscape and desktop.
+
 Sheets with choices use the available viewport height to decide whether the buttons need to scroll. Moving the buttons changes the sheet’s own height. Measuring that height again can move a different action under a player’s finger.
 
 Game menus share a registry. Follow the [route checks](#route-coverage) when changing entry points and return paths.
@@ -85,7 +87,14 @@ Game menus share a registry. Follow the [route checks](#route-coverage) when cha
 
 Check the [route manifest](../../src/interface/menu_manifest.js) alongside the SH interaction table in [game.js](../../src/game.js). Exercise first and repeat visits, direct reopen, eligibility changes and return guards.
 
+## Named conversations
+
+Painted named speakers use the shared brass frame in ship, story and repeat conversations. At 390 × 720 it measures 96 × 96 CSS pixels, at 844 × 390 it measures 80 × 80 and on desktop 128 × 128. The passage flows beneath the frame. Unavailable paintings leave no empty frame. Occupation-only counters, item previews, reports and the paper doll keep their own dimensions.
+
 ## Decision log
+
+- 2026-12-27. Keep named speaker frames consistent across the story and registered menus.
+- 2026-12-27. Fit all five sale controls on narrow screens while keeping the full accessible label.
 
 - 2026-12-27. Centralize token insertion, alias shortcuts, native keyboard access and guided selection in the shared workbench. Keep each activity responsible for its own outcomes. Keyboard geometry is checked through emulation. Physical iPhone keyboard and rotation behavior remain unverified.
 

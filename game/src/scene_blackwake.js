@@ -70,6 +70,10 @@
       });
       if(!b)throw Error('A private settlement building overlaps existing ground.');
       b.blackwake=true;
+      if(lot.id==='stable'){
+        b.stalls=[[1,1],[3.5,1],[6,1]];
+        for(let xx=1;xx<=7;xx++)m.solid[key(b.x+xx,b.y+1)]=1;
+      }
       if(house)continue;
       const door=b.plan.doors.find(d=>d.side==='south')||b.plan.doors[0];
       const outside=[b.x+door.outside.x,b.y+door.outside.y];
@@ -151,6 +155,7 @@
       kind:service?.building?'service':service?'sailingsite':'town',r:m.region,site:at,at,x:at[0],y:at[1]};
     if(service?.building){
       marker.type=ServicePlaces.typeFor(service.building)||'shop';
+      marker.types=service.building.tradeTypes;marker.roles=service.building.tradeNames;
       Object.defineProperties(marker,{building:{value:service.building},door:{value:service.door}});
     }
     return marker;

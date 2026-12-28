@@ -365,6 +365,7 @@ const ProfessionInventory = (() => {
       const current = resolve(c,ref);
       if (kind === 'consume') {
         if (!current || count > current.count) return fail('quantity');
+        if (ref.store === 'inv' && current.item?.starterOwner) return fail('bound');
         if (ref.store === 'inv' && Object.values(c.actor.eq || {}).includes(ref.id)) return fail('equipped');
       } else if (count > room(c,ref,item)) return fail('capacity');
       if (kind === 'buy') {

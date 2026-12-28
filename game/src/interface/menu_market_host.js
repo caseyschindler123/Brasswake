@@ -35,14 +35,15 @@ const MenuMarketHost = (() => {
     }
 
     function merchantBuyer(entity, product, base) {
-      return {buyer:'merchant:'+entity.r+':'+entity.kind,product,
+      const shared = game.sharedBuyer?.(entity);
+      return {buyer:shared ?? 'merchant:'+entity.r+':'+entity.kind,product,
         time:game.productiveTime(),budget:2500,max:product==='hides'?40:24,
         base,group:product==='hides'?'hides':null,calendar:game.commerceCalendar()};
     }
     function gearBuyer(entity, item) {
       const fenced=entity.kind==='peddler'&&item.stolen;
       const base=game.worth(item);
-      return merchantBuyer(entity,fenced?'fence':'gear',fenced?Math.round(base*1.1):base);
+      return merchantBuyer(entity,fenced?'fence':'gear',fenced && item.shopBasis == null ? Math.round(base*1.1) : base);
     }
     function context(entry) {
       const scope = game.currentScope(), merchant = game.merchantContext();
@@ -55,13 +56,14 @@ const MenuMarketHost = (() => {
         merchant.world !== game.world() || merchant.vendor !== entity || (!merchant.inReach && !shop?.allowsActivity?.(entity)) ||
         ['actorId', 'worldId', 'sessionId'].some(key => scope[key] == null || entry[key] !== scope[key]) ||
         (farm ? entity.kind !== 'farmmarket' : healer ? entity.kind !== 'healer' :
-          !['stallkeep', 'shopkeep'].includes(entity.kind) && !(travellingSale && entity.kind === 'peddler'))) {
+          !['stallkeep', 'shopkeep'].includes(entity.kind) && !(entity.kind==='specialist' && entity.tradeRole==='provisioner') &&
+          !(travellingSale && (entity.kind === 'peddler' || game.saleVendor(entity))))) {
         return { reason: 'This merchant is no longer available.' };
       }
       const base = {
         ...game.places.contactFields(entry),
         ...scope, actor, world: game.world(), session: scope.sessionId, entity, vendor,
-        vendorName: farm ? 'Baker' : entity.name || 'Stallkeeper'
+        vendorName: game.tradeTitle?.(entity) ?? (farm ? 'Baker' : entity.name || 'Stallkeeper')
       };
       if (farm) {
         const farmState = game.farmScreen.marketSnapshot(entity);
@@ -69,7 +71,7 @@ const MenuMarketHost = (() => {
       }
       if (healer) {
         const supplies = game.healerMerchant?.(entity);
-        return supplies ? { ...base, healer: supplies, day: game.day(), balance: actor.gold } :
+        return supplies ? { ...base, healer: supplies, bagSpace:supplies.supplies?.space, day: game.day(), balance: actor.gold } :
           { reason: 'This healer is no longer available.' };
       }
       const itemRow = (item, price) => ({ id: item.id, label: item.name, icon: game.itemIcon?.(item), price,
@@ -81,10 +83,11 @@ const MenuMarketHost = (() => {
       const buyerSnapshot=hideBuyer?game.buyerSnapshot():null;
       const buyerGold=hideBuyer ? RegionalMarkets.balance(buyerSnapshot,
         merchantBuyer(entity,'gear',1).buyer,game.productiveTime(),2500).gold : undefined;
-      return { ...base, hideBuyer, buyerGold, day: game.day(), balance: actor.gold, bagSpace: Number.MAX_SAFE_INTEGER,
-        stock: (actor.stall?.r === actor.region && actor.stall.n < 6 ? actor.stall.stock : [])
-          .map(item => itemRow(item, game.price(item))),
-        gear: canSell ? actor.inv.map(item => {
+      const supplies = game.supplies?.(entity);
+      return { ...base, hideBuyer, buyerGold, day: game.day(), balance: actor.gold,
+        supplies, bagSpace: supplies?.space ?? Number.MAX_SAFE_INTEGER,
+        stock: [],
+        gear: canSell ? actor.inv.filter(item=>!game.accepts || game.accepts(entity,item)).map(item => {
           const terms=hideBuyer && gearBuyer(entity,item);
           const buyer=terms?.base>0 && item.id!==actor.firstDay?.oldWeapon ?
             RegionalMarkets.quote(buyerSnapshot,terms) : null;
@@ -92,7 +95,7 @@ const MenuMarketHost = (() => {
           equipped: equipped.has(item.id), unique: item.unique, quest: item.quest,
           rarity: item.rarity, reserved: item.reserved || game.reserved?.(item), charter: item.charter };
         }) : [],
-        hides: canSell ? game.have('hide') : 0, hidePrice: hideBuyer?.price ?? 3, hideIcon: 'hide' };
+        hides: canSell && !['armorer','weaponsmith'].includes(entity.tradeRole) ? game.have('hide') : 0, hidePrice: hideBuyer?.price ?? 3, hideIcon: 'hide' };
     }
 
     function farmTransaction(change) {
@@ -135,6 +138,9 @@ const MenuMarketHost = (() => {
 
     function applyCharacter(_entry, order, live) {
       const actor = live.actor;
+      if (live.direction === 'buy' && (live.supplies || live.healer?.supplies)) {
+        return game.buySupplies(live.entity,order) ? committed(order.lines) : trade.reject('Review your order and bag space.');
+      }
       if (live.healer && live.direction === 'buy') {
         // MenuTrade has already re-quoted the basket inside the save transaction.
         for (const line of order.lines) {
@@ -144,16 +150,7 @@ const MenuMarketHost = (() => {
         actor.gold = order.balance;
         return committed(order.lines);
       }
-      if (live.direction === 'buy') {
-        const stock = actor.stall.stock;
-        const acquired = order.lines.map(line => stock.find(item => item.id === line.id));
-        if (acquired.some(item => !item || item.unique && actor.codex[item.id])) return trade.reject('Stock changed.');
-        const ids = new Set(acquired.map(item => item.id));
-        actor.gold = order.balance;
-        actor.stall.stock = stock.filter(item => !ids.has(item.id));
-        for (const item of acquired) if (!game.give(item)) return trade.reject('The item could not be received.');
-        return committed(order.lines);
-      }
+      if (live.direction === 'buy') return trade.reject('Stock changed.');
       const ids = new Set(order.lines.filter(line => line.id !== 'hides').map(line => line.id));
       const hides = order.lines.find(line => line.id === 'hides')?.quantity ?? 0;
       if(hides && live.hideBuyer && !RegionalMarkets.charge(game.buyerState(),

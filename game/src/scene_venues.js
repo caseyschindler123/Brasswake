@@ -1229,9 +1229,10 @@
       venueFittingLayer(list,'venue_hay_rack',middle+5,gate-13,hooves-3);
 
       // Open alpha between the painted rails reveals the standing horse.
-      if (i === 1) venueFittingLayer(list,'venue_trough',middle,hooves+3);
-      else if (typeof MountView !== 'undefined') {
-        const horse = MountView.standing(i === 0 ? 1 : 2,{breed:Mounts.regionalBreed(b.r),saddled:true});
+      if (i === 1) venueFittingLayer(list,'venue_trough',middle-T*.77,gate+.08*T);
+      const display=Mounts.stall(b.blackwake ? 0 : b.r,i);
+      if (display && typeof MountView !== 'undefined') {
+        const horse = MountView.standing(i === 0 ? 1 : 2,{breed:Mounts.coat(display.breed),saddled:true,prize:display.grade==='prize'});
         if (horse) {
           const scale = .72;
           list.push([hooves,horse,middle-horse.originX/K*scale,hooves-horse.originY/K*scale,false,scale]);

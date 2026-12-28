@@ -38,7 +38,7 @@ For a new module, use the suggested folder under `game/src`, register the load o
 
 **interface**  [inventory_presentation.js](../src/interface/inventory_presentation.js) · [menu_bag.js](../src/interface/menu_bag.js) · [menu_bank.js](../src/interface/menu_bank.js) · [menu_inventory.css](../src/interface/menu_inventory.css) · [menu_inventory.js](../src/interface/menu_inventory.js)
 
-**inventory**  [field_kits.js](../src/inventory/field_kits.js) · [workshop_kit_panel.js](../src/inventory/workshop_kit_panel.js) · [workshop_kits.js](../src/inventory/workshop_kits.js)
+**inventory**  [field_kits.js](../src/inventory/field_kits.js) · [starter_weapon.js](../src/inventory/starter_weapon.js) · [workshop_kit_panel.js](../src/inventory/workshop_kit_panel.js) · [workshop_kits.js](../src/inventory/workshop_kits.js)
 
 ## Equipment and crafting
 
@@ -73,6 +73,8 @@ For a new module, use the suggested folder under `game/src`, register the load o
 ## Trade and rewards
 
 [Guide](systems/economy.md) · [Check](../qa/rules/boundaries.test.cjs) · New code in `economy/`
+
+**economy**  [town_trade.js](../src/economy/town_trade.js)
 
 **Root**  [forage_buyers.js](../src/forage_buyers.js) · [regional_markets.js](../src/regional_markets.js)
 
@@ -180,7 +182,7 @@ For a new module, use the suggested folder under `game/src`, register the load o
 
 [Guide](world/settlements.md) · [Check](../qa/rules/town-hours.test.cjs) · New code in `world/`
 
-**Root**  [adventurers.js](../src/adventurers.js) · [field_travelers.js](../src/field_travelers.js) · [interiors.js](../src/interiors.js) · [landmark_footprints.js](../src/landmark_footprints.js) · [regional_walks.js](../src/regional_walks.js) · [scene_adventurers.js](../src/scene_adventurers.js) · [scene_blackwake.js](../src/scene_blackwake.js) · [scene_kell.js](../src/scene_kell.js) · [scene_living.js](../src/scene_living.js) · [scene_regional_diagonal.js](../src/scene_regional_diagonal.js) · [scene_regional_forms.js](../src/scene_regional_forms.js) · [scene_regional_grade.js](../src/scene_regional_grade.js) · [scene_regional_interiors.js](../src/scene_regional_interiors.js) · [scene_regional_towns.js](../src/scene_regional_towns.js) · [scene_services.js](../src/scene_services.js) · [scene_tallyport_architecture.js](../src/scene_tallyport_architecture.js) · [scene_tallyport_harbour.js](../src/scene_tallyport_harbour.js) · [scene_tallyport_layout.js](../src/scene_tallyport_layout.js) · [scene_tallyport_view.js](../src/scene_tallyport_view.js) · [scene_town_windows.js](../src/scene_town_windows.js) · [scene_towns.js](../src/scene_towns.js) · [scene_venues.js](../src/scene_venues.js) · [tallyport_plan.js](../src/tallyport_plan.js) · [town_dialogue.js](../src/town_dialogue.js) · [town_quests.js](../src/town_quests.js)
+**Root**  [adventurers.js](../src/adventurers.js) · [field_travelers.js](../src/field_travelers.js) · [interiors.js](../src/interiors.js) · [landmark_footprints.js](../src/landmark_footprints.js) · [regional_walks.js](../src/regional_walks.js) · [scene_adventurers.js](../src/scene_adventurers.js) · [scene_blackwake.js](../src/scene_blackwake.js) · [scene_kell.js](../src/scene_kell.js) · [scene_living.js](../src/scene_living.js) · [scene_regional_diagonal.js](../src/scene_regional_diagonal.js) · [scene_regional_forms.js](../src/scene_regional_forms.js) · [scene_regional_grade.js](../src/scene_regional_grade.js) · [scene_regional_interiors.js](../src/scene_regional_interiors.js) · [scene_regional_towns.js](../src/scene_regional_towns.js) · [scene_services.js](../src/scene_services.js) · [scene_trade.js](../src/scene_trade.js) · [scene_tallyport_architecture.js](../src/scene_tallyport_architecture.js) · [scene_tallyport_harbour.js](../src/scene_tallyport_harbour.js) · [scene_tallyport_layout.js](../src/scene_tallyport_layout.js) · [scene_tallyport_view.js](../src/scene_tallyport_view.js) · [scene_town_windows.js](../src/scene_town_windows.js) · [scene_towns.js](../src/scene_towns.js) · [scene_venues.js](../src/scene_venues.js) · [tallyport_plan.js](../src/tallyport_plan.js) · [town_dialogue.js](../src/town_dialogue.js) · [town_quests.js](../src/town_quests.js)
 
 **world**  [blackwake_plan.js](../src/world/blackwake_plan.js) · [buildings.js](../src/world/buildings.js) · [measured_floor.js](../src/world/measured_floor.js) · [regional_building_forms.js](../src/world/regional_building_forms.js) · [regional_town_plans.js](../src/world/regional_town_plans.js) · [service_places.js](../src/world/service_places.js) · [world_services.js](../src/world/world_services.js)
 
@@ -196,7 +198,7 @@ For a new module, use the suggested folder under `game/src`, register the load o
 
 [Guide](story/arrival.md) · [Check](../qa/journey/arrival.cjs) · New code in `story/`
 
-**story**  [first_day.js](../src/story/first_day.js) · [prologue.js](../src/story/prologue.js)
+**story**  [first_day.js](../src/story/first_day.js) · [harbour_walk.js](../src/story/harbour_walk.js) · [prologue.js](../src/story/prologue.js)
 
 ## Pilgrimage and dialogue
 

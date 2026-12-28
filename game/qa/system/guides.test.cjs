@@ -103,6 +103,8 @@ test('Vendor examples keep distinct browsing, basket, sale and confirmation flow
   assert.equal(buy.view.dock.actions.at(-1).id,'submit');
   assert.equal(services.view.actions[0].id,'service');
   assert.equal(sell.view.dock.actions.at(-1).id,'review-sale');
+  assert.equal(sell.view.dock.actions.at(-1).label,'Review');
+  assert.equal(sell.view.dock.actions.at(-1).accessibleLabel,'Review sale');
   assert(!sell.view.rows.some(row=>row.id==='worn'));
   assert.deepEqual(review.view.dock.amount,{amount:6,sign:'+'});
   assert.equal(review.view.dock.actions.at(-1).id,'confirm-sale');

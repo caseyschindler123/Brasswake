@@ -107,7 +107,10 @@ const PilgrimageCampaignScenes = (() => {
           // Read each question with Tamsin’s answer. Earlier saves can still open either line.
           ...range(123,132).map(beat=>({...beat, pairAnswer:beat.speaker==='You'})),
           action(135,'land','Walk down the gangplank','world')];
-      case 'landing': return [...range(141,147),...variants(149,2)];
+      case 'landing': return [...range(141,147),...variants(149,2,'choice:walk'),
+        ...replies('walk',[
+          ['together','Show me around',155],['alone','I’ll meet her there',156]
+        ])];
       case 'M-05':
         return [...(p.deckPassed ? range(158,160) : range(164,166)),line(170),
           action(172,'lesson','Try the practice exercise','lesson',{lessonId:'L2-assigned'})];

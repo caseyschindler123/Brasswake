@@ -86,6 +86,7 @@ const MenuMarket = (() => {
 
     function shopOffers(context) {
       if (context.direction === 'buy') {
+        if (context.supplies) return context.supplies.rows;
         return context.stock.map(item => signed(item.id, item.label, item.icon, item.price,
           context.bagSpace > 0 ? 1 : 0, 1, {
             details: item.details, singleUnit: true, costs: { bagSpace: 1 }, reason: context.bagSpace > 0 ? null : 'Your bag is full.'
@@ -382,7 +383,7 @@ const MenuMarket = (() => {
       if (page.id === STAND) return { ...base, ...standView(entry, context) };
       if (page.id === FUNDS) return { ...base, ...walletView(entry, context) };
       const balance = { label: page.id === MARKET ? 'Household' : 'Purse', amount: context.balance };
-      const title = page.id === HEALER ? context.vendorName || page.title : page.title;
+      const title = [HEALER,SHOP,SALE].includes(page.id) ? context.vendorName || page.title : page.title;
       const serviceAction = service => ({
         ...service, icon: service.icon ?? serviceIcons[service.id], id: 'service', targetId: service.id
       });
@@ -403,7 +404,8 @@ const MenuMarket = (() => {
       const purchase = page.id === HEALER;
       const canSelect = purchase ? false : review ? model.offers.some(item => commonGear(item) && item.enabled && !quantities.has(item.id)) :
         model.canSelectMore;
-      const verb = purchase ? 'Review' : review ? 'Review sale' : section === 'buy' ? 'Buy' : 'Sell';
+      const verb = purchase ? 'Review' : review ? selected && !offer?.singleUnit ? 'Review' : 'Review sale' :
+        section === 'buy' ? 'Buy' : 'Sell';
       const dailyLimit = page.id === MARKET && section === 'sell' && focused === OATS &&
         selected >= context.allowance;
       const shortcuts = services(context).filter(service => service.prominent);
@@ -445,7 +447,7 @@ const MenuMarket = (() => {
               [{ id: 'review', targetId: focused, label: 'Review price' }] : []),
             { id: 'clear', label: 'Clear' },
             { id: purchase ? 'review-purchase' : review ? 'review-sale' : 'submit', label: verb,
-              accessibleLabel: purchase ? 'Review purchase' : undefined, enabled: valid && !model.pending,
+              accessibleLabel: purchase ? 'Review purchase' : review ? 'Review sale' : undefined, enabled: valid && !model.pending,
               showReason: false, reason: model.pending ? 'A transaction is pending.' : current.reason }
           ]
         }

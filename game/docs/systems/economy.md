@@ -37,8 +37,24 @@ Named dungeon keepsakes roll at one in 500 eligible ordinary kills. Deep-boss we
 
 ## Buying and selling
 
-- **Sell values:** items sell to vendors at sum(stats) × 3 + {4, 12, 35, 90, 250} by rarity. Shop prices are {20, 60, 160, 420, 1200} × (1 + 0.2 × tier).
-- **Selling:** approach a stallkeeper or travelling trader and choose Sell goods. Select an individual unequipped piece, all unworn common gear, hides, or one spare already-learned ability scroll, then review the named goods and total before confirming. Equipped and named unique gear are kept. Bag/item screens direct players to a vendor; proximity, character/world, vendor and the quoted goods are rechecked when confirming. Hides remain 3 gold each and duplicate scrolls 20 × Circle each.
+**Town trade.** The [town catalog](../../src/economy/town_trade.js) selects stock by role, town and local calendar day. Check the contact’s identity, reach and opening hours again at settlement. The purse pays for shop goods. Farm stands, crop payments and replacement seeds use household gold. The Map Seller and Cartographer share ownership. The Printer shows unlocked lesson notes. The Dye Merchant previews clothing on the character or shows a weapon glow swatch. Applying the color consumes one owned vial.
+
+| Public town | Regional weapon or jerkin | Featured weapon or coat | Jewel | Daily pack |
+| --- | ---: | ---: | ---: | ---: |
+| Tallyport | 40 | 70 | 55 | 10 |
+| Brackwater | 75 | 135 | 95 | 14 |
+| Haverly | 110 | 200 | 140 | 20 |
+| Four Fords | 150 | 270 | 195 | 25 |
+| Cinderwick | 210 | 380 | 270 | 29 |
+| Kell | 275 | 495 | 360 | 33 |
+| Highwatch | 345 | 620 | 455 | 38 |
+| Aldermoot | 435 | 785 | 575 | 43 |
+
+- **Permanent stock.** Every forge keeps four 20-gold weapons and basic armor from 8 gold. Public towns also carry regional gear. Blackwake uses basic gear only. Public jewelers offer rings and amulets for gold, skill gain or luck. Featured jewelry has a second bonus and costs twice the regular price.
+- **Daily limits.** The local calendar date determines the day number, counting 1 January 1970 as day one. The four-day sequence pairs sword, fencing, bow and magic weapons with a coat, kite shield, travelling cloak and scholar’s robe. Each character can buy one of each featured weapon, armor piece and jewel per town per day. The same rule applies to the provision pack of two dark breads and an apple and the Hint Key shared by Bookseller, Hermit and Tinker. A second counter or a return to a previous date uses the same record. Sleep leaves the rotation unchanged.
+- **Regional supplies.** Multiply base food prices by 1 + 0.45 × (Circle − 1) and round half up. The Wayfarer charges 8 × Circle for a draught and 3 × Circle for a ration. The ordinary town and countryside prices below apply to local remedies, keys and materials.
+- **Resale.** Appraise earned gear at three times the sum of stats plus 4, 12, 35, 90 or 250 by rarity. For retail gear use the lower of appraisal and 75% of the actual purchase price rounded down. Carry that cost through upgrades. Free grants pay nothing. Keep equipped items, protected starters and uniques out of quick sales.
+- **Buyers.** Stallkeepers and Provisioners accept mixed eligible goods. The Weaponsmith buys unworn weapons and the Armorer buys unworn protection. All four share the existing local buyer account. Hides start at 3 gold and known spare ability scrolls pay 20 × Circle. Review the goods and total before selling. Preserve charter shares, seasonal quotes, travelling trader rules and private fences.
 
 Vendor receipts contribute to spendable gold when the sale occurs. Equipped and unsold items stay in inventory.
 
@@ -56,9 +72,9 @@ Vendor receipts contribute to spendable gold when the sale occurs. Equipped and 
 | Material | 6 × circle |
 | Hint key | 22 × circle (one a day) |
 | Rest at the tavern / healer | 4 × circle / 3 × circle |
-| Shop gear | see above; a stall sells up to an epic |
+| Shop gear | Fixed forge and jewelry prices above |
 | Bless deed | 1,500 |
-| Insurance | 20% of shop price per fall |
+| Insurance | 20% of the single-item reference price per fall, nearest gold with a minimum of 5 |
 | Retraining Scroll / Combined Skill-Cap Tome | 1,500 / 15,000 gold |
 | Individual Power Scroll, tiers 105 through 120 | 12,000 / 24,000 / 36,000 / 48,000 gold |
 | Level-Cap Tome, levels 55 through 70 | 50,000 / 75,000 / 100,000 / 125,000 gold |
@@ -66,11 +82,30 @@ Vendor receipts contribute to spendable gold when the sale occurs. Equipped and 
 | House upgrades | extra chest 400 × n (up to 4 more), feather bed 900, garden 700, paint 40 a coat |
 | Card room and games | the stakes |
 
+### Forge affordability
+
+A 2026-12-27 rules sample used 20,000 [ordinary hostile rolls](../../src/combat/creature_loot.js) per setting and Circle. Round each purse to the nearest gold. Ignore bonuses, gear drops, elites and failed fights. Charge one draught and five bandages per ten wins. This costs 10 × Circle in town, or 11 × Circle with a road draught. The table divides the posted weapon and jerkin total by net gold per win.
+
+| Circle | Pair, gold | Surface net, gold | Surface wins | Surface wins with road draught | Dungeon wins |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| I | 80 | 6.79 | 11.78 | 11.95 | 8.01 |
+| II | 150 | 9.70 | 15.46 | 15.78 | 10.44 |
+| III | 220 | 11.26 | 19.54 | 20.08 | 12.89 |
+| IV | 300 | 14.29 | 21.00 | 21.60 | 13.80 |
+| V | 420 | 17.00 | 24.71 | 25.46 | 16.00 |
+| VI | 550 | 19.95 | 27.56 | 28.42 | 17.86 |
+| VII | 690 | 23.14 | 29.82 | 30.75 | 19.82 |
+| VIII | 870 | 25.48 | 34.14 | 35.25 | 21.99 |
+
+For reproduction, start at 1227. Multiply the previous seed by 1,664,525, add 1,013,904,223 and take the low unsigned 32 bits. Divide by 2³². Use the same stream for surface then dungeon in ascending Circle order. The estimate excludes travel time, losses and recovery beyond these remedies. One 25-gold paid shift covers a basic weapon. Five Circle I drills pay 70 before the chest. Household sales stay in their own wallet. A 3-gold treatment in Circle I costs half the base proceeds from two hides.
+
 ## Comparing advancement studies
 
 Match map, route, earned gear and SQL ability. Count travel, returns, menus, failures and recovery as foreground time, excluding sleep jumps. Subtract recurring costs from realized sales and payments. Separate capital costs, unsold goods, one-time rewards and capped XP. In the two-seed swords study, both 60- and 120-second returns missed the 55–70 hour level-50 target with the proposed XP change. Both slower runs earned less. Keep the existing curve and measure actual return trips before retuning.
 
 ## Decision log
+
+- 2026-12-27. Plan fixed regional stock and shared daily limits. Keep household payments and existing buyer budgets separate from purse purchases.
 
 - 2026-12-27. Connect the existing rules to the menus and vendors example and checks.
 

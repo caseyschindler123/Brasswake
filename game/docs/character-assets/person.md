@@ -1,6 +1,6 @@
 # person records
 
-**Profession update · 14 December 2026.** Existing speaker paintings render at 56 px, or 46 px in compact layouts. Reviewed the Tamsin deck introduction on desktop and Reid’s free pole dialogue at 390 × 720. Odalys’s plate follows her painted head at the dojo in phone and desktop captures. The portraits and identity descriptors are unchanged. Review revision `game/src` tree `57e43fa0c3e44d16614b6318a694638519e1624b`. Phone checks use emulation.
+**Profession update · 14 December 2026.** That review measured 56 px, or 46 px in compact layouts. For the new 96, 80 and 128 px sizes see [named conversations](../systems/menus.md#named-conversations). Reviewed the Tamsin deck introduction on desktop and Reid’s free pole dialogue at 390 × 720. Odalys’s plate follows her painted head at the dojo in phone and desktop captures. The portraits and identity descriptors are unchanged. Review revision `game/src` tree `57e43fa0c3e44d16614b6318a694638519e1624b`. Phone checks use emulation.
 
 [Register and conventions](README.md)
 
@@ -610,6 +610,8 @@ The original 71 illustrated speaker files match the [named portrait hash receipt
 
 ## Tamsin
 
+**Town trade review · December 28, 2026.** Tamsin wears the same blue work shirt, shoulder rope and diagonal strap in the portrait and all five standing views. Keep the wavy honey-blonde ponytail, side part and open smile. The 352 × 352 portrait has SHA-256 `5f39c44f18c1f291485a419651fc01baca4060b9bb44fe6a4621cda02c309a62`. Each 248 × 344 standing frame uses a 282 px figure with a baseline at y = 335 in the sheet with SHA-256 `51b3ac2a824ecc051d05dc9a150ea95758d28cfae35e99679428e8b0cc99dfb1`. The walking rig carries the painted head and rope. Inspect the settled pose and walking transitions separately. Desktop and emulated phone review covered the conversation and harbour guide. See [art ownership](../ARTWORK.md) and [named conversations](../systems/menus.md#named-conversations) for the 80, 96 and 128 px frames. At ground scale compare the blonde hair and rope across eight headings. The [current proof](https://brasswake-character-review.bronze-pond-5587.chatgpt.site/review.html?item=named-portraits%3Atamsin) covers the painted turn and walk. The earlier portrait reviews and appearance palette remain historical.
+
 ```json
 {
  "id": "person/tamsin",
@@ -646,6 +648,14 @@ The original 71 illustrated speaker files match the [named portrait hash receipt
   "portraits"
  ],
  "review": [
+  {
+   "id": "named-portraits:tamsin",
+   "revision": "6c9e6d73dec28426b63153de"
+  },
+  {
+   "id": "named-portraits:tamsin",
+   "revision": "850d8af709bab72a397ab3de"
+  },
   {
    "id": "named-portraits:tamsin",
    "revision": "4a940c6291c9489e"
@@ -3376,5 +3386,7 @@ The eight original sheets and prompts are private art inputs. Each sheet has thr
 | 8 | 9142c0b3be4708e5a9315b903dab93334ca51d4170f023451412f3571287aac3 | e3aa647309c369326a839e957cd9007420e60c20388128f612c2e253fc6ab008 |
 
 ## Decision log
+
+- 2026-12-28. Match the harbour guide’s blonde hair and expression to her revised portrait and record both field and conversation measurements.
 
 - 2026-12-26 UTC · Added a permanent portrait for each named murderer. Checked the complete packed set against the earlier 6,577 manifest entries and all 6,625 on-disk hashes. The existing speaker paintings remain unchanged.

@@ -127,6 +127,8 @@ The scene samples the host’s town time for [street activity](world/settlements
 
 ## State and saves
 
+**Commerce.** [TownTrade](../src/economy/town_trade.js) derives offers from the live role, local date, region and town. The registered hosts recheck identity, stock and payment before applying a quote. [Trade records](systems/saves.md#supported-formats) remain optional on the existing slot and household. Leave legacy random previews inert.
+
 [Account versions, save ownership, backup, import, device recovery and map migration](systems/saves.md)
 
 Record compatibility changes here and update [supported formats](systems/saves.md#supported-formats). For domain-specific fields see [timed piles](systems/inventory.md#ownership-and-interrupted-actions), [work](systems/professions.md#saved-work-and-reservations), [law](systems/law.md#identity-and-eligibility) and [SQL evidence](systems/sql-mastery.md#evidence-and-benefits).
@@ -197,6 +199,8 @@ The running version comes from the release ID in the loaded HTML. The roster and
 [Verified assets, interrupted updates and device limits](systems/saves.md#offline-play-saves-and-remaining-device-checks)
 
 ## Decision log
+
+- 2026-12-27. Plan one catalog per role and town and preserve existing household and character save boundaries.
 
 - 2026-12-27. Route all SQL editing through the shared workbench and store Auto Boost per character. Existing save formats remain supported.
 
