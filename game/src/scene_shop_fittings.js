@@ -21,7 +21,7 @@
     return {room:true,x:b.x+sx,y:b.y+sy,customer:[b.x+cx,b.y+cy],desk:{cells}};
   }
 
-  // Rectify the painted long axis to the projected floor. Keep uprights vertical.
+  // Rectify the two painted faces. Match the painted long axis to the projected floor. Keep uprights vertical.
   // Mirroring exchanges the two floor axes, with the working face towards the aisle.
   const sharedGoods={stallkeeper:'provisioner',mapSeller:'cartographer'};
   // Front corner as a fraction of the painted width and the return edge slope.
