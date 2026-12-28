@@ -136,6 +136,7 @@
       const local=m.ents.filter(e=>town===9?e.blackwakeService:e.r===town&&!e.blackwakeResident);
       function staff(e,role,b){
         e.tradeIdentity=e.name;e.tradeTown=town;e.tradeRole=role;
+        if(e.shopDesk)faceActor(e,e.tradeCustomer[0]-e.x,e.tradeCustomer[1]-e.y);
         e.name=town===9&&role==='stallkeeper'?'Fence':town===9&&role==='architect'?'Builder':tradeLabel(role);
         if(b){
           e.tradeSide=b.tradeNames.length?1:-1;

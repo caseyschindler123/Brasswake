@@ -102,7 +102,8 @@ function inspectTownSites(){
   }
   const towns=['Tallyport','Brackwater','Haverly','Four Fords','Cinderwick','Kell','Highwatch','Aldermoot','Blackwake'];
   function town(name,index){
-    const lots=sites.filter(b=>(b.blackwake?9:b.r)===index+1).map(building);
+    const lots=sites.filter(b=>index<9?!b.homesteadId&&(b.blackwake?9:b.r)===index+1:
+      b.homesteadId===yards[index-9]).map(building);
     const x=Math.min(...lots.map(b=>b.x),index===0?905:Infinity)-6;
     const y=Math.min(...lots.map(b=>b.y))-6;
     const w=Math.max(...lots.map(b=>b.x+b.w))-x+10;
@@ -118,7 +119,8 @@ function inspectTownSites(){
       street:townActors.filter(e=>within(e)&&!bounds.has(at(e.x,e.y))&&(e.tradeRole||e.venueId||e.kind==='bench'))
         .map(e=>marker(e,{x:0,y:0}))};
   }
-  return {towns:towns.map(town),routes:routes.length,failures:routes.filter(r=>r.failure).map(r=>r.id),
+  const yards=[...new Set(sites.map(b=>b.homesteadId).filter(Boolean))];
+  return {towns:[...towns,...yards.map(id=>'Country · '+id)].map(town),routes:routes.length,failures:routes.filter(r=>r.failure).map(r=>r.id),
     unassigned:sites.filter(b=>!b.blackwake&&!(b.r>=1&&b.r<=8)).map(b=>b.plan.id),
     other:m.blds.filter(b=>!sites.includes(b)&&!b.home).map(b=>[b.r,b.name||b.slot,b.x,b.y,b.w,b.h,b.plan?.id])};
 }
@@ -218,11 +220,15 @@ function viewer(){
     const report=get('report');
     report.replaceChildren();
     for(const survey of surveys){
-      const t=survey.towns[index],b=t.lots.find(b=>b.id===selected.id);
+      const t=survey.towns[index],b=t?.lots.find(b=>b.id===selected.id);
       const l=b?.levels.find(f=>f.number===Number(level.value));
       const panel=document.createElement('article');
       report.append(panel);
       const title=(surveys.length===1?'Survey':survey===current?'After':'Before')+' · '+survey.commit.slice(0,8);
+      if(!t){
+        panel.innerHTML='<h2>'+label(title)+'</h2><p>Closed rural building at '+xy(selected.x,selected.y)+'</p>';
+        continue;
+      }
       panel.innerHTML='<h2>'+label(title)+'</h2><p>'+t.lots.length+' lots · '+t.lots.flatMap(a=>a.levels).length+
         ' floors · '+t.lots.flatMap(a=>a.doors).length+' doors · NW '+xy(t.x,t.y)+'</p>'+map(t,b);
       panel.querySelector('svg').onclick=event=>{
@@ -311,7 +317,10 @@ async function run(out,before){
   assert.deepEqual(lots.filter(b=>b.doors.some(d=>!d.seen||d.wet)).map(b=>b.id),[]);
   if(before){
     const beforeIds=surveys[0].towns.flatMap(t=>t.lots.map(b=>b.id)).sort();
-    assert.deepEqual(lots.map(b=>b.id).sort(),beforeIds,'Reconcile the town inventory');
+    const additions=lots.filter(b=>b.id.startsWith('homestead:')&&!beforeIds.includes(b.id));
+    for(const {x,y,w,h} of additions)
+      assert.ok(surveys[0].other.some(([,,u,v,a,d])=>x===u&&y===v&&w===a&&h===d),'Missing original rural plot '+[x,y]);
+    assert.deepEqual(lots.filter(b=>!additions.includes(b)).map(b=>b.id).sort(),beforeIds,'Reconcile the town inventory');
   }
   fs.writeFileSync(out,render(surveys),{flag:'wx'});
 }

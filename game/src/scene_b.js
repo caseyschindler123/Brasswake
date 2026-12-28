@@ -4602,6 +4602,9 @@
         (e.support || e.kind === 'dgate' ? 2 : 0);
       if (Math.abs(e.fx - P.fx) > range || Math.abs(e.fy - P.fy) > range) continue;
       const distance = interactionDistance(e);
+      // A clear approach to a staffed counter takes precedence over a
+      // nearby apprentice or workbench only on its reserved customer tile.
+      if(Number.isFinite(distance)&&e.shopDesk&&P.x===e.tradeCustomer[0]&&P.y===e.tradeCustomer[1])return e;
       if (distance < closest) { target = e; closest = distance; }
     }
     return target;
