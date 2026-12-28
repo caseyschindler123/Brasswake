@@ -39,6 +39,8 @@ The [Tallyport renderer](../../src/scene_tallyport_architecture.js) and [regiona
 
 Rendered NPC head/silhouette geometry owns name placement (12 CSS px). Actor separation uses ground shadows plus a softened subpixel dark edge after Casey's capture feedback. Actor frame/head/body caches are bounded; creation transforms only needed head cuts rather than whole hair atlases. `previewHuman` renders actual directional avatars. Environment effects draw visible areas only; architecture decoration leaves compiled structural masks authoritative.
 
+The [shop atlas](../ARTWORK.md#fitted-shop-art) replaces the old inventory clusters beside merchants. Anchor the counter at its nearest vertical edge. Project each face along its own floor axis and mirror the long edge for a side aisle. Keep the clickable workbench surface over the visible bench.
+
 ## Outdoor sunlight
 
 Morning light warms the field, clears at noon and turns amber in the afternoon. Rain, mist, ash and snow soften the color. The outdoor tint fades indoors. Dungeons retain their own light. Lamps and fires glow at night.

@@ -1,219 +1,126 @@
 {
-  "live": "8eedbb07588248b36d25f35b7a4378a062cdc6d1",
-  "inputs": "f136fac1ed2782e068ef0db2323c091cae4273d66ceed94f95c1a9437bd48f84",
+  "live": "783bf0aa9b796908209c039ff8bcd744755fb023",
+  "inputs": "4051c50ac164a50889c887eaa7f3c3a057d24947a04c16dc9b06d131b7240d8c",
   "templates": [
     {
-      "guide": "assets",
-      "example": "game/src/character_field.js",
-      "reason": "Retain existing field poses, registration and the detail overlay. The same silhouette anchors gameplay and art."
+      "guide": "buildings",
+      "example": "game/src/tallyport_plan.js",
+      "reason": "Extend the measured Harbour Training Hall pattern with room-local rectangles, door leaves, solid reservations and separate floor levels. Apply the same approach to every staffed regional counter."
     },
     {
-      "guide": "menus",
-      "example": "game/src/interface/menu_components.js",
-      "reason": "Keep the Character visibility slider and input handlers in the existing settings page with the new bounds."
+      "guide": "assets",
+      "example": "game/docs/03_ART_STYLE.md",
+      "reason": "Use object curation for world props. Keep a transparent isolated sprite per measured counter or rack and inspect the assembled result beside a standing actor on both axes."
     },
     {
       "guide": "npcs",
-      "example": "game/src/scene_b.js",
-      "reason": "Keep the shipped ordered actor selection, contact distances and name targets for the same world and room rosters."
-    },
-    {
-      "guide": "buildings",
-      "example": "game/src/scene_venues.js",
-      "reason": "Retain the existing venue, doorway and floor tests when culling windows and drawing people."
-    },
-    {
-      "guide": "creatures",
-      "example": "game/src/wilderness_species.js",
-      "reason": "Use existing notice ranges and contact rules to exclude only settled actors outside detection."
+      "example": "game/src/game.js",
+      "reason": "Existing businesses keep their service kind and shop, bank or place interaction. Align vendor position, facing and clear contact before invoking those handlers."
     }
   ],
   "dialogue": {
-    "revision": "ebe6a2e34982271e3818724e0ecf5efe0f4b701aadc9879554d334065c6f0004",
-    "unaffected": "Shared scene and game files change timing, art preparation, rendering, camera controls, persistence and roster access. No speaker, lines, choices, scene order or dialogue actions changed. Scripted and lesson cameras retain their own framing."
+    "revision": "002c5dfbd50560bc64ccc67b7036cf5b18135297a43d81d44d47968724eae38a",
+    "unaffected": "The scene engine changes the rural location label, physical reach and priority, furniture rendering and floor recovery. No dialogue, scripted scene, tour state, speaker, route order, gift or purchase script was edited. The public addresses in the existing harbour walk still point to the corresponding doors."
   },
   "changes": [
     {
       "paths": [
+        "game/src/pilgrimage_town_plan.js",
+        "game/src/regional_save.js",
         "game/src/scene_b.js",
-        "game/src/scene_tallyport_architecture.js",
-        "game/src/scene_regional_diagonal.js"
-      ],
-      "guide": "artwork/field.md",
-      "before": "The monastery performance check covers and uncovers the player with the actual stall pattern.",
-      "after": "Map absolute transforms from terrain backing pixels to overlay pixels at the current zoom and device scale.",
-      "why": "Use the original reveal raster to color partial fades, align clips on both canvases and test boots and a separate bystander. Preserve stall patterns."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/character_field.js"
-      ],
-      "guide": "artwork/characters.md",
-      "before": "Equivalent gait samples can share immutable detail.",
-      "after": "Match both the costume raster and contact sample before reusing foot positions.",
-      "why": "Share immutable mask and contact work across equivalent frames. Preserve feet, directional samples, equipment and fallback poses."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/scene_tallyport_view.js",
-        "game/src/rendering/river_surface.js",
-        "game/src/scene_landscape.js"
-      ],
-      "guide": "artwork/field.md",
-      "before": "Overworld terrain creates at most one cold chunk per frame and keeps up to 70 recently used chunks.",
-      "after": "A diagonal ground row spans only the projected screen plus a two-pixel gutter.",
-      "why": "Cull projected ground rows and chunks separately from moving water, foliage and light. Check fractional offsets, chunk order and player priority."
-    },
-    {
-      "paths": [
-        "game/src/scene_town_windows.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "artwork/field.md",
-      "before": "",
-      "after": "Skip distant room occupants only beyond the aperture and doorway light margins.",
-      "why": "Avoid assembling invisible rooms. Keep partly visible openings and occupants aligned with doorways."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/scene_controls.js"
-      ],
-      "guide": "systems/menus.md",
-      "before": "The local preview starts at 110% and saves the preferred starting zoom under Settings, Character visibility.",
-      "after": "Under Settings, Character visibility, choose a starting zoom from 115% to 200%.",
-      "why": "Use the original Settings slider. Home and End exercise the new floor and unchanged ceiling. Older preferences clamp in memory."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/scene_controls.js"
-      ],
-      "guide": "world/settlements.md",
-      "before": "The starting camera defaults to 110% on this device and supports pinch adjustment.",
-      "after": "The starting camera defaults to 115% on this device and supports pinch adjustment between 115% and 200%.",
-      "why": "Wheel, pinch and startup enforce the same free camera limits. Check a scripted performance and separate chart controls."
-    },
-    {
-      "paths": [
-        "game/src/combat/combat_controller.js",
-        "game/src/game.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "systems/combat.md",
-      "before": "",
-      "after": "The action bar reads the scene once per combat snapshot.",
-      "why": "Scope shared target and sight reads to one refresh. Preserve the catalog, action commitments and closest eligible contact."
-    },
-    {
-      "paths": [
-        "game/src/scene_combat.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "systems/combat.md",
-      "before": "",
-      "after": "Only settled idle creatures with zero awareness, no windup and no active return or pursuit anchor may skip distant detection work.",
-      "why": "Exercise chase, returns, death and strike clocks independently of distance and protect actor order and labels."
-    },
-    {
-      "paths": [
-        "game/src/game.js"
-      ],
-      "guide": "world/movement.md",
-      "before": "",
-      "after": "Walking and running on foot retain the usual armor and carried-load rules and skip riding checks.",
-      "why": "Use the original encumbrance and riding pace with less work on foot. Test the different mounted cases."
-    },
-    {
-      "paths": [
-        "game/src/world/navigation.js"
-      ],
-      "guide": "world/movement.md",
-      "before": "",
-      "after": "A shared pool retains up to 1 MiB of cleared search pages.",
-      "why": "Retain ferry access and route ties while reusing only coordinate bounds and clean scratch space. Test changed boarding conditions."
-    },
-    {
-      "paths": [
-        "game/src/dungeon_diagonal.js"
-      ],
-      "guide": "world/dungeons.md",
-      "before": "",
-      "after": "When an exact unweighted anchor is clear, the compiler can use it directly.",
-      "why": "Check collision fallback and routes for all floors before pruning impossible intersections."
-    },
-    {
-      "paths": [
-        "game/src/scene_adventurers.js"
-      ],
-      "guide": "world/settlements.md",
-      "before": "",
-      "after": "After two long remote surface searches in a group of eight, spread remaining eligible searches across frames in order.",
-      "why": "Test stale journeys, map changes, proximity, ferry access and slow frames with the original movement credit."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/scene_a.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "",
-      "after": "Load shared art and the starting and saved regions first.",
-      "why": "Allow early ship entry and overlap remaining sheets with world construction. Preserve the complete surface and offline checkpoints, including failed sheets."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/scene_a.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "",
-      "after": "The progress bar updates independently of roster status.",
-      "why": "Check repeated progress, separate sprite versions and local art invalidation without rebuilding unrelated architecture."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/scene_a.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "systems/audio.md",
-      "before": "",
-      "after": "Remaining regional artwork may load during destination audio preparation.",
-      "why": "Keep audio readiness and the actual destination under the loading screen through first entry and return."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/cartography.js",
-        "game/src/scene_cartography.js"
+        "game/src/scene_pilgrimage_towns.js",
+        "game/src/scene_regional_forms.js",
+        "game/src/scene_regional_grade.js",
+        "game/src/tallyport_plan.js"
       ],
       "guide": "systems/saves.md",
-      "before": "",
-      "after": "Each save creates one fresh learning snapshot per populated world",
-      "why": "Reuse validated chart strings only on unchanged current objects. Keep identity, serialization, restore and write ownership checks."
+      "before": "`TownPosition` applies regional layout 2 after older regional and world translations.",
+      "after": "then layout 3 for the [refitted harbour shops]",
+      "why": "Check the affected parcels after the pilgrimage translation, private plots, deck turn, vessels and unchanged feet in world.test and walk-ashore. Reviewed Architecture, Town Design and return positions."
     },
     {
       "paths": [
-        "game/src/scene_water_locomotion.js"
+        "game/src/scene_b.js",
+        "game/src/scene_cartography.js",
+        "game/src/scene_estates.js",
+        "game/src/scene_household_diagonal.js",
+        "game/src/scene_regional_diagonal.js",
+        "game/src/scene_regional_forms.js",
+        "game/src/scene_regional_interiors.js",
+        "game/src/scene_tallyport_architecture.js",
+        "game/src/scene_tallyport_view.js",
+        "game/src/scene_world.js"
       ],
-      "guide": "world/movement.md",
-      "before": "",
-      "after": "Only a settled, dry actor with no input or route can skip the water step's device check.",
-      "why": "Test wet, dry, moving, icy and idle cases before skipping a device read."
+      "guide": "TOWN_DESIGN.md",
+      "before": "Lift the occupied roof and keep the walls at their measured heights.",
+      "after": "Keep the rear elevation and lower foreground walls and moving leaves to a solid 0.24 m sill.",
+      "why": "Inspect occupied rooms, intact preview, wall returns and stair guards in graphics checks, then check the outdoor mask in field art and the housing guide."
     },
     {
       "paths": [
-        "game/src/scene_b.js"
+        "arttools/packed_manifest.json",
+        "game/art/",
+        "game/src/bundle.json",
+        "game/src/scene_a.js",
+        "game/src/scene_regional_diagonal.js",
+        "game/src/scene_shop_fittings.js",
+        "game/src/scene_tallyport_architecture.js",
+        "game/src/scene_trade.js",
+        "game/src/shop_paint.js"
       ],
       "guide": "artwork/field.md",
       "before": "",
-      "after": "World construction samples only the noise layers that can still affect the terrain and biome.",
-      "why": "Compare every initial terrain, biome and region byte against the original pass. Keep the same generator yields, seed and threshold order."
+      "after": "Project each face along its own floor axis and mirror the long edge for a side aisle.",
+      "why": "Compare the two-axis cut against the asset registry, field art and building template. The graphics check measures both orientations and the front anchor, with the old stone pieces still available."
+    },
+    {
+      "paths": [
+        "game/src/bundle.json",
+        "game/src/core/interaction_rules.js",
+        "game/src/scene_b.js",
+        "game/src/scene_cartography.js",
+        "game/src/scene_regional_diagonal.js",
+        "game/src/scene_regional_forms.js",
+        "game/src/scene_regional_interiors.js",
+        "game/src/scene_regional_shops.js",
+        "game/src/scene_shop_fittings.js",
+        "game/src/scene_tallyport_architecture.js",
+        "game/src/scene_tallyport_layout.js",
+        "game/src/scene_tallyport_view.js",
+        "game/src/scene_trade.js",
+        "game/src/scene_world.js",
+        "game/src/tallyport_plan.js",
+        "game/src/world/service_places.js"
+      ],
+      "guide": "world/settlements.md",
+      "before": "Street hatches keep the residence, apprentice or workbench accessible.",
+      "after": "The service button favors that seller over a nearby apprentice or repair bench when contact is clear.",
+      "why": "Inspect shop signs, named customer positions and occlusion, then use town-trade to check every indoor approach, map pins, a single purchase and reload. Checked the Tamsin tour and economy for unchanged gifts and prices."
+    },
+    {
+      "paths": [
+        "game/src/bundle.json",
+        "game/src/scene_b.js",
+        "game/src/scene_regional_diagonal.js",
+        "game/src/scene_regional_shops.js",
+        "game/src/scene_world.js",
+        "game/src/world/buildings.js",
+        "game/src/world/service_places.js"
+      ],
+      "guide": "world/settlements.md",
+      "before": "",
+      "after": "Homesteaders retain their original outdoor roles.",
+      "why": "Verify the rural plan against each yard identity, the original owner and the absence of a public pin. Check entry and movement sweeps in the regional survey and compare with the separate housing rules."
+    },
+    {
+      "paths": [
+        "game/src/scene_tallyport_architecture.js",
+        "game/src/scene_tallyport_view.js"
+      ],
+      "guide": "artwork/field.md",
+      "before": "",
+      "after": "a separate roof hiding Tamsin as she rounds a corner uses the same visibility settings.",
+      "why": "The occupied wall rule differs from following Tamsin on the street. Check the roof overlap and preference mask against the walk-ashore corner capture with the tour active."
     }
   ]
 }
