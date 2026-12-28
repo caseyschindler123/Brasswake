@@ -113,7 +113,7 @@ test('field sites are stable, sparse, local and give absent species independent 
         m.t.fill(4,i,i+width);
         if(r===1)m.b.fill(0,i,i+width);
       }
-      if(r===5)m.b.fill(9,i,i+150);
+      if(r===5||r===3)m.b.fill(9,i,i+150);
       if([5,6,7].includes(r))m.b.fill(11,i+220,i+width);
     }
   }
@@ -152,6 +152,49 @@ test('field sites are stable, sparse, local and give absent species independent 
   }
   assert.ok(run({shore:()=>false}).every(t=>!t.aquatic));
   assert.deepEqual(run({legal:()=>false}),[]);
+});
+
+test('Haverly is the only dune basin and excludes marsh, lakes, coast and summit stone',()=>{
+  const Atlas=require('../../src/world/habitat_atlas');
+  const w=1760,h=1728,n=w*h,x=1690,y=1653,i=y*w+x;
+  const m={w,h,b:new Uint8Array(n).fill(9),reg:new Uint8Array(n).fill(3),o:new Uint8Array(n),
+    t:new Uint8Array(n),fo:new Uint8Array(n),terr:[],sites:[],missingWildSites:[],props:[]};
+  const lake=i-48,sea=i-96,stone=i-8,marsh=i+32;
+  m.t[lake]=4;m.b[lake]=12;m.t[sea]=4;m.b[sea]=0;m.t[stone]=9;
+  m.reg.fill(2,marsh-4,marsh+5);
+  m.reg[1652*w+x+32]=2;
+  m.ecology=Atlas.create(m,{inTown:()=>false,freshwaterAt:()=>({bodyId:'central-lake',habitat:'lake-cove'})},{field:()=>.5});
+  const a=m.ecology;
+  assert.equal(a.at(x,y),'desert');
+  assert.equal(a.palette(i),9);
+  assert.equal(a.at(x-8,y),'ridge');
+  assert.equal(a.at(x-48,y),'lake');
+  assert.equal(a.at(x-96,y),'coast');
+  assert.notEqual(a.palette(i-46),9);
+  assert.notEqual(a.palette(i-94),9);
+  assert.notEqual(a.at(x+32,y),'desert');
+  assert.notEqual(a.palette(marsh),9);
+  assert.equal(a.altitude(-4,-7),a.altitude(0,0));
+  m.props=[{kind:'sc_cactus1',solid:1,x:x+32,y},{kind:'sc_cactus0',solid:1,x,y}];
+  Atlas.dress(m);
+  assert.equal(m.props[0].solid,1);
+  assert.equal(m.props[0].kind,'bush');
+  assert.equal(m.props[1].kind,'sc_cactus0');
+  assert.deepEqual(Species.get('oryx').regions,[3]);
+  const herd={x:20,y:20,r:1,hab:'desert',tpl:'oryx',type:'animal',condition:'extensive',schedule:'first',n:5};
+  m.wilderness=[{...herd}];
+  const legal=(x,y,r)=>x>=0&&y>=0&&x<w&&y<h&&m.reg[y*w+x]===r&&!m.t[y*w+x];
+  Population.resettle(m,Species,legal);
+  const t=m.wilderness[0];
+  assert.deepEqual([t.r,t.hab,t.schedule,t.n,t.lifeRegion,t.lifeOrigin],[3,'desert','first',5,1,[20,20]]);
+  for(const [dx,dy] of [[0,0],[12,0],[-12,0],[0,12],[0,-12]]){
+    assert.ok(legal(t.x+dx,t.y+dy,t.r));
+    assert.equal(Population.habitat(m,t.x+dx,t.y+dy),'desert');
+  }
+  m.wilderness=[{...herd}];
+  Population.resettle(m,Species,()=>false);
+  assert.deepEqual(m.missingWildSites,['oryx']);
+  assert.equal(Population.suitable({condition:'storm'},{phase:'day'},{kind:'clear',wind:.61}),true);
 });
 
 // A synthetic public road, one blocked strip, fields on the western half,

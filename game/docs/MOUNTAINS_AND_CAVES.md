@@ -20,11 +20,19 @@ Entrance fitting runs against the completed permanent surface, including compile
 
 See [relief checkpoints](#approved-relief-checkpoints) for the acceptance checks and the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) for results.
 
+## Habitat survey
+
+The [habitat atlas](../src/world/habitat_atlas.js) follows the Highwatch granite into the Kell slate shoulders, the Haverly sandstone divide and the long Cinderwick basalt spine. Elevation falls toward fresh water. Salt exposure, tree density, shelter and the Haverly rain shadow determine ground colour and cover. The dry basin stops at rivers and the coast. Relief guides local weather and planting. Preserve every surveyed rock face, cave pad, road, bridge, monster camp and saddle landing. These remain the authority for movement.
+
+Sample broad climate and land cover in eight-tile squares. Resolve exact water, lava, beach and rock on the underlying tile for [wildlife](world/wilderness.md#following-the-terrain), sound and plants. Four one-byte fields occupy 443,904 bytes on the current map. The chart uses the same palette with the existing private terrain mask. Save data contains no atlas. Rebuild it from the world survey at load.
+
 ## Approved relief checkpoints
 
 On 24 December 2026 UTC Casey approved the seventh rebuild c138143b30307d6c397c5a7c7129e6d76f839105 at normal phone and desktop scale. Decision 76e8edd265379a21f34b104309f6c4d70ceaaf9d. Recheck the north Tallyport bend (1013, 2005), shoulder (1026, 2013), Highwatch gap (1799, 352) and saddle midpoint. Material visual changes need renewed review.
 
 ## Decision log
+
+- 2026-12-28. Use the existing formation survey for relief, regional ground and the Haverly rain shadow. Keep protected routes and approved rock geometry fixed.
 
 - 2026-12-27. Keep the approved relief revision and viewing checkpoints together.
 

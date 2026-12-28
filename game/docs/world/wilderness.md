@@ -22,11 +22,11 @@ Use the animal’s identity to bind taming, discoveries and rewards. A shared SQ
 
 ## Population and respawn
 
-- **Whole-world living landscape:** eight regional families with two species and four authored growth stages each, individual proportions, bushes/ferns/reeds/grasses, fallen leaves/needles, roots, old timber/stumps, tended orchard rows/garden patches and worn homestead approaches. Subtle wind and branch wildlife, foreground actor reveal, unchanged physical navigation and saves. Released and verified at `3c80162`;
+- Eight regional plant families share the existing painted trees and ground details. Grass, reeds and shrubs stay rooted and still. Seasonal changes affect the shape of each patch. Foreground foliage reveals nearby actors. See [field art](../03_ART_STYLE.md).
 
 - **Population:**
-  - Each region has two named lairs and one named hunting ground. Twenty-four custom landmarks mark these sites. Creatures spawn in separate habitat and guard areas around each landmark. The eight hunting grounds concentrate existing regional monster slots. The established lair identities carry discovery and creature life records forward.
-  - The countryside retains all 56 homesteads, 56 roaming people, 88 points of interest, 16 lairs and 73 fishing sites (including the guided pier). Stable IDs preserve discovery, rewards and errand targets. Find/delivery directions and target names update to the actual moved sites without resetting progress.
+  - The current camp survey has 13 lairs and one hunting ground. Keep their protected entries, 32 exits, guard areas and two water approaches clear. Territory lives and discovery stay with each named site.
+  - The countryside retains all 56 homesteads, 56 roaming people, 88 points of interest, 13 lairs and 73 fishing sites (including the guided pier). Stable IDs preserve discovery, rewards and errand targets. Find/delivery directions and target names update to the actual moved sites without resetting progress.
   - **Regional wildlife** (`WILD` in quests.js, `host.wild`): each region has four wildlife creatures tagged by habitat (coast, water, open, forest). Every other animal spawn picks from the region's list for its habitat, in place of the common animals.
   - Wreckers’ Beach has a Circle 3 chief, the Bog Witch is Circle 4, the Marauder War Camp’s chief is Circle 6, and the Dragon Roost and Troll Hollow leaders are Circle 8. Their entrances and outer hunts give players room to scout and turn back.
 
@@ -48,7 +48,17 @@ Surface wildlife, farm animals and dungeon creatures can move and face all eight
 
 **Living Wilderness.** [Species](../../src/wilderness_species.js) supplies canonical identity and traits. [Population](../../src/creatures/wilderness_population.js) fits additional homes after protected routes, using independent world-seeded draws. [Groups](../../src/creatures/wilderness_groups.js) proposes moves. [Scene](../../src/scene_wilderness.js) enforces local occupancy, compatible banks, weather and group rest. Territories share activity, while lives and taming reservations remain per member. Keep existing authored keys and farm rolls stable. Award first-sighting notices after the character journal saves successfully. [The site survey](../../src/scene_wilderness_sites.js) fills missing regional homes on compatible ground. Some of these are outdoor counterparts of dangerous creatures. A natural encounter keeps its actual species for artwork, taming and combat while its exercise uses a regional SQL template. Never use a template or shared illustration as the ownership key. Reject protected encounters and preserve pending offers during activity changes.
 
+### Following the terrain
+
+Look for oryx, gazelles and wild camels in northeastern Haverly. A herd needs accessible dry ground twelve tiles out in all four directions. Each aquatic family needs room along one continuous bank. Schools and pods require open water. Forest, exposed stone, high snow and dry scrub follow the [habitat survey](../MOUNTAINS_AND_CAVES.md#habitat-survey). A wind-sensitive group can become active in strong wind even when the sky stays clear.
+
+Generate the original survey first. Resolve each unsuitable home against the final surface while keeping the original species, group size, slot and schedule. The 192 older countryside groups use the same activity and placement rules. Their original anchors remain available for gathering and travel. Named hunts and monster camps keep their own assignments. Derive creature lives, paid taming reservations and journal group keys from the original region and coordinates. Use current coordinates for weather, region sightings and guide directions. Never serialize a second population or roll again on load.
+
+See [the full surface check](../../qa/rules/field.cjs) and [the unreachable herd control](../../qa/rules/wilderness.test.cjs).
+
 ## Decision log
+
+- 2026-12-28. Project roaming wildlife onto shared habitats and retain survey identities across moves.
 
 - 2026-12-27. Connect the existing rules to the creature creation example and checks.
 

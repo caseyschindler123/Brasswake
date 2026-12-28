@@ -3619,7 +3619,9 @@
     for(const b of m.blds)for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)
       m.forageParcels.add(ix(x,y));
     // Mobile creatures can share a bank. Fixed resource nodes wait for the survey below.
-    for (const t of m.terr) for (let slot = 0; slot < t.n; slot++) {
+    // Local animal groups need the finished terrain. Keep their original
+    // survey anchors here for resources, guides and saved encounter keys.
+    for (const t of m.terr) if(!residentAnimal(t))for (let slot = 0; slot < t.n; slot++) {
       const life=wildLife(t,slot);
       if(life.delay||!spawnMon(m,t,slot,life))
         (m.respawn ||= []).push({t:life.delay||1,node:false,terr:t,slot});
@@ -3643,7 +3645,8 @@
     for (const t of m.terr) if (!t.stray) spawnNode(m, t);
     fitWorldRouteLedger(m);
     m.north=NorthernBiomes.create(m.w,m.h,Geography.regionAnchors);
-    m.mini=regionalWorldMini(m);
+    const atlas=HabitatAtlas.create(m,Geography,Landscape);
+    m.mini=regionalWorldMini(m,atlas);
     cartographySetup(m,fittedReachable);
     delete m.roadScratch;
     placeBoatSellers(m);
@@ -3678,7 +3681,8 @@
     yield 0.96;
     groundKinds(m);
     yield 0.98;
-    fitWilderness(m);
+    fitWilderness(m,atlas);
+    HabitatAtlas.dress(m);
     m.landscape=Landscape.build(m);
     return m;
   }
@@ -3751,7 +3755,7 @@
   }
   function wildLife(t,slot) {
     const [x,y]=t.lifeOrigin||[t.x,t.y];
-    const lifeKey=['wild',t.r,x,y,t.lair||'',t.species||t.lk||t.tpl,+!!t.lead,slot+(t.slotOffset||0)].join(':');
+    const lifeKey=['wild',t.lifeRegion??t.r,x,y,t.lair||'',t.species||t.lk||t.tpl,+!!t.lead,slot+(t.slotOffset||0)].join(':');
     return {lifeKey,...(host.surfaceLife?.(lifeKey)||{generation:0,delay:0})};
   }
   function spawnMon(m,t,slot,life=wildLife(t,slot)) {
@@ -3782,7 +3786,7 @@
       !m.campSpawnCells?.has(y*m.w+x)&&!m.fixedCampCells?.has(y*m.w+x)&&
       !m.pilgrimageSiteCells?.has(y*m.w+x)&&!m.pilgrimageCells?.has(y*m.w+x)&&(!patrol||patrol(x,y)));
     if(!p)return false;
-    const inst=t.wilderness?{tpl:t.tpl,elite:false,wilderness:t.type==='animal'}:host.spawn(t.tpl);
+    const inst=t.wilderness&&!t.resident?{tpl:t.tpl,elite:false,wilderness:t.type==='animal'}:host.spawn(t.tpl);
     if(t.starterGulls)inst.elite=false;
     if(t.species)Object.assign(inst,{art:t.species,nm:Dungeons.species[t.species].name,c:t.c,lair:t.lair,elite:false});
     else if(t.lair)Object.assign(inst,{lk:t.lk,nm:host.lairName(t.lk),c:t.c,lair:t.lair,lead:t.lead,elite:!!t.lead});
@@ -3956,8 +3960,18 @@
     for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) { const wx = (X0 - 2) * GM + px, wy = (Y0 - 2) * GM + py, A = GM * .22, B = GM * .1, C = GM * 2.8;   // edges wander at most about half a tile from where the ground is blocked
       const dx = (vn(wx / (GM * 2.3), wy / (GM * 2.3), 11) - .5) * 2 * A + (vn(wx / (GM * .9), wy / (GM * .9), 12) - .5) * 2 * B, dy = (vn(wx / (GM * 2.3), wy / (GM * 2.3), 13) - .5) * 2 * A + (vn(wx / (GM * .9), wy / (GM * .9), 14) - .5) * 2 * B;
       const i = ti(Math.floor((wx + .5 + dx) / GM), Math.floor((wy + .5 + dy) / GM)), j = ti(Math.floor((wx + .5 + dx * 1.5 + (vn(wx / (GM * 6), wy / (GM * 6), 15) - .5) * 2 * C) / GM), Math.floor((wy + .5 + dy * 1.5 + (vn(wx / (GM * 6), wy / (GM * 6), 16) - .5) * 2 * C) / GM));
-      const ground=m.gk[i]===6?7:m.gk[i];
+      let ground=m.gk[i]===6?7:m.gk[i];
       let palette=ground===7?m.b[i]:(m.b[j]===12?m.b[i]:m.b[j]||m.b[i]);
+      if(m.ecology&&ground<5){
+        const cell=ground<3&&m.t[j]<2?j:i;
+        palette=m.ecology.palette(cell)||palette;
+        if(ground<3){
+          const zone=m.ecology.habitat(cell%W,Math.floor(cell/W));
+          if(zone==='forest')ground=2;
+          else if(zone==='marsh'||zone==='meadow'&&palette===3)ground=1;
+          else if(zone==='scrub')ground=0;
+        }
+      }
 
       if(m.north&&ground<5&&NorthernBiomes.natural(m,i)){
         const profile=m.north.at((wx+.5)/GM,(wy+.5)/GM,climate);
@@ -5738,7 +5752,12 @@
         if(plant){const item=landscapeEntry(plant,foot,plantActors,now);if(item){list.push(item);continue;}}
       }
       const pb=map.pal[map.b[i]],r=(pb&&pb.ar)||map.reg[i]||curReg,s=spr(OBJK[o],r);if(!s)continue;
-      if(map===world&&o===6){const item=landscapeEntry({x,y,r,key:'detail0',scale:.8,slot:0,phase:Landscape.hash(x,y,4)*6.283},y*T+15,plantActors,now);if(item){list.push(item);continue;}}
+      if(map===world&&(o===6||o===7)&&Landscape.shrub){
+        const plant=(o===6?Landscape.shrub:Landscape.flower)(x,y,map.reg[i]||r,map.ecology.at(x,y));
+        const item=plant&&landscapeEntry(plant,y*T+15,plantActors,now);
+        if(item)list.push(item);
+        if(item||o===7)continue;
+      }
       const scenery=[y*T+(o===7||o===10?2:15),s.c,x*T+8-s.ax,y*T+15-s.ay];
       list.push(map===world&&(o<4||o===6)?landscapeRoot(scenery,x,y,y*T+15):scenery);
       if(o<4&&map.pal[r].tree==='shroom'&&(x+y)%2===0)vl.push({x:x+.5,y:y-.5,r:22,c:3});
@@ -5768,7 +5787,14 @@
         if(o.x>=x0-3&&o.x<=x1+3&&o.y>=y0-3&&o.y<=y1+3)tallyStreetLayer(list,o.kind==='stall'?'stall':'bench',o.measuredBox);
         continue;
       } if (vFloor && o.venueId === vFloor.id) continue;
-      if(tallyView&&o.venueId&&map.blds.some(b=>b.measured&&b.plan.id===o.venueId))continue; if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue; if(map===world&&/^tree[0-2]$/.test(o.kind)){if(map.landscape?.buildingCells.has(o.y*map.w+o.x)||map.estates?.treeClearance.has(o.y*map.w+o.x))continue;const plant=Landscape.tree(o.x,o.y,o.r),item=landscapeEntry(plant,o.y*T+15,plantActors,now);if(item){list.push(item);continue;}} const s = spr(o.kind, o.r); if (!s || !s.c) continue; const sc = o.sc || 1, px = o.x * T + 8 - s.ax * sc, h = o.raisedHeight == null ? lh(s.c) * sc : o.raisedHeight * T, py = o.y * T + (o.hang ? 14 : 15) - (o.raisedHeight == null ? s.ay * sc : h - sc); const margin=o.rockBase==null?12:Math.max(12,Math.ceil((h*1.5+lw(s.c)*sc/2)/T)+1); if (tallyView ? o.x<x0-12||o.x>x1+margin||o.y<y0-12||o.y>y1+margin : px + lw(s.c) * sc < ox0 || px > ox0 + vw || py + h < oy0 || py > oy0 + vh) continue; const actorX=P.fx*T+8,actorY=P.fy*T+10;
+      if(tallyView&&o.venueId&&map.blds.some(b=>b.measured&&b.plan.id===o.venueId))continue; if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue;
+      if(map===world&&(o.kind==='bush'||o.kind==='flowers')&&Landscape.shrub){
+        const plant=(o.kind==='bush'?Landscape.shrub:Landscape.flower)(o.x,o.y,o.r,map.ecology.at(o.x,o.y));
+        const item=plant&&landscapeEntry(plant,o.y*T+15,plantActors,now);
+        if(item)list.push(item);
+        if(item||o.kind==='flowers')continue;
+      }
+      if(map===world&&/^tree[0-2]$/.test(o.kind)){if(map.landscape?.buildingCells.has(o.y*map.w+o.x)||map.estates?.treeClearance.has(o.y*map.w+o.x))continue;const plant=Landscape.tree(o.x,o.y,o.r),item=landscapeEntry(plant,o.y*T+15,plantActors,now);if(item){list.push(item);continue;}} const s = spr(o.kind, o.r); if (!s || !s.c) continue; const sc = o.sc || 1, px = o.x * T + 8 - s.ax * sc, h = o.raisedHeight == null ? lh(s.c) * sc : o.raisedHeight * T, py = o.y * T + (o.hang ? 14 : 15) - (o.raisedHeight == null ? s.ay * sc : h - sc); const margin=o.rockBase==null?12:Math.max(12,Math.ceil((h*1.5+lw(s.c)*sc/2)/T)+1); if (tallyView ? o.x<x0-12||o.x>x1+margin||o.y<y0-12||o.y>y1+margin : px + lw(s.c) * sc < ox0 || px > ox0 + vw || py + h < oy0 || py > oy0 + vh) continue; const actorX=P.fx*T+8,actorY=P.fy*T+10;
       if(o.kind==='sc_oasis'){
         if(tallyView){const [sx,sy]=tallyView.project(o.x+.5,o.y+.5);g.drawImage(s.c,sx-s.ax*sc,sy-s.ay*sc,lw(s.c)*sc,h);}
         else g.drawImage(s.c,px-ox0,py-oy0,lw(s.c)*sc,h);
@@ -6426,7 +6452,7 @@
       const i=(y+dy)*m.w+x+dx;
       wet ||= m.t[i]===4&&m.pal[m.b[i]]?.liquid!=='lava';
       stone ||= m.b[i]===11;
-      hedge ||= m.b[i]===9;
+      hedge ||= m.ecology?m.ecology.at(x+dx,y+dy)==='forest':m.b[i]===9;
     }
     if(wet)return 'bank';
     if(stone)return 'rock';
@@ -8139,6 +8165,8 @@
     civilianAlarm,theftRisk:e=>travelerTheftRisk(P,e),
     watchActors:()=>world&&map===world?Array.from(world.townWatch?.values()||[]):[],
     surveyedSpot(id){const at=world?.spots[id];return !!(at&&world.seen[at[1]*world.w+at[0]]);}, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
+    surfaceEcology:()=>world?.ecology,
+    surfaceNursery:r=>world?.ents.find(e=>e.kind==='farmnursery'&&e.r===r),
     pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({
       ...(new URLSearchParams(location.search).has('visual_test')&&{environmentFixture:fixture=>{environmentFixture=fixture;clearEnvironment();},
         environmentLight:phase=>{if(phase===null||phase>=0&&phase<1)environmentPhaseOverride=phase;return {phase:environmentPhaseOverride??environmentCalendar?.fraction??clock,ambient:environmentAmbient,particles:parts.length,night:environmentLight.night,interior:environmentInterior,settings:SeasonalEnvironment.settings(),snow:environmentSnowAt(curReg),season:environmentCalendar?.season};}}),

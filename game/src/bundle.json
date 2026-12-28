@@ -156,6 +156,7 @@
     "world/world_route_atlas.js",
     "world/world_routes.js",
     "geography.js",
+    "world/habitat_atlas.js",
     "world/mountain_terrain.js",
     "world/cave_sites.js",
     "pilgrimage_town_plan.js",

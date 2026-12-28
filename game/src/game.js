@@ -7179,7 +7179,8 @@
     if(!ensureFieldKit(e,'taming'))return;
     const result=farmCommit(()=>{
       const sight=Farm.reserveWild(farmState(),S,{species,lifeKey:e.lifeKey,generation:e.lifeGeneration,
-        pos:[e.x,e.y],region:e.r,kind:e.kind});
+        // The reservation region is part of the original saved life key.
+        pos:[e.x,e.y],region:e.terr?.lifeRegion??e.r,kind:e.kind});
       return sight?true:'Finish the current attempt or let the animal settle.';
     });
     if(result!==true)return toast(result);

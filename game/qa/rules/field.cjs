@@ -103,6 +103,37 @@ function survey() {
   const {world,map} = Scene.debug();
   if (!world || world!==map || window.__bw.S.name!=='Marin') throw Error('Wrong map or character');
   const failures = [];
+  const habitat=world.ecology;
+  if(!habitat||habitat!==Scene.surfaceEcology())throw Error('Missing surface survey');
+  if(world.missingWildSites.length)failures.push('Unplaced wildlife '+world.missingWildSites.join());
+  for(const prop of world.props){
+    if(/^sc_(cactus|palm|oasis|dune|sandstone)/.test(prop.kind)&&habitat.at(prop.x,prop.y)!=='desert')
+      failures.push('Desert prop at '+[prop.x,prop.y]);
+  }
+  const present=new Set();
+  for(const t of world.roaming){
+    if(t.type!=='animal')continue;
+    const p=WildernessSpecies.get(t.tpl),hab=WildernessPopulation.habitat(world,t.x,t.y);
+    const cave=t.resident&&p.habitats.includes('cave');
+    if(!p.regions.includes(t.r)||hab!==t.hab||t.aquatic&&!t.shore||
+        !(cave?hab===(t.aquatic?'water':'rock'):WildernessPopulation.matches(p,t.r,hab)))
+      failures.push('Bad habitat '+[t.tpl,t.r,t.x,t.y,hab]);
+    if(!t.resident)present.add(p.id);
+    if(t.condition==='extensive')for(const [dx,dy] of [[12,0],[-12,0],[0,12],[0,-12]]){
+      const x=t.x+dx,y=t.y+dy,i=y*world.w+x;
+      if(t.r!==3||world.solid[i]||!world.forageReach[i]||WildernessPopulation.habitat(world,x,y)!=='desert')
+        failures.push('Broken desert range '+t.tpl);
+    }
+  }
+  for(const p of Object.values(WildernessSpecies.species))
+    if(p.ready&&p.tameable&&(p.site||p.surface&&p.kind!=='monster')&&!present.has(p.id))
+      failures.push('No habitat for '+p.id);
+  for(const e of world.ents){
+    const t=e.terr;
+    if(!t?.lifeOrigin||t.type!=='animal'||e.kind!=='mon')continue;
+    const expected=['wild',t.lifeRegion,...t.lifeOrigin,'',t.tpl,0,e.slot].join(':');
+    if(e.lifeKey!==expected)failures.push('Lost animal identity '+e.lifeKey);
+  }
   const sites = Scene.cartographyCatalogue();
   const fish = sites.filter(site=>site.kind==='fish');
   const ids = new Set(fish.map(site=>site.id));

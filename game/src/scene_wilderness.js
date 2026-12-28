@@ -36,18 +36,31 @@ function shoreHabitat(m,t){
   if(wet.size+dry.size<t.n)return null;
   return {wet,dry,center:first};
 }
-function fitWilderness(m){
+function residentAnimal(t){
+  return !t.camp&&!t.lair&&!t.hab&&!t.name&&/^a\d+$/.test(t.tpl)&&WildernessSpecies.get(t.tpl);
+}
+function fitWilderness(m,atlas){
   const seed=host.wildernessSeed?.()??0;
   m.wilderness=WildernessPopulation.fit(m,{
     seed,legal:(x,y,r)=>wildernessGround(m,x,y,r),
-    roster:WildernessSpecies.forRegion,
+    roster:(r,hab)=>WildernessSpecies.forRegion(r,hab,true),
     enemies:(r,hab)=>host.tpls(r).filter(id=>host.hunts(id)&&
       (host.habitat(id)===hab||hab==='snow'&&host.habitat(id)==='open'||hab==='open'&&host.habitat(id)==='road'))
   });
-  fitWildernessSites(m,seed);
+  fitWildernessSites(m,seed,{survey:true});
   WildernessPopulation.townEdges(m,seed,(x,y,r)=>wildernessGround(m,x,y,r));
+  // Complete the original seeded survey before projecting it onto the new terrain.
+  m.ecology=atlas;
+  const residents=m.terr.filter(residentAnimal).map(t=>{
+    const p=WildernessSpecies.get(t.tpl);
+    return {...t,resident:true,wilderness:true,type:'animal',hab:WildernessPopulation.habitat(m,t.x,t.y),
+      activity:p.activity,mode:WildernessPopulation.behavior(p),range:t.rad+2,aquatic:p.pose==='water',
+      schedule:seed+':local:'+t.r+':'+t.x+':'+t.y};
+  });
+  m.roaming=m.wilderness.concat(residents);
+  WildernessPopulation.resettle(m,WildernessSpecies,(x,y,r)=>wildernessGround(m,x,y,r),t=>shoreHabitat(m,t),TOWN);
   m.wildernessGroups=new Map();
-  for(const t of m.wilderness){
+  for(const t of m.roaming){
     if(t.type==='forage')continue;
     if(t.aquatic){
       t.shore=shoreHabitat(m,t);
@@ -63,11 +76,12 @@ function fitWilderness(m){
 }
 function wildGroupActive(t,calendar){
   const sight=host.wildAttempt?.(WildernessSpecies.canonical(t.tpl));
-  if(sight?.attempt&&sight.wildKey?.startsWith(['wild',t.r,t.x,t.y,'',t.tpl,0,''].join(':')))return true;
+  const [x,y]=t.lifeOrigin||[t.x,t.y];
+  if(sight?.attempt&&sight.wildKey?.startsWith(['wild',t.lifeRegion??t.r,x,y,'',t.tpl,0,''].join(':')))return true;
   if(t.wildSite&&!wildSiteActive(t,calendar))return false;
   if(calendar&&(!WildlifeSeasons.activity(t.tpl,{calendar,region:t.r}).eligible||
      WildlifeSeasons.regionFor(t.tpl,t.r,{calendar})!==t.r))return false;
-  return WildernessPopulation.active(t,calendar,host.weather?.(t.r));
+  return WildernessPopulation.active(t,calendar,host.weather?.(t.r,t.x,t.y));
 }
 // Rest is not death. Only withdraw an entire unobserved group. Preserve its
 // individual life keys and any existing delayed respawns for missing members.
@@ -78,7 +92,7 @@ function updateWildActivity(m,dt){
   const calendar=host.calendar?.();
   const far=e=>Math.hypot(P.fx-e.x,P.fy-e.y)>Math.max(32,Math.hypot(vw,vh)/T+8);
   const withdrawn=new Set();
-  for(const t of m.wilderness||[]){
+  for(const t of m.roaming||m.wilderness||[]){
     if(t.type!=='animal'||t.aquatic&&!t.shore)continue;
     const active=wildGroupActive(t,calendar);
     if(active){t.resting=false;continue;}
@@ -188,7 +202,7 @@ function wildernessObservation(e){
   const p=WildernessSpecies.get(id);
   if(!p?.ready||!(p.surface||p.site&&t.wildSite))return null;
   const [x,y]=t.lifeOrigin||[t.x,t.y];
-  const source=FieldJournal.wildSource(id,'r'+t.r+'-'+x+'-'+y);
+  const source=FieldJournal.wildSource(id,'r'+(t.lifeRegion??t.r)+'-'+x+'-'+y);
   if(!source)return null;
   // An individual respawn must not count the surviving herd again.
   const generation=t.n===1?e.lifeGeneration||0:
