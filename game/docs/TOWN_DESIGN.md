@@ -36,6 +36,8 @@ Reserve the bracket, board width, thickness and hanging height when laying out t
 
 ### Stair transitions
 
+Use the same surveyed run, width, deck height and rise for walking and drawing. Register the high landing at the north lip. Keep the whole tread surface and far rail behind the climber, with the near rail in front. Frame the opening at the higher floor, shade its lining and steps with depth, and clip only the descending flight. Switch the cutaway once the boots project inside the opening on that floor. The bank has two flights in one shaft. Hold the chosen flight through a reversal. Preserve the existing landing checks and save positions independently of the visible floor.
+
 At the floor-change line, sweep the character’s full collision radius along the centre and both usable edges of the flight. Use each storey’s actual wall outline, including bevels, rails and fixed obstacles. Switch floors only when the fractional foot position fits within the destination footprint and the approach to the landing is clear of walls and fixed obstacles. Commit the floor and position together. If the landing narrows, guide the approach into that clearance while the player can still back down.
 
 Reserve each surveyed landing on its own floor from fixed furniture and from the standing and walking routes of public-room workers. Check that a worker can keep moving and the player can still return down the stair.
@@ -275,6 +277,8 @@ For a home built outside its region use the blueprint style in both preview and 
 The [approved survey](atlas/2026-12-05-eight-walks.html) supersedes the [earlier atlas](atlas/2026-12-05-town-atlas.html). Validate the survey with the [reviewer](atlas/review-eight-walks.cjs) and run the [compiler](atlas/compile-eight-walks.cjs) with --check from any directory. The generated header preserves the compiler’s original path for byte compatibility. Historical source labels in art manifests refer to their original revisions. Use Git at 00855c2d for original provenance and [field art](artwork/field.md) for current references.
 
 ## Decision log
+
+- 2026-12-28. Planned for hall interiors. Share the stair and landing renderer between Tallyport, the regions and homes. Use projected boot clearance for the visible floor so the stair stays underfoot through a reversal.
 
 - 2026-12-28. Keep full rear elevations and legible low foreground cutaways. Align both painted faces with walkable room geometry.
 
