@@ -17,6 +17,8 @@ The night journey checks the wheel. Verify the dealer, scoring and saved review 
 
 - The card room contact is called Floor Manager.
 
+**Table SQL.** The wheel, poker and blackjack offer company reporting exercises. A report cannot reveal a hidden hand or determine the cards. The dealer settles the game and wager under the existing rules. The exam decks below remain separate.
+
 ## Study rounds
 
 - **MB-800 Mastery and MB-820 Mastery.** The poker dealer at each card room deals Business Central functional consultant and AL developer questions. Choose any exam area or a mixed draw weighted by its Microsoft outline. The account shares a 0–100 mastery score for each of four functional and six developer areas across all worlds and characters. The exam overview is a weighted average. These scores sit outside the 700-point character budget.
@@ -30,6 +32,8 @@ The night journey checks the wheel. Verify the dealer, scoring and saved review 
 The device-local Saturday identifies the weekend. Finish or forfeit an older entry before registering again. Resolve one hand at every table before rebalancing. Blinds advance every eight completed rounds. Rank simultaneous eliminations by starting stack, splitting tied places’ prizes with odd gold in entrant-ID order. Forfeiting redistributes chips to the remaining players and pays no prize. Settlement records the champion and clears the run once.
 
 ## Decision log
+
+- 2026-12-28. Planned for Northline. Separate table play from SQL data and from certification study.
 
 - 2026-12-27. Clarify tournament identity, elimination and forfeiture.
 

@@ -9,7 +9,7 @@ const Techniques = (() => {
   // Key, name, effect, power, resource cost, range, recovery, target, and effect description.
   const lessons = {
     swords: [
-      ['cross-cut', 'Cross Cut', 'burst', 1.4, 7, 1.4, 1.85, 'enemy', 'Put your weight behind a heavy cut.'],
+      ['cross-cut', 'Cross Cut', 'burst', 2, 7, 1.4, 1.85, 'enemy', 'Put your weight behind a heavy cut.'],
       ['guard-break', 'Guard Break', 'expose', 1, 8, 1.4, 1.65, 'enemy', 'Open the enemy’s guard so your next hit deals more damage.'],
       ['hamstring', 'Hamstring', 'slow', 1.05, 8, 1.4, 1.6, 'enemy', 'Cut low to slow the enemy’s movement.'],
       ['pommel-strike', 'Pommel Strike', 'interrupt', .85, 9, 1.3, 1.45, 'enemy', 'Strike with the hilt to interrupt the enemy’s next attack.'],
@@ -17,7 +17,7 @@ const Techniques = (() => {
       ['long-cut', 'Long Cut', 'lunge', 1.2, 10, 2.15, 1.7, 'enemy', 'Step into range with a long cut.'],
       ['armor-shear', 'Armor Shear', 'pierce', 1.25, 10, 1.45, 1.9, 'enemy', 'Drive the edge through a gap in the enemy’s armor.'],
       ['rending-cut', 'Rending Cut', 'bleed', 1.15, 11, 1.45, 1.9, 'enemy', 'Leave a wound that continues to deal damage.'],
-      ['final-stroke', 'Final Stroke', 'burst', 1.8, 17, 1.45, 2.5, 'enemy', 'Commit to a powerful blow with a long recovery.'],
+      ['final-stroke', 'Final Stroke', 'burst', 2.3, 17, 1.45, 2.5, 'enemy', 'Commit to a powerful blow with a long recovery.'],
       ['kingsfall', 'Kingsfall', 'pierce', 1.95, 18, 1.55, 2.55, 'enemy', 'Deliver a heavy strike through the enemy’s armor.']
     ],
     fencing: [
@@ -47,7 +47,7 @@ const Techniques = (() => {
     magery: [
       ['frost-dart', 'Frost Dart', 'slow', .9, 6, 5, 1.45, 'enemy', 'Chill the enemy to slow their movement.'],
       ['sunlance', 'Sunlance', 'pierce', 1.23, 8, 5.5, 1.75, 'enemy', 'Send a shaft of light through the enemy’s defenses.'],
-      ['fireball', 'Fireball', 'burst', 1.55, 10, 4.75, 1.95, 'enemy', 'Hurl a ball of fire at one enemy.'],
+      ['fireball', 'Fireball', 'burst', 2, 10, 4.75, 1.95, 'enemy', 'Hurl a ball of fire at one enemy.'],
       ['force-wave', 'Force Wave', 'push', .9, 9, 3.5, 1.5, 'enemy', 'Push the enemy away and make room to move.'],
       ['ward', 'Ward', 'ward', 16, 10, 0, 1.4, 'self', 'Raise a ward to absorb damage from the next blow.'],
       ['healing', 'Mend', 'heal', 18, 12, 0, 1.8, 'self', 'Restore some of your lost health.'],

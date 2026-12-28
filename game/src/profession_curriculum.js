@@ -5,47 +5,29 @@ const ProfessionCurriculum = (() => {
 
   // Two disposable training patterns per profession give the same concept different data.
   // IDs support historical presentation keys. The rows never come from gameplay state.
+  // Two Northline staging feeds. The desk controls who pays for the work.
+  // No activity, hero, or inventory value is a query parameter.
+  const families = [
+    ['outbound','dispatch_staging','dispatch_checks','warehouse','product','packed_units','rejected_units','inspector',
+      ['Denver DC','Salem DC','Tacoma DC'],['Desk lamp','Monitor arm','File tray'],'Audit the Northline dispatch feed.'],
+    ['inbound','receipt_staging','receipt_checks','receiving_dock','product','received_cases','damaged_cases','receiver',
+      ['Dock 1','Dock 2','Dock 3'],['Task chair','Cable tray','Desk mat'],'Review the Northline supplier receipt feed.']
+  ];
   const professions = [
-    ['farming', 'Farming', ['farming'], 'farmnursery', 'planting and harvest',
-      ['planting_orders', 'produce_batches', 'quality_checks', 'warehouse', 'product', 'packed_units', 'rejected_units', 'inspector', ['Denver DC', 'Salem DC', 'Tacoma DC'], ['Cabbage', 'Lettuce', 'Beans'], 'Try the seed spacing pattern.'],
-      ['harvest_receipts', 'produce_receipts', 'delivery_checks', 'receiving_dock', 'product', 'received_cases', 'damaged_cases', 'receiver', ['Dock 1', 'Dock 2', 'Dock 3'], ['Leeks', 'Radishes', 'Carrots'], 'Keep the stems from bruising as you lift them.']],
-    ['harvesting', 'Foraging', ['harvesting'], 'farmnursery', 'common specimen survey',
-      ['plant_surveys', 'botanical_samples', 'sample_checks', 'site', 'specimen', 'sampled_units', 'damaged_units', 'technician', ['Site A', 'Site B', 'Site C'], ['Basil', 'Mallow', 'Yarrow'], 'Cut above the leaf so another stem can grow.'],
-      ['sample_deliveries', 'herb_shipments', 'receiving_checks', 'distribution_center', 'product', 'received_cases', 'rejected_cases', 'receiver', ['Denver DC', 'Salem DC', 'Tacoma DC'], ['Mint', 'Sage', 'Nettle'], 'Sort the bundles by the shape of the leaf.']],
-    ['taming', 'Animal taming', ['taming'], 'stallkeep', 'animal tracking and care',
-      ['wildlife_observations', 'livestock_census', 'census_checks', 'facility', 'species', 'head_count', 'unverified_head_count', 'assessor', ['North Farm', 'South Farm', 'East Farm'], ['Hen', 'Rabbit', 'Goat'], 'Approach from the side and give the animal room to feed.'],
-      ['care_orders', 'feed_deliveries', 'feed_checks', 'facility', 'feed', 'delivered_bags', 'damaged_bags', 'supervisor', ['North Barn', 'South Barn', 'East Barn'], ['Oats', 'Hay', 'Feed Pellets'], 'Set the feed where the animal can reach it without crowding you.']],
-    ['fishing', 'Fishing', ['fishing'], 'farmmarket', 'casting and landing fish',
-      ['cast_records', 'commercial_landings', 'catch_inspections', 'port', 'species', 'landed_cases', 'rejected_cases', 'inspector', ['Seattle', 'Astoria', 'Newport'], ['Herring', 'Perch', 'Sole'], 'Hold the line clear of the edge as you cast.'],
-      ['dock_receipts', 'seafood_receipts', 'seafood_checks', 'dock', 'product', 'received_cases', 'rejected_cases', 'receiver', ['Dock A', 'Dock B', 'Dock C'], ['Smelt', 'Eel', 'Mackerel'], 'Bring the fish over the edge without letting the line slack.']],
-    ['smith', 'Blacksmithing', ['smith'], 'bench', 'forge production',
-      ['forge_batches', 'metal_batches', 'batch_checks', 'factory', 'alloy', 'produced_units', 'rejected_units', 'operator', ['Plant A', 'Plant B', 'Plant C'], ['Iron', 'Bronze', 'Steel'], 'Hold the blank square as it meets the grinding stone.'],
-      ['fitting_orders', 'component_orders', 'assembly_checks', 'line', 'component', 'produced_units', 'failed_units', 'technician', ['Line 1', 'Line 2', 'Line 3'], ['Hasp', 'Hinge', 'Rivet'], 'Set the hinge flush so it can turn without binding.']],
-    ['alchemy', 'Alchemy', ['alchemy'], 'bench', 'draught preparation',
-      ['draught_trials', 'lab_batches', 'stability_checks', 'lab', 'compound', 'produced_vials', 'rejected_vials', 'technician', ['Lab A', 'Lab B', 'Lab C'], ['Saline', 'Cooling Gel', 'Buffer Solution'], 'Keep the heat steady while the draught clears.'],
-      ['reagent_purchases', 'lab_supply_orders', 'packing_checks', 'lab', 'reagent', 'received_units', 'damaged_units', 'receiver', ['Lab A', 'Lab B', 'Lab C'], ['Sodium Chloride', 'Mineral Oil', 'Sodium Citrate'], 'Mix the powder a pinch at a time.']],
-    ['carpentry', 'Carpentry', ['carpentry'], 'bench', 'furniture production',
-      ['timber_lots', 'lumber_receipts', 'lumber_checks', 'warehouse', 'lumber_type', 'received_boards', 'rejected_boards', 'inspector', ['Yard A', 'Yard B', 'Yard C'], ['Alder', 'Ash', 'Oak'], 'Brace the board before beginning the cut.'],
-      ['construction_orders', 'assembly_orders', 'fit_checks', 'assembly_line', 'component', 'cut_parts', 'scrap_parts', 'operator', ['Line 1', 'Line 2', 'Line 3'], ['Shelf Rail', 'Bed Slat', 'Cabinet Door'], 'Seat both ends of the rail before testing its weight.']],
-    ['inscription', 'Inscription', ['inscription'], 'bench', 'inscribing scrolls and wards',
-      ['scroll_copies', 'print_jobs', 'proof_reviews', 'print_center', 'product', 'printed_sheets', 'rejected_sheets', 'operator', ['Seattle', 'Portland', 'Tacoma'], ['Brochure', 'Invoice', 'Shipping Label'], 'Hold the nib shallow enough to leave a clean stroke.'],
-      ['engraving_commissions', 'custom_print_orders', 'art_checks', 'press', 'product', 'produced_units', 'rejected_units', 'technician', ['Press A', 'Press B', 'Press C'], ['Badge', 'Door Sign', 'Company Seal'], 'Lift the sheet cleanly so the wet marks stay sharp.']],
-    ['rogue', 'Rogue trades', ['hiding', 'stealth', 'stealing', 'lockpicking'], 'bench', 'locks and quiet approaches',
-      ['lock_audits', 'facility_audits', 'access_checks', 'entrance', 'mechanism', 'inspections', 'failed_inspections', 'auditor', ['North Lobby', 'Loading Dock', 'Office Wing'], ['Keypad', 'Card Reader', 'Deadbolt'], 'Feel for the catch as you turn the pick.'],
-      ['watch_schedules', 'security_rounds', 'patrol_checks', 'zone', 'assignment', 'scheduled_rounds', 'missed_rounds', 'officer', ['Zone A', 'Zone B', 'Zone C'], ['Door Check', 'Patrol', 'Alarm Test'], 'Try the quiet approach pattern.']],
-    ['healing', 'Healing and anatomy', ['healing', 'anatomy'], 'healer', 'care and bandage inspection',
-      ['care_logs', 'clinical_supply_logs', 'dressing_checks', 'facility', 'product', 'supplied_units', 'discarded_units', 'technician', ['Clinic A', 'Clinic B', 'Clinic C'], ['Wrist Wrap', 'Arm Sling', 'Wound Dressing'], 'Support the arm before settling the wrap.'],
-      ['bandage_lots', 'medical_supply_lots', 'packaging_checks', 'warehouse', 'product', 'packed_units', 'damaged_units', 'inspector', ['Warehouse A', 'Warehouse B', 'Warehouse C'], ['Bandage', 'Gauze Pad', 'Cotton Strip'], 'Keep the wrap even and leave space for the joint to move.']],
-    ['arcane', 'Arcane practice', ['magery', 'eval', 'meditation', 'resisting'], 'specialist', 'spell and ward practice',
-      ['spell_observations', 'electronics_tests', 'signal_checks', 'lab', 'component', 'observations', 'failed_observations', 'technician', ['Bench A', 'Bench B', 'Bench C'], ['Sensor', 'Relay', 'Transmitter'], 'Keep your hand steady while the ward settles.'],
-      ['ward_specifications', 'device_specifications', 'device_tests', 'line', 'component', 'installations', 'failed_installations', 'engineer', ['Line A', 'Line B', 'Line C'], ['Fuse', 'Bracket', 'Copper Lead'], 'Set the chalk line where the ward meets the sill.']],
-    ['arms', 'Arms', ['swords', 'fencing', 'archery', 'tactics', 'parrying'], 'specialist', 'arms and range practice',
-      ['drill_exchanges', 'safety_drills', 'drill_reviews', 'site', 'drill', 'trials', 'failed_trials', 'coordinator', ['Site A', 'Site B', 'Site C'], ['Evacuation', 'Shelter', 'Alarm Test'], 'Set your feet for the next exchange.'],
-      ['armory_stock', 'equipment_inventory', 'equipment_checks', 'warehouse', 'product', 'stored_sets', 'damaged_sets', 'custodian', ['North DC', 'South DC', 'East DC'], ['Gloves', 'Helmet', 'Harness'], 'Bring the guard up without locking your elbow.']],
-    ['cartography', 'Cartography', ['cartography'], 'cartographer', 'map and waypoint survey',
-      ['route_surveys', 'route_inspections', 'inspection_checks', 'district', 'feature', 'observations', 'failed_checks', 'surveyor', ['North District', 'Industrial District', 'Central District'], ['Milepost', 'Intersection', 'Bridge'], 'Keep the ridge and bridge aligned on the chart.'],
-      ['chart_revisions', 'map_releases', 'map_checks', 'office', 'product', 'published_copies', 'recalled_copies', 'analyst', ['Portland', 'Seattle', 'Tacoma'], ['Street Map', 'Flood Map', 'Elevation Map'], 'Check the bearing against the edge of the sheet.']]
-  ].map(([id, label, skills, hostKind, fieldWork, ...families]) => ({
+    ['farming', 'Farming', ['farming'], 'farmnursery', 'planting and harvest'],
+    ['harvesting', 'Foraging', ['harvesting'], 'farmnursery', 'common specimen survey'],
+    ['taming', 'Animal taming', ['taming'], 'stallkeep', 'animal tracking and care'],
+    ['fishing', 'Fishing', ['fishing'], 'farmmarket', 'casting and landing fish'],
+    ['smith', 'Blacksmithing', ['smith'], 'bench', 'forge production'],
+    ['alchemy', 'Alchemy', ['alchemy'], 'bench', 'draught preparation'],
+    ['carpentry', 'Carpentry', ['carpentry'], 'bench', 'furniture production'],
+    ['inscription', 'Inscription', ['inscription'], 'bench', 'inscribing scrolls and wards'],
+    ['rogue', 'Rogue trades', ['hiding', 'stealth', 'stealing', 'lockpicking'], 'bench', 'locks and quiet approaches'],
+    ['healing', 'Healing and anatomy', ['healing', 'anatomy'], 'healer', 'care and bandage inspection'],
+    ['arcane', 'Arcane practice', ['magery', 'eval', 'meditation', 'resisting'], 'specialist', 'spell and ward practice'],
+    ['arms', 'Arms', ['swords', 'fencing', 'archery', 'tactics', 'parrying'], 'specialist', 'arms and range practice'],
+    ['cartography', 'Cartography', ['cartography'], 'cartographer', 'map and waypoint survey'],
+  ].map(([id, label, skills, hostKind, fieldWork]) => ({
     id, label, skills, fieldWork,
     access: { region: 1, hostKind, fallbackHostKind: 'farmnursery', repeatable: true, campaignClear: false, ownership: false },
     datasets: families.map(([key, table, related, group, item, measure, waste, assigned, sites, items, commission], slot) => ({
@@ -68,23 +50,6 @@ const ProfessionCurriculum = (() => {
   ];
   const activities = new Set(['lesson', 'practical-quest', 'commission', 'field', 'plant', 'harvest', 'collect',
     'offer', 'fish', 'craft', 'audit', 'treat', 'spell', 'combat', 'survey']);
-  const skillAssignments = {
-    hiding: 'Take cover where the watcher cannot see your hands.',
-    stealth: 'Keep your step light on the approach.',
-    stealing: 'Slip the piece free without scraping the hook.',
-    lockpicking: 'Turn the pick as the catch gives.',
-    anatomy: 'Find where the joint bears weight.',
-    healing: 'Set the wrap where it supports the weight.',
-    magery: 'Hold your breath steady through the cast.',
-    eval: 'Feel how the cast changes when you move your hand.',
-    meditation: 'Let your breathing settle.',
-    resisting: 'Hold the ward until the pressure eases.',
-    swords: 'Keep the sword in line through the cut.',
-    fencing: 'Keep your front foot under you through the lunge.',
-    archery: 'Keep the draw even until you loose.',
-    tactics: 'Time the second move as your partner steps.',
-    parrying: 'Turn the shield enough to guide the strike past you.'
-  };
   const concepts = learning.CONCEPTS;
   const conceptById = new Map(concepts.map(concept => [concept.id, concept]));
   const professionById = new Map(professions.map(profession => [profession.id, profession]));
@@ -396,15 +361,13 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
     } : null;
     const id = [profession, conceptId, variant.id, dataset.key, hash(seed).toString(36)].join('.');
     const sourceActivity = activity || variant.activity;
-    const opener = presentation === 'guided' ? 'Try this SQL example with practice data.' :
-      presentation === 'practical' ? `Use this practice pattern for ${binding.fieldWork}.` :
-      skillAssignments[sourceActivity] || dataset.commission;
+    const opener = presentation === 'guided' ? 'Try this example on Northline staging data.' : dataset.commission;
     const writingNote = writing ? ' This exercise writes to a disposable copy.' : '';
     return {
       curriculum: true, id, presentationId: id, kind: writing ? 'dml' : 'read', r: concept.circle || 1,
       circle: concept.circle || 1, masteryCircle: concept.circle, conceptId, targetConceptIds: [conceptId],
       family: conceptId, title: concept.title, ask: `${opener} ${objective.ask}${writingNote}`,
-      objective: {id: `${profession}.${conceptId}.${variant.id}`, text: objective.ask, deliverable: objective.ret, work: binding.fieldWork},
+      objective: {id: `${profession}.${conceptId}.${variant.id}`, text: objective.ask, deliverable: objective.ret, work: dataset.commission},
       ret: objective.ret, tip: methodRequired ? concept.body : '', sql: objective.sql, order: objective.order || null,
       expectedResult: {sql: objective.check || objective.sql, columns: objective.ret.split(', '), columnMetadata: !!objective.checkColumns},
       setup: data.setup, check: objective.check || null, tables: Object.keys(data.columns), columns: data.columns, kw: concept.commands.slice(),
@@ -424,16 +387,10 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
   }
   // Action rolls use the regular result grader against this exercise’s rows.
   function motionForm(source, profession, seed = 0) {
-    const original = learning.annotate(source);
-    if (!original) return null;
-    const circle = Math.max(1, Math.min(8, original.r || 1));
-    const target = [...original.concepts].reverse().find(id =>
-      conceptById.get(id)?.circle === circle && (original.kind === 'dml' || circle !== 8 || id === 'union'));
-    const conceptId = target || (original.kind === 'dml' ? 'update' : circle === 8 ? 'union' : 'select');
-    const task = practiceForm(conceptId, profession, original.r, seed);
-    if (!task) return null;
-    const must = original.must?.filter(name => engine.usesMethod(engine.bare(task.sql), name));
-    return {...task, must, tpl:original.tpl, family:original.family};
+    if(!source)return null;
+    if(source.northline)return source;
+    const task = learning.business(Math.min(10,Math.max(0,source.r ?? 1)),seed);
+    return {...task,tpl:source.tpl};
   }
 
   const writeSteps = `
@@ -482,14 +439,8 @@ INSERT INTO shipping_rates VALUES
   }
 
   function practiceForm(conceptId, profession, r, seed) {
-    const form = buildTask({conceptId, profession, seed, presentation:'guided'});
-    if (!form) return null;
-    const {kind, sql, check, setup, tables, columns, ret, kw, order, objective} = form;
-    return {
-      kind, sql, check, tables, columns, ret, kw, order, schemaOnly:true, practiceSetup:setup,
-      ask:objective.text, hint:form.lesson.body, title:form.title, r, family:conceptId,
-      lesson:{...form.lesson, example:objective.text}
-    };
+    if(!conceptById.has(conceptId)||!professionById.has(profession))return null;
+    return learning.business(r, seed, {concept:conceptId});
   }
   // Preserve source locations so a method can be challenged without touching quoted
   // names, string values or comments. SQLite still parses and executes all queries.

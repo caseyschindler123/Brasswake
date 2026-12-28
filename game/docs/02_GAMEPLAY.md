@@ -151,7 +151,11 @@ The [regional catalog](systems/economy.md#buying-and-selling) keeps basic gear a
 
 ### Household SQL mastery
 
-[Circle evidence, automatic checks and bonuses](systems/sql-mastery.md)
+[Independent practice, personal checks and household benefits](systems/sql-mastery.md)
+
+**Northline pilot.** Learn at a monastery or open Ledger → Progress and choose a Circle. Practicing can improve several skills in one query. A filtered join can demonstrate both the join and the filter. The company reports are separate from your adventure.
+
+**In combat**, tap Attack to repeat and tap the highlighted button again to stop. [Next SQL](systems/combat.md#choosing-an-action) counts offensive actions remaining against this Circle. At zero the next action opens a question. An independent answer deals normal damage. Assist lowers damage and eligible XP. The five refill sizes are 5, 10, 15, 60 and 120.
 
 ## 11. Dojos
 
@@ -222,6 +226,8 @@ The [regional catalog](systems/economy.md#buying-and-selling) keeps basic gear a
 - Additional idle creature calls remain planned.
 
 ## Decision log
+
+- 2026-12-28. Planned for Northline. Connect lessons, independent business practice and battle frequency through the same Circle evidence.
 
 - 2026-12-27. Make the walk and glove purchase optional. Keep the first weapon available after defeat.
 - 2026-12-27. Plan permanent forge basics and daily stock through the existing merchant controls.

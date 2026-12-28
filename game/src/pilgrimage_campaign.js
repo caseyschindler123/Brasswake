@@ -73,7 +73,9 @@ const PilgrimageCampaign = (() => {
         reply: ['stool','bram','place'].includes(row.reply) ? row.reply : ''
       } : undefined),
       drafts: converted ? map(raw.drafts, row => row && typeof row === 'object' ? {
-        sql: string(row.sql, 8000), step: count(row.step), passed: !!row.passed
+        sql: string(row.sql, 8000), step: count(row.step), passed: !!row.passed,
+        ...(row.exerciseId ? {exerciseId:string(row.exerciseId,160)} : {}),
+        ...(row.previousSql ? {previousSql:string(row.previousSql,8000)} : {})
       } : undefined) : migrateDrafts(seen),
       townSeen: flags(raw.townSeen), branch: branches.includes(raw.branch) ? raw.branch : '',
       heardOffer: !!raw.heardOffer, accepted: !!raw.heardOffer && !!raw.accepted,

@@ -32,104 +32,69 @@ const Content = (() => {
   ];
 
   /* Existing exercise IDs keep their completion and reward receipts. */
+  const course = () => typeof Learning === 'undefined' ? require('./learning.js') : Learning;
   const exercisesByCircle = {
-    1: ["select", "select", "sort", "limit", "distinct", "alias", "sort", "limit", "alias"],
-    2: ["filter", "filter", "boolean", "in", "between", "like", "null", "null", "boolean", "between"],
-    3: ["agg", "agg", "agg", "group", "group", "group", "having", "having", "agg", "group"],
-    4: ['join', 'join', 'join', 'relation-alias', 'join', 'self', 'outer', 'outer', 'self', 'join', 'relation-alias', 'join'],
-    5: ["case", "coalesce", "rounding", "text", "date", "date", "case", "date", "rounding", "rounding", "case"],
-    6: ['sub', 'sub', 'correlated', 'exists', 'derived', 'cte', 'cte', 'correlated', 'cte', 'cte', 'cte'],
-    7: ["rank", "partition", "partition", "window", "lag", "partition", "partition", "rank", "frame", "partition"],
-    8: ["insert", "update", "update", "delete", "constraints", "insert", "union", "update", "view", "index", "insert"]
+    1: ["filter","boolean","sort","limit","null","filter","boolean","sort","limit"],
+    2: ["arithmetic","alias","date","text","in","between","like","distinct","date","alias"],
+    3: ["agg","group","having","case","safe-math","rounding","agg","group","having","agg"],
+    4: ["join","relation-alias","outer","self","join","relation-alias","outer","self","join","relation-alias","outer","self"],
+    5: ["sub","correlated","exists","derived","sub","correlated","exists","derived","sub","correlated","exists"],
+    6: ["cte","union","coalesce","union","cte","union","cte","union","cte","union","cte"],
+    7: ["rank","partition","window","lag","frame","rank","partition","window","lag","frame"],
+    8: ["insert","update","delete","constraints","create","view","index","transaction","insert","update","delete"],
   };
   let exerciseCatalog;
   function regionalExercises() {
-    const curriculum = typeof ProfessionCurriculum === 'undefined' ? require('./profession_curriculum.js') : ProfessionCurriculum;
-    const skills = ['arms','fishing','healing','cartography','smith','carpentry','arcane','inscription'];
     return exerciseCatalog ||= Object.entries(exercisesByCircle).flatMap(([key, concepts]) => {
       const r = +key;
       return concepts.map((concept, i) => {
         const seed = r * 100 + i + 1;
-        const task = r===8 && concept!=='union' ? curriculum.practiceWriteForm(seed) : curriculum.practiceForm(concept, skills[r-1], r, seed);
-        return {id:'c'+seed, ...task};
+        const task = course().business(r, seed, {concept});
+        return {...task, exerciseId:task.id, id:'c'+seed};
       });
     });
   }
 
   /* Creatures, locks, workshops and timed bouts share locally generated forms. */
   const exerciseFamilies = [
-    [['sort','Set the order'], ['limit','Keep the first rows'], ['distinct','One of each'], ['arithmetic','Calculate a value']],
-    [['filter','Choose matching rows'], ['between','Stay within the range'], ['null','Find the blanks'], ['like','Match a pattern'], ['boolean','Combine conditions']],
+    [['sort','Set the order'], ['limit','Keep the first rows'], ['null','Find missing values'], ['filter','Filter records']],
+    [['arithmetic','Calculate a value'], ['date','Compare dates'], ['like','Match a pattern'], ['text','Clean names'], ['distinct','One of each']],
     [['group','Measure each group'], ['agg','Count and total'], ['having','Keep qualifying groups'], ['agg','Totals and extremes']],
     [['join','Match records'], ['join','Link related records'], ['join','Connect tables'], ['outer','Keep unmatched rows']],
-    [['case','Choose a label'], ['date','Compare dates'], ['date','Count the days'], ['coalesce','Use the first value']],
-    [['sub','Find the threshold'], ['sub','Use an inner query'], ['exists','Check for a match'], ['cte','Name the steps']],
+    [['sub','Find the threshold'], ['correlated','Compare within a group'], ['exists','Check for a match'], ['derived','Summarize a result']],
+    [['cte','Name the steps'], ['union','Combine reports'], ['cte','Compare totals'], ['cte','Reconcile two reports']],
     [['rank','Rank by reach'], ['window','Measure over steps'], ['partition','Restart for each group'], ['lag','Compare the previous step']],
-    [['update','Update a record'], ['delete','Remove a record'], ['insert','Add a record'], ['union','Combine two queries']]
+    [['update','Update a record'], ['delete','Remove a record'], ['insert','Add a record'], ['transaction','Review a batch']]
   ];
-  const exerciseMethods = {case:'casewhen',exists:'exists',cte:'cte',outer:'leftjoin',rank:'window',window:'window',partition:'window',lag:'window',union:'union'};
   const B = exerciseFamilies.flatMap((rows, area) => rows.map(([concept, title], index) => {
     const r = area+1, id = 'b'+(r*100+index+1);
-    return {id,r,title,gen(random,profession='arms'){
-      const curriculum = typeof ProfessionCurriculum === 'undefined' ? require('./profession_curriculum.js') : ProfessionCurriculum;
-      const task = curriculum.practiceForm(concept,profession,r,random.int(1,1000000));
-      const method = exerciseMethods[concept];
-      return {...task,family:undefined,tpl:id,must:method?[method]:undefined};
+    return {id,r,title,gen(random){
+      return {...course().business(r,random.int(1,1000000),{concept}),tpl:id};
     }};
   }));
 
   /* ---------- bosses: three phases, no hints, three hearts ---------- */
-  const netLineSales = 'ol.qty * ol.unit_price * (1 - ol.discount)';
   const BOSSES = [
-    { r: 1, id: 'boss1', name: 'Varrick Stone', epithet: 'Examiner of Tallyport', drop: 'u_b1', intro: dialogue.towns[0].boss.intro.join(' '), win: dialogue.towns[0].boss.victory.join(' '), phases: [
-      R => { const d = R.pick([['DESC', 'longest'], ['ASC', 'shortest']]); return { ask: `Show each supplier’s name, market and lead time in days. Put the ${d[1]} lead time first.`, ret: 'name, market, lead_time_days', sql: `SELECT name, market, lead_time_days FROM suppliers ORDER BY lead_time_days ${d[0]}`, order: [2] }; },
-      R => { const n = R.int(4, 7); return { ask: `List the names and unit prices of the ${n} items with the lowest unit_price. Put the cheapest first.`, ret: 'name, unit_price', sql: `SELECT name, unit_price FROM inventory_items ORDER BY unit_price LIMIT ${n}`, order: [1] }; },
-      R => { const n = R.int(3, 5); return { ask: `Show the ${n} sales staff with the highest monthly salaries. Return each name and 12 times monthly_salary as annual_salary, highest first.`, ret: 'name, annual_salary', sql: `SELECT name, monthly_salary * 12 AS annual_salary FROM sales_staff ORDER BY annual_salary DESC LIMIT ${n}`, order: [1] }; }] },
-    { r: 2, id: 'boss2', name: 'The Marsh Wraith', epithet: 'Examiner of Brackwater', drop: 'u_b2', intro: dialogue.towns[1].boss.intro.join(' '), win: dialogue.towns[1].boss.victory.join(' '), phases: [
-      R => ({ ask: "Show the purchase ID, supplier ID and expected date for each purchase order with no received_date. Skip Cancelled purchase orders.", ret: 'purchase_id, supplier_id, expected_date', sql: "SELECT purchase_id, supplier_id, expected_date FROM purchase_orders WHERE received_date IS NULL AND status <> 'Cancelled'" }),
-      R => { const g = R.pick(REGN), x = R.pick([2000, 3000, 4000]); return { ask: `List the names, tiers, and credit limits of Silver or Gold customer accounts in the ${g} region with a credit_limit of at least ${x}.`, ret: 'name, tier, credit_limit', sql: `SELECT name, tier, credit_limit FROM customer_accounts WHERE region = '${g}' AND tier IN ('Silver', 'Gold') AND credit_limit >= ${x}` }; },
-      R => { const p = R.pick([['Iron', 5, 40], ['Steel', 10, 80], ['a', 30, 60]]); return { ask: `List the name and unit_price of items whose name contains "${p[0]}" and whose unit price is at least ${p[1]} and at most ${p[2]}. Put the cheapest first.`, ret: 'name, unit_price', sql: `SELECT name, unit_price FROM inventory_items WHERE name LIKE '%${p[0]}%' AND unit_price BETWEEN ${p[1]} AND ${p[2]} ORDER BY unit_price`, order: [1] }; }] },
-    { r: 3, id: 'boss3', name: 'The Fell Hydra', epithet: 'Examiner of Haverly', drop: 'u_b3', intro: dialogue.towns[2].boss.intro.join(' '), win: dialogue.towns[2].boss.victory.join(' '), phases: [
-      R => { const yr = R.pick(['2025', '2026']), n = yr === '2025' ? R.int(8, 10) : R.int(5, 7); return { ask: `Count the orders for each account in ${yr}. Show the account ID and count for each account with at least ${n} orders that year, with the largest count first.`, ret: 'account_id, order_count', sql: `SELECT account_id, COUNT(*) FROM sales_orders WHERE order_date BETWEEN '${yr}-01-01' AND '${yr}-12-31' GROUP BY account_id HAVING COUNT(*) >= ${n} ORDER BY COUNT(*) DESC`, order: [1] }; },
-      R => { const n = R.int(4, 6); return { ask: `Count each account’s invoices dated 2026-01-01 or later and add up the amounts on those invoices. Show the account ID, invoice count, and total for the ${n} customer accounts with the largest totals, highest first.`, ret: 'account_id, invoice_count, total', sql: `SELECT account_id, COUNT(*), SUM(amount) AS total FROM billing_invoices WHERE invoice_date >= '2026-01-01' GROUP BY account_id ORDER BY total DESC LIMIT ${n}`, order: [2] }; },
-      R => { const d = R.pick([0.05, 0.1, 0.15]); return { ask: `Count the different items that appear on an order line with a discount of ${d} or more. Return one number.`, ret: 'count', sql: `SELECT COUNT(DISTINCT item_id) FROM sales_order_lines WHERE discount >= ${d}` }; }] },
-    { r: 4, id: 'boss4', name: 'The River Kraken', epithet: 'Examiner of Four Fords', drop: 'u_b4', intro: dialogue.towns[3].boss.intro.join(' '), win: dialogue.towns[3].boss.victory.join(' '), phases: [
-      R => { const o = R.pick([1015, 1017, 1079, 1188, 1190, 1242]); return { ask: `List the line number, item name, and quantity for every line of order ${o}. Sort by line_no.`, ret: 'line_no, item name, qty', sql: `SELECT ol.line_no, i.name, ol.qty FROM sales_order_lines ol JOIN inventory_items i ON i.item_id = ol.item_id WHERE ol.order_id = ${o} ORDER BY ol.line_no`, order: [0] }; },
-      R => { const g = R.pick(REGN); return { ask: `For each sales rep, total the shipped orders for customers in the ${g} region. Add the line totals, calculated as qty * unit_price * (1 - discount), and show each rep’s name and amount, largest first.`, ret: 'rep name, amount', sql: `SELECT e.name, SUM(${netLineSales}) AS net_sales FROM sales_orders o JOIN sales_order_lines ol ON ol.order_id = o.order_id JOIN customer_accounts c ON c.account_id = o.account_id JOIN sales_staff e ON e.staff_id = o.rep_id WHERE o.status = 'Shipped' AND c.region = '${g}' GROUP BY e.staff_id, e.name ORDER BY net_sales DESC`, order: [1] }; },
-      R => R.pick([{ ask: "List the names of customer accounts with no invoices.", ret: 'name', sql: 'SELECT c.name FROM customer_accounts c LEFT JOIN billing_invoices i ON i.account_id = c.account_id WHERE i.invoice_id IS NULL' }, { ask: "List the names of items that have never appeared on a purchase order line.", ret: 'name', sql: 'SELECT i.name FROM inventory_items i LEFT JOIN purchase_order_lines pl ON pl.item_id = i.item_id WHERE pl.item_id IS NULL' }])] },
-    { r: 5, id: 'boss5', name: 'The Brass Warden', epithet: 'Examiner of Cinderwick', drop: 'u_b5', intro: dialogue.towns[4].boss.intro.join(' '), win: dialogue.towns[4].boss.victory.join(' '), phases: [
-      R => { const a = R.pick([8, 10, 12]), z = R.pick([30, 40, 50]); return { ask: `Group items by unit_price. Use 'Budget' below ${a}, 'Standard' from ${a} up to but below ${z}, and 'Premium' at ${z} or more. Show each band and its item count.`, ret: 'band, item count', sql: `SELECT CASE WHEN unit_price < ${a} THEN 'Budget' WHEN unit_price < ${z} THEN 'Standard' ELSE 'Premium' END AS band, COUNT(*) FROM inventory_items GROUP BY band` }; },
-      R => { const yr = R.pick(['2025', '2026']); return { ask: `Calculate monthly sales for ${yr}. Include only months with shipped orders. For each shipped order, add up the line totals using qty * unit_price * (1 - discount). Show each month as YYYY-MM and its total sales, earliest first.`, ret: 'month, amount', sql: `SELECT strftime('%Y-%m', o.order_date) AS month, SUM(${netLineSales}) FROM sales_orders o JOIN sales_order_lines ol ON ol.order_id = o.order_id WHERE o.status = 'Shipped' AND o.order_date BETWEEN '${yr}-01-01' AND '${yr}-12-31' GROUP BY month ORDER BY month`, order: [0] }; },
-      R => ({ ask: "Use invoices with a paid_date to calculate how long customers in each tier took to pay on average. Show each tier and its average days from invoice_date to paid_date, rounded to one decimal place.", ret: 'tier, avg_days', sql: 'SELECT c.tier, ROUND(AVG(julianday(i.paid_date) - julianday(i.invoice_date)), 1) FROM billing_invoices i JOIN customer_accounts c ON c.account_id = i.account_id WHERE i.paid_date IS NOT NULL GROUP BY c.tier' })] },
-    { r: 6, id: 'boss6', name: 'The Lich of Kell', epithet: 'Examiner of Kell', drop: 'u_b6', intro: dialogue.towns[5].boss.intro.join(' '), win: dialogue.towns[5].boss.victory.join(' '), phases: [
-      R => ({ ask: "List the name, category, and unit price of each item whose unit price is higher than the average for its category.", ret: 'name, category, unit_price', sql: 'SELECT name, category, unit_price FROM inventory_items i WHERE unit_price > (SELECT AVG(unit_price) FROM inventory_items i2 WHERE i2.category = i.category)' }),
-      R => { const d = R.pick(['2026-03-01', '2026-04-01', '2026-05-01']); return { ask: `List the names of customer accounts with at least one order before ${d} and none on or after that date. Sort the names A to Z.`, ret: 'name', sql: `SELECT c.name FROM customer_accounts c WHERE EXISTS (SELECT 1 FROM sales_orders o WHERE o.account_id = c.account_id) AND NOT EXISTS (SELECT 1 FROM sales_orders o WHERE o.account_id = c.account_id AND o.order_date >= '${d}') ORDER BY c.name`, order: [0] }; },
-      R => ({ ask: "For each category with shipped orders, add up the line totals using qty * unit_price * (1 - discount). Show the category and total for each result above the average category total, highest first.", ret: 'category, amount', sql: `WITH r AS (SELECT i.category, SUM(${netLineSales}) AS net_sales FROM sales_order_lines ol JOIN sales_orders o ON o.order_id = ol.order_id JOIN inventory_items i ON i.item_id = ol.item_id WHERE o.status = 'Shipped' GROUP BY i.category) SELECT category, net_sales FROM r WHERE net_sales > (SELECT AVG(net_sales) FROM r) ORDER BY net_sales DESC`, order: [1] })] },
-    { r: 7, id: 'boss7', name: 'The Frost Sphinx', epithet: 'Examiner of Highwatch', drop: 'u_b7', intro: dialogue.towns[6].boss.intro.join(' '), win: dialogue.towns[6].boss.victory.join(' '), phases: [
-      R => R.pick([{ ask: "Use RANK() to rank customer accounts by credit_limit within each tier. Give rank 1 to the highest limit in each tier, and show the tier, account name, credit limits, and rank.", ret: 'tier, name, credit_limit, rank', sql: 'SELECT tier, name, credit_limit, RANK() OVER (PARTITION BY tier ORDER BY credit_limit DESC) FROM customer_accounts', must: ['window'] }, { ask: "Use RANK() to rank items by stock_qty within each category. Give rank 1 to the largest quantity in each category, and show the category, name, stock quantities, and rank.", ret: 'category, name, stock_qty, rank', sql: 'SELECT category, name, stock_qty, RANK() OVER (PARTITION BY category ORDER BY stock_qty DESC) FROM inventory_items', must: ['window'] }]),
-      R => { const yr = R.pick(['2025', '2026']); return { ask: `Show each month of ${yr} with shipped orders, that month’s sales and the running total. Use qty * unit_price * (1 - discount) for each shipped order line. Write the months as YYYY-MM and put the earliest first.`, ret: 'month, amount, running_total', sql: `WITH m AS (SELECT strftime('%Y-%m', o.order_date) AS month, SUM(${netLineSales}) AS net_sales FROM sales_orders o JOIN sales_order_lines ol ON ol.order_id = o.order_id WHERE o.status = 'Shipped' AND o.order_date BETWEEN '${yr}-01-01' AND '${yr}-12-31' GROUP BY month) SELECT month, net_sales, SUM(net_sales) OVER (ORDER BY month) FROM m ORDER BY month`, order: [0], must: ['window'] }; },
-      R => ({ ask: "Add up each shipped order’s line totals and find the largest order for each sales rep. Use qty * unit_price * (1 - discount) for each line. Show the rep_id, order ID and total for one order per rep.", ret: 'rep_id, order_id, total', sql: `WITH t AS (SELECT o.rep_id, o.order_id, SUM(${netLineSales}) AS total FROM sales_orders o JOIN sales_order_lines ol ON ol.order_id = o.order_id WHERE o.status = 'Shipped' GROUP BY o.rep_id, o.order_id), r AS (SELECT t.*, ROW_NUMBER() OVER (PARTITION BY rep_id ORDER BY total DESC) AS rn FROM t) SELECT rep_id, order_id, total FROM r WHERE rn = 1`, must: ['window'] })] },
-    { r: 8, id: 'boss8', name: 'The Council', epithet: 'The Eighth Trial', drop: 'u_b8', intro: dialogue.towns[7].boss.intro.join(' '), win: dialogue.towns[7].boss.victory.join(' '), phases: [
-      R => ({ ask: "Find the five customer accounts with the highest outstanding balances. For each account, use only invoices with no paid_date. Add up the differences between amount and amount_paid and find the earliest due_date. Show the account name, outstanding balance and earliest due date, highest outstanding balance first.", ret: 'name, outstanding_balance, first_due_date', sql: 'SELECT c.name, SUM(i.amount - i.amount_paid) AS outstanding_balance, MIN(i.due_date) FROM billing_invoices i JOIN customer_accounts c ON c.account_id = i.account_id WHERE i.paid_date IS NULL GROUP BY c.account_id, c.name ORDER BY outstanding_balance DESC LIMIT 5', order: [1] }),
-      R => ({ ask: "Find items where discontinued is 0 and stock_qty is below reorder_point. Show the item and supplier names, the difference between reorder_point and stock_qty, and the total qty on Open purchase order lines. Use zero for items with no open purchase orders. Show the largest shortfall first.", ret: 'item name, supplier name, shortfall, quantity on open orders', sql: "SELECT i.name, v.name, i.reorder_point - i.stock_qty AS shortfall, COALESCE((SELECT SUM(pl.qty) FROM purchase_order_lines pl JOIN purchase_orders p ON p.purchase_id = pl.purchase_id WHERE pl.item_id = i.item_id AND p.status = 'Open'), 0) FROM inventory_items i JOIN suppliers v ON v.supplier_id = i.supplier_id WHERE i.discontinued = 0 AND i.stock_qty < i.reorder_point ORDER BY shortfall DESC", order: [2] }),
-      R => ({ ask: "Rank sales reps by their total sales on shipped orders. Add up the line totals using qty * unit_price * (1 - discount). Show the name, order count, total and rank of each rep. Put the highest total first and give it rank 1.", ret: 'rep, order_count, net_sales, rank', sql: `WITH r AS (SELECT e.name, COUNT(DISTINCT o.order_id) AS order_count, SUM(${netLineSales}) AS net_sales FROM sales_orders o JOIN sales_order_lines ol ON ol.order_id = o.order_id JOIN sales_staff e ON e.staff_id = o.rep_id WHERE o.status = 'Shipped' GROUP BY e.staff_id, e.name) SELECT name, order_count, net_sales, RANK() OVER (ORDER BY net_sales DESC) FROM r ORDER BY net_sales DESC`, order: [2] }),
-      R => ({ ask: "For each month with shipped orders, add up the line totals using qty * unit_price * (1 - discount). Show the month as YYYY-MM, the total and its percentage change since the previous month in the result. Round the change to one decimal place and use NULL for the first month. Put the earliest month first.", ret: 'month, amount, pct_change', sql: `WITH m AS (SELECT strftime('%Y-%m', o.order_date) AS month, SUM(${netLineSales}) AS net_sales FROM sales_orders o JOIN sales_order_lines ol ON ol.order_id = o.order_id WHERE o.status = 'Shipped' GROUP BY month) SELECT month, net_sales, ROUND(100.0 * (net_sales - LAG(net_sales) OVER (ORDER BY month)) / LAG(net_sales) OVER (ORDER BY month), 1) FROM m ORDER BY month`, order: [0] })] }
+    { r: 1, id: 'boss1', name: 'Varrick Stone', epithet: 'Examiner of Tallyport', drop: 'u_b1', intro: dialogue.towns[0].boss.intro.join(' '), win: dialogue.towns[0].boss.victory.join(' '), phases: Array.from({length:3},(_,i)=>rng=>course().business(1,rng.int(1,1000000),{concept:exercisesByCircle[1][i]})) },
+    { r: 2, id: 'boss2', name: 'The Marsh Wraith', epithet: 'Examiner of Brackwater', drop: 'u_b2', intro: dialogue.towns[1].boss.intro.join(' '), win: dialogue.towns[1].boss.victory.join(' '), phases: Array.from({length:3},(_,i)=>rng=>course().business(2,rng.int(1,1000000),{concept:exercisesByCircle[2][i]})) },
+    { r: 3, id: 'boss3', name: 'The Fell Hydra', epithet: 'Examiner of Haverly', drop: 'u_b3', intro: dialogue.towns[2].boss.intro.join(' '), win: dialogue.towns[2].boss.victory.join(' '), phases: Array.from({length:3},(_,i)=>rng=>course().business(3,rng.int(1,1000000),{concept:exercisesByCircle[3][i]})) },
+    { r: 4, id: 'boss4', name: 'The River Kraken', epithet: 'Examiner of Four Fords', drop: 'u_b4', intro: dialogue.towns[3].boss.intro.join(' '), win: dialogue.towns[3].boss.victory.join(' '), phases: Array.from({length:3},(_,i)=>rng=>course().business(4,rng.int(1,1000000),{concept:exercisesByCircle[4][i]})) },
+    { r: 5, id: 'boss5', name: 'The Brass Warden', epithet: 'Examiner of Cinderwick', drop: 'u_b5', intro: dialogue.towns[4].boss.intro.join(' '), win: dialogue.towns[4].boss.victory.join(' '), phases: Array.from({length:3},(_,i)=>rng=>course().business(5,rng.int(1,1000000),{concept:exercisesByCircle[5][i]})) },
+    { r: 6, id: 'boss6', name: 'The Lich of Kell', epithet: 'Examiner of Kell', drop: 'u_b6', intro: dialogue.towns[5].boss.intro.join(' '), win: dialogue.towns[5].boss.victory.join(' '), phases: Array.from({length:3},(_,i)=>rng=>course().business(6,rng.int(1,1000000),{concept:exercisesByCircle[6][i]})) },
+    { r: 7, id: 'boss7', name: 'The Frost Sphinx', epithet: 'Examiner of Highwatch', drop: 'u_b7', intro: dialogue.towns[6].boss.intro.join(' '), win: dialogue.towns[6].boss.victory.join(' '), phases: Array.from({length:3},(_,i)=>rng=>course().business(7,rng.int(1,1000000),{concept:exercisesByCircle[7][i]})) },
+    { r: 8, id: 'boss8', name: 'The Council', epithet: 'The Eighth Trial', drop: 'u_b8', intro: dialogue.towns[7].boss.intro.join(' '), win: dialogue.towns[7].boss.victory.join(' '), phases: Array.from({length:4},(_,i)=>rng=>course().business(8,rng.int(1,1000000),{concept:exercisesByCircle[8][i]})) },
   ];
-
-  const trialBank = typeof PracticeBank === 'undefined' ? require('./practice_bank.js') : PracticeBank;
-  for (const examiner of BOSSES) examiner.phases = examiner.phases.map(phase => rng =>
-    trialBank.attach({kind:'read', r:examiner.r, title:examiner.name, ...phase(rng)}));
 
   /* ---------- tavern rumors: optional, one per region ---------- */
   const RUMORS = [
-    { r:1, id:'rum1', drop:'u_r1', title:'The First Marker', ask:'Show the crop and bed number for the garden bed with the lowest number.', ret:'crop, bed', sql:'SELECT crop,bed FROM farm_records ORDER BY bed LIMIT 1', order:[1] },
-    { r:2, id:'rum2', drop:'u_r2', title:'The Dry Bed', ask:'Show the bed number and crop for each row where care is Water.', ret:'bed, crop', sql:"SELECT bed,crop FROM farm_records WHERE care='Water'" },
-    { r:3, id:'rum3', drop:'u_r3', title:'The Biggest Bundle', ask:'Add up the units for each crop. Show each crop and its total.', ret:'crop, units', sql:'SELECT crop,SUM(units) FROM farm_records GROUP BY crop' },
-    { r:4, id:'rum4', drop:'u_r4', title:'Where the Trails Meet', ask:'Match rows from farm_records and feeding_signs by site. Show the bed number and sign for each match.', ret:'bed, sign', sql:'SELECT b.bed,s.sign FROM farm_records b JOIN feeding_signs s ON b.site=s.site' },
-    { r:5, id:'rum5', drop:'u_r5', title:'The Early Chore', ask:'Show the bed number and a shift label for each row. Use Early for fewer than 9 minutes and Later for 9 minutes or more.', ret:'bed, shift', sql:"SELECT bed,CASE WHEN minutes<9 THEN 'Early' ELSE 'Later' END AS shift FROM farm_records" },
-    { r:6, id:'rum6', drop:'u_r6', title:'Room to Grow', ask:'Show the bed number and crop for each row with more units than the average across all rows.', ret:'bed, crop', sql:'SELECT bed,crop FROM farm_records WHERE units>(SELECT AVG(units) FROM farm_records)' },
-    { r:7, id:'rum7', drop:'u_r7', title:'The Last Step', ask:'For each crop, order the beds by bed number. Show each bed number and the units from the previous bed for that crop.', ret:'bed, previous_units', sql:'SELECT bed,LAG(units) OVER(PARTITION BY crop ORDER BY bed) FROM farm_records' },
-    { r:8, id:'rum8', drop:'u_r8', title:'Both Sides of the Trail', ask:'List the sites from both practice tables. Show each site only once.', ret:'site', sql:'SELECT site FROM farm_records UNION SELECT site FROM feeding_signs' }
+    { r:1, id:'rum1', drop:'u_r1', title:'The First Marker' },
+    { r:2, id:'rum2', drop:'u_r2', title:'The Dry Bed' },
+    { r:3, id:'rum3', drop:'u_r3', title:'The Biggest Bundle' },
+    { r:4, id:'rum4', drop:'u_r4', title:'Where the Trails Meet' },
+    { r:5, id:'rum5', drop:'u_r5', title:'The Early Chore' },
+    { r:6, id:'rum6', drop:'u_r6', title:'Room to Grow' },
+    { r:7, id:'rum7', drop:'u_r7', title:'The Last Step' },
+    { r:8, id:'rum8', drop:'u_r8', title:'Both Sides of the Trail' },
   ];
 
   /* ---------- named rares ---------- */

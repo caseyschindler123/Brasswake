@@ -10,7 +10,7 @@ Tamsin pulls the stranger from the sea. Aboard the Marigold, the player gives th
 
 SQL is a magical language. People use it to do physical work, from pulling a rope tight to controlling the force of a blow. Practice lets them get better at it. Nobody knows why it works. People can study a particular event and disagree about the origins of SQL. A theory or a belief belongs to its speaker.
 
-The orders and boarding tables are examples for learning SQL. Keep the characters’ everyday accounts and lists separate from the magic. Teach the actual query and its result, then describe what the character did.
+The order examples and office sales reports are examples for learning SQL. Keep the characters’ everyday accounts and lists separate from the magic. Teach the actual query and its result, then describe what the character did.
 
 ## Characters and continuity
 
@@ -25,6 +25,8 @@ Use the [character personalities](CHARACTER_PERSONALITIES.md) for how each named
 The [earlier story bible](https://github.com/caseyschindler123/Brasswake/blob/ad60538f09d83b2e52ed2559c8cd8af414e62b51/game/docs/STORY_BIBLE.md) preserves the original Trials, archive, timelines and character notes for interpreting older material. [Historical coverage](STORY_COVERAGE.md) records the earlier editorial review.
 
 ## Decision log
+
+- 2026-12-28. Planned for Northline. Use office sales to teach the memory query and keep its story consequence separate.
 
 - 2026-12-26. Keep the manuscript intact and trace each playable scene to the saved route and its released dialogue.
 

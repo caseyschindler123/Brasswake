@@ -120,7 +120,7 @@ The [effects budget](../effect-budget.cjs) checks the packaged audio inventory i
 
 **Root**  [advanced_sql.js](../src/advanced_sql.js) · [learning.js](../src/learning.js) · [learning_drills.js](../src/learning_drills.js) · [learning_history.js](../src/learning_history.js) · [menu_sql_workbench.js](../src/menu_sql_workbench.js) · [practice_answers.js](../src/practice_answers.js) · [practice_bank.js](../src/practice_bank.js) · [practice_bank_data.js](../src/practice_bank_data.js) · [query_feedback.js](../src/query_feedback.js) · [sql_mastery.js](../src/sql_mastery.js) · [sql_presentation.js](../src/sql_presentation.js) · [sqled.js](../src/sqled.js)
 
-**learning**  [dock_cat_practice.js](../src/learning/dock_cat_practice.js) · [practice_scenarios.js](../src/learning/practice_scenarios.js) · [reid_lessons.js](../src/learning/reid_lessons.js) · [sql_assist.js](../src/learning/sql_assist.js)
+**learning**  [dock_cat_practice.js](../src/learning/dock_cat_practice.js) · [northline.js](../src/learning/northline.js) · [northline_course.js](../src/learning/northline_course.js) · [northline_data.js](../src/learning/northline_data.js) · [practice_scenarios.js](../src/learning/practice_scenarios.js) · [reid_lessons.js](../src/learning/reid_lessons.js) · [sql_assist.js](../src/learning/sql_assist.js)
 
 ## Card rooms and exams
 

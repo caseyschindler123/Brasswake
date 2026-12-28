@@ -3,12 +3,20 @@ const Engine = (() => {
   let SQL = null, base = null, heldFishingBase = null, seedWorld = null, ro = null, sandbox = null;
   const ROWCAP = 5000;
 
+  let company, sandboxBase, companyRead;
   const formSnapshots = new Map();
   function init(sqlLib, world) {
     formSnapshots.clear();
     SQL = sqlLib; seedWorld = world; heldFishingBase = null; const db = world.build(SQL); base = db.export(); db.close();
     ro = new SQL.Database(base); ro.run('PRAGMA query_only = ON');
-    sandbox = new SQL.Database(base);
+    company = (typeof Learning === 'undefined' ? require('./learning') : Learning).company;
+    if (companyRead) companyRead.close();
+    if (company) {
+      companyRead = formDb(company.setup(company.tables));
+      sandboxBase = companyRead.export();
+      companyRead.run('PRAGMA query_only = ON');
+    } else sandboxBase = base;
+    resetSandbox();
   }
   const clone = () => new SQL.Database(base);
   function heldFishingDb() {
@@ -19,7 +27,7 @@ const Engine = (() => {
     }
     return new SQL.Database(heldFishingBase);
   }
-  function resetSandbox() { if (sandbox) sandbox.close(); sandbox = new SQL.Database(base); }
+  function resetSandbox() { if (sandbox) sandbox.close(); sandbox = new SQL.Database(sandboxBase); }
 
   // phones love to "fix" punctuation; undo it before SQLite sees it
   function clean(sql) {
@@ -77,20 +85,17 @@ const Engine = (() => {
     const ss = statements(sql); if (!ss.length) return { err: 'Write a query first.' };
     try {
       let last = null, changed = 0;
-      for (const s of ss) { if (/^\s*(SELECT|WITH|VALUES|PRAGMA|EXPLAIN)\b/i.test(s)) last = select(sandbox, s); else { sandbox.run(s); changed += sandbox.getRowsModified(); last = null; } }
+      for (const s of ss) { if (/^(ATTACH|DETACH|VACUUM|PRAGMA)\b/.test(bare(s))) return {err:'Use a query or edit your practice tables.'};
+        if (/^\s*(SELECT|WITH|VALUES|EXPLAIN)\b/i.test(s)) last = select(sandbox, s); else { sandbox.run(s); changed += sandbox.getRowsModified(); last = null; } }
       return last || { cols: [], rows: [], note: `Done. ${changed} row${changed === 1 ? '' : 's'} changed in your sandbox copy.` };
     } catch (e) { return { err: friendly(e) }; }
   }
 
-  const num = v => typeof v === 'number' ? v : (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim()) ? parseFloat(v) : NaN);
   function cellEq(a, b) {
-    if (a === null || a === undefined) return b === null || b === undefined;
-    if (b === null || b === undefined) return false;
-    const x = num(a), y = num(b);
-    if (!isNaN(x) && !isNaN(y)) return Math.abs(x - y) <= 0.0051 + 1e-9 * Math.abs(x);
-    return String(a) === String(b);
+    return a === b || (typeof a === 'number' && typeof b === 'number' &&
+      Math.abs(a - b) < 1e-9);
   }
-  const key = row => row.map(v => v === null || v === undefined ? '\u0000' : (isNaN(num(v)) ? 's' + v : 'n' + (Math.round(num(v) * 1e4) / 1e4).toFixed(4))).join('\u0001');
+  const key = row => JSON.stringify(row.map(v => typeof v === 'number' ? Math.round(v * 1e9) / 1e9 : v));
   const rowEq = (a, b) => a.length === b.length && a.every((v, i) => cellEq(v, b[i]));
 
   // compare a result with the target. order = column indexes whose sequence must match (null = any order)
@@ -155,24 +160,123 @@ const Engine = (() => {
     }
     return select(ro, task.sql);
   }
-  function check(task, userSql) {
+  const quote = name => '"' + name.replace(/"/g, '""') + '"';
+
+  // Check the entire disposable copy. A narrowly projected report alone cannot
+  // detect an extra update, an omitted filter or a table replacing a view.
+  function snapshot(db) {
+    return select(db, "SELECT type, name, tbl_name FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name")
+      .rows.map(([type, name, table]) => {
+        const q = quote(name);
+        if (type === 'index') return [type, name, table, select(db, 'PRAGMA index_xinfo(' + q + ')').rows];
+        if (type !== 'table' && type !== 'view') return [type, name, table];
+        const fields = select(db, 'PRAGMA table_info(' + q + ')').rows;
+        const indexes = select(db, 'PRAGMA index_list(' + q + ')').rows.map(([,index, unique, origin, partial]) =>
+          [unique, origin, partial, select(db, 'PRAGMA index_xinfo(' + quote(index) + ')').rows]);
+        const rows = select(db, 'SELECT * FROM ' + q).rows.map(row => JSON.stringify(row)).sort();
+        return [type, name, fields, indexes, rows];
+      });
+  }
+
+  // A schema check needs to exercise constraints as well as read their metadata.
+  function probeConstraints(db, table) {
+    const q = quote(table);
+    const cols = select(db, 'PRAGMA table_info(' + q + ')').rows;
+    const row = cols.map(([, , type], i) => /INT|REAL|NUM|DEC/i.test(type) ? i + 1 : 'sample' + i);
+    const tryRow = values => {
+      db.run('SAVEPOINT test_row');
+      try {
+        db.run('INSERT INTO ' + q + ' VALUES (' + values.map(() => '?').join(',') + ')', values);
+        return db.getRowsModified() === 1;
+      } catch (_) { return false; }
+      finally { db.run('ROLLBACK TO test_row; RELEASE test_row'); }
+    };
+    const probes = [tryRow(row)];
+    for (let i = 0; i < cols.length; i++) {
+      for (const value of [null, 0, -1, 1.5, '']) {
+        const proposed = row.slice();
+        proposed[i] = value;
+        probes.push(tryRow(proposed));
+      }
+    }
+    return probes;
+  }
+
+  function writeProof(task, sql) {
+    const db = taskDb(task);
+    let initial, got, bytes;
+    const proof = [];
+    try {
+      if (taskSetup(task)) db.run(taskSetup(task));
+      const tables = () => select(db, "SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name").rows.flat();
+      const before = tables();
+      try { initial = select(db, task.check); } catch (_) { initial = null; }
+      for (const statement of statements(sql)) {
+        const op = bare(statement).match(/^(BEGIN|COMMIT|END|ROLLBACK|CREATE\s+(?:TABLE|INDEX|UNIQUE INDEX|VIEW)|INSERT|UPDATE|DELETE|SELECT|WITH)\b/)?.[1];
+        if (!op) throw Error('Use only the statements requested for this exercise');
+        if (op === 'SELECT') { select(db, statement); continue; }
+        if (op === 'ROLLBACK') proof.push(snapshot(db));
+        db.run(statement);
+        proof.push(op === 'END' ? 'COMMIT' : op);
+        if (/^(INSERT|UPDATE|DELETE)$/.test(op)) proof.push(db.getRowsModified());
+      }
+      // Export silently abandons an unclosed transaction. Check before exporting.
+      db.run('BEGIN; ROLLBACK');
+      got = select(db, task.check);
+      proof.push(snapshot(db));
+      for (const name of tables()) if (!before.includes(name)) proof.push(probeConstraints(db, name));
+      bytes = db.export();
+    } finally { db.close(); }
+    const reopened = new SQL.Database(bytes);
+    try { proof.push(snapshot(reopened)); } finally { reopened.close(); }
+    return {got, initial, proof: JSON.stringify(proof)};
+  }
+
+  function checkOne(task, userSql) {
     const b = bare(userSql);
-    let want; try { want = target(task); } catch (e) { return { ok: false, err: 'Internal: target query failed (' + e.message + ')' }; }
-    let got;
     if (task.kind === 'dml') {
-      const ss = statements(userSql); if (!ss.length) return { ok: false, err: 'Write a statement first.' };
-      const d = taskDb(task);
-      let initial;
-      try { if (taskSetup(task)) d.run(taskSetup(task)); try { initial = select(d, task.check); } catch (_) { initial = null; } for (const s of ss) d.run(s); got = select(d, task.check); }
-      catch (e) { return { ok: false, err: friendly(e), want }; } finally { d.close(); }
-      const v = judge(got, want, want.cols.map((_, i) => i));
-      if (!v.ok) v.msg = 'The practice database does not match the target afterwards. ' + (v.diff ? '' : `Target check: ${want.rows.length} row(s). Yours: ${got.rows.length}.`);
+      if (!statements(userSql).length) return { ok: false, empty: true, err: 'Write a statement first.' };
+      const expected = writeProof(task, task.sql);
+      const want = expected.got;
+      let actual;
+      try { actual = writeProof(task, userSql); }
+      catch (e) { return { ok: false, err: friendly(e), want }; }
+      const {got, initial} = actual;
+      const v = judge(got, want, null);
+      if (!v.ok) v.msg = 'The practice database does not match the target afterwards.';
+      else if (actual.proof !== expected.proof) Object.assign(v, {ok:false, why:'state',
+        msg:'Check the transaction, rows affected, unchanged records and schema constraints.'});
       return Object.assign(v, { got, want, initialShare: shareOf(initial, want), used: skillsUsed(b) });
     }
-    got = readTask(task,userSql); if (got.err) return { ok: false, err: got.err, want };
+    const want = target(task);
+    const got = readTask(task,userSql);
+    if (got.err) return { ok: false, err: got.err, want };
     const v = judge(got, want, task.order || null);
-    if (v.ok && task.must) for (const m of task.must) if (!usesMethod(b, m)) { v.ok = false; v.why = 'must'; v.msg = `Rows are right, but this one needs ${MUST[m].label}.`; break; }
+    if (v.ok && task.labels?.some((label, i) => label && label.toLowerCase() !== got.cols[i]?.toLowerCase())) {
+      Object.assign(v,{ok:false, why:'label', msg:'Use the requested output column names.'});
+    }
+    if (v.ok && task.must) for (const m of task.must) if (!usesMethod(b, m, userSql)) {
+      v.ok = false; v.why = 'must'; v.msg = 'Rows are right, but this one needs ' + (MUST[m]?.label || m) + '.'; break;
+    }
     return Object.assign(v, { got, want, used: skillsUsed(b) });
+  }
+
+  function check(task, userSql) {
+    if (!statements(userSql).length) return {ok:false, empty:true, err:'Write a query first.'};
+    try {
+      if (task.northline && (!task.practiceSetup || !task.checkSetup || task.checkSetup === task.practiceSetup)) {
+        throw Error('Missing independent fixture');
+      }
+      const visible = checkOne(task, userSql);
+      if (visible.ok && task.checkSetup) {
+        const unseen = checkOne({...task, readScript:null, bankForm:true, practiceSetup:task.checkSetup}, userSql);
+        if (!unseen.ok) return {...visible,ok:false,why:'counterexample',
+          msg:'The result changes on another sample. Check boundaries, duplicate rows and missing values.'};
+      }
+      return visible;
+    } catch (_) {
+      return {ok:false, infrastructure:true, err:'The exercise data could not be loaded. Your attempt is still available.'};
+    }
   }
 
   // how much of the target a result holds: matching rows over the larger of the two row counts
@@ -186,19 +290,31 @@ const Engine = (() => {
   // Power describes useful task progress, not textual similarity or a probability of correctness.
   function grade(task, userSql) {
     const v = check(task, userSql); if (v.err) return v;
-    v.share = v.ok ? 1 : shareOf(v.got, v.want);
+    v.share = v.ok ? 1 : ['counterexample', 'state'].includes(v.why) ? 0 : shareOf(v.got, v.want);
     const progress = task.kind === 'dml' ? Math.max(0, (v.share - v.initialShare) / Math.max(1e-9, 1 - v.initialShare)) : v.share;
     v.grade = v.ok ? 'correct' : QUALITY[v.why] ? 'close' : progress >= QUALITY.partialMin ? 'partial' : 'wrong';
     v.quality = v.ok ? 1 : QUALITY[v.why] || (v.grade === 'partial' ? Math.min(QUALITY.partialMax, progress) : 0);
     return v;
   }
   const MUST = {
+    wildcard:{re:/\bSELECT\s+(?:\w*\s*\.\s*)?\*\s+FROM\b/,label:'a whole-row wildcard'},
+    qualified:{re:/\bSELECT\s+\w*\s*\.\s*\*\s+FROM\b/,label:'a qualified wildcard'},
+    coalesce:{re:/\bCOALESCE\s*\(/,label:'COALESCE'}, nullif:{re:/\bNULLIF\s*\(/,label:'NULLIF'},
+    correlated:{label:'a correlated subquery'}, derived:{label:'a derived table'}, self:{label:'a self join'},
+    where: { re:/\bWHERE\b(?!\s*\(*\s*(?:1\s*=\s*1|TRUE)\s*\)*\s*(?:;|$|ORDER BY|GROUP BY|LIMIT))/, label:'a meaningful WHERE' }, frame:{re:/\bROWS\s+(BETWEEN|UNBOUNDED|\d+)/,label:'a ROWS frame'},
+    row_number: {re:/\bROW_NUMBER\s*\(/,label:'ROW_NUMBER'}, rank:{re:/\bRANK\s*\(/,label:'RANK'},
     cte: { re: /^\s*WITH\b/, label: 'a CTE (WITH ... AS)' }, leftjoin: { re: /\bLEFT\s+(OUTER\s+)?JOIN\b/, label: 'LEFT JOIN' },
     window: { re: /\bOVER\s*\(/, label: 'a window function (OVER)' }, casewhen: { re: /\bCASE\b/, label: 'CASE WHEN' },
     exists: { re: /\bEXISTS\b/, label: 'EXISTS' }, union: { re: /\bUNION\b/, label: 'UNION' }, having: { re: /\bHAVING\b/, label: 'HAVING' },
     join: { re: /\bJOIN\b/, label: 'JOIN' }, subquery: { re: /\(\s*SELECT\b/, label: 'a subquery' }, groupby: { re: /\bGROUP\s+BY\b/, label: 'GROUP BY' }
   };
-  const usesMethod = (bareSql, name) => !!MUST[name]?.re.test(bareSql);
+  function usesMethod(bareSql, name, sql = bareSql) {
+    if (['correlated','derived','self'].includes(name)) {
+      const learning = typeof Learning === 'undefined' ? require('./learning') : Learning;
+      return learning.conceptsFor(sql).includes(name);
+    }
+    return !!MUST[name]?.re?.test(bareSql);
+  }
   function skillsUsed(b) {
     const u = [], has = re => re.test(b);
     if (has(/\bSELECT\b/)) u.push('select');
@@ -217,12 +333,16 @@ const Engine = (() => {
     return u;
   }
   function atlas() {
-    const out = [];
-    for (const t of World.ORDER) { const r = select(ro, `SELECT name, type, pk FROM pragma_table_info('${t}')`); out.push({ name: t, note: World.NOTES[t], cols: r.rows.map(x => ({ name: x[0], type: x[1], pk: x[2] })), count: select(ro, `SELECT COUNT(*) FROM ${t}`).rows[0][0] }); }
-    return out;
+    return company.tables.map(name => {
+      const guide = company.guide[name], table = quote(name);
+      const cols = select(companyRead, 'PRAGMA table_info(' + table + ')').rows
+        .map(([,name,type,,,pk]) => ({name,type,pk}));
+      return { name, note: 'Table ' + guide.id + ' · ' + guide.row + ' · Key ' + guide.key, cols,
+        count: select(companyRead, 'SELECT COUNT(*) FROM ' + table).rows[0][0] };
+    });
   }
-  const peek = (t, n) => select(ro, `SELECT * FROM ${t} LIMIT ${n || 4}`);
-  function sandboxScript(sql) { try { sandbox.exec(sql); } catch (e) { /* hero tables are a convenience */ } }
+  const peek = (name, n = 4) => company?.tables.includes(name)
+    ? select(companyRead, 'SELECT * FROM ' + quote(name) + ' LIMIT ' + Math.max(1, n | 0)) : null;
   // a small throwaway database built from a script, for games that deal their own tables
   function scratch(script) {
     const d = new SQL.Database(); d.exec(script); return readOnly(d);
@@ -231,6 +351,6 @@ const Engine = (() => {
     d.run('PRAGMA query_only = ON');
     return { read(sql) { const ss = statements(sql); if (!ss.length) return { err: 'Write a query first.' }; if (ss.length > 1) return { err: 'One statement at a time.' }; if (!/^\s*(SELECT|WITH)\b/i.test(ss[0])) return { err: 'Start with SELECT or WITH.' }; try { return select(d, ss[0]); } catch (e) { return { err: friendly(e) }; } }, close() { d.close(); } };
   }
-  return { init, scratch, readTask, check, grade, shareOf, QUALITY, target, runRead, runSandbox, resetSandbox, skillsUsed, usesMethod, bare, clean, uncomment, statements, atlas, peek, judge, sandboxScript, ready: () => !!ro };
+  return { init, scratch, readTask, check, grade, shareOf, QUALITY, target, runRead, runSandbox, resetSandbox, skillsUsed, usesMethod, bare, clean, uncomment, statements, atlas, peek, judge, ready: () => !!ro };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

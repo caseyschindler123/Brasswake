@@ -29,22 +29,20 @@ test('all 226 guide entries have obtainable offerings and populated taming exerc
       assert.ok(p.ready&&p.tameable,id);
       assert.equal(a.gate,p.gate,id);
       assert.ok(Farm.foodInfo(Farm.foodKey(a)),id);
-      const task=Tasks.taming(id,a.circle,0);
-      const resident=Object.prototype.propertyIsEnumerable.call(Farm.animals,id);
-      const key=resident?'resident':id;
-      const db=schemas.get(key)||new SQL.Database();
-      if(!schemas.has(key)){
-        schemas.set(key,db);
-        db.run(task.practiceSetup);
-      }
-      const result=db.exec('SELECT count(*) FROM wildlife_signs WHERE animal=?',[a.name]);
-      assert.equal(result[0].values[0][0],8,id);
-      // Three query forms at each of four starting watches.
       for(let variant=0;variant<12;variant++){
         const query=Tasks.taming(id,a.circle,variant);
-        assert.ok(db.exec(query.sql)[0]?.values.length,query.id+' must not accept an empty answer');
+        const independent=Tasks.at(a.circle,variant);
+        assert.equal(query.id,independent.id,id);
+        assert.equal(query.r,a.circle);
+        assert.equal(query.northline,true);
+        assert.doesNotMatch(query.ask+' '+query.sql,/wildlife_signs|farm_records|feeding_signs/i);
+        if(schemas.has(query.id))continue;
+        const db=new SQL.Database();
+        schemas.set(query.id,db);
+        db.run(query.practiceSetup);
+        const result=db.exec(query.sql);
+        assert.ok(query.kind==='dml'?db.exec(query.check).length:result[0]?.values.length,query.id+' must not accept an empty answer');
       }
-      if(!resident){db.close();schemas.delete(key);}
     }
   }finally{for(const db of schemas.values())db.close();}
 });

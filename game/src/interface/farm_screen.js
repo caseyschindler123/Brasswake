@@ -24,7 +24,7 @@ const FarmScreen = (() => {
     const button=(label,op,key='',off=false)=>{
       const work=!off&&host.workState?.(op,page,key);
       if(work?.locked&&!boostLock)boostLock=work.locked;
-      return `<button class="btn sm${work?.armed?' sql-boost-ready':''}" data-a="farmcmd" data-token="${serial}" data-op="${op}" data-key="${esc(key)}"${off?' disabled':''}${work?.bonus?' data-work-eligible="true"':''}${work?.armed?' data-sql-bonus="'+work.bonus+'" aria-label="'+esc(label)+' · SQL boost +'+work.bonus+'% '+work.effect+'"':''}>${esc(label)}</button>`;
+      return `<button class="btn sm${work?.armed?' sql-boost-ready':''}" data-a="farmcmd" data-token="${serial}" data-op="${op}" data-key="${esc(key)}"${off?' disabled':''}${work?.bonus?' data-work-eligible="true"':''}${work?.armed?' data-sql-bonus="'+work.bonus+'" aria-label="'+esc(label)+' · Work bonus +'+work.bonus+'% '+work.effect+'"':''}>${esc(label)}</button>`;
     };
     const guideBack=()=>MenuFrame.back('Back',`data-a="farmcmd" data-token="${serial}" data-op="return"`);
     const list=rows=>rows.length?`<ul class="goods farm-goods">${rows.map(row=>`<li>${row}</li>`).join('')}</ul>`:'<p>Nothing here yet.</p>';
@@ -40,8 +40,8 @@ const FarmScreen = (() => {
       const frame=guide?{layout:'field-guide',title,back}:undefined;
       const boosts=body.includes('data-work-eligible');
       const armed=host.workArmed?.();
-      const workControls=boosts||armed&&boostLock?`<button class="btn sm work-sql-toggle" data-a="farmcmd" data-token="${serial}" data-op="workToggle" aria-label="SQL boost for your next work action" aria-pressed="${armed}">SQL Boost</button>`:'';
-      const workNotice=boosts?host.workNotice?.():boostLock?'SQL Boost · '+boostLock:'';
+      const workControls=boosts||armed&&boostLock?`<button class="btn sm work-sql-toggle" data-a="farmcmd" data-token="${serial}" data-op="workToggle" aria-label="Work bonus for your next work action" aria-pressed="${armed}">Optional SQL</button>`:'';
+      const workNotice=boosts?host.workNotice?.():boostLock?'Optional SQL · '+boostLock:'';
       boostLock='';
       sheet(`<section class="farm-sheet${creatureBook?' creature-book':''}">${frame?'':`<header><h2>${esc(title)}</h2>${household?`<p>Household gold ${f().gold} · Workday ${Farm.currentDay(f())+1}</p>`:''}</header>`}${workControls}${workNotice?`<p>${esc(workNotice)}</p>`:''}${body}</section>`,frame);
     }
@@ -549,12 +549,12 @@ const FarmScreen = (() => {
       if (!rates.size) return {actions};
       const armed=host.workArmed(), available=[...rates.values()].some(rate=>rate.bonus);
       const info=available ? host.workNotice() : rates.values().next().value.locked;
-      const toggle=liveBinding('work-boost',armed?'Cancel SQL Boost':'SQL Boost','workToggle',armed,
+      const toggle=liveBinding('work-boost',armed?'Cancel Optional SQL':'Optional SQL','workToggle',armed,
         {reason:available||armed ? undefined : info});
       const rows=[{...toggle,note:available?info:undefined,selected:armed}];
       if (armed) for (const [item,rate] of rates) {
         if (rate.bonus) rows.push({...item,sqlBonus:rate.bonus,
-          accessibleLabel:item.label+' · SQL boost +'+rate.bonus+'% '+rate.effect});
+          accessibleLabel:item.label+' · Work bonus +'+rate.bonus+'% '+rate.effect});
       }
       return {rows,actions:actions.filter(item=>!armed||!rates.get(item)?.bonus)};
     }
@@ -814,7 +814,7 @@ const FarmScreen = (() => {
       const frame = registeredFrame(entity, view, params);
       if (command.op === 'workToggle') {
         if (host.workArmed()!==command.key || host.toggleWork()===command.key)
-          return 'SQL Boost is unavailable. Check the current action.';
+          return 'Optional SQL is unavailable. Check the current action.';
         return true;
       }
       if (command.op === 'chooseSeed') {

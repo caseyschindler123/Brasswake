@@ -329,7 +329,7 @@ const SqlAssist = (() => {
     const mode=options.mode||'combat';
     const rated=!options.free&&mode!=='voluntary'&&mode!=='practice'&&mode!=='support';
     const rates=rated?RATES[tier]||RATES[0]:RATES[0];
-    return {xp:rates.xp,damage:mode==='combat'?rates.damage:100};
+    return {xp:rates.xp,damage:mode==='combat'||mode==='basic'?rates.damage:100};
   }
   function offer(state, reference, options) {
     if (state.tier >= 3 || typeof reference !== 'string' || !reference.trim() || /[⟦⟧]/.test(reference)) return null;
@@ -340,12 +340,12 @@ const SqlAssist = (() => {
     const effectiveTier = Math.max(tier, options.minimumTier ?? 0);
     const rates = consequence(effectiveTier,options), damage=rates.damage;
     const cost = free || mode === 'practice' ? 'Free.'
-      : mode === 'voluntary' ? 'No SQL Boost or mastery for this attempt.'
+      : mode === 'voluntary' ? 'No bonus or mastery for this attempt.'
       : mode === 'support' ? 'Normal support effect. No SQL mastery.'
-      : mode === 'basic' ? (effectiveTier === 3 ? '1 attack · ' : '') + '−' + (100 - rates.xp) + '% kill XP · No boost or mastery'
+      : mode === 'basic' ? (effectiveTier === 3 ? '1 action · ' : '') + damage + '% damage · '+rates.xp+'% kill XP · No mastery'
       : mode === 'counter' ? rates.xp + '% of eligible kill XP on counter hits. No SQL mastery.'
-      : mode === 'work' ? rates.xp + '% of eligible XP. No SQL Boost or mastery.'
-      : rates.xp + '% of eligible kill XP and ' + damage + '% damage. No SQL Boost or mastery.';
+      : mode === 'work' ? rates.xp + '% of eligible XP. No bonus or mastery.'
+      : rates.xp + '% of eligible kill XP and ' + damage + '% damage. No mastery.';
     const clue = state.tier === 0 ? writtenClue(state.original.sql) : '';
     const label = full ? 'Reveal the full solution' : tier === 1
       ? clue ? 'Get a clue and open a guided copy' : 'Open a guided example'

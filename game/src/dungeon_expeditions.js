@@ -121,13 +121,13 @@ const DungeonExpeditions = (() => {
   };
   const plan = (r, f) => plans[r]?.[f] || (f === 3 ? deep[r] : undefined);
   const practiceStations = {
-    2: ['Crossing rail', 'filter', 'cartography', 'Three notches are cut into the rail beside the crossing.', 'The rail takes your weight.'],
+    2: ['Crossing rail', 'between', 'cartography', 'Three notches are cut into the rail beside the crossing.', 'The rail takes your weight.'],
     3: ['Stone weight', 'group', 'healing', 'A stag is carved into the stone beside the path.', 'The stone holds steady.'],
     4: ['Trail cord', 'join', 'carpentry', 'A double knot hangs beside the quieter passage.', 'The cord pulls tight.'],
-    5: ['Damper handle', 'coalesce', 'smith', 'You can see a copper notch beside the return damper.', 'The handle moves freely.'],
-    6: ['Lamp hook', 'exists', 'inscription', 'An empty hook juts from the wall beside the dry approach.', 'The hook holds against your pull.'],
+    5: ['Damper handle', 'exists', 'smith', 'You can see a copper notch beside the return damper.', 'The handle moves freely.'],
+    6: ['Lamp hook', 'cte', 'inscription', 'An empty hook juts from the wall beside the dry approach.', 'The hook holds against your pull.'],
     7: ['Crossing post', 'lag', 'arms', 'A post with two cuts stands beside the maintenance crossing.', 'The post stops rattling.'],
-    8: ['Shelf brace', 'union', 'carpentry', 'A copper diamond is set into the stone beside the service shelves.', 'The brace seats flush.']
+    8: ['Shelf brace', 'update', 'carpentry', 'A copper diamond is set into the stone beside the service shelves.', 'The brace seats flush.']
   };
 
   function recordFor(r) {

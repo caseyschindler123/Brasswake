@@ -58,14 +58,19 @@ test('skill spending binds the quote to player, world, inventory and requested e
   assert.equal(Levels.apply(player, operation).code, 'stale-quote');
 });
 
-test('SQL bonuses expire after five committed attacks or changing circles', () => {
+test('the guided hunt keeps five actions with the help tier through its final strike', () => {
   const sequence = Combat.basicSequence();
+  Combat.bindSequence(sequence, 0);
+  Combat.fillSequence(sequence, 2);
+  for (let i=5;i>0;i--) {
+    assert.equal(sequence.pips,i);
+    assert.equal(sequence.assistTier,2);
+    Combat.commitBasic(sequence);
+  }
+  assert.equal(sequence.assistTier,0);
+  Combat.fillSequence(sequence,1);
   Combat.bindSequence(sequence, 1);
-  Combat.fillSequence(sequence, 25);
-  assert.deepEqual(Array.from({ length:6 }, () => Combat.commitBasic(sequence)), [25,25,25,25,25,0]);
-  Combat.fillSequence(sequence, 25);
-  Combat.bindSequence(sequence, 2);
-  assert.equal(Combat.commitBasic(sequence), 0);
+  assert.equal(sequence.pips,0);
   const grades = ['wrong', 'partial', 'close', 'correct'];
   assert.deepEqual(grades.map(g => Battle.gradedOdds(50, 50, g, .75).p), [3,20,30,50]);
   assert.equal(Battle.rankAccuracy(0, 100, 1), 50);
@@ -343,7 +348,7 @@ test('The mastery grid reports only qualifying results and retains help and Circ
   const grid = surface.view(page);
   assert.equal(grid.summary,undefined);
   assert.equal(grid.actions[0].label,'?');
-  assert.deepEqual(grid.rows[0].masteryCells,['25','100%','20+',row().automaticPercent+'%']);
+  assert.deepEqual(grid.rows[0].masteryCells,['25','100%','20+',String(row().allowance)]);
   world.sqlMastery.circles[1].recent[16]=0;
   assert.deepEqual(surface.view(page).rows[0].masteryCells.slice(0,3),['25','95%','3']);
   assert.equal(surface.dispatch('ledger.circle','circle-1',page).params.circle,1);

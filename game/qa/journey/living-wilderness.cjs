@@ -68,18 +68,19 @@ async function savedStudy(page,source) {
   },{key,source});
 }
 
-// Compose an answer from the actual First Circle field directions. A change
-// that asks about the wrong species or a different exercise must fail here.
+// The creature and food belong to the encounter. Only the assigned
+// business request belongs in the SQL instructions.
 async function answer(ctx) {
   const {page}=ctx;
   const {use}=controls(ctx);
   const ask=page.locator('#enc .taming-query-lead .ask:visible');
   await ask.waitFor();
   const words=(await ask.innerText()).replaceAll('’',"'").replaceAll('‘',"'").replace(/\s+/g,' ');
-  const task=words.match(/animal\s*=\s*'Harbor Gull' AND watch >= (\d+)\. Return (sign, site|site, visits|activity, watch) from wildlife_signs/i);
-  assert.ok(task,'Unexpected gull field exercise: '+words);
+  const task=await page.evaluate(()=>({sql:__bw.Q.task.sql,prompt:__bw.Q.task.ask,northline:__bw.Q.task.northline}));
+  assert.ok(task.northline && words.includes(task.prompt.replaceAll('’',"'").replaceAll('‘',"'").replace(/\s+/g,' ')),words);
+  assert.doesNotMatch(words,/wildlife_signs|Harbor Gull/i);
   const editor=page.getByRole('textbox',{name:'SQL query'});
-  await editor.fill("SELECT "+task[2]+" FROM wildlife_signs WHERE animal = 'Harbor Gull' AND watch >= "+task[1]);
+  await editor.fill(task.sql);
   await use(page.locator('#enc button[data-fn="run"]:visible'));
 }
 
@@ -126,7 +127,7 @@ async function sketchTame(ctx) {
   await see('#combat-target',/Harbor Gull/);
   await checkpoint(ctx,'harbor-gull-quay');
   await use(page.locator('#combat-context').getByRole('button',{name:'Tame',exact:true}));
-  await see('#registered-menu',/SQL Boost/);
+  await see('#registered-menu',/Optional SQL/);
   await see('#registered-menu',/5 more correct first answers without Assist/);
   await use(page.getByRole('button',{name:/^Offer Fish\b/i}));
   const next=page.locator('#enc button[data-a="farmnext"]:visible');

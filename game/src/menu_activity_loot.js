@@ -190,7 +190,7 @@ const MenuActivityLoot = (() => {
         power.className = 'query-power';
         const tier=victory.attackTier||0;
         const share=victory.xpShare;
-        const damage=Math.round(percent*(victory.ordinaryBasic?1:1-tier*.05));
+        const damage=Math.round(percent*(1-tier*.05));
         power.textContent = tier||share<1
           ? [(tier?'Assist '+tier+' · ':'')+damage+'% damage',share<1?Math.round(100*share)+'% kill XP (rounded)':''].filter(Boolean).join(' · ')
           : percent + '% power · ' + (victory.note || (percent === 100 ? 'Full strength' : percent ? 'Reduced strength' : 'No useful effect'));

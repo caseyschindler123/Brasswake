@@ -332,10 +332,10 @@ const PilgrimageCampaignText = (() => {
     822: [["Tamsin","Everyone on watch felt the front of the ship dip. That’s when I saw you in the water and threw you the rope."]],
     826: [["Odalys Brine","Hesper wrote down what she saw in the practice room. You started with a simple query, then followed one connection after another. We think some of the force that brought you here was still with you when you went ashore. It came out when you hit the dummy."]],
     828: [["You","I used to think I’d have to do it again to understand what happened."]],
-    830: [["Odalys Brine","We can just read the query together. Here’s a list of the pieces that made up the dummy. Where do you want to start?"]],
-    834: [["You","The foot connects to the brace, and the brace connects to the arm. If I start at the foot, there’s no way to get to the loose piece."]],
-    835: [["You","The weight adds up to 520 for the three connected pieces. Then the query adds another 850 for the loose piece. That’s the heaviest one."]],
-    839: [["Odalys Brine","Why does the result include the loose piece?"]],
+    830: [["Odalys Brine","We can just read the query together. Here’s the practice report on sales at four offices. Where do you want to start?"]],
+    834: [["You","Portland reports to West, and West reports to HQ. If I start at HQ and follow those links, I can’t get to East."]],
+    835: [["You","The three offices in the chain have 520 in sales. East adds another 850. That brings the total to 1,370."]],
+    839: [["Odalys Brine","Why does East show up in the result?"]],
     841: [["You","The query keeps every row from the first list, even if it doesn’t match anything on the second list."]],
     843: [["Tamsin","I didn’t know your name that night. I couldn’t have asked for you."]],
     845: [["You","You didn’t have to. It could still reach me even though my name wasn’t on the list."]],
@@ -442,8 +442,8 @@ const PilgrimageCampaignText = (() => {
     62: [["Wrong","Look for the column that contains a year, a month and a day."]],
     64: [["Independent prompt","Show the date of every order in the orders table."],["Odalys","Check the spelling of the column and table names. You can edit your query and try again."],["","Select just the order_date column from orders. You should get four dates."]],
     103: [["You","I remember the peg hitting the door. I couldn’t read the whole query before it disappeared."]],
-    105: [["You","Now I see why the loose piece was there. A LEFT JOIN keeps every row from the first table, even when there’s no match in the second."]],
-    107: [["You","The last column adds up the weight as it goes. Now I can see how much each piece added."]],
+    105: [["You","Now I see why that last office was there. A LEFT JOIN keeps every row from the first table, even when there’s no match in the second."]],
+    107: [["You","The last column adds up the sales as it goes. Now I can see how much each office added."]],
     113: [["Odalys","Try tipping the block. As soon as it starts to move, lift your hand."]],
     115: [["Task","Show the total for each order in the orders table."],["Retry","Look for the column that shows how much each order cost. The first amount is 125."],["Odalys","You stopped as soon as the block moved. Would you like to try again?"]],
     117: [["Keep practising","Try SELECT * FROM orders. The star means you want every column. See if you can tip the block just as far as you did before."],["","You can put the block back on the shelf when you’re done."]],
@@ -456,39 +456,39 @@ const PilgrimageCampaignText = (() => {
     130: [["Bag","Here’s your new weapon. Select [weapon] in your Bag and choose Equip. You can sell your old weapon at the stall if you like."]],
     132: [["Reid Wagner","Hi! I’m Reid. Tamsin said you might stop by. I’d love to show you what we do at the nursery. What would you like to try first?"],["After one","Come back anytime! There’s plenty more I can show you. You’ll find Tamsin down by the water."]],
     134: [["Tamsin","You can practise in the cellar under the harbour. If you’d rather fight another person, try the ring."]],
-    144: [["Davy Pruitt","Look at the order numbers in the practice table. They start with 101, then jump to 104. ORDER BY order_id puts them in order from 101 to 104."]],
-    146: [["Ines Marlowe","I like to check the first two rows. DESC puts the highest totals first. LIMIT 2 gives us just those two rows, 850 and 320."]],
-    148: [["Bo Kettering","See how customer 8 appears twice? When you select just customer_id, DISTINCT gives you each customer number once."]],
-    150: [["Try","Find the two smallest order numbers and list the smaller one first."],["Retry","Use ORDER BY to sort the order numbers before you use LIMIT to take the first two."],["Return","Would you like to practise sorting orders?"]],
-    154: [["Fen Abbot","In this practice table, look for customer 8’s orders over 300. WHERE filters the rows. AND means both conditions have to be true. With OR, either one is enough."]],
-    156: [["Lew Cattail","IN (7, 9) matches either customer number. BETWEEN 75 AND 850 includes both ends of the range. Look at the totals for orders 103 and 104."]],
-    158: [["Tad Mossop","LIKE matches a pattern. In 2026-02-1%, the percent sign can stand for any number of characters. Here it matches the last digit of the date. IS NULL also lets us check for a missing date."]],
-    160: [["Try","Which orders did customer 8 place for less than 200? Show just the order numbers."],["Retry","Check the customer number and the order total together. Use AND so both conditions apply to each order."],["Return","Which orders do you need to find?"]],
-    164: [["Clara Penn","Try these three together on the practice table. COUNT(*) counts all four rows. SUM adds the totals to get 1,370. AVG gives you the average, 342.5."]],
-    166: [["Ambrose Tull","GROUP BY customer_id puts both of customer 8’s orders in one group. SUM adds 125 and 320 to give you 445 for that customer."]],
-    168: [["Polly Fairweather","Look at the groups now. HAVING COUNT(*) > 1 keeps only the ones with more than one order. That leaves customer 8."]],
-    170: [["Try","Show each customer number and how many orders that customer placed. Sort by customer number, lowest first."],["Retry","If you got a single count of four, you counted all the orders together. Group them by customer number first."],["Return","Would you like to work out another total?"]],
-    176: [["Hob Wheatley","These practice tables both have an order_id column. JOIN matches rows with the same order number. AS lets me call the tables o and b for short."]],
-    178: [["Rosa Benn","Watch what happens to order 102. It has no match in boarding. A LEFT JOIN keeps it in the result and shows NULL in the berth column."]],
-    180: [["Jory Long","You can JOIN a table to itself. I’ve called the two copies a and b. The customer numbers have to match. I put the smaller order number first so we get the pair 101 and 102 just once."]],
-    182: [["Try","Find the orders missing from the boarding table and show their order numbers."],["Retry","Start with a LEFT JOIN so you keep all the orders. Then look for rows where the order number from the boarding table is NULL."],["Return","Which two tables do you want to join?"]],
-    186: [["Cass Ferrow","In this practice example, CASE gives totals over 320 the label ‘Pair’. The rest get ‘One’. In the second example, COALESCE uses the first value that isn’t NULL. A missing berth shows up as ‘Waiting’."]],
-    188: [["Dunstan Cole","Try substr(berth, 1, 3) on ‘Stern’. You’ll get ‘Ste’, the first three letters. In the next example, ROUND gives the average to one decimal place."]],
-    190: [["Kit Spindle","Try date(order_date, '+1 day') on February 8. You’ll get February 9. It works on the last day of the month too."]],
-    192: [["Try","Show each order number and label it ‘Pair’ if the total is 320 or more, or ‘One’ if it’s less. Sort by order number, lowest first."],["Retry","For this exercise, the label for 320 is ‘Pair’ too. Use >= to include it."],["Return","Would you like to practise making labels?"]],
-    196: [["Lorne Vey","Let’s try a query inside another query. It’s called a subquery. The inner query uses AVG to find the average total in our practice table. The outer one keeps orders above that average."]],
-    198: [["Silla Grey","EXISTS is true if the subquery returns at least one row. Try order 102. There’s no matching row in boarding, so 102 drops out."]],
-    200: [["Ash Mott","I like to name each step of a long query. WITH lets me call the first result sizes. I can use sizes like a table in the rest of the query."]],
-    202: [["Try","Use WITH to calculate the average order total. Find the orders below that average and list their order numbers from lowest to highest."],["Retry","The average is 342.5. In your WHERE condition, compare each order total with the average from the table you named."],["Return","Would you like to work through a longer query together?"]],
-    206: [["Britta Lund","Let’s rank the practice orders. ORDER BY inside OVER puts the highest total first for RANK. If two rows tie for first, RANK puts the next row third. DENSE_RANK puts it second. ROW_NUMBER gives each row a different number."]],
-    208: [["Ivo Strand","PARTITION BY customer_id tells SUM to add each customer’s totals separately. Both rows for customer 8 stay in the result. Each shows 445."]],
-    210: [["Tilde Rask","After we sort by order number, LAG gives us the previous row’s total. Order 102 comes after 101, so it shows 125. The first row has no previous row, so it gets NULL."]],
-    212: [["Try","List the order numbers from lowest to highest. Beside each one, show the running total of all orders up to and including that order."],["Show me","Inside OVER, sort by order number. ROWS UNBOUNDED PRECEDING includes every row from the first through the current one. The final ORDER BY sorts the results you see."],["Retry","If every row shows 1370, you’ve added all four orders each time. Check that you have ORDER BY order_id inside OVER."],["Return","Which orders would you like to compare?"]],
-    216: [["Bryn Okoro","Here’s a fresh practice table. You can change any row in it. When you start the exercise again, you’ll get the original rows back."]],
-    218: [["Edmund Sallow","Use INSERT to add a row, UPDATE to change it and DELETE to remove it. Check your WHERE condition before you run UPDATE or DELETE. If you leave it out, you’ll affect every row."]],
-    226: [["Lavinia Stroud","Let’s make a practice table called seats. CREATE TABLE lets you name the table and its columns. Use INTEGER for the seat number and TEXT for the guest’s name."]],
-    228: [["Percy Nib","BEGIN starts a transaction. Here we delete a row, then undo the change with ROLLBACK. The count goes from two back to three. In the last example, UNION combines two sets of order numbers and removes duplicates."]],
-    239: [["Try","In the practice copy of the boarding table, change the berth for order 101 to ‘Stern’. Leave every other order where it is."],["Retry","The practice copy has been reset. Two orders are in ‘Bow’, so use WHERE to select order 101 by number."],["Return","Would you like another practice copy?"]],
+    144: [["Davy Pruitt","Plan the order first. In this practice table, ORDER BY Quantity puts the smallest lines at the top."]],
+    146: [["Ines Marlowe","Try LIMIT 2. Now try 3. How many rows did you get each time?"]],
+    148: [["Bo Kettering","What if the quantities match? Give ORDER BY a second column, then a third. That way you can tell exactly which line comes first."]],
+    150: [["Try","In this sample, show document, line and quantity for the 3 sales order lines with the lowest quantities. Break ties by document then line ascending."],["Retry","Sort by quantity, then document and line number. Apply LIMIT last."],["Return","Would you like another try?"]],
+    154: [["Fen Abbot","How many different days do you see in this practice sample? SELECT the posting dates before you group them by month."]],
+    156: [["Lew Cattail","You can get the year and month together. Use strftime in your SELECT and give it the format and the date."]],
+    158: [["Tad Mossop","Look closely at the dates. Several shipments can go out on one day. DISTINCT keeps just one copy of each value you show."]],
+    160: [["Try","In this sample, return the distinct shipment months using [Posting Date], formatted YYYY-MM."],["Retry","Format the posting date first, then keep distinct months."],["Return","Would you like another try?"]],
+    164: [["Clara Penn","I like to check the total first. SUM adds up the units on all the credit lines in this practice sample."]],
+    166: [["Ambrose Tull","I split the lines up by location. GROUP BY gives me one total for each one."]],
+    168: [["Polly Fairweather","I’ll check the smaller totals. HAVING lets us choose which groups to keep once we’ve added everything up."]],
+    170: [["Try","In this sample, list sales credit memo locations and total units for locations totaling at least 3 units. Use HAVING."],["Retry","Check the threshold against the total for each group."],["Return","Would you like another try?"]],
+    176: [["Hob Wheatley","Let’s agree on which number to use. In these practice tables, the item number is No. on both sides of the JOIN."]],
+    178: [["Rosa Benn","An item might never have arrived. A LEFT JOIN keeps it in the list even when we can’t find a receipt."]],
+    180: [["Jory Long","Check the receipt’s document number. If there’s no matching receipt, you’ll see NULL there."]],
+    182: [["Try","In this sample, using LEFT JOIN, list item numbers with no receipt lines."],["Retry","Keep every item, then check for a missing document number."],["Return","Would you like another try?"]],
+    186: [["Cass Ferrow","Pick one item from the practice list. Look for its number on a purchase invoice. EXISTS tells you whether you found a match."]],
+    188: [["Dunstan Cole","Here’s how I find the lines from SEA. Inside Cass’s subquery, add that condition with AND so the same line has to match both tests."]],
+    190: [["Kit Spindle","As soon as you find one matching line, you can stop looking. NOT EXISTS keeps the items where that search comes up empty."]],
+    192: [["Try","In this sample, using NOT EXISTS, list items with no purchase invoice lines at SEA. Return number and description."],["Retry","Look for a match on both item and location inside NOT EXISTS."],["Return","Would you like another try?"]],
+    196: [["Lorne Vey","I’d break this practice report into two counts. Start with the purchases. WITH gives that first result a name."]],
+    198: [["Silla Grey","Check the invoices separately. If you JOIN the raw lines by location, one purchase could match dozens of sales."]],
+    200: [["Ash Mott","I call my two counts purchases and sales. Once each has one row per location, an INNER JOIN gives me the places they share."]],
+    202: [["Try","In this sample, use WITH to compare purchase order and sales invoice line counts by [Location Code]. Return the key and both totals in that order for keys in both sources only."],["Retry","Count each source by location before joining the results."],["Return","Would you like another try?"]],
+    206: [["Britta Lund","Here’s a practice ranking. If two lines tie for third, is the next one fourth or fifth? RANK puts it fifth."]],
+    208: [["Ivo Strand","Check which end you started from. DESC puts the biggest quantity first."]],
+    210: [["Tilde Rask","See how the running total grows with each line? SUM keeps adding. For a ranking, use RANK instead and order by quantity alone so ties stay together."]],
+    212: [["Try","In this sample, show purchase invoice document and line numbers and rank by quantity descending. Share ranks on ties and leave gaps."],["Retry","Use RANK with only the quantity inside the window order."],["Return","Would you like another try?"]],
+    216: [["Bryn Okoro","How do we find the row to change? Let’s check the ID on the practice copy first."]],
+    218: [["Edmund Sallow","Check the WHERE clause before you change anything. Does it pick out just one row?"]],
+    226: [["Lavinia Stroud","You can set two columns with one UPDATE. Use a comma between the changes."]],
+    228: [["Percy Nib","I like a rehearsal. BEGIN starts the transaction and ROLLBACK undoes it. When you want to keep your changes, finish with COMMIT."]],
+    239: [["Try","Use the sales order staging copy. In one transaction add two units to ID 1 and set its status to closed. Commit the change."],["Retry","Start a transaction, change only ID 1 and commit."],["Return","Would you like another try?"]],
     243: [["Teacher, if new","Take your time. We can finish this when you get back."],["Return after an interruption","Would you like to continue with [concept]?"]],
   };
   const returns = {
@@ -1121,30 +1121,31 @@ const PilgrimageCampaignText = (() => {
     "teachers": [
       {
         "speaker": "Davy Pruitt",
-        "reason": "Look at the order numbers in the practice table. They start with 101, then jump to 104. ORDER BY order_id puts them in order from 101 to 104.",
+        "reason": "Plan the order first. In this practice table, ORDER BY Quantity puts the smallest lines at the top.",
         "forms": [
-          "SELECT order_id FROM orders ORDER BY order_id"
+          "SELECT Quantity FROM [Sales Line] ORDER BY Quantity"
         ]
       },
       {
         "speaker": "Ines Marlowe",
-        "reason": "I like to check the first two rows. DESC puts the highest totals first. LIMIT 2 gives us just those two rows, 850 and 320.",
+        "reason": "Try LIMIT 2. Now try 3. How many rows did you get each time?",
         "forms": [
-          "SELECT order_total FROM orders ORDER BY order_total DESC LIMIT 2"
+          "SELECT Quantity FROM [Sales Line] ORDER BY Quantity LIMIT 2"
         ]
       },
       {
         "speaker": "Bo Kettering",
-        "reason": "See how customer 8 appears twice? When you select just customer_id, DISTINCT gives you each customer number once.",
+        "reason": "What if the quantities match? Give ORDER BY a second column, then a third. That way you can tell exactly which line comes first.",
         "forms": [
-          "SELECT DISTINCT customer_id FROM orders"
+          "SELECT Quantity, [Document No.], [Line No.] FROM [Sales Line] ORDER BY Quantity, [Document No.], [Line No.]"
         ]
       }
     ],
-    "prompt": "Find the two smallest order numbers and list the smaller one first.",
-    "retry": "Use ORDER BY to sort the order numbers before you use LIMIT to take the first two.",
-    "repeat": "Would you like to practise sorting orders?",
-    "example": "SELECT order_id FROM orders ORDER BY order_id LIMIT 2"
+    "prompt": "In this sample, show document, line and quantity for the 3 sales order lines with the lowest quantities. Break ties by document then line ascending.",
+    "retry": "Sort by quantity, then document and line number. Apply LIMIT last.",
+    "repeat": "Would you like another try?",
+    "example": "SELECT [Document No.], [Line No.], Quantity FROM [Sales Line] ORDER BY Quantity, [Document No.], [Line No.] LIMIT 3",
+    "taskId": "northline.1.1d.orders.queue"
   },
   {
     "name": "Second Circle",
@@ -1152,30 +1153,31 @@ const PilgrimageCampaignText = (() => {
     "teachers": [
       {
         "speaker": "Fen Abbot",
-        "reason": "In this practice table, look for customer 8’s orders over 300. WHERE filters the rows. AND means both conditions have to be true. With OR, either one is enough.",
+        "reason": "How many different days do you see in this practice sample? SELECT the posting dates before you group them by month.",
         "forms": [
-          "SELECT order_id FROM orders WHERE order_total > 300 AND customer_id = 8"
+          "SELECT [Posting Date] FROM [Sales Shipment Header]"
         ]
       },
       {
         "speaker": "Lew Cattail",
-        "reason": "IN (7, 9) matches either customer number. BETWEEN 75 AND 850 includes both ends of the range. Look at the totals for orders 103 and 104.",
+        "reason": "You can get the year and month together. Use strftime in your SELECT and give it the format and the date.",
         "forms": [
-          "SELECT order_id FROM orders WHERE customer_id IN (7, 9) AND order_total BETWEEN 75 AND 850"
+          "SELECT strftime('%Y-%m',[Posting Date]) FROM [Sales Shipment Header]"
         ]
       },
       {
         "speaker": "Tad Mossop",
-        "reason": "LIKE matches a pattern. In 2026-02-1%, the percent sign can stand for any number of characters. Here it matches the last digit of the date. IS NULL also lets us check for a missing date.",
+        "reason": "Look closely at the dates. Several shipments can go out on one day. DISTINCT keeps just one copy of each value you show.",
         "forms": [
-          "SELECT order_id FROM orders WHERE order_date LIKE '2026-02-1%' OR order_date IS NULL"
+          "SELECT DISTINCT [Posting Date] FROM [Sales Shipment Header]"
         ]
       }
     ],
-    "prompt": "Which orders did customer 8 place for less than 200? Show just the order numbers.",
-    "retry": "Check the customer number and the order total together. Use AND so both conditions apply to each order.",
-    "repeat": "Which orders do you need to find?",
-    "example": "SELECT order_id FROM orders WHERE customer_id = 8 AND order_total < 200"
+    "prompt": "In this sample, return the distinct shipment months using [Posting Date], formatted YYYY-MM.",
+    "retry": "Format the posting date first, then keep distinct months.",
+    "repeat": "Would you like another try?",
+    "example": "SELECT DISTINCT strftime('%Y-%m', [Posting Date]) FROM [Sales Shipment Header]",
+    "taskId": "northline.1.2d.shipments.period"
   },
   {
     "name": "Third Circle",
@@ -1183,30 +1185,31 @@ const PilgrimageCampaignText = (() => {
     "teachers": [
       {
         "speaker": "Clara Penn",
-        "reason": "Try these three together on the practice table. COUNT(*) counts all four rows. SUM adds the totals to get 1,370. AVG gives you the average, 342.5.",
+        "reason": "I like to check the total first. SUM adds up the units on all the credit lines in this practice sample.",
         "forms": [
-          "SELECT COUNT(*), SUM(order_total), AVG(order_total) FROM orders"
+          "SELECT SUM(Quantity) FROM [Sales Cr.Memo Line]"
         ]
       },
       {
         "speaker": "Ambrose Tull",
-        "reason": "GROUP BY customer_id puts both of customer 8’s orders in one group. SUM adds 125 and 320 to give you 445 for that customer.",
+        "reason": "I split the lines up by location. GROUP BY gives me one total for each one.",
         "forms": [
-          "SELECT customer_id, SUM(order_total) FROM orders GROUP BY customer_id"
+          "SELECT [Location Code], SUM(Quantity) FROM [Sales Cr.Memo Line] GROUP BY [Location Code]"
         ]
       },
       {
         "speaker": "Polly Fairweather",
-        "reason": "Look at the groups now. HAVING COUNT(*) > 1 keeps only the ones with more than one order. That leaves customer 8.",
+        "reason": "I’ll check the smaller totals. HAVING lets us choose which groups to keep once we’ve added everything up.",
         "forms": [
-          "SELECT customer_id FROM orders GROUP BY customer_id HAVING COUNT(*) > 1"
+          "SELECT [Location Code] FROM [Sales Cr.Memo Line] GROUP BY [Location Code] HAVING SUM(Quantity)<18"
         ]
       }
     ],
-    "prompt": "Show each customer number and how many orders that customer placed. Sort by customer number, lowest first.",
-    "retry": "If you got a single count of four, you counted all the orders together. Group them by customer number first.",
-    "repeat": "Would you like to work out another total?",
-    "example": "SELECT customer_id, COUNT(*) FROM orders GROUP BY customer_id ORDER BY customer_id"
+    "prompt": "In this sample, list sales credit memo locations and total units for locations totaling at least 3 units. Use HAVING.",
+    "retry": "Check the threshold against the total for each group.",
+    "repeat": "Would you like another try?",
+    "example": "SELECT [Location Code], SUM(Quantity) FROM [Sales Cr.Memo Line] GROUP BY [Location Code] HAVING SUM(Quantity)>=3",
+    "taskId": "northline.1.3b.credits.threshold"
   },
   {
     "name": "Fourth Circle",
@@ -1214,30 +1217,29 @@ const PilgrimageCampaignText = (() => {
     "teachers": [
       {
         "speaker": "Hob Wheatley",
-        "reason": "These practice tables both have an order_id column. JOIN matches rows with the same order number. AS lets me call the tables o and b for short.",
+        "reason": "Let’s agree on which number to use. In these practice tables, the item number is No. on both sides of the JOIN.",
         "forms": [
-          "SELECT o.order_id, b.berth FROM orders AS o JOIN boarding AS b ON b.order_id = o.order_id"
+          "SELECT i.[No.], l.[Document No.] FROM Item i JOIN [Purch. Rcpt. Line] l ON i.[No.]=l.[No.]"
         ]
       },
       {
         "speaker": "Rosa Benn",
-        "reason": "Watch what happens to order 102. It has no match in boarding. A LEFT JOIN keeps it in the result and shows NULL in the berth column.",
+        "reason": "An item might never have arrived. A LEFT JOIN keeps it in the list even when we can’t find a receipt.",
         "forms": [
-          "SELECT o.order_id, b.berth FROM orders AS o LEFT JOIN boarding AS b ON b.order_id = o.order_id"
+          "SELECT i.Description, l.[Document No.] FROM Item i LEFT JOIN [Purch. Rcpt. Line] l ON i.[No.]=l.[No.]"
         ]
       },
       {
         "speaker": "Jory Long",
-        "reason": "You can JOIN a table to itself. I’ve called the two copies a and b. The customer numbers have to match. I put the smaller order number first so we get the pair 101 and 102 just once.",
-        "forms": [
-          "SELECT a.order_id, b.order_id FROM orders AS a JOIN orders AS b ON a.customer_id = b.customer_id AND a.order_id < b.order_id"
-        ]
+        "reason": "Check the receipt’s document number. If there’s no matching receipt, you’ll see NULL there.",
+        "forms": []
       }
     ],
-    "prompt": "Find the orders missing from the boarding table and show their order numbers.",
-    "retry": "Start with a LEFT JOIN so you keep all the orders. Then look for rows where the order number from the boarding table is NULL.",
-    "repeat": "Which two tables do you want to join?",
-    "example": "SELECT o.order_id FROM orders AS o LEFT JOIN boarding AS b ON b.order_id = o.order_id WHERE b.order_id IS NULL"
+    "prompt": "In this sample, using LEFT JOIN, list item numbers with no receipt lines.",
+    "retry": "Keep every item, then check for a missing document number.",
+    "repeat": "Would you like another try?",
+    "example": "SELECT i.[No.] FROM Item i LEFT JOIN [Purch. Rcpt. Line] l ON l.[No.]=i.[No.] WHERE l.[Document No.] IS NULL",
+    "taskId": "northline.1.4b.receipts.missing"
   },
   {
     "name": "Fifth Circle",
@@ -1245,32 +1247,29 @@ const PilgrimageCampaignText = (() => {
     "teachers": [
       {
         "speaker": "Cass Ferrow",
-        "reason": "In this practice example, CASE gives totals over 320 the label ‘Pair’. The rest get ‘One’. In the second example, COALESCE uses the first value that isn’t NULL. A missing berth shows up as ‘Waiting’.",
+        "reason": "Pick one item from the practice list. Look for its number on a purchase invoice. EXISTS tells you whether you found a match.",
         "forms": [
-          "SELECT order_id, CASE WHEN order_total > 320 THEN 'Pair' ELSE 'One' END FROM orders",
-          "SELECT o.order_id, COALESCE(b.berth, 'Waiting') FROM orders AS o LEFT JOIN boarding AS b ON b.order_id = o.order_id ORDER BY o.order_id"
+          "SELECT i.[No.] FROM Item i WHERE EXISTS (SELECT 1 FROM [Purch. Inv. Line] l WHERE l.[No.]=i.[No.])"
         ]
       },
       {
         "speaker": "Dunstan Cole",
-        "reason": "Try substr(berth, 1, 3) on ‘Stern’. You’ll get ‘Ste’, the first three letters. In the next example, ROUND gives the average to one decimal place.",
+        "reason": "Here’s how I find the lines from SEA. Inside Cass’s subquery, add that condition with AND so the same line has to match both tests.",
         "forms": [
-          "SELECT substr(berth, 1, 3) FROM boarding",
-          "SELECT ROUND(AVG(order_total), 1) FROM orders"
+          "SELECT [No.] FROM [Purch. Inv. Line] WHERE [Location Code]='SEA'"
         ]
       },
       {
         "speaker": "Kit Spindle",
-        "reason": "Try date(order_date, '+1 day') on February 8. You’ll get February 9. It works on the last day of the month too.",
-        "forms": [
-          "SELECT order_id, date(order_date, '+1 day') FROM orders"
-        ]
+        "reason": "As soon as you find one matching line, you can stop looking. NOT EXISTS keeps the items where that search comes up empty.",
+        "forms": []
       }
     ],
-    "prompt": "Show each order number and label it ‘Pair’ if the total is 320 or more, or ‘One’ if it’s less. Sort by order number, lowest first.",
-    "retry": "For this exercise, the label for 320 is ‘Pair’ too. Use >= to include it.",
-    "repeat": "Would you like to practise making labels?",
-    "example": "SELECT order_id, CASE WHEN order_total >= 320 THEN 'Pair' ELSE 'One' END FROM orders ORDER BY order_id"
+    "prompt": "In this sample, using NOT EXISTS, list items with no purchase invoice lines at SEA. Return number and description.",
+    "retry": "Look for a match on both item and location inside NOT EXISTS.",
+    "repeat": "Would you like another try?",
+    "example": "SELECT i.[No.], i.Description FROM Item i WHERE NOT EXISTS (SELECT 1 FROM [Purch. Inv. Line] l WHERE l.[No.]=i.[No.] AND l.[Location Code]='SEA')",
+    "taskId": "northline.1.5b.purchases.absent"
   },
   {
     "name": "Sixth Circle",
@@ -1278,30 +1277,29 @@ const PilgrimageCampaignText = (() => {
     "teachers": [
       {
         "speaker": "Lorne Vey",
-        "reason": "Let’s try a query inside another query. It’s called a subquery. The inner query uses AVG to find the average total in our practice table. The outer one keeps orders above that average.",
+        "reason": "I’d break this practice report into two counts. Start with the purchases. WITH gives that first result a name.",
         "forms": [
-          "SELECT order_id FROM orders WHERE order_total > (SELECT AVG(order_total) FROM orders)"
+          "WITH purchases AS (SELECT COUNT(*) AS n FROM [Purchase Line]) SELECT n FROM purchases"
         ]
       },
       {
         "speaker": "Silla Grey",
-        "reason": "EXISTS is true if the subquery returns at least one row. Try order 102. There’s no matching row in boarding, so 102 drops out.",
+        "reason": "Check the invoices separately. If you JOIN the raw lines by location, one purchase could match dozens of sales.",
         "forms": [
-          "SELECT o.order_id FROM orders AS o WHERE EXISTS (SELECT 1 FROM boarding AS b WHERE b.order_id = o.order_id)"
+          "SELECT [Location Code], COUNT(*) FROM [Sales Invoice Line] GROUP BY [Location Code]"
         ]
       },
       {
         "speaker": "Ash Mott",
-        "reason": "I like to name each step of a long query. WITH lets me call the first result sizes. I can use sizes like a table in the rest of the query.",
-        "forms": [
-          "WITH sizes AS (SELECT AVG(order_total) AS mean FROM orders) SELECT mean FROM sizes"
-        ]
+        "reason": "I call my two counts purchases and sales. Once each has one row per location, an INNER JOIN gives me the places they share.",
+        "forms": []
       }
     ],
-    "prompt": "Use WITH to calculate the average order total. Find the orders below that average and list their order numbers from lowest to highest.",
-    "retry": "The average is 342.5. In your WHERE condition, compare each order total with the average from the table you named.",
-    "repeat": "Would you like to work through a longer query together?",
-    "example": "WITH sizes AS (SELECT AVG(order_total) AS mean FROM orders) SELECT order_id FROM orders WHERE order_total < (SELECT mean FROM sizes) ORDER BY order_id"
+    "prompt": "In this sample, use WITH to compare purchase order and sales invoice line counts by [Location Code]. Return the key and both totals in that order for keys in both sources only.",
+    "retry": "Count each source by location before joining the results.",
+    "repeat": "Would you like another try?",
+    "example": "WITH a AS (SELECT [Location Code], COUNT(*) AS n FROM [Purchase Line] GROUP BY [Location Code]), b AS (SELECT [Location Code], COUNT(*) AS n FROM [Sales Invoice Line] GROUP BY [Location Code]) SELECT a.[Location Code], a.n, b.n FROM a JOIN b ON a.[Location Code]=b.[Location Code]",
+    "taskId": "northline.1.6c.procurement.counts"
   },
   {
     "name": "Seventh Circle",
@@ -1309,31 +1307,31 @@ const PilgrimageCampaignText = (() => {
     "teachers": [
       {
         "speaker": "Britta Lund",
-        "reason": "Let’s rank the practice orders. ORDER BY inside OVER puts the highest total first for RANK. If two rows tie for first, RANK puts the next row third. DENSE_RANK puts it second. ROW_NUMBER gives each row a different number.",
+        "reason": "Here’s a practice ranking. If two lines tie for third, is the next one fourth or fifth? RANK puts it fifth.",
         "forms": [
-          "SELECT order_id, RANK() OVER (ORDER BY order_total DESC) FROM orders"
+          "SELECT Quantity, RANK() OVER (ORDER BY Quantity) FROM [Purch. Inv. Line]"
         ]
       },
       {
         "speaker": "Ivo Strand",
-        "reason": "PARTITION BY customer_id tells SUM to add each customer’s totals separately. Both rows for customer 8 stay in the result. Each shows 445.",
+        "reason": "Check which end you started from. DESC puts the biggest quantity first.",
         "forms": [
-          "SELECT order_id, SUM(order_total) OVER (PARTITION BY customer_id) FROM orders"
+          "SELECT Quantity FROM [Purch. Inv. Line] ORDER BY Quantity DESC"
         ]
       },
       {
         "speaker": "Tilde Rask",
-        "reason": "After we sort by order number, LAG gives us the previous row’s total. Order 102 comes after 101, so it shows 125. The first row has no previous row, so it gets NULL.",
+        "reason": "See how the running total grows with each line? SUM keeps adding. For a ranking, use RANK instead and order by quantity alone so ties stay together.",
         "forms": [
-          "SELECT order_id, LAG(order_total) OVER (ORDER BY order_id) FROM orders ORDER BY order_id"
+          "SELECT SUM(Quantity) OVER (ORDER BY [Document No.], [Line No.] ROWS UNBOUNDED PRECEDING) FROM [Purch. Inv. Line]"
         ]
       }
     ],
-    "prompt": "List the order numbers from lowest to highest. Beside each one, show the running total of all orders up to and including that order.",
-    "help": "Inside OVER, sort by order number. ROWS UNBOUNDED PRECEDING includes every row from the first through the current one. The final ORDER BY sorts the results you see.",
-    "retry": "If every row shows 1370, you’ve added all four orders each time. Check that you have ORDER BY order_id inside OVER.",
-    "repeat": "Which orders would you like to compare?",
-    "example": "SELECT order_id, SUM(order_total) OVER (ORDER BY order_id ROWS UNBOUNDED PRECEDING) FROM orders ORDER BY order_id"
+    "prompt": "In this sample, show purchase invoice document and line numbers and rank by quantity descending. Share ranks on ties and leave gaps.",
+    "retry": "Use RANK with only the quantity inside the window order.",
+    "repeat": "Would you like another try?",
+    "example": "SELECT [Document No.], [Line No.], RANK() OVER (ORDER BY Quantity DESC) FROM [Purch. Inv. Line]",
+    "taskId": "northline.1.7b.purchases.ties"
   },
   {
     "name": "Eighth Circle",
@@ -1341,45 +1339,41 @@ const PilgrimageCampaignText = (() => {
     "teachers": [
       {
         "speaker": "Bryn Okoro",
-        "reason": "Here’s a fresh practice table. You can change any row in it. When you start the exercise again, you’ll get the original rows back.",
-        "forms": []
+        "reason": "How do we find the row to change? Let’s check the ID on the practice copy first.",
+        "forms": [
+          "SELECT * FROM orders_review WHERE id=1"
+        ]
       },
       {
         "speaker": "Edmund Sallow",
-        "reason": "Use INSERT to add a row, UPDATE to change it and DELETE to remove it. Check your WHERE condition before you run UPDATE or DELETE. If you leave it out, you’ll affect every row.",
+        "reason": "Check the WHERE clause before you change anything. Does it pick out just one row?",
         "forms": [
-          "INSERT INTO boarding (order_id, berth) VALUES (102, 'Bow');",
-          "UPDATE boarding SET berth = 'Stern' WHERE order_id = 102;",
-          "DELETE FROM boarding WHERE order_id = 102;"
+          "SELECT COUNT(*) FROM orders_review WHERE id=1"
         ]
       },
       {
         "speaker": "Lavinia Stroud",
-        "reason": "Let’s make a practice table called seats. CREATE TABLE lets you name the table and its columns. Use INTEGER for the seat number and TEXT for the guest’s name.",
+        "reason": "You can set two columns with one UPDATE. Use a comma between the changes.",
         "forms": [
-          "CREATE TABLE seats (seat INTEGER, guest TEXT)"
+          "UPDATE orders_review SET units=units+1, status='new' WHERE id=2"
         ]
       },
       {
         "speaker": "Percy Nib",
-        "reason": "BEGIN starts a transaction. Here we delete a row, then undo the change with ROLLBACK. The count goes from two back to three. In the last example, UNION combines two sets of order numbers and removes duplicates.",
+        "reason": "I like a rehearsal. BEGIN starts the transaction and ROLLBACK undoes it. When you want to keep your changes, finish with COMMIT.",
         "forms": [
-          "BEGIN;",
-          "DELETE FROM boarding WHERE order_id = 101;",
-          "SELECT COUNT(*) FROM boarding;",
-          "ROLLBACK;",
-          "SELECT COUNT(*) FROM boarding;",
-          "SELECT order_id FROM orders UNION SELECT order_id FROM boarding;"
+          "BEGIN; UPDATE orders_review SET units=0 WHERE id=1; ROLLBACK;"
         ]
       }
     ],
-    "prompt": "In the practice copy of the boarding table, change the berth for order 101 to ‘Stern’. Leave every other order where it is.",
-    "retry": "The practice copy has been reset. Two orders are in ‘Bow’, so use WHERE to select order 101 by number.",
-    "repeat": "Would you like another practice copy?",
-    "example": "UPDATE boarding SET berth = 'Stern' WHERE order_id = 101"
+    "prompt": "Use the sales order staging copy. In one transaction add two units to ID 1 and set its status to closed. Commit the change.",
+    "retry": "Start a transaction, change only ID 1 and commit.",
+    "repeat": "Would you like another try?",
+    "example": "BEGIN; UPDATE orders_review SET units=units+2,status='closed' WHERE id=1; COMMIT",
+    "taskId": "northline.1.8c.orders.close"
   }
 ];
-  const extraordinary = "WITH RECURSIVE\n  rig(point, parent, receipt) AS (\n    VALUES ('foot', NULL, 101), ('brace', 'foot', 102),\n           ('arm', 'brace', 103), ('loose', NULL, 104)\n  ),\n  pull(point, depth, path) AS (\n    SELECT point, 0, '/' || point || '/'\n    FROM rig WHERE point = 'foot'\n    UNION ALL\n    SELECT r.point, p.depth + 1, p.path || r.point || '/'\n    FROM pull AS p JOIN rig AS r ON r.parent = p.point\n    WHERE instr(p.path, '/' || r.point || '/') = 0\n  ),\n  loads AS (\n    SELECT r.point, p.depth, o.order_total AS weight,\n           CASE WHEN p.point IS NULL THEN 1 ELSE 0 END AS alone\n    FROM rig AS r\n    JOIN orders AS o ON o.order_id = r.receipt\n    LEFT JOIN pull AS p ON p.point = r.point\n  )\nSELECT point, COALESCE(depth, -1) AS reach,\n       SUM(weight) OVER (\n         ORDER BY alone, depth, point ROWS UNBOUNDED PRECEDING\n       ) AS strain\nFROM loads\nORDER BY alone, depth, point";
+  const extraordinary = "WITH RECURSIVE\n  offices(point, parent, receipt) AS (\n    VALUES ('HQ', NULL, 101), ('West', 'HQ', 102),\n           ('Portland', 'West', 103), ('East', NULL, 104)\n  ),\n  tree(point, depth, path) AS (\n    SELECT point, 0, '/' || point || '/'\n    FROM offices WHERE point = 'HQ'\n    UNION ALL\n    SELECT r.point, p.depth + 1, p.path || r.point || '/'\n    FROM tree AS p JOIN offices AS r ON r.parent = p.point\n    WHERE instr(p.path, '/' || r.point || '/') = 0\n  ),\n  loads AS (\n    SELECT r.point, p.depth, o.order_total AS sales,\n           CASE WHEN p.point IS NULL THEN 1 ELSE 0 END AS alone\n    FROM offices AS r\n    JOIN orders AS o ON o.order_id = r.receipt\n    LEFT JOIN tree AS p ON p.point = r.point\n  )\nSELECT point, COALESCE(depth, -1) AS level,\n       SUM(sales) OVER (\n         ORDER BY alone, depth, point ROWS UNBOUNDED PRECEDING\n       ) AS running_sales\nFROM loads\nORDER BY alone, depth, point";
   return { main, lessons, returns, voices, townScenes, road, ledger, circles, extraordinary };
 })();
 if (typeof module !== 'undefined') module.exports = PilgrimageCampaignText;

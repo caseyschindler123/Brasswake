@@ -1,7 +1,7 @@
 /* Performance order and input stops from the authored campaign. */
 const PilgrimageCampaignScenes = (() => {
   const copy = typeof PilgrimageCampaignText === 'undefined' ? require('./pilgrimage_campaign_text') : PilgrimageCampaignText;
-  const resultRows = [['foot',0,125],['brace',1,445],['arm',2,520],['loose',-1,1370]];
+  const resultRows = [['HQ',0,125],['West',1,445],['Portland',2,520],['East',-1,1370]];
   const classNames = ['warrior','mage','thief','crafter'];
   const sections = [[358,372],[386,410],[424,455],[469,495],[509,537],[551,586],[600,634]];
   const returning = [376,414,459,499,541,590,638,766];
@@ -149,8 +149,8 @@ case 'M-18': return [
         const frame = !!row.answers['choice:trace-frame'];
         const weight = !!row.answers['choice:trace-weight'];
         const traceOptions = [
-          ...(frame ? [] : [['frame','Check how the pieces fit together','line:834']]),
-          ...(weight ? [] : [['weight','Check the total weight','line:835']]),
+          ...(frame ? [] : [['frame','Trace the office links','line:834']]),
+          ...(weight ? [] : [['weight','Check the sales total','line:835']]),
           ['all','Turn the page','action:837']
         ];
         return [...(row.variant?.recap ? range(818,822) : []),...range(826,830),choices('trace',traceOptions),

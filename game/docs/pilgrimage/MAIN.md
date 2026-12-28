@@ -913,16 +913,16 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 **You** “I used to think I’d have to do it again to understand what happened.”
 
-**Odalys Brine** “We can just read the query together. Here’s a list of the pieces that made up the dummy. Where do you want to start?”
+**Odalys Brine** “We can just read the query together. Here’s the practice report on sales at four offices. Where do you want to start?”
 
 *Odalys slides the old copy across the rail. A loose corner lifts in the wind. The same four lines from the morning in Tallyport run down the page. This time the player turns it round to read it. No power takes over. Offer both of the following questions in either order, or turn the page to see the result together.*
 
-- **Check how the pieces fit together**. **You** “The foot connects to the brace, and the brace connects to the arm. If I start at the foot, there’s no way to get to the loose piece.”
-- **Check the total weight**. **You** “The weight adds up to 520 for the three connected pieces. Then the query adds another 850 for the loose piece. That’s the heaviest one.”
+- **Trace the office links**. **You** “Portland reports to West, and West reports to HQ. If I start at HQ and follow those links, I can’t get to East.”
+- **Check the sales total**. **You** “The three offices in the chain have 520 in sales. East adds another 850. That brings the total to 1,370.”
 
-*Show the four result rows from [the remembered form](LESSONS.md), including the unconnected point. Put the two headings above the sketch, **All four pieces** and **Pieces connected to the foot**. Lay the drawing of the ship beside the page. The weights belong to the practice example, never to the people.*
+*Show the four result rows from [the remembered form](LESSONS.md), including the unconnected office. Put the two headings above the sketch, **All four offices** and **Offices linked to HQ**. Lay the drawing of the ship beside the page. The sales belong to the practice example, never to the people.*
 
-**Odalys Brine** “Why does the result include the loose piece?”
+**Odalys Brine** “Why does East show up in the result?”
 
 **You** “The query keeps every row from the first list, even if it doesn’t match anything on the second list.”
 

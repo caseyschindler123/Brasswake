@@ -53,10 +53,14 @@ test('read tasks isolate writes and the private sandbox can be reset', () => {
     assert.ok(Engine.runRead(query).err, query);
   }
   assert.deepEqual(Engine.runRead("SELECT ‘a;--b’ /* ; */;").rows, [['a;--b']]);
-  assert.deepEqual(Engine.runSandbox('DELETE FROM customers; ' + count).rows, [[0]]);
+  const rows='SELECT COUNT(*) FROM Customer';
+  const starting=Engine.runSandbox(rows).rows;
+  assert.ok(starting[0][0]>0);
+  assert.deepEqual(Engine.runSandbox('DELETE FROM Customer; '+rows).rows, [[0]]);
   assert.deepEqual(Engine.runRead(count).rows, original);
+  assert.ok(Engine.runSandbox('SELECT * FROM my_skills').err);
   Engine.resetSandbox();
-  assert.deepEqual(Engine.runSandbox(count).rows, original);
+  assert.deepEqual(Engine.runSandbox(rows).rows, starting);
 });
 
 test('grading distinguishes wrong values, missing duplicates, order and techniques', () => {
