@@ -75,21 +75,39 @@ const MenuShopHost = (() => {
         reason: actor.gold < price ? 'You need more gold.' : null }));
     }
 
-    function stable({ actor }) {
-      const owns = actor.horse?.owned;
-      const { PRICE, breeds } = game.mounts;
-      const choices = { bay: 'Bay riding horse', ...breeds };
-      const breed = Object.hasOwn(choices, actor.horse?.breed) ? actor.horse.breed : 'bay';
-      const travel = 'Walks at running speed. Gallop for faster travel.';
-      const ownership = 'The horse stays yours.';
+    const stableRegion = vendor => vendor.blackwakeResident || vendor.blackwakeService === 'stable' ? 0 : vendor.r;
+    const stableTime = () => game.now?.() ?? Date.now();
+
+    function stable({ actor, vendor }) {
+      const mounts = game.mounts, now = stableTime(), region = stableRegion(vendor);
+      const current = mounts.normalize(actor.horse), {collection, mounted} = current;
+      const visit = mounts.market(now);
+      const minutes = Math.ceil((visit.endsAt-now)/60000);
+      const left = Math.floor(minutes/60)+'h '+minutes%60+'m left';
+      const owned = h => collection.some(saved => mounts.same(saved,h));
+      const speed = h => h.multiplier.toFixed(2)+'× on roads';
+      const stock = mounts.stock(region,now);
+      const rows = [...stock, ...collection.filter(h => mounts.valid(h) &&
+        !stock.some(s=>mounts.same(s,h))).map(mounts.describe)];
+      const report = [game.regionName(visit.region),visit.label,visit.price.toLocaleString('en-US')+' gold',
+        speed(visit),left,owned(visit) && 'Owned'].filter(Boolean).join(' · ');
+      const rideHere = mounted || game.canMount?.();
       return {
-        title: 'Stable', note: travel + ' ' + ownership,
-        statusRows: owns ? [{ id: 'owned-mount', label: choices[breed], icon: 'horse-' + breed, note: 'Owned' }] : [],
-        offers: owns ? [] : Object.entries(choices).map(([id, label]) => ({
-          id, label, icon: 'horse-' + id, price: PRICE, count: 1, destination: 'Mount', details: travel + ' ' + ownership,
-          reason: actor.gold < PRICE ? 'You need ' + PRICE + ' gold.' : null
-        })),
-        services: owns ? [{ id: 'mount', label: actor.horse.mounted ? 'Dismount' : 'Mount horse' }] : []
+        title:'Stablekeeper', note:report+(current.owned && !rideHere ? '. Outdoors, open Character → Statistics to mount.' : ''),
+        offers: rows.map(horse => {
+          const saved = owned(horse), active = mounts.same(horse,current);
+          const status = active ? 'Active' : saved ? 'Boarded' : horse.endsAt ? 'Visiting' : 'Local';
+          return {
+            id:horse.grade+'-'+horse.breed, label:horse.label, icon:'horse-'+horse.breed,
+            horse, region, operation:saved?'select':'buy', price:saved?null:horse.price,
+            terms:[region,saved?null:horse.endsAt], note:status+' · '+speed(horse),
+            intent:saved?'Make active':'Buy', destination:saved?'Free boarding':'Your stable',
+            details:[speed(horse)+' at a gallop.','1.70× off road. Walks at running speed.',
+              !saved && horse.endsAt && left+'.',saved?'Switch horses here for free.':'Boarding and switching are free.'].filter(Boolean).join(' '),
+            reason:active?'Already active.':!saved && actor.gold < horse.price?'You need '+horse.price+' gold.':null
+          };
+        }),
+        services: current.owned && rideHere ? [{id:'mount', label:mounted?'Dismount':'Mount horse'}] : []
       };
     }
 
@@ -169,9 +187,12 @@ const MenuShopHost = (() => {
         if (!offer || quoteTerms(offer) !== entry.quote) return failed('The offer changed. Review the current terms.');
         if (offer.reason) return failed(offer.reason);
         if (live.root === 'services.stable') {
-          const mount = game.mounts.buy(live.actor.horse, live.actor.gold, offer.id === 'bay' ? '' : offer.id);
+          const choosing = offer.operation === 'select';
+          const mount = choosing ? game.mounts.select(live.actor.horse, offer.horse) :
+            game.mounts.buy(live.actor.horse, live.actor.gold, stableRegion(live.vendor), offer.horse, stableTime());
           if (!mount.ok) return failed('The horse is unavailable.');
           live.actor.horse = mount.state;
+          if (choosing) return committed(['horse'], {item:offer.id, switched:true});
           live.actor.gold = mount.gold;
           return committed(['horse', 'gold'], { item: offer.id, amount: offer.price });
         }

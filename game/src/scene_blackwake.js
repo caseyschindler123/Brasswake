@@ -70,6 +70,10 @@
       });
       if(!b)throw Error('A private settlement building overlaps existing ground.');
       b.blackwake=true;
+      if(lot.id==='stable'){
+        b.stalls=[[1,1],[3.5,1],[6,1]];
+        for(let xx=1;xx<=7;xx++)m.solid[key(b.x+xx,b.y+1)]=1;
+      }
       if(house)continue;
       const door=b.plan.doors.find(d=>d.side==='south')||b.plan.doors[0];
       const outside=[b.x+door.outside.x,b.y+door.outside.y];

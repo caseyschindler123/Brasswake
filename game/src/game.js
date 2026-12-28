@@ -13281,6 +13281,8 @@
       },
       blessCost: BLESS_C, insuranceFee: insFee, gearFacts: item => shopGearFacts(item), guideStep: gid, afterBankDeposit: gEnter,
       toggleMount: () => mountToggle(),
+      canMount: () => Mounts.canRide(mountContext()),
+      regionName: r => region(r).name,
       openSale: entry => registeredMarket.pushSale(entry, shop),
       catalogues: {
         specialSales:live=>shopCharterOffers(live.vendor),
@@ -13339,7 +13341,7 @@
         if(result.receipt?.equip)purchasedTool={actor:S,contactId:registeredMenus.current()?.contactId,tool:result.receipt.equip};
         if (pageId === 'services.stable') MountView.preload(true, S.horse?.breed);
         renderHud();
-        if (pageId !== 'shop.special-sales' && !result.receipt?.sold) Sound.sfx('coins');
+        if (pageId !== 'shop.special-sales' && !result.receipt?.sold && !result.receipt?.switched) Sound.sfx('coins');
       }
     });
     const hooks = { activity, form, actor, navigation, scope, isFormFor:workspace.isFormFor };
@@ -15695,10 +15697,16 @@
       return false;
     },
     groundPiles, openGround, carryScale:()=>rankedBout?1:carried().factor,
-    mountSafety:()=>{if(S.horse?.mounted&&!Mounts.canRide(mountContext())){S.horse=Mounts.dismount(S.horse);save();}},mounted, mountedBreed:()=>{const animal=Farm.animals[farmRider()?.species];return animal?Mounts.regionalBreed(animal.region):S.horse?.breed;}, travelSpeed:(running,ordinary)=>{
+    mountSafety:()=>{if(S.horse?.mounted&&!Mounts.canRide(mountContext())){S.horse=Mounts.dismount(S.horse);save();}},mounted,
+    mountedBreed:()=>{const animal=Farm.animals[farmRider()?.species];return animal?Mounts.regionalBreed(animal.region):Mounts.coat(S.horse?.breed);},
+    mountedPrize:()=>S.horse?.grade==='prize' && !farmRider(),
+    travelSpeed:(running,ordinary)=>{
       const a=farmRider(), speed=ActorRig.speed(true)*(gift('run')?1.15:1), pace=running?1:.58;
       const scale=rankedBout?1:carried().factor;
-      return scale*(a&&Mounts.canRide(mountContext())?ordinary*(1-pace)+speed*Farm.animals[a.species].speed*pace:Mounts.speed(S.horse,ordinary,speed,running?1:0,mountContext()));
+      const context=mountContext();
+      if(a&&Mounts.canRide(context))return scale*(ordinary*(1-pace)+speed*Farm.animals[a.species].speed*pace);
+      context.road=!!(running && S.horse?.mounted && Scene.onRidingRoad());
+      return scale*Mounts.speed(S.horse,ordinary,speed,running?1:0,context);
     }, inspectService: inspectServiceLocation, ghostMoved: updateEstateGroundPreview, runMul: () => (gift('run') ? 1.15 : 1)*(mounted()?1:ActorRig.armorRunScale(CharacterIdentity.item(itemById(S.eq?.armor)))), keeperName: r => LAIRMON['k' + r], haveTable: r => haveT(r),
     app: () => ART && ArtData.body ? app() : null, role: () => S.path, look: () => S.look != null ? S.look : (LOOK0[S.path] || 0), thief: () => !!bestPage('shadow'), hue: r => HUES[r], folk: r => FOLK[r - 1], tavern: r => TAVERNS[r - 1], rivalName: r => RIVALS[r - 1].name, bossName: r => BOSSES[r - 1].name, dungeonName: r => Dungeons.get(r)?.name, matName: r => MATS[r], regionName: r => region(r).name, regionSub: r => region(r).sub,
     landmarkSurvey: r => Content.landmarkSurveys[A.landmarkSurvey-1][r-1],
@@ -21428,7 +21436,8 @@
     if (section === 'stats') {
       const weapon = armsSkill();
       const accuracy = S.stats.q ? Math.round(100 * S.stats.ok / S.stats.q) : 0;
-      return { actions: S.horse?.owned ? [{ id: 'ride', operation: 'mount.toggle',
+      return { summary: S.horse?.owned ? 'Active horse · '+Mounts.describe(S.horse).label : undefined,
+        actions: S.horse?.owned ? [{ id: 'ride', operation: 'mount.toggle',
         label: mounted() ? 'Dismount' : 'Mount horse' }] : [], rows: [
         ['weapon', 'Weapon discipline', rpgName(weapon)], ['damage', 'Damage', '+' + dmgPct(weapon) + '%'],
         ['defence', 'Defence', Math.min(60, bonus('def')) + '%'], ['gold', 'Gold bonus', '+' + bonus('gold') + '%'],
