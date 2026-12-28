@@ -198,7 +198,8 @@
     if(world.streetHours?.time.phase==='night')return false;
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
       const x=e.x+dx,y=e.y+dy,i=x+y*map.w;
-      if(Math.hypot(x-home[0],y-home[1])>1||map.doorApproaches.has(i)||map.venueStairs.has(i)||map.venueGroundLandings.has(i)||
+      if(Math.hypot(x-home[0],y-home[1])>1||map.doorApproaches.has(i)||map.shopCustomers?.has(i)||
+        map.venueStairs.has(i)||map.venueGroundLandings.has(i)||
         map.venueRoofs.get(i)!==b||!npcStepClear(e,dx,dy))continue;
       const before=venueReach(map,b);
       if(!before.has(i)||venueReach(map,b,i).size!==before.size-1)continue;

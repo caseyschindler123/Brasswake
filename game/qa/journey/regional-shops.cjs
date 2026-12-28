@@ -1,0 +1,74 @@
+'use strict';
+
+// Run in the live scene on a synthetic surface save. No teleport or clock
+// changes. Walk both directions with the same foot radius and sweep as play.
+function regionalShopSurvey(){
+  const {map:m,world,movementTile,movementClear}=Scene.debug();
+  if(m!==world)throw Error('Regional survey needs the surface');
+  let rooms=0,counters=0,homes=0;
+  const at=(x,y)=>y*m.w+x;
+  const directions=[[1,0],[-1,0],[0,1],[0,-1]];
+  function walk(x,y,dx,dy){
+    const foot={x,y,fx:x,fy:y};
+    return Movement.advanceOnFoot(foot,dx,dy,1,movementTile,undefined,movementClear)>.999;
+  }
+  for(const b of m.blds){
+    if(!b.enter||!b.plan||b.measured||b.home||b.r===1&&!b.blackwake)continue;
+    const id=b.plan.id;
+    const check=(condition,message)=>{if(!condition)throw Error(id+' '+message);};
+    const team=m.ents.filter(e=>e.venueId===id&&e.tradeRole);
+    for(const role of b.tradeRoles||[])check(team.some(e=>e.tradeRole===role),'missing '+role);
+    const house=['house','cottage'].includes(b.slot)&&!b.tradeRoles?.length;
+    if(!team.length&&!house)continue;
+    const fittings=b.shopFittings||[];
+    const occupied=(f,g)=>f.x<g.x+g.w&&g.x<f.x+f.w&&f.y<g.y+g.h&&g.y<f.y+f.h;
+    const clear=parts=>parts.every((p,i)=>p.w>0&&p.h>0&&!parts.slice(0,i).some(q=>occupied(p,q)));
+    check(clear(fittings),'overlapping fixtures');
+    if(fittings.length)check(!clear([...fittings,fittings[0]]),'duplicate fitting accepted');
+    for(const f of fittings){
+      const x=b.x+f.x+f.w/2-.5,y=b.y+f.y+f.h/2-.5;
+      check(!movementClear(x,y,x,y),'walkable '+f.art);
+      for(let v=Math.floor(f.y);v<Math.ceil(f.y+f.h);v++)for(let u=Math.floor(f.x);u<Math.ceil(f.x+f.w);u++)
+        check(u>=0&&u<b.w&&v>=0&&v<b.h&&b.plan.roof[v*b.w+u],'unsupported '+f.art);
+    }
+    const queue=b.plan.doors.map(d=>[b.x+d.outside.x,b.y+d.outside.y]),seen=new Set();
+    for(const [x,y] of queue)for(const [dx,dy] of directions){
+      const u=x+dx,v=y+dy,i=at(u,v);
+      if(seen.has(i)||m.venueRoofs.get(i)!==b||m.venueStairs.has(i))continue;
+      const occupant=m.occ.get(i);
+      if(occupant&&!occupant.wander&&occupant.kind!=='roadsign')continue;
+      if(!walk(x,y,dx,dy)||!walk(u,v,-dx,-dy))continue;
+      seen.add(i);
+      queue.push([u,v]);
+    }
+    for(const {inside} of b.plan.doors)
+      check(seen.has(at(b.x+inside.x,b.y+inside.y)),'obstructed threshold');
+    if(house){
+      const pieces=b.interiorDressing.pieces;
+      check(pieces.some(p=>p.sleep)&&pieces.some(p=>p.settings?.length),'missing household fittings');
+      homes++;
+    }
+    if(team.length)rooms++;
+    for(const e of team){
+      check(!e.tradeFront&&fittings.includes(e.shopDesk),'unfitted '+e.tradeRole);
+      check(m.occ.get(at(e.x,e.y))===e&&m.venueRoofs.get(at(e.x,e.y))===b,'unseated '+e.tradeRole);
+      const [x,y]=e.tradeCustomer;
+      check(seen.has(at(x,y))&&m.shopCustomers.has(at(x,y)),'no route to '+e.tradeRole);
+      const point={x:(x+e.x+1)/2-b.x,y:(y+e.y+1)/2-b.y,w:.01,h:.01};
+      check(occupied(point,e.shopDesk),'misaligned '+e.tradeRole);
+      check(Number.isFinite(InteractionRules.distance({fx:x,fy:y},e,m,null,2)),'out of reach '+e.tradeRole);
+      counters++;
+    }
+    if(b.tradeTypes?.includes('smith')){
+      for(const art of ['forge','anvil','quench','tools'])
+        check(fittings.filter(f=>f.art===art).length===1,'missing or duplicate '+art);
+    }
+    if(b.venueBench){
+      const {x,y}=b.venueBench;
+      check(directions.some(([u,v])=>seen.has(at(x+u,y+v))),'inaccessible lesson bench');
+    }
+  }
+  if(!rooms||!counters||!homes)throw Error('Missing regional floor plans');
+  return {rooms,counters,homes};
+}
+module.exports={regionalShopSurvey};
