@@ -971,11 +971,11 @@ INSERT INTO leads VALUES ('Drew','Chicago'), ('Rin','Seattle');`;
     return added;
   }
   const dataKey = datasets => datasets.join('|') || 'no-table';
-  function record(state, task, { ok, assisted = false, first = true, sql, focus = null, demonstrated = null } = {}) {
+  function record(state, task, { ok, assisted = false, first = true, sql, focus = null, demonstrated = null, diagnosed = [] } = {}) {
     const question = annotate(task);
     if (!state || !question) return [];
     const { fingerprint: key, family, variant, concepts, datasets } = question;
-    const data = dataKey(datasets);
+    const data = task.context || dataKey(datasets);
     if (!validLabel(family) || !validLabel(variant) || !validLabel(data)) return [];
     const last = state.recent.at(-1);
     const changed = last?.key !== key;
@@ -985,10 +985,9 @@ INSERT INTO leads VALUES ('Drew','Chicago'), ('Rin','Seattle');`;
     }
     const earned = [];
     if (changed && first && !assisted && typeof ok === 'boolean') {
-      const used = ok && Array.isArray(demonstrated) ? demonstrated : ok && typeof sql === 'string' ? conceptsFor(sql) : concepts;
-      for (const id of concepts) {
-        if (Array.isArray(focus) && !focus.includes(id)) continue;
-        if (ready(state, id) || !used.includes(id)) continue;
+      const used = !ok ? diagnosed : demonstrated || (typeof sql === 'string' ? conceptsFor(sql) : []);
+      for (const id of new Set(focus || concepts)) {
+        if (!byId.has(id) || !used.includes(id)) continue;
         const evidence = state.evidence[id] ||= { attempts: [] };
         // Distinctness applies to the scored window. A fresh presentation can
         // earn evidence once the old attempt has rolled out of that window.
@@ -996,7 +995,7 @@ INSERT INTO leads VALUES ('Drew','Chicago'), ('Rin','Seattle');`;
         evidence.attempts.push({ key, data, variant, ok });
         if (evidence.attempts.length > ATTEMPTS) evidence.attempts.shift();
         const successes = evidence.attempts.filter(a => a.ok);
-        if (successes.length >= 3 && new Set(successes.map(a => a.data)).size >= 2 &&
+        if (!ready(state,id) && successes.length >= 3 && new Set(successes.map(a => a.data)).size >= 2 &&
             new Set(successes.map(a => a.variant)).size >= 2) {
           state.ready[id] = true;
           earned.push(id);

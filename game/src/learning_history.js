@@ -74,7 +74,7 @@ const LearningHistory = (() => {
     if (event.retry) totals.repaired++;
     if (event.rpg === 'failure') totals.rpgFailed++;
     if (event.verdict === 'correct' && !focus) totals.alternative++;
-    if (event.verdict === 'correct' && focus && event.role === 'ordinary' && !event.assisted && !event.alreadyApplied) totals.applied++;
+    if (event.verdict === 'correct' && focus && event.role === 'ordinary' && !event.assisted && !event.retry && !event.alreadyApplied) totals.applied++;
   }
   function actorKey(state, id) {
     if (state.actors.includes(id)) return id;
@@ -115,6 +115,7 @@ const LearningHistory = (() => {
     const dayId = new Date(event.at).toISOString().slice(0, 10);
     const day = state.daily[dayId] ||= {};
     for (const id of targets) {
+      if (event.diagnosed && !demonstrated.includes(id) && !event.diagnosed.includes(id)) continue;
       const summary = state.concepts[id] ||= { totals: counts(), professions: {}, actors: {}, activities: {} };
       const evidence = demonstrated.includes(id);
       for (const totals of [
