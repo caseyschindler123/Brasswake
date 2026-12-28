@@ -101,7 +101,7 @@ const TallyportPlan = ((geography, townPlan) => {
           [
             ["Study desk", 4, 1, 2, 1, "studyDesk"],
             ["Practice notes", 6, 1, 2, 1, "scrollShelf"],
-            ["Reading stand", 2, 2, 1, 1, "lectern"],
+            ["Reading stand", 3, 1, 1, 1, "lectern"],
             ["Incense table", 9, 2, 2, 1, "shrine"],
             ["Meditation cushion", 9, 4, 2, 1, "cushion"]
           ], {
