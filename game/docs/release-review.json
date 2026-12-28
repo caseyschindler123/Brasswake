@@ -1,39 +1,367 @@
 {
-  "live": "13cb676600d37188574c2ca429ad83adaca6911b",
-  "inputs": "c81d7cda948fba7dd2eccabb3bb3396080fb27c24bb7da41d52c9075b35958bf",
+  "live": "606b8ea9bfd76dfa602ff879a18e62efd1c03555",
+  "inputs": "ffc41c32b05856be3de0c47e889255a37d09eb43666b806d0eb2db163937bffe",
   "templates": [
     {
-      "guide": "none",
-      "example": "",
-      "reason": "Renderer-only removal. Existing actor contact shadows and outdoor color stay in their original draw paths. No new artwork, animation, interaction or content pattern."
+      "guide": "equipment",
+      "example": "game/src/equipment_rules.js",
+      "reason": "Keep fixed catalogue pieces inside the normal equipment and defense calculation."
+    },
+    {
+      "guide": "menus",
+      "example": "game/src/interface/menu_components.css",
+      "reason": "Extend existing responsive merchant and speaker controls for touch and keyboard."
+    },
+    {
+      "guide": "dialogue",
+      "example": "game/src/pilgrimage_campaign_scenes.js",
+      "reason": "Use the existing speaker card and reply flow for the pier and workshop."
+    },
+    {
+      "guide": "quests",
+      "example": "game/src/quests.js",
+      "reason": "Keep lesson gates, optional company and resumable objectives with the active character."
+    },
+    {
+      "guide": "buildings",
+      "example": "game/src/scene_venues.js",
+      "reason": "Reuse the physical counter, footprint and doorway system for every shop."
+    },
+    {
+      "guide": "assets",
+      "example": "game/src/character_roster.js",
+      "reason": "Match the named portrait with her existing directional rig and packed art paths."
+    },
+    {
+      "guide": "npcs",
+      "example": "game/src/scene_b.js",
+      "reason": "Use existing world contacts and reach checks for trade staff."
+    },
+    {
+      "guide": "menus",
+      "example": "game/src/interface/menu_shop.js",
+      "reason": "Present buying and selling through the standard merchant controls."
+    },
+    {
+      "guide": "menus",
+      "example": "game/src/interface/menu_market.js",
+      "reason": "Keep the existing market and stable interactions for regional riders."
     }
   ],
   "dialogue": {
-    "revision": "d40c658250905dc06301a8088bf2410bb4e13dd535627cec42054292d975c24b",
-    "unaffected": "The renderer drops one shadow pass. No dialogue, scripted scene, character behavior or player choices change."
+    "revision": "f11a43aafba81c6bdd6a5fbc835535448b5893e3c204ec581bc32c5b1dee984b",
+    "writers": [
+      "writer-a",
+      "writer-b",
+      "writer-c",
+      "writer-d"
+    ],
+    "reviewer": "reader-a",
+    "verdict": "approved",
+    "authority": "confirmed",
+    "coverage": "The Armorer took 8 gold for one pair of leather gloves.",
+    "reading": "Read the crossing, optional walk, gift, shopping, meeting Odalys and return to the pier in order. Removed misplaced jokes and premature equipment advice. Corrected the first fishing kit condition, repeat introduction and warehouse directions. The reader confirmed the warm, practical voice, matching map labels and freedom to leave or keep the money.",
+    "play": "Kept the gift and reloaded, then tested buying gloves separately from a prepared workshop checkpoint on desktop and emulated WebKit. Followed the route in two instrumented sections to the practice room. Checked the return after M-07 from a prepared save."
   },
   "changes": [
     {
+      "guide": "story/arrival.md",
       "paths": [
-        "game/src/scene_b.js",
-        "game/src/scene_environment.js",
-        "game/src/rendering/native_creature_view.js",
-        "game/src/world/seasonal_environment.js"
+        "game/src/game.js",
+        "game/src/pilgrimage_campaign.js",
+        "game/src/pilgrimage_campaign_scenes.js",
+        "game/src/pilgrimage_campaign_text.js",
+        "game/src/pilgrimage_play.js",
+        "game/src/quests.js",
+        "game/src/story/first_day.js",
+        "game/src/story/harbour_walk.js"
       ],
-      "guide": "artwork/field.md",
-      "before": "Shadows point west in the morning, shorten at noon and stretch east late in the day.",
-      "after": "Keep the original contact shadows beneath characters and creatures at every hour. The renderer projects no extra shadow from actors or trees.",
-      "why": "Removed the rotating shadow pass and its creature marker. Compared coast and town draws with reduced effects off, inspected ground contact at phone and desktop sizes, and checked the calendar and art direction guides."
+      "before": "",
+      "after": "At the anvil Tamsin tells you about Edda and gives you 10 gold once.",
+      "why": "Checked the optional walk, one gift on reload and the later meeting against arrival and pilgrimage guidance."
     },
     {
+      "guide": "story/arrival.md",
       "paths": [
-        "game/src/scene_environment.js",
-        "game/src/world/seasonal_environment.js"
+        "game/src/game.js",
+        "game/src/story/first_day.js"
       ],
-      "guide": "world/calendar.md",
-      "before": "[Outdoor light and shade](../artwork/field.md#outdoor-sunlight) follow the daylight hours of each season.",
-      "after": "[Outdoor lighting](../artwork/field.md#outdoor-sunlight) follows the daylight hours of each season.",
-      "why": "The clock still sets light color and brightness. Checked seasonal timing, weather and indoor fade in daylight rules and compared four matching Tallyport samples. Reviewed the field guide and Almanac controls."
+      "before": "Equipping the gift unlocks the sale instruction.",
+      "after": "Equipping the gift unlocks the resale lesson.",
+      "why": "Keep the earlier lesson distinct from the protected weapon and voluntary glove purchase."
+    },
+    {
+      "guide": "story/pilgrimage.md",
+      "paths": [
+        "game/src/pilgrimage_campaign.js",
+        "game/src/pilgrimage_campaign_scenes.js",
+        "game/src/pilgrimage_campaign_text.js",
+        "game/src/pilgrimage_play.js"
+      ],
+      "before": "",
+      "after": "Older `choice:149` replies lead to",
+      "why": "Checked legacy replies against the current privacy branch and interruption handling."
+    },
+    {
+      "guide": "systems/inventory.md",
+      "paths": [
+        "game/src/boat_cargo.js",
+        "game/src/bundle.json",
+        "game/src/game.js",
+        "game/src/interface/menu_estate_storage.js",
+        "game/src/inventory/starter_weapon.js",
+        "game/src/profession_inventory.js"
+      ],
+      "before": "",
+      "after": "The first weapon stays with its owner when worn or carried",
+      "why": "Controlled defeats covered worn, carried, pole and bank cases. Checked transfer boundaries against the inventory and save guides."
+    },
+    {
+      "guide": "systems/inventory.md",
+      "paths": [
+        "game/src/game.js",
+        "game/src/inventory/starter_weapon.js"
+      ],
+      "before": "",
+      "after": "A verified original on a body returns to the Bag once",
+      "why": "Check old remains without turning lookalike weapons into new entitlements."
+    },
+    {
+      "guide": "systems/characters.md",
+      "paths": [
+        "game/src/economy/town_trade.js",
+        "game/src/game.js",
+        "game/src/inventory/starter_weapon.js"
+      ],
+      "before": "A fresh Tallyport stall also stocks a common 24-gold bow",
+      "after": "20-gold Ash short bow",
+      "why": "Compared character creation and the standard Weaponsmith list."
+    },
+    {
+      "guide": "systems/economy.md",
+      "paths": [
+        "game/src/bundle.json",
+        "game/src/economy/town_trade.js",
+        "game/src/equipment_rules.js",
+        "game/src/game.js",
+        "game/src/interface/menu_shop.js",
+        "game/src/interface/menu_shop_host.js"
+      ],
+      "before": "a stall sells up to an epic",
+      "after": "Every forge keeps four 20-gold weapons and basic armor from 8 gold.",
+      "why": "Checked permanent and rotating stock across the eight public towns against the forge tables and recovery cost."
+    },
+    {
+      "guide": "systems/economy.md",
+      "paths": [
+        "game/src/economy/town_trade.js",
+        "game/src/interface/menu_market.js",
+        "game/src/interface/menu_market_host.js",
+        "game/src/interface/menu_shop.js",
+        "game/src/interface/menu_shop_host.js",
+        "game/src/interface/profession_merchant_view.js"
+      ],
+      "before": "",
+      "after": "Stallkeepers and Provisioners accept mixed eligible goods.",
+      "why": "Compared specialist acceptance with general sale and buyback handling."
+    },
+    {
+      "guide": "systems/economy.md",
+      "paths": [
+        "game/src/economy/town_trade.js",
+        "game/src/game.js"
+      ],
+      "before": "20% of shop price per fall",
+      "after": "20% of the single-item reference price per fall",
+      "why": "Checked earnings estimates and consistent resale values against the equipment guide."
+    },
+    {
+      "guide": "systems/equipment.md",
+      "paths": [
+        "game/src/economy/town_trade.js",
+        "game/src/equipment_rules.js",
+        "game/src/item_mass.js"
+      ],
+      "before": "",
+      "after": "uses fixed rolls and the ordinary equipment breakdown",
+      "why": "Compared previews, item weight and final equipment with existing calculation rules."
+    },
+    {
+      "guide": "systems/saves.md",
+      "paths": [
+        "game/src/economy/town_trade.js",
+        "game/src/farm.js",
+        "game/src/farm_field.js",
+        "game/src/farm_seasons.js",
+        "game/src/game.js",
+        "game/src/interface/farm_screen.js",
+        "game/src/inventory/starter_weapon.js"
+      ],
+      "before": "",
+      "after": "Character slots gain optional `tradeDays`, `tradeReceipt` and `harvestedCrops`",
+      "why": "Check per-character limits and restoration without imposing a reset or sharing a purchase across saves."
+    },
+    {
+      "guide": "systems/menus.md",
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_components.css",
+        "game/src/style.css"
+      ],
+      "before": "",
+      "after": "Painted named speakers use the shared brass frame",
+      "why": "Checked named dialogue at desktop, portrait and landscape touch widths."
+    },
+    {
+      "guide": "systems/menus.md",
+      "paths": [
+        "game/src/interface/cartography_screen.js",
+        "game/src/interface/menu_components.css",
+        "game/src/interface/menu_estate_storage.js",
+        "game/src/interface/menu_market.js",
+        "game/src/interface/menu_market_host.js",
+        "game/src/interface/menu_places_host.js",
+        "game/src/interface/menu_shop.js",
+        "game/src/interface/menu_shop_host.js",
+        "game/src/interface/profession_merchant_view.js"
+      ],
+      "before": "",
+      "after": "Mixed goods use `shop.stallkeeper`",
+      "why": "Compared trade entry points and map roles with the premises registry."
+    },
+    {
+      "guide": "systems/fishing.md",
+      "paths": [
+        "game/src/economy/town_trade.js",
+        "game/src/game.js",
+        "game/src/interface/menu_market.js",
+        "game/src/interface/menu_market_host.js"
+      ],
+      "before": "",
+      "after": "Fishmongers sell prepared fish and open the catch market.",
+      "why": "Checked the first fishing kit separately from a pole replacement and the fish counter."
+    },
+    {
+      "guide": "systems/housing.md",
+      "paths": [
+        "game/src/economy/town_trade.js",
+        "game/src/interface/menu_estate_storage.js",
+        "game/src/scene_estates.js",
+        "game/src/world/housing_furnishings.js"
+      ],
+      "before": "",
+      "after": "Cinderwick and Aldermoot Stonemasons offer",
+      "why": "Verified regional fixtures against the property and trade guides."
+    },
+    {
+      "guide": "systems/professions.md",
+      "paths": [
+        "game/src/economy/town_trade.js",
+        "game/src/farm.js",
+        "game/src/farm_field.js",
+        "game/src/farm_seasons.js",
+        "game/src/interface/farm_screen.js",
+        "game/src/interface/profession_merchant_view.js",
+        "game/src/profession_inventory.js"
+      ],
+      "before": "",
+      "after": "After a personal harvest and the required Farming level, one replacement seed",
+      "why": "Checked fallback seed access against the harvest record and profession menu."
+    },
+    {
+      "guide": "world/movement.md",
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_market.js",
+        "game/src/interface/menu_market_host.js",
+        "game/src/mount_view.js",
+        "game/src/mounts.js"
+      ],
+      "before": "The stable offers a bay and ten named breeds for 650 gold.",
+      "after": "Ask any Stablekeeper where the current visiting horse is for sale.",
+      "why": "Checked visiting horse timing and the regional catalogue against stable offers."
+    },
+    {
+      "guide": "world/movement.md",
+      "paths": [
+        "game/src/character_field.js",
+        "game/src/mount_view.js",
+        "game/src/mounts.js",
+        "game/src/scene_b.js"
+      ],
+      "before": "",
+      "after": "A gallop uses the table on roads",
+      "why": "Compared mounted road and off-road speeds and legacy collection behavior."
+    },
+    {
+      "guide": "world/settlements.md",
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/cartography_screen.js",
+        "game/src/scene_a.js",
+        "game/src/scene_b.js",
+        "game/src/scene_blackwake.js",
+        "game/src/scene_cartography.js",
+        "game/src/scene_estates.js",
+        "game/src/scene_regional_diagonal.js",
+        "game/src/scene_services.js",
+        "game/src/scene_tallyport_architecture.js",
+        "game/src/scene_tallyport_view.js",
+        "game/src/scene_trade.js",
+        "game/src/scene_venues.js",
+        "game/src/world/service_places.js"
+      ],
+      "before": "service premises have named staff",
+      "after": "service premises have staff labelled by trade",
+      "why": "Checked all public towns and Blackwake for reachable roles, desks and the correct approach."
+    },
+    {
+      "guide": "world/settlements.md",
+      "paths": [
+        "arttools/packed_manifest.json",
+        "game/art/",
+        "game/src/interface/cartography_screen.js",
+        "game/src/scene_a.js",
+        "game/src/scene_b.js",
+        "game/src/scene_blackwake.js",
+        "game/src/scene_cartography.js",
+        "game/src/scene_estates.js",
+        "game/src/scene_regional_diagonal.js",
+        "game/src/scene_services.js",
+        "game/src/scene_tallyport_architecture.js",
+        "game/src/scene_tallyport_view.js",
+        "game/src/scene_trade.js",
+        "game/src/scene_venues.js",
+        "game/src/world/service_places.js"
+      ],
+      "before": "Business picture signs use the same symbol catalogue as persistent discovered service markers",
+      "after": "Business picture signs and the Town map share one symbol catalogue.",
+      "why": "Inspected trade-specific painted stock and checked map and outdoor signs against the registered doors."
+    },
+    {
+      "guide": "character-assets/person.md",
+      "paths": [
+        "arttools/packed_manifest.json",
+        "game/art/",
+        "game/src/character_field.js"
+      ],
+      "before": "",
+      "after": "The walking rig carries the painted head and rope.",
+      "why": "Compared the portrait and five standing views with the guide in motion and at the workshop."
+    },
+    {
+      "guide": "systems/economy.md",
+      "paths": [
+        "game/src/economy/town_trade.js",
+        "game/src/interface/menu_market.js",
+        "game/src/interface/menu_market_host.js",
+        "game/src/interface/menu_shop.js",
+        "game/src/interface/menu_shop_host.js",
+        "game/src/interface/profession_merchant_view.js"
+      ],
+      "before": "",
+      "after": "The local calendar date determines the day number",
+      "why": "Compared the four-day cycle with saved per-character limits and changing calendar dates."
     }
   ]
 }

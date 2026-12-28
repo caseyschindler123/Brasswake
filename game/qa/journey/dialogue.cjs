@@ -54,6 +54,20 @@ async function run(ctx) {
   const tell = dialog.getByRole('button',{name:/^You can/});
   await leave.waitFor();
   await tell.waitFor();
+  const frame=await dialog.locator('.say-port[src$="/named/odalys-brine.webp"]').boundingBox();
+  const size=profile==='desktop-chromium'?128:96;
+  assert.deepEqual([frame.width,frame.height],[size,size]);
+  if (profile.startsWith('phone')) {
+    await page.setViewportSize({width:844,height:390});
+    const short=await dialog.locator('.say-port').boundingBox();
+    assert.deepEqual([short.width,short.height],[80,80]);
+    for(const reply of [tell,leave]) {
+      const box=await reply.boundingBox();
+      assert.ok(box.y>=0 && box.y+box.height<=390);
+    }
+    await checkpoint(ctx,'landscape-consent');
+    await page.setViewportSize({width:390,height:720});
+  }
   await checkpoint(ctx,'consent');
   const share = profile==='desktop-chromium';
   const choice = share ? tell : leave, label = await choice.innerText();

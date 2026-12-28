@@ -10115,8 +10115,8 @@
   },
   {
     "path": "art/p/named/tamsin.webp",
-    "size": 35942,
-    "sha256": "712fcd1946955aea385cd8e82c2ac3b5def1695c70f47cfc7a8d8b1dc395d2aa",
+    "size": 40142,
+    "sha256": "3c5880851a59117530a9b2eed6af2c432f19bb7e56353aa26f5f01cae7eb032a",
     "dimensions": [
       352,
       352
@@ -44557,8 +44557,8 @@
   },
   {
     "path": "art/characters/bodies/named/images/turn-tamsin.webp",
-    "size": 82568,
-    "sha256": "688b6665cee9d29ebfaad6605b546abc8a0772e77f79994a7228ffece85a0899",
+    "size": 93196,
+    "sha256": "7ed26761ed63f117e278f0156614cce553b10a669eb0168e0a4f1a1344699db3",
     "dimensions": [
       1240,
       344
@@ -49080,6 +49080,15 @@
     "dimensions": [
       320,
       512
+    ]
+  },
+  {
+    "path": "art/venues/town-trade.webp",
+    "size": 1245456,
+    "sha256": "b931ed91c0d40ba27e629795d5fc67390b1d3237320815a6e82ecab456548b7d",
+    "dimensions": [
+      1152,
+      1920
     ]
   }
 ]

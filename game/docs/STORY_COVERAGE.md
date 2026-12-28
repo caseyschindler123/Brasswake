@@ -4,6 +4,12 @@ Start with the [playable scene map](pilgrimage/README.md#checking-a-playable-sce
 
 Use [05_CODING_WORKFLOW.md](05_CODING_WORKFLOW.md) for current gates and scope-based criteria, with current checks selected from the inventory. A wording edit does not by itself require a complete profession journey; changed teaching, branch/checkpoint or progression behavior needs its affected checks under the current gate. Direct Dev setup does not prove an earned first-day path. Historical case counts and observations in this register describe the original releases and are not instructions to rerun every case for every edit.
 
+## Tamsin and the harbour walk, December 27, 2026
+
+The crossing exercise preserves the scripted name and Sunspire replies, Edda’s sleeve and the rope lesson. The landing script check follows both choices for company, confirms the earlier question about Odalys and continues into M-05. On the phone WebKit ship route the player resumed the conversation and skipped to Tallyport.
+
+From a prepared workshop checkpoint on desktop Chromium and phone WebKit, Mira received 10 gold once, kept it and followed Tamsin toward the Provisioners. Reload showed one guide and the same 120 gold. The body check used synthetic equipment and controlled defeats. At M-07 both profiles returned to the saved privacy answer after leaving. The 844 × 390 touch viewport retained both choices. These are emulated checks. The combined town check used actual map and shop controls from a prepared checkpoint. The Armorer took 8 gold for one pair of leather gloves. Reload retained the pair and 112 gold. In two simulated movement sections the guide led the way from the pier past the South Market Lane sign to the bank, then through the remaining stops to Odalys. The simulated follower stopped short at the bank turn, so this was not a continuous player walk. A prepared post-lesson pier visit on desktop and phone WebKit let the player change the subject and return to a familiar greeting. Independent reading confirmed the corrected directions, fishing kit conditions and optional replies.
+
 ## Physical action review, December 26, 2026
 
 The scene review separates active routes, returns, rehearsals and working notes. A visible performance follows a saved result. The stage cannot grant progress.

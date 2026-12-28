@@ -567,8 +567,8 @@
       return {a,e,backA,backE,front,polygon,key,lo,hi,rail,anchor,normal,tangent,side:d.side};
     }
     const signMounts=new WeakMap();
-    function signGeometry(b,pr){
-      const d=b.doors[0],type=business[b.id]||(b.id===18?'civic':b.id>=16?'shop':null);
+    function signGeometry(b,pr,trade){
+      const d=b.doors[0],type=trade||business[b.id]||(b.id===18?'civic':null);
       if(!type||!d)return null;
       if(b.signWallOffset!=null){
         const normal=d.side==='S'?[0,1]:[1,0];
@@ -629,7 +629,9 @@
         face(g,pr,null,at,shift(at,normal,.045),hi-.037,rail-.065,null,0,iron);
         harbourLine(g,[pr(...shift(at,normal,.012),hi+.025),pr(...shift(at,normal,.012),rail-.074)],'#af9470',.56);
       }
-      face(g,pr,serviceSign(type,s.region||1),...front,lo,hi);
+      if(s.highlight){g.save();g.shadowColor='#ffce55';g.shadowBlur=12;}
+      face(g,pr,serviceSign(type,s.region||1,s.types?.[1]),...front,lo,hi);
+      if(s.highlight)g.restore();
     }
     function facadeDecor(g,pr,b,top){
       if(b.id===1){
@@ -970,6 +972,13 @@
       const xy=(u,v,high)=>pr(...pos(u,v),z+high);
       const shadow=[xy(.04,.05,.02),xy(.98,.05,.02),xy(.98,.99,.02),xy(.04,.99,.02)];
       path(g,shadow);g.fillStyle='rgba(49,38,27,.16)';g.fill();
+      const icon={'Anvil':49,'Tool rack':48,'Stock shelves':4,'Dispensary cabinet':1,'Saddle rack':15,
+        'Net frame':12,'Rope rack':12,'Roll rack':9,'Deed shelves':8,'Ledger shelves':7}[name];
+      if(icon!=null){
+        const painting=tradePainting(icon),[cx,cy]=xy(.5,.62,.01);
+        const size=icon===49?17:icon===48?37:28;
+        if(painting){g.drawImage(painting,cx-size/2,cy-size,size,size);return;}
+      }
       if(support==='upright'){
         const timber=drum(176,524,36,148);
         if(name==='Bonded crates'){
@@ -1153,7 +1162,8 @@
         const gate=venuePiece('venue_stall_gate')?.c,back=venuePiece('venue_stall_back')?.c;
         const y=sy+.86;
         add(b.x+b.y+sx+sy+.12,g=>face(g,pr,back,[sx,sy-.55],[sx+2,sy-.55],z,z+1.58));
-        const horse=i===1?null:MountView.standing(i===0?1:3,{breed:Mounts.regionalBreed(1),saddled:true});
+        const display=Mounts.stall(1,i);
+        const horse=display && MountView.standing(i===0?1:3,{breed:display.breed,saddled:true,prize:display.grade==='prize'});
         if(horse)add(b.x+b.y+sx+sy+1.38,g=>{
           const a=pr(sx+1,sy+.38,z),scale=Math.abs(a[1]-pr(sx+1,sy+.38,z+1.66)[1])/(horse.originY*.71);
           g.drawImage(horse,a[0]-horse.originX*scale,a[1]-horse.originY*scale,horse.width*scale,horse.height*scale);
@@ -1672,8 +1682,13 @@
       }
       if(occupied)occupiedRoom(b,lev,facade,points,pr,add,player,false,focus,lessonCut);
       if(lessonCut)return hit;
-      const s=signGeometry(b,pr);
+      const s=signGeometry(b,pr,facade?.tradeTypes?.[0]);
       if(s){
+        if(facade?.tradeTypes){
+          s.types=facade.tradeTypes;
+          const target=host.walkSign?.();
+          s.highlight=target&&(facade.tradeRoles.includes(target)||s.types.includes(target));
+        }
         const {a,e,lo,hi,key,polygon}=s,paint=g=>sign(g,pr,s);
         const covers=focus&&key>focus.depth&&wallCovers(b,pr,a,e,lo,hi,focus);
         add(key,covers?g=>reveal(g,paint,focus,wallBox(pr,{a,b:e,ia:s.backA,ib:s.backE},lo,hi+.17)):paint);

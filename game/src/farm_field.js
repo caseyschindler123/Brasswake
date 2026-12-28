@@ -464,6 +464,7 @@ const FarmField = (() => {
       else f.patches[req.page.entity.farmKey]={pos:plant.pos,at:f.time+6*Farm.minute};
       let documented=false;
       if(seeds){
+        (s.harvestedCrops ||= {})[plant.id]=true;
         if(!context?.addHarvest){
           Farm.change(bag,Farm.seed(plant.id),seeds);
           Farm.change(bag,Farm.sample(plant.id),samples);

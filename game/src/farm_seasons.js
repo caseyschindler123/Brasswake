@@ -56,7 +56,7 @@ const FarmSeasons = (() => {
       return conditions(id,covered?{greenhouse:true}:null,environment).canSow;
     }).map(([id])=>id);
   }
-  const seedPrice=crop=>Math.max(3,Math.ceil(3*crop.price/4));
+  const seedPrice=crop=>crop.price;
   return {conditions,priceScale,preview,orderCrops,seedPrice};
 })();
 if(typeof module!=='undefined')module.exports=FarmSeasons;

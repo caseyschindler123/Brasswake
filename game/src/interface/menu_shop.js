@@ -40,7 +40,7 @@ const MenuShop = (() => {
 
   function equipmentReview(entry, offer) {
     const { weight, equipmentComparison: comparison } = offer;
-    if (!weight && !comparison) return;
+    if (!weight && !comparison && !offer.preview) return;
     let root;
     return {
       id: 'merchant-equipment-' + entry.instanceId + '-' + JSON.stringify([weight, comparison]),
@@ -52,6 +52,7 @@ const MenuShop = (() => {
           return element;
         };
         root = append(slot, 'div');
+        offer.preview?.(root);
         if (weight) append(root, 'p', weight).dataset.itemWeight = '';
         if (!comparison) return;
         const section = append(root, 'section');
@@ -137,7 +138,7 @@ const MenuShop = (() => {
         return { ...base, title: entry.offerLabel, balance: live.balance, detailIcon: offer?.icon,
           details: offer?.details ?? offer?.note, note: offer?.destination,
           workspace: current ? equipmentReview(entry, offer) : undefined,
-          dock: { amount: current && Number.isSafeInteger(offer.price) ? { amount: offer.price, sign: offer.sign ?? '−' } : undefined,
+          dock: { amount: current && Number.isSafeInteger(offer.price) ? { amount: offer.price, sign: offer.price ? offer.sign ?? '−' : undefined } : undefined,
             actions: [shown('confirm', offer?.intent ?? 'Buy', null, reason)] } };
       }
       return {

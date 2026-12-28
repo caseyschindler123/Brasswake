@@ -733,9 +733,14 @@ const FarmScreen = (() => {
             JSON.stringify([active.skill,active.record.id]),{confirm:true}));
           for(const key of feed)rows.push({...liveBinding('feed-'+key,
             'Buy '+Farm.foodInfo(key).name+' · '+FarmCareerRules.feedOffer(key,crops)+' gold','nursery-feed',key),group:'Animal feed'});
-          for(const [id,crop] of Object.entries(crops))if(host.skill('farming')>=crop.gate)
-            rows.push({...liveBinding('nursery-seed-'+id,'Buy '+crop.name+' seed · '+FarmSeasonRules.seedPrice(crop)+' gold',
-              'nursery-seed',id),group:'Seeds'});
+          for(const [id,crop] of Object.entries(crops)){
+            const quote=Farm.replacementSeed(farm,actor,target.r,id,host.skill('farming'));
+            if(!quote)continue;
+            const reason=quote.reason||(Farm.size(bag)>=host.bagLimit?'Make room in your Field Satchel.':null);
+            rows.push({...liveBinding('nursery-seed-'+id,'Buy '+crop.name+' seed · '+quote.price+' household gold',
+              'nursery-seed',id,{reason,confirm:true}),group:'Replacement seed',
+              note:'One per household workday · Household gold '+farm.gold});
+          }
         }
         for (const [id, label] of Object.entries(skills)) {
           Farm.bands.forEach((gate, i) => rows.push({ ...liveBinding(id + '-' + i, 'Circle ' + (i + 1),
@@ -857,12 +862,11 @@ const FarmScreen = (() => {
         return true;
       }
       if(op==='nursery-seed'&&entity.kind==='farmnursery'){
-        const crop=crops[key];
-        if(!crop)return fail;
-        const price=FarmSeasonRules.seedPrice(crop);
-        if(host.skill('farming')<crop.gate||actor.gold<price||Farm.size(bag)>=host.bagLimit)return fail;
-        if(!Farm.change(bag,seed(key),1))return fail;
-        actor.gold-=price;
+        const quote=Farm.replacementSeed(farm,actor,entity.r,key,host.skill('farming'));
+        if(!quote||quote.reason||Farm.size(bag)>=host.bagLimit||!Farm.change(bag,seed(key),1))
+          return 'Check the replacement requirements and Field Satchel.';
+        farm.gold-=quote.price;
+        (farm.seedOrders ||= {})[key]=Farm.currentDay(farm);
         return true;
       }
       const fail='That action is unavailable. Check the balance, quantity and requirements.';

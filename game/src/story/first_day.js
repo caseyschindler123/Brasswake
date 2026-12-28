@@ -65,7 +65,7 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
   }
   function begin(actor) {
     if (!actor.firstDay) {
-      const oldWeapon=actor.eq?.weapon || null;
+      const oldWeapon=actor.starterWeapon?.id || actor.eq?.weapon || null;
       actor.firstDay={version:1,stage:'hunt',gulls:0,oldWeapon,oldName:actor.inv?.find(it=>it.id===oldWeapon)?.name || ''};
     }
     return actor.firstDay;
@@ -132,6 +132,7 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
         if (!actor.inv?.some(it => it.id === actor.gk)) return line('gift-unavailable', 'storedGift');
         return day.equipDirections ? null : line('equip-gift', 'equip');
       case 'sell':
+        if (day.oldWeapon && day.oldWeapon===actor.starterWeapon?.id) return line('keep-starter','keepGear');
         if (context.pilgrimage && !day.saleDirections) return line('keep-or-sell-weapon', 'keepGear');
         if (!actor.inv?.some(it => it.id === day.oldWeapon)) return line('old-weapon-unavailable', 'missing');
         return day.saleDirections ? null : line('sell-old-weapon', 'sell');
@@ -168,6 +169,10 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
         break;
       }
       case 'sell': {
+        if(day.oldWeapon && day.oldWeapon===actor.starterWeapon?.id){
+          task('keep-starter','Talk to Tamsin about keeping your first weapon',tamsin);
+          break;
+        }
         if(context.pilgrimage && !day.saleDirections){
           task('keep-or-sell','Talk to Tamsin about keeping or selling your old weapon',tamsin);
           break;

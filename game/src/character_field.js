@@ -288,24 +288,70 @@ const CharacterField=(()=>{
     return keep(key,c,rasterKey);
   }
   const mountedKeys=new WeakMap();
-  function mount(look,breed,direction,moving,running,travel,cycle,saddled=false){
+  // Reuse the exact fitted saddle. Tint its quilt and leather before the rider and
+  // neck are composited, preserving the painted seams, hardware and edge alpha.
+  const prizeSheets=new WeakMap();
+  function prizeTack(sheet){
+    if(prizeSheets.has(sheet))return prizeSheets.get(sheet);
+    const c=create(sheet.width,sheet.height),g=context(c);
+    g.drawImage(sheet,0,0);
+    tintTack(c);
+    prizeSheets.set(sheet,c);
+    return c;
+  }
+  function tintTack(c,bare){
+    const g=context(c);
+    const image=g.getImageData(0,0,c.width,c.height),p=image.data;
+    const mask=bare&&context(bare).getImageData(0,0,c.width,c.height).data;
+    for(let i=0;i<p.length;i+=4){
+      if(!p[i+3])continue;
+      const r=p[i],green=p[i+1],blue=p[i+2];
+      // Ignore compression noise between the matching Highwatch coat sheets.
+      if(mask && Math.abs(mask[i]-r)+Math.abs(mask[i+1]-green)+Math.abs(mask[i+2]-blue)<60)continue;
+      if(blue>r){
+        p[i]=blue*1.5;
+        p[i+1]=green*.46;
+        p[i+2]=blue*.63;
+      }else{
+        p[i]=r*1.32;
+        p[i+1]=.78*r+.18*green;
+        p[i+2]=.38*r;
+      }
+    }
+    g.putImageData(image,0,0);
+  }
+  function mount(look,breed,direction,moving,running,travel,cycle,saddled=false,prize=false){
     const gait=moving?running?'gallop':'walk':'idle',mode=look?(look.sex==='w'?'f':'m'):saddled?'tack':'wild';
     const r=rides.find(r=>r.key===breed&&r.mode===mode&&r.gait===gait);
     if(!r)return null;
     const dir=headings[direction],phase=Number.isFinite(cycle)?cycle%1:travel/(running?MountArt.stride.gallop:MountArt.stride.walk)%1,k=moving?clamp(phase*r.frames,r.frames):0;
-    const id=[look?.key,breed,mode,dir,gait,k].join(':');
+    const id=[look?.key,breed,mode,dir,gait,k].join(':')+(prize?':prize':'');
     if(cache.has(id))return cache.get(id);
     let missing=false;
     const suit=family(look?.suit||'tunic');
-    const render=CharacterSources.prepare({...r,custom:!!look,look},dir,file=>{
+    const load=file=>{
       if(file==='riders.webp'&&suit!=='tunic')file='rider-'+suit+'.webp';
       const im=CharacterBank.image((r.farm!==undefined&&!file.startsWith('rider')?'folio/mounts/':'horses/')+file);
       if(!im)missing=true;
+      if(prize&&im&&(file==='tack.webp'||file==='profile-saddle.webp'))return prizeTack(im);
       return im;
-    });
+    };
+    const row={...r,custom:!!look,look};
+    const render=CharacterSources.prepare(row,dir,load);
+    // Moving Highwatch profiles have tack baked into the approved coat. Compare
+    // the matched bare frame with the same rider so only visible tack changes.
+    const compare=prize && moving && breed==='highwatch-black' && (dir==='E'||dir==='W') &&
+      CharacterSources.prepare(row,dir,file=>load(file.replace('approved-tack','approved-wild')));
     if(missing)return null;
     const c=create(564,516);
-    try{render(context(c),k)}catch(error){if(error===CharacterIdentity)return null;throw error}
+    try{
+      render(context(c),k);
+      if(compare){
+        const bare=create(c.width,c.height);
+        compare(context(bare),k);
+        tintTack(c,bare);
+      }
+    }catch(error){if(error===CharacterIdentity)return null;throw error}
     // CharacterSources paints three pixels per registered ground pixel.
     // The same 48 px/tile applies to the free coat, tack and seated rider.
     // The farm sheets use a common baseline even on the oblique views.
@@ -320,13 +366,13 @@ const CharacterField=(()=>{
   // Only the player may hold the previous pose across a sheet change.
   // Retain a cache key, never a second copy or a substitute under the new key.
   let lastRide;
-  function riding(look,breed,direction,moving,running,travel,cycle){
-    const image=mount(look,breed,direction,moving,running,travel,cycle);
+  function riding(look,breed,direction,moving,running,travel,cycle,prize=false){
+    const image=mount(look,breed,direction,moving,running,travel,cycle,false,prize);
     if(image){
-      lastRide={key:mountedKeys.get(image),breed,appearance:look.key};
+      lastRide={key:mountedKeys.get(image),breed,prize,appearance:look.key};
       return image;
     }
-    if(lastRide&&lastRide.breed===breed&&lastRide.appearance===look.key)
+    if(lastRide&&lastRide.breed===breed&&lastRide.prize===prize&&lastRide.appearance===look.key)
       return cache.get(lastRide.key)||null;
     lastRide=null;
     return null;
