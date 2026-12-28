@@ -206,6 +206,41 @@ test('a paid cottage keeps its deed, chest and recovery assets through normaliza
   assert.deepEqual(loaded.worlds[0].homes,[]);
 });
 
+test('Final harbour plans reserve distinct cells, including inherited furniture and doors',()=>{
+  const {buildings}=require('../../src/tallyport_plan');
+  function clear(b,l){
+    const cells=new Set();
+    for(const [,x,y,w,h] of l.fit){
+      if(x<0||y<0||x+w>b.w||y+h>b.h||w<=0||h<=0)return false;
+      for(let u=x;u<x+w;u++)for(let v=y;v<y+h;v++){
+        const k=u+v*b.w;
+        if(cells.has(k))return false;
+        cells.add(k);
+      }
+    }
+    const open=(x,y)=>!cells.has(x+b.w*y);
+    return l.links.every(d=>open(d.x,d.y)&&open(d.x-Number(d.side==='E'),d.y-Number(d.side==='S')))&&
+      (l.name!=='Ground'||b.doors.every(d=>open(d.at[0]-b.x,d.at[1]-b.y)));
+  }
+  for(const b of buildings)for(const l of b.levels){
+    assert.ok(clear(b,l),b.name+' '+l.name);
+    if(l.fit.length)assert.ok(!clear(b,{...l,fit:l.fit.concat([l.fit[0]])}));
+  }
+});
+
+test('Only the serving surface belonging to this seller permits contact',()=>{
+  const rules=require('../../src/core/interaction_rules');
+  const m={w:5,h:3,occ:new Map(),solid:new Uint8Array(15)};
+  m.solid[7]=1;
+  const seller={kind:'shopkeep',fx:3,fy:1,x:3,y:1,shopDesk:{cells:[7]}};
+  const reach=(e,clear)=>rules.distance({fx:1,fy:1},e,m,null,rules.interactionReach(e),clear);
+  assert.equal(reach(seller),2);
+  assert.equal(reach({...seller,shopDesk:{cells:[8]}}),Infinity);
+  assert.equal(reach(seller,()=>false),Infinity);
+  m.occ.set(7,{kind:'folk'});
+  assert.equal(reach(seller),Infinity);
+});
+
 test('only a public farm supplier receives a service marker', () => {
   const places = require('../../src/world/service_places');
   assert.equal(places.typeFor({slot:'farm',homesteadId:'h5-2'}),null);

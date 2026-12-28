@@ -97,6 +97,29 @@ test('reference body retains the licensed 47-bone skeleton and 176 weighted fit 
   }
 });
 
+test('Painted counter feet meet on the front corner and follow both projected edges',()=>{
+  const read=name=>fs.readFileSync(path.join(__dirname,'../../src',name+'.js'),'utf8');
+  const {ShopPaint,shopPiece}=vm.runInNewContext(read('shop_paint')+read('scene_shop_fittings')+
+    '\n;({ShopPaint,shopPiece})',{img:()=>({ok:true}),cut:()=>({})});
+  const pr=(x,y,z)=>[16*(x-y),8*(x+y)-13*z],noop=()=>{};
+  const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' != '+b);
+  for(const art of Object.keys(ShopPaint).filter(k=>k.startsWith('desk:'))){
+    for(const [w,h] of [[1.8,.65],[.65,1.8]]){
+      const t=[],g={save:noop,restore:noop,beginPath:noop,closePath:noop,lineTo:noop,fill:noop,
+        transform(...args){t.push(args);},drawImage:noop};
+      shopPiece({art,x:2,y:3,w,h},pr,1).paint(g);
+      assert.equal(t.length,2);
+      const [u,v]=pr(2+w,3+h,1),[, ,height,slope]=ShopPaint[art];
+      for(const [a,b,c,d,e,f] of t){
+        close(c,0);close(e,u);close(f+height*d,v);
+        assert.equal(Math.sign(a),w>h?1:-1);
+      }
+      const [a,b,,d]=t[0];
+      close((b+d*slope)/Math.abs(a),.5);
+    }
+  }
+});
+
 test('Occupied walls retain the rear elevation, a low running sill, low dividers and visible moving leaves',()=>{
   const read=name=>fs.readFileSync(path.join(__dirname,'../../src',name+'.js'),'utf8');
   const paint=[],points=[],noop=()=>{};
