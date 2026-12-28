@@ -60,7 +60,8 @@
         const [x,y]=project(e.fx+.5,e.fy+.5,regionalElevation(map,e.fx,e.fy)+.9);
         return {...focus,x,y,depth:e.fx+e.fy+1};
       }) : null;
-    tallyView={weight,a,b,c,d,snapX,snapY,project,projectX,unproject,focus,ringFocus,bounds:[
+    tallyView={weight,a,b,c,d,snapX,snapY,project,projectX,unproject,focus,ringFocus,
+      passageGuides:preferences?.passageGuides!==false,bounds:[
       Math.max(0,Math.floor(Math.min(...xs))-1),Math.max(0,Math.floor(Math.min(...ys))-1),
       Math.min(map.w-1,Math.ceil(Math.max(...xs))+1),Math.min(map.h-1,Math.ceil(Math.max(...ys))+1)
     ]};
@@ -320,6 +321,118 @@
     const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K,half=shape.width*T*.52;
     entity.rendered={headX:left+cx,topY:top+topY,left:left+cx-half,right:left+cx+half,bottom:top+cy+T/2};
   }
+  // Build guides from the openings used by movement. Keep local positions
+  // across frames, but project them again at the current floor and camera.
+  const passagePlans=new WeakMap();
+  function passagePlan(room){
+    if(passagePlans.has(room))return passagePlans.get(room);
+    const exits=[],links=[];
+    const span=(a,b,inset=0)=>({
+      x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,
+      dx:(b[0]-a[0])*(.5-inset),dy:(b[1]-a[1])*(.5-inset)
+    });
+    const plan=room.plan;
+    if(room.measuredLevel){
+      for(const edge of room.foundation.edges)if(edge.door&&!edge.locked)
+        exits.push(span(edge.a,edge.b));
+      for(const {x,y,side} of room.measuredLevel.links){
+        const east=side==='E',u=east?0:1,v=1-u;
+        // Links into an open court or beyond a curved wall have no dividing wall.
+        if(!Buildings.walkable(plan,x,y)||!Buildings.walkable(plan,x-v,y-u))continue;
+        links.push(span([x,y],[x+u,y+v],1/6));
+      }
+    }else{
+      const home=room.home||room.household;
+      const shape=home?null:regionalShape(room);
+      if(room.walkInEstate){
+        const {left,right,sill}=householdSill(room);
+        exits.push(span([left-room.x,sill-room.y],[right-room.x,sill-room.y]));
+      }
+      for(const bay of shape?.bays||[]){
+        if(bay.door&&!bay.door.locked)exits.push(span(bay.a,bay.b,bay.surveyed?.065:.16));
+        else if(bay.passage)links.push(span(bay.a,bay.b,bay.passage));
+      }
+      // A break in a solid partition has walls on opposite sides and
+      // walkable floor on both approaches. Do not mark a gap between props.
+      const wall=(x,y)=>home?x>0&&y>0&&x<room.w-1&&y<room.h-1&&plan.tiles[y*room.w+x]===Buildings.WALL:
+        shape.partitionCells.has(y*room.w+x);
+      for(let y=1;y<room.h-1;y++)for(let x=1;x<room.w-1;x++){
+        if(!Buildings.walkable(plan,x,y))continue;
+        for(const u of [1,0]){
+          const v=1-u;
+          if(wall(x-u,y-v)&&wall(x+u,y+v)&&
+            Buildings.walkable(plan,x-v,y-u)&&Buildings.walkable(plan,x+v,y+u))
+            links.push({x:x+.5,y:y+.5,dx:.42*u,dy:.42*v});
+        }
+      }
+    }
+    const result={exits,links};
+    passagePlans.set(room,result);
+    return result;
+  }
+
+  function passageStroke(g,points,alpha){
+    g.save();
+    g.globalAlpha*=alpha;
+    g.lineCap='round';g.lineJoin='round';
+    g.beginPath();
+    for(const [i,p] of points.entries())i?g.lineTo(...p):g.moveTo(...p);
+    // Narrow highlight on a dark rim keeps the line legible on pale stone.
+    g.lineWidth=3.6;g.strokeStyle='rgba(21,239,129,.24)';g.stroke();
+    g.lineWidth=2.0;g.strokeStyle='#075432';g.stroke();
+    g.lineWidth=1.1;g.strokeStyle='#53ff9d';g.stroke();
+    g.restore();
+  }
+
+  function tallyPassages(list,measured,regional,parcels,level){
+    const playerX=P.fx+.5,playerY=P.fy+.5;
+    const here=level?.building||P.venueSteps?.building||parcels.find(b=>b.enter&&b.inside);
+    const show=b=>{
+      if(!b.enter||!b.plan||b.locked||b.home&&!b.walkInEstate||here&&here!==b)return;
+      if(!here&&(playerX<b.x-3||playerY<b.y-3||playerX>b.x+b.w+3||playerY>b.y+b.h+3))return;
+      const room=level?venueRoom(level).blds[0]:b;
+      const {exits,links}=passagePlan(room);
+      const z=(b.regionalRise||0)+(level?tallyElevation(level):b.householdEntry?.deck||0);
+      const add=(x,y,dx,dy,direction=0)=>{
+        const dist=Math.hypot(playerX-x,playerY-y);
+        if(!here&&dist>=3)return;
+        const alpha=(.64+.36*clamp(1-dist/3,0,1))*(here?1:Math.min(1,3-dist));
+        const at=(u,v)=>tallyView.project(u,v,z+.035);
+        const points=[at(x-dx,y-dy),at(x+dx,y+dy)];
+        if(direction)points.splice(1,0,at(x,y+.28*direction));
+        // The threshold sits on the sill. Give each stair arrow clearance
+        // above the landing board, which is sorted separately from the floor.
+        const depth=x+y+(level?.type==='estate'?200:0)+(direction?.18:.06);
+        const layer=[depth,null,g=>passageStroke(g,points,alpha)];
+        layer.tallyFacade=b;
+        list.push(layer);
+      };
+      if(!level)for(const {x,y,dx,dy} of exits)add(b.x+x,b.y+y,dx,dy);
+      if(!here)return;
+      for(const {x,y,dx,dy} of links){
+        const u=dy?.24:0,v=dx?.24:0;
+        if(floorSolidHit(room,level,x-u,y-v,x+u,y+v,Movement.radius))continue;
+        if(b.home&&!householdCanStand(b.home,level?.floor||0,x+u,y+v,x-u,y-v))continue;
+        add(b.x+x,b.y+y,dx,dy);
+      }
+      // Use the same mouths as manual and tap movement. A cellar runs
+      // in the opposite direction. Estate floors can have two flights.
+      if(P.venueSteps)return;
+      for(const flight of b.estateStairs||world.venues.values()){
+        if(flight.building!==b)continue;
+        const from=venueStairFrom(flight,level);
+        if(!from)continue;
+        const [a,e]=venueStairEdges(flight),mouths=venueStairMouths(flight);
+        const y=mouths[flight===level?1:0],direction=Math.sign(y-from[1]);
+        const x=(a+e+1)/2;
+        add(x,y+.5-direction*.4,Math.min(.3,(e-a)*.34),0,direction);
+      }
+    };
+    for(const b of measured)show(b);
+    for(const b of regional)show(b);
+    for(const b of parcels)if(b.walkInEstate)show(b);
+  }
+
   function tallyBuildings(list,visible,now){
     tallyLayers=list;
     const guide=GUIDE&&!GUIDE.hidden&&!P.venueFloor&&host.walkTarget?.()&&
