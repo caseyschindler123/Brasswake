@@ -286,7 +286,7 @@ The [approved survey](atlas/2026-12-05-eight-walks.html) supersedes the [earlier
 
 - 2026-12-28. Raise occupied walls without widening the returns, fit the two harbour floors to their activities and connect the stable counter to both entrances.
 
-- 2026-12-28. Planned for hall interiors. Share the stair and landing renderer between Tallyport, the regions and homes. Use projected boot clearance for the visible floor so the stair stays underfoot through a reversal.
+- 2026-12-28. Share the stair and landing renderer between Tallyport, the regions and homes. Use projected boot clearance for the visible floor so the stair stays underfoot through a reversal.
 
 - 2026-12-28. Keep full rear elevations and legible low foreground cutaways. Align both painted faces with walkable room geometry.
 
