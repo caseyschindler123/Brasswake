@@ -6,6 +6,43 @@ const {sourcePath}=require('../source.cjs');
 const env=require(sourcePath('seasonal_environment')), calendar=require(sourcePath('world_calendar'));
 const game=fs.readFileSync(sourcePath('game'),'utf8');
 
+test('night light follows the player without terrain rounding while lamps stay on the ground grid',()=>{
+  const beams=[];
+  const brush={fillRect(){},clearRect(){},save(){},restore(){},drawImage(){},
+    createRadialGradient(x,y,inner,u,v,radius){
+      if(this===mask)beams.push({x,y,radius});
+      return {addColorStop(){}};
+    }};
+  const mask={...brush};
+  const world={pal:[{}],lights:[{x:11,y:10,r:12}]}, P={fx:10,fy:10};
+  const scene={T:16,K:3,TallyportPlan:{tileMetres:1.5},world,map:world,P,vw:240,vh:160,
+    host:{},lessonFrame:null,currentDojo:()=>null,townWindowFrame(){},regionalRoofFrame(){},
+    onWaterLevel:()=>false,regionalElevation:()=>0,householdGroundElevation:()=>0,
+    SeasonalEnvironment:{settings:()=>({})},ambNow:0,curB:0,lightCv:{getContext:()=>mask}};
+  const source=['scene_tallyport_view','scene_environment'].map(name=>fs.readFileSync(sourcePath(name),'utf8')).join('\n');
+  const paint=require('node:vm').runInNewContext(source+`
+    (g,dx,dy,night)=>{
+      environmentEmitters.length=0;
+      environmentLight.night=night;
+      setTallyCamera(P.fx+dx,P.fy+dy,120,80);
+      paintEnvironmentLight(g,[],0,0,0,[0,0,20,20]);
+    }`,scene);
+  paint(brush,0,0,0);
+  assert.equal(beams.length,0,'No personal light at noon');
+  for(const [x,y,dx,dy] of [[10,10,0,0],[10.041,10.007,0,0],[10.088,10.052,0,0],[10.19,10.06,1.3,-.4]]){
+    P.fx=x;P.fy=y;
+    beams.length=0;
+    paint(brush,dx,dy,1);
+    const [player,lamp]=beams;
+    assert.equal(player.radius,58);
+    assert.ok(Math.abs(player.x-(120-16*(dx-dy)))<1e-8,'Horizontal player light drift');
+    assert.ok(Math.abs(player.y-(76-8*(dx+dy)))<1e-8,'Vertical player light drift');
+    const snap=n=>Math.round(n*3)/3;
+    assert.ok(Math.abs(lamp.x-snap(120+16*(1-x-dx+y+dy)))<1e-8);
+    assert.ok(Math.abs(lamp.y-snap(80+8*(20-x-dx-y-dy)))<1e-8);
+  }
+});
+
 test('seasonal sunlight supplies only tint, with warm mornings, neutral noon and warmer afternoons',()=>{
   for(const day of [0,5,15,25,35,39]){
     const sunrise=calendar.phaseStart(day,'day'), sunset=calendar.phaseStart(day,'dusk');

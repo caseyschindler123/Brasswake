@@ -32,11 +32,14 @@
     const a=map.ship?-1:1,b=weight/2,c=map.ship?1:-weight,d=1-b,det=a*d-b*c,
       height=lessonFrame?.building===currentDojo()?regionalElevation(map,focusX,focusY):tallyPlayerElevation(), fy=focusY+.5, fx=focusX+.5;
     // Walls, openings, and roof slices share one backing-pixel translation.
+    let snapX=0,snapY=0;
     if (map === world) {
       const tx = centerX - T * (a * fx + c * fy);
       const ty = centerY - T * (b * fx + d * fy) + height * TALLY_METRE;
-      centerX += Math.round(tx * K) / K - tx;
-      centerY += Math.round(ty * K) / K - ty;
+      snapX = Math.round(tx * K) / K - tx;
+      snapY = Math.round(ty * K) / K - ty;
+      centerX += snapX;
+      centerY += snapY;
     }
     const projectX=(x,y)=>centerX+T*(a*(x-fx)+c*(y-fy));
     const project=(x,y,z=0)=>[projectX(x,y),
@@ -57,7 +60,7 @@
         const [x,y]=project(e.fx+.5,e.fy+.5,regionalElevation(map,e.fx,e.fy)+.9);
         return {...focus,x,y,depth:e.fx+e.fy+1};
       }) : null;
-    tallyView={weight,a,b,c,d,project,projectX,unproject,focus,ringFocus,bounds:[
+    tallyView={weight,a,b,c,d,snapX,snapY,project,projectX,unproject,focus,ringFocus,bounds:[
       Math.max(0,Math.floor(Math.min(...xs))-1),Math.max(0,Math.floor(Math.min(...ys))-1),
       Math.min(map.w-1,Math.ceil(Math.max(...xs))+1),Math.min(map.h-1,Math.ceil(Math.max(...ys))+1)
     ]};

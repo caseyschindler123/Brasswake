@@ -264,7 +264,8 @@
       context.fillStyle = shade;
       context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
     }
-    gradient(lg, x, y, 58, '0,0,0', .92);
+    // Keep the player's light off the terrain pixel grid, even when the camera looks ahead.
+    gradient(lg, x - (tallyView?.snapX ?? 0), y - (tallyView?.snapY ?? 0), 58, '0,0,0', .92);
     for (const l of environmentEmitters) gradient(lg, l.x, l.y, l.radius, '0,0,0', l.strength);
     g.save();
     g.imageSmoothingEnabled = true;

@@ -43,6 +43,8 @@ Rendered NPC head/silhouette geometry owns name placement (12 CSS px). Actor sep
 
 Morning light warms the field, clears at noon and turns amber in the afternoon. Rain, mist, ash and snow soften the color. The outdoor tint fades indoors. Dungeons retain their own light. Lamps and fires glow at night.
 
+At night the player’s light follows the character smoothly, even when the camera looks ahead. The [camera](../../src/scene_tallyport_view.js) rounds the world to the terrain pixel grid. The [lighting pass](../../src/scene_environment.js) removes that rounding from the player’s light alone. Lamps and fires stay aligned with the scenery. The [lighting check](../../qa/rules/daylight.test.cjs) covers running, an off-center view and noon.
+
 Partly cloudy skies also soften outdoor warmth. Regional leaf color and ground cover follow a smooth seasonal transition. Spring reaches the south earlier, and northern trees turn earlier in autumn. Snow on the ground can persist through a clear spell and thaws faster on exposed ground. Crop appearance uses weather at the plot. A snow overlay never authorizes a crossing. See [regional weather](../world/calendar.md#regional-weather).
 
 Keep the original contact shadows beneath characters and creatures at every hour. The renderer projects no extra shadow from actors or trees. To check this, compare the same outdoor scene in morning and afternoon with reduced effects off. The light should change while the shadows stay close to the feet. See [field lighting](../../src/scene_environment.js) and [daylight checks](../../qa/rules/daylight.test.cjs).
@@ -94,6 +96,8 @@ The original 112 guide plates use 28 four-subject sheets, 352 × 352 output and 
 Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Replay the [plant packer](../../../arttools/farm_plant_art.py) with Pillow 13 and the [source manifest](../../../arttools/farm_plant_art_sources.json).
 
 ## Decision log
+
+- 2026-12-28. Keep the player’s night light steady during movement while preserving its radius, brightness and position relative to the character.
 
 - 2026-12-28. Preserve painted foreground coverage for people at screen resolution while keeping terrain density unchanged.
 
