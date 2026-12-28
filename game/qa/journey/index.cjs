@@ -16,27 +16,43 @@ async function exercise(ctx, write = false) {
   const {page} = ctx;
   const {button, use, see} = controls(ctx);
   await open(ctx,'contract',{job:write ? 'write' : 'read'});
-  await use(button('Try it'));
   const editor = page.getByRole('textbox',{name:'SQL query'});
   await editor.waitFor();
+  // Regional contracts now teach in the workbench. Exercise the actual
+  // example disclosure without leaving the contract for optional practice.
+  const concept=write?'insert':'filter';
+  const lesson=page.locator('#enc details.sql-concept').filter({has:page.locator('[data-id="'+concept+'"]')});
+  const sample=lesson.locator('pre.code');
+  await sample.waitFor();
+  assert.match(await sample.textContent(),write?/\bINSERT\b/i:/\bWHERE\b/i);
+  await use(lesson.locator('summary'));
+  await sample.waitFor({state:'hidden'});
+  await use(lesson.locator('summary'));
+  await sample.waitFor();
   assert.doesNotMatch(await page.locator('.combat-query-instructions:visible').innerText(),/Query instructions/i);
   assert.equal(await page.locator('.sql-assist-key:visible').count(),0,'Contracts exclude Assist');
   if (write) {
     const prompt = page.locator('.combat-query-instructions .sql-value-key');
-    await editor.fill('INSERT INTO shipping_rates VALUES (');
+    await editor.fill('INSERT INTO returns_review VALUES (');
     const tap = async key => {
       const before = await editor.inputValue();
       await use(key);
       await page.waitForFunction(({field,before})=>field.value!==before,
         {field:await editor.elementHandle(),before},{timeout:3000});
     };
-    await tap(prompt.filter({hasText:/^7$/}));
+    await tap(prompt.filter({hasText:/^8$/}));
     await tap(button('Comma'));
-    await tap(prompt.filter({hasText:/^Standard$/}));
+    await tap(prompt.filter({hasText:/^‘C’$/}));
     await tap(button('Comma'));
-    await tap(prompt.filter({hasText:/^4$/}));
+    await tap(prompt.filter({hasText:/^1$/}));
+    await tap(button('Comma'));
+    await tap(prompt.filter({hasText:/^‘new’$/}));
     await tap(button('Close parenthesis'));
-    assert.equal(await editor.inputValue(),"INSERT INTO shipping_rates VALUES (7, 'Standard', 4)");
+    const insert="INSERT INTO returns_review VALUES (8, 'C', 1, 'new')";
+    assert.equal(await editor.inputValue(),insert);
+    await editor.fill(insert+'; DELETE FROM returns_review WHERE id =');
+    await tap(prompt.filter({hasText:/^2$/}));
+    assert.equal((await editor.inputValue()).trimEnd(),insert+'; DELETE FROM returns_review WHERE id = 2');
     assert.equal(await editor.getAttribute('inputmode'),'none');
     await checkpoint(ctx,'write-from-question');
     await use(button('Run'));
@@ -65,7 +81,8 @@ async function exercise(ctx, write = false) {
     await checkpoint(ctx,'query-correction');
     assert.ok(await show.evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1),
       'Practice must leave the keyboard switch visible below the shortcuts');
-    await submit(ctx,'SELECT drill, site FROM safety_drills');
+    await see('.combat-query-instructions',/sales credit memo document and line numbers for location PDX/);
+    await submit(ctx,"SELECT [Document No.], [Line No.] FROM [Sales Cr.Memo Line] WHERE [Location Code]='PDX'");
   }
   await see('#enc',/Exercise done/);
   const result = await page.locator('#enc').innerText();

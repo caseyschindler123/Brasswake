@@ -37,13 +37,19 @@ async function expedition(ctx) {
   await open(ctx,'dungeon',{job:'record'});
   await see('#registered-menu',/Crossing rail/);
   const editor=page.getByRole('textbox',{name:'SQL query'});
-  const prefix='SELECT id, observations FROM route_inspections WHERE observations';
+  await see('.combat-query-instructions',/purchase order documents, line numbers and quantities between 1 and 30 units inclusive/);
+  const prefix='SELECT [Document No.], [Line No.], Quantity FROM [Purchase Line] WHERE Quantity';
   await editor.fill(prefix);
   await use(page.locator('[aria-label="SQL commands"]').getByText('>=',{exact:true}));
   await page.waitForFunction(el=>el.value.includes('>='),await editor.elementHandle(),{timeout:3000});
-  await use(page.locator('.combat-query-instructions .sql-value-key').filter({hasText:/^14$/}));
-  await page.waitForFunction(el=>el.value.includes('14'),await editor.elementHandle(),{timeout:3000});
-  assert.equal((await editor.inputValue()).trim(),prefix+' >= 14');
+  const value=number=>page.locator('.combat-query-instructions').getByRole('button',{name:'Insert '+number,exact:true});
+  await use(value('1'));
+  await page.waitForFunction(el=>el.value.includes('>= 1'),await editor.elementHandle(),{timeout:3000});
+  assert.equal((await editor.inputValue()).trim(),prefix+' >= 1');
+  await editor.fill(prefix+' >= 1 AND Quantity <=');
+  await use(value('30'));
+  await page.waitForFunction(el=>el.value.includes('<= 30'),await editor.elementHandle(),{timeout:3000});
+  assert.equal((await editor.inputValue()).trim(),prefix+' >= 1 AND Quantity <= 30');
   await use(button('Run query'));
   await see('#registered-menu',/SQL complete/);
   await see('#registered-menu',/rail takes your weight/);
@@ -55,13 +61,34 @@ async function wheel(ctx) {
   const {page} = ctx;
   const {button, use, see} = controls(ctx);
   await open(ctx,'casino',{game:'wheel'});
-  await see('#registered-menu',/Study the spins/);
-  await page.getByRole('textbox',{name:'SQL query'}).fill(
-    'SELECT COUNT(*) AS history_size FROM spins');
+  await see('#registered-menu',/Northline practice/);
+  const editor=page.getByRole('textbox',{name:'SQL query'});
+  const example=page.locator('.sql-workbench-example');
+  await use(example.locator('summary'));
+  await example.locator('pre').waitFor();
+  const sql=await example.locator('pre').innerText();
+  assert.match(sql,/^SELECT .+ FROM \[/i);
+  assert.doesNotMatch(sql,/\bspins\b/i);
+  const expected=await example.locator('tr').allTextContents();
+  assert.ok(expected.length>1,'The worked example must show data');
+  await use(button('Use example query'));
+  await page.waitForFunction(({field,sql})=>field.value===sql,
+    {field:await editor.elementHandle(),sql},{timeout:3000});
+  assert.equal(await editor.inputValue(),sql);
   await use(button('Run query'));
-  await see('#registered-menu',/history_size\s*360/);
-  await use(button('Place a bet'));
-  await see('#registered-menu',/pocket/i);
+  const results=page.getByRole('region',{name:'Query results'});
+  await results.waitFor();
+  assert.deepEqual(await results.locator('tr').allTextContents(),expected);
+  await use(button('Try a report'));
+  await see('#registered-menu',/Independent report/);
+  assert.equal(await example.count(),0,'The independent report must not include a solution');
+  await editor.fill('SELECT 1');
+  await use(button('Check SQL'));
+  await page.locator('.activity-sql-feedback [role=alert]').waitFor();
+  await use(button('Study an example'));
+  await results.waitFor();
+  assert.equal(await editor.inputValue(),sql);
+  assert.deepEqual(await results.locator('tr').allTextContents(),expected);
 }
 
 async function order(ctx) {
@@ -112,7 +139,7 @@ async function order(ctx) {
   await use(column);
   await page.waitForFunction(({el,token})=>!el.value.includes(token),
     {el:await editor.elementHandle(),token:fields[1][0]},{timeout:3000});
-  const guided=draft.replace(fields[1][0],name);
+  const guided=draft.replace(fields[1][0],'['+name+']');
   assert.equal((await editor.inputValue()).trim(),guided);
   const tools=page.locator('.sql-draft-tools:visible');
   await use(tools);
