@@ -796,7 +796,17 @@
     return (P?.venueFloor?.floor||0)*VENUE_STOREY_HEIGHT;
   }
   function revealedVenue(){
-    if(P?.venueSteps)return venueProgress(P.venueSteps)>=.55?P.venueSteps:P.venueSteps.parent||null;
+    if(P?.venueSteps){
+      const v=P.venueSteps,progress=venueProgress(v),parent=v.parent||null;
+      // Switch the cutaway when the boots project inside the opening.
+      // On the upper plane each metre of drop shifts both coordinates
+      // by TALLY_METRE / T. The opposite lip is south of the high lip.
+      const ascending=v.floor>0,remaining=ascending?1-progress:progress;
+      const rise=Math.abs(tallyElevation(v)-(parent?tallyElevation(parent):v.building.householdEntry?.deck||0));
+      const south=Math.max(...venueStairMouths(v)),right=venueStairEdges(v)[1];
+      const through=remaining*rise*TALLY_METRE/T<=Math.min(right-P.fx,south-P.fy)-.06;
+      return through===ascending?v:parent;
+    }
     return P?.venueFloor||null;
   }
   function venueBlocks(x,y,continuous=false){

@@ -151,6 +151,80 @@ test('Occupied walls retain the rear elevation, a low running sill, low dividers
   assert.notDeepEqual(open,closed,'entering should still swing the low leaf');
 });
 
+test('Stair treads stay behind the boots and the framed opening keeps both guards above the slab',()=>{
+  const {stairLayers}=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../src/scene_tallyport_architecture.js'),'utf8')+
+    '\nTallyportArchitecture',{P:{fx:4,fy:2},regionalPath:(_,points)=>hole=points,
+      regionalFace:()=>{},regionalBox:(_,pr,art,x,y,w,h,z,top)=>posts.push([x+w/2,y+h/2,z,top,clipped]),
+      regionalCap:(_,pr,art,x,y,w,h,z,color,shade)=>caps.push({art,y,h,z,shade,clipped}),
+      regionalWall:(_,pr,art,a,b,z,top)=>risers.push([z,top,clipped])});
+  let hole,clipped;
+  const posts=[],caps=[],risers=[];
+  const g={save(){},restore(){clipped=false;},beginPath(){},fill(){},clip(){clipped=true;}};
+  for(const above of [true,false]){
+    for(const h of [1,3]){
+      const layers=[],rise=2.8,foot=4+2+1;
+      posts.length=caps.length=risers.length=0;
+      hole=null;clipped=false;
+      stairLayers((...args)=>args,(key,paint)=>layers.push([key,paint]),null,
+        {x:4,y:2,w:1.28,h},above?rise:0,rise,above,'oak','tread',true);
+      for(const [key,paint] of layers.sort((a,b)=>a[0]-b[0])){
+        const n=caps.length,m=risers.length;
+        paint(g);
+        if(key>=foot)assert.deepEqual([caps.length,risers.length],[n,m],'step obscures actor');
+      }
+      const steps=caps.filter(c=>c.art==='tread'&&c.y>=2&&c.y<2+h);
+      assert.ok(steps.length>=12);
+      assert.ok(Math.abs(steps.at(-1).y+steps.at(-1).h-(2+h))<1e-8);
+      assert.equal(steps[0].z,rise);
+      assert.ok(steps.every((step,i)=>step.clipped===above&&(!i||step.z<steps[i-1].z)));
+      if(above){
+        assert.ok(steps.at(-1).shade>steps[0].shade,'no falloff below lip');
+        assert.deepEqual(Array.from(hole,p=>p.join(',')),[[4,2,rise],[5.28,2,rise],[5.28,2+h,rise],[4,2+h,rise]].map(p=>p.join(',')));
+      }else assert.equal(hole,null);
+      for(const side of [-1,1])assert.ok(posts.some(([x,y,z,top,clip])=>
+        (x-4.64)*side>.5&&Math.abs(y-2)<.001&&top>rise+.70&&!clip),'missing high newel');
+    }
+  }
+});
+
+test('Stair cutaway follows projected foot clearance, including a blocked landing and a reversal',()=>{
+  const world={w:16,venueStairs:new Map(),solid:[],occ:new Map()};
+  const P={fx:4,fy:3,venueFloor:null},Movement=require('../../src/player/movement');
+  const context={P,world,map:world,Movement,T:16,TallyportPlan:{tileMetres:1.5},
+    clamp:(v,l,h)=>Math.min(h,Math.max(l,v)),host:{},floorFurnitureReservation:()=>false,buildingFloorHit:()=>false};
+  vm.runInNewContext(['scene_tallyport_view','scene_venues'].map(name=>
+    fs.readFileSync(path.join(__dirname,'../../src',name+'.js'),'utf8')).join('\n'),context);
+  const room={w:8,h:8,blds:[{}],solid:[],occ:new Map()};
+  const upper={building:{x:0,y:0},floor:1,street:[4,4],landing:[4,2],stair:{x:4,y:3},room};
+  world.venueStairs.set(52,upper);
+  assert.equal(context.venueStairStepClear(3.45,3,3.6,3),false,'side entry');
+  assert.equal(context.venueStairStepClear(4,3.6,4,3.48),true);
+  P.fy=3.48;context.moveOnStairs(4,3.6);
+  assert.equal(P.venueSteps,upper);
+  for(const x of [3.67,4,4.33]){
+    P.fx=x;
+    for(const p of [.20,.65,.85,.97,.85,.65,.20]){
+      P.fy=3.5-p;
+      const inside=x+(1-p)*38/16<=4.5-.06;
+      assert.equal(context.revealedVenue(),inside?upper:null,'progress '+p+' at '+x);
+    }
+  }
+  P.fx=4;P.fy=2.48;room.solid[20]=1;
+  context.moveOnStairs(4,2.53);
+  assert.equal(P.fy,2.53);
+  assert.equal(P.venueSteps,upper);
+  assert.equal(P.venueFloor,null);
+  P.fy=3.51;context.moveOnStairs(4,3.45);
+  assert.equal(P.venueSteps,null);
+  assert.equal(P.venueFloor,null);
+  const cellar={...upper,floor:-1,street:[4,2],landing:[4,4]};
+  P.venueSteps=cellar;
+  for(const [fy,shown] of [[2.57,null],[2.99,cellar],[2.57,null]]){
+    P.fy=fy;
+    assert.equal(context.revealedVenue(),shown);
+  }
+});
+
 test('Regional courts and screens lower on entry without dropping the rear wall or adding shutters',()=>{
   const Buildings=require('../../src/world/buildings');
   const plan=Buildings.compile({id:'civic-2',w:12,h:12,shape:'courtyard'});
