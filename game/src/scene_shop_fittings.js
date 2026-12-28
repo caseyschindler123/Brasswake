@@ -23,18 +23,31 @@
 
   // Rectify the painted long axis to the projected floor. Keep uprights vertical.
   // Mirroring exchanges the two floor axes, with the working face towards the aisle.
-  const sharedGoods={stallkeeper:'provisioner',nursery:'farm',mapSeller:'cartographer',
-    printer:'bookseller',stationer:'bookseller',dye:'clothier',baker:'provisioner',fletcher:'weaponsmith'};
+  const sharedGoods={stallkeeper:'provisioner',mapSeller:'cartographer'};
+  // Front corner as a fraction of the painted width and the return edge slope.
+  const fittedCorners={
+    forge:[.71,.61],blades:[.85,.58],armor:[.81,.61],tools:[.90,.62],
+    'desk:weaponsmith':[.78,.71],'desk:armorer':[.80,.68],ingots:[.73,.6],
+    'stock:provisioner':[.78,.61],bread:[.81,.66],'desk:provisioner':[.83,.62],
+    packing:[.77,.72],bench:[.76,.71],preserves:[.82,.51],oven:[.67,.54]
+  };
   function shopPiece({art,x,y,w,h},pr,z){
     const [tile,width,height,slope,rise]=ShopPaint[art]||ShopPaint[art.replace(/:(.+)$/,(_,key)=>':'+sharedGoods[key])];
     const [sx,sy]=pr(x+w/2,y+h/2,z),[ex,ey]=pr(x+w/2+1,y+h/2,z);
     const unit=Math.abs(ex-sx),pitch=(ey-sy)/unit,span=unit*(w+h);
-    const kx=span/width,ky=(slope?rise:rise+pitch*(w+h))*unit/(height-width*slope);
-    const shear=slope?pitch*kx-slope*ky:0,flip=h>w?-1:1;
-    const left=sx-span/2,bottom=sy+span*pitch/2;
-    const top=bottom-height*ky-width*shear*.77;
-    const box=[left-2,top+Math.min(0,shear*width)-2,left+span+2,
-      Math.max(bottom,top+height*ky+Math.max(0,shear*width))+2];
+    const flip=h>w?-1:1,bottom=sy+span*pitch/2;
+    const corner=fittedCorners[art]||(art.startsWith('stock:')?[.79,.67]:
+      art.startsWith('desk:')?[.765,.74]:null);
+    const ky=(rise+pitch*(w+h))*unit/height,top=bottom-height*ky;
+    // Each side meets at the nearest vertical edge. Its two feet follow
+    // the two projected floor axes, even on very shallow counters.
+    const split=corner?Math.round(corner[0]*width):width;
+    const front=corner?unit*Math.max(w,h):span;
+    const kx=front/split,dx=corner?(span-front)/(width-split):0;
+    const shear=corner?pitch*kx-slope*ky:0,back=corner?corner[1]*ky-pitch*dx:0;
+    const min=Math.min(0,-split*shear,(width-split)*back);
+    const max=Math.max(0,-split*shear,(width-split)*back);
+    const box=[sx-span/2-2,top+min-2,sx+span/2+2,bottom+max+2];
     const paint=g=>{
       const file='venues/workshop.webp';
       if(!img(file)?.ok)return;
@@ -43,8 +56,15 @@
       g.beginPath();
       for(const [u,v] of [[x,y],[x+w,y],[x+w,y+h],[x,y+h]])g.lineTo(...pr(u,v,z));
       g.closePath();g.fillStyle='rgba(30,14,3,.36)';g.fill();
-      g.transform(flip*kx,shear,0,ky,sx-flip*span/2,top);
-      g.drawImage(sprite,0,0);
+      const px=sx+flip*(front-span/2);
+      g.save();
+      g.transform(flip*kx,shear,0,ky,px,top);
+      g.drawImage(sprite,0,0,split,height,-split,0,split,height);
+      g.restore();
+      if(corner){
+        g.transform(flip*dx,back,0,ky,px,top);
+        g.drawImage(sprite,split,0,width-split,height,0,0,width-split,height);
+      }
       g.restore();
     };
     return {depth:x+y+(w+h)*.5+.06,paint,box,tall:rise>1.15};

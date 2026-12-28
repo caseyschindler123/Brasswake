@@ -85,36 +85,37 @@
       floorSolids.delete(b);
     }
 
-    // Each small smithy keeps the lesson bench at (2,1). A side counter
-    // faces across the workroom. The armour rail faces the other way, with
-    // the quench, stock and hot work kept off the central approach.
+    // Keep the lesson bench by the tools. The quay hearth clears the deck
+    // turn. The bridge has a bevel on its south-west corner.
     const forges={
-      'building-2-614-1029':[[.23,.21,1.51,.85],[.27,2.14,.59,.69],[2.06,.21,1.69,.44]],
-      'building-3-584-765':[[.25,.20,1.31,.84],[.23,2.06,.62,.76],[1.85,.22,1.73,.50]],
-      'building-4-363-717':[[.21,.22,1.46,.80],[3.18,1.33,.65,.58],[2.17,.22,1.50,.50]],
-      'building-5-118-511':[[.24,.20,1.60,.88],[3.56,.19,1.12,.55],[2.05,.21,1.27,.47]],
-      'building-6-620-440':[[.26,.20,1.50,.87],[.22,2.97,.63,.78],[2.61,.20,1.62,.48]],
-      'building-7-616-149':[[.23,.22,1.39,.80],[.23,2.09,.59,.73],[1.99,.18,1.72,.55]],
+      'building-2-614-1029':[[1,3,2,3,1.48],[4,3,3,3,1.42],
+        ['forge',.17,2.19,1.54,.78],['quench',1.16,1.14,.56,.73],['anvil',2.08,2.11,.86,.68],
+        ['tools',1.27,.19,2.48,.53],['blades',.21,3.28,.54,1.86],['armor',4.46,.21,1.28,.64]],
+      'building-3-584-765':[[2,2,2,3,1.74],[5,2,5,3,1.79],
+        ['forge',.26,.22,1.85,.85],['quench',.25,1.36,.89,.82],['anvil',3.46,1.72,.86,.69],
+        ['tools',2.29,.23,1.99,.52],['blades',.24,2.46,.62,1.88],['armor',5.08,.2,2.19,.62]],
+      'building-4-363-717':[[2,2,2,3,1.45],[5,2,5,3,1.85],
+        ['forge',.22,.22,1.51,.87],['quench',.25,1.31,.68,.71],['anvil',3.42,1.93,.89,.72],
+        ['tools',2.14,.21,1.72,.56],['blades',4.33,.23,1.91,.59],['armor',7.15,.93,.58,1.91]],
+      'building-5-118-511':[[2,2,2,4,2.06],[5,2,5,4,2.16],
+        ['forge',.25,.2,2.34,.86],['quench',.24,1.27,.93,.91],['anvil',3.55,2.17,.87,.68],
+        ['tools',3.11,.18,2.36,.67],['blades',.29,2.72,.53,2.11],['armor',7.03,1.13,.71,2.12],['ingots',5.88,.21,1.69,.72]],
+      'building-6-620-440':[[1,2,2,2,1.20],[4,2,4,3,1.45],
+        ['forge',.26,.23,1.43,.91],['quench',.25,1.37,.67,.64],['anvil',3.29,1.54,.71,.60],
+        ['tools',1.96,.21,1.65,.59],['blades',.25,2.65,.55,1.76],['armor',3.99,.20,1.76,.59]],
+      'building-7-616-149':[[2,2,2,3,1.82],[6,2,6,3,1.72],
+        ['forge',5.39,.22,2.06,.94],['quench',6.97,1.45,.78,.77],['anvil',4.72,1.79,.80,.68],
+        ['tools',2.71,.21,2.14,.53],['blades',.24,.24,1.93,.65],['armor',7.17,2.44,.57,2.07],['ingots',.27,1.14,.66,1.28]]
     };
-    for(const [id,[forge,quench,rack]] of Object.entries(forges)){
+    for(const [id,[smith,armor,...fixtures]] of Object.entries(forges)){
       const b=lots.get(id);
       refit(b);
       const apprentice=m.ents.find(e=>e.kind==='venuefolk'&&e.venueId===id);
-      // The apprentice stays at the finishing station. Keep the whole
-      // centre and the customer's side of the armour counter clear.
-      regionalMoveOccupant(m,apprentice,b.x+5,b.y+2);
+      regionalMoveOccupant(m,apprentice,b.x+4,b.y+1);
       apprentice.regionalDuty.home=[apprentice.x,apprentice.y];
-      m.solid[apprentice.y*m.w+apprentice.x]=0;
-      serve(b,'weaponsmith',1,2,2,2,1.08);
-      serve(b,'armorer',4,1,4,2,1.18);
-      add(b,'forge',...forge);
-      add(b,'tools',...rack);
-      add(b,'quench',...quench);
-      add(b,'anvil',b.r===4?.75:.40,1.24,.83,.59);
-      if(b.r===4)add(b,'blades',4.23,3.26,1.33,.51);
-      else add(b,'blades',1.20,3.28,1.49,.48);
-      add(b,'armor',5.22,1.22,.52,.79);
-      if(b.r===5||b.r===6)add(b,'ingots',4.96,.28,.72,.54);
+      serve(b,'weaponsmith',...smith);
+      serve(b,'armorer',...armor);
+      for(const f of fixtures)add(b,...f);
     }
     const tools=lots.get('building-8-354-193');
     refit(tools);

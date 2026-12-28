@@ -49,8 +49,9 @@ function inspectTownSites(){
     for(const f of room.furniture||[]){
       const label=f.label||f.fit?.[0]||f.p;
       const pose=fit?.get(level.fit.find(row=>row[0]===label&&row[1]===f.box?.[0]&&row[2]===f.box?.[1]))?.pose;
-      pieces.push([label,pose?.x??f.x,pose?.y??f.y,pose?.turn??f.turn,f.box]);
+      pieces.push([label,pose?.x??f.x,pose?.y??f.y,pose?.turn??(f.shopArt?Number(f.box[3]>f.box[2]):f.turn),f.box]);
     }
+    for(const {art,x,y,w,h} of room.shopFittings||[])pieces.push([art,x+w/2,y+h/2,Number(h>w),[x,y,w,h]]);
     for(const p of dress?.pieces||[])pieces.push([p.key||p.furnishingId,p.x,p.y,p.turn]);
     const crew=v?actors(v.room.ents):townActors.filter(e=>e.venueId===b.plan.id||
       e.x>=b.x&&e.x<b.x+w&&e.y>=b.y&&e.y<b.y+h);
