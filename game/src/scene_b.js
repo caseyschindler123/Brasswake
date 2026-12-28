@@ -1164,31 +1164,35 @@
   }
   let voiceWait = 0;
   const greeted = new WeakSet();
-  function nearbySounds(dt, place) {
-    if (!host.primeVoice || (voiceWait -= dt) > 0) return;
-    voiceWait = .75;
+  function nearbySounds(dt, place, measure = false) {
+    if (!measure) {
+      if (!host.primeVoice || (voiceWait -= dt) > 0) return;
+      voiceWait = .75;
+    }
     const near = [];
     const inTown = map === world && place.town && !P.venueFloor && !P.venueSteps;
     let fighting = false, people = 0, closest = 0;
     for (const e of map.ents) {
       if (e.dead || e.dying || e.hidden || e.npcHunter) continue;
       if (!Number.isFinite(e.fx) || !Number.isFinite(e.fy)) continue;
-      if (Math.abs(e.fx - P.fx) > 12 || Math.abs(e.fy - P.fy) > 12) { greeted.delete(e); continue; }
+      if (Math.abs(e.fx - P.fx) > 12 || Math.abs(e.fy - P.fy) > 12) { if (!measure) greeted.delete(e); continue; }
       const d = Math.hypot(e.fx - P.fx, e.fy - P.fy);
       if (e.chase > 0 || e.combat?.phase === 'chase') fighting = true;
-      if (d > 9) { greeted.delete(e); continue; }
+      if (d > 9) { if (!measure) greeted.delete(e); continue; }
       if (inTown && e.npcLook && !e.venueFloor && !e.inst && !e.agg && sight(e)) {
         const weight = Math.min(1, (9 - d) / 6);
         people += weight;
         closest = Math.max(closest, weight);
       }
-      if (!['mon','guard','keeper','boss','farmwild','stock','estateanimal','fieldcat'].includes(e.kind)) continue;
+      if (measure || !['mon','guard','keeper','boss','farmwild','stock','estateanimal','fieldcat'].includes(e.kind)) continue;
       const id = Effects.voiceId(e);
       if (id) near.push({ e, id, d });
     }
     // Ignore the strongest single voice. The second person approaching
     // from the edge of hearing should contribute only a whisper.
-    emit('crowd', fighting ? 0 : Math.min(1, (people - closest) / 4));
+    const crowd = fighting ? 0 : Math.min(1, (people - closest) / 4);
+    if (measure) return crowd;
+    emit('crowd', crowd);
     const nearby = near.sort((a, b) => a.d - b.d).slice(0, 4);
     for (const row of nearby) row.ready = host.primeVoice(row.id, Effects.reaction(row.e));
     if (fighting || map !== world || P.venueFloor || place.estate || place.camp) return;
@@ -1203,15 +1207,15 @@
       break;
     }
   }
-  function fieldPresentation(place) {
+  function fieldPresentation(place, inside = false) {
     const calendar=environmentCalendar;
     if (!calendar || map!==world || place.estate || SeasonalEnvironment.settings().reducedEffects ||
-        host.activePursuit?.()) return emit('field',null);
+        host.activePursuit?.()) return null;
     const {region,town}=place, {fx:x,fy:y}=P;
     const h=FieldSound.habitat(map,x,y,town,Hydrology);
-    emit('field',{region,x,y,h,season:calendar.season,phase:calendar.phase,
+    return {region,x,y,h,season:calendar.season,phase:calendar.phase,
       light:1-environmentLight.night,weather:environmentAt(region),snow:environmentSnowAt(region),
-      time:calendar.elapsedMs/1000,shelter:!!(environmentExposure()||P.venueSteps)});
+      time:calendar.elapsedMs/1000,shelter:!!(inside||environmentExposure()||P.venueSteps)};
   }
   function placePresentation(dt){
     const place=locationFacts();if(!place)return;
@@ -1219,14 +1223,30 @@
     nearbySounds(dt, place);
     if((waterWait-=dt)<=0){
       waterWait=.2;
-      fieldPresentation(place);
-      const outside=map===world&&!P.venueFloor&&!P.venueSteps&&!environmentRoom;
-      emit('water',outside?Hydrology.soundMix(map,P.fx,P.fy):null);
+      emit('field',fieldPresentation(place));
+      emit('water',waterPresentation());
     }
     if((ambientWait-=dt)<=0){ambientWait=10+Math.random()*7;
-      if(!place.town && (map.cave || map.dungeon || place.estate))
-        emit('ambient',map.cave?'cave':map.dungeon&&!map.hall?(map.r===1||map.r===2?'drip':map.r===7?'draft':'cave'):'draft');
+      const ambient=roomPresentation(place);
+      if(ambient)emit('ambient',ambient);
     }
+  }
+  function waterPresentation(inside = environmentRoom){
+    const outside=map===world&&!P.venueFloor&&!P.venueSteps&&!inside;
+    return outside?Hydrology.soundMix(map,P.fx,P.fy):null;
+  }
+  function roomPresentation(place){
+    if(place.town || !(map.cave || map.dungeon || place.estate))return null;
+    return map.cave?'cave':map.dungeon&&!map.hall?(map.r===1||map.r===2?'drip':map.r===7?'draft':'cave'):'draft';
+  }
+  // Sample the restored location without firing a greeting or moving any timers.
+  function entryAmbience(){
+    const place=locationFacts();if(!place)return null;
+    environmentFrame(0);
+    // The first roof fade has not yet updated environmentRoom.
+    const inside=map===world && map.blds.some(b=>b.enter && buildingContainsPlayer(b));
+    return {crowd:nearbySounds(0,place,true),water:waterPresentation(inside),
+      field:fieldPresentation(place,inside),ambient:roomPresentation(place)};
   }
   function updateLocationLabel(){
     const place=locked?null:locationFacts();
@@ -4946,7 +4966,7 @@
       if(!MountView.contacts(before/stride,cycle,true))return;
       const lateral=tallyView?tallyView.a*dx+tallyView.c*dy:dx;
       emit('hoof',{
-        surface:footSurface(Math.round(actor.fx),Math.round(actor.fy),false),
+        surface:footSurface(Math.round(actor.fx),Math.round(actor.fy),false,true),
         gain:gallopWeight(cycle%1)*.86*(1-range/12)**1.6,
         pan:.85*lateral/Math.hypot(2,lateral)
       });
@@ -4964,16 +4984,16 @@
   }
   function footfall(riding,running) {
     const room = (map.blds || []).find(o => o.enter && buildingContainsPlayer(o));
-    const surface=footSurface(P.x,P.y,room);
+    const surface=footSurface(P.x,P.y,room,riding);
     emit(riding?'hoof':'step',riding&&running?{surface,gain:gallopWeight(P.mountCycle)}:surface);
   }
-  function footSurface(x,y,room) {
+  function footSurface(x,y,room,riding) {
     const i = y * map.w + x, k = map.t[i], region = map.reg?.[i];
     let surface = 'earth';
     if (room) surface = room.room.fl === 'flag' ? 'stone' : 'wood';
     else if (map.hall || k === 6) surface = 'wood';
     else if (map.cave || map.dungeon || k === 3 || k === 7) surface = 'stone';
-    else if (k === 5) surface = map.surface?.[i] === 5 ? 'stone' : 'sand';
+    else if (k === 5) surface = riding && map.surface?.[i] === 5 ? 'stone' : 'sand';
     else if (k < 2) surface = region === 7 ? 'snow' : region === 5 || region === 6 ? 'earth' : 'grass';
     return surface;
   }
@@ -8271,7 +8291,7 @@
       }
     };
   }
-  return { storyCast, isSwimming, swimSeconds:()=>lastSwimSeconds, reconcileWater, dryRecoveryBank, fixedCampSleepSite, worldRouteAudit:()=>worldRouteAudit(world), syncFieldTravelers, wildernessObservation, retireTamed, fieldSites, fieldRange, fishingGuideWaters, plantGuideSite, prepareFishingAppearance, riverFishingQuota, waterProfileAt:(x,y)=>BoatRoutes.waterProfile(world,x,y),validFishingMigrationStance, prepareSurface, ecologyLayoutAudit, householdThumb,householdSeamProof,projectGround,projectHeading,chartAxes,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, resetCameraZoom, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonFoot: () => [P.fx,P.fy], dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
+  return { storyCast, isSwimming, swimSeconds:()=>lastSwimSeconds, reconcileWater, dryRecoveryBank, fixedCampSleepSite, worldRouteAudit:()=>worldRouteAudit(world), syncFieldTravelers, wildernessObservation, retireTamed, fieldSites, fieldRange, fishingGuideWaters, plantGuideSite, prepareFishingAppearance, riverFishingQuota, waterProfileAt:(x,y)=>BoatRoutes.waterProfile(world,x,y),validFishingMigrationStance, prepareSurface, ecologyLayoutAudit, householdThumb,householdSeamProof,projectGround,projectHeading,chartAxes,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, resetCameraZoom, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, entryAmbience, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonFoot: () => [P.fx,P.fy], dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
     pilgrimageSite, pilgrimageReturn, resetPilgrimageKeeper,
     pilgrimageGround, pilgrimageGroundAudit, beginPilgrimageBout, endPilgrimageBout, pilgrimageSavePosition,
     watchPilgrimageBout, pilgrimageWatching, endPilgrimageWatch,

@@ -10,9 +10,15 @@ Choose music by place and time. Route action sounds through the same volume and 
 
 ## Entering play
 
-Title music, destination music and first actions warm in the background. Online, the character picker warms only the menu click among effects. Field sounds start after world construction. An idle offline picker can load field sounds from its installed copy. The first trusted input can start audio. Play continues even if the browser refuses audio or the connection stalls. Pending sounds join the live mixer once the scene opens. Abandoning a character cancels its warmup. Music retries use the mixer cooldown and effects can load on later use. Repeated failures appear under Sound in Settings. Keep the player’s existing mute and volume choices.
+Title music warms in the background. Online, the character picker warms only the menu click among effects. An idle offline picker can load field sounds from its installed copy.
+
+After world construction, the loading screen stays up while the scene and enabled destination sounds prepare together. Wait for decoded music, nearby water, market and weather loops, the local room cue and initial effects (click, doors, combat, fishing, steps and hooves). Skip muted and zero-volume channels. The mixer holds the destination loops until it checks the live location again and starts the applicable loops. The ordinary effect cache retains its size. Click, doors, swing, hit, steps and hooves have priority for three seconds. Animal calls and occasional room sounds keep their own timing.
+
+Decoding can proceed before browser activation. Only a running context plays audio. A later trusted input can unlock it without a separate launch prompt. Abandoning a character cancels its warmup. A failed recording cannot block the other sounds. If an effect hits its eight-second deadline, remaining requests can finish in play. Music retries use the mixer cooldown and effects can load on later use. Repeated failures appear under Sound in Settings.
 
 ## Local cues
+
+**Footsteps.** Walking and running use the existing sand recordings on all beaches, including shingle. Hooves still strike shingle as stone. Snow, stone paths, wooden floors and other surfaces keep their own sounds.
 
 **Taps and rewards.** SQL workbench keys use the menu click at 22% of its usual gain, including the fallback when the recording is unavailable. Holding Delete gives one tap. Effects volume and mute apply. Selecting or taking a stack in the loot satchel is quiet. Selling no longer plays the coin flourish, including hides, scrolls and charter goods. Purchases, chests and rare finds keep their own cues.
 
@@ -61,6 +67,8 @@ In the [water and mixer tests](../../qa/rules/water-sound.test.cjs), wait for ea
 In the [Stable Audio preparation tool](../../../arttools/music/prepare_stable_audio.py), filter joins by phraseSimilarity ≥ 0.80 and energyLogMismatch ≤ 0.5 before ranking. A higher-scoring failed join can hide a valid one.
 
 ## Decision log
+
+- 2026-12-28. Prepare enabled destination audio under the character loading screen to avoid silence on arrival. Preserve gesture recovery, failure handling and saved levels. Use sand for both walking and running on shingle without changing hooves or snow.
 
 - 2026-12-28. Keep recorded phrases intact and give sequences a fixed location, separate replies and a shared limit on call frequency.
 

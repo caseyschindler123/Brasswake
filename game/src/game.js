@@ -23495,16 +23495,19 @@
       else if(!sceneUp||sceneOwner!==S||resetSceneForEntry)restoreEntryScene();
       if(!entryStillCurrent(request))return;
       ready=true;
-      try { Sound.prepareEntry(sceneSoundContext()); } catch (_) { Sound.cancelEntryAudio(); }
-      await Scene.warmScene(app(),(n,t)=>{
+      const audio = Sound.prepareEntry(sceneSoundContext(),Scene.entryAmbience).catch(()=>{
+        if(entry===request)Sound.cancelEntryAudio();
+      });
+      const scene = Scene.warmScene(app(),(n,t)=>{
         if(entry!==request)return;
         request.progress=95+n*4/t;
         paintEntry();
       });
+      await Promise.all([scene,audio]);
       if(!entryStillCurrent(request))return;
       cancelEntry(true);
       try { request.finish(); }
-      finally { Sound.finishEntry(); }
+      finally { Sound.finishEntry(Scene.entryAmbience); }
     }catch(error){
       if(entry!==request||S!==request.owner)return;
       Sound.cancelEntryAudio();

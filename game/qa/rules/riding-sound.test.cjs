@@ -32,6 +32,26 @@ test('the last creature drop is quiet and leaves no icon, while other treasure s
   assert.deepEqual(slashes.map(s=>[s.x,s.y]),[[3,6.6],[3,6.6],[8,8.6]]);
 });
 
+test('walking and running use sand across every shore, including northern shingle', () => {
+  const map={w:1,t:[5],reg:[7],surface:[5]}, events=[];
+  const step = new Function('map','P','emit',scene.slice(scene.indexOf('  function footfall('),
+    scene.indexOf('  function onTile()'))+'return footfall;')(map,{x:0,y:0},(name,surface)=>events.push([name,surface]));
+  for (const variant of [5,0,1,2,3,4]) {
+    map.surface[0]=variant;
+    for (const running of [false,true]) {
+      step(false,running);
+      assert.deepEqual(events.pop(),['step','sand']);
+    }
+    step(true,false);
+    assert.deepEqual(events.pop(),['hoof',variant===5?'stone':'sand']);
+  }
+  for (const [tile,surface] of [[0,'snow'],[1,'snow'],[3,'stone'],[6,'wood'],[7,'stone']]) {
+    map.t[0]=tile;
+    step(false,true);
+    assert.deepEqual(events.pop(),['step',surface]);
+  }
+});
+
 function field() {
   const P={x:20,y:20,fx:20,fy:20}, events=[];
   const map={w:50,t:new Uint8Array(2500)};
