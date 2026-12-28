@@ -540,13 +540,17 @@ async function offline(env) {
       if(!response.ok || bytes.byteLength<=44 || new DataView(bytes).getUint32(0)!==0x52494646)
         throw Error('Missing offline sound '+name);
     }
-    for (const name of ['field_rain_water','field_wind_leaves','field_woodpecker_1']) {
+    for (const name of Object.keys(FieldClips)) {
       const response=await fetch(EffectFiles.path(name),{cache:'no-cache'});
       if (!response.ok || (await response.arrayBuffer()).byteLength<1024) throw Error('Missing offline field recording '+name);
     }
-    const id='s_call_a22';
-    const pcm=await EffectFiles.bytes(id,await fetch(EffectFiles.path(id),{cache:'no-cache'}));
-    if (new DataView(pcm).getUint32(0)!==0x52494646) throw Error('Unreadable offline creature voice');
+    const notice=await fetch('art/field/credits.txt',{cache:'no-cache'});
+    const credits=await notice.text();
+    if (!notice.ok || !Object.keys(FieldClips).every(id=>credits.includes(id))) throw Error('Missing offline field credits');
+    for (const id of ['s_call_a22','s_ambient_cave']) {
+      const pcm=await EffectFiles.bytes(id,await fetch(EffectFiles.path(id),{cache:'no-cache'}));
+      if (new DataView(pcm).getUint32(0)!==0x52494646) throw Error('Unreadable offline sound '+id);
+    }
     return Sound.state();
   });
   if(audio==='running'){
