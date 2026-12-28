@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Regional habitats, weather and birds
+
+On 2026-12-28 UTC [PR #54](https://github.com/caseyschindler123/Brasswake/pull/54) delivered [55daa283](https://github.com/caseyschindler123/Brasswake/commit/55daa28383f44db6da8033a0687a4d1689ce70bd) over `429b16c4`. The [habitat survey](MOUNTAINS_AND_CAVES.md#habitat-survey) follows the northern uplands, Haverly’s dry basin and Cinderwick’s basalt. [Seasonal plants](03_ART_STYLE.md#static-seasonal-vegetation) reuse existing paintings. All 14 monster camps keep their entrances. [Roaming animals](world/wilderness.md#following-the-terrain) follow suitable ground while their saved identities stay fixed. [Local weather](world/calendar.md#regional-weather) drives forecasts, farm plots and snow cover. [Field sounds](systems/audio.md) include 76 cleaned recordings of 27 bird species with seasonal timing, rests and occasional replies.
+
+The [complete review](https://github.com/caseyschindler123/Brasswake/actions/runs/52227904215) passed on the first attempt for this source. Desktop Chromium ran 60 journeys and the two phone profiles ran 59 each. Earlier candidates exposed two [test setup issues](BROWSER_DEVELOPMENT.md#limits-of-prepared-journeys). The pursuit check now surveys the escape diagonal. The level-nine protection check verifies the legacy demand at save time and on reload. Both retained the original player actions and time limits.
+
+[Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52232859670) published the reviewed archive once and passed 24 hosted checks. The public receipt, homepage and index matched. Tests used synthetic saves and browser profiles. Physical phone performance, battery use and playback through device speakers remain unmeasured.
+
+- Reviewed archive SHA-256 `d533e815192250941e868f303679afcd1a8c45ebdc15b03048b02543281a396d`
+- Served HTML SHA-256 `6b397a0008fb6377bf4004fc2da0e35de55e45af886093f2c955221fd1a0748b`
+
 ## Town shops and Tamsin’s walk ashore
 
 On 2026-12-28 UTC [PR #52](https://github.com/caseyschindler123/Brasswake/pull/52) delivered [429b16c4](https://github.com/caseyschindler123/Brasswake/commit/429b16c4bb636dd25331f893acd6bffdf25e26a1) over `606b8ea9`. [Town shops](world/settlements.md) share picture signs with the Town map. Staff use role labels, with trade counters, tools and displays. [Stock](systems/economy.md#buying-and-selling) includes permanent basics, regional gear and daily offers. Stables keep local horses and host a rotating, faster visitor. The issued weapon stays blessed through death. [Tamsin](story/arrival.md#walking-ashore-with-tamsin) offers an optional walk, a gift and a choice at the Armorer. Her portrait and field appearance changed together. Named portraits are larger.
