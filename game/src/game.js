@@ -47,6 +47,7 @@
   const revealPrefs = {};
   let storedReveal;
   try { storedReveal = JSON.parse(practiceStorage.getItem('brasswake.visibility')); } catch {}
+  revealPrefs.passageGuides = storedReveal?.passageGuides !== false;
   for (const [key, control] of Object.entries(revealControls)) {
     const value = storedReveal?.[key];
     revealPrefs[key] = Number.isFinite(value) ? Math.max(control.min, Math.min(control.max, Math.round(value))) : control.initial;
@@ -8210,6 +8211,7 @@
             versionBadge:PracticeBoot.active?undefined:Offline.status().badge,
             brighterNights:SeasonalEnvironment.preference('brighterNights'),
             reducedEffects:SeasonalEnvironment.preference('reducedEffects'),
+            passageGuides:revealPrefs.passageGuides,
             saveStatus:PracticeBoot.active?undefined:{text:saveMessage(),failed:deviceSave.ok===false},
             reveal:Object.entries(revealControls).map(([id,control])=>({id,...control,value:revealPrefs[id]})),
             equipment:boatActive()&&Prologue.toolsAvailable(S.prologue),frameTiming:!PracticeBoot.active&&!boatActive(),
@@ -8340,6 +8342,11 @@
           }else if(targetId==='brighterNights'||targetId==='reducedEffects'){
             const value = !SeasonalEnvironment.preference(targetId);
             if(!SeasonalEnvironment.setPreference(targetId,value))return menuRejected('The display preference could not be saved.');
+          }else if(targetId==='passageGuides'){
+            const next={...revealPrefs,passageGuides:!revealPrefs.passageGuides};
+            try{practiceStorage.setItem('brasswake.visibility',JSON.stringify(next));}
+            catch{return menuRejected('The display preference could not be saved.');}
+            revealPrefs.passageGuides=next.passageGuides;
           }else if(targetId==='metric'||targetId==='imperial'){
             if(!weightPrefs.choose(targetId))return menuRejected('Weight units could not be saved.');
           }else{
@@ -15983,7 +15990,8 @@
     relocated: () => Sneaking.reveal(CONCEAL),
     visibility: () => ({hidden:CONCEAL.hidden,stealth:rv('stealth')}),
     cameraDefault: () => revealPrefs.zoom / 100,
-    visibilitySettings: () => ({radius:revealPrefs.radius, transparency:revealPrefs.transparency / 100}),
+    visibilitySettings: () => ({radius:revealPrefs.radius, transparency:revealPrefs.transparency / 100,
+      passageGuides:revealPrefs.passageGuides}),
     detects: (d,facing,agg) => Sneaking.detection(CONCEAL,rv('stealth'),d,facing,agg,activeCombatEffect('ghostcap')),
     noticed: () => {if(Sneaking.reveal(CONCEAL)){renderHud();toast('You have been spotted');}},
     safeGround: e => !e.rankedOpponent&&!Scene.inDungeonMap()&&e.kind!=='boss'&&Geography.inTown(...Scene.pos()),

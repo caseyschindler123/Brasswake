@@ -21,6 +21,8 @@ The play surface centers the character during free movement. The joystick sits o
 
 Startup shows a full-screen loading cover while the shell prepares the title. Title music loads in the background. The picker puts world choices above their roster and shows local saves before Ledger and regional art finish. World selection starts a quiet preparation strip. Character entry shows a full-screen progress bar and returns to the roster with Try again if scene preparation fails. Later regions load on approach. The picker also offers manual save, backup, restore and offline download.
 
+Under Settings, Character visibility, **Door and stair guides** starts on. Green lines brighten as you approach an entrance. Inside a [walk-in building](../TOWN_DESIGN.md), lines mark exits and openings on the current floor. A green chevron at a stair landing points along the steps and disappears during the climb. The switch affects only the guides. The device remembers it alongside the camera settings.
+
 The loading cover waits for [enabled destination sounds](audio.md#entering-play). If sound cannot start, choose **Enable sound** or **Retry sound**, depending on the cause. **Continue without sound** preserves saved levels. A persistent drawing failure pauses play and offers **Resume** on the same cover. The game checks the display again before returning control.
 
 Tap an outlined creature nameplate to select it. Selection shades the nameplate red. The action rail shows when moves can be used. Pressing the equipped Attack or Spark runs toward the selected creature when positioning is the only missing condition. Once in range, a required query opens automatically. Manual movement cancels the approach. Area music continues through ordinary fights. Active boss fights use the boss theme.
@@ -94,6 +96,8 @@ Check the [route manifest](../../src/interface/menu_manifest.js) alongside the S
 Painted named speakers use the shared brass frame in ship, story and repeat conversations. At 390 × 720 it measures 96 × 96 CSS pixels, at 844 × 390 it measures 80 × 80 and on desktop 128 × 128. The passage flows beneath the frame. Unavailable paintings leave no empty frame. Occupation-only counters, item previews, reports and the paper doll keep their own dimensions.
 
 ## Decision log
+
+- 2026-12-28. Project door and stair guides from walkable openings and the same stair mouths that accept movement. Keep the switch local to the device.
 
 - 2026-12-28. Show audio choices and display recovery on the existing loading cover. Keep controls underneath inactive until recovery.
 

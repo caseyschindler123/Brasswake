@@ -361,11 +361,11 @@ const MenuInput = (() => {
       if (type === 'pointerup' && event.pointerType === 'touch' && gesture.clickable) finishTouch(id, gesture);
     }
 
-    function effectsCompatibilityTouch(event, ctx) {
+    function settingsCompatibilityTouch(event, ctx) {
       const checkbox = event.target;
       if (!event.isTrusted || event.pointerType !== 'mouse' || ctx?.area !== host || ctx.dialog ||
           ctx.entry.pageId !== 'settings' || !checkbox.isConnected || checkbox.disabled ||
-          !checkbox.matches?.('input[type="checkbox"][data-session-field="fx"]') ||
+          !checkbox.matches?.('input[type="checkbox"][data-session-field="fx"],input[type="checkbox"][data-session-field="passageGuides"]') ||
           checkbox.closest('[aria-disabled="true"]')) return false;
       const page = checkbox.closest('[data-menu-page]');
       const released = pointers.get(lastReleased);
@@ -386,7 +386,7 @@ const MenuInput = (() => {
       const pointerClick = Boolean(event.pointerType || event.detail > 0 || event.sourceCapabilities?.firesTouchEvents);
       let id = event.pointerType && event.pointerId >= 0 ? event.pointerId : lastReleased;
       // WebKit can report a touch's trusted click with a different mouse pointer ID.
-      if (pointerClick && !pointers.has(id) && effectsCompatibilityTouch(event, ctx)) id = lastReleased;
+      if (pointerClick && !pointers.has(id) && settingsCompatibilityTouch(event, ctx)) id = lastReleased;
       const gesture = pointerClick && pointers.get(id);
       if (!ctx && !gesture) return;
       if (pointerClick) {

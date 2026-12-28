@@ -62,7 +62,8 @@ const MenuSessionViews = (() => {
       toggle('brighterNights', 'Brighter nights', !!data.brighterNights, 'environment'),
       toggle('reducedEffects', 'Reduced visual effects', !!data.reducedEffects, 'environment'),
       ...data.reveal.map(control => range(control.id, control.label, control.value, control.min, control.max,
-        control.unit, 'visibility'))
+        control.unit, 'visibility')),
+      toggle('passageGuides', 'Door and stair guides', data.passageGuides !== false, 'visibility')
     ];
     if (data.frameReport) fields.push(text('report', 'Frame timing report', data.frameReport, {
       type: 'textarea', readonly: true
