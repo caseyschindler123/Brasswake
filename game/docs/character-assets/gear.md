@@ -6,6 +6,8 @@
 
 Use the [study checklist](W34_CHECKLIST.md) for the exact view and source behind each task. The [field renderer](../../src/character_field.js) shares base cuts for activities and fishing. Verify the final material, trim, headwear and grip on the [composed doll](../../src/character_portrait.js) and in motion. The [marked mantle](renderer-revisions.md) overrides the visible cloak. Keep the full habit concept separate.
 
+**Planned forge variants.** Reuse the reviewed leather jerkin for coats and the travelling robe for scholar’s robes. Spellbooks and glass orbs retain off-hand attachments 24 and 23. Rapiers and halberds use weapon variants 29 and 31. Keep the measured palms, silhouettes, icons and poses above. Check [fixed offer identities](../../qa/rules/boundaries.test.cjs) and inspect a worn example against its shop preview. No new paint or fitting coordinates are required for these variants.
+
 ## Hoe
 
 ```json
@@ -5759,5 +5761,7 @@ Use the [study checklist](W34_CHECKLIST.md) for the exact view and source behind
 ```
 
 ## Decision log
+
+- 2026-12-27. Reuse reviewed fits and attachment measurements for the planned regional catalog.
 
 - 2026-12-26. Match the wool cap, mantle and nine outfit studies to their bank IDs. Retain the distinct hoe and crook studies and their outstanding evidence needs.

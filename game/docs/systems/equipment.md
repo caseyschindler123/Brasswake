@@ -37,6 +37,10 @@ The coordinated equipment, horse, town-interaction, appearance and deletion rele
   - The shield slot can roll a Glass Orb or Spellbook, which adds learn.
   - Rings, charms and relics roll gold, learn or luck.
 
+### Planned forge patterns
+
+The [catalog](../../src/economy/town_trade.js) uses fixed rolls and the ordinary equipment breakdown for both preview and delivery. Basic gear starts at level 1. Regional and featured gear require level 1 through Cinderwick, 20 at Kell and Highwatch and 32 at Aldermoot. Featured equipment uses Exceptional quality. The Marsh weapons and Watch scholar’s robe use a higher base roll to distinguish otherwise identical rounded bonuses. Compare matching names by stats across all four days. Preserve the name, paid cost and individual reference price during enchantment. See [trade](economy.md#buying-and-selling) for appraisal.
+
 ## Recipes and dyes
 
 - **Crafting** at a workbench: a query against the recipe's difficulty.
@@ -53,6 +57,7 @@ The coordinated equipment, horse, town-interaction, appearance and deletion rele
 ## Decision log
 
 - 2026-12-27. Prevent new enchants on the character’s protected starter while retaining previously paid upgrades.
+- 2026-12-27. Plan fixed base rolls for regional patterns and retain material, slot and equip checks.
 
 - 2026-12-27. Use the live weapon table for variants and the equipment guide for worked examples.
 

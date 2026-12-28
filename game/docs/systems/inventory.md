@@ -73,7 +73,7 @@ If an older character first loads above 80 lb, they can send goods to the bank f
 - **Bless deed** (`BLESS_C` 1500 at any banker): blesses one item for good. Rare drops:
   - elite: 1.5%
   - vault chest: 6%
-- **Insurance:** each insured item costs 20% of its shop price per fall, taken from the bank. If the bank can't pay, that item drops.
+- **Insurance.** Deduct 20% of the single-item reference price per fall from the bank. Round to the nearest gold with a minimum of 5. For planned retail gear use the regular price before discounts. Blessed starters stay free. If the bank cannot pay, the insured item drops.
 - Bless and insure from the item sheet, or from the banker's "Protect your gear" section.
 
 ## Ownership and interrupted actions
@@ -97,6 +97,7 @@ NPC scavenging and wildlife eating dropped food remain deferred pending separate
 ## Decision log
 
 - 2026-12-27. Keep the issued starter safe in the Bag, isolate older claims and leave ordinary death and insurance rules in place.
+- 2026-12-27. Use the regular single-item price for planned retail insurance and the paid price for sale limits.
 
 - 2026-12-27. Point capacity checks at the runtime tiers and clarify dropped food scope.
 

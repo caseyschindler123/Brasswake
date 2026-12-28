@@ -149,3 +149,158 @@ test('stale sleep cannot rewind time, same-phase sleep advances, debt and year b
   assert.equal(Clock.snapshot({elapsedMs:40*Clock.DAY-1}).year,1);
   assert.equal(Clock.snapshot({elapsedMs:40*Clock.DAY}).year,2);
 });
+
+const TownTrade = require(sourcePath('town_trade'));
+const Equipment = require(sourcePath('equipment_rules'));
+const Mass = require(sourcePath('item_mass'));
+const Content = require(sourcePath('quests'));
+function tradeFactory() {
+  const code = require('node:fs').readFileSync(sourcePath('game'),'utf8');
+  const gear = code.slice(code.indexOf('  const SLOTS ='),code.indexOf('  // The watch uses'));
+  return require('node:vm').runInNewContext(gear+'\n({makeItem,variants:WV})',{EquipmentRules:Equipment});
+}
+
+test('all public patterns use real fits, grades, masses and matching shared offers',()=>{
+  const factory = tradeFactory();
+  const weapons = [40,75,110,150,210,275,345,435];
+  const featured = [70,135,200,270,380,495,620,785];
+  const jewels = [55,95,140,195,270,360,455,575];
+  const art={ArtData:{},require:require('node:module').createRequire(sourcePath('character_identity'))};
+  for(const file of ['artpaintedgear','artreviewedarmory','painted_gear','character_identity'])
+    require('node:vm').runInNewContext(require('node:fs').readFileSync(sourcePath(file),'utf8'),art);
+  const identity=require('node:vm').runInNewContext('CharacterIdentity',art);
+  const shapes = new Map();
+  const armor = [
+    [30,40,0,0,25,15,10,45,30,60],[60,75,95,0,45,30,25,80,55,110],
+    [90,110,140,0,65,45,35,120,80,160],[120,150,190,225,90,60,45,160,110,215],
+    [170,210,265,315,125,85,65,225,150,300],[220,275,345,415,165,110,85,295,200,395],
+    [275,345,430,520,205,140,105,375,250,495],[350,435,545,655,260,175,130,470,315,625]
+  ];
+  for (let town=1; town<=8; town++) for (let day=0; day<4; day++) {
+    const stock=role=>TownTrade.forge(town,role,day,false,factory);
+    const arms = stock('weaponsmith'), protection = stock('armorer');
+    assert.deepEqual(arms.map(row=>row.price),[20,20,20,20,...Array(4).fill(weapons[town-1]),featured[town-1]]);
+    assert.deepEqual(arms.slice(0,4).map(row=>row.item.w),['swords','fencing','archery','magery']);
+    assert.equal(arms[2].name,'Ash short bow');
+    const [robe,jerkin,mail,plate,off,head,hands,shield,cloak,scholar]=armor[town-1];
+    assert.deepEqual(protection.map(row=>row.price),[20,25,15,15,10,8,8,10,
+      robe,jerkin,mail,plate,off,off,head,hands,hands,head,[featured[town-1],shield,cloak,scholar][day]].filter(Boolean));
+    assert.equal(protection.find(row=>row.id==='basic-gloves').price,8);
+    assert.equal(protection.some(row=>row.id==='regional-mail'),town>=2);
+    assert.equal(protection.some(row=>row.id==='regional-plate'),town>=4);
+    const jewel = TownTrade.jewelry(town,day);
+    assert.deepEqual(jewel.map(row=>row.price),[...Array(6).fill(jewels[town-1]),2*jewels[town-1]]);
+    assert.equal(jewel.at(-1).item.slot,day%2?'charm':'ring');
+    assert.deepEqual(Object.values(jewel.at(-1).item.stats),[Math.ceil(town/2),1]);
+    const full = [...arms,...protection,...jewel];
+    assert.equal(new Set(full.map(row=>row.id)).size,full.length);
+    assert.equal(full.filter(row=>row.pool).length,3);
+    for (const row of full) {
+      const item=row.item;
+      assert.ok(Mass.measureMg({store:'inv',value:item})>0,item.name);
+      assert.equal(item.shopBasis,row.price);
+      const fit=identity.item(item);
+      assert.match(fit,/^gear\//,item.name);
+      if(item.slot==='weapon')assert.equal(fit,'gear/w'+item.v);
+      if(row.id.endsWith('-book'))assert.equal(fit,'gear/off-book');
+      if(row.id.endsWith('-tower'))assert.equal(fit,'gear/shield-tower');
+      if (!item.equipment) continue;
+      assert.equal(item.equipment.quality,row.pool?'exceptional':row.line==='regional'&&[2,5,7].includes(town)?'fine':'standard');
+      assert.deepEqual(item.stats,Equipment.breakdown(item).total);
+      const level=require(sourcePath('advancement_rewards')).equipLevel(item,Equipment.materialOf(item));
+      assert.equal(level,row.line==='basic'?1:town===8?32:town>=6?20:1);
+      const bonuses=shapes.get(row.name)||new Map();
+      for (const [price,value] of bonuses) if (row.price!==price)
+        assert.ok((row.price-price)*((item.stats.dmg||item.stats.def)-value)>0,row.name);
+      bonuses.set(row.price,item.stats.dmg||item.stats.def);
+      shapes.set(row.name,bonuses);
+      const basic=full.find(other=>other.id.startsWith('basic-')&&other.name===row.name);
+      if (basic && basic!==row) assert.notDeepEqual(item.stats,basic.item.stats);
+    }
+    for (const role of ['weaponsmith','armorer','clothier','fletcher']) {
+      for(const row of TownTrade.forge(town,role,day,true,factory)) {
+        assert.deepEqual(row,full.find(other=>other.id===row.id));
+      }
+    }
+  }
+  assert.equal(TownTrade.forge(9,'weaponsmith',1,false,factory).length,4);
+  assert.equal(TownTrade.forge(9,'armorer',1,false,factory).length,8);
+  assert.deepEqual(TownTrade.jewelry(9,1),[]);
+});
+
+test('local stock follows the civil day, survives rollback and cannot be repurchased through another counter',()=>{
+  for(const date of [new Date(2026,2,8),new Date(2026,10,1),new Date(2026,11,31)]) {
+    const tomorrow=new Date(date);
+    tomorrow.setDate(date.getDate()+1);
+    date.setHours(23,59,59);
+    assert.equal(TownTrade.day(tomorrow)-TownTrade.day(date),1);
+  }
+  const actor={gold:1500};
+  const stock=(role,town=1,date=30,room=5000000)=>TownTrade.supplyRows(actor,town,date,
+    TownTrade.goods(town,role,Content.FOOD,Content.MATS,false,Content.SETTLE[role]),room,Mass);
+  const buy=(order,space=5000000)=>TownTrade.supply(actor,1,30,stock('provisioner'),order,space);
+  const pack={id:'daily-pack',price:10,quantity:1};
+  for(const line of [{...pack,id:'invalid'},{...pack,price:1},{...pack,quantity:2},{...pack,quantity:-1}]) {
+    assert.equal(buy({lines:[line],balance:1500-line.price*line.quantity}),false);
+    assert.deepEqual(actor,{gold:1500});
+  }
+  assert.equal(buy({lines:[pack],balance:1490},1000),false);
+  assert.equal(buy({lines:[pack],balance:1490}),true);
+  assert.deepEqual(actor.food,{loaf:2,apple:1});
+  assert.equal(buy({lines:[pack],balance:1480}),false);
+  const key=stock('bookseller')[0];
+  assert.equal(TownTrade.supply(actor,1,30,[key],{lines:[{id:key.id,price:22,quantity:1}],balance:1468},5000000),true);
+  assert.equal(actor.hints,1);
+  assert.equal(stock('hermit').find(row=>row.pool==='key').max,0);
+  assert.equal(stock('tinker').find(row=>row.pool==='key').max,0);
+  assert.equal(stock('bookseller',2)[0].max,1);
+  assert.equal(stock('bookseller',1,31)[0].max,1);
+  const jewel={id:'featured',pool:'jewel',quantity:1,price:110};
+  assert.ok(TownTrade.record(actor,1,30,[jewel]));
+  assert.ok(TownTrade.record(actor,1,31,[jewel]));
+  const restored=JSON.parse(JSON.stringify(actor));
+  assert.equal(TownTrade.record(restored,1,30,[jewel]),false);
+  assert.equal(TownTrade.sold(restored,1,30,'pack'),true);
+  assert.equal(TownTrade.sold(restored,1,30,'key'),true);
+  assert.equal(TownTrade.sold({},1,30,'key'),false);
+  const fish=stock('fishmonger')[0];
+  assert.ok(TownTrade.supply(actor,1,30,[fish],{lines:[{id:fish.id,price:5,quantity:1}],balance:1463},5000000));
+  assert.equal(actor.food.fish,undefined);
+  assert.equal(actor.food['retail-fish'],1);
+  assert.equal(TownTrade.accepts('armorer',{slot:'weapon'}),false);
+  assert.equal(TownTrade.accepts('weaponsmith',{slot:'weapon'}),true);
+  for(const reason of ['unique','trophy','charter','stolen','reserved','fieldTool']) {
+    assert.equal(TownTrade.accepts('provisioner',{[reason]:true}),false);
+  }
+  assert.equal(TownTrade.accepts('wayfarer',{shopBasis:0}),false);
+});
+
+test('regional suppliers share regular prices and distinguish provisions from landed catches',()=>{
+  const regional=[
+    [[2,5,9,4,5,6,10],12,14,18,5],[[3,7,13,6,20,12,14],17,20,26,20],
+    [[4,10,17,8,18,20],23,27,34,15],[[5,12,21,9,9,24,25],28,33,42,9],
+    [[6,14,25,11,42,30,29],34,39,50,17],[[7,16,29,13,26,36,33],39,46,59,26],
+    [[7,19,33,15,67,42,38],44,52,67,56],[[8,21,37,17,58,48,43],50,58,75,58]
+  ];
+  const factory=tradeFactory();
+  for(const [index,[prices,herbs,fine,pie,meal]] of regional.entries()){
+    const r=index+1;
+    const stock=role=>TownTrade.goods(r,role,Content.FOOD,Content.MATS,false,Content.SETTLE[role]);
+    const amounts=role=>stock(role).map(row=>row.price);
+    assert.deepEqual(amounts('provisioner'),prices);
+    assert.deepEqual(amounts('healer'),[3*r,7*r,herbs]);
+    assert.deepEqual(amounts('apothecary'),amounts('healer'));
+    assert.deepEqual(amounts('fishmonger'),[prices[1],fine]);
+    assert.deepEqual(amounts('innkeeper'),[prices[1],prices[3],pie,meal]);
+    assert.deepEqual(amounts('stallkeeper'),[prices[0],prices[1],3*r]);
+    assert.deepEqual(amounts('wayfarer'),[8*r,3*r]);
+    assert.deepEqual(amounts('tinker'),[prices[0],22*r]);
+    for(const role of ['provisioner','innkeeper','fishmonger',...Object.keys(Content.SETTLE)])
+      for(const row of stock(role))for(const part of row.parts){
+        assert.ok(Mass.measureMg(part,part.n)>0,row.name);
+        if(part.store==='food')assert.ok(!['meat','fish','bigfish','marshpike'].includes(part.key));
+      }
+    for(const [role,expected] of [['trapper',[20]],['shepherd',[10]],['miner',[20]],['tinker',[8,8]]])
+      assert.deepEqual(TownTrade.forge(r,role,0,false,factory).map(row=>row.price),expected);
+  }
+});

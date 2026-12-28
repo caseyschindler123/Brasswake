@@ -191,7 +191,7 @@ const MenuPlacesHost = (() => {
         } };
       }
       const live = liveContact(entry);
-      if (live?.vendor.kind !== 'architect') return null;
+      if (live?.vendor.kind !== 'architect' && live?.vendor.tradeRole !== 'stonemason') return null;
       return { ...key, ...game.estate.architect(live.vendor, entry) };
     }
 

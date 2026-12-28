@@ -74,6 +74,8 @@ For a new module, use the suggested folder under `game/src`, register the load o
 
 [Guide](systems/economy.md) · [Check](../qa/rules/boundaries.test.cjs) · New code in `economy/`
 
+**economy**  [town_trade.js](../src/economy/town_trade.js)
+
 **Root**  [forage_buyers.js](../src/forage_buyers.js) · [regional_markets.js](../src/regional_markets.js)
 
 **interface**  [menu_market.js](../src/interface/menu_market.js) · [menu_market_host.js](../src/interface/menu_market_host.js) · [menu_shop.js](../src/interface/menu_shop.js) · [menu_shop_host.js](../src/interface/menu_shop_host.js) · [menu_trade.js](../src/interface/menu_trade.js)

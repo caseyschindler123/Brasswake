@@ -26,6 +26,8 @@ A home belongs to a household. Moving a table or replacing a building must prese
 
 ### Player furnishings
 
+**Planned stone counters.** Cinderwick and Aldermoot Stonemasons offer the Marble plinth for 95 gold, Carved stone bench for 145 and Marble fountain for 360. Purchases enter the furnishings bag. Show local blueprints opens the Architect’s service with its usual local design and eligibility checks.
+
 New houses start empty, with their architecture and stairs ready. Visit the regional woodworker through the town shop, then choose **Furnish** inside a house. Tap the floor or wall to aim, or select a tabletop or shelf. Rotate, nudge and check the preview before placing. Recover a small or obscured item from **On this floor**. Moving a table carries its contents. Picking it up offers to pack the complete group.
 
 Existing houses keep their fitted rooms and previously purchased upgrades. Household storage stays accessible inside empty houses. A placed bed enables sleep, and the crafted study shelf enables study. The display retains the exact item, its condition and ownership. Stacked goods return to their original inventory family and quantities. Items that move to recovery during replacement or abandonment are available under **Household recovery** in the Bag.
@@ -45,6 +47,8 @@ Existing houses keep their fitted rooms and previously purchased upgrades. House
 [Furnishing geometry](../../src/world/furnishing_geometry.js) measures in tiles from the center of the base. Check every corner of a prop against its named support. Turn the base, support and contents together in quarter turns. Rugs and supported props add no floor obstacle.
 
 ## Decision log
+
+- 2026-12-27. Plan identical stone furnishings and local Architect access at the two stone counters.
 
 - 2026-12-27. Record rotation and support geometry checks.
 

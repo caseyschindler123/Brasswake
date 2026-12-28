@@ -54,6 +54,8 @@ The riverboat drifts downstream when you pause in a river. Drop anchor to hold a
 
 ## Maps and waypoints
 
+**Planned Map Seller.** The Aldermoot seller shares the Cartographer’s regional surveys and Grand Atlas. Validate the current counter before purchase. A failed device write restores gold and the previous ownership record.
+
 Regional surveys and local waypoints govern travel. The [release history](../RELEASE_HISTORY.md#cartography-travel-controls-and-towns) records the original cartography rollout.
 
 - Walking reveals a permanent 14-tile radius on the initially black world map and minimap. Manual surface travel charts each entered tile, including when you stop just across the boundary. Exploration is per character, stored in compact four-tile cells. Bought surveys show muted geography; personally explored ground has full colour. Legacy recorded towns/discoveries remain known without inventing historical walked paths.
@@ -81,5 +83,6 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 ## Decision log
 
 - 2026-12-27 · Planned. Reuse the registered Stablekeeper catalogue and Offer review for local purchases, rotating visitors and free selection. Keep each collection with its character and apply the grade bonus only to a road gallop.
+- 2026-12-27. Use the same contact and ownership checks for both planned map counters.
 
 - 2026-12-27. Connect movement speeds to the load and armor rules. Separate the stride clock from individual sheet lengths. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

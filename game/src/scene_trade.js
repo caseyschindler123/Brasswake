@@ -107,9 +107,14 @@
     if(!b||b.blackwake)return options[0];
     // Measured stairs and guest tables can divide an otherwise open floor.
     const from=[x0,y0];
-    const route=Navigation.create(m.w,m.h,(x,y)=>chartRouteOpen(m,x,y),
+    let reserved;
+    const route=Navigation.create(m.w,m.h,(x,y)=>(x!==reserved.x||y!==reserved.y)&&chartRouteOpen(m,x,y),
       (x,y,u,v)=>landmarkStepClear(m,x,y,u,v)&&!buildingFloorHit(m,null,x,y,u,v,Movement.radius));
-    return options.find(o=>route.route(from,o.customer,[],300,{rejectEnclosedGoal:true}))||options[0];
+    for(const o of options){
+      reserved=o;
+      if(route.route(from,o.customer,[],300))return o;
+    }
+    return options.find(o=>!o.room)||options[0];
   }
 
   function fitTradeCounters(m,reachable){
@@ -160,7 +165,9 @@
             'architect','cartographer','stallkeep'].includes(e.kind));
           if(worker){
             if(role==='innkeeper'&&[4,6,8].includes(town)){
-              const pos=tradePitch(m,b,null,-1,reachable,occupied);
+              // A guest at the dining table leaves only the landing. Use the
+              // public serving hatch rather than blocking the top of the steps.
+              const pos=tradePitch(m,b,null,1,reachable,occupied);
               if(pos){
                 sit(m,worker,pos.x,pos.y);
                 worker.fx=worker.x;worker.fy=worker.y;worker.tradeCustomer=pos.customer;

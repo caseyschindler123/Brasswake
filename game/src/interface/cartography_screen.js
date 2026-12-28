@@ -225,6 +225,7 @@ const CartographyScreen = (() => {
 
     function near(e, kind, inside = false) {
       if (!e || e.kind !== kind || !surface() || !scene.ents().includes(e)) return false;
+      if (kind==='cartographer' && adapter.counterReach) return adapter.counterReach(e);
       const [x, y] = scene.pos(), distance = Math.abs(e.x - x) + Math.abs(e.y - y);
       return distance <= (inside ? 2 : 1);
     }
@@ -449,13 +450,17 @@ const CartographyScreen = (() => {
       const atlas = id === 'grand-atlas';
       const quote = atlas ? live.atlas : id === 'region-' + live.r ? live.chart : null;
       if (!quote?.ok) return { status: 'rejected', reason: 'This map cannot be purchased.' };
+      const owner = atlas ? account() : current().maps, key = atlas ? 'atlas' : live.r;
+      const previous = owner[key];
       state().gold -= quote.cost;
-      if (atlas) account().atlas = { owned: true, homeId: null };
-      else {
-        current().maps[live.r] = true;
-        revision++;
+      owner[key] = atlas ? { owned: true, homeId: null } : true;
+      if (!save()) {
+        state().gold = live.gold;
+        if (previous === undefined) delete owner[key];
+        else owner[key] = previous;
+        return { status:'rejected', reason:'Could not save the purchase.' };
       }
-      save();
+      revision++;
       toast(atlas ? 'Bought the Grand Atlas. Install it from a house panel.' : 'Bought the ' + live.regionName + ' map.');
       return { status: 'committed', changes: { spent: quote.cost, purchaseId: id } };
     }

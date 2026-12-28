@@ -23,9 +23,14 @@ const HousingFurnishings = (() => {
     item('weather-chart', 'Highwatch weather chart', 'scroll', 74, 'frame'),
     item('seal-desk', 'Aldermoot seal desk', 'scroll', 175, 'desk'),
   ];
+  const stone = [
+    item('marble-plinth','Marble plinth','mat4',95,'plinth'),
+    item('stone-bench','Carved stone bench','mat4',145),
+    item('marble-fountain','Marble fountain','mat4',360,'fountain')
+  ];
   const stock = region => local[region - 1] ? [...common, local[region - 1]] : [];
   const prize = item('p-exp-furnishing','The Porter’s Cup','draught',0,'cup');
-  const catalogItem = key => key===prize.key ? prize : common.find(row => row.key === key) || local.find(row => row.key === key);
+  const catalogItem = key => key===prize.key ? prize : common.find(row => row.key === key) || local.find(row => row.key === key) || stone.find(row => row.key === key);
   const BAG_LIMIT = 60;
   const stackMaps = ['food', 'mats', 'scr', 'dyes', 'farmGoods', 'furniture', 'houseGoods'];
   const counters = ['meat', 'bandages', 'tonics', 'hints', 'runes', 'blessd', 'gscr', 'prepared'];
@@ -92,6 +97,6 @@ const HousingFurnishings = (() => {
     }
     return list.filter(piece => included.has(piece.id));
   }
-  return {stock, catalogItem, stackMaps, counters, take, receive, newHouse, pieces, editable, withPieces, editableBy, recovery, linked};
+  return {stock, stone, catalogItem, stackMaps, counters, take, receive, newHouse, pieces, editable, withPieces, editableBy, recovery, linked};
 })();
 if (typeof module !== 'undefined') module.exports = HousingFurnishings;

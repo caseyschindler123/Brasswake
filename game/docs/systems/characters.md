@@ -23,7 +23,7 @@ Creation offers three cuts per body, including Shaggy for men and Low braid for 
 
 **First weapon.** Main and additional characters each receive one [blessed starter weapon](inventory.md#6-death). Warriors choose swords or archery, Thieves start with fencing, Mages with magery and Crafters with swords.
 
-**Warrior training.** Choose Sword or Bow under Starting weapon on the appearance screen. Both start with 40 points in the selected weapon and 30 Healing. Sword remains the default. This choice applies only to new Warriors. A fresh Tallyport stall also stocks a common 24-gold bow for anyone learning later. Newly stocked gear resells for at most three quarters of its retail price.
+**Warrior training.** Choose Sword or Bow under Starting weapon on the appearance screen. Both start with 40 points in the selected weapon and 30 Healing. Sword remains the default. This choice applies only to new Warriors. The planned [Weaponsmith](economy.md#buying-and-selling) offers a permanent 20-gold Ash short bow for anyone learning later.
 
 ## 4. Characters, skills and paths
 
@@ -90,6 +90,7 @@ The [level schedule](../../src/character_levels.js) owns cumulative XP, point bu
 ## Decision log
 
 - 2026-12-27. Remember the discipline and exact item granted to every new character.
+- 2026-12-27. Plan permanent basic weapons for characters learning a second combat skill.
 
 - 2026-12-27. Keep the practice startup boundary and current level schedule discoverable.
 
