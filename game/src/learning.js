@@ -368,7 +368,7 @@ INSERT INTO leads VALUES ('Drew','Chicago'), ('Rin','Seattle');`;
   const byId = new Map(CONCEPTS.map(c => [c.id, c]));
   const {company, curriculum, families:FAMILIES} = course;
   function specialists(circle) {
-    return (curriculum[circle] || []).map(([title, ...concepts], i) => ({ id: `${circle}.${i}`, title, concepts }));
+    return (curriculum[circle] || []).map(([title, ...concepts], i) => ({ id: circle ? `${circle}.${i}` : 'intro', title, concepts }));
   }
   const regionConcepts = circle => CONCEPTS.filter(c => c.circle === circle).map(c => c.id);
 
