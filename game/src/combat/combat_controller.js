@@ -64,7 +64,11 @@ const CombatController = (() => {
     const sync=()=>{
       const actor=state(), nextScope=scope();
       if(owner!==actor || ownerScope!==nextScope || offense!==actor.offense){
-        endSequence();owner=actor;reviews.clear();target=null;theftTarget=null;
+        // A failed save restores cloned balances for the same actor. Keep a
+        // still-live contact so the player can retry the original action.
+        const sameOwner=owner===actor && ownerScope===nextScope;
+        if(!sameOwner || theftTarget?.dead || !h.entities().includes(theftTarget))theftTarget=null;
+        endSequence();owner=actor;reviews.clear();target=null;
         offense=LiveCombat.normalizeOffense(actor,nextScope);
         presented=offense.recent ||= [];
         cooldown=offense.recovery;healing=actor.healingRecovery||LiveCombat.recovery();

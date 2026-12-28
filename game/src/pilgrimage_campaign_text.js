@@ -332,10 +332,10 @@ const PilgrimageCampaignText = (() => {
     822: [["Tamsin","Everyone on watch felt the front of the ship dip. That’s when I saw you in the water and threw you the rope."]],
     826: [["Odalys Brine","Hesper wrote down what she saw in the practice room. You started with a simple query, then followed one connection after another. We think some of the force that brought you here was still with you when you went ashore. It came out when you hit the dummy."]],
     828: [["You","I used to think I’d have to do it again to understand what happened."]],
-    830: [["Odalys Brine","We can just read the query together. Here’s a list of the pieces that made up the dummy. Where do you want to start?"]],
-    834: [["You","The foot connects to the brace, and the brace connects to the arm. If I start at the foot, there’s no way to get to the loose piece."]],
-    835: [["You","The weight adds up to 520 for the three connected pieces. Then the query adds another 850 for the loose piece. That’s the heaviest one."]],
-    839: [["Odalys Brine","Why does the result include the loose piece?"]],
+    830: [["Odalys Brine","We can just read the query together. Here’s the practice report on sales at four offices. Where do you want to start?"]],
+    834: [["You","Portland reports to West, and West reports to HQ. If I start at HQ and follow those links, I can’t get to East."]],
+    835: [["You","The three offices in the chain have 520 in sales. East adds another 850. That brings the total to 1,370."]],
+    839: [["Odalys Brine","Why does East show up in the result?"]],
     841: [["You","The query keeps every row from the first list, even if it doesn’t match anything on the second list."]],
     843: [["Tamsin","I didn’t know your name that night. I couldn’t have asked for you."]],
     845: [["You","You didn’t have to. It could still reach me even though my name wasn’t on the list."]],
@@ -461,7 +461,7 @@ const PilgrimageCampaignText = (() => {
     148: [["Bo Kettering","What if the quantities match? Give ORDER BY a second column, then a third. That way you can tell exactly which line comes first."]],
     150: [["Try","In this sample, show document, line and quantity for the 3 sales order lines with the lowest quantities. Break ties by document then line ascending."],["Retry","Sort by quantity, then document and line number. Apply LIMIT last."],["Return","Would you like another try?"]],
     154: [["Fen Abbot","How many different days do you see in this practice sample? SELECT the posting dates before you group them by month."]],
-    156: [["Lew Cattail","You can get the year and month together. Give strftime the format you want and the date to use."]],
+    156: [["Lew Cattail","You can get the year and month together. Use strftime in your SELECT and give it the format and the date."]],
     158: [["Tad Mossop","Look closely at the dates. Several shipments can go out on one day. DISTINCT keeps just one copy of each value you show."]],
     160: [["Try","In this sample, return the distinct shipment months using [Posting Date], formatted YYYY-MM."],["Retry","Format the posting date first, then keep distinct months."],["Return","Would you like another try?"]],
     164: [["Clara Penn","I like to check the total first. SUM adds up the units on all the credit lines in this practice sample."]],
@@ -1160,7 +1160,7 @@ const PilgrimageCampaignText = (() => {
       },
       {
         "speaker": "Lew Cattail",
-        "reason": "You can get the year and month together. Give strftime the format you want and the date to use.",
+        "reason": "You can get the year and month together. Use strftime in your SELECT and give it the format and the date.",
         "forms": [
           "SELECT strftime('%Y-%m',[Posting Date]) FROM [Sales Shipment Header]"
         ]

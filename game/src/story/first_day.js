@@ -5,16 +5,8 @@ const FirstDay = (() => {
     [101,8,125,'2026-02-08'], [104,9,850,'2026-02-04'],
     [102,8,320,'2026-02-13'], [103,7,75,'2026-02-10']
   ];
-  // Old views keep unfinished editor drafts usable without advertising obsolete fields.
   const script = `CREATE TABLE orders(order_id INTEGER, customer_id INTEGER, order_total INTEGER, order_date TEXT);
-INSERT INTO orders VALUES ${rows.map(row=>'('+row.slice(0,3).join(',')+",'"+row[3]+"')").join(',')};
-CREATE VIEW specimens AS SELECT order_id AS name, order_total AS mass, order_date AS colour FROM orders;
-CREATE VIEW tiles AS SELECT name,colour FROM specimens;
-CREATE VIEW forms AS SELECT name, mass AS quantity, colour AS destination FROM specimens;
-CREATE VIEW manifest AS SELECT * FROM forms;
-CREATE VIEW stance_cards AS SELECT name, mass AS reach, colour AS grip FROM specimens;
-CREATE VIEW footwork_cards AS SELECT name, colour AS foot FROM tiles;
-CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM specimens;`;
+INSERT INTO orders VALUES ${rows.map(row=>'('+row.slice(0,3).join(',')+",'"+row[3]+"')").join(',')};`;
   const tasks = [
     ['Show every receipt number in orders.', 'order_id'],
     ['Show the date of every purchase.', 'order_date'],

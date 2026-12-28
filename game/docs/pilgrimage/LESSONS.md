@@ -155,7 +155,7 @@ Each town opens a short Northline assignment. The notes use the same tables as t
 
 **Fen Abbot** “How many different days do you see in this practice sample? SELECT the posting dates before you group them by month.” `SELECT [Posting Date] FROM [Sales Shipment Header]`
 
-**Lew Cattail** “You can get the year and month together. Give strftime the format you want and the date to use.” `SELECT strftime('%Y-%m',[Posting Date]) FROM [Sales Shipment Header]`
+**Lew Cattail** “You can get the year and month together. Use strftime in your SELECT and give it the format and the date.” `SELECT strftime('%Y-%m',[Posting Date]) FROM [Sales Shipment Header]`
 
 **Tad Mossop** “Look closely at the dates. Several shipments can go out on one day. DISTINCT keeps just one copy of each value you show.” `SELECT DISTINCT [Posting Date] FROM [Sales Shipment Header]`
 
