@@ -97,6 +97,109 @@ test('reference body retains the licensed 47-bone skeleton and 176 weighted fit 
   }
 });
 
+test('Painted counter feet meet on the front corner and follow both projected edges',()=>{
+  const read=name=>fs.readFileSync(path.join(__dirname,'../../src',name+'.js'),'utf8');
+  const {ShopPaint,shopPiece}=vm.runInNewContext(read('shop_paint')+read('scene_shop_fittings')+
+    '\n;({ShopPaint,shopPiece})',{img:()=>({ok:true}),cut:()=>({})});
+  const pr=(x,y,z)=>[16*(x-y),8*(x+y)-13*z],noop=()=>{};
+  const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' != '+b);
+  for(const art of Object.keys(ShopPaint).filter(k=>k.startsWith('desk:'))){
+    for(const [w,h] of [[1.8,.65],[.65,1.8]]){
+      const t=[],g={save:noop,restore:noop,beginPath:noop,closePath:noop,lineTo:noop,fill:noop,
+        transform(...args){t.push(args);},drawImage:noop};
+      shopPiece({art,x:2,y:3,w,h},pr,1).paint(g);
+      assert.equal(t.length,2);
+      const [u,v]=pr(2+w,3+h,1),[, ,height,slope]=ShopPaint[art];
+      for(const [a,b,c,d,e,f] of t){
+        close(c,0);close(e,u);close(f+height*d,v);
+        assert.equal(Math.sign(a),w>h?1:-1);
+      }
+      const [a,b,,d]=t[0];
+      close((b+d*slope)/Math.abs(a),.5);
+    }
+  }
+});
+
+test('Occupied walls retain the rear elevation, a low running sill, low dividers and visible moving leaves',()=>{
+  const read=name=>fs.readFileSync(path.join(__dirname,'../../src',name+'.js'),'utf8');
+  const paint=[],points=[],noop=()=>{};
+  const context={Buildings:require('../../src/world/buildings'),LandmarkFootprints:require('../../src/landmark_footprints'),
+    regionalWallThickness:.13,worldPiece:noop,architecturePiece:noop,townWindowMode:()=> 'closed',townShutter:noop,
+    regionalContinuousWall:noop,clamp:(n,min,max)=>Math.min(max,Math.max(min,n))};
+  const {collect}=vm.runInNewContext(read('world/measured_floor')+read('scene_tallyport_architecture')+'\nTallyportArchitecture',context);
+  const shell={id:99,x:0,y:0,w:6,h:4,doors:[{side:'S',at:[2,3],k:2,span:1,widthTiles:.8,heightMetres:2.1}],
+    levels:[{name:'Ground',height:2.7,fit:[],links:[],rooms:[{x:0,y:0,w:3,h:4},{x:3,y:0,w:3,h:4}]}]};
+  const g={beginPath:noop,closePath:noop,lineTo:noop,moveTo:noop,save:noop,restore:noop,clip:noop,
+    fill:noop,stroke:noop,transform:noop,fillRect:noop};
+  const project=(x,y,z)=>{points.push({x,y,z});return [(x-y)*16,(x+y)*8-z*13];};
+  function heights(open){
+    paint.length=0;
+    const hits=collect({building:shell,occupied:true,now:open?200:0,project,add:(_,draw)=>paint.push(draw),
+      player:open?{x:2.5,y:3.5}:{x:1,y:1}});
+    assert.equal(hits.doors.length,1);
+    points.length=0;
+    for(const draw of paint)draw(g);
+    const high=test=>Math.max(...points.filter(test).map(p=>p.z));
+    assert.equal(high(({x,y})=>x<.2&&y>1&&y<3),2.7,'rear wall lost');
+    assert.equal(high(({x,y})=>x>5.9&&y>1&&y<3),.24,'wall in front of floor');
+    assert.equal(high(({x,y})=>x>2.9&&x<3.1&&y>1&&y<3),.32,'room divider hides fittings');
+    assert.equal(high(({x,y})=>x>2&&x<2.91&&y>3.5),.24,'floating door trim');
+    return points.filter(p=>p.z===.015).map(p=>[p.x,p.y]);
+  }
+  const closed=heights(false),open=heights(true);
+  assert.ok(closed.length&&open.length);
+  assert.notDeepEqual(open,closed,'entering should still swing the low leaf');
+});
+
+test('Regional courts and screens lower on entry without dropping the rear wall or adding shutters',()=>{
+  const Buildings=require('../../src/world/buildings');
+  const plan=Buildings.compile({id:'civic-2',w:12,h:12,shape:'courtyard'});
+  const b={plan,w:12,h:12,x:0,y:0,r:2,enter:true,regionalRise:.9,regionalDesign:{eave:2.7,screens:[[1,6,3,6]]}};
+  const walls=[],screens=[],noop=()=>{};
+  const context={Buildings,P:{fx:6,fy:10},world:{},tallyView:{project:(x,y,z)=>[x,y,z]},tallyDoorFaces:[],
+    buildingContainsPlayer:()=>true,venueDoors:noop,revealedVenue:noop,tallyElevation:()=>0,architecturePiece:noop,
+    townShutterBounds:()=>[],townWindowMode:()=> 'open'};
+  const scripts=['world/measured_floor','scene_tallyport_architecture','scene_regional_forms','scene_regional_diagonal'];
+  vm.runInNewContext(scripts.map(name=>fs.readFileSync(path.join(__dirname,'../../src',name+'.js'),'utf8')).join('\n'),context);
+  context.regionalFurniture=noop;
+  context.regionalAdd=(_list,_b,_key,paint,bounds,_fade,id)=>{
+    if(id?.startsWith('wall:'))paint();
+    if(id?.startsWith('screen:'))screens.push(Math.max(...bounds.map(p=>p[2])));
+  };
+  context.regionalBay=(_g,_pr,_b,bay,base,top,_index,options)=>walls.push({bay,base,top,options});
+  context.regionalBuilding(b,[]);
+  assert.equal(walls.length,plan.roofEdges.length);
+  assert.equal(walls.filter(w=>w.bay.court).length,16);
+  assert.ok(walls.some(w=>w.bay.passage&&w.bay.court));
+  for(const {bay,base,top,options} of walls){
+    assert.equal(base,.9);
+    assert.equal(top,base+(bay.court?.32:bay.front?.24:2.7));
+    assert.equal(options.window,null);
+  }
+  assert.deepEqual(screens,[.9+.32]);
+  assert.equal(context.tallyDoorFaces[0].polygon[0][2],.9+.24-.04);
+});
+
+test('A saved household display uses the rear plane or keeps its own partition backing',()=>{
+  const panels=[],frames=[];
+  const context={tallyView:{},householdStyles:[{wall:'#aaa'}],Estates:{plan:()=>({style:1})},
+    BW_FURNISHINGS:{get:()=>null},kitPiece:()=>({}),householdPanel:(_,points)=>panels.push(points),
+    regionalFace:(_g,_art,...points)=>frames.push(points)};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../src/scene_estates.js'),'utf8'),context);
+  const home={blueprint:'1-manor'};
+  for(const [y,turn] of [[.5,0],[3.5,1]]){
+    const transform=Object.freeze({kind:'wall',x:1.5,y,turn,floor:0});
+    const piece={shape:'frame',transform};
+    const geo=context.householdGeometry(piece,[piece]);
+    context.householdPiecePaint({},home,piece,geo,(...p)=>p);
+  }
+  assert.equal(frames.length,2);
+  assert.ok(frames[0].every(p=>p[1]>=0&&p[1]<.03),'Pictures must sit on the rear wall');
+  assert.equal(panels.length,1);
+  assert.ok([...frames[1],...panels[0]].every(p=>p[0]===1.5-.46),'Backing follows the selected face');
+  assert.ok(panels[0].some(p=>p[2]===0)&&panels[0].some(p=>p[2]>frames[1][0][2]));
+});
+
 function sceneLoading(){
   const read=name=>fs.readFileSync(path.join(__dirname,'../../src',name+'.js'),'utf8');
   const a=read('scene_a'), b=read('scene_b');

@@ -14,6 +14,8 @@
       const [x,y]=point([spec.x,spec.y]);
       const before=point((r===2&&brackwaterFootings[id])||[spec.beforeX??spec.x,spec.y]);
       const moved=r===4&&lakefront.parcels[id];
+      const workshop=PilgrimageTownPlan.workshops[id];
+      if(workshop)return [id,{...spec,...workshop,before:moved?moved.at:before,workshopRefit:true}];
       return [id,moved?{...spec,x:moved.at[0],y:moved.at[1],before:moved.at}:{...spec,x,y,before}];
     }));
     if(r===4)return {...district,buildings,street:[],main:[],wet:[],heights:[],grades:[],zones:[],clear:[],joins:[]};

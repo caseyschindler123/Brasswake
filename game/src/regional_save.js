@@ -29,7 +29,7 @@ function migrateRegionalPosition(slot) {
 // Revision 2 is applied after expansion. Floor coordinates stay relative to
 // the same venue. The overlapping lots make a single lookup per point essential.
 const TownPosition = ((plan, grounds) => {
-  const revision = 2;
+  const revision = 3;
   const sites = plan.streets.map((_, r) => r ? grounds.surveyed(r) : null);
   const inside = (x, y, left, top, w, h) =>
     x >= left && y >= top && x < left + w && y < top + h;
@@ -50,7 +50,7 @@ const TownPosition = ((plan, grounds) => {
   function migrate(slot, homes = []) {
     if (!slot || slot.regionalLayout >= revision) return;
     const outsideHome = (x, y) => !homes.some(b => b && inside(x, y, b.x, b.y, b.w, b.h));
-    function move(point) {
+    function pilgrimagePoint(point) {
       if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isSafeInteger)) return point;
       const [x, y] = point;
       if (!outsideHome(x, y)) return point;
@@ -70,6 +70,22 @@ const TownPosition = ((plan, grounds) => {
       }
       const lot = destination(x, y);
       return lot ? street(lot[0], x, y, outsideHome) || point : point;
+    }
+    // Revision 3 follows the overlapping Pilgrimage moves. Old street cells,
+    // indoor feet and remains may all be under a new counter or in a closed bay.
+    const survey = typeof module === 'undefined' ? TallyportPlan : require('./tallyport_plan');
+    const tradeLots = survey.buildings.filter(b => b.seedSize);
+    function move(point) {
+      const at = slot.regionalLayout >= 2 ? point : pilgrimagePoint(point);
+      if (!Array.isArray(at) || at.length !== 2 || !at.every(Number.isSafeInteger)) return at;
+      const [x,y] = at;
+      const shop = tradeLots.find(b => inside(x,y,b.x,b.y,b.w,b.h));
+      if(shop && outsideHome(x,y))return shop.doors[0].out.slice();
+      for(const b of Object.values(plan.workshops)){
+        if(!inside(x,y,b.x,b.y,b.w,b.h)||b.grid[(y-b.y)*b.w+x-b.x]==='0')continue;
+        if(outsideHome(x,y))return [b.x+3,b.y+b.h];
+      }
+      return at;
     }
     const estate = typeof slot.interior?.id === 'string' && slot.interior.id.startsWith('estate:');
     if (!estate) {

@@ -1,6 +1,12 @@
   // Waist-high obstacles show where a step will stop. Keep the visibility
   // circle above the waist and taper its lower half to the player's shoes.
   const LOW_OBSTACLE_HEIGHT=1.15;
+  // The active floor keeps its full rear elevation. Foreground walls and
+  // partitions retain a solid cap at the same feet as their exterior faces.
+  const CUTAWAY_SILL=.24, CUTAWAY_DIVIDER=.32;
+  function roomWallHeight(height,front,inside){
+    return inside&&front?Math.min(height,CUTAWAY_SILL):height;
+  }
   function revealBelowWaist(radius){return Math.min(radius,.9*TALLY_METRE);}
 
   // Project physical faces independently: ground distance is in tiles, elevation in metres.
@@ -141,7 +147,7 @@
     // Offset adjacent lines to their intersection. The same corner is reused by both bays,
     // including concave court corners and the curved segments around the training hall.
     function wallSections(b,points) {
-      const width=b.id===1?.30:.24;
+      const width=regionalWallThickness;
       const inner=points.map((p,i)=>{
         const l=inward(points[(i+points.length-1)%points.length],p),r=inward(p,points[(i+1)%points.length]);
         const n=[l[0]+r[0],l[1]+r[1]],m=width/(1+l[0]*r[0]+l[1]*r[1]);
@@ -260,6 +266,19 @@
         const {a,e,sill,head}=opening;
         const at=(p,z)=>project(b.x+p[0],b.y+p[1],z);
         return [[at(a,head),at(e,head),at(e,sill),at(a,sill)]];
+      });
+    }
+    function windowSegments(b,floor){
+      const level=b.levels.find(l=>l.name===(floor===0?'Ground':'Upper'));
+      if(!level||floor<0||floor>1)return [];
+      const lo=heightOf(b,level),hi=lo+level.height;
+      const {walls,points}=levelGeometry(b,level);
+      const drum=floor===1&&b.id===3;
+      const sections=drum?[...walls.filter(s=>!s.front),...drumBays(b,points)]:walls;
+      return sections.flatMap(s=>{
+        const opening=drum&&s.front?roundWindow(b,s,lo+.02,hi):
+          windowOpening(b,s,s.front?s.a:s.ib,s.front?s.b:s.ia,lo,hi,!floor&&s.door);
+        return opening?[[opening.a,opening.e]]:[];
       });
     }
     function paintWall(g,pr,b,s,bottom,height,upper,interior,cutHeight,before=height,after=height){
@@ -406,8 +425,8 @@
       band(lantern,roofHeight+.09,roofHeight+1.25,wood);band(lanternEave,roofHeight+1.12,roofHeight+1.30,brass);drumRoof(g,pr,b,lanternEave,roofHeight+1.30);
     }
     const business=['','bank','guild','dojo','civic','casino','tavern','work','shop','healer','cartographer','stable'];
-    function doorFace(b,d,pr){
-      const mid=d.k+d.span/2,width=d.widthTiles,low=0,high=d.heightMetres;
+    function doorFace(b,d,pr,cut=false){
+      const mid=d.k+d.span/2,width=d.widthTiles,low=0,high=roomWallHeight(d.heightMetres,true,cut);
       let a=axis(b,d.side,mid-width/2),e=axis(b,d.side,mid+width/2);
       // A viewer on the east face sees positive south running right-to-left.
       if(d.side==='E')[a,e]=[e,a];
@@ -509,11 +528,11 @@
       face(g,pr,null,mix(a,e,handle-.075),mix(a,e,handle+.075),.88,1.07,null,0,'#3b3227');
       face(g,pr,null,mix(a,e,handle-.024),mix(a,e,handle+.033),.94,1.03,null,0,'#c3a062');
     }
-    function door(g,pr,b,d,open) {
-      const {a,e,high,polygon}=doorFace(b,d,pr);
+    function door(g,pr,b,d,open,cut=false) {
+      const {a,e,high,polygon}=doorFace(b,d,pr,cut);
       const direction=[e[0]-a[0],e[1]-a[1]],length=distance(a,e),normal=d.side==='S'?[0,1]:[1,0];
       const offset=(p,dist)=>[p[0]+normal[0]*dist,p[1]+normal[1]*dist];
-      const insideA=offset(a,b.id===1?-.30:-.24),insideB=offset(e,b.id===1?-.30:-.24),shade=d.side==='E'?.18:0;
+      const insideA=offset(a,-regionalWallThickness),insideB=offset(e,-regionalWallThickness),shade=d.side==='E'?.18:0;
       const hingeA=offset(a,-.025),hingeB=offset(e,-.025);
       const worn=b.id===3?'cornice':'foundation';
       // The sill belongs to the floor plane. Lay it in before the leaf so
@@ -526,13 +545,14 @@
       const leaf=b.id===3?drum(275,531,74,167):b.id===1?bank(245,296,41,93):arch('door');
       const angle=open*Math.PI*.46,center=mix(hingeA,hingeB,.5);
       const panel=(a,e,reverse=false)=>{
-        if(d.side==='E'&&b.id!==3)eastDoorLeaf(g,pr,a,e,high,reverse);
+        if(cut)face(g,pr,leaf,a,e,.015,high-.04,null,shade,'#69432a');
+        else if(d.side==='E'&&b.id!==3)eastDoorLeaf(g,pr,a,e,high,reverse);
         else{
           face(g,pr,leaf,a,e,.015,high,null,shade);
           doorLatch(g,pr,reverse?e:a,reverse?a:e);
         }
       };
-      clip(g,polygon,()=>{
+      const drawLeaves=()=>{
         if(d.span===2){
           panel(hingeA,swing(hingeA,center,angle));
           panel(swing(hingeB,center,angle),hingeB,true);
@@ -541,7 +561,9 @@
           // equivalent folds behind its southern jamb, clearing the street sightline.
           panel(swing(hingeB,hingeA,angle),hingeB,true);
         }else panel(hingeA,swing(hingeA,hingeB,angle));
-      });
+      };
+      if(cut){drawLeaves();return;}
+      clip(g,polygon,drawLeaves);
       const trim=arch('post_front');
       for(const [p,polarity] of [[a,-1],[e,1]]){
         const outer=[p[0]+direction[0]/length*.09*polarity,p[1]+direction[1]/length*.09*polarity];
@@ -801,10 +823,13 @@
       }
       item.probe={key,hit};return hit;
     }
-    function drawShell(b,points,pr,add,focus,facade,order){
+    function drawShell(b,points,pr,add,focus,facade,order,companion){
       const item=shell(b,points,facade),origin=pr(0,0,0),scale=(pr(1,0,0)[0]-origin[0])/16,edges=spans(points).filter(s=>s.front);
       const unit=shellScale,cols=Math.ceil(item.w/16),base=b.x+b.y;
-      const obstructs=shellOverlap(item,origin,scale,edges,focus,base);
+      // Tamsin rounds the next corner first. A different roof can hide
+      // her while leaving the player's sightline completely clear.
+      const subject=shellOverlap(item,origin,scale,edges,focus,base)?focus:
+        companion&&shellOverlap(item,origin,scale,edges,companion,base)?companion:null;
       for(let i=0;i<cols;i++){
         const x=i*16,w=Math.min(16,item.w-x),dx=(x+w/2-item.px)/16;
         const d=MeasuredFloor.frontDepth(edges,Math.max(-b.h+.01,Math.min(b.w-.01,dx)));
@@ -813,7 +838,7 @@
         const left=origin[0]+(x-item.px)*scale,top=origin[1]-item.py*scale,width=w*scale,height=item.h*scale;
         const draw=g=>g.drawImage(item.canvas,x*unit,0,w*unit,item.canvas.height,left,top,width,height);
         const box=[left,top,left+width,top+height];
-        add(key,obstructs&&key>focus.depth?g=>reveal(g,draw,focus,box):draw);
+        add(key,subject&&key>subject.depth?g=>reveal(g,draw,subject,box):draw);
       }
       return {item,origin,scale};
     }
@@ -958,7 +983,6 @@
 
     function furnishingBase([name,x,y,w,h]){
       const margin=w<1?.03:.09;
-      if(name==='Anvil')return [x+.14,y+.54,w-.28,.28];
       return [x+margin,y+margin,w-2*margin,h-2*margin];
     }
 
@@ -972,13 +996,6 @@
       const xy=(u,v,high)=>pr(...pos(u,v),z+high);
       const shadow=[xy(.04,.05,.02),xy(.98,.05,.02),xy(.98,.99,.02),xy(.04,.99,.02)];
       path(g,shadow);g.fillStyle='rgba(49,38,27,.16)';g.fill();
-      const icon={'Anvil':49,'Tool rack':48,'Stock shelves':4,'Dispensary cabinet':1,'Saddle rack':15,
-        'Net frame':12,'Rope rack':12,'Roll rack':9,'Deed shelves':8,'Ledger shelves':7}[name];
-      if(icon!=null){
-        const painting=tradePainting(icon),[cx,cy]=xy(.5,.62,.01);
-        const size=icon===49?17:icon===48?37:28;
-        if(painting){g.drawImage(painting,cx-size/2,cy-size,size,size);return;}
-      }
       if(support==='upright'){
         const timber=drum(176,524,36,148);
         if(name==='Bonded crates'){
@@ -1289,7 +1306,7 @@
       const bays=levelGeometry(b,level).walls.filter(s=>!s.front&&!s.door&&
         !windowOpening(b,s,s.ib,s.ia,0,level.height,false));
       // Use the public map gallery where possible. The back storeroom
-      // walls are separated from visitors by full-height partitions.
+      // walls are separated from visitors by partitions.
       const gallery=bays.filter(s=>s.mid[1]>=2.25);
       return (gallery.length?gallery:bays).map(wall=>({wall,a:wall.ib,e:wall.ia}));
     }
@@ -1416,6 +1433,7 @@
         !windowOpening(b,wall,wall.ib,wall.ia,z,z+lev.height,wall.door));
       const used=new Set(), plan=new Map();
       for(const [i,f] of lev.fit.entries()){
+        if(f[5])continue;
         const [label,x,y,w,h]=f, target=[x+w/2,y+h/2];
         if(/shel(?:f|ves)|(?:roll|ledger|dispensary) (?:rack|cabinet)/i.test(label)){
           const stock=/roll/i.test(label)?'scrolls':/ledger|deed|dispensary/i.test(label)?'ledgers':'books';
@@ -1540,24 +1558,33 @@
         const rear=outer&&behindInside(b,s,focus);
         key=wallOrder(b,pr,s,z,z+h,focus,key,rear);
         const box=wallBox(pr,s,z,z+h);
-        draw=reuse(s,box,draw);
+        // Street previews need separate rasters even at full-height rear
+        // corners. Lowering the neighbouring wall exposes their end faces.
+        // Each section owns a stable, unique start point.
+        draw=reuse(preview?s:s.a,box,draw);
         if(h<=LOW_OBSTACLE_HEIGHT||!focus||rear||key<=focus.depth||!(hiddenPlanes.has('drum')||hiddenPlanes.has(plane(s)))){add(key,draw);return;}
         add(key,g=>reveal(g,draw,focus,box));
       }
-      const outerPlanes=obstructedPlanes(walls,()=>lev.height,true);
+      const elevation=s=>roomWallHeight(lev.height,s.front,!preview);
+      const outerPlanes=obstructedPlanes(walls,elevation,true);
       const mounts = roomMounts(b,lev,walls,z);
       const chart=lev.name==='Ground'&&facade?.regionChartMount;
       if(chart&&!preview)placeMapWallChartTarget(pr,z,chart);
-      for(const s of (lessonCut ? walls.filter(wall=>!wall.front) : walls))wallLayer(s,base+depth(s.mid)-.015,lev.height,outerPlanes,g=>{
-        paintWall(g,pr,b,s,z,lev.height,lev.name!=='Ground',true);
-        const kind = mounts.get(s);
-        if (kind) paintWallMount(g,pr,s,kind,z);
-        if (chart?.wall===s) paintMapWallChart(g,pr,z,chart);
-      },true);
+      for(const [i,s] of walls.entries()){
+        if(lessonCut&&s.front)continue;
+        const h=elevation(s);
+        wallLayer(s,base+depth(s.mid)-.015,h,outerPlanes,g=>{
+          paintWall(g,pr,b,s,z,lev.height,lev.name!=='Ground',true,h,
+            elevation(walls.at(i-1)),elevation(walls[(i+1)%walls.length]));
+          const kind = mounts.get(s);
+          if (kind) paintWallMount(g,pr,s,kind,z);
+          if (chart?.wall===s) paintMapWallChart(g,pr,z,chart);
+        },true);
+      }
       // The flight has an open timber guard on the practice-hall side. Its posts
       // follow the surveyed barrier and stop on each side of the actual doorway.
       const stairGuard=s=>b.id===3&&Math.abs(s.mid[0]-2)<.01&&s.mid[1]>=1&&s.mid[1]<=5.5;
-      const dividerHeight=s=>stairGuard(s)?.93:b.id===11&&s.mid[1]<=4?1.02:lev.height-.18;
+      const dividerHeight=s=>stairGuard(s)?.93:b.id===11&&s.mid[1]<=4?1.02:preview?lev.height-.18:CUTAWAY_DIVIDER;
       const dividerPlanes=obstructedPlanes(partitions,dividerHeight,false);
       for(const s of (lessonCut ? [] : partitions)){
         const stall=b.id===11&&s.mid[1]<=4,h=dividerHeight(s);
@@ -1582,6 +1609,12 @@
       const fitted=measuredFurnishingPlan(b,lev);
       for(const f of lev.fit) {
         const [label,x,y,w,h]=f;
+        if(f[5]){
+          const {depth,paint,box,tall}=shopPiece({art:f[5],x:x+.09,y:y+.09,w:w-.18,h:h-.18},pr,z);
+          const key=base+depth,draw=reuse(f,box,paint);
+          add(key,tall&&focus&&key>focus.depth?g=>reveal(g,draw,focus,box):draw);
+          continue;
+        }
         if(label==='Training dummy'&&facade)continue; // The training target is the live, interactive dummy at this fitting.
         const key=base+x+y+(w+h)*.54,high=z+(fixtures[label]?.[1]||diagonalFittings[label]?.[2]||1);
         const setup=fitted.get(f);
@@ -1649,7 +1682,7 @@
           else stair(g,pr,flight,z,rise,false);});
       }
     }
-    function collect({building:b,level='Ground',occupied=false,lessonCut=false,project,add,player,now=performance.now(),facade,visibility}){
+    function collect({building:b,level='Ground',occupied=false,lessonCut=false,project,add,player,companion,now=performance.now(),facade,visibility}){
       const pr=(x,y,z=0)=>project(b.x+x,b.y+y,z);
       const lev=typeof level==='object'?level:b.levels.find(l=>l.name===level)||b.levels.find(l=>l.name==='Ground');
       const points=outline(b,facade),hit={signs:[],doors:[]};
@@ -1657,7 +1690,7 @@
       const focus=center?{x:center[0],y:center[1],worldX:player.x,worldY:player.y,depth:player.x+player.y,
         r:visibility?.radius??32,transparency:visibility?.transparency??.8}:null;
       const order=MeasuredFloor.facadeOrder(b,spans(points),occupied?null:player);
-      const shellView=occupied?null:drawShell(b,points,pr,add,focus,facade,order);
+      const shellView=occupied?null:drawShell(b,points,pr,add,focus,facade,order,companion);
       if(shellView&&facade){
         const ground=b.levels.find(l=>l.name==='Ground');
         for(const l of b.levels.filter(l=>l===ground||l.name==='Upper')){
@@ -1682,7 +1715,7 @@
       }
       if(occupied)occupiedRoom(b,lev,facade,points,pr,add,player,false,focus,lessonCut);
       if(lessonCut)return hit;
-      const s=signGeometry(b,pr,facade?.tradeTypes?.[0]);
+      const s=!occupied&&signGeometry(b,pr,facade?.tradeTypes?.[0]);
       if(s){
         if(facade?.tradeTypes){
           s.types=facade.tradeTypes;
@@ -1699,7 +1732,7 @@
       for(const [i,d] of b.doors.entries()){
         const center=axis(b,d.side,d.k+d.span/2),worldMid=[b.x+center[0],b.y+center[1]];
         const near=player&&Math.hypot(player.x-worldMid[0],player.y-worldMid[1])<1.55;
-        const {a,e,polygon}=doorFace(b,d,pr),id=facade||b;
+        const {a,e,polygon,high}=doorFace(b,d,pr,occupied),id=facade||b;
         let states=doorStates.get(id);if(!states){states=[];doorStates.set(id,states);}
         const motion=states[i]||{time:now,amount:near?1:0},dt=Math.max(0,Math.min(.14,(now-motion.time)/1000));
         if(facade?.doorMotion?.[i])motion.amount=facade.doorMotion[i].amount;
@@ -1720,11 +1753,10 @@
             add(orderDoor(-.001),g=>g.drawImage(canvas,origin[0]+(x-item.px)*scale,origin[1]+(y-item.py)*scale,w*scale,h*scale));
           }
         }
-        const covered=focus&&front>focus.depth&&(wallCovers(b,pr,a,e,0,d.heightMetres,focus)||
-          (occupied&&doorWithinReveal(polygon,focus)));
-        const draw=g=>door(g,pr,b,d,motion.amount),box=covered&&wallBox(pr,{a,b:e},0,d.heightMetres+.5);
+        const covered=!occupied&&focus&&front>focus.depth&&wallCovers(b,pr,a,e,0,d.heightMetres,focus);
+        const draw=g=>door(g,pr,b,d,motion.amount,occupied),box=covered&&wallBox(pr,{a,b:e},0,d.heightMetres+.5);
         add(front,covered?g=>reveal(g,draw,focus,box):draw);
-        add(orderDoor(.002),g=>thresholdFrame(g,pr,a,e,d.heightMetres,d.side==='S'?[0,1]:[1,0],focus,front));
+        add(orderDoor(.002),g=>thresholdFrame(g,pr,a,e,high,d.side==='S'?[0,1]:[1,0],occupied?null:focus,front));
         if(covered&&!revealedVenue())add(orderDoor(.003),g=>innerDoorTrim(g,polygon,focus));
         const info={at:d.at,outside:d.out,side:d.side,serviceId:facade?.serviceId,buildingId:b.id};
         hit.doors.push({...info,polygon});
@@ -1732,7 +1764,7 @@
       return hit;
     }
     return {collect,streetFitting,waterfrontFixture,stats,reveal,isReveal:image=>image===revealLayer,sign,signPanel,furnishing,furnishingBase,floorMat,thresholdFrame,innerDoorTrim,doorWithinReveal,doorLatch,rearRoomWindowFaces,mapChartBays,grandAtlasDesk,furnishingObject,furnishingProps,furnitureSettings,measuredFurnishingPlan,
-      measuredWallDressing:(b,lev)=>[...roomMounts(b,lev,levelGeometry(b,lev).walls,heightOf(b,lev)).values()]};
+      windowSegments,measuredWallDressing:(b,lev)=>[...roomMounts(b,lev,levelGeometry(b,lev).walls,heightOf(b,lev)).values()]};
   })();
   function tallyArchitectureLayers(view){return TallyportArchitecture.collect(view);}
   function tallyStreetFitting(g,project,kind,x,y,w,h){return TallyportArchitecture.streetFitting(g,project,kind,x,y,w,h);}

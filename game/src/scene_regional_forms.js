@@ -99,9 +99,9 @@
         const dx=spec.x-previousX,dy=spec.y-previousY;
         for(const e of m.ents)if(e.venueId===previous.id)regionalMoveOccupant(m,e,e.x+dx,e.y+dy);
         for(const p of m.props)if(p.venueId===previous.id){p.x+=dx;p.y+=dy;}
-        b.x=spec.x;b.y=spec.y;b.by=(b.y+b.h)*T-1;
+        b.x=spec.x;b.y=spec.y;
       }
-      b.w=spec.w;b.plan=plan;b.diagram=diagram;
+      b.w=spec.w;b.h=spec.h;b.by=(b.y+b.h)*T-1;b.plan=plan;b.diagram=diagram;
       if(spec.bevel){
         b.regionalOutline=regionalBevel(plan,spec.bevel);
         if(b.regionalOutline){
@@ -129,6 +129,9 @@
       for(const [i,tile] of plan.tiles.entries()){
         if(!tile)continue;
         const x=b.x+i%b.w,y=b.y+Math.floor(i/b.w),k=x+y*m.w;
+        if(spec.workshopRefit){
+          m.o[k]=m.fo[k]=m.surface[k]=m.townPublic[k]=0;
+        }
         m.keep[k]=1;m.reg[k]=m.b[k]=b.r;
         m.t[k]=tile===Buildings.COURT?regionalGroundTile(b.r):3;
         m.solid[k]=Number(tile===Buildings.WALL);
@@ -198,7 +201,8 @@
     if(world.streetHours?.time.phase==='night')return false;
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
       const x=e.x+dx,y=e.y+dy,i=x+y*map.w;
-      if(Math.hypot(x-home[0],y-home[1])>1||map.doorApproaches.has(i)||map.venueStairs.has(i)||map.venueGroundLandings.has(i)||
+      if(Math.hypot(x-home[0],y-home[1])>1||map.doorApproaches.has(i)||map.shopCustomers?.has(i)||
+        map.venueStairs.has(i)||map.venueGroundLandings.has(i)||
         map.venueRoofs.get(i)!==b||!npcStepClear(e,dx,dy))continue;
       const before=venueReach(map,b);
       if(!before.has(i)||venueReach(map,b,i).size!==before.size-1)continue;

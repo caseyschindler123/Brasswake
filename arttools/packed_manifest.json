@@ -49185,5 +49185,14 @@
       1152,
       1920
     ]
+  },
+  {
+    "path": "art/venues/workshop.webp",
+    "size": 1526606,
+    "sha256": "f7224d8a6fa128e57ccb2f508094d9734670cc6bdad37558ffba941d68545f8d",
+    "dimensions": [
+      1792,
+      1792
+    ]
   }
 ]

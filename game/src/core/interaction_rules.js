@@ -8,7 +8,7 @@ const InteractionRules = (() => {
   const reachFor = (entity, conversation) =>
     entity.kind==='farmwild' ? 4 : conversation && conversationKinds.has(entity.kind) ? 1.75 : reach;
   const interactionReach = (entity, human = false) =>
-    human || conversationKinds.has(entity.kind) || ['mon','boss','guard','keeper','stallkeep','banker'].includes(entity.kind)
+    human || entity.shopDesk || conversationKinds.has(entity.kind) || ['mon','boss','guard','keeper','stallkeep','banker'].includes(entity.kind)
       ? 2.5 : reachFor(entity,true);
   const cell = Math.round;
   const epsilon = 1e-9;
@@ -63,7 +63,8 @@ const InteractionRules = (() => {
       if (x < 0 || y < 0 || x >= map.w || y >= map.h) return true;
       const i = y * map.w + x;
       const {solid,occupant}=collision?collision(x,y):{solid:map.solid[i],occupant:map.occ.get(i)};
-      const fixtureSurface = fixture && (entity.kind !== 'fish' || map.t[i] === 4);
+      const fixtureSurface = fixture && (entity.kind !== 'fish' || map.t[i] === 4) ||
+        !endpoint && entity.shopDesk?.cells?.includes(i);
       // Nonblocking contacts and dropped loot can share a person's endpoint.
       const otherPerson=occupant?.npcLook||occupant?.lessonRole==='reid'||occupant?.lessonRole==='tamsin';
       const sharedContactTile=endpoint&&otherPerson&&

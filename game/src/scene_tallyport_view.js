@@ -279,7 +279,7 @@
   }
   function tallyStreetLayer(list,kind,box,entity){
     const [x,y,w,h]=box,pr=tallyView.project;
-    list.push([x+y+(w+h)/2,null,g=>tallyStreetFitting(g,pr,kind,...box)]);
+    if(kind)list.push([x+y+(w+h)/2,null,g=>tallyStreetFitting(g,pr,kind,...box)]);
     if(entity){
       const a=pr(x,y,.95),b=pr(x+w,y,.95),c=pr(x+w,y+h),d=pr(x,y+h,.95);
       const polygon=[a,b,pr(x+w,y),c,pr(x,y+h),d];
@@ -322,6 +322,13 @@
   }
   function tallyBuildings(list,visible,now){
     tallyLayers=list;
+    const guide=GUIDE&&!GUIDE.hidden&&!P.venueFloor&&host.walkTarget?.()&&
+      Math.hypot(GUIDE.fx-P.fx,GUIDE.fy-P.fy)<6?GUIDE:null;
+    let companion=null;
+    if(guide&&tallyView.focus){
+      const [x,y]=tallyView.project(guide.fx+.5,guide.fy+.5,.9);
+      companion={...tallyView.focus,x,y,depth:guide.fx+guide.fy+1};
+    }
     for(const facade of visible){
       if(!facade.measured)continue;
       const record=facade.measured,{x,y,w,h}=facade;
@@ -335,7 +342,7 @@
       const occupied=lessonCut||buildingContainsPlayer(facade)||revealedVenue()?.building===facade;
       const layer=occupied?revealedVenue()?.floor||0:0;
       venueDoors(facade,[],true);
-      const hits=tallyArchitectureLayers({building:record,level:layer>0?'Upper':layer<0?'Cellar':'Ground',occupied,lessonCut,
+      const hits=tallyArchitectureLayers({building:record,level:layer>0?'Upper':layer<0?'Cellar':'Ground',occupied,lessonCut,companion,
         project:tallyView.project,add:(depth,paint)=>{
           const item=[depth,null,paint];item.tallyFacade=facade;item.tallyBox=box;list.push(item);
         },player:{x:P.fx+.5,y:P.fy+.5,z:tallyPlayerElevation()},visibility:host.visibilitySettings?.(),now,facade});

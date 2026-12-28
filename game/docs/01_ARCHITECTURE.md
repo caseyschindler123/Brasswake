@@ -200,7 +200,13 @@ The running version comes from the release ID in the loaded HTML. The roster and
 
 [Verified assets, interrupted updates and device limits](systems/saves.md#offline-play-saves-and-remaining-device-checks)
 
+### Fitted town floors
+
+After seeded world construction, [measured plans](../src/tallyport_plan.js) and [regional parcels](../src/scene_regional_forms.js) establish doors and wall outlines. [Service placement](../src/scene_trade.js) then binds staff to their existing address. [Regional rooms](../src/scene_regional_shops.js) apply the local furniture and clear obsolete collision caches. Floor solids, contact and rendering read the same rectangles. Rebuild the rooms on entry to a world. Save owned furniture separately. [Layout 3 recovery](systems/saves.md) translates affected old locations once, independently of the account version. Keep rural site IDs separate from public services.
+
 ## Decision log
+
+- 2026-12-28. Move the physical town layout to revision 3 with stable lot IDs, reconstructed floor fittings and rural yards.
 
 - 2026-12-28. Start world construction earlier and narrow art invalidation. Preserve surface and audio readiness, the ship checkpoint and the full offline install.
 

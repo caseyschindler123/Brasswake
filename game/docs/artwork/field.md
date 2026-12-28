@@ -31,13 +31,15 @@ Butterflies are ivory or sulphur-yellow and only appear on open grass in the fou
 
 **Obstacles and sightlines.** The [visibility setting](../systems/menus.md) clears the area around the head and torso. A tall obstruction regains opacity near the boots to show its base. Keep low physical barriers visible at every setting, including the stair guards in the Harbour Training Hall, terrace rails, fences and low counters. Town walls and dividers up to 1.15 metres stay opaque. Set the height from the physical fitting. A long tabletop can occupy many pixels without hiding the player’s head.
 
-The [Tallyport renderer](../../src/scene_tallyport_architecture.js) and [regional renderer](../../src/scene_regional_diagonal.js) share the low barrier rule. [Households](../../src/scene_household_diagonal.js) keep their terrace guards visible. Collision still comes from the original floor and doorway measurements. The [grounds journey](../../qa/journey/grounds.cjs) checks both the closed edge and the open passage beside the dojo stairs.
+The [Tallyport renderer](../../src/scene_tallyport_architecture.js) and [regional renderer](../../src/scene_regional_diagonal.js) share the low barrier rule. On entry the roof lifts. The foreground, including the moving door, drops to a solid 0.24 m sill. Interior screens and courts drop to 0.32 m. Full rear walls support the windows, lamps and [fitted shelves](../ARTWORK.md#fitted-shop-art). Keep separate caches for full-height previews and exposed occupied ends. Outdoor occlusion still uses the foreground mask. During the harbour walk, a separate roof hiding Tamsin as she rounds a corner uses the same visibility settings. Give the player priority if both are behind that roof. [Households](../../src/scene_household_diagonal.js) keep their terrace guards visible. Collision still comes from the original floor and doorway measurements. The [grounds journey](../../qa/journey/grounds.cjs) checks both the closed edge and the open passage beside the dojo stairs.
 
 **Field labels.** Align the tracked task with the top of the minimap. A short geographic name below the map fades after ten seconds. Preserve the same timer across floors and shop entrances. Keep pursuit, danger and recommended skill visible independently. Reserve the centre banner for creature territory. The [field checks](../../qa/rules/field-hud.test.cjs) cover expiry and tournament countdowns across a new year.
 
 **Creature motion and attacks.** `creature_motion.js` and `creature_gaits.js` supply distance-driven directional gait and attack pose. `creature_attacks.js` assigns ordinary attacks by species or profile, with encounter-specific scripts retaining their authored behavior. `live_combat.js` owns attack timing and release. The scene advances released flights on active world time, using the same physical sight masks as the player. A flight can strike once, expire or stop at cover. Relocation clears flights. Use the visible movement and cover scenarios alongside the balance harness.
 
 Rendered NPC head/silhouette geometry owns name placement (12 CSS px). Actor separation uses ground shadows plus a softened subpixel dark edge after Casey's capture feedback. Actor frame/head/body caches are bounded; creation transforms only needed head cuts rather than whole hair atlases. `previewHuman` renders actual directional avatars. Environment effects draw visible areas only; architecture decoration leaves compiled structural masks authoritative.
+
+The [shop atlas](../ARTWORK.md#fitted-shop-art) replaces the old inventory clusters beside merchants. Anchor the counter at its nearest vertical edge. Project each face along its own floor axis and mirror the long edge for a side aisle. Keep the clickable workbench surface over the visible bench.
 
 ## Outdoor sunlight
 
@@ -98,6 +100,8 @@ The original 112 guide plates use 28 four-subject sheets, 352 × 352 output and 
 Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Replay the [plant packer](../../../arttools/farm_plant_art.py) with Pillow 13 and the [source manifest](../../../arttools/farm_plant_art_sources.json).
 
 ## Decision log
+
+- 2026-12-28. Lower occupied room edges and use the measured returns for window and lamp mounts. Preserve the outdoor visibility mask.
 
 - 2026-12-28. Skip unused terrain samples during entry. Preserve all initial cells and the order of later world generation.
 

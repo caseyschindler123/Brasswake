@@ -13,7 +13,8 @@
     'Dispatch desk':'ltable','Ledger shelves':'shelf','Permits counter':'counter',
   };
   function measuredFittings(spec,level){
-    const pieces=level.fit.map(([label,x,y,w,h])=>{
+    const pieces=level.fit.map(([label,x,y,w,h,art])=>{
+      if(art)return {p:'f1_counter',x:x+w/2,y:y+h-.1,label,box:[x,y,w,h],shopArt:art};
       const key=measuredArt[label],p=/^(venue_|dj_|chart_|scroll_)/.test(key)?key:'f1_'+key;
       return {p,x:x+w/2,y:y+h-.1,label,box:[x,y,w,h]};
     });
@@ -119,7 +120,10 @@
         const f=b.measuredLevel.fit.find(([name])=>name==='Training dummy'),at=[b.x+f[1],b.y+f[2]];
         m.solid[at[1]*m.w+at[0]]=0;measuredSiting(m,e,at);continue;
       }
-      const want=e.station?casino[e.station]:e.kind==='banker'?[7,1]:e.kind==='cartographer'?[6,4]:old;
+      const position=b.measured.id===9?(e.kind==='healer'?[3,1]:[4,4]):
+        b.measured.id===8?(e.kind==='shopkeep'?[2,2]:[6,3]):
+        b.measured.id===7?[2,3]:null;
+      const want=position||(e.station?casino[e.station]:e.kind==='banker'?[7,1]:e.kind==='cartographer'?[6,4]:old);
       const at=measuredSeat(m,b,want,reserved);
       if(!at)throw Error('No staff position for '+e.name+' in '+b.name);
       measuredSiting(m,e,at);e.venueId=b.plan.id;
@@ -187,7 +191,8 @@
       const eligible=b=>b.r===1&&b.slot===slot&&!used.has(b);
       const b=m.blds.find(b=>eligible(b)&&b.x===spec.old[0]&&b.y===spec.old[1])||
         m.blds.find(b=>eligible(b)&&(b.name===spec.name||b.townCore));
-      if(!b||b.w!==spec.w||b.h!==spec.h)throw Error('Missing surveyed footprint for '+spec.name);
+      const [w,h]=spec.seedSize||[spec.w,spec.h];
+      if(!b||b.w!==w||b.h!==h)throw Error('Missing surveyed footprint for '+spec.name);
       used.add(b);
       return {b,spec,oldX:b.x,oldY:b.y,staff:[],oldStair:m.venues.get(b.plan.id)};
     });
@@ -238,7 +243,8 @@
     for(const {b,spec,oldStair} of assignments){
       if(oldStair)m.venueStairs.delete(oldStair.stair.y*m.w+oldStair.stair.x);
       const ground=spec.levels.find(l=>l.name==='Ground'),id=b.plan.id;
-      b.x=spec.x;b.y=spec.y;b.by=(b.y+b.h)*T-1;b.name=spec.name;b.doorMotion=null;
+      b.x=spec.x;b.y=spec.y;b.w=spec.w;b.h=spec.h;
+      b.by=(b.y+b.h)*T-1;b.name=spec.name;b.doorMotion=null;
       measuredLevel(b,spec,ground,id);
       for(let yy=-1;yy<=b.h;yy++)for(let xx=-1;xx<=b.w;xx++){
         const x=b.x+xx,y=b.y+yy,i=y*m.w+x,near=m.landmarkProximity.get(i)||[];
@@ -352,9 +358,10 @@
       name:'Dock Cat',sub:'Inspect',solid:0,sprite:'a11'});
     const workshop=assignments.find(({spec})=>spec.id===7)?.b;
     if(workshop){
-      const reserved=measuredProtected(m,workshop);
-      const at=measuredSeat(m,workshop,[4,2],reserved);
-      if(at)addEnt(m,{kind:'bench',lessonBench:true,x:at[0],y:at[1],r:1,name:'Workshop bench',
-        solid:0,ok:'bench',venueId:workshop.plan.id});
+      const [,u,v,w,h]=workshop.measuredLevel.fit.find(f=>f[5]==='bench');
+      const x=workshop.x+u+1,y=workshop.y+v;
+      m.solid[y*m.w+x]=0;
+      addEnt(m,{kind:'bench',lessonBench:true,x,y,r:1,name:'Workshop bench',
+        fittedBench:[x-1,y,w,h],solid:1,ok:'bench',venueId:workshop.plan.id});
     }
   }

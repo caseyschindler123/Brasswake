@@ -23,9 +23,9 @@
     // Four Fords
     {smith:'building-4-363-717', stable:'stable-4', bank:'bank-4',
       healer:'building-4-336-684', tavern:'building-4-337-711', architect:'architect-4',
-      jeweler:'building-4-334-718', books:'building-4-351-678', fishmonger:'building-4-331-712',
+      jeweler:'building-4-334-718', fishmonger:'building-4-331-712',
       carpenter:'building-4-344-683', shop:'building-4-373-694', tools:'building-4-344-683',
-      cartographer:'building-4-351-678', guild:'building-4-343-692', dojo:'dojo-4',
+      cartographer:'building-4-351-678', books:'building-4-351-678', guild:'building-4-343-692', dojo:'dojo-4',
       casino:'casino-4'},
     // Cinderwick
     {smith:'building-5-118-511', stable:'stable-5', bank:'bank-5',
@@ -67,10 +67,6 @@
     clothier:['clothier'],stationer:['stationer'],printer:['printer'],dye:['dye'],mapSeller:['mapSeller'],
     market:['stallkeeper','provisioner'],guild:[],dojo:[],casino:[],ferry:[]
   };
-  // Same slot in all three rows of sixteen pieces (stock, workstation, counter).
-  const tradeWares={jeweler:0,apothecary:1,bookseller:2,fishmonger:3,provisioner:4,tools:5,clothier:6,
-    carpenter:7,banker:8,architect:9,farm:10,innkeeper:11,tackle:12,stonemason:13,fletcher:14,stablekeeper:15,
-    stallkeeper:4,cartographer:9,mapSeller:9,printer:2,dye:6,stationer:2,nursery:10,baker:4};
   const tradeLabel=role=>({tackle:'Tackle Dealer',tools:'Tool Merchant',mapSeller:'Map Seller',dye:'Dye Merchant',
     farm:'Farm Supplier',nursery:'Nursery Keeper',boatseller:'Boat Seller',ferry:'Ferryman'}[role]||role[0].toUpperCase()+role.slice(1));
   function tradeDoor(b){
@@ -140,6 +136,7 @@
       const local=m.ents.filter(e=>town===9?e.blackwakeService:e.r===town&&!e.blackwakeResident);
       function staff(e,role,b){
         e.tradeIdentity=e.name;e.tradeTown=town;e.tradeRole=role;
+        if(e.shopDesk)faceActor(e,e.tradeCustomer[0]-e.x,e.tradeCustomer[1]-e.y);
         e.name=town===9&&role==='stallkeeper'?'Fence':town===9&&role==='architect'?'Builder':tradeLabel(role);
         if(b){
           e.tradeSide=b.tradeNames.length?1:-1;
@@ -157,12 +154,12 @@
         return e;
       }
       function hire(role,b,anchor,side){
-        const pitch=tradePitch(m,b,anchor,side,reachable,occupied);
+        const pitch=harbourCounter(m,b,role)||tradePitch(m,b,anchor,side,reachable,occupied);
         if(!pitch)throw Error('No staffed counter for '+town+' '+role);
         const {x,y,room,customer}=pitch;
         occupied.add(y*m.w+x);occupied.add(customer[1]*m.w+customer[0]);
-        const e=addEnt(m,{kind:role==='provisioner'?'shopkeep':'specialist',name:tradeLabel(role),r:b?.r||town,x,y,solid:0,
-          venueId:room?b.plan.id:undefined,tradeCustomer:customer,tradeFront:!room,
+        const e=addEnt(m,{kind:role==='provisioner'?'shopkeep':'specialist',name:tradeLabel(role),r:b?.r||town,x,y,solid:pitch.desk?1:0,
+          venueId:room?b.plan.id:undefined,tradeCustomer:customer,tradeFront:!room,shopDesk:pitch.desk,
           ...(town===9?{blackwakeResident:true,blackwakeService:b.plan.id.split(':')[1]}:{})});
         return staff(e,role,b);
       }
@@ -176,6 +173,13 @@
           const worker=team.find(e=>!e.tradeRole&&['shopkeep','specialist','stablekeep','healer','banker','tavern',
             'architect','cartographer','stallkeep'].includes(e.kind));
           if(worker){
+            const seat=harbourCounter(m,b,role);
+            if(seat){
+              worker.solid=1;
+              measuredSiting(m,worker,[seat.x,seat.y]);
+              worker.shopDesk=seat.desk;
+              worker.tradeCustomer=seat.customer;
+            }
             if(role==='innkeeper'&&[4,6,8].includes(town)){
               // A guest at the dining table leaves only the landing. Use the
               // public serving hatch rather than blocking the top of the steps.
@@ -237,6 +241,7 @@
         m.tradeStalls.push({type:'market',e:fish,team,grand:true});
       }
     }
+    fitRegionalShops(m,reachable);
   }
 
   function tradePainting(tile){
@@ -244,51 +249,19 @@
     return img(file)?.ok?cut(file,tile%6*192,Math.floor(tile/6)*192,192,192):null;
   }
   function tradeDisplay(e,list,gx,gy,z,scale,now){
-    const role=e.tradeRole,goods=tradeWares[role],smith=role==='armorer'||role==='weaponsmith';
-    if((goods==null&&!smith)||e.dead||e.hidden)return;
+    if(e.shopDesk)return;
+    const role=e.tradeRole;
+    if(e.dead||e.hidden||!ShopPaint['desk:'+(sharedGoods[role]||role)])return;
+    // Open markets use a single narrow stall along the customer-facing edge.
     const [sx,sy]=tallyView.project(gx,gy,z),x=Math.round(cam.x*K)/K+sx,y=Math.round(cam.y*K)/K+sy;
-    // Separate painted inventory behind the merchant from the low, customer-facing
-    // desk. The display occupies the service bay and leaves the doorway open.
-    const add=(index,dx,dy,width,order,flip=false,alpha=1)=>{
-      const image=tradePainting(index);
-      if(!image)return;
-      const w=width*scale;
-      list.push([gx+gy+order,image,x+dx*scale-w/2,y+dy*scale-w,flip,w/lw(image),0,alpha]);
-    };
-    if(smith){
-      const arm=role==='armorer',outer=arm?1:-1;
-      const space=e.tradeMarket?.78:e.tradeTown===9?.75:1;
-      const fit=(id,dx,dy,w,depth,flip=false,alpha=1)=>add(id,dx*space,dy*space,w*space,depth,flip,alpha);
-      if(arm){
-        fit(53,24,-6,28,-.13,true);
-        fit(52,43,3,32,-.12);
-        if(!e.tradeMarket)fit(56,29,11,25,.03,true);
-      }else{
-        fit(51,-19,-7,30,-.13);
-        if(!e.tradeMarket){
-          fit(48,-47,-2,35,-.12,false,.965+.035*Math.sin(now/110));
-          fit(50,-54,10,14,.02);
-          fit(49,-31,11,18,.03);
-        }
-      }
-      fit(arm?55:54,outer*2,14,31,.04,arm);
-    }else{
-      const side=e.tradeSide||-1,market=e.tradeMarket||['stallkeeper','farm','nursery'].includes(role);
-      const compact=market||e.tradeTown===9||role==='stablekeeper';
-      const width=compact?21:27,mirror=side>0;
-      const work=role==='dye'?31:16+goods;
-      const shelf=role==='stablekeeper'||role==='architect'||role==='cartographer'||role==='mapSeller';
-      if(role!=='nursery')add(goods,side*(compact?14:19),-6,width,-.11,mirror);
-      if(!shelf&&role!=='stallkeeper'&&role!=='farm'){
-        add(work,side*(compact?20:26),7,compact?14:19,.02,mirror);
-      }
-      add(role==='nursery'?26:32+goods,0,compact?10:13,compact?19:24,.04,mirror);
-    }
+    const side=e.tradeSide||-1;
+    const pitch=side>0?{x:gx+.08,y:gy-.55,w:.46,h:1.1}:{x:gx-.55,y:gy+.08,w:1.1,h:.46};
+    const {paint}=shopPiece({...pitch,art:'desk:'+role},tallyView.project,z);
+    list.push([gx+gy+.04,null,paint]);
     if(e.tradeMarket||e.tradeFront||['farm','nursery','stallkeeper'].includes(role)){
       const type=({bookseller:'books',provisioner:'shop',stonemason:'mason',stallkeeper:'market',tackle:'fishmonger'})[role]||role;
       if(ServicePlaces.types[type]){
         const sign=serviceSign(type,e.r),w=11*scale;
-        const side=e.tradeSide||-1;
         list.push([gx+gy+.05,sign,x+(side*14-5.5)*scale,y-25*scale,false,w/lw(sign),0,1]);
       }
     }

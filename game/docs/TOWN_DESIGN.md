@@ -44,7 +44,7 @@ Keep the Tallyport dojo’s west rail as a regression case. A climb roughly one 
 
 ## Author from the ground outline
 
-Register a footprint for each storey. Use its outline for the exterior walls, interior floor, collision and occlusion at that elevation. Where an upper storey steps inward, the exposed lower roof ends at the upper wall. Include the stair enclosure in the occupied footprint. Register curved walls and door jambs first. Project the front, side and top of each surface independently. Register door leaves, lintels, sign faces, treads, risers, rails, furniture feet, piles and deck planks to their physical planes. Lift the occupied roof and keep the walls at their measured heights. When a foreground surface overlaps the character, fade its pixels inside a feathered circle around the character. Preserve wall detail beyond the circle and keep surfaces behind the character solid. Use a single aperture for the preview, the shell cut and the moving leaf. Paint the room and its furnishings behind the opening, then the threshold and leaves in depth order. Keep the masonry sill below the leaf. Along the east wall, align planks, rails and hardware with its projected plane. Preserve collision through the threshold.
+Register a footprint for each storey. Use its outline for the exterior walls, interior floor, collision and occlusion at that elevation. Where an upper storey steps inward, the exposed lower roof ends at the upper wall. Include the stair enclosure in the occupied footprint. Register curved walls and door jambs first. Project the front, side and top of each surface independently. Register door leaves, lintels, sign faces, treads, risers, rails, furniture feet, piles and deck planks to their physical planes. Lift the occupied roof. Keep the rear elevation and lower foreground walls and moving leaves to a solid 0.24 m sill. Use 0.13 tile returns and 0.32 m room, screen and courtyard dividers. Preserve the 0.93 m training guard, 1.02 m stall rail and terrace guards. Attach lights and window fittings to intact backing. Separate the full-height preview and occupied corner caches. When a foreground surface overlaps the character, fade its pixels inside a feathered circle around the character. Preserve wall detail beyond the circle and keep surfaces behind the character solid. Use a single aperture for the preview, the shell cut and the moving leaf. Paint the room and its furnishings behind the opening, then the threshold and leaves in depth order. Keep the masonry sill below the leaf. Along the east wall, align planks, rails and hardware with its projected plane. Preserve collision through the threshold.
 
 Use regional painted materials and daylight. Add wear where it has a cause, such as polished thresholds, replaced boards or damp masonry at grade. Check the finish at the actual play scale.
 
@@ -134,14 +134,14 @@ Each module measures 1.50 m. Entrance codes give the face and zero-based bay. S6
 | Harbour Exchange | (967, 2115) | 12 × 9 | ground, upper | E4 public counter · S1–2 cargo entry |
 | Harbour Card Room | (1003, 2132) | 14 × 7 | ground | E5 evening entrance |
 | The Brass Anchor | (992, 2131) | 7 × 7 | ground, upper | E4 guests · S3 kitchen delivery |
-| Harbour Workshop | (1003, 2116) | 6 × 4 | ground | E1–2 cart doors |
-| Harbour Provisioners | (1016, 2115) | 6 × 5 | ground | S2 customers · E1 stock |
+| Harbour Workshop | (1003, 2116) | 9 × 6 | ground | E1–2 cart doors |
+| Harbour Provisioners | (1015, 2114) | 8 × 6 | ground | S3 customers · E2 stock |
 | Harbour Infirmary | (981, 2091) | 7 × 5 | ground, upper | E3 patients |
 | Tallyport Map Room | (967, 2089) | 8 × 7 | ground | S4 cartographer |
 | Harbour Stables | (982, 2079) | 12 × 8 | ground | S5–6 horse doors · E6 keeper |
 | Netmaker’s house | (966, 2081) | 5 × 4 | ground | S1 home |
 | Pilot’s cottage | (973, 2082) | 5 × 4 | ground | E2 home |
-| Chandler’s house | (1005, 2083) | 5 × 4 | ground | S3 home |
+| Chandler’s Jewels | (1005, 2083) | 5 × 4 | ground | S3 customers |
 | Ferryman’s cottage | (1008, 2090) | 5 × 4 | ground | E2 home |
 | Marigold Stores | (966, 2133) | 13 × 9 | ground | S6–7 cargo · E1 tally clerk |
 | Harbour Warehouse | (987, 2150) | 12 × 9 | ground | S4–5 freight · E6 dispatch |
@@ -165,7 +165,7 @@ Each module measures 1.50 m. Entrance codes give the face and zero-based bay. S6
 | Exchange Lane | (979, 2112) | 1 × 13 |
 | Card Room frontage | (1017, 2134) | 1 × 8 |
 | Card Room lane | (999, 2141) | 19 × 1 |
-| Smiths’ Lane | (1009, 2117) | 4 × 2 |
+| Smiths’ Lane | (1012, 2117) | 3 × 2 |
 | Shopfront | (1013, 2120) | 6 × 1 |
 | Quayside | (959, 2088) | 7 × 77 |
 | Quay link | (965, 2109) | 2 × 3 |
@@ -184,6 +184,31 @@ Each module measures 1.50 m. Entrance codes give the face and zero-based bay. S6
 | Stores loading apron | (966, 2142) | 11 × 2 |
 | Warehouse turning apron | (990, 2159) | 11 × 2 |
 | Horse yard | (983, 2089) | 5 × 2 |
+
+### Harbour trade approaches
+
+The workshop keeps its northwest corner. Its open repair floor reaches the two cart bays at (1011,2117) and (1011,2118). Smiths’ Lane now crosses Trade lane to the shop yard. Keep both door aprons clear and leave the outdoor workbench at (1004,2115). The two tiles south of the workshop separate it from South Market Lane. Provisioners expands a tile north, west and east. Customers still arrive at (1018,2120). The stock walk runs east to (1023,2120) and north to (1023,2116). Inside, the two-row stockroom connects at local (4,2) to the shared sales and packing floor.
+
+Apply the two refits in world coordinates. The original 6 × 4 workshop and 6 × 5 shop still identify the seeded buildings and bound earlier [save translations](systems/saves.md#map-migration). Clear the seeded surfaces before resizing. Retain the plan IDs and the private homes, public walks, riverbanks and markets around these lots. Keep the dry verge at (1022,2123) free of tall trees. A willow there hides a customer’s feet at the shop threshold.
+
+### Regional workshops
+
+After seeding the original 6 × 4 workshops, the [regional refit](../src/scene_regional_grade.js) reads the [six workshop masks](../src/pilgrimage_town_plan.js) in world coordinates. All retain the original south door at bay 3 and the same service and plan IDs. Keep the workbench, apprentice, smiths and customer stances within the finished footprint. The inside cell on the entry axis stays clear.
+
+| Workshop | World northwest | Width × depth | Public approach | Constraint |
+| --- | --- | --- | --- | --- |
+| Reed | (1614,2707) | 6 × 6 | (1617,2713) | The northwest corner leaves two cells for the 0.45 m deck turn. Retain the 0.75 m raised floor and its original two treads. |
+| Wool | (1425,1914) | 8 × 5 | (1428,1919) | The rear walk follows row 1913 below the grounds. |
+| Ford | (1146,1624) | 8 × 5 | (1149,1629) | Keep the tapered southwest frontage below the main crossing route. |
+| Copper | (356,1299) | 8 × 6 | (359,1305) | Keep the west passage and south street. |
+| Crystal | (1540,1109) | 6 × 5 | (1543,1114) | Preserve the side lane by Provisioners and the setback from the architect. Move the street lamp and its light outside. |
+| Watch | (1516,423) | 8 × 5 | (1519,428) | The rear walk follows row 422. |
+
+### Reproduce a town survey
+
+From a registered checkout with a [managed build](NIGHTLY.md#project-cleanup), run `node qa/temporary.cjs qa/town-survey.cjs <output.html> [earlier.html]` in `game`. Use a fresh output name in the review folder. A single run records the built revision. Pass its HTML file as the optional last argument on the later build to compare maps and floor plans by stable ID. The [survey](../qa/town-survey.cjs) reads generated buildings, public paving, route areas, entrances, service positions and the actual rooms loaded for each upper floor and cellar. Camp and country footprints appear separately. The report uses a synthetic household with no personal homes.
+
+The December survey covers 194 town lots, 236 floors and 198 exterior door records, including 13 Blackwake lots with four closed cottages. A door can have two leaves. Check each leaf in play even when the first apron is dry and connected. Existing projected sightlines at Copper Counting House, Crystal Infirmary, Council Workshop and the Aldermoot townhouse at (860,739) require a two-way walking check. Keep those sightlines separate from route failures. A clear strip is only a first estimate of expansion space. Check loading turns, street traffic, stairs, adjacent walls and protected sites on the generated surface before changing a footprint.
 
 ## Regional streets, grades and windows
 
@@ -250,6 +275,12 @@ For a home built outside its region use the blueprint style in both preview and 
 The [approved survey](atlas/2026-12-05-eight-walks.html) supersedes the [earlier atlas](atlas/2026-12-05-town-atlas.html). Validate the survey with the [reviewer](atlas/review-eight-walks.cjs) and run the [compiler](atlas/compile-eight-walks.cjs) with --check from any directory. The generated header preserves the compiler’s original path for byte compatibility. Historical source labels in art manifests refer to their original revisions. Use Git at 00855c2d for original provenance and [field art](artwork/field.md) for current references.
 
 ## Decision log
+
+- 2026-12-28. Keep full rear elevations and legible low foreground cutaways. Align both painted faces with walkable room geometry.
+
+- 2026-12-28. Give six regional workshops more floor space behind their existing doors. Preserve the Reed boardwalk, Ford bevel, Crystal side lane and all old service keys.
+
+- 2026-12-28. Expand the two harbour shops for indoor services. Keep the original customer approach, open both cart bays onto Trade lane and reroute deliveries around the larger sales floor. Survey all nine towns from the generated surface.
 
 - 2026-12-27. Connect the existing rules to the building creation example and checks.
 

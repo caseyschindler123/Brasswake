@@ -18,7 +18,7 @@ Keep each door, room, sign and return position on the same building. Use [Town D
   - a competition ground with a public board
   - a dungeon entrance
 
-All eight towns use the diagonal surface camera and measured street approaches. Open doors and shutters reveal the furnished room. Foreground sections fade locally where they obscure the player. Business signs hang beside the entrance and use the same symbols as the map. Tap the sign to see the premises name and services, then walk to the relevant staff member or station. Trees fade their canopy around characters and doorways, keeping the trunk and roots readable where they stop movement. [Town Design](../TOWN_DESIGN.md)
+All eight towns use the diagonal surface camera and measured street approaches. Open doors and shutters reveal the furnished room. On entry, the roof lifts and the near walls and doors drop to a low sill. From the street, foreground sections still fade locally where they obscure the player. Business signs hang beside the entrance and use the same symbols as the map. Tap the sign to see the premises name and services, then walk to the relevant staff member or station. Trees fade their canopy around characters and doorways, keeping the trunk and roots readable where they stop movement. [Town Design](../TOWN_DESIGN.md)
 
 | # | Region | Circle teaches | Dungeon |
 |---|---|---|---|
@@ -47,13 +47,13 @@ See the [street schedules](../../src/scene_living.js), [traveler routines](../..
 
 ### Finding a shop
 
-**Town trade release.** The [counter register](../../src/scene_trade.js) pairs each surveyed building ID with its [picture sign](../../src/world/service_places.js), merchant roles and stock display. Use the building’s live public door. Street hatches keep the residence, apprentice or workbench accessible. Keep solid innkeepers off fitted roads, shoulders and diagonal corners. At a watch post, raise the field book board’s caption and tap target together so the Guard remains selectable. Signs use the same symbols at every town, even if the house has a different name. Tap the sign or a Town map pin for the people inside. Paired symbols share a single pin. Nearby pins separate on resize with a line back to the door. A star marks the current [rare horse](movement.md). The Town map grants neither travel nor survey credit. The private harbour requires discovery.
+**Town trade release.** The [counter register](../../src/scene_trade.js) pairs each surveyed building ID with its [picture sign](../../src/world/service_places.js), merchant roles and stock display. Use the building’s live public door. Walk inside a staffed building and stand on the customer side of the counter. The service button favors that seller over a nearby apprentice or repair bench when contact is clear. Walls and other people still block contact. Outdoor stalls keep their market signs. At a watch post, raise the field book board’s caption and tap target together so the Guard remains selectable. Signs use the same symbols at every town, even if the house has a different name. Tap the sign or a Town map pin for the people inside. Paired symbols share a single pin. Nearby pins separate on resize with a line back to the door. A star marks the current [rare horse](movement.md). The Town map grants neither travel nor survey credit. The private harbour requires discovery.
 
 Each public town has a Blacksmith with a Weaponsmith and Armorer, a Jeweler, Bookseller, Provisioner, Carpenter, Tool Merchant, Fishmonger, Tackle Dealer and Apothecary. Ask the Healer for treatment, the Innkeeper for food, the Banker for storage, the Architect for plans, the Cartographer for maps, and the Stablekeeper for horses. Sell eligible goods to a Stallkeeper at market. The Farm Supplier and Nursery Keeper work there too. Services stay available when residents retire for the night. Story speakers keep their identities and quest duties. See the [stock and resale rules](../systems/economy.md#buying-and-selling).
 
 | Town | Sales counters and shared addresses |
 | --- | --- |
-| Tallyport | The Harbour Workshop’s two bays flank the cart doors. The Exchange has books, Marigold Stores has fish and tackle, the warehouse has furniture and tools and the Chandler’s house has jewelry. |
+| Tallyport | The Harbour Workshop’s two bays flank the cart doors. The Exchange has books, Marigold Stores has fish and tackle, the warehouse has furniture and tools and Chandler’s Jewels has a display case and sales desk. |
 | Brackwater | The Guildhall has books. Find furniture and tools together at the civic hall. The stable follows its actual door. |
 | Haverly | The green has fish and tackle. The civic hall has books. |
 | Four Fords | The Map Room shares its address with the Bookseller. The launch remains at the lake. |
@@ -92,7 +92,17 @@ Town placement uses `pilgrimage_town_plan.js` for original and new addresses and
 
 - **Upper-room state:** `S.interior` is a bounded version-1 `{id,r,f,x,y,back}` reference. Venue floors, including the dojo study galleries, match their supporting structure. Stairs share a local tile between levels. Scene exposes `inInterior`, `venueState` and validated restoration. Physical-world position remains in `S.pos`; upstairs movement autosaves local coordinates. `sceneOwner` prevents saving an old scene into a newly selected slot. New-character arrival rebinds ownership. Death recovery places indoor belongings at the ground stair. Cartography, surface corpses, birds, outdoor lighting and music distinguish upper rooms from the world and real dungeon expeditions.
 
+### Fitted interiors
+
+The [harbour service plan](../../src/scene_shop_fittings.js) assigns 15 positions in Tallyport. In the Workshop, enter from Trade Lane between the two counters. The Armorer stands on your right as you enter and the Weaponsmith on your left. The repair bench sits across the open floor by the tools. Enter the Provisioners from the south for purchases. The east door serves deliveries. The baking and wrapping tables sit across the aisle from the fresh stock.
+
+[Regional plans](../../src/scene_regional_shops.js) assign 124 staffed positions in 95 premises, including Blackwake. They also locate furniture in 49 houses and cottages, three additional workshops, 56 rural homes and 11 outbuildings. Homesteaders retain their original outdoor roles. The barns and stables belong to their yards and have no public service pin. The four closed Blackwake cottages and hostile camps stay closed. [Player homes](../systems/housing.md) keep their owners’ furniture.
+
+Check the physical approaches with the [town trade journey](../../qa/journey/town-trade.cjs) and its [floor survey](../../qa/journey/regional-shops.cjs). The merchant still controls the same inventory, price and quest action. Tamsin’s tour uses the current public entrances.
+
 ## Decision log
+
+- 2026-12-28. Give staffed premises an indoor service position, reserve the customer approach and fit the countryside yards.
 
 - 2026-12-28. Keep the free camera between 115% and 200% while retaining independent lesson framing and chart controls.
 

@@ -1257,7 +1257,7 @@
       const nearby=cell!==false&&(world.venueRoofs?.get(cell)||world.landmarkCells?.get(cell));
       const room=map===world&&(P.venueFloor?.building||P.venueSteps?.building||
         (nearby?.enter&&buildingContainsPlayer(nearby)&&nearby));
-      const town=place.estate?place.region:!place.privateTown&&room?.r;
+    const town=place.estate?place.region:!place.privateTown&&!room?.homesteadId&&room?.r;
       const id=town?'town:'+town:place.id;
       const name=town?host.regionName(town):place.name;
       if(id!==lastPlace){
@@ -4602,6 +4602,9 @@
         (e.support || e.kind === 'dgate' ? 2 : 0);
       if (Math.abs(e.fx - P.fx) > range || Math.abs(e.fy - P.fy) > range) continue;
       const distance = interactionDistance(e);
+      // A clear approach to a staffed counter takes precedence over a
+      // nearby apprentice or workbench only on its reserved customer tile.
+      if(Number.isFinite(distance)&&e.shopDesk&&P.x===e.tradeCustomer[0]&&P.y===e.tradeCustomer[1])return e;
       if (distance < closest) { target = e; closest = distance; }
     }
     return target;
@@ -6283,6 +6286,7 @@
         tallyWaterfrontFixture(list,'board',e.x,e.y,e);
         continue;
       }
+      if(tallyView&&e.fittedBench){tallyStreetLayer(list,null,e.fittedBench,e);continue;}
       if(tallyView&&e.measuredFitting){tallyStreetLayer(list,e.measuredFitting,[e.x,e.y,1,1],e);continue;}
       if(diagonalHouseholds&&e.obj?.c&&(e.kind==='farmnursery'||e.kind==='farmplot'&&e.crop)){
         householdCropLayers(e,list,ox0,oy0);continue;
@@ -7504,7 +7508,8 @@
     if (!world) world = genWorld();
     r = r > 0 && r <= 8 ? r : pos && Geography.region(pos[0], pos[1]) || 1;
     const free = (x, y) => x > 1 && y > 1 && x < WW - 1 && y < WH - 1 && !world.solid[y * WW + x]
-      && landmarkStepClear(world,x,y,x,y) && !pilgrimageGroundCover(world,x,y) && world.t[y * WW + x] !== 4 && world.seen[y * WW + x] && (!world.occ.has(y * WW + x)||actorFootprint(world.occ.get(y * WW + x)));
+      && landmarkStepClear(world,x,y,x,y) && !pilgrimageGroundCover(world,x,y) && world.t[y * WW + x] !== 4 && world.seen[y * WW + x] && (!world.occ.has(y * WW + x)||actorFootprint(world.occ.get(y * WW + x)))
+      && (!restoring||!world.venueRoofs.get(y*WW+x)?.shopFittings||!buildingFloorHit(world,null,x,y,x,y,Movement.radius));
     if(Array.isArray(pos)&&pos.length===2&&pos.every(Number.isFinite)){
       const [px,py]=pos.map(Math.round), key=py*world.w+px;
       if(leaveIsland||world.freshwater?.has(key)&&!free(px,py)){
@@ -8475,6 +8480,9 @@
     pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? findSceneEntity(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({
       ...(new URLSearchParams(location.search).has('visual_test')&&{environmentFixture:fixture=>{environmentFixture=fixture;clearEnvironment();},
         environmentLight:phase=>{if(phase===null||phase>=0&&phase<1)environmentPhaseOverride=phase;return {phase:environmentPhaseOverride??environmentCalendar?.fraction??clock,ambient:environmentAmbient,particles:parts.length,night:environmentLight.night,interior:environmentInterior,settings:SeasonalEnvironment.settings(),snow:environmentSnowAt(curReg),season:environmentCalendar?.season};}}),
+      townWindowSegments,
+      townSolids:(room,venue)=>[...new Set([...floorSolidIndex(room,venue).values()].flat())]
+        .map(({furnishing,points})=>({furnishing,points:points.map(p=>p.slice())})),
       ...(new URLSearchParams(location.search).has('visual_test')&&{kellConditions:conditions=>{
         if(world?.kellArchive)world.kellArchive.visualConditions=conditions;
       }}),

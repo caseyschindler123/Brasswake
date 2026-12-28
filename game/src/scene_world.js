@@ -155,7 +155,7 @@
     }
     if(room.household||room.home||room.slot==='home'){
       registerLegacyHouseholdSolids(room,points=>add(points,true));
-    }else if(room.r>1){
+    }else if(room.r>1||room.homesteadId){
       const shape=regionalShape(room);
       for(const partition of shape.partitions)
         add(floorRectangle(partition.x+.13,partition.y+.13,.73,.73));
@@ -179,6 +179,7 @@
           setup?.substitute?['Chest',x,y,Math.min(w,.95),Math.min(h,.65)]:f)),true);
       }
     }
+    for(const {x,y,w,h} of room.shopFittings||[])add(floorRectangle(x,y,w,h),true);
     floorSolids.set(room,index);
     return index;
   }
