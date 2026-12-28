@@ -27,6 +27,8 @@ Butterflies are ivory or sulphur-yellow and only appear on open grass in the fou
 
 ## Motion and labels
 
+**Human depth.** Keep terrain on its world grid. The existing screen overlay draws the [higher-detail people](characters.md#motion-and-cache-reuse) at their registered size before it draws labels. Scenery in front of people uses a reusable transparent world-sized canvas. Its alpha hides the covered pixels, including the striped market roof, floor clips and fading walls. Resolve the overlap before adding another person. Apply weather and lighting over the composed view. The monastery performance check covers and uncovers the player with the actual stall pattern.
+
 **Obstacles and sightlines.** The [visibility setting](../systems/menus.md) clears the area around the head and torso. A tall obstruction regains opacity near the boots to show its base. Keep low physical barriers visible at every setting, including the stair guards in the Harbour Training Hall, terrace rails, fences and low counters. Town walls and dividers up to 1.15 metres stay opaque. Set the height from the physical fitting. A long tabletop can occupy many pixels without hiding the player’s head.
 
 The [Tallyport renderer](../../src/scene_tallyport_architecture.js) and [regional renderer](../../src/scene_regional_diagonal.js) share the low barrier rule. [Households](../../src/scene_household_diagonal.js) keep their terrace guards visible. Collision still comes from the original floor and doorway measurements. The [grounds journey](../../qa/journey/grounds.cjs) checks both the closed edge and the open passage beside the dojo stairs.
@@ -92,6 +94,8 @@ The original 112 guide plates use 28 four-subject sheets, 352 × 352 output and 
 Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Replay the [plant packer](../../../arttools/farm_plant_art.py) with Pillow 13 and the [source manifest](../../../arttools/farm_plant_art_sources.json).
 
 ## Decision log
+
+- 2026-12-28. Preserve painted foreground coverage for people at screen resolution while keeping terrain density unchanged.
 
 - 2026-12-28. Regional seasons vary leaf timing, sky tint and settled snow without changing the contact shadows or movement rules.
 - 2026-12-27. Removed the separate pass that stretched shadows under selected actors and trees. Keep ground contact consistent with the surrounding scenery.
