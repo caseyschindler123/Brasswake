@@ -113,10 +113,20 @@ const Cartography = ((geography) => {
     return encode(mask);
   }
 
+  // Cache only the validated immutable string, never a mutable map or waypoint.
+  // The weak keys disappear with discarded characters and imports.
+  const validatedExploration = new WeakMap();
   function normalize(value) {
     const state = create();
     if(!value||![1,VERSION].includes(value.v))return state;
-    state.explored=value.v===1?moveExploration(value.explored):encode(decode(value.explored));
+    const saved=value.explored;
+    if(value.v===1)state.explored=moveExploration(saved);
+    else if(typeof saved==='string'&&validatedExploration.get(value)===saved)state.explored=saved;
+    else {
+      state.explored=encode(decode(saved));
+      if(state.explored===saved)validatedExploration.set(value,saved);
+    }
+    validatedExploration.set(state,state.explored);
     state.waypoint = normalizeWaypoint(value.waypoint);
     for (let r = 1; r <= regionCount; r++) {
       if (!ownsMap(value,r)) continue;

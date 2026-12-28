@@ -11,7 +11,7 @@
   Object.assign(ART, { s1: ['wolf', '#8a5a3a'], s2: ['bird', '#b0703a'], s3: ['wolf', '#e0a0a0'], s5: ['wolf', '#2a2a2a'], s6: ['bird', '#f0f0f0'], s7: ['bird', '#1a1a1a'], s8: ['wolf', '#8a8a8a'], a1: ['rat', '#9a7a5a'], a2: ['wolf', '#b08a5a'], a3: ['wolf', '#4a3a32'], a4: ['wolf', '#c9703a'], a5: ['bird', '#8a5a3a'], a6: ['wolf', '#d8d4c8'], a7: ['wolf', '#e6e0d0'], a8: ['rat', '#f0f0f0'] });
   // new kinds of thing fall back to the nearest older picture until their own art is packed
   const XP = { pi_cabbage: 'flowers', pi_wheat: 'flowers', pi_hay: 'crate', pi_trough: 'crate', pi_fence: 'crate', pi_nets: 'board', pi_fishbarrel: 'crate', pi_traps: 'crate', pi_hides: 'board', pi_woodpile: 'crate', pi_beehives: 'crate', pi_cart: 'crate', pi_cairn: 'rock1', pi_well: 'well', pi_stones: 'pillar', pi_statue: 'pillar', pi_graves: 'bones', pi_camp: 'crate', pi_wagon: 'crate', pi_dig: 'bones', pi_hollow: 'rock0', pi_sign: 'sign', pi_palisade: 'crate', pi_lookout: 'pillar', pi_rack: 'board', pi_cage: 'crate', pi_bones: 'bones', pi_eggs: 'rock1', pi_hoard: 'crate', pi_webs: 'bones', pi_cocoon: 'rock1', pi_cauldron: 'well', pi_gianthut: 'crate', pi_ice: 'rock0', pi_altar: 'pillar', pi_wallbroken: 'rock0', pi_fire: 'fire', pi_hull: 'board', pi_tpad: 'pillar', pi_pedestal: 'pillar', pi_pedestal0: 'pillar', pi_banner: 'sign', pi_lbanner: 'sign', pi_crates: 'crate', pi_rowboat: 'board', pi_tent: 'crate', pi_ltent: 'crate', pi_chest: 'crate', pi_bed: 'board', pi_trophy: 'pillar' };
-  // sprites are resolved when first drawn and again whenever another image file arrives
+  // Props track shared artwork and their own regional pack.
   const SC = {};
   /* ---------- the paper doll: recoloured outfits, head layers, and equipment ---------- */
   // D8 order is S, SW, W, NW, N, NE, E, SE. Only head/legacy sheets use mirrored five-view sources.
@@ -89,6 +89,8 @@
     const rod=host.fishingRodArt?.();
     if(rod?.file)files.push(rod.file);
     const tasks=[];
+    // The ship does not draw the surface. Landing runs its own guarded entry.
+    if(!scene.ship)tasks.push(['Regional artwork',requireRegionArt]);
     const request=(a,e)=>tasks.push(['Character drawing',()=>CharacterField.warm(a,e).then(results=>results.every(Boolean))]);
     if(appearance)request(appearance);
     for(const e of map.ents)if(!e.hidden&&e.npcLook&&Math.abs(e.fx-P.fx)<vw/(2*T)+5&&Math.abs(e.fy-P.fy)<vh/(2*T)+5)request(e.npcLook,e);
@@ -1304,7 +1306,7 @@
     const id=kind.slice(5), dimensions=WildernessArt[id], file='camp/'+id.toLowerCase()+'.webp';
     if(!IMG[file])img(file);
     return artRect(file,[0,0,...dimensions]);
-  } if(kind.startsWith('venue_')) { const art=venueProp(kind,r); return art.c ? art : null; } if ((typeof WorldArt !== 'undefined' && WorldArt.at[kind]) || (typeof CartographyArt !== 'undefined' && CartographyArt.at[kind])) return worldProp(kind); const key = kind + '|' + r, c = SC[key]; if (c && c.v === artVer) return c.s; let s = artProp(kind, r); if (!s && XP[kind]) s = spr(XP[kind], r); else if (!s && kind.slice(0, 3) !== 'sc_' && kind.slice(0, 3) !== 'pi_' && kind.slice(0, 3) !== 'dj_') { const pk = { rock0: 'rock', rock1: 'rock', bush: 'rock', pillar: 'lamp', sign: 'board', fire: 'torch' }[kind] || kind; s = pk === 'flowers' || pk === 'bones' ? null : prop(pk, world ? world.pal[r] : map.pal[r], r, host.hue(r)); } SC[key] = { v: artVer, s }; return s; }
+  } if(kind.startsWith('venue_')) { const art=venueProp(kind,r); return art.c ? art : null; } if ((typeof WorldArt !== 'undefined' && WorldArt.at[kind]) || (typeof CartographyArt !== 'undefined' && CartographyArt.at[kind])) return worldProp(kind); const key = kind + '|' + r, c = SC[key]; if (c && c.v === spriteArtVer(r)) return c.s; let s = artProp(kind, r); if (!s && XP[kind]) s = spr(XP[kind], r); else if (!s && kind.slice(0, 3) !== 'sc_' && kind.slice(0, 3) !== 'pi_' && kind.slice(0, 3) !== 'dj_') { const pk = { rock0: 'rock', rock1: 'rock', bush: 'rock', pillar: 'lamp', sign: 'board', fire: 'torch' }[kind] || kind; s = pk === 'flowers' || pk === 'bones' ? null : prop(pk, world ? world.pal[r] : map.pal[r], r, host.hue(r)); } SC[key] = { v: spriteArtVer(r), s }; return s; }
   function bldSpr(o) { if(!o.home){const painted=architectureScenery(o);if(painted)return painted;} if (o.v === artVer && o.s) return o.s; o.v = artVer; if (o.home) return o.s = homeSpr(o); if (!o.p) o.p = building(o.w, o.h, world.pal[o.r], o.r * 100 + o.x, o.sign); return o.s = o.p; }
   /* ---------- walk-in rooms: an enterable building fades out and its room is drawn in the same footprint ---------- */
   // Furniture per room, in tiles from the building's top-left. p: kit piece, x: centre column (may be fractional), y: row it stands on, s: tiles it blocks.
@@ -1337,7 +1339,7 @@
   // Fade the building in or out as the hero crosses its footprint.
   function roomFade(o, dt) { if(o.indoor){o.inside=true;o.fa=0;return 0;} const inside = !!(P && (map === world || o.indoor) && buildingContainsPlayer(o)); if (!o.modular && o.inside != null && inside !== o.inside) emit('door', inside ? 'opening' : 'closing'); o.inside = inside; if(inside)environmentRoom=true; o.fa += ((inside ? 0 : 1) - o.fa) * Math.min(1, dt * 7); if (Math.abs(o.fa - (inside ? 0 : 1)) < .01) o.fa = inside ? 0 : 1; return o.fa; }
   function dress(e) {
-    e.sv = artVer;
+    e.sv = entityArtVer(e);
     if (e.wk || e.ak) {
       if (e.hop && e.spr && !e.spr.l) e.spr.one = 1;
     } else if (e.kind === 'mon' || e.kind === 'guard' && e.inst?.dungeon || e.kind === 'keeper' ||
@@ -6238,7 +6240,7 @@
       if(tallyView&&mapFixture){
         if(!buildingContainsPlayer(mapFixture)||vFloor)e.rendered=null;
         continue;
-      } if (tallyView ? e.fx<x0-6||e.fx>x1+6||e.fy<y0-6||e.fy>y1+6 : Math.abs(e.fx*T-ox0-vw/2)>vw/2+60 || Math.abs(e.fy*T-oy0-vh/2)>vh/2+70)continue; if (e.sv !== artVer) dress(e); if (e.flash > 0) e.flash -= .016; const start=list.length; e.rendered=null;
+      } if (tallyView ? e.fx<x0-6||e.fx>x1+6||e.fy<y0-6||e.fy>y1+6 : Math.abs(e.fx*T-ox0-vw/2)>vw/2+60 || Math.abs(e.fy*T-oy0-vh/2)>vh/2+70)continue; if (e.sv !== entityArtVer(e)) dress(e); if (e.flash > 0) e.flash -= .016; const start=list.length; e.rendered=null;
       if(e.flight&&tallyView){diagonalStairLayer(list,map,e,ox0,oy0);continue;}
       if(map.layout?.diagonal&&diagonalFurnishingLayer(list,map,e,ox0,oy0))continue;
       if(map.layout?.diagonal&&e.kind==='dgate'){diagonalGateLayer(list,map,e,ox0,oy0);continue;}

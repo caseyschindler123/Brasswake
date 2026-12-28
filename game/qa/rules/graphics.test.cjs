@@ -96,3 +96,112 @@ test('reference body retains the licensed 47-bone skeleton and 176 weighted fit 
     assert.ok(Math.abs(total-1)<1e-6);
   }
 });
+
+function sceneLoading(){
+  const read=name=>fs.readFileSync(path.join(__dirname,'../../src',name+'.js'),'utf8');
+  const a=read('scene_a'), b=read('scene_b');
+  const requests=[],held=new Set(),map={ents:[],pending:true};
+  class Image {
+    set src(url){
+      const name=url.slice(4);
+      requests.push(name);
+      this.naturalWidth=10;
+      if(held.has(name))held.delete(name),held.add(this);
+      else queueMicrotask(()=>this.onload());
+    }
+  }
+  const api=new Function('Image','map',
+    'const ArtData={mobs:{},ranges:{1:true}},document={},P={},heroArt=()=>1,curReg=3,host={},size=()=>{},'+
+    'householdCatalogWalls="walls",householdCatalogInterior="interior",FarmArt={preload:async()=>true},'+
+    'sheets=kind=>({files:Array.from({length:8},(_,i)=>kind+(i+1))}),BakedRoof=sheets("roof"),'+
+    'ArchitectureArt=sheets("city"),LandscapeArt=sheets("trees"),VenueArt={image:"venue"},'+
+    'LandmarkArt=new Proxy({},{get:(_,file)=>({file})});'+
+    a.slice(a.indexOf('var artVer'),a.indexOf('/* ---------- painters'))+
+    b.slice(b.indexOf('function warmScene('),b.indexOf('let paintedGearLoading'))+
+    'return {preload,warmScene,img,rangeImg,version:()=>artVer,prop:r=>spriteArtVer(r),entity:r=>entityArtVer({r})};'
+  )(Image,map);
+  return {...api,requests,held,map};
+}
+
+test('Surface sheets overlap entry, block the field on failure, and retry without refetching shared sheets', async()=>{
+  const {requests,held,map,preload,warmScene}=sceneLoading();
+  held.add('city2');
+  let done=false;
+  const loading=preload(3).then(()=>{done=true;});
+  await new Promise(resolve=>setImmediate(resolve));
+  const first=done;
+  const surface=warmScene();
+  await new Promise(resolve=>setImmediate(resolve));
+  const blocked=map.pending;
+  const [file]=held;
+  // Drain a legacy blocking preload too, so a regression fails immediately.
+  if(!first)file.onload();
+  else file.onerror();
+  await loading;
+  if(!first)await surface;
+  assert.ok(first,'distant cities must not stall world construction');
+  assert.ok(blocked);
+  await assert.rejects(surface,/could not be loaded/);
+  assert.ok(map.pending);
+  await warmScene();
+  assert.equal(map.pending,false);
+  for(const kind of ['trees','roof','city']){
+    for(const r of [1,3])assert.ok(requests.indexOf(kind+r)<requests.indexOf('city2'));
+    for(let r=1;r<=8;r++)assert.equal(requests.filter(x=>x===kind+r).length,kind+r==='city2'?2:1);
+  }
+});
+
+test('Distant props, mountains and creature sheets leave architecture caches intact',async()=>{
+  const s=sceneLoading(), before=s.version();
+  s.rangeImg(1);
+  await s.img('mt/U01.webp').p;
+  assert.equal(s.version(),before);
+  const props=s.prop(1), local=s.prop(3);
+  await s.img('o3.webp').p;
+  assert.equal(s.version(),before);
+  assert.equal(s.prop(1),props);
+  assert.notEqual(s.prop(3),local);
+  const actor=s.entity(3);
+  await s.img('wolf.webp',false,'creature').p;
+  assert.equal(s.version(),before);
+  assert.notEqual(s.entity(3),actor);
+  await s.img('city1').p;
+  assert.notEqual(s.version(),before);
+});
+
+test('The ship can enter while distant sheets load and the landing waits for them', async()=>{
+  const {held,map,preload,warmScene}=sceneLoading();
+  map.ship={};
+  held.add('city2');
+  let ship=false;
+  const entry=preload(3).then(()=>warmScene()).then(()=>{ship=true;});
+  await new Promise(resolve=>setImmediate(resolve));
+  const afloat=ship;
+  map.ship=null;
+  map.pending=true;
+  const landing=warmScene();
+  await new Promise(resolve=>setImmediate(resolve));
+  const waiting=map.pending;
+  const [file]=held;
+  file.onload();
+  await Promise.all([landing,entry]);
+  assert.ok(afloat);
+  assert.ok(waiting);
+  assert.equal(map.pending,false);
+});
+
+test('Progress updates leave the roster alone until preparation changes status',async()=>{
+  const game=fs.readFileSync(path.join(__dirname,'../../src/game.js'),'utf8');
+  let paints=0;
+  const prepare=new Function('Scene','registeredSession',
+    'const bootEngine=async()=>{},entry=null;'+
+    game.slice(game.indexOf('const worldAssets='),game.indexOf('function cancelEntry('))+
+    'return preparation;')({async preload(region,update){for(let n=0;n<=100;n++)update(n,100);}},
+    {isStartOpen:()=>true,refresh(){paints++;}});
+  const work=prepare(3);
+  await work.promise;
+  assert.equal(work.progress,80);
+  assert.ok(work.done);
+  assert.equal(paints,1);
+  assert.equal(prepare(3),work);
+});

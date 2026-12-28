@@ -10,6 +10,8 @@ Choose music by place and time. Route action sounds through the same volume and 
 
 ## Entering play
 
+Planned for the performance release. Remaining regional artwork may load during destination audio preparation. Resolve the destination from the restored scene and keep both checks under the loading screen.
+
 Title music warms in the background. Online, the character picker warms only the menu click among effects. An idle offline picker can load field sounds from its installed copy.
 
 After world construction, the loading screen stays up while the scene and enabled destination sounds prepare together. Wait for decoded music, nearby water, market and weather loops, the local room cue and initial effects (click, doors, combat, fishing, steps and hooves). Skip muted and zero-volume channels. The mixer holds the destination loops until it checks the live location again and starts the applicable loops. The ordinary effect cache retains its size. Click, doors, swing, hit, steps and hooves have priority for three seconds. Animal calls and occasional room sounds keep their own timing.
@@ -67,6 +69,8 @@ In the [water and mixer tests](../../qa/rules/water-sound.test.cjs), wait for ea
 In the [Stable Audio preparation tool](../../../arttools/music/prepare_stable_audio.py), filter joins by phraseSimilarity ≥ 0.80 and energyLogMismatch ≤ 0.5 before ranking. A higher-scoring failed join can hide a valid one.
 
 ## Decision log
+
+- 2026-12-28. Planned overlap with regional art preparation without changing mixer limits or readiness checks.
 
 - 2026-12-28. Prepare enabled destination audio under the character loading screen to avoid silence on arrival. Preserve gesture recovery, failure handling and saved levels. Use sand for both walking and running on shingle without changing hooves or snow.
 

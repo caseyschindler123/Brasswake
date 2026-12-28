@@ -41,6 +41,8 @@ Outdoors, use **Character → Statistics → Mount horse** or **Dismount**. A wa
 
 ## Water and boats
 
+Planned for the performance release. Sample footing even when stationary. Only a settled, dry actor with no input or route can skip the water step's device check. Check ownership before changing movement or water state, including on ice and when existing wet footing clears.
+
 **Water and travel.** On foot, you wade in shallows and swim automatically in deep water. Check the current before crossing or launching a boat. Treading water uses stamina at half the swimming rate. Once exhausted, you lose health until you reach safety. Selected cold ponds freeze first and larger lakes follow. Boats and swimmers can keep a body of water open. Stable ice supports travelers. Use an auger to make a fishing hole. Thaw checks saved characters as well as the current player. See the [route guide](../WORLD_ROUTES.md) for crossings and fixed fires and the [cave notes](../MOUNTAINS_AND_CAVES.md) for underground routes.
 
 **Crossings.** Enter the river upstream or downstream of a high fixed span. Swim through the open channel under the deck. The stairs take walkers across on top. Depth, current, stamina, solid supports and the existing boat rules still apply.
@@ -88,6 +90,8 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 ## Decision log
 
 - 2026-12-28 · Planned. Skip unused mount queries and reuse only stable ferry distances and cleared scratch space. Verify [pace](../../qa/rules/travel.test.cjs) and [changing ferry access](../../qa/rules/gameplay.test.cjs).
+
+- 2026-12-28. Planned to skip the extra water ownership read on idle dry ground while retaining the check on every active water step.
 
 - 2026-12-28. Separate public shop locations on the Town map from exploration, survey ownership, travel and private harbour discovery.
 

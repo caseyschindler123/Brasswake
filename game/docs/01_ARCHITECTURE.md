@@ -93,6 +93,8 @@ The [earlier file table](reference/architecture-decisions.md#earlier-source-layo
   - `#enc`: exercise
   - `#title`: title and character select
   - `#artload` covers the shell, scene and enabled [destination sounds](systems/audio.md#entering-play). Scene warmup and audio decoding run together after restoring the character. A failed character preparation returns to the roster for a retry. Audio failures and gesture restrictions permit play without a separate launch decision.
+  - Planned for the performance release. Load shared art and the starting and saved regions first. Four workers prepare the other regional landscape, architecture and roof sheets during construction and destination warmup. The first surface frame waits for every sheet because local scenery can borrow from another region. The ship can open earlier and landing checks the full set. A failed sheet leaves entry retryable. This changes request order only, with every file still in the offline install.
+  - The progress bar updates independently of roster status. Prop sheets invalidate their region, creature sheets refresh entity sprites, and mountain painters check their own images on each draw. None of these arrivals needs to rebuild town architecture.
   - `#toast`, `#hud`, `#nav`
 
   Buttons carry `data-a="action"` plus `data-*` arguments. One delegated listener calls `ACT[a](dataset)`. Every new button is an `ACT` entry.
@@ -199,6 +201,8 @@ The running version comes from the release ID in the loaded HTML. The roster and
 [Verified assets, interrupted updates and device limits](systems/saves.md#offline-play-saves-and-remaining-device-checks)
 
 ## Decision log
+
+- 2026-12-28. Planned earlier world construction and narrower art invalidation. Preserve surface and audio readiness, the ship checkpoint and the full offline install.
 
 - 2026-12-28. Keep the character loading cover until scene warmup and enabled destination audio settle. Leave gesture recovery with the mixer.
 
