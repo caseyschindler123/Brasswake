@@ -6,8 +6,8 @@ const plan=require('../../src/tallyport_plan');
 async function run(ctx) {
   const {page}=ctx;
   const {use,button}=controls(ctx);
-  // Seed an interrupted walk at the physical workshop, with no player purchase.
-  const pos=plan.buildings.find(b=>b.id===7).doors[0].out;
+  // An interrupted walk at the former cart door must resume at the new one.
+  const pos=[1009,2117];
   const resume=await enter(ctx,'Mira',{pos,wv:4,tallyportLayout:plan.layoutRevision,regionalLayout:2,
     gd:3,tut:0,firstDay:{stage:'dojo',version:1},prologue:{v:1,phase:'done',named:true},
     walkAshore:{owner:'c90000',version:1,stop:4,skipped:false,handoff:false}});
@@ -18,6 +18,8 @@ async function run(ctx) {
   });
   const gift=page.locator('[data-story-scene]').filter({hasText:'My aunt Edda'});
   await gift.waitFor({timeout:20000});
+  assert.deepEqual(await page.evaluate(()=>[Scene.pos(),__bw.S.regionalLayout]),
+    [plan.buildings.find(b=>b.id===7).doors[0].out,3]);
   assert.deepEqual(await state(),[120,4,10]);
   assert.doesNotMatch(await gift.innerText(),/after that rope/);
   await checkpoint(ctx,'eddas-gift');
