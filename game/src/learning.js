@@ -2,6 +2,7 @@
 const Learning = (() => {
   const drills = typeof LearningDrills === 'undefined' ? require('./learning_drills.js') : LearningDrills;
   const bank = typeof PracticeBank === 'undefined' ? require('./practice_bank.js') : PracticeBank;
+  const course = typeof NorthlineCourse === 'undefined' ? require('./learning/northline_course.js') : NorthlineCourse;
   // The instructor's examples run on one small, disposable retail database.
   const storeSetup = `CREATE TABLE customers(customer_id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT, city TEXT);
 INSERT INTO customers VALUES
@@ -320,62 +321,52 @@ INSERT INTO leads VALUES ('Drew','Chicago'), ('Rin','Seattle');`;
   }
 
   lesson('select', 0, 'Reading a table', [], ['SELECT', 'FROM']);
+  lesson('filter', 1, 'Choosing rows with WHERE', ['select'], ['WHERE', '=', '<>', '<', '>', '<=', '>=']);
+  lesson('null', 1, 'Checking missing values', ['filter'], ['IS NULL', 'IS NOT NULL']);
+  lesson('boolean', 1, 'Combining conditions', ['filter'], ['AND', 'OR', 'NOT']);
   lesson('sort', 1, 'Sorting rows', ['select'], ['ORDER BY', 'ASC', 'DESC']);
   lesson('limit', 1, 'Keeping the first rows', ['sort'], ['LIMIT']);
-  lesson('distinct', 1, 'Removing duplicate rows', ['select'], ['DISTINCT']);
-  lesson('arithmetic', 1, 'Calculating a value on each row', ['select'], []);
-  lesson('alias', 1, 'Naming an output column', ['select'], ['AS']);
-  lesson('filter', 2, 'Choosing rows with WHERE', ['select'], ['WHERE', '=', '<>', '<', '>', '<=', '>=']);
-  lesson('boolean', 2, 'Combining conditions', ['filter'], ['AND', 'OR', 'NOT']);
   lesson('in', 2, 'Checking a list of values', ['filter'], ['IN (']);
   lesson('between', 2, 'Checking an inclusive range', ['filter'], ['BETWEEN']);
   lesson('like', 2, 'Searching for a pattern', ['filter'], ['LIKE']);
-  lesson('null', 2, 'Checking missing values', ['select'], ['IS NULL', 'IS NOT NULL']);
+  lesson('distinct', 2, 'Removing duplicate rows', ['select'], ['DISTINCT']);
+  lesson('text', 2, 'Working with text', ['select'], ['LENGTH(', 'UPPER(', 'LOWER(', 'SUBSTR(', '||']);
+  lesson('arithmetic', 2, 'Calculating a value on each row', ['select'], []);
+  lesson('alias', 2, 'Naming an output column', ['select'], ['AS']);
+  lesson('date', 2, 'Reporting dates and time spans', ['select'], ["strftime('%Y-%m', ", 'date(', 'julianday(']);
   lesson('agg', 3, 'Counting and measuring rows', ['select'], ['COUNT(', 'COUNT(*)', 'SUM(', 'AVG(', 'MIN(', 'MAX(']);
   lesson('group', 3, 'One result row per group', ['agg'], ['GROUP BY']);
   lesson('having', 3, 'Filtering after counting', ['group', 'filter'], ['HAVING']);
+  lesson('case', 3, 'Choosing a value with CASE', ['filter'], ['CASE', 'WHEN', 'THEN', 'ELSE', 'END']);
+  lesson('safe-math', 3, 'Handling zero and number types', ['arithmetic', 'null'], ['NULLIF(', 'CAST(']);
+  lesson('rounding', 3, 'Rounding a calculation', ['arithmetic'], ['ROUND(']);
   lesson('join', 4, 'Connecting related rows', ['select'], ['JOIN', 'ON']);
-  lesson('outer', 4, 'Keeping rows with no match', ['join', 'null'], ['LEFT JOIN']);
-  lesson('self', 4, 'Joining two copies of a table', ['join', 'relation-alias'], []);
   lesson('relation-alias', 4, 'Giving tables short names', ['select'], ['AS']);
-  lesson('case', 5, 'Choosing a value with CASE', ['select'], ['CASE', 'WHEN', 'THEN', 'ELSE', 'END']);
-  lesson('coalesce', 5, 'Filling blanks in a report', ['null'], ['COALESCE(']);
-  lesson('text', 5, 'Working with text', ['select'], ['LENGTH(', 'UPPER(', 'LOWER(', 'SUBSTR(', '||']);
-  lesson('rounding', 5, 'Rounding a calculation', ['arithmetic'], ['ROUND(']);
-  lesson('safe-math', 5, 'Handling zero and number types', ['arithmetic', 'null'], ['NULLIF(', 'CAST(']);
-  lesson('date', 5, 'Reporting dates and time spans', ['select'], ["strftime('%Y-%m', ", 'date(', 'julianday(']);
-  lesson('sub', 6, 'Using a query inside a query', ['filter'], ['IN (']);
-  lesson('exists', 6, 'Finding matching records', ['sub','relation-alias'], ['EXISTS (']);
-  lesson('correlated', 6, 'Checking each outer row', ['sub', 'relation-alias'], []);
-  lesson('derived', 6, 'Reading a result as a table', ['sub'], []);
-  lesson('cte', 6, 'Naming the steps with WITH', ['select'], ['WITH']);
+  lesson('outer', 4, 'Keeping rows with no match', ['join', 'null'], ['LEFT JOIN']);
+  lesson('self', 4, 'Joining two copies of a table', ['join', 'relation-alias', 'outer'], []);
+  lesson('sub', 5, 'Using a query inside a query', ['filter', 'agg'], ['IN (']);
+  lesson('exists', 5, 'Finding matching records', ['sub', 'relation-alias'], ['EXISTS (']);
+  lesson('derived', 5, 'Reading a result as a table', ['sub', 'group', 'alias'], []);
+  lesson('correlated', 5, 'Checking each outer row', ['sub', 'relation-alias', 'agg'], []);
+  lesson('cte', 6, 'Naming the steps with WITH', ['derived', 'arithmetic', 'alias', 'filter'], ['WITH']);
+  lesson('union', 6, 'Combining result lists', ['select', 'distinct'], ['UNION', 'UNION ALL']);
+  lesson('coalesce', 6, 'Filling blanks in a report', ['null', 'outer'], ['COALESCE(']);
   lesson('window', 7, 'Calculating across related rows', ['agg'], ['OVER (']);
-  lesson('rank', 7, 'Numbering and ranking rows', ['window', 'sort'], ['ROW_NUMBER()', 'RANK()', 'DENSE_RANK()']);
   lesson('partition', 7, 'Restarting a window by group', ['window'], ['PARTITION BY']);
-  lesson('frame', 7, 'Choosing which ordered rows count', ['window', 'sort'], ['ROWS BETWEEN', 'UNBOUNDED PRECEDING', 'CURRENT ROW']);
+  lesson('rank', 7, 'Numbering and ranking rows', ['window', 'sort'], ['ROW_NUMBER()', 'RANK()', 'DENSE_RANK()']);
   lesson('lag', 7, 'Comparing with an adjacent row', ['window', 'sort'], ['LAG(', 'LEAD(']);
-  lesson('insert', 8, 'Adding rows in a practice copy', [], ['INSERT INTO', 'VALUES (']);
-  lesson('update', 8, 'Changing rows in a practice copy', ['filter'], ['UPDATE', 'SET']);
-  lesson('delete', 8, 'Removing rows in a practice copy', ['filter'], ['DELETE FROM']);
+  lesson('frame', 7, 'Choosing which ordered rows count', ['window', 'sort', 'agg'], ['ROWS BETWEEN', 'UNBOUNDED PRECEDING', 'CURRENT ROW']);
   lesson('create', 8, 'Defining a table', [], ['CREATE TABLE']);
   lesson('constraints', 8, 'Setting rules for a table', ['create', 'null'], ['PRIMARY KEY', 'NOT NULL', 'UNIQUE', 'CHECK (']);
-  lesson('view', 8, 'Saving a report as a view', ['select'], ['CREATE VIEW']);
-  lesson('index', 8, 'Creating a lookup index', [], ['CREATE INDEX']);
-  lesson('union', 8, 'Combining result lists', ['select', 'distinct'], ['UNION', 'UNION ALL']);
+  lesson('insert', 8, 'Adding rows in a practice copy', [], ['INSERT INTO', 'VALUES (']);
+  lesson('delete', 8, 'Removing rows in a practice copy', ['filter'], ['DELETE FROM']);
+  lesson('update', 8, 'Changing rows in a practice copy', ['filter'], ['UPDATE', 'SET']);
   lesson('transaction', 8, 'Reviewing changes together', ['update'], ['BEGIN', 'COMMIT', 'ROLLBACK']);
+  lesson('view', 8, 'Saving a report as a view', ['filter'], ['CREATE VIEW']);
+  lesson('index', 8, 'Creating a lookup index', [], ['CREATE INDEX']);
 
   const byId = new Map(CONCEPTS.map(c => [c.id, c]));
-  const curriculum = [
-    [],
-    [['Sorting rows', 'sort'], ['Top and bottom lists', 'limit'], ['Removing duplicates', 'distinct']],
-    [['Choosing rows', 'filter', 'boolean'], ['Lists and ranges', 'in', 'between'], ['Patterns and blanks', 'like', 'null']],
-    [['Measuring rows', 'agg'], ['Measuring by group', 'group'], ['Keeping groups that qualify', 'having']],
-    [['Connecting records', 'join'], ['Keeping unmatched records', 'outer'], ['Two roles for one table', 'self', 'relation-alias']],
-    [['Labels and fallback values', 'case', 'coalesce'], ['Text and calculations', 'text', 'rounding', 'safe-math'], ['Dates and time spans', 'date']],
-    [['Values from another query', 'sub'], ['Checking related records', 'exists', 'correlated'], ['Named steps and derived results', 'derived', 'cte']],
-    [['Numbering and ranking', 'window', 'rank'], ['Groups and running totals', 'partition', 'frame', 'window'], ['Comparing adjacent rows', 'lag']],
-    [['Adding, changing and removing rows', 'insert', 'update', 'delete'], ['Tables, views and indexes', 'create', 'constraints', 'view', 'index'], ['Combining lists and reviewing changes', 'union', 'transaction']]
-  ];
+  const {company, curriculum, families:FAMILIES} = course;
   function specialists(circle) {
     return (curriculum[circle] || []).map(([title, ...concepts], i) => ({ id: `${circle}.${i}`, title, concepts }));
   }
@@ -518,7 +509,7 @@ INSERT INTO leads VALUES ('Drew','Chicago'), ('Rin','Seattle');`;
     const cteNames = new Set(parts.flatMap((t, i) => (parts[i - 1] === 'WITH' || parts[i - 1] === ',') &&
       parts[i + 1] === 'AS' && parts[i + 2] === '(' ? [identifier(t).toLowerCase()] : []));
     for (const name of cteNames) tables.delete(name);
-    return { concepts: CONCEPTS.filter(c => found.has(c.id)).map(c => c.id), datasets: [...tables].sort() };
+    return { concepts: CONCEPTS.filter(c => found.has(c.id)).map(c => c.id), datasets: [...tables].map(name=>name.replace(/[^a-z0-9_.:-]+/g,'-')).sort() };
   }
 
   const conceptsFor = sql => inspect(sql).concepts;
@@ -909,9 +900,11 @@ INSERT INTO leads VALUES ('Drew','Chicago'), ('Rin','Seattle');`;
   }
   const hex = n => n.toString(16).padStart(8, '0');
   function fingerprint(task) {
-    const code = tokens(task.sql);
+    // Changing just a threshold or a date does not make a new demonstration.
+    const stable = sql => tokens(sql).map(t=>/^['0-9]/.test(t) ? '?' : t);
+    const code = stable(task.sql);
     while (code.at(-1) === ';') code.pop();
-    const key = JSON.stringify([code, task.check ? tokens(task.check) : null, task.setup ? tokens(task.setup) : null, task.order || [], task.must || []]);
+    const key = JSON.stringify([code, task.check ? stable(task.check) : null, task.setup ? stable(task.setup) : null, task.order || [], task.must || []]);
     return hex(hash(key)) + hex(hash(key, 2994388085));
   }
   // Legacy bounties change parameter values without changing the exercise's
@@ -1021,15 +1014,37 @@ INSERT INTO leads VALUES ('Drew','Chicago'), ('Rin','Seattle');`;
       " WHERE EXISTS (SELECT 1 FROM sqlite_schema WHERE type = 'view' AND name = '" + view + "') ORDER BY ");
     return { ...task, check };
   }
-  const authored = catalog.map(task => annotate(bank.attach(protectViewCheck(task))));
-  function pool(circle, specialistId = null) {
-    if (circle === 0 || specialistId === 'intro') return authored.filter(t => t.r === 0);
-    return authored.filter(t => (!specialistId || t.specialist === specialistId) && (t.r === circle || (!specialistId && circle === 1 && t.r === 0)));
+  const authored = course.forms.map(task => {
+    const question = annotate(task);
+    const targetConceptIds = question.concepts.filter(id => byId.get(id).circle<=task.r);
+    const prerequisites = [...new Set(targetConceptIds.flatMap(id=>byId.get(id).prerequisites))];
+    const kw = [...new Set(targetConceptIds.flatMap(id=>byId.get(id).commands))];
+    return {...question, targetConceptIds, prerequisites, kw};
+  });
+  // Preserve exact lookups of old business IDs for interrupted activities.
+  // New selection uses the shared snapshot and keeps withheld cases separate.
+  const identities = new Map(authored.map(t=>[t.id,t]));
+  function businessById(id) {
+    if (identities.has(id)) return identities.get(id);
+    const previous = catalog.find(t=>t.id===id);
+    return previous ? annotate(bank.attach(protectViewCheck(previous))) : null;
   }
-  function next(state, { circle, specialist = null, seed = 1, family = null, concept = null, introducedOnly = false, beginnerCreature = false, exactCircle = false, presented = [], credited = [], projectionForm: requestedProjection = null, priorityConcepts = [] } = {}) {
+  function pool(circle, specialistId = null, transfer = false) {
+    const level = specialistId==='intro' ? 0 : circle;
+    return authored.filter(t => t.transfer===transfer && t.r===level && (!specialistId || t.specialist === specialistId));
+  }
+  function business(circle, seed=1, options={}) {
+    return next(options.state || fresh(), {...options,circle,seed,exactCircle:true});
+  }
+  function next(state, { circle, specialist = null, seed = 1, family = null, concept = null, introducedOnly = false, beginnerCreature = false, exactCircle = false, presented = [], credited = [], projectionForm: requestedProjection = null, priorityConcepts = [], transfer = false, length = null } = {}) {
     // One in four creature questions asks for every column; both forms name a single table.
-    const projection = seed % 4 === 0 ? /^SELECT \* FROM [a-z_]+$/i : /^SELECT [a-z_]+ FROM [a-z_]+$/i;
-    let tasks = pool(circle, specialist).filter(t => (!exactCircle || t.r === circle) && (!requestedProjection || requestedProjection === projectionForm(t.sql)) && (!beginnerCreature || projection.test(t.sql)) && (!family || t.family === family) && (!concept || t.concepts.includes(concept)) && (!introducedOnly || !missing(state, t.concepts).length));
+    const projection = Number(seed)%4===0 ? 'whole' : 'field';
+    const matches = t => (!requestedProjection || requestedProjection===projectionForm(t.sql)) &&
+      (!beginnerCreature || t.variant===projection) && (!family || t.family===family) &&
+      (!concept || t.concepts.includes(concept)) && (!introducedOnly || !missing(state,t.concepts).length) &&
+      (!length || t.length===length);
+    let tasks = pool(beginnerCreature ? 0 : circle, specialist, transfer).filter(matches);
+    if (!tasks.length && !exactCircle && !specialist && circle===1) tasks = pool(0,null,transfer).filter(matches);
     if (!tasks.length) return null;
     // A previously credited answer may still be ineligible for mastery.
     const eligible = tasks.filter(t=>!credited.includes(t.fingerprint));
@@ -1073,6 +1088,6 @@ INSERT INTO leads VALUES ('Drew','Chicago'), ('Rin','Seattle');`;
     return task;
   }
 
-  return { CONCEPTS, practice, projectionForm, specialists, regionConcepts, fresh, normalize, introduce, conceptsFor, annotate, record, ready, missing, pool, next };
+  return { CONCEPTS, FAMILIES, company, business, businessById, practice, projectionForm, specialists, regionConcepts, fresh, normalize, introduce, conceptsFor, annotate, record, ready, missing, pool, next };
 })();
 if (typeof module !== 'undefined') module.exports = Learning;
