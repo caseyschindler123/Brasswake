@@ -103,7 +103,7 @@ test('Painted counter feet meet on the front corner and follow both projected ed
     '\n;({ShopPaint,shopPiece})',{img:()=>({ok:true}),cut:()=>({})});
   const pr=(x,y,z)=>[16*(x-y),8*(x+y)-13*z],noop=()=>{};
   const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' != '+b);
-  for(const art of Object.keys(ShopPaint).filter(k=>k.startsWith('desk:'))){
+  for(const art of Object.keys(ShopPaint).filter(k=>k.startsWith('desk:')||ShopPaint[k][0]>=59&&k!=='grain')){
     for(const [w,h] of [[1.8,.65],[.65,1.8]]){
       const t=[],g={save:noop,restore:noop,beginPath:noop,closePath:noop,lineTo:noop,fill:noop,
         transform(...args){t.push(args);},drawImage:noop};
@@ -141,9 +141,9 @@ test('Occupied walls retain the rear elevation, a low running sill, low dividers
     for(const draw of paint)draw(g);
     const high=test=>Math.max(...points.filter(test).map(p=>p.z));
     assert.equal(high(({x,y})=>x<.2&&y>1&&y<3),2.7,'rear wall lost');
-    assert.equal(high(({x,y})=>x>5.9&&y>1&&y<3),.24,'wall in front of floor');
-    assert.equal(high(({x,y})=>x>2.9&&x<3.1&&y>1&&y<3),.32,'room divider hides fittings');
-    assert.equal(high(({x,y})=>x>2&&x<2.91&&y>3.5),.24,'floating door trim');
+    assert.equal(high(({x,y})=>x>5.9&&y>1&&y<3),.48,'occupied foreground wall');
+    assert.equal(high(({x,y})=>x>2.9&&x<3.1&&y>1&&y<3),.64,'occupied room divider');
+    assert.equal(high(({x,y})=>x>2&&x<2.91&&y>3.5),.48,'floating door trim');
     return points.filter(p=>p.z===.015).map(p=>[p.x,p.y]);
   }
   const closed=heights(false),open=heights(true);
@@ -173,11 +173,11 @@ test('Regional courts and screens lower on entry without dropping the rear wall 
   assert.ok(walls.some(w=>w.bay.passage&&w.bay.court));
   for(const {bay,base,top,options} of walls){
     assert.equal(base,.9);
-    assert.equal(top,base+(bay.court?.32:bay.front?.24:2.7));
+    assert.equal(top,base+(bay.court?.64:bay.front?.48:2.7));
     assert.equal(options.window,null);
   }
-  assert.deepEqual(screens,[.9+.32]);
-  assert.equal(context.tallyDoorFaces[0].polygon[0][2],.9+.24-.04);
+  assert.deepEqual(screens,[.9+.64]);
+  assert.equal(context.tallyDoorFaces[0].polygon[0][2],.9+.48-.04);
 });
 
 test('A saved household display uses the rear plane or keeps its own partition backing',()=>{

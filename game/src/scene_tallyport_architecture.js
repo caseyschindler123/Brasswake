@@ -3,7 +3,7 @@
   const LOW_OBSTACLE_HEIGHT=1.15;
   // The active floor keeps its full rear elevation. Foreground walls and
   // partitions retain a solid cap at the same feet as their exterior faces.
-  const CUTAWAY_SILL=.24, CUTAWAY_DIVIDER=.32;
+  const CUTAWAY_SILL=.48, CUTAWAY_DIVIDER=.64;
   function roomWallHeight(height,front,inside){
     return inside&&front?Math.min(height,CUTAWAY_SILL):height;
   }
@@ -1664,7 +1664,7 @@
       }
       for(const f of geo?.furniture||[]){
         if(f.overlay&&f.p!=='venue_training_mat'){
-          const high=f.p==='venue_records'?.90:lev.name==='Ground'?1.72:.65;
+          const high=lev.name==='Ground'?1.72:.65;
           add(base+f.x+f.y+1.1,g=>{
             const art=venueProp(f.p,1).c;
             if(art)surface(g,art,pr(f.x-.32,f.y,z+high+.32),pr(f.x+.32,f.y,z+high+.32),pr(f.x-.32,f.y,z+high));

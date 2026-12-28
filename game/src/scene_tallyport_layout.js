@@ -22,7 +22,7 @@
     if(spec.id===3&&level.name==='Ground'){
       add('venue_training_mat',5.1,4.9);add('venue_training_mat',7.55,4.9);
     }
-    if(spec.id===3&&level.name==='Upper')add('venue_records',5.1,1.75);
+    // The gallery desk and scrolls now include their own manuscripts.
     if(spec.id===9)add('venue_medicine',level.name==='Ground'?4.5:5.6,.75);
     return pieces;
   }
