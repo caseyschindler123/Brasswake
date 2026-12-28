@@ -191,6 +191,19 @@ The workshop keeps its northwest corner. Its open repair floor reaches the two c
 
 Apply the two refits in world coordinates. The original 6 × 4 workshop and 6 × 5 shop still identify the seeded buildings and bound earlier [save translations](systems/saves.md#map-migration). Clear the seeded surfaces before resizing. Retain the plan IDs and the private homes, public walks, riverbanks and markets around these lots. Keep the dry verge at (1022,2123) free of tall trees. A willow there hides a customer’s feet at the shop threshold.
 
+### Regional workshops
+
+After seeding the original 6 × 4 workshops, the [regional refit](../src/scene_regional_grade.js) reads the [six workshop masks](../src/pilgrimage_town_plan.js) in world coordinates. All retain the original south door at bay 3 and the same service and plan IDs. Keep the workbench, apprentice, smiths and customer stances within the finished footprint. The inside cell on the entry axis stays clear.
+
+| Workshop | World northwest | Width × depth | Public approach | Constraint |
+| --- | --- | --- | --- | --- |
+| Reed | (1614,2707) | 6 × 6 | (1617,2713) | The northwest corner leaves two cells for the 0.45 m deck turn. Retain the 0.75 m raised floor and its original two treads. |
+| Wool | (1425,1914) | 8 × 5 | (1428,1919) | The rear walk follows row 1913 below the grounds. |
+| Ford | (1146,1624) | 8 × 5 | (1149,1629) | Keep the tapered southwest frontage below the main crossing route. |
+| Copper | (356,1299) | 8 × 6 | (359,1305) | Keep the west passage and south street. |
+| Crystal | (1540,1109) | 6 × 5 | (1543,1114) | Preserve the side lane by Provisioners and the setback from the architect. Move the street lamp and its light outside. |
+| Watch | (1516,423) | 8 × 5 | (1519,428) | The rear walk follows row 422. |
+
 ### Reproduce a town survey
 
 From a registered checkout with a [managed build](NIGHTLY.md#project-cleanup), run `node qa/temporary.cjs qa/town-survey.cjs <output.html> [earlier.html]` in `game`. Use a fresh output name in the review folder. A single run records the built revision. Pass its HTML file as the optional last argument on the later build to compare maps and floor plans by stable ID. The [survey](../qa/town-survey.cjs) reads generated buildings, public paving, route areas, entrances, service positions and the actual rooms loaded for each upper floor and cellar. Camp and country footprints appear separately. The report uses a synthetic household with no personal homes.
@@ -262,6 +275,8 @@ For a home built outside its region use the blueprint style in both preview and 
 The [approved survey](atlas/2026-12-05-eight-walks.html) supersedes the [earlier atlas](atlas/2026-12-05-town-atlas.html). Validate the survey with the [reviewer](atlas/review-eight-walks.cjs) and run the [compiler](atlas/compile-eight-walks.cjs) with --check from any directory. The generated header preserves the compiler’s original path for byte compatibility. Historical source labels in art manifests refer to their original revisions. Use Git at 00855c2d for original provenance and [field art](artwork/field.md) for current references.
 
 ## Decision log
+
+- 2026-12-28. Give six regional workshops more floor space behind their existing doors. Preserve the Reed boardwalk, Ford bevel, Crystal side lane and all old service keys.
 
 - 2026-12-28. Expand the two harbour shops for indoor services. Keep the original customer approach, open both cart bays onto Trade lane and reroute deliveries around the larger sales floor. Survey all nine towns from the generated surface.
 

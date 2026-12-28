@@ -52,7 +52,7 @@
     }
     // A streetlight remains a streetlight when its street changes. Keep it
     // outside the new wall, away from the opening and its approach.
-    function moveFixture(p){
+    function moveFixture(p,workshop=false){
       const i=index(p.x,p.y);
       for(let d=1;d<=26;d++)for(let dy=-d;dy<=d;dy++){
         const dx=d-Math.abs(dy);
@@ -60,9 +60,13 @@
           const y=p.y+dy,j=index(x,y);
           if(reserved.has(j)||m.solid[j]||m.occ.has(j)||m.venueRoofs.has(j)||m.doorApproaches.has(j)||
              m.t[j]===4||m.t[j]===6||m.townPublic[j]||m.keep[j]||m.o[j])continue;
-          if(p.kind==='lamp')for(const light of m.lights)
-            if(Math.floor(light.x)===p.x&&Math.floor(light.y)===p.y){light.x+=x-p.x;light.y+=y-p.y;}
-          m.solid[i]=0;p.x=x;p.y=y;m.solid[j]=Number(!!p.solid);m.keep[j]=1;
+          if(p.kind==='lamp')for(const light of m.lights){
+            const attached=workshop?light.x===p.x+.5&&light.y===p.y-.6:
+              Math.floor(light.x)===p.x&&Math.floor(light.y)===p.y;
+            if(attached){light.x+=x-p.x;light.y+=y-p.y;}
+          }
+          if(!workshop)m.solid[i]=0; // The workshop already owns the new wall or floor here.
+          p.x=x;p.y=y;m.solid[j]=Number(!!p.solid);m.keep[j]=1;
           return;
         }
       }
@@ -95,7 +99,9 @@
     for(const p of m.props){
       const shift=shifts.get(p.venueId);
       if(shift){p.x+=shift.dx;p.y+=shift.dy;continue;}
-      if(!p.venueId&&reserved.has(index(p.x,p.y))&&!m.venueRoofs.has(index(p.x,p.y))&&['lamp','pi_cairn'].includes(p.kind))moveFixture(p);
+      if(p.venueId||!reserved.has(index(p.x,p.y))||!['lamp','pi_cairn'].includes(p.kind))continue;
+      const roof=m.venueRoofs.get(index(p.x,p.y));
+      if(!roof||roof.regionalDesign?.workshopRefit)moveFixture(p,!!roof);
     }
     for(const {b,dx,dy,cells} of shifts.values()){
       const offset=([x,y])=>[x+dx,y+dy];

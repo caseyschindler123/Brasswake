@@ -19,10 +19,9 @@ function inspectTownSites(){
   const bounds=new Set();
   for(const b of m.blds)for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)bounds.add(at(x,y));
   const access=Scene.townEntranceAudit();
-  // Exercise both cart leaves and the two shop entrances in each direction.
-  // The earlier shop has a different internal partition and no refit record.
-  for(const b of sites.filter(b=>b.measured?.seedSize)){
-    for(const d of b.plan.doors)for(let k=0;k<d.span;k++)for(const sign of [-1,1]){
+  // Exercise every refitted entrance, including both cart leaves, in each direction.
+  for(const b of sites.filter(b=>b.measured?.seedSize||b.regionalDesign?.workshopRefit)){
+    for(const d of b.plan.doors)for(let k=0;k<(d.span||1);k++)for(const sign of [-1,1]){
       const {x:dx,y:dy}=d.facing;
       const x=b.x+d.x+dy*k-sign*dx,y=b.y+d.y+dx*k-sign*dy;
       const hero={x,y,fx:x,fy:y};
@@ -30,8 +29,23 @@ function inspectTownSites(){
       if(walked<1.99||hero.x!==x+sign*dx*2||hero.y!==y+sign*dy*2)
         throw Error('Blocked '+b.name+' '+d.use+' from '+[x,y]);
     }
-    if(b.measured.id===8&&[1,2,3].includes(m.o[at(1022,2123)]))
+    if(b.measured?.id===8&&[1,2,3].includes(m.o[at(1022,2123)]))
       throw Error('Tree covers the Provisioners customer');
+    if(b.regionalDesign?.workshopRefit){
+      if(m.props.some(p=>p.kind==='lamp'&&m.venueRoofs.get(at(p.x,p.y))===b))
+        throw Error('Street lamp inside '+b.plan.id);
+      for(const [i,covered] of b.plan.roof.entries()){
+        if(!covered)continue;
+        const k=at(b.x+i%b.w,b.y+Math.floor(i/b.w));
+        if(m.venueRoofs.get(k)!==b||m.o[k]||m.townPublic[k]||m.t[k]===4||(m.regionalGrade.get(k)||0)!==b.regionalRise)
+          throw Error('Workshop surface mismatch '+b.plan.id+' at '+i);
+      }
+      if(b.r===2)for(const y of [2707,2708]){
+        const k=at(1614,y);
+        if(!m.seen[k]||!m.regionalDecks.has(k)||m.regionalGrade.get(k)!==.45)
+          throw Error('Blocked Brackwater deck turn at '+y);
+      }
+    }
   }
   const venues=[...m.venues.values()];
   const actors=rows=>rows.filter(e=>e.kind!=='mon'&&!e.hidden&&!e.dead);
