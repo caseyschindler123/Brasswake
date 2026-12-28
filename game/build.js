@@ -74,8 +74,7 @@ fs.copyFileSync(path.join(path.dirname(require.resolve('sql.js/dist/sql-asm.js')
 fs.copyFileSync('src/service-worker.js', DIST + '/service-worker.js');
 const files = ['index.html', 'manifest.webmanifest', ...publishedArt, ...walk('vendor'), 'vendor/sql-asm.js', 'vendor/SQL-LICENSE', ...(inline ? [] : [bundle])]
   .map(url => { const data=fs.readFileSync(DIST + '/' + url); return {url, bytes:data.length, sha256:hash(data)}; });
-const effectBytes = files.filter(f => /^art\/(fx|field)\//.test(f.url)).reduce((n,f) => n+f.bytes,0);
-if (effectBytes >= 5*1024*1024) throw new Error('Effects exceed 5 MiB: ' + effectBytes);
+const effectBytes = require('./effect-budget.cjs')(files);
 console.log('Published effects:', effectBytes, 'bytes');
 fs.writeFileSync(DIST + '/offline-manifest.json', JSON.stringify({version, bytes:files.reduce((n,f)=>n+f.bytes,0), files}) + '\n');
 console.log('Offline copy: ' + files.length + ' files, ' + (files.reduce((n,f)=>n+f.bytes,0)/1e6).toFixed(1) + ' MB');

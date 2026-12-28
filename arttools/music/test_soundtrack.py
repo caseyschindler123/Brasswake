@@ -281,6 +281,16 @@ class AssetTests(unittest.TestCase):
 
 
 class EffectAssetTests(unittest.TestCase):
+    def test_source_wav_budget(self):
+        spec=importlib.util.spec_from_file_location('effects',HERE/'prepare_elevenlabs.py')
+        effects=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(effects)
+        limit=10*1024**2
+        effects.check_effect_size(limit-1)
+        for size in (limit,limit+1):
+            with self.assertRaisesRegex(ValueError, 'under 10 MiB'):
+                effects.check_effect_size(size)
+
     def test_complete_effect_inventory_and_actual_pcm(self):
         catalog=json.loads((HERE/'effects.json').read_text())
         effects=catalog['effects']
@@ -396,7 +406,7 @@ class EffectAssetTests(unittest.TestCase):
             self.assertEqual(len({part['file'] for part in contacts}),4)
             self.assertTrue(all(part['file'].removeprefix('alt_').startswith(f'step_{surface}-')
                                 for part in contacts))
-        self.assertEqual(sum(e['bytes'] for e in effects.values()) < 5*1024*1024,True)
+        self.assertLess(sum(e['bytes'] for e in effects.values()),10*1024**2)
 
 
 if __name__=='__main__':

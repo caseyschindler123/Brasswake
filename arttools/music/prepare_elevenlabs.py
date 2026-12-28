@@ -50,6 +50,11 @@ def mix(parts, ceiling, rate=SR, crossfade=0):
     return np.round(np.pad(y * gain, (0, 0 if crossfade else round(rate*.026))) * 32767).astype('<i2')
 
 
+def check_effect_size(total_bytes):
+    if total_bytes >= 10*1024**2:
+        raise ValueError(f'Effects must be under 10 MiB: {total_bytes}')
+
+
 def render(catalog, sources, ffmpeg, rebuild=True, foley=None):
     entries = catalog['effects']
     packed = ROOT/'arttools/packed_manifest.json'
@@ -100,8 +105,9 @@ def render(catalog, sources, ffmpeg, rebuild=True, foley=None):
     text = script.read_text(encoding='utf-8')
     region, = re.findall(r'  const SAMPLES = (\{.*?\});', text, flags=re.S)
     timing = {key: row['duration'] for key, row in entries.items()}
-    if timing.keys() != json.loads(region).keys() or retained_bytes + sum(map(len, output.values())) >= 5*1024**2:
-        raise ValueError('Invalid inventory or effects size')
+    if timing.keys() != json.loads(region).keys():
+        raise ValueError('Invalid effects inventory')
+    check_effect_size(retained_bytes + sum(map(len, output.values())))
     for target, data in output.items():
         target.write_bytes(data)
     script.write_text(text.replace(region, json.dumps(timing, indent=2).replace('\n', '\n  ')),

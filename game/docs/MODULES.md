@@ -6,6 +6,8 @@ For a new module, use the suggested folder under `game/src`, register the load o
 
 ## Runtime and build
 
+The [effects budget](../effect-budget.cjs) checks the packaged audio inventory in [build.js](../build.js).
+
 [Guide](01_ARCHITECTURE.md) · [Check](../qa/check.cjs) · New code in `core/`
 
 **Root**  [bundle.json](../src/bundle.json) · [development_presentation.js](../src/development_presentation.js) · [engine.js](../src/engine.js) · [game.js](../src/game.js) · [shell.html](../src/shell.html) · [slice_trials.js](../src/slice_trials.js) · [style.css](../src/style.css)
