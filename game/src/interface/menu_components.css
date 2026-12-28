@@ -85,7 +85,15 @@
   pointer-events: none;
 }
 .menu-ui-header-actions { display: flex; flex: none; }
-[data-menu-page="bag.item"] .menu-ui-chrome[data-menu-action="back"] { touch-action: none; }
+.menu-ui-over-caller .menu-ui-header { block-size: auto; min-block-size: var(--menu-target); }
+.menu-ui-over-caller .menu-ui-heading {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: clamp(16px, 5cqi, 19px);
+  line-height: 1.1;
+  padding-block: 3px;
+}
+[data-menu-page="bag.item"] .menu-ui-chrome:is([data-menu-action="back"], [data-menu-action="close"]) { touch-action: none; }
 .menu-ui-header .menu-ui-chrome {
   inline-size: var(--menu-target);
   block-size: var(--menu-target);

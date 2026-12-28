@@ -942,6 +942,9 @@ const MenuComponents = (() => {
     const { doc, page, navigation, heading, back, help, close, content, rows } = state;
     const layout = view.layout ?? (page.family === 'merchant' ? 'sheet' : 'full');
     root.className = 'menu-ui-page menu-ui-layout-' + layout;
+    if (view.overCaller) root.className += ' menu-ui-over-caller';
+    attr(root, 'role', view.overCaller ? 'dialog' : null);
+    attr(root, 'aria-modal', view.overCaller ? 'true' : null);
     state.layout = layout;
     state.surface = view.surface;
     attr(root, 'data-point-page', view.pointBudget ? view.section : null);

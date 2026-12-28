@@ -86,9 +86,11 @@ async function exercise(ctx, write = false) {
     await bag.locator('.menu-inventory-preview').filter({hasText:'Gold'}).waitFor();
     await use(gold);
     const detail=page.locator('[data-menu-page="bag.item"]:visible');
-    const back=detail.getByRole('button',{name:'Back',exact:true});
-    await back.waitFor();
-    await use(back);
+    const close=detail.getByRole('button',{name:'Close',exact:true});
+    await close.waitFor();
+    assert.ok(await bag.isVisible() && await bag.evaluate(node=>node.inert));
+    await use(close);
+    await detail.waitFor({state:'hidden'});
     await bag.waitFor();
     await use(load);
     await see('.carry-panel',/slow down above 80 lb and stop at 120 lb/);
