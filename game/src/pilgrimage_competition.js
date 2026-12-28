@@ -1,9 +1,11 @@
-/* Official meeting rules. Mutations operate on a disposable save draft. */
+/* Tournament rules. Mutations operate on a disposable save draft. */
 const PilgrimageCompetition = (() => {
   const Calendar = typeof WorldCalendar === 'undefined' ? require('./world_calendar.js') : WorldCalendar;
   const Transaction = typeof WorldTransaction === 'undefined' ? require('./world_transaction.js') : WorldTransaction;
   const DojoData = typeof Dojo === 'undefined' ? require('./dojo.js') : Dojo;
   const dates = [2, 5, 8];
+  const tournamentName = (region, inSentence = false) =>
+    region === 8 ? 'Grand Tournament' : inSentence ? 'tournament' : 'Tournament';
   const regions = [1, 2, 3, 4, 5, 6, 7, 8];
   const roster = [
     [
@@ -172,7 +174,7 @@ const PilgrimageCompetition = (() => {
     "signe": {
       "entry": "Stay here with me until they finish clearing the snow. You’ll want to keep your fingers warm for the fight.",
       "again": "Let me know when you’re warm enough to start.",
-      "win": "[Player] has earned all seven marks and can enter the championship at Aldermoot.",
+      "win": "[Player] has earned all seven marks and can enter the Grand Tournament at Aldermoot.",
       "loss": "You’ve still got your first six marks. Have something hot to eat, then we can talk about what to practise."
     },
     "wick": {
@@ -578,7 +580,7 @@ const PilgrimageCompetition = (() => {
     return fighter(availability[index % availability.length][0]);
   }
   return { normalize, normalizeWorld, applyLegacyRefund, meeting, board, slate, enter, remind, finishAward,
-    recordCustom, readyBell, noteAppearance, identity, ticket, withdraw, settleDraft, settle, nextVenue, progressRegion, markCount, venueName,
+    recordCustom, readyBell, noteAppearance, identity, ticket, withdraw, settleDraft, settle, nextVenue, progressRegion, markCount, venueName, tournamentName,
     fighter, exhibition };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = PilgrimageCompetition;

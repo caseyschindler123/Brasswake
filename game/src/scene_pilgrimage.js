@@ -68,7 +68,7 @@
         }
         const [x, y] = pitch.board;
         addEnt(surface, { id: pitch.id + '-board', kind: 'pilgrimageBoard', x, y, r: region, region,
-          pilgrimageMode: mode, name: mode === 'official' ? 'Official meeting' : 'Practice ring',
+          pilgrimageMode: mode, name: mode === 'official' ? PilgrimageCompetition.tournamentName(region) : 'Practice ring',
           sub: mode === 'official' ? 'Read the board' : 'Request a practice bout', solid: 0, ok: 'board' });
         if (mode === 'official') surface.spots['boss' + region] = pitch.gate.slice();
         surface.spots['pilgrimage:' + mode + ':' + region] = pitch.gate.slice();

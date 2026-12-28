@@ -162,6 +162,16 @@ test('scheduled contests require the right owner and three wins per venue before
     const world = account.worlds[0], player = world.slots[2], record = player.pilgrimage;
     const personal = record.competition, shared = world.pilgrimage.competition;
     const context = { ...entry, region };
+    const eventName = region === 8 ? 'Grand Tournament' : 'tournament';
+    const objective = campaign.next(record.campaign, world.pilgrimage.campaign, ctx).objective;
+    assert.equal(objective.label, 'Next ' + eventName);
+    assert.equal(objective.tournament, true);
+    const board = competition.board(personal, context);
+    const menu = require('../../src/menu_activity_dojo');
+    const report = menu.meetingReport({board, field:true, venueName:competition.venueName});
+    assert.equal(report.actions.find(a => a.id === 'dojo.enter').label, 'Enter the ' + eventName);
+    assert.equal(report.actions.find(a => a.id === 'dojo.remind').label, 'Mark this ' + eventName + ' in the Road book');
+    assert.equal(menu.meetingReport({board, practice:true, venueName:competition.venueName}).title, board.venue + ' · Practice ring');
     assert.ok(competition.enter(personal, context));
     for (let round = 0; round < 3; round++) {
       assert.ok(competition.readyBell(personal, context));
@@ -176,6 +186,7 @@ test('scheduled contests require the right owner and three wins per venue before
       if (award.ok) {
         record.campaign = award.personal;
         assert.equal(campaign.award(record.campaign, award.shared, ctx, event).ok, false);
+        if (region === 7) assert.match(competition.board(personal, context).dialogue.report, /Grand Tournament at Aldermoot/);
         assert.ok(competition.finishAward(personal, context));
       }
     }

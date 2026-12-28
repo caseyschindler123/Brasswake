@@ -1,5 +1,6 @@
 /* A task ID identifies one opportunity. Steps and destinations are derived on read. */
 const TaskTracking = (() => {
+  const competition = typeof PilgrimageCompetition === 'undefined' ? require('../pilgrimage_competition') : PilgrimageCompetition;
   function selected(rows, id) {
     // Discovery and progress change the catalogue, never the character's choice.
     return id ? rows.find(row => row.taskId === id && row.status !== 'complete') || null : null;
@@ -24,12 +25,13 @@ const TaskTracking = (() => {
       const remaining = board?.meeting?.next;
       const date = remaining?.season && remaining?.day && remaining?.year
         ? remaining.season.charAt(0).toUpperCase() + remaining.season.slice(1) + ' day ' + remaining.day + ', year ' + remaining.year : '';
+      const tournament = competition.tournamentName(region, true);
       const action = {
         award:'Collect your official award',
-        resume:'Continue the official meeting',
-        eligible:'Enter the official meeting',
-        closed:'Next official meeting',
-        settlement:'Next official meeting'
+        resume:'Continue the ' + tournament,
+        eligible:'Enter the ' + tournament,
+        closed:'Next ' + tournament,
+        settlement:'Next ' + tournament
       }[board?.status];
       const title = useBoard ? [action,board.venue,date && ['closed','settlement'].includes(board.status) ? date : '']
         .filter(Boolean).join(' · ') : objective.label;
@@ -38,9 +40,9 @@ const TaskTracking = (() => {
       const days = remaining?.absoluteDay - board?.meeting?.now?.absoluteDay;
       const due = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : 'In ' + days + ' days';
       const preview = date && ['closed','settlement'].includes(board.status) && Number.isInteger(days) && days >= 0
-        ? ['Official meeting',board.venue,due].filter(Boolean).join(' · ') : undefined;
+        ? [competition.tournamentName(region),board.venue,due].filter(Boolean).join(' · ') : undefined;
       const place = objective?.place;
-      const target = useBoard || objective?.label === 'Next meeting' ? {kind:'pilgrimageBoard',region}
+      const target = useBoard || objective?.tournament ? {kind:'pilgrimageBoard',region}
         : place === 'berth' ? {kind:'npc',role:'tamsin',region}
         : {kind:'npc',role:'odalys',region};
       rows.push({taskId:campaignTask,group:'Pilgrimage',action:title,preview,

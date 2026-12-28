@@ -3,6 +3,48 @@ const assert=require('node:assert/strict');
 const {account,key}=require('../continuity/data.cjs');
 const {controls}=require('./player.cjs');
 
+// The market roof is a patterned fill, not a sprite. Move its measured
+// box over the actor for one synchronous paint, leaving the map intact.
+async function characterLayers(page){
+  const check=await page.evaluate(async()=>{
+    const d=Scene.debug(),{P,world}=d;
+    const cast=Scene.storyCast(1);
+    const resolve=()=>[0,-1].map(row=>cast.frame({name:'You',face:0,row,p:0}));
+    let frames=resolve();
+    while(frames.includes(null)&&CharacterBank.status().pending){
+      await CharacterBank.wait();
+      frames=resolve();
+    }
+    const stall=world.props.find(o=>o.kind==='stall'&&o.measuredBox&&o.r===1);
+    const original=stall.measuredBox;
+    const overlay=document.querySelector('#stage canvas.over');
+    const ratio=overlay.width/overlay.getBoundingClientRect().width;
+    const sample=()=>{
+      d.draw();
+      const [x,y]=Scene.projectGround(P.fx+.5,P.fy+.5);
+      const z=d.zoom*ratio;
+      const data=overlay.getContext('2d').getImageData(Math.round(x*ratio-3*z),
+        Math.round(y*ratio-16*z),Math.ceil(6*z),Math.ceil(12*z)).data;
+      return data.filter((_,i)=>i%4===3);
+    };
+    const before=sample();
+    let covered;
+    try{
+      stall.measuredBox=[P.fx+1.4,P.fy+1.4,1,1];
+      covered=sample();
+    }finally{stall.measuredBox=original}
+    const after=sample(),hero=d.heroPaintImage();
+    const changed=before.filter((a,i)=>a>220&&covered[i]<160&&after[i]>220).length;
+    return {changed,field:hero.density,detail:hero.detail?.height,base:hero.height,
+      cinema:frames.map(f=>f&&Math.round(f.density*72)),budget:d.npcCache()};
+  });
+  assert.equal(check.field,1.5);
+  assert.equal(check.detail,Math.ceil(check.base*1.5));
+  assert.deepEqual(check.cinema,[182,330]);
+  assert.ok(check.budget.bytes<=check.budget.budgetBytes);
+  assert.ok(check.changed>12,'Striped awning must cover and reveal the actor '+JSON.stringify(check));
+}
+
 async function run(ctx,continuous=false){
   const {page,url,capture}=ctx;
   assert.equal(new URL(url).hostname,'localhost');
@@ -20,6 +62,7 @@ async function run(ctx,continuous=false){
   await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
   await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
   await page.waitForFunction(()=>Scene.debug().viewSettled);
+  if(!continuous)await characterLayers(page);
   // Isolate one already earned lesson at the moment before the reveal.
   // The contact, every subsequent choice, commit and resume use the game.
   await page.evaluate(continuous=>{

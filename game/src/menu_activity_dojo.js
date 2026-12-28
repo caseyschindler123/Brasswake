@@ -1,6 +1,7 @@
 /* Tournament board backed by the saved bracket and the dojo's existing rules. */
 const MenuActivityDojo = (() => {
   const rules = typeof module !== 'undefined' && module.exports ? require('./dojo') : Dojo;
+  const competition = typeof PilgrimageCompetition === 'undefined' ? require('./pilgrimage_competition') : PilgrimageCompetition;
   const rounds = ['Round of sixteen', 'Quarter-final', 'Semi-final', 'Final'];
   const pages = [{
     id:'dojo.note', title:'A note', family:'fieldGuide', workspace:true, entryPoints:['rnote'],
@@ -74,7 +75,7 @@ const MenuActivityDojo = (() => {
       { id: 'dojo.withdraw', label: 'Review withdrawal', role: 'secondary', command: 'dojo.withdraw' },
       { id: 'dojo.confirmWithdraw', label: 'Withdraw', role: 'destructive', command: 'dojo.confirmWithdraw' },
       { id: 'dojo.keep', label: 'Keep my place', role: 'secondary', command: 'dojo.keep' },
-      { id: 'dojo.remind', label: 'Mark meeting', role: 'secondary', command: 'dojo.remind' }
+      { id: 'dojo.remind', label: 'Mark tournament', role: 'secondary', command: 'dojo.remind' }
     ]
   }];
 
@@ -111,16 +112,17 @@ const MenuActivityDojo = (() => {
   function meetingReport({contextId, board, revision, field, blocked, withdrawal, venueName, practice, visit, letter}) {
     if (!board) return null;
     const {status,meeting,draw,opponent,marks,nextVenue}=board;
-    const date = d => d ? d.season[0].toUpperCase()+d.season.slice(1)+' '+d.day+', year '+d.year : 'the next meeting';
+    const tournament = competition.tournamentName(board.region,true);
+    const date = d => d ? d.season[0].toUpperCase()+d.season.slice(1)+' '+d.day+', year '+d.year : 'the next '+tournament;
     const where = nextVenue && venueName(nextVenue);
     const when = meeting.eligible ? 'Entry closes at dusk on '+date(meeting.now)+' · '+Math.ceil(meeting.untilMs / 60000)+' min of play left' :
       'Next entry at sunrise on '+date(meeting.next);
     const messages = {
       eligible:'Registration is open. Take breaks between bouts. Your place is kept.',
       closed:'Registration opens on days 2, 5 and 8 of each season.',
-      support:'You can watch or practise here. Only the main character enters the official meeting.',
-      qualification:'The next meeting on your road is at '+where+'.',
-      settlement:'Your draw has ended. You can enter at the next meeting.',
+      support:'You can watch or practise here. Only the main character enters the '+tournament+'.',
+      qualification:'The next '+competition.tournamentName(nextVenue,true)+' on your road is at '+where+'.',
+      settlement:'Your draw has ended. You can enter at the next '+tournament+'.',
       lesson:'Speak to Odalys in the Tallyport monastery for your first lesson.',
       invitation:'Visit Odalys in Tallyport to accept the invitation.',
       complete:'You have won here. You can return for exhibitions.',
@@ -150,7 +152,7 @@ const MenuActivityDojo = (() => {
     } else {
       if (visit && status!=='award') offer('visit','Visit the teacher');
       if (letter) offer('letter','Read correspondence');
-      if (field && status==='eligible') offer('enter','Enter the tournament');
+      if (field && status==='eligible') offer('enter','Enter the '+tournament);
       if (status==='award') offer('award','Collect the report');
       if (status==='resume') {
         if (field && dialogue?.custom) {
@@ -167,7 +169,7 @@ const MenuActivityDojo = (() => {
       if (field) offer('exhibition',status==='complete'?'Fight an exhibition':'Practise on the field');
       if (draw && ['resume','elsewhere'].includes(status)) offer('withdraw','Review withdrawal');
       if (['closed','settlement','eligible'].includes(status) && board.reminder?.region!==board.region)
-        offer('remind','Mark this meeting in the road book');
+        offer('remind','Mark this '+tournament+' in the Road book');
     }
     return {contextId,title:board.venue+' · '+marks+' of 7 marks', details:details.join('\n'), actions,
       rows:status==='resume'?draw.order.map((fighter,i)=>({id:fighter.id,label:fighter.name,

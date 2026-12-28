@@ -755,7 +755,7 @@
       const board = PilgrimageCompetition.board(competition, competitionContext(marked));
       const {eligible, next} = board.meeting;
       if (['eligible','closed','settlement'].includes(board.status) && (eligible || next)) {
-        reminder = 'Marked meeting · ' + board.venue + ' · ' +
+        reminder = 'Marked ' + PilgrimageCompetition.tournamentName(marked, true) + ' · ' + board.venue + ' · ' +
           (eligible ? 'Until dusk today' : CalendarScreen.shortDate(next, now.year));
       }
     }
@@ -7887,7 +7887,7 @@
         if (entry?.pageId !== 'bag.items' || !currentMenuEntry(entry) ||
             !farmScreen.bagStacks().some(item => item.key === key)) break;
         return registeredPlayer.host.route({ type: 'push', pageId: 'bag.item', params: {
-          sourceSection: 'items', rowId: JSON.stringify(['items', 'farm', key])
+          sourceSection: 'items', sourceInstanceId: entry.instanceId, rowId: JSON.stringify(['items', 'farm', key])
         } }, entry);
       }
       case 'rankedoffer': return openRankedOffer();
@@ -9623,7 +9623,7 @@
     return {...facts,rows:[
       availableVisit(actor) && control('dojo.conversation','Talk with '+actor.name,'Continue your journey'),
       control('dojo.study','Study the local exercise','Try a query or return to the basics'),
-      control('dojo.openTournament','Official meeting','Dates, eligibility and your place in the draw'),
+      control('dojo.openTournament',PilgrimageCompetition.tournamentName(actor.r),'Dates, eligibility and your place in the draw'),
       control('dojo.learn','Learn and practice SQL','Free, untimed specialist lessons'),
       actor.r===1 && S.seen['intro.practice'] && control('dojo.replay','Watch a practice match'),
       control('dojo.advancement','Advancement goods and orders','Tomes, scrolls and commissions')
@@ -9724,7 +9724,7 @@
       outcome==='tie'?'A draw. Return to the same bell.':
       event.kind==='title'?'Grand Champion · Your victory is recorded.':
       event.kind==='mark'?'Mark earned · '+tName(event.region):
-      won?'Bout won. Return to the board for the next bell.':'Your draw has ended. The next meeting is on the board.';
+      won?'Bout won. Return to the board for the next bell.':'Your draw has ended. Check the board for the next '+PilgrimageCompetition.tournamentName(event.region,true)+'.';
     toast(text);
     renderHud();
   }
@@ -19610,7 +19610,7 @@
       const line=pilgrimageGreeting(e,true) || '“Let’s see what you remember. Take your time.”';
       return presentPlaceSpeech(e,line,[invitation&&{t:'Discuss the invitation',a:'roadinvite'},
         visit==='R1'&&{t:'Could I stay a little longer?',a:'roadstay'},
-        {t:'How do meetings work?',a:'firstdayranks'},{t:'Free technique training',a:'learnpractice',d:{r:1}},...circleReplies(e),
+        {t:'How do tournaments work?',a:'firstdayranks'},{t:'Free technique training',a:'learnpractice',d:{r:1}},...circleReplies(e),
         {t:'Review the first lesson',a:'start',d:{k:'intro'}},{t:'Learn and practice SQL',a:'learninghub',d:{r:1}},S.seen['intro.practice']&&{t:'Replay the match',a:'sparreplay'},
         {t:'This place',a:'ask',d:{k:'place'}},bye]);
     }
@@ -20887,12 +20887,12 @@
     });
   }
 
-  function equippedDetailIntent(slot) {
+  function equippedDetailIntent(slot, sourceInstanceId) {
     if (!SLOTS.includes(slot)) return;
     const id = S.eq[slot];
     if (!id || gearById(id)?.slot !== slot) return;
     return { type: 'push', pageId: 'bag.item', params: {
-      sourceSection: 'equipment', rowId: JSON.stringify(['equipment', 'gear', String(id)])
+      sourceSection: 'equipment', sourceInstanceId, rowId: JSON.stringify(['equipment', 'gear', String(id)])
     } };
   }
 
@@ -20903,7 +20903,7 @@
       const button = event.target.closest('[data-gear-slot]');
       const entry = registeredMenus.current();
       if (button && root.contains(button) && entry?.pageId === 'bag.items' && currentMenuEntry(entry)) {
-        const intent = equippedDetailIntent(button.dataset.gearSlot);
+        const intent = equippedDetailIntent(button.dataset.gearSlot, entry.instanceId);
         if (intent) {
           event.stopPropagation();
           button.focus({ preventScroll: true });
@@ -21385,8 +21385,10 @@
       if (isMain() && region && (state.reminder===region || state.draw || state.pendingAwards[region])) {
         const board=PilgrimageCompetition.board(state,competitionContext(region));
         const summary=MenuActivityDojo.meetingReport({contextId:'road-book',board,field:false,venueName:tName});
-        const label={resume:'Continue the meeting',award:'Collect the report',eligible:'Marked meeting',
-          closed:'Marked meeting',settlement:'Marked meeting'}[board.status];
+        const tournament=PilgrimageCompetition.tournamentName(region,true);
+        const marked='Marked '+tournament;
+        const label={resume:'Continue the '+tournament,award:'Collect the report',eligible:marked,
+          closed:marked,settlement:marked}[board.status];
         if (label) records.unshift({id:'road-meeting',label,note:summary.title,details:summary.details});
       }
       return records;
@@ -22711,7 +22713,7 @@
     const report=registeredTournament(region);
     const option=report?.actions.find(item=>item.id==='dojo.'+action);
     if (!option || option.reason || revision!==option.revision)
-      return menuRejected(option?.reason || 'The meeting has changed. Read the board again.');
+      return menuRejected(option?.reason || 'The '+PilgrimageCompetition.tournamentName(region,true)+' has changed. Read the board again.');
     const rules=PilgrimageCompetition, personal=S.pilgrimage.competition;
     if (action==='withdraw' || action==='keep') {
       pendingWithdrawal=action==='keep'?null:{actor:S,serial:personal.draw.serial,region};
@@ -23021,8 +23023,8 @@
         }
         if (entry.pageId === 'bag.item') {
           const {kitId, sourceInstanceId} = entry.params ?? {};
-          view = { ...view, layout: view.layout ?? 'sheet',
-            returnOnClose: !kitId && !!sourceInstanceId && sourceInstanceId === entry.callerInstanceId };
+          const overCaller = !kitId && !!sourceInstanceId && sourceInstanceId === entry.callerInstanceId;
+          view = { ...view, layout: view.layout ?? 'sheet', overCaller, returnOnClose: overCaller };
         }
         if (entry.pageId === 'dialogue.town' && CE) {
           return { ...view, layout: view.layout ?? 'sheet', portrait: view.portrait ?? 'speaker-' + entry.npcId,
@@ -23127,7 +23129,7 @@
     function syncHudSwitches() {
       const active = !registeredHost.hidden && !!registeredMenus.current();
       const entry = active ? registeredMenus.current() : null;
-      const page = registeredHost.querySelector(':scope > .menu-ui-page:not([hidden])');
+      const page = registeredHost.querySelector(':scope > .menu-ui-page:not([hidden], [inert])');
       if (page !== observedPage) {
         if (observedPage) hudResize.unobserve(observedPage);
         if (page) hudResize.observe(page);
@@ -23136,7 +23138,9 @@
       const switchPage = hudSwitchPage(entry);
       const app = $('#app');
       const end = Math.ceil(nav.getBoundingClientRect().bottom - app.getBoundingClientRect().top);
-      const inset = switchPage && end > 0 ? end + 'px' : '';
+      // Keep the suspended Bag at its original height without enabling HUD shortcuts.
+      const keepInset = registeredHost.hasAttribute('data-hud-switches') && page?.matches('.menu-ui-over-caller');
+      const inset = (switchPage || keepInset) && end > 0 ? end + 'px' : '';
       if (registeredHost.style.getPropertyValue('--hud-menu-top') !== inset) {
         if (inset) registeredHost.style.setProperty('--hud-menu-top', inset);
         else registeredHost.style.removeProperty('--hud-menu-top');
@@ -23491,16 +23495,19 @@
       else if(!sceneUp||sceneOwner!==S||resetSceneForEntry)restoreEntryScene();
       if(!entryStillCurrent(request))return;
       ready=true;
-      try { Sound.prepareEntry(sceneSoundContext()); } catch (_) { Sound.cancelEntryAudio(); }
-      await Scene.warmScene(app(),(n,t)=>{
+      const audio = Sound.prepareEntry(sceneSoundContext(),Scene.entryAmbience).catch(()=>{
+        if(entry===request)Sound.cancelEntryAudio();
+      });
+      const scene = Scene.warmScene(app(),(n,t)=>{
         if(entry!==request)return;
         request.progress=95+n*4/t;
         paintEntry();
       });
+      await Promise.all([scene,audio]);
       if(!entryStillCurrent(request))return;
       cancelEntry(true);
       try { request.finish(); }
-      finally { Sound.finishEntry(); }
+      finally { Sound.finishEntry(Scene.entryAmbience); }
     }catch(error){
       if(entry!==request||S!==request.owner)return;
       Sound.cancelEntryAudio();

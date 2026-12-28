@@ -832,7 +832,9 @@
       progress: moving ? ActorRig.strideProgress(distance,!!e.npcRun,e.gaitProfile) : undefined };
   }
   function npcFrame(a,pose,actor) {
-    return CharacterField.frame(a,pose,actor);
+    // On the Marigold only walking the deck and leaving are free play.
+    const scripted=map?.ship && !['walk','arrival'].includes(map.ship.phase);
+    return CharacterField.frame(a,scripted?{...pose,cinema:true}:pose,actor);
   }
   function retireNpcFrames(){
     while (NPC_FRAMES.size > 1 && (NPC_FRAMES.size > NPC_FRAME_LIMIT || npcFrameBytes > NPC_FRAME_BUDGET)) {
@@ -1162,31 +1164,35 @@
   }
   let voiceWait = 0;
   const greeted = new WeakSet();
-  function nearbySounds(dt, place) {
-    if (!host.primeVoice || (voiceWait -= dt) > 0) return;
-    voiceWait = .75;
+  function nearbySounds(dt, place, measure = false) {
+    if (!measure) {
+      if (!host.primeVoice || (voiceWait -= dt) > 0) return;
+      voiceWait = .75;
+    }
     const near = [];
     const inTown = map === world && place.town && !P.venueFloor && !P.venueSteps;
     let fighting = false, people = 0, closest = 0;
     for (const e of map.ents) {
       if (e.dead || e.dying || e.hidden || e.npcHunter) continue;
       if (!Number.isFinite(e.fx) || !Number.isFinite(e.fy)) continue;
-      if (Math.abs(e.fx - P.fx) > 12 || Math.abs(e.fy - P.fy) > 12) { greeted.delete(e); continue; }
+      if (Math.abs(e.fx - P.fx) > 12 || Math.abs(e.fy - P.fy) > 12) { if (!measure) greeted.delete(e); continue; }
       const d = Math.hypot(e.fx - P.fx, e.fy - P.fy);
       if (e.chase > 0 || e.combat?.phase === 'chase') fighting = true;
-      if (d > 9) { greeted.delete(e); continue; }
+      if (d > 9) { if (!measure) greeted.delete(e); continue; }
       if (inTown && e.npcLook && !e.venueFloor && !e.inst && !e.agg && sight(e)) {
         const weight = Math.min(1, (9 - d) / 6);
         people += weight;
         closest = Math.max(closest, weight);
       }
-      if (!['mon','guard','keeper','boss','farmwild','stock','estateanimal','fieldcat'].includes(e.kind)) continue;
+      if (measure || !['mon','guard','keeper','boss','farmwild','stock','estateanimal','fieldcat'].includes(e.kind)) continue;
       const id = Effects.voiceId(e);
       if (id) near.push({ e, id, d });
     }
     // Ignore the strongest single voice. The second person approaching
     // from the edge of hearing should contribute only a whisper.
-    emit('crowd', fighting ? 0 : Math.min(1, (people - closest) / 4));
+    const crowd = fighting ? 0 : Math.min(1, (people - closest) / 4);
+    if (measure) return crowd;
+    emit('crowd', crowd);
     const nearby = near.sort((a, b) => a.d - b.d).slice(0, 4);
     for (const row of nearby) row.ready = host.primeVoice(row.id, Effects.reaction(row.e));
     if (fighting || map !== world || P.venueFloor || place.estate || place.camp) return;
@@ -1201,15 +1207,15 @@
       break;
     }
   }
-  function fieldPresentation(place) {
+  function fieldPresentation(place, inside = false) {
     const calendar=environmentCalendar;
     if (!calendar || map!==world || place.estate || SeasonalEnvironment.settings().reducedEffects ||
-        host.activePursuit?.()) return emit('field',null);
+        host.activePursuit?.()) return null;
     const {region,town}=place, {fx:x,fy:y}=P;
     const h=FieldSound.habitat(map,x,y,town,Hydrology);
-    emit('field',{region,x,y,h,season:calendar.season,phase:calendar.phase,
+    return {region,x,y,h,season:calendar.season,phase:calendar.phase,
       light:1-environmentLight.night,weather:environmentAt(region),snow:environmentSnowAt(region),
-      time:calendar.elapsedMs/1000,shelter:!!(environmentExposure()||P.venueSteps)});
+      time:calendar.elapsedMs/1000,shelter:!!(inside||environmentExposure()||P.venueSteps)};
   }
   function placePresentation(dt){
     const place=locationFacts();if(!place)return;
@@ -1217,14 +1223,30 @@
     nearbySounds(dt, place);
     if((waterWait-=dt)<=0){
       waterWait=.2;
-      fieldPresentation(place);
-      const outside=map===world&&!P.venueFloor&&!P.venueSteps&&!environmentRoom;
-      emit('water',outside?Hydrology.soundMix(map,P.fx,P.fy):null);
+      emit('field',fieldPresentation(place));
+      emit('water',waterPresentation());
     }
     if((ambientWait-=dt)<=0){ambientWait=10+Math.random()*7;
-      if(!place.town && (map.cave || map.dungeon || place.estate))
-        emit('ambient',map.cave?'cave':map.dungeon&&!map.hall?(map.r===1||map.r===2?'drip':map.r===7?'draft':'cave'):'draft');
+      const ambient=roomPresentation(place);
+      if(ambient)emit('ambient',ambient);
     }
+  }
+  function waterPresentation(inside = environmentRoom){
+    const outside=map===world&&!P.venueFloor&&!P.venueSteps&&!inside;
+    return outside?Hydrology.soundMix(map,P.fx,P.fy):null;
+  }
+  function roomPresentation(place){
+    if(place.town || !(map.cave || map.dungeon || place.estate))return null;
+    return map.cave?'cave':map.dungeon&&!map.hall?(map.r===1||map.r===2?'drip':map.r===7?'draft':'cave'):'draft';
+  }
+  // Sample the restored location without firing a greeting or moving any timers.
+  function entryAmbience(){
+    const place=locationFacts();if(!place)return null;
+    environmentFrame(0);
+    // The first roof fade has not yet updated environmentRoom.
+    const inside=map===world && map.blds.some(b=>b.enter && buildingContainsPlayer(b));
+    return {crowd:nearbySounds(0,place,true),water:waterPresentation(inside),
+      field:fieldPresentation(place,inside),ambient:roomPresentation(place)};
   }
   function updateLocationLabel(){
     const place=locked?null:locationFacts();
@@ -4944,7 +4966,7 @@
       if(!MountView.contacts(before/stride,cycle,true))return;
       const lateral=tallyView?tallyView.a*dx+tallyView.c*dy:dx;
       emit('hoof',{
-        surface:footSurface(Math.round(actor.fx),Math.round(actor.fy),false),
+        surface:footSurface(Math.round(actor.fx),Math.round(actor.fy),false,true),
         gain:gallopWeight(cycle%1)*.86*(1-range/12)**1.6,
         pan:.85*lateral/Math.hypot(2,lateral)
       });
@@ -4962,16 +4984,16 @@
   }
   function footfall(riding,running) {
     const room = (map.blds || []).find(o => o.enter && buildingContainsPlayer(o));
-    const surface=footSurface(P.x,P.y,room);
+    const surface=footSurface(P.x,P.y,room,riding);
     emit(riding?'hoof':'step',riding&&running?{surface,gain:gallopWeight(P.mountCycle)}:surface);
   }
-  function footSurface(x,y,room) {
+  function footSurface(x,y,room,riding) {
     const i = y * map.w + x, k = map.t[i], region = map.reg?.[i];
     let surface = 'earth';
     if (room) surface = room.room.fl === 'flag' ? 'stone' : 'wood';
     else if (map.hall || k === 6) surface = 'wood';
     else if (map.cave || map.dungeon || k === 3 || k === 7) surface = 'stone';
-    else if (k === 5) surface = map.surface?.[i] === 5 ? 'stone' : 'sand';
+    else if (k === 5) surface = riding && map.surface?.[i] === 5 ? 'stone' : 'sand';
     else if (k < 2) surface = region === 7 ? 'snow' : region === 5 || region === 6 ? 'earth' : 'grass';
     return surface;
   }
@@ -5597,6 +5619,89 @@
       g=>FishingView.draw(g,visual,grip,target,null,rod,axis&&[flip?-axis[0]:axis[0],axis[1]],lineExit,true,from));
   }
 
+  // Some buildings span several screens. Reject unrelated images before
+  // applying their alpha to the overlay, including flipped and skewed cuts.
+  const actorRects=[];
+  function coversActor(g,args){
+    const t=g.getTransform(),i=args.length===9?5:1;
+    const w=args[i+2]??args[0].width,h=args[i+3]??args[0].height;
+    const x=args[i]+w/2,y=args[i+1]+h/2;
+    const u=t.a*x+t.c*y+t.e,v=t.b*x+t.d*y+t.f;
+    const dx=(Math.abs(t.a*w)+Math.abs(t.c*h))/2+1;
+    const dy=(Math.abs(t.b*w)+Math.abs(t.d*h))/2+1;
+    return actorRects.some(r=>r.left<u+dx&&r.right>u-dx&&r.top<v+dy&&r.bottom>v-dy);
+  }
+  // Keep terrain at its normal resolution. Once a person is visible,
+  // later scenery also cuts its shape out of the people already drawn.
+  // Mirror the drawing operations, including the striped roof's patterned
+  // fill and wall clips, without copying a full canvas for every actor.
+  function depthPainter(world,overlay){
+    const mirrored=new Set(['save','restore','translate','scale','rotate','transform',
+      'beginPath','closePath','moveTo','lineTo','rect','roundRect','arc','arcTo','ellipse',
+      'bezierCurveTo','quadraticCurveTo','clip','fill','stroke','fillRect','strokeRect',
+      'drawImage','fillText','strokeText','setLineDash']);
+    const methods=Object.create(null);
+    return new Proxy(world,{
+      get(g,key){
+        if(methods[key])return methods[key];
+        const fn=g[key];
+        if(typeof fn!=='function')return fn;
+        return methods[key]=mirrored.has(key)?function(...args){
+          fn.apply(g,args);
+          if(key!=='drawImage'||coversActor(g,args))overlay[key](...args);
+        }:fn.bind(g);
+      },
+      set(g,key,value){
+        g[key]=value;
+        if(key!=='globalCompositeOperation')overlay[key]=value;
+        return true;
+      }
+    });
+  }
+  let depth;
+  function beginPeople(){
+    ox.clearRect(0,0,ov.width,ov.height);
+    const z=zoom*dpr;
+    let front=null;
+    actorRects.length=0;
+    function draw(image,x,y,w,h,flip,alpha,flash,water,clip){
+      const dx=4*w/image.width,dy=4*h/image.height;
+      if(x+w+dx<0||y+h+dy<0||x-dx>vw||y-dy>vh)return front||cx;
+      actorRects.push({left:(x-dx)*K,right:(x+w+dx)*K,top:(y-dy)*K,bottom:(y+h+dy)*K});
+      if(!front){
+        depth??=depthPainter(cx,ox);
+        front=depth;
+        ox.save();
+        ox.setTransform(z,0,0,z,0,0);
+        ox.imageSmoothingEnabled=false;
+        ox.globalCompositeOperation='destination-out';
+      }
+      ox.save();
+      ox.globalCompositeOperation='source-over';
+      if(clip)ox.clip(clip,'evenodd');
+      if(water!=null){
+        ox.beginPath();ox.rect(x-4,y-4,w+8,water-y+4);ox.clip();
+      }
+      ox.globalAlpha=alpha??1;
+      ox.imageSmoothingEnabled=true;
+      ox.imageSmoothingQuality='high';
+      ox.translate(flip?x+w:x,y);
+      if(flip)ox.scale(-1,1);
+      ox.drawImage(actorEdge(image),-dx,-dy,w+2*dx,h+2*dy);
+      ox.drawImage(image.detail,0,0,w,h);
+      if(flash){
+        ox.globalCompositeOperation='lighter';
+        ox.drawImage(image.detail,0,0,w,h);
+      }
+      ox.restore();
+      return front;
+    }
+    function finish(){
+      if(front)ox.restore();
+    }
+    return {draw,finish};
+  }
+
   let spareChargeActors = [];
   let drawingFrame = false;
   function draw() {
@@ -5622,7 +5727,8 @@
     const rodReady=rodHeld&&!P.moving&&!P.path.length;
     const fishingVisual=castFocus?cast:rodHeld?{phase:rodReady?'rodReady':'rodCarry'}:null;
     wrap.classList.toggle('fishing-in-motion',!!cast&&cast.phase!=='done');
-    const g = cx, visibleW=Math.max(60,vw-(viewportInsets.left+viewportInsets.right)/zoom), vv = Math.max(60, vh - (viewportInsets.top+Math.max(inset,viewportInsets.bottom)) / zoom), now = performance.now();
+    let g = cx;
+    const visibleW=Math.max(60,vw-(viewportInsets.left+viewportInsets.right)/zoom), vv = Math.max(60, vh - (viewportInsets.top+Math.max(inset,viewportInsets.bottom)) / zoom), now = performance.now();
     const baseX=viewportInsets.left+visibleW*zoom/2,baseY=viewportInsets.top+vv*zoom/2;
     cameraCenter=[baseX,baseY];
     if(!pinch&&now>wheelZoomUntil){
@@ -6097,7 +6203,15 @@
     landscapeOcclusion(list,woodedParcels,ox0,oy0);
     updateAmbientCanopies(list,ox0,oy0,now);
     list.sort((a, c2) => a[0] - c2[0]);
-    for (const layer of list) { if(layer.householdWindowOnly)continue; if((tallyView||layer.householdFurnishing||layer.boat||layer.waterContact)&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1); if(layer.floorClip){
+    const people=beginPeople();
+    for (const layer of list) { if(layer.householdWindowOnly)continue; if((tallyView||layer.householdFurnishing||layer.boat||layer.waterContact)&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1);
+    if(im.characterStudy&&im.detail){
+      const surface=layer.wade?Y+((im.originY??im.height)/K-wadeHeight(layer.wade))*sc:null;
+      g=people.draw(im,X,Y,w,h,flip,al,fl,surface,layer.floorClip);
+      if(layer.wade)wadeContact(g,im,X,Y,flip,sc,layer.wade,al,now);
+      continue;
+    }
+    if(layer.floorClip){
       g.save();g.clip(layer.floorClip,'evenodd');
       if(plant)landscapePaint(g,im,X,Y,flip,al,plant,now,layer[0],householdCrossing);
       else{g.globalAlpha=al??1;g.translate(flip?X+w:X,Y);if(flip)g.scale(-1,1);g.drawImage(im,0,0,w,h);}
@@ -6129,6 +6243,12 @@
       wadeContact(g,im,X,Y,flip,sc,layer.wade,al,now);
     }
     }
+    people.finish();
+    // Rope, weather, lighting and effects cover the fully composed scene.
+    g=ox;
+    g.save();
+    try {
+    g.setTransform(zoom*dpr,0,0,zoom*dpr,0,0);
     if (map.ship) shipOverlay(g);
     drawingNpcFrames = false;
     for (const canvas of npcRetired) releaseHumanFrame(canvas);
@@ -6182,8 +6302,9 @@
     if(SHOWB)for(const e of surfaceEntrances)drawSurfaceEntranceGround(g,e,true);
     if(GHOST&&diagonalHouseholds)householdPreview(g,GHOST);
     if (fade > 0) { g.fillStyle = `rgba(5,7,9,${fade})`; g.fillRect(0, 0, vw, vh); }
+    } finally { g.restore(); }
     // crisp overlay: names, markers, health bars, damage numbers, corner map
-    const o = ox, z = zoom * dpr, plates=[], drawnNpcs=new Set(), dojoWin=host.dojoWin?.()||0; labelTargets = []; o.clearRect(0, 0, ov.width, ov.height); o.textAlign = 'center'; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
+    const o = ox, z = zoom * dpr, plates=[], drawnNpcs=new Set(), dojoWin=host.dojoWin?.()||0; labelTargets = []; o.textAlign = 'center'; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
     if(frame)syncGroundButtons([]);
     if (!frame) {drawRoadDirections(o,z,ox0,oy0);drawGroundItems(o,z);}
     const top = e => tallyView ? (e.rendered ? e.rendered.topY-oy0 : tallyEffectPoint(e.fx,e.fy,20,ox0,oy0)[1])*z : e.curatedEntrance ? (e.y*T-(e.obj?.surfaceFile ? Math.max(13,e.obj.ay-29) : 13)-oy0)*z : e.rendered?(e.rendered.topY-oy0)*z:(e.fy * T - (e.spr && e.spr.art && e.spr.f[0] ? Math.max(6, lh(e.spr.f[0]) * (e.spr.msc || 1) - 13 * Math.min(1, e.spr.msc || 1)) : e.obj?.c?.hr ? lh(e.obj.c)*(e.objectScale||1) - 12 : e.big ? 34 : e.obj ? 8 : 12) - oy0) * z;
@@ -7045,6 +7166,7 @@
 
   /* ---------- public ---------- */
   function init(el, h) {
+    depth=null;
     el.classList.add('world-scene');
     boatControls=document.createElement('div');
     boatControls.className='boat-controls';
@@ -8178,12 +8300,12 @@
           roles.set(a.name,role);
         }
         const progress=a.travel!=null?ActorRig.strideProgress(a.travel/42,a.row===5,role.profile):a.p;
-        const pose={source:a.face,row:a.row,frame:Math.min(11,Math.floor(progress*12)),progress};
+        const pose={cinema:true,source:a.face,row:a.row,frame:Math.min(11,Math.floor(progress*12)),progress};
         return CharacterField.frame(role.look,pose,role.entity);
       }
     };
   }
-  return { storyCast, isSwimming, swimSeconds:()=>lastSwimSeconds, reconcileWater, dryRecoveryBank, fixedCampSleepSite, worldRouteAudit:()=>worldRouteAudit(world), syncFieldTravelers, wildernessObservation, retireTamed, fieldSites, fieldRange, fishingGuideWaters, plantGuideSite, prepareFishingAppearance, riverFishingQuota, waterProfileAt:(x,y)=>BoatRoutes.waterProfile(world,x,y),validFishingMigrationStance, prepareSurface, ecologyLayoutAudit, householdThumb,householdSeamProof,projectGround,projectHeading,chartAxes,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, resetCameraZoom, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonFoot: () => [P.fx,P.fy], dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
+  return { storyCast, isSwimming, swimSeconds:()=>lastSwimSeconds, reconcileWater, dryRecoveryBank, fixedCampSleepSite, worldRouteAudit:()=>worldRouteAudit(world), syncFieldTravelers, wildernessObservation, retireTamed, fieldSites, fieldRange, fishingGuideWaters, plantGuideSite, prepareFishingAppearance, riverFishingQuota, waterProfileAt:(x,y)=>BoatRoutes.waterProfile(world,x,y),validFishingMigrationStance, prepareSurface, ecologyLayoutAudit, householdThumb,householdSeamProof,projectGround,projectHeading,chartAxes,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, resetCameraZoom, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, entryAmbience, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonFoot: () => [P.fx,P.fy], dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
     pilgrimageSite, pilgrimageReturn, resetPilgrimageKeeper,
     pilgrimageGround, pilgrimageGroundAudit, beginPilgrimageBout, endPilgrimageBout, pilgrimageSavePosition,
     watchPilgrimageBout, pilgrimageWatching, endPilgrimageWatch,

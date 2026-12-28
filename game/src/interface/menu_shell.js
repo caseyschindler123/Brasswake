@@ -178,6 +178,7 @@ const MenuShell = (() => {
       if (!record?.root) return;
       record.root.hidden = !active;
       record.root.inert = !active;
+      if (record.backdrop) record.backdrop.hidden = !active;
     }
 
     function dispatch(id, target, instanceId, section) {
@@ -309,7 +310,10 @@ const MenuShell = (() => {
       const restored = remembered && !refreshing ? { ...entry, draftKey: remembered.draftKey } : entry;
       try {
         const view = read(restored, contextFor(restored));
-        record.controls.hasParent = entry.callerInstanceId != null;
+        // Keep the real suspended page visible but inert. A deeper page suspends both.
+        record.backdrop = view.overCaller ? mounted.get(entry.callerInstanceId)?.root : null;
+        if (record.backdrop) record.backdrop.hidden = false;
+        record.controls.hasParent = entry.callerInstanceId != null && !record.backdrop;
         // Keep callbacks specific to the section that produced the controls.
         const { instanceId, section } = entry;
         record.controls.onActivate = (id, target, source) => {

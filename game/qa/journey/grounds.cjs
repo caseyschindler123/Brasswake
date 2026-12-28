@@ -184,10 +184,14 @@ async function run(ctx) {
 
   // Position only. The player must use the physical board, and this visitor
   // has not earned official entry or any marks by being on the grounds.
+  await page.evaluate(gate=>Scene.hop(...gate),result.gates[7]);
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  await page.locator('#world-contact[aria-label="Grand Tournament"]').waitFor();
+  await checkpoint(ctx,'aldermoot-stadium');
   await page.evaluate(gate=>Scene.hop(...gate),result.gates[0]);
   await page.waitForFunction(()=>Scene.debug().viewSettled);
   await scene(page);
-  const board=page.locator('#world-contact[aria-label="Official meeting"]');
+  const board=page.locator('#world-contact[aria-label="Tournament"]');
   await board.waitFor();
   await checkpoint(ctx,'tallyport-stadium');
   await use(board);

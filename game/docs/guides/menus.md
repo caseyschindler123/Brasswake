@@ -12,7 +12,7 @@ Find the same player action in the game first. If a vendor only changes identity
 | Sell crops or buy seeds for the household | `market` in [MenuMarket](../../src/interface/menu_market.js) | Household wallet, farm capacity, buyer allowance and daily limits |
 | Choose a service or inspect one offer at a time | `shop.travel`, `shop.resident` or `shop.specialist` in [MenuShop](../../src/interface/menu_shop.js), [shop host](../../src/interface/menu_shop_host.js) | Inspect, then `shop.offer`. Use `shop.sales` for the travelling merchant’s separate sale list. |
 | Buy treatment or supplies | `shop.healer` and `shop.healer.review` | Buy and Services only. Preserve the itemized purchase review. |
-| Inspect equipment, compare or go back | [Bag](../../src/interface/menu_bag.js) and [equipment view](../../src/inventory/equipment_view.js) | Actual equipped item, skill and weight. Back restores selection and scroll. |
+| Inspect equipment, compare or go back | [Bag](../../src/interface/menu_bag.js) and [equipment view](../../src/inventory/equipment_view.js) | Actual equipped item, skill and weight. The item window’s X restores the Bag selection and scroll. |
 | Talk, reply or choose an activity | [Places host](../../src/interface/menu_places_host.js), [NPC guide](npcs.md) | Speaker identity, existing dialogue choices, reach and refusal state |
 
 ## Worked example
@@ -56,5 +56,7 @@ Use this checklist with the existing page. Copy the [synthetic host](../../qa/gu
 - Enter from the actual NPC, check portrait and landscape touch, desktop keyboard and pointer, return focus and disabled explanations. Verify money, destination, reload and interrupted saves. Run [scope checks](../05_CODING_WORKFLOW.md#scope-based-criteria) for all affected systems.
 
 ## Decision log
+
+- 2026-12-28. Reuse the Bag’s item sheet and Close seal for inspection over the visible Bag. Keep the navigation controls of separate reviews and profession kits.
 
 - 2026-12-27. Use existing page families, shared rendering and host transactions. Separate full stalls from single offers when selecting the example.

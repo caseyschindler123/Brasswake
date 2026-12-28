@@ -43,7 +43,7 @@ Start with [Gameplay](02_GAMEPLAY.md) by player action or [Architecture](01_ARCH
 | What happens when entering or leaving a floor? | [Dungeon play and recovery](world/dungeons.md) | [Dungeon Design](DUNGEON_DESIGN.md) · [Modules](MODULES.md#dungeons-and-entrances) |
 | What advances an opening conversation or an older save? | [Arrival](story/arrival.md) | [Marigold](../qa/journey/arrival.cjs) · [Modules](MODULES.md#arrival-and-first-lessons) |
 | What belongs to the main story or household? | [Pilgrimage](story/pilgrimage.md) | [Story Bible](STORY_BIBLE.md) and [campaign checks](../qa/rules/pilgrimage.test.cjs) · [Modules](MODULES.md#pilgrimage-and-dialogue) |
-| How does a lesson differ from an official meeting? | [Dojos and entry](story/dojos.md) | [Grounds](../qa/journey/grounds.cjs) · [Modules](MODULES.md#dojos-and-tournaments) |
+| How does a lesson differ from a tournament? | [Dojos and entry](story/dojos.md) | [Grounds](../qa/journey/grounds.cjs) · [Modules](MODULES.md#dojos-and-tournaments) |
 | What determines a visible pose? | [Character rendering](artwork/characters.md) | [Character register](character-assets/README.md) · [Modules](MODULES.md#character-art-and-fitting) |
 | What can the renderer skip or cache? | [Field rendering](artwork/field.md) | [Art direction](03_ART_STYLE.md) · [Modules](MODULES.md#scenery-and-rendering) |
 

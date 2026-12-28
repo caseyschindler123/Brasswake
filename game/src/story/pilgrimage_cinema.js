@@ -76,7 +76,7 @@ const PilgrimageCinema=(()=>{
         g.shadowColor='rgba(255,247,205,'+(.86*f.grey)+')';
         g.shadowBlur=4;g.shadowOffsetX=a.x>192?-1.5:1.5;g.shadowOffsetY=-1;
       }
-      g.drawImage(image,x,y,image.width*scale,image.height*scale);g.restore();
+      g.drawImage(image.detail||image,x,y,image.width*scale,image.height*scale);g.restore();
       if(a.name==='You'&&a.row===13)hand={x:x+(image.width-3)*scale,y:y+image.height*scale*.24};
     }
     return hand||{x:169,y:108};

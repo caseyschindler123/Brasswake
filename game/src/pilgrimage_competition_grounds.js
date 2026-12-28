@@ -1,4 +1,4 @@
-/* Measured tile geometry and presentation for the outdoor meetings. */
+/* Measured tile geometry and presentation for the outdoor tournaments. */
 const PilgrimageCompetitionGrounds = (() => {
   const layouts = [
     // Width, depth, trimmed corner, surface, trim, spectator banks, cover offsets.

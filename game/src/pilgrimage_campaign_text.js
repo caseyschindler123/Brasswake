@@ -153,10 +153,10 @@ const PilgrimageCampaignText = (() => {
     305: [["Hesper Coyle","There’s a tournament in each of the eight towns. People travel from one monastery to the next, studying and competing along the way. We call it the pilgrimage. Would you like to try it?"]],
     306: [["Tamsin","And if you need anything, come down to the docks. We’ll be here for a while."]],
     310: [["You","I’d like to try the pilgrimage."]],
-    311: [["Hesper Coyle","Good. You can sign up at the tournament board for [next meeting]. You’re welcome to practise here in the meantime."]],
+    311: [["Hesper Coyle","Good. You can sign up at the stadium board for [tournament]. You’re welcome to practise here in the meantime."]],
     312: [["You","I’d like to think about it."]],
     313: [["Hesper Coyle","That’s fine. You can talk to Odalys here in the practice room when you’ve made up your mind."]],
-    317: [["Hesper Coyle","The next tournament is [next meeting]. Have you decided whether you’d like to try the pilgrimage?"]],
+    317: [["Hesper Coyle","[tournament date] Have you decided whether you’d like to try the pilgrimage?"]],
     327: [["Sorrel Ashby","Could you hold the gate while I get this mud off my boot?"]],
     329: [["You","Sure. Have you come far?"]],
     331: [["Sorrel Ashby","I walked all the way from Highwatch. My aunt offered me a horse, but I wanted to see if I could do it. My feet are killing me."]],
@@ -311,12 +311,12 @@ const PilgrimageCampaignText = (() => {
     758: [["Sorrel Ashby","There’s a bench just around the corner. I sat there before the fight. It’s quiet."]],
     762: [["Sorrel Ashby","I’ll be thinking about that fight for a while. I’d like to practise with you sometime, just the two of us."]],
     766: [["Sorrel Ashby","I was hoping I’d see you again. Have you got a minute?"]],
-    778: [["Tamsin","Ness and Odalys are helping Bram with the ship while we’re in port. Come back after the championship in Aldermoot. I’d like to hear what they’ve found too."]],
+    778: [["Tamsin","Ness and Odalys are helping Bram with the ship while we’re in port. Come back after the Grand Tournament in Aldermoot. I’d like to hear what they’ve found too."]],
     782: [["Tamsin","I’ve got a stool for you here by the rail. I put my coat over it to keep it dry."]],
     787: [["Tamsin","I promised to save you a seat. Take your time. I’d love to hear how it went."]],
     789: [["Tamsin","I told Bram you wanted to tell him about the fights too. He’ll come up when he can."]],
     791: [["Tamsin","You’ll always be welcome here. It was good to see you walk up that gangplank."]],
-    793: [["You","I won the championship."]],
+    793: [["You","I won the Grand Tournament."]],
     795: [["Tamsin","Congratulations! I heard the news from someone on the dock, but I wanted to hear it from you. What was that last fight like?"]],
     799: [["You","It was hard. I could hear myself breathing the whole time."]],
     800: [["Tamsin","I wish I could’ve been there to see you finish."]],
@@ -1099,7 +1099,7 @@ const PilgrimageCampaignText = (() => {
   [
     "Title",
     "Sorrel, exit passage",
-    "“I won the championship at Aldermoot. Sorrel’s by the exit if I want to talk. I can visit the Marigold in Tallyport whenever I’m ready.”"
+    "“I won the Grand Tournament at Aldermoot. Sorrel’s by the exit if I want to talk. I can visit the Marigold in Tallyport whenever I’m ready.”"
   ]
 ];
   const ledger = {
@@ -1109,7 +1109,7 @@ const PilgrimageCampaignText = (() => {
   "503": "The pull affected the whole front of the Marigold. Bram checked on the crew and everyone was safe. Gus sent the carpenter’s findings to Ness Corrigan in Cinderwick.",
   "545": "Ness thinks the old query was still working after the rescue. Tamsin remembers tying a rope to the ring when she started her watch. Aurel Dunn might recognize the words she used.",
   "594": "Aurel thinks the old query helped the crew reach me. It may have followed the connections between people who helped the ship. No one expected it to reach that far. Signe Vale has an early copy.",
-  "642": "The oldest lesson lists people who helped each other all the way to the far shore. The writer left room for a stranger at the end. Odalys sent me news of the Marigold. I have all seven marks, so I can enter the championship at Aldermoot.",
+  "642": "The oldest lesson lists people who helped each other all the way to the far shore. The writer left room for a stranger at the end. Odalys sent me news of the Marigold. I have all seven marks, so I can enter the Grand Tournament at Aldermoot.",
   "772": "I won my third fight at Aldermoot and became champion. Tamsin’s waiting for me aboard the Marigold in Tallyport. Ness and Odalys will explain what we can do about the ring.",
   "998": "My name is still in the query that helps the harbor watch rescue people. The crew attached the Marigold’s bow timber to the quay. Tamsin’s on duty there. I can visit her at the shelter in Tallyport.",
   "1060": "I ended the old query and the crew repaired the Marigold. Tamsin’s teaching sailors how to handle the rescue ropes together. I can see her at the ship’s berth in Tallyport."

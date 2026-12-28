@@ -7,7 +7,7 @@ const Tracking=require(sourcePath('task_tracking'));
 const Competition=require(sourcePath('pilgrimage_competition'));
 const Calendar=require(sourcePath('world_calendar'));
 
-test('The tracked meeting counts played days across a new year while the Journal keeps the date',()=>{
+test('The tracked tournament counts played days across a new year while the Journal keeps the date',()=>{
   const road=(absoluteDay,phase,status='closed')=>{
     const elapsedMs=Calendar.phaseStart(absoluteDay,phase);
     const board={status,region:1,venue:'Tallyport',meeting:Competition.meeting({elapsedMs})};
@@ -15,15 +15,27 @@ test('The tracked meeting counts played days across a new year while the Journal
   };
   for(const [day,due] of [[38,'In 3 days'],[40,'Tomorrow'],[41,'Today']]){
     const row=road(day,'dawn');
-    assert.equal(row.preview,'Official meeting · Tallyport · '+due);
-    assert.equal(row.action,'Next official meeting · Tallyport · Spring day 2, year 2');
+    assert.equal(row.preview,'Tournament · Tallyport · '+due);
+    assert.equal(row.action,'Next tournament · Tallyport · Spring day 2, year 2');
     assert.deepEqual(row.progress,{label:'Marks',current:0,total:7});
     assert.deepEqual(row.target,{kind:'pilgrimageBoard',region:1});
   }
-  assert.equal(road(39,'day','settlement').preview,'Official meeting · Tallyport · In 2 days');
+  assert.equal(road(39,'day','settlement').preview,'Tournament · Tallyport · In 2 days');
   const open=road(41,'day','eligible');
   assert.equal(open.preview,undefined);
-  assert.equal(open.action,'Enter the official meeting · Tallyport');
+  assert.equal(open.action,'Enter the tournament · Tallyport');
+});
+
+test('The seventh mark points to the Grand Tournament in the Journal and on the field',()=>{
+  const board={status:'closed',region:8,venue:'Aldermoot',meeting:Competition.meeting({elapsedMs:0})};
+  const row = pilgrimage => Tracking.regional({},{pilgrimage,towns:{towns:[]}})[0];
+  assert.equal(row({board}).preview,'Grand Tournament · Aldermoot · Tomorrow');
+  assert.equal(row({board}).action,'Next Grand Tournament · Aldermoot · Spring day 2, year 1');
+  assert.equal(row({board:{...board,status:'eligible'}}).action,'Enter the Grand Tournament · Aldermoot');
+  assert.equal(row({board:{...board,status:'resume'}}).action,'Continue the Grand Tournament · Aldermoot');
+  const objective={region:8,place:'coliseum',tournament:true,label:'Next Grand Tournament'};
+  assert.deepEqual(row({next:{objective}}).target,{kind:'pilgrimageBoard',region:8});
+  assert.deepEqual(row({next:{objective:{...objective,tournament:false}}}).target,{kind:'npc',role:'odalys',region:8});
 });
 
 test('Location fades once per area and expires independently of pursuit and building changes',()=>{

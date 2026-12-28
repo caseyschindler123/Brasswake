@@ -2,7 +2,7 @@
 
 [All topics](../README.md#current-game-references) · [Modules](../MODULES.md#arrival-and-first-lessons) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
-Bind each conversation to the saved step. Resuming an older crossing must leave rewards and earlier acknowledgements intact. New arrivals continue to [Odalys and the official meeting](dojos.md).
+Bind each conversation to the saved step. Resuming an older crossing must leave rewards and earlier acknowledgements intact. New arrivals continue to [Odalys and the tournament](dojos.md).
 
 **Code**  [prologue.js](../../src/story/prologue.js) · [scene_ship.js](../../src/scene_ship.js) · [first_day.js](../../src/story/first_day.js) · [harbour_walk.js](../../src/story/harbour_walk.js) · [pilgrimage_campaign.js](../../src/pilgrimage_campaign.js)
 
@@ -84,6 +84,8 @@ The [older first-day route](../story/arrival.md#earlier-first-day-routes) introd
 - 2026-12-12. Casey requested the query, Ledger and garden changes during the world expansion.
 
 ## Decision log
+
+- 2026-12-28. Use **How do tournaments work?** to ask Odalys about entry days and the three fights. The invitation remains a separate choice.
 
 - 2026-12-28. Tamsin checks each crossing against the player's walking rules. A clear destination beyond a stair rail still needs a legal approach.
 
