@@ -4,6 +4,10 @@ Start with the [playable scene map](pilgrimage/README.md#checking-a-playable-sce
 
 Use [05_CODING_WORKFLOW.md](05_CODING_WORKFLOW.md) for current gates and scope-based criteria, with current checks selected from the inventory. A wording edit does not by itself require a complete profession journey; changed teaching, branch/checkpoint or progression behavior needs its affected checks under the current gate. Direct Dev setup does not prove an earned first-day path. Historical case counts and observations in this register describe the original releases and are not instructions to rerun every case for every edit.
 
+## Northline reporting lessons, December 28, 2026
+
+M-06, M-21 and the eight monastery exercises use the same office report and course records on both routes. Desktop Chromium keyboard and emulated 390 × 720 WebKit touch covered Push and the earlier Continue step, Recall the first lesson as You, the fourth and seventh study links, all 25 teacher notes and both reading orders. Turning the page directly also showed HQ, West, Portland and East with final sales of 1370. After **Save draft**, leaving, reopening and reloading preserved the SQL and allowed the completed transaction. An inconsistent synthetic record with missing tournament marks entered recovery. A fresh synthetic campaign passed the reload. No physical phone or full continuous campaign was used.
+
 ## Character detail, December 28, 2026
 
 M-01 on desktop Chromium and emulated 390 × 720 WebKit kept Tamsin and the player on deck. Resuming the class question preserved the reply. Canceling a skip continued the conversation, and confirming the skip reached Tallyport once. In M-06 the desktop strike broke the target, and the phone performance returned to Odalys after the query. The covered and revealed player and native standing and walking frames were checked separately. Desktop shore work showed the brace retry and the completed line before reload and payment. These are synthetic browser routes, without a physical phone test.

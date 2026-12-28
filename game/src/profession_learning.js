@@ -48,7 +48,7 @@ const ProfessionLearning = (() => {
     const daily = {};
     if (dimension) {
       for (const row of recent) {
-        if (row.kind !== 'attempt' || !Number.isFinite(row.at) || !Number.isFinite(new Date(row.at).getTime())) continue;
+        if (row.kind !== 'attempt' || row.diagnosed && !row.demonstrated?.includes(conceptId) && !row.diagnosed.includes(conceptId) || !Number.isFinite(row.at) || !Number.isFinite(new Date(row.at).getTime())) continue;
         const day = new Date(row.at).toISOString().slice(0, 10);
         const counts = daily[day] ||= {attempts: 0, correct: 0};
         counts.attempts++;
@@ -74,15 +74,59 @@ const ProfessionLearning = (() => {
     };
   }
 
+  const engine = typeof Engine === 'undefined' ? require('./engine') : Engine;
+
+  // A passing report proves the assessed output. Attribute only the decisions
+  // the learner actually made, never every keyword in an incidental subquery.
+  function evidenceFor(task, sql, result, targets) {
+    const omitted = task.suppliedConceptIds || [];
+    const used = new Set(learning.conceptsFor(sql));
+    const code = engine.uncomment(sql).replace(/'(?:[^']|'')*'/g,'?').replace(/"[^"]*"|\[[^\]]*\]|`[^`]*`/g,'field');
+    const compact = code.replace(/\s+/g,' ').trim();
+    const projected = learning.projectionForm(sql);
+    const named = /\bSELECT\s+(?:DISTINCT\s+)?(?:\w+\.)?\w+\s*(?:AS\s+\w+\s*)?(?:,|FROM\b)/i;
+    if (!projected && !named.test(compact)) used.delete('select');
+    if (!/\bIS\s+(?:NOT\s+)?NULL\b|\b(?:COALESCE|IFNULL|NULLIF)\s*\(/i.test(compact)) used.delete('null');
+    let depth = 0, outside = '';
+    for (const char of compact) {
+      if (char === '(') depth++;
+      if (depth === 0) outside += char;
+      if (char === ')') depth--;
+    }
+    if (!/\bORDER BY\b/i.test(outside)) used.delete('sort');
+    const restricts = text => /\b(?:WHERE|AND|OR|ON)\s+\(*\s*(?:\w+\.)?[a-z_]\w*\s*(?:[=<>!]+\s*[-+]?[\d?]|(?:NOT )?(?:LIKE|IN|BETWEEN)\b|IS (?:NOT )?NULL)/i.test(text);
+    const filter = compact.replace(/\bWHERE\s+\(*\s*(?:1\s*=\s*1|TRUE)\s*\)*/gi,'');
+    if (!/\bWHERE\b/i.test(filter)) {
+      used.delete('filter');
+      if (restricts(compact) && /\bJOIN\b/i.test(compact) && !task.must?.includes('where')) used.add('filter');
+    }
+    if (result.ok) {
+      const demonstrated = targets.filter(id => used.has(id) && !omitted.includes(id));
+      return {demonstrated,diagnosed:[]};
+    }
+    // Diagnose only an isolated error. A row mismatch on its own says
+    // nothing about which part of a multi-skill query was wrong.
+    let diagnosed = [];
+    const reference = engine.uncomment(task.sql);
+    if (result.why === 'order') diagnosed = ['sort'];
+    else if (['colcount','colorder'].includes(result.why)) diagnosed = ['select'];
+    else if (result.why === 'label') diagnosed = ['alias'];
+    else if (!result.err && /\bWHERE\b/i.test(reference) && targets.includes('filter')) {
+      const shape = s => s.replace(/'(?:[^']|'')*'|\b\d+\b/g,'?').replace(/\s|;/g,'').toUpperCase();
+      if (shape(reference) === shape(engine.uncomment(sql)) || !used.has('filter')) diagnosed = ['filter'];
+    }
+    return {demonstrated:[],diagnosed:diagnosed.filter(id => targets.includes(id) && !omitted.includes(id))};
+  }
+
   function grade(task, sql, {SQL, gradeNative} = {}) {
     if (typeof sql !== 'string' || !sql.trim()) {
       return {ok: false, err: 'Write a query first.', verdict: 'error', demonstratedConceptIds: []};
     }
     const result = task?.curriculum ? curriculum.grade(task, sql, SQL) : gradeNative?.(task, sql);
-    if (!result) return {ok: false, err: 'The practice database is unavailable.', verdict: 'error', demonstratedConceptIds: []};
+    if (!result) return {ok: false, infrastructure:true, err: 'The practice database is unavailable.', verdict: 'error', demonstratedConceptIds: []};
     const focus = task?.targetConceptIds || learning.annotate(task)?.concepts || [];
-    const demonstrated = result.ok ? result.demonstratedConceptIds || learning.conceptsFor(sql) : [];
-    return {...result, verdict: verdictOf(result), demonstratedConceptIds: focus.filter(id => demonstrated.includes(id))};
+    const {demonstrated,diagnosed} = evidenceFor(task,sql,result,focus);
+    return {...result,verdict:verdictOf(result),demonstratedConceptIds:demonstrated,diagnosed};
   }
 
   const buildTask = options => curriculum.buildTask(options);
@@ -99,10 +143,14 @@ const ProfessionLearning = (() => {
     if (!world || !sameScope(scope, identity) || typeof task?.sql !== 'string' || !result) {
       return {accepted: false, code: 'invalid-submission'};
     }
+    if (result.infrastructure || result.empty || typeof sql !== 'string' || !engine.statements(sql).length) {
+      return {accepted:false,code:result.infrastructure ? 'unavailable' : 'empty'};
+    }
     const {actorId, presentationId, attempt, sequence} = identity;
+    if (task.northline && mastery.validCircle(task.r)) masteryCircle = task.r;
     const targets = [...new Set(task.targetConceptIds || learning.annotate(task)?.concepts || [])]
       .filter(id => conceptsById.has(id));
-    const demonstrated = result.ok ? targets.filter(id => result.demonstratedConceptIds?.includes(id)) : [];
+    const {demonstrated,diagnosed} = evidenceFor(task,sql,result,targets);
     const journal = world.learningHistory || history.fresh();
     const previouslyApplied = journal.history.filter(row => (row?.submissionActor === actorId &&
       row.presentation === presentationId || row?.actor === actorId && row?.id?.startsWith(presentationId + ':')) && row.role === 'ordinary' && !row.assisted && row.verdict === 'correct');
@@ -110,22 +158,26 @@ const ProfessionLearning = (() => {
       previouslyApplied.some(row => row.demonstrated?.includes(id)));
     const tier = [1, 2, 3].includes(assistTier) ? assistTier : 0;
     const assistedRun = Boolean(assisted || tier || task.newTeaching || role === 'guided');
+    if (task.assessment) role = 'check';
     const verdict = verdictOf(result);
     const accepted = history.acceptSubmission(journal, {
       presentation: presentationId, attempt, sequence, awaitsRpg, event: {
         actor: actorId, actorName, profession: profession || task.profession || 'adventure',
-        activity: activity || task.activity || 'practice', targets, demonstrated, at, sql,
+        activity: activity || task.activity || 'practice', targets, demonstrated, diagnosed, at, sql,
         verdict, role, assisted: assistedRun, ...(tier ? {assistTier:tier} : {}), retry: attempt > 1, appliedTargets
       }
     });
     if (!accepted.accepted) return accepted;
     world.learningHistory = journal;
-    const qualifies = !masteryExcluded && role === 'ordinary' && attempt === 1 && verdict !== 'error' && !assistedRun;
-    const masteryRecorded = qualifies && mastery.recordAccepted(world, {task, sql, circle: masteryCircle, at, correct: result.ok === true});
     const state = world.learning ||= learning.fresh();
-    const newlyReady = role === 'ordinary' && attempt === 1 && verdict !== 'error' ?
-      learning.record(state, task, {ok: result.ok, assisted: assistedRun, sql, focus: targets, demonstrated}) : [];
-    const mastered = qualifies && mastery.award(world, masteryCircle, at);
+    const evidence = role === 'ordinary' && attempt === 1 && !assistedRun && !task.rehearsal &&
+      !task.transfer && !task.assessment && !task.practiceOnly;
+    const eligible = evidence && !masteryExcluded && mastery.validCircle(masteryCircle);
+    const check = task.assessment && attempt === 1 && !masteryExcluded ?
+      mastery.assess(world,task,{sql,correct:result.ok,assisted:assistedRun,at}) : {};
+    const {masteryRecorded,newlyReady} = task.assessment ? {masteryRecorded:false,newlyReady:[]} :
+      mastery.observe(world,{task,sql,circle:masteryCircle,at,correct:result.ok === true,eligible,
+        assisted:assistedRun,tier,retry:attempt > 1,targets,demonstrated,diagnosed,evidence});
     const introduced = teach && role === 'guided' ? learning.introduce(state, demonstrated) : [];
     for (const id of introduced) {
       if (history.concept(journal, id).totals.learned > 0) continue;
@@ -136,8 +188,8 @@ const ProfessionLearning = (() => {
       });
     }
     return {
-      ...accepted, verdict, demonstrated, newlyReady, introduced, masteryRecorded, mastered, masteryCircle,
-      applied: result.ok && role === 'ordinary' && !assistedRun ? demonstrated.filter(id => !appliedTargets.includes(id)) : []
+      ...accepted, verdict, demonstrated, newlyReady, introduced, masteryRecorded, masteryCircle, mastered:false, ...check,
+      applied: result.ok && evidence ? demonstrated.filter(id => !appliedTargets.includes(id)) : []
     };
   }
 

@@ -134,26 +134,12 @@ const ReidLessons = (() => {
       {row:3,crop:{id:'oats',care:1,elapsed:6*60000}},
     ];
   }
-  function careTask() {
-    const cols=['batch_id','supplier','pack_size'];
-    const rows=[[1,'Acme','Small'],[2,'Apex','Large'],[3,'Metro','Small']];
-    const script="CREATE TABLE seed_batches (batch_id INTEGER, supplier TEXT, pack_size TEXT); "+
-      "INSERT INTO seed_batches VALUES (1,'Acme','Small'),(2,'Apex','Large'),(3,'Metro','Small');";
-    return {id:'reid-teaching-bed',r:1,kind:'read',practice:false,kw:['SELECT','FROM'],tables:['seed_batches'],
-      ask:'Show batch_id, supplier and pack_size from seed_batches.',
-      ret:'batch_id, supplier, pack_size',sql:'SELECT batch_id, supplier, pack_size FROM seed_batches',careSheet:{script},
-      patterns:{seed_batches:{cols,rows}}};
+  function projection(seed) {
+    const course=typeof Learning==='undefined'?require('../learning'):Learning;
+    return {...course.business(0,seed,{projectionForm:'named'}),learningPrepared:true};
   }
-  function workshopTask() {
-    const cols=['supplier','product','quantity'];
-    const rows=[['Acme','Saline',3],['Apex','Gauze',2]];
-    const readScript="CREATE TABLE clinic_supplies (supplier TEXT, product TEXT, quantity INTEGER); "+
-      "INSERT INTO clinic_supplies VALUES ('Acme','Saline',3),('Apex','Gauze',2);";
-    return {id:'reid-healing-draught',r:1,kind:'read',kw:['SELECT','FROM'],tables:['clinic_supplies'],schemaOnly:true,
-      ask:'Show the product and quantity columns from clinic_supplies.',
-      tip:'Use SELECT for the two columns and FROM for the table.',
-      ret:'product, quantity',sql:'SELECT product, quantity FROM clinic_supplies',readScript,pattern:{cols,rows}};
-  }
+  function careTask(){return projection(19);}
+  function workshopTask(){return projection(31);}
   return { careTask, workshopTask, titles, graduated, departed, depart, state, captureHistoricPier, select, see, accompany, reactToLanding, record, completed, ownsRod, rodBanked, issueRod, rodItem, migrateRod, hasEquippedRod, bed };
 })();
 if (typeof module !== 'undefined') module.exports = ReidLessons;

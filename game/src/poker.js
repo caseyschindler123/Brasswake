@@ -160,53 +160,9 @@ const Poker = (() => {
     return FOLD;
   }
 
-  function readForm(guard, street) {
-    const pattern=['check','call','raise','raise','call','fold'];
-    const moves=['call','raise','check','fold'];
-    const target=[moves[street]||moves[0],moves[(street+1)%moves.length]];
-    const markers=['C','R','K','F'];
-    const keyed=moves.map((move,i)=>[i+1,move]);
-    const sample=pattern.map((move,i)=>[i+1,moves.indexOf(move)+1]);
-    const commands=['SELECT','FROM','COUNT(*)','WHERE','IN (','GROUP BY','ORDER BY'];
-    let patterns, from='rehearsal', filter='', instruction='Use the rehearsal.';
-    switch(guard){
-      case 'keyed':
-        patterns={rehearsal:{cols:['sample','signal'],rows:sample},signals:{cols:['signal','move'],rows:keyed}};
-        from+=' JOIN signals USING (signal)';
-        instruction='Join rehearsal to signals on signal.';
-        break;
-      case 'coded':
-        patterns={rehearsal:{cols:['sample','mark'],rows:sample.map(([i,signal])=>[i,markers[signal-1]+'-'+i])},
-          signals:{cols:['code','move'],rows:moves.map((move,i)=>[markers[i],move])}};
-        from+=' JOIN signals ON SUBSTR(rehearsal.mark,1,1) = signals.code';
-        instruction='Join rehearsal to signals. The first character of mark is the signal code.';
-        commands.push('SUBSTR(');
-        break;
-      case 'logged':
-        patterns={rehearsal:{cols:['block_no','sample','signal'],rows:[...sample.map(([i,signal])=>[2,i,signal]),
-          ...keyed.map(([signal],i)=>[1,i+1,signal])]},signals:{cols:['signal','move'],rows:keyed}};
-        from+=' JOIN signals USING (signal)';
-        filter='block_no = (SELECT MAX(block_no) FROM rehearsal) AND ';
-        instruction='Join rehearsal to signals on signal. Use only the highest block_no.';
-        commands.push('MAX(');
-        break;
-      default:
-        patterns={rehearsal:{cols:['sample','move'],rows:pattern.map((move,i)=>[i+1,move])}};
-    }
-    const joined=Object.hasOwn(patterns,'signals');
-    if(joined)commands.push('JOIN','ON');
-    const practiceSetup=Object.entries(patterns).map(([name,{cols,rows}])=>{
-      const declarations=cols.map(column=>column+' '+(['move','code','mark'].includes(column)?'TEXT':'INTEGER'));
-      const values=rows.map(row=>'('+row.map(value=>typeof value==='string'?"'"+value+"'":value).join(',')+')');
-      return `CREATE TABLE ${name} (${declarations.join(',')}); INSERT INTO ${name} VALUES ${values.join(',')};`;
-    }).join(' ');
-    return {
-      id:'poker-form-'+guard+'-'+street,kind:'read',schemaOnly:true,tables:Object.keys(patterns),patterns,practiceSetup,
-      referenceCommands:commands,
-      ask:`${instruction} Show move and its count for '${target[0]}' and '${target[1]}'. Group by move, then sort by move.`,
-      sql:`SELECT move, COUNT(*) FROM ${from} WHERE ${filter}move IN ('${target.join("', '")}') GROUP BY move ORDER BY move`,
-      ret:'move, count',order:[0],...(joined?{must:['join']}:{})
-    };
+  function readForm(circle, seed) {
+    const course=typeof Learning==='undefined'?require('./learning'):Learning;
+    return course.business(circle,seed);
   }
   function readTell({street,moves,names},grade) {
     if(grade==='wrong')return '';

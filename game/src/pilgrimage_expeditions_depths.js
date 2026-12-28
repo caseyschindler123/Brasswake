@@ -70,18 +70,14 @@ const PilgrimageExpeditionDepths = (() => {
   });
 
   function exercise(draft = '') {
-    return {
-      id:'pw-depths-exercise', kind:'read', title:'Ledger exercise',
-      prompt:'The handover lists everyone who worked. Show the names in handover that don’t appear in shifts, the table for the shift book.',
-      readScript:"CREATE TABLE handover(name TEXT); CREATE TABLE shifts(name TEXT); INSERT INTO handover VALUES ('Mera'), ('Vale'), ('Cenn'); INSERT INTO shifts VALUES ('Mera'), ('Cenn'), (NULL);",
-      sql:'SELECT h.name FROM handover AS h WHERE NOT EXISTS (SELECT 1 FROM shifts AS s WHERE s.name = h.name)',
-      tables:['handover','shifts'], draft,
-    };
+    const course=typeof Learning!=='undefined'?Learning:require('./learning.js');
+    const task=course.businessById('northline.1.5b.sales.absent');
+    return {...task, id:'pw-depths-exercise', title:'Ledger exercise', prompt:task.ask, draft};
   }
 
   function closureReason(query, result) {
     if (result?.ok || result?.got?.rows?.length !== 0 || !/\bNOT\s+IN\b/i.test(query)) return null;
-    return 'One name in shifts is NULL. With NOT IN, SQL can’t rule out a match with that unknown name. Try NOT EXISTS to check for a matching row instead.';
+    return 'A NULL in a list can leave NOT IN undecided. Try NOT EXISTS to check for matching rows.';
   }
 
   const compiled = new Map();

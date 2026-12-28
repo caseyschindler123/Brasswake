@@ -462,9 +462,10 @@ const Dungeons = (() => {
     title:'Ropewalk cleat',
     visible:'A blue coil is painted beside the high locker passage at the far end of the ropewalk.',
     outcome:'The line holds fast to the cleat.',
-    task:{kind:'read',learningPrepared:true,schemaOnly:true,ask:'Show the inspection and result columns from equipment_checks.',
-      ret:'inspection, result',sql:'SELECT inspection, result FROM equipment_checks',tables:['equipment_checks'],kw:['SELECT','FROM'],
-      practiceSetup:"CREATE TABLE equipment_checks (inspection TEXT, result TEXT); INSERT INTO equipment_checks VALUES ('Brake','Pass'),('Harness','Pass'),('Anchor','Review');"}
+    get task(){
+      const course=typeof Learning==='undefined'?require('./learning'):Learning;
+      return {...course.business(0,17,{projectionForm:'named'}),learningPrepared:true};
+    }
   };
   // Regional layouts store their authored map object under expedition.
   // Only an explicit alternate dungeon ID can override the surface region.

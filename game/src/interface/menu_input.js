@@ -118,6 +118,8 @@ const MenuInput = (() => {
       if (!disclosure || disclosure.firstElementChild !== summary || !summary.closest('.menu-ui-workspace')) return null;
       // These settled reviews own their text directly, without a live SQL editor.
       const pageId = summary.closest('[data-menu-page]')?.dataset.menuPage;
+      if (pageId === 'ledger.circle' && disclosure.closest('.sql-study')) return disclosure.closest('[data-registered-activity="mastery"]');
+      if (disclosure.closest('.combat-query-reference')) return disclosure.closest('.sql-workbench');
       if (pageId === 'loot' && disclosure.matches('details.loot-sql-review')) return disclosure;
       if (pageId === 'combat.details' &&
           (disclosure.matches('details.sql-worked') || disclosure.matches('details.sql-explain'))) return disclosure;
@@ -239,7 +241,8 @@ const MenuInput = (() => {
       if (!owner?.isConnected || owner.closest('[hidden], [inert]') || !page.contains(owner)) return false;
       if (owner === summary.parentElement || summary.parentElement.matches('details.query-instructions')) return true;
       const workspace = activity(ctx.entry);
-      return workspace?.input === 'native' && workspace.surface === owner && workspace.identity != null;
+      return workspace?.input === 'native' && (workspace.surface === owner ||
+        (workspace.identity === owner && workspace.surface?.contains(owner))) && workspace.identity != null;
     }
 
     function examTouchControl(ctx, radio) {

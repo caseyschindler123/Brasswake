@@ -20,6 +20,8 @@ The calendar can advance while a job stays paused. Require the actual work and a
 
 ### Professional work
 
+**Business practice.** A recipe, field, animal or job determines access and difficulty. Practice uses independent company records, including Northline staging feeds. The same answer quality has the same effect regardless of the returned rows. A job spends its own materials and awards its own results. See [work benefits](sql-mastery.md#work-and-noncombat-checks).
+
 **Crafting and paid work.** Review the base success chance with correct SQL, inputs and failure costs before crafting. Paid work shows the active stage after acceptance. The movement requirement counts time spent travelling. Leaving a menu open cannot complete a shift.
 
 Workbench Carpentry crafts storage chests (6 regional materials, difficulty 25), feather beds (12, difficulty 45) and study shelves (8, difficulty 35). Inscription crafts prepared spell scrolls (3, difficulty 30). Regional work adds five difficulty per later region, capped at 95. Success consumes full materials and creates the furnishing/scroll; spoiled work consumes half rounded up. Install furniture through the actual owned-house panel. Chests add ten storage slots up to five crafted expansions; beds use the existing well-rested effect; shelves grant the study XP bonus for ten minutes and can be used again after it expires. Existing paid house upgrades remain available.
@@ -73,6 +75,8 @@ Regional taming stores a versioned paid-attempt payload inside each relevant sig
 At 100 Tamed and zero Patience together, taming wins. In a paid field attempt, Soothe spends one serving to restore up to 30 Patience without advancing the turn or awarding skill. A spook or confirmed abandonment releases the reservation for a two-active-minute retreat.
 
 ## Decision log
+
+- 2026-12-28. Planned for Northline. Keep the entire profession catalog independent of SQL subject matter, including gathering, taming and tutorials.
 
 - 2026-12-27. Gate planned replacement seed by personal harvest and shared workday. Keep garden jobs and teaching beds available.
 

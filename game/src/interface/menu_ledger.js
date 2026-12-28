@@ -2,14 +2,14 @@
 /* Ledger views project the existing household mastery and SQL activity owners. */
 const MenuLedger = (() => {
   const exampleLabels = Object.freeze({
-    my_skills:'Skills', bestiary:'Bestiary', my_bag:'Bag', my_materials:'Materials', recipes:'Recipes'
+    customers:'Customers', vendors:'Vendors', items:'Items', stock:'Movements', invoices:'Invoices'
   });
   const sandboxExamples = Object.freeze({
-    my_skills: 'SELECT * FROM my_skills ORDER BY value DESC',
-    bestiary: 'SELECT * FROM bestiary',
-    my_bag: 'SELECT * FROM my_bag',
-    my_materials: 'SELECT * FROM my_materials',
-    recipes: 'SELECT * FROM recipes'
+    customers: 'SELECT "No.", Name FROM Customer ORDER BY Name, "No."',
+    vendors: 'SELECT * FROM Vendor',
+    items: 'SELECT "No.", Description FROM Item',
+    stock: 'SELECT "Item No.", SUM(Quantity) AS units FROM "Item Ledger Entry" GROUP BY "Item No."',
+    invoices: 'SELECT * FROM "Sales Invoice Header"'
   });
   const numerals = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
   const sections = [
@@ -25,6 +25,7 @@ const MenuLedger = (() => {
   const locked = 'Finish your opening lessons to begin independent mastery practice.';
 
   function nextStep(record) {
+    if (record.recommendation) return record.recommendation;
     if (record.mastered) return 'Mastered';
     if (record.requiredPercent === 20 && !record.conceptGate) {
       return 'Complete concept coverage for 100% automatic.';
@@ -206,7 +207,7 @@ const MenuLedger = (() => {
           summary: title.current + ' · ' + title.count + '/9 mastered. ' + titleProgress,
           details: 'Tries shows how many first answers counted for your household. Guided lessons do not count.\n' +
             'Recent shows how often you were right in your last 20 tries. Streak counts correct answers in a row. 20+ means at least 20.\n' +
-            'Auto shows how much power you get without writing SQL. Tap a Circle to see how to improve.\n\n' +
+            'Actions shows how many offensive actions a correct answer unlocks. Learn at a monastery, then practice here without help. Each Circle keeps its own balance.\n\n' +
             (mastery.titles ?? []).map(({ name, through }) =>
             name + ' · ' + (through < -1 ? 'Starting title' :
               through < 0 ? 'First qualifying attempt' : 'Master through ' + circleLabel(through))).join('\n')
@@ -224,11 +225,12 @@ const MenuLedger = (() => {
         const readiness = concept && conceptProgress(concept);
         return {
           title: circleLabel(record.circle) + ' · ' + record.topic,
-          subtitle: rate(record) + ' · ' + bonus(record),
+          subtitle: record.stage ? record.stage + ' · ' + record.allowance + ' offensive actions' : rate(record) + ' · ' + bonus(record),
           summary: nextStep(record),
           details: [
             'Qualifying attempts: ' + record.attempts + ' · Recent accuracy: ' + accuracy,
             'Concepts ready: ' + record.readyCount + ' of ' + record.conceptCount,
+            record.legacy && 'Your original award is permanent. You can still verify the new skills.',
             record.mastered && Number.isFinite(record.masteredAt) &&
               'Permanently mastered ' + new Date(record.masteredAt).toLocaleDateString() + '.',
             intro && ('Named columns: ' + intro.named + ' of 2 tables · Every column: ' + intro.all + ' of 2 tables')
@@ -237,7 +239,7 @@ const MenuLedger = (() => {
           dock: record.concepts.length ? {
             actions: record.concepts.map(concept => practice(concept, mastery.practiceReason ?? concept.reason, 'primary'))
           } : undefined,
-          workspaceLabel: 'Mastery calculations',
+          workspaceLabel: undefined,
           workspace: workspace('mastery', entry)
         };
       }
@@ -250,17 +252,17 @@ const MenuLedger = (() => {
       ];
       return {
         section: 'progress', listKind: 'progress',
-        masteryHeaders: ['Circle', 'Tries', 'Recent', 'Streak', 'Auto'],
+        masteryHeaders: ['Circle', 'Tries', 'Recent', 'Streak', 'Actions'],
         rows: mastery.circles.map(record => {
           const status = record.mastered ? 'Mastered' : record.started ? 'In progress' : 'Unattempted';
           const accuracy = record.recentAttempts ? Math.round(record.accuracy) + '%' : '—';
           const streak = record.recentStreak + (record.streakCapped ? '+' : '');
-          const power = record.mastered ? '100%' : record.started ? record.automaticPercent + '%' : 'New';
+          const power = record.allowance != null ? String(record.allowance) : record.mastered ? '100%' : record.started ? record.automaticPercent + '%' : 'New';
           return {
             id: 'circle-' + record.circle,
-            label: (record.circle === 0 ? 'Intro' : numerals[record.circle]) + ' · ' + record.topic,
+            label: (record.circle === 0 ? '0' : numerals[record.circle]) + ' · ' + record.topic,
             accessibleLabel: [circleLabel(record.circle), record.topic, record.attempts + ' tries',
-              record.started ? accuracy + ' recent accuracy' : '', 'Streak ' + streak, rate(record), status].filter(Boolean).join(' · '),
+              record.started ? accuracy + ' recent accuracy' : '', 'Streak ' + streak, record.allowance ? power+' offensive actions' : rate(record), record.stage || status].filter(Boolean).join(' · '),
             masteryCells: [String(record.attempts), accuracy, streak, power],
             actionId: 'ledger.circle'
           };

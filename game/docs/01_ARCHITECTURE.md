@@ -147,7 +147,7 @@ Record compatibility changes here and update [supported formats](systems/saves.m
 
 ## Registered menus
 
-[SQL entry](systems/sql-mastery.md#editing-and-grading) has one implementation in [MenuSqlWorkbench](../src/menu_sql_workbench.js). Register the activity with its own draft and settlement callbacks. The editor takes the available screen while active. Keep activity navigation outside it and verify the surface in a gameplay checkpoint. Shared touch, keyboard, question and Assist behavior belongs to the workbench. The optional Auto Boost flag travels with the [character save](systems/saves.md#backups-and-restore) and needs no account migration.
+[SQL entry](systems/sql-mastery.md#editing-and-grading) has one implementation in [MenuSqlWorkbench](../src/menu_sql_workbench.js). Register the activity with its own draft and settlement callbacks. The editor takes the available screen while active. Keep activity navigation outside it and verify the surface in a gameplay checkpoint. Shared touch, keyboard, question and Assist behavior belongs to the workbench. Use the [common course](systems/sql-mastery.md#practice-data) for authored SQL. Resolve saved question IDs through the local catalog. Only the host activity can settle a grade.
 
 [Registry, navigation and settlement](systems/menus.md#registered-menus)
 
@@ -208,6 +208,7 @@ After seeded world construction, [measured plans](../src/tallyport_plan.js) and 
 
 ## Decision log
 
+- 2026-12-28. Planned for Northline. Keep company fixtures, learner evidence and character combat allowances in separate owners.
 - 2026-12-28. Double the build limit for sound effects to 10 MiB. Keep the same packaged paths and strict cutoff.
 
 - 2026-12-28. Protect first paint and the field loop, keep a bounded diagnostic history and coordinate sound recovery with the loading cover.

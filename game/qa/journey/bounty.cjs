@@ -830,8 +830,14 @@ async function criminalSnooping(ctx) {
     await checkpoint(ctx,'snoop-bag');
     await use(lift);
     const query=page.getByRole('textbox',{name:'SQL query'});
-    await query.waitFor();
-    await query.fill(await page.evaluate(()=>__bw.F.task.sql));
+    const answerLift=async()=>{
+      await query.waitFor();
+      const task=await page.evaluate(()=>({sql:__bw.F.task.sql,northline:__bw.F.task.northline,id:__bw.F.ent.adventurer.id}));
+      assert.equal(task.id,16,'Only the selected traveler can be targeted');
+      assert.ok(task.northline,'The attempted lift must use a business exercise');
+      await query.fill(task.sql);
+    };
+    await answerLift();
     await page.evaluate(key=>{
       const set=Storage.prototype.setItem;
       Storage.prototype.setItem=function(name,value){
@@ -849,14 +855,14 @@ async function criminalSnooping(ctx) {
       const actor=__bw.A.worlds[0].adventurers.people[16];
       return [__bw.S.bandages,actor.bag[0].n,!!actor.theft,!!actor.pursuit,localStorage.getItem(key)===window.beforeDeclinedLift];
     },key),[2,5,false,false,true],'A failed save preserves the target, player and on-disk account');
+    assert.equal(await action.getAttribute('aria-disabled'),'false','Snoop must remain available on the same target after rollback');
     await use(action);
     await menu.waitFor();
     await use(menu.locator('[data-menu-action="snoop.select"][data-menu-target="1"]'));
     await use(menu.locator('[data-menu-action="snoop.more"]'));
     assert.match(await lift.innerText(),/Steal Bandage ×2/);
     await use(lift);
-    await query.waitFor();
-    await query.fill(await page.evaluate(()=>__bw.F.task.sql));
+    await answerLift();
     await use(page.locator('[data-menu-action="combat.submit"]:visible'));
     await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).worlds[0].adventurers.people[16].theft,key);
     const result=await page.evaluate(key=>{

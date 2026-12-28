@@ -10,6 +10,22 @@ const Feedback = require('../../src/query_feedback');
 
 before(async () => Engine.init(await require('sql.js/dist/sql-asm.js')(), World));
 
+test('sandbox counts materialized rows, never a stale prior write, and reset restores Northline',()=>{
+  Engine.resetSandbox();
+  try {
+    const run=sql=>Engine.runSandbox(sql);
+    assert.match(run('CREATE TABLE qa_points AS SELECT 42 AS score').note,/1 row changed/);
+    assert.deepEqual(run('SELECT score FROM qa_points').rows,[[42]]);
+    assert.match(run('INSERT INTO qa_points VALUES (3),(4)').note,/2 rows changed/);
+    assert.match(run('CREATE TABLE IF NOT EXISTS qa_points AS SELECT 6').note,/0 rows changed/);
+    assert.match(run('CREATE TEMP TABLE [copy report] AS SELECT * FROM qa_points').note,/3 rows changed/);
+    assert.match(run('CREATE TABLE empty_copy AS SELECT * FROM qa_points WHERE 0').note,/0 rows changed/);
+    assert.match(run('BEGIN; UPDATE qa_points SET score=1 WHERE score=42; COMMIT').note,/1 row changed/);
+  } finally { Engine.resetSandbox(); }
+  assert.match(Engine.runSandbox('SELECT * FROM qa_points').err,/No such table/i);
+  assert.ok(Engine.runSandbox('SELECT * FROM Customer LIMIT 1').rows.length);
+});
+
 test('battle repair locates a single error without giving away the answer',()=>{
   const task = {sql:'SELECT 1'};
   for (const sql of ['SELECT 1)', 'SELECT 1 FROM', 'SELECT 1))']) {
@@ -53,10 +69,14 @@ test('read tasks isolate writes and the private sandbox can be reset', () => {
     assert.ok(Engine.runRead(query).err, query);
   }
   assert.deepEqual(Engine.runRead("SELECT ‘a;--b’ /* ; */;").rows, [['a;--b']]);
-  assert.deepEqual(Engine.runSandbox('DELETE FROM customers; ' + count).rows, [[0]]);
+  const rows='SELECT COUNT(*) FROM Customer';
+  const starting=Engine.runSandbox(rows).rows;
+  assert.ok(starting[0][0]>0);
+  assert.deepEqual(Engine.runSandbox('DELETE FROM Customer; '+rows).rows, [[0]]);
   assert.deepEqual(Engine.runRead(count).rows, original);
+  assert.ok(Engine.runSandbox('SELECT * FROM my_skills').err);
   Engine.resetSandbox();
-  assert.deepEqual(Engine.runSandbox(count).rows, original);
+  assert.deepEqual(Engine.runSandbox(rows).rows, starting);
 });
 
 test('grading distinguishes wrong values, missing duplicates, order and techniques', () => {

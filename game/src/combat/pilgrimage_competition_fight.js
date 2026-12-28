@@ -1,7 +1,7 @@
 /* Live opponent decisions consume observed positions and the ordinary combat clock. */
 const PilgrimageCompetitionFight = (() => {
   const live = typeof LiveCombat === 'undefined' ? require('./live_combat.js') : LiveCombat;
-  const supplyFields = ['hp', 'mana', 'stamina', 'prepared', 'bandages', 'tonics', 'healingRecovery', 'assistedAttackSequence'];
+  const supplyFields = ['hp', 'mana', 'stamina', 'prepared', 'bandages', 'tonics', 'healingRecovery', 'assistedAttackSequence', 'offense'];
   const styles = {
     heavy:   { power: 1.45, windup: 1.30, recovery: 2.35, speed: 2.6 },
     orbit:   { weapon: 'bow', desired: 4.6, circle: 1, speed: 3.6, windup: .95 },
@@ -64,6 +64,7 @@ const PilgrimageCompetitionFight = (() => {
     Object.assign(actor, { hp, mana, stamina });
     delete actor.healingRecovery;
     delete actor.assistedAttackSequence;
+    delete actor.offense;
   }
   function result(player, opponent, yielding = false) {
     const down = opponent <= 0, stopped = player <= 0;
