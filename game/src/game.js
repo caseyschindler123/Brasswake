@@ -7887,7 +7887,7 @@
         if (entry?.pageId !== 'bag.items' || !currentMenuEntry(entry) ||
             !farmScreen.bagStacks().some(item => item.key === key)) break;
         return registeredPlayer.host.route({ type: 'push', pageId: 'bag.item', params: {
-          sourceSection: 'items', rowId: JSON.stringify(['items', 'farm', key])
+          sourceSection: 'items', sourceInstanceId: entry.instanceId, rowId: JSON.stringify(['items', 'farm', key])
         } }, entry);
       }
       case 'rankedoffer': return openRankedOffer();
@@ -20887,12 +20887,12 @@
     });
   }
 
-  function equippedDetailIntent(slot) {
+  function equippedDetailIntent(slot, sourceInstanceId) {
     if (!SLOTS.includes(slot)) return;
     const id = S.eq[slot];
     if (!id || gearById(id)?.slot !== slot) return;
     return { type: 'push', pageId: 'bag.item', params: {
-      sourceSection: 'equipment', rowId: JSON.stringify(['equipment', 'gear', String(id)])
+      sourceSection: 'equipment', sourceInstanceId, rowId: JSON.stringify(['equipment', 'gear', String(id)])
     } };
   }
 
@@ -20903,7 +20903,7 @@
       const button = event.target.closest('[data-gear-slot]');
       const entry = registeredMenus.current();
       if (button && root.contains(button) && entry?.pageId === 'bag.items' && currentMenuEntry(entry)) {
-        const intent = equippedDetailIntent(button.dataset.gearSlot);
+        const intent = equippedDetailIntent(button.dataset.gearSlot, entry.instanceId);
         if (intent) {
           event.stopPropagation();
           button.focus({ preventScroll: true });
@@ -23021,8 +23021,8 @@
         }
         if (entry.pageId === 'bag.item') {
           const {kitId, sourceInstanceId} = entry.params ?? {};
-          view = { ...view, layout: view.layout ?? 'sheet',
-            returnOnClose: !kitId && !!sourceInstanceId && sourceInstanceId === entry.callerInstanceId };
+          const overCaller = !kitId && !!sourceInstanceId && sourceInstanceId === entry.callerInstanceId;
+          view = { ...view, layout: view.layout ?? 'sheet', overCaller, returnOnClose: overCaller };
         }
         if (entry.pageId === 'dialogue.town' && CE) {
           return { ...view, layout: view.layout ?? 'sheet', portrait: view.portrait ?? 'speaker-' + entry.npcId,
@@ -23127,7 +23127,7 @@
     function syncHudSwitches() {
       const active = !registeredHost.hidden && !!registeredMenus.current();
       const entry = active ? registeredMenus.current() : null;
-      const page = registeredHost.querySelector(':scope > .menu-ui-page:not([hidden])');
+      const page = registeredHost.querySelector(':scope > .menu-ui-page:not([hidden], [inert])');
       if (page !== observedPage) {
         if (observedPage) hudResize.unobserve(observedPage);
         if (page) hudResize.observe(page);
@@ -23136,7 +23136,9 @@
       const switchPage = hudSwitchPage(entry);
       const app = $('#app');
       const end = Math.ceil(nav.getBoundingClientRect().bottom - app.getBoundingClientRect().top);
-      const inset = switchPage && end > 0 ? end + 'px' : '';
+      // Keep the suspended Bag at its original height without enabling HUD shortcuts.
+      const keepInset = registeredHost.hasAttribute('data-hud-switches') && page?.matches('.menu-ui-over-caller');
+      const inset = (switchPage || keepInset) && end > 0 ? end + 'px' : '';
       if (registeredHost.style.getPropertyValue('--hud-menu-top') !== inset) {
         if (inset) registeredHost.style.setProperty('--hud-menu-top', inset);
         else registeredHost.style.removeProperty('--hud-menu-top');

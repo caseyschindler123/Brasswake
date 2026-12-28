@@ -41,15 +41,36 @@ async function run(ctx){
   await select(bandages);
   assert.match(await preview.innerText(),/Bandages ×2[\s\S]*recover health/);
   assert.equal(await hides.getAttribute('data-bag-inspected'),null);
-  if(profile==='desktop-chromium'){
-    await bandages.press('Enter');
-    const details=page.locator('[data-menu-page="bag.item"]:visible');
-    await details.waitFor();
-    assert.match(await details.innerText(),/Bandages/);
-    await use(details.getByRole('button',{name:'Back',exact:true}));
-    assert.ok(await bandages.evaluate(node=>node===document.activeElement));
-    assert.match(await preview.innerText(),/Bandages ×2/);
-  }
+  const detail=page.locator('[data-menu-page="bag.item"]:visible');
+  const close=detail.getByRole('button',{name:'Close',exact:true});
+  const returned=async()=>{
+    await detail.waitFor({state:'hidden'});
+    await bag.waitFor();
+    assert.equal(await bag.evaluate(node=>node.inert),false);
+  };
+  const checkDetail=async label=>{
+    await detail.waitFor();
+    assert.ok(await bag.isVisible(),'Keep the Bag visible behind item details');
+    assert.ok(await bag.evaluate(node=>node.inert),'Only item details accept input');
+    assert.equal(await detail.getByRole('button',{name:'Back',exact:true}).count(),0);
+    assert.ok(await detail.locator('h2').first().evaluate(node=>node.scrollWidth<=node.clientWidth &&
+      node.scrollHeight<=node.clientHeight),'Show the entire item name');
+    const frame=await bag.boundingBox(),box=await detail.boundingBox(),x=await close.boundingBox();
+    assert.ok(box.x>frame.x && box.y>frame.y && box.x+box.width<frame.x+frame.width &&
+      box.y+box.height<frame.y+frame.height,'The item window fits inside the Bag');
+    assert.ok(x.width>=44 && x.height>=44 && x.y<box.y+32 && x.x+x.width>box.x+box.width-32,
+      'Full-size Close at the top right');
+    // Keep desktop captures within the screenshot budget for the whole journey.
+    if(profile.startsWith('phone') || label==='gear-detail')await checkpoint(ctx,label);
+  };
+  if(profile==='desktop-chromium')await bandages.press('Enter');
+  else await use(bandages);
+  await checkDetail('bandages-detail');
+  assert.match(await detail.innerText(),/Bandages/);
+  await use(close);
+  await returned();
+  if(profile==='desktop-chromium')assert.ok(await bandages.evaluate(node=>node===document.activeElement));
+  assert.match(await preview.innerText(),/Bandages ×2/);
   await select(hides);
   if(profile.startsWith('phone')){
     await page.setViewportSize({width:844,height:390});
@@ -59,6 +80,7 @@ async function run(ctx){
   }
   assert.match(await preview.innerText(),/Hides ×42/);
   await use(hides);
+  await checkDetail('hides-detail');
   await use(page.locator('[data-menu-action="bag.drop"]:visible'));
   const qty=page.getByRole('spinbutton',{name:'Quantity'});
   await qty.fill('20');
@@ -96,20 +118,25 @@ async function run(ctx){
   await select(weapon);
   assert.match(await preview.innerText(),/Weapon/);
   await checkpoint(ctx,'gear-preview');
+  await use(weapon);
+  await checkDetail('gear-detail');
   if(profile==='desktop-chromium'){
+    await use(close);
+    await returned();
     const hand=bag.locator('[data-gear-slot="weapon"]');
     await weapon.dragTo(hand);
+    assert.equal(await page.evaluate(()=>__bw.S.eq.weapon),id);
+    await use(hand);
+    await checkDetail('worn-detail');
+    await use(close);
+    await returned();
     assert.equal(await page.evaluate(()=>__bw.S.eq.weapon),id);
     await hand.dragTo(grid);
     assert.ok(!await page.evaluate(()=>__bw.S.eq.weapon));
   } else {
-    await use(weapon);
-    const detail=page.locator('[data-menu-page="bag.item"]:visible');
-    await detail.waitFor();
-    const back=button('Back');
     // Reproduce WebKit pointer releases without a native click. The first
     // contact leaves the button and returns. The second stays inside it.
-    const drift=async (id,dx)=>back.evaluate((b,{id,dx})=>{
+    const drift=async (id,dx)=>close.evaluate((b,{id,dx})=>{
       const box=b.getBoundingClientRect();
       for (const [type,x] of [['pointerdown',0],['pointermove',dx],['pointerup',13]]) {
         b.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,
@@ -121,14 +148,27 @@ async function run(ctx){
     await drift(981,35);
     assert.ok(await detail.isVisible());
     await drift(982,13);
-    await bag.waitFor();
+    await returned();
     await use(weapon);
     await detail.waitFor();
-    await use(back);
-    await bag.waitFor();
+    await use(close);
+    await returned();
     assert.ok(!await page.evaluate(()=>__bw.S.eq.weapon));
   }
   await page.setViewportSize({width:320,height:568});
+  const spare=grid.locator('[data-equip-drag="weapon"]').last();
+  await select(spare);
+  const scrolled=await grid.evaluate(node=>node.scrollTop);
+  assert.ok(scrolled>0);
+  if(profile==='desktop-chromium')await spare.press('Space');
+  else await use(spare);
+  await checkDetail('scrolled-detail');
+  assert.equal(await grid.evaluate(node=>node.scrollTop),scrolled);
+  await use(close);
+  await returned();
+  assert.ok(await spare.evaluate(node=>node.hasAttribute('data-bag-inspected')));
+  assert.equal(await grid.evaluate(node=>node.scrollTop),scrolled);
+  // The Named Rares book opens its own page, which still uses Back.
   const last=grid.locator('[data-menu-action="bag.inspect"]').last();
   await select(last);
   const where=await grid.evaluate(node=>node.scrollTop);
@@ -136,6 +176,7 @@ async function run(ctx){
   if(profile==='desktop-chromium')await last.press('Space');
   else await use(last);
   await use(button('Back'));
+  assert.ok(await last.evaluate(node=>node.hasAttribute('data-bag-inspected')));
   assert.equal(await grid.evaluate(node=>node.scrollTop),where);
   await checkpoint(ctx,'scrolled-back');
 }

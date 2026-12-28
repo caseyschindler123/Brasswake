@@ -306,9 +306,9 @@ const MenuInput = (() => {
         pointers.set(id, {
           ctx, native, target, binding: binding(target), boundedControl, outside, startedOutside: outside,
           // A stationary header button is separate from the draggable inventory.
-          // Accept finger drift inside Back, but never a swipe out and back in.
-          itemBack: event.pointerType === 'touch' && ctx.entry?.pageId === 'bag.item' &&
-            !ctx.dialog && target?.matches?.('button.menu-ui-chrome[data-menu-action="back"]') &&
+          // Accept finger drift inside Close or Back, but never a swipe out and back in.
+          itemExit: event.pointerType === 'touch' && ctx.entry?.pageId === 'bag.item' &&
+            !ctx.dialog && target?.matches?.('button.menu-ui-chrome:is([data-menu-action="back"],[data-menu-action="close"])') &&
             containsPoint(target, point),
           disclosure: disclosureSummary(target)?.parentElement, disclosureOwner: disclosureOwner(target),
           x: point.clientX, y: point.clientY, touch: point !== event,
@@ -320,7 +320,7 @@ const MenuInput = (() => {
       }
 
       if (type === 'pointermove') {
-        if (gesture?.itemBack) {
+        if (gesture?.itemExit) {
           if (!containsPoint(gesture.target, point)) gesture.dragged = true;
         } else if (gesture && Math.hypot(point.clientX - gesture.x, point.clientY - gesture.y) > 10) {
           gesture.dragged = true;
@@ -343,7 +343,7 @@ const MenuInput = (() => {
       if (type === 'pointerup' && gesture?.boundedControl &&
         !containsPoint(gesture.boundedControl, point)) gesture.outside = true;
       const sameTarget = Boolean(gesture && !gesture.outside && !gesture.dragged &&
-        (gesture.itemBack ? containsPoint(gesture.target, point) :
+        (gesture.itemExit ? containsPoint(gesture.target, point) :
           Math.hypot(point.clientX - gesture.x, point.clientY - gesture.y) <= 10) &&
         matches(gesture, hit) && sameContext(gesture.ctx, contextForTarget(hit)));
       const outcome = !gesture?.startedOutside

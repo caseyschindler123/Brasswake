@@ -13,7 +13,7 @@ A page owns its draft and return route. The activity checks ownership and costs 
 The menu project gives activities shared controls while keeping their own layouts.
 
 - Open Bag for possessions, Character for skills and attributes, Journal for tasks and Ledger for household SQL mastery. See [Ledger progress](sql-mastery.md#evidence-and-benefits) for household and character records. Lessons, Sandbox with table reference, and Exams share the same navigation. A specific task or practice link opens its destination directly.
-- Back returns to the caller with its selected item, scroll position and work intact. Close dismisses the menu stack when safe. Confirmations, active encounters and unsaved work retain their guards. The compact header and centered red seal keep the same touch targets in both orientations.
+- Back returns to the caller with its selected item, scroll position and work intact. Close normally dismisses the menu stack when safe. In the Bag’s item window, the top-right X closes just the details. Confirmations, active encounters and unsaved work retain their guards. The compact header and centered red seal keep the same touch targets in both orientations.
 
 ## Landscape play and character menus
 
@@ -92,6 +92,8 @@ Check the [route manifest](../../src/interface/menu_manifest.js) alongside the S
 Painted named speakers use the shared brass frame in ship, story and repeat conversations. At 390 × 720 it measures 96 × 96 CSS pixels, at 844 × 390 it measures 80 × 80 and on desktop 128 × 128. The passage flows beneath the frame. Unavailable paintings leave no empty frame. Occupation-only counters, item previews, reports and the paper doll keep their own dimensions.
 
 ## Decision log
+
+- 2026-12-28. Center the item sheet over the suspended Bag. Keep the Bag visible and inert so an action cannot pass through to the grid. Restore the original view on Close.
 
 - 2026-12-27. Keep named speaker frames consistent across the story and registered menus.
 - 2026-12-27. Fit all five sale controls on narrow screens while keeping the full accessible label.

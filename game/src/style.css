@@ -3706,6 +3706,16 @@ button.tracked-item {outline:2px solid #efc35b;outline-offset:2px}
   margin-block-end: max(8px, env(safe-area-inset-bottom));
   box-shadow: 0 6px 16px #080300ae, inset 0 0 12px #b5873d4d;
 }
+/* Keep the raised equipment slots behind the item window and its shade. */
+.menu-ui-host > [data-menu-page="bag.items"][inert] { isolation: isolate; }
+.menu-ui-host > .menu-ui-page.menu-ui-layout-sheet.menu-ui-over-caller {
+  z-index: 1;
+  align-self: center;
+  inline-size: min(calc(100% - 40px), 460px);
+  max-block-size: calc(100% - 40px);
+  margin: 0;
+  box-shadow: 0 6px 16px #080300ae, 0 0 0 100vmax #26160970;
+}
 .menu-ui-host > .menu-ui-page.menu-ui-layout-side-sheet {
   justify-self: end;
   inline-size: min(calc(50% - 16px), 19rem);
