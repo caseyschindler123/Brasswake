@@ -1,6 +1,6 @@
 {
   "live": "99871cdc449e65ba737c61c41f5895cd400f6b61",
-  "inputs": "f341889e9e96e1e61b3ae5fc14a8b256dbc149e08993efa4b575b0f30c1f1d14",
+  "inputs": "f3da5d87bbab780ca9e7aba0a58e4b81e73f57a5706a3d5c52e004c9d12305c2",
   "templates": [
     {
       "guide": "dialogue",
@@ -19,7 +19,7 @@
     }
   ],
   "dialogue": {
-    "revision": "68cc7ec2c0b0f75add83a6c7990afa26f2f59a71dd73bb61853ee44a731ea2c5",
+    "revision": "fc721ffe0efecf3bd279779d6cc259f27dec916fe5de6b6bb927fd3b79612e86",
     "writers": [
       "lesson-writer",
       "activity-writer"
@@ -251,6 +251,15 @@
       "before": "The SQL Boost choice suspends that clock and the scene until selection or cancellation.",
       "after": "The calendar uses ordinary query timing.",
       "why": "Checked foreground timing, calendar pauses and combat question entry against the controller and live simulation."
+    },
+    {
+      "paths": [
+        "game/src/engine.js"
+      ],
+      "guide": "systems/sql-mastery.md",
+      "before": "",
+      "after": "Creating a table from a query reports the number of rows copied.",
+      "why": "Sandbox reset exposed the prior write count after CREATE TABLE AS. Checked fresh and existing tables, temporary and empty results and reset against the SQL rule and browser journey."
     }
   ]
 }
