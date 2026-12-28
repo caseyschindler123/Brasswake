@@ -296,6 +296,7 @@
     "scene_adventurers.js",
     "scene_landscape.js",
     "scene_services.js",
+    "scene_trade.js",
     "scene_controls.js",
     "scene_personal_boats.js",
     "scene_water_locomotion.js",

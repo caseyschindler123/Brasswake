@@ -16522,6 +16522,10 @@
     return true;
   }
   const farmRider=()=>A&&S?.uid&&Object.values(A.worlds[A.world].farm?.stable.animals||{}).find(a=>a.rider===S.uid);
+  function tradeCounterAvailable(e){
+    return !!(sceneUp&&S&&!S.deathPending&&e?.tradeRole&&!e.dead&&Scene.ents().includes(e)&&
+      (!e.blackwakeResident||S.blackwakeKnown&&Scene.inBlackwake())&&Scene.farmReach(e));
+  }
   function farmReach(e){
     if(!e)return true;
     return sceneUp&&Scene.ents().includes(e)&&Scene.farmReach(e);

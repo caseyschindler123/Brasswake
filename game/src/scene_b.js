@@ -1329,7 +1329,7 @@
     } else if (e.kind === 'stock' || e.kind === 'guard') {
       e.spr = pastureHorse(e) ? null : monSprite(e.tpl,true);
     } else if (e.kind === 'boss') e.spr = bossSprite(e.r,true);
-    if(e.kind==='farmplant'||(e.kind==='farmnursery'&&!e.teachingGarden)||e.kind==='farmplot'&&e.crop){
+    if(e.kind==='farmplant'||(e.kind==='farmnursery'&&!e.teachingGarden&&!e.tradeRole)||e.kind==='farmplot'&&e.crop){
       const nursery=e.kind==='farmnursery';
       const legend=OutdoorEcology.species(e.crop)?.legend?.art;
       const c=legend?LandLegendArt.render(legend):MushroomView.specimen(e.crop)||FarmArt.render(nursery?'oats':e.crop,nursery?1:e.stage);
@@ -3644,9 +3644,11 @@
     fitWorldRouteLedger(m);
     m.north=NorthernBiomes.create(m.w,m.h,Geography.regionAnchors);
     m.mini=regionalWorldMini(m);
+    fitTradeCounters(m,fittedReachable);
     cartographySetup(m,fittedReachable);
     delete m.roadScratch;
     placeBoatSellers(m);
+    for(const e of m.ents)if(e.kind==='boatseller'){e.tradeIdentity=e.name;e.name='Boat Seller';}
     // Fit the cave mouth and both dry pads against completed hydrology and
     // final permanent travel collision, including bridge and camp approaches.
     fitCaveEntrances(m);
@@ -6023,7 +6025,7 @@
         tallyWaterfrontFixture(list,'board',e.x,e.y,e);continue;
       }
       if(host.lessonActorHidden?.(e))continue;
-      if(diagonalHouseholds&&e.teachingGarden){
+      if(diagonalHouseholds&&e.teachingGarden&&!e.tradeRole){
         tallyWaterfrontFixture(list,'board',e.x,e.y,e);
         continue;
       }
@@ -8122,6 +8124,7 @@
       occupiedSightline:tallyView?.occupiedSightline?.building.plan.id||null,
       closedWindows:townClosedWindows
     }),
+    walkSign:role=>world?.walkSigns?.get(role)?.slice()||null,
     serviceSignBounds: id => {
       const item=serviceFrame?.list.find(layer=>layer.service?.id===id);
       if(item)return [item[2],item[3],lw(item[1]),lh(item[1])];

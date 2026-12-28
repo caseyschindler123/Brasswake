@@ -567,8 +567,8 @@
       return {a,e,backA,backE,front,polygon,key,lo,hi,rail,anchor,normal,tangent,side:d.side};
     }
     const signMounts=new WeakMap();
-    function signGeometry(b,pr){
-      const d=b.doors[0],type=business[b.id]||(b.id===18?'civic':b.id>=16?'shop':null);
+    function signGeometry(b,pr,trade){
+      const d=b.doors[0],type=trade||business[b.id]||(b.id===18?'civic':null);
       if(!type||!d)return null;
       if(b.signWallOffset!=null){
         const normal=d.side==='S'?[0,1]:[1,0];
@@ -629,7 +629,9 @@
         face(g,pr,null,at,shift(at,normal,.045),hi-.037,rail-.065,null,0,iron);
         harbourLine(g,[pr(...shift(at,normal,.012),hi+.025),pr(...shift(at,normal,.012),rail-.074)],'#af9470',.56);
       }
-      face(g,pr,serviceSign(type,s.region||1),...front,lo,hi);
+      if(s.highlight){g.save();g.shadowColor='#ffce55';g.shadowBlur=12;}
+      face(g,pr,serviceSign(type,s.region||1,s.types?.[1]),...front,lo,hi);
+      if(s.highlight)g.restore();
     }
     function facadeDecor(g,pr,b,top){
       if(b.id===1){
@@ -1672,8 +1674,13 @@
       }
       if(occupied)occupiedRoom(b,lev,facade,points,pr,add,player,false,focus,lessonCut);
       if(lessonCut)return hit;
-      const s=signGeometry(b,pr);
+      const s=signGeometry(b,pr,facade?.tradeTypes?.[0]);
       if(s){
+        if(facade?.tradeTypes){
+          s.types=facade.tradeTypes;
+          const target=host.walkSign?.();
+          s.highlight=target&&(facade.tradeRoles.includes(target)||s.types.includes(target));
+        }
         const {a,e,lo,hi,key,polygon}=s,paint=g=>sign(g,pr,s);
         const covers=focus&&key>focus.depth&&wallCovers(b,pr,a,e,lo,hi,focus);
         add(key,covers?g=>reveal(g,paint,focus,wallBox(pr,{a,b:e,ia:s.backA,ib:s.backE},lo,hi+.17)):paint);

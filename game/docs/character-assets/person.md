@@ -610,6 +610,8 @@ The original 71 illustrated speaker files match the [named portrait hash receipt
 
 ## Tamsin
 
+**Town trade revision · planned.** Match the 352 × 352 named portrait to the five painted views of the same deckhand, including the loose brown ponytail, warm smile, weathered blue shirt, shoulder rope and cross-body strap. Check the 80, 96 and 128 px frames and the in-world figure in motion on deck and on land. Preserve the previous source and decisions. The new painting and field views require separate proof.
+
 ```json
 {
  "id": "person/tamsin",

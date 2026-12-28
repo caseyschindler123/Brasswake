@@ -21,14 +21,15 @@ const CartographyScreen = (() => {
     const publicCatalogue = (boats = boatSites()) => [...scene.cartographyCatalogue(), ...boats].filter(C.isPublicDestination);
     function catalogue() {
       const boats = boatSites();
-      return [...publicCatalogue(boats), ...boats.filter(C.isPersonalBoatDestination)];
+      return [...publicCatalogue(boats), ...boats.filter(C.isPersonalBoatDestination),
+        ...scene.cartographyCatalogue().filter(s=>s.kind==='tradeStall')];
     }
     const destination = id => catalogue().find(site => site.id === id);
     const publicDestination = id => publicCatalogue().find(site => site.id === id);
     const knownDestination = (id, cart) => {
       if(id?.startsWith('field:')&&state().fieldWaypoint?.id===id)return state().fieldWaypoint;
       const site = destination(id);
-      if (site && visible(site, cart)) return site;
+      if (site && (visible(site, cart)||cart.waypoint?.id===id&&townBusiness(site))) return site;
       return recordedLandmarks(catalogue()).find(p => p.id === id);
     };
     const surface = () => !!scene.pos() && !scene.inDungeon() && !scene.inHall() && !(scene.inInterior && scene.inInterior());
@@ -130,7 +131,12 @@ const CartographyScreen = (() => {
       return {id:site.id,name:site.name,waiting:true};
     }
 
+    function townBusiness(site){
+      return (site.kind==='service'||site.kind==='tradeStall')&&
+        (site.r===scene.region()||state().been?.[site.r])&&scene.blackwakePlaceVisible?.(site.x,site.y)!==false;
+    }
     function visible(site, cart, preview = 0) {
+      if(site.kind==='tradeStall')return false;
       if(scene.blackwakePlaceVisible?.(site.x,site.y)===false)return false;
       if(site.kind==='personalboat'||site.kind==='boatdock')return !preview||site.r===preview;
       if(site.kind==='service')return !!(state().services&&state().services[site.id])&&(!preview||site.r===preview);
@@ -521,7 +527,8 @@ const CartographyScreen = (() => {
       const bounds = local || r && scene.cartographyBounds(r) || [0, 0, C.width, C.height];
       if (local) {
         for (const site of sites) {
-          if (site.r !== r || site.kind !== 'service' || !['casino', 'stable'].includes(site.type)) continue;
+          if (site.r !== r || site.id.startsWith('blackwake:') ||
+            !['service','tradeStall'].includes(site.kind)) continue;
           bounds[0] = Math.max(0, Math.min(bounds[0], site.x - 7));
           bounds[1] = Math.max(0, Math.min(bounds[1], site.y - 7));
           bounds[2] = Math.min(C.width, Math.max(bounds[2], site.x + 8));
@@ -595,7 +602,8 @@ const CartographyScreen = (() => {
         return control;
       }
       function facts() {
-        const cart = current(), all = catalogue(), known = all.filter(site => visible(site, cart));
+        const cart = current(), all = catalogue(), known = all.filter(site => visible(site, cart)||
+          mode==='town'&&site.r===regionId&&townBusiness(site));
         const visibleIds = new Set(known.map(site => site.id));
         const discovered = known.concat(recordedLandmarks(all).filter(site => !visibleIds.has(site.id)));
         const publicSites = publicCatalogue().filter(site => kind === 'chart' || site.kind !== 'hunt');
@@ -779,7 +787,9 @@ const CartographyScreen = (() => {
           placeCard.hidden = false;
           for (const other of pins) other.setAttribute('aria-expanded', String(other === pin));
           add(placeCard, 'b', '', site.name);
-          add(placeCard, 'small', '', siteType(site));
+          add(placeCard, 'small', '', site.types?.map(t=>ServicePlaces.types[t].name).join(' · ')||siteType(site));
+          if(site.roles?.length)add(placeCard,'small','',site.roles.join(' · '));
+          if(pin.classList.contains('prize'))add(placeCard,'small','','Rare horse available');
           button(placeCard, 'Close map place', () => {
             marker = null;
             placeCard.hidden = true;
@@ -815,7 +825,19 @@ const CartographyScreen = (() => {
             path.setAttribute('d', service.path);
             art.append(path);
             pin.append(art);
-            if (town) add(pin, 'span', '', siteType(site));
+            if(town){
+              const other=ServicePlaces.types[site.types?.[1]];
+              if(other){
+                const second=art.cloneNode(true);
+                second.firstChild.setAttribute('d',other.path);pin.append(second);pin.classList.add('paired');
+              }
+              const prize=site.type==='stable'&&!site.id.startsWith('blackwake:')&&
+                typeof Mounts!=='undefined'&&Mounts.market?.().region===site.r;
+              if(prize)pin.classList.add('prize');
+              const title=siteType(site)+(other?' · '+other.name:'');
+              pin.setAttribute('aria-label',[destinationLabel(site),title,...site.roles||[],prize?'Rare horse available':''].filter(Boolean).join(' · '));
+              add(pin,'span','',title);
+            }
           }
           pin.dataset.mapPin = site.id;
           landmarkControls.add(pin);
@@ -823,6 +845,32 @@ const CartographyScreen = (() => {
           place(pin, site.x, site.y);
           pins.push(pin);
           if (marker === site.id) selectSite(site, pin);
+        }
+        if(town&&root.ownerDocument.defaultView.ResizeObserver){
+          // Keep the pin anchored at its door, including after zoom or rotation.
+          const observer=new root.ownerDocument.defaultView.ResizeObserver(()=>{
+            const w=layer.clientWidth,h=layer.clientHeight;
+            if(!w||!h)return;
+            const placed=[];
+            for(const pin of pins.filter(p=>p.classList.contains('cmap-service'))){
+              const x=parseFloat(pin.style.left)*w/100,y=parseFloat(pin.style.top)*h/100;
+              const a=pin.offsetWidth/2,b=pin.offsetHeight/2;
+              let choice;
+              for(let d=0;d<240&&!choice;d+=6)for(let j=0;j<16;j++){
+                const dx=Math.round(d*Math.cos(j*Math.PI/8)),dy=Math.round(d*Math.sin(j*Math.PI/8));
+                const u=x+dx,v=y+dy;
+                if(u<a||v<b||u>w-a||v>h-b||placed.some(p=>Math.abs(p.u-u)<p.a+a+3&&Math.abs(p.v-v)<p.b+b+3))continue;
+                choice={u,v,a,b,dx,dy};break;
+              }
+              if(!choice)continue;
+              placed.push(choice);
+              pin.style.marginLeft=choice.dx+'px';pin.style.marginTop=choice.dy+'px';
+              pin.style.setProperty('--leader',Math.hypot(choice.dx,choice.dy)+'px');
+              pin.style.setProperty('--angle',Math.atan2(-choice.dy,-choice.dx)+'rad');
+            }
+          });
+          observer.observe(layer);
+          events.push(()=>observer.disconnect());
         }
         if (town && !pan && root.ownerDocument.defaultView.ResizeObserver) {
           const observer = new root.ownerDocument.defaultView.ResizeObserver(() => {

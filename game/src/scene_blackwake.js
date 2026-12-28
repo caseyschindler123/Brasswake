@@ -151,6 +151,7 @@
       kind:service?.building?'service':service?'sailingsite':'town',r:m.region,site:at,at,x:at[0],y:at[1]};
     if(service?.building){
       marker.type=ServicePlaces.typeFor(service.building)||'shop';
+      marker.types=service.building.tradeTypes;marker.roles=service.building.tradeNames;
       Object.defineProperties(marker,{building:{value:service.building},door:{value:service.door}});
     }
     return marker;
