@@ -389,7 +389,7 @@ const RiverSurface=(()=>{
     if(Math.abs(out.x)+Math.abs(out.y)<.12)return;
     motion.particles.push({x,y,vx:out.x,vy:out.y,born:tick,leaf:hash(tick,1,4)>.4});
   }
-  function paint(g,map,x0,y0,x1,y1,ox,oy,time,tile,hash,settings,night=0) {
+  function paint(g,map,x0,y0,x1,y1,ox,oy,time,tile,hash,settings,night=0,surface=null) {
     if(!map.riverSurface)return;
     const motion=map.riverSurface.motion??=state();
     const hydro=hydrology(map),revision=map.hydrology?.iceRevision??0;
@@ -405,6 +405,8 @@ const RiverSurface=(()=>{
     for(let j=0;j<count;j++){
       const cursor=(start+j)%count;
       const x=left+cursor%columns*span,y=top+Math.floor(cursor/columns)*span;
+      // Include the ripple raster's extra pixel on every edge.
+      if(surface&&!surface.intersects(x-1,y-1,span+2))continue;
       const key=y*map.w+x;
       let chunk=motion.chunks.get(key);
       if(chunk&&chunk.revision!==revision){

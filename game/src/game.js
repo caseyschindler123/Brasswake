@@ -40,7 +40,7 @@
   const weightPrefs = ItemMass.preferences(practiceStorage, PracticeBoot.active ?
     () => window.localStorage.getItem(ItemMass.preferenceKey) : undefined);
   const revealControls = {
-    zoom: {label:'Default camera zoom', min:100, max:200, initial:110, unit:'%'},
+    zoom: {label:'Default camera zoom', ...Scene.cameraZoom, initial:Scene.cameraZoom.min, unit:'%'},
     radius: {label:'Reveal radius', min:16, max:64, initial:32, unit:' px'},
     transparency: {label:'Obstruction transparency', min:0, max:95, initial:80, unit:'%'}
   };

@@ -142,7 +142,7 @@
       finger.moved||=Math.hypot(finger.x-finger.startX,finger.y-finger.startY)>TAP_SLOP;
       if(!pinch||touches.size!==2)return;
       const {distance,midpoint}=pair();
-      cameraScale=Math.round(100*clamp(pinch.scale*distance/pinch.distance,1,2))/100;
+      cameraScale=Math.round(100*cameraLimit(pinch.scale*distance/pinch.distance))/100;
       cameraShift=midpoint.map((n,i)=>n-cameraCenter[i]-pinch.offset[i]*cameraScale/pinch.scale);
       size();
     });
@@ -152,7 +152,7 @@
       e.preventDefault();
       const rect=el.getBoundingClientRect(),mid=[e.clientX-rect.left,e.clientY-rect.top],previous=cameraScale;
       const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?rect.height:1);
-      cameraScale=clamp(previous*Math.exp(-pixels*.009),1,2);
+      cameraScale=cameraLimit(previous*Math.exp(-pixels*.009));
       cameraShift=mid.map((n,i)=>n-cameraCenter[i]-(n-cameraCenter[i]-cameraShift[i])*cameraScale/previous);
       wheelZoomUntil=performance.now()+120;size();
     },{passive:false});

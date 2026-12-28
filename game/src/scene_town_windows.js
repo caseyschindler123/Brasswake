@@ -57,11 +57,16 @@
     const x=Math.min(...xs),y=Math.min(...ys),w=Math.ceil(Math.max(...xs)-x)+1,h=Math.ceil(Math.max(...ys)-y)+1;
     const limit=b.x+b.y+(a[0]+e[0]+a[1]+e[1])*.5;
     const key=b.plan.id+' '+id,wanted=townWindowCache.get(key);
-    townWindowRooms.add(b);
-    if(venue)townWindowVenues.add(venue);
     const review={id,b,a,e,sill,head,mode:window.mode,normal:window.normal,pixel:polygon.map(p=>p.map(v=>v*zoom)),depth:limit,
       side:Math.abs(a[0]-e[0])<.01?'east':'south',actors:[]};
     townApertures.push(review);
+    // Keep the aperture in the survey, but avoid requesting an entire
+    // floor's people when even the doorway's night light is off screen.
+    const margin=typeof id==='string'&&/^(tally-)?door\d+$/.test(id)?20:2;
+    if(x+w < -margin||x>vw+margin||y+h < -margin||y>vh+margin)
+      return {paint:()=>{},polygon,limit};
+    townWindowRooms.add(b);
+    if(venue)townWindowVenues.add(venue);
     const paint=g=>{
       let room=wanted||townWindowCache.get(key);
       if(!room){

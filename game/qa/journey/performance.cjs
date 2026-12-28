@@ -79,6 +79,7 @@ async function run(ctx,continuous=false){
   await page.addInitScript(({seed,key,origin})=>{
     if(window!==top||location.origin!==origin||sessionStorage.stageSeed)return;
     if(localStorage.length)throw Error('Expected disposable origin');
+    localStorage.setItem('brasswake.visibility',JSON.stringify({zoom:100,radius:32,transparency:80}));
     sessionStorage.stageSeed='1';
     localStorage.setItem(key,JSON.stringify(seed));
   },{seed,key,origin:new URL(url).origin});
@@ -88,7 +89,26 @@ async function run(ctx,continuous=false){
   await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
   await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
   await page.waitForFunction(()=>Scene.debug().viewSettled);
-  if(!continuous)await characterLayers(page);
+  if(!continuous){
+    const scales=await page.evaluate(()=>{
+      const canvas=document.querySelector('#stage canvas.over'),rect=canvas.getBoundingClientRect();
+      const read=()=>Math.round(Scene.debug().zoom*100/(canvas.parentElement.clientWidth>=1100?3:2));
+      const levels=[read()];
+      for(const deltaY of [600,-600,600]){
+        canvas.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,ctrlKey:true,deltaY,
+          clientX:rect.x+rect.width/2,clientY:rect.y+rect.height/2}));
+        levels.push(read());
+      }
+      const touch=(type,pointerId,x)=>canvas.dispatchEvent(new PointerEvent(type,{pointerType:'touch',
+        bubbles:true,pointerId,clientX:rect.x+x,clientY:rect.y+rect.height/2}));
+      touch('pointerdown',10,80);touch('pointerdown',11,140);
+      for(const x of [250,110]){touch('pointermove',11,x);levels.push(read());}
+      touch('pointerup',11,110);touch('pointerup',10,80);
+      return [...levels,JSON.parse(localStorage.getItem('brasswake.visibility')).zoom];
+    });
+    assert.deepEqual(scales,[115,115,200,115,200,115,100],'Gestures clamp without rewriting a legacy preference');
+    await characterLayers(page);
+  }
   // Isolate one already earned lesson at the moment before the reveal.
   // The contact, every subsequent choice, commit and resume use the game.
   await page.evaluate(continuous=>{

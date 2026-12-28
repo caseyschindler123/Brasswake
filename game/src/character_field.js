@@ -62,6 +62,17 @@ const CharacterField=(()=>{
       cells.delete(k);assetBytes-=size(old);
     }
   }
+  function silhouette(w,h,pixels){
+    let left=w,right=0,top=h,bottom=0;
+    for(let y=0;y<h;y++){
+      const alpha=y*w*4+3;
+      let first=0;while(first<w&&pixels[alpha+first*4]<=45)first++;
+      if(first===w)continue;
+      let last=w-1;while(last>first&&pixels[alpha+last*4]<=45)last--;
+      left=Math.min(left,first);right=Math.max(right,last);top=Math.min(top,y);bottom=y;
+    }
+    return {left,right,top,bottom};
+  }
   function frameMetadata(o,look,action,originX,originY,anchor){
     o.hr=o.human=1;
     o.originX=originX;o.originY=originY;o.anchor=anchor;
@@ -240,7 +251,7 @@ const CharacterField=(()=>{
     const key=[look.key,cinema,row,dir,drill,k,moving?Math.floor(p*(row<5?12:14)):k,
       bearing?CharacterArmed.keyAt(bearing,p):''].join('|');
     if(cache.has(key))return cache.get(key);
-    let c,rasterKey;
+    let c,rasterKey,raster;
     if(row===23||row===19||row===20&&!drill)c=activity(look,row===23?'bench':row===19?'fall':'recover',dir,p,false,cinema);
     else if(drill)c=strike(look,dir,p,drill==='drillHit',true,cinema);
     else {
@@ -257,7 +268,7 @@ const CharacterField=(()=>{
       else {
         const travelAction=row<0?'Turn':row<5?'Walk':'Run';
         if(moving&&!cinema)rasterKey=travelRasterKey(look,travelAction,dir,p);
-        const raster=travelRasters.get(rasterKey);
+        raster=travelRasters.get(rasterKey);
         if(raster){
           const copy=crop(raster,0,0,raster.width,raster.height);
           c=frameMetadata(copy,look,travelAction,raster.originX,raster.originY,raster.anchor.slice());
@@ -273,9 +284,21 @@ const CharacterField=(()=>{
         const i=(clamp(p*n,n)+(j>4?n/2:0))%n;
         const steps=CharacterBank.data('contact')[c.gait+source[Math.min(j,8-j)]][i];
         c.motionKey=i;
+        // Equivalent costume and contact samples have the same painted boots.
+        // Keep distinct pose metadata without reading the copied canvas again.
+        if(raster&&raster.gait===c.gait&&raster.motionKey===i){
+          c.paintBounds=raster.paintBounds;
+          c.flight=raster.flight;
+          c.feet=raster.feet.map(pair=>pair.slice());
+          c.projectedFeet=raster.projectedFeet.map(pair=>pair.slice());
+          c.supports=raster.supports.map(pair=>pair.slice());
+          return keep(key,c,rasterKey);
+        }
         // W10 uses projected heels, balls and toes. Resolve to painted
         // soles locally because the two bodies have different boot widths.
         const w=c.width,h=c.height,rgba=context(c).getImageData(0,0,w,h).data;
+        // Use the same pixels for label and contact geometry.
+        c.paintBounds=silhouette(w,h,rgba);
         // Ground height is local to each foot in the elevated camera.
         // A forefoot closer to the camera can project below the root plane.
         const height=CharacterBank.data('elevation')[c.gait][i];
@@ -438,5 +461,5 @@ const CharacterField=(()=>{
   function rescue(a,d,t){
     return t<2.2?waterFrame(a,d,'swim',t%1,false):waterFrame(a,d,'rescue',Math.min(.999,(t-2.2)/1.5),false);
   }
-  return {stats,warmContacts,frame,cast,fish,castClock,castAxis,warm,mount,riding,travel,activity,strike,swim,rescue};
+  return {stats,silhouette,warmContacts,frame,cast,fish,castClock,castAxis,warm,mount,riding,travel,activity,strike,swim,rescue};
 })();

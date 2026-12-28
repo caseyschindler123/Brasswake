@@ -62,3 +62,59 @@ test('Location fades once per area and expires independently of pursuit and buil
   assert.deepEqual(update(10001,home),[true,true,true,'Tallyport','']);
   assert.deepEqual(update(10002,{id:'wild:1',name:'Wilderness'}),[false,false,true,'Wilderness','']);
 });
+
+test('Surface rows and chunks retain every projected edge at fractional camera offsets',()=>{
+  const src=fs.readFileSync(sourcePath('scene_tallyport_view'),'utf8');
+  const windowFor=new Function('T',src.slice(src.indexOf('  function surfaceWindow('),src.indexOf('  function sceneGroundPoint('))+';return surfaceWindow')(16);
+  for(const [width,height] of [[170,314],[372,232],[1114,627]]){
+    for(const delta of [-.333,0,.667,7.25]){
+      const project=(x,y)=>[width/2+delta+16*(x-y),height/2-1600+8*(x+y)-delta];
+      const view=windowFor({project},width,height);
+      let visible=0;
+      for(let y=24;y<176;y++)for(let x=24;x<176;x++){
+        const [u,v]=project(x+.5,y+.5);
+        const inside=x>=view.first(y)&&x<=view.last(y);
+        const touches=u>=-18&&u<=width+18&&v>=-10&&v<=height+10;
+        assert.equal(inside,touches);
+        if(!inside)continue;
+        visible++;
+        assert.ok(view.intersects(x&~7,y&~7,8));
+      }
+      const span=(width+2*height)/32;
+      assert.ok(visible>0&&visible<.6*span*span,'Reject the invisible corners');
+    }
+  }
+});
+
+test('The local actor list keeps draw order, distant charges and separate map markers',()=>{
+  const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const select=new Function(src.slice(src.indexOf('  function fieldActors('),src.indexOf('  function minimapBounds('))+';return fieldActors')();
+  const all=[0,14,55,30,80,99,103].map(x=>({x,fx:x,y:23,fy:23}));
+  all[4].combat={windup:1};
+  all[5].atlasDesk={};
+  const query=()=>select(all,[20,20,35,35],{sx0:0,sy0:0,mw:63,mh:63});
+  assert.deepEqual(query().local,[all[1],all[3],all[4],all[5]]);
+  assert.deepEqual(query().markers,all.slice(0,4));
+  all[4].combat.windup=0;all[6].x=all[6].fx=22;
+  assert.deepEqual(query().local,[all[1],all[3],all[5],all[6]]);
+});
+
+test('Cold terrain spends its slot on the player before distant gaps and ahead of travel',()=>{
+  const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const map={w:160,h:160,chunks:new Map()};
+  const prepare=new Function('map','P','DIRV','CS',src.slice(src.indexOf('  function prepareTerrain('),src.indexOf('  function trim(limit'))+';return prepareTerrain')(map,{fx:20,fy:20,path:[1],dir:0},[[1,0]],8);
+  const next=()=>prepare({intersects:(x,y)=>y===16&&x>=8&&x<=24},8,16,31,23);
+  assert.deepEqual(next(),{count:3,next:{x:2,y:2,on:true}});
+  for(const x of [1,2,3])map.chunks.set(2000+x,{});
+  assert.deepEqual(next().next,{x:4,y:2,on:false});
+  map.chunks.set(2004,{});
+  assert.equal(next().next,null);
+});
+
+test('Actor silhouette includes painted extremities and ignores the faint halo',()=>{
+  const src=fs.readFileSync(sourcePath('character_field'),'utf8');
+  const bounds=new Function(src.slice(src.indexOf('  function silhouette('),src.indexOf('  function frameMetadata('))+';return silhouette')();
+  const pixels=new Uint8ClampedArray(8*5*4);
+  for(const [x,y,alpha] of [[0,0,45],[2,1,46],[6,3,190],[3,3,255],[7,4,40]])pixels[(y*8+x)*4+3]=alpha;
+  assert.deepEqual(bounds(8,5,pixels),{left:2,right:6,top:1,bottom:3});
+});
