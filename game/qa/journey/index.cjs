@@ -203,9 +203,11 @@ async function battle(ctx) {
   await open(ctx,'combat');
   await scene(page);
   await see('#combat-target',/Wharf Rat/);
-  const health = await page.locator('#combat-target').innerText();
-  const hp = health.match(/\d+\s*\/\s*\d+ HP/);
-  assert.ok(hp, health);
+  const meter=page.locator('#combat-target [role="meter"]');
+  const health=async()=>[await meter.getAttribute('aria-valuenow'),await meter.getAttribute('aria-valuemax')];
+  const hp=await health();
+  assert.ok(+hp[0]>0&&+hp[1]>=+hp[0],hp.join('/'));
+  assert.equal(await meter.getAttribute('aria-valuetext'),hp[0]+' of '+hp[1]+' HP');
   await use(page.locator('#combat-bar').getByRole('button',{name:/^Attack/}));
   const editor = page.getByRole('textbox',{name:'SQL query'});
   await editor.waitFor();
@@ -259,7 +261,7 @@ async function battle(ctx) {
   await use(button('Run'));
   await see('#combat-result',/Wrong|no useful effect/);
   await see('#combat-sql-feedback',/0%/);
-  assert.ok((await page.locator('#combat-target').innerText()).includes(hp[0]), 'Wrong SQL damaged an enemy');
+  assert.deepEqual(await health(),hp,'Wrong SQL damaged an enemy');
   await use('#combat-sql-feedback');
   const feedback = page.locator('.post-action-sql');
   await feedback.locator('> .query-pair .query-solution pre').waitFor();
