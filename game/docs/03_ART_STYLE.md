@@ -159,7 +159,7 @@ Kell keeps its pale birch and older mushroom art alongside two additional giant 
 
 ### Static seasonal vegetation
 
-Planned for the ecology release. The [placement module](../src/rendering/landscape.js) chooses a habitat at each planted foot. It uses the northern transition through pale birch to mature Kell caps, favors willow and alder along fresh water and keeps apple rows on existing accessible farm trunks. Dry snags and stunted ridge conifers retain their original obstacle cells. In Haverly, alternate sparse deadwood with thorn, cactus and sandstone at the same foot. Rocky patches favor weathered stone. Lowland soil loses green as autumn advances and takes a cool tint under settled snow. Every decorative plant, including fallen fruit, is scenery. Only the existing physical trees, bushes and solid props block travel. Gathering belongs to the separate resource layer.
+The [placement module](../src/rendering/landscape.js) chooses a habitat at each planted foot. It uses the northern transition through pale birch to mature Kell caps, favors willow and alder along fresh water and keeps apple rows on existing accessible farm trunks. Dry snags and stunted ridge conifers retain their original obstacle cells. In Haverly, alternate sparse deadwood with thorn, cactus and sandstone at the same foot. Rocky patches favor weathered stone. Lowland soil loses green as autumn advances and takes a cool tint under settled snow. Every decorative plant, including fallen fruit, is scenery. Only the existing physical trees, bushes and solid props block travel. Gathering belongs to the separate resource layer.
 
 Each row identifies one packed sheet. The first species occupies `tree0` through `tree3` and the second occupies `tree4` through `tree7`, in sapling, young, mature and veteran order. Detail names follow their numeric IDs from left to right. The generated register above gives each exact source rectangle and foot in pixels at three samples per logical pixel. Packed cost belongs to the whole shared sheet.
 
@@ -416,7 +416,7 @@ The approved study used three 1024 × 512 plates for the reed bank, willow wood 
 
 ## Decision log
 
-- 2026-12-27. Planned for ecology. Reuse registered paintings for rooted, still vegetation and local seasonal changes. Keep art, movement, creature spawns and harvest eligibility separate.
+- 2026-12-28. Reuse registered paintings for rooted, still vegetation and local seasonal changes. Keep art, movement, creature spawns and harvest eligibility separate.
 
 - 2026-12-27. Keep the original landmark palette and approved habitat dimensions with the visual rules.
 

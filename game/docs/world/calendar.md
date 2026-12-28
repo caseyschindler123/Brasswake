@@ -18,13 +18,13 @@ See the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-liveli
 
 Tap the clock to open the **Almanac** in town, in the field or underground. The top shows today's date, the time of day and the sun's path from sunrise to sunset. Choose a season and a day to check daylight and local fishing runs for that date in the current year. Diamonds mark [official meetings](../story/dojos.md) on days 2, 5 and 8. The main character can also check a meeting marked in the Road book. The stadium board handles entry.
 
-**Today** returns to the current date. Browsing leaves the shared clock running normally. The local forecast and sleep status always follow the current time. The forecast names the local area. In the planned ecology update, each of the next three 24-hour periods can show one upcoming change. Watch for warnings of snow on high passes during lowland rain. Tap the minimap for the map.
+**Today** returns to the current date. Browsing leaves the shared clock running normally. The local forecast and sleep status always follow the current time. The forecast names the local area. Each of the next three 24-hour periods can show one upcoming change. Watch for warnings of snow on high passes during lowland rain. Tap the minimap for the map.
 
 **Rest.** At a campfire, choose **Rest by the fire** to recover health. You can sleep at a safe fire, at a lodging or in a suitable bed. At a lodging, **Sleep** is the first option. Sleep starts at eight hours. Use − and + to choose from 1 to 24 game hours. The current time and wake time advance together while you decide. Check for events you might miss, then tap **Sleep** to confirm. If you have to wait, tap **Why?** for details. Moving through the world and active SQL editing submitted for crafting, farming or paid work earn credit. Practice and idle time do not. Only one sleep can start on a given game day. Before the next sleep, play actively for at least 45 minutes or the length of the skip, whichever is longer. Waiting in a menu advances daylight without paying off this requirement. Sleep does not simulate a paid shift.
 
 **Seasonal work.** Dawn and dusk improve fishing opportunities. Look for spring smelt and herring, summer offshore visitors and autumn salmon. Some fish require night. Barn owls, horseshoe bats and badgers also favor nighttime encounters. Committed attempts keep their original terms. Cold outdoor regions offer fewer wild plants in winter. Check local sowing conditions, dormancy, rain and seed recovery before spending on a new field. Buyers consider training, season and suitability. Clear cargo and dismount before a permanent placement.
 
-## Regional weather (planned)
+## Regional weather
 
 The prevailing fronts cross from west to east. Some reverse. A coastal town can see rain before its inland neighbor, and a high pass can get snow while the valley gets rain. Haverly’s dry basin has its own pattern. Wind can rise under clear skies. Mist favors calm mornings beside rivers and lakes. Ash is confined to volcanic ground. Tallyport’s single winter snowfall melts by the next dawn.
 
@@ -48,7 +48,7 @@ See the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-liveli
 
 ## Decision log
 
-- 2026-12-28. Planned regional weather shares fronts across the map and samples each location separately. Keep forecast, sleep and the live scene on one projection. Keep ice safety independent of visible snow.
+- 2026-12-28. Regional weather shares fronts across the map and samples each location separately. Keep forecast, sleep and the live scene on one projection. Keep ice safety independent of visible snow.
 - 2026-12-27. Seasonal sunrise and sunset still control outdoor color and brightness. The clock no longer changes the direction or length of shadows.
 
 - 2026-12-27. Keep departures on the shared calendar and progress on active play time so sleep can change a crowd without running expeditions in the background.

@@ -32,7 +32,7 @@ From the household farm at an owned home, choose a clear countryside square. Til
 
 **Nursery stock.** After a personal harvest and the required Farming level, one replacement seed per crop per household workday is available from the local nursery. Pay household gold. Brackwater has dusk clover at Farming 15 for 8 gold, Haverly hill carrot at 30 for 6, Cinderwick ember pear at 45 for 12, Kell silverthorn at 75 for 24 and Highwatch frost barley at 60 for 14. Duskflower and glassbell remain discoveries. The Farm Supplier keeps oat seed and the field and taming kit services. Tool Merchants and Apothecaries share brewing kit ownership.
 
-In the planned [regional weather update](../world/calendar.md#regional-weather-planned), check weather at each saved plot even when its owner travels. For owned ground, apply the plot’s cell offset to the estate origin. A rental uses its town nursery. Sowing, frost dormancy, growth and wet soil use that same location. Rain of intensity 0.25 or higher can meet a watering chore during active farm time. Sleep still grants no labor.
+Check [regional weather](../world/calendar.md#regional-weather) at each saved plot even when its owner travels. For owned ground, apply the plot’s cell offset to the estate origin. A rental uses its town nursery. Sowing, frost dormancy, growth and wet soil use that same location. Rain of intensity 0.25 or higher can meet a watering chore during active farm time. Sleep still grants no labor.
 
 An active workday is 12 minutes of eligible visible play in the household. SQL, menus, character selection and closed sessions pause it. The baker buys five oat bundles per workday at 2 gold each. Eight towns offer individual stalls for 8 gold per paid interval. Sellers carry their own stock, set per-unit prices and recover unsold stock in person. Local reference rates and the 80-gold town spending limit govern sales. An unpaid stand retains its goods for recovery.
 
@@ -76,7 +76,7 @@ At 100 Tamed and zero Patience together, taming wins. In a paid field attempt, S
 
 - 2026-12-27. Gate planned replacement seed by personal harvest and shared workday. Keep garden jobs and teaching beds available.
 
-- 2026-12-28. Planned plot weather uses the estate origin and saved local cell for both field taps and household actions. Keep the legacy plot origin and the nursery rental position.
+- 2026-12-28. Plot weather uses the estate origin and saved local cell for both field taps and household actions. Keep the legacy plot origin and the nursery rental position.
 
 - 2026-12-27. Record simultaneous taming outcomes and field reservations.
 

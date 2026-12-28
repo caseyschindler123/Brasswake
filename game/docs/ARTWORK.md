@@ -60,7 +60,7 @@ Count sources with `git ls-tree -lr HEAD -- game/art`. Count shipped files from 
 
 - 2026-12-28. Use separate display, work and sales paintings at the town counters. Keep the smile, gathered hair, blue shirt and rope consistent across Tamsin’s paintings.
 
-- 2026-12-27. The planned ecology pass keeps the eight landscape sheets and registers their seasonal reuse with art direction.
+- 2026-12-27. Keep the eight landscape sheets and register seasonal reuse with art direction.
 - 2026-12-28. Retain the original cave WAV in the source inventory and ship its deflated bytes.
 
 - 2026-12-27. Connect the existing rules to the asset production example and checks.
