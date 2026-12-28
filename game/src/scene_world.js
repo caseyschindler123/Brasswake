@@ -155,7 +155,7 @@
     }
     if(room.household||room.home||room.slot==='home'){
       registerLegacyHouseholdSolids(room,points=>add(points,true));
-    }else if(room.r>1){
+    }else if(room.r>1||room.homesteadId){
       const shape=regionalShape(room);
       for(const partition of shape.partitions)
         add(floorRectangle(partition.x+.13,partition.y+.13,.73,.73));

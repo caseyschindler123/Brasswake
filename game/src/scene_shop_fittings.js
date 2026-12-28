@@ -14,8 +14,10 @@
 
   // Rectify the painted long axis to the projected floor. Keep uprights vertical.
   // Mirroring exchanges the two floor axes, with the working face towards the aisle.
+  const sharedGoods={stallkeeper:'provisioner',nursery:'farm',mapSeller:'cartographer',
+    printer:'bookseller',stationer:'bookseller',dye:'clothier',baker:'provisioner',fletcher:'weaponsmith'};
   function shopPiece({art,x,y,w,h},pr,z){
-    const [tile,width,height,slope,rise]=ShopPaint[art];
+    const [tile,width,height,slope,rise]=ShopPaint[art]||ShopPaint[art.replace(/:(.+)$/,(_,key)=>':'+sharedGoods[key])];
     const [sx,sy]=pr(x+w/2,y+h/2,z),[ex,ey]=pr(x+w/2+1,y+h/2,z);
     const unit=Math.abs(ex-sx),pitch=(ey-sy)/unit,span=unit*(w+h);
     const kx=span/width,ky=(slope?rise:rise+pitch*(w+h))*unit/(height-width*slope);
