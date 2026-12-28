@@ -3033,6 +3033,44 @@
     }
   }
 
+  // Keep the hot cell loop outside the yielding world builder. Noise is a
+  // pure coordinate lookup. Only sample layers that can affect this tile.
+  function generateTerrainRow(m,y,landCells,N,townBounds,protectedTerrain,lakeThreshold,puddleThreshold){
+    const near=TOWN.map((p,r)=>p&&[r,p[0],(y-p[1])**2]).filter(p=>p&&p[2]<26*26);
+    const cityRow=townBounds.filter(([,top,,bottom])=>y>=top-12&&y<=bottom+12);
+    const protectedRow=protectedTerrain.filter(([,top,,bottom])=>y>=top&&y<=bottom);
+    for(let x=0;x<WW;x++){
+      const i=y*WW+x,r=m.reg[i],land=landCells[x];
+      if(!land){m.t[i]=4;continue;}
+      if(land===2){m.t[i]=5;m.b[i]=r;continue;}
+      let d2=26*26;
+      for(const [other,u,dy2] of near)if(other!==r)d2=Math.min(d2,(x-u)**2+dy2);
+      const dx=x-TOWN[r][0],dy=y-TOWN[r][1];
+      const town=cityRow.length&&cityRow.some(([left,,right])=>x>=left-12&&x<=right+12);
+      const home=town?1:Math.abs(dx)<48&&Math.abs(dy)<48?clamp((48-Math.hypot(dx,dy))/16,0,1):0;
+      const border=1-Math.sqrt(d2)/26,cold=r===7;
+      const em=N[4](x/38,y/38)*.6+N[5](x/12,y/12)*.4+border*.2-home*.6;
+      if(em>.7){m.t[i]=9;m.b[i]=cold?10:r;continue;}
+      const baselineWater=home>0||protectedRow.length&&protectedRow.some(([left,,right])=>x>=left&&x<=right);
+      const standingCutoff=baselineWater?(cold?.84:.76):lakeThreshold[r];
+      const puddleCutoff=baselineWater?.72:puddleThreshold[r];
+      const lz=N[8](x/27,y/27)-home*.5;
+      const wet=home<.7&&(BIO[r].liquid==='pools'||BIO[r].liquid==='lava');
+      const nz=wet?N[1](x/6,y/6):0;
+      let k,b=r;
+      if(lz>standingCutoff)k=4;
+      else if(!cold&&lz>.73)k=5;
+      else if(wet&&nz>puddleCutoff)k=4;
+      else if(wet&&nz>puddleCutoff-.05)k=5;
+      else{
+        k=N[0](x/6,y/6)>.57?1:0;
+        if(em>.62)b=cold?10:11;
+        else if(r!==2&&r!==6&&!cold&&N[6](x/50,y/50)-home>.62)b=9;
+      }
+      m.t[i]=k;m.b[i]=b;
+    }
+  }
+
   function* generateWorld() {
     const n = WW * WH, m = { w: WW, h: WH, t: new Uint8Array(n), b: new Uint8Array(n), reg: new Uint8Array(n), solid: new Uint8Array(n), o: new Uint8Array(n), keep: new Uint8Array(n), blds: [], props: [], ents: [], lights: [], pal: [], dungeon: false, occ: new Map(), terr: [], chunks: new Map(), spots: {} };
     const X2 = { dw: '#8f8a80', df: '#77736c', mt: '#8d8a84' };
@@ -3055,32 +3093,7 @@
     for(let y=0;y<WH;y++){
       if(y%128===0)yield .23*y/WH;
       Geography.terrainRow(y,m.reg,landCells);
-      const near=TOWN.map((p,r)=>p&&[r,p[0],(y-p[1])**2]).filter(p=>p&&p[2]<26*26);
-      const cityRow=townBounds.filter(([,top,,bottom])=>y>=top-12&&y<=bottom+12);
-      const protectedRow=protectedTerrain.filter(([,top,,bottom])=>y>=top&&y<=bottom);
-      for(let x=0;x<WW;x++){
-      const i=ix(x,y),r=m.reg[i],land=landCells[x];
-      if(!land){m.t[i]=4;continue;}
-      if(land===2){m.t[i]=5;m.b[i]=r;continue;}
-      let d2=26*26;
-      for(const [other,u,dy2] of near)if(other!==r)d2=Math.min(d2,(x-u)**2+dy2);
-      const dx=x-TOWN[r][0],dy=y-TOWN[r][1];
-      const town=cityRow.some(([left,,right])=>x>=left-12&&x<=right+12);
-      const home=town?1:Math.abs(dx)<48&&Math.abs(dy)<48?clamp((48-Math.hypot(dx,dy))/16,0,1):0;
-      const border=1-Math.sqrt(d2)/26, bio=BIO[r], wet=bio.liquid==='pools'||bio.liquid==='lava';
-      const nz=N[1](x/6,y/6);
-      const em = N[4](x / 38, y / 38) * .6 + N[5](x / 12, y / 12) * .4 + border * .2 - home * .6, dz = N[6](x / 50, y / 50) - home, lz = N[8](x / 27, y / 27) - home * .5, cold = r === 7;
-      const baselineWater=home>0||protectedRow.some(([left,,right])=>x>=left&&x<=right);
-      const standingCutoff=baselineWater?(cold?.84:.76):lakeThreshold[r];
-      const puddleCutoff=baselineWater?.72:puddleThreshold[r];
-      let k = N[0](x / 6, y / 6) > .57 ? 1 : 0, b = r;
-      if (em > .7) { k = 9; if (cold) b = 10; }
-      else if (lz > standingCutoff) k = 4; else if (!cold && lz > .73) k = 5;
-      else if (wet && home < .7 && nz > puddleCutoff) k = 4; else if (wet && home < .7 && nz > puddleCutoff-.05) k = 5;
-      else if (em > .62) b = cold ? 10 : 11;
-      else if (dz > .62 && r !== 2 && r !== 6 && r !== 7) b = 9;
-      m.t[i] = k; m.b[i] = b;
-      }
+      generateTerrainRow(m,y,landCells,N,townBounds,protectedTerrain,lakeThreshold,puddleThreshold);
     }
     yield .23;
     worldPrepareGround(m);

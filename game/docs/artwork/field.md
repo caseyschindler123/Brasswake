@@ -49,6 +49,8 @@ Keep the original contact shadows beneath characters and creatures at every hour
 
 ## Terrain and frame cost
 
+World construction samples only the noise layers that can still affect the terrain and biome. Keep the original seed, row order, yield points and exact thresholds. Compare every terrain, biome and region byte before changing this pass.
+
 **Town rendering.** Overworld terrain prepares one missing chunk per frame, nearest the player first. The cache keeps 70 chunks or the current visible set if larger. A diagonal ground row spans only the projected screen plus a two-pixel gutter. Water keeps a ripple margin. Tall scenery and lights keep their own bounds. Once detail is ready, walking can warm the leading edge without evicting visible ground. The [terrain renderer](../../src/scene_b.js) uses a temporary tile pass for visible chunks awaiting detail. It reads the actual land, water depth and built shoreline and anchors water textures to the world. The detailed overworld chunks extend their final row and column by two backing pixels so the diagonal projection cannot expose the backdrop between adjacent chunks. Static building layers share backing-pixel alignment. NPC composition skips offscreen figures where their registered art bounds allow it. Composed NPC frames use a 16 MiB budget and a 768-frame cap. Active input in town can recover part of a slow frame with a second simulation step of up to 50 ms.
 
 **Northern environments.** A lazily evaluated four-tile mesh supplies the Aldermoot, Highwatch and Kell influences. Ground chunks share interpolated masks across their boundaries. Established trunks choose a stable regional appearance, and the world chart and minimap use the same field before applying their normal fog and survey layers. The [habitat atlas](../MOUNTAINS_AND_CAVES.md#habitat-survey) supplies local weather at the player’s foot within the existing particle limit. The field consumes presentation coordinates and leaves region ownership, water, terrain codes and collision authoritative.
@@ -94,6 +96,8 @@ The original 112 guide plates use 28 four-subject sheets, 352 × 352 output and 
 Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Replay the [plant packer](../../../arttools/farm_plant_art.py) with Pillow 13 and the [source manifest](../../../arttools/farm_plant_art_sources.json).
 
 ## Decision log
+
+- 2026-12-28. Skip unused terrain samples during entry. Preserve all initial cells and the order of later world generation.
 
 - 2026-12-28. Align the foreground mask after an absolute transform. Reuse ordered local actors for labels and painting while keeping independent minimap bounds, distant charge effects and quest searches. Prepare only projected ground and preserve the nearest missing detail before prefetching.
 

@@ -141,3 +141,28 @@ test('Stationary fixtures skip distance checks without skipping death, return or
   assert.equal(active.chase,.2);
   assert.equal(checks,1);
 });
+
+test('World terrain chooses the same ground and biome without sampling unused layers',()=>{
+  const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const land=Uint8Array.from([0,2,1,1,1,1,1,1,1,1]);
+  const m={reg:[1,1,7,1,1,1,1,1,2,1],b:[],t:[]};
+  const town=Array.from({length:9},()=>[100,100]);
+  const bio=town.map((_,r)=>({liquid:r===2?'lava':'water'}));
+  const generate=new Function('TOWN','BIO','WW',src.slice(src.indexOf('  function generateTerrainRow('),
+    src.indexOf('  function* generateWorld('))+';return generateTerrainRow')(town,bio,land.length);
+  const used=[];
+  const noise=Array.from({length:10},(_,i)=>(x,y)=>{
+    const tile=Math.round(x*({0:6,1:6,4:38,5:12,6:50,8:27})[i]);
+    used.push([i,tile]);
+    if(i===4||i===5)return tile===2?.71:tile===3?.65:.5;
+    if(i===8)return tile===4?.85:tile===5?.74:.4;
+    if(i===6)return tile===6?.7:.4;
+    if(i===1)return .71;
+    return tile===9?.6:.5;
+  });
+  generate(m,0,land,noise,[],[],Array(9).fill(.8),Array(9).fill(.72));
+  assert.deepEqual(m.t,[4,5,9,0,4,5,0,0,5,1]);
+  assert.deepEqual(Array.from({length:10},(_,i)=>m.b[i]||0),[0,1,10,11,1,1,9,1,2,1]);
+  assert.deepEqual(used.filter(([i])=>i===1),[[1,8]]);
+  assert.deepEqual(used.filter(([i])=>i===6),[[6,6],[6,7],[6,9]]);
+});
