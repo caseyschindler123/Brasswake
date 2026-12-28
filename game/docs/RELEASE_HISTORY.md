@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Field performance, character depth and camera zoom
+
+On 2026-12-28 UTC [PR #60](https://github.com/caseyschindler123/Brasswake/pull/60) delivered [783bf0aa](https://github.com/caseyschindler123/Brasswake/commit/783bf0aa9b796908209c039ff8bcd744755fb023) over `8eedbb07`. [Partial fades](artwork/field.md#motion-and-labels) cover players and bystanders at the correct depth while preserving 108-pixel character detail. The [world camera](systems/menus.md) starts at 115% and stays between 115% and 200%. The game skips offscreen drawing, shares combat and character work, spreads distant route searches and overlaps regional art preparation with entry.
+
+[Review 52255041724](https://github.com/caseyschindler123/Brasswake/actions/runs/52255041724) passed on the first attempt. [Delivery 52260584261](https://github.com/caseyschindler123/Brasswake/actions/runs/52260584261) published the tested archive once and passed all 24 hosted journeys across desktop Chromium and emulated phone Chromium and WebKit. The homepage and index matched the public receipt.
+
+- HTML SHA-256 `2d6d67b32fbd7fbbc5b09d97bef4fd91c8163c36101604d55bacb097a56a1d4f`
+- Archive SHA-256 `fed7eda05397508cc9f87c666cf435a5593655c028f4433cfc74022f2bebf5e0`
+
+In [local comparisons](BROWSER_DEVELOPMENT.md#field-timing) of the old and new defaults before the night-light merge, median walking FPS rose from 21.9 to 27.6 on desktop and from 26.0 to 28.1 in a 390×720 Chromium profile at DPR 3. A second set on that phone profile measured 34.3 to 37.4 FPS. Each median used three short trials with synthetic characters. Cold entry varied and was slower on the phone profile in both sets. Physical phone performance, battery use and sustained frame rates remain unmeasured.
+
 ## Steady light around the player
 
 On 2026-12-28 UTC [PR #58](https://github.com/caseyschindler123/Brasswake/pull/58) delivered [8eedbb07](https://github.com/caseyschindler123/Brasswake/commit/8eedbb07588248b36d25f35b7a4378a062cdc6d1) over `36296967`. The [player’s night light](artwork/field.md#outdoor-sunlight) follows the character without the rounding used to align scenery. Its brightness and radius stay the same. Lamps and fires still follow the terrain grid.
