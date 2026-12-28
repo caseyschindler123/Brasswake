@@ -716,13 +716,19 @@ const MenuSqlWorkbench = (() => {
           const detail = node('details');
           detail.open = open;
           const shortcuts = node('div', 'combat-query-shortcuts');
-          const tableKey = key(name, () => edit(name, 'word'), 'Insert table ' + name);
+          const dataset = typeof Learning !== 'undefined' && Learning.company;
+          const guide = dataset?.guide?.[name];
+          const identifier = value => guide ? dataset.quote(value) :
+            /^[a-z_]\w*$/i.test(value) ? value : '"' + value.replaceAll('"','""') + '"';
+          const tableKey = key(name, () => edit(identifier(name), 'word'), 'Insert table ' + name);
           tableKey.className += ' sql-table-key';
           shortcuts.append(tableKey);
-          for (const column of columns) shortcuts.append(key(column, () => edit(column, 'word'), 'Insert column ' + column));
+          for (const column of columns) shortcuts.append(key(column, () => edit(identifier(column), 'word'), 'Insert column ' + column));
           const heading=node('summary','',dockAssist?name:name+' · '+columns.join(', '));
           if(dockAssist)heading.setAttribute('aria-label', name+' · '+columns.join(', '));
-          detail.append(heading,shortcuts);
+          detail.append(heading);
+          if (guide) detail.append(node('p','cap2','Business Central · '+guide.id+' · '+guide.row+' · Key '+guide.key));
+          detail.append(shortcuts);
           let loaded = false;
           function showRows() {
             if (!detail.open || loaded) return;

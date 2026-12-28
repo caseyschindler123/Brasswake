@@ -108,7 +108,7 @@
     if(warning)warning.hidden=deviceSave.ok!==false;
   }
   const isMain = () => !!A && A.cur >= 0 && A.cur === A.main, mainName = () => (A && A.main >= 0 && A.slots[A.main] && A.slots[A.main].name) || 'your main character';
-  const linkS = s => { s.homes = A.homes; s.codex = A.codex; return s; };
+  const linkS = s => { if(s.uid&&typeof LiveCombat!=='undefined')LiveCombat.normalizeOffense?.(s,A.world+':'+s.uid); s.homes = A.homes; s.codex = A.codex; return s; };
   function slotOut(s) {
     const bout=rankedBout?.owner===s?rankedBout:null;
     const o={...s,...bout?.resources};
@@ -1889,7 +1889,8 @@
   /* ---------- the query panel: one text box, the game's own keyboard, and the phone's keyboard as a fallback ---------- */
 
   const KB = { sys: false, tables: [], run: 'Run' };
-  const tablesIn = sql => World.ORDER.concat(PracticeBank.tableNames).filter(t => new RegExp('\\b' + t + '\\b', 'i').test(sql));
+  const tablesIn = sql => Learning.company.tables.filter(name => sql.includes(Learning.company.quote(name)) ||
+    (/^\w+$/.test(name) && new RegExp('\\b' + name + '\\b', 'i').test(sql)));
   const nativePracticeGrade = Engine.grade;
   function practiceRead(script, sql, transform) {
     const db = Engine.scratch(script);
@@ -1897,10 +1898,9 @@
     finally { db.close(); }
   }
   function practiceQueryAdapter(task) {
-    if (task.sandbox) return {mode:'open', exampleSql:'SELECT 2 + 3 AS total;',runExample:Engine.runRead};
+    if (task.assessment) return null;
+    if (task.sandbox) return {mode:'open', exampleSql:'SELECT * FROM Customer;',runExample:Engine.runSandbox};
     if (task.curriculum) return {gradeSql:(current,sql)=>ProfessionLearning.grade(current,sql,{SQL:curriculumSQL})};
-    if (Q?.task===task && Q.kind==='farm' && Q.teachingRow) return {mode:'binary',
-      gradeSql:(current,sql)=>practiceRead(current.careSheet.script,sql,(db,query)=>FirstDay.grade(db,current,query,Engine))};
     if(Q?.kind==='town-quest'&&Q.task===task)return {gradeSql:(current,sql)=>TownQuests.grade(current,sql,Engine)};
     if (typeof task.sql==='string' && !task.sparPreview) return {gradeSql:nativePracticeGrade};
     return null;
@@ -1971,7 +1971,7 @@
   // The same assistance contract is mounted by both registered and legacy hosts.
   // A draft is local to one opportunity. Only resumable prompts persist both copies.
   function sqlHelp(session,task,current) {
-    if(!SqlAssist.offersHelp(session,task))return;
+    if(task.assessment||!SqlAssist.offersHelp(session,task))return;
     const actor=S,world=A.world,decision=session.decision||session.workDecision;
     const dummy=session.kind==='firstpractice';
     const practice=SqlAssist.isPractice(session);
@@ -2150,6 +2150,7 @@
     return true;
   }
   function rememberSqlResult(session,sql,result) {
+    if(session.task?.assessment)return;
     const task=session?.task;
     if(!task||!result||typeof sql!=='string'||!sql.trim())return;
     if(task.sandbox||task.sparPreview||session.kind==='cargo'||session.kind==='rumor'||
@@ -2236,7 +2237,7 @@
       const run = document.createElement('button');
       const tables = [...KB.tables];
       const columns = name => task.columns?.[name] ?? task.patterns?.[name]?.cols ?? COLS[name] ?? [];
-      const outside = task.schemaOnly || task.sandbox ? [] : World.ORDER.filter(name => !tables.includes(name));
+      const outside = task.schemaOnly || task.sandbox ? [] : Learning.company.tables.filter(name => !tables.includes(name));
       const toColumns = names => Object.fromEntries(names.map(name => [name, columns(name)]));
       const live = () => {
         if (actor !== S || world !== A?.world || !slot.isConnected || slot.closest('[hidden], [inert]')) return false;
@@ -2481,7 +2482,6 @@
       const data = queryTableData(t,n);
       return `<section class="query-table"><h3>${esc(n)}</h3><div class="ret">${(t.columns?.[n] || COLS[n] || data?.cols || []).map(x=>`<code>${esc(x)}</code>`).join('')}</div>${data ? tableHTML(data,12) : ''}</section>`;
     }).join('') || '<p>This action has no source tables.</p>';
-    if (t.countForm) return '<h3>Hi-Lo counting with SQL</h3><p>Use CASE to give each practice row a value, then SUM those values for one count.</p><p>'+esc(t.detail)+'</p>';
     if (Q?.kind === 'intro') return `<h3>Your first query</h3><p>SELECT chooses columns. FROM identifies the table.</p>${t.tip ? `<p>${esc(t.tip)}</p>` : ''}<details class="lesson"><summary>Study one answer</summary><div class="lb"><pre class="code">${codeHL(t.sql)}</pre></div></details>`;
     if (Q?.kind === 'learning') return `<h3>Practice help</h3><p>This attempt counts as assisted practice. Help costs no resources.</p>${KB.practiceAnswer?`<pre class="code">${codeHL(t.sql)}</pre>`:(t.concepts||[]).map(id=>conceptHTML(id,false)).join('')}<button class="btn sm" data-a="learnshow">Study one answer</button>`;
     if (Q?.kind === 'town-quest') return '<h3>SQL exercise</h3><p>Open Tables to inspect the samples for this query.</p>';
@@ -2496,7 +2496,7 @@
     if (slot) drawNativeWorkbench(slot);
   }
   const kbFocus = () => { const ta = $('#sql'); if (ta && !KB.sys) { try { ta.focus({ preventScroll: true }); } catch (e) { } } };
-  let HLT = null; const hlTables = () => HLT || (HLT = new Set(World.ORDER.concat(PracticeBank.tableNames, ['my_skills', 'bestiary', 'my_bag', 'my_materials', 'recipes']).map(t => t.toLowerCase())));
+  let HLT = null; const hlTables = () => HLT || (HLT = new Set(Learning.company.tables.map(t => t.toLowerCase())));
   const fitAll = () => fitPanel();
   // a touch that redraws the screen is followed by a click on whatever now sits under the finger: ignore that click
   let tapT = 0; const ghost = e => e.detail!==0 && !FAST() && tapT > 0 && performance.now() - tapT < 450 && e.target.tagName !== 'CANVAS' && !e.target.closest('#kb');
@@ -2748,6 +2748,7 @@
       pending.requiredPercent<=100&&pending.bonusPercent===(100-pending.requiredPercent)/5?pending:SqlMastery.summary(activeLearningWorld(),circle);
     // Store only the stats that freeze this action's policy across reloads.
     sequence.pending={circle,requiredPercent:snapshot.requiredPercent,bonusPercent:snapshot.bonusPercent};
+    sequence.exerciseSeed ??= rid();
     const receipt='work:'+circle+':'+sequence.next+':'+Math.floor(SqlMastery.actionRoll(key+':'+operation)*4294967296).toString(36);
     const decision=SqlMastery.policy({circle,receipt,kind:'ordinary',component},sequence.pending,
       {armed:isWorkSqlArmed(),roll:()=>SqlMastery.actionRoll(key)});
@@ -2757,7 +2758,7 @@
   function commitWorkSql(decision){
     if(!decision)return;
     const sequence=S.sqlWork.circles[decision.circle];
-    sequence.next++;delete sequence.pending;delete sequence.sqlAssist;
+    sequence.next++;delete sequence.pending;delete sequence.sqlAssist;delete sequence.exerciseSeed;
   }
   const automaticWork=Object.freeze({origin:'automatic'});
   const effectiveWorkGrade=res=>res===automaticWork?'correct':res.grade;
@@ -2766,7 +2767,7 @@
   const workGrade=(question,res)=>question.workDecision?.reason==='voluntary'&&!independentlyBoosted(question,res)?automaticWork:res;
   function workBoostFeedback(base,raised){return raised>base?'<p class="gold">SQL boost · '+formatOdds(raised-base)+' percentage points</p>':'';}
   const formatOdds=value=>Number(value.toFixed(2));
-  const workTaskSeed=decision=>Math.floor(SqlMastery.actionRoll(decision.receipt+':question')*4294967296);
+  const workTaskSeed=decision=>S.sqlWork?.circles?.[decision.circle]?.exerciseSeed??rid();
   const workshopReady=entity=>entity?.kind==='bench'&&farmReach(entity)&&!staleDevice();
   function sharedSqlResult(grade,outcome,explanation) {
     const model=SqlPresentation.result(grade,{outcome,explanation});
@@ -2777,7 +2778,7 @@
     if(!session || !task?.sql || !S?.uid || !S.progression) return {accepted:false};
     if(session.owner && session.owner!==S || session.world!=null && session.world!==A.world)return {accepted:false};
     const annotation=Learning.annotate(task), focus=task.targetConceptIds||annotation.concepts;
-    const demonstrated=verdict.ok ? (verdict.demonstratedConceptIds||Learning.conceptsFor(sql)).filter(id=>focus.includes(id)) : [];
+    const demonstrated=verdict.ok ? (verdict.demonstratedConceptIds||Learning.conceptsFor(sql).filter(id=>focus.includes(id))) : [];
     const presentation=options.masteryReceipt || (session.historyTask===task && session.historyPresentation) || 'presentation-'+rid();
     const attempt=session.historyPresentation===presentation ? (session.historyAttempt||0)+1 : 1;
     const world=activeLearningWorld(), scope={worldId:A.world,actorId:S.uid};
@@ -2925,8 +2926,7 @@
   function startCurriculumQuestion(visitId, profession, conceptId, mode) {
     const visit = liveCurriculumVisit(visitId);
     if (!visit || visit.profession !== profession) return menuRejected('The practice context changed.');
-    const datasetKey = conceptId === 'sort' && profession === 'farming' && mode === 'guided' ? 'planting_orders' : undefined;
-    const task = ProfessionLearning.buildTask({conceptId,profession,presentation:mode,datasetKey,seed:rid()});
+    const task = ProfessionLearning.buildTask({conceptId,profession,presentation:mode,seed:rid()});
     return openCurriculumQuestion(visit,task,mode);
   }
 
@@ -3484,24 +3484,18 @@
     try {
       db.run(c.practiceSetup);
       const sources=c.tables.map(name=>{
-        const data=db.exec('SELECT * FROM '+name)[0];
-        if(c.id==='select')return '<p>Each row is one purchase. Each column tells you one detail. Receipt 101 cost $125 on February 8.</p>'+
-          '<p class="lab">Orders · sample columns</p><div class="receipt-source">'+
-          tableHTML({cols:['order_id','order_total','order_date'],rows:data.values.map(([id,,amount,date])=>[id,amount,date])},2)+
-          '</div><details class="lesson"><summary>All four purchases and columns</summary>'+
-          '<p>customer_id identifies the buyer. The same buyer can make several purchases.</p>'+
-          tableHTML({cols:data.columns,rows:data.values})+'</details>';
+        const data=db.exec('SELECT * FROM '+Learning.company.quote(name))[0];
+        if(!data)return '<p>'+esc(name)+' · No rows yet</p>';
+        const guide=Learning.company.guide[name];
+        if(c.id==='select')return '<p>'+esc(guide?.row||name)+'</p><div class="receipt-source">'+
+          tableHTML({cols:data.columns,rows:data.values},3)+'</div>';
         return '<details class="lesson"><summary>'+esc(name)+' · '+data.values.length+' rows</summary>'+
           tableHTML({cols:data.columns,rows:data.values})+'</details>';
       }).join('');
       const results=db.exec(sql);
       if(c.inspect)results.push(...db.exec(c.inspect));
       const output=results.map(({columns,values})=>tableHTML({cols:columns,rows:values})).join('')||'<p>No matching rows.</p>';
-      const note=changed && c.id==='sort'?'DESC reverses the order. Receipt 102 now comes first because February 13 is the latest date. The stored rows stay unchanged.':
-        changed && c.id==='select'?'SELECT chooses columns. The comma adds the dollar amount beside each receipt. FROM names the table. There are still four purchases.':
-        changed && c.id==='group'?'Customer 8 has two purchases. COUNT measures how many rows are in each group.':
-        changed && c.id==='having'?'No customer placed three orders. HAVING removes all three groups. Restore the example to see the repeat buyer.':
-        changed?'Compare the changed query with the original. Which values or rows changed?':c.body;
+      const note=changed ? c.change[0]+' Compare the columns, row count and values with the original result.' : c.body;
       return `<div class="lesson-demo" data-demo="${c.id}">
         <p class="lesson-question">${esc(c.question)}</p>${sources}
         <pre class="code" data-lesson-example>${codeHL(sql)}</pre>
@@ -3646,6 +3640,7 @@
       then:onReturn||(()=>$('#view')?.querySelector('[data-a="masterypractice"][data-id="'+c.id+'"]')?.focus({preventScroll:true}))});
   }
   function learningHelp(show=false) {
+    if(Q?.task?.assessment)return toast('Submit your own answer for this check.');
     if(!Q||Q.kind!=='learning')return;
     const draft=$('#sql');if(draft)Q.draft=draft.value;Q.assisted=true;recordLearning(Q.task,{ok:false,assisted:true,first:false});save();
     if(draft){KB.practiceAnswer=show;KB.list='help';kbDraw();fitAll();return;}
@@ -3658,6 +3653,12 @@
     const receipt=recordAttempt(Q,Q.task,res,sql,{assisted:Q.assisted||guided,role:guided?'guided':'ordinary',
       profession:Q.independent?'ledger':'dojo',activity:Q.independent?'mastery-practice':'dojo-practice',
       masteryCircle:Q.practiceSelection?.circle>8 ? Q.practiceSelection.circle : Q.task.r});
+    if(Q.task.assessment){
+      Q.result='<h2>Independent check</h2><p>'+esc(receipt.checkMessage||res.err||res.msg||'Return to the Ledger to review your progress.')+'</p>'+
+        (res.got?tableHTML(res.got,6):'');
+      settleNativeSqlMotion(res);
+      Q.first=false;Q.step='result';save();drawQ();return;
+    }
     if(res.err){Q.first=false;o.innerHTML=`<div class="verdict err"><h3>That query did not run</h3><p>${esc(res.err)}</p><p>Fix it and try again. Practice costs no resources.</p></div>`+resultExplanation(Q,false);save();return showOut();}
     const assisted=!!Q.assisted,first=Q.first;
     if(Q.independent){
@@ -3692,7 +3693,7 @@
         const names=learned.map(id=>{const move=Techniques.get(id);return esc(move.name)+' ('+esc(rpgName(move.discipline))+' '+move.requirement+')';});
         Q.result+=`<p>You learned ${names.join(', ')}. They’re in your Technique Book.</p>`;
         if(Q.r===1&&S.progression?.era===1)Q.result+='<p>Start with shore crabs or gulls at the Split Weir, or with Wharf Rats at Rat Rocks. Invest points in your weapon skill as you level, then equip your first signature move at skill 45.</p>';
-        if(Q.r===1&&!Q.guidedTechnique)Q.result+='<p>Visit the dojo in Brackwater to learn Circle II SQL concepts, including how to filter rows.</p>';
+        if(Q.r===1&&!Q.guidedTechnique)Q.result+='<p>Visit the dojo in Brackwater to learn Circle II SQL concepts, including dates and calculations.</p>';
         toast('Dojo training completed. Techniques added to your book.');
       }
     }
@@ -7124,7 +7125,7 @@
     rumor: d => {
       const r = RUMORS.find(x => x.id === d.id);
       if(!r)return;
-      const task = ProfessionCurriculum.motionForm({kind:'read',...r},circleFormProfessions[r.r-1],r.r);
+      const task = Learning.business(r.r,rid());
       openQ({kind:'rumor',id:r.id,r:r.r,drop:r.drop,task,title:'Tavern challenge · '+r.title,noHint:true});
     },
     monster: e => { if(e.inst?.dungeon)return DP.fight(e); if(e.inst?.lair)(S.lairs ||= {})[e.inst.lair]=1; openF(liveEncounter(e)); },
@@ -7569,7 +7570,6 @@
     const input = view.querySelector('#sql'), output = view.querySelector('#con-out');
     if (!input || !output) return;
     con.sql = input.value;
-    heroTables();
     con.res = Engine.runSandbox(con.sql);
     output.innerHTML = conHTML(con.res);
     showSandboxResults(view,true);
@@ -7603,7 +7603,6 @@
     const example = Object.hasOwn(MenuLedger.sandboxExamples,intent.ref) && MenuLedger.sandboxExamples[intent.ref];
     const output = view.querySelector('#con-out');
     if (!example || !output) return menuRejected('This query example is unavailable.');
-    heroTables();
     con.res = Engine.runSandbox(example);
     output.innerHTML = conHTML(con.res);
     return menuOk();
@@ -9136,7 +9135,7 @@
     if(!quest||townState(quest.r).phase!=='accepted'||!ready)return;
     const path=TownQuests.pathFor(quest,id);
     if(!path)return;
-    openQ({kind:'town-quest',r:quest.r,title:path.label,task:TownQuests.task(quest,path),quest,path,speaker:CE,
+    openQ({kind:'town-quest',r:quest.r,title:path.label,task:TownQuests.task(quest,path,rid()),quest,path,speaker:CE,
       rating:townWorkRating(quest,path),owner:S,world:A.world});
   }
   function runTownWork(sql) {
@@ -9844,7 +9843,7 @@
     return playSparStrike(attacker, defender, 'attack', done);
   }
   function hurtDummy(e, broken) { if (!e) return; e.ok = broken ? 'dj_dummy2' : 'dj_dummy1'; e.obj = null; e.sv = -1; if (!broken) setTimeout(() => { e.ok = 'dj_dummy'; e.obj = null; e.sv = -1; }, 550); }
-  const djTask = c => { const tpl = pick(BOUNTIES.filter(b => b.r === c)).id; return makeTask({ tpl, seed: seeded(tpl) }); };
+  const djTask = circle => Learning.next(learningState(),{circle,seed:rid(),exactCircle:true});
   const djCircle = (r, bout) => bout < 2 ? pick([Math.max(1, r - 1), r]) : r;
 
   /* ----- the duel panel: your query against theirs ----- */
@@ -9894,6 +9893,9 @@
     if (!sql.trim()) return toast('Write a query first');
     if(incompleteSql(sql))return;
     const res = Engine.grade(DU.task, sql);rememberSqlResult(DU,sql,res); S.stats.q++;
+    recordAttempt(DU,DU.task,res,sql,{profession:'dojo',activity:'monastery-'+DU.mode,assisted:!!DU.assistTier,
+      masteryExcluded:DU.mode!=='practice',masteryCircle:DU.task.r});
+    if(!res.ok)save();
     if (res.ok && DU.mode !== 'practice') DU.activityWorkspace?.settleMotion('success');
     if (res.ok) { S.stats.ok++; if(!LiveCombat.assistTier(DU.assistTier))trainSql(res.used || [], DU.c, sql); if (DU.mode === 'practice') { const d = DU.dummy; Scene.FX.swing('me', d, S.path === 'mage' ? 'spell' : 'hit'); hurtDummy(d); Scene.FX.hit(d, '✓', '#ffe9a0'); DU.n = (DU.n || 0) + 1; DU.completedSqlReview=DU.sqlReview; DU.task = djTask(DU.c); delete DU.assistTier; delete DU.assistState; DU.draft = ''; DU.feedbackError = ''; DU.feedback = 'Clean hit. ' + DU.n + ' so far. Here’s another.'; save(); return duDraw(); } save(); return duEnd(0, sql); }
     DU.feedbackError = res.err || res.msg || 'Not the answer yet.';
@@ -10857,13 +10859,16 @@
   function pkRead() {
     const h=PK?.h;
     if(!h||PK.busy||h.over||h.to!==0||PK.readSt===h.street||staleDevice())return;
+    if(PK.readExercise?.hand!==h||PK.readExercise.street!==h.street)
+      PK.readExercise={hand:h,street:h.street,task:Poker.readForm(PK.r||1,rid())};
     PK.reading=true;
     pkDraw();
   }
   function pkAsk(sql,session,hand) {
     if(PK!==session||PK?.h!==hand||!PK.reading||PK.busy||hand.over||hand.to!==0||
       PK.readSt===hand.street||!sql||staleDevice())return;
-    const task=Poker.readForm(PK.room.guard,hand.street);
+    const task=PK.readExercise?.task;
+    if(!task||PK.readExercise.hand!==hand||PK.readExercise.street!==hand.street)return;
     const answer=Engine.grade(task,sql);
     const grade=answer.grade||'wrong';
     const tell=Poker.readTell({street:hand.street,moves:PK.moves,names:PK.names},grade);
@@ -10909,7 +10914,7 @@
       title: session.open ? 'Capital Open' : session.stake || PK_TITLE, hand: session.h, number: session.handNo,
       names: session.names, workspaceId: subject + ':' + jMenuId(session.h) + ':' + Boolean(session.reading),
       reading: session.reading, readSpent: session.readSt === session.h.street,
-      readingPrompt: session.reading ? Poker.readForm(session.room.guard,session.h.street).ask : '',
+      readingPrompt: session.reading ? session.readExercise.task.ask : '',
       finished: session.finish, size: session.size, result: session.result, log: session.log, tableNote, tournament: Boolean(field),
       readReply: session.readSt === session.h.street ? pokerReadText(session.reads[0]) : '',
       leaveLabel: session.open ? session.finish ? 'Return to room' : 'Save & leave' : 'Cash out'
@@ -10932,7 +10937,7 @@
     if (pokerMenuWorkspace?.key === id) return pokerMenuWorkspace.value;
     let value;
     if (session.reading) {
-      const task = Poker.readForm(session.room.guard,session.h.street);
+      const task = session.readExercise.task;
       const tables = task.tables ?? tablesIn(task.sql);
       let selection;
       value = MenuActivityGames.sqlPracticeWorkspace('poker:' + id, {
@@ -12660,8 +12665,8 @@
     }
     closeSay();
     WH = { practice: true, r, owner: S, world: A.world, mode, turn: 0, net: 0,
-      tables: House.wheelTables(House.flaw(r, dayKey())), res: null, bet: null,
-      draft: { study: 'SELECT ', bet: 'SELECT pocket FROM wheel WHERE ' } };
+      tasks:{study:Learning.business(1,rid()),bet:Learning.business(Math.min(7,r),rid())}, res:null, bet:null,
+      draft: { study: 'SELECT ', bet: 'SELECT ' } };
     if (openJActivity('games.wheel.analysis', r, true).status !== 'ok') WH = null;
   }
   function whRun() {
@@ -12670,9 +12675,12 @@
         registeredMenus.current()?.pageId !== 'games.wheel.analysis') return false;
     const sql = session.draft[session.mode].trim();
     if (!sql) return false;
-    const result = practiceRead(session.tables.script, sql);
-    if (session.mode === 'study') { session.res = result; session.bet = null; }
-    else { session.bet = House.cover(result); session.res = null; }
+    const task=session.tasks[session.mode];
+    if (session.mode === 'study') session.res=Engine.readTask(task,sql);
+    else {
+      const answer=Engine.grade(task,sql);
+      session.bet=answer.ok?answer:{err:answer.err||answer.msg||'Review the requested report.'};
+    }
     session.turn++;
     session.workspace?.update();
     return true;
@@ -12705,7 +12713,7 @@
     if (!room || WH || BJ || staleDevice()) return;
     if(practice){
       closeSay();
-      BJ = { practice: true, r, owner: S, world: A.world, form: House.bjForm(House.BJGUARD[r - 1]),
+      BJ = { practice: true, r, owner: S, world: A.world, form: House.bjForm(Math.min(7,r),rid()),
         turn: 0, draft: 'SELECT ', error: '', answer: null };
       if (openJActivity('games.blackjack.count', r, true).status !== 'ok') BJ = null;
       return;
@@ -12774,7 +12782,7 @@
     const sql = session.draft.trim();
     if (!sql) return false;
     const result = House.bjGrade(session.form, sql, Engine);
-    session.error = result.ok ? '' : result.err || result.msg || 'Write SQL that returns one count.';
+    session.error = result.ok ? '' : result.err || result.msg || 'Review the requested report.';
     session.answer = result.ok ? result.got : null;
     session.turn++;
     session.workspace?.update();
@@ -12892,7 +12900,7 @@
       if(craftMasteryEligible(recipe)&&!workDecision&&!PracticeBoot.active)return toast('The work could not be prepared. Try again.');
       const draw=workDecision?workTaskSeed(workDecision):rid();
       const task=sharedForge?ProfessionLearning.buildTask({conceptId:'sort',profession:csk,presentation:'ordinary',
-        datasetKey:'forge_batches',seed:draw}):null;
+        seed:draw}):null;
       if(sharedForge&&!task)return toast('Forge orders are unavailable.');
       const bounties=BOUNTIES.filter(row=>row.r===page.c&&!/^b80[123]/.test(row.id));
       const bounty=sharedForge?null:workDecision?bounties[draw%bounties.length]:pick(bounties);
@@ -13260,8 +13268,8 @@
       const req=currentTame();
       if(!req||Q.step==='turn'||d.stamp!==TamingView.stamp(req))return;
       Q.req=req;Q.nextFarm=null;Q.tameOutcome=null;Q.result='';delete Q.farmRoll;delete Q.draft;
-      Q.task=farmTask(Q.req);Q.title=Q.req.label;Q.step='turn';delete Q.syntaxError;
       Q.workDecision=prepareFarmWork(req);
+      Q.task=farmTask(Q.req,Q.workDecision);Q.title=Q.req.label;Q.step='turn';delete Q.syntaxError;
       if(Q.workDecision&&!Q.workDecision.prompt)return runFarmQuery(null);
       drawQ();
   }
@@ -14751,7 +14759,7 @@
     const wheelAnalysis = regionId => {
       if (!activePractice(WH, regionId)) return null;
       const facts = MenuActivityGames.readWheelAnalysis({
-        contextId: jMenuId(WH), mode: WH.mode, revision: WH.turn, note: WH.tables.note, bet: WH.bet
+        contextId: jMenuId(WH), mode: WH.mode, revision: WH.turn, note: WH.tasks[WH.mode].ask, bet: WH.bet
       });
       return facts && { ...facts, surface:'workbench', instructions:facts.details, details:undefined };
     };
@@ -14759,28 +14767,21 @@
       const session = WH;
       if (!activePractice(session, session?.r) || session.mode !== mode) return undefined;
       if (session.workspaceMode === mode) return session.workspace;
-      const exampleSql = mode === 'study' ? 'SELECT * FROM spins LIMIT 5;' : 'SELECT pocket FROM wheel WHERE ring=1;';
+      const task=session.tasks[mode];
       session.workspaceMode = mode;
       return session.workspace = MenuActivityGames.sqlPracticeWorkspace(jMenuId(session) + ':' + mode, {
         instructions: () => wheelAnalysis(session.r)?.instructions,
-        ability: () => mode === 'study' ? 'Study the spins' : 'Place a bet',
+        ability: () => mode === 'study' ? 'Worked example' : 'Independent report',
         submitAction: 'games.wheelRun',
         highlight: (text, tableNames) => SqlEd.hl(text, tableNames),
         selection: () => session.editorState?.[mode],
         remember: position => { (session.editorState ??= {})[mode] = position; },
-        columns: session.tables.cols, commands: HKW, resultLabel: 'Query results',
-        example: {
-          sql: exampleSql,
-          read() {
-            const result = practiceRead(session.tables.script, exampleSql);
-            return mode === 'study' || !House.cover(result).err ? result : null;
-          }
-        },
+        columns: task.columns, commands: task.kw||HKW, resultLabel: 'Query results',
+        example:mode==='study'?{sql:task.sql,read:()=>Engine.readTask(task,task.sql)}:undefined,
         draft: () => session.draft[mode], edit: value => { session.draft[mode] = value; },
         error: () => mode === 'study' ? session.res?.err : session.bet?.err,
-        result: () => mode === 'study' && !session.res?.err ? session.res : null,
-        preview: name => Object.hasOwn(session.tables.cols, name)
-          ? practiceRead(session.tables.script, 'SELECT * FROM ' + name + ' LIMIT 24') : null
+        result: () => mode === 'study' ? session.res?.err?null:session.res : session.bet?.got,
+        preview: name => task.tables.includes(name)?queryTableData(task,name):null
       });
     };
     const counting = regionId => {
@@ -14798,7 +14799,7 @@
       if (!session?.practice || jMenuId(session) !== id) return undefined;
       return session.workspace ??= MenuActivityGames.sqlPracticeWorkspace(id, {
         instructions: () => counting(session.r)?.instructions,
-        ability: () => 'Card counting practice',
+        ability: () => 'Northline practice',
         submitAction: 'games.blackjackCount',
         highlight: (text, tableNames) => SqlEd.hl(text, tableNames),
         selection: () => session.editorState, remember: position => { session.editorState = position; },
@@ -14807,9 +14808,7 @@
         error: () => session.error, result: () => session.answer,
         preview(name) {
           if (!session.form.tables.includes(name)) return null;
-          const sample = Engine.scratch(session.form.practiceSetup);
-          try { return sample.read('SELECT * FROM ' + name + ' LIMIT 24'); }
-          finally { sample.close(); }
+          return queryTableData(session.form,name);
         }
       });
     };
@@ -15305,6 +15304,7 @@
           if (!entry?.draft.trim() || entry.result) return menuRejected('Write a query first.');
           const grade = Engine.grade(entry.task,entry.draft);
           rememberSqlResult(entry,entry.draft,grade);
+          recordAttempt(entry,entry.task,grade,entry.draft,{activity:'dungeon-record',masteryExcluded:true});save();
           if (grade.ok) entry.workspace?.settleMotion('success');
           entry.error = grade.ok?'':grade.err||grade.msg||'Check your SQL and try again.';
           entry.result = grade.ok?grade.got:null;
@@ -16160,16 +16160,6 @@
     },
   };
 
-  function heroTables() {
-    const q = s => "'" + String(s).replace(/'/g, "''") + "'"; let x = 'DROP TABLE IF EXISTS my_skills; DROP TABLE IF EXISTS my_bag; DROP TABLE IF EXISTS my_materials; DROP TABLE IF EXISTS bestiary; DROP TABLE IF EXISTS recipes;';
-    x += 'CREATE TABLE my_skills (skill TEXT, value REAL, title TEXT, times_used INTEGER); CREATE TABLE my_bag (item TEXT, slot TEXT, rarity TEXT, tier INTEGER, xp_pct INTEGER, gold_pct INTEGER, skill_pct INTEGER, luck_pct INTEGER, equipped INTEGER); CREATE TABLE my_materials (material TEXT, region TEXT, qty INTEGER); CREATE TABLE bestiary (monster TEXT, region TEXT, tier INTEGER, material TEXT, pattern TEXT); CREATE TABLE recipes (recipe TEXT, materials INTEGER, sigils INTEGER, makes TEXT);';
-    RPG.forEach(s => { const v = rv(s[0]); x += `INSERT INTO my_skills VALUES (${q(s[1])}, ${v}, ${q(skTitle(v))}, 0);`; });
-    bagGear().forEach(i => { x += `INSERT INTO my_bag VALUES (${q(i.name)}, ${q(i.slot)}, ${q(i.rarity)}, ${i.tier || 0}, ${i.stats.xp || i.stats.dmg || 0}, ${i.stats.gold || 0}, ${i.stats.learn || 0}, ${i.stats.luck || 0}, ${S.eq[i.slot] === i.id ? 1 : 0});`; });
-    for (let k = 1; k <= 8; k++) x += `INSERT INTO my_materials VALUES (${q(MATS[k])}, ${q(region(k).name)}, ${have(k)});`; x += `INSERT INTO my_materials VALUES ('Brass Sigil', NULL, ${have('sigil')});`;
-    BOUNTIES.forEach(b => { x += `INSERT INTO bestiary VALUES (${q(MONSTERS[b.id][0])}, ${q(region(b.r).name)}, ${b.r}, ${q(MATS[b.r])}, ${q(b.title)});`; });
-    RECIPES.forEach(r => { x += `INSERT INTO recipes VALUES (${q(r.id === 'scroll' ? 'Hint Key' : r.name)}, ${r.mats}, ${r.sigils}, ${q(r.makes)});`; });
-    Engine.sandboxScript(x);
-  }
   function awardLedgerExamPrize(type,town) {
     if(type==='bandage'){S.bandages=(S.bandages||0)+1;return 'Bandage';}
     if(type==='material'){S.mats[town]=have(town)+1;return matName(town);}
@@ -16180,8 +16170,8 @@
     return received?.sold?weapon.name+' · sold for '+received.sold+' gold':weapon.name;
   }
   const masteryNumerals=['0','I','II','III','IV','V','VI','VII','VIII'];
-  const masteryTopics=['Read columns','Sort and shape','Filter rows','Summarize','Join tables','Transform values',
-    'Build subqueries','Use windows','Change data'];
+  const masteryTopics=['Choose columns','Filter and sort','Dates and calculations','Summarize','Join tables',
+    'Subqueries','CTEs and reports','Window functions','Safe changes'];
   const masteryPage={circle:null,title:false,chart:false,cell:null,scroll:0};
   const masteryAvailable=()=>!boatActive()&&(!S.firstDay||!gid()||gid()==='done');
   const masteryBand=(rate,started=true)=>!started?'unstarted':rate<=20?'crimson':rate<=40?'orange':
@@ -16194,6 +16184,37 @@
     const accuracy=cell.nextAccuracy===null?'95–100%':cell.minAccuracy===0?'Below 60%':cell.minAccuracy+' to below '+cell.nextAccuracy+'%';
     return masteryCellRange(cell)+' attempts, '+accuracy+' accuracy';
   }
+  function studyControls(circle) {
+    const world=activeLearningWorld(), learners=SqlMastery.learners(world);
+    const p=SqlMastery.personal(world,circle);
+    const gap=p.gaps?.[0], lesson=gap&&concept(gap.id);
+    const check=p.check;
+    return '<section class="sql-study"><h3>'+esc(learners.active||'Household')+' · '+esc(p.stage)+'</h3>'+
+      '<p>'+esc(p.recommendation||'')+'</p>'+
+      (lesson?'<p>Review '+esc(lesson.title)+' at the '+esc(tName(Math.max(1,lesson.circle)))+' monastery. '+gap.successes+' correct · '+gap.contexts+' contexts · '+gap.variants+' variations.</p>':'')+
+      (check?.available?'<button class="btn solid" data-a="studycheck">'+esc(check.label)+'</button><p>One submission per step. Work without hints.</p>':'')+
+      '<details><summary>Choose a learner</summary><p>Names stay in this world’s save. Shared benefits apply to everyone.</p>'+
+      ['',...learners.names].map(name=>'<button class="btn sm" data-a="studyswitch" data-name="'+esc(name)+'" aria-pressed="'+(name===(learners.active||''))+'">'+esc(name||'Household only')+'</button>').join(' ')+
+      '<p><label>New learner <input type="text" maxlength="16" autocomplete="off" data-learner></label> <button class="btn sm" data-a="studyadd">Add</button></p></details></section>';
+  }
+  function studyAction(view,entry,button) {
+    const circle=entry.params?.circle, world=activeLearningWorld();
+    if(PracticeBoot.active||!ready||!masteryAvailable()||staleDevice()||!SqlMastery.validCircle(circle)||F||DU||Q)return;
+    if(button.dataset.a==='studycheck'){
+      const task=SqlMastery.checkTask(world,circle);
+      if(!task?.assessment)return toast('Check unavailable. Reopen this Circle for your latest progress.');
+      return openRegisteredLedgerQuestion(entry,()=>{
+        openQ({kind:'learning',independent:true,owner:S,world:A.world,r:circle,
+          task:{...task,learningPrepared:true,tip:''},title:'Independent check',noHint:true,
+          step:'turn',assisted:false,first:true,then:()=>{}});
+        return menuOk();
+      },()=>registeredMenus.refresh());
+    }
+    const name=button.dataset.a==='studyadd'?view.querySelector('[data-learner]').value.trim():button.dataset.name;
+    if((!name&&button.dataset.a==='studyadd')||farmCommit(()=>SqlMastery.selectLearner(world,name))!==true)
+      return toast('Choose a short learner name and try again.');
+    registeredMenus.refresh();
+  }
   function masteryGrid(progress) {
     const grid=SqlMastery.grid(progress.circle), cell=masteryPage.cell&&grid[masteryPage.cell.row]?.[masteryPage.cell.column];
     const currentCell=grid[progress.row][progress.column];
@@ -16205,7 +16226,7 @@
     }).join('')}</tr>`).join('');
     const details=cell?`<p role="status" class="mastery-cell-detail">${esc(masteryCellLabel(cell))} · ${cell.requiredPercent}% required · ${cell.automaticPercent}% automatic · +${cell.bonusPercent}% bonus.
       ${cell.requiredPercent===0&&!progress.conceptGate&&!progress.mastered?'Complete readiness to reach 100% automatic. The effective rate in this band is 80% (+16%).':''}</p>`:'';
-    return `<section class="mastery-grid-section"><h3>Automatic execution</h3><button class="btn sm quiet" data-a="masterychart" aria-pressed="${masteryPage.chart}">${masteryPage.chart?'Hide progression':'Show progression'}</button>
+    return studyControls(progress.circle)+`<section class="mastery-grid-section"><h3>Household work automation</h3><button class="btn sm quiet" data-a="masterychart" aria-pressed="${masteryPage.chart}">${masteryPage.chart?'Hide progression':'Show progression'}</button>
       <div class="mastery-grid-wrap${masteryPage.chart?' mastery-grid-path':''}"><table class="mastery-grid"><caption>Recent accuracy by lifetime attempts</caption>
       <thead><tr><th scope="col">Accuracy</th>${header}</tr></thead><tbody>${rows}</tbody></table>
       ${masteryPage.chart&&progress.samples.length?'<canvas class="mastery-trace" aria-hidden="true"></canvas>':''}</div>
@@ -16361,7 +16382,7 @@
           ? 'Finish your current round first.' : registeredExamReason(study,town) }] };
   }
 
-  const workedReportConcepts = ['select', 'arithmetic', 'alias'];
+    const workedReportConcepts = ['select'];
 
   function registeredLedgerRecord(pageId, params = {}, entry) {
     if (!S?.path || !A || !ready || staleDevice() || (entry && (entry.actorId !== S.uid || entry.worldId !== A.world))) return null;
@@ -16443,7 +16464,7 @@
       const specialists=Learning.specialists(regionId);
       const specialist=special?specialists.find(item=>item.id===id):null;
       if (special&&!specialist) return null;
-      const ids=specialist?specialist.id==='1.0'?['select',...specialist.concepts,'arithmetic','alias']:specialist.concepts
+      const ids=specialist?specialist.id==='1.0'?['select',...specialist.concepts]:specialist.concepts
         : regionId===1?['select',...Learning.regionConcepts(regionId)]:Learning.regionConcepts(regionId);
       const reason=Scene.inHall()&&Scene.region()===regionId?undefined:'Visit the dojo in '+tName(regionId)+' to practice.';
       const commands=[{ id:'mixed', label:specialist?'Practice '+specialist.title:'Technique training · mixed bout',
@@ -16463,7 +16484,7 @@
       })));
       return {
         title:specialist?.title??tName(regionId)+' dojo SQL',
-        summary:ids.filter(key=>Learning.ready(learningState(),key)).length+' of '+ids.length+' concepts ready.',
+        summary:'Northline Office Supply · '+ids.filter(key=>Learning.ready(learningState(),key)).length+' of '+ids.length+' concepts ready.',
         details:suggested?[marked?'Your marked lesson':'Next lesson',suggested.title,suggested.question].filter(Boolean).join(' · '):undefined,
         rows:[
           ...(!special?specialists.map(row=>({ id:row.id,label:row.title,group:'Specialists',
@@ -16492,7 +16513,7 @@
         const reason = Scene.inHall() && Scene.region() === regionId ? undefined : location;
         const commands = [{ id: 'practice', label: introduced ? 'Practice' : 'Begin guided lesson',
           operation: 'lesson.practice', ref, reason, primary: true }];
-        if (introduced && specialist?.id === '1.0' && workedReportConcepts.includes(lesson.id)) {
+        if (introduced) {
           commands.push({ id: 'review', label: 'Review worked example', operation: 'lesson.practice',
             ref: { ...ref, review: true }, reason });
         }
@@ -16558,7 +16579,7 @@
     const teacher = Learning.specialists(regionId).find(row => row.concepts.includes(lesson.id) &&
       (!intent.ref.specialistId || row.id === intent.ref.specialistId));
     const specialist = lesson.circle === 0 ? 'intro' : teacher?.id ?? null;
-    const selection={circle:lesson.circle===0?0:regionId,specialist,concept:lesson.id};
+    const selection={circle:lesson.circle,exactCircle:true,specialist,concept:lesson.id};
     const task=Learning.practice(activeLearningWorld(),learningState(),{...selection,seed:rid()});
     if (!task) return menuRejected('No practice question is available for this lesson.');
     const saved=farmCommit(()=>{
@@ -16656,7 +16677,7 @@
     }
     if (kind === 'sandbox') {
       const results = '<div class="editor"><div id="con-out" role="region" aria-label="Query results">' +
-        (con.res ? conHTML(con.res) : '<p>The sandbox has a copy of the Ledger and tables about your character.</p>') +
+        (con.res ? conHTML(con.res) : '<p>Explore Northline Office Supply, a synthetic Business Central extract. Tap Tables to insert names or inspect sample rows.</p>') +
         '</div></div>';
       return results + (con.editing && (!boatActive() || S.seen['intro.cargo']) ? kbHTML({ sandbox: true, tables: sandboxTableNames() }, 0, 'Run') : '');
     }
@@ -17595,13 +17616,8 @@
       return result;
     }});
   }
-  function farmTask(req){
-    if(req.op==='offer')return FarmTasks.taming(req.page.entity.wildSpecies||req.page.entity.species,req.circle,req.variant);
-    if(req.op==='rural-work')return req.skill==='taming'?FarmTasks.taming('pony',req.circle,req.variant+req.stage):
-      FarmTasks.at(req.circle,req.variant+req.stage);
-    const reidOats=req.op==='harvest'&&req.page.view==='wild'&&req.page.entity?.r===1&&
-      req.page.entity.crop==='oats'&&ReidLessons.state(S).active==='oats';
-    return FarmTasks.at(req.circle,reidOats?0:req.variant);
+  function farmTask(req,decision){
+    return FarmTasks.at(req.circle,decision?workTaskSeed(decision):rid());
   }
   function farmTutorial(req){
     return req.op==='harvest'&&req.page.view==='wild'&&req.page.entity?.r===1&&
@@ -17623,7 +17639,7 @@
     if(op==='masterystudy'){
       if(page.view!=='bag'||key!==masterySpecimen||!safeDevelopment()||!masteryEligible())
         return toast('Study requires level 55, Fishing 100, a rare catch and an unused first mastery tier.');
-      return openQ({kind:'farm',r:8,title:'Fishing mastery',task:FarmTasks.at(8,81),
+      return openQ({kind:'farm',r:8,title:'Fishing mastery',task:FarmTasks.at(8,rid()),
         req:{op:'masterystudy',page},owner:S,world:A.world,noHint:true});
     }
     if(op==='offer'&&!Scene.farmOfferReach(page.entity))return toast('Move closer before offering food.');
@@ -17635,8 +17651,8 @@
     if(!req)return;
     const tame=op==='offer'&&FarmField.tameState(farmState(),S,page);
     const canSoothe=Boolean(tame);
-    const task=teachingRow?ReidLessons.careTask(Farm):canSoothe?undefined:farmTask(req);
     const workDecision=!teachingRow&&!canSoothe?prepareFarmWork(req):null;
+    const task=teachingRow?ReidLessons.careTask():canSoothe?undefined:farmTask(req,workDecision);
     const yieldText=req.range?(' · '+req.range.join('–')+' samples'):'';
     openQ({kind:'farm',r:req.circle,title:req.label+yieldText,task,req,teachingRow,guidedWork:farmTutorial(req),owner:S,world:A.world,noHint:!teachingRow,
       workDecision,step:canSoothe?'tame-ready':undefined});
@@ -17644,11 +17660,10 @@
   }
   function beginHarvestBatch(group) {
     if(F||Q||DU||!farmReach(group.page.entity)||staleDevice())return;
-    const task=FarmTasks.at(group.circle,group.variant);
     const stamp=group.plots.map(plot=>plot.key+':'+plot.life).join('|');
     const workDecision=group.circle<=5?prepareWorkSql(group.circle,'harvest:'+group.page.entity.hid+':'+stamp,null):null;
     openQ({kind:'farm',r:group.circle,title:group.label,req:group,
-      task:{...task,ask:task.ask+' '+group.risk},owner:S,world:A.world,profession:'farming',noHint:true,workDecision});
+      task:farmTask(group,workDecision),owner:S,world:A.world,profession:'farming',noHint:true,workDecision});
     if(workDecision&&!workDecision.prompt)return runHarvestBatch(null);
   }
   function creditFarmProgress(result,req,opportunity,question=opportunity) {
@@ -17799,11 +17814,7 @@
     if(isTame&&!currentTame())return toast('This attempt has already changed.');
     let verdict;
     if(sql===null)verdict=null;
-    else if(teachingCrop){
-      const db=Engine.scratch(Q.task.careSheet.script);
-      try{verdict=FirstDay.grade(db,Q.task,sql,Engine);}
-      finally{db.close();}
-    }else verdict=Engine.grade(Q.task,sql);
+    else verdict=Engine.grade(Q.task,sql);
     if(verdict?.err?.startsWith('Internal:'))return toast(verdict.err);
     if(verdict?.err&&Q.workDecision&&!Q.syntaxError){
       rememberSqlResult(Q,sql,verdict);
@@ -20571,6 +20582,7 @@
     const action = button.dataset.a;
     if (view.dataset.registeredActivity === 'mastery') {
       if (action === 'masterychart' || action === 'masterycell') masteryNavigate(button.dataset);
+      else if(['studyswitch','studyadd','studycheck'].includes(action))studyAction(view,entry,button);
       return;
     }
     if (view.dataset.registeredActivity !== 'sandbox') return;
@@ -20841,7 +20853,7 @@
   }
 
   function sandboxTableNames() {
-    return World.ORDER.concat(['my_skills', 'bestiary', 'my_bag', 'my_materials', 'recipes']);
+    return Learning.company.tables;
   }
 
   function registeredLedger(pageId, params, entry) {
@@ -20852,7 +20864,8 @@
     const id = params?.recordId;
     if (pageId === 'ledger.sandbox.table' && sandboxTableNames().includes(id)) {
       const schema = Engine.atlas().find(table => table.name === id);
-      return { title: id, summary: schema?.note,
+      const guide=Learning.company.guide[id];
+      return { title: id, summary: guide?'Business Central '+guide.id+' · '+guide.row+' · Key '+guide.key:schema?.note,
         details: schema?.cols.map(column => column.name + ' · ' + column.type + (column.pk ? ' · Key' : '')).join('\n') };
     }
     if (typeof registeredLedgerRecord === 'function') return registeredLedgerRecord(pageId, params, entry);

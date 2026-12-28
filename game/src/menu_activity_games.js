@@ -33,7 +33,7 @@ const MenuActivityGames = (() => {
     entryPoints: ['games.capitalForfeit'], states: ['ready'], fixtures: ['games.capital.forfeit'],
     actions: [{ id: 'games.capitalConfirm', label: 'Forfeit', role: 'destructive', command: 'games.capitalConfirm' }]
   }, {
-    id: 'games.wheel.analysis', title: 'The Crooked Wheel', family: 'activity', workspace: true,
+    id: 'games.wheel.analysis', title: 'Northline practice', family: 'activity', workspace: true,
     entryPoints: ['casino.wheel.study', 'casino.wheel.bet'], states: ['study', 'bet', 'feedback'],
     fixtures: ['games.wheel.study', 'games.wheel.bet'],
     actions: [
@@ -63,11 +63,11 @@ const MenuActivityGames = (() => {
     actions: [
       { id: 'games.blackjackBet', label: 'Bet', role: 'primary', command: 'games.blackjackBet' },
       { id: 'games.blackjackMove', label: 'Play', role: 'primary', command: 'games.blackjackMove' },
-      { id: 'games.blackjackPractice', label: 'Card counting practice', role: 'secondary',
+      { id: 'games.blackjackPractice', label: 'SQL practice', role: 'secondary',
         command: 'games.blackjackPractice', destination: 'games.blackjack.count' }
     ]
   }, {
-    id: 'games.blackjack.count', title: 'Card counting practice', family: 'activity', workspace: true,
+    id: 'games.blackjack.count', title: 'Northline practice', family: 'activity', workspace: true,
     entryPoints: ['casino.count'], states: ['ready', 'feedback'], fixtures: ['games.count'],
     actions: [{ id: 'games.blackjackCount', label: 'Run query', role: 'primary', command: 'games.blackjackCount' }]
   }, {
@@ -287,8 +287,7 @@ const MenuActivityGames = (() => {
   function readCounting({ contextId, workspaceId, detail, feedback, revision }) {
     if (contextId == null || workspaceId == null) return null;
     return {
-      contextId, workspaceId, details: ['Add 1 for points 2–6, subtract 1 for points 10 or 11, and use 0 for 7–9.',
-        detail, feedback].filter(Boolean).join('\n'),
+      contextId, workspaceId, details: [detail, feedback].filter(Boolean).join('\n'),
       actions: [{ id: 'games.blackjackCount', revision }]
     };
   }
@@ -342,13 +341,10 @@ const MenuActivityGames = (() => {
     const other = mode === 'study' ? 'bet' : 'study';
     return {
       contextId, workspaceId: mode,
-      details: ['The wheel has 36 pockets. A bet is a query that returns pockets. A fair wheel pays back 95 in 100.',
-        note, 'The flaw changes each day.', mode === 'bet' && bet && !bet.err
-          ? 'Your query covers ' + bet.set.length + ' of 36 pockets. Sample payout ' + bet.pays.toFixed(2) + ' for 1.' : '']
-        .filter(Boolean).join('\n'),
+      details: [note,mode==='bet'&&bet?.ok?'Correct. Review the result below.':''].filter(Boolean).join('\n'),
       actions: [
-        { id: 'games.wheelMode', target: other, revision, label: other === 'bet' ? 'Place a bet' : 'Study the spins' },
-        { id: 'games.wheelRun', revision, label: mode === 'bet' ? 'Check bet' : 'Run query' }
+        { id: 'games.wheelMode', target: other, revision, label: other === 'bet' ? 'Try a report' : 'Study an example' },
+        { id: 'games.wheelRun', revision, label: mode === 'bet' ? 'Check SQL' : 'Run query' }
       ]
     };
   }
