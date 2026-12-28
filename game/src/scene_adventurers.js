@@ -1,5 +1,6 @@
   /* Scene adapters for the saved regional roster. Only nearby travelers get actors. */
   const TRAVEL_RADIUS = 20;
+  const TRAVEL_BATCH_SECONDS=.075,REMOTE_ROUTES_PER_FRAME=2;
   let adventurerView = null;
   const expeditionMaps = new Map();
   const walkDistance = (a,b) => Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]);
@@ -745,6 +746,33 @@
     return path;
   }
 
+  function remoteWalk(a,rt){
+    return a.hp>0&&!a.scene&&!a.lodged&&!a.wait&&!a.voyage&&!a.landing&&!a.rb&&!a.pursuit&&
+      !a.hunt&&!a.returning&&!rt.path&&!rt.failures&&!rt.engagement&&!rt.evading;
+  }
+
+  function atTravelerBerth(a,rt){
+    const at=link=>!walkDistance(a.at,link.from)||!walkDistance(a.at,link.to);
+    return world.cartography.ferryLinks.some(at)||
+      rt.look.homeSite==='blackwake'&&world.blackwakeTraveler?.ferryLinks?.some(at);
+  }
+
+  // Finish outstanding walks in roster order before the next batch. A map
+  // transition or an approaching player needs the original tick immediately.
+  function finishRemoteWalks(view,dt,here){
+    const pending=view.pendingWalks;
+    if(!pending?.length)return;
+    const due=view.map!==map||view.elapsed+dt>=TRAVEL_BATCH_SECONDS||
+      map===world&&pending.some(({start})=>walkDistance(start,here)<TRAVEL_RADIUS*2);
+    const count=due?pending.length:Math.min(pending.length,REMOTE_ROUTES_PER_FRAME);
+    for(let i=0;i<count;i++){
+      const {a,rt,stop,start,elapsed}=pending.shift();
+      if(view.roster.people[a.id]!==a||view.runtime.get(a.id)!==rt||rt.life!==a.life||rt.trip!==a.trip||
+          rt.route[a.leg]!==stop||!a.at||walkDistance(a.at,start)||view.actors.has(a.id)||!remoteWalk(a,rt))continue;
+      travelerWalk(view,a,rt,stop,null,elapsed);
+    }
+  }
+
   function travelerWalk(view,a,rt,stop,e,dt){
     const speed=e?.mounted ? 4.3 : a.scene?(a.returning?2.9:rt.style.speed):
       e&&Geography.inTown(e.x,e.y,1)?ActorRig.speed(false):3.25;
@@ -756,6 +784,14 @@
       return;
     }
     if(!rt.path){
+      // Only queue fresh, long surface legs safely beyond actor range. Save
+      // the original movement credit, never a path or occupancy decision.
+      if(view.walkBatch&&!e&&distance>=TRAVEL_RADIUS*2&&remoteWalk(a,rt)&&
+          (map!==world||walkDistance(a.at,view.walkBatch.here)>TRAVEL_RADIUS*2+(rt.credit||0)+dt*speed)&&
+          view.walkBatch.searches++>=REMOTE_ROUTES_PER_FRAME&&!atTravelerBerth(a,rt)){
+        view.pendingWalks.push({a,rt,stop,start:a.at.slice(),elapsed:dt});
+        return;
+      }
       rt.path=travelerPath(a,stop,rt);
       if(!rt.path){
         rt.failures=(rt.failures||0)+1;
@@ -1498,13 +1534,14 @@
     if(!world||!host.combatEnabled?.()||locked||!host.combatRunning?.()||map.ship)return;
     const roster=host.adventurerRoster?.();
     if(!roster)return;
-    const curr=sceneNumber(map);
+    const curr=sceneNumber(map),here=pointOf(P);
+    if(adventurerView?.roster===roster&&adventurerView.world===world)finishRemoteWalks(adventurerView,dt,here);
     if(!adventurerView||adventurerView.map!==map||adventurerView.roster!==roster){
       const old=adventurerView;
       if(old)for(const [id,e] of old.actors)travelerRemove(old,old.map,{id},e);
       if(old)for(const [id,e] of old.bodies)travelerRemove(old,old.map,{id},e);
       adventurerView={map,roster,scene:curr,actors:new Map(),bodies:new Map(),runtime:old?.roster===roster?old.runtime:new Map(),
-        elapsed:0,last:roster.people.map(()=>roster.clock),batch:0};
+        elapsed:0,last:roster.people.map(()=>roster.clock),batch:0,world,pendingWalks:[]};
     }
     const view=adventurerView;
     roster.clock+=dt;
@@ -1521,10 +1558,9 @@
     const speedTick=(id,e)=>{const elapsed=roster.clock-view.last[id];view.last[id]=roster.clock;stepTraveler(view,roster.people[id],elapsed,e);};
     if(P.venueFloor)for(const [id,e] of view.actors)travelerRemove(view,map,{id},e);
     else if(curr>=0){
-      const here=[P.x,P.y];
       for(const a of roster.people){
         if(a.lodged)continue;
-        if(curr===0&&a.voyage&&walkDistance(a.voyage.at,pointOf(P))<=32){
+        if(curr===0&&a.voyage&&walkDistance(a.voyage.at,here)<=32){
           speedTick(a.id,null);
           sailed.add(a.id);
           continue;
@@ -1547,10 +1583,12 @@
       }
     }
     view.elapsed+=dt;
-    if(view.elapsed<.075)return;
+    if(view.elapsed<TRAVEL_BATCH_SECONDS)return;
     view.elapsed=0;
+    view.walkBatch={here,searches:0};
     for(let n=0;n<8;n++){
       const id=view.batch++%roster.people.length;
       if(!view.actors.has(id)&&!sailed.has(id))speedTick(id,null);
     }
+    view.walkBatch=null;
   }

@@ -41,6 +41,8 @@ The watch prefers posts with space around nearby stalls and other guards. When g
 
 See the [street schedules](../../src/scene_living.js), [traveler routines](../../src/scene_adventurers.js), [watch patrols](../../src/scene_town_watch.js), [seasonal checks](../../qa/rules/town-hours.test.cjs) and [Almanac walk-through](../../qa/journey/almanac.cjs).
 
+**Planned traveler scheduling.** Nearby travelers, active hunts, pursuit, returns, retries and boarding at a ferry keep immediate service. After two long remote surface searches in a group of eight, spread remaining eligible searches across frames in order. Keep each walk's original elapsed time. Finish pending walks before the next 75 ms group, when the player approaches or when changing maps. Recheck the same traveler, life, outing, stop, position and current route conditions before moving. Pending work belongs to the scene and never enters a save.
+
 ## Public services
 
 ### Finding a shop
@@ -91,6 +93,8 @@ Town placement uses `pilgrimage_town_plan.js` for original and new addresses and
 - **Upper-room state:** `S.interior` is a bounded version-1 `{id,r,f,x,y,back}` reference. Venue floors, including the dojo study galleries, match their supporting structure. Stairs share a local tile between levels. Scene exposes `inInterior`, `venueState` and validated restoration. Physical-world position remains in `S.pos`; upstairs movement autosaves local coordinates. `sceneOwner` prevents saving an old scene into a newly selected slot. New-character arrival rebinds ownership. Death recovery places indoor belongings at the ground stair. Cartography, surface corpses, birds, outdoor lighting and music distinguish upper rooms from the world and real dungeon expeditions.
 
 ## Decision log
+
+- 2026-12-28 · Planned. Spread only distant surface travel that can wait safely between roster updates. The [traveler tests](../../qa/rules/traveler-scene.test.cjs) cover approach, stale trips, slow frames, blocking and ferry changes.
 
 - 2026-12-28. Reserve route clearance before moving an Innkeeper. Separate the Guard and Bookseller touch targets. Check the Boatman at the private wharf by trade.
 

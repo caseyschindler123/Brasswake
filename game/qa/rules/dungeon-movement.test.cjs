@@ -18,6 +18,27 @@ function room(){
   return {w,h,solid,keep:new Uint8Array(w*h),layout:{w,h,entry:[100,100],entities:[]}};
 }
 
+test('distant dungeon fixtures bypass edge checks while swept near and crossing steps retain exact clearance',()=>{
+  const footprints=require('../../src/landmark_footprints');
+  let checks=0;
+  const diagonal=runInNewContext(readFileSync(resolve(__dirname,'../../src/dungeon_diagonal.js'),'utf8')+'\nDungeonDiagonal',{
+    DungeonDiagonalPlans:require('../../src/dungeon_diagonal_plans'),
+    LandmarkFootprints:{...footprints,clear(...args){checks++;return footprints.clear(...args);}}
+  });
+  const floor=diagonal.measure(1,0);
+  assert.ok(floor.fixtures.length>0);
+  assert.ok(diagonal.fixtureClear(floor,0,0,1,1));
+  assert.equal(checks,0);
+  for(const {x,y} of floor.fixtures){
+    for(const [dx,dy] of around){
+      const args=[x-dx,y-dy,x+dx,y+dy,.16];
+      const exact=floor.fixtures.every(f=>footprints.clear(f,...args)&&!footprints.contains(f.points,x+dx,y+dy));
+      assert.equal(diagonal.fixtureClear(floor,...args),exact);
+    }
+  }
+  assert.ok(checks>0);
+});
+
 test('dungeon habits stay with a person on reload, new outings and respawn',()=>{
   const roster=Adventurers.normalize(null,4);
   const reloaded=Adventurers.normalize(JSON.parse(JSON.stringify(roster)),4);

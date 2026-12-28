@@ -982,7 +982,10 @@
   const activeCombatEffect = id => typeof VisionEffects !== 'undefined' &&
     VisionEffects.active(S)?.id === id;
   const castingCost = c => EquipmentRules.castCost(Progression.castCost(c),bonus('focus'));
-  function mountContext(){return {outdoors:sceneUp&&Scene.outdoors()&&!Scene.isSwimming(),indoors:sceneUp&&!Scene.outdoors(),dungeon:sceneUp&&Scene.inDungeon(),ship:sceneUp&&(Scene.inShip()||!!Scene.piloting()),combat:!!F||!!Q||!!DU||!!activePursuit()};}
+  function mountContext(){
+    const outside=sceneUp&&Scene.outdoors();
+    return {outdoors:outside&&!Scene.isSwimming(),indoors:sceneUp&&!outside,dungeon:sceneUp&&Scene.inDungeon(),ship:sceneUp&&(Scene.inShip()||!!Scene.piloting()),combat:!!F||!!Q||!!DU||!!activePursuit()};
+  }
   function mounted(){return !!((S.horse?.mounted||farmRider())&&Mounts.canRide(mountContext()));}
   function mountToggle(){const farmAnimal=farmRider();if(farmAnimal){farmCommit(()=>{farmRider().rider=null;return true;});render();return toast('Your animal returns to its stall.');}const result=Mounts.toggle(S.horse,mountContext());if(!result.ok)return toast(result.reason==='horse'?'Buy a horse from a stable first.':'You can mount outdoors after leaving danger.');S.horse=result.state;Sneaking.reveal(CONCEAL);if(S.horse.mounted)MountView.preload(true,S.horse?.breed);save();render();toast(S.horse.mounted?'You mount your horse.':'You dismount.');}
   function liveService(kind) {
@@ -7193,7 +7196,7 @@
     fitPanel();
   }
   let combatUiTick=0, lastSwimHud=-Infinity, boostHelpFor=null;
-  function combatView(){return typeof Combat!=='undefined'&&Combat.snapshot?Combat.snapshot():null;}
+  function combatView(options){return typeof Combat!=='undefined'&&Combat.snapshot?Combat.snapshot(options):null;}
   function combatBoostHelp(view){
     const sequence=view?.sequence;
     const basic=view?.actions[0];
@@ -7243,7 +7246,7 @@
     if (sqlInvitation && (sqlInvitation.owner!==S || sqlInvitation.world!==A.world || !sceneUp ||
         tab!=='world' || F?.st==='prompt' || choosingBoost)) dismissSqlInvitation();
     if (sqlInvitation) $('#combat-sql-feedback').hidden=!canInspectCombatSql(registeredMenus?.current());
-    const view=combatView();
+    const view=combatView({catalog:false});
     const rivalDialogue = SB?.speaker?.kind === 'rival' && registeredMenus?.current()?.pageId === 'town.rivals';
     const speakingTheft = SB && !rivalDialogue && view?.actions.some(action => action.id === 'steal') &&
       Combat.contactIs(SB.speaker);
@@ -15907,8 +15910,9 @@
     mountedBreed:()=>{const animal=Farm.animals[farmRider()?.species];return animal?Mounts.regionalBreed(animal.region):Mounts.coat(S.horse?.breed);},
     mountedPrize:()=>S.horse?.grade==='prize' && !farmRider(),
     travelSpeed:(running,ordinary)=>{
-      const a=farmRider(), speed=ActorRig.speed(true)*(gift('run')?1.15:1), pace=running?1:.58;
-      const scale=rankedBout?1:carried().factor;
+      const a=farmRider(),scale=rankedBout?1:carried().factor;
+      if(!a&&!S.horse?.mounted)return scale*ordinary;
+      const speed=ActorRig.speed(true)*(gift('run')?1.15:1),pace=running?1:.58;
       const context=mountContext();
       if(a&&Mounts.canRide(context))return scale*(ordinary*(1-pace)+speed*Farm.animals[a.species].speed*pace);
       context.road=!!(running && S.horse?.mounted && Scene.onRidingRoad());
