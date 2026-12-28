@@ -153,6 +153,7 @@ test('all learned, rare and dynamic actions have an explicit policy',()=>{
     assert.equal(Controller.offensive(a),a.target==='enemy'&&a.effect!=='covert',a.id);
   assert.throws(()=>Controller.offensive({effect:'unknown'}),/Unclassified/);
   for(const id of ['swords.cross-cut','magery.fireball'])assert.equal(Techniques.get(id).power,2);
+  assert.ok(Techniques.get('swords.final-stroke').power>Techniques.get('swords.cross-cut').power,'The costly final burst must outdamage Cross Cut');
 });
 
 function prepareTechnique(h){

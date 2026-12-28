@@ -17,7 +17,7 @@ const Techniques = (() => {
       ['long-cut', 'Long Cut', 'lunge', 1.2, 10, 2.15, 1.7, 'enemy', 'Step into range with a long cut.'],
       ['armor-shear', 'Armor Shear', 'pierce', 1.25, 10, 1.45, 1.9, 'enemy', 'Drive the edge through a gap in the enemy’s armor.'],
       ['rending-cut', 'Rending Cut', 'bleed', 1.15, 11, 1.45, 1.9, 'enemy', 'Leave a wound that continues to deal damage.'],
-      ['final-stroke', 'Final Stroke', 'burst', 1.8, 17, 1.45, 2.5, 'enemy', 'Commit to a powerful blow with a long recovery.'],
+      ['final-stroke', 'Final Stroke', 'burst', 2.3, 17, 1.45, 2.5, 'enemy', 'Commit to a powerful blow with a long recovery.'],
       ['kingsfall', 'Kingsfall', 'pierce', 1.95, 18, 1.55, 2.55, 'enemy', 'Deliver a heavy strike through the enemy’s armor.']
     ],
     fencing: [

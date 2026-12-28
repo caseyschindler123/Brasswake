@@ -319,6 +319,7 @@ module.exports = [
   ...require('./blackwake.cjs'),
   ...require('./bounty.cjs'),
   require('./boost.cjs'),
+  require('./learner.cjs'),
   require('./walk-ashore.cjs'),
   require('./town-trade.cjs'),
   {name:'new-arrival', run:arrival, hosted:true, timeout:150000},
