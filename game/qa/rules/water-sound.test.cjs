@@ -123,7 +123,7 @@ test('approved PCM loops match the runtime, packed and offline inventories withi
   assert.ok(bytes<=380000);
 });
 
-function mixer(holdVoices){
+function mixer(holdVoices,gate,settings={mu:0}){
   const decoding=new Map();
   // Deflate streams settle on a later turn. Observe the real decode callback,
   // then let the production promise chain commit the buffer to the cache.
@@ -134,7 +134,8 @@ function mixer(holdVoices){
   const node=()=>({connect(out){this.out=out;},disconnect(){this.out=null;}});
   const ctx={currentTime:0,state:'running',sampleRate:48000,destination:{},
     createDynamicsCompressor:()=>({...node(),threshold:{},knee:{},ratio:{},attack:{},release:{}}),
-    createGain:()=>({...node(),gain:{value:1,ramps:[],setTargetAtTime(...args){this.ramps.push(args);}}}),
+    createGain:()=>({...node(),gain:{value:1,ramps:[],setTargetAtTime(...args){this.ramps.push(args);},
+      setValueAtTime(){},linearRampToValueAtTime(){}}}),
     createBuffer:(_,n)=>({getChannelData:()=>new Float32Array(n)}),
     createBufferSource(){
       const n={...node(),start(){this.initial=this.out.gain.value;},stop(){this.stopped=true;}};
@@ -142,7 +143,7 @@ function mixer(holdVoices){
     },
     decodeAudioData(id,ready){
       if (id instanceof ArrayBuffer) id=Buffer.from(id).toString();
-      const duration=Sound.SAMPLES[id] || field[id]+(/_\d+$/.test(id)?0:.6);
+      const duration=Sound.MUSIC[id]?.b || Sound.SAMPLES[id] || field[id]+(/_\d+$/.test(id)?0:.6);
       ready({duration,length:Math.round(duration*this.sampleRate),numberOfChannels:1,id});
       decoding.get(id)?.();
       decoding.delete(id);
@@ -152,20 +153,92 @@ function mixer(holdVoices){
   const fetch=async url=>{
     const id=path.parse(url).name;requests.push(id);
     if (holdVoices && url.endsWith('.bin')) await holdVoices;
+    if (gate) await gate(id);
     if(url.endsWith('.bin'))return new Response(require('node:zlib').deflateSync(id));
     return {ok:true,arrayBuffer:()=>id};
   };
   const field=new Function(source('field_clips')+';return FieldClips')();
   const Sound=new Function('document','window','navigator','localStorage','setInterval','fetch',
     ['effect_files','field_clips','field_sound','audio'].map(source).join('\n')+';return Sound;')(document,{AudioContext:function(){return ctx;}},{},
-    {getItem:()=>'{"mu":0}',setItem(){}},f=>{tick=f;return 1;},fetch);
+    {getItem:()=>JSON.stringify(settings),setItem(){}},f=>{tick=f;return 1;},fetch);
   state.entering=true;
-  Sound.init(()=>state);Sound.unlock();state.entering=false;
+  Sound.init(()=>state.entering?{entering:true}:state);Sound.unlock();state.entering=false;
   return {Sound,nodes,requests,state,decoded,ctx,advance(t){ctx.currentTime+=t;tick();},
     hide(){document.hidden=true;listeners.visibilitychange();},
     mix(amount){Sound.sfx('water',amount);}};
 }
 const loaded=()=>new Promise(resolve=>setImmediate(resolve));
+
+test('entry waits for the last destination recording before starting the live mix',async()=>{
+  let release;
+  const hold=new Promise(resolve=>{release=resolve;});
+  const {Sound,nodes,state}=mixer(null,id=>id==='s_ambient_ocean'?hold:null);
+  const mix=()=>({water:{ocean:1},crowd:.5});
+  let done=false;
+  const waiting=Promise.resolve(Sound.prepareEntry(state,mix)).then(()=>{done=true;});
+  await loaded();
+  assert.equal(done,false);
+  assert.equal(nodes.length,0);
+  release();
+  await waiting;
+  assert.ok(Sound.status().effects.cached.includes('s_door_close'));
+  assert.ok(Sound.status().effects.cached.includes('s_fish_empty'));
+  Sound.finishEntry(mix);
+  assert.deepEqual(nodes.filter(n=>n.loop).map(n=>n.buffer.id).sort(),['s_ambient_market','s_ambient_ocean']);
+});
+
+test('enabled music waits for decode, disabled channels need no requests, and a later gesture can start play',async()=>{
+  for (const settings of [{mu:0,fxVolume:0},{muVolume:0,fx:0},{muVolume:12,fx:0}]) {
+    const {Sound,state,ctx,requests}=mixer(null,null,settings);
+    const track=Sound.trackFor(state), decode=ctx.decodeAudioData.bind(ctx);
+    let finish;
+    ctx.decodeAudioData=(id,ready)=>{finish=()=>decode(id,ready);};
+    ctx.state='suspended';
+    let done=false;
+    const wait=Sound.prepareEntry(state,()=>assert.fail('FX disabled')).then(()=>{done=true;});
+    await loaded();
+    if (settings.muVolume===12) {
+      assert.equal(done,false);
+      assert.deepEqual(requests,[track]);
+      finish();
+    } else assert.deepEqual(requests,[]);
+    await wait;
+    Sound.finishEntry();
+    assert.equal(Sound.playing(),null);
+    ctx.state='running';
+    Sound.unlock();
+    assert.equal(Sound.playing(),settings.muVolume===12?track:null);
+    for (const [k,v] of Object.entries(settings)) assert.equal(Sound.pref()[k],v);
+  }
+});
+
+test('failed and cancelled entry sounds cannot trap play or start stale loops',async()=>{
+  const mix=()=>({water:{stream:.6,river:.7,ocean:1},crowd:.7,field:{h:{leaves:{d:0}},region:1,
+    time:9,season:'spring',weather:{kind:'rain',intensity:1,wind:0},snow:0}});
+  const {Sound,state,nodes,requests}=mixer(null,id=>{
+    if (id==='s_step_stone_1') throw Error('missing sample');
+  });
+  await Sound.prepareEntry(state,mix);
+  assert.equal(requests.filter(id=>id==='s_step_stone_1').length,1);
+  assert.ok(requests.includes('field_rain_leaves'));
+  assert.ok(Sound.status().effects.bytes<=4*1024*1024);
+  Sound.finishEntry(mix);
+  assert.equal(nodes.filter(n=>n.loop).length,5);
+  const other=mixer(null,()=>new Promise(()=>{}));
+  const waiting=other.Sound.prepareEntry(state,mix);
+  other.Sound.cancelEntryAudio();
+  await waiting;
+  assert.deepEqual(other.Sound.status().effects.queued,[]);
+  assert.equal(other.nodes.length,0);
+
+  const missing=mixer(null,id=>{if (id.startsWith('m_')) throw Error('missing theme');},{mu:1});
+  await missing.Sound.prepareEntry(state,mix);
+  missing.Sound.finishEntry(()=>({}));
+  assert.equal(missing.Sound.playing(),null);
+  assert.equal(missing.nodes.length,0);
+  assert.ok(missing.Sound.status().effects.cached.includes('s_step_sand_1'));
+  assert.equal(missing.requests.filter(id=>id.startsWith('m_')).length,1);
+});
 
 test('water fades smoothly, survives town boundaries and releases stale voices without replaying late loads',async()=>{
   const {Sound,nodes,requests,state,advance,mix}=mixer();

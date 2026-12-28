@@ -4,6 +4,20 @@ const {enter,checkpoint,controls} = require('./player.cjs');
 
 // Observe actual Web Audio nodes without replacing the mixer or its clock.
 function recordLoops() {
+  // Touch dispatch can begin entry without a DOM click. Watch the actual
+  // cover transition, independent of the input route used by enter().
+  document.addEventListener('DOMContentLoaded',()=>{
+    const cover=document.querySelector('#artload');
+    let opened=false;
+    const watch=new MutationObserver(()=>{
+      if (!cover.hidden) { opened=true; return; }
+      if (!opened) return;
+      opened=false;
+      const {playing,wanted,cached,effects}=Sound.status();
+      window.arrivalAudio={state:Sound.state(),playing,wanted,cached,actions:effects.cached};
+    });
+    watch.observe(cover,{attributes:true,attributeFilter:['hidden']});
+  },{once:true});
   if (!window.AudioBufferSourceNode) return;
   const proto = AudioBufferSourceNode.prototype;
   const start = proto.start, stop = proto.stop;
@@ -105,6 +119,15 @@ async function run(ctx) {
   const {page,log} = ctx;
   await page.addInitScript(recordLoops);
   await enter(ctx,'Nell',{});
+  const arrival=await page.evaluate(()=>window.arrivalAudio);
+  log('When the cover closed '+JSON.stringify(arrival));
+  assert.ok(arrival);
+  if (arrival.state==='running') {
+    assert.ok(arrival.wanted && arrival.cached.includes(arrival.wanted));
+    assert.equal(arrival.playing,arrival.wanted);
+    for (const id of ['s_door_open','s_door_close','s_step_sand_1','s_step_snow_1','s_hit','s_swing','s_bow','s_fish_empty'])
+      assert.ok(arrival.actions.includes(id),id+' missing at entry');
+  }
   await satchel(ctx);
   const {near,far} = await page.evaluate(placeAtShore);
   const audio = await page.evaluate(() => Sound.state());
@@ -128,6 +151,44 @@ async function run(ctx) {
   const state = await page.evaluate(() => Sound.status().effects);
   assert.ok(state.bytes<=4*1024*1024 && state.voices<=12);
   assert.ok(!state.cached.includes('s_ambient_harbour'));
+  await shingleSteps(ctx);
+}
+
+async function shingleSteps({page,profile,log}) {
+  const shore=await page.evaluate(()=>{
+    const {world:m}=Scene.debug(), host=__bw.HOST, sound=host.sound;
+    const clear=i=>m.t[i]===5 && m.surface[i]===5 && !m.solid[i] && !m.occ.has(i);
+    for (let i=0;i<m.t.length;i++) {
+      if (!clear(i) || ![-1,0,1].every(dy=>[-1,0,1].every(dx=>clear(i+m.w*dy+dx)))) continue;
+      const x=i%m.w,y=Math.floor(i/m.w);
+      if (m.ents.some(e=>e.agg && !e.dead && Math.hypot(e.fx-x,e.fy-y)<18)) continue;
+      host.sound=(name,detail)=>{
+        if (name==='step' && !window.shoreStep) {
+          const {P}=Scene.debug();
+          window.shoreStep={shingle:clear(P.y*m.w+P.x),running:P.run,detail};
+        }
+        return sound(name,detail);
+      };
+      return [x,y];
+    }
+    throw Error('Missing walkable shingle');
+  });
+  const phone=profile.startsWith('phone');
+  for (const running of (phone?[false,true]:[false])) {
+    await page.evaluate(pos=>{Scene.hop(...pos);window.shoreStep=null;},shore);
+    await page.waitForFunction(()=>Scene.debug().viewSettled);
+    if (phone) {
+      const {x,y,width,height}=await page.locator('#movement-joystick').boundingBox();
+      await page.mouse.move(x+width/2,y+height/2);
+      await page.mouse.down();
+      await page.mouse.move(x+width*(running ? .95 : .76),y+height/2);
+    } else await page.keyboard.down('ArrowRight');
+    try { await page.waitForFunction(()=>window.shoreStep); }
+    finally { if (phone) await page.mouse.up(); else await page.keyboard.up('ArrowRight'); }
+    const step=await page.evaluate(()=>window.shoreStep);
+    log('Shingle '+JSON.stringify({shore,step}));
+    assert.deepEqual(step,{shingle:true,running,detail:'sand'});
+  }
 }
 
 // A water update follows the field mix in the same frame. Capture a new

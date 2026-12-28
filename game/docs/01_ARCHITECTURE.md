@@ -92,7 +92,7 @@ The [earlier file table](reference/architecture-decisions.md#earlier-source-layo
   - `#fight`: fight panel
   - `#enc`: exercise
   - `#title`: title and character select
-  - `#artload` covers required shell and scene loading. A failed character preparation returns to the roster for a retry. [Sound preparation](systems/audio.md#entering-play) proceeds independently of the loading cover and never requires a launch decision.
+  - `#artload` covers the shell, scene and enabled [destination sounds](systems/audio.md#entering-play). Scene warmup and audio decoding run together after restoring the character. A failed character preparation returns to the roster for a retry. Audio failures and gesture restrictions permit play without a separate launch decision.
   - `#toast`, `#hud`, `#nav`
 
   Buttons carry `data-a="action"` plus `data-*` arguments. One delegated listener calls `ACT[a](dataset)`. Every new button is an `ACT` entry.
@@ -199,6 +199,8 @@ The running version comes from the release ID in the loaded HTML. The roster and
 [Verified assets, interrupted updates and device limits](systems/saves.md#offline-play-saves-and-remaining-device-checks)
 
 ## Decision log
+
+- 2026-12-28. Keep the character loading cover until scene warmup and enabled destination audio settle. Leave gesture recovery with the mixer.
 
 - 2026-12-27. Plan one catalog per role and town and preserve existing household and character save boundaries.
 

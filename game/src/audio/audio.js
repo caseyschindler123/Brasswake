@@ -947,7 +947,7 @@ const Sound = (() => {
   function trimEffects() {
     // Nearby voices can fill the cache on the first frame. Evict older
     // background sounds first while entering and just after the cover closes.
-    const protectedIds = entryAudio?.effects || (performance.now() < firstActionUntil ? ENTRY_EFFECTS : null);
+    const protectedIds = entryAudio ? ENTRY_EFFECTS : (performance.now() < firstActionUntil ? FIRST_ACTIONS : null);
     while (fxBuffers.size > FX_CACHE || fxBytes > FX_BYTES) {
       let id = fxBuffers.keys().next().value;
       // Fall back to the oldest buffer if the protected set alone exceeds a cap.
@@ -986,10 +986,14 @@ const Sound = (() => {
           if (!(b.duration > 0 && delta > -.003 && delta < (period ? .12 : .003) &&
               b.length * b.numberOfChannels * 4 <= FX_BYTES)) throw new Error('Invalid effect buffer');
           soundFailures.delete(id);
+          // Keep the specific arrival loops until their nodes can take ownership.
+          // Weather and coastline together can exceed the rolling cache.
+          if (entryAudio?.beds.has(id)) entryAudio.beds.set(id, b);
           fxBuffers.set(id, b); fxBytes += b.length * b.numberOfChannels * 4; trimEffects();
         })
         .catch(() => {
           if (request.canceled) return;
+          if (controller.signal.aborted && entryAudio?.effects.includes(id)) entryAudio.stalled = true;
           if (ENTRY_EFFECTS.includes(id)) failedSample(id);
           fxRetry[id] = ctx.currentTime + 10;
         })
@@ -1041,12 +1045,16 @@ const Sound = (() => {
     const active = [...fxLoads.values()].filter(request => request.picker || request === fxLoads.get('s_click'));
     if (active.length) return Promise.all(active.map(request => request.settled));
   }
-  const ENTRY_EFFECTS = [
+  const FIRST_ACTIONS = [
     's_click', 's_door_open', 's_swing', 's_hit',
     ...['stone', 'wood', 'soil', 'snow', 'sand'].map(surface => 's_step_' + surface + '_1'),
     ...['stone', 'wood', 'soil', 'snow', 'sand', 'grass'].map(surface => 's_hoof_' + surface + '_1'),
     's_door_close'
   ];
+  // Include the rest of the ordinary warmEffects list in entry, then let the
+  // cache reclaim those slots for nearby creatures and subsequent actions.
+  const ENTRY_EFFECTS = [...FIRST_ACTIONS, 's_thrust', 's_hurt', 's_bow', 's_miss',
+    's_fish_cast', 's_fish_catch', 's_fish_empty'];
   function cancelEntryAudio() {
     firstActionUntil = 0;
     if (!entryAudio) return;
@@ -1061,17 +1069,27 @@ const Sound = (() => {
     const request = musicLoads.get(track);
     if (request) { request.entryCanceled = true; request.controller.abort(); }
   }
-  function finishEntry() {
-    // Hand live downloads to the mixer. An abandoned entry still aborts them.
+  function finishEntry(ambience) {
+    const beds = entryAudio?.beds;
     entryAudio = null;
     if (ctx?.state !== 'running') fxQueue.length = 0;
     if (level('fx') && !document.hidden && ctx?.state === 'running')
       firstActionUntil = performance.now() + FIRST_ACTION_MS;
     surface = candidate = null;
     tick();
+    // Only the live destination can start a loop. A delayed user activation
+    // falls through to the regular scene observations and gesture handler.
+    if (beds?.size && level('fx') && !document.hidden && ctx?.state === 'running') {
+      const state = src(), mix = ambience?.();
+      if (mix?.crowd && townCrowd(state)) mixCrowd(mix.crowd, beds);
+      if (mix && waterAllowed(state)) {
+        mixWater(mix.water, beds);
+        if (mix.field) mixField(mix.field, beds);
+      }
+    }
     warmEffects();
   }
-  function prepareEntry(context) {
+  async function prepareEntry(context, ambience) {
     pickerWarmAt = null;
     warmingPicker = false;
     firstActionUntil = 0;
@@ -1079,8 +1097,18 @@ const Sound = (() => {
     const key = areaOf.get(base) || base, prior = visits.get(key);
     const visit = prior && (key === place || ctx?.currentTime - prior.left < REVISIT) ? prior : null;
     const track = visit ? (visit.finished ? null : visit.id) : base;
-    const effects = context && !context.title ? ENTRY_EFFECTS : ['s_click'];
-    entryAudio = { track, effects };
+    const enteringWorld = context && !context.title;
+    const mix = enteringWorld && level('fx') && ambience?.();
+    const beds = new Map();
+    const include = id => beds.set(id, fxBuffers.get(id));
+    if (mix?.crowd && townCrowd(context)) include('s_ambient_market');
+    if (mix && waterAllowed(context)) {
+      for (const kind of ['stream','river','ocean']) if (mix.water?.[kind]) include('s_ambient_' + kind);
+      if (mix.field) Object.keys(FieldSound.weatherMix(mix.field)).forEach(include);
+    }
+    if (mix?.ambient) include('s_ambient_' + mix.ambient);
+    const effects = enteringWorld ? [...ENTRY_EFFECTS, ...beds.keys()] : ['s_click'];
+    const request = entryAudio = { track, effects, beds };
     if ((!level('mu') && !level('fx')) || !makeCtx() ||
         typeof fetch !== 'function' || typeof AbortController !== 'function') return;
     const started = performance.now();
@@ -1108,10 +1136,28 @@ const Sound = (() => {
     // Existing foreground work keeps its in-flight slots. Reserve queued slots for entry.
     fxQueue.length = 0;
     fxWarmed = false;
-    if (document.hidden) return;
-    if (track && level('mu') && !buf[track] && !musicLoads.has(track) && musicLoads.size < MUSIC_LOAD_LIMIT)
-      load(track);
-    if (level('fx')) for (const id of effects) loadEffect(id, false);
+    // Await decode (not merely fetch) while the scene warms. The existing
+    // request limits still apply. Each freed slot admits the next sample.
+    await Promise.all([prepareMusic(), prepareEffects()]);
+    async function prepareMusic() {
+      while (entryAudio === request && !document.hidden && track && level('mu') && !buf[track]) {
+        const active = musicLoads.get(track);
+        if (active && !active.entryCanceled) return active.promise;
+        if (!active && musicLoads.size < MUSIC_LOAD_LIMIT) return load(track);
+        await Promise.race([...musicLoads.values()].map(item => item.promise));
+      }
+    }
+    async function prepareEffects() {
+      const remaining = new Set(effects);
+      while (entryAudio === request && !document.hidden && level('fx') && !request.stalled) {
+        for (const id of remaining) {
+          if (fxBuffers.has(id) || beds.get(id) || fxRetry[id] > ctx.currentTime) remaining.delete(id);
+          else loadEffect(id, false);
+        }
+        if (!remaining.size || !fxLoads.size) break;
+        await Promise.race([...fxLoads.values()].map(item => item.settled));
+      }
+    }
   }
   function stopVoice(voice, collection) {
     if (!collection.has(voice)) return;
@@ -1135,10 +1181,10 @@ const Sound = (() => {
   // market recording on the effects bus and release it if updates cease.
   let crowd = null;
   const townCrowd = s => s?.town && !s.title && !s.fight && !s.venue && !s.dun;
-  function mixCrowd(amount) {
+  function mixCrowd(amount, beds) {
     const now = ctx.currentTime;
     if (!crowd && amount > 0) {
-      if (!playSample('s_ambient_market', 'crowd', null)) return;
+      if (!playSample('s_ambient_market', 'crowd', null, beds)) return;
     }
     if (!crowd) return;
     if (amount > 0) crowd.last = now;
@@ -1151,14 +1197,14 @@ const Sound = (() => {
   // must never start a loop after the player has left the bank.
   const water = new Map();
   const waterAllowed = s => s && !entryAudio && !s.entering && !s.title && !s.venue && !s.dun && !s.fight;
-  function mixWater(levels) {
+  function mixWater(levels, beds) {
     const now = ctx.currentTime;
     for (const kind of ['stream', 'river', 'ocean']) {
       const amount = levels?.[kind] || 0;
       if (amount && !water.has(kind) && fxVoices.size < FX_VOICES) {
         const id = 's_ambient_' + kind;
-        if (!fxBuffers.has(id)) { loadEffect(id, false); continue; }
-        playSample(id, 'water', kind);
+        if (!fxBuffers.has(id) && !beds?.get(id)) { loadEffect(id, false); continue; }
+        playSample(id, 'water', kind, beds);
       }
       const v = water.get(kind);
       if (!v) continue;
@@ -1173,14 +1219,14 @@ const Sound = (() => {
   // from a download callback. Only a fresh observation can request playback.
   const weatherVoices = new Map();
   let fieldCalls, fieldAt = -Infinity, bird = null;
-  function mixField(s) {
+  function mixField(s, beds) {
     const now = ctx.currentTime;
     if (s) fieldAt = now;
     const levels = s ? FieldSound.weatherMix(s) : {};
     for (const id of Object.keys(levels)) {
       if (weatherVoices.has(id) || weatherVoices.size >= 4 || fxVoices.size >= FX_VOICES-1) continue;
-      if (!fxBuffers.has(id)) loadEffect(id, false);
-      else playSample(id, 'weather', id);
+      if (!fxBuffers.has(id) && !beds?.get(id)) loadEffect(id, false);
+      else playSample(id, 'weather', id, beds);
     }
     for (const [id,v] of weatherVoices) {
       const amount = levels[id] || 0;
@@ -1227,8 +1273,8 @@ const Sound = (() => {
       for (const v of [...fxVoices]) if (v.ambient) stopVoice(v, fxVoices);
     }
   }
-  function playSample(id, name, detail) {
-    let b = fxBuffers.get(id) || buf[id];
+  function playSample(id, name, detail, beds) {
+    let b = beds?.get(id) || fxBuffers.get(id) || buf[id];
     if (!b) loadEffect(id, true);
     if (!b && (name === 'step' || name === 'hoof')) {
       const prefix = id.slice(0, -1);
@@ -1583,7 +1629,7 @@ const Sound = (() => {
       return;
     }
     if (name === 'field') {
-      mixField(detail && waterAllowed(src()) && performance.now() >= firstActionUntil ? detail : null);
+      mixField(detail && waterAllowed(src()) ? detail : null);
       return;
     }
     if (name === 'animal') {
