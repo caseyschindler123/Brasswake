@@ -1,47 +1,79 @@
 {
-  "live": "1cb2b18233ab490657d730b48bc51e702bafef1c",
-  "inputs": "db61f50416b86cc26290d72325ad00d11aabae9d6deb4b52c7f447fd83daa9c7",
+  "live": "16f819ada8dcaa862665f3f925fd94f9662c155d",
+  "inputs": "598bbf1bc9662781dc96ca1c0ac585da5ee5b5eae93db254316dad2a28b329fe",
   "templates": [
     {
-      "guide": "none",
-      "example": "",
-      "reason": "Ambient sound uses the existing proximity mixer in audio.js and vegetation levels in field_sound.js. There is no menu, visual asset or interaction change."
+      "guide": "menus",
+      "example": "game/src/shell.html",
+      "reason": "The existing full-screen loading cover already provides a status and Try again button outside the roster. Its focus, progress and input protection fit sound choices and resuming a paused field."
     }
   ],
   "dialogue": {
-    "revision": "a0eff3237a913c2b44114e8c682c87a0b94e1772a597d138ff9a0607f66ba6e2",
-    "unaffected": "Only outdoor background effects and the market recording change. No spoken lines, character actions, scenes or choices are affected."
+    "revision": "0546f10efeb03944bc56e848547bd6f9677c2b0e63fbcfc6e8cd867e32c0fdc2",
+    "unaffected": "The player sees technical recovery controls. No story scenes, speaker lines or dialogue choices change."
   },
   "changes": [
     {
       "paths": [
         "game/src/audio/audio.js",
-        "game/art/",
-        "arttools/packed_manifest.json"
+        "game/src/game.js"
       ],
       "guide": "systems/audio.md",
-      "before": "Crowd noise fades with the distance to multiple visible townspeople.",
-      "after": "A quiet market murmur fades with distance from a group of visible townspeople. The ten-second recording starts at a random point on each new visit to a group. A half-second crossfade joins the ends.",
-      "why": "The market PCM and mixer lower the old loop by about 11 dB together. EffectAssetTests checks the join and wilderness-crowd checks group approach and release. The preparation guide and catalog agree."
+      "before": "A later trusted input can unlock it without a separate launch prompt.",
+      "after": "Give each attempt eight seconds and retry missing recordings once automatically.",
+      "why": "The water-sound tests reject a missing track, effect, ambient loop and stalled decoder. The loading cover checks activation after preparation. Checked the entry description in Architecture and Menus."
     },
     {
       "paths": [
-        "game/src/audio/field_sound.js"
+        "game/src/game.js",
+        "game/src/audio/audio.js",
+        "game/src/style.css",
+        "game/src/shell.html"
       ],
-      "guide": "systems/audio.md",
-      "before": "Wind can accompany other weather and follows reeds, leaves and pines, including a snow-covered pine recording.",
-      "after": "In ordinary weather, a breeze rustles nearby leaves, pines and snowy branches for up to four seconds at a time. The timing varies within each 24-second interval, with at least ten seconds between swells.",
-      "why": "Field and mixer tests cover ordinary pauses, high winds and released voices. Reviewed the calendar, field cues and coast-sound for unchanged weather generation, reeds, shelter, seasons and rain."
+      "guide": "systems/menus.md",
+      "before": "Title music and destination sounds load in the background. Play never waits for an audio choice.",
+      "after": "If sound cannot start, choose **Enable sound** or **Retry sound**, depending on the cause. **Continue without sound** preserves saved levels.",
+      "why": "The arrival-recovery journey taps Retry sound or continues silently on a synthetic roster. Checked the matching audio guide, startup retry behavior and Settings preferences."
     },
     {
       "paths": [
-        "game/src/audio/effect_files.js",
-        "game/art/"
+        "game/src/audio/audio.js"
+      ],
+      "guide": "systems/audio.md",
+      "before": "",
+      "after": "Failed ambience starts release their voices so fresh location updates can try again without interrupting movement.",
+      "why": "The water-sound tests throw at node start and interrupt a running audio context. Checked the ambience, volume and visibility handlers, including the market loop."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/scene_b.js"
       ],
       "guide": "01_ARCHITECTURE.md",
-      "before": "each deflated creature call, injury, defeat and cave ambience file",
-      "after": "each deflated creature call, injury, defeat, cave ambience and market ambience file",
-      "why": "The existing deflate path keeps the longer market within the package budget. The field tests check byte equality and damage rejection. The offline journey reads the installed copy. The artwork inventory and preparation guide describe the same packaging."
+      "before": "Audio failures and gesture restrictions permit play without a separate launch decision.",
+      "after": "Check the first draw before committing the transition. A scene failure allows a retry. Audio failures allow another attempt or temporary silence.",
+      "why": "The field-hud arrival test forces a drawing error before the character transition. Checked the roster and ship landing paths and the updated Sound rules."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/scene_b.js",
+        "game/src/shell.html",
+        "game/src/style.css"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "",
+      "after": "A failed field frame gets one redraw without repeating simulation.",
+      "why": "The field-hud tests interrupt simulation or drawing and lose both canvases. The arrival-recovery journey checks Resume and the visible field. Reviewed the paused menu and startup controls."
+    },
+    {
+      "paths": [
+        "game/src/game.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "",
+      "after": "Outside Practice, `brasswake.diagnostics` holds up to twelve local records separate from saves.",
+      "why": "The arrival-recovery journey checks local evidence across reload. Reviewed the Practice boundary, save keys, page transitions and field callbacks for data separation."
     }
   ]
 }

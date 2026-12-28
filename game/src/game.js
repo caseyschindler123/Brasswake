@@ -15710,7 +15710,50 @@
       if(S===owner&&sceneOwner===owner)save();
     },1500);
   }
+  // Keep only coarse local evidence. Never serialize an error, URL, account or location.
+  const faultTimes = new Map();
+  function recordFault(kind) {
+    try {
+      if (PracticeBoot.active) return;
+      const now = Date.now();
+      if (now - (faultTimes.get(kind)||0) < 5000) return;
+      faultTimes.set(kind,now);
+      const key = 'brasswake.diagnostics', chars = CharacterBank.status();
+      const previous = JSON.parse(localStorage.getItem(key)||'[]');
+      const events = Array.isArray(previous) ? previous.filter(e =>
+        kind!=='active'||e?.kind!=='active'||e.at<performance.timeOrigin).slice(-11) : [];
+      events.push({kind, at:now, uptime:Math.round(performance.now()), loading:!!entry,
+        hidden:document.hidden, audio:Sound.state(), width:innerWidth, height:innerHeight,
+        app:[$('#app').offsetWidth,$('#app').offsetHeight], images:chars.used, pending:chars.pending});
+      localStorage.setItem(key, JSON.stringify(events));
+    } catch { /* Device storage may be unavailable during recovery. */ }
+  }
+  window.addEventListener('error',()=>recordFault('error'));
+  window.addEventListener('unhandledrejection',()=>recordFault('rejection'));
+  window.addEventListener('pageshow',()=>recordFault('pageshow'));
+  window.addEventListener('pagehide',()=>recordFault('pagehide'));
+  // A process kill may give the page no final callback. Retain a recent
+  // in-play sample without pushing earlier failures out of the log.
+  setInterval(()=>{
+    if(sceneUp && !document.hidden && !openingPresentation() && !startupPending)recordFault('active');
+  },30000);
+  let recoveryPaused=false;
+  function sceneRecovery(kind) {
+    recordFault(kind);
+    if(kind!=='paused'||entry)return;
+    recoveryPaused=true;
+    startupPending=true;
+    $('#app').inert=true;
+    $('#startup-progress').hidden=true;
+    $('#startup-status').textContent='The game paused while drawing the scene.';
+    const button=$('#startup-retry');
+    button.textContent='Resume';
+    button.hidden=false;
+    $('#artload').hidden=false;
+    button.focus({preventScroll:true});
+  }
   const HOST = {
+    recovery: sceneRecovery,
     calendar: calendarSnapshot, weather: calendarWeather,
     calendarPause(paused) { calendarExplicitPause = Boolean(paused); calendarResetTick(); },
     calendarCamp: openCalendarCamp,
@@ -16784,7 +16827,7 @@
   function soundUp() {
     Sound.init(() => openingPresentation() ? {
       title: true, entering: !!entry, picker: !entry && !loadError && registeredMenus?.current()?.pageId === 'start.world'
-    } : sceneSoundContext());
+    } : sceneSoundContext(), recordFault);
     const g = Engine.grade; Engine.grade = (t, q) => { const r = g(t, q); if (r && !r.err && r.grade) Sound.sfx(r.grade); return r; };
     const X = Scene.FX, sw = X.swing;
     X.swing = (a, b, kind, style) => {
@@ -23454,20 +23497,23 @@
     if(entry){
       const cover=$('#artload'), status=$('#startup-status'), progress=$('#startup-progress');
       cover.hidden=!entry.working&&registeredSession.isStartOpen();
-      const message=entry.working?'Preparing character…':entry.error;
+      const message=entry.soundMessage || (entry.working?'Preparing character…':entry.error);
       if(status.textContent!==message)status.textContent=message;
-      progress.hidden=!entry.working;
+      progress.hidden=!entry.working||!!entry.choice;
       progress.value=Math.max(entry.progress,entry.assets?.progress||0);
       $('#startup-retry').hidden=!entry.error||registeredSession.isStartOpen();
+      $('#startup-sound').hidden=$('#startup-silent').hidden=!entry.choice;
     }
     if(refreshRoster&&registeredSession.isStartOpen())registeredSession.refresh();
   }
   function cancelEntry(entered=false){
     if(!entry)return;
+    entry.choice?.('cancel');
     entry=null;
     if(!entered)Sound.cancelEntryAudio();
     startupPending=false;
-    $('#artload').hidden=true;
+    if(!entered)$('#artload').hidden=true;
+    $('#startup-sound').hidden=$('#startup-silent').hidden=true;
     syncStartupInput();
     paintEntry();
   }
@@ -23479,10 +23525,46 @@
     }
     return true;
   }
+  async function prepareSound(request) {
+    try { return await Sound.prepareArrival(sceneSoundContext(),Scene.entryAmbience); }
+    catch {
+      if(entry===request)Sound.cancelEntryAudio();
+      recordFault('audio');
+      return 'missing';
+    }
+  }
+  async function resolveSound(request,issue) {
+    while(entryStillCurrent(request) && !PracticeBoot.active && issue) {
+      const activation=issue==='activation';
+      recordFault(activation?'activation':'missing');
+      request.soundMessage=activation?'Tap to start sound.':'Some sounds couldn’t load.';
+      const button=$('#startup-sound');
+      button.textContent=activation?'Enable sound':'Retry sound';
+      const choice=await new Promise(resolve=>{
+        request.choice=resolve;
+        paintEntry(false);
+        button.focus({preventScroll:true});
+      });
+      if(!entryStillCurrent(request))return;
+      request.choice=null;
+      request.soundMessage='Preparing sound…';
+      paintEntry(false);
+      if(choice==='silent'){Sound.continueSilent();return;}
+      // A refused or stalled resume must leave both choices available.
+      let timer;
+      try {
+        await Promise.race([Sound.unlock(),new Promise(resolve=>{timer=setTimeout(resolve,1500);})]);
+      } finally {clearTimeout(timer);}
+      if(!entryStillCurrent(request))return;
+      issue=Sound.entryIssue();
+      if(issue==='missing')issue=await prepareSound(request);
+    }
+  }
   async function runEntry(request){
     if(!entryStillCurrent(request))return;
     request.working=true;
     request.error='';
+    request.soundMessage='';
     request.progress=0;
     startupPending=true;
     syncStartupInput();
@@ -23512,19 +23594,31 @@
       else if(!sceneUp||sceneOwner!==S||resetSceneForEntry)restoreEntryScene();
       if(!entryStillCurrent(request))return;
       ready=true;
-      const audio = Sound.prepareEntry(sceneSoundContext(),Scene.entryAmbience).catch(()=>{
-        if(entry===request)Sound.cancelEntryAudio();
-      });
+      const audio = prepareSound(request);
       const scene = Scene.warmScene(app(),(n,t)=>{
         if(entry!==request)return;
         request.progress=95+n*4/t;
         paintEntry(false);
       });
-      await Promise.all([scene,audio]);
+      await scene;
       if(!entryStillCurrent(request))return;
+      request.soundMessage='Preparing sound…';
+      paintEntry(false);
+      const result=await audio;
+      if(!entryStillCurrent(request))return;
+      await resolveSound(request,result==='missing'?result:Sound.entryIssue());
+      if(!entryStillCurrent(request))return;
+      Scene.paintArrival();
       cancelEntry(true);
-      try { request.finish(); }
+      // Finishing can commit a landing. Never replay that action after an exception.
+      try { await request.finish(); }
+      catch(error) {
+        console.error(error);
+        Scene.pause();
+        sceneRecovery('paused');
+      }
       finally { Sound.finishEntry(Scene.entryAmbience); }
+      if(!recoveryPaused&&!entry)$('#artload').hidden=true;
     }catch(error){
       if(entry!==request||S!==request.owner)return;
       Sound.cancelEntryAudio();
@@ -23533,6 +23627,7 @@
         return;
       }
       request.working=false;
+      request.soundMessage='';
       request.error=error?.message||'Brasswake could not finish loading.';
       startupPending=!registeredSession.isStartOpen();
       syncStartupInput();
@@ -23541,8 +23636,32 @@
     }
   }
 
-  $('#startup-retry').addEventListener('click',()=>{if(entry?.error)runEntry(entry);});
+  $('#startup-sound').addEventListener('click',()=>entry?.choice?.('retry'));
+  $('#startup-silent').addEventListener('click',()=>entry?.choice?.('silent'));
+  $('#startup-retry').addEventListener('click',()=>{
+    if(entry?.error)return void runEntry(entry);
+    if(!recoveryPaused)return;
+    if(staleDevice()||loadError){
+      recoveryPaused=false;
+      startupPending=false;
+      syncStartupInput();
+      $('#artload').hidden=true;
+      title();
+      return;
+    }
+    try {
+      vvFit();
+      Scene.paintArrival();
+      recoveryPaused=false;
+      startupPending=false;
+      syncStartupInput();
+      render();
+      $('#startup-retry').textContent='Try again';
+      $('#artload').hidden=true;
+    } catch { sceneRecovery('paused'); }
+  });
   function enterPreparedScene(finish,restoreScene){
+    Sound.resetSession();
     worldWarmup=null;
     entry={owner:S,account:A,world:A.world,finish,restoreScene};
     void runEntry(entry);

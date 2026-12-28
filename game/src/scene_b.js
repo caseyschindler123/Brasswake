@@ -7206,9 +7206,82 @@
       worstMs: percentile(1), over50Ms: sorted.filter(ms => ms > 50).length,
       intervalsMs: sample.intervals.map(ms => Math.round(ms * 10) / 10) };
   }
+  // Never replay a partially completed step. Repaint the current state once,
+  // then require a successful full frame before another automatic recovery.
+  let repaintNeeded=false, frameFailed=false, lostSince=0;
+  const lostCanvases=new Set();
+  function watchSceneContexts() {
+    for(const canvas of [cv,ov]) {
+      canvas.addEventListener('contextlost',()=>{
+        if(!lostCanvases.size)lostSince=performance.now();
+        lostCanvases.add(canvas);
+        repaintNeeded=true;
+        clearSceneControls();
+        host.recovery?.('contextlost');
+      });
+      canvas.addEventListener('contextrestored',()=>{
+        if(lostCanvases.delete(canvas))host.recovery?.('contextrestored');
+      });
+    }
+  }
+  function repaintScene() {
+    // A failed draw can leave clips, blend modes and unmatched saves behind.
+    for(const context of [cx,ox]) {
+      if(context.reset)context.reset();
+      else context.canvas.width=context.canvas.width;
+    }
+    depth=null;
+    draw();
+    repaintNeeded=false;
+  }
+  function paintArrival() {
+    if(!map||!P||map.pending)return;
+    if(lostCanvases.size||cx.isContextLost?.()||ox.isContextLost?.())
+      throw new Error('The display is unavailable. Try again.');
+    try {
+      if(repaintNeeded)repaintScene();
+      else draw();
+      frameFailed=false;
+    } catch(error) {
+      repaintNeeded=true;
+      drawingFrame=false;
+      throw error;
+    }
+  }
+  function pauseAfterFailure() {
+    pause();
+    frameFailed=false;
+    host.recovery?.('paused');
+  }
   function loop(ts) {
     raf=0;
     if(!running)return;
+    if(lostCanvases.size) {
+      // Give the browser a short opportunity to restore both surfaces.
+      if(ts-lostSince>=1500)pauseAfterFailure();
+      else raf=requestAnimationFrame(loop);
+      return;
+    }
+    try {
+      if(repaintNeeded) {
+        last=ts;
+        repaintScene();
+      } else {
+        advanceFrame(ts);
+        frameFailed=false;
+      }
+    } catch(error) {
+      const persistent=frameFailed||repaintNeeded;
+      frameFailed=repaintNeeded=true;
+      drawingFrame=false;
+      host.recovery?.('frame');
+      if(running&&persistent)pauseAfterFailure();
+    }
+    // A combat tick can open live loot, pausing and resuming the scene
+    // before this frame ends. Reuse the callback already queued by resume.
+    if(running&&!raf)raf=requestAnimationFrame(loop);
+  }
+  function advanceFrame(ts) {
     if(frameCapture && frameCapture.intervals.length < frameCaptureLimit)recordFrame(ts);
     const elapsed=Math.max(0,(ts-last)/1000||0);
     last=ts;
@@ -7244,9 +7317,6 @@
       host.farmTick?.(elapsed,travelIntent,continuous?CareerContracts.travelTime(elapsed,simulated,walked):0);
     }
     draw();
-    // A combat tick can open live loot, pausing and resuming the scene
-    // before this frame ends. Reuse the callback already queued by resume.
-    if(!raf)raf=requestAnimationFrame(loop);
   }
   const cameraZoom=Object.freeze({min:115,max:200});
   const cameraLimit=value=>clamp(value,cameraZoom.min/100,cameraZoom.max/100);
@@ -7289,7 +7359,7 @@
     if (!lightCv) lightCv = mk(vw, vh);
     if (lightCv.width !== vw) lightCv.width = vw;
     if (lightCv.height !== vh) lightCv.height = vh;
-    if (!running && map && P) draw();
+    if (!running && map && P && !repaintNeeded) draw();
   }
 
   /* ---------- public ---------- */
@@ -7300,6 +7370,7 @@
     boatControls.className='boat-controls';
     el.append(boatControls);
     host = h; cameraScale=preferredZoom(h); wrap = el; cv = mk(1, 1); ov = mk(1, 1); cv.className = 'game'; ov.className = 'over'; el.prepend(ov); el.prepend(cv); cx = cv.getContext('2d'); ox = ov.getContext('2d');
+    watchSceneContexts();
     document.addEventListener('visibilitychange', interruptFrameCapture);
     miniCanvas = el.querySelector('#minimap canvas');
     miniContext = miniCanvas?.getContext('2d');
@@ -8048,8 +8119,15 @@
   function resume() {
     // A live HUD callback can restore the world during its own draw.
     // Keep the current frame and let the existing loop paint the next one.
-    if (running && drawingFrame) return;
-    size(); if (!map || running) { if (map) draw(); return; } running = true; last = performance.now(); if (!raf) raf = requestAnimationFrame(loop); }
+    if (running && (drawingFrame || repaintNeeded)) return;
+    size();
+    if (!map) return;
+    if (running) { draw(); return; }
+    running=true;
+    last=performance.now();
+    if(lostCanvases.size)lostSince=last;
+    if(!raf)raf=requestAnimationFrame(loop);
+  }
   function pause(options) {
     running = false;
     // A conversation can open immediately after loading the ship or the pier.
@@ -8435,7 +8513,7 @@
     };
   }
   return { cameraZoom, storyCast, isSwimming, swimSeconds:()=>lastSwimSeconds, reconcileWater, dryRecoveryBank, fixedCampSleepSite, worldRouteAudit:()=>worldRouteAudit(world), syncFieldTravelers, wildernessObservation, retireTamed, fieldSites, fieldRange, fishingGuideWaters, plantGuideSite, prepareFishingAppearance, riverFishingQuota, waterProfileAt:(x,y)=>BoatRoutes.waterProfile(world,x,y),validFishingMigrationStance, prepareSurface, ecologyLayoutAudit, householdThumb,householdSeamProof,projectGround,projectHeading,chartAxes,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, resetCameraZoom, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, entryAmbience, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonFoot: () => [P.fx,P.fy], dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
-    pilgrimageSite, pilgrimageReturn, resetPilgrimageKeeper,
+    paintArrival, pilgrimageSite, pilgrimageReturn, resetPilgrimageKeeper,
     pilgrimageGround, pilgrimageGroundAudit, beginPilgrimageBout, endPilgrimageBout, pilgrimageSavePosition,
     watchPilgrimageBout, pilgrimageWatching, endPilgrimageWatch,
     refreshIce, stageSurface, commitSurface, releasedIce,

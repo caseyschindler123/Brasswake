@@ -16,7 +16,11 @@ Title music warms in the background. Online, the character picker warms only the
 
 After world construction, the loading screen stays up while the scene and enabled destination sounds prepare together. Wait for decoded music, nearby water, market and weather loops, the local room cue and initial effects (click, doors, combat, fishing, steps and hooves). Skip muted and zero-volume channels. The mixer holds the destination loops until it checks the live location again and starts the applicable loops. The ordinary effect cache retains its size. Click, doors, swing, hit, steps and hooves have priority for three seconds. Animal calls and occasional room sounds keep their own timing.
 
-Decoding can proceed before browser activation. Only a running context plays audio. A later trusted input can unlock it without a separate launch prompt. Abandoning a character cancels its warmup. A failed recording cannot block the other sounds. If an effect hits its eight-second deadline, remaining requests can finish in play. Music retries use the mixer cooldown and effects can load on later use. Repeated failures appear under Sound in Settings.
+Check the decoded destination track, local loops and first actions together. Give each attempt eight seconds and retry missing recordings once automatically. Keep completed buffers and check the local loops again even during a retry. Cancel work for an abandoned character. A missing recording or stalled decoder leaves **Retry sound** and **Continue without sound** on the cover. A blocked context with decoded sound offers **Enable sound** instead of a download retry. Check playback again after a tap. A stalled activation returns control after 1.5 seconds.
+
+Continuing silently turns off both channels for this entry without saving a preference. Turn channels back on individually in Settings or enter a character again to use saved levels. Muted channels and intentionally finished themes need no prompt. Direct Practice links still open before a gesture. Browsers without Web Audio can play silently and show a warning under Sound in Settings.
+
+Visibility, page return, focus and trusted input can resume audio. A device interruption triggers a resume attempt. A closed context can be rebuilt on the next activation. Failed ambience starts release their voices so fresh location updates can try again without interrupting movement.
 
 ## Local cues
 
@@ -69,6 +73,8 @@ In the [water and mixer tests](../../qa/rules/water-sound.test.cjs), wait for ea
 In the [Stable Audio preparation tool](../../../arttools/music/prepare_stable_audio.py), filter joins by phraseSimilarity ≥ 0.80 and energyLogMismatch ≤ 0.5 before ranking. A higher-scoring failed join can hide a valid one.
 
 ## Decision log
+
+- 2026-12-28. Check decoded sound and browser activation before opening play. Bound retries, offer temporary silence and isolate mixer failures from the game loop.
 
 - 2026-12-28. Use a longer, softer market recording with a varied starting point. Leave silence between ordinary tree rustles and keep high winds audible at a lower level.
 

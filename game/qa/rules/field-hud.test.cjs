@@ -166,3 +166,108 @@ test('World terrain chooses the same ground and biome without sampling unused la
   assert.deepEqual(used.filter(([i])=>i===1),[[1,8]]);
   assert.deepEqual(used.filter(([i])=>i===6),[[6,6],[6,7],[6,9]]);
 });
+
+// Drive the shipped scheduler with a single synthetic display and faulting callbacks.
+function frameHarness(){
+  const source=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const extract=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));
+  const events=[],steps=[],requests=[],faults={};
+  const stage=[new EventTarget(),new EventTarget()];
+  const run=new Function('events','steps','requests','faults','stage',`
+    let now=0,raf=0,serial=0,running=false,drawingFrame=false,last=0,farmRefreshAt=Infinity,depth;
+    const performance={now:()=>now},requestAnimationFrame=cb=>{requests.push(cb);return ++serial;};
+    const inputAvailable=()=>false,map={},world={},P={},document={hidden:false},[cv,ov]=stage;
+    const cx={reset:()=>events.push('reset-world')},ox={reset:()=>events.push('reset-overlay')};
+    const host={recovery:kind=>events.push(kind)};
+    function clearSceneControls(){events.push('clear')}
+    function syncSceneControls(){}
+    function size(){}
+    function draw(){events.push('draw');if(faults.draw)throw new Error('draw failure')}
+    function step(dt){
+      steps.push(dt);
+      if(faults.reenter){pause();resume();}
+      if(faults.step)throw new Error('step failure');
+    }
+    ${extract('  let frameCapture =','  const cameraZoom=')}
+    ${extract('  function resume() {','  function act()')}
+    watchSceneContexts();
+    return {resume,pause,map,arrival:()=>paintArrival(),tick(ms){requests.shift()(now+=ms)}};
+  `)(events,steps,requests,faults,stage);
+  run.resume();
+  return {...run,events,steps,requests,faults,stage};
+}
+
+test('Arrival paints under the cover without advancing and passes failures back to the entry retry',()=>{
+  const f=frameHarness();
+  f.pause();
+  f.map.pending=true;
+  f.arrival();
+  assert.deepEqual(f.events,['clear']);
+  f.map.pending=false;
+  f.faults.draw=true;
+  assert.throws(f.arrival,/draw failure/);
+  f.faults.draw=false;
+  f.arrival();
+  assert.deepEqual(f.events.slice(-3),['reset-world','reset-overlay','draw']);
+  f.stage[1].dispatchEvent(new Event('contextlost'));
+  assert.throws(f.arrival,/display/);
+  assert.equal(f.steps.length,0);
+});
+
+test('A failed field frame recovers by redrawing without replaying simulation or adding a second loop',()=>{
+  for(const fault of ['draw','step']){
+    const f=frameHarness();
+    f.faults[fault]=true;
+    f.tick(16);
+    assert.deepEqual(f.steps,[.016]);
+    assert.ok(f.events.includes('frame'));
+    assert.equal(f.requests.length,1);
+    f.faults[fault]=false;
+    f.tick(200);
+    assert.deepEqual(f.steps,[.016]);
+    assert.deepEqual(f.events.slice(-3),['reset-world','reset-overlay','draw']);
+    f.faults.reenter=true;
+    f.tick(20);
+    assert.deepEqual(f.steps,[.016,.02]);
+    assert.equal(f.requests.length,1);
+  }
+});
+
+test('Persistent faults stop the field until Resume and a paused screen stays paused',()=>{
+  for(const fault of ['draw','step']){
+    const f=frameHarness();
+    f.faults[fault]=true;
+    f.tick(16);f.tick(16);
+    if(fault==='step')f.tick(16);
+    assert.equal(f.requests.length,0);
+    assert.deepEqual(f.events.slice(-2),['clear','paused']);
+    f.faults[fault]=false;
+    const count=f.steps.length;
+    f.resume();f.tick(16);
+    assert.equal(f.steps.length,count);
+    f.tick(16);
+    assert.equal(f.steps.length,count+1);
+    f.pause();f.tick(16);
+    assert.equal(f.requests.length,0);
+  }
+});
+
+test('Both field canvases must recover before movement resumes, with a bounded wait for restoration',()=>{
+  const f=frameHarness();
+  const send=(n,type)=>f.stage[n].dispatchEvent(new Event(type));
+  send(0,'contextlost');send(1,'contextlost');
+  f.tick(16);
+  send(0,'contextrestored');f.tick(250);
+  assert.equal(f.steps.length,0);
+  send(1,'contextrestored');f.tick(16);
+  assert.equal(f.events.at(-1),'draw');
+  assert.equal(f.steps.length,0);
+  f.tick(16);
+  assert.deepEqual(f.steps,[.016]);
+  send(0,'contextlost');f.tick(16);f.tick(1600);
+  assert.equal(f.events.at(-1),'paused');
+  send(0,'contextrestored');
+  assert.equal(f.requests.length,0);
+  f.resume();f.tick(16);f.tick(16);
+  assert.deepEqual(f.steps,[.016,.016]);
+});

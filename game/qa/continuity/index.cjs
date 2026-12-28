@@ -660,7 +660,66 @@ async function lateDeparture(env) {
   await resume();
 }
 
+async function arrivalRecovery(env) {
+  const {page,profile,capture}=env;
+  const use=button=>profile.startsWith('phone')?button.tap():button.click();
+  await boot(env);
+  const before=await read(page,'brasswake.sound');
+  const supported=await page.evaluate(()=>{
+    if(!window.AudioContext&&!window.webkitAudioContext)return false;
+    const get=window.fetch;
+    window.missingHits=0;
+    window.fetch=(url,...args)=>{
+      if(url==='art/fx/s_hit.wav' && ++window.missingHits<=2)
+        return Promise.reject(Error('Synthetic unavailable hit'));
+      return get(url,...args);
+    };
+    return true;
+  });
+  await use(play(page,'c90000'));
+  if(supported){
+    const retry=page.locator('#startup-sound');
+    await retry.waitFor({timeout:65000});
+    assert.equal(await page.evaluate(()=>missingHits),2);
+    assert.ok(await page.locator('#app').evaluate(el=>el.inert));
+    await capture('sound-unavailable');
+    const silent=profile==='desktop-chromium';
+    await use(silent?page.locator('#startup-silent'):retry);
+    await page.locator('#artload').waitFor({state:'hidden'});
+    const audio=await page.evaluate(()=>({pref:Sound.pref(),track:Sound.playing(),hit:Sound.status().effects.cached.includes('s_hit')}));
+    if(silent){
+      assert.equal(audio.track,null);
+      assert.equal(audio.pref.mu+audio.pref.fx,0);
+      assert.equal(await read(page,'brasswake.sound'),before);
+    } else {
+      assert.ok(audio.track&&audio.hit);
+    }
+  }
+  await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
+  if(!supported)assert.match(await page.evaluate(()=>Sound.warning()),/does not support sound/);
+  const canvas=page.locator('#stage canvas.game');
+  await canvas.dispatchEvent('contextlost');
+  const resume=page.getByRole('button',{name:'Resume',exact:true});
+  await resume.waitFor();
+  await capture('drawing-paused');
+  await canvas.dispatchEvent('contextrestored');
+  await use(resume);
+  await page.locator('#artload').waitFor({state:'hidden'});
+  await page.waitForFunction(()=>Scene.viewSettled()&&!document.querySelector('#app').inert);
+  await require('../journey/player.cjs').scene(page);
+  await capture('drawing-resumed');
+  await effectsSettled(page);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await ready(page);
+  await selected(page,'c90000');
+  const records=JSON.parse(await read(page,'brasswake.diagnostics'));
+  assert.ok(records.length<=12 && records.some(e=>e.kind==='paused'));
+  assert.equal(await read(page,'brasswake.sound'),before);
+  await effectsSettled(page);
+}
+
 module.exports = [
+  {name:'arrival-recovery',localOnly:true,run:arrivalRecovery},
   {name:'late-departure-notices',profiles:['phone-chromium'],localOnly:true,timeout:150000,run:lateDeparture},
   {name:'world-slot-resume', hosted:true, run:entry},
   {name:'restore-before-update', hosted:true, run:restore},

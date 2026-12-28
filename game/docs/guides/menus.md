@@ -8,6 +8,7 @@ Find the same player action in the game first. If a vendor only changes identity
 
 | What the player needs | Existing page and implementation | Preserve |
 | --- | --- | --- |
+| Recover before play or after a drawing fault | [Loading cover](../../src/shell.html) and [entry controls](../../src/game.js) | Show one status and focused actions. Keep the scene inert until the player can resume. |
 | Buy stock, sell items and open services at the same counter | `shop.stallkeeper` in [MenuMarket](../../src/interface/menu_market.js), [market host](../../src/interface/menu_market_host.js) | Buy, Sell, Services. Character purse and bag. Review sale before settlement. |
 | Sell crops or buy seeds for the household | `market` in [MenuMarket](../../src/interface/menu_market.js) | Household wallet, farm capacity, buyer allowance and daily limits |
 | Choose a service or inspect one offer at a time | `shop.travel`, `shop.resident` or `shop.specialist` in [MenuShop](../../src/interface/menu_shop.js), [shop host](../../src/interface/menu_shop_host.js) | Inspect, then `shop.offer`. Use `shop.sales` for the travelling merchant’s separate sale list. |
@@ -56,6 +57,8 @@ Use this checklist with the existing page. Copy the [synthetic host](../../qa/gu
 - Enter from the actual NPC, check portrait and landscape touch, desktop keyboard and pointer, return focus and disabled explanations. Verify money, destination, reload and interrupted saves. Run [scope checks](../05_CODING_WORKFLOW.md#scope-based-criteria) for all affected systems.
 
 ## Decision log
+
+- 2026-12-28. Reuse the loading cover and its retry control for audio and drawing recovery outside a menu.
 
 - 2026-12-28. Reuse the Bag’s item sheet and Close seal for inspection over the visible Bag. Keep the navigation controls of separate reviews and profession kits.
 

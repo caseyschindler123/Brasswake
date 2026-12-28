@@ -670,7 +670,15 @@ const Sound = (() => {
     muVolume: percent(saved?.muVolume, DEFAULT_VOLUME.mu),
     fxVolume: percent(saved?.fxVolume, DEFAULT_VOLUME.fx)
   };
-  const level = channel => pref[channel] ? pref[channel + 'Volume'] / 100 : 0;
+  const mutedHere = new Set();
+  const level = channel => pref[channel] && !mutedHere.has(channel) ? pref[channel + 'Volume'] / 100 : 0;
+  let report = () => {};
+  function protect(fn) {
+    return (...args) => {
+      try { return fn(...args); }
+      catch { report('audio'); }
+    };
+  }
   const savePref = () => { try { (typeof PracticeBoot==='undefined' ? localStorage : PracticeBoot.storage).setItem(PREF, JSON.stringify(pref)); } catch (e) { } };
   const buf = {}, order = [], retry = {}, pos = {};
   const musicLoads = new Map(), MUSIC_LOAD_LIMIT = 2;
@@ -696,9 +704,18 @@ const Sound = (() => {
     return visit.finished ? null : visit.id;
   }
 
+  const available = () => window.AudioContext || window.webkitAudioContext;
   function makeCtx() {
+    if (ctx?.state === 'closed') {
+      cur = null;
+      silenceEffects();
+      ctx = master = limiter = muBus = fxBus = null;
+      for (const id of Object.keys(retry)) delete retry[id];
+      for (const id of Object.keys(fxRetry)) delete fxRetry[id];
+      for (const key of Object.keys(recent)) delete recent[key];
+    }
     if (ctx) return ctx;
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    const AC = available(); if (!AC) return null;
     try { ctx = new AC(); } catch (e) { return null; }
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
     master = ctx.createGain();
@@ -708,6 +725,12 @@ const Sound = (() => {
     fxBus = ctx.createGain(); fxBus.gain.value = level('fx'); fxBus.connect(master);
     const n = ctx.sampleRate; noiseBuf = ctx.createBuffer(1, n, n);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const created = ctx;
+    created.onstatechange = () => {
+      if (created !== ctx || document.hidden) return;
+      if (created.state === 'interrupted') unlock();
+      else if (created.state === 'running') tick();
+    };
     return ctx;
   }
   const leavesDocument = target => target?.closest?.('[data-document-navigation]');
@@ -718,6 +741,7 @@ const Sound = (() => {
   }
   function warning() {
     if (!level('mu') && !level('fx')) return '';
+    if (!available()) return 'This browser does not support sound.';
     if (unlockFailures >= 2 && ctx?.state !== 'running') return 'Audio unavailable. Tap to retry.';
     if (ctx?.state !== 'running') return '';
     if (level('mu') && want && soundFailures.get(want) >= 2) return 'Music unavailable. Retrying…';
@@ -725,7 +749,7 @@ const Sound = (() => {
       return 'Some effects are unavailable.';
     return '';
   }
-  function unlock(event) {
+  const unlock = protect(event => {
     // Leave audio activation to the destination when this gesture navigates.
     if (leavesDocument(event?.target) && (event.type !== 'keydown' || event.key === 'Enter' || event.key === ' ')) return;
     const c = makeCtx();
@@ -734,25 +758,28 @@ const Sound = (() => {
     // optional actions if the player stays on the picker after that gesture.
     if (event?.isTrusted && !entryAudio && src()?.picker && !document.hidden && level('fx'))
       pickerWarmAt = performance.now() + 800;
-    const activated = () => {
+    const activated = protect(() => {
+      if (c !== ctx || document.hidden) return;
       if (c.state !== 'running') { unlockFailures++; return; }
       unlockFailures = 0;
       tick(); pumpEffects(); warmEffects();
-    };
+    });
     if (c.state === 'running') activated();
-    else c.resume().then(activated, () => { unlockFailures++; });
-  }
+    else return c.resume().then(activated, () => { unlockFailures++; });
+  });
   document.addEventListener('pointerdown', unlock, true);
   document.addEventListener('touchend', unlock, true);
   document.addEventListener('keydown', unlock, true);
-  document.addEventListener('visibilitychange', () => {
+  document.addEventListener('visibilitychange', protect(() => {
     if (!ctx) return;
     if (document.hidden) { silenceEffects(); tick(); ctx.suspend().catch(() => { }); }
-    else ctx.resume().then(() => { tick(); warmEffects(); }).catch(() => { });
-  });
+    else unlock();
+  }));
   if (window.addEventListener) {
     window.addEventListener('blur', () => { candidate = null; });
-    window.addEventListener('focus', () => { candidate = null; tick(); });
+    const wake = () => { candidate = null; if (ctx && !document.hidden) unlock(); };
+    window.addEventListener('focus', wake);
+    window.addEventListener('pageshow', wake);
   }
 
   function trimCache() {
@@ -804,7 +831,7 @@ const Sound = (() => {
     return request.promise;
   }
   function prepareTitle() {
-    if (!level('mu') || buf.m_title) return;
+    if (!available() || !level('mu') || buf.m_title) return;
     if (!titleBytes && !musicLoads.has('m_title')) {
       const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 8000);
       titleBytes = musicBytes('m_title', controller.signal).catch(error => {
@@ -858,7 +885,8 @@ const Sound = (() => {
     // Keep the last audible area until its replacement both settles and loads.
     return now - candidate.since >= AREA_SETTLE ? id : surface;
   }
-  function tick() {
+  const tick = protect(updateMusic);
+  function updateMusic() {
     if (!ctx) return;
     updateEffectContext();
     if (pickerWarmAt != null) {
@@ -1055,11 +1083,13 @@ const Sound = (() => {
   // cache reclaim those slots for nearby creatures and subsequent actions.
   const ENTRY_EFFECTS = [...FIRST_ACTIONS, 's_thrust', 's_hurt', 's_bow', 's_miss',
     's_fish_cast', 's_fish_catch', 's_fish_empty'];
-  function cancelEntryAudio() {
+  function cancelEntryAudio(hold=false) {
     firstActionUntil = 0;
     if (!entryAudio) return;
     const { track, effects } = entryAudio;
-    entryAudio = null;
+    // Change owner to end both preparation loops. Keep the mixer gated while
+    // the player decides so the last aborted load cannot restart from tick().
+    entryAudio = hold ? {track,effects,beds:entryAudio.beds} : null;
     for (const id of effects) {
       const index = fxQueue.indexOf(id);
       if (index !== -1) fxQueue.splice(index, 1);
@@ -1068,6 +1098,51 @@ const Sound = (() => {
     }
     const request = musicLoads.get(track);
     if (request) { request.entryCanceled = true; request.controller.abort(); }
+  }
+  // Only the current location and the first actions are part of the gate.
+  // Loop buffers may already have left the rolling cache.
+  function entryIssue() {
+    const request = entryAudio;
+    if (!available() || (!level('mu') && !level('fx'))) return null;
+    if (request && !request.track && !level('fx')) return null;
+    if (!request || !ctx) return 'missing';
+    if (level('mu') && request.track && !buf[request.track]) return 'missing';
+    if (level('fx') && request.effects.some(id => !fxBuffers.has(id) && !request.beds.get(id))) return 'missing';
+    return ctx.state === 'running' && !document.hidden ? null : 'activation';
+  }
+  async function prepareArrival(context, ambience) {
+    for (let attempt=0; attempt<2; attempt++) {
+      const pending = prepareEntry(context, ambience);
+      const owner = entryAudio;
+      let timer;
+      try {
+        const timeout = new Promise(resolve => {
+          timer = setTimeout(()=>resolve('timeout'), DECODE_MS);
+        });
+        const result = await Promise.race([pending, timeout]);
+        if (owner !== entryAudio) return 'canceled';
+        if (result === 'timeout') cancelEntryAudio(true);
+        const issue = entryIssue();
+        if (!issue || issue === 'activation' || document.hidden) return issue;
+      } finally { clearTimeout(timer); }
+    }
+    return 'missing';
+  }
+  function continueSilent() {
+    cancelEntryAudio();
+    mutedHere.add('mu');
+    mutedHere.add('fx');
+    if (ctx) {
+      muBus.gain.value = fxBus.gain.value = 0;
+      silenceEffects();
+      tick();
+    }
+  }
+  function resetSession() {
+    if (!mutedHere.size) return;
+    mutedHere.clear();
+    if (muBus) muBus.gain.value = level('mu');
+    if (fxBus) fxBus.gain.value = level('fx');
   }
   function finishEntry(ambience) {
     const beds = entryAudio?.beds;
@@ -1102,14 +1177,14 @@ const Sound = (() => {
     const beds = new Map();
     const include = id => beds.set(id, fxBuffers.get(id));
     if (mix?.crowd && townCrowd(context)) include('s_ambient_market');
-    if (mix && waterAllowed(context)) {
+    if (mix && outdoorLocation(context)) {
       for (const kind of ['stream','river','ocean']) if (mix.water?.[kind]) include('s_ambient_' + kind);
       if (mix.field) Object.keys(FieldSound.weatherMix(mix.field)).forEach(include);
     }
     if (mix?.ambient) include('s_ambient_' + mix.ambient);
     const effects = enteringWorld ? [...ENTRY_EFFECTS, ...beds.keys()] : ['s_click'];
     const request = entryAudio = { track, effects, beds };
-    if ((!level('mu') && !level('fx')) || !makeCtx() ||
+    if (!available() || (!level('mu') && !level('fx')) || !makeCtx() ||
         typeof fetch !== 'function' || typeof AbortController !== 'function') return;
     const started = performance.now();
     // Retry the entry's own sounds without inheriting a previous failure cooldown.
@@ -1196,7 +1271,8 @@ const Sound = (() => {
   // The scene sends fresh distances every .2 s. A finished download alone
   // must never start a loop after the player has left the bank.
   const water = new Map();
-  const waterAllowed = s => s && !entryAudio && !s.entering && !s.title && !s.venue && !s.dun && !s.fight;
+  const outdoorLocation = s => s && !s.entering && !s.title && !s.venue && !s.dun && !s.fight;
+  const waterAllowed = s => !entryAudio && outdoorLocation(s);
   function mixWater(levels, beds) {
     const now = ctx.currentTime;
     for (const kind of ['stream', 'river', 'ocean']) {
@@ -1343,10 +1419,15 @@ const Sound = (() => {
     }
     fxVoices.add(voice);
     node.onended = () => { fxVoices.delete(voice); voice.disconnect(); };
-    if (name === 'weather') node.start(0, node.loopStart + Math.random()*FieldClips[id]);
-    else if (name === 'crowd') node.start(0, Math.random()*b.duration);
-    else if (name === 'bird') node.start(detail.at);
-    else node.start();
+    try {
+      if (name === 'weather') node.start(0, node.loopStart + Math.random()*FieldClips[id]);
+      else if (name === 'crowd') node.start(0, Math.random()*b.duration);
+      else if (name === 'bird') node.start(detail.at);
+      else node.start();
+    } catch (error) {
+      stopVoice(voice, fxVoices);
+      throw error;
+    }
     lastSample = id; effectSerial++;
     return true;
   }
@@ -1657,8 +1738,9 @@ const Sound = (() => {
   }
 
   function setLevel(channel, key, value) {
-    if (pref[key] === value) return;
     const previous = level(channel);
+    const restored = key === channel && mutedHere.delete(channel);
+    if (!restored && pref[key] === value) return;
     pref[key] = value;
     savePref();
     const music = channel === 'mu', bus = music ? muBus : fxBus, next = level(channel);
@@ -1676,9 +1758,11 @@ const Sound = (() => {
     setLevel(channel, key, percent(value, pref[key]));
   }
   /* source() returns title/fight/boss/dun/region/town, or null for silence. */
-  function init(source) { src = source; if (!timer) timer = setInterval(tick, 400); }
-  return { init, unlock, warning, beginIncident, prepareTitle, finishPickerWarmup, prepareEntry, cancelEntryAudio, finishEntry, sfx, buttonClick, setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),
-    pref: () => ({ ...pref }), state: () => ctx ? ctx.state : 'none', playing: () => cur ? cur.id : null, MUSIC, trackFor, effects: () => Object.keys(SFX),
+  function init(source, onFault) { src = source; if (onFault) report = onFault; if (!timer) timer = setInterval(tick, 400); }
+  return { init, unlock, warning, beginIncident, prepareTitle, finishPickerWarmup, prepareEntry, cancelEntryAudio,
+    entryIssue, prepareArrival, continueSilent:protect(continueSilent), resetSession:protect(resetSession),
+    finishEntry:protect(finishEntry), sfx:protect(sfx), buttonClick:protect(buttonClick), setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),
+    pref: () => ({ ...pref, mu:mutedHere.has('mu')?0:pref.mu, fx:mutedHere.has('fx')?0:pref.fx }), state: () => ctx ? ctx.state : 'none', playing: () => cur ? cur.id : null, MUSIC, trackFor, effects: () => Object.keys(SFX),
     SAMPLES, sampleFor, primeVoice,
     status: () => ({ incident: incident?.status() || null, wanted: want, playing: cur ? cur.id : null, pending: pending ? pending.id : musicLoads.keys().next().value || null, loading:[...musicLoads.keys()], loadLimit:MUSIC_LOAD_LIMIT, cached: order.slice(), cue: cueId,
       effects: { cached: [...fxBuffers.keys()], bytes: fxBytes, loading: [...fxLoads.keys()], queued: fxQueue.slice(), voices: fxVoices.size, synthVoices: synthVoices.size, lastSample, serial: effectSerial } }),
