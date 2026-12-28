@@ -87,7 +87,7 @@
     const open=(x,y,room)=>{
       const i=y*m.w+x;
       return (reachable[i]||b?.blackwake&&m.blackwake.townCells.has(i))&&chartOpen(m,x,y)&&
-        !occupied.has(i)&&!m.doorApproaches.has(i)&&!m.props.some(p=>p.x===x&&p.y===y)&&
+        !occupied.has(i)&&!m.doorApproaches.has(i)&&
         (room?b.plan.tiles[(y-b.y)*b.w+x-b.x]===Buildings.FLOOR&&x>b.x&&x<b.x+b.w-1&&y>b.y&&y<b.y+b.h-1:
           !m.venueRoofs.has(i)&&!m.landmarkCells.has(i));
     };
@@ -96,18 +96,25 @@
       if(!open(x,y,room))continue;
       const across=east?-dy:dx,along=east?dx:dy;
       for(const [u,v] of [[0,1],[1,0],[0,-1],[-1,0]]){
-        if(!open(x+u,y+v,room)||!landmarkStepClear(m,x,y,x+u,y+v))continue;
+        if(!open(x+u,y+v,room)||!landmarkStepClear(m,x,y,x+u,y+v)||
+          buildingFloorHit(m,null,x,y,x+u,y+v,.015,true))continue;
         const inset=room?Math.min(5,Math.floor((east?b.w:b.h)/2)):0;
         const score=(room?-30:0)+Math.abs(across-side*1.6)+2*Math.abs(along+inset)+(u+v<0?1:0);
         options.push({x,y,room,customer:[x+u,y+v],score});
       }
     }
-    return options.sort((a,c)=>a.score-c.score)[0];
+    options.sort((a,c)=>a.score-c.score);
+    if(!b||b.blackwake)return options[0];
+    // Measured stairs and guest tables can divide an otherwise open floor.
+    const from=[x0,y0];
+    const route=Navigation.create(m.w,m.h,(x,y)=>chartRouteOpen(m,x,y),
+      (x,y,u,v)=>landmarkStepClear(m,x,y,u,v)&&!buildingFloorHit(m,null,x,y,u,v,Movement.radius));
+    return options.find(o=>route.route(from,o.customer,[],300,{rejectEnclosedGoal:true}))||options[0];
   }
 
   function fitTradeCounters(m,reachable){
     const lots=new Map(m.blds.map(b=>[b.plan?.id,b]));
-    const occupied=new Set(m.ents.map(e=>e.y*m.w+e.x));
+    const occupied=new Set(m.ents.concat(m.props).map(e=>e.y*m.w+e.x));
     const grand=['weaponsmith','armorer','fletcher','bookseller','apothecary','baker','fishmonger','clothier',
       'carpenter','stonemason','jeweler','provisioner'];
     m.tradeStalls=[];
@@ -154,9 +161,10 @@
           if(worker){
             if(role==='innkeeper'&&[4,6,8].includes(town)){
               const pos=tradePitch(m,b,null,-1,reachable,occupied);
-              if(pos?.room){
+              if(pos){
                 sit(m,worker,pos.x,pos.y);
                 worker.fx=worker.x;worker.fy=worker.y;worker.tradeCustomer=pos.customer;
+                if(!pos.room){delete worker.venueId;worker.tradeFront=true;}
                 occupied.add(pos.y*m.w+pos.x);
               }
             }
@@ -182,6 +190,13 @@
         if(!e)continue;
         if(role==='bookseller'&&town===1)m.walkSigns.set('fieldBooks', [e.x,e.y]);
         if(role==='bookseller') {e.tradeIdentity=e.name;e.name='Bookseller';continue;}
+        if(role==='farm'&&m.occ.has(e.y*m.w+e.x)){
+          const pos=tradePitch(m,null,e,-1,reachable,occupied);
+          if(pos){
+            sit(m,e,pos.x,pos.y);e.fx=e.x;e.fy=e.y;
+            e.tradeCustomer=pos.customer;occupied.add(pos.y*m.w+pos.x);
+          }
+        }
         staff(e,role);
         if(role!=='ferry')market.push(e);
       }

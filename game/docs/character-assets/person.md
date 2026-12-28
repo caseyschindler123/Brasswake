@@ -1,6 +1,6 @@
 # person records
 
-**Profession update · 14 December 2026.** Existing speaker paintings render at 56 px, or 46 px in compact layouts. Reviewed the Tamsin deck introduction on desktop and Reid’s free pole dialogue at 390 × 720. Odalys’s plate follows her painted head at the dojo in phone and desktop captures. The portraits and identity descriptors are unchanged. Review revision `game/src` tree `57e43fa0c3e44d16614b6318a694638519e1624b`. Phone checks use emulation.
+**Profession update · 14 December 2026.** That review measured 56 px, or 46 px in compact layouts. For the new 96, 80 and 128 px sizes see [named conversations](../systems/menus.md#named-conversations). Reviewed the Tamsin deck introduction on desktop and Reid’s free pole dialogue at 390 × 720. Odalys’s plate follows her painted head at the dojo in phone and desktop captures. The portraits and identity descriptors are unchanged. Review revision `game/src` tree `57e43fa0c3e44d16614b6318a694638519e1624b`. Phone checks use emulation.
 
 [Register and conventions](README.md)
 

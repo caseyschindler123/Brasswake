@@ -508,7 +508,8 @@ const CartographyScreen = (() => {
     }
 
     function townBounds(r) {
-      const center = Geography.towns[r];
+      const hideout=scene.inBlackwake?.()&&r===scene.region()&&scene.blackwakeMarks?.().find(s=>s.kind==='town');
+      const center = hideout?hideout.at:Geography.towns[r];
       if (!center) return null;
       const reach = r === 8 ? 85 : r === 4 ? 72 : 42;
       return [
@@ -527,7 +528,7 @@ const CartographyScreen = (() => {
       const bounds = local || r && scene.cartographyBounds(r) || [0, 0, C.width, C.height];
       if (local) {
         for (const site of sites) {
-          if (site.r !== r || site.id.startsWith('blackwake:') ||
+          if (site.r !== r || site.id.startsWith('blackwake:')!==!!scene.inBlackwake?.() ||
             !['service','tradeStall'].includes(site.kind)) continue;
           bounds[0] = Math.max(0, Math.min(bounds[0], site.x - 7));
           bounds[1] = Math.max(0, Math.min(bounds[1], site.y - 7));
@@ -807,7 +808,7 @@ const CartographyScreen = (() => {
         for (const site of sites) {
           if (!includesTile(visual.bounds, site.x, site.y)) continue;
           const townPin = site.kind === 'town' && !r;
-          const service = ServicePlaces.types[site.type];
+          const service = ServicePlaces.types[site.type]||(town&&ServicePlaces.types[{boatdock:'boat',ferry:'ferry'}[site.kind]]);
           const css = townPin ? 'pin cmap-town' : service ? 'cmap-service' + (town ? '' : ' compact') : 'cmap-dot ' + site.kind;
           const capital = townPin && site.r === 8 ? ' · Capital' : '';
           const pin = button(layer, destinationLabel(site) + capital, () => selectSite(site, pin),
@@ -835,7 +836,7 @@ const CartographyScreen = (() => {
                 typeof Mounts!=='undefined'&&Mounts.market?.().region===site.r;
               if(prize)pin.classList.add('prize');
               const title=siteType(site)+(other?' · '+other.name:'');
-              pin.setAttribute('aria-label',[destinationLabel(site),title,...site.roles||[],prize?'Rare horse available':''].filter(Boolean).join(' · '));
+              pin.setAttribute('aria-label',[...new Set([destinationLabel(site),title,...site.roles||[],prize?'Rare horse available':''].filter(Boolean))].join(' · '));
               add(pin,'span','',title);
             }
           }
