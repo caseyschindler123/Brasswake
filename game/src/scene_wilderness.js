@@ -51,7 +51,18 @@ function fitWilderness(m,atlas){
   WildernessPopulation.townEdges(m,seed,(x,y,r)=>wildernessGround(m,x,y,r));
   // Complete the original seeded survey before projecting it onto the new terrain.
   m.ecology=atlas;
-  const residents=m.terr.filter(residentAnimal).map(t=>{
+  // Original residents must take part in the route survey. Withdraw only
+  // the provisional actors and their retry slots before the first frame.
+  // Their anchors can still host gathering, travel and job targets.
+  const local=new Set(m.terr.filter(residentAnimal));
+  m.ents=m.ents.filter(e=>{
+    if(e.kind!=='mon'||!local.has(e.terr))return true;
+    const i=e.y*m.w+e.x;
+    if(m.occ.get(i)===e)m.occ.delete(i);
+    return false;
+  });
+  if(m.respawn)m.respawn=m.respawn.filter(o=>o.node||!local.has(o.terr));
+  const residents=Array.from(local,t=>{
     const p=WildernessSpecies.get(t.tpl);
     return {...t,resident:true,wilderness:true,type:'animal',hab:WildernessPopulation.habitat(m,t.x,t.y),
       activity:p.activity,mode:WildernessPopulation.behavior(p),range:t.rad+2,aquatic:p.pose==='water',
@@ -66,7 +77,7 @@ function fitWilderness(m,atlas){
       t.shore=shoreHabitat(m,t);
       if(!t.shore)continue;
     }
-    if(t.type==='animal')t.resting=!wildGroupActive(t,host.calendar?.());
+    if(t.type==='animal')t.resting=!wildGroupActive(t,host.calendar?.(),atlas);
     for(let slot=0;slot<t.n;slot++){
       const life=wildLife(t,slot);
       if(life.delay||!spawnMon(m,t,slot,life))
@@ -74,14 +85,14 @@ function fitWilderness(m,atlas){
     }
   }
 }
-function wildGroupActive(t,calendar){
+function wildGroupActive(t,calendar,atlas){
   const sight=host.wildAttempt?.(WildernessSpecies.canonical(t.tpl));
   const [x,y]=t.lifeOrigin||[t.x,t.y];
   if(sight?.attempt&&sight.wildKey?.startsWith(['wild',t.lifeRegion??t.r,x,y,'',t.tpl,0,''].join(':')))return true;
   if(t.wildSite&&!wildSiteActive(t,calendar))return false;
   if(calendar&&(!WildlifeSeasons.activity(t.tpl,{calendar,region:t.r}).eligible||
      WildlifeSeasons.regionFor(t.tpl,t.r,{calendar})!==t.r))return false;
-  return WildernessPopulation.active(t,calendar,host.weather?.(t.r,t.x,t.y));
+  return WildernessPopulation.active(t,calendar,host.weather?.(t.r,t.x,t.y,atlas));
 }
 // Rest is not death. Only withdraw an entire unobserved group. Preserve its
 // individual life keys and any existing delayed respawns for missing members.

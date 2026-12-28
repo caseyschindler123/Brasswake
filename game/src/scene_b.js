@@ -3619,9 +3619,7 @@
     for(const b of m.blds)for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)
       m.forageParcels.add(ix(x,y));
     // Mobile creatures can share a bank. Fixed resource nodes wait for the survey below.
-    // Local animal groups need the finished terrain. Keep their original
-    // survey anchors here for resources, guides and saved encounter keys.
-    for (const t of m.terr) if(!residentAnimal(t))for (let slot = 0; slot < t.n; slot++) {
+    for (const t of m.terr) for (let slot = 0; slot < t.n; slot++) {
       const life=wildLife(t,slot);
       if(life.delay||!spawnMon(m,t,slot,life))
         (m.respawn ||= []).push({t:life.delay||1,node:false,terr:t,slot});
@@ -5752,7 +5750,7 @@
         if(plant){const item=landscapeEntry(plant,foot,plantActors,now);if(item){list.push(item);continue;}}
       }
       const pb=map.pal[map.b[i]],r=(pb&&pb.ar)||map.reg[i]||curReg,s=spr(OBJK[o],r);if(!s)continue;
-      if(map===world&&(o===6||o===7)&&Landscape.shrub){
+      if(map===world&&(o===6||o===7)){
         const plant=(o===6?Landscape.shrub:Landscape.flower)(x,y,map.reg[i]||r,map.ecology.at(x,y));
         const item=plant&&landscapeEntry(plant,y*T+15,plantActors,now);
         if(item)list.push(item);
@@ -5788,7 +5786,7 @@
         continue;
       } if (vFloor && o.venueId === vFloor.id) continue;
       if(tallyView&&o.venueId&&map.blds.some(b=>b.measured&&b.plan.id===o.venueId))continue; if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue;
-      if(map===world&&(o.kind==='bush'||o.kind==='flowers')&&Landscape.shrub){
+      if(map===world&&(o.kind==='bush'||o.kind==='flowers')){
         const plant=(o.kind==='bush'?Landscape.shrub:Landscape.flower)(o.x,o.y,o.r,map.ecology.at(o.x,o.y));
         const item=plant&&landscapeEntry(plant,o.y*T+15,plantActors,now);
         if(item)list.push(item);

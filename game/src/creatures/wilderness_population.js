@@ -256,7 +256,10 @@ const WildernessPopulation=(()=>{
          (!extensive||room(t.x,t.y,t.r))){t.hab=here;continue;}
       const desert=p.habitats.length===1&&p.habitats[0]==='desert'||t.tpl==='a4'&&t.r===5;
       const roll=random(t.schedule+':range');
-      const r=desert?3:p.regions.includes(t.r)?t.r:p.regions[Math.floor(roll()*p.regions.length)];
+      // A Cinderwick fox could only use the retired sand patches. Keep
+      // that region out of the destinations for northern strays, too.
+      const regions=p.id==='a4'?p.regions.filter(r=>r!==5):p.regions;
+      const r=desert?3:regions.includes(t.r)?t.r:regions[Math.floor(roll()*regions.length)];
       const [x0,y0]=desert?[1690,1653]:r===t.r?[t.x,t.y]:towns[r];
       function visit(x,y){
         if(x<6||y<6||x>=m.w-6||y>=m.h-6||!legal(x,y,r))return false;

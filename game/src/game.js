@@ -297,8 +297,8 @@
     }
     return Object.assign(time,townDate);
   }
-  function calendarSky(r,x,y) {
-    const calendar=calendarWorld()?.calendar, ecology=Scene.surfaceEcology?.();
+  function calendarSky(r,x,y,ecology=Scene.surfaceEcology?.()) {
+    const calendar=calendarWorld()?.calendar;
     const day=Math.floor((calendar?.elapsedMs ?? 0)/WorldCalendar.DAY);
     if (!calendarWeatherCache || calendarWeatherCache.calendar!==calendar || calendarWeatherCache.seed!==calendar?.seed ||
         calendarWeatherCache.ecology!==ecology || calendarWeatherCache.day!==day) {
@@ -317,8 +317,8 @@
     }
     return sky;
   }
-  function calendarWeather(r,x,y) {
-    const sky=calendarSky(r,x,y), calendar=calendarWorld()?.calendar;
+  function calendarWeather(r,x,y,ecology) {
+    const sky=calendarSky(r,x,y,ecology), calendar=calendarWorld()?.calendar;
     if (!sky.live || sky.at!==calendar?.elapsedMs) {
       sky.at=calendar?.elapsedMs;
       sky.live=Object.freeze(WorldWeather.at(calendar,r,sky.local,sky));
