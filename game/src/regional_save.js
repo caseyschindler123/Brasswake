@@ -80,7 +80,12 @@ const TownPosition = ((plan, grounds) => {
       if (!Array.isArray(at) || at.length !== 2 || !at.every(Number.isSafeInteger)) return at;
       const [x,y] = at;
       const shop = tradeLots.find(b => inside(x,y,b.x,b.y,b.w,b.h));
-      return shop && outsideHome(x,y) ? shop.doors[0].out.slice() : at;
+      if(shop && outsideHome(x,y))return shop.doors[0].out.slice();
+      for(const b of Object.values(plan.workshops)){
+        if(!inside(x,y,b.x,b.y,b.w,b.h)||b.grid[(y-b.y)*b.w+x-b.x]==='0')continue;
+        if(outsideHome(x,y))return [b.x+3,b.y+b.h];
+      }
+      return at;
     }
     const estate = typeof slot.interior?.id === 'string' && slot.interior.id.startsWith('estate:');
     if (!estate) {

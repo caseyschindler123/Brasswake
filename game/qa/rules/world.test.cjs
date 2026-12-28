@@ -248,3 +248,39 @@ test('Regional layout 3 recovers only affected feet and body records after older
   TownPosition.migrate(privatePlot,[{x:1009,y:2118,w:4,h:3}]);
   assert.deepEqual(privatePlot.pos,[1009,2118]);
 });
+
+test('Regional workshops grow behind their original doors without covering public routes or private returns',()=>{
+  const plan=require('../../src/pilgrimage_town_plan');
+  const {TownPosition}=require('../../src/regional_save');
+  const Buildings=require(sourcePath('buildings'));
+  const addresses=[
+    ['2-614-1029',1617,2713,6,6], ['3-584-765',1428,1919,8,5], ['4-363-717',1149,1629,8,5],
+    ['5-118-511',359,1305,8,6], ['6-620-440',1543,1114,6,5], ['7-616-149',1519,428,8,5]
+  ];
+  for(const [key,u,v,w,h] of addresses){
+    const id='building-'+key;
+    const b=plan.workshops?.[id];
+    assert.ok(b,'Missing expanded workshop '+id);
+    assert.deepEqual([b.x,b.y,b.w,b.h],[u-3,v-h,w,h]);
+    const diagram=Array.from({length:h},(_,i)=>b.grid.slice(i*w,i*w+w).replaceAll('0',' ').replace(/[123]/g,'.'));
+    const door={side:'south',offset:3};
+    const mask=Buildings.compile({id,w,h,x:b.x,y:b.y,diagram,doors:[door]});
+    assert.equal([...mask.tiles].join(''),b.grid);
+    const {outside}=mask.doors[0];
+    assert.deepEqual([b.x+outside.x,b.y+outside.y],[u,v]);
+    for(const path of plan.streets[+key[0]])plan.walk(path,(x,y)=>{
+      assert.ok(!Buildings.contains(mask,x-b.x,y-b.y),'Public walk inside '+id+' '+[x,y]);
+    });
+    const slot={regionalLayout:2,pos:[u,v-h],remains:{x:u,y:v-2},dungeon:{back:[u,v+1]}};
+    TownPosition.migrate(slot);
+    assert.deepEqual(slot.pos,[u,v]);
+    assert.deepEqual(slot.remains,{x:u,y:v});
+    assert.deepEqual(slot.dungeon.back,[u,v+1]);
+    slot.pos=[u,v-2];
+    TownPosition.migrate(slot);
+    assert.deepEqual(slot.pos,[u,v-2]);
+  }
+  const turn={regionalLayout:2,pos:[1614,2708]};
+  TownPosition.migrate(turn);
+  assert.deepEqual(turn.pos,[1614,2708]);
+});
