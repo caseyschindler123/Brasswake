@@ -3627,12 +3627,13 @@
     if(F||DU||Q||!ready||!masteryAvailable()||!SqlMastery.validCircle(registeredCircle))return;
     const c=concept(id);
     if(!c||c.circle!==registeredCircle)return;
-    const world=activeLearningWorld(), progress=SqlMastery.summary(world,c.circle);
+    const world=activeLearningWorld(), progress=SqlMastery.personal(world,c.circle);
     const builtin=progress.beginner;
     const starterForm=builtin&&(builtin.all<builtin.named||builtin.all<2&&builtin.all===builtin.named&&progress.attempts%2===1?'all':
       builtin.named<2?'named':builtin.all<2?'all':null);
-    const task=Learning.practice(activeLearningWorld(),learningState(),{circle:c.circle,exactCircle:true,concept:id,
-      projectionForm:starterForm||null,seed:rid()});
+    const family=!starterForm&&progress.gaps.find(gap=>Learning.FAMILIES.some(f=>f.id===gap.id&&f.concepts.includes(id)))?.id;
+    const request={circle:c.circle,exactCircle:true,concept:id,projectionForm:starterForm||null,seed:rid()};
+    const task=(family&&Learning.practice(world,learningState(),{...request,family}))||Learning.practice(world,learningState(),request);
     if(!task)return toast('No practice question is available for this concept.');
     openQ({kind:'learning',independent:true,owner:S,world:A.world,r:c.circle,
       task:{...task,learningPrepared:true,tip:''},title:c.title+' · independent practice',
@@ -12029,7 +12030,7 @@
       const priorities=enhanced&&!progress.conceptGate&&progress.requiredPercent===20?progress.missing:[];
       const task=Learning.next(learningState(),{circle,seed:rid(),beginnerCreature:circle===0,exactCircle:true,priorityConcepts:priorities});
       if(!task)throw new Error('No landing query for circle '+circle);
-      active.task={...task,manuscriptCopy:1};
+      active.task={id:task.id,manuscriptCopy:1};
     }
     return ended;
   }
@@ -12038,9 +12039,20 @@
     if(FI || !timedFishingVisible())return false;
     const row=FishingCatalog.get(cast.candidate.id);
     const decision=cast.workDecision, presentation=decision?.receipt||'landing-'+Math.floor(SqlMastery.actionRoll(cast.id)*4294967296).toString(36);
-    FI={timed:cast.id,guidedWork:cast.context.fid==='f1-pier'&&gid()==='fish',owner:S,world:A.world,task:FishingCast.landingTask(cast),c:row.sqlCircle,workDecision:decision,
+    const saved=Learning.businessById(cast.task?.id);
+    const compatible=saved?.r===row.sqlCircle&&!saved.transfer;
+    const task=compatible?saved:Learning.business(row.sqlCircle,Math.floor(SqlMastery.actionRoll(cast.id)*4294967296));
+    if(!task)return false;
+    if(!compatible&&farmCommit(()=>{
+      const active=castingState();
+      if(active?.id!==cast.id)return false;
+      if(active.draft)active.retiredDraft=active.draft;
+      active.draft='';active.task={id:task.id,manuscriptCopy:1};
+      return true;
+    })!==true)return false;
+    FI={timed:cast.id,guidedWork:cast.context.fid==='f1-pier'&&gid()==='fish',owner:S,world:A.world,task:{...task,manuscriptCopy:1},c:row.sqlCircle,workDecision:decision,
       historyPresentation:presentation,historyAttempt:cast.sqlError?1:0,
-      draft:cast.draft||'',err:cast.sqlError||'',res:null,busy:false};
+      draft:compatible?cast.draft||'':'',err:cast.sqlError||'',res:null,busy:false};
     closeSay();
     Scene.pause();
     if(decision&&!decision.prompt){runHookedQuery(false,true);return true;}
@@ -12138,10 +12150,10 @@
       const row=FishingCatalog.get(active.candidate.id), decision=active.workDecision;
       const guided=active.context.fid==='f1-pier'&&gid()==='fish';
       const excluded=guided||row.method!=='hook';
-      let verdict=release||automatic?null:Engine.grade(FishingCast.landingTask(active),sql);
+      let verdict=release||automatic?null:Engine.grade(session.task,sql);
       if(verdict?.err && !active.sqlError){
         active.sqlError=verdict.err;active.draft=sql;
-        recordAttempt(session,active.task,verdict,sql,{profession:'fishing',activity:'landing',masteryCircle:session.c,
+        recordAttempt(session,session.task,verdict,sql,{profession:'fishing',activity:'landing',masteryCircle:session.c,
           masteryReceipt:session.historyPresentation,masteryExcluded:excluded});
         return {syntax:verdict.err,sqlGrade:verdict};
       }
@@ -12169,7 +12181,7 @@
       if(verdict){
         S.stats.q++;
         if(verdict.ok){S.stats.ok++;if(!LiveCombat.assistTier(session.assistTier))trainSql(verdict.used||[],session.c,sql);}
-        recordAttempt(session,active.task,verdict,sql,{profession:'fishing',activity:'landing',assisted:guided,
+        recordAttempt(session,session.task,verdict,sql,{profession:'fishing',activity:'landing',assisted:guided,
           masteryCircle:session.c,masteryReceipt:session.historyPresentation,masteryExcluded:excluded,rpg:landed?'success':'failure'});
       }
       if(release){
@@ -16063,15 +16075,17 @@
   function studyControls(circle) {
     const world=activeLearningWorld(), learners=SqlMastery.learners(world);
     const p=SqlMastery.personal(world,circle);
-    const gap=p.gaps?.[0], lesson=gap&&concept(gap.id);
+    const gap=p.gaps?.[0], lesson=gap&&concept(p.missing[0]||p.focus);
     const check=p.check;
     return '<section class="sql-study"><h3>'+esc(learners.active||'Household')+' · '+esc(p.stage)+'</h3>'+
+      '<p>'+p.attempts+' independent attempts · '+p.recentCorrect+'/'+p.recentAttempts+' recent correct</p>'+
       '<p>'+esc(p.recommendation||'')+'</p>'+
+      (check.dueAt&&!check.available?'<p>'+esc(check.label)+' available '+esc(new Date(check.dueAt).toLocaleDateString())+(check.wait?' or after '+check.wait+' more exercises':'')+'.</p>':'')+
       (lesson?'<p>Review '+esc(lesson.title)+' at the '+esc(tName(Math.max(1,lesson.circle)))+' monastery. '+gap.successes+' correct · '+gap.contexts+' contexts · '+gap.variants+' variations.</p>':'')+
       (check?.available?'<button class="btn solid" data-a="studycheck">'+esc(check.label)+'</button><p>One submission per step. Work without hints.</p>':'')+
       '<details><summary>Choose a learner</summary><p>Names stay in this world’s save. Shared benefits apply to everyone.</p>'+
       ['',...learners.names].map(name=>'<button class="btn sm" data-a="studyswitch" data-name="'+esc(name)+'" aria-pressed="'+(name===(learners.active||''))+'">'+esc(name||'Household only')+'</button>').join(' ')+
-      '<p><label>New learner <input type="text" maxlength="16" autocomplete="off" data-learner></label> <button class="btn sm" data-a="studyadd">Add</button></p></details></section>';
+      '<p><label>New learner <input type="text" maxlength="24" autocomplete="off" data-learner></label> <button class="btn sm" data-a="studyadd">Add</button></p></details></section>';
   }
   function studyAction(view,entry,button) {
     const circle=entry.params?.circle, world=activeLearningWorld();
@@ -16089,7 +16103,7 @@
     const name=button.dataset.a==='studyadd'?view.querySelector('[data-learner]').value.trim():button.dataset.name;
     if((!name&&button.dataset.a==='studyadd')||farmCommit(()=>SqlMastery.selectLearner(world,name))!==true)
       return toast('Choose a short learner name and try again.');
-    registeredMenus.refresh();
+    render();
   }
   function masteryGrid(progress) {
     const grid=SqlMastery.grid(progress.circle), cell=masteryPage.cell&&grid[masteryPage.cell.row]?.[masteryPage.cell.column];

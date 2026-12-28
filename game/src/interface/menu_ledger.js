@@ -239,7 +239,7 @@ const MenuLedger = (() => {
           dock: record.concepts.length ? {
             actions: record.concepts.map(concept => practice(concept, mastery.practiceReason ?? concept.reason, 'primary'))
           } : undefined,
-          workspaceLabel: 'Mastery calculations',
+          workspaceLabel: undefined,
           workspace: workspace('mastery', entry)
         };
       }
