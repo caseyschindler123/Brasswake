@@ -4,6 +4,15 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Steady light around the player
+
+On 2026-12-28 UTC [PR #58](https://github.com/caseyschindler123/Brasswake/pull/58) delivered [8eedbb07](https://github.com/caseyschindler123/Brasswake/commit/8eedbb07588248b36d25f35b7a4378a062cdc6d1) over `36296967`. The [player’s night light](artwork/field.md#outdoor-sunlight) follows the character without the rounding used to align scenery. Its brightness and radius stay the same. Lamps and fires still follow the terrain grid.
+
+The [review](https://github.com/caseyschindler123/Brasswake/actions/runs/52247276758) passed 435 rule checks, 19 fault controls and 178 browser journeys. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52253336873) published the tested archive and passed all 24 hosted journeys. The receipt, homepage and index matched. Local straight runs in desktop Chromium and 390×720 WebKit showed no movement in the light mask while the ground scrolled. These checks used synthetic characters and browser profiles. Physical phones and overall scrolling smoothness remain unmeasured.
+
+- Reviewed archive SHA-256 `f9c6633868e8265ef95b2a4ab1b99160a396ac68215e44902ddb6db52cd7f94d`
+- Served HTML SHA-256 `c3f6e3db2cbcadb870ecae189f6e339cbacec2b3bcc0cc1ca0ad779920ba4658`
+
 ## Character detail, item inspection and tournaments
 
 On 2026-12-28 UTC [PR #56](https://github.com/caseyschindler123/Brasswake/pull/56) delivered [36296967](https://github.com/caseyschindler123/Brasswake/commit/36296967ab716a33336fa0423016a470b53132c8) over `55daa283`. [People](artwork/characters.md) use a 108-pixel gameplay reference at every zoom and fitted source detail in scripted scenes. The [field](artwork/field.md) keeps its terrain density and foreground cover. The [Bag](systems/inventory.md) stays visible while inspecting an item. [Audio](systems/audio.md) waits for enabled destination sounds during loading and uses sand on shingle. The [competition](story/dojos.md) distinguishes regional tournaments from the Grand Tournament.
