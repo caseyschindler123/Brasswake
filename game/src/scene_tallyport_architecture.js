@@ -823,10 +823,13 @@
       }
       item.probe={key,hit};return hit;
     }
-    function drawShell(b,points,pr,add,focus,facade,order){
+    function drawShell(b,points,pr,add,focus,facade,order,companion){
       const item=shell(b,points,facade),origin=pr(0,0,0),scale=(pr(1,0,0)[0]-origin[0])/16,edges=spans(points).filter(s=>s.front);
       const unit=shellScale,cols=Math.ceil(item.w/16),base=b.x+b.y;
-      const obstructs=shellOverlap(item,origin,scale,edges,focus,base);
+      // Tamsin rounds the next corner first. A different roof can hide
+      // her while leaving the player's sightline completely clear.
+      const subject=shellOverlap(item,origin,scale,edges,focus,base)?focus:
+        companion&&shellOverlap(item,origin,scale,edges,companion,base)?companion:null;
       for(let i=0;i<cols;i++){
         const x=i*16,w=Math.min(16,item.w-x),dx=(x+w/2-item.px)/16;
         const d=MeasuredFloor.frontDepth(edges,Math.max(-b.h+.01,Math.min(b.w-.01,dx)));
@@ -835,7 +838,7 @@
         const left=origin[0]+(x-item.px)*scale,top=origin[1]-item.py*scale,width=w*scale,height=item.h*scale;
         const draw=g=>g.drawImage(item.canvas,x*unit,0,w*unit,item.canvas.height,left,top,width,height);
         const box=[left,top,left+width,top+height];
-        add(key,obstructs&&key>focus.depth?g=>reveal(g,draw,focus,box):draw);
+        add(key,subject&&key>subject.depth?g=>reveal(g,draw,subject,box):draw);
       }
       return {item,origin,scale};
     }
@@ -1679,7 +1682,7 @@
           else stair(g,pr,flight,z,rise,false);});
       }
     }
-    function collect({building:b,level='Ground',occupied=false,lessonCut=false,project,add,player,now=performance.now(),facade,visibility}){
+    function collect({building:b,level='Ground',occupied=false,lessonCut=false,project,add,player,companion,now=performance.now(),facade,visibility}){
       const pr=(x,y,z=0)=>project(b.x+x,b.y+y,z);
       const lev=typeof level==='object'?level:b.levels.find(l=>l.name===level)||b.levels.find(l=>l.name==='Ground');
       const points=outline(b,facade),hit={signs:[],doors:[]};
@@ -1687,7 +1690,7 @@
       const focus=center?{x:center[0],y:center[1],worldX:player.x,worldY:player.y,depth:player.x+player.y,
         r:visibility?.radius??32,transparency:visibility?.transparency??.8}:null;
       const order=MeasuredFloor.facadeOrder(b,spans(points),occupied?null:player);
-      const shellView=occupied?null:drawShell(b,points,pr,add,focus,facade,order);
+      const shellView=occupied?null:drawShell(b,points,pr,add,focus,facade,order,companion);
       if(shellView&&facade){
         const ground=b.levels.find(l=>l.name==='Ground');
         for(const l of b.levels.filter(l=>l===ground||l.name==='Upper')){
