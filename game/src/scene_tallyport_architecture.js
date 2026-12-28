@@ -1481,6 +1481,7 @@
       const room=active?.building===facade&&active?venueRoom(active):null;
       const z=heightOf(b,lev),geo=facade?.measuredLevel===lev?facade:room?.blds[0];
       const measured=levelGeometry(b,lev),partitions=measured.dividers,flight=geo?.measuredStair||measured.flight;
+      const climbing=flight&&!preview&&!!P?.venueSteps&&P.venueSteps.building===facade;
       const base=b.x+b.y,walls=measured.walls;
       const apron=lev.name==='Cellar'?worldPiece('plaza'):worldPiece('floor1');
       const mats=(geo?.furniture||[]).filter(f=>f.p==='venue_training_mat');
@@ -1564,6 +1565,11 @@
       function wallLayer(s,key,h,hiddenPlanes,draw,outer=false){
         const rear=outer&&behindInside(b,s,focus);
         key=wallOrder(b,pr,s,z,z+h,focus,key,rear);
+        // A curved rear bay can miss the hero's sightline while still
+        // crossing the guard. Keep the shaft backing behind the whole run.
+        if(climbing&&focus&&(rear||!outer)&&Math.abs(s.mid[0]-flight.x)<=.5&&
+          s.mid[1]>=flight.y-.5&&s.mid[1]<=flight.y+flight.h+.5)
+          key=Math.min(key,focus.depth-.002);
         const box=wallBox(pr,s,z,z+h);
         // Street previews need separate rasters even at full-height rear
         // corners. Lowering the neighbouring wall exposes their end faces.
@@ -1681,7 +1687,6 @@
       if(lev.name==='Ground')stallLayers(b,facade,pr,add,z);
       if(flight){
         const ground=b.levels.find(l=>l.name==='Ground'),cellar=b.levels.find(l=>l.name==='Cellar');
-        const climbing=!preview&&!!P?.venueSteps&&P.venueSteps.building===facade;
         // Both bank flights share a shaft. Hold the selected flight until
         // the player actually leaves it, even while backing up the steps.
         const seeDown=lev.name==='Upper'||lev.name==='Ground'&&cellar&&
