@@ -10,6 +10,7 @@ function recordLoops() {
   window.liveLoops = new Set();
   proto.start = function(...args) {
     const result = start.apply(this,args);
+    if (window.trackLake && !this.loop) window.trackLake.push(this.buffer.duration);
     if (this.loop) {
       liveLoops.add(this);
       this.addEventListener('ended', () => liveLoops.delete(this), {once:true});
@@ -123,6 +124,7 @@ async function run(ctx) {
       Math.abs(n.buffer.duration-Sound.SAMPLES.s_ambient_ocean)<.003));
   }
   await fieldRecordings(ctx,near,audio);
+  await dawnLake(ctx,audio);
   const state = await page.evaluate(() => Sound.status().effects);
   assert.ok(state.bytes<=4*1024*1024 && state.voices<=12);
   assert.ok(!state.cached.includes('s_ambient_harbour'));
@@ -155,16 +157,18 @@ async function fieldRecordings(ctx,near,audio) {
   await page.evaluate(observeShower);
   await page.evaluate(pos=>{
     const w=__bw.A.worlds[0];
+    Scene.hop(...pos);
+    const local=WorldWeather.site(1,Scene.surfaceEcology?.(),...pos);
     for (let seed=1;seed<500;seed++) {
-      const c=WorldCalendar.fresh(seed), shower=WorldWeather.schedule(c,1,2)[0];
-      if (!shower || shower.intensity>=.45) continue;
+      const c=WorldCalendar.fresh(seed);
+      const shower=WorldWeather.schedule(c,1,2,local).find(e=>e.kind==='rain'&&e.intensity<.45);
+      if (!shower) continue;
       c.elapsedMs=shower.atMs+1000;
-      if (WorldCalendar.snapshot(c).phase!=='day') continue;
+      if (WorldCalendar.snapshot(c).phase!=='day'||WorldWeather.at(c,1,local).wind>=.65) continue;
       w.calendar=c;
       break;
     }
     if (__bw.HOST.weather(1).kind!=='rain') throw Error('No spring shower');
-    Scene.hop(...pos);
   },near);
   await page.waitForFunction(()=>window.fieldState?.h.shore && fieldState.weather.kind==='rain');
   await checkpoint(ctx,'spring-shower');
@@ -181,6 +185,44 @@ async function fieldRecordings(ctx,near,audio) {
   await page.waitForFunction(()=>!Sound.pref().fx && Sound.status().effects.voices===0);
   await use(control);
   await page.waitForFunction(()=>!!Sound.pref().fx);
+}
+
+async function dawnLake(ctx,audio) {
+  const {page,log}=ctx,{button,use}=controls(ctx);
+  await page.evaluate(()=>{
+    // Use the surveyed Four Fords landing, including its paved and dock tiles.
+    const m=Scene.debug().world,{x,y,dx,dy}=Geography.lakeLaunch;
+    const profile=m.hydrology.profileAt(x+dx,y+dy);
+    if (profile?.bodyId!=='central-lake' || !profile.habitat.startsWith('lake-'))
+      throw Error('Missing lake beside Four Fords launch');
+    Scene.hop(x,y);
+    for (let seed=1;seed<500;seed++) {
+      const c=WorldCalendar.fresh(seed);
+      c.elapsedMs+=60000;
+      __bw.A.worlds[0].calendar=c;
+      const w=__bw.HOST.weather(4);
+      if (w.kind==='clear' && !(w.wind>.4)) break;
+    }
+    const host=__bw.HOST,sound=host.sound;
+    host.sound=(name,detail)=>{
+      if (name!=='field' || !detail?.h.lake || detail.phase!=='dawn') return sound(name,detail);
+      window.trackLake=[];
+      const before=Sound.status().effects.serial;
+      const result=sound(name,detail);
+      const {serial,lastSample}=Sound.status().effects;
+      if (serial>before && /^field_loon_/.test(lastSample) &&
+          trackLake.some(d=>Math.abs(d-FieldClips[lastSample])<.12)) window.lakeCall=lastSample;
+      window.trackLake=null;
+      return result;
+    };
+  });
+  await use(button('Close'));
+  await page.waitForFunction(()=>window.fieldState?.h.lake && fieldState.phase==='dawn' && Scene.debug().viewSettled);
+  await checkpoint(ctx,'central-lake-dawn');
+  if (audio==='running') {
+    await page.waitForFunction(()=>window.lakeCall);
+    log('Central Lake dawn one-shot '+await page.evaluate(()=>window.lakeCall));
+  }
 }
 
 module.exports = {name:'coast-sound',localOnly:true,run,observeShower};

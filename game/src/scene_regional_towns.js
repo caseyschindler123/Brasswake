@@ -303,7 +303,7 @@
     }
   }
 
-  function regionalWorldMini(m) {
+  function regionalWorldMini(m,atlas) {
     const image=mk(m.w,m.h),g=image.getContext('2d');
     const colours=m.pal.map(b=>[b.g,b.G,b.d,b.p,b.w,b.s,'#6b5238',b.df,'#3a3a40',b.mt].map(hex));
     const northTone=[],northClimate={};
@@ -313,7 +313,7 @@
       for(let off=0;off<pixels.length/4;off++){
         const i=y0*m.w+off,x=i%m.w,y=Math.floor(i/m.w);
         const privateTile=blackwakeChartCell(m,x,y,i);
-        const k=privateTile?.tile??m.t[i],bio=privateTile?.bio??m.b[i],woods=privateTile?.woods??m.fo[i];
+        const k=privateTile?.tile??m.t[i],bio=privateTile?.bio??atlas.palette(i),woods=privateTile?.woods??m.fo[i];
         const fresh=k===4&&m.freshwater?.has(i)&&Geography.freshwaterAt(x,y);
         const base=fresh?freshwater[fresh.depth]:colours[bio][k];
         const c=!privateTile&&m.north&&NorthernBiomes.natural(m,i)?NorthernBiomes.tone(northTone,colours[8][k],m.north.at(x,y,northClimate),woods,k===9):base;
