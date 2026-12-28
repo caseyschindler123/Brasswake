@@ -60,6 +60,12 @@ async function run(ctx){
   const paid=[112,10,8,'basic-gloves',1];
   await page.waitForFunction(()=>__bw.S.walkAshore.purchase?.id);
   assert.deepEqual(await saved(),paid);
+  // A purchase starts the coin effect on demand. Reloading while its fetch
+  // is pending cancels it even though the receipt is already durable.
+  await page.waitForFunction(()=>{
+    const {loading,queued}=Sound.status().effects;
+    return !loading.includes('s_coins')&&!queued.includes('s_coins');
+  });
   await page.reload({waitUntil:'domcontentloaded'});
   await play();
   assert.deepEqual(await saved(),paid);
