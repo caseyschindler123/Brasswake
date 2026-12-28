@@ -68,8 +68,8 @@ async function savedStudy(page,source) {
   },{key,source});
 }
 
-// Compose an answer from the actual First Circle field directions. A change
-// that asks about the wrong species or a different exercise must fail here.
+// The creature and food belong to the encounter. Only the assigned
+// business request belongs in the SQL instructions.
 async function answer(ctx) {
   const {page}=ctx;
   const {use}=controls(ctx);
@@ -127,7 +127,7 @@ async function sketchTame(ctx) {
   await see('#combat-target',/Harbor Gull/);
   await checkpoint(ctx,'harbor-gull-quay');
   await use(page.locator('#combat-context').getByRole('button',{name:'Tame',exact:true}));
-  await see('#registered-menu',/SQL Boost/);
+  await see('#registered-menu',/Optional SQL/);
   await see('#registered-menu',/5 more correct first answers without Assist/);
   await use(page.getByRole('button',{name:/^Offer Fish\b/i}));
   const next=page.locator('#enc button[data-a="farmnext"]:visible');

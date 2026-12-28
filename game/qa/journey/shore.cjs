@@ -241,7 +241,9 @@ async function townWork(ctx) {
     await talk(1);
     await use(job);
     await reply(label);
-    await page.getByRole('textbox',{name:'SQL query'}).fill(sql??await page.evaluate(()=>__bw.Q.task.sql));
+    const task=await page.evaluate(()=>({sql:__bw.Q.task.sql,northline:__bw.Q.task.northline}));
+    assert.ok(task.northline,'Town work must use the common business curriculum');
+    await page.getByRole('textbox',{name:'SQL query'}).fill(sql??task.sql);
     // Fix the dice during this work decision only. The engine still grades
     // the actual SQL and computes success and settlement itself.
     await page.evaluate(n=>{
@@ -253,6 +255,7 @@ async function townWork(ctx) {
     try {
       await use(button('Run'));
       await see('#enc',outcome);
+      await page.locator('#enc .rollline .g-'+(sql===null?'correct':'wrong')).waitFor();
     } finally {
       await page.evaluate(()=>window.restoreShoreRoll());
     }
@@ -270,11 +273,10 @@ async function townWork(ctx) {
   await perform('Bolt on another cleat','SELECT 1',.99,/Try again/,'brace','retry');
   assert.deepEqual(await state(),[{phase:'accepted',retried:true},140,0,115]);
   // A correct SQL answer can still lose the skill roll.
-  const query=null; // Each visit has an independent business exercise.
-  await perform('Bolt on another cleat',query,.99,/Try again/,'brace','retry');
+  await perform('Bolt on another cleat',null,.99,/Try again/,'brace','retry');
   assert.deepEqual(await state(),[{phase:'accepted',retried:true},140,0,115]);
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await perform('Tie the dock to the shore',query,.02,/Work done/,'line','done');
+  await perform('Tie the dock to the shore',null,.02,/Work done/,'line','done');
   const worked=[{phase:'worked',path:'line'},140,1,115];
   assert.deepEqual(await state(),worked);
   await checkpoint(ctx,'shore-work-done');
