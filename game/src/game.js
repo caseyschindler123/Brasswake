@@ -6256,6 +6256,7 @@
     app.style.setProperty('--hud-bottom',Math.ceil(hud.getBoundingClientRect().bottom-ar.top)+'px');
     app.style.setProperty('--nav-height',(nav.hidden?0:nav.offsetHeight)+'px');
     app.style.setProperty('--combat-bar-height',($('#combat-bar').hidden?0:$('#combat-bar').offsetHeight)+'px');
+    app.style.setProperty('--target-height',$('#combat-target').offsetHeight+'px');
     app.style.setProperty('--combat-result-height',($('#combat-result').hidden?0:$('#combat-result').offsetHeight)+'px');
     const rail=$('#combat-bar'), menus=nav.querySelector('.nav-destinations');
     if(menus && !rail.hidden && !$('#stage').hidden && ar.width>=560 && ar.width>ar.height){
@@ -7273,7 +7274,11 @@
       const numeral=['0','I','II','III','IV','V','VI','VII','VIII','IX','X'][t.sqlCircle];
       const badge=numeral?`<span class="creature-circle" aria-label="Circle ${t.sqlCircle}">${numeral}</span>`:'';
       const html=`${badge}<b>${esc(t.name||'Selected opponent')}</b>${hp}${count}<small>${esc(status)}</small>${rankedBout?'<small>Stadium bout</small>':''}`;
-      if(target.innerHTML!==html)target.innerHTML=html;
+      if(target.combatHtml!==html){
+        target.combatHtml=html;
+        target.innerHTML=html;
+        if(!$('#combat-sql-feedback').hidden)fitPanel();
+      }
     }
     if(!result.hidden){
       const html=autoResult

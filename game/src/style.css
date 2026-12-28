@@ -1870,17 +1870,13 @@ body:not(:has(> #placebar)) #app:not(.prologue):has(#stage:not([hidden])) {
       & .nav-destinations { bottom:var(--action-gap); }
     }
     & > .menu-ui-host[data-hud-switches] { inset-block-end:calc(var(--action-gap) + 56px); }
-    & #combat-bar .combat-sql-tools { left:102px; right:0; bottom:calc(100% + 9px); }
     & #combat-result { left:108px; bottom:calc(var(--action-gap) + var(--combat-bar-height,90px) + 64px); }
-    & .combat-first-cue { bottom:calc(100% + 8px); }
-    &:has(#combat-result:not([hidden])) .combat-first-cue {
-      bottom:calc(100% + var(--combat-result-height,44px) + 16px);
+    & .combat-first-cue {
+      left:auto; right:0; bottom:calc(100% + 68px);
+      max-width:calc(100% - 104px);
     }
-    & .boost-pause { bottom:calc(100% + 64px); }
-    @media (max-width:355px) {
-      & #combat-bar .combat-sql-tools { bottom:calc(100% + 63px); }
-      & .boost-pause { bottom:calc(100% + 114px); }
-      &:has(.combat-sql-tools:not([hidden])) #combat-result { bottom:calc(var(--action-gap) + var(--combat-bar-height,90px) + 116px); }
+    &:has(#combat-result:not([hidden])) .combat-first-cue {
+      bottom:calc(100% + max(var(--combat-result-height,60px),60px) + 72px);
     }
   }
 }
@@ -3369,8 +3365,6 @@ button.tracked-item {outline:2px solid #efc35b;outline-offset:2px}
   content:'+' attr(data-sql-bonus) '%'; position:absolute; z-index:2; top:1px; right:1px; pointer-events:none;
   padding:1px 2px; border-radius:3px; background:#1f1a13; color:#ffde72; font:700 10px/1 var(--body);
 }
-.combat-action.sql-boost-ready :is(.action-label,.action-meta) { z-index:1; text-shadow:0 1px 2px #1f1a13,0 0 2px #1f1a13; }
-.sql-boost-result { color:#68470e; }
 @keyframes sql-gold-sheen {
   0% { background-position:100% 0; }
   44%,100% { background-position:0% 0; }
@@ -3384,7 +3378,6 @@ button.tracked-item {outline:2px solid #efc35b;outline-offset:2px}
 @media (orientation:portrait) and (pointer:coarse) and (max-width:520px) {
   #app:has(#minimap:not([hidden])) :is(#combat-target,#toast) { left:84px; }
   #app:has(#minimap:not([hidden])) #combat-target { max-width:calc(100% - 94px); }
-  #app:has(#combat-result:not([hidden])) .combat-first-cue { bottom:calc(100% + 44px); }
 }
 
 .field-atlas .field-chart{margin:auto;max-height:64dvh;width:min(100%,42dvh)}
@@ -4276,6 +4269,9 @@ body.ui .conversation-head > .say-port[src*="/p/named/"],
 }
 @media (orientation: portrait) {
   #combat-sql-feedback { left: auto; right: calc(var(--edge-right, 0px) + 10px); transform: none; }
+  #app:has(#combat-target:not([hidden])) #combat-sql-feedback {
+    top:calc(var(--hud-bottom,38px) + var(--target-height,60px) + 14px);
+  }
 }
 
 /* A passive, dismissible surface. The notebook never changes this image. */
