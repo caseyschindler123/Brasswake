@@ -4,7 +4,7 @@
 
 ## Choose a starting point
 
-- **Public venue.** Start with a matching use in [Interiors](../../src/interiors.js). In [scene_venues.js](../../src/scene_venues.js), follow `venueSetup` to the existing slot or use `venueParcel` for a new lot. Pass a stable plan ID and retain the service ID when moving a venue. [worldGrownBuilding](../../src/scene_world.js) can refuse wet, occupied or protected land. Resolve the siting conflict before placing staff.
+- **Public venue.** Start with a matching use in [Interiors](../../src/interiors.js). In [scene_venues.js](../../src/scene_venues.js), follow `venueSetup` to the existing slot or use `venueParcel` for a new lot. For a regional refit use the [staffed rooms](../../src/scene_regional_shops.js) with the existing door and each storey’s local floor. Pass a stable plan ID and retain the service ID when moving a venue. [worldGrownBuilding](../../src/scene_world.js) can refuse wet, occupied or protected land. Resolve the siting conflict before placing staff.
 - **Measured town building.** Follow the town's own survey. For a custom painted façade, register the foundation and jambs in [LandmarkFootprints](../../src/landmark_footprints.js) using the [footprint procedure](../03_ART_STYLE.md#custom-building-footprints). Keep the door opening, cutaway, collision and floor on the same outline.
 - **Household home.** Start with a blueprint in [Estates](../../src/estates.js). Use [estateFloorPlan and estateStairFit](../../src/scene_estates.js), preserve the dry setback, door approach and stored contents, and test relocation. Household access and permission to move an item differ. Recheck the current world and character at confirmation in [game.js](../../src/game.js). Every linked piece must pass [editableBy](../../src/world/housing_furnishings.js) before moving the group.
 
@@ -46,11 +46,17 @@ Copy into the task brief. Fill one floor and route row per level.
 
 Extend [door depth checks](../../qa/rules/gameplay.test.cjs) and [estate access checks](../../qa/rules/world.test.cjs) as applicable. [Grounds](../../qa/journey/grounds.cjs) checks the dojo guard blocks eastward movement at (1,2) and permits it at (1,3). Add an actual walk from the street. Use the service, ascend and descend on both rails and the centre, reverse on the last tread, reload upstairs and leave. Try a blocked landing and a retired save position. Inspect the threshold, stair guard and roof reveal at 390×720 and desktop. For homes, verify a second character cannot remove another's display.
 
+### Fitting an occupied level
+
+Use the [Training Hall and Exchange](../TOWN_DESIGN.md#harbour-room-plans) as the first comparison. Mark the door leaves, staff positions, clear space on both sides of each opening, stair lips and any gallery well. Assign fittings to individual rooms, keeping the public walk and work area clear. Fit a cellar or upper floor against its own footprint. Check exits and the [green guides](../systems/menus.md) with the floor occupied. Trace the visible steps from both ends with a climber at each rail.
+
 ### Furnishing a shop
 
 Use the Harbour Workshop in [TallyportPlan](../../src/tallyport_plan.js) as the example. Start from the thresholds, place the staff, reserve an approach to each station, then fit the equipment. Specify the [painted piece](../ARTWORK.md#fitted-shop-art) in the sixth field of the measured fitting. [Regional plans](../../src/scene_regional_shops.js) use the same floor axes with fractional bounds. Remove the former reservation and clear its floor cache when replacing an object. Test every counter from the door in both directions, confirm that an obstacle blocks contact and check the actual purchase and reload.
 
 ## Decision log
+
+- 2026-12-28. Include openings, work areas, wells and public circulation when fitting each occupied level.
 
 - 2026-12-28. Check the customer and seller positions against every physical fitting.
 

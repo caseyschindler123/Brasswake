@@ -3,7 +3,7 @@
   const LOW_OBSTACLE_HEIGHT=1.15;
   // The active floor keeps its full rear elevation. Foreground walls and
   // partitions retain a solid cap at the same feet as their exterior faces.
-  const CUTAWAY_SILL=.24, CUTAWAY_DIVIDER=.32;
+  const CUTAWAY_SILL=.48, CUTAWAY_DIVIDER=.64;
   function roomWallHeight(height,front,inside){
     return inside&&front?Math.min(height,CUTAWAY_SILL):height;
   }
@@ -1120,58 +1120,65 @@
       layer(.29,.13,g=>ladder(g,-.13,.21,-1.1,.10));
       return null;
     }
-    function dojoStairs(b,pr,f,z0,rise,descending,add){
-      const wood=drum(176,524,36,148),cap=arch('cornice'),tread=worldPiece('floor1');
-      const {x,y,w,h}=f,left=x+.10,right=x+w-.06,lo=descending?z0-rise:z0;
-      const count=Math.round(rise/.17),run=h/count,step=rise/count,top=lo+rise,base=b.x+b.y;
-      const opening=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(v=>pr(...v,z0));
-      const layer=(depth,paint)=>add(base+depth,descending?g=>clip(g,opening,()=>paint(g)):paint);
-      const beam=(g,xx,ya,za,yb,zb,width,height)=>{
-        const a=pr(xx,ya,za),end=pr(xx,yb,zb);
-        surface(g,wood,a,end,pr(xx,ya,za-height),null,.13);
-        surface(g,cap,a,end,pr(xx-width,ya,za));
+    // All public and household flights run north to the higher deck. Keep the
+    // timber behind a climber, but let the near balustrade cross the boots.
+    function stairLayers(pr,add,origin,{x,y,w,h},floorZ,rise,above,wood,tread,climbing){
+      const bottom=above?floorZ-rise:floorZ,top=bottom+rise;
+      const left=x+.045,right=x+w-.045,end=y+h;
+      const steps=h>1?Math.round(rise/.17):12,run=h/steps,lift=rise/steps;
+      const ox=origin?.x||0,oy=origin?.y||0;
+      const depth=ox+oy+right+end-.10;
+      const front=P&&(P.fy+.5>=oy+end||P.fx+.5>=ox+x+w);
+      const foot=climbing||front?P.fx+P.fy+1:Infinity;
+      const beam=(g,xx,y1,y2,z1,z2,size,thick)=>{
+        const a=pr(xx,y1,z1),b=pr(xx,y2,z2);
+        regionalFace(g,wood,a,b,pr(xx,y1,z1-thick),'#634631',.30);
+        regionalFace(g,wood,a,b,pr(xx-size,y1,z1),'#bc9761',-.12);
       };
-      if(descending)layer(x+y-.5,g=>{
-        floorFace(g,pr,tread,x-1,y-3,w+4,h+6,lo,.20);
-        face(g,pr,arch('side_wall'),[x,y],[x+w,y],z0-.23,z0,null,.19);
+      const rail=(g,xx)=>{
+        const low=above?top:bottom;
+        const bays=h>1?4:2;
+        for(let i=0;i<=bays;i++){
+          const t=i/bays,yy=y+h*t,z=top+(low-top)*t;
+          const size=i===0||i===bays?.108:.062;
+          regionalBox(g,pr,wood,xx-size/2,yy-size/2,size,size,z-.025,z+.79,'#775334');
+          if(i===0||i===bays)regionalBox(g,pr,wood,xx-.069,yy-.069,.138,.138,z+.79,z+.86,'#b58551');
+        }
+        beam(g,xx+.045,y,end,top+.80,low+.80,.09,.09);
+      };
+      // The flush landing stays under the boots on both sides of the lip.
+      // Clip the descending flight below the slab and retain the whole guard.
+      const deck=Math.min(depth-.10,foot-.001);
+      add(above?ox+oy+x+y-.45:deck,g=>
+        regionalCap(g,pr,tread,left,y-.35,right-left,.35,top,'#ae8559',.08));
+      add(deck,g=>{
+        if(above){
+          regionalCap(g,pr,wood,x-.055,y-.07,w+.11,h+.14,top,'#553922',.27);
+          g.save();g.beginPath();
+          regionalPath(g,[[x,y],[x+w,y],[x+w,end],[x,end]].map(p=>pr(...p,top)));g.clip();
+          g.fillStyle='#261b17';g.fill();
+          regionalWall(g,pr,wood,[x,y],[x,end],top-1.25,top,'#5a402f',.58);
+          regionalWall(g,pr,wood,[x,y],[x+w,y],top-.32,top,'#5a402f',.40);
+        }else{
+          regionalCap(g,pr,tread,left,end,right-left,.34,bottom,'#9a7044',.13);
+          rail(g,left);
+        }
+        for(let i=0;i<steps;i++){
+          const north=y+run*i,south=north+run,z=top-lift*i;
+          const shade=above?Math.min(.72,.13+1.45*i/steps):0;
+          regionalWall(g,pr,wood,[right,north],[right,south],z-lift-.12,z,'#735234',.27+shade*.65);
+          regionalWall(g,pr,wood,[left,south],[right,south],z-lift,z,'#7e5533',.28+shade*.75);
+          regionalCap(g,pr,tread,left,north,right-left,run,z,'#bb9060',shade);
+          regionalCap(g,pr,null,left,south-.028,right-left,.03,z+.006,'#edc88d',.12+shade);
+        }
+        beam(g,right+.02,y,end,top-.03,bottom-.03,.065,.19);
+        if(above){
+          g.restore();
+          rail(g,left);
+          regionalCap(g,pr,wood,x-.055,end-.07,w+.11,.14,top+.015,'#745139',-.04);
+        }
       });
-      add(base+x+y+.35,g=>floorFace(g,pr,tread,left,y-.43,right-left,.43,top));
-      if(!descending)add(base+x+y+h+.45,g=>floorFace(g,pr,tread,left,y+h,right-left,.38,lo+.012));
-      for(let k=0;k<count;k++){
-        const north=y+k*run,south=north+run,z=top-k*step;
-        // Depth-sort the run tread by tread so the tower's curved west wall
-        // and a climber can pass behind some steps and in front of others.
-        layer(left+north+.03,g=>beam(g,left+.075,north,z+.79,south,z-step+.79,.052,.069));
-        layer((left+right)/2+south,g=>{
-          for(const xx of [left+.04,right])beam(g,xx,north,z-.10,south,z-step-.10,.07,.21);
-          face(g,pr,wood,[left,south],[right,south],z-step,z,null,.23,'#70543b');
-          floorFace(g,pr,tread,left,north,right-left,run,z);
-          floorFace(g,pr,cap,left,south-.032,right-left,.038,z+.005);
-          face(g,pr,wood,[right,north],[right,south],z-step,z,null,.20);
-        });
-        layer(right+south+.01,g=>beam(g,right,north,z+.85,south,z-step+.85,.088,.09));
-      }
-      for(const k of [0,.25,.5,.75,1]){
-        const yy=y+h*k,zz=top-rise*k,wide=k===0||k===1?.12:.065;
-        layer(right+yy,g=>post(g,pr,wood,right-.055,yy,wide,zz-.025,zz+.83));
-      }
-    }
-    function stair(g,pr,f,z0,rise,descending){
-      const {x,y,w,h}=f,tread=worldPiece('floor1'),riser=arch('cornice'),trim=drum(167,531,22,133);
-      const steps=Math.max(12,Math.round(rise/.18)),lo=descending?z0-rise:z0;
-      // North is always the high landing, including the bank's ground-to-cellar stair.
-      for(let k=0;k<steps;k++){
-        const north=y+k*h/steps,south=y+(k+1)*h/steps,z=lo+rise*(1-k/steps);
-        face(g,pr,riser,[x,south],[x+w,south],z-rise/steps,z,null,.14);
-        floorFace(g,pr,tread,x,north,w,h/steps,z);
-        face(g,pr,trim,[x+w,north],[x+w,south],Math.max(lo,z-.21),z,null,.12);
-      }
-      for(const xx of [x+.03,x+w-.03]){
-        const a=pr(xx,y,lo+rise+.78),b=pr(xx,y+h,lo+.78),c=pr(xx,y,lo+rise+.87);
-        surface(g,trim,a,b,c,null,.06);
-        for(const k of [0,.5,1]){const yy=y+h*k,zz=lo+rise*(1-k);
-          post(g,pr,trim,xx,yy,.09,zz,zz+.84);}
-      }
+      add(climbing?foot+.01:Math.min(depth,foot-.0005),g=>rail(g,right));
     }
     function stallLayers(b,facade,pr,add,z){
       if(b.id!==11||!facade?.stalls)return;
@@ -1474,6 +1481,7 @@
       const room=active?.building===facade&&active?venueRoom(active):null;
       const z=heightOf(b,lev),geo=facade?.measuredLevel===lev?facade:room?.blds[0];
       const measured=levelGeometry(b,lev),partitions=measured.dividers,flight=geo?.measuredStair||measured.flight;
+      const climbing=flight&&!preview&&!!P?.venueSteps&&P.venueSteps.building===facade;
       const base=b.x+b.y,walls=measured.walls;
       const apron=lev.name==='Cellar'?worldPiece('plaza'):worldPiece('floor1');
       const mats=(geo?.furniture||[]).filter(f=>f.p==='venue_training_mat');
@@ -1557,6 +1565,11 @@
       function wallLayer(s,key,h,hiddenPlanes,draw,outer=false){
         const rear=outer&&behindInside(b,s,focus);
         key=wallOrder(b,pr,s,z,z+h,focus,key,rear);
+        // A curved bay or court return can miss the hero's sightline
+        // while its end still crosses the far guard. Check the full span.
+        if(climbing&&focus&&Math.abs(Math.max(s.a[0],s.b[0])-flight.x)<=.5&&
+          Math.max(s.a[1],s.b[1])>=flight.y-.5&&Math.min(s.a[1],s.b[1])<=flight.y+flight.h+.5)
+          key=Math.min(key,focus.depth-.002);
         const box=wallBox(pr,s,z,z+h);
         // Street previews need separate rasters even at full-height rear
         // corners. Lowering the neighbouring wall exposes their end faces.
@@ -1664,7 +1677,7 @@
       }
       for(const f of geo?.furniture||[]){
         if(f.overlay&&f.p!=='venue_training_mat'){
-          const high=f.p==='venue_records'?.90:lev.name==='Ground'?1.72:.65;
+          const high=lev.name==='Ground'?1.72:.65;
           add(base+f.x+f.y+1.1,g=>{
             const art=venueProp(f.p,1).c;
             if(art)surface(g,art,pr(f.x-.32,f.y,z+high+.32),pr(f.x+.32,f.y,z+high+.32),pr(f.x-.32,f.y,z+high));
@@ -1674,12 +1687,12 @@
       if(lev.name==='Ground')stallLayers(b,facade,pr,add,z);
       if(flight){
         const ground=b.levels.find(l=>l.name==='Ground'),cellar=b.levels.find(l=>l.name==='Cellar');
-        const seeDown=lev.name==='Upper'||lev.name==='Ground'&&cellar&&(P?.venueSteps?.floor===-1||player?.y<b.y+flight.y+1);
+        // Both bank flights share a shaft. Hold the selected flight until
+        // the player actually leaves it, even while backing up the steps.
+        const seeDown=lev.name==='Upper'||lev.name==='Ground'&&cellar&&
+          (climbing?P.venueSteps.floor===-1:player?.y<b.y+flight.y+1);
         const rise=(lev.name==='Cellar'||seeDown&&lev.name==='Ground'?cellar:ground).height+.25;
-        const key=base+flight.x+flight.y+.40;
-        if(b.id===3)dojoStairs(b,pr,flight,z,rise,seeDown,add);
-        else add(key,g=>{if(seeDown)clip(g,[[0,0],[1,0],[1,1],[0,1]].map(([x,y])=>pr(flight.x+x*flight.w,flight.y+y*flight.h,z)),()=>stair(g,pr,flight,z,rise,true));
-          else stair(g,pr,flight,z,rise,false);});
+        stairLayers(pr,add,b,flight,z,rise,seeDown,drum(176,524,36,148),worldPiece('floor1'),climbing);
       }
     }
     function collect({building:b,level='Ground',occupied=false,lessonCut=false,project,add,player,companion,now=performance.now(),facade,visibility}){
@@ -1764,7 +1777,7 @@
       return hit;
     }
     return {collect,streetFitting,waterfrontFixture,stats,reveal,isReveal:image=>image===revealLayer,sign,signPanel,furnishing,furnishingBase,floorMat,thresholdFrame,innerDoorTrim,doorWithinReveal,doorLatch,rearRoomWindowFaces,mapChartBays,grandAtlasDesk,furnishingObject,furnishingProps,furnitureSettings,measuredFurnishingPlan,
-      windowSegments,measuredWallDressing:(b,lev)=>[...roomMounts(b,lev,levelGeometry(b,lev).walls,heightOf(b,lev)).values()]};
+      stairLayers,windowSegments,measuredWallDressing:(b,lev)=>[...roomMounts(b,lev,levelGeometry(b,lev).walls,heightOf(b,lev)).values()]};
   })();
   function tallyArchitectureLayers(view){return TallyportArchitecture.collect(view);}
   function tallyStreetFitting(g,project,kind,x,y,w,h){return TallyportArchitecture.streetFitting(g,project,kind,x,y,w,h);}

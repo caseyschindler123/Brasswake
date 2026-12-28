@@ -26,6 +26,10 @@
   const sharedGoods={stallkeeper:'provisioner',mapSeller:'cartographer'};
   // Front corner as a fraction of the painted width and the return edge slope.
   const fittedCorners={
+    practiceRack:[.76,.61],shrine:[.78,.67],studyDesk:[.76,.69],cushion:[.73,.79],
+    linenBed:[.74,.73],hearth:[.74,.66],banquet:[.72,.65],seaChart:[.73,.73],
+    scrollShelf:[.83,.64],caskRack:[.75,.64],strongbox:[.75,.67],remedy:[.76,.58],
+    uniform:[.77,.62],washstand:[.74,.64],lectern:[.69,.68],cargo:[.73,.59],gearChest:[.70,.63],
     forge:[.71,.61],blades:[.85,.58],armor:[.81,.61],tools:[.90,.62],
     'desk:weaponsmith':[.78,.71],'desk:armorer':[.80,.68],ingots:[.73,.6],
     'stock:provisioner':[.78,.61],bread:[.81,.66],'desk:provisioner':[.83,.62],

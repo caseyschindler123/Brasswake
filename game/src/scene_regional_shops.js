@@ -94,14 +94,14 @@
       'building-3-584-765':[[1,2,1,3,1.36],[5,2,5,3,1.79],
         ['forge',.26,.22,1.85,.85],['quench',.25,1.36,.89,.82],['anvil',4.04,1.97,.81,.68],
         ['tools',2.29,.23,1.99,.52],['blades',.20,2.46,.54,1.88],['armor',5.08,.2,2.19,.62]],
-      'building-4-363-717':[[2,2,2,3,1.45],[5,2,5,3,1.85],
+      'building-4-363-717':[[2,2,2,3,1.21],[5,2,5,3,1.85],
         ['forge',.22,.22,1.51,.87],['quench',.25,1.31,.68,.71],['anvil',4.03,1.95,.81,.71],
         ['tools',2.14,.21,1.72,.56],['blades',4.33,.23,1.91,.59],['armor',7.15,.93,.58,1.91]],
       'building-5-118-511':[[1,2,1,4,1.48],[5,2,5,4,2.16],
         ['forge',.25,.2,2.34,.86],['quench',.24,1.27,.93,.91],['anvil',3.79,2.05,.84,.62],
         ['tools',3.11,.18,2.36,.67],['blades',.19,3.16,.48,2.11],['armor',7.03,1.13,.71,2.12],['ingots',5.88,.21,1.69,.72]],
       'building-6-620-440':[[1,2,1,3,1.20],[4,2,4,3,1.45],
-        ['forge',.26,.23,1.43,.91],['quench',.25,1.37,.67,.64],['anvil',3.29,1.54,.71,.60],
+        ['forge',.26,.23,1.43,.91],['quench',.25,1.37,.67,.64],['anvil',3.79,1.73,.76,.55],
         ['tools',1.96,.21,1.65,.59],['blades',.25,2.65,.55,1.76],['armor',3.99,.20,1.76,.59]],
       'building-7-616-149':[[2,2,2,3,1.82],[6,2,6,3,1.72],
         ['forge',5.39,.22,2.06,.94],['quench',6.97,1.45,.78,.77],['anvil',4.72,1.79,.80,.68],
@@ -212,7 +212,7 @@
     const halls={
       'civic-2':[
         ['carpenter',2,7,3,7,1.45],['tools',10,7,10,8,1.49]],
-      'civic-3':[['bookseller',8,2,8,4,2.24]],
+      'civic-3':[['bookseller',8,2,8,4,1.54]],
       'civic-5':[['jeweler',3,5,3,7,1.42],['stonemason',7,5,7,7,2.05]],
       'civic-6':[['bookseller',1,8,2,8,1.73]],
       'civic-7':[['bookseller',1,6,2,6,1.74]],
@@ -243,6 +243,17 @@
     serve(guild,'bookseller',4,1,4,2,1.31);
     add(guild,'stock:bookseller',3.11,.24,1.53,.55);
     piece(guild,'desk',1.40,1.62,'compact-table');
+
+    // The harbour architect occupies the original survey room outside
+    // the measured plan. Keep Mara and her rear drawing board in place.
+    const office=lots.get('architect-1');
+    const architect=m.occ.get((office.y+1)*m.w+office.x+1);
+    const {desk}=shopBay('architect',1,1,1,2,1.92);
+    architect.shopDesk=desk;
+    architect.tradeCustomer=[office.x+1,office.y+2];
+    m.shopCustomers.add((office.y+2)*m.w+office.x+1);
+    office.shopFittings=[desk];
+    floorSolids.delete(office);
 
     // The tellers keep their existing safes and bank staff. The low till
     // crosses the west aisle, clear of the cellar turn and seated clerk.
@@ -318,11 +329,14 @@
       const b=lots.get(id);
       refit(b);
       serve(b,'innkeeper',...bay);
-      piece(b,'dining',1.48,b.r===4||b.r===8?4.81:4.52,'dining-table',1,b.r);
-      if(b.r===4||b.r===8){
+      // The west bay is the full stair mouth in both recessed inns.
+      // Keep supper and its tucked chair on the east return instead.
+      const westFlight=b.r===4||b.r===8;
+      if(westFlight)piece(b,'dining',4.52,5.09,'dining-table',0,b.r);
+      else piece(b,'dining',1.48,4.52,'dining-table',1,b.r);
+      if(westFlight){
         add(b,'barrels',4.29,3.15,1.28,.64);
         piece(b,'hearth',3.52,.61);
-        piece(b,'settle',4.50,5.46);
       }else if(b.r===6){
         add(b,'barrels',2.72,.23,1.42,.72);
         piece(b,'hearth',1.29,.61);
@@ -376,18 +390,18 @@
     // Built after the regional survey, the private harbour still needs the
     // same roof and threshold indexes. Its sites stay with the private map.
     const privateShops={
-      tavern:[[['innkeeper',4,1,4,3,2.72]],['barrels',.39,.32,1.76,.82],['stock:innkeeper',3.05,.19,2.48,.58],['oven',6.33,.33,1.59,1.06]],
-      bank:[[['banker',2,1,2,3,2.36]],['stock:banker',.23,.22,2.36,.58],['bench',5.38,1.21,1.92,.83]],
+      tavern:[[['innkeeper',4,1,4,3,2.72]],['caskRack',.39,.32,1.76,.82],['banquet',6.29,3.48,1.97,1.08],['stock:innkeeper',3.05,.19,2.48,.58],['oven',6.33,.33,1.59,1.06]],
+      bank:[[['banker',2,1,2,3,2.36]],['stock:banker',.23,.22,2.36,.58],['gearChest',5.38,1.21,1.92,.83],['strongbox',3.07,.29,1.13,.94],['strongbox',4.39,.29,1.13,.87]],
       market:[[['stallkeeper',1,1,1,3,1.96],['provisioner',5,1,5,3,2.28]],['stock:stallkeeper',.33,.22,2.21,.58],
-        ['stock:provisioner',4.13,.23,2.45,.61],['sacks',6.84,1.25,.83,1.78],['packing',.47,4.57,1.78,.83]],
-      healer:[[['healer',1,1,1,3,1.98],['apothecary',5,1,5,3,2.12]],['stock:apothecary',4.27,.27,2.18,.56],['bench',.53,.23,2.30,.67]],
+        ['stock:provisioner',4.13,.23,2.45,.61],['sacks',6.84,1.25,.83,1.78],['cargo',.47,4.57,1.78,.83]],
+      healer:[[['healer',1,1,1,3,1.98],['apothecary',5,1,5,3,2.12]],['stock:apothecary',4.27,.27,2.18,.56],['remedy',.53,.23,2.19,.73],['washstand',5.49,4.39,.97,.97]],
       smith:[[['weaponsmith',1,2,1,4,2.16],['armorer',5,2,5,4,2.10]],['forge',.36,.32,2.13,1.14],
         ['anvil',2.78,1.63,1.19,.73],['quench',3.19,.25,1.57,.83],['tools',5.03,.27,2.34,.56],
         ['armor',7.06,1.40,.59,2.16],['blades',.25,1.79,.49,1.20]],
-      guild:[[['guild Contact',5,1,5,3,2.33]],['stock:bookseller',4.17,.28,2.78,.58],['packing',.31,1.03,1.84,.79]],
-      broker:[[['passage Broker',2,1,2,3,2.63]],['stock:cartographer',.28,.28,2.78,.49],['barrels',5.17,.43,1.53,1.05]],
-      stable:[[['stablekeeper',6,2,6,4,1.96]],['stock:stablekeeper',.31,2.34,.57,1.86]],
-      builder:[[['architect',2,2,4,2,2.56]],['stock:architect',.27,1.22,.73,2.86],['bench',5.66,1.62,2.47,.93],['tools',5.16,.31,2.97,.61]],
+      guild:[[['guild Contact',5,1,5,3,2.33]],['stock:bookseller',4.17,.28,2.78,.58],['strongbox',.31,1.03,1.12,.93],['seaChart',6.22,4.20,2.07,.96]],
+      broker:[[['passage Broker',2,1,2,3,2.63]],['stock:cartographer',.28,.28,2.78,.49],['seaChart',4.59,.43,2.03,1.05]],
+      stable:[[['stablekeeper',6,2,6,4,1.96]],['stock:stablekeeper',.31,2.34,.57,1.86],['grain',1.25,2.21,1.97,.91]],
+      builder:[[['architect',2,2,4,2,2.56]],['stock:architect',.27,1.22,.73,2.86],['bench',5.66,1.62,2.47,.93],['tools',5.16,.31,2.97,.61],['cargo',5.65,4.38,1.88,.97]],
     };
     for(const [use,[bays,...pieces]] of Object.entries(privateShops)){
       const b=lots.get('blackwake:'+use);
@@ -401,6 +415,118 @@
       for(const fitting of pieces)add(b,...fitting);
     }
 
+
+    // The mats, gong and tournament board retain their original positions.
+    // Match the long storage and the back of the weapons rack to the
+    // curvature of each monastery. Leave the sparring and stair aisles open.
+    const trainingHalls={
+      2:[['practiceRack',2.12,.74,1.97,.85],['washstand',5.03,.86,1.00,.91],['gearChest',6.24,.76,1.55,.85],
+        ['shrine',9.41,.84,1.87,.86],['seat',8.35,5.15,1.60,.70]],
+      3:[['practiceRack',2.16,.97,1.88,.82],['gearChest',4.82,.65,1.65,.88],['shrine',9.18,.96,1.83,.79],
+        ['seat',8.21,5.15,1.78,.75],['cushion',4.14,5.33,.95,.90]],
+      4:[['practiceRack',2.12,1.05,1.98,.79],['washstand',5.06,.91,.93,.90],['gearChest',6.24,.72,1.53,.78],
+        ['shrine',9.19,1.04,1.72,.82],['seat',8.23,5.17,1.64,.75]],
+      5:[['practiceRack',2.07,.91,2.13,.87],['gearChest',4.87,.85,1.71,.79],['shrine',9.24,.94,1.79,.84],
+        ['seat',8.14,5.19,1.86,.74],['cushion',4.36,5.34,.94,.98]],
+      6:[['practiceRack',2.12,.90,2.06,.84],['scrollShelf',4.89,.74,1.91,.78],['shrine',9.51,.93,1.88,.82],
+        ['gearChest',8.31,5.11,1.62,.84],['seat',3.45,5.38,1.86,.78]],
+      7:[['practiceRack',2.14,.88,1.95,.84],['uniform',4.92,.66,1.93,.90],['shrine',9.35,.91,1.72,.80],
+        ['seat',8.07,5.19,1.87,.72],['gearChest',4.73,5.29,1.42,.79]],
+      8:[['practiceRack',2.14,.88,2.10,.84],['gearChest',4.86,.85,1.52,.79],['lectern',6.73,.75,.96,.99],
+        ['shrine',9.17,.93,1.88,.88],['seat',8.14,5.10,1.82,.79],['cushion',3.66,5.32,1,.98]]
+    };
+    for(const [r,plan] of Object.entries(trainingHalls)){
+      const b=lots.get('dojo-'+r);
+      refit(b,['venue_training_mat']);
+      const keep=[];
+      for(const prop of m.townRoomProps.get(b)){
+        if(prop.kind==='dj_gong')keep.push(prop);
+        else m.solid[prop.y*m.w+prop.x]=0;
+      }
+      m.townRoomProps.set(b,keep);
+      m.solid[(b.y+5)*m.w+b.x+9]=0;
+      regionalFittedFloor(b,plan);
+    }
+
+    // Cashier's storage and refreshments face the table aisle. The tables
+    // and occupied player seats keep their surveyed reservations.
+    const cardRooms={
+      2:[['strongbox',4.24,.41,1.12,.98],['caskRack',8.47,.34,1.94,.89],['seat',1.14,5.77,1.89,.76]],
+      3:[['caskRack',.32,.38,1.97,.86],['strongbox',6.80,.38,1.13,.94],['banquet',9.29,5.50,1.92,1.10]],
+      4:[['strongbox',4.03,.34,1.12,.98],['gearChest',7.91,.26,1.80,.84],['banquet',1.55,5.43,2.14,1.09]],
+      5:[['caskRack',4.69,.45,1.96,.91],['strongbox',8.46,.40,1.12,.98],['seat',9.27,5.80,2.09,.78]],
+      6:[['scrollShelf',2.22,.38,1.85,.73],['strongbox',6.96,.29,1.10,.98],['banquet',1.14,5.53,1.97,1.08]],
+      7:[['strongbox',4.15,1.24,1.05,.90],['hearth',.36,5.24,1.71,.89],['seat',9.63,5.70,1.94,.81]],
+      8:[['strongbox',.61,.51,1.09,.94],['studyDesk',2.31,.49,2.13,.95],['uniform',5.06,.40,1.93,.79],
+        ['caskRack',18.43,.35,2.02,.88],['caskRack',20.70,.35,2.02,.88],['banquet',20.15,2.39,2.17,1.18],
+        ['seat',26.76,2.09,.84,2.07],['banquet',1.51,3.18,2.14,1.14],['hearth',.46,9.35,2.17,.97],
+        ['banquet',1.64,11.22,2.26,1.08],['banquet',6.33,11.22,2.26,1.08],['seat',3.58,13.78,2.10,.84],
+        ['seat',8.28,13.78,2.10,.84],['banquet',19.29,11.22,2.24,1.08],['seat',19.31,13.78,2.10,.84],
+        ['caskRack',23.57,9.49,1.91,.91]]
+    };
+    for(const [r,plan] of Object.entries(cardRooms)){
+      const b=lots.get('casino-'+r),d=b.interiorDressing;
+      for(const item of d.pieces)for(const i of item.cells||[]){
+        if(b.furnitureReservations?.delete(i))m.solid[i]=0;
+      }
+      b.furniture=b.furniture.filter(f=>f.p.startsWith('venue_'));
+      d.pieces=[];d.replacement=d.focal=d.wallStorage=null;
+      d.legacyTables.clear();d.legacyCases.clear();
+      regionalFittedFloor(b,plan);
+    }
+
+    // Interior returns beside the public hall entrances have different
+    // depths. Keep the central aisle free for the named quest contacts.
+    const guilds={
+      'building-3-561-749':[['scrollShelf',3.19,.25,1.61,.73],['lectern',.26,1.33,.98,.89],['gearChest',5.11,1.18,1.55,.77]],
+      'building-4-343-692':[['seaChart',2.33,.26,2.10,.93],['scrollShelf',.30,1.29,.70,1.88],['gearChest',4.97,1.18,1.73,.78]],
+      'building-5-103-511':[['strongbox',.42,1.24,1.04,.96],['studyDesk',2.32,.40,2.15,.95],['scrollShelf',6.01,1.36,.70,2.10]],
+      'building-6-610-427':[['scrollShelf',2.34,.25,2.19,.73],['lectern',.32,1.21,.95,.96],['strongbox',5.46,1.17,1.16,.91]],
+      'building-7-628-165':[['uniform',2.45,.32,1.96,.82],['scrollShelf',.25,1.36,.72,2.07],['lectern',5.50,1.20,.98,.90]],
+      'building-8-317-192':[['studyDesk',2.31,.34,2.17,.95],['scrollShelf',.25,1.35,.73,2.12],['strongbox',5.35,1.19,1.17,.93]],
+    };
+    for(const [id,plan] of Object.entries(guilds)){
+      const b=lots.get(id);
+      refit(b);
+      b.interiorDressing.carpets=[];
+      regionalFittedFloor(b,plan);
+    }
+
+    // Keep the existing public dais and processional aisle in the palace.
+    // The Capital Inn and temple each wrap a different open court.
+    const civicHalls={
+      'civic-4':[['stock:stablekeeper',.30,.32,2.09,.80],['gearChest',2.93,.34,1.91,.84],['grain',.25,3.46,.89,1.94],
+        ['cargo',.31,6.44,1.93,.96],['caskRack',.37,8.72,2.02,.91],['seat',3.15,5.69,1.89,.87],
+        ['hearth',6.39,5.42,1.91,.90],['banquet',2.44,7.68,1.87,1.09]],
+      'building-8-313-143':[['scrollShelf',.97,.31,2.16,.78],['scrollShelf',3.33,.31,2.16,.78],['strongbox',6.36,.35,1.13,.96],
+        ['studyDesk',5.46,2.54,2.07,.98],['uniform',.32,5.05,.87,2.05],['uniform',.32,7.44,.87,2.05],
+        ['seaChart',2.65,6.22,2.21,1.12],['seat',5.41,10.35,2.04,.82],['seat',8.25,10.35,2.04,.82],
+        ['lectern',13.63,7.44,1.06,.97],['lectern',18.30,7.44,1.06,.97],['shrine',15.43,5.34,2.07,.92],
+        ['strongbox',23.01,.44,1.14,.94],['strongbox',24.46,.44,1.14,.94],['scrollShelf',30.91,.92,.77,2.04],
+        ['scrollShelf',30.91,3.19,.77,2.04],['uniform',30.86,6.94,.81,2.12],['seat',22.18,11.18,1.91,.84]],
+      'building-8-373-145':[['shrine',9.35,.40,2.22,1.02],['shrine',6.35,1.47,1.79,.89],['shrine',12.83,1.47,1.79,.89],
+        ['lectern',9.97,2.86,1.01,.94],['scrollShelf',5.36,2.73,.78,1.91],['scrollShelf',14.86,2.73,.78,1.91],
+        ['studyDesk',.61,5.40,2.14,.96],['studyDesk',.61,8.64,2.14,.96],['scrollShelf',3.19,5.33,1.88,.79],
+        ['washstand',19.37,5.57,1.03,.95],['remedy',16.45,5.36,2.14,.78],['seat',16.39,8.72,2.11,.81],
+        ['cushion',7.64,4.60,1,1],['cushion',8.97,4.60,1,1],['cushion',11.01,4.60,1,1],['cushion',12.34,4.60,1,1],
+        ['cushion',7.64,6.53,1,1],['cushion',8.97,6.53,1,1],['cushion',11.01,6.53,1,1],['cushion',12.34,6.53,1,1],
+        ['seat',6.33,9.32,2.16,.87],['seat',12.51,9.32,2.16,.87],['seat',6.33,11.77,2.16,.87],['seat',12.51,11.77,2.16,.87]],
+      'building-8-307-230':[['hearth',.41,.43,2.14,1.06],['caskRack',3.01,.29,2.16,.90],['caskRack',5.42,.29,2.16,.90],
+        ['oven',9.37,.36,1.91,1.06],['preserves',11.71,.31,2.07,.85],['banquet',2.54,2.85,2.18,1.15],
+        ['banquet',6.73,2.85,2.18,1.15],['banquet',11.13,2.85,2.18,1.15],['seat',15.87,1.55,.83,2.08],
+        ['linenBed',.33,5.58,2.14,1],['linenBed',.33,8.18,2.14,1],['gearChest',2.99,5.64,1.65,.85],
+        ['linenBed',14.49,5.58,2.14,1],['linenBed',14.49,8.18,2.14,1],['washstand',12.75,5.72,1.02,.97],
+        ['banquet',2.14,11.41,2.18,1.15],['banquet',12.68,11.41,2.18,1.15],['seat',2.26,13.77,1.94,.86],
+        ['seat',12.76,13.77,1.94,.86],['studyDesk',9.89,10.41,1.98,.96]]
+    };
+    for(const [id,plan] of Object.entries(civicHalls)){
+      const b=lots.get(id);
+      if(b.slot!=='palace'){
+        refit(b);
+        b.interiorDressing.carpets=[];
+      }
+      regionalFittedFloor(b,plan);
+    }
 
     // The small homes have an inset threshold. Use the strip beside it
     // for a bed, with a lamp or a meal on the opposite return. The
@@ -539,9 +665,9 @@
       const east=bedWall==='E';
       if(annex){
         const barn=b.slot==='barn';
-        add(b,barn?'sacks':'stock:stablekeeper',.22,.20,length,.64);
+        add(b,barn?'grain':'stock:stablekeeper',.22,.20,length,.64);
         add(b,barn?'packing':'bench',.25,1.21,.78,1.35);
-        add(b,barn?'barrels':'sacks',3.05,.40,.71,1.31);
+        add(b,barn?'barrels':'grain',3.05,.40,.71,1.31);
         continue;
       }
       const seed=Math.floor(hash(b.x,b.y,915)*0x1000000);

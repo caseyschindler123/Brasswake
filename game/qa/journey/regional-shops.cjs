@@ -45,6 +45,22 @@ function regionalShopSurvey(){
     }
     for(const {inside} of b.plan.doors)
       check(seen.has(at(b.x+inside.x,b.y+inside.y)),'obstructed threshold');
+    if(id==='building-4-337-711'||id==='building-8-303-213'||id==='civic-3'){
+      const v=m.venues.get(id),[x,y]=v.street;
+      const dir=Math.sign(v.stair.y-y);
+      // Check the center and both shoulders of the stair entrance, with
+      // the player's radius, before committing to a floor transition.
+      for(const dx of [-.28,0,.28]){
+        const u=x+dx,t=y+dir*.45;
+        check(movementClear(u,y,u,t)&&movementClear(u,t,u,y),'furniture blocks stair approach');
+      }
+    }
+    if(!b.measured&&b.slot==='dojo'){
+      const equipment=m.ents.filter(e=>e.venueId===id&&['dummy','bracket'].includes(e.kind));
+      check(equipment.length===4,'missing tournament board or targets');
+      for(const e of equipment)
+        check(directions.some(([dx,dy])=>seen.has(at(e.x+dx,e.y+dy))),'inaccessible '+e.kind+' at '+[e.x,e.y]);
+    }
     if(b.homesteadId){
       const site=lots.get(b.homesteadId),owner=owners.get(b.homesteadId);
       check(site&&owner&&owner.x===site.x&&owner.y===site.y&&owner.role===site.role,'displaced homesteader');
@@ -105,4 +121,78 @@ function regionalShopSurvey(){
     throw Error('Missing rural rooms');
   return {rooms,counters,homes,homesteads,outbuildings,harbour};
 }
-module.exports={regionalShopSurvey};
+// Run last, after the real purchase and reload. Change floors through the
+// same cold restore as a saved character, then sweep the approach to staff.
+function regionalHallSurvey(){
+  const {world:m,movementClear,movementTile,townSolids}=Scene.debug();
+  const venues=[...m.venues.values()].filter(v=>v.r>1&&v.type!=='estate');
+  let ground=0,upper=0,cellars=0,galleries=0;
+  const overlap=(f,g)=>f.x<g.x+g.w&&g.x<f.x+f.w&&f.y<g.y+g.h&&g.y<f.y+f.h;
+  const steps=[[0,1],[1,0],[-1,0],[0,-1]];
+  const walk=(x,y,u,v)=>Movement.advanceOnFoot({x,y,fx:x,fy:y},u,v,1,movementTile,undefined,movementClear)>.999;
+  for(const b of m.blds){
+    if(!b.enter||!b.plan||b.home||b.measured)continue;
+    if(b.plan.id==='architect-1'){
+      const actor=m.occ.get((b.y+1)*m.w+b.x+1);
+      if(actor?.kind!=='architect'||!b.shopFittings?.includes(actor.shopDesk)||
+         actor.tradeCustomer[0]!==b.x+1||actor.tradeCustomer[1]!==b.y+2||
+         ![1,-1].every(dy=>walk(b.x+1,b.y+(dy===1?2:3),0,dy)))
+        throw Error('Blocked harbour drafting counter');
+    }
+    if(!b.shopFittings?.length&&!b.interiorDressing?.pieces?.length)throw Error('Empty '+b.plan.id);
+    if(b.slot==='dojo'){
+      const props=m.townRoomProps.get(b);
+      if(!b.shopFittings.some(p=>p.art==='practiceRack')||!b.shopFittings.some(p=>p.art==='shrine')||
+         props.length!==1||props[0].kind!=='dj_gong'||b.furniture.filter(f=>f.p==='venue_training_mat').length!==2)
+        throw Error('Equipment or training mat drift in '+b.plan.id);
+    }
+    ground++;
+  }
+  for(const v of venues){
+    const b=v.building,check=(ok,msg)=>{if(!ok)throw Error(v.id+' '+msg);};
+    check(Scene.restoreVenue({v:1,id:v.id,r:v.r,f:v.floor}),'restore failed');
+    const state=Scene.venueState(),a=v.room,room=a.blds[0],parts=room.shopFittings;
+    const [x,y]=v.landing;
+    check(state.id===v.id&&state.x===x-b.x&&state.y===y-b.y&&movementClear(x,y,x,y),'blocked landing');
+    check(parts?.length,'no fitted room');
+    const solids=townSolids(room,v).filter(f=>f.furnishing);
+    const supported=f=>{
+      if(f.w<=0||f.h<=0||a.galleryWell&&overlap(f,a.galleryWell))return false;
+      for(let j=Math.floor(f.y);j<Math.ceil(f.y+f.h);j++)for(let i=Math.floor(f.x);i<Math.ceil(f.x+f.w);i++)
+        if(i<0||i>=room.w||j<0||j>=room.h||!room.plan.roof[j*room.w+i])return false;
+      return true;
+    };
+    for(const [index,f] of parts.entries()){
+      check(supported(f)&&!parts.slice(index+1).some(g=>overlap(f,g)),'unsupported or overlapping '+f.art);
+      check(solids.filter(s=>s.points[0][0]===f.x&&s.points[0][1]===f.y&&
+        s.points[2][0]===f.x+f.w&&s.points[2][1]===f.y+f.h).length===1,'wrong collision bounds '+f.art);
+      for(const e of a.ents)
+        check(!overlap(f,{x:e.x-b.x+.5-Movement.radius,y:e.y-b.y+.5-Movement.radius,
+          w:2*Movement.radius,h:2*Movement.radius}),'obstructed '+e.name);
+    }
+    if(a.galleryWell)check(!supported(a.galleryWell),'accepted furniture over open well');
+    if(v.type==='dojo'){
+      check(a.galleryWell&&['studyDesk','scrollShelf','shrine','cushion'].every(art=>parts.some(p=>p.art===art)),'incomplete gallery');
+      check(a.ents.some(e=>e.dojoStudy),'missing scribe');
+      galleries++;
+    }
+    if(v.type==='healer')check(parts.filter(p=>p.art==='linenBed').length===2&&parts.some(p=>p.art==='remedy'),'ward beds or supplies');
+    if(v.type==='bank')check(parts.some(p=>p.art==='strongbox')&&parts.some(p=>p.art==='scrollShelf'),'missing vault or records');
+    const at=(x,y)=>x<b.x||x>=b.x+a.w||y<b.y||y>=b.y+a.h?-1:(y-b.y)*a.w+x-b.x;
+    const queue=[[x,y]],seen=new Set([at(x,y)]);
+    for(const [u,t] of queue)for(const [dx,dy] of steps){
+      const i=u+dx,j=t+dy,index=at(i,j);
+      if(index<0||seen.has(index)||a.occ.has(index)||
+        i===v.stair.x&&j===v.stair.y)continue;
+      if(!walk(u,t,dx,dy)||!walk(i,j,-dx,-dy))continue;
+      seen.add(index);
+      queue.push([i,j]);
+    }
+    for(const e of a.ents)if(!e.venueSeated)
+      check(steps.some(([dx,dy])=>seen.has(at(e.x+dx,e.y+dy))),'unreachable '+e.name);
+    if(v.floor<0)cellars++;
+    else upper++;
+  }
+  return {ground,upper,cellars,galleries};
+}
+module.exports={regionalShopSurvey,regionalHallSurvey};

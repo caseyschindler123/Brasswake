@@ -1422,32 +1422,10 @@
       for(const flight of b.estateStairs||[]){
         if((upper||null)!==flight&& (upper||null)!==flight.parent)continue;
         const [left,right]=venueStairEdges(flight);
-        const above=upper===flight, sx=left+.5, sy=flight.stair.y,width=right-left;
         const material=[4,6,8].includes(plan.style)||plan.tier==='castle'?13:15;
-        const run=1,rise=VENUE_STOREY_HEIGHT/TALLY_METRE;
-        const start=above?z-rise:z,steps=12;
-        add(sx+sy,g=>{
-          g.save();
-          if(above){
-            const hole=householdBox(pr,sx,sy,width,run,z);
-            householdPolygon(g,hole);g.clip();
-          }
-          for(let j=steps-1;j>=0;j--){
-            const tread=run/steps, y=sy+run-(j+1)*tread, level=start+(j+1)*rise/steps;
-            householdPanel(g,householdWall(pr,[sx,y+tread],[sx+width,y+tread],level-rise/steps,level),style.trim,material,-.38,{variation:j});
-            householdPanel(g,householdBox(pr,sx,y,width,tread+.02,level),style.trim,material,j>steps-3?-.03:-.11,{variation:j*7});
-            householdPolygon(g,householdBox(pr,sx,y+tread,width,.024,level+.01),'#cfb68d41');
-          }
-          const rail=householdWall(pr,[sx,sy+run],[sx,sy],start+.73,start+.82);
-          rail[1]=pr(sx,sy,start+rise+.73);
-          rail[2]=pr(sx,sy,start+rise+.82);
-          householdPanel(g,rail,style.trim,material,-.28);
-          for(const j of [0,4,8,12]){
-            const y=sy+run-j*run/steps,level=start+j*rise/steps;
-            householdPanel(g,householdWall(pr,[sx-.045,y],[sx+.035,y],level,level+.79),style.trim,material,-.30);
-          }
-          g.restore();
-        });
+        const finish=householdSwatch(material);
+        TallyportArchitecture.stairLayers(pr,add,null,{x:left+.5,y:flight.stair.y,w:right-left,h:1},
+          z,VENUE_STOREY_HEIGHT/TALLY_METRE,upper===flight,finish,finish,P?.venueSteps===flight);
       }
       return;
     }

@@ -103,7 +103,7 @@ test('Painted counter feet meet on the front corner and follow both projected ed
     '\n;({ShopPaint,shopPiece})',{img:()=>({ok:true}),cut:()=>({})});
   const pr=(x,y,z)=>[16*(x-y),8*(x+y)-13*z],noop=()=>{};
   const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' != '+b);
-  for(const art of Object.keys(ShopPaint).filter(k=>k.startsWith('desk:'))){
+  for(const art of Object.keys(ShopPaint).filter(k=>k.startsWith('desk:')||ShopPaint[k][0]>=59&&k!=='grain')){
     for(const [w,h] of [[1.8,.65],[.65,1.8]]){
       const t=[],g={save:noop,restore:noop,beginPath:noop,closePath:noop,lineTo:noop,fill:noop,
         transform(...args){t.push(args);},drawImage:noop};
@@ -141,14 +141,88 @@ test('Occupied walls retain the rear elevation, a low running sill, low dividers
     for(const draw of paint)draw(g);
     const high=test=>Math.max(...points.filter(test).map(p=>p.z));
     assert.equal(high(({x,y})=>x<.2&&y>1&&y<3),2.7,'rear wall lost');
-    assert.equal(high(({x,y})=>x>5.9&&y>1&&y<3),.24,'wall in front of floor');
-    assert.equal(high(({x,y})=>x>2.9&&x<3.1&&y>1&&y<3),.32,'room divider hides fittings');
-    assert.equal(high(({x,y})=>x>2&&x<2.91&&y>3.5),.24,'floating door trim');
+    assert.equal(high(({x,y})=>x>5.9&&y>1&&y<3),.48,'occupied foreground wall');
+    assert.equal(high(({x,y})=>x>2.9&&x<3.1&&y>1&&y<3),.64,'occupied room divider');
+    assert.equal(high(({x,y})=>x>2&&x<2.91&&y>3.5),.48,'floating door trim');
     return points.filter(p=>p.z===.015).map(p=>[p.x,p.y]);
   }
   const closed=heights(false),open=heights(true);
   assert.ok(closed.length&&open.length);
   assert.notDeepEqual(open,closed,'entering should still swing the low leaf');
+});
+
+test('Stair treads stay behind the boots and the framed opening keeps both guards above the slab',()=>{
+  const {stairLayers}=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../src/scene_tallyport_architecture.js'),'utf8')+
+    '\nTallyportArchitecture',{P:{fx:4,fy:2},regionalPath:(_,points)=>hole=points,
+      regionalFace:()=>{},regionalBox:(_,pr,art,x,y,w,h,z,top)=>posts.push([x+w/2,y+h/2,z,top,clipped]),
+      regionalCap:(_,pr,art,x,y,w,h,z,color,shade)=>caps.push({art,y,h,z,shade,clipped}),
+      regionalWall:(_,pr,art,a,b,z,top)=>risers.push([z,top,clipped])});
+  let hole,clipped;
+  const posts=[],caps=[],risers=[];
+  const g={save(){},restore(){clipped=false;},beginPath(){},fill(){},clip(){clipped=true;}};
+  for(const above of [true,false]){
+    for(const h of [1,3]){
+      const layers=[],rise=2.8,foot=4+2+1;
+      posts.length=caps.length=risers.length=0;
+      hole=null;clipped=false;
+      stairLayers((...args)=>args,(key,paint)=>layers.push([key,paint]),null,
+        {x:4,y:2,w:1.28,h},above?rise:0,rise,above,'oak','tread',true);
+      for(const [key,paint] of layers.sort((a,b)=>a[0]-b[0])){
+        const n=caps.length,m=risers.length;
+        paint(g);
+        if(key>=foot)assert.deepEqual([caps.length,risers.length],[n,m],'step obscures actor');
+      }
+      const steps=caps.filter(c=>c.art==='tread'&&c.y>=2&&c.y<2+h);
+      assert.ok(steps.length>=12);
+      assert.ok(Math.abs(steps.at(-1).y+steps.at(-1).h-(2+h))<1e-8);
+      assert.equal(steps[0].z,rise);
+      assert.ok(steps.every((step,i)=>step.clipped===above&&(!i||step.z<steps[i-1].z)));
+      if(above){
+        assert.ok(steps.at(-1).shade>steps[0].shade,'no falloff below lip');
+        assert.deepEqual(Array.from(hole,p=>p.join(',')),[[4,2,rise],[5.28,2,rise],[5.28,2+h,rise],[4,2+h,rise]].map(p=>p.join(',')));
+      }else assert.equal(hole,null);
+      for(const side of [-1,1])assert.ok(posts.some(([x,y,z,top,clip])=>
+        (x-4.64)*side>.5&&Math.abs(y-2)<.001&&top>rise+.70&&!clip),'missing high newel');
+    }
+  }
+});
+
+test('Stair cutaway follows projected foot clearance, including a blocked landing and a reversal',()=>{
+  const world={w:16,venueStairs:new Map(),solid:[],occ:new Map()};
+  const P={fx:4,fy:3,venueFloor:null},Movement=require('../../src/player/movement');
+  const context={P,world,map:world,Movement,T:16,TallyportPlan:{tileMetres:1.5},
+    clamp:(v,l,h)=>Math.min(h,Math.max(l,v)),host:{},floorFurnitureReservation:()=>false,buildingFloorHit:()=>false};
+  vm.runInNewContext(['scene_tallyport_view','scene_venues'].map(name=>
+    fs.readFileSync(path.join(__dirname,'../../src',name+'.js'),'utf8')).join('\n'),context);
+  const room={w:8,h:8,blds:[{}],solid:[],occ:new Map()};
+  const upper={building:{x:0,y:0},floor:1,street:[4,4],landing:[4,2],stair:{x:4,y:3},room};
+  world.venueStairs.set(52,upper);
+  assert.equal(context.venueStairStepClear(3.45,3,3.6,3),false,'side entry');
+  assert.equal(context.venueStairStepClear(4,3.6,4,3.48),true);
+  P.fy=3.48;context.moveOnStairs(4,3.6);
+  assert.equal(P.venueSteps,upper);
+  for(const x of [3.67,4,4.33]){
+    P.fx=x;
+    for(const p of [.20,.65,.85,.97,.85,.65,.20]){
+      P.fy=3.5-p;
+      const inside=x+(1-p)*38/16<=4.5-.06;
+      assert.equal(context.revealedVenue(),inside?upper:null,'progress '+p+' at '+x);
+    }
+  }
+  P.fx=4;P.fy=2.48;room.solid[20]=1;
+  context.moveOnStairs(4,2.53);
+  assert.equal(P.fy,2.53);
+  assert.equal(P.venueSteps,upper);
+  assert.equal(P.venueFloor,null);
+  P.fy=3.51;context.moveOnStairs(4,3.45);
+  assert.equal(P.venueSteps,null);
+  assert.equal(P.venueFloor,null);
+  const cellar={...upper,floor:-1,street:[4,2],landing:[4,4]};
+  P.venueSteps=cellar;
+  for(const [fy,shown] of [[2.57,null],[2.99,cellar],[2.57,null]]){
+    P.fy=fy;
+    assert.equal(context.revealedVenue(),shown);
+  }
 });
 
 test('Regional courts and screens lower on entry without dropping the rear wall or adding shutters',()=>{
@@ -173,11 +247,11 @@ test('Regional courts and screens lower on entry without dropping the rear wall 
   assert.ok(walls.some(w=>w.bay.passage&&w.bay.court));
   for(const {bay,base,top,options} of walls){
     assert.equal(base,.9);
-    assert.equal(top,base+(bay.court?.32:bay.front?.24:2.7));
+    assert.equal(top,base+(bay.court?.64:bay.front?.48:2.7));
     assert.equal(options.window,null);
   }
-  assert.deepEqual(screens,[.9+.32]);
-  assert.equal(context.tallyDoorFaces[0].polygon[0][2],.9+.24-.04);
+  assert.deepEqual(screens,[.9+.64]);
+  assert.equal(context.tallyDoorFaces[0].polygon[0][2],.9+.48-.04);
 });
 
 test('A saved household display uses the rear plane or keeps its own partition backing',()=>{
@@ -307,4 +381,94 @@ test('Progress updates leave the roster alone until preparation changes status',
   assert.ok(work.done);
   assert.equal(paints,1);
   assert.equal(prepare(3),work);
+});
+
+test('Door guides follow surveyed openings and stair arrows change direction at the landing',()=>{
+  const Buildings=require('../../src/world/buildings'),TallyportPlan=require('../../src/tallyport_plan');
+  const read=name=>fs.readFileSync(path.join(__dirname,'../../src',name+'.js'),'utf8');
+  const measured=TallyportPlan.buildings.find(b=>b.id===4);
+  const {x,y}=measured;
+  const ctx={T:16,Buildings,TallyportPlan,LandmarkFootprints:require('../../src/landmark_footprints'),
+    P:{fx:x+1,fy:y+measured.h},Movement:{radius:.2},floorSolidHit:()=>false,
+    clamp:(k,a,b)=>Math.max(a,Math.min(k,b)),world:{venues:new Map()}};
+  const {compile}=vm.runInNewContext(['world/measured_floor','scene_venues','scene_tallyport_view'].map(read).join('\n')+
+    '\ntallyView={project:(x,y,z)=>[x,y,z]};MeasuredFloor',ctx);
+  const room=n=>{
+    const measuredLevel=measured.levels.find(l=>l.name===n);
+    return {...measured,measured,measuredLevel,enter:true,...compile(measured,measuredLevel,'exchange')};
+  };
+  const b=room('Ground'),upper=room('Upper');
+  const f=b.flight;
+  const stairs={building:b,measuredFlight:f,floor:1,room:{blds:[upper]},
+    street:[x+f.x,y+f.y+f.h],landing:[x+f.x,y+f.y-1]};
+  ctx.world.venues.set('exchange',stairs);
+  const marks=level=>{
+    const lines=[],layers=[];
+    ctx.passageStroke=(_,points,alpha)=>lines.push({points,alpha});
+    ctx.tallyPassages(layers,[b],[],b.inside?[b]:[],level);
+    for(const layer of layers)layer[2]({});
+    return lines;
+  };
+  const doors=marks(null);
+  assert.equal(doors.length,1,'only the near cargo door is marked from outside');
+  const [[ax,ay],[bx,by]]=doors[0].points;
+  assert.equal(ay,y+b.h);
+  assert.equal(ay,by);
+  assert.ok(Math.abs(Math.abs(ax-bx)-1.6)<1e-6,'double door lost its clear width');
+  b.enter=false;
+  assert.equal(marks(null).length,0,'sealed building');
+  b.enter=true;
+  ctx.P.fy+=2;
+  assert.ok(marks(null)[0].alpha<doors[0].alpha,'approach should brighten');
+  ctx.P.fy+=1;
+  assert.equal(marks(null).length,0,'distant building');
+  b.inside=true;
+  const ground=marks(null),loft=marks(stairs);
+  assert.equal(ground.length,b.doors.length+b.measuredLevel.links.length+1);
+  assert.equal(loft.length,upper.measuredLevel.links.length+1,'street exits must disappear upstairs');
+  const arrow=lines=>lines.find(line=>line.points.length===3).points;
+  const up=arrow(ground),down=arrow(loft);
+  assert.ok(up[1][1]<up[0][1]&&down[1][1]>down[0][1]);
+  assert.ok(up[0][1]>y+f.y+f.h&&down[0][1]<y+f.y);
+  assert.ok(down[0][2]>up[0][2]);
+  ctx.floorSolidHit=()=>true;
+  assert.equal(marks(null).length,b.doors.length+1,'blocked internal links must stay dark');
+  ctx.P.venueSteps=stairs;
+  assert.equal(marks(stairs).length,0,'no arrows mid-flight');
+});
+
+test('Passage guides respect raised regional and estate floors and sealed doors',()=>{
+  const Buildings=require('../../src/world/buildings');
+  const ctx={Buildings,T:16,TallyportPlan:{tileMetres:1.5},P:{fx:3,fy:2},Movement:{radius:.2},
+    world:{venues:new Map()},clamp:(k,a,b)=>Math.max(a,Math.min(k,b)),floorSolidHit:()=>false,
+    regionalShape:()=>({partitionCells:new Set(),bays:[
+      {a:[0,2],b:[0,3],door:{locked:true}},
+      {a:[3,5],b:[2,5],door:{}},
+      {a:[1,1],b:[2,1],passage:.16}
+    ]}),householdCanStand:()=>true,householdSill:()=>({left:2.2,right:2.8,sill:4.9})};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../src/scene_tallyport_view.js'),'utf8')+
+    '\ntallyView={project:(x,y,z)=>[x,y,z]};',ctx);
+  const plan=Buildings.compile({id:'cottage',x:0,y:0,w:5,h:5,doors:['south'],
+    diagram:['.....','..#..','.....','..#..','.....']});
+  const house={plan,x:0,y:0,w:5,h:5,enter:true,inside:true,home:{},walkInEstate:true,householdEntry:{deck:.45}};
+  const regional={plan,x:0,y:0,w:5,h:5,enter:true,inside:true,regionalRise:.75};
+  function read(b){
+    const marks=[],layers=[];
+    ctx.passageStroke=(_,points)=>marks.push(points);
+    ctx.tallyPassages(layers,[],b.home?[]:[b],[b],null);
+    for(const layer of layers)layer[2]({});
+    return marks;
+  }
+  const shop=read(regional);
+  assert.equal(shop.length,2,'open door and court only');
+  assert.ok(shop.every(q=>q[0][2]>.75&&q[0][0]>0));
+  const home=read(house);
+  assert.equal(home.length,2,'door and single clear break in the divider');
+  assert.equal(home[0][0][1],4.9);
+  assert.equal(home[1][0][0],2.5);
+  assert.ok(home.every(q=>q[0][2]>.45&&q[0][2]<.5));
+  ctx.householdCanStand=()=>false;
+  assert.equal(read(house).length,1,'occupied floor cell');
+  house.walkInEstate=false;
+  assert.equal(read(house).length,0,'sealed legacy shell');
 });

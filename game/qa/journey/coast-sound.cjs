@@ -248,6 +248,15 @@ async function fieldRecordings(ctx,near,audio) {
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('brasswake.visibility'))?.zoom===200);
   await camera.press('Home');
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('brasswake.visibility'))?.zoom===115);
+  const guides='[data-session-field="passageGuides"]:visible';
+  assert.equal(await page.locator(guides).isChecked(),true);
+  for(const enabled of [false,true]){
+    await use(guides);
+    await page.waitForFunction(enabled=>{
+      const saved=JSON.parse(localStorage.getItem('brasswake.visibility'));
+      return saved.passageGuides===enabled&&saved.zoom===115&&__bw.HOST.visibilitySettings().passageGuides===enabled;
+    },enabled);
+  }
   await use(control);
   await page.waitForFunction(()=>!Sound.pref().fx && Sound.status().effects.voices===0);
   await use(control);

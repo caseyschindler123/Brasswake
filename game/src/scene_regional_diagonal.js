@@ -1279,7 +1279,7 @@
       const storage=dressing?.legacyCases.get(item);
       const surface=dressing?.legacyTables.get(item);
       if(storage){
-        if(!storage.hidden&&!dressing.archivePilot)add(floorRectangle(...TallyportArchitecture.furnishingBase(
+        if(!storage.hidden)add(floorRectangle(...TallyportArchitecture.furnishingBase(
           ['Chest',storage.x-.39,storage.y-.24,.78,.51])));
       }else if(surface){
         add(BW_FURNISHINGS.footprint(surface.id,surface));
@@ -1415,8 +1415,8 @@
           TallyportArchitecture.furnishingObject(g,pr,id,p,z,p.settings),
         bounds,!!p.wall,'furnishing:'+id+':'+p.x+':'+p.y+':'+z);
         if((['reader','desk','chartTable','dining'].includes(p.key)||dressing.drawingRoom&&p.key==='tea')&&p.settings?.length){
-          const cx=p.x+(p.copying?.69:-.08),cy=p.y+(p.copying?.09:p.key==='reader'?.49:.35);
-          const facing=p.copying?NpcAppearance.direction(-1,0):NpcAppearance.direction(0,-1);
+          const cx=p.x-.08,cy=p.y+(p.key==='reader'?.49:.35);
+          const facing=NpcAppearance.direction(0,-1);
           const [x,y]=pr(cx,cy,z),seat=tallyChair(tallyFacing(facing));
           if(seat)regionalAdd(list,b,b.x+b.y+cx+cy+.1,g=>
             g.drawImage(seat.image,x-unit*.30,y-metre*.94,unit*.60,metre*.94),
@@ -1493,11 +1493,11 @@
   function regionalFurniture(b,room,z,list,level){
     const pr=(x,y,h=0)=>tallyView.project(b.x+x,b.y+y,h);
     const legacy=[];
+    for(const part of room.shopFittings||[]){
+      const {depth,paint,box,tall}=shopPiece(part,pr,z);
+      regionalAdd(list,b,b.x+b.y+depth,paint,[[box[0],box[1]],[box[2],box[3]]],tall);
+    }
     if(!level){
-      for(const part of b.shopFittings||[]){
-        const {depth,paint,box,tall}=shopPiece(part,pr,z);
-        regionalAdd(list,b,b.x+b.y+depth,paint,[[box[0],box[1]],[box[2],box[3]]],tall);
-      }
       const atlas=b.atlasDisplay;
       if(atlas){
         const w=1.28,d=.89,cx=atlas.x-b.x+.5,cy=atlas.y-b.y+.5,x=cx-w/2,y=cy-d/2;
@@ -1519,7 +1519,7 @@
         [...room.interiorDressing.legacyCases.values()].some(storage=>storage.domestic))continue;
       const storage=room.interiorDressing?.legacyCases.get(f);
       if(storage){
-        if(!storage.hidden&&!room.interiorDressing.archivePilot){
+        if(!storage.hidden){
           const ox=storage.x-.39,oy=storage.y-.24;
           const top={x:storage.x,y:oy+.255};
           regionalAdd(list,b,b.x+b.y+x+y,g=>{
@@ -1600,42 +1600,13 @@
     return {x:left-b.x+.5,y:venue.stair.y-b.y,w:right-left,h:1};
   }
   function regionalStairs(b,venue,list,pr,opening,floorZ){
-    const low=venue.floor>0?venue.street:venue.landing;
-    const high=venue.floor>0?venue.landing:venue.street;
-    const [left,right]=venueStairEdges(venue),center=(left+right)/2-b.x+.5;
-    const a=[center,low[1]-b.y],e=[center,high[1]-b.y+1];
-    const base=b.regionalRise||0;
-    const lowZ=base+Math.min(0,tallyElevation(venue)),highZ=base+Math.max(0,tallyElevation(venue));
-    const material=architecturePiece(b.r,venue.floor<0?'foundation':'upper_plain');
-    const tread=architecturePiece(b.r,venue.floor<0?'wall_worn':'roof_surface');
-    const n=12,side=(right-left)/2,foot=pr(...a,lowZ),top=pr(...e,highZ);
-    const depth=b.x+b.y+Math.min(a[0]+a[1],e[0]+e[1])-.08;
-    regionalAdd(list,b,depth,g=>{
-      g.save();
-      if(opening){
-        const {x,y,w,h}=opening;
-        g.beginPath();regionalPath(g,[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(p=>pr(...p,floorZ)));g.clip();
-      }
-      // Paint from the rear of the flight so every riser meets its lower tread.
-      for(let k=n-1;k>=0;k--){
-        const u=regionalMix(a,e,k/n),v=regionalMix(a,e,(k+1)/n),z=lowZ+(highZ-lowZ)*k/n,end=lowZ+(highZ-lowZ)*(k+1)/n;
-        regionalCap(g,pr,tread,u[0]-side,Math.min(u[1],v[1]),side*2,Math.abs(u[1]-v[1]),end,regionalMaterial[b.r][0],.10);
-        regionalWall(g,pr,material,[u[0]-side,u[1]],[u[0]+side,u[1]],z,end,'#655343',.23);
-        regionalWall(g,pr,material,[u[0]+side,u[1]],[v[0]+side,v[1]],lowZ,end,'#6b5f52',.30);
-      }
-      g.restore();
-      if(venue.stairRail||venue.stairEdges){
-        const exposed=left<venue.stair.x-.5||!venue.stairEdges?center-side+.035:center+side-.035;
-        const rail=.72,start=opening?floorZ:lowZ,end=opening?floorZ:highZ;
-        const bottom=[exposed,a[1]],top=[exposed,e[1]];
-        regionalFace(g,null,pr(...bottom,start+rail),pr(...top,end+rail),
-          pr(...bottom,start+rail+.09),'#604732');
-        for(const k of [0,.5,1]){
-          const y=a[1]+(e[1]-a[1])*k,z=start+(end-start)*k;
-          regionalWall(g,pr,material,[exposed-.035,y],[exposed+.035,y],z,z+rail,'#655343',.24);
-        }
-      }
-    },[foot,top,pr(e[0]+side,e[1],highZ),pr(a[0]-side,a[1],lowZ)]);
+    const flight=opening||regionalStairOpening(b,venue),{x,y,w,h}=flight;
+    const rise=Math.abs(tallyElevation(venue)),bottom=opening?floorZ-rise:floorZ;
+    const bounds=[x,x+w].flatMap(xx=>[y-.35,y+h+.35].flatMap(yy=>
+      [pr(xx,yy,bottom-.15),pr(xx,yy,bottom+rise+.88)]));
+    TallyportArchitecture.stairLayers(pr,(key,paint)=>regionalAdd(list,b,key,paint,bounds),
+      b,flight,floorZ,rise,!!opening,architecturePiece(b.r,'post_inner'),
+      architecturePiece(b.r,venue.floor<0?'wall_worn':'upper_plain'),P.venueSteps===venue);
   }
 
   const regionalRails = new Set(['fence','gate','pi_fence','pi_palisade','wall']);

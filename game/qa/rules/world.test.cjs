@@ -206,6 +206,51 @@ test('a paid cottage keeps its deed, chest and recovery assets through normaliza
   assert.deepEqual(loaded.worlds[0].homes,[]);
 });
 
+test('Harbour fittings keep both sides of each doorway and the stair landings connected',()=>{
+  const {buildings}=require('../../src/tallyport_plan');
+  const Buildings=require(sourcePath('buildings')),LandmarkFootprints=require('../../src/landmark_footprints');
+  const radius=require(sourcePath('movement')).radius;
+  const compile=require('node:vm').runInNewContext(
+    require('node:fs').readFileSync(sourcePath('measured_floor'),'utf8')+'\nMeasuredFloor.compile',
+    {Buildings,LandmarkFootprints});
+  function connected(b,level){
+    const {plan,collision,flight}=compile(b,level,'survey');
+    const {w,h}=plan,free=plan.roof.slice(),goals=[];
+    const reserve=(x,y,width,depth)=>{
+      for(let v=y;v<y+depth;v++)for(let u=x;u<x+width;u++)free[u+w*v]=0;
+    };
+    for(const [,x,y,width,depth] of level.fit)reserve(x,y,width,depth);
+    if(level.well)reserve(level.well.x,level.well.y,level.well.w,level.well.h);
+    for(const d of plan.doors)for(let i=0;i<d.span;i++)goals.push([d.x+i*d.facing.y,d.y+i*d.facing.x]);
+    if(flight){
+      const {x,y,h:run}=flight;
+      reserve(x,y,1,run);
+      if(level.name==='Ground'){
+        if(b.levels.some(l=>l.name==='Upper'))goals.push([x,y+run]);
+        if(b.levels.some(l=>l.name==='Cellar'))goals.push([x,y-1]);
+      }else goals.push([x,level.name==='Upper'?y-1:y+run]);
+    }
+    for(const d of level.links)goals.push([d.x,d.y],[d.x-Number(d.side==='E'),d.y-Number(d.side==='S')]);
+    const todo=[goals[0]],seen=new Set();
+    for(const [x,y] of todo){
+      const index=x+y*w;
+      if(!free[index]||seen.has(index))continue;
+      seen.add(index);
+      for(const [u,v] of [[x-1,y],[x+1,y],[x,y+1],[x,y-1]]){
+        if(u>=0&&u<w&&v>=0&&v<h&&free[u+w*v]&&!seen.has(u+w*v)&&
+          LandmarkFootprints.footClear(collision,x,y,u,v,radius))todo.push([u,v]);
+      }
+    }
+    return goals.filter(([x,y])=>!seen.has(x+w*y));
+  }
+  for(const b of buildings)for(const l of b.levels)assert.deepEqual(connected(b,l),[],b.name+' '+l.name);
+  const stable=buildings.find(b=>b.id===11),ground=stable.levels[0];
+  const sealed=ground.links.filter(d=>d.a.n!=='Cross-aisle'||d.b.n!=='Tack & feed');
+  assert.deepEqual(connected(stable,{...ground,links:sealed}),[[11,6]]);
+  const dojo=buildings.find(b=>b.id===3),upper=dojo.levels.find(l=>l.name==='Upper');
+  assert.ok(connected(dojo,{...upper,fit:upper.fit.concat([['Blocked stairs',0,1,1,1]])}).length);
+});
+
 test('Final harbour plans reserve distinct cells, including inherited furniture and doors',()=>{
   const {buildings}=require('../../src/tallyport_plan');
   function clear(b,l){
