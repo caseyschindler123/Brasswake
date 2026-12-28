@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Fitted halls, stairs and entrances
+
+On 2026-12-28 UTC [PR #68](https://github.com/caseyschindler123/Brasswake/pull/68) shipped `71fcadda31941fc3eabd9268ed1e197ca74437a3`. The [Harbour Exchange and monastery](TOWN_DESIGN.md#harbour-room-plans) use fitted work areas and clear landings. The [regional rooms](world/settlements.md) keep paths to attendants and stairs. Stair cutaways now follow the climber’s feet. Lowered walls retain twice their former height. [Door and stair guides](systems/menus.md) mark passages and can be switched off.
+
+[Review 52367375719](https://github.com/caseyschindler123/Brasswake/actions/runs/52367375719) passed 181 journeys on the first attempt for this revision. An earlier candidate stopped when the shopping check reloaded during the coin sound download. A delayed response reproduced the cancellation. The check now waits for the pending effect before reloading and verifying the receipt. [Delivery 52374224259](https://github.com/caseyschindler123/Brasswake/actions/runs/52374224259) published the reviewed archive once. All 24 hosted journeys passed.
+
+- HTML SHA-256 `7e0508e0194052c63e57cc51cbcf7379b10946133cb5e6e4edc025002157a175`
+- Archive SHA-256 `46b3966cfad79859fd116d4043b7916d0b5139b944802513cda617b6ed08dafd`
+
+The survey covered 261 lots, 303 floors, 265 connected exterior approaches and 135 world routes. Desktop Chromium and emulated phone Chromium and WebKit used synthetic characters. No physical handset was tested. At the Blotted Page, an overlapping nameplate can receive a tap. The exposed upper steps and joystick both worked.
+
 ## Sound readiness and field recovery
 
 On 2026-12-28 UTC [PR #66](https://github.com/caseyschindler123/Brasswake/pull/66) delivered [1602eaed](https://github.com/caseyschindler123/Brasswake/commit/1602eaed760814cdc36dd6ee10b05d6fce5fb630) over `16f819ad`. The loading screen checks the first draw and [enabled destination sound](systems/audio.md#entering-play). It offers activation, retry or temporary silence when needed. A failed field frame gets a redraw without replaying movement. Repeated faults offer Resume. [Local diagnostics](01_ARCHITECTURE.md) stay separate from saves.
