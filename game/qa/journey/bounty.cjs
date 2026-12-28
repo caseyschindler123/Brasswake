@@ -668,7 +668,16 @@ async function murderFloor(ctx) {
   slot.gd=-1;
   slot.progression.xp=Levels.table[8].totalXp;
   await page.addInitScript(({owner,key,origin})=>{
-    if(window!==top || location.origin!==origin || sessionStorage.getItem('murder-floor-check'))return;
+    if(window!==top || location.origin!==origin)return;
+    if(sessionStorage.getItem('murder-floor-check')){
+      const legacy=sessionStorage.getItem('murder-floor-legacy');
+      if(legacy!==null){
+        sessionStorage.removeItem('murder-floor-legacy');
+        localStorage.setItem(key,legacy);
+        window.qaLegacyDemand=JSON.parse(localStorage.getItem(key)).worlds[0].criminalLaw.demands.at(-1).id;
+      }
+      return;
+    }
     if(localStorage.length)throw Error('A fresh synthetic origin is required.');
     localStorage.setItem(key,JSON.stringify(owner));
     localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
@@ -682,7 +691,7 @@ async function murderFloor(ctx) {
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await enter();
   const lane=await quietLane(page,5,16);
-  const before=await page.evaluate(lane=>{
+  const before=await page.evaluate(({lane,key})=>{
     const world=__bw.A.worlds[0], bandit=world.adventurers.people[145];
     const actor=Adventurers.describe(bandit), host=__bw.HOST;
     bandit.at=lane[1];bandit.scene=0;bandit.wait=60;bandit.targetMemory=null;
@@ -692,11 +701,17 @@ async function murderFloor(ctx) {
     const old=CriminalLaw.shakedown(world.criminalLaw,{...actor,id:'n:145',life:bandit.life},
       {...player,level:10},{scene:'surface'},0,.9);
     if(!old || !__bw.save())throw Error('Could not persist the old demand fixture.');
-    return {id:old.id,level:player.level,clock:world.criminalLaw.clock,hp:__bw.S.hp,gold:__bw.S.gold,purse:bandit.purse};
-  },lane);
+    // A live law tick can remove the obsolete demand before the next browser
+    // command. Preserve this exact save across the departing page's final write.
+    const legacy=localStorage.getItem(key);
+    sessionStorage.setItem('murder-floor-legacy',legacy);
+    const savedId=JSON.parse(legacy).worlds[0].criminalLaw.demands.at(-1).id;
+    return {id:old.id,savedId,level:player.level,clock:world.criminalLaw.clock,hp:__bw.S.hp,gold:__bw.S.gold,purse:bandit.purse};
+  },{lane,key});
   assert.equal(before.level,9);
-  assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).worlds[0].criminalLaw.demands.at(-1).id,key),before.id);
+  assert.equal(before.savedId,before.id);
   await page.reload({waitUntil:'domcontentloaded'});
+  assert.equal(await page.evaluate(()=>window.qaLegacyDemand),before.id,'Reload must start with the old demand.');
   await enter();
   await page.waitForFunction(({clock})=>{
     const bandit=Scene.ents().find(e=>e.adventurer?.id===145);

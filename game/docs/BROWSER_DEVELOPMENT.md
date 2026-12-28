@@ -16,7 +16,11 @@ The shore-cottage journey starts with a deed. It leaves architect purchase, cros
 
 The [bounty board journey](../qa/journey/bounty.cjs) needs an open escape diagonal as well as a clear starting lane. A cautious traveler can flee southeast from a tile east of the player. Check both corners at each step. [Pursuit](systems/law.md) pauses behind cover, so a straight row alone cannot establish the movement check.
 
+The level-nine protection journey must load a save with a legacy demand. Capture the stored bytes during the same browser operation that saves the synthetic demand. Load those bytes once before the game boots on reload. Check the demand ID at both boundaries. A live law tick can otherwise clear it before reload and leave the migration untested.
+
 ## Decision log
+
+- 2026-12-28. Verify the legacy demand in storage and at reload before testing level-nine protection in play.
 
 - 2026-12-28. Survey the escape path before the player starts pursuit. Keep the normal attack, movement and stop controls and the original time limits.
 
