@@ -75,6 +75,9 @@ async function poker(ctx) {
   if(await next.isVisible())await use(next);
   await turn.waitFor();
   assert.equal(await button('Read the table').count(),0);
+  const raise=page.locator('.tally-raise .menu-ui-button');
+  if(await raise.isVisible())assert.equal(await raise.evaluate(b=>getComputedStyle(b).textShadow),'none',
+    'The gold Bet/Raise label should have no text shadow');
   const dealer=page.getByRole('img',{name:'Dealer',exact:true});
   await dealer.waitFor();
   assert.ok(await dealer.evaluate(marker=>{
