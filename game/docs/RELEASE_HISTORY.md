@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Regional mountain faces and foothills
+
+On 2026-12-29 UTC [PR #92](https://github.com/caseyschindler123/Brasswake/pull/92) shipped `6f13404e45f1c6ee32cfc4382ee62269b2620d67`. The [regional relief](MOUNTAINS_AND_CAVES.md) follows existing world contacts in all eight regions. Survey checks found no bridge or road hits or gaps across 4,903 surfaces.
+
+The [original review](https://github.com/caseyschindler123/Brasswake/actions/runs/52503630028) passed, but direct drawing slowed field travel by 39–47%, so that version was never published. The [repaired review](https://github.com/caseyschindler123/Brasswake/actions/runs/52508950100) passed 584 checks and 193 gameplay journeys. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52514720391) passed all 27 hosted journeys on desktop Chromium and emulated phone Chromium and WebKit.
+
+Across 192 paired local Chromium walks against PR #90, reusing nearby surfaces brought desktop FPS from 51.56 to 55.08 and simulated phone FPS from 55.53 to 55.34. Phone FPS on the first route was 11.6% lower, with a 2.1% difference in a separate warm test. The extra mountain surfaces reached 4.22 MiB in the WebKit sample and cleared in open ground. Long slopes can repeat stone details. Physical iPhone performance remains unverified.
+
+- HTML SHA-256 `41ee5133142446cdc70f9e2a7003850600c2d2dea37a59f2a8e65622e68043cc`
+- Archive SHA-256 `2867ebee3bd2768121e862a12d3f27a91db5e9d80ed71bd8d1c8bafb3c3c0072`
+
 ## Stable field movement and terrain
 
 On 2026-12-29 UTC [PR #90](https://github.com/caseyschindler123/Brasswake/pull/90) shipped `a0ee5d39fc5241f65eb5d94abdc0cb446f59236e`. The planned 29 December changes in [architecture](01_ARCHITECTURE.md) and [field rendering](artwork/field.md) are live. The field shares camera placement across terrain, scenery, people and interactive labels. Projected terrain is reused during travel. Minimum zoom stays at 115%.

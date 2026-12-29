@@ -6,7 +6,7 @@ Keep one entry per unresolved finding. Name the owning guide, affected behavior,
 
 [Field rendering and walking comparison](artwork/field.md#terrain-and-frame-cost) · [Motion journey](../qa/journey/field-motion.cjs) · 2026-12-29
 
-Straight travel made grass and paving shimmer on iPhone even when desktop and phone emulation looked steady. The phone preview with preprojected ground looked steady. Check the integrated build in the Home Screen app at 115%. Walk up and down across grass and the Tallyport quay, then turn diagonally past rocks, a sign and a person. Repeat in landscape. Compare overhead names with heads and collect Settings → Frame timing on the same route. Close after the device check confirms stable detail and acceptable pacing. The local browser comparison found slower entry and more long frames on the downhill quay route despite better aggregate FPS.
+Straight travel made grass and paving shimmer on iPhone even when desktop and phone emulation looked steady. The phone preview with preprojected ground looked steady. Check the integrated build in the Home Screen app at 115%. Walk up and down across grass and the Tallyport quay, then turn diagonally past rocks, a sign and a person. Repeat in landscape. Compare overhead names with heads and collect Settings → Frame timing on the same route. Close after the device check confirms stable detail and acceptable pacing. The local browser comparison found slower entry and more long frames while walking down the quay despite better aggregate FPS.
 
 ## Dense display entry and reload
 
