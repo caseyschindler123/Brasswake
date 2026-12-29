@@ -250,6 +250,20 @@ async function battleDisplayRecovery(ctx) {
   },width);
   assert.equal(await editor.inputValue(),'SELECT 1');
   assert.equal(await instructions.innerText(),prompt);
+  // No restoration event arrives. Resume must replace the lost canvas,
+  // preserve the prepared opportunity and keep a single live editor.
+  await page.evaluate(()=>{
+    window.oldSurface=document.querySelector('#stage canvas.game');
+    window.oldSurface.dispatchEvent(new Event('contextlost'));
+  });
+  const resume=page.getByRole('button',{name:'Resume',exact:true});
+  await resume.waitFor();
+  await use(resume);
+  await page.locator('#artload').waitFor({state:'hidden'});
+  assert.ok(await page.evaluate(()=>!window.oldSurface.isConnected));
+  await scene(page);
+  assert.equal(await editor.inputValue(),'SELECT 1');
+  assert.equal(await instructions.innerText(),prompt);
   await checkpoint(ctx,'combat-display-restored');
 }
 

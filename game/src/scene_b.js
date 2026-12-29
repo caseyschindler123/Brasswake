@@ -5840,7 +5840,6 @@
     return {MS,a,b,c,d,mw,mh,sx0,sy0};
   }
   let spareChargeActors = [];
-  let drawingFrame = false;
   function draw() {
     heroPaintImage=null;
     const paintedHero = P && host.app?.();
@@ -5854,7 +5853,6 @@
     }
     beginRockRelief();
     WORLD_BUILDING_CACHE.beginFrame();
-    drawingFrame = true;
     const chargeActors = spareChargeActors || [];
     spareChargeActors = null;
     try {
@@ -6719,7 +6717,6 @@
       retireHumanFallbacks();
       finishRockRelief();
       WORLD_BUILDING_CACHE.endFrame();
-      drawingFrame = false;
     }
   }
   function trackedFarmEntity(e){
@@ -7244,7 +7241,7 @@
   // Never replay a partially completed step. Repaint the current state once,
   // then require a successful full frame before another automatic recovery.
   let repaintNeeded=false, frameFailed=false, lostSince=null, displayPaused=false;
-  let pausedPaint=false;
+  let pausedPaint=false,retryDisplay=false;
   const lostCanvases=new Set();
   function queueSceneFrame(){
     if(!raf && !document.hidden && !displayPaused && (running||pausedPaint))
@@ -7266,21 +7263,46 @@
   function watchSceneContexts() {
     document.addEventListener('visibilitychange',wakeSceneDisplay);
     window.addEventListener('pageshow',wakeSceneDisplay);
-    for(const canvas of [cv,ov]) {
-      canvas.addEventListener('contextlost',()=>{
-        if(!lostCanvases.size)lostSince=performance.now();
-        lostCanvases.add(canvas);
-        repaintNeeded=pausedPaint=true;
-        clearSceneControls();
-        host.recovery?.('contextlost');
-        queueSceneFrame();
-      });
-      canvas.addEventListener('contextrestored',()=>{
-        if(lostCanvases.delete(canvas)){
-          host.recovery?.('contextrestored');
-          if(!lostCanvases.size)wakeSceneDisplay();
-        }
-      });
+    watchCanvas(cv);
+    watchCanvas(ov);
+  }
+  function watchCanvas(canvas){
+    // Prevent WebKit's compatibility click from retargeting a world touch.
+    canvas.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault();},{passive:false});
+    canvas.addEventListener('contextlost',()=>{
+      if(canvas!==cv&&canvas!==ov)return;
+      if(!lostCanvases.size)lostSince=performance.now();
+      lostCanvases.add(canvas);
+      repaintNeeded=pausedPaint=true;
+      clearSceneControls();
+      host.recovery?.('contextlost');
+      queueSceneFrame();
+    });
+    canvas.addEventListener('contextrestored',()=>{
+      if(lostCanvases.delete(canvas)){
+        host.recovery?.('contextrestored');
+        if(!lostCanvases.size)wakeSceneDisplay();
+      }
+    });
+  }
+  // A permanently lost context cannot be recovered by drawing to it again.
+  // Allocate only the failed surface on explicit retry, keeping all game state.
+  function replaceLostDisplay(){
+    for(const old of [cv,ov]){
+      const ground=old===cv,context=ground?cx:ox;
+      if(!lostCanvases.has(old)&&!context.isContextLost?.()&&!(ground&&retryDisplay))continue;
+      const next=mk(1,1),brush=next.getContext('2d');
+      if(!brush)throw new Error('The display is unavailable. Try again.');
+      next.className=old.className;
+      watchCanvas(next);
+      old.replaceWith(next);
+      if(ground){cv=next;cx=brush;}
+      else {ov=next;ox=brush;}
+      lostCanvases.delete(old);
+      old.width=old.height=0;
+      depth=null;
+      repaintNeeded=true;
+      host.recovery?.('replaced');
     }
   }
   function repaintScene() {
@@ -7297,22 +7319,30 @@
   // The world starts with an opaque fill. Read one pixel only at entry or
   // after recovery so a silently discarded draw cannot count as a good frame.
   function verifyDisplay(){
-    if(displayLost()||!cv.width||!cv.height||!ov.width||!ov.height||
-        !cx.getImageData(cv.width>>1,cv.height>>1,1,1).data[3])
+    if(displayLost()||!cv.width||!cv.height||!ov.width||!ov.height)
       throw new Error('The display is unavailable. Try again.');
+    if(!cx.getImageData(cv.width>>1,cv.height>>1,1,1).data[3]){
+      retryDisplay=true;
+      throw new Error('The display is unavailable. Try again.');
+    }
+    retryDisplay=false;
   }
   function paintArrival() {
     if(!map||!P||map.pending)throw new Error('The scene is not ready. Try again.');
-    if(displayLost()||!size(false))
+    if(!wrap.clientWidth||!wrap.clientHeight)throw new Error('The display is unavailable. Try again.');
+    if(displayPaused||retryDisplay)replaceLostDisplay();
+    if(displayLost()){
+      displayPaused=true;
       throw new Error('The display is unavailable. Try again.');
+    }
     try {
+      size(false);
       if(repaintNeeded)repaintScene();
       else {draw();verifyDisplay();}
       frameFailed=pausedPaint=displayPaused=false;
       lostSince=null;
     } catch(error) {
       repaintNeeded=true;
-      drawingFrame=false;
       throw error;
     }
   }
@@ -7352,7 +7382,6 @@
     } catch(error) {
       const persistent=frameFailed||repaintNeeded;
       frameFailed=repaintNeeded=true;
-      drawingFrame=false;
       host.recovery?.('frame');
       if(persistent)pauseAfterFailure();
       else pausedPaint=true;
@@ -7510,15 +7539,13 @@
       }
       else act();
     });
-    // Keep WebKit's compatibility click from retargeting a completed world touch.
-    for(const canvas of [ov,cv])canvas.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault();},{passive:false});
     let placementPointer=null;
     const placeAtPointer=e=>{
       const rect=wrap.getBoundingClientRect();
       const px=e.clientX-rect.left,py=e.clientY-rect.top;
       tapAt(px,py);
     };
-    const handlesFishingPointer=initWorldPinch(el,cv,ov,placeAtPointer,event=>{
+    const handlesFishingPointer=initWorldPinch(el,placeAtPointer,event=>{
       const bounds=el.getBoundingClientRect();
       return fishingTargetAtPoint(event.clientX-bounds.left,event.clientY-bounds.top,
         event.target.closest?.('#world-contact')?near:null,true);

@@ -204,15 +204,23 @@ function frameHarness(){
   const events=[],steps=[],requests=[],faults={};
   const stage=Array.from({length:4},()=>new EventTarget());
   const run=new Function('events','steps','requests','faults','stage',`
-    let now=0,raf=0,serial=0,running=false,drawingFrame=false,last=0,farmRefreshAt=Infinity,depth;
+    let now=0,raf=0,serial=0,running=false,last=0,farmRefreshAt=Infinity,depth;
     const performance={now:()=>now},requestAnimationFrame=cb=>{requests.push(cb);return ++serial;};
-    const inputAvailable=()=>false,map={},world={},P={},document=stage[2],window=stage[3],[cv,ov]=stage;
+    const inputAvailable=()=>false,map={},world={},P={},document=stage[2],window=stage[3];
+    let [cv,ov]=stage;
     const cancelAnimationFrame=()=>{requests.length=0};
-    const cx={reset:()=>events.push('reset-world'),isContextLost:()=>!!faults.lost,
+    let cx={reset:()=>events.push('reset-world'),isContextLost:()=>!!faults.lost,
       getImageData:()=>({data:[0,0,0,faults.blank?0:255]})},ox={reset:()=>events.push('reset-overlay')};
     const wrap={clientWidth:390,clientHeight:720},K=3,miniCanvas=null,lessonFrame=null,lightCv={};
     let vw=0,vh=0,zoom=0,dpr=0,locationLeft=0;
     cv.style={};window.devicePixelRatio=3;
+    for(const c of [cv,ov])c.replaceWith=next=>{stage[stage.indexOf(c)]=next;};
+    function mk(){
+      const canvas=new EventTarget();
+      canvas.style={};
+      canvas.getContext=()=>({reset(){},getImageData:()=>({data:[0,0,0,255]})});
+      return canvas;
+    }
     const host={recovery:kind=>events.push(kind)};
     function clearSceneControls(){events.push('clear')}
     function syncSceneControls(){}
@@ -311,6 +319,7 @@ test('A transparent or zero-size world cannot dismiss the loading cover',()=>{
   assert.throws(f.arrival,/display/);
   f.wrap.clientWidth=390;
   f.arrival();
+  assert.ok(f.events.includes('replaced'));
   assert.equal(f.events.at(-1),'draw');
   assert.equal(f.steps.length,0);
 });
@@ -353,6 +362,21 @@ test('Persistent faults stop the field until Resume and a paused screen stays pa
     f.pause();f.tick(16);
     assert.equal(f.requests.length,0);
   }
+});
+
+test('Resume replaces a permanently lost overlay once and ignores late loss from the old surface',()=>{
+  const f=frameHarness(),[world,overlay]=f.stage;
+  overlay.dispatchEvent(new Event('contextlost'));
+  f.tick(1600);
+  assert.equal(f.events.at(-1),'paused');
+  f.arrival();
+  assert.equal(f.stage[0],world);
+  assert.notEqual(f.stage[1],overlay);
+  assert.equal(overlay.width,0);
+  overlay.dispatchEvent(new Event('contextlost'));
+  f.resume();f.tick(16);
+  assert.equal(f.events.filter(k=>k==='replaced').length,1);
+  assert.equal(f.steps.length,1);
 });
 
 test('Both field canvases must recover before movement resumes, with a bounded wait for restoration',()=>{
