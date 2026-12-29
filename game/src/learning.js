@@ -779,8 +779,8 @@ const Learning = (() => {
     ['lag-offset-default', 'Show supplier number, rating and the rating two rows earlier in increasing supplier number order. Show 0 when there is no earlier rating two rows back.', 'supplier_id, rating, earlier_rating', 'SELECT supplier_id, rating, LAG(rating, 2, 0) OVER (ORDER BY supplier_id) FROM suppliers', null, { must: ['window'] }]
   ]);
 
-  // Compact persisted identities carry no user SQL. Keep literals in the
-  // fingerprint because changing a cutoff or label produces a different task.
+  // Compact persisted identities carry no user SQL. Fingerprints ignore
+  // changes to literal values so a new cutoff alone cannot earn extra credit.
   function hash(s, start = 2166136261) {
     let h = start >>> 0;
     for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
@@ -923,7 +923,7 @@ const Learning = (() => {
   function business(circle, seed=1, options={}) {
     return next(options.state || fresh(), {...options,circle,seed,exactCircle:true});
   }
-  function next(state, { circle, specialist = null, seed = 1, family = null, concept = null, introducedOnly = false, beginnerCreature = false, exactCircle = false, presented = [], credited = [], projectionForm: requestedProjection = null, priorityConcepts = [], transfer = false, length = null } = {}) {
+  function next(state, { circle, specialist = null, seed = 1, family = null, concept = null, introducedOnly = false, beginnerCreature = false, exactCircle = false, presented = [], credited = [], personalCredits = [], projectionForm: requestedProjection = null, priorityConcepts = [], transfer = false, length = null } = {}) {
     // One in four creature questions asks for every column; both forms name a single table.
     const projection = Number(seed)%4===0 ? 'whole' : 'field';
     const matches = t => (!requestedProjection || requestedProjection===projectionForm(t.sql)) &&
@@ -933,7 +933,12 @@ const Learning = (() => {
     let tasks = pool(beginnerCreature ? 0 : circle, specialist, transfer).filter(matches);
     if (!tasks.length && !exactCircle && !specialist && circle===1) tasks = pool(0,null,transfer).filter(matches);
     if (!tasks.length) return null;
-    // A previously credited answer may still be ineligible for mastery.
+    // Prefer a fresh question for both records. If the pool is too small,
+    // prioritize the active learner before applying the household exclusion.
+    if (personalCredits.length) {
+      const personal = tasks.filter(t=>!personalCredits.includes(t.fingerprint));
+      if (personal.length) tasks = personal;
+    }
     const eligible = tasks.filter(t=>!credited.includes(t.fingerprint));
     if (eligible.length) tasks = eligible;
     const oldest = Math.min(...tasks.map(t=>presented.lastIndexOf(t.sql)));
@@ -960,12 +965,14 @@ const Learning = (() => {
     const { circle, concept } = options;
     const offered = practiceOffers.get(world) || [];
     const credited = world.sqlMastery?.circles?.[circle]?.recentFingerprints || [];
+    const profile = world.sqlMastery?.learners?.find(p=>p.name===world.sqlMastery.active);
+    const personalCredits = profile?.sqlMastery.circles[circle]?.recentFingerprints || [];
     // Prefer the teacher who teaches this topic. A HAVING question may also
     // contain grouping and an aggregate, but is a poor first drill for either.
     const teacher = !options.specialist && concept && specialists(circle).find(s=>s.concepts.includes(concept));
-    const choose = specialist => next(state, {...options, specialist, presented:offered, credited});
+    const choose = specialist => next(state, {...options, specialist, presented:offered, credited, personalCredits});
     let task = choose(options.specialist || teacher?.id);
-    if (teacher && (!task || credited.includes(task.fingerprint) || offered.at(-1)===task.sql))
+    if (teacher && (!task || credited.includes(task.fingerprint) || personalCredits.includes(task.fingerprint) || offered.at(-1)===task.sql))
       task = choose(null) || task;
     if (task) {
       offered.push(task.sql);
@@ -975,6 +982,6 @@ const Learning = (() => {
     return task;
   }
 
-  return { CONCEPTS, FAMILIES, company, business, businessById, practice, projectionForm, specialists, regionConcepts, fresh, normalize, introduce, conceptsFor, annotate, record, ready, missing, pool, next };
+  return { CONCEPTS, FAMILIES, company, business, businessById, practice, tokens, projectionForm, specialists, regionConcepts, fresh, normalize, introduce, conceptsFor, annotate, record, ready, missing, pool, next };
 })();
 if (typeof module !== 'undefined') module.exports = Learning;

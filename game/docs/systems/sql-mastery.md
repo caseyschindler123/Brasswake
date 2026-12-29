@@ -2,7 +2,7 @@
 
 [All topics](../README.md#current-game-references) · [Modules](../MODULES.md#sql-and-practice) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
-Each world learns together. A character’s RPG level stays separate. Check [dojos](../story/dojos.md) for readiness and [combat](combat.md) for how a graded answer affects one action.
+Each world learns together. A character’s RPG level stays separate. Check [dojos](../story/dojos.md) for readiness and [combat](combat.md) for how a graded answer refills offensive actions.
 
 **Code**  [sql_mastery.js](../../src/sql_mastery.js) · [learning_history.js](../../src/learning_history.js) · [profession_curriculum.js](../../src/profession_curriculum.js) · [engine.js](../../src/engine.js) · [menu_ledger.js](../../src/interface/menu_ledger.js)
 
@@ -21,19 +21,21 @@ The household keeps its benefits across characters. The optional local learner s
 | Learning | Initial state | 5 |
 | Practicing | One qualifying attempt in Circle 0 or three elsewhere | 10 |
 | Developing | Three qualifying attempts in Circle 0 or six elsewhere | 15 |
-| Proficient | Six attempts in 0 or twelve elsewhere, at least 80% recent accuracy and two successes per family across different contexts and forms | 60 |
-| Ready for a check | At least 85% recent accuracy, three successes in the latest four examples for every family and direct evidence of its components | 60 |
+| Proficient | Six attempts in 0 or twelve elsewhere, at least 80% recent accuracy and two successes per family across different contexts and forms, with a demonstrated success for each component | 60 |
+| Ready for a check | Proficient with at least 85% recent accuracy and three successes in the latest four distinct examples for every family | 60 |
 | Mastered | Independent transfer and verification passed | 120 |
 
-Keep the last 20 eligible problem outcomes per Circle. Use exact fractions and the available observations, so three successes in three distinct examples can qualify. Each presentation adds one problem result at its tested Circle. A verified decision can add evidence to earlier Circles without changing their accuracy. A filtered inner join can demonstrate named projection, a join and a filter. A wrong status can establish an error in the filter alone. A failed report never earns new successes.
+Keep the last 20 eligible problem outcomes per Circle. Use exact fractions and the available observations, so three successes in three distinct examples can qualify. Each presentation adds one problem result at its tested Circle. A verified decision can add evidence to earlier Circles without changing their accuracy. A filtered inner join can demonstrate named projection, a join and a filter. A wrong status can establish an error in the filter alone. Changing only `LIMIT 5` to `LIMIT 0` on an overdue invoice report leaves the filter intact. A failed report never earns new successes.
+
+**What advances.** A qualifying answer affects accuracy once in the tested Circle. A correct filtered join in IV can give practice evidence for projection and filtering without adding attempts in 0 or I. Some activities, including dungeon records, accept independent skill evidence but exclude the problem from Circle attempts. Poker reads give neither. A lesson milestone records past success with a concept. Ledger and monastery practice suggestions use the current family evidence for the selected learner, or the household when no learner is selected. A topic can need more practice after a milestone. Earned action stages persist if accuracy later drops.
 
 Only deliberate, independent first submissions qualify. Execution errors count. Empty input, unavailable fixtures, guided exercises, assistance, retries, rehearsals and assessments earn no ordinary first-answer success. A repeated question matching either of the last two credited fingerprints in its Circle cannot add another attempt. Changes to constants alone preserve the fingerprint. Each decision ignores duplicates within its four-example window. Circle 0 needs two reporting contexts for each of named projections and whole records. The two forms have separate family windows.
 
-The gap before a transfer check is twelve intervening credited problems or the next UTC day. Recheck readiness before opening an invitation and retain an opened invitation. A check uses two held-out reports and a short interpretation or explanation choice in a final SQL comment. Score interpretation, production, verification and explanation out of two each. Passing requires at least seven points including full production and verification. The write grader enforces transaction safety. Failure rotates to another task. Individual retention checks open after seven days and a changed request after thirty days. Ordinary play stays available throughout. Earned allowances apply on the next combat refill. The tested Circle determines evidence and the encounter Circle owns its balance.
+The gap before a transfer check is twelve intervening credited problems or the next UTC day. Recheck readiness before opening an invitation and retain an opened invitation. A check uses two held-out reports and a short interpretation or explanation choice in a final SQL comment. Score interpretation, production, verification and explanation out of two each. Passing requires at least seven points including full production and verification. The write grader enforces transaction safety. Failure rotates to another task. A named learner’s transfer success also grants the household award. A household award gives every character the benefit. Each learner separately demonstrates retention seven days after their own transfer, followed by a changed request after passing retention and reaching day thirty from transfer. Ordinary play stays available throughout. Earned allowances apply on the next combat refill. The tested Circle determines evidence and the encounter Circle owns its balance.
 
 ### Work and noncombat checks
 
-The established [work tables](../../src/sql_mastery.js) remain separate. Five correct answers out of five in Circle I give 25% automatic work. A permanent award retains automatic work even if later accuracy falls. Authored challenges may still require a query. Character level and profession skill continue to govern access, resources and baseline outcomes.
+The established [work tables](../../src/sql_mastery.js) remain separate. Five correct answers out of five in Circle I give 25% automatic work. Before mastery, automatic work tops out at 80% and the maximum eligible bonus is 16%. The transfer award grants 100% automatic work and up to a 20% bonus permanently. The marked cell shows the effective household rate, including retained benefits, even if accuracy later falls. Authored challenges may still require a query. Character level and profession skill continue to govern access, resources and baseline outcomes.
 
 | Assessed activity | Ordinary benefit and cap |
 |---|---|
@@ -45,7 +47,7 @@ The established [work tables](../../src/sql_mastery.js) remain separate. Five co
 
 A canceled editor preserves its pending draw. An unsuccessful purely optional question settles once using the native ordinary baseline and no boost. A successful required or optional first answer can apply its prior bonus. Render work buttons and the one-use switch only where the ready action can benefit. Record SQL and physical settlement separately through the existing save authority.
 
-**Upgrade.** The version 2 world record keeps prior Circle awards, their dates and work rates. It stores prior totals and recent results separately because the old Circle numbers no longer identify the same course. The existing concept records and introductions remain available. The new family assessments start from recorded decisions in the current course. An old award never supplies an individual credential.
+**Upgrade.** The version 2 world record keeps prior Circle awards, their dates and work rates. It stores prior totals and recent results separately because the old Circle numbers no longer identify the same course. Existing introductions, lesson milestones and direct component evidence remain available. Earlier component successes can satisfy that part of the new check. Each family still needs current-course examples. The new family assessments start from recorded decisions in the current course. An old award never supplies an individual credential.
 
 ## Practice and commands
 
@@ -53,14 +55,14 @@ A [poker read](card-room.md#reading-confidence) uses the chosen opponent’s vis
 
 - **SQL practice.** For the first exercise see [opening conversations](../story/arrival.md#opening-conversations-and-lesson-notes). The [lesson register](../pilgrimage/LESSONS.md) covers the other entry points.
 
-- **Question variety:** guided Tallyport combat, skillwork and fishing choose among basic SELECT/FROM projections. Regional activities can select different authored problems within the original Circle and question family, with a preference for structures and datasets the player saw less recently. Before an unfamiliar required technique can affect a committed action, the prompt offers a short explanation and a route to safe practice.
+- **Question variety:** guided Tallyport combat, skillwork and the earlier fishing station use simple SELECT/FROM projections. Reid’s guided pier landing skips SQL. Ordinary timed catches use the catch’s Circle. Regional activities can select different authored problems within the original Circle and question family, with a preference for structures and datasets the player saw less recently. Before an unfamiliar required technique can affect a committed action, the prompt offers a short explanation and a route to safe practice.
 
 - **Learned commands** (`CMDS` in quests.js, `A.cmds`, shared within each world):
   - Lessons add commands to the shared Commands list. The activity may offer additional shortcuts. The device keyboard accepts any command.
-  - The first qualifying query using the lesson’s tokens marks it learned and gives the active character one Hint Key, once per world. The [game adapter](../../src/game.js) checks tokens outside comments. It restores prior taught and learned entries from the household’s lesson records.
+  - When an activity trains SQL commands, the first successful use of a lesson’s tokens marks it learned and gives the active character one Hint Key, once per world. An unassisted dojo solution can train commands, including after a repair. Ledger practice and assessments record study progress separately and award no command keys. The [game adapter](../../src/game.js) checks tokens outside comments. It restores prior taught and learned entries from the household’s lesson records.
   - Under Character SQL skills, **SQL commands learned** shows a count from the command catalog. Open it to see learned, taught and unknown entries.
 
-- **Practice selection.** Keep the most recent 48 offered SQL statements in memory per world. Prefer a topic’s specialist, rotate eligible offers and avoid recently credited questions when alternatives exist. Only submission handling can award evidence. Reloading clears the offer list while the saved attempt history remains.
+- **Practice selection.** Keep the most recent 48 offered SQL statements in memory per world. Prefer a topic’s specialist, rotate eligible offers and avoid recently credited questions when alternatives exist. The household and each learner have separate two-question exclusions. Prefer a problem fresh for both, then one fresh for the selected learner. A learner and the household can receive different credit for the same submission. The practice result names the record it reports. Only submission handling can award evidence. Reloading clears the offer list while the saved attempt history remains.
 
 ## Editing and grading
 
@@ -108,6 +110,8 @@ In 100 synthetic sword campaigns with improving learners, all reached proficienc
 The study modeled level-by-level practice on successive days, 88% success on cross-checks, improving wrong-answer and help rates, full rest and replenished supplies. It used the course, grading, combat and experience rules before the final sword upgrade adjustment. Movement and kiting were excluded. The study measures opportunities under those assumptions. It cannot establish player proficiency or retention. About 45% of presented reference solutions exceeded 120 characters. Measure actual entry time on phones before increasing question frequency.
 
 ## Decision log
+
+- 2026-12-29. Show effective household work benefits separately from the active learner’s practice record. Use current family coverage for study suggestions. Isolate a wrong clause before recording a skill error and preserve historical achievements.
 
 - 2026-12-29. Apply automatic checks to the chosen player’s Circle and keep practice outside the evidence ledger.
 

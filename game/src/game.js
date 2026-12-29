@@ -2706,7 +2706,7 @@
   }
   function notifySqlProgress(receipt) {
     if(receipt.mastered)toast('Circle '+masteryNumerals[receipt.masteryCircle]+' mastered · '+SqlMastery.title(activeLearningWorld()).current);
-    else if(receipt.newlyReady?.length)toast('Ready to practice in the world: '+receipt.newlyReady.map(id=>concept(id)?.title||id).join(', '));
+    else if(receipt.newlyReady?.length)toast('Household lesson milestone · '+receipt.newlyReady.map(id=>concept(id)?.title||id).join(', '));
   }
   let workSqlArm=null;
   function isWorkSqlArmed(){return Boolean(workSqlArm&&workSqlArm.owner===S&&workSqlArm.world===A.world);}
@@ -2718,9 +2718,9 @@
   }
   function sqlBoostProgress(circle){
     const next=SqlMastery.nextImprovement(activeLearningWorld(),circle);
-    if(!next)return 'See Ledger → Mastery for this Circle.';
+    if(!next)return 'See Ledger → Progress for this Circle.';
     const answers=next.answers===1?'answer':'answers';
-    return `Circle ${masteryNumerals[circle]} · At least ${next.answers} more correct first ${answers} without Assist. See Ledger → Mastery.`;
+    return `Circle ${masteryNumerals[circle]} · At least ${next.answers} more correct first ${answers} without Assist. See Ledger → Progress.`;
   }
   function workSqlRate(circle,eligible){return eligible&&!PracticeBoot.active?(SqlMastery.summary(activeLearningWorld(),circle)?.bonusPercent||0):0;}
   function workBoostNotice(circles,available,action){
@@ -3580,12 +3580,11 @@
   function recordLearning(task, options) {
     if(!task?.sql)return;
     const ids=Learning.record(learningState(),Learning.annotate(task),{...options,assisted:options.assisted||!!task.newTeaching})||[];
-    if(ids.length)toast('Ready to practice in the world: '+ids.map(id=>concept(id)?.title||id).join(', '));
+    if(ids.length)toast('Household lesson milestone · '+ids.map(id=>concept(id)?.title||id).join(', '));
   }
   function learningSummary(r) {
-    const ids=Learning.regionConcepts(r),known=ids.filter(id=>Learning.ready(learningState(),id));
-    return `<p class="learning-summary">${known.length} of ${ids.length} regional SQL concepts ready. Readiness reflects varied answers without help. Your weapon, magic and defensive skills still determine how well you fight.</p>`+
-      (r===7&&known.length<ids.length?'<p>Choose a weak concept in Ledger → Mastery → Circle VII to practice it independently.</p>':'');
+    const study=SqlMastery.studyTopics(activeLearningWorld(),Learning.regionConcepts(r));
+    return study.count ? `<p class="learning-summary">${esc(study.name)} · ${study.covered} of ${study.count} practice topics covered in Circle ${masteryNumerals[r]}. Practice independently in Ledger → Progress.</p>` : '';
   }
   function openDojoLessons(regionId, specialistId) {
     closeSay();
@@ -3615,7 +3614,7 @@
     const selection={circle:c.circle===0?0:r,specialist:c.circle===0?'intro':Learning.specialists(r).find(s=>s.id===sp&&s.concepts.includes(c.id))?.id||null,concept:c.id},task=Learning.practice(activeLearningWorld(),learningState(),{...selection,seed:rid()});
     if(!task)return toast('No practice question is available for this lesson.');
     const skipLesson=d.practice==='1';
-    if(S.sqlLesson===c.id && !skipLesson){
+    if(S.sqlLesson===c.id){
       delete S.sqlLesson;
       if(S.trackedTask==='sql-lesson')delete S.trackedTask;
       trackedCache=null;save();
@@ -3662,12 +3661,14 @@
     }
     if(res.err){Q.first=false;o.innerHTML=`<div class="verdict err"><h3>That query did not run</h3><p>${esc(res.err)}</p><p>Fix it and try again. Practice costs no resources.</p></div>`+resultExplanation(Q,false);save();return showOut();}
     const assisted=!!Q.assisted,first=Q.first;
+    const world=activeLearningWorld(), learner=SqlMastery.learners(world).active;
+    const counted=learner?receipt.personalRecorded:receipt.masteryRecorded;
     if(Q.independent){
-      const progress=SqlMastery.summary(activeLearningWorld(),Q.r);
-      const status=receipt.masteryRecorded?'Attempt counted toward mastery.':
+      const progress=SqlMastery.personal(world,Q.r);
+      const status=counted?'Attempt counted toward mastery.':
         assisted||!first||PracticeBoot.active?'This answer is practice only.':'Try a different question to add mastery evidence.';
       Q.result='<h2>'+(res.ok?'That worked':'Keep practicing')+'</h2>'+practiceGradeCaption(res)+
-        '<p>'+status+' '+progress.attempts+' qualifying attempts in Circle '+masteryNumerals[Q.r]+'.</p>'+
+        '<p>'+esc(learner||'Household')+' · '+status+' '+progress.attempts+(progress.attempts===1?' qualifying attempt':' qualifying attempts')+' in Circle '+masteryNumerals[Q.r]+'.</p>'+
         (res.got?tableHTML(res.got,6):'')+(res.ok||Q.sqlReview?'':answerHTML(Q.task));
       settleNativeSqlMotion(res);
       Q.step='result';save();drawQ();return;
@@ -3678,14 +3679,19 @@
     }
     if(!assisted&&first){Q.practiceScore[res.ok?0:1]++;}
     Q.first=false;
-    const done=Q.practiceScore.some(n=>n>=3),message=assisted?'You worked through that with help. Try a fresh question independently.':res.ok?'Your query gives the requested result.':`The specialist takes this exchange. ${res.msg||'Compare what was requested with your result.'}`;
+    const done=Q.practiceScore.some(n=>n>=3);
+    const exchange=assisted?'Assisted practice. No point.':!first?'Retry. No point.':
+      res.ok?'You win this exchange.':'The specialist takes this exchange.';
+    const credit=assisted||!first?'No mastery credit for this submission.':guided?'Guided training earns no mastery credit.':
+      counted?'Mastery attempt recorded for '+(learner||'the household')+'.':'No new mastery attempt.';
+    const message=[exchange,credit,res.ok?'':res.msg].filter(Boolean).join(' ');
     if (Q.guidedTechnique) {
       Q.result = '<h2>' + (res.ok?'That worked':'Keep practicing') + '</h2>' + practiceGradeCaption(res) + '<p>' + esc(message) + '</p>' +
         (res.got ? tableHTML(res.got,6) : '') +
         (!res.ok&&!Q.sqlReview ? '<details class="lesson"><summary>Study one correct solution</summary><div class="lb"><pre class="code">'+codeHL(Q.task.sql)+'</pre></div></details>' : '') +
         '<p>You '+Q.practiceScore[0]+' · Odalys '+Q.practiceScore[1]+'. '+(done?'The bout is finished.':'First to three scored exchanges.')+'</p>';
     } else {
-      Q.result=`<h2>${res.ok?'That worked':'Keep practicing'}</h2>${practiceGradeCaption(res)}<p>${esc(message)}</p>${res.got?tableHTML(res.got,6):''}${!res.ok?`<details class="lesson"><summary>Study one correct solution</summary><div class="lb"><pre class="code">${codeHL(Q.task.sql)}</pre></div></details>`:''}<p>You ${Q.practiceScore[0]} · specialist ${Q.practiceScore[1]}. ${done?'The bout is finished. You can start another whenever you like.':'First to three scored exchanges; there is no time limit.'}</p><p>No health, supplies, gold or equipment were spent. RPG skills were unchanged.</p>${learningSummary(Q.r)}<button class="btn solid" data-a="learnnext">${done?'Start another bout':'Next question'}</button>`;
+      Q.result=`<h2>${res.ok?'That worked':'Keep practicing'}</h2>${practiceGradeCaption(res)}<p>${esc(message)}</p>${res.got?tableHTML(res.got,6):''}${!res.ok?`<details class="lesson"><summary>Study one correct solution</summary><div class="lb"><pre class="code">${codeHL(Q.task.sql)}</pre></div></details>`:''}<p>You ${Q.practiceScore[0]} · specialist ${Q.practiceScore[1]}. ${done?'The bout is finished. You can start another whenever you like.':'First to three scored exchanges. Take your time.'}</p><p>Correct answers without Assist can train character SQL skills. Your supplies and combat skills are unchanged.</p>${learningSummary(Q.practiceSelection?.circle??Q.r)}<button class="btn solid" data-a="learnnext">${done?'Start another bout':'Next question'}</button>`;
     }
     if(done&&Q.practiceScore[0]>=3&&!Q.specialist&&Q.practiceSelection.circle===Q.r){
       const learned=Techniques.teach(S,Q.r);
@@ -16252,12 +16258,12 @@
   function studyControls(circle) {
     const world=activeLearningWorld(), learners=SqlMastery.learners(world);
     const p=SqlMastery.personal(world,circle);
-    const gap=p.gaps?.[0], lesson=gap&&concept(p.missing[0]||p.focus);
+    const gap=p.gaps?.[0], lesson=!p.mastered&&!p.check.available&&gap&&concept(p.missing[0]||p.focus);
     const check=p.check;
     return '<section class="sql-study"><h3>'+esc(learners.active||'Household')+' · '+esc(p.stage)+'</h3>'+
-      '<p>'+p.attempts+' independent attempts · '+p.recentCorrect+'/'+p.recentAttempts+' recent correct</p>'+
-      '<p>'+esc(p.recommendation||'')+'</p>'+
-      (check.dueAt&&!check.available?'<p>'+esc(check.label)+' available '+esc(new Date(check.dueAt).toLocaleDateString())+(check.wait?' or after '+check.wait+' more exercises':'')+'.</p>':'')+
+      '<p>'+p.attempts+' independent attempts · '+(p.recentAttempts?p.recentCorrect+'/'+p.recentAttempts+' recent correct · ':'')+p.readyCount+'/'+p.conceptCount+' topics covered</p>'+
+      (!p.mastered&&!check.available?'<p>'+esc(p.recommendation||'')+'</p>':'')+
+      (check.dueAt&&!check.available&&(check.kind!=='transfer'||p.ready)?'<p>'+esc(check.label)+' available '+esc(new Date(check.dueAt).toLocaleDateString())+(check.wait?' or after '+check.wait+' more exercises':'')+'.</p>':'')+
       (lesson?'<p>Review '+esc(lesson.title)+' at the '+esc(tName(Math.max(1,lesson.circle)))+' monastery. '+gap.successes+' correct · '+gap.contexts+' contexts · '+gap.variants+' variations.</p>':'')+
       (check?.available?'<button class="btn solid" data-a="studycheck">'+esc(check.label)+'</button><p>One submission per step. Work without hints.</p>':'')+
       '<details><summary>Choose a learner</summary><p>Names stay in this world’s save. Shared benefits apply to everyone.</p>'+
@@ -16283,7 +16289,7 @@
     render();
   }
   function masteryGrid(progress) {
-    const grid=SqlMastery.grid(progress.circle), cell=masteryPage.cell&&grid[masteryPage.cell.row]?.[masteryPage.cell.column];
+    const grid=SqlMastery.workGrid(progress), cell=masteryPage.cell&&grid[masteryPage.cell.row]?.[masteryPage.cell.column];
     const currentCell=grid[progress.row][progress.column];
     const header=grid[0].map(cell=>`<th scope="col">${masteryCellRange(cell)}</th>`).join('');
     const rows=grid.slice().reverse().map(row=>`<tr><th scope="row">${row[0].minAccuracy===0?'&lt;60%':row[0].minAccuracy+'%'}</th>${row.map(cell=>{
@@ -16292,9 +16298,9 @@
         aria-label="${esc(masteryCellLabel(cell))}, ${cell.automaticPercent}% automatic${current?', current position':''}">${cell.automaticPercent}%${current?'<span aria-hidden="true">◆</span>':''}</button></td>`;
     }).join('')}</tr>`).join('');
     const details=cell?`<p role="status" class="mastery-cell-detail">${esc(masteryCellLabel(cell))} · ${cell.requiredPercent}% required · ${cell.automaticPercent}% automatic · +${cell.bonusPercent}% bonus.
-      ${cell.requiredPercent===0&&!progress.conceptGate&&!progress.mastered?'Complete readiness to reach 100% automatic. The effective rate in this band is 80% (+16%).':''}</p>`:'';
+      ${cell.requiredPercent===20&&!progress.mastered?'Pass the transfer check for 100% automatic work and a 20% bonus.':''}</p>`:'';
     return studyControls(progress.circle)+`<section class="mastery-grid-section"><h3>Household work automation</h3><button class="btn sm quiet" data-a="masterychart" aria-pressed="${masteryPage.chart}">${masteryPage.chart?'Hide progression':'Show progression'}</button>
-      <div class="mastery-grid-wrap${masteryPage.chart?' mastery-grid-path':''}"><table class="mastery-grid"><caption>Recent accuracy by lifetime attempts</caption>
+      <div class="mastery-grid-wrap${masteryPage.chart?' mastery-grid-path':''}"><table class="mastery-grid"><caption>Recent accuracy by lifetime attempts${progress.started?' · ◆ current rate':''}</caption>
       <thead><tr><th scope="col">Accuracy</th>${header}</tr></thead><tbody>${rows}</tbody></table>
       ${masteryPage.chart&&progress.samples.length?'<canvas class="mastery-trace" aria-hidden="true"></canvas>':''}</div>
       ${masteryPage.chart?`<p class="cap2">${progress.samples.length?(progress.samples.length+' saved points · ○ first · ◆ latest'+(progress.mastered?' · ★ mastery':'')):'Your recorded attempts will appear here.'}</p>`:''}${details}</section>`;
@@ -16537,7 +16543,8 @@
       const commands=[{ id:'mixed', label:specialist?'Practice '+specialist.title:'Technique training · mixed bout',
         operation:'lesson.dojo', ref:{r:regionId,spec:specialist?.id}, reason, primary:true }];
       const marked=ids.includes(S.sqlLesson)?S.sqlLesson:null;
-      const suggested=concept(marked ?? ids.find(key=>!Learning.ready(learningState(),key)));
+      const study=SqlMastery.studyTopics(activeLearningWorld(),ids);
+      const suggested=concept(marked ?? study.missing[0]);
       if (suggested) {
         commands.unshift({ id:'suggested', label:'Begin lesson', operation:'lesson.practice',
           ref:{ id:suggested.id,regionId,specialistId:specialist?.id,review:true }, reason, primary:true });
@@ -16551,7 +16558,7 @@
       })));
       return {
         title:specialist?.title??tName(regionId)+' dojo SQL',
-        summary:'Northline Office Supply · '+ids.filter(key=>Learning.ready(learningState(),key)).length+' of '+ids.length+' concepts ready.',
+        summary:'Northline Office Supply · '+study.name+' · '+study.covered+' of '+study.count+' practice topics covered.',
         details:suggested?[marked?'Your marked lesson':'Next lesson',suggested.title,suggested.question].filter(Boolean).join(' · '):undefined,
         rows:[
           ...(!special?specialists.map(row=>({ id:row.id,label:row.title,group:'Specialists',
@@ -16651,7 +16658,7 @@
     if (!task) return menuRejected('No practice question is available for this lesson.');
     const saved=farmCommit(()=>{
       introduceConcepts([...prerequisiteIds(lesson.id),lesson.id]);
-      if (S.sqlLesson===lesson.id&&!introduced) {
+      if (S.sqlLesson===lesson.id) {
         delete S.sqlLesson;
         if (S.trackedTask==='sql-lesson') delete S.trackedTask;
         trackedCache=null;

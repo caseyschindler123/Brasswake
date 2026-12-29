@@ -337,6 +337,26 @@ test('practice rotates offers even without submissions and respects the selected
   }
 });
 
+test('the work grid uses the awarded rate and practice follows current skill gaps', () => {
+  const M = require('../../src/sql_mastery');
+  const world = {sqlMastery:M.fresh(),learning:{ready:{select:true}}};
+  const record = world.sqlMastery.circles[0];
+  Object.assign(record,{attempts:10,recent:Array(10).fill(1)});
+  const before = M.summary(world,0);
+  assert.equal(before.automaticPercent,80);
+  assert.equal(M.workGrid(before)[5][4].automaticPercent,80);
+  assert.equal(M.workGrid(before)[5][4].bonusPercent,16);
+  assert.equal(M.workGrid(before)[0][0].automaticPercent,0);
+  assert.deepEqual(M.studyTopics(world,['select']).missing,['select']);
+  record.masteredAt=1;
+  record.recent.fill(0);
+  const earned=M.summary(world,0);
+  assert.equal(M.workGrid(earned)[earned.row][earned.column].automaticPercent,100);
+  assert.equal(M.workGrid(earned)[earned.row][earned.column].bonusPercent,20);
+  assert.equal(M.workGrid(earned)[0][0].automaticPercent,0);
+  assert.equal(M.grid(0)[5][4].automaticPercent,100);
+});
+
 test('The mastery grid reports only qualifying results and retains help and Circle routes', () => {
   const ledger = require(sourcePath('menu_ledger'));
   const mastery = require('../../src/sql_mastery');

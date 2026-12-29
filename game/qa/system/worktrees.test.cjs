@@ -308,7 +308,10 @@ test('A verified lock survives release turnover and only the exact released ID c
   assert(fs.existsSync(w.path));
 });
 
-test('A damaged proof, changed handoff, dirty tree or changed current guide holds a deferred removal',async t=>{
+// Replacing a receipt can change its file identity on Windows even when
+// the original is renamed back. Never use a tampered ledger to test a
+// different refusal reason. Each case must reach the intended safeguard.
+async function deferredRemoval(t){
   const {root,job,ledger,base}=setup(t);
   const w=await job.open(base),guide='game/docs/guide.md';
   fs.mkdirSync(path.join(w.path,'game/docs'),{recursive:true});
@@ -333,11 +336,20 @@ test('A damaged proof, changed handoff, dirty tree or changed current guide hold
   };
   await held(/Dirty/);
   fs.unlinkSync(draft);
+  return {root,base,guide,pathOf,held};
+}
+
+test('A damaged proof, dirty tree or unknown project state holds a deferred removal',async t=>{
+  const {root,pathOf,held}=await deferredRemoval(t);
   fs.writeFileSync(pathOf('hold'),'needs review');
   assert.equal(registrationReport(root).registrations[0].status,'review');
   await held(/Unknown project state/);
   fs.unlinkSync(pathOf('hold'));
-  for(const kind of ['verified','opened','released','intent']){
+});
+
+for(const kind of ['verified','opened','released','intent']){
+  test('A missing or replaced '+kind+' receipt holds a deferred removal',async t=>{
+    const {root,pathOf,held}=await deferredRemoval(t);
     const file=pathOf(kind),saved=path.join(root,'saved-'+kind);
     fs.renameSync(file,saved);
     await held(/ENOENT|No verified|Owner still active/);
@@ -352,7 +364,11 @@ test('A damaged proof, changed handoff, dirty tree or changed current guide hold
     }
     fs.unlinkSync(file);
     fs.renameSync(saved,file);
-  }
+  });
+}
+
+test('A changed current guide or missing integration holds a deferred removal',async t=>{
+  const {root,base,guide,held}=await deferredRemoval(t);
   fs.writeFileSync(path.join(root,guide),'Later policy');
   git(root,'commit','-qam','change policy');
   await held(/Integrated reference differs/);

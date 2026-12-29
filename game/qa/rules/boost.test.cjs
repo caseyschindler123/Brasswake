@@ -201,6 +201,25 @@ test('a Technique can open a lower question, pays once for a miss and shares a s
   assert.equal(restored.sequence().remaining,7);
 });
 
+test('Mana Siphon restores only the player on a caster hit and reports the actual amount',()=>{
+  for (const [magic,mana,restore] of [[true,50,10],[true,100,4],[false,50,0]]) {
+    const h=exercise('magery'), id='magery.mana-siphon';
+    h.actor.sk.magery=100;
+    h.actor.mana=mana;
+    h.actor.techniques.learned[id]=true;
+    h.actor.techniques.equipped[0]=id;
+    assert.equal(h.c.request(id),true);
+    const enemy=h.target.combat;
+    enemy.profile={...enemy.profile,magic};
+    enemy.mana=17;
+    const result=h.answer(true);
+    assert.equal(h.actor.mana,mana-4+restore);
+    assert.equal(enemy.mana,17);
+    if(magic)assert.ok(result.pline.includes('Restored '+restore+' mana.'));
+    else assert.doesNotMatch(result.pline,/Restored/);
+  }
+});
+
 test('failed Technique still pays costs and ends the loop',()=>{
   const h=exercise('swords');
   prepareTechnique(h);

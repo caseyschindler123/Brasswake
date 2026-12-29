@@ -24,25 +24,8 @@ const MenuLedger = (() => {
   const bonus = record => '+' + record.bonusPercent + '% available bonus';
   const locked = 'Finish your opening lessons to begin independent mastery practice.';
 
-  function nextStep(record) {
-    if (record.recommendation) return record.recommendation;
-    if (record.mastered) return 'Mastered';
-    if (record.requiredPercent === 20 && !record.conceptGate) {
-      return 'Complete concept coverage for 100% automatic.';
-    }
-    if (record.improvement) {
-      const { answers, automaticPercent } = record.improvement;
-      return answers + ' more correct first ' + (answers === 1 ? 'answer' : 'answers in a row') +
-        ' for ' + automaticPercent + '% automatic.';
-    }
-    return 'Practise this Circle’s concepts.';
-  }
-
   function conceptProgress(concept) {
-    if (concept.ready) return 'Ready';
-    if (!Number.isInteger(concept.correct)) return undefined;
-    return Math.min(concept.correct, 3) + '/3 correct · ' + Math.min(concept.datasets, 2) +
-      '/2 datasets · ' + Math.min(concept.forms, 2) + '/2 structures';
+    return concept.ready ? 'Covered' : 'Needs practice';
   }
 
   function practice(concept, reason, role, compact = false) {
@@ -57,6 +40,7 @@ const MenuLedger = (() => {
 
 
   function focusCircle(mastery) {
+    if (mastery.circles[0]?.learner) return mastery.circles.find(record => !record.study.mastered);
     return mastery.circles.find(record => record.circle === mastery.title.prefix + 1 && !record.mastered);
   }
 
@@ -216,26 +200,18 @@ const MenuLedger = (() => {
       if (section === 'circle') {
         const record = mastery.circles.find(candidate => candidate.circle === entry.params?.circle);
         if (!record) return { message: 'This Circle is unavailable.' };
-        const accuracy = record.recentAttempts
-          ? record.recentCorrect + ' of ' + record.recentAttempts + ' · ' +
-            record.accuracy.toLocaleString('en', { maximumFractionDigits: 1 }) + '%'
-          : 'No qualifying answers yet';
-        const intro = record.beginner;
-        const concept = record.mastered ? undefined : nextConcept(record);
-        const readiness = concept && conceptProgress(concept);
+        const study = record.study ?? record;
+        const intro = study.beginner;
         return {
           title: circleLabel(record.circle) + ' · ' + record.topic,
-          subtitle: record.stage ? record.stage + ' · ' + record.allowance + ' offensive actions' : rate(record) + ' · ' + bonus(record),
-          summary: nextStep(record),
+          subtitle: record.stage ? 'Household · ' + record.allowance + ' offensive actions per refill' : rate(record) + ' · ' + bonus(record),
+          summary: 'Work · ' + rate(record) + ' · ' + bonus(record),
           details: [
-            'Qualifying attempts: ' + record.attempts + ' · Recent accuracy: ' + accuracy,
-            'Concepts ready: ' + record.readyCount + ' of ' + record.conceptCount,
-            record.legacy && 'Your original award is permanent. You can still verify the new skills.',
+            record.legacy && 'Your original award is permanent. Choose a learner to verify skills individually.',
             record.mastered && Number.isFinite(record.masteredAt) &&
               'Permanently mastered ' + new Date(record.masteredAt).toLocaleDateString() + '.',
-            intro && ('Named columns: ' + intro.named + ' of 2 tables · Every column: ' + intro.all + ' of 2 tables')
+            intro && ((record.learner || 'Household') + ' · Named columns ' + intro.named + '/2 · Whole records ' + intro.all + '/2')
           ].filter(Boolean).join('\n'),
-          note: readiness && (concept.title + ' · ' + readiness),
           dock: record.concepts.length ? {
             actions: record.concepts.map(concept => practice(concept, mastery.practiceReason ?? concept.reason, 'primary'))
           } : undefined,
