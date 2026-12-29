@@ -432,7 +432,6 @@ const MenuActivityGames = (() => {
       disc.textContent = value >= 1000 ? value / 1000 + 'k' : value;
       rack.append(disc);
     });
-    rack.style.setProperty('--piles', rack.childElementCount);
     return rack;
   }
 
@@ -572,9 +571,8 @@ const MenuActivityGames = (() => {
       if (!editing) close.focus({preventScroll:true});
       profileBox.scrollTop = previousScroll;
     }
-    function update() {
-      if (!root) return;
-      const { hand, names, last, unit, legal, size, shortcuts, fast, positions, reaction, profile, chips } = read();
+    let previousTable, previousHand;
+    function drawFelt({hand, names, last, unit, positions, chips, fast}) {
       const document = root.ownerDocument;
       const view = (className, text) => {
         const node = document.createElement('span');
@@ -666,10 +664,25 @@ const MenuActivityGames = (() => {
       const focusSeat = document.activeElement?.closest('[data-seat]')?.dataset.seat;
       const focusedSpeed = document.activeElement === speed;
       table.replaceChildren(felt, board, ...seats, speed);
-      speed.setAttribute('aria-pressed', String(!!fast));
       if (focusedSpeed) speed.focus({preventScroll:true});
       if (focusSeat != null) seats[focusSeat]?.querySelector('button')?.focus({preventScroll:true});
       moveChips(table, chips?.events, fast);
+    }
+    function update() {
+      if (!root) return;
+      const data = read();
+      const { hand, names, last, unit, legal, size, shortcuts, fast, positions, reaction, profile, chips } = data;
+      const document = root.ownerDocument;
+      // Refreshes can arrive twice for one move. Preserve live touch targets
+      // and movements while only the slider, profile or speed is changing.
+      const snapshot = JSON.stringify([names, positions, last, hand.to, hand.over, hand.out, hand.stack,
+        hand.in, hand.board, hand.won, hand.pot, hand.shown]);
+      if (!table.childElementCount || hand !== previousHand || snapshot !== previousTable) {
+        drawFelt(data);
+        previousTable = snapshot;
+        previousHand = hand;
+      }
+      speed.setAttribute('aria-pressed', String(!!fast));
       signal.hidden = !reaction;
       signal.textContent = reaction || '';
       showProfile(profile, chips, hand, unit);
