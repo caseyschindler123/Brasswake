@@ -29,9 +29,9 @@ const MenuMarketHost = (() => {
     const profession = shop?.profession ?? professionModule?.createHost(game.professionMenus);
     if (professionModule && profession) providers.push({ create: () => professionModule.create(profession) });
     let contact;
-    function bindContact(entity, fields) {
+    function bindContact(entity, fields, catalogue) {
       if (!fields?.contactId || !fields.npcId) throw new TypeError('Market requires a Places contact');
-      contact = { entity, contactId: fields.contactId, npcId: fields.npcId };
+      contact = { entity, contactId: fields.contactId, npcId: fields.npcId, catalogue };
     }
 
     function merchantBuyer(entity, product, base) {
@@ -51,12 +51,13 @@ const MenuMarketHost = (() => {
       const farm = isFarm(entry);
       const healer = (entry.sourcePageId ?? entry.pageId) === 'shop.healer';
       const travellingSale = entry.pageId === 'shop.sales' || entry.sourcePageId === 'shop.sales';
+      const retail = contact?.catalogue && (entry.sourcePageId ?? entry.pageId) === 'shop.stallkeeper';
       if (!actor || !vendor || entry.npcId !== vendor || entry.contactId !== contact.contactId ||
         entity !== contact.entity || merchant.actor !== actor ||
         merchant.world !== game.world() || merchant.vendor !== entity || (!merchant.inReach && !shop?.allowsActivity?.(entity)) ||
         ['actorId', 'worldId', 'sessionId'].some(key => scope[key] == null || entry[key] !== scope[key]) ||
         (farm ? entity.kind !== 'farmmarket' : healer ? entity.kind !== 'healer' :
-          !['stallkeep', 'shopkeep'].includes(entity.kind) && !(entity.kind==='specialist' && entity.tradeRole==='provisioner') &&
+          !retail && !['stallkeep', 'shopkeep'].includes(entity.kind) && !(entity.kind==='specialist' && entity.tradeRole==='provisioner') &&
           !(travellingSale && (entity.kind === 'peddler' || game.saleVendor(entity))))) {
         return { reason: 'This merchant is no longer available.' };
       }
@@ -74,6 +75,8 @@ const MenuMarketHost = (() => {
         return supplies ? { ...base, healer: supplies, bagSpace:supplies.supplies?.space, day: game.day(), balance: actor.gold } :
           { reason: 'This healer is no longer available.' };
       }
+      const catalogue = retail ? shop.context({ ...entry, sourcePageId:contact.catalogue }) : null;
+      if (catalogue?.reason) return catalogue;
       const itemRow = (item, price) => ({ id: item.id, label: item.name, icon: game.itemIcon?.(item), price,
         details: shop?.gearFacts?.(item)?.details });
       const equipped = new Set(Object.values(actor.eq ?? {}));
@@ -85,7 +88,7 @@ const MenuMarketHost = (() => {
         merchantBuyer(entity,'gear',1).buyer,game.productiveTime(),2500).gold : undefined;
       const supplies = game.supplies?.(entity);
       return { ...base, hideBuyer, buyerGold, day: game.day(), balance: actor.gold,
-        supplies, bagSpace: supplies?.space ?? Number.MAX_SAFE_INTEGER,
+        supplies, catalogue, canSell, bagSpace: supplies?.space ?? Number.MAX_SAFE_INTEGER,
         stock: [],
         gear: canSell ? actor.inv.filter(item=>!game.accepts || game.accepts(entity,item)).map(item => {
           const terms=hideBuyer && gearBuyer(entity,item);
@@ -95,7 +98,8 @@ const MenuMarketHost = (() => {
           equipped: equipped.has(item.id), unique: item.unique, quest: item.quest,
           rarity: item.rarity, reserved: item.reserved || game.reserved?.(item), charter: item.charter };
         }) : [],
-        hides: canSell && !['armorer','weaponsmith'].includes(entity.tradeRole) ? game.have('hide') : 0, hidePrice: hideBuyer?.price ?? 3, hideIcon: 'hide' };
+        hides: canSell && !['armorer','weaponsmith'].includes(game.tradeRole?.(entity) ?? entity.tradeRole) ?
+          game.have('hide') : 0, hidePrice: hideBuyer?.price ?? 3, hideIcon: 'hide' };
     }
 
     function farmTransaction(change) {
@@ -236,13 +240,15 @@ const MenuMarketHost = (() => {
       commitFarm: (entry, change) => transaction(entry, change, false),
       commitCharacter: (entry, change) => transaction(entry, change, game.supportsTimedFishing()),
       services: live => [
-        ...game.places.services(live).filter(service => !shop?.ownsMarketService?.(service.id)),
+        ...(live.catalogue?.services ?? game.places.services(live).filter(service => !shop?.ownsMarketService?.(service.id))),
         ...(live.healer?.services ?? shop?.marketServices?.(live) ?? []),
         ...(game.careerService?.(live.entity)?[{id:'career-orders',label:'Paid work',icon:'scroll'}]:[])
       ],
       performService(id, live) {
         if(id==='career-orders')return game.careerService?.(live.entity) ?
           game.openCareerOrders(live) : trade.reject('Return to the employer.');
+        if (live.catalogue?.services.some(service => service.id === id))
+          return shop.performService(live.catalogue.entry,id);
         if (id === 'bind-wounds' && live.healer) {
           const entry = game.navigation().current();
           const current = entry?.section === 'services' && contextForCommit(entry);
@@ -266,20 +272,31 @@ const MenuMarketHost = (() => {
         }
       },
       bindContact,
+      // The catalogue remains responsible for pricing and settlement of a
+      // single offer. It never replaces the stall that owns the tabs.
+      openRetail(entity, catalogue, fields, push) {
+        bindContact(entity,fields,catalogue);
+        const entry = { ...game.currentScope(), pageId:'shop.stallkeeper',
+          npcId:contact.npcId, contactId:contact.contactId };
+        const live = context(entry);
+        if (live.reason) return trade.reject(live.reason);
+        entry.section = live.supplies.rows.length || live.catalogue.offers.some(row => row.sign !== '+') ?
+          'buy' : live.canSell || live.catalogue.buysHides ? 'sell' : 'services';
+        return push ? game.navigation().push(entry) : game.navigation().open(entry);
+      },
+      inspect(id, entry) {
+        const live = contextForCommit(entry);
+        const offer = live.catalogue?.offers.find(item => item.id === id);
+        if (!offer || entry.section !== (offer.sign === '+' ? 'sell' : 'buy'))
+          return trade.reject('This offer is no longer available.');
+        return shop.merchant.dispatch('inspect',id,live.catalogue.entry);
+      },
       openCommerce(entry, pageId, adapter = shop) {
         const live = context(entry);
         if (!adapter || live.reason || game.navigation().current()?.instanceId !== entry.instanceId) {
           return trade.reject(live.reason ?? 'This service is no longer active.');
         }
         return adapter.push(live.entity, pageId, { contactId: entry.contactId, npcId: entry.npcId });
-      },
-      pushSale(entry, adapter = shop) {
-        if (!adapter || game.navigation().current()?.instanceId !== entry.instanceId || adapter.context(entry).reason) {
-          return trade.reject('This merchant is no longer available.');
-        }
-        bindContact(game.vendor(), { npcId: entry.npcId, contactId: entry.contactId });
-        return game.navigation().push({ ...game.currentScope(), npcId: entry.npcId, contactId: entry.contactId,
-          pageId: 'shop.sales' });
       },
       open(entity, pageId, section, fields) {
         if (entity !== game.vendor()) return trade.reject('This merchant is no longer available.');

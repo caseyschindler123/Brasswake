@@ -17,6 +17,8 @@ const MenuShopHost = (() => {
     const catalogueSource = game.catalogueSource ?? (game.catalogues && commerce.createCatalogueSource(game.catalogues));
     let contact;
     const consumed = new Set();
+    // Retail catalogues supply stock and individual reviews to the common stall.
+    const retail = id => ['shop.specialist','shop.resident','shop.travel'].includes(id);
     function bindContact(vendor, fields) {
       contact = { vendor, fields, actor: game.actor() };
       consumed.clear();
@@ -40,12 +42,6 @@ const MenuShopHost = (() => {
       let catalogData;
       if (root === 'services.stable') {
         catalogData = stable(live);
-      } else if (root === 'shop.travel') {
-        const normal = catalog(live) ?? {};
-        catalogData = { ...normal, offers: game.travelGoods?.(live) ?? travelGoods(live), services: [
-          { id: 'sell-goods', label: 'Sell goods', icon: 'coin' },
-          ...(normal.services ?? [])
-        ] };
       } else if (root === 'services.bank' && live.section !== 'protect') {
         const custody = game.bankCustody;
         const bankContext = { actor, worldId: scope.worldId, world: game.bankWorld?.() };
@@ -69,14 +65,6 @@ const MenuShopHost = (() => {
         for (const offer of catalogData.offers) offer.terms=[day,vendor.r,vendor.tradeTown,vendor.tradeRole,offer.terms];
       }
       return { ...live, title, balance, ...catalogData };
-    }
-
-    function travelGoods({ actor, vendor }) {
-      return [
-        ['tonic', 'Healing Draught', 'draught', 8 * vendor.r, 'Restores 30 health'],
-        ['ration', 'Trail ration', 'ration', 3 * vendor.r, 'Restores 15 health']
-      ].map(([id, label, icon, price, note]) => ({ id, label, icon, price, note,
-        reason: actor.gold < price ? 'You need more gold.' : null }));
     }
 
     const stableRegion = vendor => vendor.blackwakeResident || vendor.blackwakeService === 'stable' ? 0 : vendor.r;
@@ -201,13 +189,6 @@ const MenuShopHost = (() => {
           return committed(['horse', 'gold'], { item: offer.id, amount: offer.price });
         }
         if (live.root === 'services.bank' && live.section === 'protect') return protect(live.actor, offer);
-        if (live.root === 'shop.travel') {
-          if (game.travelPurchase) return game.travelPurchase(live,offer);
-          const field = offer.id === 'tonic' ? 'tonics' : 'meat';
-          live.actor.gold -= offer.price;
-          live.actor[field] = (live.actor[field] ?? 0) + 1;
-          return committed(['gold', field], { item: offer.id, amount: offer.price });
-        }
         return catalogueSource ? commerce.applyCatalogue(catalogueSource, live, offer) :
           game.applyOffer(live, offer);
       });
@@ -250,6 +231,7 @@ const MenuShopHost = (() => {
           return failed('This service is unavailable.');
         }
         bindContact(vendor, fields);
+        if (retail(pageId)) return game.openRetail(vendor,pageId,fields,false);
         return game.navigation().open({ ...game.scope(), ...fields, pageId });
       },
       push(vendor, pageId, fields) {
@@ -257,6 +239,7 @@ const MenuShopHost = (() => {
           return failed('This service is unavailable.');
         }
         bindContact(vendor, fields);
+        if (retail(pageId)) return game.openRetail(vendor,pageId,fields,true);
         return game.navigation().push({ ...game.scope(), ...fields, pageId });
       },
       openOffer(entry, target) {
@@ -270,7 +253,6 @@ const MenuShopHost = (() => {
         const live = context(entry);
         if (live.reason || !current(entry)) return failed(live.reason ?? 'This service is no longer active.');
         if (!live.services.some(service=>service.id===id && service.enabled!==false)) return failed('This service is unavailable.');
-        if (live.root === 'shop.travel' && id === 'sell-goods') return game.openSale(entry);
         if (live.root === 'services.stable' && id === 'mount') return game.toggleMount();
         return game.performService(live, id);
       }

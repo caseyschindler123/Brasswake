@@ -47,14 +47,15 @@ function screens(){
   market.dispatch('review-sale',null,sell);
   snapshot('review',child());
   snapshot('services',{...buy,section:'services'});
-  const travel={pageId:'shop.travel',instanceId:2};
-  snapshot('catalogue',travel);
-  shop.dispatch('inspect','stock-1',travel);
+  const service={pageId:'shop.workshop-supplies',instanceId:2};
+  snapshot('catalogue',service);
+  shop.dispatch('inspect','stock-1',service);
   snapshot('offer',child());
   return output;
 }
 
-// Apply this to a new full-service stall. Specialist catalogues use the second case.
+// The basket example uses toggle. Dedicated workshop offers use inspect.
+// Retail stalls can also inspect individual items in Buy.
 function checkLayout(page,view,kind){
   assert.equal(page.family,'merchant');
   assert.equal(view.layout,'full','Use the merchant list layout');
