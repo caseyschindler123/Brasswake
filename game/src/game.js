@@ -11270,7 +11270,7 @@
       openShopFeature(e,'shop.specialist');
       if (role==='armorer' && typeof tourGloveLesson==='function' && tourGloveLesson(e)) {
         const entry=registeredMenus.current();
-        if (entry?.pageId==='shop.specialist') shopFeatureHost.merchant.dispatch('inspect','basic-gloves',entry);
+        if (entry?.pageId==='shop.stallkeeper') registeredMarket.inspect('basic-gloves',entry);
       }
     }
     return true;
@@ -11295,12 +11295,6 @@
     if (!registeredContactAllowed(vendor)) return false;
     const {town,day,rows,space}=tradeSupplies(vendor);
     return TownTrade.supply(S,town,day,rows,order,space);
-  }
-  function supplyProduct(vendor,row) {
-    return { ...row, stock:row.count, operation:'supplies', weight:'Weight '+formatWeight(row.costs.bagSpace),
-      quote:()=>({amount:row.price,available:row.enabled,reason:row.reason,destination:'Bag'}),
-      apply:()=>buySupplies(vendor,{lines:[{id:row.id,price:row.price,quantity:1}],balance:S.gold-row.price}) ?
-        MenuShopHost.committed(['gold','bag'],{item:row.id,amount:row.price}) : MenuShopHost.failed('Review the current stock.') };
   }
 
   function counterGear(vendor,day) {
@@ -11381,8 +11375,10 @@
     }));
   }
   function counterProducts(live,services,domain) {
-    const {vendor}=live,role=tradeRole(vendor),{town,day,space,rows}=tradeSupplies(vendor);
-    const products = rows.map(row=>supplyProduct(vendor,row));
+    const {vendor}=live,role=tradeRole(vendor),town=tradeTown(vendor),day=TownTrade.day(),space=tradeSpace();
+    // Supply quantities come from the stall basket. Keep distinct purchases
+    // and their inspection, comparison and commitment here.
+    const products = [];
     const extra = (id,label,icon)=>services.push({id,label,icon});
     const country=live.root==='shop.resident' && SETTLE[role];
     if (country && country.hides) products.push(...ProfessionMerchantView.countryProducts({
@@ -11390,7 +11386,6 @@
     }));
     if (['weaponsmith','armorer','jeweler','clothier','fletcher','trapper','miner','tinker','shepherd'].includes(role))
       products.push(...counterGear(vendor,day).map(row=>gearProduct(vendor,row,day,space)));
-    if (['weaponsmith','armorer'].includes(role)) extra('trade-sell','Sell unworn gear','coin');
     if (role==='weaponsmith' && town!==9 && typeof starterChoices==='function')
       for(const skill of starterChoices()) extra('starter-'+skill,'Free starter weapon · '+rpgName(skill),'w_'+skill+'_1');
     if (role==='bookseller') {
@@ -11399,7 +11394,7 @@
     }
     if (role==='apothecary' || role==='tools')
       products.push(...ProfessionMerchantView.workshopProducts({...domain.workshop(),actor:S,brewingOnly:role==='apothecary'}));
-    if (role==='fishmonger') extra('trade-fish','Sell catches','fish');
+    if (role==='fishmonger') services.push({id:'trade-fish',label:'Sell catches',icon:'fish',sectionId:'sell'});
     if (role==='carpenter') extra('trade-furniture','Shop for furnishings','hammer');
     if (role==='stonemason') {
       products.push(...HousingFurnishings.stone.map(row=>stoneProduct(row,space)));
@@ -11411,7 +11406,8 @@
     const note = role==='stationer' ? 'Field guides are at the Bookseller.' :
       role==='printer' ? 'Read study sheets from your unlocked lessons for free.' :
       role==='dye' ? 'Bring a vial to preview the color. Application is free.' : undefined;
-    return {title:tradeTitle(vendor),balance:{label:'Purse',amount:S.gold},services,products,note};
+    return {title:tradeTitle(vendor),balance:{label:'Purse',amount:S.gold},services,products,note,
+      buysHides:!!country?.hides};
   }
   function fishingCalendar() {
     if (typeof calendarSnapshot !== 'function') return null;
@@ -13579,11 +13575,9 @@
     const shop = MenuShopHost.create({
       actor, vendor: () => CE, scope, navigation, form, canUse: registeredContactAllowed,
       residentTrade: e => Boolean(SETTLE[e.role]), tradeTitle, tradeDay:TownTrade.day,
+      openRetail:(...args)=>registeredMarket.openRetail(...args),
       allowsPage:(vendor,root)=> root==='shop.specialist' && shopRoles.has(tradeRole(vendor)) ||
         root==='shop.special-sales' && tradeRole(vendor)==='provisioner',
-      travelGoods:({vendor,actor})=>tradeSupplies(vendor).rows.map(row=>({...row,destination:'Bag',
-        reason:row.reason || (actor.gold<row.price?'You need more gold.':null)})),
-      travelPurchase:({vendor},offer)=>supplyProduct(vendor,offer).apply(),
       prepareCatalogue(vendor, pageId) {
         if (pageId !== 'shop.resident' && pageId !== 'shop.specialist') return true;
         return registeredContactAllowed(vendor,pageId) &&
@@ -13647,7 +13641,6 @@
       toggleMount: () => mountToggle(),
       canMount: () => Mounts.canRide(mountContext()),
       regionName: r => region(r).name,
-      openSale: entry => registeredMarket.pushSale(entry, shop),
       catalogues: {
         specialSales:live=>shopCharterOffers(live.vendor),
         trade(live,services) { return counterProducts(live,services,this); },
@@ -13685,7 +13678,6 @@
       performService(live,id) {
         if (live.root==='shop.specialist') {
           const vendor=live.vendor;
-          if (id==='trade-sell') return registeredMarket.pushSale(live.entry,shop);
           if (id==='trade-plans') return registeredMenus.push({pageId:'estate.architect',...menuScope(),
             contactId:live.entry.contactId,npcId:live.entry.npcId});
           if (id==='trade-furniture') return woodworker(vendor)?menuOk():menuRejected('Return to the Carpenter.');
@@ -17040,7 +17032,6 @@
     if(!vendor)return toast('Visit a stallkeeper or travelling trader to sell goods.');
     if(!registeredMarket||!registeredPlaces)return;
     const parent=registeredMenus.current();
-    if(parent?.pageId==='shop.travel')return registeredResult(registeredMarket.pushSale(parent,shopFeatureHost));
     if(parent?.pageId==='shop.stallkeeper')return registeredResult(registeredMenus.selectSection('sell'));
     return registeredResult(registeredMarket.open(vendor,'shop.sales',undefined,registeredPlaces.beginContact(vendor)));
   }
@@ -17253,6 +17244,8 @@
       if (!url) return false;
       const image=slot.ownerDocument.createElement('img');
       image.alt='';
+      // This small material crop belongs to the first visible row paint.
+      image.decoding='sync';
       image.src=url;
       image.style.width='100%';
       slot.replaceChildren(image);
@@ -23192,7 +23185,7 @@
       } },
       navigation: () => registeredMenus,
       farmCommit, castTransaction, supportsTimedFishing, price, worth, have, give, gid,
-      day: dayKey, saleVendor, itemIcon: marketItemArtKey, tradeTitle, accepts,
+      day: dayKey, saleVendor, itemIcon: marketItemArtKey, tradeTitle, tradeRole, accepts,
       sharedBuyer:vendor=>['stallkeeper','provisioner','armorer','weaponsmith'].includes(tradeRole(vendor)) ?
         'merchant:'+tradeTown(vendor)+':stallkeep' : null,
       supplies:tradeSupplies,buySupplies,
