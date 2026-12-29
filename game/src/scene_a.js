@@ -156,13 +156,24 @@ const Scene = (() => {
   const folkSprite = (ak, name, extra) => artFolk(ak) || hum(lookOf(name, extra));
   const portOf = (r, i) => r === 6 ? ['G02_2', 'G06_1', 'G06_2'][i] : 'G0' + r + '_' + (i + 1);
   function preloadFiles(files,tasks=[],progress) {
-    const jobs=[...new Set(files.filter(Boolean))].map(file=>[file,()=>img(file,true).p]).concat(tasks);
-    let complete=0;
-    progress?.(complete,jobs.length);
-    return Promise.all(jobs.map(async ([name,load])=>{
+    // Avoid submitting every full-size sheet at once on cold entry. Fonts,
+    // regional art and character warmups own their queues and can overlap.
+    const pending=[...new Set(files.filter(Boolean))], total=pending.length+tasks.length;
+    let complete=0, failed=false;
+    progress?.(complete,total);
+    async function check(name,load){
       if(!await load())throw Error(name+' could not be loaded.');
-      progress?.(++complete,jobs.length);
-    }));
+      if(!failed)progress?.(++complete,total);
+    }
+    async function worker(){
+      while(!failed && pending.length){
+        const file=pending.shift();
+        await check(file,()=>img(file,true).p);
+      }
+    }
+    const jobs=Array.from({length:Math.min(6,pending.length)},worker);
+    return Promise.all(jobs.concat(tasks.map(([name,load])=>check(name,load))))
+      .catch(error=>{failed=true;throw error;});
   }
   const regionSheets=()=>[BakedRoof.files,
     typeof LandscapeArt!=='undefined'?LandscapeArt.files:[],

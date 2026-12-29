@@ -42,6 +42,28 @@ test('Independent ticks retain a stalled frame through a white reset, reentry an
   assert.equal(local.get('save'),'untouched');
 });
 
+test('Older reports survive stall recovery and new image counters without invented readings',()=>{
+  const {boot,local}=device();
+  const row=[500,'entered','field',0,390,797,1,1,0,100,0,0,1,477,900,1170,2208,111144960,5,537268,0,0,1,null,0];
+  local.set('brasswake.crash.v1',JSON.stringify([{start:1,build:'c5b3dfd5',standalone:true,rows:[row,[...row,123]]}]));
+  const current=boot(2);
+  Object.assign(current.state,{stalls:1,wakes:0,peakBytes:120000000,scenePending:4,controlled:true,navigation:1});
+  current.record('stall');
+  current.state.wakes++;
+  current.record('wake');
+  const {columns,sessions}=JSON.parse(current.report());
+  const [old,now]=sessions;
+  assert.equal(old.rows.length,1);
+  assert.equal(old.rows[0].length,columns.length);
+  assert.deepEqual(old.rows[0].slice(0,row.length),row);
+  assert.ok(old.rows[0].slice(row.length).every(v=>v===null));
+  const value=(event,name)=>now.rows.find(r=>r[1]===event)[columns.indexOf(name)];
+  assert.equal(value('stall','wakes'),0);
+  assert.equal(value('wake','wakes'),1);
+  assert.equal(value('wake','peakBytes'),120000000);
+  assert.equal(value('wake','controlled'),1);
+});
+
 test('Crash export bounds history, rejects tampered strings and excludes unrelated keys',()=>{
   const {boot,local}=device();
   const key='brasswake.crash.v1';

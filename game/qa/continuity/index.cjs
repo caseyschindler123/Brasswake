@@ -727,6 +727,29 @@ async function arrivalRecovery(env) {
   await page.waitForFunction(()=>Scene.viewSettled()&&!document.querySelector('#app').inert);
   await require('../journey/player.cjs').scene(page);
   await capture('drawing-resumed');
+  // Mimic an outstanding handle that never calls back. Keep unrelated
+  // browser animation and the independent recorder running.
+  const priorWakes=await page.evaluate(()=>{
+    const schedule=window.requestAnimationFrame;
+    window.requestAnimationFrame=function(callback){
+      if(callback.name!=='loop')return schedule.call(window,callback);
+      window.requestAnimationFrame=schedule;
+      window.lateSceneFrame=callback;
+      return schedule.call(window,()=>{});
+    };
+    return Scene.crashState().wakes;
+  });
+  await page.waitForFunction(n=>window.lateSceneFrame&&Scene.crashState().wakes>n,priorWakes);
+  const after=await page.evaluate(()=>{
+    const before=Scene.crashState();
+    window.lateSceneFrame(performance.now());
+    const state=Scene.crashState();
+    return {before,state};
+  });
+  assert.equal(after.before.callbacks,after.state.callbacks,'Discarded callback advanced the world');
+  assert.ok(after.state.running&&after.state.queued&&after.state.sceneBytes>0);
+  await page.waitForFunction(n=>Scene.crashState().draws>n+2,after.state.draws);
+  assert.equal(await resume.isVisible(),false);
   await effectsSettled(page);
   await reloadField(page,env.log);
   await ready(page);
@@ -752,6 +775,8 @@ async function arrivalRecovery(env) {
   assert.equal(report.saved,true);
   assert.ok(report.sessions.length>=2);
   const prior=report.sessions.at(-2);
+  assert.ok(prior.rows.some(r=>r[1]==='stall'));
+  assert.ok(prior.rows.some(r=>r[1]==='wake'&&r[report.columns.indexOf('wakes')]>0));
   assert.ok(prior.rows.some(r=>r[1]==='paused'&&r[report.columns.indexOf('draws')]>0));
   assert.ok(report.sessions.at(-1).rows.some(r=>r[1]==='boot'));
   assert.equal(await fallback.evaluate(el=>el.readOnly),true);

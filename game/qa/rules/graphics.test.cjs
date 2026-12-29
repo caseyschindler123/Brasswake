@@ -295,10 +295,34 @@ function sceneLoading(){
     'LandmarkArt=new Proxy({},{get:(_,file)=>({file})});'+
     a.slice(a.indexOf('var artVer'),a.indexOf('/* ---------- painters'))+
     b.slice(b.indexOf('function warmScene('),b.indexOf('let paintedGearLoading'))+
-    'return {preload,warmScene,img,rangeImg,version:()=>artVer,prop:r=>spriteArtVer(r),entity:r=>entityArtVer({r})};'
+    'return {preloadFiles,preload,warmScene,img,rangeImg,version:()=>artVer,prop:r=>spriteArtVer(r),entity:r=>entityArtVer({r})};'
   )(Image,map);
   return {...api,requests,held,map};
 }
+
+test('Cold entry bounds sheet starts, keeps required tasks concurrent and retries a failed sheet',async()=>{
+  const {requests,held,preloadFiles}=sceneLoading();
+  const files=Array.from({length:30},(_,i)=>'sheet'+i);
+  for(const file of files)held.add(file);
+  let task=false;
+  const progress=[];
+  const first=preloadFiles([...files,files[0]],[['fonts',async()=>task=true]],(n,total)=>progress.push([n,total]));
+  assert.equal(task,true);
+  assert.equal(requests.length,6);
+  const active=[...held].filter(x=>typeof x==='object');
+  active[0].onerror();
+  await assert.rejects(first,/sheet0 could not be loaded/);
+  const last=progress.length;
+  held.clear();
+  active.slice(1).forEach(image=>image.onload());
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(requests.length,6);
+  assert.equal(progress.length,last);
+  await preloadFiles([...files,files[0]],[],(n,total)=>progress.push([n,total]));
+  assert.deepEqual(progress.at(-1),[30,30]);
+  assert.equal(requests.length,31);
+  assert.equal(new Set(requests).size,30);
+});
 
 test('Surface sheets overlap entry, block the field on failure, and retry without refetching shared sheets', async()=>{
   const {requests,held,map,preload,warmScene}=sceneLoading();

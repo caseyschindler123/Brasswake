@@ -15905,7 +15905,7 @@
     },1500);
   }
   // Keep only coarse local evidence. Never serialize an error, URL, account or location.
-  let crashLog;
+  let crashLog, crashNavigation, crashController;
   function observeCrash(){
     const scene=sceneUp?Scene.crashState():{};
     const images=CharacterBank.status(), strips=FieldMotion.status();
@@ -15915,14 +15915,24 @@
       entryPct:entry?Math.round(entry.progress):null,prompt:F?.st==='prompt',
       imageBytes:images.used,imagePending:images.pending,stripBytes:strips.bytes+strips.partialBytes,
       stripPending:strips.pending,painterClosed:strips.closed,
-      worker:strips.method==null?null:strips.method==='worker'};
+      worker:strips.method==null?null:strips.method==='worker',
+      navigation:crashNavigation,controlled:crashController?!!crashController.controller:null,
+      admittedBytes:images.admittedBytes,evictedBytes:images.evictedBytes,peakBytes:images.peakBytes,
+      decoding:images.decoding,queuedImages:images.queued,peakDecoding:images.peakDecoding,
+      decodeFailures:images.decodeFailures,warmFailures:strips.warmFailures};
   }
   function startCrashLog(){
     if(PracticeBoot.active)return;
+    try {
+      crashController=navigator.serviceWorker;
+      const type=performance.getEntriesByType('navigation')[0]?.type;
+      crashNavigation=['navigate','reload','back_forward','prerender'].indexOf(type);
+    } catch { /* Standalone browsers may restrict these signals. */ }
     crashLog=CrashRecorder.open({storage:()=>localStorage,origin:performance.timeOrigin,
       now:()=>performance.now(),build:document.querySelector('meta[name="brasswake-release"]')?.content||'',
       standalone:navigator.standalone===true||matchMedia('(display-mode: standalone)').matches,observe:observeCrash});
     crashLog.record('boot');
+    crashController?.addEventListener('controllerchange',()=>crashLog.record('controller'));
     document.addEventListener('visibilitychange',()=>crashLog.record(document.hidden?'hidden':'visible'));
     let landscape=innerWidth>innerHeight;
     window.addEventListener('resize',()=>{
@@ -15940,7 +15950,7 @@
     try {
       if (PracticeBoot.active) return;
       const now = Date.now();
-      if (now - (faultTimes.get(kind)||0) < 5000) return;
+      if (kind!=='stall' && kind!=='wake' && now - (faultTimes.get(kind)||0) < 5000) return;
       faultTimes.set(kind,now);
       if(kind!=='active')crashLog?.record(kind);
       const key = 'brasswake.diagnostics', chars = CharacterBank.status();

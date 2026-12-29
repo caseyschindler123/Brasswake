@@ -3,13 +3,17 @@ const CrashRecorder = (() => {
   const key = 'brasswake.crash.v1';
   const events = new Set(['boot','title','entry','world','art','sound','entered','entryError',
     'sample','error','rejection','pageshow','pagehide','visible','hidden','rotate',
-    'frame','paused','contextlost','contextrestored','replaced','update','practice','audio','export']);
+    'frame','paused','contextlost','contextrestored','replaced','update','practice','audio','export',
+    'stall','wake','controller']);
   const phases = new Set(['startup','loading','picker','battle','poker','travel','field','paused']);
   // One legend per export keeps synchronous writes small. Never include free-form
   // strings from storage, exceptions, a URL, a worker message or the player.
   const metrics = ['hidden','width','height','running','queued','pending','fadePct',
     'callbacks','steps','draws','worldW','worldH','overlayW','overlayH','imageBytes',
-    'imagePending','stripBytes','stripPending','painterClosed','worker','entryPct','prompt'];
+    'imagePending','stripBytes','stripPending','painterClosed','worker','entryPct','prompt',
+    'navigation','controlled','stalls','wakes','sceneBytes','scenePending',
+    'admittedBytes','evictedBytes','peakBytes','decoding','queuedImages','peakDecoding','decodeFailures','warmFailures'];
+  const previousLength=metrics.indexOf('navigation')+3;
   const integer = n => Number.isSafeInteger(n) && n >= 0;
   function valid(s) {
     return s && integer(s.start) && typeof s.build === 'string' && /^[a-f0-9]{8}$/.test(s.build)
@@ -17,8 +21,9 @@ const CrashRecorder = (() => {
   }
   function sanitize(s) {
     const {start,build,standalone} = s;
-    const rows = s.rows.filter(r => Array.isArray(r) && r.length === metrics.length + 3 &&
-      integer(r[0]) && events.has(r[1]) && phases.has(r[2]) && r.slice(3).every(v => v === null || integer(v)));
+    const rows = s.rows.filter(r => Array.isArray(r) && (r.length===previousLength||r.length===metrics.length+3) &&
+      integer(r[0]) && events.has(r[1]) && phases.has(r[2]) && r.slice(3).every(v => v === null || integer(v)))
+      .map(r=>r.length===previousLength?r.concat(Array(metrics.length+3-previousLength).fill(null)):r);
     return {start,build,standalone,rows};
   }
   function open({storage,origin,build,standalone,now,observe}) {
