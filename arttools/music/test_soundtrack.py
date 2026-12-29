@@ -295,18 +295,18 @@ class EffectAssetTests(unittest.TestCase):
         catalog=json.loads((HERE/'effects.json').read_text())
         effects=catalog['effects']
         water={'s_ambient_stream':3.5, 's_ambient_river':3.75, 's_ambient_ocean':8.5}
-        self.assertEqual(len(effects),294)
+        self.assertEqual(len(effects),297)
         self.assertEqual({k for k,e in effects.items() if e['origin']['kind']=='field-recording'},set(water))
         self.assertEqual(len({effects[k]['origin']['auditionSHA256'] for k in water}),3)
         self.assertLessEqual(sum(effects[k]['bytes'] for k in water),380000)
         self.assertEqual({(music.ROOT/e['path']).name for e in effects.values()}, {p.name for p in (music.ROOT/'game/art/fx').iterdir() if p.is_file()})
-        self.assertEqual(len({e['sha256'] for e in effects.values()}),294)
+        self.assertEqual(len({e['sha256'] for e in effects.values()}),297)
         foley={key for key in effects if key.startswith(('s_door_', 's_hoof_'))}
         self.assertEqual(len(foley),14)
         generated=[layer for key,entry in effects.items() if key not in foley and key not in water for layer in entry['origin']['layers']]
-        self.assertEqual(len(generated),279)
-        self.assertEqual(len({layer['sourceSHA256'] for layer in generated}),279)
-        self.assertEqual(len({layer['generationId'] for layer in generated}),279)
+        self.assertEqual(len(generated),282)
+        self.assertEqual(len({layer['sourceSHA256'] for layer in generated}),282)
+        self.assertEqual(len({layer['generationId'] for layer in generated}),282)
         recorded=[layer for key in foley for layer in effects[key]['origin']['layers']]
         self.assertEqual(len(recorded),15)
         self.assertEqual(len({(part['sourceSHA256'],part['start'],part['end']) for part in recorded}),15)
@@ -380,7 +380,12 @@ class EffectAssetTests(unittest.TestCase):
                     continue
                 self.assertEqual(origin['kind'],'elevenlabs-sfx')
                 self.assertEqual(origin['model'],'eleven_text_to_sound_v3')
-                self.assertEqual(origin['promptInfluence'],.55)
+                if ident in {'s_chip_one','s_chip_few','s_chip_stack'}:
+                    self.assertEqual(origin['settings'],'Flow defaults')
+                    self.assertEqual(entry['hook'],'pokerChips')
+                    self.assertLess(entry['duration'],.8)
+                else:
+                    self.assertEqual(origin['promptInfluence'],.55)
                 parts=origin['layers']
                 self.assertEqual(len(parts),3 if ident=='s_fish_cast' else 1)
                 if ident=='s_fish_cast':

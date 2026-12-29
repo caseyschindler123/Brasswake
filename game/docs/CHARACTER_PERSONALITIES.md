@@ -4,6 +4,10 @@ Use the [writing guide](04_WRITING_STYLE.md) and [examples](WRITING_EXAMPLES.md)
 
 Read the other person’s last line before deciding how a speaker responds. Show what matters to the character in the question they ask, the help they offer or the choice they make. Ordinary replies are fine. Avoid catchphrases, exaggerated accents and jokes. Never put a personality description into the dialogue as an introduction.
 
+## Card room regulars and guests
+
+Give each player the same voice in town and at the table. A player who retreats regrets staying in a hand. An impatient player wants the next deal. Others may grumble about the cost of a loss. Let the gesture carry most of the emotion. Leave quiet players alone. Nobody can identify a bluff from cards they never saw.
+
 ## The crossing and the practice room
 
 | Speaker | What guides their response |

@@ -349,6 +349,9 @@ const Sound = (() => {
     "s_hurt": 0.335329,
     "s_bow": 0.311973,
     "s_miss": 0.468435,
+    "s_chip_one": 0.160998,
+    "s_chip_few": 0.365986,
+    "s_chip_stack": 0.785986,
     "s_coins": 0.67034,
     "s_cast_spark": 0.505986,
     "s_hit_spark": 0.427528,
@@ -947,6 +950,8 @@ const Sound = (() => {
   const STEP_GAIN = { grass: .025, earth: .1, soil: .1, sand: .07, snow: .09, wood: .18, stone: .25 };
   const stepGain = surface => (STEP_GAIN[surface] ?? STEP_GAIN.earth) * 1.2;
   function sampleFor(name, detail) {
+    if (name === 'pokerChips') return detail.sweep || detail.count > 5 ? 's_chip_stack' :
+      detail.count > 1 ? 's_chip_few' : 's_chip_one';
     if (name === 'win' || name === 'death') return name === 'win' ? 'm_victory' : 'm_death';
     if (name === 'hoof') {
       const ground = detail?.surface ?? detail;
@@ -1366,6 +1371,12 @@ const Sound = (() => {
     const variable = ['step', 'hoof', 'swing', 'thrust', 'bow', 'hit', 'miss', 'creature', 'animal', 'wound', 'fall'].includes(name);
     if (node.playbackRate) node.playbackRate.value = name === 'hoof' ? .94 + Math.random() * .12 : variable ? .98 + Math.random() * .04 : 1;
     gain.gain.value = detail && detail.rare ? 1.1 : variable ? .94 + Math.random() * .12 : 1;
+    if (name === 'pokerChips') {
+      // Keep the variation out of poker's random stream.
+      const pitch = [1, .96, 1.05, .985][effectSerial % 4];
+      node.playbackRate.value = pitch * (detail.fast ? 1.35 : detail.sweep ? .86 : 1);
+      gain.gain.value = (detail.fast ? .48 : .78) * (detail.raise ? 1.12 : 1);
+    }
     if (name === 'step') gain.gain.value *= stepGain(detail) * (detail === 'grass' ? 1.6 : 1.4);
     if (name === 'click' && detail === 'sql') gain.gain.value *= .22;
     let panner;
@@ -1716,13 +1727,13 @@ const Sound = (() => {
     }
     // A distant rider must never synthesize a full-volume step at the listener.
     const passing = name === 'hoof' && detail?.pan != null;
-    const sampleOnly = passing || ['animal', 'wound', 'fall'].includes(name);
+    const sampleOnly = passing || ['animal', 'wound', 'fall', 'pokerChips'].includes(name);
     const effect = name === 'hoof' ? 'step' : name;
     if (!sampleOnly && !Object.hasOwn(SFX, effect)) return;
     /* Only repetitive world events are throttled; query and combat outcomes remain audible. */
     // Device audio clocks can remain at zero briefly after reporting running.
     // UI clicks follow real input time; world events retain the audio clock.
-    const gap = { step: .14, hoof: .035, door: .35, click: .025, ambient: 7, animal: 3, wound: .18 }[name] || 0,
+    const gap = { step: .14, hoof: .035, door: .35, click: .025, ambient: 7, animal: 3, wound: .18, pokerChips: .09 }[name] || 0,
       t = name === 'click' ? performance.now() / 1000 : ctx.currentTime;
     const channel = passing ? 'passingHoof' : name;
     if (gap && recent[channel] != null && t - recent[channel] < gap) return;
@@ -1760,6 +1771,9 @@ const Sound = (() => {
   /* source() returns title/fight/boss/dun/region/town, or null for silence. */
   function init(source, onFault) { src = source; if (onFault) report = onFault; if (!timer) timer = setInterval(tick, 400); }
   return { init, unlock, warning, beginIncident, prepareTitle, finishPickerWarmup, prepareEntry, cancelEntryAudio,
+    preparePoker:protect(() => {
+      if (ctx && level('fx')) for (const id of ['s_chip_one','s_chip_few','s_chip_stack']) loadEffect(id, false);
+    }),
     entryIssue, prepareArrival, continueSilent:protect(continueSilent), resetSession:protect(resetSession),
     finishEntry:protect(finishEntry), sfx:protect(sfx), buttonClick:protect(buttonClick), setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),
     pref: () => ({ ...pref, mu:mutedHere.has('mu')?0:pref.mu, fx:mutedHere.has('fx')?0:pref.fx }), state: () => ctx ? ctx.state : 'none', playing: () => cur ? cur.id : null, MUSIC, trackFor, effects: () => Object.keys(SFX),
