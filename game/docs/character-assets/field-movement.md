@@ -44,6 +44,8 @@ The registration of a bent tip alone does not fix the angle at the handle. The f
 
 ## Decision log
 
+- 2026-12-29. During repeated changes of direction in a crowded scene, a backlog could leave the character without visible equipment while guard was loading. Limit background gait requests to 16 of the existing 24 slots. When available, retain the current bearing's matching back mount until the guard or moving hands are ready. Pending images have separate cache keys. A completely new loadout can still require its first fitting.
+
 - 2026-12-29. Matched the metal below the hairline to the rest of the backplate. The former warm tint left a tan shoulder and back on the north-facing orb, book and descending cut. Checked the original finish and controls in 36 views. Kept separate steel and Gothic finishes.
 
 - 2026-12-29. Registered the shaft against both hands after measuring the full rod and tackle overlay.

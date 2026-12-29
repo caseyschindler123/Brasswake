@@ -62,6 +62,55 @@ test('the player and a pursuing NPC use the same painted direction and both carr
   }
 });
 
+// Stall the painter after travel is ready, as on a busy first visit.
+function busyField(){
+  const ready=new Map(),requests=[];
+  const key=s=>JSON.stringify([s.mode,s.d,s.drawn,s.look,s.special,!!s.readyOnly]);
+  const kit={
+    key,get:s=>ready.get(key(s)),partial:()=>null,advance(){},
+    prepare(s,p){requests.push({s,p});return new Promise(()=>{})}
+  };
+  const motion=vm.runInNewContext(runtime('rendering/field_motion')+'\nFieldMotion',{
+    FieldStrips:{open:()=>kit},CharacterFieldLook:require('../../src/rendering/field_look'),queueMicrotask
+  });
+  const actor={combo:1,wpn:1,shield:21,gear:{weapon:'w1',shield:'shield-kite'}};
+  const identity=require('../../src/character_identity').resolve(actor);
+  const pose=(action,carry,source=0,id=identity,player=true)=>motion.plan(id,actor,
+    {row:action==='idle'?-1:5,source,intent:{action,carry,player}},action,.25);
+  function deliver(s){
+    ready.set(key(s),{clock:{times:[0]},frames:[{pins:{},kind:s.mode}]});
+  }
+  return {requests,pose,identity,deliver};
+}
+
+test('a cold drawn turn retains only the matching back mount until guard or gait is available',()=>{
+  const {pose,identity,requests,deliver}=busyField();
+  pose('idle','stowed');
+  deliver(requests[0].s);
+  const resting=pose('idle','stowed'),waiting=pose('run','drawn');
+  assert.equal(waiting.sample?.kind,'hold');
+  assert(waiting.rack&&waiting.pending);
+  assert.notEqual(resting.key,waiting.key);
+  assert.equal(pose('run','drawn',1).sample,undefined);
+  assert.equal(pose('run','drawn',0,{...identity,right:'gear/w3'}).sample,undefined);
+  const desired=requests.find(r=>r.s.mode==='run').s;
+  deliver({...desired,mode:'attack',readyOnly:true});
+  assert.equal(pose('run','drawn').sample.kind,'attack');
+  deliver(desired);
+  const moving=pose('run','drawn');
+  assert.equal(moving.sample.kind,'run');
+  assert(!moving.rack&&!moving.pending);
+});
+
+test('background walking requests leave space for player turns in all eight directions',()=>{
+  const {pose,identity,requests}=busyField();
+  for(const right of ['gear/w1','gear/w2','gear/w3'])for(let d=0;d<8;d++)
+    pose('walk','stowed',d,{...identity,right},false);
+  for(let d=0;d<8;d++)pose('run','drawn',d);
+  assert.equal(requests.filter(r=>r.s.mode==='run'&&r.s.drawn).length,8);
+  assert.equal(requests.length,24);
+});
+
 // Exercise the production request queue without launching a browser. The
 // synthetic painter accepts a command and emits one transfer at a time.
 async function queues(){

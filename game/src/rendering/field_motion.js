@@ -12,7 +12,9 @@ const FieldMotion=(()=>{
   function prepare(spec,priority=false,first=0){
     const id=strips.key(spec);
     if(loading.has(id)){if(priority)strips.advance(id,priority);return loading.get(id)}
-    if(failures.get(id)?.until>Date.now()||loading.size>=(priority?24:16))return;
+    // Reserve eight places for player turns and immediate attacks. Nearby
+    // residents can otherwise fill every place with low priority gaits.
+    if(failures.get(id)?.until>Date.now()||loading.size>=(priority>=3?24:16))return;
     const job=strips.prepare(spec,priority,first).then(strip=>{
       failures.delete(id);revision++;return strip;
     },e=>{
@@ -43,6 +45,16 @@ const FieldMotion=(()=>{
     return {sample:frames[cell],rack:!spec.drawn,far:spec.d>=2&&spec.d<=6,
       cell,n:spec.drawn?clock.times.length:frames.length,mode:spec.mode,key:strips.key(spec)+'/'+cell};
   }
+  function rackLook({item,off,sex,material,suit}){
+    // The mount depends on belt width, never the face or fabric color.
+    const heavy=['plate','knight','scale','chain'].includes(suit);
+    return {item,off,sex,material,suit:heavy?'plate':'tunic'};
+  }
+  function waiting(spec){
+    const pose=get(spec);
+    // Don't mark a completed guard or mount as pending in the scene cache.
+    return {...pose,key:pose.key+'/waiting',pending:true};
+  }
   function plan(look,a,pose,action,progress){
     if(pose.cinema||pose.drill||pose.contactOnly)return;
     const {row}=pose;
@@ -63,10 +75,7 @@ const FieldMotion=(()=>{
     if(hold)spec.mode='attack';
     if(hold&&a.wkind==='magery'&&spec.look.item==='w8')spec.look.action='channel';
     if(!spec.drawn){
-      // The mount depends on belt width, never the face or fabric color.
-      const {item,off,sex,material,suit}=spec.look;
-      const heavy=['plate','knight','scale','chain'].includes(suit);
-      spec.look={item,off,sex,material,suit:heavy?'plate':'tunic'};
+      spec.look=rackLook(spec.look);
       delete spec.special;
     }
     if(hold&&!strips.get(spec)&&!strips.partial(spec))spec.readyOnly=true;
@@ -84,12 +93,18 @@ const FieldMotion=(()=>{
       // Keep the correct loadout visible on the first moving frame.
       // The moving strap supersedes this neutral rack as soon as it is ready.
       const neutral={...spec,mode:'hold'};
-      if(strips.get(neutral))return {...get(neutral),pending:true};
+      if(strips.get(neutral))return waiting(neutral);
     }
     if(image.pending&&spec.drawn&&!spec.readyOnly){
       const guard={...spec,mode:'attack'};
       if(!strips.get(guard))guard.readyOnly=true;
-      if(strips.get(guard))return {...get(guard),pending:true};
+      if(strips.get(guard))return waiting(guard);
+    }
+    if(image.pending&&spec.drawn&&(hold||spec.mode==='walk'||spec.mode==='run')){
+      // If the guard itself is still cold, leave this exact loadout on
+      // the sling until the hands can take it. Never reuse another bearing.
+      const mount={mode:'hold',d:spec.d,drawn:false,look:rackLook(spec.look)};
+      if(strips.get(mount))return waiting(mount);
     }
     return image;
   }
