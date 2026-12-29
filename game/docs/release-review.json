@@ -1,59 +1,22 @@
 {
-  "live": "b7372d210747cb45193d5dc6fd6e31501a52ddfc",
-  "inputs": "40c3639070b47376697a50169d8ca41b4d9ede4628f4a469b16d5d25f81b726b",
+  "live": "acbfaafd627f9ccd0251bdebd278e142d9058f46",
+  "inputs": "219a0a73f7f1b83fe7b35ea89dca8e205c279be45d27096496710572acbf84a1",
   "templates": [
     {
       "guide": "menus",
       "example": "game/src/interface/menu_components.css",
-      "reason": "Keep the registered poker workspace, profile dialog and SQL editor. Reuse the current betting controls and their layout after removing the separate read action."
+      "reason": "Use the existing gold Bet and Raise control on the registered poker table. Keep its size, colors and action unchanged."
     }
   ],
-  "dialogue": {
-    "revision": "9282b76946aff2c288fb547d54fa642df1d18a58889cdb2e8468acae6139d9e0",
-    "unaffected": "Player guidance and menu labels change. No character dialogue, scripted scene, reaction or speaking order changes."
-  },
   "changes": [
     {
       "paths": [
-        "game/src/style.css",
-        "game/src/menu_activity_games.js"
+        "game/src/interface/menu_components.css"
       ],
       "guide": "systems/card-room.md",
       "before": "",
-      "after": "A large white button marked D sits in front of the dealer.",
-      "why": "Keep the button clearly separate from regular chips, blinds and cards while actions and bets change."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/menu_activity_games.js",
-        "game/src/interface/menu_components.css",
-        "game/src/interface/menu_components.js",
-        "game/src/learning/practice_scenarios.js"
-      ],
-      "guide": "systems/card-room.md",
-      "before": "On your turn open a portrait or **Read the table**.",
-      "after": "On your turn, tap an opponent’s seat and choose **SQL Read** in their profile.",
-      "why": "Move reads to the chosen profile, show the SQL Circle there, recover space for wagers and update practice labels."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/poker_session.js"
-      ],
-      "guide": "systems/card-room.md",
-      "before": "One submission spends the street’s read.",
-      "after": "You get one read per hand in cash games and the Capital Open.",
-      "why": "Enforce one completed read across streets and saved hands using the existing history or the spent street marker."
-    },
-    {
-      "paths": [
-        "game/src/poker_session.js"
-      ],
-      "guide": "systems/sql-mastery.md",
-      "before": "Selecting the opponent fixes one ordinary prompt decision for that street.",
-      "after": "Either an automatic read or one submission spends the hand’s only read.",
-      "why": "Apply the same budget to mastery and prompted attempts while preserving grading and the draft on return."
+      "after": "The gold Bet or Raise button shows the amount in dark text without a shadow.",
+      "why": "The dark shadow inherited from the surrounding menu blurs the dark lettering against gold. Remove it only for this action."
     }
   ]
 }
