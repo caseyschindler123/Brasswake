@@ -4,6 +4,15 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Dealer position and poker reads
+
+On 2026-12-29 UTC [PR #82](https://github.com/caseyschindler123/Brasswake/pull/82) shipped `acbfaafd627f9ccd0251bdebd278e142d9058f46`. [Poker](systems/card-room.md) shows a large white dealer button on the felt. Opponent profiles show SQL Read with the required [Circle](systems/sql-mastery.md). A submission or automatic read uses the only read available for the hand, including after a Capital Open save and resume.
+
+The [review](https://github.com/caseyschindler123/Brasswake/actions/runs/52459320448) passed 190 gameplay checks. Local tests covered all six dealer positions at 13 table sizes, a saved query draft, a resumed flop after a spent read and a fresh read on the next deal. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52463477641) published the reviewed archive once. All 27 hosted checks passed across desktop Chromium and emulated phone Chromium and WebKit. Public HTML matched the local build. Testing used synthetic accounts and no physical phones.
+
+- HTML SHA-256 `1eb6a5e82c4162c5184456d5b8f8f5cb56ae4bb66251b516c16bada0b5ca5002`
+- Archive SHA-256 `53b8e13f608655dc877f809ac7dc6e09f742dfc564553657cf9bf79ee5522ca7`
+
 ## Combat recovery, sound startup and camera movement
 
 On 2026-12-29 UTC [PR #80](https://github.com/caseyschindler123/Brasswake/pull/80) shipped `b7372d210747cb45193d5dc6fd6e31501a52ddfc`. The [field](01_ARCHITECTURE.md) checks its first draw and can recover a lost backdrop without replaying a combat action or clearing an open SQL draft. [Sound](systems/audio.md) retries missing recordings and failed playback under the loading screen. [Camera movement](artwork/field.md) keeps the player, shadow and reveal aligned. Small screens retain less terrain outside the view.
