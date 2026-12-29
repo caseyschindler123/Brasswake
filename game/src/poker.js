@@ -110,27 +110,150 @@ const Poker = (() => {
     }
     return cnt ? win / cnt : 1 / (opps.length + 1);
   }
-  function mkBot(p, n) { return {p,n,tilt:0}; }
-  function botStart(bot, h, me) { bot.me=me; if(bot.tilt>0)bot.tilt--; }
-  function botEnd(bot, h) { if(bot.p.tilt&&h.start[bot.me]-h.stack[bot.me]>=15*h.bb)bot.tilt=3; }
+  // Stable personal variation and presentation must never advance the deal or decision stream.
+  function fraction(key) {
+    let x = 2166136261;
+    for (let i = 0; i < key.length; i++) x = Math.imul(x ^ key.charCodeAt(i), 16777619);
+    x = Math.imul(x ^ x >>> 16, 0x7feb352d);
+    x = Math.imul(x ^ x >>> 15, 0x846ca68b);
+    return ((x ^ x >>> 16) >>> 0) / 4294967296;
+  }
+  function mood(bot) {
+    const {tilt, losses, visible, rival, condition, hands} = bot;
+    return {tilt, losses, visible, rival, condition, hands};
+  }
+  function mkBot(p, n, state, sessionKey) {
+    const roll = sessionKey == null ? 1 : fraction(p.id + '/visit/' + sessionKey);
+    return {p, n, tilt:state?.tilt ?? 0, losses:state?.losses ?? 0, visible:state?.visible ?? 0,
+      hands:state?.hands ?? 0, rival:state?.rival ?? null,
+      condition:state?.condition ?? (roll < .06 ? 'drinking' : roll < .13 ? 'tired' : '')};
+  }
+  function botStart(bot, h, me, ids) {
+    bot.me = me;
+    bot.n = h.n;
+    bot.ids = ids ?? bot.ids ?? Array.from({length:h.n}, (_,i)=>i);
+    bot.reacted = false;
+  }
+  function botEnd(bot, h) {
+    if (!h.over || bot.reacted) return '';
+    bot.reacted = true;
+    bot.hands++;
+    const {p, me} = bot, loss = h.start[me] - h.stack[me];
+    const winner = h.won.indexOf(Math.max(...h.won)), lost = loss >= h.bb * 2;
+    // Only an exposed showdown can explain who got lucky or whose bluff was caught.
+    const seen = lost && h.shown && !h.out[me] && winner !== me;
+    const turn = seen && h.board.slice(0,4);
+    const beaten = seen && h.score[winner] > h.score[me] &&
+      ev(h.hole[me].concat(turn)) > ev(h.hole[winner].concat(turn));
+    const caught = seen && h.agg === me && h.raises > 0 && catOf(h.score[me]) === 0;
+    bot.losses = lost ? Math.min(5,bot.losses+1) : Math.max(0,bot.losses-1);
+    const shock = lost ? 7 + Math.min(38, loss/h.bb*1.6) + 35*loss/h.start[me] +
+      (bot.losses-1)*9 + (beaten ? 28 : caught ? 19 : 0) : 0;
+    const previous = bot.tilt;
+    const rest = (p.recovery ?? 12) * (lost ? .25 : loss < 0 ? 1.6 : 1);
+    bot.tilt = clamp(Math.round(previous - rest + shock * (p.tilt || 0) * (bot.condition ? 1.25 : 1)),0,100);
+    bot.rival = !bot.tilt ? null : lost && winner !== me ? bot.ids[winner] : bot.rival;
+    // Only a public reaction changes the next read difficulty.
+    const old = bot.visible;
+    bot.visible = Math.floor(bot.tilt * (p.expression ?? 0) / 20);
+    if (!bot.visible && old) return p.name + ' takes a slow breath and settles back.';
+    if (bot.visible < old) return p.name + ' loosens their grip on the rail.';
+    if (bot.visible === old) return '';
+    const line = {
+      revenge:' stares across the felt and clenches a fist.',
+      chase:' drums both hands on the rail.',
+      retreat:' hunches over the table.',
+      impatient:' raps the table sharply.'
+    };
+    return p.name + (bot.visible === 1 ? ' presses their lips together.' : line[p.reaction] ?? line.impatient);
+  }
+  const circle = bot => clamp((bot.p.sql ?? 4) - (bot.visible ?? 0), 0, 8);
+
+  // Their own judgement, using only their cards and the board so far. The public
+  // projection can be held steady, or convey confidence through a big wager.
+  function judgement(bot,h) {
+    const [a,b] = h.hole[bot.me];
+    if (!h.street) return 1 - PCT[cls(a,b)];
+    const made = catOf(ev([a,b,...h.board])), weak = bot.p.skill === 0;
+    const pair = R(a)===R(b) || h.board.some(c=>R(c)===R(a)||R(c)===R(b));
+    const top = Math.max(...h.board.map(R));
+    const high = R(a)===top || R(b)===top || (R(a)===R(b) && R(a)>top);
+    const draw = h.street < 3 ? draws(a,b,h.board) : 0;
+    let value = made>=3 ? .95 : made===2 && pair ? .81 : pair ?
+      (high ? .71 : .4) + (weak ? .16 : 0) : Math.max(R(a),R(b))===14 ? .22 : .11;
+    if (draw >= 4) value += (draw >= 8 ? .21 : .09) + bot.p.chase;
+    return Math.min(1,value);
+  }
+  function impression(bot,h,move) {
+    const cover = bot.p.deception ?? 0;
+    const display = move?.type==='raise' ? .85 : move?.type==='check' ? .36 : .52;
+    const bias = bot.tilt/500 * (bot.p.reaction==='retreat' ? -1 : 1);
+    const confidence = judgement(bot,h);
+    // Enthusiastic beginners give a particularly strong outward signal with top pair.
+    const felt = confidence + bias + (bot.p.skill===0 && confidence>.8 ? .06 : 0);
+    return clamp(Math.round(4 * (felt + cover*(display-felt))),0,4);
+  }
+  function timing(bot,h,move) {
+    const {call} = legal(h), stack = h.stack[bot.me], strength = judgement(bot,h);
+    const price = Math.max(call,move.type==='raise' ? move.amt-h.in[bot.me] : 0);
+    const key = [bot.p.id,bot.hands,h.btn,h.street,h.pot,bot.me].join('/');
+    const roll = fraction(key), variation = fraction(key+'/pace');
+    const large = price >= stack*.4 || (h.street>0 && price >= h.pot*.7);
+    const easy = move.type==='fold' && strength<.42 || move.type==='check' && strength<.32;
+    const unsure = move.type==='raise' && strength < .47 ||
+      (call>0 && Math.abs(strength - (h.street ? .44 : .68)) < .14);
+    const slow = roll < .045 || (unsure && roll > .13);
+    const urgent = bot.p.reaction==='impatient' && bot.tilt>=30;
+    let low = 500, span = 900;
+    if (easy && !slow) { low = 200; span = 470; }
+    else if (slow && price>=stack && roll>.94) { low = 3300; span = 3500; }
+    else if (slow && large && h.street>=2) { low = 1900; span = 3000; }
+    else if (slow || large && roll>.55) { low = 1150; span = 2200; }
+    const pace = (bot.p.pace ?? 1) * (urgent ? .65 : bot.condition==='tired' ? 1.15 : 1);
+    const ms = clamp(Math.round((low+span*variation+h.street*65)*pace),200,7000);
+    return {ms,cue:ms<=440 ? 'without hesitation' : ms>=2400 ? 'after a long pause' : ''};
+  }
 
   /* ---------- how an opponent plays ---------- */
   const pickOf = a => a[Math.floor(rnd() * a.length)], clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const RFI = [.44, .38, .5, .16, .2, .27];   // share of hands raised first in from each seat: button, small blind, (big blind), early, middle, cutoff
+  function position(h,i) {
+    if (h.n===2) return i===h.btn ? 0 : 2;
+    const seat = posOf(h,i);
+    return seat < 3 ? seat : seat + 6-h.n;
+  }
   function decide(bot, h, T) {
-    const p = bot.p, w = h.to, L = legal(h), hole = h.hole[w], pot = h.pot, call = L.call, bb = h.bb, hot = bot.tilt > 0;
-    const bluffK = p.bluff * (hot ? 1.7 : 1), station = p.station + (hot ? .07 : 0), agg = p.agg * (hot ? 1.25 : 1), loose = p.open / .82 + (hot ? .15 : 0);
+    const p = bot.p, w = h.to, L = legal(h), hole = h.hole[w], pot = h.pot, call = L.call, bb = h.bb;
+    const heat = bot.tilt/100, chasing = p.reaction==='chase' ? heat : 0;
+    const retreat = p.reaction==='retreat' ? heat : 0;
+    const revenge = p.reaction==='revenge' && bot.rival!=null && bot.ids[h.agg]===bot.rival;
+    const rush = (revenge ? 1.6 : p.reaction==='impatient' ? 1 : 0)*heat;
+    const drink = bot.condition==='drinking' ? .1 : 0;
+    const bluffK = p.bluff * (1 + rush - retreat*.65), station = p.station + .18*chasing - .09*retreat + drink;
+    const agg = p.agg * (1 + rush*.6 - retreat*.6), loose = p.open/.82 + .48*heat - .98*retreat + drink;
     const raiseTo = x => { let to = Math.max(L.minTo, Math.min(L.maxTo, Math.ceil(x))); if (to > .62 * L.maxTo) to = L.maxTo; return L.canRaise ? { type: 'raise', amt: to } : { type: call ? 'call' : 'check' }; };
     const CALL = { type: call ? 'call' : 'check' }, FOLD = { type: call ? 'fold' : 'check' }; let opp = 0; for (let j = 0; j < h.n; j++) if (j !== w && !h.out[j]) opp++;
     if (h.street === 0) {
-      const pc = PCT[cls(hole[0], hole[1])] + (rnd() - .5) * 2 * p.noise, lvl = h.raises, size = h.cur / bb, pos = h.n === 2 ? (w === h.btn ? 0 : 2) : posOf(h, w), blind = pos === 2 || (pos === 1 && h.n > 2);
-      const mine = clamp(RFI[Math.min(pos, 5)] * loose, .05, .95);
+      const pc = PCT[cls(hole[0], hole[1])] + (rnd() - .5) * 2 * p.noise, lvl = h.raises, size = h.cur / bb, pos = position(h,w), blind = pos === 2 || (pos === 1 && h.n > 2);
+      if (rush && lvl>0 && pc<.54 && rnd()<rush*.24) return raiseTo(h.cur*2.6);
+      if (p.skill===0) {
+        // Favorites, cheap flops and curiosity. A suited hand looks attractive
+        // even out of position. A wild player opens wide and rarely limps.
+        const wild = p.style===3, suited = SU(hole[0])===SU(hole[1]);
+        const range = clamp(.36*loose + (suited ? .11 : 0) + (h.limps ? .08 : 0) +
+          (pos===0 ? .07 : 0) + station - Math.max(0,size-2)*.06, .04,.96);
+        if (pc>range) return FOLD;
+        const attack = wild ? (lvl===0 ? .78 : .23) : pc<.08 ? .52 : .14;
+        if (rnd()<attack*agg/(1+lvl*.6)) return raiseTo(lvl ? h.cur*(2+rnd()) : bb*(2+Math.floor(rnd()*4)));
+        return CALL;
+      }
+      const mine = clamp(RFI[pos] * loose, .05, .95);
       if (lvl === 0) {   // nobody has raised
         if (h.limps === 0 && pos !== 2) { if (pc >= mine) return FOLD; return rnd() < p.limp * (pc < .1 ? .25 : 1) ? CALL : raiseTo(bb * (2.2 + rnd() * .6)); }   // first in: raise, never just the minimum
         if (pc < mine * .55 * agg) return raiseTo(bb * (3 + h.limps + rnd()));   // punish the limpers with a real raise
         return pos === 2 || pc < mine * 1.2 + p.limp * .3 + station ? CALL : FOLD;
       }
-      const src = h.n === 2 ? .8 : RFI[Math.min(posOf(h, h.agg), 5)], price = clamp(2.5 / size, .45, 1.25), lean = (p.def / .58) * price;   // a raise from a late seat is weaker, so defend wider against it
+      const src = h.n === 2 ? .8 : RFI[position(h,h.agg)], price = clamp(2.5 / size, .45, 1.25), lean = (p.def / .58) * price;   // a raise from a late seat is weaker, so defend wider against it
       if (lvl === 1) {   // facing one raise: reraise the best hands and a few bluffs, call a middle band, fold the rest
         const v3 = .03 + .07 * src, callTo = clamp((pos === 2 ? .12 + .85 * src : blind ? .06 + .2 * src : .06 + .27 * src) * lean + station * 2 - p.nit * 2 + .02 * (opp - 1), .04, .92), b3 = p.tb * .4 * src / .44;
         if (pc < v3 || (pc > callTo - b3 && pc < callTo)) return raiseTo(h.cur * (pos === 0 || pos >= 3 ? 3 : 3.6) + rnd() * bb);
@@ -138,6 +261,18 @@ const Poker = (() => {
       }
       if (lvl === 2) { if (pc < .028 || (pc > .2 && pc < .2 + .012 * bluffK)) return raiseTo(h.cur * 2.3); return pc < Math.min(.3, (.075 + (h.n === 2 ? .22 : 0) + station - p.nit) * 9 / Math.max(7, size)) ? CALL : FOLD; }
       return pc < .022 ? raiseTo(L.maxTo) : pc < .045 + station * .5 ? CALL : FOLD;
+    }
+    if (p.skill===0) {
+      // A beginner evaluates what they made, even when a paired board or
+      // several callers should give them pause. No opponent range simulation.
+      const value = judgement(bot,h), wild = p.style===3;
+      const attack = value>.8 ? .55 : value>.44 ? .19 : .055;
+      if (rnd()<agg*(wild ? attack+.2 : attack)/(call ? 3.5 : 1)) {
+        return raiseTo(h.cur + (pot+call)*pickOf(wild ? [.66,1,1.5] : [.25,.33,.5]));
+      }
+      const price = call / (pot+call);
+      const worry = call>=bb*30 ? .32 : call>=bb*10 ? .17 : call>=h.stack[w]*.5 ? .08 : 0;
+      return !call || value+station+(.5-rnd())*.24 >= .26+price*.64+worry || rnd()<.04+station*.55 ? CALL : FOLD;
     }
     const st = h.street, board = h.board, opps = []; for (let j = 0; j < h.n; j++) if (j !== w && !h.out[j]) opps.push({ w: T.pub[j] });
     let e = equity(hole, board, opps, p.sims || 200) + (rnd() - .5) * 2 * p.noise;
@@ -200,11 +335,42 @@ const Poker = (() => {
     { tag: 'gives little away', bluff: .9, noise: .025 },
   ];
   const NAMES = 'Marl Wren Dob Jessa Hask Pell Oda Brin Tolly Sark Mirren Cade Ilka Voss Nan Garrow Lys Bram Edda Fitch Rook Sable Thane Una Wick Yara Zeb Anse Corin Dru Elow Gale Hesper Ivo Jory Kes Lorn Mott Nix Orla'.split(' ');
-  const SEATS = [[0, 1, 2, 0, 3], [1, 2, 0, 3, 4], [2, 0, 3, 4, 5], [3, 1, 4, 5, 6], [4, 0, 5, 6, 7], [5, 3, 6, 7, 4], [6, 5, 7, 7, 3], [7, 6, 7, 5, 7]];
   const ROOM = [{ bb: 2, guard: 'open' }, { bb: 4, guard: 'open' }, { bb: 10, guard: 'open' }, { bb: 20, guard: 'keyed' }, { bb: 50, guard: 'coded' }, { bb: 100, guard: 'logged' }, { bb: 200, guard: 'logged' }, { bb: 500, guard: 'logged' }];
-  // the five regulars of a town's room: an archetype's habits, toned down as the stakes rise
-  function regulars(r) { const k = 1.2 - r * .09; return SEATS[r - 1].map((a, i) => { const A = ARCH[a], o = { name: NAMES[(r - 1) * 5 + i], tag: A.tag }; for (const key in SOLID) o[key] = A[key] == null ? SOLID[key] : SOLID[key] + (A[key] - SOLID[key]) * k; o.sql = clamp(Math.ceil(r / 2) + (a === 7 ? 1 : 0) - (a === 0 ? 1 : 0), 1, 4); o.tilt = A.tilt || 0; return o; }); }
-  return { SOLID, ARCH, ROOM, regulars, ev, catOf, CAT, R, SU, SUITS, SYM, RCH, name, deal, legal, act, posOf, equity, draws, mkTable, track, mkBot, botStart, botEnd, decide, readForm, readTell, PCT, cls, CA, CB, withRandom(fn, operation) {
+  // Recreational, competent, strong and elite. Use the usual game for a person's
+  // enduring profile, then the actual stakes to weight visits by that person.
+  const fields = [[90,9,1,0],[80,17,3,0],[65,25,9,1],[50,32,16,2],
+    [35,35,25,5],[25,35,30,10],[20,25,40,15],[15,20,40,25]];
+  function field(bb) {
+    return fields[ROOM.findLastIndex(room=>room.bb<=bb)] ?? fields[0];
+  }
+  const seatWeight = (p,bb) => field(bb)[p.skill] / Math.max(1,field(p.bb)[p.skill]);
+  function person(id,name,bb) {
+    const draw = key=>fraction(id+'/'+key);
+    const choose = (key,list)=>list[Math.floor(draw(key)*list.length)];
+    let roll = draw('skill')*100;
+    const skill = field(bb).findIndex(weight=>(roll-=weight)<0);
+    const style = choose('style',skill===0 ? [0,0,0,0,1,2,2,2,3,3] : [0,1,2,3,4,5,6,7]);
+    const type = ARCH[style], p = {...SOLID,id,name,bb,skill,style,tag:type.tag};
+    for (const key of ['open','limp','def','tb','agg','bluff','station','nit','chase','tp','noise']) {
+      if (type[key]!=null) p[key] += (type[key]-p[key])*[1,.7,.38,.18][skill];
+    }
+    p.open *= .91 + .18*draw('range');
+    p.agg *= .88 + .24*draw('aggression');
+    p.sql = clamp(Math.round(skill*2 + draw('circle')*4 - 1),0,8);
+    p.deception = .15*skill + draw('cover')*.45;
+    p.tilt = choose('temper',[0,.18,.45,.6,.85,1,1.35,1.65]);
+    p.expression = choose('expression',[0,.33,.55,.75,.95]);
+    p.recovery = Math.round(6+draw('recovery')*16);
+    p.reaction = choose('reaction',['revenge','retreat','chase','impatient']);
+    p.pace = .82 + draw('pace')*.36;
+    return p;
+  }
+  function regulars(r) {
+    const start = (r-1)*5;
+    return NAMES.slice(start,start+5).map((name,i)=>person('regular-'+(start+i),name,ROOM[r-1].bb));
+  }
+  return { SOLID, ARCH, ROOM, regulars, person, seatWeight, mood, circle, impression, timing,
+    ev, catOf, CAT, R, SU, SUITS, SYM, RCH, name, deal, legal, act, posOf, equity, draws, mkTable, track, mkBot, botStart, botEnd, decide, readForm, readTell, PCT, cls, CA, CB, withRandom(fn, operation) {
     const previous = rnd;
     rnd = fn;
     try { return operation(); } finally { rnd = previous; }
