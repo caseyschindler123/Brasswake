@@ -2,6 +2,12 @@
 
 Keep one entry per unresolved finding. Name the owning guide, affected behavior, evidence and closure check. Remove the entry when verified. Put lasting rules and rationale in the guide. See [the topic index](README.md#current-game-references) for ownership.
 
+## Installed iOS battle interruption
+
+[Field recovery](01_ARCHITECTURE.md) · [Combat check](../qa/journey/index.cjs) · 2026-12-29
+
+An installed game stopped as the battle SQL editor opened. On reentry the controls appeared over green. An injected draw failure interrupted Attack in phone WebKit before the fix. Clearing the world canvas also reproduces a missing backdrop. Neither establishes the cause of the original device interruption. Check repeated Attack, app switching, return with a draft and character reentry on physical iOS. If interrupted, distinguish a page restart from canvas loss with local diagnostics. Use synthetic characters. Preserve this issue until device evidence is available.
+
 ## Dungeon entrance copy
 
 [Dungeon guide](world/dungeons.md) · [Entrance menu](../src/game.js) · Checked 2026-12-27
@@ -19,6 +25,8 @@ The [template register](character-assets/template-recovery.md) owns the remainin
 The control reads Review when the quantity actions are visible and retains the accessible name Review sale. Select two hides from Sell and check the five buttons, review and settlement. WebKit at 390 × 720 and Chromium at 844 × 390 and 1280 × 800 passed at the placed Tallyport Provisioner with a synthetic character. Selling two of three hides left one and paid 6 gold. Verify physical device behavior before retiring this finding.
 
 ## Decision log
+
+- 2026-12-29. Track the physical iOS check separately from synthetic redraw and recovery tests.
 
 - 2026-12-27. Record the planned narrow-label fix and outstanding physical review.
 
