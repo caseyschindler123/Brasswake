@@ -1259,7 +1259,7 @@
     anvil:['Anvil',.71,.52,1.02], chart_counter:['Chart table',1.18,.73,1.02],
     map_cabinet:['Plan cabinet',.87,.45,1.57], scroll_rack:['Roll rack',.58,.40,1.45],
     trough:['West manger',.92,.63,.76],
-    venue_poker:['Poker table',1.45,1.05,1], venue_blackjack:['Blackjack table',1.43,.92,1],
+    venue_poker:['Poker table',2.48,1.46,.94], venue_blackjack:['Blackjack table',1.43,.92,1],
     venue_wheel:['Wheel',1.14,1.05,1.1], venue_seat:['Patron seat',.47,.46,.55]
   };
   function registerRegionalFurnitureSolids(room,floor,add){
@@ -1288,8 +1288,7 @@
         const pose=dressing.chairLayouts.get(item);
         add(floorRectangle((pose?.x??x)-.235,(pose?.y??y-.38)-.23,.47,.46));
       }else{
-        const fit=floor?.type==='casino'&&kind==='venue_poker'?
-          ['Poker table',2.48,1.46]:item.fit||regionalFittings[kind];
+        const fit=item.fit||regionalFittings[kind];
         if(fit){
           const [name,w,d]=fit;
           add(floorRectangle(...TallyportArchitecture.furnishingBase([name,x-w/2,y-d,w,d])));
@@ -1555,8 +1554,7 @@
           [pr(x-1.16,y-3.24,z),pr(x+1.16,y-3.24,z),pr(x-1.16,y,z),pr(x+1.16,y,z)]);
         continue;
       }
-      const box=level?.type==='casino'&&kind==='venue_poker'?
-        ['Poker table',2.48,1.46,.94]:f.fit||regionalFittings[kind];
+      const box=f.fit||regionalFittings[kind];
       if(box){
         const [name,w,d,h]=box,ox=x-w/2,oy=y-d;
         regionalAdd(list,b,b.x+b.y+x+y,g=>TallyportArchitecture.furnishing(g,pr,[name,ox,oy,w,d],z),

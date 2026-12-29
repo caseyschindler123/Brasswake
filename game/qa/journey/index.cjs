@@ -351,6 +351,7 @@ module.exports = [
   practice('night-deck-lesson', night.teaching, {deep:true}),
   practice('night-dungeon-record', night.expedition, {deep:true}),
   practice('night-wheel-history', night.wheel, {deep:true}),
+  practice('poker-table', night.poker, {hosted:true}),
   practice('night-water-inspection', night.order, {deep:true}),
   practice('night-dojo-bout', night.bout, {deep:true}),
   practice('night-alchemy', night.alchemy, {deep:true}),

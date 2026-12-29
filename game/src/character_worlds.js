@@ -51,6 +51,7 @@ const CharacterWorlds = (() => {
   function normalizeWorld(value, index, era) {
     const source = record(value) ? value : {}, world = freshWorld();
     world.estateVersion=source.estateVersion===1?1:0;
+    if (record(source.cardRooms)) world.cardRooms = clone(source.cardRooms);
     const criminalRules = typeof CriminalLaw === 'undefined' ? require('./criminal_law') : CriminalLaw;
     world.slots = Array.from({length:slots}, (_, index) => record(source.slots?.[index])
       ? criminalRules.normalizeCharacter(clone(source.slots[index])) : null);

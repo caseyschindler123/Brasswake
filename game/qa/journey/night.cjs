@@ -57,6 +57,58 @@ async function expedition(ctx) {
   await scene(page);
 }
 
+async function poker(ctx) {
+  const {page}=ctx;
+  const {button,use,see}=controls(ctx);
+  await open(ctx,'casino',{game:'poker'});
+  const fast=button('Fast Play'), next=button('Next hand'), read=button('Read the table');
+  await fast.waitFor();
+  assert.equal(await fast.getAttribute('aria-pressed'),'false');
+  await use(fast);
+  await page.locator('.tally-speed[aria-pressed=true]').waitFor();
+  // In the big blind the table can fold around without offering a decision.
+  await read.or(next).waitFor();
+  if(await next.isVisible())await use(next);
+  await read.waitFor();
+  await checkpoint(ctx,'table');
+  await use(read);
+  const profile=await see('.tally-profile[open]',/Stack .*gold/);
+  const name=await profile.locator('h3').innerText();
+  const note=profile.getByRole('textbox');
+  await note.fill('Watched the blinds');
+  await use(button('Save note'));
+  await checkpoint(ctx,'opponent');
+  await use(profile.locator('.primary'));
+  const editor=page.getByRole('textbox',{name:'SQL query'});
+  await editor.fill('SELECT 1');
+  await checkpoint(ctx,'read');
+  await use(button('Back to table'));
+  await use(read);
+  assert.equal(await profile.locator('h3').innerText(),name);
+  assert.equal(await note.inputValue(),'Watched the blinds');
+  await use(profile.locator('.primary'));
+  assert.equal(await editor.inputValue(),'SELECT 1');
+  await use(button('Run query'));
+  await see('#registered-menu',/The read is spent/);
+  assert.ok(await read.isDisabled());
+  await use(fast);
+  await page.locator('.tally-speed[aria-pressed=false]').waitFor();
+  const fold=button('Fold');
+  if(await fold.isVisible())await use(fold);
+  else await use(button('Check'));
+  await use(fast);
+  for(let street=0;street<4;street++){
+    await next.or(fold).or(button('Check')).waitFor();
+    if(await next.isVisible())break;
+    await use(await fold.isVisible()?fold:button('Check'));
+  }
+  await next.waitFor();
+  await checkpoint(ctx,'settled');
+  await use(button('Hand history'));
+  await see('#registered-menu',/Your read .*Before the flop/);
+  await see('#registered-menu',/SELECT 1/);
+}
+
 async function wheel(ctx) {
   const {page} = ctx;
   const {button, use, see} = controls(ctx);
@@ -224,4 +276,4 @@ async function alchemy(ctx) {
   await scene(ctx.page);
 }
 
-module.exports = {teaching, expedition, wheel, order, bout, alchemy, submitExample};
+module.exports = {teaching, expedition, wheel, poker, order, bout, alchemy, submitExample};

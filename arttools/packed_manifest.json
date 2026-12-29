@@ -6732,6 +6732,21 @@
     "sha256": "273498ef81598345fa21e0de052fa2b29d4d3617de8fed53bd9d686af89f7b58"
   },
   {
+    "path": "art/fx/s_chip_one.wav",
+    "size": 7144,
+    "sha256": "0e181dfcdcaf4cb12d6e0d347e92823499b1fec872f746697e50ac8ab73d93bd"
+  },
+  {
+    "path": "art/fx/s_chip_few.wav",
+    "size": 16184,
+    "sha256": "9b34e2687515ac0c0183ce64592cf20728e1965200c5e215dda3ee026f55b553"
+  },
+  {
+    "path": "art/fx/s_chip_stack.wav",
+    "size": 34706,
+    "sha256": "c193589678175980b241d766dfd52c44431244118b0c0c5ae2895b1ca54ebf90"
+  },
+  {
     "path": "art/fx/s_coins.wav",
     "size": 29606,
     "sha256": "53d66f5f264cee0b19458c96c20be5804e8eb7ee41d81ae0a27a74d5eca5e9cf"

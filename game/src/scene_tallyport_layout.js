@@ -112,6 +112,9 @@
   function measuredSiting(m,e,at){sit(m,e,...at);e.fx=e.x;e.fy=e.y;e.tx=e.ty=null;}
   function measuredStaff(m,b,entries,reserved){
     const casino={poker:[2,3],blackjack:[11,3],wheel:[6,3]};
+    // The surveyed table is a tile north and west of the generic layout.
+    // Leave the east opening into the wheel bay and the southern passage clear.
+    const pokerSeats=[[1,3],[0,2],[0,1],[2,0],[3,0],[3,3]];
     for(const [e,old] of entries){
       if(e.kind==='dojo'){
         const p=b.plan.doors[0].outside;measuredSiting(m,e,[b.x+p.x,b.y+p.y]);continue;
@@ -123,10 +126,11 @@
       const position=b.measured.id===9?(e.kind==='healer'?[3,1]:[4,4]):
         b.measured.id===8?(e.kind==='shopkeep'?[2,2]:[6,3]):
         b.measured.id===7?[2,3]:null;
-      const want=position||(e.station?casino[e.station]:e.kind==='banker'?[7,1]:e.kind==='cartographer'?[6,4]:old);
+      const want=position||pokerSeats[e.pokerSeat]||(e.station?casino[e.station]:e.kind==='banker'?[7,1]:e.kind==='cartographer'?[6,4]:old);
       const at=measuredSeat(m,b,want,reserved);
       if(!at)throw Error('No staff position for '+e.name+' in '+b.name);
       measuredSiting(m,e,at);e.venueId=b.plan.id;
+      if(e.pokerSeat===3||e.pokerSeat===4)e.dir=e.venueActivity='f';
       if(e.venueSeated)b.furniture.push({p:'venue_seat',x:e.x-b.x+.5,y:e.y-b.y+.9});
     }
   }

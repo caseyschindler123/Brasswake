@@ -1,6 +1,6 @@
 # Audio preparation
 
-The music catalog contains 56 Suno tracks and cues. The source catalogs retain 277 generated effects, 14 door and hoof recordings, three water loops and 83 field clips. The build excludes the eight superseded distant calls and packs creature voices, cave ambience and the market loop losslessly. Normal game builds use committed audio and need no Python, generation-service login or paid tool. Raw sources stay read-only in ignored `work/`; account and credit receipts are never published.
+The music catalog contains 56 Suno tracks and cues. The source catalogs retain 280 generated effects, 14 door and hoof recordings, three water loops and 83 field clips. The build excludes the eight superseded distant calls and packs creature voices, cave ambience and the market loop losslessly. Normal game builds use committed audio and need no Python, generation-service login or paid tool. Raw sources stay read-only in ignored `work/`; account and credit receipts are never published.
 
 ## Prepare the field recordings
 
@@ -83,6 +83,8 @@ python -I arttools/music/build_soundtrack.py --ffmpeg <ffmpeg.exe> --render-midi
 `loops.py`, `make_loops.py` and `seam_check.py` preserve the original analysis workflow for reference. They do not supply the shipped replacement soundtrack.
 
 ## Decision log
+
+- 2026-12-29. Add one chip, a small cluster and a stack slide at 22,050 Hz. The catalog records the service defaults, source hashes and exact preparation cuts.
 
 - 2026-12-28. Raise both effects checks to 10 MiB. Test the source WAV inventory separately from the compressed and uncompressed files that ship.
 

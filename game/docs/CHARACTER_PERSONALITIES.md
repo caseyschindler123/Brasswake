@@ -4,6 +4,10 @@ Use the [writing guide](04_WRITING_STYLE.md) and [examples](WRITING_EXAMPLES.md)
 
 Read the other person’s last line before deciding how a speaker responds. Show what matters to the character in the question they ask, the help they offer or the choice they make. Ordinary replies are fine. Avoid catchphrases, exaggerated accents and jokes. Never put a personality description into the dialogue as an introduction.
 
+## Card room regulars and guests
+
+Give each player the same voice in town and at the table. A player who retreats regrets staying in a hand. An impatient player wants the next deal. Others may grumble about the cost of a loss. Let the gesture carry most of the emotion. Leave quiet players alone. Nobody can identify a bluff from cards they never saw.
+
 ## The crossing and the practice room
 
 | Speaker | What guides their response |
@@ -156,5 +160,7 @@ Read the other person’s last line before deciding how a speaker responds. Show
 A rotating name on a tournament draw, customer row or crowd actor does not establish a personal history. Use a role brief for shared text. A clerk explains eligibility and timing, a merchant gives the price and quantity, a guard explains the immediate risk, and an innkeeper checks what the guest needs. A traveller reports only the sighting available for the current visit. Add a named entry when someone gets an individual exchange.
 
 ## Decision log
+
+- 2026-12-29. Keep poker remarks short and grounded in the player’s own loss.
 
 - 2026-12-25. Use these short descriptions for authored speakers. Casey described Reid as smart, very passionate, friendly and goofy. He follows the conversation and knows his subject.

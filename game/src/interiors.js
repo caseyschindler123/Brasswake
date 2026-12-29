@@ -28,7 +28,9 @@ const Interiors = (() => {
     w: 14, h: 7,
     stations: [
       { key: 'poker', name: 'Poker', table: [3.5, 3.8], footprint: [[2,2],[3,2],[4,2],[2,3],[3,3],[4,3]],
-        dealer: [3,4], facing: 'b', seats: [[1,3,'s'],[5,2,'l']] },
+        // Clockwise from the open player chair. The three dealers still face
+        // the common front aisle and the wheel retains both its cells.
+        dealer: [3,4], facing: 'b', seats: [[2,4,'b'],[1,3,'s'],[1,2,'s'],[5,2,'l'],[5,3,'l'],[4,4,'b']] },
       { key: 'blackjack', name: 'Blackjack', table: [10.5, 3.8], footprint: [[9,2],[10,2],[11,2],[9,3],[10,3],[11,3]],
         dealer: [11,4], facing: 'b', seats: [[8,2,'s'],[12,3,'l']] },
       { key: 'wheel', name: 'Wheel', table: [6.5, 3.15], footprint: [[6,2],[7,2],[6,3]],
@@ -36,6 +38,15 @@ const Interiors = (() => {
     ],
   };
   function casinoFor(r) {
+    if([2,4,5,7].includes(r)){
+      // These short wings have a wall at (1,2). Keep the left pair beside
+      // the felt and out of the entrance aisle after the regional refit.
+      const [poker,...other]=casino.stations;
+      // The gallery table has a 1.46-tile depth and a .09 inset. Its rear
+      // edge meets the recess at y=3, leaving .22 to the dealer's feet.
+      return {...casino,stations:[{...poker,table:[3.5,4.37],
+        seats:[poker.seats[0],[1,4,'s'],[1,3,'s'],...poker.seats.slice(3)]},...other]};
+    }
     if(r!==8)return casino;
     const shift = ([x,y,...tail]) => [x+7,y+3,...tail];
     const stations = casino.stations.map(s=>({...s,table:shift(s.table),footprint:s.footprint.map(shift),dealer:shift(s.dealer),seats:s.seats.map(shift)}));

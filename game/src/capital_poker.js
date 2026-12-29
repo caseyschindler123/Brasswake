@@ -26,10 +26,27 @@ const CapitalPoker = (() => {
     const key = weekend(date);
     if (key === null || key <= (record?.weekend || 0) || record?.run || gold < fee) return null;
     const entrants = Array.from({length:60}, (_,i) => ({id:i,chips:starting,table:Math.floor(i/6)}));
-    return {weekend:key, results:record?.results || [], run:{owner,name,seed:seed>>>0,round:0,entrants,buttons:{},hand:null,finish:null,champion:null}};
+    return {weekend:key, results:record?.results || [], run:{owner,name,seed:seed>>>0,round:0,entrants,buttons:{},hand:null,finish:null,champion:null,profileVersion:1}};
   }
-  const name = (run,id) => id===0 ? run.name : engine().regulars(8)[(id-1)%5].name+' '+houses[Math.floor((id-1)/5)];
-  const profile = id => engine().regulars(8)[(id-1)%5];
+  // These names are part of old tournament checkpoints. Never draw them from
+  // tonight's cash roster, or advance skill when the blind level changes.
+  const given = ['Kes','Lorn','Mott','Nix','Orla'];
+  const name = (run,id) => id===0 ? run.name : given[(id-1)%5]+' '+houses[Math.floor((id-1)/5)];
+  const profile = id => id>0 && id<=20
+    ? {...engine().person('gallery-'+id,name(null,id),stakes[Math.floor((id-1)/5)].bb),id:'open-'+id}
+    : engine().person('open-'+id,id ? name(null,id) : 'You',50);
+  function bot(run,id,n) {
+    const entrant = run.entrants.find(e=>e.id===id);
+    const participant = engine().mkBot(profile(id),n,entrant.mood,run.owner+'/'+run.seed);
+    participant.ids = run.entrants.filter(e=>e.table===entrant.table&&e.chips>0).map(e=>e.id);
+    return participant;
+  }
+  function remember(run,id,participant) {
+    const entrant = run.entrants.find(e=>e.id===id);
+    if (!entrant || !id || participant.p.id!=='open-'+id) throw new Error('Mismatched tournament player');
+    run.profileVersion = 1;
+    entrant.mood = engine().mood(participant);
+  }
   const tables = run => Object.values(Object.groupBy(run.entrants.filter(e=>e.chips>0), e=>e.table));
   const blinds = round => ladder[Math.min(ladder.length-1,Math.floor(round/handsPerLevel))];
   const button = (run,seats) => {
@@ -45,8 +62,8 @@ const CapitalPoker = (() => {
   }
   function simulate(run,seats) {
     const P = engine(), hand = deal(run,seats), table = P.mkTable(seats.length);
-    const bots = seats.map(e=>P.mkBot(profile(e.id || 1),seats.length));
-    bots.forEach((bot,i)=>P.botStart(bot,hand,i));
+    const bots = seats.map(e=>bot(run,e.id,seats.length));
+    bots.forEach((participant,i)=>P.botStart(participant,hand,i));
     random(run,()=>{
       while(!hand.over){
         const i=hand.to, board=hand.board.slice(), street=hand.street;
@@ -54,6 +71,10 @@ const CapitalPoker = (() => {
         P.act(hand,move.type,move.amt);
         if(move.type!=='fold')P.track(table,hand,i,move.type,board,street);
       }
+    });
+    bots.forEach((participant,i)=>{
+      P.botEnd(participant,hand);
+      if (seats[i].id) remember(run,seats[i].id,participant);
     });
     return {seats,hand};
   }
@@ -121,12 +142,13 @@ const CapitalPoker = (() => {
   }
   function pack(session) {
     const {previousHand, ...play} = session;
+    play.profileVersion = 1;
     return JSON.parse(JSON.stringify(play,(_,value)=>{
       if (ArrayBuffer.isView(value)) return {bytes:btoa(String.fromCharCode(...new Uint8Array(value.buffer))),float:value instanceof Float32Array};
       return value;
     }));
   }
-  function unpack(snapshot) {
+  function unpack(snapshot,run) {
     const play = JSON.parse(JSON.stringify(snapshot),(_,value)=>{
       if (!value || typeof value.bytes!=='string') return value;
       const bytes=Uint8Array.from(atob(value.bytes),ch=>ch.charCodeAt(0));
@@ -139,9 +161,24 @@ const CapitalPoker = (() => {
     delete play.past;
     delete play.theirs;
     delete play.askSt;
-    for (const bot of play.bots||[]) if(bot){delete bot.f;delete bot.asked;}
+    const ids = run && tables(run).find(group=>group.some(e=>!e.id))?.map(e=>e.id);
+    for (const [i,participant] of (play.bots||[]).entries()) if(participant){
+      delete participant.f;
+      delete participant.asked;
+      if (!participant.p?.id && play.names?.[i]) {
+        // Completed hands may describe the previous table, before rebalancing.
+        const id = Array.from({length:59},(_,j)=>j+1).find(j=>name(null,j)===play.names[i]) ?? ids?.[i];
+        if (id) {
+          const restored = run ? bot(run,id,play.h.n) : engine().mkBot(profile(id),play.h.n);
+          restored.tilt = Math.max(restored.tilt,Math.min(100,(participant.tilt || 0)*20));
+          engine().botStart(restored,play.h,i);
+          play.bots[i] = restored;
+        }
+      }
+    }
+    play.profileVersion = 1;
     return play;
   }
-  return {pack,unpack,fee,starting,prizes,stakes,weekend,random,enter,name,profile,tables,blinds,deal,round,withdraw,complete};
+  return {pack,unpack,fee,starting,prizes,stakes,weekend,random,enter,name,profile,bot,remember,tables,blinds,deal,round,withdraw,complete};
 })();
 if(typeof module!=='undefined')module.exports=CapitalPoker;
