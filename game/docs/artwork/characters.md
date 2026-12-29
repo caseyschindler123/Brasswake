@@ -18,6 +18,14 @@ The W34 pipeline connects CharacterIdentity, CharacterField, CharacterArmed and 
 
 The town rendering changes let CharacterField copy pixels from the newest equivalent walking or running frame in its existing FIFO cache. The key includes appearance, activity, direction and both cloth and identity steps. The destination owns a distinct canvas, anchor and gait metadata. Evicting the indexed canvas removes the lookup. The scene keeps the wider sprite loading bounds when rejecting distant props and preserves harbour and upper-floor exceptions.
 
+### Character loading safeguards
+
+An image request that never settles releases its slot after 60 seconds. A late result cannot overwrite the retry or update the ready cache.
+
+The [character bank](../../src/character_bank.js) starts at most two source images at once, from the initial request through decoding. A visible miss can promote an existing queued sheet. Alternate that priority with the oldest waiting request so entry and portrait composition can finish. Aliases for the same file share one promise. A failed decode frees its slot and keeps the existing four-second retry delay. Entry still requires the selected body and identity.
+
+Read `decoding`, `queued` and `peakDecoding` separately from `pending`, which includes motion jobs. The bank counts admissions, evictions, bytes admitted and evicted, and decode failures for the lifetime of the page. `peakBytes` measures the largest retained sheet total plus one incoming sheet before eviction. The estimate uses width × height × 4. It excludes concurrent decodes, temporary references, worker surfaces and browser overhead. The [queue tests](../../qa/rules/graphics.test.cjs) also exercise a portrait-sized composition that deliberately exceeds the retained cache.
+
 ## Field equipment and actions
 
 **Field equipment.** Follow the [field movement register](../character-assets/field-movement.md) for templates and recovery. Keep the original unarmed walking and running paintings. Attach the packed gear to the back during travel. While a hostile pursues the player, or a fight is live, show guard at rest and draw the weapon and shield on the moving stride. Selecting a target can prepare the artwork without changing the stance. When a pursuit ends and no fight is active the gear returns to the back.
@@ -43,6 +51,8 @@ World and doll composition use bounded caches, lazy atlas decoding and semantic 
 Dojo students use the shared painted human attack, recoil and recovery poses. The roster still owns names and appearances. Lessons pause ambient sparring and frame the active participants. The packed fighter sheet was retired.
 
 ## Decision log
+
+- 2026-12-29. Planned a two-request limit on character sheet decoding. The retained cache budget alone did not bound simultaneous decodes. Keep the original sheet detail and [exact stowed pose recovery](../character-assets/field-movement.md#appearance-continuity).
 
 - 2026-12-29. Confirm field equipment is live and check new fittings against the shared world anchor.
 

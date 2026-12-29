@@ -2,6 +2,14 @@
 
 Keep one entry per unresolved finding. Name the owning guide, affected behavior, evidence and closure check. Remove the entry when verified. Put lasting rules and rationale in the guide. See [the topic index](README.md#current-game-references) for ownership.
 
+## Home Screen restart and frozen field
+
+[Local crash report](01_ARCHITECTURE.md#local-crash-report) · [Save and launch checks](systems/saves.md) · 2026-12-29
+
+A sudden white restart can be followed by a different running build, a frozen field, a missing player or a green backdrop after rotation. Abrupt loss of samples during travel does not identify the cause. Automated failures cover a stale online response, dropped frame callback, failed art and lost drawing context. They cannot establish process termination, memory pressure or recovery on physical iOS.
+
+On a physical iPhone, check repeated connected Home Screen launches without an offline download, travel with a weapon on the back, combat, rotation and reentry. Check the running version, visible player, controls and save identity. After an interruption use **Offline play → Copy crash report** before another character selection. Compare launch times with available iOS process diagnostics. Close only after confirming stable play and recovery on the installed app.
+
 ## Installed iPhone field motion
 
 [Field rendering and walking comparison](artwork/field.md#terrain-and-frame-cost) · [Motion journey](../qa/journey/field-motion.cjs) · 2026-12-29

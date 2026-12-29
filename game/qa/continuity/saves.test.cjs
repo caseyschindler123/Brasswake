@@ -194,6 +194,29 @@ test('Pre-write protection rejects changed owners, lost writes, malformed histor
   assert.equal(rows.get(history), '{}');
 });
 
+test('Update history preserves old copies and fences a freshly restarted v1-only writer', () => {
+  const older='a'.repeat(64), newer='b'.repeat(64);
+  const copies=[{at:12,raw:'original'}, {at:11,raw:'earlier'}];
+  const rows=new Map([[key,'latest'],[history,JSON.stringify({version:1,build:older,copies})]]);
+  const store={getItem:k=>rows.get(k)??null,setItem:(k,v)=>rows.set(k,v)};
+  assert.deepEqual(saves.history(store).copies,copies);
+  saves.protect(store,'latest',newer,13);
+  const protectedHistory=rows.get(history);
+  assert.deepEqual(saves.history(store),{version:2,build:newer,copies:[{at:13,raw:'latest'},...copies]});
+  // The shipped first-write contract checks this exact version before
+  // replacing either record, including when departing from the picker.
+  function legacyCommit() {
+    if (JSON.parse(store.getItem(history)).version!==1) throw Error('Unreadable save history');
+    store.setItem(key,'downgrade');
+  }
+  assert.throws(legacyCommit,/Unreadable/);
+  assert.equal(rows.get(key),'latest');
+  assert.equal(rows.get(history),protectedHistory);
+  rows.set(history,JSON.stringify({version:3,build:newer,copies}));
+  assert.throws(()=>saves.protect(store,'latest',newer),/Unreadable/);
+  assert.equal(rows.get(key),'latest');
+});
+
 test('Sync never merges divergent characters or resurrects a missing remote', () => {
   const base = {id: 'checkpoint-base', json: 'base'};
   const local = saves.descendant({id: 'checkpoint-left', json: 'local'}, base);

@@ -2,7 +2,7 @@
 // Material, identity, camera and motion belong to the key. Actor/save IDs do not.
 const FieldMotion=(()=>{
   'use strict';
-  const strips=FieldStrips.open();
+  let strips=FieldStrips.open();
   const loading=new Map(),failures=new Map();
   let revision=0;
   function status(){
@@ -24,6 +24,17 @@ const FieldMotion=(()=>{
     loading.set(id,job);
     return job;
   }
+  // The original carry is a rigid layer over the fitted body. Only after a
+  // confirmed failure may the field reuse that exact cached carrying cell.
+  const carryCell=(spec,t)=>Math.floor(t*(spec.mode==='run'?14:spec.mode==='walk'?12:1));
+  function missing(spec,t){
+    if(!spec.drawn&&(strips.closed||failures.size)){
+      const id=strips.key(spec);
+      if(strips.closed||failures.get(id)?.until>Date.now())
+        return {pending:true,previous:id+'/'+carryCell(spec,t)};
+    }
+    return {pending:true};
+  }
   function get(spec,progress=0,player=false){
     const t=Math.max(0,Math.min(.999999,progress));
     let strip=strips.get(spec);
@@ -31,7 +42,7 @@ const FieldMotion=(()=>{
       const first=spec.drawn?Math.floor(t*(spec.mode==='run'?14:spec.mode==='walk'?12:0)):0;
       prepare(spec,player,first);
       strip=strips.partial(spec);
-      if(!strip)return {pending:true};
+      if(!strip)return missing(spec,t);
     }
     const {clock,frames}=strip;
     let cell=0;
@@ -78,6 +89,7 @@ const FieldMotion=(()=>{
       spec.look=rackLook(spec.look);
       delete spec.special;
     }
+    if(strips.closed)return missing(spec,Math.max(0,Math.min(.999999,progress)));
     if(hold&&!strips.get(spec)&&!strips.partial(spec))spec.readyOnly=true;
     const urgent=spec.mode==='attack'?4:spec.mode==='hold'?2:1;
     const priority=intent.prefetch?intent.action==='attack'?2:0:intent.player?urgent+2:pose.intent?urgent:0;
@@ -125,7 +137,14 @@ const FieldMotion=(()=>{
     }
   }
   let lastOutfit='';
-  function prime(look,a){
+  function prime(look,a,entry=false){
+    // Never reuse a port after an invalid transfer. A new entry may open a
+    // fresh painter once all rejected requests from the old one have drained.
+    if(entry&&strips.closed&&!loading.size){
+      strips=FieldStrips.open();
+      failures.clear();
+      previous='';
+    }
     lastOutfit=look.key;
     if(!look.left&&!look.right)return;
     for(let d=0;d<8;d++)plan(look,a,{source:d,row:-1},'hold',0);
@@ -135,6 +154,7 @@ const FieldMotion=(()=>{
     for(let d=0;d<8;d++)plan(look,a,{source:d,row:-1,intent},'hold',0);
   }
   function fishing(id,a,source,progress){
+    if(strips.closed)return;
     const spec=CharacterFieldLook.fishing(id,a,source);
     return spec&&get(spec,progress,5);
   }

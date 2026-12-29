@@ -12296,7 +12296,12 @@ self.onmessage=({data:{id,spec,interrupt,from=0,size=0,first=0}})=>{
    result.timing={prepare:b-t,raster:performance.now()-b};
    result.images={bases:banks.size,baseBytes:Array.from(banks.values()).reduce((n,b)=>n+b.bytes,0),gait:Gait.stats(),fits:Tailor.size()};
    postMessage({id,result},result.frames.map(f=>f.data));
-   if(!local&&!started&&panel.kind==='rack')await warmBrushes()
+   // The rack is already complete. A late interrupt or an optional scratch
+   // read must never send a second reply for the completed request.
+   running=0;
+   if(!local&&!started&&panel.kind==='rack'){
+    try{await warmBrushes()}catch{started=true}
+   }
   }catch(e){
    if(e===pause){postMessage({id,paused:true});return}
    postMessage({id,error:String(e.message),stack:String(e.stack).slice(0,1024)})}

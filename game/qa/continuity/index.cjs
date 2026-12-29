@@ -424,9 +424,23 @@ async function installedUpdate(env) {
     await boot({...env,url:server.url},JSON.stringify(before));
     await page.waitForFunction(()=>!Offline.status().disabled);
     await page.waitForFunction(id=>Offline.status().versions.endsWith('Latest '+id),current);
+    // Exercise a worker-controlled online navigation before installing anything.
+    // The ordinary local server returns no-cache. The verified worker reply
+    // must retain the original route while keeping the document out of cache.
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+    const route=server.url+'index.html?qa=history';
+    const response=await page.goto(route,{waitUntil:'domcontentloaded'});
+    assert.equal(response.status(),200);
+    assert.equal(response.headers()['cache-control'],'no-store');
+    assert.equal(page.url(),route);
+    await ready(page);
+    assert.equal(await page.locator('meta[name=brasswake-release]').getAttribute('content'),pack.version);
+    await selected(page,'c90006');
+    preserved(await saved(page),before);
+    await page.waitForFunction(()=>!Offline.status().disabled);
     const old=await page.evaluate(async pack=>{
       await navigator.serviceWorker.ready;
-      const prefix='brasswake-offline-v1:'+location.pathname+':';
+      const prefix='brasswake-offline-v1:'+new URL('./',location.href).pathname+':';
       const meta=await caches.open(prefix+'meta');
       if(await meta.match('__offline_active'))throw Error('First download was not opt-in');
       const hash=async text=>Array.from(new Uint8Array(await crypto.subtle.digest(
@@ -727,6 +741,29 @@ async function arrivalRecovery(env) {
   await page.waitForFunction(()=>Scene.viewSettled()&&!document.querySelector('#app').inert);
   await require('../journey/player.cjs').scene(page);
   await capture('drawing-resumed');
+  // Mimic an outstanding handle that never calls back. Keep unrelated
+  // browser animation and the independent recorder running.
+  const priorWakes=await page.evaluate(()=>{
+    const schedule=window.requestAnimationFrame;
+    window.requestAnimationFrame=function(callback){
+      if(callback.name!=='loop')return schedule.call(window,callback);
+      window.requestAnimationFrame=schedule;
+      window.lateSceneFrame=callback;
+      return schedule.call(window,()=>{});
+    };
+    return Scene.crashState().wakes;
+  });
+  await page.waitForFunction(n=>window.lateSceneFrame&&Scene.crashState().wakes>n,priorWakes);
+  const after=await page.evaluate(()=>{
+    const before=Scene.crashState();
+    window.lateSceneFrame(performance.now());
+    const state=Scene.crashState();
+    return {before,state};
+  });
+  assert.equal(after.before.callbacks,after.state.callbacks,'Discarded callback advanced the world');
+  assert.ok(after.state.running&&after.state.queued&&after.state.sceneBytes>0);
+  await page.waitForFunction(n=>Scene.crashState().draws>n+2,after.state.draws);
+  assert.equal(await resume.isVisible(),false);
   await effectsSettled(page);
   await reloadField(page,env.log);
   await ready(page);
@@ -752,6 +789,8 @@ async function arrivalRecovery(env) {
   assert.equal(report.saved,true);
   assert.ok(report.sessions.length>=2);
   const prior=report.sessions.at(-2);
+  assert.ok(prior.rows.some(r=>r[1]==='stall'));
+  assert.ok(prior.rows.some(r=>r[1]==='wake'&&r[report.columns.indexOf('wakes')]>0));
   assert.ok(prior.rows.some(r=>r[1]==='paused'&&r[report.columns.indexOf('draws')]>0));
   assert.ok(report.sessions.at(-1).rows.some(r=>r[1]==='boot'));
   assert.equal(await fallback.evaluate(el=>el.readOnly),true);

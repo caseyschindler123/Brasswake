@@ -306,15 +306,20 @@ test('World terrain chooses the same ground and biome without sampling unused la
 });
 
 // Drive the shipped scheduler with a single synthetic display and faulting callbacks.
-function frameHarness(){
+function frameHarness(initialFade=1,images){
   const source=fs.readFileSync(sourcePath('scene_b'),'utf8');
   const extract=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));
   const events=[],steps=[],requests=[],faults={};
   const stage=Array.from({length:4},()=>new EventTarget());
-  const run=new Function('events','steps','requests','faults','stage','FieldProjection',`
+  const run=new Function('events','steps','requests','faults','stage','FieldProjection','fade','IMG',`
     let now=0,raf=0,serial=0,running=false,last=0,farmRefreshAt=Infinity,depth;
     const performance={now:()=>now},requestAnimationFrame=cb=>{requests.push(cb);return ++serial;};
     const inputAvailable=()=>false,map={},world={},P={},document=stage[2],window=stage[3];
+    let timer;
+    window.setInterval=(fn,ms)=>{
+      if(timer||!(ms>=1000))throw Error('Expected one low-frequency field timer');
+      timer={fn,ms,next:now+ms};
+    };
     let [cv,ov]=stage;
     const cancelAnimationFrame=()=>{requests.length=0};
     let cx={reset:()=>events.push('reset-world'),isContextLost:()=>!!faults.lost,
@@ -332,7 +337,7 @@ function frameHarness(){
     const host={recovery:kind=>events.push(kind)};
     function clearSceneControls(){events.push('clear')}
     function syncSceneControls(){}
-    function draw(){events.push('draw');if(faults.draw)throw new Error('draw failure')}
+    function draw(){events.push('draw');if(faults.draw)throw new Error('draw failure');completedDraws++}
     function step(dt){
       steps.push(dt);
       if(faults.reenter){pause();resume();}
@@ -342,8 +347,19 @@ function frameHarness(){
     ${extract('  const cameraZoom=', '  /* ---------- public ----------')}
     ${extract('  function resume() {','  function act()')}
     watchSceneContexts();
-    return {resume,pause,size,wrap,map,arrival:()=>paintArrival(),tick(ms){requests.shift()(now+=ms)}};
-  `)(events,steps,requests,faults,stage,require(sourcePath('field_projection')));
+    return {resume,pause,size,wrap,map,crashState,arrival:()=>paintArrival(),
+      drop(clear=false){if(clear)raf=0;return requests.shift();},
+      tick(ms){requests.shift()(now+=ms)},
+      wait(ms){
+        const end=now+ms;
+        while(timer&&timer.next<=end){
+          now=Math.max(now,timer.next);
+          timer.next=now+timer.ms;
+          timer.fn();
+        }
+        now=end;
+      }};
+  `)(events,steps,requests,faults,stage,require(sourcePath('field_projection')),initialFade,images);
   run.resume();
   return {...run,events,steps,requests,faults,stage};
 }
@@ -363,6 +379,130 @@ test('Arrival paints under the cover without advancing and passes failures back 
   f.stage[1].dispatchEvent(new Event('contextlost'));
   assert.throws(f.arrival,/display/);
   assert.equal(f.steps.length,0);
+});
+
+test('Scene diagnostics count only loaded image pixels and outstanding requests at sample time',()=>{
+  let reads=0;
+  const im={get naturalWidth(){reads++;return 200;},naturalHeight:100,width:10,height:10};
+  const images={a:{ok:true,im},b:{ok:false,im},c:{ok:false,failed:true,im}};
+  const f=frameHarness(0,images);
+  f.tick(16);f.tick(16);
+  assert.equal(reads,0);
+  const sample=f.crashState();
+  assert.equal(sample.sceneBytes,80000);
+  assert.equal(sample.scenePending,1);
+  assert.equal(reads,1);
+  images.b.ok=true;
+  assert.equal(f.crashState().sceneBytes,160000);
+  delete images.a;
+  const next=f.crashState();
+  assert.equal(next.sceneBytes,80000);
+  assert.equal(next.scenePending,0);
+  assert.equal(reads,4);
+});
+
+test('A missing field callback during entry fade repaints once, then continues on a fresh clock',()=>{
+  for(const clear of [false,true]){
+    const f=frameHarness(),late=f.drop(clear);
+    assert.equal(late.name,'loop','Keep the field benchmark observing scene work');
+    assert.equal(f.crashState().queued,!clear);
+    f.wait(1999);
+    assert.equal(f.requests.length,0);
+    f.wait(1001);
+    assert.equal(f.requests.length,1);
+    assert.equal(f.crashState().stalls,1);
+    assert.equal(f.crashState().fadePct,100);
+    const before=f.crashState();
+    late(12);
+    assert.deepEqual(f.crashState(),before,'Late callback cannot clear or advance the replacement');
+    f.tick(16);
+    assert.equal(f.steps.length,0);
+    assert.deepEqual(f.events,['stall','clear','reset-world','reset-overlay','draw','wake']);
+    assert.equal(f.crashState().wakes,1);
+    assert.equal(f.requests.length,1);
+    f.tick(17);
+    assert.deepEqual(f.steps,[.017]);
+    assert.equal(f.requests.length,1);
+  }
+});
+
+test('A second stall before a full scene frame offers Resume without another animation callback',()=>{
+  for(const repaint of [false,true]){
+    const f=frameHarness();
+    f.drop();f.wait(3000);
+    if(repaint)f.tick(16);
+    const late=f.drop();
+    f.wait(4000);
+    assert.equal(f.events.at(-1),'paused');
+    assert.equal(f.crashState().running,false);
+    assert.equal(f.crashState().queued,false);
+    assert.equal(f.steps.length,0);
+    f.resume();f.wait(5000);
+    assert.equal(f.requests.length,0);
+    f.arrival();f.resume();
+    late(31);
+    assert.equal(f.steps.length,0);
+    f.tick(16);
+    assert.deepEqual(f.steps,[.016]);
+    assert.equal(f.requests.length,1);
+  }
+});
+
+test('Only a visible active field can stall, independent of input and layout changes',()=>{
+  const f=frameHarness(),doc=f.stage[2];
+  f.pause();f.tick(16);f.wait(4000);
+  assert.equal(f.requests.length,0);
+  f.resume();
+  const late=f.drop();
+  doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));
+  f.wait(4000);
+  assert.equal(f.requests.length,0);
+  doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
+  late(20);
+  assert.equal(f.crashState().callbacks,1);
+  f.tick(16);
+  f.map.pending=true;f.wait(4000);
+  f.map.pending=false;
+  f.wrap.clientWidth=0;f.size();f.wait(4000);
+  f.wrap.clientWidth=844;f.size();f.wait(1100);
+  assert.equal(f.requests.length,1);
+  f.tick(16);
+  assert.equal(f.crashState().stalls,0);
+  assert.equal(f.steps.length,1);
+  f.drop();f.wait(4000);
+  assert.equal(f.crashState().stalls,1);
+  f.tick(16);f.tick(16);
+  assert.equal(f.steps.length,2);
+  assert.equal(f.crashState().wakes,1);
+});
+
+test('A slow delivered frame on a settled field gets a fresh observation window',()=>{
+  const f=frameHarness(0);
+  f.tick(3600); // A blocking task delayed both the callback and the observer.
+  f.wait(1900);
+  assert.equal(f.crashState().stalls,0);
+  assert.equal(f.crashState().fadePct,0);
+  f.drop();f.wait(1100);
+  assert.equal(f.crashState().stalls,1);
+  f.pause();
+  f.wrap.clientWidth=844;f.wrap.clientHeight=353;f.size();
+  f.tick(16);f.wait(6000);
+  assert.equal(f.crashState().running,false);
+  assert.equal(f.crashState().wakes,1);
+  assert.equal(f.requests.length,0);
+  assert.deepEqual(f.steps,[.05]);
+  assert.equal(f.events.includes('paused'),false,'A menu pause must not open the recovery cover');
+});
+
+test('A failed stall repaint pauses immediately and a successful full frame permits a later rescue',()=>{
+  const f=frameHarness();
+  f.drop();f.wait(3000);f.tick(16);f.tick(17);
+  f.drop();f.wait(4000);f.faults.blank=true;f.tick(16);
+  assert.equal(f.events.at(-1),'paused');
+  assert.equal(f.crashState().stalls,2);
+  assert.equal(f.crashState().wakes,1);
+  assert.equal(f.requests.length,0);
+  assert.deepEqual(f.steps,[.017]);
 });
 
 test('Combat can open and resize the live SQL workspace even when its next draw fails',()=>{

@@ -111,6 +111,85 @@ test('background walking requests leave space for player turns in all eight dire
   assert.equal(requests.length,24);
 });
 
+test('a failed stowed weapon keeps the fitted hero and reuses only the matching complete frame',async()=>{
+  const actor={combo:1,gear:{weapon:'w1'}};
+  const identity=require('../../src/character_identity');
+  const look=identity.resolve(actor);
+  let state='ready',identityAvailable=true,opens=0;
+  const kit={
+    key:JSON.stringify,partial(){},advance(){},
+    get closed(){return state==='closed'},
+    get(s){
+      if(this.closed)throw Error('Closed');
+      if(state==='ready'&&!s.drawn)return {clock:{times:[0]},frames:[{x:0,y:0,pins:{},
+        canvas:{width:4,height:5},detail:{}}]};
+    },
+    prepare(){return Promise.reject(Error('Missing sheet'))}
+  };
+  const context={
+    FieldStrips:{open(){
+      if(++opens>1)state='ready';
+      return Object.create(kit);
+    }},CharacterFieldLook:require('../../src/rendering/field_look'),queueMicrotask,
+    CharacterIdentity:{resolve:identity.resolve,apply:()=>identityAvailable},
+    CharacterBank:{image:()=>({}),data:k=>k==='cloth'?[{key:look.suit,body:'Man',action:'Turn',
+      layout:'turn',frames:1,width:12,height:12,file:'turn.webp'}]:[]},
+    PaintedCharacterView:{state:()=>'hold'},
+    document:{createElement:()=>({getContext:()=>({drawImage(){},resetTransform(){},scale(){},translate(){},
+      getImageData:()=>({data:new Uint8ClampedArray(12*12*4).fill(255)})})})}
+  };
+  const {motion,field}=vm.runInNewContext(runtime('rendering/field_motion')+'\n'+runtime('character_field')+
+    '\n({motion:FieldMotion,field:CharacterField})',context);
+  const frame=(source=0,a=actor)=>field.frame(a,{row:-1,source,frame:0,
+    intent:{action:'idle',carry:'stowed',player:true}});
+  const good=frame();
+  assert.equal(good.weaponPose.stowed,true);
+  await motion.wait();
+  state='missing';
+  const cold=frame();
+  assert.ok(cold.pendingParts&&!cold.weaponPose);
+  await motion.wait();
+  assert.equal(frame(),good,'failed strip can reuse this precise pose');
+  state='closed';
+  assert.equal(frame(),good);
+  const other=frame(1);
+  assert.ok(other.pendingParts&&!other.weaponPose);
+  assert.equal(other.riderAppearance.key,look.key);
+  const changed=frame(0,{...actor,gear:{weapon:'w3'}});
+  assert.ok(changed.pendingParts&&!changed.weaponPose);
+  assert.notEqual(changed.riderAppearance.key,good.riderAppearance.key);
+  identityAvailable=false;
+  assert.equal(frame(2),null,'required identity is never substituted');
+  await motion.wait();
+  assert.equal(opens,1,'ordinary redraws must not relaunch a closed worker');
+  identityAvailable=true;
+  motion.prime(look,actor,true);
+  assert.equal(opens,2);
+  assert.ok(frame(2).weaponPose.stowed);
+});
+
+test('a rack has only one reply even if optional brush warmup fails or receives a late interrupt',async()=>{
+  const source=runtime('rendering/field_painter');
+  const handler=source.slice(source.lastIndexOf('let pending=Promise.resolve();'),source.lastIndexOf('}'));
+  for(const failure of ['late','read']){
+    const replies=[],self={};
+    const context={self,local:false,started:false,running:0,interrupted:false,pause:Symbol(),
+      performance,banks:new Map(),Gait:{stats(){}},Tailor:{size(){}},
+      getPanel:async()=>({kind:'rack'}),raster:async()=>({frames:[]}),
+      postMessage:data=>replies.push(data),
+      async warmBrushes(){
+        if(failure==='read')throw Error('Readback failed');
+        self.onmessage({data:{interrupt:1}});
+        if(context.interrupted)throw context.pause;
+        context.started=true;
+      }};
+    const dispatch=vm.runInNewContext(handler+'\nid=>{self.onmessage({data:{id}});return pending}',context);
+    await dispatch(1);
+    await dispatch(2);
+    assert.deepEqual(replies.map(r=>[r.id,!!r.result]),[[1,true],[2,true]],failure);
+  }
+});
+
 // Exercise the production request queue without launching a browser. The
 // synthetic painter accepts a command and emits one transfer at a time.
 async function queues(){
@@ -195,6 +274,10 @@ test('reject impossible lookups, repeated cell transfers and truncated clocks',a
     if(variant==='short')done(1,2,10000);
     if(variant==='size')cell(1,1,2,100000);
     await assert.rejects(job,/Invalid cell|Incomplete motion|Oversize strip|Invalid strip size/);
+    if(variant!=='short'){
+      assert.ok(kit.closed);
+      assert.throws(()=>kit.get(spec),/Closed/);
+    }
     assert.equal(kit.stats().bytes,0);
     assert.equal(kit.stats().partialBytes,0);
     kit.close();

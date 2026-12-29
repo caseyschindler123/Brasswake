@@ -14,6 +14,94 @@ const source = ['character_data', 'character_bank'].map(name =>
   fs.readFileSync(path.join(__dirname, '../../src', name + '.js'), 'utf8')).join('\n');
 const { bank, keys } = vm.runInNewContext(source + '\n({bank: CharacterBank, keys: Object.keys(CharacterData.routes)})');
 
+test('character decodes share requests, leave room for visible sheets and drain after errors', async () => {
+  const started = [], complete = new Map();
+  const routes = {a:'a',alias:'a',b:'b',c:'c',d:'d',e:'e',f:'f'};
+  let now = 0;
+  class Image {
+    width = 4096;
+    height = 4096;
+    decode() {
+      const name = this.src.split('/').at(-1);
+      started.push(name);
+      return new Promise((resolve,reject)=>complete.set(name,ok=>ok?resolve():reject(Error('offline'))));
+    }
+  }
+  const bank = vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../src/character_bank.js'),'utf8')+
+    '\nCharacterBank',{Image,CharacterData:{routes},Date:{now:()=>now}});
+  const a = bank.load('a'), b = bank.load('b'), c = bank.load('c'), d = bank.load('d');
+  assert.equal(bank.load('alias'),a);
+  assert.equal(bank.image('e'),null);
+  assert.equal(bank.image('f'),null);
+  const waiting = bank.wait();
+  assert.deepEqual(started,['a','b']);
+  assert.equal(bank.status().pending,6);
+  assert.equal(bank.status().queued,4);
+  complete.get('a')(true);
+  assert.equal((await a).src,'art/characters/a');
+  assert.equal(started[2],'e','visible work can pass a queued preload');
+  complete.get('b')(false);
+  assert.equal(await b,null);
+  assert.equal(started[3],'c','a stream of visible misses must not starve the oldest preload');
+  complete.get('c')(true); await c;
+  complete.get('e')(true); await bank.load('e');
+  complete.get('d')(true); complete.get('f')(true);
+  await d; await waiting;
+  const state = bank.status(), page = 64*1024*1024;
+  assert.equal(state.pending,0);
+  assert.equal(state.decoding,0);
+  assert.equal(state.queued,0);
+  assert.equal(state.peakDecoding,2);
+  assert.equal(state.admissions,5);
+  assert.equal(state.evictions,4);
+  assert.equal(state.admittedBytes,5*page);
+  assert.equal(state.evictedBytes,4*page);
+  assert.equal(state.used,page);
+  assert.equal(state.peakBytes,2*page);
+  assert.equal(state.decodeFailures,1);
+  assert.equal(await bank.load('b'),null);
+  now=4001;
+  const retry=bank.load('b');
+  complete.get('b')(true);
+  assert.ok(await retry);
+  assert.equal(bank.status().failed.length,0);
+  const composed=bank.compose(['a','alias','b','c'],()=>{
+    assert.equal(bank.image('a'),bank.image('alias'));
+    return ['a','b','c'].map(k=>bank.image(k).src);
+  });
+  complete.get('a')(true);
+  complete.get('c')(true);
+  assert.deepEqual(await composed,['art/characters/a','art/characters/b','art/characters/c']);
+  assert.equal(bank.status().pending,0);
+  assert.equal(bank.status().loaded,1);
+});
+
+test('hung character images release both slots and cannot replace a later decode',async()=>{
+  const timers=new Set(),late=[],aborted=[];
+  class Image {
+    width=32;
+    height=32;
+    decode(){return this.src.endsWith('next')?Promise.resolve():new Promise(resolve=>late.push(resolve));}
+    removeAttribute(name){assert.equal(name,'src');aborted.push(this.src);}
+  }
+  const bank=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../src/character_bank.js'),'utf8')+
+    '\nCharacterBank',{Image,CharacterData:{routes:{a:'a',b:'b',next:'next'}},
+      setTimeout(fn,ms){assert.equal(ms,60000);timers.add(fn);return fn;},
+      clearTimeout:fn=>timers.delete(fn)});
+  const first=bank.load('a'),second=bank.load('b'),next=bank.load('next');
+  assert.equal(timers.size,2);
+  for(const expire of timers)expire();
+  assert.equal(await first,null);
+  assert.equal(await second,null);
+  assert.ok(await next);
+  assert.equal(timers.size,0);
+  assert.equal(aborted.length,2);
+  late.forEach(resolve=>resolve());
+  await bank.wait();
+  assert.equal(bank.status().admissions,1);
+  assert.equal(bank.status().decodeFailures,2);
+});
+
 test('character and catch art resolves to packaged files with exact spelling', t => {
   const files = new Set();
   for (const folder of ['characters', 'fishing']) {
@@ -295,10 +383,34 @@ function sceneLoading(){
     'LandmarkArt=new Proxy({},{get:(_,file)=>({file})});'+
     a.slice(a.indexOf('var artVer'),a.indexOf('/* ---------- painters'))+
     b.slice(b.indexOf('function warmScene('),b.indexOf('let paintedGearLoading'))+
-    'return {preload,warmScene,img,rangeImg,version:()=>artVer,prop:r=>spriteArtVer(r),entity:r=>entityArtVer({r})};'
+    'return {preloadFiles,preload,warmScene,img,rangeImg,version:()=>artVer,prop:r=>spriteArtVer(r),entity:r=>entityArtVer({r})};'
   )(Image,map);
   return {...api,requests,held,map};
 }
+
+test('Cold entry bounds sheet starts, keeps required tasks concurrent and retries a failed sheet',async()=>{
+  const {requests,held,preloadFiles}=sceneLoading();
+  const files=Array.from({length:30},(_,i)=>'sheet'+i);
+  for(const file of files)held.add(file);
+  let task=false;
+  const progress=[];
+  const first=preloadFiles([...files,files[0]],[['fonts',async()=>task=true]],(n,total)=>progress.push([n,total]));
+  assert.equal(task,true);
+  assert.equal(requests.length,6);
+  const active=[...held].filter(x=>typeof x==='object');
+  active[0].onerror();
+  await assert.rejects(first,/sheet0 could not be loaded/);
+  const last=progress.length;
+  held.clear();
+  active.slice(1).forEach(image=>image.onload());
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(requests.length,6);
+  assert.equal(progress.length,last);
+  await preloadFiles([...files,files[0]],[],(n,total)=>progress.push([n,total]));
+  assert.deepEqual(progress.at(-1),[30,30]);
+  assert.equal(requests.length,31);
+  assert.equal(new Set(requests).size,30);
+});
 
 test('Surface sheets overlap entry, block the field on failure, and retry without refetching shared sheets', async()=>{
   const {requests,held,map,preload,warmScene}=sceneLoading();
