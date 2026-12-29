@@ -214,6 +214,59 @@ async function harvest(ctx) {
   await see('[data-menu-page="bag.item"]:visible',/Oat bundle/i);
 }
 
+async function battleDisplayRecovery(ctx) {
+  const {page}=ctx,{use,see}=controls(ctx);
+  await open(ctx,'combat');
+  await scene(page);
+  await see('#combat-target',/Wharf Rat/);
+  await page.evaluate(()=>{
+    const canvas=document.querySelector('#stage canvas.game');
+    const g=canvas.getContext('2d'),fill=g.fillRect;
+    document.addEventListener('click',()=>{
+      g.fillRect=function(...args){
+        g.fillRect=fill;
+        window.combatDrawFailed=true;
+        throw Error('Synthetic combat redraw');
+      };
+    },{capture:true,once:true});
+  });
+  await use(page.locator('#combat-bar').getByRole('button',{name:/^Attack/}));
+  const editor=page.getByRole('textbox',{name:'SQL query'});
+  await editor.waitFor();
+  await page.waitForFunction(()=>window.combatDrawFailed);
+  await editor.fill('SELECT 1');
+  const instructions=page.locator('.combat-query-instructions:visible');
+  const prompt=await instructions.innerText();
+  const width=await page.evaluate(()=>{
+    const c=document.querySelector('#stage canvas.game'),w=c.width;
+    c.width=0;
+    window.dispatchEvent(new Event('pageshow'));
+    return w;
+  });
+  assert.ok(width>0);
+  await page.waitForFunction(w=>{
+    const c=document.querySelector('#stage canvas.game');
+    return c.width===w && c.getContext('2d').getImageData(c.width>>1,c.height>>1,1,1).data[3]>0;
+  },width);
+  assert.equal(await editor.inputValue(),'SELECT 1');
+  assert.equal(await instructions.innerText(),prompt);
+  // No restoration event arrives. Resume must replace the lost canvas,
+  // preserve the prepared opportunity and keep a single live editor.
+  await page.evaluate(()=>{
+    window.oldSurface=document.querySelector('#stage canvas.game');
+    window.oldSurface.dispatchEvent(new Event('contextlost'));
+  });
+  const resume=page.getByRole('button',{name:'Resume',exact:true});
+  await resume.waitFor();
+  await use(resume);
+  await page.locator('#artload').waitFor({state:'hidden'});
+  assert.ok(await page.evaluate(()=>!window.oldSurface.isConnected));
+  await scene(page);
+  assert.equal(await editor.inputValue(),'SELECT 1');
+  assert.equal(await instructions.innerText(),prompt);
+  await checkpoint(ctx,'combat-display-restored');
+}
+
 async function battle(ctx) {
   const {page} = ctx;
   const {button, use, see} = controls(ctx);
@@ -343,6 +396,7 @@ module.exports = [
   {name:'deck-menus', run:arrival.deckMenus, localOnly:true},
   practice('query-retry', exercise, {hosted:true}),
   practice('combat-miss', battle, {hosted:true}),
+  practice('combat-display-recovery', battleDisplayRecovery, {localOnly:true}),
   practice('forage-exit', forageExit, {localOnly:true}),
   practice('farm-harvest', harvest, {hosted:true}),
   practice('sandbox-reset', sandbox, {hosted:true}),

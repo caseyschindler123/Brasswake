@@ -858,7 +858,26 @@
     if (mirror) release(mirror);
     release(canvas);
   }
-  const lastHumanFrame=new WeakMap();
+  // A world owns even its offscreen NPCs. Keep fallback rasters for people
+  // being painted, without pinning one extra costume for every actor visited.
+  const lastHumanFrame=new Map();
+  function humanFallback(actor,murderer,image){
+    let pose=lastHumanFrame.get(actor);
+    if(image){
+      if(!pose)lastHumanFrame.set(actor,pose={});
+      pose.image=image;
+      pose.murderer=murderer;
+    }
+    if(pose?.murderer!==murderer)return null;
+    pose.visible=true;
+    return pose.image;
+  }
+  function retireHumanFallbacks(){
+    for(const [actor,pose] of lastHumanFrame){
+      if(!pose.visible)lastHumanFrame.delete(actor);
+      else pose.visible=false;
+    }
+  }
   // Depth-sort both arcs below the actor so legs occlude the far edge.
   let npcRingImage;
   function npcSelectionRing(){
@@ -900,9 +919,7 @@
     const riding = e.mounted && !e.dead && !e.quarry;
     const horse = riding && CharacterField.mount(CharacterIdentity.resolve(look,e),Mounts.regionalBreed(e.r),pose.direction,e.tx!=null,true,e.wd||0);
     const sourceImage = !horse && npcFrame(look, riding ? {...pose,row:-1,frame:0,progress:undefined} : pose,e);
-    const previous = lastHumanFrame.get(e);
-    const image = horse || sourceImage || (previous?.murderer === murderer && previous.image);
-    if(horse||sourceImage)lastHumanFrame.set(e,{murderer,image});
+    const image=humanFallback(e,murderer,horse||sourceImage);
     if (!image) return false;
     const { scale, flip, lean } = pose;
     const bounds=actorBounds(image),anchor=image.anchor;
@@ -1295,6 +1312,11 @@
     boatGuide=null;
     pause();clearSceneControls();
     for(const m of new Set([world,map]))if(m&&m.chunks){for(const c of m.chunks.values())c.width=c.height=0;m.chunks.clear();}
+    if(world?.mini)world.mini.width=world.mini.height=0;
+    adventurerView=roadDirections=null;
+    fishingDisplayCache=fishingTargetsCache=fishingIceProbe=fishingMealCache=null;
+    shoreArc=rangeHeading=rangeStroke=null;
+    lastHumanFrame.clear();
     world=null;map=null;P=null;lastPlace='';selectedNpc=null;near=null;labelTargets=[];GUIDE=null;GHOST=null;
     parts=[];flies=[];anims=[];floats=[];slashes=[];shots=[];bars=[];
   }
@@ -4259,7 +4281,11 @@
     }
     return c;
   }
-  const terrainCapacity=70;
+  // Keep the entire visible set and room to warm upcoming ground. A small
+  // screen needs fewer offscreen 386×386 backing stores even at minimum zoom.
+  function terrainLimit(visible){
+    return Math.max(visible,Math.min(vw,vh)*zoom<=560?28:70);
+  }
   // Reserve the single detail slot for the closest visible gap. Only warm
   // the next row in the direction of travel if all visible ground is ready.
   function prepareTerrain(surface,x0,y0,x1,y1) {
@@ -4279,7 +4305,7 @@
     }
     return {next,count};
   }
-  function trim(limit = terrainCapacity) {
+  function trim(limit = 70) {
     while (map.chunks.size > limit) {
       const [key, canvas] = map.chunks.entries().next().value;
       map.chunks.delete(key);
@@ -5814,7 +5840,6 @@
     return {MS,a,b,c,d,mw,mh,sx0,sy0};
   }
   let spareChargeActors = [];
-  let drawingFrame = false;
   function draw() {
     heroPaintImage=null;
     const paintedHero = P && host.app?.();
@@ -5828,7 +5853,6 @@
     }
     beginRockRelief();
     WORLD_BUILDING_CACHE.beginFrame();
-    drawingFrame = true;
     const chargeActors = spareChargeActors || [];
     spareChargeActors = null;
     try {
@@ -5904,12 +5928,12 @@
       }
       g.drawImage(ch, cX * CS * T - ox0, cY * CS * T - oy0, ch.width / K, ch.height / K);
     }
-    if(budget>0&&terrain?.next&&terrain.count<terrainCapacity){
+    if(budget>0&&terrain?.next&&terrain.count<terrainLimit(terrain.count)){
       const {x,y}=terrain.next;
       map.chunks.set(y*1000+x,paintChunk(map,x,y));
     }
     if (!surface && budget > 0 && !map.dungeon && P.path.length) { const v = DIRV[P.dir], cX = ((v[0] > 0 ? x1 : x0) / CS | 0) + v[0], cY = ((v[1] > 0 ? y1 : y0) / CS | 0) + v[1]; for (let k = -1; k <= 1 && budget > 0; k++) { const X = cX + (v[0] ? 0 : k), Y = cY + (v[1] ? 0 : k), key = Y * 1000 + X; if (X >= 0 && Y >= 0 && X * CS < map.w && Y * CS < map.h && !map.chunks.has(key)) { map.chunks.set(key, paintChunk(map, X, Y)); budget--; } } }
-    if (map === world) trim(Math.max(terrainCapacity,terrain.count));
+    if (map === world) trim(terrainLimit(terrain.count));
     if(map===world)RiverSurface.paint(g,map,x0,y0,x1,y1,ox0,oy0,tacticalClock,T,hash,
       typeof SeasonalEnvironment==='undefined'?null:SeasonalEnvironment.settings(),
       typeof environmentLight==='undefined'?0:environmentLight.night,surface);
@@ -6182,14 +6206,7 @@
         actorImage=CharacterField.rescue(host.app(),pictureFacing,map.ship.time);
         if(!actorImage){const fallback=baseImage();actorImage=fallback&&shipWaterFrame(fallback);}
       }else actorImage ||= baseImage();
-      if(me){
-        const murderer = !!paintedHero?.murderer;
-        if(actorImage)lastHumanFrame.set(P,{murderer,image:actorImage});
-        else {
-          const previous = lastHumanFrame.get(P);
-          if(previous?.murderer === murderer)actorImage=previous.image;
-        }
-      }
+      if(me)actorImage=humanFallback(P,!!paintedHero?.murderer,actorImage);
       const baseScale=e.big&&!s.art?2:s.msc||1, creature=combatEntity(e), sc=creature||e.kind==='farmwild'&&e.spr?.art||e.kind==='fieldcat'?
         readableCreatureScale(s,baseScale,e):baseScale;
       if(!actorImage)return;
@@ -6697,9 +6714,9 @@
     } finally {
       chargeActors.length = 0;
       spareChargeActors = chargeActors;
+      retireHumanFallbacks();
       finishRockRelief();
       WORLD_BUILDING_CACHE.endFrame();
-      drawingFrame = false;
     }
   }
   function trackedFarmEntity(e){
@@ -7223,20 +7240,69 @@
   }
   // Never replay a partially completed step. Repaint the current state once,
   // then require a successful full frame before another automatic recovery.
-  let repaintNeeded=false, frameFailed=false, lostSince=0;
+  let repaintNeeded=false, frameFailed=false, lostSince=null, displayPaused=false;
+  let pausedPaint=false,retryDisplay=false;
   const lostCanvases=new Set();
+  function queueSceneFrame(){
+    if(!raf && !document.hidden && !displayPaused && (running||pausedPaint))
+      raf=requestAnimationFrame(loop);
+  }
+  // Returning from the Home Screen can leave a stale animation handle or
+  // an empty backing store. Repair even a paused backdrop, without a step.
+  function wakeSceneDisplay(){
+    if(raf)cancelAnimationFrame(raf);
+    raf=0;
+    if(document.hidden||!P||!map||displayPaused)return;
+    last=performance.now();
+    repaintNeeded=pausedPaint=true;
+    queueSceneFrame();
+  }
+  function displayLost(){
+    return lostCanvases.size>0 || cx.isContextLost?.() || ox.isContextLost?.();
+  }
   function watchSceneContexts() {
-    for(const canvas of [cv,ov]) {
-      canvas.addEventListener('contextlost',()=>{
-        if(!lostCanvases.size)lostSince=performance.now();
-        lostCanvases.add(canvas);
-        repaintNeeded=true;
-        clearSceneControls();
-        host.recovery?.('contextlost');
-      });
-      canvas.addEventListener('contextrestored',()=>{
-        if(lostCanvases.delete(canvas))host.recovery?.('contextrestored');
-      });
+    document.addEventListener('visibilitychange',wakeSceneDisplay);
+    window.addEventListener('pageshow',wakeSceneDisplay);
+    watchCanvas(cv);
+    watchCanvas(ov);
+  }
+  function watchCanvas(canvas){
+    // Prevent WebKit's compatibility click from retargeting a world touch.
+    canvas.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault();},{passive:false});
+    canvas.addEventListener('contextlost',()=>{
+      if(canvas!==cv&&canvas!==ov)return;
+      if(!lostCanvases.size)lostSince=performance.now();
+      lostCanvases.add(canvas);
+      repaintNeeded=pausedPaint=true;
+      clearSceneControls();
+      host.recovery?.('contextlost');
+      queueSceneFrame();
+    });
+    canvas.addEventListener('contextrestored',()=>{
+      if(lostCanvases.delete(canvas)){
+        host.recovery?.('contextrestored');
+        if(!lostCanvases.size)wakeSceneDisplay();
+      }
+    });
+  }
+  // A permanently lost context cannot be recovered by drawing to it again.
+  // Allocate only the failed surface on explicit retry, keeping all game state.
+  function replaceLostDisplay(){
+    for(const old of [cv,ov]){
+      const ground=old===cv,context=ground?cx:ox;
+      if(!lostCanvases.has(old)&&!context.isContextLost?.()&&!(ground&&retryDisplay))continue;
+      const next=mk(1,1),brush=next.getContext('2d');
+      if(!brush)throw new Error('The display is unavailable. Try again.');
+      next.className=old.className;
+      watchCanvas(next);
+      old.replaceWith(next);
+      if(ground){cv=next;cx=brush;}
+      else {ov=next;ox=brush;}
+      lostCanvases.delete(old);
+      old.width=old.height=0;
+      depth=null;
+      repaintNeeded=true;
+      host.recovery?.('replaced');
     }
   }
   function repaintScene() {
@@ -7247,40 +7313,68 @@
     }
     depth=null;
     draw();
+    verifyDisplay();
     repaintNeeded=false;
   }
-  function paintArrival() {
-    if(!map||!P||map.pending)return;
-    if(lostCanvases.size||cx.isContextLost?.()||ox.isContextLost?.())
+  // The world starts with an opaque fill. Read one pixel only at entry or
+  // after recovery so a silently discarded draw cannot count as a good frame.
+  function verifyDisplay(){
+    if(displayLost()||!cv.width||!cv.height||!ov.width||!ov.height)
       throw new Error('The display is unavailable. Try again.');
+    if(!cx.getImageData(cv.width>>1,cv.height>>1,1,1).data[3]){
+      retryDisplay=true;
+      throw new Error('The display is unavailable. Try again.');
+    }
+    retryDisplay=false;
+  }
+  function paintArrival() {
+    if(!map||!P||map.pending)throw new Error('The scene is not ready. Try again.');
+    if(!wrap.clientWidth||!wrap.clientHeight)throw new Error('The display is unavailable. Try again.');
+    if(displayPaused||retryDisplay)replaceLostDisplay();
+    if(displayLost()){
+      displayPaused=true;
+      throw new Error('The display is unavailable. Try again.');
+    }
     try {
+      size(false);
       if(repaintNeeded)repaintScene();
-      else draw();
-      frameFailed=false;
+      else {draw();verifyDisplay();}
+      frameFailed=pausedPaint=displayPaused=false;
+      lostSince=null;
     } catch(error) {
       repaintNeeded=true;
-      drawingFrame=false;
       throw error;
     }
   }
   function pauseAfterFailure() {
     pause();
+    displayPaused=true;
+    pausedPaint=false;
     frameFailed=false;
     host.recovery?.('paused');
   }
   function loop(ts) {
     raf=0;
-    if(!running)return;
-    if(lostCanvases.size) {
-      // Give the browser a short opportunity to restore both surfaces.
-      if(ts-lostSince>=1500)pauseAfterFailure();
-      else raf=requestAnimationFrame(loop);
-      return;
-    }
+    if(document.hidden||displayPaused||(!running&&!pausedPaint)||!map||!P)return;
     try {
+      if(displayLost()){
+        if(lostSince==null){lostSince=ts;clearSceneControls();host.recovery?.('contextlost');}
+        repaintNeeded=pausedPaint=true;
+        if(ts-lostSince>=1500)pauseAfterFailure();
+        else queueSceneFrame();
+        return;
+      }
+      lostSince=null;
+      const onlyPaint=!running;
+      pausedPaint=false;
       if(repaintNeeded) {
+        if(!size(false))return; // ResizeObserver will wake a hidden stage.
         last=ts;
         repaintScene();
+        if(onlyPaint)frameFailed=false;
+      } else if(onlyPaint){
+        draw();
+        frameFailed=false;
       } else {
         advanceFrame(ts);
         frameFailed=false;
@@ -7288,13 +7382,13 @@
     } catch(error) {
       const persistent=frameFailed||repaintNeeded;
       frameFailed=repaintNeeded=true;
-      drawingFrame=false;
       host.recovery?.('frame');
-      if(running&&persistent)pauseAfterFailure();
+      if(persistent)pauseAfterFailure();
+      else pausedPaint=true;
     }
     // A combat tick can open live loot, pausing and resuming the scene
     // before this frame ends. Reuse the callback already queued by resume.
-    if(running&&!raf)raf=requestAnimationFrame(loop);
+    queueSceneFrame();
   }
   function advanceFrame(ts) {
     if(frameCapture && frameCapture.intervals.length < frameCaptureLimit)recordFrame(ts);
@@ -7350,19 +7444,23 @@
     const height=h-viewportInsets.top-Math.max(inset,viewportInsets.bottom);
     return Math.max(1.35,Math.min(4.25,width/(Math.abs(dx-dy)*T+46),height/(Math.abs(dx+dy)*T/2+62)));
   }
-  function size() {
-    if (!wrap) return;
+  function size(schedule=true) {
+    if (!wrap) return false;
     const width = wrap.clientWidth, height = wrap.clientHeight;
     // Match the task column to the actual map inset, including a landscape cutout.
     const minimap=miniCanvas?.parentElement;
     if(minimap?.offsetWidth)locationLeft=minimap.offsetLeft+minimap.offsetWidth+8;
-    if (!width || !height) return;
+    if (!width || !height) return false;
     const nextZoom = lessonFrame ? lessonZoom(width, height) : (width >= 1100 ? 3 : 2) * cameraScale;
     const nextDpr = Math.min(3, window.devicePixelRatio || 1);
     const nextW = Math.ceil(width / nextZoom), nextH = Math.ceil(height / nextZoom);
     const overlayW = Math.round(width * nextDpr), overlayH = Math.round(height * nextDpr);
     if (zoom === nextZoom && vw === nextW && vh === nextH && dpr === nextDpr &&
-        ov.width === overlayW && ov.height === overlayH) return;
+        cv.width === nextW*K && cv.height === nextH*K &&
+        ov.width === overlayW && ov.height === overlayH) {
+      if(schedule&&repaintNeeded&&map&&P){pausedPaint=true;queueSceneFrame();}
+      return true;
+    }
     dpr = nextDpr; zoom = nextZoom; vw = nextW; vh = nextH;
     if (cv.width !== vw * K) cv.width = vw * K;
     if (cv.height !== vh * K) cv.height = vh * K;
@@ -7374,7 +7472,8 @@
     if (!lightCv) lightCv = mk(vw, vh);
     if (lightCv.width !== vw) lightCv.width = vw;
     if (lightCv.height !== vh) lightCv.height = vh;
-    if (!running && map && P && !repaintNeeded) draw();
+    if(schedule&&map&&P){pausedPaint=true;queueSceneFrame();}
+    return true;
   }
 
   /* ---------- public ---------- */
@@ -7440,15 +7539,13 @@
       }
       else act();
     });
-    // Keep WebKit's compatibility click from retargeting a completed world touch.
-    for(const canvas of [ov,cv])canvas.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault();},{passive:false});
     let placementPointer=null;
     const placeAtPointer=e=>{
       const rect=wrap.getBoundingClientRect();
       const px=e.clientX-rect.left,py=e.clientY-rect.top;
       tapAt(px,py);
     };
-    const handlesFishingPointer=initWorldPinch(el,cv,ov,placeAtPointer,event=>{
+    const handlesFishingPointer=initWorldPinch(el,placeAtPointer,event=>{
       const bounds=el.getBoundingClientRect();
       return fishingTargetAtPoint(event.clientX-bounds.left,event.clientY-bounds.top,
         event.target.closest?.('#world-contact')?near:null,true);
@@ -8132,16 +8229,15 @@
   }
   function refresh() { if (!map) return; if(map.dungeonFloor && host.dungeonState)dungeonApply(map,host.dungeonState()); if (P) P.spr = heroArt(); for (const e of map.ents) if (e.kind === 'cache' && e.ok === 'chest' && host.cacheOpen(e.cid)) { e.ok = 'chestopen'; e.obj = null; e.sv = -1; } const c = map.ents.find(e => e.kind === 'chest'); if (c && host.chestOpen()) { c.ok = 'chestopen'; c.obj = spr('chestopen', c.r); c.sub = 'Open'; } }
   function resume() {
-    // A live HUD callback can restore the world during its own draw.
-    // Keep the current frame and let the existing loop paint the next one.
-    if (running && (drawingFrame || repaintNeeded)) return;
-    size();
-    if (!map) return;
-    if (running) { draw(); return; }
-    running=true;
-    last=performance.now();
-    if(lostCanvases.size)lostSince=last;
-    if(!raf)raf=requestAnimationFrame(loop);
+    // Never interrupt a menu transaction with a synchronous world draw.
+    if(!map||displayPaused)return;
+    if(!running){
+      size(false);
+      running=true;
+      last=performance.now();
+      if(lostCanvases.size)lostSince=last;
+    }
+    queueSceneFrame();
   }
   function pause(options) {
     running = false;
@@ -8149,7 +8245,8 @@
     // Finish the entry fade before the paused scene becomes its backdrop.
     if (options?.showArrival && map && P && !map.pending && fade > 0) {
       fade = 0;
-      draw();
+      pausedPaint=true;
+      queueSceneFrame();
     }
     interruptFrameCapture();
     clearSceneControls();
@@ -8420,7 +8517,7 @@
       }
       size();
     },
-    lock(v) { locked = !!v; clearSceneControls(); }, inset(px) { inset = px || 0; }, viewport(edges={},target=null){let changed=viewportFocus!==target;for(const key of ['top','right','bottom','left']){const value=Math.max(0,Number(edges[key])||0);changed=changed||value!==viewportInsets[key];viewportInsets[key]=value;}viewportFocus=target;size();if(changed&&!running&&map&&P)draw();}, bars(b) { bars = b || []; },
+    lock(v) { locked = !!v; clearSceneControls(); }, inset(px) { inset = px || 0; }, viewport(edges={},target=null){let changed=viewportFocus!==target;for(const key of ['top','right','bottom','left']){const value=Math.max(0,Number(edges[key])||0);changed=changed||value!==viewportInsets[key];viewportInsets[key]=value;}viewportFocus=target;size();if(changed&&!running&&map&&P){pausedPaint=true;queueSceneFrame();}}, bars(b) { bars = b || []; },
     face(e) { const dx = e.x - P.x, dy = e.y - P.y; P.dg = null; P.d8 = D8(Math.sign(dx), Math.sign(dy)); P.dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 's' : 'l') : (dy > 0 ? 'f' : 'b'); faceActor(e,-dx,-dy); e.busy = 1; e.tx = null; e.fx = e.x; e.fy = e.y; },
     free(e) { if (e) e.busy = 0; },
     swing(a, b, kind, style, paintedLanded = false) {

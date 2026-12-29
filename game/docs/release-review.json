@@ -1,57 +1,108 @@
 {
-  "live": "8e532d9ecf739723e9062c0f25f7768833511a8b",
-  "inputs": "0d7e8d01a612776ed0632af69154540c050455c7c0666faae144acc2ea7adb54",
+  "live": "9fe109bb4f312c985fd5554caaad4b9a0c97e344",
+  "inputs": "bef6a4c690cadc155a50213a566ff5e3924213a82f35c30cbbb9a5795665e479",
   "templates": [
     {
       "guide": "menus",
-      "example": "game/src/interface/menu_places_host.js",
-      "reason": "Keep the registered poker activity, wager controls, profile and history. Reuse its workspace lifecycle to suspend and resume the table clock."
+      "example": "game/src/game.js",
+      "reason": "Reuse the character entry cover and its retry controls during interrupted drawing and audio startup. Preserve the existing roster and combat SQL workspace underneath."
     }
   ],
   "dialogue": {
-    "revision": "4f3179e9ab435a672d74d262ec0aefa6872e8d7ee3bceadca6f335940e80c55a",
-    "unaffected": "The existing settlement reaction still accompanies its award. No line, speaker, dialogue choice, reaction trigger, conversation or scripted scene changes. The delays apply to player actions and board presentation."
+    "revision": "e1c4a53a3befbf19feebed30c7e12a28417fba55674c3b7841e1ca966e53afd3",
+    "unaffected": "Shared startup, sound and canvas changes only affect the loading cover and field rendering. No dialogue, scripted choices or character interactions change."
   },
   "changes": [
     {
       "paths": [
-        "game/src/audio/audio.js"
-      ],
-      "guide": "systems/audio.md",
-      "before": "A single chip uses one dry contact, two to five chips use a short cluster and larger transfers use the stack slide.",
-      "after": "Each accepted check plays a short synthesized table knock through Effects.",
-      "why": "Use the same small stack for all wagers and distinguish checks without an extra menu click or collection sound."
-    },
-    {
-      "paths": [
-        "game/src/poker.js"
-      ],
-      "guide": "systems/card-room.md",
-      "before": "",
-      "after": "A rare opponent plays every unraised hand and can still fold to a raise.",
-      "why": "Use individual hand preferences, stake-weighted ranges and distinct raising frequencies. Document simulated entry and raise rates."
-    },
-    {
-      "paths": [
-        "game/src/bundle.json",
-        "game/src/poker_playback.js",
         "game/src/game.js",
-        "game/src/menu_activity_games.js",
+        "game/src/audio/audio.js",
+        "game/src/shell.html",
         "game/src/style.css"
       ],
-      "guide": "systems/card-room.md",
-      "before": "**Fast Play** shortens the remaining wait right away, stays on until switched off and leaves both your decisions and **Next hand** manual.",
-      "after": "At showdown the cards stay face up for three seconds in both modes. **Next hand** deals sooner.",
-      "why": "Preserve the felt and seat controls, display the final wager on its original street, move chips once and offer automatic dealing with an opt-out."
+      "guide": "systems/menus.md",
+      "before": "**Continue without sound** preserves saved levels.",
+      "after": "Missing recordings and failed starts retry automatically.",
+      "why": "The existing cover offers a gesture when required and a way back to the roster. Arrival recovery exercises both cases. Checked menus, audio and architecture for old choices."
+    },
+    {
+      "paths": [
+        "game/src/audio/audio.js",
+        "game/src/game.js"
+      ],
+      "guide": "systems/audio.md",
+      "before": "Give each attempt eight seconds and retry missing recordings once automatically.",
+      "after": "There is no deadline for the complete set.",
+      "why": "Keep successful buffers through missing files and failed starts. Mixer tests cover slow progress and activation. Checked loading and sound instructions in menus and architecture."
+    },
+    {
+      "paths": [
+        "game/src/audio/audio.js",
+        "game/src/game.js"
+      ],
+      "guide": "systems/audio.md",
+      "before": "Continuing silently turns off both channels for this entry without saving a preference.",
+      "after": "A recording that decodes but fails to start still blocks entry.",
+      "why": "Verify music and active loops before committing the landing. Arrival recovery forces a failed start and checks the saved settings. Searched guides for silent entry and enable sound."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js",
+        "game/src/game.js",
+        "game/src/audio/audio.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "Audio failures allow another attempt or temporary silence.",
+      "after": "Verify both canvas sizes, a painted world pixel and enabled destination playback before committing the transition.",
+      "why": "Entry tests reject an unpainted world and incomplete playback. Checked menus and audio for exceptions including Practice and saved mute."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js",
+        "game/src/game.js",
+        "game/src/scene_controls.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "Resume repaints before restarting movement.",
+      "after": "Resume replaces a surface that never recovered and verifies the repaint before restarting movement.",
+      "why": "Combat display recovery opens the actual SQL workspace, interrupts drawing and restores an unsent draft. Field HUD tests exercise paused painting and stale callbacks. Checked combat, menu and architecture references."
     },
     {
       "paths": [
         "game/src/game.js"
       ],
-      "guide": "systems/card-room.md",
+      "guide": "01_ARCHITECTURE.md",
+      "before": "visibility, dimensions, audio state and character image cache counters",
+      "after": "both canvas sizes, standalone and combat prompt flags",
+      "why": "The bounded local diagnostics add context to future interruption reports without saving drafts. Checked the architecture, saves and open issues."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js",
+        "game/src/scene_tallyport_view.js"
+      ],
+      "guide": "artwork/field.md",
+      "before": "removes that rounding from the player’s light alone.",
+      "after": "Remove that small shift from the player, shadow, transparency circle",
+      "why": "Daylight checks hold the pose fixed across direction changes. Checked the field, lighting and movement guides. Preserve actor art and ordering."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js"
+      ],
+      "guide": "artwork/field.md",
+      "before": "The cache keeps 70 chunks or the current visible set if larger.",
+      "after": "The cache keeps 28 chunks on a stage with a short side up to 560 CSS pixels and 70 on larger stages.",
+      "why": "Field checks bound retained terrain while preserving the visible set. Checked the field guide and architecture for prior cache limits."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js"
+      ],
+      "guide": "artwork/field.md",
       "before": "",
-      "after": "Each new hand keeps the tournament table open, clears the previous read and draft and retains the last hand in history.",
-      "why": "Maintain the registered Open session through automatic and manual deals. Replace stale action and read state when entering a new hand."
+      "after": "Keep the last matching pose available while each person remains in view.",
+      "why": "Release fallback poses outside the view and stale references on world replacement. Checked the field guide, HUD tests and character reentry."
     }
   ]
 }

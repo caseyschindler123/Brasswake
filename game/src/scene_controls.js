@@ -60,10 +60,11 @@
     joystickVisual(x * scale, y * scale, joy.run ? 'run' : 'walk');
   }
 
-  function initWorldPinch(el,canvas,overlay,tap,fishingAt,fish){
+  function initWorldPinch(el,tap,fishingAt,fish){
     const touches=new Map(), HOLD_MS=500, TAP_SLOP=12;
     let consumed=false,suppressClickUntil=0,suppressOverlayClickUntil=0,waterPress=null;
-    const isCanvas=target=>target===canvas||target===overlay;
+    // Resume may replace a lost canvas while keeping the stage and controls.
+    const isCanvas=target=>target===cv||target===ov;
     const boatButton=target=>target.closest?.('.boat-controls button');
     const worldButton=target=>boatButton(target)||target.closest?.('.npc-nameplate,.creature-plate');
     // Chromium can snap a canvas touch to a nearby boat control or name.
@@ -148,7 +149,7 @@
     });
     // Desktop trackpad pinches arrive as a modified wheel gesture.
     el.addEventListener('wheel',e=>{
-      if(!(e.ctrlKey||e.metaKey)||GHOST?.kind||!inputAvailable()||(e.target!==canvas&&e.target!==overlay))return;
+      if(!(e.ctrlKey||e.metaKey)||GHOST?.kind||!inputAvailable()||!isCanvas(e.target))return;
       e.preventDefault();
       const rect=el.getBoundingClientRect(),mid=[e.clientX-rect.left,e.clientY-rect.top],previous=cameraScale;
       const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?rect.height:1);

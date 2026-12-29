@@ -18,7 +18,8 @@
   MenuInput.attach({
     document, host: registeredHost,
     shell: {
-      current: target => registeredLegacy || registeredStartup && startupPending ||
+      // The recovery cover owns its controls even with a live SQL menu beneath it.
+      current: target => registeredLegacy || startupPending && (registeredStartup||target?.closest?.('#artload')) ||
         fieldLootInput(target) ? undefined : registeredMenus?.current(),
       fieldMovement: event => /^(?:Arrow(?:Up|Down|Left|Right)|[wasd])$/i.test(event.key) &&
         !event.target?.closest?.('input,textarea,select,[contenteditable="true"]') && activeSatchel(),
@@ -15888,7 +15889,9 @@
         kind!=='active'||e?.kind!=='active'||e.at<performance.timeOrigin).slice(-11) : [];
       events.push({kind, at:now, uptime:Math.round(performance.now()), loading:!!entry,
         hidden:document.hidden, audio:Sound.state(), width:innerWidth, height:innerHeight,
-        app:[$('#app').offsetWidth,$('#app').offsetHeight], images:chars.used, pending:chars.pending});
+        app:[$('#app').offsetWidth,$('#app').offsetHeight], images:chars.used, pending:chars.pending,
+        standalone:navigator.standalone===true||matchMedia('(display-mode: standalone)').matches,
+        combatPrompt:F?.st==='prompt', surfaces:Array.from(document.querySelectorAll('#stage > canvas'),c=>[c.width,c.height])});
       localStorage.setItem(key, JSON.stringify(events));
     } catch { /* Device storage may be unavailable during recovery. */ }
   }
@@ -17017,7 +17020,7 @@
   function soundUp() {
     Sound.init(() => openingPresentation() ? {
       title: true, entering: !!entry, picker: !entry && !loadError && registeredMenus?.current()?.pageId === 'start.world'
-    } : sceneSoundContext(), recordFault);
+    } : sceneSoundContext(), recordFault, () => entry?.activated?.());
     const g = Engine.grade; Engine.grade = (t, q) => { const r = g(t, q); if (r && !r.err && r.grade) Sound.sfx(r.grade); return r; };
     const X = Scene.FX, sw = X.swing;
     X.swing = (a, b, kind, style) => {
@@ -23700,7 +23703,8 @@
       progress.hidden=!entry.working||!!entry.choice;
       progress.value=Math.max(entry.progress,entry.assets?.progress||0);
       $('#startup-retry').hidden=!entry.error||registeredSession.isStartOpen();
-      $('#startup-sound').hidden=$('#startup-silent').hidden=!entry.choice;
+      $('#startup-sound').hidden=!entry.choice;
+      $('#startup-back').hidden=!entry.waitingSound||!registeredSession.isStartOpen();
     }
     if(refreshRoster&&registeredSession.isStartOpen())registeredSession.refresh();
   }
@@ -23711,7 +23715,7 @@
     if(!entered)Sound.cancelEntryAudio();
     startupPending=false;
     if(!entered)$('#artload').hidden=true;
-    $('#startup-sound').hidden=$('#startup-silent').hidden=true;
+    $('#startup-sound').hidden=$('#startup-back').hidden=true;
     syncStartupInput();
     paintEntry();
   }
@@ -23724,43 +23728,79 @@
     return true;
   }
   async function prepareSound(request) {
-    try { return await Sound.prepareArrival(sceneSoundContext(),Scene.entryAmbience); }
+    try { return await Sound.prepareArrival(sceneSoundContext(),Scene.entryAmbience,request.waitingSound); }
     catch {
       if(entry===request)Sound.cancelEntryAudio();
       recordFault('audio');
       return 'missing';
     }
   }
-  async function resolveSound(request,issue) {
-    while(entryStillCurrent(request) && !PracticeBoot.active && issue) {
-      const activation=issue==='activation';
-      recordFault(activation?'activation':'missing');
-      request.soundMessage=activation?'Tap to start sound.':'Some sounds couldn’t load.';
-      const button=$('#startup-sound');
-      button.textContent=activation?'Enable sound':'Retry sound';
-      const choice=await new Promise(resolve=>{
+  async function waitForSound(request,issue,delay) {
+    request.waitingSound=true;
+    const activation=issue==='activation';
+    const button=$('#startup-sound');
+    button.textContent=activation?'Start sound':'Retry now';
+    request.soundMessage=activation?'Tap to start sound.':'Waiting for sound. Retrying automatically…';
+    let timer;
+    const wake=()=>request.choice?.();
+    try {
+      return await new Promise(resolve=>{
         request.choice=resolve;
+        if(activation)request.activated=resolve;
+        // Resume can complete after the first attempt appeared to stall.
+        // Visibility and connectivity can also change while we wait.
+        document.addEventListener('visibilitychange',wake);
+        window.addEventListener('online',wake);
+        if(!document.hidden&&!activation)timer=setTimeout(wake,delay);
         paintEntry(false);
-        button.focus({preventScroll:true});
+        if(activation&&!document.hidden)button.focus({preventScroll:true});
       });
-      if(!entryStillCurrent(request))return;
-      request.choice=null;
+    } finally {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange',wake);
+      window.removeEventListener('online',wake);
+      request.choice=request.activated=null;
       request.soundMessage='Preparing sound…';
-      paintEntry(false);
-      if(choice==='silent'){Sound.continueSilent();return;}
-      // A refused or stalled resume must leave both choices available.
-      let timer;
-      try {
-        await Promise.race([Sound.unlock(),new Promise(resolve=>{timer=setTimeout(resolve,1500);})]);
-      } finally {clearTimeout(timer);}
+      if(entry===request)paintEntry(false);
+    }
+  }
+  async function resolveSound(request) {
+    if(PracticeBoot.active){Scene.paintArrival();return;}
+    let delay=1000;
+    while(entryStillCurrent(request)) {
+      if(document.hidden){
+        await waitForSound(request,'hidden');
+        continue;
+      }
+      let issue=Sound.entryIssue();
+      if(issue==='activation'){
+        let timer;
+        try {
+          await Promise.race([Sound.unlock(),new Promise(resolve=>{timer=setTimeout(resolve,1500);})]);
+        } finally {clearTimeout(timer);}
+        if(!entryStillCurrent(request))return;
+        if(document.hidden)continue;
+        issue=Sound.entryIssue();
+      }
+      if(!issue){
+        // A failed draw belongs to the scene retry. Only the sound gate can
+        // repeat here, never the character or landing transaction.
+        Scene.paintArrival();
+        issue=Sound.startArrival(sceneSoundContext(),Scene.entryAmbience);
+        if(!issue)return;
+      }
+      const activation=issue==='activation';
+      recordFault(issue);
+      await waitForSound(request,issue,delay);
       if(!entryStillCurrent(request))return;
-      issue=Sound.entryIssue();
-      if(issue==='missing')issue=await prepareSound(request);
+      if(!activation)delay=Math.min(delay*2,10000);
+      if(!document.hidden&&issue==='missing')await prepareSound(request);
     }
   }
   async function runEntry(request){
     if(!entryStillCurrent(request))return;
     request.working=true;
+    request.waitingSound=false;
     request.error='';
     request.soundMessage='';
     request.progress=0;
@@ -23802,11 +23842,10 @@
       if(!entryStillCurrent(request))return;
       request.soundMessage='Preparing sound…';
       paintEntry(false);
-      const result=await audio;
+      await audio;
       if(!entryStillCurrent(request))return;
-      await resolveSound(request,result==='missing'?result:Sound.entryIssue());
+      await resolveSound(request);
       if(!entryStillCurrent(request))return;
-      Scene.paintArrival();
       cancelEntry(true);
       // Finishing can commit a landing. Never replay that action after an exception.
       try { await request.finish(); }
@@ -23834,8 +23873,14 @@
     }
   }
 
-  $('#startup-sound').addEventListener('click',()=>entry?.choice?.('retry'));
-  $('#startup-silent').addEventListener('click',()=>entry?.choice?.('silent'));
+  $('#startup-sound').addEventListener('click',()=>{
+    if(!entry?.choice)return;
+    Sound.unlock();
+    entry?.choice?.();
+  });
+  $('#startup-back').addEventListener('click',()=>{
+    if(entry?.waitingSound&&registeredSession.isStartOpen())cancelEntry();
+  });
   $('#startup-retry').addEventListener('click',()=>{
     if(entry?.error)return void runEntry(entry);
     if(!recoveryPaused)return;
@@ -23854,12 +23899,13 @@
       startupPending=false;
       syncStartupInput();
       render();
+      // A mounted live prompt keeps tactics paused but still needs its field loop.
+      if(F?.live&&F.st==='prompt'&&!F.over&&activityFightPage('combat'))Scene.resume();
       $('#startup-retry').textContent='Try again';
       $('#artload').hidden=true;
     } catch { sceneRecovery('paused'); }
   });
   function enterPreparedScene(finish,restoreScene){
-    Sound.resetSession();
     worldWarmup=null;
     entry={owner:S,account:A,world:A.world,finish,restoreScene};
     void runEntry(entry);

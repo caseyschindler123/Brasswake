@@ -43,6 +43,43 @@ test('night light follows the player without terrain rounding while lamps stay o
   }
 });
 
+test('Walking keeps a fixed pose, its shadow and reveal steady while terrain and NPCs share the snapped grid',()=>{
+  const world={w:600,h:600}, P={fx:100,fy:100};
+  const scene={world,map:world,P,T:16,K:3,TallyportPlan:{tileMetres:1.5},vw:170,vh:314,host:{},
+    lessonFrame:null,currentDojo:()=>null,townWindowFrame(){},regionalRoofFrame(){},performance:{now:()=>0},
+    onWaterLevel:()=>false,regionalElevation:()=>0,householdGroundElevation:()=>0,householdWindowActor(){},
+    revealedVenue:()=>null,dojoDrillPose:()=>null,cam:{x:0,y:0}};
+  const sample=require('node:vm').runInNewContext(fs.readFileSync(sourcePath('scene_tallyport_view'),'utf8')+`
+    (dx,dy)=>{
+      setTallyCamera(P.fx+dx,P.fy+dy,85,157);
+      const x=P.fx*16+8,y=P.fy*16+15;
+      const layers=()=>[[0,{},x-6,y-1],[0,{},x-12,y-24]];
+      const actor=layers(),npc=layers();
+      tallyActorLayers(P,actor,0,true,0);
+      tallyActorLayers({...P,npcLook:true},npc,0,false,0);
+      const ground=tallyView.project(0,0);
+      return {actor,npc,ground,focus:tallyView.focus,snap:[tallyView.snapX,tallyView.snapY]};
+    }`,scene);
+  const first=sample(0,0);
+  for(const dir of [-1,1])for(const side of [-1,1])for(let i=0;i<120;i++){
+    P.fx=100+dir*i*.01447;P.fy=100+side*i*.01447;
+    const s=sample(0,0);
+    for(const axis of [0,1]){
+      const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' vs '+b);
+      near(s.ground[axis]*3,Math.round(s.ground[axis]*3));
+      for(const j of [0,1]){
+        near(s.actor[j][axis+2],first.actor[j][axis+2]);
+        near(s.npc[j][axis+2],s.actor[j][axis+2]+s.snap[axis]);
+        near(s.actor[j][0],s.npc[j][0]);
+      }
+      const key=axis?'y':'x';
+      near(s.focus[key],first.focus[key]);
+      const moving=sample(.21,-.12);
+      near(moving.actor[1][axis+2]-s.actor[1][axis+2],axis?-.72:-5.28);
+    }
+  }
+});
+
 test('seasonal sunlight supplies only tint, with warm mornings, neutral noon and warmer afternoons',()=>{
   for(const day of [0,5,15,25,35,39]){
     const sunrise=calendar.phaseStart(day,'day'), sunset=calendar.phaseStart(day,'dusk');

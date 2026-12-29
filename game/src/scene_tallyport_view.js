@@ -51,7 +51,7 @@
     const corners=[[0,0],[vw,0],[vw,vh],[0,vh]].map(([x,y])=>unproject(x,y));
     const xs=corners.map(q=>q[0]),ys=corners.map(q=>q[1]);
     const preferences=host.visibilitySettings?.(),[heroX,heroY]=project(P.fx+.5,P.fy+.5,height+.90);
-    const focus=(preferences?.transparency??.8)>0?{x:heroX,y:heroY,r:preferences?.radius??32,
+    const focus=(preferences?.transparency??.8)>0?{x:heroX-snapX,y:heroY-snapY,r:preferences?.radius??32,
       depth:P.fx+P.fy+1,transparency:preferences?.transparency??.8}:null;
     // While watching, a foreground tree should reveal the combatants just
     // as it reveals the player. Preserve the player's visibility settings.
@@ -238,7 +238,12 @@
     const scale=e.npcLook||me ? 1+(TALLY_ADULT_SCALE-1)*tallyView.weight : 1;
     const upper=me?revealedVenue():e.venueFloor;
     const deckOrder=upper?.type==='estate'?200:0;
-    for(let i=start;i<list.length;i++)tallyLayer(list[i],groundX,groundY,oldX,oldY,z,scale,deckOrder+(i-start)*.0001);
+    for(let i=start;i<list.length;i++){
+      const layer=list[i];
+      tallyLayer(layer,groundX,groundY,oldX,oldY,z,scale,deckOrder+(i-start)*.0001);
+      // Remove only the terrain correction, leaving pose offsets and depth intact.
+      if(me){layer[2]-=tallyView.snapX;layer[3]-=tallyView.snapY;}
+    }
     const [sx,sy]=tallyView.project(groundX,groundY,z);
     const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K;
     if (!me && e.venueSeated && !e.dead && e.tx == null) {
