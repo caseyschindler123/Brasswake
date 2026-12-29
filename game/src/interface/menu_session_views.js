@@ -37,6 +37,7 @@ const MenuSessionViews = (() => {
         ...(data.retry ? [action('retry', 'Try again')] : []),
         action('saves', 'Your saves'), action('offline', 'Offline play'),
         action('practiceMode', 'Developer mode'),
+        action('crashTesting', 'Crash testing'),
         ...(data.slots.some(slot => slot.uid) ? [action('deletePicker', 'Delete a character')] : []),
         action('deleteWorld', 'Delete this world', data.worldId, !data.busy, loadingReason)
       ]

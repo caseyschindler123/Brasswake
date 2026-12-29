@@ -1,6 +1,8 @@
 {
   "scripts": [
     "core/practice_boot.js",
+    "core/crash_trials.js",
+    "core/crash_lab.js",
     "core/crash_recorder.js",
     "persistence/offline.js",
     "world/housing_furnishings.js",
@@ -327,6 +329,7 @@
     "scene_caves.js",
     "scene_wilderness_sites.js",
     "scene_wilderness.js",
+    "scene_crash_route.js",
     "scene_b.js",
     "poker.js",
     "capital_poker.js",

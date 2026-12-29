@@ -4475,3 +4475,39 @@ aside.wildlife-sketch {pointer-events:none}
   .menu-ui-stepper-value { font-size:1.25em; font-weight:700; }
   .menu-ui-dock .menu-ui-actions { grid-template-columns:minmax(0,1fr); grid-auto-flow:row; }
 }
+
+/* Diagnostic Practice document only. Keep the stage and camera size unchanged. */
+#crash-lab {
+  position:fixed; inset:0; z-index:12000; background:#281b11;
+  padding:calc(14px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom));
+  overflow:auto; overscroll-behavior:contain; touch-action:pan-y; color:#392212;
+  font:500 16px/1.4 var(--body, system-ui);
+}
+#crash-lab section {
+  margin:auto; width:min(100%,32rem); padding:clamp(15px,4vw,28px); box-sizing:border-box;
+  background:linear-gradient(120deg,#faeed0,#efd39e); border:3px double #936137; border-radius:8px;
+}
+#crash-lab h1,#crash-lab h2 { margin:.25rem 0; font:700 1.7rem/1.2 var(--display,Georgia); color:#492814; }
+#crash-lab h2 {font-size:1.25rem}
+#crash-lab p { margin:.7rem 0; }
+#crash-lab p:empty,#crash-lab span:empty {display:none}
+#crash-lab p[role=status] {font-weight:700}
+#crash-lab small {font-weight:700; letter-spacing:.1em; color:#694528}
+#crash-lab button,#crash-lab a,#crash-lab select,#crash-lab textarea {
+  display:block; width:100%; margin:.5rem auto; padding:.65rem .75rem; min-height:46px;
+  border:1px solid #885732; border-radius:6px; font:700 16px/1.25 var(--body,system-ui);
+  cursor:pointer; box-sizing:border-box; background:#fff3d7; color:#482611; text-align:center;
+}
+#crash-lab textarea[hidden] { display:none }
+#crash-lab textarea { min-height:6rem; user-select:text; -webkit-user-select:text; text-align:left; }
+#crash-lab .lab-primary,#crash-lab.lab-running button { background:#59361c; color:#fff2cf; }
+#crash-lab summary { font-weight:700; padding:12px 0; cursor:pointer; border-top:1px solid #a07a4a80; }
+#crash-lab ol { padding:0; margin:12px 0; list-style:none; font-variant-numeric:tabular-nums; font-size:.91rem; }
+#crash-lab li {padding:.35rem 0; border-top:1px solid #a07a4a60}
+#crash-lab.lab-running { background:none; touch-action:none; padding:env(safe-area-inset-top) 10px 0; }
+#crash-lab.lab-running section {
+  display:flex; align-items:center; gap:.75rem; padding:5px 12px; background:#2b1c11f5; color:#fff1cf;
+}
+#crash-lab.lab-running div { flex:1; min-width:0; display:grid; font-size:14px; }
+#crash-lab.lab-running button { width:auto; margin:0; }
+#crash-lab progress { width:100%; height:6px; accent-color:#d7b15a; }

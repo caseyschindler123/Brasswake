@@ -376,6 +376,45 @@ async function failedDelete(env) {
   preserved(await saved(page), account());
 }
 
+async function phoneLab(env) {
+  const {page,capture} = env;
+  await boot(env);
+  const raw = await read(page);
+  const lab = page.locator('#crash-lab');
+  const control = name => lab.getByRole('button',{name,exact:true});
+  await capture('lab-roster');
+  await act(page,'crashTesting').click();
+  await control('Start automatic testing').waitFor();
+  await capture('lab-dashboard');
+  assert.equal(await read(page,'brasswake.trials.v1'),null);
+  await control('Start automatic testing').click();
+  await page.waitForFunction(()=>{
+    const run=JSON.parse(localStorage.getItem('brasswake.trials.v1'))?.results.at(-1);
+    return run?.latest.distance>0 && run.latest.frameSamples>0;
+  },null,{timeout:65000});
+  await capture('lab-walk');
+  await control('Stop').click();
+  await control('Copy results').waitFor();
+  const report=JSON.parse(await lab.locator('textarea').inputValue());
+  assert.equal(report.status,'stopped');
+  assert.equal(report.next,'A');
+  assert.equal(report.results[0].latest.simpleBuildings,0);
+  assert.equal(report.results[0].latest.freezeNpcs,0);
+  const link=new URL(await lab.locator('a').getAttribute('href'));
+  assert.equal(link.origin,'https://github.com');
+  assert.equal(link.pathname,'/caseyschindler123/Brasswake/issues/new');
+  assert.ok(link.href.length<1850 && link.searchParams.get('body').includes(report.build));
+  for(const text of [link.href,JSON.stringify(report)])assert.doesNotMatch(text,/c9000|Rowan|deviceSave|brasswake\.save/);
+  await page.reload();
+  await control('Copy results').waitFor();
+  assert.equal(await lab.locator('progress').count(),0);
+  await capture('lab-results');
+  await control('Back to characters').click();
+  await act(page,'crashTesting').waitFor();
+  assert.equal(await read(page),raw);
+  assert.equal(await read(page,history),null);
+}
+
 async function practice(env) {
   const {page, url} = env;
   const raw = JSON.stringify(account());
@@ -814,6 +853,7 @@ module.exports = [
   {name:'recover-corrupt-device', localOnly:true, run:recover},
   {name:'failed-delete-is-atomic', localOnly:true, deep:true, run:failedDelete},
   {name:'practice-isolation', localOnly:true, deep:true, run:practice},
+  {name:'phone-lab', localOnly:true, deep:true, run:phoneLab},
   {name:'offline-installed-update', localOnly:true, run:installedUpdate},
   {name:'offline-cold-restart', profiles:['desktop-chromium'], localOnly:true,
     persistent:true, timeout:360000, run:offline},

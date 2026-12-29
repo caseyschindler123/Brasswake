@@ -7991,6 +7991,7 @@
     queueSceneFrame();
   }
   function advanceFrame(ts) {
+    if(typeof fieldLab!=='undefined' && fieldLab)CrashLab.frame(ts);
     if(frameCapture && frameCapture.intervals.length < frameCaptureLimit)recordFrame(ts);
     const elapsed=Math.max(0,(ts-last)/1000||0);
     last=ts;
@@ -9294,7 +9295,7 @@
       // comparisons may intentionally change tone, clothing or equipment.
       npcFrame:(look,pose)=>npcFrame(look,pose,map?.ents.find(e=>e.npcLook===look)),
       npcCache: () => CharacterField.stats() }),
-    fishingStill, crashState, labStats, startFrameCapture, finishFrameCapture, frameCaptureActive: () => frameCapture !== null,
+    fishingStill, crashState, labStats, crashStart, crashRoute, startFrameCapture, finishFrameCapture, frameCaptureActive: () => frameCapture !== null,
     warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,
     refreshHall(fill){const b=currentDojo();if(b)dojoRoster(b,fill);}, hallHop(x,y){const b=currentDojo();if(b)place(...dojoAt(b,x,y));},
     hallAdd: o => {const b=currentDojo();return b?dojoActor(b,o,true):map?addEnt(map,{r:curReg,...o}):null;}, hallMove(o,x,y){if(currentDojo())moveDojoActor(o,x,y);else if(map){sit(map,o,x,y);o.fx=x;o.fy=y;o.tx=o.ty=null;}}, ents: () => map ? sceneEntities() : [], playHumanAction, playDojoDrill };

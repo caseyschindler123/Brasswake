@@ -2,7 +2,7 @@
 const MenuSession = (() => {
   const routes = {
     'start.world': ['Brasswake', 'start.title settings.characters', 'roster.empty roster.populated',
-      'world play new retry deletePicker deleteWorld saves offline practiceMode'],
+      'world play new retry deletePicker deleteWorld saves offline practiceMode crashTesting'],
     'start.character': ['New character', 'start.new', 'creation.details', 'appearance', true],
     'start.appearance': ['Your appearance', 'start.appearance', 'creation.appearance', 'turn walk begin', true],
     'start.delete': ['Delete a character', 'start.deleteCharacter', 'delete.roster', 'deleteCharacter'],
