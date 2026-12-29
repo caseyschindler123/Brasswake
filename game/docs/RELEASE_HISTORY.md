@@ -4,6 +4,15 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Northline SQL and combat allowances
+
+On 2026-12-28 UTC [PR #72](https://github.com/caseyschindler123/Brasswake/pull/72) shipped `d3dc5e05ec80081747720700ae05cde9602e1436`. The [SQL course](systems/sql-mastery.md) uses synthetic Business Central reporting data. The [monasteries](story/dojos.md) and Ledger teach the same skills. Personal checks track independent work and [ordinary combat](systems/combat.md#choosing-an-action) counts offensive actions by enemy Circle.
+
+The [first review](https://github.com/caseyschindler123/Brasswake/actions/runs/52400917270) exposed an incorrect row count after creating a sandbox table from a query. The repaired [review](https://github.com/caseyschindler123/Brasswake/actions/runs/52406875760) passed 184 gameplay journeys and verified the archive. After confirming the merged revision and original public receipt, [delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52412689259) published that archive once. All 24 hosted journeys passed on desktop Chromium and emulated phone Chromium and WebKit. No physical handset or human retention study was included.
+
+- HTML SHA-256 `149f648c4d0d97796ee66e85bfe49789d9217d5482a6dd55f2603a0b628ee904`
+- Archive SHA-256 `9a16cef8cf7021ca5fc61da7988df3ebef22a65f5adc5b987cfc59bb1bfd1df4`
+
 ## Sound effects budget
 
 On 2026-12-28 UTC [PR #70](https://github.com/caseyschindler123/Brasswake/pull/70) shipped `99871cdc449e65ba737c61c41f5895cd400f6b61`. The [effects budget](systems/audio.md#effects-budget) rose from 5 to 10 MiB for each of the source and published inventories. The package contains 5,223,954 bytes of effects including field recordings and credits. Audio files, playback and game controls stayed the same.
