@@ -176,7 +176,7 @@ const MenuActivityLoot = (() => {
     return input.contextId!=null && input.satchel ? satchelView(input) : null;
   }
 
-  function feedbackWorkspace(id, victory, { collapseForLoot = false, postAction = false } = {}) {
+  function feedbackWorkspace(id, victory, { collapseForLoot = false, postAction = false, showPower = true } = {}) {
     let node, review;
     return {
       id: 'loot.feedback:' + id,
@@ -226,7 +226,7 @@ const MenuActivityLoot = (() => {
           node.append(review);
         }
         const content = review ?? node;
-        content.append(power, meter);
+        if (showPower) content.append(power, meter);
         if (model) {
           const explanation = document.createElement('p');
           explanation.textContent = model.error || model.message || '';

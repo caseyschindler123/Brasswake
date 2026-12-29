@@ -48,7 +48,7 @@ const QueryFeedback = (() => {
     }
     return '';
   }
-  function explain(task, yours, res) {
+  function explain(task, yours, res, {showPower=true} = {}) {
     if (res.err) return res.err;
     if (res.ok) return '';
     if (res.why === 'order') return 'You found the right rows. Change their sorting order.';
@@ -58,7 +58,7 @@ const QueryFeedback = (() => {
     if (res.why === 'colcount') {
       const { wantCols, gotCols } = res.info;
       const count = `The task needs ${wantCols} column${wantCols === 1 ? '' : 's'}. Your query returned ${gotCols}.`;
-      return `${count} ${advice ? advice + ' ' : ''}Query power compares complete rows. A different column count earns no power.`;
+      return [count,advice,showPower && 'Query power compares complete rows. A different column count earns no power.'].filter(Boolean).join(' ');
     }
     if (advice) return advice;
     const referenceWords = new Set(tokens(task.sql).map(t => t.key));
@@ -76,7 +76,7 @@ const QueryFeedback = (() => {
     if (limited && task.order?.length) return 'The row count matches. Check which rows ORDER BY puts first before LIMIT.';
     return 'Some result values differ. Compare the expressions and conditions.';
   }
-  function prepare(task, yours, res, engine, committedError = false) {
+  function prepare(task, yours, res, engine, committedError = false, options) {
     if(res.err&&!committedError)return {yours,diff:{yours:repairRange(yours,res.err)},error:res.err};
     if (res.err) return { yours, solution:task.sql, diff:{yours:repairRange(yours,res.err),solution:{start:0,end:0}}, error:res.err };
     const reference = task.sql, d = difference(yours, reference); let solution = reference, corrected = false;
@@ -89,7 +89,7 @@ const QueryFeedback = (() => {
     const limitFix = corrected && /\bLIMIT\s*$/i.test(solution.slice(0, diff.solution.start)) && /^\d+$/.test(replacement) && Number(replacement) === res.info?.wantRows;
     const returned = res.got?.rows.length;
     const counts = res.got && res.want ? `${returned} row${returned === 1 ? '' : 's'} returned · ${res.want.rows.length} needed` : '';
-    return { yours, solution, corrected, diff, message: limitFix ? `Use LIMIT ${replacement} to return the requested ${replacement} rows.` : explain(task, yours, res), counts };
+    return { yours, solution, corrected, diff, message: limitFix ? `Use LIMIT ${replacement} to return the requested ${replacement} rows.` : explain(task, yours, res, options), counts };
   }
   function power(res, { shown = false, hint = 0 } = {}) {
     if (shown) return RULES.shownPower;

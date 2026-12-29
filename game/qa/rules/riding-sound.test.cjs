@@ -132,13 +132,14 @@ async function soundFixture() {
   return {ctx,sound,nodes};
 }
 
-test('poker uses only the small stack for wagers and a muted-capable wooden check on the same bus',async()=>{
+test('poker uses one small stack for wagers and an unpitched felt tap on the same muted effects bus',async()=>{
   const {ctx,sound,nodes}=await soundFixture();
   const param=()=>({setValueAtTime(){},exponentialRampToValueAtTime(){}});
   const gain=ctx.createGain;
   ctx.createGain=()=>({...gain(),gain:param()});
   ctx.createBiquadFilter=()=>({...gain(),frequency:param(),Q:{}});
-  ctx.createOscillator=()=>({...ctx.createBufferSource(),frequency:param()});
+  let oscillators=0;
+  ctx.createOscillator=()=>{oscillators++;return {...ctx.createBufferSource(),frequency:param()};};
   sound.preparePoker();
   await new Promise(resolve=>setImmediate(resolve));
   for(const count of [1,4,20]){
@@ -147,15 +148,14 @@ test('poker uses only the small stack for wagers and a muted-capable wooden chec
   }
   assert.deepEqual(nodes.map(n=>n.buffer.id),Array(3).fill('s_chip_few'));
   sound.sfx('pokerCheck');
-  assert.equal(nodes.length,6);
-  assert.equal(nodes[3].out.type,'bandpass');
-  assert.equal(nodes[3].out.out.out,nodes[0].out.out);
-  for(const n of nodes.slice(4))assert.equal(n.out.out,nodes[0].out.out);
+  assert.deepEqual(nodes.slice(3).map(n=>n.out.type),['lowpass','bandpass']);
+  assert.equal(oscillators,0,'A felt tap should not ring');
+  for(const n of nodes.slice(3))assert.equal(n.out.out.out,nodes[0].out.out);
   sound.setFx(false);
   ctx.currentTime+=.2;
   sound.sfx('pokerCheck');
   sound.sfx('pokerChips',{count:3});
-  assert.equal(nodes.length,6);
+  assert.equal(nodes.length,5);
 });
 
 test('SQL controls play one quiet menu click on the effects bus and respect mute',async()=>{

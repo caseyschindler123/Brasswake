@@ -1,22 +1,57 @@
 {
-  "live": "acbfaafd627f9ccd0251bdebd278e142d9058f46",
-  "inputs": "219a0a73f7f1b83fe7b35ea89dca8e205c279be45d27096496710572acbf84a1",
+  "live": "d9bdf602ec256e880680346ea6d6a748eb8a2131",
+  "inputs": "8ba62be5a32c39c28e9e25738d0617dde10d58623ca240d9322fa6967074bece",
   "templates": [
     {
       "guide": "menus",
-      "example": "game/src/interface/menu_components.css",
-      "reason": "Use the existing gold Bet and Raise control on the registered poker table. Keep its size, colors and action unchanged."
+      "example": "game/src/game.js",
+      "reason": "Use the registered poker table, existing wager and check triggers, and the Attack comparison with Explain because a submitted read is final. Keep Back to table and the one-read limit."
     }
   ],
+  "dialogue": {
+    "revision": "5e31718a8777fdcdd6225d5d6357bad4389e793d49fa8311c2fe21e0b81a4aad",
+    "unaffected": "Changes cover SQL results, hidden cards and poker sounds. No speaker lines, choices or scenes change."
+  },
   "changes": [
     {
       "paths": [
-        "game/src/interface/menu_components.css"
+        "game/src/game.js",
+        "game/src/menu_activity_loot.js",
+        "game/src/query_feedback.js"
       ],
       "guide": "systems/card-room.md",
       "before": "",
-      "after": "The gold Bet or Raise button shows the amount in dark text without a shadow.",
-      "why": "The dark shadow inherited from the surrounding menu blurs the dark lettering against gold. Remove it only for this action."
+      "after": "After an incorrect or partial query, the SQL Read result shows a solution.",
+      "why": "Reuse Attack feedback to explain the mismatch without combat power or another read."
+    },
+    {
+      "paths": [
+        "game/src/menu_activity_games.js"
+      ],
+      "guide": "systems/card-room.md",
+      "before": "Folding lets you watch the remaining players.",
+      "after": "Folding clears both of your cards from the felt immediately.",
+      "why": "A folded hand belongs in history so the live table clearly shows who remains."
+    },
+    {
+      "paths": [
+        "game/src/interface/menu_input.js"
+      ],
+      "guide": "systems/menus.md",
+      "before": "",
+      "after": "Tap **Explain** on a missed poker read to compare the submitted query and the solution.",
+      "why": "Route touch to the active SQL review using the same disclosure control as Attack."
+    },
+    {
+      "paths": [
+        "arttools/packed_manifest.json",
+        "game/art/",
+        "game/src/audio/audio.js"
+      ],
+      "guide": "systems/audio.md",
+      "before": "Each accepted check plays a short synthesized table knock through Effects.",
+      "after": "Each accepted check plays a soft, unpitched tap on felt through Effects.",
+      "why": "Mix the existing clay contacts into a single short stack and replace the drum-like pitched check with filtered noise."
     }
   ]
 }
