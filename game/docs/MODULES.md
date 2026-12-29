@@ -126,7 +126,7 @@ The [effects budget](../effect-budget.cjs) checks the packaged audio inventory i
 
 [Guide](systems/card-room.md) · [Check](../qa/journey/night.cjs) · New code in `learning/`
 
-**Root**  [capital_poker.js](../src/capital_poker.js) · [casino.js](../src/casino.js) · [menu_activity_games.js](../src/menu_activity_games.js) · [menu_roulette_wheel.js](../src/menu_roulette_wheel.js) · [poker.js](../src/poker.js) · [poker_chips.js](../src/poker_chips.js) · [poker_room.js](../src/poker_room.js) · [poker_session.js](../src/poker_session.js)
+**Root**  [capital_poker.js](../src/capital_poker.js) · [casino.js](../src/casino.js) · [menu_activity_games.js](../src/menu_activity_games.js) · [menu_roulette_wheel.js](../src/menu_roulette_wheel.js) · [poker.js](../src/poker.js) · [poker_chips.js](../src/poker_chips.js) · [poker_playback.js](../src/poker_playback.js) · [poker_room.js](../src/poker_room.js) · [poker_session.js](../src/poker_session.js)
 
 **interface**  [menu_roulette.css](../src/interface/menu_roulette.css)
 

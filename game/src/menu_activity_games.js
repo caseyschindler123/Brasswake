@@ -294,7 +294,7 @@ const MenuActivityGames = (() => {
   }
 
   function readPoker({ contextId, revision, title, hand, number, names, workspaceId, reading, readSpent, profile,
-    finished, size, result, readingPrompt, readReply, tableNote, tournament = false, leaveLabel, log = [] }) {
+    finished, size, result, phase, readingPrompt, readReply, tableNote, tournament = false, leaveLabel, log = [] }) {
     if (contextId == null || !hand || workspaceId == null) return null;
     const action = (id, label, target, reason) => ({ id, label, target, reason, revision });
     const actions = reading
@@ -306,8 +306,8 @@ const MenuActivityGames = (() => {
     if (tableNote) details.push(tableNote);
     if (readReply) details.push(readReply);
     let turnNote = '';
-    if (hand.over) {
-      if (result) details.push(result);
+    if (hand.over || hand.shown) {
+      if (hand.over && result) details.push(result);
       if (!finished) actions.push(action('games.pokerNext'));
     } else if (!reading && hand.to === 0) {
       const legal = poker.legal(hand);
@@ -318,7 +318,7 @@ const MenuActivityGames = (() => {
       }
       actions.push({ ...action('games.pokerRead', undefined, undefined, readSpent ? 'You already read this round.' : undefined), tableAction: 'read' });
     } else if (!reading) {
-      turnNote = [names[hand.to] ? names[hand.to] + ' is thinking…' : 'Waiting for the next turn.', log[0]]
+      turnNote = phase ? (phase==='action'?log[0]:'') : [names[hand.to] ? names[hand.to] + ' is thinking…' : 'Waiting for the next turn.', log[0]]
         .filter(Boolean).join('\n');
       details.push(turnNote);
     }
@@ -450,7 +450,7 @@ const MenuActivityGames = (() => {
     const pot = center(table.querySelector('.tally-pot'));
     const seats = Array.from(table.querySelectorAll('[data-seat]')).map(node => {
       const stack = center(node.querySelector('.tally-player'));
-      const front = node.querySelector('.tally-wager');
+      const front = node.querySelector('.tally-wager:not([hidden])');
       return {stack, wager:front ? center(front) : stack.map((x,i) => x + (pot[i]-x)*.32)};
     });
     function slide(pile, from, to, phase) {
@@ -479,8 +479,8 @@ const MenuActivityGames = (() => {
     }
   }
 
-  function pokerWorkspace(id, { read, setSize, portrait, toggleFast, selectSeat, closeProfile, readSeat, saveNote }) {
-    let root, table, sizing, range, amount, caption, presets, decrease, increase, turnLabel, speed, signal, profileBox;
+  function pokerWorkspace(id, { read, setSize, portrait, toggleFast, toggleAuto, pause, selectSeat, closeProfile, readSeat, saveNote }) {
+    let root, table, sizing, range, amount, caption, presets, decrease, increase, turnLabel, speed, auto, signal, profileBox;
     function showProfile(profile, chips, hand, unit) {
       const doc = root.ownerDocument;
       if (!profile) {
@@ -571,122 +571,139 @@ const MenuActivityGames = (() => {
       if (!editing) close.focus({preventScroll:true});
       profileBox.scrollTop = previousScroll;
     }
-    let previousTable, previousHand;
+    // Keep the felt, seats, portraits and already-dealt cards mounted. Replacing
+    // the table drops focus, interrupts chip slides and can flash a blank image.
+    let board, seats;
     function drawFelt({hand, names, last, unit, positions, chips, fast}) {
-      const document = root.ownerDocument;
-      const view = (className, text) => {
-        const node = document.createElement('span');
-        node.className = className;
-        node.textContent = text ?? '';
-        return node;
+      const doc = root.ownerDocument;
+      const add = (parent, tag, className, text) => {
+        const child=doc.createElement(tag);
+        child.className=className;
+        if(text)child.textContent=text;
+        parent.append(child);
+        return child;
       };
-      function cards(parent, values, className, label, slots = values.length) {
-        const group = document.createElement('span');
-        group.className = className;
+      function cards(parent, className, label, slots=0) {
+        const group=add(parent,'span',className);
         group.setAttribute('role','group');
-        if (label) group.setAttribute('aria-label',label);
-        for (const value of values) appendCard(document, group, value, className === 'tally-hole' ? 'sm' : '');
-        for (let slot = values.length; slot < slots; slot++) {
-          const blank = view('cd no', '');
-          blank.setAttribute('aria-hidden', 'true');
-          group.append(blank);
-        }
-        parent.append(group);
+        if(label)group.setAttribute('aria-label',label);
+        const old=[];
+        return values=>{
+          const n=Math.max(slots,values.length);
+          while(group.childElementCount>n)group.lastElementChild.remove();
+          old.length=Math.min(old.length,n);
+          for(let i=0;i<n;i++){
+            const value=values[i];
+            if(i<old.length && old[i]===value)continue;
+            old[i]=value;
+            const holder=doc.createDocumentFragment();
+            if(i<values.length)appendCard(doc,holder,value,slots?'':'sm');
+            else add(holder,'span','cd no').setAttribute('aria-hidden','true');
+            const next=holder.firstChild;
+            if(group.children[i])group.children[i].replaceWith(next);
+            else group.append(next);
+          }
+        };
       }
-      const board = document.createElement('section');
-      board.className = 'tally-board';
-      board.setAttribute('aria-label', 'Community cards');
-      board.append(view('tally-street', hand.shown ? 'Showdown' : ['Before the flop', 'Flop', 'Turn', 'River'][hand.street]));
-      cards(board, hand.board, 'tally-community', undefined, 5);
-      function chipsRow(amount, pile, label) {
-        const row = view('tally-chips', label ?? '');
-        if (pile && inventory.total(pile)) row.append(chipRack(document, pile));
-        row.append(view('', String(amount)));
-        return row;
+      function chipsRow(parent,label='') {
+        const row=add(parent,'span','tally-chips',label);
+        const number=add(row,'span','');
+        let signature, rack;
+        return (amount,pile)=>{
+          const key=amount+'/'+pile;
+          if(signature===key)return;
+          signature=key;
+          rack?.remove();
+          if(pile && inventory.total(pile)){
+            rack=chipRack(doc,pile);
+            row.insertBefore(rack,number);
+          }
+          number.textContent=String(amount);
+        };
       }
-      const pot = view('tally-pot', '');
-      pot.setAttribute('role', 'group');
-      pot.setAttribute('aria-label', 'Pot ' + hand.pot + ' ' + unit);
-      pot.append(chipsRow(hand.pot, chips?.center, 'Pot '));
-      board.append(pot);
-      const seats = names.map((name, seat) => {
-        const node = document.createElement('section');
-        const here = !hand.over && hand.to === seat;
-        const won = hand.over && hand.won[seat] > 0;
-        node.className = 'tally-seat seat-' + (positions?.[seat] ?? seat) + (here ? ' acting' : '') +
-          (hand.out[seat] ? ' folded' : '') + (won ? ' winner' : '');
-        node.dataset.seat = seat;
-        const position = seat === hand.btn ? ['D', 'Dealer'] : seat === hand.sbp ? ['SB', 'Small blind'] :
-          seat === hand.bbp ? ['BB', 'Big blind'] : null;
-        const player = document.createElement('button');
-        player.type = 'button';
-        player.className = 'tally-player';
-        player.setAttribute('aria-haspopup', 'dialog');
-        player.addEventListener('click', () => { if (player.isConnected) selectSeat(seat); });
-        const face = seat && portrait?.(document, name, seat);
-        if (face) player.append(face);
-        const identity = view('tally-identity', '');
-        const title = document.createElement('b');
-        title.append(view('', name));
-        if (position) {
-          const marker = document.createElement('abbr');
-          marker.title = position[1];
-          marker.textContent = position[0];
-          title.append(' ', marker);
+      if(!board){
+        const felt=add(table,'img','tally-felt');
+        felt.src='art/bg/S01.jpg';
+        felt.alt='';
+        const middle=add(table,'section','tally-board');
+        middle.setAttribute('aria-label','Community cards');
+        const street=add(middle,'span','tally-street');
+        const community=cards(middle,'tally-community',null,5);
+        const pot=add(middle,'span','tally-pot');
+        pot.setAttribute('role','group');
+        const collected=chipsRow(pot,'Pot ');
+        board=(h,c)=>{
+          const name=h.shown?'Showdown':['Before the flop','Flop','Turn','River'][h.street];
+          if(street.textContent!==name)street.textContent=name;
+          community(h.board);
+          pot.setAttribute('aria-label','Pot '+h.pot+' '+unit);
+          collected(h.pot,c?.center);
+        };
+        seats=names.map((name,seat)=>{
+          const node=add(table,'section','tally-seat seat-'+(positions?.[seat]??seat));
+          node.dataset.seat=seat;
+          const player=add(node,'button','tally-player');
+          player.type='button';
+          player.setAttribute('aria-haspopup','dialog');
+          player.addEventListener('click',()=>{if(player.isConnected)selectSeat(seat);});
+          const face=seat && portrait?.(doc,name,seat);
+          if(face)player.append(face);
+          const identity=add(player,'span','tally-identity');
+          const title=add(identity,'b','');
+          add(title,'span','',name);
+          const position=seat===hand.btn?['D','Dealer']:seat===hand.sbp?['SB','Small blind']:seat===hand.bbp?['BB','Big blind']:null;
+          if(position){
+            title.append(' ');
+            add(title,'abbr','',position[0]).title=position[1];
+          }
+          const stack=add(identity,'small','');
+          const balance=chipsRow(stack);
+          add(stack,'span','tally-unit',' '+unit);
+          const hole=cards(player,'tally-hole',seat===0?'Your cards':name+'’s cards');
+          const action=add(node,'span','tally-action');
+          const wager=add(node,'span','tally-wager');
+          wager.setAttribute('role','group');
+          const put=chipsRow(wager);
+          return (h,c,word)=>{
+            const here=!h.over && h.to===seat, won=h.over && h.won[seat]>0;
+            node.classList.toggle('acting',here);
+            node.classList.toggle('winner',won);
+            node.classList.toggle('folded',h.out[seat]);
+            balance(h.stack[seat],c?.stacks[seat]);
+            hole(seat===0||h.shown&&!h.out[seat]?h.hole[seat]:h.out[seat]?[]:[null,null]);
+            const line=won?'Won '+h.won[seat]:h.out[seat]?'Folded':here?(seat?'Thinking…':'Your turn'):word||'';
+            if(action.textContent!==line)action.textContent=line;
+            action.hidden=!line;
+            wager.hidden=h.over||!h.in[seat];
+            if(!wager.hidden){
+              wager.setAttribute('aria-label',h.in[seat]+' wagered');
+              put(h.in[seat],c?.wagers[seat]);
+            }
+          };
+        });
+        for(let slot=1;slot<6;slot++){
+          if(!(positions??names.map((_,i)=>i)).includes(slot))add(table,'span','tally-seat tally-open seat-'+slot,'Open seat');
         }
-        const stack = document.createElement('small');
-        stack.append(chipsRow(hand.stack[seat], chips?.stacks[seat]), view('tally-unit', ' ' + unit));
-        identity.append(title, stack);
-        player.append(identity);
-        cards(player,seat === 0 || hand.shown && !hand.out[seat] ? hand.hole[seat] : hand.out[seat] ? [] : [null,null],
-          'tally-hole',seat===0?'Your cards':name+'’s cards');
-        node.append(player);
-        const action = won ? 'Won ' + hand.won[seat] :
-          hand.out[seat] ? 'Folded' : here ? (seat ? 'Thinking…' : 'Your turn') : last[seat];
-        if (action) node.append(view('tally-action', action));
-        if (!hand.over && hand.in[seat]) {
-          const wager = view('tally-wager', '');
-          wager.setAttribute('role', 'group');
-          wager.setAttribute('aria-label', hand.in[seat] + ' wagered');
-          wager.append(chipsRow(hand.in[seat], chips?.wagers[seat]));
-          node.append(wager);
-        }
-        return node;
-      });
-      for (let slot = 1; slot < 6; slot++) {
-        if (seats.some(node => node.classList.contains('seat-' + slot))) continue;
-        seats.push(view('tally-seat tally-open seat-' + slot, 'Open seat'));
+        table.append(auto,speed);
       }
-      const felt = document.createElement('img');
-      felt.className = 'tally-felt';
-      felt.src = 'art/bg/S01.jpg';
-      felt.alt = '';
-      const focusSeat = document.activeElement?.closest('[data-seat]')?.dataset.seat;
-      const focusedSpeed = document.activeElement === speed;
-      table.replaceChildren(felt, board, ...seats, speed);
-      if (focusedSpeed) speed.focus({preventScroll:true});
-      if (focusSeat != null) seats[focusSeat]?.querySelector('button')?.focus({preventScroll:true});
-      moveChips(table, chips?.events, fast);
+      board(hand,chips);
+      seats.forEach((update,i)=>update(hand,chips,last[i]));
+      moveChips(table,chips?.events,fast);
     }
     function update() {
       if (!root) return;
       const data = read();
-      const { hand, names, last, unit, legal, size, shortcuts, fast, positions, reaction, profile, chips } = data;
+      const { hand, unit, legal, size, shortcuts, fast, reaction, profile, chips, phase, autoDeal } = data;
       const document = root.ownerDocument;
-      // Refreshes can arrive twice for one move. Preserve live touch targets
-      // and movements while only the slider, profile or speed is changing.
-      const snapshot = JSON.stringify([names, positions, last, hand.to, hand.over, hand.out, hand.stack,
-        hand.in, hand.board, hand.won, hand.pot, hand.shown]);
-      if (!table.childElementCount || hand !== previousHand || snapshot !== previousTable) {
-        drawFelt(data);
-        previousTable = snapshot;
-        previousHand = hand;
-      }
+      drawFelt(data);
+      table.dataset.phase=phase||'turn';
+      auto.setAttribute('aria-pressed',String(autoDeal));
       speed.setAttribute('aria-pressed', String(!!fast));
       signal.hidden = !reaction;
       signal.textContent = reaction || '';
       showProfile(profile, chips, hand, unit);
-      turnLabel.textContent = hand.over ? 'Hand complete' : hand.to === 0 ? 'Your turn' : 'Waiting for the table';
+      turnLabel.textContent = phase==='collect' ? 'Collecting bets' : phase==='deal' ? 'Dealing the '+['','flop','turn','river'][hand.street] :
+        phase==='showdown' ? 'Showdown' : hand.over ? 'Hand complete' : hand.to === 0 ? 'Your turn' : 'Waiting for the table';
       sizing.hidden = !!profile || !legal?.canRaise;
       if (sizing.hidden) return;
       range.min = String(legal.minTo);
@@ -724,6 +741,12 @@ const MenuActivityGames = (() => {
         speed.className = 'tally-speed';
         speed.setAttribute('aria-label', 'Fast Play');
         speed.textContent = 'Fast Play';
+        auto = document.createElement('button');
+        auto.type = 'button';
+        auto.className = 'tally-auto';
+        auto.textContent = 'Auto Deal';
+        auto.setAttribute('aria-label', 'Auto Deal');
+        auto.addEventListener('click', () => { if (auto.isConnected) toggleAuto(); });
         speed.addEventListener('click', () => { if (speed.isConnected) toggleFast(); });
         signal = document.createElement('p');
         signal.className = 'tally-signal';
@@ -795,14 +818,14 @@ const MenuActivityGames = (() => {
             if (!surface.isConnected || !surface.contains(button) || button.disabled ||
                 button.closest('[hidden], [inert]')) return false;
             if (profileBox.open) return profileBox.contains(button) && button.matches('button.tally-key');
-            if (table.contains(button)) return button === speed || button.matches('button.tally-player');
+            if (table.contains(button)) return button === speed || button === auto || button.matches('button.tally-player');
             return !sizing.hidden && sizing.contains(button) && (button === increase || button === decrease ||
               Array.from(presets.children).includes(button));
           }
         };
       },
-      suspend() {},
-      resume: update,
+      suspend() { pause(true); },
+      resume() { update(); pause(false); },
       requestExit: () => ({ status: 'allow' }),
       dispose() { root?.remove(); root = undefined; }
     };

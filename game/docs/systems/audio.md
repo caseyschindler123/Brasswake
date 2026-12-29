@@ -74,11 +74,13 @@ In the [Stable Audio preparation tool](../../../arttools/music/prepare_stable_au
 
 ## Effects budget
 
-**Poker chips.** A single chip uses one dry contact, two to five chips use a short cluster and larger transfers use the stack slide. A sweep reuses the slide at a lower pitch. Raises land louder. Fast Play shortens and softens the cues. Variation stays independent of the deal. Only the active table requests these clips. Preload on entry, use the Effects level and keep movement silent on restore or redraw. See the [card room](card-room.md) and [source catalog](../../../arttools/music/effects.json).
+**Poker chips.** Every blind posting, call, bet and raise uses the same small-stack recording with a small gain variation. The blinds share one cue. Fast Play softens it. Each accepted check plays a short synthesized table knock through Effects. Preload the stack at the table. Collection, payout, slider previews, redraw and restore stay silent. See the [card room](card-room.md) and [source catalog](../../../arttools/music/effects.json).
 
 Keep the source WAV inventory below 10 MiB (10,485,760 bytes). The [build](../01_ARCHITECTURE.md#build-test-publish) independently requires the packaged effects, field recordings and credits together to stay below 10 MiB. Music is separate. See [audio preparation](../../../arttools/music/README.md) and the [boundary tests](../../qa/rules/field-sound.test.cjs).
 
 ## Decision log
+
+- 2026-12-29. Use one short stack for all wager sizes and a separate light knock for checks. Avoid a second menu click on a poker action.
 
 - 2026-12-29. Choose the poker landing from the actual chip transfer and keep sweeps separate from menu clicks.
 

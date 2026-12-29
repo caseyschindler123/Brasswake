@@ -324,6 +324,7 @@
     "poker_room.js",
     "poker_chips.js",
     "poker_session.js",
+    "poker_playback.js",
     "casino.js",
     "menu_roulette_wheel.js",
     "menu_activity_dojo.js",
