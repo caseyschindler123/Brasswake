@@ -51,7 +51,7 @@ const Techniques = (() => {
       ['force-wave', 'Force Wave', 'push', .9, 9, 3.5, 1.5, 'enemy', 'Push the enemy away and make room to move.'],
       ['ward', 'Ward', 'ward', 16, 10, 0, 1.4, 'self', 'Raise a ward to absorb damage from the next blow.'],
       ['healing', 'Mend', 'heal', 18, 12, 0, 1.8, 'self', 'Restore some of your lost health.'],
-      ['mana-siphon', 'Mana Siphon', 'siphon', .85, 4, 4.25, 1.75, 'enemy', 'Draw mana back when the spell strikes an enemy.'],
+      ['mana-siphon', 'Mana Siphon', 'siphon', .85, 4, 4.25, 1.75, 'enemy', 'Restore up to 10 mana when you hit a caster.'],
       ['crystal-shard', 'Crystal Shard', 'expose', 1.35, 12, 5.25, 1.9, 'enemy', 'Leave the enemy exposed to your next hit.'],
       ['rewrite', 'Rewrite', 'disrupt', 1.35, 15, 5, 2.05, 'enemy', 'Disrupt the enemy’s next attack.'],
       ['unwrite', 'Unwrite', 'disrupt', 1.7, 18, 5.5, 2.4, 'enemy', 'Interrupt the enemy and hold off their next attack for longer.']

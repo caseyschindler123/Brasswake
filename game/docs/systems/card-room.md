@@ -38,13 +38,13 @@ On your turn open a portrait or **Read the table**. Browse eligible players and 
 
 One submission spends the street’s read. The household’s [Circle 0–VIII policy](sql-mastery.md) can grant an automatic read. Otherwise solve an isolated Northline report. A correct answer reports apparent confidence, a partial answer gives a broader impression and an error or wrong answer reveals nothing. An eager beginner can be confident and wrong. Visible distress can make the next street easier to read. Reads give no mastery credit, reveal no hidden cards and never alter the pot.
 
-Blackjack’s between-hand study derives the running count from cards already shown. The Crooked Wheel keeps spin study and pocket selection. The three table games use isolated company reports. Exam study remains separate.
+Blackjack’s between-hand study shows rows from a company report. The Crooked Wheel offers an exploratory query and a graded report. These exercises use isolated business data. Players make their own decisions about cards, pockets and wagers. Exam study remains separate.
 
 ## Study rounds
 
 - **MB-800 Mastery and MB-820 Mastery.** The poker dealer at each card room deals Business Central functional consultant and AL developer questions. Choose any exam area or a mixed draw weighted by its Microsoft outline. The account shares a 0–100 mastery score for each of four functional and six developer areas across all worlds and characters. The exam overview is a weighted average. These scores sit outside the 700-point character budget.
 - **Rounds and progression.** The first round per device-local calendar day is free across both games. Later rounds cost 3 gold. Both games and all characters share five starts per town per day. Opening a round consumes its seat and saves its question and answer order on the paying character. A returning player can finish it at a casino. A correct easy/medium/hard answer adds 0.5/0.8/1.2 area points and awards 4–6/6–10/10–16 gold. An incorrect answer deducts 0.5/0.4/0.3 points, with a zero floor. Correct easy answers have a 10% bandage chance and medium answers a 10% regional-material chance. For correct hard answers at area mastery 70 or higher, the rare weapon chance is 0.1%, scaled to the highest equipment tier carried or banked. A full bag uses ordinary overflow resale.
-- **Study and review.** Area scores below 20 deal easy cases. At 20, 40 and 70 the easy/medium/hard shares are 65/35/0, 30/50/20 and 20/40/40 percent. Eligible draws favor unseen questions and revisit missed material. Each answer explains the decision and links to Microsoft Learn. Ledger → Exam practice keeps first-answer accuracy by area and free review of past mistakes. Questions and explanations are packaged for offline play. Opening an external reference requires connectivity.
+- **Study and review.** Area scores below 20 deal easy cases. At 20, 40 and 70 the easy/medium/hard shares are 65/35/0, 30/50/20 and 20/40/40 percent. Eligible draws favor unseen questions and revisit missed material. Each answer explains the decision and links to Microsoft Learn. Ledger → Exams keeps first-answer accuracy by area and free review of past mistakes. Questions and explanations are packaged for offline play. Opening an external reference requires connectivity.
 
 - MB-800 and MB-820 each offer four answers. Tap a row to select it. Choose a different row to change the selection. **Submit answer** becomes available after a selection and grades it once. Starting a paid round still costs the displayed fee. Changing the selection costs nothing and leaves progress and rewards untouched.
 
@@ -55,6 +55,8 @@ The Capital Open accepts one entry per account on Saturday or Sunday for 500 gol
 The device-local Saturday identifies the weekend. Finish or forfeit an older entry before registering again. Resolve one hand at every table before rebalancing. Blinds advance every eight completed rounds. Rank simultaneous eliminations by starting stack, splitting tied places’ prizes with odd gold in entrant-ID order. Forfeiting redistributes chips to the remaining players and pays no prize. Settlement records the champion and clears the run once.
 
 ## Decision log
+
+- 2026-12-29. Describe the report results available at blackjack and the wheel separately from poker confidence reads and Ledger exam review.
 
 - 2026-12-29. Share table identity, timing, chip counts, visible reactions and targeted reads between cash games and the Open. Keep cash refunds and tournament checkpoints separate.
 

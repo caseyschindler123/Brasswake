@@ -16,7 +16,7 @@ Resolve the world and character before accepting a write. Keep the last readable
 
 `starterWeapon` stores owner, item ID, discipline and grant source. Migration checks the surviving first-day reference on a named arrival, including both body formats and the bank. A later guide can begin with a different weapon. Never infer ownership from equipped gear, rarity, name or a generic starter roll. The free replacement and its claim commit together.
 
-**Northline progress.** Older mastery awards and earned work benefits survive the upgrade. Earlier answers provide historical context. New evidence requires an independent result against the current course. Local learner names, recent results and check dates belong to the world and travel with its export. Attack allowances and offensive recovery belong to the acting character. The retired Auto Boost preference grants no actions. See [mastery](sql-mastery.md) and [combat](combat.md).
+**Northline progress.** Older mastery awards and earned work benefits survive the upgrade. Earlier direct component successes survive alongside historical totals. Family coverage needs new independent examples. Named learners start with their own evidence. Local learner names, recent results and check dates belong to the world and travel with its export. Attack allowances and offensive recovery belong to the acting character. The retired Auto Boost preference grants no actions. See [mastery](sql-mastery.md) and [combat](combat.md).
 
 **Update recovery.** Choose **Your saves → Back up save → Save file** to export the current account. A dated **Before update** button downloads an earlier copy. Open **Your saves → Load save**, select the file and confirm the load to restore all worlds. Export current progress before restoring. Device copies can disappear if browser data is cleared. Keep an external file too.
 
@@ -83,6 +83,8 @@ For local records see [rooms](../world/settlements.md), [houses](housing.md), [d
 - **Multiplayer:** discussed and set aside.
 
 ## Decision log
+
+- 2026-12-29. Document how preserved household skill evidence contributes to component checks. The save format stays unchanged.
 
 - 2026-12-28. Planned for Northline. Preserve household entitlements and keep each learner’s new evidence separate.
 

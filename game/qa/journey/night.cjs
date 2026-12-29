@@ -222,6 +222,17 @@ async function submitExample(ctx) {
 async function bout(ctx) {
   const {button, use, see} = controls(ctx);
   await open(ctx,'dojo',{style:'mixed'});
+  const editor=ctx.page.locator('#sql:visible');
+  await editor.fill('SELECT missing_column FROM missing_table');
+  await use(button('Run'));
+  await see('#enc', /That query did not run/);
+  await editor.fill('SELECT 1');
+  await use(button('Run'));
+  const repair=await see('#enc', /Retry\. No point\./);
+  assert.doesNotMatch(await repair.innerText(),/specialist takes this exchange/);
+  await see('#enc', /You 0 · specialist 0/);
+  await checkpoint(ctx,'dojo-retry');
+  await use(button('Next question'));
   for (let score = 1; score <= 3; score++) {
     await submitExample(ctx);
     await see('#enc', /That worked/);

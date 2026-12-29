@@ -647,7 +647,7 @@ const CombatController = (() => {
           }
           if(d.effect==='push')h.push(e,Math.ceil(2*q));
           if(d.effect==='expose')es.exposed=4*q;
-          if(d.effect==='siphon'&&es.profile.magic){const restored=Math.min(h.maxMana()-s.mana,Math.round(10*q));s.mana+=restored;note=`Drained ${restored} mana from the caster.`;}
+          if(d.effect==='siphon'&&es.profile.magic){const restored=Math.min(h.maxMana()-s.mana,Math.round(10*q));s.mana+=restored;note=`Restored ${restored} mana.`;}
         }
         const siphonNote=landed>0&&d.effect==='siphon'&&es.profile.magic?' '+note:'';
         note=landed>0?`${d.name} dealt ${landed} damage.`+siphonNote:'The attack missed.';

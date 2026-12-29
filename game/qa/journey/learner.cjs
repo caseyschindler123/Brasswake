@@ -13,7 +13,7 @@ async function learner(ctx){
   world.slots[0].gd=-1;
   world.slots[0].firstDay=null;
   world.sqlMastery=mastery.fresh();
-  world.sqlMastery.circles[1].stage=4;
+  Object.assign(world.sqlMastery.circles[1],{stage:4,attempts:25,recent:Array(20).fill(1)});
   await page.addInitScript(({seed,key,origin})=>{
     if(window===top&&location.origin===origin&&!localStorage.length)localStorage.setItem(key,JSON.stringify(seed));
   },{seed,key,origin:new URL(url).origin});
@@ -26,6 +26,11 @@ async function learner(ctx){
   await use('[data-menu-target="circle-1"]:visible');
   const select='.sql-study summary', check='[data-a="studycheck"]';
   await page.locator(check).waitFor();
+  const current=page.locator('.mastery-current');
+  assert.match(await current.innerText(),/^80%/);
+  await use(current);
+  assert.match(await page.locator('.mastery-cell-detail').innerText(),/80% automatic.*\+16% bonus/);
+  await checkpoint(ctx,'before-transfer');
   await use(select);
   await page.locator('[data-learner]').fill('Alex');
   await use('[data-a="studyadd"]');
@@ -52,7 +57,19 @@ async function learner(ctx){
   assert.equal(await page.locator(check).count(),0);
   const saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).worlds[0],key);
   assert.equal(mastery.summary(saved,1).allowance,120);
+  assert.match(await current.innerText(),/^100%/);
   assert.equal(saved.sqlMastery.learners[0].sqlMastery.circles[1].masteredAt,null);
   await checkpoint(ctx,'household-progress');
+  await use(select);
+  await use('[data-a="studyswitch"][data-name="Alex"]');
+  await page.locator('.sql-study h3').filter({hasText:'Alex'}).waitFor();
+  await use('[data-menu-action="ledger.practice"][data-menu-target="filter"]:visible');
+  await page.locator('#sql:visible').fill('SELECT 1');
+  await use(button('Run'));
+  await page.getByText('Alex · Attempt counted toward mastery. 1 qualifying attempt in Circle I.').waitFor();
+  const practiced=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).worlds[0],key);
+  assert.equal(mastery.personal(practiced,1).attempts,1);
+  assert.equal(mastery.summary(practiced,1).attempts,26);
+  await checkpoint(ctx,'personal-practice');
 }
 module.exports={name:'ledger-learner',run:learner,localOnly:true,timeout:120000};

@@ -46,6 +46,7 @@ const SqlMastery = (() => {
   }
 
   const DAY = 86400000, GAP = 12, MAX_LEARNERS = 8;
+  const beforeTransfer = required => required || 20;
   const validName = name => typeof name === 'string' && /^[\p{L}\d][\p{L}\d ._-]{0,23}$/u.test(name);
   const familyList = () => learning.FAMILIES || learning.CONCEPTS.map(({id,circle}) => ({id,circle,concepts:[id]}));
   const stages = ['Learning', 'Practicing', 'Developing', 'Proficient', 'Ready for a check', 'Mastered', 'Retention verified'];
@@ -203,7 +204,7 @@ const SqlMastery = (() => {
     const level = mastered ? record.changeAt != null ? 6 : 5 : check.available || ready ? 4 : earned;
     const legacy = record.legacy;
     const workRate = legacy ? matrix(circle,legacy.attempts,sum(legacy.recent),legacy.recent.length).requiredPercent : 100;
-    const requiredPercent = mastered ? 0 : Math.min(workRate || 20, base.requiredPercent || 20);
+    const requiredPercent = mastered ? 0 : Math.min(beforeTransfer(workRate), beforeTransfer(base.requiredPercent));
     const automaticPercent = 100 - requiredPercent;
     const recommendation = {
       help:'Start with the example, then write the missing condition independently.',
@@ -225,6 +226,34 @@ const SqlMastery = (() => {
       stage:stages[level], allowance:allowances[level], gaps, recommendation, focus:record.focus || missing[0],
       ready, check, earned
     };
+  }
+
+  // This view is shared by the Ledger and monastery teachers. Old lesson
+  // achievements stay in learning.ready, independently of current practice gaps.
+  function studyTopics(world, ids) {
+    const wanted = new Set(ids);
+    const circles = new Set(learning.CONCEPTS.filter(c => wanted.has(c.id)).map(c => c.circle));
+    const gaps = new Set([...circles].flatMap(circle => personal(world,circle)?.missing || []));
+    const missing = [...wanted].filter(id => gaps.has(id));
+    return {missing, count:wanted.size, covered:wanted.size-missing.length, name:selected(world)?.name || 'Household'};
+  }
+
+  function workGrid(progress) {
+    const cells = grid(progress.circle);
+    // Project the current household award, including permanent and migrated
+    // benefits. Other cells show the standard bands for this mastery stage.
+    for (const row of cells) for (const cell of row) {
+      const current = progress.started && cell.row === progress.row && cell.column === progress.column;
+      if (current) {
+        const {requiredPercent,automaticPercent,bonusPercent} = progress;
+        Object.assign(cell,{requiredPercent,automaticPercent,bonusPercent});
+      } else if (!progress.mastered && cell.requiredPercent === 0) {
+        cell.requiredPercent = beforeTransfer(cell.requiredPercent);
+        cell.automaticPercent = 100 - cell.requiredPercent;
+        cell.bonusPercent = cell.automaticPercent / 5;
+      }
+    }
+    return cells;
   }
 
   function title(world) {
@@ -488,12 +517,12 @@ const SqlMastery = (() => {
     for (let answers = 1; answers <= cutoff; answers++) {
       recent.push(1);
       if (recent.length > WINDOW) recent.shift();
-      const required = matrix(circle, progress.attempts + answers, sum(recent), recent.length).requiredPercent || 20;
+      const required = beforeTransfer(matrix(circle, progress.attempts + answers, sum(recent), recent.length).requiredPercent);
       if (required < progress.requiredPercent) return {answers, automaticPercent: 100 - required};
     }
     return null;
   }
-  return Object.freeze({titleRequirements, nextImprovement, chance, quantity, fresh, normalize, matrix, grid, summary, title, policy, actionRoll, observe, assess, validCircle, learners, selectLearner, personal, checkTask});
+  return Object.freeze({titleRequirements, nextImprovement, chance, quantity, fresh, normalize, matrix, grid, workGrid, studyTopics, summary, title, policy, actionRoll, observe, assess, validCircle, learners, selectLearner, personal, checkTask});
 })();
 
 if (typeof module !== 'undefined') module.exports = SqlMastery;

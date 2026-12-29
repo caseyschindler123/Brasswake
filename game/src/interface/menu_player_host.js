@@ -8,7 +8,7 @@ const MenuPlayerHost = (() => {
   const commandTypes = new Set(['bag.action', 'bag.inspect', 'kit.action', 'kit.guide', 'ledger.practice', 'character.command', 'journal.follow', 'ledger.command']);
 
   function create(game) {
-    const { ProfessionInventory, ProfessionKitView, FieldJournal, SqlMastery, Learning, ProfessionLearning } = game.rules;
+    const { ProfessionInventory, ProfessionKitView, FieldJournal, SqlMastery, Learning } = game.rules;
     const frames = new Map();
     let pending;
     const shell = () => game.shell();
@@ -171,18 +171,16 @@ const MenuPlayerHost = (() => {
       const available = game.masteryAllowed();
       const practiceReason = game.practiceReason?.() ||
         ((!game.state().ready || !canAct()) ? 'Independent practice is unavailable right now.' : undefined);
-      const circles = game.masteryTopics.map((topic, circle) => ({
-        ...SqlMastery.summary(world, circle), topic, improvement: SqlMastery.nextImprovement(world, circle),
-        concepts: Learning.CONCEPTS.filter(concept => concept.circle === circle).map(concept => {
-          const readiness = ProfessionLearning.readiness(world, concept.id);
-          const correct = readiness.attempts.filter(attempt => attempt.ok);
-          return {
-            id: concept.id, title: concept.title, ready: readiness.ready, correct: correct.length,
-            datasets: new Set(correct.map(attempt => attempt.data)).size,
-            forms: new Set(correct.map(attempt => attempt.variant)).size
-          };
-        })
-      }));
+      const circles = game.masteryTopics.map((topic, circle) => {
+        const household = SqlMastery.summary(world, circle);
+        const learner = SqlMastery.learners(world).active;
+        const study = learner ? SqlMastery.personal(world, circle) : household;
+        return {
+          ...household, topic, study, learner,
+          concepts: Learning.CONCEPTS.filter(concept => concept.circle === circle).map(({id,title}) =>
+            ({ id, title, ready: !study.missing.includes(id) }))
+        };
+      });
       return { available, practiceReason, circles, title: SqlMastery.title(world), titles: SqlMastery.titleRequirements };
     }
 
