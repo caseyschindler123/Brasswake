@@ -1929,10 +1929,8 @@
       const style=MountainTerrain.reliefStyles[shape.reliefRegion];
       const clearance=rockReliefClearance(shape,style);
       const worldX=(shape.lo-1)*T,worldY=shape.back*T/2;
-      const project=([x,y,z])=>[(x-y)*T-worldX,(x+y)*T/2-worldY-z];
-      const scree=rockReliefScree(shape,project,clearance);
       const patchWidth=Math.ceil((shape.hi-shape.lo+2)*T/rockPatchSide);
-      view={shape,style,clearance,scree,patchWidth,worldX,worldY,region:shape.reliefRegion,slots:new Map()};
+      view={shape,style,clearance,patchWidth,worldX,worldY,region:shape.reliefRegion,slots:new Map()};
       visibleRockRelief.set(shape,view);
     }
     view.frame=rockReliefFrame;
@@ -2408,7 +2406,7 @@
   function ridgeSheet(region) {
     const source=img('sc.webp');
     if(!source.ok)return null;
-    if(region===1)return source.im;
+    if(region!==5&&region!==7)return source.im;
     if(ridgeSheets.has(region))return ridgeSheets.get(region);
     const ice=region===7;
     const sheet=mk(820,806);
@@ -2432,6 +2430,50 @@
     p.putImageData(data,0,0);
     ridgeSheets.set(region,sheet);
     return sheet;
+  }
+
+  // Tint only the cuts a region actually uses. Moss follows exposed tops
+  // and damp feet. Preserve the cool clefts in the pale marble.
+  const localStoneCuts=new Map();
+  function drawStone(g,sheet,region,name,x,y,w,h) {
+    const cut=AD.scen[name];
+    const ochre=region===3&&name.startsWith('ridge');
+    if(!ochre&&region!==2&&region!==6&&region!==8){
+      g.drawImage(sheet,...cut,x,y,w,h);
+      return;
+    }
+    const key=region+'/'+name;
+    let face=localStoneCuts.get(key);
+    if(!face){
+      const [sx,sy,width,height]=cut;
+      face=mk(width,height);
+      const p=face.getContext('2d');
+      p.drawImage(sheet,sx,sy,width,height,0,0,width,height);
+      const image=p.getImageData(0,0,width,height),d=image.data;
+      for(let i=0;i<d.length;i+=4){
+        if(!d[i+3])continue;
+        const l=d[i]*.32+d[i+1]*.52+d[i+2]*.16;
+        const grass=d[i+1]>d[i+2]+27;
+        const u=i/4%width,v=Math.floor(i/4/width);
+        if(region===2){
+          const wet=Math.max(0,v/height-.54)*1.1;
+          const moss=grass||Math.sin(u*.041+v*.026)+Math.cos(v*.078)+l/130>1.92;
+          const base=l*(.78-wet*.64);
+          d[i]=base+(moss?3:1);d[i+1]=base+(moss?17:3);d[i+2]=base*(moss?.46:.8)+6;
+        }else if(ochre){
+          d[i]=l*1.18+16;d[i+1]=l*.92+7;d[i+2]=l*.66+5;
+        }else if(region===6){
+          d[i]=l*.63+3;d[i+1]=l*.64+(grass?17:4);d[i+2]=l*.76+(grass?-16:15);
+        }else if(!grass){
+          const seam=u*.05+v*.028+.35*Math.sin(u*.043-v*.031)+.06*Math.cos(v*.24);
+          const tone=l*1.04+Math.min(50,l*.49)-25*Math.max(0,1-18*Math.abs(Math.sin(seam)));
+          d[i]=tone+6;d[i+1]=tone;d[i+2]=tone*.88+12;
+        }
+      }
+      p.putImageData(image,0,0);
+      localStoneCuts.set(key,face);
+    }
+    g.drawImage(face,x,y,w,h);
   }
 
   // Fractured basalt shafts. Keep top and both visible planes in the same
@@ -2499,7 +2541,7 @@
     const id=region*2+variant;
     if(foothillCuts.has(id))return foothillCuts.get(id);
     const ice=region===7,fire=region===5;
-    const pattern=gpat(ice?'snow':fire?'volcanic':'meadow');
+    const pattern=gpat(MountainTerrain.profiles[region].ground);
     if(!pattern)return null;
     const w=224,h=96,c=mk(w,h),p=c.getContext('2d');
     p.fillStyle=pattern;p.translate(-variant*w,0);p.fillRect(variant*w,0,w,h);
@@ -2537,9 +2579,9 @@
     g.imageSmoothingQuality='high';
     g.drawImage(bank,-w/2,-h,w,h*1.19);
     const fire=region===5;
-    const stone=seed%3?'ridge0':'boulders';
+    const stone=region===3?'ridge1':seed%3?'ridge0':'boulders';
     const size=w*(.19+.18*hash(seed,0,4));
-    g.drawImage(sheet,...AD.scen[stone],-.34*w,-.45*h,size,h*.43);
+    drawStone(g,sheet,region,stone,-.34*w,-.45*h,size,h*.43);
     if(w<40)return;
     const place=(key,u,v,size)=>{
       const plant=landscapePiece(region,key);
@@ -2547,14 +2589,22 @@
       const scale=Math.min(1,w*size/lw(plant.c),h*(1-v)/lh(plant.c));
       g.drawImage(plant.c,w*u-plant.ax*scale,-v*h-plant.ay*scale,lw(plant.c)*scale,lh(plant.c)*scale);
     };
-    if(!fire&&seed%3!==1)place(region===7?'tree4':'tree0',.13,.26,.43);
-    place(fire?'detail2':seed%3?'detail0':'detail3',.21,.12,.25);
-    if(seed%4===0)place(fire?'detail1':'detail3',-.1,.22,.18);
+    if(region===2){
+      place('detail2',.13,.19,.32);place('detail3',-.06,.09,.27);
+    }else if(region===3){
+      place(seed%2?'detail0':'detail3',.19,.14,.21);
+    }else if(region===6){
+      place(seed%4?'detail1':'detail0',.18,.23,.31);place('detail2',-.08,.13,.25);
+    }else{
+      if(!fire&&seed%3!==1)place(region===7?'tree4':'tree0',.13,.26,.43);
+      place(fire?'detail2':seed%3?'detail0':'detail3',.21,.12,.25);
+      if(seed%4===0)place(fire?'detail1':'detail3',-.1,.22,.18);
+    }
   }
 
   function paintRidge(g,view,L,A,R,B) {
     const {region,worldX,worldY,clearance,shape}=view;
-    if(region!==1&&region!==5&&region!==7)return false;
+    if(!MountainTerrain.profiles[region])return false;
     const sheet=ridgeSheet(region);
     if(!sheet)return false;
     const ice=region===7,fire=region===5;
@@ -2578,22 +2628,34 @@
         continue;
       }
       const apron=row<0;
-      const kind=seed%13;
-      const name=row===-2?(kind<6?'ridge0':'ridge1'):apron||w<23||h<19?(kind<6?'boulders':kind<9?'ridge0':'ridge1'):
-        ice?(w<53||h<41?(kind<7?'ridge0':'ridge1'):kind<5?'snowpeak1':kind<9?'snowpeak0':kind<11?'peak0':'peak1'):
-        (kind<4&&h>32?'cliff':kind<7?'ridge0':kind<10?'ridge1':kind===12?'peak0':'peak1');
-      if(!fire&&name==='cliff')w=Math.min(w,h*.99);
-      else if(!fire&&name==='boulders')w=Math.min(w,h*1.25);
-      if((apron||!fire)&&name.startsWith('ridge')){
-        h=Math.min(h,w*.84);
-        w=Math.min(w,h*1.82);
+      const name=MountainTerrain.ridgePiece(region,row,w,h,seed);
+      if(region===2||region===4){
+        h=Math.min(h,w*(region===2?.38:.49));
+        w=Math.min(w,h*3.2);
+      }else if(region===3){
+        w=Math.min(w,h*2.25);
+        h=Math.min(h,w*(name==='sandstone0'?.82:1.12));
+      }else if(region===6&&!apron){
+        w=Math.min(w,h*1.38);
+        h=Math.min(h,w*(name.startsWith('peak')?1.72:1.04));
+      }else if(region===8){
+        w=Math.min(w,h*1.88);
+        h=Math.min(h,w*.92);
+      }else{
+        if(!fire&&name==='cliff')w=Math.min(w,h*.99);
+        else if(!fire&&name==='boulders')w=Math.min(w,h*1.25);
+        if((apron||!fire)&&name.startsWith('ridge')){
+          h=Math.min(h,w*.84);
+          w=Math.min(w,h*1.82);
+        }
+        if(!fire&&name.startsWith('peak'))h=Math.min(h,w*.88);
+        if(name.startsWith('snowpeak'))w=Math.min(w,h*1.42);
       }
-      if(!fire&&name.startsWith('peak'))h=Math.min(h,w*.88);
-      if(name.startsWith('snowpeak'))w=Math.min(w,h*1.42);
       g.save();
       g.translate(x,y);
       g.imageSmoothingEnabled=true;
       g.imageSmoothingQuality='high';
+      if(region===6&&!apron)g.transform(1,0,-.11-.17*hash(seed,2,53),1,0,0);
       if(seed&256)g.scale(-1,1);
       if(!fire)g.transform(1,(hash(seed,13,86)-.5)*.12,0,1,0,0);
       const shadow=g.createRadialGradient(0,0,0,0,0,1);
@@ -2602,7 +2664,7 @@
       g.fillStyle=shadow;g.fillRect(-1,-1,2,2);g.restore();
       if(!apron&&fire&&w>7&&h>w*.85)basaltJoint(g,sheet,0,0,w,h,seed);
       else {
-        g.drawImage(sheet,...AD.scen[name],-w/2,-h,w,h);
+        drawStone(g,sheet,region,name,-w/2,-h,w,h);
         if(row>0&&!fire&&w>25&&hash(seed,1,82)<(ice?.16:.29)){
           const brush=landscapePiece(region,hash(seed,5,8)>.5?'detail0':'detail3');
           if(brush){
@@ -2790,8 +2852,11 @@
     if(shape.art.k!=null&&audit?.rangeDraws)audit.rangeDraws.set(shape.art.k,(audit.rangeDraws.get(shape.art.k)||0)+1);
     if(layer.rockFloor&&localStyle){
       // The ridge kit supplies its own talus and contact shadows.
-      if([1,5,7].includes(shape.reliefRegion)&&ridgeSheet(shape.reliefRegion))return;
-      const {scree,clearance}=rockReliefView(shape);
+      if(ridgeSheet(shape.reliefRegion))return;
+      const view=rockReliefView(shape);
+      const {worldX,worldY,clearance}=view;
+      const project=([x,y,z])=>[(x-y)*T-worldX,(x+y)*T/2-worldY-z];
+      const scree=view.scree??=rockReliefScree(shape,project,clearance);
       g.save();g.translate(left,top);
       g.clip(shape.path);
       if(clearance&&shape.art.kind==='sc_boulders')g.clip(clearance.clip);

@@ -172,12 +172,44 @@ const MountainTerrain = (() => {
       (stoneSeed(i,j+1)*(1-a)+stoneSeed(i+1,j+1)*a)*b)/4294967296;
   }
 
+  // Spacing and dimensions are in projected field pixels. The existing
+  // survey owns the rise limit, rock material, physical cells and passages.
+  const profiles = [
+    null,
+    { pitch:29, step:26, breadth:2.14, bank:45, ground:'meadow',    apron:23 },
+    { pitch:34, step:21, breadth:2.32, bank:27, ground:'marsh',     apron:18 },
+    { pitch:35, step:33, breadth:1.82, bank:33, ground:'dry',       apron:21 },
+    { pitch:42, step:24, breadth:2.23, bank:36, ground:'meadow',    apron:23 },
+    { pitch:11, step:23, breadth:1.58, bank:37, ground:'volcanic',  apron:17 },
+    { pitch:25, step:32, breadth:1.86, bank:40, ground:'forest',    apron:21 },
+    { pitch:47, step:41, breadth:2.10, bank:40, ground:'snow',      apron:19 },
+    { pitch:34, step:31, breadth:1.86, bank:32, ground:'lush',      apron:26 }
+  ];
+
+  // Select whole painted silhouettes before drawing. The material remains
+  // stable as the player moves between neighbouring courses.
+  function ridgePiece(region,row,w,h,seed) {
+    const kind=seed%13,low=row<0||w<23||h<19;
+    if(region===3)return low?(kind<8?'ridge1':'ridge0'):kind<7?'sandstone0':'sandstone1';
+    if(region===2)return low&&kind<5?'boulders':kind<8?'ridge1':'ridge0';
+    if(region===4&&!low)return kind<5?'cliff':kind<10?'ridge1':'ridge0';
+    if(region===6&&!low)return kind<4?'peak2':kind<7?'peak0':kind<11?'ridge0':'cliff';
+    if(region===8&&!low)return kind<5?'cliff':kind<9?'ridge0':kind<11?'peak1':'ridge1';
+    if(row===-2)return kind<6?'ridge0':'ridge1';
+    if(low)return kind<6?'boulders':kind<9?'ridge0':'ridge1';
+    if(region===7){
+      if(w<53||h<41)return kind<7?'ridge0':'ridge1';
+      return kind<5?'snowpeak1':kind<9?'snowpeak0':kind<11?'peak0':'peak1';
+    }
+    return kind<4&&h>32?'cliff':kind<7?'ridge0':kind<10?'ridge1':kind===12?'peak0':'peak1';
+  }
+
   // Work in absolute projected ground coordinates. Each cell contributes
   // one diamond to the connected strips beneath the painted escarpment.
   function ridgeCourses(region,cells,stride,tile) {
-    if(region!==1&&region!==5&&region!==7)return null;
+    if(!profiles[region])return null;
     const ice=region===7,fire=region===5;
-    const pitch=ice?47:fire?11:29,step=ice?41:fire?23:26;
+    const {pitch,step,breadth,bank,apron}=profiles[region];
     const footprint=new Set(cells);
     const bands=new Map(),faces=[];
     for(const i of cells){
@@ -222,13 +254,13 @@ const MountainTerrain = (() => {
           const key=stoneSeed(x,row+31*region);
           const u=x+(row?((key&255)/255-.5)*pitch*.5:0);
           const v=Math.max(a+1,b-initial-row*step+((key>>>8&255)/255-.5)*initial*.69);
-          const w=pitch*(fire?1.58:ice?2.1:2.14)*(.84+.36*(key>>>16&255)/255);
+          const w=pitch*breadth*(.84+.36*(key>>>16&255)/255);
           const high=.45+.54*roll+.27*(key>>>24)/255;
           const shelf=fire&&!row?.44+.46*roll+.29*(key>>>24)/255:high+.12*row;
           // One winding low point crosses several adjacent faces, then
           // tapers away into taller ground as the ridge recedes.
           const crest=smooth((reliefNoise(u+v*.38,v*.44,69)-.25)*2.2);
-          const shoulder=ice?.53+.47*crest:.24+.76*crest;
+          const shoulder=ice||region===6?.53+.47*crest:.24+.76*crest;
           const lift=Math.min(1,shoulder+row*.19);
           const h=reliefStyles[region].rise*Math.min(1,shelf)*Math.min(1,.44+(b-a)/85)*lift;
           for(const scale of [1,.79,.6,.39,.23]){
@@ -243,7 +275,7 @@ const MountainTerrain = (() => {
       const k=stoneSeed(x,97),band=bands.get(Math.floor(x/4));
       for(const [a,b] of band||[]){
         const y=Math.max(a,b-3-(k&255)/255*4);
-        const w=(fire?17:ice?19:23)*(.55+.87*(k>>>16&255)/255);
+        const w=apron*(.55+.87*(k>>>16&255)/255);
         for(const scale of [1,.68,.42,.25]){
           if(!supported(x,y,w*scale*.54))continue;
           faces.push({x,y,w:w*scale,h:w*scale*(.51+.22*(k>>>8&255)/255),seed:k,row:-1});
@@ -272,7 +304,7 @@ const MountainTerrain = (() => {
         const seed=stoneSeed(x,b);
         const w=81+seed%35;
         const roll=reliefNoise(x,b*.63,67);
-        const h=Math.min(reliefStyles[region].rise,(ice?40:fire?37:45)*(1.17-.40*roll));
+        const h=Math.min(reliefStyles[region].rise,bank*(1.17-.40*roll));
         for(const scale of [1,.8,.62,.44]){
           const y=b-2-w*scale*.105;
           if(!supported(x,y,w*scale*.42))continue;
@@ -288,7 +320,7 @@ const MountainTerrain = (() => {
     }
     // A limestone formation can turn faster than the course spacing.
     // Underlay the turns with sloping shelves. Leave every open cell clear.
-    if(region===1){
+    if(region===1||region===4){
       const columns=new Map();
       const bucket=x=>{
         const key=Math.floor(x/tile);
@@ -773,7 +805,7 @@ const MountainTerrain = (() => {
     }
   }
 
-  return { regions, widths, plan, artFor, saddle, contact, frontDepth, fitCrest, reliefStyles, reliefMesh, ridgeCourses,
+  return { regions, widths, plan, artFor, saddle, contact, frontDepth, fitCrest, reliefStyles, reliefMesh, profiles, ridgePiece, ridgeCourses,
     reliefVertex,reliefPatch,reliefCache,reliefScratch,paintReliefPatch,finishReliefPatch,indexRanges,visibleRanges };
 })();
 if (typeof module !== 'undefined') module.exports = MountainTerrain;

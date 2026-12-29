@@ -32,13 +32,25 @@ On 24 December 2026 UTC Casey approved the seventh rebuild c138143b30307d6c397c5
 
 ## Planned regional ridge study
 
-The local prototype uses the connected natural faces in [diagonal dungeons](DUNGEON_DESIGN.md) as a guide. It projects the existing solid rock cells into strips and fits overlapping courses of painted stone to their exposed edges. Only Tallyport limestone, Highwatch granite and Cinderwick basalt use the study. The scenery sheet supplies the painted faces and rubble. The road mask, open arches, foreground reveal and collision survey stay in place. No saved data or camera settings change.
+The local prototype uses the connected natural faces in [diagonal dungeons](DUNGEON_DESIGN.md) as a guide. It projects the existing solid rock cells into strips and fits overlapping courses of painted stone to their exposed edges. All eight field regions use the same fitting rules. The scenery sheet supplies the painted faces and rubble. The road mask, open arches, foreground reveal and collision survey stay in place. No saved data or camera settings change.
 
-The second local study varies the height of adjacent faces together. It fits low banks of meadow, snow and volcanic ground along the front and on occasional sheltered shelves. The central strip of each bank must rest on solid stone. Its feathered edge and planted details stay decorative. Two shaded profiles per region reuse packed ground and vegetation. No additional art files are required.
+The renderer varies the height of adjacent faces together. It fits low banks of regional ground along the front and on occasional sheltered shelves. The central strip of each bank must rest on solid stone. Its feathered edge and planted details stay decorative. Two shaded profiles per region reuse packed ground and vegetation. No additional art files are required.
+
+The local map keeps the reviewed Tallyport limestone, Highwatch granite and Cinderwick basalt. Compare these five additional approaches at default zoom on phone and desktop.
+
+| Region | View | Terrain |
+| --- | --- | --- |
+| Brackwater | 1496, 2811 | Low mossy shelves and reed banks |
+| Haverly | 1294, 1793 | Layered sandstone with broken ochre edges and scrub |
+| Four Fords | 689, 1492 | Broad limestone benches with grassy shoulders |
+| Kell | 1684, 1249 | Leaning slate outcrops with fern banks |
+| Aldermoot | 1108, 1070 | Pale veined marble above lush slopes |
 
 Check the approved views above and the cliff approaches at (1117, 2355), (1244, 489) and (383, 1539) in daylight at default zoom. Inspect both approaches for exposed ground between modules, repeated shapes, road clearance and legibility beside the player. The study awaits visual review.
 
 ## Decision log
+
+- 2026-12-29. Extended the planned local foothill study to the five remaining regions. Keep the earlier comparisons for visual review. No release is scheduled.
 
 - 2026-12-29. Added a local comparison of low foothills and varied ridge heights to the planned study. Preserve the first prototype for review.
 - 2026-12-29. Planned a three-region local comparison at normal zoom. Keep the approved relief as the control until the new treatment is reviewed.

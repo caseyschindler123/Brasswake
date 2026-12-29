@@ -175,7 +175,7 @@ test('regional rock courses keep their feet on the ground through a saddle', () 
     const u=Math.floor((y+x/2)/16),v=Math.floor((y-x/2)/16);
     return ground.has(u+64*v);
   };
-  for(const r of [1,5,7]){
+  for(const r of [1,2,3,4,5,6,7,8]){
     const plan=Terrain.ridgeCourses(r,cells,64,16);
     assert.deepEqual(plan,Terrain.ridgeCourses(r,[...cells].reverse(),64,16));
     assert.ok(plan.some(p=>p.row>0)&&plan.some(p=>p.row<0));
@@ -192,7 +192,19 @@ test('regional rock courses keep their feet on the ground through a saddle', () 
   assert.deepEqual(Terrain.ridgeCourses(1,[],64,16),[]);
   const lone=Terrain.ridgeCourses(7,[10*64+10],64,16);
   assert.ok(lone.length&&lone.every(supported));
-  for(const r of [2,3,4,6,8])assert.equal(Terrain.ridgeCourses(r,cells,64,16),null);
+  for(const r of [0,9])assert.equal(Terrain.ridgeCourses(r,cells,64,16),null);
+});
+
+test('regional crests and loose stones use the intended painted silhouettes', () => {
+  const Terrain=require(sourcePath('mountain_terrain'));
+  const pieces=(r,row,w,h)=>new Set(Array.from({length:13},(_,i)=>Terrain.ridgePiece(r,row,w,h,i)));
+  const crest=r=>pieces(r,1,62,47);
+  assert.deepEqual(crest(2),new Set(['ridge0','ridge1']));
+  assert.deepEqual(crest(3),new Set(['sandstone0','sandstone1']));
+  assert.deepEqual(pieces(3,-1,18,11),new Set(['ridge0','ridge1']));
+  assert.ok(crest(4).has('cliff')&&!crest(4).has('peak2'));
+  assert.ok(crest(6).has('peak2')&&crest(6).has('ridge0'));
+  assert.ok(crest(8).has('cliff')&&!crest(8).has('boulders'));
 });
 
 test('mountain art stays behind a road across the entire projected frontage', () => {
