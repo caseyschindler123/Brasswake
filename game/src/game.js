@@ -16308,8 +16308,7 @@
         button.setAttribute('aria-label',label);
         button.firstElementChild.textContent=name;
       }
-      button.style.left=Math.round(at.x)+'px';
-      button.style.top=Math.round(at.y)+'px';
+      FieldProjection.place(button,at.x,at.y,'center');
     },
   };
 

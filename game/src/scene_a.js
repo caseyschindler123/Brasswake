@@ -1,7 +1,8 @@
 /* ===== SCENE: the top-down world. All art is painted in code at load; nothing is downloaded. ===== */
 const Scene = (() => {
-  const T = 16, W = 52, H = 52, K = 3, TS = T * K;   // K: the ground and the canvas are drawn at three times sprite resolution
+  const T = 16, W = 52, H = 52, K = FieldProjection.density, TS = T * K;   // K: the ground and the canvas are drawn at three times sprite resolution
   let host = null, wrap, cv, cx, ov, ox, zoom = 2, vw = 0, vh = 0, dpr = 1, map = null, P = null, cam = { x: 0, y: 0 }, raf = 0, last = 0, running = false, clock = 0.32, parts = [], fade = 1, banner = null, near = null, lightCv = null;
+  const layerPixel=FieldProjection.pixel;
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const sh = (h, f) => { const c = hex(h); return `rgb(${c.map(v => Math.max(0, Math.min(255, Math.round(v * f)))).join(',')})`; };
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };

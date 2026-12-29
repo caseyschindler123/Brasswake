@@ -556,7 +556,7 @@
     const rig=tender?worldPiece(spec.art):null;
     if(!view||tender&&!rig)return;
     const {left,top,width,height,full,back,front}=view;
-    const atX=Math.round(cx*K)/K+left*scale,atY=Math.round(cy*K)/K+top*scale;
+    const atX=layerPixel(cx)+left*scale,atY=layerPixel(cy)+top*scale;
     const depth=x+y+spec.length/2;
     if(water)list.push([depth,null,g=>g.drawImage(full,atX,atY,width*scale,height*scale)]);
     else{
@@ -594,7 +594,7 @@
     if(!paint)return;
     const scale=o.sc||1, [cx,cy]=tallyView.project(o.x+.5,o.y+.5);
     const width=lw(paint)*scale,height=lh(paint)*scale;
-    const left=Math.round((cx-sprite.ax*scale)*K)/K,top=Math.round((cy-sprite.ay*scale)*K)/K;
+    const left=layerPixel(cx-sprite.ax*scale),top=layerPixel(cy-sprite.ay*scale);
     if(left+width<0||left>vw||top+height<0||top>vh)return;
     const [w,h]=[paint.width,paint.height];
     let split=wreckPaint.get(paint);

@@ -590,7 +590,7 @@
         const native=spr(kind,site.region);
         if(!native?.c)continue;
         const [x,y]=tallyEffectPoint(gx,gy,0,left,top), scale=kind==='rock0'?.62:.78;
-        boatPaintLayer(list,gx+gy,g=>g.drawImage(native.c,x-native.ax*scale,y-native.ay*scale,
+        boatPaintLayer(list,gx+gy,g=>g.drawImage(native.c,layerPixel(x-native.ax*scale),layerPixel(y-native.ay*scale),
           lw(native.c)*scale,lh(native.c)*scale));
       }
     }
@@ -605,7 +605,7 @@
       if(!view)continue;
       const {full,back,front,left:ox,top:oy,width,height}=view;
       const [px,py]=sceneGroundPoint(cx,cy);
-      const atX=Math.round(px*K)/K+ox,atY=Math.round(py*K)/K+oy;
+      const atX=layerPixel(px)+ox,atY=layerPixel(py)+oy;
       const draw=image=>g=>g.drawImage(image,atX,atY,width,height);
       const depth=tallyView?x+y+1:aboard?heroDepth:y*T+15;
       boatPaintLayer(list,aboard?depth-.01:depth,draw(aboard?back:full));

@@ -889,7 +889,7 @@
         // Abut at device pixels so adjacent slices cannot leave cracks or
         // double-blend a column as the camera moves.
         const screen=g.canvas===cx.canvas;
-        const x=screen?Math.round(box[0]*K)/K:box[0],end=screen?Math.round(box[2]*K)/K:box[2];
+        const x=screen?layerPixel(box[0]):box[0],end=screen?layerPixel(box[2]):box[2];
         if(end<=x)return;
         if(cutaway){g.save();g.clip(cutaway,'evenodd');}
         g.drawImage(source,sx,sy,strip.right-strip.x,strip.high-strip.low,x,box[1],end-x,box[3]-box[1]);

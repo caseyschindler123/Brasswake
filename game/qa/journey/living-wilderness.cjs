@@ -117,8 +117,16 @@ async function sketchTame(ctx) {
   const match=await page.waitForFunction(member=>{
     const label=Scene.debug().labels.find(t=>t.plate&&t.e.lifeKey===member);
     if(!label)return null;
-    return Array.from(document.querySelectorAll('button.creature-plate')).find(b=>
-      parseFloat(b.style.left)===label.x&&parseFloat(b.style.top)===label.y+13)||null;
+    // Match the painted center of the actual hit box. Browsers store
+    // transform inputs as floats, so allow only sub-layout-unit noise.
+    const stage=document.querySelector('#stage').getBoundingClientRect();
+    const matches=Array.from(document.querySelectorAll('button.creature-plate')).filter(b=>{
+      const box=b.getBoundingClientRect();
+      return Math.abs(box.left+box.width/2-stage.left-label.x)<.01&&
+        Math.abs(box.top+box.height/2-stage.top-label.y)<.01;
+    });
+    if(matches.length>1)throw Error('Ambiguous creature contact');
+    return matches[0]||null;
   },target.member);
   const plate=match.asElement();
   assert.match(await plate.getAttribute('aria-label'),/Harbor Gull/);

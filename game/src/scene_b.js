@@ -1317,6 +1317,7 @@
     fishingDisplayCache=fishingTargetsCache=fishingIceProbe=fishingMealCache=null;
     shoreArc=rangeHeading=rangeStroke=null;
     lastHumanFrame.clear();
+    fieldCaptions.clear();
     world=null;map=null;P=null;lastPlace='';selectedNpc=null;near=null;labelTargets=[];GUIDE=null;GHOST=null;
     parts=[];flies=[];anims=[];floats=[];slashes=[];shots=[];bars=[];
   }
@@ -4424,28 +4425,7 @@
     if(e.humanFleeing && host.combatEnabled?.())host.combatSelect?.(e,false);
     else host.selectContact?.(e);
   }
-  // A moving canvas text baseline can jump to adjacent pixels. Paint the
-  // lettering once and move its image with the sign's fractional target.
-  const signCaptions=new Map();
-  function drawSignCaption(g,text,x,y,width){
-    const key=[text,g.font,g.fillStyle,width,dpr].join('|');
-    let caption=signCaptions.get(key);
-    const baseline=Math.ceil(18*dpr);
-    if(!caption){
-      caption=mk(Math.ceil(width/2+2*dpr)*2,baseline+Math.ceil(7*dpr));
-      const brush=caption.getContext('2d');
-      brush.textAlign='center';brush.font=g.font;
-      brush.strokeStyle=g.strokeStyle;brush.lineWidth=g.lineWidth;brush.fillStyle=g.fillStyle;
-      brush.strokeText(text,caption.width/2,baseline);
-      brush.fillText(text,caption.width/2,baseline);
-      if(signCaptions.size>=4)signCaptions.delete(signCaptions.keys().next().value);
-      signCaptions.set(key,caption);
-    }
-    g.save();
-    g.imageSmoothingEnabled=true;
-    g.drawImage(caption,x-caption.width/2,y-baseline);
-    g.restore();
-  }
+  const fieldCaptions=FieldCaptions.create(mk);
   function renderNpcLabel(e, x, y, selected = false, calling = false, mark = null) {
     const human = humanNameplate(e) || e.blackwakeResident || e.kind === 'tavern'
       ? host.humanPlate?.(e) : null;
@@ -4563,9 +4543,9 @@
     if(murdererTauntLabel.textContent!==text)murdererTauntLabel.textContent=text;
     const half=murdererTauntLabel.offsetWidth/2, height=murdererTauntLabel.offsetHeight;
     const above=plate.y-plate.height-height-6;
-    murdererTauntLabel.style.left=Math.round(clamp(plate.x,half+6,width-half-6))+'px';
-    murdererTauntLabel.style.top=Math.round(above>=6?above:
-      clamp(plate.y+6,6,ov.height/dpr-height-6))+'px';
+    const x=clamp(plate.x,half+6,width-half-6);
+    const y=above>=6?above:clamp(plate.y+6,6,ov.height/dpr-height-6);
+    FieldProjection.place(murdererTauntLabel,x,y,'top');
   }
 
   function placeNpcLabels(drawn, status, fixtureAt) {
@@ -4581,7 +4561,7 @@
       const top=bottom-h,left=x-w/2,right=x+w/2;
       // Keep the text and hit box together at the projected head. A whole
       // CSS pixel can span several of the world canvas's motion steps.
-      label.style.transform='translate('+x+'px,'+bottom+'px) translate(-50%,-100%)';
+      FieldProjection.place(label,x,bottom);
       label.style.zIndex=plate.calling?'3':plate.selected?'2':speaker===GUIDE?'1':'0';
       // Keep existing fixture and combat taps reachable under visible text.
       const overlaps=(left,right,top)=>(status&&left<status.right&&right>status.left&&top<status.bottom&&bottom>status.top)||
@@ -4682,7 +4662,7 @@
   let tapPixel;
   function hitObject(e,x,y) {
     if(tallyView&&e.rendered?.polygon)
-      return tallyPointInFace(x-Math.round(cam.x*K)/K,y-Math.round(cam.y*K)/K,e.rendered.polygon);
+      return tallyPointInFace(x-cam.x,y-cam.y,e.rendered.polygon);
     if(e.entrance){
       const sprite=e.obj, painted=e.rendered;
       return !!sprite&&!!painted&&DungeonSurfaceEntrances.tap(e.entrance.site,
@@ -4727,8 +4707,7 @@
         groundButtons.set(key,button);
         wrap.append(button);
       }
-      const position='translate('+Math.round(x-22)+'px,'+Math.round(y-22)+'px)';
-      if(button.style.transform!==position)button.style.transform=position;
+      FieldProjection.place(button,x,y,'center');
     }
   }
   function groundReach(pile){
@@ -4823,7 +4802,7 @@
     if(body===GUIDE && GUIDE)return interactNear(GUIDE);
     if (tallyInspectSign(px, py)) return;
     if(tallyView){
-      const x=Math.round(cam.x*K)/K+px/zoom,y=Math.round(cam.y*K)/K+py/zoom;
+      const x=cam.x+px/zoom,y=cam.y+py/zoom;
       const fixture=sceneEntities().find(e=>(e.mapWallChart||e.atlasDesk)&&e.rendered?.polygon&&
         hitObject(e,x,y)&&Number.isFinite(interactionDistance(e)));
       if(fixture)return interactNear(fixture);
@@ -4837,7 +4816,7 @@
     let best = null, closest = 1.1;
     for (const e of sceneEntities()) {
       if (!visibleTarget(e))continue;
-      const painted=hitObject(e,Math.round(cam.x*K)/K+px/zoom,Math.round(cam.y*K)/K+py/zoom);
+      const painted=hitObject(e,cam.x+px/zoom,cam.y+py/zoom);
       if(e.entrance&&!painted)continue;
       if (!painted && (Math.abs((e.pool?.x??e.fx)-wx)>4 || Math.abs((e.pool?.y??e.fy)-wy)>4))continue;
       let d = e.pool ? Math.hypot(e.pool.x-wx,e.pool.y-wy)
@@ -5917,14 +5896,9 @@
     const watchCamera=pilgrimageWatchCamera();
     const focusX=watchCamera ? watchCamera[0] : frame ? frame.x : target&&!pilgrimageBout&&Math.abs((target.fx??target.x)-P.fx)*T<visibleW-32?(P.fx+(target.fx??target.x))/2:P.fx;
     const focusY=watchCamera ? watchCamera[1] : frame ? frame.y : target&&!pilgrimageBout&&Math.abs((target.fy??target.y)-P.fy)*T<vv-32?(P.fy+(target.fy??target.y))/2:P.fy;
-    setTallyCamera(focusX,focusY,centerX,centerY);
-    cam.x = map.w*T<visibleW?map.w*T/2-centerX:clamp(focusX*T+8-centerX,-viewportInsets.left/zoom,map.w*T-visibleW-viewportInsets.left/zoom);
-    cam.y = map.h*T<vv?map.h*T/2-centerY:clamp(focusY*T+8-centerY-venueLift(),(map.dungeonFloor?-4*T:0)-viewportInsets.top/zoom,map.h*T-vv-viewportInsets.top/zoom);
-    if (map.cave) {
-      cam.x = focusX*T+8-centerX;
-      cam.y = focusY*T+8-centerY;
-    }
-    const ox0 = Math.round(cam.x * K) / K, oy0 = Math.round(cam.y * K) / K; g.setTransform(K, 0, 0, K, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = map.dungeonFloor ? map.layout.theme.wall : (map.dungeon || map.cave) ? '#15151b' : '#20303a'; g.fillRect(0, 0, vw, vh);
+    setFieldCamera(focusX,focusY,centerX,centerY,visibleW,vv);
+    FieldProjection.present(cv,tallyView?.screen,zoom);
+    const ox0 = cam.x, oy0 = cam.y; g.setTransform(K, 0, 0, K, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = map.dungeonFloor ? map.layout.theme.wall : (map.dungeon || map.cave) ? '#15151b' : '#20303a'; g.fillRect(0, 0, vw, vh);
     if(map.dungeonFloor){g.fillStyle='#070c1266';g.fillRect(0,0,vw,vh);}
     const [x0,y0,x1,y1]=tallyView?.bounds||[Math.max(0,ox0/T|0),Math.max(0,oy0/T|0),Math.min(map.w-1,(ox0+vw)/T|0),Math.min(map.h-1,(oy0+vh)/T|0)];
     if(tallyView){g.save();tallyGroundTransform(g,ox0,oy0);}
@@ -6015,7 +5989,7 @@
     if(tallyView){g.save();tallyGroundTransform(g,ox0,oy0);}
     if(diagonalHouseholds)drawEstateGround(g,map,ox0,oy0,x0,y0,x1,y1);
     if(diagonalHouseholds&&map.teachingNursery)paintTallyportNursery(g,ox0,oy0,x0,y0,x1,y1);
-    for (const o of map.blds) if(diagonalHouseholds&&o.home?.blueprint){if(o.walkInEstate)roomFade(o,rdt);continue;} else if(tallyView&&(o.measured||map===world)){if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+8)roomFade(o,rdt);} else if (o.modular) { if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+5)worldBuildingFloor(o,g,ox0,oy0,rdt); } else if (o.enter) { roomFade(o, rdt); if (o.fa < 1) { const ra = roomArt(o); if (ra) g.drawImage(ra.fl, Math.round((o.x * T - ox0) * K) / K, Math.round((o.y * T - oy0) * K) / K, o.w * T, o.h * T); } }
+    for (const o of map.blds) if(diagonalHouseholds&&o.home?.blueprint){if(o.walkInEstate)roomFade(o,rdt);continue;} else if(tallyView&&(o.measured||map===world)){if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+8)roomFade(o,rdt);} else if (o.modular) { if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+5)worldBuildingFloor(o,g,ox0,oy0,rdt); } else if (o.enter) { roomFade(o, rdt); if (o.fa < 1) { const ra = roomArt(o); if (ra) g.drawImage(ra.fl, layerPixel(o.x*T-ox0), layerPixel(o.y*T-oy0), o.w * T, o.h * T); } }
     if(map.estateCourt)drawEstateCourt(g,map,ox0,oy0);
     livingDraw(g,ox0,oy0,now);
     if(tallyView)g.restore();
@@ -6518,10 +6492,10 @@
         const color = i === frame.attacking ? '#ffdc81' : '#b7e5e1';
         o.font = '700 '+14*dpr+'px Alegreya Sans, sans-serif';
         o.lineJoin = 'round'; o.lineWidth = 4*dpr; o.strokeStyle = '#201507'; o.fillStyle = color;
-        o.strokeText(actor.name, sx, sy); o.fillText(actor.name, sx, sy);
+        fieldCaptions.draw(o,actor.name,sx,sy);
         if (label) {
           o.font = '700 '+12*dpr+'px Alegreya Sans, sans-serif';
-          o.strokeText(label, sx, sy-15*dpr); o.fillText(label, sx, sy-15*dpr);
+          fieldCaptions.draw(o,label,sx,sy-15*dpr);
         }
       }
       o.restore();
@@ -6529,7 +6503,7 @@
     function drawQuestMark(mark,sx,sy){
       const y=sy+(-2+Math.sin(now/300)*2)*dpr;
       o.save();o.font='700 '+15*dpr+'px Georgia, serif';o.fillStyle='#0a0c0e';
-      o.fillText(mark[0],sx+dpr,y+dpr);o.fillStyle=mark[1];o.fillText(mark[0],sx,y);o.restore();
+      fieldCaptions.draw(o,mark[0],sx+dpr,y+dpr,false);o.fillStyle=mark[1];fieldCaptions.draw(o,mark[0],sx,y,false);o.restore();
     }
     if (!frame) for (const e of visibleActors) {
       if (e.kind==='fish'||e.hidden||e.dying!=null||e.kind==='dojo'&&currentDojo()) continue;
@@ -6553,7 +6527,7 @@
         }
         if (e.kind === 'rival' && e.alert > 0 && host.thief() && !locked) {
           o.fillStyle = '#e06a50';
-          o.fillText('sees you', sx, sy - 34 * dpr);
+          fieldCaptions.draw(o,'sees you',sx,sy-34*dpr,false);
         }
         continue;
       }
@@ -6619,11 +6593,7 @@
             o.lineWidth = 3 * dpr;
             o.strokeStyle = 'rgba(8,10,12,.85)';
             o.fillStyle = e.kind === 'mon' || e.kind === 'guard' ? (e.inst && e.inst.elite ? '#f3a53f' : '#e8b0a0') : e.kind === 'boss' ? '#e06a50' : '#ece5d0';
-            if(e.kind==='roadsign')drawSignCaption(o,txt,labelX,y,width);
-            else {
-              o.strokeText(txt, labelX, y);
-              o.fillText(txt, labelX, y);
-            }
+            fieldCaptions.draw(o,txt,labelX,y);
           }
           if (danger) {
             const [heroX,heroY]=sceneGroundPoint(P.fx+.5,P.fy+.5).map(n=>n*z);
@@ -6634,7 +6604,7 @@
               const {left,top,width:w,height,lines,lineHeight}=caption,cx=left+w/2,baseline=top+12*dpr;
               o.fillStyle='rgba(8,15,22,.92)';o.fillRect(left,top,w,height);
               o.fillStyle='#f4dfac';
-              lines.forEach((line,i)=>o.fillText(line,cx,baseline+i*lineHeight));
+              lines.forEach((line,i)=>fieldCaptions.draw(o,line,cx,baseline+i*lineHeight,false));
               if(measuredCaption){
                 labelX=cx;width=w;y=baseline;
                 captionBand={top:top/dpr,bottom:(top+height)/dpr};
@@ -6644,11 +6614,11 @@
           if(!locked&&(!measuredCaption||captionBand))
             labelTargets.push({e,x:labelX/dpr,y:y/dpr,width:width/dpr,plate:false,band:captionBand});
         }
-        if ((e.kind === 'mon' || e.kind === 'rival') && e.alert > 0 && host.thief() && !locked) { o.fillStyle = '#e06a50'; o.fillText('sees you', sx, y - (plate ? 20 : 12) * dpr); }
+        if ((e.kind === 'mon' || e.kind === 'rival') && e.alert > 0 && host.thief() && !locked) { o.fillStyle = '#e06a50'; fieldCaptions.draw(o,'sees you',sx,y-(plate?20:12)*dpr,false); }
       } }
     if(selectedNpc&&!drawnNpcs.has(selectedNpc))selectedNpc=null;
     for (const [e,{label}] of npcLabels) if (!drawnNpcs.has(e)) { label.remove(); npcLabels.delete(e); }
-    for (const b of bars) { const e = b.e === 'me' ? P : b.e, sx = (e.rendered?e.rendered.headX-ox0:sceneGroundPoint(e.fx+.5,e.fy+.5)[0])*z, sy = (b.e === 'me' ? tallyEffectPoint(P.fx,P.fy,22,ox0,oy0)[1]*z : top(e)) - 6 * dpr, w = 44 * dpr, h = 6 * dpr; o.fillStyle = 'rgba(8,10,12,.85)'; o.fillRect(sx - w / 2 - dpr, sy - dpr, w + 2 * dpr, h + 2 * dpr); o.fillStyle = '#3a1c18'; o.fillRect(sx - w / 2, sy, w, h); o.fillStyle = b.e === 'me' ? '#6fbf5a' : '#e0563e'; o.fillRect(sx - w / 2, sy, w * clamp(b.pct, 0, 1), h); if (b.name) { o.lineWidth = 3 * dpr; o.strokeStyle = 'rgba(8,10,12,.85)'; o.strokeText(b.name, sx, sy - 4 * dpr); o.fillStyle = '#ece5d0'; o.fillText(b.name, sx, sy - 4 * dpr); } }
+    for (const b of bars) { const e = b.e === 'me' ? P : b.e, sx = (e.rendered?e.rendered.headX-ox0:sceneGroundPoint(e.fx+.5,e.fy+.5)[0])*z, sy = (b.e === 'me' ? tallyEffectPoint(P.fx,P.fy,22,ox0,oy0)[1]*z : top(e)) - 6 * dpr, w = 44 * dpr, h = 6 * dpr; o.fillStyle = 'rgba(8,10,12,.85)'; o.fillRect(sx - w / 2 - dpr, sy - dpr, w + 2 * dpr, h + 2 * dpr); o.fillStyle = '#3a1c18'; o.fillRect(sx - w / 2, sy, w, h); o.fillStyle = b.e === 'me' ? '#6fbf5a' : '#e0563e'; o.fillRect(sx - w / 2, sy, w * clamp(b.pct, 0, 1), h); if (b.name) { o.lineWidth = 3 * dpr; o.strokeStyle = 'rgba(8,10,12,.85)'; o.fillStyle = '#ece5d0'; fieldCaptions.draw(o,b.name,sx,sy-4*dpr); } }
     // Keep a direct bearing even when the teacher is close enough to call out.
     if (!locked && host.taskTarget) {
       const target=host.taskTarget();
@@ -6673,9 +6643,9 @@
         const width=Math.min(o.canvas.width-14*dpr,o.measureText(f.txt).width);
         const cx=clamp(sx,width/2+6*dpr,o.canvas.width-width/2-6*dpr);
         const cy=Math.max(21*dpr,(matchMedia('(prefers-reduced-motion: reduce)').matches?y*z:sy)-25*dpr);
-        o.strokeText(f.txt,cx,cy,width);o.fillStyle=f.col;o.fillText(f.txt,cx,cy,width);
+        o.fillStyle=f.col;fieldCaptions.draw(o,f.txt,cx,cy,true,width);
       }else{
-        o.strokeText(f.txt, sx, sy); o.fillStyle = f.col; o.fillText(f.txt, sx, sy);
+        o.fillStyle=f.col;fieldCaptions.draw(o,f.txt,sx,sy);
       }
     }
     o.globalAlpha = 1; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
@@ -7494,7 +7464,7 @@
     if (!width || !height) return false;
     const nextZoom = lessonFrame ? lessonZoom(width, height) : (width >= 1100 ? 3 : 2) * cameraScale;
     const nextDpr = Math.min(3, window.devicePixelRatio || 1);
-    const nextW = Math.ceil(width / nextZoom), nextH = Math.ceil(height / nextZoom);
+    const nextW=FieldProjection.span(width,nextZoom,nextDpr), nextH=FieldProjection.span(height,nextZoom,nextDpr);
     const overlayW = Math.round(width * nextDpr), overlayH = Math.round(height * nextDpr);
     if (zoom === nextZoom && vw === nextW && vh === nextH && dpr === nextDpr &&
         cv.width === nextW*K && cv.height === nextH*K &&
@@ -7505,6 +7475,8 @@
     dpr = nextDpr; zoom = nextZoom; vw = nextW; vh = nextH;
     if (cv.width !== vw * K) cv.width = vw * K;
     if (cv.height !== vh * K) cv.height = vh * K;
+    cv.style.transform='';
+    cv.style.transformOrigin='';
     cv.style.width = vw * zoom + 'px';
     cv.style.height = vh * zoom + 'px';
     if (ov.width !== overlayW) ov.width = overlayW;
@@ -7526,6 +7498,7 @@
     el.append(boatControls);
     host = h; cameraScale=preferredZoom(h); wrap = el; cv = mk(1, 1); ov = mk(1, 1); cv.className = 'game'; ov.className = 'over'; el.prepend(ov); el.prepend(cv); cx = cv.getContext('2d'); ox = ov.getContext('2d');
     watchSceneContexts();
+    document.fonts?.addEventListener('loadingdone',fieldCaptions.clear);
     document.addEventListener('visibilitychange', interruptFrameCapture);
     miniCanvas = el.querySelector('#minimap canvas');
     miniContext = miniCanvas?.getContext('2d');

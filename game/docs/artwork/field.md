@@ -47,7 +47,11 @@ Morning light warms the field, clears at noon and turns amber in the afternoon. 
 
 The [camera](../../src/scene_tallyport_view.js) rounds terrain to its pixel grid. Remove that small shift from the player, shadow, transparency circle and [personal light](../../src/scene_environment.js). Keep pose offsets, camera lookahead and depth order. NPCs, lamps and fires stay aligned with the scenery. The [movement and lighting checks](../../qa/rules/daylight.test.cjs) cover fixed poses in all four screen directions, an off-center view and noon.
 
-Resolve half-pixel ties consistently after projection so a stationary rock keeps the same pixel offset from its terrain. Place each overhead name at its fractional head position, including the clickable area. Road signs move their painted captions with the projected sign. Retain at most four caption images. Check both axes while walking at 115% and compare the same path on a physical phone before attributing grass shimmer to the camera.
+[Field projection](../../src/rendering/field_projection.js) owns the three-pixel grid, camera bounds and interactive anchors. Resolve half-pixel ties consistently even when subtracting large coordinates. On dense screens where a backing pixel covers several display pixels, align the world origin to the nearest display pixel and shift the canvas by the remaining fraction. Reserve one backing pixel at the far edges. Clear the adjustment when leaving the overworld. Keep movement, paths and saved positions continuous.
+
+Use fractional positions for overhead names, combat targets, loot and other world controls. Move the actual button so its hit area follows the lettering. Keep the HUD fixed. [Field captions](../../src/rendering/field_captions.js) reuse painted text for signs, interaction hints, floating numbers and world labels. Retain at most 32 captions and 3 MiB of estimated pixels. Clear them when fonts finish loading or the world resets. Use direct lettering if a surface is unavailable or over budget.
+
+Check both axes and diagonal travel at 115% with grass, town paving, rocks and a name in view. Check a turn, a zoom change and a transition underground. Inspect portrait and landscape. Match the path on a physical phone, since desktop WebKit did not show all the motion visible on iPhone.
 
 Partly cloudy skies also soften outdoor warmth. Regional leaf color and ground cover follow a smooth seasonal transition. Spring reaches the south earlier, and northern trees turn earlier in autumn. Snow on the ground can persist through a clear spell and thaws faster on exposed ground. Crop appearance uses weather at the plot. A snow overlay never authorizes a crossing. See [regional weather](../world/calendar.md#regional-weather).
 
@@ -109,7 +113,7 @@ Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Repl
 
 - 2026-12-29. Project static overworld tiles once, retain only the resulting surface, and budget prewarming in order of distance.
 
-- 2026-12-29. Local preview pending visual review. Check rock offsets in four directions, preserve fractional name positions and reuse sign lettering during travel. The [motion tests](../../qa/rules/daylight.test.cjs) exercise these cases. Physical iPhone terrain stability is unconfirmed.
+- 2026-12-29. Planned for release. Share camera positioning and clickable anchors, reuse lettering, and project terrain once. The phone comparison favored preprojected ground on straight travel. Keep [motion checks](../../qa/rules/daylight.test.cjs) and device review together because desktop emulation missed that symptom.
 
 - 2026-12-29. Align the player and reveal with the personal light, retain visible terrain and reduce memory held by old ground and offscreen actors.
 

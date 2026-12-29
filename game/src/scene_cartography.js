@@ -141,7 +141,7 @@
     if(art)regionalFace(g,art,a,e,foot);
   }
   function rememberMapFixtureTarget(entity,polygon){
-    const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K;
+    const left=cam.x,top=cam.y;
     entity.rendered={headX:left+polygon.reduce((sum,p)=>sum+p[0],0)/polygon.length,
       topY:top+Math.min(...polygon.map(p=>p[1])),polygon};
   }
@@ -653,8 +653,7 @@
       g.restore();
       g.strokeStyle='#271a11'; g.fillStyle='#fff0cd'; g.lineWidth=3*dpr;
       for (const [row,name] of names.entries()) {
-        g.strokeText(name,x,y-(13+14*row)*dpr);
-        g.fillText(name,x,y-(13+14*row)*dpr);
+        fieldCaptions.draw(g,name,x,y-(13+14*row)*dpr);
       }
     }
     g.restore();

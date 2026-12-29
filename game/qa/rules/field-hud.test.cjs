@@ -271,7 +271,7 @@ function frameHarness(){
   const extract=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));
   const events=[],steps=[],requests=[],faults={};
   const stage=Array.from({length:4},()=>new EventTarget());
-  const run=new Function('events','steps','requests','faults','stage',`
+  const run=new Function('events','steps','requests','faults','stage','FieldProjection',`
     let now=0,raf=0,serial=0,running=false,last=0,farmRefreshAt=Infinity,depth;
     const performance={now:()=>now},requestAnimationFrame=cb=>{requests.push(cb);return ++serial;};
     const inputAvailable=()=>false,map={},world={},P={},document=stage[2],window=stage[3];
@@ -303,7 +303,7 @@ function frameHarness(){
     ${extract('  function resume() {','  function act()')}
     watchSceneContexts();
     return {resume,pause,size,wrap,map,arrival:()=>paintArrival(),tick(ms){requests.shift()(now+=ms)}};
-  `)(events,steps,requests,faults,stage);
+  `)(events,steps,requests,faults,stage,require(sourcePath('field_projection')));
   run.resume();
   return {...run,events,steps,requests,faults,stage};
 }
