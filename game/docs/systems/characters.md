@@ -71,7 +71,8 @@ Allocate STR, DEX and INT in whole points. Each has a floor of 10 and a level-de
 - Physical power scalar: `.9 + STR×.002 + Tactics×.002 + Anatomy×.0008`.
 - Spell power scalar: `.9 + INT×.0015 + Evaluating Intelligence×.0025`.
 - Spells use catalog mana costs with bounded Focus equipment savings. A prepared spell scroll funds one committed spell when selected or mana is insufficient. Opening/cancelling costs neither.
-- Stamina recovers 3 per active second including movement. Mana has no passive regeneration or attack rebate. Recover restores `round(8 + Meditation×.2 + INT×.08)` mana and 12 stamina within maxima. Paused SQL, menus and background time stop active resource recovery. Walking spends no stamina. House sleep restores all resources.
+- Stamina recovers 3 per active second on land, including movement. Swimming suspends that gain. Walking spends no stamina. Mana has no passive regeneration. Countercast, Mana Siphon and certain relics can return mana during [combat](combat.md#recovery-damage-and-supplies).
+- Recover restores up to `round(8 + Meditation×.2 + INT×.08)` base mana and 12 stamina. The first two regions double the mana return outside combat and pursuit. Dragon’s Eye can increase it further. Gains stop at the resource maximum. SQL, menus and background time pause active recovery. House sleep restores all resources.
 
 ### Developer Mode
 
@@ -88,6 +89,8 @@ The describes disposable practice documents. The package uses the ordinary save 
 The [level schedule](../../src/character_levels.js) owns cumulative XP, point budgets and skill and stat ceilings.
 
 ## Decision log
+
+- 2026-12-29. Distinguish passive recovery on land from Recover, safe-region bonuses and conditional combat mana returns.
 
 - 2026-12-27. Remember the discipline and exact item granted to every new character.
 - 2026-12-27. Plan permanent basic weapons for characters learning a second combat skill.
