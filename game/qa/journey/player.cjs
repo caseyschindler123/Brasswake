@@ -160,4 +160,33 @@ async function enter(ctx, tag, supplies) {
   return play;
 }
 
-module.exports = {enter, open, controls, checkpoint, scene, frames};
+// The scripted exit can interrupt a detached face, a gear texture or
+// the worker itself even after an action has reached storage.
+async function settleFieldArt(page) {
+  const settled=await page.waitForFunction(()=>{
+    const art=CharacterBank.status(),motion=FieldMotion.status();
+    const last=window.qaFieldArt;
+    const ready=!art.pending && !motion.pending;
+    const frames=ready ? (last?.revision===art.revision ? last.frames+1 : 1) : 0;
+    window.qaFieldArt={revision:art.revision,frames};
+    if(frames<5)return false;
+    delete window.qaFieldArt;
+    return {frames,art,motion};
+  },undefined,{polling:'raf'});
+  const {frames,art,motion}=await settled.jsonValue();
+  assert.equal(frames,5);
+  assert.equal(art.pending,0);
+  assert.equal(motion.pending,0);
+  assert.deepEqual(art.failed,[]);
+  assert.deepEqual(motion.failed,[]);
+  await settled.dispose();
+  return art.revision;
+}
+
+async function reloadField(page,log) {
+  const revision=await settleFieldArt(page);
+  log?.('Reload with character and outfit queues settled at revision '+revision);
+  await page.reload({waitUntil:'domcontentloaded'});
+}
+
+module.exports = {enter, open, controls, checkpoint, scene, frames, settleFieldArt, reloadField};

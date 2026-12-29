@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const {account, key} = require('../continuity/data.cjs');
-const {controls, scene, checkpoint} = require('./player.cjs');
+const {controls, scene, checkpoint, reloadField} = require('./player.cjs');
 
 // Seed prerequisite inventory once in the runner's disposable context. After
 // that every load (including reload) must read what play actually saved.
@@ -161,7 +161,7 @@ async function sketchTame(ctx) {
   const expected={owner:'c90000',fish:1,observations:1,events:['seen','tame'],
     birds:[['b102','c90000']],other:0,otherWorld:0};
   assert.deepEqual(await savedStudy(page,target.source),expected);
-  await page.reload({waitUntil:'domcontentloaded'});
+  await reloadField(page);
   await enter();
   await page.waitForFunction(source=>Scene.debug().world.ents.some(e=>
     e.terr?.starterGulls&&!e.dead&&Scene.sight(e)&&e.rendered&&

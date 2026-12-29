@@ -52,7 +52,11 @@ The shakedown loss journey verifies the saved demand and death before each real 
 
 Use the same five stable art frames before loading the legacy level-nine demand. Keep its exact saved bytes and identity checks on both sides of the reload.
 
+Use the [field exit checks](../qa/journey/player.cjs) for ordinary active-world reloads and leaving practice. A completed save, visible HUD or quiet sound queue does not imply that the outfit worker has finished. Check both art queues for five stable frames. Keep the actions, persistence assertions, error reporting and case deadlines. Leave deliberate interrupted updates on their own timing.
+
 ## Decision log
+
+- 2026-12-29. Share the equipment readiness check across field journeys after observing unfinished requests on a world-slot reload and Practice Exit.
 
 - 2026-12-29. Guard the legacy demand reload against active outfit requests and select an unobstructed camera crossing before starting the walk. A salt crystal on the original tile caused a genuine detour.
 

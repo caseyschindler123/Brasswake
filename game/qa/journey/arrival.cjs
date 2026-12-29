@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const {open, controls, checkpoint, scene, frames} = require('./player.cjs');
+const {open, controls, checkpoint, scene, frames, reloadField} = require('./player.cjs');
 
 async function character(page) {
   return page.evaluate(() => {
@@ -122,7 +122,7 @@ module.exports = async function arrival(ctx) {
   await checkpoint(ctx,'tallyport');
   await frames(ctx);
 
-  await page.reload({waitUntil:'domcontentloaded'});
+  await reloadField(page);
   await page.locator('#artload').waitFor({state:'hidden'});
   await use(page.locator('[data-menu-action="session.play"]').filter({hasText:'Mira'}));
   await atPort();

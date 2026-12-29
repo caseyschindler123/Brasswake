@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {enter,controls,checkpoint}=require('./player.cjs');
+const {enter,controls,checkpoint,reloadField}=require('./player.cjs');
 const plan=require('../../src/tallyport_plan');
 
 async function run(ctx){
@@ -110,7 +110,7 @@ async function run(ctx){
     const {loading,queued}=Sound.status().effects;
     return !loading.includes('s_coins')&&!queued.includes('s_coins');
   });
-  await page.reload({waitUntil:'domcontentloaded'});
+  await reloadField(page);
   await play();
   assert.deepEqual(await saved(),paid);
   await use(button('I’ll go on alone'));

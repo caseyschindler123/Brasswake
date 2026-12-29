@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {enter,controls,checkpoint}=require('./player.cjs');
+const {enter,controls,checkpoint,reloadField}=require('./player.cjs');
 const plan=require('../../src/tallyport_plan');
 
 async function run(ctx) {
@@ -28,7 +28,7 @@ async function run(ctx) {
   assert.deepEqual(await state(),[120,5,10]);
   await page.waitForFunction(()=>Scene.guideEnt()?.road==='provisioner');
   await checkpoint(ctx,'lead-to-bakery');
-  await page.reload({waitUntil:'domcontentloaded'});
+  await reloadField(page);
   await resume();
   assert.deepEqual(await state(),[120,5,10]);
   assert.equal(await page.evaluate(()=>Scene.ents().filter(e=>e.kind==='guide').length),1);
