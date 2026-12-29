@@ -43,6 +43,8 @@ See [wages and orders](systems/professions.md#orders-and-wages), [fishing](syste
 
 [Armor pace, motion and reach](world/movement.md#movement-and-reach)
 
+**Planned field appearance.** While travelling on foot, your equipped weapon and shield ride on your back. A pursuer or a live fight brings them into use, even while you walk or run. Two-handed attacks can leave a shield on the back. [Field poses and exceptions](artwork/characters.md#field-equipment-and-actions)
+
 ## 2. Accounts and characters
 
 [Worlds, household membership and character creation](systems/characters.md)
@@ -228,6 +230,8 @@ The [regional catalog](systems/economy.md#buying-and-selling) keeps basic gear a
 - Additional idle creature calls remain planned.
 
 ## Decision log
+
+- 2026-12-29. Recorded the planned distinction between travel carry and combat carry. Equipment bonuses, movement cost and reach stay the same.
 
 - 2026-12-29. Show the household’s effective work rate and distinguish the selected learner’s practice from bout points and character training.
 

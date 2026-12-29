@@ -44,7 +44,7 @@ Start with [Gameplay](02_GAMEPLAY.md) by player action or [Architecture](01_ARCH
 | What advances an opening conversation or an older save? | [Arrival](story/arrival.md) | [Marigold](../qa/journey/arrival.cjs) · [Modules](MODULES.md#arrival-and-first-lessons) |
 | What belongs to the main story or household? | [Pilgrimage](story/pilgrimage.md) | [Story Bible](STORY_BIBLE.md) and [campaign checks](../qa/rules/pilgrimage.test.cjs) · [Modules](MODULES.md#pilgrimage-and-dialogue) |
 | How does a lesson differ from a tournament? | [Dojos and entry](story/dojos.md) | [Grounds](../qa/journey/grounds.cjs) · [Modules](MODULES.md#dojos-and-tournaments) |
-| What determines a visible pose? | [Character rendering](artwork/characters.md) | [Character register](character-assets/README.md) · [Modules](MODULES.md#character-art-and-fitting) |
+| What determines a visible pose? | [Character rendering](artwork/characters.md) | [Character register](character-assets/README.md) · [Field movement](character-assets/field-movement.md) · [Modules](MODULES.md#character-art-and-fitting) |
 | How do terrain, moving objects and labels stay aligned? | [Field rendering](artwork/field.md) | [Motion tests](../qa/rules/daylight.test.cjs) · [Art direction](03_ART_STYLE.md) · [Modules](MODULES.md#scenery-and-rendering) |
 
 For a release review, cite the guide containing the actual rule. If a rule moved since the published build, name its former owner in `beforeGuide` and its new owner in `guide`. Both are paths relative to this directory. Use [the review procedure](05_CODING_WORKFLOW.md#documentation-before-publication). The [checker](../qa/docs.cjs) accepts registered topics and existing guide paths. Keep the exact text, rationale and new dated decision for each changed rule.
@@ -73,6 +73,8 @@ For a release review, cite the guide containing the actual rule. If a rule moved
 - [Art delivery passes](../../arttools/WHEN_ART_ARRIVES.md) preserve earlier tooling, experiments and visual provenance.
 
 ## Decision log
+
+- 2026-12-29. Indexed the planned travel, guard, attack and cast paintings with the character rendering guide.
 
 - 2026-12-28. Index the planned Northline reporting course and the revised offensive controls.
 

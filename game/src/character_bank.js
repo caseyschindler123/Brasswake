@@ -47,7 +47,8 @@ const CharacterBank=(()=>{
     if(im){ready.delete(p);ready.set(p,im);return im}
     load(key);return null;
   }
+  const motions=()=>typeof FieldMotion==='undefined'?null:FieldMotion;
   return {url,image,load,compose,data:key=>CharacterData.data[key==='bearing'?'bearing.json':key],
-    wait:()=>Promise.all([...active.values()]),
-    status:()=>({pending:active.size,loaded:ready.size,used,revision,failed:[...failed.keys()]})};
+    wait:()=>Promise.all([...active.values(),motions()?.wait()]),
+    status:()=>({pending:active.size+(motions()?.status().pending||0),loaded:ready.size,used,revision:revision+(motions()?.status().revision||0),failed:[...failed.keys()]})};
 })();

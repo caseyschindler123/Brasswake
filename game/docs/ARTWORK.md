@@ -9,6 +9,7 @@ Use this page to find the source, fit and approval for a change. Paths start at 
 | Subject | Start here |
 |---|---|
 | People, clothing, weapons, portraits and riders | Open the [character register](character-assets/README.md) first. Follow the subject’s measurements and [renderer revision](character-assets/renderer-revisions.md). |
+| Planned armed movement and casts | [Field movement](character-assets/field-movement.md) records the fitted sources and [recovery command](../tools/characters/field.cjs). Keep field pairs under `game/art/characters/field/`. |
 | Animals and monsters | Use [creature animation](CREATURE_ANIMATION.md) for the family, gait and anchors. Check the [mount fit](character-assets/measurements/mounted-field-fit.md) for riders. |
 | Scenery, buildings and props | Use [art direction](03_ART_STYLE.md), the [town](TOWN_DESIGN.md) or [dungeon](DUNGEON_DESIGN.md) guide and the [owning packer](../../REBUILD_ART.md). |
 | Outdoor plants and tree silhouettes | See the [seasonal vegetation inventory](03_ART_STYLE.md#static-seasonal-vegetation) for habitat, seasonal paint, collision role and cost. The [generated cut register](../src/artlandscape.js) owns bounds and feet. |
@@ -63,6 +64,8 @@ Seven original sheets supply 77 pieces for the town and rural plans. The two new
 [Shop fittings](../src/scene_shop_fittings.js) place the front corner on the near corner of the floor rectangle. Each visible face follows its own projected ground edge. Mirror the long axis for a counter running north to south. Reserve the same rectangle for walking and project the workbench hit area from the plan. Check both orientations with the seller, player and foreground edge visible.
 
 ## Decision log
+
+- 2026-12-29. Planned 60 compact field pages and their registrations. The [package filter](../character-package.cjs) leaves earlier armed sheets with the comparison sources and excludes them from both downloads.
 
 - 2026-12-28. Keep cells 0–58 in their original order. Pack the two additional sheets after them with a separate cut for the mirrored household art.
 

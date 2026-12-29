@@ -609,7 +609,7 @@ test('Local release CLI closes a recorded delivery and reports held work without
   assert.equal(git(root,'branch','--list',record.branch),'');
 });
 
-test('Accept only the disabled sparse defaults and hold changes or links after owner release',async t=>{
+async function releasedSparseDefaults(t){
   const {root,start,job}=setup(t);
   git(root,'config','extensions.worktreeConfig','true');
   const w=await start();
@@ -618,6 +618,11 @@ test('Accept only the disabled sparse defaults and hold changes or links after o
   fs.writeFileSync(config,standard);
   git(root,'merge','--ff-only',w.tip);
   await w.release();
+  return {root,job,w,config,standard};
+}
+
+test('Accept only the disabled sparse defaults and hold changes or links after owner release',async t=>{
+  const {root,job,w,config,standard}=await releasedSparseDefaults(t);
   for(const changed of [standard+'# keep\n',standard.replace('false','true'),standard+'[include]\n\tpath = extra\n']){
     fs.writeFileSync(config,changed);
     assert((await job.close(w.proof)).outstanding);
@@ -631,13 +636,23 @@ test('Accept only the disabled sparse defaults and hold changes or links after o
   const saved=path.join(root,'saved-config');
   fs.renameSync(config,saved);
   assert((await job.close(w.proof)).outstanding);
-  fs.writeFileSync(config,standard);
-  assert((await job.close(w.proof)).outstanding);
-  fs.unlinkSync(config);
   fs.renameSync(saved,config);
-  assert(!(await job.close(w.proof)).outstanding);
+  const result=await job.close(w.proof);
+  assert(!result.outstanding,JSON.stringify(result.results));
   assert(!fs.existsSync(w.path));
   assert.equal(git(root,'rev-parse','refs/heads/'+w.branch),w.tip);
+});
+
+// As with the receipt cases above, replacing a pathname on Windows can
+// change the restored file's identity. Give that refusal its own fixture.
+test('An identical copy of the released sparse defaults cannot authorize removal',async t=>{
+  const {root,job,w,config,standard}=await releasedSparseDefaults(t);
+  fs.renameSync(config,path.join(root,'saved-config'));
+  fs.writeFileSync(config,standard);
+  const result=await job.close(w.proof);
+  assert(result.outstanding);
+  assert.match(result.results[0].reason,/Worktree configuration changed since handoff/);
+  assert(fs.existsSync(w.path));
 });
 
 test('Cleanup requires verified retirement and checks changes, unknown files and protections by class',async t=>{

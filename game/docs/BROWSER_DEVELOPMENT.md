@@ -46,7 +46,17 @@ The [bounty board journey](../qa/journey/bounty.cjs) needs an open escape diagon
 
 The level-nine protection journey must load a save with a legacy demand. Capture the stored bytes during the same browser operation that saves the synthetic demand. Load those bytes once before the game boots on reload. Check the demand ID at both boundaries. A live law tick can otherwise clear it before reload and leave the migration untested.
 
+For the vertical camera check, inspect the crossing before placing the actor. Prefer (1023, 2040). A gathering node can occupy the tile, so allow up to three rows to either side. Both directions must cross x = 1024 with less than 0.05 tile lateral drift. Still sample the original junction of four cached diamonds.
+
+The shakedown loss journey verifies the saved demand and death before each real reload. A saved quote or a quiet sound queue can precede the last character request. Require five consecutive animation frames at one art revision with no pending or failed character or equipment loads. Preserve the saved roll, purse, life, recovery and remains checks.
+
+Use the same five stable art frames before loading the legacy level-nine demand. Keep its exact saved bytes and identity checks on both sides of the reload.
+
 ## Decision log
+
+- 2026-12-29. Guard the legacy demand reload against active outfit requests and select an unobstructed camera crossing before starting the walk. A salt crystal on the original tile caused a genuine detour.
+
+- 2026-12-29. Check both art queues before reloading the shakedown scene. WebKit canceled face and armor requests while the outfit painter was still active. Keep the original deadline and request checks.
 
 - 2026-12-29. Use the same verified scratch directory for both launches of the Windows offline restart check. Long Windows paths can prevent Cache Storage from opening.
 
