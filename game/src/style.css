@@ -2260,22 +2260,24 @@ body:not(:has(> #placebar)) #app:not(.prologue):has(#stage:not([hidden])) {
 .tally-seat.seat-1,.tally-seat.seat-2 { left:17%; }
 .tally-seat.seat-4,.tally-seat.seat-5 { left:83%; }
 .tally-seat:is(.seat-0,.seat-1,.seat-5) { flex-direction:column-reverse; }
-.tally-player { display:flex; align-items:center; gap:4px; padding:4px 6px; max-width:100%; border:1px solid #ad9463; border-radius:7px; background:#1b2521f7; box-shadow:0 2px 4px #0008; }
+.tally-player { display:flex; align-items:center; gap:4px; padding:4px 6px; max-width:100%; min-height:44px; min-width:44px; border:1px solid #ad9463; border-radius:7px; background:#1b2521f7; box-shadow:0 2px 4px #0008; text-align:start; }
 .tally-seat.acting .tally-player,.tally-seat.winner .tally-player { border-color:#ffdc86; outline:2px solid #e7b954; }
 .tally-seat.folded .tally-player { background:#262925eb; border-color:#857b60; color:#d0c7b2; }
 .tally-avatar { width:clamp(25px,4.6cqw,45px); height:clamp(25px,4.6cqw,45px); object-fit:cover; border-radius:5px; }
-.tally-identity { display:flex; flex-direction:column; gap:2px; white-space:nowrap; }
-.tally-identity b { font-size:clamp(13px,2cqw,19px); }
+.tally-identity { display:flex; flex-direction:column; gap:2px; min-width:0; white-space:nowrap; }
+.tally-identity b { display:flex; align-items:center; gap:2px; font-size:clamp(13px,2cqw,19px); }
+.tally-identity b span { overflow:hidden; text-overflow:ellipsis; }
 .tally-identity small { color:#e1d1ac; font-size:clamp(12px,1.7cqw,16px); }
 .tally-identity abbr { display:inline-block; vertical-align:middle; text-decoration:none; font:700 9px/1.5 var(--body); padding:0 3px; background:#f2dfac; color:#33291d; border-radius:6px; }
-.tally-hole { display:flex; align-items:center; gap:1px; }
+.tally-hole { display:flex; align-items:center; gap:1px; flex:none; }
+.tally-hole:empty { display:none; }
 .tally-hole .cd.sm { width:clamp(17px,3.2cqw,35px); height:clamp(25px,4.5cqw,47px); font-size:clamp(13px,2.1cqw,20px); }
 .tally-hole .cd.sm i { font-size:clamp(11px,1.8cqw,17px); }
 .tally-seat.seat-0 .tally-hole .cd.sm { width:clamp(23px,4.4cqw,42px); height:clamp(31px,6cqw,57px); font-size:clamp(16px,2.7cqw,24px); }
 .tally-seat.seat-0 .tally-hole .cd.sm i { font-size:clamp(13px,2.1cqw,19px); }
 .tally-hole .cd.bk + .bk { margin-left:-8px; }
 .tally-action,.tally-wager,.tally-pot { background:#14251ddd; border-radius:12px; padding:2px 6px; text-align:center; }
-.tally-action { font:600 clamp(11px,1.5cqw,15px)/1.04 var(--body); color:#f6e0ab; }
+.tally-action { font:600 clamp(11px,1.5cqw,15px)/1.04 var(--body); color:#f6e0ab; white-space:nowrap; }
 .tally-wager { font-variant-numeric:tabular-nums; }
 .tally-board { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); display:grid; justify-items:center; gap:clamp(2px,1cqh,8px); }
 .tally-street { color:#f5e7ba; text-shadow:0 1px 3px #000; font:600 clamp(12px,2cqw,20px)/1.1 var(--body); }
@@ -2284,9 +2286,63 @@ body:not(:has(> #placebar)) #app:not(.prologue):has(#stage:not([hidden])) {
 .tally-community .cd i { font-size:clamp(13px,2.5cqw,26px); margin-top:0; }
 .tally-community .cd.no { background:#143c2d54; }
 .tally-pot { display:flex; align-items:center; justify-content:center; gap:6px; padding:2px 10px; border:1px solid #98905f; font:600 clamp(14px,2.2cqw,23px)/1.1 var(--body); }
-.tally-chips { display:inline-flex; align-items:center; gap:2px; }
-.tally-chip-art { position:relative; display:inline-block; width:20px; height:18px; }
-.tally-chip-art .ico { position:absolute; left:50%; top:50%; width:44px; height:44px; margin:0; transform:translate(-50%,-50%) scale(.5); }
+.tally-chips { display:inline-flex; align-items:center; gap:4px; font-variant-numeric:tabular-nums; }
+.tally-open { color:#f1e4c4; border:1px dashed #e9daa580; border-radius:7px; padding:9px 10px; background:#102d239c; font-weight:400; white-space:nowrap; width:max-content; }
+.tally-speed {
+  position:absolute; right:1%; top:1%; min-height:44px; padding:0 9px; color:#fff0cd;
+  background:#192720ee; border:1px solid #b39862; border-radius:8px; font:600 clamp(13px,1.8cqw,17px)/1 var(--body);
+}
+.tally-speed::before { content:""; display:inline-grid; place-content:center; width:1em; height:1em; margin-right:5px; border:1px solid #ddc38d; border-radius:3px; vertical-align:middle; }
+.tally-speed[aria-pressed=true] { background:#194637; border-color:#f6cf79; }
+.tally-speed[aria-pressed=true]::before { content:"✓"; background:#f6cf79; color:#102c25; }
+.tally-signal { color:#f4dfb0; font:italic 16px/1.2 var(--body); }
+.tally-rack {
+  --disc:clamp(12px,2cqw,20px);
+  display:inline-flex; align-items:flex-end; padding-bottom:2px; flex:none;
+}
+.tally-disc {
+  --clay:#f7e9c5; --stripe:#1f566b;
+  position:relative; display:grid; place-content:center; height:calc(.76 * var(--disc)); width:var(--disc);
+  margin-bottom:var(--height); border-radius:50%; color:white; text-shadow:0 1px 2px #000;
+  font:700 calc(var(--disc) * .43)/1 var(--body); letter-spacing:-.06em;
+  background:radial-gradient(ellipse,#fff4 0%,#fff0 54%,#fff6 58%,#0001 66%,#1004),
+    radial-gradient(ellipse,var(--clay) 54%,transparent 56%),
+    repeating-conic-gradient(var(--stripe) 0deg 20deg,var(--clay) 20deg 60deg);
+  box-shadow:0 -1px 0 #ffefc344,0 1px #1008,0 var(--height) var(--clay),0 calc(var(--height) + 1px) 2px #000d;
+}
+.tally-disc + .tally-disc { margin-left:calc(var(--disc) * -.3); }
+.tally-disc[data-value="1"] { color:#221e12; text-shadow:none; }
+.tally-disc[data-value="5"] { --clay:#b32f27; --stripe:#fff0cc; }
+.tally-disc[data-value="25"] { --clay:#21754c; --stripe:#ffefbc; }
+.tally-disc[data-value="100"] { --clay:#252528; --stripe:#f3d288; }
+.tally-disc[data-value="500"] { --clay:#764786; --stripe:#ffdfad; }
+.tally-disc[data-value="1000"] { --clay:#c88620; --stripe:#5f3118; }
+.tally-disc[data-value="5000"] { --clay:#265f99; --stripe:#c4eef9; }
+.tally-disc[data-value="25000"] { --clay:#bb5935; --stripe:#30272e; }
+.tally-disc[data-value="100000"] { --clay:#20767b; --stripe:#fce476; }
+.tally-transfer { position:absolute; inset:0 auto auto 0; z-index:3; pointer-events:none; transform:translate(-200%,-200%); }
+.tally-profile {
+  width:min(420px,94vw); max-height:88dvh; max-height:min(88dvh,680px); padding:0 16px 16px;
+  border:1px solid #c29a5f; border-radius:12px; background:#172b25; color:#fff0cf;
+  box-shadow:0 12px 44px #0009; overflow:auto; overscroll-behavior:contain; font:16px/1.25 var(--body);
+}
+.tally-profile[open] { display:grid; gap:10px; }
+.tally-profile::backdrop { background:#081210a8; }
+.tally-profile-head { position:sticky; top:0; z-index:1; display:flex; align-items:center; gap:10px; padding:12px 0; background:#172b25; border-bottom:1px solid #80683f; }
+.tally-profile-head .tally-avatar { display:block; width:54px; height:54px; }
+.tally-profile-head h3 { font-size:23px; overflow-wrap:anywhere; }
+.tally-profile small { color:#dbcda9; font:14px/1.15 var(--body); }
+.tally-profile .tally-key { min-height:44px; min-width:44px; }
+.tally-profile .tally-close { margin-left:auto; font-size:23px; }
+.tally-breakdown { display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; font-variant-numeric:tabular-nums; }
+.tally-breakdown > span:last-child { flex-basis:100%; font-size:14px; color:#e5d7b6; }
+.tally-breakdown .tally-rack { --disc:20px; }
+.tally-people { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(99px,100%),1fr)); gap:4px; }
+.tally-people .tally-key { padding:4px; overflow-wrap:anywhere; }
+.tally-people .tally-key[aria-pressed=true] { background:#43523a; box-shadow:inset 0 0 0 1px #dec37e; }
+.tally-people small { display:block; }
+.tally-note { display:grid; gap:4px; }
+.tally-note textarea { width:100%; padding:6px; font:16px/1.3 var(--body); color:#ffefcf; background:#101c18; border:1px solid #99805c; border-radius:4px; resize:vertical; }
 #enc.tally .tally-dock,.tally-guide { display:flex; flex-direction:column; align-items:stretch; gap:clamp(5px,1vh,12px); min-height:0; min-width:0; overflow:auto; padding:clamp(7px,1.5vw,20px); background:#202a23; border:0; }
 #enc.tally .tally-dock { justify-content:safe center; border-left:1px solid #80683f; }
 .tally-dock>* { flex:none; }
@@ -2321,18 +2377,52 @@ body:not(:has(> #placebar)) #app:not(.prologue):has(#stage:not([hidden])) {
 .tally-guide { justify-content:safe center; }
 .tally-guide .tally-key { align-self:flex-start; }
 .tally-guide p { line-height:1.25; }
-@container (max-height:220px) {
-  .tally-seat:is(.seat-0,.seat-3) .tally-wager { position:absolute; left:calc(100% + 4px); top:50%; transform:translateY(-50%); }
-  .tally-seat:is(.seat-0,.seat-3) .tally-action { position:absolute; right:calc(100% + 4px); top:50%; transform:translateY(-50%); white-space:nowrap; }
-}
 @media (orientation:landscape) and (max-height:300px) {
   .tally-dock:has(.tally-acts)>h3 { display:none; }
   .tally-dock .tally-acts { display:flex; }
   .tally-acts .tally-key { flex:1; padding:2px; }
 }
-@container (max-width:530px) {
-  .tally-avatar { display:none; }
-  .tally-player { padding:3px 4px; }
+@container (max-width:740px) {
+  .tally-player { padding:3px; gap:2px; }
+  .tally-avatar { width:21px; height:25px; flex:none; }
+  .tally-unit { display:none; }
+  .tally-identity small { font-variant-numeric:tabular-nums; }
+  .tally-identity .tally-rack { --disc:11px; }
+  .tally-identity .tally-rack:has(:nth-child(4)) .tally-disc + .tally-disc { margin-left:-7px; }
+  .tally-identity .tally-rack:has(:nth-child(6)) .tally-disc + .tally-disc { margin-left:-8px; }
+  .tally-wager { font-size:13px; }
+  .tally-chips { gap:2px; }
+}
+@container (max-width:440px) {
+  .tally-player { position:relative; }
+  .tally-seat:not(.seat-0) .tally-player { padding-inline-start:26px; }
+  .tally-avatar { position:absolute; left:3px; top:3px; height:22px; }
+  .tally-seat:not(.seat-0) .tally-identity small { margin-left:-23px; }
+  .tally-avatar + .tally-identity b { min-height:18px; }
+  .tally-identity .tally-rack .tally-disc + .tally-disc { margin-left:-5px; }
+  .tally-seat.seat-0 .tally-hole .cd.sm { width:21px; }
+}
+@container (max-height:315px) {
+  .tally-seat:is(.seat-0,.seat-3) { gap:0; }
+  .tally-seat.seat-0 { bottom:1%; }
+  .tally-seat.seat-3 { top:1%; }
+  .tally-seat:is(.seat-0,.seat-3) .tally-wager { position:absolute; right:calc(100% + 3px); top:5px; }
+  .tally-seat.seat-0 .tally-wager { left:calc(100% + 3px); right:auto; }
+  .tally-seat.seat-2,.tally-seat.seat-4 { top:max(48px,17%); }
+  .tally-seat.seat-1,.tally-seat.seat-5 { bottom:6%; }
+  .tally-board { gap:1px; }
+  .tally-community .cd { width:23px; height:30px; font-size:14px; }
+  .tally-community .cd i { font-size:13px; }
+  .tally-pot { font-size:14px; padding-block:0; }
+  .tally-action { padding-block:1px; }
+}
+@container (max-height:240px) {
+  .tally-seat:is(.seat-0,.seat-3) .tally-action { position:absolute; right:calc(100% + 3px); bottom:4px; }
+  .tally-seat.seat-1,.tally-seat.seat-5 { bottom:1%; }
+  .tally-seat.seat-2,.tally-seat.seat-4 { top:47px; }
+  .tally-seat { gap:0; }
+  .tally-action { font-size:11px; }
+  .tally-wager { padding:0 4px; }
 }
 @media (orientation:landscape) and (max-height:360px) {
   .tally-head { padding-block:2px; }
