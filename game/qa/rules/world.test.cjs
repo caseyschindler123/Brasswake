@@ -166,6 +166,29 @@ test('continuous movement respects a furnished entry, solid walls and a newly oc
   assert.ok(actor.fy>3);
 });
 
+test('regional rock courses keep their feet on the ground through a saddle', () => {
+  const Terrain=require(sourcePath('mountain_terrain'));
+  const cells=[];
+  for(let x=10;x<25;x++)for(let y=6;y<31;y++)if(y<16||y>=20)cells.push(y*64+x);
+  const ground=new Set(cells);
+  const supported=({x,y})=>{
+    const u=Math.floor((y+x/2)/16),v=Math.floor((y-x/2)/16);
+    return ground.has(u+64*v);
+  };
+  for(const r of [1,5,7]){
+    const plan=Terrain.ridgeCourses(r,cells,64,16);
+    assert.deepEqual(plan,Terrain.ridgeCourses(r,[...cells].reverse(),64,16));
+    assert.ok(plan.some(p=>p.row>0)&&plan.some(p=>p.row<0));
+    assert.ok(plan.every(p=>p.h>0&&p.h<=Terrain.reliefStyles[r].rise));
+    assert.ok(plan.every(supported),'unsupported foot in '+r);
+    assert.equal(supported({x:0,y:18*16}),false);
+  }
+  assert.deepEqual(Terrain.ridgeCourses(1,[],64,16),[]);
+  const lone=Terrain.ridgeCourses(7,[10*64+10],64,16);
+  assert.ok(lone.length&&lone.every(supported));
+  for(const r of [2,3,4,6,8])assert.equal(Terrain.ridgeCourses(r,cells,64,16),null);
+});
+
 test('mountain art stays behind a road across the entire projected frontage', () => {
   const Terrain = require(sourcePath('mountain_terrain'));
   const cells = [];

@@ -30,7 +30,15 @@ Sample broad climate and land cover in eight-tile squares. Resolve exact water, 
 
 On 24 December 2026 UTC Casey approved the seventh rebuild c138143b30307d6c397c5a7c7129e6d76f839105 at normal phone and desktop scale. Decision 76e8edd265379a21f34b104309f6c4d70ceaaf9d. Recheck the north Tallyport bend (1013, 2005), shoulder (1026, 2013), Highwatch gap (1799, 352) and saddle midpoint. Material visual changes need renewed review.
 
+## Planned regional ridge study
+
+The local prototype uses the connected natural faces in [diagonal dungeons](DUNGEON_DESIGN.md) as a guide. It projects the existing solid rock cells into strips and fits overlapping courses of painted stone to their exposed edges. Only Tallyport limestone, Highwatch granite and Cinderwick basalt use the study. The scenery sheet supplies the painted faces and rubble. The road mask, open arches, foreground reveal and collision survey stay in place. No saved data or camera settings change.
+
+Check the approved views above and the cliff approaches at (1117, 2355), (1244, 489) and (383, 1539) in daylight at default zoom. Inspect both approaches for exposed ground between modules, repeated shapes, road clearance and legibility beside the player. The study awaits visual review.
+
 ## Decision log
+
+- 2026-12-29. Planned a three-region local comparison at normal zoom. Keep the approved relief as the control until the new treatment is reviewed.
 
 - 2026-12-28. Use the existing formation survey for relief, regional ground and the Haverly rain shadow. Keep protected routes and approved rock geometry fixed.
 
