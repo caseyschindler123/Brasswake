@@ -1317,6 +1317,8 @@
     fishingDisplayCache=fishingTargetsCache=fishingIceProbe=fishingMealCache=null;
     shoreArc=rangeHeading=rangeStroke=null;
     lastHumanFrame.clear();
+    fieldCaptions.clear();
+    terrainRetryAfter=0;
     world=null;map=null;P=null;lastPlace='';selectedNpc=null;near=null;labelTargets=[];GUIDE=null;GHOST=null;
     parts=[];flies=[];anims=[];floats=[];slashes=[];shots=[];bars=[];
   }
@@ -4211,8 +4213,10 @@
   function paintChunk(m, cX, cY) {
     const size = CS * TS;
     const padding = m === world ? 2 : 0;
-    const c = mk(size + padding, size + padding);
-    const g = c.getContext('2d', m === world ? {willReadFrequently:true} : undefined);
+    const source=padding?ProjectedTerrain.source(size+padding,mk):null;
+    if(padding&&!source)return null;
+    const c=source?source.raw:mk(size,size);
+    const g=source?source.pen:c.getContext('2d');
     const X0 = cX * CS, Y0 = cY * CS, bid = (x, y) => m.b[y * m.w + x];
     const tk=(x,y)=>{
       if(x<0||y<0||x>=m.w||y>=m.h)return -1;
@@ -4278,29 +4282,67 @@
       g.imageSmoothingEnabled = false;
       g.drawImage(c, size - 1, 0, 1, size, size, 0, padding, size);
       g.drawImage(c, 0, size - 1, c.width, 1, 0, size, c.width, padding);
+      return ProjectedTerrain.project(c,mk,m.chunks,cY*1000+cX,g);
     }
     return c;
   }
-  // Keep the entire visible set and room to warm upcoming ground. A small
-  // screen needs fewer offscreen 386×386 backing stores even at minimum zoom.
+  let terrainRetryAfter=0;
+  function cacheChunk(m,x,y,surface){
+    const key=y*1000+x,old=m.chunks.get(key);
+    if(surface&&performance.now()<terrainRetryAfter)return old;
+    const tile=paintChunk(m,x,y);
+    if(!tile){
+      // A phone can refuse even the source square. Keep usable detail,
+      // free one offscreen tile and use the ordinary temporary ground pass.
+      terrainRetryAfter=performance.now()+500;
+      for(const [id,stale] of m.chunks){
+        if(surface.intersects(id%1000*CS,Math.floor(id/1000)*CS,CS))continue;
+        stale.width=stale.height=0;
+        m.chunks.delete(id);
+        break;
+      }
+      return old;
+    }
+    if(old)old.width=old.height=0;
+    m.chunks.set(key,tile);
+    return tile;
+  }
+
+  // Twice the backing area per projected chunk. Keep the previous pixel
+  // budget for ordinary views, and never evict the visible set.
   function terrainLimit(visible){
-    return Math.max(visible,Math.min(vw,vh)*zoom<=560?28:70);
+    return Math.max(visible,Math.min(vw,vh)*zoom<=560?14:35);
   }
   // Reserve the single detail slot for the closest visible gap. Only warm
   // the next row in the direction of travel if all visible ground is ready.
-  function prepareTerrain(surface,x0,y0,x1,y1) {
+  function prepareTerrain(surface,x0,y0,x1,y1,limit) {
     const dir=P.path.length&&DIRV[P.dir];
     let best=Infinity,next=null,count=0;
-    const margin=dir?1:0;
+    const ahead=[];
+    // Look just beyond the edge. A whole eight-tile lead can evict the
+    // ground behind the player and redraw it on a short change of direction.
+    const lead=2,margin=dir?1:0;
     for(let y=Math.max(0,Math.floor(y0/CS)-margin);y<=Math.floor(y1/CS)+margin&&y*CS<map.h;y++){
       for(let x=Math.max(0,Math.floor(x0/CS)-margin);x<=Math.floor(x1/CS)+margin&&x*CS<map.w;x++){
         const col=x*CS,row=y*CS,on=surface.intersects(col,row,CS);
-        if(on)count++;
-        if(map.chunks.has(y*1000+x))continue;
-        if(!on&&(!dir||!surface.intersects(col-dir[0]*CS,row-dir[1]*CS,CS)))continue;
+        if(on){
+          count++;
+          if(map.chunks.has(y*1000+x))continue;
+        }else if(!dir||next||!surface.intersects(col-dir[0]*lead,row-dir[1]*lead,CS))continue;
         const dist=(col+CS/2-P.fx)**2+(row+CS/2-P.fy)**2;
-        const score=on?dist:dist+map.w**2+map.h**2;
-        if(score<best){best=score;next={x,y,on};}
+        if(!on)ahead.push({x,y,dist});
+        else if(dist<best){best=dist;next={x,y,on};}
+      }
+    }
+    if(!next&&ahead.length&&count<limit){
+      // Include cache hits in the ranking. Otherwise every spare frame can
+      // repaint a different invisible chunk that another one just evicted.
+      ahead.sort((a,b)=>a.dist-b.dist);
+      for(let i=0;i<Math.min(ahead.length,limit-count);i++){
+        const {x,y}=ahead[i],key=y*1000+x,chunk=map.chunks.get(key);
+        if(!chunk){next??={x,y,on:false};continue;}
+        map.chunks.delete(key);
+        map.chunks.set(key,chunk);
       }
     }
     return {next,count};
@@ -4410,6 +4452,7 @@
     if(e.humanFleeing && host.combatEnabled?.())host.combatSelect?.(e,false);
     else host.selectContact?.(e);
   }
+  const fieldCaptions=FieldCaptions.create(mk);
   function renderNpcLabel(e, x, y, selected = false, calling = false, mark = null) {
     const human = humanNameplate(e) || e.blackwakeResident || e.kind === 'tavern'
       ? host.humanPlate?.(e) : null;
@@ -4527,9 +4570,9 @@
     if(murdererTauntLabel.textContent!==text)murdererTauntLabel.textContent=text;
     const half=murdererTauntLabel.offsetWidth/2, height=murdererTauntLabel.offsetHeight;
     const above=plate.y-plate.height-height-6;
-    murdererTauntLabel.style.left=Math.round(clamp(plate.x,half+6,width-half-6))+'px';
-    murdererTauntLabel.style.top=Math.round(above>=6?above:
-      clamp(plate.y+6,6,ov.height/dpr-height-6))+'px';
+    const x=clamp(plate.x,half+6,width-half-6);
+    const y=above>=6?above:clamp(plate.y+6,6,ov.height/dpr-height-6);
+    FieldProjection.place(murdererTauntLabel,x,y,'top',tallyView?.screen);
   }
 
   function placeNpcLabels(drawn, status, fixtureAt) {
@@ -4540,11 +4583,12 @@
       const {label,width:w,height:h}=plate;
       // Overlap never moves or removes a name. Only the viewport edges may
       // constrain the anchor. Draw the caller above the other names.
-      const x=Math.round(clamp(plate.x,w/2+3,width-w/2-3));
-      const bottom=Math.round(plate.y);
+      const x=clamp(plate.x,w/2+3,width-w/2-3);
+      const bottom=plate.y;
       const top=bottom-h,left=x-w/2,right=x+w/2;
-      label.style.left=x+'px';
-      label.style.top=bottom+'px';
+      // Keep the text and hit box together at the projected head. A whole
+      // CSS pixel can span several of the world canvas's motion steps.
+      FieldProjection.place(label,x,bottom,'bottom',tallyView?.screen);
       label.style.zIndex=plate.calling?'3':plate.selected?'2':speaker===GUIDE?'1':'0';
       // Keep existing fixture and combat taps reachable under visible text.
       const overlaps=(left,right,top)=>(status&&left<status.right&&right>status.left&&top<status.bottom&&bottom>status.top)||
@@ -4581,7 +4625,8 @@
   function drawTaskBearing(ctx, marker, scale, cameraX, cameraY) {
     if (!marker) return;
     let [sx,sy] = marker.heading;
-    const [x,y] = tallyEffectPoint(P.fx,P.fy,12,cameraX,cameraY);
+    const [px,py] = tallyEffectPoint(P.fx,P.fy,12,cameraX,cameraY);
+    const x=px-(tallyView?.snapX??0), y=py-(tallyView?.snapY??0);
     let radius=42*dpr, size=dpr;
     if(marker.to && Math.hypot(marker.to[0]-P.fx,marker.to[1]-P.fy)<8){
       const [tx,ty]=tallyEffectPoint(...marker.to,12,cameraX,cameraY);
@@ -4645,7 +4690,7 @@
   let tapPixel;
   function hitObject(e,x,y) {
     if(tallyView&&e.rendered?.polygon)
-      return tallyPointInFace(x-Math.round(cam.x*K)/K,y-Math.round(cam.y*K)/K,e.rendered.polygon);
+      return tallyPointInFace(x-cam.x,y-cam.y,e.rendered.polygon);
     if(e.entrance){
       const sprite=e.obj, painted=e.rendered;
       return !!sprite&&!!painted&&DungeonSurfaceEntrances.tap(e.entrance.site,
@@ -4690,8 +4735,7 @@
         groundButtons.set(key,button);
         wrap.append(button);
       }
-      const position='translate('+Math.round(x-22)+'px,'+Math.round(y-22)+'px)';
-      if(button.style.transform!==position)button.style.transform=position;
+      FieldProjection.place(button,x,y,'center',tallyView?.screen);
     }
   }
   function groundReach(pile){
@@ -4786,7 +4830,7 @@
     if(body===GUIDE && GUIDE)return interactNear(GUIDE);
     if (tallyInspectSign(px, py)) return;
     if(tallyView){
-      const x=Math.round(cam.x*K)/K+px/zoom,y=Math.round(cam.y*K)/K+py/zoom;
+      const x=cam.x+px/zoom,y=cam.y+py/zoom;
       const fixture=sceneEntities().find(e=>(e.mapWallChart||e.atlasDesk)&&e.rendered?.polygon&&
         hitObject(e,x,y)&&Number.isFinite(interactionDistance(e)));
       if(fixture)return interactNear(fixture);
@@ -4800,7 +4844,7 @@
     let best = null, closest = 1.1;
     for (const e of sceneEntities()) {
       if (!visibleTarget(e))continue;
-      const painted=hitObject(e,Math.round(cam.x*K)/K+px/zoom,Math.round(cam.y*K)/K+py/zoom);
+      const painted=hitObject(e,cam.x+px/zoom,cam.y+py/zoom);
       if(e.entrance&&!painted)continue;
       if (!painted && (Math.abs((e.pool?.x??e.fx)-wx)>4 || Math.abs((e.pool?.y??e.fy)-wy)>4))continue;
       let d = e.pool ? Math.hypot(e.pool.x-wx,e.pool.y-wy)
@@ -5731,8 +5775,12 @@
       'drawImage','fillText','strokeText','setLineDash']);
     const methods=Object.create(null);
     const changesMatrix=new Set(['translate','scale','rotate','transform','restore']);
-    let matrix;
-    methods.beginFrame=()=>{matrix=null;};
+    let matrix,shiftX=0,shiftY=0;
+    methods.beginFrame=screen=>{
+      matrix=null;
+      shiftX=screen?.overlayX??0;
+      shiftY=screen?.overlayY??0;
+    };
     return new Proxy(world,{
       get(g,key){
         if(methods[key])return methods[key];
@@ -5744,7 +5792,7 @@
           fn.apply(g,args);
           matrix=g.getTransform();
           const t=matrix,ratio=zoom*dpr/K;
-          overlay.setTransform(t.a*ratio,t.b*ratio,t.c*ratio,t.d*ratio,t.e*ratio,t.f*ratio);
+          overlay.setTransform(t.a*ratio,t.b*ratio,t.c*ratio,t.d*ratio,t.e*ratio+shiftX,t.f*ratio+shiftY);
         };
         const invalidate=changesMatrix.has(key);
         return methods[key]=mirrored.has(key)?function(...args){
@@ -5783,10 +5831,11 @@
       actorRects.push({left:(x-dx)*K,right:(x+w+dx)*K,top:(y-dy)*K,bottom:(y+h+dy)*K});
       if(!front){
         depth??=depthPainter(cx,ox);
-        depth.beginFrame();
+        const screen=tallyView?.screen;
+        depth.beginFrame(screen);
         front=depth;
         ox.save();
-        ox.setTransform(z,0,0,z,0,0);
+        ox.setTransform(z,0,0,z,screen?.overlayX??0,screen?.overlayY??0);
         ox.imageSmoothingEnabled=false;
         ox.globalCompositeOperation='destination-out';
       }
@@ -5880,14 +5929,9 @@
     const watchCamera=pilgrimageWatchCamera();
     const focusX=watchCamera ? watchCamera[0] : frame ? frame.x : target&&!pilgrimageBout&&Math.abs((target.fx??target.x)-P.fx)*T<visibleW-32?(P.fx+(target.fx??target.x))/2:P.fx;
     const focusY=watchCamera ? watchCamera[1] : frame ? frame.y : target&&!pilgrimageBout&&Math.abs((target.fy??target.y)-P.fy)*T<vv-32?(P.fy+(target.fy??target.y))/2:P.fy;
-    setTallyCamera(focusX,focusY,centerX,centerY);
-    cam.x = map.w*T<visibleW?map.w*T/2-centerX:clamp(focusX*T+8-centerX,-viewportInsets.left/zoom,map.w*T-visibleW-viewportInsets.left/zoom);
-    cam.y = map.h*T<vv?map.h*T/2-centerY:clamp(focusY*T+8-centerY-venueLift(),(map.dungeonFloor?-4*T:0)-viewportInsets.top/zoom,map.h*T-vv-viewportInsets.top/zoom);
-    if (map.cave) {
-      cam.x = focusX*T+8-centerX;
-      cam.y = focusY*T+8-centerY;
-    }
-    const ox0 = Math.round(cam.x * K) / K, oy0 = Math.round(cam.y * K) / K; g.setTransform(K, 0, 0, K, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = map.dungeonFloor ? map.layout.theme.wall : (map.dungeon || map.cave) ? '#15151b' : '#20303a'; g.fillRect(0, 0, vw, vh);
+    setFieldCamera(focusX,focusY,centerX,centerY,visibleW,vv);
+    FieldProjection.present(cv,tallyView?.screen,zoom);
+    const ox0 = cam.x, oy0 = cam.y; g.setTransform(K, 0, 0, K, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = map.dungeonFloor ? map.layout.theme.wall : (map.dungeon || map.cave) ? '#15151b' : '#20303a'; g.fillRect(0, 0, vw, vh);
     if(map.dungeonFloor){g.fillStyle='#070c1266';g.fillRect(0,0,vw,vh);}
     const [x0,y0,x1,y1]=tallyView?.bounds||[Math.max(0,ox0/T|0),Math.max(0,oy0/T|0),Math.min(map.w-1,(ox0+vw)/T|0),Math.min(map.h-1,(oy0+vh)/T|0)];
     if(tallyView){g.save();tallyGroundTransform(g,ox0,oy0);}
@@ -5897,10 +5941,10 @@
     let budget = map !== world && fade >= 1 ? 99 : 1, missingGroundPaints;
     if (map.ship) { g.restore(); shipBackdrop(g, now); g.save(); tallyGroundTransform(g,ox0,oy0); budget = -1e9; }
     else if (map.paint) { if (!IMG[map.paint]) img(map.paint); if (have(map.paint)) g.drawImage(IMG[map.paint].im, -ox0, -oy0, map.w * T, map.h * T); else { g.fillStyle = '#6b4a2e'; g.fillRect(-ox0, -oy0, map.w * T, map.h * T); } budget = -1e9; }
-    const terrain=surface&&prepareTerrain(surface,x0,y0,x1,y1);
+    const terrain=surface&&prepareTerrain(surface,x0,y0,x1,y1,terrainLimit(0));
     if(terrain?.next?.on){
       const {x,y}=terrain.next;
-      map.chunks.set(y*1000+x,paintChunk(map,x,y));
+      cacheChunk(map,x,y,surface);
       budget--;
     }
     if (!map.paint && !map.ship) for (let cY = y0 / CS | 0; cY <= (y1 / CS | 0); cY++) for (let cX = x0 / CS | 0; cX <= (x1 / CS | 0); cX++) {
@@ -5918,19 +5962,21 @@
           continue;
         }
         if (map.layout?.diagonal) trim(DIAGONAL_GROUND_CHUNKS - 1);
-        ch = paintChunk(map, cX, cY);
-        map.chunks.set(key, ch);
+        ch=cacheChunk(map,cX,cY,surface);
       } else if (!ch.tx && !map.dungeon && budget > 0 && (ch.gv !== gVer || performance.now() >= ch.retryAt)) {
         budget--;
-        ch.width = ch.height = 0;
-        ch = paintChunk(map, cX, cY);
-        map.chunks.set(key, ch);
+        ch=cacheChunk(map,cX,cY,surface);
       }
-      g.drawImage(ch, cX * CS * T - ox0, cY * CS * T - oy0, ch.width / K, ch.height / K);
+      if(!ch){
+        paintMissingWorldGround(map,g,cX,cY,ox0,oy0,missingGroundPaints||={});
+        continue;
+      }
+      if(ch.projected)ProjectedTerrain.draw(g,ch,tallyView,cX*CS,cY*CS,K);
+      else g.drawImage(ch, cX * CS * T - ox0, cY * CS * T - oy0, ch.width / K, ch.height / K);
     }
     if(budget>0&&terrain?.next&&terrain.count<terrainLimit(terrain.count)){
       const {x,y}=terrain.next;
-      map.chunks.set(y*1000+x,paintChunk(map,x,y));
+      cacheChunk(map,x,y,surface);
     }
     if (!surface && budget > 0 && !map.dungeon && P.path.length) { const v = DIRV[P.dir], cX = ((v[0] > 0 ? x1 : x0) / CS | 0) + v[0], cY = ((v[1] > 0 ? y1 : y0) / CS | 0) + v[1]; for (let k = -1; k <= 1 && budget > 0; k++) { const X = cX + (v[0] ? 0 : k), Y = cY + (v[1] ? 0 : k), key = Y * 1000 + X; if (X >= 0 && Y >= 0 && X * CS < map.w && Y * CS < map.h && !map.chunks.has(key)) { map.chunks.set(key, paintChunk(map, X, Y)); budget--; } } }
     if (map === world) trim(terrainLimit(terrain.count));
@@ -5977,7 +6023,7 @@
     if(tallyView){g.save();tallyGroundTransform(g,ox0,oy0);}
     if(diagonalHouseholds)drawEstateGround(g,map,ox0,oy0,x0,y0,x1,y1);
     if(diagonalHouseholds&&map.teachingNursery)paintTallyportNursery(g,ox0,oy0,x0,y0,x1,y1);
-    for (const o of map.blds) if(diagonalHouseholds&&o.home?.blueprint){if(o.walkInEstate)roomFade(o,rdt);continue;} else if(tallyView&&(o.measured||map===world)){if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+8)roomFade(o,rdt);} else if (o.modular) { if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+5)worldBuildingFloor(o,g,ox0,oy0,rdt); } else if (o.enter) { roomFade(o, rdt); if (o.fa < 1) { const ra = roomArt(o); if (ra) g.drawImage(ra.fl, Math.round((o.x * T - ox0) * K) / K, Math.round((o.y * T - oy0) * K) / K, o.w * T, o.h * T); } }
+    for (const o of map.blds) if(diagonalHouseholds&&o.home?.blueprint){if(o.walkInEstate)roomFade(o,rdt);continue;} else if(tallyView&&(o.measured||map===world)){if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+8)roomFade(o,rdt);} else if (o.modular) { if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+5)worldBuildingFloor(o,g,ox0,oy0,rdt); } else if (o.enter) { roomFade(o, rdt); if (o.fa < 1) { const ra = roomArt(o); if (ra) g.drawImage(ra.fl, layerPixel(o.x*T-ox0), layerPixel(o.y*T-oy0), o.w * T, o.h * T); } }
     if(map.estateCourt)drawEstateCourt(g,map,ox0,oy0);
     livingDraw(g,ox0,oy0,now);
     if(tallyView)g.restore();
@@ -6364,7 +6410,7 @@
     updateAmbientCanopies(list,ox0,oy0,now);
     list.sort((a, c2) => a[0] - c2[0]);
     const people=beginPeople();
-    for (const layer of list) { if(layer.householdWindowOnly)continue; if((tallyView||layer.householdFurnishing||layer.boat||layer.waterContact)&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1);
+    for (const layer of list) { if(layer.householdWindowOnly)continue; if((tallyView||layer.householdFurnishing||layer.boat||layer.waterContact)&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = layerPixel(px - ox0,layer.playerScreen?.logicalX), Y = layerPixel(py - oy0,layer.playerScreen?.logicalY), w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1);
     if(im.characterStudy&&im.detail){
       const surface=layer.wade?Y+((im.originY??im.height)/K-wadeHeight(layer.wade))*sc:null;
       g=people.draw(im,X,Y,w,h,flip,al,fl,surface,layer.floorClip);
@@ -6414,6 +6460,7 @@
     for (const canvas of npcRetired) releaseHumanFrame(canvas);
     npcRetired.length = 0;
     paintEnvironmentWeather(g);
+    if(tallyView?.screen)g.translate(tallyView.screen.logicalX,tallyView.screen.logicalY);
     paintEnvironmentLight(g, vl, now, ox0, oy0, [x0,y0,x1,y1]);
     if(visionPositions)for(const [x,y] of visionPositions)MushroomView.mark(g,vision,x,y,reduced,now);
     if(vision&&!reduced){
@@ -6465,6 +6512,9 @@
     } finally { g.restore(); }
     // crisp overlay: names, markers, health bars, damage numbers, corner map
     const o = ox, z = zoom * dpr, plates=[], drawnNpcs=new Set(), dojoWin=host.dojoWin?.()||0; labelTargets = []; o.textAlign = 'center'; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
+    const screen=tallyView?.screen;
+    if(screen){o.save();o.translate(screen.overlayX,screen.overlayY);}
+    try {
     if(frame)syncGroundButtons([]);
     if (!frame) {drawRoadDirections(o,z,ox0,oy0);drawGroundItems(o,z);}
     const top = e => tallyView ? (e.rendered ? e.rendered.topY-oy0 : tallyEffectPoint(e.fx,e.fy,20,ox0,oy0)[1])*z : e.curatedEntrance ? (e.y*T-(e.obj?.surfaceFile ? Math.max(13,e.obj.ay-29) : 13)-oy0)*z : e.rendered?(e.rendered.topY-oy0)*z:(e.fy * T - (e.spr && e.spr.art && e.spr.f[0] ? Math.max(6, lh(e.spr.f[0]) * (e.spr.msc || 1) - 13 * Math.min(1, e.spr.msc || 1)) : e.obj?.c?.hr ? lh(e.obj.c)*(e.objectScale||1) - 12 : e.big ? 34 : e.obj ? 8 : 12) - oy0) * z;
@@ -6480,10 +6530,10 @@
         const color = i === frame.attacking ? '#ffdc81' : '#b7e5e1';
         o.font = '700 '+14*dpr+'px Alegreya Sans, sans-serif';
         o.lineJoin = 'round'; o.lineWidth = 4*dpr; o.strokeStyle = '#201507'; o.fillStyle = color;
-        o.strokeText(actor.name, sx, sy); o.fillText(actor.name, sx, sy);
+        fieldCaptions.draw(o,actor.name,sx,sy);
         if (label) {
           o.font = '700 '+12*dpr+'px Alegreya Sans, sans-serif';
-          o.strokeText(label, sx, sy-15*dpr); o.fillText(label, sx, sy-15*dpr);
+          fieldCaptions.draw(o,label,sx,sy-15*dpr);
         }
       }
       o.restore();
@@ -6491,7 +6541,7 @@
     function drawQuestMark(mark,sx,sy){
       const y=sy+(-2+Math.sin(now/300)*2)*dpr;
       o.save();o.font='700 '+15*dpr+'px Georgia, serif';o.fillStyle='#0a0c0e';
-      o.fillText(mark[0],sx+dpr,y+dpr);o.fillStyle=mark[1];o.fillText(mark[0],sx,y);o.restore();
+      fieldCaptions.draw(o,mark[0],sx+dpr,y+dpr,false);o.fillStyle=mark[1];fieldCaptions.draw(o,mark[0],sx,y,false);o.restore();
     }
     if (!frame) for (const e of visibleActors) {
       if (e.kind==='fish'||e.hidden||e.dying!=null||e.kind==='dojo'&&currentDojo()) continue;
@@ -6515,7 +6565,7 @@
         }
         if (e.kind === 'rival' && e.alert > 0 && host.thief() && !locked) {
           o.fillStyle = '#e06a50';
-          o.fillText('sees you', sx, sy - 34 * dpr);
+          fieldCaptions.draw(o,'sees you',sx,sy-34*dpr,false);
         }
         continue;
       }
@@ -6580,9 +6630,8 @@
           if (!measuredCaption) {
             o.lineWidth = 3 * dpr;
             o.strokeStyle = 'rgba(8,10,12,.85)';
-            o.strokeText(txt, labelX, y);
             o.fillStyle = e.kind === 'mon' || e.kind === 'guard' ? (e.inst && e.inst.elite ? '#f3a53f' : '#e8b0a0') : e.kind === 'boss' ? '#e06a50' : '#ece5d0';
-            o.fillText(txt, labelX, y);
+            fieldCaptions.draw(o,txt,labelX,y);
           }
           if (danger) {
             const [heroX,heroY]=sceneGroundPoint(P.fx+.5,P.fy+.5).map(n=>n*z);
@@ -6593,7 +6642,7 @@
               const {left,top,width:w,height,lines,lineHeight}=caption,cx=left+w/2,baseline=top+12*dpr;
               o.fillStyle='rgba(8,15,22,.92)';o.fillRect(left,top,w,height);
               o.fillStyle='#f4dfac';
-              lines.forEach((line,i)=>o.fillText(line,cx,baseline+i*lineHeight));
+              lines.forEach((line,i)=>fieldCaptions.draw(o,line,cx,baseline+i*lineHeight,false));
               if(measuredCaption){
                 labelX=cx;width=w;y=baseline;
                 captionBand={top:top/dpr,bottom:(top+height)/dpr};
@@ -6603,11 +6652,11 @@
           if(!locked&&(!measuredCaption||captionBand))
             labelTargets.push({e,x:labelX/dpr,y:y/dpr,width:width/dpr,plate:false,band:captionBand});
         }
-        if ((e.kind === 'mon' || e.kind === 'rival') && e.alert > 0 && host.thief() && !locked) { o.fillStyle = '#e06a50'; o.fillText('sees you', sx, y - (plate ? 20 : 12) * dpr); }
+        if ((e.kind === 'mon' || e.kind === 'rival') && e.alert > 0 && host.thief() && !locked) { o.fillStyle = '#e06a50'; fieldCaptions.draw(o,'sees you',sx,y-(plate?20:12)*dpr,false); }
       } }
     if(selectedNpc&&!drawnNpcs.has(selectedNpc))selectedNpc=null;
     for (const [e,{label}] of npcLabels) if (!drawnNpcs.has(e)) { label.remove(); npcLabels.delete(e); }
-    for (const b of bars) { const e = b.e === 'me' ? P : b.e, sx = (e.rendered?e.rendered.headX-ox0:sceneGroundPoint(e.fx+.5,e.fy+.5)[0])*z, sy = (b.e === 'me' ? tallyEffectPoint(P.fx,P.fy,22,ox0,oy0)[1]*z : top(e)) - 6 * dpr, w = 44 * dpr, h = 6 * dpr; o.fillStyle = 'rgba(8,10,12,.85)'; o.fillRect(sx - w / 2 - dpr, sy - dpr, w + 2 * dpr, h + 2 * dpr); o.fillStyle = '#3a1c18'; o.fillRect(sx - w / 2, sy, w, h); o.fillStyle = b.e === 'me' ? '#6fbf5a' : '#e0563e'; o.fillRect(sx - w / 2, sy, w * clamp(b.pct, 0, 1), h); if (b.name) { o.lineWidth = 3 * dpr; o.strokeStyle = 'rgba(8,10,12,.85)'; o.strokeText(b.name, sx, sy - 4 * dpr); o.fillStyle = '#ece5d0'; o.fillText(b.name, sx, sy - 4 * dpr); } }
+    for (const b of bars) { const e = b.e === 'me' ? P : b.e, sx = (e.rendered?e.rendered.headX-ox0:sceneGroundPoint(e.fx+.5,e.fy+.5)[0])*z, sy = (b.e === 'me' ? tallyEffectPoint(P.fx,P.fy,22,ox0,oy0)[1]*z : top(e)) - 6 * dpr, w = 44 * dpr, h = 6 * dpr; o.fillStyle = 'rgba(8,10,12,.85)'; o.fillRect(sx - w / 2 - dpr, sy - dpr, w + 2 * dpr, h + 2 * dpr); o.fillStyle = '#3a1c18'; o.fillRect(sx - w / 2, sy, w, h); o.fillStyle = b.e === 'me' ? '#6fbf5a' : '#e0563e'; o.fillRect(sx - w / 2, sy, w * clamp(b.pct, 0, 1), h); if (b.name) { o.lineWidth = 3 * dpr; o.strokeStyle = 'rgba(8,10,12,.85)'; o.fillStyle = '#ece5d0'; fieldCaptions.draw(o,b.name,sx,sy-4*dpr); } }
     // Keep a direct bearing even when the teacher is close enough to call out.
     if (!locked && host.taskTarget) {
       const target=host.taskTarget();
@@ -6632,12 +6681,13 @@
         const width=Math.min(o.canvas.width-14*dpr,o.measureText(f.txt).width);
         const cx=clamp(sx,width/2+6*dpr,o.canvas.width-width/2-6*dpr);
         const cy=Math.max(21*dpr,(matchMedia('(prefers-reduced-motion: reduce)').matches?y*z:sy)-25*dpr);
-        o.strokeText(f.txt,cx,cy,width);o.fillStyle=f.col;o.fillText(f.txt,cx,cy,width);
+        o.fillStyle=f.col;fieldCaptions.draw(o,f.txt,cx,cy,true,width);
       }else{
-        o.strokeText(f.txt, sx, sy); o.fillStyle = f.col; o.fillText(f.txt, sx, sy);
+        o.fillStyle=f.col;fieldCaptions.draw(o,f.txt,sx,sy);
       }
     }
     o.globalAlpha = 1; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
+    } finally { if(screen)o.restore(); }
     drawBlackwakeSailing(o,now);
     if (mini) {
       const {MS,a,b,c,d,mw,mh,sx0,sy0}=mini;
@@ -6710,6 +6760,7 @@
         }
       }
     }
+    if(screen&&at){at.x+=screen.dx;at.y+=screen.dy;}
     host.hud(contact,at);host.combatUi?.();
     } finally {
       chargeActors.length = 0;
@@ -7453,7 +7504,7 @@
     if (!width || !height) return false;
     const nextZoom = lessonFrame ? lessonZoom(width, height) : (width >= 1100 ? 3 : 2) * cameraScale;
     const nextDpr = Math.min(3, window.devicePixelRatio || 1);
-    const nextW = Math.ceil(width / nextZoom), nextH = Math.ceil(height / nextZoom);
+    const nextW=FieldProjection.span(width,nextZoom,nextDpr), nextH=FieldProjection.span(height,nextZoom,nextDpr);
     const overlayW = Math.round(width * nextDpr), overlayH = Math.round(height * nextDpr);
     if (zoom === nextZoom && vw === nextW && vh === nextH && dpr === nextDpr &&
         cv.width === nextW*K && cv.height === nextH*K &&
@@ -7464,6 +7515,8 @@
     dpr = nextDpr; zoom = nextZoom; vw = nextW; vh = nextH;
     if (cv.width !== vw * K) cv.width = vw * K;
     if (cv.height !== vh * K) cv.height = vh * K;
+    cv.style.transform='';
+    cv.style.transformOrigin='';
     cv.style.width = vw * zoom + 'px';
     cv.style.height = vh * zoom + 'px';
     if (ov.width !== overlayW) ov.width = overlayW;
@@ -7485,6 +7538,7 @@
     el.append(boatControls);
     host = h; cameraScale=preferredZoom(h); wrap = el; cv = mk(1, 1); ov = mk(1, 1); cv.className = 'game'; ov.className = 'over'; el.prepend(ov); el.prepend(cv); cx = cv.getContext('2d'); ox = ov.getContext('2d');
     watchSceneContexts();
+    document.fonts?.addEventListener('loadingdone',fieldCaptions.clear);
     document.addEventListener('visibilitychange', interruptFrameCapture);
     miniCanvas = el.querySelector('#minimap canvas');
     miniContext = miniCanvas?.getContext('2d');
@@ -7527,7 +7581,7 @@
       const press=pressedBody;
       pressedBody=null;
       if(!near || (event.detail && (near!==press?.target || !shortPress(press,event))))return;
-      const rect=wrap.getBoundingClientRect();
+      const rect=cv.getBoundingClientRect();
       if(event.detail){
         const target=near, adjusted=press.adjustedCanvas;
         const activate=()=>tapAt((adjusted?press.x:event.clientX)-rect.left,
@@ -7541,12 +7595,12 @@
     });
     let placementPointer=null;
     const placeAtPointer=e=>{
-      const rect=wrap.getBoundingClientRect();
+      const rect=cv.getBoundingClientRect();
       const px=e.clientX-rect.left,py=e.clientY-rect.top;
       tapAt(px,py);
     };
     const handlesFishingPointer=initWorldPinch(el,placeAtPointer,event=>{
-      const bounds=el.getBoundingClientRect();
+      const bounds=cv.getBoundingClientRect();
       return fishingTargetAtPoint(event.clientX-bounds.left,event.clientY-bounds.top,
         event.target.closest?.('#world-contact')?near:null,true);
     },(target,inspect)=>{
@@ -7572,7 +7626,7 @@
     el.addEventListener('pointermove', e=>{
       if(e.pointerId===placementPointer&&GHOST){placeAtPointer(e);return;}
       if(e.pointerType==='touch'||(e.target!==ov&&e.target!==cv)){fieldPlotHover=null;return;}
-      const rect=wrap.getBoundingClientRect();
+      const rect=cv.getBoundingClientRect();
       fieldPlotHover=[e.clientX-rect.left,e.clientY-rect.top];
     });
     el.addEventListener('pointerleave',()=>{fieldPlotHover=null;});

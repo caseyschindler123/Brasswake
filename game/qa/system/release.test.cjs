@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const yaml=require('yaml');
-const {profiles,select}=require('../browser.cjs');
+const {profiles,select,profileRoot}=require('../browser.cjs');
 const {validate,eligible}=require('../proof.cjs');
 const sha='a'.repeat(40);
 const list=[{name:'load',run(){},hosted:true},{name:'fault',run(){},deep:true}];
@@ -13,6 +13,14 @@ const result=profiles.map(profile=>({
   profiles:[{profile,planned:['load','fault'],passed:true,commit:sha,deep:true,hosted:false,
     cases:list.map(({name})=>({name,ok:true,ms:10}))}]
 }));
+test('A browser profile can use only another spelling of the same scratch directory',()=>{
+  const root=path.dirname(__dirname);
+  assert.equal(profileRoot(root,root),root);
+  assert.equal(profileRoot(root,''),root);
+  assert.throws(()=>profileRoot(root,__dirname),/scratch/);
+  assert.throws(()=>profileRoot(root,'system'),/scratch/);
+  assert.equal(fs.realpathSync.native(profileRoot(root)),fs.realpathSync.native(root));
+});
 test('Reject missing, partial, duplicated, mismatched and failed results even when job reports success',()=>{
   validate(result,'release',sha,list);
   for(const corrupt of [

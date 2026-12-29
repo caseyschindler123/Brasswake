@@ -5,6 +5,181 @@ const fs=require('node:fs');
 const {sourcePath}=require('../source.cjs');
 const env=require(sourcePath('seasonal_environment')), calendar=require(sourcePath('world_calendar'));
 const game=fs.readFileSync(sourcePath('game'),'utf8');
+const FieldProjection=require(sourcePath('field_projection'));
+const layerPixel=FieldProjection.pixel;
+
+test('Camera origin covers free caves, map edges, small rooms, insets and negative coordinates',()=>{
+  const {pixel,origin}=FieldProjection;
+  assert.equal(FieldProjection.density,3);
+  for(const i of [-100000,-103,-1,0,1,53,100000]){
+    for(const noise of [-1e-10,0,1e-10]){
+      assert.equal(Math.abs(pixel((i+.5)/3+noise)-(i+1)/3),0);
+    }
+  }
+  assert.equal(origin(-21.2,88,64,160,0),-56);
+  assert.equal(origin(-21.2,88,64,160,0,0,true),-109-1/3);
+  assert.equal(origin(0,100,500,200,8,-64),-72);
+  assert.equal(origin(490,100,500,200,8),292);
+  assert.equal(origin(250.51,100,500,200,8),150+2/3);
+});
+
+test('A high-density walk lands on the nearest device pixel without exposing a stage edge',()=>{
+  const cv={style:{}};
+  for(const [zoom,dpr] of [[2.3,3],[2.3,2],[3.45,2],[3.45,3],[4.25,2.625]]){
+    for(const width of [320,375,390,414,720,1100,1560]){
+      const span=FieldProjection.span(width,zoom,dpr);
+      cv.width=span*3;
+      cv.height=span*3;
+      for(let i=-120;i<=120;++i){
+        const x=38251+i/53,y=-1028-i/37;
+        const camera=FieldProjection.screen(x,y,zoom,dpr);
+        FieldProjection.present(cv,camera,zoom);
+        for(const [desired,grid,shift] of [[x,camera.x,camera.dx],[y,camera.y,camera.dy]]){
+          assert.ok(Math.abs(Math.round(grid*3)-grid*3)<1e-7);
+          assert.ok(Math.abs((grid*zoom+shift)*dpr-Math.round(desired*(zoom*dpr)))<1e-7);
+          assert.ok(shift<=0&&shift>-zoom/3-1e-7);
+          assert.ok(span*zoom+shift>=width-1e-7);
+        }
+      }
+    }
+  }
+  const label={style:{}};
+  FieldProjection.place(label,135,32,'center',{dx:-.5,dy:-.25});
+  assert.match(label.style.transform,/translate\(134.5px,31.75px\)/);
+  assert.match(cv.style.transform,/translate3d/);
+  FieldProjection.present(cv,null,2.3);
+  assert.equal(cv.style.transform,'');
+  assert.equal(cv.style.width,cv.width/3*2.3+'px');
+  assert.equal(FieldProjection.screen(10,1,3.45,1),null);
+  assert.equal(FieldProjection.span(345,3.45,1),100);
+});
+
+test('Ordinary rocks keep their exact raster offset from grass in four travel directions',()=>{
+  const world={w:3000,h:3000}, P={},cam={};
+  const ctx={FieldProjection,layerPixel,viewportInsets:{top:0,left:0},zoom:2.3,dpr:3,venueLift:()=>0,
+    world,map:world,P,cam,T:16,K:3,TallyportPlan:{tileMetres:1.5},vw:170,vh:287,host:{},
+    lessonFrame:null,currentDojo:()=>null,townWindowFrame(){},regionalRoofFrame(){},onWaterLevel:()=>false,
+    regionalElevation:()=>0,householdGroundElevation:()=>0,lw:im=>im.width/3};
+  const draw=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const placement=draw.match(/const X = ([^;]+?), w = lw\(im\) \* \(sc \|\| 1\), h = layer\.drawnHeight/);
+  assert.ok(placement,'Use the actual layer blit placement');
+  const sample=require('node:vm').runInNewContext(fs.readFileSync(sourcePath('scene_tallyport_view'),'utf8')+`
+    (x,y,width)=>{
+      setFieldCamera(P.fx,P.fy,85,143.5,170,287);
+      const ox0=cam.x,oy0=cam.y;
+      const rock=[y*T+15,{width},x*T+8-width/K/2,y*T+15-(42/K-1)];
+      tallySceneryLayers([rock]);
+      const [,,px,py]=rock,layer=rock;
+      const X = ${placement[1]};
+      const [gx,gy]=tallyView.project(x+.5,y+.5);
+      return [Math.round(X*K)-Math.round(gx*K),Math.round(Y*K)-Math.round(gy*K)];
+    }`,ctx);
+  for(const [x,y] of [[1026,2043],[1420,1176]])for(const width of [52,53])
+    for(const [a,b] of [[1,1],[-1,-1],[1,-1],[-1,1]]){
+      const offsets=new Set();
+      for(let i=0;i<240;i++){
+        P.fx=x+a*i*.05;P.fy=y+b*i*.05;
+        offsets.add(sample(x+5,y+5,width).join(','));
+      }
+      assert.equal(offsets.size,1,'Rock shifted against terrain '+[...offsets].join(' / '));
+    }
+});
+
+test('Names retain fractional head positions and still yield to overlapping fixture controls',()=>{
+  const code=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const style={},label={style,classList:{toggle(){}}},person={},plate={label,width:40,height:24};
+  const tallyView={screen:null};
+  const place=require('node:vm').runInNewContext(code.slice(code.indexOf('function placeNpcLabels('),
+    code.indexOf('function discoveryGlimmer('))+';placeNpcLabels',
+    {FieldProjection,tallyView,ov:{width:1170},dpr:3,GUIDE:null,clamp:(n,min,max)=>Math.max(min,Math.min(max,n)),
+      npcLabels:new Map([[person,plate]]),labelTargets:[],placeMurdererTaunt(){}});
+  for(let i=0;i<30;i++){
+    plate.x=174+i*2.3/3;plate.y=288-i*2.3/3;
+    place([person],null,null);
+    const at=style.transform?.match(/translate\(([\d.]+)px,\s*([\d.]+)px\)/);
+    assert.equal(at?Number(at[1]):parseFloat(style.left),plate.x);
+    assert.equal(at?Number(at[2]):parseFloat(style.top),plate.y);
+    assert.equal(style.pointerEvents,'');
+  }
+  const previousY=plate.y;
+  tallyView.screen={dx:-.5,dy:-.25};
+  plate.x=127;plate.y=201;place([person],null,null);
+  assert.match(style.transform,/translate\(126.5px,200.75px\)/);
+  tallyView.screen=null;
+  plate.y=previousY;
+  plate.x=0;place([person],{left:0,right:28,top:230,bottom:300},null);
+  assert.equal(style.pointerEvents,'none');
+  assert.match(style.transform,/translate\(23px,/);
+});
+
+test('Combat controls follow fractional plate centers through lane changes and edge clamps',()=>{
+  const code=fs.readFileSync(sourcePath('scene_combat'),'utf8');
+  const actor={id:'gull'},other={id:'wolf'},targets=[];
+  function control(){
+    return {style:{},dataset:{},classList:{toggle(){}},getAttribute(){},setAttribute(){},
+      children:[{dataset:{}},{dataset:{}},{}]};
+  }
+  const tallyView={screen:null};
+  const plates=new Map([[actor,control()],[other,control()]]);
+  const render=require('node:vm').runInNewContext(code.slice(code.indexOf('function renderCombatPlates('),
+    code.indexOf('function combatState('))+';renderCombatPlates',{
+    FieldProjection,tallyView,LiveCombat:require(sourcePath('live_combat')),cam:{x:0,y:0},K:3,
+    combatPlateLayer:{},ov:{width:1170},dpr:3,host:{},combatPlates:plates,
+    clamp:(n,min,max)=>Math.max(min,Math.min(max,n)),labelTargets:targets,
+    combatLabelTraits:()=>({}),combatLabels(){}
+  });
+  for(const screen of [null,{dx:-.5,dy:-.25}])
+  for(const [x,y] of [[159.7,273.1],[159.7,272.77],[22.23,251.68]]){
+    tallyView.screen=screen;
+    targets.length=0;
+    render([actor,other].map(e=>({e,x,y,width:86,selected:e===actor,text:e.id})),null,[]);
+    assert.equal(targets.length,2);
+    for(const [i,target] of targets.entries()){
+      assert.equal(target.x,Math.max(x,46));
+      assert.equal(target.y,y-13-i*26);
+      assert.equal(plates.get(target.e).style.transform,
+        'translate('+(target.x+(screen?.dx??0))+'px,'+(y-i*26+(screen?.dy??0))+'px) translate(-50%,-100%)');
+    }
+  }
+});
+
+test('Road sign letters keep one raster at fractional coordinates and bound retained captions',()=>{
+  const captions=require(sourcePath('field_captions'));
+  const images=[],positions=[];
+  let painted=0,outline=0;
+  const mk=(width,height)=>({width,height,addEventListener(name,fn){this.lost=fn;},
+    getContext:()=>({strokeText(){outline++;},fillText(){painted++;}})});
+  assert.throws(()=>captions.create(mk,1024,0),RangeError);
+  const {draw,clear}=captions.create(mk,1024*1024,4);
+  const g={font:'36px serif',lineWidth:9,fillStyle:'#fff',strokeStyle:'#000',save(){},restore(){},
+    measureText:()=>({width:255,actualBoundingBoxAscent:43,actualBoundingBoxDescent:10}),
+    drawImage(im,x,y){images.push(im);positions.push([x+im.width/2,y+54]);}};
+  for(let i=0;i<12;i++)draw(g,'Town signpost',151.2,217.3+i*2.3);
+  assert.equal(painted,1);
+  assert.equal(outline,1);
+  assert.equal(positions[1][0],151.2);
+  assert.ok(Math.abs(positions[1][1]-219.6)<1e-8);
+  for(let i=0;i<4;i++)draw(g,'Post '+i,151,217);
+  draw(g,'Town signpost',151,217);
+  assert.notEqual(images[0],images.at(-1));
+  assert.equal(images[0].width,0);
+  const replaced=images.at(-1);
+  images[0].lost();
+  assert.ok(replaced.width>0);
+  replaced.lost();
+  assert.equal(replaced.width,0);
+  draw(g,'Town signpost',151,217,false);
+  assert.equal(outline,6);
+  draw(g,'Town signpost',151,217,true,200);
+  assert.equal(outline,7);
+  clear();
+  assert.ok(images.every(img=>!img.width));
+  let direct=0;
+  const fallback={...g,strokeText(){},fillText(){direct++;}};
+  captions.create(mk,250).draw(fallback,'Too wide',0,0);
+  captions.create(()=>({getContext:()=>null})).draw(fallback,'No context',0,0);
+  assert.equal(direct,2);
+});
 
 test('night light follows the player without terrain rounding while lamps stay on the ground grid',()=>{
   const beams=[];
@@ -15,7 +190,7 @@ test('night light follows the player without terrain rounding while lamps stay o
     }};
   const mask={...brush};
   const world={pal:[{}],lights:[{x:11,y:10,r:12}]}, P={fx:10,fy:10};
-  const scene={T:16,K:3,TallyportPlan:{tileMetres:1.5},world,map:world,P,vw:240,vh:160,
+  const scene={FieldProjection,zoom:3.45,dpr:1,layerPixel,T:16,K:3,TallyportPlan:{tileMetres:1.5},world,map:world,P,vw:240,vh:160,
     host:{},lessonFrame:null,currentDojo:()=>null,townWindowFrame(){},regionalRoofFrame(){},
     onWaterLevel:()=>false,regionalElevation:()=>0,householdGroundElevation:()=>0,
     SeasonalEnvironment:{settings:()=>({})},ambNow:0,curB:0,lightCv:{getContext:()=>mask}};
@@ -45,10 +220,12 @@ test('night light follows the player without terrain rounding while lamps stay o
 
 test('Walking keeps a fixed pose, its shadow and reveal steady while terrain and NPCs share the snapped grid',()=>{
   const world={w:600,h:600}, P={fx:100,fy:100};
-  const scene={world,map:world,P,T:16,K:3,TallyportPlan:{tileMetres:1.5},vw:170,vh:314,host:{},
+  const scene={FieldProjection,zoom:3.45,dpr:1,layerPixel,world,map:world,P,T:16,K:3,TallyportPlan:{tileMetres:1.5},vw:170,vh:314,host:{},
     lessonFrame:null,currentDojo:()=>null,townWindowFrame(){},regionalRoofFrame(){},performance:{now:()=>0},
     onWaterLevel:()=>false,regionalElevation:()=>0,householdGroundElevation:()=>0,householdWindowActor(){},
     revealedVenue:()=>null,dojoDrillPose:()=>null,cam:{x:0,y:0}};
+  const placement=fs.readFileSync(sourcePath('scene_b'),'utf8').match(/const X = ([^;]+?), w = lw\(im\) \* \(sc \|\| 1\), h = layer\.drawnHeight/);
+  assert.ok(placement);
   const sample=require('node:vm').runInNewContext(fs.readFileSync(sourcePath('scene_tallyport_view'),'utf8')+`
     (dx,dy)=>{
       setTallyCamera(P.fx+dx,P.fy+dy,85,157);
@@ -58,24 +235,34 @@ test('Walking keeps a fixed pose, its shadow and reveal steady while terrain and
       tallyActorLayers(P,actor,0,true,0);
       tallyActorLayers({...P,npcLook:true},npc,0,false,0);
       const ground=tallyView.project(0,0);
-      return {actor,npc,ground,focus:tallyView.focus,snap:[tallyView.snapX,tallyView.snapY]};
+      const screen=tallyView.screen;
+      const final=actor.map(layer=>{
+        const [,,px,py]=layer,ox0=cam.x,oy0=cam.y;
+        const X = ${placement[1]};
+        return [X,Y];
+      });
+      return {actor,npc,ground,final,offset:screen?[screen.dx/zoom,screen.dy/zoom]:[0,0],focus:tallyView.focus,snap:[tallyView.snapX,tallyView.snapY]};
     }`,scene);
   const first=sample(0,0);
+  for(const map of [world,{w:600,h:600,layout:{diagonal:true}},{w:600,h:600,estateRoom:true}])
+  for(const [zoom,dpr] of [[3.45,1],[2.3,3],[3.45,2]])
   for(const dir of [-1,1])for(const side of [-1,1])for(let i=0;i<120;i++){
+    Object.assign(scene,{zoom,dpr,map});
     P.fx=100+dir*i*.01447;P.fy=100+side*i*.01447;
     const s=sample(0,0);
     for(const axis of [0,1]){
       const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' vs '+b);
       near(s.ground[axis]*3,Math.round(s.ground[axis]*3));
       for(const j of [0,1]){
-        near(s.actor[j][axis+2],first.actor[j][axis+2]);
+        near(s.actor[j][axis+2]+s.offset[axis],first.actor[j][axis+2]);
+        near(s.final[j][axis]+s.offset[axis],first.final[j][axis]);
         near(s.npc[j][axis+2],s.actor[j][axis+2]+s.snap[axis]);
         near(s.actor[j][0],s.npc[j][0]);
       }
       const key=axis?'y':'x';
-      near(s.focus[key],first.focus[key]);
+      near(s.focus[key]+s.offset[axis],first.focus[key]);
       const moving=sample(.21,-.12);
-      near(moving.actor[1][axis+2]-s.actor[1][axis+2],axis?-.72:-5.28);
+      near(moving.actor[1][axis+2]+moving.offset[axis]-s.actor[1][axis+2]-s.offset[axis],axis?-.72:-5.28);
     }
   }
 });

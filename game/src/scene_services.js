@@ -69,7 +69,7 @@
       list.push(layer);
     }
     // The caller sorts this same array before drawing it.
-    if(list.length>first)serviceFrame={list,map,left:Math.round(cam.x*K)/K,top:Math.round(cam.y*K)/K,zoom};
+    if(list.length>first)serviceFrame={list,map,left:cam.x,top:cam.y,zoom};
   }
 
   function serviceLayerCovers(layer,x,y){
