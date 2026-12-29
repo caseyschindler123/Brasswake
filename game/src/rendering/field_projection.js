@@ -2,10 +2,10 @@
 // overlays. Positions are presentation only. Never round actor or save data.
 const FieldProjection = (() => {
   const density=3;
-  function pixel(value) {
+  function pixel(value,offset=0) {
     // The subtraction of large world coordinates can leave a half-pixel
     // tie infinitesimally above or below the midpoint during a camera pan.
-    return Math.round(value*density+1e-7)/density;
+    return Math.round((value+offset)*density+1e-7)/density-offset;
   }
 
   // A free camera can pass the map edge. Small maps center in the available
@@ -30,7 +30,8 @@ const FieldProjection = (() => {
     const u=Math.round(tx*scale),v=Math.round(ty*scale);
     const x=Math.ceil(u*density/scale-1e-7)/density;
     const y=Math.ceil(v*density/scale-1e-7)/density;
-    return {x,y,dx:Math.min(0,u/dpr-x*zoom),dy:Math.min(0,v/dpr-y*zoom)};
+    const dx=Math.min(0,u/dpr-x*zoom),dy=Math.min(0,v/dpr-y*zoom);
+    return {x,y,dx,dy,logicalX:dx/zoom,logicalY:dy/zoom,overlayX:dx*dpr,overlayY:dy*dpr};
   }
 
   function present(canvas,screen,zoom){
@@ -54,7 +55,8 @@ const FieldProjection = (() => {
 
   // Place the actual control, including its hit area. Rounding CSS pixels
   // independently can turn several device steps into a single visible jump.
-  function place(node,x,y,anchor='bottom') {
+  function place(node,x,y,anchor='bottom',screen) {
+    if(screen){x+=screen.dx;y+=screen.dy;}
     const percent=anchor==='bottom'?-100:anchor==='center'?-50:0;
     node.style.transform='translate('+x+'px,'+y+'px) translate(-50%,'+percent+'%)';
   }

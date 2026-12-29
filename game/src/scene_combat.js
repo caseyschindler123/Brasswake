@@ -16,7 +16,7 @@
     if (combatPlates.get(e) !== button || !interactionAvailable() ||
         !combatEntity(e) || !sceneEntities().includes(e) || !visibleTarget(e) || !sight(e)) return;
     if (event.detail) {
-      const stage = wrap.getBoundingClientRect();
+      const stage = cv.getBoundingClientRect();
       const x = event.clientX - stage.left, y = event.clientY - stage.top;
       const region = combatTapRegions.find(r => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
       if (region) {
@@ -101,7 +101,7 @@
         traits.description + (guided ? ', First Day target' : ''));
       if (e.id && button.dataset.creatureId !== e.id) button.dataset.creatureId = e.id;
       button.style.width = width + 'px';
-      FieldProjection.place(button,x,bottom);
+      FieldProjection.place(button,x,bottom,'bottom',tallyView?.screen);
       button.style.zIndex = selected ? '2' : guided ? '1' : '0';
       drawn.add(e);
       labelTargets.push({e,x,y,width,plate:true});

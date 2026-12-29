@@ -119,7 +119,7 @@ async function sketchTame(ctx) {
     if(!label)return null;
     // Match the painted center of the actual hit box. Browsers store
     // transform inputs as floats, so allow only sub-layout-unit noise.
-    const stage=document.querySelector('#stage').getBoundingClientRect();
+    const stage=document.querySelector('#stage canvas.game').getBoundingClientRect();
     const matches=Array.from(document.querySelectorAll('button.creature-plate')).filter(b=>{
       const box=b.getBoundingClientRect();
       return Math.abs(box.left+box.width/2-stage.left-label.x)<.01&&

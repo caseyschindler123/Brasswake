@@ -189,11 +189,48 @@ test('Projected surface detail is drawn once, travels by whole pixels and expire
 test('A lost or unavailable projection target retains usable raw terrain',()=>{
   const terrain=require(sourcePath('projected_terrain'));
   for(const context of [null,{isContextLost:()=>true},{setTransform(){},drawImage(){throw new DOMException('lost','InvalidStateError');}}]){
-    const raw={width:386,height:386},bad={width:772,height:386,getContext:()=>context};
-    assert.equal(terrain.project(raw,()=>bad,new Map(),1),raw);
-    assert.deepEqual(raw,{width:386,height:386});
+    const raw=Object.assign(new EventTarget(),{width:386,height:386}),bad={width:772,height:386,getContext:()=>context};
+    const chunks=new Map();
+    assert.equal(terrain.project(raw,()=>bad,chunks,1),raw);
+    chunks.set(1,raw);
+    assert.deepEqual([raw.width,raw.height],[386,386]);
+    raw.dispatchEvent(new Event('contextlost'));
+    assert.deepEqual([chunks.size,raw.width,raw.height],[0,0,0]);
     assert.deepEqual([bad.width,bad.height],[0,0]);
   }
+});
+
+test('Raw surface failure cannot cache empty terrain or leak its pixels',()=>{
+  const terrain=require(sourcePath('projected_terrain'));
+  for(const get of [()=>null,()=>({isContextLost:()=>true}),()=>{throw new DOMException('full','QuotaExceededError')}]){
+    const raw={width:386,height:386,getContext:get};
+    assert.equal(terrain.source(386,()=>raw),null);
+    assert.deepEqual([raw.width,raw.height],[0,0]);
+  }
+  const raw={width:386,height:386};
+  assert.equal(terrain.project(raw,()=>assert.fail('projected lost input'),new Map(),9,{isContextLost:()=>true}),null);
+  assert.equal(raw.width,0);
+  assert.throws(()=>terrain.source(386,()=>{throw new Error('logic error')}),/logic error/);
+});
+
+test('Source pressure backs off, preserves visible tiles and releases only offscreen ground',()=>{
+  const code=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  let now=0,paints=0,output=null;
+  const cache=new Function('performance','paintChunk','CS',code.slice(code.indexOf('  let terrainRetryAfter='),
+    code.indexOf('  // Twice the backing area'))+';return cacheChunk')({now:()=>now},()=>{paints++;return output;},8);
+  const old={width:772,height:386},hidden={...old},surface={intersects:x=>x<16};
+  const map={chunks:new Map([[0,old],[3,hidden]])};
+  assert.equal(cache(map,1,0,surface),undefined);
+  assert.deepEqual([...map.chunks.keys()],[0]);
+  assert.equal(hidden.width,0);
+  assert.equal(cache(map,0,0,surface),old);
+  assert.equal(old.width,772);
+  assert.equal(paints,1);
+  now+=501;
+  output={...old};
+  assert.equal(cache(map,1,0,surface),output);
+  assert.equal(paints,2);
+  assert.equal(map.chunks.get(1),output);
 });
 
 test('Missing poses can use a matching visible fallback without retaining offscreen wardrobes',()=>{

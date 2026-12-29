@@ -2,7 +2,21 @@
 // camera. Rasterize it once at the local origin. Moving the camera then
 // changes only the integer destination, never the sampling of the texture.
 const ProjectedTerrain = (() => {
-  function project(raw, make, chunks, key) {
+  const unavailable=error=>['InvalidStateError','OperationError','QuotaExceededError'].includes(error.name);
+  function source(size,make){
+    let raw;
+    try{
+      raw=make(size,size);
+      const pen=raw.getContext('2d',{willReadFrequently:true});
+      if(pen&&!pen.isContextLost?.())return {raw,pen};
+    }catch(error){
+      if(!unavailable(error))throw error;
+    }
+    if(raw)raw.width=raw.height=0;
+    return null;
+  }
+
+  function diamond(raw,make){
     const width=raw.width;
     let tile;
     try {
@@ -22,19 +36,30 @@ const ProjectedTerrain = (() => {
     } catch(error) {
       // A constrained device can still use the original rotated draw.
       if(tile)tile.width=tile.height=0;
-      if(error.name!=='InvalidStateError'&&error.name!=='OperationError'&&error.name!=='QuotaExceededError')throw error;
+      if(!unavailable(error))throw error;
       return raw;
     }
     tile.tx=raw.tx;
     tile.gv=raw.gv;
     tile.retryAt=raw.retryAt;
     tile.projected=true;
+    return tile;
+  }
+
+  function project(raw,make,chunks,key,pen){
+    const tile=pen?.isContextLost?.()?null:diamond(raw,make);
+    const lost=!tile||pen?.isContextLost?.();
+    if(tile!==raw||lost)raw.width=raw.height=0;
+    if(lost){
+      if(tile)tile.width=tile.height=0;
+      return null;
+    }
+    // Watch the raw fallback too. Both surfaces can outlive a context.
     tile.addEventListener('contextlost',()=>{
       // A late event from an evicted tile must not delete its replacement.
       if(chunks.get(key)===tile)chunks.delete(key);
       tile.width=tile.height=0;
     },{once:true});
-    raw.width=raw.height=0;
     return tile;
   }
 
@@ -47,6 +72,6 @@ const ProjectedTerrain = (() => {
     pen.drawImage(tile,Math.round(u*scale)-tile.width/2,Math.round(v*scale));
     pen.restore();
   }
-  return {project,draw};
+  return {source,project,draw};
 })();
 if(typeof module!=='undefined')module.exports=ProjectedTerrain;

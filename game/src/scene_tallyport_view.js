@@ -41,14 +41,19 @@
       height=lessonFrame?.building===currentDojo()?regionalElevation(map,focusX,focusY):tallyPlayerElevation(), fy=focusY+.5, fx=focusX+.5;
     // Walls, openings, and roof slices share one backing-pixel translation.
     let snapX=0,snapY=0,screen=null;
-    if (map === world) {
+    // Rooms and diagonal dungeons share the grid. The rescue ship has its
+    // own continuous deck movement and backdrop.
+    if (!map.ship) {
       const tx = centerX - T * (a * fx + c * fy);
       const ty = centerY - T * (b * fx + d * fy) + height * TALLY_METRE;
-      screen=FieldProjection.screen(tx,ty,zoom,dpr);
+      if(map===world)screen=FieldProjection.screen(tx,ty,zoom,dpr);
       snapX = (screen?.x??layerPixel(tx)) - tx;
       snapY = (screen?.y??layerPixel(ty)) - ty;
       centerX += snapX;
       centerY += snapY;
+      // Keep the player, personal light and reveal centered after the final
+      // canvas translation. Static scenery stays on the shared raster.
+      if(screen){snapX+=screen.logicalX;snapY+=screen.logicalY;}
     }
     const projectX=(x,y)=>centerX+T*(a*(x-fx)+c*(y-fy));
     const project=(x,y,z=0)=>[projectX(x,y),
@@ -251,7 +256,12 @@
       const layer=list[i];
       tallyLayer(layer,groundX,groundY,oldX,oldY,z,scale,deckOrder+(i-start)*.0001);
       // Remove only the terrain correction, leaving pose offsets and depth intact.
-      if(me){layer[2]-=tallyView.snapX;layer[3]-=tallyView.snapY;}
+      if(me){
+        layer[2]-=tallyView.snapX;
+        layer[3]-=tallyView.snapY;
+        // The last sprite blit must also round in the player's screen space.
+        layer.playerScreen=tallyView.screen;
+      }
     }
     const [sx,sy]=tallyView.project(groundX,groundY,z);
     const left=cam.x,top=cam.y;

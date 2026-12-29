@@ -1318,6 +1318,7 @@
     shoreArc=rangeHeading=rangeStroke=null;
     lastHumanFrame.clear();
     fieldCaptions.clear();
+    terrainRetryAfter=0;
     world=null;map=null;P=null;lastPlace='';selectedNpc=null;near=null;labelTargets=[];GUIDE=null;GHOST=null;
     parts=[];flies=[];anims=[];floats=[];slashes=[];shots=[];bars=[];
   }
@@ -4212,8 +4213,10 @@
   function paintChunk(m, cX, cY) {
     const size = CS * TS;
     const padding = m === world ? 2 : 0;
-    const c = mk(size + padding, size + padding);
-    const g = c.getContext('2d', m === world ? {willReadFrequently:true} : undefined);
+    const source=padding?ProjectedTerrain.source(size+padding,mk):null;
+    if(padding&&!source)return null;
+    const c=source?source.raw:mk(size,size);
+    const g=source?source.pen:c.getContext('2d');
     const X0 = cX * CS, Y0 = cY * CS, bid = (x, y) => m.b[y * m.w + x];
     const tk=(x,y)=>{
       if(x<0||y<0||x>=m.w||y>=m.h)return -1;
@@ -4279,10 +4282,32 @@
       g.imageSmoothingEnabled = false;
       g.drawImage(c, size - 1, 0, 1, size, size, 0, padding, size);
       g.drawImage(c, 0, size - 1, c.width, 1, 0, size, c.width, padding);
-      return ProjectedTerrain.project(c,mk,m.chunks,cY*1000+cX);
+      return ProjectedTerrain.project(c,mk,m.chunks,cY*1000+cX,g);
     }
     return c;
   }
+  let terrainRetryAfter=0;
+  function cacheChunk(m,x,y,surface){
+    const key=y*1000+x,old=m.chunks.get(key);
+    if(surface&&performance.now()<terrainRetryAfter)return old;
+    const tile=paintChunk(m,x,y);
+    if(!tile){
+      // A phone can refuse even the source square. Keep usable detail,
+      // free one offscreen tile and use the ordinary temporary ground pass.
+      terrainRetryAfter=performance.now()+500;
+      for(const [id,stale] of m.chunks){
+        if(surface.intersects(id%1000*CS,Math.floor(id/1000)*CS,CS))continue;
+        stale.width=stale.height=0;
+        m.chunks.delete(id);
+        break;
+      }
+      return old;
+    }
+    if(old)old.width=old.height=0;
+    m.chunks.set(key,tile);
+    return tile;
+  }
+
   // Twice the backing area per projected chunk. Keep the previous pixel
   // budget for ordinary views, and never evict the visible set.
   function terrainLimit(visible){
@@ -4545,7 +4570,7 @@
     const above=plate.y-plate.height-height-6;
     const x=clamp(plate.x,half+6,width-half-6);
     const y=above>=6?above:clamp(plate.y+6,6,ov.height/dpr-height-6);
-    FieldProjection.place(murdererTauntLabel,x,y,'top');
+    FieldProjection.place(murdererTauntLabel,x,y,'top',tallyView?.screen);
   }
 
   function placeNpcLabels(drawn, status, fixtureAt) {
@@ -4561,7 +4586,7 @@
       const top=bottom-h,left=x-w/2,right=x+w/2;
       // Keep the text and hit box together at the projected head. A whole
       // CSS pixel can span several of the world canvas's motion steps.
-      FieldProjection.place(label,x,bottom);
+      FieldProjection.place(label,x,bottom,'bottom',tallyView?.screen);
       label.style.zIndex=plate.calling?'3':plate.selected?'2':speaker===GUIDE?'1':'0';
       // Keep existing fixture and combat taps reachable under visible text.
       const overlaps=(left,right,top)=>(status&&left<status.right&&right>status.left&&top<status.bottom&&bottom>status.top)||
@@ -4598,7 +4623,8 @@
   function drawTaskBearing(ctx, marker, scale, cameraX, cameraY) {
     if (!marker) return;
     let [sx,sy] = marker.heading;
-    const [x,y] = tallyEffectPoint(P.fx,P.fy,12,cameraX,cameraY);
+    const [px,py] = tallyEffectPoint(P.fx,P.fy,12,cameraX,cameraY);
+    const x=px-(tallyView?.snapX??0), y=py-(tallyView?.snapY??0);
     let radius=42*dpr, size=dpr;
     if(marker.to && Math.hypot(marker.to[0]-P.fx,marker.to[1]-P.fy)<8){
       const [tx,ty]=tallyEffectPoint(...marker.to,12,cameraX,cameraY);
@@ -4707,7 +4733,7 @@
         groundButtons.set(key,button);
         wrap.append(button);
       }
-      FieldProjection.place(button,x,y,'center');
+      FieldProjection.place(button,x,y,'center',tallyView?.screen);
     }
   }
   function groundReach(pile){
@@ -5747,8 +5773,12 @@
       'drawImage','fillText','strokeText','setLineDash']);
     const methods=Object.create(null);
     const changesMatrix=new Set(['translate','scale','rotate','transform','restore']);
-    let matrix;
-    methods.beginFrame=()=>{matrix=null;};
+    let matrix,shiftX=0,shiftY=0;
+    methods.beginFrame=screen=>{
+      matrix=null;
+      shiftX=screen?.overlayX??0;
+      shiftY=screen?.overlayY??0;
+    };
     return new Proxy(world,{
       get(g,key){
         if(methods[key])return methods[key];
@@ -5760,7 +5790,7 @@
           fn.apply(g,args);
           matrix=g.getTransform();
           const t=matrix,ratio=zoom*dpr/K;
-          overlay.setTransform(t.a*ratio,t.b*ratio,t.c*ratio,t.d*ratio,t.e*ratio,t.f*ratio);
+          overlay.setTransform(t.a*ratio,t.b*ratio,t.c*ratio,t.d*ratio,t.e*ratio+shiftX,t.f*ratio+shiftY);
         };
         const invalidate=changesMatrix.has(key);
         return methods[key]=mirrored.has(key)?function(...args){
@@ -5799,10 +5829,11 @@
       actorRects.push({left:(x-dx)*K,right:(x+w+dx)*K,top:(y-dy)*K,bottom:(y+h+dy)*K});
       if(!front){
         depth??=depthPainter(cx,ox);
-        depth.beginFrame();
+        const screen=tallyView?.screen;
+        depth.beginFrame(screen);
         front=depth;
         ox.save();
-        ox.setTransform(z,0,0,z,0,0);
+        ox.setTransform(z,0,0,z,screen?.overlayX??0,screen?.overlayY??0);
         ox.imageSmoothingEnabled=false;
         ox.globalCompositeOperation='destination-out';
       }
@@ -5911,7 +5942,7 @@
     const terrain=surface&&prepareTerrain(surface,x0,y0,x1,y1,terrainLimit(0));
     if(terrain?.next?.on){
       const {x,y}=terrain.next;
-      map.chunks.set(y*1000+x,paintChunk(map,x,y));
+      cacheChunk(map,x,y,surface);
       budget--;
     }
     if (!map.paint && !map.ship) for (let cY = y0 / CS | 0; cY <= (y1 / CS | 0); cY++) for (let cX = x0 / CS | 0; cX <= (x1 / CS | 0); cX++) {
@@ -5929,20 +5960,21 @@
           continue;
         }
         if (map.layout?.diagonal) trim(DIAGONAL_GROUND_CHUNKS - 1);
-        ch = paintChunk(map, cX, cY);
-        map.chunks.set(key, ch);
+        ch=cacheChunk(map,cX,cY,surface);
       } else if (!ch.tx && !map.dungeon && budget > 0 && (ch.gv !== gVer || performance.now() >= ch.retryAt)) {
         budget--;
-        ch.width = ch.height = 0;
-        ch = paintChunk(map, cX, cY);
-        map.chunks.set(key, ch);
+        ch=cacheChunk(map,cX,cY,surface);
+      }
+      if(!ch){
+        paintMissingWorldGround(map,g,cX,cY,ox0,oy0,missingGroundPaints||={});
+        continue;
       }
       if(ch.projected)ProjectedTerrain.draw(g,ch,tallyView,cX*CS,cY*CS,K);
       else g.drawImage(ch, cX * CS * T - ox0, cY * CS * T - oy0, ch.width / K, ch.height / K);
     }
     if(budget>0&&terrain?.next&&terrain.count<terrainLimit(terrain.count)){
       const {x,y}=terrain.next;
-      map.chunks.set(y*1000+x,paintChunk(map,x,y));
+      cacheChunk(map,x,y,surface);
     }
     if (!surface && budget > 0 && !map.dungeon && P.path.length) { const v = DIRV[P.dir], cX = ((v[0] > 0 ? x1 : x0) / CS | 0) + v[0], cY = ((v[1] > 0 ? y1 : y0) / CS | 0) + v[1]; for (let k = -1; k <= 1 && budget > 0; k++) { const X = cX + (v[0] ? 0 : k), Y = cY + (v[1] ? 0 : k), key = Y * 1000 + X; if (X >= 0 && Y >= 0 && X * CS < map.w && Y * CS < map.h && !map.chunks.has(key)) { map.chunks.set(key, paintChunk(map, X, Y)); budget--; } } }
     if (map === world) trim(terrainLimit(terrain.count));
@@ -6376,7 +6408,7 @@
     updateAmbientCanopies(list,ox0,oy0,now);
     list.sort((a, c2) => a[0] - c2[0]);
     const people=beginPeople();
-    for (const layer of list) { if(layer.householdWindowOnly)continue; if((tallyView||layer.householdFurnishing||layer.boat||layer.waterContact)&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = layerPixel(px - ox0), Y = layerPixel(py - oy0), w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1);
+    for (const layer of list) { if(layer.householdWindowOnly)continue; if((tallyView||layer.householdFurnishing||layer.boat||layer.waterContact)&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = layerPixel(px - ox0,layer.playerScreen?.logicalX), Y = layerPixel(py - oy0,layer.playerScreen?.logicalY), w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1);
     if(im.characterStudy&&im.detail){
       const surface=layer.wade?Y+((im.originY??im.height)/K-wadeHeight(layer.wade))*sc:null;
       g=people.draw(im,X,Y,w,h,flip,al,fl,surface,layer.floorClip);
@@ -6426,6 +6458,7 @@
     for (const canvas of npcRetired) releaseHumanFrame(canvas);
     npcRetired.length = 0;
     paintEnvironmentWeather(g);
+    if(tallyView?.screen)g.translate(tallyView.screen.logicalX,tallyView.screen.logicalY);
     paintEnvironmentLight(g, vl, now, ox0, oy0, [x0,y0,x1,y1]);
     if(visionPositions)for(const [x,y] of visionPositions)MushroomView.mark(g,vision,x,y,reduced,now);
     if(vision&&!reduced){
@@ -6477,6 +6510,9 @@
     } finally { g.restore(); }
     // crisp overlay: names, markers, health bars, damage numbers, corner map
     const o = ox, z = zoom * dpr, plates=[], drawnNpcs=new Set(), dojoWin=host.dojoWin?.()||0; labelTargets = []; o.textAlign = 'center'; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
+    const screen=tallyView?.screen;
+    if(screen){o.save();o.translate(screen.overlayX,screen.overlayY);}
+    try {
     if(frame)syncGroundButtons([]);
     if (!frame) {drawRoadDirections(o,z,ox0,oy0);drawGroundItems(o,z);}
     const top = e => tallyView ? (e.rendered ? e.rendered.topY-oy0 : tallyEffectPoint(e.fx,e.fy,20,ox0,oy0)[1])*z : e.curatedEntrance ? (e.y*T-(e.obj?.surfaceFile ? Math.max(13,e.obj.ay-29) : 13)-oy0)*z : e.rendered?(e.rendered.topY-oy0)*z:(e.fy * T - (e.spr && e.spr.art && e.spr.f[0] ? Math.max(6, lh(e.spr.f[0]) * (e.spr.msc || 1) - 13 * Math.min(1, e.spr.msc || 1)) : e.obj?.c?.hr ? lh(e.obj.c)*(e.objectScale||1) - 12 : e.big ? 34 : e.obj ? 8 : 12) - oy0) * z;
@@ -6649,6 +6685,7 @@
       }
     }
     o.globalAlpha = 1; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
+    } finally { if(screen)o.restore(); }
     drawBlackwakeSailing(o,now);
     if (mini) {
       const {MS,a,b,c,d,mw,mh,sx0,sy0}=mini;
@@ -6721,6 +6758,7 @@
         }
       }
     }
+    if(screen&&at){at.x+=screen.dx;at.y+=screen.dy;}
     host.hud(contact,at);host.combatUi?.();
     } finally {
       chargeActors.length = 0;
@@ -7541,7 +7579,7 @@
       const press=pressedBody;
       pressedBody=null;
       if(!near || (event.detail && (near!==press?.target || !shortPress(press,event))))return;
-      const rect=wrap.getBoundingClientRect();
+      const rect=cv.getBoundingClientRect();
       if(event.detail){
         const target=near, adjusted=press.adjustedCanvas;
         const activate=()=>tapAt((adjusted?press.x:event.clientX)-rect.left,
@@ -7555,12 +7593,12 @@
     });
     let placementPointer=null;
     const placeAtPointer=e=>{
-      const rect=wrap.getBoundingClientRect();
+      const rect=cv.getBoundingClientRect();
       const px=e.clientX-rect.left,py=e.clientY-rect.top;
       tapAt(px,py);
     };
     const handlesFishingPointer=initWorldPinch(el,placeAtPointer,event=>{
-      const bounds=el.getBoundingClientRect();
+      const bounds=cv.getBoundingClientRect();
       return fishingTargetAtPoint(event.clientX-bounds.left,event.clientY-bounds.top,
         event.target.closest?.('#world-contact')?near:null,true);
     },(target,inspect)=>{
@@ -7586,7 +7624,7 @@
     el.addEventListener('pointermove', e=>{
       if(e.pointerId===placementPointer&&GHOST){placeAtPointer(e);return;}
       if(e.pointerType==='touch'||(e.target!==ov&&e.target!==cv)){fieldPlotHover=null;return;}
-      const rect=wrap.getBoundingClientRect();
+      const rect=cv.getBoundingClientRect();
       fieldPlotHover=[e.clientX-rect.left,e.clientY-rect.top];
     });
     el.addEventListener('pointerleave',()=>{fieldPlotHover=null;});
