@@ -2,6 +2,7 @@
 const MenuActivityGames = (() => {
   const rules = typeof module !== 'undefined' && module.exports ? require('./casino') : House;
   const poker = typeof module !== 'undefined' && module.exports ? require('./poker') : Poker;
+  const inventory = typeof module !== 'undefined' && module.exports ? require('./poker_chips') : PokerChips;
   const entrySheet = Object.freeze({ layout: 'sheet', surface: 'tavern', actionLayout: 'choices' });
   const rouletteChips = Object.freeze([1, 2, 5]);
   const pages = [{
@@ -292,7 +293,7 @@ const MenuActivityGames = (() => {
     };
   }
 
-  function readPoker({ contextId, revision, title, hand, number, names, workspaceId, reading, readSpent,
+  function readPoker({ contextId, revision, title, hand, number, names, workspaceId, reading, readSpent, profile,
     finished, size, result, readingPrompt, readReply, tableNote, tournament = false, leaveLabel, log = [] }) {
     if (contextId == null || !hand || workspaceId == null) return null;
     const action = (id, label, target, reason) => ({ id, label, target, reason, revision });
@@ -321,7 +322,7 @@ const MenuActivityGames = (() => {
         .filter(Boolean).join('\n');
       details.push(turnNote);
     }
-    return { contextId, title, workspaceId, details: details.join('\n'), actions,
+    return { contextId, title, workspaceId, details: details.join('\n'), actions:profile ? [] : actions,
       ...(reading ? { instructions,
         handContext: [details[0], tableNote].filter(Boolean).join(' · ') } : { surface: 'poker-table',
         tableHeader: ['Blinds ' + hand.sb + '/' + hand.bb, 'Hand #' + number, !tournament && tableNote],
@@ -415,11 +416,162 @@ const MenuActivityGames = (() => {
     };
   }
 
-  function pokerWorkspace(id, { read, setSize, portrait, chip }) {
-    let root, table, sizing, range, amount, caption, presets, decrease, increase, turnLabel;
+  const displayedTransfers = new WeakSet();
+  function chipRack(doc, pile) {
+    const rack = doc.createElement('span');
+    rack.className = 'tally-rack';
+    rack.title = inventory.describePile(pile);
+    rack.setAttribute('aria-hidden','true');
+    pile.forEach((count, i) => {
+      if (!count) return;
+      const disc = doc.createElement('span');
+      disc.className = 'tally-disc';
+      const value = inventory.values[i];
+      disc.dataset.value = value;
+      disc.style.setProperty('--height', Math.min(6, Math.ceil(Math.log2(count))) + 'px');
+      disc.textContent = value >= 1000 ? value / 1000 + 'k' : value;
+      rack.append(disc);
+    });
+    rack.style.setProperty('--piles', rack.childElementCount);
+    return rack;
+  }
+
+  // Use the same accepted transfers as the effects channel. A redraw, slider
+  // preview or return from history must never replay a chip movement.
+  function moveChips(table, events, fast) {
+    if (!events?.length || displayedTransfers.has(events)) return;
+    displayedTransfers.add(events);
+    const doc = table.ownerDocument;
+    if (!table.isConnected || doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const felt = table.getBoundingClientRect();
+    const center = node => {
+      const box = node.getBoundingClientRect();
+      return [box.left + box.width/2 - felt.left, box.top + box.height/2 - felt.top];
+    };
+    const pot = center(table.querySelector('.tally-pot'));
+    const seats = Array.from(table.querySelectorAll('[data-seat]')).map(node => {
+      const stack = center(node.querySelector('.tally-player'));
+      const front = node.querySelector('.tally-wager');
+      return {stack, wager:front ? center(front) : stack.map((x,i) => x + (pot[i]-x)*.32)};
+    });
+    function slide(pile, from, to, phase) {
+      const rack = chipRack(doc, pile);
+      if (!rack.childElementCount) return;
+      rack.classList.add('tally-transfer');
+      table.append(rack);
+      const frame = ([x,y]) => ({transform:'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)'});
+      const duration = fast ? 55 : 175;
+      const motion = rack.animate([frame(from), frame(to)], {duration, delay:phase*duration,
+        easing:'cubic-bezier(.25,.5,.4,1)',fill:'none'});
+      motion.onfinish = () => rack.remove();
+    }
+    let phase = 0;
+    for (const event of events) {
+      if (event.kind === 'sweep') {
+        event.from.forEach((pile,i) => slide(pile, seats[i].wager, pot, phase));
+        phase++;
+      } else if (event.kind === 'award') {
+        slide(event.pile, pot, seats[event.seat].stack, phase);
+      } else {
+        const seat = seats[event.seat];
+        slide(event.pile, seat.stack, seat.wager, 0);
+        phase = 1;
+      }
+    }
+  }
+
+  function pokerWorkspace(id, { read, setSize, portrait, toggleFast, selectSeat, closeProfile, readSeat, saveNote }) {
+    let root, table, sizing, range, amount, caption, presets, decrease, increase, turnLabel, speed, signal, profileBox;
+    function showProfile(profile, chips, hand, unit) {
+      const doc = root.ownerDocument;
+      if (!profile) {
+        if (profileBox.open) {
+          profileBox.close();
+          table.querySelector('[data-seat="' + profileBox.dataset.seat + '"] button')?.focus({preventScroll:true});
+        }
+        return;
+      }
+      const {seat, name, role, lines, note, readLabel, canRead, people} = profile;
+      const signature = JSON.stringify([profile, hand.stack[seat], hand.in[seat], hand.over]);
+      if (profileBox.open && profileBox.signature === signature) return;
+      const same = profileBox.open && profileBox.dataset.seat === String(seat);
+      const draft = same && profileBox.querySelector('textarea');
+      const editing = draft && doc.activeElement === draft;
+      const previousScroll = same ? profileBox.scrollTop : 0;
+      profileBox.replaceChildren();
+      profileBox.signature = signature;
+      profileBox.dataset.seat = seat;
+      profileBox.setAttribute('aria-label', name + ' · Seat details');
+      function add(parent, tag, style, text) {
+        const node = doc.createElement(tag);
+        node.className = style;
+        if (text) node.textContent = text;
+        parent.append(node);
+        return node;
+      }
+      function button(parent, label, click, style = '') {
+        const key = add(parent, 'button', 'tally-key ' + style, label);
+        key.type = 'button';
+        key.addEventListener('click', () => { if (key.isConnected && profileBox.open) click(); });
+        return key;
+      }
+      const header = add(profileBox, 'div', 'tally-profile-head');
+      const face = seat && portrait?.(doc, name, seat);
+      if (face) header.append(face);
+      const heading = add(header, 'div', '');
+      add(heading, 'h3', '', name);
+      if (role) add(heading, 'small', '', role);
+      const close = button(header, '×', closeProfile, 'tally-close');
+      close.setAttribute('aria-label','Close profile');
+      function breakdown(label, pile) {
+        const row = add(profileBox, 'div', 'tally-breakdown');
+        add(row,'strong','', label + ' ' + inventory.total(pile) + ' ' + unit);
+        if (inventory.total(pile)) {
+          row.append(chipRack(doc, pile));
+          add(row,'span','',inventory.describePile(pile));
+        }
+      }
+      breakdown('Stack', chips.stacks[seat]);
+      if (!hand.over && hand.in[seat]) breakdown('Bet', chips.wagers[seat]);
+      if (seat === 0 && inventory.total(chips.center)) breakdown('Collected', chips.center);
+      if (seat !== 0 && readLabel) {
+        const action = button(profileBox, readLabel, () => readSeat(seat), 'primary');
+        action.disabled = !canRead;
+        if (canRead) add(profileBox, 'small', '', 'One read this street. Choosing a player locks your choice.');
+      }
+      if (people?.length) {
+        const list = add(profileBox, 'div', 'tally-people');
+        list.setAttribute('role', 'group');
+        list.setAttribute('aria-label','Players');
+        for (const person of people) {
+          const key = button(list, person.name, () => selectSeat(person.seat));
+          key.setAttribute('aria-pressed', String(person.seat === seat));
+          if (person.eligible) add(key, 'small', '', 'Circle ' + person.circle);
+        }
+      }
+      for (const line of lines || []) add(profileBox, 'p', '', line);
+      if (seat && note != null) {
+        const label = add(profileBox, 'label', 'tally-note', 'Private note');
+        const field = add(label, 'textarea', '');
+        field.rows = 2;
+        field.maxLength = 160;
+        field.value = draft && draft.defaultValue === note ? draft.value : note;
+        field.defaultValue = note;
+        const save = button(profileBox, 'Save note', () => saveNote(seat, field.value));
+        save.disabled = field.value === note;
+        field.addEventListener('input', () => { save.disabled = field.value === note; });
+        if (editing) {
+          field.focus({preventScroll:true});
+          field.setSelectionRange(draft.selectionStart, draft.selectionEnd);
+        }
+      }
+      if (!profileBox.open) profileBox.showModal();
+      if (!editing) close.focus({preventScroll:true});
+      profileBox.scrollTop = previousScroll;
+    }
     function update() {
       if (!root) return;
-      const { hand, names, last, unit, legal, size, shortcuts } = read();
+      const { hand, names, last, unit, legal, size, shortcuts, fast, positions, reaction, profile, chips } = read();
       const document = root.ownerDocument;
       const view = (className, text) => {
         const node = document.createElement('span');
@@ -445,34 +597,36 @@ const MenuActivityGames = (() => {
       board.setAttribute('aria-label', 'Community cards');
       board.append(view('tally-street', hand.shown ? 'Showdown' : ['Before the flop', 'Flop', 'Turn', 'River'][hand.street]));
       cards(board, hand.board, 'tally-community', undefined, 5);
-      function chips(amount, kind, label) {
+      function chipsRow(amount, pile, label) {
         const row = view('tally-chips', label ?? '');
-        const artwork = chip?.(document, kind);
-        if (artwork) row.append(artwork);
+        if (pile && inventory.total(pile)) row.append(chipRack(document, pile));
         row.append(view('', String(amount)));
         return row;
       }
       const pot = view('tally-pot', '');
       pot.setAttribute('role', 'group');
       pot.setAttribute('aria-label', 'Pot ' + hand.pot + ' ' + unit);
-      pot.append(chips(hand.pot, 'chips_gold', 'Pot '));
+      pot.append(chipsRow(hand.pot, chips?.center, 'Pot '));
       board.append(pot);
       const seats = names.map((name, seat) => {
         const node = document.createElement('section');
         const here = !hand.over && hand.to === seat;
         const won = hand.over && hand.won[seat] > 0;
-        node.className = 'tally-seat seat-' + seat + (here ? ' acting' : '') +
+        node.className = 'tally-seat seat-' + (positions?.[seat] ?? seat) + (here ? ' acting' : '') +
           (hand.out[seat] ? ' folded' : '') + (won ? ' winner' : '');
         node.dataset.seat = seat;
         const position = seat === hand.btn ? ['D', 'Dealer'] : seat === hand.sbp ? ['SB', 'Small blind'] :
           seat === hand.bbp ? ['BB', 'Big blind'] : null;
-        const player = document.createElement('div');
+        const player = document.createElement('button');
+        player.type = 'button';
         player.className = 'tally-player';
+        player.setAttribute('aria-haspopup', 'dialog');
+        player.addEventListener('click', () => { if (player.isConnected) selectSeat(seat); });
         const face = seat && portrait?.(document, name, seat);
         if (face) player.append(face);
         const identity = view('tally-identity', '');
         const title = document.createElement('b');
-        title.textContent = name;
+        title.append(view('', name));
         if (position) {
           const marker = document.createElement('abbr');
           marker.title = position[1];
@@ -480,7 +634,7 @@ const MenuActivityGames = (() => {
           title.append(' ', marker);
         }
         const stack = document.createElement('small');
-        stack.textContent = hand.stack[seat] + ' ' + unit;
+        stack.append(chipsRow(hand.stack[seat], chips?.stacks[seat]), view('tally-unit', ' ' + unit));
         identity.append(title, stack);
         player.append(identity);
         cards(player,seat === 0 || hand.shown && !hand.out[seat] ? hand.hole[seat] : hand.out[seat] ? [] : [null,null],
@@ -493,19 +647,32 @@ const MenuActivityGames = (() => {
           const wager = view('tally-wager', '');
           wager.setAttribute('role', 'group');
           wager.setAttribute('aria-label', hand.in[seat] + ' wagered');
-          wager.append(chips(hand.in[seat], 'chips_red'));
+          wager.append(chipsRow(hand.in[seat], chips?.wagers[seat]));
           node.append(wager);
         }
         return node;
       });
+      for (let slot = 1; slot < 6; slot++) {
+        if (seats.some(node => node.classList.contains('seat-' + slot))) continue;
+        seats.push(view('tally-seat tally-open seat-' + slot, 'Open seat'));
+      }
       const felt = document.createElement('img');
       felt.className = 'tally-felt';
       felt.src = 'art/bg/S01.jpg';
       felt.alt = '';
-      table.replaceChildren(felt, board, ...seats);
+      const focusSeat = document.activeElement?.closest('[data-seat]')?.dataset.seat;
+      const focusedSpeed = document.activeElement === speed;
+      table.replaceChildren(felt, board, ...seats, speed);
+      speed.setAttribute('aria-pressed', String(!!fast));
+      if (focusedSpeed) speed.focus({preventScroll:true});
+      if (focusSeat != null) seats[focusSeat]?.querySelector('button')?.focus({preventScroll:true});
+      moveChips(table, chips?.events, fast);
+      signal.hidden = !reaction;
+      signal.textContent = reaction || '';
+      showProfile(profile, chips, hand, unit);
       turnLabel.textContent = hand.over ? 'Hand complete' : hand.to === 0 ? 'Your turn' : 'Waiting for the table';
-      sizing.hidden = !legal?.canRaise;
-      if (!legal?.canRaise) return;
+      sizing.hidden = !!profile || !legal?.canRaise;
+      if (sizing.hidden) return;
       range.min = String(legal.minTo);
       range.max = String(legal.maxTo);
       range.value = String(size);
@@ -536,6 +703,24 @@ const MenuActivityGames = (() => {
         root.className = 'activity-poker-table';
         table = document.createElement('div');
         table.className = 'tally-table';
+        speed = document.createElement('button');
+        speed.type = 'button';
+        speed.className = 'tally-speed';
+        speed.textContent = 'Fast Play';
+        speed.addEventListener('click', () => { if (speed.isConnected) toggleFast(); });
+        signal = document.createElement('p');
+        signal.className = 'tally-signal';
+        signal.setAttribute('role', 'status');
+        profileBox = document.createElement('dialog');
+        profileBox.className = 'tally-profile';
+        profileBox.addEventListener('cancel', event => { event.preventDefault(); closeProfile(); });
+        profileBox.addEventListener('keydown', event => {
+          event.stopPropagation();
+          if (event.key === 'Escape' && !event.isComposing) {
+            event.preventDefault();
+            closeProfile();
+          }
+        });
         sizing = document.createElement('section');
         sizing.className = 'tally-sizing';
         const controls = document.createElement('div');
@@ -576,8 +761,8 @@ const MenuActivityGames = (() => {
         side.className = 'tally-side';
         turnLabel = document.createElement('h3');
         turnLabel.className = 'tally-turn';
-        side.append(turnLabel, sizing);
-        root.append(table, side);
+        side.append(turnLabel, signal, sizing);
+        root.append(table, side, profileBox);
         slot.append(root);
         update();
       },
