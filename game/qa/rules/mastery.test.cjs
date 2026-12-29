@@ -47,6 +47,92 @@ test('an equivalent filter in an inner join proves filtering once without multip
   assert.equal(H.concept(failed.learningHistory,'select').totals.wrong,0);
 });
 
+test('only an isolated WHERE or LIMIT mistake updates that skill on a failed report',()=>{
+  const overdue = L.businessById('northline.1.1d.customer.overdue');
+  const sql = overdue.sql;
+  for (const [answer,expected] of [
+    [sql.replace('LIMIT 5','LIMIT 0'),'limit'],
+    [sql.replace('2026-12-31','2000-01-01'),'filter'],
+    [sql.replace('LIMIT 5','LIMIT 0').replace('Invoice','Credit Memo'),null],
+    [sql.replace('LIMIT 5','LIMIT 0').replace('ORDER BY','/* WHERE */ order by')+';','limit'],
+    [sql.replace('[Customer No.]','17'),null],
+    [sql.replace('LIMIT 5','LIMIT 0').replace(/WHERE .* ORDER BY/,'ORDER BY'),null],
+    [sql.replace('LIMIT 5','LIMIT (SELECT 0)'),null]
+  ]) {
+    const world = {};
+    assert.equal(submit(world,overdue,answer).masteryRecorded,true);
+    assert.deepEqual(world.sqlMastery.circles[1].recent,[0],answer);
+    assert.deepEqual(Object.keys(world.learning.evidence),expected ? [expected] : [],answer);
+    if (expected) assert.equal(world.learning.evidence[expected].attempts[0].ok,false);
+  }
+  const omitted = {};
+  submit(omitted,join,join.sql.split(' WHERE ')[0]);
+  assert.deepEqual(Object.keys(omitted.learning.evidence),['filter']);
+  const projection = {...join,sql:join.sql.replace('a.name',"'WHERE LIMIT 10'")};
+  const changed = {};
+  submit(changed,projection,projection.sql.replace('10','20'));
+  assert.deepEqual(changed.learning.evidence,{});
+  const supplied = {};
+  submit(supplied,{...overdue,suppliedConceptIds:['limit']},sql.replace('LIMIT 5','LIMIT 0'));
+  assert.deepEqual(supplied.learning.evidence,{});
+});
+
+test('practice avoids recent questions for both the active learner and household',()=>{
+  const world = {sqlMastery:M.fresh(),learning:L.fresh()};
+  const request = {circle:0,concept:'select',seed:37};
+  const selected = L.next(world.learning,request);
+  const other = L.next(world.learning,{...request,credited:[selected.fingerprint]});
+  M.selectLearner(world,'Ada');
+  submit(world,selected);
+  M.selectLearner(world,'Bea');
+  submit(world,other);
+  const third = L.next(world.learning,{...request,credited:[selected.fingerprint,other.fingerprint]});
+  submit(world,third);
+  M.selectLearner(world,'Ada');
+  const next = L.practice(world,L.fresh(),request);
+  assert.ok(![selected,other,third].some(task=>task.fingerprint===next.fingerprint));
+  assert.equal(M.personal(world,0).attempts,1);
+  assert.equal(M.summary(world,0).attempts,3);
+});
+
+test('when no question is fresh for both records, practice favors the active learner',()=>{
+  const world = {};
+  const request = {circle:1,concept:'filter',family:'1d',exactCircle:true};
+  const personal = L.businessById('northline.1.1d.customer.overdue');
+  const household = L.businessById('northline.1.1d.vendor.overdue');
+  M.selectLearner(world,'Ada');
+  submit(world,personal);
+  M.selectLearner(world,'Bea');
+  submit(world,household);
+  submit(world,L.pool(1).find(t=>t.family==='1a'));
+  M.selectLearner(world,'Ada');
+  const choice = L.practice(world,world.learning,request);
+  assert.equal(choice.fingerprint,household.fingerprint);
+  const receipt = submit(world,choice);
+  assert.equal(receipt.personalRecorded,true);
+  assert.equal(receipt.masteryRecorded,false);
+});
+
+test('personal and household credit can diverge after switching learners',()=>{
+  const world = {};
+  function credit(i,options) {
+    const task = starter(i), receipt = submit(world,task,task.sql,options);
+    return [receipt.masteryRecorded,receipt.personalRecorded];
+  }
+  assert.deepEqual(credit(0),[true,false]);
+  M.selectLearner(world,'Ada');
+  assert.deepEqual(credit(0),[false,true]);
+  assert.deepEqual(credit(0),[false,false]);
+  M.selectLearner(world,'Bea');
+  assert.deepEqual(credit(1),[true,true]);
+  assert.deepEqual(credit(2),[true,true]);
+  M.selectLearner(world,'Ada');
+  assert.deepEqual(credit(0),[true,false]);
+  assert.deepEqual(credit(3,{assisted:true}),[false,false]);
+  assert.equal(M.personal(world,0).attempts,1);
+  assert.equal(M.summary(world,0).attempts,4);
+});
+
 test('incidental syntax and supplied logic do not establish evidence',()=>{
   const t = {...join,sql:'SELECT id, NULL, RANK() OVER (ORDER BY id) FROM accounts',targetConceptIds:['select','filter','sort','null']};
   assert.deepEqual(submit({},t,t.sql+' WHERE 1=1').demonstrated,['select']);

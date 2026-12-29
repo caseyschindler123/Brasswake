@@ -328,7 +328,7 @@ const SqlMastery = (() => {
 
   function observe(world, {task, sql, circle, at, correct, eligible, assisted, tier, retry,
       targets, demonstrated, diagnosed, evidence}) {
-    let masteryRecorded = false, newlyReady = [];
+    let masteryRecorded = false, personalRecorded = false, newlyReady = [];
     for (const profile of [world, selected(world)].filter(Boolean)) {
       const state = profile.sqlMastery ||= fresh();
       const record = state.circles[circle];
@@ -348,6 +348,7 @@ const SqlMastery = (() => {
       const counted = eligible && recordAccepted(profile,{task,sql,circle,at,correct});
       if (counted) state.exercises++;
       if (profile === world) masteryRecorded = counted;
+      else personalRecorded = counted;
       if (eligible && !counted || !evidence) continue;
       const learned = learning.record(profile.learning ||= learning.fresh(), task, {ok:correct,
         sql,focus:targets,demonstrated,diagnosed});
@@ -374,7 +375,7 @@ const SqlMastery = (() => {
       }
       refresh(profile, at);
     }
-    return {masteryRecorded, newlyReady};
+    return {masteryRecorded, personalRecorded, newlyReady};
   }
 
   // These interpretation and explanation questions are scored independently
