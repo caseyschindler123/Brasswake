@@ -41,6 +41,12 @@ The watch prefers posts with space around nearby stalls and other guards. When g
 
 See the [street schedules](../../src/scene_living.js), [traveler routines](../../src/scene_adventurers.js), [watch patrols](../../src/scene_town_watch.js), [seasonal checks](../../qa/rules/town-hours.test.cjs) and [Almanac walk-through](../../qa/journey/almanac.cjs).
 
+**Card rooms.** The [cash tables](../systems/card-room.md) use [local hours](../../src/poker_room.js). Two or three people usually play at 7 a.m. From 8 p.m. until midnight each game seats four or five opponents. One chair stays available to the player. The table preview, seated actors and deal use the same people. A hand holds its seats through clock changes. At most one chair changes hands before the next deal. The gallery uses its four cash tables on weekdays and follows the Capital Open's real weekend schedule.
+
+The eight regional games have 40 regulars. Four disjoint groups of five familiar Capital entrants cover the gallery even when every traveler is away. Off-duty street residents can take places while hidden from the street. Eligible lawful adventurers can play when lodged at home and able to cover the smallest buy-in from their purse and bank. Their route, funds and rest clock stay with the adventurer system. The table uses their current life and appearance. A new life has its own poker record. Service and story contacts remain available. See the [seating checks](../../qa/rules/poker-room.test.cjs).
+
+The six ground-floor poker chairs surround the existing table and leave the dealer in the front aisle. The measured Tallyport room needs two rear seats to keep the opening into the wheel bay clear. The [placement register](../character-assets/measurements/placements.md) records the arrangement.
+
 **Traveler scheduling.** Nearby travelers, active hunts, pursuit, returns, retries and boarding at a ferry keep immediate service. After two long remote surface searches in a group of eight, spread remaining eligible searches across frames in order. Keep each walk's original elapsed time. Finish pending walks before the next 75 ms group, when the player approaches or when changing maps. Recheck the same traveler, life, outing, stop, position and current route conditions before moving. Pending work belongs to the scene and never enters a save.
 
 ## Public services
@@ -105,6 +111,8 @@ Fit the active room in local floor coordinates. Use the same footprint for [proj
 Check the physical approaches with the [town trade journey](../../qa/journey/town-trade.cjs) and its [floor survey](../../qa/journey/regional-shops.cjs). The merchant still controls the same inventory, price and quest action. Tamsin’s tour uses the current public entrances.
 
 ## Decision log
+
+- 2026-12-28. Schedule card-room visits by local hour, keep one player opening and use the same identity at the table and in the street. Refit the existing buildings without moving their entrances, stairs or discovery addresses.
 
 - 2026-12-28. Fitted individual furnishings for regional halls, galleries and cellars. Keep approaches open to each attendant, training target and dealer.
 
