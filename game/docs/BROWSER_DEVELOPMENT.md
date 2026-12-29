@@ -6,6 +6,8 @@ For local visual review set `BW_CAPTURES=1` for the command. Open the PNGs in th
 
 Use [journeys](../qa/journey/index.cjs) for player actions. Prefer named controls, an expected visible state, real inputs and assertions against the resulting inventory, balance, story state or stored identity. Keep stable prerequisites in the same journey when safe. Check unsuccessful actions as well as success. Seeded practice covers specific activities quickly. Preserve the unseeded character creation and load paths.
 
+On Windows the [browser runner](../qa/browser.cjs) asks for the existing short name of its leased scratch folder when Chromium must reopen a persistent profile. Check the canonical directory before using it for either launch. Without a short name the normal directory stays in use. A long profile path can prevent Chromium from opening Cache Storage even when disk space is available. For an immediate offline download failure, check a small cache write in an isolated profile and keep the original failure evidence. Leave the real download, disconnection and restart checks intact.
+
 Use [continuity](../qa/continuity/index.cjs) for synthetic storage. Avoid private saves. A claimed recovery must perform a real reload or restart and compare field values. Deliberate failure injection is limited to the named check. Scope expected network failures to the exact URL, cause and deliberate fault period.
 
 A new scenario exports a unique name and an async function in its owner's case list. Standard checks run in the local and release inventories. A deep check runs in release and nightly. Set hosted only for production-safe journeys with isolated user data. A case limited to a specific engine must give its exact profiles. Never mark unexecuted evidence as passing. [Delivery and diagnosis](05_CODING_WORKFLOW.md#scope-based-criteria).
@@ -45,6 +47,8 @@ The [bounty board journey](../qa/journey/bounty.cjs) needs an open escape diagon
 The level-nine protection journey must load a save with a legacy demand. Capture the stored bytes during the same browser operation that saves the synthetic demand. Load those bytes once before the game boots on reload. Check the demand ID at both boundaries. A live law tick can otherwise clear it before reload and leave the migration untested.
 
 ## Decision log
+
+- 2026-12-29. Use the same verified scratch directory for both launches of the Windows offline restart check. Long Windows paths can prevent Cache Storage from opening.
 
 - 2026-12-29. Add a regular DPR 3 walking check for both phone engines and check the original desktop scale separately. Leave existing profiles, gestures and timings intact.
 
