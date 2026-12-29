@@ -1,86 +1,36 @@
 {
-  "live": "69174c6643a27dcb9e4fb1fdc02b58da4894365a",
-  "inputs": "59ccaa8c245d069d2b8919d90049513fce24641d39665c45aa8737e1c8d5b5d3",
+  "live": "a0ee5d39fc5241f65eb5d94abdc0cb446f59236e",
+  "inputs": "fb9b8383e896ba04414d950aa3816ec4a63a43ab96780f7db8164fe35726c0b6",
   "templates": [
     {
-      "guide": "npcs",
-      "example": "game/src/scene_b.js",
-      "reason": "Keep the existing field actor order, nameplates and live contacts. The camera, ground drawing and caption changes fit the same field loop."
-    },
-    {
-      "guide": "menus",
-      "example": "game/src/game.js",
-      "reason": "Move the existing contact button with its visible target. Preserve keyboard focus, interactions and the surrounding HUD."
+      "guide": "assets",
+      "example": "game/docs/03_ART_STYLE.md",
+      "reason": "Fit existing painted scenery to surveyed contacts at the default camera scale, following connected dungeon faces. The same roads, cave doors and menu controls stay in use."
     }
   ],
   "dialogue": {
-    "revision": "ea71ee0e43210699a9d0560e63e316905b119c5c27ad9c9db762ba60761c0186",
-    "unaffected": "Only presentation and world hit positions change. Taunts keep their original speaker and text, and the pilgrimage threat indicator retains its combat trigger. No lines, choices, scripts or outcomes change."
+    "revision": "f5262bd421dcd4979c88ad39fc91abf2bd732849df25a6f9e9f7bd4e0f1eca96",
+    "unaffected": "Only the mountain scenery and optional canvas caches change. The dialogue, speakers, control labels and outcomes stay identical."
   },
   "changes": [
     {
       "paths": [
-        "game/src/rendering/projected_terrain.js",
+        "game/src/scene_b.js",
+        "game/src/world/mountain_terrain.js"
+      ],
+      "guide": "MOUNTAINS_AND_CAVES.md",
+      "before": "",
+      "after": "It projects the existing solid rock cells into strips and fits overlapping courses of painted stone to their exposed edges.",
+      "why": "Fit the reviewed relief from all eight regions to the existing cell survey. World rules verify deterministic footprints, banks and material cuts. Grounds and crossings checks roads, gates, saddle and bridge clearance. Checked the field, dungeon and art references for camera and layer requirements."
+    },
+    {
+      "paths": [
         "game/src/scene_b.js"
       ],
-      "guide": "artwork/field.md",
-      "before": "The cache keeps 28 chunks on a stage with a short side up to 560 CSS pixels and 70 on larger stages.",
-      "after": "The cache normally keeps 14 projected chunks on a stage with a short side up to 560 CSS pixels and 35 on larger stages.",
-      "why": "A projected diamond takes twice the pixel area of a source square. Prioritize visible ground and prepare only the next two tiles of travel to protect walking frame times. The field HUD rules and field motion journey check allocation fallback, seam coverage and recovery from loss. Reviewed the field and browser guides for previous cache counts and warmup distances."
-    },
-    {
-      "paths": [
-        "game/src/rendering/field_captions.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "artwork/field.md",
+      "guide": "MOUNTAINS_AND_CAVES.md",
       "before": "",
-      "after": "Retain at most 32 captions and 3 MiB of estimated pixels.",
-      "why": "Moving a painted caption with its sign avoids a newly rounded text baseline at each step. Daylight rules check reuse and eviction. Checked the field and art guides for label limits and remaining claims about lettering."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/scene_b.js",
-        "game/src/scene_combat.js",
-        "game/src/scene_pilgrimage.js",
-        "game/src/style.css"
-      ],
-      "guide": "artwork/field.md",
-      "before": "",
-      "after": "Use fractional positions for overhead names, combat targets, loot and other world controls.",
-      "why": "Place the real interactive area at the visible position and measure input from the canvas. Daylight tests cover fixture overlaps and combat lanes. The wilderness journey clicks a matched plate. Reviewed menus, dungeon controls and the surface character reference for hit target promises."
-    },
-    {
-      "paths": [
-        "game/src/rendering/field_projection.js",
-        "game/src/scene_a.js",
-        "game/src/scene_b.js",
-        "game/src/scene_cartography.js",
-        "game/src/scene_environment.js",
-        "game/src/scene_household_diagonal.js",
-        "game/src/scene_landscape.js",
-        "game/src/scene_personal_boats.js",
-        "game/src/scene_regional_diagonal.js",
-        "game/src/scene_services.js",
-        "game/src/scene_tallyport_harbour.js",
-        "game/src/scene_tallyport_view.js",
-        "game/src/scene_town_windows.js",
-        "game/src/scene_trade.js"
-      ],
-      "guide": "artwork/field.md",
-      "before": "",
-      "after": "Mirror the shift in overlay pixels for people, masks and lettering.",
-      "why": "Share camera bounds and half-pixel decisions across field scenery. Align dense display movement once, preserve hero placement through the final blit and keep screen guides fixed. The field motion journey checks both walking directions, rotation and exposed edges. Searched architecture, settlements and town design for camera and save position rules."
-    },
-    {
-      "paths": [
-        "game/src/bundle.json"
-      ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "",
-      "after": "Keep depth order in the scene",
-      "why": "Load projection, terrain and caption helpers before their field callers while retaining the existing scene, art and layer owners. Check the bundle against the module map and the built field motion journey. Reviewed the topic index and architecture for ownership."
+      "after": "If the browser cannot allocate an optional tint surface, draw the original stone.",
+      "why": "A failed allocation must leave usable scenery. The mountain pressure test covers missing and lost canvases and checks the cooldown against repeated requests. Checked the field rendering guide for consistent fallback behavior."
     }
   ]
 }
