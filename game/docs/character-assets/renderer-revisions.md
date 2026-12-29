@@ -15,3 +15,19 @@ For these releases, compare the raw Git blob bytes of each file below to its SHA
 | [character_identity.js](../../src/character_identity.js) | `b8597e9738639ea393bdfbd343fef8ab75893da559ebdc0930823aad54926335` |
 
 The [pose checks](w34-methods.md#later-renderer-changes) cover standing, seated and water transitions. This table records file identity only. The original review scope, physical-device limits and pending approvals remain unchanged.
+
+## Field equipment and movement
+
+**Planned • 29 December 2026.** Compare the [field movement register](field-movement.md) with the original [W34 lock](method-lock.json). Keep the three earlier changes above for the marked mantle. Apply the following replacements for the field build. Each digest is for the LF source as stored in Git.
+
+| File | Field SHA-256 |
+| --- | --- |
+| [character_field.js](../../src/character_field.js) | `cccc2c40ada63740a5639ad503b2fd479d1966a6dad34e82d94acda2f46f32d6` |
+| [character_data.js](../../src/character_data.js) | `38feb570ba3426a40a5a5e5918c3b784ad0f1d86f889ec978750208e2110b7be` |
+| [character_bank.js](../../src/character_bank.js) | `64478648134de35a717414f335ed4e0953aa37f14df2b87acad44c9d6ed63ae3` |
+
+The earlier field digest stops matching before this study. The study checkout at `78cd6b99` already includes the 108-pixel and contact changes at `8f47b096` and `fd94d92d`. Its field digest is `97e9a1ba71df0131cfe3804bff58e26efdfb3d5e466b4a83201b344d0b315fad`. The new compositor adds two carry states, shared attack sequences, a fitted cast and held-equipment depth. The route table excludes retired sheets. Readiness accounts for painting jobs. Verify the field pairs with the [field checker](../../tools/characters/field.cjs) separately from the historical control set.
+
+## Decision log
+
+- 2026-12-29. Separated the planned field inputs from the mantle review. Retained original registrations and test evidence. Check actor placement, clothing, grip and foot contact in both view sizes before accepting another drawing revision.

@@ -16025,7 +16025,8 @@
       const day=S.firstDay;
       if(day?.stage==='hunt'&&day.approachOffered&&!day.approach)fitPanel();
     },
-    fieldPursuit:()=>sceneUp&&Scene.find(e=>!e.npcHunter&&FieldIntent.pursuing(e)),
+    fieldTarget:()=>Combat.targetEntity(),
+    fieldLoadout:()=>[Techniques.basic(itemById(S.eq.weapon)?.w||'swords')?.id,...(S.techniques?.equipped||[]).filter(Boolean)],
     guardTarget:()=>F?.live&&F.ent&&!F.ent.dead?F.ent:null,
     bowPreparation:()=>F?.live && F.st==='prompt' && F.definition?.discipline==='archery' && F.ent ? F : null,
     combatDryFoot:()=>!combatSwimming()&&!mounted(),

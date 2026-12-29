@@ -18,6 +18,16 @@ The W34 pipeline connects CharacterIdentity, CharacterField, CharacterArmed and 
 
 The town rendering changes let CharacterField copy pixels from the newest equivalent walking or running frame in its existing FIFO cache. The key includes appearance, activity, direction and both cloth and identity steps. The destination owns a distinct canvas, anchor and gait metadata. Evicting the indexed canvas removes the lookup. The scene keeps the wider sprite loading bounds when rejecting distant props and preserves harbour and upper-floor exceptions.
 
+## Field equipment and actions
+
+**Planned for the field release.** Follow the [field movement register](../character-assets/field-movement.md) for templates and recovery. Keep the original unarmed walking and running paintings. Attach the packed gear to the back during travel. While a hostile pursues the player, or a fight is live, show guard at rest and draw the weapon and shield on the moving stride. Selecting a target can prepare the artwork without changing the stance. When a pursuit ends and no fight is active the gear returns to the back.
+
+The scene passes a [temporary cue](../../src/rendering/field_intent.js) and the [resolved appearance](../../src/rendering/field_look.js) to the [motion selector](../../src/rendering/field_motion.js). A committed Technique selects the stroke, bearing and release clock. The player and NPC use the same camera convention. The [painter](../../src/rendering/field_painter.js) projects the rigid item from the grip in the current pose. It compares body depth with the shield rim and blade before reducing the finished sprite. A two-handed hold may put a shield or other item back on its sling. The casting line uses the registered hand and tip of the fishing pose. A bite preserves the settled hold.
+
+The [strip cache](../../src/rendering/field_strips.js) keeps up to 16 MiB of completed, cropped field and detail cells. It is shared by equivalent outfits. Original field frames, decoded sources and scratch space are separate. Prepare only the requested appearance and direction. Reuse the guard when the first moving pose is still loading. A completely new loadout may briefly show the ordinary body until a fitted pose arrives. Never advance combat, play a hit again or change actor identity to cover a late frame. Equipment and identity changes select a new key. Missing source requests can be attempted again after the failure delay. A worker without the required canvas support falls back to small batches on the page.
+
+Scripted scenes, the doll, training, injuries, seating, swimming and mounted poses retain their own artwork. Verify the [bank and excluded sheets](../../qa/rules/field-art.test.cjs), [appearance mapping](../../qa/rules/field-look.test.cjs), [combat cues](../../qa/rules/field-intent.test.cjs), [surface and fishing poses](../../qa/rules/field.cjs) and [live Technique controls](../../qa/journey/boost.cjs) together.
+
 ## Painted character system
 
 The [character register](../character-assets/README.md) owns the fits. The underlying two-body wardrobe has six outfit families. Six fitted identities have their own skull, face, hair and headwear registrations for the doll and five world projections. Three build widths and the named actor’s height are separate appearance inputs. Named illustrations and fitted portrait crops serve different surfaces.
@@ -31,6 +41,8 @@ World and doll composition use bounded caches, lazy atlas decoding and semantic 
 Dojo students use the shared painted human attack, recoil and recovery poses. The roster still owns names and appearances. Lessons pause ambient sparring and frame the active participants. The packed fighter sheet was retired.
 
 ## Decision log
+
+- 2026-12-29. Planned separate travel and combat carries on the existing stride. Kept hand and shield projection independent of the painted body and registered the field package exclusions.
 
 - 2026-12-28. Read the painted silhouette and foot contacts together and avoid composing unused travel poses. Keep both field registration and cinematic crops unchanged.
 

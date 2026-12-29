@@ -929,6 +929,10 @@
       }
     }
     pose=fieldPose(e,pose);
+    if(pose.intent?.action==='idle'&&Math.abs(e.fx-P.fx)<=4&&Math.abs(e.fy-P.fy)<=4){
+      const bearing=npcFacingTarget(e,P,pose.direction);
+      pose.nearby=tallyView?tallyFacing(bearing):bearing;
+    }
     const storyLook = lessonFrame?.actors.includes(e) && e.npcLook.wpn < 0 ?
       { ...e.npcLook, wpn:1, wkind:'sword', key:e.npcLook.key+':lesson-sword' } : e.npcLook;
     const murderer = e.humanStanding === 'murderer' || e.travelerProfile?.role === 'murderer';
@@ -4391,6 +4395,7 @@
     const {all,allowed}=sceneRoster();
     return allowed?all.find(e=>allowed(e)&&predicate(e)):all.find(predicate);
   }
+  const chasingPlayer=e=>!e.npcHunter&&FieldIntent.pursuing(e);
   let labelTargets = [];
   const visibleTarget = e => e.kind!=='fish' && !host.lessonActorHidden?.(e) && !P?.venueSteps && (P?.venueFloor||null)===(e.venueFloor||null) && !e.hidden && e.dying == null && !venueHiddenEntity(e) && householdWindowReach(e);
   const viewSettled = () => !!map && !map.pending && !banner && fade===0;
@@ -5835,9 +5840,11 @@
 
   // Make fresh ordered selections each draw. Map entities can move, vanish,
   // or switch floors between simulation ticks. Neither list owns gameplay.
-  function fieldActors(entities,bounds,mini){
+  function fieldActors(entities,bounds,mini,pursuing){
     const [x0,y0,x1,y1]=bounds,local=[],markers=[];
+    let pursuit=null;
     for(const e of entities){
+      if(pursuing&&!pursuit&&(e.chase>0||e.engaged||e.combat?.phase==='chase')&&pursuing(e))pursuit=e;
       if(mini && e.x>=mini.sx0 && e.y>=mini.sy0 &&
           e.x<mini.sx0+mini.mw && e.y<mini.sy0+mini.mh)markers.push(e);
       if(e.fx<x0-6||e.fx>x1+6||e.fy<y0-6||e.fy>y1+6){
@@ -5846,7 +5853,7 @@
       }
       local.push(e);
     }
-    return {local,markers};
+    return {local,markers,pursuit};
   }
   function minimapBounds(){
     const MS=44;
@@ -6198,12 +6205,20 @@
         if (s.w8) fl = (P.run && moving && s.r8 ? s.r8 : s.w8)[pictureFacing];
         else if (P.dg && s[P.dg]) fl = s[P.dg];
       }
-      const guardTarget=me&&!moving&&!P.falling&&!(P.atk>0)&&!fishingVisual&&host.guardTarget?.();
+      const fightTarget=me&&!P.falling&&!fishingVisual&&host.guardTarget?.();
+      const guardTarget=!moving&&!(P.atk>0)&&fightTarget;
       const guardBearing=guardTarget?npcFacingTarget(P,guardTarget,P.d8):null;
       const live=me&&s.idleFrame&&!P.falling&&!P.swim&&!fishingVisual&&!rodHeld&&!host.mounted?.()&&
         !lessonFrame&&(!map.ship||['walk','arrival'].includes(map.ship.phase));
-      const pursuit=live&&host.fieldPursuit?.();
-      const context=live?{player:true,engaged:!!(pursuit||guardTarget)}:null;
+      const pursuit=live&&(selection&&!vFloor?selection.pursuit:findSceneEntity(chasingPlayer));
+      if(live){
+        const target=fightTarget||host.fieldTarget?.()||pursuit;
+        if(target&&!target.dead){
+          const bearing=npcFacingTarget(P,target,P.d8);
+          FieldMotion.anticipate(paintedHero,tallyView?tallyFacing(bearing):bearing,host.fieldLoadout?.());
+        }else FieldMotion.anticipate(null);
+      }
+      const context=live?{player:true,engaged:!!(pursuit||fightTarget)}:null;
       const bowPreparation = me && !P.falling ? preparedBow(s,P,moving,now,context) ||
         (guardTarget?s.attackFrame?.(tallyView?tallyFacing(guardBearing):guardBearing,0,context&&{...context,guard:true}):null) : null;
       const fallen=me ? P.falling?.sprites?.fall8?.[pictureFacing] : null;
@@ -6315,7 +6330,11 @@
     };
     drawingNpcFrames = true;
     const mini=!locked&&!map.ship&&miniCanvas&&!miniCanvas.parentElement.hidden?minimapBounds():null;
-    const selection=surface&&!frame?fieldActors(map.ents,tallyView.bounds,mini):null;
+    // Use the existing world pass so pursuit outside the camera still counts.
+    // Venue rooms and dungeons use the scoped roster instead.
+    const allowed=surface&&!frame&&!vFloor&&sceneRoster().allowed;
+    const selection=surface&&!frame?fieldActors(map.ents,tallyView.bounds,mini,
+      !vFloor&&(e=>(!allowed||allowed(e))&&chasingPlayer(e))):null;
     const nearby=selection?.local||map.ents;
     const visibleActors=frame?frame.actors:vFloor?nearby.filter(e=>{
       const b=vFloor.building, projectedY=e.fy+vFloor.floor*VENUE_STOREY_HEIGHT/T;
@@ -8455,9 +8474,8 @@
     e[slot] = pose;
     if(!reaction)FieldIntent.remember(pose,null,kind);
     if (AD?.painted) {
-      const state=PaintedCharacterView.state(e.npcLook,row);
       const direction=tallyView?tallyFacing(e.npcFacing):e.npcFacing;
-      CharacterField.frame(e.npcLook,{row,frame:0,source:direction},e);
+      CharacterField.frame(e.npcLook,fieldPose(e,{row,frame:0,source:direction}),e);
     }
     return () => { if (e[slot] === pose) delete e[slot]; };
   }
@@ -8470,7 +8488,8 @@
     const row=attack.magic?16:e.npcLook.style==='thrust'?13:10;
     e.attack={row,duration:500,until:performance.now()+250};
     FieldIntent.remember(e.attack,null,attack.magic?'spell':e.combat?.profile?.ranged?'archery':null);
-    CharacterField.frame(e.npcLook,{row,frame:0,source:e.npcFacing??0},e);
+    const facing=e.npcFacing??0;
+    CharacterField.frame(e.npcLook,fieldPose(e,{row,frame:0,source:tallyView?tallyFacing(facing):facing}),e);
   }
   function creatureImpact(flight) {
     const style=Effects.creatureSpell(flight.attack.style);
