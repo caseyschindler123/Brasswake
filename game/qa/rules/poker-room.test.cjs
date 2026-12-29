@@ -92,6 +92,12 @@ test('six chairs and three staffed stations fit the existing ground footprints',
     const {stations,w,h}=Interiors.casinoFor(r);
     const shape=LandmarkFootprints.compile('casino-'+r);
     assert.equal(stations[0].seats.length,6);
+    if(r>1){
+      const district=require('../../src/regional_walks')[r];
+      const grid=district.buildings['casino-'+r].grid;
+      for(const [x,y] of stations[0].seats)assert.equal(grid[y*w+x],String(Buildings.FLOOR),
+        'region '+r+' would move poker chair from a wall at '+x+','+y);
+    }
     const cells=stations.flatMap(s=>[s.dealer,...s.footprint,...s.seats]);
     const occupied=new Set(cells.map(([x,y])=>y*w+x));
     assert.equal(occupied.size,cells.length);

@@ -208,8 +208,9 @@
     for(const e of chairs){
       const table=e.pokerTable;
       if(table && weekend) {
-        if(e.pokerId){
+        if(e.pokerId||e.weekendName&&e.weekendName!==e.name){
           delete e.pokerId;
+          delete e.pokerActor;
           if(e.weekendName){e.name=e.weekendName;venueResidentLook(e);}
           e.rendered=null;
         }
@@ -222,12 +223,14 @@
       e.hidden=!occupant;
       if(!occupant){
         delete e.pokerId;
+        delete e.pokerActor;
         e.rendered=null;
         continue;
       }
       if(occupant.id===e.pokerId)continue;
       const look=NpcAppearance.describe(occupant.actor);
       e.pokerId=occupant.id;
+      e.pokerActor=occupant.actor;
       e.name=occupant.name;
       e.npcLook={...look,key:JSON.stringify(look)};
       e.rendered=null;

@@ -93,7 +93,7 @@
     if(!scene.ship)tasks.push(['Regional artwork',requireRegionArt]);
     const request=(a,e)=>tasks.push(['Character drawing',()=>CharacterField.warm(a,e).then(results=>results.every(Boolean))]);
     if(appearance)request(appearance);
-    for(const e of map.ents)if(!e.hidden&&e.npcLook&&Math.abs(e.fx-P.fx)<vw/(2*T)+5&&Math.abs(e.fy-P.fy)<vh/(2*T)+5)request(e.npcLook,e);
+    for(const e of map.ents)if(!e.hidden&&e.npcLook&&Math.abs(e.fx-P.fx)<vw/(2*T)+5&&Math.abs(e.fy-P.fy)<vh/(2*T)+5)request(e.npcLook,e.pokerActor||e);
     return preloadFiles(files,tasks,progress).then(()=>{
       if(map!==scene||P!==player)return;
       player.spr=heroArt();
@@ -836,7 +836,7 @@
   function npcFrame(a,pose,actor) {
     // On the Marigold only walking the deck and leaving are free play.
     const scripted=map?.ship && !['walk','arrival'].includes(map.ship.phase);
-    return CharacterField.frame(a,scripted?{...pose,cinema:true}:pose,actor);
+    return CharacterField.frame(a,scripted?{...pose,cinema:true}:pose,actor?.pokerActor||actor);
   }
   function retireNpcFrames(){
     while (NPC_FRAMES.size > 1 && (NPC_FRAMES.size > NPC_FRAME_LIMIT || npcFrameBytes > NPC_FRAME_BUDGET)) {
@@ -4428,8 +4428,12 @@
       plate.suspicion.hidden = suspicion === null;
       if (suspicion !== null) plate.suspicion.style.setProperty('--suspicion',suspicion+'%');
     }
-    if(plate.calling!==calling||plate.selected!==selected||plate.glyph!==glyph||plate.color!==color||
+    if(plate.pokerId!==e.pokerId||plate.calling!==calling||plate.selected!==selected||plate.glyph!==glyph||plate.color!==color||
         plate.humanKey!==humanKey){
+      if(plate.pokerId!==e.pokerId){
+        plate.pokerId=e.pokerId;
+        plate.name.textContent=e.name;
+      }
       plate.humanKey=humanKey;
       const [badge,description] = Object.hasOwn(humanBadges,standing) ? humanBadges[standing] : [];
       plate.circle.textContent = numeral || '';

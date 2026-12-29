@@ -38,6 +38,12 @@ const Interiors = (() => {
     ],
   };
   function casinoFor(r) {
+    if([2,4,5,7].includes(r)){
+      // These short wings have a wall at (1,2). Keep the left pair beside
+      // the felt and out of the entrance aisle after the regional refit.
+      const [poker,...other]=casino.stations;
+      return {...casino,stations:[{...poker,seats:[poker.seats[0],[1,4,'s'],[1,3,'s'],...poker.seats.slice(3)]},...other]};
+    }
     if(r!==8)return casino;
     const shift = ([x,y,...tail]) => [x+7,y+3,...tail];
     const stations = casino.stations.map(s=>({...s,table:shift(s.table),footprint:s.footprint.map(shift),dealer:shift(s.dealer),seats:s.seats.map(shift)}));
