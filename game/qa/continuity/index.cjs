@@ -393,7 +393,7 @@ async function practice(env) {
   await boot({...env, url:url+'?practice=shore'}, raw);
   // A direct link must work before any trusted gesture, including on WebKit.
   await page.locator('#app.practice-running').waitFor({timeout:65000});
-  assert.equal(await page.locator('#startup-sound-actions').count(),0);
+  assert.equal(await page.locator('#startup-sound:visible, #startup-back:visible').count(),0);
   assert.equal(await read(page), raw);
   await effectsSettled(page);
   await page.locator('#practice-exit').click();
@@ -668,32 +668,48 @@ async function arrivalRecovery(env) {
   const supported=await page.evaluate(()=>{
     if(!window.AudioContext&&!window.webkitAudioContext)return false;
     const get=window.fetch;
-    window.missingHits=0;
-    window.fetch=(url,...args)=>{
-      if(url==='art/fx/s_hit.wav' && ++window.missingHits<=2)
-        return Promise.reject(Error('Synthetic unavailable hit'));
+    window.missingHits=window.deniedStarts=0;
+    window.fetch=async (url,...args)=>{
+      if(url==='art/fx/s_hit.wav'){
+        if(++window.missingHits<=2)throw Error('Synthetic unavailable hit');
+        if(window.missingHits===3)await new Promise(resolve=>{window.releaseHit=resolve;});
+      }
       return get(url,...args);
+    };
+    const start=AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start=function(...args){
+      if(!this.loop&&this.buffer?.duration>20&&!window.allowMusic){
+        window.deniedStarts++;
+        throw Error('Synthetic destination start failure');
+      }
+      return start.apply(this,args);
     };
     return true;
   });
   await use(play(page,'c90000'));
   if(supported){
     const retry=page.locator('#startup-sound');
-    await retry.waitFor({timeout:65000});
-    assert.equal(await page.evaluate(()=>missingHits),2);
+    // Two failed requests and a third held open. No click to restart loading.
+    await page.waitForFunction(()=>!!window.releaseHit,null,{timeout:65000});
+    assert.equal(await page.evaluate(()=>missingHits),3);
+    assert.ok(await page.locator('#artload').isVisible());
+    assert.ok(await page.locator('#app').evaluate(el=>el.inert));
+    assert.equal(await page.locator('#startup-silent').count(),0);
+    await page.evaluate(()=>releaseHit());
+    await page.waitForFunction(()=>deniedStarts>0);
+    await retry.waitFor();
     assert.ok(await page.locator('#app').evaluate(el=>el.inert));
     await capture('sound-unavailable');
-    const silent=profile==='desktop-chromium';
-    await use(silent?page.locator('#startup-silent'):retry);
-    await page.locator('#artload').waitFor({state:'hidden'});
-    const audio=await page.evaluate(()=>({pref:Sound.pref(),track:Sound.playing(),hit:Sound.status().effects.cached.includes('s_hit')}));
-    if(silent){
-      assert.equal(audio.track,null);
-      assert.equal(audio.pref.mu+audio.pref.fx,0);
-      assert.equal(await read(page,'brasswake.sound'),before);
-    } else {
-      assert.ok(audio.track&&audio.hit);
+    if(profile==='desktop-chromium')await page.evaluate(()=>{window.allowMusic=true;});
+    else{
+      await retry.evaluate(button=>button.addEventListener('click',()=>{window.allowMusic=true;},{capture:true,once:true}));
+      await use(retry);
     }
+    await page.locator('#artload').waitFor({state:'hidden'});
+    const audio=await page.evaluate(()=>({state:Sound.state(),track:Sound.playing(),hit:Sound.status().effects.cached.includes('s_hit')}));
+    assert.equal(audio.state,'running');
+    assert.ok(audio.track&&audio.track!=='m_title'&&audio.hit);
+    assert.equal(await read(page,'brasswake.sound'),before);
   }
   await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
   if(!supported)assert.match(await page.evaluate(()=>Sound.warning()),/does not support sound/);

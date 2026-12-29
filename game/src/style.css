@@ -887,7 +887,7 @@ li.good .ico { border-radius: 6px; background-color: rgba(120, 95, 50, .16); } l
 #enc.pk { background-size: cover; background-position: center; } .pk-av { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; vertical-align: -6px; margin-right: 6px; border: 1px solid #e9c46a; }
 
 #artload button { min-height:44px; padding:0 18px; border:1px solid #c7a266; border-radius:4px; background:#644328; color:#fff0cb; }
-#startup-silent { background:transparent; }
+#artload #startup-back { background:transparent; }
 #artload { overflow:auto; }
 #enc.fi { background: #12374a; } .fi-ask { background: #f6ecd0; color: #2b2116; border-radius: 8px; padding: 10px 12px; font-size: 16px; line-height: 1.4; } .fi-ask p { margin: 0 0 4px; } .fi .spoils { color: #f3e7c4; } .fi .gain { color: #f3e7c4; }
 

@@ -123,7 +123,7 @@ test('approved PCM loops match the runtime, packed and offline inventories withi
   assert.ok(bytes<=380000);
 });
 
-function mixer(holdVoices,gate,settings={mu:0}){
+function mixer(holdVoices,gate,settings={mu:0},api='available'){
   const decoding=new Map();
   // Deflate streams settle on a later turn. Observe the real decode callback,
   // then let the production promise chain commit the buffer to the cache.
@@ -158,13 +158,18 @@ function mixer(holdVoices,gate,settings={mu:0}){
     return {ok:true,arrayBuffer:()=>id};
   };
   const field=new Function(source('field_clips')+';return FieldClips')();
+  const window=api==='absent'?{}:{AudioContext:function(){
+    if(api==='denied')throw Error('Device unavailable');
+    return ctx;
+  }};
   const Sound=new Function('document','window','navigator','localStorage','setInterval','fetch',
-    ['effect_files','field_clips','field_sound','audio'].map(source).join('\n')+';return Sound;')(document,{AudioContext:function(){return ctx;}},{},
+    ['effect_files','field_clips','field_sound','audio'].map(source).join('\n')+';return Sound;')(document,window,{},
     {getItem:()=>JSON.stringify(settings),setItem(){}},f=>{tick=f;return 1;},fetch);
   state.entering=true;
   Sound.init(()=>state.entering?{entering:true}:state);Sound.unlock();state.entering=false;
   return {Sound,nodes,requests,state,decoded,ctx,advance(t){ctx.currentTime+=t;tick();},
     hide(){document.hidden=true;listeners.visibilitychange();},
+    show(){document.hidden=false;listeners.visibilitychange();},
     mix(amount){Sound.sfx('water',amount);}};
 }
 const loaded=()=>new Promise(resolve=>setImmediate(resolve));
@@ -190,21 +195,132 @@ test('arrival retries missing recordings once and distinguishes blocked playback
   assert.deepEqual(silent.requests,[]);
 });
 
-test('failed arrival offers a temporary silent session without changing stored settings',async()=>{
+test('an unavailable track, action or bed blocks play until repaired without changing preferences',async()=>{
   for(const fault of ['m_tallyport','s_hit','s_ambient_ocean']){
-    const {Sound,state,requests}=mixer(null,id=>{if(id===fault)throw Error('missing');},{});
-    assert.equal(await Sound.prepareArrival(state,()=>({water:{ocean:.7}})),'missing');
+    let missing=true;
+    const {Sound,state,requests}=mixer(null,id=>{if(missing&&id===fault)throw Error('missing');},{});
+    const mix=()=>({water:{ocean:.7}});
+    const levels=Sound.pref();
+    assert.equal(await Sound.prepareArrival(state,mix),'missing');
     assert.equal(requests.filter(id=>id===fault).length,2);
-    Sound.continueSilent();
-    Sound.finishEntry();
+    assert.equal(Sound.startArrival(state,mix),'missing');
     assert.equal(Sound.playing(),null);
-    assert.equal(Sound.pref().mu,0);
-    assert.equal(Sound.pref().fx,0);
-    Sound.setFx(true);
-    assert.equal(Sound.pref().fx,1);
-    assert.equal(Sound.pref().mu,0);
-    Sound.resetSession();
-    assert.equal(Sound.pref().mu,1);
+    missing=false;
+    assert.equal(await Sound.prepareArrival(state,mix),null);
+    assert.equal(Sound.startArrival(state,mix),null);
+    assert.equal(Sound.playing(),'m_tallyport');
+    assert.deepEqual(Sound.pref(),levels);
+    assert.equal(requests.filter(id=>id==='s_click').length,1);
+  }
+});
+
+test('steady progress across many requests has no aggregate deadline',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const {Sound,state,requests}=mixer(null,()=>new Promise(resolve=>setTimeout(resolve,1500)));
+  const pending=Sound.prepareArrival(state);
+  await loaded();
+  for(let n=0;n<12;n++){
+    t.mock.timers.tick(1500);
+    await loaded();
+  }
+  assert.equal(await pending,null);
+  assert.equal(requests.length,23);
+  assert.equal(new Set(requests).size,23);
+});
+
+test('a slower follow-up request can finish after the original stall interval',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const {Sound,state,requests}=mixer(null,()=>new Promise(resolve=>setTimeout(resolve,10000)),{fx:0});
+  const first=Sound.prepareArrival(state);
+  for(let i=0;i<2;i++){
+    t.mock.timers.tick(8000);
+    await loaded();
+  }
+  assert.equal(await first,'missing');
+  const retry=Sound.prepareArrival(state,null,true);
+  t.mock.timers.tick(10000);
+  await loaded();
+  assert.equal(await retry,null);
+  assert.equal(requests.length,3);
+});
+
+test('no Web Audio API keeps the compatibility warning, but an unavailable device stays gated',async()=>{
+  for(const [api,issue] of [['absent',null],['denied','missing']]){
+    const {Sound,state}=mixer(null,null,{},api);
+    assert.equal(await Sound.prepareArrival(state),issue);
+    assert.equal(Sound.startArrival(state),issue);
+    if(api==='absent')assert.match(Sound.warning(),/does not support sound/);
+  }
+});
+
+test('a late activation or returning from the background releases the cover without another tap',async()=>{
+  const game=source('game');
+  const gate=game.slice(game.indexOf('  async function waitForSound('),game.indexOf('  async function runEntry('));
+  for(const kind of ['activated','hidden','cancel']){
+    const {Sound,state,ctx,hide,show}=mixer(null,null,{fx:0});
+    const request={}, button={focus(){}}, document=new EventTarget();
+    let entry=request,draws=0;
+    Sound.init(()=>state,null,()=>entry?.activated?.());
+    await Sound.prepareArrival(state);
+    ctx.state='suspended';
+    ctx.resume=async()=>{throw Error('Activation not yet available');};
+    const resolve=new Function('Sound','Scene','sceneSoundContext','entryStillCurrent','$','document','window','getEntry',
+      'const PracticeBoot={active:false}, recordFault=()=>{},paintEntry=()=>{};let entry=getEntry();'+gate+';return resolveSound;')(
+      Sound,{paintArrival(){draws++;}},()=>state,r=>r===entry,()=>button,document,new EventTarget(),()=>entry);
+    const pending=resolve(request);
+    await loaded();
+    assert.equal(button.textContent,'Start sound');
+    assert.equal(draws,0);
+    if(kind==='cancel'){
+      entry=null;
+      request.choice('cancel');
+      Sound.cancelEntryAudio();
+    }else if(kind==='hidden'){
+      document.hidden=true;
+      hide();
+      document.dispatchEvent(new Event('visibilitychange'));
+      await loaded();
+      assert.equal(draws,0);
+      ctx.resume=async()=>{ctx.state='running';};
+      document.hidden=false;
+      show();
+      document.dispatchEvent(new Event('visibilitychange'));
+    }else{
+      ctx.state='running';
+      ctx.onstatechange();
+    }
+    await pending;
+    assert.equal(draws,kind==='cancel'?0:1);
+    assert.equal(Sound.playing(),kind==='cancel'?null:'m_tallyport');
+    assert.equal(request.choice,null);
+  }
+});
+
+test('successful decode cannot hide a failed music or loop start, including a changed destination',async()=>{
+  for(const fail of ['m_tallyport','s_ambient_ocean']){
+    const {Sound,state,nodes,ctx,requests}=mixer(null,null,{});
+    const mix=()=>({water:{ocean:.6},crowd:.5});
+    assert.equal(await Sound.prepareArrival(state,mix),null);
+    const create=ctx.createBufferSource;
+    ctx.createBufferSource=()=>{
+      const node=create(),start=node.start;
+      node.start=function(...args){
+        if(this.buffer.id===fail)throw Error('synthetic start failure');
+        start.apply(this,args);
+      };
+      return node;
+    };
+    assert.equal(Sound.startArrival(state,mix),'playback');
+    assert.equal(nodes.find(n=>n.buffer.id===fail).out,null);
+    assert.equal(Sound.status().effects.voices,0);
+    ctx.createBufferSource=create;
+    assert.equal(Sound.startArrival({...state,region:2},mix),'missing');
+    assert.equal(Sound.startArrival(state,mix),null);
+    assert.equal(Sound.playing(),'m_tallyport');
+    assert.equal(Sound.status().effects.voices,2);
+    assert.equal(requests.filter(id=>id==='s_ambient_market').length,1);
+    Sound.finishEntry(mix);
+    assert.equal(Sound.status().effects.voices,2);
   }
 });
 
@@ -252,7 +368,7 @@ test('a stalled decoder cannot hold entry indefinitely or start late audio',asyn
   }
   assert.equal(await pending,'missing');
   assert.equal(requests.length,2);
-  Sound.continueSilent();
+  Sound.cancelEntryAudio();
   for(const done of callbacks)done({duration:70});
   await loaded();
   assert.equal(Sound.playing(),null);

@@ -16,9 +16,11 @@ Title music warms in the background. Online, the character picker warms only the
 
 After world construction, the loading screen stays up while the scene and enabled destination sounds prepare together. Wait for decoded music, nearby water, market and weather loops, the local room cue and initial effects (click, doors, combat, fishing, steps and hooves). Skip muted and zero-volume channels. The mixer holds the destination loops until it checks the live location again and starts the applicable loops. The ordinary effect cache retains its size. Click, doors, swing, hit, steps and hooves have priority for three seconds. Animal calls and occasional room sounds keep their own timing.
 
-Check the decoded destination track, local loops and first actions together. Give each attempt eight seconds and retry missing recordings once automatically. Keep completed buffers and check the local loops again even during a retry. Cancel work for an abandoned character. A missing recording or stalled decoder leaves **Retry sound** and **Continue without sound** on the cover. A blocked context with decoded sound offers **Enable sound** instead of a download retry. Check playback again after a tap. A stalled activation returns control after 1.5 seconds.
+With Web Audio available, keep the cover over the first draw until the restored location’s music and required loops start on a running audio context. Recheck the destination after waiting. A recording that decodes but fails to start still blocks entry. Release partial loops and retry without repeating a character transition or landing. An intentionally finished theme needs no restart. This check cannot detect the device’s speaker or silent switch.
 
-Continuing silently turns off both channels for this entry without saving a preference. Turn channels back on individually in Settings or enter a character again to use saved levels. Muted channels and intentionally finished themes need no prompt. Direct Practice links still open before a gesture. Browsers without Web Audio can play silently and show a warning under Sound in Settings.
+There is no deadline for the complete set. The first two attempts give each recording eight seconds to download and decode. Further attempts allow 30 seconds per recording. Keep the completed buffers, including the applicable loops outside the rolling cache. While visible, retry automatically with delays from one to ten seconds. **Retry now** and reconnection can wake a waiting retry. Returning to the character picker cancels the request. No recovery action changes the saved volume or mute settings.
+
+Use the original tap to start audio. If the browser still blocks playback after a resume attempt, offer **Start sound**. A stalled resume leaves the button available after 1.5 seconds. A later activation or a return from the background rechecks the gate automatically. Direct Practice links work before any gesture. Browsers with neither Web Audio constructor can still play with a warning in Sound settings. A browser that exposes Web Audio but fails to create its context keeps retrying.
 
 Visibility, page return, focus and trusted input can resume audio. A device interruption triggers a resume attempt. A closed context can be rebuilt on the next activation. Failed ambience starts release their voices so fresh location updates can try again without interrupting movement.
 
@@ -80,11 +82,13 @@ Keep the source WAV inventory below 10 MiB (10,485,760 bytes). The [build](../01
 
 ## Decision log
 
+- 2026-12-29. Verify actual playback before entering a character and retry while visible. The [recovery journey](../../qa/continuity/index.cjs) holds a recording and rejects a destination start. The [mixer tests](../../qa/rules/water-sound.test.cjs) cover delayed activation, cancellation, slow progress and unavailable devices. Physical iOS playback remains unverified.
+
 - 2026-12-29. Choose the poker landing from the actual chip transfer and keep sweeps separate from menu clicks.
 
 - 2026-12-28. Raise the preparation and build thresholds to 10 MiB. This changes no playback settings or recordings.
 
-- 2026-12-28. Check decoded sound and browser activation before opening play. Bound retries, offer temporary silence and isolate mixer failures from the game loop.
+- 2026-12-28. Check decoded sound and browser activation before opening play. Isolate mixer failures from the game loop. The following day’s playback check superseded the original fallback.
 
 - 2026-12-28. Use a longer, softer market recording with a varied starting point. Leave silence between ordinary tree rustles and keep high winds audible at a lower level.
 
