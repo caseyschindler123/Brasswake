@@ -130,6 +130,12 @@ The scene samples the host’s town time for [street activity](world/settlements
 
 [Field rendering](artwork/field.md) · [Settlements and windows](world/settlements.md) · [Movement through homes](systems/housing.md#entrance-and-recovery)
 
+## Local crash report
+
+The [recorder](../src/core/crash_recorder.js) keeps up to six page launches in `brasswake.crash.v1`, separate from saves and the existing fault log. Practice skips recording. Each launch keeps up to 18 entries including up to six recent two-second samples taken during visible loading and play. Read the shared column legend before comparing sessions. Start is epoch milliseconds, uptime is milliseconds since page creation. Flags are 0 or 1 and unavailable metrics are null. Only fixed events, coarse phases, a short build ID and numeric observations may cross the copy boundary. No report is uploaded. Storage denial leaves an in-memory report with `saved` false.
+
+Compare callbacks, completed steps, finished draws, queued state and fade percentage with the lifecycle events. A visible running scene with flat counters while samples continue suggests a stalled loop. Draw counts cannot certify visible pixels. A title in the same launch differs from a new boot. Missing departure events cannot prove a process kill. The update event records explicit navigation intent. Image bytes cover the ready character bank, image pending includes motion jobs and strip bytes count ready and partial strips. Neither counter measures total device memory. Recording never requests a frame or modifies recovery. See [copy controls](systems/menus.md) and [failure tests](../qa/continuity/crash-recorder.test.cjs).
+
 ## State and saves
 
 [Poker](systems/card-room.md) keeps daily cash stacks and mood in world.cardRooms and private observations in the character’s pokerBook. Both are optional on older saves. A cash interruption refunds only the saved stack once. The account’s Capital Open hand uses the existing owner checkpoint. Version 1 adds stable opponents, moods, read reservations and denomination counts. Older snapshots retain cards and spent reads while rebuilding missing display state. Fast Play and Auto Deal are local preferences. Temporary playback frames hold the last action, board and visible chip counts outside saves. Settlement runs once before the reveal. Resuming a paid Open hand shows the result without repeating the transfer.
@@ -223,6 +229,7 @@ After seeded world construction, [measured plans](../src/tallyport_plan.js) and 
 - 2026-12-28. Planned for Northline. Keep company fixtures, learner evidence and character combat allowances in separate owners.
 - 2026-12-28. Double the build limit for sound effects to 10 MiB. Keep the same packaged paths and strict cutoff.
 
+- 2026-12-29. Preserve coarse observations across interrupted launches without changing the field scheduler or save data.
 - 2026-12-28. Protect first paint and the field loop, keep a bounded diagnostic history and coordinate sound recovery with the loading cover.
 
 - 2026-12-28. Apply lossless compression to the longer market loop and verify its offline decode within the existing effects budget.

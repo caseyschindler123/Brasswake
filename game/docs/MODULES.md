@@ -12,7 +12,7 @@ The [effects budget](../effect-budget.cjs) checks the packaged audio inventory i
 
 **Root**  [bundle.json](../src/bundle.json) · [development_presentation.js](../src/development_presentation.js) · [engine.js](../src/engine.js) · [game.js](../src/game.js) · [shell.html](../src/shell.html) · [slice_trials.js](../src/slice_trials.js) · [style.css](../src/style.css)
 
-**core**  [interaction_rules.js](../src/core/interaction_rules.js) · [practice_boot.js](../src/core/practice_boot.js)
+**core**  [crash_recorder.js](../src/core/crash_recorder.js) · [interaction_rules.js](../src/core/interaction_rules.js) · [practice_boot.js](../src/core/practice_boot.js)
 
 ## Characters and progression
 

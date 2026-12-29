@@ -7198,6 +7198,7 @@
       finishRockRelief();
       WORLD_BUILDING_CACHE.endFrame();
     }
+    completedDraws++;
   }
   function trackedFarmEntity(e){
     const distance=Math.hypot(e.x-P.x,e.y-P.y),sense=host.farmSenses?.();
@@ -7676,6 +7677,12 @@
     return c.toDataURL();
   }
   let frameCapture = null;
+  let deliveredFrames=0, completedSteps=0, completedDraws=0;
+  function crashState(){
+    return {running,moving:!!P?.moving,queued:!!raf,pending:!!map?.pending,fadePct:Math.round(fade*100),
+      callbacks:deliveredFrames,steps:completedSteps,draws:completedDraws,
+      worldW:cv?.width,worldH:cv?.height,overlayW:ov?.width,overlayH:ov?.height};
+  }
   const frameCaptureLimit = 3600;
   function frameEnvironment() {
     const probe = document.createElement('div');
@@ -7834,6 +7841,7 @@
     host.recovery?.('paused');
   }
   function loop(ts) {
+    deliveredFrames++;
     raf=0;
     if(document.hidden||displayPaused||(!running&&!pausedPaint)||!map||!P)return;
     try {
@@ -7885,6 +7893,7 @@
     const travelIntent=!!(P&&inputAvailable()&&(P.tx!=null||P.path.length||heldKeys.size||joy?.pointer!=null));
     const firstStep=Math.min(.05,elapsed);
     step(firstStep);
+    completedSteps++;
     const moving=travelIntent&&directedStep&&map===frameMap&&P===framePlayer&&!map.ship;
     const mayWalk=moving&&!P.boatId&&!isSwimming();
     let travelled=moving?CareerContracts.walkingSeconds(P.fx-x,P.fy-y,firstStep):0;
@@ -7894,6 +7903,7 @@
       const x2=P.fx,y2=P.fy,secondStep=Math.min(.05,elapsed-.05);
       simulated+=secondStep;
       step(secondStep);
+      completedSteps++;
       if(moving&&directedStep&&P===framePlayer&&map===frameMap){
         const seconds=CareerContracts.walkingSeconds(P.fx-x2,P.fy-y2,secondStep);
         travelled+=seconds;
@@ -9171,7 +9181,7 @@
       // comparisons may intentionally change tone, clothing or equipment.
       npcFrame:(look,pose)=>npcFrame(look,pose,map?.ents.find(e=>e.npcLook===look)),
       npcCache: () => CharacterField.stats() }),
-    fishingStill, startFrameCapture, finishFrameCapture, frameCaptureActive: () => frameCapture !== null,
+    fishingStill, crashState, startFrameCapture, finishFrameCapture, frameCaptureActive: () => frameCapture !== null,
     warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,
     refreshHall(fill){const b=currentDojo();if(b)dojoRoster(b,fill);}, hallHop(x,y){const b=currentDojo();if(b)place(...dojoAt(b,x,y));},
     hallAdd: o => {const b=currentDojo();return b?dojoActor(b,o,true):map?addEnt(map,{r:curReg,...o}):null;}, hallMove(o,x,y){if(currentDojo())moveDojoActor(o,x,y);else if(map){sit(map,o,x,y);o.fx=x;o.fy=y;o.tx=o.ty=null;}}, ents: () => map ? sceneEntities() : [], playHumanAction, playDojoDrill };
