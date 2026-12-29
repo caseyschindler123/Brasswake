@@ -10683,6 +10683,8 @@
 
   let pokerMenuWorkspace;
   const pokerMenuOwners = new WeakMap();
+  // Only the spent read is saved. Keep the answer comparison local to this hand.
+  const pokerReviews = new WeakMap();
   function pkOpenTable() {
     if (!PK) return;
     pkResetClock();
@@ -10970,12 +10972,17 @@
   function pkAsk(sql,session,hand) {
     if(PK!==session||PK?.h!==hand||!PK.reading||PK.busy||hand.over||hand.to!==0||
       PokerSession.spent(PK)||!PK.choice||!sql||staleDevice())return;
-    const answer=Engine.grade(pkTask(session),sql);
+    const task=pkTask(session);
+    const answer=Engine.grade(task,sql);
     const grade=answer.grade||'wrong';
     if (pokerMenuWorkspace?.key === jMenuId(session) + ':' + jMenuId(hand) + ':true') {
       pokerMenuWorkspace.value?.settleMotion(sqlVerdict(answer));
     }
     if (!PokerSession.resolve(PK,grade,sql,answer.err))return;
+    if (!answer.ok) {
+      const review=rememberSqlResult({task},sql,answer);
+      if (review) pokerReviews.set(hand,{review,comparison:QueryFeedback.prepare(task,sql,answer,Engine,true,{showPower:false})});
+    }
     if(!PK.open||capitalCheckpoint())pkDraw();
   }
   function submitPokerRead() {
@@ -11004,6 +11011,11 @@
   function readPokerTable(subject) {
     const session = pokerSession(subject);
     if (!session) return null;
+    if (pokerReviews.has(session.h)) {
+      const workspaceId=subject+':review:'+jMenuId(session.h);
+      return {contextId:subject,workspaceId,title:'SQL Read',details:pokerReadText(session.reads[0]),
+        actions:[{id:'games.pokerBack',revision:workspaceId}]};
+    }
     const frame=pokerFrames[0], hand=frame?.hand||session.h;
     const open = session.open && capitalRun();
     const field = open ? CapitalPoker.tables(open) : null;
@@ -11035,7 +11047,9 @@
     const session = PK;
     const subject = session && jMenuId(session);
     const facts = readPokerTable(subject);
-    if (!facts || id !== subject + ':' + jMenuId(session.h) + ':' + Boolean(session.reading)) return undefined;
+    if (!facts || id !== facts.workspaceId) return undefined;
+    const feedback=pokerReviews.get(session.h);
+    if (feedback) return MenuActivityLoot.feedbackWorkspace(id,feedback,{postAction:true,showPower:false});
     if (pokerMenuWorkspace?.key === id) return pokerMenuWorkspace.value;
     const valid=()=>pokerSession(subject)===session && registeredMenus.current()?.pageId==='games.poker' &&
       !session.reading && id===subject+':'+jMenuId(session.h)+':false';
@@ -11143,7 +11157,7 @@
     const entry = registeredMenus.current();
     if (entry?.pageId.startsWith('games.poker') && entry.params.subject === subject) registeredMenus.refresh();
     else openJActivity('games.poker', subject);
-    pokerMenuWorkspace?.value.update();
+    if (!pokerReviews.has(PK.h)) pokerMenuWorkspace?.value.update();
   }
 
   /* ---------- the house games: the Crooked Wheel and the Count ---------- */
@@ -15569,6 +15583,7 @@
           return menuOk();
         },
         'games.pokerBack'() {
+          pokerReviews.delete(PK.h);
           PK.reading=false;
           if(!PK.open||capitalCheckpoint())pkDraw();
           return menuOk();
@@ -15576,7 +15591,7 @@
         'games.pokerRun'() { submitPokerRead(); return menuOk(); },
         'games.pokerAct'(subject, revision, move) {
           const session = pokerSession(subject);
-          if (!session || session.profileSeat!=null || session.reading || session.h.over || session.h.to !== 0 || session.busy) return commandOutcome(false);
+          if (!session || session.profileSeat!=null || session.reading || pokerReviews.has(session.h) || session.h.over || session.h.to !== 0 || session.busy) return commandOutcome(false);
           const hand = session.h;
           const live = () => session === PK && hand === PK.h &&
             revision === JSON.stringify([PK.handNo, PK.log.length, PK.size, Boolean(PK.reading)]);

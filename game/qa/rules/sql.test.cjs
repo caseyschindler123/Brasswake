@@ -59,6 +59,18 @@ test('the introductory order report and its practice questions use the same term
   }
 });
 
+test('spent poker reads explain missing columns without combat power or a free repair',()=>{
+  const task={sql:'SELECT 1, 2'}, sql='SELECT 1';
+  const result=Engine.grade(task,sql);
+  const poker=Feedback.prepare(task,sql,result,Engine,true,{showPower:false});
+  assert.match(poker.message,/needs 2 columns/);
+  assert.doesNotMatch(poker.message,/power/i);
+  assert.match(Feedback.prepare(task,sql,result,Engine).message,/Query power/);
+  const broken=Engine.grade(task,'SELECT FROM');
+  assert.ok(broken.err);
+  assert.equal(Feedback.prepare(task,'SELECT FROM',broken,Engine,true,{showPower:false}).solution,task.sql);
+});
+
 test('sandbox counts materialized rows, never a stale prior write, and reset restores Northline',()=>{
   Engine.resetSandbox();
   try {

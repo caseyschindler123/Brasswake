@@ -41,9 +41,9 @@ The lineup stays fixed during a hand. Between deals one chair at most changes oc
 
 You sit at the bottom of the felt. A large white button marked D sits in front of the dealer. SB and BB mark the blinds. Size a bet using the one-gold slider, blind steps, opening multiples, pot fractions or **All in**. The gold Bet or Raise button shows the amount in dark text without a shadow. Only the final bet or raise moves money. The pot label includes wagers in front of seats. The center stack holds the amount already collected. Tap a seat to count the chips in its stack and current wager. Inspect your seat to see the collected pile.
 
-The betting engine owns every balance. [Chip counts](../../src/poker_chips.js) by denomination move the incremental amount, make change as needed and settle to the actual recipients. Racks are tidied at each deal. A raise from 10 to 45 moves 35. A wager makes a short [chip sound](audio.md) and a check makes a light knock. Displayed stack heights are compact and the numeric amounts are exact.
+The betting engine owns every balance. [Chip counts](../../src/poker_chips.js) by denomination move the incremental amount, make change as needed and settle to the actual recipients. Racks are tidied at each deal. A raise from 10 to 45 moves 35. A wager makes a short [clay chip sound](audio.md). A check sounds like a fingertip on felt. Displayed stack heights are compact and the numeric amounts are exact.
 
-Easy decisions can take a fraction of a second. Difficult decisions, large commitments and later streets can take several seconds. Hesitation can accompany a bluff or a strong hand. Folding lets you watch the remaining players. The felt and seats stay in place as actions change. At normal speed the closing call and its wager stay visible for one second before collection. An all-in runout shows the flop, turn and river separately. **Fast Play** shortens the remaining wait immediately. The action is chosen once before its delay. History keeps the public timing cues at either speed.
+Easy decisions can take a fraction of a second. Difficult decisions, large commitments and later streets can take several seconds. Hesitation can accompany a bluff or a strong hand. Folding clears both of your cards from the felt immediately. You can follow the other players and find your cards in hand history. The felt and seats stay in place as actions change. At normal speed the closing call and its wager stay visible for one second before collection. An all-in runout shows the flop, turn and river separately. **Fast Play** shortens the remaining wait immediately. The action is chosen once before its delay. History keeps the public timing cues at either speed.
 
 **Auto Deal** starts on. At showdown the cards stay face up for three seconds in both modes. **Next hand** deals sooner. If nobody shows, the next deal starts as the chips reach the winner. Turn off Auto Deal for manual play. Both settings stay on this device. History, a seat profile and a hidden tab pause the clock. A finished tournament or a cash stack below the big blind stops the deal.
 
@@ -57,7 +57,7 @@ The query header identifies the opponent, Circle and one-submission limit. Only 
 
 You get one read per hand in cash games and the Capital Open. Opening a question fixes the opponent, impression and mastery decision for that street. **Back to table** keeps the question and draft until the street changes. Leaving a question unanswered preserves your chance to read later.
 
-A submission or automatic read uses the hand’s opportunity, even after saving and resuming. The household’s [Circle 0–VIII policy](sql-mastery.md) can grant an automatic read. Otherwise solve an isolated Northline report. A correct answer reports apparent confidence, a partial answer gives a broader impression and an error or wrong answer reveals nothing. History records the street of the read. An eager beginner can be confident and wrong. Visible distress can make the next street easier to read. Reads give no mastery credit, reveal no hidden cards and never alter the pot.
+A submission or automatic read uses the hand’s opportunity, even after saving and resuming. The household’s [Circle 0–VIII policy](sql-mastery.md) can grant an automatic read. Otherwise solve an isolated Northline report. A correct answer reports apparent confidence, a partial answer gives a broader impression and an error or wrong answer reveals nothing. After an incorrect or partial query, the SQL Read result shows a solution. Choose **Explain** to compare your query with the solution and see what went wrong. **Back to table** resumes the same turn. The review gives no extra attempt. History records the street of the read. An eager beginner can be confident and wrong. Visible distress can make the next street easier to read. Reads give no mastery credit, reveal no hidden cards and never alter the pot.
 
 Blackjack’s between-hand study shows rows from a company report. The Crooked Wheel offers an exploratory query and a graded report. These exercises use isolated business data. Players make their own decisions about cards, pockets and wagers. Exam study remains separate.
 
@@ -78,6 +78,7 @@ The device-local Saturday identifies the weekend. Finish or forfeit an older ent
 ## Decision log
 
 - 2026-12-29. Move the opponent, Circle and submission limit into the SQL header so the prompt contains just the business task.
+- 2026-12-29. Clear the player’s folded cards with the other folded hands. Use Attack’s solution and Explain view for missed reads, with no combat power meter or extra attempt. Use a soft tap for checks and a short clay sound for wagers.
 
 - 2026-12-29. Remove the inherited text shadow from the gold Bet and Raise controls to keep the amount legible.
 

@@ -33,6 +33,8 @@ The Bag shows the paper doll, worn slots, item icons, supply counts and gold. Ta
 
 ### Phone layout and touch alignment
 
+Tap **Explain** on a missed poker read to compare the submitted query and the solution. This uses the same touch handling as the Attack review. The comparison closes with **Back to table**.
+
 Phone play supports portrait and landscape touch input, with 844×390 as the standard landscape test viewport. The installed game follows device orientation. The phone play surface uses document coordinates and resets a displaced page origin after the keyboard closes or the browser resumes. Long content scrolls in its own panel. The world camera centers the player in free exploration. World dialogue uses a consistent bottom panel. The camera stays centered while the player reads. The live battle SQL workspace fills the screen and pauses the encounter while the player edits.
 
 Touch alignment can fail while the game window still looks correctly placed. After rotation, browser chrome changes, a keyboard dismissal or a return from the background, the joystick, world targets and map must respond at their displayed positions without reopening the game. Preserve the SQL draft and caret while the native keyboard pans the page. The phone scenarios exercise displacement with and without rotation. The intermittent offset on physical iPhone hardware remains unverified. [December 1 release evidence](../RELEASE_HISTORY.md#fixed-conversations-selected-steal-touch-recovery-and-dungeon-exteriors)
@@ -106,6 +108,7 @@ Painted named speakers use the shared brass frame in ship, story and repeat conv
 ## Decision log
 
 - 2026-12-29. Use the stallkeeper for retail and handle the SQL keyboard at touch release. Physical iPhone keyboard visibility still needs a device check.
+- 2026-12-29. Accept taps on Explain inside the active poker SQL review. Keep betting controls on the table.
 
 - 2026-12-29. Keep the existing loading screen in place through automatic sound recovery. Let players return to the roster without changing sound preferences.
 

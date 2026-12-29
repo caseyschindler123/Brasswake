@@ -76,11 +76,13 @@ In the [Stable Audio preparation tool](../../../arttools/music/prepare_stable_au
 
 ## Effects budget
 
-**Poker chips.** Every blind posting, call, bet and raise uses the same small-stack recording with a small gain variation. The blinds share one cue. Fast Play softens it. Each accepted check plays a short synthesized table knock through Effects. Preload the stack at the table. Collection, payout, slider previews, redraw and restore stay silent. See the [card room](card-room.md) and [source catalog](../../../arttools/music/effects.json).
+**Poker chips.** Blinds, calls, bets and raises share one short clay stack with a small gain variation. Three staggered contacts from the existing recordings pass through a 4.1 kHz low-pass filter. The blinds share one cue. Fast Play softens it. Each accepted check plays a soft, unpitched tap on felt through Effects. Preload the stack at the table. Collection, payout, slider previews, redraw and restore stay silent. See the [card room](card-room.md) and [source catalog](../../../arttools/music/effects.json).
 
 Keep the source WAV inventory below 10 MiB (10,485,760 bytes). The [build](../01_ARCHITECTURE.md#build-test-publish) independently requires the packaged effects, field recordings and credits together to stay below 10 MiB. Music is separate. See [audio preparation](../../../arttools/music/README.md) and the [boundary tests](../../qa/rules/field-sound.test.cjs).
 
 ## Decision log
+
+- 2026-12-29. Mix three clay contacts into one short wager cue. Use filtered noise for the fingertip and felt to remove the drum sound on checks.
 
 - 2026-12-29. Verify actual playback before entering a character and retry while visible. The [recovery journey](../../qa/continuity/index.cjs) holds a recording and rejects a destination start. The [mixer tests](../../qa/rules/water-sound.test.cjs) cover delayed activation, cancellation, slow progress and unavailable devices. Physical iOS playback remains unverified.
 

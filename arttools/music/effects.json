@@ -11150,32 +11150,61 @@
         "settings": "Flow defaults",
         "layers": [
           {
-            "file": "wD83U8VCgaK15VkaSe4Q.mp3",
-            "generationId": "wD83U8VCgaK15VkaSe4Q",
-            "sourceSHA256": "6d1de560d4bc376eb9a20d62bbebf1a3e7218a568079bb8ed72021fec3a1508a",
+            "file": "ZrNoS48F7LD5c7laRvkP.mp3",
+            "generationId": "ZrNoS48F7LD5c7laRvkP",
+            "sourceSHA256": "51e7505342f68d12eeb64fe79c21bb2e7dded0a5fa0ab35b4a8d33905c705a46",
             "take": 1,
-            "prompt": "Three poker chips landing in a quick stagger on felt, tightly spaced bright clay clicks settling together, dry natural close studio foley, short and isolated. No coins, speech, crowd, room tone or music.",
+            "prompt": "A single heavy clay poker chip tossed onto a padded felt poker table, one crisp dry ceramic clack with a tiny wobble at the end, very close studio foley, immediate and brief. No coin ringing, no background, no speech or music.",
             "loop": false,
-            "start": 3883,
-            "end": 11380,
+            "start": 1551,
+            "end": 4290,
             "offset": 0,
             "level": 1,
             "attack": 18,
-            "release": 882
+            "release": 430
+          },
+          {
+            "file": "aSFxb0tlZqS0Inm1a9IO.mp3",
+            "generationId": "aSFxb0tlZqS0Inm1a9IO",
+            "sourceSHA256": "1c3ebe3c9b99e085eefb86c0e169fb1702544b4eb4f0bed6dc0ec262fbc46e24",
+            "take": 1,
+            "prompt": "A large stack of clay casino chips pushed swiftly across a padded felt table, soft sliding friction followed by a distinctive cascade of short overlapping poker chip rattles settling into place. Dry close studio foley, one compact action. No coin ringing, ambience, speech or music.",
+            "loop": false,
+            "start": 4280,
+            "end": 6640,
+            "offset": 840,
+            "level": 0.65,
+            "attack": 18,
+            "release": 430
+          },
+          {
+            "file": "ZrNoS48F7LD5c7laRvkP.mp3",
+            "generationId": "ZrNoS48F7LD5c7laRvkP",
+            "sourceSHA256": "51e7505342f68d12eeb64fe79c21bb2e7dded0a5fa0ab35b4a8d33905c705a46",
+            "take": 1,
+            "prompt": "A single heavy clay poker chip tossed onto a padded felt poker table, one crisp dry ceramic clack with a tiny wobble at the end, very close studio foley, immediate and brief. No coin ringing, no background, no speech or music.",
+            "loop": false,
+            "start": 11620,
+            "end": 14230,
+            "offset": 1700,
+            "level": 0.36,
+            "attack": 18,
+            "release": 430
           }
         ]
       },
       "preparation": {
         "peakCeilingDBFS": -14,
-        "highPassHz": 58
+        "highPassHz": 58,
+        "lowPassHz": 4100
       },
       "sampleRate": 22050,
       "channels": 1,
-      "duration": 0.365986,
-      "bytes": 16184,
-      "sha256": "9b34e2687515ac0c0183ce64592cf20728e1965200c5e215dda3ee026f55b553",
+      "duration": 0.221451,
+      "bytes": 9810,
+      "sha256": "6a8530596d0144aa2fd9f06b78198303a44a692411f4a67df362eae001a9c11a",
       "samplePeakDBFS": -14.0,
-      "rmsDBFS": -36.9
+      "rmsDBFS": -32.286
     },
     "s_chip_stack": {
       "path": "game/art/fx/s_chip_stack.wav",
