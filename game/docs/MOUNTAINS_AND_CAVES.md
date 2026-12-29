@@ -38,6 +38,8 @@ The renderer varies the height of adjacent faces together. It fits low banks of 
 
 The map keeps the reviewed Tallyport limestone, Highwatch granite and Cinderwick basalt. Check the five other regions at the same 115% zoom on phone and desktop.
 
+Reuse a full-resolution window of each visible formation while walking. Paint a margin of 32 field pixels and refresh before the view reaches its last 10 pixels. The reveal uses the same painted surface. Retain up to 8 MiB of these windows on narrow stages and 14 MiB on larger ones. Use direct painting if a window would exceed the budget or the device refuses it. Discard windows when the formation leaves view or the world closes.
+
 [Mountain terrain](../src/world/mountain_terrain.js) fits each course to the surveyed cells. Keep placement on the [shared field grid](artwork/field.md#motion-and-labels). If the browser cannot allocate an optional tint surface, draw the original stone. Skip an unavailable foothill texture and wait half a second before trying another allocation. A lost canvas leaves the cache only if it still owns the entry.
 
 | Region | View | Terrain |

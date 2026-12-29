@@ -1318,6 +1318,8 @@
     shoreArc=rangeHeading=rangeStroke=null;
     lastHumanFrame.clear();
     fieldCaptions.clear();
+    for(const view of ridgeWindows.keys())dropRidgeWindow(view);
+    ridgeRetryAt=0;
     terrainRetryAfter=0;
     world=null;map=null;P=null;lastPlace='';selectedNpc=null;near=null;labelTargets=[];GUIDE=null;GHOST=null;
     parts=[];flies=[];anims=[];floats=[];slashes=[];shots=[];bars=[];
@@ -2710,6 +2712,52 @@
     return true;
   }
 
+  // Paint only a local window of a formation, at the same resolution as
+  // the field. Its small margin lets the camera and reveal move without
+  // reapplying hundreds of shadows, shears and tinted cuts on every frame.
+  const ridgeWindows=new Map();
+  function dropRidgeWindow(view){
+    const canvas=ridgeWindows.get(view);
+    if(!canvas)return;
+    ridgeWindows.delete(view);
+    canvas.width=canvas.height=0;
+  }
+
+  function drawRidgeWindow(g,view,L,A,R,B){
+    if(!ridgeSheet(view.region))return false;
+    const vegetation=typeof LandscapeArt!=='undefined'&&have(LandscapeArt.files[view.region-1]);
+    const edge=10;
+    let canvas=ridgeWindows.get(view);
+    if(canvas&&(canvas.x+edge>L||canvas.y+edge>A||canvas.x+canvas.width/K-edge<R||canvas.y+canvas.height/K-edge<B||
+        canvas.version!==gVer||canvas.vegetation!==vegetation)){
+      dropRidgeWindow(view);
+      canvas=null;
+    }
+    if(!canvas){
+      const x=Math.floor(L)-32,y=Math.floor(A)-32;
+      const w=Math.ceil(R)+32-x,h=Math.ceil(B)+32-y;
+      const limit=(Math.min(vw,vh)*zoom<=560?8:14)*1024*1024;
+      let bytes=w*h*K*K*4;
+      for(const other of ridgeWindows.values())bytes+=other.width*other.height*4;
+      // An unusually crowded or oversized view still gets full detail.
+      const p=bytes<=limit&&ridgePen(ridgeWindows,view,w*K,h*K);
+      if(!p)return paintRidge(g,view,L,A,R,B);
+      canvas=p.canvas;
+      p.setTransform(K,0,0,K,-x*K,-y*K);
+      const painted=paintRidge(p,view,x,y,x+w,y+h);
+      if(!painted||p.isContextLost?.()||ridgeRetryAt>performance.now()){
+        canvas.width=canvas.height=0;
+        return paintRidge(g,view,L,A,R,B);
+      }
+      // Leave room beyond a formation's edge for projecting tips and
+      // contact shadows, including during the small foreground reveal.
+      Object.assign(canvas,{x,y,version:gVer,vegetation});
+      ridgeWindows.set(view,canvas);
+    }
+    g.drawImage(canvas,canvas.x,canvas.y,canvas.width/K,canvas.height/K);
+    return true;
+  }
+
   function paintReliefSkin(g,left,top,width,height,view) {
     const {style,clearance}=view;
     const m=g.getTransform();
@@ -2719,7 +2767,7 @@
     const A=Math.max(-style.rise,-top,-m.f/m.d-top),B=Math.min(height,vh-top,(g.canvas.height-m.f)/m.d-top);
     if(R<=L||B<=A)return;
     g.save();g.translate(left,top);
-    const painted=paintRidge(g,view,L,A,R,B);
+    const painted=drawRidgeWindow(g,view,L,A,R,B);
     g.restore();
     if(painted)return;
     const pending=[],ready=[];
@@ -2790,6 +2838,7 @@
     for(const [shape,entry] of visibleRockRelief){
       entry.transient=null;
       if(entry.frame===rockReliefFrame)continue;
+      dropRidgeWindow(entry);
       visibleRockRelief.delete(shape);
       rockReliefTriangles-=entry.mesh?.triangles||0;
     }
@@ -3962,6 +4011,7 @@
         reliefStats:()=>({cold:rockReliefCold,warm:rockReliefWarm,textureDraws:rockReliefTextureDraws,
           paddedBlits:rockPaddedBlits,detailPasses:rockDetailPasses,stoneFaceDraws:rockStoneFaceDraws,
           authoredPatches:rockAuthoredPatches,
+          ridgeBytes:[...ridgeWindows.values()].reduce((n,c)=>n+c.width*c.height*4,0),
           cachedShapes:visibleRockRelief.size,cachedTriangles:rockReliefTriangles,
           vertexBytes:[...visibleRockRelief.values()].reduce((n,entry)=>n+(entry.mesh?.vertices.byteLength||0),0),
           patchCold:rockPatchCold,patchWarm:rockPatchWarm,patchPending:rockPatchPending,

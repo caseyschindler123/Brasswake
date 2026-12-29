@@ -1,6 +1,6 @@
 {
   "live": "a0ee5d39fc5241f65eb5d94abdc0cb446f59236e",
-  "inputs": "fb9b8383e896ba04414d950aa3816ec4a63a43ab96780f7db8164fe35726c0b6",
+  "inputs": "86b01354bc8d49614edd40c2e7c98b06c83e42a6ec41b6b494b207df914aecdb",
   "templates": [
     {
       "guide": "assets",
@@ -9,7 +9,7 @@
     }
   ],
   "dialogue": {
-    "revision": "f5262bd421dcd4979c88ad39fc91abf2bd732849df25a6f9e9f7bd4e0f1eca96",
+    "revision": "7825948d6e4c634d5a9d6a2753b850cc7ee0de66e28a2fccfd24d10d95180e62",
     "unaffected": "Only the mountain scenery and optional canvas caches change. The dialogue, speakers, control labels and outcomes stay identical."
   },
   "changes": [
@@ -31,6 +31,15 @@
       "before": "",
       "after": "If the browser cannot allocate an optional tint surface, draw the original stone.",
       "why": "A failed allocation must leave usable scenery. The mountain pressure test covers missing and lost canvases and checks the cooldown against repeated requests. Checked the field rendering guide for consistent fallback behavior."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js"
+      ],
+      "guide": "MOUNTAINS_AND_CAVES.md",
+      "before": "",
+      "after": "Reuse a full-resolution window of each visible formation while walking.",
+      "why": "Repeated shadows and transforms slowed walks beside mountains. Check reuse, eviction and fallback under pressure in the world tests and compare the same walking routes on the field baseline. Keep the existing camera and label rules in the field guide."
     }
   ]
 }

@@ -9,6 +9,40 @@ const Services = require(sourcePath('world_services'));
 const Adventurers = require('../../src/adventurers');
 const World = require('../../src/world');
 
+test('An overlapping ridge walk reuses full-resolution stone and bounds retention',()=>{
+  const source=require('node:fs').readFileSync(sourcePath('scene_b'),'utf8');
+  const draws=[],project=[],blits=[];
+  const ctx={K:3,zoom:2.3,vw:170,vh:300,gVer:1,performance:{now:()=>900},
+    ridgeRetryAt:0,ridgeSheet:()=>true,paintRidge:(...args)=>draws.push(args),
+    ridgePen:(cache,key,width,height)=>({canvas:{width,height},setTransform(...args){project.push(args);}})};
+  const start=source.includes('const ridgeWindows=')?'const ridgeWindows=':'function paintReliefSkin(';
+  const {draw,drop}=require('node:vm').runInNewContext(source.slice(source.indexOf(start),source.indexOf('function finishRockRelief('))+
+    ';({draw:typeof drawRidgeWindow!=="undefined"?drawRidgeWindow:paintRidge,drop:typeof dropRidgeWindow!=="undefined"?dropRidgeWindow:null})',ctx);
+  const g={drawImage(...args){blits.push(args);}},view={region:1};
+  for(let i=0;i<40;i++)assert.ok(draw(g,view,3,50+i/3,150,330+i/3));
+  assert.equal(draws.length,1,'Repeated full mountain draws');
+  assert.equal(blits.length,40);
+  const [first,x,y,w,h]=blits[0];
+  assert.equal(w*3,first.width);
+  assert.equal(h*3,first.height);
+  assert.deepEqual(project[0],[3,0,0,3,-3*x,-3*y]);
+  assert.ok(blits.every(([tile,u,v])=>tile===first&&u===x&&v===y));
+  draw(g,view,3,110,150,390);
+  assert.equal(first.width,0);
+  const second=blits.at(-1)[0];
+  ctx.gVer++;
+  draw(g,view,3,110,150,390);
+  assert.equal(second.width,0);
+  const third=blits.at(-1)[0];
+  drop(view);
+  assert.equal(third.width,0);
+  draw(g,view,0,0,1000,1000);
+  assert.equal(draws.at(-1)[0],g,'direct fallback for an oversized view');
+  ctx.ridgePen=()=>null;
+  draw(g,view,3,110,150,390);
+  assert.equal(draws.at(-1)[0],g,'direct fallback when a window is unavailable');
+});
+
 test('Mountain paint survives unavailable tint canvases, late loss and re-entry',()=>{
   const source=require('node:fs').readFileSync(sourcePath('scene_b'),'utf8');
   let mode='null',made=0,now=0,drawn=null;
