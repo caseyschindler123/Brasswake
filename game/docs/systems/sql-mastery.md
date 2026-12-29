@@ -51,7 +51,7 @@ A canceled editor preserves its pending draw. An unsuccessful purely optional qu
 
 ## Practice and commands
 
-A [poker read](card-room.md#reading-confidence) uses the chosen opponent’s visible Circle. Selecting the opponent fixes one ordinary prompt decision for that street. An automatic success reports apparent confidence. A prompted read uses a Northline report in isolation. Neither result changes household evidence, voluntary bonuses, wagers or winnings.
+A [poker read](card-room.md#reading-confidence) uses the chosen opponent’s visible Circle. Starting SQL Read in the opponent’s profile fixes the prompt decision for that street. Either an automatic read or one submission spends the hand’s only read. An automatic success reports apparent confidence. A prompted read uses a Northline report in isolation. Neither result changes household evidence, voluntary bonuses, wagers or winnings.
 
 - **SQL practice.** For the first exercise see [opening conversations](../story/arrival.md#opening-conversations-and-lesson-notes). The [lesson register](../pilgrimage/LESSONS.md) covers the other entry points.
 
@@ -110,6 +110,8 @@ In 100 synthetic sword campaigns with improving learners, all reached proficienc
 The study modeled level-by-level practice on successive days, 88% success on cross-checks, improving wrong-answer and help rates, full rest and replenished supplies. It used the course, grading, combat and experience rules before the final sword upgrade adjustment. Movement and kiting were excluded. The study measures opportunities under those assumptions. It cannot establish player proficiency or retention. About 45% of presented reference solutions exceeded 120 characters. Measure actual entry time on phones before increasing question frequency.
 
 ## Decision log
+
+- 2026-12-29. Show the required Circle on the profile action. Count automatic and submitted poker reads against the same hand limit.
 
 - 2026-12-29. Show effective household work benefits separately from the active learner’s practice record. Use current family coverage for study suggestions. Isolate a wrong clause before recording a skill error and preserve historical achievements.
 
