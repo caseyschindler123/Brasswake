@@ -18,7 +18,9 @@ The W34 pipeline connects CharacterIdentity, CharacterField, CharacterArmed and 
 
 The town rendering changes let CharacterField copy pixels from the newest equivalent walking or running frame in its existing FIFO cache. The key includes appearance, activity, direction and both cloth and identity steps. The destination owns a distinct canvas, anchor and gait metadata. Evicting the indexed canvas removes the lookup. The scene keeps the wider sprite loading bounds when rejecting distant props and preserves harbour and upper-floor exceptions.
 
-### Planned character loading safeguards
+### Character loading safeguards
+
+An image request that never settles releases its slot after 60 seconds. A late result cannot overwrite the retry or update the ready cache.
 
 The [character bank](../../src/character_bank.js) starts at most two source images at once, from the initial request through decoding. A visible miss can promote an existing queued sheet. Alternate that priority with the oldest waiting request so entry and portrait composition can finish. Aliases for the same file share one promise. A failed decode frees its slot and keeps the existing four-second retry delay. Entry still requires the selected body and identity.
 

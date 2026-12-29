@@ -38,7 +38,7 @@ The travelling and drawn poses use the same head selection, hair tint and garmen
 
 The cloak comparison covered 880 poses and preserved their registered contacts. Direct fabric masks on Chromium and 224 WebKit samples showed no detached patches, enclosed holes or clipping. The independent hair and fabric comparison covered 336 raster samples. Exact shirt colors can still read differently in shadow or behind a shield.
 
-**Planned equipment recovery.** A failed equipment request or closed painter can reuse a completed stowed frame only for the same appearance, loadout, bearing and gait sample. Without a match, draw the fitted body with its own identity. Ordinary loading keeps the existing guard and back mount rules. An invalid transfer still closes the painter. A later entry can start a fresh one once rejected jobs settle. Optional brush preparation must never answer a completed job again.
+**Equipment recovery.** A failed equipment request or closed painter can reuse a completed stowed frame only for the same appearance, loadout, bearing and gait sample. Without a match, draw the fitted body with its own identity. Ordinary loading keeps the existing guard and back mount rules. An invalid transfer still closes the painter. A later entry can start a fresh one once rejected jobs settle. Optional brush preparation must never answer a completed job again.
 
 The [field art checks](../../qa/rules/field-art.test.cjs) inject a missing stowed weapon, a closed painter, a change of direction and weapon, missing identity, a late interrupt and a failed scratch read. These synthetic checks establish frame selection and job handling. The artwork, measurements and approval scope remain unchanged.
 

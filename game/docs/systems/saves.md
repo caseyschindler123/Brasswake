@@ -71,7 +71,11 @@ Each world stores an optional `landmarkSurvey` to keep landmark identities stabl
 
 For local records see [rooms](../world/settlements.md), [houses](housing.md), [dungeons](../world/dungeons.md) and [older ship saves](../story/arrival.md).
 
+**Older writers.** Read device update history versions 1 and 2 and write version 2 before the first protected account write. Both formats hold the same full snapshots. A fresh version 1-only client refuses to replace either record. A rollback must retain the new history reader and writer. This guard cannot revoke permission already acquired by a running old tab or protect data before the first successful history write. Keep the device ownership check on every commit. A player who sees a save warning should export current progress before closing and reopen the current game while connected.
+
 ## Offline play, saves and remaining device checks
+
+The active worker first checks for a verified offline shell. Otherwise a controlled online launch fetches a fresh HTML and release receipt pair before any game code runs. It checks the final HTML bytes against `release.json` and preserves the original address. Allow 15 seconds per pair and one fresh attempt for mismatched files or a server error. A persistent mismatch or HTTP error gives a script-free **Try again** screen. Only a transport failure can trigger a second check for a usable offline copy. An initial uncontrolled page, a page already in memory and a previous worker still handling navigation are outside this check. Matching old files at the server cannot prove the latest release.
 
 - **Saves:** the hosted game has its own localStorage and no `window.claude` account sync. Title/Hero Save now, Back up save and Load save controls support device persistence and portable backups. Device writes report actual success/time or a persistent warning; backups serialize current in-memory progress even after a device-write failure. Native file sharing (including iPhone Save to Files) falls back to a `.txt` download. File/code loading requires the existing explicit Load action and replaces all three worlds. Current-era codes restore the roster and households. Accounts from before the fresh start stay in their original format. An old preview export must satisfy the same version and era checks as any other import.
 - **Offline play** starts with an explicit download of the complete game, [packaged art and music](../ARTWORK.md#what-ships), local fonts and SQL. Launch, returning to the game and reconnecting check the published manifest. The roster and Settings show the running version. Offline play also shows the installed and latest versions when available. Without an installation, **Save and refresh** can open a newer online version without opting into a download.
@@ -83,6 +87,8 @@ For local records see [rooms](../world/settlements.md), [houses](housing.md), [d
 - **Multiplayer:** discussed and set aside.
 
 ## Decision log
+
+- 2026-12-29. Check the hosted shell before execution to prevent stale history navigation. Retain complete offline installations. Upgrade the backup envelope to fence older writers without changing the primary save, portable backup or cloud identity.
 
 - 2026-12-29. Document how preserved household skill evidence contributes to component checks. The save format stays unchanged.
 

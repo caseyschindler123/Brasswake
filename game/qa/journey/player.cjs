@@ -161,20 +161,24 @@ async function enter(ctx, tag, supplies) {
 }
 
 // The scripted exit can interrupt a detached face, a gear texture or
-// the worker itself even after an action has reached storage.
+// the worker itself even after an action has reached storage. Ambient
+// effects may start while the last character sheets are decoding.
 async function settleFieldArt(page) {
   const settled=await page.waitForFunction(()=>{
     const art=CharacterBank.status(),motion=FieldMotion.status();
     const last=window.qaFieldArt;
-    const ready=!art.pending && !motion.pending;
+    const {loading,queued}=Sound.status().effects;
+    const ready=!art.pending && !motion.pending && !loading.length && !queued.length;
     const frames=ready ? (last?.revision===art.revision ? last.frames+1 : 1) : 0;
     window.qaFieldArt={revision:art.revision,frames};
     if(frames<5)return false;
     delete window.qaFieldArt;
-    return {frames,art,motion};
+    return {frames,art,motion,loading,queued};
   },undefined,{polling:'raf'});
-  const {frames,art,motion}=await settled.jsonValue();
+  const {frames,art,motion,loading,queued}=await settled.jsonValue();
   assert.equal(frames,5);
+  assert.deepEqual(loading,[]);
+  assert.deepEqual(queued,[]);
   assert.equal(art.pending,0);
   assert.equal(motion.pending,0);
   assert.deepEqual(art.failed,[]);

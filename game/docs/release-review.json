@@ -1,41 +1,68 @@
 {
-  "live": "6b696b601ed6630a403bddd50fcd07f18f99a561",
-  "inputs": "3a1ffa7a3b5cc2eb069aa2fa04364118ffa13073fb9533db6245993c9502e9a6",
+  "live": "90f846036bc45c92c88bfb5719fa91de74739eca",
+  "inputs": "ab50d9c14558f7b7d577d8ad1ee58a184ff18f70e49563fd5d58b8d70baf2b01",
   "templates": [
     {
-      "guide": "menus",
-      "example": "game/src/game.js",
-      "reason": "Reuse the Settings frame report copy action and selectable fallback with the existing Offline play entry controls so a failed arrival still permits export."
+      "guide": "none",
+      "example": "",
+      "reason": "Recovery uses the existing display Resume cover, crash export and device backup path. A worker failure has no game scripts or menus and offers only a plain navigation retry. No new gameplay interaction."
     }
   ],
   "dialogue": {
-    "revision": "c63b25ceb72e3cf1989d190837ea03dbab5c7af1da6f936641b63b04694a4383",
-    "unaffected": "Only diagnostic observations and copy controls change. No scene dialogue, speakers, triggers or scripted timing change."
+    "revision": "99f7a628f4251729f03889c1b593c4819443e194b2347cbc1fd3068899acfe5f",
+    "unaffected": "Boot integrity, device write protection, drawing recovery and diagnostics leave speakers, text, triggers and script order intact."
   },
   "changes": [
     {
       "paths": [
-        "game/src/bundle.json",
+        "game/src/scene_a.js",
+        "game/src/scene_b.js",
         "game/src/core/crash_recorder.js",
-        "game/src/game.js",
-        "game/src/scene_b.js"
+        "game/src/game.js"
       ],
       "guide": "01_ARCHITECTURE.md",
       "before": "",
-      "after": "Each launch keeps up to 18 entries including up to six recent two-second samples taken during visible loading and play.",
-      "why": "The local session recorder observes entry and frame progress without changing recovery. Checked the existing diagnostics and save rules, storage denial, malformed history and reload with crash-recorder.test.cjs and arrival-recovery."
+      "after": "After two seconds without observed callback progress it clears movement, invalidates the old callback and requests a repaint without a simulation step.",
+      "why": "Bound direct sheet starts and preserve old reports with nullable pressure and recovery counters. The independent timer retires late callbacks and uses the existing cover after repeated loss. Checked lost handles, pauses, export and actual resumed play in arrival-recovery."
     },
     {
       "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_session.js",
-        "game/src/interface/menu_session_forms.js",
-        "game/src/interface/menu_session_views.js"
+        "game/src/service-worker.js"
       ],
-      "guide": "systems/menus.md",
+      "guide": "systems/saves.md",
       "before": "",
-      "after": "If clipboard access fails, select the report in the read-only text field and copy it manually.",
-      "why": "Settings and Offline play expose the same diagnostic export outside Practice. Checked settings, save code and offline controls. The arrival-recovery journey checks clipboard rejection, successful copy and unchanged save bytes."
+      "after": "Otherwise a controlled online launch fetches a fresh HTML and release receipt pair before any game code runs.",
+      "why": "Verify final bytes before an old document can touch saves. Worker tests cover a stale shell, mismatched receipt, abort and unavailable storage. The offline-installed-update journey retains complete installation and interruption checks."
+    },
+    {
+      "paths": [
+        "game/src/progression_snapshots.js"
+      ],
+      "guide": "systems/saves.md",
+      "before": "",
+      "after": "Read device update history versions 1 and 2 and write version 2 before the first protected account write.",
+      "why": "Earlier versions checked the envelope before the first write. Preserve all recoverable copies and the v10 save while fencing newly loaded legacy clients. Covered by pre-write faults, restore and stale ownership checks."
+    },
+    {
+      "paths": [
+        "game/src/character_bank.js"
+      ],
+      "guide": "artwork/characters.md",
+      "before": "",
+      "after": "An image request that never settles releases its slot after 60 seconds.",
+      "why": "Limit concurrent fetch and decode to two, with promotion of visible work. Graphics tests verify sharing, timeout, late delivery and eviction without reducing source detail."
+    },
+    {
+      "paths": [
+        "game/src/character_field.js",
+        "game/src/rendering/field_motion.js",
+        "game/src/rendering/field_painter.js",
+        "game/src/rendering/field_strips.js"
+      ],
+      "guide": "character-assets/field-movement.md",
+      "before": "",
+      "after": "A failed equipment request or closed painter can reuse a completed stowed frame only for the same appearance, loadout, bearing and gait sample.",
+      "why": "Check confirmed failures separately from pending art. Prevent a second worker reply after a successful transfer. Field art and graphics tests preserve identity, loadout, guard and painter failure checks."
     }
   ]
 }
