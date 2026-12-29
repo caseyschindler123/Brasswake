@@ -5899,7 +5899,17 @@
       return {damage,hits,accuracy:strike.accuracy,guardLimited};
     },
     effectDamage:(es,source,amount)=>SliceTrials.guardHolds(rv(source?.skill),es.config.opponent?.trial)?0:amount,
-    present:(e,d,n,guardHeld)=>{Scene.FX.swing('me',e,d.discipline==='magery'?'spell':d.discipline==='archery'?'archery':d.discipline==='fencing'?'fencing':'swords',d.discipline==='magery'?Effects.spell(({'magery.frost-dart':2,'magery.sunlance':3,'magery.fireball':5,'magery.force-wave':4,'magery.crystal-shard':6,'magery.rewrite':8,'magery.unwrite':8})[d.id]||1,!!d.rare):null);Scene.FX.hit(e,guardHeld?'guarded':n>0?'−'+n:'miss',n>0?'#ffe9a0':'#cfd6d8',false,false,!guardHeld && n>0 && e.combat?.hp>0);},
+    techniqueCue:d=>Scene.FX.technique(d),
+    present:(e,d,n,guardHeld)=>{
+      // A periodic bleed tick has no committed action. Show damage without
+      // replaying a weapon swing or launching another projectile.
+      if(d.id){
+        const kind=d.discipline==='magery'?'spell':d.discipline==='archery'?'archery':d.discipline==='fencing'?'fencing':'swords';
+        const style=kind==='spell'?Effects.spell(({'magery.frost-dart':2,'magery.sunlance':3,'magery.fireball':5,'magery.force-wave':4,'magery.crystal-shard':6,'magery.rewrite':8,'magery.unwrite':8})[d.id]||1,!!d.rare):null;
+        Scene.FX.swing('me',e,kind,style,false,d);
+      }
+      Scene.FX.hit(e,guardHeld?'guarded':n>0?'−'+n:'miss',n>0?'#ffe9a0':'#cfd6d8',!d.id,false,!guardHeld&&n>0&&e.combat?.hp>0);
+    },
     settled:e=>{if(e?.adventurer&&e.combat?.hp>0)e.adventurer.hp=e.combat.hp;if(e?.combat&&e.inst?.dungeon){e.battleRound=e.combat.round;/* Stable entity retains wounds until its ordinary death/reset. */}},
     enemyDamage:(e,es,accuracy,defended,intent,practiceQuality=0,release)=>{
       const spell=release?.attack.magic??es.profile.magic,shield=!!itemById(S.eq.shield);
@@ -16015,6 +16025,7 @@
       const day=S.firstDay;
       if(day?.stage==='hunt'&&day.approachOffered&&!day.approach)fitPanel();
     },
+    fieldPursuit:()=>sceneUp&&Scene.find(e=>!e.npcHunter&&FieldIntent.pursuing(e)),
     guardTarget:()=>F?.live&&F.ent&&!F.ent.dead?F.ent:null,
     bowPreparation:()=>F?.live && F.st==='prompt' && F.definition?.discipline==='archery' && F.ent ? F : null,
     combatDryFoot:()=>!combatSwimming()&&!mounted(),
@@ -17015,10 +17026,10 @@
     } : sceneSoundContext(), recordFault, () => entry?.activated?.());
     const g = Engine.grade; Engine.grade = (t, q) => { const r = g(t, q); if (r && !r.err && r.grade) Sound.sfx(r.grade); return r; };
     const X = Scene.FX, sw = X.swing;
-    X.swing = (a, b, kind, style) => {
+    X.swing = (a, b, kind, style, ...presentation) => {
       if (a === 'me') { if (kind === 'hit') kind = armsSkill(); if (kind === 'spell' && !style) style = Effects.spell(DU ? DU.c || DU.r : F && F.page ? F.page.c : 1, F && F.page && F.page.rare); }
       else if (kind === 'hit') { const family = Effects.creature(a && a.name); if(a && a.inst && a.inst.dungeon && a.inst.role==='caster'){kind='spell';style=Effects.spell(a.r || 6);} else if (family === 'spirit' || family === 'dragon') { kind = 'spell'; style = Effects.spell(family === 'dragon' ? 5 : a.r || 6); } else if (family === 'bow') kind = 'archery'; }
-      return sw(a, b, kind, style);
+      return sw(a, b, kind, style, ...presentation);
     };
     for (const k of Object.keys(ACT).filter(k => /^buy|^(bdep|bwd)$/.test(k))) { const fn = ACT[k]; ACT[k] = (...args) => { const gold = S.gold, result = fn(...args); if (S.gold !== gold) Sound.sfx('coins'); return result; }; }
     document.addEventListener('click', e => {

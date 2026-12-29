@@ -510,3 +510,53 @@ test('a registered ripe plot offers Boost only while eligible and toggles withou
   assert.match(submit(arm),/no longer available/);
   assert.equal(armed,false);
 });
+
+test('live field cues follow actual strikes, not selection, prompts, failed SQL or bleed ticks',()=>{
+  const h=exercise('swords'),events=[];
+  h.host.present=(_e,d)=>events.push(d.id);
+  h.host.techniqueCue=d=>events.push(d.id);
+  prepareTechnique(h);
+  assert.deepEqual(events,[]);
+  assert.ok(h.c.request('swords.cross-cut'));
+  assert.deepEqual(events,[]);
+  h.answer(true);
+  assert.deepEqual(events,['swords.cross-cut']);
+  h.c.bleed(h.target,1);
+  assert.deepEqual(events,['swords.cross-cut',undefined]);
+
+  const miss=exercise('swords');
+  miss.host.present=h.host.present;
+  miss.host.techniqueCue=h.host.techniqueCue;
+  prepareTechnique(miss);
+  assert.ok(miss.c.request('swords.cross-cut'));
+  miss.answer(false);
+  assert.equal(events.length,2);
+});
+
+test('self techniques and a legal shield brace each report one committed field cue',()=>{
+  for(const id of ['swords.iron-guard','magery.ward','magery.healing','fencing.riposte','fencing.mirror-riposte']){
+    const skill=Techniques.get(id).discipline;
+    const h=exercise(skill),cues=[];
+    h.host.techniqueCue=d=>cues.push([d.id,d.discipline]);
+    h.actor.sk[skill]=100;
+    h.actor.hp=50;
+    assert.equal(h.c.request(id),false);
+    assert.equal(cues.length,0);
+    h.actor.techniques.learned[id]=true;
+    h.actor.techniques.equipped[0]=id;
+    assert.ok(h.c.request(id),id);
+    assert.deepEqual(cues,[[id,skill]]);
+    assert.deepEqual(h.strikes,[]);
+    assert.equal(h.c.request(id),false);
+    assert.equal(cues.length,1);
+  }
+  const h=exercise('swords'),cues=[];
+  h.host.techniqueCue=d=>cues.push(d.id);
+  h.actor.sk.parrying=30;
+  h.host.shield=()=>true;
+  h.host.facts=()=>({distance:1,lineOfFire:true,melee:true,visible:true});
+  assert.equal(h.c.request('brace'),false);
+  h.target.combat.windup=.4;
+  assert.equal(h.c.request('brace'),true);
+  assert.deepEqual(cues,['brace']);
+});

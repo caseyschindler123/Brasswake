@@ -84,7 +84,11 @@ async function boostAvailability(ctx){
     const player=JSON.parse(localStorage.getItem(k)).worlds[0].slots[0];
     return {legacy:'autoBoost' in player,remaining:player.offense.banks[1].remaining};
   },key);
+  // Read the same actor and attack row used by the renderer. Keeping the
+  // action id across the scene audio wrapper distinguishes two sword moves.
+  const technique=()=>page.evaluate(()=>FieldIntent.resolve(Scene.debug().P,{player:true,row:10}).technique);
   await checkpoint(ctx,'attack-selected');
+  assert.equal(await technique(),null);
   await page.evaluate(()=>{
     const {A,S}=__bw, world=A.worlds[A.world];
     Learning.introduce(world.learning ||= Learning.fresh(),Learning.CONCEPTS.map(concept=>concept.id));
@@ -105,6 +109,7 @@ async function boostAvailability(ctx){
     return {sql:F.task.sql,required:F.decision.required,foe:F.ent.id};
   });
   assert.equal(prepared.required,true);
+  assert.equal(await technique(),null);
   assert.equal(prepared.foe,selected.id);
   assert.equal((await state()).position,1);
   await editor.fill(prepared.sql);
@@ -112,6 +117,7 @@ async function boostAvailability(ctx){
   await page.waitForFunction(()=>__bw.Combat.snapshot().sequence.remaining===4);
   assert.equal(await attack.getAttribute('aria-pressed'),'true');
   await checkpoint(ctx,'attack-pressed');
+  assert.equal(await technique(),'basic.swords');
   const collisions=await page.evaluate(()=>{
     const touches=(a,b)=>{
       const x=document.querySelector(a).getBoundingClientRect(),y=document.querySelector(b).getBoundingClientRect();
@@ -140,6 +146,7 @@ async function boostAvailability(ctx){
   assert.equal((await state()).repeating,false);
   assert.equal(await page.locator('#combat-bar .technique-locked').count(),2);
   await checkpoint(ctx,'shared-cooldown');
+  assert.equal(await technique(),'swords.cross-cut');
   await page.waitForFunction(()=>__bw.Combat.snapshot().actions[0].ready);
   assert.equal(await page.locator('#combat-bar [data-id="swords.guard-break"]').getAttribute('aria-disabled'),'true');
   await use(attack);

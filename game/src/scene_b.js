@@ -742,10 +742,15 @@
     const s={art:1,doll:1,fx:a.fx},look={...a,key:'hero:'+key};
     const lazy=(row,n,sources=AD.painted?.directions===8?Array.from({length:8},(_,i)=>[i,0]):DSRC)=>sources.map(([source,flip])=>{const frames=Array(n);for(let frame=0;frame<n;frame++)Object.defineProperty(frames,frame,{get(){const c=npcFrame(look,{row:AD.painted?.directions===8?row:row<0?-1:row<10?row+source:row,frame,source});return flip?mirroredHuman(c):c;},enumerable:true});return frames;});
     const count=AD.painted.frames;s.w8=lazy(0,count);s.r8=lazy(5,count);s.idle8=lazy(-1,1);
-    if(AD.painted?.directions===8&&PaintedTwoBody.supports(a))
-      s.moveFrame=(source,frame,running,progress)=>npcFrame(look,{row:running?5:0,source,frame,progress});
+    // This doll is also used by portraits and menus. Resolve carry only for
+    // a live draw, never while constructing or reusing the cached appearance.
+    const live=(pose,context)=>context?fieldPose(P,pose,context):pose;
+    if(AD.painted?.directions===8&&PaintedTwoBody.supports(a)){
+      s.idleFrame=(source,context)=>npcFrame(look,live({row:-1,source,frame:0},context));
+      s.moveFrame=(source,frame,running,progress,context)=>npcFrame(look,live({row:running?5:0,source,frame,progress},context));
+    }
     const ar={swing:10,thrust:13,cast:16}[a.style]||10,attacks=lazy(ar,AD.painted?.actions||4,AD.painted?.directions===8?[[0,0],[6,0],[4,0],[2,0]]:[[0,0],[2,0],[4,0],[2,1]]);[s.af,s.as,s.ab,s.al]=attacks;
-    s.attackFrame=(source,t)=>npcFrame(look,{row:ar,frame:clamp(Math.floor(t*12),0,11),source,progress:t});
+    s.attackFrame=(source,t,context)=>npcFrame(look,live({row:ar,frame:clamp(Math.floor(t*12),0,11),source,progress:t},context));
     if(AD.painted){s.attack8=lazy(ar,AD.painted.actions||4);s.recoil8=lazy(20,AD.painted.actions||4);s.block8=lazy(22,AD.painted.actions||4);s.fall8=lazy(19,AD.painted.actions||4);s.seated8=lazy(23,1);}
     if(AD.painted?.directions===8){
       const rodLook={...look,key:look.key+':fishing',wpn:-1,wkind:null,gear:{...look.gear,weapon:null,shield:null},fishingPose:true};
@@ -753,7 +758,7 @@
     }
     if(a.wkind==='bow' && a.wpn!==27 && a.gear?.weapon){
       const readied={...look,key:look.key+':draw',actionWindup:true};
-      s.bowFrame=(source,frame)=>npcFrame(readied,{row:ar,source,frame});
+      s.bowFrame=(source,frame,context)=>npcFrame(readied,live({row:ar,source,frame},context));
     }
     s.f=s.idle8[0];s.s=s.idle8[6];s.l=s.idle8[2];s.b=s.idle8[4];s.fall=lazy(19,AD.painted?.actions||4,[[0,0]])[0];fittedSprites.set(key,s);
     if (fittedSprites.size>3) fittedSprites.delete(fittedSprites.keys().next().value);
@@ -772,7 +777,7 @@
   let drawingNpcFrames = false;
   const FACING_D8 = { f: 0, dl: 1, l: 2, ul: 3, b: 4, ur: 5, s: 6, dr: 7 };
 
-  function preparedBow(sprite, player, moving, now) {
+  function preparedBow(sprite, player, moving, now, context) {
     const fight = !moving && !(player.atk>0) && sprite.bowFrame && host.bowPreparation?.();
     if (!fight) {
       player.bowPreparation=null;
@@ -782,7 +787,7 @@
     const bearing=npcFacingTarget(player,fight.ent,player.d8);
     const direction=tallyView?tallyFacing(bearing):bearing;
     const phase=Math.min(5,Math.max(0,Math.floor((now-player.bowPreparation.start)/55)));
-    const image=sprite.bowFrame(direction,phase);
+    const image=sprite.bowFrame(direction,phase,context&&{...context,guard:true,skill:'archery',progress:phase/12});
     return image?.illustratedAction ? image : null;
   }
   function npcPose(e, projected=false, now=performance.now()) {
@@ -828,10 +833,17 @@
       row=(e.combat.chargedAttack?.magic??e.combat.profile.magic) ? 16 : HUMAN_ATTACK_ROWS[e.npcLook.style] ?? 10;
       const total=e.combat.windupTotal||e.combat.profile.windup;
       frame=Math.max(0,Math.floor((1-e.combat.windup/total)*((AD.painted.actions||4)/2)));
-      return {direction,row,frame,source,flip,scale,lean};
+      return {direction,row,frame,source,flip,scale,lean,windup:true,
+        progress:clamp((1-e.combat.windup/total)/2,0,.5)};
     }
     return { direction, row, frame, source, flip, scale, lean,
       progress: moving ? ActorRig.strideProgress(distance,!!e.npcRun,e.gaitProfile) : undefined };
+  }
+  function fieldPose(actor,pose,context){
+    if(typeof FieldIntent==='undefined'||actor.pokerActor||lessonFrame?.actors.includes(actor)||
+       map?.ship&&!['walk','arrival'].includes(map.ship.phase))return pose;
+    const intent=FieldIntent.resolve(actor,{...pose,...context});
+    return intent?{...pose,intent}:pose;
   }
   function npcFrame(a,pose,actor) {
     // On the Marigold only walking the deck and leaving are free play.
@@ -862,13 +874,17 @@
   // being painted, without pinning one extra costume for every actor visited.
   const lastHumanFrame=new Map();
   function humanFallback(actor,murderer,image){
+    // Request the current carry every draw. A cold turn can return null
+    // while loading, in which case the last complete image bridges the gap.
+    // Show provisional parts once, without caching them as the fallback.
+    if(image?.pendingParts)return image;
     let pose=lastHumanFrame.get(actor);
     if(image){
       if(!pose)lastHumanFrame.set(actor,pose={});
       pose.image=image;
       pose.murderer=murderer;
     }
-    if(pose?.murderer!==murderer)return null;
+    if(!pose||pose.murderer!==murderer)return null;
     pose.visible=true;
     return pose.image;
   }
@@ -890,7 +906,7 @@
     return npcRingImage=c;
   }
   function npcDraw(e, bx, by, sort, list, now) {
-    const pose = npcPose(e,!!tallyView,now);
+    let pose = npcPose(e,!!tallyView,now);
     // The world-space camera rectangle includes the corners outside a diamond view.
     // Test the entire uncropped costume cell before requesting an animated pose.
     if(tallyView&&AD.painted&&!e.mounted&&e!==selectedNpc&&!bars.some(b=>b.e===e)){
@@ -912,6 +928,7 @@
         if(x+dx<0||x-dx>vw||y+dy<0||y-dy>vh)return false;
       }
     }
+    pose=fieldPose(e,pose);
     const storyLook = lessonFrame?.actors.includes(e) && e.npcLook.wpn < 0 ?
       { ...e.npcLook, wpn:1, wkind:'sword', key:e.npcLook.key+':lesson-sword' } : e.npcLook;
     const murderer = e.humanStanding === 'murderer' || e.travelerProfile?.role === 'murderer';
@@ -6183,12 +6200,31 @@
       }
       const guardTarget=me&&!moving&&!P.falling&&!(P.atk>0)&&!fishingVisual&&host.guardTarget?.();
       const guardBearing=guardTarget?npcFacingTarget(P,guardTarget,P.d8):null;
-      const bowPreparation = me && !P.falling ? preparedBow(s,P,moving,now) ||
-        (guardTarget?s.attackFrame?.(tallyView?tallyFacing(guardBearing):guardBearing,0):null) : null;
+      const live=me&&s.idleFrame&&!P.falling&&!P.swim&&!fishingVisual&&!rodHeld&&!host.mounted?.()&&
+        !lessonFrame&&(!map.ship||['walk','arrival'].includes(map.ship.phase));
+      const pursuit=live&&host.fieldPursuit?.();
+      const context=live?{player:true,engaged:!!(pursuit||guardTarget)}:null;
+      const bowPreparation = me && !P.falling ? preparedBow(s,P,moving,now,context) ||
+        (guardTarget?s.attackFrame?.(tallyView?tallyFacing(guardBearing):guardBearing,0,context&&{...context,guard:true}):null) : null;
       const fallen=me ? P.falling?.sprites?.fall8?.[pictureFacing] : null;
       const fallImage=fallen?.[Math.max(0,Math.min(fallen.length-1,Math.floor((now-P.falling.started)*fallen.length/450)))];
       const f = s.beast ? fr : (moving ? (me && s.w8 && !(P.atk > 0) ? ActorRig.phase(ActorRig.distance(P),P.run,fl.length,P.gaitProfile) : ((me ? P.walk : e.walk) | 0) % fl.length) : me && s.w8 && fl.length === 8 ? 2 : 0), ak = me && P.atk > 0 && s.af ? s.attack8?s.attack8[pictureFacing]:s['a' + (left ? 'l' : (e.dir || 'f'))] : null, reaction=me&&P.react&&P.react.until>performance.now()?(P.react.row===22?s.block8:s.recoil8)?.[pictureFacing]:null;
-      const baseImage = ()=>reaction?reaction[Math.min(reaction.length-1,Math.floor((1-(P.react.until-performance.now())/P.react.duration)*reaction.length))]:ak ? s.attackFrame?s.attackFrame(pictureFacing,1-P.atk/(P.atkDuration||.3)):ak[Math.min(ak.length-1,Math.floor((1-P.atk/(P.atkDuration||.3))*ak.length))] : bowPreparation || (me && !moving && s.idle8 ? s.idle8[pictureFacing][0] : me && moving && s.moveFrame ? s.moveFrame(pictureFacing,f,P.run,ActorRig.strideProgress(ActorRig.distance(P),P.run,P.gaitProfile)) : fl[f]);
+      const baseImage = ()=>{
+        if(reaction)return reaction[Math.min(reaction.length-1,Math.floor((1-(P.react.until-performance.now())/P.react.duration)*reaction.length))];
+        if(ak){
+          const t=1-P.atk/(P.atkDuration||.3);
+          return s.attackFrame?s.attackFrame(pictureFacing,t,context):ak[Math.min(ak.length-1,Math.floor(t*ak.length))];
+        }
+        if(bowPreparation)return bowPreparation;
+        if(me&&!moving&&s.idle8){
+          if(!context)return s.idle8[pictureFacing][0];
+          const target=guardTarget||pursuit;
+          const bearing=target?npcFacingTarget(P,target,P.d8):null;
+          return s.idleFrame(target?(tallyView?tallyFacing(bearing):bearing):pictureFacing,context);
+        }
+        if(me&&moving&&s.moveFrame)return s.moveFrame(pictureFacing,f,P.run,ActorRig.strideProgress(ActorRig.distance(P),P.run,P.gaitProfile),context);
+        return fl[f];
+      };
       if(me&&fishingVisual)fishingVisual.facing=pictureFacing;
       const rodPose=me&&rodHeld&&!castFocus&&!rodReady
         ? CharacterField.frame({...host.app(),gear:{...host.app().gear,weapon:'rod',shield:null}},{source:pictureFacing,row:P.run?5:0,progress:ActorRig.strideProgress(ActorRig.distance(P),P.run,P.gaitProfile),frame:f})
@@ -8407,7 +8443,7 @@
       push:-.055*Math.sin(Math.PI*release),painting:'drillHit'};
   }
 
-  function playHumanAction(actor, target, action, duration) {
+  function playHumanAction(actor, target, action, duration, kind) {
     const e = who(actor);
     if (!e?.npcLook) return () => {};
     e.npcFacing = npcFacingTarget(e, who(target), e.npcFacing ?? FACING_D8[e.dir] ?? 0);
@@ -8417,6 +8453,7 @@
     const slot = reaction ? 'react' : 'attack';
     const pose = {row, facing:e.npcFacing, duration, until:performance.now() + duration};
     e[slot] = pose;
+    if(!reaction)FieldIntent.remember(pose,null,kind);
     if (AD?.painted) {
       const state=PaintedCharacterView.state(e.npcLook,row);
       const direction=tallyView?tallyFacing(e.npcFacing):e.npcFacing;
@@ -8432,6 +8469,7 @@
     if(!AD?.painted||!e.npcLook)return;
     const row=attack.magic?16:e.npcLook.style==='thrust'?13:10;
     e.attack={row,duration:500,until:performance.now()+250};
+    FieldIntent.remember(e.attack,null,attack.magic?'spell':e.combat?.profile?.ranged?'archery':null);
     CharacterField.frame(e.npcLook,{row,frame:0,source:e.npcFacing??0},e);
   }
   function creatureImpact(flight) {
@@ -8475,7 +8513,15 @@
     }
     floats.push({ e: b, txt: text, col: col || '#fff', born: performance.now(), t: 0, dx: (Math.random() - .5) * 26 });
   }
+  function beginPlayerAction(definition,kind,target){
+    if(!P)return;
+    P.atkDuration=AD?.painted?.actions===12 ? .5 : .3;
+    P.atk=P.atkDuration;
+    P.atkFacing=target&&(definition||kind==='archery')?npcFacingTarget(P,target,P.d8):null;
+    FieldIntent.remember(P,definition,kind);
+  }
   const FX = {
+    technique(definition){beginPlayerAction(definition);},
     defeat(e) {
       const family = Effects.reaction(e);
       if (family) emit('fall', family);
@@ -8520,14 +8566,11 @@
     lock(v) { locked = !!v; clearSceneControls(); }, inset(px) { inset = px || 0; }, viewport(edges={},target=null){let changed=viewportFocus!==target;for(const key of ['top','right','bottom','left']){const value=Math.max(0,Number(edges[key])||0);changed=changed||value!==viewportInsets[key];viewportInsets[key]=value;}viewportFocus=target;size();if(changed&&!running&&map&&P){pausedPaint=true;queueSceneFrame();}}, bars(b) { bars = b || []; },
     face(e) { const dx = e.x - P.x, dy = e.y - P.y; P.dg = null; P.d8 = D8(Math.sign(dx), Math.sign(dy)); P.dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 's' : 'l') : (dy > 0 ? 'f' : 'b'); faceActor(e,-dx,-dy); e.busy = 1; e.tx = null; e.fx = e.x; e.fy = e.y; },
     free(e) { if (e) e.busy = 0; },
-    swing(a, b, kind, style, paintedLanded = false) {
+    swing(a, b, kind, style, paintedLanded = false, definition) {
       const A = who(a), B = who(b);
       if (!A || !B) return;
-      if (a === 'me'){
-        P.atkDuration=AD?.painted?.actions===12 ? .5 : .3;
-        P.atk=P.atkDuration;
-        P.atkFacing=kind==='archery'?npcFacingTarget(A,B,P.d8):null;
-      }else if (AD?.painted && A.npcLook && !paintedLanded) playHumanAction(A,B,kind === 'spell' ? 'cast' : 'attack',500);
+      if (a === 'me')beginPlayerAction(definition,kind,B);
+      else if (AD?.painted && A.npcLook && !paintedLanded) playHumanAction(A,B,kind === 'spell' ? 'cast' : 'attack',500,kind);
       const dx = B.fx - A.fx, dy = B.fy - A.fy, d = Math.hypot(dx, dy) || 1;
       if (kind === 'spell') {
         if (a !== 'me') emit('creature', Effects.attackSound(A));
