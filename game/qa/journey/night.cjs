@@ -112,6 +112,17 @@ async function poker(ctx) {
   assert.equal(await editor.inputValue(),'SELECT 1');
   await use(button('Run query'));
   await see('#registered-menu',/The read is spent/);
+  const review=page.locator('.post-action-sql');
+  assert.ok(await review.isVisible(),'A missed read needs the Attack SQL comparison');
+  await review.locator('> .query-pair .query-solution pre').waitFor();
+  assert.equal(await review.locator('.query-yours:visible, .query-power, meter').count(),0);
+  assert.equal(await button('Run query').count(),0);
+  await use(review.getByText('Explain',{exact:true}));
+  await see('.post-action-sql details .query-yours',/SELECT 1/);
+  await review.locator('details .query-solution pre').waitFor();
+  assert.doesNotMatch(await review.innerText(),/query power/i);
+  await checkpoint(ctx,'read-explained');
+  await use(button('Back to table'));
   await use(opponent);
   assert.ok(await read.isDisabled());
   await see('.tally-profile[open]',/used your read for this hand/);
@@ -121,13 +132,21 @@ async function poker(ctx) {
   const felt=await page.locator('.tally-felt').elementHandle();
   const seat=await page.locator('.tally-seat[data-seat="0"]').elementHandle();
   const fold=button('Fold');
-  if(await fold.isVisible())await use(fold);
-  else await use(button('Check'));
+  const cards=page.locator('.tally-seat[data-seat="0"] .tally-hole > *');
+  assert.equal(await cards.count(),2);
+  async function playTurn(){
+    if(!await fold.isVisible())return use(button('Check'));
+    await use(fold);
+    await page.locator('.tally-seat[data-seat="0"].folded').waitFor();
+    assert.equal(await cards.count(),0,'Fold should clear both hole cards');
+    await checkpoint(ctx,'folded');
+  }
+  await playTurn();
   await use(fast);
   for(let street=0;street<4;street++){
     await next.or(fold).or(button('Check')).waitFor();
     if(await next.isVisible())break;
-    await use(await fold.isVisible()?fold:button('Check'));
+    await playTurn();
   }
   await next.waitFor();
   await page.locator('.tally-table[data-phase=award]').waitFor();
@@ -136,11 +155,14 @@ async function poker(ctx) {
   await checkpoint(ctx,'settled');
   await use(button('Hand history'));
   await see('#registered-menu',/Your read .*Before the flop/);
+  await see('#registered-menu',/Your cards · .+/);
   await see('#registered-menu',/SELECT 1/);
   await use(button('Back'));
   await use(auto);
   await page.waitForFunction(previous=>!previous.isConnected,felt);
   await page.locator('.tally-auto[aria-pressed=true]').waitFor();
+  assert.equal(await cards.count(),2);
+  assert.equal(await review.count(),0);
 }
 
 async function wheel(ctx) {
