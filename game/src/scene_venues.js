@@ -190,9 +190,57 @@
             : 'I’m in the middle of a hand. The dealer can find you a seat when it’s done.',
           venueSeated:true, venueActivity:dir, spr:folkSprite(null,key+'-patron-'+r+'-'+seat)});
         venueResidentLook(patron);
+        if(key==='poker'){
+          Object.assign(patron,{pokerTable:0,pokerSeat:seat,hidden:true});
+          (m.pokerChairs ||= []).push(patron);
+        }
         b.furniture.push({p:'venue_seat',x:sx+.5,y:sy+.91});
       }
       m.lights.push({x:b.x+x+.5,y:b.y+y-.65,r:28,c:1});
+    }
+  }
+
+  function seatPokerChairs(chairs) {
+    const account=host.pokerAccount?.();
+    if(!account || !chairs?.length)return;
+    const weekend=CapitalPoker.weekend(new Date())!==null;
+    const tables=new Map();
+    for(const e of chairs){
+      const table=e.pokerTable;
+      if(table && weekend) {
+        if(e.pokerId){
+          delete e.pokerId;
+          if(e.weekendName){e.name=e.weekendName;venueResidentLook(e);}
+          e.rendered=null;
+        }
+        e.hidden=!e.weekendName;
+        continue;
+      }
+      const key=e.r*10+table;
+      if(!tables.has(key))tables.set(key,PokerRoom.lineup(account,e.r,table));
+      const occupant=tables.get(key).find(p=>p.seat===e.pokerSeat);
+      e.hidden=!occupant;
+      if(!occupant){
+        delete e.pokerId;
+        e.rendered=null;
+        continue;
+      }
+      if(occupant.id===e.pokerId)continue;
+      const look=NpcAppearance.describe(occupant.actor);
+      e.pokerId=occupant.id;
+      e.name=occupant.name;
+      e.npcLook={...look,key:JSON.stringify(look)};
+      e.rendered=null;
+    }
+  }
+
+  function updatePokerRooms(people) {
+    const account=host.pokerAccount?.();
+    if(!account)return;
+    PokerRoom.residents(account,people.filter(({e})=>streetResident(e)));
+    seatPokerChairs(world.pokerChairs);
+    for(const venue of world.venues.values()) {
+      if(venue.room?.pokerChairs)seatPokerChairs(venue.room.pokerChairs);
     }
   }
 
@@ -631,17 +679,23 @@
           if(m.solid[index]||protectedCells.has(index))throw Error('Poker chair overlaps a protected cell');
           fittings.push(['!venue_seat',sx+.5,sy+.91]);
           m.reserved.add(index);
-          if(table===4 || table===8 || seat!==table%4 && seat!==4+table%2)continue;
-          const id='capital-patron-'+table+'-'+seat, name=CapitalPoker.name(null,1+(table*6+seat)%59);
+          const usuallySeated=table!==4 && table!==8 && (seat===table%4 || seat===4+table%2);
+          if(table>=4&&!usuallySeated)continue;
+          const id='capital-patron-'+table+'-'+seat, name=CapitalPoker.name(null,Math.min(59,1+table*6+seat));
           const patron=addEnt(m,{kind:'venuefolk',id,r,x:sx,y:sy,name,dir,venueId:mother.id,
+            solid:+usuallySeated,
             venueSeated:true,venueActivity:dir,spr:folkSprite(null,id),venueLine:'The dealer can find you a seat.'});
           venueResidentLook(patron);
+          if(table<4)Object.assign(patron,{pokerSeat:[2,1,3,4,0,5][seat],pokerTable:table+1,
+            weekendName:usuallySeated?name:null,hidden:!usuallySeated});
         }
       }
       order.forEach(([x,y],i)=>add([x,y+2],labels[i] || 'Poker table '+(i+1),i+1));
       add([25,13],'Capital Open registration');
       venueFit(b,fittings);
       for(const e of m.ents){e.x+=building.x;e.fx=e.x;e.y+=building.y;e.fy=e.y;e.venueFloor=mother;}
+      m.pokerChairs=m.ents.filter(e=>e.pokerSeat!=null);
+      seatPokerChairs(m.pokerChairs);
       return m;
     }
     const attendant = type === 'dojo' ? Interiors.dojo.attendants[r-1] : type === 'healer' ? 'Ward attendant' : type === 'tavern' ? 'Inn attendant' : 'Records clerk';
