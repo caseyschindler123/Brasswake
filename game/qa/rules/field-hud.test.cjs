@@ -103,9 +103,12 @@ test('Cold terrain spends its slot on the player before distant gaps and ahead o
   const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
   const map={w:160,h:160,chunks:new Map()};
   const prepare=new Function('map','P','DIRV','CS',src.slice(src.indexOf('  function prepareTerrain('),src.indexOf('  function trim(limit'))+';return prepareTerrain')(map,{fx:20,fy:20,path:[1],dir:0},[[1,0]],8);
-  const next=()=>prepare({intersects:(x,y)=>y===16&&x>=8&&x<=24},8,16,31,23,14);
+  // The same three visible chunks. The next one is initially eight tiles
+  // away, then two tiles from entering the viewport.
+  const next=(edge=30)=>prepare({intersects:(x,y)=>y===16&&x>=8&&x<=edge},8,16,31,23,14);
   assert.deepEqual(next(),{count:3,next:{x:2,y:2,on:true}});
   for(const x of [1,2,3])map.chunks.set(2000+x,{});
+  assert.equal(next(24).next,null,'Do not spend a slot on a distant row');
   assert.deepEqual(next().next,{x:4,y:2,on:false});
   map.chunks.set(2004,{});
   assert.equal(next().next,null);
@@ -115,7 +118,7 @@ test('The leading edge does not cycle through more hidden chunks than can fit',(
   const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
   const map={w:160,h:160,chunks:new Map()};
   const prepare=new Function('map','P','DIRV','CS',src.slice(src.indexOf('  function prepareTerrain('),src.indexOf('  function trim(limit'))+';return prepareTerrain')(map,{fx:20,fy:20,path:[1],dir:0},[[1,0]],8);
-  const visible={intersects:(x,y)=>y>=8&&y<=24&&x>=8&&x<=24};
+  const visible={intersects:(x,y)=>y>=8&&y<=24&&x>=8&&x<=30};
   // Nine visible squares, three possible neighbors, room to keep just one.
   for(let x=1;x<=3;x++)for(let y=1;y<=3;y++)map.chunks.set(1000*y+x,{});
   for(let i=0;i<12;i++){

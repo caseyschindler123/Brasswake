@@ -4319,14 +4319,16 @@
     const dir=P.path.length&&DIRV[P.dir];
     let best=Infinity,next=null,count=0;
     const ahead=[];
-    const margin=dir?1:0;
+    // Look just beyond the edge. A whole eight-tile lead can evict the
+    // ground behind the player and redraw it on a short change of direction.
+    const lead=2,margin=dir?1:0;
     for(let y=Math.max(0,Math.floor(y0/CS)-margin);y<=Math.floor(y1/CS)+margin&&y*CS<map.h;y++){
       for(let x=Math.max(0,Math.floor(x0/CS)-margin);x<=Math.floor(x1/CS)+margin&&x*CS<map.w;x++){
         const col=x*CS,row=y*CS,on=surface.intersects(col,row,CS);
         if(on){
           count++;
           if(map.chunks.has(y*1000+x))continue;
-        }else if(!dir||next||!surface.intersects(col-dir[0]*CS,row-dir[1]*CS,CS))continue;
+        }else if(!dir||next||!surface.intersects(col-dir[0]*lead,row-dir[1]*lead,CS))continue;
         const dist=(col+CS/2-P.fx)**2+(row+CS/2-P.fy)**2;
         if(!on)ahead.push({x,y,dist});
         else if(dist<best){best=dist;next={x,y,on};}
