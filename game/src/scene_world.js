@@ -1,6 +1,6 @@
   /* Surface architecture and harbours. Geometry is shared by movement, roofs and room art. */
   const WORLD_SURFACE = ['', 'quay', 'pier', 'plaza', 'black_sand', 'shingle', 'tidal', 'meadow', 'beach'];
-  const WORLD_BUILDING_CACHE = BuildingCache.create(32 * 1024 * 1024);
+  const WORLD_BUILDING_CACHE = BuildingCache.create((typeof fieldLab !== 'undefined' && fieldLab?.smallCache ? 8 : 32) * 1024 * 1024);
   // Original packed dimensions define the extra row of solid cells behind legacy buildings.
   // Their rendering now comes from the measured modular architecture.
   const LEGACY_TOWN_DIMENSIONS = {

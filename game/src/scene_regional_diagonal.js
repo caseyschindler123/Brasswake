@@ -15,11 +15,12 @@
   const continuousMaterials = new WeakMap();
   const regionalShells = new Map();
   const regionalRoofBounds = new WeakMap();
-  const regionalBudget = 16 * 1024 * 1024;
+  const regionalBudget = (typeof fieldLab !== 'undefined' && fieldLab?.smallCache ? 4 : 16) * 1024 * 1024;
   const regionalRoofScale=1.5;
-  const regionalSurfaceBudget=8*1024*1024;
+  // Keep the source scale independent of the retention experiment.
+  const regionalSurfaceBudget=8*1024*1024, regionalRetention=regionalBudget/2;
   const regionalSurfaces=new Map();
-  let regionalSurfaceOwners=new WeakMap(),regionalSurfaceBytes=0,regionalSurfaceVersion=-1;
+  let regionalSurfaceOwners=new WeakMap(),regionalSurfaceBytes=0,regionalSurfaceVersion=-1,regionalSurfaceBuilds=0;
   function regionalSurfacePaint(owner,id,box,paint){
     if(regionalSurfaceVersion!==artVer){
       regionalSurfaceOwners=new WeakMap();regionalSurfaces.clear();
@@ -38,7 +39,7 @@
     let item=surfaces.get(id);
     if(item){regionalSurfaces.delete(item);regionalSurfaces.set(item,item.bytes);}
     else{
-      while(regionalSurfaceBytes+bytes>regionalSurfaceBudget&&regionalSurfaces.size){
+      while(regionalSurfaceBytes+bytes>regionalRetention&&regionalSurfaces.size){
         const first=regionalSurfaces.keys().next().value;
         regionalSurfaceBytes-=regionalSurfaces.get(first);regionalSurfaces.delete(first);
         first.surfaces.delete(first.id);
@@ -47,7 +48,7 @@
       context.scale(scale,scale);context.translate(-left,-top);
       paint(context);
       item={image,surfaces,id,bytes,w:width/scale,h:height/scale};
-      surfaces.set(id,item);regionalSurfaces.set(item,bytes);regionalSurfaceBytes+=bytes;
+      surfaces.set(id,item);regionalSurfaces.set(item,bytes);regionalSurfaceBytes+=bytes;regionalSurfaceBuilds++;
     }
     // At 2x source density on the 3x canvas, every third destination pixel
     // can fall exactly between texels. Resolve ties toward the same texel
@@ -706,7 +707,7 @@
   }
   function regionalCacheStats(){
     return {bytes:regionalBytes,budgetBytes:regionalBudget,roofs:regionalShells,builds:regionalRoofBuilds,
-      surfaces:regionalSurfaceBytes,surfaceBudget:regionalSurfaceBudget,
+      surfaces:regionalSurfaceBytes,surfaceBudget:regionalRetention,surfaceBuilds:regionalSurfaceBuilds,
       floor:(b,level=0)=>(regionalSurfaceOwners.get(b)?.get('floor:'+level+':flat')||
         regionalSurfaceOwners.get(b)?.get('floor:'+level+':open'))?.image,
       architectWorkwall:b=>['architect-worktop','architect-plan-board']

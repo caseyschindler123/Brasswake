@@ -59,6 +59,18 @@ function stage(pitch, mode = 'official', fighter = competition.exhibition(pitch.
   }};
 }
 
+test('Crash lab can remove the crowd and caller without skipping the stadium raster',()=>{
+  const {context,frame}=stage(grounds.surveyed(1));
+  context.fieldLab={hideNpcs:1,stadiumAllocs:0};
+  context.npcFrame=()=>assert.fail('hidden cast must not request art');
+  const first=frame(40),second=frame(700);
+  assert.ok(first.raster.width*first.raster.height>0);
+  assert.equal(first.raster,second.raster);
+  assert.deepEqual(second.images,[]);
+  assert.equal(context.fieldLab.stadiumAllocs,1);
+  assert.equal(vm.runInNewContext('paintPilgrimageStadium.retainedBytes()',context),first.raster.width*first.raster.height*4);
+});
+
 test('stadium signals move outside the cached stands and present each committed award at its gate',()=>{
   const finals=['hesper','pell','sela','gus','ness','aurel','signe','sorrel'];
   for(const pitch of [...Array.from({length:8},(_,i)=>grounds.surveyed(i+1)),grounds.field(1,[20,30])]){

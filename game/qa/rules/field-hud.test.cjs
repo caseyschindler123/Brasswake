@@ -257,6 +257,88 @@ test('Actor silhouette includes painted extremities and ignores the faint halo',
   assert.deepEqual(bounds(8,5,pixels),{left:2,right:6,top:1,bottom:3});
 });
 
+test('Phone lab variants change independent world passes and leave the hero, occupancy and combat running',async()=>{
+  const read=name=>fs.readFileSync(sourcePath(name),'utf8').replaceAll('\r','');
+  const slice=(name,from,to)=>{
+    const text=read(name),start=text.indexOf(from),end=text.indexOf(to,start);
+    assert.ok(start>=0&&end>start,from);
+    return text.slice(start,end);
+  };
+  const scene=(from,to)=>slice('scene_b',from,to);
+  // Exercise production branch points against one occupied lot and one
+  // chunk. No device timers, network requests, player data or app boot.
+  const run=new Function('CrashLab','BuildingCache',`
+    const document={createElement:()=>({})},noop=()=>{},T=16,CS=8;
+    ${slice('scene_a','  const fieldLab =','  const rng =')}
+    ${slice('scene_world','  const WORLD_BUILDING_CACHE','  // Original packed')}
+    ${['measured_floor','scene_tallyport_architecture','scene_regional_forms','scene_regional_diagonal','scene_pilgrimage_stadium'].map(read).join('\n')}
+    ${scene('  function labStats()','  function draw()')}
+    ${scene('  function warmScene(','  let paintedGearLoading')}
+    ${scene('  let terrainRetryAfter=','  // Twice the backing area')}
+    const hero={},npc={npcLook:{},fx:0,fy:0,regionalDuty:true},lot={x:0,y:0,w:1,h:1,measured:true};
+    const world={chunks:new Map(),ents:[npc],blds:[lot]},map=world,P={fx:0,fy:0},host={},events=[];
+    const AD={},size=noop,packs=()=>[],curReg=1,vw=80,vh=80,heroArt=noop,requireRegionArt=noop;
+    const preloadFiles=async(_,tasks)=>{for(const [,start] of tasks)await start()};
+    const CharacterField={warm:async look=>{events.push(look===hero?'hero':'npc');return [true]}};
+    function tick(dt){
+      const locked=false,updatePilgrimageWatch=()=>events.push('tournament');
+      const guideStep=noop,reidLessonStep=noop,combatStep=()=>events.push('combat');
+      const stepStreetHours=()=>events.push('street'),stepAdventurers=()=>events.push('travel');
+      const stepTownWatch=noop,stepWidowVisit=noop,stepBlackwakeSuspicion=noop,updateWildActivity=noop;
+      const regionalResidentStep=()=>{events.push('resident');return false};
+      ${scene('    const freezeNpcs=','    if(pilgrimageWatch)')}
+      ${scene('    if(!freezeNpcs){\n      guideStep','      if(e.kind===\'farmwild\'){startleFarmAnimal')}
+      }
+    }
+    const paintChunk=()=>Object.assign(mk(4,4),{tx:true}),roomFade=()=>events.push('room');
+    function frame(){
+      const x0=0,y0=0,x1=1,y1=1,ox0=0,oy0=0,g={save:noop,restore:noop,drawImage:noop,fillRect:()=>events.push('lot')};
+      const K=3,surface={intersects:()=>true},prepareTerrain=()=>({count:1}),trim=noop,terrainLimit=noop;
+      const paintMissingWorldGround=()=>events.push('ground');
+      ${scene('    let budget = map !== world','    if(map===world)RiverSurface')}
+      const diagonalHouseholds=true,tallyView={},now=0,rdt=.02;
+      const drawEstateGround=noop,householdYardLayers=noop,livingDraw=noop,drawPilgrimageGrounds=()=>events.push('stadium');
+      ${scene('    const simpleBuildings=','    const fishingTargets=localFishingTargets')}
+      const list=[],measuredVisible=[],woodedParcels=[],regionalVisible=[],vFloor=null;
+      const tallySceneryLayers=noop,regionalDesignLayers=noop,pilgrimageTerraceRail=noop,tallyPierEdges=noop,regionalCityWall=noop;
+      let tallyLayers;
+      const tallyBuildings=(_,lots)=>{
+        for(const b of lots)WORLD_BUILDING_CACHE.get(b,0,()=>({floor:mk(2,2),roof:mk(2,2),furniture:[],walls:[]}));
+      };
+      ${scene('    if(!simpleBuildings){\n      for (const o of map.blds)','    const fr=(now/260')}
+      const visibleActors=map.ents;
+      ${scene('    if(fieldLab)fieldLab.visibleNpcs=','      if (e.sv !== entityArtVer(e)) dress(e)')}
+        events.push('sprite');
+      }
+    }
+    return async()=>{
+      await warmScene(hero);tick(.03);frame();frame();
+      return {stats:labStats(),events,occupant:world.ents[0]===npc&&npc.fx===0};
+    };
+  `);
+  const cache=require(sourcePath('building_cache'));
+  const baseline=await run(undefined,cache)();
+  assert.equal(baseline.stats,null);
+  assert.deepEqual(baseline.events,['hero','npc','tournament','combat','street','travel','resident','room','stadium','sprite','room','stadium','sprite']);
+  for(const mode of ['',null,'AG','Z'])assert.deepEqual(await run({mode},cache)(),baseline);
+  for(const mode of 'ABCDEFGHIJKLMNO'){
+    const {stats,events,occupant}=await run({mode},cache)();
+    const [b,c,d,e,f]=[...'BCDEF'].map(letter=>+(mode===letter||mode==='G'));
+    assert.ok(occupant&&events.includes('hero')&&events.includes('combat')&&events.includes('room'),mode);
+    assert.ok(Object.values(stats).every(Number.isFinite),mode);
+    assert.deepEqual([stats.simpleBuildings,stats.hideNpcs,stats.freezeNpcs,stats.smallCache,stats.simpleTerrain],[b,c,d,e,f]);
+    assert.deepEqual([stats.terrainChunks,stats.terrainBytes,stats.terrainBuilds,stats.terrainFallbacks],[1-f,64*(1-f),1-f,2*f]);
+    assert.deepEqual([stats.buildingBuilds,stats.buildingBytes,stats.buildingFootprints,stats.buildingBudget],[1-b,32*(1-b),2*b,(e?22:88)*1024**2]);
+    assert.deepEqual([stats.canvasAllocs,stats.canvasAllocBytes],[2*(1-b)+1-f,32*(1-b)+64*(1-f)]);
+    assert.deepEqual([stats.npcTicks,stats.npcWarms,stats.visibleNpcs,stats.suppressedNpcs],[1-d,1-c,1,c]);
+    assert.equal(events.includes('stadium'),!b);
+    assert.equal(events.includes('ground'),!!f);
+    for(const event of ['npc','sprite'])assert.equal(events.includes(event),!c);
+    for(const event of ['tournament','street','travel','resident'])assert.equal(events.includes(event),!d);
+    if(!(b||c||d||e||f))assert.deepEqual(events,baseline.events);
+  }
+});
+
 test('Stationary fixtures skip distance checks without skipping death, return or chase updates',()=>{
   const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
   const begin=src.indexOf('    for (const e of map.ents)',src.indexOf('    stepAdventurers(dt);'));
