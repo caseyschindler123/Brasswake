@@ -2511,10 +2511,10 @@
       }
       const apron=row<0;
       const kind=seed%13;
-      const name=apron||w<23||h<19?(kind<6?'boulders':kind<9?'ridge0':'ridge1'):
+      const name=row===-2?(kind<6?'ridge0':'ridge1'):apron||w<23||h<19?(kind<6?'boulders':kind<9?'ridge0':'ridge1'):
         ice?(w<53||h<41?(kind<7?'ridge0':'ridge1'):kind<5?'snowpeak1':kind<9?'snowpeak0':kind<11?'peak0':'peak1'):
         (kind<4&&h>32?'cliff':kind<7?'ridge0':kind<10?'ridge1':kind===12?'peak0':'peak1');
-      if(!fire&&name==='cliff')w=Math.min(w,h*.88);
+      if(!fire&&name==='cliff')w=Math.min(w,h*.99);
       else if(!fire&&name==='boulders')w=Math.min(w,h*1.25);
       if((apron||!fire)&&name.startsWith('ridge'))h=Math.min(h,w*.84);
       if(!fire&&name.startsWith('peak'))h=Math.min(h,w*.88);
@@ -2531,7 +2531,7 @@
       if(!apron&&fire&&w>7)basaltJoint(g,sheet,0,0,w,h,seed);
       else {
         g.drawImage(sheet,...AD.scen[name],-w/2,-h,w,h);
-        if(!fire&&w>25&&hash(seed,1,82)<(ice?.16:.29)){
+        if(row!==-2&&!fire&&w>25&&hash(seed,1,82)<(ice?.16:.29)){
           const brush=landscapePiece(region,hash(seed,5,8)>.5?'detail0':'detail3');
           if(brush){
             const scale=Math.min(.8,w*.48/lw(brush.c));

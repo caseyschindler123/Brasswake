@@ -177,7 +177,7 @@ const MountainTerrain = (() => {
   function ridgeCourses(region,cells,stride,tile) {
     if(region!==1&&region!==5&&region!==7)return null;
     const ice=region===7,fire=region===5;
-    const pitch=ice?47:fire?11:34,step=ice?41:fire?23:32;
+    const pitch=ice?47:fire?11:29,step=ice?41:fire?23:26;
     const footprint=new Set(cells);
     const bands=new Map(),faces=[];
     for(const i of cells){
@@ -217,12 +217,12 @@ const MountainTerrain = (() => {
       const spacing=pitch*(.69+.39*(seed&255)/255);
       for(const [a,b] of bands.get(col)||[]){
         const roll=reliefNoise(x,b,87);
-        const initial=fire?12:ice?17:13;
+        const initial=fire?12:ice?17:11;
         for(let row=0;row===0||b-initial-row*step>=a-3;row++){
           const key=stoneSeed(x,row+31*region);
           const u=x+(row?((key&255)/255-.5)*pitch*.5:0);
           const v=Math.max(a+1,b-initial-row*step+((key>>>8&255)/255-.5)*initial*.69);
-          const w=pitch*(fire?1.58:ice?2.1:1.89)*(.84+.36*(key>>>16&255)/255);
+          const w=pitch*(fire?1.58:ice?2.1:2.14)*(.84+.36*(key>>>16&255)/255);
           const high=.45+.54*roll+.27*(key>>>24)/255;
           const shelf=fire&&!row?.44+.46*roll+.29*(key>>>24)/255:high+.12*row;
           const h=reliefStyles[region].rise*Math.min(1,shelf)*Math.min(1,.44+(b-a)/85);
@@ -238,14 +238,33 @@ const MountainTerrain = (() => {
       const k=stoneSeed(x,97),band=bands.get(Math.floor(x/4));
       for(const [a,b] of band||[]){
         const y=Math.max(a,b-3-(k&255)/255*4);
-        const w=(fire?22:26)*(.55+.87*(k>>>16&255)/255);
+        const w=(fire?22:ice?26:33)*(.55+.87*(k>>>16&255)/255);
         for(const scale of [1,.68,.42,.25]){
           if(!supported(x,y,w*scale*.54))continue;
           faces.push({x,y,w:w*scale,h:w*scale*(.51+.22*(k>>>8&255)/255),seed:k,row:-1});
           break;
         }
       }
-      x+=fire?8+k%7:12+k%9;
+      x+=fire?8+k%7:ice?12+k%9:10+k%7;
+    }
+    // A limestone formation can turn faster than the course spacing.
+    // Underlay the turns with sloping shelves. Leave every open cell clear.
+    if(region===1){
+      const columns=new Map();
+      const bucket=x=>{
+        const key=Math.floor(x/tile);
+        if(!columns.has(key))columns.set(key,[]);
+        return columns.get(key);
+      };
+      for(const p of faces)bucket(p.x).push(p);
+      for(const i of [...cells].sort((a,b)=>a-b)){
+        const gx=i%stride,gy=Math.floor(i/stride);
+        const x=(gx-gy)*tile,y=(gx+gy+1)*tile/2;
+        const covers=p=>p.y>=y-3&&p.y<=y+p.h*.69&&Math.abs(p.x-x)<p.w*.35;
+        if(bucket(x).some(covers)||bucket(x-tile).some(covers)||bucket(x+tile).some(covers))continue;
+        const seed=stoneSeed(gx,gy);
+        faces.push({x,y,w:26+seed%9,h:15+(seed>>>8)%9,seed,row:-2});
+      }
     }
     // Narrow corners left between adjacent runs need a single grounded stone.
     if(!faces.length&&cells.length){
