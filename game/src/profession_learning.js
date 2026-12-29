@@ -76,6 +76,35 @@ const ProfessionLearning = (() => {
 
   const engine = typeof Engine === 'undefined' ? require('./engine') : Engine;
 
+  // Only attribute an omitted clause or changed literal when the rest of a
+  // single report matches. Quoted names, values and comments are not keywords.
+  function clauseError(reference, sql) {
+    function split(text) {
+      const parts = learning.tokens(text);
+      if (parts.at(-1) === ';') parts.pop();
+      if (parts.shift() !== 'SELECT' || parts.includes('SELECT') || parts.includes(';')) return null;
+      const clauses = {rest:[], filter:[], limit:[]};
+      let key = 'rest';
+      for (const token of parts) {
+        if (token === 'WHERE') key = 'filter';
+        else if (token === 'LIMIT') key = 'limit';
+        else if (['GROUP','HAVING','ORDER','WINDOW'].includes(token)) key = 'rest';
+        clauses[key].push(token);
+      }
+      return clauses;
+    }
+    const expected = split(reference), actual = split(sql);
+    if (!expected || !actual) return [];
+    const changes = Object.keys(expected).filter(key=>JSON.stringify(expected[key]) !== JSON.stringify(actual[key]));
+    if (changes.length !== 1 || changes[0] === 'rest') return [];
+    const [key] = changes, want = expected[key], got = actual[key];
+    if (!want.length) return [];
+    const literal = token => /^['0-9]/.test(token);
+    if (!got.length || want.length === got.length &&
+        want.every((token,i)=>token === got[i] || literal(token) && literal(got[i]))) return [key];
+    return [];
+  }
+
   // A passing report proves the assessed output. Attribute only the decisions
   // the learner actually made, never every keyword in an incidental subquery.
   function evidenceFor(task, sql, result, targets) {
@@ -107,14 +136,11 @@ const ProfessionLearning = (() => {
     // Diagnose only an isolated error. A row mismatch on its own says
     // nothing about which part of a multi-skill query was wrong.
     let diagnosed = [];
-    const reference = engine.uncomment(task.sql);
     if (result.why === 'order') diagnosed = ['sort'];
     else if (['colcount','colorder'].includes(result.why)) diagnosed = ['select'];
     else if (result.why === 'label') diagnosed = ['alias'];
-    else if (!result.err && /\bWHERE\b/i.test(reference) && targets.includes('filter')) {
-      const shape = s => s.replace(/'(?:[^']|'')*'|\b\d+\b/g,'?').replace(/\s|;/g,'').toUpperCase();
-      if (shape(reference) === shape(engine.uncomment(sql)) || !used.has('filter')) diagnosed = ['filter'];
-    }
+    else if (!result.err && (targets.includes('filter') || targets.includes('limit')))
+      diagnosed = clauseError(task.sql,sql);
     return {demonstrated:[],diagnosed:diagnosed.filter(id => targets.includes(id) && !omitted.includes(id))};
   }
 
@@ -175,7 +201,8 @@ const ProfessionLearning = (() => {
     const eligible = evidence && !masteryExcluded && mastery.validCircle(masteryCircle);
     const check = task.assessment && attempt === 1 && !masteryExcluded ?
       mastery.assess(world,task,{sql,correct:result.ok,assisted:assistedRun,at}) : {};
-    const {masteryRecorded,newlyReady} = task.assessment ? {masteryRecorded:false,newlyReady:[]} :
+    const {masteryRecorded,personalRecorded,newlyReady} = task.assessment ?
+      {masteryRecorded:false,personalRecorded:false,newlyReady:[]} :
       mastery.observe(world,{task,sql,circle:masteryCircle,at,correct:result.ok === true,eligible,
         assisted:assistedRun,tier,retry:attempt > 1,targets,demonstrated,diagnosed,evidence});
     const introduced = teach && role === 'guided' ? learning.introduce(state, demonstrated) : [];
@@ -188,7 +215,7 @@ const ProfessionLearning = (() => {
       });
     }
     return {
-      ...accepted, verdict, demonstrated, newlyReady, introduced, masteryRecorded, masteryCircle, mastered:false, ...check,
+      ...accepted, verdict, demonstrated, newlyReady, introduced, masteryRecorded, personalRecorded, masteryCircle, mastered:false, ...check,
       applied: result.ok && evidence ? demonstrated.filter(id => !appliedTargets.includes(id)) : []
     };
   }
