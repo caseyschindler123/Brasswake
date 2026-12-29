@@ -557,7 +557,10 @@ const MenuActivityGames = (() => {
         field.maxLength = 160;
         field.value = draft && draft.defaultValue === note ? draft.value : note;
         field.defaultValue = note;
-        const save = button(profileBox, 'Save note', () => saveNote(seat, field.value));
+        const save = button(profileBox, 'Save note', () => {
+          saveNote(seat, field.value);
+          update();
+        });
         save.disabled = field.value === note;
         field.addEventListener('input', () => { save.disabled = field.value === note; });
         if (editing) {
@@ -706,6 +709,7 @@ const MenuActivityGames = (() => {
         speed = document.createElement('button');
         speed.type = 'button';
         speed.className = 'tally-speed';
+        speed.setAttribute('aria-label', 'Fast Play');
         speed.textContent = 'Fast Play';
         speed.addEventListener('click', () => { if (speed.isConnected) toggleFast(); });
         signal = document.createElement('p');
@@ -768,14 +772,20 @@ const MenuActivityGames = (() => {
       },
       update,
       wagerInput() {
-        if (!root?.isConnected || sizing.hidden) return null;
+        if (!root?.isConnected) return null;
+        const surface = profileBox.open ? profileBox : root;
         return {
-          surface: sizing,
-          identity: root,
+          surface,
+          identity: surface,
           input: 'native',
-          replayTouchControl: (_entry, button) => root?.isConnected === true && !sizing.hidden &&
-            sizing.contains(button) && (button === increase || button === decrease ||
-              Array.from(presets.children).includes(button))
+          replayTouchControl(_entry, button) {
+            if (!surface.isConnected || !surface.contains(button) || button.disabled ||
+                button.closest('[hidden], [inert]')) return false;
+            if (profileBox.open) return profileBox.contains(button) && button.matches('button.tally-key');
+            if (table.contains(button)) return button === speed || button.matches('button.tally-player');
+            return !sizing.hidden && sizing.contains(button) && (button === increase || button === decrease ||
+              Array.from(presets.children).includes(button));
+          }
         };
       },
       suspend() {},
