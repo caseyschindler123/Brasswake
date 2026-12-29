@@ -161,4 +161,6 @@ A rotating name on a tournament draw, customer row or crowd actor does not estab
 
 ## Decision log
 
+- 2026-12-29. Keep poker remarks short and grounded in the player’s own loss.
+
 - 2026-12-25. Use these short descriptions for authored speakers. Casey described Reid as smart, very passionate, friendly and goofy. He follows the conversation and knows his subject.

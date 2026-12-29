@@ -8,16 +8,37 @@ A selection can change until the player submits it. Charge for the round once an
 
 **Checks**  [night.cjs](../../qa/journey/night.cjs)
 
-The night journey checks the wheel. Verify the dealer, scoring and saved review separately when changing exam study.
+The player journeys check the wheel and the poker table. Focused checks cover [playing styles](../../qa/rules/poker-behavior.test.cjs), [seating](../../qa/rules/poker-room.test.cjs), [chips](../../qa/rules/poker-chips.test.cjs) and [reads and visits](../../qa/rules/poker-session.test.cjs). Verify the dealer, scoring and saved review separately when changing exam study.
 
 ## Tables and dealers
 
-- **Card room:** each region has five seated patrons and separate dealers for poker, blackjack and the wheel on the ground floor. The casino footprint is 14×7 in the first seven towns and 28×15 in Aldermoot. Walk to the relevant table to join its game. A 12×8 stable adds stalls, two visible horses and a keeper. Taverns, banks, shops, infirmaries, guildhalls, workshops, dojos and civic rooms receive furnishings and residents suited to their work. Visible business signs have a minimum 44 CSS-pixel tap target and identify the premises and its services. Walk up to the staff or station to use a service. Casino discovery keeps its published ID. Stable discovery uses a region ID independent of parcel coordinates. Town maps include discovered outlying venues. The big blind in Brasswake Hold'em ranges from 2 to 500 gold across the eight rooms. Its six seats surround the felt, with the player's cards nearest the bottom, street wagers beside their owners, and shared cards and the pot in the middle. The action panel offers a one-gold slider and blind increments. Opening shortcuts use big blinds, then pot fractions apply after a raise or on later streets. Choosing a size previews the total until the player bets or raises. In the local Still Hand build, poker offers one synthetic SQL rehearsal per street on the player’s turn. Any submission spends that street’s read. A graded success earns an observation from publicly visible wagering behavior. The history retains public board and showdown cards, the player’s own cards, wagers and earned observations. Between blackjack hands, a synthetic counting form earns a running count derived from cards already shown. The Crooked Wheel still supports its spin study and pocket selection.
-- **Aldermoot poker gallery.** The upstairs gallery has ten full-size tables, six chairs at each table and sixteen seated patrons across eight tables. The railing overlooks the games below. Weekday blinds are 1/2, 5/10, 25/50 and 100/200 gold. The Capital Open starts on demand on real Saturdays and Sundays with 60 entrants, a 500-gold entry, 2,000 chips and 10/20 blinds. Six places share 30,000 gold. An account can enter once per weekend. The owning character can resume a saved hand after the weekend.
+The ground floor has separate dealers for poker, blackjack and the wheel. Walk to the dealer to play. At the poker station the Floor Manager also offers exam study. See [room layouts and schedules](../world/settlements.md) for the building and visitor rules.
 
-- The card room contact is called Floor Manager.
+### Joining and leaving
 
-**Table SQL.** The wheel, poker and blackjack offer company reporting exercises. A report cannot reveal a hidden hand or determine the cards. The dealer settles the game and wager under the existing rules. The exam decks below remain separate.
+Each cash game has two to five opponents and a chair for you. Check names, stacks and blinds before buying 20, 50 or 100 big blinds. A changed quote requires another tap before any gold moves. Regional blinds run from 1/2 to 250/500. Aldermoot’s upstairs gallery offers 1/2, 5/10, 25/50 and 100/200 on weekdays. Its ten tables host the weekend Open.
+
+The small games draw mostly recreational players. Many limp, chase a draw or call with one pair. A few raise far too often. Higher stakes attract more skilled opponents and still have some wealthy callers. The usual game sets a regular’s tendencies. A visitor’s combat level plays no part. The first twenty Open opponents also play weekday cash games and keep their identities when the blinds rise.
+
+The lineup stays fixed during a hand. Between deals one chair at most changes occupant. Returning players keep their stacks and mood for that world day, with a fresh buy-in when below the minimum. A guest’s expedition funds only determine eligibility. Cashing out returns the player’s remaining stack. An interrupted cash game returns the last saved uncommitted stack once on load.
+
+### Playing a hand
+
+You sit at the bottom of the felt. Size a bet using the one-gold slider, blind steps, opening multiples, pot fractions or **All in**. Only the final bet or raise moves money. The pot label includes wagers in front of seats. The center stack holds the amount already collected. Tap a seat to count the chips in its stack and current wager. Inspect your seat to see the collected pile.
+
+The betting engine owns every balance. [Chip counts](../../src/poker_chips.js) by denomination move the incremental amount, make change as needed and settle to the actual recipients. Racks are tidied at each deal. A raise from 10 to 45 moves 35. The [sound](audio.md) follows the chips moved. Displayed stack heights are compact and the numeric amounts are exact.
+
+Easy decisions can take a fraction of a second. Difficult decisions, large commitments and later streets can take several seconds. Hesitation can accompany a bluff or a strong hand. Folding leaves play at normal speed. **Fast Play** shortens the remaining wait right away, stays on until switched off and leaves both your decisions and **Next hand** manual. It is a device preference. The action is chosen once before its delay. History keeps the public timing cues at either speed.
+
+Tap an opponent for their portrait, usual hours, shared visits, public action counts and a private note of up to 160 characters. The current character owns the notebook. Losing a large pot or several hands can change someone’s play. Some players chase losses, target a rival, hurry or withdraw. Skill, composure and outward reactions vary independently. Watch their gestures and occasional remarks at settlement. History shows your cards, public cards, wagers, reactions and your own reads.
+
+### Reading confidence
+
+On your turn open a portrait or **Read the table**. Browse eligible players and their Circles freely. The latest eligible raiser is suggested first. You may read someone yet to act or someone who shoved on this street. Folded players and earlier all-ins are excluded. Choosing the named read locks the person, impression and mastery decision. **Back to table** keeps the question and draft until the street changes.
+
+One submission spends the street’s read. The household’s [Circle 0–VIII policy](sql-mastery.md) can grant an automatic read. Otherwise solve an isolated Northline report. A correct answer reports apparent confidence, a partial answer gives a broader impression and an error or wrong answer reveals nothing. An eager beginner can be confident and wrong. Visible distress can make the next street easier to read. Reads give no mastery credit, reveal no hidden cards and never alter the pot.
+
+Blackjack’s between-hand study derives the running count from cards already shown. The Crooked Wheel keeps spin study and pocket selection. The three table games use isolated company reports. Exam study remains separate.
 
 ## Study rounds
 
@@ -29,9 +50,13 @@ The night journey checks the wheel. Verify the dealer, scoring and saved review 
 
 ## Tournament settlement
 
+The Capital Open accepts one entry per account on Saturday or Sunday for 500 gold. Sixty players start with 2,000 chips and 10/20 blinds. Six places share 30,000 gold. The owning character can resume after the weekend with the same hand, read and opponents. Offscreen tables resolve without animation or sound. Entrants carry mood through table changes.
+
 The device-local Saturday identifies the weekend. Finish or forfeit an older entry before registering again. Resolve one hand at every table before rebalancing. Blinds advance every eight completed rounds. Rank simultaneous eliminations by starting stack, splitting tied places’ prizes with odd gold in entrant-ID order. Forfeiting redistributes chips to the remaining players and pays no prize. Settlement records the champion and clears the run once.
 
 ## Decision log
+
+- 2026-12-29. Share table identity, timing, chip counts, visible reactions and targeted reads between cash games and the Open. Keep cash refunds and tournament checkpoints separate.
 
 - 2026-12-28. Planned for Northline. Separate table play from SQL data and from certification study.
 

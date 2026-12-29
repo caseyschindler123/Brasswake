@@ -32,7 +32,9 @@ const CapitalPoker = (() => {
   // tonight's cash roster, or advance skill when the blind level changes.
   const given = ['Kes','Lorn','Mott','Nix','Orla'];
   const name = (run,id) => id===0 ? run.name : given[(id-1)%5]+' '+houses[Math.floor((id-1)/5)];
-  const profile = id => engine().person('open-'+id,id ? name(null,id) : 'You',50);
+  const profile = id => id>0 && id<=20
+    ? {...engine().person('gallery-'+id,name(null,id),stakes[Math.floor((id-1)/5)].bb),id:'open-'+id}
+    : engine().person('open-'+id,id ? name(null,id) : 'You',50);
   function bot(run,id,n) {
     const entrant = run.entrants.find(e=>e.id===id);
     const participant = engine().mkBot(profile(id),n,entrant.mood,run.owner+'/'+run.seed);

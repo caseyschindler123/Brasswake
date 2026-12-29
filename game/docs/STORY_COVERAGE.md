@@ -4,6 +4,10 @@ Start with the [playable scene map](pilgrimage/README.md#checking-a-playable-sce
 
 Use [05_CODING_WORKFLOW.md](05_CODING_WORKFLOW.md) for current gates and scope-based criteria, with current checks selected from the inventory. A wording edit does not by itself require a complete profession journey; changed teaching, branch/checkpoint or progression behavior needs its affected checks under the current gate. Direct Dev setup does not prove an earned first-day path. Historical case counts and observations in this register describe the original releases and are not instructions to rerun every case for every edit.
 
+## Poker reactions, December 29, 2026
+
+In a synthetic 1/2 game on desktop Chromium, Jessa called, Marl raised to 10 and the player moved all in for 105. Both opponents folded. Marl clenched a fist and complained about losing half the evening. The table and hand history showed the reaction without exposing folded cards. Emulated phone WebKit and Chromium also covered selecting an opponent, backing out with a draft, spending the read and watching settlement. The other remarks and an eliminated player’s silence after the gesture were reviewed in source. No physical phone was used.
+
 ## Northline reporting lessons, December 28, 2026
 
 M-06, M-21 and the eight monastery exercises use the same office report and course records on both routes. Desktop Chromium keyboard and emulated 390 × 720 WebKit touch covered Push and the earlier Continue step, Recall the first lesson as You, the fourth and seventh study links, all 25 teacher notes and both reading orders. Turning the page directly also showed HQ, West, Portland and East with final sales of 1370. After **Save draft**, leaving, reopening and reloading preserved the SQL and allowed the completed transaction. An inconsistent synthetic record with missing tournament marks entered recovery. A fresh synthetic campaign passed the reload. No physical phone or full continuous campaign was used.

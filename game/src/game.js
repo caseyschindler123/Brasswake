@@ -10579,6 +10579,7 @@
     const before = CapitalPoker.tables(run).flat().length;
     const hand = PK.h;
     pkAfterHand(run);
+    run.seed = PK.rng ?? run.seed;
     CapitalPoker.round(run,hand);
     const remaining = CapitalPoker.tables(run).flat().length;
     PK.settled = true;
@@ -10746,7 +10747,8 @@
     if (changed) {
       if (!h.street) Sound.sfx('pokerChips',{count:PK.chips.events.reduce((n,e)=>n+e.count,0),fast:fastPoker});
       PK.streetSeen = h.street;
-      PK.log.unshift(h.street ? STN[h.street] + '.' : `${PK.names[h.sbp]} posts ${h.in[h.sbp]} small blind. ${PK.names[h.bbp]} posts ${h.in[h.bbp]} big blind.`);
+      const posted=(i,kind)=>PK.names[i]+(i?' posts ':' post ')+h.in[i]+' '+kind+' blind.';
+      PK.log.unshift(h.street ? STN[h.street] + '.' : posted(h.sbp,'small')+' '+posted(h.bbp,'big'));
       if (h.street) PK.last = PK.last.map((x,i)=>h.out[i] ? 'folded' : '');
     }
     if (h.to !== 0) {
@@ -10822,19 +10824,35 @@
       PK.result = ws.join('. ') + '. ' + (d >= 0 ? '+' : '') + d + ' gold this hand'; }
     PK.busy = false; PK.reading = false; pkDraw();
   }
-  function pkHide() {
+  function pkHide(message='You leave the poker table.') {
     clearTimeout(pokerTimer);
     pokerTurn++;
     if (PK&&!PK.open) PokerRoom.release(A);
     PK = null;
     pokerMenuWorkspace = null;
-    registeredMenus?.invalidate();
+    registeredMenus?.invalidate(message);
     Scene.refresh();
     render();
     renderHud();
   }
   function pkClose() { const net = S.casino ? S.casino.stack - PK.buy : -PK.buy; cashOut(); save(); pkHide(); toast(`You leave the table ${net >= 0 ? 'up ' + net : 'down ' + -net} gold`); }
-  function pkLeave() { if (!PK) return; if (PK.open) return pkHide(); if (PK.h && !PK.h.over) { if (PK.busy && !PK.h.out[0]) return toast('Wait for your turn, or fold first'); S.casino.stack = PK.h.stack[0]; } pkClose(); }
+  function pkWait(session) {
+    return session.h.stack[0] ? 'Wait for your turn, or fold first.' : 'You’re all in. Wait for the hand to finish.';
+  }
+  function pkLeave() {
+    if (!PK) return;
+    if (PK.open) {
+      const active=!staleDevice() && capitalRun()?.owner===capitalOwner();
+      if (active && !PK.settled && !capitalCheckpoint()) return;
+      if (PK) pkHide(active?'Capital Open saved. Resume upstairs.':undefined);
+      return;
+    }
+    if (PK.h && !PK.h.over) {
+      if (PK.busy && !PK.h.out[0]) return toast(pkWait(PK));
+      S.casino.stack = PK.h.stack[0];
+    }
+    pkClose();
+  }
   function pkProfile(session) {
     const seat=session.profileSeat;
     if (seat==null)return null;
@@ -10842,14 +10860,14 @@
     const circle=PokerSession.numeral(session.circles?.[seat]);
     const canRead=PokerSession.eligible(session,seat);
     const name=session.names[seat];
-    const lines=[PokerChips.describe(session.chips,seat)];
+    const lines=[];
     if (seat) {
       if (row) lines.push('Usual blinds '+row.bb/2+'/'+row.bb+' · '+row.hours);
       lines.push(...PokerSession.lines(S,id));
       if (session.bots[seat]?.visible>0) lines.push(session.bots[seat].visible>1?'Visibly upset.':'Looks unsettled.');
       if (!session.h.over && session.readSt===session.h.street) lines.push('This street’s read is spent.');
       else if (session.choice) lines.push('Read reserved for '+session.names[session.choice.seat]+'.');
-      else if(canRead) lines.push('Choose one opponent this street. Confidence can be misleading.');
+      else if(canRead) lines.push('Confidence can be misleading.');
     }
     return {seat,name,role:seat?(row?.role || 'Capital Open'):'Your stack',lines,canRead,
       readLabel:(session.choice?'Continue · ':'Read ')+name+' · Circle '+circle,
@@ -10902,7 +10920,7 @@
   function pkRecord() {
     return MenuActivityGames.pokerRecord({ hand: PK.h, number: PK.handNo, names: PK.names,
       result: PK.h.over ? PK.result : '', log: PK.log,
-      reads: PK.reads.map(read => ['Your read · ' + STN[read.st], read.sql, pokerReadText(read)].filter(Boolean).join('\n')) });
+      reads: PK.reads.map(read => [['Your read',STN[read.st],read.name].filter(Boolean).join(' · '), read.sql, pokerReadText(read)].filter(Boolean).join('\n')) });
   }
 
   function pokerSession(subject) {
@@ -10922,8 +10940,9 @@
       title: session.open ? 'Capital Open' : session.stake || PK_TITLE, hand: session.h, number: session.handNo,
       names: session.names, workspaceId: subject + ':' + jMenuId(session.h) + ':' + Boolean(session.reading),
       profile: session.profileSeat!=null, reading: session.reading, readSpent: session.readSt === session.h.street,
-      readingPrompt: session.reading ? 'Read '+session.names[session.choice.seat]+' · Circle '+PokerSession.numeral(session.choice.circle)+' · '+pkTask(session).ask : '',
-      finished: session.finish, size: session.size, result: session.result, log: session.log, tableNote, tournament: Boolean(field),
+      readingPrompt: session.reading ? 'Read '+session.names[session.choice.seat]+' · Circle '+(session.choice.circle?PokerSession.numeral(session.choice.circle):'zero')+' · '+pkTask(session).ask : '',
+      finished: session.finish || (!session.open && session.h.stack[0]<session.bb), size: session.size,
+      result: session.result, log: session.log, tableNote, tournament: Boolean(field),
       readReply: session.readSt === session.h.street ? pokerReadText(session.reads[0]) : '',
       leaveLabel: session.open ? session.finish ? 'Return to room' : 'Save & leave' : 'Cash out'
     });
@@ -10963,7 +10982,9 @@
     } else value = MenuActivityGames.pokerWorkspace(id, {
       portrait(doc, name, seat) {
         if (!ART) return null;
-        const actor = session.rows?.[seat-1]?.actor || {kind:'venuefolk', r:session.r, name, venueId:'open-'+session.ids[seat]};
+        const id=session.ids[seat];
+        const actor = session.rows?.[seat-1]?.actor ||
+          {kind:'folk', r:session.r, name, venueId:(id<=20?'gallery-':'open-')+id};
         const look = NpcAppearance.describe(actor);
         if (!look) return null;
         const image = doc.createElement('img');
@@ -15036,7 +15057,7 @@
           const session = pokerSession(subject);
           if (!session) return { status: 'allow' };
           if (!session.open && session.busy && !session.h.out[0])
-            return { status: 'blocked', reason: 'Wait for your turn, or fold first.' };
+            return { status: 'blocked', reason: pkWait(session) };
           return session.h.over ? { status: 'allow' } : { status: 'confirm', key: subject + ':' + session.log.length,
             reason: session.open ? 'Save the current hand and leave the tournament?' : 'Leave this hand and cash out your remaining chips?' };
         },
@@ -15502,7 +15523,7 @@
         'games.pokerLeave'(subject) {
           const session = pokerSession(subject);
           if (!session) return commandOutcome(false);
-          if (!session.open && session.busy && !session.h.out[0]) return menuRejected('Wait for your turn, or fold first.');
+          if (!session.open && session.busy && !session.h.out[0]) return menuRejected(pkWait(session));
           pkLeave();
           return menuOk();
         },
@@ -22727,6 +22748,14 @@
     }
   }
 
+  function registeredProfileDismiss(event) {
+    if (event.type!=='keydown' || event.action!=='dismiss' || event.isComposing ||
+        PK?.profileSeat==null || registeredMenus.current()?.pageId!=='games.poker') return false;
+    PK.profileSeat=null;
+    pkSchedule();
+    queueMicrotask(pkDraw);
+    return {preserveDefault:false};
+  }
   function registeredMapDismiss(event) {
     if (event.type !== 'keydown' || event.action !== 'dismiss' || event.isComposing) return false;
     const done = registeredHost.querySelector(
@@ -23147,8 +23176,9 @@
           target: control?.dataset.t, fightId: F?.live ? jMenuId(F) : undefined };
       },
       input: {
-        editor: event => event.nativeDefault && event.action !== 'dismiss' ? { preserveDefault:true } : false,
-        page: event => registeredMapDismiss(event) ||
+        editor: event => registeredProfileDismiss(event) ||
+          (event.nativeDefault && event.action !== 'dismiss' ? { preserveDefault:true } : false),
+        page: event => registeredProfileDismiss(event) || registeredMapDismiss(event) ||
           (event.nativeDefault && event.action !== 'dismiss' ? { preserveDefault:true } : false)
       },
       decorateView(view, entry) {

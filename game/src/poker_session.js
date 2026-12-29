@@ -3,7 +3,7 @@ const PokerSession = (() => {
   const P = typeof Poker === 'undefined' ? require('./poker') : Poker;
   const mastery = typeof SqlMastery === 'undefined' ? require('./sql_mastery') : SqlMastery;
   const units = ['0','I','II','III','IV','V','VI','VII','VIII'];
-  const key = id => 'p:' + id;
+  const key = id => 'p:' + (typeof id==='number' && id>0 && id<=20 ? 'gallery-'+id : id);
   const day = world => Math.floor((world.calendar?.elapsedMs || 0) / 5400000);
   function visit(world, row, bb) {
     const value = world.cardRooms?.[key(row.id)];
@@ -76,7 +76,7 @@ const PokerSession = (() => {
   function lines(actor,id) {
     const row=actor.pokerBook?.[key(id)];
     if(!row?.hands)return ['First meeting at the table.'];
-    const result=[row.hands+' hands together · '+row.sessions+' visits'];
+    const result=[row.hands+(row.hands===1?' hand':' hands')+' together · '+row.sessions+(row.sessions===1?' visit':' visits')];
     if (row.hands>=3) {
       result.push(row.calls+' calls · '+row.raises+' bets or raises');
       if(row.limps>=3)result.push('Has called the big blind before the flop several times.');
@@ -122,7 +122,7 @@ const PokerSession = (() => {
     const label=grade==='correct'?labels[c.display]:c.display>2?'fairly comfortable':c.display<2?'uneasy':'hard to judge';
     const tell=grade==='wrong'||err?'':s.names[c.seat]+' looks '+label+'.';
     s.readSt=c.street;
-    s.reads.unshift({sql,grade,tell,err,st:c.street,automatic:c.automatic});
+    s.reads.unshift({name:s.names[c.seat],sql,grade,tell,err,st:c.street,automatic:c.automatic});
     s.choice=null;
     s.reading=false;
     s.draft='';
@@ -132,6 +132,7 @@ const PokerSession = (() => {
     if (!gesture || !hand.over || !bot.visible || hand.stack[bot.me]>=hand.start[bot.me]) return gesture;
     // A player can comment on their own loss. Never name an unshown hand.
     if (bot.visible<2 || bot.hands%3!==1) return gesture;
+    if (bot.p.reaction==='impatient' && !hand.stack[bot.me]) return gesture;
     const line = bot.p.reaction==='retreat' ? 'I should have let that one go.' :
       bot.p.reaction==='impatient' ? 'Come on. Deal.' : 'There goes half my evening.';
     return gesture+' “'+line+'”';

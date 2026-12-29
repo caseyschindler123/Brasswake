@@ -1,265 +1,106 @@
 {
-  "live": "99871cdc449e65ba737c61c41f5895cd400f6b61",
-  "inputs": "f3da5d87bbab780ca9e7aba0a58e4b81e73f57a5706a3d5c52e004c9d12305c2",
+  "live": "d3dc5e05ec80081747720700ae05cde9602e1436",
+  "inputs": "c98f58e0ecfef407921a98e2e50931d32fd9666b8e16953e59114d6f8af99b8a",
   "templates": [
     {
       "guide": "dialogue",
-      "example": "game/src/pilgrimage_campaign_scenes.js",
-      "reason": "Keep the ordered Pilgrimage exchanges, saved choices and speaker cues when revisiting the office query in M-06 and M-21."
-    },
-    {
-      "guide": "quests",
-      "example": "game/src/quests.js",
-      "reason": "Retain the regional contract identifiers, prerequisites, acceptance and payout while binding each objective to a modern reporting exercise."
+      "example": "game/src/town_dialogue.js",
+      "reason": "Follow short witnessed remarks from town. The speaker reacts only to a settled loss and requires no reply."
     },
     {
       "guide": "menus",
-      "example": "game/src/game.js",
-      "reason": "Use the shipped Ledger detail workspace, native SQL workbench, enemy badge, HP meter and pressed action controls in their existing menus."
+      "example": "game/src/interface/menu_places_host.js",
+      "reason": "Keep the same dealer, active character, registered table and full-screen SQL return path."
+    },
+    {
+      "guide": "npcs",
+      "example": "game/src/scene_venues.js",
+      "reason": "Seat off-duty people with their existing appearance and preserve every staff contact."
+    },
+    {
+      "guide": "buildings",
+      "example": "game/src/interiors.js",
+      "reason": "Refit existing public rooms around the gallery table without moving external entrances or discovery IDs."
+    },
+    {
+      "guide": "assets",
+      "example": "game/src/character_roster.js",
+      "reason": "Use the approved portrait for the same person inside the room and in the seat details."
     }
   ],
   "dialogue": {
-    "revision": "fc721ffe0efecf3bd279779d6cc259f27dec916fe5de6b6bb927fd3b79612e86",
+    "revision": "d29e734d7f7db6e324d714b19da9068c62f6a2aaa11bb0ff870dac459c3f7830",
     "writers": [
-      "lesson-writer",
-      "activity-writer"
+      "table-writer",
+      "rules-writer"
     ],
-    "reviewer": "lesson-reader",
+    "reviewer": "reader",
     "verdict": "approved",
     "authority": "routine",
-    "coverage": "M-06, M-21 and the eight monastery exercises use the same office report and course records on both routes.",
-    "reading": "The independent reading found stale results on the later page. The revised return to East matches the regional hierarchy and running sales, with unchanged actions and story consequences. A recalled player observation now belongs to You.",
-    "play": "Synthetic desktop Chromium keyboard and 390 × 720 WebKit touch runs opened all 25 notes and restored a local draft after reload. Push and the older Continue route reached M-06. Both M-21 reading orders and Turn the page showed all four offices. No physical device or continuous campaign."
+    "coverage": "Both opponents folded. Marl clenched a fist and complained about losing half the evening.",
+    "reading": "The independent reader checked bets, folded hands, quiet and expressive reactions, departure and Open resume. An eliminated speaker now gestures without asking for another deal. The reader approved the repaired controls and exchange.",
+    "play": "In Chromium, Marl raised to 10, folded to the shove and complained about losing half the evening. The table and history agreed. Emulated phone tests covered watching the rest of a hand."
   },
   "changes": [
     {
       "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_character.js",
-        "game/src/style.css"
+        "arttools/packed_manifest.json",
+        "game/art/",
+        "game/src/audio/audio.js"
       ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "Circle evidence, automatic checks and bonuses",
-      "after": "The five refill sizes are 5, 10, 15, 60 and 120.",
-      "why": "Compare the Ledger actions column with the balance tests. Searched the character panel, combat and mastery guides for the previous automatic attack rules."
-    },
-    {
-      "paths": [
-        "game/src/advanced_sql.js",
-        "game/src/bundle.json",
-        "game/src/learning.js",
-        "game/src/learning/northline.js",
-        "game/src/learning/northline_course.js",
-        "game/src/learning/northline_data.js",
-        "game/src/world.js"
-      ],
-      "guide": "systems/sql-mastery.md",
+      "guide": "systems/audio.md",
       "before": "",
-      "after": "The SQLite extract has 33 tables and 225 fields.",
-      "why": "The company fixture tests and sandbox exercise the Northline model. Checked regional and advanced pools, sandbox aliases and reference links."
+      "after": "A single chip uses one dry contact, two to five chips use a short cluster and larger transfers use the stack slide.",
+      "why": "Choose the sound from actual chips moved and ship the three offline recordings."
     },
     {
       "paths": [
-        "game/src/engine.js",
-        "game/src/learning/sql_assist.js",
-        "game/src/menu_sql_workbench.js",
-        "game/src/profession_curriculum.js"
+        "game/src/interiors.js",
+        "game/src/poker_room.js",
+        "game/src/scene_b.js",
+        "game/src/scene_living.js",
+        "game/src/scene_regional_diagonal.js",
+        "game/src/scene_regional_shops.js",
+        "game/src/scene_tallyport_layout.js",
+        "game/src/scene_venues.js"
       ],
-      "guide": "systems/sql-mastery.md",
+      "guide": "world/settlements.md",
       "before": "",
-      "after": "Northline reports run on both the displayed sample and an independent dataset.",
-      "why": "SQL rules reject wrong order, multiplicity, labels and collateral updates. Checked comments, hints, table previews and other calls to Engine.grade."
+      "after": "The table preview, seated actors and deal use the same people.",
+      "why": "Hold scheduled identities across a deal and keep dealer approaches clear in smaller rooms."
     },
     {
       "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_input.js",
-        "game/src/interface/menu_ledger.js",
-        "game/src/learning_history.js",
-        "game/src/profession_learning.js",
-        "game/src/sql_mastery.js"
-      ],
-      "guide": "systems/sql-mastery.md",
-      "before": "A fresh Circle I asks for SQL every time.",
-      "after": "A filtered inner join can demonstrate named projection, a join and a filter.",
-      "why": "Mastery tests verify diagnosis, duplicate prevention and component credit. Checked teaching, calendar and character guidance for former windows."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_input.js",
-        "game/src/interface/menu_ledger.js",
-        "game/src/sql_mastery.js"
-      ],
-      "guide": "systems/sql-mastery.md",
-      "before": "",
-      "after": "Each learner has a separate four-observation skill window",
-      "why": "The Ledger learner journey switches between a new profile and a household transfer invitation and verifies both saved awards. Checked exports and skill menus."
-    },
-    {
-      "paths": [
-        "game/src/combat/combat_controller.js",
-        "game/src/combat/live_combat.js",
-        "game/src/combat/pilgrimage_competition_fight.js",
-        "game/src/game.js",
-        "game/src/style.css"
-      ],
-      "guide": "systems/combat.md",
-      "before": "Tap SQL to pause the battlefield and see eligible actions.",
-      "after": "Tap the pressed button again to stop during approach or recovery.",
-      "why": "Battle journey covers pressed state, stopping and no Boost. Searched character settings, inventory, calendar and dojo help."
-    },
-    {
-      "paths": [
-        "game/src/combat/combat_controller.js",
-        "game/src/combat/live_combat.js",
-        "game/src/game.js",
-        "game/src/menu_activity_loot.js",
-        "game/src/style.css"
-      ],
-      "guide": "systems/combat.md",
-      "before": "Earn the available bonus, even with Auto Boost off.",
-      "after": "The highest help tier follows the entire balance through its last action.",
-      "why": "Verify reveal, partial answer, damage contribution and assist shares in the controller and combat rules. Checked optional work and corpse feedback separately."
-    },
-    {
-      "paths": [
-        "game/src/combat/combat_controller.js",
-        "game/src/combat/live_combat.js",
-        "game/src/combat/pilgrimage_competition_fight.js",
-        "game/src/techniques.js"
-      ],
-      "guide": "systems/combat.md",
-      "before": "",
-      "after": "Each offensive Technique starts a six-second shared timer",
-      "why": "The action tests check swaps, interruptions and resource refusal. Compared attack powers in the catalog and checked competition isolation."
-    },
-    {
-      "paths": [
-        "game/src/combat/combat_controller.js",
-        "game/src/combat/live_combat.js",
-        "game/src/game.js",
-        "game/src/sql_mastery.js"
-      ],
-      "guide": "systems/saves.md",
-      "before": "Only a saved boolean true enables it.",
-      "after": "Attack allowances and offensive recovery belong to the acting character.",
-      "why": "Save and controller checks exercise scoped balances and learner isolation. Checked migration and inventory references for retired preferences."
-    },
-    {
-      "paths": [
-        "game/src/farm_tasks.js",
-        "game/src/game.js",
-        "game/src/interface/farm_screen.js",
-        "game/src/learning/reid_lessons.js",
-        "game/src/profession_curriculum.js",
-        "game/src/profession_learning.js",
-        "game/src/story/first_day.js"
-      ],
-      "guide": "systems/professions.md",
-      "before": "",
-      "after": "Practice uses independent company records, including Northline staging feeds.",
-      "why": "The profession and wilderness tests check gameplay conditions separately from SQL. Checked Reid, nursery, taming, foraging and crafting."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/learning.js"
-      ],
-      "guide": "systems/fishing.md",
-      "before": "",
-      "after": "Resolve the saved question ID against the local business catalog.",
-      "why": "Checked landing state, deadline, work decisions and private draft migration against fishing and continuity rules."
-    },
-    {
-      "paths": [
-        "game/src/casino.js",
-        "game/src/menu_activity_games.js",
-        "game/src/poker.js"
-      ],
-      "guide": "systems/card-room.md",
-      "before": "",
-      "after": "The wheel, poker and blackjack offer company reporting exercises.",
-      "why": "The wheel journey checks the worked example and independent prompt. Reviewed hand display, dealer settlement and exam study for leakage."
-    },
-    {
-      "paths": [
-        "game/src/dungeon_expeditions.js",
-        "game/src/dungeons.js",
-        "game/src/game.js",
-        "game/src/pilgrimage_expeditions_depths.js",
-        "game/src/quests.js",
-        "game/src/town_quests.js"
+        "game/src/character_worlds.js"
       ],
       "guide": "01_ARCHITECTURE.md",
       "before": "",
-      "after": "Only the host activity can settle a grade.",
-      "why": "Contract, bounty and dungeon checks use business forms with preserved IDs. Searched rumors, first-day rules, hidden tables and optional expedition paths."
+      "after": "A cash interruption refunds only the saved stack once.",
+      "why": "Persist world visits while keeping cash and tournament recovery separate."
     },
     {
       "paths": [
+        "game/src/poker_session.js"
+      ],
+      "guide": "systems/card-room.md",
+      "before": "A graded success earns an observation from publicly visible wagering behavior.",
+      "after": "A correct answer reports apparent confidence, a partial answer gives a broader impression and an error or wrong answer reveals nothing.",
+      "why": "Lock one named target and one mastery decision across navigation and re-raises."
+    },
+    {
+      "paths": [
+        "game/src/bundle.json",
+        "game/src/capital_poker.js",
         "game/src/game.js",
-        "game/src/learning.js",
-        "game/src/pilgrimage_campaign.js",
-        "game/src/pilgrimage_campaign_lessons.js",
-        "game/src/pilgrimage_campaign_text.js"
+        "game/src/menu_activity_games.js",
+        "game/src/poker.js",
+        "game/src/poker_chips.js",
+        "game/src/style.css"
       ],
-      "guide": "story/dojos.md",
-      "before": "Davy teaches sorting and ties, Ines teaches top and bottom lists",
-      "after": "The three Tallyport topics are queues and missing values, combining conditions, and sorting with limits.",
-      "why": "The lesson checks cover all regions, invalid and valid answers and draft normalization. Inspected specialists, masters, Ledger practice and first-day references."
-    },
-    {
-      "paths": [
-        "game/src/combat/combat_controller.js",
-        "game/src/combat/live_combat.js",
-        "game/src/techniques.js"
-      ],
-      "guide": "story/dojos.md",
-      "before": "ordinary techniques ask opponent SQL Circle +1",
-      "after": "Ordinary offensive Techniques use the same question distribution and allowance as Attack.",
-      "why": "Verified tier-independent decks and advanced practice. Checked class and special fight rules."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/pilgrimage_campaign_lessons.js",
-        "game/src/pilgrimage_campaign_scenes.js",
-        "game/src/pilgrimage_campaign_text.js"
-      ],
-      "guide": "STORY_BIBLE.md",
-      "before": "The orders and boarding tables are examples for learning SQL.",
-      "after": "The order examples and office sales reports are examples for learning SQL.",
-      "why": "Replayed both memory and later choice paths. Checked the continuity notes, lesson source, manuscript and actual query rows."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/menu_activity_loot.js"
-      ],
-      "guide": "systems/inventory.md",
-      "before": "SQL Boost still pauses the scene.",
-      "after": "Opening an offensive question pauses combat.",
-      "why": "Verified satchel and controller behavior and searched the gameplay and calendar guides for earlier pause descriptions."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/combat/combat_controller.js"
-      ],
-      "guide": "world/calendar.md",
-      "before": "The SQL Boost choice suspends that clock and the scene until selection or cancellation.",
-      "after": "The calendar uses ordinary query timing.",
-      "why": "Checked foreground timing, calendar pauses and combat question entry against the controller and live simulation."
-    },
-    {
-      "paths": [
-        "game/src/engine.js"
-      ],
-      "guide": "systems/sql-mastery.md",
-      "before": "",
-      "after": "Creating a table from a query reports the number of rows copied.",
-      "why": "Sandbox reset exposed the prior write count after CREATE TABLE AS. Checked fresh and existing tables, temporary and empty results and reset against the SQL rule and browser journey."
+      "guide": "systems/card-room.md",
+      "before": "each region has five seated patrons and separate dealers for poker, blackjack and the wheel on the ground floor.",
+      "after": "Each cash game has two to five opponents and a chair for you.",
+      "why": "Share paced turns, visible mood, chip transfers and read controls across variable tables and the Open."
     }
   ]
 }

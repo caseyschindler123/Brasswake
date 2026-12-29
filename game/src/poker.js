@@ -348,8 +348,10 @@ const Poker = (() => {
     const draw = key=>fraction(id+'/'+key);
     const choose = (key,list)=>list[Math.floor(draw(key)*list.length)];
     let roll = draw('skill')*100;
-    const skill = field(bb).findIndex(weight=>(roll-=weight)<0);
-    const style = choose('style',skill===0 ? [0,0,0,0,1,2,2,2,3,3] : [0,1,2,3,4,5,6,7]);
+    // Anchor a wealthy caller and a reckless opener even when all visitors are away.
+    const skill = id==='regular-37' ? 0 : field(bb).findIndex(weight=>(roll-=weight)<0);
+    const style = id==='regular-37' ? 0 : id==='regular-3' ? 3 :
+      choose('style',skill===0 ? [0,0,0,0,1,2,2,2,3,3] : [0,1,2,3,4,5,6,7]);
     const type = ARCH[style], p = {...SOLID,id,name,bb,skill,style,tag:type.tag};
     for (const key of ['open','limp','def','tb','agg','bluff','station','nit','chase','tp','noise']) {
       if (type[key]!=null) p[key] += (type[key]-p[key])*[1,.7,.38,.18][skill];
@@ -367,7 +369,7 @@ const Poker = (() => {
   }
   function regulars(r) {
     const start = (r-1)*5;
-    return NAMES.slice(start,start+5).map((name,i)=>person('regular-'+(start+i),name,ROOM[r-1].bb));
+    return NAMES.slice(start,start+5).map((name,i)=>person('regular-'+(start+i+1),name,ROOM[r-1].bb));
   }
   return { SOLID, ARCH, ROOM, regulars, person, seatWeight, mood, circle, impression, timing,
     ev, catOf, CAT, R, SU, SUITS, SYM, RCH, name, deal, legal, act, posOf, equity, draws, mkTable, track, mkBot, botStart, botEnd, decide, readForm, readTell, PCT, cls, CA, CB, withRandom(fn, operation) {

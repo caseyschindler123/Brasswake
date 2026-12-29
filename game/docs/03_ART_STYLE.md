@@ -135,7 +135,7 @@ Physical stalls use projected rails and posts with retained soil and bedding. Th
 
 The expanded Aldermoot casino uses a 28×15 footprint. The facade composes the existing limestone, roof, upper windows and original door around the wider entrance. The landmark packer regenerates the facade and registers its door overlay with the traced ground contacts.
 
-The upper floor is a gallery. A 12×4 opening framed by a rail exposes the actual downstairs tables and furnishings. The upstairs floor mask blocks movement into the opening and keeps a continuous aisle around it. Ten full-size poker tables reuse the downstairs table painting at its native playing scale. Six chairs define each full-size table, and seated players occupy most tables. Dealers stand at the aisle edge with a clear approach. Warm wood upstairs and pale stone below make the change in level visible through the rail. On the street-facing edge, the raised gallery sill, visible wall face and shadow above the paving use the same elevation cue as the dojo cutaway. Verify the exterior sightline from inside as well as the facade from the street. The final table and registration are near the landing. Future layout changes must verify the facade, aperture, staircase, room sightlines, table scale and accessible aisles together on desktop and phone.
+The upper floor is a gallery. A 12×4 opening framed by a rail exposes the actual downstairs tables and furnishings. The upstairs floor mask blocks movement into the opening and keeps a continuous aisle around it. Ten full-size poker tables reuse the downstairs table painting at its native playing scale. Six chairs define each full-size table. Weekday cash games use four tables with variable attendance. Ground-floor poker uses the gallery scale except at the measured Tallyport table. Keep an open seat and a clear route to each dealer. Dealers stand at the aisle edge with a clear approach. Warm wood upstairs and pale stone below make the change in level visible through the rail. On the street-facing edge, the raised gallery sill, visible wall face and shadow above the paving use the same elevation cue as the dojo cutaway. Verify the exterior sightline from inside as well as the facade from the street. The final table and registration are near the landing. Future layout changes must verify the facade, aperture, staircase, room sightlines, table scale and accessible aisles together on desktop and phone.
 
 ### Custom building footprints
 
@@ -415,6 +415,8 @@ The original frontal paintings used these materials. For the packed registration
 The approved study used three 1024 × 512 plates for the reed bank, willow wood and tidal inlet, with a 73 × 78 hart layer. The encounter uses the 410 × 440 profile art/f/F12_2.webp. [Habitat framing](../src/taming_habitats.js) owns all 24 views and pose contacts.
 
 ## Decision log
+
+- 2026-12-29. Match ground-floor poker scale to the gallery where the floor permits. Preserve the surveyed Tallyport table and reuse the painted fittings.
 
 - 2026-12-28. Allow up to the new 10 MiB boundary for effects while retaining the existing quality checks.
 
