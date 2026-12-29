@@ -731,7 +731,7 @@ async function murderFloor(ctx) {
   },{lane,key});
   assert.equal(before.level,9);
   assert.equal(before.savedId,before.id);
-  await page.reload({waitUntil:'domcontentloaded'});
+  await reloadShakedown(page,ctx.log);
   assert.equal(await page.evaluate(()=>window.qaLegacyDemand),before.id,'Reload must start with the old demand.');
   await enter();
   await page.waitForFunction(({clock})=>{

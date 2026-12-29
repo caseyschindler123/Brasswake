@@ -100,8 +100,28 @@ async function run(ctx){
   const {page,profile,log,capture}=ctx,phone=profile.startsWith('phone');
   await enter(ctx,'Shea');
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.evaluate(()=>Scene.hop(1023,2040));
+  // Salt crystals and other resources can occupy the requested tile.
+  // Check the same x=1024 crossing before moving. The game otherwise
+  // relocates the actor and slides around the obstacle on the way back.
+  const pathY=await page.evaluate(()=>{
+    const {world}=Scene.debug();
+    for(const offset of [0,-1,1,-2,2,-3,3]){
+      const y=2040+offset;
+      let clear=true;
+      for(let dx=0;dx<=2;dx++)for(let dy=0;dy<=2;dy++){
+        const i=(y+dy)*world.w+1023+dx;
+        if(!world.seen[i]||world.solid[i]||world.occ.has(i)||world.t[i]===4)clear=false;
+      }
+      if(clear){
+        Scene.hop(1023,y);
+        return y;
+      }
+    }
+    throw Error('No clear crossing beside the four-chunk junction');
+  });
+  log('Vertical crossing from 1023,'+pathY);
   await page.waitForFunction(()=>Scene.viewSettled());
+  assert.deepEqual(await page.evaluate(()=>Scene.pos()),[1023,pathY]);
   await junction(page);
   for(const sign of [1,-1]){
     const sample=await walk(page,phone,sign);
@@ -109,7 +129,8 @@ async function run(ctx){
     assert.equal(sample.scale,phone?3:1);
     assert.equal(Math.round(sample.zoom*100/(phone?2:3)),115);
     assert.ok(sample.steps>=3);
-    assert.ok(Math.abs(sample.fx-sample.fy+1017)<.05);
+    assert.ok(Math.abs(sample.fx-sample.fy+pathY-1023)<.05);
+    assert.ok((sample.fx-1024)*sign>0,'Walk across the 1024 boundary in each direction');
   }
   await capture('field-path');
   // Lose one cached surface. The visible hole must refill on a later frame
