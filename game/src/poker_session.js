@@ -84,10 +84,12 @@ const PokerSession = (() => {
     return result;
   }
   // Only moves that are already visible can affect the read.
+  // Old Open checkpoints can have just the street marker or only the read log.
+  const spent = s => (Number.isInteger(s.readSt) && s.readSt>=0) || !!s.reads?.length;
   function eligible(s,seat) {
     const h=s.h;
     if (!Number.isInteger(seat)||seat<1||seat>=h.n||h.out[seat]||h.out[0]||h.over||h.to!==0||s.busy||
-        s.readSt===h.street||h.stack[0]<=0) return false;
+        spent(s)||h.stack[0]<=0) return false;
     if (s.choice && s.choice.street===h.street && s.choice.seat!==seat) return false;
     return h.stack[seat]>0 || s.moves.some(m=>m.seat===seat&&m.street===h.street&&m.amount>0);
   }
@@ -137,7 +139,7 @@ const PokerSession = (() => {
       bot.p.reaction==='impatient' ? 'Come on. Deal.' : 'There goes half my evening.';
     return gesture+' “'+line+'”';
   }
-  return {visit,signature,lineUp,storeCash,observe,note,lines,eligible,target,startStreet,choose,resolve,
+  return {visit,signature,lineUp,storeCash,observe,note,lines,spent,eligible,target,startStreet,choose,resolve,
     reaction,numeral:i=>units[i],savedNote:(actor,id)=>actor.pokerBook?.[key(id)]?.note || ''};
 })();
 if(typeof module!=='undefined')module.exports=PokerSession;

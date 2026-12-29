@@ -48,7 +48,6 @@ const MenuActivityGames = (() => {
     actions: [
       { id: 'games.pokerAct', label: 'Play', role: 'primary', command: 'games.pokerAct' },
       { id: 'games.pokerNext', label: 'Next hand', role: 'primary', command: 'games.pokerNext' },
-      { id: 'games.pokerRead', label: 'Read the table', role: 'secondary', command: 'games.pokerRead' },
       { id: 'games.pokerRun', label: 'Run query', role: 'primary', command: 'games.pokerRun' },
       { id: 'games.pokerBack', label: 'Back to table', role: 'secondary', command: 'games.pokerBack' },
       { id: 'games.pokerLeave', label: 'Cash out', role: 'secondary', command: 'games.pokerLeave' },
@@ -293,7 +292,7 @@ const MenuActivityGames = (() => {
     };
   }
 
-  function readPoker({ contextId, revision, title, hand, number, names, workspaceId, reading, readSpent, profile,
+  function readPoker({ contextId, revision, title, hand, number, names, workspaceId, reading, profile,
     finished, size, result, phase, readingPrompt, readReply, tableNote, tournament = false, leaveLabel, log = [] }) {
     if (contextId == null || !hand || workspaceId == null) return null;
     const action = (id, label, target, reason) => ({ id, label, target, reason, revision });
@@ -316,7 +315,6 @@ const MenuActivityGames = (() => {
       if (legal.canRaise && Number.isSafeInteger(size) && size >= legal.minTo && size <= legal.maxTo) {
         actions.push({ ...action('games.pokerAct', (hand.cur ? 'Raise to ' : 'Bet ') + size, ['raise', size]), tableAction: 'raise' });
       }
-      actions.push({ ...action('games.pokerRead', undefined, undefined, readSpent ? 'You already read this round.' : undefined), tableAction: 'read' });
     } else if (!reading) {
       turnNote = phase ? (phase==='action'?log[0]:'') : [names[hand.to] ? names[hand.to] + ' is thinking…' : 'Waiting for the next turn.', log[0]]
         .filter(Boolean).join('\n');
@@ -536,7 +534,7 @@ const MenuActivityGames = (() => {
       if (seat !== 0 && readLabel) {
         const action = button(profileBox, readLabel, () => readSeat(seat), 'primary');
         action.disabled = !canRead;
-        if (canRead) add(profileBox, 'small', '', 'One read this street. Choosing a player locks your choice.');
+        if (canRead) add(profileBox, 'small', '', 'One read per hand. Submitting a query or getting an automatic read uses it.');
       }
       if (people?.length) {
         const list = add(profileBox, 'div', 'tally-people');
@@ -651,7 +649,13 @@ const MenuActivityGames = (() => {
           const identity=add(player,'span','tally-identity');
           const title=add(identity,'b','');
           add(title,'span','',name);
-          const position=seat===hand.btn?['D','Dealer']:seat===hand.sbp?['SB','Small blind']:seat===hand.bbp?['BB','Big blind']:null;
+          if(seat===hand.btn){
+            const dealer=add(player,'span','tally-dealer','D');
+            dealer.setAttribute('role','img');
+            dealer.setAttribute('aria-label','Dealer');
+            dealer.title='Dealer';
+          }
+          const position=seat===hand.sbp?['SB','Small blind']:seat===hand.bbp?['BB','Big blind']:null;
           if(position){
             title.append(' ');
             add(title,'abbr','',position[0]).title=position[1];

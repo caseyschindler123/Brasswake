@@ -1,108 +1,59 @@
 {
-  "live": "9fe109bb4f312c985fd5554caaad4b9a0c97e344",
-  "inputs": "bef6a4c690cadc155a50213a566ff5e3924213a82f35c30cbbb9a5795665e479",
+  "live": "b7372d210747cb45193d5dc6fd6e31501a52ddfc",
+  "inputs": "40c3639070b47376697a50169d8ca41b4d9ede4628f4a469b16d5d25f81b726b",
   "templates": [
     {
       "guide": "menus",
-      "example": "game/src/game.js",
-      "reason": "Reuse the character entry cover and its retry controls during interrupted drawing and audio startup. Preserve the existing roster and combat SQL workspace underneath."
+      "example": "game/src/interface/menu_components.css",
+      "reason": "Keep the registered poker workspace, profile dialog and SQL editor. Reuse the current betting controls and their layout after removing the separate read action."
     }
   ],
   "dialogue": {
-    "revision": "e1c4a53a3befbf19feebed30c7e12a28417fba55674c3b7841e1ca966e53afd3",
-    "unaffected": "Shared startup, sound and canvas changes only affect the loading cover and field rendering. No dialogue, scripted choices or character interactions change."
+    "revision": "9282b76946aff2c288fb547d54fa642df1d18a58889cdb2e8468acae6139d9e0",
+    "unaffected": "Player guidance and menu labels change. No character dialogue, scripted scene, reaction or speaking order changes."
   },
   "changes": [
     {
       "paths": [
-        "game/src/game.js",
-        "game/src/audio/audio.js",
-        "game/src/shell.html",
-        "game/src/style.css"
+        "game/src/style.css",
+        "game/src/menu_activity_games.js"
       ],
-      "guide": "systems/menus.md",
-      "before": "**Continue without sound** preserves saved levels.",
-      "after": "Missing recordings and failed starts retry automatically.",
-      "why": "The existing cover offers a gesture when required and a way back to the roster. Arrival recovery exercises both cases. Checked menus, audio and architecture for old choices."
-    },
-    {
-      "paths": [
-        "game/src/audio/audio.js",
-        "game/src/game.js"
-      ],
-      "guide": "systems/audio.md",
-      "before": "Give each attempt eight seconds and retry missing recordings once automatically.",
-      "after": "There is no deadline for the complete set.",
-      "why": "Keep successful buffers through missing files and failed starts. Mixer tests cover slow progress and activation. Checked loading and sound instructions in menus and architecture."
-    },
-    {
-      "paths": [
-        "game/src/audio/audio.js",
-        "game/src/game.js"
-      ],
-      "guide": "systems/audio.md",
-      "before": "Continuing silently turns off both channels for this entry without saving a preference.",
-      "after": "A recording that decodes but fails to start still blocks entry.",
-      "why": "Verify music and active loops before committing the landing. Arrival recovery forces a failed start and checks the saved settings. Searched guides for silent entry and enable sound."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/game.js",
-        "game/src/audio/audio.js"
-      ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "Audio failures allow another attempt or temporary silence.",
-      "after": "Verify both canvas sizes, a painted world pixel and enabled destination playback before committing the transition.",
-      "why": "Entry tests reject an unpainted world and incomplete playback. Checked menus and audio for exceptions including Practice and saved mute."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/game.js",
-        "game/src/scene_controls.js"
-      ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "Resume repaints before restarting movement.",
-      "after": "Resume replaces a surface that never recovered and verifies the repaint before restarting movement.",
-      "why": "Combat display recovery opens the actual SQL workspace, interrupts drawing and restores an unsent draft. Field HUD tests exercise paused painting and stale callbacks. Checked combat, menu and architecture references."
-    },
-    {
-      "paths": [
-        "game/src/game.js"
-      ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "visibility, dimensions, audio state and character image cache counters",
-      "after": "both canvas sizes, standalone and combat prompt flags",
-      "why": "The bounded local diagnostics add context to future interruption reports without saving drafts. Checked the architecture, saves and open issues."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/scene_tallyport_view.js"
-      ],
-      "guide": "artwork/field.md",
-      "before": "removes that rounding from the player’s light alone.",
-      "after": "Remove that small shift from the player, shadow, transparency circle",
-      "why": "Daylight checks hold the pose fixed across direction changes. Checked the field, lighting and movement guides. Preserve actor art and ordering."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js"
-      ],
-      "guide": "artwork/field.md",
-      "before": "The cache keeps 70 chunks or the current visible set if larger.",
-      "after": "The cache keeps 28 chunks on a stage with a short side up to 560 CSS pixels and 70 on larger stages.",
-      "why": "Field checks bound retained terrain while preserving the visible set. Checked the field guide and architecture for prior cache limits."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js"
-      ],
-      "guide": "artwork/field.md",
+      "guide": "systems/card-room.md",
       "before": "",
-      "after": "Keep the last matching pose available while each person remains in view.",
-      "why": "Release fallback poses outside the view and stale references on world replacement. Checked the field guide, HUD tests and character reentry."
+      "after": "A large white button marked D sits in front of the dealer.",
+      "why": "Keep the button clearly separate from regular chips, blinds and cards while actions and bets change."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/menu_activity_games.js",
+        "game/src/interface/menu_components.css",
+        "game/src/interface/menu_components.js",
+        "game/src/learning/practice_scenarios.js"
+      ],
+      "guide": "systems/card-room.md",
+      "before": "On your turn open a portrait or **Read the table**.",
+      "after": "On your turn, tap an opponent’s seat and choose **SQL Read** in their profile.",
+      "why": "Move reads to the chosen profile, show the SQL Circle there, recover space for wagers and update practice labels."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/poker_session.js"
+      ],
+      "guide": "systems/card-room.md",
+      "before": "One submission spends the street’s read.",
+      "after": "You get one read per hand in cash games and the Capital Open.",
+      "why": "Enforce one completed read across streets and saved hands using the existing history or the spent street marker."
+    },
+    {
+      "paths": [
+        "game/src/poker_session.js"
+      ],
+      "guide": "systems/sql-mastery.md",
+      "before": "Selecting the opponent fixes one ordinary prompt decision for that street.",
+      "after": "Either an automatic read or one submission spends the hand’s only read.",
+      "why": "Apply the same budget to mastery and prompted attempts while preserving grading and the draft on return."
     }
   ]
 }

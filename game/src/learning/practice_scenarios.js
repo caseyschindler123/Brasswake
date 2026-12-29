@@ -72,7 +72,7 @@ const PracticeScenarios = (() => {
       scenario('sandbox','SQL sandbox','Read or edit disposable practice data. Open SQL has no answer grade.'),
       scenario('casino','Casino reads','Run queries using the game’s table or betting rules. Open SQL has no answer grade.',[
         option('game','Table',[['wheel','Crooked Wheel · study'],['bet','Crooked Wheel · bet'],
-          ['blackjack','Blackjack · count'],['poker','Poker · read the table'],['capital','Capital Poker · read the table']])])
+          ['blackjack','Blackjack · count'],['poker','Poker · SQL reads'],['capital','Capital Poker · SQL reads']])])
     ])
   ];
   const catalogue = new Map(groups.flatMap(g=>g.scenarios.map(s=>[s.id,s])));

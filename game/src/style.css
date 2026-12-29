@@ -2260,7 +2260,29 @@ body:not(:has(> #placebar)) #app:not(.prologue):has(#stage:not([hidden])) {
 .tally-seat.seat-1,.tally-seat.seat-2 { left:17%; }
 .tally-seat.seat-4,.tally-seat.seat-5 { left:83%; }
 .tally-seat:is(.seat-0,.seat-1,.seat-5) { flex-direction:column-reverse; }
-.tally-player { display:flex; align-items:center; gap:4px; padding:4px 6px; max-width:100%; min-height:44px; min-width:44px; border:1px solid #ad9463; border-radius:7px; background:#1b2521f7; box-shadow:0 2px 4px #0008; text-align:start; }
+.tally-player { position:relative; display:flex; align-items:center; gap:4px; padding:4px 6px; max-width:100%; min-height:44px; min-width:44px; border:1px solid #ad9463; border-radius:7px; background:#1b2521f7; box-shadow:0 2px 4px #0008; text-align:start; }
+.tally-dealer {
+  position:absolute; display:grid; place-items:center; width:clamp(26px,5cqw,40px); aspect-ratio:1;
+  border:2px solid white; border-radius:50%; background:white; color:#15241e;
+  box-shadow:inset 0 0 0 1px #939992,0 2px #babeb9,0 3px 4px #0009;
+  font:800 clamp(17px,3cqw,25px)/1 Georgia,serif; pointer-events:none;
+}
+.seat-0 .tally-dealer,.seat-3 .tally-dealer { left:calc(50% + min(16cqw - 29px,72px)); }
+.seat-0 .tally-dealer { bottom:calc(100% + 6px); }
+.seat-3 .tally-dealer { top:calc(100% + 6px); }
+:is(.seat-1,.seat-2) .tally-dealer { left:calc(100% + 6px); }
+:is(.seat-4,.seat-5) .tally-dealer { right:calc(100% + 6px); }
+:is(.seat-1,.seat-5) .tally-dealer { top:0; }
+:is(.seat-2,.seat-4) .tally-dealer { bottom:8px; }
+/* Reserve room for the button beside long all-in amounts at the ends of the table. */
+@container (max-width:620px) {
+  :is(.seat-0,.seat-3):has(.tally-dealer) :is(.tally-action,.tally-wager) {
+    max-width:calc(32cqw - 36px); white-space:normal; transform:translateX(-16px);
+  }
+}
+@container (max-height:315px) {
+  :is(.seat-1,.seat-5) .tally-dealer { top:-27px; }
+}
 .tally-seat.acting .tally-player,.tally-seat.winner .tally-player { border-color:#ffdc86; outline:2px solid #e7b954; }
 .tally-seat.folded .tally-player { background:#262925eb; border-color:#857b60; color:#d0c7b2; }
 .tally-avatar { width:clamp(25px,4.6cqw,45px); height:clamp(25px,4.6cqw,45px); object-fit:cover; border-radius:5px; }
@@ -2299,10 +2321,11 @@ body:not(:has(> #placebar)) #app:not(.prologue):has(#stage:not([hidden])) {
 .tally-action[hidden],.tally-wager[hidden] { display:none; }
 @media (orientation:portrait) {
   .menu-ui-surface-poker-table .activity-poker-table {
-    grid-template-rows:clamp(clamp(228px,85vw,375px),calc(100dvh - 378px),560px) 1fr;
+    grid-template-rows:clamp(clamp(228px,85vw,375px),calc(100dvh - 334px),560px) 1fr;
   }
 }
 @container (max-width:360px) {
+  .tally-dealer { width:23px; font-size:15px; }
   :is(.tally-speed,.tally-auto) { font-size:12px; padding-inline:5px; }
 }
 .tally-signal { color:#f4dfb0; font:italic 16px/1.2 var(--body); }
@@ -2404,7 +2427,6 @@ body:not(:has(> #placebar)) #app:not(.prologue):has(#stage:not([hidden])) {
   .tally-chips { gap:2px; }
 }
 @container (max-width:440px) {
-  .tally-player { position:relative; }
   .tally-seat:not(.seat-0) .tally-player { padding-inline-start:26px; }
   .tally-player .tally-avatar { position:absolute; left:3px; top:3px; height:22px; }
   .tally-seat:not(.seat-0) .tally-identity small { margin-left:-23px; }
