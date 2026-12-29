@@ -4,6 +4,15 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Hold’em regulars, table reads and Fast Play
+
+On 2026-12-29 UTC [PR #74](https://github.com/caseyschindler123/Brasswake/pull/74) shipped `b5dc11240897f81bf93453c6ca3124844de1a389`. The [card rooms](systems/card-room.md) now seat regulars and visitors by local hour. Opponents vary in skill, temperament and pace. Players can watch after folding, switch Fast Play on or off, keep private notes and read one opponent’s apparent confidence per street. The table shows denomination stacks and plays chip sounds from actual transfers.
+
+The [candidate review](https://github.com/caseyschindler123/Brasswake/actions/runs/52419279367) passed 187 journeys. Local checks covered all 24 ground-floor dealers, interrupted cash recovery and a resumed Capital Open hand. Replaying a fold at normal speed, in Fast Play and with mid-hand changes produced the same actions and settlement. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52424840653) published the reviewed archive once. All 27 hosted journeys passed on desktop Chromium and emulated phone Chromium and WebKit. The public HTML and three chip recordings matched the tested files. No physical handset or long-term economy study was included.
+
+- HTML SHA-256 `ba04b2858834b5e850e79cac28f6f07965e6d90d626d05432ab514ead7ac30bc`
+- Archive SHA-256 `3846b9afb14d99b40490fa7c17060fbc31ffb70d5eec5e8e85a03b3088862771`
+
 ## Northline SQL and combat allowances
 
 On 2026-12-28 UTC [PR #72](https://github.com/caseyschindler123/Brasswake/pull/72) shipped `d3dc5e05ec80081747720700ae05cde9602e1436`. The [SQL course](systems/sql-mastery.md) uses synthetic Business Central reporting data. The [monasteries](story/dojos.md) and Ledger teach the same skills. Personal checks track independent work and [ordinary combat](systems/combat.md#choosing-an-action) counts offensive actions by enemy Circle.
