@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Stable field movement and terrain
+
+On 2026-12-29 UTC [PR #90](https://github.com/caseyschindler123/Brasswake/pull/90) shipped `a0ee5d39fc5241f65eb5d94abdc0cb446f59236e`. The planned 29 December changes in [architecture](01_ARCHITECTURE.md) and [field rendering](artwork/field.md) are live. The field shares camera placement across terrain, scenery, people and interactive labels. Projected terrain is reused during travel. Minimum zoom stays at 115%.
+
+The [review](https://github.com/caseyschindler123/Brasswake/actions/runs/52493513892) passed 580 checks and 193 gameplay journeys. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52499475824) passed 27 hosted journeys across desktop Chromium and emulated phone Chromium and WebKit. The review and publication each ran once. During the first hosted WebKit arrival, the server returned HTTP 503 for one weapon image. It then returned HTTP 200 with the exact manifest bytes. Only that hosted WebKit job ran again. The public HTML and all profiles matched the tested package.
+
+Across 288 local Chromium walks against the previous SQL release at 115%, pooled desktop FPS rose from 36.3 to 41.2 and simulated phone FPS from 34.5 to 38.3. The 95th percentile frame time fell from 50 to 33.4 ms on both. Frames over 100 ms rose from 9 to 12 on desktop and fell from 13 to 5 on phone. Physical iPhone motion and a supplemental high-density WebKit reload timeout remain [open checks](OPEN_ISSUES.md).
+
+- HTML SHA-256 `d4ab7431b8d4e4d3f0643462b362c6a1547aef4145d48db91e8742e33e7d96cc`
+- Archive SHA-256 `e2ed560390f454aaeb991ee77149e6224185c2f848682f721627317c198c8239`
+
 ## SQL questions, keyboard and retail counters
 
 On 2026-12-29 UTC [PR #88](https://github.com/caseyschindler123/Brasswake/pull/88) shipped `69174c6643a27dcb9e4fb1fdc02b58da4894365a`. [SQL questions](systems/sql-mastery.md) give the business request directly. Poker keeps the opponent and attempt limit in the header. The [keyboard switch](systems/menus.md#query-workspace) requests focus during the tap. [Retail counters](guides/menus.md) share the Stallkeeper’s Buy, Sell and Services sections where available.
