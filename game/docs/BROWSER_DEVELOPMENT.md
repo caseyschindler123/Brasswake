@@ -17,6 +17,7 @@ Use the [local benchmark](../qa/field-bench.cjs) from a registered checkout in `
 ```powershell
 node qa/temporary.cjs qa/field-bench.cjs --before "$before" --old-zoom 115 --runs 3
 node qa/temporary.cjs qa/field-bench.cjs --before "$before" --old-zoom 115 --diagnose
+node qa/temporary.cjs qa/field-bench.cjs --before "$before" --old-zoom 115 --directions --runs 3
 ```
 
 The first command compares the same effective 115% on both builds. The candidate starts with a saved 110% and must clamp it to 115%. Omit `--old-zoom` to also measure the previous 110% on each pass. The candidate measurement is shared across both comparisons. Each profile reverses build order on even runs. For standalone sampling, use `--baseline` in the pre-change checkout when the script is available there, or no arguments in the candidate. Use `--profile desktop` or `--profile phone` to isolate one device. Each window lasts 1,600 ms by default. For longer observations set `--ms` up to 10,000. A changed street, blocked input, unexpected zoom or interrupted capture invalidates the run. Check the raw evidence and [controls](../qa/system/field-bench.test.cjs) before investigating a new route.
@@ -27,6 +28,8 @@ The managed `logs` folder gets newline-delimited JSON with package identities, r
 
 The second command runs a separate instrumented pass. Divide Canvas 2D call counts and synchronous scene loop milliseconds by `diagnostics.loops` in each sample. Overlay and corner map operations are subsets of the canvas totals. Terrain hits and misses count chunk reads, including a miss served by the fallback. Startup and movement windows include Chromium CPU samples by function name. Compare self counts and inclusive stack counts separately. For example, look under `draw`, `paintEnvironmentLight`, `paintEnvironmentWeather`, `localChart`, `stepAdventurers`, `combatStep` and `save`. Calls with the same name share a count. Unobserved functions may be too short to sample. The instrumentation adds work. Keep its timing separate from clean trials. Neither pass establishes physical phone behavior, GPU cost or release readiness.
 
+Use the third command to isolate up and down travel through the woodland, a diagonal along the same clearing, and a vertical walk on Tallyport paving. These use the corresponding arrow keys or joystick headings. The two routes have different lengths on screen even at equal speed in world tiles. Compare each direction with its counterpart on the other build. Combine `--directions` with `--diagnose` to see `terrainPaint`, the number of new ground canvases entering the cache. Prewarming counts. Moving a previously seen canvas to the recent end does not.
+
 ## Limits of prepared journeys
 
 The shore-cottage journey starts with a deed. It leaves architect purchase, cross-region placement and saved pier reactions after a catch unverified. The night-alchemy journey opens the workbench to avoid overlapping Close and Leave controls in WebKit. That route leaves their disambiguation untested.
@@ -36,6 +39,8 @@ The [bounty board journey](../qa/journey/bounty.cjs) needs an open escape diagon
 The level-nine protection journey must load a save with a legacy demand. Capture the stored bytes during the same browser operation that saves the synthetic demand. Load those bytes once before the game boots on reload. Check the demand ID at both boundaries. A live law tick can otherwise clear it before reload and leave the migration untested.
 
 ## Decision log
+
+- 2026-12-29. Separate direction-sensitive walks from the original horizontal measurements and count new terrain canvases independently of cache lookups.
 
 - 2026-12-28. Compare field rendering at equal zoom with separate old-default measurements, real movement inputs and isolated diagnostic counters. Keep timing outside the delivery inventory.
 

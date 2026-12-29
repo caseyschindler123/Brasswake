@@ -10,6 +10,10 @@ const {account,key}=require('./continuity/data.cjs');
 
 // ArrowRight moves NE on this map. Keep the same clear line on both passes.
 const routes=[['Tallyport',984,2111,1],['Aldermoot',921,738,8],['Wilderness',1004,2015,0]];
+// The same outdoor line as the portrait motion check. Use both directions,
+// plus a screen diagonal and a straight walk over the quay's paving.
+const directions=[['Path down',1023,2040,0,'down'],['Path up',1027,2044,0,'up'],
+  ['Path diagonal',1023,2043,0,'diagonal'],['Town down',963,2106,1,'down']];
 const round=n=>Math.round(n*100)/100;
 function stats(intervals){
   assert(intervals.length&&intervals.every(n=>Number.isFinite(n)&&n>0),'Invalid frame intervals');
@@ -19,7 +23,7 @@ function stats(intervals){
   return {frames:sorted.length,ms:round(ms),p50:percentile(.5),p95:percentile(.95),worst:sorted.at(-1),
     over50:over(50),over100:over(100),perMin50:round(over(50)*60000/ms),perMin100:round(over(100)*60000/ms)};
 }
-function check(sample,walk,zoom,phone){
+function check(sample,walk,zoom,phone,direction='right'){
   const {capture:c,dx,dy,latencyMs}=sample;
   assert(c&&!c.interruptions&&c.samples<c.limit&&c.samples===c.intervalsMs.length,'Interrupted or capped capture');
   assert.deepEqual(c.start,c.end,'Frame environment changed');
@@ -27,7 +31,11 @@ function check(sample,walk,zoom,phone){
   assert.deepEqual(c.start.viewport,phone?[390,720]:[1280,800],'Wrong viewport');
   assert(Math.abs(c.start.zoom-zoom*(phone?2:3)/100)<1e-6,'Wrong effective camera zoom');
   if(walk){
-    assert(dx>0&&dy<0&&Math.abs(dx+dy)<.05,'Missing or obstructed walk');
+    const clear=direction==='right'?dx>0&&dy<0&&Math.abs(dx+dy)<.05:
+      direction==='down'?dx>0&&dy>0&&Math.abs(dx-dy)<.05:
+      direction==='up'?dx<0&&dy<0&&Math.abs(dx-dy)<.05:
+      direction==='diagonal'&&dx>0&&Math.abs(dy)<.05;
+    assert(clear,'Missing or obstructed walk '+direction);
     assert(Number.isFinite(latencyMs)&&latencyMs>=0,'Missing movement latency');
   }else assert.equal(Math.hypot(dx,dy),0,'Unexpected idle movement');
   return stats(c.intervalsMs);
@@ -110,7 +118,18 @@ async function sampling(page){
   };
 }
 function monitorTerrain(){
-  const chunks=Scene.debug().world.chunks,get=chunks.get;
+  const chunks=Scene.debug().world.chunks,get=chunks.get,set=chunks.set;
+  // A hit deletes and reinserts the very same canvas for recency. Count
+  // new surfaces, including warmups that never had a corresponding get().
+  const seen=new WeakSet(chunks.values());
+  chunks.set=function(key,value){
+    if(!seen.has(value)){
+      seen.add(value);
+      const c=window.fieldCounters;
+      c.terrainPaint=(c.terrainPaint||0)+1;
+    }
+    return set.call(this,key,value);
+  };
   chunks.get=function(key){
     const value=get.call(this,key),c=window.fieldCounters;
     const name=value?'terrainHit':'terrainMiss';
@@ -184,13 +203,18 @@ function arm({event,ms}){
   });
 }
 async function input(page,phone){
-  if(!phone)return {event:'keydown',down:()=>page.keyboard.down('ArrowRight'),up:()=>page.keyboard.up('ArrowRight')};
+  if(!phone){
+    const keys={right:['ArrowRight'],up:['ArrowUp'],down:['ArrowDown'],diagonal:['ArrowDown','ArrowRight']};
+    const press=(method,direction)=>Promise.all(keys[direction].map(key=>page.keyboard[method](key)));
+    return {event:'keydown',down:dir=>press('down',dir),up:dir=>press('up',dir)};
+  }
   const client=await page.context().newCDPSession(page);
   const touch=(type,touchPoints)=>client.send('Input.dispatchTouchEvent',{type,touchPoints});
-  return {event:'pointerdown',async down(){
+  return {event:'pointerdown',async down(direction){
     const box=await page.locator('#movement-joystick:visible').boundingBox();
     assert(box,'Missing joystick');
-    await touch('touchStart',[{x:box.x+box.width*.75,y:box.y+box.height*.5}]);
+    const [x,y]={right:[.75,.5],up:[.5,.25],down:[.5,.75],diagonal:[.7,.6]}[direction];
+    await touch('touchStart',[{x:box.x+box.width*x,y:box.y+box.height*y}]);
   },up:()=>touch('touchEnd',[])};
 }
 async function enter(page,route){
@@ -227,19 +251,19 @@ async function trial(browser,url,job,options,log){
     }
     const controls=await input(page,phone),walks=[];
     log({...job,startup,memory:await page.evaluate(memory)});
-    async function windowSample(name,pass,arrival){
+    async function windowSample(name,pass,arrival,direction='right'){
       const walk=pass!=='idle';
       await profiler?.start();
       await page.evaluate(arm,{event:walk?controls.event:null,ms:options.ms});
-      if(walk)await controls.down();
+      if(walk)await controls.down(direction);
       let sample;
       try{sample=await page.evaluate(()=>window.fieldSample);}
-      finally{if(walk)await controls.up();}
+      finally{if(walk)await controls.up(direction);}
       const {capture,dx,dy,latencyMs,elapsedMs,diagnostics}=sample;
       if(profiler&&diagnostics)diagnostics.cpu=await profiler.stop();
       let timing;
       try{
-        timing=check(sample,walk,zoom,phone);
+        timing=check(sample,walk,zoom,phone,direction);
         if(options.diagnose)assert(diagnostics?.loops>0&&diagnostics.drawImage>0,'Missing instrumented scene draws');
       }catch(e){
         log({...job,name,pass,failedSample:sample});
@@ -252,8 +276,8 @@ async function trial(browser,url,job,options,log){
       return timing;
     }
     const idle=await windowSample('Tallyport','idle');
-    for(const route of routes)for(const pass of ['first','repeat']){
-      await windowSample(route[0],pass,await enter(page,route));
+    for(const route of options.routes)for(const pass of ['first','repeat']){
+      await windowSample(route[0],pass,await enter(page,route),route[4]);
     }
     assert.deepEqual(errors,[],'Page errors '+errors.join('\n'));
     const sum=field=>walks.reduce((n,w)=>n+w[field],0);
@@ -281,7 +305,8 @@ function medians(rows){
 }
 async function main(args){
   const {values}=parseArgs({args,options:{before:{type:'string'},baseline:{type:'boolean'},runs:{type:'string'},'old-zoom':{type:'string'},
-    profile:{type:'string'},ms:{type:'string',default:'1600'},diagnose:{type:'boolean'}}});
+    profile:{type:'string'},ms:{type:'string',default:'1600'},diagnose:{type:'boolean'},directions:{type:'boolean'}}});
+  const selected=values.directions?directions:routes;
   const {BW_SCRATCH:scratch,BW_DIST:dist,BW_OUTPUT:output}=process.env;
   assert(scratch&&dist&&output,'Use node qa/temporary.cjs qa/field-bench.cjs');
   assert(!(values.before&&values.baseline),'Choose either --before <old dist> or --baseline');
@@ -302,11 +327,11 @@ async function main(args){
   const browser=await require('playwright').chromium.launch({headless:true,downloadsPath:scratch});
   const results=[];
   try{
-    log({current,old,browser:browser.version(),mode,ms,diagnose:!!values.diagnose,jobs,routes});
+    log({current,old,browser:browser.version(),mode,ms,diagnose:!!values.diagnose,jobs,routes:selected});
     for(const job of jobs){
       const site=await serve(0,before&&job.variant.startsWith('old')?before:dist);
       try{
-        const result=await trial(browser,site.url,job,{...values,ms},log);
+        const result=await trial(browser,site.url,job,{...values,ms,routes:selected},log);
         results.push(result);
         log({result});
         console.log(JSON.stringify(result));
@@ -320,5 +345,5 @@ async function main(args){
     throw error;
   }finally{await browser.close();}
 }
-module.exports={stats,check,schedule,medians,cpuSamples};
+module.exports={stats,check,schedule,medians,cpuSamples,monitorTerrain};
 if(require.main===module)main(process.argv.slice(2)).catch(error=>{console.error(error);process.exitCode=1;});
