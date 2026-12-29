@@ -4,6 +4,15 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Local crash reports
+
+On 2026-12-29 UTC [PR #97](https://github.com/caseyschindler123/Brasswake/pull/97) shipped `90f846036bc45c92c88bfb5719fa91de74739eca`. [Copy crash report](systems/menus.md#crash-reports) is available in Offline play at character selection, to the right of How it works, and under Diagnostics in Settings. Online play needs no download. The [recorder](01_ARCHITECTURE.md#local-crash-report) keeps observations from up to six launches locally. This release leaves crash recovery unchanged. Physical iPhone Home Screen behavior still needs verification.
+
+The [review](https://github.com/caseyschindler123/Brasswake/actions/runs/52569954665) passed 614 checks and 193 journeys. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52577862919) verified 27 hosted journeys across desktop Chromium and emulated phone Chromium and WebKit. The first desktop run reported a failed network request for `leather-m1.webp` during world-slot-resume. Three direct requests matched the published manifest and source bytes. Only the affected desktop job was rerun. It passed against the same release. The cause of the dropped request remains unknown.
+
+- HTML SHA-256 `8f8c907cf4239e108dbbc69f270c85f026a0606fa3855c9364420e07d16302a1`
+- Archive SHA-256 `9e204380c5db5c2de49aef7e3e0f7e651d7ace3281e47559048e409de9f5affe`
+
 ## Field equipment and actions
 
 On 2026-12-29 UTC [PR #94](https://github.com/caseyschindler123/Brasswake/pull/94) shipped `6b696b601ed6630a403bddd50fcd07f18f99a561`. The planned [field movement](character-assets/field-movement.md) changes for travel gear, guard, attacks and two-handed casting are live. The package replaced 209 older character files with 60 pairs of action pages and registrations, retaining the source art. It is 1,568,380 bytes smaller than PR #92.
