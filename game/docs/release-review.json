@@ -1,106 +1,82 @@
 {
-  "live": "d3dc5e05ec80081747720700ae05cde9602e1436",
-  "inputs": "c98f58e0ecfef407921a98e2e50931d32fd9666b8e16953e59114d6f8af99b8a",
+  "live": "b5dc11240897f81bf93453c6ca3124844de1a389",
+  "inputs": "40b854e35f5748ce2ff2e799883ead68c20fb076e38a8117dd1a5560a9d10ed1",
   "templates": [
-    {
-      "guide": "dialogue",
-      "example": "game/src/town_dialogue.js",
-      "reason": "Follow short witnessed remarks from town. The speaker reacts only to a settled loss and requires no reply."
-    },
     {
       "guide": "menus",
       "example": "game/src/interface/menu_places_host.js",
-      "reason": "Keep the same dealer, active character, registered table and full-screen SQL return path."
-    },
-    {
-      "guide": "npcs",
-      "example": "game/src/scene_venues.js",
-      "reason": "Seat off-duty people with their existing appearance and preserve every staff contact."
-    },
-    {
-      "guide": "buildings",
-      "example": "game/src/interiors.js",
-      "reason": "Refit existing public rooms around the gallery table without moving external entrances or discovery IDs."
-    },
-    {
-      "guide": "assets",
-      "example": "game/src/character_roster.js",
-      "reason": "Use the approved portrait for the same person inside the room and in the seat details."
+      "reason": "Use existing monastery activity choices and return paths. Preserve Ledger Circle details, the practice dock and the registered workbench."
     }
   ],
   "dialogue": {
-    "revision": "d29e734d7f7db6e324d714b19da9068c62f6a2aaa11bb0ff870dac459c3f7830",
-    "writers": [
-      "table-writer",
-      "rules-writer"
-    ],
-    "reviewer": "reader",
-    "verdict": "approved",
-    "authority": "routine",
-    "coverage": "Both opponents folded. Marl clenched a fist and complained about losing half the evening.",
-    "reading": "The independent reader checked bets, folded hands, quiet and expressive reactions, departure and Open resume. An eliminated speaker now gestures without asking for another deal. The reader approved the repaired controls and exchange.",
-    "play": "In Chromium, Marl raised to 10, folded to the shove and complained about losing half the evening. The table and history agreed. Emulated phone tests covered watching the rest of a hand."
+    "revision": "0a24ef1cb0f8a512117174a21f451d31517fb78fac4302c0b5a5196a6e9718df",
+    "unaffected": "Changes to game.js are confined to status labels, lesson tracking, work displays and training outcomes. No character speech, scripted beats or dialogue choices change."
   },
   "changes": [
     {
       "paths": [
-        "arttools/packed_manifest.json",
-        "game/art/",
-        "game/src/audio/audio.js"
+        "game/src/profession_learning.js",
+        "game/src/learning.js"
       ],
-      "guide": "systems/audio.md",
+      "guide": "systems/sql-mastery.md",
       "before": "",
-      "after": "A single chip uses one dry contact, two to five chips use a short cluster and larger transfers use the stack slide.",
-      "why": "Choose the sound from actual chips moved and ship the three offline recordings."
+      "after": "Changing only `LIMIT 5` to `LIMIT 0` on an overdue invoice report leaves the filter intact.",
+      "why": "The report fails but the learner keeps credit for earlier filtering work. A single clause must explain the error."
     },
     {
       "paths": [
-        "game/src/interiors.js",
-        "game/src/poker_room.js",
-        "game/src/scene_b.js",
-        "game/src/scene_living.js",
-        "game/src/scene_regional_diagonal.js",
-        "game/src/scene_regional_shops.js",
-        "game/src/scene_tallyport_layout.js",
-        "game/src/scene_venues.js"
+        "game/src/sql_mastery.js",
+        "game/src/learning.js",
+        "game/src/profession_learning.js",
+        "game/src/game.js"
       ],
-      "guide": "world/settlements.md",
+      "guide": "systems/sql-mastery.md",
       "before": "",
-      "after": "The table preview, seated actors and deal use the same people.",
-      "why": "Hold scheduled identities across a deal and keep dealer approaches clear in smaller rooms."
+      "after": "The household and each learner have separate two-question exclusions.",
+      "why": "Separate submission results and prefer fresh tasks for both records. Show the active learner’s own count."
     },
     {
       "paths": [
-        "game/src/character_worlds.js"
-      ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "",
-      "after": "A cash interruption refunds only the saved stack once.",
-      "why": "Persist world visits while keeping cash and tournament recovery separate."
-    },
-    {
-      "paths": [
-        "game/src/poker_session.js"
-      ],
-      "guide": "systems/card-room.md",
-      "before": "A graded success earns an observation from publicly visible wagering behavior.",
-      "after": "A correct answer reports apparent confidence, a partial answer gives a broader impression and an error or wrong answer reveals nothing.",
-      "why": "Lock one named target and one mastery decision across navigation and re-raises."
-    },
-    {
-      "paths": [
-        "game/src/bundle.json",
-        "game/src/capital_poker.js",
+        "game/src/sql_mastery.js",
         "game/src/game.js",
-        "game/src/menu_activity_games.js",
-        "game/src/poker.js",
-        "game/src/poker_chips.js",
-        "game/src/style.css"
+        "game/src/interface/menu_ledger.js",
+        "game/src/interface/menu_player_host.js"
       ],
-      "guide": "systems/card-room.md",
-      "before": "each region has five seated patrons and separate dealers for poker, blackjack and the wheel on the ground floor.",
-      "after": "Each cash game has two to five opponents and a chair for you.",
-      "why": "Share paced turns, visible mood, chip transfers and read controls across variable tables and the Open."
+      "guide": "02_GAMEPLAY.md",
+      "before": "",
+      "after": "The highlighted work rate includes any permanent award.",
+      "why": "Use the actual household benefit before and after transfer. Keep the current award when later accuracy drops."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/sql_mastery.js",
+        "game/src/interface/menu_ledger.js",
+        "game/src/interface/menu_player_host.js"
+      ],
+      "guide": "story/dojos.md",
+      "before": "Readiness advises the player when to try the same techniques in the wilderness or dungeons.",
+      "after": "The monastery and Ledger → Progress use the same current family evidence for each topic.",
+      "why": "Follow current practice gaps, clear chosen lesson markers and point to the current Ledger tab."
+    },
+    {
+      "paths": [
+        "game/src/game.js"
+      ],
+      "guide": "story/dojos.md",
+      "before": "Independent correct first submissions win a player's exchange",
+      "after": "A correct first submission without Assist wins a player’s exchange.",
+      "why": "Describe guided scoring separately. Syntax retries add no point and lessons can train character SQL skills."
+    },
+    {
+      "paths": [
+        "game/src/combat/combat_controller.js",
+        "game/src/techniques.js"
+      ],
+      "guide": "systems/combat.md",
+      "before": "Mana Siphon (95, caster-only mana drain)",
+      "after": "The opponent keeps its mana.",
+      "why": "Describe actual restored mana after a damaging caster hit without changing combat mechanics."
     }
   ]
 }
