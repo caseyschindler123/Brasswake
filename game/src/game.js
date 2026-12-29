@@ -18,7 +18,8 @@
   MenuInput.attach({
     document, host: registeredHost,
     shell: {
-      current: target => registeredLegacy || registeredStartup && startupPending ||
+      // The recovery cover owns its controls even with a live SQL menu beneath it.
+      current: target => registeredLegacy || startupPending && (registeredStartup||target?.closest?.('#artload')) ||
         fieldLootInput(target) ? undefined : registeredMenus?.current(),
       fieldMovement: event => /^(?:Arrow(?:Up|Down|Left|Right)|[wasd])$/i.test(event.key) &&
         !event.target?.closest?.('input,textarea,select,[contenteditable="true"]') && activeSatchel(),
