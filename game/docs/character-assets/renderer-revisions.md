@@ -22,11 +22,14 @@ The [pose checks](w34-methods.md#later-renderer-changes) cover standing, seated 
 
 | File | Field SHA-256 |
 | --- | --- |
+| [character_armed.js](../../src/character_armed.js) | `7401c5c35302e18c73a902c18b27d6081c80f5425e2f553f34f9679bcd3a0917` |
 | [character_field.js](../../src/character_field.js) | `cccc2c40ada63740a5639ad503b2fd479d1966a6dad34e82d94acda2f46f32d6` |
 | [character_data.js](../../src/character_data.js) | `38feb570ba3426a40a5a5e5918c3b784ad0f1d86f889ec978750208e2110b7be` |
 | [character_bank.js](../../src/character_bank.js) | `64478648134de35a717414f335ed4e0953aa37f14df2b87acad44c9d6ed63ae3` |
 
 The earlier field digest stops matching before this study. The study checkout at `78cd6b99` already includes the 108-pixel and contact changes at `8f47b096` and `fd94d92d`. Its field digest is `97e9a1ba71df0131cfe3804bff58e26efdfb3d5e466b4a83201b344d0b315fad`. The new compositor adds two carry states, shared attack sequences, a fitted cast and held-equipment depth. The route table excludes retired sheets. Readiness accounts for painting jobs. Verify the field pairs with the [field checker](../../tools/characters/field.cjs) separately from the historical control set.
+
+The earlier armed renderer also changed at `8f47b096`. Its placement metadata now exposes the source canvas for the detail pass. That single change precedes the new field work. The comparison inputs for appearance, portrait, roster and source finishing still match the previous records.
 
 ## Decision log
 
