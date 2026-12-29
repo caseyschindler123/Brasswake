@@ -30,8 +30,9 @@ const CharacterFieldLook = (() => {
   };
   const swatches = [['Indigo', 55, 85, 143], ['Moss', 84, 104, 57], ['Wine', 149, 48, 58],
     ['Ochre', 159, 100, 36], ['Plum', 117, 68, 130], ['Slate', 84, 103, 111], ['Ivory', 195, 171, 126]];
+  const validColor = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
   function dye(value) {
-    if (typeof value !== 'string' || !/^#[0-9a-f]{6}$/i.test(value)) return 'Original';
+    if (!validColor(value)) return 'Original';
     const hex = value.toLowerCase();
     if (Object.hasOwn(dyes, hex)) return dyes[hex];
     // Authored NPC colors are continuous. Choose the closest available cloth midtone.
@@ -142,6 +143,9 @@ const CharacterFieldLook = (() => {
     const special = {};
     if (id.named) special.named = id.named;
     if (id.cloak) special.cloak = id.cloak;
+    // Travel applies the shirt dye to exposed cloth only.
+    const fabric = ['tunic', 'work', 'courier', 'robe', 'hood', 'embroidered'].includes(id.suit);
+    const material = fabric || ['leather', 'studded', 'chain'].includes(id.suit);
     const hair = pick(cuts, id.cut, 'Loose');
     const look = {
       sex: id.sex, suit: suits.has(id.suit) ? id.suit : 'tunic',
@@ -150,10 +154,17 @@ const CharacterFieldLook = (() => {
       hair: id.sex === 'm' && hair === 'Braid' ? 'Tied' : hair,
       color: pick(highlights, String(id.colors?.[1]).toLowerCase(), 'Brown'),
       hat: hats.has(id.hat) ? id.hat : 'none',
-      dye: dye(id.dye || id.armorPalette?.mid),
+      dye: dye(fabric && id.dye || material && id.armorPalette?.mid),
       gloves: pick(gloves, strip(id.gear?.hands), a.gl === 1 ? 'Thief' : 'Outfit'),
       power: true, ...hands(id, a, mode === 'attack' ? intent : null, special)
     };
+    // The painter cache accepts flat scalar keys. Send either an exact
+    // shirt dye or the three material stops in shadow, mid, light order.
+    if (fabric && validColor(id.dye)) look.cloth = id.dye;
+    else if (material && id.armorPalette) {
+      const { shadow, mid, light } = id.armorPalette;
+      if ([shadow, mid, light].every(validColor)) look.cloth = shadow + mid + light;
+    }
     // The scene uses S, SW, ... while the painted banks use N, NE, ...
     const spec = { mode, d: (pose.source + 4) % 8, drawn, look };
     if (Object.keys(special).length) spec.special = special;

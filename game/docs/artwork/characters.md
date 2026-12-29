@@ -28,6 +28,8 @@ The [strip cache](../../src/rendering/field_strips.js) keeps up to 16 MiB of com
 
 Scripted scenes, the doll, training, injuries, seating, swimming and mounted poses retain their own artwork. Verify the [bank and excluded sheets](../../qa/rules/field-art.test.cjs), [appearance mapping](../../qa/rules/field-look.test.cjs), [combat cues](../../qa/rules/field-intent.test.cjs), [surface and fishing poses](../../qa/rules/field.cjs) and [live Technique controls](../../qa/journey/boost.cjs) together.
 
+Visible strikes can interrupt preparation between keys. Start the active gait at its requested phase and prepare the other speed on the same bearing when capacity permits. The cache charges incomplete strips as each cell arrives. If necessary it can discard a paused prefix and resume from its original start. A new direction or equipment change can still cause a short hold on the first step. The [cache tests](../../qa/rules/field-art.test.cjs) cover pressure, interruption, invalid cells and missing frames.
+
 ## Painted character system
 
 The [character register](../character-assets/README.md) owns the fits. The underlying two-body wardrobe has six outfit families. Six fitted identities have their own skull, face, hair and headwear registrations for the doll and five world projections. Three build widths and the named actor’s height are separate appearance inputs. Named illustrations and fitted portrait crops serve different surfaces.

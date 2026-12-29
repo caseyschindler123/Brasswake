@@ -32,6 +32,14 @@ Three independent reviews checked the joint and grip projections, natural gait a
 
 The integrated review checked directional guard, stowed, drawn, attack and spell poses. A drift check compared 1,248 matched clothed gait pairs and reported identical planted contacts after moving sole selection ahead of cloak composition. The fishing hand check measured less than one field pixel of transverse error at the shaft. Character identity can be occluded by the board, raised hands or rear cloak. Very small cuffs, edge pixels and foreshortened grips remain the most sensitive regions at 72 pixels. Phone coverage uses browser emulation. Physical-device review is outstanding.
 
+## Appearance continuity
+
+The travelling and drawn poses use the same head selection, hair tint and garment color. Keep each exact woven dye and each complete material ramp in the cache key. A shirt dye must not cross into armor. The stock plate treatment preserves the warm trim while cooling the broad steel surfaces to match the walking master. The cloak uses a continuous back panel for attacks and the folds of its stride for movement. Attach it to shoulder and belt before placing the shield. The woman's travelling walk uses the ordinary tinted cape donor to match the other bearings.
+
+The cloak comparison covered 880 poses and preserved their registered contacts. Direct fabric masks on Chromium and 224 WebKit samples showed no detached patches, enclosed holes or clipping. The independent hair and fabric comparison covered 336 raster samples. Exact shirt colors can still read differently in shadow or behind a shield.
+
 ## Decision log
+
+- 2026-12-29. Matched drawn hair, dyes and equipment finishes to travel. Closed gaps at the west and southwest shoulder and removed stray fabric below the legs.
 
 - 2026-12-29. Planned the field bank, equipment and posture review. Kept the former bank and its historical outcomes distinct from this revision.

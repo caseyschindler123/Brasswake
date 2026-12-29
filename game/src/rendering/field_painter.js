@@ -4977,6 +4977,7 @@ return {init,study,draw,relief,metrics,inspect,tip,bounds,keys,materials,clear};
 ;
 // W26 wearable studies. Joint coordinates use projected cm. All source landmarks
 // below refer to the *unscaled* turn or cut painting, in native pixels.
+const colorIndex={Brown:1,Black:0,Blond:3,Silver:4,Auburn:2,White:5,Chestnut:6};
 const Wardrobe=(()=>{
 'use strict';
 const {shade,plates,faceplate,guardBack,hems,rearHems,shell,elbow,off,angle,mix,dist,down}=CutPlate.kit;
@@ -5001,16 +5002,6 @@ const skin={
  Dark:gradient(skinStops,[[25,13,11],[79,42,31],[119,68,49],[156,98,72],[194,133,104],[231,174,146],[245,194,166]]),
  deep:gradient(skinStops,[[24,13,9],[72,40,25],[108,65,40],[145,94,59],[187,129,91],[227,172,136],[243,192,159]])
 };
-const hairTable=colors=>gradient([0,36,64,98,147,210],colors);
-const colors={
- Brown:hairTable([[26,18,13],[62,43,29],[100,73,50],[145,106,73],[187,145,111],[226,190,153]]),
- Black:hairTable([[17,15,15],[27,24,23],[42,37,34],[65,57,50],[104,94,82],[154,144,128]]),
- Blond:hairTable([[56,44,34],[86,68,50],[128,104,76],[180,155,112],[218,196,153],[239,222,187]]),
- Silver:hairTable([[33,31,29],[65,62,58],[108,105,100],[154,151,144],[199,197,191],[234,233,227]]),
- Auburn:hairTable([[21,11,8],[54,24,14],[91,38,21],[133,60,34],[176,92,61],[224,154,110]]),
- White:hairTable([[47,46,44],[95,91,86],[149,146,139],[191,190,182],[229,226,217],[250,249,243]]),
- Chestnut:hairTable([[20,12,8],[49,28,19],[81,43,30],[122,69,48],[168,111,87],[225,175,131]])
-};
 const cloth=(a,b,c)=>gradient([0,34,105,201,255],[[9,6,8],a,b,c,[255,251,223]]);
 const dyes={
  Original:null,Indigo:cloth([19,26,47],[55,85,143],[162,194,227]),
@@ -5019,7 +5010,7 @@ const dyes={
  Slate:cloth([20,27,32],[84,103,111],[181,198,193]),Ivory:cloth([56,44,35],[195,171,126],[255,243,205])
 };
 function options(sex){
- return {suits:[...suits],hair:Object.keys(styles).filter(k=>sex==='w'||k!=='Braid'),colors:Object.keys(colors),hats:[...hats],dyes:Object.keys(dyes),gloves:[...gloves]}
+ return {suits:[...suits],hair:Object.keys(styles).filter(k=>sex==='w'||k!=='Braid'),colors:Object.keys(colorIndex),hats:[...hats],dyes:Object.keys(dyes),gloves:[...gloves]}
 }
 const files=new Map(),bodies=new Map(),identities=new Map(),sets=new Map();
 function remember(map,key,val,max){
@@ -5126,60 +5117,25 @@ async function portraitSheet(name,sex){
  })
 }
 
-function identity({sex,face,hair,color,hat,suit,dye}){
+function identity({sex,face,hair,color,hat,suit}){
  if(hat==='none'&&(suit==='hood'||suit==='death'))hat='head-3';
  const style=hat==='head-1'||hat==='head-3'?'bald':styles[hair];
- const hood=hat==='head-3'?(dye==='Original'&&suit==='death'?'Wine':dye):'Original';
- const key=[sex,face,style,style==='bald'?'':color,hat,hood].join(':');
+ const key=[sex,face,style,style==='bald'?'':color,hat].join(':');
  return memo(identities,key,3,async()=>{
   function page(s,tone=face){
    const path=sex==='m'&&hat==='none'&&s!=='shaggy'?'cut-heads/'+tone.toLowerCase()+'-'+s:
     'wardrobe/'+(sex==='m'?'man':'woman')+'-'+tone.toLowerCase()+'-'+s+'-'+hat;
    return photo(path,768,640)
   }
-  const [img,base]=await Promise.all([page(style),dyes[hood]?page('bald',face==='Dark'?'Light':'Dark'):style==='bald'?null:page('bald')]);
-  if(!base)return img;
+  // The stock Brown head and separate hoods have no hair recolor.
+  if(color==='Brown'||style==='bald')return page(style);
+  const [img,base]=await Promise.all([page(style),page('bald')]);
   const tile=canvas(768,640),g=tile.getContext('2d',{willReadFrequently:true});
   function pixels(source){
    g.clearRect(0,0,768,640);g.drawImage(source,0,0);return g.getImageData(0,0,768,640)
   }
   const ref=pixels(base).data,im=pixels(img),p=im.data;
-  const hairScale={Standard:1,Light:.81,Dark:1.6}[face];
-  // Compare each strand with the corresponding shaved painting wearing
-  // the same hat. A small mean filter fills low-contrast holes where a
-  // highlight happens to match the skin. Keep edges on the original mask.
-  // A second face under the closed hood gives the complementary mask.
-  const count=768*640,mask=new Uint8Array(count),sum=new Uint32Array(count);
-  for(let j=0;j<count;j++){
-   const i=j*4;
-   const delta=Math.max(Math.abs(p[i]-ref[i]),Math.abs(p[i+1]-ref[i+1]),Math.abs(p[i+2]-ref[i+2]),Math.abs(p[i+3]-ref[i+3]));
-   // Blond highlights closely match the shaved scalp in value. The
-   // yellow strands have a more even red/green and green/blue spread.
-   let k=sat((delta-12)/17);
-   if(face==='Light'&&!dyes[hood]&&p[i+3]&&(hat==='none'||hat==='head-5'||hat==='dojo-8'||Math.floor(j/768)%320>157)){
-    const yellow=p[i+1]-p[i+2],red=p[i]-p[i+1];
-    k=Math.max(k,sat((delta-4)/6)*sat((yellow-16)/9)*sat((11+yellow-red)/7))
-   }
-   mask[j]=Math.round(255*k);
-   sum[j]=mask[j]+(j%768?sum[j-1]:0)+(j>=768?sum[j-768]:0)-(j%768&&j>768?sum[j-769]:0)
-  }
-  for(let j=0;j<count;j++){
-   const i=j*4;
-   if(!p[i+3]||j<3076||j>=count-3076)continue;
-   const r=p[i],v=p[i+1],b=p[i+2],l=.31*r+.58*v+.11*b;
-   const local=(sum[j+2307]-sum[j+2300]-sum[j-3069]+sum[j-3076])/(49*255);
-   if(!dyes[hood]){
-    const x=j%256,y=Math.floor(j/768)%320,cell=Math.floor(j/(768*320))*3+Math.floor(j/256)%3;
-    let k=Math.max(mask[j]/255*sat((local-.07)/.10),sat((local-.35)/.24));
-    if(cell===5&&hat==='none'&&(y<(style==='gathered'?183:165)||style!=='short'&&style!=='gathered'))k=1;
-    if(cell===4&&hat==='none'&&x<136&&y<169)k=1;
-    if(k)mixPixel(p,i,colors[color][Math.min(255,Math.round(l*hairScale))],k)
-   }else{
-    const edge=sat((r-b-32)/40)*sat((r-v-3)/20);
-    const k=(1-sat((local-.16)/.25))*(1-edge*.84);
-    if(k)mixPixel(p,i,dyes[hood][Math.min(255,Math.round(l*1.25))],k)
-   }
-  }
+  GaitEngine.hair(p,ref,color);
   g.putImageData(im,0,0);return tile
  })
 }
@@ -5187,10 +5143,15 @@ function identity({sex,face,hair,color,hat,suit,dye}){
 // Neutral cloth, blue fabric, red leather and green robes use separate hue
 // masks. Keep the brown belt, cuff highlights, buttons, trim and boot leather.
 function dyeFabric(g,type,woman,face,dye){
+ // Mirror CharacterIdentity.colorGarment on the matching cloth atlas.
+ const fabric=dye[0]==='#';
+ const stops=fabric&&dye.match(/#[0-9a-f]{6}/gi).map(s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)));
+ const ramp=stops&&stops.length===3?stops:null;
+ const factors=stops&&!ramp&&stops[0].map(c=>type==='work' ? .208+c/331 : type==='courier' ? .104+c/102 : .26+c/136);
  const tint=dyes[dye],chain=type==='chain',death=type==='death',leather=type==='leather'||type==='studded';
  const bare=!(chain||leather),short=type==='tunic'||type==='work';
  const skinMap=bare&&skin[woman&&face==='Dark'?'deep':face];
- if(!skinMap&&!tint)return;
+ if(!skinMap&&!tint&&!fabric)return;
  const im=g.getImageData(0,0,855,1024),p=im.data;
  for(let i=0;i<p.length;i+=4){
   if(!p[i+3])continue;
@@ -5222,19 +5183,34 @@ function dyeFabric(g,type,woman,face,dye){
    }
    continue
   }
-  if(!tint||(!cut&&y>(death?347:type==='hood'||type==='robe'?321:woman?235:230)))continue;
+  if((!fabric&&!tint)||(!cut&&y>(ramp&&chain?305:death?347:type==='hood'||type==='robe'?321:woman?235:230)))continue;
   let k=0,light=1;
   if(chain){k=sat((b-r-3)/15);light=1.48}
   else if(leather){
    k=sat((r-v-13)/21)*sat((32-(v-b))/10);light=1.29;
    if(type==='studded'){k=sat((r-b-7)/15)*sat((34-(v-b))/18);light=1.53}
-  }else if(type==='work'){k=sat((l-59)/21)*sat((49-r+v)/21);light=.66}
+  }else if(type==='work'){
+   // Work linen is warm ivory. Use the travel hue limits while preserving
+   // the exposed rolled sleeves and the leather belt in this projection.
+   const hold=cut?sat((r-v-19)/15)*sat((r-2*v+b+1)/13):sat((r-v-31)/12)*sat((r-2*v+b-10)/10);
+   k=sat((66-r+v)/20)*sat((97-r+b)/28)*sat((l-66)/32)*(1-hold);light=.66
+  }
   else if(type==='embroidered'){k=sat((b-r+8)/16);light=1.43}
   else if(death){k=sat((r-v-6-Math.max(0,v-b)*1.68)/15);light=1.65}
-  else if(type==='courier'){k=sat((v-r+15)/12)*sat((21-r+b)/12);light=1.37}
+  else if(type==='courier'){k=sat((21-r+v)/13)*sat((51-r+b)/22);light=1.37}
   else if(type==='tunic'){k=sat((v-r+17)/11)*sat((b-r+29)/13);light=1.16}
   else{k=sat((v-r+7)/11)*sat((b-r+16)/15);light=1.46}
-  if(k)mixPixel(p,i,tint[Math.min(255,Math.round(l*light))],k*.93)
+  if(ramp){
+   const skin=r-b>36&&r-v>18&&v-b>6;
+   if(skin||r-b>47||l>235&&!chain)continue;
+   if(chain)k=sat((39-r+b)/16);
+   else if(leather)k=sat((r-b-8)/15)*sat((44-r+b)/15);
+   else k=sat((b-r+32)/20)*sat((229-l)/48)*sat((l-18)/24);
+   if(k)GaitEngine.material(p,i,.27*r+.59*v+.14*b,ramp,k)
+  }else if(k&&factors){
+   const lum=.27*r+.59*v+.14*b;
+   for(let j=0;j<3;j++)p[i+j]+=(lum*factors[j]-p[i+j])*k
+  }else if(k)mixPixel(p,i,tint[Math.min(255,Math.round(l*light))],k*.93)
  }
  g.putImageData(im,0,0)
 }
@@ -5353,7 +5329,7 @@ const handMap={Bare:'tunic',Leather:'leather',Thief:'chain',Plated:'plate',Gilde
 const defaultLook={sex:'m',suit:'plate',finish:'Original',face:'Standard',hair:'Loose',hat:'none',color:'Brown',dye:'Original',gloves:'Outfit'};
 function lookup(look){
  const {sex,suit,finish,face,hair,color,hat,dye,gloves}=look;
- return [sex,suit,finish,face,hair,color,hat,dye,gloves,look.named].join(':')
+ return [sex,suit,finish,face,hair,color,hat,dye,gloves,look.named,look.cloth].join(':')
 }
 async function load(look){
  const chosen={...defaultLook,...look};
@@ -5361,11 +5337,11 @@ async function load(look){
  if(sets.has(key)){remember(sets,key,sets.get(key),2);return}
  if(!['m','w'].includes(sex)||!suits.includes(suit)||!hats.includes(hat)||!gloves.includes(hand)||
     !['Standard','Light','Dark'].includes(face)||!options(sex).hair.includes(hair)||
-    !Object.hasOwn(colors,color)||!Object.hasOwn(dyes,dye)||!Object.hasOwn(CutPlate.ramps,finish))throw Error('Unknown W26 selection '+key);
+    !Object.hasOwn(colorIndex,color)||!Object.hasOwn(dyes,dye)||!Object.hasOwn(CutPlate.ramps,finish))throw Error('Unknown W26 selection '+key);
  const handId=handMap[hand]||suit,handFinish=hand==='Gilded'?'Gilded Steel':finish;
  const [src,mitt,img,pants,neckTile]=await Promise.all([
-  body(suit,sex,finish,face,dye),
-  handId==='dojo-5'?photo('wardrobe/hands'+(sex==='w'?1:0),627,1254):body(handId,sex,handFinish,face,hand==='Outfit'?dye:'Original'),
+  body(suit,sex,finish,face,chosen.cloth||dye),
+  handId==='dojo-5'?photo('wardrobe/hands'+(sex==='w'?1:0),627,1254):body(handId,sex,handFinish,face,hand==='Outfit'?(chosen.cloth||dye):'Original'),
   chosen.named?portraitSheet(chosen.named,sex):identity(chosen),
   suits.indexOf(suit)>=12?body('tunic',sex,'Original','Standard','Original'):null,
   identity({...chosen,hair:'Bald',hat:'none',suit:'tunic'})
@@ -8965,8 +8941,8 @@ function options(sex){
  return {suit:w.suits,finish:Object.keys(CutPlate.ramps),face:['Standard','Light','Dark'],hair:w.hair,hat:w.hats,color:w.colors,dye:w.dyes,gloves:w.gloves}
 }
 const robes=new Set(['robe','hood','death']);
-const key=look=>[look.sex,look.named,...fields.map(k=>look[k]??original[k])].join('|');
-const preset=look=>!look.named&&fields.every(k=>(look[k]??original[k])===original[k]);
+const key=look=>[look.sex,look.named,look.cloth,...fields.map(k=>look[k]??original[k])].join('|');
+const preset=look=>!look.face&&!look.named&&fields.every(k=>(look[k]??original[k])===original[k]);
 const point=v=>Array.isArray(v)&&v.length===2&&Number.isFinite(v[0])&&Number.isFinite(v[1]);
 function tracks(points){
  if(!Array.isArray(points)||points.length!==14)return false;
@@ -9073,7 +9049,7 @@ function origin(q,p){
   dx:(cx-projected[0])/u,dy:(cy-projected[1])/u,female:sex==='w',cx,cy,nx,ny,bx,by,top:cy-(sex==='w'?13.3:14.8)*u,xt:cx,roll:track[6]/1000}
 }
 function portrait(look){
- return !!look.named||look.face!=='Standard'||look.hair!=='Loose'||look.hat!=='none'||look.color!=='Brown'||look.suit==='hood'||look.suit==='death'
+ return !!look.named||!!look.face||look.hair!=='Loose'||look.hat!=='none'||look.color!=='Brown'||look.suit==='hood'||look.suit==='death'
 }
 function makeMask(m,p,src,action){
  const {cx,cy,u,angle,sign,w,h,front,female}=m;
@@ -9841,6 +9817,27 @@ function dress(m,p,q,asset,src,rgba,swap){
 // The control sheets still use their reviewed palette masks. New bearings
 // use the same ramps and body light with the registered skull, locks and
 // near wrist mask in local pixels. Alpha always comes from the painting.
+// The compact cut is warmer than the undyed W26 plate used on the road.
+// Keep its engraving and original alpha. Protect the cheek, gilt and trim.
+function daylight(m,src,out){
+ const {w,h,cx,cy,u,head,metal}=m;
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+  const n=y*w+x,i=n*4;
+  if(src[i+3]<128)continue;
+  const r=src[i],g=src[i+1],b=src[i+2],l=.27*r+.59*g+.14*b;
+  const xx=(x-cx)/(16.4*u),yy=(y-cy)/(17.8*u);
+  const face=max(head[n]/255,sat((1.36-xx*xx-yy*yy)/.4)*(1-metal[n]/255));
+  const a=(1-face)*sat((.53-(r-b)/(r+20))/.19)*sat((l-20)/30);
+  if(!a)continue;
+  let edge=0;
+  for(const j of [i-4,i+4,i-4*w,i+4*w])if(src[j+3]>=180)edge+=g-src[j+1];
+  const relief=max(-16,min(20,.136*edge))+(l-85)*.065+5;
+  out[i]=r+a*((l-r)*.76+relief);
+  out[i+1]=g+a*((l-g)*.8+relief);
+  out[i+2]=b+a*((l-b)*.89+relief)
+ }
+}
+
 function temper(m,src,rgba,finish){
  const values=PaintPalette.table(finish);
  const {w,h,cx,cy,u,head,metal}=m;
@@ -9896,6 +9893,7 @@ function build(q,p,asset){
  if(fitted!==q.im){g.clearRect(pad,pad,w,h);g.drawImage(fitted,x,y,w,h,pad,pad,w,h)}
  const image=fitted===q.im?new ImageData(src.slice(),w,h):g.getImageData(pad,pad,w,h),rgba=image.data;
  if(plated&&fitted===q.im)temper(m,src,rgba,look.finish);
+ if(!plated&&look.suit==='plate')daylight(m,src,rgba);
  dress(m,p,q,asset,src,rgba,swap);
  if(swap)removeHead(m,rgba,src,asset);
  let pic=image;
@@ -9992,7 +9990,7 @@ function clock(activity){
  return {duration:row.frames*row.ms,times:Array.from({length:row.frames},(_,i)=>i*row.ms)}
 }
 const cutNames={Loose:'loose',Bald:'bald',Short:'short',Tied:'gathered',Shaggy:'shaggy',Braid:'braid'};
-const colorIndex={Black:0,Brown:1,Auburn:2,Blond:3,Silver:4,White:5,Chestnut:6};
+
 const clothDyes={Indigo:'#37558f',Moss:'#546839',Wine:'#95303a',Ochre:'#9f6424',Plum:'#754482',Slate:'#54676f',Ivory:'#c3ab7e'};
 const directions=['N','NE','E','SE','S','SW','W','NW'];
 function resolve(look){
@@ -10002,9 +10000,9 @@ function resolve(look){
  const colors=CharacterIdentity.hairColors[colorIndex[color]??1];
  const cap=hat==='none'&&['hood','death'].includes(suit)?'head-3':hat;
  const armor=['plate','knight','sunburst','gothic','milanese'].includes(suit);
- const hood=cap==='head-3'?(suit==='death'&&dye==='Original'?'Wine':dye):'Original';
- const identity={sex,suit,hat:cap,shade:face.toLowerCase(),cut:cutNames[hair],colors,tone:color,dye:clothDyes[dye]||null,
-  clothTone:armor?'Original':dye,hood,armorPalette:armor?tone:null,headPalette:tone,right:null,left:null};
+ const c=look.cloth,material=c?.length===21?{shadow:c.slice(0,7),mid:c.slice(7,14),light:c.slice(14)}:null;
+ const identity={sex,suit,hat:cap,shade:face.toLowerCase(),cut:cutNames[hair],colors,tone:color,dye:material?null:c||clothDyes[dye]||null,
+  clothTone:armor||look.cloth?'Original':dye,armorPalette:armor?tone:material,headPalette:tone,right:null,left:null};
  identity.key=JSON.stringify(identity);
  return identity
 }
@@ -10067,16 +10065,6 @@ function gradient(stops,colors){
   return colors[j-1].map((a,c)=>a+k*(colors[j][c]-a))
  })
 }
-const hairTable=colors=>gradient([0,36,64,98,147,210],colors);
-const colors={
- Brown:hairTable([[26,18,13],[62,43,29],[100,73,50],[145,106,73],[187,145,111],[226,190,153]]),
- Black:hairTable([[17,15,15],[27,24,23],[42,37,34],[65,57,50],[104,94,82],[154,144,128]]),
- Blond:hairTable([[56,44,34],[86,68,50],[128,104,76],[180,155,112],[218,196,153],[239,222,187]]),
- Silver:hairTable([[33,31,29],[65,62,58],[108,105,100],[154,151,144],[199,197,191],[234,233,227]]),
- Auburn:hairTable([[21,11,8],[54,24,14],[91,38,21],[133,60,34],[176,92,61],[224,154,110]]),
- White:hairTable([[47,46,44],[95,91,86],[149,146,139],[191,190,182],[229,226,217],[250,249,243]]),
- Chestnut:hairTable([[20,12,8],[49,28,19],[81,43,30],[122,69,48],[168,111,87],[225,175,131]])
-};
 const cloth=(a,b,c)=>gradient([0,34,105,201,255],[[9,6,8],a,b,c,[255,251,223]]);
 const dyes={
  Original:null,Indigo:cloth([19,26,47],[55,85,143],[162,194,227]),
@@ -10087,7 +10075,7 @@ const dyes={
 // Match Wardrobe's protected brass trim and Knight value curve. Apply
 // one finish to the actual traveling plate before its identity pass.
 function travelMetal(frame,m,look){
- if(!look.armorPalette)return false;
+ if(!look.armorPalette||!['plate','knight','sunburst','gothic','milanese'].includes(look.suit))return false;
  const id=look.suit,knight=id==='knight';
  const colors=['shadow','mid','light'].map(k=>look.armorPalette[k].slice(1).match(/../g).map(c=>parseInt(c,16)));
  const {width:w,height:h,data:p}=frame;
@@ -10158,50 +10146,6 @@ function travelFabric(frame,m,look){
  }
  return true
 }
-// Match the Wardrobe identity transfer to W26's corresponding shaved
-// head. Work on one projection at a time to limit scratch storage.
-function travelHead(canvas,base,look,index){
- const tint=dyes[look.hood];
- const w=256,h=320,g=canvas.getContext('2d');
- const ref=base.getContext('2d').getImageData(0,0,w,h).data,image=g.getImageData(0,0,w,h),p=image.data;
- const sum=new Uint32Array((w+1)*(h+1)),mask=new Uint8Array(w*h),s=w+1;
- const scale=look.shade==='dark'?1.6:look.shade==='light'?.81:1;
- const hair=colors[look.tone];
- for(let y=0;y<h;y++){
-  let n=0;
-  for(let x=0;x<w;x++){
-   const i=4*(y*w+x);
-   const delta=Math.max(Math.abs(p[i]-ref[i]),Math.abs(p[i+1]-ref[i+1]),Math.abs(p[i+2]-ref[i+2]),Math.abs(p[i+3]-ref[i+3]));
-   let k=sat((delta-12)/17);
-   if(look.shade==='light'&&!tint&&p[i+3]&&(['none','head-5','dojo-8'].includes(look.hat)||y>157)){
-    const yellow=p[i+1]-p[i+2],red=p[i]-p[i+1];
-    k=Math.max(k,sat((delta-4)/6)*sat((yellow-16)/9)*sat((11+yellow-red)/7))
-   }
-   mask[y*w+x]=Math.round(255*k);n+=mask[y*w+x];
-   sum[(y+1)*s+x+1]=sum[y*s+x+1]+n
-  }
- }
- for(let y=3;y<h-3;y++)for(let x=3;x<w-3;x++){
-  const i=4*(y*w+x);
-  if(!p[i+3])continue;
-  const a=(y-3)*s+x-3;
-  const local=(sum[a+7*s+7]-sum[a+7*s]-sum[a+7]+sum[a])/(49*255);
-  const r=p[i],v=p[i+1],b=p[i+2],l=.31*r+.58*v+.11*b;
-  let k;
-  if(tint){
-   const edge=sat((r-b-32)/40)*sat((r-v-3)/20);
-   k=(1-sat((local-.16)/.25))*(1-edge*.84)
-  }else{
-   k=Math.max(mask[y*w+x]/255*sat((local-.07)/.10),sat((local-.35)/.24));
-   if(index===5&&look.hat==='none'&&(y<(look.cut==='gathered'?183:165)||!['short','gathered'].includes(look.cut)))k=1;
-   if(index===4&&look.hat==='none'&&x<136&&y<169)k=1
-  }
-  const c=(tint||hair)[Math.min(255,Math.round(l*(tint?1.25:scale)))];
-  for(let j=0;j<3;j++)p[i+j]+=(c[j]-p[i+j])*k
- }
- g.putImageData(image,0,0)
-}
-
 // W26 painted knuckles. Tunic and fitted metal, plate and knight, robe, hood and death.
 // Five bearings per action. Right dx, y then left dx, y. A zero y denotes occlusion.
 const palmTracks={"tunic":{"m":{"walk":[
@@ -10682,9 +10626,8 @@ const CharacterIdentity=(()=>{
   function paths(look) {
     const files = [headPath(look,look.cut)];
     if (look.named) files.push('roster/images/turn-'+look.named+'.webp');
-    if (look.cut !== 'bald' && !['head-1','head-3'].includes(look.hat) && (look.tone!=='Brown'||look.shade!=='standard'))
+    if (look.cut !== 'bald' && !['head-1','head-3'].includes(look.hat) && look.tone!=='Brown')
       files.push(headPath(look,'bald'));
-    if (dyes[look.hood]) files.push(headPath({...look,shade:look.shade==='dark'?'light':'dark'},'bald'));
     return files;
   }
   const rgb=value=>typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value)
@@ -10781,16 +10724,18 @@ const CharacterIdentity=(()=>{
     // Exclude small codec deltas on the face and the edge of the hat.
     const g = out.getContext('2d'), frame = g.getImageData(0,0,256,320);
     const base = control.getContext('2d').getImageData(0,0,256,320).data;
-    const dyed = new Uint8ClampedArray(frame.data);
+    tintHairLayer(frame.data,base,colors);
+    g.putImageData(frame,0,0);
+  }
+  function tintHairLayer(p,base,colors) {
+    const dyed = new Uint8ClampedArray(p);
     palettes.tintStrands(dyed,colors);
-    const p = frame.data;
     for (let i=0;i<p.length;i+=4) {
       if (!p[i+3]) continue;
       const delta = Math.max(Math.abs(p[i+3]-base[i+3]),Math.abs(p[i]-base[i]),Math.abs(p[i+1]-base[i+1]),Math.abs(p[i+2]-base[i+2]));
       const t = Math.min(1,Math.max(0,(delta-14)/22));
       for (let c=0;c<3;c++) p[i+c] += (dyed[i+c]-p[i+c])*t;
     }
-    g.putImageData(frame,0,0);
   }
   function measure(frame,heading,seat={}) {
     const {width:w,height:h,data:p} = frame;
@@ -10861,7 +10806,7 @@ const CharacterIdentity=(()=>{
     const index=projections[heading];
     const useNamed=index>0 && look.named;
     const files=paths(look);
-    const key=[index,...files,look.hood,look.colors,JSON.stringify(look.headPalette)].join('|');
+    const key=[index,...files,look.colors,JSON.stringify(look.headPalette)].join('|');
     if (cache.has(key)) return cache.get(key);
     const images=files.map(file=>CharacterBank.image(file));
     if (images.some(im=>!im)) return null;
@@ -10871,7 +10816,7 @@ const CharacterIdentity=(()=>{
       const tinted = images.length > (look.named?2:1);
       const isolated=tinted || (look.headPalette && ['steel','head-5'].includes(look.hat));
       const out=isolated ? cell(images[0],index) : images[0];
-      if (tinted) travelHead(out,cell(images.at(-1),index),look,index);
+      if (tinted) dyeHair(out,cell(images.at(-1),index),look.colors);
       if (isolated) crown(out,look);
       // Native W26 seat in each 256 x 320 cell. The collar height changes
       // with elevation, never with cut, hair color or cap.
@@ -11132,7 +11077,7 @@ const CharacterIdentity=(()=>{
     g.scale(heading.includes('W')?-1:1,1);
     const {image,index,original,cell:slot}=projection;
     if (original) {
-      // Preserve the exact native head alpha while changing hair and hood color.
+      // Preserve the exact native head alpha while changing hair color.
       g.drawImage(CharacterBank.image(original),slot%3*256,Math.floor(slot/3)*320,256,320,-128*scale,-88*scale,256*scale,320*scale);
       g.globalCompositeOperation='source-atop';
     }
@@ -11146,7 +11091,7 @@ const CharacterIdentity=(()=>{
     return true;
   }
   const riders=new WeakMap();
-  return {paths,apply,measure,hairColors};
+  return {paths,apply,measure,hairColors,tintHairLayer,material};
 })();
 const CharacterArmed=(()=>{
 // W26. Facing order from W21. Reverse the opposite diagonal at the complementary step.
@@ -11199,7 +11144,10 @@ function finish(data,width,height,row,angle){
 
 return {finish};
 })();
-return {clothSurface,prepare,cell,stats,clock,finish:CharacterArmed.finish,contact:(activity,dir,i)=>records.contact[activity+dir][i],shapes:records["folio/arms/data.json"].items};
+function hair(p,ref,color){
+ CharacterIdentity.tintHairLayer(p,ref,CharacterIdentity.hairColors[colorIndex[color]])
+}
+return {hair,material:CharacterIdentity.material,clothSurface,prepare,cell,stats,clock,finish:CharacterArmed.finish,contact:(activity,dir,i)=>records.contact[activity+dir][i],shapes:records["folio/arms/data.json"].items};
 })();
 
 ;
@@ -12221,6 +12169,7 @@ async function body(look){
 async function getPanel(spec){
  const {mode,d,look}=spec;
  if(!Number.isInteger(d)||d<0||d>7||!['walk','run','attack','hold'].includes(mode)||!look||!['m','w'].includes(look.sex))throw Error('Invalid request');
+ if(look.cloth!==undefined&&(typeof look.cloth!=='string'||!/^#[0-9a-f]{6}(?:#[0-9a-f]{6}#[0-9a-f]{6})?$/i.test(look.cloth)))throw Error('Invalid fabric');
  if(spec.special?.named)look.named=spec.special.named;
  if(spec.special?.cloak){
   look.cloak=spec.special.cloak;
@@ -12234,6 +12183,7 @@ async function getPanel(spec){
  const {action,item,technique,off,material}=look;
  const v=Cabinet.sanitize({...Compass.defaults,...look});
  if(look.named)v.named=look.named;
+ if(look.cloth)v.cloth=look.cloth;
  if(look.cloak)v.cloak=look.cloak;
  if(!v.power||v.action!==action||v.item!==item||v.off!==off||v.technique!==technique)throw Error('Unsupported equipment');
  const base=await body(v);

@@ -169,3 +169,45 @@ test('specialized render paths, missing intent and invalid bearings cannot becom
   assert.equal(FieldLook.resolve(null, null, strike()), null);
   assert.equal(FieldLook.fromIdentity(null, actor, strike()), null);
 });
+
+test('the same person keeps the shirt dye and hair on every carry and cast', () => {
+  const base = { combo: 1, wpn: 28, shield: -1, hat: -1, cloth: '#826d8e' };
+  const porter = { castId: 'extra/1/folk/world/porter', r: 1, kind: 'folk', name: 'Porter' };
+  const resident = FieldLook.resolve({ ...base, gear: { weapon: 'w1', shield: 'shield-kite' }, cloth: null },
+    porter, strike()).look;
+  assert.deepEqual([resident.face, resident.hair, resident.color, resident.suit, resident.cloth],
+    ['Dark', 'Tied', 'Auburn', 'work', '#826d8e']);
+  for (const action of ['idle', 'guard', 'walk', 'run', 'attack']) {
+    const result = FieldLook.resolve(base, null, pose(action, action === 'attack' ? 10 : 0));
+    assert.equal(result.look.cloth, base.cloth);
+  }
+  const other = FieldLook.resolve({ ...base, cloth: '#8657b3' }, null, strike()).look;
+  assert.equal(other.dye, resident.dye);
+  assert.notEqual(other.cloth, resident.cloth);
+  assert.equal(FieldLook.fishing(Identity.resolve(base), base, 2).look.cloth, base.cloth);
+});
+
+test('the shirt underneath armor does not replace its metal or leather finish', () => {
+  const view = (suit, cloth = '#b23a2e', armorMaterial) =>
+    FieldLook.resolve({ combo: 1, wpn: 28, shield: -1, hat: -1, armorGear: 'gear/armor-' + suit,
+      cloth, armorMaterial }, null, strike()).look;
+  for (const suit of ['knight', 'plate', 'gothic', 'sunburst', 'milanese', 'chain', 'leather', 'studded', 'death']) {
+    const v = view(suit);
+    assert.equal(v.suit, suit);
+    assert.equal(v.cloth, undefined);
+    assert.equal(v.dye, 'Original');
+  }
+  for (const [suit, name] of [['chain', 'starsteel'], ['chain', 'gilded'], ['leather', 'waxed'],
+      ['studded', 'boiled'], ['robe', 'silk']]) {
+    const m = MATERIALS[name], p = m.palette;
+    assert.equal(view(suit, suit === 'robe' ? null : '#b23a2e', m).cloth, p.shadow + p.mid + p.light);
+  }
+  for (const suit of ['work', 'tunic', 'robe', 'hood', 'courier', 'embroidered']) {
+    const look = view(suit, '#a92943', MATERIALS.wool);
+    assert.equal(look.cloth, '#a92943');
+    assert(Object.values(look).every(v => typeof v === 'string' || typeof v === 'boolean'));
+  }
+  for (const bad of ['wrong', '#1234567', '#ffffff#ffffff', {}, null, [], 0]) {
+    assert.equal(view('tunic', bad, { palette: { shadow: 'oops', mid: null } }).cloth, undefined);
+  }
+});
