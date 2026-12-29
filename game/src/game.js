@@ -7698,6 +7698,7 @@
     if(sceneUp&&tab==='world'&&!Q&&!openingPresentation())Scene.resume();
   }
   function title(presentation) {
+    crashLog?.record('title');
     DELETE=null;
     CR=null;
     return registeredSession.openStart(presentation);
@@ -8001,7 +8002,7 @@
     enterPreparedScene(()=>{leaveStartup();render();});
   }
   function createSessionMenuHost(){
-    let backupCode='', frameReport='';
+    let backupCode='', frameReport='', crashReport='';
     const current=()=>registeredMenus?.current();
     const stillCurrent=source=>{
       const active=current(), live=menuScope();
@@ -8109,7 +8110,7 @@
             saveStatus:PracticeBoot.active?undefined:{text:saveMessage(),failed:deviceSave.ok===false},
             reveal:Object.entries(revealControls).map(([id,control])=>({id,...control,value:revealPrefs[id]})),
             equipment:boatActive()&&Prologue.toolsAvailable(S.prologue),frameTiming:!PracticeBoot.active&&!boatActive(),
-            recording:Scene.frameCaptureActive(),frameReport};
+            recording:Scene.frameCaptureActive(),frameReport,crashReport};
         case 'settings.saves': {
           const ownership=deviceOwnership();
           return {status:ownership==='current'?saveMessage():deviceOwnershipMessage(ownership),
@@ -8117,7 +8118,7 @@
         }
         case 'settings.saves.backup': return {copies:historicalCopies().map(c=>c.at)};
         case 'settings.saves.code': return {code:backupCode};
-        case 'settings.offline': return Offline.status();
+        case 'settings.offline': return {...Offline.status(),crashReport};
         case 'session.champion': return {
           artwork:!!ART, journal:Object.keys(S.jr).length, queries:S.stats.q,
           grandmasters:RPG.filter(skill=>rv(skill[0])>=100).length, skills:RPG.length,
@@ -8255,6 +8256,21 @@
           }
           return menuOk();
         }
+        case 'crashReport': {
+          if(!crashLog)return menuRejected('Crash reports are unavailable in practice.');
+          const report=crashLog.report();
+          const manual=()=>{
+            crashReport=report;
+            registeredMenus.invalidate();
+            return menuRejected('Copy the crash report from the text field.');
+          };
+          try{
+            return navigator.clipboard.writeText(report).then(()=>{
+              crashReport='';
+              return {status:'ok',message:'Crash report copied'};
+            },manual);
+          }catch{return manual();}
+        }
         case 'frameReport':
           if(!Scene.frameCaptureActive()){
             if(registeredMenus.close().status!=='ok')return menuRejected('Return to the world before recording.');
@@ -8304,12 +8320,14 @@
             if(!save())return menuRejected('Back up your save before reopening.');
             const url=new URL('./',location.href);
             if(targetId==='refresh')url.searchParams.set('refresh',Date.now());
+            crashLog?.record('update');
             location.assign(url);
             return menuOk();
           }
           return Offline.download().then(menuOk);
         case 'practiceMode':
           leavingForPractice=true;
+          crashLog?.record('practice');
           location.assign(PracticeBoot.url('menu'));
           return menuOk();
         case 'practiceExit': return exitHostedPractice();
@@ -15887,6 +15905,36 @@
     },1500);
   }
   // Keep only coarse local evidence. Never serialize an error, URL, account or location.
+  let crashLog;
+  function observeCrash(){
+    const scene=sceneUp?Scene.crashState():{};
+    const images=CharacterBank.status(), strips=FieldMotion.status();
+    const phase=entry?'loading':openingPresentation()?'picker':startupPending?'startup':
+      PK?'poker':F?'battle':!scene.running?'paused':scene.moving?'travel':'field';
+    return {...scene,phase,hidden:document.hidden,width:innerWidth,height:innerHeight,
+      entryPct:entry?Math.round(entry.progress):null,prompt:F?.st==='prompt',
+      imageBytes:images.used,imagePending:images.pending,stripBytes:strips.bytes+strips.partialBytes,
+      stripPending:strips.pending,painterClosed:strips.closed,
+      worker:strips.method==null?null:strips.method==='worker'};
+  }
+  function startCrashLog(){
+    if(PracticeBoot.active)return;
+    crashLog=CrashRecorder.open({storage:()=>localStorage,origin:performance.timeOrigin,
+      now:()=>performance.now(),build:document.querySelector('meta[name="brasswake-release"]')?.content||'',
+      standalone:navigator.standalone===true||matchMedia('(display-mode: standalone)').matches,observe:observeCrash});
+    crashLog.record('boot');
+    document.addEventListener('visibilitychange',()=>crashLog.record(document.hidden?'hidden':'visible'));
+    let landscape=innerWidth>innerHeight;
+    window.addEventListener('resize',()=>{
+      if(landscape===(innerWidth>innerHeight))return;
+      landscape=!landscape;
+      crashLog.record('rotate');
+    });
+    // Independent of the scene loop. Never wake, repair or advance it here.
+    setInterval(()=>{
+      if(!document.hidden && (entry || (sceneUp && !openingPresentation())))crashLog.record('sample');
+    },2000);
+  }
   const faultTimes = new Map();
   function recordFault(kind) {
     try {
@@ -15894,6 +15942,7 @@
       const now = Date.now();
       if (now - (faultTimes.get(kind)||0) < 5000) return;
       faultTimes.set(kind,now);
+      if(kind!=='active')crashLog?.record(kind);
       const key = 'brasswake.diagnostics', chars = CharacterBank.status();
       const previous = JSON.parse(localStorage.getItem(key)||'[]');
       const events = Array.isArray(previous) ? previous.filter(e =>
@@ -23813,6 +23862,7 @@
   async function runEntry(request){
     if(!entryStillCurrent(request))return;
     request.working=true;
+    crashLog?.record('entry');
     request.waitingSound=false;
     request.error='';
     request.soundMessage='';
@@ -23835,6 +23885,7 @@
         if(!sceneUp){Scene.init($("#stage"),HOST);sceneUp=true;}
         if(resetSceneForEntry){Scene.resetWorld();resetSceneForEntry=false;}
         const current=()=>entryStillCurrent(request);
+        crashLog?.record('world');
         const prepared=await Scene.prepareSurface(current,value=>{
           request.progress=80+15*value;
           paintEntry(false);
@@ -23846,6 +23897,7 @@
       if(!entryStillCurrent(request))return;
       ready=true;
       const audio = prepareSound(request);
+      crashLog?.record('art');
       const scene = Scene.warmScene(app(),(n,t)=>{
         if(entry!==request)return;
         request.progress=95+n*4/t;
@@ -23853,6 +23905,7 @@
       });
       await scene;
       if(!entryStillCurrent(request))return;
+      crashLog?.record('sound');
       request.soundMessage='Preparing sound…';
       paintEntry(false);
       await audio;
@@ -23869,8 +23922,10 @@
       }
       finally { Sound.finishEntry(Scene.entryAmbience); }
       if(!recoveryPaused&&!entry)$('#artload').hidden=true;
+      crashLog?.record(recoveryPaused?'entryError':'entered');
     }catch(error){
       if(entry!==request||S!==request.owner)return;
+      crashLog?.record('entryError');
       Sound.cancelEntryAudio();
       if(!entryStillCurrent(request)){
         console.error(error);
@@ -24024,5 +24079,6 @@
     if (event.target === calendarWorkEdit?.editor) calendarWorkEdit = null;
   });
   setInterval(calendarTick, 250);
+  try { startCrashLog(); } catch { /* Diagnostics are optional. */ }
   if (hot && hot.ready) hot.ready(start); else start(hot && hot.data || {});
 })();

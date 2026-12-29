@@ -143,6 +143,12 @@ const MenuSessionForms = (() => {
         offlineProgress.value=bytes||0;
         offlineProgress.hidden=!busy;
       }
+      // A successful copy dismisses an earlier manual fallback on this page.
+      const report=controls.get('crashReport');
+      if(report && !model.fields.some(field=>field.id==='crashReport')){
+        report.closest('.menu-session-field')?.remove();
+        controls.delete('crashReport');
+      }
       for (const field of model.fields ?? []) {
         if (field.type === 'buttons') {
           if (!controls.has(field.id)) addClassButtons(field);

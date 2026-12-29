@@ -1,6 +1,7 @@
 {
   "scripts": [
     "core/practice_boot.js",
+    "core/crash_recorder.js",
     "persistence/offline.js",
     "world/housing_furnishings.js",
     "artcreaturemotion.js",

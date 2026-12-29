@@ -105,7 +105,13 @@ Check the [route manifest](../../src/interface/menu_manifest.js) alongside the S
 
 Painted named speakers use the shared brass frame in ship, story and repeat conversations. At 390 × 720 it measures 96 × 96 CSS pixels, at 844 × 390 it measures 80 × 80 and on desktop 128 × 128. The passage flows beneath the frame. Unavailable paintings leave no empty frame. Occupation-only counters, item previews, reports and the paper doll keep their own dimensions.
 
+## Crash reports
+
+Choose **Offline play → Copy crash report** at character selection or **Settings → Diagnostics → Copy crash report** during regular play. Recording starts automatically. After an interruption, reopen the same installation and copy the report before trying more launches. If clipboard access fails, select the report in the read-only text field and copy it manually. Copying leaves saves and offline downloads alone. The [local history](../01_ARCHITECTURE.md#local-crash-report) excludes character details and SQL.
+
 ## Decision log
+
+- 2026-12-29. Allow copying recent crash observations directly from character selection through Offline play, even when world entry fails.
 
 - 2026-12-29. Use the stallkeeper for retail and handle the SQL keyboard at touch release. Physical iPhone keyboard visibility still needs a device check.
 - 2026-12-29. Accept taps on Explain inside the active poker SQL review. Keep betting controls on the table.

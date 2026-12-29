@@ -22,6 +22,7 @@ Start with [Gameplay](02_GAMEPLAY.md) by player action or [Architecture](01_ARCH
 
 | Question | Current guide | Check or supporting reference |
 | --- | --- | --- |
+| How do I copy a crash report? | [Crash reports](systems/menus.md#crash-reports) | [Local history](01_ARCHITECTURE.md#local-crash-report) · [Recorder checks](../qa/continuity/crash-recorder.test.cjs) |
 | Who owns a character, and how are points spent? | [Characters and progression](systems/characters.md) | [Levels and limits](../qa/rules/boundaries.test.cjs) · [Modules](MODULES.md#characters-and-progression) |
 | What survives a failed write, import or update? | [Saves and account recovery](systems/saves.md) | [Continuity](../qa/continuity/index.cjs) · [Modules](MODULES.md#saves-and-offline-updates) |
 | What counts toward weight, drops or recovery? | [Inventory and recovery](systems/inventory.md) | [Load and timed piles](../qa/rules/carry_load.test.cjs) · [Modules](MODULES.md#bag-and-item-weight) |

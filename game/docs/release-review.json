@@ -1,71 +1,41 @@
 {
-  "live": "6f13404e45f1c6ee32cfc4382ee62269b2620d67",
-  "inputs": "55355dfa012fe4cead5ea00063fb6146320d7692e6f6a87b49e0decd4a5aac63",
+  "live": "6b696b601ed6630a403bddd50fcd07f18f99a561",
+  "inputs": "3a1ffa7a3b5cc2eb069aa2fa04364118ffa13073fb9533db6245993c9502e9a6",
   "templates": [
     {
-      "guide": "assets",
-      "example": "game/docs/character-assets/gear.md",
-      "reason": "The Bellwarden Longsword fits the same moving hand, body scale and compass bearings. Keep the illustrated sources and retest each grip and occlusion."
-    },
-    {
-      "guide": "equipment",
-      "example": "game/src/character_identity.js",
-      "reason": "The Steel Longsword and Travelling Robe use the existing inventory and outfit selection. A pose reads the appearance without creating equipment."
+      "guide": "menus",
+      "example": "game/src/game.js",
+      "reason": "Reuse the Settings frame report copy action and selectable fallback with the existing Offline play entry controls so a failed arrival still permits export."
     }
   ],
   "dialogue": {
-    "revision": "98bdf0c0a92c7f29f463cd43e1cfbc390fcb3cd98ee647c07c26d47c487c0587",
-    "unaffected": "The new cues read temporary posture and executed attacks and leave scripted scenes on their existing renderer. No speaker, line, dialogue trigger, timing of an exchange or story decision changes."
+    "revision": "c63b25ceb72e3cf1989d190837ea03dbab5c7af1da6f936641b63b04694a4383",
+    "unaffected": "Only diagnostic observations and copy controls change. No scene dialogue, speakers, triggers or scripted timing change."
   },
   "changes": [
     {
       "paths": [
-        "arttools/packed_manifest.json",
-        "game/art/",
-        "game/character-package.cjs",
-        "game/src/character_data.js",
-        "game/src/character_bank.js"
-      ],
-      "guide": "character-assets/field-movement.md",
-      "before": "",
-      "after": "The 60 pages and 60 registration files occupy 14,387,903 bytes.",
-      "why": "Distribute compact action pages and their matching registrations. Remove the superseded armed bank from play and offline downloads. Keep the historical sources and measurements available for template checks."
-    },
-    {
-      "paths": [
         "game/src/bundle.json",
-        "game/src/character_field.js",
-        "game/src/rendering/field_look.js",
-        "game/src/rendering/field_motion.js",
-        "game/src/rendering/field_painter.js",
-        "game/src/rendering/field_strips.js"
-      ],
-      "guide": "artwork/characters.md",
-      "before": "",
-      "after": "The player and NPC use the same camera convention.",
-      "why": "Place the selected gear on the existing travel gait or prepare the drawn action on demand. Retain both resolutions and charge incomplete strips to the same cache budget."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
+        "game/src/core/crash_recorder.js",
         "game/src/game.js",
-        "game/src/combat/combat_controller.js",
-        "game/src/rendering/field_intent.js"
-      ],
-      "guide": "artwork/characters.md",
-      "before": "",
-      "after": "A committed Technique selects the stroke, bearing and release clock.",
-      "why": "Draw weapons for pursuit and committed combat, retain guard on the move, and use the selected action without changing target choice, costs or damage."
-    },
-    {
-      "paths": [
-        "game/src/interface/fishing_view.js",
         "game/src/scene_b.js"
       ],
-      "guide": "systems/fishing.md",
+      "guide": "01_ARCHITECTURE.md",
       "before": "",
-      "after": "places both palms on one rigid handle.",
-      "why": "The illustrated fishing grip follows both registered hands while only the outer rod flexes. Release the line on the correct frame and preserve landing and input timing."
+      "after": "Each launch keeps up to 18 entries including up to six recent two-second samples taken during visible loading and play.",
+      "why": "The local session recorder observes entry and frame progress without changing recovery. Checked the existing diagnostics and save rules, storage denial, malformed history and reload with crash-recorder.test.cjs and arrival-recovery."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_session.js",
+        "game/src/interface/menu_session_forms.js",
+        "game/src/interface/menu_session_views.js"
+      ],
+      "guide": "systems/menus.md",
+      "before": "",
+      "after": "If clipboard access fails, select the report in the read-only text field and copy it manually.",
+      "why": "Settings and Offline play expose the same diagnostic export outside Practice. Checked settings, save code and offline controls. The arrival-recovery journey checks clipboard rejection, successful copy and unchanged save bytes."
     }
   ]
 }

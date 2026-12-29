@@ -43,6 +43,10 @@ const MenuSessionViews = (() => {
     };
   }
 
+  const crashFields = data => data.crashReport ? [
+    text('crashReport', 'Crash report', data.crashReport, {type:'textarea',readonly:true})
+  ] : [];
+
   function settings(data) {
     const rows = [];
     const session = (id, label) => row(id, id, label, undefined, true, undefined, 'Session');
@@ -65,6 +69,10 @@ const MenuSessionViews = (() => {
         control.unit, 'visibility')),
       toggle('passageGuides', 'Door and stair guides', data.passageGuides !== false, 'visibility')
     ];
+    if (!data.practice) {
+      rows.push(row('crashReport', 'crash-report', 'Copy crash report', undefined, true, undefined, 'Diagnostics'));
+      fields.push(...crashFields(data));
+    }
     if (data.frameReport) fields.push(text('report', 'Frame timing report', data.frameReport, {
       type: 'textarea', readonly: true
     }));
@@ -139,11 +147,11 @@ const MenuSessionViews = (() => {
       case 'settings': return settings(data);
       case 'settings.offline':
         return {
-          summary: data.versions, note: data.note, form: form([], { offline: { title:data.title, bytes:data.bytes, total:data.total, busy:data.busy } }), actions: [
+          summary: data.versions, note: data.note, form: form(crashFields(data), { offline: { title:data.title, bytes:data.bytes, total:data.total, busy:data.busy } }), actions: [
             ...(data.refreshOnline && !data.disabled ? [action('download', 'Save and refresh', 'refresh')] : []),
             ...(data.show ? [action('download', data.label, data.reopen ? 'open' : undefined, !data.disabled,
               data.disabled ? data.note : undefined)] : []),
-            action('offlineHelp', 'How it works')
+            action('offlineHelp', 'How it works'), action('crashReport','Copy crash report')
           ]
         };
       case 'settings.offline.help':

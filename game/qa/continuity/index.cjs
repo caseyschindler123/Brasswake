@@ -735,6 +735,33 @@ async function arrivalRecovery(env) {
   assert.ok(records.length<=12 && records.some(e=>e.kind==='paused'));
   assert.equal(await read(page,'brasswake.sound'),before);
   await effectsSettled(page);
+
+  // The picker must offer the preceding failed display even without entering the world.
+  const original=await read(page);
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{
+      if(!window.allowReportCopy)throw Error('Clipboard denied');
+      window.copiedCrash=value;
+    }}});
+  });
+  await use(act(page,'offline'));
+  await use(act(page,'crashReport'));
+  const fallback=page.locator('textarea[data-session-field="crashReport"]:visible');
+  await fallback.waitFor();
+  const report=JSON.parse(await fallback.inputValue());
+  assert.equal(report.saved,true);
+  assert.ok(report.sessions.length>=2);
+  const prior=report.sessions.at(-2);
+  assert.ok(prior.rows.some(r=>r[1]==='paused'&&r[report.columns.indexOf('draws')]>0));
+  assert.ok(report.sessions.at(-1).rows.some(r=>r[1]==='boot'));
+  assert.equal(await fallback.evaluate(el=>el.readOnly),true);
+  await capture('previous-crash');
+  await page.evaluate(()=>window.allowReportCopy=true);
+  await use(act(page,'crashReport'));
+  await page.waitForFunction(()=>!!window.copiedCrash);
+  await fallback.waitFor({state:'hidden'});
+  assert.equal(JSON.parse(await page.evaluate(()=>window.copiedCrash)).sessions.at(-2).start,prior.start);
+  assert.equal(await read(page),original,'Crash report touched the save');
 }
 
 module.exports = [
