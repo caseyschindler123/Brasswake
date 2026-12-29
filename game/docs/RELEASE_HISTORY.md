@@ -4,6 +4,15 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Poker read feedback, folds and sound
+
+On 2026-12-29 UTC [PR #86](https://github.com/caseyschindler123/Brasswake/pull/86) shipped `e96681159425e5fe5169006be84d182a4f0596e6`. [Poker](systems/card-room.md) clears folded cards from the felt and keeps them in hand history. A missed SQL Read shows a solution and **Explain** compares the queries. Checks use a soft tap and wagers share one short [clay stack](systems/audio.md).
+
+The [review](https://github.com/caseyschindler123/Brasswake/actions/runs/52476945873) passed 190 gameplay checks. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52482574557) published the verified archive once. Local checks covered Explain by touch, folding, the next deal and Attack feedback. The first hosted run passed poker on all profiles. HTTP 503 errors interrupted new arrivals on a desert image and a hoof sound. Both assets matched the source afterward. Only the affected Chromium jobs ran again. All 27 hosted checks passed across desktop Chromium and emulated phone Chromium and WebKit. Public HTML matched the local build. No physical phone was tested.
+
+- HTML SHA-256 `8888c81048178d17d66b2c4b19d8766844fd7a6fa0ce0cacd4beb434b0d3c39d`
+- Archive SHA-256 `29c686d05309906bbc1230e53469202ab6ccf528c06101ab30e52d210ae201e7`
+
 ## Clearer poker wager labels
 
 On 2026-12-29 UTC [PR #84](https://github.com/caseyschindler123/Brasswake/pull/84) shipped `d9bdf602ec256e880680346ea6d6a748eb8a2131`. The gold [poker](systems/card-room.md) Bet and Raise button uses dark text without a shadow. Fold and Call retain their previous styling.
