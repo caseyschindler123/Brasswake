@@ -4,9 +4,9 @@
 
 Keep background effects and cache work separate from movement, timing and contact. Consult [art direction](../03_ART_STYLE.md), [creature animation](../CREATURE_ANIMATION.md) and [character registration](../character-assets/README.md) for the approved visuals.
 
-**Code**  [scene_landscape.js](../../src/scene_landscape.js) · [scene_town_windows.js](../../src/scene_town_windows.js) · [scene_environment.js](../../src/scene_environment.js) · [scene_b.js](../../src/scene_b.js)
+**Code**  [projected_terrain.js](../../src/rendering/projected_terrain.js) · [scene_landscape.js](../../src/scene_landscape.js) · [scene_town_windows.js](../../src/scene_town_windows.js) · [scene_environment.js](../../src/scene_environment.js) · [scene_b.js](../../src/scene_b.js)
 
-**Checks**  [gameplay.test.cjs](../../qa/rules/gameplay.test.cjs) · [wildlife-motion.test.cjs](../../qa/rules/wildlife-motion.test.cjs) · [performance.cjs](../../qa/journey/performance.cjs)
+**Checks**  [field-hud.test.cjs](../../qa/rules/field-hud.test.cjs) · [daylight.test.cjs](../../qa/rules/daylight.test.cjs) · [gameplay.test.cjs](../../qa/rules/gameplay.test.cjs) · [wildlife-motion.test.cjs](../../qa/rules/wildlife-motion.test.cjs) · [performance.cjs](../../qa/journey/performance.cjs)
 
 ## Wildlife
 
@@ -57,9 +57,11 @@ Keep the original contact shadows beneath characters and creatures at every hour
 
 World construction samples only the noise layers that can still affect the terrain and biome. Keep the original seed, row order, yield points and exact thresholds. Compare every terrain, biome and region byte before changing this pass.
 
-**Town rendering.** Overworld terrain prepares one missing chunk per frame, nearest the player first. The cache keeps 28 chunks on a stage with a short side up to 560 CSS pixels and 70 on larger stages. Always keep the full visible set when it exceeds that limit. A diagonal ground row spans only the projected screen plus a two-pixel gutter. Water keeps a ripple margin. Tall scenery and lights keep their own bounds. Once detail is ready, walking can warm the leading edge without evicting visible ground. The [terrain renderer](../../src/scene_b.js) uses a temporary tile pass for visible chunks awaiting detail. It reads the actual land, water depth and built shoreline and anchors water textures to the world. The detailed overworld chunks extend their final row and column by two backing pixels so the diagonal projection cannot expose the backdrop between adjacent chunks. Static building layers share backing-pixel alignment. NPC composition skips offscreen figures where their registered art bounds allow it. Composed NPC frames use a 16 MiB budget and a 768-frame cap. Active input in town can recover part of a slow frame with a second simulation step of up to 50 ms.
+**Town rendering.** Overworld terrain prepares one missing chunk per frame, nearest the player first. The cache normally keeps 14 projected chunks on a stage with a short side up to 560 CSS pixels and 35 on larger stages. Each 772 × 386 diamond occupies the space of two 386 × 386 source squares. Always keep the full visible set when it exceeds that limit. A diagonal ground row spans only the projected screen plus a two-pixel gutter. Water keeps a ripple margin. Tall scenery and lights keep their own bounds. Once detail is ready, walking warms only the nearest leading chunks that fit alongside visible ground. Rank existing and missing entries together so a full cache cannot continually rebuild a hidden row. The [terrain renderer](../../src/scene_b.js) uses a temporary tile pass for visible chunks awaiting detail. It reads the actual land, water depth and built shoreline and anchors water textures to the world. The detailed overworld chunks extend their final row and column by two backing pixels so the diagonal projection cannot expose the backdrop between adjacent chunks. Static building layers share backing-pixel alignment. NPC composition skips offscreen figures where their registered art bounds allow it. Composed NPC frames use a 16 MiB budget and a 768-frame cap. Active input in town can recover part of a slow frame with a second simulation step of up to 50 ms.
 
 Keep the last matching pose available while each person remains in view. Drop that fallback after a frame outside the view so visiting more people cannot pin a wardrobe per NPC. When discarding an entire world, release its minimap and ground canvases and clear traveler, fishing and road view references. Menu pauses preserve the world.
+
+The [overworld ground pass](../../src/rendering/projected_terrain.js) draws the padded square onto a diamond once. Reuse the diamond at integer backing pixels until terrain changes or the tile leaves the cache. Discard the source square after successful projection. An unavailable projection surface keeps the ordinary square draw available. Lost projected tiles expire independently. Keep moving water, weather, upright objects, ships and interior floors in their own passes.
 
 **Northern environments.** A lazily evaluated four-tile mesh supplies the Aldermoot, Highwatch and Kell influences. Ground chunks share interpolated masks across their boundaries. Established trunks choose a stable regional appearance, and the world chart and minimap use the same field before applying their normal fog and survey layers. The [habitat atlas](../MOUNTAINS_AND_CAVES.md#habitat-survey) supplies local weather at the player’s foot within the existing particle limit. The field consumes presentation coordinates and leaves region ownership, water, terrain codes and collision authoritative.
 
@@ -104,6 +106,8 @@ The original 112 guide plates use 28 four-subject sheets, 352 × 352 output and 
 Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Replay the [plant packer](../../../arttools/farm_plant_art.py) with Pillow 13 and the [source manifest](../../../arttools/farm_plant_art_sources.json).
 
 ## Decision log
+
+- 2026-12-29. Project static overworld tiles once, retain only the resulting surface, and budget prewarming in order of distance.
 
 - 2026-12-29. Local preview pending visual review. Check rock offsets in four directions, preserve fractional name positions and reuse sign lettering during travel. The [motion tests](../../qa/rules/daylight.test.cjs) exercise these cases. Physical iPhone terrain stability is unconfirmed.
 

@@ -255,6 +255,7 @@
     "character_portrait.js",
     "character_field.js",
     "rendering/terrain_edges.js",
+    "rendering/projected_terrain.js",
     "rendering/landscape.js",
     "rendering/northern_biomes.js",
     "world/seasonal_environment.js",

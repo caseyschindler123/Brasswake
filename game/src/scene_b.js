@@ -4278,29 +4278,43 @@
       g.imageSmoothingEnabled = false;
       g.drawImage(c, size - 1, 0, 1, size, size, 0, padding, size);
       g.drawImage(c, 0, size - 1, c.width, 1, 0, size, c.width, padding);
+      return ProjectedTerrain.project(c,mk,m.chunks,cY*1000+cX);
     }
     return c;
   }
-  // Keep the entire visible set and room to warm upcoming ground. A small
-  // screen needs fewer offscreen 386×386 backing stores even at minimum zoom.
+  // Twice the backing area per projected chunk. Keep the previous pixel
+  // budget for ordinary views, and never evict the visible set.
   function terrainLimit(visible){
-    return Math.max(visible,Math.min(vw,vh)*zoom<=560?28:70);
+    return Math.max(visible,Math.min(vw,vh)*zoom<=560?14:35);
   }
   // Reserve the single detail slot for the closest visible gap. Only warm
   // the next row in the direction of travel if all visible ground is ready.
-  function prepareTerrain(surface,x0,y0,x1,y1) {
+  function prepareTerrain(surface,x0,y0,x1,y1,limit) {
     const dir=P.path.length&&DIRV[P.dir];
     let best=Infinity,next=null,count=0;
+    const ahead=[];
     const margin=dir?1:0;
     for(let y=Math.max(0,Math.floor(y0/CS)-margin);y<=Math.floor(y1/CS)+margin&&y*CS<map.h;y++){
       for(let x=Math.max(0,Math.floor(x0/CS)-margin);x<=Math.floor(x1/CS)+margin&&x*CS<map.w;x++){
         const col=x*CS,row=y*CS,on=surface.intersects(col,row,CS);
-        if(on)count++;
-        if(map.chunks.has(y*1000+x))continue;
-        if(!on&&(!dir||!surface.intersects(col-dir[0]*CS,row-dir[1]*CS,CS)))continue;
+        if(on){
+          count++;
+          if(map.chunks.has(y*1000+x))continue;
+        }else if(!dir||next||!surface.intersects(col-dir[0]*CS,row-dir[1]*CS,CS))continue;
         const dist=(col+CS/2-P.fx)**2+(row+CS/2-P.fy)**2;
-        const score=on?dist:dist+map.w**2+map.h**2;
-        if(score<best){best=score;next={x,y,on};}
+        if(!on)ahead.push({x,y,dist});
+        else if(dist<best){best=dist;next={x,y,on};}
+      }
+    }
+    if(!next&&ahead.length&&count<limit){
+      // Include cache hits in the ranking. Otherwise every spare frame can
+      // repaint a different invisible chunk that another one just evicted.
+      ahead.sort((a,b)=>a.dist-b.dist);
+      for(let i=0;i<Math.min(ahead.length,limit-count);i++){
+        const {x,y}=ahead[i],key=y*1000+x,chunk=map.chunks.get(key);
+        if(!chunk){next??={x,y,on:false};continue;}
+        map.chunks.delete(key);
+        map.chunks.set(key,chunk);
       }
     }
     return {next,count};
@@ -5920,7 +5934,7 @@
     let budget = map !== world && fade >= 1 ? 99 : 1, missingGroundPaints;
     if (map.ship) { g.restore(); shipBackdrop(g, now); g.save(); tallyGroundTransform(g,ox0,oy0); budget = -1e9; }
     else if (map.paint) { if (!IMG[map.paint]) img(map.paint); if (have(map.paint)) g.drawImage(IMG[map.paint].im, -ox0, -oy0, map.w * T, map.h * T); else { g.fillStyle = '#6b4a2e'; g.fillRect(-ox0, -oy0, map.w * T, map.h * T); } budget = -1e9; }
-    const terrain=surface&&prepareTerrain(surface,x0,y0,x1,y1);
+    const terrain=surface&&prepareTerrain(surface,x0,y0,x1,y1,terrainLimit(0));
     if(terrain?.next?.on){
       const {x,y}=terrain.next;
       map.chunks.set(y*1000+x,paintChunk(map,x,y));
@@ -5949,7 +5963,8 @@
         ch = paintChunk(map, cX, cY);
         map.chunks.set(key, ch);
       }
-      g.drawImage(ch, cX * CS * T - ox0, cY * CS * T - oy0, ch.width / K, ch.height / K);
+      if(ch.projected)ProjectedTerrain.draw(g,ch,tallyView,cX*CS,cY*CS,K);
+      else g.drawImage(ch, cX * CS * T - ox0, cY * CS * T - oy0, ch.width / K, ch.height / K);
     }
     if(budget>0&&terrain?.next&&terrain.count<terrainLimit(terrain.count)){
       const {x,y}=terrain.next;
