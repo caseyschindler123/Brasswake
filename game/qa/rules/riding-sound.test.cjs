@@ -132,6 +132,32 @@ async function soundFixture() {
   return {ctx,sound,nodes};
 }
 
+test('poker uses only the small stack for wagers and a muted-capable wooden check on the same bus',async()=>{
+  const {ctx,sound,nodes}=await soundFixture();
+  const param=()=>({setValueAtTime(){},exponentialRampToValueAtTime(){}});
+  const gain=ctx.createGain;
+  ctx.createGain=()=>({...gain(),gain:param()});
+  ctx.createBiquadFilter=()=>({...gain(),frequency:param(),Q:{}});
+  ctx.createOscillator=()=>({...ctx.createBufferSource(),frequency:param()});
+  sound.preparePoker();
+  await new Promise(resolve=>setImmediate(resolve));
+  for(const count of [1,4,20]){
+    ctx.currentTime+=.2;
+    sound.sfx('pokerChips',{count,fast:count===20});
+  }
+  assert.deepEqual(nodes.map(n=>n.buffer.id),Array(3).fill('s_chip_few'));
+  sound.sfx('pokerCheck');
+  assert.equal(nodes.length,6);
+  assert.equal(nodes[3].out.type,'bandpass');
+  assert.equal(nodes[3].out.out.out,nodes[0].out.out);
+  for(const n of nodes.slice(4))assert.equal(n.out.out,nodes[0].out.out);
+  sound.setFx(false);
+  ctx.currentTime+=.2;
+  sound.sfx('pokerCheck');
+  sound.sfx('pokerChips',{count:3});
+  assert.equal(nodes.length,6);
+});
+
 test('SQL controls play one quiet menu click on the effects bus and respect mute',async()=>{
   const {ctx,sound,nodes}=await soundFixture();
   const key={closest:selector=>selector==='.sql-workbench'};

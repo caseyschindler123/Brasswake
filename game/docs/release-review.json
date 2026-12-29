@@ -1,82 +1,48 @@
 {
-  "live": "b5dc11240897f81bf93453c6ca3124844de1a389",
-  "inputs": "e7d481ca030509e03a8b65b663bd6621a97e3614e3fe4e0eda88338db5d82aae",
+  "live": "8e532d9ecf739723e9062c0f25f7768833511a8b",
+  "inputs": "d00e696cfe5da5ac4130278500a3b0118ddeef9bf44ffa2e480339a591e10cf5",
   "templates": [
     {
       "guide": "menus",
       "example": "game/src/interface/menu_places_host.js",
-      "reason": "Use existing monastery activity choices and return paths. Preserve Ledger Circle details, the practice dock and the registered workbench."
+      "reason": "Keep the registered poker activity, wager controls, profile and history. Reuse its workspace lifecycle to suspend and resume the table clock."
     }
   ],
   "dialogue": {
-    "revision": "779ec9acc890a8fdc2a7452f71c3b960fe676f1bf187ec94df79b58c228f4e13",
-    "unaffected": "Changes to game.js are confined to status labels, lesson tracking, work displays and training outcomes. No character speech, scripted beats or dialogue choices change."
+    "revision": "bb1cf06d5aa464db0b95ac4cf73f40101336806ab66f80fac1862e3a6c2901f2",
+    "unaffected": "The existing settlement reaction still accompanies its award. No line, speaker, dialogue choice, reaction trigger, conversation or scripted scene changes. The delays apply to player actions and board presentation."
   },
   "changes": [
     {
       "paths": [
-        "game/src/profession_learning.js",
-        "game/src/learning.js"
+        "game/src/audio/audio.js"
       ],
-      "guide": "systems/sql-mastery.md",
-      "before": "",
-      "after": "Changing only `LIMIT 5` to `LIMIT 0` on an overdue invoice report leaves the filter intact.",
-      "why": "The report fails but the learner keeps credit for earlier filtering work. A single clause must explain the error."
+      "guide": "systems/audio.md",
+      "before": "A single chip uses one dry contact, two to five chips use a short cluster and larger transfers use the stack slide.",
+      "after": "Each accepted check plays a short synthesized table knock through Effects.",
+      "why": "Use the same small stack for all wagers and distinguish checks without an extra menu click or collection sound."
     },
     {
       "paths": [
-        "game/src/sql_mastery.js",
-        "game/src/learning.js",
-        "game/src/profession_learning.js",
-        "game/src/game.js"
+        "game/src/poker.js"
       ],
-      "guide": "systems/sql-mastery.md",
+      "guide": "systems/card-room.md",
       "before": "",
-      "after": "The household and each learner have separate two-question exclusions.",
-      "why": "Separate submission results and prefer fresh tasks for both records. Show the active learner’s own count."
+      "after": "A rare opponent plays every unraised hand and can still fold to a raise.",
+      "why": "Use individual hand preferences, stake-weighted ranges and distinct raising frequencies. Document simulated entry and raise rates."
     },
     {
       "paths": [
-        "game/src/sql_mastery.js",
+        "game/src/bundle.json",
+        "game/src/poker_playback.js",
         "game/src/game.js",
-        "game/src/interface/menu_ledger.js",
-        "game/src/interface/menu_player_host.js"
+        "game/src/menu_activity_games.js",
+        "game/src/style.css"
       ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "The highlighted work rate includes any permanent award.",
-      "why": "Use the actual household benefit before and after transfer. Keep the current award when later accuracy drops."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/sql_mastery.js",
-        "game/src/interface/menu_ledger.js",
-        "game/src/interface/menu_player_host.js"
-      ],
-      "guide": "story/dojos.md",
-      "before": "Readiness advises the player when to try the same techniques in the wilderness or dungeons.",
-      "after": "The monastery and Ledger → Progress use the same current family evidence for each topic.",
-      "why": "Follow current practice gaps, clear chosen lesson markers and point to the current Ledger tab."
-    },
-    {
-      "paths": [
-        "game/src/game.js"
-      ],
-      "guide": "story/dojos.md",
-      "before": "Independent correct first submissions win a player's exchange",
-      "after": "A correct first submission without Assist wins a player’s exchange.",
-      "why": "Describe guided scoring separately. Syntax retries add no point and lessons can train character SQL skills."
-    },
-    {
-      "paths": [
-        "game/src/combat/combat_controller.js",
-        "game/src/techniques.js"
-      ],
-      "guide": "systems/combat.md",
-      "before": "Mana Siphon (95, caster-only mana drain)",
-      "after": "The opponent keeps its mana.",
-      "why": "Describe actual restored mana after a damaging caster hit without changing combat mechanics."
+      "guide": "systems/card-room.md",
+      "before": "**Fast Play** shortens the remaining wait right away, stays on until switched off and leaves both your decisions and **Next hand** manual.",
+      "after": "At showdown the cards stay face up for three seconds in both modes. **Next hand** deals sooner.",
+      "why": "Preserve the felt and seat controls, display the final wager on its original street, move chips once and offer automatic dealing with an opt-out."
     }
   ]
 }

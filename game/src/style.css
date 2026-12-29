@@ -2288,13 +2288,23 @@ body:not(:has(> #placebar)) #app:not(.prologue):has(#stage:not([hidden])) {
 .tally-pot { display:flex; align-items:center; justify-content:center; gap:6px; padding:2px 10px; border:1px solid #98905f; font:600 clamp(14px,2.2cqw,23px)/1.1 var(--body); }
 .tally-chips { display:inline-flex; align-items:center; gap:4px; font-variant-numeric:tabular-nums; }
 .tally-open { color:#f1e4c4; border:1px dashed #e9daa580; border-radius:7px; padding:9px 10px; background:#102d239c; font-weight:400; white-space:nowrap; width:max-content; }
-.tally-speed {
+:is(.tally-speed,.tally-auto) {
   position:absolute; right:1%; top:1%; min-height:44px; padding:0 9px; color:#fff0cd;
   background:#192720ee; border:1px solid #b39862; border-radius:8px; font:600 clamp(13px,1.8cqw,17px)/1 var(--body);
 }
-.tally-speed::before { content:""; display:inline-grid; place-content:center; width:1em; height:1em; margin-right:5px; border:1px solid #ddc38d; border-radius:3px; vertical-align:middle; }
-.tally-speed[aria-pressed=true] { background:#194637; border-color:#f6cf79; }
-.tally-speed[aria-pressed=true]::before { content:"✓"; background:#f6cf79; color:#102c25; }
+:is(.tally-speed,.tally-auto)::before { content:""; display:inline-grid; place-content:center; width:1em; height:1em; margin-right:5px; border:1px solid #ddc38d; border-radius:3px; vertical-align:middle; }
+:is(.tally-speed,.tally-auto)[aria-pressed=true] { background:#194637; border-color:#f6cf79; }
+:is(.tally-speed,.tally-auto)[aria-pressed=true]::before { content:"✓"; background:#f6cf79; color:#102c25; }
+.tally-auto { left:1%; right:auto; }
+.tally-action[hidden],.tally-wager[hidden] { display:none; }
+@media (orientation:portrait) {
+  .menu-ui-surface-poker-table .activity-poker-table {
+    grid-template-rows:clamp(clamp(228px,85vw,375px),calc(100dvh - 378px),560px) 1fr;
+  }
+}
+@container (max-width:360px) {
+  :is(.tally-speed,.tally-auto) { font-size:12px; padding-inline:5px; }
+}
 .tally-signal { color:#f4dfb0; font:italic 16px/1.2 var(--body); }
 .tally-rack {
   --disc:clamp(12px,2cqw,20px);
