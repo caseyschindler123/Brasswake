@@ -4,6 +4,15 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Poker pacing and automatic deals
+
+On 2026-12-29 UTC [PR #78](https://github.com/caseyschindler123/Brasswake/pull/78) shipped `9fe109bb4f312c985fd5554caaad4b9a0c97e344`. [Poker](systems/card-room.md) keeps the seats in place and shows the final call before collecting wagers. Auto Deal holds exposed cards for three seconds or deals as the uncontested pot reaches the winner. Players can advance early or turn Auto Deal off. Low-stakes opponents have individual starting hands and call more often. [Effects](systems/audio.md) use a small stack for wagers and a light knock for checks.
+
+The [review](https://github.com/caseyschindler123/Brasswake/actions/runs/52442206891) passed 187 gameplay journeys. Local checks covered a saved Capital Open hand, a second playable hand through both deal controls, history during a showdown and one tap per check. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52446573349) published the reviewed archive once. All 27 hosted journeys passed on desktop Chromium and emulated phone Chromium and WebKit. The public HTML matched the local build. Tests used synthetic accounts and browser audio checks. No physical phone or listening panel was involved.
+
+- HTML SHA-256 `28b09aba6349f9fd919621d93daa38f8c9a05de8debce7a81459e87ed3bed514`
+- Archive SHA-256 `c077d51c7951ce35161c11e36822364940d32e1ffe3bb033caaf1e7cad82bc19`
+
 ## SQL practice credit and combat guidance
 
 On 2026-12-29 UTC [PR #76](https://github.com/caseyschindler123/Brasswake/pull/76) shipped `8e532d9ecf739723e9062c0f25f7768833511a8b`. The [Ledger](systems/sql-mastery.md) separates learner attempts from household work rates. An isolated LIMIT mistake leaves WHERE evidence intact. [Monasteries](story/dojos.md) distinguish bout scoring from mastery and recommend practice from the same evidence as the Ledger. [Combat](systems/combat.md) describes placement profiles and shared offensive allowances. Mana Siphon reports the mana restored to the player.
