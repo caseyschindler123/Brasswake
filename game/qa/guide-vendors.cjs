@@ -47,15 +47,16 @@ function screens(){
   market.dispatch('review-sale',null,sell);
   snapshot('review',child());
   snapshot('services',{...buy,section:'services'});
-  const travel={pageId:'shop.travel',instanceId:2};
-  snapshot('catalogue',travel);
-  shop.dispatch('inspect','stock-1',travel);
+  const service={pageId:'shop.workshop-supplies',instanceId:2};
+  snapshot('catalogue',service);
+  shop.dispatch('inspect','stock-1',service);
   snapshot('offer',child());
   return output;
 }
 
-// Apply this to a new full-service stall. Specialist catalogues use the second case.
-function checkLayout(page,view,kind){
+// The basket example uses toggle. Dedicated workshop offers use inspect.
+// Retail stalls can also inspect individual items in Buy.
+function checkLayout(page,view,kind,inspectIds=[]){
   assert.equal(page.family,'merchant');
   assert.equal(view.layout,'full','Use the merchant list layout');
   assert.equal(view.listKind,'trade','Use shared trade rows');
@@ -63,6 +64,7 @@ function checkLayout(page,view,kind){
   const ids=new Set();
   assert(['stall','catalogue'].includes(kind),'Unknown merchant layout');
   if(kind==='stall'){
+    assert.equal(page.id,'shop.stallkeeper','Retail must use the actual stall page');
     assert.deepEqual(page.sections.map(s=>s.id),['buy','sell','services'],'Keep the stall tab order');
     assert(['buy','sell'].includes(view.section),'Choose a trade section');
   }
@@ -70,7 +72,8 @@ function checkLayout(page,view,kind){
     assert(row.id&&row.label&&!ids.has(row.id),'Provide unique, labelled offers');
     ids.add(row.id);
     assert(Number.isSafeInteger(row.price)&&row.price>=0,'Offer prices must be safe whole amounts');
-    assert.equal(row.actionId,kind==='stall'?'toggle':'inspect','Use the correct selection action');
+    const inspect = kind==='catalogue' || inspectIds.includes(row.id);
+    assert.equal(row.actionId,inspect?'inspect':'toggle','Use the correct selection action');
     assert(page.actions.some(a=>a.id===row.actionId),'Declare the row action');
   }
 }

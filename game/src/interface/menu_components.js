@@ -341,9 +341,10 @@ const MenuComponents = (() => {
     parent.dataset.menuOverflow = entries.length > 5 ? 'always' : entries.length > 3 ? 'narrow' : 'fit';
   }
 
-  function renderSections(state, selected, suppress, counts, pointBudget) {
+  function renderSections(state, selected, suppress, counts, pointBudget, available) {
     const { page, doc, tabs, picker, sections } = state;
-    const entries = page.sections.map(section => ({ ...section, key: section.id }));
+    const entries = page.sections.filter(section => !available || available.includes(section.id))
+      .map(section => ({ ...section, key: section.id }));
     const current = selected ?? entries[0]?.id;
     if (entries.length && !entries.some(entry => entry.id === current)) {
       throw new TypeError('Unknown menu section ' + current);
@@ -971,7 +972,8 @@ const MenuComponents = (() => {
       else setAction(state, button, { id, label: glyph, accessibleLabel: label, role: 'chrome' });
     }
     renderSections(state, view.section, view.inventory?.layout === 'bag' ||
-      (state.page.id === 'ledger.progress' && view.overviewOnly === true), view.sectionCounts, view.pointBudget);
+      (state.page.id === 'ledger.progress' && view.overviewOnly === true), view.sectionCounts, view.pointBudget,
+      view.availableSections);
     const headerAction = capacityAction(view);
     const kitLayout = view.inventory?.layout === 'kit';
     const subtitleParent = kitLayout ? state.header : state.content;

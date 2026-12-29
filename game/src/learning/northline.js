@@ -1,5 +1,5 @@
 /* The same snapshot backs exercises, field pickers, previews and the sandbox.
-   Each compact exercise names the sample as its scope. Posted invoice headers
+   The fixture sets the scope of each report. Posted invoice headers
    and lines share a document boundary even when the last document has ties. */
 const Northline = (() => {
   const data = typeof NorthlineData === 'undefined' ? require('./northline_data.js') : NorthlineData;

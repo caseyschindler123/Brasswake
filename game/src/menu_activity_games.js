@@ -293,14 +293,14 @@ const MenuActivityGames = (() => {
   }
 
   function readPoker({ contextId, revision, title, hand, number, names, workspaceId, reading, profile,
-    finished, size, result, phase, readingPrompt, readReply, tableNote, tournament = false, leaveLabel, log = [] }) {
+    finished, size, result, phase, readingPrompt, readTarget, readReply, tableNote, tournament = false, leaveLabel, log = [] }) {
     if (contextId == null || !hand || workspaceId == null) return null;
     const action = (id, label, target, reason) => ({ id, label, target, reason, revision });
     const actions = reading
       ? [action('games.pokerBack'), action('games.pokerRun')]
       : [action('games.pokerHistory'), action('games.pokerLeave', leaveLabel)];
     const details = ['Hand ' + number + ' · Blinds ' + hand.sb + '/' + hand.bb + ' · Pot ' + hand.pot];
-    const instructions = readingPrompt ? 'One submission. ' + readingPrompt : '';
+    const instructions = readingPrompt || '';
     if (reading && instructions) details.push(instructions);
     if (tableNote) details.push(tableNote);
     if (readReply) details.push(readReply);
@@ -322,7 +322,7 @@ const MenuActivityGames = (() => {
     }
     return { contextId, title, workspaceId, details: details.join('\n'), actions:profile ? [] : actions,
       ...(reading ? { instructions,
-        handContext: [details[0], tableNote].filter(Boolean).join(' · ') } : { surface: 'poker-table',
+        handContext: [readTarget, 'One submission'].filter(Boolean).join(' · ') } : { surface: 'poker-table',
         tableHeader: ['Blinds ' + hand.sb + '/' + hand.bb, 'Hand #' + number, !tournament && tableNote],
         details: [tournament && tableNote, readReply, hand.over && result, turnNote].filter(Boolean).join('\n') }) };
   }

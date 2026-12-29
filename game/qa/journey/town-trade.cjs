@@ -53,12 +53,56 @@ async function run(ctx){
   await use(contact);
   const review=page.locator('[data-menu-page="shop.offer"]:visible');
   await review.waitFor();
+  const stall=page.locator('[data-menu-page="shop.stallkeeper"]');
+  async function checkGear(panel) {
+    const icon=panel.locator('.menu-ui-icon[data-art-key^="trade-gear:"] img, .menu-ui-icon[data-art-key^="market-item-"] img').first();
+    await icon.waitFor();
+    await icon.evaluate(async img=>{
+      await img.decode();
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    });
+    assert.ok((await icon.boundingBox()).width>=24,'Gear artwork must fit the trade slot');
+  }
+  assert.equal(await stall.count(),1,'The Armorer must use the standard retail menu behind the lesson');
   assert.match(await review.innerText(),/leather gloves/i);
   assert.deepEqual((await saved()).slice(0,2),[120,10]);
+  await checkGear(review);
   await checkpoint(ctx,'leather-gloves');
   await use(review.locator('[data-menu-action="confirm"]'));
   const paid=[112,10,8,'basic-gloves',1];
   await page.waitForFunction(()=>__bw.S.walkAshore.purchase?.id);
+  assert.deepEqual(await saved(),paid);
+  await review.getByText(/Bought Leather gloves for 8 gold/i).waitFor();
+  await use(review.locator('[data-menu-action="back"]'));
+  await stall.waitFor({state:'visible'});
+  const tabs = stall.locator('button[data-menu-section]');
+  const sections = await tabs.evaluateAll(nodes=>nodes.map(node=>node.dataset.menuSection));
+  assert.deepEqual(sections,['buy','sell','services']);
+  assert.doesNotMatch(await stall.innerText(),/Sell unworn gear/);
+  await checkGear(stall);
+  await checkpoint(ctx,'armorer-buy');
+  await use(stall.locator('[data-menu-section="services"]'));
+  await stall.locator('[data-menu-action="service"]').first().waitFor();
+  assert.doesNotMatch(await stall.innerText(),/Sell unworn gear/);
+  await use(stall.locator('[data-menu-section="sell"]'));
+  const gloveId=await page.evaluate(()=>__bw.S.walkAshore.purchase.id);
+  await use(stall.locator('[data-menu-action="toggle"][data-menu-target="'+gloveId+'"]'));
+  await checkGear(stall);
+  await checkpoint(ctx,'armorer-sell');
+  await use(stall.locator('[data-menu-action="review-sale"]'));
+  const sale=page.locator('[data-menu-page="market.sale-review"]:visible');
+  await sale.waitFor();
+  assert.match(await sale.innerText(),/leather gloves/i);
+  assert.equal(await sale.locator('[data-menu-action="confirm-sale"]').isEnabled(),true);
+  assert.deepEqual(await saved(),paid);
+  await checkGear(sale);
+  await checkpoint(ctx,'armorer-sale-review');
+  await use(sale.locator('[data-menu-action="back"]'));
+  await use(stall.locator('[data-menu-action="clear"]'));
+  await use(stall.locator('[data-menu-section="buy"]'));
+  await use(stall.locator('[data-menu-action="inspect"][data-menu-target="basic-gloves"]'));
+  await review.waitFor();
+  await use(review.locator('[data-menu-action="back"]'));
   assert.deepEqual(await saved(),paid);
   // A purchase starts the coin effect on demand. Reloading while its fetch
   // is pending cancels it even though the receipt is already durable.
@@ -69,7 +113,41 @@ async function run(ctx){
   await page.reload({waitUntil:'domcontentloaded'});
   await play();
   assert.deepEqual(await saved(),paid);
+  await use(button('I’ll go on alone'));
   assert.deepEqual(await page.evaluate(require('./regional-shops.cjs').regionalHallSurvey),
     {ground:239,upper:29,cellars:7,galleries:7});
+  // A travelling buyer uses the same retail surface and its own regional prices.
+  const region=await page.evaluate(()=>{
+    const {world}=Scene.debug();
+    for(const vendor of world.ents.filter(e=>e.kind==='peddler')){
+      for(const [dx,dy] of [[1,0],[-1,0],[0,-1],[0,1]]){
+        const x=vendor.x+dx,y=vendor.y+dy,i=y*world.w+x;
+        if(world.solid[i]||world.occ.has(i)||world.t[i]===4||
+          world.ents.some(e=>e!==vendor&&!e.dead&&Math.hypot(x-e.x,y-e.y)<=1))continue;
+        Scene.hop(x,y);
+        if(Scene.farmReach(vendor))return vendor.r;
+      }
+    }
+    throw Error('No reachable Wayfarer');
+  });
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  await use('#world-contact[aria-label^="Wayfarer"]:visible');
+  await stall.waitFor({state:'visible'});
+  assert.deepEqual(await tabs.evaluateAll(nodes=>nodes.map(node=>node.dataset.menuSection)),['buy','sell','services']);
+  await use(stall.locator('[data-menu-action="toggle"][data-menu-target="ration"]'));
+  await checkpoint(ctx,'wayfarer-buy');
+  await use(stall.locator('[data-menu-action="submit"]'));
+  await stall.getByText(/Bought .*ration/i).waitFor();
+  assert.equal((await saved())[0],paid[0]-3*region);
+  await use(stall.locator('[data-menu-action="toggle"][data-menu-target="ration"]'));
+  await use(stall.locator('[data-menu-action="increase"]'));
+  await stall.getByText('Trail ration × 2',{exact:true}).waitFor();
+  await use(stall.locator('[data-menu-action="submit"]'));
+  await stall.getByText('Bought Trail ration × 2 for '+6*region+' gold.',{exact:true}).waitFor();
+  assert.equal((await saved())[0],paid[0]-9*region);
+  await use(stall.locator('[data-menu-section="sell"]'));
+  await stall.locator('[data-menu-action="toggle"][data-menu-target="'+gloveId+'"]').waitFor();
+  await checkGear(stall);
+  await checkpoint(ctx,'wayfarer-sell');
 }
 module.exports={name:'town-trade',localOnly:true,run,timeout:120000};

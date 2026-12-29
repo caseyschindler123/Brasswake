@@ -48,7 +48,7 @@ const NorthlineCourse = (() => {
       id, revision:1, family, r, context, variant, transfer, fixture, northline:true, bankForm:true, schemaOnly:true,
       title:group?.title || 'Northline reporting project', specialist:group?.specialist,
       kind:'read', tables:[...tables,...Object.keys(extra)], columns:{...columns,...extra},
-      ask:(sample && tables.length ? 'In this sample, ' + ask[0].toLowerCase()+ask.slice(1) : ask),
+      ask,
       sql, ret, tip, kw:['SELECT','FROM'], length:sql.length>210 ? 'project' : 'short',
       practiceSetup:script(false), checkSetup:script(true), ...details
     });
@@ -66,33 +66,49 @@ const NorthlineCourse = (() => {
     ['procurement','Purchase Header','Purchase Line','Buy-from Vendor No.','Direct Unit Cost','purchase order']
   ];
   const master = [
-    ['Customer','Name','City'], ['Vendor','City','Name'], ['Item','Description','Unit Price'],
-    ['Location','Code','Name'], ['G/L Account','Name','Account Category'], ['Dimension','Name','Code'],
-    ['Dimension Value','Code','Name'], ['Sales Header','No.','Shipment Date'], ['Purchase Header','No.','Order Date'],
-    ['Sales Invoice Header','Due Date','No.'], ['Purch. Inv. Header','No.','Vendor Invoice No.']
+    ['Customer','Name','City','customer names','name and city of each customer'],
+    ['Vendor','City','Name','vendor city names','city and name of each vendor'],
+    ['Item','Description','Unit Price','item descriptions','description and unit price of each item'],
+    ['Location','Code','Name','location codes','code and name of each location'],
+    ['G/L Account','Name','Account Category','G/L account names','name and category of each G/L account'],
+    ['Dimension','Name','Code','dimension names','name and code of each dimension'],
+    ['Dimension Value','Code','Name','dimension value codes','code and name of each dimension value'],
+    ['Sales Header','No.','Shipment Date','sales order numbers','order number and shipment date for each sales order'],
+    ['Purchase Header','No.','Order Date','purchase order numbers','order number and order date for each purchase order'],
+    ['Sales Invoice Header','Due Date','No.','sales invoice due dates','due date and invoice number for each sales invoice'],
+    ['Purch. Inv. Header','No.','Vendor Invoice No.','internal purchase invoice numbers','internal invoice number and vendor invoice number for each purchase invoice']
   ];
-  master.forEach(([table,a,b],i)=>{
+  master.forEach(([table,a,b,values,pair],i)=>{
     const context = 'export'+i, transfer=i>=9, t=q(table);
-    add('0a',context,'field',[table],'List '+q(a)+' from '+t+' for every record, including repeats.',a,'SELECT '+q(a)+' FROM '+t,{transfer});
-    add('0a',context,'pair',[table],'Export '+q(a)+' followed by '+q(b)+' for every record in '+t+'.',a+', '+b,
+    const key=company.guide[table].key;
+    const unique=key.length===1 && key[0]===a;
+    add('0a',context,'field',[table],`List all ${values}${unique?'':', including duplicates'}.`,a,'SELECT '+q(a)+' FROM '+t,{transfer});
+    add('0a',context,'pair',[table],`Show the ${pair}.`,a+', '+b,
       'SELECT '+q(a)+', '+q(b)+' FROM '+t,{transfer});
-    add('0b',context,'whole',[table],'Inspect every field of every record in '+t+'. Use the whole-row shortcut.','all columns',
+    add('0b',context,'whole',[table],`Use * to show every column and row in ${t}.`,'all columns',
       'SELECT * FROM '+t,{transfer,must:['wildcard']});
-    if (i<9) add('0b',context,'qualified',[table],'Export all fields and rows in '+t+'. Qualify the wildcard with the table name.','all columns',
+    if (i<9) add('0b',context,'qualified',[table],`Show all rows and columns in ${t}. Prefix the * wildcard with the table name or its alias.`,'all columns',
       'SELECT '+t+'.* FROM '+t,{transfer:false,must:['qualified']});
   });
 
   for (const side of ['customer','vendor']) {
     const ledger=side==='customer' ? 'Cust. Ledger Entry' : 'Vendor Ledger Entry';
     const t=q(ledger), owner=side==='customer'?'[Customer No.]':'[Vendor No.]';
-    const due = ['[Document No.]',owner+', [Entry No.]','[Posting Date], [Document No.]','[Entry No.], [Document Type]',owner+', [Posting Date]','[Entry No.], '+owner+', [Posting Date]'];
-    due.forEach((cols,i)=>{
+    const due = [
+      ['[Document No.]','document number'],
+      [owner+', [Entry No.]',side+' number and entry number'],
+      ['[Posting Date], [Document No.]','posting date and document number'],
+      ['[Entry No.], [Document Type]','entry number and document type'],
+      [owner+', [Posting Date]',side+' number and posting date'],
+      ['[Entry No.], '+owner+', [Posting Date]','entry number, '+side+' number and posting date']
+    ];
+    due.forEach(([cols,output],i)=>{
       const missing = (i%2===0)!==(side==='customer');
       const suffix = missing?' IS NULL':' IS NOT NULL';
-      add('1b',side,'due'+i,[ledger],'Show '+cols+' for '+side+' entries '+(missing?'missing':'with')+' a due date.',cols,
+      add('1b',side,'due'+i,[ledger],`Show the ${output} for each ${side} ledger entry ${missing?'without':'with'} a due date.`,cols,
         'SELECT '+cols+' FROM '+t+' WHERE [Due Date]'+suffix,{transfer:i>=4,tip:'Compare a missing date with IS NULL. Empty strings and missing values are different.'});
     });
-    add('1d',side,'overdue',[ledger],'Find the five oldest open '+side+' invoices due before 2026-12-31. Open is 1. Sort by due date then entry number, both ascending.',
+    add('1d',side,'overdue',[ledger],`List the ${side} number, document number and due date for the first 5 open ${side} invoices due before 2026-12-31. Use document type ‘Invoice’ and Open = 1. Sort by due date, then entry number, both ascending.`,
       owner+', Document No., Due Date','SELECT '+owner+', [Document No.], [Due Date] FROM '+t+" WHERE [Document Type]='Invoice' AND [Open]=1 AND [Due Date]<'2026-12-31' ORDER BY [Due Date], [Entry No.] LIMIT 5",{sample:false,order:[2,1,0]});
   }
 
@@ -102,8 +118,10 @@ const NorthlineCourse = (() => {
     const key='[Document No.], [Line No.]', pair=key+', Quantity';
     const minimum=(i===4||i===5)?1:3;
     const match='h.[No.]=l.[Document No.]'+(pending?' AND h.[Document Type]=l.[Document Type]':'');
-    const focus = pending ? ' Order documents only. Match document type as well as number.' : '';
+    const focus = pending ? ' Match both document type and document number.' : '';
     const numeric=price?q(price):'Quantity';
+    const measure=price?price.toLowerCase():'quantity';
+    const date=pending?'order date':'posting date';
     const required = {'3d':'nullif','4d':'self','5c':'derived','5d':'correlated','6d':'coalesce','7d':'frame'};
     const reg = (family,variant,from,ask,ret,sql,opts={})=>{
       const method=required[family];
@@ -112,135 +130,137 @@ const NorthlineCourse = (() => {
     };
     const transfer={transfer:true};
     const top=i%2?4:3;
-    reg('1a','site',[line],`List the ${noun} document and line numbers for location ${site}.`,key,
+    reg('1a','site',[line],`List the document and line numbers for ${noun} lines at ‘${site}’.`,key,
       `SELECT ${key} FROM ${l} WHERE [Location Code]='${site}'`);
-    reg('1a','boundary',[line],`Show document, line and quantity for ${noun} lines with at least ${minimum} units.`,pair,
+    reg('1a','boundary',[line],`Show the document number, line number and quantity for each ${noun} line with at least ${minimum} ${minimum===1?'unit':'units'}.`,pair,
       `SELECT ${pair} FROM ${l} WHERE Quantity>=${minimum}`,{transfer:i>=4});
-    reg('1c','combined',[line],`List the ${noun} document and line numbers at ${site} with a positive quantity.`,key,
+    reg('1c','combined',[line],`List the document and line numbers for ${noun} lines at ‘${site}’ with a positive quantity.`,key,
       `SELECT ${key} FROM ${l} WHERE [Location Code]='${site}' AND Quantity>0`);
-    reg('1c','either',[line],`List ${noun} document numbers and line numbers for ${site} or item IT0001, including lines meeting both conditions just once.`,key,
+    reg('1c','either',[line],`List the document and line numbers for ${noun} lines at ‘${site}’ or for item ‘IT0001’. Include a line only once if both conditions apply.`,key,
       `SELECT ${key} FROM ${l} WHERE [Location Code]='${site}' OR [No.]='IT0001'`,transfer);
-    reg('1d','queue',[line],`Show document, line and quantity for the ${top} ${noun} lines with the ${dir} quantities. Break ties by document then line ascending.`,pair,
+    reg('1d','queue',[line],`Show the document number, line number and quantity for the ${top} ${noun} lines with the ${dir} quantities. Break ties by document number, then line number, both ascending.`,pair,
       `SELECT ${pair} FROM ${l} ORDER BY Quantity${desc}, ${key} LIMIT ${top}`,{order:[2,0,1]});
-    reg('1d','ranked',[header],`Show the ${top} most recent ${noun} numbers and ${dt} values. Higher number first on ties.`,'No., '+dt,
+    reg('1d','ranked',[header],`Show the document number and ${date} for the ${top} most recent ${noun}s. Sort by ${date}, newest first. For the same date, show higher document numbers first.`,'No., '+dt,
       `SELECT [No.], ${dt} FROM ${h} ORDER BY ${dt} DESC, [No.] DESC LIMIT ${top}`,{order:[1,0],transfer:true});
     const itemList=i===5?['IT0006','IT0008','IT0009']:['IT0001','IT0004','IT0007'];
-    reg('2a','list',[line],`Find ${noun} lines for items ${itemList.join(', ')}. Return document, line and item number.`,key+', No.',
+    reg('2a','list',[line],`List the document number, line number and item number for ${noun} lines with item ‘${itemList[0]}’, ‘${itemList[1]}’ or ‘${itemList[2]}’.`,key+', No.',
       `SELECT ${key}, [No.] FROM ${l} WHERE [No.] IN ('${itemList.join("','")}')`);
-    reg('2a','range',[line],`List ${noun} documents, line numbers and quantities between 1 and 30 units inclusive.`,pair,
+    reg('2a','range',[line],`Show the document number, line number and quantity for ${noun} lines with 1 to 30 units, inclusive.`,pair,
       `SELECT ${pair} FROM ${l} WHERE Quantity BETWEEN 1 AND 30`);
-    reg('2a','exclude',[line],`Show distinct items with ${noun} quantities from 1 through 40, excluding IT0002 and IT0005.`,'No.',
+    reg('2a','exclude',[line],`List distinct item numbers from ${noun} lines with 1 to 40 units, inclusive. Exclude ‘IT0002’ and ‘IT0005’.`,'No.',
       `SELECT DISTINCT [No.] FROM ${l} WHERE Quantity BETWEEN 1 AND 40 AND [No.] NOT IN ('IT0002','IT0005')`,transfer);
-    reg('2b','prefix',[line],`Which distinct item numbers begin with IT000 on a ${noun} line? Return them in lowercase.`,'item number',
+    reg('2b','prefix',[line],`List distinct item numbers that start with ‘IT000’ on ${noun} lines. Show them in lowercase.`,'item number',
       `SELECT DISTINCT LOWER([No.]) FROM ${l} WHERE [No.] LIKE 'IT000%'`);
-    reg('2b','suffix',[line],`Return each distinct ${noun} location code in lowercase for documents ending in 1.`,'location code',
+    reg('2b','suffix',[line],`For ${noun}s whose document number ends in 1, list each location code once in lowercase.`,'location code',
       `SELECT DISTINCT LOWER([Location Code]) FROM ${l} WHERE [Document No.] LIKE '%1'`,transfer);
-    reg('2c','packed',[line],`Show the document and line numbers and twice the ${noun} quantity as double_units.`,key+', double_units',
+    reg('2c','packed',[line],`For each ${noun} line, show the document number, line number and twice the quantity. Name the last column double_units.`,key+', double_units',
       `SELECT ${key}, Quantity*2 AS double_units FROM ${l}`,{labels:[null,null,'double_units']});
-    if (price) reg('2c','amount',[line],`For ${site} show the ${noun} document and line numbers and ${pending?'outstanding ':''}quantity times ${q(price)} as value_usd.`,
+    if (price) reg('2c','amount',[line],`For each ${noun} line at ‘${site}’, show the document number, line number and line value. Multiply ${pending?'outstanding ':''}quantity by ${measure} and name the result value_usd.`,
       key+', value_usd',`SELECT ${key}, ${pending?'[Outstanding Quantity]':'Quantity'}*${q(price)} AS value_usd FROM ${l} WHERE [Location Code]='${site}'`,
       {labels:[null,null,'value_usd'],transfer:true});
-    reg('2d','period',[header],`Return the distinct ${noun} months using ${dt}, formatted YYYY-MM.`,'month',
+    reg('2d','period',[header],`List the distinct months in ${dt} for ${noun}s. Format each month as YYYY-MM.`,'month',
       `SELECT DISTINCT strftime('%Y-%m', ${dt}) FROM ${h}`);
-    reg('2d','review',[header],`Show each ${noun} number and the date seven days after ${dt}.`,'No., review date',
+    reg('2d','review',[header],`Show each ${noun} number and the date 7 days after its ${date}.`,'No., review date',
       `SELECT [No.], date(${dt}, '+7 days') FROM ${h}`,transfer);
-    reg('3a','volume',[line],`Count ${noun} lines at ${site} and total their units.`,'count, units',
+    reg('3a','volume',[line],`Show the number of ${noun} lines at ‘${site}’ and their total quantity in one row.`,'count, units',
       `SELECT COUNT(*), SUM(Quantity) FROM ${l} WHERE [Location Code]='${site}'`);
-    reg('3a','bounds',[line],`Find the minimum and maximum ${numeric} on ${noun} lines.`,'minimum, maximum',
+    reg('3a','bounds',[line],`Show the lowest and highest ${measure} across all ${noun} lines, in that order.`,'minimum, maximum',
       `SELECT MIN(${numeric}), MAX(${numeric}) FROM ${l}`,transfer);
-    reg('3b','totals',[line],`Summarize ${noun} lines by location. Return location and total quantity.`,'Location Code, units',
+    reg('3b','totals',[line],`Show the location code and total quantity for ${noun} lines at each location.`,'Location Code, units',
       `SELECT [Location Code], SUM(Quantity) FROM ${l} GROUP BY [Location Code]`,{specialist:'3.1',title:'Groups and averages'});
-    reg('3b','threshold',[line],`List ${noun} locations and total units for locations totaling at least 3 units. Use HAVING.`,'Location Code, units',
+    reg('3b','threshold',[line],`Show the location code and total quantity for ${noun} lines at each location. Use HAVING to keep totals of at least 3 units.`,'Location Code, units',
       `SELECT [Location Code], SUM(Quantity) FROM ${l} GROUP BY [Location Code] HAVING SUM(Quantity)>=3`,{must:['having']});
-    if (!pending) reg('3b','coverage',[line],`Which ${noun} item numbers appear on at least two lines? Show item number and line count.`,'No., count',
+    if (!pending) reg('3b','coverage',[line],`Show the item number and line count for each item that appears on at least 2 ${noun} lines.`,'No., count',
       `SELECT [No.], COUNT(*) FROM ${l} GROUP BY [No.] HAVING COUNT(*)>=2`,transfer);
-    reg('3c','label',[line],`Show ${noun} document and line numbers with 'Portland' for PDX and 'Other' elsewhere. Use CASE.`,key+', label',
+    reg('3c','label',[line],`For each ${noun} line, show the document number, line number and a location label. Use CASE to return ‘Portland’ for ‘PDX’ and ‘Other’ elsewhere.`,key+', label',
       `SELECT ${key}, CASE WHEN [Location Code]='PDX' THEN 'Portland' ELSE 'Other' END FROM ${l}`,{must:['casewhen']});
-    reg('3c','count',[line],`For each ${noun} location show its code and the number of lines for IT0001. Use CASE to include zero counts.`,'Location Code, count',
+    reg('3c','count',[line],`For every location on a ${noun} line, show the location code and count of lines for item ‘IT0001’. Use CASE to include locations with no matches.`,'Location Code, count',
       `SELECT [Location Code], SUM(CASE WHEN [No.]='IT0001' THEN 1 ELSE 0 END) FROM ${l} GROUP BY [Location Code]`,{must:['casewhen'],transfer:true});
-    reg('3d','mean',[line],`Show each ${noun} location and units per distinct document to one decimal. Use NULLIF to leave a zero denominator undefined.`,'Location Code, units per document',
+    reg('3d','mean',[line],`For each location, show its code and the average units per ${noun}. Divide total units by the distinct document count and round to 1 decimal place. Use NULLIF to avoid division by zero.`,'Location Code, units per document',
       `SELECT [Location Code], ROUND(1.0*SUM(Quantity)/NULLIF(COUNT(DISTINCT [Document No.]),0),1) FROM ${l} GROUP BY [Location Code]`);
-    reg('3d','share',[line],`What percentage of ${noun} units are at ${site}? Round to two decimals. Use NULLIF if total units are zero.`,'percentage',
+    reg('3d','share',[line],`What percentage of all ${noun} units are at ‘${site}’? Round to 2 decimal places. Use NULLIF to return NULL if total units are zero.`,'percentage',
       `SELECT ROUND(100.0*SUM(CASE WHEN [Location Code]='${site}' THEN Quantity ELSE 0 END)/NULLIF(SUM(Quantity),0),2) FROM ${l}`,transfer);
-    reg('4a','describe',[line,'Item'],`Join each ${noun} line to Item by item number using table aliases. Show document number, line number and description.`,
+    reg('4a','describe',[line,'Item'],`Show the document number, line number and item description for each ${noun} line. Join to the Item table on item number and use table aliases.`,
       key+', Description',`SELECT l.[Document No.], l.[Line No.], i.Description FROM ${l} l JOIN Item i ON i.[No.]=l.[No.]`,{must:['join']});
-    reg('4a','header',[header,line],`Show ${noun} document number, line number and ${who} using table aliases.${focus}`,key+', '+who,
+    reg('4a','header',[header,line],`For each ${noun} line, show the document number, line number and ${who} from the header. Use table aliases.${focus}`,key+', '+who,
       `SELECT l.[Document No.], l.[Line No.], h.${who} FROM ${h} h JOIN ${l} l ON ${match}`,transfer);
-    reg('4b','missing',[line,'Item'],`Using LEFT JOIN, list item numbers with no ${noun} lines.`,'No.',
+    reg('4b','missing',[line,'Item'],`List the item numbers that never appear on a ${noun} line. Use LEFT JOIN.`,'No.',
       `SELECT i.[No.] FROM Item i LEFT JOIN ${l} l ON l.[No.]=i.[No.] WHERE l.[Document No.] IS NULL`,{must:['leftjoin']});
-    reg('4b','keep',[line,'Item'],`Show every item number and number of ${noun} lines at ${site}, including zero. Use LEFT JOIN.`,'No., count',
+    reg('4b','keep',[line,'Item'],`Show each item number and its count of ${noun} lines at ‘${site}’. Use LEFT JOIN to include items with zero matching lines.`,'No., count',
       `SELECT i.[No.], COUNT(l.[Line No.]) FROM Item i LEFT JOIN ${l} l ON i.[No.]=l.[No.] AND l.[Location Code]='${site}' GROUP BY i.[No.]`,{must:['leftjoin'],transfer:true});
-    reg('4c','line-count',[line,header],`Show ${who}, number of distinct ${noun} documents with lines, then their total quantity.${focus}`,who+', documents, units',
+    reg('4c','line-count',[line,header],`Group ${noun} lines by ${who}. Show the account number, count of distinct documents and total quantity.${focus}`,who+', documents, units',
       `SELECT h.${who}, COUNT(DISTINCT h.[No.]), SUM(l.Quantity) FROM ${h} h JOIN ${l} l ON ${match} GROUP BY h.${who}`);
-    reg('4c','sites',[line,'Location'],`For each site, give location name then count of distinct ${noun} documents. Include sites with zero.`,'Name, documents',
+    reg('4c','sites',[line,'Location'],`Show each location name and the number of distinct ${noun}s with lines there. Include locations with zero matches.`,'Name, documents',
       `SELECT s.Name, COUNT(DISTINCT l.[Document No.]) FROM Location s LEFT JOIN ${l} l ON s.Code=l.[Location Code] GROUP BY s.Code,s.Name`,transfer);
-    if (i===6) reg('4d','pairs',[header],'Find sales orders dated the same day. Return each pair of numbers once, smaller first. Use a self join.','first number, second number',
+    if (i===6) reg('4d','pairs',[header],'Use a self join to find sales orders with the same order date. Show each pair of order numbers once, smaller number first.','first number, second number',
       `SELECT a.[No.], b.[No.] FROM ${h} a JOIN ${h} b ON a.[Order Date]=b.[Order Date] AND a.[No.]<b.[No.]`);
-    else reg('4d','pairs',[header],`Use a self join to find pairs of ${noun} numbers for the same ${who}. Return both numbers, smaller first. No reversed pairs.`,'first number, second number',
+    else reg('4d','pairs',[header],`Use a self join to find ${noun}s with the same ${who}. Show each pair of document numbers once, smaller number first.`,'first number, second number',
       `SELECT a.[No.], b.[No.] FROM ${h} a JOIN ${h} b ON a.${who}=b.${who} AND a.[No.]<b.[No.]`);
-    if (!pending) reg('4d','stores',[line],`Use a self join to find distinct item numbers on ${noun} lines at both PDX and SEA.`,'No.',
+    if (!pending) reg('4d','stores',[line],`Use a self join to list distinct item numbers that appear on ${noun} lines at both ‘PDX’ and ‘SEA’.`,'No.',
       `SELECT DISTINCT a.[No.] FROM ${l} a JOIN ${l} b ON a.[No.]=b.[No.] WHERE a.[Location Code]='PDX' AND b.[Location Code]='SEA'`,transfer);
 
-    reg('5a','compare',[line],`Find ${noun} document and line numbers where ${numeric} exceeds the overall mean. Use a subquery.`,key,
+    reg('5a','compare',[line],`Use a subquery to find ${noun} lines with a ${measure} above the average for all ${noun} lines. Show the document and line numbers.`,key,
       `SELECT ${key} FROM ${l} WHERE ${numeric}>(SELECT AVG(${numeric}) FROM ${l})`,{must:['subquery']});
-    reg('5a','peak',[line],`Show every ${noun} document and line tied for the maximum quantity at any location.`,key,
+    reg('5a','peak',[line],`Find the highest quantity on a single ${noun} line across all locations. Show the document and line numbers for every line with that quantity.`,key,
       `SELECT ${key} FROM ${l} WHERE Quantity=(SELECT MAX(Quantity) FROM ${l})`,transfer);
-    reg('5b','absent',[line,'Item'],`Using NOT EXISTS, list items with no ${noun} lines at ${site}. Return number and description.`,'No., Description',
+    reg('5b','absent',[line,'Item'],`List the item number and description for each item with no ${noun} lines at ‘${site}’. Use NOT EXISTS.`,'No., Description',
       `SELECT i.[No.], i.Description FROM Item i WHERE NOT EXISTS (SELECT 1 FROM ${l} l WHERE l.[No.]=i.[No.] AND l.[Location Code]='${site}')`,{must:['exists']});
-    reg('5b','present',[header,line],`Use EXISTS to show each ${noun} number with at least one line at ${other}.${focus}`,'No.',
+    reg('5b','present',[header,line],`Use EXISTS to list the document number of each ${noun} with at least one line at ‘${other}’.${focus}`,'No.',
       `SELECT h.[No.] FROM ${h} h WHERE EXISTS (SELECT 1 FROM ${l} l WHERE ${match} AND l.[Location Code]='${other}')`,{must:['exists'],transfer:true});
-    reg('5c','per-item',[line],`Using a derived table, average the ${noun} totals in units per item. Include only items with activity.`,'average',
+    reg('5c','per-item',[line],`Use a derived table to total ${noun} quantities by item. Return the average of those totals, excluding items with no lines.`,'average',
       `SELECT AVG(units) FROM (SELECT [No.], SUM(Quantity) AS units FROM ${l} GROUP BY [No.]) t`);
-    reg('5c','largest',[line],`Use a derived table. What is the largest line count on one ${noun}?`,'maximum count',
+    reg('5c','largest',[line],`Use a derived table to find the largest number of lines on a single ${noun}.`,'maximum count',
       `SELECT MAX(n) FROM (SELECT [Document No.], COUNT(*) AS n FROM ${l} GROUP BY [Document No.]) t`,transfer);
-    reg('5d','by-site',[line],`Using a correlated subquery, find the highest-quantity ${noun} lines per site. Keep ties. Show document and line numbers.`,key,
+    reg('5d','by-site',[line],`Use a correlated subquery to find the ${noun} lines with the highest quantity at each location. Show the document and line numbers, including all ties.`,key,
       `SELECT a.[Document No.], a.[Line No.] FROM ${l} a WHERE Quantity=(SELECT MAX(b.Quantity) FROM ${l} b WHERE b.[Location Code]=a.[Location Code])`);
-    reg('5d','first',[header],`Use a correlated subquery. Find each ${who} and its earliest ${noun} number by ${dt}. Keep ties.`,who+', No.',
+    reg('5d','first',[header],`Use a correlated subquery to find the earliest ${noun}s by ${date} for each account. Show ${who} and the document number. Include all ties.`,who+', No.',
       `SELECT a.${who}, a.[No.] FROM ${h} a WHERE a.${dt}=(SELECT MIN(b.${dt}) FROM ${h} b WHERE b.${who}=a.${who})`,transfer);
-    reg('6a','summary',[line],`Use WITH to calculate ${noun} units per site. Return the largest site total.`,'units',
+    reg('6a','summary',[line],`Use WITH to total ${noun} quantities by location. Return only the largest total.`,'units',
       `WITH totals AS (SELECT [Location Code], SUM(Quantity) AS units FROM ${l} GROUP BY [Location Code]) SELECT MAX(units) FROM totals`,{must:['cte']});
-    if (![1,3,6,7].includes(i)) reg('6a','average',[line],`Use WITH to count ${noun} lines by item. Return item numbers with above-average counts among active items in this sample.`,'No.',
+    if (![1,3,6,7].includes(i)) reg('6a','average',[line],`Use WITH to count ${noun} lines per item. List the item numbers with more lines than average. Calculate the average only across items with lines.`,'No.',
       `WITH c AS (SELECT [No.], COUNT(*) AS n FROM ${l} GROUP BY [No.]) SELECT [No.] FROM c WHERE n>(SELECT AVG(n) FROM c)`,{must:['cte'],transfer:true});
     const peer=streams[(i+1)%streams.length], peerName=peer[2], b=q(peerName);
-    reg('6b','set',[line,peerName],`Use UNION to list item numbers seen on ${noun} or ${peer[5]} lines. Keep each number once.`,'No.',
+    reg('6b','set',[line,peerName],`Use UNION to list distinct item numbers from ${noun} and ${peer[5]} lines.`,'No.',
       `SELECT [No.] FROM ${l} UNION SELECT [No.] FROM ${b}`,{must:['union']});
-    reg('6b','stack',[line,peerName],`Stack item numbers and quantities from ${noun} and ${peer[5]} lines. Keep duplicate rows and original signs.`,'No., Quantity',
+    reg('6b','stack',[line,peerName],`Combine the item number and quantity from every ${noun} and ${peer[5]} line into one list. Keep duplicates and preserve the sign of each quantity.`,'No., Quantity',
       `SELECT [No.], Quantity FROM ${l} UNION ALL SELECT [No.], Quantity FROM ${b}`,transfer);
     function reconcile(by,metric,held) {
-      const result = metric==='COUNT(*)'?'line counts':'unit totals';
-      reg('6c',held?'counts':'units',[line,peerName],`Use WITH to compare ${noun} and ${peer[5]} ${result} by ${by}. Return the key and both totals in that order for keys in both sources only.`,by+', first total, second total',
+      const request=metric==='COUNT(*)'
+        ? `Use WITH to compare line counts at locations with both ${noun}s and ${peer[5]}s. Show the location code, ${noun} line count and ${peer[5]} line count.`
+        : `Use WITH to compare quantities for items on both ${noun}s and ${peer[5]}s. Show the item number, total ${noun} quantity and total ${peer[5]} quantity.`;
+      reg('6c',held?'counts':'units',[line,peerName],request,by+', first total, second total',
         `WITH a AS (SELECT ${by}, ${metric} AS n FROM ${l} GROUP BY ${by}), b AS (SELECT ${by}, ${metric} AS n FROM ${b} GROUP BY ${by}) SELECT a.${by}, a.n, b.n FROM a JOIN b ON a.${by}=b.${by}`,{must:['cte'],transfer:held,length:'short',
           tip:'Each side needs one row per shared key before joining. Equal quantities on different rows still count.'});
     }
     reconcile('[No.]','SUM(Quantity)',false);
     reconcile('[Location Code]','COUNT(*)',true);
-    reg('6d','fallback',['Item',line],`Use COALESCE to show every item number and its total ${noun} units, with zero for missing totals.`,'No., units',
+    reg('6d','fallback',['Item',line],`Show every item number and its total ${noun} quantity. Use COALESCE to show 0 for items with no matching lines.`,'No., units',
       `SELECT i.[No.], COALESCE(SUM(l.Quantity),0) FROM Item i LEFT JOIN ${l} l ON l.[No.]=i.[No.] GROUP BY i.[No.]`);
-    reg('6d','exception',['Item',line],`List each item number and its smallest ${noun} document number at ${site}. Use COALESCE to show 'None' if absent.`,'No., document',
+    reg('6d','exception',['Item',line],`List every item number and the lowest ${noun} number for that item at ‘${site}’. Use COALESCE to show ‘None’ when there is no match.`,'No., document',
       `SELECT i.[No.], COALESCE(MIN(l.[Document No.]),'None') FROM Item i LEFT JOIN ${l} l ON l.[No.]=i.[No.] AND l.[Location Code]='${site}' GROUP BY i.[No.]`,transfer);
     const order=`PARTITION BY [Location Code] ORDER BY ${key}`;
-    reg('7a','subtotal',[line],`Show each ${noun} document, line number, and total quantity across all lines at that site. Use a window to keep the individual rows.`,key+', site units',
+    reg('7a','subtotal',[line],`For each ${noun} line, show the document number, line number and total quantity for its location. Use a window function to keep each line visible.`,key+', site units',
       `SELECT ${key}, SUM(Quantity) OVER (PARTITION BY [Location Code]) FROM ${l}`,{must:['window']});
-    reg('7a','sequence',[line],`Show ${noun} document number, line number and ROW_NUMBER restarting at each site. Sort within each site by document then line ascending.`,key+', position',
+    reg('7a','sequence',[line],`Show the document number, line number and position of each ${noun} line at its location. Use ROW_NUMBER for each location. Number the lines by document number then line number, both ascending.`,key+', position',
       `SELECT ${key}, ROW_NUMBER() OVER (${order}) FROM ${l}`,{must:['window','row_number']});
-    reg('7a','latest',[header],`Return ${who} and most recent ${noun} number per ${who}, breaking ${dt} ties by highest number. Use ROW_NUMBER.`,who+', No.',
+    reg('7a','latest',[header],`Use ROW_NUMBER to find each account’s latest ${noun} by ${date}. Show ${who} and the document number. For ties, choose the highest document number.`,who+', No.',
       `SELECT ${who}, [No.] FROM (SELECT ${who}, [No.], ROW_NUMBER() OVER (PARTITION BY ${who} ORDER BY ${dt} DESC, [No.] DESC) AS n FROM ${h}) t WHERE n=1`,{must:['window','row_number'],transfer:true});
-    reg('7b','ties',[line],`Show ${noun} document and line numbers and rank by quantity descending. Use a window function. Share ranks on ties and leave gaps.`,key+', rank',
+    reg('7b','ties',[line],`Rank ${noun} lines by quantity, highest first. Use a window function and give ties the same rank, leaving gaps. Show the document number, line number and rank.`,key+', rank',
       `SELECT ${key}, RANK() OVER (ORDER BY Quantity DESC) FROM ${l}`,{must:['window']});
-    reg('7b','dense',[line],`Show ${noun} document, line and rank by ${numeric} descending per site. Use a window function. Ties share a rank. Leave no gaps.`,key+', rank',
+    reg('7b','dense',[line],`Rank ${noun} lines at each location by ${measure}, highest first. Use a window function and give ties the same rank without gaps. Show the document number, line number and rank.`,key+', rank',
       `SELECT ${key}, DENSE_RANK() OVER (PARTITION BY [Location Code] ORDER BY ${numeric} DESC) FROM ${l}`,{must:['window'],transfer:true});
     for (const held of [false,true]) {
       const offset = held?'LEAD':'LAG', direction = held?'next':'prior';
-      reg('7c',direction,[line],`Show ${noun} document, line and the ${direction} line’s quantity at the same site in ascending document then line order. Use a window function. Missing neighbors stay NULL.`,key+', '+direction,
+      reg('7c',direction,[line],`For each ${noun} line, show its document number, line number and the ${direction} line’s quantity at that location. Use a window function ordered by document number then line number, both ascending. Return NULL if there is no ${direction} line.`,key+', '+direction,
         `SELECT ${key}, ${offset}(Quantity) OVER (${order}) FROM ${l}`,{must:['window'],transfer:held});
-      const fn=held?'SUM':'AVG', bound=held?'UNBOUNDED':'2', metric=held?'cumulative units':'average units over this and up to two preceding lines';
-      reg('7d',held?'running':'moving',[line],`Show ${noun} document, line and ${metric} within each site. Use a ROWS frame in ascending document then line order.`,key+', value',
+      const fn=held?'SUM':'AVG', bound=held?'UNBOUNDED':'2', metric=held?'running total of units through that line':'average quantity for that line and up to 2 preceding lines';
+      reg('7d',held?'running':'moving',[line],`For each ${noun} line, show the document number, line number and ${metric} at that location. Use a ROWS frame ordered by document number then line number, both ascending.`,key+', value',
         `SELECT ${key}, ${fn}(Quantity) OVER (${order} ROWS BETWEEN ${bound} PRECEDING AND CURRENT ROW) FROM ${l}`,{must:['window'],transfer:held});
     }
   });
 
   // Reporting work stays in local staging. No write targets a posted record.
-  streams.forEach(([context,header,line,party,price,noun],i)=>{
+  streams.forEach(([context])=>{
     const name=context+'_review', columns=['id','doc','units','status'];
     const extra={[name]:columns};
     const setup=`CREATE TABLE ${name}(id INTEGER PRIMARY KEY,doc TEXT NOT NULL,units INTEGER NOT NULL,status TEXT NOT NULL);
@@ -248,35 +268,35 @@ INSERT INTO ${name} VALUES (1,'A',3,'new'),(2,'A',1,'closed'),(3,'B',4,'new'),(4
     const probe=`INSERT INTO ${name} VALUES (5,'A',5,'new'),(6,'B',1,'closed');`;
     const check=`SELECT * FROM ${name} ORDER BY id`;
     const stage=(family,variant,ask,sql,opts={})=>add(family,context,variant,[],
-      `Use the ${noun} staging copy. ${ask}`,name,sql,{kind:'dml',setup,probe,check,extra,tip:'Preview the affected IDs and verify that other rows stay unchanged.',...opts});
+      ask,name,sql,{kind:'dml',setup,probe,check,extra,tip:'Preview the affected IDs and verify that other rows stay unchanged.',...opts});
     for(const held of [false,true]){
       const part=held?'doc':'id', code=held?'TEXT':'INTEGER';
       const draft=context+(held?'_queue':'_draft');
       const rule=held?'units>=0':'units>0';
       add('8a',context,held?'unique':'required',[],
-        `Create ${draft} for ${noun} reviews with ${part} ${code} NOT NULL PRIMARY KEY and units INTEGER NOT NULL. Check that units stores an integer and is ${held?'nonnegative':'positive'}.`,draft,
+        `Create a practice table named ${draft} with ${part} ${code} NOT NULL PRIMARY KEY followed by units INTEGER NOT NULL. Add a CHECK constraint to allow only ${held?'nonnegative':'positive'} integers in units.`,draft,
         `CREATE TABLE ${draft}(${part} ${code} NOT NULL PRIMARY KEY, units INTEGER NOT NULL CHECK(typeof(units)='integer' AND ${rule}))`,
         {kind:'dml',setup:'PRAGMA foreign_keys=ON;',probe:'CREATE TABLE archived(id INTEGER PRIMARY KEY); INSERT INTO archived VALUES (1);',check:`SELECT name,type,[notnull],pk FROM pragma_table_info('${draft}') ORDER BY cid`,transfer:held,tip:'Check storage with typeof. An INTEGER declaration alone permits fractions.'});
-      if (held) stage('8b','replace','Delete review ID 4. Add review IDs 8 and 9, both for document ‘C’ with 3 units and status ‘new’.',
+      if (held) stage('8b','replace',`In the ${name} practice table, delete ID 4. Then insert IDs 8 and 9 for document ‘C’, each with 3 units and status ‘new’.`,
         `DELETE FROM ${name} WHERE id=4; INSERT INTO ${name} VALUES (8,'C',3,'new'),(9,'C',3,'new')`,{transfer:true});
-      else stage('8b','add','Insert review ID 8 for document ‘C’ with 1 unit and status ‘new’. Delete only ID 2.',
+      else stage('8b','add',`In the ${name} practice table, insert ID 8 for document ‘C’ with 1 unit and status ‘new’. Then delete only ID 2.`,
         `INSERT INTO ${name} VALUES (8,'C',1,'new'); DELETE FROM ${name} WHERE id=2`);
-      if (held) stage('8c','adjust','In one transaction double units on ‘new’ reviews of document ‘B’. Commit the change.',
+      if (held) stage('8c','adjust',`In the ${name} practice table, double the units for document ‘B’ where the status is ‘new’. Do this in one transaction and commit it.`,
         `BEGIN; UPDATE ${name} SET units=units*2 WHERE doc='B' AND status='new'; COMMIT`,{transfer:true});
-      else stage('8c','close','In one transaction add two units to ID 1 and set its status to closed. Commit the change.',
+      else stage('8c','close',`In the ${name} practice table, add 2 units to ID 1 and set its status to ‘closed’. Make both changes in one transaction and commit it.`,
         `BEGIN; UPDATE ${name} SET units=units+2,status='closed' WHERE id=1; COMMIT`);
       const filter=held?"status='closed' AND units>0":"status='new'";
-      stage('8d',held?'closed':'new',`Create a live view named queue with id and doc where ${filter}.`,
+      stage('8d',held?'closed':'new',`Using the ${name} practice table, create a view named queue showing id and doc. Include only rows with ${held?'status ‘closed’ and more than 0 units':'status ‘new’'}.`,
         `CREATE VIEW queue AS SELECT id,doc FROM ${name} WHERE ${filter}`,{transfer:held,check:'SELECT id,doc FROM queue ORDER BY id'});
       const keys = held?'doc, status, id':'status, units, id';
-      stage('8e',held?'document':'review',`Create a nonunique index named lookup on ${name} with these ascending keys in order. ${keys}.`,
+      stage('8e',held?'document':'review',`On the ${name} practice table, create a nonunique index named lookup. Use (${keys}) as the key, with all columns ascending.`,
         `CREATE INDEX lookup ON ${name}(${keys})`,{transfer:held,check:"SELECT name FROM pragma_index_info('lookup') ORDER BY seqno",
           tip:'An equality filter can use the leading key. Every added index also adds maintenance when rows change.'});
     }
   });
   for(const [context,ledger] of [['collections','Cust. Ledger Entry'],['payables','Vendor Ledger Entry']]){
     add('8c',context,'rehearse',[ledger],
-      'In followup, rehearse setting the oldest entry to reviewed (lowest due, then entry). Undo it. Then set just that entry to assigned in a new transaction and commit.',
+      `In the followup practice table for ${context}, find the entry with the earliest due date. Break ties by lowest entry number. Set its status to ‘reviewed’ in a transaction and roll it back. In a new transaction, set the same entry to ‘assigned’ and commit.`,
       'followup',
       "BEGIN; UPDATE followup SET status='reviewed' WHERE entry=(SELECT entry FROM followup ORDER BY due,entry LIMIT 1); ROLLBACK; BEGIN; UPDATE followup SET status='assigned' WHERE entry=(SELECT entry FROM followup ORDER BY due,entry LIMIT 1); COMMIT;",
       {kind:'dml',sample:false,extra:{followup:['entry','due','status']},
@@ -286,7 +306,7 @@ INSERT INTO ${name} VALUES (1,'A',3,'new'),(2,'A',1,'closed'),(3,'B',4,'new'),(4
 
   // Full-snapshot projects, with fixed report cutoffs and independent control totals.
   add('2c','report','case3',["Sales Line"],
-    "For outstanding item lines on SEA sales orders, show document, line, item number and outstanding quantity times unit price. Sort by value descending then document and line ascending.",
+    "For sales order lines at ‘SEA’ with type ‘Item’ and a positive outstanding quantity, show the document number, line number, item number and outstanding quantity times unit price. Sort by value descending, then by document and line number ascending.",
     'Document No., Line No., item_no, outstanding_usd',
     `SELECT [Document No.], [Line No.], [No.] AS item_no,
        [Outstanding Quantity]*[Unit Price] AS outstanding_usd
@@ -294,9 +314,9 @@ FROM [Sales Line]
 WHERE [Document Type]='Order' AND [Location Code]='SEA'
   AND [Type]='Item' AND [Outstanding Quantity]>0
 ORDER BY outstanding_usd DESC, [Document No.], [Line No.]`,
-    {sample:false, length:'project', order:[3,0,1],tip:"In this sample the unshipped quantity uses the listed line price with no discount. These orders remain unposted."});
+    {sample:false, length:'project', order:[3,0,1],tip:"Use the listed price without a discount. The orders are still unposted."});
   add('3b','report','case4',["Item Ledger Entry"],
-    "For active item and location pairs with movements through 2026, show item number, location and signed units below ten, including zero. Sort by units then item then location ascending.",
+    "Total the signed quantities posted through 2026 for each item and location with inventory movements. Keep totals below 10 units, including zero and negative totals. Show the item number, location code and total units. Sort by units, item number and location code, all ascending.",
     'Item No., Location Code, units',
     `SELECT [Item No.], [Location Code], SUM(Quantity) AS units
 FROM [Item Ledger Entry]
@@ -306,7 +326,7 @@ HAVING SUM(Quantity)<10
 ORDER BY units, [Item No.], [Location Code]`,
     {sample:false, length:'project', order:[2,0,1],tip:"Each quantity is signed. A summarized table of movements cannot show a combination with no movements."});
   add('4b','report','case5',["Item","Sales Invoice Header","Sales Invoice Line"],
-    "List each unblocked item number, description and December 2026 invoiced sales units before credits, including zero. Sort by item number.",
+    "For each unblocked item, show the item number, description and units sold on invoices posted during December 2026. Count only lines of type ‘Item’. Include items with zero sales and ignore credits. Sort by item number ascending.",
     'No., Description, units',
     `SELECT i.[No.], i.Description,
        SUM(CASE WHEN h.[Posting Date]>='2026-12-01' AND h.[Posting Date]<'2027-01-01'
@@ -319,7 +339,7 @@ GROUP BY i.[No.],i.Description
 ORDER BY i.[No.]`,
     {sample:false, length:'project', order:[0],tip:"The two outer joins retain products with no lines. Test the posting date inside the conditional sum so an active item with no December sales still appears."});
   add('4c','report','case6',["Vendor","Vendor Ledger Entry","Detailed Vendor Ledg. Entry"],
-    "For unpaid vendor invoices through 2026, return vendor name, document number, due date and positive amount owed from signed details. Sort by due date then entry number.",
+    "Find vendor invoices with an unpaid balance at the end of 2026. Sum signed amounts from detail entries posted through that date. For negative totals, show the vendor name, document number, due date and amount owed as a positive number. Sort by due date then entry number, both ascending.",
     'Name, Document No., Due Date, owed_usd',
     `SELECT v.Name, e.[Document No.], e.[Due Date], -SUM(d.[Amount (LCY)]) AS owed_usd
 FROM [Vendor Ledger Entry] e
@@ -329,9 +349,9 @@ WHERE e.[Document Type]='Invoice' AND d.[Posting Date]<'2027-01-01'
 GROUP BY e.[Entry No.], v.Name, e.[Document No.], e.[Due Date]
 HAVING SUM(d.[Amount (LCY)])<0
 ORDER BY e.[Due Date],e.[Entry No.]`,
-    {sample:false, length:'project', order:[2,1],tip:"Aggregate signed details per vendor entry. Only the display reverses the sign. The job asks for invoices, not net account balance including unapplied payments."});
+    {sample:false, length:'project', order:[2,1],tip:"Group details by vendor ledger entry so an unapplied payment on another entry cannot reduce the invoice balance."});
   add('5b','report','case7',["Customer","Sales Invoice Header"],
-    "Show customer number and name for customers without sales invoices in 2026 as the sell-to customer. Sort by number.",
+    "List the number and name of each customer who was never the sell-to customer on a sales invoice posted in 2026. Sort by customer number ascending.",
     'No., Name',
     `SELECT c.[No.],c.Name
 FROM Customer c
@@ -343,7 +363,7 @@ WHERE NOT EXISTS (
 ORDER BY c.[No.]`,
     {sample:false, length:'project', order:[0],tip:"Test Sell-to Customer No. as requested. Compare with Bill-to Customer No. to see the role difference."});
   add('6a','report','case8',["Customer","Cust. Ledger Entry","Detailed Cust. Ledg. Entry"],
-    "List customer number, name and nonzero signed receivable balance through September 2026. Sort by balance descending then number ascending.",
+    "Calculate each customer’s receivables balance from signed detail amounts posted through September 2026. Show the customer number, name and balance. Omit zero balances. Sort by balance descending, then customer number ascending.",
     'No., Name, due_usd',
     `WITH balances AS (
   SELECT e.[Customer No.] AS customer, SUM(d.[Amount (LCY)]) AS due_usd
@@ -358,7 +378,7 @@ WHERE b.due_usd<>0
 ORDER BY b.due_usd DESC,c.[No.]`,
     {sample:false, length:'project', order:[2,0],tip:"Sum the signed change history through the cutoff. Filtering by the current Open flag loses invoices that were paid later. The exercise assumes only the application types in this extract."});
   add('6c','report','case9',["Item Ledger Entry","Value Entry"],
-    "Show location, signed movement units and actual inventory cost through 2026. Include all movements, even those missing costs. Order by location.",
+    "Show each location code, net units moved and total actual inventory cost. Include movements and costs posted through 2026, keeping their signs. Count each movement once and use zero for missing costs. Sort by location code ascending.",
     'Location Code, units, inventory_usd',
     `WITH cost AS (
   SELECT [Item Ledger Entry No.] AS movement,
@@ -374,9 +394,9 @@ LEFT JOIN cost c ON i.[Entry No.]=c.movement
 WHERE i.[Posting Date]<'2027-01-01'
 GROUP BY i.[Location Code]
 ORDER BY i.[Location Code]`,
-    {sample:false, length:'project', order:[0],tip:"Aggregate Value Entry by movement before the join. The amount is signed and in local currency. All movements in this case are fully invoiced. Test the wrong raw join separately."});
+    {sample:false, length:'project', order:[0],tip:"Total the costs for each movement before joining. A movement with several cost entries still counts only once."});
   add('6d','report','case10',["G/L Entry","Dimension Set Entry"],
-    "Show region and net sales for account 4000 in 2026. Use dimension REGION and label missing values Unassigned. Reverse the ledger sign. Sort by region.",
+    "Show the region code and net sales for account ‘4000’ in 2026. Group by the ‘REGION’ dimension, labeling missing regions ‘Unassigned’. Reverse the sign of the ledger total. Sort by region ascending.",
     'region, net_sales_usd',
     `SELECT COALESCE(d.[Dimension Value Code],'Unassigned') AS region,
        -SUM(g.Amount) AS net_sales_usd
@@ -388,7 +408,7 @@ WHERE g.[G/L Account No.]='4000' AND g.[Posting Date]>='2026-01-01'
 GROUP BY COALESCE(d.[Dimension Value Code],'Unassigned') ORDER BY region`,
     {sample:false, length:'project', order:[0],tip:"Restrict to one dimension code before summing. A set has multiple members and a raw join would duplicate entries. Use a separate grouped lookup if two codes are requested."});
   add('7c','report','case11',["Sales Invoice Header","Sales Invoice Line","Sales Cr.Memo Header","Sales Cr.Memo Line"],
-    "Show monthly net product sales using posted sales invoices minus sales credits. Return YYYY-MM, net and change from the prior observed month. Start with NULL change. Sort by month.",
+    "For each posting month, subtract sales credit memo amounts from sales invoice amounts. Include only lines of type ‘Item’. Show the month (YYYY-MM), net sales and change from the previous month with activity. Use NULL for the first change. Sort by month ascending.",
     'month, net, change_usd',
     `WITH activity AS (
   SELECT h.[Posting Date] AS dt,l.Amount AS usd
@@ -405,9 +425,9 @@ GROUP BY COALESCE(d.[Dimension Value Code],'Unassigned') ORDER BY region`,
 )
 SELECT month,net,net-LAG(net) OVER (ORDER BY month) AS change_usd
 FROM months ORDER BY month`,
-    {sample:false, length:'project', order:[0],tip:"This case stores credit document line amounts as positive. Subtract them exactly once. Preserve identical distinct sales with UNION ALL."});
+    {sample:false, length:'project', order:[0],tip:"Credit memo amounts are positive. Subtract them once and keep identical sales on separate lines with UNION ALL."});
   add('9','report','case13',["G/L Account","G/L Entry","Detailed Cust. Ledg. Entry","Detailed Vendor Ledg. Entry","Value Entry"],
-    "Reconcile trade receivables (1100), payables (2000) and actual stock cost (1200) at 2026 year end. List account number, name, signed subledger total, G/L total and first minus second. Sort by number.",
+    "Reconcile receivables (‘1100’), payables (‘2000’) and actual inventory cost (‘1200’) at year-end 2026. Show the account number, name, signed subledger total, G/L total and difference. Calculate the difference as the subledger total minus the G/L total. Sort by account number ascending.",
     'No., Name, amount, gl_amount, difference',
     `WITH subsidiary AS (
   SELECT '1100' AS acct, SUM([Amount (LCY)]) AS amount FROM [Detailed Cust. Ledg. Entry]
@@ -421,9 +441,9 @@ SELECT a.[No.],a.Name,s.amount,gl.amount AS gl_amount,s.amount-gl.amount AS diff
 FROM subsidiary s JOIN [G/L Account] a ON a.[No.]=s.acct
 JOIN gl ON s.acct=gl.acct
 ORDER BY a.[No.]`,
-    {sample:false, length:'project', order:[0],tip:"Summarize each source independently before comparing. A balanced set of differences applies to these controlled assumptions. Account numbers come from Northline's chart."});
+    {sample:false, length:'project', order:[0],tip:"Total detailed customer entries, detailed vendor entries and actual costs from Value Entry separately before comparing each with the G/L."});
   add('10','report','case14',["G/L Entry","Value Entry","G/L - Item Ledger Relation"],
-    "Find valuation components with missing or unequal inventory postings to account 1200. Show entry number, actual cost and signed posted cost (NULL if missing). Sort by entry.",
+    "Find value entries where the linked postings to account ‘1200’ are missing or sum to a different amount than the actual cost. Show the value entry number, actual cost and signed posting total. Use NULL for missing totals. Sort by entry number ascending.",
     'Entry No., actual cost, posted cost',
     `WITH posted AS (
   SELECT r.[Value Entry No.] AS value_id, SUM(g.Amount) AS posted_cost
@@ -438,7 +458,7 @@ ORDER BY v.[Entry No.]`,
     {sample:false, length:'project', order:[0],tip:"The case maps direct postings to their inventory-side account. Test for missing links as well as mismatched totals. Summarized journals in other systems require allocation-aware reconciliation. A clean result has zero rows."});
 
   add('10','review','staging',['Value Entry','G/L - Item Ledger Relation','G/L Entry'],
-    'Create review(value_id INTEGER PRIMARY KEY, actual NUMERIC NOT NULL, posted NUMERIC). In one transaction, insert every valuation component missing a matching inventory posting (account 1200) or with a mismatched total. Commit. Keep source data intact.',
+    'In the practice database, create review(value_id INTEGER PRIMARY KEY, actual NUMERIC NOT NULL, posted NUMERIC). Insert the value entry number, actual cost and signed posting total for each entry whose linked postings to account ‘1200’ are missing or differ in total from its actual cost. Use NULL for missing totals. Commit the inserts in one transaction and leave the source tables unchanged.',
     'value_id, actual, posted',
     'CREATE TABLE review(value_id INTEGER PRIMARY KEY, actual NUMERIC NOT NULL, posted NUMERIC); BEGIN; INSERT INTO review '+
       forms.find(f=>f.variant==='case14').sql+'; COMMIT;',
@@ -453,13 +473,13 @@ ORDER BY v.[Entry No.]`,
     const transfer=pending;
     const report='WITH documents AS (SELECT h.'+who+' AS account, h.[No.] AS document, SUM(l.Quantity) AS units FROM '+h+' h JOIN '+l+' l ON '+match+' GROUP BY h.'+who+', h.[No.])';
     add('9',context,'concentration',[header,line],
-      'For each '+who+', find the '+noun+' with the largest total quantity. Include ties. Return account, document and units. Order by account then document ascending.'+(pending?' Match document type and number.':''),
+      `For each ${who}, find the ${noun}s with the largest total quantity, including ties. Show the account number, document number and total units. Sort by account number then document number, both ascending.${pending?' Match both document type and document number.':''}`,
       'account, document, units',
       report+' SELECT account, document, units FROM (SELECT *, DENSE_RANK() OVER (PARTITION BY account ORDER BY units DESC) AS place FROM documents) ranked WHERE place=1 ORDER BY account, document',
       {sample:false,order:[0,1],length:'project',transfer,
         tip:'Compute a total per document before comparing documents. Decide which ranking function keeps ties.'});
     add('10',context,'publish',[header,line],
-      'Create a live view named volume with columns account, documents, units. For each '+who+' on a '+noun+' with lines, count documents and total all units.'+(pending?' Match document type and number.':'')+' Leave the source data unchanged.',
+      `In the practice database, create a view named volume with columns account, documents and units. Group ${noun}s with lines by ${who}. Show the account number, document count and total quantity.${pending?' Match both document type and document number.':''} Leave the source tables unchanged.`,
       'account, documents, units',
       'CREATE VIEW volume AS '+report+' SELECT account, COUNT(*) AS documents, SUM(units) AS units FROM documents GROUP BY account',
       {sample:false,length:'project',transfer,kind:'dml',check:'SELECT account, documents, units FROM volume ORDER BY account',
