@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Repeatable phone crash and performance tests
+
+On 2026-12-29 UTC [PR #101](https://github.com/caseyschindler123/Brasswake/pull/101) shipped `0deaed0fe89fa281ea0ceddc5c6e12ffbb7d23f5` as `31b74fc0`. [Crash testing](systems/menus.md#crash-testing) runs the seven Tallyport comparisons, eight performance cases or one selected test in isolated Practice sessions. Each interrupted sequence waits for confirmation. The local report and optional public GitHub draft contain synthetic test data. The [iPhone restart](OPEN_ISSUES.md#home-screen-restart-and-frozen-field) remains under investigation.
+
+The [review](https://github.com/caseyschindler123/Brasswake/actions/runs/52624070100) passed 196 browser journeys on the first attempt, including the new roster, movement and save-isolation check in all three profiles. Local checks covered 646 cases, all eight timed benchmarks, comparison switches and paired 115% field movement. Simulated phone median FPS was 46.52 before and 46.62 after on the standard routes, 51.43 before and 50.48 after on directional routes. These runs cannot measure iOS process memory or establish the cause of a restart.
+
+[Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52629822296) passed 27 hosted journeys on the first attempt. The merged PR receipt arrived after the initial main update. The coordinator confirmed the exact merge before dispatching once. A public WebKit check opened all 15 test choices from the roster. The reviewed package and public files matched.
+
+- HTML SHA-256 `53b0c51feca2cd85bad2e3c7d11391edf0ead7b2ec31c7d61a980fff1d2b6e04`
+- Archive SHA-256 `743be9488595f86ede10948167c9228cee51e8a9330ed58fa8b58da356da3fe1`
+
 ## Phone launch and field recovery
 
 On 2026-12-29 UTC [PR #99](https://github.com/caseyschindler123/Brasswake/pull/99) shipped `88471a6d25e092e1756aaf9fa7612a92dbb88f9c` as `8929f286`. The active worker checks online game bytes before startup and keeps verified offline installs available. [Update history](systems/saves.md) reads versions 1 and 2 and writes version 2 to protect the account from a newly started older client. Preserve this reader during rollback. Account version 10 and era 1 are unchanged.
