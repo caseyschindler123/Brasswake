@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Phone launch and field recovery
+
+On 2026-12-29 UTC [PR #99](https://github.com/caseyschindler123/Brasswake/pull/99) shipped `88471a6d25e092e1756aaf9fa7612a92dbb88f9c` as `8929f286`. The active worker checks online game bytes before startup and keeps verified offline installs available. [Update history](systems/saves.md) reads versions 1 and 2 and writes version 2 to protect the account from a newly started older client. Preserve this reader during rollback. Account version 10 and era 1 are unchanged.
+
+The [field](01_ARCHITECTURE.md#local-crash-report) limits cold image requests, protects character drawing after equipment failures and discards stale frame callbacks. The existing Resume cover handles repeated stalls. The recorder keeps older samples and adds image pressure and recovery counters. Local WebKit recovered after two lost callbacks and rotation with an equipped weapon. The [Home Screen restart](OPEN_ISSUES.md#home-screen-restart-and-frozen-field) still needs physical iPhone confirmation. The initial white-screen cause remains unknown.
+
+The [review](https://github.com/caseyschindler123/Brasswake/actions/runs/52593857280) passed 631 checks and 193 journeys on the first attempt, including warrant settlement sound in WebKit. Local Windows WebKit lacked Web Audio and timed out waiting for that sound. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52601270119) verified 27 hosted journeys. Desktop new arrival initially received HTTP 503 for `art/roofs/tallyport.webp`. Three subsequent requests matched the manifest and source. Only the affected desktop job ran again against the same release.
+
+- HTML SHA-256 `2498c99a33e2f212821c99a4858c9af3322f82650a10e45bddb129f58e22e522`
+- Archive SHA-256 `a74691af3e5d9cd529c5c311acf687d510dc7ba361e9f1f0b1c1859b32b88427`
+
 ## Local crash reports
 
 On 2026-12-29 UTC [PR #97](https://github.com/caseyschindler123/Brasswake/pull/97) shipped `90f846036bc45c92c88bfb5719fa91de74739eca`. [Copy crash report](systems/menus.md#crash-reports) is available in Offline play at character selection, to the right of How it works, and under Diagnostics in Settings. Online play needs no download. The [recorder](01_ARCHITECTURE.md#local-crash-report) keeps observations from up to six launches locally. This release leaves crash recovery unchanged. Physical iPhone Home Screen behavior still needs verification.
