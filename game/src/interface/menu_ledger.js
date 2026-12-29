@@ -204,7 +204,7 @@ const MenuLedger = (() => {
         const intro = study.beginner;
         return {
           title: circleLabel(record.circle) + ' · ' + record.topic,
-          subtitle: record.stage ? 'Household · ' + record.stage + ' · ' + record.allowance + ' offensive actions' : rate(record) + ' · ' + bonus(record),
+          subtitle: record.stage ? 'Household · ' + record.allowance + ' offensive actions per refill' : rate(record) + ' · ' + bonus(record),
           summary: 'Work · ' + rate(record) + ' · ' + bonus(record),
           details: [
             record.legacy && 'Your original award is permanent. Choose a learner to verify skills individually.',
@@ -212,7 +212,6 @@ const MenuLedger = (() => {
               'Permanently mastered ' + new Date(record.masteredAt).toLocaleDateString() + '.',
             intro && ((record.learner || 'Household') + ' · Named columns ' + intro.named + '/2 · Whole records ' + intro.all + '/2')
           ].filter(Boolean).join('\n'),
-          note: undefined,
           dock: record.concepts.length ? {
             actions: record.concepts.map(concept => practice(concept, mastery.practiceReason ?? concept.reason, 'primary'))
           } : undefined,

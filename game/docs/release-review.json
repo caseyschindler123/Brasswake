@@ -1,6 +1,6 @@
 {
   "live": "b5dc11240897f81bf93453c6ca3124844de1a389",
-  "inputs": "40b854e35f5748ce2ff2e799883ead68c20fb076e38a8117dd1a5560a9d10ed1",
+  "inputs": "e7d481ca030509e03a8b65b663bd6621a97e3614e3fe4e0eda88338db5d82aae",
   "templates": [
     {
       "guide": "menus",
@@ -9,7 +9,7 @@
     }
   ],
   "dialogue": {
-    "revision": "0a24ef1cb0f8a512117174a21f451d31517fb78fac4302c0b5a5196a6e9718df",
+    "revision": "779ec9acc890a8fdc2a7452f71c3b960fe676f1bf187ec94df79b58c228f4e13",
     "unaffected": "Changes to game.js are confined to status labels, lesson tracking, work displays and training outcomes. No character speech, scripted beats or dialogue choices change."
   },
   "changes": [
