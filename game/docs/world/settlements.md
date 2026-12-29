@@ -112,6 +112,8 @@ Check the physical approaches with the [town trade journey](../../qa/journey/tow
 
 ## Decision log
 
+- 2026-12-28. Move the Four Fords refreshment table one tile west to keep the approach in front of the poker dealer open. Walk from the public doorway when checking access. Starting beside the dealer can conceal an obstruction.
+
 - 2026-12-28. Schedule card-room visits by local hour, keep one player opening and use the same identity at the table and in the street. Refit the existing buildings without moving their entrances, stairs or discovery addresses.
 
 - 2026-12-28. Fitted individual furnishings for regional halls, galleries and cellars. Keep approaches open to each attendant, training target and dealer.
