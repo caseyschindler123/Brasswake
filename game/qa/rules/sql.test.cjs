@@ -27,6 +27,38 @@ test('professional SQL prompts give the assignment directly across both feeds an
 
 before(async () => Engine.init(await require('sql.js/dist/sql-asm.js')(), World));
 
+test('resumed reports and advanced drills describe the business measure and required technique', () => {
+  const learning = require('../../src/learning');
+  const price = learning.businessById('practice.3.having-range');
+  assert.match(price.ask, /unit price/i);
+  assert.doesNotMatch(price.ask, /ounces/i);
+  const paid = learning.businessById('practice.3.having-comparison');
+  assert.match(paid.ask, /paid/i);
+  assert.match(paid.ask, /invoiced/i);
+  const required = {
+    cte:/\b(?:WITH|CTE)\b/, groupby:/\bGROUP BY\b/i, join:/\bJOIN\b/i, window:/\bwindow\b/i,
+    subquery:/\bsubquery\b/i, leftjoin:/\bLEFT JOIN\b/i, casewhen:/\bCASE\b/i,
+    exists:/\bEXISTS\b/i, union:/\bUNION\b/i, having:/\bHAVING\b/i
+  };
+  const drills = Object.keys(require('../../src/learning_drills')).map(id => learning.businessById(id));
+  const advanced = [...Advanced.tasks(9), ...Advanced.tasks(10)].filter(t => !t.northline);
+  for (const task of [...drills, ...advanced]) {
+    assert.doesNotMatch(task.ask, /^In this sample\b/i, task.id);
+    if (task.kind === 'dml') assert.match(task.ask, /\bpractice\b/i, task.id);
+    for (const key of task.must ?? []) assert.match(task.ask, required[key], task.id + ' requires ' + key);
+  }
+});
+
+test('the introductory order report and its practice questions use the same terms', () => {
+  const first = require('../../src/story/first_day');
+  const select = require('../../src/learning').CONCEPTS.find(c => c.id === 'select');
+  assert.equal(first.deckTask.ask, select.question);
+  for (const task of [...first.tasks, first.techniqueRound(2), first.dummyTask(0), first.dummyTask(1)]) {
+    assert.match(task.ask, /\borders?\b/i);
+    assert.doesNotMatch(task.ask, /\b(?:receipt|purchase)s?\b/i);
+  }
+});
+
 test('sandbox counts materialized rows, never a stale prior write, and reset restores Northline',()=>{
   Engine.resetSandbox();
   try {
