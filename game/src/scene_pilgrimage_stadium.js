@@ -98,7 +98,7 @@
     // Bake sprites directly into the ground. Retain no references to evictable character frames.
     function audience(pitch, phase) {
       const seated = [[], []];
-      if (!pitch.tiers || phase === 'quiet') return seated;
+      if (!pitch.tiers || phase === 'quiet' || typeof fieldLab !== 'undefined' && fieldLab?.hideNpcs) return seated;
       const folk = map.ents.filter(e => e.kind === 'folk' && e.npcLook);
       for (let j = 0; j < Math.min(20, folk.length); j++) {
         const e = folk[Math.floor((j+.5)*folk.length/Math.min(20, folk.length))];
@@ -139,6 +139,7 @@
       evict(pitch);
       while (rasters.size && pixels + pw*ph > budget) evict(rasters.keys().next().value);
       const c = mk(pw, ph), g = c.getContext('2d');
+      if (typeof fieldLab !== 'undefined' && fieldLab) fieldLab.stadiumAllocs++;
       g.scale(scale, scale);
       g.imageSmoothingEnabled = true;
       const local = (u, v, z = 0) => {
@@ -175,6 +176,7 @@
       return t*t*(3-2*t);
     };
     function figure(g, actor, x, y, facing, walked = 0) {
+      if (typeof fieldLab !== 'undefined' && fieldLab?.hideNpcs) return;
       const look = actor?.npcLook;
       if (!look) return;
       const height = look.height || 1;
@@ -905,5 +907,6 @@
       }
       ctx.restore();
     }
+    draw.retainedBytes = () => pixels*4;
     return draw;
   })();

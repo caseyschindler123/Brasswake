@@ -109,7 +109,29 @@ Painted named speakers use the shared brass frame in ship, story and repeat conv
 
 Choose **Offline play → Copy crash report** at character selection or **Settings → Diagnostics → Copy crash report** during regular play. Recording starts automatically. After an interruption, reopen the same installation and copy the report before trying more launches. If clipboard access fails, select the report in the read-only text field and copy it manually. Copying leaves saves and offline downloads alone. The [local history](../01_ARCHITECTURE.md#local-crash-report) excludes character details and SQL.
 
+## Crash testing
+
+Choose **Crash testing** on the character screen. Use the same Home Screen icon throughout. No offline download is required. Leave the app visible, in one orientation. A temporary hero runs automatically. **Stop** ends a test. After a restart, return to this screen and choose **Continue**. A backgrounded run repeats. A possible interruption during movement advances to the next comparison. An unfinished load retries the same case. If the build changes, copy the old results before starting over.
+
+**Start automatic testing** runs A for three minutes and repeats it once after a clean finish. Two clean runs stop the sequence with an inconclusive result. Choose **Run comparisons anyway** to continue, or wait for another reproduction. Each comparison also lasts three minutes plus loading. A–G use the same town and stadium circuit at 123% zoom. These switches affect only the test hero's session.
+
+| Test | Workload |
+| --- | --- |
+| A | Normal field rendering and ambient simulation |
+| B | Building footprints in place of detailed architecture and stadium art |
+| C | Suppress ambient human sprites and associated warmup |
+| D | Hold ambient NPC updates while keeping the artwork |
+| E | Reduce building cache budgets |
+| F | Use temporary terrain drawing without keeping chunks |
+| G | Combine B through F |
+
+**Performance tests** runs H–O for one minute each. H stands still in town, I runs tight circles outside the arena, J circles the stadium and K follows the town streets. L crosses wilderness, M approaches mountains, N and O use the longer mixed circuit at 115% and 200% zoom. The individual test picker can repeat any one case. Starting a new suite or individual test replaces the previous report.
+
+**Copy results** keeps the full report private until you share it. Select the text manually if the clipboard is unavailable. **Share publicly on GitHub** offers an optional summary of build, screen size, scenario results and counters. Opening the draft sends those values to GitHub. Submitting the issue publishes it under your GitHub account. The draft may omit older attempts for length. No save, player name, location history or private notes are included.
+
 ## Decision log
+
+- 2026-12-29. Offer Crash testing alongside Developer mode on the character screen. Keep public sharing optional and separate from local checkpoint recording.
 
 - 2026-12-29. Allow copying recent crash observations directly from character selection through Offline play, even when world entry fails.
 

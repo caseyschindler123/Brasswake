@@ -5,7 +5,24 @@ const Scene = (() => {
   const layerPixel=FieldProjection.pixel;
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const sh = (h, f) => { const c = hex(h); return `rgb(${c.map(v => Math.max(0, Math.min(255, Math.round(v * f)))).join(',')})`; };
-  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  // Practice boot validates the run before Scene loads. Never read a mode from
+  // the URL or change rendering partway through the lifetime of these caches.
+  const fieldLab = (() => {
+    const mode = typeof CrashLab === 'undefined' ? '' : CrashLab.mode;
+    if (typeof mode !== 'string' || !/^[A-O]$/.test(mode)) return null;
+    const active = letter => Number(mode === letter || mode === 'G');
+    return {
+      simpleBuildings:active('B'), hideNpcs:active('C'), freezeNpcs:active('D'),
+      smallCache:active('E'), simpleTerrain:active('F'),
+      canvasAllocs:0, canvasAllocBytes:0, terrainBuilds:0, terrainFallbacks:0,
+      buildingFootprints:0, stadiumAllocs:0, npcTicks:0, npcWarms:0, visibleNpcs:0, suppressedNpcs:0
+    };
+  })();
+  const mk = (w, h) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    if (fieldLab) { fieldLab.canvasAllocs++; fieldLab.canvasAllocBytes += c.width*c.height*4; }
+    return c;
+  };
   const rng = seed => { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   const hash = (x, y, s) => { let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 2147483647); n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
   const noise = s => (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); return (hash(xi, yi, s) * (1 - u) + hash(xi + 1, yi, s) * u) * (1 - v) + (hash(xi, yi + 1, s) * (1 - u) + hash(xi + 1, yi + 1, s) * u) * v; };

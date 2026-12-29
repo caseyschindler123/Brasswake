@@ -32,13 +32,13 @@
       return preview?.available ? { surface: $('#stage'), identity: preview.identity } : null;
     }
   });
-  const practiceRoute = PracticeBoot.route(PracticeScenarios.groups);
+  const practiceRoute = CrashLab.mode ? {id:'gather',options:{}} : PracticeBoot.route(PracticeScenarios.groups);
   const practiceStorage = PracticeBoot.storage;
   const practiceBlockedActions = new Set(['backup','savefile','export','copy','import','doimport','resetbackup','savenow',
     'cloudchoices','cloudchoose','cloudbackup','offlinedownload','offlinehelp','recordframes','copyframes',
     'playslot','worldpick','newslot','delpick','delslot','delworld','deleteverify','deletecommit']);
   let leavingForPractice = false;
-  const weightPrefs = ItemMass.preferences(practiceStorage, PracticeBoot.active ?
+  const weightPrefs = ItemMass.preferences(practiceStorage, PracticeBoot.active && !CrashLab.active ?
     () => window.localStorage.getItem(ItemMass.preferenceKey) : undefined);
   const revealControls = {
     zoom: {label:'Default camera zoom', ...Scene.cameraZoom, initial:Scene.cameraZoom.min, unit:'%'},
@@ -6307,7 +6307,7 @@
   new ResizeObserver(fitPanel).observe($('#tracked-task'));
   window.addEventListener('resize',()=>{vvFit();if(tab==='ledger'&&lsub==='mastery'&&masteryPage.chart)requestAnimationFrame(renderMasteryTrace);});
   function syncStartupInput() {
-    $('#app').inert=startupPending;
+    $('#app').inert=startupPending || CrashLab.active;
     fitPanel();
   }
   vvFit();
@@ -7887,6 +7887,7 @@
     A.slots[0] = fresh();
     loadCur();
     PracticeScenarios.prepare(practiceContext());
+    if(CrashLab.mode)CrashLab.place(S);
     A.slots[0] = slotOut(S);
   }
   function exitHostedPractice() {
@@ -7915,6 +7916,10 @@
     enterPreparedScene(async () => {
       if (PracticeBoot.departed()) return;
       leaveStartup();
+      if(CrashLab.mode){
+        render();
+        return;
+      }
       const bar = $('#practice-bar');
       bar.querySelector('[data-practice-label]').textContent = practiceRoute.scenario.label;
       bar.hidden = false;
@@ -8325,10 +8330,11 @@
             return menuOk();
           }
           return Offline.download().then(menuOk);
+        case 'crashTesting':
         case 'practiceMode':
           leavingForPractice=true;
           crashLog?.record('practice');
-          location.assign(PracticeBoot.url('menu'));
+          location.assign(PracticeBoot.url(type==='crashTesting'?'crash-test':'menu'));
           return menuOk();
         case 'practiceExit': return exitHostedPractice();
         case 'practiceStart': {
@@ -16228,7 +16234,7 @@
     detects: (d,facing,agg) => Sneaking.detection(CONCEAL,rv('stealth'),d,facing,agg,activeCombatEffect('ghostcap')),
     noticed: () => {if(Sneaking.reveal(CONCEAL)){renderHud();toast('You have been spotted');}},
     safeGround: e => !e.rankedOpponent&&!Scene.inDungeonMap()&&e.kind!=='boss'&&Geography.inTown(...Scene.pos()),
-    aggro: () => !!S?.path && !document.hidden && !HOST.inputBlocked() && !Q && !DU && (!F||hasResolvedCombat()) && tab==='world',
+    aggro: () => !CrashLab.mode && !!S?.path && !document.hidden && !HOST.inputBlocked() && !Q && !DU && (!F||hasResolvedCombat()) && tab==='world',
     chasing: () => !document.hidden && !HOST.inputBlocked() && !Q && !DU && !F && tab==='world',
     ambush(e) { if (Q || F || !ready) return;if(e.kind==='boss'){const denied=bossAccess(e);if(denied){Scene.endChase(e);toast(denied);return;}}CE = e; e.unseen = false; closeSheet(); if (tab !== 'world') ACT.tab({ t: 'world' });
       e.engaged=true;e.forced=true;
@@ -23933,9 +23939,11 @@
       finally { Sound.finishEntry(Scene.entryAmbience); }
       if(!recoveryPaused&&!entry)$('#artload').hidden=true;
       crashLog?.record(recoveryPaused?'entryError':'entered');
+      if(CrashLab.mode)CrashLab.entered(Scene,observeCrash,recoveryPaused);
     }catch(error){
       if(entry!==request||S!==request.owner)return;
       crashLog?.record('entryError');
+      if(CrashLab.mode)CrashLab.fail();
       Sound.cancelEntryAudio();
       if(!entryStillCurrent(request)){
         console.error(error);
@@ -24059,17 +24067,19 @@
       else if (hot.tab !== 'settings') tab = hot.tab;
     }
     sel=S.region;
-    if(practiceSetupError)practicePicker('Could not prepare this activity. Choose it again to retry.');
+    if(CrashLab.active)registeredSession.closeStart();
+    else if(practiceSetupError)practicePicker('Could not prepare this activity. Choose it again to retry.');
     else title();
-    soundUp();
+    if(!CrashLab.active || CrashLab.mode)soundUp();
     // Neither a stalled request nor a suspended audio context can delay play.
-    void Promise.resolve().then(()=>Sound.prepareTitle()).catch(()=>{});
+    if(!CrashLab.active)void Promise.resolve().then(()=>Sound.prepareTitle()).catch(()=>{});
     startupPending=false;
     $('#st-load').hidden=true;
     $('#artload').hidden=true;
     $('#app').classList.remove('starting');
     document.body.classList.toggle('ui', !!(ART && ArtData.ui));
     syncStartupInput();
+    if(CrashLab.active)CrashLab.open(practiceSetupError);
     if(practiceRoute&&!practiceSetupError)enterPractice();
     else if(!PracticeBoot.active)void cloudInit();
   }

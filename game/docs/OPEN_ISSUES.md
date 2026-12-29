@@ -4,6 +4,8 @@ Keep one entry per unresolved finding. Name the owning guide, affected behavior,
 
 ## Home Screen restart and frozen field
 
+Use [Crash testing](systems/menus.md#crash-testing) to compare the wide Tallyport route with reduced building, NPC and terrain workloads. Standing still, tight circles and a wilderness run survived on the reported iPhone 14 while longer Tallyport runs restarted with both existing and new characters. Reproduce across repeated trials before drawing conclusions. A clean control pair is inconclusive.
+
 [Local crash report](01_ARCHITECTURE.md#local-crash-report) · [Save and launch checks](systems/saves.md) · 2026-12-29
 
 A sudden white restart can be followed by a different running build, a frozen field, a missing player or a green backdrop after rotation. Abrupt loss of samples during travel does not identify the cause. Automated failures cover a stale online response, dropped frame callback, failed art and lost drawing context. They cannot establish process termination, memory pressure or recovery on physical iOS.
