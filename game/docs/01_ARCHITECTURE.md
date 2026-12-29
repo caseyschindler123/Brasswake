@@ -131,7 +131,7 @@ The scene samples the host’s town time for [street activity](world/settlements
 
 ## State and saves
 
-[Poker](systems/card-room.md) keeps daily cash stacks and mood in world.cardRooms and private observations in the character’s pokerBook. Both are optional on older saves. A cash interruption refunds only the saved stack once. The account’s Capital Open hand uses the existing owner checkpoint. Version 1 adds stable opponents, moods, read reservations and denomination counts. Older snapshots retain cards and spent reads while rebuilding missing display state. Fast Play is a local preference.
+[Poker](systems/card-room.md) keeps daily cash stacks and mood in world.cardRooms and private observations in the character’s pokerBook. Both are optional on older saves. A cash interruption refunds only the saved stack once. The account’s Capital Open hand uses the existing owner checkpoint. Version 1 adds stable opponents, moods, read reservations and denomination counts. Older snapshots retain cards and spent reads while rebuilding missing display state. Fast Play and Auto Deal are local preferences. Temporary playback frames hold the last action, board and visible chip counts outside saves. Settlement runs once before the reveal. Resuming a paid Open hand shows the result without repeating the transfer.
 
 **Commerce.** [TownTrade](../src/economy/town_trade.js) derives offers from the live role, local date, region and town. The registered hosts recheck identity, stock and payment before applying a quote. [Trade records](systems/saves.md#supported-formats) remain optional on the existing slot and household. Leave legacy random previews inert.
 
@@ -210,7 +210,9 @@ After seeded world construction, [measured plans](../src/tallyport_plan.js) and 
 
 ## Decision log
 
-- 2026-12-29. Planned for field stability. A draw exception during Attack could prevent the SQL editor opening. Schedule that draw in the protected loop, verify the first frame and recover a lost backdrop on return. Keep enabled audio under the entry cover until it starts.
+- 2026-12-29. A draw exception during Attack could prevent the SQL editor opening. Schedule that draw in the protected loop, verify the first frame and recover a lost backdrop on return. Keep enabled audio under the entry cover until it starts.
+
+- 2026-12-29. Separate the poker display clock from financial settlement and saved decisions. Cancel obsolete timers on leave and re-entry.
 
 - 2026-12-29. Separate cash visits, character notes, device speed and saved Open hands by lifetime.
 

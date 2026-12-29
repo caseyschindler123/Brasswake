@@ -961,8 +961,7 @@ const Sound = (() => {
   const STEP_GAIN = { grass: .025, earth: .1, soil: .1, sand: .07, snow: .09, wood: .18, stone: .25 };
   const stepGain = surface => (STEP_GAIN[surface] ?? STEP_GAIN.earth) * 1.2;
   function sampleFor(name, detail) {
-    if (name === 'pokerChips') return detail.sweep || detail.count > 5 ? 's_chip_stack' :
-      detail.count > 1 ? 's_chip_few' : 's_chip_one';
+    if (name === 'pokerChips') return 's_chip_few';
     if (name === 'win' || name === 'death') return name === 'win' ? 'm_victory' : 'm_death';
     if (name === 'hoof') {
       const ground = detail?.surface ?? detail;
@@ -1400,10 +1399,8 @@ const Sound = (() => {
     if (node.playbackRate) node.playbackRate.value = name === 'hoof' ? .94 + Math.random() * .12 : variable ? .98 + Math.random() * .04 : 1;
     gain.gain.value = detail && detail.rare ? 1.1 : variable ? .94 + Math.random() * .12 : 1;
     if (name === 'pokerChips') {
-      // Keep the variation out of poker's random stream.
-      const pitch = [1, .96, 1.05, .985][effectSerial % 4];
-      node.playbackRate.value = pitch * (detail.fast ? 1.35 : detail.sweep ? .86 : 1);
-      gain.gain.value = (detail.fast ? .48 : .78) * (detail.raise ? 1.12 : 1);
+      // The same short stack for every size, with only a small gain change.
+      gain.gain.value = (detail.fast ? .55 : .74) * [1,.97,1.03][effectSerial % 3];
     }
     if (name === 'step') gain.gain.value *= stepGain(detail) * (detail === 'grass' ? 1.6 : 1.4);
     if (name === 'click' && detail === 'sql') gain.gain.value *= .22;
@@ -1753,6 +1750,14 @@ const Sound = (() => {
       const s = src();
       if (!s || s.fight || s.title || s.venue || s.dun) return;
     }
+    // One muted knuckle impact, with a short wood resonance on the Effects bus.
+    if (name === 'pokerCheck') {
+      const t=ctx.currentTime;
+      noise(t,.066,.17,'bandpass',1650,620,1.2);
+      tone('sine',312,189,t,.001,.098,.27);
+      tone('sine',715,538,t,.001,.046,.09);
+      return;
+    }
     // A distant rider must never synthesize a full-volume step at the listener.
     const passing = name === 'hoof' && detail?.pan != null;
     const sampleOnly = passing || ['animal', 'wound', 'fall', 'pokerChips'].includes(name);
@@ -1804,7 +1809,7 @@ const Sound = (() => {
   }
   return { init, unlock, warning, beginIncident, prepareTitle, finishPickerWarmup, prepareEntry, cancelEntryAudio,
     preparePoker:protect(() => {
-      if (ctx && level('fx')) for (const id of ['s_chip_one','s_chip_few','s_chip_stack']) loadEffect(id, false);
+      if (ctx && level('fx')) loadEffect('s_chip_few',false);
     }),
     entryIssue, prepareArrival, startArrival,
     finishEntry:protect(finishEntry), sfx:protect(sfx), buttonClick:protect(buttonClick), setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),

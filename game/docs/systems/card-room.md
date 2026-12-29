@@ -4,11 +4,11 @@
 
 A selection can change until the player submits it. Charge for the round once and keep the study record separate from [household SQL mastery](sql-mastery.md).
 
-**Code**  [casino.js](../../src/casino.js) · [poker.js](../../src/poker.js) · [capital_poker.js](../../src/capital_poker.js) · [exam_mastery.js](../../src/learning/exam_mastery.js) · [menu_activity_games.js](../../src/menu_activity_games.js)
+**Code**  [casino.js](../../src/casino.js) · [poker.js](../../src/poker.js) · [poker_playback.js](../../src/poker_playback.js) · [capital_poker.js](../../src/capital_poker.js) · [exam_mastery.js](../../src/learning/exam_mastery.js) · [menu_activity_games.js](../../src/menu_activity_games.js)
 
 **Checks**  [night.cjs](../../qa/journey/night.cjs)
 
-The player journeys check the wheel and the poker table. Focused checks cover [playing styles](../../qa/rules/poker-behavior.test.cjs), [seating](../../qa/rules/poker-room.test.cjs), [chips](../../qa/rules/poker-chips.test.cjs) and [reads and visits](../../qa/rules/poker-session.test.cjs). Verify the dealer, scoring and saved review separately when changing exam study.
+The player journeys check the wheel and the poker table. Focused checks cover [playing styles](../../qa/rules/poker-behavior.test.cjs), [starting ranges](../../qa/rules/poker-ranges.test.cjs), [playback](../../qa/rules/poker-playback.test.cjs), [seating](../../qa/rules/poker-room.test.cjs), [chips](../../qa/rules/poker-chips.test.cjs) and [reads and visits](../../qa/rules/poker-session.test.cjs). Verify the dealer, scoring and saved review separately when changing exam study.
 
 ## Tables and dealers
 
@@ -20,15 +20,32 @@ Each cash game has two to five opponents and a chair for you. Check names, stack
 
 The small games draw mostly recreational players. Many limp, chase a draw or call with one pair. A few raise far too often. Higher stakes attract more skilled opponents and still have some wealthy callers. The usual game sets a regular’s tendencies. A visitor’s combat level plays no part. The first twenty Open opponents also play weekday cash games and keep their identities when the blinds rise.
 
+Loose-passive players enter often and rarely raise. They favor particular pairs, suits, connected ranks, high cards or a personal favorite. Position, earlier callers, price, mood and the size of the game affect decisions. A rare opponent plays every unraised hand and can still fold to a raise. The five regulars at 1/2 have fixed tendencies. Visiting players vary.
+
+The table below shows simulated tendencies for generated 1/2 opponents over 50,000 six-handed deals with fresh 100 BB stacks, a rotating button and one solid player. Entry counts a call or raise once per deal and excludes a free big-blind check. The mix describes new profiles. Actual seats depend on schedules and stakes.
+
+| Style | Mix | Enter voluntarily | Raise preflop |
+| --- | ---: | ---: | ---: |
+| Tight amateur | 8% | 19% | 4% |
+| Cautious | 15% | 30% | 6% |
+| Loose passive | 30% | 45% | 6% |
+| Calls too often | 25% | 61% | 4% |
+| Plays any two | 8% | 87% | 4% |
+| Loose aggressive | 8% | 52% | 25% |
+| Reckless aggressor | 3% | 76% | 51% |
+| Stronger regular | 3% | 26% | 18% |
+
 The lineup stays fixed during a hand. Between deals one chair at most changes occupant. Returning players keep their stacks and mood for that world day, with a fresh buy-in when below the minimum. A guest’s expedition funds only determine eligibility. Cashing out returns the player’s remaining stack. An interrupted cash game returns the last saved uncommitted stack once on load.
 
 ### Playing a hand
 
 You sit at the bottom of the felt. Size a bet using the one-gold slider, blind steps, opening multiples, pot fractions or **All in**. Only the final bet or raise moves money. The pot label includes wagers in front of seats. The center stack holds the amount already collected. Tap a seat to count the chips in its stack and current wager. Inspect your seat to see the collected pile.
 
-The betting engine owns every balance. [Chip counts](../../src/poker_chips.js) by denomination move the incremental amount, make change as needed and settle to the actual recipients. Racks are tidied at each deal. A raise from 10 to 45 moves 35. The [sound](audio.md) follows the chips moved. Displayed stack heights are compact and the numeric amounts are exact.
+The betting engine owns every balance. [Chip counts](../../src/poker_chips.js) by denomination move the incremental amount, make change as needed and settle to the actual recipients. Racks are tidied at each deal. A raise from 10 to 45 moves 35. A wager makes a short [chip sound](audio.md) and a check makes a light knock. Displayed stack heights are compact and the numeric amounts are exact.
 
-Easy decisions can take a fraction of a second. Difficult decisions, large commitments and later streets can take several seconds. Hesitation can accompany a bluff or a strong hand. Folding leaves play at normal speed. **Fast Play** shortens the remaining wait right away, stays on until switched off and leaves both your decisions and **Next hand** manual. It is a device preference. The action is chosen once before its delay. History keeps the public timing cues at either speed.
+Easy decisions can take a fraction of a second. Difficult decisions, large commitments and later streets can take several seconds. Hesitation can accompany a bluff or a strong hand. Folding lets you watch the remaining players. The felt and seats stay in place as actions change. At normal speed the closing call and its wager stay visible for one second before collection. An all-in runout shows the flop, turn and river separately. **Fast Play** shortens the remaining wait immediately. The action is chosen once before its delay. History keeps the public timing cues at either speed.
+
+**Auto Deal** starts on. At showdown the cards stay face up for three seconds in both modes. **Next hand** deals sooner. If nobody shows, the next deal starts as the chips reach the winner. Turn off Auto Deal for manual play. Both settings stay on this device. History, a seat profile and a hidden tab pause the clock. A finished tournament or a cash stack below the big blind stops the deal.
 
 Tap an opponent for their portrait, usual hours, shared visits, public action counts and a private note of up to 160 characters. The current character owns the notebook. Losing a large pot or several hands can change someone’s play. Some players chase losses, target a rival, hurry or withdraw. Skill, composure and outward reactions vary independently. Watch their gestures and occasional remarks at settlement. History shows your cards, public cards, wagers, reactions and your own reads.
 
@@ -50,11 +67,13 @@ Blackjack’s between-hand study shows rows from a company report. The Crooked W
 
 ## Tournament settlement
 
-The Capital Open accepts one entry per account on Saturday or Sunday for 500 gold. Sixty players start with 2,000 chips and 10/20 blinds. Six places share 30,000 gold. The owning character can resume after the weekend with the same hand, read and opponents. Offscreen tables resolve without animation or sound. Entrants carry mood through table changes.
+The Capital Open accepts one entry per account on Saturday or Sunday for 500 gold. Sixty players start with 2,000 chips and 10/20 blinds. Six places share 30,000 gold. The owning character can resume after the weekend with the same hand, read and opponents. Each new hand keeps the tournament table open, clears the previous read and draft and retains the last hand in history. Offscreen tables resolve without animation or sound. Entrants carry mood through table changes.
 
 The device-local Saturday identifies the weekend. Finish or forfeit an older entry before registering again. Resolve one hand at every table before rebalancing. Blinds advance every eight completed rounds. Rank simultaneous eliminations by starting stack, splitting tied places’ prizes with odd gold in entrant-ID order. Forfeiting redistributes chips to the remaining players and pays no prize. Settlement records the champion and clears the run once.
 
 ## Decision log
+
+- 2026-12-29. Keep seats in place, show the closing action, then collect, reveal and push. Default to automatic deals with a manual control. Give low-stakes players distinct starting hands and betting habits.
 
 - 2026-12-29. Describe the report results available at blackjack and the wheel separately from poker confidence reads and Ledger exam review.
 

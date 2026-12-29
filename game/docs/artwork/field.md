@@ -103,7 +103,7 @@ Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Repl
 
 ## Decision log
 
-- 2026-12-29. Planned for field stability. Align the player and reveal with the personal light, retain visible terrain and reduce memory held by old ground and offscreen actors.
+- 2026-12-29. Align the player and reveal with the personal light, retain visible terrain and reduce memory held by old ground and offscreen actors.
 
 - 2026-12-28. Double the visible height of lowered walls, doors and screens. Retain the full guard heights by stairs, stalls and balconies.
 
