@@ -1,6 +1,6 @@
 # Field movement and attack register
 
-**Planned • 29 December 2026**. This is an integration record. Earlier art approvals, scope limits, rejection evidence and local source custody remain with the [master register](README.md). See [runtime composition](../artwork/characters.md) and [W34 methods](w34-methods.md).
+**Released 29 December 2026.** See [verified field equipment and actions](../RELEASE_HISTORY.md#field-equipment-and-actions). Earlier art approvals, scope limits, rejection evidence and local source custody remain with the [master register](README.md). See [runtime composition](../artwork/characters.md) and [W34 methods](w34-methods.md).
 
 ## Selection
 
@@ -43,6 +43,8 @@ The cloak comparison covered 880 poses and preserved their registered contacts. 
 The registration of a bent tip alone does not fix the angle at the handle. The first combined scene check measured up to 1.25 field pixels of separation at the rear palm. The [cast](../systems/fishing.md#two-handed-cast) uses the two projected palms to set the rigid portion. The projected free end controls the rest. Recheck release, foreshortening, the bite and the hooked pull when changing either hand or fitting. The short view along the pole can hide much of its length.
 
 ## Decision log
+
+- 2026-12-29. Confirm the shipped action set and retain the original registration and recovery evidence.
 
 - 2026-12-29. During repeated changes of direction in a crowded scene, a backlog could leave the character without visible equipment while guard was loading. Limit background gait requests to 16 of the existing 24 slots. When available, retain the current bearing's matching back mount until the guard or moving hands are ready. Pending images have separate cache keys. A completely new loadout can still require its first fitting.
 

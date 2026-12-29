@@ -16,7 +16,20 @@ A new scenario exports a unique name and an async function in its owner's case l
 
 The [field motion journey](../qa/journey/field-motion.cjs) walks the same straight path in both directions and then crosses paving in Tallyport. Its two phone profiles request DPR 3 on a 390 × 720 viewport and rotate to 844 × 390. Desktop stays at DPR 1. Check the actual camera origin, canvas edges, progress through the chunk boundary, an opaque four-way tile junction, and replacement of a lost projected chunk. Use the joystick on the phone layout and arrows on desktop. The phone check holds the joystick with a pointer. The timing harness separately uses touch input.
 
-Run `npm run play -- phone-webkit field-motion` on a locally built package. The captures use CSS dimensions to stay within the run budget. Pixel alignment is measured from the rendered canvas transform before capture. Compare the same paths by eye on a real device before drawing conclusions about display shimmer.
+Run all three locally on the same built commit from `game/`. The [placement guide](artwork/field.md#shared-camera-and-world-placement) identifies which layer to inspect.
+
+```sh
+npm run play -- desktop-chromium field-motion
+npm run play -- phone-chromium field-motion
+npm run play -- phone-webkit field-motion
+```
+
+Captures use CSS dimensions. The journey checks the canvas transform before capture. It cannot establish that every texture looks steady on an iPhone. Check actual movement as well.
+
+1. At 115%, walk straight up and down through grass, then along a path and the Tallyport quay. Repeat diagonally and horizontally. Compare a rock against its contact with the ground and a tree trunk against a building edge. Watch the fine texture between them.
+2. Walk past a town sign and an NPC. Look for lettering jumping relative to the owner. Tap the name and confirm the correct person responds. Walk behind a tree and a building with another person nearby. Check the reveal edge, boots and shadows.
+3. Turn, zoom in, return to minimum zoom and enter and leave an interior. Check for a one-frame jump, double movement, exposed corners or offset targets. Repeat in portrait and landscape. Inspect a route with the new scenery or effect visible.
+4. For a physical check, launch the installed Home Screen app. Use **Settings → Frame timing**. Note the device, route and direction alongside the report, which omits the route. Mark any missing hardware check explicitly. Keep [open device findings](OPEN_ISSUES.md#installed-iphone-field-motion) separate from browser results.
 
 ## Field timing
 
@@ -38,6 +51,12 @@ The second command runs a separate instrumented pass. Divide Canvas 2D call coun
 
 Use the third command to isolate up and down travel through the woodland, a diagonal along the same clearing, and a vertical walk on Tallyport paving. These use the corresponding arrow keys or joystick headings. The two routes have different lengths on screen even at equal speed in world tiles. Compare each direction with its counterpart on the other build. Combine `--directions` with `--diagnose` to see `terrainPaint`, the number of new ground canvases entering the cache. Prewarming counts. Moving a previously seen canvas to the recent end does not.
 
+### Read the comparison
+
+Record both revisions, zoom, viewport, DPR, route, input and build order. Include first visits and repeats. Report FPS, 95th percentile frame time, frames over 100 ms with total walking time, entry time and retained terrain memory. For pooled FPS, divide total moving frames by their total measured seconds. Keep that separate from the table of trial medians.
+
+Compare each route and direction before combining results. Fast diagonals can hide slow vertical walks. A town test can miss a slowdown that occurs only beside mountains. If the affected scene is outside the standard routes, add a matched sample there. Investigate drift, repeated stalls or a consistent loss before release. Preserve adverse runs and note competing load. Use the [published comparisons](RELEASE_HISTORY.md#field-equipment-and-actions) to understand past results. Absolute FPS depends on the hardware.
+
 ## Limits of prepared journeys
 
 The shore-cottage journey starts with a deed. It leaves architect purchase, cross-region placement and saved pier reactions after a catch unverified. The night-alchemy journey opens the workbench to avoid overlapping Close and Leave controls in WebKit. That route leaves their disambiguation untested.
@@ -55,6 +74,8 @@ Use the same five stable art frames before loading the legacy level-nine demand.
 Use the [field exit checks](../qa/journey/player.cjs) for ordinary active-world reloads and leaving practice. A completed save, visible HUD or quiet sound queue does not imply that the outfit worker has finished. Check both art queues for five stable frames. Keep the actions, persistence assertions, error reporting and case deadlines. Leave deliberate interrupted updates on their own timing.
 
 ## Decision log
+
+- 2026-12-29. Pair the browser walk with visual checks of contacts, names and touch targets. Compare direction, stalls and memory before combining routes.
 
 - 2026-12-29. Share the equipment readiness check across field journeys after observing unfinished requests on a world-slot reload and Practice Exit.
 

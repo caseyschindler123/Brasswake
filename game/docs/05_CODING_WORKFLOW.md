@@ -18,6 +18,7 @@ Before creating a worktree or large output, check free space against estimated p
 | Tooling | Exercise the affected commands with passing and failing controls. Trial a changed workflow on a nonpublishing branch. |
 | A rule, data table or SQL | Run the developer checks. Prove a relevant boundary and its opposite against production behavior. |
 | Gameplay, layout, inputs or presentation | Run the affected player journeys. Inspect relevant 390×720 and desktop captures, plus landscape when affected. Record device limits. |
+| Field movement, scenery, terrain, effects, visible characters or world controls | Check [shared placement](artwork/field.md#shared-camera-and-world-placement) and [walking in motion](BROWSER_DEVELOPMENT.md#field-motion). For changes to drawing cost, caching or per-frame work, compare [paired frame timing](BROWSER_DEVELOPMENT.md#field-timing) before handoff. |
 | Save, identity, storage, offline or migration | Include recovery, cross-world isolation, interrupted writes and real load-and-play. Use synthetic data in a disposable browser context. Never access personal saves. |
 | Shared or uncertain change | Include all potentially affected cases and cross-system interactions. Add missing coverage before sending it to GitHub. |
 
@@ -189,6 +190,8 @@ For pre-queue deliveries only, use the original `close <full-live-sha> <delivery
 Both routes hold older handoffs lacking reference evidence and any later edits to the cited or changed current guides for manual review. Plans, studies and the release log do not count as current guides. Both routes use only registered IDs under `work/bw-disposable/`. They check ancestry, recovery objects, directory identity, contents, ignored files, links, locks and Git configuration. Only the exact disabled sparse defaults qualify when a worktree config exists. A squash or cherry-pick may require manual review. Exit 2 means a copy was held. Exit 1 means closure failed. Inspect the receipts under `brasswake-delivery/temporary/` in the common Git directory before any recovery. Never force removal, clear an unexplained lock or republish to retry cleanup. Recover from the recorded commit on main at a fresh path. Verified new registrations remove merged temporary branches. Preserve a moved or still active branch for review.
 
 ## Decision log
+
+- 2026-12-29. Check moving layers on the same path and field performance under comparable load. Static captures missed phone-only shimmer.
 
 - 2026-12-29. Require retail menu review from the vendor entry point through the actual visible tabs and return path.
 

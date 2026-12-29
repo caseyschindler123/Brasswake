@@ -12,7 +12,7 @@ Separate the chance to hit from the strength of a SQL answer. The player can stu
 
 ## Encounters
 
-**Planned field posture.** [Equipment and actions](../artwork/characters.md#field-equipment-and-actions) explains when a weapon is carried or drawn. Target selection may prepare artwork. The combat controller alone decides when a strike starts, connects and ends. Rendering stores no stance or target in the save.
+**Field posture.** [Equipment and actions](../artwork/characters.md#field-equipment-and-actions) explains when a weapon is carried or drawn. Target selection may prepare artwork. The combat controller alone decides when a strike starts, connects and ends. Rendering stores no stance or target in the save.
 
 **Skills and supplies.** Your prepared supply shows how many uses remain. At zero, prepare another supply after reaching safety. The [Character menu](characters.md) lets you review skill and attribute allocations before spending points.
 
@@ -174,6 +174,8 @@ The four equipped slots, optional hideSlot, learned Techniques, dojo records and
 Take stats from [combat profiles](../../src/creature_combat_profiles.js). Audit actual spawn identities, gear and all four builds with standing, dodge and escape cases.
 
 ## Decision log
+
+- 2026-12-29. Confirm that the shipped guard and attack poses follow the existing combat clock.
 
 - 2026-12-29. Planned transient cues for the attack family and guard pose. Retained the combat clock, reach and damage rules.
 
