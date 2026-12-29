@@ -4,6 +4,8 @@ Historical world snapshot from the cited inventory. For live placement use the c
 
 **Card rooms, 2026-12-28.** The [casino station](../../../src/interiors.js) has six poker chairs, a separate dealer and one open place for the player. The measured [Tallyport refit](../../../src/scene_tallyport_layout.js) uses two rear chairs in its 5×5 poker bay. Putting the second rear patron by the east wall forced a seat into the wheel bay. Verify the reserved doorway cells and six distinct positions with the [placement check](../../../qa/rules/poker-room.test.cjs). For live attendance use the [settlement schedule](../../world/settlements.md#daily-routines). The street appearance seed or lawful adventurer's identity supplies both the seated figure and the portrait. Existing artwork and historical measurements remain unchanged.
 
+For the other ground floors use the [gallery table size](../../../src/scene_regional_diagonal.js) of 2.48×1.46 tiles. Where the rear wing is recessed, place the felt against the wall at y=3 and shift the left chairs to rows 3 and 4. The old anchor would place a chair on the wall and push a patron into the table.
+
 Source: Art review / character-approval/complete/inventory.json (SHA-256 ff49260731de6b1f4b3393d48439cbc1e0a147880e9e971e5b4a4dd2f0b5d528).
 
 ```json

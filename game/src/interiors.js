@@ -42,7 +42,10 @@ const Interiors = (() => {
       // These short wings have a wall at (1,2). Keep the left pair beside
       // the felt and out of the entrance aisle after the regional refit.
       const [poker,...other]=casino.stations;
-      return {...casino,stations:[{...poker,seats:[poker.seats[0],[1,4,'s'],[1,3,'s'],...poker.seats.slice(3)]},...other]};
+      // The gallery table has a 1.46-tile depth and a .09 inset. Its rear
+      // edge meets the recess at y=3, leaving .22 to the dealer's feet.
+      return {...casino,stations:[{...poker,table:[3.5,4.37],
+        seats:[poker.seats[0],[1,4,'s'],[1,3,'s'],...poker.seats.slice(3)]},...other]};
     }
     if(r!==8)return casino;
     const shift = ([x,y,...tail]) => [x+7,y+3,...tail];
