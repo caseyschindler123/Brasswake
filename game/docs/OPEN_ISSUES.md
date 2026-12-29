@@ -2,6 +2,18 @@
 
 Keep one entry per unresolved finding. Name the owning guide, affected behavior, evidence and closure check. Remove the entry when verified. Put lasting rules and rationale in the guide. See [the topic index](README.md#current-game-references) for ownership.
 
+## Installed iPhone field motion
+
+[Field rendering and walking comparison](artwork/field.md#terrain-and-frame-cost) · [Motion journey](../qa/journey/field-motion.cjs) · 2026-12-29
+
+Straight travel made grass and paving shimmer on iPhone even when desktop and phone emulation looked steady. The phone preview with preprojected ground looked steady. Check the integrated build in the Home Screen app at 115%. Walk up and down across grass and the Tallyport quay, then turn diagonally past rocks, a sign and a person. Repeat in landscape. Compare overhead names with heads and collect Settings → Frame timing on the same route. Close after the device check confirms stable detail and acceptable pacing. The local browser comparison found slower entry and more long frames on the downhill quay route despite better aggregate FPS.
+
+## Dense display entry and reload
+
+[Browser checks](BROWSER_DEVELOPMENT.md) · [Wilderness encounter](../qa/journey/living-wilderness.cjs) · 2026-12-29
+
+A supplemental 390 × 720 WebKit run at DPR 3 reached the quay after the three gull offerings but the entry banner was still visible at the 90-second journey deadline. Instrumented play completed in 87.6 seconds. Ordinary WebKit completed in 49 seconds. Compare first entry and reentry on a quiet host and a physical phone. Retire this finding after verifying consistent arrival, one stable transfer and no missed controls within the existing budget. Keep the original timeout.
+
 ## Installed iOS battle interruption
 
 [Field recovery](01_ARCHITECTURE.md) · [Combat check](../qa/journey/index.cjs) · 2026-12-29
@@ -25,6 +37,8 @@ The [template register](character-assets/template-recovery.md) owns the remainin
 The control reads Review when the quantity actions are visible and retains the accessible name Review sale. Select two hides from Sell and check the five buttons, review and settlement. WebKit at 390 × 720 and Chromium at 844 × 390 and 1280 × 800 passed at the placed Tallyport Provisioner with a synthetic character. Selling two of three hides left one and paid 6 gold. Verify physical device behavior before retiring this finding.
 
 ## Decision log
+
+- 2026-12-29. Keep device motion and dense display startup checks separate from local frame timing and recovery results.
 
 - 2026-12-29. Track the physical iOS check separately from synthetic redraw and recovery tests.
 
