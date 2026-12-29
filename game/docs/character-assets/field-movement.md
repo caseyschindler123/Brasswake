@@ -30,7 +30,7 @@ The [package selector](../../character-package.cjs) excludes 209 former armed bo
 
 Three independent reviews checked the joint and grip projections, natural gait and weapon carry, and appearance transfer. On the compact body pass the masked far sleeve required a correction at female west descent key 2 and male north jab keys 6 and 7, counted from zero. The local source study checked the ordinary and technique route assignments. It also exercised 195 compatible equipment selections in both carries over 162,240 travel frames. This is test coverage, separate from personal approval or visual review of every possible dye and hairstyle combination.
 
-The integrated review checked directional guard, stowed, drawn, attack and spell poses. A drift check compared 1,248 matched clothed gait pairs and reported identical planted contacts after moving sole selection ahead of cloak composition. The fishing hand check measured less than one field pixel of transverse error at the shaft. Character identity can be occluded by the board, raised hands or rear cloak. Very small cuffs, edge pixels and foreshortened grips remain the most sensitive regions at 72 pixels. Phone coverage uses browser emulation. Physical-device review is outstanding.
+The integrated review checked directional guard, stowed, drawn, attack and spell poses. A drift check compared 1,248 matched clothed gait pairs and reported identical planted contacts after moving sole selection ahead of cloak composition. The initial fishing check measured less than one field pixel of transverse error on the projected hand and tip markers before the live tackle overlay. Character identity can be occluded by the board, raised hands or rear cloak. Very small cuffs, edge pixels and foreshortened grips remain the most sensitive regions at 72 pixels. Phone coverage uses browser emulation. Physical-device review is outstanding.
 
 ## Appearance continuity
 
@@ -38,7 +38,15 @@ The travelling and drawn poses use the same head selection, hair tint and garmen
 
 The cloak comparison covered 880 poses and preserved their registered contacts. Direct fabric masks on Chromium and 224 WebKit samples showed no detached patches, enclosed holes or clipping. The independent hair and fabric comparison covered 336 raster samples. Exact shirt colors can still read differently in shadow or behind a shield.
 
+## Rod and support hand
+
+The registration of a bent tip alone does not fix the angle at the handle. The first combined scene check measured up to 1.25 field pixels of separation at the rear palm. The [cast](../systems/fishing.md#two-handed-cast) uses the two projected palms to set the rigid portion. The projected free end controls the rest. Recheck release, foreshortening, the bite and the hooked pull when changing either hand or fitting. The short view along the pole can hide much of its length.
+
 ## Decision log
+
+- 2026-12-29. Matched the metal below the hairline to the rest of the backplate. The former warm tint left a tan shoulder and back on the north-facing orb, book and descending cut. Checked the original finish and controls in 36 views. Kept separate steel and Gothic finishes.
+
+- 2026-12-29. Registered the shaft against both hands after measuring the full rod and tackle overlay.
 
 - 2026-12-29. Matched drawn hair, dyes and equipment finishes to travel. Closed gaps at the west and southwest shoulder and removed stray fabric below the legs.
 

@@ -22,7 +22,7 @@ The town rendering changes let CharacterField copy pixels from the newest equiva
 
 **Planned for the field release.** Follow the [field movement register](../character-assets/field-movement.md) for templates and recovery. Keep the original unarmed walking and running paintings. Attach the packed gear to the back during travel. While a hostile pursues the player, or a fight is live, show guard at rest and draw the weapon and shield on the moving stride. Selecting a target can prepare the artwork without changing the stance. When a pursuit ends and no fight is active the gear returns to the back.
 
-The scene passes a [temporary cue](../../src/rendering/field_intent.js) and the [resolved appearance](../../src/rendering/field_look.js) to the [motion selector](../../src/rendering/field_motion.js). A committed Technique selects the stroke, bearing and release clock. The player and NPC use the same camera convention. The [painter](../../src/rendering/field_painter.js) projects the rigid item from the grip in the current pose. It compares body depth with the shield rim and blade before reducing the finished sprite. A two-handed hold may put a shield or other item back on its sling. The casting line uses the registered hand and tip of the fishing pose. A bite preserves the settled hold.
+The scene passes a [temporary cue](../../src/rendering/field_intent.js) and the [resolved appearance](../../src/rendering/field_look.js) to the [motion selector](../../src/rendering/field_motion.js). A committed Technique selects the stroke, bearing and release clock. The player and NPC use the same camera convention. The [painter](../../src/rendering/field_painter.js) projects the rigid item from the grip in the current pose. It compares body depth with the shield rim and blade before reducing the finished sprite. A two-handed hold may put a shield or other item back on its sling. The [casting line](../systems/fishing.md#two-handed-cast) uses both registered palms and the projected tip of the fishing pose. A bite preserves the settled hold.
 
 The [strip cache](../../src/rendering/field_strips.js) keeps up to 16 MiB of completed, cropped field and detail cells. It is shared by equivalent outfits. Original field frames, decoded sources and scratch space are separate. Prepare only the requested appearance and direction. Reuse the guard when the first moving pose is still loading. A completely new loadout may briefly show the ordinary body until a fitted pose arrives. Never advance combat, play a hit again or change actor identity to cover a late frame. Equipment and identity changes select a new key. Missing source requests can be attempted again after the failure delay. A worker without the required canvas support falls back to small batches on the page.
 
@@ -43,6 +43,8 @@ World and doll composition use bounded caches, lazy atlas decoding and semantic 
 Dojo students use the shared painted human attack, recoil and recovery poses. The roster still owns names and appearances. Lessons pause ambient sparring and frame the active participants. The packed fighter sheet was retired.
 
 ## Decision log
+
+- 2026-12-29. Used both hand positions for the cane and corrected the color of the plate exposed by a shorter haircut.
 
 - 2026-12-29. Planned separate travel and combat carries on the existing stride. Kept hand and shield projection independent of the painted body and registered the field package exclusions.
 

@@ -163,3 +163,49 @@ test('distant pursuers count through fog without joining the local draw list',()
   foes[1].combat.phase='return';foes[1].chase=1;
   assert.equal(scan().pursuit,null);
 });
+
+test('both fishing palms stay on the same rigid handle through cast and pull',()=>{
+  const view=vm.runInNewContext(runtime('interface/fishing_view')+'\nFishingView');
+  const grip=[10,12],support=[12,16],shaft=[-.52,-.91];
+  const image={naturalWidth:554,naturalHeight:45};
+  const rod={image,grip:[87,19],tip:[539,12],support};
+  for(const phase of ['rodReady','waiting','bite','hooked','reel']){
+    let angle,origin;
+    const parts=[];
+    const g=new Proxy({
+      translate(x,y){origin=[x,y]},
+      rotate(t){angle=t},
+      drawImage(im,x,y,width){
+        if(im===image)parts.push({angle,origin,x,width});
+      }
+    },{get:(obj,key)=>obj[key]||(()=>{})});
+    view.draw(g,{phase,facing:0,time:864,progress:.3,duration:1500,candidate:{rig:'float'}},
+      grip,[10,33],null,rod,shaft);
+    assert.equal(parts.length,24);
+    const handle=parts.find(p=>p.x<=87&&p.x+p.width>87);
+    const dx=Math.cos(handle.angle),dy=Math.sin(handle.angle);
+    for(const [x,y] of [grip,support]){
+      const x0=x-parts[0].origin[0],y0=y-parts[0].origin[1];
+      assert(Math.abs(x0*dy-y0*dx)<1e-7,'handle left palm during '+phase);
+      assert(x0*dx+y0*dy>0,'butt did not reach palm during '+phase);
+    }
+    for(let i=1;i<parts.length;i++)
+      assert(Math.cos(parts[i].angle-parts[i-1].angle)>.95,'abrupt bend during '+phase);
+  }
+});
+
+test('the two-hand fishing line stays in until the painted release, preserving the old landing',()=>{
+  const {payout}=vm.runInNewContext(runtime('interface/fishing_view')+'\nFishingView');
+  for(const body of ['m','w']){
+    const {clock}=require('../../art/characters/field/base/'+body+'-fish.json');
+    const release=clock.times[clock.release]*1150/clock.duration;
+    const waiting=time=>({phase:'waiting',time});
+    assert.equal(payout(waiting(release),true),0);
+    assert(payout(waiting(release+1),true)>0);
+    assert.equal(payout(waiting(1070),true),1);
+    assert(payout(waiting(650))>0);
+    assert.equal(payout({...waiting(1069),reduced:true},true),0);
+    assert.equal(payout({...waiting(1070),reduced:true},true),1);
+    assert.equal(payout({phase:'bite'},true),1);
+  }
+});

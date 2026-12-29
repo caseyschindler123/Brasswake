@@ -9266,10 +9266,11 @@ function removeHead(m,rgba,src,asset){
     const xx=floor(sx),yy=floor(sy),a=sx-xx,b=sy-yy,offset=(yy*115+xx)*4;
     const rim=sat(1-abs(v-13.4+.006*du*du)/1.15)*sat((20-span)/6);
     const shade=(.51+.44*sat((v-8)/12))*(1-.4*rim)*(.87+.13*sat((v-10)/11));
-    const warm=asset.look.finish==='Original';
+    // Keep the uncovered plate behind shorter hair in the field steel palette.
+    const neutral=asset.look.finish==='Original';
     for(let i=0;i<3;i++){
      const j=offset+i;
-     const c=((1-b)*(donor[j]+a*(donor[j+4]-donor[j]))+b*(donor[j+460]+a*(donor[j+464]-donor[j])))*shade*(warm?(i===0?1.13:i===1? .97:.82):1);
+     const c=((1-b)*(donor[j]+a*(donor[j+4]-donor[j]))+b*(donor[j+460]+a*(donor[j+464]-donor[j])))*shade*(neutral?(i===0?1:i===1?1.025:1.085):1);
      rgba[k+i]+=((donor[offset+3]>112?c:i===0?75:i===1?61:48)-rgba[k+i])*change
     }
    }

@@ -5705,19 +5705,28 @@
     const carry=visual.phase==="rodCarry" ? image?.fishingCarry : null;
     const palm=carry?.p || image?.fishingPalms?.rightPalm || (!image?.fishingAuthored&&image?.fishingPalms?.leftPalm);
     const axis=image?.fishingRodAxis||FishingView.rodAxis(visual,[1,2,3,4].includes(visual.facing)?-1:1);
-    const grip=palm && [
-      x+(flip?image.width-palm[0]:palm[0])*scale/K,
-      y+palm[1]*scale/K
+    const socket=p=>p && [
+      x+(flip?image.width-p[0]:p[0])*scale/K,
+      y+p[1]*scale/K
     ];
+    const grip=socket(palm);
+    if(rod&&image?.weaponPose&&image.fishingPalms?.leftPalm)
+      rod.support=socket(image.fishingPalms.leftPalm);
     const depth=hero?.[0] ?? P.fy*T+15;
     const lineExit=water?skiffLineExit(water):null;
     // A rear-facing shaft disappears behind the player's paint at a crossing.
-    // The existing grip-sized overlay keeps the right fingers over the handle.
+    // Restore just the fingers at each grip over the handle.
     const rear=carry?.visible===false||[3,4,5].includes(visual.facing);
     const layer=[depth+(rear?-.004:.004),null,g=>{
       FishingView.draw(g,visual,grip,target,grip&&carry?.visible!==false?()=>{
         g.save();
-        g.beginPath();g.arc(...grip,1.25*scale,0,Math.PI*2);g.clip();
+        const radius=1.25*scale;
+        g.beginPath();g.arc(...grip,radius,0,Math.PI*2);
+        if(rod?.support){
+          g.moveTo(rod.support[0]+radius,rod.support[1]);
+          g.arc(...rod.support,radius,0,Math.PI*2);
+        }
+        g.clip();
         g.translate(flip?x+lw(image)*scale:x,y);
         if(flip)g.scale(-1,1);
         g.drawImage(image,0,0,lw(image)*scale,lh(image)*scale);
