@@ -67,7 +67,7 @@ Blackjack’s between-hand study shows rows from a company report. The Crooked W
 
 ## Tournament settlement
 
-The Capital Open accepts one entry per account on Saturday or Sunday for 500 gold. Sixty players start with 2,000 chips and 10/20 blinds. Six places share 30,000 gold. The owning character can resume after the weekend with the same hand, read and opponents. Offscreen tables resolve without animation or sound. Entrants carry mood through table changes.
+The Capital Open accepts one entry per account on Saturday or Sunday for 500 gold. Sixty players start with 2,000 chips and 10/20 blinds. Six places share 30,000 gold. The owning character can resume after the weekend with the same hand, read and opponents. Each new hand keeps the tournament table open, clears the previous read and draft and retains the last hand in history. Offscreen tables resolve without animation or sound. Entrants carry mood through table changes.
 
 The device-local Saturday identifies the weekend. Finish or forfeit an older entry before registering again. Resolve one hand at every table before rebalancing. Blinds advance every eight completed rounds. Rank simultaneous eliminations by starting stack, splitting tied places’ prizes with odd gold in entrant-ID order. Forfeiting redistributes chips to the remaining players and pays no prize. Settlement records the champion and clears the run once.
 

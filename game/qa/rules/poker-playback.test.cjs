@@ -32,6 +32,26 @@ function table(){
   };
 }
 
+test('Capital Open deals the next hand into the same registered table, clearing old reads and pending moves',()=>{
+  const C=require('../../src/capital_poker');
+  const source=require('node:fs').readFileSync(require('../source.cjs').sourcePath('game'),'utf8');
+  const record=C.enter({},new Date(2026,11,26,14),'owner','River',1000,5);
+  const session={open:true,h:{over:true},handNo:1,draft:'old',choice:{seat:1},pending:{seat:2},rng:12};
+  record.run.round=1;
+  let opened=0, visible, saved;
+  const deal=new Function('PK','Poker','PokerChips','CapitalPoker','capitalRecord','pkRecord',
+    'capitalWrite','pkOpenTable','pkStep',source.slice(source.indexOf('function capitalDeal()'),
+      source.indexOf('function capitalCheckpoint()'))+'capitalDeal();');
+  deal(session,Poker,Chips,C,()=>record,()=>'Hand 1',next=>{saved=next;return true;},
+    ()=>opened++,()=>{visible=session.handNo;});
+  assert.equal(visible,2);
+  assert.equal(opened,0);
+  assert.equal(session.previousHand.summary,'Hand 1');
+  assert.equal(session.draft,'');
+  for(const key of ['pending','choice','rng'])assert.equal(session[key],undefined);
+  assert.deepEqual(saved.run.hand.h,session.h);
+});
+
 test('a closing call stays on its own board with a visible wager before collection and the turn',()=>{
   const play=table();
   play('call');

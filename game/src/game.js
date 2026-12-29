@@ -10563,15 +10563,20 @@
     const seats = CapitalPoker.tables(run).find(seats=>seats.some(e=>e.id===0));
     const previousHand = PK?.h?.over ? {summary:pkRecord()} : undefined;
     const h = CapitalPoker.deal(run,seats);
-    PK = {open:true, r:8, room:Poker.ROOM[7], bb:h.bb, buy:CapitalPoker.starting, h, handNo:run.round+1, tableNumber:seats[0].table+1,
+    const continuing=!!PK;
+    // The registered page owns this object for the entire visit. Replace only
+    // the hand data so refreshing the page cannot discard the table as stale.
+    if(continuing)for(const key of Object.keys(PK))delete PK[key];
+    else PK={};
+    Object.assign(PK,{open:true, r:8, room:Poker.ROOM[7], bb:h.bb, buy:CapitalPoker.starting, h, handNo:run.round+1, tableNumber:seats[0].table+1,
       names:['You',...seats.slice(1).map(e=>CapitalPoker.name(run,e.id))],
       sessionKey:'open-'+record.weekend, ids:seats.map(e=>e.id), positions:seats.map((_,i)=>i),
       chips:PokerChips.start(h), bots:[null,...seats.slice(1).map(e=>CapitalPoker.bot(run,e.id,seats.length))], T:Poker.mkTable(seats.length),
-      previousHand,log:[],last:h.stack.map(()=>''),reads:[],moves:[],readSt:-1,streetSeen:-1,reading:false,size:0,busy:false,settled:false,result:'',draft:''};
+      previousHand,log:[],last:h.stack.map(()=>''),reads:[],moves:[],readSt:-1,streetSeen:-1,reading:false,size:0,busy:false,settled:false,result:'',draft:''});
     PK.bots.slice(1).forEach((bot,i)=>Poker.botStart(bot,h,i+1,PK.ids));
     run.hand = CapitalPoker.pack(PK);
     if (!capitalWrite(record)) return pkHide();
-    pkOpenTable();
+    if(!continuing)pkOpenTable();
     pkStep();
   }
   function capitalCheckpoint() {
