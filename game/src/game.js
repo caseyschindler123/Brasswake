@@ -15801,7 +15801,9 @@
         kind!=='active'||e?.kind!=='active'||e.at<performance.timeOrigin).slice(-11) : [];
       events.push({kind, at:now, uptime:Math.round(performance.now()), loading:!!entry,
         hidden:document.hidden, audio:Sound.state(), width:innerWidth, height:innerHeight,
-        app:[$('#app').offsetWidth,$('#app').offsetHeight], images:chars.used, pending:chars.pending});
+        app:[$('#app').offsetWidth,$('#app').offsetHeight], images:chars.used, pending:chars.pending,
+        standalone:navigator.standalone===true||matchMedia('(display-mode: standalone)').matches,
+        combatPrompt:F?.st==='prompt', surfaces:Array.from(document.querySelectorAll('#stage > canvas'),c=>[c.width,c.height])});
       localStorage.setItem(key, JSON.stringify(events));
     } catch { /* Device storage may be unavailable during recovery. */ }
   }
@@ -23767,6 +23769,8 @@
       startupPending=false;
       syncStartupInput();
       render();
+      // A mounted live prompt keeps tactics paused but still needs its field loop.
+      if(F?.live&&F.st==='prompt'&&!F.over&&activityFightPage('combat'))Scene.resume();
       $('#startup-retry').textContent='Try again';
       $('#artload').hidden=true;
     } catch { sceneRecovery('paused'); }

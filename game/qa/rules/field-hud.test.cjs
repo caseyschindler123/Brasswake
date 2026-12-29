@@ -111,6 +111,36 @@ test('Cold terrain spends its slot on the player before distant gaps and ahead o
   assert.equal(next().next,null);
 });
 
+test('A phone releases old ground canvases without cutting into the visible set',()=>{
+  const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const map={chunks:new Map()};
+  const extent=new Function('map','vw','vh','zoom',src.slice(src.indexOf('  function terrainLimit('),
+    src.indexOf('  /* ---------- movement and interaction'))+';return {terrainLimit,trim}');
+  const {terrainLimit,trim}=extent(map,170,314,2.3);
+  assert.equal(terrainLimit(14),28);
+  assert.equal(terrainLimit(38),38);
+  assert.equal(extent(map,372,232,3.45).terrainLimit(35),70);
+  const tiles=Array.from({length:70},(_,i)=>({width:386,height:386}));
+  tiles.forEach((c,i)=>map.chunks.set(i,c));
+  trim(terrainLimit(14));
+  assert.equal(map.chunks.size,28);
+  assert.ok(tiles.slice(0,42).every(c=>!c.width&&!c.height));
+  assert.ok(tiles.slice(42).every(c=>c.width===386&&c.height===386));
+});
+
+test('Missing poses can use a matching visible fallback without retaining offscreen wardrobes',()=>{
+  const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const {pose,end}=new Function(src.slice(src.indexOf('  const lastHumanFrame='),src.indexOf('  // Depth-sort both arcs'))+
+    ';return {pose:humanFallback,end:retireHumanFallbacks}')();
+  const actor={},art={};
+  assert.equal(pose(actor,false,art),art);
+  end();
+  assert.equal(pose(actor,false,null),art);
+  assert.equal(pose(actor,true,null),null);
+  end();end();
+  assert.equal(pose(actor,false,null),null);
+});
+
 test('Actor silhouette includes painted extremities and ignores the faint halo',()=>{
   const src=fs.readFileSync(sourcePath('character_field'),'utf8');
   const bounds=new Function(src.slice(src.indexOf('  function silhouette('),src.indexOf('  function frameMetadata('))+';return silhouette')();
@@ -172,16 +202,20 @@ function frameHarness(){
   const source=fs.readFileSync(sourcePath('scene_b'),'utf8');
   const extract=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));
   const events=[],steps=[],requests=[],faults={};
-  const stage=[new EventTarget(),new EventTarget()];
+  const stage=Array.from({length:4},()=>new EventTarget());
   const run=new Function('events','steps','requests','faults','stage',`
     let now=0,raf=0,serial=0,running=false,drawingFrame=false,last=0,farmRefreshAt=Infinity,depth;
     const performance={now:()=>now},requestAnimationFrame=cb=>{requests.push(cb);return ++serial;};
-    const inputAvailable=()=>false,map={},world={},P={},document={hidden:false},[cv,ov]=stage;
-    const cx={reset:()=>events.push('reset-world')},ox={reset:()=>events.push('reset-overlay')};
+    const inputAvailable=()=>false,map={},world={},P={},document=stage[2],window=stage[3],[cv,ov]=stage;
+    const cancelAnimationFrame=()=>{requests.length=0};
+    const cx={reset:()=>events.push('reset-world'),isContextLost:()=>!!faults.lost,
+      getImageData:()=>({data:[0,0,0,faults.blank?0:255]})},ox={reset:()=>events.push('reset-overlay')};
+    const wrap={clientWidth:390,clientHeight:720},K=3,miniCanvas=null,lessonFrame=null,lightCv={};
+    let vw=0,vh=0,zoom=0,dpr=0,locationLeft=0;
+    cv.style={};window.devicePixelRatio=3;
     const host={recovery:kind=>events.push(kind)};
     function clearSceneControls(){events.push('clear')}
     function syncSceneControls(){}
-    function size(){}
     function draw(){events.push('draw');if(faults.draw)throw new Error('draw failure')}
     function step(dt){
       steps.push(dt);
@@ -189,9 +223,10 @@ function frameHarness(){
       if(faults.step)throw new Error('step failure');
     }
     ${extract('  let frameCapture =','  const cameraZoom=')}
+    ${extract('  const cameraZoom=', '  /* ---------- public ----------')}
     ${extract('  function resume() {','  function act()')}
     watchSceneContexts();
-    return {resume,pause,map,arrival:()=>paintArrival(),tick(ms){requests.shift()(now+=ms)}};
+    return {resume,pause,size,wrap,map,arrival:()=>paintArrival(),tick(ms){requests.shift()(now+=ms)}};
   `)(events,steps,requests,faults,stage);
   run.resume();
   return {...run,events,steps,requests,faults,stage};
@@ -201,7 +236,7 @@ test('Arrival paints under the cover without advancing and passes failures back 
   const f=frameHarness();
   f.pause();
   f.map.pending=true;
-  f.arrival();
+  assert.throws(f.arrival,/ready/);
   assert.deepEqual(f.events,['clear']);
   f.map.pending=false;
   f.faults.draw=true;
@@ -211,6 +246,72 @@ test('Arrival paints under the cover without advancing and passes failures back 
   assert.deepEqual(f.events.slice(-3),['reset-world','reset-overlay','draw']);
   f.stage[1].dispatchEvent(new Event('contextlost'));
   assert.throws(f.arrival,/display/);
+  assert.equal(f.steps.length,0);
+});
+
+test('Combat can open and resize the live SQL workspace even when its next draw fails',()=>{
+  const f=frameHarness();
+  f.faults.draw=true;
+  f.resume();
+  f.pause();
+  f.wrap.clientHeight=412;
+  f.size();
+  f.resume();
+  assert.equal(f.requests.length,1);
+  assert.ok(!f.events.includes('draw'));
+  f.tick(16);
+  assert.ok(f.events.includes('frame'));
+  f.faults.draw=false;
+  f.tick(16);
+  assert.equal(f.events.at(-1),'draw');
+  assert.equal(f.steps.length,1);
+});
+
+test('Return to a paused scene repairs both screens without advancing tactics or needing a gesture',()=>{
+  const f=frameHarness();
+  f.pause();f.tick(16);
+  const [cv,ov,doc,win]=f.stage;
+  const width=cv.width;
+  assert.ok(width>0);
+  cv.width=0;
+  win.dispatchEvent(new Event('pageshow'));
+  doc.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(f.requests.length,1);
+  f.tick(16);
+  assert.equal(cv.width,width);
+  assert.equal(f.events.at(-1),'draw');
+  assert.equal(f.requests.length,0);
+  ov.dispatchEvent(new Event('contextlost'));
+  ov.dispatchEvent(new Event('contextrestored'));
+  f.tick(16);
+  assert.equal(f.steps.length,0);
+  assert.equal(f.events.at(-1),'draw');
+  assert.equal(f.requests.length,0);
+});
+
+test('Page return replaces an orphaned callback and detects loss without an event',()=>{
+  const f=frameHarness();
+  f.requests.length=0;
+  f.stage[3].dispatchEvent(new Event('pageshow'));
+  f.tick(16);
+  assert.equal(f.steps.length,0);
+  assert.equal(f.requests.length,1);
+  f.faults.lost=true;
+  f.tick(16);f.tick(1600);
+  assert.equal(f.events.at(-1),'paused');
+  assert.equal(f.steps.length,0);
+});
+
+test('A transparent or zero-size world cannot dismiss the loading cover',()=>{
+  const f=frameHarness();
+  f.faults.blank=true;
+  assert.throws(f.arrival,/display/);
+  f.faults.blank=false;
+  f.wrap.clientWidth=0;
+  assert.throws(f.arrival,/display/);
+  f.wrap.clientWidth=390;
+  f.arrival();
+  assert.equal(f.events.at(-1),'draw');
   assert.equal(f.steps.length,0);
 });
 
@@ -243,7 +344,9 @@ test('Persistent faults stop the field until Resume and a paused screen stays pa
     assert.deepEqual(f.events.slice(-2),['clear','paused']);
     f.faults[fault]=false;
     const count=f.steps.length;
-    f.resume();f.tick(16);
+    f.resume();
+    assert.equal(f.requests.length,0,'Only verified Resume may restart a persistent fault');
+    f.arrival();f.resume();
     assert.equal(f.steps.length,count);
     f.tick(16);
     assert.equal(f.steps.length,count+1);
@@ -268,6 +371,6 @@ test('Both field canvases must recover before movement resumes, with a bounded w
   assert.equal(f.events.at(-1),'paused');
   send(0,'contextrestored');
   assert.equal(f.requests.length,0);
-  f.resume();f.tick(16);f.tick(16);
+  f.arrival();f.resume();f.tick(16);
   assert.deepEqual(f.steps,[.016,.016]);
 });
