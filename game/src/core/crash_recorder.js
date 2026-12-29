@@ -12,7 +12,7 @@ const CrashRecorder = (() => {
     'callbacks','steps','draws','worldW','worldH','overlayW','overlayH','imageBytes',
     'imagePending','stripBytes','stripPending','painterClosed','worker','entryPct','prompt',
     'navigation','controlled','stalls','wakes','sceneBytes','scenePending',
-    'admittedBytes','evictedBytes','peakBytes','decoding','queuedImages','peakDecoding','decodeFailures','warmFailures'];
+    'admittedBytes','evictedBytes','peakBytes','decoding','queuedImages','peakDecoding','decodeFailures','evictions'];
   const previousLength=metrics.indexOf('navigation')+3;
   const integer = n => Number.isSafeInteger(n) && n >= 0;
   function valid(s) {

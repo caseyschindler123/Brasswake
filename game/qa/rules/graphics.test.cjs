@@ -76,6 +76,32 @@ test('character decodes share requests, leave room for visible sheets and drain 
   assert.equal(bank.status().loaded,1);
 });
 
+test('hung character images release both slots and cannot replace a later decode',async()=>{
+  const timers=new Set(),late=[],aborted=[];
+  class Image {
+    width=32;
+    height=32;
+    decode(){return this.src.endsWith('next')?Promise.resolve():new Promise(resolve=>late.push(resolve));}
+    removeAttribute(name){assert.equal(name,'src');aborted.push(this.src);}
+  }
+  const bank=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../src/character_bank.js'),'utf8')+
+    '\nCharacterBank',{Image,CharacterData:{routes:{a:'a',b:'b',next:'next'}},
+      setTimeout(fn,ms){assert.equal(ms,60000);timers.add(fn);return fn;},
+      clearTimeout:fn=>timers.delete(fn)});
+  const first=bank.load('a'),second=bank.load('b'),next=bank.load('next');
+  assert.equal(timers.size,2);
+  for(const expire of timers)expire();
+  assert.equal(await first,null);
+  assert.equal(await second,null);
+  assert.ok(await next);
+  assert.equal(timers.size,0);
+  assert.equal(aborted.length,2);
+  late.forEach(resolve=>resolve());
+  await bank.wait();
+  assert.equal(bank.status().admissions,1);
+  assert.equal(bank.status().decodeFailures,2);
+});
+
 test('character and catch art resolves to packaged files with exact spelling', t => {
   const files = new Set();
   for (const folder of ['characters', 'fishing']) {

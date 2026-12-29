@@ -43,11 +43,22 @@ const CharacterBank=(()=>{
     }
   }
   async function decode(key,p){
+    let timer;
     try{
       const im=new Image();
       im.decoding='async';
       im.src=url(key);
-      await im.decode();
+      // A stalled iOS decode must not occupy one of the two slots forever.
+      // A late completion cannot enter the bank after timeout or retry.
+      const decoded=im.decode();
+      if(typeof setTimeout==='function'){
+        await Promise.race([decoded,new Promise((_,reject)=>{
+          timer=setTimeout(()=>{
+            reject(Error('Character image timed out'));
+            im.removeAttribute('src');
+          },60000);
+        })]);
+      }else await decoded;
       const bytes=im.width*im.height*4;
       peakBytes=Math.max(peakBytes,used+bytes);
       while(ready.size&&used+bytes>budget){
@@ -65,6 +76,8 @@ const CharacterBank=(()=>{
       decodeFailures++;
       failed.set(key,Date.now()+4000);
       return null;
+    }finally{
+      if(timer!==undefined)clearTimeout(timer);
     }
   }
   // Keep the decoded set available for one synchronous composition even

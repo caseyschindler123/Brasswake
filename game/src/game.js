@@ -15919,7 +15919,7 @@
       navigation:crashNavigation,controlled:crashController?!!crashController.controller:null,
       admittedBytes:images.admittedBytes,evictedBytes:images.evictedBytes,peakBytes:images.peakBytes,
       decoding:images.decoding,queuedImages:images.queued,peakDecoding:images.peakDecoding,
-      decodeFailures:images.decodeFailures,warmFailures:strips.warmFailures};
+      decodeFailures:images.decodeFailures,evictions:images.evictions};
   }
   function startCrashLog(){
     if(PracticeBoot.active)return;
