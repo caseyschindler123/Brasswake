@@ -37,7 +37,7 @@ const CharacterField=(()=>{
   const fieldDensity=108/72;
   const pixels=im=>im.width*im.height;
   const size=im=>4*(pixels(im)+(im.detail?pixels(im.detail):0));
-  function stats(){return {limit,budgetBytes,frames:cache.size,size:cache.size,bytes,materials:cells.size,materialLimit,assetBytes,assetLimit}}
+  function stats(){return {motion:FieldMotion.status(),limit,budgetBytes,frames:cache.size,size:cache.size,bytes,materials:cells.size,materialLimit,assetBytes,assetLimit}}
   function keep(key,image,rasterKey){
     if(!image)return null;
     if(cache.has(key))bytes-=size(cache.get(key));
@@ -234,9 +234,64 @@ const CharacterField=(()=>{
     const reach=dir==='S'||dir==='N'?.74:dir.length===2?.88:1;
     return [Math.sin(a*Math.PI/180)*reach,-Math.cos(a*Math.PI/180)*reach];
   }
+  // Paint the original gait with a separate back layer, or use a fully
+  // depth-sorted cell when hands need to cross a drawn weapon or shield.
+  function painted(look,motion,dir,action,base){
+    const {sample:s,cell,n,rack,far}=motion;
+    const {pins}=s;
+    const x=base?Math.floor(Math.min(-base.originX,s.x)):s.x;
+    const y=base?Math.floor(Math.min(-base.originY,s.y)):s.y;
+    const w=Math.ceil(Math.max(s.x+s.canvas.width,base?base.width-base.originX:-Infinity)-x);
+    const h=Math.ceil(Math.max(s.y+s.canvas.height,base?base.height-base.originY:-Infinity)-y);
+    const c=create(w,h),detail=create(Math.ceil(w*fieldDensity),Math.ceil(h*fieldDensity));
+    const g=context(detail);
+    const drawBase=()=>g.drawImage(base.detail,(-base.originX-x)*fieldDensity,(-base.originY-y)*fieldDensity);
+    if(base&&!far)drawBase();
+    g.drawImage(s.detail,(s.x-x)*fieldDensity,(s.y-y)*fieldDensity);
+    if(base&&far)drawBase();
+    const anchor=base?[base.anchor[0]-base.originY-y,base.anchor[1]-base.originX-x,9]:
+      [pins.head[1]-6,pins.head[0],9];
+    const cg=context(c);
+    if(!rack)cg.drawImage(s.canvas,0,0);
+    else {cg.imageSmoothingQuality='high';cg.drawImage(detail,0,0,detail.width/fieldDensity,detail.height/fieldDensity)}
+    c.detail=detail;c.density=fieldDensity;
+    c.weaponPose={n,cell,direction:dir,gripY:pins.grip?.[1],tipY:pins.tip?.[1],
+      grip:pins.grip,tip:pins.tip,right:pins.right,left:pins.left,stowed:rack};
+    c.fieldMotion=motion.mode;
+    if(pins.supports)c.supports=pins.supports;
+    return frameMetadata(c,look,action,-x,-y,anchor);
+  }
   function cast(a,source,visual){
     const look=CharacterIdentity.resolve({...a,fishingPose:true}),dir=headings[source];
     const clock=castClock(visual),key='fish/'+look.key+'/'+dir+'/'+clock.k;
+    // The active line and reel still use FishingView. The new two-hand
+    // launch supplies body paint and both grip and shaft registration.
+    if(['rodReady','waiting','bite','hooked','reel','done'].includes(visual.phase)){
+      // Settle in the last two-handed hold. Keep that exact pose as a
+      // bite starts, then take up slack with the first three lifting keys.
+      let phase=visual.phase==='rodReady'||visual.phase==='done'?0:1;
+      if(!visual.reduced){
+        if(visual.phase==='waiting')phase=clock.t/1150;
+        if(visual.phase==='hooked'&&visual.time>=100)phase=visual.time<220?0:.11;
+        if(visual.phase==='reel'){
+          const t=visual.time/Math.max(1,visual.duration||1500);
+          phase=t<.12?.11:t<.34?.19:t<.6?.11:t<.8?.19:t<.94?.11:0;
+        }
+      }
+      const motion=FieldMotion.fishing(look,a,source,phase);
+      if(motion?.sample){
+        const id='cast/'+look.key+'/'+motion.key;
+        if(cache.has(id))return cache.get(id);
+        const c=painted(look,motion,dir,'cast',null);
+        const {right,left,grip,tip}=c?.weaponPose||{};
+        if(c&&tip&&grip){
+          c.fishingPalms={rightPalm:right,leftPalm:left};
+          c.fishingRodAxis=[(tip[0]-grip[0])/64,(tip[1]-grip[1])/64];
+          c.fishingAuthored=true;c.illustratedAction=true;
+          return keep(id,c);
+        }
+      }
+    }
     const c=cache.get(key)||keep(key,fish(look,dir,clock.k));
     if(c)c.fishingRodAxis=castAxis(dir,c.wristAngles,clock);
     return c;
@@ -246,27 +301,18 @@ const CharacterField=(()=>{
     const look=CharacterIdentity.resolve(a,e),dir=headings[d],moving=row>=0&&row<10;
     const action=row<0?'hold':moving?row<5?'walk':'run':'attack';
     const p=progress??k/(moving?24:12);
-    const held=row===22?{...look,right:null}:look;
-    const bearing=drill||row===19||row===20||row===23?null:CharacterArmed.lookup(held,action);
+    const motion=FieldMotion.plan(look,a,pose,action,p);
     const key=[look.key,cinema,row,dir,drill,k,moving?Math.floor(p*(row<5?12:14)):k,
-      bearing?CharacterArmed.keyAt(bearing,p):''].join('|');
+      motion?.key||(motion?.pending?'pending':'')].join('|');
     if(cache.has(key))return cache.get(key);
     let c,rasterKey,raster;
     if(row===23||row===19||row===20&&!drill)c=activity(look,row===23?'bench':row===19?'fall':'recover',dir,p,false,cinema);
     else if(drill)c=strike(look,dir,p,drill==='drillHit',true,cinema);
     else {
-      if(bearing){
-        const canvas=create(272,252),g=context(canvas);
-        if(!CharacterArmed.draw(g,held,action,dir,p,136,177,72))return null;
-        c=finish(canvas,look,action,1,136,177,cinema,g.characterAudit);
-        const {audit,scale,x,y,row:r,key:cell}=g.characterAudit;
-        if(c){
-          c.weaponPose={n:r.n,cell,direction:dir,gripY:audit.y,tipY:audit.tipY};
-          c.supports=[audit.foot,audit.front].filter(Boolean).map(([u,v])=>[c.originX+x+u*scale-136,c.originY+y+v*scale-177]);
-        }
-      }else if(action==='attack')c=strike(look,dir,p,false,false,cinema);
+      if(motion?.sample&&!motion.rack)c=painted(look,motion,dir,action,null);
+      else if(action==='attack'&&!motion?.pending)c=strike(look,dir,p,false,false,cinema);
       else {
-        const travelAction=row<0?'Turn':row<5?'Walk':'Run';
+        const travelAction=!moving?'Turn':row<5?'Walk':'Run';
         if(moving&&!cinema)rasterKey=travelRasterKey(look,travelAction,dir,p);
         raster=travelRasters.get(rasterKey);
         if(raster){
@@ -275,13 +321,19 @@ const CharacterField=(()=>{
           copy.detail=raster.detail;
           copy.density=raster.density;
         }else c=travel(look,travelAction,dir,p,cinema);
+        if(c&&motion?.rack){
+          c=painted(look,motion,dir,action,c);
+          rasterKey=undefined;raster=null;
+        }
       }
     }
     if(c){
+      if(motion?.pending)c.pendingParts=true;
       c.gait=PaintedCharacterView.state(a,row);c.gaitFrame=k;c.illustratedAction=row>=10;
       if(moving){
         const j=source.indexOf(dir),n=row<5?12:14,s=72/182;
-        const i=(clamp(p*n,n)+(j>4?n/2:0))%n;
+        const stride=motion?.sample?.pins.soles?motion.cell:clamp(p*n,n);
+        const i=(stride+(j>4?n/2:0))%n;
         const steps=CharacterBank.data('contact')[c.gait+source[Math.min(j,8-j)]][i];
         c.motionKey=i;
         // Equivalent costume and contact samples have the same painted boots.
@@ -312,7 +364,11 @@ const CharacterField=(()=>{
           c.projectedFeet.push([tx,ty]);
           let px=tx,py=ty,best=Infinity;
           // When boots overlap, seek the nearest surviving painted edge.
-          for(const radius of [7,14,Math.max(w,h)]){
+          // Solve drawn contacts on the uncloaked stride while both legs
+          // are visible. A flowing hem can otherwise become a false sole.
+          const measured=motion?.sample?.pins.soles?.[foot];
+          if(measured)[px,py]=measured;
+          else for(const radius of [7,14,Math.max(w,h)]){
             for(let col=Math.max(0,Math.floor(tx)-radius);col<=Math.min(w-1,Math.ceil(tx)+radius);col++){
               for(let v=Math.min(h-1,Math.ceil(ty)+radius);v>=Math.max(0,Math.floor(ty)-radius);v--){
                 if(rgba[(v*w+col)*4+3]<190)continue;
@@ -428,7 +484,7 @@ const CharacterField=(()=>{
       const r=clothRow(l,act,l.suit==='tunic'&&l.cloak||l.suit);if(r)keys.push('folio/cloth/'+r.file);
     }
     const assets=await Promise.all(keys.map(CharacterBank.load));
-    if(!e)await warmContacts(a);
+    if(!e){FieldMotion.prime(l,a);await warmContacts(a)}
     return assets;
   }
   async function warmContacts(a){
@@ -440,7 +496,7 @@ const CharacterField=(()=>{
       const count=24;
       const slots=row<0?[0]:ActorRig.gait(row===5).contacts.flatMap(phase=>
         [-1,0,1,2].map(delta=>(Math.round(phase*count)+count+delta)%count));
-      const requests=headings.flatMap((_,source)=>slots.map(frame=>({source,row,frame})));
+      const requests=headings.flatMap((_,source)=>slots.map(frame=>({source,row,frame,contactOnly:true})));
       for(let pass=0;pass<12;pass++){
         const missing=requests.filter(pose=>!frame(a,pose));
         if(!missing.length||!CharacterBank.status().pending)break;

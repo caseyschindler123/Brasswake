@@ -332,6 +332,7 @@ const CombatController = (() => {
         state().stamina-=view.stamina;
         shieldBrace={enemy:e,round:e.combat.round,left:1.5};
         braceRecovery=view.recovery;
+        h.techniqueCue?.(view);
         h.changed();return true;
       }
       if(id==='hide'){if(h.fight()?.live)h.retire();return !!h.hide();}
@@ -574,6 +575,7 @@ const CombatController = (() => {
       let note=q>0?'The action succeeds.':'The query gives no useful effect.';
       if(e&&d.target==='enemy'){h.engage(e);h.reveal();}
       defensePractice=quality;f.strikes=[];
+      if(q>0&&d.target==='self'&&d.discipline!=='support')h.techniqueCue?.(d);
       if(d.effect==='bandage'||d.effect==='draught'){
         const base=healAmount(d.effect);
         s[d.effect==='draught'?'tonics':'bandages']--;
@@ -604,7 +606,7 @@ const CombatController = (() => {
             es.config.opponent?.combat?.danger==='routine'&&!(es.chargedAttack?.magic??es.profile.magic);
           const strength=Math.min(.7,.25+(d.power||10)*.01+(d.effect==='ward'?(s.sk.inscription||0)*.002:0));
           protection={left:5,physical:strength*q,magic:(d.effect==='ward'?strength:.15)*q,
-            riposte:d.effect==='riposte'?(d.power||10)/20*q:0,skill,quality,
+            riposte:d.effect==='riposte'?(d.power||10)/20*q:0,skill,quality,counterId:d.id,
             assistTier:f.attackAssistTier,practice:quality,ward:d.effect==='ward',
             bracedFor:shieldTiming?e:null,braceRound:es?.round,brace:shieldTiming?.2*q:0};
           const shieldRelic=es && h.relic?.(e,'u_w7','defense');
@@ -721,7 +723,7 @@ const CombatController = (() => {
       h.credit?.({...es.config,ent:e},source?.skill,source?.quality,before,landed,gains,false);
       LiveCombat.recordDamage(es,landed,source?.assistTier);
       es.hp-=landed;
-      h.present(e,{discipline:source?.skill||'swords'},landed);
+      h.present(e,{id:source?.counterId,discipline:source?.skill||'swords'},landed);
       h.settled(e);
       if(es.hp<=0&&source&&h.effectVictory){
         finishTarget(e);

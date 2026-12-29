@@ -427,10 +427,11 @@ const FishingView = (() => {
     return dx||dy?(Math.round(Math.atan2(-dx,dy)/(Math.PI/4))+8)%8:fallback;
   }
 
-  function payout({phase,time=0,reduced}){
+  function payout({phase,time=0,reduced},paired=false){
     if(phase!=='waiting')return 1;
-    // The forward cel begins at 550 ms. The lure leaves on its stroke.
-    return reduced?Number(time>=1070):ease(span(time,590,1070));
+    // The two-hand release is key nine on the 1150 ms field clock.
+    const release=paired?1081/1736*1150:590;
+    return reduced?Number(time>=1070):ease(span(time,release,1070));
   }
 
   const carryAxes=[[-.61,-.78],[-.91,-.41],[-.85,-.53],[-.81,-.58],
@@ -636,12 +637,25 @@ const FishingView = (() => {
     g.restore();
   }
 
+  // Use both hands for the rigid handle. The projected tip already includes
+  // the bend of the pole. Only its free end should move under line tension.
+  function twoHandRod(rod,grip,shaft){
+    if(!rod?.support||!grip||!shaft)return;
+    const dx=grip[0]-rod.support[0],dy=grip[1]-rod.support[1];
+    const span=Math.hypot(dx,dy);
+    if(span<.001)return;
+    // Keep the end of the butt just beyond the rear palm at every angle.
+    const reach=Math.max(Math.hypot(...shaft)*29,span*(rod.tip[0]-rod.grip[0])/(rod.grip[0]-5));
+    return [dx*reach/span,dy*reach/span];
+  }
+
   function draw(g, visual, grip, target, fingers, rod, shaft, lineExit=null, frontOnly=false, from=null) {
+    const rigid=twoHandRod(rod,grip,shaft);
     const {phase,status,time,reduced,duration} = visual;
     if (phase==='rodReady'||phase==='rodCarry') {
       if(!frontOnly&&rod&&grip){
         const [ax,ay]=shaft||rodAxis(visual,1), [gx,gy]=grip;
-        paintedRod(g,rod,grip,[gx+ax*14,gy+ay*14],[gx+ax*27,gy+ay*27]);
+        paintedRod(g,rod,grip,[gx+ax*14,gy+ay*14],[gx+ax*27,gy+ay*27],rigid);
         fingers?.();
       }
       return;
@@ -655,10 +669,10 @@ const FishingView = (() => {
     const [gx,gy]=grip, side=Math.sign(x-gx)||1;
     const bite=phase==='bite', hooked=phase==='hooked', reeling=phase==='reel';
     const tension=hooked||reeling?1:bite?span(visual.progress,0,.055):0;
-    const loading=phase==='waiting'&&!reduced?ease(span(time,140,470))*(1-ease(span(time,550,790))):0;
+    const loading=!rigid&&phase==='waiting'&&!reduced?ease(span(time,140,470))*(1-ease(span(time,550,790))):0;
     let [ax,ay]=shaft||rodAxis(visual,side);
     const front=visual.facing===0;
-    if(front&&phase==='waiting'&&!reduced){
+    if(!rigid&&front&&phase==='waiting'&&!reduced){
       const alignment=ease(span(time,710,835))*(1-ease(span(time,915,1110)));
       // Preserve foreshortening and sight the forward guide toward the float.
       const reach=Math.hypot(x-gx,y-gy)||1;
@@ -668,9 +682,16 @@ const FishingView = (() => {
     const tx=gx+ax*29-(front?.8:side*10)*loading;
     const ty=gy+ay*29+(front?-5:4)*loading;
     const distance=Math.hypot(x-tx,y-ty)||1;
-    const tipX=tx+(x-tx)/distance*9*tension, tipY=ty+(y-ty)/distance*9*tension;
+    let tipX=tx+(x-tx)/distance*9*tension, tipY=ty+(y-ty)/distance*9*tension;
+    if(rigid){
+      // Limit flex relative to the visible length, especially when looking
+      // along the pole. A fixed screen offset could fold a short tip back.
+      const ex=gx+rigid[0],ey=gy+rigid[1];
+      const flex=Math.min(1,.18*Math.hypot(...rigid)/(Math.hypot(tipX-ex,tipY-ey)||1));
+      tipX=mix(ex,tipX,flex);tipY=mix(ey,tipY,flex);
+    }
     const midX=gx+ax*14+(tipX-tx)*.17, midY=gy+ay*14+(tipY-ty)*.17;
-    const air=payout(visual);
+    const air=payout(visual,!!rigid);
     const pull=phase==='done'?reduced?1:ease(span(time,0,660)):0;
     let travel=air*(1-pull);
     let endX=mix(tipX,x,travel), endY=mix(tipY,y,travel)-Math.sin(air*Math.PI)*12;
@@ -714,7 +735,7 @@ const FishingView = (() => {
       // The side and rear fittings keep the originally painted angle at the
       // palm and the same tip. Only the outer blank flexes between the two.
       const handle=front?[ax*29,ay*29]:[(midX-gx)*29/14,(midY-gy)*29/14];
-      paintedRod(g,rod,grip,[midX,midY],[tipX,tipY],handle);
+      paintedRod(g,rod,grip,[midX,midY],[tipX,tipY],rigid||handle);
       fingers?.();
     }
     if(reeling && travel>.12){

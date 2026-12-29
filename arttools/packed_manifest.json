@@ -657,6 +657,846 @@
     ]
   },
   {
+    "path": "art/characters/field/base/m-backhand.json",
+    "size": 27120,
+    "sha256": "389ba14486c917a3171a1ea666037d2f45837707ded5e3ef15fa6a7f9eefd9a5"
+  },
+  {
+    "path": "art/characters/field/base/m-backhand.webp",
+    "size": 228356,
+    "sha256": "51eebd87e5329b08e147f19276096aaa47d43db9f3a65146f5da078f8d3eb5e5",
+    "dimensions": [
+      640,
+      605
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-block.json",
+    "size": 27091,
+    "sha256": "9b6c60a5eeaa284198a5e2fe6a34f765c27a1ef5930805545a32db6a0cac4a4b"
+  },
+  {
+    "path": "art/characters/field/base/m-block.webp",
+    "size": 225638,
+    "sha256": "6a0cb44bb86e680b4885c37a227653b7dcd6b9ca005aee44377a7a5c5d5175c6",
+    "dimensions": [
+      608,
+      597
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-book.json",
+    "size": 27136,
+    "sha256": "d0c78e56db78507b22352b51bbe1887f7558e82ddf65c7d6a16c1ea940f9b628"
+  },
+  {
+    "path": "art/characters/field/base/m-book.webp",
+    "size": 224352,
+    "sha256": "6a7e9ac36b3ad05a497aa30569c3d92bdd54023e244681641de00a4a12025fb9",
+    "dimensions": [
+      608,
+      615
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-bow.json",
+    "size": 27121,
+    "sha256": "215ef61cd9ee0be86aa90e24d1b1739668624977b24cf973bed4a263b69e8879"
+  },
+  {
+    "path": "art/characters/field/base/m-bow.webp",
+    "size": 227170,
+    "sha256": "002db371a0667e20ead71a3be700d422488a7a9b3f6642f2a969281de7e45d7f",
+    "dimensions": [
+      608,
+      688
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-channel.json",
+    "size": 27080,
+    "sha256": "1270da723c84348275d99ea4f88906e43ed1e9285cd76fb375ee9740e6631de0"
+  },
+  {
+    "path": "art/characters/field/base/m-channel.webp",
+    "size": 229256,
+    "sha256": "b6c277e2d2dcd94dba0f8c714350aa4f5544dac74707473a6fa72e53a8c3d5d2",
+    "dimensions": [
+      608,
+      610
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-cleave.json",
+    "size": 27082,
+    "sha256": "727bf5f1b9b5d025b74752b98bf6b52464a5bffc2102283a6037d9630f7e694c"
+  },
+  {
+    "path": "art/characters/field/base/m-cleave.webp",
+    "size": 218996,
+    "sha256": "04f6a77aba7874ac41c60e62a465c34b5e54a272113c760540a959a0441cf5ac",
+    "dimensions": [
+      608,
+      612
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-cross.json",
+    "size": 26995,
+    "sha256": "b9a51a7fa8fa475dc675cf4ad6773bf94ad3880fc1b03cd18529e05a3fa55dab"
+  },
+  {
+    "path": "art/characters/field/base/m-cross.webp",
+    "size": 226312,
+    "sha256": "2566d371296f51a91b3760c149c1f21b57be0e40cae10b724028097feb2e6cfd",
+    "dimensions": [
+      608,
+      612
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-crossbow.json",
+    "size": 27226,
+    "sha256": "a1c2cef2a93776470eb3cd892a2e4388e2b4c4fe3bee4ae573da9a13ce915f48"
+  },
+  {
+    "path": "art/characters/field/base/m-crossbow.webp",
+    "size": 227616,
+    "sha256": "3a437fac3f9bd6a61dcfe8882112676c49fbb20d734531b3a38478920c59d3bd",
+    "dimensions": [
+      608,
+      611
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-descent.json",
+    "size": 27328,
+    "sha256": "bd55f5b7d3899e390a474f23e3e389be406aa21aac2dedc156a6124da925d2ba"
+  },
+  {
+    "path": "art/characters/field/base/m-descent.webp",
+    "size": 222522,
+    "sha256": "7a70921bf85ae46bfa8529626290fad41326bea96fad6482316a84f66a86f523",
+    "dimensions": [
+      640,
+      677
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-fish.json",
+    "size": 27126,
+    "sha256": "5d2f99b4f1452851d0d4430d4b62f91316cf688a044041fc2e25e778e4c4d390"
+  },
+  {
+    "path": "art/characters/field/base/m-fish.webp",
+    "size": 225730,
+    "sha256": "0228718561a2d72c2712a5983ec3e8a1b43897c9cf3e4596ca6f80753de960e1",
+    "dimensions": [
+      608,
+      616
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-halfThrust.json",
+    "size": 27188,
+    "sha256": "831ebecd0b562a547262b5a0be58b218abcb5271b52822ce0e7eba1d93851dda"
+  },
+  {
+    "path": "art/characters/field/base/m-halfThrust.webp",
+    "size": 215612,
+    "sha256": "2480a558472f39f977a0f8679493b8eca2a0fcec7822ec99ed5e8ac1743e875c",
+    "dimensions": [
+      608,
+      668
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-heavySweep.json",
+    "size": 27190,
+    "sha256": "aed275a431f84e51c9e9266eec79a3cdb5380793c9ef44fc78bc1fa97eeea1be"
+  },
+  {
+    "path": "art/characters/field/base/m-heavySweep.webp",
+    "size": 217306,
+    "sha256": "a82c969f2c85bd6c53005fb7ab5f941989d22176007235716bcbd70b3ea8eba0",
+    "dimensions": [
+      608,
+      673
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-hoe.json",
+    "size": 27154,
+    "sha256": "b5c6fe55dadf7d4ded9fcc6a1b0fd7710b50e1d2bb78fb155509bb7967659f5f"
+  },
+  {
+    "path": "art/characters/field/base/m-hoe.webp",
+    "size": 220794,
+    "sha256": "bf86f1031d093874f9ba77012bbc7dee6289b7ff3ffcfdcadd0aedc9d9b95f19",
+    "dimensions": [
+      608,
+      670
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-jab.json",
+    "size": 26988,
+    "sha256": "e963bcd0b2ded8d3baf487b5557fc08ac75f842f31e7754e5685cdf6950a8958"
+  },
+  {
+    "path": "art/characters/field/base/m-jab.webp",
+    "size": 228800,
+    "sha256": "a51859748380d63a923850bcb2eb5abad5f708e7f8489cc632443043a4e7864a",
+    "dimensions": [
+      608,
+      680
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-lunge.json",
+    "size": 27145,
+    "sha256": "c446e5161f27ab5c33e69e191013f38f3f6d10c0c054cb059288d3235106c7ff"
+  },
+  {
+    "path": "art/characters/field/base/m-lunge.webp",
+    "size": 222964,
+    "sha256": "c16adc2b49a51268e239738cb66565c2ddc49f057ae4bfbc771fbd11dc518f3e",
+    "dimensions": [
+      640,
+      666
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-offer.json",
+    "size": 27172,
+    "sha256": "95b97be7faa2ed135ba61b8200d6f629b95e36ad39664a1d6df02973dddf66f1"
+  },
+  {
+    "path": "art/characters/field/base/m-offer.webp",
+    "size": 221548,
+    "sha256": "8a2fc1e1365241e056c4f9113121162380beb48fa9c88221a9a97465da4d51ca",
+    "dimensions": [
+      640,
+      662
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-orb.json",
+    "size": 27145,
+    "sha256": "7e493c9957ad9ae77581265e28f930e46a26408e8554bee4a0b81f88032b2dc6"
+  },
+  {
+    "path": "art/characters/field/base/m-orb.webp",
+    "size": 225734,
+    "sha256": "e18a9b25da49ff13e50238f81788dac166438e16690d3981a7a38d64b7a30570",
+    "dimensions": [
+      608,
+      610
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-polecut.json",
+    "size": 27117,
+    "sha256": "6fd1425a392f5fd9f9047e8fa84174ee3b29bd3033cf5deb1c7f40d02a868d36"
+  },
+  {
+    "path": "art/characters/field/base/m-polecut.webp",
+    "size": 222380,
+    "sha256": "5dabb66491cc33cfb51ff1629f12922c991a552a4857b350aaea1ffe8a4092d2",
+    "dimensions": [
+      608,
+      674
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-short.json",
+    "size": 27137,
+    "sha256": "ab71c4d373831e908ac6510446932a4119aab2d7b1ed91362c5387662fbfc135"
+  },
+  {
+    "path": "art/characters/field/base/m-short.webp",
+    "size": 230164,
+    "sha256": "15b9b84a2dfa6054015741ea5a1bfcf61c2565f88d9035f9d48d62d605276da3",
+    "dimensions": [
+      608,
+      679
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-spear.json",
+    "size": 27212,
+    "sha256": "54e782f82bb63fc70ea4ee0d26f0328a11cd466b519c3035181982bbede9dd42"
+  },
+  {
+    "path": "art/characters/field/base/m-spear.webp",
+    "size": 223846,
+    "sha256": "a5a66a05602050fae617129683f3c4d4ab6edc4ca6998a821fe01e89d45ab443",
+    "dimensions": [
+      640,
+      666
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-spell.json",
+    "size": 27087,
+    "sha256": "5093b5ffca7e040484833fafeabd58ef4d8507ed549b958a7ece04a861b67c3f"
+  },
+  {
+    "path": "art/characters/field/base/m-spell.webp",
+    "size": 233334,
+    "sha256": "762a3184d8b194f7a3de0194f2dff2391251a33c45b39b8e328509dee1546b6a",
+    "dimensions": [
+      640,
+      618
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-stab.json",
+    "size": 27150,
+    "sha256": "35a20acd06001b955049d299c790d78615d5f3bd3a6bf37a744346b8cdf311ba"
+  },
+  {
+    "path": "art/characters/field/base/m-stab.webp",
+    "size": 223048,
+    "sha256": "3c52d50c936f01b288ef8cc7ef449b48b27e529a9f1bacbfe967ee6b34bafcf9",
+    "dimensions": [
+      608,
+      668
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-sweep.json",
+    "size": 27139,
+    "sha256": "a409734c05732d94c8993ad75f0ebca61822537418599463e4dc3ac365955974"
+  },
+  {
+    "path": "art/characters/field/base/m-sweep.webp",
+    "size": 228510,
+    "sha256": "a643565541594cd7a718704e1c59aa23c689f0d14bc53a39a271f74c3ad28c44",
+    "dimensions": [
+      640,
+      675
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-throw.json",
+    "size": 27077,
+    "sha256": "ed22641d949f3efbdec0b7c3f5e3e884aadb9dcbf5804e42d3b9e7bb84f93c6d"
+  },
+  {
+    "path": "art/characters/field/base/m-throw.webp",
+    "size": 232798,
+    "sha256": "1fa0497f8bd62877a3f873dfc95896ca7382fa95441e23bd456a39767ff47e4d",
+    "dimensions": [
+      608,
+      670
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-thrust.json",
+    "size": 27126,
+    "sha256": "a6623d0c2610746d487c877c6e77adfb817e51ec3b9f216590ceb6cee4804af3"
+  },
+  {
+    "path": "art/characters/field/base/m-thrust.webp",
+    "size": 222908,
+    "sha256": "6cd18d65d49309c77727d74a8bb3bb9bbe3e7536754cea9f20574bf42a76e0bc",
+    "dimensions": [
+      640,
+      669
+    ]
+  },
+  {
+    "path": "art/characters/field/base/m-wand.json",
+    "size": 27151,
+    "sha256": "104e6bcabd6141e51397c4b01b51d5d29a8ea7b7f18a0284ceb324825dccc886"
+  },
+  {
+    "path": "art/characters/field/base/m-wand.webp",
+    "size": 224318,
+    "sha256": "86604147b08105bff4a33985d4bd7e9eaebcffcaee8abcf41b7168443f64302d",
+    "dimensions": [
+      608,
+      675
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-backhand.json",
+    "size": 27133,
+    "sha256": "56dbb831b2264e91c7c7b6c1ca9aa810a5242901c5cde3dd7dd0b3d048ec2bc5"
+  },
+  {
+    "path": "art/characters/field/base/w-backhand.webp",
+    "size": 200528,
+    "sha256": "fcede05ca5c846f4bc10375b112195ed04e1d78bee61d9e940c1b276ad4ce380",
+    "dimensions": [
+      576,
+      642
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-block.json",
+    "size": 27121,
+    "sha256": "48e33bd86d7a54547522aeccd3848b6c8279312007de5a11fc48de9a41a00ee2"
+  },
+  {
+    "path": "art/characters/field/base/w-block.webp",
+    "size": 201596,
+    "sha256": "7b7b8cc7d780ee5ea1601c50399feeef8b33f5b5e61c1ab649dcd42f6a51d6f4",
+    "dimensions": [
+      576,
+      566
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-book.json",
+    "size": 27176,
+    "sha256": "34fbadc121ce3ca7f77216bc9717cd9bcd5bae8bdcd5e2f8ae770f3d8d2e72ca"
+  },
+  {
+    "path": "art/characters/field/base/w-book.webp",
+    "size": 200918,
+    "sha256": "47a44aba80bf90c0f1fe235ac9e9440e6919c7344737e5e5137a6dd8f6bdc3f5",
+    "dimensions": [
+      576,
+      582
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-bow.json",
+    "size": 27189,
+    "sha256": "a2920322ec8b46b4b93155f8d5451940ddabff8ab7dd13455e98bc3b83db2b78"
+  },
+  {
+    "path": "art/characters/field/base/w-bow.webp",
+    "size": 204162,
+    "sha256": "a77837491987169255fdf9c3418e85056418335d5144aa2346a35cdf17fc0245",
+    "dimensions": [
+      576,
+      582
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-channel.json",
+    "size": 27070,
+    "sha256": "caad016026331c6ad06b6cb648f5701feef69c9ccea81a37e730373c81801f8d"
+  },
+  {
+    "path": "art/characters/field/base/w-channel.webp",
+    "size": 198310,
+    "sha256": "f63bb3c2b4dba88a732779e5598f270fdaaae4c19c8c57a99159f1216617e2d1",
+    "dimensions": [
+      576,
+      575
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-cleave.json",
+    "size": 27084,
+    "sha256": "49b6a541c831a9bd08ff35c37437362c5cb4125771d380007c53889ee337c306"
+  },
+  {
+    "path": "art/characters/field/base/w-cleave.webp",
+    "size": 195660,
+    "sha256": "54dbf0b1e8656f1c9e2bff32b57172effbcfd57d721f109bed8c479d2c3b6f76",
+    "dimensions": [
+      576,
+      579
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-cross.json",
+    "size": 27044,
+    "sha256": "7a660825af539f4183992101965de5f6b0071bb0f51299b1db4e4f1dd04401c6"
+  },
+  {
+    "path": "art/characters/field/base/w-cross.webp",
+    "size": 197994,
+    "sha256": "15142b31a136366be5f26c191897fe86e56d07da1c393a6e4a00e8805cbf3051",
+    "dimensions": [
+      576,
+      576
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-crossbow.json",
+    "size": 27253,
+    "sha256": "b745e4f338a676e02eda093c28eccf7969f655fdfc892ba2ab72a2b0fe5153e3"
+  },
+  {
+    "path": "art/characters/field/base/w-crossbow.webp",
+    "size": 200796,
+    "sha256": "1dda0b7b586abbbcb16520144c64e8e67612c79dab495ab9887d63de213aeadb",
+    "dimensions": [
+      576,
+      579
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-descent.json",
+    "size": 27315,
+    "sha256": "9eea61a9bf477a0d26e434fa76ef802d9eebce326d84d123bea56693043b468b"
+  },
+  {
+    "path": "art/characters/field/base/w-descent.webp",
+    "size": 186874,
+    "sha256": "16c6e7fd1b28a9044e3a1703c71b057e3decedd1ab71f38404236e988bb168c3",
+    "dimensions": [
+      576,
+      634
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-fish.json",
+    "size": 27100,
+    "sha256": "c193308d96cf329d2b5f1b2a125a78856c0e22bc6634e5a7f9f1acd9ec66365c"
+  },
+  {
+    "path": "art/characters/field/base/w-fish.webp",
+    "size": 211758,
+    "sha256": "72a8ba41e04b0db0523ef0759978140f6949364ee9d67a366a38eee46042a778",
+    "dimensions": [
+      576,
+      592
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-halfThrust.json",
+    "size": 27196,
+    "sha256": "03c527c791bb573af8a329d94b3a755638546e13b553141b002fdd1f6c82cac9"
+  },
+  {
+    "path": "art/characters/field/base/w-halfThrust.webp",
+    "size": 196660,
+    "sha256": "f89050746ba564a1ca4e83a466e63874262b21c82702240afa7231c668170e6b",
+    "dimensions": [
+      576,
+      636
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-heavySweep.json",
+    "size": 27172,
+    "sha256": "2c4d8534a8456781e5fdab7d0eeb048ddf0de43295f86196c26c46b85a4fcabf"
+  },
+  {
+    "path": "art/characters/field/base/w-heavySweep.webp",
+    "size": 197220,
+    "sha256": "8c61ba278142b3f48a9e05b8a6cf76c979f018e06806a4f5cfedd142c0f3f2b3",
+    "dimensions": [
+      576,
+      637
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-hoe.json",
+    "size": 27163,
+    "sha256": "fa118e791eec89d58a8871c230dd257992751718c65dd85895868b4f6e88b760"
+  },
+  {
+    "path": "art/characters/field/base/w-hoe.webp",
+    "size": 199346,
+    "sha256": "2cf95c7cea54cba4b8e0515ed5bf3c2c470b3719dd324ddfec8de64d77c987c8",
+    "dimensions": [
+      576,
+      567
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-jab.json",
+    "size": 27060,
+    "sha256": "8e04b87962714d93136509f27a5f32187c5e840158d15f227958e76e667c15bd"
+  },
+  {
+    "path": "art/characters/field/base/w-jab.webp",
+    "size": 205392,
+    "sha256": "7a06e19ed4be06373800072e451a695434d6ca9a2d800fe490048cd281607d3d",
+    "dimensions": [
+      576,
+      579
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-lunge.json",
+    "size": 27179,
+    "sha256": "628b1f8d4bce97655b91f892a4e9c8fc753a67f08d11c3da52f683d7be7e65bf"
+  },
+  {
+    "path": "art/characters/field/base/w-lunge.webp",
+    "size": 198606,
+    "sha256": "5316cdb178d889fbf275bb8e03b7ad1f41052d3df82208248ed8d40045a2cba6",
+    "dimensions": [
+      608,
+      628
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-offer.json",
+    "size": 27170,
+    "sha256": "c5fa58e21fd8c3494ceb9c8df0018c1b93830a4d023ef2a760316af20962143b"
+  },
+  {
+    "path": "art/characters/field/base/w-offer.webp",
+    "size": 200200,
+    "sha256": "7fb411fa75d8595ccecca4147d682c2873c7f8e62b9a2702edfefbdaa76e796b",
+    "dimensions": [
+      576,
+      629
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-orb.json",
+    "size": 27148,
+    "sha256": "3b8d73310da4a7ad61a7b30fa737ddac1b89101c7043def7cd86ea9dd921592f"
+  },
+  {
+    "path": "art/characters/field/base/w-orb.webp",
+    "size": 204086,
+    "sha256": "531bdba035227862b4ee25b4d0e23e8575f9ce9d9e9ac0c7546c515d1e57c86e",
+    "dimensions": [
+      576,
+      579
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-polecut.json",
+    "size": 27172,
+    "sha256": "de6eb7d69ca32b1ac002d9352065fd1c29e866223a61c6005b592a719cbb1f08"
+  },
+  {
+    "path": "art/characters/field/base/w-polecut.webp",
+    "size": 200148,
+    "sha256": "6de4289fe61cb361c7039a05e1ccb377d7875f85c29fa0ca5e7de43964307987",
+    "dimensions": [
+      576,
+      639
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-short.json",
+    "size": 27161,
+    "sha256": "dc4d1838226a55e5892156f27db1b7338103be7eccc1d81c7a298d15a4455147"
+  },
+  {
+    "path": "art/characters/field/base/w-short.webp",
+    "size": 203202,
+    "sha256": "90e1dd4b3fff8deea13d45e08adb6aeafc313870a4d63cd1b91924bccdf65d3d",
+    "dimensions": [
+      576,
+      642
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-spear.json",
+    "size": 27158,
+    "sha256": "1a698a2a6ea78951f9cb0d755a16f242d271649106e992aa60972708c076a280"
+  },
+  {
+    "path": "art/characters/field/base/w-spear.webp",
+    "size": 198428,
+    "sha256": "93ba6afd1b502e25532907b0be048d78b8b8ff4a1dd3bc4491f1810b8444f5ea",
+    "dimensions": [
+      576,
+      631
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-spell.json",
+    "size": 27099,
+    "sha256": "89de69ec37f1650610398e287c41c062bcb5b5399e6add6bac9f24683f43166b"
+  },
+  {
+    "path": "art/characters/field/base/w-spell.webp",
+    "size": 211044,
+    "sha256": "4432461ab05bbd94ef7c7b0710ed036844b5944c0fb0ce3eddf0de3be5919b58",
+    "dimensions": [
+      608,
+      585
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-stab.json",
+    "size": 27164,
+    "sha256": "799f90d933da5e9f38ef7b2ffe6219cc6205efbd6b5fd20cd05ff5c1d1b63812"
+  },
+  {
+    "path": "art/characters/field/base/w-stab.webp",
+    "size": 200756,
+    "sha256": "00073a2dc4cae39d5c55ec8f488996231376df2f8d323c239e917879a85f9b24",
+    "dimensions": [
+      576,
+      633
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-sweep.json",
+    "size": 27179,
+    "sha256": "527f39544368b493e75d97d74fe1dac954779dce92abdcaa7908fd9967bf9af1"
+  },
+  {
+    "path": "art/characters/field/base/w-sweep.webp",
+    "size": 201628,
+    "sha256": "e0909001f748cf2dab4fc9b669bd7c4fb5c9ef86ba16a98ebc7ba8832556b0fd",
+    "dimensions": [
+      608,
+      639
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-throw.json",
+    "size": 27046,
+    "sha256": "f95fe64528f9185e4f8e35455fdb97e35ff8c6a5135649ce4563a2399e6168a5"
+  },
+  {
+    "path": "art/characters/field/base/w-throw.webp",
+    "size": 202032,
+    "sha256": "d12003fb8e831b10585d6d715f818d6d4e83393ca8f601ac7b74ec4ec3c4a8d8",
+    "dimensions": [
+      576,
+      631
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-thrust.json",
+    "size": 27162,
+    "sha256": "c854e04922d46ec371d34a09044645805634fee26fa3fd09a23e20a4b2b38fdc"
+  },
+  {
+    "path": "art/characters/field/base/w-thrust.webp",
+    "size": 202494,
+    "sha256": "e6f0177ef944e19a1c0d428b3f96b2e35e878a1ffdc1d607de4aa7317061f2c7",
+    "dimensions": [
+      608,
+      635
+    ]
+  },
+  {
+    "path": "art/characters/field/base/w-wand.json",
+    "size": 27132,
+    "sha256": "4e9fcd31cb1ee476ae1a253694dfa6f9bf0556aae339c34e18fd1ed24b01d14f"
+  },
+  {
+    "path": "art/characters/field/base/w-wand.webp",
+    "size": 200210,
+    "sha256": "de9c8c47762092fe6037c77eb3a2c7a35830be959fa45abda795fd6b01ead362",
+    "dimensions": [
+      576,
+      639
+    ]
+  },
+  {
+    "path": "art/characters/field/high/m-bow.json",
+    "size": 27093,
+    "sha256": "720441548ab1c9b4a589bb8ba2a24313fb03cc443f512ba691e79524cfcccb41"
+  },
+  {
+    "path": "art/characters/field/high/m-bow.webp",
+    "size": 224832,
+    "sha256": "f4ab9443587006a229c757b30bb7bed8f8737b1e4e066cc81f5ae983f65f20bc",
+    "dimensions": [
+      608,
+      615
+    ]
+  },
+  {
+    "path": "art/characters/field/high/m-crossbow.json",
+    "size": 27212,
+    "sha256": "18503e03fc308d6cc6abcc9c3271dd2dadf4abdc3b47a04f39b78486282c302d"
+  },
+  {
+    "path": "art/characters/field/high/m-crossbow.webp",
+    "size": 218530,
+    "sha256": "1e2c6ca7f3a92701b447bdf4b01b1e0fdc07ba3297b7754e008f6004939b71ca",
+    "dimensions": [
+      608,
+      611
+    ]
+  },
+  {
+    "path": "art/characters/field/high/w-bow.json",
+    "size": 27146,
+    "sha256": "d664d61b687c76cfe45af40644fed58c8a6b9fd2c758f62717f21effcbcbf876"
+  },
+  {
+    "path": "art/characters/field/high/w-bow.webp",
+    "size": 206472,
+    "sha256": "5947f86f8768ca75e7c9470df28e558125dbada16bdc8a799b942be837fb65c2",
+    "dimensions": [
+      576,
+      655
+    ]
+  },
+  {
+    "path": "art/characters/field/high/w-crossbow.json",
+    "size": 27233,
+    "sha256": "89894d088c2ea61d6479df20c3f0fa0f935b1619ec26ea0f7c34b3e8a8d8d541"
+  },
+  {
+    "path": "art/characters/field/high/w-crossbow.webp",
+    "size": 200782,
+    "sha256": "fd2c772e86a01286d4462d3c0bd98c74fa21658da78c539139ea7085aae8123a",
+    "dimensions": [
+      576,
+      579
+    ]
+  },
+  {
+    "path": "art/characters/field/low/m-bow.json",
+    "size": 27189,
+    "sha256": "3ba817345a2fa6356c84887fa2cebb874f5e4954f7cae4c59c089c3f5fbf0f87"
+  },
+  {
+    "path": "art/characters/field/low/m-bow.webp",
+    "size": 224278,
+    "sha256": "dee2a011730ae98b98bfdacab9123f41a0a7b7edcab2df568408ea0335e7f512",
+    "dimensions": [
+      608,
+      613
+    ]
+  },
+  {
+    "path": "art/characters/field/low/m-crossbow.json",
+    "size": 27197,
+    "sha256": "ab97032047837ca10ca6875c37e83937fed9efe2266e89bfd08fbe97e8f00afd"
+  },
+  {
+    "path": "art/characters/field/low/m-crossbow.webp",
+    "size": 218152,
+    "sha256": "730cdf6e0783202701487a16c2832a437552ed4058234e678d052d41009222ed",
+    "dimensions": [
+      608,
+      612
+    ]
+  },
+  {
+    "path": "art/characters/field/low/w-bow.json",
+    "size": 27172,
+    "sha256": "6f10529defd6d5f37a515c97a727d9b780bb087735af156ac14d0c515eea778c"
+  },
+  {
+    "path": "art/characters/field/low/w-bow.webp",
+    "size": 200310,
+    "sha256": "334c6f6de417fadd433a311e5a91f0e3fa67f95f5676d99be25f87649971b30b",
+    "dimensions": [
+      576,
+      582
+    ]
+  },
+  {
+    "path": "art/characters/field/low/w-crossbow.json",
+    "size": 27152,
+    "sha256": "cc2e25a9a8c77756c0de1b70195c8c3242cb5495d1cfade896141a432fb973de"
+  },
+  {
+    "path": "art/characters/field/low/w-crossbow.webp",
+    "size": 195764,
+    "sha256": "cf5d10a714a8f404adcfed7d08b5710fa82efcea0fbe558fa98ee3fc7d5ffbe6",
+    "dimensions": [
+      576,
+      579
+    ]
+  },
+  {
     "path": "art/creatures/a2-motion.webp",
     "size": 191968,
     "sha256": "87c4891f388d2329192266427146c66045347bcd6fac123c02b8cb62efa6903e"
