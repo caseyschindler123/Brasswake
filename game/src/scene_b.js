@@ -7677,10 +7677,18 @@
     return c.toDataURL();
   }
   let frameCapture = null;
-  let deliveredFrames=0, completedSteps=0, completedDraws=0;
+  let deliveredFrames=0, completedSteps=0, completedDraws=0, stalls=0, wakes=0;
   function crashState(){
+    // Nominal RGBA pixels of loaded scene sheets, sampled only on request.
+    let sceneBytes=0, scenePending=0;
+    if(typeof IMG!=='undefined'){
+      for(const {im,ok,failed} of Object.values(IMG)){
+        if(ok)sceneBytes+=im.naturalWidth*im.naturalHeight*4;
+        else if(!failed)scenePending++;
+      }
+    }
     return {running,moving:!!P?.moving,queued:!!raf,pending:!!map?.pending,fadePct:Math.round(fade*100),
-      callbacks:deliveredFrames,steps:completedSteps,draws:completedDraws,
+      callbacks:deliveredFrames,steps:completedSteps,draws:completedDraws,stalls,wakes,sceneBytes,scenePending,
       worldW:cv?.width,worldH:cv?.height,overlayW:ov?.width,overlayH:ov?.height};
   }
   const frameCaptureLimit = 3600;
@@ -7730,17 +7738,48 @@
   let repaintNeeded=false, frameFailed=false, lostSince=null, displayPaused=false;
   let pausedPaint=false,retryDisplay=false;
   const lostCanvases=new Set();
+  // Reuse a single callback until cancellation. A late delivery from the old
+  // generation must not clear the new handle or start a second simulation.
+  let sceneLoop=newSceneLoop();
+  function newSceneLoop(){
+    return function loop(ts){
+      if(loop===sceneLoop)runSceneFrame(ts);
+    };
+  }
+  function discardSceneFrame(){
+    if(raf)cancelAnimationFrame(raf);
+    raf=0;
+    sceneLoop=newSceneLoop();
+  }
   function queueSceneFrame(){
     if(!raf && !document.hidden && !displayPaused && (running||pausedPaint))
-      raf=requestAnimationFrame(loop);
+      raf=requestAnimationFrame(sceneLoop);
+  }
+  // Observe delivery independently of rAF. A busy frame can delay this timer
+  // too, so require a quiet interval after the last observed progress.
+  let observedFrames=0, quietSince=0, repairingStall=false;
+  function checkSceneLoop(){
+    const now=performance.now();
+    if(observedFrames!==deliveredFrames||!running||document.hidden||displayPaused||!map||!P||map.pending){
+      observedFrames=deliveredFrames;
+      quietSince=now;
+      return;
+    }
+    if(now-quietSince<2000)return;
+    if(!wrap.clientWidth||!wrap.clientHeight){quietSince=now;return;}
+    stalls++;
+    host.recovery?.('stall');
+    if(frameFailed){pauseAfterFailure();return;}
+    frameFailed=repairingStall=true;
+    clearSceneControls();
+    wakeSceneDisplay();
   }
   // Returning from the Home Screen can leave a stale animation handle or
   // an empty backing store. Repair even a paused backdrop, without a step.
   function wakeSceneDisplay(){
-    if(raf)cancelAnimationFrame(raf);
-    raf=0;
+    discardSceneFrame();
     if(document.hidden||!P||!map||displayPaused)return;
-    last=performance.now();
+    quietSince=last=performance.now();
     repaintNeeded=pausedPaint=true;
     queueSceneFrame();
   }
@@ -7748,6 +7787,7 @@
     return lostCanvases.size>0 || cx.isContextLost?.() || ox.isContextLost?.();
   }
   function watchSceneContexts() {
+    window.setInterval(checkSceneLoop,1000);
     document.addEventListener('visibilitychange',wakeSceneDisplay);
     window.addEventListener('pageshow',wakeSceneDisplay);
     watchCanvas(cv);
@@ -7826,7 +7866,7 @@
       size(false);
       if(repaintNeeded)repaintScene();
       else {draw();verifyDisplay();}
-      frameFailed=pausedPaint=displayPaused=false;
+      repairingStall=frameFailed=pausedPaint=displayPaused=false;
       lostSince=null;
     } catch(error) {
       repaintNeeded=true;
@@ -7834,13 +7874,14 @@
     }
   }
   function pauseAfterFailure() {
+    discardSceneFrame();
     pause();
     displayPaused=true;
     pausedPaint=false;
-    frameFailed=false;
+    repairingStall=frameFailed=false;
     host.recovery?.('paused');
   }
-  function loop(ts) {
+  function runSceneFrame(ts) {
     deliveredFrames++;
     raf=0;
     if(document.hidden||displayPaused||(!running&&!pausedPaint)||!map||!P)return;
@@ -7859,6 +7900,11 @@
         if(!size(false))return; // ResizeObserver will wake a hidden stage.
         last=ts;
         repaintScene();
+        if(repairingStall){
+          repairingStall=false;
+          wakes++;
+          host.recovery?.('wake');
+        }
         if(onlyPaint)frameFailed=false;
       } else if(onlyPaint){
         draw();
@@ -7951,6 +7997,7 @@
       if(schedule&&repaintNeeded&&map&&P){pausedPaint=true;queueSceneFrame();}
       return true;
     }
+    quietSince=performance.now();
     dpr = nextDpr; zoom = nextZoom; vw = nextW; vh = nextH;
     if (cv.width !== vw * K) cv.width = vw * K;
     if (cv.height !== vh * K) cv.height = vh * K;
@@ -8727,7 +8774,7 @@
     if(!running){
       size(false);
       running=true;
-      last=performance.now();
+      quietSince=last=performance.now();
       if(lostCanvases.size)lostSince=last;
     }
     queueSceneFrame();
