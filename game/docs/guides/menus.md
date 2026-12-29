@@ -17,6 +17,7 @@ Find the same player action in the game first. If a vendor only changes identity
 | Trade with the travelling merchant | `shop.travel` routes to `shop.stallkeeper` | Preserve the Wayfarer’s regional rations, draughts, fencing rules, buyer account and charter service. |
 | Buy treatment or supplies | `shop.healer` and `shop.healer.review` | Buy and Services only. Preserve the itemized purchase review. |
 | Inspect equipment, compare or go back | [Bag](../../src/interface/menu_bag.js) and [equipment view](../../src/inventory/equipment_view.js) | Actual equipped item, skill and weight. The item window’s X restores the Bag selection and scroll. |
+| Write SQL or switch keyboards | [Shared SQL workbench](../../src/menu_sql_workbench.js) | Open the keyboard on the original touch and preserve the draft and caret. See [Query workspace](../systems/menus.md#query-workspace). |
 | Talk, reply or choose an activity | [Places host](../../src/interface/menu_places_host.js), [NPC guide](npcs.md) | Speaker identity, existing dialogue choices, reach and refusal state |
 
 ## Worked example

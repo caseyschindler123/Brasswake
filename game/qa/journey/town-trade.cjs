@@ -139,6 +139,12 @@ async function run(ctx){
   await use(stall.locator('[data-menu-action="submit"]'));
   await stall.getByText(/Bought .*ration/i).waitFor();
   assert.equal((await saved())[0],paid[0]-3*region);
+  await use(stall.locator('[data-menu-action="toggle"][data-menu-target="ration"]'));
+  await use(stall.locator('[data-menu-action="increase"]'));
+  await stall.getByText('Trail ration × 2',{exact:true}).waitFor();
+  await use(stall.locator('[data-menu-action="submit"]'));
+  await stall.getByText('Bought Trail ration × 2 for '+6*region+' gold.',{exact:true}).waitFor();
+  assert.equal((await saved())[0],paid[0]-9*region);
   await use(stall.locator('[data-menu-section="sell"]'));
   await stall.locator('[data-menu-action="toggle"][data-menu-target="'+gloveId+'"]').waitFor();
   await checkGear(stall);

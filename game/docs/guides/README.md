@@ -24,7 +24,7 @@
 
 Run `node game/qa/guides.cjs menus equipment npcs assets` at the repository root to print the matching instructions and reusable checklists. Supply any combination of the eight filenames without extensions. Use the relevant fields in the active task. Keep temporary notes in the [managed plan](../05_CODING_WORKFLOW.md#temporary-plans). The command only prints text.
 
-Start a retail vendor with the [stallkeeper](menus.md), even if the seller travels or has a single item. Stock, prices and services belong to the vendor. Keep the shared Buy, Sell and Services controls for the actions that seller supports. Inspect equipment from Buy and return to that counter after review. Keep purpose-built screens for treatment, stabling and the household market.
+Start a retail vendor with the [stallkeeper](menus.md#worked-example), even if the seller travels or has a single item. Stock, prices and services belong to the vendor. Keep the shared Buy, Sell and Services controls for the actions that seller supports. Inspect equipment from Buy and return to that counter after review. Keep purpose-built screens for treatment, stabling and the household market.
 
 ## Verify and hand off
 

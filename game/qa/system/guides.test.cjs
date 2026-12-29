@@ -115,6 +115,7 @@ test('Vendor examples keep distinct browsing, basket, sale and confirmation flow
   assert.throws(()=>broken({rows:[buy.view.rows[0],buy.view.rows[0]]}),/unique/);
   assert.throws(()=>broken({rows:[{...buy.view.rows[0],price:-1}]}),/prices/);
   assert.throws(()=>vendors.checkLayout({...buy.page,sections:[]},buy.view,'stall'),/tab order/);
+  assert.throws(()=>vendors.checkLayout({...buy.page,id:'shop.specialist'},buy.view,'stall'),/actual stall/);
 });
 
 test('Local merchants use the shared stall for baskets, individual offers and only the sections they support',()=>{
@@ -150,6 +151,7 @@ test('Local merchants use the shared stall for baskets, individual offers and on
   market.dispatch('toggle','food',stall);
   market.dispatch('increase','food',stall);
   assert.equal(market.view(stall).dock.amount.amount,8);
+  assert.equal(market.view(stall).dock.summary,'Fish × 2');
   market.dispatch('clear',null,stall);
   active={...stall,section:'sell'};
   assert.deepEqual(market.view(active).rows,[]);
@@ -161,6 +163,9 @@ test('Local merchants use the shared stall for baskets, individual offers and on
   const rural=shop.push(vendor,'shop.resident',fields);
   assert.equal(rural.pageId,'shop.stallkeeper');
   assert.deepEqual(market.view(rural).rows.map(r=>r.id),['cloak']);
+  const page=market.pages.find(p=>p.id===rural.pageId);
+  vendors.checkLayout(page,market.view(rural),'stall',['cloak']);
+  assert.throws(()=>vendors.checkLayout(page,market.view(rural),'stall'),/selection action/);
   assert.equal(market.dispatch('inspect','lot',rural).status,'rejected');
   active={...rural,section:'sell'};
   assert.deepEqual(market.view(active).rows.map(r=>r.id),['lot']);

@@ -35,7 +35,9 @@ const MenuMarket = (() => {
 
   function singleGood({ id, label, quantity }) {
     const noun = id === OATS ? 'oat bundle' : id === SEED ? 'oat seed' : id === 'hides' ? 'hide' : null;
-    return noun ? quantityLabel(quantity, noun) : label ?? quantityLabel(quantity, 'unit');
+    if (noun) return quantityLabel(quantity, noun);
+    if (!label) return quantityLabel(quantity, 'unit');
+    return quantity > 1 ? label + ' × ' + quantity : label;
   }
 
   function receiptMessage(receipt) {
