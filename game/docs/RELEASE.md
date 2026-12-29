@@ -18,6 +18,8 @@ Prepare the exact integration commit with current main and the PR head as parent
 
 ## Verify and deliver
 
+For changes that affect the field, check the [movement evidence](BROWSER_DEVELOPMENT.md#field-motion) for the integrated build. Where drawing cost changes, review the [paired timing results](BROWSER_DEVELOPMENT.md#field-timing) alongside the gameplay checks. Investigate visible drift or a repeatable slowdown before promotion, including a slowdown limited to one direction. Record device gaps separately from confirmed results.
+
 Check the GitHub CLI account's repository permission before starting. Git, the GitHub connector and the CLI can use different accounts on the same machine. The publish command requires a positive repository write result from the CLI before updating main and checks again before dispatch. This cannot guarantee workflow write permission. If the default session has read access only, use the already authorized repository owner session for the release process. On the primary Windows host the owner may already be signed in through Git Credential Manager. Confirm the repository, account and permission privately. Keep the default sign-in unchanged and never print, persist, commit or ask for a token.
 
 Run these from the clean candidate root. Replace the placeholders with the selected values.
@@ -63,6 +65,8 @@ Complete verifies the delivery, records each retirement result and returns waiti
 Before declaring completion, read the [cleanup receipt](NIGHTLY.md#project-cleanup) for each project, including the closure copy. Report worktrees, generated builds, captures, branches, bytes, deferred expiry and unresolved holds. Review any manual refs separately. The live release is independent of a cleanup exception. Resume cleanup without dispatching another delivery.
 
 ## Decision log
+
+- 2026-12-29. Review field cost as well as gameplay. The first mountain candidate passed functional checks while repeated painting slowed walking.
 
 - 2026-12-27. Check independent review and playable evidence for dialogue and scripted scenes.
 

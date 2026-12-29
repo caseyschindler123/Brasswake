@@ -6,7 +6,9 @@ Keep one entry per unresolved finding. Name the owning guide, affected behavior,
 
 [Field rendering and walking comparison](artwork/field.md#terrain-and-frame-cost) · [Motion journey](../qa/journey/field-motion.cjs) · 2026-12-29
 
-Straight travel made grass and paving shimmer on iPhone even when desktop and phone emulation looked steady. The phone preview with preprojected ground looked steady. Check the integrated build in the Home Screen app at 115%. Walk up and down across grass and the Tallyport quay, then turn diagonally past rocks, a sign and a person. Repeat in landscape. Compare overhead names with heads and collect Settings → Frame timing on the same route. Close after the device check confirms stable detail and acceptable pacing. The local browser comparison found slower entry and more long frames while walking down the quay despite better aggregate FPS.
+Straight travel made grass and paving shimmer on iPhone even when emulated views looked steady. The projected terrain preview looked steady on the phone. The [combined release](RELEASE_HISTORY.md#field-equipment-and-actions) improved pooled FPS and reduced long frames in local Chromium. An earlier shared-machine test showed slower entry and more long frames on the quay. Neither measures the installed display.
+
+Follow the [installed walking check](BROWSER_DEVELOPMENT.md#field-motion) at 115% in portrait and landscape. Close this finding when the integrated Home Screen build shows stable ground, rocks and overhead names with acceptable frame pacing. Record the route and build with the device result.
 
 ## Dense display entry and reload
 
@@ -37,6 +39,8 @@ The [template register](character-assets/template-recovery.md) owns the remainin
 The control reads Review when the quantity actions are visible and retains the accessible name Review sale. Select two hides from Sell and check the five buttons, review and settlement. WebKit at 390 × 720 and Chromium at 844 × 390 and 1280 × 800 passed at the placed Tallyport Provisioner with a synthetic character. Selling two of three hides left one and paid 6 gold. Verify physical device behavior before retiring this finding.
 
 ## Decision log
+
+- 2026-12-29. Separate the early shared-machine result from the combined release comparison and keep the installed display check open.
 
 - 2026-12-29. Keep device motion and dense display startup checks separate from local frame timing and recovery results.
 

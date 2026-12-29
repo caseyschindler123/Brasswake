@@ -18,7 +18,7 @@ The [pose checks](w34-methods.md#later-renderer-changes) cover standing, seated 
 
 ## Field equipment and movement
 
-**Planned • 29 December 2026.** Compare the [field movement register](field-movement.md) with the original [W34 lock](method-lock.json). Keep the three earlier changes above for the marked mantle. Apply the following replacements for the field build. Each digest is for the LF source as stored in Git.
+**Released 29 December 2026.** Compare the [field movement register](field-movement.md) with the original [W34 lock](method-lock.json). Keep the three earlier changes above for the marked mantle. Apply the following replacements for the field build. Each digest is for the LF source as stored in Git.
 
 | File | Field SHA-256 |
 | --- | --- |
@@ -32,5 +32,7 @@ The earlier field digest stops matching before this study. The study checkout at
 The earlier armed renderer also changed at `8f47b096`. Its placement metadata now exposes the source canvas for the detail pass. That single change precedes the new field work. The comparison inputs for appearance, portrait, roster and source finishing still match the previous records.
 
 ## Decision log
+
+- 2026-12-29. Confirm the field build revisions as shipped. Preserve the earlier reference digests.
 
 - 2026-12-29. Separated the planned field inputs from the mantle review. Retained original registrations and test evidence. Check actor placement, clothing, grip and foot contact in both view sizes before accepting another drawing revision.

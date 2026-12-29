@@ -8,6 +8,8 @@ Keep background effects and cache work separate from movement, timing and contac
 
 **Checks**  [field-motion.cjs](../../qa/journey/field-motion.cjs) · [field-hud.test.cjs](../../qa/rules/field-hud.test.cjs) · [daylight.test.cjs](../../qa/rules/daylight.test.cjs) · [gameplay.test.cjs](../../qa/rules/gameplay.test.cjs) · [wildlife-motion.test.cjs](../../qa/rules/wildlife-motion.test.cjs) · [performance.cjs](../../qa/journey/performance.cjs)
 
+Start with [shared camera and world placement](#shared-camera-and-world-placement) when adding a field layer, changing an anchor or investigating movement.
+
 ## Wildlife
 
 **Regional wildlife.** [Outdoor bird opportunities](../../src/scene_landscape.js) are spaced 24–40 seconds apart, averaging 32 seconds. An encounter is at most three birds. A solo raven or pigeon can approach a visible canopy, land briefly and take off. Wingbeats and facing use each flyer's projected path, including its height changes. The smaller flight sprites retain the feather detail in the effects atlas. Landed ravens and pigeons use their existing painted creature facings. Some visible trees already hold a lone raven or two or three pigeons. At about two tiles from the trunk, the birds take off in staggered directions away from the player. Each occupied tree has a two-minute cooldown. Birds eventually leave on their own if nobody approaches.
@@ -41,17 +43,30 @@ Rendered NPC head/silhouette geometry owns name placement (12 CSS px). Actor sep
 
 The [shop atlas](../ARTWORK.md#fitted-shop-art) replaces the old inventory clusters beside merchants. Anchor the counter at its nearest vertical edge. Project each face along its own floor axis and mirror the long edge for a side aisle. Keep the clickable workbench surface over the visible bench.
 
+## Shared camera and world placement
+
+While walking, a rock should stay on the same patch of grass, a name should stay over its owner and a tap should select the object under it. Use one camera calculation for each frame. A new layer can have its own drawing pass without choosing its own camera or rounding the position again.
+
+| What moves | Where to start | What to preserve |
+|---|---|---|
+| Ground, paving and static detail | [Projected terrain](../../src/rendering/projected_terrain.js) and [terrain budgets](#terrain-and-frame-cost) | Project padded ground once. Move cached diamonds on the backing grid. Keep water and animated details separate. |
+| Rocks, walls, stumps and signs | [Scene view](../../src/scene_tallyport_view.js) and [mountain surfaces](../MOUNTAINS_AND_CAVES.md#regional-ridge-faces-and-foothills) | Use the shared projected contact. Snap the anchor once with the layer helper. Preserve depth and the foreground mask. |
+| People, shadows and reveal effects | [Motion and labels](#motion-and-labels) and [field equipment](characters.md#field-equipment-and-actions) | Keep pose offsets local. Apply camera compensation to the player, personal light and reveal together. Changing a sprite pivot to counter camera motion breaks other poses. |
+| Names, loot and combat controls | [Field projection](../../src/rendering/field_projection.js) and [captions](../../src/rendering/field_captions.js) | Preserve fractional CSS positions. Move the clickable control with its text. Leave the HUD and minimap in screen space. |
+
+[Field projection](../../src/rendering/field_projection.js) owns the grid of three backing pixels per logical unit, camera bounds and interactive anchors. Resolve half-pixel ties consistently even when subtracting large coordinates. On dense screens where a backing pixel covers several display pixels, align the world origin to the nearest display pixel and shift the canvas by the remaining fraction. Reserve one backing pixel at the far edges. Mirror the shift in overlay pixels for people, masks and lettering. Translate world controls by the same CSS distance and read taps against the canvas rectangle. Clear the display adjustment when leaving the overworld. Diagonal dungeons and estate rooms use the same backing grid. The rescue ship retains continuous deck motion. Keep movement, paths and saved positions continuous.
+
+Use `FieldProjection.pixel` for backing-grid alignment and `FieldProjection.place` for world controls. The shared view already carries the dense-display adjustment. Applying it twice, dropping it from a mask or rounding each label to a whole CSS pixel makes layers move in different steps. Keep [world zoom](../systems/menus.md) between 115% and 200% and test the minimum first.
+
+The [camera](../../src/scene_tallyport_view.js) records the difference between the continuous view and its rounded ground position. Use that difference for the player, shadow, transparency circle and [personal light](../../src/scene_environment.js). Keep pose offsets, camera lookahead and depth order. NPCs, lamps and fires stay aligned with the scenery. The [movement and lighting checks](../../qa/rules/daylight.test.cjs) cover fixed poses in all four screen directions, an off-center view and noon.
+
+[Field captions](../../src/rendering/field_captions.js) reuse painted text for signs, interaction hints, floating numbers and world labels. Retain at most 32 captions and 3 MiB of estimated pixels. Clear them when fonts finish loading or the world resets. Use direct lettering if a surface is unavailable or over budget.
+
+Before handoff, follow the [field motion checks](../BROWSER_DEVELOPMENT.md#field-motion) and [paired timing procedure](../BROWSER_DEVELOPMENT.md#field-timing). A still image can confirm a contact point but cannot show vibration.
+
 ## Outdoor sunlight
 
 Morning light warms the field, clears at noon and turns amber in the afternoon. Rain, mist, ash and snow soften the color. The outdoor tint fades indoors. Dungeons retain their own light. Lamps and fires glow at night.
-
-The [camera](../../src/scene_tallyport_view.js) rounds terrain to its pixel grid. Remove that small shift from the player, shadow, transparency circle and [personal light](../../src/scene_environment.js). Keep pose offsets, camera lookahead and depth order. NPCs, lamps and fires stay aligned with the scenery. The [movement and lighting checks](../../qa/rules/daylight.test.cjs) cover fixed poses in all four screen directions, an off-center view and noon.
-
-[Field projection](../../src/rendering/field_projection.js) owns the three-pixel grid, camera bounds and interactive anchors. Resolve half-pixel ties consistently even when subtracting large coordinates. On dense screens where a backing pixel covers several display pixels, align the world origin to the nearest display pixel and shift the canvas by the remaining fraction. Reserve one backing pixel at the far edges. Mirror the shift in overlay pixels for people, masks and lettering. Translate world controls by the same CSS distance and read taps against the canvas rectangle. Clear the display adjustment when leaving the overworld. Diagonal dungeons and estate rooms use the same backing grid. The rescue ship retains continuous deck motion. Keep movement, paths and saved positions continuous.
-
-Use fractional positions for overhead names, combat targets, loot and other world controls. Move the actual button so its hit area follows the lettering. Keep the HUD fixed. [Field captions](../../src/rendering/field_captions.js) reuse painted text for signs, interaction hints, floating numbers and world labels. Retain at most 32 captions and 3 MiB of estimated pixels. Clear them when fonts finish loading or the world resets. Use direct lettering if a surface is unavailable or over budget.
-
-Use the [walking check](../../qa/journey/field-motion.cjs) to exercise field and town placement. Separately check both axes and diagonal travel at 115% with grass, town paving, rocks and a name in view. Check a turn, a zoom change and a transition underground. Inspect portrait and landscape. Match the path on a physical phone, since desktop WebKit did not show all the motion visible on iPhone.
 
 Partly cloudy skies also soften outdoor warmth. Regional leaf color and ground cover follow a smooth seasonal transition. Spring reaches the south earlier, and northern trees turn earlier in autumn. Snow on the ground can persist through a clear spell and thaws faster on exposed ground. Crop appearance uses weather at the plot. A snow overlay never authorizes a crossing. See [regional weather](../world/calendar.md#regional-weather).
 
@@ -77,7 +92,9 @@ The [overworld ground pass](../../src/rendering/projected_terrain.js) draws the 
 
 ### Walking comparison on 29 December 2026
 
-The [paired walking check](../BROWSER_DEVELOPMENT.md) compared `d9bdf602` and `0f32871b` in local Chromium at 115% zoom. Alternate build order and include each repeat. Each row pools 100 walks per build over seven routes. FPS is the frame count divided by total walking time. Long frames exceed 100 ms. Ground memory estimates retained terrain pixels only.
+This table records an early comparison on a shared machine. For the later measurements against the pre-change game, see [the performance release](../RELEASE_HISTORY.md#stable-field-movement-and-terrain) and [the combined build](../RELEASE_HISTORY.md#field-equipment-and-actions). Compare only observations from the same paired run.
+
+The [paired walking check](../BROWSER_DEVELOPMENT.md#field-timing) compared `d9bdf602` and `0f32871b` in local Chromium at 115% zoom. Alternate build order and include each repeat. Each row pools 100 walks per build over seven routes. FPS is the frame count divided by total walking time. Long frames exceed 100 ms. Ground memory estimates retained terrain pixels only.
 
 | Viewport | FPS | 95th percentile frame | Long frames | Peak ground |
 |---|---:|---:|---:|---:|
@@ -121,6 +138,8 @@ The original 112 guide plates use 28 four-subject sheets, 352 × 352 output and 
 Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Replay the [plant packer](../../../arttools/farm_plant_art.py) with Pillow 13 and the [source manifest](../../../arttools/farm_plant_art_sources.json).
 
 ## Decision log
+
+- 2026-12-29. Group placement rules by layer and connect the walking checks to the final paired measurements. Independent rounding caused visible drift during travel.
 
 - 2026-12-29. Share camera positioning and clickable anchors, reuse lettering, and project terrain once. The phone comparison favored preprojected ground on straight travel. Keep [motion checks](../../qa/rules/daylight.test.cjs) and device review together because desktop emulation missed that symptom.
 

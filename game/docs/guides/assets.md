@@ -39,10 +39,14 @@ Trace the Longsword from [weapon variant 1](../../src/painted_gear.js) to [Bellw
 
 ## Verification
 
+For an asset drawn in the field, choose its [world anchor](../artwork/field.md#shared-camera-and-world-placement) before changing the artwork. Check it beside a stationary landmark during [vertical and diagonal travel](../BROWSER_DEVELOPMENT.md#field-motion). Check the visible edge, contact shadow and clickable area together.
+
 - Check [graphics](../../qa/rules/graphics.test.cjs) and [packed art](../../../arttools/check_packed_art.js). Compare the [package selection](../../character-package.cjs) and built offline manifest with the [accepted inventory](../../../arttools/packed_manifest.json). Confirm the actual consumer loads through [CharacterBank](../../src/character_bank.js) where applicable. Preserve historical comparison files and approved baselines.
 - Inspect 390 × 720, 844 × 390 and desktop captures. Play a full loop, then sample each authored duration at its midpoint and step through contact and wrap. Retain a failing frame, its neighbors and an unchanged direction. Check cold load and a cached outfit swap. Distinguish emulation from physical devices.
 - Follow the [review protocol](../ART_REVIEW_PROTOCOL.md). Record measurements, gaps and exact proof revision in the owning entry. Link character decisions to the phone ledger. Keep a changed motion pending until reviewed. A passing test or a checked study box gives no personal approval.
 
 ## Decision log
+
+- 2026-12-29. Check placement during travel before adjusting artwork to compensate for a moving layer.
 
 - 2026-12-27. Trace the Longsword through task-specific studies, the current portrait transform and field checks so each new fit carries its own evidence.
