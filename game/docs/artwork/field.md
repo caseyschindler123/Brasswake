@@ -47,6 +47,8 @@ Morning light warms the field, clears at noon and turns amber in the afternoon. 
 
 The [camera](../../src/scene_tallyport_view.js) rounds terrain to its pixel grid. Remove that small shift from the player, shadow, transparency circle and [personal light](../../src/scene_environment.js). Keep pose offsets, camera lookahead and depth order. NPCs, lamps and fires stay aligned with the scenery. The [movement and lighting checks](../../qa/rules/daylight.test.cjs) cover fixed poses in all four screen directions, an off-center view and noon.
 
+Resolve half-pixel ties consistently after projection so a stationary rock keeps the same pixel offset from its terrain. Place each overhead name at its fractional head position, including the clickable area. Road signs move their painted captions with the projected sign. Retain at most four caption images. Check both axes while walking at 115% and compare the same path on a physical phone before attributing grass shimmer to the camera.
+
 Partly cloudy skies also soften outdoor warmth. Regional leaf color and ground cover follow a smooth seasonal transition. Spring reaches the south earlier, and northern trees turn earlier in autumn. Snow on the ground can persist through a clear spell and thaws faster on exposed ground. Crop appearance uses weather at the plot. A snow overlay never authorizes a crossing. See [regional weather](../world/calendar.md#regional-weather).
 
 Keep the original contact shadows beneath characters and creatures at every hour. The renderer projects no extra shadow from actors or trees. To check this, compare the same outdoor scene in morning and afternoon with reduced effects off. The light should change while the shadows stay close to the feet. See [field lighting](../../src/scene_environment.js) and [daylight checks](../../qa/rules/daylight.test.cjs).
@@ -102,6 +104,8 @@ The original 112 guide plates use 28 four-subject sheets, 352 × 352 output and 
 Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Replay the [plant packer](../../../arttools/farm_plant_art.py) with Pillow 13 and the [source manifest](../../../arttools/farm_plant_art_sources.json).
 
 ## Decision log
+
+- 2026-12-29. Local preview pending visual review. Check rock offsets in four directions, preserve fractional name positions and reuse sign lettering during travel. The [motion tests](../../qa/rules/daylight.test.cjs) exercise these cases. Physical iPhone terrain stability is unconfirmed.
 
 - 2026-12-29. Align the player and reveal with the personal light, retain visible terrain and reduce memory held by old ground and offscreen actors.
 

@@ -3,6 +3,12 @@
   // The unarmoured standing reference occupies 80 painted pixels at source scale 3.
   const TALLY_ADULT_SCALE = 1.75*TALLY_METRE/(80/3);
   let tallyView = null, tallySignFaces = [], tallyDoorFaces = [], tallyLayers = [], tallyHitSample;
+  // Projection subtracts two large world coordinates. An exact half pixel can
+  // land just below or above the tie as the camera moves. Resolve both the
+  // same way without changing the camera, depth sort or the source images.
+  function layerPixel(value) {
+    return Math.round(value*K+1e-7)/K;
+  }
   function tallyElevation(venue) {
     if (!venue) return 0;
     const spec=venue.building?.measured;
