@@ -147,6 +147,7 @@
       }
       row.asleep=!active;
     }
+    if(host.pokerAccount)updatePokerRooms(hours.people);
   }
   function civilianAlarm(x,y){
     const hours=world?.streetHours;

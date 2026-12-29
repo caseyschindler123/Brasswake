@@ -1366,6 +1366,8 @@
     if (e.dir == null) e.dir = 'f';
     if (e.solid == null) e.solid = 1;
     const look = e.presentationLook || NpcAppearance.describe(['reid','tamsin'].includes(e.lessonRole)?{...e,kind:'folk'}:e);
+    // Keep the original appearance seed when a street extra changes locations.
+    if(streetResident(e))e.pokerOrigin={kind:e.kind,r:e.r,name:e.name,x:e.x,y:e.y};
     if (look) e.npcLook = { ...look, key: JSON.stringify(look) };
     m.ents.push(e);
     if (e.solid) m.occ.set(e.y * m.w + e.x, e);
@@ -6267,6 +6269,12 @@
     for (const e of visibleActors) {
       // Charge effects use the final pose, including retained offscreen poses.
       if(e.combat?.windup&&e.combat.chargedAttack?.magic)chargeActors.push(e);
+      if(e.hidden && e.pokerSeat!=null && tallyView){
+        // Empty places use the same painted chair layers as occupied places.
+        const start=list.length;
+        tallyActorLayers(e,list,start,false,(e.venueFloor?.floor||0)*VENUE_STOREY_HEIGHT,now);
+        townWindowCapture(e,list,start);
+      }
       if(e.hidden||e.furnishingAnchor)continue;
       const mapFixture=e.mapWallChart||e.atlasDesk;
       if(tallyView&&mapFixture){

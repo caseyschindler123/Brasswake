@@ -28,7 +28,9 @@ const Interiors = (() => {
     w: 14, h: 7,
     stations: [
       { key: 'poker', name: 'Poker', table: [3.5, 3.8], footprint: [[2,2],[3,2],[4,2],[2,3],[3,3],[4,3]],
-        dealer: [3,4], facing: 'b', seats: [[1,3,'s'],[5,2,'l']] },
+        // Clockwise from the open player chair. The three dealers still face
+        // the common front aisle and the wheel retains both its cells.
+        dealer: [3,4], facing: 'b', seats: [[2,4,'b'],[1,3,'s'],[1,2,'s'],[5,2,'l'],[5,3,'l'],[4,4,'b']] },
       { key: 'blackjack', name: 'Blackjack', table: [10.5, 3.8], footprint: [[9,2],[10,2],[11,2],[9,3],[10,3],[11,3]],
         dealer: [11,4], facing: 'b', seats: [[8,2,'s'],[12,3,'l']] },
       { key: 'wheel', name: 'Wheel', table: [6.5, 3.15], footprint: [[6,2],[7,2],[6,3]],
