@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {enter,checkpoint,controls}=require('./player.cjs');
+const {enter,checkpoint,controls,reloadField}=require('./player.cjs');
 async function run(ctx){
   const {page}=ctx,{use}=controls(ctx);
   const play=await enter(ctx,'Briar',{gold:53,gd:999,bandages:0,tonics:0});
@@ -68,7 +68,7 @@ async function run(ctx){
   await use(amount);
   await page.waitForFunction(()=>__bw.S.gold===52);
   assert.equal(await page.evaluate(()=>__bw.S.remains.profession.entries.find(i=>i.ref.store==='gold').count),1);
-  await page.reload({waitUntil:'domcontentloaded'});
+  await reloadField(page);
   await play();
   assert.deepEqual(await page.evaluate(id=>[__bw.S.inv.filter(i=>i.id===id).length,__bw.S.eq.weapon??null],id),[1,null]);
   await open();

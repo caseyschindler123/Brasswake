@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {enter,controls,checkpoint}=require('./player.cjs');
+const {enter,controls,checkpoint,reloadField}=require('./player.cjs');
 
 async function run(ctx){
   const {page,profile}=ctx,{use,button}=controls(ctx);
@@ -88,7 +88,7 @@ async function run(ctx){
   await use(page.locator('.carry-panel .carry-confirm'));
   await page.waitForFunction(()=>__bw.S.mats.hide===22);
   assert.deepEqual(await status(),[22,20,1]);
-  await page.reload({waitUntil:'domcontentloaded'});
+  await reloadField(page);
   await play();
   assert.deepEqual(await status(),[22,20,1]);
   await checkpoint(ctx,'ground-after-load');

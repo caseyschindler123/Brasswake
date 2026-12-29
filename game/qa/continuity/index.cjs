@@ -1,5 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
+const {settleFieldArt,reloadField} = require('../journey/player.cjs');
 const {key, history, account, preserved} = require('./data.cjs');
 
 // The runner supplies a new disposable browser context per case. Seed once on
@@ -133,7 +134,7 @@ async function entry(env) {
   await effectsSettled(page);
   const compete = profile === 'desktop-chromium' && !env.hosted;
   if (compete) await staleCartographyAutosave(env);
-  await page.reload({waitUntil:'domcontentloaded'});
+  await reloadField(page,env.log);
   await ready(page);
   await selected(page, 'c90006');
   await act(page, 'saves').click();
@@ -280,6 +281,7 @@ async function activeFieldTakeover(env) {
     assert.equal(current.worlds[1].slots[4].bandages,other.bandages-1);
     await env.capture('competing-field-save');
     await effectsSettled(owner);
+    await settleFieldArt(owner);
     await owner.close();
 
     await page.reload({waitUntil:'domcontentloaded'});
@@ -396,6 +398,7 @@ async function practice(env) {
   assert.equal(await page.locator('#startup-sound:visible, #startup-back:visible').count(),0);
   assert.equal(await read(page), raw);
   await effectsSettled(page);
+  await settleFieldArt(page);
   await page.locator('#practice-exit').click();
   await page.waitForURL(url + 'index.html');
   await ready(page);
@@ -643,7 +646,7 @@ async function lateDeparture(env) {
   },key);
   const resume=await require('../journey/player.cjs').enter(env,'Rin',{});
   await effectsSettled(page);
-  await page.reload({waitUntil:'domcontentloaded'});
+  await reloadField(page,env.log);
   await ready(page);
   const savedBytes=await read(page);
   const result=await page.evaluate(k=>{
@@ -725,7 +728,7 @@ async function arrivalRecovery(env) {
   await require('../journey/player.cjs').scene(page);
   await capture('drawing-resumed');
   await effectsSettled(page);
-  await page.reload({waitUntil:'domcontentloaded'});
+  await reloadField(page,env.log);
   await ready(page);
   await selected(page,'c90000');
   const records=JSON.parse(await read(page,'brasswake.diagnostics'));

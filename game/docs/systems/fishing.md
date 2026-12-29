@@ -38,6 +38,10 @@ Work freshwater seams in the riverboat, shelf schools in a lugger or offshore bo
 
 - [Fishing supply](../../src/fishing_supply.js) tracks each character’s four casts per ground separately from the household’s two-minute water cell reservations. [Gameplay](../../src/game.js) advances both clocks during eligible movement or live combat. A ground recovers one cast per six active minutes for its owner. Seasonal fishing checks cover migration, switching characters and reopening a save.
 
+## Two-handed cast
+
+The painted [field movement](../character-assets/field-movement.md) places both palms on one rigid handle. The [rod and line](../../src/interface/fishing_view.js) follow the projected tip. Limit extra bend to the outer shaft. The line leaves on the marked release frame of the 1,150 ms motion. The float still lands at 1,070 ms. One-handed fallback art and reduced motion retain their own timing. These visual cues do not open the hook window, spend tackle or select a catch. Check the grips and payout in the [field rules](../../qa/rules/field-art.test.cjs).
+
 ## Cast and settlement checks
 
 Only the live on-foot caster can use a wading origin. Recheck the open shallows, distinct target, range and clear lane on cast. Chart, patch and migration checks still require their original dry footing.
@@ -47,6 +51,8 @@ A full hold leaves the paid cast pending on its original hull across reloads and
 Compare integer milligrams. [FishingCatalog](../../src/fishing_catalog.js) rounds catch mass once to the species resolution. For ceilings up to 100 g, 2.5 kg, 50 kg and above, use 10, 1,000, 10,000 and 100,000 mg respectively. [FishingRecords](../../src/fishing_records.js) replaces a best only on a strictly heavier catch.
 
 ## Decision log
+
+- 2026-12-29. Planned a two-handed cast with a straight grip through both palms. Kept tackle, selection, landing, bite and settlement rules.
 
 - 2026-12-28. Planned for Northline. Keep fishing setup and verification tables out of a newly saved cast.
 

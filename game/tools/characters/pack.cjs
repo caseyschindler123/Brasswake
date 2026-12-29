@@ -98,5 +98,9 @@ const review={jobs,checks:json(game+'/docs/character-assets/w34-checks.json'),st
  scopedAcceptance:[{family:'W30 armed motion',revision:'W30-940f105eb2791a',views:[6193,6458],excludes:['new outfit fits','combined equipment','gameplay integration']},{family:'W25 Highwatch',scope:'accepted right-facing profile'}],
  files,paths:routes,baseViews:base.routes.map(r=>[r.n,r.ids,r.assets]),updates:patch.views};
 out(game+'/docs/character-assets/character-bank.json',JSON.stringify(review,null,1)+'\n');
-out(game+'/src/character_data.js','// Generated from verified study sources by tools/characters/pack.cjs\nconst CharacterData='+JSON.stringify({routes,data}).replace(/<\//g,'<\\/')+';\n');
+// Keep the historical verification register complete, but never issue a
+// runtime URL for a retired W30 cell.
+const {characterAsset}=require('../../character-package.cjs');
+const current=Object.fromEntries(Object.entries(routes).filter(([,file])=>characterAsset('art/characters/'+file)));
+out(game+'/src/character_data.js','// Generated from verified study sources by tools/characters/pack.cjs\nconst CharacterData='+JSON.stringify({routes:current,data}).replace(/<\//g,'<\\/')+';\n');
 console.log('Packed',Object.keys(files).length,'images, routes',Object.keys(routes).length,'rows',base.routes.length,'mounts',data.mounts.length);

@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {enter,controls,checkpoint}=require('./player.cjs');
+const {enter,controls,checkpoint,reloadField}=require('./player.cjs');
 
 // Start a legacy character with a purchased Lantern and enough cash for both
 // offers. Position by the stable. Open, review, buy and switch through the UI.
@@ -87,7 +87,7 @@ async function run(ctx) {
   const ratio=await page.evaluate(()=>__bw.HOST.travelSpeed(true,1)/__bw.HOST.travelSpeed(false,1));
   assert.ok(Math.abs(ratio-1.85)<1e-6);
   await checkpoint(ctx,'stable-riding');
-  await page.reload({waitUntil:'domcontentloaded'});
+  await reloadField(page);
   await play();
   assert.deepEqual(await status(),[350,'brine-coast-cob','prize',3]);
 }

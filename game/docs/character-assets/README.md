@@ -8,6 +8,7 @@ Use this register before drawing a person, wearable, action or mount. The handbo
 
 | Subject | Records |
 | --- | --- |
+| Planned field movement | [Stowed and drawn equipment, guard, attack and fishing frames](field-movement.md) · [Runtime selection](../artwork/characters.md#field-equipment-and-actions) |
 | Wearables and held items | [Armor, clothing, footwear, gloves, cloaks, headwear, weapons, shields, off-hands, jewelry, dojo items and relics](gear.md) |
 | Human figures | [Body and face templates](body.md) · [Hair and buzz roots](hair.md) · [Illustrated portraits and named actors](person.md) |
 | World cast | [Service and occupation fittings](role.md) · [Additional cast and placement census](cast.md) · [Human encounter templates](encounter.md) |
@@ -50,6 +51,8 @@ Each section contains one JSON object per fenced block. The stable `id`, `group`
 When changing a gameplay catalog or adding art, compare its affected IDs against this directory. Check that each applicable ID resolves to one entry, aliases resolve to the same design, required views are represented or marked open, linked files exist, and every review link resolves to the intended item and revision. Historical records keep their IDs when a source is superseded.
 
 ## Decision log
+
+- 2026-12-29. Recorded the planned eight-bearing field set, frame counts and hand, foot and appearance checks. Kept earlier approval scopes and original renderer evidence separate.
 
 - 2026-12-26. Linked the private historical source catalog and the fishing recording exception. Existing measurement and approval limits still apply.
 

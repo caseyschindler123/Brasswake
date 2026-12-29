@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {account,key}=require('../continuity/data.cjs');
-const {controls,scene,checkpoint}=require('./player.cjs');
+const {controls,scene,checkpoint,reloadField}=require('./player.cjs');
 const Adventurers=require('../../src/adventurers');
 const Law=require('../../src/criminal_law');
 const Levels=require('../../src/character_levels');
@@ -346,7 +346,7 @@ async function bilgeSanctuary(ctx){
   if(!await introduction.isVisible())await use(plate);
   await introduction.waitFor();
   await finishCombatAudio(page);
-  await page.reload({waitUntil:'domcontentloaded'});
+  await reloadField(page);
   await enter();
   await introduction.waitFor({timeout:60000});
   await read(passage,'Five innocent lives earn you one.');
@@ -385,7 +385,7 @@ async function bilgeSanctuary(ctx){
   assert.equal(await receipt(),true);
   await page.waitForFunction(()=>!Scene.ents().some(e=>e.storyVisitor),undefined,{timeout:10000});
   await finishCombatAudio(page);
-  await page.reload({waitUntil:'domcontentloaded'});
+  await reloadField(page);
   await enter();
   await page.waitForFunction(()=>Scene.debug().viewSettled,{},{timeout:60000});
   await scene(page);
@@ -406,7 +406,7 @@ async function bilgeSanctuary(ctx){
     localStorage.setItem(key,JSON.stringify(account));
   },{key,origin:new URL(url).origin});
   await finishCombatAudio(page);
-  await page.reload({waitUntil:'domcontentloaded'});
+  await reloadField(page);
   await enter();
   const warning=conversation.filter({hasText:'Leaving protected territory'});
   await warning.waitFor({timeout:60000});
@@ -530,7 +530,7 @@ async function bountySettlement(ctx) {
   const permitted=await page.evaluate(key=>!!ProgressionSnapshots.accountFrom(JSON.parse(localStorage.getItem(key))),key);
   assert.equal(permitted,true,'The post-claim bytes pass the standard progression reader.');
   await finishCombatAudio(page);
-  await page.reload({waitUntil:'domcontentloaded'});
+  await reloadField(page);
   await enter();
   const saved=await page.evaluate(key=>{
     const w=JSON.parse(localStorage.getItem(key)).worlds[0], actor=w.adventurers.people[135];
@@ -628,7 +628,7 @@ async function shakedownLoss(ctx) {
   const savedQuote=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)).worlds[0].criminalLaw.demands.at(-1),key);
   const owed=await savedQuote();
   assert.equal(owed.result,'');
-  await page.reload({waitUntil:'domcontentloaded'});
+  await reloadField(page,ctx.log);
   await enter();
   try { await offer.waitFor({timeout:30000}); } catch(error) {
     const state=await page.evaluate(()=>{
@@ -654,7 +654,7 @@ async function shakedownLoss(ctx) {
   assert.equal(loss.life,initial.life+1);
   assert.equal(loss.body,true);
   await finishCombatAudio(page);
-  await page.reload({waitUntil:'domcontentloaded'});
+  await reloadField(page,ctx.log);
   await enter();
   await page.waitForFunction(()=>Scene.debug().viewSettled,{},{timeout:60000});
   const restored=await page.evaluate(()=>({life:__bw.S.humanLife,hp:__bw.S.hp,body:!!__bw.S.remains}));
@@ -710,7 +710,7 @@ async function murderFloor(ctx) {
   },{lane,key});
   assert.equal(before.level,9);
   assert.equal(before.savedId,before.id);
-  await page.reload({waitUntil:'domcontentloaded'});
+  await reloadField(page,ctx.log);
   assert.equal(await page.evaluate(()=>window.qaLegacyDemand),before.id,'Reload must start with the old demand.');
   await enter();
   await page.waitForFunction(({clock})=>{
