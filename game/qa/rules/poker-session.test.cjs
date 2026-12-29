@@ -16,7 +16,7 @@ function table(){
   S.startStreet(session);
   return session;
 }
-test('A read survives the Open checkpoint and locks one player, draft, grade and impression per street',()=>{
+test('A read survives the Open checkpoint and locks one player, draft, grade and impression',()=>{
   const a=table(), world={};
   assert.equal(S.target(a),1);
   assert.equal(S.choose(a,0,world),null);
@@ -67,6 +67,48 @@ test('Mistakes spend the read and expose no tell. Partial answers give only a br
     else assert.equal(s.reads[0].tell,'');
   }
 });
+test('A read spends the whole hand through the river, including saved and automatic reads',()=>{
+  for(const [grade,err,automatic] of [['correct','',true],['correct'],['wrong'],['partial'],['wrong','syntax error']]){
+    const s=table();
+    const choice=S.choose(s,1,{});
+    choice.automatic=!!automatic;
+    assert.ok(S.resolve(s,grade,automatic?'':'SELECT 1',err));
+    for(const hand of [s,C.unpack(C.pack(s))]){
+      for(const street of [1,2,3]){
+        hand.h.street=street;
+        hand.h.board=hand.h.full.slice(0,street+2);
+        S.startStreet(hand);
+        assert.equal(S.eligible(hand,2),false);
+        assert.equal(S.choose(hand,2,{}),null);
+        assert.equal(hand.reads.length,1);
+        assert.equal(hand.reads[0].st,0);
+      }
+    }
+  }
+});
+test('Older Open reads and spent street markers each block a later read without erasing history',()=>{
+  for(const saved of [{readSt:0},{reads:[{st:0},{st:1}]}]){
+    const s=table();
+    Object.assign(s,saved);
+    s.h.street=2;
+    s.h.board=s.h.full.slice(0,4);
+    const resumed=C.unpack(C.pack(s));
+    S.startStreet(resumed);
+    assert.equal(S.choose(resumed,1,{}),null);
+    assert.deepEqual(resumed.reads,s.reads);
+  }
+});
+test('Opening a question without submitting it does not spend the next street’s opportunity',()=>{
+  const s=table();
+  assert.ok(S.choose(s,1,{}));
+  s.h.street=1;
+  s.h.board=s.h.full.slice(0,3);
+  S.startStreet(s);
+  assert.ok(S.choose(s,2,{}));
+  assert.ok(S.resolve(s,'correct'));
+  assert.equal(s.readSt,1);
+});
+
 test('An eliminated opponent does not ask the dealer for another hand',()=>{
   const gesture='Lorn raps the table sharply.';
   const bot={me:1,hands:1,visible:3,p:{reaction:'impatient'}};

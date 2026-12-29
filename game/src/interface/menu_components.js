@@ -1029,7 +1029,7 @@ const MenuComponents = (() => {
     renderActions(state, state.dockActions, dockActions);
     if (tableHeader) Array.from(state.dockActions.children).forEach((wrapper, index) => {
       const placement = dockActions[index].tableAction;
-      wrapper.className = 'menu-ui-action' + (['fold', 'call', 'raise', 'read'].includes(placement)
+      wrapper.className = 'menu-ui-action' + (['fold', 'call', 'raise'].includes(placement)
         ? ' tally-' + placement : '');
     });
     else if (state.tableButtons) for (const wrapper of state.dockActions.children) wrapper.className = 'menu-ui-action';

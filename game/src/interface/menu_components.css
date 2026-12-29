@@ -1688,10 +1688,6 @@ button.btn[aria-label="Dismiss healing result"]:active {
   background: #44332b;
   color: #ffcbb7;
 }
-.menu-ui-surface-poker-table .tally-side .tally-read .menu-ui-button {
-  background: transparent;
-  border-style: dashed;
-}
 .menu-ui-surface-poker-table :is(.menu-ui-table-buttons, .tally-side) .menu-ui-button:active { filter: brightness(1.2); }
 
 .menu-ui-surface-blackjack-table {
@@ -1777,8 +1773,6 @@ button.btn[aria-label="Dismiss healing result"]:active {
     pointer-events: none;
   }
   .activity-poker-table .tally-range input { padding-block-start: 13px; }
-  .activity-poker-table .menu-ui-action.tally-raise,
-  .activity-poker-table .tally-raise + .menu-ui-action.tally-read { grid-column: auto; }
 }
 
 .menu-ui-detail-art {

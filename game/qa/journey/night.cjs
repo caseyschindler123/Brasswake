@@ -61,7 +61,7 @@ async function poker(ctx) {
   const {page}=ctx;
   const {button,use,see}=controls(ctx);
   await open(ctx,'casino',{game:'poker'});
-  const fast=button('Fast Play'), next=button('Next hand'), read=button('Read the table');
+  const fast=button('Fast Play'), next=button('Next hand'), turn=page.locator('.tally-seat[data-seat="0"].acting');
   await fast.waitFor();
   const auto=button('Auto Deal');
   assert.equal(await auto.getAttribute('aria-pressed'),'true');
@@ -71,30 +71,48 @@ async function poker(ctx) {
   await use(fast);
   await page.locator('.tally-speed[aria-pressed=true]').waitFor();
   // In the big blind the table can fold around without offering a decision.
-  await read.or(next).waitFor();
+  await turn.or(next).waitFor();
   if(await next.isVisible())await use(next);
-  await read.waitFor();
+  await turn.waitFor();
+  assert.equal(await button('Read the table').count(),0);
+  const dealer=page.getByRole('img',{name:'Dealer',exact:true});
+  await dealer.waitFor();
+  assert.ok(await dealer.evaluate(marker=>{
+    const box=marker.getBoundingClientRect();
+    const seat=marker.closest('.tally-player').getBoundingClientRect();
+    const felt=marker.closest('.tally-table').getBoundingClientRect();
+    return box.width>document.querySelector('.tally-disc').getBoundingClientRect().width &&
+      getComputedStyle(marker).backgroundColor==='rgb(255, 255, 255)' &&
+      box.left>=felt.left && box.right<=felt.right && box.top>=felt.top && box.bottom<=felt.bottom &&
+      (box.right<=seat.left || box.left>=seat.right || box.bottom<=seat.top || box.top>=seat.bottom);
+  }));
   await checkpoint(ctx,'table');
-  await use(read);
+  const opponent=page.locator('.tally-seat[data-seat]:not([data-seat="0"]):not(.folded) .tally-player').first();
+  await use(opponent);
   const profile=await see('.tally-profile[open]',/Stack .*gold/);
+  const read=profile.getByRole('button',{name:/^(Continue )?SQL Read · Circle (0|[IVX]+)$/});
+  assert.ok(await read.isEnabled());
   const name=await profile.locator('h3').innerText();
   const note=profile.getByRole('textbox');
   await note.fill('Watched the blinds');
   await use(button('Save note'));
   await checkpoint(ctx,'opponent');
-  await use(profile.locator('.primary'));
+  await use(read);
   const editor=page.getByRole('textbox',{name:'SQL query'});
   await editor.fill('SELECT 1');
   await checkpoint(ctx,'read');
   await use(button('Back to table'));
-  await use(read);
+  await use(opponent);
   assert.equal(await profile.locator('h3').innerText(),name);
   assert.equal(await note.inputValue(),'Watched the blinds');
-  await use(profile.locator('.primary'));
+  await use(read);
   assert.equal(await editor.inputValue(),'SELECT 1');
   await use(button('Run query'));
   await see('#registered-menu',/The read is spent/);
+  await use(opponent);
   assert.ok(await read.isDisabled());
+  await see('.tally-profile[open]',/used your read for this hand/);
+  await use(button('Close profile'));
   await use(fast);
   await page.locator('.tally-speed[aria-pressed=false]').waitFor();
   const felt=await page.locator('.tally-felt').elementHandle();

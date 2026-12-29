@@ -1417,7 +1417,7 @@
     place: 'Places in the wild can be searched once, or once a day, for gold, gear or a story.',
     shop: 'Choose a page from the master’s list to buy and learn it. Using it will ask you to write queries from that Circle.',
     trade: 'Country folk sell food and odds and ends. Stock changes each day.',
-    poker: 'Tap a player for notes. On your turn, choose one opponent per street to read their confidence.',
+    poker: 'Tap an opponent for notes and SQL Read. You can read one player per hand on your turn.',
     wheel: 'Choose a slot to bet on. You can query the wheel’s weights to see which slots are more likely to come up.',
     bj: 'Blackjack against the house. Use SQL between hands to count the cards you’ve seen.',
     stealth: 'A page from the Book of Shadows lets you try to steal from a creature that has not spotted you.',
@@ -10673,7 +10673,7 @@
       balance: { amount: S.gold, label: 'Purse' },
       details: 'No-limit Hold’em · ' + bb / 2 + '/' + bb + ' gold blinds · '+occupants.length+'/6 seated\n' +
         occupants.map(p=>p.name+' · '+PokerSession.visit(world,p,bb).stack).join('   ') +
-        '\nTap a player for notes. Read one opponent per street on your turn. Confidence can be misleading.',
+        '\nTap an opponent for SQL Read. One read per hand on your turn. Confidence can be misleading.',
       actions: [20,50,100].map(multiplier => ({ id: 'games.pokerSit', target: multiplier * bb, revision,
         label: multiplier * bb + ' gold · ' + multiplier + ' BB',
         reason: S.gold < multiplier * bb ? 'You need more carried gold.' : undefined }))
@@ -10943,22 +10943,15 @@
       lines.push(...PokerSession.lines(S,id));
       const visible=pokerFrames[0]?.mood?.[seat]??session.bots[seat]?.visible;
       if (visible>0) lines.push(visible>1?'Visibly upset.':'Looks unsettled.');
-      if (!session.h.over && session.readSt===session.h.street) lines.push('This street’s read is spent.');
+      if (PokerSession.spent(session)) lines.push('You’ve used your read for this hand.');
       else if (session.choice) lines.push('Read reserved for '+session.names[session.choice.seat]+'.');
       else if(canRead) lines.push('Confidence can be misleading.');
     }
     return {seat,name,role:seat?(row?.role || 'Capital Open'):'Your stack',lines,canRead,
-      readLabel:(session.choice?'Continue · ':'Read ')+name+' · Circle '+circle,
+      readLabel:(session.choice?.seat===seat?'Continue SQL Read':'SQL Read')+' · Circle '+circle,
       note:seat?PokerSession.savedNote(S,id):'',
       people:session.names.map((n,i)=>({seat:i,name:n,circle:PokerSession.numeral(session.circles?.[i]),
         eligible:PokerSession.eligible(session,i)})).slice(1)};
-  }
-  function pkRead() {
-    if(!PK||PK.reading||staleDevice())return;
-    const seat=PokerSession.target(PK);
-    if(seat<1)return toast('No live opponent to read.');
-    PK.profileSeat=seat;
-    pkDraw();
   }
   function pkChoose(session,seat) {
     if (PK!==session || session.profileSeat!==seat || staleDevice())return;
@@ -10975,7 +10968,7 @@
   }
   function pkAsk(sql,session,hand) {
     if(PK!==session||PK?.h!==hand||!PK.reading||PK.busy||hand.over||hand.to!==0||
-      PK.readSt===hand.street||!PK.choice||!sql||staleDevice())return;
+      PokerSession.spent(PK)||!PK.choice||!sql||staleDevice())return;
     const answer=Engine.grade(pkTask(session),sql);
     const grade=answer.grade||'wrong';
     if (pokerMenuWorkspace?.key === jMenuId(session) + ':' + jMenuId(hand) + ':true') {
@@ -11019,7 +11012,7 @@
       contextId: subject, revision: JSON.stringify([session.handNo, session.log.length, session.size, Boolean(session.reading)]),
       title: session.open ? 'Capital Open' : session.stake || PK_TITLE, hand, phase:frame?.phase, number: session.handNo,
       names: session.names, workspaceId: subject + ':' + jMenuId(session.h) + ':' + Boolean(session.reading),
-      profile: session.profileSeat!=null, reading: session.reading, readSpent: session.readSt === session.h.street,
+      profile: session.profileSeat!=null, reading: session.reading,
       readingPrompt: session.reading ? 'Read '+session.names[session.choice.seat]+' · Circle '+(session.choice.circle?PokerSession.numeral(session.choice.circle):'zero')+' · '+pkTask(session).ask : '',
       finished: pkFinished(session), size: session.size,
       result: session.result, log: frame?.log||session.log, tableNote, tournament: Boolean(field),
@@ -15581,7 +15574,6 @@
           session.showPrevious = previous;
           return menuOk();
         },
-        'games.pokerRead'() { pkRead(); return menuOk(); },
         'games.pokerBack'() {
           PK.reading=false;
           if(!PK.open||capitalCheckpoint())pkDraw();
