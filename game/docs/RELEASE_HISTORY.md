@@ -4,6 +4,15 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## SQL questions, keyboard and retail counters
+
+On 2026-12-29 UTC [PR #88](https://github.com/caseyschindler123/Brasswake/pull/88) shipped `69174c6643a27dcb9e4fb1fdc02b58da4894365a`. [SQL questions](systems/sql-mastery.md) give the business request directly. Poker keeps the opponent and attempt limit in the header. The [keyboard switch](systems/menus.md#query-workspace) requests focus during the tap. [Retail counters](guides/menus.md) share the Stallkeeper’s Buy, Sell and Services sections where available.
+
+The [review](https://github.com/caseyschindler123/Brasswake/actions/runs/52485014804) passed 190 journeys. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52491377419) passed 27 hosted checks across desktop Chromium and emulated phone Chromium and WebKit. Both passed on the first attempt. Public HTML and the package matched local verification. Local play also covered all eight monastery assignments, draft recovery, equipment inspection and multi-unit receipts. Touch tests verified focus and typing. No physical iPhone was available to check the on-screen keyboard.
+
+- HTML SHA-256 `95f28d12e8dd06c7805114cb35f0e3468fcdaf8b0b35e649eb82d4a98b273030`
+- Archive SHA-256 `da88c9d21c31e7c8e0fa38249390542d8a9e4aa86ff1ed017f61e51f2bbabb4e`
+
 ## Poker read feedback, folds and sound
 
 On 2026-12-29 UTC [PR #86](https://github.com/caseyschindler123/Brasswake/pull/86) shipped `e96681159425e5fe5169006be84d182a4f0596e6`. [Poker](systems/card-room.md) clears folded cards from the felt and keeps them in hand history. A missed SQL Read shows a solution and **Explain** compares the queries. Checks use a soft tap and wagers share one short [clay stack](systems/audio.md).
