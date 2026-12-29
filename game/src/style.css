@@ -2430,6 +2430,7 @@ body:not(:has(> #placebar)) #app:not(.prologue):has(#stage:not([hidden])) {
   #enc.tally:not(.reading) .tally-dock { gap:4px; padding-block:5px; }
 }
 @media (orientation:portrait) {
+  .activity-poker-table .tally-side:has(.tally-sizing:not([hidden])) > .tally-turn { display:none; }
   #enc.tally { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto; }
   .tally-head { gap:5px; padding-inline:4px; }
   .tally-net { display:none; }
