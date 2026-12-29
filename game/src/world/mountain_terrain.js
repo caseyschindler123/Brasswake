@@ -225,7 +225,12 @@ const MountainTerrain = (() => {
           const w=pitch*(fire?1.58:ice?2.1:2.14)*(.84+.36*(key>>>16&255)/255);
           const high=.45+.54*roll+.27*(key>>>24)/255;
           const shelf=fire&&!row?.44+.46*roll+.29*(key>>>24)/255:high+.12*row;
-          const h=reliefStyles[region].rise*Math.min(1,shelf)*Math.min(1,.44+(b-a)/85);
+          // One winding low point crosses several adjacent faces, then
+          // tapers away into taller ground as the ridge recedes.
+          const crest=smooth((reliefNoise(u+v*.38,v*.44,69)-.25)*2.2);
+          const shoulder=ice?.53+.47*crest:.24+.76*crest;
+          const lift=Math.min(1,shoulder+row*.19);
+          const h=reliefStyles[region].rise*Math.min(1,shelf)*Math.min(1,.44+(b-a)/85)*lift;
           for(const scale of [1,.79,.6,.39,.23]){
             if(!supported(u,v,w*scale*.49))continue;
             faces.push({x:u,y:v,w:w*scale,h:h*scale,seed:key,row});break;
@@ -238,7 +243,7 @@ const MountainTerrain = (() => {
       const k=stoneSeed(x,97),band=bands.get(Math.floor(x/4));
       for(const [a,b] of band||[]){
         const y=Math.max(a,b-3-(k&255)/255*4);
-        const w=(fire?22:ice?26:33)*(.55+.87*(k>>>16&255)/255);
+        const w=(fire?17:ice?19:23)*(.55+.87*(k>>>16&255)/255);
         for(const scale of [1,.68,.42,.25]){
           if(!supported(x,y,w*scale*.54))continue;
           faces.push({x,y,w:w*scale,h:w*scale*(.51+.22*(k>>>8&255)/255),seed:k,row:-1});
@@ -246,6 +251,40 @@ const MountainTerrain = (() => {
         }
       }
       x+=fire?8+k%7:ice?12+k%9:10+k%7;
+    }
+    // Walk the projected tile boundaries along the base, including both ends.
+    const solidStrip=(x,y,w)=>{
+      const left=x-w*.2,right=x+w*.2;
+      const at=u=>footprint.has(Math.floor((y+u/2)/tile)+stride*Math.floor((y-u/2)/tile));
+      if(!at(left)||!at(right))return false;
+      for(const sign of [-1,1]){
+        const start=sign*2*y;
+        for(let u=start+Math.ceil((left-start)/(2*tile))*2*tile;u<right;u+=2*tile)
+          if(!at(u)||!at(Math.min(right,u+.001)))return false;
+      }
+      return true;
+    };
+    // Follow the near edge with broad turf, snow or ash banks. Keep
+    // the bases on solid ground and never span a pass between strips.
+    if(cells.length>10)for(let x=lo+18;x<hi;x+=32+stoneSeed(x,71)%23){
+      for(const [a,b] of bands.get(Math.floor(x/4))||[]){
+        if(b-a<14)continue;
+        const seed=stoneSeed(x,b);
+        const w=81+seed%35;
+        const roll=reliefNoise(x,b*.63,67);
+        const h=Math.min(reliefStyles[region].rise,(ice?40:fire?37:45)*(1.17-.40*roll));
+        for(const scale of [1,.8,.62,.44]){
+          const y=b-2-w*scale*.105;
+          if(!supported(x,y,w*scale*.42))continue;
+          if(!solidStrip(x,y,w*scale))continue;
+          faces.push({x,y,w:w*scale,h:h*scale,seed,row:-3});
+          // Continue occasional sheltered benches higher on a broad face.
+          const ledge=y-step*1.7;
+          if(b-a>step*2.5&&roll<.63&&supported(x,ledge,w*scale*.57)&&solidStrip(x,ledge,w*scale))
+            faces.push({x,y:ledge,w:w*scale*.92,h:h*scale*.76,seed:seed>>>1,row:-3});
+          break;
+        }
+      }
     }
     // A limestone formation can turn faster than the course spacing.
     // Underlay the turns with sloping shelves. Leave every open cell clear.

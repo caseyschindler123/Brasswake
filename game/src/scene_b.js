@@ -2492,6 +2492,66 @@
     g.restore();
   }
 
+  // The hill silhouettes and shading live only in memory. Reuse the
+  // painted ground samples at field scale, with two profiles per surface.
+  const foothillCuts=new Map();
+  function foothill(region,variant) {
+    const id=region*2+variant;
+    if(foothillCuts.has(id))return foothillCuts.get(id);
+    const ice=region===7,fire=region===5;
+    const pattern=gpat(ice?'snow':fire?'volcanic':'meadow');
+    if(!pattern)return null;
+    const w=224,h=96,c=mk(w,h),p=c.getContext('2d');
+    p.fillStyle=pattern;p.translate(-variant*w,0);p.fillRect(variant*w,0,w,h);
+    const field=p.getImageData(0,0,w,h),pixels=field.data;
+    const clamp=v=>Math.max(0,Math.min(1,v));
+    for(let i=0;i<w;i++){
+      const u=i/w,across=u*2-1;
+      const ridge=Math.sin(Math.PI*u);
+      const bend=variant?.13*Math.sin(u*8+.5):-.16*Math.sin(u*7);
+      const summit=.65-.42*ridge+bend+.018*Math.sin(31*u);
+      const foot=.76+.21*ridge+.046*Math.cos(14*u);
+      for(let j=0;j<h;j++){
+        const k=(j*w+i)*4,v=j/h;
+        const grit=hash(i,j,77)-.5;
+        const cut=v-summit+.04*grit+.018*Math.sin(51*u+4*v);
+        const slope=cut/(foot-summit+.06);
+        const hollow=.5+.5*Math.cos(15*u+v*3+variant*4);
+        const light=1.22-.47*slope-.21*across-.18*hollow+(ice?.035:.12)*grit;
+        const tint=fire?22:ice?-8:18;
+        pixels[k]=pixels[k]*light+tint;
+        pixels[k+1]=pixels[k+1]*light+(fire?10:ice?6:0);
+        pixels[k+2]=pixels[k+2]*light+(ice?23:fire?5:6);
+        pixels[k+3]=255*clamp((ice?13:26)*cut)*clamp((foot-v+grit*.12)*4.8)*clamp(ridge*3);
+      }
+    }
+    p.putImageData(field,0,0);
+    foothillCuts.set(id,c);
+    return c;
+  }
+
+  function paintFoothill(g,sheet,region,w,h,seed) {
+    const bank=foothill(region,seed%2);
+    if(!bank)return;
+    g.imageSmoothingEnabled=true;
+    g.imageSmoothingQuality='high';
+    g.drawImage(bank,-w/2,-h,w,h*1.19);
+    const fire=region===5;
+    const stone=seed%3?'ridge0':'boulders';
+    const size=w*(.19+.18*hash(seed,0,4));
+    g.drawImage(sheet,...AD.scen[stone],-.34*w,-.45*h,size,h*.43);
+    if(w<40)return;
+    const place=(key,u,v,size)=>{
+      const plant=landscapePiece(region,key);
+      if(!plant)return;
+      const scale=Math.min(1,w*size/lw(plant.c),h*(1-v)/lh(plant.c));
+      g.drawImage(plant.c,w*u-plant.ax*scale,-v*h-plant.ay*scale,lw(plant.c)*scale,lh(plant.c)*scale);
+    };
+    if(!fire&&seed%3!==1)place(region===7?'tree4':'tree0',.13,.26,.43);
+    place(fire?'detail2':seed%3?'detail0':'detail3',.21,.12,.25);
+    if(seed%4===0)place(fire?'detail1':'detail3',-.1,.22,.18);
+  }
+
   function paintRidge(g,view,L,A,R,B) {
     const {region,worldX,worldY,clearance,shape}=view;
     if(region!==1&&region!==5&&region!==7)return false;
@@ -2504,10 +2564,18 @@
     g.translate(-worldX,-worldY);
     for(const face of faces){
       let {x,y,w,h,seed,row}=face;
-      if(x+w<worldX+L||x-w>worldX+R||y-h>worldY+B||y+3<worldY+A)continue;
+      const skirt=row===-3?h*.2:3;
+      if(x+w<worldX+L||x-w>worldX+R||y-h>worldY+B||y+skirt<worldY+A)continue;
       if(clearance){
         while(w>4&&!clearance.roomForStone(x-worldX-w*.5,y-worldY-h,w,h)){w*=.84;h*=.84;}
         if(w<=4)continue;
+      }
+      if(row===-3){
+        g.save();g.translate(x,y);
+        if(seed&256)g.scale(-1,1);
+        paintFoothill(g,sheet,region,w,h,seed);
+        g.restore();
+        continue;
       }
       const apron=row<0;
       const kind=seed%13;
@@ -2516,8 +2584,12 @@
         (kind<4&&h>32?'cliff':kind<7?'ridge0':kind<10?'ridge1':kind===12?'peak0':'peak1');
       if(!fire&&name==='cliff')w=Math.min(w,h*.99);
       else if(!fire&&name==='boulders')w=Math.min(w,h*1.25);
-      if((apron||!fire)&&name.startsWith('ridge'))h=Math.min(h,w*.84);
+      if((apron||!fire)&&name.startsWith('ridge')){
+        h=Math.min(h,w*.84);
+        w=Math.min(w,h*1.82);
+      }
       if(!fire&&name.startsWith('peak'))h=Math.min(h,w*.88);
+      if(name.startsWith('snowpeak'))w=Math.min(w,h*1.42);
       g.save();
       g.translate(x,y);
       g.imageSmoothingEnabled=true;
@@ -2528,10 +2600,10 @@
       shadow.addColorStop(0,'#100d11db');shadow.addColorStop(.66,'#160f164a');shadow.addColorStop(1,'#130d1300');
       g.save();g.translate(0,-h*.16);g.scale(w*.64,Math.min(w*.25,h*.28));
       g.fillStyle=shadow;g.fillRect(-1,-1,2,2);g.restore();
-      if(!apron&&fire&&w>7)basaltJoint(g,sheet,0,0,w,h,seed);
+      if(!apron&&fire&&w>7&&h>w*.85)basaltJoint(g,sheet,0,0,w,h,seed);
       else {
         g.drawImage(sheet,...AD.scen[name],-w/2,-h,w,h);
-        if(row!==-2&&!fire&&w>25&&hash(seed,1,82)<(ice?.16:.29)){
+        if(row>0&&!fire&&w>25&&hash(seed,1,82)<(ice?.16:.29)){
           const brush=landscapePiece(region,hash(seed,5,8)>.5?'detail0':'detail3');
           if(brush){
             const scale=Math.min(.8,w*.48/lw(brush.c));

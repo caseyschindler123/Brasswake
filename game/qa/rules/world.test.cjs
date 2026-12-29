@@ -181,6 +181,12 @@ test('regional rock courses keep their feet on the ground through a saddle', () 
     assert.ok(plan.some(p=>p.row>0)&&plan.some(p=>p.row<0));
     assert.ok(plan.every(p=>p.h>0&&p.h<=Terrain.reliefStyles[r].rise));
     assert.ok(plan.every(supported),'unsupported foot in '+r);
+    const banks=plan.filter(p=>p.row===-3);
+    assert.ok(banks.length>1,'missing foothills in '+r);
+    for(const {x,y,w,h} of banks){
+      assert.ok(h<w*.75,'a low shoulder must be broader than its rise');
+      for(const dx of [-.2,0,.2])assert.ok(supported({x:x+w*dx,y}),'bank spans an opening in '+r);
+    }
     assert.equal(supported({x:0,y:18*16}),false);
   }
   assert.deepEqual(Terrain.ridgeCourses(1,[],64,16),[]);
