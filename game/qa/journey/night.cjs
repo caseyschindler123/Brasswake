@@ -63,6 +63,10 @@ async function poker(ctx) {
   await open(ctx,'casino',{game:'poker'});
   const fast=button('Fast Play'), next=button('Next hand'), read=button('Read the table');
   await fast.waitFor();
+  const auto=button('Auto Deal');
+  assert.equal(await auto.getAttribute('aria-pressed'),'true');
+  await use(auto);
+  await page.locator('.tally-auto[aria-pressed=false]').waitFor();
   assert.equal(await fast.getAttribute('aria-pressed'),'false');
   await use(fast);
   await page.locator('.tally-speed[aria-pressed=true]').waitFor();
@@ -93,6 +97,8 @@ async function poker(ctx) {
   assert.ok(await read.isDisabled());
   await use(fast);
   await page.locator('.tally-speed[aria-pressed=false]').waitFor();
+  const felt=await page.locator('.tally-felt').elementHandle();
+  const seat=await page.locator('.tally-seat[data-seat="0"]').elementHandle();
   const fold=button('Fold');
   if(await fold.isVisible())await use(fold);
   else await use(button('Check'));
@@ -103,10 +109,17 @@ async function poker(ctx) {
     await use(await fold.isVisible()?fold:button('Check'));
   }
   await next.waitFor();
+  await page.locator('.tally-table[data-phase=award]').waitFor();
+  assert.ok(await felt.evaluate(node=>node.isConnected));
+  assert.ok(await seat.evaluate(node=>node.isConnected));
   await checkpoint(ctx,'settled');
   await use(button('Hand history'));
   await see('#registered-menu',/Your read .*Before the flop/);
   await see('#registered-menu',/SELECT 1/);
+  await use(button('Back'));
+  await use(auto);
+  await page.waitForFunction(previous=>!previous.isConnected,felt);
+  await page.locator('.tally-auto[aria-pressed=true]').waitFor();
 }
 
 async function wheel(ctx) {

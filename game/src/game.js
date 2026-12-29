@@ -10563,15 +10563,20 @@
     const seats = CapitalPoker.tables(run).find(seats=>seats.some(e=>e.id===0));
     const previousHand = PK?.h?.over ? {summary:pkRecord()} : undefined;
     const h = CapitalPoker.deal(run,seats);
-    PK = {open:true, r:8, room:Poker.ROOM[7], bb:h.bb, buy:CapitalPoker.starting, h, handNo:run.round+1, tableNumber:seats[0].table+1,
+    const continuing=!!PK;
+    // The registered page owns this object for the entire visit. Replace only
+    // the hand data so refreshing the page cannot discard the table as stale.
+    if(continuing)for(const key of Object.keys(PK))delete PK[key];
+    else PK={};
+    Object.assign(PK,{open:true, r:8, room:Poker.ROOM[7], bb:h.bb, buy:CapitalPoker.starting, h, handNo:run.round+1, tableNumber:seats[0].table+1,
       names:['You',...seats.slice(1).map(e=>CapitalPoker.name(run,e.id))],
       sessionKey:'open-'+record.weekend, ids:seats.map(e=>e.id), positions:seats.map((_,i)=>i),
       chips:PokerChips.start(h), bots:[null,...seats.slice(1).map(e=>CapitalPoker.bot(run,e.id,seats.length))], T:Poker.mkTable(seats.length),
-      previousHand,log:[],last:h.stack.map(()=>''),reads:[],moves:[],readSt:-1,streetSeen:-1,reading:false,size:0,busy:false,settled:false,result:'',draft:''};
+      previousHand,log:[],last:h.stack.map(()=>''),reads:[],moves:[],readSt:-1,streetSeen:-1,reading:false,size:0,busy:false,settled:false,result:'',draft:''});
     PK.bots.slice(1).forEach((bot,i)=>Poker.botStart(bot,h,i+1,PK.ids));
     run.hand = CapitalPoker.pack(PK);
     if (!capitalWrite(record)) return pkHide();
-    pkOpenTable();
+    if(!continuing)pkOpenTable();
     pkStep();
   }
   function capitalCheckpoint() {
@@ -10678,6 +10683,7 @@
   const pokerMenuOwners = new WeakMap();
   function pkOpenTable() {
     if (!PK) return;
+    pkResetClock();
     Sound.preparePoker();
     pokerMenuOwners.set(PK, { actor: S, world: A.world });
     closeSay();
@@ -10729,25 +10735,92 @@
     pkStep();
   }
   function pkPreset(L, f) { const h = PK.h; return Math.max(L.minTo, Math.min(L.maxTo, f >= 9 ? L.maxTo : Math.ceil(h.cur + (h.pot + L.call) * f))); }
-  const speedKey='brasswake-poker-fast';
-  let fastPoker=false, pokerTimer, pokerTurn=0;
-  try { fastPoker=localStorage.getItem(speedKey)==='1'; } catch {}
+  const speedKey='brasswake-poker-fast', autoKey='brasswake-poker-auto';
+  let fastPoker=false, autoPoker=true, pokerTimer, pokerTurn=0, pokerPaused=false;
+  let pokerFrames=[], pokerClock;
+  try {
+    fastPoker=localStorage.getItem(speedKey)==='1';
+    autoPoker=localStorage.getItem(autoKey)!=='0';
+  } catch {}
+  function pkResetClock() {
+    clearTimeout(pokerTimer);
+    pokerTurn++;
+    pokerFrames=[];
+    pokerClock=null;
+    pokerPaused=false;
+  }
+  function pkFinished(session) {
+    return session.finish || (!session.open && session.h.stack[0]<session.bb);
+  }
+  function pkRevealed() {
+    return !pokerFrames.length || ['showdown','award'].includes(pokerFrames[0].phase);
+  }
+  function pkAdvance(session,h) {
+    if(PK!==session || session.h!==h || !session.settled || pkFinished(session) ||
+      !pkRevealed() || session.profileSeat!=null || pokerPaused || document.hidden ||
+      registeredMenus.current()?.pageId!=='games.poker' || !pokerSession(jMenuId(session)))return;
+    pkResetClock();
+    if(session.open)capitalDeal();
+    else pkDeal();
+  }
   function pkSchedule() {
     clearTimeout(pokerTimer);
-    const session=PK, h=session?.h, queued=session?.pending, turn=++pokerTurn;
-    if(!queued || session.profileSeat!=null)return;
+    const session=PK, h=session?.h, frame=pokerFrames[0], queued=frame||session?.pending, turn=++pokerTurn;
+    if(!queued)return;
+    // Stop the same clock while inspecting an opponent, history or a hidden tab.
+    // Changing speed scales only the remaining time and never rolls a new move.
+    const duration=fastPoker?(queued.fast??Math.min(125,queued.ms)):queued.ms;
+    if(pokerClock?.queued!==queued)pokerClock={queued,left:1};
+    if(pokerClock.since!=null){
+      pokerClock.left=Math.max(0,pokerClock.left-(now()-pokerClock.since)/Math.max(1,pokerClock.duration));
+      pokerClock.since=null;
+    }
+    const paused=()=>pokerPaused || document.hidden || session.profileSeat!=null ||
+      (frame?.phase==='award' && (!autoPoker || pkFinished(session)));
+    if(paused())return;
     const play=()=>{
-      if(turn!==pokerTurn||PK!==session||session.h!==h||queued!==session.pending||
-        h.over||h.to!==queued.seat||!pokerSession(jMenuId(session)))return;
-      session.pending=null;
-      pkDo(queued.seat,queued.move.type,queued.move.amt,queued.cue);
+      if(turn!==pokerTurn || PK!==session || session.h!==h || paused() ||
+        registeredMenus.current()?.pageId!=='games.poker' || !pokerSession(jMenuId(session)))return;
+      if(frame){
+        if(frame!==pokerFrames[0])return;
+        if(frame.phase==='award')return pkAdvance(session,h);
+        pokerFrames.shift();
+        if(pokerFrames.length){ pkDraw(); pkSchedule(); return; }
+      } else {
+        if(queued!==session.pending || h.over || h.to!==queued.seat)return;
+        session.pending=null;
+        pkDo(queued.seat,queued.move.type,queued.move.amt,queued.cue);
+      }
       pkStep();
     };
-    const remaining=Math.max(0,queued.ms-(now()-queued.since));
-    pokerTimer=setTimeout(()=>session.open?capitalLock(play):play(),FAST()?0:fastPoker?Math.min(125,remaining):remaining);
+    pokerClock.since=now();
+    pokerClock.duration=duration;
+    pokerTimer=setTimeout(()=>session.open?capitalLock(play):play(),FAST()&&!h.shown?0:duration*pokerClock.left);
   }
+  document.addEventListener('visibilitychange',()=>{ if(PK)pkSchedule(); });
   function pkStep() {
-    const h = PK.h; if (h.over) return pkEnd();
+    const h=PK.h;
+    if(h.over){
+      // A short stack can be all in from posting the blind, without an action.
+      if(!PK.settled && !pokerFrames.length && !PK.moves.length){
+        const posted=PokerChips.start({...h,street:0,over:false});
+        pokerFrames=PokerPlayback.frames(PK,posted,0,'blind');
+        PK.chips.events=[];
+      }
+      // A settled Open checkpoint resumes on the result without replaying a transfer.
+      if(PK.settled && !pokerFrames.length){
+        const ms=h.shown?3000:180;
+        pokerFrames=[{phase:'award',hand:h,ms,fast:h.shown?ms:60}];
+      }
+      if(!PK.settled){
+        const mood=PK.bots.map(bot=>bot?.visible||0);
+        for(const frame of pokerFrames)if(frame.phase!=='award')frame.mood=mood;
+      }
+      pkEnd();
+      if(PK)pkSchedule();
+      return;
+    }
+    if(pokerFrames.length){ PK.busy=true; pkDraw(); pkSchedule(); return; }
     PokerSession.startStreet(PK);
     const changed=PK.streetSeen!==h.street;
     if (changed) {
@@ -10762,7 +10835,7 @@
       if (!PK.pending) {
         const bot=PK.bots[h.to], move=pkRandom(()=>Poker.decide(bot,h,PK.T));
         const timing=Poker.timing(bot,h,move);
-        PK.pending={seat:h.to,move,cue:timing.cue,ms:timing.ms+(changed&&h.street?260:0),since:now()};
+        PK.pending={seat:h.to,move,cue:timing.cue,ms:timing.ms};
       }
       pkDraw();
       pkSchedule();
@@ -10780,19 +10853,17 @@
     PK.moves.push({street:st,seat:i,type:t,amount,call:L.call,stack:h.stack[i]});
     if(i)PK.displays[i]=Poker.impression(PK.bots[i],h,{type:t,amt:to});
     const count=PokerChips.commit(PK.chips,h,i,amount);
+    const placed=structuredClone(PK.chips);
     Poker.act(h,type,to);
     PokerChips.settle(PK.chips,h);
-    if(count)Sound.sfx('pokerChips',{count,fast:fastPoker,raise:t==='raise'});
-    if(h.over||st!==h.street){
-      const held=PK;
-      const sweep=()=>{ if(PK===held&&PK.h===h)Sound.sfx('pokerChips',{sweep:true,fast:fastPoker}); };
-      if(!fastPoker&&!FAST())setTimeout(sweep,count?210:0);
-      else if(!count)sweep();
-    }
+    if(count)Sound.sfx('pokerChips',{count,fast:fastPoker});
+    else if(t==='check')Sound.sfx('pokerCheck');
     if(t!=='fold')Poker.track(PK.T,h,i,t,board,st);
     const w=pkWord(t,L,cur,to,allIn,i?'s':'');
     PK.last[i]=t==='fold'?'folded':w;
     PK.log.unshift(PK.names[i]+' '+w+(cue?' '+cue:'')+'.');
+    pokerFrames=PokerPlayback.frames(PK,placed,st,t);
+    PK.chips.events=[];
   }
   function pkRandom(operation) {
     PK.rng ??= capitalRun().seed;
@@ -10831,8 +10902,7 @@
     PK.busy = false; PK.reading = false; pkDraw();
   }
   function pkHide(message='You leave the poker table.') {
-    clearTimeout(pokerTimer);
-    pokerTurn++;
+    pkResetClock();
     if (PK&&!PK.open) PokerRoom.release(A);
     PK = null;
     pokerMenuWorkspace = null;
@@ -10870,7 +10940,8 @@
     if (seat) {
       if (row) lines.push('Usual blinds '+row.bb/2+'/'+row.bb+' · '+row.hours);
       lines.push(...PokerSession.lines(S,id));
-      if (session.bots[seat]?.visible>0) lines.push(session.bots[seat].visible>1?'Visibly upset.':'Looks unsettled.');
+      const visible=pokerFrames[0]?.mood?.[seat]??session.bots[seat]?.visible;
+      if (visible>0) lines.push(visible>1?'Visibly upset.':'Looks unsettled.');
       if (!session.h.over && session.readSt===session.h.street) lines.push('This street’s read is spent.');
       else if (session.choice) lines.push('Read reserved for '+session.names[session.choice.seat]+'.');
       else if(canRead) lines.push('Confidence can be misleading.');
@@ -10924,8 +10995,9 @@
     return GRADE_N[read.grade]+' SQL. '+(read.tell||'The read is spent.');
   }
   function pkRecord() {
-    return MenuActivityGames.pokerRecord({ hand: PK.h, number: PK.handNo, names: PK.names,
-      result: PK.h.over ? PK.result : '', log: PK.log,
+    const frame=pokerFrames[0], hand=frame?.hand||PK.h;
+    return MenuActivityGames.pokerRecord({hand, number: PK.handNo, names: PK.names,
+      result: hand.over ? PK.result : '', log: frame?.log||PK.log,
       reads: PK.reads.map(read => [['Your read',STN[read.st],read.name].filter(Boolean).join(' · '), read.sql, pokerReadText(read)].filter(Boolean).join('\n')) });
   }
 
@@ -10937,20 +11009,21 @@
   function readPokerTable(subject) {
     const session = pokerSession(subject);
     if (!session) return null;
+    const frame=pokerFrames[0], hand=frame?.hand||session.h;
     const open = session.open && capitalRun();
     const field = open ? CapitalPoker.tables(open) : null;
     const tableNote = field ? field.flat().length + ' left · ' + field.length + ' tables · 6 paid · Table ' + session.tableNumber
-      : 'Session ' + ((session.h.over ? session.h.stack[0] : session.h.start[0]) - session.buy) + ' gold';
+      : 'Session ' + ((hand.over ? hand.stack[0] : hand.start[0]) - session.buy) + ' gold';
     const facts = MenuActivityGames.readPoker({
       contextId: subject, revision: JSON.stringify([session.handNo, session.log.length, session.size, Boolean(session.reading)]),
-      title: session.open ? 'Capital Open' : session.stake || PK_TITLE, hand: session.h, number: session.handNo,
+      title: session.open ? 'Capital Open' : session.stake || PK_TITLE, hand, phase:frame?.phase, number: session.handNo,
       names: session.names, workspaceId: subject + ':' + jMenuId(session.h) + ':' + Boolean(session.reading),
       profile: session.profileSeat!=null, reading: session.reading, readSpent: session.readSt === session.h.street,
       readingPrompt: session.reading ? 'Read '+session.names[session.choice.seat]+' · Circle '+(session.choice.circle?PokerSession.numeral(session.choice.circle):'zero')+' · '+pkTask(session).ask : '',
-      finished: session.finish || (!session.open && session.h.stack[0]<session.bb), size: session.size,
-      result: session.result, log: session.log, tableNote, tournament: Boolean(field),
+      finished: pkFinished(session), size: session.size,
+      result: session.result, log: frame?.log||session.log, tableNote, tournament: Boolean(field),
       readReply: session.readSt === session.h.street ? pokerReadText(session.reads[0]) : '',
-      leaveLabel: session.open ? session.finish ? 'Return to room' : 'Save & leave' : 'Cash out'
+      leaveLabel: session.open ? session.finish && hand.over ? 'Return to room' : 'Save & leave' : 'Cash out'
     });
     if (!session.reading) return facts;
     return { ...facts, surface:'workbench', details:undefined };
@@ -10999,6 +11072,18 @@
         Scene.humanPortrait(look,actor).then(url => { if (url && image.isConnected) image.src = url; });
         return image;
       },
+      pause(value) {
+        if(PK!==session)return;
+        pokerPaused=value;
+        pkSchedule();
+      },
+      toggleAuto() {
+        if(!valid())return;
+        autoPoker=!autoPoker;
+        try { localStorage.setItem(autoKey,autoPoker?'1':'0'); } catch {}
+        pkSchedule();
+        pkDraw();
+      },
       toggleFast() {
         if(!valid())return;
         fastPoker=!fastPoker;
@@ -11029,14 +11114,15 @@
         if(!save())toast('Could not save your note.');
       },
       read() {
-        const h = session.h;
+        const frame=pokerFrames[0], h=frame?.hand||session.h;
         const legal = !h.over && !session.busy && h.to === 0 ? Poker.legal(h) : null;
         const opening = h.street === 0 && h.raises === 0;
         const shortcuts = opening ? [['2 BB',2],['2½ BB',2.5],['3 BB',3]].map(([label,multiple]) =>
           [label, () => Math.ceil(multiple * session.bb)]) : [['⅓',1/3],['½',.5],['⅔',2/3],['Pot',1]].map(([label,fraction]) =>
           [label, () => pkPreset(Poker.legal(session.h),fraction)]);
-        return { hand:h,names:session.names,last:session.last,unit:capitalUnit(),legal,size:session.size,
-          fast:fastPoker,chips:session.chips,positions:session.positions,profile:pkProfile(session),reaction:session.reaction||'',
+        return { hand:h,names:session.names,last:frame?.last||session.last,unit:capitalUnit(),legal,size:session.size,
+          phase:frame?.phase,autoDeal:autoPoker,fast:fastPoker,chips:frame?.chips||session.chips,positions:session.positions,
+          profile:pkProfile(session),reaction:h.over?session.reaction||'':'',
           shortcuts: [...shortcuts, ['All in', () => Poker.legal(session.h).maxTo]] };
       },
       setSize(amount) {
@@ -15521,9 +15607,10 @@
         },
         'games.pokerNext'(subject) {
           const session = pokerSession(subject);
-          if (!session?.h.over || session.finish || session.profileSeat!=null) return commandOutcome(false);
-          if (session.open) capitalLock(() => { if (PK === session) capitalDeal(); });
-          else pkDeal();
+          if (!session?.h.over || !pkRevealed() || pkFinished(session) || session.profileSeat!=null) return commandOutcome(false);
+          const hand=session.h;
+          if(session.open)capitalLock(()=>pkAdvance(session,hand));
+          else pkAdvance(session,hand);
           return menuOk();
         },
         'games.pokerLeave'(subject) {
@@ -23174,7 +23261,7 @@
       scope: worldContext.scope,
       resolveContext: entry => registeredStartup ? registeredContext(entry) : worldContext.resolveContext(entry),
       feedback: toast, restoreScene, suspendLegacy, playActivation(control) {
-        if (!['loot.take','loot.amount','confirm-sale'].includes(control.dataset.menuAction)) Sound.buttonClick(control);
+        if (!['loot.take','loot.amount','confirm-sale','games.pokerAct'].includes(control.dataset.menuAction)) Sound.buttonClick(control);
       },
       nativeCallerSuspended: nativeRegisteredCallerSuspended,
       captureScene(source) {

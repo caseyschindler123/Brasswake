@@ -222,29 +222,77 @@ const Poker = (() => {
     const seat = posOf(h,i);
     return seat < 3 ? seat : seat + 6-h.n;
   }
+  // Share of the 1/2 field, nearest existing archetype, loose starting range,
+  // chance to attack a premium or a marginal hand, and postflop bet frequency.
+  // The other 3% use the existing position and equity strategy.
+  const habits = {
+    tight:    {share:8,  style:1, range:.06, premium:.48, marginal:.01, pressure:.7},
+    cautious: {share:15, style:1, range:.24, premium:.58, marginal:.07, pressure:.8},
+    loose:    {share:30, style:2, range:.45, premium:.47, marginal:.08, pressure:.78},
+    station:  {share:25, style:0, range:.65, premium:.31, marginal:.04, pressure:.45},
+    any:      {share:8,  style:0, range:.95, premium:.25, marginal:.03, pressure:.27},
+    lively:   {share:8,  style:3, range:.51, premium:.86, marginal:.49, pressure:.83},
+    maniac:   {share:3,  style:3, range:.78, premium:.95, marginal:.76, pressure:1.4}
+  };
+  const regularHabits = new Map([
+    ['regular-1','cautious'], ['regular-2','loose'], ['regular-3','lively'],
+    ['regular-4','station'], ['regular-5','station'],
+    ['gallery-2','loose'], ['gallery-3','any'], ['gallery-4','loose']
+  ]);
+  function habitFor(id,bb,skill,draw) {
+    if (bb===2) {
+      if (regularHabits.has(id)) return regularHabits.get(id);
+      if (draw('skill')>=.97) return null;
+    } else if (skill) return null;
+    let roll=97*draw('habit');
+    return Object.keys(habits).find(key=>(roll-=habits[key].share)<0);
+  }
+  function preference(p,a,b) {
+    const high=Math.max(R(a),R(b)), low=Math.min(R(a),R(b));
+    const suited=SU(a)===SU(b), pair=high===low;
+    const gap=high-low, connected=gap===1 || (high===14&&low===2);
+    const favorite=cls(a,b)===p.favorite;
+    const like=feature=>feature===p.likes;
+    // Hands that are fun to see a flop with can outrank disconnected high cards.
+    let bonus=pair ? (like('pairs') ? .42 : .23) : 0;
+    if (suited) bonus+=like('suited') ? .26 : .07;
+    if (connected) bonus+=like('connectors') ? .24 : .11;
+    if (suited&&gap<=2) bonus+=.2;
+    if (!pair&&!suited&&gap>4&&low<9) bonus-=.15;
+    if (like('aces')&&high===14 || like('faces')&&high>=11) bonus+=.23;
+    return favorite ? Math.max(.75,bonus) : bonus;
+  }
   function decide(bot, h, T) {
     const p = bot.p, w = h.to, L = legal(h), hole = h.hole[w], pot = h.pot, call = L.call, bb = h.bb;
+    // The current hand in an older Open save has an archetype but no preferences.
+    const habit=p.habit || (p.skill===0 && ['station','cautious','loose','lively'][p.style]);
+    const range=habits[habit];
     const heat = bot.tilt/100, chasing = p.reaction==='chase' ? heat : 0;
     const retreat = p.reaction==='retreat' ? heat : 0;
     const revenge = p.reaction==='revenge' && bot.rival!=null && bot.ids[h.agg]===bot.rival;
     const rush = (revenge ? 1.6 : p.reaction==='impatient' ? 1 : 0)*heat;
     const drink = bot.condition==='drinking' ? .1 : 0;
     const bluffK = p.bluff * (1 + rush - retreat*.65), station = p.station + .18*chasing - .09*retreat + drink;
-    const agg = p.agg * (1 + rush*.6 - retreat*.6), loose = p.open/.82 + .48*heat - .98*retreat + drink;
+    const aggression = 1 + rush*.6 - retreat*.6, looseness = .48*heat - .98*retreat + drink;
+    const agg = p.agg * aggression, loose = p.open/.82 + looseness;
     const raiseTo = x => { let to = Math.max(L.minTo, Math.min(L.maxTo, Math.ceil(x))); if (to > .62 * L.maxTo) to = L.maxTo; return L.canRaise ? { type: 'raise', amt: to } : { type: call ? 'call' : 'check' }; };
     const CALL = { type: call ? 'call' : 'check' }, FOLD = { type: call ? 'fold' : 'check' }; let opp = 0; for (let j = 0; j < h.n; j++) if (j !== w && !h.out[j]) opp++;
     if (h.street === 0) {
-      const pc = PCT[cls(hole[0], hole[1])] + (rnd() - .5) * 2 * p.noise, lvl = h.raises, size = h.cur / bb, pos = position(h,w), blind = pos === 2 || (pos === 1 && h.n > 2);
+      const rank = PCT[cls(hole[0], hole[1])];
+      const pc = rank + (rnd() - .5) * 2 * p.noise, lvl = h.raises, size = h.cur / bb, pos = position(h,w), blind = pos === 2 || (pos === 1 && h.n > 2);
       if (rush && lvl>0 && pc<.54 && rnd()<rush*.24) return raiseTo(h.cur*2.6);
-      if (p.skill===0) {
-        // Favorites, cheap flops and curiosity. A suited hand looks attractive
-        // even out of position. A wild player opens wide and rarely limps.
-        const wild = p.style===3, suited = SU(hole[0])===SU(hole[1]);
-        const range = clamp(.36*loose + (suited ? .11 : 0) + (h.limps ? .08 : 0) +
-          (pos===0 ? .07 : 0) + station - Math.max(0,size-2)*.06, .04,.96);
-        if (pc>range) return FOLD;
-        const attack = wild ? (lvl===0 ? .78 : .23) : pc<.08 ? .52 : .14;
-        if (rnd()<attack*agg/(1+lvl*.6)) return raiseTo(lvl ? h.cur*(2+rnd()) : bb*(2+Math.floor(rnd()*4)));
+      if (range) {
+        const taste=preference(p,hole[0],hole[1]);
+        const late=pos===0||pos===5||blind;
+        const willing=range.range + (late ? .025 : -.03) + (h.limps ? .055 : 0) +
+          looseness*.45 + (p.spread||0);
+        const cost=1/(1+.12*Math.max(0,size-2)+.35*Math.max(0,lvl-1));
+        const enter=(!lvl && habit==='any') || rank<.01 || pc<=Math.max(.025,(willing+taste)*cost);
+        if (!enter) return FOLD;
+        const premium=pc<.08;
+        const attack=(premium ? range.premium : range.marginal)*aggression;
+        const resist=lvl===0 ? 1 : premium ? .4 : .18/lvl;
+        if (rnd()<attack*resist) return raiseTo(lvl ? h.cur*(2+rnd()) : bb*(2+Math.floor(rnd()*4)));
         return CALL;
       }
       const mine = clamp(RFI[pos] * loose, .05, .95);
@@ -262,17 +310,20 @@ const Poker = (() => {
       if (lvl === 2) { if (pc < .028 || (pc > .2 && pc < .2 + .012 * bluffK)) return raiseTo(h.cur * 2.3); return pc < Math.min(.3, (.075 + (h.n === 2 ? .22 : 0) + station - p.nit) * 9 / Math.max(7, size)) ? CALL : FOLD; }
       return pc < .022 ? raiseTo(L.maxTo) : pc < .045 + station * .5 ? CALL : FOLD;
     }
-    if (p.skill===0) {
+    if (range) {
       // A beginner evaluates what they made, even when a paired board or
       // several callers should give them pause. No opponent range simulation.
       const value = judgement(bot,h), wild = p.style===3;
       const attack = value>.8 ? .55 : value>.44 ? .19 : .055;
-      if (rnd()<agg*(wild ? attack+.2 : attack)/(call ? 3.5 : 1)) {
+      const trap=habit==='station'||habit==='any';
+      if (rnd()<agg*range.pressure*(wild ? attack+.14 : attack)/(call ? (trap ? 6 : 3.5) : 1)) {
         return raiseTo(h.cur + (pot+call)*pickOf(wild ? [.66,1,1.5] : [.25,.33,.5]));
       }
       const price = call / (pot+call);
       const worry = call>=bb*30 ? .32 : call>=bb*10 ? .17 : call>=h.stack[w]*.5 ? .08 : 0;
-      return !call || value+station+(.5-rnd())*.24 >= .26+price*.64+worry || rnd()<.04+station*.55 ? CALL : FOLD;
+      const curiosity=trap ? (habit==='any' ? .14 : .07) : 0;
+      return !call || value+station+curiosity+(.5-rnd())*.24 >= .26+price*.64+worry ||
+        rnd()<.04+station*.55+curiosity ? CALL : FOLD;
     }
     const st = h.street, board = h.board, opps = []; for (let j = 0; j < h.n; j++) if (j !== w && !h.out[j]) opps.push({ w: T.pub[j] });
     let e = equity(hole, board, opps, p.sims || 200) + (rnd() - .5) * 2 * p.noise;
@@ -350,9 +401,16 @@ const Poker = (() => {
     let roll = draw('skill')*100;
     // Anchor a wealthy caller and a reckless opener even when all visitors are away.
     const skill = id==='regular-37' ? 0 : field(bb).findIndex(weight=>(roll-=weight)<0);
-    const style = id==='regular-37' ? 0 : id==='regular-3' ? 3 :
-      choose('style',skill===0 ? [0,0,0,0,1,2,2,2,3,3] : [0,1,2,3,4,5,6,7]);
+    const habit=id==='regular-37' ? 'station' : habitFor(id,bb,skill,draw);
+    const style = habits[habit]?.style ?? choose('style',bb===2 ? [5,7] : [0,1,2,3,4,5,6,7]);
     const type = ARCH[style], p = {...SOLID,id,name,bb,skill,style,tag:type.tag};
+    if (habit) {
+      p.habit=habit;
+      p.likes=choose('likes',['aces','pairs','faces','suited','connectors']);
+      // Favorite starting classes, in order: 97s, 72o, 64s, T8s, 94o, 85s.
+      p.favorite=choose('favorite',[cls(28,20),cls(20,1),cls(16,8),cls(32,24),cls(28,9),cls(24,12)]);
+      p.spread=(draw('spread')-.5)*.05;
+    }
     for (const key of ['open','limp','def','tb','agg','bluff','station','nit','chase','tp','noise']) {
       if (type[key]!=null) p[key] += (type[key]-p[key])*[1,.7,.38,.18][skill];
     }
