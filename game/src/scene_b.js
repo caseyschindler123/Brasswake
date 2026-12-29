@@ -2405,14 +2405,40 @@
   }
 
   const ridgeSheets=new Map();
+  // Color treatments are optional. If a phone refuses another canvas,
+  // keep the original stone and hold off further allocations for this pass.
+  let ridgeRetryAt=0;
+  function ridgePen(cache,key,w,h){
+    if(performance.now()<ridgeRetryAt)return null;
+    let canvas;
+    try{
+      canvas=mk(w,h);
+      const p=canvas.getContext('2d');
+      if(p&&!p.isContextLost?.()){
+        canvas.addEventListener('contextlost',()=>{
+          if(cache.get(key)!==canvas)return;
+          cache.delete(key);
+          canvas.width=canvas.height=0;
+          ridgeRetryAt=performance.now()+500;
+        },{once:true});
+        return p;
+      }
+    }catch(error){
+      if(!['InvalidStateError','OperationError','QuotaExceededError'].includes(error.name))throw error;
+    }
+    if(canvas)canvas.width=canvas.height=0;
+    ridgeRetryAt=performance.now()+500;
+    return null;
+  }
   function ridgeSheet(region) {
     const source=img('sc.webp');
     if(!source.ok)return null;
     if(region!==5&&region!==7)return source.im;
     if(ridgeSheets.has(region))return ridgeSheets.get(region);
     const ice=region===7;
-    const sheet=mk(820,806);
-    const p=sheet.getContext('2d');
+    const p=ridgePen(ridgeSheets,region,820,806);
+    if(!p)return source.im;
+    const sheet=p.canvas;
     p.drawImage(source.im,0,0);
     const data=p.getImageData(0,0,sheet.width,sheet.height),d=data.data;
     for(let i=0;i<d.length;i+=4){
@@ -2448,8 +2474,9 @@
     let face=localStoneCuts.get(key);
     if(!face){
       const [sx,sy,width,height]=cut;
-      face=mk(width,height);
-      const p=face.getContext('2d');
+      const p=ridgePen(localStoneCuts,key,width,height);
+      if(!p){g.drawImage(sheet,...cut,x,y,w,h);return;}
+      face=p.canvas;
       p.drawImage(sheet,sx,sy,width,height,0,0,width,height);
       const image=p.getImageData(0,0,width,height),d=image.data;
       for(let i=0;i<d.length;i+=4){
@@ -2545,7 +2572,9 @@
     const ice=region===7,fire=region===5;
     const pattern=gpat(MountainTerrain.profiles[region].ground);
     if(!pattern)return null;
-    const w=224,h=96,c=mk(w,h),p=c.getContext('2d');
+    const w=224,h=96,p=ridgePen(foothillCuts,id,w,h);
+    if(!p)return null;
+    const c=p.canvas;
     p.fillStyle=pattern;p.translate(-variant*w,0);p.fillRect(variant*w,0,w,h);
     const field=p.getImageData(0,0,w,h),pixels=field.data;
     const clamp=v=>Math.max(0,Math.min(1,v));

@@ -9,6 +9,43 @@ const Services = require(sourcePath('world_services'));
 const Adventurers = require('../../src/adventurers');
 const World = require('../../src/world');
 
+test('Mountain paint survives unavailable tint canvases, late loss and re-entry',()=>{
+  const source=require('node:fs').readFileSync(sourcePath('scene_b'),'utf8');
+  let mode='null',made=0,now=0,drawn=null;
+  const original={},g={drawImage(image){drawn=image;}};
+  const mk=(width,height)=>{
+    made++;
+    if(mode==='throw')throw Object.assign(new Error('canvas'),{name:'QuotaExceededError'});
+    const canvas={width,height,addEventListener(type,fn){if(type==='contextlost')this.lose=fn;}};
+    canvas.getContext=()=>mode==='null'?null:{canvas,isContextLost:()=>mode==='lost',drawImage(){},
+      getImageData:()=>({data:new Uint8ClampedArray(4)}),putImageData(){}};
+    return canvas;
+  };
+  const api=require('node:vm').runInNewContext(source.slice(source.indexOf('const ridgeSheets='),source.indexOf('function paintRidge('))+
+    ';({ridgeSheet,drawStone,foothill})',{mk,performance:{now:()=>now},img:()=>({ok:true,im:original}),
+    AD:{scen:{ridge0:[0,0,12,16]}},MountainTerrain:require(sourcePath('mountain_terrain')),gpat:()=>({})});
+  assert.equal(api.ridgeSheet(5),original);
+  api.drawStone(g,original,2,'ridge0',0,0,1,1);
+  assert.equal(drawn,original);
+  assert.equal(api.foothill(3,0),null);
+  assert.equal(made,1,'do not churn canvases for every visible face');
+  now+=600;mode='throw';
+  assert.equal(api.ridgeSheet(7),original);
+  now+=600;mode='lost';
+  assert.equal(api.foothill(2,0),null);
+  now+=600;mode='available';
+  const first=api.ridgeSheet(5);
+  assert.notEqual(first,original);
+  assert.equal(api.ridgeSheet(5),first);
+  first.lose();
+  assert.equal(first.width,0);
+  now+=600;
+  const next=api.ridgeSheet(5);
+  assert.notEqual(first,next);
+  first.lose();
+  assert.equal(api.ridgeSheet(5),next);
+});
+
 test('generated orders refer to actual customers and line items', () => {
   const { orders, customers, items, order_lines } = World.generate();
   const people = new Set(customers.map(row => row[0]));
