@@ -26,7 +26,7 @@ async function execute(browser,job,opts,storage,index){
   const {profile,url}=opts;
   const phone=profile.startsWith('phone');
   const settings={viewport:phone?{width:390,height:720}:{width:1280,height:800},
-    isMobile:phone,hasTouch:phone,deviceScaleFactor:1,acceptDownloads:true};
+    isMobile:phone,hasTouch:phone,deviceScaleFactor:phone?(job.phoneDpr??1):1,acceptDownloads:true};
   const errors=[], expected=[];
   const version=opts.hosted?JSON.parse(require('node:fs').readFileSync(path.join(__dirname,'../dist/offline-manifest.json'))).version:null;
   let observed=0;
@@ -71,7 +71,7 @@ async function execute(browser,job,opts,storage,index){
   const shots=new Map();
   const capture=async label=>{
     assert(shots.size<12,'Too many captures');
-    const image=await page.screenshot({timeout:8000});
+    const image=await page.screenshot({timeout:8000,scale:job.phoneDpr?'css':'device'});
     shots.set(String(label).replace(/[^\w-]/g,'-').slice(0,54),image);
   };
   try{

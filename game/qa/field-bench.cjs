@@ -35,7 +35,7 @@ function check(sample,walk,zoom,phone,direction='right'){
       direction==='down'?dx>0&&dy>0&&Math.abs(dx-dy)<.05:
       direction==='up'?dx<0&&dy<0&&Math.abs(dx-dy)<.05:
       direction==='diagonal'&&dx>0&&Math.abs(dy)<.05;
-    assert(clear,'Missing or obstructed walk '+direction);
+    assert(clear&&Math.hypot(dx,dy)>=.5,'Missing or obstructed walk '+direction);
     assert(Number.isFinite(latencyMs)&&latencyMs>=0,'Missing movement latency');
   }else assert.equal(Math.hypot(dx,dy),0,'Unexpected idle movement');
   return stats(c.intervalsMs);

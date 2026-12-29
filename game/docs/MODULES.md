@@ -226,7 +226,7 @@ The [effects budget](../effect-budget.cjs) checks the packaged audio inventory i
 
 ## Scenery and rendering
 
-[Guide](artwork/field.md) · [Check](../qa/rules/gameplay.test.cjs) · New code in `rendering/`
+[Guide](artwork/field.md) · [Check](../qa/rules/gameplay.test.cjs) · [Motion](../qa/journey/field-motion.cjs) · New code in `rendering/`
 
 **Root**  [artarchitecture.js](../src/artarchitecture.js) · [artcartography.js](../src/artcartography.js) · [artcreaturefacings.js](../src/artcreaturefacings.js) · [artcreaturemotion.js](../src/artcreaturemotion.js) · [artdata.js](../src/artdata.js) · [artdojo.js](../src/artdojo.js) · [artdungeon.js](../src/artdungeon.js) · [artestates.js](../src/artestates.js) · [artfarmplants.js](../src/artfarmplants.js) · [artillustratedcreatures.js](../src/artillustratedcreatures.js) · [artlandmarks.js](../src/artlandmarks.js) · [artlandscape.js](../src/artlandscape.js) · [artmonsterfamilies.js](../src/artmonsterfamilies.js) · [artvenues.js](../src/artvenues.js) · [artwilderness.js](../src/artwilderness.js) · [artwildernessmotion.js](../src/artwildernessmotion.js) · [artworld.js](../src/artworld.js) · [scene_a.js](../src/scene_a.js) · [scene_b.js](../src/scene_b.js) · [scene_landscape.js](../src/scene_landscape.js)
 

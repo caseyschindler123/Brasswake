@@ -22,6 +22,7 @@ test('Field sessions require actual movement, correct zoom and continuous frames
   for(const direction of ['up','down','diagonal','unknown']){
     assert.throws(()=>check(walk,true,115,true,direction),/walk/);
   }
+  assert.throws(()=>check({...walk,dx:.01,dy:.01},true,115,true,'down'),/walk/);
   assert.throws(()=>check({...walk,dy:2},true,115,true,'up'),/walk/);
   assert.throws(()=>check({...walk,dx:0,dy:0},true,115,true,'diagonal'),/walk/);
   assert.equal(check({...walk,dx:0,dy:0},false,115,true).frames,2);

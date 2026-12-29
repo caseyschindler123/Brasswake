@@ -10,6 +10,12 @@ Use [continuity](../qa/continuity/index.cjs) for synthetic storage. Avoid privat
 
 A new scenario exports a unique name and an async function in its owner's case list. Standard checks run in the local and release inventories. A deep check runs in release and nightly. Set hosted only for production-safe journeys with isolated user data. A case limited to a specific engine must give its exact profiles. Never mark unexecuted evidence as passing. [Delivery and diagnosis](05_CODING_WORKFLOW.md#scope-based-criteria).
 
+## Field motion
+
+The [field motion journey](../qa/journey/field-motion.cjs) walks the same straight path in both directions and then crosses paving in Tallyport. Its two phone profiles request DPR 3 on a 390 × 720 stage and rotate to 844 × 390. Desktop stays at DPR 1. Check the actual camera origin, canvas edges, progress through the chunk boundary, an opaque four-way tile junction, and replacement of a lost projected chunk. Use the joystick on the phone layout and arrows on desktop. The phone check holds the joystick with a pointer. The timing harness separately uses touch input.
+
+Run `npm run play -- phone-webkit field-motion` on a locally built package. The captures use CSS dimensions to stay within the run budget. Pixel alignment is measured from the rendered canvas transform before capture. Compare the same paths by eye on a real device before drawing conclusions about display shimmer.
+
 ## Field timing
 
 Use the [local benchmark](../qa/field-bench.cjs) from a registered checkout in `game/`. Build the exact commit with `node -e "require('./qa/package.cjs').build()"`. Keep another verified pre-change package in its own registered output until the comparison finishes. Set `$before` to that package’s absolute `dist` path in PowerShell. Run on a quiet machine, one benchmark at a time.
@@ -20,7 +26,7 @@ node qa/temporary.cjs qa/field-bench.cjs --before "$before" --old-zoom 115 --dia
 node qa/temporary.cjs qa/field-bench.cjs --before "$before" --old-zoom 115 --directions --runs 3
 ```
 
-The first command compares the same effective 115% on both builds. The candidate starts with a saved 110% and must clamp it to 115%. Omit `--old-zoom` to also measure the previous 110% on each pass. The candidate measurement is shared across both comparisons. Each profile reverses build order on even runs. For standalone sampling, use `--baseline` in the pre-change checkout when the script is available there, or no arguments in the candidate. Use `--profile desktop` or `--profile phone` to isolate one device. Each window lasts 1,600 ms by default. For longer observations set `--ms` up to 10,000. A changed street, blocked input, unexpected zoom or interrupted capture invalidates the run. Check the raw evidence and [controls](../qa/system/field-bench.test.cjs) before investigating a new route.
+The first command compares the same effective 115% on both builds. The candidate starts with a saved 110% and must clamp it to 115%. Only omit `--old-zoom` for historical packages that actually support 110%. Each walk must travel at least half a tile even at the shortest window. The candidate measurement is shared across both comparisons. Each profile reverses build order on even runs. For standalone sampling, use `--baseline` in the pre-change checkout when the script is available there, or no arguments in the candidate. Use `--profile desktop` or `--profile phone` to isolate one device. Each window lasts 1,600 ms by default. For longer observations set `--ms` up to 10,000. A changed street, blocked input, unexpected zoom or interrupted capture invalidates the run. Check the raw evidence and [controls](../qa/system/field-bench.test.cjs) before investigating a new route.
 
 Each trial uses a fresh headless Chromium context with a synthetic account and seeded random stream. The desktop is 1280×800 at DPR 1 with ArrowRight. The 390×720 phone uses DPR 3 and holds a touch on the walking part of the joystick. Real time and ambient activity still vary. Navigation and Play durations end at a settled field. After idle at spawn, a prepared hop sets up each walk. The first pass and immediate repeat start on the same line through Tallyport, Aldermoot or woodland. The log separates entry and fade time from walking. First visits can share warm assets, especially near spawn.
 
@@ -39,6 +45,8 @@ The [bounty board journey](../qa/journey/bounty.cjs) needs an open escape diagon
 The level-nine protection journey must load a save with a legacy demand. Capture the stored bytes during the same browser operation that saves the synthetic demand. Load those bytes once before the game boots on reload. Check the demand ID at both boundaries. A live law tick can otherwise clear it before reload and leave the migration untested.
 
 ## Decision log
+
+- 2026-12-29. Add a regular DPR 3 walking check for both phone engines and check the original desktop scale separately. Leave existing profiles, gestures and timings intact.
 
 - 2026-12-29. Separate direction-sensitive walks from the original horizontal measurements and count new terrain canvases independently of cache lookups.
 

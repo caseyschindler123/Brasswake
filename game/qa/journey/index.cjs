@@ -385,6 +385,7 @@ module.exports = [
   ...require('./household.cjs'),
   ...require('./shore.cjs'),
   ...require('./grounds.cjs'),
+  ...require('./field-motion.cjs'),
   ...require('./living-wilderness.cjs'),
   ...require('./blackwake.cjs'),
   ...require('./bounty.cjs'),
