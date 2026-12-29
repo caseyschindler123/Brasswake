@@ -4,9 +4,9 @@
 
 Keep background effects and cache work separate from movement, timing and contact. Consult [art direction](../03_ART_STYLE.md), [creature animation](../CREATURE_ANIMATION.md) and [character registration](../character-assets/README.md) for the approved visuals.
 
-**Code**  [projected_terrain.js](../../src/rendering/projected_terrain.js) · [scene_landscape.js](../../src/scene_landscape.js) · [scene_town_windows.js](../../src/scene_town_windows.js) · [scene_environment.js](../../src/scene_environment.js) · [scene_b.js](../../src/scene_b.js)
+**Code**  [field_projection.js](../../src/rendering/field_projection.js) · [field_captions.js](../../src/rendering/field_captions.js) · [projected_terrain.js](../../src/rendering/projected_terrain.js) · [scene_landscape.js](../../src/scene_landscape.js) · [scene_town_windows.js](../../src/scene_town_windows.js) · [scene_environment.js](../../src/scene_environment.js) · [scene_b.js](../../src/scene_b.js)
 
-**Checks**  [field-hud.test.cjs](../../qa/rules/field-hud.test.cjs) · [daylight.test.cjs](../../qa/rules/daylight.test.cjs) · [gameplay.test.cjs](../../qa/rules/gameplay.test.cjs) · [wildlife-motion.test.cjs](../../qa/rules/wildlife-motion.test.cjs) · [performance.cjs](../../qa/journey/performance.cjs)
+**Checks**  [field-motion.cjs](../../qa/journey/field-motion.cjs) · [field-hud.test.cjs](../../qa/rules/field-hud.test.cjs) · [daylight.test.cjs](../../qa/rules/daylight.test.cjs) · [gameplay.test.cjs](../../qa/rules/gameplay.test.cjs) · [wildlife-motion.test.cjs](../../qa/rules/wildlife-motion.test.cjs) · [performance.cjs](../../qa/journey/performance.cjs)
 
 ## Wildlife
 
@@ -74,6 +74,17 @@ The [overworld ground pass](../../src/rendering/projected_terrain.js) draws the 
 **Town window rendering.** Measured windows skip interior raster work when the entire projected opening is above or below the canvas. Partly visible openings still paint in the same frame and at the same depth. Skip distant room occupants only beyond the aperture and doorway light margins.
 
 **Phone frame timing.** The world canvas and native-resolution overlay retain their own backing scales. Scene rendering skips offscreen label work, resizes backing buffers only when their dimensions change, and limits sight traces to actors that can use them. Settings → Frame timing records up to 3,600 active scene intervals in memory. The clipboard report includes the build ID, viewport and canvas sizes, DPR, safe areas and standalone status. It excludes route, save and character fields. Local desktop WebKit timings do not establish physical iPhone performance.
+
+### Walking comparison on 29 December 2026
+
+The [paired walking check](../BROWSER_DEVELOPMENT.md) compared `d9bdf602` and `0f32871b` in local Chromium at 115% zoom. Alternate build order and include each repeat. Each row pools 100 walks per build over seven routes. FPS is the frame count divided by total walking time. Long frames exceed 100 ms. Ground memory estimates retained terrain pixels only.
+
+| Viewport | FPS | 95th percentile frame | Long frames | Peak ground |
+|---|---:|---:|---:|---:|
+| 1280 × 800 at DPR 1 | 24.2 → 30.1 | 66.8 → 66.6 ms | 47 → 39 | 34.1 → 39.8 MiB |
+| 390 × 720 at DPR 3 | 24.9 → 26.0 | 66.7 → 66.7 ms | 49 → 44 | 15.9 → 15.9 MiB |
+
+The emulated phone lost about 2.5% going up. Walking down the quay produced 19 long frames, up from 13. Its median time to settle on entry rose by about 1.6–2.6 seconds across the two route groups. Other work shared the machine. Recheck those cases before extending the prediction distance or increasing cache sizes. On physical phones compare vertical motion on grass and paving, then check signs and overhead names while turning.
 
 ## Boat approvals
 
