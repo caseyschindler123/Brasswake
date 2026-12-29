@@ -6,6 +6,74 @@ const {sourcePath}=require('../source.cjs');
 const env=require(sourcePath('seasonal_environment')), calendar=require(sourcePath('world_calendar'));
 const game=fs.readFileSync(sourcePath('game'),'utf8');
 
+test('Ordinary rocks keep their exact raster offset from grass in four travel directions',()=>{
+  const world={w:3000,h:3000}, P={},cam={};
+  const ctx={world,map:world,P,cam,T:16,K:3,TallyportPlan:{tileMetres:1.5},vw:170,vh:287,host:{},
+    lessonFrame:null,currentDojo:()=>null,townWindowFrame(){},regionalRoofFrame(){},onWaterLevel:()=>false,
+    regionalElevation:()=>0,householdGroundElevation:()=>0,lw:im=>im.width/3};
+  const draw=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const placement=draw.match(/const X = ([^;]+?), w = lw\(im\) \* \(sc \|\| 1\), h = layer\.drawnHeight/);
+  assert.ok(placement,'Use the actual layer blit placement');
+  const sample=require('node:vm').runInNewContext(fs.readFileSync(sourcePath('scene_tallyport_view'),'utf8')+`
+    (x,y,width)=>{
+      setTallyCamera(P.fx,P.fy,85,143.5);
+      cam.x=P.fx*T+8-85;cam.y=P.fy*T+8-143.5;
+      const ox0=Math.round(cam.x*K)/K,oy0=Math.round(cam.y*K)/K;
+      const rock=[y*T+15,{width},x*T+8-width/K/2,y*T+15-(42/K-1)];
+      tallySceneryLayers([rock]);
+      const [,,px,py]=rock;
+      const X = ${placement[1]};
+      const [gx,gy]=tallyView.project(x+.5,y+.5);
+      return [Math.round(X*K)-Math.round(gx*K),Math.round(Y*K)-Math.round(gy*K)];
+    }`,ctx);
+  for(const [x,y] of [[1026,2043],[1420,1176]])for(const width of [52,53])
+    for(const [a,b] of [[1,1],[-1,-1],[1,-1],[-1,1]]){
+      const offsets=new Set();
+      for(let i=0;i<240;i++){
+        P.fx=x+a*i*.05;P.fy=y+b*i*.05;
+        offsets.add(sample(x+5,y+5,width).join(','));
+      }
+      assert.equal(offsets.size,1,'Rock shifted against terrain '+[...offsets].join(' / '));
+    }
+});
+
+test('Names retain fractional head positions and still yield to overlapping fixture controls',()=>{
+  const code=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const style={},label={style,classList:{toggle(){}}},person={},plate={label,width:40,height:24};
+  const place=require('node:vm').runInNewContext(code.slice(code.indexOf('function placeNpcLabels('),
+    code.indexOf('function discoveryGlimmer('))+';placeNpcLabels',
+    {ov:{width:1170},dpr:3,GUIDE:null,clamp:(n,min,max)=>Math.max(min,Math.min(max,n)),
+      npcLabels:new Map([[person,plate]]),labelTargets:[],placeMurdererTaunt(){}});
+  for(let i=0;i<30;i++){
+    plate.x=174+i*2.3/3;plate.y=288-i*2.3/3;
+    place([person],null,null);
+    const at=style.transform?.match(/translate\(([\d.]+)px,\s*([\d.]+)px\)/);
+    assert.equal(at?Number(at[1]):parseFloat(style.left),plate.x);
+    assert.equal(at?Number(at[2]):parseFloat(style.top),plate.y);
+    assert.equal(style.pointerEvents,'');
+  }
+  plate.x=0;place([person],{left:0,right:28,top:230,bottom:300},null);
+  assert.equal(style.pointerEvents,'none');
+  assert.match(style.transform,/translate\(23px,/);
+});
+
+test('Road sign letters keep one raster at fractional coordinates and bound retained captions',()=>{
+  const code=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const images=[],positions=[];
+  let painted=0;
+  const draw=require('node:vm').runInNewContext(code.slice(code.indexOf('const signCaptions='),
+    code.indexOf('function renderNpcLabel('))+';drawSignCaption',
+    {dpr:3,mk:(width,height)=>({width,height,getContext:()=>({strokeText(){},fillText(){painted++;}})})});
+  const g={save(){},restore(){},drawImage(im,x,y){images.push(im);positions.push([x+im.width/2,y+54]);}};
+  for(let i=0;i<12;i++)draw(g,'Town signpost',151.2,217.3+i*2.3,275);
+  assert.equal(painted,1);
+  assert.equal(positions[1][0],151.2);
+  assert.ok(Math.abs(positions[1][1]-219.6)<1e-8);
+  for(let i=0;i<4;i++)draw(g,'Post '+i,151,217,275);
+  draw(g,'Town signpost',151,217,275);
+  assert.notEqual(images[0],images.at(-1));
+});
+
 test('night light follows the player without terrain rounding while lamps stay on the ground grid',()=>{
   const beams=[];
   const brush={fillRect(){},clearRect(){},save(){},restore(){},drawImage(){},

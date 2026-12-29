@@ -273,7 +273,7 @@ table.res .nul { color: var(--dim); font-style: italic; }
   color:#fff1d5;font:600 14px/1.2 var(--body);text-align:center;
 }
 .npc-nameplate {
-  position:absolute;transform:translate(-50%,-100%);padding:4px 5px;min-height:24px;
+  position:absolute;left:0;top:0;padding:4px 5px;min-height:24px;
   border:0;background:transparent;color:#fff2ce;text-align:center;white-space:nowrap;
   font:400 14px/1.05 var(--body);text-shadow:0 1px 2px #130a04,0 1px 4px #130a04;
   -webkit-text-stroke:2px #241609;paint-order:stroke fill;

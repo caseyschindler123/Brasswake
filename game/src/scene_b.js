@@ -4410,6 +4410,28 @@
     if(e.humanFleeing && host.combatEnabled?.())host.combatSelect?.(e,false);
     else host.selectContact?.(e);
   }
+  // A moving canvas text baseline can jump to adjacent pixels. Paint the
+  // lettering once and move its image with the sign's fractional target.
+  const signCaptions=new Map();
+  function drawSignCaption(g,text,x,y,width){
+    const key=[text,g.font,g.fillStyle,width,dpr].join('|');
+    let caption=signCaptions.get(key);
+    const baseline=Math.ceil(18*dpr);
+    if(!caption){
+      caption=mk(Math.ceil(width/2+2*dpr)*2,baseline+Math.ceil(7*dpr));
+      const brush=caption.getContext('2d');
+      brush.textAlign='center';brush.font=g.font;
+      brush.strokeStyle=g.strokeStyle;brush.lineWidth=g.lineWidth;brush.fillStyle=g.fillStyle;
+      brush.strokeText(text,caption.width/2,baseline);
+      brush.fillText(text,caption.width/2,baseline);
+      if(signCaptions.size>=4)signCaptions.delete(signCaptions.keys().next().value);
+      signCaptions.set(key,caption);
+    }
+    g.save();
+    g.imageSmoothingEnabled=true;
+    g.drawImage(caption,x-caption.width/2,y-baseline);
+    g.restore();
+  }
   function renderNpcLabel(e, x, y, selected = false, calling = false, mark = null) {
     const human = humanNameplate(e) || e.blackwakeResident || e.kind === 'tavern'
       ? host.humanPlate?.(e) : null;
@@ -4540,11 +4562,12 @@
       const {label,width:w,height:h}=plate;
       // Overlap never moves or removes a name. Only the viewport edges may
       // constrain the anchor. Draw the caller above the other names.
-      const x=Math.round(clamp(plate.x,w/2+3,width-w/2-3));
-      const bottom=Math.round(plate.y);
+      const x=clamp(plate.x,w/2+3,width-w/2-3);
+      const bottom=plate.y;
       const top=bottom-h,left=x-w/2,right=x+w/2;
-      label.style.left=x+'px';
-      label.style.top=bottom+'px';
+      // Keep the text and hit box together at the projected head. A whole
+      // CSS pixel can span several of the world canvas's motion steps.
+      label.style.transform='translate('+x+'px,'+bottom+'px) translate(-50%,-100%)';
       label.style.zIndex=plate.calling?'3':plate.selected?'2':speaker===GUIDE?'1':'0';
       // Keep existing fixture and combat taps reachable under visible text.
       const overlaps=(left,right,top)=>(status&&left<status.right&&right>status.left&&top<status.bottom&&bottom>status.top)||
@@ -6364,7 +6387,7 @@
     updateAmbientCanopies(list,ox0,oy0,now);
     list.sort((a, c2) => a[0] - c2[0]);
     const people=beginPeople();
-    for (const layer of list) { if(layer.householdWindowOnly)continue; if((tallyView||layer.householdFurnishing||layer.boat||layer.waterContact)&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1);
+    for (const layer of list) { if(layer.householdWindowOnly)continue; if((tallyView||layer.householdFurnishing||layer.boat||layer.waterContact)&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = layerPixel(px - ox0), Y = layerPixel(py - oy0), w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1);
     if(im.characterStudy&&im.detail){
       const surface=layer.wade?Y+((im.originY??im.height)/K-wadeHeight(layer.wade))*sc:null;
       g=people.draw(im,X,Y,w,h,flip,al,fl,surface,layer.floorClip);
@@ -6580,9 +6603,12 @@
           if (!measuredCaption) {
             o.lineWidth = 3 * dpr;
             o.strokeStyle = 'rgba(8,10,12,.85)';
-            o.strokeText(txt, labelX, y);
             o.fillStyle = e.kind === 'mon' || e.kind === 'guard' ? (e.inst && e.inst.elite ? '#f3a53f' : '#e8b0a0') : e.kind === 'boss' ? '#e06a50' : '#ece5d0';
-            o.fillText(txt, labelX, y);
+            if(e.kind==='roadsign')drawSignCaption(o,txt,labelX,y,width);
+            else {
+              o.strokeText(txt, labelX, y);
+              o.fillText(txt, labelX, y);
+            }
           }
           if (danger) {
             const [heroX,heroY]=sceneGroundPoint(P.fx+.5,P.fy+.5).map(n=>n*z);
