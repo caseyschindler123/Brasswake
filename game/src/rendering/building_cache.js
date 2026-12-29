@@ -4,7 +4,7 @@ const BuildingCache = (() => {
   function create(budgetBytes) {
     if (!Number.isSafeInteger(budgetBytes) || budgetBytes < 0) throw new RangeError('Invalid building cache budget');
     const entries = new Map(), references = new Map(), retired = [];
-    let bytes = 0, version, frame = null;
+    let bytes = 0, builds = 0, version, frame = null;
 
     function release(entry) {
       for (const canvas of entry.canvases) {
@@ -38,6 +38,7 @@ const BuildingCache = (() => {
         entries.delete(owner);
       } else {
         const view = factory();
+        builds++;
         const canvases = new Set([view.floor, view.roof,
           ...view.walls.map(layer => layer.image), ...(view.upperWalls || []).map(layer => layer.image),
           ...view.furniture.map(layer => layer.image)]);
@@ -77,7 +78,7 @@ const BuildingCache = (() => {
       frame = null;
     }
 
-    const stats = () => ({ budgetBytes, bytes, views: entries.size, canvases: references.size });
+    const stats = () => ({ budgetBytes, bytes, views: entries.size, canvases: references.size, builds });
     return { get, beginFrame, endFrame, stats };
   }
 

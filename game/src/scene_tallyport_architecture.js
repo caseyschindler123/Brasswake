@@ -65,8 +65,8 @@
   const TallyportArchitecture = (() => {
     const cache = new Map(), swatches = new Map(), doorStates = new WeakMap();
     const roomKeys = new WeakMap();
-    const shellBudget = 32 * 1024 * 1024, shellScale = 2;
-    let bytes = 0, lastInterior = null, revealLayer, hits = 0, builds = 0;
+    const shellBudget = (typeof fieldLab !== 'undefined' && fieldLab?.smallCache ? 8 : 32) * 1024 * 1024, shellScale = 2;
+    let bytes = 0, lastInterior = null, revealLayer, hits = 0, builds = 0, shellBuilds = 0;
     // Account for the scratch canvas used to rasterize the faded layer.
     const bufferBytes=()=>revealLayer?revealLayer.width*revealLayer.height*4:0;
     function trimShells(){
@@ -74,7 +74,10 @@
         const [old,v]=cache.entries().next().value;cache.delete(old);bytes-=v.bytes;
       }
     }
-    function stats() {
+    function stats(totalsOnly) {
+      // Lab samples must count exteriors as well as room parts without
+      // retaining or copying the full debug inventory.
+      if(totalsOnly===true)return {bytes,budgetBytes:shellBudget,builds:builds+shellBuilds};
       const entries=Array.from(cache);
       const surfaces=entries.flatMap(([,item])=>[item.canvas,...(item.previews||[]).map(p=>p.canvas)]);
       const opacityBytes=entries.reduce((sum,[,item])=>sum+(item.opacity?.byteLength||0),0);
@@ -750,7 +753,7 @@
       const opacity=buildingOpacity(g.getImageData(0,0,canvas.width,canvas.height).data);
       const item={canvas,opacity,previews,px,py,w,h,snow,version:artVer,complete,bytes:size(canvas)+opacity.byteLength+
         previews.reduce((sum,p)=>sum+size(p.canvas),0)};
-      cache.set(key,item);bytes+=item.bytes;
+      cache.set(key,item);bytes+=item.bytes;shellBuilds++;
       trimShells();
       return item;
     }
