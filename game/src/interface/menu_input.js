@@ -121,6 +121,7 @@ const MenuInput = (() => {
       if (pageId === 'ledger.circle' && disclosure.closest('.sql-study')) return disclosure.closest('[data-registered-activity="mastery"]');
       if (disclosure.closest('.combat-query-reference')) return disclosure.closest('.sql-workbench');
       if (pageId === 'loot' && disclosure.matches('details.loot-sql-review')) return disclosure;
+      if (pageId === 'games.poker' && disclosure.matches('.post-action-sql > details.sql-explain')) return disclosure;
       if (pageId === 'combat.details' &&
           (disclosure.matches('details.sql-worked') || disclosure.matches('details.sql-explain'))) return disclosure;
       if ((pageId === 'combat.details' || pageId === 'loot') && disclosure.matches('details.query-disclosure')) {

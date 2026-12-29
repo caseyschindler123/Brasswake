@@ -350,7 +350,7 @@ const Sound = (() => {
     "s_bow": 0.311973,
     "s_miss": 0.468435,
     "s_chip_one": 0.160998,
-    "s_chip_few": 0.365986,
+    "s_chip_few": 0.221451,
     "s_chip_stack": 0.785986,
     "s_coins": 0.67034,
     "s_cast_spark": 0.505986,
@@ -1750,12 +1750,11 @@ const Sound = (() => {
       const s = src();
       if (!s || s.fight || s.title || s.venue || s.dun) return;
     }
-    // One muted knuckle impact, with a short wood resonance on the Effects bus.
+    // A fingertip on padded felt. A soft contact and a brief cloth sound, without a pitched tail.
     if (name === 'pokerCheck') {
       const t=ctx.currentTime;
-      noise(t,.066,.17,'bandpass',1650,620,1.2);
-      tone('sine',312,189,t,.001,.098,.27);
-      tone('sine',715,538,t,.001,.046,.09);
+      noise(t,.083,.62,'lowpass',710,300,.6);
+      noise(t,.046,.16,'bandpass',1580,800,.7);
       return;
     }
     // A distant rider must never synthesize a full-volume step at the listener.

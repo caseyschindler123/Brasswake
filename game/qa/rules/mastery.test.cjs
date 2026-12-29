@@ -237,6 +237,7 @@ test('allowances, invitations, personal retention, upgrade and identity survive 
   function answer(at) {
     const task = M.checkTask(world,0,at);
     assert.ok(task);
+    assert.match(task.ask,/\?\nA\) [^\n]+\nB\) [^\n]+(?:\nC\) [^\n]+)?\nEnd your SQL with -- choice:/);
     return submit(world,task,task.sql+' -- choice: '+task.assessment.answer,{at});
   }
   answer(2*day);

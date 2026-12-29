@@ -131,6 +131,8 @@ Magery unlocks Frost Dart (45, slowing), Mend (60), Ward (70), Sunlance (80, pie
 
 ### Battle interface
 
+Keep the target, Circle and action allowance in the battle controls. The [workbench](menus.md#query-workspace) shows the business question once. Include the required result columns and sort order in that question. Readiness help, requested hints and feedback still appear when applicable.
+
 **Action bar refresh.** The action bar reads the scene once per combat snapshot. Attacks keep the selected target and support actions still use the strongest pursuer. The controller shares sight, footing and pause checks only within that snapshot. Stealing checks the actual speaker separately. The Technique Book still requests the complete catalog. Requests, approaches and final commitments check live conditions again.
 
 Only settled idle creatures with zero awareness, no windup and no active return or pursuit anchor may skip distant detection work. Strike timers still run first. The ordinary movement pass processes decay and dying actors before skipping distance checks for stationary bystanders and fixtures. Alert, chase, leash and return transitions keep their ordinary update order.
@@ -174,6 +176,8 @@ Take stats from [combat profiles](../../src/creature_combat_profiles.js). Audit 
 ## Decision log
 
 - 2026-12-29. Planned transient cues for the attack family and guard pose. Retained the combat clock, reach and damage rules.
+
+- 2026-12-29. Show each report once. Removed the repeated result summary without changing attack or assist rules.
 
 - 2026-12-29. Use placement profiles for ordinary combat comparisons. Document hit and damage rules separately, including Fencing’s skill contribution, shared allowances, Assist, Backstab and recovery exceptions. Mana Siphon restores the player’s mana without reducing the target’s pool.
 

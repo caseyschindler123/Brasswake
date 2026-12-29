@@ -48,6 +48,10 @@ Use brief status text during a wait and a clear action after a load failure. On 
 
 ## Instructions and SQL
 
+Write the SQL request as a modern workplace task. Start with what the learner should find or change. For example, “List all customer names, including duplicates.” Put the opponent, Circle, submission limit, costs and rewards in the surrounding controls. Omit stock introductions such as “In this sample”. State the required columns once in the right order. Specify filters, inclusive dates, units, labels, tie rules and required techniques when they affect grading.
+
+Review each rendered variation alongside its reference SQL, including the easiest and withheld versions. Check singular and plural forms, dates, field names, punctuation and tappable values. Ensure a new learner can recover every requirement from the question without seeing the answer. Keep practice writes clearly identified. Check saved and campaign copies as well as newly issued questions.
+
 Use the labels the player can see. For example, the crossing uses **Run query**. A sign, heading, item caption or brief status such as "Saved" can be short when the context makes its meaning clear. Dialogue, narration, quest premises, task instructions, lessons and explanatory feedback follow the natural-prose rules above. A task instruction should state the action: "Show the names and cities of [tier]-tier customers in the [region] region" gives the player more direction than "[Tier]-tier customers in the [region] region." Feedback says what happened, where to look, or what the player can do next. Give actual numbers for rewards and healing when the game knows them.
 
 People in Brasswake call their magical language SQL. Show what someone can do with it. Tamsin pulls a rope tight. Odalys moves a training dummy with two fingers. Nobody knows why SQL works. Even a master who can control a movement precisely can admit that. A character can have a personal belief about where SQL came from. Let other people disagree.
@@ -77,6 +81,8 @@ Choose executable checks using the environment-use guide in `game/docs/05_CODING
 During the prose pass, restore omitted grammar wherever brevity has made a line sound clipped. Read it aloud again in the full exchange, checking contractions, connections between thoughts and variation in rhythm. Keep a fragment when the scene gives it a natural purpose. Recheck meaning and voice after any shortening; do not treat a scan for fragments as a substitute for editorial review.
 
 ## Decision log
+
+- 2026-12-29. Review SQL wording against each result and keep game context outside the business question.
 
 - 2026-12-27. Require an independent agent to read changed dialogue and scripted scenes in context.
 

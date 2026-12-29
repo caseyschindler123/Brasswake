@@ -33,6 +33,8 @@ The Bag shows the paper doll, worn slots, item icons, supply counts and gold. Ta
 
 ### Phone layout and touch alignment
 
+Tap **Explain** on a missed poker read to compare the submitted query and the solution. This uses the same touch handling as the Attack review. The comparison closes with **Back to table**.
+
 Phone play supports portrait and landscape touch input, with 844×390 as the standard landscape test viewport. The installed game follows device orientation. The phone play surface uses document coordinates and resets a displaced page origin after the keyboard closes or the browser resumes. Long content scrolls in its own panel. The world camera centers the player in free exploration. World dialogue uses a consistent bottom panel. The camera stays centered while the player reads. The live battle SQL workspace fills the screen and pauses the encounter while the player edits.
 
 Touch alignment can fail while the game window still looks correctly placed. After rotation, browser chrome changes, a keyboard dismissal or a return from the background, the joystick, world targets and map must respond at their displayed positions without reopening the game. Preserve the SQL draft and caret while the native keyboard pans the page. The phone scenarios exercise displacement with and without rotation. The intermittent offset on physical iPhone hardware remains unverified. [December 1 release evidence](../RELEASE_HISTORY.md#fixed-conversations-selected-steal-touch-recovery-and-dungeon-exteriors)
@@ -48,6 +50,10 @@ The phone shell uses a standalone manifest, viewport-fit, opaque status backing 
 - **Query keyboard.** The [shared editor](../../src/menu_sql_workbench.js) offers `,` `*` `'` `+` `-` `=` `(` `)` directly. Tap a symbol to insert it at the caret or replace the selection. **Symbols** toggles additional operators and punctuation. Use the keyboard icon to type on the device. Computer keyboards work directly in the draft. The [Effects control](audio.md) governs key taps.
 
 ## Query workspace
+
+The keyboard icon in [MenuSqlWorkbench](../../src/menu_sql_workbench.js) requests the device keyboard. Keep focus and the change to text input together inside the original finger lift. The workbench owns this gesture in registered menus and standalone lessons. A later click must never toggle it again. Ignore cancelled touches, drags and inactive or read-only editors. Preserve the draft, selection and scroll when switching modes. Mouse and assistive activation still use click.
+
+The [contract journey](../../qa/journey/index.cjs) checks focus during the touch, typing, selection and dismissal. The [poker journey](../../qa/journey/night.cjs) checks the same switch in a registered menu. For a physical iPhone check, tap the keyboard icon once, type with the visible keyboard, hide it, then reopen it after rotating the phone. Verify the same draft, caret and working shortcuts. Emulated focus alone cannot establish whether the system keyboard appeared.
 
 Action queries use the same writing area as Attack. Open the instructions to review the task, costs and risks. Scroll inside them for more. Choose Leave to exit foraging. If asked, choose Cancel to keep your draft or Leave to return. Leaving gives no reward and does not undo earlier actions.
 
@@ -76,7 +82,11 @@ Tap the task preview to focus the selected row in the Journal. Choose **Track** 
 
 ## Registered menus
 
-**Town shops.** Reuse the [vendor guide](../guides/menus.md) examples. Mixed goods use `shop.stallkeeper` with Buy, Sell and Services. Singular equipment uses `shop.specialist` and `shop.offer` for inspection, comparison and receipt. Preserve Back and Close. At a stall, select two hides and check all five dock controls. The final button reads Review with the accessible name Review sale. Confirm the named goods on the next page. Check portrait, landscape and desktop.
+**Retail shops.** Use [the shared stallkeeper](../guides/menus.md) for ordinary retail, including specialists, rural sellers and the Wayfarer. Keep the same counter when a seller changes stock or moves to another building. Show only supported sections in Buy, Sell, Services order. A single section opens directly. Keep Sell available to buyers even when the current bag contains nothing eligible.
+
+Use quantity controls for supplies. Inspect unique stock and compare gear through `shop.offer` from Buy. Review ordinary sales through `market.sale-review`. Catch and hide buyers keep their own settlement rules under Sell. Preserve service destinations, Back, Close, focus, prices and eligibility. Treatment, stabling and household trading retain their dedicated screens.
+
+Verify the page behind the offer as well as the receipt. Enter through the actual NPC, inspect equipment, return to Buy and open Sell. At a mixed stall, select two hides and check all five dock controls. The final button reads Review with the accessible name Review sale. Confirm the named goods on the next page. Check portrait, landscape and desktop.
 
 Sheets with choices use the available viewport height to decide whether the buttons need to scroll. Moving the buttons changes the sheet’s own height. Measuring that height again can move a different action under a player’s finger.
 
@@ -96,6 +106,9 @@ Check the [route manifest](../../src/interface/menu_manifest.js) alongside the S
 Painted named speakers use the shared brass frame in ship, story and repeat conversations. At 390 × 720 it measures 96 × 96 CSS pixels, at 844 × 390 it measures 80 × 80 and on desktop 128 × 128. The passage flows beneath the frame. Unavailable paintings leave no empty frame. Occupation-only counters, item previews, reports and the paper doll keep their own dimensions.
 
 ## Decision log
+
+- 2026-12-29. Use the stallkeeper for retail and handle the SQL keyboard at touch release. Physical iPhone keyboard visibility still needs a device check.
+- 2026-12-29. Accept taps on Explain inside the active poker SQL review. Keep betting controls on the table.
 
 - 2026-12-29. Keep the existing loading screen in place through automatic sound recovery. Let players return to the roster without changing sound preferences.
 

@@ -7578,8 +7578,8 @@
   },
   {
     "path": "art/fx/s_chip_few.wav",
-    "size": 16184,
-    "sha256": "9b34e2687515ac0c0183ce64592cf20728e1965200c5e215dda3ee026f55b553"
+    "size": 9810,
+    "sha256": "6a8530596d0144aa2fd9f06b78198303a44a692411f4a67df362eae001a9c11a"
   },
   {
     "path": "art/fx/s_chip_stack.wav",

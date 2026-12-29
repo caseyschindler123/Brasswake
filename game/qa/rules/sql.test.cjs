@@ -8,7 +8,68 @@ const Advanced = require('../../src/advanced_sql');
 const Curriculum = require('../../src/profession_curriculum');
 const Feedback = require('../../src/query_feedback');
 
+test('professional SQL prompts give the assignment directly across both feeds and all lesson modes', () => {
+  const {concepts, variants} = Curriculum.catalog();
+  const feeds = new Set();
+  for (const {id:conceptId} of concepts) for (const {id:variantId,presentation} of variants) {
+    const task = Curriculum.buildTask({profession:'farming', conceptId, variantId, presentation, seed:117});
+    assert.ok(task, conceptId + '/' + variantId);
+    feeds.add(task.datasetKey);
+    assert.equal(task.ask, task.objective.text, task.id);
+    assert.doesNotMatch(task.ask, /\b(?:Northline|practice table|dispatch exactly|in this sample|include the boundary|undefined)\b/i);
+    assert.ok(task.tables.some(table => task.ask.includes(table)) || task.check, task.ask);
+    if (conceptId === 'case') for (const value of ['urgent','next','hold']) assert.ok(task.ask.includes('‘'+value+'’'));
+  }
+  assert.deepEqual([...feeds].sort(), ['inbound','outbound']);
+  const shipping = Curriculum.practiceWriteForm(808);
+  assert.ok(shipping.ask.includes('‘High Local’') && shipping.sql.includes("'High Local'"));
+});
+
 before(async () => Engine.init(await require('sql.js/dist/sql-asm.js')(), World));
+
+test('resumed reports and advanced drills describe the business measure and required technique', () => {
+  const learning = require('../../src/learning');
+  const price = learning.businessById('practice.3.having-range');
+  assert.match(price.ask, /unit price/i);
+  assert.doesNotMatch(price.ask, /ounces/i);
+  const paid = learning.businessById('practice.3.having-comparison');
+  assert.match(paid.ask, /paid/i);
+  assert.match(paid.ask, /invoiced/i);
+  const required = {
+    cte:/\b(?:WITH|CTE)\b/, groupby:/\bGROUP BY\b/i, join:/\bJOIN\b/i, window:/\bwindow\b/i,
+    subquery:/\bsubquery\b/i, leftjoin:/\bLEFT JOIN\b/i, casewhen:/\bCASE\b/i,
+    exists:/\bEXISTS\b/i, union:/\bUNION\b/i, having:/\bHAVING\b/i
+  };
+  const drills = Object.keys(require('../../src/learning_drills')).map(id => learning.businessById(id));
+  const advanced = [...Advanced.tasks(9), ...Advanced.tasks(10)].filter(t => !t.northline);
+  for (const task of [...drills, ...advanced]) {
+    assert.doesNotMatch(task.ask, /^In this sample\b/i, task.id);
+    if (task.kind === 'dml') assert.match(task.ask, /\bpractice\b/i, task.id);
+    for (const key of task.must ?? []) assert.match(task.ask, required[key], task.id + ' requires ' + key);
+  }
+});
+
+test('the introductory order report and its practice questions use the same terms', () => {
+  const first = require('../../src/story/first_day');
+  const select = require('../../src/learning').CONCEPTS.find(c => c.id === 'select');
+  assert.equal(first.deckTask.ask, select.question);
+  for (const task of [...first.tasks, first.techniqueRound(2), first.dummyTask(0), first.dummyTask(1)]) {
+    assert.match(task.ask, /\borders?\b/i);
+    assert.doesNotMatch(task.ask, /\b(?:receipt|purchase)s?\b/i);
+  }
+});
+
+test('spent poker reads explain missing columns without combat power or a free repair',()=>{
+  const task={sql:'SELECT 1, 2'}, sql='SELECT 1';
+  const result=Engine.grade(task,sql);
+  const poker=Feedback.prepare(task,sql,result,Engine,true,{showPower:false});
+  assert.match(poker.message,/needs 2 columns/);
+  assert.doesNotMatch(poker.message,/power/i);
+  assert.match(Feedback.prepare(task,sql,result,Engine).message,/Query power/);
+  const broken=Engine.grade(task,'SELECT FROM');
+  assert.ok(broken.err);
+  assert.equal(Feedback.prepare(task,'SELECT FROM',broken,Engine,true,{showPower:false}).solution,task.sql);
+});
 
 test('sandbox counts materialized rows, never a stale prior write, and reset restores Northline',()=>{
   Engine.resetSandbox();

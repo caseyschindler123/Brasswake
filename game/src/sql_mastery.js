@@ -411,23 +411,23 @@ const SqlMastery = (() => {
   // from executing each SQL submission. All options stay outside task SQL.
   const checks = [
     [['What does a primary key identify?', 'One record', 'Every row with the same description'],
-      ['Why name columns in a regular export?', 'The report keeps its shape if a column is added', 'It makes duplicate rows impossible']],
-    [['What happens to an unknown comparison in WHERE?', 'The row is omitted', 'The row always passes'],
-      ['Why use a unique final sort key?', 'It fixes the order among ties', 'It removes ties from the report']],
+      ['Why list columns explicitly in a recurring export?', 'The report keeps its shape if a column is added', 'It makes duplicate rows impossible']],
+    [['What happens to a row when its WHERE condition evaluates to NULL?', 'The row is omitted', 'The row always passes'],
+      ['Why end an ORDER BY list with a unique key?', 'It fixes the order among ties', 'It removes ties from the report']],
     [['Does BETWEEN include the upper endpoint?', 'Yes', 'No'],
-      ['Why avoid DISTINCT when counting transactions?', 'Different transactions may have the same displayed values', 'It adds duplicate transactions']],
-    [['Does COUNT(amount) count missing amounts?', 'No', 'Yes'],
-      ['Why filter groups with HAVING?', 'Group totals exist after grouping', 'WHERE can only test text']],
-    [['One invoice has three matching lines. How many joined rows?', 'Three', 'One'],
-      ['Why group lines before joining invoice totals?', 'It prevents counting the header once per line', 'It removes all unpaid invoices']],
+      ['Why can DISTINCT undercount transactions?', 'Different transactions may have the same displayed values', 'It adds duplicate transactions']],
+    [['Does COUNT(amount) include rows where amount is NULL?', 'No', 'Yes'],
+      ['Why filter groups with HAVING?', 'HAVING tests the totals after grouping', 'WHERE can only test text']],
+    [['How many rows does an inner join return for one invoice with three matching lines?', 'Three', 'One'],
+      ['Why total the lines by invoice before joining them to invoice headers?', 'It prevents counting the header once per line', 'It removes all unpaid invoices']],
     [['What does EXISTS test?', 'Whether at least one row qualifies', 'Whether all projected values are non-null'],
-      ['Why correlate a subquery?', 'To evaluate a condition for the current outer row', 'To discard every repeated value']],
+      ['Why correlate a subquery?', 'To evaluate a condition for the current outer row', 'To remove all duplicates']],
     [['Which operation keeps duplicates from both inputs?', 'UNION ALL', 'UNION'],
-      ['Why replace missing amounts with zero only when justified?', 'Missing can mean unknown', 'A missing value always means zero']],
-    [['Does a window aggregate collapse input rows?', 'No', 'Yes'],
-      ['Why specify a ROWS frame?', 'To count physical rows even among peers', 'To force an output sort']],
-    [['What does ROLLBACK do here?', 'Undoes uncommitted changes', 'Commits the earlier statements'],
-      ['Why compare untouched records after a change?', 'A missing condition can affect unrelated rows', 'A commit verifies the business requirement']]
+      ['Why check what a missing amount means before replacing it with zero?', 'Missing can mean unknown', 'A missing value always means zero']],
+    [['Does a windowed SUM combine each group into one output row?', 'No', 'Yes'],
+      ['Why use a ROWS frame for a running total when sort values can tie?', 'To apply the frame one row at a time, even for tied values', 'To force an output sort']],
+    [['What does ROLLBACK do in an open transaction?', 'Undoes uncommitted changes', 'Commits the earlier statements'],
+      ['Why check rows that an update should have left unchanged?', 'A missing condition can affect unrelated rows', 'A commit verifies the business requirement']]
   ];
 
   // A partially correct explanation earns one point if both reports and
@@ -453,8 +453,8 @@ const SqlMastery = (() => {
     const options = flip ? [wrong,right] : [right,wrong];
     if (step) options.splice(Math.floor(actionRoll('why.' + task.id) * 3),0,partialReasons[circle]);
     const letter = option => 'ABC'[options.indexOf(option)];
-    const ask = task.ask + ' ' + question + ' ' + options.map(option => letter(option) + ') ' + option + '.').join(' ') +
-      ' End your SQL with -- choice: and the letter of the best answer.';
+    const ask = [task.ask, question, ...options.map(option => letter(option) + ') ' + option),
+      'End your SQL with -- choice: followed by the letter of the best answer.'].join('\n');
     const assessment = {kind:check.kind,step,round,learner:profile.name || '',answer:letter(right),
       partial:step ? letter(partialReasons[circle]) : null};
     return {...task,ask,assessment,tip:'',learningPrepared:true};

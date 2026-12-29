@@ -58,7 +58,8 @@ Named dungeon keepsakes roll at one in 500 eligible ordinary kills. Deep-boss we
 
 Vendor receipts contribute to spendable gold when the sale occurs. Equipped and unsold items stay in inventory.
 
-- At a merchant, Buy, Sell and Services are tabs over one list. A single eligible crop uses the same row as a longer list. Change quantities or select several eligible rows, review the total and settle once. Show the relevant purse or household balance and keep daily limits visible. A sale of five eligible oat bundles at two gold each credits ten household gold.
+- At retail counters, show Buy, Sell and Services in that order where available. With only one section, open it directly. Buy uses a basket for supplies and an individual offer for gear and other purchases that require inspection. For multiple units of one supply, show the quantity in the basket summary and receipt. The Armorer, Weaponsmith and travelling Wayfarer use the shared Sell basket and sale review. The Wayfarer keeps a separate buyer account and can accept stolen gear. Rural buyers retain their whole-lot hide quotes and the Fishmonger opens the catch picker from Sell. The harbour lesson opens the glove comparison over the Armorer’s stall. See the [retail template](../guides/menus.md).
+- At the household market a single eligible crop uses the same row as a longer list. Change quantities or select several eligible rows, review the total and settle once. Show the relevant purse or household balance and keep daily limits visible. A sale of five eligible oat bundles at two gold each credits ten household gold.
 
 - Always pair a coin illustration with its numeric value. The five positive ranges are 1, 2–9, 10–39, 40–99 and 100 or more. A different pile size never changes a price.
 
@@ -107,6 +108,7 @@ Match map, route, earned gear and SQL ability. Count travel, returns, menus, fai
 
 - 2026-12-27. Plan fixed regional stock and shared daily limits. Keep household payments and existing buyer budgets separate from purse purchases.
 
+- 2026-12-29. Share the Stallkeeper’s controls across town, rural and travelling retail while retaining local stock, daily limits and specialized reviews.
 - 2026-12-27. Connect the existing rules to the menus and vendors example and checks.
 
 - 2026-12-27. Preserve the return-time comparison and measurement limits.

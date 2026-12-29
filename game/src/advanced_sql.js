@@ -8,7 +8,7 @@ const AdvancedSQL = (() => {
   const pools = {
     9: Object.freeze([
       task(9, 'open-order-ledger', {
-        ask: 'Use a named WITH step to count the open orders for each account. Join the counts to customer accounts and show the IDs, names and open order counts of the six customer accounts with the most. Put the highest count first and use the lower account ID to break a tie.',
+        ask: 'Find the six accounts with the most ‘Open’ orders. Use WITH and GROUP BY to count orders by account, then JOIN customer_accounts. Show account ID, name and open order count. Sort by count descending, then by account ID ascending.',
         sql: `WITH order_counts AS (
   SELECT account_id, COUNT(*) AS open_orders
   FROM sales_orders WHERE status = 'Open' GROUP BY account_id
@@ -21,19 +21,19 @@ ORDER BY o.open_orders DESC, c.account_id LIMIT 6`,
         tip: 'Count the order rows before joining. The WITH step needs to return the account ID as well as the count.'
       }),
       task(9, 'category-price-range', {
-        ask: 'Use a named WITH step to get the lowest and highest unit price in each category. Show each category and the difference between those unit prices, rounded to two decimal places. Put the largest difference first and sort tied categories alphabetically.',
+        ask: 'Show each category and the difference between its highest and lowest unit prices, rounded to two decimal places. Use WITH and GROUP BY. Sort by difference, largest first, then by category A to Z.',
         sql: 'WITH prices AS (SELECT category, MIN(unit_price) AS low, MAX(unit_price) AS high FROM inventory_items GROUP BY category) SELECT category, ROUND(high - low, 2) AS spread FROM prices ORDER BY spread DESC, category',
         ret: 'category, spread', order: [1, 0], must: ['cte','groupby'], kw: ['WITH','MIN','MAX','GROUP BY','ROUND','ORDER BY'],
         tip: 'Calculate both ends of each unit price range in the named step, then subtract in the outer query.'
       }),
       task(9, 'first-customer-order', {
-        ask: 'Use a window function to find the earliest order for each account, taking the lower order ID on a date tie. Show the account name, order ID and order date for the first eight such orders by date, then ID.',
+        ask: 'Find each account’s first order using a window function. Break date ties by lower order ID. JOIN customer_accounts and show account name, order ID and date for the earliest eight first orders, sorted by date and then ID ascending.',
         sql: 'WITH firsts AS (SELECT account_id, order_id, order_date, ROW_NUMBER() OVER (PARTITION BY account_id ORDER BY order_date, order_id) AS n FROM sales_orders) SELECT c.name, f.order_id, f.order_date FROM firsts f JOIN customer_accounts c ON c.account_id = f.account_id WHERE f.n = 1 ORDER BY f.order_date, f.order_id LIMIT 8',
         ret: 'name, order_id, order_date', order: [2,1], must: ['window','join'], kw: ['ROW_NUMBER','OVER','PARTITION BY','JOIN','LIMIT'],
         tip: 'Number orders for each account before limiting the final report.'
       }),
       task(9, 'stock-leaders', {
-        ask: 'Number the items within each category by stock quantities, largest first. Break ties with the lower item ID. Use the row numbers to show only the first two items per category, with category, item ID, name, stock quantities and row number. Sort by category and then by row number.',
+        ask: 'Use a window function to number items within each category by quantity in stock, highest first. Break ties by lower item ID. Show category, item ID, name, quantity and row number for the first two items per category. Sort by category and row number.',
         sql: `SELECT category, item_id, name, stock_qty, stock_position
 FROM (
   SELECT category, item_id, name, stock_qty,
@@ -46,7 +46,7 @@ WHERE stock_position <= 2 ORDER BY category, stock_position`,
         tip: 'Compute ROW_NUMBER() in an inner query. The outer query can then filter on the row number.'
       }),
       task(9, 'regional-unpaid-bills', {
-        ask: 'Use a named WITH step to total each account’s outstanding balance, counting only invoices with amount above amount_paid. Join to customer accounts and total those balances for each pair of region and account tier. Show the region, tier and outstanding balance, largest amount first, then sort ties by region and tier A to Z.',
+        ask: 'Use WITH and GROUP BY to total unpaid balances by account. Include only invoices where amount exceeds amount_paid. JOIN customer_accounts and show region, tier and total balance rounded to two decimal places for each region and tier. Sort by balance descending, then region and tier A to Z.',
         sql: `WITH unpaid AS (
   SELECT account_id, SUM(amount - amount_paid) AS balance
   FROM billing_invoices WHERE amount > amount_paid GROUP BY account_id
@@ -59,7 +59,7 @@ GROUP BY c.region, c.tier ORDER BY unpaid_balance DESC, c.region, c.tier`,
         tip: 'The WITH step should give one row per account. Join that result to the customer accounts table to get the region and tier, then sum again.'
       }),
       task(9, 'vendor-price-check', {
-        ask: 'Use a subquery to find items above the average unit price for their own supplier. Join to suppliers and show the supplier name, item name and unit price. Put the ten highest unit prices first and use the lower item ID to break a tie.',
+        ask: 'Use a subquery to find items priced above their own supplier’s average unit price. JOIN suppliers and show supplier name, item name and unit price for the ten highest prices, highest first. Break ties by lower item ID.',
         sql: `SELECT v.name AS supplier_name, i.name AS item_name, i.unit_price
 FROM inventory_items i JOIN suppliers v ON v.supplier_id = i.supplier_id
 WHERE i.unit_price > (
@@ -73,19 +73,19 @@ ORDER BY i.unit_price DESC, i.item_id LIMIT 10`,
     ]),
     10: Object.freeze([
       task(10, 'stock-by-price-rank', {
-        ask: 'For each supplier and category, count its items and find their average unit price. Rank suppliers within each category by that unrounded average, with the highest unit price first and tied suppliers sharing a dense rank. Show the category, supplier name, item count, rounded average unit price and rank for the first two ranks. Sort by category, rank and supplier name.',
+        ask: 'Within each category, rank suppliers by unrounded average unit price, highest first. Ties share a rank without gaps. Show category, supplier name, item count, average price rounded to two decimal places and rank for ranks 1 and 2. Sort by category, rank and supplier name. Use WITH, GROUP BY, JOIN and a window function.',
         sql: 'WITH costs AS (SELECT supplier_id, category, COUNT(*) AS n, AVG(unit_price) AS price FROM inventory_items GROUP BY supplier_id, category), ranked AS (SELECT costs.*, DENSE_RANK() OVER (PARTITION BY category ORDER BY price DESC) AS pos FROM costs) SELECT r.category, v.name, r.n, ROUND(r.price, 2), r.pos FROM ranked r JOIN suppliers v ON v.supplier_id = r.supplier_id WHERE r.pos <= 2 ORDER BY r.category, r.pos, v.name',
         ret: 'category, name, item count, rounded average unit price, rank', order: [0,4,1], must: ['cte','groupby','window','join'], kw: ['WITH','COUNT','AVG','DENSE_RANK','OVER','JOIN'],
         tip: 'Rank one summarized row per supplier and category. Round the unit price only when displaying it.'
       }),
       task(10, 'order-sequence', {
-        ask: 'Find customer accounts with at least three orders. For each of their orders after the first, show the account name, order ID, its date and the preceding order date for that account. Within each account, use date and then order ID to find the preceding order. Show the ten latest rows, breaking date ties by higher order ID.',
+        ask: 'For accounts with at least three orders, find each order’s previous order date by ascending date and order ID. Exclude the first order per account. Show account name, order ID, date and previous date for the ten latest orders, newest first. Break ties by higher order ID. Use WITH, JOIN and a window function.',
         sql: 'WITH history AS (SELECT account_id, order_id, order_date, COUNT(*) OVER (PARTITION BY account_id) AS n, LAG(order_date) OVER (PARTITION BY account_id ORDER BY order_date, order_id) AS prior FROM sales_orders) SELECT c.name, h.order_id, h.order_date, h.prior FROM history h JOIN customer_accounts c ON h.account_id = c.account_id WHERE h.n >= 3 AND h.prior IS NOT NULL ORDER BY h.order_date DESC, h.order_id DESC LIMIT 10',
         ret: 'name, order_id, order_date, preceding date', order: [2,1], must: ['cte','join','window'], kw: ['WITH','COUNT','LAG','OVER','PARTITION BY','JOIN'],
         tip: 'Use an unordered window count for the account’s full history and an ordered window for LAG.'
       }),
       task(10, 'regional-shippers', {
-        ask: 'Count shipped orders per account, then rank customer accounts in each region by their counts. Equal counts share a rank and leave no gaps after a tie. Show the region, account ID, name, shipped order count and rank for customer accounts in the first or second rank. Sort by region, rank and account ID.',
+        ask: 'Rank accounts in each region by number of ‘Shipped’ orders, highest first. Include only accounts with shipments. Ties share a rank without gaps. Show region, account ID, name, shipped order count and rank for ranks 1 and 2. Sort by region, rank and account ID. Use GROUP BY, JOIN and a window function.',
         sql: `WITH counts AS (
   SELECT account_id, COUNT(*) AS shipped_orders
   FROM sales_orders WHERE status = 'Shipped' GROUP BY account_id
@@ -101,7 +101,7 @@ FROM ranks WHERE region_rank <= 2 ORDER BY region, region_rank, account_id`,
         tip: 'Count first, then rank those counts within each region. Use DENSE_RANK() without the ID inside its ORDER BY, so tied counts stay tied.'
       }),
       task(10, 'monthly-sales-change', {
-        ask: 'For each month with shipped orders, total the amount of their steps as qty times unit_price times (1 minus discount). Show the month, its total and the difference from the previous month in the result. Round both reported amounts to two places. Leave the first difference empty and sort from the earliest month to the latest.',
+        ask: 'Show each month with ‘Shipped’ orders as YYYY-MM, net sales and the change from the preceding month with sales. Sum qty * unit_price * (1 - discount) by order month. Round both amounts to two decimal places. Show NULL for the first change and sort by month, earliest first. Use GROUP BY, JOIN and a window function.',
         sql: `WITH months AS (
   SELECT SUBSTR(o.order_date, 1, 7) AS month,
     SUM(l.qty * l.unit_price * (1 - l.discount)) AS sales
@@ -116,7 +116,7 @@ FROM months ORDER BY month`,
         tip: 'Make one row per month before comparing. LAG(amount) can read the previous total and returns NULL for the first month.'
       }),
       task(10, 'vendor-stock-share', {
-        ask: 'Total the base amount (stock_qty times unit_cost) of active items for each supplier. Show the supplier ID, name, base amount and its percentage of the total for active items, rounded to two places. Show the eight suppliers with the highest base amount, with the lower supplier ID first for ties. The percentage should use all suppliers with active items.',
+        ask: 'For each supplier, total stock_qty * unit_cost for active items (discontinued = 0). Show supplier ID, name, stock value and share of all active stock value as a percentage. Round both figures to two decimal places. Show only the eight suppliers with the highest stock values, highest first. Break ties by lower supplier ID. Use GROUP BY, JOIN and a window function.',
         sql: `WITH station_load AS (
   SELECT supplier_id, SUM(stock_qty * unit_cost) AS base_load
   FROM inventory_items WHERE discontinued = 0 GROUP BY supplier_id
@@ -130,7 +130,7 @@ ORDER BY s.base_load DESC, v.supplier_id LIMIT 8`,
         tip: 'SUM(base_load) OVER () can put the grand total beside every supplier’s total. Apply the top-eight limit after calculating the shares.'
       }),
       task(10, 'repeated-late-payments', {
-        ask: 'For each account’s paid invoices, use payment date and then invoice ID to find the preceding paid invoice. Show the account name, invoice ID, payment date and preceding invoice ID whenever both invoices were paid after their own due dates. Show the eight most recent paid invoices first, with the higher invoice ID first on a tie.',
+        ask: 'Find consecutive late payments for the same account, ordered by payment date and then invoice ID ascending. Show account name, current invoice ID, payment date and previous invoice ID for the eight most recent pairs, newest first. Break ties by higher invoice ID. Use WITH, JOIN and a window function.',
         sql: `WITH payments AS (
   SELECT account_id, invoice_id, paid_date, due_date,
     LAG(invoice_id) OVER (PARTITION BY account_id ORDER BY paid_date, invoice_id) AS previous_id,

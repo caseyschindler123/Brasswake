@@ -1,22 +1,144 @@
 {
-  "live": "acbfaafd627f9ccd0251bdebd278e142d9058f46",
-  "inputs": "219a0a73f7f1b83fe7b35ea89dca8e205c279be45d27096496710572acbf84a1",
+  "live": "e96681159425e5fe5169006be84d182a4f0596e6",
+  "inputs": "75c5eb603fc00bd59fc3c8ee009f0e7e1fa97d66b931e268f4983fbddc48d040",
   "templates": [
     {
       "guide": "menus",
-      "example": "game/src/interface/menu_components.css",
-      "reason": "Use the existing gold Bet and Raise control on the registered poker table. Keep its size, colors and action unchanged."
+      "example": "game/src/interface/menu_market.js",
+      "reason": "The Stallkeeper already handles retail stock, purchases and the sale basket in one place. Route regional sellers and the Wayfarer through it."
+    },
+    {
+      "guide": "menus",
+      "example": "game/src/interface/menu_shop.js",
+      "reason": "The single-offer page already compares equipment. Open it from Buy and keep the previous counter available on return."
+    },
+    {
+      "guide": "menus",
+      "example": "game/src/menu_sql_workbench.js",
+      "reason": "Use the same editor for a contract, poker hand or lesson so the keyboard gesture and saved selection have one owner."
+    },
+    {
+      "guide": "dialogue",
+      "example": "game/src/pilgrimage_campaign_text.js",
+      "reason": "Keep the existing lesson notes, speaker order and replies. Align the eight Try lines and their fallback text with each playable assignment."
     }
   ],
+  "dialogue": {
+    "revision": "29e02b1325fc854ef5665a6fafd757f86899def5785a5a377d952a7510a30831",
+    "writers": [
+      "course-editor",
+      "lesson-editor",
+      "workbench-editor"
+    ],
+    "reviewer": "lessonreader",
+    "verdict": "approved",
+    "authority": "routine",
+    "coverage": "The eight monastery exercises matched their Northline prompts and accepted the worked answers in desktop Chromium and emulated phone WebKit.",
+    "reading": "The independent reader checked Tamsin’s order numbers and Odalys’s skipped route, the correction from total 850 to order 104, and each teacher’s notes through the final transaction. A tie for third leaves fifth next. The practice change affects ID 1 alone. No new knowledge or story consequence was introduced.",
+    "play": "A synthetic player opened all eight exercises from their masters on desktop Chromium and phone WebKit, checked each question and passed each with its worked answer. The first reopened with SELECT 1 after an incorrect answer. The deck lesson also passed. Travel and physical iPhone behavior were outside this check."
+  },
   "changes": [
     {
       "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_components.js",
+        "game/src/interface/menu_components.css",
+        "game/src/interface/menu_market.js",
+        "game/src/interface/menu_market_host.js",
+        "game/src/interface/menu_shop.js",
+        "game/src/interface/menu_shop_host.js"
+      ],
+      "guide": "systems/menus.md",
+      "before": "Singular equipment uses `shop.specialist` and `shop.offer` for inspection, comparison and receipt.",
+      "after": "Show only supported sections in Buy, Sell, Services order. A single section opens directly.",
+      "why": "Traced town and rural NPCs and the travelling vendor through both hosts. The shop journey opens the real stall and returns from gear inspection. Guide checks reject a separate page with matching tabs."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_market.js",
+        "game/src/interface/menu_market_host.js",
+        "game/src/interface/menu_shop_host.js"
+      ],
+      "guide": "systems/economy.md",
+      "before": "At a merchant, Buy, Sell and Services are tabs over one list.",
+      "after": "For multiple units of one supply, show the quantity in the basket summary and receipt.",
+      "why": "The Wayfarer journey checks single and multiple purchases, price and balance. Reviewed special buyers, stolen goods, stock limits and household settlement separately."
+    },
+    {
+      "paths": [
+        "game/src/menu_sql_workbench.js"
+      ],
+      "guide": "systems/menus.md",
+      "before": "",
+      "after": "The keyboard icon in [MenuSqlWorkbench](../../src/menu_sql_workbench.js) requests the device keyboard.",
+      "why": "Both standalone and hosted editors need focus during the touch. Tested a real tap, selection and typing in contracts and poker. Inspected menu replay to prevent a second toggle."
+    },
+    {
+      "paths": [
+        "game/src/advanced_sql.js",
+        "game/src/game.js",
+        "game/src/learning.js",
+        "game/src/learning/northline.js",
+        "game/src/learning/northline_course.js",
+        "game/src/learning_drills.js",
+        "game/src/sql_mastery.js",
+        "game/src/menu_sql_workbench.js",
         "game/src/interface/menu_components.css"
+      ],
+      "guide": "systems/sql-mastery.md",
+      "before": "",
+      "after": "Start with a request someone could make at work.",
+      "why": "Reviewed generated and saved exercises, lesson examples, assessments, advanced writes and withheld checks against reference answers. Inspected tappable values and the preview. The course tests guard identifiers, answer metadata and wording."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/menu_activity_games.js"
       ],
       "guide": "systems/card-room.md",
       "before": "",
-      "after": "The gold Bet or Raise button shows the amount in dark text without a shadow.",
-      "why": "The dark shadow inherited from the surrounding menu blurs the dark lettering against gold. Remove it only for this action."
+      "after": "The query header identifies the opponent, Circle and one-submission limit.",
+      "why": "The poker journey checks a separate heading and question, reopening a draft and the read result. Also checked hand history and the other SQL entry points."
+    },
+    {
+      "paths": [
+        "game/src/game.js"
+      ],
+      "guide": "systems/combat.md",
+      "before": "",
+      "after": "The [workbench](menus.md#query-workspace) shows the business question once.",
+      "why": "Reviewed fight and dungeon entry points, lesson previews and shared prompt text. Combat and dungeon journeys cover reading the question and returning to play."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/profession_curriculum.js"
+      ],
+      "guide": "systems/professions.md",
+      "before": "",
+      "after": "The workbench displays the [business question](../04_WRITING_STYLE.md#instructions-and-sql) independently of its commission.",
+      "why": "Compared both feeds and the sample shipping result with the query and its ordering. Tested all variants and inspected farming and contract entry points."
+    },
+    {
+      "paths": [
+        "game/src/story/first_day.js",
+        "game/src/game.js"
+      ],
+      "guide": "story/dojos.md",
+      "before": "The separate practice lesson previews two sample purchases and runs a report on all four orders.",
+      "after": "The separate practice lesson previews two orders and runs a report on all four.",
+      "why": "Matched the early order prompts to the actual columns and rows. Reviewed demonstration, practice, first-day and other entry points and played the deck lesson."
+    },
+    {
+      "paths": [
+        "game/src/pilgrimage_campaign_text.js",
+        "game/src/learning/northline_course.js"
+      ],
+      "guide": "story/pilgrimage.md",
+      "before": "",
+      "after": "Use the [Northline question](../systems/sql-mastery.md) for each Circle assignment.",
+      "why": "Compared all eight script and fallback requests with the course and reference queries. Verified local lessons, a failed answer and a resumed draft with the masters."
     }
   ]
 }
