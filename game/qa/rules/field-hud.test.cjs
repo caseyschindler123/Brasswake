@@ -103,12 +103,30 @@ test('Cold terrain spends its slot on the player before distant gaps and ahead o
   const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
   const map={w:160,h:160,chunks:new Map()};
   const prepare=new Function('map','P','DIRV','CS',src.slice(src.indexOf('  function prepareTerrain('),src.indexOf('  function trim(limit'))+';return prepareTerrain')(map,{fx:20,fy:20,path:[1],dir:0},[[1,0]],8);
-  const next=()=>prepare({intersects:(x,y)=>y===16&&x>=8&&x<=24},8,16,31,23);
+  // The same three visible chunks. The next one is initially eight tiles
+  // away, then two tiles from entering the viewport.
+  const next=(edge=30)=>prepare({intersects:(x,y)=>y===16&&x>=8&&x<=edge},8,16,31,23,14);
   assert.deepEqual(next(),{count:3,next:{x:2,y:2,on:true}});
   for(const x of [1,2,3])map.chunks.set(2000+x,{});
+  assert.equal(next(24).next,null,'Do not spend a slot on a distant row');
   assert.deepEqual(next().next,{x:4,y:2,on:false});
   map.chunks.set(2004,{});
   assert.equal(next().next,null);
+});
+
+test('The leading edge does not cycle through more hidden chunks than can fit',()=>{
+  const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const map={w:160,h:160,chunks:new Map()};
+  const prepare=new Function('map','P','DIRV','CS',src.slice(src.indexOf('  function prepareTerrain('),src.indexOf('  function trim(limit'))+';return prepareTerrain')(map,{fx:20,fy:20,path:[1],dir:0},[[1,0]],8);
+  const visible={intersects:(x,y)=>y>=8&&y<=24&&x>=8&&x<=30};
+  // Nine visible squares, three possible neighbors, room to keep just one.
+  for(let x=1;x<=3;x++)for(let y=1;y<=3;y++)map.chunks.set(1000*y+x,{});
+  for(let i=0;i<12;i++){
+    const {next}=prepare(visible,8,8,31,31,10);
+    if(!i)assert.deepEqual(next,{x:4,y:2,on:false});
+    else assert.equal(next,null,'Repeated hidden raster at steady velocity');
+    if(next)map.chunks.set(1000*next.y+next.x,{});
+  }
 });
 
 test('A phone releases old ground canvases without cutting into the visible set',()=>{
@@ -117,15 +135,105 @@ test('A phone releases old ground canvases without cutting into the visible set'
   const extent=new Function('map','vw','vh','zoom',src.slice(src.indexOf('  function terrainLimit('),
     src.indexOf('  /* ---------- movement and interaction'))+';return {terrainLimit,trim}');
   const {terrainLimit,trim}=extent(map,170,314,2.3);
-  assert.equal(terrainLimit(14),28);
+  // Each projected diamond has twice the raw canvas area. Keep the same
+  // normal RGBA byte ceilings, even as portrait switches to landscape.
+  assert.equal(terrainLimit(14)*772*386*4,28*386*386*4);
+  assert.equal(extent(map,314,170,2.3).terrainLimit(10),14);
   assert.equal(terrainLimit(38),38);
-  assert.equal(extent(map,372,232,3.45).terrainLimit(35),70);
-  const tiles=Array.from({length:70},(_,i)=>({width:386,height:386}));
+  assert.equal(extent(map,372,232,3.45).terrainLimit(35)*772*386*4,70*386*386*4);
+  const tiles=Array.from({length:70},(_,i)=>({width:772,height:386}));
   tiles.forEach((c,i)=>map.chunks.set(i,c));
   trim(terrainLimit(14));
-  assert.equal(map.chunks.size,28);
-  assert.ok(tiles.slice(0,42).every(c=>!c.width&&!c.height));
-  assert.ok(tiles.slice(42).every(c=>c.width===386&&c.height===386));
+  assert.equal(map.chunks.size,14);
+  assert.ok(tiles.slice(0,56).every(c=>!c.width&&!c.height));
+  assert.ok(tiles.slice(56).every(c=>c.width===772&&c.height===386));
+});
+
+test('Projected surface detail is drawn once, travels by whole pixels and expires with its owner',()=>{
+  const terrain=require(sourcePath('projected_terrain'));
+  const chunks=new Map();
+  let raw={width:386,height:386,tx:0,gv:77,retryAt:1234};
+  let painted=0,lost;
+  const make=(width,height)=>({
+    width,height,addEventListener(name,fn){assert.equal(name,'contextlost');lost=fn;},
+    getContext:()=>({
+      setTransform(...args){assert.deepEqual(args,[1,.5,-1,.5,386,0]);},
+      drawImage(src,x,y){assert.equal(src,raw);assert.equal(src.width,386);assert.equal(this.imageSmoothingEnabled,false);assert.deepEqual([x,y],[0,0]);painted++;}
+    })
+  });
+  const tile=terrain.project(raw,make,chunks,25);
+  chunks.set(25,tile);
+  assert.deepEqual([raw.width,raw.height,tile.width,tile.height],[0,0,772,386]);
+  assert.deepEqual([tile.tx,tile.gv,tile.retryAt],[0,77,1234]);
+  assert.ok(tile.projected);
+  let depth=0;
+  const calls=[];
+  const pen={save(){depth++;},restore(){depth--;},setTransform(...args){assert.deepEqual(args,[1,0,0,1,0,0]);},
+    drawImage(img,x,y){assert.equal(depth,1);assert.equal(img,tile);calls.push([x,y]);}};
+  for(let i=-100;i<=100;i++){
+    const view={project:(x,y)=>[16*(x-y)+i/3,8*(x+y)-i/3]};
+    terrain.draw(pen,tile,view,0,0,3);
+    terrain.draw(pen,tile,view,8,0,3);
+    terrain.draw(pen,tile,view,0,8,3);
+    assert.deepEqual(calls.splice(0),[[i-386,0-i],[i-2,192-i],[i-770,192-i]]);
+  }
+  assert.equal(depth,0);
+  assert.equal(painted,1);
+  raw={...raw,width:386,height:386};
+  const late=lost, replacement=terrain.project(raw,make,chunks,25);
+  chunks.set(25,replacement);
+  late();
+  assert.equal(chunks.get(25),replacement);
+  lost();
+  assert.equal(chunks.size,0);
+  assert.equal(replacement.width,0);
+});
+
+test('A lost or unavailable projection target retains usable raw terrain',()=>{
+  const terrain=require(sourcePath('projected_terrain'));
+  for(const context of [null,{isContextLost:()=>true},{setTransform(){},drawImage(){throw new DOMException('lost','InvalidStateError');}}]){
+    const raw=Object.assign(new EventTarget(),{width:386,height:386}),bad={width:772,height:386,getContext:()=>context};
+    const chunks=new Map();
+    assert.equal(terrain.project(raw,()=>bad,chunks,1),raw);
+    chunks.set(1,raw);
+    assert.deepEqual([raw.width,raw.height],[386,386]);
+    raw.dispatchEvent(new Event('contextlost'));
+    assert.deepEqual([chunks.size,raw.width,raw.height],[0,0,0]);
+    assert.deepEqual([bad.width,bad.height],[0,0]);
+  }
+});
+
+test('Raw surface failure cannot cache empty terrain or leak its pixels',()=>{
+  const terrain=require(sourcePath('projected_terrain'));
+  for(const get of [()=>null,()=>({isContextLost:()=>true}),()=>{throw new DOMException('full','QuotaExceededError')}]){
+    const raw={width:386,height:386,getContext:get};
+    assert.equal(terrain.source(386,()=>raw),null);
+    assert.deepEqual([raw.width,raw.height],[0,0]);
+  }
+  const raw={width:386,height:386};
+  assert.equal(terrain.project(raw,()=>assert.fail('projected lost input'),new Map(),9,{isContextLost:()=>true}),null);
+  assert.equal(raw.width,0);
+  assert.throws(()=>terrain.source(386,()=>{throw new Error('logic error')}),/logic error/);
+});
+
+test('Source pressure backs off, preserves visible tiles and releases only offscreen ground',()=>{
+  const code=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  let now=0,paints=0,output=null;
+  const cache=new Function('performance','paintChunk','CS',code.slice(code.indexOf('  let terrainRetryAfter='),
+    code.indexOf('  // Twice the backing area'))+';return cacheChunk')({now:()=>now},()=>{paints++;return output;},8);
+  const old={width:772,height:386},hidden={...old},surface={intersects:x=>x<16};
+  const map={chunks:new Map([[0,old],[3,hidden]])};
+  assert.equal(cache(map,1,0,surface),undefined);
+  assert.deepEqual([...map.chunks.keys()],[0]);
+  assert.equal(hidden.width,0);
+  assert.equal(cache(map,0,0,surface),old);
+  assert.equal(old.width,772);
+  assert.equal(paints,1);
+  now+=501;
+  output={...old};
+  assert.equal(cache(map,1,0,surface),output);
+  assert.equal(paints,2);
+  assert.equal(map.chunks.get(1),output);
 });
 
 test('Missing poses can use a matching visible fallback without retaining offscreen wardrobes',()=>{
@@ -203,7 +311,7 @@ function frameHarness(){
   const extract=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));
   const events=[],steps=[],requests=[],faults={};
   const stage=Array.from({length:4},()=>new EventTarget());
-  const run=new Function('events','steps','requests','faults','stage',`
+  const run=new Function('events','steps','requests','faults','stage','FieldProjection',`
     let now=0,raf=0,serial=0,running=false,last=0,farmRefreshAt=Infinity,depth;
     const performance={now:()=>now},requestAnimationFrame=cb=>{requests.push(cb);return ++serial;};
     const inputAvailable=()=>false,map={},world={},P={},document=stage[2],window=stage[3];
@@ -235,7 +343,7 @@ function frameHarness(){
     ${extract('  function resume() {','  function act()')}
     watchSceneContexts();
     return {resume,pause,size,wrap,map,arrival:()=>paintArrival(),tick(ms){requests.shift()(now+=ms)}};
-  `)(events,steps,requests,faults,stage);
+  `)(events,steps,requests,faults,stage,require(sourcePath('field_projection')));
   run.resume();
   return {...run,events,steps,requests,faults,stage};
 }

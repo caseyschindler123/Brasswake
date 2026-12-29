@@ -267,13 +267,13 @@ table.res .nul { color: var(--dim); font-style: italic; }
 #combat-nameplates { position:absolute; inset:0; z-index:1; pointer-events:none; }
 #npc-nameplates { position:absolute; inset:0; z-index:2; overflow:hidden; pointer-events:none; }
 #npc-murderer-taunt:not(:empty) {
-  position:absolute;z-index:4;transform:translateX(-50%);pointer-events:none;
+  position:absolute;left:0;top:0;z-index:4;pointer-events:none;
   width:max-content;max-width:min(260px,calc(100% - 12px));box-sizing:border-box;
   padding:6px 9px;border:1px solid #9f774d;border-radius:4px;background:#21160ef2;
   color:#fff1d5;font:600 14px/1.2 var(--body);text-align:center;
 }
 .npc-nameplate {
-  position:absolute;transform:translate(-50%,-100%);padding:4px 5px;min-height:24px;
+  position:absolute;left:0;top:0;padding:4px 5px;min-height:24px;
   border:0;background:transparent;color:#fff2ce;text-align:center;white-space:nowrap;
   font:400 14px/1.05 var(--body);text-shadow:0 1px 2px #130a04,0 1px 4px #130a04;
   -webkit-text-stroke:2px #241609;paint-order:stroke fill;
@@ -299,7 +299,7 @@ table.res .nul { color: var(--dim); font-style: italic; }
 }
 #app:has(#fight:not([hidden]),#enc:not([hidden]),#coach:not([hidden])) #npc-nameplates { display:none; }
 .creature-plate {
-  position:absolute; transform:translate(-50%,-100%); height:26px; padding:0 4px;
+  position:absolute; left:0; top:0; height:26px; padding:0 4px;
   border:0; background:transparent; color:#e5ecd4; font:400 14px/1.05 var(--body);
   text-align:center; white-space:nowrap; pointer-events:auto; touch-action:manipulation; cursor:pointer;
   text-shadow:0 1px 2px #130a04,0 1px 4px #130a04;
@@ -467,7 +467,7 @@ h3.won { color: var(--verd); } h3.lost { color: var(--wax); }
 .tools .btn[hidden] { display: none; }
 
 /* The native focus target occupies the object's body; the scene draws its name. */
-#world-contact { position:absolute; transform:translate(-50%,-50%); width:22px; height:22px; z-index:1; padding:0; background:none; border:0; cursor:pointer; }
+#world-contact { position:absolute; left:0; top:0; width:22px; height:22px; z-index:1; padding:0; background:none; border:0; cursor:pointer; }
 #world-contact span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 #world-contact[data-rear] span { bottom:100%; left:50%; transform:translateX(-50%); clip-path:none; width:max-content; height:auto; padding:2px 5px; border-radius:3px; background:#191510e8; color:#ffdb8d; font:600 12px var(--body); }
 #world-contact:focus-visible { outline:2px solid #ffde84; border-radius:4px; }

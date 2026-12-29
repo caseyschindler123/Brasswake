@@ -16,6 +16,15 @@ test('Field sessions require actual movement, correct zoom and continuous frames
   const capture={interruptions:0,samples:2,limit:3600,start:screen,end:screen,intervalsMs:[16.7,16.6]};
   const walk={capture,dx:2,dy:-2,latencyMs:42};
   assert.equal(check(walk,true,115,true).frames,2);
+  assert.equal(check({...walk,dy:2},true,115,true,'down').frames,2);
+  assert.equal(check({...walk,dx:-2},true,115,true,'up').frames,2);
+  assert.equal(check({...walk,dy:0},true,115,true,'diagonal').frames,2);
+  for(const direction of ['up','down','diagonal','unknown']){
+    assert.throws(()=>check(walk,true,115,true,direction),/walk/);
+  }
+  assert.throws(()=>check({...walk,dx:.01,dy:.01},true,115,true,'down'),/walk/);
+  assert.throws(()=>check({...walk,dy:2},true,115,true,'up'),/walk/);
+  assert.throws(()=>check({...walk,dx:0,dy:0},true,115,true,'diagonal'),/walk/);
   assert.equal(check({...walk,dx:0,dy:0},false,115,true).frames,2);
   assert.throws(()=>check({...walk,dx:0,dy:0},true,115,true),/walk/);
   assert.throws(()=>check({...walk,dy:-1},true,115,true),/walk/);
@@ -27,6 +36,19 @@ test('Field sessions require actual movement, correct zoom and continuous frames
   for(const changes of [{interruptions:1},{limit:2},{samples:1},{end:{...screen,dpr:2}}]){
     assert.throws(()=>check({...walk,capture:{...capture,...changes}},true,115,true));
   }
+});
+test('Terrain diagnostics distinguish new raster work from a cache promotion',()=>{
+  const chunks=new Map(),counters={},ctx={Scene:{debug:()=>({world:{chunks}})},window:{fieldCounters:counters}};
+  const watch=require('../field-bench.cjs').monitorTerrain;
+  require('node:vm').runInNewContext('('+watch+')()',ctx);
+  const tile={};
+  chunks.set(7,tile);
+  assert.equal(chunks.get(7),tile);
+  chunks.delete(7);
+  chunks.set(7,tile);
+  assert.equal(chunks.get(8),undefined);
+  chunks.set(7,{});
+  assert.deepEqual(counters,{terrainPaint:2,terrainHit:1,terrainMiss:1});
 });
 test('Alternating comparisons keep both baselines and profiles separate',()=>{
   const jobs=schedule('paired',3);

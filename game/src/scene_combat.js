@@ -16,7 +16,7 @@
     if (combatPlates.get(e) !== button || !interactionAvailable() ||
         !combatEntity(e) || !sceneEntities().includes(e) || !visibleTarget(e) || !sight(e)) return;
     if (event.detail) {
-      const stage = wrap.getBoundingClientRect();
+      const stage = cv.getBoundingClientRect();
       const x = event.clientX - stage.left, y = event.clientY - stage.top;
       const region = combatTapRegions.find(r => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
       if (region) {
@@ -31,7 +31,7 @@
     const screenWidth = ov.width / dpr;
     const fixtures = [], captions = [], people = [];
     if (plates.length) {
-      const ox = Math.round(cam.x * K) / K, oy = Math.round(cam.y * K) / K;
+      const ox = cam.x, oy = cam.y;
       for (const e of namedPeople) {
         if (e.kind === 'adventurer' && e.rendered && Number.isFinite(interactionDistance(e))) {
           const r = e.rendered;
@@ -59,8 +59,8 @@
     for (const plate of plates) {
       const {e,text,number,width,selected} = plate;
       if (plate.y <= 0) continue;
-      const x = Math.round(clamp(plate.x, width/2+3, screenWidth-width/2-3));
-      const lane=LiveCombat.labelLane(x,Math.round(plate.y),width,placed);
+      const x = clamp(plate.x, width/2+3, screenWidth-width/2-3);
+      const lane=LiveCombat.labelLane(x,plate.y,width,placed);
       if(!lane)continue;
       placed.push(lane);
       const bottom=lane.bottom,y=bottom-13;
@@ -101,8 +101,7 @@
         traits.description + (guided ? ', First Day target' : ''));
       if (e.id && button.dataset.creatureId !== e.id) button.dataset.creatureId = e.id;
       button.style.width = width + 'px';
-      button.style.left = x + 'px';
-      button.style.top = bottom + 'px';
+      FieldProjection.place(button,x,bottom,'bottom',tallyView?.screen);
       button.style.zIndex = selected ? '2' : guided ? '1' : '0';
       drawn.add(e);
       labelTargets.push({e,x,y,width,plate:true});

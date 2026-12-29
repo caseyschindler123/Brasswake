@@ -22,20 +22,38 @@ function select(list,profile,{deep=false,hosted=false,match}={}){
   assert(chosen.length,'No cases selected');
   return chosen;
 }
+// Chromium can open a long profile path on Windows but fail to create the
+// nested service worker cache. Use an existing short name for the same
+// leased scratch directory. Never move the profile outside its lease.
+function profileRoot(scratch,alias){
+  if(alias===undefined&&process.platform==='win32'){
+    const shell=path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
+    const result=require('node:child_process').spawnSync(shell,[
+      '-NoProfile','-NonInteractive','-Command',
+      '[Console]::OutputEncoding=[Text.Encoding]::UTF8; (New-Object -ComObject Scripting.FileSystemObject).GetFolder($env:BW_PROFILE_DIR).ShortPath'
+    ],{windowsHide:true,encoding:'utf8',env:{...process.env,BW_PROFILE_DIR:scratch}});
+    if(result.status===0)alias=result.stdout.trim();
+  }
+  if(!alias||alias===scratch)return scratch;
+  const canonical=require('node:fs').realpathSync.native;
+  assert(path.isAbsolute(alias)&&canonical(alias)===canonical(scratch),'Browser profile must stay in scratch');
+  return alias;
+}
 async function execute(browser,job,opts,storage,index){
   const {profile,url}=opts;
   const phone=profile.startsWith('phone');
   const settings={viewport:phone?{width:390,height:720}:{width:1280,height:800},
-    isMobile:phone,hasTouch:phone,deviceScaleFactor:1,acceptDownloads:true};
+    isMobile:phone,hasTouch:phone,deviceScaleFactor:phone?(job.phoneDpr??1):1,acceptDownloads:true};
   const errors=[], expected=[];
   const version=opts.hosted?JSON.parse(require('node:fs').readFileSync(path.join(__dirname,'../dist/offline-manifest.json'))).version:null;
   let observed=0;
   const log=msg=>console.log('  '+job.name+' — '+msg);
   const record=msg=>{if(errors.length<10)errors.push(msg);};
   let page,context;
+  const profileDir=job.persistent?path.join(profileRoot(storage.scratch),'restart-'+index):null;
   const start=async(offline=false)=>{
   context=job.persistent?await require('playwright').chromium.launchPersistentContext(
-    path.join(storage.scratch,'restart-'+index),{...settings,offline,headless:true}):await browser.newContext(settings);
+    profileDir,{...settings,offline,headless:true}):await browser.newContext(settings);
   if(opts.hosted)context.on('page',tab=>tab.on('domcontentloaded',async()=>{
     if(tab.url()==='about:blank')return;
     try{
@@ -71,7 +89,7 @@ async function execute(browser,job,opts,storage,index){
   const shots=new Map();
   const capture=async label=>{
     assert(shots.size<12,'Too many captures');
-    const image=await page.screenshot({timeout:8000});
+    const image=await page.screenshot({timeout:8000,scale:job.phoneDpr?'css':'device'});
     shots.set(String(label).replace(/[^\w-]/g,'-').slice(0,54),image);
   };
   try{
@@ -145,4 +163,4 @@ async function run(profile,options={}){
     }
   }
 }
-module.exports={profiles,run,select,cases};
+module.exports={profiles,run,select,cases,profileRoot};
