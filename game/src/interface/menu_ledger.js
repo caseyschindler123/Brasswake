@@ -40,6 +40,7 @@ const MenuLedger = (() => {
 
 
   function focusCircle(mastery) {
+    if (mastery.circles[0]?.learner) return mastery.circles.find(record => !record.study.mastered);
     return mastery.circles.find(record => record.circle === mastery.title.prefix + 1 && !record.mastered);
   }
 
@@ -199,27 +200,19 @@ const MenuLedger = (() => {
       if (section === 'circle') {
         const record = mastery.circles.find(candidate => candidate.circle === entry.params?.circle);
         if (!record) return { message: 'This Circle is unavailable.' };
-        const accuracy = record.recentAttempts
-          ? record.recentCorrect + ' of ' + record.recentAttempts + ' · ' +
-            record.accuracy.toLocaleString('en', { maximumFractionDigits: 1 }) + '%'
-          : 'No qualifying answers yet';
-        const intro = record.beginner;
         const study = record.study ?? record;
-        const concept = study.mastered || !study.missing?.length ? undefined : nextConcept(record);
-        const readiness = concept && conceptProgress(concept);
+        const intro = study.beginner;
         return {
           title: circleLabel(record.circle) + ' · ' + record.topic,
-          subtitle: record.stage ? record.stage + ' · ' + record.allowance + ' offensive actions' : rate(record) + ' · ' + bonus(record),
-          summary: 'Household work · ' + rate(record) + ' · ' + bonus(record),
+          subtitle: record.stage ? 'Household · ' + record.stage + ' · ' + record.allowance + ' offensive actions' : rate(record) + ' · ' + bonus(record),
+          summary: 'Work · ' + rate(record) + ' · ' + bonus(record),
           details: [
-            'Household attempts · ' + record.attempts + ' · Recent accuracy · ' + accuracy,
-            (record.learner || 'Household') + ' · Practice topics covered · ' + study.readyCount + ' of ' + study.conceptCount,
             record.legacy && 'Your original award is permanent. Choose a learner to verify skills individually.',
             record.mastered && Number.isFinite(record.masteredAt) &&
               'Permanently mastered ' + new Date(record.masteredAt).toLocaleDateString() + '.',
-            intro && ('Named columns: ' + intro.named + ' of 2 tables · Every column: ' + intro.all + ' of 2 tables')
+            intro && ((record.learner || 'Household') + ' · Named columns ' + intro.named + '/2 · Whole records ' + intro.all + '/2')
           ].filter(Boolean).join('\n'),
-          note: readiness && (concept.title + ' · ' + readiness),
+          note: undefined,
           dock: record.concepts.length ? {
             actions: record.concepts.map(concept => practice(concept, mastery.practiceReason ?? concept.reason, 'primary'))
           } : undefined,

@@ -133,6 +133,21 @@ test('personal and household credit can diverge after switching learners',()=>{
   assert.equal(M.summary(world,0).attempts,4);
 });
 
+test('monastery coverage follows the selected learner and the same current gaps as the Ledger',()=>{
+  const world={};
+  M.selectLearner(world,'Ada');
+  for(let i=0;i<6;i++)submit(world,starter(i));
+  assert.deepEqual(M.studyTopics(world,['select']),{name:'Ada',missing:[],count:1,covered:1});
+  M.selectLearner(world,'Bea');
+  const study=M.studyTopics(world,['select']);
+  assert.deepEqual(study.missing,M.personal(world,0).missing);
+  assert.equal(study.covered,0);
+  assert.equal(M.summary(world,0).readyCount,1);
+  assert.equal(M.summary(world,0).allowance,60);
+  M.selectLearner(world,'');
+  assert.equal(M.studyTopics(world,['select']).covered,1);
+});
+
 test('incidental syntax and supplied logic do not establish evidence',()=>{
   const t = {...join,sql:'SELECT id, NULL, RANK() OVER (ORDER BY id) FROM accounts',targetConceptIds:['select','filter','sort','null']};
   assert.deepEqual(submit({},t,t.sql+' WHERE 1=1').demonstrated,['select']);

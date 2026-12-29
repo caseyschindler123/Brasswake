@@ -16258,12 +16258,12 @@
   function studyControls(circle) {
     const world=activeLearningWorld(), learners=SqlMastery.learners(world);
     const p=SqlMastery.personal(world,circle);
-    const gap=p.gaps?.[0], lesson=gap&&concept(p.missing[0]||p.focus);
+    const gap=p.gaps?.[0], lesson=!p.mastered&&!p.check.available&&gap&&concept(p.missing[0]||p.focus);
     const check=p.check;
     return '<section class="sql-study"><h3>'+esc(learners.active||'Household')+' · '+esc(p.stage)+'</h3>'+
-      '<p>'+p.attempts+' independent attempts · '+p.recentCorrect+'/'+p.recentAttempts+' recent correct</p>'+
-      '<p>'+esc(p.recommendation||'')+'</p>'+
-      (check.dueAt&&!check.available?'<p>'+esc(check.label)+' available '+esc(new Date(check.dueAt).toLocaleDateString())+(check.wait?' or after '+check.wait+' more exercises':'')+'.</p>':'')+
+      '<p>'+p.attempts+' independent attempts · '+(p.recentAttempts?p.recentCorrect+'/'+p.recentAttempts+' recent correct · ':'')+p.readyCount+'/'+p.conceptCount+' topics covered</p>'+
+      (!p.mastered&&!check.available?'<p>'+esc(p.recommendation||'')+'</p>':'')+
+      (check.dueAt&&!check.available&&(check.kind!=='transfer'||p.ready)?'<p>'+esc(check.label)+' available '+esc(new Date(check.dueAt).toLocaleDateString())+(check.wait?' or after '+check.wait+' more exercises':'')+'.</p>':'')+
       (lesson?'<p>Review '+esc(lesson.title)+' at the '+esc(tName(Math.max(1,lesson.circle)))+' monastery. '+gap.successes+' correct · '+gap.contexts+' contexts · '+gap.variants+' variations.</p>':'')+
       (check?.available?'<button class="btn solid" data-a="studycheck">'+esc(check.label)+'</button><p>One submission per step. Work without hints.</p>':'')+
       '<details><summary>Choose a learner</summary><p>Names stay in this world’s save. Shared benefits apply to everyone.</p>'+
@@ -16300,7 +16300,7 @@
     const details=cell?`<p role="status" class="mastery-cell-detail">${esc(masteryCellLabel(cell))} · ${cell.requiredPercent}% required · ${cell.automaticPercent}% automatic · +${cell.bonusPercent}% bonus.
       ${cell.requiredPercent===20&&!progress.mastered?'Pass the transfer check for 100% automatic work and a 20% bonus.':''}</p>`:'';
     return studyControls(progress.circle)+`<section class="mastery-grid-section"><h3>Household work automation</h3><button class="btn sm quiet" data-a="masterychart" aria-pressed="${masteryPage.chart}">${masteryPage.chart?'Hide progression':'Show progression'}</button>
-      <div class="mastery-grid-wrap${masteryPage.chart?' mastery-grid-path':''}"><table class="mastery-grid"><caption>Recent accuracy by lifetime attempts</caption>
+      <div class="mastery-grid-wrap${masteryPage.chart?' mastery-grid-path':''}"><table class="mastery-grid"><caption>Recent accuracy by lifetime attempts${progress.started?' · ◆ current rate':''}</caption>
       <thead><tr><th scope="col">Accuracy</th>${header}</tr></thead><tbody>${rows}</tbody></table>
       ${masteryPage.chart&&progress.samples.length?'<canvas class="mastery-trace" aria-hidden="true"></canvas>':''}</div>
       ${masteryPage.chart?`<p class="cap2">${progress.samples.length?(progress.samples.length+' saved points · ○ first · ◆ latest'+(progress.mastered?' · ★ mastery':'')):'Your recorded attempts will appear here.'}</p>`:''}${details}</section>`;
