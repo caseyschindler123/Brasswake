@@ -459,36 +459,36 @@ const PilgrimageCampaignText = (() => {
     144: [["Davy Pruitt","Plan the order first. In this practice table, ORDER BY Quantity puts the smallest lines at the top."]],
     146: [["Ines Marlowe","Try LIMIT 2. Now try 3. How many rows did you get each time?"]],
     148: [["Bo Kettering","What if the quantities match? Give ORDER BY a second column, then a third. That way you can tell exactly which line comes first."]],
-    150: [["Try","In this sample, show document, line and quantity for the 3 sales order lines with the lowest quantities. Break ties by document then line ascending."],["Retry","Sort by quantity, then document and line number. Apply LIMIT last."],["Return","Would you like another try?"]],
+    150: [["Try","Show the document number, line number and quantity for the 3 sales order lines with the lowest quantities. Break ties by document number, then line number, both ascending."],["Retry","Sort by quantity, then document and line number. Apply LIMIT last."],["Return","Would you like another try?"]],
     154: [["Fen Abbot","How many different days do you see in this practice sample? SELECT the posting dates before you group them by month."]],
     156: [["Lew Cattail","You can get the year and month together. Use strftime in your SELECT and give it the format and the date."]],
     158: [["Tad Mossop","Look closely at the dates. Several shipments can go out on one day. DISTINCT keeps just one copy of each value you show."]],
-    160: [["Try","In this sample, return the distinct shipment months using [Posting Date], formatted YYYY-MM."],["Retry","Format the posting date first, then keep distinct months."],["Return","Would you like another try?"]],
+    160: [["Try","List the distinct months in [Posting Date] for shipments. Format each month as YYYY-MM."],["Retry","Format the posting date first, then keep distinct months."],["Return","Would you like another try?"]],
     164: [["Clara Penn","I like to check the total first. SUM adds up the units on all the credit lines in this practice sample."]],
     166: [["Ambrose Tull","I split the lines up by location. GROUP BY gives me one total for each one."]],
     168: [["Polly Fairweather","I’ll check the smaller totals. HAVING lets us choose which groups to keep once we’ve added everything up."]],
-    170: [["Try","In this sample, list sales credit memo locations and total units for locations totaling at least 3 units. Use HAVING."],["Retry","Check the threshold against the total for each group."],["Return","Would you like another try?"]],
+    170: [["Try","Show the location code and total quantity for sales credit memo lines at each location. Use HAVING to keep totals of at least 3 units."],["Retry","Check the threshold against the total for each group."],["Return","Would you like another try?"]],
     176: [["Hob Wheatley","Let’s agree on which number to use. In these practice tables, the item number is No. on both sides of the JOIN."]],
     178: [["Rosa Benn","An item might never have arrived. A LEFT JOIN keeps it in the list even when we can’t find a receipt."]],
     180: [["Jory Long","Check the receipt’s document number. If there’s no matching receipt, you’ll see NULL there."]],
-    182: [["Try","In this sample, using LEFT JOIN, list item numbers with no receipt lines."],["Retry","Keep every item, then check for a missing document number."],["Return","Would you like another try?"]],
+    182: [["Try","List the item numbers that never appear on a receipt line. Use LEFT JOIN."],["Retry","Keep every item, then check for a missing document number."],["Return","Would you like another try?"]],
     186: [["Cass Ferrow","Pick one item from the practice list. Look for its number on a purchase invoice. EXISTS tells you whether you found a match."]],
     188: [["Dunstan Cole","Here’s how I find the lines from SEA. Inside Cass’s subquery, add that condition with AND so the same line has to match both tests."]],
     190: [["Kit Spindle","As soon as you find one matching line, you can stop looking. NOT EXISTS keeps the items where that search comes up empty."]],
-    192: [["Try","In this sample, using NOT EXISTS, list items with no purchase invoice lines at SEA. Return number and description."],["Retry","Look for a match on both item and location inside NOT EXISTS."],["Return","Would you like another try?"]],
+    192: [["Try","List the item number and description for each item with no purchase invoice lines at ‘SEA’. Use NOT EXISTS."],["Retry","Look for a match on both item and location inside NOT EXISTS."],["Return","Would you like another try?"]],
     196: [["Lorne Vey","I’d break this practice report into two counts. Start with the purchases. WITH gives that first result a name."]],
     198: [["Silla Grey","Check the invoices separately. If you JOIN the raw lines by location, one purchase could match dozens of sales."]],
     200: [["Ash Mott","I call my two counts purchases and sales. Once each has one row per location, an INNER JOIN gives me the places they share."]],
-    202: [["Try","In this sample, use WITH to compare purchase order and sales invoice line counts by [Location Code]. Return the key and both totals in that order for keys in both sources only."],["Retry","Count each source by location before joining the results."],["Return","Would you like another try?"]],
+    202: [["Try","Use WITH to compare line counts at locations with both purchase orders and sales invoices. Show the location code, purchase order line count and sales invoice line count."],["Retry","Count each source by location before joining the results."],["Return","Would you like another try?"]],
     206: [["Britta Lund","Here’s a practice ranking. If two lines tie for third, is the next one fourth or fifth? RANK puts it fifth."]],
     208: [["Ivo Strand","Check which end you started from. DESC puts the biggest quantity first."]],
     210: [["Tilde Rask","See how the running total grows with each line? SUM keeps adding. For a ranking, use RANK instead and order by quantity alone so ties stay together."]],
-    212: [["Try","In this sample, show purchase invoice document and line numbers and rank by quantity descending. Share ranks on ties and leave gaps."],["Retry","Use RANK with only the quantity inside the window order."],["Return","Would you like another try?"]],
+    212: [["Try","Rank purchase invoice lines by quantity, highest first. Use a window function and give ties the same rank, leaving gaps. Show the document number, line number and rank."],["Retry","Use RANK with only the quantity inside the window order."],["Return","Would you like another try?"]],
     216: [["Bryn Okoro","How do we find the row to change? Let’s check the ID on the practice copy first."]],
     218: [["Edmund Sallow","Check the WHERE clause before you change anything. Does it pick out just one row?"]],
     226: [["Lavinia Stroud","You can set two columns with one UPDATE. Use a comma between the changes."]],
     228: [["Percy Nib","I like a rehearsal. BEGIN starts the transaction and ROLLBACK undoes it. When you want to keep your changes, finish with COMMIT."]],
-    239: [["Try","Use the sales order staging copy. In one transaction add two units to ID 1 and set its status to closed. Commit the change."],["Retry","Start a transaction, change only ID 1 and commit."],["Return","Would you like another try?"]],
+    239: [["Try","In the orders_review practice table, add 2 units to ID 1 and set its status to ‘closed’. Make both changes in one transaction and commit it."],["Retry","Start a transaction, change only ID 1 and commit."],["Return","Would you like another try?"]],
     243: [["Teacher, if new","Take your time. We can finish this when you get back."],["Return after an interruption","Would you like to continue with [concept]?"]],
   };
   const returns = {
@@ -1141,7 +1141,7 @@ const PilgrimageCampaignText = (() => {
         ]
       }
     ],
-    "prompt": "In this sample, show document, line and quantity for the 3 sales order lines with the lowest quantities. Break ties by document then line ascending.",
+    "prompt": "Show the document number, line number and quantity for the 3 sales order lines with the lowest quantities. Break ties by document number, then line number, both ascending.",
     "retry": "Sort by quantity, then document and line number. Apply LIMIT last.",
     "repeat": "Would you like another try?",
     "example": "SELECT [Document No.], [Line No.], Quantity FROM [Sales Line] ORDER BY Quantity, [Document No.], [Line No.] LIMIT 3",
@@ -1173,7 +1173,7 @@ const PilgrimageCampaignText = (() => {
         ]
       }
     ],
-    "prompt": "In this sample, return the distinct shipment months using [Posting Date], formatted YYYY-MM.",
+    "prompt": "List the distinct months in [Posting Date] for shipments. Format each month as YYYY-MM.",
     "retry": "Format the posting date first, then keep distinct months.",
     "repeat": "Would you like another try?",
     "example": "SELECT DISTINCT strftime('%Y-%m', [Posting Date]) FROM [Sales Shipment Header]",
@@ -1205,7 +1205,7 @@ const PilgrimageCampaignText = (() => {
         ]
       }
     ],
-    "prompt": "In this sample, list sales credit memo locations and total units for locations totaling at least 3 units. Use HAVING.",
+    "prompt": "Show the location code and total quantity for sales credit memo lines at each location. Use HAVING to keep totals of at least 3 units.",
     "retry": "Check the threshold against the total for each group.",
     "repeat": "Would you like another try?",
     "example": "SELECT [Location Code], SUM(Quantity) FROM [Sales Cr.Memo Line] GROUP BY [Location Code] HAVING SUM(Quantity)>=3",
@@ -1235,7 +1235,7 @@ const PilgrimageCampaignText = (() => {
         "forms": []
       }
     ],
-    "prompt": "In this sample, using LEFT JOIN, list item numbers with no receipt lines.",
+    "prompt": "List the item numbers that never appear on a receipt line. Use LEFT JOIN.",
     "retry": "Keep every item, then check for a missing document number.",
     "repeat": "Would you like another try?",
     "example": "SELECT i.[No.] FROM Item i LEFT JOIN [Purch. Rcpt. Line] l ON l.[No.]=i.[No.] WHERE l.[Document No.] IS NULL",
@@ -1265,7 +1265,7 @@ const PilgrimageCampaignText = (() => {
         "forms": []
       }
     ],
-    "prompt": "In this sample, using NOT EXISTS, list items with no purchase invoice lines at SEA. Return number and description.",
+    "prompt": "List the item number and description for each item with no purchase invoice lines at ‘SEA’. Use NOT EXISTS.",
     "retry": "Look for a match on both item and location inside NOT EXISTS.",
     "repeat": "Would you like another try?",
     "example": "SELECT i.[No.], i.Description FROM Item i WHERE NOT EXISTS (SELECT 1 FROM [Purch. Inv. Line] l WHERE l.[No.]=i.[No.] AND l.[Location Code]='SEA')",
@@ -1295,7 +1295,7 @@ const PilgrimageCampaignText = (() => {
         "forms": []
       }
     ],
-    "prompt": "In this sample, use WITH to compare purchase order and sales invoice line counts by [Location Code]. Return the key and both totals in that order for keys in both sources only.",
+    "prompt": "Use WITH to compare line counts at locations with both purchase orders and sales invoices. Show the location code, purchase order line count and sales invoice line count.",
     "retry": "Count each source by location before joining the results.",
     "repeat": "Would you like another try?",
     "example": "WITH a AS (SELECT [Location Code], COUNT(*) AS n FROM [Purchase Line] GROUP BY [Location Code]), b AS (SELECT [Location Code], COUNT(*) AS n FROM [Sales Invoice Line] GROUP BY [Location Code]) SELECT a.[Location Code], a.n, b.n FROM a JOIN b ON a.[Location Code]=b.[Location Code]",
@@ -1327,7 +1327,7 @@ const PilgrimageCampaignText = (() => {
         ]
       }
     ],
-    "prompt": "In this sample, show purchase invoice document and line numbers and rank by quantity descending. Share ranks on ties and leave gaps.",
+    "prompt": "Rank purchase invoice lines by quantity, highest first. Use a window function and give ties the same rank, leaving gaps. Show the document number, line number and rank.",
     "retry": "Use RANK with only the quantity inside the window order.",
     "repeat": "Would you like another try?",
     "example": "SELECT [Document No.], [Line No.], RANK() OVER (ORDER BY Quantity DESC) FROM [Purch. Inv. Line]",
@@ -1366,7 +1366,7 @@ const PilgrimageCampaignText = (() => {
         ]
       }
     ],
-    "prompt": "Use the sales order staging copy. In one transaction add two units to ID 1 and set its status to closed. Commit the change.",
+    "prompt": "In the orders_review practice table, add 2 units to ID 1 and set its status to ‘closed’. Make both changes in one transaction and commit it.",
     "retry": "Start a transaction, change only ID 1 and commit.",
     "repeat": "Would you like another try?",
     "example": "BEGIN; UPDATE orders_review SET units=units+2,status='closed' WHERE id=1; COMMIT",

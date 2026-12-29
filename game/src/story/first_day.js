@@ -8,12 +8,12 @@ const FirstDay = (() => {
   const script = `CREATE TABLE orders(order_id INTEGER, customer_id INTEGER, order_total INTEGER, order_date TEXT);
 INSERT INTO orders VALUES ${rows.map(row=>'('+row.slice(0,3).join(',')+",'"+row[3]+"')").join(',')};`;
   const tasks = [
-    ['Show every receipt number in orders.', 'order_id'],
-    ['Show the date of every purchase.', 'order_date'],
-    ['Show receipt numbers followed by totals in dollars.', 'order_id, order_total'],
-    ['Show all columns for every purchase.', '*'],
-    ['Show the customer number for every purchase, including repeats.', 'customer_id'],
-    ['Show receipt numbers followed by purchase dates.', 'order_id, order_date']
+    ['List every order number in the orders table.', 'order_id'],
+    ['Show the date of each order.', 'order_date'],
+    ['Show each order number followed by its total.', 'order_id, order_total'],
+    ['Show every row and column in the orders table.', '*'],
+    ['List the customer number for each order, including repeats.', 'customer_id'],
+    ['Show each order number followed by its order date.', 'order_id, order_date']
   ].map(([ask,fields])=>({
     kind:'read',r:1,kw:['SELECT','FROM'],practiceSetup:script,schemaOnly:true,
     columns:{orders:columns},tables:['orders'],ask,ret:fields==='*'?'all columns':fields,
@@ -21,7 +21,7 @@ INSERT INTO orders VALUES ${rows.map(row=>'('+row.slice(0,3).join(',')+",'"+row[
   }));
   tasks[1].tip='Choose order_date with SELECT. Use FROM to name the orders table.';
   const techniqueRounds = [tasks[0],tasks[5],{...tasks[2],
-    ask:'Show receipt numbers and totals, largest purchase first.',
+    ask:'Show each order number and total, highest total first.',
     sql:'SELECT order_id, order_total FROM orders ORDER BY order_total DESC',
     order:[1],kw:['SELECT','FROM','ORDER BY','DESC'],
     model:'SELECT order_id, order_date FROM orders ORDER BY order_date DESC'
@@ -31,8 +31,8 @@ INSERT INTO orders VALUES ${rows.map(row=>'('+row.slice(0,3).join(',')+",'"+row[
   // A saved receipt-number draft from the previous lesson must still be usable.
   const dummyTask = (round = -1) => {
     const task = [
-      {...tasks[1], ask:'Show every purchase date from orders.',tip:'Tap Assist for a free example.'},
-      {...tasks[0], ask:'Show every purchase total from orders.',sql:'SELECT order_total FROM orders',ret:'order_total'},
+      {...tasks[1], ask:'Show the date of each order in the orders table.',tip:'Tap Assist for a free example.'},
+      {...tasks[0], ask:'Show the total for each order in the orders table.',sql:'SELECT order_total FROM orders',ret:'order_total'},
       {...tasks[3], tip:'Use * in place of a column name to select them all.'}
     ][round];
     return task ? {...task,learningPrepared:true} : techniqueRound(0);

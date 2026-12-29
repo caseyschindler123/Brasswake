@@ -115,6 +115,82 @@ test('Vendor examples keep distinct browsing, basket, sale and confirmation flow
   assert.throws(()=>broken({rows:[buy.view.rows[0],buy.view.rows[0]]}),/unique/);
   assert.throws(()=>broken({rows:[{...buy.view.rows[0],price:-1}]}),/prices/);
   assert.throws(()=>vendors.checkLayout({...buy.page,sections:[]},buy.view,'stall'),/tab order/);
+  assert.throws(()=>vendors.checkLayout({...buy.page,id:'shop.specialist'},buy.view,'stall'),/actual stall/);
+});
+
+test('Local merchants use the shared stall for baskets, individual offers and only the sections they support',()=>{
+  const actor={gold:100,inv:[]}, world={}, fields={contactId:'visit',npcId:'merchant'};
+  const scope=()=>({actorId:'player',worldId:1,sessionId:2});
+  let vendor={kind:'specialist',tradeRole:'fishmonger'}, active, sequence=0, reachable=true;
+  const open=entry=>active={...entry,instanceId:++sequence};
+  const navigation=()=>({open,push:open,current:()=>active});
+  const shared={actor:()=>actor,vendor:()=>vendor,navigation};
+  const stock={id:'food',label:'Fish',price:4,max:8,count:8,enabled:true};
+  const sale={id:'catch',label:'Sell catches',sectionId:'sell'};
+  let rows=[stock], offers=[], services=[sale], buysHides=false;
+  const shop=require('../../src/interface/menu_shop_host').create({...shared,
+    scope,canUse:()=>reachable,openRetail:(...args)=>host.openRetail(...args),
+    catalog:()=>({offers,services,buysHides}),performService:(live,id)=>[live.root,id]
+  });
+  shop.providers=[];
+  shop.merchant=require('../../src/interface/menu_shop').create(shop);
+  const host=require('../../src/interface/menu_market_host').create({...shared,shop,
+    currentScope:scope, world:()=>world, merchantContext:()=>({actor,vendor,world,inReach:reachable}),
+    day:()=>1, saleVendor:entity=>entity.kind==='peddler' ? entity : null, have:()=>0,
+    supplies:()=>({rows,space:40}), places:{contactFields:f=>f}
+  });
+  const market=require('../../src/interface/menu_market').create(host);
+  for (const source of ['shop.specialist','shop.resident','shop.travel'])
+    assert(!shop.merchant.pages.some(page=>page.id===source),source+' must not register a second shop front');
+  for (const entry of ['specialist','resident-trade','peddler'])
+    assert(market.pages.find(page=>page.id==='shop.stallkeeper').entryPoints.includes(entry));
+  const stall=shop.open(vendor,'shop.specialist',fields);
+  assert.equal(stall.pageId,'shop.stallkeeper');
+  assert.deepEqual(market.view(stall).availableSections,['buy','sell']);
+  assert.equal(market.dispatch('service','catch',stall).status,'rejected');
+  market.dispatch('toggle','food',stall);
+  market.dispatch('increase','food',stall);
+  assert.equal(market.view(stall).dock.amount.amount,8);
+  assert.equal(market.view(stall).dock.summary,'Fish × 2');
+  market.dispatch('clear',null,stall);
+  active={...stall,section:'sell'};
+  assert.deepEqual(market.view(active).rows,[]);
+  assert.deepEqual(market.dispatch('service','catch',active),['shop.specialist','catch']);
+
+  vendor={kind:'resident'};
+  rows=[]; services=[]; buysHides=true;
+  offers=[{id:'cloak',label:'Cloak',price:7},{id:'lot',label:'Hides',sign:'+',price:12,count:3}];
+  const rural=shop.push(vendor,'shop.resident',fields);
+  assert.equal(rural.pageId,'shop.stallkeeper');
+  assert.deepEqual(market.view(rural).rows.map(r=>r.id),['cloak']);
+  const page=market.pages.find(p=>p.id===rural.pageId);
+  vendors.checkLayout(page,market.view(rural),'stall',['cloak']);
+  assert.throws(()=>vendors.checkLayout(page,market.view(rural),'stall'),/selection action/);
+  assert.equal(market.dispatch('inspect','lot',rural).status,'rejected');
+  active={...rural,section:'sell'};
+  assert.deepEqual(market.view(active).rows.map(r=>r.id),['lot']);
+  assert.equal(market.view(active).priceLabel,'Lot total');
+  assert.equal(market.dispatch('inspect','lot',active).pageId,'shop.offer');
+  assert.equal(active.sourcePageId,'shop.resident');
+  assert.equal(active.sourceSection,'sell');
+  offers=[]; buysHides=false; services=[{id:'print',label:'Study sheets'}];
+  vendor={kind:'specialist'};
+  const printer=shop.open(vendor,'shop.specialist',fields);
+  assert.equal(printer.section,'services');
+  assert.deepEqual(market.view(printer).availableSections,['services']);
+  assert.equal(market.dispatch('service','print',rural).status,'rejected');
+  vendor={kind:'peddler'};
+  rows=[{...stock,id:'ration',label:'Trail ration',price:3}];
+  services=[{id:'shop.scroll-sales',label:'Scrolls and charter goods'}];
+  const travel=shop.open(vendor,'shop.travel',fields);
+  assert.equal(travel.pageId,'shop.stallkeeper');
+  assert.deepEqual(market.view(travel).availableSections,['buy','sell','services']);
+  assert.deepEqual(market.view(travel).rows.map(r=>r.id),['ration']);
+  active={...travel,section:'services'};
+  assert.deepEqual(market.dispatch('service','shop.scroll-sales',active),['shop.travel','shop.scroll-sales']);
+  reachable=false;
+  assert.equal(market.dispatch('service','shop.scroll-sales',active).status,'rejected');
+  assert.equal(actor.gold,100);
 });
 
 test('A full bag blocks selection and an obsolete catalogue quote cannot be confirmed',()=>{
@@ -122,7 +198,7 @@ test('A full bag blocks selection and an obsolete catalogue quote cannot be conf
   const row=view({pageId:'shop.stallkeeper',instanceId:1,section:'buy'}).rows[0];
   assert.equal(row.enabled,false);
   assert.match(row.reason,/full/);
-  shop.dispatch('inspect','stock-1',{pageId:'shop.travel',instanceId:2});
+  shop.dispatch('inspect','stock-1',{pageId:'shop.workshop-supplies',instanceId:2});
   live.stock[0].price++;
   const stale=view(child()).dock;
   assert.equal(stale.actions[0].enabled,false);

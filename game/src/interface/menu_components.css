@@ -1148,6 +1148,7 @@ button.btn[aria-label="Dismiss healing result"]:active {
   font-weight: 700;
 }
 .combat-query-instructions > p { margin: 0 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.combat-query-instructions .sql-value-phrase { white-space: nowrap; }
 .combat-query-instructions .sql-value-key, .combat-query-reference .sql-alias-key {
   display: inline-block;
   min-inline-size: 32px;

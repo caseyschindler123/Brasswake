@@ -46,6 +46,8 @@ Use the complete release inventory on every candidate. All devices run in parall
 
 ## Template choice
 
+For a menu change, identify the player action and the existing page that performs it. Trace entry from the actual character or location. A new vendor role, item type or building does not justify a new buying screen. Follow the [vendor guide](guides/menus.md) for retail. In the review, name the available tabs and verify them on the actual shop, including return from inspection and sale review. A passing transaction test alone cannot catch a route to the wrong menu. If a genuinely new interaction has no clear match, resolve the template choice before building it.
+
 At intake, implementation and release, start with the [development guides](guides/README.md). Trace the intended player action to a working example. Reuse it without routine approval. Preserve existing menus. When the fit is unclear after inspection, **ask Casey** which interaction to use. Stop the affected change before implementation or publication, give a concise choice and keep unrelated work moving. Record the answer privately. Never infer it from a passing test or elapsed time.
 
 The draft suggests an owner and a file for direct edits to known templates. Verify those suggestions. For each distinct pattern in a game change, add one entry to the top-level `templates` array in the rolling review. The following entry illustrates a full vendor. Use the actual guide ID, a tracked example linked by that guide and a specific reason. Repeat for other affected patterns.
@@ -187,6 +189,8 @@ For pre-queue deliveries only, use the original `close <full-live-sha> <delivery
 Both routes hold older handoffs lacking reference evidence and any later edits to the cited or changed current guides for manual review. Plans, studies and the release log do not count as current guides. Both routes use only registered IDs under `work/bw-disposable/`. They check ancestry, recovery objects, directory identity, contents, ignored files, links, locks and Git configuration. Only the exact disabled sparse defaults qualify when a worktree config exists. A squash or cherry-pick may require manual review. Exit 2 means a copy was held. Exit 1 means closure failed. Inspect the receipts under `brasswake-delivery/temporary/` in the common Git directory before any recovery. Never force removal, clear an unexplained lock or republish to retry cleanup. Recover from the recorded commit on main at a fresh path. Verified new registrations remove merged temporary branches. Preserve a moved or still active branch for review.
 
 ## Decision log
+
+- 2026-12-29. Require retail menu review from the vendor entry point through the actual visible tabs and return path.
 
 - 2026-12-27. Require a separate reading and in-game evidence for changed scripts. Check shared files explicitly.
 

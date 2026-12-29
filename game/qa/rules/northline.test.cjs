@@ -88,6 +88,32 @@ test('all exercise families rotate ordinary tasks separately from fresh checks',
   assert.equal(original.fingerprint,changed.fingerprint);
 });
 
+test('Northline requests stand alone with explicit outputs and usable filter values',()=>{
+  const {promptValues}=require('../../src/menu_sql_workbench');
+  const ask=id=>Learning.businessById('northline.1.'+id).ask;
+  for(let circle=0;circle<=10;circle++)for(const held of [false,true]){
+    for(const task of Learning.pool(circle,null,held)){
+      assert.doesNotMatch(task.ask,/\bin this sample\b|\b(?:1 units|keys in both sources|whole-row shortcut)\b/i,task.id);
+      assert.match(task.ask,/^[A-Z].*[.?]$/,task.id);
+      if(task.kind==='dml')assert.match(task.ask,/\bpractice\b/i,task.id);
+      for(const label of task.labels??[])if(label)assert.ok(task.ask.includes(label),task.id);
+    }
+  }
+  assert.match(ask('0a.export0.field'),/customer names.*duplicates/i);
+  for(const party of ['customer','vendor']){
+    const queue=ask('1d.'+party+'.overdue');
+    assert.match(queue,new RegExp(party+' number, document number and due date','i'));
+    assert.match(queue,/entry number/i);
+    assert.ok(promptValues(queue).some(x=>x.sql==="'2026-12-31'"));
+  }
+  assert.deepEqual(promptValues(ask('1c.sales.either')).map(x=>x.sql),["'PDX'","'IT0001'"]);
+  assert.deepEqual(promptValues(ask('3c.sales.label')).map(x=>x.sql),["'Portland'","'PDX'","'Other'"]);
+  assert.match(ask('5a.sales.peak'),/across all locations/i);
+  assert.match(ask('5d.sales.by-site'),/each location/i);
+  assert.match(ask('6c.procurement.counts'),/location code, purchase order line count and sales invoice line count/i);
+  assert.match(ask('9.report.case13'),/subledger total minus the G\/L total/i);
+});
+
 test('all supplied Northline solutions pass the activity grader on visible and held data',t=>{
   const ids=new Set();
   for(let r=0;r<=10;r++)for(const transfer of [false,true]){

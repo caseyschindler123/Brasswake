@@ -1,10 +1,7 @@
 /* Registered offers, bank transfers and stable services. */
 const MenuShop = (() => {
   const entries = {
-    'shop.travel': ['Travelling merchant', 'peddler'],
     'shop.special-sales': ['Scrolls and charter goods', 'special-sales'],
-    'shop.resident': ['Trade', 'resident-trade'],
-    'shop.specialist': ['Specialist', 'specialist'],
     'shop.circle-pages': ['Pages for sale', 'circle-pages'],
     'shop.workshop-supplies': ['Workshop supplies', 'workshop-supplies'],
     'field.supplies': ['Field supplies', 'field-supplies'],
@@ -298,7 +295,10 @@ const MenuShop = (() => {
         const receipt = verb + entry.offerLabel + (Number.isSafeInteger(amount) ? ' for ' + amount + ' gold.' : '.');
         completed.add(entry.instanceId);
         messages.set(entry.instanceId, receipt);
-        if (entry.callerInstanceId != null) messages.set(entry.callerInstanceId, receipt);
+        // Local retail shows this receipt on the offer itself. Its parent is
+        // a market basket with independent messages in Buy and Sell.
+        if (entry.callerInstanceId != null && Object.hasOwn(entries,entry.sourcePageId))
+          messages.set(entry.callerInstanceId, receipt);
         host.finishOffer(entry, result);
         return { ...result, route: 'back' };
       });

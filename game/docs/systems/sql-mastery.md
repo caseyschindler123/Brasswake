@@ -80,6 +80,14 @@ Use the same controls for lessons, Pilgrimage, combat, dojo practice, the sandbo
 
 Engine splits SQL outside quoted strings and comments. Comments cannot count as statements or hide later techniques. SqlEd preserves quoted identifiers and comments. Northline reports run on both the displayed sample and an independent dataset. The grader checks ordered columns, named labels when requested, duplicate multiplicity, NULL, numeric precision and required ordering. The write grader compares statements, changed row counts, transaction outcomes, schema and every table or view in a disposable database. It checks constraint probes and the reopened copy. A missing exercise binding stops evaluation before recording an attempt.
 
+## Writing a SQL question
+
+Start with a request someone could make at work. The first Customer exercise asks, “List all customer names, including duplicates.” The table preview shows the available data. Keep sample introductions, activity instructions, stakes, opponent names and character dialogue outside the request. For writes, identify the practice table or database before asking the learner to make changes.
+
+Make the request complete on its own. Name the output columns in order once, including required labels. Specify the filters, date boundaries, grouping, tie rules, missing rows, sort directions, rounding and required techniques that matter for that result. For example, the highest quantity across all locations and the highest quantity at each location are different reports. Preserve letters, punctuation and capitalization in quoted text values so a tap inserts the correct SQL literal.
+
+Read every generated variant beside its reference query, including withheld checks and full reports. Test singular units, names from both purchasing and sales, date ties, and inserted text and numeric values. Verify the final wording in the workbench, including when the same question opens from a different activity. Keep matching Pilgrimage exercises in sync with the [lesson text](../pilgrimage/LESSONS.md). Check that wording-only edits preserve exercise IDs, fingerprints, SQL, fixtures and grading. See the [course checks](../../qa/rules/northline.test.cjs).
+
 ## Practice data
 
 Open Ledger → Progress → a Circle to choose a local learner, inspect a gap, practice a topic or take a due check. End an assessment with the requested choice in a SQL comment. Guided study and worked answers are separate from the two independent reports. The household grid displays work automation, while the Actions column shows the next combat refill.
@@ -110,6 +118,8 @@ In 100 synthetic sword campaigns with improving learners, all reached proficienc
 The study modeled level-by-level practice on successive days, 88% success on cross-checks, improving wrong-answer and help rates, full rest and replenished supplies. It used the course, grading, combat and experience rules before the final sword upgrade adjustment. Movement and kiting were excluded. The study measures opportunities under those assumptions. It cannot establish player proficiency or retention. About 45% of presented reference solutions exceeded 120 characters. Measure actual entry time on phones before increasing question frequency.
 
 ## Decision log
+
+- 2026-12-29. Give each Northline exercise a standalone business request. Keep sample context and game instructions outside the question, and keep each required result column, filter and method clear.
 
 - 2026-12-29. Show the required Circle on the profile action. Count automatic and submitted poker reads against the same hand limit.
 
