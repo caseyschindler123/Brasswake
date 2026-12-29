@@ -4,6 +4,15 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Combat recovery, sound startup and camera movement
+
+On 2026-12-29 UTC [PR #80](https://github.com/caseyschindler123/Brasswake/pull/80) shipped `b7372d210747cb45193d5dc6fd6e31501a52ddfc`. The [field](01_ARCHITECTURE.md) checks its first draw and can recover a lost backdrop without replaying a combat action or clearing an open SQL draft. [Sound](systems/audio.md) retries missing recordings and failed playback under the loading screen. [Camera movement](artwork/field.md) keeps the player, shadow and reveal aligned. Small screens retain less terrain outside the view.
+
+The [review](https://github.com/caseyschindler123/Brasswake/actions/runs/52448925905) passed 190 gameplay journeys. Local checks included 556 automated tests and 24 simulated display interruptions on the reviewed build. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52454658357) published the package once. All 27 hosted journeys passed across desktop Chromium and emulated phone Chromium and WebKit. Desktop Chromium initially reported a failed clothing image request during reload. The served image matched the package and decoded on load and reload. Only the failed desktop job ran again. The [physical iOS interruption](OPEN_ISSUES.md#installed-ios-battle-interruption) remains unconfirmed. Tests used synthetic accounts and did not verify physical speaker output.
+
+- HTML SHA-256 `9d3f05a508c41dedfff6dd470aac4fb238de58e8c02ae1334b67d3a398ccdaa5`
+- Archive SHA-256 `933a141b6cb25b6ef53ccbdd2927ee0f47e2a7c75b21079754eb559b60eba13c`
+
 ## Poker pacing and automatic deals
 
 On 2026-12-29 UTC [PR #78](https://github.com/caseyschindler123/Brasswake/pull/78) shipped `9fe109bb4f312c985fd5554caaad4b9a0c97e344`. [Poker](systems/card-room.md) keeps the seats in place and shows the final call before collecting wagers. Auto Deal holds exposed cards for three seconds or deals as the uncontested pot reaches the winner. Players can advance early or turn Auto Deal off. Low-stakes opponents have individual starting hands and call more often. [Effects](systems/audio.md) use a small stack for wagers and a light knock for checks.
