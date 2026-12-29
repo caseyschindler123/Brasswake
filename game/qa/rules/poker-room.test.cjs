@@ -97,6 +97,11 @@ test('six chairs and three staffed stations fit the existing ground footprints',
       const grid=district.buildings['casino-'+r].grid;
       for(const [x,y] of stations[0].seats)assert.equal(grid[y*w+x],String(Buildings.FLOOR),
         'region '+r+' would move poker chair from a wall at '+x+','+y);
+      const {table:[x,y],dealer}=stations[0];
+      for(const dx of [-1.15,1.15])for(const dy of [-1.37,-.09])
+        assert.equal(grid[Math.floor(y+dy+1e-8)*w+Math.floor(x+dx)],String(Buildings.FLOOR),
+          'region '+r+' table overlaps wall');
+      assert.ok(dealer[1]+.5-(y-.09)>Movement.radius,'clear dealer approach');
     }
     const cells=stations.flatMap(s=>[s.dealer,...s.footprint,...s.seats]);
     const occupied=new Set(cells.map(([x,y])=>y*w+x));
