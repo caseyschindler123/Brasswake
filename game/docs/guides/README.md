@@ -24,7 +24,7 @@
 
 Run `node game/qa/guides.cjs menus equipment npcs assets` at the repository root to print the matching instructions and reusable checklists. Supply any combination of the eight filenames without extensions. Use the relevant fields in the active task. Keep temporary notes in the [managed plan](../05_CODING_WORKFLOW.md#temporary-plans). The command only prints text.
 
-For example, a travelling sword seller with one offer at a time can reuse `shop.travel` and `shop.offer`. Trace the NPC interaction, the existing item variant and its artwork before changing the offer. If the request also calls for bulk sales, check `shop.sales`. Ask whether the player needs a persistent Buy/Sell stall only if the intended interaction is still unclear.
+Start a retail vendor with the [stallkeeper](menus.md), even if the seller travels or has a single item. Stock, prices and services belong to the vendor. Keep the shared Buy, Sell and Services controls for the actions that seller supports. Inspect equipment from Buy and return to that counter after review. Keep purpose-built screens for treatment, stabling and the household market.
 
 ## Verify and hand off
 
@@ -35,6 +35,8 @@ Run the [required checks](../05_CODING_WORKFLOW.md#scope-based-criteria). Compar
 The [release review](../05_CODING_WORKFLOW.md#documentation-before-publication) records choices for production changes. Keep rules in the linked system guides. Update the worked example, check and [catalog validator](../../qa/guides.cjs) together when a template changes.
 
 ## Decision log
+
+- 2026-12-29. Choose the shared retail counter by action, including for travelling sellers and equipment inspection.
 
 - 2026-12-27. Include dialogue across features and require a separate reader.
 

@@ -53,6 +53,8 @@ Tap an opponent for their portrait, usual hours, shared visits, public action co
 
 On your turn, tap an opponent’s seat and choose **SQL Read** in their profile. The button shows the required SQL Circle from 0 to VIII. You can browse profiles freely. Players yet to act and opponents who shoved on this street are eligible. Folded players and earlier all-ins are excluded.
 
+The query header identifies the opponent, Circle and one-submission limit. Only the company report belongs in the question. This keeps poker details out of the tappable SQL values. The table and hand history retain the betting information.
+
 You get one read per hand in cash games and the Capital Open. Opening a question fixes the opponent, impression and mastery decision for that street. **Back to table** keeps the question and draft until the street changes. Leaving a question unanswered preserves your chance to read later.
 
 A submission or automatic read uses the hand’s opportunity, even after saving and resuming. The household’s [Circle 0–VIII policy](sql-mastery.md) can grant an automatic read. Otherwise solve an isolated Northline report. A correct answer reports apparent confidence, a partial answer gives a broader impression and an error or wrong answer reveals nothing. History records the street of the read. An eager beginner can be confident and wrong. Visible distress can make the next street easier to read. Reads give no mastery credit, reveal no hidden cards and never alter the pot.
@@ -74,6 +76,8 @@ The Capital Open accepts one entry per account on Saturday or Sunday for 500 gol
 The device-local Saturday identifies the weekend. Finish or forfeit an older entry before registering again. Resolve one hand at every table before rebalancing. Blinds advance every eight completed rounds. Rank simultaneous eliminations by starting stack, splitting tied places’ prizes with odd gold in entrant-ID order. Forfeiting redistributes chips to the remaining players and pays no prize. Settlement records the champion and clears the run once.
 
 ## Decision log
+
+- 2026-12-29. Move the opponent, Circle and submission limit into the SQL header so the prompt contains just the business task.
 
 - 2026-12-29. Remove the inherited text shadow from the gold Bet and Raise controls to keep the amount legible.
 

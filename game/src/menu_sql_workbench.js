@@ -353,8 +353,15 @@ const MenuSqlWorkbench = (() => {
       for (const { start, end, label, sql } of editor.readOnly ? [] : promptValues(question)) {
         const button = key(label, () => edit(sql, 'word'), 'Insert ' + label);
         button.classList.add('sql-value-key');
-        prompt.append(question.slice(offset, start), button);
-        offset = end;
+        prompt.append(question.slice(offset, start));
+        // Keep trailing punctuation with its tappable value on narrow screens.
+        const punctuation = /^[.,?!]+/.exec(question.slice(end))?.[0] || '';
+        if (punctuation) {
+          const phrase = node('span', 'sql-value-phrase');
+          phrase.append(button, punctuation);
+          prompt.append(phrase);
+        } else prompt.append(button);
+        offset = end + punctuation.length;
       }
       prompt.append(question.slice(offset));
     }
@@ -625,6 +632,7 @@ const MenuSqlWorkbench = (() => {
     function update() {
       if (!feedback) return;
       editor.readOnly = typeof session.readOnly === 'function' ? Boolean(session.readOnly()) : session.readOnly === true;
+      keyboard.disabled = editor.readOnly;
       const repair = session.repair?.();
       const question = session.instructions?.() ?? '';
       renderQuestion(question);
@@ -880,7 +888,35 @@ const MenuSqlWorkbench = (() => {
         });
         switchSymbols.setAttribute('aria-pressed', 'false');
         keyboard = iconKey('Show keyboard', 'M2.5 5.5h19v13h-19zM6 9h1m4 0h1m4 0h2M6 12h1m4 0h1m4 0h2M7 15h10',
-          () => setKeyboard(editor.inputMode !== 'text'));
+          event => {
+            // Mouse, external keyboards and assistive activation still use click.
+            if (touchKey && (event.detail || event.pointerType === 'touch')) return;
+            setKeyboard(editor.inputMode !== 'text');
+          });
+        // Focus during the original touch in both mounted menus and standalone
+        // lessons. Exclude this key from the menu's deferred click replay.
+        authoredKeys.delete(keyboard);
+        let touchKey;
+        keyboard.addEventListener('pointerdown', event => {
+          touchKey = null;
+          if (event.pointerType !== 'touch' || !event.isPrimary) return;
+          event.preventDefault();
+          touchKey = {id:event.pointerId, x:event.clientX, y:event.clientY};
+        });
+        keyboard.addEventListener('pointermove', event => {
+          if (touchKey?.id === event.pointerId &&
+              Math.hypot(event.clientX - touchKey.x, event.clientY - touchKey.y) > 10) touchKey.cancelled = true;
+        });
+        keyboard.addEventListener('pointercancel', () => { touchKey = null; });
+        keyboard.addEventListener('pointerup', event => {
+          if (!touchKey || touchKey.id !== event.pointerId || touchKey.cancelled || !active ||
+              !root.contains(keyboard) || !keyboard.isConnected || keyboard.disabled ||
+              keyboard.closest('[hidden], [inert]') ||
+              Math.hypot(event.clientX - touchKey.x, event.clientY - touchKey.y) > 10 ||
+              !keyboard.contains(root.ownerDocument.elementFromPoint(event.clientX,event.clientY))) return;
+          touchKey.cancelled = true;
+          setKeyboard(editor.inputMode !== 'text');
+        });
         keyboard.setAttribute('aria-pressed','false');
         const keyboardTools = node('div', 'combat-query-keyboard-tools');
         keyboardTools.append(switchSymbols, keyboard);

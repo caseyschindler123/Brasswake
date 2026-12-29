@@ -37,7 +37,7 @@ async function expedition(ctx) {
   await open(ctx,'dungeon',{job:'record'});
   await see('#registered-menu',/Crossing rail/);
   const editor=page.getByRole('textbox',{name:'SQL query'});
-  await see('.combat-query-instructions',/purchase order documents, line numbers and quantities between 1 and 30 units inclusive/);
+  await see('.combat-query-instructions',/Show the document number, line number and quantity for purchase order lines with 1 to 30 units, inclusive\./);
   const prefix='SELECT [Document No.], [Line No.], Quantity FROM [Purchase Line] WHERE Quantity';
   await editor.fill(prefix);
   await use(page.locator('[aria-label="SQL commands"]').getByText('>=',{exact:true}));
@@ -102,7 +102,18 @@ async function poker(ctx) {
   await checkpoint(ctx,'opponent');
   await use(read);
   const editor=page.getByRole('textbox',{name:'SQL query'});
-  await editor.fill('SELECT 1');
+  const instructions=page.locator('.combat-query-instructions:visible');
+  const heading=await instructions.locator('summary').innerText();
+  assert.ok(heading.includes(name) && /Circle (0|[IVX]+) · One submission/.test(heading),heading);
+  const question=await instructions.locator('p').first().textContent();
+  assert.ok(question && !question.includes(name));
+  assert.doesNotMatch(question,/One submission|In this sample|SQL Read| · Circle /i);
+  await use(button('Show keyboard'));
+  assert.deepEqual(await editor.evaluate(field=>[field.inputMode,document.activeElement===field]),['text',true]);
+  await page.keyboard.type('SELECT 1');
+  await use(button('Hide keyboard'));
+  assert.equal(await editor.getAttribute('inputmode'),'none');
+  assert.equal(await editor.inputValue(),'SELECT 1');
   await checkpoint(ctx,'read');
   await use(button('Back to table'));
   await use(opponent);

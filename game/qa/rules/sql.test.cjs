@@ -8,6 +8,23 @@ const Advanced = require('../../src/advanced_sql');
 const Curriculum = require('../../src/profession_curriculum');
 const Feedback = require('../../src/query_feedback');
 
+test('professional SQL prompts give the assignment directly across both feeds and all lesson modes', () => {
+  const {concepts, variants} = Curriculum.catalog();
+  const feeds = new Set();
+  for (const {id:conceptId} of concepts) for (const {id:variantId,presentation} of variants) {
+    const task = Curriculum.buildTask({profession:'farming', conceptId, variantId, presentation, seed:117});
+    assert.ok(task, conceptId + '/' + variantId);
+    feeds.add(task.datasetKey);
+    assert.equal(task.ask, task.objective.text, task.id);
+    assert.doesNotMatch(task.ask, /\b(?:Northline|practice table|dispatch exactly|in this sample|include the boundary|undefined)\b/i);
+    assert.ok(task.tables.some(table => task.ask.includes(table)) || task.check, task.ask);
+    if (conceptId === 'case') for (const value of ['urgent','next','hold']) assert.ok(task.ask.includes('‘'+value+'’'));
+  }
+  assert.deepEqual([...feeds].sort(), ['inbound','outbound']);
+  const shipping = Curriculum.practiceWriteForm(808);
+  assert.ok(shipping.ask.includes('‘High Local’') && shipping.sql.includes("'High Local'"));
+});
+
 before(async () => Engine.init(await require('sql.js/dist/sql-asm.js')(), World));
 
 test('sandbox counts materialized rows, never a stale prior write, and reset restores Northline',()=>{
