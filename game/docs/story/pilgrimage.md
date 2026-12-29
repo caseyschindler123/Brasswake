@@ -50,7 +50,13 @@ The field draws a broken practice dummy beside the replacement on its original m
 
 The [walk ashore](arrival.md#walking-ashore-with-tamsin) follows the existing landing question. Older `choice:149` replies lead to the invitation. The answer to `choice:walk` commits when its response finishes. M-05 ends any open walk. The urgent return to the practice room takes precedence over the later, optional conversation with Tamsin.
 
+## SQL assignments
+
+Use the [Northline question](../systems/sql-mastery.md) for each Circle assignment. Keep the task ID, **Try** text and example in the [lesson script](../pilgrimage/LESSONS.md) and [campaign text](../../src/pilgrimage_campaign_text.js) in sync with the [playable lesson](../../src/pilgrimage_campaign_lessons.js). The [campaign checks](../../qa/rules/pilgrimage.test.cjs) compare all eight prompts and examples. Preserve the teachers’ explanations and the player’s saved draft when editing the request.
+
 ## Decision log
+
+- 2026-12-29. Match the eight Circle assignments to the business reports learners see in the editor. Keep story instructions separate from the SQL request.
 
 - 2026-12-27. Keep the landing reply and walk invitation independent and retain M-05’s branch on deck practice.
 

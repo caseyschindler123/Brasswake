@@ -71,6 +71,8 @@ test('a real first lesson preserves a wrong answer on reload and pays only once 
 
 test('all eight Circle assignments match the worked data and offer plain lesson notes', async () => {
   const lessons = require('../../src/pilgrimage_campaign_lessons');
+  const text = require('../../src/pilgrimage_campaign_text');
+  const prompts = Object.values(text.lessons).flat().filter(([label]) => label === 'Try').map(([,ask]) => ask);
   engine.init(await require('sql.js/dist/sql-asm.js')(), require('../../src/world'));
   const results = [
     [["SO0715",10000,5],["SO0712",10000,8],["SO0702",10000,9]],
@@ -85,6 +87,11 @@ test('all eight Circle assignments match the worked data and offer plain lesson 
   for (const [index, expected] of results.entries()) {
     const id = 'L4-' + (index + 1);
     const lesson = lessons.view(id);
+    const fallback = text.circles[index];
+    assert.doesNotMatch(fallback.prompt, /^In this sample\b/i);
+    assert.equal(prompts[index], lesson.prompt, id);
+    assert.equal(fallback.prompt, lesson.prompt, id);
+    assert.equal(fallback.example, lesson.example);
     assert.ok(lesson.teachers.length >= 3);
     const previous = {sql:'SELECT old_name FROM retired',step:0};
     assert.equal(lessons.view(id,previous).draft,'');
