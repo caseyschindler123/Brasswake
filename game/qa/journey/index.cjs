@@ -68,11 +68,26 @@ async function exercise(ctx, write = false) {
     await extras.waitFor({state:'hidden'});
     assert.equal(await editor.inputValue(),'');
     assert.equal(await editor.getAttribute('inputmode'),'none');
+    const touch = ctx.profile.startsWith('phone');
+    if (touch) {
+      // A later synthetic click can focus the field with no software keyboard.
+      // Observe the end of the actual tap before any replay timer can fire.
+      await editor.evaluate(field => {
+        field.closest('.sql-workbench').addEventListener('pointerup', event => {
+          field.dataset.tapMode = event.isTrusted && event.pointerType === 'touch' &&
+            document.activeElement === field ? field.inputMode : 'unfocused';
+        }, { once:true });
+      });
+    }
     await use(show);
+    if (touch) assert.equal(await editor.getAttribute('data-tap-mode'), 'text',
+      'The native editor must be focused in the trusted touch, before deferred click handling');
     await button('Hide keyboard').waitFor();
     assert.deepEqual(await editor.evaluate(e=>[e.inputMode,document.activeElement===e]),['text',true]);
     await page.keyboard.type('SELECT 1');
+    await editor.evaluate(field => field.setSelectionRange(1, 5));
     await use(button('Hide keyboard'));
+    assert.deepEqual(await editor.evaluate(field => [field.selectionStart, field.selectionEnd]), [1, 5]);
     assert.equal(await editor.inputValue(),'SELECT 1');
     assert.equal(await editor.getAttribute('inputmode'),'none');
     await use(button('Run'));
@@ -81,7 +96,7 @@ async function exercise(ctx, write = false) {
     await checkpoint(ctx,'query-correction');
     assert.ok(await show.evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1),
       'Practice must leave the keyboard switch visible below the shortcuts');
-    await see('.combat-query-instructions',/sales credit memo document and line numbers for location PDX/);
+    await see('.combat-query-instructions',/List the document and line numbers for sales credit memo lines at ‘PDX’\./);
     await submit(ctx,"SELECT [Document No.], [Line No.] FROM [Sales Cr.Memo Line] WHERE [Location Code]='PDX'");
   }
   await see('#enc',/Exercise done/);
@@ -385,6 +400,7 @@ module.exports = [
   ...require('./household.cjs'),
   ...require('./shore.cjs'),
   ...require('./grounds.cjs'),
+  ...require('./field-motion.cjs'),
   ...require('./living-wilderness.cjs'),
   ...require('./blackwake.cjs'),
   ...require('./bounty.cjs'),

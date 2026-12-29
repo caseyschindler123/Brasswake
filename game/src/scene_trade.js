@@ -253,7 +253,7 @@
     const role=e.tradeRole;
     if(e.dead||e.hidden||!ShopPaint['desk:'+(sharedGoods[role]||role)])return;
     // Open markets use a single narrow stall along the customer-facing edge.
-    const [sx,sy]=tallyView.project(gx,gy,z),x=Math.round(cam.x*K)/K+sx,y=Math.round(cam.y*K)/K+sy;
+    const [sx,sy]=tallyView.project(gx,gy,z),x=cam.x+sx,y=cam.y+sy;
     const side=e.tradeSide||-1;
     const pitch=side>0?{x:gx+.08,y:gy-.55,w:.46,h:1.1}:{x:gx-.55,y:gy+.08,w:1.1,h:.46};
     const {paint}=shopPiece({...pitch,art:'desk:'+role},tallyView.project,z);

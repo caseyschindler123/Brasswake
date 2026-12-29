@@ -2966,7 +2966,8 @@
       return sqlReviewWorkspace(key,question.step==='result'?question.sqlReview:null,evidence);
     }
     return question.workspace ||= MenuActivityGames.sqlPracticeWorkspace('curriculum:' + key, {
-      instructions:()=>curriculumSqlInstructions(question), ability:()=>task.title || concept(task.conceptId)?.title,
+      instructions:()=>curriculumSqlInstructions(question),
+      ability:()=>[task.title || concept(task.conceptId)?.title, task.kind==='dml' && 'Practice copy'].filter(Boolean).join(' · '),
       submitAction:'curriculum.run',
       highlight:(text, tableNames)=>SqlEd.hl(text, tableNames),
       columns:task.columns, commands:task.kw ?? HKW,
@@ -2982,8 +2983,8 @@
     const task = ProfessionLearning.buildTask({conceptId:d.id,profession:d.profession,presentation:'ordinary',seed:rid()});
     if (!task?.sql) return toast('This job is unavailable.');
     openQ({kind:'curriculum',owner:S,world:A.world,r:task.circle,profession:d.profession,courseConcept:d.id,
-      mode:'ordinary',orderId:d.orderId,task:{...task,ask:'Write SQL before you bring in the finished work. '+task.ask,
-        learningPrepared:true,schemaOnly:true},title:task.title||concept(d.id)?.title,step:'turn'});
+      mode:'ordinary',orderId:d.orderId,task:{...task,learningPrepared:true,schemaOnly:true},
+      title:task.title||concept(d.id)?.title,step:'turn'});
   }
   function runCurriculum(sql) {
     if(Q.owner!==S||Q.world!==A.world)return closeQ();
@@ -3175,7 +3176,7 @@
     if(!task?.sql)return toast('This job is unavailable.');
     openQ({kind:'curriculum',owner:S,world:A.world,r:task.circle,profession:job.profession,courseConcept:conceptId,
       mode:'ordinary',career:{id,stage:job.stage,entity,region:job.region,skill:job.skill,tier:job.tier+1},
-      task:{...task,ask:(order?.label||job.work)+'. '+task.ask,learningPrepared:true,schemaOnly:true},title:job.title,step:'turn'});
+      task:{...task,learningPrepared:true,schemaOnly:true},title:job.title,step:'turn'});
   }
   function settleCareerStage(question, grade) {
     const work = question.career;
@@ -3509,18 +3510,18 @@
     if(Q?.step!=='learn'||Q.lesson?.id!=='select')return;
     const steps=[
       ['SELECT','Start a report with SELECT.'],
-      ['order_date','Choose order_date to show the purchase date.'],
+      ['order_date','Choose order_date to show the order date.'],
       ['FROM','Add FROM to say where the dates come from.'],
-      ['orders','Choose orders, the table holding the purchases.']
+      ['orders','Choose the orders table.']
     ];
     const step=Number(d.step);
     if(!Number.isInteger(step)||step<0||step>steps.length)return;
     const panel=document.querySelector('#enc .q-body');
     const query=steps.slice(0,step).map(([word])=>word).join(' ');
     const complete=step===steps.length;
-    panel.innerHTML='<h2>Build one together</h2><p>Show the date of every purchase.</p>'+
+    panel.innerHTML='<h2>Build one together</h2><p>Show the date of each order.</p>'+
       '<pre class="code" aria-live="polite">'+(query?codeHL(query):'Your query')+'</pre>'+
-      (complete?tableHTML(Engine.readTask(Q.lesson,query))+'<p>Four purchases give four dates. In practice, use Commands for SELECT and FROM. Tap the table icon for table and column names.</p>':
+      (complete?tableHTML(Engine.readTask(Q.lesson,query))+'<p>The four orders each have a date. In practice, use Commands for SELECT and FROM. Tap the table icon for table and column names.</p>':
         '<p>'+steps[step][1]+'</p><button class="btn solid" data-a="buildreport" data-step="'+(step+1)+'">'+steps[step][0]+'</button>');
     panel.scrollTop=0;
     document.querySelector('#enc .q-foot [data-a=buildreport]').textContent='Start over';
@@ -3742,7 +3743,7 @@
   const codeHL = q => { try { return SqlEd.hl(SqlEd.format(String(q)), hlTables()); } catch (e) { return esc(String(q)); } };
   const answerHTML = t => `<details class="lesson" open><summary>What would have worked</summary><div class="lb"><pre class="code">${codeHL((t.sql))}</pre></div></details>`;
   const lessonHTML = (l, open) => `<details class="lesson"${open ? ' open' : ''}><summary>${esc(l.title)}</summary><div class="lb"><pre class="code" data-lesson-example>${codeHL(l.code)}</pre><p>${esc(l.body)}</p></div></details>`;
-  const needsHTML = t => t.kind === 'dml' ? `<div class="needs"><span>This query changes a practice copy. We’ll check what the copy contains after you run it.</span></div>` : `<div class="needs"><span>The result needs the columns below in this order.</span>${t.ret.split(',').map(x => `<code>${esc(x.trim())}</code>`).join('')}<span>${t.order ? 'sorted as asked' : 'rows in any order'}</span></div>`;
+  const practiceCopyNotice = '<div class="needs"><span>Changes apply only to a practice copy.</span></div>';
 
   /* ---------- help: tables, expected result and hint behind one button ---------- */
   const ctx = () => Q || F || DU;
@@ -3777,7 +3778,7 @@
     else output?.scrollIntoView?.({block:'start',behavior:FAST()?'auto':'smooth'});
   };
   function introTaskLesson() {
-    const lessons = {2:['Choose two columns','A comma separates column names. The result keeps their written order.','SELECT order_id, order_total FROM orders;'],3:['Read every column','The star (*) asks for every column. It does not change the table.','SELECT * FROM orders;'],4:['Identify repeat customers','A customer can place several orders. Each receipt has its own number.','SELECT customer_id FROM orders;']};
+    const lessons = {2:['Choose two columns','A comma separates column names. The result keeps their written order.','SELECT order_id, order_total FROM orders;'],3:['Read every column','The star (*) asks for every column. It does not change the table.','SELECT * FROM orders;'],4:['Identify repeat customers','A customer can place several orders. Each order has its own number.','SELECT customer_id FROM orders;']};
     const l = lessons[Q.i]; return l ? `<details class="lesson" open><summary>${l[0]}</summary><div class="lb"><p>${l[1]}</p><pre class="code">${codeHL(l[2])}</pre></div></details>` : '';
   }
   const heavyArmor = () => {const arm=itemById(S.eq.armor);return !!arm&&EquipmentRules.materialOf(arm)?.family==='metal';};
@@ -3805,9 +3806,9 @@
   }
   function lessonInstructions(q) {
     const task=q.task;
-    if(q.teachingRow)return task.ask;
+    if(q.teachingRow || task.northline)return task.ask;
     if(q.kind==='firstpractice')return [task.ask,q.round===0?'':task.tip].filter(Boolean).join('\n');
-    return [task.ask,task.ret&&'Return '+task.ret,task.tip].filter(Boolean).join('\n');
+    return [task.ask,task.tip].filter(Boolean).join('\n');
   }
 
   function drawQ() {
@@ -3855,7 +3856,8 @@
         const workNotice=workDecision?.prompt?`<p class="cap2">Circle ${masteryNumerals[workDecision.circle]} · ${workHint}${!learningTurn&&workDecision.bonusPercent?' · +'+workDecision.bonusPercent+'% to '+workEffect:''}</p>`:'';
         const patternHTML=Q.reidBench?`<p class="workshop-pattern"><b>${esc(Q.recipe.name)}</b> · ${Q.recipe.mats} × ${esc(MATS[Q.r])} supplied</p>`:'';
         const title=Q.tasks ? (Q.i+1)+' of '+Q.tasks.length : Q.title || KB.run;
-        const terms=needsHTML(t)+(t.teaching||'')+(t.tip?'<p class="tip">'+esc(t.tip)+'</p>':'')+
+        const terms=(t.kind==='dml'?practiceCopyNotice:'')+(t.teaching||'')+
+          (t.tip&&!t.northline?'<p class="tip">'+esc(t.tip)+'</p>':'')+
           (Q.kind==='intro'?introTaskLesson():'')+queryOddsHTML()+
           (Q.kind==='town-quest'?townOddsHTML():'')+(Q.kind==='learning'?
             '<p class="practice-safety">'+(Q.independent?'Independent practice':'Dojo practice')+' · no resources or RPG rewards</p>':'');
@@ -3899,12 +3901,12 @@
       ? '<button class="table-pick" data-a="introcheck" data-kind="'+kind+'" data-v="'+esc(value)+'">'+esc(value)+'</button>' : esc(value);
     const headings=FirstDay.columns.map(c=>'<th scope="col">'+pick('column',c).replace(/_(?=[a-z]+(?:<\/button>|$))/,'_<wbr>')+'</th>').join('');
     const rows=FirstDay.rows.map(row=>'<tr>'+row.map((v,j)=>'<td>'+(j===1?pick('repeat',v):j===2?pick('row',v):esc(v))+'</td>').join('')+'</tr>').join('');
-    return '<div class="tw lesson-orders"><table class="res"><caption>orders · 4 purchases</caption><thead><tr>'+headings+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
+    return '<div class="tw lesson-orders"><table class="res"><caption>orders · 4 rows</caption><thead><tr>'+headings+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
   }
 
   const tableSteps={
     i1:['Tables','This practice table is called orders. Each row shows one order. Each column tells you one thing about it.',null,'irow'],
-    irow:['Rows','Tap the largest purchase total.','row','icol'],
+    irow:['Rows','Tap the largest order total.','row','icol'],
     icol:['Columns','Tap the heading above the dates.','column','irepeat'],
     irepeat:['Repeated values','Which customer bought twice? Tap either of their customer numbers.','repeat','i2']
   };
@@ -3925,9 +3927,9 @@
     if(!Q||!d.kind||tableSteps[Q.step]?.[2]!==d.kind)return;
     const ok=FirstDay.tableChoice(d.kind,d.v);
     const notes={
-      row:['The largest total is 850. Read across that row to see the whole purchase.','Compare the four numbers under order_total.'],
+      row:['The largest total is 850. Read across that row to see the whole order.','Compare the four numbers under order_total.'],
       column:['Each date is in the order_date column.','Look above the values that start with 2026.'],
-      repeat:['Customer 8 placed two orders. Each purchase still gets its own row.','Read down customer_id. Look for the same number twice.']
+      repeat:['Customer 8 placed two orders. Each order still gets its own row.','Read down customer_id. Look for the same number twice.']
     };
     S.seen['intro.table.'+d.kind]=ok;
     Q.bout='<p class="verdict '+(ok?'good':'bad')+'" role="status">'+notes[d.kind][ok?0:1]+'</p>';
@@ -3974,14 +3976,14 @@
     if (Q.kind === 'intro' || !Q.tasks || Q.i >= Q.tasks.length - 1) settleNativeSqlMotion(res);
     if(Q.kind==='firstpractice' && Q.round>=0 && Q.round<2){
       const round=Q.round;
-      Q.result='<h2>'+(round===0?'Purchase dates':'Purchase totals')+'</h2>'+tableHTML(res.got,8)+
+      Q.result='<h2>'+(round===0?'Order dates':'Order totals')+'</h2>'+tableHTML(res.got,8)+
         '<p>'+(round===0?'You selected the dates. Now try the totals on your own.':'You selected one column. Use * to choose every column at once.')+'</p>';
       Q.step='practice-result';
       S.seen['intro.dummyRound']=round+1;
       delete S.seen['intro.dummyDraft'];delete S.seen['intro.dummyAssist'];
       save();return drawQ();
     }
-    if (Q.kind === 'intro' && Q.tasks && Q.i < Q.tasks.length - 1) { S.seen['intro.rep.' + Q.i] = 1; Q.result = `<h2>That query worked</h2><p>Each row still represents one purchase.</p>${tableHTML(res.got, 8)}<p>Read the column headings and one row before continuing.</p>`; Q.step = 'practice-result'; save(); return drawQ(); }
+    if (Q.kind === 'intro' && Q.tasks && Q.i < Q.tasks.length - 1) { S.seen['intro.rep.' + Q.i] = 1; Q.result = `<h2>That query worked</h2><p>Each row still represents one order.</p>${tableHTML(res.got, 8)}<p>Read the column headings and one row before continuing.</p>`; Q.step = 'practice-result'; save(); return drawQ(); }
     if (Q.tasks && Q.i < Q.tasks.length - 1) { Q.i++; Q.task = Q.tasks[Q.i]; delete Q.assistTier; delete Q.assistState; Q.tries = 0; toast('Correct'); save(); return drawQ(); }
     finishQ(res);
   }
@@ -4037,7 +4039,7 @@
       scroll.append(table);
       target.append(scroll);
     };
-    appendTable('orders · 4 purchases',FirstDay.columns,FirstDay.rows,true);
+    appendTable('orders · 4 rows',FirstDay.columns,FirstDay.rows,true);
     for (const {sql,result} of examples) {
       const code=doc.createElement('pre');
       code.className='code';
@@ -4052,9 +4054,9 @@
     if(Q.step==='sort-demo'){
       const lesson = concept('sort');
       el.innerHTML=head('Learn')+'<div class="q-body"><h2>Sorting rows</h2>'+
-        '<p>Without ORDER BY, the database can return rows in any order. ORDER BY sorts the result. Each receipt stays with its date.</p>'+
+        '<p>Without ORDER BY, the database can return rows in any order. ORDER BY sorts the result. Each price stays with its item number.</p>'+
         lessonDemo(lesson)+
-        '<p>Try <b>Newest first</b>. DESC puts later dates or higher numbers first. The next report uses amounts in dollars.</p></div>'+
+        '<p>Try <b>Highest first</b>. DESC puts the highest prices first. The next report uses amounts in dollars.</p></div>'+
         '<footer class="q-foot"><button class="btn solid big" data-a="qturn">Try sorting totals</button></footer>';
       bindNativeLessonExample(el.querySelector('.lesson-demo'), lesson);
       return;
@@ -6507,8 +6509,7 @@
   }
 
   function fightQueryInstructions(task, hints) {
-    return [task?.ask, task?.kind !== 'dml' && task?.ret
-      ? 'Return ' + task.ret + (task.order ? ' · sorted as asked' : '') : '', ...hints].filter(Boolean).join('\n');
+    return [task?.ask, ...hints].filter(Boolean).join('\n');
   }
 
   function combatAssistAvailable(fight) {
@@ -6674,7 +6675,7 @@
     fitPanel();
   }
   // the columns the answer needs, in a few words, after the question
-  const needLine = t => t.kind === 'dml' ? '<span class="need">Check the resulting records.</span>' : `<span class="need">Return: ${esc(t.ret)}${t.order ? ' · sorted as asked' : ''}</span>`;
+
   const ROUNDS = () => 1; let HPEN = 15;
   const fPct = grade => {if(F.act!=='fight')return odds(rv(F.act==='steal'?'stealing':bestWeapon())+(F.bonus||0),F.diff,grade).p;const sid=pageSkill(F.page),move=BattleRules.maneuver(F.stance,rv('tactics'));return attackChance(odds(rv(sid),F.diff,grade).p-(F.hint===1?HPEN:0)+(F.focus||0)+(F.page.book==='spell'?0:move.accuracy),sid);};
   const fOdds = () => {
@@ -8689,8 +8690,8 @@
     if (entry.workspace) return entry.workspace;
     const tables = entry.task.tables ?? tablesIn(entry.task.sql);
     return entry.workspace = MenuActivityGames.sqlPracticeWorkspace('dungeon-record:'+subject, {
-      instructions:()=>[entry.station.visible,entry.task.ask].filter(Boolean).join('\n'),
-      ability:()=>entry.station.title, submitAction:'dungeon.submitRecord',
+      instructions:()=>entry.task.ask,
+      ability:()=>entry.station.visible || entry.station.title, submitAction:'dungeon.submitRecord',
       highlight:(text, tableNames)=>SqlEd.hl(text, tableNames),
       selection:()=>entry.editorState, remember:position=>{entry.editorState=position;},
       columns:Object.fromEntries(tables.map(name => [name,entry.task.columns?.[name] ?? COLS[name] ?? []])),
@@ -9917,8 +9918,8 @@
 
   /* ----- Odalys and the dummy: the first thing you see in Tallyport ----- */
   const sparTurns = [
-    ['order_id', 'Show the receipt numbers.', 'SELECT chooses the order_id column.'],
-    ['order_id, order_date', 'Show receipt numbers and purchase dates.', 'A comma separates the column names.'],
+    ['order_id', 'Show every order number.', 'SELECT chooses the order_id column.'],
+    ['order_id, order_date', 'Show each order number and order date.', 'A comma separates the column names.'],
     ['*', 'Read the whole table.', 'A star asks for every column.']
   ];
 
@@ -9959,7 +9960,7 @@
     el.className = 'lesson-spar ' + (editor ? 'st-prompt' : 'st-after');
     el.dataset.sparPhase = match.phase;
     const narration = match.phase === 'action' ? (match.turn===0 ? 'Watch how a query sets up the strike.' : 'Watch the next query.') :
-      match.phase === 'inspect' ? 'Each row of orders is one purchase. Look at the four columns.' :
+      match.phase === 'inspect' ? 'Each row in the orders table represents one order. Look at the four columns.' :
       match.phase === 'write' && match.chunks === 0 ? 'SELECT starts the query.' :
       match.phase === 'write' && match.chunks === 1 ? note :
       ['write', 'run'].includes(match.phase) ? 'FROM names the source table.' :
@@ -10682,6 +10683,8 @@
 
   let pokerMenuWorkspace;
   const pokerMenuOwners = new WeakMap();
+  // Only the spent read is saved. Keep the answer comparison local to this hand.
+  const pokerReviews = new WeakMap();
   function pkOpenTable() {
     if (!PK) return;
     pkResetClock();
@@ -10969,12 +10972,17 @@
   function pkAsk(sql,session,hand) {
     if(PK!==session||PK?.h!==hand||!PK.reading||PK.busy||hand.over||hand.to!==0||
       PokerSession.spent(PK)||!PK.choice||!sql||staleDevice())return;
-    const answer=Engine.grade(pkTask(session),sql);
+    const task=pkTask(session);
+    const answer=Engine.grade(task,sql);
     const grade=answer.grade||'wrong';
     if (pokerMenuWorkspace?.key === jMenuId(session) + ':' + jMenuId(hand) + ':true') {
       pokerMenuWorkspace.value?.settleMotion(sqlVerdict(answer));
     }
     if (!PokerSession.resolve(PK,grade,sql,answer.err))return;
+    if (!answer.ok) {
+      const review=rememberSqlResult({task},sql,answer);
+      if (review) pokerReviews.set(hand,{review,comparison:QueryFeedback.prepare(task,sql,answer,Engine,true,{showPower:false})});
+    }
     if(!PK.open||capitalCheckpoint())pkDraw();
   }
   function submitPokerRead() {
@@ -11003,6 +11011,11 @@
   function readPokerTable(subject) {
     const session = pokerSession(subject);
     if (!session) return null;
+    if (pokerReviews.has(session.h)) {
+      const workspaceId=subject+':review:'+jMenuId(session.h);
+      return {contextId:subject,workspaceId,title:'SQL Read',details:pokerReadText(session.reads[0]),
+        actions:[{id:'games.pokerBack',revision:workspaceId}]};
+    }
     const frame=pokerFrames[0], hand=frame?.hand||session.h;
     const open = session.open && capitalRun();
     const field = open ? CapitalPoker.tables(open) : null;
@@ -11013,7 +11026,8 @@
       title: session.open ? 'Capital Open' : session.stake || PK_TITLE, hand, phase:frame?.phase, number: session.handNo,
       names: session.names, workspaceId: subject + ':' + jMenuId(session.h) + ':' + Boolean(session.reading),
       profile: session.profileSeat!=null, reading: session.reading,
-      readingPrompt: session.reading ? 'Read '+session.names[session.choice.seat]+' · Circle '+(session.choice.circle?PokerSession.numeral(session.choice.circle):'zero')+' · '+pkTask(session).ask : '',
+      readingPrompt: session.reading ? pkTask(session).ask : '',
+      readTarget: session.reading ? session.names[session.choice.seat]+' · Circle '+(session.choice.circle?PokerSession.numeral(session.choice.circle):'0') : '',
       finished: pkFinished(session), size: session.size,
       result: session.result, log: frame?.log||session.log, tableNote, tournament: Boolean(field),
       readReply: session.readSt === session.h.street ? pokerReadText(session.reads[0]) : '',
@@ -11033,7 +11047,9 @@
     const session = PK;
     const subject = session && jMenuId(session);
     const facts = readPokerTable(subject);
-    if (!facts || id !== subject + ':' + jMenuId(session.h) + ':' + Boolean(session.reading)) return undefined;
+    if (!facts || id !== facts.workspaceId) return undefined;
+    const feedback=pokerReviews.get(session.h);
+    if (feedback) return MenuActivityLoot.feedbackWorkspace(id,feedback,{postAction:true,showPower:false});
     if (pokerMenuWorkspace?.key === id) return pokerMenuWorkspace.value;
     const valid=()=>pokerSession(subject)===session && registeredMenus.current()?.pageId==='games.poker' &&
       !session.reading && id===subject+':'+jMenuId(session.h)+':false';
@@ -11141,7 +11157,7 @@
     const entry = registeredMenus.current();
     if (entry?.pageId.startsWith('games.poker') && entry.params.subject === subject) registeredMenus.refresh();
     else openJActivity('games.poker', subject);
-    pokerMenuWorkspace?.value.update();
+    if (!pokerReviews.has(PK.h)) pokerMenuWorkspace?.value.update();
   }
 
   /* ---------- the house games: the Crooked Wheel and the Count ---------- */
@@ -11270,7 +11286,7 @@
       openShopFeature(e,'shop.specialist');
       if (role==='armorer' && typeof tourGloveLesson==='function' && tourGloveLesson(e)) {
         const entry=registeredMenus.current();
-        if (entry?.pageId==='shop.specialist') shopFeatureHost.merchant.dispatch('inspect','basic-gloves',entry);
+        if (entry?.pageId==='shop.stallkeeper') registeredMarket.inspect('basic-gloves',entry);
       }
     }
     return true;
@@ -11295,12 +11311,6 @@
     if (!registeredContactAllowed(vendor)) return false;
     const {town,day,rows,space}=tradeSupplies(vendor);
     return TownTrade.supply(S,town,day,rows,order,space);
-  }
-  function supplyProduct(vendor,row) {
-    return { ...row, stock:row.count, operation:'supplies', weight:'Weight '+formatWeight(row.costs.bagSpace),
-      quote:()=>({amount:row.price,available:row.enabled,reason:row.reason,destination:'Bag'}),
-      apply:()=>buySupplies(vendor,{lines:[{id:row.id,price:row.price,quantity:1}],balance:S.gold-row.price}) ?
-        MenuShopHost.committed(['gold','bag'],{item:row.id,amount:row.price}) : MenuShopHost.failed('Review the current stock.') };
   }
 
   function counterGear(vendor,day) {
@@ -11381,8 +11391,10 @@
     }));
   }
   function counterProducts(live,services,domain) {
-    const {vendor}=live,role=tradeRole(vendor),{town,day,space,rows}=tradeSupplies(vendor);
-    const products = rows.map(row=>supplyProduct(vendor,row));
+    const {vendor}=live,role=tradeRole(vendor),town=tradeTown(vendor),day=TownTrade.day(),space=tradeSpace();
+    // Supply quantities come from the stall basket. Keep distinct purchases
+    // and their inspection, comparison and commitment here.
+    const products = [];
     const extra = (id,label,icon)=>services.push({id,label,icon});
     const country=live.root==='shop.resident' && SETTLE[role];
     if (country && country.hides) products.push(...ProfessionMerchantView.countryProducts({
@@ -11390,7 +11402,6 @@
     }));
     if (['weaponsmith','armorer','jeweler','clothier','fletcher','trapper','miner','tinker','shepherd'].includes(role))
       products.push(...counterGear(vendor,day).map(row=>gearProduct(vendor,row,day,space)));
-    if (['weaponsmith','armorer'].includes(role)) extra('trade-sell','Sell unworn gear','coin');
     if (role==='weaponsmith' && town!==9 && typeof starterChoices==='function')
       for(const skill of starterChoices()) extra('starter-'+skill,'Free starter weapon · '+rpgName(skill),'w_'+skill+'_1');
     if (role==='bookseller') {
@@ -11399,7 +11410,7 @@
     }
     if (role==='apothecary' || role==='tools')
       products.push(...ProfessionMerchantView.workshopProducts({...domain.workshop(),actor:S,brewingOnly:role==='apothecary'}));
-    if (role==='fishmonger') extra('trade-fish','Sell catches','fish');
+    if (role==='fishmonger') services.push({id:'trade-fish',label:'Sell catches',icon:'fish',sectionId:'sell'});
     if (role==='carpenter') extra('trade-furniture','Shop for furnishings','hammer');
     if (role==='stonemason') {
       products.push(...HousingFurnishings.stone.map(row=>stoneProduct(row,space)));
@@ -11411,7 +11422,8 @@
     const note = role==='stationer' ? 'Field guides are at the Bookseller.' :
       role==='printer' ? 'Read study sheets from your unlocked lessons for free.' :
       role==='dye' ? 'Bring a vial to preview the color. Application is free.' : undefined;
-    return {title:tradeTitle(vendor),balance:{label:'Purse',amount:S.gold},services,products,note};
+    return {title:tradeTitle(vendor),balance:{label:'Purse',amount:S.gold},services,products,note,
+      buysHides:!!country?.hides};
   }
   function fishingCalendar() {
     if (typeof calendarSnapshot !== 'function') return null;
@@ -12769,7 +12781,7 @@
     const task = session.task;
     return session.activityWorkspace ||= fishingSqlWorkbench('fishing-practice:' + subject, session, {
       submitAction: 'fishing.submitPractice',
-      instructions: () => [task.ask, task.tip].filter(Boolean).join('\n'),
+      instructions: () => task.northline ? task.ask : [task.ask, task.tip].filter(Boolean).join('\n'),
       ability: () => CASTS[session.i].n + ' · Fishing ' + rv('fishing').toFixed(1) + ' · ' + CIRCLE[session.c] + ' Circle',
       edit: value => { session.draft = value; },
       error: () => session.err
@@ -13579,11 +13591,9 @@
     const shop = MenuShopHost.create({
       actor, vendor: () => CE, scope, navigation, form, canUse: registeredContactAllowed,
       residentTrade: e => Boolean(SETTLE[e.role]), tradeTitle, tradeDay:TownTrade.day,
+      openRetail:(...args)=>registeredMarket.openRetail(...args),
       allowsPage:(vendor,root)=> root==='shop.specialist' && shopRoles.has(tradeRole(vendor)) ||
         root==='shop.special-sales' && tradeRole(vendor)==='provisioner',
-      travelGoods:({vendor,actor})=>tradeSupplies(vendor).rows.map(row=>({...row,destination:'Bag',
-        reason:row.reason || (actor.gold<row.price?'You need more gold.':null)})),
-      travelPurchase:({vendor},offer)=>supplyProduct(vendor,offer).apply(),
       prepareCatalogue(vendor, pageId) {
         if (pageId !== 'shop.resident' && pageId !== 'shop.specialist') return true;
         return registeredContactAllowed(vendor,pageId) &&
@@ -13647,7 +13657,6 @@
       toggleMount: () => mountToggle(),
       canMount: () => Mounts.canRide(mountContext()),
       regionName: r => region(r).name,
-      openSale: entry => registeredMarket.pushSale(entry, shop),
       catalogues: {
         specialSales:live=>shopCharterOffers(live.vendor),
         trade(live,services) { return counterProducts(live,services,this); },
@@ -13685,7 +13694,6 @@
       performService(live,id) {
         if (live.root==='shop.specialist') {
           const vendor=live.vendor;
-          if (id==='trade-sell') return registeredMarket.pushSale(live.entry,shop);
           if (id==='trade-plans') return registeredMenus.push({pageId:'estate.architect',...menuScope(),
             contactId:live.entry.contactId,npcId:live.entry.npcId});
           if (id==='trade-furniture') return woodworker(vendor)?menuOk():menuRejected('Return to the Carpenter.');
@@ -15575,6 +15583,7 @@
           return menuOk();
         },
         'games.pokerBack'() {
+          pokerReviews.delete(PK.h);
           PK.reading=false;
           if(!PK.open||capitalCheckpoint())pkDraw();
           return menuOk();
@@ -15582,7 +15591,7 @@
         'games.pokerRun'() { submitPokerRead(); return menuOk(); },
         'games.pokerAct'(subject, revision, move) {
           const session = pokerSession(subject);
-          if (!session || session.profileSeat!=null || session.reading || session.h.over || session.h.to !== 0 || session.busy) return commandOutcome(false);
+          if (!session || session.profileSeat!=null || session.reading || pokerReviews.has(session.h) || session.h.over || session.h.to !== 0 || session.busy) return commandOutcome(false);
           const hand = session.h;
           const live = () => session === PK && hand === PK.h &&
             revision === JSON.stringify([PK.handNo, PK.log.length, PK.size, Boolean(PK.reading)]);
@@ -16308,8 +16317,7 @@
         button.setAttribute('aria-label',label);
         button.firstElementChild.textContent=name;
       }
-      button.style.left=Math.round(at.x)+'px';
-      button.style.top=Math.round(at.y)+'px';
+      FieldProjection.place(button,at.x,at.y,'center');
     },
   };
 
@@ -17040,7 +17048,6 @@
     if(!vendor)return toast('Visit a stallkeeper or travelling trader to sell goods.');
     if(!registeredMarket||!registeredPlaces)return;
     const parent=registeredMenus.current();
-    if(parent?.pageId==='shop.travel')return registeredResult(registeredMarket.pushSale(parent,shopFeatureHost));
     if(parent?.pageId==='shop.stallkeeper')return registeredResult(registeredMenus.selectSection('sell'));
     return registeredResult(registeredMarket.open(vendor,'shop.sales',undefined,registeredPlaces.beginContact(vendor)));
   }
@@ -17253,6 +17260,8 @@
       if (!url) return false;
       const image=slot.ownerDocument.createElement('img');
       image.alt='';
+      // This small material crop belongs to the first visible row paint.
+      image.decoding='sync';
       image.src=url;
       image.style.width='100%';
       slot.replaceChildren(image);
@@ -23192,7 +23201,7 @@
       } },
       navigation: () => registeredMenus,
       farmCommit, castTransaction, supportsTimedFishing, price, worth, have, give, gid,
-      day: dayKey, saleVendor, itemIcon: marketItemArtKey, tradeTitle, accepts,
+      day: dayKey, saleVendor, itemIcon: marketItemArtKey, tradeTitle, tradeRole, accepts,
       sharedBuyer:vendor=>['stallkeeper','provisioner','armorer','weaponsmith'].includes(tradeRole(vendor)) ?
         'merchant:'+tradeTown(vendor)+':stallkeep' : null,
       supplies:tradeSupplies,buySupplies,

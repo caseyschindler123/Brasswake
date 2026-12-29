@@ -1,59 +1,86 @@
 {
-  "live": "b7372d210747cb45193d5dc6fd6e31501a52ddfc",
-  "inputs": "40c3639070b47376697a50169d8ca41b4d9ede4628f4a469b16d5d25f81b726b",
+  "live": "69174c6643a27dcb9e4fb1fdc02b58da4894365a",
+  "inputs": "59ccaa8c245d069d2b8919d90049513fce24641d39665c45aa8737e1c8d5b5d3",
   "templates": [
     {
+      "guide": "npcs",
+      "example": "game/src/scene_b.js",
+      "reason": "Keep the existing field actor order, nameplates and live contacts. The camera, ground drawing and caption changes fit the same field loop."
+    },
+    {
       "guide": "menus",
-      "example": "game/src/interface/menu_components.css",
-      "reason": "Keep the registered poker workspace, profile dialog and SQL editor. Reuse the current betting controls and their layout after removing the separate read action."
+      "example": "game/src/game.js",
+      "reason": "Move the existing contact button with its visible target. Preserve keyboard focus, interactions and the surrounding HUD."
     }
   ],
   "dialogue": {
-    "revision": "9282b76946aff2c288fb547d54fa642df1d18a58889cdb2e8468acae6139d9e0",
-    "unaffected": "Player guidance and menu labels change. No character dialogue, scripted scene, reaction or speaking order changes."
+    "revision": "ea71ee0e43210699a9d0560e63e316905b119c5c27ad9c9db762ba60761c0186",
+    "unaffected": "Only presentation and world hit positions change. Taunts keep their original speaker and text, and the pilgrimage threat indicator retains its combat trigger. No lines, choices, scripts or outcomes change."
   },
   "changes": [
     {
       "paths": [
-        "game/src/style.css",
-        "game/src/menu_activity_games.js"
+        "game/src/rendering/projected_terrain.js",
+        "game/src/scene_b.js"
       ],
-      "guide": "systems/card-room.md",
+      "guide": "artwork/field.md",
+      "before": "The cache keeps 28 chunks on a stage with a short side up to 560 CSS pixels and 70 on larger stages.",
+      "after": "The cache normally keeps 14 projected chunks on a stage with a short side up to 560 CSS pixels and 35 on larger stages.",
+      "why": "A projected diamond takes twice the pixel area of a source square. Prioritize visible ground and prepare only the next two tiles of travel to protect walking frame times. The field HUD rules and field motion journey check allocation fallback, seam coverage and recovery from loss. Reviewed the field and browser guides for previous cache counts and warmup distances."
+    },
+    {
+      "paths": [
+        "game/src/rendering/field_captions.js",
+        "game/src/scene_b.js"
+      ],
+      "guide": "artwork/field.md",
       "before": "",
-      "after": "A large white button marked D sits in front of the dealer.",
-      "why": "Keep the button clearly separate from regular chips, blinds and cards while actions and bets change."
+      "after": "Retain at most 32 captions and 3 MiB of estimated pixels.",
+      "why": "Moving a painted caption with its sign avoids a newly rounded text baseline at each step. Daylight rules check reuse and eviction. Checked the field and art guides for label limits and remaining claims about lettering."
     },
     {
       "paths": [
         "game/src/game.js",
-        "game/src/menu_activity_games.js",
-        "game/src/interface/menu_components.css",
-        "game/src/interface/menu_components.js",
-        "game/src/learning/practice_scenarios.js"
+        "game/src/scene_b.js",
+        "game/src/scene_combat.js",
+        "game/src/scene_pilgrimage.js",
+        "game/src/style.css"
       ],
-      "guide": "systems/card-room.md",
-      "before": "On your turn open a portrait or **Read the table**.",
-      "after": "On your turn, tap an opponent’s seat and choose **SQL Read** in their profile.",
-      "why": "Move reads to the chosen profile, show the SQL Circle there, recover space for wagers and update practice labels."
+      "guide": "artwork/field.md",
+      "before": "",
+      "after": "Use fractional positions for overhead names, combat targets, loot and other world controls.",
+      "why": "Place the real interactive area at the visible position and measure input from the canvas. Daylight tests cover fixture overlaps and combat lanes. The wilderness journey clicks a matched plate. Reviewed menus, dungeon controls and the surface character reference for hit target promises."
     },
     {
       "paths": [
-        "game/src/game.js",
-        "game/src/poker_session.js"
+        "game/src/rendering/field_projection.js",
+        "game/src/scene_a.js",
+        "game/src/scene_b.js",
+        "game/src/scene_cartography.js",
+        "game/src/scene_environment.js",
+        "game/src/scene_household_diagonal.js",
+        "game/src/scene_landscape.js",
+        "game/src/scene_personal_boats.js",
+        "game/src/scene_regional_diagonal.js",
+        "game/src/scene_services.js",
+        "game/src/scene_tallyport_harbour.js",
+        "game/src/scene_tallyport_view.js",
+        "game/src/scene_town_windows.js",
+        "game/src/scene_trade.js"
       ],
-      "guide": "systems/card-room.md",
-      "before": "One submission spends the street’s read.",
-      "after": "You get one read per hand in cash games and the Capital Open.",
-      "why": "Enforce one completed read across streets and saved hands using the existing history or the spent street marker."
+      "guide": "artwork/field.md",
+      "before": "",
+      "after": "Mirror the shift in overlay pixels for people, masks and lettering.",
+      "why": "Share camera bounds and half-pixel decisions across field scenery. Align dense display movement once, preserve hero placement through the final blit and keep screen guides fixed. The field motion journey checks both walking directions, rotation and exposed edges. Searched architecture, settlements and town design for camera and save position rules."
     },
     {
       "paths": [
-        "game/src/poker_session.js"
+        "game/src/bundle.json"
       ],
-      "guide": "systems/sql-mastery.md",
-      "before": "Selecting the opponent fixes one ordinary prompt decision for that street.",
-      "after": "Either an automatic read or one submission spends the hand’s only read.",
-      "why": "Apply the same budget to mastery and prompted attempts while preserving grading and the draft on return."
+      "guide": "01_ARCHITECTURE.md",
+      "before": "",
+      "after": "Keep depth order in the scene",
+      "why": "Load projection, terrain and caption helpers before their field callers while retaining the existing scene, art and layer owners. Check the bundle against the module map and the built field motion journey. Reviewed the topic index and architecture for ownership."
     }
   ]
 }

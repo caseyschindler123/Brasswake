@@ -35,7 +35,9 @@ const MenuMarket = (() => {
 
   function singleGood({ id, label, quantity }) {
     const noun = id === OATS ? 'oat bundle' : id === SEED ? 'oat seed' : id === 'hides' ? 'hide' : null;
-    return noun ? quantityLabel(quantity, noun) : label ?? quantityLabel(quantity, 'unit');
+    if (noun) return quantityLabel(quantity, noun);
+    if (!label) return quantityLabel(quantity, 'unit');
+    return quantity > 1 ? label + ' × ' + quantity : label;
   }
 
   function receiptMessage(receipt) {
@@ -177,8 +179,9 @@ const MenuMarket = (() => {
           ...Object.entries(walletOps).map(([id, label]) => action(id, label)),
           ...walletControls.map(id => action(id, id))
         ] },
-      { id: SHOP, title: 'Stallkeeper', entryPoints: ['stallkeep'],
-        sections, fixtures: ['P06', 'mixed-purchase', 'mixed-sale'], actions: common },
+      { id: SHOP, title: 'Stallkeeper', entryPoints: ['stallkeep','shopkeep','specialist','resident-trade','peddler'],
+        sections, fixtures: ['P06', 'mixed-purchase', 'mixed-sale'],
+        actions: [...common,action('inspect','Inspect','secondary','shop.offer')] },
       { id: HEALER, title: 'Healer', entryPoints: ['healer'],
         sections: sections.filter(item => item.id !== 'sell'), fixtures: ['M112', 'healer-mixed-purchase'],
         actions: [...common, action('review-purchase', 'Review purchase', 'primary', SUPPLIES)] },
@@ -354,8 +357,8 @@ const MenuMarket = (() => {
     function view(entry) {
       const page = pages.find(item => item.id === pageOf(entry));
       const section = sectionOf(entry);
-      const catalogue = page.id !== 'market.details' && page.id !== FUNDS;
-      const base = { title: page.title, rows: [], actions: [], layout: catalogue ? 'full' : undefined };
+      const full = page.id !== 'market.details' && page.id !== FUNDS;
+      const base = { title: page.title, rows: [], actions: [], layout: full ? 'full' : undefined };
       const context = read(entry, section);
       if (context.reason) return { ...base, section: page.sections.length ? section : undefined, message: context.reason };
       if (page.id === 'market.details') return { ...base, title: entry.label, detailIcon: entry.detailIcon,
@@ -387,10 +390,25 @@ const MenuMarket = (() => {
       const serviceAction = service => ({
         ...service, icon: service.icon ?? serviceIcons[service.id], id: 'service', targetId: service.id
       });
+      const options = services(context);
+      const tasks = options.filter(service => service.sectionId !== 'sell');
+      const sellers = options.filter(service => service.sectionId === 'sell');
+      const catalogue = context.catalogue;
+      const offers = catalogue?.offers ?? [];
+      if (page.id === SHOP) {
+        // Show the sections the vendor supports even if the player has no
+        // eligible goods. A one-section stall has no redundant tab strip.
+        base.availableSections = sections.filter(({id}) => id === section || (
+          id === 'buy' ? (context.supplies?.rows ?? context.stock).length || offers.some(item => item.sign !== '+') :
+          id === 'sell' ? context.canSell !== false || catalogue?.buysHides || sellers.length :
+          tasks.length
+        )).map(({id}) => id);
+        base.note = catalogue?.note;
+      }
       if (section === 'services') return { ...base, title, balance, section, actionLayout: 'list', actions: [
         ...(page.id === MARKET ? [{ id: 'stand', label: 'Market stand', icon: 'seed' }] : []),
         ...(page.id === MARKET && host.wallet ? [{ id: 'funds', label: 'Household funds', icon: 'coin' }] : []),
-        ...services(context).map(serviceAction)
+        ...tasks.map(serviceAction)
       ] };
       const model = basket(entry).snapshot();
       const missing = model.selected.filter(line => !model.offers.some(offer => offer.id === line.id));
@@ -408,11 +426,13 @@ const MenuMarket = (() => {
         section === 'buy' ? 'Buy' : 'Sell';
       const dailyLimit = page.id === MARKET && section === 'sell' && focused === OATS &&
         selected >= context.allowance;
-      const shortcuts = services(context).filter(service => service.prominent);
+      const shortcuts = tasks.filter(service => service.prominent);
+      const individual = offers.filter(item => section === (item.sign === '+' ? 'sell' : 'buy'));
+      if (section === 'sell') shortcuts.push(...sellers);
       return {
         ...base, title, section: page.sections.length ? section : undefined, balance, compact: true, listKind: 'trade',
         itemLabel: 'Item', countLabel: page.id === SHOP && section === 'buy' ? 'Stock' : purchase ? 'Qty' : 'In bag',
-        priceLabel: purchase ? 'Cost' : 'Each',
+        priceLabel: purchase ? 'Cost' : section === 'sell' && catalogue?.buysHides ? 'Lot total' : 'Each',
         actionLayout: canSelect || shortcuts.length ? 'list' : undefined,
         rows: [...model.offers, ...missing.map(line => ({
           id: line.id, label: line.label, note: 'No longer available', enabled: false
@@ -427,11 +447,14 @@ const MenuMarket = (() => {
           selected: quantities.has(item.id),
           enabled: quantities.has(item.id) || item.enabled, reason: item.reason,
           actionId: 'toggle', detailsActionId: item.price == null ? null : 'details'
-        })),
+        })).concat(individual.map(item => ({
+          id:item.id, label:item.label, icon:item.icon, count:item.count,
+          price:item.price, note:item.note, actionId:'inspect'
+        }))),
         actions: [...shortcuts.map(serviceAction),
           ...(canSelect ? [{ id: 'select-all', label: review ? 'Select common' : 'Select eligible' }] : [])],
         message: model.receipt ? receiptMessage(model.receipt) : model.message || current?.reason ||
-          (!model.offers.length ? 'No goods available.' : null),
+          (!model.offers.length && !individual.length && !sellers.length ? 'No goods available.' : null),
         dock: current && {
           summary: model.selected.length === 1 && model.selected[0].quantity > 1 ?
             singleGood(model.selected[0]) : model.selected.length + ' selected',
@@ -485,11 +508,12 @@ const MenuMarket = (() => {
       }
       if (id === 'service') {
         const service = services(context).find(item => item.id === targetId &&
-          (direction === 'services' || item.prominent));
+          (direction === (item.sectionId === 'sell' ? 'sell' : 'services') || item.prominent));
         return service && service.enabled !== false ? host.performService(targetId, context) :
           Trade.reject(service?.reason ?? 'This service is unavailable.');
       }
       if (!['buy', 'sell'].includes(direction)) return Trade.reject('Choose Buy or Sell.');
+      if (id === 'inspect' && current === SHOP) return host.inspect(targetId,entry);
       if (current === HEALER && direction !== 'buy') return Trade.reject('This healer does not buy goods.');
       const trade = basket(entry);
       if (id === 'review-purchase' && current === HEALER && trade.snapshot().current?.status === 'quoted') {

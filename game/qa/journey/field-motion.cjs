@@ -1,0 +1,138 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {enter,scene}=require('./player.cjs');
+
+// The path crosses a chunk boundary at 1024. Use ordinary walking controls
+// on both passes. A still screenshot cannot witness camera movement.
+async function walk(page,phone,sign){
+  const key=sign>0?'ArrowDown':'ArrowUp';
+  const from=await page.evaluate(()=>Scene.debug().P.fx);
+  if(phone){
+    const {x,y,width,height}=await page.locator('#movement-joystick:visible').boundingBox();
+    await page.mouse.move(x+width/2,y+height/2);
+    await page.mouse.down();
+  }else await page.keyboard.down(key);
+  try{
+    if(phone){
+      const {x,y,width,height}=await page.locator('#movement-joystick:visible').boundingBox();
+      await page.mouse.move(x+width/2,y+height*(.5+.25*sign));
+    }
+    return await page.evaluate(async({from,sign})=>{
+      const canvas=document.querySelector('#stage canvas.game'),stage=canvas.parentElement;
+      const overlay=stage.querySelector('canvas.over');
+      const t=performance.now(),steps=new Set();
+      const close=(a,b)=>Math.abs(a-b)<.01;
+      const scale=Math.min(3,devicePixelRatio);
+      let previous;
+      for(;;){
+        await new Promise(requestAnimationFrame);
+        const {P,zoom}=Scene.debug(),rect=canvas.getBoundingClientRect(),view=stage.getBoundingClientRect();
+        const over=overlay.getBoundingClientRect();
+        if(!['left','right','top','bottom'].every(k=>close(over[k],view[k])))throw Error('Detached overlay');
+        if(rect.left>view.left+.01||rect.top>view.top+.01||rect.right<view.right-.01||rect.bottom<view.bottom-.01)
+          throw Error('Exposed field edge '+JSON.stringify({rect,view}));
+        // A static point away from the world origin may have a fractional
+        // phase of its own at 115%. The common translation must be integral.
+        const point=Scene.projectWater(0,0);
+        const [x,y]=point.map((v,i)=>scale*(v+(i?rect.top-view.top:rect.left-view.left)));
+        for(const v of (scale===1?point.map(n=>n*3/zoom):[x,y]))
+          if(!close(v,Math.round(v)))throw Error('Unaligned field origin '+v);
+        if(previous!=null&&(y-previous)*sign>.01)throw Error('Field moved backward');
+        steps.add(Math.round(y*10));
+        previous=y;
+        if((P.fx-from)*sign>=1.2)return {steps:steps.size,scale,zoom,fx:P.fx,fy:P.fy};
+        if(performance.now()-t>6000)throw Error('No clear vertical walk');
+      }
+    },{from,sign});
+  }finally{
+    if(phone)await page.mouse.up();
+    else await page.keyboard.up(key);
+  }
+}
+
+// Use the actual four cached diamonds and the production blit. A missing
+// neighbor must expose pixels so this witness cannot pass on opaque filler.
+async function junction(page){
+  const result=await page.waitForFunction(()=>{
+    const {world,CS}=Scene.debug(),x=1024/CS,y=2040/CS;
+    const tiles=[[-1,-1],[0,-1],[-1,0],[0,0]].map(([dx,dy])=>
+      [world.chunks.get((y+dy)*1000+x+dx),dx*CS,dy*CS]);
+    if(tiles.some(([tile])=>!tile))return false;
+    if(tiles.some(([tile])=>!tile.projected))throw Error('Missing projected ground');
+    const c=document.createElement('canvas');
+    c.width=c.height=96;
+    const pen=c.getContext('2d');
+    const view={project:(x,y)=>[16+(x-y)*16,16+(x+y)*8]};
+    const gaps=()=>{
+      const data=pen.getImageData(0,0,96,96).data;
+      let count=0;
+      for(let i=3;i<data.length;i+=4)if(data[i]!==255)count++;
+      return count;
+    };
+    let missing;
+    for(const [tile,x,y] of tiles){
+      if(!x&&!y)missing=gaps();
+      ProjectedTerrain.draw(pen,tile,view,x,y,3);
+    }
+    const complete=gaps();
+    c.width=c.height=0;
+    return {missing,complete};
+  });
+  const {missing,complete}=await result.jsonValue();
+  await result.dispose();
+  assert.ok(missing>0);
+  assert.equal(complete,0,'No transparent seam across four adjacent chunks');
+  assert.ok(await page.evaluate(()=>{
+    const draw=ProjectedTerrain.draw,field=document.querySelector('#stage canvas.game');
+    let count=0;
+    try{
+      ProjectedTerrain.draw=(pen,tile,...args)=>{
+        if(pen.canvas===field&&tile.projected)count++;
+        return draw(pen,tile,...args);
+      };
+      Scene.debug().draw();
+    }finally{ProjectedTerrain.draw=draw;}
+    return count;
+  }),'The active scene must blit cached diamonds');
+}
+
+async function run(ctx){
+  const {page,profile,log,capture}=ctx,phone=profile.startsWith('phone');
+  await enter(ctx,'Shea');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.evaluate(()=>Scene.hop(1023,2040));
+  await page.waitForFunction(()=>Scene.viewSettled());
+  await junction(page);
+  for(const sign of [1,-1]){
+    const sample=await walk(page,phone,sign);
+    log(JSON.stringify(sample));
+    assert.equal(sample.scale,phone?3:1);
+    assert.equal(Math.round(sample.zoom*100/(phone?2:3)),115);
+    assert.ok(sample.steps>=3);
+    assert.ok(Math.abs(sample.fx-sample.fy+1017)<.05);
+  }
+  await capture('field-path');
+  // Lose one cached surface. The visible hole must refill on a later frame
+  // with the same detail, without having to leave and re-enter the world.
+  const key=await page.evaluate(()=>{
+    const {world,CS,P}=Scene.debug();
+    const key=Math.floor(P.fy/CS)*1000+Math.floor(P.fx/CS);
+    const tile=world.chunks.get(key);
+    if(!tile?.projected||tile.width!==772||tile.height!==386)throw Error('Missing projected ground');
+    tile.dispatchEvent(new Event('contextlost'));
+    if(world.chunks.has(key)||tile.width||tile.height)throw Error('Stale tile after loss');
+    return key;
+  });
+  await page.waitForFunction(key=>Scene.debug().world.chunks.get(key)?.projected,key);
+  await scene(page);
+  if(phone)await page.setViewportSize({width:844,height:390});
+  await page.evaluate(()=>Scene.hop(963,2106));
+  await page.waitForFunction(()=>Scene.viewSettled());
+  const town=await walk(page,phone,1);
+  log('Town '+JSON.stringify(town));
+  assert.ok(town.steps>=3&&Math.abs(town.fx-town.fy+1143)<.05);
+  await scene(page);
+  await capture('field-town');
+}
+
+module.exports=[{name:'field-motion',localOnly:true,phoneDpr:3,run}];

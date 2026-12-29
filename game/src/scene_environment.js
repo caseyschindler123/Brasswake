@@ -204,7 +204,7 @@
         const pulse = .28 + Math.max(0,Math.sin(time * 2 + i * 3.1)) * .52;
         const [u,v] = sceneGroundPoint(x + Math.sin(time+i)*.42,y, .35 + Math.cos(time+i)*.12);
         g.fillStyle = `rgba(220,230,148,${pulse})`;
-        g.fillRect(u,v,1.4,1.4);
+        g.fillRect(u+(tallyView?.screen?.logicalX??0),v+(tallyView?.screen?.logicalY??0),1.4,1.4);
       }
     }
     for (const p of parts) {

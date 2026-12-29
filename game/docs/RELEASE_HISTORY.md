@@ -4,6 +4,44 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Stable field movement and terrain
+
+On 2026-12-29 UTC [PR #90](https://github.com/caseyschindler123/Brasswake/pull/90) shipped `a0ee5d39fc5241f65eb5d94abdc0cb446f59236e`. The planned 29 December changes in [architecture](01_ARCHITECTURE.md) and [field rendering](artwork/field.md) are live. The field shares camera placement across terrain, scenery, people and interactive labels. Projected terrain is reused during travel. Minimum zoom stays at 115%.
+
+The [review](https://github.com/caseyschindler123/Brasswake/actions/runs/52493513892) passed 580 checks and 193 gameplay journeys. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52499475824) passed 27 hosted journeys across desktop Chromium and emulated phone Chromium and WebKit. The review and publication each ran once. During the first hosted WebKit arrival, the server returned HTTP 503 for one weapon image. It then returned HTTP 200 with the exact manifest bytes. Only that hosted WebKit job ran again. The public HTML and all profiles matched the tested package.
+
+Across 288 local Chromium walks against the previous SQL release at 115%, pooled desktop FPS rose from 36.3 to 41.2 and simulated phone FPS from 34.5 to 38.3. The 95th percentile frame time fell from 50 to 33.4 ms on both. Frames over 100 ms rose from 9 to 12 on desktop and fell from 13 to 5 on phone. Physical iPhone motion and a supplemental high-density WebKit reload timeout remain [open checks](OPEN_ISSUES.md).
+
+- HTML SHA-256 `d4ab7431b8d4e4d3f0643462b362c6a1547aef4145d48db91e8742e33e7d96cc`
+- Archive SHA-256 `e2ed560390f454aaeb991ee77149e6224185c2f848682f721627317c198c8239`
+
+## SQL questions, keyboard and retail counters
+
+On 2026-12-29 UTC [PR #88](https://github.com/caseyschindler123/Brasswake/pull/88) shipped `69174c6643a27dcb9e4fb1fdc02b58da4894365a`. [SQL questions](systems/sql-mastery.md) give the business request directly. Poker keeps the opponent and attempt limit in the header. The [keyboard switch](systems/menus.md#query-workspace) requests focus during the tap. [Retail counters](guides/menus.md) share the Stallkeeper’s Buy, Sell and Services sections where available.
+
+The [review](https://github.com/caseyschindler123/Brasswake/actions/runs/52485014804) passed 190 journeys. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52491377419) passed 27 hosted checks across desktop Chromium and emulated phone Chromium and WebKit. Both passed on the first attempt. Public HTML and the package matched local verification. Local play also covered all eight monastery assignments, draft recovery, equipment inspection and multi-unit receipts. Touch tests verified focus and typing. No physical iPhone was available to check the on-screen keyboard.
+
+- HTML SHA-256 `95f28d12e8dd06c7805114cb35f0e3468fcdaf8b0b35e649eb82d4a98b273030`
+- Archive SHA-256 `da88c9d21c31e7c8e0fa38249390542d8a9e4aa86ff1ed017f61e51f2bbabb4e`
+
+## Poker read feedback, folds and sound
+
+On 2026-12-29 UTC [PR #86](https://github.com/caseyschindler123/Brasswake/pull/86) shipped `e96681159425e5fe5169006be84d182a4f0596e6`. [Poker](systems/card-room.md) clears folded cards from the felt and keeps them in hand history. A missed SQL Read shows a solution and **Explain** compares the queries. Checks use a soft tap and wagers share one short [clay stack](systems/audio.md).
+
+The [review](https://github.com/caseyschindler123/Brasswake/actions/runs/52476945873) passed 190 gameplay checks. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52482574557) published the verified archive once. Local checks covered Explain by touch, folding, the next deal and Attack feedback. The first hosted run passed poker on all profiles. HTTP 503 errors interrupted new arrivals on a desert image and a hoof sound. Both assets matched the source afterward. Only the affected Chromium jobs ran again. All 27 hosted checks passed across desktop Chromium and emulated phone Chromium and WebKit. Public HTML matched the local build. No physical phone was tested.
+
+- HTML SHA-256 `8888c81048178d17d66b2c4b19d8766844fd7a6fa0ce0cacd4beb434b0d3c39d`
+- Archive SHA-256 `29c686d05309906bbc1230e53469202ab6ccf528c06101ab30e52d210ae201e7`
+
+## Clearer poker wager labels
+
+On 2026-12-29 UTC [PR #84](https://github.com/caseyschindler123/Brasswake/pull/84) shipped `d9bdf602ec256e880680346ea6d6a748eb8a2131`. The gold [poker](systems/card-room.md) Bet and Raise button uses dark text without a shadow. Fold and Call retain their previous styling.
+
+The [review](https://github.com/caseyschindler123/Brasswake/actions/runs/52467946077) passed 190 gameplay checks. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52473538325) published the verified archive once. The first hosted run passed poker on all profiles. Desktop lost a clothing image request during arrival. Phone Chromium received HTTP 503 for a farm asset. Both files then matched the source hashes. Only the two affected hosted jobs ran again. All 27 hosted checks passed across desktop Chromium and emulated phone Chromium and WebKit. Public HTML matched the local build. No physical phone was tested.
+
+- HTML SHA-256 `9d06d4dfa3d4b4e574877f18f3bb9e22ee6519e79e7c2db73c7af8fb11c6e6fe`
+- Archive SHA-256 `18ae6a0f3f6fbfa5858d7d10c9aa7c2ec107ce9996ce688d9c9893705336f44c`
+
 ## Dealer position and poker reads
 
 On 2026-12-29 UTC [PR #82](https://github.com/caseyschindler123/Brasswake/pull/82) shipped `acbfaafd627f9ccd0251bdebd278e142d9058f46`. [Poker](systems/card-room.md) shows a large white dealer button on the felt. Opponent profiles show SQL Read with the required [Circle](systems/sql-mastery.md). A submission or automatic read uses the only read available for the hand, including after a Capital Open save and resume.

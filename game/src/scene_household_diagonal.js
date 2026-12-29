@@ -604,7 +604,7 @@
     const left=Math.min(...xs),top=Math.min(...ys);
     const width=Math.ceil(Math.max(...xs)-left)+1,height=Math.ceil(Math.max(...ys)-top)+1;
     if(!data.preview&&(left>vw||top>vh||left+width<0||top+height<0))return;
-    const ox=Math.round(cam.x*K)/K,oy=Math.round(cam.y*K)/K;
+    const ox=cam.x,oy=cam.y;
     const live=data.frame.actors.some(actor=>{
       if(actor.floor!==data.floor)return false;
       const {layer}=actor,[,image,x,y,,scale]=layer;
@@ -688,7 +688,7 @@
       }
     }
     let seenActors=0,centered=0,upperBody=0;
-    const ox=Math.round(cam.x*K)/K,oy=Math.round(cam.y*K)/K;
+    const ox=cam.x,oy=cam.y;
     for(const actor of data.frame.actors){
       if(actor.floor!==floor)continue;
       const [,image,ax,ay,flip,scale,,alpha]=actor.layer;

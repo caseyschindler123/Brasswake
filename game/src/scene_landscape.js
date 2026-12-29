@@ -411,7 +411,7 @@
 
   function ambientWorldPoint(x,y,z=0) {
     return tallyView ? tallyView.unproject(x,y,z) :
-      [(x+Math.round(cam.x*K)/K)/T,(y+Math.round(cam.y*K)/K+z*TALLY_METRE)/T];
+      [(x+cam.x)/T,(y+cam.y+z*TALLY_METRE)/T];
   }
 
   function ambientCell(x,y) {

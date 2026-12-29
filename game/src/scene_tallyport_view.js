@@ -3,6 +3,14 @@
   // The unarmoured standing reference occupies 80 painted pixels at source scale 3.
   const TALLY_ADULT_SCALE = 1.75*TALLY_METRE/(80/3);
   let tallyView = null, tallySignFaces = [], tallyDoorFaces = [], tallyLayers = [], tallyHitSample;
+  function setFieldCamera(focusX,focusY,centerX,centerY,width,height) {
+    setTallyCamera(focusX,focusY,centerX,centerY);
+    const lift=map.cave?0:venueLift();
+    cam.x=FieldProjection.origin((focusX+.5)*T,centerX,map.w*T,width,
+      viewportInsets.left/zoom,0,map.cave);
+    cam.y=FieldProjection.origin((focusY+.5)*T-lift,centerY,map.h*T,height,
+      viewportInsets.top/zoom,map.dungeonFloor?-4*T:0,map.cave);
+  }
   function tallyElevation(venue) {
     if (!venue) return 0;
     const spec=venue.building?.measured;
@@ -32,14 +40,20 @@
     const a=map.ship?-1:1,b=weight/2,c=map.ship?1:-weight,d=1-b,det=a*d-b*c,
       height=lessonFrame?.building===currentDojo()?regionalElevation(map,focusX,focusY):tallyPlayerElevation(), fy=focusY+.5, fx=focusX+.5;
     // Walls, openings, and roof slices share one backing-pixel translation.
-    let snapX=0,snapY=0;
-    if (map === world) {
+    let snapX=0,snapY=0,screen=null;
+    // Rooms and diagonal dungeons share the grid. The rescue ship has its
+    // own continuous deck movement and backdrop.
+    if (!map.ship) {
       const tx = centerX - T * (a * fx + c * fy);
       const ty = centerY - T * (b * fx + d * fy) + height * TALLY_METRE;
-      snapX = Math.round(tx * K) / K - tx;
-      snapY = Math.round(ty * K) / K - ty;
+      if(map===world)screen=FieldProjection.screen(tx,ty,zoom,dpr);
+      snapX = (screen?.x??layerPixel(tx)) - tx;
+      snapY = (screen?.y??layerPixel(ty)) - ty;
       centerX += snapX;
       centerY += snapY;
+      // Keep the player, personal light and reveal centered after the final
+      // canvas translation. Static scenery stays on the shared raster.
+      if(screen){snapX+=screen.logicalX;snapY+=screen.logicalY;}
     }
     const projectX=(x,y)=>centerX+T*(a*(x-fx)+c*(y-fy));
     const project=(x,y,z=0)=>[projectX(x,y),
@@ -60,7 +74,7 @@
         const [x,y]=project(e.fx+.5,e.fy+.5,regionalElevation(map,e.fx,e.fy)+.9);
         return {...focus,x,y,depth:e.fx+e.fy+1};
       }) : null;
-    tallyView={weight,a,b,c,d,snapX,snapY,project,projectX,unproject,focus,ringFocus,
+    tallyView={weight,a,b,c,d,snapX,snapY,screen,project,projectX,unproject,focus,ringFocus,
       passageGuides:preferences?.passageGuides!==false,bounds:[
       Math.max(0,Math.floor(Math.min(...xs))-1),Math.max(0,Math.floor(Math.min(...ys))-1),
       Math.min(map.w-1,Math.ceil(Math.max(...xs))+1),Math.min(map.h-1,Math.ceil(Math.max(...ys))+1)
@@ -82,7 +96,7 @@
   }
   function sceneGroundPoint(x,y,z=0) {
     if(tallyView)return tallyView.project(x,y,z);
-    return [x*T-Math.round(cam.x*K)/K,y*T-Math.round(cam.y*K)/K-z*TALLY_METRE];
+    return [x*T-cam.x,y*T-cam.y-z*TALLY_METRE];
   }
   function projectGround(x,y,elevation) {
     if(elevation!=null)return sceneGroundPoint(x,y,elevation).map(v=>v*zoom);
@@ -147,7 +161,7 @@
     return hit;
   }
   function tallySignCovered(sign,x,y){
-    const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K;
+    const left=cam.x,top=cam.y;
     for(let i=tallyLayers.length-1;i>=0;i--){
       const layer=tallyLayers[i];
       if(layer[0]<=sign.depth)break;
@@ -205,7 +219,7 @@
   // Billboard geometry keeps its vertical axis while its support follows the ground plane.
   function tallyLayer(layer,groundX,groundY,footX,footY,z,scale,depthBias=0) {
     const [sx,sy]=tallyView.project(groundX,groundY,z);
-    const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K;
+    const left=cam.x,top=cam.y;
     layer[2]=left+sx+(layer[2]-footX)*scale;
     layer[3]=top+sy+(layer[3]-footY)*scale;
     layer[5]=(layer[5]||1)*scale;
@@ -242,10 +256,15 @@
       const layer=list[i];
       tallyLayer(layer,groundX,groundY,oldX,oldY,z,scale,deckOrder+(i-start)*.0001);
       // Remove only the terrain correction, leaving pose offsets and depth intact.
-      if(me){layer[2]-=tallyView.snapX;layer[3]-=tallyView.snapY;}
+      if(me){
+        layer[2]-=tallyView.snapX;
+        layer[3]-=tallyView.snapY;
+        // The last sprite blit must also round in the player's screen space.
+        layer.playerScreen=tallyView.screen;
+      }
     }
     const [sx,sy]=tallyView.project(groundX,groundY,z);
-    const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K;
+    const left=cam.x,top=cam.y;
     if (!me && e.venueSeated && !e.dead && e.tx == null) {
       const cell=e.y*world.w+e.x;
       const building = upper?.building || world.venueRoofs.get(cell) || world.landmarkCells.get(cell);
@@ -289,7 +308,7 @@
     if(entity){
       const a=pr(x,y,.95),b=pr(x+w,y,.95),c=pr(x+w,y+h),d=pr(x,y+h,.95);
       const polygon=[a,b,pr(x+w,y),c,pr(x,y+h),d];
-      const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K;
+      const left=cam.x,top=cam.y;
       entity.rendered={headX:left+(a[0]+c[0])/2,topY:top+a[1],polygon};
     }
   }
@@ -323,7 +342,7 @@
       kind,x+.5,y+.5,entity?.obj?.c);
     if(!entity||!shape)return;
     const [cx,cy]=pr(x+.5,y+.5),[,topY]=pr(x+.5,y+.5,shape.height);
-    const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K,half=shape.width*T*.52;
+    const left=cam.x,top=cam.y,half=shape.width*T*.52;
     entity.rendered={headX:left+cx,topY:top+topY,left:left+cx-half,right:left+cx+half,bottom:top+cy+T/2};
   }
   // Build guides from the openings used by movement. Keep local positions

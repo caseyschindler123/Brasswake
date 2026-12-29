@@ -141,7 +141,7 @@
     if(art)regionalFace(g,art,a,e,foot);
   }
   function rememberMapFixtureTarget(entity,polygon){
-    const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K;
+    const left=cam.x,top=cam.y;
     entity.rendered={headX:left+polygon.reduce((sum,p)=>sum+p[0],0)/polygon.length,
       topY:top+Math.min(...polygon.map(p=>p[1])),polygon};
   }
@@ -653,8 +653,7 @@
       g.restore();
       g.strokeStyle='#271a11'; g.fillStyle='#fff0cd'; g.lineWidth=3*dpr;
       for (const [row,name] of names.entries()) {
-        g.strokeText(name,x,y-(13+14*row)*dpr);
-        g.fillText(name,x,y-(13+14*row)*dpr);
+        fieldCaptions.draw(g,name,x,y-(13+14*row)*dpr);
       }
     }
     g.restore();
@@ -852,6 +851,7 @@
     // the right of the map. Other waypoints retain their established placement.
     const y=step.tutorial?(narrow?54:23)*dpr:narrow?Math.min(128*dpr,ov.height*.45):ov.height-111*dpr;
     o.save();
+    o.resetTransform();
     o.fillStyle=step.tutorial?'rgba(36,27,15,.94)':'rgba(12,36,42,.92)';o.fillRect(left,y-13*dpr,width,26*dpr);
     if(step.tutorial){o.strokeStyle='#ad8450';o.lineWidth=dpr;o.strokeRect(left,y-13*dpr,width,26*dpr);}
     o.font=`600 ${12*dpr}px 'Alegreya Sans',sans-serif`;o.textAlign='center';

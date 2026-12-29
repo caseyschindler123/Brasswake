@@ -44,7 +44,7 @@
     const [,im,px,py,flip,scale,,opacity]=layer;
     if(!im)return;
     const s=scale||1,w=lw(im)*s,h=layer.drawnHeight??lh(im)*s;
-    const x=px-Math.round(cam.x*K)/K,y=py-Math.round(cam.y*K)/K;
+    const x=px-cam.x,y=py-cam.y;
     g.save();g.globalAlpha=opacity??1;
     g.translate(flip?x+w:x,y);
     if(flip)g.scale(-1,1);
@@ -94,7 +94,7 @@
         }
         if(room.bytes<=townWindowBudget){townWindowCache.set(key,room);townWindowBytes+=room.bytes;}
       }
-      const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K;
+      const left=cam.x,top=cam.y;
       const actors=(townWindowActors.get(b)||[]).filter(layer=>{
         const [depth,im,a,b,,s=1]=layer;
         if(!im||depth>=limit||layer.windowFloor!==(venue?.floor||0))return false;

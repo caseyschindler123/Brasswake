@@ -10,7 +10,7 @@ Practice teaches the character while the household builds [SQL evidence](../syst
 
 ## 11. Dojos
 
-**Learning in the Dojo.** The separate practice lesson previews two sample purchases and runs a report on all four orders. The teacher explains what a row means, demonstrates the query and lets the player add a second column. Build together walks through the four taps for a purchase date report. Practice opens a fresh question. Later towns revisit the same company through its sales, invoices and item movements. Specialists recommend a lesson and allow review or direct practice. Battle Help can mark a named teacher as the tracked task. The route leads out of a dungeon and on to the teacher. Choosing the marked lesson clears the marker.
+**Learning in the Dojo.** The separate practice lesson previews two orders and runs a report on all four. The teacher explains what a row means, demonstrates the query and lets the player add a second column. Build together walks through the four taps for an order date report. Practice opens a fresh question. Later towns revisit the same company through its sales, invoices and item movements. Specialists recommend a lesson and allow review or direct practice. Battle Help can mark a named teacher as the tracked task. The route leads out of a dungeon and on to the teacher. Choosing the marked lesson clears the marker.
 
 Follow [Opening conversations and lesson notes](../story/arrival.md#opening-conversations-and-lesson-notes) for Odalys’s current assignment. The earlier practice sequence covers rows, columns, repeated values and three casts at a dummy. Battle, the dummy and watering share one editor layout. Run sits at the lower right. Tap Assist beneath Tables to create a guided draft immediately. The header shows the cost or marks the exercise free. Switching back preserves the original text and any assistance already used. During instruction, a query casts a spell. Its results are for the learner, never a practical report for an NPC.
 
@@ -56,6 +56,8 @@ Teaching bouts are free and untimed. The first to three scored exchanges wins. A
 The settlement day controls re-entry at that venue. Enter on day 2 and lose on day 5, then return on day 8. A tie keeps the same round.
 
 ## Decision log
+
+- 2026-12-29. Use order number, order date and order total consistently in the four-order lesson, including the earlier guided route. Keep the same data and answers when players resume an exercise.
 
 - 2026-12-29. Separate bout points, character training and mastery in result feedback. Match the selected learner’s practice gaps to the Ledger and distinguish ordinary shore questions from guided projections.
 

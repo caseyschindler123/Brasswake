@@ -308,7 +308,7 @@
     if (!combat?.windup || !combat.chargedAttack || combat.tactics?.healAt) return;
     const [x, y] = projectGround(e.fx + .5, e.fy + .5);
     const padding = 26 * dpr, top = 76 * dpr, bottom = height - 108 * dpr;
-    const screenX = x * scale, screenY = y * scale;
+    const screenX = (x+(tallyView?.screen?.dx??0))*scale, screenY = (y+(tallyView?.screen?.dy??0))*scale;
     if (screenX >= padding && screenY >= top && screenX <= width - padding && screenY <= bottom) return;
     const nx = clamp(screenX, padding, width - padding), ny = clamp(screenY, top, bottom);
     ctx.save();
