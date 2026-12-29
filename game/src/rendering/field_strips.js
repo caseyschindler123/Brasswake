@@ -194,7 +194,8 @@ const FieldStrips=(()=>{
     pump();return job.promise
    }catch(e){return Promise.reject(e)}
   }
-  return {get,key,prepare,partial,advance,idle(){if(jobs.size)return false;rest();return true},close:()=>stop(),stats:()=>({method:worker?.method||method,starts,awake:!!worker,limit,bytes,partialBytes,high,hits,evictions,ready:cache.size,pending:jobs.size,requested:id,closed})}
+  return {get,key,prepare,partial,advance,get closed(){return closed},
+   idle(){if(jobs.size)return false;rest();return true},close:()=>stop(),stats:()=>({method:worker?.method||method,starts,awake:!!worker,limit,bytes,partialBytes,high,hits,evictions,ready:cache.size,pending:jobs.size,requested:id,closed})}
  }
  return {open}
 })();

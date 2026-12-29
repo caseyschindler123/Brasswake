@@ -1,34 +1,71 @@
 // Every path resolves through the same measured study receipt. No lookup by file age.
 const CharacterBank=(()=>{
   const ready=new Map(), active=new Map(), failed=new Map();
-  const budget=112*1024*1024;
-  let used=0,revision=0;
+  const budget=112*1024*1024,decodeLimit=2;
+  const waiting=new Map(),visible=new Set();
+  let used=0,revision=0,decoding=0,servedVisible=false;
+  let admittedBytes=0,evictedBytes=0,evictions=0,peakBytes=0,peakDecoding=0,decodeFailures=0;
   const path=k=>CharacterData.routes[k];
   const url=k=>path(k)?'art/characters/'+path(k):null;
-  function load(key){
+  function request(key,urgent){
     const p=path(key);
     if(!p){failed.set(key,Infinity);return Promise.resolve(null)}
     if(ready.has(p))return Promise.resolve(ready.get(p));
-    if(active.has(p))return active.get(p);
+    if(active.has(p)){
+      if(urgent&&waiting.has(p))visible.add(p);
+      return active.get(p);
+    }
     if(failed.get(key)>Date.now())return Promise.resolve(null);
-    const im=new Image();
-    im.decoding='async';
-    im.src=url(key);
-    const task=im.decode().then(()=>{
+    const task=new Promise(resolve=>waiting.set(p,{key,resolve}));
+    active.set(p,task);
+    if(urgent)visible.add(p);
+    pump();
+    return task;
+  }
+  const load=key=>request(key,false);
+  // Start both fetch and decode inside a slot. Alternate visible demand with
+  // the oldest request so a moving camera cannot starve entry or a portrait.
+  function pump(){
+    while(decoding<decodeLimit&&waiting.size){
+      servedVisible=!servedVisible&&visible.size>0;
+      const p=(servedVisible?visible:waiting).keys().next().value;
+      const {key,resolve}=waiting.get(p);
+      waiting.delete(p);
+      visible.delete(p);
+      decoding++;
+      peakDecoding=Math.max(peakDecoding,decoding);
+      decode(key,p).then(im=>{
+        decoding--;
+        active.delete(p);
+        resolve(im);
+        pump();
+      });
+    }
+  }
+  async function decode(key,p){
+    try{
+      const im=new Image();
+      im.decoding='async';
+      im.src=url(key);
+      await im.decode();
       const bytes=im.width*im.height*4;
+      peakBytes=Math.max(peakBytes,used+bytes);
       while(ready.size&&used+bytes>budget){
         const [id,old]=ready.entries().next().value;
-        used-=old.width*old.height*4;
+        const size=old.width*old.height*4;
+        evictions++;evictedBytes+=size;used-=size;
         ready.delete(id);
       }
-      used+=bytes;
+      used+=bytes;admittedBytes+=bytes;
       ready.set(p,im);
       failed.delete(key);
       revision++;
       return im;
-    }).catch(()=>{failed.set(key,Date.now()+4000);return null}).finally(()=>active.delete(p));
-    active.set(p,task);
-    return task;
+    }catch{
+      decodeFailures++;
+      failed.set(key,Date.now()+4000);
+      return null;
+    }
   }
   // Keep the decoded set available for one synchronous composition even
   // if a later sheet evicts an earlier one while the request is in flight.
@@ -45,10 +82,16 @@ const CharacterBank=(()=>{
     const p=path(key),im=ready.get(p);
     if(drawing?.has(p))return drawing.get(p);
     if(im){ready.delete(p);ready.set(p,im);return im}
-    load(key);return null;
+    request(key,true);return null;
   }
   const motions=()=>typeof FieldMotion==='undefined'?null:FieldMotion;
+  function status(){
+    const motion=motions()?.status();
+    return {pending:active.size+(motion?.pending||0),loaded:ready.size,used,
+      revision:revision+(motion?.revision||0),failed:[...failed.keys()],
+      admissions:revision,evictions,admittedBytes,evictedBytes,peakBytes,
+      decoding,queued:waiting.size,peakDecoding,decodeFailures};
+  }
   return {url,image,load,compose,data:key=>CharacterData.data[key==='bearing'?'bearing.json':key],
-    wait:()=>Promise.all([...active.values(),motions()?.wait()]),
-    status:()=>({pending:active.size+(motions()?.status().pending||0),loaded:ready.size,used,revision:revision+(motions()?.status().revision||0),failed:[...failed.keys()]})};
+    wait:()=>Promise.all([...active.values(),motions()?.wait()]),status};
 })();

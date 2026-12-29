@@ -302,8 +302,14 @@ const CharacterField=(()=>{
     const action=row<0?'hold':moving?row<5?'walk':'run':'attack';
     const p=progress??k/(moving?24:12);
     const motion=FieldMotion.plan(look,a,pose,action,p);
-    const key=[look.key,cinema,row,dir,drill,k,moving?Math.floor(p*(row<5?12:14)):k,
-      motion?.key||(motion?.pending?'pending':'')].join('|');
+    const parts=[look.key,cinema,row,dir,drill,k,moving?Math.floor(p*(row<5?12:14)):k,
+      motion?.key||(motion?.pending?'pending':'')];
+    const key=parts.join('|');
+    if(motion?.previous){
+      parts[parts.length-1]=motion.previous;
+      const prior=cache.get(parts.join('|'));
+      if(prior)return prior;
+    }
     if(cache.has(key))return cache.get(key);
     let c,rasterKey,raster;
     if(row===23||row===19||row===20&&!drill)c=activity(look,row===23?'bench':row===19?'fall':'recover',dir,p,false,cinema);
@@ -484,7 +490,7 @@ const CharacterField=(()=>{
       const r=clothRow(l,act,l.suit==='tunic'&&l.cloak||l.suit);if(r)keys.push('folio/cloth/'+r.file);
     }
     const assets=await Promise.all(keys.map(CharacterBank.load));
-    if(!e){FieldMotion.prime(l,a);await warmContacts(a)}
+    if(!e){FieldMotion.prime(l,a,true);await warmContacts(a)}
     return assets;
   }
   async function warmContacts(a){

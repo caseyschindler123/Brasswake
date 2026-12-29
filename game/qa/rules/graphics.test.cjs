@@ -14,6 +14,68 @@ const source = ['character_data', 'character_bank'].map(name =>
   fs.readFileSync(path.join(__dirname, '../../src', name + '.js'), 'utf8')).join('\n');
 const { bank, keys } = vm.runInNewContext(source + '\n({bank: CharacterBank, keys: Object.keys(CharacterData.routes)})');
 
+test('character decodes share requests, leave room for visible sheets and drain after errors', async () => {
+  const started = [], complete = new Map();
+  const routes = {a:'a',alias:'a',b:'b',c:'c',d:'d',e:'e',f:'f'};
+  let now = 0;
+  class Image {
+    width = 4096;
+    height = 4096;
+    decode() {
+      const name = this.src.split('/').at(-1);
+      started.push(name);
+      return new Promise((resolve,reject)=>complete.set(name,ok=>ok?resolve():reject(Error('offline'))));
+    }
+  }
+  const bank = vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../src/character_bank.js'),'utf8')+
+    '\nCharacterBank',{Image,CharacterData:{routes},Date:{now:()=>now}});
+  const a = bank.load('a'), b = bank.load('b'), c = bank.load('c'), d = bank.load('d');
+  assert.equal(bank.load('alias'),a);
+  assert.equal(bank.image('e'),null);
+  assert.equal(bank.image('f'),null);
+  const waiting = bank.wait();
+  assert.deepEqual(started,['a','b']);
+  assert.equal(bank.status().pending,6);
+  assert.equal(bank.status().queued,4);
+  complete.get('a')(true);
+  assert.equal((await a).src,'art/characters/a');
+  assert.equal(started[2],'e','visible work can pass a queued preload');
+  complete.get('b')(false);
+  assert.equal(await b,null);
+  assert.equal(started[3],'c','a stream of visible misses must not starve the oldest preload');
+  complete.get('c')(true); await c;
+  complete.get('e')(true); await bank.load('e');
+  complete.get('d')(true); complete.get('f')(true);
+  await d; await waiting;
+  const state = bank.status(), page = 64*1024*1024;
+  assert.equal(state.pending,0);
+  assert.equal(state.decoding,0);
+  assert.equal(state.queued,0);
+  assert.equal(state.peakDecoding,2);
+  assert.equal(state.admissions,5);
+  assert.equal(state.evictions,4);
+  assert.equal(state.admittedBytes,5*page);
+  assert.equal(state.evictedBytes,4*page);
+  assert.equal(state.used,page);
+  assert.equal(state.peakBytes,2*page);
+  assert.equal(state.decodeFailures,1);
+  assert.equal(await bank.load('b'),null);
+  now=4001;
+  const retry=bank.load('b');
+  complete.get('b')(true);
+  assert.ok(await retry);
+  assert.equal(bank.status().failed.length,0);
+  const composed=bank.compose(['a','alias','b','c'],()=>{
+    assert.equal(bank.image('a'),bank.image('alias'));
+    return ['a','b','c'].map(k=>bank.image(k).src);
+  });
+  complete.get('a')(true);
+  complete.get('c')(true);
+  assert.deepEqual(await composed,['art/characters/a','art/characters/b','art/characters/c']);
+  assert.equal(bank.status().pending,0);
+  assert.equal(bank.status().loaded,1);
+});
+
 test('character and catch art resolves to packaged files with exact spelling', t => {
   const files = new Set();
   for (const folder of ['characters', 'fishing']) {
