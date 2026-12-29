@@ -22,7 +22,13 @@ function fixture() {
       const entries = buckets.get(id);
       return {
         keys: () => [...entries.keys()].map(url => ({url})),
-        match: url => entries.get(url)?.clone(),
+        match(url) {
+          if (url===path('__offline_active') && faults.cold) {
+            faults.cold=false;
+            throw Error('storage not ready');
+          }
+          return entries.get(url)?.clone();
+        },
         delete: url => entries.delete(url),
         put(url, response) {
           if (url === faults.full) throw new DOMException('Full', 'QuotaExceededError');
@@ -38,6 +44,7 @@ function fixture() {
     const manifest = {version:digest(release), files, bytes:files.reduce((n,f) => n+f.bytes, 0)};
     network = new Map(Object.entries(data).map(([url,text]) => [path(url),text]));
     network.set(path('offline-manifest.json'), JSON.stringify(manifest));
+    network.set(path('release.json'), JSON.stringify({commit:'a'.repeat(40),htmlSha256:digest(data['index.html'])}));
     return manifest.version;
   }
   const calls = [], connection = {};
@@ -46,9 +53,14 @@ function fixture() {
     registration: {scope}, clients: {matchAll: () => [{id:'old'}, {id:'new'}]},
     addEventListener(type, fn) {listeners[type] = fn;}
   };
-  function fetch(request) {
-    const url = request.url ?? request;
-    calls.push(url);
+  function fetch(request, options) {
+    const raw = String(request.url ?? request);
+    const url = raw.split('?')[0];
+    calls.push(raw);
+    if (faults.respond) {
+      const response = faults.respond(raw,options,network);
+      if (response) return response;
+    }
     if (url === path('offline-manifest.json') && calls.filter(v=>v===url).length===2 && faults.supersede)
       publish(faults.supersede);
     if (faults.offline || !network.has(url) || faults.drop === url) throw Error('network down');
@@ -63,14 +75,104 @@ function fixture() {
     await work;
     return sent.at(-1);
   }
-  async function read(id, file = '') {
+  function request(id, file, mode, signal) {
     let response;
     listeners.fetch({clientId:id, resultingClientId:id,
-      request:{url:path(file),method:'GET',mode:file?'cors':'navigate'}, respondWith: p => {response=p;}});
-    return (await response).text();
+      request:{url:path(file),method:'GET',mode,signal}, respondWith: p => {response=p;}});
+    return response;
   }
-  return {buckets, faults, publish, command, read, calls, connection};
+  const read = async (id,file='') => (await request(id,file,file?'cors':'navigate')).text();
+  const navigate = (file='',signal) => request('new',file,'navigate',signal);
+  return {buckets, faults, publish, command, read, calls, connection, navigate};
 }
+
+test('Online recovery bypasses stale history and validates the current HTML before running it', async () => {
+  const {publish, navigate, faults, calls, buckets}=fixture();
+  publish('B');
+  faults.respond=(url,options)=>{
+    // Bare fetch(event.request) may revive a three-day-old HTML and runtime.
+    if(options?.cache!=='no-store'||!new URL(url).search)return new Response('shell A');
+    if(new URL(url).pathname.endsWith('/index.html'))return new Response('shell B',
+      {headers:{'Content-Encoding':'gzip','Content-Length':'123','Content-Type':'text/html'}});
+  };
+  for(const route of ['', 'index.html', '?refresh=123', 'index.html?practice=menu']){
+    const response=await navigate(route);
+    assert.equal(await response.text(),'shell B');
+    assert.equal(response.headers.get('Content-Encoding'),null);
+    assert.equal(response.headers.get('Cache-Control'),'no-store');
+  }
+  assert.equal(new Set(calls).size,8);
+  assert.equal(calls.filter(url=>url.startsWith(path('release.json?'))).length,4);
+  assert.ok(!calls.some(url=>/practice|refresh/.test(url)));
+  assert.ok(![...buckets.values()].some(bucket=>bucket.has(path('__offline_active'))));
+  for(const file of ['?visual_test=1','index.html?visual_test','release.json','other.html'])
+    assert.equal(navigate(file),undefined);
+});
+
+test('A rollout can resolve on one fresh retry. An unverifiable shell never executes',async()=>{
+  const {publish, navigate, faults, calls}=fixture();
+  publish('B');
+  let old=true;
+  faults.respond=url=>{
+    if(old&&url.startsWith(path('index.html?'))){old=false;return new Response('shell A');}
+  };
+  assert.equal(await (await navigate()).text(),'shell B');
+  assert.equal(new Set(calls).size,4);
+  for(const [file,body,status] of [
+    ['index.html','shell A',200],['index.html','<script>bad()</script>',404],
+    ['release.json','{',200],['release.json',JSON.stringify({commit:'bad',htmlSha256:digest('shell B')}),200],
+    ['release.json','redirect',302]
+  ]){
+    calls.length=0;
+    faults.respond=url=>url.startsWith(path(file+'?'))&&new Response(body,{status});
+    const response=await navigate();
+    assert.equal(response.status,status===404?404:503);
+    assert.equal(response.headers.get('Cache-Control'),'no-store');
+    const text=await response.text();
+    assert.match(text,/Try again/);
+    assert.doesNotMatch(text,/script|shell [AB]/i);
+    assert.ok(calls.length<=4);
+  }
+});
+
+test('Canceled online launches abort pending work without recovering a different release',async()=>{
+  const {publish, navigate, faults, calls}=fixture();
+  publish('B');
+  const control=new AbortController();
+  control.abort();
+  await assert.rejects(navigate('',control.signal),{name:'AbortError'});
+  assert.equal(calls.length,0);
+  const pending=new AbortController();
+  faults.respond=(_,options)=>new Promise((resolve,reject)=>{
+    options.signal.addEventListener('abort',()=>reject(options.signal.reason));
+    queueMicrotask(()=>pending.abort());
+  });
+  await assert.rejects(navigate('',pending.signal),{name:'AbortError'});
+  assert.equal(calls.length,2);
+});
+
+test('Only transport failure can reopen a verified pack after a cold storage failure', async()=>{
+  const {publish, command, navigate, read, calls, faults}=fixture();
+  const a=publish('A');
+  await command('download',a);
+  publish('B');
+  calls.length=0;
+  assert.equal(await (await navigate('?refresh=1')).text(),'shell A');
+  assert.deepEqual(calls,[],'a verified offline launch needs no online receipt');
+  faults.cold=true;
+  faults.offline=true;
+  assert.equal(await (await navigate()).text(),'shell A');
+  assert.equal(await read('new','vendor/sql-asm.js'),'engine A');
+  faults.offline=false;
+  faults.cold=true;
+  faults.bad=path('index.html');
+  assert.equal((await navigate()).status,503);
+  delete faults.bad;
+  faults.cold=true;
+  faults.respond=url=>url.startsWith(path('index.html?'))&&new Response('error',{status:502});
+  assert.equal((await navigate()).status,502);
+  assert.equal(await read('new'),'shell A','failed checks keep the installed pack');
+});
 
 test('Automatic preparation requires a complete installation and reuses only intact bytes', async () => {
   const {buckets, publish, command, read, calls, faults} = fixture();

@@ -174,6 +174,90 @@ async function offlineNavigation(clientId) {
   } catch (_) { /* Unavailable storage cannot establish a usable offline copy. */ }
 }
 
+// On recovery WebKit can resurrect an expired history response, including
+// its script. Never forward that request or start the game to check its age.
+// A new Response keeps the player's original route, including Practice.
+function retryPage(status=503) {
+  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Brasswake</title><style>
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#2b1c11;color:#fff0cb;text-align:center;font:17px system-ui}
+    main{padding:20px}h1{font:34px Georgia}a{display:inline-block;padding:14px 24px;background:#dbb368;color:#2b1c11;border-radius:8px}
+    </style><main><h1>Brasswake</h1><p>Couldn’t verify the game. Check your connection and try again.</p>
+    <a href="">Try again</a></main></html>`,{status,headers:{
+      'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store',
+      'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'"
+    }});
+}
+
+async function onlinePair(signal) {
+  const controller=new AbortController(), stop=()=>controller.abort();
+  const timer=setTimeout(stop,15000);
+  signal?.addEventListener('abort',stop,{once:true});
+  try {
+    const nonce=crypto.getRandomValues(new Uint32Array(3)).join('-');
+    async function get(file) {
+      const url=new URL(file,ROOT);
+      url.searchParams.set('verify',nonce);
+      const response=await fetch(url.href,{cache:'no-store',redirect:'manual',signal:controller.signal});
+      if(response.status!==200||response.redirected) {
+        await response.body?.cancel().catch(()=>{});
+        return {status:response.status};
+      }
+      return {response,body:await response.arrayBuffer()};
+    }
+    // Preserve HTTP failures even when the other request loses its connection.
+    const pair=await Promise.allSettled([get('index.html'),get('release.json')]);
+    const invalid=pair.find(result=>result.status==='fulfilled'&&!result.value.response);
+    if(invalid)return invalid.value;
+    const failed=pair.find(result=>result.status==='rejected');
+    if(failed)return {failure:failed.reason};
+    const [html,receipt]=pair.map(result=>result.value);
+    try {
+      const {commit,htmlSha256}=await new Response(receipt.body).json();
+      if(typeof commit==='string'&&/^[a-f0-9]{40}$/.test(commit)&&versionOK(htmlSha256)&&await digest(html.body)===htmlSha256){
+        const headers=new Headers(html.response.headers);
+        headers.delete('Content-Encoding');
+        headers.set('Content-Length',String(html.body.byteLength));
+        headers.set('Cache-Control','no-store');
+        return {response:new Response(html.body,{headers})};
+      }
+    } catch (_) { /* Malformed or unverifiable release. */ }
+    return {};
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort',stop);
+  }
+}
+
+async function navigate(event) {
+  const {signal}=event.request, id=event.resultingClientId;
+  function checkPending() {
+    if(signal?.aborted)throw signal.reason||new Error('Navigation canceled');
+  }
+  checkPending();
+  const index=await offlineNavigation(id);
+  checkPending();
+  if(index)return index;
+  // A rollout can replace one file between requests. Retry the pair once.
+  for(let attempt=0;attempt<2;attempt++){
+    const result=await onlinePair(signal);
+    checkPending();
+    if(result.response)return result.response;
+    if('failure' in result) {
+      // A cold storage failure can be transient. Only a transport failure
+      // warrants a second check, never an HTTP error or an invalid receipt.
+      if(attempt)return retryPage();
+      const recovered=await offlineNavigation(id);
+      checkPending();
+      if(recovered)return recovered;
+      throw result.failure;
+    }
+    if(result.status>=400&&result.status<500)return retryPage(result.status);
+    if(attempt)return retryPage(result.status>=500?result.status:503);
+  }
+}
+
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url), base = new URL(ROOT);
   if (e.request.method !== 'GET' || url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return;
@@ -181,21 +265,8 @@ self.addEventListener('fetch', e => {
   if (!navigation && !/^(art|vendor)\//.test(relative) && relative !== 'manifest.webmanifest') return;
   /* Local diagnostic fixtures must keep their normal server responses. */
   if (url.searchParams.has('visual_test')) return;
+  if (navigation) return e.respondWith(navigate(e));
   e.respondWith((async () => {
-    if (navigation) {
-      const index=await offlineNavigation(e.resultingClientId);
-      if (index) return index;
-      try { return await fetch(e.request); }
-      catch (error) {
-        // Cold storage may have been transiently unavailable. Revalidate once
-        // only if the network rejected the navigation, never on an HTTP error.
-        if (!e.request.signal?.aborted) {
-          const recovered=await offlineNavigation(e.resultingClientId);
-          if (recovered && !e.request.signal?.aborted) return recovered;
-        }
-        throw error;
-      }
-    }
     try {
       const pin = e.clientId && await read('pin_' + e.clientId);
       const version = pin || await read('active');
