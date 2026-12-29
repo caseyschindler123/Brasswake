@@ -424,9 +424,23 @@ async function installedUpdate(env) {
     await boot({...env,url:server.url},JSON.stringify(before));
     await page.waitForFunction(()=>!Offline.status().disabled);
     await page.waitForFunction(id=>Offline.status().versions.endsWith('Latest '+id),current);
+    // Exercise a worker-controlled online navigation before installing anything.
+    // The ordinary local server returns no-cache. The verified worker reply
+    // must retain the original route while keeping the document out of cache.
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+    const route=server.url+'index.html?qa=history';
+    const response=await page.goto(route,{waitUntil:'domcontentloaded'});
+    assert.equal(response.status(),200);
+    assert.equal(response.headers()['cache-control'],'no-store');
+    assert.equal(page.url(),route);
+    await ready(page);
+    assert.equal(await page.locator('meta[name=brasswake-release]').getAttribute('content'),pack.version);
+    await selected(page,'c90006');
+    preserved(await saved(page),before);
+    await page.waitForFunction(()=>!Offline.status().disabled);
     const old=await page.evaluate(async pack=>{
       await navigator.serviceWorker.ready;
-      const prefix='brasswake-offline-v1:'+location.pathname+':';
+      const prefix='brasswake-offline-v1:'+new URL('./',location.href).pathname+':';
       const meta=await caches.open(prefix+'meta');
       if(await meta.match('__offline_active'))throw Error('First download was not opt-in');
       const hash=async text=>Array.from(new Uint8Array(await crypto.subtle.digest(
