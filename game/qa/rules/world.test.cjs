@@ -9,6 +9,43 @@ const Services = require(sourcePath('world_services'));
 const Adventurers = require('../../src/adventurers');
 const World = require('../../src/world');
 
+test('Mountain paint survives unavailable tint canvases, late loss and re-entry',()=>{
+  const source=require('node:fs').readFileSync(sourcePath('scene_b'),'utf8');
+  let mode='null',made=0,now=0,drawn=null;
+  const original={},g={drawImage(image){drawn=image;}};
+  const mk=(width,height)=>{
+    made++;
+    if(mode==='throw')throw Object.assign(new Error('canvas'),{name:'QuotaExceededError'});
+    const canvas={width,height,addEventListener(type,fn){if(type==='contextlost')this.lose=fn;}};
+    canvas.getContext=()=>mode==='null'?null:{canvas,isContextLost:()=>mode==='lost',drawImage(){},
+      getImageData:()=>({data:new Uint8ClampedArray(4)}),putImageData(){}};
+    return canvas;
+  };
+  const api=require('node:vm').runInNewContext(source.slice(source.indexOf('const ridgeSheets='),source.indexOf('function paintRidge('))+
+    ';({ridgeSheet,drawStone,foothill})',{mk,performance:{now:()=>now},img:()=>({ok:true,im:original}),
+    AD:{scen:{ridge0:[0,0,12,16]}},MountainTerrain:require(sourcePath('mountain_terrain')),gpat:()=>({})});
+  assert.equal(api.ridgeSheet(5),original);
+  api.drawStone(g,original,2,'ridge0',0,0,1,1);
+  assert.equal(drawn,original);
+  assert.equal(api.foothill(3,0),null);
+  assert.equal(made,1,'do not churn canvases for every visible face');
+  now+=600;mode='throw';
+  assert.equal(api.ridgeSheet(7),original);
+  now+=600;mode='lost';
+  assert.equal(api.foothill(2,0),null);
+  now+=600;mode='available';
+  const first=api.ridgeSheet(5);
+  assert.notEqual(first,original);
+  assert.equal(api.ridgeSheet(5),first);
+  first.lose();
+  assert.equal(first.width,0);
+  now+=600;
+  const next=api.ridgeSheet(5);
+  assert.notEqual(first,next);
+  first.lose();
+  assert.equal(api.ridgeSheet(5),next);
+});
+
 test('generated orders refer to actual customers and line items', () => {
   const { orders, customers, items, order_lines } = World.generate();
   const people = new Set(customers.map(row => row[0]));
@@ -164,6 +201,47 @@ test('continuous movement respects a furnished entry, solid walls and a newly oc
   assert.equal(Movement.advanceOnFoot(actor,0,-1,.5,blocked),0);
   assert.ok(Movement.advanceOnFoot(actor,0,1,.5,blocked)>.49);
   assert.ok(actor.fy>3);
+});
+
+test('regional rock courses keep their feet on the ground through a saddle', () => {
+  const Terrain=require(sourcePath('mountain_terrain'));
+  const cells=[];
+  for(let x=10;x<25;x++)for(let y=6;y<31;y++)if(y<16||y>=20)cells.push(y*64+x);
+  const ground=new Set(cells);
+  const supported=({x,y})=>{
+    const u=Math.floor((y+x/2)/16),v=Math.floor((y-x/2)/16);
+    return ground.has(u+64*v);
+  };
+  for(const r of [1,2,3,4,5,6,7,8]){
+    const plan=Terrain.ridgeCourses(r,cells,64,16);
+    assert.deepEqual(plan,Terrain.ridgeCourses(r,[...cells].reverse(),64,16));
+    assert.ok(plan.some(p=>p.row>0)&&plan.some(p=>p.row<0));
+    assert.ok(plan.every(p=>p.h>0&&p.h<=Terrain.reliefStyles[r].rise));
+    assert.ok(plan.every(supported),'unsupported foot in '+r);
+    const banks=plan.filter(p=>p.row===-3);
+    assert.ok(banks.length>1,'missing foothills in '+r);
+    for(const {x,y,w,h} of banks){
+      assert.ok(h<w*.75,'a low shoulder must be broader than its rise');
+      for(const dx of [-.2,0,.2])assert.ok(supported({x:x+w*dx,y}),'bank spans an opening in '+r);
+    }
+    assert.equal(supported({x:0,y:18*16}),false);
+  }
+  assert.deepEqual(Terrain.ridgeCourses(1,[],64,16),[]);
+  const lone=Terrain.ridgeCourses(7,[10*64+10],64,16);
+  assert.ok(lone.length&&lone.every(supported));
+  for(const r of [0,9])assert.equal(Terrain.ridgeCourses(r,cells,64,16),null);
+});
+
+test('regional crests and loose stones use the intended painted silhouettes', () => {
+  const Terrain=require(sourcePath('mountain_terrain'));
+  const pieces=(r,row,w,h)=>new Set(Array.from({length:13},(_,i)=>Terrain.ridgePiece(r,row,w,h,i)));
+  const crest=r=>pieces(r,1,62,47);
+  assert.deepEqual(crest(2),new Set(['ridge0','ridge1']));
+  assert.deepEqual(crest(3),new Set(['sandstone0','sandstone1']));
+  assert.deepEqual(pieces(3,-1,18,11),new Set(['ridge0','ridge1']));
+  assert.ok(crest(4).has('cliff')&&!crest(4).has('peak2'));
+  assert.ok(crest(6).has('peak2')&&crest(6).has('ridge0'));
+  assert.ok(crest(8).has('cliff')&&!crest(8).has('boulders'));
 });
 
 test('mountain art stays behind a road across the entire projected frontage', () => {

@@ -30,7 +30,29 @@ Sample broad climate and land cover in eight-tile squares. Resolve exact water, 
 
 On 24 December 2026 UTC Casey approved the seventh rebuild c138143b30307d6c397c5a7c7129e6d76f839105 at normal phone and desktop scale. Decision 76e8edd265379a21f34b104309f6c4d70ceaaf9d. Recheck the north Tallyport bend (1013, 2005), shoulder (1026, 2013), Highwatch gap (1799, 352) and saddle midpoint. Material visual changes need renewed review.
 
+## Regional ridge faces and foothills
+
+The [mountain renderer](../src/scene_b.js) uses the connected natural faces in [diagonal dungeons](DUNGEON_DESIGN.md) as a guide. It projects the existing solid rock cells into strips and fits overlapping courses of painted stone to their exposed edges. All eight field regions use the same fitting rules. The scenery sheet supplies the painted faces and rubble. The road mask, open arches, foreground reveal and collision survey stay in place. No saved data or camera settings change.
+
+The renderer varies the height of adjacent faces together. It fits low banks of regional ground along the front and on occasional sheltered shelves. The central strip of each bank must rest on solid stone. Its feathered edge and planted details stay decorative. Two shaded profiles per region reuse packed ground and vegetation. No additional art files are required.
+
+The map keeps the reviewed Tallyport limestone, Highwatch granite and Cinderwick basalt. Check the five other regions at the same 115% zoom on phone and desktop.
+
+[Mountain terrain](../src/world/mountain_terrain.js) fits each course to the surveyed cells. Keep placement on the [shared field grid](artwork/field.md#motion-and-labels). If the browser cannot allocate an optional tint surface, draw the original stone. Skip an unavailable foothill texture and wait half a second before trying another allocation. A lost canvas leaves the cache only if it still owns the entry.
+
+| Region | View | Terrain |
+| --- | --- | --- |
+| Brackwater | 1496, 2811 | Low mossy shelves and reed banks |
+| Haverly | 1294, 1793 | Layered sandstone with broken ochre edges and scrub |
+| Four Fords | 689, 1492 | Broad limestone benches with grassy shoulders |
+| Kell | 1684, 1249 | Leaning slate outcrops with fern banks |
+| Aldermoot | 1108, 1070 | Pale veined marble above lush slopes |
+
+Check the approved views above and the cliff approaches at (1117, 2355), (1244, 489) and (383, 1539) in daylight at default zoom. Inspect both approaches for exposed ground between modules, repeated shapes, road clearance and legibility beside the player.
+
 ## Decision log
+
+- 2026-12-29. Adopt the reviewed fitted stone and low foothills across eight regions, keeping original road clearance and camera placement. Reuse the existing art when optional tint canvases are unavailable.
 
 - 2026-12-28. Use the existing formation survey for relief, regional ground and the Haverly rain shadow. Keep protected routes and approved rock geometry fixed.
 
