@@ -122,7 +122,7 @@ Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Repl
 
 ## Decision log
 
-- 2026-12-29. Planned for release. Share camera positioning and clickable anchors, reuse lettering, and project terrain once. The phone comparison favored preprojected ground on straight travel. Keep [motion checks](../../qa/rules/daylight.test.cjs) and device review together because desktop emulation missed that symptom.
+- 2026-12-29. Share camera positioning and clickable anchors, reuse lettering, and project terrain once. The phone comparison favored preprojected ground on straight travel. Keep [motion checks](../../qa/rules/daylight.test.cjs) and device review together because desktop emulation missed that symptom.
 
 - 2026-12-29. Align the player and reveal with the personal light, retain visible terrain and reduce memory held by old ground and offscreen actors.
 

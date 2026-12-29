@@ -1318,6 +1318,8 @@
     shoreArc=rangeHeading=rangeStroke=null;
     lastHumanFrame.clear();
     fieldCaptions.clear();
+    for(const view of ridgeWindows.keys())dropRidgeWindow(view);
+    ridgeRetryAt=0;
     terrainRetryAfter=0;
     world=null;map=null;P=null;lastPlace='';selectedNpc=null;near=null;labelTargets=[];GUIDE=null;GHOST=null;
     parts=[];flies=[];anims=[];floats=[];slashes=[];shots=[];bars=[];
@@ -1931,10 +1933,8 @@
       const style=MountainTerrain.reliefStyles[shape.reliefRegion];
       const clearance=rockReliefClearance(shape,style);
       const worldX=(shape.lo-1)*T,worldY=shape.back*T/2;
-      const project=([x,y,z])=>[(x-y)*T-worldX,(x+y)*T/2-worldY-z];
-      const scree=rockReliefScree(shape,project,clearance);
       const patchWidth=Math.ceil((shape.hi-shape.lo+2)*T/rockPatchSide);
-      view={shape,style,clearance,scree,patchWidth,worldX,worldY,region:shape.reliefRegion,slots:new Map()};
+      view={shape,style,clearance,patchWidth,worldX,worldY,region:shape.reliefRegion,slots:new Map()};
       visibleRockRelief.set(shape,view);
     }
     view.frame=rockReliefFrame;
@@ -2406,6 +2406,358 @@
     rockDetailPasses++;
   }
 
+  const ridgeSheets=new Map();
+  // Color treatments are optional. If a phone refuses another canvas,
+  // keep the original stone and hold off further allocations for this pass.
+  let ridgeRetryAt=0;
+  function ridgePen(cache,key,w,h){
+    if(performance.now()<ridgeRetryAt)return null;
+    let canvas;
+    try{
+      canvas=mk(w,h);
+      const p=canvas.getContext('2d');
+      if(p&&!p.isContextLost?.()){
+        canvas.addEventListener('contextlost',()=>{
+          if(cache.get(key)!==canvas)return;
+          cache.delete(key);
+          canvas.width=canvas.height=0;
+          ridgeRetryAt=performance.now()+500;
+        },{once:true});
+        return p;
+      }
+    }catch(error){
+      if(!['InvalidStateError','OperationError','QuotaExceededError'].includes(error.name))throw error;
+    }
+    if(canvas)canvas.width=canvas.height=0;
+    ridgeRetryAt=performance.now()+500;
+    return null;
+  }
+  function ridgeSheet(region) {
+    const source=img('sc.webp');
+    if(!source.ok)return null;
+    if(region!==5&&region!==7)return source.im;
+    if(ridgeSheets.has(region))return ridgeSheets.get(region);
+    const ice=region===7;
+    const p=ridgePen(ridgeSheets,region,820,806);
+    if(!p)return source.im;
+    const sheet=p.canvas;
+    p.drawImage(source.im,0,0);
+    const data=p.getImageData(0,0,sheet.width,sheet.height),d=data.data;
+    for(let i=0;i<d.length;i+=4){
+      if(!d[i+3])continue;
+      const l=.32*d[i]+.52*d[i+1]+.16*d[i+2];
+      if(ice){
+        const frost=i/4>=604*sheet.width||i/4%sheet.width>=603;
+        const snow=Math.max(0,Math.min(1,(l-(frost?112:146))/76));
+        d[i]=.86*l-8+30*snow;
+        d[i+1]=.94*l+1+19*snow;
+        d[i+2]=.99*l+17+8*snow;
+        if(frost&&l>126){d[i]+=26*snow;d[i+1]+=23*snow;d[i+2]+=22*snow;}
+      }else{
+        d[i]=l*.64+5;d[i+1]=l*.57+3;d[i+2]=l*.56+8;
+      }
+    }
+    p.putImageData(data,0,0);
+    ridgeSheets.set(region,sheet);
+    return sheet;
+  }
+
+  // Tint only the cuts a region actually uses. Moss follows exposed tops
+  // and damp feet. Preserve the cool clefts in the pale marble.
+  const localStoneCuts=new Map();
+  function drawStone(g,sheet,region,name,x,y,w,h) {
+    const cut=AD.scen[name];
+    const ochre=region===3&&name.startsWith('ridge');
+    if(!ochre&&region!==2&&region!==6&&region!==8){
+      g.drawImage(sheet,...cut,x,y,w,h);
+      return;
+    }
+    const key=region+'/'+name;
+    let face=localStoneCuts.get(key);
+    if(!face){
+      const [sx,sy,width,height]=cut;
+      const p=ridgePen(localStoneCuts,key,width,height);
+      if(!p){g.drawImage(sheet,...cut,x,y,w,h);return;}
+      face=p.canvas;
+      p.drawImage(sheet,sx,sy,width,height,0,0,width,height);
+      const image=p.getImageData(0,0,width,height),d=image.data;
+      for(let i=0;i<d.length;i+=4){
+        if(!d[i+3])continue;
+        const l=d[i]*.32+d[i+1]*.52+d[i+2]*.16;
+        const grass=d[i+1]>d[i+2]+27;
+        const u=i/4%width,v=Math.floor(i/4/width);
+        if(region===2){
+          const wet=Math.max(0,v/height-.54)*1.1;
+          const moss=grass||Math.sin(u*.041+v*.026)+Math.cos(v*.078)+l/130>1.92;
+          const base=l*(.78-wet*.64);
+          d[i]=base+(moss?3:1);d[i+1]=base+(moss?17:3);d[i+2]=base*(moss?.46:.8)+6;
+        }else if(ochre){
+          d[i]=l*1.18+16;d[i+1]=l*.92+7;d[i+2]=l*.66+5;
+        }else if(region===6){
+          d[i]=l*.63+3;d[i+1]=l*.64+(grass?17:4);d[i+2]=l*.76+(grass?-16:15);
+        }else if(!grass){
+          const seam=u*.05+v*.028+.35*Math.sin(u*.043-v*.031)+.06*Math.cos(v*.24);
+          const tone=l*1.04+Math.min(50,l*.49)-25*Math.max(0,1-18*Math.abs(Math.sin(seam)));
+          d[i]=tone+6;d[i+1]=tone;d[i+2]=tone*.88+12;
+        }
+      }
+      p.putImageData(image,0,0);
+      localStoneCuts.set(key,face);
+    }
+    g.drawImage(face,x,y,w,h);
+  }
+
+  // Fractured basalt shafts. Keep top and both visible planes in the same
+  // 2:1 projection. Share the painted grain between the faces of a shaft.
+  function basaltJoint(g,sheet,x,y,w,h,seed) {
+    g.save();g.translate(x,y);
+    const n=k=>hash(seed,k,123),skew=(n(4)-.5)*w*.64;
+    const z=-h+w*.18;
+    g.transform(1,(n(7)-.5)*.47,0,1,0,0);
+    const path=points=>{
+      const p=new Path2D();
+      for(const [u,v] of points)p.lineTo(u,v);
+      p.closePath();
+      return p;
+    };
+    const a=[-.5*w,z],b=[(-.26+n(2)*.16)*w,z+w*.15],
+      c=[(.1+n(3)*.19)*w,z+w*.16],e=[.5*w,z-w*.015];
+    const d=[.49*w+skew,-w*.13],f=[c[0]+skew,0],l=[b[0]+skew,-.8],q=[-.53*w+skew,-w*.12];
+    const chip=[e[0]-1,e[1]+1.5+n(33)*2];
+    const block=path([a,b,c,e,chip,[e[0]-.4,chip[1]+.6],d,f,l,q,[a[0]+.75,z*.76]]);
+    const sx=229+n(6)*64;
+    g.save();g.clip(block);
+    g.drawImage(sheet,sx,641+n(5)*19,53,119,-w*.7,-h,w*1.4,h);
+    g.fillStyle='#16121a57';
+    g.fill(path([c,[c[0]-w*.12,z+5],[f[0]-w*.29,-w*.23],f]));
+    g.fillStyle='#edb79038';g.fill(path([a,b,l,q]));
+    g.fillStyle='#130e21a6';g.fill(path([c,e,d,f]));
+    const shadow=g.createLinearGradient(0,z,0,0);
+    shadow.addColorStop(0,'#201b2500');shadow.addColorStop(.55,'#160d1d40');shadow.addColorStop(1,'#110d17ed');
+    g.fillStyle=shadow;g.fill(block);
+    for(let j=0;j<3;j++){
+      const at=z*(.18+.28*j+.14*n(30+j));
+      const slope=w*(n(42+j)-.5)*.37;
+      const x0=(n(47+j)-.5)*w*.63;
+      if(n(89+j)>.72)continue;
+      g.beginPath();g.moveTo(-w*.52,at-slope);
+      for(let k=1;k<=10;k++){
+        const t=k*.1,xx=(t-.5)*w;
+        g.lineTo(xx,at+(2*t-1)*slope+n(55+j*11+k)*1.5+(xx>x0?1.1:0));
+      }
+      g.lineWidth=.62;g.strokeStyle='#150e19bb';g.stroke();
+      if(n(49+j)>.75){
+        g.translate(0,-.56);g.lineWidth=.38;g.strokeStyle='#ff8c42c4';g.stroke();g.translate(0,.56);
+      }
+    }
+    g.strokeStyle='#14101da8';g.lineWidth=.62;g.stroke(block);
+    g.restore();
+    const cap=path([a,[-w*.22,z-w*.16],[w*.19,z-w*.17],e,c,b]);
+    g.save();g.clip(cap);
+    g.drawImage(sheet,sx,696,52,29,-w*.5,z-w*.2,w,w*.4);
+    g.fillStyle=n(1)<.24?'#cb6e3859':'#d2b59f4b';g.fill(cap);
+    g.fillStyle='#251823a3';
+    g.fill(path([b,[0,z-.07*w],[w*.21,z-w*.12],[0,z],c,[w*.03,z+.015*w]]));
+    g.restore();
+    g.strokeStyle='#231924bd';g.lineWidth=.55;g.stroke(cap);
+    g.beginPath();g.moveTo(...a);g.lineTo(...b);g.lineTo(...c);
+    g.strokeStyle='#ffd29c9c';g.lineWidth=.55;g.stroke();
+    g.restore();
+  }
+
+  // The hill silhouettes and shading live only in memory. Reuse the
+  // painted ground samples at field scale, with two profiles per surface.
+  const foothillCuts=new Map();
+  function foothill(region,variant) {
+    const id=region*2+variant;
+    if(foothillCuts.has(id))return foothillCuts.get(id);
+    const ice=region===7,fire=region===5;
+    const pattern=gpat(MountainTerrain.profiles[region].ground);
+    if(!pattern)return null;
+    const w=224,h=96,p=ridgePen(foothillCuts,id,w,h);
+    if(!p)return null;
+    const c=p.canvas;
+    p.fillStyle=pattern;p.translate(-variant*w,0);p.fillRect(variant*w,0,w,h);
+    const field=p.getImageData(0,0,w,h),pixels=field.data;
+    const clamp=v=>Math.max(0,Math.min(1,v));
+    for(let i=0;i<w;i++){
+      const u=i/w,across=u*2-1;
+      const ridge=Math.sin(Math.PI*u);
+      const bend=variant?.13*Math.sin(u*8+.5):-.16*Math.sin(u*7);
+      const summit=.65-.42*ridge+bend+.018*Math.sin(31*u);
+      const foot=.76+.21*ridge+.046*Math.cos(14*u);
+      for(let j=0;j<h;j++){
+        const k=(j*w+i)*4,v=j/h;
+        const grit=hash(i,j,77)-.5;
+        const cut=v-summit+.04*grit+.018*Math.sin(51*u+4*v);
+        const slope=cut/(foot-summit+.06);
+        const hollow=.5+.5*Math.cos(15*u+v*3+variant*4);
+        const light=1.22-.47*slope-.21*across-.18*hollow+(ice?.035:.12)*grit;
+        const tint=fire?22:ice?-8:18;
+        pixels[k]=pixels[k]*light+tint;
+        pixels[k+1]=pixels[k+1]*light+(fire?10:ice?6:0);
+        pixels[k+2]=pixels[k+2]*light+(ice?23:fire?5:6);
+        pixels[k+3]=255*clamp((ice?13:26)*cut)*clamp((foot-v+grit*.12)*4.8)*clamp(ridge*3);
+      }
+    }
+    p.putImageData(field,0,0);
+    foothillCuts.set(id,c);
+    return c;
+  }
+
+  function paintFoothill(g,sheet,region,w,h,seed) {
+    const bank=foothill(region,seed%2);
+    if(!bank)return;
+    g.imageSmoothingEnabled=true;
+    g.imageSmoothingQuality='high';
+    g.drawImage(bank,-w/2,-h,w,h*1.19);
+    const fire=region===5;
+    const stone=region===3?'ridge1':seed%3?'ridge0':'boulders';
+    const size=w*(.19+.18*hash(seed,0,4));
+    drawStone(g,sheet,region,stone,-.34*w,-.45*h,size,h*.43);
+    if(w<40)return;
+    const place=(key,u,v,size)=>{
+      const plant=landscapePiece(region,key);
+      if(!plant)return;
+      const scale=Math.min(1,w*size/lw(plant.c),h*(1-v)/lh(plant.c));
+      g.drawImage(plant.c,w*u-plant.ax*scale,-v*h-plant.ay*scale,lw(plant.c)*scale,lh(plant.c)*scale);
+    };
+    if(region===2){
+      place('detail2',.13,.19,.32);place('detail3',-.06,.09,.27);
+    }else if(region===3){
+      place(seed%2?'detail0':'detail3',.19,.14,.21);
+    }else if(region===6){
+      place(seed%4?'detail1':'detail0',.18,.23,.31);place('detail2',-.08,.13,.25);
+    }else{
+      if(!fire&&seed%3!==1)place(region===7?'tree4':'tree0',.13,.26,.43);
+      place(fire?'detail2':seed%3?'detail0':'detail3',.21,.12,.25);
+      if(seed%4===0)place(fire?'detail1':'detail3',-.1,.22,.18);
+    }
+  }
+
+  function paintRidge(g,view,L,A,R,B) {
+    const {region,worldX,worldY,clearance,shape}=view;
+    if(!MountainTerrain.profiles[region])return false;
+    const sheet=ridgeSheet(region);
+    if(!sheet)return false;
+    const ice=region===7,fire=region===5;
+    const faces=view.courses??=MountainTerrain.ridgeCourses(region,shape.reliefCells,world.w,T);
+    g.save();
+    if(clearance)g.clip(clearance.clip);
+    g.translate(-worldX,-worldY);
+    for(const face of faces){
+      let {x,y,w,h,seed,row}=face;
+      const skirt=row===-3?h*.2:3;
+      if(x+w<worldX+L||x-w>worldX+R||y-h>worldY+B||y+skirt<worldY+A)continue;
+      if(clearance){
+        while(w>4&&!clearance.roomForStone(x-worldX-w*.5,y-worldY-h,w,h)){w*=.84;h*=.84;}
+        if(w<=4)continue;
+      }
+      if(row===-3){
+        g.save();g.translate(x,y);
+        if(seed&256)g.scale(-1,1);
+        paintFoothill(g,sheet,region,w,h,seed);
+        g.restore();
+        continue;
+      }
+      const apron=row<0;
+      const name=MountainTerrain.ridgePiece(region,row,w,h,seed);
+      if(region===2||region===4){
+        h=Math.min(h,w*(region===2?.38:.49));
+        w=Math.min(w,h*3.2);
+      }else if(region===3){
+        w=Math.min(w,h*2.25);
+        h=Math.min(h,w*(name==='sandstone0'?.82:1.12));
+      }else if(region===6&&!apron){
+        w=Math.min(w,h*1.38);
+        h=Math.min(h,w*(name.startsWith('peak')?1.72:1.04));
+      }else if(region===8){
+        w=Math.min(w,h*1.88);
+        h=Math.min(h,w*.92);
+      }else{
+        if(!fire&&name==='cliff')w=Math.min(w,h*.99);
+        else if(!fire&&name==='boulders')w=Math.min(w,h*1.25);
+        if((apron||!fire)&&name.startsWith('ridge')){
+          h=Math.min(h,w*.84);
+          w=Math.min(w,h*1.82);
+        }
+        if(!fire&&name.startsWith('peak'))h=Math.min(h,w*.88);
+        if(name.startsWith('snowpeak'))w=Math.min(w,h*1.42);
+      }
+      g.save();
+      g.translate(x,y);
+      g.imageSmoothingEnabled=true;
+      g.imageSmoothingQuality='high';
+      if(region===6&&!apron)g.transform(1,0,-.11-.17*hash(seed,2,53),1,0,0);
+      if(seed&256)g.scale(-1,1);
+      if(!fire)g.transform(1,(hash(seed,13,86)-.5)*.12,0,1,0,0);
+      const shadow=g.createRadialGradient(0,0,0,0,0,1);
+      shadow.addColorStop(0,'#100d11db');shadow.addColorStop(.66,'#160f164a');shadow.addColorStop(1,'#130d1300');
+      g.save();g.translate(0,-h*.16);g.scale(w*.64,Math.min(w*.25,h*.28));
+      g.fillStyle=shadow;g.fillRect(-1,-1,2,2);g.restore();
+      if(!apron&&fire&&w>7&&h>w*.85)basaltJoint(g,sheet,0,0,w,h,seed);
+      else {
+        drawStone(g,sheet,region,name,-w/2,-h,w,h);
+        if(row>0&&!fire&&w>25&&hash(seed,1,82)<(ice?.16:.29)){
+          const brush=landscapePiece(region,hash(seed,5,8)>.5?'detail0':'detail3');
+          if(brush){
+            const scale=Math.min(.8,w*.48/lw(brush.c));
+            g.drawImage(brush.c,-brush.ax*scale+w*(hash(seed,7,74)-.5)*.42,-brush.ay*scale-h*.12,lw(brush.c)*scale,lh(brush.c)*scale);
+          }
+        }
+      }
+      g.restore();
+    }
+    g.restore();
+    return true;
+  }
+
+  // Paint only a local window of a formation, at the same resolution as
+  // the field. Its small margin lets the camera and reveal move without
+  // reapplying hundreds of shadows, shears and tinted cuts on every frame.
+  const ridgeWindows=new Map();
+  function dropRidgeWindow(view){
+    const canvas=ridgeWindows.get(view);
+    if(!canvas)return;
+    ridgeWindows.delete(view);
+    canvas.width=canvas.height=0;
+  }
+
+  function drawRidgeWindow(g,view,L,A,R,B){
+    if(!ridgeSheet(view.region))return false;
+    const vegetation=typeof LandscapeArt!=='undefined'&&have(LandscapeArt.files[view.region-1]);
+    const edge=10;
+    let canvas=ridgeWindows.get(view);
+    if(canvas&&(canvas.x+edge>L||canvas.y+edge>A||canvas.x+canvas.width/K-edge<R||canvas.y+canvas.height/K-edge<B||
+        canvas.version!==gVer||canvas.vegetation!==vegetation)){
+      dropRidgeWindow(view);
+      canvas=null;
+    }
+    if(!canvas){
+      const x=Math.floor(L)-32,y=Math.floor(A)-32;
+      const w=Math.ceil(R)+32-x,h=Math.ceil(B)+32-y;
+      const limit=(Math.min(vw,vh)*zoom<=560?8:14)*1024*1024;
+      let bytes=w*h*K*K*4;
+      for(const other of ridgeWindows.values())bytes+=other.width*other.height*4;
+      // An unusually crowded or oversized view still gets full detail.
+      const p=bytes<=limit&&ridgePen(ridgeWindows,view,w*K,h*K);
+      if(!p)return paintRidge(g,view,L,A,R,B);
+      canvas=p.canvas;
+      p.setTransform(K,0,0,K,-x*K,-y*K);
+      const painted=paintRidge(p,view,x,y,x+w,y+h);
+      if(!painted||p.isContextLost?.()||ridgeRetryAt>performance.now()){
+        canvas.width=canvas.height=0;
+        return paintRidge(g,view,L,A,R,B);
+      }
+      // Leave room beyond a formation's edge for projecting tips and
+      // contact shadows, including during the small foreground reveal.
+      Object.assign(canvas,{x,y,version:gVer,vegetation});
+      ridgeWindows.set(view,canvas);
+    }
+    g.drawImage(canvas,canvas.x,canvas.y,canvas.width/K,canvas.height/K);
+    return true;
+  }
+
   function paintReliefSkin(g,left,top,width,height,view) {
     const {style,clearance}=view;
     const m=g.getTransform();
@@ -2414,6 +2766,10 @@
     const L=Math.max(0,-left,-m.e/m.a-left),R=Math.min(width,vw-left,(g.canvas.width-m.e)/m.a-left);
     const A=Math.max(-style.rise,-top,-m.f/m.d-top),B=Math.min(height,vh-top,(g.canvas.height-m.f)/m.d-top);
     if(R<=L||B<=A)return;
+    g.save();g.translate(left,top);
+    const painted=drawRidgeWindow(g,view,L,A,R,B);
+    g.restore();
+    if(painted)return;
     const pending=[],ready=[];
     for(let y=Math.floor(A/rockPatchSide);y<Math.ceil(B/rockPatchSide);y++){
       for(let x=Math.floor(L/rockPatchSide);x<Math.ceil(R/rockPatchSide);x++){
@@ -2471,8 +2827,10 @@
       }
       rockReliefTextureDraws++;
     }
+
     const highDensityTally=view.region===1&&detail>rockPatchFine;
     if(nativeDetail&&!highDensityTally&&ready.some(patch=>patch[3]===1))paintNativeRockDetail(g,view,L,A,R,B,ready,pending);
+
     g.restore();
   }
 
@@ -2480,6 +2838,7 @@
     for(const [shape,entry] of visibleRockRelief){
       entry.transient=null;
       if(entry.frame===rockReliefFrame)continue;
+      dropRidgeWindow(entry);
       visibleRockRelief.delete(shape);
       rockReliefTriangles-=entry.mesh?.triangles||0;
     }
@@ -2572,7 +2931,12 @@
     const audit=world.rockAudit;
     if(shape.art.k!=null&&audit?.rangeDraws)audit.rangeDraws.set(shape.art.k,(audit.rangeDraws.get(shape.art.k)||0)+1);
     if(layer.rockFloor&&localStyle){
-      const {scree,clearance}=rockReliefView(shape);
+      // The ridge kit supplies its own talus and contact shadows.
+      if(ridgeSheet(shape.reliefRegion))return;
+      const view=rockReliefView(shape);
+      const {worldX,worldY,clearance}=view;
+      const project=([x,y,z])=>[(x-y)*T-worldX,(x+y)*T/2-worldY-z];
+      const scree=view.scree??=rockReliefScree(shape,project,clearance);
       g.save();g.translate(left,top);
       g.clip(shape.path);
       if(clearance&&shape.art.kind==='sc_boulders')g.clip(clearance.clip);
@@ -3647,6 +4011,7 @@
         reliefStats:()=>({cold:rockReliefCold,warm:rockReliefWarm,textureDraws:rockReliefTextureDraws,
           paddedBlits:rockPaddedBlits,detailPasses:rockDetailPasses,stoneFaceDraws:rockStoneFaceDraws,
           authoredPatches:rockAuthoredPatches,
+          ridgeBytes:[...ridgeWindows.values()].reduce((n,c)=>n+c.width*c.height*4,0),
           cachedShapes:visibleRockRelief.size,cachedTriangles:rockReliefTriangles,
           vertexBytes:[...visibleRockRelief.values()].reduce((n,entry)=>n+(entry.mesh?.vertices.byteLength||0),0),
           patchCold:rockPatchCold,patchWarm:rockPatchWarm,patchPending:rockPatchPending,

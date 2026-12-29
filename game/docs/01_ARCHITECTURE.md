@@ -211,7 +211,7 @@ After seeded world construction, [measured plans](../src/tallyport_plan.js) and 
 
 ## Decision log
 
-- 2026-12-29. Planned for release. Share field projection across the ground, scenery and controls to prevent rounding the same camera movement differently.
+- 2026-12-29. Share field projection across the ground, scenery and controls to prevent rounding the same camera movement differently.
 - 2026-12-29. A draw exception during Attack could prevent the SQL editor opening. Schedule that draw in the protected loop, verify the first frame and recover a lost backdrop on return. Keep enabled audio under the entry cover until it starts.
 
 - 2026-12-29. Separate the poker display clock from financial settlement and saved decisions. Cancel obsolete timers on leave and re-entry.
