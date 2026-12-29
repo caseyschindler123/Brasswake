@@ -4,6 +4,15 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Clearer poker wager labels
+
+On 2026-12-29 UTC [PR #84](https://github.com/caseyschindler123/Brasswake/pull/84) shipped `d9bdf602ec256e880680346ea6d6a748eb8a2131`. The gold [poker](systems/card-room.md) Bet and Raise button uses dark text without a shadow. Fold and Call retain their previous styling.
+
+The [review](https://github.com/caseyschindler123/Brasswake/actions/runs/52467946077) passed 190 gameplay checks. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52473538325) published the verified archive once. The first hosted run passed poker on all profiles. Desktop lost a clothing image request during arrival. Phone Chromium received HTTP 503 for a farm asset. Both files then matched the source hashes. Only the two affected hosted jobs ran again. All 27 hosted checks passed across desktop Chromium and emulated phone Chromium and WebKit. Public HTML matched the local build. No physical phone was tested.
+
+- HTML SHA-256 `9d06d4dfa3d4b4e574877f18f3bb9e22ee6519e79e7c2db73c7af8fb11c6e6fe`
+- Archive SHA-256 `18ae6a0f3f6fbfa5858d7d10c9aa7c2ec107ce9996ce688d9c9893705336f44c`
+
 ## Dealer position and poker reads
 
 On 2026-12-29 UTC [PR #82](https://github.com/caseyschindler123/Brasswake/pull/82) shipped `acbfaafd627f9ccd0251bdebd278e142d9058f46`. [Poker](systems/card-room.md) shows a large white dealer button on the felt. Opponent profiles show SQL Read with the required [Circle](systems/sql-mastery.md). A submission or automatic read uses the only read available for the hand, including after a Capital Open save and resume.
