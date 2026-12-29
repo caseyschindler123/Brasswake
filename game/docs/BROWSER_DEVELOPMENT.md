@@ -46,7 +46,11 @@ The [bounty board journey](../qa/journey/bounty.cjs) needs an open escape diagon
 
 The level-nine protection journey must load a save with a legacy demand. Capture the stored bytes during the same browser operation that saves the synthetic demand. Load those bytes once before the game boots on reload. Check the demand ID at both boundaries. A live law tick can otherwise clear it before reload and leave the migration untested.
 
+The shakedown loss journey verifies the saved demand and death before each real reload. A saved quote or a quiet sound queue can precede the last character request. Require five consecutive animation frames at one art revision with no pending or failed character or equipment loads. Preserve the saved roll, purse, life, recovery and remains checks.
+
 ## Decision log
+
+- 2026-12-29. Check both art queues before reloading the shakedown scene. WebKit canceled face and armor requests while the outfit painter was still active. Keep the original deadline and request checks.
 
 - 2026-12-29. Use the same verified scratch directory for both launches of the Windows offline restart check. Long Windows paths can prevent Cache Storage from opening.
 

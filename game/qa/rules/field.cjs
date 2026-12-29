@@ -42,6 +42,52 @@ async function run({page, profile, url, log}) {
   await geography.filter({hasText:/^Tallyport$/}).waitFor();
   assert.doesNotMatch(await geography.innerText(),/Harbour Training Hall/);
   await page.evaluate(checkBearing);
+  const metrics=await page.evaluate(checkMotion);
+  assert.equal(metrics.count,12);
+  assert.equal(metrics.failures.length,0,metrics.failures.join('\n'));
+  log('Two bodies, both carries, guard, technique and two-hand fishing checked');
+}
+
+// Resolve actual game paints on a synthetic character after playing the
+// arrival and the field journey. No mutation of a character's equipment.
+async function checkMotion(){
+  const base=__bw.HOST.app();
+  let count=0;
+  const failures=[];
+  async function resolve(make){
+    const first=make();
+    if(first&&!first.pendingParts&&first.weaponPose)return first;
+    await CharacterBank.wait();
+    const frame=make();
+    if(!frame||frame.pendingParts||!frame.weaponPose)throw Error('Field art pending '+JSON.stringify(FieldMotion.status()));
+    return frame;
+  }
+  for(const combo of [5,10]){
+    const a={...base,combo,wpn:1,shield:21,gear:{weapon:'w1',shield:'shield-kite'},armorGear:'armor-plate'};
+    // As on scene entry, load all cloth and head dependencies for this actor.
+    const layers=await CharacterField.warm(a);
+    if(!layers.every(Boolean))throw Error('Missing player appearance layer');
+    const source=combo===5?4:0;
+    const make=(row,action,carry,progress=0)=>()=>CharacterField.frame(a,{row,source,frame:0,progress,
+      intent:{action,carry,progress,player:true,technique:action==='attack'?'swords.cross-cut':null}});
+    const walk=await resolve(make(0,'walk','stowed'));
+    const run=await resolve(make(5,'run','drawn'));
+    const idle=await resolve(make(-1,'guard','drawn'));
+    const stroke=await resolve(make(10,'attack','drawn',.65));
+    if(!walk.weaponPose.stowed||run.weaponPose.stowed||idle.weaponPose.stowed||stroke.weaponPose.stowed)failures.push('carry');
+    if(!walk.feet?.length||!run.feet?.length||idle.weaponPose.cell!==0||stroke.weaponPose.cell===0)failures.push('phase');
+    const line=await resolve(()=>CharacterField.cast(a,source,{phase:'waiting',time:1150}));
+    const bite=await resolve(()=>CharacterField.cast(a,source,{phase:'bite'}));
+    if(!line.fishingPalms?.leftPalm||!line.fishingPalms?.rightPalm||!line.fishingRodAxis?.every(Number.isFinite)||
+       line.weaponPose.cell!==bite.weaponPose.cell)failures.push('two hand cast');
+    for(const c of [walk,run,idle,stroke,line,bite]){
+      if(c.density!==1.5||c.detail.width!==Math.ceil(c.width*1.5)||c.detail.height!==Math.ceil(c.height*1.5))failures.push('density');
+      count++;
+    }
+  }
+  const state=FieldMotion.status();
+  if(state.high>state.limit)failures.push('cache');
+  return {count,failures:failures.concat(state.failed)};
 }
 
 // Use the painted ramps in both orientations. A glancing stride at the
