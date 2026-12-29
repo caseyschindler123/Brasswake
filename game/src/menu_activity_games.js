@@ -674,7 +674,7 @@ const MenuActivityGames = (() => {
             node.classList.toggle('winner',won);
             node.classList.toggle('folded',h.out[seat]);
             balance(h.stack[seat],c?.stacks[seat]);
-            hole(seat===0||h.shown&&!h.out[seat]?h.hole[seat]:h.out[seat]?[]:[null,null]);
+            hole(h.out[seat]?[]:seat===0||h.shown?h.hole[seat]:[null,null]);
             const line=won?'Won '+h.won[seat]:h.out[seat]?'Folded':here?(seat?'Thinking…':'Your turn'):word||'';
             if(action.textContent!==line)action.textContent=line;
             action.hidden=!line;
