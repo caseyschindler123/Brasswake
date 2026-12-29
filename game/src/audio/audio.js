@@ -673,9 +673,8 @@ const Sound = (() => {
     muVolume: percent(saved?.muVolume, DEFAULT_VOLUME.mu),
     fxVolume: percent(saved?.fxVolume, DEFAULT_VOLUME.fx)
   };
-  const mutedHere = new Set();
-  const level = channel => pref[channel] && !mutedHere.has(channel) ? pref[channel + 'Volume'] / 100 : 0;
-  let report = () => {};
+  const level = channel => pref[channel] ? pref[channel + 'Volume'] / 100 : 0;
+  let report = () => {}, activatedEntry = () => {};
   function protect(fn) {
     return (...args) => {
       try { return fn(...args); }
@@ -732,7 +731,7 @@ const Sound = (() => {
     created.onstatechange = () => {
       if (created !== ctx || document.hidden) return;
       if (created.state === 'interrupted') unlock();
-      else if (created.state === 'running') tick();
+      else if (created.state === 'running') { activatedEntry(); tick(); }
     };
     return ctx;
   }
@@ -753,6 +752,7 @@ const Sound = (() => {
     return '';
   }
   const unlock = protect(event => {
+    if (event?.target?.closest?.('#startup-back')) return;
     // Leave audio activation to the destination when this gesture navigates.
     if (leavesDocument(event?.target) && (event.type !== 'keydown' || event.key === 'Enter' || event.key === ' ')) return;
     const c = makeCtx();
@@ -765,6 +765,7 @@ const Sound = (() => {
       if (c !== ctx || document.hidden) return;
       if (c.state !== 'running') { unlockFailures++; return; }
       unlockFailures = 0;
+      activatedEntry();
       tick(); pumpEffects(); warmEffects();
     });
     if (c.state === 'running') activated();
@@ -796,9 +797,11 @@ const Sound = (() => {
     return fetch('art/mu/' + id + (isCue(id) ? '.wav' : '.mp3'), { signal, cache: 'no-cache' })
       .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
   }
-  const DECODE_MS = 8000;
+  // Give a slow connection more time after the initial pair of attempts.
+  // A stuck request must still release its slot.
+  const decodeLimit = () => entryAudio?.retry ? 30000 : 8000;
   function decodeRequest(controller, bytes) {
-    const timeout = setTimeout(() => controller.abort(), DECODE_MS);
+    const timeout = setTimeout(() => controller.abort(), decodeLimit());
     const decoded = bytes.then(ab => {
       if (controller.signal.aborted) throw new Error('Audio request canceled');
       return new Promise((resolve, reject) => ctx.decodeAudioData(ab, resolve, reject));
@@ -810,7 +813,7 @@ const Sound = (() => {
   }
   function load(id) {
     const controller = new AbortController();
-    const request = pending = { id, controller, expires:performance.now()+DECODE_MS }; musicLoads.set(id,request);
+    const request = pending = { id, controller, expires:performance.now()+decodeLimit() }; musicLoads.set(id,request);
     const prepared = id === 'm_title' && titleBytes;
     const bytes = prepared ? prepared.then(data => data.slice(0)) : musicBytes(id, controller.signal);
     request.promise = decodeRequest(controller, bytes)
@@ -876,8 +879,16 @@ const Sound = (() => {
         tick();
       }
     };
-    node.start(0, off);
-    const t = ctx.currentTime; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(m.v, t + (isCue(id) ? .06 : XFADE));
+    const t = ctx.currentTime;
+    try {
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(m.v, t + (isCue(id) ? .06 : XFADE));
+      node.start(0, off);
+    } catch (error) {
+      node.onended = null;
+      node.disconnect(); g.disconnect();
+      throw error;
+    }
     cur = { id, node, gain: g, t0: t, off };
     if (areaOf.has(id)) { surface = id; candidate = null; }
   }
@@ -1003,7 +1014,7 @@ const Sound = (() => {
     while (fxLoads.size < FX_LOADS && fxQueue.length) {
       const id = fxQueue.shift();
       if (fxBuffers.has(id) || fxLoads.has(id) || fxRetry[id] > ctx.currentTime) continue;
-      const controller = new AbortController(), request = { controller, canceled: false, expires:performance.now()+DECODE_MS,
+      const controller = new AbortController(), request = { controller, canceled: false, expires:performance.now()+decodeLimit(),
         picker: warmingPicker || !!src()?.picker };
       fxLoads.set(id, request);
       const url = MUSIC[id] ? 'art/mu/' + id + '.wav' : EffectFiles.path(id);
@@ -1088,13 +1099,11 @@ const Sound = (() => {
   // cache reclaim those slots for nearby creatures and subsequent actions.
   const ENTRY_EFFECTS = [...FIRST_ACTIONS, 's_thrust', 's_hurt', 's_bow', 's_miss',
     's_fish_cast', 's_fish_catch', 's_fish_empty'];
-  function cancelEntryAudio(hold=false) {
+  function cancelEntryAudio() {
     firstActionUntil = 0;
     if (!entryAudio) return;
     const { track, effects } = entryAudio;
-    // Change owner to end both preparation loops. Keep the mixer gated while
-    // the player decides so the last aborted load cannot restart from tick().
-    entryAudio = hold ? {track,effects,beds:entryAudio.beds} : null;
+    entryAudio = null;
     for (const id of effects) {
       const index = fxQueue.indexOf(id);
       if (index !== -1) fxQueue.splice(index, 1);
@@ -1115,39 +1124,18 @@ const Sound = (() => {
     if (level('fx') && request.effects.some(id => !fxBuffers.has(id) && !request.beds.get(id))) return 'missing';
     return ctx.state === 'running' && !document.hidden ? null : 'activation';
   }
-  async function prepareArrival(context, ambience) {
+  async function prepareArrival(context, ambience, retrying=false) {
     for (let attempt=0; attempt<2; attempt++) {
-      const pending = prepareEntry(context, ambience);
+      const pending = prepareEntry(context, ambience, retrying);
       const owner = entryAudio;
-      let timer;
-      try {
-        const timeout = new Promise(resolve => {
-          timer = setTimeout(()=>resolve('timeout'), DECODE_MS);
-        });
-        const result = await Promise.race([pending, timeout]);
-        if (owner !== entryAudio) return 'canceled';
-        if (result === 'timeout') cancelEntryAudio(true);
-        const issue = entryIssue();
-        if (!issue || issue === 'activation' || document.hidden) return issue;
-      } finally { clearTimeout(timer); }
+      // Each fetch/decode has its own stall guard. The two effect slots can
+      // make steady progress for much longer than a single recording.
+      await pending;
+      if (owner !== entryAudio) return 'canceled';
+      const issue = entryIssue();
+      if (issue !== 'missing' || document.hidden) return issue;
     }
     return 'missing';
-  }
-  function continueSilent() {
-    cancelEntryAudio();
-    mutedHere.add('mu');
-    mutedHere.add('fx');
-    if (ctx) {
-      muBus.gain.value = fxBus.gain.value = 0;
-      silenceEffects();
-      tick();
-    }
-  }
-  function resetSession() {
-    if (!mutedHere.size) return;
-    mutedHere.clear();
-    if (muBus) muBus.gain.value = level('mu');
-    if (fxBus) fxBus.gain.value = level('fx');
   }
   function finishEntry(ambience) {
     const beds = entryAudio?.beds;
@@ -1169,10 +1157,7 @@ const Sound = (() => {
     }
     warmEffects();
   }
-  async function prepareEntry(context, ambience) {
-    pickerWarmAt = null;
-    warmingPicker = false;
-    firstActionUntil = 0;
+  function arrivalPlan(context, ambience) {
     const base = trackFor(context);
     const key = areaOf.get(base) || base, prior = visits.get(key);
     const visit = prior && (key === place || ctx?.currentTime - prior.left < REVISIT) ? prior : null;
@@ -1180,7 +1165,7 @@ const Sound = (() => {
     const enteringWorld = context && !context.title;
     const mix = enteringWorld && level('fx') && ambience?.();
     const beds = new Map();
-    const include = id => beds.set(id, fxBuffers.get(id));
+    const include = id => beds.set(id, fxBuffers.get(id) || entryAudio?.beds.get(id));
     if (mix?.crowd && townCrowd(context)) include('s_ambient_market');
     if (mix && outdoorLocation(context)) {
       for (const kind of ['stream','river','ocean']) if (mix.water?.[kind]) include('s_ambient_' + kind);
@@ -1188,7 +1173,50 @@ const Sound = (() => {
     }
     if (mix?.ambient) include('s_ambient_' + mix.ambient);
     const effects = enteringWorld ? [...ENTRY_EFFECTS, ...beds.keys()] : ['s_click'];
-    const request = entryAudio = { track, effects, beds };
+    return {track, effects, beds, mix};
+  }
+  // The picker still owns src() until the one-time character transition.
+  // Validate the restored location and start its actual nodes before that
+  // transition. A protected background tick cannot certify a successful start.
+  function startArrival(context, ambience) {
+    const issue = entryIssue();
+    if (issue || !available() || (!level('mu') && !level('fx'))) return issue;
+    const {track, beds, mix} = arrivalPlan(context, ambience);
+    if ((level('mu') && track !== entryAudio.track) || [...beds.values()].some(b => !b)) return 'missing';
+    const active = new Set(fxVoices);
+    try {
+      if (mix?.crowd && townCrowd(context)) {
+        mixCrowd(mix.crowd, beds);
+        if (!crowd) throw Error('Market audio did not start');
+      }
+      if (mix && outdoorLocation(context)) {
+        mixWater(mix.water, beds);
+        if (mix.field) mixField(mix.field, beds);
+        for (const id of beds.keys()) if (id.startsWith('field_') && !weatherVoices.has(id))
+          throw Error('Weather audio did not start');
+        for (const kind of ['stream','river','ocean']) if (mix.water?.[kind] && !water.has(kind))
+          throw Error('Water audio did not start');
+      }
+      if (level('mu') && track && cur?.id !== track) {
+        stopCur(XFADE);
+        startTrack(track);
+      }
+      return entryIssue();
+    } catch {
+      // A later start may fail after earlier loops were admitted. Don't
+      // leave those voices playing behind the cover or on the picker.
+      for (const voice of [...fxVoices]) if (!active.has(voice)) stopVoice(voice, fxVoices);
+      report('audio');
+      return 'playback';
+    }
+  }
+  async function prepareEntry(context, ambience, retrying=false) {
+    pickerWarmAt = null;
+    warmingPicker = false;
+    firstActionUntil = 0;
+    const request = entryAudio = arrivalPlan(context, ambience);
+    request.retry = retrying;
+    const {track, effects, beds} = request;
     if (!available() || (!level('mu') && !level('fx')) || !makeCtx() ||
         typeof fetch !== 'function' || typeof AbortController !== 'function') return;
     const started = performance.now();
@@ -1750,8 +1778,7 @@ const Sound = (() => {
 
   function setLevel(channel, key, value) {
     const previous = level(channel);
-    const restored = key === channel && mutedHere.delete(channel);
-    if (!restored && pref[key] === value) return;
+    if (pref[key] === value) return;
     pref[key] = value;
     savePref();
     const music = channel === 'mu', bus = music ? muBus : fxBus, next = level(channel);
@@ -1769,14 +1796,19 @@ const Sound = (() => {
     setLevel(channel, key, percent(value, pref[key]));
   }
   /* source() returns title/fight/boss/dun/region/town, or null for silence. */
-  function init(source, onFault) { src = source; if (onFault) report = onFault; if (!timer) timer = setInterval(tick, 400); }
+  function init(source, onFault, onActivated) {
+    src = source;
+    if (onFault) report = onFault;
+    if (onActivated) activatedEntry = onActivated;
+    if (!timer) timer = setInterval(tick, 400);
+  }
   return { init, unlock, warning, beginIncident, prepareTitle, finishPickerWarmup, prepareEntry, cancelEntryAudio,
     preparePoker:protect(() => {
       if (ctx && level('fx')) for (const id of ['s_chip_one','s_chip_few','s_chip_stack']) loadEffect(id, false);
     }),
-    entryIssue, prepareArrival, continueSilent:protect(continueSilent), resetSession:protect(resetSession),
+    entryIssue, prepareArrival, startArrival,
     finishEntry:protect(finishEntry), sfx:protect(sfx), buttonClick:protect(buttonClick), setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),
-    pref: () => ({ ...pref, mu:mutedHere.has('mu')?0:pref.mu, fx:mutedHere.has('fx')?0:pref.fx }), state: () => ctx ? ctx.state : 'none', playing: () => cur ? cur.id : null, MUSIC, trackFor, effects: () => Object.keys(SFX),
+    pref: () => ({ ...pref }), state: () => ctx ? ctx.state : 'none', playing: () => cur ? cur.id : null, MUSIC, trackFor, effects: () => Object.keys(SFX),
     SAMPLES, sampleFor, primeVoice,
     status: () => ({ incident: incident?.status() || null, wanted: want, playing: cur ? cur.id : null, pending: pending ? pending.id : musicLoads.keys().next().value || null, loading:[...musicLoads.keys()], loadLimit:MUSIC_LOAD_LIMIT, cached: order.slice(), cue: cueId,
       effects: { cached: [...fxBuffers.keys()], bytes: fxBytes, loading: [...fxLoads.keys()], queued: fxQueue.slice(), voices: fxVoices.size, synthVoices: synthVoices.size, lastSample, serial: effectSerial } }),
