@@ -87,6 +87,20 @@ test('only off-duty residents and solvent, lodged travelers can appear at their 
 });
 
 const directions=[[1,0],[-1,0],[0,1],[0,-1]];
+test('card room refreshment tables leave a clear step in front of every dealer',()=>{
+  const src=fs.readFileSync(sourcePath('scene_regional_shops'),'utf8');
+  const layout=src.slice(src.indexOf('const cardRooms='),src.indexOf('for(const [r,plan] of Object.entries(cardRooms)'));
+  const rooms=vm.runInNewContext(layout+'\ncardRooms');
+  for(let r=2;r<=8;r++){
+    for(const {key,dealer:[x,y]} of Interiors.casinoFor(r).stations){
+      for(const [art,u,v,w,h] of rooms[r]){
+        const dx=Math.max(u-x-.5,0,x+.5-u-w),dy=Math.max(v-y-1.5,0,y+1.5-v-h);
+        assert.ok(Math.hypot(dx,dy)>Movement.radius,r+' '+art+' blocks '+key);
+      }
+    }
+  }
+});
+
 test('six chairs and three staffed stations fit the existing ground footprints',()=>{
   for(let r=1;r<=8;r++){
     const {stations,w,h}=Interiors.casinoFor(r);
