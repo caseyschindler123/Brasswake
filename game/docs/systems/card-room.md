@@ -39,7 +39,7 @@ The lineup stays fixed during a hand. Between deals one chair at most changes oc
 
 ### Playing a hand
 
-You sit at the bottom of the felt. A large white button marked D sits in front of the dealer. SB and BB mark the blinds. Size a bet using the one-gold slider, blind steps, opening multiples, pot fractions or **All in**. Only the final bet or raise moves money. The pot label includes wagers in front of seats. The center stack holds the amount already collected. Tap a seat to count the chips in its stack and current wager. Inspect your seat to see the collected pile.
+You sit at the bottom of the felt. A large white button marked D sits in front of the dealer. SB and BB mark the blinds. Size a bet using the one-gold slider, blind steps, opening multiples, pot fractions or **All in**. The gold Bet or Raise button shows the amount in dark text without a shadow. Only the final bet or raise moves money. The pot label includes wagers in front of seats. The center stack holds the amount already collected. Tap a seat to count the chips in its stack and current wager. Inspect your seat to see the collected pile.
 
 The betting engine owns every balance. [Chip counts](../../src/poker_chips.js) by denomination move the incremental amount, make change as needed and settle to the actual recipients. Racks are tidied at each deal. A raise from 10 to 45 moves 35. A wager makes a short [chip sound](audio.md) and a check makes a light knock. Displayed stack heights are compact and the numeric amounts are exact.
 
@@ -74,6 +74,8 @@ The Capital Open accepts one entry per account on Saturday or Sunday for 500 gol
 The device-local Saturday identifies the weekend. Finish or forfeit an older entry before registering again. Resolve one hand at every table before rebalancing. Blinds advance every eight completed rounds. Rank simultaneous eliminations by starting stack, splitting tied places’ prizes with odd gold in entrant-ID order. Forfeiting redistributes chips to the remaining players and pays no prize. Settlement records the champion and clears the run once.
 
 ## Decision log
+
+- 2026-12-29. Remove the inherited text shadow from the gold Bet and Raise controls to keep the amount legible.
 
 - 2026-12-29. Mark the dealer with a white button on the felt. Use the opponent’s profile for SQL Read and keep the one-read limit through the entire hand and tournament resume.
 

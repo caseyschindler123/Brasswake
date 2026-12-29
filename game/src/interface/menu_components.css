@@ -1683,6 +1683,7 @@ button.btn[aria-label="Dismiss healing result"]:active {
 .menu-ui-surface-poker-table .tally-side .tally-raise .menu-ui-button {
   background: #c99950;
   color: #20190f;
+  text-shadow: none;
 }
 .menu-ui-surface-poker-table .tally-side .tally-fold .menu-ui-button {
   background: #44332b;
