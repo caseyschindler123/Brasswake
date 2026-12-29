@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Field equipment and actions
+
+On 2026-12-29 UTC [PR #94](https://github.com/caseyschindler123/Brasswake/pull/94) shipped `6b696b601ed6630a403bddd50fcd07f18f99a561`. The planned [field movement](character-assets/field-movement.md) changes for travel gear, guard, attacks and two-handed casting are live. The package replaced 209 older character files with 60 pairs of action pages and registrations, retaining the source art. It is 1,568,380 bytes smaller than PR #92.
+
+The [review](https://github.com/caseyschindler123/Brasswake/actions/runs/52538518692) passed 611 checks and 193 gameplay journeys. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52545940942) passed 27 hosted journeys across desktop Chromium and emulated phone Chromium and WebKit. Three earlier reviews stopped on WebKit. Some scripted exits interrupted outfit loading. A resource node also obstructed a camera test. The [browser guide](BROWSER_DEVELOPMENT.md) records the added readiness and crossing checks.
+
+In 224 local Chromium walks using the same game files at 115% against PR #88, pooled FPS increased from 47.55 to 53.04 on desktop and from 45.80 to 48.72 on emulated phone. The 95th percentile frame interval stayed within 0.1 ms of 33.4 ms. Frames over 100 ms fell from seven to one and five to two respectively. This comparison covers all three game releases. A newly equipped actor may need time for its first pose. Occlusion in crowds and physical iPhone performance still warrant review.
+
+- HTML SHA-256 `74fc9bb90ddb62b7ea65f983688cca1bfaa8ab1822f55c379a2a6c213d9a1a20`
+- Archive SHA-256 `e38a576bfa0873a846aa3c89f56bcc6fa7e5a89204ab1e0d620fc4a2ee590cba`
+
 ## Regional mountain faces and foothills
 
 On 2026-12-29 UTC [PR #92](https://github.com/caseyschindler123/Brasswake/pull/92) shipped `6f13404e45f1c6ee32cfc4382ee62269b2620d67`. The [regional relief](MOUNTAINS_AND_CAVES.md) follows existing world contacts in all eight regions. Survey checks found no bridge or road hits or gaps across 4,903 surfaces.
