@@ -383,6 +383,7 @@ async function phoneLab(env) {
   const lab = page.locator('#crash-lab');
   const control = name => lab.getByRole('button',{name,exact:true});
   await capture('lab-roster');
+  await effectsSettled(page);
   await act(page,'crashTesting').click();
   await control('Start automatic testing').waitFor();
   await capture('lab-dashboard');
@@ -393,6 +394,7 @@ async function phoneLab(env) {
     return run?.latest.distance>0 && run.latest.frameSamples>0;
   },null,{timeout:65000});
   await capture('lab-walk');
+  await settleFieldArt(page);
   await control('Stop').click();
   await control('Copy results').waitFor();
   const report=JSON.parse(await lab.locator('textarea').inputValue());

@@ -6307,7 +6307,7 @@
   new ResizeObserver(fitPanel).observe($('#tracked-task'));
   window.addEventListener('resize',()=>{vvFit();if(tab==='ledger'&&lsub==='mastery'&&masteryPage.chart)requestAnimationFrame(renderMasteryTrace);});
   function syncStartupInput() {
-    $('#app').inert=startupPending;
+    $('#app').inert=startupPending || CrashLab.active;
     fitPanel();
   }
   vvFit();
@@ -24067,11 +24067,12 @@
       else if (hot.tab !== 'settings') tab = hot.tab;
     }
     sel=S.region;
-    if(practiceSetupError)practicePicker('Could not prepare this activity. Choose it again to retry.');
+    if(CrashLab.active)registeredSession.closeStart();
+    else if(practiceSetupError)practicePicker('Could not prepare this activity. Choose it again to retry.');
     else title();
-    soundUp();
+    if(!CrashLab.active || CrashLab.mode)soundUp();
     // Neither a stalled request nor a suspended audio context can delay play.
-    void Promise.resolve().then(()=>Sound.prepareTitle()).catch(()=>{});
+    if(!CrashLab.active)void Promise.resolve().then(()=>Sound.prepareTitle()).catch(()=>{});
     startupPending=false;
     $('#st-load').hidden=true;
     $('#artload').hidden=true;

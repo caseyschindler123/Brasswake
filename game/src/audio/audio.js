@@ -735,7 +735,8 @@ const Sound = (() => {
     };
     return ctx;
   }
-  const leavesDocument = target => target?.closest?.('[data-document-navigation]');
+  const leavesDocument = target => target?.closest?.('[data-document-navigation]') ||
+    target?.closest?.('[data-menu-action="session.crashTesting"]');
   let unlockFailures = 0;
   const soundFailures = new Map();
   function failedSample(id) {

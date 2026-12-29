@@ -9,7 +9,7 @@ const CrashLab = (() => {
     A:'Tallyport baseline', B:'Simple buildings', C:'Hide NPC art', D:'Freeze NPC schedules',
     E:'Smaller building caches', F:'Simple terrain', G:'Combined changes',
     H:'Standing in town', I:'Tight circles', J:'Tournament circuit', K:'Town streets',
-    L:'Wilderness', M:'Mountain approach', N:'Town at 115% zoom', O:'Town at 200% zoom'
+    L:'Wilderness', M:'Mountain approach', N:'Circuit at 115% zoom', O:'Circuit at 200% zoom'
   };
   const build = document.querySelector('meta[name="brasswake-release"]')?.content || '';
   const log = CrashTrials.open({storage:()=>window.localStorage,build,now:Date.now});
@@ -261,6 +261,7 @@ const CrashLab = (() => {
   function open(failed) {
     panel=element(document.body,'aside');
     panel.id='crash-lab';
+    panel.setAttribute('data-document-navigation','');
     panel.setAttribute('aria-label','Crash testing');
     document.getElementById('app').inert=true;
     if(!mode)return dashboard();
