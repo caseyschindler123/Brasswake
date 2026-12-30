@@ -493,7 +493,10 @@ const CharacterField=(()=>{
   }
   async function warm(a,e){
     const l=CharacterIdentity.resolve(a,e);
-    const keys=[...CharacterIdentity.paths(l)];
+    // Match CharacterIdentity.head for world bearings. A named NPC uses
+    // the turn sheet alone. Portraits request their own hair and dye pages.
+    const paths=CharacterIdentity.paths(l);
+    const keys=e&&l.named&&!CharacterBank.legacyImages?[paths[1]]:[...paths];
     for(const act of e?['Turn']:['Turn','Walk','Run']){
       const r=clothRow(l,act,l.suit==='tunic'&&l.cloak||l.suit);if(r)keys.push('folio/cloth/'+r.file);
     }

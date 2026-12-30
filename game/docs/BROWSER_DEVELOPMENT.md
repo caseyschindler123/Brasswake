@@ -65,7 +65,7 @@ The [bounty board journey](../qa/journey/bounty.cjs) needs an open escape diagon
 
 The level-nine protection journey must load a save with a legacy demand. Capture the stored bytes during the same browser operation that saves the synthetic demand. Load those bytes once before the game boots on reload. Check the demand ID at both boundaries. A live law tick can otherwise clear it before reload and leave the migration untested.
 
-For the vertical camera check, inspect the crossing before placing the actor. Prefer (1023, 2040). A gathering node can occupy the tile, so allow up to three rows to either side. Both directions must cross x = 1024 with less than 0.05 tile lateral drift. Still sample the original junction of four cached diamonds.
+For the vertical camera check, inspect the crossing before placing the actor. Prefer (1023, 2040). Require a clear three by three area. If resources or actors block the nearest rows, search in order of distance up to seven rows on each side. Report the blocking tiles if none qualify. Both directions must cross x = 1024 with less than 0.05 tile lateral drift. Still sample the original junction of four cached diamonds.
 
 The shakedown loss journey verifies the saved demand and death before each real reload. A saved quote or a quiet sound queue can precede the last character request. Require five consecutive animation frames at one art revision with no pending or failed character or equipment loads. Preserve the saved roll, purse, life, recovery and remains checks.
 
@@ -74,6 +74,8 @@ Use the same five stable art frames before loading the legacy level-nine demand.
 Use the [field exit checks](../qa/journey/player.cjs) for ordinary active-world reloads and leaving practice. A completed save, visible HUD or quiet sound queue does not imply that the outfit worker has finished. Check both art queues for five stable frames. Keep the actions, persistence assertions, error reporting and case deadlines. Leave deliberate interrupted updates on their own timing.
 
 ## Decision log
+
+- 2026-12-30. Three occupied tiles can rule out all seven original starting rows before a walk begins. Check nearby rows along the same boundary and keep the junction, input and image checks unchanged.
 
 - 2026-12-29. Pair the browser walk with visual checks of contacts, names and touch targets. Compare direction, stalls and memory before combining routes.
 

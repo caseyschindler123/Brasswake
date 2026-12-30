@@ -1,52 +1,52 @@
 {
-  "live": "4e3a251e984be3b77ef2bf453fc0c3ab187366fd",
-  "inputs": "ac766cddf70f1771548343c98f7a6a1b032878b3f049d0d83a661fe2c422f4ab",
+  "live": "ef1a1e96c8c1afc9657ad3408308bdb215fd1adf",
+  "inputs": "93babd05292a822b3608ccedfb25a6266ff86b6510997a2ec578740129feb94b",
   "templates": [
     {
-      "guide": "buildings",
-      "example": "game/src/world/measured_floor.js",
-      "reason": "The Harbour Training Hall keeps its surveyed walls, door, opening depths and reveal. Use its existing exterior and cutaway."
+      "guide": "npcs",
+      "example": "game/src/scene_living.js",
+      "reason": "Reuse resident stop timers, public destinations, existing watch rules and normal adventurer route legs to stagger departures without changing the roster or save format."
     },
     {
       "guide": "assets",
       "example": "game/src/character_field.js",
-      "reason": "Keep the registered actor frame, including fitted gear and fallback poses, when deciding if the resident could be visible."
+      "reason": "Match the field face selection already used at draw time. Preserve all registered clothing, player and portrait assets."
     }
   ],
   "dialogue": {
-    "revision": "018d8317adbf31e36e3239f232b59f096e4d8c357e559d61041dbfd358dfba98",
-    "unaffected": "Only projected scenery and appearance requests change. All actors keep their schedules, dialogue choices, scenes and speaker identities."
+    "revision": "302a61e8b798674e07b9bec398d079eeeb2aeec6a9f6487c74bdaebcbbfc7e59",
+    "unaffected": "Town stops change movement, seating and facing only. No lines, menus, prompts, conversations, named speakers or story branches change."
   },
   "changes": [
     {
       "paths": [
-        "game/src/scene_tallyport_architecture.js",
-        "game/src/scene_tallyport_view.js"
-      ],
-      "guide": "TOWN_DESIGN.md",
-      "why": "Checked the measured street renderer and the settlement guide. The touch and sign margins preserve inspection while visible columns keep their source cuts.",
-      "before": "",
-      "after": "Reject fully outside strips before computing depth and sorting."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/scene_town_windows.js"
+        "game/src/character_field.js"
       ],
       "guide": "artwork/characters.md",
-      "why": "Compare old and new street layers for shadow, equipment, prior frames, seating and separate merchandise. The window bounds check leaves the original pose update intact.",
+      "why": "Check that NPC entry loads the fitted face and equipment, including generic fallback where required. Keep comparison modes and image limits intact.",
       "before": "",
-      "after": "Keep the usual drawing path whenever the pose might appear."
+      "after": "Player warmup and portraits keep their full file lists."
     },
     {
       "paths": [
+        "game/src/scene_adventurers.js",
         "game/src/scene_b.js",
-        "game/src/scene_town_windows.js"
+        "game/src/scene_living.js"
       ],
       "guide": "world/settlements.md",
-      "why": "Check a keeper passing behind furniture and leaving the window, cache charges, regional openings and lighting against the character and measured town guides.",
+      "why": "Check town schedules, saved transactions, open seats and interruption of ordinary pauses against the existing travel and trading rules.",
       "before": "",
-      "after": "At the first overlap replace that view with individual depth bands within the same 3 MiB window budget."
+      "after": "A save during the wait already points to the next leg."
+    },
+    {
+      "paths": [
+        "game/src/scene_living.js",
+        "game/src/scene_town_watch.js"
+      ],
+      "guide": "systems/law.md",
+      "why": "Check nearby patrol time and witness response with staggered departures and preserve the protection rules for staff.",
+      "before": "",
+      "after": "A guard can still detect and pursue an offender during a stop."
     }
   ]
 }

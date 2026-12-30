@@ -98,6 +98,15 @@
     const closing=Math.max(790,sunset+160-((rank*3)%8)*54);
     return minute>=opening+offset&&minute<closing+offset;
   }
+  function streetDeparture(e,slot,time){
+    // Never extend a wait on a service approach or the lesson contact.
+    const cell=e.y*world.w+e.x;
+    if(world.doorApproaches?.has(cell)||world.stairApproaches?.has(cell)||!npcWanderDestination(world,e.x,e.y))return null;
+    // Separate slots for the eight locals, Aldermoot's larger crowd and
+    // harbour crew. A coprime stride spreads neighbouring slots over 10–90s.
+    const start=e.sub==='Harbour crew'?44:e.sub==='Aldermoot'?8:0;
+    return 10+((start+slot)*31+e.r*13+time.absoluteDay*7)%81;
+  }
   function streetInView(e){
     if(P.venueFloor||Math.abs(e.x-P.x)+Math.abs(e.y-P.y)>36)return false;
     const [x,y]=tallyView?tallyView.project(e.fx+.5,e.fy+.5,regionalElevation(map,e.fx,e.fy)):
@@ -119,7 +128,8 @@
       hours=world.streetHours={people};
     }
     const now=time.absoluteDay*1440+time.minuteOfDay;
-    const reset=hours.minute==null||Math.abs(now-hours.minute)>30;
+    const first=hours.minute==null;
+    const reset=first||Math.abs(now-hours.minute)>30;
     hours.time=time;
     hours.minute=now;
     hours.next=1;
@@ -127,6 +137,8 @@
       const {e,slot}=row;
       if(e.busy||e.dead||e===selectedNpc||!streetResident(e))continue;
       const active=streetShift(e,slot,time);
+      if(first&&active&&!e.hidden&&e.tx==null&&!e.livingActivity)
+        e.t=Math.max(e.t||0,streetDeparture(e,slot,time)??0);
       if(active===!row.asleep)continue;
       if(e.hidden&&!row.asleep)continue;
       const i=e.y*world.w+e.x;
@@ -137,7 +149,7 @@
         if(world.occ.has(i)||world.solid[i]||heroOverlaps(e.x,e.y)||!npcWanderDestination(world,e.x,e.y))continue;
         e.hidden=false;
         if(e.solid)world.occ.set(i,e);
-        e.t=1+(slot*11)%17;
+        e.t=streetDeparture(e,slot,time)??1+(slot*11)%17;
       }else{
         if(world.occ.get(i)===e)world.occ.delete(i);
         e.hidden=true;

@@ -9,6 +9,83 @@ const Adventurers = require('../../src/adventurers');
 const CriminalLaw = require('../../src/criminal_law');
 
 const source = readFileSync(resolve(__dirname,'../../src/scene_adventurers.js'),'utf8');
+function visits(){
+  const {context,roster,world}=fixture();
+  const clerk={x:15,y:20},armorer={x:24,y:22};
+  const town={square:[29,24],bench:{x:20,y:10,measuredBox:[20,10,2,1]},
+    inn:{e:clerk,at:[16,20]},armor:{e:armorer,at:[24,23]},stall:{e:clerk,at:[16,20]}};
+  Object.assign(world,{adventurerRegions:[null,town],townPublic:new Uint8Array(3600).fill(1),
+    venueRoofs:new Map(),doorApproaches:new Set(),stairApproaches:new Set()});
+  const view={roster,actors:new Map(),runtime:new Map()};
+  const a=roster.people[0],e={adventurer:a,x:16,y:20,fx:16,fy:20};
+  Object.assign(a,{trip:0,wait:0,at:[16,20],leg:0});
+  const rt={look:Adventurers.describe(a),route:[{scene:0,action:'sell',service:clerk,at:[16,20]},
+    {scene:0,action:'bank',service:clerk,at:[16,20]},{scene:0,action:'rest',at:[30,25]}]};
+  view.actors.set(0,e);view.runtime.set(0,rt);
+  Object.assign(context,{floats:[],Geography:{inTown:()=>1},chartRouteOpen:()=>true,npcWanderDestination:()=>true,
+    clearSight:()=>true,faceActor:(actor,x,y)=>{actor.look=[x,y]}});
+  const api=runInNewContext('({travelerArrival,planTownVisit,beginTownVisit,endTownVisit,stepTraveler,visitDuration,travelerWalk})',context);
+  return {api,view,a,rt,e,world,town,context};
+}
+test('An adventurer sells and banks once, even when reloaded during the stop',()=>{
+  const {api,view,a,rt,e}=visits();
+  a.bag=[{key:'hide',n:2}];a.purse=8;
+  api.travelerArrival(view,a,rt,rt.route[0],e);
+  assert.equal(a.purse,14);assert.equal(a.leg,1);assert.ok(a.wait>=20&&a.wait<=40);
+  assert.deepEqual(e.look,[-1,0]);
+  const saved=Adventurers.normalize(JSON.parse(JSON.stringify(view.roster)),1).people[0];
+  assert.equal(saved.leg,1);assert.equal(saved.purse,14);assert.equal(saved.wait,a.wait);
+  api.travelerArrival(view,saved,rt,rt.route[saved.leg],null);
+  assert.equal(saved.bank,6);assert.equal(saved.purse,8);assert.equal(saved.leg,2);
+  assert.ok(saved.wait>=8&&saved.wait<=18);
+});
+test('Staggered visits use open visitor positions, preserve itinerary indices and fall back on a blocked route',()=>{
+  const {api,view,a,rt,e,world,town}=visits();
+  const stop=rt.route[2];a.trip=1;a.leg=2;a.returning=true;
+  const {x,y}=town.armor.e;
+  world.doorApproaches.add(y*60+x+2);
+  world.stairApproaches.add(y*60+x-2);
+  world.occ.set((y-2)*60+x,{});
+  const other=view.roster.people[1];other.at=[x,y+2];
+  api.planTownVisit(view,a,rt,stop);
+  assert.equal(stop.visit,'equip');assert.equal(stop.host,town.armor.e);
+  assert.equal(rt.route.length,3);assert.equal(a.leg,2);
+  const [u,v]=stop.at;
+  assert.ok(Math.abs(u-x)+Math.abs(v-y)<=3);
+  assert.ok(!world.doorApproaches.has(v*60+u)&&!world.stairApproaches.has(v*60+u)&&!world.occ.has(v*60+u));
+  assert.notDeepEqual([u,v],other.at);
+  world.cartography={ferryLinks:[],navigator:{route:()=>null}};
+  api.travelerWalk(view,a,rt,stop,null,.1);
+  assert.deepEqual(stop.at,[30,25]);assert.equal(stop.visit,undefined);assert.equal(a.leg,2);
+  for(const [kind,min,max] of [['equip',30,90],['tavern',120,300],['shop',30,60],['social',30,90],['bench',60,180]]){
+    const times=view.roster.people.slice(0,16).map(p=>api.visitDuration(p,kind));
+    assert.ok(times.every(t=>min<=t&&t<=max));assert.ok(new Set(times).size>10);
+  }
+  assert.equal(e.venueSeated,undefined);
+  const home={scene:0,action:'rest',at:[30,25]};
+  a.hp=1;
+  api.planTownVisit(view,a,rt,home);assert.equal(home.visit,undefined);
+});
+test('A seated visitor leaves the seat for pursuit and social stops face only an idle neighbour',()=>{
+  const {api,view,a,rt,e,world,context}=visits();
+  const stop=rt.route[2];a.trip=3;
+  world.doorApproaches.add(11*60+20);
+  api.planTownVisit(view,a,rt,stop);assert.deepEqual([...stop.at],[21,11]);
+  a.at=[21,11];Object.assign(e,{x:21,y:11,fx:21,fy:11});
+  api.travelerArrival(view,a,rt,stop,e);
+  assert.equal(e.venueSeated,true);assert.ok(e.ay<0);assert.equal(a.leg,0);
+  rt.trip=a.trip;rt.life=a.life;
+  a.pursuit={until:100,uid:'elsewhere'};view.roster.clock=0;
+  context.host.adventurerTarget=()=>null;
+  rt.perceptionAt=40;
+  api.stepTraveler(view,a,.1,e);
+  assert.equal(e.venueSeated,undefined);assert.equal(e.ay,undefined);
+  const other={adventurer:{wait:12},x:20,y:11,fx:20,fy:11,busy:true};
+  view.actors.set(1,other);delete a.pursuit;
+  api.beginTownVisit(view,e,{visit:'social'});assert.equal(other.look,undefined);
+  other.busy=false;api.beginTownVisit(view,e,{visit:'social'});
+  assert.deepEqual(other.look,[1,0]);assert.deepEqual(e.look,[-1,0]);
+});
 function fixture(sceneMethods) {
   const roster=Adventurers.normalize(null,1);
   const world={w:60,h:60,ents:[],occ:new Map(),solid:[]};

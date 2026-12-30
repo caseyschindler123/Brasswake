@@ -27,8 +27,8 @@
     return world.adventurerRegions=Array.from({length:9},(_,r)=>{
       if(!r)return null;
       const square=chart.named.get('town'+r)?.at;
-      const service=kind=>{
-        const e=world.ents.find(e=>e.kind===kind&&e.r===r);
+      const service=(kind,role)=>{
+        const e=world.ents.find(e=>e.r===r&&(role?e.tradeRole===role:e.kind===kind));
         const at=adventurerPoint(world,e&&pointOf(e),3,(x,y)=>
           !chartRouteOpen(world,x,y)||world.doorApproaches?.has(y*world.w+x));
         return at&&{at,e};
@@ -42,6 +42,8 @@
       const neighboring=Geography.roadLinks.filter(pair=>pair.includes(r)).map(pair=>pair.find(n=>n!==r));
       const ferry=world.ferries.filter(f=>f.from.r===r||f.to.r===r).map(f=>f.from.r===r?f.to.r:f.from.r);
       return {square,stall:service('stallkeep'),bank:service('banker'),inn:service('tavern'),
+        armor:service(null,'armorer'),
+        bench:world.props?.find(p=>p.r===r&&p.kind==='f1_bench'&&p.measuredBox),
         entry:chart.named.get('stairs'+r)?.at, fields, neighbors:[...new Set([...neighboring,...ferry])],
         points:chart.destinations.filter(d=>d.r===r&&d.kind==='poi'&&d.at&&walkDistance(d.at,square)>10)};
     });
@@ -122,7 +124,7 @@
     if(kind==='home'){
       const activity=trip.homeActivity;
       const site={tavern:base.inn,home:{at:base.square},shop:base.stall,fish:{at:base.dock},
-        social:{at:base.square},equip:base.stall}[activity];
+        social:{at:base.square},equip:base.armor||base.stall}[activity];
       stop(0,site?.at||base.square,'linger',{service:site?.e,activity});
       if(activity==='shop'||activity==='equip')stop(0,base.bank?.at,'bank',{service:base.bank?.e});
       stop(0,base.square,'rest');
@@ -214,8 +216,8 @@
       stop(0,first?.at,'look');
       stop(0,second?.at,'look');
     }else{
-      stop(0,town.inn?.at,'look',{service:town.inn?.e});
-      stop(0,town.stall?.at,'look',{service:town.stall?.e});
+      stop(0,town.inn?.at,'look',{service:town.inn?.e,activity:'tavern'});
+      stop(0,town.stall?.at,'look',{service:town.stall?.e,activity:'shop'});
     }
     stop(0,base.stall?.at,'sell',{service:base.stall?.e});
     stop(0,base.bank?.at,'bank',{service:base.bank?.e});
@@ -310,6 +312,95 @@
     }
   }
 
+  // Town pauses use the existing wait and leg. A visit replaces a stop's
+  // destination without inserting a new leg into a saved expedition.
+  const visitSeconds={sell:[20,40],bank:[8,18],shop:[30,60],equip:[30,90],
+    tavern:[120,300],social:[30,90],bench:[60,180]};
+  const townBreaks=['tavern','equip','social','bench','shop','home'];
+  const restingTravelers=new WeakMap();
+  function visitDuration(a,activity){
+    const [lo,hi]=visitSeconds[activity];
+    return lo+(hi-lo)*Adventurers.roll(a,527+a.leg);
+  }
+  function planTownVisit(view,a,rt,stop){
+    if(stop.planned||stop.scene||rt.look.role!=='adventurer'||rt.look.homeSite==='blackwake')return;
+    stop.planned=true;
+    const town=adventurerRegions()[rt.look.region];
+    let activity=stop.activity||stop.action;
+    if(stop.action==='rest'){
+      if(a.hp<=rt.look.hp*.30||!rt.route.some(s=>s.action==='sell')||!travelerOut(view,a,rt.look))return;
+      activity=townBreaks[(a.id+a.trip)%townBreaks.length];
+    }
+    if(activity==='home'&&stop.action==='linger')activity='bench';
+    const bench=activity==='bench'&&town.bench;
+    const service=stop.service||({tavern:town.inn,equip:town.armor,shop:town.stall})[activity]?.e;
+    if((!bench&&!service&&activity!=='social')||!visitSeconds[activity])return;
+    const occupied=new Set();
+    for(const other of view.roster.people){
+      if(other===a||other.scene||!other.at||other.lodged||!other.hp)continue;
+      const next=view.runtime.get(other.id)?.route?.[other.leg];
+      occupied.add(other.at[1]*world.w+other.at[0]);
+      if(next?.visit)occupied.add(next.at[1]*world.w+next.at[0]);
+    }
+    const open=(x,y)=>{
+      const i=y*world.w+x;
+      return !occupied.has(i)&&!world.occ.has(i)&&!world.doorApproaches?.has(i)&&
+        !world.stairApproaches?.has(i)&&!world.venueGroundLandings?.has(i)&&
+        !world.solid[i]&&chartRouteOpen(world,x,y)&&npcWanderDestination(world,x,y);
+    };
+    const options=[];
+    if(bench){
+      // Approach the south side. The bench itself stays solid.
+      for(let x=bench.x;x<bench.x+bench.measuredBox[2];x++)
+        if(open(x,bench.y+1))options.push([x,bench.y+1]);
+    }else{
+      const [u,v]=service?pointOf(service):town.square;
+      const roof=world.venueRoofs?.get(v*world.w+u);
+      for(let y=v-3;y<=v+3;y++)for(let x=u-3;x<=u+3;x++){
+        const d=Math.abs(x-u)+Math.abs(y-v),i=y*world.w+x;
+        if(d<2||d>3||world.venueRoofs?.get(i)!==roof||(!roof&&world.townPublic?.[i]!==rt.look.region))continue;
+        if(open(x,y))options.push([x,y]);
+      }
+    }
+    if(!options.length)return;
+    stop.originalAt=stop.at;
+    const neighbor=activity==='social'&&view.roster.people.find(other=>other!==a&&other.wait>5&&other.hp&&
+      !other.scene&&!other.lodged&&other.at&&walkDistance(other.at,town.square)<=4);
+    stop.at=neighbor&&options.find(p=>walkDistance(p,neighbor.at)===1)||
+      options[Math.floor(Adventurers.roll(a,534+a.leg)*options.length)];
+    stop.visit=activity;
+    stop.host=service;
+  }
+
+  function endTownVisit(e){
+    if(!e)return;
+    restingTravelers.delete(e.adventurer);
+    if(!e.travelerActivity)return;
+    if(e.travelerActivity==='bench'){delete e.venueSeated;delete e.ay;}
+    delete e.travelerActivity;
+  }
+  function beginTownVisit(view,e,stop){
+    if(!e)return;
+    const activity=stop.visit||stop.activity;
+    if(activity)e.travelerActivity=activity;
+    const target=stop.host||stop.service;
+    if(target)faceActor(e,target.x-e.x,target.y-e.y);
+    if(stop.visit==='bench'){
+      faceActor(e,0,1);
+      e.venueSeated=true;e.ay=-.62;
+    }else if(activity==='social'){
+      for(const other of view.actors.values()){
+        if(e===other||other.busy||other.dead||other.chase||other.tx!=null||other.venueSeated||
+          view.runtime.get(other.adventurer?.id)?.engagement||
+          !other.adventurer?.wait||other.adventurer.pursuit||walkDistance(pointOf(other),pointOf(e))>3)continue;
+        if(!travelerSight(e,other))continue;
+        faceActor(e,other.x-e.x,other.y-e.y);
+        faceActor(other,e.x-other.x,e.y-other.y);
+        break;
+      }
+    }
+  }
+
   function travelerRuntime(view,a,background=false){
     let rt=view.runtime.get(a.id);
     if(!rt||rt.life!==a.life||rt.trip!==a.trip){
@@ -362,6 +453,8 @@
       sub:look.mage?'Mage':'Warrior',travelerProfile:look,
       lifeKey:'traveler:'+a.id,lifeGeneration:a.life,wander:1,rest:0});
     view.actors.set(a.id,e);
+    const visit=restingTravelers.get(a);
+    if(visit&&a.wait&&!a.pursuit&&!a.scene&&!walkDistance(near,visit.at))beginTownVisit(view,e,visit);
     return e;
   }
 
@@ -451,6 +544,11 @@
       a.mana=rt.look.mana;
       const lunch=view.time&&Math.abs(view.time.minuteOfDay-720)<75;
       a.wait=(rt.look.role==='thief'?150:lunch?120:60)+Adventurers.roll(a,80)*120;
+      if(stop.visit&&!retiring){
+        a.wait=visitDuration(a,stop.visit);
+        restingTravelers.set(a,stop);
+        beginTownVisit(view,e,stop);
+      }
       if(retiring){
         a.lodged=true;
         if(e)travelerRemove(view,map,a,e);
@@ -459,7 +557,12 @@
       return;
     }
     a.wait=stop.action==='pass'?.5:stop.action==='linger'?35+Adventurers.roll(a,28+a.leg)*45:2+Adventurers.roll(a,28+a.leg)*4;
-    if(e&&stop.activity)e.travelerActivity=stop.activity;
+    if(!a.scene&&rt.look.role==='adventurer'&&rt.look.homeSite!=='blackwake'){
+      const activity=stop.visit||stop.activity||stop.action;
+      if(visitSeconds[activity])a.wait=visitDuration(a,activity);
+      if(stop.visit)restingTravelers.set(a,stop);
+      beginTownVisit(view,e,stop);
+    }else if(e&&stop.activity)e.travelerActivity=stop.activity;
     travelerNext(a,rt);
   }
 
@@ -777,7 +880,7 @@
     const speed=e?.mounted ? 4.3 : a.scene?(a.returning?2.9:rt.style.speed):
       e&&Geography.inTown(e.x,e.y,1)?ActorRig.speed(false):3.25;
     const distance=walkDistance(a.at,stop.at);
-    const radius=stop.action==='pass'||stop.action==='rest'?2:stop.action==='hunt'?1:0;
+    const radius=stop.visit?0:stop.action==='pass'||stop.action==='rest'?2:stop.action==='hunt'?1:0;
     if(distance<=radius){
       rt.landing=null;
       travelerArrival(view,a,rt,stop,e);
@@ -794,6 +897,11 @@
       }
       rt.path=travelerPath(a,stop,rt);
       if(!rt.path){
+        if(stop.visit){
+          stop.at=stop.originalAt;
+          delete stop.visit;delete stop.host;
+          return;
+        }
         rt.failures=(rt.failures||0)+1;
         const ground=a.scene?adventurerDungeon(a.scene):world;
         if(ground.solid[a.at[1]*ground.w+a.at[0]]!==0){
@@ -1390,6 +1498,7 @@
   }
 
   function stepTraveler(view,a,dt,e) {
+    if(e?.travelerActivity&&(!a.wait||!a.hp||a.pursuit||e.tx!=null||e.chase))endTownVisit(e);
     if(!a.hp){
       if(a.event?.kind!=='death')travelerDeath(view,a,e);
       a.wait=Math.max(0,a.wait-dt);
@@ -1436,6 +1545,8 @@
       const slot=a.id%16, angle=slot*Math.PI/8;
       const start=[home.square[0]+Math.round(Math.cos(angle)*5),home.square[1]+Math.round(Math.sin(angle)*5)];
       a.at=rt.homeAt?.slice()||adventurerPoint(world,start,4,(x,y)=>!chartRouteOpen(world,x,y))||home.square.slice();
+      if(!firstHunt&&rt.look.role==='adventurer'&&rt.homeAt)
+        a.wait=Math.max(a.wait,10+80*Adventurers.roll(a,526));
       // Some people are already out on their first trip when this world opens.
       if(firstHunt){
         const index=rt.route.findIndex(s=>s.action==='hunt');
@@ -1474,7 +1585,10 @@
       }
     }
     if(e&&e.chase){e.chase=0;e.npcRun=false;}
-    if(e&&travelerHumanStep(view,a,rt,e,dt))return;
+    if(e&&travelerHumanStep(view,a,rt,e,dt)){
+      if(e.travelerActivity)endTownVisit(e);
+      return;
+    }
     if(!stop||stop.scene!==a.scene){
       if(a.scene){
         const d=adventurerDungeon(a.scene), portal=d.portals.find(p=>p.to===d.f-1);
@@ -1506,10 +1620,14 @@
     }
     if(a.wait>0){
       a.wait=Math.max(0,a.wait-dt);
-      if(e&&stop.service)faceActor(e,stop.service.x-e.x,stop.service.y-e.y);
+      // The saved leg already points to the next destination. Keep facing
+      // the person at this stop until it is actually time to leave.
+      if(!a.wait){
+        restingTravelers.delete(a);
+        if(e?.travelerActivity)endTownVisit(e);
+      }
       return;
     }
-    if(e)delete e.travelerActivity;
     // A resumed hunt can lose its approach when a fixture closes a route.
     if(a.hunt&&stop.action!=='hunt')a.hunt=0;
     if(a.hunt){
@@ -1520,6 +1638,8 @@
       travelerNext(a,rt);
       return;
     }
+    if(!a.scene&&(stop.activity||stop.action==='rest'||stop.action==='sell'||stop.action==='bank'))
+      planTownVisit(view,a,rt,stop);
     if(e&&stop.service&&walkDistance(pointOf(e),stop.at)<=1)faceActor(e,stop.service.x-e.x,stop.service.y-e.y);
     if(e&&walkDistance(pointOf(e),a.at)){
       a.at=pointOf(e);

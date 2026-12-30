@@ -26,7 +26,9 @@ The [character bank](../../src/character_bank.js) starts at most two source imag
 
 Read `decoding`, `queued` and `peakDecoding` separately from `pending`, which includes motion jobs. The bank counts admissions, evictions, bytes admitted and evicted, and decode failures for the lifetime of the page. `peakBytes` measures the largest retained sheet total plus one incoming sheet before eviction. The estimate uses width × height × 4. It excludes concurrent decodes, temporary references, worker surfaces and browser overhead. The [queue tests](../../qa/rules/graphics.test.cjs) also exercise a portrait-sized composition that deliberately exceeds the retained cache.
 
-**Phone comparison.** A named field face uses its own turn sheet. The [identity renderer](../../src/character_identity.js) can skip generic hair and dye sources for that projection. Entry warmup and portrait checks keep their complete file lists. Reusing an exact, complete standing or seated NPC pose refreshes its place in the [frame cache](../../src/character_field.js). It remains evictable within the same 768-frame and 16 MiB limits. Cinematic poses and incomplete equipment keep their original order.
+**Phone comparison.** A named field face uses its own turn sheet. The [identity renderer](../../src/character_identity.js) can skip generic hair and dye sources for that projection. Reusing an exact, complete standing or seated NPC pose refreshes its place in the [frame cache](../../src/character_field.js). It remains evictable within the same 768-frame and 16 MiB limits. Cinematic poses and incomplete equipment keep their original order.
+
+**NPC warmup.** When a resident has a dedicated turn sheet for the equipped headwear, [field entry](../../src/character_field.js) requests that sheet and the fitted clothing. Missing required art still blocks entry. A different hat can restore the generic face and hair requirements. Player warmup and portraits keep their full file lists. Trials P and S retain the earlier NPC warmup for comparison.
 
 Compare trials R and S at matched distances. P and S retain the earlier character requests and eviction order. S and R share the same room renderer. `readmissions` counts successful admissions of a file previously admitted on this page. `readmittedBytes` is their nominal pixel cost, already included in `admittedBytes`. Aliases share the same history. A cache hit, an in-flight request and a failed decode add nothing. These counters cannot establish how much data the browser fetched or retained.
 
@@ -57,6 +59,8 @@ World and doll composition use bounded caches, lazy atlas decoding and semantic 
 Dojo students use the shared painted human attack, recoil and recovery poses. The roster still owns names and appearances. Lessons pause ambient sparring and frame the active participants. The packed fighter sheet was retired.
 
 ## Decision log
+
+- 2026-12-30. Match NPC warmup to the face used in the field so generic portrait sheets do not displace active costumes before a portrait opens.
 
 - 2026-12-30. Avoid preparing a resident’s costume when no visible opening can show it. Keep the original actor depth, artwork and pose timing.
 

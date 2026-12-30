@@ -18,6 +18,10 @@ The sixteen thieves divide their outings between town errands, time at home, the
 
 ## Watch and witnesses
 
+Each town keeps six regular posts and two [patrols](../../src/scene_town_watch.js). Patrols wait two to five minutes at each end of their route. The first departures are roughly ninety seconds apart when both guards are active together. A guard’s wait advances during nearby active street play, within 22 tiles. Leaving the area, going upstairs or pausing does not spend the wait. A guard can still detect and pursue an offender during a stop. The usual sight, jurisdiction and protection checks apply. A blocked patrol retries its route.
+
+Ordinary [street residents](../../src/scene_living.js) stagger their first walks after arrival or waking. They can still step aside immediately when alarmed. [Town timing checks](../../qa/rules/town-hours.test.cjs) exercise a wanted player during a guard’s wait, patrol recovery and pedestrian movement.
+
 Every town watch member appears as **Guard**. Their Circle VIII legendary masterwork Starsteel uniform includes a longsword, Knight’s Plate, tower shield, helm, gauntlets and sabatons. Inspect a guard to see the main pieces. Sword damage varies from 80% to 100% of the weapon rating. Armor uses the normal 60% mitigation cap. Piercing attacks can bypass it. Guards keep their own identities and posts. Their duty gear stays out of loot.
 
 The watch challenges visible murderers and wanted travelers, including players, within eight tiles. A grey name alone does not trigger an attack. A failed snoop or a noticed theft can draw up to two guards within fourteen tiles. An unsuccessful attempt starts a temporary alarm. A noticed successful theft can also create a property warrant. A watch pursuit of another traveler leaves your own controls available.
@@ -53,6 +57,8 @@ The murderer conversation update casts each murderer by canonical roster ID and 
 Criminal attack and shakedown eligibility use the target’s current level. Target selection, attack resolution, delayed damage and saved quote handling respect the level 10 floor. Saved incidents still bind to the same lives. A refused or pending quote against a protected player expires on their first active criminal-law tick.
 
 ## Decision log
+
+- 2026-12-30. Separate the two patrol departures and vary their stops without changing the six regular posts or the law response clock. Leave staff schedules and visible witness reactions independent of the new pedestrian delays.
 
 - 2026-12-27. Give bystanders time to react to stationary theft, persist victim protection across thieves and keep watch enforcement local to the offender. Apply the same detection consequences to both sides of a backpack encounter.
 

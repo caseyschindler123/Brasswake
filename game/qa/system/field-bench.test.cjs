@@ -3,6 +3,25 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {stats,check,schedule,medians,cpuSamples}=require('../field-bench.cjs');
 
+test('Field placement keeps the original junction and requires a clear three by three lane',()=>{
+  const {placeCrossing}=require('../journey/field-motion.cjs');
+  const world={w:2048,solid:{},seen:{},occ:new Map(),t:{}};
+  const hops=[],scene={debug:()=>({world}),hop:(...p)=>hops.push(p)};
+  const cell=(x,y)=>y*world.w+x;
+  for(let y=2033;y<=2049;y++)for(let x=1023;x<=1025;x++)world.seen[cell(x,y)]=1;
+  assert.equal(placeCrossing(scene),2040);
+  for(const y of [2039,2042,2045])world.occ.set(cell(1024,y),{});
+  assert.equal(placeCrossing(scene),2036);
+  world.t[cell(1025,2036)]=4;
+  world.solid[cell(1023,2046)]=1;
+  assert.equal(placeCrossing(scene),2033);
+  delete world.seen[cell(1023,2033)];
+  assert.equal(placeCrossing(scene),2047);
+  world.occ.set(cell(1025,2049),{});
+  assert.throws(()=>placeCrossing(scene),/No clear crossing.*occupied.*unseen.*occupied/);
+  assert.deepEqual(hops,[[1023,2040],[1023,2036],[1023,2033],[1023,2047]]);
+});
+
 test('Frame stalls use strict cutoffs and elapsed capture time',()=>{
   const sample=[100,50,120,10,20];
   assert.deepEqual(stats(sample),{frames:5,ms:300,p50:50,p95:120,worst:120,over50:2,over100:1,
