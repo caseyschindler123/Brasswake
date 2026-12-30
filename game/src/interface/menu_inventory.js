@@ -30,16 +30,24 @@ const MenuInventory = (() => {
     if (!win?.Image) return;
     frame.setAttribute('aria-busy', 'true');
     let waiting = true;
+    const locked = [];
     function reveal() {
       if (!waiting) return;
       waiting = false;
       win.clearTimeout(timer);
+      for (const area of locked) area.inert = false;
       frame.removeAttribute('aria-busy');
     }
     // A stalled connection must never keep the player out of the Bag.
     const timer = win.setTimeout(reveal, 1500);
     Promise.resolve().then(() => {
       if (!waiting) return;
+      for (const area of frame.querySelectorAll('.menu-inventory-grid, .bag-paperdoll')) {
+        if (!area.inert) {
+          area.inert = true;
+          locked.push(area);
+        }
+      }
       const pending = [];
       const canvas = frame.querySelector('#doll');
       if (canvas && typeof CharacterPortrait !== 'undefined') pending.push(CharacterPortrait.pendingDoll(canvas));
