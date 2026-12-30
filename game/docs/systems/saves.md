@@ -28,6 +28,14 @@ The selection screen offers Delete a character and Delete this world. Both requi
 
 ## Write protection
 
+### Secondhand custody
+
+The optional world record `worldMarket` version 1 holds active milliseconds, next maturity, revision, serial, funds, stock, claims, cumulative totals and the latest 64 receipts. Existing saves open without it. First settlement creates it. Export, restore and character switches keep the same clock and serials. An invalid record blocks trading instead of replenishing reserves. No new save envelope or storage key is required.
+
+Use the actor UID and world, never a display name. An active consignment, unclaimed payment or returned item blocks character deletion until collected. Allow up to eight unsettled consignments per character. A complete world deletion still clears the whole household. A house replacement never moves a counter's escrow. The personal `marketCosts` map tracks purchased stack units and their lowest paid basis through the bank or body. Placing them at home transfers that cost with the piece. Exact gear carries its own receipt and purchase basis. Keep legacy charter quantities separate.
+
+The stall reviews a single serial and immutable terms. Confirmation reads that contact, actor, scope and quote again, then writes through the existing account authority. A rejected write restores all affected balances and inventory. Independently played offline devices still have separate copies. See [trading](economy.md#secondhand-counters) and the [interrupted purchase journey](../../qa/journey/secondhand.cjs).
+
 Each save creates one fresh learning snapshot per populated world and serializes it with each of that world's characters. Treat those snapshots as read-only. Reuse a validated exploration string only on the same current-format chart object while the string is unchanged. Recheck map rights, waypoints, daily locks, dungeon progress and interiors each save. Ownership reads at writes, account transitions and entry checkpoints stay live. A motionless player on dry ground needs no extra water movement check.
 
 Current-format slots require distinct character IDs within each world. An ambiguous device roster opens recovery and retains its original bytes. A malformed import cannot replace a working roster. Duplicate display names and IDs in separate worlds remain supported.
@@ -39,6 +47,10 @@ Current-format slots require distinct character IDs within each world. An ambigu
 If another tab is still playing, a new save there can immediately retire a reloaded roster. Finish playing in the tab with the latest progress and close it before reloading the other tab. The [takeover check](../../qa/continuity/index.cjs) exercises both the competing write and the final handoff, including the selected character, inventory and spent bandage.
 
 ## Supported formats
+
+**Hero quickbar.** [Quickbar.normalize](../../src/player/quickbar.js) accepts the optional character record `quickbar` with `v: 1` and exactly eight `slots`. Each slot is null or a `kind` and `id` pair. Kinds are `action`, `skill`, `item` and `weapon`. Preserve the native gear ID type. The binding carries no copy of property, quantity, learning status or resource. Revalidate at use. A valid empty layout is authoritative. Keep the first duplicate reference and leave later copies empty. Preserve an unrecognized version or incompatible slot array unchanged and make editing unavailable.
+
+When the record is absent, migrate the original four learned bindings in place. Fill the old Hide location if free. If occupied, keep the learned ability and show a one-time conflict notice until Hide is assigned. The former bandage or potion preference goes to the fifth position even at zero stock. Leave all other positions empty. Repeating the migration leaves assignments, intentional removals, learned records and recovery times alone. The field edit lock belongs to the current session. It starts locked. See [binding checks](../../qa/rules/quickbar.test.cjs).
 
 **Trade records.** Character slots gain optional `tradeDays`, `tradeReceipt` and `harvestedCrops`. Gear carries `shopBasis` for paid cost and `shopPrice` for insurance. Household `farm.seedOrders` stores each replacement crop’s workday. Older slots may prove harvest from personal journal entries. A missing record starts empty. Test purchase, failed write, reload, export, import, multiple characters and date reversal. Deliberate clock changes and restoration of older exports remain outside the guarantee.
 
@@ -87,6 +99,10 @@ The active worker first checks for a verified offline shell. Otherwise a control
 - **Multiplayer:** discussed and set aside.
 
 ## Decision log
+
+- 2026-12-30. Preserve world stock and actor claims on every ordinary save path. Block deletion of a consignor with pending property and verify purchase interruption with a failed device write.
+
+- 2026-12-30. Planned for integration. Introduce optional v1 quickbar references on the hero and migrate legacy selections once. Preserve unsupported formats without rewriting them.
 
 - 2026-12-29. Check the hosted shell before execution to prevent stale history navigation. Retain complete offline installations. Upgrade the backup envelope to fence older writers without changing the primary save, portable backup or cloud identity.
 

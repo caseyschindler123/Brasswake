@@ -121,7 +121,7 @@ async function entry(env) {
   await (profile.startsWith('phone') ? actor.tap() : actor.click());
   await page.locator('#nav .settings-gear:visible').waitFor({timeout: 65000});
   assert.match(await page.locator('#hud').innerText(), /16\s*\/\s*52/, 'Rowan of world two has 16 XP');
-  await page.locator('#combat-bar [data-id="supply"]').click();
+  await page.locator('#combat-bar [data-slot="4"][data-id="bandage"]').click();
   await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).worlds[1].slots[4].bandages === 7, key);
   expected.world = 1;
   expected.worlds[1].cur = 4;
@@ -261,7 +261,7 @@ async function activeFieldTakeover(env) {
       if(!__bw.save())throw Error('The new tab could not commit its inventory.');
       return structuredClone(__bw.S.inv);
     });
-    await owner.locator('#combat-bar [data-id="supply"]').click();
+    await owner.locator('#combat-bar [data-slot="4"][data-id="bandage"]').click();
     await owner.waitForFunction(({key,count})=>JSON.parse(localStorage.getItem(key)).worlds[1].slots[4].bandages===count,
       {key,count:other.bandages-1});
     await page.locator('#save-warning:visible').waitFor();

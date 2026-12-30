@@ -40,6 +40,8 @@
     "advancement_orders.js",
     "character_levels.js",
     "techniques.js",
+    "player/quickbar.js",
+    "inventory/quickbar_inventory.js",
     "combat/creature_attacks.js",
     "combat/live_combat.js",
     "combat/combat_controller.js",
@@ -75,6 +77,7 @@
     "interface/menu_bag.js",
     "interface/menu_ledger.js",
     "interface/menu_character.js",
+    "interface/menu_quickbar.js",
     "interface/menu_journal.js",
     "interface/menu_player_host.js",
     "interface/menu_session_views.js",
@@ -382,6 +385,9 @@
     "practice_answers.js",
     "item_mass.js",
     "economy/town_trade.js",
+    "economy/market_appraisal.js",
+    "economy/world_market.js",
+    "economy/market_counter.js",
     "boat_cargo.js",
     "carry_load.js",
     "snooping.js",
@@ -393,6 +399,7 @@
     "interface/profession_menus.css",
     "interface/menu_components.css",
     "interface/menu_inventory.css",
+    "interface/menu_quickbar.css",
     "interface/menu_roulette.css"
   ]
 }

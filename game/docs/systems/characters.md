@@ -14,16 +14,16 @@ Choose a world before creating or loading a character. A supporting character ca
 - **Main character only.** The official draw, marks, title, Road book, private conversations and personal objectives belong to the entrant.
 - **Supporting characters.** Enter ashore, explore, practice, watch bouts and meet people as visitors. They contribute household findings without inheriting the entrant’s conversations or competition record.
 - **Shared within each world:** houses, chests, household gold and gear, the named-rare codex, learned commands, the installed Grand Atlas and shared first-time exercise awards. The teaching system also shares introduced techniques and readiness within each world.
-- **Per character:** RPG level, XP, skill and attribute investments, gear, bag, bank, combat Technique knowledge and four-slot loadout, crafting/covert pages, purse, dailies, errands, rumors, exploration and business discovery. Combat Techniques and banks stay with their character. SQL learning history is shared within the world.
+- **Per character:** RPG level, XP, skill and attribute investments, gear, bag, bank, learned abilities and eight flexible shortcuts for actions, skills, items and weapons alongside fixed Attack and Recover, crafting/covert pages, purse, dailies, errands, rumors, exploration and business discovery. Combat Techniques and banks stay with their character. SQL learning history is shared within the world.
 - **Selection and creation.** Pick a world and an empty slot. Enter a name and choose a class, then choose body, skin tone, hair style and hair color. Hairstyle labels stay the same when skin tone changes. On a phone, the name field follows the visible panel while typing with the native keyboard. Turn the character or play the walk in the preview. Back returns to the name and class, and Begin saves the character and prepares the scene. The main begins with the Marigold rescue and a supporting character arrives ashore in Tallyport. During rescue, open Character menu for save controls or Return to characters. Ashore, use Skills and Return to characters. World changes retire active scene entities and pending actions.
 
 ### Character appearance
 
 Creation offers three cuts per body, including Shaggy for men and Low braid for women, seven hair colors, and Standard, Dark and Light skin tones. The default remains shoulder-length for men and ponytail for women. Existing saves retain equipment, clothing dyes and hair color. The numeric skin from earlier saves selects the matching preset, with the untouched source complexion as Standard.
 
-**First weapon.** Main and additional characters each receive one [blessed starter weapon](inventory.md#6-death). Warriors choose swords or archery, Thieves start with fencing, Mages with magery and Crafters with swords.
+**First weapon.** Main and additional characters each receive one [blessed starter weapon](inventory.md#6-death). Warriors choose swords, axes, maces or archery, Thieves start with fencing, Mages with magery and Crafters with swords.
 
-**Warrior training.** Choose Sword or Bow under Starting weapon on the appearance screen. Both start with 40 points in the selected weapon and 30 Healing. Sword remains the default. This choice applies only to new Warriors. The [Weaponsmith](economy.md#buying-and-selling) offers a permanent 20-gold Ash short bow for anyone learning later.
+**Warrior training.** Choose Sword, Axe, Mace or Bow under Starting weapon on the appearance screen. All four start with 40 points in the selected weapon and 30 Healing. Sword remains the default. This choice applies only to new Warriors. The [Weaponsmith](economy.md#buying-and-selling) offers a permanent 20-gold Ash short bow for anyone learning later.
 
 ## 4. Characters, skills and paths
 
@@ -37,18 +37,19 @@ New Character starts with a name field and one text option for each class. Next 
 
 | Path | Starting skills | Weapon | Legacy notes / basic access |
 |---|---|---|---|
-| Warrior | swords or archery 40, healing 30 | sword or bow | a1 |
+| Warrior | swords, axes, maces or archery 40, healing 30 | sword, axe, mace or bow | a1 |
 | Thief | fencing 30, stealing 25, hiding 15 | rapier | a1, h1 |
 | Crafter | smith 40, carpentry 30 | sword | a1, c1 |
 | Mage | magery 40, alchemy 30 | spell | s1 |
 
 - **Character development.** A new character starts at level 1 with 70 skill points and 120 attribute points already allocated by its starting path. The initial level cap is 50. Defeating an eligible enemy, completing eligible professional work and earning a first-time story milestone award RPG XP. Spend the points earned from levels on any eligible skill or attribute. Using a skill leaves its rank unchanged until you invest or reclaim points. Correct SQL followed by failed work can still contribute to the household’s SQL record.
 - **Budgets.** Level 50 grants 490 ordinary skill points and 225 attribute points at 93,000 cumulative XP. Level 70 grants 570 and 245 at 235,500 XP. An unused allocation stays available. Individual skill and attribute ceilings also rise with level.
-- **Skills view.** The 24 skills appear under Combat, Magic, Crafting & Gathering, and Thievery, in that order. Under Thievery, invest in [Snooping](combat.md#hiding-stealth-and-stealing) to inspect a traveler’s backpack and in Stealing to take a chosen item. Characters with no Snooping investment start at zero. They can try the action with a Shadows page. Existing points, starting paths and retraining costs stay the same.
+- **Skills view.** The 26 skills appear under Combat, Magic, Crafting & Gathering, and Thievery, in that order. Under Thievery, invest in [Snooping](combat.md#hiding-stealth-and-stealing) to inspect a traveler’s backpack and in Stealing to take a chosen item. Characters with no Snooping investment start at zero. They can try the action with a Shadows page. Existing points, starting paths and retraining costs stay the same.
+- **Weapon review.** An existing hero with a qualifying axe or mace in inventory, personal bank or remains and invested Swordsmanship keeps the old weapon handling pending review. The one-time review can keep Swordsmanship or redirect some of the original points into the represented disciplines. No extra points are created. Confirming checks individual ceilings, existing investments and Power Scrolls again, increments the progression revision and preserves the creation correction and retraining charges. New heroes start with separate skills. See [weapon variants](equipment.md).
 - **Spending and retraining.** Open Development in the Character menu or tap the level badge to preview and confirm whole-point changes. A new character has a ten-skill-point correction. A retraining scroll reclaims up to ten skill points or two attribute points into the corresponding pool. A partially used scroll keeps its mode and remaining charges with that character. A save that leaves progression unchanged keeps a point-only review valid. If you spend points elsewhere, review the change again. Using an unbound scroll requires that same scroll in your bag at confirmation.
 - **First earned level.** The level badge gives one slow pulse once it is available to the character, with a steady outline for reduced motion. Character development shows how to choose where to invest and confirm the points until the first investment is saved. The player can keep playing and spend them later.
 - **Titles:** Neophyte 30, Novice 40, Apprentice 50, Journeyman 60, Expert 70, Adept 80, Master 90, Grandmaster 100, then Grandmaster+ 110, Elder 115, Legendary 120.
-- **Combat and power.** Player-attributed kills award XP according to the danger of the opponent. XP stops at the current character cap. Skill investment, equipment and learned Techniques determine which actions a character can use. The first signature requires 50 in its discipline, reachable at level 5.
+- **Combat and power.** Each of the 245 ranked variants awards a fixed XP base before assistance and earned bonuses. A Wharf Rat gives 6 and an ordinary outdoor Tome Golem gives 74. An elite Tome Golem gives 100. Creature and dungeon depth select the row. Unlisted encounters use their danger rating. XP stops at the current character cap. Skill investment, equipment and learned Techniques determine which actions a character can use. Check the rank on each ability. For example, Cross Cut requires Swordsmanship 45.
 - **Advancement items.** Combined Skill-Cap Tomes add ten spendable skill points when the full ten fit within the 700-point budget. Sequential Level-Cap Tomes unlock levels 55, 60, 65 and 70. Every skill, including Farming, Foraging and Taming, can reach 120. Use Power Scrolls in order at 105, 110, 115 and 120. Above level 50, each level lets you spend points on one more rank per skill within the unlocked ceiling.
 - **SQL learning.** The household Ledger tracks introductions, independent attempts and readiness across the professions. A warrior and a crafter in the same world contribute to the same learning record while keeping their own RPG levels and allocations.
 
@@ -71,8 +72,8 @@ Allocate STR, DEX and INT in whole points. Each has a floor of 10 and a level-de
 - Physical power scalar: `.9 + STR×.002 + Tactics×.002 + Anatomy×.0008`.
 - Spell power scalar: `.9 + INT×.0015 + Evaluating Intelligence×.0025`.
 - Spells use catalog mana costs with bounded Focus equipment savings. A prepared spell scroll funds one committed spell when selected or mana is insufficient. Opening/cancelling costs neither.
-- Stamina recovers 3 per active second on land, including movement. Swimming suspends that gain. Walking spends no stamina. Mana has no passive regeneration. Countercast, Mana Siphon and certain relics can return mana during [combat](combat.md#recovery-damage-and-supplies).
-- Recover restores up to `round(8 + Meditation×.2 + INT×.08)` base mana and 12 stamina. The first two regions double the mana return outside combat and pursuit. Dragon’s Eye can increase it further. Gains stop at the resource maximum. SQL, menus and background time pause active recovery. House sleep restores all resources.
+- Stamina recovers 3 per active second on land, including movement. Swimming suspends that gain. Walking spends no stamina. Passive mana regeneration is `(.6 + .02 × Meditation) × (1 − .98 × armor burden)` per active second on land. Countercast, Mana Siphon and certain relics can return mana during [combat](combat.md#recovery-damage-and-supplies).
+- Recover restores up to `round(8 + Meditation×.2 + INT×.08)` base mana and 12 stamina. The first two regions double the mana return outside combat and pursuit. Dragon’s Eye can increase it further. Multiply the mana return by `1 − .88 × armor burden` before the final rounding. Gains stop at the resource maximum. SQL, menus and background time pause active recovery. House sleep restores all resources.
 
 ### Developer Mode
 
@@ -89,6 +90,8 @@ The describes disposable practice documents. The package uses the ordinary save 
 The [level schedule](../../src/character_levels.js) owns cumulative XP, point budgets and skill and stat ceilings.
 
 ## Decision log
+
+- 2026-12-30. Separate Axe Fighting and Mace Fighting with point-neutral review, matching starter and recovery receipts and [shared armor burden](combat.md#action-costs-and-timers).
 
 - 2026-12-29. Distinguish passive recovery on land from Recover, safe-region bonuses and conditional combat mana returns.
 

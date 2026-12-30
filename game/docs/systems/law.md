@@ -58,7 +58,13 @@ The murderer conversation update casts each murderer by canonical roster ID and 
 
 Criminal attack and shakedown eligibility use the target’s current level. Target selection, attack resolution, delayed damage and saved quote handling respect the level 10 floor. Saved incidents still bind to the same lives. A refused or pending quote against a protected player expires on their first active criminal-law tick.
 
+## Stolen equipment
+
+Taking an item invalidates its lawful market origin. The stolen flag follows that item into storage, household displays and recovery. Ordinary dealers refuse it. A protected starting item, reserved stock or named hunt find cannot become a new pickpocket prize through a different listing. [Snooping](../../src/snooping.js) and [taking property](../../src/pickpockets.js) both check exclusions. See the [custody checks](../../qa/rules/pickpockets.test.cjs).
+
 ## Decision log
+
+- 2026-12-30. Carry theft status through physical transfers and remove protected items from the possible prizes.
 
 - 2026-12-30. Reserve the player's arrival space even when the market post needs a fallback. Keep all eight watch assignments and the same response timing.
 

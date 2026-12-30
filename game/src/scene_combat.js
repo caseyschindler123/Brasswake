@@ -225,24 +225,64 @@
     if(!combatEntity(e)||!map)return 0;
     const dx=e.fx-P.fx,dy=e.fy-P.fy,n=Math.hypot(dx,dy)||1;let moved=0;
     e.tx=e.ty=null;
-    for(let k=0;k<Math.floor(amount);k++){
-      const sx=Math.abs(dx)>=Math.abs(dy)?Math.sign(dx):0,sy=sx?0:Math.sign(dy)||1;
+    for(let k=0;k<Math.floor(Math.abs(amount));k++){
+      const sign=Math.sign(amount);
+      const sx=Math.abs(dx)>=Math.abs(dy)?Math.sign(dx)*sign:0,sy=sx?0:(Math.sign(dy)||1)*sign;
+      if(heroOverlaps(e.x+sx,e.y+sy))break;
       if(!combatStepClear(e,sx,sy))break;
       sit(map,e,e.x+sx,e.y+sy);e.fx=e.x;e.fy=e.y;moved++;
     }
     return moved;
   }
-  function combatLunge(e,commit=false){
-    if(!combatFacts(e))return false;
-    if(LiveCombat.distance(P,e)<=LiveCombat.RULES.meleeRange)return true;
-    const next=LiveCombat.pathStep([P.fx,P.fy],[e.fx,e.fy],playerBlocked,{
-      range:LiveCombat.RULES.meleeRange,maxNodes:16,edgeClear:playerMovementClear,
-      visible:(x,y)=>clearSight(x,y,e.fx,e.fy)
-    });
-    if(!next||Math.hypot(next[0]-e.fx,next[1]-e.fy)>LiveCombat.RULES.meleeRange||!clearSight(P.fx,P.fy,next[0],next[1]))return false;
-    if(commit){clearSceneControls();P.x=P.fx=next[0];P.y=P.fy=next[1];P.path=[];P.moving=false;onTile();}
+  // Use the walking collision radius and the same floor, wall, bridge and stair
+  // checks for both preview and movement. Never slide a failed rush around a corner.
+  function abilityMovement(e,mode,limit,preview=false) {
+    if(!P || !map || P.venueSteps || P.swim || piloting())return false;
+    const toward=mode==='close',forward=mode==='forward';
+    if(!forward && !combatFacts(e)?.lineOfFire)return false;
+    if(toward && combatFacts(e)?.melee)return true;
+    const direction=forward?(DIRV[P.dir]||[0,1]):[e.fx-P.fx,e.fy-P.fy];
+    const [dx,dy]=direction.map(v=>mode==='away'?-v:v);
+    const distance=Math.min(limit,toward?Math.max(0,Math.hypot(dx,dy)-1.07):2);
+    if(!(distance>0) || !Math.hypot(dx,dy))return false;
+    const start=[P.fx,P.fy],actor={fx:P.fx,fy:P.fy,x:P.x,y:P.y};
+    const obstacle=(x,y)=>playerBlocked(x,y)||map===world&&map.t[y*map.w+x]===4||
+      !!map.occ.get(y*map.w+x) || !!map.venueStairs?.has?.(y*map.w+x);
+    const clear=(x,y,nx,ny)=>playerMovementClear(x,y,nx,ny)&&
+      Math.abs((nx-start[0])*dy-(ny-start[1])*dx)<.00001;
+    const moved=Movement.advanceOnFoot(actor,dx,dy,distance,obstacle,undefined,clear);
+    if(moved<.0001 || !clearSight(...start,actor.fx,actor.fy))return false;
+    if(preview) return !toward || Math.hypot(e.fx-actor.fx,e.fy-actor.fy)<=LiveCombat.RULES.meleeRange;
+    clearSceneControls();
+    Object.assign(P,actor,{d8:D8(dx,dy),dir:dirOf(dx,dy)});
+    advanceGait(P,moved,true);
+    P.walk+=moved*13/4.6;
+    P.footDistance=(P.footDistance||0)+moved;
+    while(P.footDistance>=1){P.footDistance--;onTile();}
     return true;
   }
+  function combatLunge(e,commit=false){return abilityMovement(e,'close',3,!commit);}
+  const combatActions={
+    move:abilityMovement,scope:()=>map,line:(from,to)=>clearSight(...from,...to),
+    stop:()=>clearSceneControls(),
+    pin(e) {
+      // A walking enemy owns its next tile before arriving. A stun stops it at
+      // its real position. Release a future reservation only if the current
+      // cell is still free, without moving or evicting another occupant.
+      if(e.tx==null || !combatFacts(e))return;
+      const x=Math.round(e.fx),y=Math.round(e.fy);
+      if((x!==e.x || y!==e.y) && !combatStepClear(e,x-e.x,y-e.y))return;
+      sit(map,e,x,y);
+      e.tx=e.ty=null;
+    },
+    distract(e) {
+      if(!combatFacts(e)?.visible || e.combat.phase!=='idle' || e.chase>0)return false;
+      e.combat.distracted=4.5;
+      e.combat.distraction=[e.fx-P.fx,e.fy-P.fy];
+      faceActor(e,...e.combat.distraction);
+      return true;
+    }
+  };
   function combatMove(e,next,dt,speed,running=true) {
     if(e.tx==null&&next){const [nx,ny]=next;if(combatStepClear(e,nx-e.x,ny-e.y)){faceActor(e,nx-e.x,ny-e.y);sit(map,e,nx,ny);e.tx=nx;e.ty=ny;}}
     if(e.tx==null)return;
@@ -432,6 +472,13 @@
       const s=combatState(e);if(!s)continue;
       if(s.striking>0)s.striking=Math.max(0,s.striking-dt);
       const p=s.profile,oldPhase=s.phase;
+      if(s.distracted>0){
+        if(oldPhase!=='idle')s.distracted=0;
+        else{
+          s.distracted=Math.max(0,s.distracted-dt);
+          faceActor(e,...s.distraction);
+        }
+      }
       // Neither safety nor a leash can lower awareness below zero. Only
       // skip settled actors outside notice, after updating the strike timer.
       if(oldPhase==='idle'&&s.awareness===0&&s.windup===0&&!e.pursuitAnchor&&!e.dungeonPursuit&&
@@ -540,6 +587,7 @@
         }
         if(map!==scene||host.combatRunning?.()===false)break;
         if(s.bleed>0&&s.bleedTime>0){s.bleedTick=(s.bleedTick||0)+dt;if(s.bleedTick>=1){s.bleedTick-=1;host.combatBleed?.(e,s.bleed);if(e.dead)continue;}}
+        if(s.rootTime>0)continue;
         if(e.tx==null&&!(s.windup&&(pattern||attack))){
           e.livePathWait=Math.max(0,(e.livePathWait||0)-dt);
           if(!e.livePathWait){

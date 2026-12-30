@@ -75,10 +75,7 @@ async function run(ctx) {
   });
   await page.waitForFunction(()=>Scene.debug().viewSettled);
   await use(button('Character'));
-  const stats=page.locator('#registered-menu select:visible, #registered-menu button[data-menu-section="stats"]:visible').first();
-  await stats.waitFor();
-  if(await stats.evaluate(el=>el.tagName==='SELECT'))await stats.selectOption('stats');
-  else await use(stats);
+  await use('[data-menu-action="character.inspect"][data-menu-target="statistics"]:visible');
   await use(button('Mount horse'));
   await button('Dismount').waitFor();
   await use(button('Close'));

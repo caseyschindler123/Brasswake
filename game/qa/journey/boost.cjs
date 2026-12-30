@@ -4,13 +4,14 @@ const assert=require('node:assert/strict');
 const {account,key}=require('../continuity/data.cjs');
 const {controls,scene,checkpoint}=require('./player.cjs');
 
-async function boostAvailability(ctx){
+async function openBattle(ctx,prepare){
   const {page,url,profile}=ctx;
-  const {use,see}=controls(ctx);
+  const {use}=controls(ctx);
   assert.equal(new URL(url).hostname,'localhost');
   if(profile.startsWith('phone'))await page.setViewportSize({width:390,height:720});
   const seed=account();
   seed.worlds[0].slots[0].gd=-1;
+  prepare?.(seed.worlds[0].slots[0]);
   await page.addInitScript(({seed,key,origin})=>{
     if(window!==top||location.origin!==origin)return;
     if(localStorage.length)throw Error('Combat requires a fresh synthetic origin.');
@@ -22,6 +23,12 @@ async function boostAvailability(ctx){
   await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
   await page.waitForFunction(()=>Scene.debug().viewSettled);
   await scene(page);
+}
+
+async function boostAvailability(ctx){
+  const {page,profile}=ctx;
+  const {use,see}=controls(ctx);
+  await openBattle(ctx);
   const selected=await page.evaluate(()=>{
     const {S,makeItem,Combat}=__bw;
     const sword=makeItem('common',1,'weapon','swords',{source:'starter'});
@@ -97,6 +104,7 @@ async function boostAvailability(ctx){
     for(const [slot,id] of ['swords.cross-cut','swords.guard-break'].entries()){
       loadout.learned[id]=true;
       loadout.equipped[slot]=id;
+      S.quickbar.slots[slot]={kind:'action',id};
     }
     __bw.render();
   });
@@ -177,4 +185,122 @@ async function boostAvailability(ctx){
   assert.deepEqual(await saved(),{remaining:0,legacy:false});
 }
 
-module.exports={name:'boost-availability',run:boostAvailability,localOnly:true,timeout:120000};
+async function castAndRetrieve(ctx){
+  const {page,profile}=ctx,{use,see}=controls(ctx);
+  await openBattle(ctx,actor=>Object.assign(actor,{
+    progression:{...actor.progression,xp:93000},attr:{str:65,dex:65,int:95},
+    sk:{swords:65,axes:80,maces:90,fencing:80,magery:100,hiding:35,stealth:35}
+  }));
+  if(profile.startsWith('phone'))await page.setViewportSize({width:844,height:390});
+  const {id,axe}=await page.evaluate(()=>{
+    const {S,makeItem,Combat,Techniques}=__bw;
+    const staff=makeItem('common',1,'weapon','magery',{source:'starter'});
+    const axe=makeItem('common',1,'weapon','axes',{source:'starter'});
+    S.inv.push(staff,axe);
+    S.eq.weapon=staff.id;S.mana=95;S.stamina=65;
+    const ids=['magery.fireball','axes.axe-hurl'];
+    for(const id of ids)Techniques.teach(S,Techniques.get(id).source.dojo);
+    S.techniques.equipped=[...ids,null,null];
+    S.quickbar={v:1,slots:[...ids.map(id=>({kind:'action',id})),null,null,null,null,null,null]};
+    const {world}=Scene.debug();
+    // Patrols can occupy every naturally straight three-tile lane. Keep the
+    // same live, unclaimed rat and stage it on a free nearby line in its own
+    // region. The real controller, visibility, collision and plate still apply.
+    function lane(e){
+      for(let radius=0;radius<=12;radius++){
+        for(let x=e.x-radius;x<=e.x+radius;x++)for(let y=e.y-radius;y<=e.y+radius;y++){
+          if(Math.max(Math.abs(x-e.x),Math.abs(y-e.y))!==radius)continue;
+          if(x<4||y<4||x>=world.w-4||y>=world.h-4)continue;
+          if(world.reg[y*world.w+x]!==world.reg[e.y*world.w+e.x])continue;
+          const line=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[0,1,2,3].map(i=>[x+dx*i,y+dy*i]))
+            .find(tiles=>tiles.every(([u,v])=>{
+              const k=v*world.w+u;
+              return world.seen[k]&&!world.solid[k]&&(!world.occ.has(k)||world.occ.get(k)===e)&&world.t[k]!==4;
+            }));
+          if(!line||world.ents.some(o=>o!==e&&!o.dead&&Math.hypot(o.x-x,o.y-y)<(o.kind==='adventurer'?18:4)))continue;
+          return line;
+        }
+      }
+    }
+    for(const e of world.ents){
+      if(e.kind!=='mon'||e.inst?.tpl!=='b101'||e.inst.elite||!e.lifeKey||e.npcHunter||e.dead||
+         e.dying!=null||e.busy||e.engaged||e.returning||e.tx!=null)continue;
+      const path=lane(e);
+      if(!path)continue;
+      const [x,y]=path[0],old=e.y*world.w+e.x;
+      if(world.occ.get(old)===e)world.occ.delete(old);
+      if(e.solid)world.occ.set(y*world.w+x,e);
+      Object.assign(e,{x,y,fx:x,fy:y,home:[x,y]});
+      Scene.hop(...path[3]);
+      if(!Scene.combatFacts(e)?.lineOfFire)throw Error('Staged rat has no clear line of fire.');
+      // The stationary rat can reserve a step but never completes it. A throw
+      // must free that unvisited square for the player's retrieval to finish.
+      e.busy=1;e.wander=e.agg=0;
+      const state=Combat.enemy(e);
+      Object.assign(state,{hp:1500,max:1500,cooldown:120});
+      state.profile.speed=0;
+      __bw.render();
+      return {id:e.id,axe:axe.id};
+    }
+    throw Error('No unclaimed Wharf Rat with three clear land tiles.');
+  });
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  await use('button.creature-plate[data-creature-id="'+id+'"]');
+  await see('#combat-target',/Wharf Rat/);
+  assert.equal(await page.evaluate(()=>{
+    const rat=__bw.Combat.targetEntity();
+    rat.busy=0;
+    return Scene.combatFacts(rat).distance;
+  }),3);
+  await use('#combat-bar [data-id="magery.fireball"]');
+  const editor=page.getByRole('textbox',{name:'SQL query'});
+  await editor.waitFor();
+  await editor.fill(await page.evaluate(()=>__bw.F.task.sql));
+  // Limit random rolls to the hit band for these two attacks only. The live
+  // controller still resolves SQL, flight, defenses, timers and both effects.
+  const hitBand=()=>page.evaluate(()=>{
+    window.restoreCombatRandom=Math.random;
+    Math.random=()=>.1+.7*window.restoreCombatRandom();
+  });
+  const restore=()=>page.evaluate(()=>{Math.random=window.restoreCombatRandom;delete window.restoreCombatRandom;});
+  await hitBand();
+  let hp;
+  try{
+    await use(page.getByRole('button',{name:'Run',exact:true}));
+    const windup=await page.waitForFunction(()=>__bw.Combat.snapshot().casting);
+    const cast=await windup.jsonValue();
+    assert.equal(cast.id,'magery.fireball');
+    assert.equal(cast.total,1.35);
+    await page.waitForFunction(()=>!__bw.Combat.inFlight());
+    hp=await page.evaluate(()=>{
+      const {S,Combat,F}=__bw;
+      if(F||S.mana>=90||S.offense.banks[1].remaining!==4||Combat.canSwap())throw Error('Fireball settlement');
+      return Combat.targetEntity().combat.hp;
+    });
+    assert.ok(hp<1500);
+  }finally{await restore();}
+  assert.ok(await page.evaluate(axe=>{
+    const {S,Combat}=__bw;
+    S.eq.weapon=axe;Combat.swapped();__bw.render();
+    return Combat.swapLeft()>0&&S.offense.technique.remaining>0&&!Combat.descriptor('axes.axe-hurl').ready;
+  },axe));
+  await page.waitForFunction(()=>__bw.Combat.descriptor('axes.axe-hurl').ready);
+  await hitBand();
+  try{
+    await use('#combat-bar [data-id="axes.axe-hurl"]');
+    await page.waitForFunction(()=>__bw.S.offense.banks[1].remaining===3&&!__bw.Combat.inFlight());
+    const result=await page.evaluate(()=>{
+      const {Combat,S}=__bw,e=Combat.targetEntity();
+      return {id:e.id,hp:e.combat.hp,melee:Scene.combatFacts(e).melee,weapon:S.eq.weapon,
+        copies:S.inv.filter(i=>i.id===S.eq.weapon).length,prompt:!!__bw.F};
+    });
+    assert.ok(result.hp<hp);
+    assert.deepEqual(result,{id,hp:result.hp,melee:true,weapon:axe,copies:1,prompt:false});
+  }finally{await restore();}
+  await checkpoint(ctx,'axe-retrieved');
+}
+
+module.exports=[
+  {name:'boost-availability',run:boostAvailability,localOnly:true,timeout:120000},
+  {name:'combat-cast-retrieve',run:castAndRetrieve,localOnly:true,timeout:120000}
+];

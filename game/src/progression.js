@@ -4,6 +4,7 @@ const Progression = (() => {
   const skills = [
     ['farming','Farming','Raise crops and tend larger plots.'], ['harvesting','Foraging','Gather seeds and specimens from wild plants and fungi.'], ['taming','Animal Taming','Earn the trust of wild animals.'],
     ['swords', 'Swordsmanship', 'Heavy hits. Two swings an exchange.'], ['fencing', 'Fencing', 'Lighter hits. Three swings an exchange.'],
+    ['axes','Axe Fighting','Heavy overhead chops and sweeping cleaves.'], ['maces','Mace Fighting','Break guards and interrupt windups.'],
     ['archery', 'Archery', 'A safer ranged opening exchange.'], ['magery', 'Magery', 'Cast attack, healing and protective spells.'],
     ['stealing', 'Stealing', 'Lift coins or one selected item or stack with a Shadows query.'], ['hiding', 'Hiding', 'Become concealed before an approach.'],
     ['smith', 'Blacksmithing', 'Make equipment at the workbench.'], ['alchemy', 'Alchemy', 'Make draughts and Hint Keys.'],
@@ -17,7 +18,7 @@ const Progression = (() => {
   ];
   const ids = skills.map(s => s[0]), stats = ['str', 'dex', 'int'];
   const presets = { warrior: [60, 35, 25], thief: [35, 60, 25], crafter: [45, 40, 35], mage: [25, 35, 60] };
-  const affinity = { farming:['str','dex'], harvesting:['dex','int'], taming:['int','dex'], swords: ['str','dex'], fencing: ['dex','str'], archery: ['dex','str'], magery: ['int','str'], stealing: ['dex','int'], hiding: ['dex','int'], smith: ['str','dex'], alchemy: ['int','dex'], carpentry: ['str','dex'], healing: ['int','dex'], fishing: ['dex','str'], eval: ['int','str'], meditation: ['int','dex'], inscription: ['int','dex'], resisting: ['str','int'], tactics: ['str','dex'], anatomy: ['int','str'], parrying: ['dex','str'], stealth: ['dex','int'], lockpicking: ['dex','int'] };
+  const affinity = { farming:['str','dex'], harvesting:['dex','int'], taming:['int','dex'], swords: ['str','dex'], axes:['str','dex'], maces:['str','dex'], fencing: ['dex','str'], archery: ['dex','str'], magery: ['int','str'], stealing: ['dex','int'], hiding: ['dex','int'], smith: ['str','dex'], alchemy: ['int','dex'], carpentry: ['str','dex'], healing: ['int','dex'], fishing: ['dex','str'], eval: ['int','str'], meditation: ['int','dex'], inscription: ['int','dex'], resisting: ['str','int'], tactics: ['str','dex'], anatomy: ['int','str'], parrying: ['dex','str'], stealth: ['dex','int'], lockpicking: ['dex','int'] };
   affinity.snooping = ['dex','int'];
   const finite = (n, fallback = 0) => Number.isFinite(n) ? n : fallback;
   const units = n => Math.round(finite(n) * 10), value = n => n / 10;
@@ -30,7 +31,7 @@ const Progression = (() => {
   const target = (s,id,stat=false) => finite((stat ? s.attrTargets : s.skillTargets)?.[id], stat ? STAT_MAX : skillCap(s,id));
   const combatEntries = Object.freeze([0, 40, 53, 62, 70, 78, 85, 91, 96]);
   const combatCeilings = Object.freeze([10, 53, 62, 70, 78, 85, 91, 96, 100]);
-  const huntingDisciplines = new Set(['swords','fencing','archery','magery']);
+  const huntingDisciplines = new Set(['swords','axes','maces','fencing','archery','magery']);
   function normalize(s) {
     if (s.progression?.era === 1 && typeof CharacterLevels !== 'undefined') {
       const state = CharacterLevels.view(s);
@@ -217,13 +218,13 @@ const Progression = (() => {
   const parryChance = s => Math.min(.35,(s.sk.parrying||0)*.0025)*( .6+Math.min(100,s.attr.dex)*.004);
   const bandage = s => Math.round(6+(s.sk.healing||0)*.3+(s.sk.anatomy||0)*.12);
   const ward = s => Math.min(.45,.15+(s.sk.inscription||0)*.0025);
-  function recover(s, safe = false, dragonsEye = false) {
+  function recover(s, safe = false, dragonsEye = false, burden = 0) {
     const before = s.mana;
     const base = Math.round(8 + (s.sk.meditation || 0) * .2 + s.attr.int * .08);
     const multiplier = safe && (s.region === 1 || s.region === 2) ? 2 : 1;
     const recovered = multiplier * base;
     const bonus = dragonsEye ? Math.min(8, Math.round(recovered * .25)) : 0;
-    s.mana = Math.min(maxMana(s), before + recovered + bonus);
+    s.mana = Math.min(maxMana(s), before + Math.round((recovered + bonus)*(1-.88*Math.max(0,Math.min(1,burden)))));
     s.stamina = Math.min(maxStamina(s), s.stamina + 12);
     return s.mana - before;
   }

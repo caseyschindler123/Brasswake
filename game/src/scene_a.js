@@ -249,6 +249,7 @@ const Scene = (() => {
     if (!AD) return Promise.resolve(); const M = AD.mobs;
     const ui=['parch','oak','frame1','b_oak','b_oak1','b_oak2','b_leather','b_leather1','b_leather2','seal','medallion'].map(name=>'ui/'+name+'.webp');
     const first = [...regionSheets().flatMap(files=>[files[0],files[(r||1)-1]]),householdCatalogWalls,householdCatalogInterior,'t/J01.jpg','icons.webp','i/bag.webp','i/sword.webp','i/tome.webp',...ui].concat(typeof WorldArt !== 'undefined' ? WorldArt.files : [], typeof CartographyArt !== 'undefined' ? CartographyArt.files : [], typeof DungeonArt !== 'undefined' ? [DungeonArt.image, DungeonArt.creatures] : [], M.walk ? ['mobwalk.webp'] : [], M.dead ? ['dead.webp'] : [], AD.fx ? ['fx.webp'] : [], AD.scen ? ['sc.webp'] : [], AD.places ? ['pp.webp'] : [], AD.fx2 ? ['fx2.webp'] : [], Object.keys(AD.ground || {}).map(k => 'g/' + k + '.webp'), packs(1),packs(r||1));
+    first.push('combat-effects.png');
     const tasks=[['Plant artwork',()=>FarmArt.preload(file=>img(file,true))]];
     // Region preparation also runs at the roster. Only warmScene knows the
     // selected hero and gates entry on their actual sheets and foot contacts.

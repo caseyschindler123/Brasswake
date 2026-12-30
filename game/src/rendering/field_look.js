@@ -59,6 +59,8 @@ const CharacterFieldLook = (() => {
   };
   const families = {
     swords: ['w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'arming', 'falchion'],
+    axes: ['w3','w4'],
+    maces: ['w5','w6'],
     fencing: ['w7', 'w14', 'w15', 'w16', 'rapier', 'halberd'],
     archery: ['w25', 'w26', 'w27'],
     magery: ['w8', 'w9', 'w10', 'w11', 'w12', 'w13', 'off-book', 'off-orb', 'none']
@@ -97,6 +99,26 @@ const CharacterFieldLook = (() => {
     return ordinary;
   }
 
+  // Keep the combat id for intent and damage. The painter only accepts
+  // authored body clips, even when warming an attack before a fight.
+  const sharedClips = new Map([
+    ['basic.axes','basic.swords'],['basic.maces','basic.swords'],
+    ['swords.cleave','swords.cross-cut'],['fencing.impale','fencing.passata'],
+    ['archery.volley','basic.archery'],
+    ['axes.whirlwind','swords.cross-cut'],['axes.overrun','swords.long-cut'],
+    ['maces.set-guard','swords.iron-guard'],['maces.judgment','swords.final-stroke'],
+    ...'blink blizzard chain-lightning entangle flame-touch gust ice-lance life-drain lightning-bolt magic-barrage meteor poison poison-cloud regeneration scorch'
+      .split(' ').map(key=>['magery.'+key,'basic.magery'])
+  ]);
+  function painted(look) {
+    const id=look.technique;
+    if (!id) return look;
+    const clip=sharedClips.get(id) || (/^(axes|maces)\./.test(id) ? 'basic.swords' :
+      id.startsWith('theft.') ? 'basic.fencing' : id);
+    if (id===clip) return look;
+    return {...look, technique:clip, action:stroke(look.item,techniques.get(clip).discipline,clip)};
+  }
+
   function hands(id, a, attack, special) {
     const right = item(id.right), left = item(id.left);
     let primary = right === 'none' ? left : right;
@@ -104,7 +126,7 @@ const CharacterFieldLook = (() => {
     const key = attack?.technique;
     const backstab = key === 'backstab' || key === 'fencing.backstab';
     const def = techniques.get(key);
-    const family = backstab ? 'fencing' : def?.discipline;
+    const family = backstab || def?.discipline==='theft' ? 'fencing' : def?.discipline;
     const cast = (family || attack?.skill) === 'magery';
     if (key === 'brace' && actions[left] === 'block') {
       primary = left;
@@ -182,6 +204,6 @@ const CharacterFieldLook = (() => {
       { ...a, fishingPose: false, weaponMaterial: null }, { source, intent: { action: 'attack' } });
   }
 
-  return { resolve, fromIdentity, fishing };
+  return { resolve, fromIdentity, fishing, painted };
 })();
 if (typeof module !== 'undefined') module.exports = CharacterFieldLook;
