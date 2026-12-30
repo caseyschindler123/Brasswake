@@ -404,7 +404,7 @@ module.exports = [
   ...require('./living-wilderness.cjs'),
   ...require('./blackwake.cjs'),
   ...require('./bounty.cjs'),
-  require('./boost.cjs'),
+  ...require('./boost.cjs'),
   require('./learner.cjs'),
   require('./walk-ashore.cjs'),
   require('./town-trade.cjs'),

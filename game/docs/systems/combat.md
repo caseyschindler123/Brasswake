@@ -14,7 +14,7 @@ Separate the chance to hit from the strength of a SQL answer. The player can stu
 
 **Field posture.** [Equipment and actions](../artwork/characters.md#field-equipment-and-actions) explains when a weapon is carried or drawn. Target selection may prepare artwork. The combat controller alone decides when a strike starts, connects and ends. Rendering stores no stance or target in the save.
 
-**Skills and supplies.** Your prepared supply shows how many uses remain. At zero, prepare another supply after reaching safety. The [Character menu](characters.md) lets you review skill and attribute allocations before spending points.
+**Skills and supplies.** Bind each supply independently and check its remaining count on the action bar. The [Character menu](characters.md) lets you review skill and attribute allocations before spending points.
 
 **Guided SQL and loot.** The shared SQL editor shows guided fields as outlined, tinted slots. Tap one to select the full field for typing, a shortcut or deletion. Run points to any unfinished field in the editor and preserves the attempt. Wrong answers and syntax errors still go through grading. The table key has a grid symbol and distinct color. Casting shows the SQL verdict separately from damage or XP. Tap the brief SQL prompt to review an answer independently of the creature’s loot. See [rewards](../systems/economy.md) for pickup and recovery.
 
@@ -177,7 +177,7 @@ Take stats from [combat profiles](../../src/creature_combat_profiles.js). Audit 
 
 ## Decision log
 
-- 2026-12-30 · Planned. Unify commitment, movement, flight and recovery across 90 actions. Use stable creature lives for the ambush bonus and species keys for reactions. Verify [controller scenarios](../../qa/rules/boost.test.cjs) and [weapon migration, timing and geometry](../../qa/rules/field-abilities.test.cjs).
+- 2026-12-30 · Planned. Unify commitment, movement, flight and recovery across 90 actions. Use stable creature lives for the ambush bonus and species keys for reactions. Verify [controller scenarios](../../qa/rules/boost.test.cjs) and [weapon migration, timing and geometry](../../qa/rules/field-abilities.test.cjs). The local [combat-cast-retrieve journey](../../qa/journey/boost.cjs) selects a Wharf Rat, submits SQL for Fireball, changes hands in the fixture and taps Axe Hurl. Its high-health target reserves a step at zero speed. Bounded rolls isolate retrieval and action costs from miss chance.
 
 - 2026-12-29. Confirm that the shipped guard and attack poses follow the existing combat clock.
 
