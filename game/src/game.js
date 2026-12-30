@@ -6563,7 +6563,8 @@
 
   function fightChoiceRows(fight) {
     const row = (label,group,id,target,note,reason) => ({ label,group,note,action:{ id,target,reason,revision:fight.round } });
-    const attacks = fightPages().flatMap(page => {
+    const casting=Techniques.hand(S)==='magery';
+    const attacks = fightPages().filter(page=>page.book!=='spell'||casting).flatMap(page => {
       const skill = pageSkill(page);
       const hit = attackChance(odds(rv(skill),fight.diff,'correct').p+(fight.focus||0),skill);
       const damage = resist(page.c,fight.r);
@@ -6591,9 +6592,9 @@
       support('bandage','Bandage ×'+(S.bandages||0),!S.bandages?'You need a bandage.':!wounded?'Health is full.':undefined),
       support('recover','Meditate / recover'),
       support('study','Study foe'),
-      ...(bestPage('spell')?[support('ward','Ward'),support('healspell','Healing spell',!wounded?'Health is full.':undefined)]:[]),
+      ...(casting&&bestPage('spell')?[support('ward','Ward'),support('healspell','Healing spell',!wounded?'Health is full.':undefined)]:[]),
       ...(S.tonics>0?[row('Draught ×'+S.tonics,'Support','combat.draught',undefined,'One enemy response',!wounded?'Health is full.':undefined)]:[]),
-      ...(S.prepared?[row((fight.scroll?'Scroll selected':'Use prepared scroll')+' ×'+S.prepared,'Support','combat.scroll')]:[])
+      ...(casting&&S.prepared?[row((fight.scroll?'Scroll selected':'Use prepared scroll')+' ×'+S.prepared,'Support','combat.scroll')]:[])
     ];
   }
 
@@ -6846,10 +6847,10 @@
     if ($('#sql')) return kbView('tables');
     if (ctx()?.task) return openSqlReference('tables');
   }
-  function pickPage(id, stance = 'strike') {
+  function pickPage(id, stance = 'strike', support = false) {
     if(F?.live)return toast('Choose a ready action from your equipped techniques.');
-    if (!F || F.busy || F.over || F.act !== 'fight') return; stashFightDraft(); const p = pageById(id); if (!p || !owned(id)) return; if(p.book==='spell'&&Techniques.hand(S)!=='magery')return toast('Equip a staff or active spellbook.');
-    const sk2 = pageSkill(p); const move=BattleRules.maneuver(stance,rv('tactics'));if(p.book!=='spell'&&S.stamina<move.stamina)return toast('Not enough stamina for that maneuver.');F.stance=p.book==='spell'?'strike':stance;
+    if (!F || F.busy || F.over || F.act !== 'fight') return; stashFightDraft(); const p = pageById(id); if (!p || !owned(id)) return; if(!support&&p.book==='spell'&&Techniques.hand(S)!=='magery')return toast('Equip a staff or active spellbook.');
+    const sk2 = pageSkill(p); const move=BattleRules.maneuver(stance,rv('tactics'));if(!support&&p.book!=='spell'&&S.stamina<move.stamina)return toast('Not enough stamina for that maneuver.');F.stance=p.book==='spell'?'strike':stance;
     F.backstab=false;F.utility=null;F.instant=false; F.page = p; S.page = id; F.verb = p.book==='spell'?'Cast':stance==='feint'?'Feint':stance==='cleave'?'Cleave':(WEAP[sk2]||WEAP.swords).verb; F.kc = F.tasks ? F.r : p.c; if(F.taskRound!==F.round){F.preparedTasks={};F.drafts={};F.taskRound=F.round;F.readinessHelp=false;}const taskKey=id+':'+stance;F.task = F.preparedTasks[taskKey]||(F.preparedTasks[taskKey]=taskFor(p)); F.tries=0;const sameRound=F.prepRound===F.round;F.fixed=sameRound?F.fixed:0;F.hint=sameRound?F.hint:0;F.shown=sameRound?F.shown:0;F.prepRound=F.round;F.hints=F.shown?[`<p class="fh">An answer was shown this exchange. It grants no practice. <code>${esc(F.task.sql)}</code></p>`]:F.hint?['<p class="fh">The hint penalty carries across changing actions.</p>']:[]; F.oddsLine = `${odds(rv(sk2), F.diff, 'correct').p}% a swing if correct · ${odds(rv(sk2), F.diff, 'wrong').p}% if wrong`; F.st = 'prompt'; drawF(); if(F.kind!=='monster'&&!(F.tutorialSafe&&gid()==='chest'))coach('fprompt');
   }
   function pickSteal() {
@@ -6901,10 +6902,12 @@
     if(id==='bandage'&&!(S.bandages>0))return toast('You need a bandage. The healer sells them.');
     if(['bandage','healspell'].includes(id)&&S.hp>=maxHp())return;
     const p=id==='ward'||id==='healspell'?bestPage('spell'):fightPages()[0];if(!p)return;
-    if(p.book==='spell'&&Techniques.hand(S)!=='magery')return toast('Equip a staff or active spellbook.');
-    pickPage(p.id);F.utility=id;F.verb={guard:'Guard',bandage:'Bandage',recover:'Recover',ward:'Ward',healspell:'Heal',study:'Study'}[id];drawF();
+    const spell=id==='ward'||id==='healspell';
+    if(spell&&Techniques.hand(S)!=='magery')return toast('Equip a staff or active spellbook.');
+    pickPage(p.id,'strike',!spell);F.utility=id;F.verb={guard:'Guard',bandage:'Bandage',recover:'Recover',ward:'Ward',healspell:'Heal',study:'Study'}[id];drawF();
   }
   function combatDraught() {
+    if(F?.live)return Combat.begin('draught');
     if(!F||F.act!=='fight'||F.busy||F.over||S.tonics<1||S.hp>=maxHp())return;
     if(!F.page)F.page=fightPages()[0];if(!F.page)return;
     F.utility='draught';F.backstab=false;F.instant=true;F.shown=0;F.hint=0;F.queryPower=1;F.comparison=null;
@@ -15795,7 +15798,11 @@
         'combat.utility'(_subject,_revision,id) { combatUtility(id); return menuOk(); },
         'combat.backstab'() { pickBackstab(); return menuOk(); },
         'combat.draught'() { combatDraught(); return menuOk(); },
-        'combat.scroll'() { F.scroll = !F.scroll; return menuOk(); },
+        'combat.scroll'() {
+          if(Techniques.hand(S)!=='magery'||!(S.prepared>0))return menuRejected('Equip a staff or active spellbook and prepare a scroll.');
+          F.scroll = !F.scroll;
+          return menuOk();
+        },
         'combat.flee'() { flee(); return menuOk(); },
         'combat.assist'() {
           return F?.activityWorkspace?.openAssist?.()?menuOk():menuRejected('This question is no longer active.');
