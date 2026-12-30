@@ -281,7 +281,7 @@ async function activeFieldTakeover(env) {
     assert.equal(current.worlds[1].slots[4].bandages,other.bandages-1);
     await env.capture('competing-field-save');
     await effectsSettled(owner);
-    await settleFieldArt(owner);
+    await settleFieldArt(owner,true);
     await owner.close();
 
     await page.reload({waitUntil:'domcontentloaded'});
@@ -394,7 +394,15 @@ async function phoneLab(env) {
     return run?.latest.distance>0 && run.latest.frameSamples>0;
   },null,{timeout:65000});
   await capture('lab-walk');
+  // Stop navigates directly. Only after the real moving sample, hold the
+  // camera still while outstanding outfits finish. Unlike pausing the scene,
+  // the normal interaction lock keeps frames and the lab watchdog running.
+  const position=await page.evaluate(()=>{
+    Scene.FX.lock(true);
+    return Scene.pos();
+  });
   await settleFieldArt(page);
+  assert.deepEqual(await page.evaluate(()=>[Scene.pos(),Scene.crashState().running]),[position,true]);
   await control('Stop').click();
   await control('Copy results').waitFor();
   const report=JSON.parse(await lab.locator('textarea').inputValue());
@@ -439,7 +447,7 @@ async function practice(env) {
   assert.equal(await page.locator('#startup-sound:visible, #startup-back:visible').count(),0);
   assert.equal(await read(page), raw);
   await effectsSettled(page);
-  await settleFieldArt(page);
+  await settleFieldArt(page,true);
   await page.locator('#practice-exit').click();
   await page.waitForURL(url + 'index.html');
   await ready(page);

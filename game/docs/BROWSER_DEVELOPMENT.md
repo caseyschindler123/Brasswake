@@ -73,7 +73,15 @@ Use the same five stable art frames before loading the legacy level-nine demand.
 
 Use the [field exit checks](../qa/journey/player.cjs) for ordinary active-world reloads and leaving practice. A completed save, visible HUD or quiet sound queue does not imply that the outfit worker has finished. Check both art queues for five stable frames. Keep the actions, persistence assertions, error reporting and case deadlines. Leave deliberate interrupted updates on their own timing.
 
+For ordinary scripted field reloads, [reloadField](../qa/journey/player.cjs) pauses the outgoing scene on the fifth stable frame before returning control to the browser driver. Otherwise a new pedestrian can request another outfit between the check and navigation. Standalone art checks leave play running. Keep the real reload, departure writes, request failures and delayed storage events observable.
+
+The [continuity checks](../qa/continuity/index.cjs) also settle the outgoing field before closing the other owner or leaving shore practice. In the phone lab first require actual travel, frame samples and a walking capture. Then use the interaction lock to hold position while the renderer and watchdog keep running. Verify the position, drain the queues and click Stop. Keep the stopped report, privacy and save checks.
+
 ## Decision log
+
+- 2026-12-30. The Stop control navigates directly. Keep the live lab rendering in place after the measured walk so an outfit cannot enter the camera between the stable reading and the click.
+
+- 2026-12-30. Reproduced new leather requests after a quiet revision in the departure test. Pause in that same browser turn only when a scripted reload follows. Keep all existing deadlines and failure checks.
 
 - 2026-12-30. Three occupied tiles can rule out all seven original starting rows before a walk begins. Check nearby rows along the same boundary and keep the junction, input and image checks unchanged.
 

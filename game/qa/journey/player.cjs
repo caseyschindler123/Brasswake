@@ -163,8 +163,8 @@ async function enter(ctx, tag, supplies) {
 // The scripted exit can interrupt a detached face, a gear texture or
 // the worker itself even after an action has reached storage. Ambient
 // effects may start while the last character sheets are decoding.
-async function settleFieldArt(page) {
-  const settled=await page.waitForFunction(()=>{
+async function settleFieldArt(page,departing=false) {
+  const settled=await page.waitForFunction(leaving=>{
     const art=CharacterBank.status(),motion=FieldMotion.status();
     const last=window.qaFieldArt;
     const {loading,queued}=Sound.status().effects;
@@ -173,9 +173,14 @@ async function settleFieldArt(page) {
     window.qaFieldArt={revision:art.revision,frames};
     if(frames<5)return false;
     delete window.qaFieldArt;
-    return {frames,art,motion,loading,queued};
-  },undefined,{polling:'raf'});
-  const {frames,art,motion,loading,queued}=await settled.jsonValue();
+    // An NPC can enter the camera between this frame and page.reload().
+    // Freeze only the outgoing field, in the same turn as the last check.
+    // The browser still delivers the real pagehide and storage events.
+    if(leaving)Scene.pause();
+    return {frames,art,motion,loading,queued,paused:leaving&&!Scene.crashState().running};
+  },departing,{polling:'raf'});
+  const {frames,art,motion,loading,queued,paused}=await settled.jsonValue();
+  if(departing)assert.equal(paused,true);
   assert.equal(frames,5);
   assert.deepEqual(loading,[]);
   assert.deepEqual(queued,[]);
@@ -188,7 +193,7 @@ async function settleFieldArt(page) {
 }
 
 async function reloadField(page,log) {
-  const revision=await settleFieldArt(page);
+  const revision=await settleFieldArt(page,true);
   log?.('Reload with character and outfit queues settled at revision '+revision);
   await page.reload({waitUntil:'domcontentloaded'});
 }

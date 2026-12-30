@@ -200,11 +200,31 @@
     }
   }
 
+  // The street simulation consults this index before showing an adventurer.
+  // A pinned cash hand still owns its chair if the town visit ends mid-deal.
+  const pokerTravelers=new WeakMap();
+  function pokerSeated(a) {
+    return a.life!=null && pokerTravelers.get(world.pokerChairs)?.get(a.id)===a.life;
+  }
+  function beginPokerVisit(a) {
+    const account=host.pokerAccount?.();
+    if(!account || !PokerRoom.arrive(account,a))return false;
+    seatPokerChairs(world.pokerChairs);
+    if(pokerSeated(a))return true;
+    PokerRoom.depart(account,a);
+    return false;
+  }
+  function endPokerVisit(a) {
+    const account=host.pokerAccount?.();
+    if(account && PokerRoom.depart(account,a))seatPokerChairs(world.pokerChairs);
+  }
+
   function seatPokerChairs(chairs) {
     const account=host.pokerAccount?.();
     if(!account || !chairs?.length)return;
     const weekend=CapitalPoker.weekend(new Date())!==null;
     const tables=new Map();
+    const travelers=new Map();
     for(const e of chairs){
       const table=e.pokerTable;
       if(table && weekend) {
@@ -227,6 +247,8 @@
         e.rendered=null;
         continue;
       }
+      const guest=occupant.actor.adventurer;
+      if(guest)travelers.set(guest.id,guest.life);
       if(occupant.id===e.pokerId)continue;
       const look=NpcAppearance.describe(occupant.actor);
       e.pokerId=occupant.id;
@@ -235,6 +257,7 @@
       e.npcLook={...look,key:JSON.stringify(look)};
       e.rendered=null;
     }
+    pokerTravelers.set(chairs,travelers);
   }
 
   function updatePokerRooms(people) {
