@@ -706,3 +706,32 @@ test('Final Stroke survives switching, skills, healing, Recover and reload witho
   assert.equal(copy.c.descriptor('recover').remaining,2);
   assert.equal(copy.c.descriptor('magery.fireball').techniqueRemaining,9);
 });
+
+test('Lightning Bolt commits against the first legal contact and cannot be diverted after release',()=>{
+  const {actor,entities,target,cast,c}=sample('magery.lightning-bolt',4);
+  const closer={kind:'mon',id:'near',inst:{c:1},point:[2,.1]};
+  entities.push(closer);
+  cast();
+  assert.equal(c.snapshot().casting.targetId,'near');
+  assert.equal(actor.offense.banks[1].remaining,4);
+  c.tick(.8,false);
+  entities.push({kind:'mon',id:'late',inst:{c:1},point:[1,.05]});
+  c.tick(.2,false);
+  assert.equal(closer.combat.hp,2000);
+  assert.equal(target.combat.hp,2000);
+  assert.equal(actor.offense.banks[1].remaining,4);
+});
+
+test('Whirlwind can hit distinct flanking enemies once and excludes a claimed creature or harmless animal',()=>{
+  const {actor,entities,target,cast,c}=sample('axes.whirlwind');
+  const flanks=[[0,1],[-1,0],[0,-1],[.5,.5],[.1,.8]].map((point,i)=>({kind:'mon',id:'side'+i,inst:{c:1},point}));
+  entities.push(...flanks);
+  flanks[3].npcHunter={};
+  c.enemy(flanks[4]).config.opponent={hostile:false};
+  cast();
+  assert.equal(target.combat.hp,1900);
+  for(const e of flanks.slice(0,3))assert.equal(e.combat.hp,1900);
+  assert.equal(flanks[3].combat,undefined);
+  assert.equal(flanks[4].combat.hp,2000);
+  assert.equal(actor.offense.banks[1].remaining,4);
+});

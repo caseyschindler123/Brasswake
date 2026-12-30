@@ -266,7 +266,7 @@ const LiveCombat = (() => {
   }
   // Species IDs (never display names or a shared sprite). An omitted pairing is neutral.
   const reactions = {
-    'bellows-drake':{fire:-1, cold:1.5}, 'cinder-drake':{fire:-1,cold:1.5},
+    'ashwing-dragon':{fire:-1,cold:1.5},'bellows-drake':{fire:-1,cold:1.5}, 'cinder-drake':{fire:-1,cold:1.5},
     'root-dragon':{fire:1.25,poison:.5}, 'bell-wraith':{light:1.5,poison:0},
     'charter-wraith':{light:1.5,poison:0}, b501:{fire:.5,cold:1.3,blunt:1.15},
     d31:{light:1.25,poison:0,blunt:1.15}, d32:{light:1.25,poison:0}, l16:{light:1.25,poison:0}

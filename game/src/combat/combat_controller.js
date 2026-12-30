@@ -368,6 +368,18 @@ const CombatController = (() => {
       if(view.target==='enemy'&&e?.kind==='boss'&&!e.combatAuthorized){h.challenge(e);return false;}
       if(h.stale?.()){h.message('A newer save is open. Reload before continuing.');return false;}
       if(view.target==='enemy'&&h.human?.(e)&&!h.humanGate(e,false))return false;
+      // Pick the first hostile before binding a question. A later obstruction
+      // during the cast can stop this bolt, never redirect paid credit.
+      if(id==='magery.lightning-bolt' && routine(e)){
+        const facts=h.facts(e);
+        if(facts?.position){
+          const nearer=firstInLane(e,originOf(facts),facts.position);
+          if(nearer){
+            if(!selectTarget(nearer))return false;
+            return begin(id);
+          }
+        }
+      }
       const action=buildAction(view,e);
       if(basic(view)){
         if(!e||!enemy(e))return false;
@@ -518,7 +530,7 @@ const CombatController = (() => {
     }
     const clear=(a,b)=>h.line?.(a,b)??true;
     const routine=e=>!!e && e.kind==='mon' && !h.human?.(e) && !e.rankedOpponent && !e.tutorial &&
-      !e.deepBoss && !e.pilgrimageOpponent && !e.npcHunter && !e.pilgrimageSpectator &&
+      e.combat?.config?.opponent?.hostile!==false && !e.deepBoss && !e.pilgrimageOpponent && !e.npcHunter && !e.pilgrimageSpectator &&
       !e.combat?.config?.boss && !e.combat?.config?.opponent?.trial && !e.combat?.config?.opponent?.special &&
       (!e.combat?.config?.opponent?.combat || e.combat.config.opponent.combat.danger==='routine');
     function nearby(subject) {
@@ -532,9 +544,19 @@ const CombatController = (() => {
       }
       return out;
     }
+    function firstInLane(e,origin,aim) {
+      let contact=null,closest=LiveCombat.aim(origin,aim,aim).distance;
+      for(const {entity,point} of nearby(e)){
+        const trace=LiveCombat.aim(origin,aim,point);
+        if(trace.along>0 && trace.across<=.48 && trace.distance<closest){
+          closest=trace.distance;contact=entity;
+        }
+      }
+      return contact;
+    }
     function blocked(context,atImpact=false) {
       const {def:d,entity:e,origin,aim}=context;
-      if(h.stale?.() || state().hp<=0 || h.swimming?.() || h.scene?.()!==context.scene)return true;
+      if(h.stale?.() || state().hp<=0 || h.swimming?.() || (d.target==='self' && h.actionReason?.(d,e)) || h.scene?.()!==context.scene)return true;
       if(d.equipment && (d.equipment!==equippedWeapon() || context.hand!==h.weapon()?.id || context.shield!==state().eq?.shield))return true;
       if(d.target!=='enemy')return false;
       if(!sameLife(context)||h.targetReason?.(e)||h.actionReason?.(d,e))return true;
@@ -545,10 +567,7 @@ const CombatController = (() => {
       if(d.shape==='lane'){
         const trace=LiveCombat.aim(origin,aim,facts.position);
         if(trace.along<=0 || trace.across>.48)return true;
-        if(d.id==='magery.lightning-bolt' && nearby(e).some(({point})=>{
-          const row=LiveCombat.aim(origin,aim,point);
-          return row.along>0 && row.along<trace.along && row.across<=.48;
-        }))return true;
+        if(d.id==='magery.lightning-bolt' && firstInLane(e,origin,aim))return true;
       }
       return atImpact && d.id==='magery.meteor' && Math.hypot(aim[0]-facts.position[0],aim[1]-facts.position[1])>.71;
     }
@@ -647,9 +666,9 @@ const CombatController = (() => {
       h.message(d.name+' · '+amount+' '+d.element+suffix);
       return Math.max(0,net);
     }
-    function secondary(context,f,q,quality,base) {
+    function secondary(context,f,q,quality) {
       const {entity:e,origin,aim,def:d}=context;
-      if(!routine(e) || !d.radius || ['aftershock','lane'].includes(d.effect) || !base)return;
+      if(!d.radius || !routine(e) || ['aftershock','lane'].includes(d.effect))return;
       const selected=LiveCombat.splash(d,origin,aim,nearby(e).filter(row=>
         d.range>1.5||row.facts.melee),clear);
       selected.forEach(({entity,point},i)=>{
@@ -657,7 +676,7 @@ const CombatController = (() => {
         const es=entity.combat;
         // Each secondary is its own defense and accuracy check, without a second
         // SQL roll, relic, mana return, weapon proc or spend.
-        const power=d.id==='magery.chain-lightning'?(i===0?.65:.40):
+        const power = d.id==='magery.chain-lightning'?(i===0?.65:.40):
           d.id==='magery.meteor'?.65:d.shape==='ring'?.5:d.shape==='lane'?.6:d.effect==='zone'?d.power:.55;
         const strike=h.attack({...d,power},entity,q,{...es.config,secondary:true,attackAssistTier:f.attackAssistTier});
         const amount=react(entity,d,strike.damage),next=packet(entity,d,f,quality);
@@ -684,7 +703,7 @@ const CombatController = (() => {
       if(d.effect==='aftershock')enqueue(next,'aftershock',amount*.65/d.power,1,.8,aim,.5);
       if(d.effect==='hurl' && es.hp>0) {
         const seconds=d.id==='fencing.impale'?.8:1.2;
-        if(routine(e) && LiveCombat.interrupt(es,seconds))es.rootTime=seconds;
+        if(routine(e) && LiveCombat.interrupt(es,seconds)){es.rootTime=seconds;h.pin?.(e);}
         // The original item stays in its slot. Failure never leaves a world copy.
         const pull=()=>damageOverTime(e,es,amount*.5,next.source);
         if(h.facts(e)?.melee)enqueue(next,'retrieval',amount*.5,1,.12);
@@ -693,7 +712,7 @@ const CombatController = (() => {
         }};
       }
       if(d.effect==='root' && routine(e) && !(es.controlImmune>0)){
-        es.rootTime=1;es.controlImmune=LiveCombat.RULES.controlImmunity;
+        es.rootTime=1;es.controlImmune=LiveCombat.RULES.controlImmunity;h.pin?.(e);
       }
       if(d.id==='axes.overrun' || d.id==='maces.earthshock'){
         es.slow=d.id==='axes.overrun'?.25:.30;es.slowTime=2;
@@ -701,7 +720,6 @@ const CombatController = (() => {
       if(d.effect==='cut-and-run')h.move?.(e,'away',2);
       if(d.effect==='pull'&&routine(e))h.push(e,-1);
       if(d.effect==='drain')h.heal(Math.min(12,Math.round(amount*.25)));
-      secondary(context,f,q,quality,amount);
     }
     function tick(dt,moving,swimSeconds=0,closing=false) {
       sync();if(h.paused())return;
@@ -813,7 +831,7 @@ const CombatController = (() => {
       if(es&&!auto)es.queries++;
       if(es&&d.target==='enemy'&&basic(d)&&loopTarget===e)wasChasing=true;
       if(es?.config.opponent?.trial&&d.target==='enemy')es.trialDiscipline=d.discipline;
-      if(heals(d))startHealingRecovery();
+      if(heals(d)&&!supply(d))startHealingRecovery();
       if(d.effect==='recover')utilityCommitted(3);
       else if(supply(d))itemUsed(true);
       else {
@@ -845,129 +863,130 @@ const CombatController = (() => {
       }
 
       function impact(delivery) {
-      let note=q>0?'The action succeeds.':'The query gives no useful effect.';
-      defensePractice=quality;f.strikes=[];
-      if(q>0&&d.target==='self'&&d.discipline!=='support'){
-        cue('impact',delivery);h.techniqueCue?.(d);
-      }
-      if(d.effect==='bandage'||d.effect==='draught'){
-        const base=healAmount(d.effect);
-        s[d.effect==='draught'?'tonics':'bandages']--;
-        const amount=h.heal(Math.round(base*supportPower));
-        h.healed?.(d.effect,amount);
-        note='Restored '+amount+' health.';
-      }else if(d.effect==='recover'){
-        if(q>0){
-          const beforeMana=s.mana, beforeStamina=s.stamina;
-          h.recover();
-          s.mana=Math.min(h.maxMana(),beforeMana+Math.round((s.mana-beforeMana)*supportPower));
-          s.stamina=Math.min(h.maxStamina(),beforeStamina+Math.round((s.stamina-beforeStamina)*supportPower));
-          const manaGain=s.mana-beforeMana, staminaGain=s.stamina-beforeStamina;
-          if(manaGain>0||staminaGain>0){
-            h.practice(skill,f.diff,quality,gains);
-            h.recovered?.(manaGain,staminaGain);
+        let note=q>0?'The action succeeds.':'The query gives no useful effect.';
+        defensePractice=quality;f.strikes=[];
+        if(q>0&&d.target==='self'&&d.discipline!=='support'){
+          cue('impact',delivery);h.techniqueCue?.(d);
+        }
+        if(d.effect==='bandage'||d.effect==='draught'){
+          const base=healAmount(d.effect);
+          s[d.effect==='draught'?'tonics':'bandages']--;
+          const amount=h.heal(Math.round(base*supportPower));
+          h.healed?.(d.effect,amount);
+          note='Restored '+amount+' health.';
+        }else if(d.effect==='recover'){
+          if(q>0){
+            const beforeMana=s.mana, beforeStamina=s.stamina;
+            h.recover();
+            s.mana=Math.min(h.maxMana(),beforeMana+Math.round((s.mana-beforeMana)*supportPower));
+            s.stamina=Math.min(h.maxStamina(),beforeStamina+Math.round((s.stamina-beforeStamina)*supportPower));
+            const manaGain=s.mana-beforeMana, staminaGain=s.stamina-beforeStamina;
+            if(manaGain>0||staminaGain>0){
+              h.practice(skill,f.diff,quality,gains);
+              h.recovered?.(manaGain,staminaGain);
+            }
+            note=`Recovered ${Math.round(manaGain*10)/10} mana and ${Math.round(staminaGain*10)/10} stamina.`;
           }
-          note=`Recovered ${Math.round(manaGain*10)/10} mana and ${Math.round(staminaGain*10)/10} stamina.`;
-        }
-      }else if(d.effect==='quiet-step'){
-        note=h.quietStep?.()?'Two extra quiet steps.':'You are no longer hidden.';
-      }else if(d.effect==='false-footfall'){
-        note=h.distract?.(e)?'Distracted for a moment.':'The enemy is alert.';
-      }else if(d.effect==='blink'){
-        note=h.move?.(null,'forward',2)?'Blinked forward.':'No clear ground.';
-      }else if(d.effect==='regen'){
-        regeneration={n:5,t:1};note='Restoring 4 health each second for five seconds.';
-      }else if(d.effect==='heal'){
-        const amount=q>0?h.heal(Math.round(healAmount(d.effect)*supportPower)):0;
-        if(amount>0)h.practice('magery',f.diff,quality,gains);
-        h.healed?.(d.effect,amount);
-        note=amount?'Restored '+amount+' health.':note;
-      }else if(d.target==='self'){
-        if(q>0){
-          const shieldTiming=d.id==='swords.iron-guard'&&h.shield?.()&&es?.windup>0&&
-            es.config.opponent?.combat?.danger==='routine'&&!(es.chargedAttack?.magic??es.profile.magic);
-          const strength=Math.min(.7,.25+(d.power||10)*.01+(d.effect==='ward'?(s.sk.inscription||0)*.002:0));
-          const guard=d.id==='maces.set-guard';
-          protection={left:guard?2:5,physical:strength*q,magic:(d.effect==='ward'?strength:guard?0:.15)*q,
-            riposte:d.effect==='riposte'?(d.power||10)/20*q:0,skill,quality,counterId:d.id,
-            assistTier:f.attackAssistTier,practice:quality,ward:d.effect==='ward',
-            bracedFor:shieldTiming?e:null,braceRound:es?.round,brace:shieldTiming?.2*q:0};
-          const shieldRelic=es && h.relic?.(e,'u_w7','defense');
-          if(shieldRelic)es.relicMagic=shieldRelic.magicDamageMultiplier;
-          note=shieldTiming?'Your shield is braced for the coming blow.':'Protection lasts up to '+protection.left+' seconds.';
-        }
-      }else if(d.effect==='pocket-sand'){
-        if(q>0 && routine(e) && es.windup>0 && !es.profile.ranged && LiveCombat.interrupt(es,1.1))note='The enemy lost its windup.';
-      }else if(es&&q>0){
-        const facts=h.facts(e);
-        f.stopThrust=d.id==='fencing.stop-thrust'&&!!es.config.opponent?.combat&&es.windup>0;
-        f.aimedShot=!!f.settledAim&&!!es.config.opponent?.combat&&facts?.distance>=3.25&&!facts.moving;
-        const strike=h.attack(d,e,q,f);
-        const amount=react(e,d,strike.damage);
-        if(amount>0){
-          delivery.aim=facts?.position||delivery.aim;
-          cue('impact',delivery);
-        }
-        const guard=e.pilgrimageOpponent && es.guard && !d.piercing && d.discipline!=='magery';
-        const landed=d.effect==='zone'?0:Math.min(es.hp,guard?Math.round(amount*.62):amount);
-        f.strikes=strike.hits||[];
-        h.credit?.(f,skill,quality,es.hp,landed,gains);
+        }else if(d.effect==='quiet-step'){
+          note=h.quietStep?.()?'Two extra quiet steps.':'You are no longer hidden.';
+        }else if(d.effect==='false-footfall'){
+          note=h.distract?.(e)?'Distracted for a moment.':'The enemy is alert.';
+        }else if(d.effect==='blink'){
+          note=h.move?.(null,'forward',2)?'Blinked forward.':'No clear ground.';
+        }else if(d.effect==='regen'){
+          regeneration={n:5,t:1};note='Restoring 4 health each second for five seconds.';
+        }else if(d.effect==='heal'){
+          const amount=q>0?h.heal(Math.round(healAmount(d.effect)*supportPower)):0;
+          if(amount>0)h.practice('magery',f.diff,quality,gains);
+          h.healed?.(d.effect,amount);
+          note=amount?'Restored '+amount+' health.':note;
+        }else if(d.target==='self'){
+          if(q>0){
+            const shieldTiming=d.id==='swords.iron-guard'&&h.shield?.()&&es?.windup>0&&
+              es.config.opponent?.combat?.danger==='routine'&&!(es.chargedAttack?.magic??es.profile.magic);
+            const strength=Math.min(.7,.25+(d.power||10)*.01+(d.effect==='ward'?(s.sk.inscription||0)*.002:0));
+            const guard=d.id==='maces.set-guard';
+            protection={left:guard?2:5,physical:strength*q,magic:(d.effect==='ward'?strength:guard?0:.15)*q,
+              riposte:d.effect==='riposte'?(d.power||10)/20*q:0,skill,quality,counterId:d.id,
+              assistTier:f.attackAssistTier,practice:quality,ward:d.effect==='ward',
+              bracedFor:shieldTiming?e:null,braceRound:es?.round,brace:shieldTiming?.2*q:0};
+            const shieldRelic=es && h.relic?.(e,'u_w7','defense');
+            if(shieldRelic)es.relicMagic=shieldRelic.magicDamageMultiplier;
+            note=shieldTiming?'Your shield is braced for the coming blow.':'Protection lasts up to '+protection.left+' seconds.';
+          }
+        }else if(d.effect==='pocket-sand'){
+          if(q>0 && routine(e) && es.windup>0 && !es.profile.ranged && LiveCombat.interrupt(es,1.1))note='The enemy lost its windup.';
+        }else if(es&&q>0){
+          const facts=h.facts(e);
+          f.stopThrust=d.id==='fencing.stop-thrust'&&!!es.config.opponent?.combat&&es.windup>0;
+          f.aimedShot=!!f.settledAim&&!!es.config.opponent?.combat&&facts?.distance>=3.25&&!facts.moving;
+          const strike=h.attack(d,e,q,f);
+          const amount=react(e,d,strike.damage);
+          if(amount>0){
+            if(d.shape!=='field')delivery.aim=facts?.position||delivery.aim;
+            cue('impact',delivery);
+          }
+          const guard=e.pilgrimageOpponent && es.guard && !['pierce','expose'].includes(d.effect) && d.discipline!=='magery';
+          const landed=d.effect==='zone'?0:Math.min(es.hp,guard?Math.round(amount*.62):amount);
+          f.strikes=strike.hits||[];
+          h.credit?.(f,skill,quality,es.hp,landed,gains);
 
-        LiveCombat.recordDamage(es,landed,f.attackAssistTier);
-        es.hp-=landed;f.foe.hp=es.hp;
-        if(d.effect!=='zone' && !(amount===0 && strike.damage>0))h.present(e,d,landed,strike.guardHeld);
-        if(landed>0 || d.effect==='zone' && amount>0)extras(delivery,f,q,quality,landed||amount);
-        if(landed>0){
-          if(f.countercast>0&&f.manaSpent>0&&quality===1&&!f.attackAssistTier&&!es.counterRecoveryUsed){
-            es.counterRecoveryUsed=true;
-            const before=s.mana;
-            s.mana=Math.min(h.maxMana(),s.mana+(f.countercast>=.75?5:3));
-            f.counterMana=s.mana-before;
-            if(f.counterMana>0)h.counterRecovered?.(f.counterMana);
+          LiveCombat.recordDamage(es,landed,f.attackAssistTier);
+          es.hp-=landed;f.foe.hp=es.hp;
+          if(d.effect!=='zone' && !(amount===0 && strike.damage>0))h.present(e,d,landed,strike.guardHeld);
+          if(landed>0 || d.effect==='zone' && amount>0)extras(delivery,f,q,quality,landed||amount);
+          secondary(delivery,f,q,quality);
+          if(landed>0){
+            if(f.countercast>0&&f.manaSpent>0&&quality===1&&!f.attackAssistTier&&!es.counterRecoveryUsed){
+              es.counterRecoveryUsed=true;
+              const before=s.mana;
+              s.mana=Math.min(h.maxMana(),s.mana+(f.countercast>=.75?5:3));
+              f.counterMana=s.mana-before;
+              if(f.counterMana>0)h.counterRecovered?.(f.counterMana);
+            }
+            if(d.discipline==='magery'){
+              const spell=h.relic?.(e,'u_w6','spell',{independence:independent&&!auto,cost:f.manaSpent,power:landed});
+              if(spell)s.mana=Math.min(h.maxMana(),s.mana+spell.mana);
+            }
+            if(d.effect==='slow'){
+              const bonus=h.relic?.(e,'u_w2','slow');
+              es.slow=(d.id==='maces.low-blow'?.40:LiveCombat.RULES.maxSlow)*q;
+              es.slowTime=(['maces.low-blow','theft.hooked-blade'].includes(d.id)?3:4)*q+(bonus?.durationMs || 0)/1000;
+            }
+            if(d.effect==='bleed' && d.id!=='axes.hew'){es.bleed=Math.max(1,Math.round(3*q));es.bleedTime=4*q;es.bleedSource={skill:d.discipline,quality,assistTier:f.attackAssistTier,humanSource:f.humanSource};}
+            if((d.effect==='disrupt'||(d.effect==='interrupt'||d.id==='maces.battering-ram'||f.stopThrust) &&
+               es.windup>0 && routine(e) && (d.id!=='magery.gust'||es.profile.magic))&&LiveCombat.interrupt(es,f.stopThrust?.65:d.rare?1.8:1.1)){
+              const bonus=h.relic?.(e,'u_w1','interrupt');
+              if(bonus)s.stamina=Math.min(h.maxStamina(),s.stamina+bonus.stamina);
+            }
+            if(d.effect==='push' && routine(e))h.push(e,d.discipline==='magery'?Math.ceil(2*q):1);
+            if(d.effect==='expose'){es.exposed=4*q;es.physicalExposure=d.id==='maces.crack';}
+            if(d.effect==='siphon'&&es.profile.magic){const restored=Math.min(h.maxMana()-s.mana,Math.round(10*q));s.mana+=restored;note=`Restored ${restored} mana.`;}
           }
-          if(d.discipline==='magery'){
-            const spell=h.relic?.(e,'u_w6','spell',{independence:independent&&!auto,cost:f.manaSpent,power:landed});
-            if(spell)s.mana=Math.min(h.maxMana(),s.mana+spell.mana);
-          }
-          if(d.effect==='slow'){
-            const bonus=h.relic?.(e,'u_w2','slow');
-            es.slow=(d.id==='maces.low-blow'?.40:LiveCombat.RULES.maxSlow)*q;
-            es.slowTime=(['maces.low-blow','theft.hooked-blade'].includes(d.id)?3:4)*q+(bonus?.durationMs || 0)/1000;
-          }
-          if(d.effect==='bleed' && d.id!=='axes.hew'){es.bleed=Math.max(1,Math.round(3*q));es.bleedTime=4*q;es.bleedSource={skill:d.discipline,quality,assistTier:f.attackAssistTier,humanSource:f.humanSource};}
-          if((d.effect==='disrupt'||(d.effect==='interrupt'||d.id==='maces.battering-ram'||f.stopThrust) &&
-             es.windup>0 && routine(e) && (d.id!=='magery.gust'||es.profile.magic))&&LiveCombat.interrupt(es,f.stopThrust?.65:d.rare?1.8:1.1)){
-            const bonus=h.relic?.(e,'u_w1','interrupt');
-            if(bonus)s.stamina=Math.min(h.maxStamina(),s.stamina+bonus.stamina);
-          }
-          if(d.effect==='push' && routine(e))h.push(e,d.discipline==='magery'?Math.ceil(2*q):1);
-          if(d.effect==='expose'){es.exposed=4*q;es.physicalExposure=d.id==='maces.crack';}
-          if(d.effect==='siphon'&&es.profile.magic){const restored=Math.min(h.maxMana()-s.mana,Math.round(10*q));s.mana+=restored;note=`Restored ${restored} mana.`;}
-        }
-        const siphonNote=landed>0&&d.effect==='siphon'&&es.profile.magic?' '+note:'';
-        note=landed>0?`${d.name} dealt ${landed} damage.`+siphonNote:'The attack missed.';
-        if(d.effect==='zone'&&amount>0)note='The marked ground is dangerous.';
-        if(!amount&&strike.damage>0)note='The target resisted '+d.name+'.';
-        if(landed>0&&f.countercast>0)note+=' Countercast.'+(f.counterMana>0?' Restored '+f.counterMana+' mana.':'');
+          const siphonNote=landed>0&&d.effect==='siphon'&&es.profile.magic?' '+note:'';
+          note=landed>0?`${d.name} dealt ${landed} damage.`+siphonNote:'The attack missed.';
+          if(d.effect==='zone'&&amount>0)note='The marked ground is dangerous.';
+          if(!amount&&strike.damage>0)note='The target resisted '+d.name+'.';
+          if(landed>0&&f.countercast>0)note+=' Countercast.'+(f.counterMana>0?' Restored '+f.counterMana+' mana.':'');
 
-        if(res?.ok&&q===1&&strike.guardLimited&&es.hp>0){
-          f.guardFeedback=true;
-          const exit=e.rankedOpponent?'You can concede the bout.':'Move away to retreat.';
-          note=strike.guardHeld?`Your attack couldn't break the guard. ${exit}`:
-            `Your skill is low for this guard. You dealt ${landed} damage. ${exit}`;
+          if(res?.ok&&q===1&&strike.guardLimited&&es.hp>0){
+            f.guardFeedback=true;
+            const exit=e.rankedOpponent?'You can concede the bout.':'Move away to retreat.';
+            note=strike.guardHeld?`Your attack couldn't break the guard. ${exit}`:
+              `Your skill is low for this guard. You dealt ${landed} damage. ${exit}`;
+          }
         }
-      }
-      if(es && independent && !auto && q>0 && !basic(d) && d.kc===8 &&
-          h.relic?.(e,'p-exp-offhand','technique',{independence:true,circle:d.kc})?.protection)es.relicGuard=4;
-      h.settled(e);
-      f.pline=note;f.chips='';f.busy=false;f.st='after';
-      if(es&&d.target==='enemy'&&es.hp<=0){
-        finishTarget(e);
-        return h.victory(res,gains,f);
-      }
-      if(f.origin==='automatic')h.automaticResult?.(f,note,gains);
-      else h.finish(note,gains);
-      h.save();h.changed();
+        if(es && independent && !auto && q>0 && !basic(d) && d.kc===8 &&
+            h.relic?.(e,'p-exp-offhand','technique',{independence:true,circle:d.kc})?.protection)es.relicGuard=4;
+        h.settled(e);
+        f.pline=note;f.chips='';f.busy=false;f.st='after';
+        if(es&&d.target==='enemy'&&es.hp<=0){
+          finishTarget(e);
+          return h.victory(res,gains,f);
+        }
+        if(f.origin==='automatic')h.automaticResult?.(f,note,gains);
+        else h.finish(note,gains);
+        h.save();h.changed();
       }
     }
     function finishTarget(e){
