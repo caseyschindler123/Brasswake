@@ -64,16 +64,16 @@ const Landscape = (() => {
       flip:hash(x,y,302)<.5};
   }
   // Bands are shared by a whole drift. An individual plant never moves or rolls again.
-  function sward(x,y,habitat,wet,edge,moisture,drift) {
+  const SHORT_BAND=6;
+  function sward(habitat,wet,edge,moisture,drift) {
     const bare=habitat==='desert'||habitat==='volcanic'||habitat==='ridge';
     const dry=bare||habitat==='scrub'||moisture<.29;
     const bank=!bare&&(habitat==='marsh'||wet&&habitat!=='coast'&&!dry);
     const mown=edge||habitat==='town'||habitat==='coast'||habitat==='alpine';
-    const height=mown||bare ? 6 : bank ? (drift>.52?28:20) : dry ? 10 :
+    const height=mown||bare ? SHORT_BAND : bank ? (drift>.52?28:20) : dry ? 10 :
       drift>.8 ? 22 : drift>.55 ? 16 : 11;
     const rush=bank&&height>10;
-    return {r:rush?2:dry?5:1,slot:rush||dry?2:3,grass:true,pattern:Math.floor(hash(x,y,303)*3),
-      height:height*(.8+hash(x,y,304)*.38),span:(mown||bare ? .45 : 1)*(.63+hash(x,y,305)*.49)};
+    return {r:rush?2:dry?5:1,slot:rush||dry?2:3,height};
   }
   function growth(o,s,snow=0) {
     if(!s)return 1;
@@ -82,6 +82,81 @@ const Landscape = (() => {
     if(o.slot===2&&o.r!==5)return 1-.25*s.spring-.78*s.winter;
     return 1;
   }
+  // These read-only maps keep construction order independent of camera travel.
+  // Cache hits leave the FIFO alone. Only a cold lookup reconstructs an object.
+  function view(records,w,limit,expand) {
+    const cache=new Map(),slots=[];
+    let next=0;
+    return {
+      get size(){return records.size;},
+      has(key){return records.has(key);},
+      get(key){
+        const record=records.get(key);
+        if(record===undefined)return;
+        const hit=cache.get(key);
+        if(hit)return hit;
+        const value=expand(w,record,key);
+        if(slots.length===limit)cache.delete(slots[next]);
+        slots[next]=key;next=(next+1)%limit;
+        cache.set(key,value);
+        return value;
+      },
+      keys(){return records.keys();},
+      *values(){for(const k of records.keys())yield this.get(k);},
+      *entries(){for(const k of records.keys())yield [k,this.get(k)];},
+      [Symbol.iterator](){return this.entries();},
+      forEach(fn,receiver){for(const k of records.keys())fn.call(receiver,this.get(k),k,this);}
+    };
+  }
+  // A tree keeps the region (4 bits), biome byte, optional species + 1 (2),
+  // two appearance flags and optional dune cut + 1. The cell is its map key.
+  const STUNTED=1<<14,SNAG=1<<15;
+  function expandTree(w,record,i) {
+    const code=typeof record==='number'?record:record.code;
+    const x=i%w,y=Math.floor(i/w),species=code>>>12&3;
+    const t=tree(x,y,code&15,code>>>4&255,{
+      species:species?species-1:undefined,stunted:!!(code&STUNTED),snag:!!(code&SNAG)});
+    const cut=(code>>>16)-1;
+    if(cut>=0){
+      t.dryCut=duneCuts[cut];
+      t.scale=(cut<2?.51:.64)+hash(x,y,331)*.34;
+    }
+    // Orchard paint overrides the original tree but keeps its fallback and width.
+    if(typeof record!=='number'){
+      const stage=hash(x,y,291)<.15?1:hash(x,y,292)<.13?3:2;
+      Object.assign(t,{r:4,species:1,stage,key:'tree'+(4+stage),scale:.76+hash(x,y,293)*.12,
+        alternate:stage===2&&hash(x,y,294)<.43,orchard:record.orchard,snowless:false});
+    }
+    return t;
+  }
+  // A detail stores the integer anchor relative to its *drawn* chunk. Either
+  // axis can be 16 when a negative offset crosses an edge, hence five bits
+  // each. Next come region (4), slot (3), flags and the unscaled grass band.
+  const GROUND=1<<17,TENDED=1<<18,ANNUAL=1<<19;
+  const detailX=(x,y)=>x+(hash(x,y,283)-.5)*.74,detailY=(x,y)=>y+(hash(x,y,284)-.5)*.86;
+  function expandChunk(w,chunk) {
+    const out=[];
+    for(const code of chunk.items){
+      const x=chunk.x+(code&31),y=chunk.y+(code>>>5&31),anchor=y*w+x;
+      const r=code>>>10&15,slot=code>>>14&7,key='detail'+slot,annual=!!(code&ANNUAL);
+      if(code&TENDED){
+        out.push({x,y,r,key,slot,ground:false,tended:true,annual,scale:.7,flip:slot===0,anchor});
+        continue;
+      }
+      const ground=!!(code&GROUND),height=code>>>20;
+      const o={x:detailX(x,y),y:detailY(x,y),r,key,ground,
+        scale:ground?.9+hash(x,y,285)*.55:.62+hash(x,y,285)*.48,
+        flip:hash(x,y,286)<.5,slot,anchor};
+      if(annual)o.annual=true;
+      if(height){
+        o.grass=true;o.pattern=Math.floor(hash(x,y,303)*3);
+        o.height=height*(.8+hash(x,y,304)*.38);
+        o.span=(height===SHORT_BAND?.45:1)*(.63+hash(x,y,305)*.49);
+      }
+      out.push(o);
+    }
+    return out;
+  }
   function build(m) {
     const chunks=new Map(),trees=new Map(),trails=[],orchards=[],stats={trees:0,details:0,ground:0,gardens:0,regions:Array(9).fill(0)};
     const buildingCells=new Set(), climate={};
@@ -89,8 +164,17 @@ const Landscape = (() => {
     const paintFamily=(x,y,reg,biome)=>northern?.northern(reg)
       ? northern.foliage(x,y,reg,biome,m.north.at(x,y,climate)) : null;
     for(const b of m.blds||[])for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)buildingCells.add(y*m.w+x);
-    const add=o=>{const key=Math.floor(o.x/CHUNK)+','+Math.floor(o.y/CHUNK),a=chunks.get(key)||[];
-      if(a.length>=MAX_CHUNK)return false;a.push(o);chunks.set(key,a);stats.details++;stats.regions[o.r]++;if(o.ground)stats.ground++;if(o.tended)stats.gardens++;return true;};
+    const add=(x,y,r,slot,flags,height=0)=>{
+      const cx=Math.floor((flags&TENDED?x:detailX(x,y))/CHUNK);
+      const cy=Math.floor((flags&TENDED?y:detailY(x,y))/CHUNK),key=cx+','+cy;
+      let chunk=chunks.get(key);
+      if(!chunk){chunk={x:cx*CHUNK,y:cy*CHUNK,items:[]};chunks.set(key,chunk);}
+      if(chunk.items.length>=MAX_CHUNK)return;
+      chunk.items.push((x-chunk.x)|((y-chunk.y)<<5)|(r<<10)|(slot<<14)|flags|(height<<20));
+      stats.details++;stats.regions[r]++;
+      if(flags&GROUND)stats.ground++;
+      if(flags&TENDED)stats.gardens++;
+    };
     const inside=(x,y)=>x>1&&y>1&&x<m.w-2&&y<m.h-2;
     const free=(x,y)=>{if(!inside(x,y))return false;const i=y*m.w+x;
       return m.t[i]<2&&!m.keep[i]&&!m.solid[i]&&!m.o[i]&&!buildingCells.has(i)&&
@@ -111,16 +195,16 @@ const Landscape = (() => {
       if(existingTree&&!buildingCells.has(i)){
         const habitat=m.ecology?.at(x,y);
         const appearance=treeFamily(x,y,habitat,base,m.ecology?.moisture(x,y)??.5,paintFamily(x,y,reg,b));
-        const t=tree(x,y,appearance?.region??base,b,appearance);
+        let code=appearance.region|(b<<4)|(((appearance.species??-1)+1)<<12)|
+          (appearance.stunted?STUNTED:0)|(appearance.snag?SNAG:0);
         if(habitat==='desert'&&hash(x,y,329)<.93){
           const draw=hash(x,y,330),rocky=field(x/12,y/12,332)>.51;
           const outcrop=rocky ? .21 : .04;
           const index=draw<outcrop ? Math.floor(2*draw/outcrop) :
             draw<.49 ? 2+(hash(x,y,333)<.5?0:1) : draw<.7 ? 4+Math.floor(hash(x,y,334)*3) : 7;
-          t.dryCut=duneCuts[index];
-          t.scale=(index<2?.51:.64)+hash(x,y,331)*.34;
+          code|=(index+1)<<16;
         }
-        trees.set(i,t);stats.trees++;
+        trees.set(i,code);stats.trees++;
       }
       if(existingTree)continue;
       const wet=m.t[i-m.w]===4||m.t[i+m.w]===4||m.t[i-1]===4||m.t[i+1]===4;
@@ -149,22 +233,19 @@ const Landscape = (() => {
       let slot=ground?(a<.29?4:5):nearTree?(a<.57?2:a<.72?0:a<.87?1:a<.95?6:7):(a<.4?3:a<.7?0:1);
       let grass;
       if(edge||bare||!ground&&(margin||!nearTree&&a<.88||nearTree&&a>.70&&a<.83)){
-        grass=sward(x,y,habitat,wet,edge,m.ecology?.moisture(x,y)??.5,drift);
+        grass=sward(habitat,wet,edge,m.ecology?.moisture(x,y)??.5,drift);
         r=grass.r;slot=grass.slot;
       }
       if(r===8&&slot===0)slot=1; // Clipped box belongs to tended gardens.
       const annual=!grass&&(slot===0&&r===6||slot===3&&[4,5,8].includes(r));
-      add({x:x+(hash(x,y,283)-.5)*.74,y:y+(hash(x,y,284)-.5)*.86,r,key:'detail'+slot,
-        ground,scale:ground?.9+hash(x,y,285)*.55:.62+hash(x,y,285)*.48,
-        flip:hash(x,y,286)<.5,slot,anchor:i,...(annual&&{annual}),...grass});
+      add(x,y,r,slot,(ground?GROUND:0)|(annual?ANNUAL:0),grass?.height);
     }
     // Tended clusters sit outside physical homestead footprints, away from roads and thresholds.
     const gardens=[...(m.sites||[]).filter(s=>s.kind==='home'),...(m.props||[]).filter(p=>/^tree[0-2]$/.test(p.kind)).map(p=>({...p,planted:true}))];
     for(const st of gardens)for(const [dx,dy]of st.planted?(st.gardenBeds||[[-1,-1],[1,-1]]):[[-4,0],[-4,2],[5,3],[6,3],[5,5]]){
       const x=Math.round(st.x+dx),y=Math.round(st.y+dy);if(!gardenFree(x,y))continue;
-      add({x,y,r:st.r||1,key:'detail'+(dx<0?0:3),slot:dx<0?0:3,ground:false,tended:true,
-        annual:dx<0?st.r===6:[4,5,8].includes(st.r),
-        scale:.7,flip:dx<0,anchor:y*m.w+x});
+      const annual=dx<0?st.r===6:[4,5,8].includes(st.r);
+      add(x,y,st.r||1,dx<0?0:3,TENDED|(annual?ANNUAL:0));
     }
     // Short worn approaches follow actual open cells to an existing road. No
     // shortcut is painted across a wall, water, trunk or an unreachable gap.
@@ -189,10 +270,13 @@ const Landscape = (() => {
     const orchardRoots=[];
     for(const st of m.sites||[])if(st.kind==='home'&&['farmer','beekeeper'].includes(st.role)&&[1,3,4,8].includes(st.r)){
       const rows=new Map();
-      for(const [i,t]of trees)if(!t.orchard&&[1,3,4,8].includes(t.r)&&Math.abs(t.x-st.x)<=23&&t.y>=st.y+4&&t.y<=st.y+27
-        &&(!m.ecology||['forest','meadow','town'].includes(m.ecology.at(t.x,t.y)))
-        &&(!m.seen||[-m.w,m.w,-1,1].some(d=>m.seen[i+d]&&!m.solid[i+d]))){
-        const row=rows.get(t.y)||[];row.push([i,t]);rows.set(t.y,row);
+      for(const [i,code]of trees){
+        if(typeof code!=='number'||![1,3,4,8].includes(code&15))continue;
+        const x=i%m.w,y=Math.floor(i/m.w);
+        if(Math.abs(x-st.x)>23||y<st.y+4||y>st.y+27)continue;
+        if(m.ecology&&!['forest','meadow','town'].includes(m.ecology.at(x,y)))continue;
+        if(m.seen&&![-m.w,m.w,-1,1].some(d=>m.seen[i+d]&&!m.solid[i+d]))continue;
+        const row=rows.get(y)||[];row.push([i,{x,y,code}]);rows.set(y,row);
       }
       const ranked=[...rows.values()].filter(row=>row.length>=3).sort((a,b)=>b.length-a.length||a[0][1].y-b[0][1].y);
       if(!ranked.length)continue;
@@ -201,23 +285,28 @@ const Landscape = (() => {
       const orchard={id:st.id||'orchard-'+st.x+'-'+st.y,r:st.r,rows:[]};
       for(const row of selected){const points=[];
         for(const [i,t]of row){
-          const stage=hash(t.x,t.y,291)<.15?1:hash(t.x,t.y,292)<.13?3:2;
-          Object.assign(t,{r:4,species:1,stage,key:'tree'+(4+stage),scale:.76+hash(t.x,t.y,293)*.12,
-            alternate:stage===2&&hash(t.x,t.y,294)<.43,orchard:orchard.id,snowless:false});
+          trees.set(i,{code:t.code,orchard:orchard.id});
           points.push([t.x,t.y]);orchardRoots.push([t.x,t.y]);
         }orchard.rows.push(points);
       }orchards.push(orchard);
     }
     const orchardClear=new Set();for(const [x,y]of orchardRoots)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)orchardClear.add((y+dy)*m.w+x+dx);
     const trailCells=new Set(trails.flatMap(t=>t.points.map(([x,y])=>Math.floor(y)*m.w+Math.floor(x))));
-    for(const [key,items]of chunks){
-      chunks.set(key,items.filter(o=>{
-        const tendedEdge=!o.ground&&orchardClear.has(o.anchor);
-        if(!tendedEdge&&(o.ground||!trailCells.has(o.anchor)))return true;
-        stats.details--;stats.regions[o.r]--;if(o.tended)stats.gardens--;return false;
-      }));
+    // Apply exclusions after the original density cap. Each chunk gets an
+    // ordered view into one shared buffer with no live terrain dependency.
+    const codes=new Uint32Array(stats.details);
+    let end=0;
+    for(const chunk of chunks.values()){
+      const start=end;
+      for(const code of chunk.items){
+        const anchor=(chunk.y+(code>>>5&31))*m.w+chunk.x+(code&31);
+        if(code&GROUND||!orchardClear.has(anchor)&&!trailCells.has(anchor))codes[end++]=code;
+        else {stats.details--;stats.regions[code>>>10&15]--;if(code&TENDED)stats.gardens--;}
+      }
+      chunk.items=codes.subarray(start,end);
     }
-    return {chunks,trees,trails,orchards,stats,buildingCells};
+    return {chunks:view(chunks,m.w,64,expandChunk),trees:view(trees,m.w,1024,expandTree),
+      trails,orchards,stats,buildingCells};
   }
   function visible(data,x0,y0,x1,y1) {
     const out=[];if(!data)return out;
