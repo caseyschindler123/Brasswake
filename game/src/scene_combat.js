@@ -278,7 +278,8 @@
     distract(e) {
       if(!combatFacts(e)?.visible || e.combat.phase!=='idle' || e.chase>0)return false;
       e.combat.distracted=4.5;
-      faceActor(e,e.fx-P.fx,e.fy-P.fy);
+      e.combat.distraction=[e.fx-P.fx,e.fy-P.fy];
+      faceActor(e,...e.combat.distraction);
       return true;
     }
   };
@@ -475,7 +476,7 @@
         if(oldPhase!=='idle')s.distracted=0;
         else{
           s.distracted=Math.max(0,s.distracted-dt);
-          faceActor(e,e.fx-P.fx,e.fy-P.fy);
+          faceActor(e,...s.distraction);
         }
       }
       // Neither safety nor a leash can lower awareness below zero. Only

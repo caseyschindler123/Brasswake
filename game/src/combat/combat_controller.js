@@ -631,7 +631,9 @@ const CombatController = (() => {
         }
       }
       for(let i=delayed.length-1;i>=0;i--){
-        const row=delayed[i],e=row.entity,es=row.es;
+        const row=delayed[i];
+        if(!row)continue; // Resolving a kill can clear the remaining encounter.
+        const e=row.entity,es=row.es;
         const facts=sameLife(row) && h.facts(e);
         if(!facts?.lineOfFire || row.scene!==h.scene?.() || facts.returning ||
           row.point && Math.hypot(facts.position[0]-row.point[0],facts.position[1]-row.point[1])>row.radius ||
@@ -639,7 +641,7 @@ const CombatController = (() => {
           delayed.splice(i,1);continue;
         }
         row.t-=dt;
-        while(row.t<=.00001 && row.n<row.count && es.hp>0) {
+        while(row.t<=.00001 && row.n<row.count && es.hp>0 && delayed[i]===row) {
           const before=Math.round(row.total*row.n/row.count);
           row.t+=row.spacing;row.n++;
           const amount=Math.round(row.total*row.n/row.count)-before;
@@ -648,7 +650,7 @@ const CombatController = (() => {
             damageOverTime(e,es,amount,row.source);
           }
         }
-        if(row.n===row.count||es.hp<=0)delayed.splice(i,1);
+        if(delayed[i]===row&&(row.n===row.count||es.hp<=0))delayed.splice(i,1);
       }
     }
     function react(e,d,amount) {
@@ -830,7 +832,7 @@ const CombatController = (() => {
       s.stamina-=d.stamina||0;
       if(es&&!auto)es.queries++;
       if(es&&d.target==='enemy'&&basic(d)&&loopTarget===e)wasChasing=true;
-      if(es?.config.opponent?.trial&&d.target==='enemy')es.trialDiscipline=d.discipline;
+      if(es?.config.opponent?.trial&&d.target==='enemy')es.trialDiscipline=d.discipline==='theft'?'fencing':d.discipline;
       if(heals(d)&&!supply(d))startHealingRecovery();
       if(d.effect==='recover')utilityCommitted(3);
       else if(supply(d))itemUsed(true);
@@ -1049,7 +1051,19 @@ const CombatController = (() => {
       else h.save();
     }
     function bleed(e,amount){if(e?.npcHunter)return;const es=enemy(e);if(es?.hp>0)damageOverTime(e,es,amount,es.bleedSource);}
-    function reset(e){if(e===loopTarget)endSequence();if(e.combat)Object.assign(e.combat,LiveCombat.enemy(e.combat.profile),{phase:e.combat.phase,queries:0,hp:e.combat.max,trialDiscipline:null,damageByAssist:null});h.settled(e);}
+    function reset(e){
+      if(e===loopTarget)endSequence();
+      // A home reset preserves the object and life identifier. Clear its packets
+      // before restoring health so late effects cannot open a second fight.
+      if(casting?.entity===e)casting=null;
+      if(travel?.entity===e)travel=null;
+      for(let i=delayed.length-1;i>=0;i--)if(delayed[i].entity===e)delayed.splice(i,1);
+      if(e.combat)Object.assign(e.combat,LiveCombat.enemy(e.combat.profile),{
+        phase:e.combat.phase,queries:0,hp:e.combat.max,trialDiscipline:null,damageByAssist:null,
+        distracted:0,distraction:null,rootTime:0
+      });
+      h.settled(e);
+    }
     function commitEligibility(){
       const f=h.fight(),d=f?.definition,s=state();if(!f?.live||!d)return {ok:false,reason:'No live action is prepared.'};
 

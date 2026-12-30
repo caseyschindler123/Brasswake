@@ -735,3 +735,50 @@ test('Whirlwind can hit distinct flanking enemies once and excludes a claimed cr
   assert.equal(flanks[4].combat.hp,2000);
   assert.equal(actor.offense.banks[1].remaining,4);
 });
+
+test('Poison settles four timed doses, respects pause and never reaches a reset, claimed or replaced target',()=>{
+  for(const exit of ['normal','reset','claim','life','line']){
+    const {actor,c,target,cast,host}=sample('magery.poison',4);
+    cast();
+    c.tick(.7,false);
+    c.tick(.3,false);
+    assert.equal(target.combat.hp,1900);
+    host.paused=()=>true;
+    c.tick(5,false);
+    host.paused=()=>false;
+    c.tick(.99,false);
+    assert.equal(target.combat.hp,1900);
+    c.tick(.01,false);
+    assert.equal(target.combat.hp,1800);
+    if(exit==='reset')c.reset(target);
+    if(exit==='claim')target.npcHunter={};
+    if(exit==='life')host.life=()=>2;
+    if(exit==='line')host.facts=()=>null;
+    c.tick(4,false);
+    assert.equal(target.combat.hp,exit==='normal'?1500:exit==='reset'?2000:1800,exit);
+    assert.equal(c.inFlight(),false);
+    assert.equal(actor.offense.banks[1].remaining,4);
+  }
+});
+
+test('Worn plate changes passive mana and actual windup, carried plate and a swimming interval do not regenerate extra mana',()=>{
+  for(const worn of [true,false]) {
+    const {actor,c,cast}=sample('magery.fireball',4);
+    actor.inv=['armor','shield','hands','feet','head'].map(slot=>({id:'plate-'+slot,slot,name:'Plate mail'}));
+    actor.eq=worn?Object.fromEntries(actor.inv.map(item=>[item.slot,item.id])):{};
+    actor.mana=50;
+    actor.sk.meditation=100;
+    c.tick(3,false,1);
+    assert.ok(Math.abs(actor.mana-(worn?50.104:55.2))<.00001);
+    cast();
+    c.tick(1.35,false);
+    assert.equal(!!c.snapshot().casting,worn);
+  }
+});
+
+test('Thief attacks in a trial use the real fencing rank for the incoming challenge',()=>{
+  const {cast,target}=sample('theft.cut-and-run');
+  target.combat.config.opponent={trial:true};
+  cast();
+  assert.equal(target.combat.trialDiscipline,'fencing');
+});
