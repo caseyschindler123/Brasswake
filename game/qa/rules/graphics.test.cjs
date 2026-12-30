@@ -81,7 +81,7 @@ test('character decodes share requests, leave room for visible sheets and drain 
 
 const characterRuntime=name=>fs.readFileSync(path.join(__dirname,'../../src/character_'+name+'.js'),'utf8');
 
-test('named field heads use their turn sheet and retain the full portrait and entry requirements',async()=>{
+test('named field heads use their turn sheet and retain the full portrait requirements',async()=>{
   for(const mode of ['', 'A', 'P', 'S']){
     const legacy=mode==='P'||mode==='S',routes={},starts=[],painted=[];
     class Image {
@@ -115,6 +115,46 @@ test('named field heads use their turn sheet and retain the full portrait and en
       await bank.wait();
       assert.deepEqual(starts.sort(),files.map(bank.url).sort());
     }
+  }
+});
+
+test('entry warms the exact named field face and clothing, with generic hair restored for a different hat',async()=>{
+  const actor={name:'Bram Tull'},appearance={combo:1};
+  const identity=require('../../src/character_identity');
+  const named=identity.resolve(appearance,actor);
+  const files=identity.paths(named),turn=files[1],cloth='folio/cloth/work-turn.webp';
+  assert.equal(turn,'roster/images/turn-bram-tull.webp');
+  assert.equal(files.length,3);
+  const changed={...appearance,gear:{head:null}};
+  const generic=identity.resolve(changed,actor);
+  assert.equal(generic.named,null);
+  const code=source+'\n'+characterRuntime('field')+'\n({bank:CharacterBank,field:CharacterField})';
+  function setup(mode,missing){
+    const started=[];
+    class Image {
+      width=768;
+      height=960;
+      async decode(){
+        started.push(this.src);
+        if(this.src===bank.url(missing))throw Error('offline');
+      }
+    }
+    const {bank,field}=vm.runInNewContext(code,{Image,CrashLab:{mode},CharacterIdentity:identity});
+    return {started,bank,field};
+  }
+  for(const mode of ['', 'R', 'P', 'S']){
+    const {started,bank,field}=setup(mode);
+    const keys=mode==='P'||mode==='S'?files:[turn];
+    const results=await field.warm(appearance,actor);
+    assert.ok(results.every(Boolean));
+    assert.deepEqual(started,[...keys,cloth].map(bank.url));
+    assert.ok((await field.warm(changed,actor)).every(Boolean));
+    assert.deepEqual(started,[...keys,cloth,...identity.paths(generic)].map(bank.url));
+    assert.equal(bank.status().readmissions,0);
+  }
+  for(const missing of [turn,cloth]){
+    const {field}=setup('R',missing);
+    assert.ok((await field.warm(appearance,actor)).includes(null),'missing field art still blocks entry');
   }
 });
 

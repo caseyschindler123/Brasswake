@@ -54,10 +54,15 @@ test('A measured street view reuses its empty room, restores depth for a passerb
   assert.deepEqual(frame(false,4),[6,5],'regional numeric ids keep original bands');
   assert.equal(api.bytes(),bytes*3);
 });
-const combat=read('scene_combat');
+const combat=read('scene_combat'),field=read('scene_b');
+const streetStart=field.indexOf('    for (const e of map.ents)',field.indexOf('    stepAdventurers(dt);'));
+const streetEnd=field.indexOf('    if (map.ents.some(e => e.dying',streetStart);
+assert.ok(streetStart>0&&streetEnd>streetStart);
 const scene=[read('scene_living'),read('scene_adventurers'),read('scene_town_watch'),
   combat.slice(combat.indexOf('function combatMove('),combat.indexOf('function offerEvasiveOpening(')),
-  '({streetResident,streetShift,stepStreetHours,civilianAlarm,travelerHomePoint,restAfterTimeSkip,travelerOut,travelerArrival,stepTraveler,placeTownWatch,stepTownWatch,combatMove})'].join('\n');
+  combat.slice(combat.indexOf('function stepWatchCombat('),combat.indexOf('function combatStep(dt)')),
+  'function streetTick(dt){stepStreetHours(dt);'+field.slice(streetStart,streetEnd)+'}',
+  '({streetResident,streetShift,stepStreetHours,streetTick,civilianAlarm,travelerHomePoint,restAfterTimeSkip,travelerOut,travelerArrival,stepTraveler,placeTownWatch,stepTownWatch,stepWatchCombat,combatMove})'].join('\n');
 
 function time(day,minuteOfDay){
   const minutes=phase=>Math.round((Clock.phaseStart(day,phase)/Clock.DAY-day)*1440);
@@ -73,7 +78,7 @@ function fixture(){
     addEnt(m,e){m.ents.push(e);return e;},
     clearSight:(x,y)=>y!==12,faceActor(){},npcStepClear:()=>true,D4:[[1,0],[0,1],[-1,0],[0,-1]],
     sit(m,e,x,y){m.occ.delete(e.y*m.w+e.x);e.x=x;e.y=y;m.occ.set(y*m.w+x,e);}};
-  return {world,P,host,functions:runInNewContext(scene,context)};
+  return {world,P,host,context,functions:runInNewContext(scene,context)};
 }
 
 test('street shifts are staggered around noon across every season and spare service and lesson contacts',()=>{
@@ -94,6 +99,77 @@ test('street shifts are staggered around noon across every season and spare serv
     assert.equal(streetShift({...citizen,sub:'Harbour crew'},0,early),true);
     assert.equal(streetShift(citizen,2,early),false);
   }
+});
+
+test('a rival pauses at a town post but stays clear of approaches and active combat',()=>{
+  const {world,context,functions:{streetTick}}=fixture();
+  world.doorApproaches=new Set([10*world.w+12]);
+  const rivals=[8,12,16].map(x=>({kind:'rival',wander:1,x,y:10,fx:x,fy:10,home:[x,10],range:5,t:0}));
+  rivals[2].engaged=true;
+  world.ents.push(...rivals);
+  Object.assign(context,{locked:false,hostile:()=>false,ACTOR_STEPS:[[1,0]],npcStepClear:()=>false});
+  streetTick(.25);
+  assert.ok(rivals[0].t>=15&&rivals[0].t<=45);
+  assert.ok(rivals.slice(1).every(e=>e.t>=1.2&&e.t<=4.7));
+});
+
+test('first street departures use the field timer once and preserve frontage, service and activity rules',()=>{
+  const {world,context,functions:{streetTick,stepStreetHours}}=fixture();
+  const person=(x,extra={})=>({x,y:8,fx:x,fy:8,kind:'folk',sub:'Townsfolk',r:1,wander:2,t:.2,...extra});
+  const people=Array.from({length:8},(_,i)=>person(10+i,{t:i/3}));
+  world.ents.push(...people);
+  world.blds=[];world.t=new Uint8Array(6400).fill(2);
+  Object.assign(context,{locked:false,hostile:()=>false,landmarkStepClear:()=>true,WALK_SCALE:1});
+  streetTick(.25);
+  const start=people.map(e=>e.t+.25);
+  assert.equal(new Set(start).size,8);
+  assert.ok(start.every(seconds=>seconds>=10&&seconds<=90));
+  const first=people[start.indexOf(Math.min(...start))];
+  streetTick(Math.min(...start)-.5);
+  assert.ok(people.every(e=>e.tx==null));
+  streetTick(.25);
+  assert.equal(first.livingActivity,'walking');
+  assert.equal(people.filter(e=>e.tx!=null).length,1);
+  for(let n=0;n<100&&first.livingActivity==='walking';n++)streetTick(.25);
+  assert.equal(first.livingActivity,'rest');
+  assert.ok(first.t>=30&&first.t<=90);
+  const hold=first.t;
+  stepStreetHours(60);
+  assert.equal(first.t,hold);
+
+  const other=fixture(),m=other.world;
+  const unchanged=[{busy:true},{tx:16},{livingActivity:'browse'},{i:0},{kind:'banker'},{venueId:'shop'},
+    {lessonRole:'reid'},{t:110},{},{},{}].map((extra,i)=>person(i+10,extra));
+  m.ents.push(...unchanged);
+  m.doorApproaches=new Set([8*m.w+18]);m.stairApproaches=new Set([8*m.w+19]);
+  m.teachingNursery={x:20,y:8};
+  const before=unchanged.map(e=>e.t);
+  other.functions.stepStreetHours(1);
+  assert.deepEqual(unchanged.map(e=>e.t),before);
+});
+
+test('the large Aldermoot crowd and the harbour keep distinct, reproducible departure times after waking',()=>{
+  function start(){
+    const {world,host,functions:{stepStreetHours}}=fixture();
+    for(const [sub,count] of [['Townsfolk',8],['Aldermoot',36],['Harbour crew',2]]){
+      for(let i=0;i<count;i++){
+        const x=10+world.ents.length;
+        world.ents.push({x,y:10,fx:x,fy:10,t:0,kind:'folk',r:8,sub,wander:2});
+      }
+    }
+    stepStreetHours(1);
+    const times=world.ents.map(e=>e.t);
+    assert.equal(new Set(times).size,world.ents.length);
+    host.townTime=()=>time(1,0);stepStreetHours(1);
+    const sleeping=world.ents.filter(e=>e.hidden);
+    assert.ok(sleeping.length>30);
+    for(const e of sleeping)e.t=0;
+    host.townTime=()=>time(1,720);stepStreetHours(1);
+    assert.ok(sleeping.every(e=>!e.hidden&&e.t>=10&&e.t<=90));
+    assert.equal(new Set(sleeping.map(e=>e.t)).size,sleeping.length);
+    return world.ents.map(e=>e.t);
+  }
+  assert.deepEqual(start(),start());
 });
 
 test('off-duty residents release occupancy and cannot wake on a player or another occupant',()=>{
@@ -232,6 +308,79 @@ test('a jump to night puts idle travelers indoors without taking away combatants
     assert.equal(roster.people[id].lodged,undefined);
     assert.ok(view.actors.has(id));
   }
+});
+
+test('six fixed watch posts and two staggered patrols wait at each endpoint in every town',()=>{
+  const {world,P,functions:{placeTownWatch,stepTownWatch}}=fixture();
+  world.ferries=[];world.cartography={named:new Map()};
+  world.townPublic=new Uint8Array(world.w*world.h).fill(1);
+  placeTownWatch(world);
+  const guards=world.townWatch;
+  for(let region=1;region<=8;region++){
+    const waits=[];
+    for(let i=0;i<8;i++){
+      const guard=guards.get('watch:'+region+':'+i);
+      world.townWatch=new Map([[guard.watchId,guard]]);
+      assert.equal(guard.watchBeat.length,i<6?1:2);
+      if(i<6){
+        guard.fx=P.fx=guard.x;guard.fy=P.fy=guard.y;
+        stepTownWatch(360);
+        assert.equal(guard.watchPhase,0);
+        assert.equal(guard.tx,undefined);
+        continue;
+      }
+      const legs=[];
+      for(let leg=0;leg<4;leg++){
+        const phase=guard.watchPhase;
+        [guard.x,guard.y]=guard.watchBeat[phase];
+        guard.fx=P.fx=guard.x;guard.fy=P.fy=guard.y;
+        let elapsed=0;
+        while(guard.watchPhase===phase&&elapsed<301){stepTownWatch(1);elapsed++;}
+        assert.ok(elapsed>=120&&elapsed<=300);
+        assert.equal(guard.watchPhase,1-phase);
+        legs.push(elapsed);
+      }
+      assert.equal(new Set(legs).size,4);
+      waits.push(legs);
+    }
+    for(let i=0;i<4;i++)assert.ok(Math.abs(waits[0][i]-waits[1][i])>=90);
+  }
+});
+
+test('an idle patrol responds to a wanted player immediately and resumes after pause, pursuit and a blocked leg',()=>{
+  const {world,P,host,context,functions:{stepWatchCombat,stepTownWatch}}=fixture();
+  const guard={x:3,y:2,fx:3,fy:2,npcLook:{},watchKit:{weapon:{stats:{dmg:100}}},
+    watchRegion:1,watchDuty:'patrol',watchPost:[3,2],watchBeat:[[3,2],[4,2]],watchPhase:0};
+  world.townWatch=new Map([['guard',guard]]);
+  const player={id:'player',standing:'wanted'},watch={id:'guard'},law={clock:1};
+  let attacks=0,open=false,paths=0;
+  Object.assign(host,{humanLaw:()=>law,humanFacts:()=>({watch:true}),humanRef:e=>e?watch:player,
+    humanIntent(source,target,action){
+      assert.equal(source,guard);assert.equal(target,null);assert.equal(action,'attack');attacks++;
+    }});
+  Object.assign(context,{sight:()=>true,CriminalLaw:{same:(a,b)=>a===b,eligibility:()=>({lawful:true})},
+    creatureEdgeClear:()=>true,combatStepClear:()=>true,LiveCombat:{pathStep:()=>{paths++;return open?[4,2]:null;}}});
+  stepTownWatch(5);
+  assert.equal(guard.watchWait,5);
+  host.combatRunning=()=>false;stepTownWatch(300);host.combatRunning=()=>true;
+  P.venueFloor={};stepTownWatch(300);P.venueFloor=null;
+  P.fx=38;stepTownWatch(300);P.fx=2;
+  assert.equal(guard.watchWait,5);
+  stepWatchCombat(.02);
+  assert.equal(attacks,1);
+  assert.equal(guard.watchEngaged.victim,player);
+  stepTownWatch(300);
+  assert.equal(guard.watchWait,5);
+  law.clock+=36;stepWatchCombat(.02);
+  assert.equal(guard.watchEngaged,null);
+  stepTownWatch(300);
+  assert.equal(guard.watchPhase,1);
+  stepTownWatch(.05);
+  assert.equal(paths,1);assert.equal(guard.x,3);
+  open=true;stepTownWatch(.35);
+  assert.equal(paths,2);assert.equal(guard.x,4);assert.equal(guard.npcRun,false);
+  stepTownWatch(1);
+  assert.equal(guard.fx,4);assert.equal(guard.tx,null);
 });
 
 test('the same watch actor walks a patrol step and runs on pursuit',()=>{
