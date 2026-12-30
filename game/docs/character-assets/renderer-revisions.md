@@ -60,7 +60,17 @@ Compared the same synthetic bodies, clothing and mark in Chromium and WebKit aga
 | [field_painter.js](../../src/rendering/field_painter.js) | `0a30f4cb2d0f9da1412fbe404eff36e9190021cada3c1eb24251d030a9451ee6` |
 | [field_strips.js](../../src/rendering/field_strips.js) | `afbba2069d3159c2cb5e2d84d9ed7fcac32850f8f324401d8a58eea7a4020bc3` |
 
+## Bag artwork readiness
+
+Planned alongside the movement work. The Bag can wait for the promise of its current paper doll. The portrait request, cache, drawing order, fitted pixels, scale and return value stay the same. A new opening has its own canvas. Check the first reveal and close while the sheet is outstanding in the [carry journey](../../qa/journey/carry.cjs).
+
+| Renderer | SHA-256 |
+| --- | --- |
+| [character_portrait.js](../../src/character_portrait.js) | `7667bcca350bcb9bbc56892faa6f1ff16616b52d0e56ff9b493bc104b2d9f568` |
+
 ## Decision log
+
+- 2026-12-30. Expose completion of an existing doll request for the Bag preview without scheduling a second render.
 
 - 2026-12-30. Record the planned gait rectangles, fitted sources and original transformed donors separately from earlier registrations.
 

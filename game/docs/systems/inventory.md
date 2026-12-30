@@ -12,6 +12,8 @@ A character can keep more gear than they can move with. Dropping a stack, storin
 
 ## Bag and kits
 
+On first opening, the [Bag frame](../../src/interface/menu_inventory.js) shows “Opening bag…” in the existing preview. The grid, worn slots, counts and portrait appear together after the icon sheets, individual images and paper doll settle. A missing image does not block the others. After 1.5 seconds the player can use the Bag even if a request is still pending. Close stays available throughout. Selection, scrolling, equipment updates and returning from inspection do not restart the preview.
+
 - In Bag, keep the paper doll and equipment available while browsing. Spare gear and items share one scrolling grid. A compact Profession kits row sits above the portrait. Show the carried weight and any slowdown. When space allows, show the Worn Gear heading. Label both occupied and empty slots, including Head and Weapon. Show names on inspection and provide accessible names for icons. Equipment supports drag and drop, tap and keyboard input.
 - The Bag stays visible behind a smaller window when inspecting a carried or worn item. Tap the X in the upper right to close only the item window. The same tab, selection and scroll position return. A finger can move inside the X target. Leaving the button cancels the press. Inventory dragging retains its own threshold.
 - Stack quantities and profession compartments follow their own limits. A kit shows its tier, compartment counts and empty slots. Bait stays separate from lure slots.
@@ -95,6 +97,8 @@ The pile store binds owner and world, keeps a monotonic serial for pile and stac
 NPC scavenging and wildlife eating dropped food remain deferred pending separate design review. See the tiers in [profession inventory](../../src/profession_inventory.js) for tool limits, supply stacks, personal catches and upgrade gold.
 
 ## Decision log
+
+- 2026-12-30. Plan a single reveal for each new Bag. Exercise delayed artwork with the same carried items, controls and return path.
 
 - 2026-12-28. Planned for Northline. Keep the creature satchel live until a committed action needs a query.
 
