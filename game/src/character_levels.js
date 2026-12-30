@@ -239,10 +239,7 @@ const CharacterLevels = (() => {
     let baseXp, family;
     if (source === 'kill') {
       if (!Number.isFinite(operation.danger) || operation.danger < 0) return refusal('invalid-danger');
-      const danger = operation.danger;
-      const earlyFloor = level <= 3 ? danger >= 20 ? 12 : danger >= 8 ? 8 : 0
-        : level <= 9 ? danger >= 32 ? 18 : danger >= 20 ? 12 : 0 : 0;
-      baseXp = Math.max(rewards.killXP(danger), earlyFloor);
+      baseXp = rewards.killXP(operation.danger, operation.variant);
     } else if (source === 'profession') {
       family = operation.activity === 'harvest' ? 'field' : operation.activity;
       if (typeof family !== 'string' || !integer(operation.tier, 1, 8)) return refusal('invalid-profession-outcome');

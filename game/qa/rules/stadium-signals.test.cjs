@@ -7,6 +7,27 @@ const fs = require('node:fs');
 const grounds = require('../../src/pilgrimage_competition_grounds');
 const competition = require('../../src/pilgrimage_competition');
 const calendar = require('../../src/world_calendar');
+const fights=require(sourcePath('pilgrimage_competition_fight'));
+
+test('Grand timing excludes SQL, includes missed attacks and waits for the committed strike',()=>{
+  const fighter=competition.exhibition(8),e={};
+  const grand=fights.encounter(e,fighter),regular=fights.encounter(e,fighter,'spectator');
+  assert.equal(grand.foe.hp,270);
+  assert.equal(grand.diff,100);
+  assert.ok(regular.foe.hp<grand.foe.hp);
+  assert.equal(grand.opponent.trial.guardSkill,100);
+  assert.equal(fights.clock(7,'official'),null);
+  assert.equal(fights.clock(8,'spectator'),null);
+  const timer=fights.clock(8,'official');
+  assert.equal(fights.advanceClock(timer,90,true,false),'');
+  assert.deepEqual(timer,{attacks:8,seconds:45});
+  assert.equal(fights.advanceClock(timer,44,false,false),'');
+  timer.attacks=0;
+  assert.equal(fights.advanceClock(timer,2,false,true),'');
+  assert.equal(fights.result(8,0),'win');
+  assert.equal(fights.advanceClock(timer,.01,false,false),'No attacks left');
+  assert.equal(fights.advanceClock(fights.clock(8,'official'),45,false,false),'Time expired');
+});
 const scene = ['scene_pilgrimage_stadium','scene_pilgrimage'].map(name =>
   fs.readFileSync(require.resolve('../../src/'+name),'utf8')).join('\n');
 

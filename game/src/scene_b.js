@@ -6264,7 +6264,7 @@
     const z=zoom*dpr;
     let front=null;
     actorRects.length=0;
-    function draw(image,x,y,w,h,flip,alpha,flash,water,clip){
+    function draw(image,x,y,w,h,flip,alpha,flash,water,clip,hidden){
       const dx=4*w/image.width,dy=4*h/image.height;
       if(x+w+dx<0||y+h+dy<0||x-dx>vw||y-dy>vh)return front||cx;
       actorRects.push({left:(x-dx)*K,right:(x+w+dx)*K,top:(y-dy)*K,bottom:(y+h+dy)*K});
@@ -6290,6 +6290,7 @@
       ox.translate(flip?x+w:x,y);
       if(flip)ox.scale(-1,1);
       ox.drawImage(actorEdge(image),-dx,-dy,w+2*dx,h+2*dy);
+      if(hidden)ox.filter='grayscale(1) brightness(1.25)';
       ox.drawImage(image.detail,0,0,w,h);
       if(flash){
         ox.globalCompositeOperation='lighter';
@@ -6829,7 +6830,9 @@
         e.rendered={creature:true,headX:px+(lo+hi)/2*factor,topY:py+top*factor,left:px+lo*factor,right:px+hi*factor,bottom:py+bottom*factor};
       }
       if(me)heroPaintImage=im;
-      list.push([depth + (bars.length && (me || bars.some(b => b.e === e)) ? 4000 : 0), im, px, py, flip, sc, e.flash > 0 ? 1 : 0, e.dying != null ? Math.max(0, e.dying) : me && host.visibility && host.visibility().hidden ? .45 : 1, 0, me && s.fx && im.mask ? s.fx : null, null, creature]);
+      const concealed=me&&host.visibility?.().hidden;
+      list.push([depth + (bars.length && (me || bars.some(b => b.e === e)) ? 4000 : 0), im, px, py, flip, sc, e.flash > 0 ? 1 : 0, e.dying != null ? Math.max(0, e.dying) : concealed ? .68 : 1, 0, me && s.fx && im.mask ? s.fx : null, null, creature]);
+      if(concealed)list.at(-1).concealed=true;
       if(swimming&&native?.painted&&native.anchor[1]>im.height*.8){
         const layer=list.at(-1);
         layer.submerged=lh(im)*.26*sc;
@@ -6948,7 +6951,7 @@
     for (const layer of list) { if(layer.householdWindowOnly)continue; if((tallyView||layer.householdFurnishing||layer.boat||layer.waterContact)&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = layerPixel(px - ox0,layer.playerScreen?.logicalX), Y = layerPixel(py - oy0,layer.playerScreen?.logicalY), w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1);
     if(im.characterStudy&&im.detail){
       const surface=layer.wade?Y+((im.originY??im.height)/K-wadeHeight(layer.wade))*sc:null;
-      g=people.draw(im,X,Y,w,h,flip,al,fl,surface,layer.floorClip);
+      g=people.draw(im,X,Y,w,h,flip,al,fl,surface,layer.floorClip,layer.concealed);
       if(layer.wade)wadeContact(g,im,X,Y,flip,sc,layer.wade,al,now);
       continue;
     }
@@ -7007,6 +7010,7 @@
     drawCreatureBreaths(g,ox0,oy0);
     // blows and bolts
     for (const s of slashes) { if(s.breath)continue; const u=s.t/(s.d||.2),[X,Y]=tallyEffectPoint(s.x,s.y,4+(s.rise||0)*u*T,ox0,oy0);
+      if(s.paintedCue){drawCombatCue(g,s,u,ox0,oy0,SeasonalEnvironment.settings().reducedEffects);continue;}
       if(s.groundMark){
         g.save();
         g.globalAlpha=.82*(1-u*u);
@@ -7027,14 +7031,27 @@
         }
         g.translate(X,Y);
         if(s.large)g.scale(1.65,1.65);
-        Effects.drawMagic(g,s.style,s.phase,u);
+        if(!paintStrike(g,materialRow(s.style.id),s.phase==='cast'?0:3,15+u*11))Effects.drawMagic(g,s.style,s.phase,u);
         g.restore();continue;
+      }
+      if(!s.row||s.row===1||s.row===3&&s.f===2){
+        g.save();g.translate(X,Y-4);
+        if(s.from){
+          const [a,b]=tallyEffectPoint(s.from[0],s.from[1],4,ox0,oy0);
+          g.rotate(Math.atan2(Y-b,X-a));
+        }else if(s.flip)g.scale(-1,1);
+        g.globalAlpha=1-u*u;
+        const painted=paintStrike(g,3,(s.row?2:0)+(u<.48?0:1),s.row?19:25);
+        g.restore();
+        if(painted)continue;
       }
       const one = s.f != null, fi = artFx(s.row || 0, one ? s.f : Math.min(3, Math.floor(u * 4)));
       if (fi) { const k = one ? .65 + .35 * Math.min(1, u * 3) : 1; g.save(); g.globalAlpha = one ? Math.min(1, (1 - u) * 2.5) : 1; if (s.flip && !s.row) { g.translate(2 * X, 0); g.scale(-1, 1); } g.drawImage(fi, X - lw(fi) * k / 2, Y - lh(fi) * k / 2, lw(fi) * k, lh(fi) * k); g.restore(); continue; } if (s.row) continue; g.strokeStyle = `rgba(255,255,240,${1 - u})`; g.lineWidth = 2.5; g.lineCap = 'round'; g.beginPath(); g.arc(X + (s.flip ? 4 : -4), Y, 9, (s.flip ? Math.PI : 0) - 1.1 + u * 1.6, (s.flip ? Math.PI : 0) + .2 + u * 1.6); g.stroke(); }
     for (const s of shots) { const u=Math.min(1,s.t/FLIGHT),[X,Y]=tallyEffectPoint(s.x+(s.tx-s.x)*u,s.y+(s.ty-s.y)*u,6,ox0,oy0);
       g.save(); g.translate(X, Y); const [dx,dy]=projectHeading(s.tx-s.x,s.ty-s.y);g.rotate(Math.atan2(dy,dx));
-      if (s.style) Effects.drawMagic(g, s.style, 'flight', u);
+      if (s.style) {
+        if(!paintStrike(g,materialRow(s.style.id),u<.35?1:2,23,-4))Effects.drawMagic(g,s.style,'flight',u);
+      }
       else { g.strokeStyle = '#e8d4a3'; g.lineWidth = 1; g.beginPath(); g.moveTo(-9, 0); g.lineTo(7, 0); g.lineTo(3, -2); g.moveTo(7, 0); g.lineTo(3, 2); g.stroke(); }
       g.restore(); }
     paintAmbientWildlife(g,now);
@@ -8952,6 +8969,54 @@
     return [x/3,y/3];
   }
 
+  // The cut edges are shared between adjacent cells on the 1254 px sheet.
+  // Draw directly from source so no per-frame copy of the large atlas is needed.
+  const combatSheet='combat-effects.png';
+  const effectCuts=[0,314,627,941,1254];
+  function paintStrike(g,row,frame,size,offset=0){
+    if(typeof img!=='function')return false;
+    const art=img(combatSheet,false,false);
+    if(!art?.ok)return false;
+    const x=effectCuts[frame], y=effectCuts[row];
+    g.imageSmoothingEnabled=true;
+    g.drawImage(art.im,x,y,effectCuts[frame+1]-x,effectCuts[row+1]-y,offset-size/2,-size/2,size,size);
+    return true;
+  }
+  const materialRow=element=>['fire','sun','light'].includes(element)?0:
+    ['poison','marsh','grave'].includes(element)?2:1;
+  function drawCombatCue(g,s,u,ox,oy,reduced) {
+    const casting=s.phase==='cast', flying=s.phase==='flight',around=s.shape==='ring';
+    const p=casting||around?0:flying?u:1;
+    const [sx,sy]=tallyEffectPoint(s.x,s.y,11,ox,oy);
+    const [ex,ey]=tallyEffectPoint(s.tx,s.ty,11,ox,oy);
+    const dx=ex-sx,dy=ey-sy;
+    const x=sx+dx*p,y=sy+dy*p;
+    g.save();g.translate(x,y);
+    g.rotate(Math.atan2(dy,dx));
+    if(casting&&Math.hypot(dx,dy)>.01)g.translate(5,0);
+    if(s.magic){
+      const frame=casting?0:flying?(u<.35?1:2):3;
+      const size=casting?8+u*12:flying?(s.element==='fire'?27:21):14+u*17;
+      if(!casting&&!flying)g.globalAlpha=1-u*u;
+      paintStrike(g,materialRow(s.element),frame,size,flying?-size*.23:0);
+    }else if(s.arrow&&flying){
+      g.fillStyle='#905829';g.fillRect(-10,-.6,13,1.2);
+      g.fillStyle='#f0dec0';g.fillRect(-10,-1.3,3,.8);g.fillRect(-10,.5,3,.8);
+      g.fillStyle='#d3d6d0';g.beginPath();g.moveTo(5,0);g.lineTo(1,-1.65);g.lineTo(1,1.65);g.fill();
+    }else if(s.hurl&&flying&&s.image?.naturalWidth){
+      g.rotate(s.axe&&!reduced?u*4*Math.PI:Math.PI/4);
+      g.drawImage(s.image,-9,-9,18,18);
+    }else{
+      const frame=s.hurl||s.arrow?(u<.5?2:3):Math.min(3,Math.floor(u*4));
+      const size=around?48:s.shape==='arc'?38:22;
+      g.globalAlpha=Math.min(1,(1-u)*4);
+      for(let i=0;i<(around?3:1);i++){
+        if(around)g.rotate(2*Math.PI/3+(reduced?0:u*1.3));
+        paintStrike(g,3,frame,size);
+      }
+    }
+    g.restore();
+  }
   function drawCreatureFlights(g,ox,oy) {
     for(const {attack,origin,at,end,age,artMouth} of map.creatureFlights||[]){
       const style=Effects.creatureSpell(attack.style);
@@ -8973,7 +9038,10 @@
           g.fillStyle=glow;g.fillRect(-18,-15,34,30);
           g.fillStyle='#f1873a';g.globalAlpha=.65;
           for(let i=0;i<5;i++)g.fillRect(-9-i*4,Math.sin(age*22+i*1.8)*4,2,2);
-        }else Effects.drawMagic(g,style,attack.type==='line'?'cast':'flight',attack.delay?age/attack.delay:age);
+        }
+        g.globalAlpha=1;
+        if(attack.type!=='shot'||!paintStrike(g,materialRow(attack.style),age<.12?1:2,attack.burst?31:22,-5))
+          Effects.drawMagic(g,style,attack.type==='line'?'cast':'flight',attack.delay?age/attack.delay:age);
       }else{
         g.strokeStyle='#f5d9a2';g.lineWidth=1.5;
         g.beginPath();g.moveTo(-7,0);g.lineTo(4,0);g.stroke();
@@ -8994,10 +9062,9 @@
         if(!clearSight(x,y,...target))continue;
         const [px,py]=tallyEffectPoint(...target,10+10*(1-phase),ox,oy);
         g.save();g.globalAlpha=(1-phase)*.85;g.translate(px,py);
-        const size=2+phase*5;
-        const fire=g.createRadialGradient(0,0,0,0,0,size);
-        fire.addColorStop(0,'#fff2bc');fire.addColorStop(.4,'#ff9149');fire.addColorStop(1,'transparent');
-        g.fillStyle=fire;g.fillRect(-size,-size,size*2,size*2);
+        const [dx,dy]=projectHeading(target[0]-x,target[1]-y);
+        g.rotate(Math.atan2(dy,dx));
+        paintStrike(g,0,phase<.4?1:phase<.8?2:3,13+phase*14);
         g.restore();
       }
     }
@@ -9147,6 +9214,22 @@
     FieldIntent.remember(P,definition,kind);
   }
   const FX = {
+    painted(cue,weapon,definition){
+      if(!P||!map)return;
+      if(cue.phase!=='impact'){
+        beginPlayerAction(definition, cue.magic?'spell':cue.arrow?'archery':'hit',{fx:cue.tx,fy:cue.ty});
+        if(cue.phase==='cast')P.atk=P.atkDuration=cue.d;
+      }
+      if(cue.hurl&&weapon){
+        let frame=householdEquipmentImages.get(weapon);
+        if(!frame){
+          const url=equipmentIcon(weapon);
+          if(url){frame=new Image();frame.src=url;householdEquipmentImages.set(weapon,frame);}
+        }
+        cue.image=frame;
+      }
+      slashes.push(cue);
+    },
     technique(definition){beginPlayerAction(definition);},
     defeat(e) {
       const family = Effects.reaction(e);
@@ -9195,20 +9278,23 @@
     swing(a, b, kind, style, paintedLanded = false, definition) {
       const A = who(a), B = who(b);
       if (!A || !B) return;
-      if (a === 'me')beginPlayerAction(definition,kind,B);
+      if (a === 'me'&&kind!=='spell'&&kind!=='archery'&&definition?.effect!=='hurl')beginPlayerAction(definition,kind,B);
+      else if(a==='me'&&!definition)beginPlayerAction(definition,kind,B);
       else if (AD?.painted && A.npcLook && !paintedLanded) playHumanAction(A,B,kind === 'spell' ? 'cast' : 'attack',500,kind);
       const dx = B.fx - A.fx, dy = B.fy - A.fy, d = Math.hypot(dx, dy) || 1;
       if (kind === 'spell') {
         if (a !== 'me') emit('creature', Effects.attackSound(A));
         style = style || Effects.spell(1); emit('cast', style);
+        if(a==='me'&&definition?.discipline==='magery')return;
         slashes.push({ x: A.fx, y: A.fy, t: 0, style, phase: 'cast', d: FLIGHT });
         shots.push({ x: A.fx, y: A.fy, tx: B.fx, ty: B.fy, target: b, style, t: 0 }); return;
       }
       emit(a !== 'me' ? 'creature' : kind === 'fencing' ? 'thrust' : kind === 'archery' ? 'bow' : 'swing', a !== 'me' ? Effects.attackSound(A) : null);
+      if(a==='me'&&(definition?.discipline==='archery'||['lunge','area','hurl','backstab'].includes(definition?.effect)))return;
       if (kind === 'archery') { shots.push({ x: A.fx, y: A.fy, tx: B.fx, ty: B.fy, target: b, t: 0 }); return; }
       // The baked human performance already contains its weight shift and step.
       if(!AD?.painted||(a!=='me'&&!A.npcLook))anims.push({ t: 0, d: .2, f: u => { const s = Math.sin(u * Math.PI) * .45; A.ax = dx / d * s; A.ay = dy / d * s; }, end: () => { A.ax = A.ay = 0; } });
-      slashes.push({ x: B.fx, y: B.fy, t: 0, flip: dx < 0 });
+      slashes.push({ x: B.fx, y: B.fy, t: 0, from:[A.fx,A.fy],flip: dx < 0 });
     },
     hit(b, txt, col, immediate=false, guarded=false, wounded=false) {
       const s=!immediate&&shots.find(s=>s.target===b&&!s.impact);

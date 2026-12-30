@@ -44,11 +44,29 @@ const PilgrimageCompetitionFight = (() => {
   function encounter(entity, fighter, mode = 'official') {
     const config = profile(fighter);
     const circle = fighter.region;
+    const grand=mode==='official'&&circle===8;
+    if(mode==='official'&&circle>1)config.rank=[0,12,54,68,76,84,92,98,100][circle]-
+      (fighter.master||grand?0:4);
+    if(grand){
+      Object.assign(config,{hp:270,stamina:60,recovery:config.recovery*.72});
+      if(fighter.style!=='punish')Object.assign(config,{windup:.65,reach:2.1,pattern:'sweep'});
+    }
     const role = fighter.style === 'heavy' || fighter.style === 'counter' ? 'brute' : 'fighter';
     const combat = { ...config, interval: config.windup + config.recovery, magic: config.weapon === 'spell' };
     return { kind: 'pilgrimage-bout', act: 'fight', ent: entity, title: fighter.name, r: circle, diff: config.rank, drole: role,
-      opponent: { circle, sql: circle, dangerCircle: circle, combat, pilgrimage: mode },
+      opponent: { circle, sql: circle, dangerCircle: circle, combat, pilgrimage: mode,
+        ...(grand&&{trial:{opposed:100,guardSkill:100,guard:.035,damage:2.4,range:8}}) },
       foe: { hp: config.hp, max: config.hp, diff: config.rank, swings: 1 } };
+  }
+  // Per-bout, never persisted. The official ticket still owns the only settlement.
+  function clock(region,mode) {
+    return mode==='official'&&region===8?{seconds:45,attacks:8}:null;
+  }
+  function advanceClock(timer,dt,paused,resolving) {
+    if(!timer||paused)return '';
+    timer.seconds=Math.max(0,timer.seconds-dt);
+    if(resolving)return '';
+    return timer.attacks<=0?'No attacks left':timer.seconds<=0?'Time expired':'';
   }
   function snapshotResources(actor) {
     return Object.fromEntries(supplyFields.filter(key => Object.hasOwn(actor, key))
@@ -307,6 +325,6 @@ const PilgrimageCompetitionFight = (() => {
     if (match.result) match.flights.length = 0;
   }
 
-  return { profile, encounter, snapshotResources, restore, rest, result, stepLive, watch, stepWatch };
+  return { profile, encounter, clock, advanceClock, snapshotResources, restore, rest, result, stepLive, watch, stepWatch };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = PilgrimageCompetitionFight;

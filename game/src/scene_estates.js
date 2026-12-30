@@ -573,7 +573,7 @@
   const householdShapes={
     table:[.94,.77],desk:[1.35,.76],shelf:[.9,.53],bed:[.8,1.51],
     bench:[1.45,.63],chair:[.63,.63],stool:[.54,.54],chest:[.85,.61],basket:[.55,.55],
-    rug:[1.29,1.10],frame:[.77,.09],
+    rug:[1.29,1.10],frame:[.77,.09],rack:[.94,.09],stand:[.68,.53],
   };
   const householdSize=piece=>householdShapes[piece.shape]||(piece.shape==='weapon'?[.94,.25]:piece.shape==='cup'?[.16,.16]:[.38,.38]);
   const householdDescriptorIds={table:'dining-table',desk:'drafting-desk',shelf:'wall-bookcase',chair:'chair',
@@ -710,6 +710,9 @@
       if(geo)for(const [x,y] of householdCells(geo))occupied.add(y*plan.w+x);
     }
     for(const piece of moving){
+      if(piece.transform?.kind==='fitted')continue; // Rigid attachment, inside the parent's footprint.
+      if(piece.shape==='rack'&&piece.transform.kind!=='wall')return 'Choose a solid wall for the rack.';
+      if(piece.shape==='stand'&&piece.transform.kind!=='floor')return 'Place the armor stand on the floor.';
       const tr=piece.transform,geo=householdGeometry(piece,list);
       if(!geo)return 'Choose an empty surface.';
       if(tr.kind==='floor'){
@@ -719,7 +722,7 @@
       }else if(tr.kind==='wall'){
         const outer=tr.x<1||tr.y<1||tr.x>plan.w-1||tr.y>plan.h-1;
         const [dx,dy]=[[0,1],[-1,0],[0,-1],[1,0]][tr.turn];
-        if(!['frame','lamp'].includes(piece.shape)||tile(Math.floor(tr.x),Math.floor(tr.y))!==Buildings.WALL||
+        if(!['frame','lamp','rack'].includes(piece.shape)||tile(Math.floor(tr.x),Math.floor(tr.y))!==Buildings.WALL||
           tile(Math.floor(tr.x)+dx,Math.floor(tr.y)+dy)!==Buildings.FLOOR||
           outer&&(tr.face!=='north'||Math.floor(tr.x)%2===0))return 'Choose a solid wall bay.';
       }else{
@@ -794,12 +797,47 @@
     }
     for(const piece of list){
       const geo=householdGeometry(piece,list);
-      if(geo)paint(piece,geo);
+      if(geo){
+        if(piece.shape==='stand'||piece.shape==='rack')
+          geo.fitted=list.find(p=>p.transform?.kind==='fitted'&&p.transform.parent===piece.id);
+        paint(piece,geo);
+      }
     }
   }
 
   const householdEquipmentImages=new WeakMap();
+  function householdMountPaint(g,home,piece,geo,project) {
+    const rack=piece.shape==='rack',tier=Number((piece.payload?.key||piece.finish||'0').slice(-1));
+    const wood=['#70452c','#582d24','#282637'][tier], trim=['#be8956','#d9aa56','#f5d799'][tier];
+    const rear=rack&&piece.transform.y<1&&geo.turn===0&&home.blueprint&&tallyView;
+    const [x,y]=project(geo.x,rear?.015:geo.y,geo.z*1.5);
+    g.translate(x,y);
+    if(geo.turn>1)g.scale(-1,1);
+    if(geo.turn%2)g.scale(.82,1);
+    g.fillStyle='#231b1a';
+    if(rack){
+      g.fillRect(-9,-12,18,11);
+      g.fillStyle=wood;g.fillRect(-8,-11,16,9);
+      g.fillStyle=trim;g.fillRect(-8,-11,16,1);
+      for(const dx of [-6,5])g.fillRect(dx,-7,1,3);
+    }else{
+      g.fillRect(-6,-2,12,2);g.fillRect(-2,-18,4,17);
+      g.fillStyle=wood;g.fillRect(-5,-3,10,2);g.fillRect(-1,-18,2,16);
+      g.fillRect(-6,-15,12,3);g.fillStyle=trim;
+      g.fillRect(-5,-3,10,1);g.fillRect(-6,-15,12,1);g.fillRect(-1,-19,2,2);
+    }
+    if(tier>0){
+      g.fillStyle=trim;
+      for(const dx of [-1,1])g.fillRect(dx*(rack?8:5)-.5,rack?-11:-16,1.5,3);
+    }
+    if(geo.fitted){
+      g.translate(0,rack?-6:-10);
+      if(rack)g.rotate(Math.PI/4);
+      householdPiecePaint(g,home,geo.fitted,{turn:0,x:0,y:0,z:0},()=>[0,7]);
+    }
+  }
   function householdPiecePaint(g,home,piece,geo,project){
+    if(piece.shape==='stand'||piece.shape==='rack')return householdMountPaint(g,home,piece,geo,project);
     const key=({chair:'stool'})[piece.shape]||piece.shape;
     const id=householdDescriptor(piece);
     if(BW_FURNISHINGS.get(id)?.surfaces.top||id==='wall-bookcase'){
@@ -873,7 +911,7 @@
         householdEquipmentImages.set(item,equipment);
       }
     }
-    const size=piece.shape==='weapon'?13:piece.shape==='cup'?7:9;
+    const size=piece.transform?.kind==='fitted'?14:piece.shape==='weapon'?13:piece.shape==='cup'?7:9;
     g.translate(sx,sy-size/2);
     if(piece.shape==='weapon')g.rotate(geo.turn*Math.PI/2);
     if(equipment?.naturalWidth)g.drawImage(equipment,-size/2,-size/2,size,size);

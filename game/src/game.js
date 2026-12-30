@@ -5305,6 +5305,15 @@
         if(closing)S.stamina=Math.max(0,S.stamina-5*dt);
       }
     }
+    const bout=rankedBout;
+    if(bout?.clock){
+      const reason=PilgrimageCompetitionFight.advanceClock(bout.clock,dt,livePaused(),Combat.inFlight?.(bout.master));
+      if(reason){
+        bout.limit=reason;
+        finishFieldBout(false,false);
+        return;
+      }
+    }
     Combat.tick(dt,moving,swimming,closing);
   }
   function alertTownWatch(entry) {
@@ -5794,11 +5803,15 @@
     hidden:()=>CONCEAL.hidden,hideUnlocked:()=>S.tut>=1,hideReason:()=>S.tut<1?'Complete the first SQL lesson.':CONCEAL.hidden?'':mounted()?'Dismount before hiding.':Scene.observed()?'Break their line of sight or gain distance before hiding.':'',
     approaching:id=>Scene.approaching(id),
     hide:()=>toggleConcealment(),
+    offenseCommitted:e=>{
+      if(rankedBout?.clock&&rankedBout.master===e)rankedBout.clock.attacks--;
+    },
     actionReason:(d,e)=>{
       if(Scene.isSwimming())return 'Reach shore before using a technique.';
       if(d.target==='enemy'&&S.firstDay?.stage==='hunt'&&!S.firstDay.directions&&FirstDay.gull(e))
         return 'Talk to Tamsin before attacking.';
       if(!rankedBout)return '';
+      if(rankedBout.clock?.attacks<=0||rankedBout.clock?.seconds<=0)return 'The last attack is resolving.';
       if(d.target==='enemy'&&e!==rankedBout.master)return 'Finish the bout first.';
       if(d.effect==='hide'||d.id==='steal')return 'Unavailable during a ranked bout.';
       return '';
@@ -6946,7 +6959,12 @@
       if(st?f.ent.pocketsEmpty:dn&&!DP.victory(f.ent)){if(f===F)closeF();return;}
       if(!st&&dn)FirstDay.recordVaultSeal(S,DG,f.ent);
       if(st){S.stats.steals++;experience(S,{source:'profession',activity:'theft',tier:t,stream:'creature-theft',opportunity:life,eligibleXpShare:LiveCombat.assistXpShare(f.assistTier)});}
-      else{S.stats.kills++;f.killXpShare=LiveCombat.killXpShare(f.live?f.ent?.combat:f.foe);experience(S,{source:'kill',danger,opportunity:life,eligibleXpShare:f.killXpShare});}
+      else{
+        S.stats.kills++;
+        f.killXpShare=LiveCombat.killXpShare(f.live?f.ent?.combat:f.foe);
+        const variant=f.opponent?.combat?.key;
+        experience(S,{source:'kill',danger,variant,opportunity:life,eligibleXpShare:f.killXpShare});
+      }
       if (!f.ent.challengeBoss || DG?.rematch) o=monsterSpoils(f,lk);
       if(!st&&(f.inst?.elite||f.ent?.lieutenant||f.ent?.storyKeeper))combatReceipt(t,life,o);
       head=st?'Clean lift':f.title+' falls';
@@ -7293,7 +7311,9 @@
       const count=t.remaining==null?'':`<span class="next-sql" role="status" aria-label="${t.remaining} offensive actions until SQL">Next SQL: ${t.remaining}</span>`;
       const numeral=['0','I','II','III','IV','V','VI','VII','VIII','IX','X'][t.sqlCircle];
       const badge=numeral?`<span class="creature-circle" aria-label="Circle ${t.sqlCircle}">${numeral}</span>`:'';
-      const html=`${badge}<b>${esc(t.name||'Selected opponent')}</b>${hp}${count}<small>${esc(status)}</small>${rankedBout?'<small>Stadium bout</small>':''}`;
+      const timer=rankedBout?.clock;
+      const limit=timer?timer.attacks+' attacks left · '+Math.ceil(timer.seconds)+'s':'Stadium bout';
+      const html=`${badge}<b>${esc(t.name||'Selected opponent')}</b>${hp}${count}<small>${esc(status)}</small>${rankedBout?'<small>'+limit+'</small>':''}`;
       if(target.combatHtml!==html){
         target.combatHtml=html;
         target.innerHTML=html;
@@ -9617,7 +9637,7 @@
     const entity=Scene.beginPilgrimageBout(region,opponent,mode);
     if (!entity) return false;
     const config=rules.encounter(entity,opponent,mode);
-    rankedBout={owner:S,master:entity,resources:rules.snapshotResources(S),mode,config,stamp,
+    rankedBout={owner:S,master:entity,resources:rules.snapshotResources(S),mode,config,stamp,clock:rules.clock(region,mode),
       ticket:stamp && journeyTicket(stamp.outcomeId,{region})};
     rules.rest(S,{hp:maxHp(),mana:Progression.maxMana(S),stamina:maxStamina()});
     Sneaking.reveal(CONCEAL);
@@ -9666,7 +9686,7 @@
       event.kind==='title'?'Grand Champion · Your victory is recorded.':
       event.kind==='mark'?'Mark earned · '+tName(event.region):
       won?'Bout won. Return to the board for the next bell.':'Your draw has ended. Check the board for the next '+PilgrimageCompetition.tournamentName(event.region,true)+'.';
-    toast(text);
+    toast(bout.limit&&saved?bout.limit+'. '+text:text);
     renderHud();
   }
   function clearRankedBout(fieldResult) {
@@ -14468,7 +14488,8 @@
     const transform=existing?{...row.transform}:{floor,kind:'floor',x:player[0]+.5,y:player[1]-.5,turn:0};
     const piece=existing?{...row,transform}:{id:crypto.randomUUID(),owner:S.uid,name:row.name||'Material',icon:row.icon,shape:row.shape,transform};
     furnishingEdit={actor:S,world:houseWorld(),home:home.id,floor,row,existing,piece,quantity:1};
-    if(!existing&&row.shape==='frame')setFurnishingTarget('wall');
+    if(!existing&&['frame','rack'].includes(row.shape))setFurnishingTarget('wall');
+    if(!existing&&['rack','stand'].includes(row.shape))piece.finish=row.source.key;
     closeSheet();
     showFurnishing();
   }
@@ -14535,7 +14556,8 @@
       const payload=existing?list.find(p=>p.id===piece.id)?.payload:HousingFurnishings.take(S,row.source,qty);
       if(!payload)return 'This item or quantity is no longer available.';
       if(existing)PilgrimageExpeditions.clearSupport(houseWorld().pilgrimage.expeditions,home.id,piece.id);
-      const entry={...piece,payload};
+      // Never persist the menu's availability, notes or count on a move.
+      const entry=existing?{...list.find(p=>p.id===piece.id),transform:piece.transform}:{...piece,payload};
       updated=HousingFurnishings.withPieces(home,[...next,entry]);
       S.homes[S.homes.indexOf(home)]=updated;
       return true;
@@ -19183,7 +19205,16 @@
     if (entry.pageId === 'estate.furnish') {
       if (room?.home !== home || room.floor !== visit.floor || !HousingFurnishings.editable(home)) return null;
       const pieces = HousingFurnishings.pieces(home);
+      if(visit.mount){
+        const choices=HousingFurnishings.mountOptions(S,home,room.floor,visit.mount);
+        const items=choices.map(({id,it,existing})=>({id,name:it.name,icon:it.ic,
+          note:existing?'Return '+existing.name+' to bag and fit this instead':'Fit to '+choices[0].base.name}));
+        const item=items.find(row=>row.id===entry.detailsId);
+        return {available:true,homeName:home.name,mount:visit.mount,items,details:item?.note,detailIcon:item?.icon,
+          capacity:items.length?'Choose unequipped gear to display.':'No compatible unequipped gear in your bag.'};
+      }
       const floor = pieces.filter(piece => piece.transform?.floor === room.floor).map(piece => ({
+        note:piece.transform.kind==='fitted'?'Take from '+pieces.find(p=>p.id===piece.transform.parent)?.name:undefined,
         ...piece, count: furnishingQuantity(piece), reason: HousingFurnishings.linked(pieces, piece.id)
           .some(linked => !HousingFurnishings.editableBy(linked, S.uid)) ? 'Another character owns part of this furnishing.' : undefined
       }));
@@ -19374,6 +19405,32 @@
       },
       'buy-item': (entry, target) => update(() => buyHouseGood(target), entry, target),
       'claim-item': (entry, target) => update(() => claimHouseholdGood(target), entry, target),
+      'choose-mount'(entry,target,live) {
+        const base=live.packable?.find(p=>p.id===target);
+        if(!base||base.reason||!['stand','rack'].includes(base.shape))return menuRejected('This display is unavailable.');
+        Object.assign(registeredPlacesVisit(entry),{mount:target,packConfirmation:null});
+        return registeredMenus.refresh();
+      },
+      'cancel-fit'(entry) {
+        registeredPlacesVisit(entry).mount=null;
+        return registeredMenus.refresh();
+      },
+      'fit-item'(entry,target) {
+        const visit=registeredPlacesVisit(entry),room=Scene.householdContext();
+        if(!room||room.home!==visitHome(entry)||room.floor!==visit.floor||!visit.mount)return menuRejected('Return to the display.');
+        let updated;
+        const saved=farmCommit(()=>{
+          updated=HousingFurnishings.fit(S,room.home,room.floor,visit.mount,target,crypto.randomUUID());
+          if(!updated)return 'This item or display has changed.';
+          S.homes[S.homes.indexOf(room.home)]=updated;
+          return true;
+        });
+        if(saved!==true)return menuRejected(saved);
+        visit.mount=null;
+        Scene.householdUpdate(updated);
+        renderHud();
+        return registeredMenus.refresh();
+      },
       'place-item'(entry, target, live) {
         const item = live.items.find(row => row.id === target);
         startFurnishing(item);
@@ -19382,6 +19439,7 @@
       },
       move(entry, target, live) {
         const piece = live.items.find(row => row.id === target);
+        if(!piece?.placed||piece.transform.kind==='fitted')return menuRejected('Take the item off its display first.');
         startFurnishing(piece, true);
         openRegisteredPlacement();
         return menuOk();

@@ -28,9 +28,14 @@ const HousingFurnishings = (() => {
     item('stone-bench','Carved stone bench','mat4',145),
     item('marble-fountain','Marble fountain','mat4',360,'fountain')
   ];
-  const stock = region => local[region - 1] ? [...common, local[region - 1]] : [];
+  // Fixtures, never attributes of the equipment. Finishes carry no combat value.
+  const mounts = ['Oak','Ornate','Masterwork'].flatMap((finish,i)=>[
+    item('mount-weapon-'+i,finish+' weapon rack','w_swords_1',[500,2500,5000][i],'rack'),
+    item('mount-armor-'+i,finish+' armor stand','armor_2',[1500,5000,10000][i],'stand')
+  ]);
+  const stock = region => local[region - 1] ? [...common, local[region - 1], ...mounts] : [];
   const prize = item('p-exp-furnishing','The Porter’s Cup','draught',0,'cup');
-  const catalogItem = key => key===prize.key ? prize : common.find(row => row.key === key) || local.find(row => row.key === key) || stone.find(row => row.key === key);
+  const catalogItem = key => key===prize.key ? prize : common.find(row => row.key === key) || local.find(row => row.key === key) || stone.find(row => row.key === key) || mounts.find(row=>row.key===key);
   const BAG_LIMIT = 60;
   const stackMaps = ['food', 'mats', 'scr', 'dyes', 'farmGoods', 'furniture', 'houseGoods'];
   const counters = ['meat', 'bandages', 'tonics', 'hints', 'runes', 'blessd', 'gscr', 'prepared'];
@@ -67,7 +72,7 @@ const HousingFurnishings = (() => {
     if (arrays.includes(store)) {
       if (!value || typeof value !== 'object') return false;
       const list = slot[store] || [];
-      if (store === 'inv' && (list.some(row => row.id === value.id))) return false;
+      if (store === 'inv' && (list.length >= BAG_LIMIT || list.some(row => row.id === value.id))) return false;
       if (store === 'deeds' && list.some(row => row.uid === value.uid)) return false;
       (slot[store] ||= []).push(structuredClone(value));
       return true;
@@ -97,6 +102,34 @@ const HousingFurnishings = (() => {
     }
     return list.filter(piece => included.has(piece.id));
   }
-  return {stock, stone, catalogItem, stackMaps, counters, take, receive, newHouse, pieces, editable, withPieces, editableBy, recovery, linked};
+  function mountOptions(slot,home,floor,id) {
+    if(!editable(home)||!slot?.uid)return [];
+    const list=pieces(home), base=list.find(p=>p.id===id);
+    if(!base||base.owner!==slot.uid||base.transform?.floor!==floor||base.payload?.store!=='houseGoods'||
+      !mounts.some(m=>m.key===base.payload.key&&m.shape===base.shape))return [];
+    const group=linked(list,id), existing=group.find(p=>p!==base);
+    if(group.length>2||existing&&(existing.owner!==slot.uid||existing.transform.kind!=='fitted'||
+      existing.transform.floor!==floor||existing.payload?.store!=='inv'))return [];
+    const family=base.shape==='rack'?'weapon':'armor';
+    const suitable=it=>it.slot===family&&!it.starterOwner&&!it.trophy&&!it.fieldTool&&!it.fishingTool&&
+      !it.charter&&!it.quest&&!Object.values(slot.eq||{}).includes(it.id);
+    return (slot.inv||[]).filter(suitable).map(it=>({
+      id:JSON.stringify([base.id,it.id,existing?.id||null]),base,existing,it
+    }));
+  }
+  function fit(slot,home,floor,id,token,uid) {
+    const selection=mountOptions(slot,home,floor,id).find(row=>row.id===token);
+    if(!selection||!uid||pieces(home).some(p=>p.id===uid))return null;
+    const {existing,it}=selection;
+    const staged={...slot,inv:[...slot.inv]};
+    const payload=take(staged,{store:'inv',key:it.id},1);
+    if(!payload||existing&&!receive(staged,existing.payload))return null;
+    const fitted={id:uid,owner:slot.uid,name:it.name,icon:it.ic,shape:it.slot,payload,
+      transform:{kind:'fitted',floor,parent:id}};
+    const result=withPieces(home,[...pieces(home).filter(p=>p!==existing),fitted]);
+    slot.inv=staged.inv;
+    return result;
+  }
+  return {stock, stone, catalogItem, stackMaps, counters, take, receive, newHouse, pieces, editable, withPieces, editableBy, recovery, linked, mountOptions, fit};
 })();
 if (typeof module !== 'undefined') module.exports = HousingFurnishings;
