@@ -7,6 +7,53 @@ const Tracking=require(sourcePath('task_tracking'));
 const Competition=require(sourcePath('pilgrimage_competition'));
 const Calendar=require(sourcePath('world_calendar'));
 
+test('Painted attacks face the projected target at all eight bearings, including return fire',()=>{
+  const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const effects=fs.readFileSync(sourcePath('effects'),'utf8');
+  const {cue}=new Function(effects+';return CombatVisuals')();
+  const actors=src.slice(src.indexOf('  const materialRow='),src.indexOf('  function drawCreatureBreaths'));
+  const field={creatureFlights:[]};
+  const start={x:30,y:15};
+  const angles=[],points=[],paints=[];
+  const g={save(){},restore(){},translate:(x,y)=>points.push([x,y]),rotate:a=>angles.push(a)};
+  const art=(_g,row,frame)=>paints.push([row,frame]);
+  const blade={id:'swords.cleave',discipline:'swords',shape:'arc'};
+  assert.equal(cue('flight',start,{x:1,y:NaN},blade),null);
+  for(const project of [
+    (x,y,z,l,t)=>[x*16-l,y*16-t-z],
+    (x,y,z,l,t)=>[16*(x-y)-l,8*(x+y)-z-t],
+    (x,y,z,l,t)=>[16*(y+x)-l,8*(y-x)-z-t]
+  ]){
+    const [draw,enemy]=new Function('map','tallyEffectPoint','paintStrike','Effects',actors+
+      ';return [drawCombatCue,drawCreatureFlights]')(field,project,art,{creatureSpell:()=>({})});
+    for(const dx of [-1,0,1])for(const dy of [-1,0,1]){
+      if(!dx&&!dy)continue;
+      const target={x:start.x+dx,y:start.y+dy};
+      const [x,y]=project(start.x,start.y,11,2,4);
+      const [u,v]=project(target.x,target.y,11,2,4);
+      const angle=Math.atan2(v-y,u-x);
+      for(const [i,element] of ['fire','cold','poison'].entries()){
+        const def={id:element,discipline:'magery',element,travel:.6,cast:.8};
+        for(const [phase,frame,p] of [['cast',0,0],['flight',2,.5],['impact',3,1]]){
+          points.length=0;
+          draw(g,cue(phase,start,target,def),.5,2,4,true);
+          assert.equal(angles.pop(),angle);
+          assert.deepEqual(points[0],[x+(u-x)*p,y+(v-y)*p]);
+          assert.deepEqual(paints.pop(),[i,frame]);
+        }
+      }
+      draw(g,cue('impact',start,target,blade),.33,2,4,true);
+      assert.equal(angles.pop(),angle);
+      assert.deepEqual(paints.pop(),[3,1]);
+      field.creatureFlights=[{attack:{type:'shot',style:'fire'},origin:[target.x,target.y],
+        at:[start.x+dx/2,start.y+dy/2],end:[start.x,start.y],age:.16}];
+      enemy(g,2,4);
+      assert.equal(angles.pop(),Math.atan2(y-v,x-u));
+      assert.deepEqual(paints.pop(),[0,2]);
+    }
+  }
+});
+
 test('The tracked tournament counts played days across a new year while the Journal keeps the date',()=>{
   const road=(absoluteDay,phase,status='closed')=>{
     const elapsedMs=Calendar.phaseStart(absoluteDay,phase);

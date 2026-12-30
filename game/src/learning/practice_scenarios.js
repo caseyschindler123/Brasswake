@@ -7,7 +7,7 @@ const PracticeScenarios = (() => {
   const scenario = (id,label,description,options=[]) => ({id,label,description,options});
   const group = (id,label,scenarios) => ({id,label,scenarios});
   const builds = [['swords','Sword and bandages'],['fencing','Fencing and stealth'],
-    ['archery','Bow'],['magery','Staff and spells']];
+    ['archery','Bow'],['magery','Staff and spells'],['axes','Axe'],['maces','Mace']];
   const groups = [
     group('world','Field and water',[
       scenario('shore','Shore and boat fishing','Tap a fishing ripple to cast. A nearly full hold has room for a small catch.',[
@@ -77,7 +77,7 @@ const PracticeScenarios = (() => {
   ];
   const catalogue = new Map(groups.flatMap(g=>g.scenarios.map(s=>[s.id,s])));
   const approach = [[0,1],[1,0],[0,-1],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]];
-  const disciplinePath = {swords:'warrior',fencing:'thief',archery:'warrior',magery:'mage'};
+  const disciplinePath = {swords:'warrior',axes:'warrior',maces:'warrior',fencing:'thief',archery:'warrior',magery:'mage'};
   const looks = {warrior:0,thief:2,mage:4,crafter:6};
   const creatures = {rat:['b101',1],crab:['b103',1],imp:['b104',1],bandit:['b401',4]};
   const tutorialPosition = {dummy:3,technique:8};

@@ -348,7 +348,7 @@ async function alchemy(ctx) {
   assert.notEqual(amount, undefined, result);
   await use(button('Continue'));
   await use(button('Bag'));
-  await button('Healing Draught · Quantity ' + (4 + amount)).waitFor();
+  await button('Healing Potion · Quantity ' + (4 + amount)).waitFor();
   await use(button('Close'));
   await ctx.page.locator('#registered-menu').waitFor({state:'hidden'});
   await scene(ctx.page);

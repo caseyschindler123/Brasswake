@@ -1,3 +1,25 @@
+// Combat owns the clock and all hits. These short-lived cues contain no hero,
+// enemy or inventory references. Scene changes clear them with ordinary FX.
+const CombatVisuals = (() => {
+  function cue(phase,actor,target,def) {
+    if(!actor||!def)return null;
+    const from=actor,to=target||actor;
+    if(![from.x,from.y,to.x,to.y].every(Number.isFinite))return null;
+    const magic=def.discipline==='magery',hurl=def.effect==='hurl',arrow=def.discipline==='archery';
+    const arc=def.shape==='arc'||def.shape==='ring'||def.effect==='lunge';
+    if(!magic&&!arc&&!hurl&&!arrow&&def.effect!=='backstab')return null;
+    const d=phase==='cast'?def.cast:phase==='flight'?def.travel:arc?.38:.30;
+    if(!(d>0)||!Number.isFinite(d))return null;
+    return {paintedCue:true,phase,t:0,d,x:from.x,y:from.y,tx:to.x,ty:to.y,
+      magic,hurl,arrow,shape:def.shape,element:def.element,action:def.id,axe:def.discipline==='axes'};
+  }
+  const send=phase=>(_s,a,b,def)=>{
+    const c=cue(phase,a,b,def);
+    if(c&&typeof Scene!=='undefined')Scene.FX?.painted?.(c,def.weapon,def);
+  };
+  return {cue,cast:send('cast'),strike:send('flight'),impact:send('impact')};
+})();
+
 /* Presentation only: spell Circles retain their existing combat rules. */
 const Effects = (() => {
   const SPELLS = [

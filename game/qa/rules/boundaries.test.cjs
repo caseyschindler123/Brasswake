@@ -4,6 +4,18 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Worlds = require('../../src/character_worlds');
 const Levels = require('../../src/character_levels');
+const rewards = require('../../src/advancement_rewards');
+
+test('a kill keeps the authored base XP through the entire level schedule',()=>{
+  for(const [key,xp] of [['b101@1',6],['b202@2',7],['dungeon:2:b202@2',9],['b804@8',74],['elite:b804@8',100]]){
+    for(const {level} of Levels.table){
+      assert.equal(rewards.pacedXP(rewards.killXP(90,key),level,'kill'),xp);
+    }
+  }
+  assert.ok(rewards.killXP(90,'b804@8')>rewards.killXP(90,'b801@8'));
+  assert.equal(rewards.killXP(NaN,'b804@8'),0);
+  assert.equal(rewards.killXP(20,'constructor'),12);
+});
 const Housing = require(sourcePath('housing_furnishings'));
 const Clock = require('../../src/world_calendar');
 const Battle = require('../../src/battle_rules');
@@ -64,6 +76,38 @@ test('household inventory rejects stale, equipped, oversized or duplicate transf
     {id:'desk',owner:'anne'},{id:'lamp',owner:'jo'}];
   assert.deepEqual(Housing.linked(deskItems,'desk').map(p=>p.id).sort(),['cup','desk','tray']);
   assert.equal(Housing.editableBy(deskItems[2],'jo'),false);
+});
+
+test('reusable mounts preserve one exact item, protection, provenance and household ownership',()=>{
+  const rack={id:'r',owner:'a',shape:'rack',payload:{store:'houseGoods',key:'mount-weapon-0',quantity:1},
+    transform:{kind:'wall',floor:1,x:1,y:1,turn:0}};
+  const hero={uid:'a',inv:[],eq:{}};
+  const original={slot:'weapon',id:'s',name:'Saber',stats:{atk:8},ins:true,stolen:true,shopBasis:73,magic:'storm'};
+  hero.inv=[structuredClone(original),{...original,id:'other'},{id:'chest',slot:'armor'}];
+  const home=Housing.withPieces({},[rack]);
+  assert.deepEqual(Housing.stock(2).filter(row=>row.key.startsWith('mount-')).map(row=>row.price),
+    [500,1500,2500,5000,5000,10000]);
+  assert.deepEqual(Housing.mountOptions({...hero,uid:'b'},home,1,'r'),[]);
+  assert.deepEqual(Housing.mountOptions(hero,home,0,'r'),[]);
+  const choices=Housing.mountOptions(hero,home,1,'r');
+  assert.equal(choices.length,2);
+  hero.eq.weapon='s';
+  assert.equal(Housing.fit(hero,home,1,'r',choices[0].id,'p'),null);
+  hero.eq={};
+  const displayed=JSON.parse(JSON.stringify(Housing.fit(hero,home,1,'r',choices[0].id,'p')));
+  assert.equal(hero.inv.length,2);
+  assert.equal(Housing.fit(hero,displayed,1,'r',choices[1].id,'stale'),null);
+  const group=Housing.linked(Housing.pieces(displayed),'r');
+  assert.equal(group.length,2);
+  assert.deepEqual(group[1].payload.value,original);
+  while(hero.inv.length<60)hero.inv.push({id:'f-'+hero.inv.length});
+  assert.equal(Housing.receive(hero,group[1].payload),false);
+  const swap=Housing.mountOptions(hero,displayed,1,'r')[0];
+  const moved=Housing.fit(hero,displayed,1,'r',swap.id,'next');
+  assert.deepEqual(hero.inv.at(-1),original);
+  assert.equal(hero.inv.length,60);
+  assert.equal(Housing.pieces(moved)[1].payload.value.id,'other');
+  assert.equal(Housing.pieces(moved).length,2);
 });
 
 test('trade quotes reject unsafe numbers, duplicate lines, stale prices and changed buyers', async () => {
@@ -179,7 +223,11 @@ test('all public patterns use real fits, grades, masses and matching shared offe
   for (let town=1; town<=8; town++) for (let day=0; day<4; day++) {
     const stock=role=>TownTrade.forge(town,role,day,false,factory);
     const arms = stock('weaponsmith'), protection = stock('armorer');
-    assert.deepEqual(arms.map(row=>row.price),[20,20,20,20,...Array(4).fill(weapons[town-1]),featured[town-1]]);
+    assert.deepEqual(arms.map(row=>row.price),[20,20,20,20,...Array(6).fill(weapons[town-1]),featured[town-1]]);
+    const blades=arms.filter(row=>row.line==='regional'&&row.item.w==='swords').map(row=>row.item.v);
+    assert.equal(blades.filter(v=>v<=2).length,1);
+    assert.equal(blades.filter(v=>v===3||v===4).length,1);
+    assert.equal(blades.filter(v=>v===5||v===6).length,1);
     assert.deepEqual(arms.slice(0,4).map(row=>row.item.w),['swords','fencing','archery','magery']);
     assert.equal(arms[2].name,'Ash short bow');
     const [robe,jerkin,mail,plate,off,head,hands,shield,cloak,scholar]=armor[town-1];

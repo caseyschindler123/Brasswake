@@ -13,7 +13,7 @@ const MenuLedger = (() => {
   });
   const numerals = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
   const sections = [
-    ['progress', 'Progress'], ['lessons', 'Lessons'], ['sandbox', 'Sandbox'], ['exams', 'Exams']
+    ['progress', 'Progress'], ['lessons', 'Lessons'], ['sandbox', 'Free practice'], ['exams', 'Exams']
   ].map(([id, label]) => ({ id, label, actionId: 'ledger.section' }));
   const action = (id, label, role = 'secondary', destination) => ({
     id, label, role, command: id, ...(destination ? { destination } : {})
@@ -54,7 +54,7 @@ const MenuLedger = (() => {
     'ledger.lessons.intro': { title: 'First SQL lesson', parents: ['lessons'], workspace: 'first-sql-reference' },
     'ledger.lessons.reader': { title: 'Lesson', parents: ['lessons'], next: ['ledger.lessons.practice', 'ledger.lessons.history'] },
     'ledger.lessons.history': { title: 'Lesson history', next: ['ledger.lessons.history'] },
-    'ledger.lessons.dojo': { title: 'Dojo practice', entryPoints: ['dojo.learn'], parents: ['lessons'], next: ['ledger.lessons.specialist', 'ledger.lessons.reader'] },
+    'ledger.lessons.dojo': { title: 'Monastery training', entryPoints: ['dojo.learn'], parents: ['lessons'], next: ['ledger.lessons.specialist', 'ledger.lessons.reader'] },
     'ledger.lessons.specialist': { title: 'Specialist practice', entryPoints: ['student'], next: ['ledger.lessons.reader'] },
     'ledger.lessons.practice': { title: 'Guided practice', workspace: 'guided-lesson' },
     'ledger.lessons.drillList': { title: 'Daily drills', entryPoints: ['board'], parents: ['lessons'], next: ['ledger.lessons.drill', 'ledger.lessons.feedback'] },
@@ -344,7 +344,7 @@ const MenuLedger = (() => {
     };
     const pages = [
       {
-        ...base, id: 'ledger.progress', title: 'Ledger', sections,
+        ...base, id: 'ledger.progress', title: 'SQL practice', sections,
         entryPoints: ['hud.ledger', 'guide.ledger', 'ledger.lessons', 'ledger.sandbox', 'ledger.exams'],
         actions: [action('ledger.section', 'Section', 'section'),
           action('ledger.circle', 'Circle details', 'secondary', 'ledger.circle'),

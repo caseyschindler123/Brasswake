@@ -15,7 +15,7 @@ test('one small stack or one eligible spare moves to a thief and remains recover
   const take=pick=>Pickpockets.transfer(bag,true,thief,pick);
   assert.equal(take({key:'item',itemId:'ring',count:1}),false);
   delete bag.eq.ring;
-  for(const flag of ['ins','bless','unique','quest','charter','reserved','advancement','bound','fieldTool']){
+  for(const flag of ['ins','bless','unique','quest','charter','reserved','advancement','bound','fieldTool','starterOwner','consignment']){
     bag.inv=[{...gear,[flag]:true}];
     assert.equal(take({key:'item',itemId:'ring',count:1}),false);
   }
@@ -36,6 +36,7 @@ test('one small stack or one eligible spare moves to a thief and remains recover
   const copy=Adventurers.normalize(JSON.parse(JSON.stringify(roster)),1).people[128];
   const loot=Adventurers.remains(copy);
   assert.deepEqual(loot.items,[gear]);
+  assert.equal(loot.items[0].stolen,true);
   assert.equal(loot.tonics,1);
   assert.equal(loot.mats[2],1);
   Adventurers.updateRemains(copy,{...loot,tonics:0});

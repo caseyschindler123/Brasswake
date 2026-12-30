@@ -47,6 +47,24 @@ test('the issued weapon alone stays bound through swaps, death and storage for a
   }
 });
 
+test('axe and mace starter receipts use the actual discipline and keep legacy owners bound',()=>{
+  for(const [skill,v] of [['swords',0],['axes',3],['maces',5]]) {
+    const actor=fresh();
+    actor.startingDiscipline=skill;
+    assert.equal(Weapon.starterVariant(skill),v);
+    const original={...gear('issued'),v};
+    assert.equal(Weapon.claim(actor,{...gear('other'),v:v?0:3}),false);
+    assert.equal(Weapon.claim(actor,original),true);
+    assert.equal(actor.starterWeapon.skill,skill);
+    assert.equal(actor.startingDiscipline,skill);
+    actor.starterWeapon.skill='swords';
+    Weapon.migrate(actor,0);
+    assert.equal(actor.starterWeapon.skill,skill);
+    assert.ok(Weapon.matches(actor,original));
+    assert.deepEqual(Weapon.choices(actor),[]);
+  }
+});
+
 test('verified originals can return from either remains format once, leaving other loot and upgrades alone',()=>{
   for(const modern of [true,false]) {
     const actor=fresh();
@@ -84,7 +102,7 @@ test('unproven and lost weapons allow one free claim, without binding a lookalik
     Weapon.migrate(actor,0);
     assert.equal(actor.inv[0].bless,undefined);
     const options=Weapon.choices(actor);
-    assert.equal(options.length,path==='warrior'?4:1);
+    assert.equal(options.length,path==='warrior'?6:1);
     assert.equal(Weapon.claim(actor,gear('bad','fishing')),false);
     assert.ok(Weapon.claim(actor,gear('replacement',options[0])));
     assert.equal(actor.eq.weapon,'lookalike');

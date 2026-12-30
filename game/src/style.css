@@ -3036,7 +3036,7 @@ body.ui #practice-bar .btn:is(:hover,:focus-visible), body.ui .practice-sql .btn
 .tracked-action {min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .tracked-progress {flex:none;border-inline-start:1px solid #a8874e;padding-inline-start:.5rem}
 @media (orientation:landscape) {#tracked-task {max-width:min(42vw, calc(100% - 100px - var(--rail-width,150px)))}}
-#app:has(:is(#enc,#fight,#sheet,#title):not([hidden])) #tracked-task {visibility:hidden;pointer-events:none}
+#app:has(:is(#enc,#fight,#sheet,#title,#furnish-entry):not([hidden])) #tracked-task {visibility:hidden;pointer-events:none}
 @media (orientation:portrait) {
   #app:has(#combat-target:not([hidden])) #tracked-task { visibility:hidden;pointer-events:none; }
 }

@@ -281,7 +281,7 @@ const MenuMarketHost = (() => {
         const live = context(entry);
         if (live.reason) return trade.reject(live.reason);
         entry.section = live.supplies.rows.length || live.catalogue.offers.some(row => row.sign !== '+') ?
-          'buy' : live.canSell || live.catalogue.buysHides ? 'sell' : 'services';
+          'buy' : live.canSell || live.catalogue.buysHides || live.catalogue.offers.some(row=>row.sign==='+') ? 'sell' : 'services';
         return push ? game.navigation().push(entry) : game.navigation().open(entry);
       },
       inspect(id, entry) {
