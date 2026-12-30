@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Directional combat, eight shortcuts and regional markets
+
+On 2026-12-30 UTC [PR #128](https://github.com/caseyschindler123/Brasswake/pull/128) shipped `b05d2aac7e35bd9a083f9f30daaa4b1d7d8c9155`. [Combat](systems/combat.md) ties attacks to held weapons, casting time, armor, stealth and recovery. The [painted effects](03_ART_STYLE.md) follow the projected path between attacker and target or use the attacker's facing without a target. The renderer maps 90 actions to existing body clips. [Bag and Character](systems/menus.md) keep eight shortcuts accessible in landscape. [Specialist dealers](systems/economy.md) handle persistent stock, rare gear and scrolls. [Mounting kits](systems/housing.md) are priced separately.
+
+Across 2,296 synthetic campaigns, the standard groups with a regular learning pace reached level 50 in a median 38.7 hours with efficient play and 68.8 hours with leisurely play. The study used game combat with modeled travel, learning and purchasing. Poor play against a mix of harder targets still earned slightly more XP per hour despite lower gold and more deaths. These estimates need comparison with players.
+
+Earlier reviews exposed missing packed shortcuts, outdated journey setup and expectations, missing pose mappings and a blocked second equipment change in the paused Bag. The repairs retained the field swap delay. Local checks passed 740 cases. [Examination](https://github.com/caseyschindler123/Brasswake/actions/runs/52835546097) passed 742 checks and all 205 browser journeys on the final candidate. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52841777189) published the examined archive once. The public receipt and served HTML matched at 21:18 UTC. All 27 hosted journeys passed on desktop Chromium and emulated phones in Chromium and WebKit. Local Windows WebKit lacked Web Audio. Release WebKit passed on Linux. No physical phone was tested.
+
+- HTML SHA-256 `2149e4338cc2d4127f273fcb15ea31da343d9ad824a359b0f13cd9e06db22fd7`
+- Archive SHA-256 `01e918ebccf7102a47d4604eea8d7b8f15a9cf9c3180ff6472c4520e0ee71653`
+
 ## Town routines and returning adventurers
 
 On 2026-12-30 UTC [PR #126](https://github.com/caseyschindler123/Brasswake/pull/126) shipped `331730e0db24c620152738e48cea21add65956cc` as `996e2bff`. [Town life](world/settlements.md) staggers trips, keeps detours past obstacles and turns people toward their work and neighbours. [Guards](systems/law.md) leave arrival points clear when choosing posts. Adventurers can forage or fish without gathering resources, or walk to the [poker room](systems/card-room.md) and play at the same table as the hero.
