@@ -83,6 +83,21 @@ function fixture(){
   return {world,P,host,context,functions:runInNewContext(scene,context)};
 }
 
+test('first street bearings follow the counter or a clear lane and preserve active poses',()=>{
+  const {world,context,functions}=fixture();
+  world.cartography={named:new Map([['town1',{at:[25,20]}]])};
+  world.townPublic=new Uint8Array(6400).fill(1);
+  const staff={kind:'specialist',tradeCustomer:[19,20],x:20,y:20,r:1,dir:'f',npcLook:{}};
+  const watch={kind:'townwatch',watchId:'post',x:23,y:20,r:1,dir:'f',npcLook:{}};
+  const busy={...staff,busy:true},seat={...staff,venueSeated:true},lesson={...staff,lessonRole:'reid'};
+  world.ents.push(staff,watch,busy,seat,lesson);
+  context.faceActor=(e,x,y)=>{e.look=[x,y];};
+  functions.stepStreetHours(1);
+  assert.deepEqual(staff.look,[-1,0]);
+  assert.deepEqual(watch.look,[1,0]);
+  for(const e of [busy,seat,lesson])assert.equal(e.look,undefined);
+  delete staff.look;functions.stepStreetHours(2);assert.equal(staff.look,undefined);
+});
 test('street shifts are staggered around noon across every season and spare service and lesson contacts',()=>{
   const {functions:{streetShift,streetResident}}=fixture();
   const citizen={kind:'folk',sub:'Townsfolk',r:1,wander:2};
@@ -548,6 +563,17 @@ test('the same watch actor walks a patrol step and runs on pursuit',()=>{
   assert.ok(guard.fx-last>last-2);
 });
 
+test('watch posts and patrol stops leave the spawn and named square clear',()=>{
+  const {world,functions:{placeTownWatch}}=fixture();
+  world.ferries=[];world.cartography={named:new Map([['town1',{at:[11,19]}]])};
+  world.townPublic=new Uint8Array(world.w*world.h).fill(1);
+  placeTownWatch(world);
+  assert.equal(world.townWatch.size,64);
+  for(const e of world.townWatch.values())for(const [x,y] of e.watchBeat){
+    assert.ok(Math.abs(x-e.r*8)+Math.abs(y-30)>1);
+    if(e.r===1)assert.ok(Math.abs(x-11)+Math.abs(y-19)>1);
+  }
+});
 test('a watch post leaves room for a seller while covering the market',()=>{
   const {world,functions:{placeTownWatch}}=fixture();
   world.ferries=[];

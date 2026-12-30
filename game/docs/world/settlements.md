@@ -47,7 +47,11 @@ On open ground, townspeople stagger their first walks over 10 to 90 seconds. The
 
 [Adventurers](../../src/scene_adventurers.js) can spend 20 to 40 seconds selling and 8 to 18 seconds at the bank. The transaction happens once on arrival. A save during the wait already points to the next leg. Healthy hunters returning to an active public town can use their existing rest to visit the tavern for two to five minutes, browse armor for 30 to 90 seconds, linger at market for 30 to 60 seconds, pause near other travelers for 30 to 90 seconds or sit at the square bench for one to three minutes. Nearby idle travelers can turn to face each other. No purchase or new conversation is required. Ordinary home rests still vary around lunchtime.
 
-Visits use free places away from entrances and stairs. A blocked optional route falls back to the original stop. An alarm or fight can interrupt a pause. Thieves and Blackwake retain their own routines. See the [traveler checks](../../qa/rules/traveler-scene.test.cjs).
+At dawn the first market visitor can already leave while night travelers are still out. Each adventurer has a regular shift with a small daily variation. First expeditions start at different points in the hunt. At rest, adventurers look toward a host, the square or someone nearby. Other residents can glance along the street during a pause. Attendants face their customer position where one is fitted. Keep authored poses and active interactions intact.
+
+Some returning adventurers prefer a particular pastime. Foragers stop beside a wild plant for 20 to 48 seconds. Anglers face open water from a dock for 90 to 195 seconds, leaving the marked casting spots clear. The [field renderer](../../src/scene_b.js) uses the existing two-handed hold and float. Neither pastime takes a resource, awards loot or starts a player action. The saved wait preserves the break on reload. The particular activity and chair are temporary.
+
+Visits use free places away from entrances and stairs. A traveler who encounters an obstruction gives way for a moment, then follows a short detour back to the route. A blocked optional visit falls back to the original stop after 3.5 seconds of failed bypass attempts. Residents step away from reserved approaches before waiting. An alarm or fight can interrupt a pause. Thieves and Blackwake retain their own routines. See the [traveler checks](../../qa/rules/traveler-scene.test.cjs).
 
 The watch prefers posts with space around nearby stalls and other guards. When guards hear an alarm, up to two nearby pedestrians who can see the trouble take one safe step away and stand aside for 12 seconds. They keep doorways and stairs clear. A second alarm during that pause cannot scatter another group.
 
@@ -55,7 +59,7 @@ See the [street schedules](../../src/scene_living.js), [traveler routines](../..
 
 **Card rooms.** The [cash tables](../systems/card-room.md) use [local hours](../../src/poker_room.js). Two or three people usually play at 7 a.m. From 8 p.m. until midnight each game seats four or five opponents. One chair stays available to the player. The table preview, seated actors and deal use the same people. A hand holds its seats through clock changes. At most one chair changes hands before the next deal. The gallery uses its four cash tables on weekdays and follows the Capital Open's real weekend schedule.
 
-The eight regional games have 40 regulars. Four disjoint groups of five familiar Capital entrants cover the gallery even when every traveler is away. Off-duty street residents can take places while hidden from the street. Eligible lawful adventurers can play when lodged at home and able to cover the smallest buy-in from their purse and bank. Their route, funds and rest clock stay with the adventurer system. The table uses their current life and appearance. A new life has its own poker record. Service and story contacts remain available. See the [seating checks](../../qa/rules/poker-room.test.cjs).
+The eight regional games have 40 regulars. Four disjoint groups of five familiar Capital entrants cover the gallery even when every traveler is away. Off-duty street residents can take places while hidden from the street. Eligible lawful adventurers can play while lodged or walk into their home card room after an outing. They need enough in their purse and bank for the smallest buy-in. A visiting player stays for 150 to 300 seconds if seated. Their route, funds and rest clock stay with the adventurer system. The table uses their current life and appearance. A new life has its own poker record. Service and story contacts remain available. See the [card room](../systems/card-room.md) and the [seating checks](../../qa/rules/poker-room.test.cjs).
 
 The six ground-floor poker chairs surround the existing table and leave the dealer in the front aisle. The measured Tallyport room needs two rear seats to keep the opening into the wheel bay clear. Brackwater, Four Fords, Cinderwick and Highwatch use the shorter left wing arrangement where cell (1, 2) falls on a wall. The [placement register](../character-assets/measurements/placements.md) records the arrangement.
 
@@ -125,6 +129,8 @@ Fit the active room in local floor coordinates. Use the same footprint for [proj
 Check the physical approaches with the [town trade journey](../../qa/journey/town-trade.cjs) and its [floor survey](../../qa/journey/regional-shops.cjs). The merchant still controls the same inventory, price and quest action. Tamsin’s tour uses the current public entrances.
 
 ## Decision log
+
+- 2026-12-30. Keep a traveler's detour through the obstruction and separate early departures and returns. Let residents turn toward their work. Use existing rests for fishing, foraging and visiting the card room without adding a saved itinerary step.
 
 - 2026-12-30. Reduce temporary allocations during building and scenery checks. Compared 1,816,860 results across all 24 registered outlines against the original, including fractional positions beside every edge. Retain the authored openings and the identity of each venue.
 

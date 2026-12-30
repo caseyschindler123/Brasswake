@@ -138,6 +138,34 @@
       look.turned=true;look.at=e.t-2;look.dir=e.dir;look.facing=e.npcFacing;
     }
   }
+  // Set an unposed actor's first heading once, after the counters and watch
+  // posts are fitted. Subsequent interactions and duty own the heading.
+  function streetBearing(m,e){
+    if(!e.npcLook||e.dir!=='f'||e.busy||e.tx!=null||e.dead||e.venueSeated||
+      e.venueActivity||e.watchEngaged||e.combat||e.lessonRole||e.pokerSeat!=null||
+      e.blackwakeService||e.blackwakeResident||e.training||e.adventurer)return;
+    if(e.tradeCustomer){
+      faceActor(e,e.tradeCustomer[0]-e.x,e.tradeCustomer[1]-e.y);
+      return;
+    }
+    if(!e.watchId&&!streetResident(e)&&!e.tradeRole&&!['architect','stallkeep','farmmarket','farmnursery'].includes(e.kind))return;
+    const square=m.cartography?.named?.get('town'+e.r)?.at;
+    if(!square)return;
+    const [u,v]=square;
+    let best=-Infinity,step;
+    for(const [dx,dy] of D4){
+      // Prefer an open stretch toward the market. At the intersection
+      // itself the longest visible stretch wins.
+      let score=Math.sign(u-e.x)*dx+Math.sign(v-e.y)*dy;
+      for(let d=1;d<=4;d++){
+        const i=(e.y+d*dy)*m.w+e.x+d*dx;
+        if(m.solid[i]||m.occ.has(i)||m.townPublic?.[i]!==e.r)break;
+        score++;
+        if(score>best){best=score;step=[dx,dy];}
+      }
+    }
+    if(step)faceActor(e,...step);
+  }
   function stepStreetHours(dt){
     let hours=world.streetHours;
     if(hours&&(hours.next-=dt)>0)return;
@@ -145,6 +173,7 @@
     if(!time)return;
     if(!hours){
       const groups=new Map();
+      for(const e of world.ents)streetBearing(world,e);
       const people=world.ents.filter(e=>streetResident(e)&&!e.hidden).map(e=>{
         const group=e.r+'/'+e.sub,slot=groups.get(group)||0;
         groups.set(group,slot+1);

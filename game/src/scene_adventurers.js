@@ -289,7 +289,7 @@
     const find=(gap,edge=false)=>adventurerPoint(world,home,10,(x,y)=>{
       const i=y*world.w+x;
       if(world.townPublic?.[i]!==look.region||world.doorApproaches?.has(i)||
-          world.stairApproaches?.has(i)||world.venueGroundLandings?.has(i)||world.occ?.has(i)||
+          world.stairApproaches?.has(i)||world.venueGroundLandings?.has(i)||world.shopCustomers?.has(i)||world.occ?.has(i)||
           !chartRouteOpen(world,x,y))return true;
       if(edge&&![i-1,i+1,i-world.w,i+world.w].some(k=>world.solid[k]||world.venueRoofs?.has(k)))return true;
       return occupied.some(([u,v])=>Math.abs(u-x)+Math.abs(v-y)<gap||
@@ -402,7 +402,7 @@
     const open=(x,y)=>{
       const i=y*world.w+x;
       return !occupied.has(i)&&!world.occ.has(i)&&!world.doorApproaches?.has(i)&&
-        !world.stairApproaches?.has(i)&&!world.venueGroundLandings?.has(i)&&
+        !world.stairApproaches?.has(i)&&!world.venueGroundLandings?.has(i)&&!world.shopCustomers?.has(i)&&
         !world.solid[i]&&chartRouteOpen(world,x,y)&&npcWanderDestination(world,x,y);
     };
     if(activity==='fish'||activity==='forage'){
