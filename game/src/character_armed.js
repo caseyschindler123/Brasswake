@@ -915,7 +915,8 @@ function gaitTile(g,art,row,dir,i,w,h){
  const j=(i+(d>4?row.frames/2:0))%row.frames,cols=row.frames/2;
  g.resetTransform();g.clearRect(0,0,w,h);
  g.translate(w/2,h===256?-24:0);g.scale(d>4?-1:1,1);
- g.drawImage(art,j%cols*224,(2*a+Math.floor(j/cols))*272,224,272,-112,0,224,272);
+ const u=j%cols,v=2*a+Math.floor(j/cols);
+ if(!CharacterBank.cloth?.draw(g,art,u,v,-112,0))g.drawImage(art,u*224,v*272,224,272,-112,0,224,272);
 }
 function materials(pic,s,look){
  const metal=metalSuits.has(look.suit)||look.suit==='chain';

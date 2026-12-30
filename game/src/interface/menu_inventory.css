@@ -9,6 +9,16 @@
   gap: 8px;
 }
 .menu-inventory[data-inventory-doll="false"] { grid-template-rows: minmax(0, 1fr); }
+.menu-inventory-opening { display: none; }
+.menu-inventory[aria-busy="true"] .menu-inventory-opening { display: block; }
+.menu-inventory[aria-busy="true"] :is(.menu-inventory-preview-name, .menu-inventory-preview-detail) { display: none; }
+.menu-inventory[aria-busy="true"] :is(.menu-inventory-grid, .bag-paperdoll) {
+  opacity: .48;
+  pointer-events: none;
+}
+.menu-inventory[aria-busy="true"] :is(.menu-inventory-art, .menu-inventory-count, .bag-worn-art, #doll) {
+  visibility: hidden;
+}
 .menu-inventory-doll { min-block-size: 0; min-inline-size: 0; }
 .menu-inventory-doll:not([hidden]) { display: grid; overflow: visible; }
 .menu-ui-surface-inventory {

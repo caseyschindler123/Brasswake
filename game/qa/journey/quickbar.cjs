@@ -23,6 +23,8 @@ async function run(ctx){
   assert.deepEqual(initial.slots[4],{kind:'item',id:'bandages'});
   await use(button('Character'));
   await use('button[data-menu-section="techniques"]:visible');
+  // WebKit can release the tap while the five Attributes cards are still active.
+  await page.locator('button[data-menu-section="techniques"][aria-current="true"]:visible').waitFor();
   const cards=page.locator('[data-menu-page="character"] [data-menu-action="character.inspect"]');
   const basics=['swords','fencing','archery','magery','axes','maces'].filter(id=>moves.basic(id));
   assert.equal(await cards.count(),moves.catalog.length+basics.length+Number(!!moves.get('backstab')));

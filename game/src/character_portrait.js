@@ -410,7 +410,7 @@ const CharacterPortrait = (() => {
       return request.ready;
     };
     if (p.files.every(file=>CharacterBank.image(file))) return complete();
-    CharacterBank.compose(p.files,complete);
+    request.pending=CharacterBank.compose(p.files,complete);
     return false;
   }
 
@@ -487,5 +487,6 @@ const CharacterPortrait = (() => {
     const src=CharacterBank.url('horses/stride-'+id+'.webp');
     return src ? {src,viewBox:'1344 704 336 352'} : null;
   }
-  return {drawDoll,previewHuman,humanPortrait,iconKey,icon,equipmentIcon,fitting,mountProfile};
+  const pendingDoll=cv=>requests.get(cv)?.pending;
+  return {drawDoll,pendingDoll,previewHuman,humanPortrait,iconKey,icon,equipmentIcon,fitting,mountProfile};
 })();

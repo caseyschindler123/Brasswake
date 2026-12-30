@@ -1,348 +1,80 @@
 {
-  "live": "331730e0db24c620152738e48cea21add65956cc",
-  "inputs": "6bd0527da519f19f8b9dbb23325e81a5ba1438b7769c31d6165787ec6be72829",
+  "live": "b05d2aac7e35bd9a083f9f30daaa4b1d7d8c9155",
+  "inputs": "d35ec0fd7c83da60fe84aff0e1ac2050bc84f43c5d354dfba040a03d5cc2f128",
   "templates": [
     {
-      "guide": "creatures",
-      "example": "game/src/combat/creature_loot.js",
-      "reason": "Keep the species drop profile, sight checks, target life and settlement path for new field rewards."
-    },
-    {
-      "guide": "menus",
-      "example": "game/src/interface/menu_market.js",
-      "reason": "Reuse the existing counter, inspection, confirmation, trade tabs and back route, and retain the established menu stack for character pages."
-    },
-    {
-      "guide": "equipment",
-      "example": "game/src/equipment_rules.js",
-      "reason": "Keep a rolled weapon, armor or held book on its original physical item and equipment slots throughout a change of hand or display."
+      "guide": "npcs",
+      "example": "game/src/scene_venues.js",
+      "reason": "Keep existing service stops and ferry eligibility. Reuse the traveler rotation and movement credit in scene_adventurers.js when spreading distant searches."
     },
     {
       "guide": "assets",
       "example": "game/src/character_field.js",
-      "reason": "Use the existing directional performances, actor offsets and field poses with a separate painted effect at the projected release point."
+      "reason": "Store only registered native W26 samples and draw them through the existing field and W30 armed painters at their original offsets."
     },
     {
-      "guide": "npcs",
-      "example": "game/src/scene_venues.js",
-      "reason": "Reuse returning traveler arrivals for specialist settlement without extra arrivals from social scenes or repeated town visits."
+      "guide": "menus",
+      "example": "game/src/interface/menu_bag.js",
+      "reason": "Reuse the Bag preview, worn gear workspace, Close seal and scroll regions while the opening images settle."
     }
   ],
   "dialogue": {
-    "revision": "3afbb389d5da6b210ba29712b08839abdafb32ba69920a084e165f453b221c8e",
-    "unaffected": "Examined the changed hosts, action messages, merchant projections, menu labels and registration paths. This change has no new spoken exchange, speaker, choice, story staging or narrative outcome."
+    "revision": "17ce6b7e51011a90041ba930ec228e85fe1a554329727336071ddfde9ebb340f",
+    "unaffected": "The Bag loading status is a control label. No dialogue, encounter script, speaker, story or narrative choice changes."
   },
   "changes": [
     {
       "paths": [
-        "game/src/character_levels.js",
-        "game/src/progression.js",
-        "game/src/inventory/starter_weapon.js",
-        "game/src/interface/menu_session_views.js",
-        "game/src/game.js"
+        "game/src/scene_adventurers.js",
+        "game/src/world/navigation.js"
       ],
-      "guide": "systems/characters.md",
-      "why": "Checked starter grants, practice, legacy investment and training against carry and boost tests. Equipment and skill guides both retain the original weapon identity.",
-      "before": "Choose Sword or Bow under Starting weapon",
-      "after": "Choose Sword, Axe, Mace or Bow under Starting weapon"
+      "guide": "world/settlements.md",
+      "why": "Checked canceled jobs, changing ice, ferry links, deadlines, retry decisions, save restoration and active pursuit. Player route calls remain synchronous.",
+      "before": "Finish pending walks before the next 75 ms group, when the player approaches or when changing maps.",
+      "after": "Ordinary frames share 512 to 2,048 search or verification steps across at most two queued jobs."
     },
     {
       "paths": [
-        "game/src/character_levels.js",
-        "game/src/progression.js",
-        "game/src/game.js"
+        "game/src/scene_adventurers.js",
+        "game/src/world/navigation.js"
       ],
-      "guide": "systems/characters.md",
-      "why": "Legacy handling remains until the owner confirms a point-neutral review. Checked the migration fixtures, character budgets and equipment comparisons.",
-      "before": "The 24 skills appear under Combat",
-      "after": "The 26 skills appear under Combat"
-    },
-    {
-      "paths": [
-        "game/src/advancement_rewards.js",
-        "game/src/character_levels.js",
-        "game/src/game.js",
-        "game/src/creature_combat_profiles.js"
-      ],
-      "guide": "systems/characters.md",
-      "why": "Checked the full creature key inventory, level boundaries, assist credit and regional simulations. Reviewed combat and professional awards separately.",
-      "before": "Player-attributed kills award XP according to the danger of the opponent.",
-      "after": "Each of the 245 ranked variants awards a fixed XP base"
-    },
-    {
-      "paths": [
-        "game/src/combat/combat_controller.js",
-        "game/src/combat/live_combat.js",
-        "game/src/techniques.js",
-        "game/src/game.js",
-        "game/src/learning/practice_scenarios.js"
-      ],
-      "guide": "systems/combat.md",
-      "why": "Verified cancellations, wrong answers, projectile travel, support timers, swapping and old grants. Checked paused Bag recovery against field swaps, pursuit and stale saves.",
-      "before": "Committing one starts a shared six-second timer",
-      "after": "Each learned action sets a shared ability timer of 3–12 active seconds"
-    },
-    {
-      "paths": [
-        "game/src/combat/combat_controller.js",
-        "game/src/scene_combat.js",
-        "game/src/scene_b.js",
-        "game/src/game.js",
-        "game/src/player/sneaking.js",
-        "game/src/techniques.js"
-      ],
-      "guide": "systems/combat.md",
-      "why": "Tested reserved destinations, legal contact, blocked retrieval and ordinary landings in the field and in action checks. Compared movement and equipment requirements.",
+      "guide": "world/settlements.md",
+      "why": "Exercised changed ferry permissions, thawed crossings and capped searches. Checked the movement rules and fresh routing after reload.",
       "before": "",
-      "after": "Impale and Axe Hurl briefly interrupt eligible targets"
+      "after": "The final retry is fresh. Three earlier results and one active record use up to 400,000 bytes."
     },
     {
       "paths": [
-        "game/src/combat/combat_controller.js",
-        "game/src/combat/live_combat.js",
-        "game/src/scene_combat.js",
-        "game/src/game.js",
-        "game/src/techniques.js"
+        "game/src/character_armed.js",
+        "game/src/character_bank.js",
+        "game/src/character_field.js",
+        "game/src/rendering/field_painter.js",
+        "game/src/rendering/field_strips.js"
       ],
-      "guide": "systems/combat.md",
-      "why": "Verified healing and neutral matchups, persistent timed damage, first contact, interrupts and protected neighbors. Reviewed creature and dungeon exceptions.",
+      "guide": "artwork/characters.md",
+      "why": "Compared native movement frames, gear, armed poses and worker results. Kept the whole scaled turns and preserved source pixels on allocation failure. Reviewed the character register and field movement fitting notes.",
+      "before": "`peakBytes` measures the largest retained sheet total plus one incoming sheet before eviction.",
+      "after": "The worker uses the same bounds and a separate 20 MiB gait cache."
+    },
+    {
+      "paths": [
+        "game/src/rendering/field_painter.js"
+      ],
+      "guide": "character-assets/field-movement.md",
+      "why": "Compared both fitted bodies, cloak rows and gloves in WebKit and both Chromium painting modes. Reviewed the renderer registration and preserved the complete attack turns.",
       "before": "",
-      "after": "Ashwing Dragons, Bellows Drakes and Cinder Drakes absorb fire"
+      "after": "For a moving cloak, keep up to two sets of 116-pixel-wide fold samples across changes of pace."
     },
     {
       "paths": [
-        "game/src/player/sneaking.js",
-        "game/src/scene_b.js",
-        "game/src/game.js",
-        "game/src/techniques.js"
-      ],
-      "guide": "systems/combat.md",
-      "why": "Checked the muted hero in the field and the real stealth budget and rear approach rules. Checked repeat attempts against life memory, theft and movement.",
-      "before": "",
-      "after": "The first committed ambush against a routine target life adds"
-    },
-    {
-      "paths": [
-        "game/src/inventory/equipment_screen.js",
-        "game/src/combat/combat_controller.js",
-        "game/src/rendering/field_look.js",
-        "game/src/techniques.js",
-        "game/src/game.js"
-      ],
-      "guide": "systems/equipment.md",
-      "why": "Checked staff and book access against sword, utility and comparison paths. Reviewed menu and practice controls and physical item IDs.",
-      "before": "",
-      "after": "Select the book for casting, leaving the main hand clear."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/techniques.js",
-        "game/src/combat/combat_controller.js"
-      ],
-      "guide": "systems/combat.md",
-      "why": "Verified plate and robe costs with campaign and paired casting trials. Checked the ward and recovery equations against equipment actions.",
-      "before": "",
-      "after": "Against hostile creatures outside trials, add"
-    },
-    {
-      "paths": [
-        "game/src/combat/pilgrimage_competition_fight.js",
-        "game/src/game.js"
-      ],
-      "guide": "story/dojos.md",
-      "why": "Compared live clocks with paused SQL and an in-flight final commitment. Checked all three Grand fights, board eligibility and settlement days.",
-      "before": "",
-      "after": "The field target shows **attacks left** and seconds."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/techniques.js"
-      ],
-      "guide": "story/dojos.md",
-      "why": "Checked unknown pool, guaranteed lessons and rare carrier rolls against the catalog and market protections for personal knowledge.",
-      "before": "",
-      "after": "A qualifying named enemy has one 5% roll"
-    },
-    {
-      "paths": [
-        "game/src/combat/creature_loot.js",
-        "game/src/combat/combat_controller.js",
-        "game/src/creature_combat_profiles.js",
-        "game/src/game.js"
-      ],
-      "guide": "systems/economy.md",
-      "why": "Checked gold eligibility and unchanged item odds for Golems, elites, wildlife and emptied pockets. Compared field net returns to starter targets.",
-      "before": "",
-      "after": "An unaided direct spell or first fresh rear ambush"
-    },
-    {
-      "paths": [
-        "game/art/",
-        "arttools/packed_manifest.json",
-        "game/src/rendering/effects.js",
-        "game/src/rendering/field_look.js",
-        "game/src/rendering/field_motion.js",
-        "game/src/scene_a.js",
-        "game/src/scene_b.js",
-        "game/src/combat/combat_controller.js",
-        "game/src/game.js"
-      ],
-      "guide": "03_ART_STYLE.md",
-      "why": "Checked 90 combat actions against 45 existing clips in all eight bearings. Reviewed projected shots, reverse fire, the three menu icons and the combat sheet in the packed inventory.",
-      "before": "draws compact canvas cast rings, projectiles and impacts",
-      "after": "Orient each attack along its screen path"
-    },
-    {
-      "paths": [
-        "game/art/",
-        "arttools/packed_manifest.json",
-        "game/src/interface/menu_character.js",
-        "game/src/interface/menu_journal.js",
-        "game/src/interface/menu_ledger.js",
-        "game/src/interface/menu_quickbar.css",
-        "game/src/style.css",
-        "game/src/game.js"
-      ],
-      "guide": "systems/menus.md",
-      "why": "Verified the three exterior shortcuts, guided start, quest entry and interior layout. Checked the portrait and landscape controls against inventory and lesson entry.",
-      "before": "In landscape, the four menu shortcuts",
-      "after": "In landscape, the three menu shortcuts"
-    },
-    {
-      "paths": [
-        "game/src/interface/menu_character.js",
-        "game/src/interface/menu_ledger.js",
-        "game/src/game.js"
-      ],
-      "guide": "systems/sql-mastery.md",
-      "why": "Verified learner navigation after the move. Reviewed shared readiness and how to return from a learning task.",
-      "before": "Ledger opens on Progress.",
-      "after": "Choose **Character → SQL → Household progress**."
-    },
-    {
-      "paths": [
-        "game/src/interface/menu_quickbar.js",
-        "game/src/game.js",
-        "game/src/inventory/quickbar_inventory.js"
-      ],
-      "guide": "systems/combat.md",
-      "why": "Checked the item picker, empty counts, use and edit protection. Reviewed Bag and battle input behavior.",
-      "before": "Your prepared supply shows how many uses remain.",
-      "after": "Bind each supply independently and check its remaining count"
-    },
-    {
-      "paths": [
-        "game/src/interface/menu_quickbar.js",
-        "game/src/interface/menu_quickbar.css",
-        "game/src/interface/menu_character.js",
-        "game/src/player/quickbar.js",
-        "game/src/game.js",
-        "game/src/style.css",
-        "game/src/bundle.json"
-      ],
-      "guide": "systems/menus.md",
-      "why": "Compared tap and drag paths, locked activation, the active shortcut grid and known ability detail against Bag and field controls.",
-      "before": "",
-      "after": "The other eight slots accept any mix of learned abilities"
-    },
-    {
-      "paths": [
-        "game/src/player/quickbar.js",
-        "game/src/game.js"
-      ],
-      "guide": "systems/saves.md",
-      "why": "Check migration twice, depletion, hide-slot conflict and reload against both the inventory and character owners.",
-      "before": "",
-      "after": "When the record is absent, migrate the original four learned bindings in place."
-    },
-    {
-      "paths": [
-        "game/src/player/quickbar.js",
-        "game/src/inventory/quickbar_inventory.js",
-        "game/src/game.js"
+        "game/src/character_portrait.js",
+        "game/src/interface/menu_inventory.css",
+        "game/src/interface/menu_inventory.js"
       ],
       "guide": "systems/inventory.md",
-      "why": "Tested stale fingers, a missing original weapon, replacement, drag, food counts and reload. Reviewed save and action binding semantics.",
+      "why": "Checked first reveal with the carried item journey, equipment inspection, scrolling, missing or stalled art, close and reopen. The existing doll request supplies the portrait and saves are unaffected.",
       "before": "",
-      "after": "Assigning a reference never consumes or equips anything."
-    },
-    {
-      "paths": [
-        "game/src/adventurers.js",
-        "game/src/scene_adventurers.js",
-        "game/src/economy/market_counter.js",
-        "game/src/economy/town_trade.js",
-        "game/src/economy/world_market.js",
-        "game/src/game.js",
-        "game/src/bundle.json"
-      ],
-      "guide": "systems/economy.md",
-      "why": "Checked actual traveler cargo, returning visits, specialist filters and paid settlement. Reviewed the NPC routine and persistence owners.",
-      "before": "",
-      "after": "Every public town has four independent positions."
-    },
-    {
-      "paths": [
-        "game/src/economy/market_appraisal.js",
-        "game/src/economy/market_counter.js",
-        "game/src/economy/world_market.js",
-        "game/src/game.js"
-      ],
-      "guide": "systems/economy.md",
-      "why": "Exercised substitute caps, funding, protected goods, markup and time windows. Checked livelihood, display and collectible projections separately.",
-      "before": "",
-      "after": "compares rolled stats and usable magic with local alternatives."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_market.js",
-        "game/src/interface/menu_market_host.js",
-        "game/src/interface/menu_shop.js",
-        "game/src/interface/menu_shop_host.js",
-        "game/src/economy/market_counter.js"
-      ],
-      "guide": "systems/economy.md",
-      "why": "Checked physical scroll trade and refusal of bound claims through existing shop and market receipts. Compared Books, inspection, purchase and sale returns.",
-      "before": "",
-      "after": "Sell a first copy or spare without changing what the character knows."
-    },
-    {
-      "paths": [
-        "game/src/character_worlds.js",
-        "game/src/economy/world_market.js",
-        "game/src/world/housing_furnishings.js",
-        "game/src/game.js"
-      ],
-      "guide": "systems/saves.md",
-      "why": "Checked interrupted transactions, stale confirmations, two worlds, saved timers and finite dealer funds against the market and save guides.",
-      "before": "",
-      "after": "The optional world record `worldMarket` version 1"
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_estate_storage.js",
-        "game/src/scene_estates.js",
-        "game/src/world/housing_furnishings.js"
-      ],
-      "guide": "systems/housing.md",
-      "why": "Verified existing room entry, filtering, full Bag refit, stale choices and exact item return. Reviewed storage, recovery and sale rules.",
-      "before": "",
-      "after": "The rack goes on a wall and the stand goes on the floor."
-    },
-    {
-      "paths": [
-        "game/src/pickpockets.js",
-        "game/src/snooping.js",
-        "game/src/game.js"
-      ],
-      "guide": "systems/law.md",
-      "why": "Verified prize exclusions and stolen flags with theft and market checks. Compared snooping, displays and ordinary trade.",
-      "before": "",
-      "after": "Taking an item invalidates its lawful market origin."
+      "after": "After 1.5 seconds the player can use the Bag even if a request is still pending."
     }
   ]
 }

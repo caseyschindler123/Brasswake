@@ -15,9 +15,35 @@ async function run(ctx){
     finally{await page.keyboard.up('ArrowRight');}
     assert.deepEqual(await page.evaluate(()=>Scene.dungeonFoot()),at);
   }
-  await use(button('Bag'));
   const bag=page.locator('[data-menu-page="bag.items"]:visible');
-  await bag.waitFor();
+  // Keep just the first item sheet pending. The shell remains usable without
+  // showing partially populated controls, including on a warm browser cache.
+  await page.evaluate(()=>{
+    const proto=HTMLImageElement.prototype,decode=proto.decode;
+    let release;
+    const gate=new Promise(resolve=>release=resolve);
+    window.releaseBagSheet=()=>{proto.decode=decode;release();delete window.releaseBagSheet;};
+    proto.decode=function(){
+      const ready=decode.call(this);
+      if(!this.src.includes('art/characters/icons/goods/items-'))return ready;
+      proto.decode=decode;
+      document.querySelector('.menu-inventory').dataset.heldSheet='true';
+      return Promise.all([ready,gate]);
+    };
+  });
+  try{
+    await use(button('Bag'));
+    await bag.waitFor();
+    const opening=bag.locator('.menu-inventory[data-held-sheet="true"][aria-busy="true"]');
+    await opening.locator('.menu-inventory-opening').waitFor();
+    assert.ok(await bag.getByRole('button',{name:'Close',exact:true}).isVisible());
+    assert.ok(await opening.locator('.menu-inventory-grid[inert]:visible').count()>0);
+    assert.equal(await opening.locator('.menu-inventory-art:visible, .menu-inventory-count:visible, .bag-worn-art:visible, #doll:visible').count(),0);
+  }finally{await page.evaluate(()=>window.releaseBagSheet());}
+  await bag.locator('.menu-inventory:not([aria-busy]) #doll').waitFor();
+  assert.ok(await bag.locator('.menu-inventory-slot:visible').count()>0);
+  assert.equal(await bag.locator('.menu-inventory-grid[inert], .bag-paperdoll[inert]').count(),0);
+  assert.ok(await bag.locator('.menu-inventory-art:visible').count()>0);
   await checkpoint(ctx,'loaded-pack');
   assert.equal(await bag.locator('[data-inventory-group="gear"]').count(),0);
   assert.equal(await bag.locator('.menu-inventory-doll [data-inventory-group="kits"]').count(),1);

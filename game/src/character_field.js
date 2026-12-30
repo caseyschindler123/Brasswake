@@ -148,7 +148,11 @@ const CharacterField=(()=>{
     const cell=cells.get(id);
     if(cell){cells.delete(id);cells.set(id,cell);return cell}
     const im=CharacterBank.image('folio/cloth/'+r.file);if(!im)return null;
-    const c=crop(im,u*r.width,v*r.height,r.width,r.height,n>4,takeCloth(r.width,r.height));
+    const c=takeCloth(r.width,r.height),ctx=context(c);
+    if(n>4){ctx.translate(r.width,0);ctx.scale(-1,1)}
+    if(!CharacterBank.cloth?.draw(ctx,im,u,v,0,0))
+      ctx.drawImage(im,u*r.width,v*r.height,r.width,r.height,0,0,r.width,r.height);
+    ctx.resetTransform();
     if(suit==='knight'||r.file.startsWith('cape-')){
       const g=context(c),p=g.getImageData(0,0,c.width,c.height);
       CharacterSources.finish(p,c.width,c.height,r,j);g.putImageData(p,0,0);

@@ -63,7 +63,13 @@ The eight regional games have 40 regulars. Four disjoint groups of five familiar
 
 The six ground-floor poker chairs surround the existing table and leave the dealer in the front aisle. The measured Tallyport room needs two rear seats to keep the opening into the wheel bay clear. Brackwater, Four Fords, Cinderwick and Highwatch use the shorter left wing arrangement where cell (1, 2) falls on a wall. The [placement register](../character-assets/measurements/placements.md) records the arrangement.
 
-**Traveler scheduling.** Nearby travelers, active hunts, pursuit, returns, retries and boarding at a ferry keep immediate service. After two long remote surface searches in a group of eight, spread remaining eligible searches across frames in order. Keep each walk's original elapsed time. Finish pending walks before the next 75 ms group, when the player approaches or when changing maps. Recheck the same traveler, life, outing, stop, position and current route conditions before moving. Pending work belongs to the scene and never enters a save.
+**Traveler scheduling.** The [scene](../../src/scene_adventurers.js) still visits eight roster entries per 75 ms group. Nearby travelers, active hunts, pursuit, dungeons and ferry boarding keep immediate service. A distant surface walk of at least 40 tiles can queue, including a retry or a return to sell, bank or rest. Keep the original elapsed movement for that turn and spend it once. A queued traveler never advances through a market transaction or sails early.
+
+Only the first pending walk holds a live [navigation search](../../src/world/navigation.js). Ordinary frames share 512 to 2,048 search or verification steps across at most two queued jobs. Spread the remaining work through each traveler's turn over the estimated frames before that traveler is due again. Allow two roster groups for uneven frames. Finish any outstanding walks through that traveler in order before the next turn, when the player approaches or before a map change. These deadlines may exceed the ordinary budget. Discard stale work if the traveler, life, outing, stop, position or activity changed. When a traveler leaves the screen or an encounter ends, reuse the remaining route only from the same position with the same destination and crossing conditions. Check each step against live terrain.
+
+The navigator distinguishes a blocked endpoint, a small sealed destination, an exhausted search and the 25,000-step search limit. Reaching the limit leaves reachability unknown. For the first retry of a substantial failure, recheck the same start, goal, ferry access, ice revision and earlier tile and edge decisions. A changed decision starts a new search. The final retry is fresh. Three earlier results and one active record use up to 400,000 bytes. Each search uses 32 × 32 tile pages, and the shared pool holds at most 1 MiB of cleared pages. Player navigation still runs synchronously.
+
+Searches, retry records and movement credit stay in the scene and never enter a save. Reloading during a search or retry starts a fresh route from the saved position on the same leg. The traveler must reach the stop to sell or deposit goods. Available places at the counter can change as other visitors move.
 
 ## Public services
 
@@ -129,6 +135,8 @@ Fit the active room in local floor coordinates. Use the same footprint for [proj
 Check the physical approaches with the [town trade journey](../../qa/journey/town-trade.cjs) and its [floor survey](../../qa/journey/regional-shops.cjs). The merchant still controls the same inventory, price and quest action. Tamsin’s tour uses the current public entrances.
 
 ## Decision log
+
+- 2026-12-30. Spread long background walks over frames and preserve the existing retry and arrival rules. Check [paused travel, banking and changed crossings](../../qa/rules/traveler-scene.test.cjs) and [route order, independent searches and changed edges](../../qa/rules/gameplay.test.cjs).
 
 - 2026-12-30. Keep a traveler's detour through the obstruction and separate early departures and returns. Let residents turn toward their work. Use existing rests for fishing, foraging and visiting the card room without adding a saved itinerary step.
 

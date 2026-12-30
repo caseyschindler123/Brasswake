@@ -12,6 +12,8 @@ A character can keep more gear than they can move with. Dropping a stack, storin
 
 ## Bag and kits
 
+On first opening, the [Bag frame](../../src/interface/menu_inventory.js) shows “Opening bag…” in the existing preview. Dimmed slot outlines hold their places. Items, worn gear, counts and portrait appear together after the icon sheets, individual images and paper doll settle. A missing image does not block the others. After 1.5 seconds the player can use the Bag even if a request is still pending. Close stays available throughout. Selection, scrolling, equipment updates and returning from inspection do not restart the preview.
+
 **Quickbar.** Use the Bag inspection sheet to add an eligible weapon, casting book or useful consumable to any of [eight slots](menus.md#quickbar-and-abilities). The [inventory resolver](../../src/inventory/quickbar_inventory.js) also supplies the Item and Weapon tabs. Food, medicinal herbs, bandages, potions, usable crops, study scrolls and beneficial mushrooms follow their native counts. A depleted stack can refill. Whole catches use their individual catch IDs. A packed, consigned, pending or aboard catch is unavailable. Weapons require the exact carried item ID. Moving the weapon to the bank or a display, selling it or losing it disables the reference. Acquiring a lookalike cannot revive it.
 
 Assigning a reference never consumes or equips anything. An activation rechecks ownership, eligibility, available health, item recovery and any stricter source condition. Preserve the existing use and persistence path, including the fishing transaction for catches and the farm commit for harvested items. A weapon swap uses the same transaction and lock as equipping from the Bag. [Tests](../../qa/rules/quickbar.test.cjs) exercise stale ownership and the boundary between assignment and use.
@@ -99,6 +101,8 @@ The pile store binds owner and world, keeps a monotonic serial for pile and stac
 NPC scavenging and wildlife eating dropped food remain deferred pending separate design review. See the tiers in [profession inventory](../../src/profession_inventory.js) for tool limits, supply stacks, personal catches and upgrade gold.
 
 ## Decision log
+
+- 2026-12-30. Use a single reveal for each new Bag. Exercise delayed artwork with the same carried items, controls and return path.
 
 - 2026-12-30. Planned for integration. Resolve shortcuts against live Bag stock and exact gear and catch identities. Keep assignment separate from activation and preserve native transactions.
 

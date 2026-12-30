@@ -23,6 +23,53 @@ const MenuInventory = (() => {
     return true;
   }
 
+  // The shell mounts worn gear after the item grid in the same turn. Wait for
+  // that first composition only, without issuing another portrait request.
+  function openBag(frame) {
+    const win = frame.ownerDocument.defaultView;
+    if (!win?.Image) return;
+    frame.setAttribute('aria-busy', 'true');
+    let waiting = true;
+    const locked = [];
+    function reveal() {
+      if (!waiting) return;
+      waiting = false;
+      win.clearTimeout(timer);
+      for (const area of locked) area.inert = false;
+      frame.removeAttribute('aria-busy');
+    }
+    // A stalled connection must never keep the player out of the Bag.
+    const timer = win.setTimeout(reveal, 1500);
+    Promise.resolve().then(() => {
+      if (!waiting) return;
+      for (const area of frame.querySelectorAll('.menu-inventory-grid, .bag-paperdoll')) {
+        if (!area.inert) {
+          area.inert = true;
+          locked.push(area);
+        }
+      }
+      const pending = [];
+      const canvas = frame.querySelector('#doll');
+      if (canvas && typeof CharacterPortrait !== 'undefined') pending.push(CharacterPortrait.pendingDoll(canvas));
+      const urls = new Set();
+      for (const icon of frame.querySelectorAll('.ico')) {
+        const background = icon.style.backgroundImage;
+        const url = /^url\(["']?(.+?)["']?\)$/.exec(background)?.[1];
+        if (url) urls.add(url);
+        else if (!background && !icon.matches('.none, .dye-vial')) urls.add('art/icons.webp');
+      }
+      const images = Array.from(frame.querySelectorAll('img'));
+      for (const url of urls) {
+        const image = new win.Image();
+        image.src = url;
+        images.push(image);
+      }
+      for (const image of images) if (image.decode) pending.push(image.decode());
+      return Promise.allSettled(pending);
+    }).then(reveal, reveal);
+    return reveal;
+  }
+
   function mount(root, { paintArt, bindSlot, doll } = {}) {
     const document = root.ownerDocument;
     const element = (tag, className) => {
@@ -35,7 +82,7 @@ const MenuInventory = (() => {
     const compartments = element('div', 'menu-inventory-compartments');
     const groups = new Map();
     let bagDivider, bagContext, bagPreview, previewName, previewDetail, shellHeading, headingHome, headingNext;
-    let lastModel, lastRows, revealedRow;
+    let lastModel, lastRows, revealedRow, cancelOpening;
     const observer = document.defaultView?.ResizeObserver
       ? new document.defaultView.ResizeObserver(() => {
         if (lastModel) update(lastModel, lastRows);
@@ -80,8 +127,11 @@ const MenuInventory = (() => {
           bagPreview.setAttribute('role', 'status');
           previewName = element('strong', 'menu-inventory-preview-name');
           previewDetail = element('span', 'menu-inventory-preview-detail');
-          bagPreview.append(previewName, previewDetail);
+          const opening = element('span', 'menu-inventory-opening');
+          opening.textContent = 'Opening bag…';
+          bagPreview.append(opening, previewName, previewDetail);
           bagDivider.append(bagPreview, bagContext);
+          cancelOpening = openBag(frame);
         }
         const name = model.preview?.name ?? '';
         const detail = model.preview?.detail ?? 'Tap an item to preview it. Tap again for details.';
@@ -200,6 +250,7 @@ const MenuInventory = (() => {
     }
 
     return { update, dispose() {
+      cancelOpening?.();
       observer?.disconnect();
       if (headingHome) headingHome.insertBefore(shellHeading, headingNext);
       lastModel = lastRows = undefined;

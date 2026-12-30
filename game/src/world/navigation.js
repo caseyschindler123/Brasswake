@@ -25,8 +25,22 @@ const Navigation = (() => {
       return lower;
     }
 
-    function route(start, goal, ferries = [], limit = size, { rejectEnclosedGoal = false, preferStep } = {}) {
-      if (!valid(start) || !valid(goal) || !walkable(...start) || !walkable(...goal)) return null;
+    // A northbound road shouldn't retain a separate 8 KiB page per row.
+    const columns=Math.ceil(width/32);
+    function address(x,y){
+      return ((y>>5)*columns+(x>>5))*pageSize+((y&31)<<5)+(x&31);
+    }
+    function route(start,goal,ferries,limit,options){
+      const job=search(start,goal,ferries,limit,options);
+      job.advance();
+      return job.result;
+    }
+    function search(start, goal, ferries = [], limit = size, { rejectEnclosedGoal = false, preferStep, trace, retry } = {}) {
+      const job={expanded:0,checked:0,peakPages:0,reason:'',result:null,advance,cancel:()=>finish('cancelled')};
+      const pages=new Map(),heap=[];
+      if (!valid(start) || !valid(goal) || !walkable(...start) || !walkable(...goal)) {
+        finish('invalid');return job;
+      }
       const endpoints = [], crossings = new Map();
       for (const ferry of ferries) {
         if (![ferry.from, ferry.to].every(p => valid(p) && walkable(...p))) continue;
@@ -46,7 +60,7 @@ const Navigation = (() => {
           Math.abs(x - endpoints[i][0]) + Math.abs(y - endpoints[i][1]) + toGoal[i]);
         return best;
       };
-      const heap = [], earlier = (a, b) => a.f < b.f || (a.f === b.f &&
+      const earlier = (a, b) => a.f < b.f || (a.f === b.f &&
         (a.g > b.g || (a.g === b.g && preferStep && a.preference > b.preference)));
       function push(node) {
         let i = heap.length;
@@ -73,23 +87,32 @@ const Navigation = (() => {
       }
 
       // Zero cost is an untouched tile. Return only cleared pages to the pool.
-      const pages=new Map();
-      function finish(result){
+      function finish(reason,result=null){
+        if(job.reason)return;
+        job.reason=reason;
+        job.result=result;
+        job.peakPages=pages.size;
         for(const page of pages.values()){
           if(freePages.length>=128)break;
           freePages.push(page.fill(0));
         }
-        return result;
+        pages.clear();
+        heap.length=0;
       }
       const startId=index(start),endId=index(goal),usedCrossing=new Map();
-      function store(id, distance, from){
-        const key=id>>pageBits,at=(id&pageMask)*2;
+      function store(slot, distance, from){
+        const key=slot>>pageBits,at=(slot&pageMask)*2;
         let page=pages.get(key);
         if(!page){page=freePages.pop()||new Int32Array(pageSize*2);pages.set(key,page);}
         page[at]=distance+1;page[at+1]=from;
       }
-      const seenCost=id=>(pages.get(id>>pageBits)?.[(id&pageMask)*2]||0)-1;
-      const parent=id=>pages.get(id>>pageBits)[(id&pageMask)*2+1];
+      function seenCost(slot){
+        return (pages.get(slot>>pageBits)?.[(slot&pageMask)*2]||0)-1;
+      }
+      function parent(id){
+        const slot=address(id%width,Math.floor(id/width));
+        return pages.get(slot>>pageBits)[(slot&pageMask)*2+1];
+      }
       // A long cardinal search can exhaust its budget outside a tiny sealed goal area.
       // Follow incoming land edges using the live checks from this same synchronous search.
       // A connection to the start, a ferry or a larger area leaves A* in charge.
@@ -115,14 +138,51 @@ const Navigation = (() => {
         return true;
       }
 
-      store(startId,0,-1);
+      // A capped search is not proof of isolation. Keep one word per
+      // expansion: a 24-bit tile and four cardinal decisions (unused,
+      // closed or open). Check every decision before accepting a retry.
+      const cap=Math.min(size,limit);
+      if(diagonal||edgeCost||preferStep||size>0x1000000||!(trace?.length>=cap))trace=retry=null;
+      function agrees(word){
+        const id=word>>>8,x=id%width,y=Math.floor(id/width);
+        for(let side=0;side<4;side++){
+          const seen=(word>>>(side*2))&3;
+          if(!seen)continue;
+          const nx=x+(side===0?-1:side===1?1:0),ny=y+(side===2?-1:side===3?1:0);
+          if((walkable(nx,ny)&&(!clearStep||clearStep(x,y,nx,ny))?2:1)!==seen)return false;
+        }
+        return true;
+      }
+      store(address(start[0],start[1]),0,-1);
       push({ id: startId, f: estimate(...start), g: 0 });
-      let expanded = 0;
-      while (heap.length && expanded < Math.min(size, limit)) {
+      return job;
+
+      function advance(budget=Infinity){
+        if(job.reason)return;
+        while(retry&&budget>0){
+          budget--;
+          if(!agrees(retry.trace[job.checked++])){retry=null;break;}
+          if(rejectEnclosedGoal&&job.checked===512&&enclosedGoal())return finish('enclosed');
+          if(job.checked===retry.expanded){job.reused=true;return finish(retry.reason);}
+        }
+        const until=job.expanded+budget;
+        // Obsolete heap entries carry no expansion. Cap those pops as
+        // well so a run of replaced nodes cannot monopolize a frame.
+        let pops=2*budget;
+        while (heap.length && job.expanded<cap && job.expanded<until && pops>0) {
+          pops--;
+          if(expand())return;
+        }
+        if(!heap.length||job.expanded>=cap)finish(heap.length?'cap':'exhausted');
+      }
+      function expand(){
         const node = pop(), id = node.id;
-        if(node.g!==seenCost(id))continue;
-        expanded++;
-        if (rejectEnclosedGoal && !diagonal && expanded === 512 && enclosedGoal()) return finish(null);
+        const x = id % width, y = Math.floor(id / width);
+        if(node.g!==seenCost(address(x,y)))return;
+        job.expanded++;
+        if (rejectEnclosedGoal && !diagonal && job.expanded === 512 && enclosedGoal()) {
+          finish('enclosed');return true;
+        }
         if (id === endId) {
           let boarding = null;
           const path = [];
@@ -134,17 +194,20 @@ const Navigation = (() => {
             } else path.push([at % width, Math.floor(at / width)]);
           }
           path.reverse();
-          return finish({ path, boarding, distance: node.g });
+          finish('found',{ path, boarding, distance: node.g });return true;
         }
-        const x = id % width, y = Math.floor(id / width);
+        let decisions=id<<8;
         function visit(nx, ny, edge, length = 1) {
           const cost = !edge && edgeCost ? edgeCost(x,y,nx,ny,length) : length;
           if (!Number.isFinite(cost) || cost < length) return;
           const step = node.g + cost;
           const ni = ny * width + nx;
-          const prior=seenCost(ni);
-          if ((prior>=0&&prior<=step) || !walkable(nx, ny) || (!edge&&clearStep&&!clearStep(x,y,nx,ny))) return;
-          store(ni,step,id);
+          const slot=address(nx,ny),prior=seenCost(slot);
+          if(prior>=0&&prior<=step)return;
+          const open=walkable(nx,ny)&&(edge||!clearStep||clearStep(x,y,nx,ny));
+          if(trace&&!edge)decisions|=(open?2:1)<<(nx<x?0:nx>x?2:ny<y?4:6);
+          if(!open)return;
+          store(slot,step,id);
           if (edge) usedCrossing.set(ni, edge);
           else if (usedCrossing.has(ni)) usedCrossing.delete(ni);
           const candidate = { id: ni, f: step + estimate(nx, ny), g: step };
@@ -164,10 +227,12 @@ const Navigation = (() => {
             visit(nx, ny, null, 2);
         }
         for (const edge of crossings.get(id) || []) visit(edge.to % width, Math.floor(edge.to / width), edge);
+        if(trace)trace[job.expanded-1]=decisions;
       }
-      return finish(null);
     }
-    return { route };
+    const canStep=(x,y,nx,ny)=>Math.abs(nx-x)+Math.abs(ny-y)===1&&nx>=0&&ny>=0&&nx<width&&ny<height&&
+      walkable(nx,ny)&&(!clearStep||clearStep(x,y,nx,ny));
+    return { route,search,canStep,walkable };
   }
   function bearing(from, to, project) {
     if (![from,to].every(point => point?.length === 2 && point.every(Number.isFinite))) return null;

@@ -27,7 +27,7 @@ const FieldStrips=(()=>{
     if(stopped)return;
     try{
      local={postMessage:send};
-     createFieldPainter(local,here,true);
+     createFieldPainter(local,here,true,typeof createClothStorage==='function'?createClothStorage():null);
      callback=data=>local.onmessage({data});
      if(request)callback(request)
     }catch(e){port.onerror(e)}
@@ -37,7 +37,7 @@ const FieldStrips=(()=>{
   if(force||typeof Worker!=='function'||typeof OffscreenCanvas!=='function'||typeof createImageBitmap!=='function')queueMicrotask(fallback);
   else{
    try{
-    const body='('+createFieldPainter.toString()+')(globalThis,'+JSON.stringify(here)+',false)';
+    const body='('+createFieldPainter.toString()+')(globalThis,'+JSON.stringify(here)+',false,('+createClothStorage.toString()+')())';
     url=URL.createObjectURL(new Blob([body],{type:'text/javascript'}));
     worker=new Worker(url)
    }catch{queueMicrotask(fallback);return port}

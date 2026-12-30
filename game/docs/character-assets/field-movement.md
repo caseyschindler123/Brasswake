@@ -34,6 +34,12 @@ The integrated review checked directional guard, stowed, drawn, attack and spell
 
 ## Appearance continuity
 
+**Fitting sources.** The [field painter](../../src/rendering/field_painter.js) uses the entire two-body turn. Keep it at native resolution. The cut page contributes three cells from the 852 × 256 strip starting at y 512. Pack the doll’s 72 × 72 fist and 88 × 72 palm side by side, with the second body on the next row. These samples go into the same 855 × 1024 fitting before any dye or metal treatment. A single turn, cut and doll then occupy 4.79 MiB of source pixels instead of 11.90 MiB at four bytes per pixel. The fitted canvas still occupies 3.34 MiB. These figures describe pixel dimensions. Browser decoding and graphics memory can overlap.
+
+Close only private decoded donors after copying the native samples. Keep in-flight requests available until settlement so a robe and its trousers can use the same doll even if the six-file cache turns over. The [field art checks](../../qa/rules/field-art.test.cjs) cover both sets of hand registrations, a rejected source, retry and shared loading.
+
+For a moving cloak, keep up to two sets of 116-pixel-wide fold samples across changes of pace. Preserve the painted row and western half-cycle for every key. The two sets use at most 0.85 MiB in place of a 13.95 MiB walk page or 16.27 MiB run page. An attack releases those samples and uses the original turn image. A cropped copy changed interpolated pixels in a Chromium comparison.
+
 The travelling and drawn poses use the same head selection, hair tint and garment color. Keep each exact woven dye and each complete material ramp in the cache key. A shirt dye must not cross into armor. The stock plate treatment preserves the warm trim while cooling the broad steel surfaces to match the walking master. The cloak uses a continuous back panel for attacks and the folds of its stride for movement. Attach it to shoulder and belt before placing the shield. The woman's travelling walk uses the ordinary tinted cape donor to match the other bearings.
 
 The cloak comparison covered 880 poses and preserved their registered contacts. Direct fabric masks on Chromium and 224 WebKit samples showed no detached patches, enclosed holes or clipping. The independent hair and fabric comparison covered 336 raster samples. Exact shirt colors can still read differently in shadow or behind a shield.
@@ -47,6 +53,8 @@ The [field art checks](../../qa/rules/field-art.test.cjs) inject a missing stowe
 The registration of a bent tip alone does not fix the angle at the handle. The first combined scene check measured up to 1.25 field pixels of separation at the rear palm. The [cast](../systems/fishing.md#two-handed-cast) uses the two projected palms to set the rigid portion. The projected free end controls the rest. Recheck release, foreshortening, the bite and the hooked pull when changing either hand or fitting. The short view along the pole can hide much of its length.
 
 ## Decision log
+
+- 2026-12-30. Store compact native cut, hand and moving cloak sources. Keep full turn images for transformed attacks and share overlapping requests during the same fitting.
 
 - 2026-12-29. Planned recovery for missing stowed equipment and protection against duplicate replies from brush preparation. Kept failed equipment distinct from an ordinary pending pose.
 
