@@ -1,6 +1,7 @@
   /* Scene adapters for the saved regional roster. Only nearby travelers get actors. */
   const TRAVEL_RADIUS = 20;
   const TRAVEL_BATCH_SECONDS=.075,REMOTE_ROUTES_PER_FRAME=2;
+  const TRAVEL_LIMIT=25000,TRAVEL_SLICE=512,TRAVEL_BURST=2048,TRAVEL_HISTORY=3;
   let adventurerView = null;
   const expeditionMaps = new Map();
   const walkDistance = (a,b) => Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]);
@@ -529,6 +530,20 @@
     e.quarry=null;
   }
 
+  // Only the current surface leg can survive an interruption. The actor
+  // reserves its next tile before its foot arrives, so return that one
+  // step to a departing actor's path while the saved foot is still behind.
+  function pauseTravelerRoute(rt,leaving){
+    const plan=rt.plan;
+    if(!plan||!rt.path){rt.path=null;return;}
+    const at=leaving?.adventurer?.at;
+    if(at&&leaving.tx===plan.x&&leaving.ty===plan.y&&Math.abs(at[0]-plan.x)+Math.abs(at[1]-plan.y)===1){
+      rt.path.unshift([plan.x,plan.y]);
+      plan.x=at[0];plan.y=at[1];
+    }
+    plan.paused=true;
+  }
+
   function travelerRemove(view,m,a,e) {
     if(!e)return;
     travelerRelease(e);
@@ -539,7 +554,7 @@
     view.actors.delete(a.id);
     const rt=view.runtime.get(a.id);
     if(rt){
-      rt.path=null;
+      pauseTravelerRoute(rt,e);
       if(rt.engagement?.action==='case')rt.engagement=null;
       rt.evading=null;
     }
@@ -938,17 +953,58 @@
     travelerEvent(view.roster,a,'collected',true);
   }
 
-  function travelerPath(a,stop,rt) {
-    const d=a.scene?adventurerDungeon(a.scene):null;
-    const nav=d?d.navigate:world.cartography.navigator;
+  function travelerLinks(rt){
     const publicFerry=world.cartography.ferryLinks;
     const privateFerry=rt.look.homeSite==='blackwake' ? world.blackwakeTraveler?.ferryLinks||[] : [];
-    const ferry=d?[]:[...publicFerry,...privateFerry.map(link=>({...link,id:link.id||'private:9:'+link.region}))];
+    return [...publicFerry,...privateFerry.map(link=>({...link,id:link.id||'private:9:'+link.region}))];
+  }
+  function travelerConditions(nav,links){
+    return JSON.stringify([world.hydrology?.iceRevision,links.map(link=>[link.id,link.from,link.to,
+      link.duration,link.fromWater,link.toWater,nav.walkable?.(...link.from),nav.walkable?.(...link.to)])]);
+  }
+  function travelStats(){
+    return {searches:0,expansions:0,completed:0,cap:0,invalid:0,enclosed:0,exhausted:0,
+      reusedFailures:0,checked:0,resumedPaths:0,slices:0,maxSlice:0,queued:0,forced:0,stale:0,peakPages:0,
+      peakQueue:0,maxFrameWork:0};
+  }
+  function advanceTravelSearch(stats,job,budget){
+    const before=job.expanded,checked=job.checked;
+    job.advance(budget);
+    const work=job.expanded-before+job.checked-checked;
+    stats.expansions+=job.expanded-before;
+    stats.checked+=job.checked-checked;
+    if(budget!==Infinity){
+      stats.slices++;
+      stats.maxSlice=Math.max(stats.maxSlice,work);
+    }
+    if(job.reason){
+      stats.peakPages=Math.max(stats.peakPages,job.peakPages);
+      if(job.reused)stats.reusedFailures++;
+      else if(job.reason==='found')stats.completed++;
+      else stats[job.reason]++;
+    }
+    return work;
+  }
+  function travelerPath(a,stop,rt,view,prepared) {
+    const d=a.scene?adventurerDungeon(a.scene):null;
+    const nav=d?d.navigate:world.cartography.navigator;
+    const ferry=d?[]:travelerLinks(rt);
     const preferStep=d&&!a.returning?
       DungeonMovement.preference(d,rt.style,Adventurers.roll(a,317+a.leg)):undefined;
-    const result=nav.route(a.at,stop.at,ferry,d?5000:25000,{rejectEnclosedGoal:!d,preferStep});
+    let result;
+    if(prepared)result=prepared.job.result;
+    else if(!d&&nav.search&&view?.routeStats){
+      const job=nav.search(a.at,stop.at,ferry,TRAVEL_LIMIT,{rejectEnclosedGoal:true});
+      view.routeStats.searches++;
+      advanceTravelSearch(view.routeStats,job,Infinity);
+      result=job.result;
+    }else result=nav.route(a.at,stop.at,ferry,d?5000:TRAVEL_LIMIT,{rejectEnclosedGoal:!d,preferStep});
+    rt.plan=null;
     if(!result)return null;
     const path=result.path.slice(1);
+    if(!d&&nav.canStep&&path.length){
+      rt.plan={nav,stop,goal:stop.at.slice(),x:a.at[0],y:a.at[1],conditions:prepared?.conditions||travelerConditions(nav,ferry)};
+    }
     if(result.boarding){
       const link=ferry.find(f=>f.id===result.boarding.route);
       if(!link)return null;
@@ -985,9 +1041,10 @@
     delete stop.visit;delete stop.host;
   }
 
-  function remoteWalk(a,rt){
+  function remoteWalk(a,rt,stop){
     return a.hp>0&&!a.scene&&!a.lodged&&!a.wait&&!a.voyage&&!a.landing&&!a.rb&&!a.pursuit&&
-      !a.hunt&&!a.returning&&!rt.path&&!rt.failures&&!rt.engagement&&!rt.evading;
+      !a.hunt&&(!a.returning||['sell','bank','rest'].includes(stop.action))&&
+      !rt.path&&!rt.engagement&&!rt.evading;
   }
 
   function atTravelerBerth(a,rt){
@@ -996,23 +1053,87 @@
       rt.look.homeSite==='blackwake'&&world.blackwakeTraveler?.ferryLinks?.some(at);
   }
 
-  // Finish outstanding walks in roster order before the next batch. A map
-  // transition or an approaching player needs the original tick immediately.
-  function finishRemoteWalks(view,dt,here){
+  function beginRemoteSearch(view,work,nav){
+    const {a,rt,stop,start}=work,links=travelerLinks(rt),history=view.routeHistory;
+    work.nav=nav;
+    work.goal=stop.at.slice();
+    work.conditions=travelerConditions(nav,links);
+    // Remember only the first substantial failure of a normal leg.
+    // The last retry is always a fresh search, even on unchanged ground.
+    const index=rt.failures===1?history.findIndex(h=>h.rt===rt&&h.stop===stop&&h.nav===nav&&
+      !walkDistance(start,h.start)&&!walkDistance(work.goal,h.goal)&&work.conditions===h.conditions):-1;
+    const retry=index<0?null:history.splice(index,1)[0];
+    if(retry)view.routeTrace=retry.trace;
+    const trace=retry||(!rt.failures&&!stop.visit)?(view.routeTrace??=new Uint32Array(TRAVEL_LIMIT)):null;
+    work.job=nav.search(start,work.goal,links,TRAVEL_LIMIT,{rejectEnclosedGoal:true,trace,retry});
+    view.routeStats.searches++;
+  }
+
+  // Estimate each prefix's worst remaining expansions and divide over
+  // the frames left until its last traveler is due. Start sharing that
+  // load on arrival, leaving two roster groups for uneven frame times.
+  function remoteAllowance(view,dt){
+    const n=view.roster.people.length,first=view.batch%n;
+    const frames=Math.ceil(TRAVEL_BATCH_SECONDS/Math.max(.001,dt));
+    let work=0,allowance=TRAVEL_SLICE;
+    for(const {a,job} of view.pendingWalks){
+      const groups=Math.floor((a.id-first+n)%n/8);
+      work+=TRAVEL_LIMIT-(job?.expanded||job?.checked||0);
+      const left=Math.max(1,(groups-1)*frames);
+      allowance=Math.max(allowance,Math.ceil(work/left));
+    }
+    return Math.min(allowance,TRAVEL_BURST);
+  }
+
+  // Only the head owns a live search. A new batch can run behind it, but
+  // never process the same traveler twice, or bring a stale walk on screen.
+  function finishRemoteWalks(view,dt,here,afterBatch=false){
     const pending=view.pendingWalks;
     if(!pending?.length)return;
-    const due=view.map!==map||view.elapsed+dt>=TRAVEL_BATCH_SECONDS||
-      map===world&&pending.some(({start})=>walkDistance(start,here)<TRAVEL_RADIUS*2);
-    const count=due?pending.length:Math.min(pending.length,REMOTE_ROUTES_PER_FRAME);
-    for(let i=0;i<count;i++){
-      const {a,rt,stop,start,elapsed}=pending.shift();
+    const nav=world.cartography.navigator,stats=view.routeStats,n=view.roster.people.length;
+    const batch=!afterBatch&&view.elapsed+dt>=TRAVEL_BATCH_SECONDS,first=view.batch%n;
+    const allowance=remoteAllowance(view,dt);
+    stats.peakQueue=Math.max(stats.peakQueue,pending.length);
+    let urgent=view.map!==map||batch&&!nav.search?pending.length:0;
+    for(let i=pending.length-1;i>=urgent;i--){
+      const {a,start,reach}=pending[i];
+      if(batch&&(a.id-first+n)%n<8||map===world&&walkDistance(start,here)<=reach)
+        urgent=nav.search?i+1:pending.length;
+    }
+    while(pending.length){
+      const due=urgent>0;
+      if(due)urgent--;
+      const work=pending[0],{a,rt,stop,start,elapsed}=work;
       if(view.roster.people[a.id]!==a||view.runtime.get(a.id)!==rt||rt.life!==a.life||rt.trip!==a.trip||
-          rt.route[a.leg]!==stop||!a.at||walkDistance(a.at,start)||view.actors.has(a.id)||!remoteWalk(a,rt))continue;
-      travelerWalk(view,a,rt,stop,null,elapsed);
+          rt.route[a.leg]!==stop||!a.at||walkDistance(a.at,start)||view.actors.has(a.id)||!remoteWalk(a,rt,stop)){
+        work.job?.cancel();stats.stale++;pending.shift();continue;
+      }
+      if(!due&&(view.routeWork>=allowance||view.routeStarts>=REMOTE_ROUTES_PER_FRAME))break;
+      view.routeStarts++;
+      if(work.job&&(work.nav!==nav||walkDistance(stop.at,work.goal)||!nav.walkable(...start)||!nav.walkable(...work.goal)||
+         work.conditions!==travelerConditions(nav,travelerLinks(rt)))){
+        work.job.cancel();work.job=null;stats.stale++;
+      }
+      if(nav.search){
+        if(!work.job)beginRemoteSearch(view,work,nav);
+        const {job}=work;
+        if(due)stats.forced++;
+        view.routeWork+=advanceTravelSearch(stats,job,due?Infinity:allowance-view.routeWork);
+        stats.maxFrameWork=Math.max(stats.maxFrameWork,view.routeWork);
+        if(!job.reason)break;
+        if(!rt.failures&&!stop.visit&&job.expanded>=TRAVEL_SLICE&&['cap','exhausted'].includes(job.reason)){
+          const history=view.routeHistory;
+          history.push({nav,rt,stop,start,goal:work.goal,conditions:work.conditions,
+            reason:job.reason,expanded:job.expanded,trace:view.routeTrace});
+          view.routeTrace=history.length>TRAVEL_HISTORY?history.shift().trace:null;
+        }
+      }
+      pending.shift();
+      travelerWalk(view,a,rt,stop,null,elapsed,work.job?work:null);
     }
   }
 
-  function travelerWalk(view,a,rt,stop,e,dt){
+  function travelerWalk(view,a,rt,stop,e,dt,prepared){
     const speed=e?.mounted ? 4.3 : a.scene?(a.returning?2.9:rt.style.speed):
       e&&Geography.inTown(e.x,e.y,1)?ActorRig.speed(false):3.25;
     const distance=walkDistance(a.at,stop.at);
@@ -1022,17 +1143,30 @@
       travelerArrival(view,a,rt,stop,e);
       return;
     }
+    const plan=rt.plan;
+    if(rt.path&&plan&&(plan.paused||!rt.path.length&&rt.landing)){
+      const nav=world.cartography.navigator;
+      if(plan.nav===nav&&plan.stop===stop&&!a.scene&&plan.x===a.at[0]&&plan.y===a.at[1]&&!walkDistance(plan.goal,stop.at)&&
+          nav.walkable(...a.at)&&nav.walkable(...stop.at)&&plan.conditions===travelerConditions(nav,travelerLinks(rt))&&
+          (!rt.path.length||nav.canStep(...a.at,...rt.path[0]))){
+        if(plan.paused)view.routeStats.resumedPaths++;
+        plan.paused=false;
+      }else{
+        rt.path=null;
+        view.routeStats.stale++;
+      }
+    }
     if(!rt.path){
-      // Only queue fresh, long surface legs safely beyond actor range. Save
-      // the original movement credit, never a path or occupancy decision.
-      if(view.walkBatch&&!e&&distance>=TRAVEL_RADIUS*2&&remoteWalk(a,rt)&&
-          (map!==world||walkDistance(a.at,view.walkBatch.here)>TRAVEL_RADIUS*2+(rt.credit||0)+dt*speed)&&
-          view.walkBatch.searches++>=REMOTE_ROUTES_PER_FRAME&&!atTravelerBerth(a,rt)){
-        view.pendingWalks.push({a,rt,stop,start:a.at.slice(),elapsed:dt});
+      const reach=TRAVEL_RADIUS*2+(rt.credit||0)+dt*speed;
+      if(view.walkBatch&&!e&&distance>=TRAVEL_RADIUS*2&&remoteWalk(a,rt,stop)&&
+          (map!==world||walkDistance(a.at,view.walkBatch.here)>reach)&&!atTravelerBerth(a,rt)&&
+          (world.cartography.navigator.search||!rt.failures&&view.walkBatch.searches++>=REMOTE_ROUTES_PER_FRAME)){
+        view.pendingWalks.push({a,rt,stop,start:a.at.slice(),elapsed:dt,reach});
+        view.routeStats.queued++;
         return;
       }
       rt.blocked=0;
-      rt.path=travelerPath(a,stop,rt);
+      rt.path=travelerPath(a,stop,rt,view,prepared);
       if(!rt.path){
         if(stop.visit){
           abandonTravelerVisit(stop);
@@ -1088,14 +1222,24 @@
         if(after[0]!==e.x && after[1]!==e.y && Math.random()<.45)e.rest=rt.style.pause+1/speed;
       }
       rt.blocked=0;
-      combatMove(e,rt.path.shift(),dt,speed,false);
+      const step=rt.path.shift();
+      if(rt.plan){rt.plan.x=step[0];rt.plan.y=step[1];}
+      combatMove(e,step,dt,speed,false);
       // A long frame can finish a whole step without an in-flight tick.
       if(e.tx==null)a.at=pointOf(e);
       return;
     }
     rt.credit=(rt.credit||0)+dt*speed;
     while(rt.credit>=1&&rt.path.length){
+      // A route can span a thaw or a new obstruction. Spend movement credit
+      // only on a legal next step, including when resuming out of view.
+      if(rt.plan&&(rt.plan.nav!==world.cartography.navigator||!rt.plan.nav.canStep(...a.at,...rt.path[0]))){
+        rt.path=null;
+        view.routeStats.stale++;
+        return;
+      }
       a.at=rt.path.shift();
+      if(rt.plan){rt.plan.x=a.at[0];rt.plan.y=a.at[1];}
       rt.credit--;
     }
   }
@@ -1108,7 +1252,7 @@
       return;
     }
     travelerRelease(e);
-    rt.path=null;
+    pauseTravelerRoute(rt);
     e.chase=Math.max(0,a.pursuit.until-view.roster.clock);
     if(!e.npcRun){
       e.mounted=false;
@@ -1394,7 +1538,7 @@
     travelerEngage(view,rt,best.o,{action:'case',until:clock+35});
     Object.assign(rt.engagement,{observe:5+Math.random()*10,origin:pointOf(best.o.target||P)});
     e.mounted=false;
-    rt.path=null;
+    pauseTravelerRoute(rt);
   }
 
   function caseTraveler(view,a,rt,e,target,ref,dt){
@@ -1578,7 +1722,7 @@
       }
       rt.engagement=null;
       e.humanFleeing=false;
-      rt.path=null;
+      pauseTravelerRoute(rt);
     }
     if(rt.look.homeSite==='blackwake'&&e.blackwakeSuspicion>=.5&&travelerSight(e,null)&&
       Math.hypot(P.fx-e.fx,P.fy-e.fy)>3){
@@ -1597,7 +1741,7 @@
           distance:Math.hypot(e.fx-P.fx,e.fy-P.fy)});
         if(result?.approach){
           travelerRelease(e);
-          rt.path=null;
+          pauseTravelerRoute(rt);
           if(!rt.tipUntil)rt.tipUntil=view.roster.clock+5;
           if(rt.tipUntil<=view.roster.clock){rt.tipUntil=0;rt.nextTip=view.roster.clock+20;return false;}
           return travelerWalkTo(a,rt,e,pointOf(P),dt,ActorRig.speed(false));
@@ -1812,12 +1956,18 @@
     const roster=host.adventurerRoster?.();
     if(!roster)return;
     const curr=sceneNumber(map),here=pointOf(P);
-    if(adventurerView?.roster===roster&&adventurerView.world===world)finishRemoteWalks(adventurerView,dt,here);
-    if(!adventurerView||adventurerView.map!==map||adventurerView.roster!==roster){
+    const same=adventurerView?.roster===roster&&adventurerView.world===world;
+    if(same){
+      adventurerView.routeWork=0;
+      adventurerView.routeStarts=0;
+      finishRemoteWalks(adventurerView,dt,here);
+    }else adventurerView?.pendingWalks?.[0]?.job?.cancel();
+    if(!same||adventurerView.map!==map){
       const old=adventurerView;
       if(old)for(const [id,e] of old.actors)travelerRemove(old,old.map,{id},e);
       if(old)for(const [id,e] of old.bodies)travelerRemove(old,old.map,{id},e);
-      adventurerView={map,roster,scene:curr,actors:new Map(),bodies:new Map(),runtime:old?.roster===roster?old.runtime:new Map(),
+      adventurerView={map,roster,scene:curr,actors:new Map(),bodies:new Map(),runtime:same?old.runtime:new Map(),
+        routeStats:same?old.routeStats:travelStats(),routeHistory:[],routeWork:0,routeStarts:0,
         elapsed:0,last:roster.people.map(()=>roster.clock),batch:0,world,pendingWalks:[]};
     }
     const view=adventurerView;
@@ -1853,7 +2003,7 @@
         const rt=travelerRuntime(view,a);
         if(!e){
           e=travelerActor(view,a,rt,e);
-          rt.path=null;
+          pauseTravelerRoute(rt);
           view.last[a.id]=roster.clock-dt;
         }
         if(e)speedTick(a.id,e);
@@ -1868,4 +2018,5 @@
       if(!view.actors.has(id)&&!sailed.has(id))speedTick(id,null);
     }
     view.walkBatch=null;
+    if(view.pendingWalks.length&&world.cartography.navigator.search)finishRemoteWalks(view,dt,here,true);
   }

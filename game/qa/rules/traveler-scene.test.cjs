@@ -225,6 +225,255 @@ test('remote walks read current terrain and ferry links, discard stale trips and
   assert.deepEqual(people[5].at,[60,5]);
 });
 
+function bankWalk(){
+  const {scene,world,roster,context,P}=fixture();
+  Object.assign(world,{w:360,h:240,solid:new Uint8Array(360*240)});
+  const wall=160;
+  for(let y=0;y<world.h;y++)world.solid[y*world.w+wall]=1;
+  const nav=require('../../src/world/navigation').create(world.w,world.h,(x,y)=>!world.solid[y*world.w+x]);
+  world.cartography={navigator:nav,ferryLinks:[]};
+  const step=scene.stepAdventurers;
+  step(0);
+  const view=scene.current(),a=roster.people[0];
+  const stop={scene:0,action:'bank',at:[265,120],planned:true};
+  for(const person of roster.people){
+    Object.assign(person,{at:[60,120],scene:0,wait:600,leg:0});
+    view.runtime.set(person.id,{life:person.life,trip:person.trip,look:{},route:[stop]});
+  }
+  Object.assign(a,{wait:0,purse:100,returning:true});
+  view.last[a.id]=roster.clock-1;
+  function until(done){
+    for(let i=0;i<850&&!done();i++)step(.016);
+    assert.ok(done(),'the next active travel tick must finish');
+  }
+  return {step,scene,view,stats:view.routeStats,a,rt:view.runtime.get(a.id),stop,world,P,context,until,
+    open:()=>{world.solid[120*world.w+wall]=0;}};
+}
+
+test('a capped remote bank leg keeps three attempts, original waits and no deposit, with one checked retry',()=>{
+  const {step,view,stats,a,rt,until}=bankWalk();
+  step(.08);
+  assert.equal(view.pendingWalks.length,1);
+  assert.ok(stats.expansions>0&&stats.expansions<25000);
+  assert.equal(rt.failures,undefined,'a yield cannot spend a retry');
+  assert.equal(a.wait,0);
+  assert.doesNotMatch(JSON.stringify(a),/pendingWalks|routeTrace|routeStats/);
+  until(()=>rt.failures===1);
+  assert.equal(a.wait,2);
+  assert.equal(stats.cap,1);
+  until(()=>rt.failures===2);
+  assert.equal(stats.reusedFailures,1);
+  assert.equal(stats.checked,25000);
+  assert.equal(a.wait,2);
+  until(()=>a.leg===1);
+  assert.equal(stats.expansions,50000);
+  assert.equal(stats.forced,0);
+  assert.equal(a.purse,100);
+  assert.equal(a.wait,2);
+  assert.deepEqual(a.at,[60,120]);
+});
+
+test('a route opened between bank retries can succeed and spends only the successful movement tick',()=>{
+  const {stats,a,rt,until,open}=bankWalk();
+  until(()=>rt.failures===1);
+  open();
+  until(()=>stats.completed===1);
+  assert.ok(stats.checked>0&&stats.checked<25000);
+  assert.equal(stats.reusedFailures,0);
+  assert.equal(rt.failures,0);
+  assert.deepEqual(a.at,[67,120]);
+  assert.ok(Math.abs(rt.credit-.02)<1e-8);
+  assert.equal(a.purse,100);
+});
+
+test('reloading during a search or retry restarts at the saved foot and transacts only after walking there',()=>{
+  for(const action of ['sell','bank'])for(const retry of [false,true]){
+    const {a,scene,step,view,context,stop,stats,until,open,world}=bankWalk();
+    const selling=action==='sell';
+    stop.action=action;
+    a.bag=[{key:selling?'hide':'tonics',n:2}];
+    step(.08);
+    if(retry)until(()=>stats.checked>0);
+    const previous=view.pendingWalks[0].job;
+    assert.equal(previous.reason,'');
+    const save=JSON.stringify(view.roster);
+    assert.doesNotMatch(save,/pendingWalks|routeTrace|routeHistory|routeStats/);
+    const restored=Adventurers.normalize(JSON.parse(save),1),actor=restored.people[0];
+    context.host.adventurerRoster=()=>restored;
+    step(0);
+    assert.equal(previous.reason,'cancelled');
+    const current=scene.current();
+    assert.equal(current.pendingWalks.length,0);
+    assert.equal(current.routeHistory.length,0);
+    // Reconstruct the same synthetic itinerary after restoring the actual roster.
+    for(const person of restored.people)current.runtime.set(person.id,{
+      life:person.life,trip:person.trip,look:{},route:[{scene:0,action,at:stop.at.slice(),planned:true}]});
+    assert.deepEqual(actor.at,[60,120]);
+    assert.equal(actor.leg,0);
+    open();
+    world.solid[120*world.w+61]=1;
+    const started=restored.clock;
+    for(let i=0;i<1000&&!actor.leg;i++){
+      assert.equal(actor.purse,100);assert.equal(actor.bank,0);
+      assert.deepEqual(actor.bag,a.bag);assert.deepEqual(actor.stored,{});
+      assert.notDeepEqual(actor.at,[61,120]);
+      step(.08);
+      assert.ok(actor.at[0]-60<=(restored.clock-started)*3.25+1e-6);
+    }
+    assert.equal(current.routeStats.searches,1);assert.equal(current.routeStats.checked,0);
+    assert.equal(actor.leg,1);assert.deepEqual(Array.from(actor.at),stop.at);
+    assert.equal(actor.purse,selling?106:8);assert.equal(actor.bank,selling?0:92);
+    assert.deepEqual(actor.bag,[]);assert.deepEqual(actor.stored,selling?{}:{tonics:2});
+    assert.equal(actor.event.kind,selling?'sold':'banked');
+    assert.equal(a.leg,0);assert.equal(a.purse,100);
+  }
+});
+
+test('a slow background group shares one search and finishes each original movement tick once',()=>{
+  const {step,view,stats,world,open}=bankWalk();
+  open();
+  const order=[],nav=world.cartography.navigator,search=nav.search;
+  nav.search=(start,...args)=>{order.push(start[1]);return search(start,...args);};
+  const people=view.roster.people.slice(0,8);
+  for(const a of people){
+    a.at=[60,100+a.id];a.wait=0;a.returning=false;
+    view.last[a.id]=view.roster.clock-1;
+    view.runtime.get(a.id).route=[{scene:0,action:'pass',at:[150,100+a.id]}];
+  }
+  for(let tick=0;tick<4;tick++){
+    step(tick===0 ? .08 : .016);
+    assert.equal(order.length,2*(tick+1));
+  }
+  assert.deepEqual(order,[100,101,102,103,104,105,106,107]);
+  assert.equal(stats.forced,0);
+  for(const a of people){
+    assert.deepEqual(a.at,[63,100+a.id]);
+    assert.ok(Math.abs(view.runtime.get(a.id).credit-.51)<1e-9);
+  }
+  const slow=bankWalk();
+  slow.step(.1);
+  slow.context.locked=true;
+  const before=slow.stats.expansions,clock=slow.view.roster.clock;
+  slow.step(3);
+  assert.equal(slow.stats.expansions,before);assert.equal(slow.view.roster.clock,clock);
+  slow.context.locked=false;
+  for(let i=0;i<27;i++)slow.step(.1);
+  assert.equal(slow.rt.failures,1);
+  assert.equal(slow.view.pendingWalks.length,0);
+  assert.equal(slow.stats.searches,1);
+  assert.equal(slow.stats.cap,1);
+});
+
+test('an outstanding surface turn completes before another map takes over the same roster',()=>{
+  const {view,context,step,stats,a,rt}=bankWalk();
+  step(.08);
+  const waiting=view.pendingWalks[0];
+  context.map={w:10,h:10,dungeon:true,ents:[],occ:new Map()};
+  step(.016);
+  assert.equal(waiting.job.reason,'cap');
+  assert.equal(stats.forced,1);
+  assert.equal(rt.failures,1);
+  assert.equal(a.wait,2);
+  assert.equal(view.pendingWalks.length,0);
+});
+
+test('three simultaneous long retries share work from arrival through the next turn at 20, 30 and 60 Hz',()=>{
+  for(const fps of [20,30,60]){
+    const {view,stats,step}=bankWalk();
+    const people=view.roster.people.slice(0,3);
+    for(const a of people){
+      a.wait=0;a.returning=true;a.purse=100;
+      view.runtime.get(a.id).failures=1;
+    }
+    let first=0;
+    for(let n=0;n<3*fps&&stats.cap<3;n++){
+      const before=stats.expansions;
+      step(1/fps);
+      if(!first)first=stats.expansions;
+      assert.ok(stats.expansions-before<=2048,'the entire ordinary frame fits the shared bound');
+    }
+    assert.ok(first>512,'start spreading a known backlog on its first frame');
+    assert.equal(stats.peakQueue,3);
+    assert.equal(stats.forced,0);
+    assert.equal(stats.expansions,75000);
+    for(const a of people){
+      assert.equal(a.wait,2);
+      assert.equal(a.purse,100);
+      assert.equal(view.runtime.get(a.id).failures,2);
+    }
+  }
+});
+
+test('an interrupted search notices a changed crossing, cancellation and a player approaching before the next turn',()=>{
+  const {step,stats,world,a,rt,view,until}=bankWalk();
+  step(.08);
+  const work=view.pendingWalks[0].job;
+  world.cartography.ferryLinks.push({id:'new',from:[61,120],to:[264,120],duration:7});
+  step(.016);
+  assert.equal(work.reason,'cancelled');
+  assert.equal(stats.stale,1);
+  assert.deepEqual(a.at,[61,120]);assert.deepEqual(rt.landing,[264,120]);
+  assert.equal(rt.sailingTime,7);
+  // Access may disappear in the interval between walking to the dock
+  // and boarding. The old ticket must never carry its owner across.
+  world.cartography.ferryLinks.length=0;
+  until(()=>stats.cap===1);
+  assert.equal(a.landing,undefined);
+  assert.ok(!a.rb);
+  assert.deepEqual(a.at,[61,120]);
+  const stale=bankWalk();
+  stale.step(.08);stale.a.trip++;stale.step(.016);
+  assert.equal(stale.view.pendingWalks.length,0);assert.equal(stale.stats.stale,1);
+  assert.equal(stale.a.wait,0);assert.equal(stale.rt.failures,undefined);
+  const near=bankWalk();
+  near.step(.08);
+  Object.assign(near.P,{x:25,y:120});
+  near.step(.016);
+  assert.equal(near.stats.forced,1);assert.equal(near.stats.cap,1);
+  assert.equal(near.a.wait,2);
+});
+
+test('a suspended walk resumes only at the same foot and cannot cross a newly occupied step',()=>{
+  const {context,world,a,rt,stop,view,stats,open}=bankWalk();
+  const {travelerWalk,pauseTravelerRoute}=runInNewContext('({travelerWalk,pauseTravelerRoute})',context);
+  open();
+  const walk=()=>travelerWalk(view,a,rt,stop,null,.32);
+  walk();assert.deepEqual(a.at,[61,120]);
+  pauseTravelerRoute(rt);
+  walk();assert.deepEqual(a.at,[62,120]);
+  assert.equal(stats.resumedPaths,1);assert.equal(stats.searches,1);
+  const [x,y]=rt.path[0];
+  world.solid[y*world.w+x]=1;
+  pauseTravelerRoute(rt);walk();
+  assert.ok(a.at[0]!==x||a.at[1]!==y);assert.equal(stats.searches,2);
+  pauseTravelerRoute(rt);
+  a.at=[65,120];walk();
+  assert.equal(stats.searches,3);assert.deepEqual(a.at,[66,120]);
+  pauseTravelerRoute(rt);
+  world.hydrology={iceRevision:1};walk();
+  assert.equal(stats.searches,4);assert.equal(stats.resumedPaths,1);
+});
+
+test('leaving the camera before the foot lands puts the reserved step back exactly once',()=>{
+  const {context,world,a,rt,stop,view,stats,open}=bankWalk();
+  const {travelerWalk,travelerRemove}=runInNewContext('({travelerWalk,travelerRemove})',context);
+  open();
+  context.Geography={inTown:()=>false};
+  context.npcStepClear=()=>true;
+  context.combatMove=(e,[x,y])=>{e.x=e.tx=x;e.y=e.ty=y;};
+  const e={x:60,y:120,adventurer:a};
+  view.actors.set(a.id,e);
+  world.ents.push(e);
+  travelerWalk(view,a,rt,stop,e,.01);
+  assert.deepEqual(a.at,[60,120]);
+  assert.deepEqual(rt.path[0],[62,120]);
+  travelerRemove(view,world,a,e);
+  travelerWalk(view,a,rt,stop,null,.31);
+  assert.deepEqual(Array.from(a.at),[61,120]);
+  assert.equal(stats.resumedPaths,1);
+  assert.equal(stats.searches,1);
+});
+
 test('an already settled death becomes one body and can never mint a second purse', () => {
   const {scene,roster,world}=fixture();
   const actor=roster.people[0];
