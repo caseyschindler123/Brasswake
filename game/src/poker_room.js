@@ -5,7 +5,7 @@ const PokerRoom = (() => {
   const capital = () => typeof CapitalPoker === 'undefined' ? require('./capital_poker') : CapitalPoker;
   const travelers = () => typeof Adventurers === 'undefined' ? require('./adventurers') : Adventurers;
   const worldOf = account => account.worlds?.[account.world] || account;
-  const visits = new WeakMap(), streets = new WeakMap(), regulars = new Map();
+  const visits = new WeakMap(), streets = new WeakMap(), arrivals = new WeakMap(), regulars = new Map();
   const roomKey = (r,table) => r * 10 + table;
   const stake = (r,table) => table ? capital().stakes[table-1].bb : poker().ROOM[r-1].bb;
   function mix(value) {
@@ -49,19 +49,45 @@ const PokerRoom = (() => {
     }
     streets.set(worldOf(account),pool);
   }
-  function visitor(a,r,table) {
-    if(!a || a.id>=travelers().lawfulCount || a.id%7===0 || !a.lodged || !a.at ||
-      !a.hp || a.corpse || a.voyage || a.landing || a.scene || a.leg || a.returning ||
-      a.hunt || a.pursuit || a.rb || a.region!==r) return null;
+  // A returning traveler can plan a stop before reaching the end of a leg.
+  // Leave their purse and bank alone. These only qualify the usual buy-in.
+  function canVisit(a,r,table=0) {
+    return !!a && a.region===r && Number.isInteger(a.id) && a.id>=0 && a.id<travelers().lawfulCount && a.id%7!==0 &&
+      a.hp>0 && !a.corpse && !a.voyage && !a.landing && !a.scene && !a.hunt && !a.pursuit && !a.rb &&
+      travelers().home(a.id)===r && (r===8 ? a.id%5 : 0)===table && a.purse+a.bank>=20*stake(r,table);
+  }
+  function guest(a,r,table) {
     const look=travelers().describe(a);
-    if(look.region!==r || look.role!=='adventurer' || (r===8 ? a.id%5 : 0)!==(table||0))return null;
     const bb=stake(r,table);
-    if(!(a.purse+a.bank>=20*bb))return null;
     const {id,life,identityLife,region}=a;
     const actor={kind:'adventurer',r,name:look.name,outfit:look.outfit,carried:look.gear,
       adventurer:{id,life,identityLife,region}};
     return {id:'traveler-'+id+'-'+life,name:look.name,actor,bb,maxBuy:Math.floor(a.purse+a.bank),
       role:'Adventurer',hours:'After an outing'};
+  }
+  function visitor(a,r,table=0) {
+    return a?.lodged && a.at && !a.leg && !a.returning && canVisit(a,r,table) ? guest(a,r,table) : null;
+  }
+  function attending(world,a) {
+    return !!a && world.adventurers?.people?.[a.id]===a && a.at && a.wait>0 && !a.lodged && canVisit(a,a.region);
+  }
+  function arrive(account,a) {
+    const world=worldOf(account);
+    if(!attending(world,a))return false;
+    if(!arrivals.has(world))arrivals.set(world,new Map());
+    arrivals.get(world).set(a,a.life);
+    return true;
+  }
+  function depart(account,a) {
+    return arrivals.get(worldOf(account))?.delete(a);
+  }
+  function guestsAt(world,r) {
+    const waiting=arrivals.get(world), result=[];
+    if(waiting)for(const [a,life] of waiting){
+      if(a.life!==life || !attending(world,a))waiting.delete(a);
+      else if(a.region===r)result.push(guest(a,r,0));
+    }
+    return result;
   }
   function scheduled(world,r,table) {
     const {minuteOfDay,absoluteDay}=calendar().snapshot(world.calendar);
@@ -74,12 +100,16 @@ const PokerRoom = (() => {
     const regular=housePlayers(r,table);
     const local=ranked((streets.get(world)||[]).filter(e=>e.r===r && e.table===(table||0)),31);
     const visiting=ranked((world.adventurers?.people||[]).map(a=>visitor(a,r,table)).filter(Boolean),73);
+    // Keep the first regular and the player's free chair. In-person arrivals
+    // take the next seats in arrival order, before the ordinary local draw.
+    const guests=table ? [] : guestsAt(world,r);
     const pool=[regular[shift],...ranked(regular.filter((_,i)=>i!==shift),103)];
     const result=[];
     for(let i=0;i<count;i++) {
       const roll=mix(seed+shift*181+i*37)%100;
       const choices=i===0 ? [pool] : roll<28 ? [visiting,local,pool] :
         roll<75 ? [local,visiting,pool] : [pool];
+      if(i && guests.length)choices.unshift(guests);
       for(const list of choices) {
         while(list.length && result.some(p=>p.name===list[0].name))list.shift();
         if(!list.length)continue;
@@ -116,6 +146,6 @@ const PokerRoom = (() => {
     return result;
   }
   function release(account) { visits.delete(worldOf(account)); }
-  return {lineup,pin,next,release,residents,attendance,visitor};
+  return {lineup,pin,next,release,residents,attendance,visitor,canVisit,arrive,depart};
 })();
 if(typeof module!=='undefined')module.exports=PokerRoom;

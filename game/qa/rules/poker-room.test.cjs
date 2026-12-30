@@ -5,6 +5,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const {sourcePath}=require('../source.cjs');
 const PokerRoom=require('../../src/poker_room');
+const PokerSession=require('../../src/poker_session');
 const Clock=require('../../src/world_calendar');
 const Interiors=require('../../src/interiors');
 const Adventurers=require('../../src/adventurers');
@@ -84,6 +85,113 @@ test('only off-duty residents and solvent, lodged travelers can appear at their 
     assert.ok(PokerRoom.lineup(world,1).every(p=>p.role!=='Town resident'));
   }
   assert.deepEqual(traveler,before);
+});
+
+function cashVisit(hour=7,id=1) {
+  const roster=Adventurers.normalize(null,1),a=roster.people[id];
+  const world={...at(hour),adventurers:roster};
+  Object.assign(a,{at:[9,8],wait:90,leg:4,returning:true,lodged:false,purse:8,bank:32});
+  const chairs=Array.from({length:6},(_,pokerSeat)=>({r:a.region,pokerSeat,pokerTable:0,hidden:true}));
+  const src=fs.readFileSync(sourcePath('scene_venues'),'utf8');
+  const hooks=vm.runInNewContext(src+'\n({beginPokerVisit,endPokerVisit,pokerSeated,seatPokerChairs})',{
+    host:{pokerAccount:()=>world},world:{pokerChairs:chairs},CapitalPoker:{weekend:()=>null},
+    PokerRoom,NpcAppearance});
+  return {world,a,chairs,...hooks};
+}
+
+test('a funded arrival claims one visible cash seat using the same identity on the felt and street',()=>{
+  const {world,a,chairs,beginPokerVisit,endPokerVisit,pokerSeated}=cashVisit();
+  const before=JSON.stringify(world);
+  const quote=()=>PokerSession.signature(world,PokerRoom.lineup(world,1),2);
+  const original=quote();
+  assert.ok(PokerRoom.canVisit(a,1));
+  assert.equal(PokerRoom.visitor(a,1,0),null,'planning a homeward leg is not arrival');
+  assert.ok(beginPokerVisit(a));
+  assert.ok(beginPokerVisit(a),'repeated arrival cannot duplicate a seat');
+  assert.ok(pokerSeated(a));
+  assert.notEqual(quote(),original);
+  const rows=PokerRoom.lineup(world,1),live=rows.filter(row=>row.role==='Adventurer');
+  assert.equal(live.length,1);
+  const [guest]=live;
+  assert.equal(guest.name,Adventurers.describe(a).name);
+  assert.equal(guest.id,'traveler-1-0');
+  assert.equal(guest.seat,2);
+  assert.equal(guest.actor.adventurer.bank,undefined);
+  assert.equal(chairs[0].hidden,true,'the player chair stays free');
+  assert.equal(chairs[2].pokerId,guest.id);
+  assert.equal(chairs[2].name,guest.name);
+  assert.equal(chairs[2].npcLook.key,JSON.stringify(NpcAppearance.describe(guest.actor)));
+  assert.equal(JSON.stringify(world),before);
+  assert.equal(PokerSession.signature(world,PokerRoom.lineup(structuredClone(world),1),2),original);
+  const pk={bb:2,btn:0,sessionKey:'cash-visit',stacks:[100]};
+  PokerSession.lineUp(pk,rows,world,[]);
+  const seat=pk.ids.indexOf(guest.id);
+  assert.equal(pk.names[seat],guest.name);
+  assert.equal(pk.stacks[seat],40);
+  assert.ok(pk.bots[seat]);
+  PokerRoom.pin(world,1,0,rows);
+  endPokerVisit(a);
+  assert.ok(pokerSeated(a),'keep a pinned opponent until the deal finishes');
+  assert.deepEqual(PokerRoom.lineup(world,1),rows);
+  const next=PokerRoom.next(world,1,0,rows);
+  assert.equal(next.filter(p=>!rows.some(old=>p.id===old.id)).length,1);
+  assert.ok(!next.some(p=>p.id===guest.id));
+  PokerRoom.release(world);
+  assert.equal(quote(),original);
+  assert.equal(JSON.stringify(world),before);
+});
+
+test('visitors take turns without displacing the first regular, borrowing a gallery identity or filling the player seat',()=>{
+  const {world,chairs,beginPokerVisit,endPokerVisit,pokerSeated}=cashVisit(7);
+  const original=PokerRoom.lineup(world,1);
+  const group=[3,1,2,4].map(id=>Object.assign(world.adventurers.people[id],
+    {at:[9,8],wait:120,purse:40,bank:0}));
+  const count=original.length-1;
+  for(const [i,a] of group.entries()){
+    assert.equal(beginPokerVisit(a),i<count);
+    assert.equal(pokerSeated(a),i<count);
+  }
+  const rows=PokerRoom.lineup(world,1);
+  assert.equal(rows.length,original.length);
+  assert.equal(rows[0].id,original[0].id);
+  assert.deepEqual(rows.slice(1).map(p=>p.actor.adventurer.id),group.slice(0,count).map(a=>a.id));
+  assert.equal(chairs[0].hidden,true);
+  endPokerVisit(group[0]);
+  assert.equal(pokerSeated(group[0]),false);
+  assert.ok(beginPokerVisit(group[count]));
+  assert.equal(new Set(PokerRoom.lineup(world,1).map(p=>p.name)).size,original.length);
+  const capital=cashVisit(21,115);
+  capital.a.bank=10000;
+  const gallery=seats(capital.world).slice(8);
+  assert.ok(capital.beginPokerVisit(capital.a));
+  assert.deepEqual(seats(capital.world).slice(8),gallery);
+  assert.equal(PokerRoom.canVisit({...capital.a,id:116},8),false);
+});
+
+test('visits reject stale, insolvent and ineligible travelers, preserve all other games and expire on departure',()=>{
+  const {world,a,chairs,beginPokerVisit,endPokerVisit,pokerSeated,seatPokerChairs}=cashVisit(21);
+  const old=seats(world);
+  for(const bad of [{bank:31},{hp:0},{corpse:{}},{voyage:{}},{landing:[0,0]},{hunt:1},{pursuit:{}},
+    {scene:1},{rb:true},{region:3},{id:7},{id:128}])assert.equal(PokerRoom.canVisit({...a,...bad},1),false);
+  assert.equal(beginPokerVisit({...a}),false,'a matching id outside the active roster does not own this visit');
+  for(const flags of [{wait:0},{at:null},{lodged:true}]){
+    const saved={...a};
+    Object.assign(a,flags);
+    assert.equal(beginPokerVisit(a),false);
+    Object.assign(a,saved);
+  }
+  assert.ok(beginPokerVisit(a));
+  assert.deepEqual(seats(world).slice(1),old.slice(1));
+  endPokerVisit(a);
+  assert.equal(pokerSeated(a),false);
+  assert.deepEqual(seats(world),old);
+  assert.ok(beginPokerVisit(a));
+  a.wait=0;
+  seatPokerChairs(chairs);
+  assert.equal(pokerSeated(a),false);
+  assert.deepEqual(seats(world),old);
+  a.wait=60;
+  assert.deepEqual(seats(world),old,'a later break cannot revive a completed visit');
 });
 
 const directions=[[1,0],[-1,0],[0,1],[0,-1]];

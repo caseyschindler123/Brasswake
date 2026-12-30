@@ -37,6 +37,8 @@ The table below shows simulated tendencies for generated 1/2 opponents over 50,0
 
 The lineup stays fixed during a hand. Between deals one chair at most changes occupant. Returning players keep their stacks and mood for that world day, with a fresh buy-in when below the minimum. A guest’s expedition funds only determine eligibility. Cashing out returns the player’s remaining stack. An interrupted cash game returns the last saved uncommitted stack once on load.
 
+**Returning adventurers.** Some adventurers walk to their home card room after an outing. Meet them at the ground-floor poker dealer. The first regular stays, and visitors take the remaining opponent seats in arrival order before the ordinary draw. The same person appears in the chair, the buy-in list, the hand and your private notes. The [room](../../src/poker_room.js) checks the usual minimum of 20 big blinds across purse and bank. The [chairs](../../src/scene_venues.js) only replace a visitor’s street figure while seated. The visit itself adds no saved record. The regular draw can still include lodged guests. Aldermoot keeps its gallery players separate.
+
 ### Playing a hand
 
 You sit at the bottom of the felt. A large white button marked D sits in front of the dealer. SB and BB mark the blinds. Size a bet using the one-gold slider, blind steps, opening multiples, pot fractions or **All in**. The gold Bet or Raise button shows the amount in dark text without a shadow. Only the final bet or raise moves money. The pot label includes wagers in front of seats. The center stack holds the amount already collected. Tap a seat to count the chips in its stack and current wager. Inspect your seat to see the collected pile.
@@ -76,6 +78,8 @@ The Capital Open accepts one entry per account on Saturday or Sunday for 500 gol
 The device-local Saturday identifies the weekend. Finish or forfeit an older entry before registering again. Resolve one hand at every table before rebalancing. Blinds advance every eight completed rounds. Rank simultaneous eliminations by starting stack, splitting tied places’ prizes with odd gold in entrant-ID order. Forfeiting redistributes chips to the remaining players and pays no prize. Settlement records the champion and clears the run once.
 
 ## Decision log
+
+- 2026-12-30. Give priority to adventurers who reach the cash table during a town break. Keep the regular, player chair, minimum buy-in, private notes and existing hand settlement.
 
 - 2026-12-29. Move the opponent, Circle and submission limit into the SQL header so the prompt contains just the business task.
 - 2026-12-29. Clear the player’s folded cards with the other folded hands. Use Attack’s solution and Explain view for missed reads, with no combat power meter or extra attempt. Use a soft tap for checks and a short clay sound for wagers.

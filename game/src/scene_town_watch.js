@@ -20,6 +20,11 @@
       ];
       const open=(x,y)=>{
         const cell=y*m.w+x;
+        // The named square and the arrival marker can be different. Both
+        // must stay clear when a character first enters or returns to town.
+        if(Math.abs(x-centre[0])+Math.abs(y-centre[1])<=1||
+          Math.abs(x-arrival[0])+Math.abs(y-arrival[1])<=1||
+          m.shopCustomers?.has(cell)||m.venueGroundLandings?.has(cell))return false;
         return !!m.townPublic?.[cell]&&!m.doorApproaches?.has(cell)&&
           !m.stairApproaches?.has(cell)&&!m.occ.has(cell)&&!used.has(cell)&&
           !m.blackwake?.townCells.has(cell)&&chartRouteOpen(m,x,y);

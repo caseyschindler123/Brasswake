@@ -9,6 +9,8 @@ const Adventurers=require('../../src/adventurers');
 const ActorRig=require('../../src/actor_rig');
 const Clock=require('../../src/world_calendar');
 const TownWatch=require('../../src/world/town_watch');
+const Companion=require('../../src/player/companion');
+const LiveCombat=require('../../src/combat/live_combat');
 const read=name=>readFileSync(resolve(__dirname,'../../src/'+name+'.js'),'utf8');
 test('A measured street view reuses its empty room, restores depth for a passerby and charges the same budget',()=>{
   const b={x:0,y:0,enter:true,plan:{id:3}},world={w:8,venueRoofs:new Map([[0,b]])};
@@ -62,7 +64,7 @@ const scene=[read('scene_living'),read('scene_adventurers'),read('scene_town_wat
   combat.slice(combat.indexOf('function combatMove('),combat.indexOf('function offerEvasiveOpening(')),
   combat.slice(combat.indexOf('function stepWatchCombat('),combat.indexOf('function combatStep(dt)')),
   'function streetTick(dt){stepStreetHours(dt);'+field.slice(streetStart,streetEnd)+'}',
-  '({streetResident,streetShift,stepStreetHours,streetTick,civilianAlarm,travelerHomePoint,restAfterTimeSkip,travelerOut,travelerArrival,stepTraveler,placeTownWatch,stepTownWatch,stepWatchCombat,combatMove})'].join('\n');
+  '({streetResident,streetShift,stepStreetHours,streetTick,livingNpcStep,civilianAlarm,travelerHomePoint,restAfterTimeSkip,travelerOut,travelerArrival,travelerWalk,stepTraveler,placeTownWatch,stepTownWatch,stepWatchCombat,combatMove})'].join('\n');
 
 function time(day,minuteOfDay){
   const minutes=phase=>Math.round((Clock.phaseStart(day,phase)/Clock.DAY-day)*1440);
@@ -81,6 +83,21 @@ function fixture(){
   return {world,P,host,context,functions:runInNewContext(scene,context)};
 }
 
+test('first street bearings follow the counter or a clear lane and preserve active poses',()=>{
+  const {world,context,functions}=fixture();
+  world.cartography={named:new Map([['town1',{at:[25,20]}]])};
+  world.townPublic=new Uint8Array(6400).fill(1);
+  const staff={kind:'specialist',tradeCustomer:[19,20],x:20,y:20,r:1,dir:'f',npcLook:{}};
+  const watch={kind:'townwatch',watchId:'post',x:23,y:20,r:1,dir:'f',npcLook:{}};
+  const busy={...staff,busy:true},seat={...staff,venueSeated:true},lesson={...staff,lessonRole:'reid'};
+  world.ents.push(staff,watch,busy,seat,lesson);
+  context.faceActor=(e,x,y)=>{e.look=[x,y];};
+  functions.stepStreetHours(1);
+  assert.deepEqual(staff.look,[-1,0]);
+  assert.deepEqual(watch.look,[1,0]);
+  for(const e of [busy,seat,lesson])assert.equal(e.look,undefined);
+  delete staff.look;functions.stepStreetHours(2);assert.equal(staff.look,undefined);
+});
 test('street shifts are staggered around noon across every season and spare service and lesson contacts',()=>{
   const {functions:{streetShift,streetResident}}=fixture();
   const citizen={kind:'folk',sub:'Townsfolk',r:1,wander:2};
@@ -111,6 +128,153 @@ test('a rival pauses at a town post but stays clear of approaches and active com
   streetTick(.25);
   assert.ok(rivals[0].t>=15&&rivals[0].t<=45);
   assert.ok(rivals.slice(1).every(e=>e.t>=1.2&&e.t<=4.7));
+});
+
+function streetWalkers(){
+  const f=fixture(),{context,world,P}=f;
+  const faceActor=runInNewContext(field.slice(field.indexOf('  const FACING_D8 ='),field.indexOf(';',field.indexOf('  const FACING_D8 ='))+1)+
+    field.slice(field.indexOf('  function faceActor('),field.indexOf('  function towardsSteps('))+';faceActor',{LiveCombat});
+  const taken=(x,y)=>!!world.solid[y*world.w+x]||world.occ.has(y*world.w+x);
+  const free=(e,dx,dy)=>Math.abs(dx)+Math.abs(dy)===1&&!taken(e.x+dx,e.y+dy)&&!context.heroOverlaps(e.x+dx,e.y+dy);
+  world.blds=[];world.t=new Uint8Array(6400).fill(2);
+  Object.assign(context,{Companion,LiveCombat,Geography:{inTown:()=>true},Movement:{radius:.16},
+    blocked:taken,landmarkStepClear:()=>true,creatureEdgeClear:()=>true,buildingFloorHit:()=>false,
+    combatStepClear:free,npcStepClear:free,locked:false,hostile:()=>false,WALK_SCALE:1,faceActor});
+  const e={x:20,y:20,fx:20,fy:20,t:0,kind:'folk',sub:'Townsfolk',r:1,wander:2,name:'Lou',npcLook:{},solid:1};
+  world.ents.push(e);world.occ.set(20*world.w+20,e);
+  return {...f,e};
+}
+
+test('a blocked traveler keeps the bypass through the rejoin without stepping onto the hero or losing a ferry',()=>{
+  const {e,P,context,functions:{travelerWalk,combatMove}}=streetWalkers();
+  P.x=P.fx=21;P.y=P.fy=20;
+  const path=Array.from({length:4},(_,i)=>[i+21,20]);
+  const rt={look:{},path:path.slice(),landing:[70,60],sailingTime:5},a={at:[20,20],scene:0};
+  const stop={at:[70,64],action:'sell'},visited=new Set(['20,20']);
+  context.chartRouteOpen=(_,x,y)=>x!==20||y!==19;
+  travelerWalk({},a,rt,stop,e,.5);
+  assert.equal(e.tx,undefined);
+  for(let step=0;step<10&&rt.path.length;step++){
+    travelerWalk({},a,rt,stop,e,.1);
+    assert.ok(e.tx!=null,'a free bypass must lead back to the planned walk');
+    const key=[e.x,e.y].join(',');
+    assert.notEqual(key,'21,20');
+    assert.notEqual(key,'20,19','the bypass stays on legal chart cells');
+    assert.ok(!visited.has(key),'must not reverse to the same blocked approach');
+    visited.add(key);
+    combatMove(e,null,1,ActorRig.speed(false),false);
+    a.at=[e.x,e.y];
+    assert.ok(rt.path,'keep the unwalked steps instead of immediately replanning');
+  }
+  assert.deepEqual(a.at,[24,20]);
+  assert.deepEqual(rt.landing,[70,60]);
+  assert.equal(rt.path.length,0);
+});
+
+test('a slowly drawn bypass retains its route and a newly obstructed optional visit eventually yields',()=>{
+  const {e,P,world,functions:{travelerWalk}}=streetWalkers();
+  const a={at:[20,20],scene:0,leg:3},rt={look:{},path:[[21,20],[22,20],[23,20]]};
+  const stop={visit:'browse',host:{},action:'sell',originalAt:[25,20],at:[23,20]};
+  P.x=P.fx=21;P.y=P.fy=20;
+  travelerWalk({},a,rt,stop,e,1);
+  assert.equal(e.tx,null);
+  assert.deepEqual(Array.from(a.at),[e.x,e.y]);
+  const next=rt.path[0];
+  world.solid[next[1]*world.w+next[0]]=1;
+  const here=[e.x,e.y];
+  travelerWalk({},a,rt,stop,e,.5);
+  assert.deepEqual([e.x,e.y],here,'recheck every queued bypass step');
+  for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])world.solid[(e.y+dy)*world.w+e.x+dx]=1;
+  for(let i=0;i<31&&rt.path;i++)travelerWalk({},a,rt,stop,e,.1);
+  assert.equal(stop.visit,undefined);
+  assert.equal(stop.host,undefined);
+  assert.equal(stop.at,stop.originalAt);
+  assert.equal(a.leg,3);
+  assert.equal(a.wait,.75);
+  assert.equal(rt.path,null);
+});
+
+test('a resident on a doorstep steps clear without stopping on stairs, a customer or the lesson',()=>{
+  const {e,world,functions:{livingNpcStep}}=streetWalkers();
+  const cell=e.y*world.w+e.x;
+  world.doorApproaches=new Set([cell]);world.stairApproaches=new Set([cell+1]);
+  world.shopCustomers=new Set([cell-1]);world.teachingNursery={x:e.x,y:e.y+1};
+  world.venueGroundLandings=new Set([cell-world.w]);
+  livingNpcStep(e,.1);
+  assert.ok(e.t>0&&e.t<2,'recheck a completely obstructed approach promptly');
+  assert.equal(e.tx,undefined);
+  e.t=0;world.venueGroundLandings.clear();
+  livingNpcStep(e,.1);
+  assert.deepEqual([e.tx,e.ty],[20,19]);
+  assert.equal(world.occ.has(cell),false);
+});
+
+function browsingResident(slot='market'){
+  const f=streetWalkers(),{world,e,P,context,functions:{streetTick,stepStreetHours}}=f;
+  P.x=P.fx=11;P.y=P.fy=17;context.cam={x:120,y:140};
+  world.blds=[{r:1,x:17,y:14,w:8,h:3,slot,modular:true,plan:{
+    doors:[{x:3,y:2,facing:{x:0,y:1},outside:{x:3,y:3}}]}}];
+  world.doorApproaches=new Set([17*world.w+20]);
+  world.stairApproaches=new Set([20*world.w+19,20*world.w+21]);
+  stepStreetHours(1);
+  e.t=0;
+  function arrive(){
+    for(let n=0;n<80;n++){
+      streetTick(.25);
+      const tile=e.y*world.w+e.x;
+      assert.ok(!world.doorApproaches.has(tile)&&!world.stairApproaches.has(tile));
+      if(e.tx==null&&e.streetDoor&&e.t>0)return;
+    }
+    assert.fail('resident never reached an open frontage');
+  }
+  arrive();
+  return {...f,arrive};
+}
+
+test('a frontage pause faces its work, glances briefly and keeps varied walks and holds',()=>{
+  const {e,arrive,functions:{streetTick}}=browsingResident();
+  const stops=[],holds=[];
+  for(let trip=0;trip<3;trip++){
+    if(trip)arrive();
+    assert.equal(e.livingActivity,'browse');
+    assert.equal(e.dir,LiveCombat.heading(20-e.x,16-e.y));
+    const base=e.npcFacing,x=e.x,y=e.y,t=e.t;
+    stops.push(x);holds.push(t);
+    assert.ok(t>=30&&t<=90);
+    let looking=0;
+    for(let n=0;n<100;n++){
+      streetTick(.25);
+      assert.deepEqual([e.x,e.y,e.t],[x,y,t-(n+1)*.25]);
+      const delta=(e.npcFacing-base+8)%8;
+      assert.ok([0,1,7].includes(delta));
+      if(delta)looking++;
+    }
+    assert.equal(looking,8,'a single two-second glance');
+    assert.equal(e.npcFacing,base);
+    e.t=0;
+  }
+  assert.ok(Math.abs(stops[0]-stops[1])>=3);
+  assert.equal(stops[0],stops[2]);
+  assert.equal(new Set(holds).size,holds.length);
+  assert.equal(browsingResident('warehouse').e.livingActivity,'unload');
+  assert.equal(browsingResident('tavern').e.livingActivity,'rest');
+});
+
+test('a passive glance never takes control of an active or observed facing',()=>{
+  for(const cause of ['selected','chase','combat','busy','near','alarm','talk','moving']){
+    const {e,context,P,functions:{stepStreetHours}}=browsingResident();
+    if(cause==='selected')context.selectedNpc=e;
+    else if(cause==='near'){P.fx=e.x-1;P.fy=e.y;}
+    else if(cause==='alarm')e.livingActivity='stand aside';
+    else if(cause==='talk')e.npcFacing=(e.npcFacing+4)%8;
+    else if(cause==='moving')e.tx=e.x+1;
+    else e[cause]=1;
+    const before=[e.dir,e.npcFacing];
+    for(let n=0;n<25;n++){
+      e.t--;stepStreetHours(1);
+      assert.deepEqual([e.dir,e.npcFacing],before,cause);
+    }
+  }
 });
 
 test('first street departures use the field timer once and preserve frontage, service and activity rules',()=>{
@@ -399,6 +563,17 @@ test('the same watch actor walks a patrol step and runs on pursuit',()=>{
   assert.ok(guard.fx-last>last-2);
 });
 
+test('watch posts and patrol stops leave the spawn and named square clear',()=>{
+  const {world,functions:{placeTownWatch}}=fixture();
+  world.ferries=[];world.cartography={named:new Map([['town1',{at:[11,19]}]])};
+  world.townPublic=new Uint8Array(world.w*world.h).fill(1);
+  placeTownWatch(world);
+  assert.equal(world.townWatch.size,64);
+  for(const e of world.townWatch.values())for(const [x,y] of e.watchBeat){
+    assert.ok(Math.abs(x-e.r*8)+Math.abs(y-30)>1);
+    if(e.r===1)assert.ok(Math.abs(x-11)+Math.abs(y-19)>1);
+  }
+});
 test('a watch post leaves room for a seller while covering the market',()=>{
   const {world,functions:{placeTownWatch}}=fixture();
   world.ferries=[];
