@@ -5716,7 +5716,7 @@
     }
     if(opponent?.hostile&&!opponent.wildlife){
       const roll=CreatureLoot.hostileRoll(t,dungeon,special,rnd);
-      o.gold=roll.gold;
+      o.gold=roll.gold*(opponent.id==='b804'&&!special?1.75:1);
       if(roll.slot)o.items.push(makeItem(rollRarity(luckValue,special?1:0,true),t,roll.slot,undefined,{ordinaryHunt:true}));
     }
     if(special&&opponent?.hostile){
@@ -5934,14 +5934,18 @@
       const equipped=itemById(S.eq.weapon);
       const effective=Sneaking.effective(rv('stealth'),Techniques.burden(S));
       const stealthPower=Backstab.factor(effective)+(f.freshAmbush?.008*Math.min(effective,rv('hiding'),skill):0);
-      const magic=spell?Techniques.spellPower(skill):1;
+      const fieldSpell=spell&&profile?.hostile&&!trial;
+      const focus=fieldSpell?Math.max(0,1-Techniques.burden(S)):0;
+      const magic=spell?Techniques.spellPower(skill)+focus*(.18+.004*skill):1;
+      const regionalPower=opponentCombat?.guardSkill?
+        Math.max(.18,Math.exp(-.08*Math.max(0,opponentCombat.guardSkill-skill))):1;
       const power=Techniques.power(d,es.hp,es.max,exposed);
       const swings=d.id==='theft.cut-and-run'?1:d.discipline==='theft'?2:W.swings;
       const strike=EquipmentRules.attack({weapon:equipped,skillId:equipped?.w||discipline,skill,
         damageBonus:bonus('xp'),accuracy:acc,range:W.dmg,swings,
         accuracyLimits:opponentCombat?[0,100]:undefined,pageCircle:1,targetCircle:1,queryPower:q,
         attributeFactor:spell?Progression.spellFactor(S):Progression.physicalFactor(S),
-        physicalFactor:timingPower*depthPower*defense*power*magic*(opposed?.power??1),
+        physicalFactor:timingPower*depthPower*defense*power*magic*regionalPower*(opposed?.power??1),
         ambushFactor:d.effect==='backstab'?1+(stealthPower-1)*(f.shown?0:q):1,target:EquipmentRules.creatureProfile(e.name)});
       if(exposed)es.exposed=0;
       let damage=0;

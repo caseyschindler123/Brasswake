@@ -45,8 +45,11 @@ const PilgrimageCompetitionFight = (() => {
     const config = profile(fighter);
     const circle = fighter.region;
     const grand=mode==='official'&&circle===8;
-    if(mode==='official'&&circle>1)config.rank=[0,12,54,68,76,84,92,98,100][circle]-
+    if(mode==='official')config.rank=[0,54,61,69,76,83,89,96,100][circle]-
       (fighter.master||grand?0:4);
+    // Regional opponents reward preparation without a minimum level or a loss
+    // on the clock. The Grand uses the trial guard and timed rules below.
+    if(mode==='official'&&!grand)config.guardSkill=[0,50,55,61,67,73,79,86][circle]-(fighter.master?0:3);
     if(grand){
       Object.assign(config,{hp:270,stamina:60,recovery:config.recovery*.72});
       if(fighter.style!=='punish')Object.assign(config,{windup:.65,reach:2.1,pattern:'sweep'});
