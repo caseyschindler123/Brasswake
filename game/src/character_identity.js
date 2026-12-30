@@ -217,8 +217,22 @@ const CharacterIdentity = (() => {
   }
   const cache = new Map();
   const blank = (width,height) => Object.assign(document.createElement('canvas'),{width,height});
-  function cell(source,index) {
-    const out = blank(256,320);
+  // head() is private to a synchronous apply(). Only recycle derived
+  // projections after eviction. The shaved comparison never enters cache.
+  const spareHeads = new Map();
+  let dyeControl;
+  function headCanvas(w,h,control=false) {
+    const key=w+'x'+h;
+    const out=control?dyeControl:spareHeads.get(key);
+    if(!out)return blank(w,h);
+    if(!control)spareHeads.delete(key);
+    const g=out.getContext('2d');
+    if(!g||g.isContextLost?.())return blank(w,h);
+    if(g.reset)g.reset();else out.width=w;
+    return out;
+  }
+  function cell(source,index,control=false) {
+    const out = headCanvas(256,320,control);
     out.getContext('2d').drawImage(source,(index%3)*256,Math.floor(index/3)*320,256,320,0,0,256,320);
     return out;
   }
@@ -275,7 +289,7 @@ const CharacterIdentity = (() => {
     return {x:seat.x ?? (n ? total/n : guess),y,h:size,bodyHeight:height,angle:seat.angle || 0};
   }
   function namedHead(image,index,heading,name) {
-    const out=blank(248,344),g=out.getContext('2d');
+    const out=headCanvas(248,344),g=out.getContext('2d');
     g.drawImage(image,(index-1)*248,0,248,344,0,0,248,344);
     const frame=g.getImageData(0,0,248,344);
     const seat=measure(frame,heading);
@@ -320,7 +334,10 @@ const CharacterIdentity = (() => {
       const tinted = images.length > (look.named?2:1);
       const isolated=tinted || (look.headPalette && ['steel','head-5'].includes(look.hat));
       const out=isolated ? cell(images[0],index) : images[0];
-      if (tinted) dyeHair(out,cell(images.at(-1),index),look.colors);
+      if (tinted) {
+        dyeControl=cell(images.at(-1),index,true);
+        dyeHair(out,dyeControl,look.colors);
+      }
       if (isolated) crown(out,look);
       // Native W26 seat in each 256 x 320 cell. The collar height changes
       // with elevation, never with cut, hair color or cap.
@@ -329,7 +346,15 @@ const CharacterIdentity = (() => {
     // Bank owns the large source pages and their memory budget. Retain
     // only the derived single-projection canvases.
     if (projection?.index==null) {
-      if (cache.size>=40) cache.delete(cache.keys().next().value);
+      if (cache.size>=40) {
+        const [oldKey,old]=cache.entries().next().value;
+        cache.delete(oldKey);
+        if(old){
+          const c=old.image,id=c.width+'x'+c.height;
+          if(spareHeads.has(id))c.width=0;
+          else spareHeads.set(id,c);
+        }
+      }
       cache.set(key,projection);
     }
     return projection;
