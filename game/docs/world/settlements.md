@@ -10,6 +10,12 @@ Keep each door, room, sign and return position on the same building. Use [Town D
 
 **Checks**  [world.test.cjs](../../qa/rules/world.test.cjs) · [gameplay.test.cjs](../../qa/rules/gameplay.test.cjs) · [arrival.cjs](../../qa/journey/arrival.cjs)
 
+## Tallyport street views
+
+The [measured building renderer](../../src/scene_tallyport_architecture.js) paints the parts visible through each opening while the player is outside. Entering builds the reusable room layers. [Town windows](../../src/scene_town_windows.js) still place people between the correct furnishings and retain the night lighting. Verify a moving keeper through an open door and a window, then cross the threshold in both directions. See the [cache rules](../TOWN_DESIGN.md#plan-the-interior-render-cache) and [graphics checks](../../qa/rules/graphics.test.cjs).
+
+In Tallyport and regional towns, a public room with no visible opening can skip the [resident’s costume request](../../src/scene_b.js) after updating the pose. Use the same room and floor checks that remove hidden actors from the street. Keep earlier layers subject to that check, including chairs and signs. Occupied rooms, revealed floors, household windows and selected people keep their usual drawing path. Check that people reappear as an opening comes into view.
+
 ## Regions and lessons
 
 - **Size:** The [world atlas](../../src/world_atlas.js) covers 2,176 × 3,264 tiles. The mainland has estuaries, headlands and coves. Brackwater lies on a marsh island to the southeast and Cinderwick on a volcanic island to the west. Each has countryside and a dungeon. Six smaller offshore skerries complete the silhouette. Circle order remains a teaching sequence. Each region has a town with:
@@ -111,6 +117,10 @@ Fit the active room in local floor coordinates. Use the same footprint for [proj
 Check the physical approaches with the [town trade journey](../../qa/journey/town-trade.cjs) and its [floor survey](../../qa/journey/regional-shops.cjs). The merchant still controls the same inventory, price and quest action. Tamsin’s tour uses the current public entrances.
 
 ## Decision log
+
+- 2026-12-29. Share the exterior room visibility check with the costume renderer so a hidden keeper can keep their schedule without requesting an unseen pose.
+
+- 2026-12-29. Keep Tallyport’s street previews separate from the occupied room cache. The phone comparisons can use the earlier full previews, hide only people seen through openings or retain just the backing and lights. These controls leave other towns and the entered room unchanged.
 
 - 2026-12-28. Move the Four Fords refreshment table one tile west to keep the approach in front of the poker dealer open. Walk from the public doorway when checking access. Starting beside the dealer can conceal an obstruction.
 

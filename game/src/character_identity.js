@@ -309,10 +309,13 @@ const CharacterIdentity = (() => {
     const files=paths(look);
     const key=[index,...files,look.colors,JSON.stringify(look.headPalette)].join('|');
     if (cache.has(key)) return cache.get(key);
-    const images=files.map(file=>CharacterBank.image(file));
+    // A named field face comes entirely from its turn sheet. The portrait
+    // and the entry check still need the full list from paths().
+    const namedOnly=useNamed&&!CharacterBank.legacyImages;
+    const images=(namedOnly?[files[1]]:files).map(file=>CharacterBank.image(file));
     if (images.some(im=>!im)) return null;
     let projection;
-    if (useNamed) projection=namedHead(images[1],index,heading,look.named);
+    if (useNamed) projection=namedHead(images[namedOnly?0:1],index,heading,look.named);
     else {
       const tinted = images.length > (look.named?2:1);
       const isolated=tinted || (look.headPalette && ['steel','head-5'].includes(look.hat));

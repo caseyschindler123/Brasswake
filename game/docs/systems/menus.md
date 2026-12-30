@@ -129,7 +129,23 @@ Choose **Crash testing** on the character screen. Use the same Home Screen icon 
 
 **Copy results** keeps the full report private until you share it. Select the text manually if the clipboard is unavailable. **Share publicly on GitHub** offers an optional summary of build, screen size, scenario results and counters. Opening the draft sends those values to GitHub. Submitting the issue publishes it under your GitHub account. The draft may omit older attempts for length. No save, player name, location history or private notes are included.
 
+### Compare interiors
+
+Choose **Compare interiors** for five two-minute walks on the same Tallyport route at 123% zoom. Allow extra time for loading. With earlier results, open **Start over** first. A new comparison replaces the earlier report and reverses the previous order. One copy or optional GitHub draft covers the sequence. **Continue** preserves the order after an interruption.
+
+| Test | What changes on the street |
+| --- | --- |
+| P | Earlier full room previews and earlier character loading |
+| S | Crop each preview while keeping earlier character loading |
+| R | Current game with cropped views and updated character loading |
+| T | Same as R with indoor figures omitted from openings |
+| Q | Same as T with the lit or shaded backing in place of room details |
+
+The first order is P, S, R, T, Q. Pick any one from **Performance tests** to isolate a case. These switches never apply to a personal save. In the draft, auto means the previous walk started this one. The final columns show the [last interval](../01_ARCHITECTURE.md#interior-comparison-and-last-interval), including repeated character images, building work and canvas requests.
+
 ## Decision log
+
+- 2026-12-29. Add the five interior comparisons to the existing test screen. Keep automatic progress, interruption recovery and optional public sharing together.
 
 - 2026-12-29. Offer Crash testing alongside Developer mode on the character screen. Keep public sharing optional and separate from local checkpoint recording.
 

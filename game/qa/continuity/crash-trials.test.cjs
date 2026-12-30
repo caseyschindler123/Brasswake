@@ -4,6 +4,31 @@ const assert=require('node:assert/strict');
 const {open}=require('../../src/core/crash_trials');
 
 const key='brasswake.trials.v1',build='a'.repeat(64);
+
+test('A room trial needs movement, validates its order and restores only known numeric checkpoints',()=>{
+  const {boot,state}=device(),first=boot();
+  assert.equal(first.claim('rooms').mode,'P');
+  first.sample(2000,{distance:0});
+  assert.equal(boot().inspect().next,'P');
+  const run=boot();
+  assert.equal(run.claim('continue').durationMs,120000);
+  run.sample(2000,{distance:2,buildingBuilds:40,private:88888});
+  run.sample(4000,{distance:6,buildingBuilds:51});
+  assert.equal(run.end('complete',119999).error,'state');
+  const saved=JSON.parse(state.raw);
+  saved.results[1].previous.secret='hidden';
+  state.raw=JSON.stringify(saved);
+  assert.deepEqual(boot().inspect().results[1].previous,{elapsedMs:2000,buildingBuilds:40});
+  for(const reverse of [true,'yes',1]){
+    state.raw=JSON.stringify({...saved,reverse});
+    assert.equal(boot().inspect().error,'malformed');
+  }
+  state.raw=JSON.stringify(saved);
+  const single=boot();
+  single.claim('single-R');
+  single.end('complete',120000);
+  assert.equal(boot().claim('rooms').mode,'Q');
+});
 function device(){
   const state={raw:null,writes:0};
   const store={

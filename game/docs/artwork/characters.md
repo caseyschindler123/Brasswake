@@ -10,13 +10,13 @@ Open the [character register](../character-assets/README.md) first. It owns meas
 
 ## Motion and cache reuse
 
-**Field and cinematic detail.** The adult reference for gameplay is 108 pixels at every camera zoom. Keep the 72-pixel registration for dimensions, anchors, footsteps, waterlines and contact tests. Render the accompanying image directly from the fitted source, including the completed armed pose. The FIFO budget charges both images. Equivalent gait samples can share immutable detail, silhouettes and edge masks. Match both the costume raster and contact sample before reusing foot positions. Keep separate frame numbers and contact arrays. A rider or swimmer requests ordinary movement art only as a fallback. Scripted Marigold scenes, monastery performances and town work scenes use separate keys for native crops. A standing turn has a 330-pixel source reference and a walk has 182. The stage and screen still determine how many pixels are visible. Neither the Bag doll nor its equipment artwork changes.
+**Field and cinematic detail.** The adult reference for gameplay is 108 pixels at every camera zoom. Keep the 72-pixel registration for dimensions, anchors, footsteps, waterlines and contact tests. Render the accompanying image directly from the fitted source, including the completed armed pose. The frame budget charges both images. Equivalent gait samples can share immutable detail, silhouettes and edge masks. Match both the costume raster and contact sample before reusing foot positions. Keep separate frame numbers and contact arrays. A rider or swimmer requests ordinary movement art only as a fallback. Scripted Marigold scenes, monastery performances and town work scenes use separate keys for native crops. A standing turn has a 330-pixel source reference and a walk has 182. The stage and screen still determine how many pixels are visible. Neither the Bag doll nor its equipment artwork changes.
 
 **World movement.** The field rider can reuse the last cached mounted pose during a gait change only for a matching appearance and breed. Playable swimming has a distinct frame key so the scripted rescue keeps its original fit. Wading uses the projected foot origin for the waterline and the displayed foot contacts for splashes. The scene supplies a live wading stance on foot. Cast reservation checks that stance again using the actual surface beneath the actor. Dry ground, boat access, guide routes and saved locations retain their existing definitions.
 
 The W34 pipeline connects CharacterIdentity, CharacterField, CharacterArmed and CharacterPortrait through a shared bounded CharacterBank. The offline packer filters retired paths before hashing, copying and manifest generation. W10 gait uses collision-limited distance and physical sole heights. The browser still uses 24 timing slots. Weighted attack keys are resolved continuously. The [method register](../character-assets/w34-methods.md) owns regeneration, custody and comparison instructions. See the [W34 release](../RELEASE_HISTORY.md#w34-player-and-npc-art) for verified package details. Complete verification plans retain all paths and reasons using level 9 deflate under the existing size limits.
 
-The town rendering changes let CharacterField copy pixels from the newest equivalent walking or running frame in its existing FIFO cache. The key includes appearance, activity, direction and both cloth and identity steps. The destination owns a distinct canvas, anchor and gait metadata. Evicting the indexed canvas removes the lookup. The scene keeps the wider sprite loading bounds when rejecting distant props and preserves harbour and upper-floor exceptions.
+CharacterField can copy pixels from the newest equivalent walking or running frame in its existing cache. The key includes appearance, activity, direction and both cloth and identity steps. The destination owns a distinct canvas, anchor and gait metadata. Evicting the indexed canvas removes the lookup. The scene keeps the wider sprite loading bounds when rejecting distant props and preserves harbour and upper-floor exceptions.
 
 ### Character loading safeguards
 
@@ -25,6 +25,10 @@ An image request that never settles releases its slot after 60 seconds. A late r
 The [character bank](../../src/character_bank.js) starts at most two source images at once, from the initial request through decoding. A visible miss can promote an existing queued sheet. Alternate that priority with the oldest waiting request so entry and portrait composition can finish. Aliases for the same file share one promise. A failed decode frees its slot and keeps the existing four-second retry delay. Entry still requires the selected body and identity.
 
 Read `decoding`, `queued` and `peakDecoding` separately from `pending`, which includes motion jobs. The bank counts admissions, evictions, bytes admitted and evicted, and decode failures for the lifetime of the page. `peakBytes` measures the largest retained sheet total plus one incoming sheet before eviction. The estimate uses width × height × 4. It excludes concurrent decodes, temporary references, worker surfaces and browser overhead. The [queue tests](../../qa/rules/graphics.test.cjs) also exercise a portrait-sized composition that deliberately exceeds the retained cache.
+
+**Phone comparison.** A named field face uses its own turn sheet. The [identity renderer](../../src/character_identity.js) can skip generic hair and dye sources for that projection. Entry warmup and portrait checks keep their complete file lists. Reusing an exact, complete standing or seated NPC pose refreshes its place in the [frame cache](../../src/character_field.js). It remains evictable within the same 768-frame and 16 MiB limits. Cinematic poses and incomplete equipment keep their original order.
+
+Compare trials R and S at matched distances. P and S retain the earlier character requests and eviction order. S and R share the same room renderer. `readmissions` counts successful admissions of a file previously admitted on this page. `readmittedBytes` is their nominal pixel cost, already included in `admittedBytes`. Aliases share the same history. A cache hit, an in-flight request and a failed decode add nothing. These counters cannot establish how much data the browser fetched or retained.
 
 ## Field equipment and actions
 
@@ -51,6 +55,8 @@ World and doll composition use bounded caches, lazy atlas decoding and semantic 
 Dojo students use the shared painted human attack, recoil and recovery poses. The roster still owns names and appearances. Lessons pause ambient sparring and frame the active participants. The packed fighter sheet was retired.
 
 ## Decision log
+
+- 2026-12-29. Skip unused sources for named field faces and refresh complete standing and seated resident poses. Compare repeated sheet admissions without changing the image budget, entry checks or artwork.
 
 - 2026-12-29. Planned a two-request limit on character sheet decoding. The retained cache budget alone did not bound simultaneous decodes. Keep the original sheet detail and [exact stowed pose recovery](../character-assets/field-movement.md#appearance-continuity).
 

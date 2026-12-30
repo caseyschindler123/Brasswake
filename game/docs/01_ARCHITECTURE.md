@@ -152,6 +152,14 @@ Compare like devices, orientation, power conditions, build, route and completed 
 
 Cache sizes are nominal pixels. Scene canvas allocation counts include only calls through Scene.mk. Cumulative requested bytes, retained rasters, terrain chunks, visible NPC candidates, ambient ticks and image-bank counts can overlap and omit temporary browser surfaces. Never interpret them as a device memory total. The small-cache comparison reduces the aggregate building budget from 88 to 22 MiB. It does not cap every backing surface. Use the [protocol tests](../qa/continuity/crash-lab.test.cjs) and [trial state tests](../qa/continuity/crash-trials.test.cjs) alongside the phone-lab browser journey.
 
+### Interior comparison and last interval
+
+The local crash history now includes repeated character sheet admissions, Tallyport architecture builds and cumulative Scene canvas requests. Earlier rows keep their original columns with nulls for new readings. A page restart resets these counters. The separate Practice report counts building builds across all tracked architecture caches.
+
+[Compare interiors](systems/menus.md#crash-testing) uses the same route, fixed seed, camera and two-minute duration for P, S, R, T and Q. The first comparison starts with P. Only a new comparison switches the saved order. A successful timed walk requests the next document automatically. Continue after a lost document advances only after positive movement. A new build cannot resume an old run. The public auto flag marks automatic handoff, not a device cold start.
+
+Trial checkpoints retain the previous interval’s elapsed time and selected counters alongside the latest sample. Compare the last two readings for admitted and repeated image volume, evictions, building builds and requested canvas pixels. The GitHub draft rounds byte columns to MiB and labels final changes with a plus sign. Missing deltas appear as a dash. The interval can be shorter than two seconds at completion. Neither an interruption nor large counters identify a process termination.
+
 ## State and saves
 
 [Poker](systems/card-room.md) keeps daily cash stacks and mood in world.cardRooms and private observations in the character’s pokerBook. Both are optional on older saves. A cash interruption refunds only the saved stack once. The account’s Capital Open hand uses the existing owner checkpoint. Version 1 adds stable opponents, moods, read reservations and denomination counts. Older snapshots retain cards and spent reads while rebuilding missing display state. Fast Play and Auto Deal are local preferences. Temporary playback frames hold the last action, board and visible chip counts outside saves. Settlement runs once before the reveal. Resuming a paid Open hand shows the result without repeating the transfer.
@@ -232,6 +240,8 @@ The running version comes from the release ID in the loaded HTML. The roster and
 After seeded world construction, [measured plans](../src/tallyport_plan.js) and [regional parcels](../src/scene_regional_forms.js) establish doors and wall outlines. [Service placement](../src/scene_trade.js) then binds staff to their existing address. [Regional rooms](../src/scene_regional_shops.js) apply the local furniture and clear obsolete collision caches. Floor solids, contact and rendering read the same rectangles. Rebuild the rooms on entry to a world. Save owned furniture separately. [Layout 3 recovery](systems/saves.md) translates affected old locations once, independently of the account version. Keep rural site IDs separate from public services.
 
 ## Decision log
+
+- 2026-12-29. Compare room previews and character loading in both orders. Preserve previous crash history and distinguish repeat image work from the ready image total.
 
 - 2026-12-29. Keep repetitive phone diagnostics in disposable Practice documents and require a fresh user action after an interruption. Runs preserve synthetic observations independently of normal saves and crash reports.
 

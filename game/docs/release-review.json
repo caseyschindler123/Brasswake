@@ -1,49 +1,85 @@
 {
-  "live": "88471a6d25e092e1756aaf9fa7612a92dbb88f9c",
-  "inputs": "e43f72e1e4a121fab86b8027ed1f076105e95dac4d073c18b18b63528ba3a5f3",
+  "live": "0deaed0fe89fa281ea0ceddc5c6e12ffbb7d23f5",
+  "inputs": "efc3b14dd03931ff35328b912a637c76b4d55f6ca3cb176f7f7c8b14c266d6c3",
   "templates": [
     {
+      "guide": "menus",
       "example": "game/src/game.js",
-      "reason": "The roster already opens the isolated Developer mode through the session menu. Use that same navigation and Practice storage boundary for disposable trials.",
-      "guide": "menus"
+      "reason": "Reuse the roster Crash testing Practice action, its one-use navigation and saved comparison results."
+    },
+    {
+      "guide": "buildings",
+      "example": "game/src/world/measured_floor.js",
+      "reason": "The Harbour Training Hall keeps its surveyed floor outline, door aperture, occupied cutaway and level while each view clips detail."
+    },
+    {
+      "guide": "assets",
+      "example": "game/src/character_field.js",
+      "reason": "Keep the field frame and fitted equipment checks and refresh complete resident poses within their existing budget."
     }
   ],
   "dialogue": {
-    "revision": "fee9e325a9dee5be9d5edb3fa82090cfed9776d7fee53ec92173941594ee9d73",
-    "unaffected": "The diagnostic roster action and synthetic route have no authored dialogue, conversation order or scene script changes."
+    "revision": "20231b4fc427977c8654f0de1465aaf2da0e4a1f71e87d3769df4bf66c47b186",
+    "unaffected": "The changes affect raster preparation, synthetic tests and numeric history only. Authored conversations, speakers and scene ordering stay unchanged."
   },
   "changes": [
     {
       "paths": [
-        "game/src/audio/audio.js",
-        "game/src/bundle.json",
-        "game/src/core/crash_lab.js",
-        "game/src/core/crash_trials.js",
-        "game/src/game.js",
-        "game/src/rendering/building_cache.js",
-        "game/src/scene_a.js",
-        "game/src/scene_b.js",
-        "game/src/scene_crash_route.js",
-        "game/src/scene_pilgrimage_stadium.js",
-        "game/src/scene_regional_diagonal.js",
         "game/src/scene_tallyport_architecture.js",
-        "game/src/scene_world.js"
+        "game/src/scene_town_windows.js"
       ],
-      "why": "Each renderer comparison needs new caches, isolated session state, one-use navigation and a fixed movement path. Record bounded checkpoints without touching live saves or unlocking audio when navigating.",
-      "before": "",
-      "guide": "01_ARCHITECTURE.md",
-      "after": "Crash testing starts a fresh Practice document for each trial."
+      "guide": "TOWN_DESIGN.md",
+      "why": "Exterior openings use bounded temporary parts while entry keeps the surveyed interior. Checked the Harbour Training Hall, window bands, room caches and the settlements guide.",
+      "before": "In Tallyport its 32 MiB budget covers exterior shells, aperture previews, occupied floors and the temporary reveal buffer.",
+      "after": "Build full reusable parts only on room entry."
     },
     {
       "paths": [
-        "game/src/interface/menu_session.js",
-        "game/src/interface/menu_session_views.js",
-        "game/src/style.css"
+        "game/src/character_bank.js",
+        "game/src/character_field.js",
+        "game/src/character_identity.js"
       ],
-      "why": "Make an opt-in test and explicit sharing accessible from the roster even after a failed walk.",
+      "guide": "artwork/characters.md",
+      "why": "Named face and eviction controls compare exact field outputs with earlier source selection. Checked field and cinematic references and kept the separate movement and entry paths.",
+      "before": "The FIFO budget charges both images.",
+      "after": "A named field face uses its own turn sheet."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js",
+        "game/src/scene_town_windows.js"
+      ],
+      "guide": "world/settlements.md",
+      "why": "Check the same public-room aperture predicate at costume request and capture. Verify visible actors, room entry and floor exceptions against the character and town guides.",
       "before": "",
+      "after": "a public room with no visible opening can skip the"
+    },
+    {
+      "paths": [
+        "game/src/core/crash_lab.js",
+        "game/src/core/crash_trials.js",
+        "game/src/scene_a.js",
+        "game/src/scene_tallyport_architecture.js",
+        "game/src/scene_town_windows.js"
+      ],
       "guide": "systems/menus.md",
-      "after": "A temporary hero runs automatically."
+      "why": "Reuse the existing test screen, synthetic hero and disposable route. Check timed automatic order, Continue after interruption and the manual picker against the Practice and save references.",
+      "before": "",
+      "after": "Choose **Compare interiors** for five two-minute walks"
+    },
+    {
+      "paths": [
+        "game/src/core/crash_lab.js",
+        "game/src/core/crash_recorder.js",
+        "game/src/core/crash_trials.js",
+        "game/src/game.js",
+        "game/src/scene_a.js",
+        "game/src/scene_b.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "why": "Check bounded numeric checkpoints, previous report padding, one-use launch and comparison order, and opt-in GitHub results against the roster and open issues.",
+      "before": "",
+      "after": "Trial checkpoints retain the previous interval’s elapsed time and selected counters alongside the latest sample."
     }
   ]
 }

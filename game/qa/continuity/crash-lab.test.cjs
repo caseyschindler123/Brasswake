@@ -35,10 +35,13 @@ function device(){
     const lab=vm.runInNewContext(source+'\nCrashLab',sandbox);
     lab.open(false);
     if(lab.mode)lab.entered({crashRoute:()=>({tick:()=>({distance:now/250})}),pause(){},
-      labStats:()=>({terrainBytes:9876543})},()=>({draws:++frames,running:true,width:390,height:797}));
+      labStats:()=>({terrainBytes:9876543,buildingBuilds:frames*4,canvasAllocBytes:frames*1048576})},
+      ()=>({draws:++frames,running:true,width:390,height:797,admittedBytes:frames*3145728,
+        readmittedBytes:frames*1048576,evictions:frames*2,private:'never share'}));
     return {mode:lab.mode,click(label){const b=nodes.find(n=>n.textContent?.startsWith(label));assert.ok(b,label);b.click();},
       pass(ms){while(now<ms){now+=20;lab.frame(now);if(now%200===0)tick();}},
       hide(){document.hidden=true;listeners.visibilitychange();},
+      draft:()=>new URL(nodes.find(n=>n.tag==='a').href),
       results:()=>JSON.parse(nodes.find(n=>n.tag==='textarea').value)};
   }
   return boot;
@@ -90,4 +93,41 @@ test('All timed performance scenarios advance from a single real start action',(
     run.pass(60000);
   }
   assert.equal(boot().results().status,'finished');
+});
+
+test('Five room comparisons survive fresh documents, publish only selected numbers and reverse on a new start',()=>{
+  const boot=device();
+  for(const order of ['PSRTQ','QTRSP']){
+    boot().click('Compare interiors');
+    for(const mode of order){
+      const run=boot();
+      assert.equal(run.mode,mode);
+      run.pass(120000);
+    }
+    const idle=boot(),report=idle.results(),url=idle.draft(),body=url.searchParams.get('body');
+    assert.equal(report.status,'finished');
+    assert.equal(report.results.map(r=>r.mode).join(''),order);
+    assert.deepEqual(report.results.map(r=>r.latest.continued),[0,1,1,1,1]);
+    assert.ok(url.href.length<1850);
+    const rows=body.split('\n').slice(4);
+    assert.equal(rows.length,5);
+    assert.ok(rows.every(row=>row.endsWith(' 2000 3 1 2 4 1')));
+    assert.doesNotMatch(body,/never share|private|https:|\d{13}/);
+  }
+});
+
+test('Manual Continue after a lost walk does not lose the interruption or mark a manual run as automatic',()=>{
+  const boot=device();
+  boot().click('Compare interiors');
+  boot().pass(5000);
+  const idle=boot();
+  assert.equal(idle.results().next,'S');
+  assert.equal(idle.results().results[0].previous.elapsedMs,2000);
+  idle.click('Continue');
+  const next=boot();
+  next.pass(3000);
+  next.hide();
+  const paused=boot().results();
+  assert.equal(paused.next,'S');
+  assert.equal(paused.results[1].latest.continued,0);
 });

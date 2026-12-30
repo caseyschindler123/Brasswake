@@ -931,6 +931,12 @@
         const dx=width*scale+Math.abs(shift)+margin,dy=height*scale+margin;
         if(x+dx<0||x-dx>vw||y+dy<0||y-dy>vh)return false;
       }
+      // Keep the pose update above and the real layer capture below. Avoid
+      // requesting a costume when every opening onto this floor is hidden.
+      if(!estate&&!lessonFrame&&!(typeof fieldLab!=='undefined'&&fieldLab?.legacyImages)){
+        const room=townWindowHost(e);
+        if(room&&!townWindowNeedsActor(room,e))return false;
+      }
     }
     pose=fieldPose(e,pose);
     if(pose.intent?.action==='idle'&&Math.abs(e.fx-P.fx)<=4&&Math.abs(e.fy-P.fy)<=4){
@@ -7753,7 +7759,10 @@
         else if(!failed)scenePending++;
       }
     }
+    const counters=typeof canvasTotals==='undefined'?null:canvasTotals;
+    const buildingBuilds=typeof TallyportArchitecture==='undefined'?null:TallyportArchitecture.stats(true).builds;
     return {running,moving:!!P?.moving,queued:!!raf,pending:!!map?.pending,fadePct:Math.round(fade*100),
+      canvasAllocs:counters?.canvasAllocs,canvasAllocBytes:counters?.canvasAllocBytes,buildingBuilds,
       callbacks:deliveredFrames,steps:completedSteps,draws:completedDraws,stalls,wakes,sceneBytes,scenePending,
       worldW:cv?.width,worldH:cv?.height,overlayW:ov?.width,overlayH:ov?.height};
   }

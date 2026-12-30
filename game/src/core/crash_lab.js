@@ -9,13 +9,15 @@ const CrashLab = (() => {
     A:'Tallyport baseline', B:'Simple buildings', C:'Hide NPC art', D:'Freeze NPC schedules',
     E:'Smaller building caches', F:'Simple terrain', G:'Combined changes',
     H:'Standing in town', I:'Tight circles', J:'Tournament circuit', K:'Town streets',
-    L:'Wilderness', M:'Mountain approach', N:'Circuit at 115% zoom', O:'Circuit at 200% zoom'
+    L:'Wilderness', M:'Mountain approach', N:'Circuit at 115% zoom', O:'Circuit at 200% zoom',
+    P:'Original rooms and images', Q:'Covered openings', R:'Current game',
+    S:'Cropped rooms with original images', T:'Cropped rooms without indoor figures'
   };
   const build = document.querySelector('meta[name="brasswake-release"]')?.content || '';
   const log = CrashTrials.open({storage:()=>window.localStorage,build,now:Date.now});
   const ticket = 'brasswake.trials.next';
   const home = () => PracticeBoot.url('crash-test');
-  let state = log.inspect(), mode = '', notice = '', leaving = false;
+  let state = log.inspect(), mode = '', notice = '', leaving = false, continued = false;
   try {
     const raw = sessionStorage.getItem(ticket);
     if (raw) {
@@ -25,14 +27,17 @@ const CrashLab = (() => {
           Date.now() >= arm.time && Date.now()-arm.time < 120000 && !document.hidden &&
           arm.previous === fingerprint(state)) {
         state = log.claim(arm.action);
-        if (state.ok && state.status === 'running') mode = state.mode;
+        if (state.ok && state.status === 'running'){
+          mode = state.mode;
+          continued = arm.automatic===true;
+        }
       } else notice = 'Launch expired or results changed. Check the results before continuing.';
     }
   } catch { notice = 'This tab could not open a test. Allow browser storage and try again.'; }
 
   function fingerprint(s) {
     const last = s.results?.at(-1);
-    return [s.build,s.suite,s.status,s.mode,s.next,last?.start,last?.elapsedMs].join('/');
+    return [s.build,s.revision,s.reverse,s.suite,s.status,s.mode,s.next,last?.start,last?.elapsedMs].join('/');
   }
   if (mode) {
     // This document owns a disposable world. Seed its choices before world construction.
@@ -61,13 +66,13 @@ const CrashLab = (() => {
     item.addEventListener('click',fn);
     return item;
   }
-  function launch(action) {
+  function launch(action,automatic=false) {
     if (leaving || document.hidden) return;
     try {
       const id = Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-');
       const next = home();
       next.searchParams.set('run',id);
-      sessionStorage.setItem(ticket,JSON.stringify({id,action,time:Date.now(),build,previous:fingerprint(state)}));
+      sessionStorage.setItem(ticket,JSON.stringify({id,action,automatic,time:Date.now(),build,previous:fingerprint(state)}));
       leaving = true;
       location.replace(next);
     } catch {
@@ -81,11 +86,16 @@ const CrashLab = (() => {
   function draft() {
     const issue = new URL('https://github.com/caseyschindler123/Brasswake/issues/new');
     const rows = state.results.map(r => {
-      const m=r.latest, p=r.peaks;
+      const m=r.latest, p=r.peaks, prev=r.previous;
       const mib = n => n == null ? '-' : Math.round(n/1048576);
+      const delta = name => prev?.[name]!=null && m[name]>=prev[name] ? m[name]-prev[name] : null;
       return [r.mode,r.status,Math.floor(r.elapsedMs/1000),m?.fps,m?.p95Ms,m?.over50,
         m?.distance==null?null:Math.round(m.distance),m?.waypoint,m?.laps,
-        mib(p?.imageBytes),mib(p?.buildingBytes),mib(p?.terrainBytes),p?.visibleNpcs,m?.stalls]
+        mib(p?.imageBytes),mib(p?.buildingBytes),mib(p?.terrainBytes),p?.visibleNpcs,m?.stalls,
+        m.continued,m.loadMs,mib(m.admittedBytes),mib(m.readmittedBytes),m.evictions,m.buildingBuilds,
+        mib(m.canvasAllocBytes),m.stadiumAllocs,m.decoding,m.queuedImages,
+        prev?r.elapsedMs-prev.elapsedMs:null,mib(delta('admittedBytes')),mib(delta('readmittedBytes')),
+        delta('evictions'),delta('buildingBuilds'),mib(delta('canvasAllocBytes'))]
         .map(v=>v??'-').join(' ');
     });
     const device = state.results.find(r=>r.latest?.width)?.latest;
@@ -93,7 +103,7 @@ const CrashLab = (() => {
     const header = ['Brasswake trials 1 · '+state.suite+' · '+state.build,
       'Width/height/DPR/standalone '+spec,
       'Unfinished runs are possible interruptions. Memory columns are estimates in MiB.',
-      '    Case status sec fps p95ms over50 tiles point laps image building terrain NPC stalls'];
+      '    Case status sec fps p95ms over50 tiles point laps image building terrain NPC stalls auto loadMs admitted repeat evict builds canvas pitch decoding queued lastMs +image +repeat +evict +builds +canvas'];
     issue.searchParams.set('title','Brasswake phone test '+state.build.slice(0,8));
     do {
       issue.searchParams.set('body',[...header,...rows.map(row=>'    '+row)].join('\n'));
@@ -166,6 +176,8 @@ const CrashLab = (() => {
       const picker=element(sheet,results.length?'details':'div');
       if(results.length)element(picker,'summary','Start over');
       if(results.length || state.error==='malformed')element(picker,'p','Starting a new test replaces the previous results. Copy them first.');
+      button(picker,'Compare interiors',()=>launch('rooms')).className='lab-primary';
+      element(picker,'p','Five 2-minute walks through town, plus loading. Results save automatically. After a restart, come back here and choose Continue.');
       button(picker,'Start automatic testing',()=>launch('start')).className='lab-primary';
       element(picker,'p','3 minutes per test. Stops after two clean baselines. If the app restarts, return here and tap Continue.');
       const more=element(picker,'details');
@@ -202,7 +214,7 @@ const CrashLab = (() => {
   }
   function measure(ms) {
     const raw=observe();
-    return {...raw,...scene.labStats(),...progress,loadMs:Math.round(startTime),dpr:devicePixelRatio,
+    return {...raw,...scene.labStats(),...progress,continued:Number(continued),loadMs:Math.round(startTime),dpr:devicePixelRatio,
       standalone:Number(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches),
       frameSamples:count,fps:Math.round(count*10000/Math.max(1,ms))/10,
       medianMs:percentile(.5),p95Ms:percentile(.95),worstMs:Math.round(worst*10)/10,over50:slow};
@@ -221,7 +233,7 @@ const CrashLab = (() => {
       return;
     }
     if(document.hidden||leaving)return;
-    if(status==='complete' && state.next && state.status!=='inconclusive')launch('continue');
+    if(status==='complete' && state.next && state.status!=='inconclusive')launch('continue',true);
     else location.replace(home());
   }
   function tick() {

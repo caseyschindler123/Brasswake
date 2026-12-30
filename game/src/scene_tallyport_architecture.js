@@ -714,7 +714,8 @@
     // occupied view. Only paint surfaces on the far side of each surveyed opening.
     function doorwayRooms(pr,b,points,facade){
       const level=b.levels.find(l=>l.name==='Ground'),layers=[];
-      occupiedRoom(b,level,facade,points,pr,(key,paint)=>layers.push([key,paint]),null,true);
+      const flat=typeof fieldLab!=='undefined'&&fieldLab?.flatRooms;
+      if(!flat)occupiedRoom(b,level,facade,points,pr,(key,paint)=>layers.push([key,paint]),null,true);
       layers.sort((a,e)=>a[0]-e[0]);
       const previews=b.doors.map(d=>{
         const {polygon}=doorFace(b,d,pr),limit=b.x+b.y+depth(axis(b,d.side,d.k+d.span/2));
@@ -729,7 +730,7 @@
         });
         return {canvas,x,y,w,h,polygon};
       });
-      const complete=!!worldPiece('floor1')&&img(TALLY_INTERIOR_ATLAS).ok&&level.fit.every(([name])=>!fixtures[name]||!!fittingArt(fixtures[name][0]));
+      const complete=flat||!!worldPiece('floor1')&&img(TALLY_INTERIOR_ATLAS).ok&&level.fit.every(([name])=>!fixtures[name]||!!fittingArt(fixtures[name][0]));
       return {previews,complete};
     }
     function shell(b,points,facade){
@@ -1232,6 +1233,34 @@
       const x=vertices.map(p=>p[0]),y=vertices.map(p=>p[1]);
       return [Math.min(...x)-8,Math.min(...y)-8,Math.max(...x)+8,Math.max(...y)+8];
     }
+    // A doorway or window already owns the finished crop. Keep the occupied
+    // room's 2x sampling grid, but paint only the portion of each part that
+    // can reach that crop. Leave a filter margin at the new cut edges.
+    function apertureParts(pr){
+      const [ox,oy]=pr(0,0),scale=(pr(1,0)[0]-ox)/16;
+      return (part,box,paint)=>g=>{
+        const m=g.getTransform?.();
+        if(!(scale>0)||!m||m.b||m.c||m.a<=0||m.d<=0){paint(g);return;}
+        const pad=5;
+        const x=Math.max(Math.floor((box[0]-ox)/scale),Math.floor((-m.e/m.a-ox)/scale)-pad);
+        const y=Math.max(Math.floor((box[1]-oy)/scale),Math.floor((-m.f/m.d-oy)/scale)-pad);
+        const w=Math.min(Math.ceil((box[2]-ox)/scale),Math.ceil(((g.canvas.width-m.e)/m.a-ox)/scale)+pad)-x;
+        const h=Math.min(Math.ceil((box[3]-oy)/scale),Math.ceil(((g.canvas.height-m.f)/m.d-oy)/scale)+pad)-y;
+        if(w<=0||h<=0)return;
+        const c=mk(w*shellScale,h*shellScale);
+        try{
+          const p=c.getContext('2d');
+          if(!p||p.isContextLost?.()){paint(g);return;}
+          const stride=shellScale/scale;
+          p.setTransform(stride,0,0,stride,-ox*stride-x*shellScale,-oy*stride-y*shellScale);
+          p.imageSmoothingEnabled=true;p.imageSmoothingQuality='high';
+          paint(p);
+          g.drawImage(c,ox+x*scale,oy+y*scale,w*scale,h*scale);
+        }finally{
+          c.width=c.height=0;
+        }
+      };
+    }
     function roomCache(facade,lev,geo,pr,interior){
       if(!facade)return null;
       const [ox,oy]=pr(0,0),[u,v]=pr(1,0),[a,b]=pr(0,1),scale=(u-ox)/16;
@@ -1491,7 +1520,8 @@
       const interior=preview?null:{id:b.id,level:lev.name,partitions:partitions.length,
         fittings:lev.fit.length,floorPainted:!!apron,paintedTrainingMats:0};
       if(interior)lastInterior=interior;
-      const cached=roomCache(facade,lev,geo,pr,interior);
+      const legacy=typeof fieldLab!=='undefined'&&fieldLab?.legacyRooms;
+      const cached=preview&&!legacy?apertureParts(pr):roomCache(facade,lev,geo,pr,interior);
       const reuse=(part,box,paint)=>cached?cached(part,box,paint):paint;
       const floorBox=wallBox(pr,{a:[0,0],b:[b.w,0],ia:[0,b.h],ib:[b.w,b.h]},z,z);
       if(b.id===3&&lev.name==='Upper'){
