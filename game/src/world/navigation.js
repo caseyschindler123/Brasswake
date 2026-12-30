@@ -27,8 +27,7 @@ const Navigation = (() => {
 
     // A northbound road shouldn't retain a separate 8 KiB page per row.
     const columns=Math.ceil(width/32);
-    function address(id){
-      const x=id%width,y=Math.floor(id/width);
+    function address(x,y){
       return ((y>>5)*columns+(x>>5))*pageSize+((y&31)<<5)+(x&31);
     }
     function route(start,goal,ferries,limit,options){
@@ -101,18 +100,17 @@ const Navigation = (() => {
         heap.length=0;
       }
       const startId=index(start),endId=index(goal),usedCrossing=new Map();
-      function store(id, distance, from){
-        const slot=address(id),key=slot>>pageBits,at=(slot&pageMask)*2;
+      function store(slot, distance, from){
+        const key=slot>>pageBits,at=(slot&pageMask)*2;
         let page=pages.get(key);
         if(!page){page=freePages.pop()||new Int32Array(pageSize*2);pages.set(key,page);}
         page[at]=distance+1;page[at+1]=from;
       }
-      function seenCost(id){
-        const slot=address(id);
+      function seenCost(slot){
         return (pages.get(slot>>pageBits)?.[(slot&pageMask)*2]||0)-1;
       }
       function parent(id){
-        const slot=address(id);
+        const slot=address(id%width,Math.floor(id/width));
         return pages.get(slot>>pageBits)[(slot&pageMask)*2+1];
       }
       // A long cardinal search can exhaust its budget outside a tiny sealed goal area.
@@ -155,7 +153,7 @@ const Navigation = (() => {
         }
         return true;
       }
-      store(startId,0,-1);
+      store(address(start[0],start[1]),0,-1);
       push({ id: startId, f: estimate(...start), g: 0 });
       return job;
 
@@ -179,7 +177,8 @@ const Navigation = (() => {
       }
       function expand(){
         const node = pop(), id = node.id;
-        if(node.g!==seenCost(id))return;
+        const x = id % width, y = Math.floor(id / width);
+        if(node.g!==seenCost(address(x,y)))return;
         job.expanded++;
         if (rejectEnclosedGoal && !diagonal && job.expanded === 512 && enclosedGoal()) {
           finish('enclosed');return true;
@@ -197,19 +196,18 @@ const Navigation = (() => {
           path.reverse();
           finish('found',{ path, boarding, distance: node.g });return true;
         }
-        const x = id % width, y = Math.floor(id / width);
         let decisions=id<<8;
         function visit(nx, ny, edge, length = 1) {
           const cost = !edge && edgeCost ? edgeCost(x,y,nx,ny,length) : length;
           if (!Number.isFinite(cost) || cost < length) return;
           const step = node.g + cost;
           const ni = ny * width + nx;
-          const prior=seenCost(ni);
+          const slot=address(nx,ny),prior=seenCost(slot);
           if(prior>=0&&prior<=step)return;
           const open=walkable(nx,ny)&&(edge||!clearStep||clearStep(x,y,nx,ny));
           if(trace&&!edge)decisions|=(open?2:1)<<(nx<x?0:nx>x?2:ny<y?4:6);
           if(!open)return;
-          store(ni,step,id);
+          store(slot,step,id);
           if (edge) usedCrossing.set(ni, edge);
           else if (usedCrossing.has(ni)) usedCrossing.delete(ni);
           const candidate = { id: ni, f: step + estimate(nx, ny), g: step };

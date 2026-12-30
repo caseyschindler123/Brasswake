@@ -207,6 +207,58 @@ test('successive routes reuse cleared pages and ferry distances but read current
   assert.equal(check(ferries.reverse()).boarding.route,'private');
 });
 
+test('sliced searches preserve exact tile order and keep simultaneous player routes independent',()=>{
+  const closed=(x,y)=>x===64&&y!==45||x===40&&y<35;
+  const nav=Navigation.create(130,90,(x,y)=>!closed(x,y));
+  const links=[{id:'west',from:[38,53],to:[91,74]}];
+  const tasks=[[[3,33],[115,31],links],[[115,45],[2,41],[]],[[30,11],[91,72],links]];
+  const expected=tasks.map(args=>nav.route(...args));
+  const jobs=tasks.map(args=>nav.search(...args));
+  let calls=0;
+  while(jobs.some(j=>!j.reason)){
+    for(const j of jobs){
+      const before=j.expanded;
+      j.advance(37);
+      assert.ok(j.expanded-before<=37);
+    }
+    if(!calls++)assert.deepEqual(nav.route(...tasks[1]),expected[1]);
+    assert.ok(calls<500);
+  }
+  assert.deepEqual(jobs.map(j=>j.result),expected);
+  const cancelled=nav.search(...tasks[0]);
+  cancelled.advance(20);cancelled.cancel();cancelled.advance();
+  assert.equal(cancelled.reason,'cancelled');
+  assert.equal(cancelled.result,null);
+  const north=Navigation.create(2176,3264,()=>true).search([150,2520],[150,520]);
+  north.advance();
+  assert.ok(north.peakPages<=65,'a northbound route reuses adjacent rows');
+});
+
+test('invalid, exhausted, enclosed and capped searches are distinct and directed edges invalidate a retry',()=>{
+  const nav=Navigation.create(160,160,(x,y)=>x!==73);
+  const check=(job,reason)=>{
+    job.advance();assert.equal(job.reason,reason);assert.equal(job.result,null);
+  };
+  check(nav.search([0,0],[73,0]),'invalid');
+  check(nav.search([0,0],[74,0]),'exhausted');
+  const island=Navigation.create(160,160,(x,y)=>Math.abs(120-x)+Math.abs(100-y)!==1);
+  check(island.search([0,0],[120,100],[],5000,{rejectEnclosedGoal:true}),'enclosed');
+  let open=false;
+  const gate=Navigation.create(300,120,()=>true,(x,y,u,v)=>x!==151||u!==152||open&&v===60);
+  const trace=new Uint32Array(2000);
+  const args=[[50,60],[221,60],[],2000];
+  const job=gate.search(...args,{trace});
+  check(job,'cap');
+  const retry={trace,reason:job.reason,expanded:job.expanded};
+  const same=gate.search(...args,{trace,retry});
+  check(same,'cap');assert.equal(same.checked,2000);assert.equal(same.expanded,0);
+  open=true;
+  const fresh=gate.search(...args,{trace,retry});
+  fresh.advance();
+  assert.equal(fresh.reason,'found');
+  assert.deepEqual(fresh.result,gate.route(...args));
+});
+
 test('route ends at ferry boarding and neither walking nor diagonal paths bypass walls', () => {
   const island = Navigation.create(5, 3, x => x !== 2);
   assert.equal(island.route([0,1], [4,1]), null);
