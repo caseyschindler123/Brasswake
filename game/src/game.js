@@ -5846,6 +5846,7 @@
     },
     quietStep:()=>Sneaking.extend(CONCEAL),
     distract:e=>Scene.combatActions.distract(e),
+    pin:e=>Scene.combatActions.pin(e),
     fight:()=>F,paused:e=>livePaused(e),pausedForLoadout:()=>!!Q||!!DU||!!SB,retire:retireLiveFight,resume:()=>{closeSay();closeSheet();if(sceneUp)Scene.resume();},
     message:toast,save,changed:()=>{if(typeof renderCombatUI==='function')renderCombatUI();},circle:()=>here(),difficulty:diffOf,maxHp,maxMana:()=>Progression.maxMana(S),maxStamina,
     mastery:{
@@ -9605,7 +9606,7 @@
     const p = Scene.inHall() || Scene.inDungeon() ? S.pos || SP('dock') : Scene.pos(); if (p) Scene.guidePut(p[0] + 1, p[1]); }
   function gEnter(boot) { if (!gOn()) return; const g = GD[S.gd]; gPlace(); if (S.firstDay && S.firstDay.stage!=='dojo') { HOST._k=null;fitPanel();return; } if (g.tabs && !boot) S.gn = g.tabs[0]; renderNav(); if (g.id === 'bag') gGift();if(g.id==='vault'&&!S.knownEntrances?.[1]){S.knownEntrances=S.knownEntrances||{};S.knownEntrances[1]=true;save();} HOST._k = null;fitPanel(); }
   function gDone(id) { if (gid() !== id) return; S.gd++; save(); if (S.gd >= GD.length) return gEnd(); gEnter(); }
-  function gGift(persist=true) { if (S.gk) return; const it = makeItem('uncommon', 1, 'weapon', S.path === 'mage' ? 'magery' : armsSkill()); S.inv.push(it); S.gk = it.id; addFood('loaf', 2); if(persist)save(); }
+  function gGift(persist=true) { if (S.gk) return; const it = makeItem('uncommon', 1, 'weapon', S.path === 'mage' ? 'magery' : armsSkill(),{variant:StarterWeapon.starterVariant(S.path==='mage'?'magery':armsSkill())}); S.inv.push(it); S.gk = it.id; addFood('loaf', 2); if(persist)save(); }
   function gEnd() {
     S.gd=GD.length; S.tut=3; S.hints++; S.gn=0;
     S.met['intro.tamsin']=1;S.seen['guide.farewell.pending']=1;save();renderNav();
@@ -16626,7 +16627,8 @@
     if(type==='material'){S.mats[town]=have(town)+1;return matName(town);}
     const gear=[...S.inv,...(S.bank?.items||[])].filter(Boolean);
     const tier=Math.min(8,Math.max(1,...gear.map(it=>Number(it.tier)||0)));
-    const weapon=makeItem('rare',tier,'weapon',itemById(S.eq.weapon)?.w||(['axes','maces'].includes(bestWeapon())?'swords':bestWeapon()));
+    const skill=Techniques.hand(S)||bestWeapon();
+    const weapon=makeItem('rare',tier,'weapon',skill,{variant:skill==='swords'?1:undefined});
     const received=give(weapon);
     return received?.sold?weapon.name+' · sold for '+received.sold+' gold':weapon.name;
   }

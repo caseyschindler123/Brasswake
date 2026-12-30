@@ -265,6 +265,16 @@
   const combatActions={
     move:abilityMovement,scope:()=>map,line:(from,to)=>clearSight(...from,...to),
     stop:()=>clearSceneControls(),
+    pin(e) {
+      // A walking enemy owns its next tile before arriving. A stun stops it at
+      // its real position. Release a future reservation only if the current
+      // cell is still free, without moving or evicting another occupant.
+      if(e.tx==null || !combatFacts(e))return;
+      const x=Math.round(e.fx),y=Math.round(e.fy);
+      if((x!==e.x || y!==e.y) && !combatStepClear(e,x-e.x,y-e.y))return;
+      sit(map,e,x,y);
+      e.tx=e.ty=null;
+    },
     distract(e) {
       if(!combatFacts(e)?.visible || e.combat.phase!=='idle' || e.chase>0)return false;
       e.combat.distracted=4.5;
