@@ -962,7 +962,13 @@
     const look = murderer ? {...storyLook, murderer:true, key:storyLook.key+':death-robe'} : storyLook;
     const riding = e.mounted && !e.dead && !e.quarry;
     const horse = riding && CharacterField.mount(CharacterIdentity.resolve(look,e),Mounts.regionalBreed(e.r),pose.direction,e.tx!=null,true,e.wd||0);
-    const sourceImage = !horse && npcFrame(look, riding ? {...pose,row:-1,frame:0,progress:undefined} : pose,e);
+    // This is a spectator's line only. It has no cast, catch or timer in
+    // the player's fishing system. Use a single existing two-hand hold.
+    const angling=e.travelerActivity==='fish'&&e.travelerFocus?.fid&&pose.row===-1&&!riding&&!e.busy&&!e.chase;
+    const line=angling&&{phase:'waiting',time:2500,reduced:true,candidate:{rig:'float'},
+      facing:pose.direction,target:e.travelerFocus};
+    const hold=line&&CharacterField.cast(look,pose.source,line);
+    const sourceImage = hold||!horse && npcFrame(look, riding ? {...pose,row:-1,frame:0,progress:undefined} : pose,e);
     const image=humanFallback(e,murderer,horse||sourceImage);
     if (!image) return false;
     const { scale, flip, lean } = pose;
@@ -975,6 +981,7 @@
     if (!horse) list.push([sort-1,humanShadow(),bx-6,by-1]);
     if(e===selectedNpc&&!locked&&!lessonFrame)list.push([sort-.5,npcSelectionRing(),bx-8,by-3.5]);
     list.push([sort, image, px, py, flip, scale, e.flash > 0 ? 1 : 0]);
+    if(hold&&image===hold)list.at(-1).angler=line;
     return true;
   }
   const DOLL_PAINT = new WeakMap();
@@ -6140,10 +6147,10 @@
     canvas.hidden=false;
   }
 
-  function fishingRodLayer(list,visual,hero,left,top) {
+  function fishingRodLayer(list,visual,hero,left,top,actor=P) {
     const water=visual.target, rod=fishingRodSource();
     const target=water?fishingWaterPoint(water.x+.5,water.y+.5,left,top):null;
-    const from=fishingWaterPoint(P.fx+.5,P.fy+.5,left,top);
+    const from=fishingWaterPoint(actor.fx+.5,actor.fy+.5,left,top);
     if(visual.phase==='hooked')fishingStillFocus=[(target[0]+from[0])/2,(target[1]+from[1])/2-10];
     const [,image,ix,iy,flip,size]=hero || [];
     const scale=size || 1, x=ix-left, y=iy-top;
@@ -6158,7 +6165,7 @@
     if(rod&&image?.weaponPose&&image.fishingPalms?.leftPalm)
       rod.support=socket(image.fishingPalms.leftPalm);
     const depth=hero?.[0] ?? P.fy*T+15;
-    const lineExit=water?skiffLineExit(water):null;
+    const lineExit=water&&actor===P?skiffLineExit(water):null;
     // A rear-facing shaft disappears behind the player's paint at a crossing.
     // Restore just the fingers at each grip over the handle.
     const rear=carry?.visible===false||[3,4,5].includes(visual.facing);
@@ -6914,7 +6921,9 @@
           }
         }
       }
+      const angler=e.travelerActivity==='fish'&&list.length>start&&list.at(-1);
       if(tallyView){tallyActorLayers(e,list,start,false,(e.venueFloor?.floor||0)*VENUE_STOREY_HEIGHT,now);townWindowCapture(e,list,start);}
+      if(angler?.angler)fishingRodLayer(list,angler.angler,angler,ox0,oy0,e);
       if(!frame&&!locked&&list.length>start&&(e.farmEntity||e.kind==='fieldcat'||e.kind==='mon'&&map===world)&&
         observedFieldActors.get(e)!==host.fieldOwner?.()){
         const [sx,sy]=tallyView?tallyView.project(e.fx+.5,e.fy+.5,regionalElevation(map,e.fx,e.fy)):
@@ -7629,7 +7638,14 @@
     map.ents=map.ents.filter(e=>{
       if(!e.farmEntity||!regions.has(e.r))return true;
       const spec=byLife.get(e.life);
-      if(!spec||e.x!==spec.pos[0]||e.y!==spec.pos[1])return false;
+      if(!spec||e.x!==spec.pos[0]||e.y!==spec.pos[1]){
+        if(e.kind==='farmplant'){
+          e.depleted=true;
+          const town=map.adventurerRegions?.[e.r];
+          if(town)delete town.outings;
+        }
+        return false;
+      }
       e.paid=spec.paid;
       e.young=spec.young;
       e.winterCoat=spec.winterCoat;
@@ -7638,6 +7654,7 @@
     });
     for(const spec of specs){
       if(existing.has(spec.life))continue;
+      if(spec.kind==='farmplant'&&map.adventurerRegions?.[spec.r])delete map.adventurerRegions[spec.r].outings;
       const [x,y]=spec.pos;
       addEnt(map,{...spec,x,y,solid:0,farmEntity:true,
         spr:spec.sprite&&!pastureHorse(spec)?monSprite(spec.sprite,true):null});

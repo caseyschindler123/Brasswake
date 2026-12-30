@@ -86,6 +86,65 @@ test('A seated visitor leaves the seat for pursuit and social stops face only an
   other.busy=false;api.beginTownVisit(view,e,{visit:'social'});
   assert.deepEqual(other.look,[1,0]);assert.deepEqual(e.look,[-1,0]);
 });
+function returningVisitor(id){
+  const f=visits(),{view,e,rt,context}=f;
+  const a=view.roster.people[id];
+  Object.assign(a,{at:[16,20],leg:2,returning:true,wait:0,trip:0,bank:60});
+  Object.assign(rt,{look:Adventurers.describe(a),life:a.life,trip:0});
+  view.actors.clear();view.runtime.clear();
+  view.actors.set(id,e);view.runtime.set(id,rt);
+  e.adventurer=a;e.mounted=true;
+  context.walkDistance=([x,y],[u,v])=>Math.abs(x-u)+Math.abs(y-v);
+  return {...f,a,stop:rt.route[2]};
+}
+test('dock and wild plant visits protect the player stance, resources and saved trip',()=>{
+  for(const [id,activity] of [[3,'fish'],[6,'forage']]){
+    const {world,context,a,e,api,view,rt,stop}=returningVisitor(id);
+    const fish={kind:'fish',fid:'f1-pier',x:20,y:16,r:1,castAt:[20,18],stock:5};
+    const herb={kind:'farmplant',r:1,x:25,y:25,crop:'plant-sorrel',life:1};
+    world.ents.push(fish,herb);
+    const before=JSON.stringify(world.ents);
+    world.t=new Uint8Array(3600);
+    world.t[18*60+20]=world.t[18*60+21]=world.t[18*60+19]=6;
+    world.townWatch=new Map([['post',{r:1,x:19,y:18}]]);
+    context.BoatRoutes={castWater:()=>true,shoreCastClear:()=>true};
+    api.planTownVisit(view,a,rt,stop);
+    assert.equal(stop.visit,activity);
+    if(id===3)assert.deepEqual([...stop.at],[21,18]);
+    else assert.equal(context.walkDistance(stop.at,[25,25]),1);
+    const [x,y]=a.at=stop.at.slice();
+    Object.assign(e,{x,y,fx:x,fy:y});
+    api.travelerArrival(view,a,rt,stop,e);
+    assert.equal(e.mounted,false);
+    assert.equal(e.travelerFocus,id===3?fish:herb);
+    assert.deepEqual(e.look,[stop.host.x-x,stop.host.y-y]);
+    assert.ok(a.wait>0);
+    assert.deepEqual([a.trip,a.leg,a.bank,a.bag.length],[1,0,60,0]);
+    api.endTownVisit(e);assert.equal(e.travelerFocus,undefined);
+    assert.equal(JSON.stringify(world.ents),before);
+  }
+});
+test('only a funded returner can take a poker seat and the seat expires with the same rest',()=>{
+  for(const solvent of [false,true]){
+    const {world,context,a,e,api,view,rt,stop}=returningVisitor(10);
+    world.pokerChairs=[{x:22,y:22,r:1,pokerTable:0}];
+    context.PokerRoom=require('../../src/poker_room');
+    let arrived=0,left=0;
+    context.beginPokerVisit=p=>{assert.equal(p,a);assert.ok(p.wait>0);arrived++;return true};
+    context.endPokerVisit=p=>{assert.equal(p,a);left++};
+    if(!solvent)a.bank=0;
+    api.planTownVisit(view,a,rt,stop);
+    assert.equal(stop.visit==='poker',solvent);
+    if(!solvent)continue;
+    a.at=stop.at.slice();
+    api.travelerArrival(view,a,rt,stop,e);
+    assert.equal(arrived,1);assert.equal(view.actors.has(a.id),false);
+    assert.ok(a.wait>=150&&a.wait<=300);
+    rt.trip=a.trip;
+    api.stepTraveler(view,a,a.wait+.1,null);
+    assert.equal(left,1);assert.equal(a.wait,0);assert.equal(a.bank,60);
+  }
+});
 function fixture(sceneMethods) {
   const roster=Adventurers.normalize(null,1);
   const world={w:60,h:60,ents:[],occ:new Map(),solid:[]};

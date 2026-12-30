@@ -1,130 +1,86 @@
 {
-  "live": "88c57dc99a5f48528ccd57dfdd92962f58c910e0",
-  "inputs": "844525ec7c80c637fa1515d189567e9472dc876875f5fde50927bc25ce41233b",
+  "live": "6aba16c289410c071753063d56135f2d95154ced",
+  "inputs": "d309db612621e0ded0ec87f8137db6cd452c95ce393e51f6e9eb5217eeb607c5",
   "templates": [
     {
-      "guide": "buildings",
-      "example": "game/src/landmark_footprints.js",
-      "reason": "Keep authored landmark polygons, door positions and strict edge comparisons. Only the way each coordinate pair is read changes."
+      "guide": "npcs",
+      "example": "game/src/scene_venues.js",
+      "reason": "Use the saved traveler itinerary, existing service visits, passive street holds and bounded local routing."
     },
     {
       "guide": "assets",
       "example": "game/src/character_field.js",
-      "reason": "Use the shipped fitting, frame ownership, anchor and detail contracts. Reuse private working surfaces and keep all final frames, silhouettes and native art intact."
-    },
-    {
-      "guide": "creatures",
-      "example": "game/src/scene_a.js",
-      "reason": "Use the existing four directional walking rows and the same crop and standing checks. The first reader prepares the pixels."
+      "reason": "Use the existing two-hand fishing hold, normal identity resolver and projected rod overlay without new art."
     },
     {
       "guide": "menus",
       "example": "game/src/game.js",
-      "reason": "Keep the current field HUD, chart controls and Offline play report. Only the private map surfaces and diagnostic observations change."
+      "reason": "Use the existing ground-floor dealer, buy-in quote, private notes and cash table. Keep its player seat and regular."
     }
   ],
   "dialogue": {
-    "revision": "1998ac4f1752d4551040eb501f17ea148989b31dfe0b2f5b8bf428cb5f41a499",
-    "unaffected": "The scene files change drawing surfaces, map colours, preparation of already selected images and numeric diagnostics only. No script, conversation, speaker, text, prompt or story choice changes."
+    "revision": "c36ac6ed22cd50b6456285e8722a9a817ed73a6d7033a6117ddca74cce6e8477",
+    "unaffected": "Town visits are nonverbal. The foraging activity label and poker profile describe a state. No dialogue, scripted scene, speaker or narrative choice changes."
   },
   "changes": [
     {
       "paths": [
-        "game/src/landmark_footprints.js"
+        "game/src/scene_living.js",
+        "game/src/scene_adventurers.js"
       ],
       "guide": "world/settlements.md",
-      "why": "Compared every authored boundary, vertices and fractional approaches against the live code. Checked collision, poker and dungeon cases and movement and art guidance.",
+      "why": "Checked dawn, night, first holds and interactions in the seasonal street tests. Reviewed calendar and law for separate shift and duty rules.",
       "before": "",
-      "after": "Keep the strict edge comparison, fractional coordinates and existing foot offsets."
+      "after": "Each adventurer has a regular shift with a small daily variation."
     },
     {
       "paths": [
+        "game/src/scene_living.js",
+        "game/src/scene_adventurers.js"
+      ],
+      "guide": "world/settlements.md",
+      "why": "Reproduced short reversals on a blocked street. Verified the retained bypass, fallback and reserved approaches against traveler and resident checks and reviewed navigation rules.",
+      "before": "A blocked optional route falls back to the original stop.",
+      "after": "A traveler who encounters an obstruction gives way for a moment, then follows a short detour back to the route."
+    },
+    {
+      "paths": [
+        "game/src/scene_adventurers.js",
         "game/src/scene_b.js"
       ],
       "guide": "world/settlements.md",
-      "why": "Checked current measured IDs, mismatched and replaced venues and preserved lamp and harbour exceptions in the field guide.",
+      "why": "Inspected the pier, plant and existing fishing hold. Checked resource and save invariants against the traveler tests and searched the farming and fishing references for player harvest rules.",
       "before": "",
-      "after": "scans props in their original order and checks measured venue ownership only for relevant props."
+      "after": "Neither pastime takes a resource, awards loot or starts a player action."
     },
     {
       "paths": [
-        "game/src/character_armed.js",
-        "game/src/character_field.js",
-        "game/src/character_identity.js"
+        "game/src/scene_town_watch.js"
       ],
-      "guide": "artwork/characters.md",
-      "why": "Compared fitted pixels and anchor data, including retained poses and missing or lost workspaces. Checked the field register and the matching cloak template against the original artwork.",
+      "guide": "systems/law.md",
+      "why": "Observed a guard sharing the starting tile. Checked both marker exclusions, all 64 assignments and patrol timing against the street tests, settlement guide and alarm rules.",
       "before": "",
-      "after": "Source sheets, completed frames and shared detail stay with their original owners."
+      "after": "Guards can still cross these places while on duty."
     },
     {
       "paths": [
-        "game/src/scene_a.js"
+        "game/src/scene_adventurers.js",
+        "game/src/scene_venues.js"
       ],
-      "guide": "artwork/characters.md",
-      "why": "The regional preload no longer asks for a generic figure. Verified the selected hero gate, including ship failures, and checked the entry and architecture guides for existing decode and retry limits.",
+      "guide": "world/settlements.md",
+      "why": "Checked street suppression and restored waits in the scene tests and read the card room schedule and calendar rules.",
+      "before": "Eligible lawful adventurers can play when lodged at home and able to cover the smallest buy-in from their purse and bank.",
+      "after": "Eligible lawful adventurers can play while lodged or walk into their home card room after an outing."
+    },
+    {
+      "paths": [
+        "game/src/poker_room.js",
+        "game/src/scene_venues.js"
+      ],
+      "guide": "systems/card-room.md",
+      "why": "Exercised a seated returning player through successive hands. Checked chair allocation, eligibility, private notes and pinned deals in the poker tests and settlement guide.",
       "before": "",
-      "after": "A missing required layer must keep the gate closed."
-    },
-    {
-      "paths": [
-        "game/src/scene_a.js"
-      ],
-      "guide": "artwork/field.md",
-      "why": "Checked the creature motion guide, original directional rows and fallback palette against all 912 creature and 720 fallback frames per browser.",
-      "before": "",
-      "after": "It cuts walking frames or paints fallback people on first synchronous use."
-    },
-    {
-      "paths": [
-        "game/src/rendering/landscape.js"
-      ],
-      "guide": "artwork/field.md",
-      "why": "Compared generated vegetation through chunk boundaries and eviction. Checked habitat sound, trail and orchard readers and wilderness guidance for position and identity dependencies.",
-      "before": "",
-      "after": "Keep up to 64 expanded chunks and 1,024 expanded trees per world."
-    },
-    {
-      "paths": [
-        "game/src/rendering/projected_terrain.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "artwork/field.md",
-      "why": "Matched projected pixels through repeated movement and checked failures, clipping and lost contexts. Searched movement and camera references for discarded squares and verified the cache limit.",
-      "before": "Discard the source square after successful projection.",
-      "after": "keeps one clean source square per active overworld after successful projection."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/scene_cartography.js",
-        "game/src/scene_regional_towns.js"
-      ],
-      "guide": "world/movement.md",
-      "why": "Compared unmasked, surveyed, hidden, private and clipped charts. Checked gameplay, chart and save references. The v2 correction describes the existing schema, with no conversion.",
-      "before": "`S.cartography.v=1` owns compact four-tile exploration groups",
-      "after": "Repeated colours along a row share one exact RGB value and a count of up to 256 tiles."
-    },
-    {
-      "paths": [
-        "game/src/scene_cartography.js"
-      ],
-      "guide": "world/movement.md",
-      "why": "Checked 64 walking map layers in each engine and compared the HUD, map modes and chart lifetime against the existing controls.",
-      "before": "",
-      "after": "Keep town charts independent. A failed redraw, detected context loss or size change requires a fresh pair."
-    },
-    {
-      "paths": [
-        "game/src/core/crash_recorder.js",
-        "game/src/game.js",
-        "game/src/scene_a.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "01_ARCHITECTURE.md",
-      "why": "Checked previous row sizes, invalid samples and the local-only copy boundary. Verified counters in ordinary travel against existing menu and recovery guidance.",
-      "before": "",
-      "after": "Reusing an old canvas for a new tile still counts as a paint."
+      "after": "The same person appears in the chair, the buy-in list, the hand and your private notes."
     }
   ]
 }
