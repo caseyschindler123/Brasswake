@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Town patrols and adventurer stops
+
+On 2026-12-30 UTC [PR #120](https://github.com/caseyschindler123/Brasswake/pull/120) shipped `88c57dc99a5f48528ccd57dfdd92962f58c910e0` as `89f2f3e5`. [Guards](systems/law.md#watch-and-witnesses) spend longer at their posts. [Adventurers](world/settlements.md) linger at shops, the inn and the square. [Resident warmup](artwork/characters.md) skips unused generic face sheets.
+
+In separate three-minute simulated phone Chromium comparisons at (985, 2112), the mean count of moving people within 24 tiles fell from 2.24 to 1.41 at dawn and from 5.44 to 4.24 at noon. Across two pairs of R runs, near 275–279 tiles, the mean estimated cost of repeated sheet admissions fell from 112.8 to 48.3 MiB. Whole-run FPS changed from 13.4 to 12.8 and 14.3 to 15.7. These trials cannot establish actual memory use, heat or [installed iPhone stability](OPEN_ISSUES.md#installed-iphone-field-motion).
+
+The [first candidate](https://github.com/caseyschindler123/Brasswake/actions/runs/52692282052) could not place the WebKit test actor on a clear crossing. The [revised setup](BROWSER_DEVELOPMENT.md#field-motion) checks up to seven rows on either side while keeping the same junction and movement assertions. A forced obstruction passed at row 2035. Local checks passed 668 cases. [Examination](https://github.com/caseyschindler123/Brasswake/actions/runs/52698286797) and [delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52704117321) passed on their first attempts for the revised source, including all 27 hosted journeys. The public receipt and HTML matched. A public WebKit R trial completed 120 seconds and 283 tiles with zero reported stalls.
+
+- HTML SHA-256 `56a10cc7b3c51b05bf7b65d1ed784ce0b491a7f8784e10adf7a6cbde02b4e508`
+- Archive SHA-256 `0ed7ebaf5cea7ef234fa140e5c2cc8497583084b4e5900e34ee863a4ebb05f20`
+
 ## Tallyport wall visibility and room depth
 
 On 2026-12-30 UTC [PR #115](https://github.com/caseyschindler123/Brasswake/pull/115) shipped `ef1a1e96c8c1afc9657ad3408308bdb215fd1adf` as `dc5f472c`. [Street openings](world/settlements.md#tallyport-street-views) use one surface until someone crosses them. The renderer checks visible openings before preparing resident artwork and skips distant wall strips beyond the sign and reveal margin.
