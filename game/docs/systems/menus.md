@@ -145,7 +145,7 @@ The first order is P, S, R, T, Q. Pick any one from **Performance tests** to iso
 
 ## Decision log
 
-- 2026-12-30. Plan to show the [Bag preview](inventory.md#bag-and-kits) while its artwork loads. Preserve the Close seal, grid geometry and inspection flow.
+- 2026-12-30. Show the [Bag preview](inventory.md#bag-and-kits) while its artwork loads. Preserve the Close seal, grid geometry and inspection flow.
 
 - 2026-12-29. Add the five interior comparisons to the existing test screen. Keep automatic progress, interruption recovery and optional public sharing together.
 

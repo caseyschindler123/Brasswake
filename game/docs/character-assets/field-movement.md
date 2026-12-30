@@ -34,7 +34,7 @@ The integrated review checked directional guard, stowed, drawn, attack and spell
 
 ## Appearance continuity
 
-**Fitting sources (planned).** The [field painter](../../src/rendering/field_painter.js) uses the entire two-body turn. Keep it at native resolution. The cut page contributes three cells from the 852 × 256 strip starting at y 512. Pack the doll’s 72 × 72 fist and 88 × 72 palm side by side, with the second body on the next row. These samples go into the same 855 × 1024 fitting before any dye or metal treatment. A single turn, cut and doll then occupy 4.79 MiB of source pixels instead of 11.90 MiB at four bytes per pixel. The fitted canvas still occupies 3.34 MiB. These figures describe pixel dimensions. Browser decoding and graphics memory can overlap.
+**Fitting sources.** The [field painter](../../src/rendering/field_painter.js) uses the entire two-body turn. Keep it at native resolution. The cut page contributes three cells from the 852 × 256 strip starting at y 512. Pack the doll’s 72 × 72 fist and 88 × 72 palm side by side, with the second body on the next row. These samples go into the same 855 × 1024 fitting before any dye or metal treatment. A single turn, cut and doll then occupy 4.79 MiB of source pixels instead of 11.90 MiB at four bytes per pixel. The fitted canvas still occupies 3.34 MiB. These figures describe pixel dimensions. Browser decoding and graphics memory can overlap.
 
 Close only private decoded donors after copying the native samples. Keep in-flight requests available until settlement so a robe and its trousers can use the same doll even if the six-file cache turns over. The [field art checks](../../qa/rules/field-art.test.cjs) cover both sets of hand registrations, a rejected source, retry and shared loading.
 
@@ -54,7 +54,7 @@ The registration of a bent tip alone does not fix the angle at the handle. The f
 
 ## Decision log
 
-- 2026-12-30. Planned compact native cut, hand and moving cloak sources. Keep full turn images for transformed attacks and share overlapping requests during the same fitting.
+- 2026-12-30. Store compact native cut, hand and moving cloak sources. Keep full turn images for transformed attacks and share overlapping requests during the same fitting.
 
 - 2026-12-29. Planned recovery for missing stowed equipment and protection against duplicate replies from brush preparation. Kept failed equipment distinct from an ordinary pending pose.
 

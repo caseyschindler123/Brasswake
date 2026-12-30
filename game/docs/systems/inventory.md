@@ -98,7 +98,7 @@ NPC scavenging and wildlife eating dropped food remain deferred pending separate
 
 ## Decision log
 
-- 2026-12-30. Plan a single reveal for each new Bag. Exercise delayed artwork with the same carried items, controls and return path.
+- 2026-12-30. Use a single reveal for each new Bag. Exercise delayed artwork with the same carried items, controls and return path.
 
 - 2026-12-28. Planned for Northline. Keep the creature satchel live until a committed action needs a query.
 
