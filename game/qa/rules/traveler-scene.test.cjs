@@ -246,7 +246,7 @@ function bankWalk(){
     for(let i=0;i<850&&!done();i++)step(.016);
     assert.ok(done(),'the next active travel tick must finish');
   }
-  return {step,view,stats:view.routeStats,a,rt:view.runtime.get(a.id),stop,world,P,context,until,
+  return {step,scene,view,stats:view.routeStats,a,rt:view.runtime.get(a.id),stop,world,P,context,until,
     open:()=>{world.solid[120*world.w+wall]=0;}};
 }
 
@@ -284,6 +284,49 @@ test('a route opened between bank retries can succeed and spends only the succes
   assert.deepEqual(a.at,[67,120]);
   assert.ok(Math.abs(rt.credit-.02)<1e-8);
   assert.equal(a.purse,100);
+});
+
+test('reloading during a search or retry restarts at the saved foot and transacts only after walking there',()=>{
+  for(const action of ['sell','bank'])for(const retry of [false,true]){
+    const {a,scene,step,view,context,stop,stats,until,open,world}=bankWalk();
+    const selling=action==='sell';
+    stop.action=action;
+    a.bag=[{key:selling?'hide':'tonics',n:2}];
+    step(.08);
+    if(retry)until(()=>stats.checked>0);
+    const previous=view.pendingWalks[0].job;
+    assert.equal(previous.reason,'');
+    const save=JSON.stringify(view.roster);
+    assert.doesNotMatch(save,/pendingWalks|routeTrace|routeHistory|routeStats/);
+    const restored=Adventurers.normalize(JSON.parse(save),1),actor=restored.people[0];
+    context.host.adventurerRoster=()=>restored;
+    step(0);
+    assert.equal(previous.reason,'cancelled');
+    const current=scene.current();
+    assert.equal(current.pendingWalks.length,0);
+    assert.equal(current.routeHistory.length,0);
+    // Reconstruct the same synthetic itinerary after restoring the actual roster.
+    for(const person of restored.people)current.runtime.set(person.id,{
+      life:person.life,trip:person.trip,look:{},route:[{scene:0,action,at:stop.at.slice(),planned:true}]});
+    assert.deepEqual(actor.at,[60,120]);
+    assert.equal(actor.leg,0);
+    open();
+    world.solid[120*world.w+61]=1;
+    const started=restored.clock;
+    for(let i=0;i<1000&&!actor.leg;i++){
+      assert.equal(actor.purse,100);assert.equal(actor.bank,0);
+      assert.deepEqual(actor.bag,a.bag);assert.deepEqual(actor.stored,{});
+      assert.notDeepEqual(actor.at,[61,120]);
+      step(.08);
+      assert.ok(actor.at[0]-60<=(restored.clock-started)*3.25+1e-6);
+    }
+    assert.equal(current.routeStats.searches,1);assert.equal(current.routeStats.checked,0);
+    assert.equal(actor.leg,1);assert.deepEqual(Array.from(actor.at),stop.at);
+    assert.equal(actor.purse,selling?106:8);assert.equal(actor.bank,selling?0:92);
+    assert.deepEqual(actor.bag,[]);assert.deepEqual(actor.stored,selling?{}:{tonics:2});
+    assert.equal(actor.event.kind,selling?'sold':'banked');
+    assert.equal(a.leg,0);assert.equal(a.purse,100);
+  }
 });
 
 test('a slow background group shares one search and finishes each original movement tick once',()=>{
