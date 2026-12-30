@@ -32,7 +32,7 @@ const LiveCombat = (() => {
   }
   function advanceRecovery(state, dt, moving, paused = false) {
     if (paused || !(dt > 0)) return state;
-    const rate = !moving || state.discipline === 'magery' || state.discipline === 'support' ? 1 : state.discipline === 'archery' ? RULES.movingArchery : 0;
+    const rate = !moving || state.discipline === 'support' ? 1 : ['archery','magery'].includes(state.discipline) ? RULES.movingArchery : 0;
     state.remaining = Math.max(0, number(state.remaining) - dt * rate);
     return state;
   }
@@ -97,7 +97,8 @@ const LiveCombat = (() => {
     const serial=old?.serial??actor.combatDecisions?.serial;
     const recent=Array.isArray(old?.recent)?old.recent.filter(t=>typeof t==='string').slice(-12):[];
     const offense={scope,recent,serial:Number.isSafeInteger(serial)&&serial>=0?serial:0,
-      recovery:timer(old?.recovery,6),technique:timer(old?.technique,TECHNIQUE_RECOVERY),
+      recovery:timer(old?.recovery,6),technique:timer(old?.technique,12),
+      item:timer(old?.item,3),skill:timer(old?.skill,4),recover:timer(old?.recover,3),swap:timer(old?.swap,1),
       banks:MIX.map((_,circle)=>{
         const saved=old?.banks?.[circle], bank={remaining:0,assistTier:0};
         if (!saved) return bank;
@@ -134,6 +135,7 @@ const LiveCombat = (() => {
     delete actor.combatDecisions;
     delete actor.autoBoost;
     if (!legacy?.guided) delete actor.assistedAttackSequence;
+    actor.healingRecovery=timer(actor.healingRecovery,HEALING_RECOVERY);
     actor.offense=offense;
     return offense;
   }
@@ -156,7 +158,7 @@ const LiveCombat = (() => {
       circle: clamp(number(circle, 1), 1, 8) };
   }
   const enemy = profile => ({ phase: 'idle', awareness: 0, lost: 0, cooldown: .35,
-    windup: 0, slow: 0, slowTime: 0, controlImmune: 0, bleed: 0, bleedTime: 0, exposed: 0, evasiveOpening: 0, evasionWard: 0, round: 0,
+    windup: 0, slow: 0, slowTime: 0, rootTime: 0, controlImmune: 0, bleed: 0, bleedTime: 0, exposed: 0, evasiveOpening: 0, evasionWard: 0, round: 0,
     mana: profile?.ranked?.mana ?? null, manaRecovery: 0 });
 
   function enemyManaCost(attack,profile){
@@ -207,7 +209,7 @@ const LiveCombat = (() => {
   }
   function advanceEnemy(state, dt, { canAttack = false, paused = false } = {}, p = profile()) {
     if (paused || !(dt > 0)) return false;
-    for (const key of ['controlImmune', 'slowTime', 'bleedTime', 'exposed', 'evasiveOpening', 'evasionWard']) state[key] = Math.max(0, number(state[key]) - dt);
+    for (const key of ['controlImmune', 'rootTime', 'slowTime', 'bleedTime', 'exposed', 'evasiveOpening', 'evasionWard']) state[key] = Math.max(0, number(state[key]) - dt);
     if (state.relicGuard>0) state.relicGuard=Math.max(0,state.relicGuard-dt);
     if (!state.slowTime) state.slow = 0;
     if (!state.bleedTime) state.bleed = 0;
@@ -262,6 +264,48 @@ const LiveCombat = (() => {
     }
     return true;
   }
+  // Species IDs (never display names or a shared sprite). An omitted pairing is neutral.
+  const reactions = {
+    'ashwing-dragon':{fire:-1,cold:1.5},'bellows-drake':{fire:-1,cold:1.5}, 'cinder-drake':{fire:-1,cold:1.5},
+    'root-dragon':{fire:1.25,poison:.5}, 'bell-wraith':{light:1.5,poison:0},
+    'charter-wraith':{light:1.5,poison:0}, b501:{fire:.5,cold:1.3,blunt:1.15},
+    d31:{light:1.25,poison:0,blunt:1.15}, d32:{light:1.25,poison:0}, l16:{light:1.25,poison:0}
+  };
+  function reaction(e,element) {
+    const key=e.species||e.inst?.lk||e.inst?.art||e.inst?.tpl;
+    const factor=reactions[key]?.[element];
+    return {key,factor:Number.isFinite(factor)?factor:1};
+  }
+  function aim(origin,end,point) {
+    const x=end[0]-origin[0],y=end[1]-origin[1],length=Math.hypot(x,y)||.001;
+    const dx=point[0]-origin[0],dy=point[1]-origin[1];
+    return {along:(dx*x+dy*y)/length,across:Math.abs(dx*y-dy*x)/length,distance:Math.hypot(dx,dy)};
+  }
+  // Each candidate already passed eligibility, hostility, sight and ownership checks.
+  // Stable ID tie-breaks make an exact replay independent of scene roster order.
+  function splash(def,origin,center,candidates,clear) {
+    const {shape,radius}=def;
+    const max=shape==='lane'?1:shape==='ring'&&def.id==='axes.whirlwind'?3:2;
+    const out=[];
+    let from=shape==='field'||shape==='chain'?center:origin;
+    while(out.length<max) {
+      let next=null,best=Infinity;
+      for (const row of candidates) {
+        if(out.includes(row))continue;
+        const distance=Math.hypot(row.point[0]-from[0], row.point[1]-from[1]);
+        if(distance>radius||distance>best||!clear(from,row.point))continue;
+        const {along,across}=aim(origin,center,row.point);
+        if(shape==='lane' && (along<=0 || across>.48))continue;
+        const angle={arc:60,fan:30,cone:37.5}[shape];
+        if(angle && (along<=0 || across>along*Math.tan(angle*Math.PI/180)))continue;
+        if(distance<best || String(row.id)<String(next?.id)){next=row;best=distance;}
+      }
+      if(!next)break;
+      out.push(next);
+      if(shape==='chain')from=next.point;
+    }
+    return out;
+  }
   const cardinals = [[1,0],[-1,0],[0,1],[0,-1]];
   const neighbours = [...cardinals,[1,1],[-1,1],[1,-1],[-1,-1]];
   const headings = ['f','dl','l','ul','b','ur','s','dr'];
@@ -276,7 +320,7 @@ const LiveCombat = (() => {
     const start = from.map(Math.round), end = to.map(Math.round), queue = [[...start, null]], seen = new Set([start.join(',')]);
     for (let i = 0; i < queue.length && i < maxNodes; i++) {
       const [x, y, first] = queue[i];
-      if (Math.hypot(x - end[0], y - end[1]) <= range && visible(x, y)) return first;
+      if (Math.hypot(x - to[0], y - to[1]) <= range && visible(x, y)) return first;
       const steps = (diagonals ? neighbours : cardinals).slice().sort((a,b) => Math.hypot(x+a[0]-end[0],y+a[1]-end[1])-Math.hypot(x+b[0]-end[0],y+b[1]-end[1]));
       for (const [dx,dy] of steps) {
         const nx=x+dx,ny=y+dy,key=nx+','+ny;
@@ -288,6 +332,6 @@ const LiveCombat = (() => {
     }
     return null;
   }
-  return { attacks, RULES, openingSeconds, evasionWardSeconds, evasiveOpening, countercastPower, labelLane, BASIC_COMMITMENTS, HEALING_RECOVERY, TECHNIQUE_RECOVERY, drawCircle, normalizeOffense, basicSequence, bindSequence, fillSequence, commitBasic, assistTier, assistDamage, assistXpShare, recordDamage, killXpShare, sqlCircle, recovery, advanceRecovery, recoveryView, profile, enemy, enemyManaCost, recoverEnemyMana, engage, awareness, advanceEnemy, cone, hitsPattern, interrupt, clearLine, pathStep, heading, distance };
+  return { reaction, aim, splash, attacks, RULES, openingSeconds, evasionWardSeconds, evasiveOpening, countercastPower, labelLane, BASIC_COMMITMENTS, HEALING_RECOVERY, TECHNIQUE_RECOVERY, drawCircle, normalizeOffense, basicSequence, bindSequence, fillSequence, commitBasic, assistTier, assistDamage, assistXpShare, recordDamage, killXpShare, sqlCircle, recovery, advanceRecovery, recoveryView, profile, enemy, enemyManaCost, recoverEnemyMana, engage, awareness, advanceEnemy, cone, hitsPattern, interrupt, clearLine, pathStep, heading, distance };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = LiveCombat;

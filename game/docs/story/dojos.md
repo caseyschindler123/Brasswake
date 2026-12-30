@@ -42,20 +42,34 @@ Teaching bouts are free and untimed. The first to three scored exchanges wins. A
 
 ## Techniques
 
-- Win an untimed technique-training bout with three scored successes without Assist to learn that dojo’s Techniques for swords, fencing, archery and Magery, regardless of current build. Guided returns use separate business examples. Three wins teach the four initial techniques and advance the guide. Guided rounds do not count toward mastery readiness. Optional specialist practice and tournaments have their own rules. Requirements are 45/60/70/80/90/92/95/98/100. Dojos 1–7 teach the first seven thresholds and dojo 8 teaches 98 and 100.
+- Win an untimed training bout with three scored successes without Assist to learn that monastery’s [combat abilities](../../src/techniques.js) across disciplines. A Tallyport win teaches Cross Cut, Stop Thrust, True Shot, Split, Knock, Flame Touch and Frost Dart. Guided returns use separate business examples. Guided rounds do not count toward mastery readiness. Optional specialist practice and tournaments have separate rules.
+- Rank is an activation requirement. Keep learned abilities through retraining and restore the full lessons for previously completed monasteries. Training covers sword, fencing, bow, axe, mace, Magery and Thievery. New ranks vary by ability. Fireball, for example, is available from Haverly at Magery 60. Backstab requires a Shadows page and Stealth 10. See [combat](../systems/combat.md#backstab-and-repeat-approaches) for live requirements.
 
 - Common surface Harbor Gulls and Shore Crabs around Tallyport have SQL Circle 0. When a check is due, the question for an attack or a learned or rare technique asks for data from one table using only `SELECT` and `FROM`. Ordinary checks can ask for one column, a pair of columns, `*` or a table-qualified wildcard. The guided beginner selection uses one named column on three of four seed values and `*` on the fourth. Their health and meat drops follow the ordinary regional rules. Gilded creatures, lair inhabitants and dungeon encounters use their regular Circles.
 - Ordinary offensive Techniques use the same question distribution and allowance as Attack. Defensive and healing actions have their own costs. Aldermoot offers free advanced practice beyond the nine progression Circles. See [combat](../systems/combat.md#choosing-an-action) for special encounters.
 
-- Legacy owned/bag combat pages convert once to ordinary technique knowledge. They never grant the new rare techniques. Vendors/general finds retain crafting/covert notes; dangerous live victories in Circles V–VIII have a .3% chance of a rare teaching document. Guaranteed old rare spell pages are removed from new starter/vault rewards by the dungeon adapter. Named gear, gold, seals, story and household prize rules remain. Current saves retain each character’s learned Techniques and loadout.
+- Legacy owned/bag combat pages convert once to ordinary technique knowledge. They never grant the new rare techniques. Vendors/general finds retain crafting/covert notes; live victories against eligible carriers in Circles V–VIII roll 0.3% for a rare teaching document. Duplicate copies can be sold. Guaranteed old rare spell pages are removed from new starter/vault rewards by the dungeon adapter. Named gear, gold, seals, story and household prize rules remain. Current saves retain each character’s learned Techniques and loadout.
 
-- **Technique teaching.** Dojo bouts teach combat Techniques. Character development shows which skill and equipment each Technique needs. Optional professional lessons use real SQL and keep a separate record of independent attempts.
+- **Optional discoveries.** A qualifying named enemy has one 5% roll across its eligible unknown discoveries. Cleave, Impale, Volley, Poison Cloud, Blizzard, Whirlwind, Earthshock, False Footfall and Hooked Blade also have guaranteed monastery lessons. The [catalog](../../src/techniques.js) ties each lesson to named enemies. For example, a Wreck Diver can teach Cleave, Impale or False Footfall. Already learned discoveries leave this pool. Holding a scroll and learning its contents are distinct. Physical copies remain inventory for [trade](../systems/economy.md).
+- **Technique teaching.** Monastery bouts teach combat abilities. Character development shows which skill and equipment each Technique needs. Optional professional lessons use real SQL and keep a separate record of independent attempts.
 
 ## Tournament re-entry
 
 The settlement day controls re-entry at that venue. Enter on day 2 and lose on day 5, then return on day 8. A tie keeps the same round.
 
+## Official bout limits
+
+The field target shows **attacks left** and seconds. Each of the seven local tournament bouts gives 14 attacks and 60 seconds of active play. At Aldermoot the Grand gives **eight attacks and 45 seconds** per bout. The clock pauses while answering SQL. Committing an offensive action spends an attack even on a miss or wrong answer. A cast or projectile already committed can finish. Exhausting either allowance without defeating the opponent loses the bout. Practice and spectator bouts have no such limit.
+
+The local masters have ranks 54, 61, 69, 76, 83, 89 and 96. Other entrants in those draws are four ranks lower. Train the discipline in hand before entering. Effective damage falls when it trails a master’s guard of 51, 56, 62, 69, 76, 83 or 91 (three lower for other entrants). Entry still follows the tournament calendar and prior marks. Each Grand opponent has rank 100, 270 health and the strongest trial guard. There is no minimum character level for victory.
+
+[Official encounter rules](../../src/combat/pilgrimage_competition_fight.js) · [Clock and settlement checks](../../qa/rules/stadium-signals.test.cjs)
+
 ## Decision log
+
+- 2026-12-30. Limit committed attacks as well as active time in official draws. Leave the teaching bouts and their SQL scoring alone.
+
+- 2026-12-30. Expand training to seven groups and keep exact legacy page identities. Separate guaranteed lessons and named discoveries from the four older rare scrolls.
 
 - 2026-12-29. Use order number, order date and order total consistently in the four-order lesson, including the earlier guided route. Keep the same data and answers when players resume an exercise.
 

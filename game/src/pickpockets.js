@@ -8,7 +8,7 @@ const Pickpockets = (() => {
     ['common','uncommon','rare','epic','legendary'].includes(item.rarity) &&
     item.stats && Object.values(item.stats).every(Number.isFinite) &&
     !['unique','quest','bless','ins','reserved','charter','advancement','bound','trophy','fieldTool',
-      'fishingTool','consignment','starter','story','locked','huntFind'].some(k=>item[k]);
+      'fishingTool','consignment','starter','starterOwner','story','locked','huntFind'].some(k=>item[k]);
   function available(a,day,clock){
     if(a.layLow>clock||a.casing?.next>clock)return false;
     return a.casing?.day!==day || a.casing.count<2+(a.id+day)%4;
@@ -81,6 +81,11 @@ const Pickpockets = (() => {
         if(index<0)return false;
         if(row.item || owner.bag[index].n===count)owner.bag.splice(index,1);
         else owner.bag[index].n-=count;
+      }
+      if(row.item){
+        delete row.item.marketOrigin;
+        if(player&&!row.item.stolen&&owner.uid)row.item.stolenFrom=owner.uid;
+        row.item.stolen=true;
       }
       a.bag.push(row.item?{item:row.item}:{key,n:count});
     }

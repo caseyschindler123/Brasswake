@@ -46,7 +46,23 @@ Existing houses keep their fitted rooms and previously purchased upgrades. House
 
 [Furnishing geometry](../../src/world/furnishing_geometry.js) measures in tiles from the center of the base. Check every corner of a prop against its named support. Turn the base, support and contents together in quarter turns. Rugs and supported props add no floor obstacle.
 
+## Weapon racks and armor stands
+
+Buy **empty** display kits at a woodworker. The rack goes on a wall and the stand goes on the floor. Choose the finish for its appearance. It changes neither equipment statistics nor a specialist’s price for the displayed item.
+
+| Finish | Weapon rack | Armor stand |
+| --- | ---: | ---: |
+| Oak | 500g | 1,500g |
+| Ornate | 2,500g | 5,000g |
+| Masterwork | 5,000g | 10,000g |
+
+Open **Furnish room** from inside the home. Place the kit, select it and choose **Fit equipment**. The placing character must own the fixture. Choose an unequipped weapon or torso armor of the matching type in that character’s Bag. A displayed item leaves the Bag, so a shortcut stays in its slot and cannot equip it. A second fit returns the original item before the new layout is installed. Take an individual item down or confirm packing the entire linked group. Return needs room for the contents. Stale choices, a wrong floor or another owner cannot exchange items.
+
+The [furnishing rules](../../src/world/housing_furnishings.js) store the complete item as a linked placement on the same floor. Stats, protection, theft, original purchase and identity travel with it. Moving or packing includes its support. Household recovery uses the same payload. The [custody checks](../../qa/rules/boundaries.test.cjs) cover full Bags, stale actions and refitting.
+
 ## Decision log
+
+- 2026-12-30. Separate the price of collectible display hardware from equipment appraisal and keep each displayed original in household custody.
 
 - 2026-12-28. Use the shared stair drawing and cutaway heights in walk-in homes. Preserve the original save position during a climb and every owner-selected furnishing.
 

@@ -400,7 +400,7 @@ const MenuMarket = (() => {
         // eligible goods. A one-section stall has no redundant tab strip.
         base.availableSections = sections.filter(({id}) => id === section || (
           id === 'buy' ? (context.supplies?.rows ?? context.stock).length || offers.some(item => item.sign !== '+') :
-          id === 'sell' ? context.canSell !== false || catalogue?.buysHides || sellers.length :
+          id === 'sell' ? context.canSell !== false || catalogue?.buysHides || sellers.length || offers.some(item=>item.sign==='+') :
           tasks.length
         )).map(({id}) => id);
         base.note = catalogue?.note;

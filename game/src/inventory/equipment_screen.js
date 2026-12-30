@@ -19,6 +19,7 @@ const EquipmentScreen = (() => {
     const esc = value => host.escape(String(value ?? ''));
     const bonus = key => host.bonus(key) || 0;
     const skillName = id => host.skillName ? host.skillName(id) : host.defs[id].n;
+    const family = item => item && (Techniques.family?.(item) || item.w);
     const accuracy = (skill, difficulty) => host.accuracy ? host.accuracy(skill, difficulty) :
       Math.round(Math.max(35, Math.min(95, 50 + 2 * (skill - difficulty))));
     function comparisonRows(rows) {
@@ -44,7 +45,7 @@ const EquipmentScreen = (() => {
       const equipped = host.state().eq[item.slot] === item.id;
       const identity = [
         [item.rarity, item.slot].filter(Boolean).join(' '),
-        item.w && skillName(item.w),
+        item.w && skillName(family(item)),
         required > 1 && `Equip at level ${required}`,
         item.unique && 'Named rare',
         item.unique || item.bless ? 'Blessed' : item.ins && 'Insured',
@@ -76,7 +77,7 @@ const EquipmentScreen = (() => {
       if (item.slot === 'weapon' || (!G.materialOf(item) && !item.stats?.def && !item.stats?.warding)) return;
       const worn = host.item(host.state().eq[item.slot]);
       const def = bonus('def'), warding = bonus('warding');
-      const nextDef = def - (worn?.stats?.def || 0) + (item.stats?.def || 0);
+      const nextDef = def - (Techniques.isBook(worn)?0:worn?.stats?.def||0) + (Techniques.isBook(item)?0:item.stats?.def||0);
       const nextWarding = warding - (worn?.stats?.warding || 0) + (item.stats?.warding || 0);
       return { key: 'mitigation', title: 'Equipment mitigation',
         note: 'Equipment can reduce incoming damage by up to ' + G.MAX_ARMOR + '%.',
@@ -88,33 +89,33 @@ const EquipmentScreen = (() => {
 
     function weaponComparison(item) {
       if (item.slot !== 'weapon' || !Object.hasOwn(host.defs, item.w)) return;
-      const book = item.w === 'magery' ? 'spell' : 'arms';
-      const page = {name:item.w==='magery'?'Basic Spark':'Basic attack'};
       const worn = host.item(host.state().eq.weapon);
-      const arms = ['swords', 'fencing', 'archery'];
-      const unarmed = arms.reduce((a, b) => host.skill(b) > host.skill(a) ? b : a);
-      const currentSkill = book === 'spell' ? 'magery' : arms.includes(worn?.w) ? worn.w : unarmed;
+      const currentSkill=host.hand?.(worn)||Techniques.family(worn);
+      const proposed=host.hand?.(item)||Techniques.family(item);
+      if(!proposed)return;
       const circle = host.circle();
       const difficulty = host.difficulty();
-      const factor = book === 'spell' ? host.spellFactor() : host.physicalFactor();
       const getAttack = (weapon, skillId) => {
+        if(!skillId)return {expectedDamage:0,accuracy:0,swings:0,dps:0};
         const skill = host.skill(skillId);
-        const definition = host.defs[skillId];
+        const definition=host.defs[skillId]||host.defs.swords;
+        const basic=Techniques.basic(skillId);
+        const factor=skillId==='magery'?host.spellFactor()*Techniques.spellPower(skill):host.physicalFactor();
         const damageBonus = bonus('xp') - (worn?.stats?.xp || 0) + (weapon?.stats?.xp || 0);
-        const result=G.attack({ weapon, skillId, skill, damageBonus, accuracy: accuracy(skill, difficulty),
+        const result=G.attack({ weapon, skillId:weapon?.w||skillId, skill, damageBonus, accuracy: accuracy(skill, difficulty),
           range: definition.dmg, swings: definition.swings,
-          pageCircle: 1, targetCircle: 1, queryPower: 1, attributeFactor: factor });
-        result.seconds=LiveCombat.recovery(Techniques.basic(skillId).recovery,skillId,host.state().attr.dex).total;
+          pageCircle: 1, targetCircle: 1, queryPower: 1, attributeFactor: factor,physicalFactor:basic.power });
+        result.seconds=LiveCombat.recovery(basic.recovery,skillId,host.state().attr.dex).total+Techniques.windup(host.state(),basic);
         result.dps=result.expectedDamage/result.seconds;return result;
       };
-      const before = getAttack(worn, currentSkill), next = getAttack(item, item.w);
+      const before = getAttack(worn, currentSkill), next = getAttack(item, proposed);
       const delta = next.dps - before.dps;
       const amount = Math.abs(delta);
       const change = amount < .00001 ? 'Same damage per second · 0.0 DPS change' : before.dps === 0 ?
         `▲ +${number(amount)} DPS from zero` :
         `${delta > 0 ? '▲' : '▼'} ${number(amount / before.dps * 100)}% ${delta > 0 ? 'more' : 'less'} damage per second · ${delta > 0 ? '+' : '−'}${number(amount)} DPS`;
       return { key: 'comparison', title: 'Combat comparison', strength: change,
-        context: page.name + ' · Circle ' + circle + ' foe · ' + skillName(currentSkill) + ' → ' + skillName(item.w),
+        context: Techniques.basic(proposed).name + ' · Circle ' + circle + ' foe · ' + (currentSkill?skillName(currentSkill):'Unarmed') + ' → ' + skillName(proposed),
         rows: comparisonRows([
           ['Expected damage per query',before.expectedDamage,next.expectedDamage,number],
           ['Combat DPS',before.dps,next.dps,number],['Chance per strike',before.accuracy,next.accuracy,n=>number(n)+'%'],

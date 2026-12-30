@@ -69,10 +69,10 @@ test('ordinary strokes keep the equipped weapon and off hand on all 24 current v
 });
 
 test('actual techniques retain their identity and select the physical variant', () => {
-  const main = { swords: 1, fencing: 29, magery: 10, archery: 26 };
+  const main = { swords: 1, fencing: 29, magery: 10, archery: 26, axes: 3, maces: 5 };
   const defs = [...Techniques.catalog, ...Object.keys(main).map(Techniques.basic)];
   for (const { id, discipline } of defs) {
-    const wpn = main[discipline];
+    const wpn = main[discipline==='theft'?'fencing':discipline];
     assert.equal(resolve({ wpn }, strike(id, discipline)).look.technique, id);
   }
   for (const [id, wpn, action] of [

@@ -20,7 +20,8 @@ const Snooping = (() => {
       const {item,key,n}=good;
       if(item){
         if(!item.id||item.unique||item.ins||item.bless||item.quest||item.bound||item.advancement||
-          item.fieldTool||item.fishingTool||item.slot==='relic')continue;
+          item.fieldTool||item.fishingTool||item.slot==='relic'||item.starterOwner||item.reserved||
+          item.charter||item.consignment||item.trophy||item.story||item.locked||item.huntFind)continue;
         add(good,{store:'inv',value:item},1);
       }else if(loose.has(key))add(good,{store:key},n);
       else if(/^(hide|[1-8])$/.test(key))add(good,{store:'mats',key},n);
@@ -31,7 +32,8 @@ const Snooping = (() => {
   function matches(actor,entry,n) {
     if(!entry||!validCount(n)||n>entry.count||!actor||actor.theft||!(actor.hp>0))return false;
     const {good}=entry;
-    return good ? actor.bag.includes(good) && JSON.stringify(good)===entry.snapshot : actor.purse===entry.count;
+    return good ? actor.bag.includes(good) && JSON.stringify(good)===entry.snapshot &&
+      inspect(actor).some(row=>row.good===good&&row.count>=n) : actor.purse===entry.count;
   }
 
   function take(actor,entry,n) {

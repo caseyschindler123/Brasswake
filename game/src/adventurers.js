@@ -99,6 +99,8 @@ const Adventurers = (() => {
   function cargo(value) {
     if (!Array.isArray(value)) return [];
     return value.slice(0,capacity).flatMap(good => {
+      if (typeof good?.page==='string' && /^tech:[\w.-]{1,80}$/.test(good.page))
+        return [{page:good.page,...(typeof good.source==='string'&&{source:good.source})}];
       if (good?.item && typeof good.item.id === 'string' && typeof good.item.name === 'string' && good.item.stats &&
           Object.values(good.item.stats).every(Number.isFinite) &&
           ['common','uncommon','rare','epic','legendary'].includes(good.item.rarity)) return [{item:good.item}];
@@ -120,7 +122,8 @@ const Adventurers = (() => {
   function inventoryLoot(actor) {
     const loot={gold:actor.purse,items:[],mats:{},hide:0,meat:0};
     for(const good of actor.bag){
-      if(good.item)loot.items.push(good.item);
+      if(good.page)(loot.scrolls||=[]).push(good.page);
+      else if(good.item)loot.items.push(good.item);
       else if(['hide','meat','tonics','bandages'].includes(good.key))loot[good.key]=(loot[good.key]||0)+good.n;
       else loot.mats[good.key]=(loot.mats[good.key]||0)+good.n;
     }
@@ -397,13 +400,23 @@ const Adventurers = (() => {
       }
     }
     if(loot.dyes)left.dyes=loot.dyes;
-    if(loot.scrolls?.length)left.scrolls=loot.scrolls;
+    for(const page of loot.scrolls||[]){
+      if((loot.scrollOrigin || !Number.isInteger(actor.id)) && /^tech:[\w.-]{1,80}$/.test(page) &&
+          actor.bag.length<capacity)actor.bag.push({page,...(loot.scrollOrigin&&{source:loot.scrollOrigin})});
+      else (left.scrolls||=[]).push(page);
+    }
     return left;
   }
-  function sell(actor, worth) {
+  function sell(actor, worth, settle) {
     let gold = 0;
     actor.bag = actor.bag.filter(good => {
-      const price = good.item ? worth(good.item) : good.key === 'hide' ? good.n * 3 : 0;
+      if(good.item?.stolen)return true;
+      const ordinary = good.item ? worth(good.item) : good.key === 'hide' ? good.n * 3 : 0;
+      // An accepted consignment is zero now. Only null falls through to
+      // ordinary appraisal. Never issue both payments for the same item.
+      const result = (good.item||good.page) ? settle?.(good,ordinary) : null;
+      if(result===0)return false;
+      const price = result??ordinary;
       gold += price;
       return !price;
     });
@@ -416,13 +429,14 @@ const Adventurers = (() => {
     actor.bank += gold;
     const before=actor.bag.length;
     actor.bag=actor.bag.filter(good=>{
-      if(good.item||good.key==='hide')return true;
+      if(good.item||good.page||good.key==='hide')return true;
       actor.stored[good.key]=(actor.stored[good.key]||0)+good.n;
       return false;
     });
     return {gold,stacks:before-actor.bag.length};
   }
   function spoil(good) {
+    if(good?.page)return {scrolls:[good.page]};
     if(['tonics','bandages'].includes(good.key))return {[good.key]:good.n};
     return good?.item ? {items:[good.item]} : good?.key === 'meat' ? {meat:good.n} : good?.key === 'hide' ? {hide:good.n} :
       good ? {mats:{[good.key]:good.n}} : {};

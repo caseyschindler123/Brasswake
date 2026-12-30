@@ -10,7 +10,7 @@ Each world learns together. A character’s RPG level stays separate. Check [doj
 
 ## Evidence and benefits
 
-Ledger opens on Progress. Choose a Circle to see the next practice requirement. Character SQL skills still track character training and learned commands. The title on Progress uses consecutively mastered household Circles starting at 0.
+Choose **Character → SQL → Household progress**. Choose a Circle to see the next practice requirement. Character SQL skills still track character training and learned commands. The title on Progress uses consecutively mastered household Circles starting at 0.
 
 The household keeps its benefits across characters. The optional local learner selector tracks an individual in this world only. A selected learner contributes to both records. With no selection, only the household progresses. Each learner has a separate four-observation skill window, qualifying attempts, help history, recommendations, checks and retention dates. Switching learners never copies household history. The selector supports eight names per world, each up to 24 characters. The save and export include the records. Local names identify learners within this save and provide no access control.
 
@@ -68,7 +68,7 @@ A [poker read](card-room.md#reading-confidence) uses the chosen opponent’s vis
 
 **One SQL editor.** [MenuSqlWorkbench](../../src/menu_sql_workbench.js) owns question buttons, keyboard mode, insertions, selection, Assist controls and highlighting. Activities supply visible instructions, the allowed commands and tables, the draft, grading and commit or exit rules. Use its create function directly or through the activity adapter. Never mount another SQL textarea or supply a replacement edit function. See [touch controls](menus.md#phone-layout-and-touch-alignment) and the [editor ownership check](../../qa/system/sql-editor.test.cjs).
 
-**Writing space.** Open editable SQL in the full safe area left by the device keyboard and any Practice controls. Use the registered workbench surface, the full lesson surface or the full story dialog. The outer menu yields its tabs and world shortcuts until the player leaves the editor. Keep the prompt and supporting material separately scrollable. Run opens Sandbox results. Results can be folded and reopened, and editing folds the previous result. Hide editor restores Ledger navigation. Write SQL restores the draft and selection. Use the [shared journey checkpoint](../../qa/journey/player.cjs) for every new caller. Check phone rotation, the first line, keyboard dismissal and the actual writing height as well as the outside panel. The [Sandbox journey](../../qa/journey/index.cjs) checks at least 120 pixels of writing height at 844 × 390 even after reopening.
+**Writing space.** Open editable SQL in the full safe area left by the device keyboard and any Practice controls. Use the registered workbench surface, the full lesson surface or the full story dialog. The outer menu yields its tabs and world shortcuts until the player leaves the editor. Keep the prompt and supporting material separately scrollable. Run opens free practice results. Results can be folded and reopened, and editing folds the previous result. Hide editor restores SQL navigation. Write SQL restores the draft and selection. Use the [shared journey checkpoint](../../qa/journey/player.cjs) for every new caller. Check phone rotation, the first line, keyboard dismissal and the actual writing height as well as the outside panel. The [Sandbox journey](../../qa/journey/index.cjs) checks at least 120 pixels of writing height at 844 × 390 even after reopening.
 
 Use the same controls for lessons, Pilgrimage, combat, dojo practice, the sandbox, professions and crafting, fishing, dungeon records and card room queries. Prompts can only offer values already visible. In crafting practice, Open workbench closes the directory before mounting the selected recipe. An empty sandbox has no prompt. Demonstrations remain read-only. Entry through the shared editor never grants access to hints, changes a catch deadline, submits a craft, or advances a lesson on its own.
 
@@ -90,7 +90,7 @@ Read every generated variant beside its reference query, including withheld chec
 
 ## Practice data
 
-Open Ledger → Progress → a Circle to choose a local learner, inspect a gap, practice a topic or take a due check. End an assessment with the requested choice in a SQL comment. Guided study and worked answers are separate from the two independent reports. The household grid displays work automation, while the Actions column shows the next combat refill.
+Open Character → SQL → Household progress → a Circle to choose a local learner, inspect a gap, practice a topic or take a due check. End an assessment with the requested choice in a SQL comment. Guided study and worked answers are separate from the two independent reports. The household grid displays work automation, while the Actions column shows the next combat refill.
 
 The common business catalog uses Northline Office Supply, a synthetic hard-goods distributor. The training database models Business Central reporting fields and includes no tenant data or game records. Each exercise declares its own set of tables and its visible and verification snapshots. The sandbox uses a disposable full-company copy. Reset discards all local changes. Creating a table from a query reports the number of rows copied. Creating an empty table or keeping an existing one reports zero.
 
@@ -118,6 +118,8 @@ In 100 synthetic sword campaigns with improving learners, all reached proficienc
 The study modeled level-by-level practice on successive days, 88% success on cross-checks, improving wrong-answer and help rates, full rest and replenished supplies. It used the course, grading, combat and experience rules before the final sword upgrade adjustment. Movement and kiting were excluded. The study measures opportunities under those assumptions. It cannot establish player proficiency or retention. About 45% of presented reference solutions exceeded 120 characters. Measure actual entry time on phones before increasing question frequency.
 
 ## Decision log
+
+- 2026-12-30. Planned for integration. Open household progress, drills, guided lessons, free practice and exams from Character → SQL. Keep the workbench, history, learner selection and assessment rules in their existing owners.
 
 - 2026-12-29. Give each Northline exercise a standalone business request. Keep sample context and game instructions outside the question, and keep each required result column, filter and method clear.
 

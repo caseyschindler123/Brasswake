@@ -2,7 +2,7 @@
 
 [All topics](../README.md#current-game-references) · [Modules](../MODULES.md#combat-and-stealth) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
-Separate the chance to hit from the strength of a SQL answer. The player can study a query without losing time to an attack. Between actions, enemies keep their own schedules. See [dojos](../story/dojos.md) for learning a Technique and [inventory](inventory.md#6-death) for a fall.
+Separate the chance to hit from the strength of a SQL answer. The player can study a query without losing time to an attack. Between actions, enemies keep their own schedules. See [monastery training](../story/dojos.md) for learning an ability and [inventory](inventory.md#6-death) for a fall.
 
 **Code**  [live_combat.js](../../src/combat/live_combat.js) · [combat_controller.js](../../src/combat/combat_controller.js) · [battle_rules.js](../../src/battle_rules.js) · [scene_combat.js](../../src/scene_combat.js) · [backstab.js](../../src/combat/backstab.js) · [query_feedback.js](../../src/query_feedback.js)
 
@@ -14,7 +14,7 @@ Separate the chance to hit from the strength of a SQL answer. The player can stu
 
 **Field posture.** [Equipment and actions](../artwork/characters.md#field-equipment-and-actions) explains when a weapon is carried or drawn. Target selection may prepare artwork. The combat controller alone decides when a strike starts, connects and ends. Rendering stores no stance or target in the save.
 
-**Skills and supplies.** Your prepared supply shows how many uses remain. At zero, prepare another supply after reaching safety. The [Character menu](characters.md) lets you review skill and attribute allocations before spending points.
+**Skills and supplies.** Bind each supply independently and check its remaining count on the action bar. The [Character menu](characters.md) lets you review skill and attribute allocations before spending points.
 
 **Guided SQL and loot.** The shared SQL editor shows guided fields as outlined, tinted slots. Tap one to select the full field for typing, a shortcut or deletion. Run points to any unfinished field in the editor and preserves the attempt. Wrong answers and syntax errors still go through grading. The table key has a grid symbol and distinct color. Casting shows the SQL verdict separately from damage or XP. Tap the brief SQL prompt to review an answer independently of the creature’s loot. See [rewards](../systems/economy.md) for pickup and recovery.
 
@@ -22,11 +22,11 @@ Hostile creatures brace, cast or draw back before an attack and recover after th
 
 **Creature balance.** Ordinary hostile encounters use fixed, placement-specific combat profiles. Physical rank, health, mana, damage, defense and recovery are independent of SQL Circle, training and reward danger. Take a clear escape route before crossing into a stronger pocket. Physical armor, warding, positioning and active healing counter different threats. Casters with a finite mana pool pause to recover before resuming. Authored encounter requirements, objectives and trial phases keep their existing rules.
 
-Defeating a qualifying opponent settles XP once for that life, using the encounter’s danger. Each qualifying defeat in a multi-enemy fight is counted separately. Collecting a corpse, escaping or retrying the same settlement cannot award that kill again.
+Defeating a qualifying opponent settles XP once for that life, using the [fixed variant award](characters.md) or the fallback danger rating. Each qualifying defeat in a multi-enemy fight is counted separately. Collecting a corpse, escaping or retrying the same settlement cannot award that kill again.
 
 ## Choosing an action
 
-**Selection and repetition.** Tap a creature to select it. A pursuer can fill an empty selection. Tap Attack or Spark to approach and repeat on that target. The button stays pressed and highlighted. Tap it again to stop during approach or recovery. Deliberately switching targets stops repetition, even within the same Circle. Losing eligibility, escaping, killing the target, cancelling SQL, committing a full reveal or a failed final answer, and reloading also stop repetition. A Technique alone cannot start it.
+**Selection and repetition.** Tap a creature to select it. A pursuer can fill an empty selection. Tap the fixed Attack button (Swing, Thrust, Shoot, Chop, Strike or Spark) to approach and repeat on that target. The button stays pressed and highlighted. Tap it again to stop during approach or recovery. Deliberately switching targets stops repetition, even within the same Circle. Losing eligibility, escaping, killing the target, cancelling SQL, committing a full reveal or a failed final answer, and reloading also stop repetition. A Technique alone cannot start it.
 
 **Next SQL.** An ordinary target shows its Circle numeral, health bar and remaining offensive actions. Each character keeps a separate balance for each enemy Circle in that world. Attack, Spark, offensive Techniques and Backstab share it. One committed action costs one, including a miss or an attack with multiple strikes. Bleed and other secondary effects keep their source without spending another action. At zero, the next eligible action opens SQL unless an already graded result is waiting.
 
@@ -94,20 +94,24 @@ The [Technique catalog](../../src/techniques.js) owns costs, range and recovery.
 
 | Basic attack | Cost | Range in tiles | Short recovery | Strikes | Base roll per strike | Skill added |
 |---|---|---|---|---|---|---|
-| Sword | 3 stamina | 1.35 | 1.5 s | 2 | 9–13 | Swordsmanship / 8 |
-| Fencing | 3 stamina | 1.45 | 1.15 s | 3 | 6–10 | Fencing / 16 |
-| Bow | 3 stamina | 5 | 1.6 s | 2 | 7–11 | Archery / 8 |
-| Spark | 3 mana | 4.5 | 1.3 s | 2 | 8–12 | Magery / 8 |
+| Swing | 3 stamina | 1.35 | 1.5 s | 2 | 9–13 | Swordsmanship / 8 |
+| Thrust | 3 stamina | 1.35 | 1.15 s | 3 | 6–10 | Fencing / 16 |
+| Shoot | 3 stamina | 5 | 1.6 s | 2 | 7–11 | Archery / 8 |
+| Chop | 3 stamina | 1.35 | 1.7 s | 2 | 9–13 | Axe Fighting / 8 |
+| Strike | 3 stamina | 1.35 | 1.65 s | 2 | 9–13 | Mace Fighting / 8 |
+| Spark | 3 mana | 4.5 | 0.7 s cast + 0.55 s | 2 | 8–12 | Magery / 8 |
 
-**Short recovery.** Physical durations use `1−min(120,DEX)×.002` as a multiplier. Manual movement pauses melee recovery and advances archery recovery at 35% speed. Automatically closing to melee range lets melee recovery advance. Casting and support recovery advance normally. Stamina recovers three points per active second on land, including while moving. Swimming suspends that gain.
+**Ability groups.** The [catalog](../../src/techniques.js) defines six basics and 84 learned actions including Backstab. Inspect actions under Character → Abilities. A learned, eligible ability can be used without a shortcut. Holding an unrelated weapon blocks casting even with a prepared scroll. Use a staff, the existing wand in the staff family, or a [spellbook selected for casting](equipment.md). The same check applies to defensive spells. An empty hand cannot attack.
 
-**Offensive Techniques.** Committing one starts a shared six-second timer, even on a miss or zero-power answer. Backstab counts. Changing equipment preserves the timer. It advances during movement and pauses with combat. Once short recovery ends, basics are available. Another offensive Technique needs both timers clear.
+**Recovery.** Physical recovery uses the multiplier `1−min(120,DEX)×.002`. Manual movement pauses melee recovery and advances archery and magic recovery at 35% speed. Automatic closing permits melee recovery. Stamina recovers three points per active second on land. Support clocks advance while moving. SQL, menus that pause combat and background time halt the clocks.
 
-A burst with positive query power uses its discipline’s basic short recovery even if every strike misses. At zero power it uses the Technique’s own duration. Cross Cut costs 7 stamina and Fireball costs 10 mana for 2× power. Final Stroke costs 17 stamina for 2.3× power.
+Each learned action sets a shared ability timer of 3–12 active seconds in addition to ordinary recovery. A miss, an interrupted cast and a zero-power answer still pay. Another basic can begin after ordinary recovery. Weapon changes stop repeating, require 0.75 seconds and preserve both timers. Items, skills and Recover have separate clocks. Reload preserves remaining time and discards transient damage and cast intent. A pre-commit refusal spends nothing.
 
-- Four shared Technique slots hold attacks, healing, protection and utility across disciplines. Dojo knowledge is permanent and per character; real skill and matching physical equipment gate equipping/use. Magic does not require a staff. Equipment, supply selection and loadout changes require safety. Falling below a requirement preserves knowledge and the slot, but disables use. The development sheet shows the character’s current skill budget and individual ceilings.
-
-Magery unlocks Frost Dart (45, slowing), Mend (60), Ward (70), Sunlance (80, piercing magical defenses), Fireball (90, burst), Force Wave (92, displacement), Mana Siphon (95), Crystal Shard (98, exposure) and Rewrite (100, disruption). Unwrite is a rare stronger disruption spell at 95. Ward improves with Inscription, offensive spells with Evaluating Intelligence, recovery with Meditation, and hostile magic defense with Resisting Spells. Protection lasts up to five active seconds. Control immunity lasts four active seconds after an interruption. Equip a learned spell before use.
+- Cross Cut spends 7 stamina for 1.70× damage and starts five seconds of shared recovery. Final Stroke spends 17 for 2.80× below one-quarter health or 1.55× otherwise. Its ten-second commitment survives switching to a staff. Judgment uses 2.40× against an exposed target or 1.80× otherwise. It consumes exposure once.
+- Fireball requires Magery 60, ten base mana and a 1.35-second cast for 1.75× fire damage. Meteor requires Magery 100, 22 mana, a 2.2-second cast and a 0.6-second marked delay. It commits the shared timer for 12 seconds. Movement during a cast or a damaging hit interrupts it. Moving between casts remains possible.
+- Verify the source, target life, scene, hostility, range and sight before impact. Cleave uses a 120° arc. Whirlwind can strike four distinct targets. Poison refreshes a single dose. Leaving a cloud or blizzard stops remaining pulses. Impale and Axe Hurl briefly interrupt eligible targets, close along a walkable path, then deal half the initial damage on retrieval. A blocked path, an interruption or a dead or claimed target prevents retrieval damage. The weapon always stays owned.
+- Creature reactions use stable species keys. Most pairings are neutral. Ashwing Dragons, Bellows Drakes and Cinder Drakes absorb fire and take 1.5× cold damage. A raw 20 fire hit against one heals up to 20 HP before any death or credit check. Selected skeletons resist poison and take extra light or blunt damage. Read discovered reactions in Ledger.
+- Armor burden A is the weighted sum of the [actual worn slots](equipment.md), from 0 to 1. Passive mana returns at `(.6 + .02 × Meditation) × (1 − .98 × A)` per active second on land. Re-evaluate the gear for each interval. The cast multiplier is `1 + .5 × max(0,(A − .12)/.88)`. Spell power starts at `1.34 + .002 × Magery`. Against hostile creatures outside trials, add `(1 − A) × (.52 + .003 × Magery)`. Protection affects the next eligible hit and expires within five seconds. Interruptions confer four seconds of control immunity.
 
 **Mana returns.** Ordinary attacks provide no automatic mana refund. [Countercast](#choosing-an-action), specific relic effects and Mana Siphon can return mana. A damaging Mana Siphon hit against a magical opponent restores up to `round(10×query power)` mana to the caster. The opponent keeps its mana.
 
@@ -117,7 +121,7 @@ Magery unlocks Frost Dart (45, slowing), Mend (60), Ward (70), Sunlance (80, pie
 
 - Movement, sight and fire share physical geometry but have separate masks. Combat uses dungeon `opaque` when available, otherwise solid geometry with surface water transparent. Closed solid gates/walls block shots and sight; supercover traversal seals diagonal corner gaps equally for enemies/player. Pursuers use bounded path searches around obstacles/last sightings. Lunges need a clear single-step approach and actually move the character.
 
-**Player damage.** Each strike rolls separately. Start with the base roll plus the skill contribution in the table. Multiply by technique power, [equipment](../../src/equipment_rules.js), [physical or spell power](characters.md#attributes-and-resources), query power and the Assist factor. Apply relevant timing, target defense, ambush and encounter modifiers before rounding each successful strike. Positive power gives at least one damage per hit before encounter adjustments. Zero power deals none. Basics have power 1. The drawn question’s Circle adds no damage multiplier.
+**Player damage.** Each strike rolls separately. Start with the base roll plus the skill contribution in the table. Multiply by technique power, [equipment](../../src/equipment_rules.js), [physical or spell power](characters.md#attributes-and-resources), query power and the Assist factor. Apply relevant timing, target defense, ambush and encounter modifiers before rounding each successful strike. Positive power gives at least one damage per hit before encounter adjustments. Zero power deals none. Basic power is 1 for sword and magic, 1.10 for Fencing and Archery, and 1.13 for axe and mace. The drawn question’s Circle adds no damage multiplier.
 
 **Defense.** Against a profiled creature the [mitigation rule](../../src/battle_rules.js) uses armor for physical damage or `0.65×armor + ward` for magic. Reduction is `min(60%, defense/(80+defense))`. The same rule applies to incoming damage from that creature. Piercing and exposure bypass creature armor. Sunlance also bypasses ward. An exposing strike opens the target for up to `4×query power` active seconds. The next attack consumes the opening for 1.2× damage and armor bypass.
 
@@ -125,9 +129,9 @@ Magery unlocks Frost Dart (45, slowing), Mend (60), Ward (70), Sunlance (80, pie
 
 ### Healing and recovery
 
-**Healing.** Characters start with four bandages. Five cost 3 × Circle gold. Prepare one supply type in safety. A bandage restores `round(6+Healing×.3+Anatomy×.12)` base health and a draught restores up to 30. Each spends one item immediately. Mend costs 12 base mana and restores `round(8+Magery×.4)` base health. All three require missing health and share a five-second recovery independent of weapon and offensive Technique recovery. Active pursuit blocks food, walking health recovery, out-of-combat recovery and rest, including through paused menus. Second Wind retains 20% healing.
+**Healing.** Characters start with four bandages. Five cost 3 × Circle gold. Bind each supply independently. A bandage restores `round(6+Healing×.3+Anatomy×.12)` base health and a draught restores up to 30. Each spends one item immediately. Mend costs 12 base mana and restores `round(8+Magery×.4)` base health. All three require missing health. Regeneration restores up to 20 HP over five seconds. Life Drain heals one quarter of damage dealt, up to 12 HP. These heals share a five-second lock. Healing spells also pay ability recovery. Active pursuit blocks food, walking health recovery, out-of-combat recovery and rest, including through paused menus. Second Wind retains 20% healing.
 
-**Recover.** Use it when mana or stamina is below maximum. It takes three seconds to recover from the action. The [base return](characters.md#attributes-and-resources) depends on Meditation and INT. In the first two regions, outside combat and pursuit, Recover doubles its mana return. Dragon’s Eye can add 25% rounded to the nearest point, up to eight more mana. Stamina gains up to 12. All gains stop at the resource maximum.
+**Recover.** Use it when mana or stamina is below maximum. It takes three seconds to recover from the action. The [base return](characters.md#attributes-and-resources) depends on Meditation and INT. In the first two regions, outside combat and pursuit, Recover doubles its mana return. Dragon’s Eye can add 25% rounded to the nearest point, up to eight more mana. Armor scales that mana return by `1 − .88 × A`. Stamina gains up to 12. All gains stop at the resource maximum.
 
 ### Battle interface
 
@@ -137,13 +141,11 @@ Keep the target, Circle and action allowance in the battle controls. The [workbe
 
 Only settled idle creatures with zero awareness, no windup and no active return or pursuit anchor may skip distant detection work. Strike timers still run first. The ordinary movement pass processes decay and dying actors before skipping distance checks for stationary bystanders and fixtures. Alert, chase, leash and return transitions keep their ordinary update order.
 
-The top-left gear opens character settings beside the HP, Mana and Stamina meters. The [exploration shortcuts](menus.md#journal-task-tracking) open Bag, Character, Journal and Ledger. Portrait phones place combat actions along the bottom. The landscape layout can place them in a rail on the right. Basic actions sit beside four slots for learned Techniques or Hide. Steal and Backstab appear when relevant. Unavailable actions keep their slots and show the reason. Tap the minimap to open the full map. Use the joystick to move.
-
-In the [Character menu](../../src/interface/menu_character.js), open Techniques to review requirements, effects, costs and shared cooldowns, assign or clear slots and choose a supply in safety.
+The [exploration shortcuts](menus.md#journal-task-tracking) open Equipment, Character and Quests. The fixed Attack and Recover controls sit beside eight optional shortcuts. Assign, replace or clear learned abilities, active skills, useful items and weapons. A locked, unavailable shortcut keeps its place and explains what is missing. Access the full [Character menu](../../src/interface/menu_character.js) to inspect rank, source, equipment, cast and recovery.
 
 ### Hiding, Stealth and Stealing
 
-Any character can attempt Hide after the first SQL lesson from Skills or an optional action slot. The action checks concealment immediately. Hide becomes Reveal in its slot while concealed. Hiding determines concealment chance: `clamp(0,95,35+Hiding×.7−difficulty×.25−heavyArmor20)×quality`. A successful setup grants `3+floor(Stealth/8)` concealed walking steps (skill bounded at 120), consumed per tile of actual distance and displayed in the HUD, and a translucent hero. Running, teleporting, an offensive action or close detection reveals the character. Walls block sight. Higher Stealth reduces the close detection range; ordinary facing/alert behavior still applies outside concealment. SQL panels pause detection. Concealment is temporary and never restored by reloading/importing a save.
+Any character can attempt Hide after the first SQL lesson from Skills or an optional action slot. The action checks concealment immediately. Hide becomes Reveal in its slot while concealed. Hiding chance is `clamp(0,95,35 + .7 × Hiding − .25 × difficulty + Quieting − 25 × A) × quality`. A successful setup grants `max(1, round((3 + floor(Stealth/6)) × (1 − .65 × A)))` quiet steps. The muted silhouette stays visible to its player. Heavier gear can cut the allowance. Taking it off does not refund spent travel. Quiet Step adds two steps once per Hide, increasing both the remaining balance and maximum so the action cannot manufacture an approach. Running, teleporting, an offensive action or close detection reveals the character. Walls block sight. Higher Stealth reduces the close detection range; ordinary facing/alert behavior still applies outside concealment. SQL panels pause detection. Concealment is temporary and never restored by reloading/importing a save.
 
 A concealed approach can open a Backstab opportunity. A character can also approach from behind without Hiding to attempt theft. A qualifying successful theft earns profession XP. Against creatures and rivals a theft query chooses an easier purse or an identified equipment prize (−15 effective Stealing, half the purse gold). The attempt reveals the thief. Failure retains existing Circle-scaled gold fines and pursuit behavior. Rival prize pages remain part of their theft reward.
 
@@ -155,25 +157,43 @@ The [backpack](../../src/snooping.js) lists the traveler’s actual eligible car
 
 ### Backstab and repeat approaches
 
-Backstab is the thief’s primary ambush attack. Any character can use it with Stealth 10, an equipped Fencing weapon, an owned Shadows page, 8 stamina and a fresh concealed rear approach to an adjacent living hostile target with clear sight. Basic Fencing supplies the combat prerequisite. Invest in Stealth through Character development. The starting correction can free points already assigned to other skills. Light Leather avoids the 20-point heavy-armour concealment penalty.
+Backstab is the thief’s primary ambush attack. Any character can use it with Stealth 10, an equipped Fencing weapon, an owned Shadows page, 8 stamina and a fresh concealed rear approach to an adjacent living hostile target with clear sight. Basic Fencing supplies the combat prerequisite. Invest in Stealth through Character development. The starting correction can free points already assigned to other skills. Effective Stealth E is the invested rank × (1 − .75 × A).
 
-- Move at least 0.9 tiles from the hiding origin and close the distance to the target by more than half a tile. The rear arc starts 120 degrees from its facing. The rear check allows 1.6 tiles, but commitment also requires clear melee contact within 1.35 tiles. The nearby cue says **Behind target** or **Backstab ready**. Backstab appears outside the four learned slots.
-- Against ordinary enemies, Backstab spends one action from the same balance as Attack. At zero, it uses the same Circle draw. Each of two thrusts has a full ambush multiplier of `2.5 + min(120,Stealth)/120`. Partial quality scales both query power and the multiplier’s excess above 1. A wrong answer with zero power deals no damage. A correct Assist III reveal keeps the ambush multiplier and applies the one-action 85% damage factor. The older Show demonstration suppresses the ambush multiplier.
-- Commitment spends eight stamina, reveals the attacker even on a miss and starts three seconds of base Fencing recovery plus the shared six-second offensive Technique timer. Opening SQL pauses the target’s movement and facing. An invalid opening fails before recording a SQL attempt. One concealment permits one ambush.
-- After commitment the thief can run, break observation and Hide again. An alerted/pursuing enemy with sight within 6.5 tiles blocks Hide. Concealed rear detection stays `max(.45,.85−Stealth/300)`, frontal `max(.65,1.7−Stealth/120)`. Running reveals; short step budgets make cover/positioning important.
+- Move at least 0.9 tiles from the hiding origin and close the distance to the target by more than half a tile. The rear arc starts 120 degrees from its facing. The rear check allows 1.6 tiles, but commitment also requires clear melee contact within 1.35 tiles. The nearby cue says **Behind target** or **Backstab ready**. Backstab is both contextual and assignable.
+- Against ordinary enemies, Backstab spends one action from the same balance as Attack. At zero, it uses the same Circle draw. Each of two independent thrusts gets `2.5 + E/120`. The first committed ambush against a routine target life adds `.018 × min(E,Hiding,Fencing)`. The target life record consumes the bonus on a miss too. Partial quality scales both query power and the multiplier’s excess above 1. A wrong answer with zero power deals no damage. A correct Assist III reveal keeps the ambush multiplier and applies the one-action 85% damage factor. The older Show demonstration suppresses the ambush multiplier.
+- Commitment spends eight stamina, reveals the attacker even on a miss and starts 2.4 seconds of base recovery plus the shared six-second ability timer. Opening SQL pauses the target’s movement and facing. An invalid opening fails before recording a SQL attempt. One concealment permits one ambush.
+- After commitment the thief can run, break observation and Hide again. An alerted/pursuing enemy with sight within 6.5 tiles blocks Hide. Concealed rear detection stays `max(.45,.85−E/300)`, frontal `max(.65,1.7−E/120)`. Running reveals; short step budgets make cover/positioning important.
 - Wounds and separate player-query/enemy-attack phases belong to the active character and exact entity for the live scene session. Brief retreat/re-entry retains them; full return restores a fresh enemy. Death, character/world replacement, reload or entity/floor replacement clears them. Paused queries/menus/background time cannot expire them. No persistent wounded-monster subsystem is added.
 - Ambush/direct attack engages that entity. Neutral inspection can back away; engaged enemies physically pursue under awareness/leash rules. Re-entry adds no flat damage tax or fresh encounter before full return.
 - Rewards require a real victory. Backstab/escape/re-entry grants no kill, seal, mark or corpse loot early. A successful purse or prize lift exhausts that living creature's theft rewards, while ordinary combat loot remains available; a genuine new spawn has fresh pockets. Full surface reload still regenerates the population under the existing lifecycle.
 
 Optional surface treasure and dungeon caches offer Lockpicking with disarming or Tactics to force the lock, through SQL. Difficulty is `min(95,12+(region−1)×10+floor×2)`; odds `clamp(10,95,50+2×(skill−difficulty)+disarm15)×quality`. Failed attempts cost a little health, capped to leave one health; successful openings persist for the day. Existing story keys, lieutenant seals, keeper requirements and vault rewards remain separate.
 
-The four equipped slots, optional hideSlot, learned Techniques, dojo records and prepared supply stay on the character. The character’s scoped `offense` record holds per-Circle balances, help, source receipts, shuffle order, pending presentations, recent questions and active recovery timers. Switching worlds or characters clears transient intent. Ordinary balances survive death, rest, retreat and reload. Pilgrimage bouts isolate the saved record. Migrate a valid legacy assisted remainder once in its own Circle and discard old combat bonus preferences. Retain private drafts from obsolete combat prompts separately. The guided gull still uses its own five-action lesson. Awareness and enemy wounds remain temporary.
+The eight shortcuts, learned abilities, reaction observations and monastery training stay on the character. Legacy equipped slots, Hide position and prepared supply inform initial conversion. The character’s scoped `offense` record holds per-Circle balances, help, source receipts, shuffle order, pending presentations, recent questions and active recovery timers. Switching worlds or characters clears transient intent. Ordinary balances survive death, rest, retreat and reload. Pilgrimage bouts isolate the saved record. Migrate a valid legacy assisted remainder once in its own Circle and discard old combat bonus preferences. Retain private drafts from obsolete combat prompts separately. The guided gull still uses its own five-action lesson. Awareness and enemy wounds remain temporary.
 
 ## Creature balance checks
 
 Take stats from [combat profiles](../../src/creature_combat_profiles.js). Audit actual spawn identities, gear and all four builds with standing, dodge and escape cases.
 
+## Balance checks for the integrated rules
+
+Play time varies with route and SQL practice. A local trial compared seven builds on eight fixed seeds per policy. Character XP reached 93,000 at a median of 38.8 hours for efficient play and 68.8 hours for leisurely play at the same regular SQL standard. Faster answers reduced the efficient median to 33.7 hours. Beginners with frequent failed queries still had a median level of 35 at the 100-hour stop. Keep that group in follow-up measurements.
+
+| Efficient, regular SQL | Combat damage per second | Deaths per campaign | Gold kept per hour |
+| --- | ---: | ---: | ---: |
+| Sword and plate | 31.1 | 8 | 2,126 |
+| Staff and robe | 39.8 | 90.5 | 2,424 |
+| Fencing and stealth | 44.1 | 38.5 | 2,319 |
+
+The damage column measures fighting time. Including time to prepare a rear approach brings fencing and stealth to 29.4. Gold is the ending balance per elapsed hour with operating expenses and modeled losses. Large discretionary purchases and specialist settlements have [separate checks](economy.md). The 280 campaigns used the game controllers, synthetic accounts, modeled field routes and sampled answers. They are distinct from live browser journeys. Of 13,536 recorded high-Circle carrier victories, 36 produced a rare technique scroll. These routes often completed monastery training before encountering a potential early discovery.
+
+In separate three-opponent Grand tests, no level 38 entry won in 336 trials with both limits active. At 50, 328 of 336 won. Those are controlled opponents and loadouts. Recheck the entire bracket, options to rest, SQL failures, a second attacker and blocked movement after changes to timing or recovery.
+
 ## Decision log
+
+- 2026-12-30. Retain the level schedule and balance regional difficulty, armor risk, fixed rewards and official attack allowances together.
+
+- 2026-12-30. Unify commitment, movement, flight and recovery across 90 actions. Use stable creature lives for the ambush bonus and species keys for reactions. Verify [controller scenarios](../../qa/rules/boost.test.cjs) and [weapon migration, timing and geometry](../../qa/rules/field-abilities.test.cjs). The local [combat-cast-retrieve journey](../../qa/journey/boost.cjs) selects a Wharf Rat, submits SQL for Fireball, changes hands in the fixture and taps Axe Hurl. Its high-health target reserves a step at zero speed. Bounded rolls isolate retrieval and action costs from miss chance.
 
 - 2026-12-29. Confirm that the shipped guard and attack poses follow the existing combat clock.
 
