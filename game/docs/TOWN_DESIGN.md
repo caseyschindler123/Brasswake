@@ -78,6 +78,8 @@ Reuse completed layers in the measured building cache. In Tallyport its normal 3
 
 In Tallyport, when painting from the street, intersect each stationary room part with the doorway or window canvas in the room’s original coordinates. Keep the same 2× source grid with a five-unit filter margin at cropped edges. Skip empty intersections and release each temporary surface after compositing. If a scratch context is unavailable, paint directly into the clipped destination. Build full reusable parts only on room entry. Keep the moving door leaf, people, shutters and night light in their original drawing order. See [measured rooms](../src/scene_tallyport_architecture.js), [town windows](../src/scene_town_windows.js) and the [graphics checks](../qa/rules/graphics.test.cjs).
 
+**Tallyport street views.** [The camera](../src/scene_tallyport_view.js) gives the [exterior painter](../src/scene_tallyport_architecture.js) a viewport padded by the 22 CSS pixel sign reach and 12 CSS pixel touch tolerance, plus two logical units for the reveal. Reject fully outside strips before computing depth and sorting. Keep each remaining strip’s original source rectangle, including the short final column. A sign near the edge can still test a centre just outside the screen. Check the player and companion through the same wall at fractional camera positions.
+
 Profile a furnished room before choosing more layers. Compare frame times at the same camera position, then walk past a foreground wall and between furnishings with NPCs present. Check slow frames, cache memory across floor changes, and the view through an open door.
 
 ## Check the assembled town
@@ -285,6 +287,8 @@ For a home built outside its region use the blueprint style in both preview and 
 The [approved survey](atlas/2026-12-05-eight-walks.html) supersedes the [earlier atlas](atlas/2026-12-05-town-atlas.html). Validate the survey with the [reviewer](atlas/review-eight-walks.cjs) and run the [compiler](atlas/compile-eight-walks.cjs) with --check from any directory. The generated header preserves the compiler’s original path for byte compatibility. Historical source labels in art manifests refer to their original revisions. Use Git at 00855c2d for original provenance and [field art](artwork/field.md) for current references.
 
 ## Decision log
+
+- 2026-12-30. Skip distant Tallyport exterior strips and retain the 16-unit cuts. Combining neighboring cuts changed nearest-neighbor sampling in WebKit and Chromium on high-contrast test patterns. Check both the field and actor overlay against individual draws at ⅓-unit camera phases and several viewport widths.
 
 - 2026-12-29. A small doorway could allocate and retain a whole room’s painted floor and wall sections before entry. Limit street work to the opening and keep full layers for occupied rooms. Compare the same exterior, open door, occupied floor and return to the street. A lower retained byte count alone cannot establish the cause of a phone interruption.
 

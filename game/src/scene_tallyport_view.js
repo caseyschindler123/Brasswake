@@ -179,6 +179,7 @@
     }
     return false;
   }
+  const TALLY_SIGN_REACH=22;
   function tallyInspectSign(px,py,direct=true){
     if(!tallyView)return inspectServiceSign(px,py,direct);
     const x=px/zoom,y=py/zoom;
@@ -187,7 +188,7 @@
       if(face!==direct)continue;
       const center=s.polygon.reduce(([cx,cy],[xx,yy])=>[cx+xx/s.polygon.length,cy+yy/s.polygon.length],[0,0]);
       if(!face){
-        if(Math.hypot(x-center[0],y-center[1])>22/zoom)continue;
+        if(Math.hypot(x-center[0],y-center[1])>TALLY_SIGN_REACH/zoom)continue;
         if(s.doorFaces?.some(d=>tallyPointInFace(x,y,d.polygon)))continue;
       }
       if(tallySignCovered(s,face?x:center[0],face?y:center[1])||!face&&tallySignCovered(s,x,y))continue;
@@ -459,6 +460,10 @@
 
   function tallyBuildings(list,visible,now){
     tallyLayers=list;
+    // A near tap can test a sign's centre just outside the viewport. Include
+    // touch movement tolerance and the reveal painter's two-unit padding.
+    const pad=(TALLY_SIGN_REACH+12)/zoom+2;
+    const stripBounds={left:-pad,top:-pad,right:vw+pad,bottom:vh+pad};
     const guide=GUIDE&&!GUIDE.hidden&&!P.venueFloor&&host.walkTarget?.()&&
       Math.hypot(GUIDE.fx-P.fx,GUIDE.fy-P.fy)<6?GUIDE:null;
     let companion=null;
@@ -480,7 +485,7 @@
       const layer=occupied?revealedVenue()?.floor||0:0;
       venueDoors(facade,[],true);
       const hits=tallyArchitectureLayers({building:record,level:layer>0?'Upper':layer<0?'Cellar':'Ground',occupied,lessonCut,companion,
-        project:tallyView.project,add:(depth,paint)=>{
+        project:tallyView.project,stripBounds,add:(depth,paint)=>{
           const item=[depth,null,paint];item.tallyFacade=facade;item.tallyBox=box;list.push(item);
         },player:{x:P.fx+.5,y:P.fy+.5,z:tallyPlayerElevation()},visibility:host.visibilitySettings?.(),now,facade});
       for(const [index,door] of (hits?.doors||[]).entries())

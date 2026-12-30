@@ -30,6 +30,8 @@ Read `decoding`, `queued` and `peakDecoding` separately from `pending`, which in
 
 Compare trials R and S at matched distances. P and S retain the earlier character requests and eviction order. S and R share the same room renderer. `readmissions` counts successful admissions of a file previously admitted on this page. `readmittedBytes` is their nominal pixel cost, already included in `admittedBytes`. Aliases share the same history. A cache hit, an in-flight request and a failed decode add nothing. These counters cannot establish how much data the browser fetched or retained.
 
+**Exterior views.** For a public room seen from the street, [the scene](../../src/scene_b.js) updates the resident’s pose before deciding whether to request costume artwork. Check every visible opening on the same floor against the full registered cell, allowing for clothing, facing, scale, offsets, the shadow and any wider previous pose. Compare the earliest layer depth with [the opening](../../src/scene_town_windows.js). Keep the usual drawing path whenever the pose might appear. Attacks, drawn guards, mounts and sparring retain their existing checks. Chairs and trade displays still pass through the window renderer independently. The [field checks](../../qa/rules/field-hud.test.cjs) compare the resulting layers with the original requests in P and S.
+
 ## Field equipment and actions
 
 **Field equipment.** Follow the [field movement register](../character-assets/field-movement.md) for templates and recovery. Keep the original unarmed walking and running paintings. Attach the packed gear to the back during travel. While a hostile pursues the player, or a fight is live, show guard at rest and draw the weapon and shield on the moving stride. Selecting a target can prepare the artwork without changing the stance. When a pursuit ends and no fight is active the gear returns to the back.
@@ -55,6 +57,8 @@ World and doll composition use bounded caches, lazy atlas decoding and semantic 
 Dojo students use the shared painted human attack, recoil and recovery poses. The roster still owns names and appearances. Lessons pause ambient sparring and frame the active participants. The packed fighter sheet was retired.
 
 ## Decision log
+
+- 2026-12-30. Avoid preparing a resident’s costume when no visible opening can show it. Keep the original actor depth, artwork and pose timing.
 
 - 2026-12-29. Skip unused sources for named field faces and refresh complete standing and seated resident poses. Compare repeated sheet admissions without changing the image budget, entry checks or artwork.
 

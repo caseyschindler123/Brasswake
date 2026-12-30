@@ -12,6 +12,8 @@ Keep each door, room, sign and return position on the same building. Use [Town D
 
 ## Tallyport street views
 
+Until a person overlaps a Tallyport opening, draw its static view on one surface. At the first overlap replace that view with individual depth bands within the same 3 MiB window budget. Keep those bands until eviction or an art change, even after the person leaves. The door, clip and night lighting still update independently. Check a keeper crossing behind furniture, then leaving the opening, in [town hours](../../qa/rules/town-hours.test.cjs).
+
 The [measured building renderer](../../src/scene_tallyport_architecture.js) paints the parts visible through each opening while the player is outside. Entering builds the reusable room layers. [Town windows](../../src/scene_town_windows.js) still place people between the correct furnishings and retain the night lighting. Verify a moving keeper through an open door and a window, then cross the threshold in both directions. See the [cache rules](../TOWN_DESIGN.md#plan-the-interior-render-cache) and [graphics checks](../../qa/rules/graphics.test.cjs).
 
 In Tallyport and regional towns, a public room with no visible opening can skip the [resident’s costume request](../../src/scene_b.js) after updating the pose. Use the same room and floor checks that remove hidden actors from the street. Keep earlier layers subject to that check, including chairs and signs. Occupied rooms, revealed floors, household windows and selected people keep their usual drawing path. Check that people reappear as an opening comes into view.
@@ -117,6 +119,8 @@ Fit the active room in local floor coordinates. Use the same footprint for [proj
 Check the physical approaches with the [town trade journey](../../qa/journey/town-trade.cjs) and its [floor survey](../../qa/journey/regional-shops.cjs). The merchant still controls the same inventory, price and quest action. Tamsin’s tour uses the current public entrances.
 
 ## Decision log
+
+- 2026-12-30. Reuse the unoccupied view through each measured opening. Check the resident’s projected bounds against openings on the same floor before preparing their appearance. Keep ambiguous poses and intersecting layers on the existing path.
 
 - 2026-12-29. Share the exterior room visibility check with the costume renderer so a hidden keeper can keep their schedule without requesting an unseen pose.
 

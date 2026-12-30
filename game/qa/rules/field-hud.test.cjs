@@ -249,6 +249,71 @@ test('Missing poses can use a matching visible fallback without retaining offscr
   assert.equal(pose(actor,false,null),null);
 });
 
+test('Window culling skips hidden costumes but preserves the same visible actor layers',()=>{
+  const read=name=>fs.readFileSync(sourcePath(name),'utf8');
+  const scene=read('scene_b'),view=read('scene_tallyport_view');
+  const src=[read('scene_town_windows'),
+    view.slice(view.indexOf('function tallyLayer('),view.indexOf('function tallyStreetLayer(')),
+    scene.slice(scene.indexOf('const lastHumanFrame='),scene.indexOf('// Depth-sort both arcs')),
+    scene.slice(scene.indexOf('function npcDraw('),scene.indexOf('const DOLL_PAINT'))].join('\n');
+  const b={x:0,y:0,enter:true,plan:{id:'inn'}},world={w:8,venueRoofs:new Map([[0,b]])};
+  const noop=()=>{},art={tag:'coat',width:256,height:256,originX:128,originY:128,anchor:[20,128]};
+  const cam={x:500,y:900},shadow={tag:'shadow',width:36,height:10};
+  function paint(legacyImages,{openings,props={},row=-1,scale=1,previous}){
+    const actor={fx:0,fy:0,x:0,y:0,npcLook:{},name:'Keeper',venueId:b.plan.id,...props};
+    let requests=0,poses=0;
+    const draws=[],ctx={
+      world,map:world,cam,vw:320,vh:240,zoom:2,artVer:1,fieldLab:{legacyImages},
+      tallyView:{weight:1,project:(x,y,z)=>[100+16*(x-y),92+8*(x+y)-z*13]},
+      AD:{painted:{width:256,height:256},twoBodyMovement:{origin:[128,128]}},
+      T:16,K:3,TALLY_ADULT_SCALE:1,bars:[],selectedNpc:null,lessonFrame:null,
+      FieldIntent:require(sourcePath('field_intent')),buildingContainsPlayer:()=>false,
+      revealedVenue:noop,regionalElevation:()=>0,tallyElevation:()=>0,dojoDrillPose:noop,
+      npcPose(){poses++;return {row,scale,lean:0}},fieldPose:(e,p)=>p,
+      npcFrame(){requests++;return previous?null:art},actorBounds:()=>({top:0,bottom:1,left:0,right:1}),
+      humanShadow:()=>shadow,lw:im=>im.width/3,lh:im=>im.height/3,performance:{now:()=>0},
+      householdWindowActor:noop,environmentLight:{night:0},regionalPath:noop,
+      tradeDisplay:(e,list)=>list.push([1.04,{...shadow,tag:'trade'},cam.x+185,cam.y+100]),
+      FACING_D8:{},tallyFacing:()=>0,tallyChair:()=>({anchor:.5,rear:true,foreground:{...shadow,tag:'chair'}})
+    };
+    const api=require('node:vm').runInNewContext(src+
+      '\n({npcDraw,townWindowFrame,townWindowDraw,townWindowCapture,tallyActorLayers,humanFallback})',ctx);
+    api.townWindowFrame();
+    if(previous)api.humanFallback(actor,false,previous);
+    const windows=openings.map(([x,depth=3,y=110],i)=>api.townWindowDraw(b,'tally-door'+i,
+      (u,v,z)=>[x+20*u,y-20*z],{a:[0,depth],e:[1,depth-1],sill:0,head:1},()=>[]));
+    const list=[];
+    api.npcDraw(actor,8+(actor.ax||0)*16,15+(actor.ay||0)*16,0,list,0);
+    api.tallyActorLayers(actor,list,0,false,0,0);
+    api.townWindowCapture(actor,list,0);
+    assert.equal(poses,1);
+    assert.equal(list.length,0);
+    assert.equal(actor.rendered,null);
+    const g={save:noop,restore:noop,beginPath:noop,clip:noop,fillRect:noop,translate:noop,
+      drawImage:im=>draws.push(im.tag)};
+    for(const w of windows)w.paint(g);
+    return {requests,draws};
+  }
+  function check(options,requests,expected){
+    const prior=paint(true,options),current=paint(false,options);
+    assert.deepEqual(prior,{requests:1,draws:expected});
+    assert.deepEqual(current,{requests,draws:prior.draws});
+  }
+  check({openings:[[180]],props:{tradeRole:'merchant'}},0,['trade']);
+  check({openings:[[100,.75]]},0,[]);
+  check({openings:[[100,1.00005]]},1,['shadow']);
+  check({openings:[[180],[140]],row:0},1,['coat']);
+  check({openings:[[160]],row:5,scale:1.5},1,['coat']);
+  check({openings:[[160]],props:{ox:24}},1,['coat']);
+  check({openings:[[185]],previous:{...art,width:440}},1,['coat']);
+  check({openings:[[100,.9]],props:{ax:-.25}},1,['shadow','coat']);
+  check({openings:[[100]],row:23,props:{venueSeated:true}},1,['shadow','coat','chair']);
+  check({openings:[[100,3,210]],row:23,props:{venueSeated:true}},0,[]);
+  check({openings:[[185]],row:10},1,[]);
+  check({openings:[[185]],props:{engaged:true}},1,[]);
+  check({openings:[[185]],props:{dojoDrill:{}}},1,[]);
+});
+
 test('Actor silhouette includes painted extremities and ignores the faint halo',()=>{
   const src=fs.readFileSync(sourcePath('character_field'),'utf8');
   const bounds=new Function(src.slice(src.indexOf('  function silhouette('),src.indexOf('  function frameMetadata('))+';return silhouette')();
