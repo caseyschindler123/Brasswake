@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Tallyport room previews and phone comparisons
+
+On 2026-12-30 UTC [PR #112](https://github.com/caseyschindler123/Brasswake/pull/112) shipped `4e3a251e984be3b77ef2bf453fc0c3ab187366fd` as `65947a40`. [Street views](world/settlements.md#tallyport-street-views) prepare cropped room details and keep full room layers for entry. The [interior comparison](systems/menus.md#compare-interiors) runs five walks in alternating order across successive tests. The optional report includes the last interval and repeated character image work.
+
+The [review](https://github.com/caseyschindler123/Brasswake/actions/runs/52662840438) passed 196 browser journeys on the first attempt. Local checks passed 655 developer cases, both orders of all five walks, recovery after simulated renderer loss and entry to the Harbour Training Hall in Chromium and WebKit. At 115% zoom, simulated phone median FPS changed from 45.27 to 43.87 across mixed walks and stayed at 49.93 on directional walks. At 123%, the two full Chromium town comparisons averaged 2,360 recorded building builds with earlier settings and 322 with current settings. These counts omit transient drawing work. The [iPhone restart](OPEN_ISSUES.md#home-screen-restart-and-frozen-field) still needs device testing.
+
+[Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52668746458) passed 27 hosted journeys on the first attempt. Receipt timeouts occurred before promotion. Main and the queue were checked before a single dispatch. The public files matched the tested package. A fresh hosted WebKit session opened the roster, verified all 20 choices, started a comparison and stopped after movement with its results intact.
+
+- HTML SHA-256 `f3883d5ed1eefa7053dd75d0244a3ed16f7224a6725c53287da27711951ae643`
+- Archive SHA-256 `68547d596b46b11eda157823836c849cd2b5a5c7073e9b6e88d9f7de49985d60`
+
 ## Repeatable phone crash and performance tests
 
 On 2026-12-29 UTC [PR #101](https://github.com/caseyschindler123/Brasswake/pull/101) shipped `0deaed0fe89fa281ea0ceddc5c6e12ffbb7d23f5` as `31b74fc0`. [Crash testing](systems/menus.md#crash-testing) runs the seven Tallyport comparisons, eight performance cases or one selected test in isolated Practice sessions. Each interrupted sequence waits for confirmation. The local report and optional public GitHub draft contain synthetic test data. The [iPhone restart](OPEN_ISSUES.md#home-screen-restart-and-frozen-field) remains under investigation.
