@@ -82,6 +82,7 @@ const FieldMotion=(()=>{
     if(!look.right&&!look.left&&intent.action!=='attack')return;
     const spec=CharacterFieldLook.fromIdentity(look,a,{...pose,intent});
     if(!spec||spec.mode!=='attack'&&spec.look.item==='none'&&spec.look.off==='none')return;
+    if(spec.look.technique)spec.look=CharacterFieldLook.painted(spec.look);
     const hold=spec.mode==='hold'&&spec.drawn;
     if(hold)spec.mode='attack';
     if(hold&&a.wkind==='magery'&&spec.look.item==='w8')spec.look.action='channel';

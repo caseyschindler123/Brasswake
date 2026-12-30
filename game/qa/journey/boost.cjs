@@ -104,6 +104,7 @@ async function boostAvailability(ctx){
     for(const [slot,id] of ['swords.cross-cut','swords.guard-break'].entries()){
       loadout.learned[id]=true;
       loadout.equipped[slot]=id;
+      S.quickbar.slots[slot]={kind:'action',id};
     }
     __bw.render();
   });

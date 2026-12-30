@@ -815,7 +815,7 @@ async function criminalSnooping(ctx) {
   });
   try {
     await use(page.locator('.npc-nameplate').filter({hasText:name}));
-    const action=page.locator('#combat-bar').getByRole('button',{name:/^Snoop/});
+    const action=page.locator('#combat-context').getByRole('button',{name:/^Snoop/});
     assert.equal(await action.getAttribute('aria-disabled'),'false');
     await use(action);
     assert.ok(await page.locator('[data-menu-page="snoop.bag"]').isVisible(),await page.locator('#toast').innerText());
@@ -855,6 +855,12 @@ async function criminalSnooping(ctx) {
       const actor=__bw.A.worlds[0].adventurers.people[16];
       return [__bw.S.bandages,actor.bag[0].n,!!actor.theft,!!actor.pursuit,localStorage.getItem(key)===window.beforeDeclinedLift];
     },key),[2,5,false,false,true],'A failed save preserves the target, player and on-disk account');
+    assert.equal(await page.evaluate(()=>__bw.Combat.contactIs(Scene.ents().find(e=>e.adventurer?.id===16))),true,
+      'The failed lift must preserve the contact before the skill timer expires');
+    // The bag opened successfully before the separate lift failed. Its two
+    // seconds of skill recovery pause while the menu or query is open.
+    await page.waitForFunction(()=>__bw.Combat.skillLeft()===0);
+    await page.locator('#combat-context [data-id="steal"][aria-disabled="false"]').waitFor();
     assert.equal(await action.getAttribute('aria-disabled'),'false','Snoop must remain available on the same target after rollback');
     await use(action);
     await menu.waitFor();

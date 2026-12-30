@@ -68,6 +68,27 @@ test('ordinary strokes keep the equipped weapon and off hand on all 24 current v
   assert.equal(resolve({}).look.action, 'jab');
 });
 
+test('all real attacks use a painted clip in all eight directions without changing combat identity', () => {
+  const clips=new Set([...src('rendering/field_painter').matchAll(/"id": "([a-z]+\.[a-z-]+)"/g)].map(m=>m[1]));
+  assert.equal(clips.size,45);
+  const hands={swords:[0,1,2],axes:[3,4],maces:[5,6],fencing:[7,14,15,16,29,31],
+    archery:[25,26,27],magery:[8,9,10,11,12,13],theft:[7,14,15,16,29,31]};
+  const all=[...Techniques.catalog,Techniques.get('backstab'),...['swords','axes','maces','fencing','archery','magery'].map(Techniques.basic)];
+  assert.equal(all.length,90);
+  for(const {id,discipline} of all)for(const wpn of hands[discipline])for(let source=0;source<8;source++){
+    const spec=resolve({wpn},{...strike(id,discipline),source});
+    const before={...spec.look}, look=FieldLook.painted(spec.look);
+    assert.ok(clips.has(look.technique),id+' / '+wpn+' / '+look.technique);
+    assert.equal(spec.d,(source+4)%8);
+    assert.deepEqual(spec.look,before);
+    assert.equal(look.item,before.item);
+    assert.equal(look.off,before.off);
+    if(clips.has(before.technique))assert.equal(look.technique,before.technique);
+  }
+  assert.equal(FieldLook.painted(resolve({wpn:4},strike('axes.whirlwind')).look).action,'heavySweep');
+  assert.equal(FieldLook.painted(resolve({wpn:5},strike('basic.maces')).look).action,'descent');
+});
+
 test('actual techniques retain their identity and select the physical variant', () => {
   const main = { swords: 1, fencing: 29, magery: 10, archery: 26, axes: 3, maces: 5 };
   const defs = [...Techniques.catalog, ...Object.keys(main).map(Techniques.basic)];

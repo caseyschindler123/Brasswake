@@ -99,6 +99,26 @@ const CharacterFieldLook = (() => {
     return ordinary;
   }
 
+  // Keep the combat id for intent and damage. The painter only accepts
+  // authored body clips, even when warming an attack before a fight.
+  const sharedClips = new Map([
+    ['basic.axes','basic.swords'],['basic.maces','basic.swords'],
+    ['swords.cleave','swords.cross-cut'],['fencing.impale','fencing.passata'],
+    ['archery.volley','basic.archery'],
+    ['axes.whirlwind','swords.cross-cut'],['axes.overrun','swords.long-cut'],
+    ['maces.set-guard','swords.iron-guard'],['maces.judgment','swords.final-stroke'],
+    ...'blink blizzard chain-lightning entangle flame-touch gust ice-lance life-drain lightning-bolt magic-barrage meteor poison poison-cloud regeneration scorch'
+      .split(' ').map(key=>['magery.'+key,'basic.magery'])
+  ]);
+  function painted(look) {
+    const id=look.technique;
+    if (!id) return look;
+    const clip=sharedClips.get(id) || (/^(axes|maces)\./.test(id) ? 'basic.swords' :
+      id.startsWith('theft.') ? 'basic.fencing' : id);
+    if (id===clip) return look;
+    return {...look, technique:clip, action:stroke(look.item,techniques.get(clip).discipline,clip)};
+  }
+
   function hands(id, a, attack, special) {
     const right = item(id.right), left = item(id.left);
     let primary = right === 'none' ? left : right;
@@ -184,6 +204,6 @@ const CharacterFieldLook = (() => {
       { ...a, fishingPose: false, weaponMaterial: null }, { source, intent: { action: 'attack' } });
   }
 
-  return { resolve, fromIdentity, fishing };
+  return { resolve, fromIdentity, fishing, painted };
 })();
 if (typeof module !== 'undefined') module.exports = CharacterFieldLook;
