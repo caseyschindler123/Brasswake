@@ -44,7 +44,25 @@ The pre-change comparison at `e0e844ab` includes the decode limit, timeout handl
 
 Recheck the source at both stages. The field rendering changes in `d37a69bb` and `b1ba7938` reuse only unshared crops, head fittings and cloak donors. Preserve the frame and its detail, all anchors, contact points, materials and held-item placements. Compare retained poses after turnover as well as immediate output. This register records the renderer inputs. Original artwork approvals and registrations remain unchanged.
 
+## Compact W26 movement sources
+
+Planned after the field working surfaces. Preserve the original compressed bytes, W30 painting block and registration in every case. The [bank](../../src/character_bank.js) and [painter](../../src/rendering/field_painter.js) use one set of movement bounds. For each unique Walk or Run file in the cloth table, split the original 224 × 272 cells in source order. Take the union of every nonzero alpha sample in the file in cell coordinates. Extend all four edges by two pixels within the cell. The stored rectangle gives left, top, width and height. Restore the same offset before reflection, fitting and dye. A source replacement requires fresh bounds and full pixel checks, even if dimensions match.
+
+Across 69 files the 4,480 gait cells occupy about 522 MiB packed versus 1,041 MiB at full dimensions if each file is decoded once. The packed result retains the original 12 and 14 phases. Keep all 23 turn sources whole. Their 230 native cells matched after trimming, but resampling during a transformed cloak fitting could change pixels. Keep the full transformed attack panel for the same reason.
+
+Compared the same synthetic bodies, clothing and mark in Chromium and WebKit against `7aa8cc55`. All 2,977 pose, detail and contact comparisons per engine matched, including 33 retained poses. The worker and page checks covered 294 body and glove fits and 3,608 frames each. The comparison reuses the released W30 block from Git. No private viewer rebuild or new art approval is implied.
+
+| Renderer input | SHA-256 |
+| --- | --- |
+| [character_bank.js](../../src/character_bank.js) | `edf59f3f3a90c839260442560d3e108c2f3233ec53fff3282bcede1a2a138d9e` |
+| [character_field.js](../../src/character_field.js) | `bdd5dcf4950d867536f6c5832e8b04f29ee69ec075e9eddaf58daefa5814b186` |
+| [character_armed.js](../../src/character_armed.js) | `5602604996eaab72b8e75a91fe5cd36fb736360f6bd70158b32fa7f4171d32dd` |
+| [field_painter.js](../../src/rendering/field_painter.js) | `0a30f4cb2d0f9da1412fbe404eff36e9190021cada3c1eb24251d030a9451ee6` |
+| [field_strips.js](../../src/rendering/field_strips.js) | `afbba2069d3159c2cb5e2d84d9ed7fcac32850f8f324401d8a58eea7a4020bc3` |
+
 ## Decision log
+
+- 2026-12-30. Record the planned gait rectangles, fitted sources and original transformed donors separately from earlier registrations.
 
 - 2026-12-30. Matched the original image and detail pixels, anchors and metadata in 4,462 synthetic cases per browser across desktop Chromium and WebKit, including 117 retained-pose checks per engine. The integrated renderer passed all 14 input checks, 1,189 painted asset checks and 6,720 field registrations. The private W32 study was unavailable. The released W30 painting block matched byte for byte.
 

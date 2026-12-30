@@ -30,7 +30,9 @@ An image request that never settles releases its slot after 60 seconds. A late r
 
 The [character bank](../../src/character_bank.js) starts at most two source images at once, from the initial request through decoding. A visible miss can promote an existing queued sheet. Alternate that priority with the oldest waiting request so entry and portrait composition can finish. Aliases for the same file share one promise. A failed decode frees its slot and keeps the existing four-second retry delay. Entry still requires the selected body and identity.
 
-Read `decoding`, `queued` and `peakDecoding` separately from `pending`, which includes motion jobs. The bank counts admissions, evictions, bytes admitted and evicted, and decode failures for the lifetime of the page. `peakBytes` measures the largest retained sheet total plus one incoming sheet before eviction. The estimate uses width × height × 4. It excludes concurrent decodes, temporary references, worker surfaces and browser overhead. The [queue tests](../../qa/rules/graphics.test.cjs) also exercise a portrait-sized composition that deliberately exceeds the retained cache.
+**Planned gait storage.** Walking and running use the same original files. For registered sheets, store only the [native clothing bounds](../character-assets/renderer-revisions.md#compact-w26-movement-sources) and restore the offsets before fitting. The worker uses the same bounds and a separate 20 MiB gait cache. If the dimensions differ or the browser cannot pack the image, keep the decoded original. Whole turn sheets preserve transformed cloak sampling. [Equipment fitting](../character-assets/field-movement.md) also reuses native hand and cut samples.
+
+Read `decoding`, `queued` and `peakDecoding` separately from `pending`, which includes motion jobs. The bank counts admissions, evictions, bytes admitted and evicted, and decode failures for the lifetime of the page. The retained budget includes space reserved for the compact bitmap and for an extra canvas when transfer is unavailable. `sourceBytes` counts the original nominal pixels admitted, in bytes. `admittedBytes` measures the images that entered the cache after packing. `peakBytes` estimates retained and reserved bytes plus one incoming original. All estimates use width × height × 4. They exclude other concurrent decodes, borrowed references, worker surfaces and browser overhead. The [queue tests](../../qa/rules/graphics.test.cjs) also exercise a portrait-sized composition that deliberately exceeds the retained cache.
 
 **Phone comparison.** A named field face uses its own turn sheet. The [identity renderer](../../src/character_identity.js) can skip generic hair and dye sources for that projection. Reusing an exact, complete standing or seated NPC pose refreshes its place in the [frame cache](../../src/character_field.js). It remains evictable within the same 768-frame and 16 MiB limits. Cinematic poses and incomplete equipment keep their original order.
 
@@ -65,6 +67,8 @@ World and doll composition use bounded caches, lazy atlas decoding and semantic 
 Dojo students use the shared painted human attack, recoil and recovery poses. The roster still owns names and appearances. Lessons pause ambient sparring and frame the active participants. The packed fighter sheet was retired.
 
 ## Decision log
+
+- 2026-12-30. Plan compact gait storage under the existing image budget. Preserve original pixels when copying fails and keep scaled turns whole.
 
 - 2026-12-30. Fit the selected hero during entry. Keep failed layers retryable, including on the ship.
 
