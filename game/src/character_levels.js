@@ -115,13 +115,53 @@ const CharacterLevels = (() => {
   function newProgression(preset, weapon) {
     if (typeof preset !== 'string' || !own(START_SKILLS, preset)) throw new RangeError('Unknown character preset');
     return {
-      sk: preset==='warrior'&&weapon==='archery' ? {archery:START_SKILLS.warrior.swords,healing:START_SKILLS.warrior.healing} : {...START_SKILLS[preset]},
+      weaponSplit:{v:1},
+      sk: preset==='warrior'&&['archery','axes','maces'].includes(weapon) ? {[weapon]:START_SKILLS.warrior.swords,healing:START_SKILLS.warrior.healing} : {...START_SKILLS[preset]},
       attr: Object.fromEntries(rules.stats.map((key, index) => [key, rules.presets[preset][index]])),
       progression: {
         era: ERA, revision: 0, xp: 0, unlockedCap: 50, combinedTomes: 0, skillScrolls: {},
         correctionRemaining: RETRAIN_LIMIT.skills, retraining: {}, xpReceipts: {}, storyClaims: []
       }
     };
+  }
+
+  // Preserve pre-split handling until the owner chooses a point-neutral distribution.
+  // No inferred ownership from shop stock, other world residents or a displayed preview.
+  function migrateWeapons(s) {
+    if (s.weaponSplit?.v===1) return;
+    const roles=typeof Techniques!=='undefined'?Techniques:require('./techniques');
+    const found=new Set(), seen=new WeakSet();
+    function owned(value) {
+      if (!value || typeof value!=='object' || seen.has(value)) return;
+      seen.add(value);
+      if (value.slot==='weapon') found.add(roles.family(value));
+      else for(const child of Object.values(value)) owned(child);
+    }
+    owned(s.inv); owned(s.bank); owned(s.remains);
+    s.weaponSplit={v:1};
+    if ((found.has('axes')||found.has('maces')) && integer(s.sk?.swords,1,120))
+      Object.assign(s.weaponSplit,{points:s.sk.swords,axes:found.has('axes'),maces:found.has('maces')});
+  }
+  function weaponReview(s) {
+    const split=s.weaponSplit;
+    if(split?.v!==1 || !integer(split.points,1,120) || !(split.axes===true || split.maces===true)) return null;
+    // Never re-spend ranks already removed through a legal retrain.
+    return {points:Math.min(split.points,s.sk?.swords||0),axes:split.axes===true,maces:split.maces===true};
+  }
+  function applyWeaponReview(s,draft) {
+    const offer=weaponReview(s);
+    if(!offer || !record(draft) || !view(s).ok) return false;
+    const {swords,axes,maces}=draft;
+    if (![swords,axes,maces].every(n=>integer(n,0,offer.points)) || swords+axes+maces!==offer.points ||
+        axes&&!offer.axes || maces&&!offer.maces) return false;
+    const sk={...s.sk,swords:(s.sk.swords||0)-offer.points+swords};
+    if(axes) sk.axes=(sk.axes||0)+axes;
+    if(maces) sk.maces=(sk.maces||0)+maces;
+    if(!view({...s,sk}).ok) return false;
+    s.sk=sk;
+    s.progression.revision++;
+    s.weaponSplit={v:1};
+    return true;
   }
 
   function rowFor(xp, cap) {
@@ -575,7 +615,7 @@ const CharacterLevels = (() => {
   }
 
   return {
-    ERA, MAX_SKILLS, CORRECTION_ID, table, newProgression, view, skillEligible, readGuaranteedCap,
+    ERA, MAX_SKILLS, CORRECTION_ID, table, newProgression, view, migrateWeapons, weaponReview, applyWeaponReview, skillEligible, readGuaranteedCap,
     quote: (character, operation) => evaluate(character, operation, true),
     apply: (character, operation) => evaluate(character, operation, false)
   };

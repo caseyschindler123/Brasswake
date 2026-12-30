@@ -150,10 +150,15 @@ test('each bank shuffles complete 100-presentation sets and retains its exact po
 test('all learned, rare and dynamic actions have an explicit policy',()=>{
   const h=exercise('swords');
   for(const a of [...Techniques.catalog,...h.c.snapshot().actions,h.c.descriptor('backstab')])
-    assert.equal(Controller.offensive(a),a.target==='enemy'&&a.effect!=='covert',a.id);
+    assert.equal(Controller.offensive(a),a.target==='enemy'&&!['covert','false-footfall'].includes(a.effect),a.id);
   assert.throws(()=>Controller.offensive({effect:'unknown'}),/Unclassified/);
-  for(const id of ['swords.cross-cut','magery.fireball'])assert.equal(Techniques.get(id).power,2);
-  assert.ok(Techniques.get('swords.final-stroke').power>Techniques.get('swords.cross-cut').power,'The costly final burst must outdamage Cross Cut');
+  assert.equal(Techniques.get('swords.cross-cut').power,1.7);
+  assert.equal(Techniques.get('magery.fireball').power,1.75);
+  const finish=Techniques.get('swords.final-stroke');
+  assert.equal(Techniques.power(finish,25,100),1.55);
+  assert.equal(Techniques.power(finish,24,100),2.8);
+  assert.ok(Techniques.power(finish,24,100)>Techniques.get('swords.cross-cut').power);
+  assert.equal(Techniques.power(Techniques.get('maces.judgment'),20,100,true),2.4);
 });
 
 function prepareTechnique(h){
@@ -163,7 +168,7 @@ function prepareTechnique(h){
     h.actor.techniques.equipped[i]=id;
   }
 }
-test('a Technique can open a lower question, pays once for a miss and shares a six second lock across slots',()=>{
+test('a Technique can open a lower question, pays once for a miss and shares Cross Cut’s five-second lock across slots',()=>{
   const h=exercise('swords',{allowance:10});
   prepareTechnique(h);
   const bank=h.actor.offense.banks[1];
@@ -179,7 +184,7 @@ test('a Technique can open a lower question, pays once for a miss and shares a s
   assert.equal(h.actor.stamina,93);
   h.c.resolve(h.current(),{ok:true});
   assert.equal(bank.remaining,9);
-  assert.equal(h.c.snapshot().loadout[1].techniqueRemaining,6);
+  assert.equal(h.c.snapshot().loadout[1].techniqueRemaining,5);
   h.c.tick(2,false);
   assert.equal(h.c.request('swords.guard-break'),false);
   assert.equal(h.c.request(h.id),true);
@@ -189,7 +194,7 @@ test('a Technique can open a lower question, pays once for a miss and shares a s
   h.host.weapon=()=>({w:'fencing'});
   h.c.tick(1,false);
   h.host.weapon=()=>({w:'swords'});
-  assert.equal(h.c.snapshot().loadout[0].techniqueRemaining,3);
+  assert.equal(h.c.snapshot().loadout[0].techniqueRemaining,2);
   const restored=exercise('swords',{restore:structuredClone(h.actor)});
   assert.equal(restored.sequence().repeating,false);
   assert.equal(restored.c.request('swords.cross-cut'),false);
@@ -212,8 +217,12 @@ test('Mana Siphon restores only the player on a caster hit and reports the actua
     const enemy=h.target.combat;
     enemy.profile={...enemy.profile,magic};
     enemy.mana=17;
-    const result=h.answer(true);
-    assert.equal(h.actor.mana,mana-4+restore);
+    const result=h.current();
+    h.answer(true);
+    assert.equal(h.c.snapshot().casting.id,id);
+    assert.equal(h.actor.mana,mana-4);
+    h.c.tick(.8,false);
+    assert.ok(Math.abs(h.actor.mana-Math.min(100,mana-4+restore+.8*.6))<1e-8);
     assert.equal(enemy.mana,17);
     if(magic)assert.ok(result.pline.includes('Restored '+restore+' mana.'));
     else assert.doesNotMatch(result.pline,/Restored/);
@@ -227,7 +236,7 @@ test('failed Technique still pays costs and ends the loop',()=>{
   h.answer(false);
   assert.equal(h.actor.stamina,93);
   assert.equal(h.sequence().remaining,0);
-  assert.equal(h.c.snapshot().loadout[1].techniqueRemaining,6);
+  assert.equal(h.c.snapshot().loadout[1].techniqueRemaining,5);
   assert.deepEqual(h.strikes,[]);
 });
 
@@ -257,6 +266,7 @@ for(const weapon of ['swords','magery']){
     assert.equal(reopened.spent(),0);
     reopened.answer(true);
     for(let i=0;i<4;i++)reopened.tick();
+    if(weapon==='magery')reopened.c.tick(.7,false);
     assert.deepEqual(reopened.strikes,Array(5).fill(100));
     assert.equal(reopened.questions.length,1);
     assert.equal(reopened.actor.offense.banks[1].position,1);
@@ -270,6 +280,7 @@ for(const weapon of ['swords','magery']){
       const count=tier===3?1:5;
       assert.equal(h.sequence().remaining,count-1);
       for(let i=1;i<count;i++)h.tick();
+      if(weapon==='magery')h.c.tick(.7,false);
       assert.equal(h.sequence().remaining,0);
       assert.deepEqual(h.strikes,Array(count).fill(100-5*tier));
       assert.equal(LiveCombat.killXpShare(h.target.combat),LiveCombat.assistXpShare(tier));
@@ -285,6 +296,7 @@ for(const weapon of ['swords','magery']){
     assert.equal(h.actor.offense.banks[0].remaining,0);
     assert.equal(h.c.snapshot().target.remaining,undefined);
     h.tick();
+    if(weapon==='magery')h.c.tick(.7,false);
     assert.deepEqual(h.strikes,[90,90]);
   });
   test(weapon+' rejects changed Circle and missing resources before commitment',()=>{
@@ -545,6 +557,10 @@ test('self techniques and a legal shield brace each report one committed field c
     h.actor.techniques.learned[id]=true;
     h.actor.techniques.equipped[0]=id;
     assert.ok(h.c.request(id),id);
+    if(skill==='magery'){
+      assert.equal(cues.length,0);
+      h.c.tick(Techniques.get(id).cast,false);
+    }
     assert.deepEqual(cues,[[id,skill]]);
     assert.deepEqual(h.strikes,[]);
     assert.equal(h.c.request(id),false);
@@ -559,4 +575,134 @@ test('self techniques and a legal shield brace each report one committed field c
   h.target.combat.windup=.4;
   assert.equal(h.c.request('brace'),true);
   assert.deepEqual(cues,['brace']);
+});
+
+// Deterministic actor and current controller, with only the world and random damage supplied by the fixture.
+function sample(id,range=1){
+  const d=Techniques.get(id);
+  const h=exercise(d.equipment||'fencing');
+  const {actor,c,host,target}=h;
+  actor.sk={magery:100,stealth:100,hiding:100,fencing:100,swords:100,archery:100,axes:100,maces:100};
+  actor.hp=50;
+  actor.pages={h1:1};
+  target.point=[range,0];
+  host.facts=e=>({distance:Math.hypot(...e.point),lineOfFire:true,melee:Math.hypot(...e.point)<=1.35,
+    position:e.point,player:[0,0],visible:true});
+  const cues=[],spent=[];
+  Object.assign(host,{
+    backstab:()=>'',hidden:()=>true,ambush:()=>true,quietStep:()=>true,distract:()=>true,push:()=>true,
+    move:e=>{if(e)e.point=[1,0];return true;},
+    visual:(kind,actor,target,def)=>cues.push([kind,def.id,def.travel]),
+    offenseCommitted:(e,d,f)=>spent.push(d.id)
+  });
+  if(d.source && id!=='backstab')assert.equal(Techniques.learn(actor,id),true,id);
+  return {...h,d,cues,spent,cast(ok=true){
+    assert.equal(c.begin(id),true,id+' '+c.descriptor(id).reason);
+    if(h.current()?.st==='prompt')h.answer(ok);
+  }};
+}
+
+test('all 90 hand actions commit through one controller, even outside the old four slots',()=>{
+  const ids=[...Techniques.catalog.map(d=>d.id),'backstab',...Object.keys(Techniques.weapons).map(key=>'basic.'+key)];
+  assert.equal(new Set(ids).size,90);
+  for(const id of ids){
+    const {actor,c,cast,spent,d}=sample(id);
+    cast();
+    assert.equal(actor.mana,100-d.mana,id);
+    assert.equal(actor.stamina,100-d.stamina,id);
+    assert.equal(actor.offense.technique.remaining,d.shared,id);
+    assert.deepEqual(spent,d.target==='enemy'?[id]:[],id);
+    c.stopRepeating();
+    for(let i=0;i<120;i++) c.tick(.05,false);
+    assert.equal(c.inFlight(),false,id);
+    assert.equal(c.snapshot().casting,null,id);
+  }
+});
+
+test('rooted casts commit once, respect pause, lose the effect on movement or broken sight and never refund',()=>{
+  for(const exit of ['move','sight','claimed','death','scene','gear','hands']){
+    const {actor,c,cast,host,target,cues,d,spent}=sample('magery.fireball',4);
+    cast();
+    assert.ok(c.canSwap());
+    assert.equal(actor.mana,90);
+    const before=c.snapshot().casting;
+    host.paused=()=>true;
+    c.tick(3,true);
+    assert.deepEqual(c.snapshot().casting,before);
+    host.paused=()=>false;
+    if(exit==='move') c.tick(.1,true);
+    if(exit==='sight') host.line=()=>false;
+    if(exit==='claimed') target.npcHunter={};
+    if(exit==='death') target.dead=true;
+    if(exit==='scene') host.scene=()=>2;
+    if(exit==='gear') host.weapon=()=>({w:'swords'});
+    if(exit==='hands') host.weapon=()=>({w:'magery',id:'other'});
+    c.tick(1.4,false);
+    c.tick(.5,false);
+    assert.equal(target.combat.hp,2000,exit);
+    assert.ok(actor.mana<92,exit);
+    assert.ok(actor.offense.technique.remaining>3.9,exit);
+    assert.deepEqual(cues.map(c=>c[0]),['cast'],exit);
+    assert.deepEqual(spent,[d.id],exit);
+  }
+});
+
+test('projectile flight and net fire absorption precede damage, assist credit and death',()=>{
+  const {actor,c,cast,target,cues}=sample('magery.fireball',4);
+  target.species='bellows-drake';
+  target.combat.hp=10;
+  cast();
+  c.tick(1.35,false);
+  assert.equal(target.combat.hp,10);
+  assert.equal(c.inFlight(target),true);
+  assert.equal(cues[1][2],4/14);
+  c.tick(.1,false);
+  assert.equal(target.combat.hp,10);
+  c.tick(.19,false);
+  assert.equal(target.combat.hp,110);
+  assert.ok(!target.combat.damageByAssist);
+  assert.equal(actor.combatReactions['bellows-drake'].fire.factor,-1);
+  assert.equal(c.inFlight(target),false);
+});
+
+test('Impale throws once, closes and settles the second packet only on the same active target',()=>{
+  for(const mode of ['clear','blocked','claimed','dead']){
+    const {c,cast,target,host}=sample('fencing.impale',4);
+    cast();
+    assert.equal(target.combat.hp,2000);
+    c.tick(.30,false);
+    assert.equal(target.combat.hp,1900);
+    assert.equal(target.combat.rootTime,.8);
+    if(mode==='blocked')host.move=()=>false;
+    if(mode==='claimed')target.npcHunter={};
+    if(mode==='dead')target.dead=true;
+    c.tick(.10,false);
+    assert.equal(target.combat.hp,mode==='clear'?1850:1900);
+  }
+});
+
+test('Final Stroke survives switching, skills, healing, Recover and reload without restarting Attack',()=>{
+  const {actor,c,host,cast}=sample('swords.final-stroke');
+  actor.bandages=1; actor.tonics=1;
+  cast(false);
+  assert.equal(actor.offense.technique.remaining,10);
+  assert.equal(c.canSwap(),'');
+  host.weapon=()=>({w:'magery'});
+  c.swapped();
+  assert.equal(c.swapLeft(),.75);
+  assert.equal(c.snapshot().sequence.repeating,false);
+  assert.ok(c.begin('draught'));
+  assert.equal(actor.bandages,1);
+  assert.equal(actor.tonics,0);
+  assert.equal(c.begin('bandage'),false);
+  assert.ok(c.itemLeft(true)>0);
+  assert.ok(c.begin('recover'));
+  c.skillUsed();
+  c.tick(1,false);
+  assert.equal(c.swapLeft(),0);
+  const copy=exercise('magery',{restore:structuredClone(actor)});
+  assert.equal(copy.c.skillLeft(),1);
+  assert.equal(copy.c.itemLeft(true),4);
+  assert.equal(copy.c.descriptor('recover').remaining,2);
+  assert.equal(copy.c.descriptor('magery.fireball').techniqueRemaining,9);
 });
