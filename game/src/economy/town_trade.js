@@ -116,6 +116,12 @@ const TownTrade = (() => {
     if (!world || Object.hasOwn(rural,role)) return rows;
     const dayIndex = cycle(ordinal), p = prices[region-1];
     world[4].forEach((code,index)=>insert(code,p[0],'regional',index));
+    // Keep every training family available year-round without duplicating
+    // a town's native blade, axe or mace. These still use the swords art.
+    const native=world[4][0];
+    if(native>=3&&native<=6)insert(0,p[0],'regional',0);
+    if(![3,4].includes(native))insert(3,p[0],'regional',0);
+    if(![5,6].includes(native))insert(5,p[0],'regional',0);
     ['robe','jerkin','mail','plate'].forEach((code,index)=>insert(code,p[index+1],'regional'));
     insert(region<4?'shield':region<7?'kite':'tower',p[5],'regional');
     insert('book',p[5],'regional');
@@ -207,6 +213,7 @@ const TownTrade = (() => {
   }
   function accepts(role,item) {
     if (item.unique || item.trophy || item.advancement || item.fieldTool || item.fishingTool || item.quest ||
+        item.bound || item.starterOwner || item.mounted || item.consignment || item.gift || item.story || item.locked || item.ins || item.bless ||
         item.reserved || item.charter || item.shopBasis===0 || item.stolen && role!=='wayfarer') return false;
     if (role==='weaponsmith') return item.slot==='weapon';
     if (role==='armorer') return ['armor','head','hands','feet','shield','cloak'].includes(item.slot);

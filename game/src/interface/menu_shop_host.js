@@ -157,7 +157,8 @@ const MenuShopHost = (() => {
 
     async function transact(entry, operation) {
       let result;
-      const persist = (entry.sourcePageId ?? entry.pageId) === 'shop.special-sales' && game.commitSale ?
+      const persist = entry.offerId?.startsWith('exchange:') && game.commitMarket ? game.commitMarket :
+        (entry.sourcePageId ?? entry.pageId) === 'shop.special-sales' && game.commitSale ?
         game.commitSale : game.commit;
       const saved = await persist(() => {
         if (!current(entry)) {

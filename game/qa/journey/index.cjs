@@ -408,6 +408,7 @@ module.exports = [
   require('./learner.cjs'),
   require('./walk-ashore.cjs'),
   require('./town-trade.cjs'),
+  require('./secondhand.cjs'),
   {name:'new-arrival', run:arrival, hosted:true, timeout:150000},
   {name:'deck-menus', run:arrival.deckMenus, localOnly:true},
   practice('query-retry', exercise, {hosted:true}),

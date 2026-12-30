@@ -82,6 +82,11 @@ const Pickpockets = (() => {
         if(row.item || owner.bag[index].n===count)owner.bag.splice(index,1);
         else owner.bag[index].n-=count;
       }
+      if(row.item){
+        delete row.item.marketOrigin;
+        if(player&&!row.item.stolen&&owner.uid)row.item.stolenFrom=owner.uid;
+        row.item.stolen=true;
+      }
       a.bag.push(row.item?{item:row.item}:{key,n:count});
     }
     return true;

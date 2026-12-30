@@ -79,6 +79,9 @@ const CharacterWorlds = (() => {
     if (record(source.criminalLaw)) {
       world.criminalLaw = criminalRules.normalize(source.criminalLaw);
     }
+    // Preserve the original escrow, serials and active-time deadlines.
+    // Trading validates before use. Never reset an unreadable account.
+    if (source.worldMarket!==undefined)world.worldMarket=clone(source.worldMarket);
     if (Array.isArray(source.homes)) world.homes = clone(source.homes);
     if (Array.isArray(source.householdRecovery)) world.householdRecovery = clone(source.householdRecovery);
     if (record(source.farm)) world.farm = farmRules.normalize(source.farm,world.homes);

@@ -292,7 +292,7 @@ const MenuShop = (() => {
         const amount = result.receipt?.amount;
         const verb = entry.sourcePageId === 'shop.special-sales' || result.receipt?.sold ? 'Sold ' :
           Number.isSafeInteger(amount) ? 'Bought ' : 'Updated ';
-        const receipt = verb + entry.offerLabel + (Number.isSafeInteger(amount) ? ' for ' + amount + ' gold.' : '.');
+        const receipt = result.receipt?.message ?? (verb + entry.offerLabel + (Number.isSafeInteger(amount) ? ' for ' + amount + ' gold.' : '.'));
         completed.add(entry.instanceId);
         messages.set(entry.instanceId, receipt);
         // Local retail shows this receipt on the offer itself. Its parent is

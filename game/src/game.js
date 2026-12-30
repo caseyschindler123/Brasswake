@@ -1199,7 +1199,7 @@
       if (op.item && op.type!=='purchase' && transaction.removeItem && (!itemById(op.item.id)||isStarterWeapon(itemById(op.item.id)))) return toast('That item is no longer in your bag.');
       S.gold -= spend;
       if (op.item && op.type!=='purchase' && transaction.removeItem) S.inv=S.inv.filter(it=>it.id!==op.item.id);
-      if (transaction.addItem) S.inv.push(transaction.addItem);
+      if (transaction.addItem) S.inv.push({...transaction.addItem,shopBasis:spend});
     }
     Object.assign(S,result.delta);
     if(op.type==='allocate' && S.seen?.firstLevelCue && !S.seen.firstPointInvested){
@@ -1264,7 +1264,7 @@
   const SUF = { gold: 'of the Purse', learn: 'of Study', luck: 'of Fortune' }, PRE = { common: '', uncommon: 'Fine ', rare: 'Superior ', epic: 'Exquisite ', legendary: 'Mythic ' };
   // weapons you can find: art index (hb/wx), the skill it counts for, how it is carried and swung, the lowest grade it turns up at, its icon
   const WV = [{ v: 0, n: 'Short Sword', w: 'swords', k: 'sword', s: 'swing', g: 0 }, { v: 1, n: 'Longsword', w: 'swords', k: 'sword', s: 'swing', g: 1 }, { v: 2, n: 'Greatsword', w: 'swords', k: 'long', s: 'swing', g: 2, ic: 'hq28' },
-    { v: 3, n: 'Broad Axe', w: 'swords', k: 'sword', s: 'swing', g: 0 }, { v: 4, n: 'Battle Axe', w: 'swords', k: 'long', s: 'swing', g: 2, ic: 'hq26' }, { v: 5, n: 'Flanged Mace', w: 'swords', k: 'sword', s: 'swing', g: 1 }, { v: 6, n: 'War Hammer', w: 'swords', k: 'long', s: 'swing', g: 2, ic: 'hq25' },
+    { v: 3, n: 'Broad Axe', w: 'swords', k: 'sword', s: 'swing', g: 0 }, { v: 4, n: 'Battle Axe', w: 'swords', k: 'long', s: 'swing', g: 2, ic: 'hq26' }, { v: 5, n: 'Flanged Mace', w: 'swords', k: 'sword', s: 'swing', g: 0 }, { v: 6, n: 'War Hammer', w: 'swords', k: 'long', s: 'swing', g: 2, ic: 'hq25' },
     { v: 14, n: 'Dagger', w: 'fencing', k: 'dagger', s: 'thrust', g: 0 }, { v: 15, n: 'Curved Blade', w: 'fencing', k: 'sword', s: 'swing', g: 1, ic: 'hq30' }, { v: 16, n: 'Throwing Knives', w: 'fencing', k: 'dagger', s: 'thrust', g: 1, ic: 'hq29' }, { v: 7, n: 'Spear', w: 'fencing', k: 'long', s: 'thrust', g: 2, ic: 'hq27' },
     { v: 28, n: 'Watchman’s Arming Sword', w: 'swords', k: 'sword', s: 'swing', g: 0 },
     { v: 29, n: 'Lantern Court Rapier', w: 'fencing', k: 'sword', s: 'thrust', g: 1 },
@@ -1335,6 +1335,8 @@
   }
   const uniq = id => { const i = UNIQUES.findIndex(u => u.id === id), u = JSON.parse(JSON.stringify(UNIQUES[i])); u.slot = 'relic'; u.ic = 'u' + (i + 1); return u; };
   function give(it) {
+    delete it.marketOrigin;
+    if(it.stolenFrom&&it.stolenFrom===S.uid){delete it.stolenFrom;delete it.stolen;}
     if (it.unique) { if (S.codex[it.id]) return null; S.codex[it.id] = now(); }
     if (it.was) { delete it.was; S.inv.push(it); return it; }
     S.inv.push(it); return it;
@@ -1864,13 +1866,52 @@
 
 
   /* ---------- books, pages and scrolls: what you can do is what is written in your books ---------- */
-  const pageById = id => {const technique=typeof id==='string'&&id.startsWith('tech:')&&Techniques.get(id.slice(5));return technique?{id,technique:technique.id,book:technique.discipline==='magery'?'spell':'arms',c:8,rare:true,name:technique.name,note:technique.description,src:'An exceptional technique carried by a dangerous creature.'}:PAGES.find(p=>p.id===id);}, owned = id => id?.startsWith('tech:')?!!S.techniques?.learned[id.slice(5)]:!!S.pages[id];
+  function pageById(id) {
+    const move=typeof id==='string'&&id.startsWith('tech:')&&Techniques.get(id.slice(5));
+    if(!move)return PAGES.find(p=>p.id===id);
+    const sources=move.source?.discovery;
+    const src=sources?.length?'5% shared discovery chance from '+sources.join(', ')+
+      '. Also taught at monastery '+move.source.dojo+'.':
+      'Circle V–VIII carriers have a 0.3% chance to drop one of four rare techniques.';
+    return {id,technique:move.id,book:move.discipline==='magery'?'spell':'arms',c:move.source?.dojo||8,
+      rare:move.rare,name:move.name,note:move.description,src};
+  }
+  const owned = id => id?.startsWith('tech:')?!!S.techniques?.learned[id.slice(5)]:!!S.pages[id];
+  function scrollRank(move) {
+    const skill=move.skill||move.discipline;
+    return (Techniques.labels?.[skill]||rpgName(skill))+' '+move.requirement+
+      (move.also?' and Stealth '+move.also:'');
+  }
+  function scrollRequirement(page) {
+    if(!page)return 'Unknown scroll.';
+    const move=page.technique&&Techniques.get(page.technique);
+    return move&&!Techniques.skillProgress(S,move).met?'Requires '+scrollRank(move)+' to learn.':null;
+  }
+  function unopenedPages(pages) {
+    const unknown=pages.filter(p=>!owned(p.id)&&!S.scr[p.id]);
+    return unknown.length?unknown:pages;
+  }
   const myPages = book => PAGES.filter(p => p.book === book && owned(p.id)).sort((a, b) => a.c - b.c || a.rare - b.rare);
   const bestPage = book => myPages(book).pop() || null;
   const addScroll = id => { S.scr[id] = (S.scr[id] || 0) + 1; };
-  function inscribe(id) { if (!S.scr[id] || owned(id)) return false; BoatCharters.useScroll(S,A.world,id); S.scr[id]--; if (!S.scr[id]) delete S.scr[id]; if(id.startsWith('tech:'))Techniques.learn(S,id.slice(5));else{S.pages[id]=1;for(const learned of Techniques.legacyIds(id))Techniques.learn(S,learned);} return true; }
+  function inscribe(id) {
+    const page=pageById(id);
+    if(!page||!Number.isSafeInteger(S.scr[id])||S.scr[id]<=0||owned(id)||scrollRequirement(page))return false;
+    if(page.technique&&!Techniques.learn(S,page.technique))return false;
+    if(BoatCharters.scrollLots(S,A.world,id).length<S.scr[id])MarketCounter.useBasis(S,'scr',id);
+    BoatCharters.useScroll(S,A.world,id);
+    if(!--S.scr[id])delete S.scr[id];
+    if(!page.technique){S.pages[id]=1;for(const learned of Techniques.legacyIds(id))Techniques.learn(S,learned);}
+    return true;
+  }
   const scrollBook = p => p.technique?'Technique Book':BOOKS[p.book].name;
-  const scrollHTML = (p,count=1) => {const d=p.technique&&Techniques.get(p.technique),label=d?'Rare technique · '+({swords:'Swords',fencing:'Fencing',archery:'Archery',magery:'Magery'}[d.discipline])+' '+d.requirement+' · +'+d.sqlOffset+' Circles above the opponent from Circle I onward':'scroll · '+BOOKS[p.book].name+' · '+CIRCLE[p.c]+' Circle'+(p.rare?' · rare':'');return `<div class="loot rar-${p.rare?'epic':'uncommon'}">${ico('scroll')}<div><small>${esc(label)}</small><b>${esc(p.name)}</b>${weightMeta({store:'scr',key:p.id},count)}${p.note?`<span class="stats">${esc(p.note)}</span>`:''}</div></div>`;};
+  const scrollHTML = (p,count=1) => {
+    const d=p.technique&&Techniques.get(p.technique);
+    const label=d?(d.rare?'Rare technique':'Technique')+' · '+scrollRank(d):
+      'Scroll · '+BOOKS[p.book].name+' · '+CIRCLE[p.c]+' Circle'+(p.rare?' · rare':'');
+    const detail=[p.note,d&&p.src].filter(Boolean).join(' ');
+    return `<div class="loot rar-${p.rare?'epic':'uncommon'}">${ico('scroll')}<div><small>${esc(label)}</small><b>${esc(p.name)}</b>${weightMeta({store:'scr',key:p.id},count)}${detail?`<span class="stats">${esc(detail)}</span>`:''}</div></div>`;
+  };
   const armsSkill = () => { const it = itemById(S.eq.weapon); if (it && it.w && it.w !== 'magery') return it.w; return ['swords', 'fencing', 'archery'].reduce((a, b) => rv(b) > rv(a) ? b : a, 'swords'); };
   const pageSkill = p => p.book === 'spell' ? 'magery' : p.book === 'arms' ? armsSkill() : p.book === 'shadow' ? 'stealing' : 'smith';
   const power = c => 1 + .12 * (c - 1), resist = (c, t) => c >= t ? 1 : Math.max(.4, 1 - .2 * (t - c));
@@ -3228,7 +3269,7 @@
       if(cargo.gear)S.inv=S.inv.filter(item=>item.id!==cargo.gear);
       if(cargo.chest)S.furniture.chest--;
       if(cargo.tonic)S.tonics--;
-      if(cargo.scroll)S.prepared--;
+      if(cargo.scroll){S.prepared--;MarketCounter.useBasis(S,'prepared','prepared');}
       if(cargo.fish&&!FishingRecords.release(S,A.world,cargo.fish))return false;
       const paid=CareerContracts.settle(state,S.uid,id,live.stage,here(),farmState().time,evidence);
       if(!paid)return 'The employer cannot pay this stage yet.';
@@ -3460,7 +3501,10 @@
       }
       if(!active.sponsor&&row.id==='shelving'){S.furniture.chest--;S.furniture.shelf--;}
       if(!active.sponsor&&row.id==='medical'){S.tonics--;S.hints--;}
-      if(!active.sponsor&&row.id==='wards')S.prepared-=2;
+      if(!active.sponsor&&row.id==='wards'){
+        S.prepared-=2;
+        for(let i=0;i<2;i++)MarketCounter.useBasis(S,'prepared','prepared');
+      }
       S.gold+=receipt.payout;
       recordOrderAdvancement(receipt,hall);
       delete orderState().ready[S.uid];
@@ -3726,10 +3770,10 @@
     }
     for(const key of ['tonics','bandages'])if(o[key])S[key]=(S[key]||0)+o[key];
     const gold = Math.round((o.gold || 0) * (o.raw ? 1 : 1 + bonus('gold') / 100)); S.gold += gold;   /* o.raw: your own gold back from your body is not a find */ for (const k in (o.mats || {})) S.mats[k] = have(k) + o.mats[k]; if (o.sigils) S.mats.sigil = have('sigil') + o.sigils; if (o.meat) S.meat = (S.meat || 0) + o.meat; for (const k in (o.food || {})) addFood(k, o.food[k]); if (o.hide) S.mats.hide = have('hide') + o.hide; if (o.runes) S.runes = (S.runes || 0) + o.runes; if (o.bless) S.blessd = (S.blessd || 0) + o.bless; if (o.gscr) S.gscr = (S.gscr || 0) + o.gscr; (o.pscr || []).forEach(x => (S.pscr = S.pscr || []).push(x));
-    const scr = (o.scrolls || []).filter(id => !owned(id) && !S.scr[id]); scr.forEach(addScroll);
+    const scr = (o.scrolls || []).filter(id => pageById(id)); scr.forEach(addScroll);
     if (!o.raw && ((o.items || []).some(it => it.unique || it.rarity === 'epic' || it.rarity === 'legendary') || scr.some(id => pageById(id).rare))) Sound.sfx('reward');
     const items = (o.items || []).map(give).filter(Boolean);
-    for(const item of items)if(!o.raw&&item.huntFind&&!item.sold)(S.huntFinds ||= {})[item.huntFind]=true;
+    for(const item of items)if(!o.raw&&item.huntFind&&!item.sold&&!item.secondhand)(S.huntFinds ||= {})[item.huntFind]=true;
     return { gold, tonics:o.tonics||0, bandages:o.bandages||0, mats: o.mats || {}, sigils: o.sigils || 0, meat: o.meat || 0, hide: o.hide || 0, runes: o.runes || 0, bless: o.bless || 0, gscr: o.gscr || 0, pscr: o.pscr || [], food: o.food || {}, dyes, items, scrolls: scr.map(pageById) };
   }
   const capText = x => x.before>=skCap(x.id)?'Individual skill cap reached':x.before>=Progression.target(S,x.id)?'Stopping target reached':`${CAP} total cap. Set a skill to Lower.`;
@@ -5715,8 +5759,12 @@
         if(rnd()<(inst.lk==='l14'?.5:.12+tier*.02))o.runes=1;
       }
     }
+    if(f.live&&!special&&opponent?.hostile&&!opponent.wildlife&&!ent.tutorial&&Techniques.discovery){
+      const learned=Techniques.discovery(S,ent,rnd());
+      if(learned)o.scrolls.push('tech:'+learned);
+    }
     if(carrier){
-      if(f.live&&t>=5&&rnd()<.003)o.scrolls.push('tech:'+pick(Techniques.catalog.filter(d=>d.rare)).id);
+      if((f.live||f.npcHunter)&&t>=5&&rnd()<.003)o.scrolls.push('tech:'+pick(Techniques.catalog.filter(d=>d.rare)).id);
       const dye = maybeDye(f.keeper ? .3 : dungeon ? .04 : .015 + luckValue/4000);
       if (dye) o.dyes = {[dye]:1};
     }
@@ -6793,7 +6841,7 @@
     F.res={grade:'correct',quality:0};F.chips='';F.battleLog=[];F.intent=nextEnemyIntent();F.engaged=true;if(F.ent)F.ent.engaged=true;F.round++;
     resolveF(F.res);
   }
-  function spendCasting() {const cost=castingCost(F.page.c);if(S.prepared>0&&(F.scroll||S.mana<cost)){S.prepared--;F.scroll=false;return true;}if(S.mana<cost)return false;S.mana-=cost;return true;}
+  function spendCasting() {const cost=castingCost(F.page.c);if(S.prepared>0&&(F.scroll||S.mana<cost)){S.prepared--;MarketCounter.useBasis(S,'prepared','prepared');F.scroll=false;return true;}if(S.mana<cost)return false;S.mana-=cost;return true;}
   function enemySteps(steps,rounds,gl,q,context={}) {
     const f=F.foe,e=F.ent,intent=F.intent||nextEnemyIntent(),magic=intent.magic,shield=!!itemById(S.eq.shield);
     const swings=f.swings===0?0:F.animal||F.tutorialSafe?1:Math.max(0,intent.swings-(context.spellRare?1:0));
@@ -7959,6 +8007,8 @@
       return menuRejected('The confirmation does not match. Nothing was deleted.');
     const selected=ticket.kind==='world'||A.cur===ticket.index;
     const deletedUid=ticket.kind==='character'?A.slots[ticket.index]?.uid:null;
+    if(deletedUid&&WorldMarket.pending(A.worlds[A.world],deletedUid))
+      return menuRejected('Withdraw your consignments and collect any outstanding payments or returns before deleting this character.');
     syncA();
     const draft=JSON.parse(JSON.stringify(A));
     const target=DeletionRules.begin(draft,ticket.kind,ticket.index);
@@ -11304,7 +11354,8 @@
   const tradeMarket = e => e.tradeMarket || !e.tradeRole && !!marketSpecialty(e);
   const tradeSpace = () => Math.max(0,CarryLoad.stopMg - 1 - CarryLoad.stats(S).mg);
   const canTradeHere = e => !e?.tradeRole || typeof tradeCounterAvailable!=='function' || tradeCounterAvailable(e);
-  const protectedFromTrade = item => typeof isStarterWeapon === 'function' && isStarterWeapon(item);
+  const protectedFromTrade = item => (typeof isStarterWeapon === 'function' && isStarterWeapon(item)) ||
+    (typeof Quickbar!=='undefined' && Quickbar.bound(S,'weapon',item.id)) || item.ins || item.bless;
   const accepts = (e,item) => !protectedFromTrade(item) && TownTrade.accepts(tradeRole(e),item) &&
     Number.isSafeInteger(worth(item)) && worth(item)>0;
 
@@ -11353,6 +11404,89 @@
       TownTrade.forge(town,role,day,tradeMarket(vendor),{makeItem,variants:WV});
   }
   const tradePreviews = new Map();
+  // These are deterministic comparison samples, never items for sale.
+  const referenceStock=new Map();
+  function exchangeReference(town,lot) {
+    const role=lot.channel==='weapon'?'weaponsmith':'armorer';
+    const day=TownTrade.cycle(TownTrade.day()), key=town+':'+role+':'+day;
+    if(!referenceStock.has(key))
+      referenceStock.set(key,TownTrade.forge(town,role,day,false,{makeItem,variants:WV}));
+    return referenceStock.get(key);
+  }
+  function exchangeInventory(item) {
+    const find=item.huntFind&&(CreatureLoot.dungeonFinds.find(f=>f.id===item.huntFind)||
+      Dungeons.districtFinds().find(f=>f.id===item.huntFind));
+    const lot=MarketAppraisal.inventory(item,find);
+    if(lot)lot.level=equipmentRequirement(item);
+    return lot;
+  }
+  function adventurerSale(actor,town,good,ordinary) {
+    if(!Number.isInteger(town)||town<1||town>8||!A||staleDevice()||!good.item?.marketOrigin&&!good.source)return null;
+    const lot=good.item?exchangeInventory(good.item):MarketAppraisal.scroll(pageById(good.page));
+    if(!lot)return null;
+    const value=MarketCounter.assess({reference:lot=>exchangeReference(town,lot),worth},lot);
+    return WorldMarket.settle(A.worlds[A.world],actor,town,good,lot,value,ordinary);
+  }
+  function exchangeMass(lot,action) {
+    if(lot.legacy&&action!=='buy')return {store:'pscr',value:lot.legacy};
+    if(lot.item)return gearMassRef(lot.item);
+    return lot.store==='scr'?{store:'scr',key:lot.key}:{store:lot.store};
+  }
+  function exchangeContext(vendor,role) {
+    const town=tradeTown(vendor);
+    return {world:A.worlds[A.world],worldId:A.world,actor:S,role,town,worth,
+      reference:lot=>exchangeReference(town,lot),inventory:exchangeInventory,
+      level:progressionView()?.level||1,skill:rpgName,page:pageById,bound:protectedFromTrade,
+      stackBound:store=>typeof Quickbar!=='undefined'&&Quickbar.bound(S,'item',store),
+      chartered:key=>BoatCharters.scrollLots(S,A.world,key).length,
+      fits(lot,action){
+        const mass=ItemMass.measureMg(exchangeMass(lot,action));
+        return !!mass&&mass<=tradeSpace();
+      }};
+  }
+  function exchangeProducts(vendor,role) {
+    const c=exchangeContext(vendor,role);
+    const verbs={buy:'Buy',sell:'Sell',consign:'List for sale',withdraw:'Withdraw',collect:'Collect',return:'Reclaim'};
+    return MarketCounter.choices(c).map(offer=>{
+      const {row,action,details,amount,reason}=offer, lot=row.lot, item=lot?.item;
+      const gear=item&&['weapon','armor'].includes(row.channel);
+      const ticket=MarketCounter.ticket(c,offer);
+      const label=action==='buy'?'Secondhand':verbs[action];
+      const name=label+' · '+(lot?.name||row.name);
+      const destination=action==='consign'?'On consignment':offer.paid?'Purse':'Bag';
+      const status=action==='buy'?'From '+row.seller.name+' · '+Math.ceil((row.due-c.world.worldMarket.time)/60000)+' active min':
+        reason||details.split('\n')[0];
+      const info=[details,lot?.description];
+      if(lot?.store==='scr')info.push(owned(lot.key)?'Already learned. This is one spare copy.':
+        scrollRequirement(pageById(lot.key))||'Read this scroll from your bag to learn it.');
+      if(item?.advancement)info.push('Unused. Reading it still requires the right skill and previous tiers.');
+      if(row.channel==='collectible')info.push('Physical item only. The original discovery stays with its finder.');
+      let icon=row.channel==='collectible'?'gem':'scroll';
+      if(gear){
+        const family=item.w&&(Techniques.family?.(item)||item.w);
+        info.push([bagSlotName(item.slot),family&&rpgName(family),item.rarity,
+          EquipmentRules.QUALITY[item.equipment?.quality]?.name,'Level '+lot.level,
+          MarketAppraisal.condition(item)===1?'Intact':Math.round(100*MarketAppraisal.condition(item))+'% condition'].filter(Boolean).join(' · '),
+          registeredGearStats(item.stats),row.magic,
+          'Insurance '+insFee({...item,shopPrice:row.ask})+' gold per fall',row.comparison);
+        if(action==='buy'){
+          icon='trade-gear:'+c.town+':secondhand-'+row.channel;
+          tradePreviews.set(icon,item);
+        }else icon=inventoryArt('gear',item.id,item.ic,item);
+      }
+      return {id:offer.id,name,icon,stock:1,operation:'exchange',intent:verbs[action],
+        sign:action==='buy'?undefined:'+',note:status,details:info.filter(Boolean).join('\n'),
+        weight:lot&&weightLabel(exchangeMass(lot,action)),equipmentComparison:gear&&GearScreen.inspect(item)?.comparison,
+        quote:()=>({amount,destination,terms:offer.terms,available:!reason,reason}),
+        apply(){
+          if(!registeredContactAllowed(vendor)||!canTradeHere(vendor))
+            return MenuShopHost.failed('Return to the counter.');
+          const result=MarketCounter.apply(exchangeContext(vendor,role),ticket);
+          return result.reason?MenuShopHost.failed(result.reason):
+            MenuShopHost.committed(['worldMarket','gold',lot?.store||'gold'],result);
+        }};
+    });
+  }
   function gearProduct(vendor,row,day,space) {
     const {id,name,price,item,pool,pattern}=row;
     const town=tradeTown(vendor),level=equipmentRequirement(item);
@@ -11428,7 +11562,7 @@
     const {vendor}=live,role=tradeRole(vendor),town=tradeTown(vendor),day=TownTrade.day(),space=tradeSpace();
     // Supply quantities come from the stall basket. Keep distinct purchases
     // and their inspection, comparison and commitment here.
-    const products = [];
+    const products = exchangeProducts(vendor,role);
     const extra = (id,label,icon)=>services.push({id,label,icon});
     const country=live.root==='shop.resident' && SETTLE[role];
     if (country && country.hides) products.push(...ProfessionMerchantView.countryProducts({
@@ -11453,7 +11587,9 @@
     if (role==='dye') products.push(...dyeProducts());
     if (role==='printer') for (const lesson of Learning.CONCEPTS)
       if (A.learning?.introduced?.[lesson.id]) extra('print-'+lesson.id,lesson.title,'scroll');
-    const note = role==='stationer' ? 'Field guides are at the Bookseller.' :
+    const note = role==='jeweler' ? 'Rares dealer · Sell dungeon keepsakes and trophies against funded orders.' :
+      role==='bookseller' ? 'Buy and sell one unused scroll at a time.' :
+      role==='stationer' ? 'Field guides are at the Bookseller.' :
       role==='printer' ? 'Read study sheets from your unlocked lessons for free.' :
       role==='dye' ? 'Bring a vial to preview the color. Application is free.' : undefined;
     return {title:tradeTitle(vendor),balance:{label:'Purse',amount:S.gold},services,products,note,
@@ -12750,7 +12886,7 @@
     if (rnd() * 100 >= o.p) { const junk = !res.ok && rnd() < .35 ? pick(JUNK) : ''; t = res.ok ? 'Right answer, but nothing’s biting. Try another cast.' : junk ? `You pull up ${junk}.` : 'Nothing bites.'; if (junk) ic = /boot/.test(junk) ? 'boot' : /weed|reed/.test(junk) ? 'weed' : /key/.test(junk) ? 'rustkey' : ''; }
     else if (index===-1) { const k = pick(['chest', 'pearl', 'coin', 'bottle']); ic = { chest: 'sunkchest', pearl: 'pearl', coin: 'oldcoin', bottle: 'bottle' }[k];
       if (k === 'chest') { G.items.push(makeItem(rollRarity(luck(), 2), r)); G.gold = rint(10, 25) * r; t = 'The line snags, then gives. Up comes a small locked chest, streaming water.'; } else if (k === 'pearl') { G.gold = 40 * r; t = context.access==='boat'?'An oyster with a pearl inside.':'An oyster with a pearl inside. You sell it on the spot.'; } else if (k === 'coin') { G.gold = 26 * r; t = 'An old gold coin, crusted with barnacles.'; }
-      else { const left = PAGES.filter(p => ['craft','shadow'].includes(p.book) && p.c === Math.min(8, r) && !owned(p.id) && !S.scr[p.id]); if (left.length) G.scrolls.push(pick(left).id); else S.hints++; t = 'A corked bottle with a scroll inside.'; } }
+      else { const left = unopenedPages(PAGES.filter(p => ['craft','shadow'].includes(p.book) && p.c === Math.min(8, r))); if (left.length) G.scrolls.push(pick(left).id); else S.hints++; t = 'A corked bottle with a scroll inside.'; } }
     else t='Practice complete. Look for a highlighted patch to hook a fish.';
     const salvage=index===-1&&['sunkchest','pearl','oldcoin','bottle'].includes(ic)?namedSalvageItems(context,attempt,ic,G):null;
     if(salvage)t+=salvage.text;
@@ -13309,7 +13445,7 @@
     }
     return { pages:Object.keys(S.scr).map(pageById).filter(Boolean).map(page => ({
       id:page.id, name:page.name, icon:'scroll_'+page.book, count:S.scr[page.id], note:scrollBook(page),
-      operation:'inscribe', reason:owned(page.id)?'Already in your book.':null,
+      operation:'inscribe', reason:owned(page.id)?'Already in your book.':scrollRequirement(page),
       terms:[S.scr[page.id],owned(page.id)]
     })) };
   }
@@ -13436,6 +13572,7 @@
             }
           }else{
             BoatCharters.useScroll(S,A.world,good.scroll.id);
+            if(!rows.some(line=>line.source))MarketCounter.useBasis(S,'scr',good.scroll.id);
             if(!--S.scr[good.scroll.id])delete S.scr[good.scroll.id];
           }
           S.gold+=quote.net;
@@ -13633,7 +13770,8 @@
         return registeredContactAllowed(vendor,pageId) &&
           (pageId==='shop.resident' ? !!SETTLE[vendor.role] : shopRoles.has(tradeRole(vendor)));
       },
-      commit: farmCommit, commitSale:commitShopSpecialSale, mounts: Mounts, bankSlots: BANK_SLOTS,
+      commit: farmCommit, commitMarket:change=>farmCommit(change,{market:true}),
+      commitSale:commitShopSpecialSale, mounts: Mounts, bankSlots: BANK_SLOTS,
       bankCustody: ProfessionInventory, bankWorld: () => A.worlds[A.world], bankSnapshot: slotOut,
       bankDescribe(row) {
         const { ref, item, count, kitId } = row;
@@ -13697,7 +13835,7 @@
         circlePages({vendor}) {
           return circleMasterContact() && CE === vendor ? { title: 'Pages for sale',
             subtitle: CIRCLE[vendor.r] + ' Circle · ' + vendor.name,
-            products: registeredPageProducts(vendor.r, true) } : null;
+            products: [...exchangeProducts(vendor,'monastery'),...registeredPageProducts(vendor.r, true)] } : null;
         },
         workshop: () => ({ worldId: A.world, inventory: ProfessionInventory, workshop: WorkshopKits,
           context: kitId => workshopContext(kitId, null),
@@ -14429,7 +14567,10 @@
       else stack('food',key,foodN(key),name,icon,'food');
     }
     for (const [key,count] of Object.entries(S.mats||{})) stack('mats',key,count,matName(key),'mat'+key,'material');
-    for (const [key,count] of Object.entries(S.scr||{})) stack('scr',key,count,pageById(key)?.name||'Page','scroll','scroll');
+    for (const [key,count] of Object.entries(S.scr||{})){
+      const free=count-BoatCharters.scrollLots(S,A.world,key).length;
+      if(free>0)stack('scr',key,free,pageById(key)?.name||'Page','scroll','scroll');
+    }
     for (const [key,count] of Object.entries(S.dyes||{})) stack('dyes',key,count,(spec(key)?.n||key)+' dye','dye-'+key,'bottle');
     for (const [key,count] of Object.entries(S.farmGoods||{})) {
       if (!Farm.good(key)) continue;
@@ -14730,7 +14871,7 @@
     cache(e) {
       if (S.cache[e.cid] !== dayKey() && lockOffer(e,()=>SH.cache(e))) return;
       if (S.cache[e.cid] === dayKey()) return toast('Empty. Come back another day.'); const t = e.r, o = { gold: rint(10, 20) * t, mats: { [t]: rint(1, 3) }, items: rnd() < .3 ? [makeItem(rollRarity(luck()), t)] : [], scrolls: [] };
-      if (rnd() < .35) { const left = PAGES.filter(p => ['craft','shadow'].includes(p.book) && p.c === t && !p.rare && !owned(p.id) && !S.scr[p.id]); if (left.length) o.scrolls.push(pick(left).id); }
+      if (rnd() < .35) { const left = unopenedPages(PAGES.filter(p => ['craft','shadow'].includes(p.book) && p.c === t && !p.rare)); if (left.length) o.scrolls.push(pick(left).id); }
       let reward;
       const cleared = farmCommit(() => {
         if (S.cache[e.cid] === dayKey() || !farmReach(e)) return false;
@@ -16163,10 +16304,11 @@
       loseF({grade:'wrong'},[]);
     },
     adventurerDefeat:e=>DP.victory(e),
-    adventurerLoot(e) {
+    adventurerSale: (actor,town,good,ordinary)=>adventurerSale(actor,town,good,ordinary),
+    adventurerLoot(e,_profile,hunter) {
       const opponent=Dungeons.combatProfile(e);
-      return monsterSpoils({ent:e,inst:e.inst||{},opponent,r:Math.max(1,opponent.circle||e.r),
-        act:'fight',kind:e.inst?.dungeon||e.kind==='dmon'?'dungeon':'monster'},0);
+      return WorldMarket.stamp(monsterSpoils({ent:e,inst:e.inst||{},opponent,r:Math.max(1,opponent.circle||e.r),
+        npcHunter:!!hunter,act:'fight',kind:e.inst?.dungeon||e.kind==='dmon'?'dungeon':'monster'},0),hunter);
     },
     encounterCircle, dojoWin:()=>Techniques.highestDojoWin(S),
     inputBlocked: () => !!S?.blackwakeVoyage || registeredBlocksWorld() || startupPending || boatActive()&&!['walk','arrival'].includes(S.prologue.phase) || !$('#sheet').hidden || !!SB || !$('#enc').hidden || !!ODX || !$('#coach').hidden || !$('#title').hidden,
@@ -17137,7 +17279,8 @@
     if(scroll){
       const lots=BoatCharters.scrollLots(S,A.world,scroll.id);
       const lot=lots.length>=S.scr[scroll.id]?lots[0]:null;
-      lines.push({id:lot&&'scroll:'+lot.id,gold:20*scroll.c,source:lot?.source});
+      const basis=!lot&&S.marketCosts?.['scr:'+scroll.id]?.basis;
+      lines.push({id:lot&&'scroll:'+lot.id,gold:basis?Math.min(20*scroll.c,Math.floor(.75*basis)):20*scroll.c,source:lot?.source});
     }
     return lines;
   }
@@ -17202,7 +17345,7 @@
     if(actor===S)gain(id,difficulty,quality);
     else Progression.gain(actor,id,difficulty,quality,{random:rnd,rest:(actor.rest||0)>now(),study:(actor.boost||0)>now()});
   }
-  function farmCommit(change,{death=false,fishing=false,calendarWork}={}) {
+  function farmCommit(change,{death=false,fishing=false,market=false,calendarWork}={}) {
     if(staleDevice())return 'Reload to use the newer save on this device.';
     const world=A.worlds[A.world], old=world.farm, actor=structuredClone(slotOut(S)),
       oldSlots=world.slots.slice();
@@ -17213,6 +17356,8 @@
     if (previousJourney) world.pilgrimage=structuredClone(previousJourney);
     const previousWater=world.fishingWater;
     const oldCareers=world.careerContracts, oldMarkets=world.regionalMarkets;
+    const oldStock=world.worldMarket, banks=market&&world.adventurers?.people.map(a=>a.bank);
+    if(market&&oldStock)world.worldMarket=structuredClone(oldStock);
     if(oldCareers)world.careerContracts=structuredClone(oldCareers);
     if(oldMarkets)world.regionalMarkets=structuredClone(oldMarkets);
     const previousSupply=world.fishingSupply, previousIceHoles=world.iceHoles;
@@ -17241,6 +17386,11 @@
       if(oldOrders===undefined)delete world.advancementOrders;else world.advancementOrders=oldOrders;
       if(oldCareers===undefined)delete world.careerContracts;else world.careerContracts=oldCareers;
       if(oldMarkets===undefined)delete world.regionalMarkets;else world.regionalMarkets=oldMarkets;
+      if(market){
+        if(oldStock===undefined)delete world.worldMarket;
+        else world.worldMarket=oldStock;
+        if(banks)world.adventurers.people.forEach((a,i)=>{a.bank=banks[i];});
+      }
       world.farm=old;world.slots.splice(0,world.slots.length,...oldSlots);
       if(previousWater===undefined)delete world.fishingWater;
       else world.fishingWater=previousWater;
@@ -18169,6 +18319,8 @@
     if(farmFraction<200)return;
     if(staleDevice()){farmFraction=0;farmTravelFraction=0;return;}
     const ms=Math.floor(farmFraction), walked=Math.min(ms,Math.floor(farmTravelFraction)), gold=f.gold, grown=[];
+    if(!registeredBlocksWorld()&&!calendarSuspended&&!calendarExplicitPause&&S.hp>0&&!S.deathPending)
+      WorldMarket.advance(A.worlds[A.world],ms);
     farmTravelFraction-=walked;
     const paid=Object.values(f.stands).some(s=>s.paid>=f.time)||Object.values(f.workers).some(w=>w.paid>=f.time);
     const cultivating=Farm.tiles(f).some(t=>t.crop&&!Farm.ripe(t.crop));
@@ -20079,8 +20231,8 @@
           reward = { gold: rint(12, 26) * r,
             items: [makeItem(rollRarity(luck(), entity.pk === 'ruin' ? 2 : 1), r)], scrolls: [] };
           if (rnd() < .3) {
-            const pages = PAGES.filter(page => ['craft', 'shadow'].includes(page.book) && page.c === r &&
-              !page.rare && !owned(page.id) && !S.scr[page.id]);
+            const pages = unopenedPages(PAGES.filter(page => ['craft', 'shadow'].includes(page.book) && page.c === r &&
+              !page.rare));
             if (pages.length) reward.scrolls.push(pick(pages).id);
           }
           break;
@@ -21374,12 +21526,12 @@
   function registeredScrollRecord(page) {
     const known = owned(page.id), book = scrollBook(page);
     const technique = page.technique && Techniques.get(page.technique);
-    const requirement = technique && rpgName(technique.discipline) + ' ' + technique.requirement;
+    const requirement = technique && scrollRank(technique);
     const offset = technique && techniquePolicy(technique);
     return { description: [book, requirement, offset, page.src, page.note, known ?
-      'You already know this ability. A stallkeeper or travelling trader will buy the spare scroll.' : null,
+      'Already learned. The bookseller can trade a spare copy.' : 'You can sell an unused copy to a bookseller.',
       weightLabel({ store: 'scr', key: page.id }, S.scr[page.id])].filter(Boolean).join('\n'),
-      actions: known ? [] : [{ id: 'scroll.learn', label: 'Add to the ' + book, ref: { id: page.id } }] };
+      actions: known ? [] : [{ id: 'scroll.learn', label: 'Add to the ' + book, reason:scrollRequirement(page),ref: { id: page.id } }] };
   }
 
   function techniquePolicy(move) {
@@ -22248,6 +22400,7 @@
     if (VisionEffects.active(S)?.id==='liberty-cap') return menuRejected('Wait for the Liberty Cap vision to end.');
     const saved = farmCommit(() => {
       S.gscr--;
+      MarketCounter.useBasis(S,'gscr','gscr');
       S.boost = Math.max(now() + 30 * 60000, S.boost || 0);
       return true;
     });
@@ -22263,6 +22416,7 @@
     if (intent.operation === 'scroll.learn') {
       const page = pageById(id);
       if (!page || owned(id) || !S.scr[id]) return menuRejected('This scroll is unavailable.');
+      if(scrollRequirement(page))return menuRejected(scrollRequirement(page));
       const saved = farmCommit(() => inscribe(id));
       if (saved !== true) return menuRejected(typeof saved === 'string' ? saved : 'This scroll could not be saved.');
       registeredMenus.back();
