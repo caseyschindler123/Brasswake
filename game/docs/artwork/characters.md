@@ -66,7 +66,13 @@ World and doll composition use bounded caches, lazy atlas decoding and semantic 
 
 Dojo students use the shared painted human attack, recoil and recovery poses. The roster still owns names and appearances. Lessons pause ambient sparring and frame the active participants. The packed fighter sheet was retired.
 
+## Fitting a new pose
+
+Both character renderers [measure the crown](../character-assets/renderer-revisions.md#clothing-measurements-and-dye) through the end of the first qualifying run. A registered body height lets them skip the scan for the feet. With no height, measure the full silhouette. During garment tinting, test each row against the original inclusive dye limits before reading pixels. Keep fractional offsets and each renderer’s metal coverage. The [fitting checks](../../qa/rules/field-look.test.cjs) exercise both paths, including plate and chain hems. Cache sizes and eviction order stay unchanged.
+
 ## Decision log
+
+- 2026-12-30. Skip redundant height and dye reads on a new fit while preserving garment masks, registration and cache limits.
 
 - 2026-12-30. Keep compact gait storage under the existing image budget. Preserve original pixels when copying fails and keep scaled turns whole.
 
