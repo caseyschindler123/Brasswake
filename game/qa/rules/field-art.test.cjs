@@ -62,6 +62,105 @@ test('the player and a pursuing NPC use the same painted direction and both carr
   }
 });
 
+function fittingSources(){
+  const src=runtime('rendering/field_painter'),images=[],surfaces=[];
+  let bad=false;
+  const canvas=(width,height)=>{
+    const c={width,height,draws:[],getContext:()=>({
+      drawImage(source,...args){
+        assert.ok(!source.closed,'read from a released donor');
+        c.draws.push([source,...args]);
+      },
+      getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+      putImageData(){}
+    })};
+    surfaces.push(c);
+    return c;
+  };
+  const bitmap=async file=>{
+    const [width,height]=file.endsWith('-cut.webp')?[1136,1280]:file.endsWith('-doll.webp')?[848,768]:
+      file.includes('cut-heads/')?[768,640]:
+      file.endsWith('-turn.webp')?[1320,768]:file.endsWith('1.webp')?[1344,2720]:[1568,2720];
+    const im={file,width:bad&&file.endsWith('-cut.webp')?1:width,height,closed:0,close(){this.closed++}};
+    images.push(im);
+    return im;
+  };
+  const context={bitmap,colorIndex:{Brown:0},document:{createElement:()=>canvas(0,0)},CutPaint:{canvas},
+    CutPlate:{kit:{plates:{}},ramps:{Original:[]}}};
+  const source=src.slice(src.indexOf('const Wardrobe=(()=>{'),src.indexOf('return {init,load,options,make,sheets(look)'))+
+    'return {body,files,load}})();\n'+src.slice(src.indexOf('const Drape=(()=>{'),src.indexOf('return {prepare,gait,strike}'))+
+    'return {prepare}})();\n({Wardrobe,Drape})';
+  return {...vm.runInNewContext(source,context),images,surfaces,badSize:value=>{bad=value}};
+}
+
+test('fitted bodies reuse one turn and compact cut and hand sources across both sexes',async()=>{
+  const {Wardrobe:w,images}=fittingSources();
+  const body=sex=>w.body('tunic',sex,'Original','Standard','Original');
+  const [m,again,f]=await Promise.all([body('m'),body('m'),body('w')]);
+  assert.equal(m,again);
+  assert.equal(images.length,4);
+  const turn=images.find(im=>im.file.endsWith('-turn.webp'));
+  assert.equal(turn.closed,0);
+  for(const im of images.filter(im=>im!==turn))assert.equal(im.closed,1);
+  const sources=await Promise.all([...w.files.values()]);
+  const hands=sources.find(im=>im.width===160);
+  assert.equal(hands.height,144);
+  assert.deepEqual(hands.draws.map(draw=>draw.slice(1)),[
+    [66,293,72,72,0,0,72,72],[284,285,88,72,72,0,88,72],
+    [502,303,72,72,0,72,72,72],[696,299,88,72,72,72,88,72]]);
+  for(const [tile,y] of [[m,0],[f,72]]){
+    assert.equal(tile.draws[0][0],turn);
+    assert.equal(tile.draws[0][2],y?384:0);
+    const cut=tile.draws[1][0];
+    assert.deepEqual(cut.draws[0].slice(1),[0,512,852,256,0,0,852,256]);
+    assert.deepEqual(tile.draws[1],[cut,0,384]);
+    assert.deepEqual(tile.draws[4],[hands,0,y,72,72,528,640,72,72]);
+    assert.deepEqual(tile.draws[5],[hands,72,y,88,72,608,640,88,72]);
+  }
+  assert.equal(sources.reduce((n,c)=>n+c.width*c.height*4,0),4*(1320*768+2*852*256+160*144));
+});
+
+test('a malformed wardrobe decode releases its source and can be replaced without a second turn',async()=>{
+  const {Wardrobe:w,badSize,images}=fittingSources();
+  const fit=()=>w.body('tunic','m','Original','Standard','Original');
+  badSize(true);
+  await assert.rejects(fit(),/Wrong W26 dimensions/);
+  assert.equal(images.find(im=>im.width===1).closed,1);
+  badSize(false);
+  assert.equal((await fit()).width,855);
+  assert.equal(images.length,4);
+});
+
+test('the robe and trousers share a pending hand decode even after six other photos',async()=>{
+  const {Wardrobe:w,images}=fittingSources();
+  const look={sex:'m',suit:'robe',gloves:'Leather'};
+  await w.load(look);
+  await w.load(look);
+  assert.equal(images.filter(im=>im.file==='wardrobe/tunic-doll.webp').length,1);
+  assert.equal(images.length,10);
+  assert.equal(w.files.size,6);
+});
+
+test('walk and run reuse compact western cloak samples while attacks keep the native source',async()=>{
+  const {Drape:d,images,surfaces}=fittingSources();
+  const look={sex:'w',cloak:'royal'};
+  for(const mode of ['walk','run','walk','run'])await d.prepare(look,mode);
+  assert.equal(images.length,2);
+  for(const im of images)assert.equal(im.closed,1);
+  const [walk,run]=surfaces;
+  assert.deepEqual(walk.draws[0].slice(1),[28,1759,116,42,0,0,116,42]);
+  assert.deepEqual(walk.draws[11].slice(1),[1148,2031,116,42,1276,0,116,42]);
+  assert.deepEqual(run.draws[13].slice(1),[1372,2031,116,28,1508,0,116,28]);
+  await d.prepare({sex:'m',cloak:'mark'},'run');
+  assert.equal(walk.width,0,'the oldest compact page is released');
+  assert.equal(surfaces.filter(c=>c.width>0).length,2);
+  await d.prepare(look,'attack');
+  assert.equal(surfaces.filter(c=>c.width>0).length,0);
+  assert.equal(images[3].closed,0);
+  await d.prepare(look,'walk');
+  assert.equal(images[3].closed,1);
+});
+
 // Stall the painter after travel is ready, as on a busy first visit.
 function busyField(){
   const ready=new Map(),requests=[];

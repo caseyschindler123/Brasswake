@@ -5023,12 +5023,38 @@ function memo(map,key,size,task){
  const work=task().catch(error=>{if(map.get(key)===work)map.delete(key);throw error});
  return remember(map,key,work,size)
 }
-function photo(file,w,h){
- return memo(files,file,6,async()=>{
+// A robe, gloves, face and trousers can request more than six files before
+// the first one resolves. Keep outstanding work findable until it settles.
+const opening=new Map(),photoLimit=6;
+async function photo(file,w,h,pack){
+ if(opening.has(file))return remember(files,file,opening.get(file),photoLimit);
+ const work=memo(files,file,photoLimit,async()=>{
   const im=await bitmap(file+'.webp');
-  if(im.width!==w||im.height!==h)throw Error('Wrong W26 dimensions at '+file);
-  return im
- })
+  if(im.width!==w||im.height!==h){
+   im.close?.();
+   throw Error('Wrong W26 dimensions at '+file)
+  }
+  if(!pack)return im;
+  // A packed photo owns this decode. Full turns and face sheets can still
+  // be borrowed by fitted outfits and must keep their original lifetime.
+  try{return pack(im)}finally{im.close?.()}
+ });
+ opening.set(file,work);
+ try{return await work}finally{opening.delete(file)}
+}
+function cutCells(im){
+ const c=canvas(852,256),g=c.getContext('2d',{willReadFrequently:true});
+ g.drawImage(im,0,512,852,256,0,0,852,256);
+ return c
+}
+function handCells(im){
+ // The doll is shared. Preserve each native fist and palm in its own row.
+ const c=canvas(160,144),g=c.getContext('2d',{willReadFrequently:true});
+ for(const [x,y,u,v,row] of [[102,329,328,321,0],[538,339,740,335,72]]){
+  g.drawImage(im,x-36,y-36,72,72,0,row,72,72);
+  g.drawImage(im,u-44,v-36,88,72,72,row,88,72)
+ }
+ return c
 }
 function mixPixel(p,i,rgb,k){
  for(let j=0;j<3;j++)p[i+j]+=k*(rgb[j]-p[i+j])
@@ -5267,21 +5293,21 @@ function body(id,sex,finish,face,dye){
  const dollId=plate||type==='leather'||type==='studded'||type==='chain'?type:'tunic';
  const [turn,cut,doll]=await Promise.all([
    photo((plate?'plate/':'wardrobe/')+type+'-turn',1320,768),
-   photo((plate&&!woman?'plate/':'wardrobe/')+type+'-'+sex+'-cut',1136,1280),
-   photo('wardrobe/'+dollId+'-doll',848,768)
+   photo((plate&&!woman?'plate/':'wardrobe/')+type+'-'+sex+'-cut',1136,1280,cutCells),
+   photo('wardrobe/'+dollId+'-doll',848,768,handCells)
  ]);
  const ramp=CutPlate.ramps[finish].map(row=>row.match(/../g).map(x=>parseInt(x,16)));
  const tile=canvas(855,1024),g=tile.getContext('2d',{willReadFrequently:true}),sy=woman?384:0;
  // SE, E, NE above three cut cels and the front and back turn below.
  g.drawImage(turn,264,sy,792,384,0,0,792,384);
- g.drawImage(cut,0,512,852,256,0,384,852,256);
+ g.drawImage(cut,0,384);
  g.drawImage(turn,0,sy,264,384,0,640,264,384);
  g.drawImage(turn,1056,sy,264,384,264,640,264,384);
  // The two larger portrait hand samples occupy an unused corner of
  // the atlas. They share the wearer's metal finish and skin treatment.
- const fist=woman?[538,339]:[102,329],palm=woman?[740,335]:[328,321];
- g.drawImage(doll,fist[0]-36,fist[1]-36,72,72,528,640,72,72);
- g.drawImage(doll,palm[0]-44,palm[1]-36,88,72,608,640,88,72);
+ const handRow=woman?72:0;
+ g.drawImage(doll,0,handRow,72,72,528,640,72,72);
+ g.drawImage(doll,72,handRow,88,72,608,640,88,72);
  if(woman)nape(g,type);
  if(woman&&plate&&type!=='sunburst'){
   const data=g.getImageData(740,465,72,62),u=data.data;
@@ -12015,7 +12041,17 @@ return {prepare,render,points,rack,paintRack,stats:GaitEngine.stats,brushes:[()=
 // Never borrow a glove, leg or shoulder from the donor character.
 const Drape=(()=>{
  const blank=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+ const panels=new Map(),width=116;
  let sheet=null,fileId='',fabric='',folds=[],surface=null;
+ function crop(im,cloak,sex,mode){
+  const red=cloak==='royal'||cloak==='mark',walk=mode==='walk',n=walk?12:14;
+  const top=sex==='w'?127:108;
+  const h=(red?(walk?169:155):(walk?188:170))-top;
+  const c=blank(width*n,h),g=c.getContext('2d',{willReadFrequently:true});
+  for(let j=0;j<n;j++)
+   g.drawImage(im,j%(n/2)*224+28,(6+Math.floor(j/(n/2)))*272+top,width,h,j*width,0,width,h);
+  return c
+ }
  async function prepare(look,mode){
   const {cloak,sex}=look;
   if(!cloak)return;
@@ -12023,7 +12059,25 @@ const Drape=(()=>{
   const asset=mode==='attack'?cloak+'-turn':name+'-'+sex+(mode==='walk'?1:2);
   const file='folio/cloth/'+asset+'.webp';
   if(fileId!==file){
-   const next=await bitmap(file);
+   let next;
+   if(mode==='attack'){
+    // The transformed attack uses the original texture and interpolation.
+    next=await bitmap(file);
+    for(const page of panels.values())page.width=0;
+    panels.clear()
+   }else{
+    next=panels.get(file);
+    if(!next){
+     const im=await bitmap(file);
+     try{next=crop(im,cloak,sex,mode)}finally{im.close?.()}
+    }
+    // Keep the walk and run crops across changes of pace.
+    panels.delete(file);panels.set(file,next);
+    if(panels.size>2){
+     const [old,page]=panels.entries().next().value;
+     panels.delete(old);page.width=0
+    }
+   }
    sheet?.close?.();sheet=next;fileId=file;folds=[]
   }
   if(fabric!==cloak){fabric=cloak;folds=[]}
@@ -12034,12 +12088,9 @@ const Drape=(()=>{
   const n=p.run?14:12,j=(p.i+(p.d>4?n/2:0))%n;
   if(folds[j])return folds[j];
   const red=look.cloak==='royal'||look.cloak==='mark';
-  const top=look.sex==='w'?127:108;
-  const h=(red?(p.run?155:169):(p.run?170:188))-top;
-  const width=116,swatch=blank(width,h),ctx=swatch.getContext('2d',{willReadFrequently:true});
-  ctx.drawImage(sheet,j%(n/2)*224+28,(6+Math.floor(j/(n/2)))*272+top,width,h,0,0,width,h);
-  const source=ctx.getImageData(0,0,width,h),data=source.data;
-  const w=56,sample=ctx.createImageData(w,h),dst=sample.data;
+  const h=sheet.height,w=56,swatch=blank(w,h),ctx=swatch.getContext('2d',{willReadFrequently:true});
+  const data=sheet.getContext('2d').getImageData(j*width,0,width,h).data;
+  const sample=ctx.createImageData(w,h),dst=sample.data;
   // Keep the broadest run in each row. Bridge up to three highlight
   // pixels and average the limits over adjacent rows before sampling.
   const l=new Int16Array(h),r=new Int16Array(h);
@@ -12069,7 +12120,7 @@ const Drape=(()=>{
    }
   }
   if(!red)GaitEngine.finish(sample,w,h,{key:look.cloak},3);
-  swatch.width=w;ctx.putImageData(sample,0,0);
+  ctx.putImageData(sample,0,0);
   return folds[j]=swatch
  }
  function cloth(g,look,d,x,y,u,v,wave,lift,tile){
