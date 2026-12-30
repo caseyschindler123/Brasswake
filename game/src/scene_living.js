@@ -98,10 +98,14 @@
     const closing=Math.max(790,sunset+160-((rank*3)%8)*54);
     return minute>=opening+offset&&minute<closing+offset;
   }
+  function streetReserved(m,x,y){
+    const cell=y*m.w+x;
+    return m.doorApproaches?.has(cell)||m.stairApproaches?.has(cell)||m.venueGroundLandings?.has(cell)||
+      m.venueStairs?.has(cell)||m.measuredStairs?.has(cell)||m.shopCustomers?.has(cell)||!npcWanderDestination(m,x,y);
+  }
   function streetDeparture(e,slot,time){
     // Never extend a wait on a service approach or the lesson contact.
-    const cell=e.y*world.w+e.x;
-    if(world.doorApproaches?.has(cell)||world.stairApproaches?.has(cell)||!npcWanderDestination(world,e.x,e.y))return null;
+    if(streetReserved(world,e.x,e.y))return null;
     // Separate slots for the eight locals, Aldermoot's larger crowd and
     // harbour crew. A coprime stride spreads neighbouring slots over 10–90s.
     const start=e.sub==='Harbour crew'?44:e.sub==='Aldermoot'?8:0;
@@ -112,6 +116,27 @@
     const [x,y]=tallyView?tallyView.project(e.fx+.5,e.fy+.5,regionalElevation(map,e.fx,e.fy)):
       [(e.fx+.5)*T-cam.x,(e.fy+.5)*T-cam.y];
     return x>=-36&&y>=-20&&x<=vw+36&&y<=vh+70;
+  }
+  // Sample the existing hold once a second. An idle resident turns one
+  // compass point and back, without overriding a conversation or alarm.
+  function streetGlance(e){
+    const state=LIVING_NPCS.get(e),look=state?.glance;
+    if(!look||e.t>look.at)return;
+    if(e.t<=0||e.tx!=null||e.hidden||e.chase||e.engaged||e.returning||e.combat||
+        e.watchId||e.venueActivity||e.livingActivity!==look.target.activity||
+        e.dir!==look.dir||e.npcFacing!==look.facing||Math.hypot(e.fx-P.fx,e.fy-P.fy)<3||
+        !look.turned&&!streetInView(e)){
+      state.glance=null;return;
+    }
+    const dx=look.target.faceX-e.x,dy=look.target.faceY-e.y;
+    if(look.turned){
+      faceActor(e,dx,dy);
+      state.glance=null;
+    }else{
+      const sign=state.seed%2?1:-1;
+      faceActor(e,dx-sign*dy,dy+sign*dx);
+      look.turned=true;look.at=e.t-2;look.dir=e.dir;look.facing=e.npcFacing;
+    }
   }
   function stepStreetHours(dt){
     let hours=world.streetHours;
@@ -139,19 +164,24 @@
       const active=streetShift(e,slot,time);
       if(first&&active&&!e.hidden&&e.tx==null&&!e.livingActivity)
         e.t=Math.max(e.t||0,streetDeparture(e,slot,time)??0);
-      if(active===!row.asleep)continue;
+      if(active===!row.asleep){
+        if(active&&e.t>0&&e.npcLook)streetGlance(e);
+        continue;
+      }
       if(e.hidden&&!row.asleep)continue;
       const i=e.y*world.w+e.x;
       // Finish a visible walk at a frontage, or cross out of view first.
       // A reload or a sleep already supplied a scene transition.
       if(!reset&&streetInView(e)&&(!e.streetDoor||e.tx!=null||Math.hypot(e.fx-P.fx,e.fy-P.fy)<3))continue;
       if(active){
-        if(world.occ.has(i)||world.solid[i]||heroOverlaps(e.x,e.y)||!npcWanderDestination(world,e.x,e.y))continue;
+        if(world.occ.has(i)||world.solid[i]||heroOverlaps(e.x,e.y)||streetReserved(world,e.x,e.y))continue;
         e.hidden=false;
         if(e.solid)world.occ.set(i,e);
         e.t=streetDeparture(e,slot,time)??1+(slot*11)%17;
       }else{
         if(world.occ.get(i)===e)world.occ.delete(i);
+        const state=LIVING_NPCS.get(e);
+        if(state){state.path=[];state.glance=null;}
         e.hidden=true;
         e.tx=e.ty=null;
         e.fx=e.x;e.fy=e.y;
@@ -177,14 +207,13 @@
       let best=distance(e),move;
       for(const [dx,dy] of D4){
         const nx=e.x+dx,ny=e.y+dy,d=Math.hypot(nx-x,ny-y);
-        if(d<=best||!npcWanderDestination(map,nx,ny)||!livingNpcPublic(e,lane,nx,ny,true)||
-           map.stairApproaches?.has(ny*map.w+nx)||!npcStepClear(e,dx,dy))continue;
+        if(d<=best||!livingNpcPublic(e,lane,nx,ny,true)||!npcStepClear(e,dx,dy))continue;
         if(map.ents.some(other=>!other.hidden&&!other.dead&&(other.adventurer||other.watchId)&&
           other.x===nx&&other.y===ny))continue;
         best=d;move=[dx,dy];
       }
       if(!move)continue;
-      if(state)state.path=[];
+      if(state){state.path=[];state.glance=null;}
       const [dx,dy]=move;
       faceActor(e,dx,dy);
       sit(map,e,e.x+dx,e.y+dy);
@@ -207,7 +236,7 @@
     if(x<1||y<1||x>=m.w-1||y>=m.h-1||Math.hypot(x-state.home[0],y-state.home[1])>8
       ||m.solid[i]||!publicNpcGround(m,e,i)
       ||(m.reg&&m.reg[i]!==e.r)||(m.venueRoofs&&m.venueRoofs.has(i))
-      ||(m.doorApproaches&&m.doorApproaches.has(i)))return false;
+      ||streetReserved(m,x,y))return false;
     if(e.roam&&(x<e.roam[0]||y<e.roam[1]||x>e.roam[2]||y>e.roam[3]))return false;
     if(occupied){
       const who=m.occ.get(i);
@@ -215,15 +244,15 @@
     }
     return true;
   }
-  function livingNpcReach(e,state) {
+  function livingNpcReach(e,state,occupied=false) {
     const m=state.map,start=e.y*m.w+e.x,parent=new Map([[start,-1]]),queue=[start];
+    const steps=[[0,-1],[1,0],[0,1],[-1,0]];
     // The eight-tile home radius contains fewer than 225 cardinal cells.
     for(let head=0;head<queue.length&&head<225;head++){
       const i=queue[head],x=i%m.w,y=Math.floor(i/m.w);
-      const steps=[[0,-1],[1,0],[0,1],[-1,0]];
       for(let n=0;n<4;n++){
         const [dx,dy]=steps[(n+state.seed%4)%4],xx=x+dx,yy=y+dy,next=yy*m.w+xx;
-        if(parent.has(next)||!npcWanderDestination(m,xx,yy)||!livingNpcPublic(e,state,xx,yy)||!landmarkStepClear(m,x,y,xx,yy))continue;
+        if(parent.has(next)||!livingNpcPublic(e,state,xx,yy,occupied)||!landmarkStepClear(m,x,y,xx,yy))continue;
         parent.set(next,i);queue.push(next);
       }
     }
@@ -233,7 +262,7 @@
     const m=state.map,stops=[];
     const offer=(x,y,faceX,faceY,activity,door=false)=>{
       if(!parent.has(y*m.w+x)||Math.abs(x-state.home[0])+Math.abs(y-state.home[1])<2)return;
-      if(stops.some(p=>p.x===x&&p.y===y))return;
+      if(stops.some(p=>Math.hypot(p.x-x,p.y-y)<3))return;
       stops.push({x,y,faceX,faceY,activity,door});
     };
     for(const b of m.blds){
@@ -241,7 +270,8 @@
       for(const d of b.plan.doors){
         const xx=b.x+d.outside.x,yy=b.y+d.outside.y;
         const activity=['work','warehouse'].includes(b.slot)?'unload':b.slot==='tavern'?'rest':'browse';
-        for(const offset of [-3,-2,2,3])offer(xx+(d.facing.y?offset:0),yy+(d.facing.x?offset:0),b.x+d.x,b.y+d.y,activity,true);
+        const offsets=state.seed%2?[-3,-2,2,3]:[3,2,-2,-3];
+        for(const offset of offsets)offer(xx+(d.facing.y?offset:0),yy+(d.facing.x?offset:0),b.x+d.x,b.y+d.y,activity,true);
       }
     }
     for(const p of m.props||[]){
@@ -262,15 +292,33 @@
     }
     return stops.slice(0,6);
   }
+  function streetWalkTo(e,x,y){
+    const dx=x-e.x,dy=y-e.y;
+    faceActor(e,dx,dy);e.mv=[dx,dy];e.livingActivity='walking';e.streetDoor=false;
+    sit(map,e,x,y);e.tx=x;e.ty=y;e.t=0;
+    return true;
+  }
   function livingNpcStep(e,dt) {
     if(!map||map!==world||map.dungeon||map.venue||!P||!e||e.dead||e.busy||e.tx!=null
       ||!streetResident(e))return false;
     if(e.t>0)return true;
     let state=LIVING_NPCS.get(e);
+    if(streetReserved(map,e.x,e.y)){
+      // The opening may have changed under a waiting resident. Take one
+      // legal step off it before considering any long stop.
+      const lane=state||{map,home:[e.x,e.y]};
+      for(const [dx,dy] of D4){
+        const x=e.x+dx,y=e.y+dy;
+        if(!livingNpcPublic(e,lane,x,y,true)||!npcStepClear(e,dx,dy))continue;
+        if(state){state.path=[];state.glance=null;}
+        return streetWalkTo(e,x,y);
+      }
+      e.t=.75;return true;
+    }
     if(!state||state.map!==map){
       const home=Array.isArray(e.home)?e.home.slice():[e.x,e.y];
       const seed=[...(e.name||'')].reduce((n,ch)=>(n*31+ch.charCodeAt(0))>>>0,e.x*17+e.y*23);
-      state={map,home,seed,index:0,path:[],stops:[],failures:0};
+      state={map,home,seed,index:0,path:[],stops:[],failures:0,visits:0};
       if(!livingNpcPublic(e,state,e.x,e.y)){e.t=30+seed%45;return true;}
       state.stops=livingNpcStops(e,state,livingNpcReach(e,state));
       if(state.stops.length<2){e.t=30+seed%45;return true;}
@@ -280,22 +328,25 @@
     if(e.x===target.x&&e.y===target.y){
       faceActor(e,target.faceX-e.x,target.faceY-e.y);
       e.streetDoor=target.door;
-      e.livingActivity=target.activity;e.mv=null;e.t=30+(state.seed+state.index*13)%61;
+      // Keep the same range, but avoid repeating the same pause on every lap.
+      const beat=state.seed+state.visits++*23;
+      e.livingActivity=target.activity;e.mv=null;e.t=30+beat%61;
+      if(e.npcLook)state.glance={target,at:e.t-10-beat%13,dir:e.dir,facing:e.npcFacing};
       state.index=(state.index+1)%state.stops.length;state.path=[];state.failures=0;return true;
     }
     if(!state.path.length){
-      const parent=livingNpcReach(e,state);let i=target.y*map.w+target.x;
+      const parent=livingNpcReach(e,state,true);let i=target.y*map.w+target.x;
       if(!parent.has(i)){
         state.index=(state.index+1)%state.stops.length;e.t=1;return true;
       }
       while(parent.get(i)!==-1){state.path.unshift([i%map.w,Math.floor(i/map.w)]);i=parent.get(i);}
     }
     const [x,y]=state.path[0],dx=x-e.x,dy=y-e.y;
-    if(!npcWanderDestination(map,x,y)||!livingNpcPublic(e,state,x,y,true)||!npcStepClear(e,dx,dy)){
+    if(Math.abs(dx)+Math.abs(dy)!==1||!livingNpcPublic(e,state,x,y,true)||!npcStepClear(e,dx,dy)){
       e.t=.45+Math.min(.3,Math.max(0,dt||0));state.path=[];
       if(++state.failures>=3){state.index=(state.index+1)%state.stops.length;state.failures=0;e.t=1.4;}
       return true;
     }
-    faceActor(e,dx,dy);e.mv=[dx,dy];e.livingActivity='walking';e.streetDoor=false;
-    sit(map,e,x,y);e.tx=x;e.ty=y;e.t=0;state.path.shift();state.failures=0;return true;
+    state.path.shift();state.failures=0;
+    return streetWalkTo(e,x,y);
   }

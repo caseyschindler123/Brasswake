@@ -849,6 +849,29 @@
     return path;
   }
 
+  // A single sidestep followed by a fresh long route can lead straight
+  // back to the blocked tile. Keep the bypass and the original ferry leg.
+  const travelerCourtesy=.55, travelerRetry=3.5;
+  function travelerBypass(e,path){
+    const free=(x,y)=>!blocked(x,y,e)&&!heroOverlaps(x,y)&&!map.estates?.building.has(y*map.w+x)&&
+      (map!==world||chartRouteOpen(map,x,y));
+    // Four steps ahead leaves room for two sideways steps even on the
+    // open street, within the existing 90-node local search budget.
+    let join=Math.min(3,path.length-1);
+    while(join>0&&!free(...path[join]))join--;
+    if(!join)return false;
+    const bypass=Companion.route(pointOf(e),path[join],free,90,0,
+      (x,y,nx,ny)=>creatureEdgeClear(x,y,nx,ny)&&!buildingFloorHit(map,e.venueFloor,x,y,nx,ny,Movement.radius));
+    if(!bypass.length||!npcStepClear(e,bypass[0][0]-e.x,bypass[0][1]-e.y))return false;
+    path.splice(0,join+1,...bypass);
+    return true;
+  }
+
+  function abandonTravelerVisit(stop){
+    stop.at=stop.originalAt;
+    delete stop.visit;delete stop.host;
+  }
+
   function remoteWalk(a,rt){
     return a.hp>0&&!a.scene&&!a.lodged&&!a.wait&&!a.voyage&&!a.landing&&!a.rb&&!a.pursuit&&
       !a.hunt&&!a.returning&&!rt.path&&!rt.failures&&!rt.engagement&&!rt.evading;
@@ -895,11 +918,11 @@
         view.pendingWalks.push({a,rt,stop,start:a.at.slice(),elapsed:dt});
         return;
       }
+      rt.blocked=0;
       rt.path=travelerPath(a,stop,rt);
       if(!rt.path){
         if(stop.visit){
-          stop.at=stop.originalAt;
-          delete stop.visit;delete stop.host;
+          abandonTravelerVisit(stop);
           return;
         }
         rt.failures=(rt.failures||0)+1;
@@ -935,21 +958,26 @@
       rt.credit=0;
       const next=rt.path[0];
       if(!npcStepClear(e,next[0]-e.x,next[1]-e.y)){
-        rt.blocked=(rt.blocked||0)+dt;
-        if(rt.blocked<.55)return;
-        const alternate=LiveCombat.pathStep(pointOf(e),rt.path[Math.min(5,rt.path.length-1)],
-          (x,y)=>blocked(x,y,e)||heroOverlaps(x,y),{range:0,maxNodes:90,edgeClear:creatureEdgeClear});
-        if(alternate){rt.path=null;combatMove(e,alternate,dt,speed,false);}
-        else if(rt.blocked>3.5){rt.path=null;rt.blocked=0;a.wait=.75;}
-        return;
-      }
-      rt.blocked=0;
-      if(a.scene&&!a.returning&&rt.style.pause&&rt.path.length>1){
+        const before=rt.blocked||0;
+        rt.blocked=before+dt;
+        // Check the next step on every tick. Search only once per courtesy
+        // interval while someone stands in the way.
+        if(rt.blocked<=travelerRetry&&Math.floor(before/travelerCourtesy)===Math.floor(rt.blocked/travelerCourtesy))return;
+        if(!travelerBypass(e,rt.path)){
+          if(rt.blocked>travelerRetry){
+            if(stop.visit)abandonTravelerVisit(stop);
+            rt.path=null;rt.blocked=0;a.wait=.75;
+          }
+          return;
+        }
+      }else if(a.scene&&!a.returning&&rt.style.pause&&rt.path.length>1){
         const after=rt.path[1];
         if(after[0]!==e.x && after[1]!==e.y && Math.random()<.45)e.rest=rt.style.pause+1/speed;
       }
-      rt.path.shift();
-      combatMove(e,next,dt,speed,false);
+      rt.blocked=0;
+      combatMove(e,rt.path.shift(),dt,speed,false);
+      // A long frame can finish a whole step without an in-flight tick.
+      if(e.tx==null)a.at=pointOf(e);
       return;
     }
     rt.credit=(rt.credit||0)+dt*speed;
