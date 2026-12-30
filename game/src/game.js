@@ -5760,7 +5760,7 @@
     }
     if(opponent?.hostile&&!opponent.wildlife){
       const roll=CreatureLoot.hostileRoll(t,dungeon,special,rnd);
-      o.gold=roll.gold*(opponent.id==='b804'&&!special?1.75:1);
+      o.gold=roll.gold*(CreatureLoot.identity(ent)==='b804'&&!special?2:1);
       if(roll.slot)o.items.push(makeItem(rollRarity(luckValue,special?1:0,true),t,roll.slot,undefined,{ordinaryHunt:true}));
     }
     if(special&&opponent?.hostile){
@@ -5982,12 +5982,12 @@
       const timingPower=(1+(f.countercast||0)+(f.aimedShot?.1:0))*(es.relicCounter || 1);
       const equipped=itemById(S.eq.weapon);
       const effective=Sneaking.effective(rv('stealth'),Techniques.burden(S));
-      const stealthPower=Backstab.factor(effective)+(f.freshAmbush?.008*Math.min(effective,rv('hiding'),skill):0);
+      const stealthPower=Backstab.factor(effective)+(f.freshAmbush?.018*Math.min(effective,rv('hiding'),skill):0);
       const fieldSpell=spell&&profile?.hostile&&!trial;
       const focus=fieldSpell?Math.max(0,1-Techniques.burden(S)):0;
-      const magic=spell?Techniques.spellPower(skill)+focus*(.18+.004*skill):1;
+      const magic=spell?Techniques.spellPower(skill)+focus*(.52+.003*skill):1;
       const regionalPower=opponentCombat?.guardSkill?
-        Math.max(.18,Math.exp(-.08*Math.max(0,opponentCombat.guardSkill-skill))):1;
+        Math.max(.04,Math.exp(-.22*Math.max(0,opponentCombat.guardSkill-skill))):1;
       const power=Techniques.power(d,es.hp,es.max,exposed);
       const swings=d.id==='theft.cut-and-run'?1:d.discipline==='theft'?2:W.swings;
       const strike=EquipmentRules.attack({weapon:equipped,skillId:equipped?.w||discipline,skill,
@@ -6055,7 +6055,7 @@
       const damage=Math.max(crushing?maxHp():1,force);
       DP.interrupt(true);
       S.hp=Math.max(0,S.hp-damage);if(intent.manaDrain)S.mana=Math.max(0,S.mana-intent.manaDrain);
-      Scene.FX.hit('me','−'+damage,'#f08070',!!release,!spell&&defended>0);renderHud();return damage;
+      Scene.FX.hit('me','−'+damage,'#f08070',!!release,!spell&&defended>0,false,e,spell);renderHud();return damage;
     },
     defeat:(e,es)=>{if(e.rankedOpponent)return finishRankedBout(false);retireLiveFight();openF({...es.config,live:true,ent:e,st:'after',instant:true,pline:'The enemy landed a lethal attack.',foe:{hp:es.hp,max:es.max,diff:es.config.diff},res:{grade:'wrong'},queryPower:0});loseF({grade:'wrong'},[]);},
     victory:(res,gains,f)=>{
@@ -7416,7 +7416,8 @@
       const label=(a.slot!==null?'Slot '+(a.slot+1)+': ':'')+a.name+(stock!==null?' · '+stock+' left':'')+(a.targetName?(a.name==='Snoop'?' · ':' from ')+a.targetName:'')+
         (a.countercast?' · Countercast ready':'')+(a.sqlRequired?' · SQL required':'')+(lock?' · '+lock:'')+
         (a.repeating?' · Tap again to stop':reason?' · '+reason:'');
-      const accessible=edit&&a.slot!==null?'Edit slot '+(a.slot+1)+' · '+a.name:label;
+      const accessible=edit&&a.slot!==null?'Edit slot '+(a.slot+1)+' · '+a.name:
+        a.id.startsWith('basic.')?'Attack · '+label:label;
       if(button.getAttribute('aria-label')!==accessible)button.setAttribute('aria-label',accessible);
       button.querySelector('.action-recovery i').style.width=(ready?100:a.eligible?Math.round(100*(a.recoveryFraction||0)):0)+'%';
       const meta=button.querySelector('.action-meta'),text=a.id==='steal'?(a.reason||a.targetName):a.id==='hide'&&CONCEAL.hidden?Math.ceil(CONCEAL.steps)+' steps':a.eligible&&!ready?Math.max(.1,a.remaining||view.recovery.remaining).toFixed(1)+'s':a.mana?a.mana+' mana':a.stamina?a.stamina+' stam.':'';
@@ -19618,7 +19619,7 @@
       const pieces = HousingFurnishings.pieces(home);
       if(visit.mount){
         const choices=HousingFurnishings.mountOptions(S,home,room.floor,visit.mount);
-        const items=choices.map(({id,it,existing})=>({id,name:it.name,icon:it.ic,
+        const items=choices.map(({id,it,existing})=>({id,name:it.name,icon:inventoryArt('gear',it.id,it.ic,it),
           note:existing?'Return '+existing.name+' to bag and fit this instead':'Fit to '+choices[0].base.name}));
         const item=items.find(row=>row.id===entry.detailsId);
         return {available:true,homeName:home.name,mount:visit.mount,items,details:item?.note,detailIcon:item?.icon,

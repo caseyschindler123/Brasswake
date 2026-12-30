@@ -47,9 +47,8 @@ const PilgrimageCompetitionFight = (() => {
     const grand=mode==='official'&&circle===8;
     if(mode==='official')config.rank=[0,54,61,69,76,83,89,96,100][circle]-
       (fighter.master||grand?0:4);
-    // Regional opponents reward preparation without a minimum level or a loss
-    // on the clock. The Grand uses the trial guard and timed rules below.
-    if(mode==='official'&&!grand)config.guardSkill=[0,50,55,61,67,73,79,86][circle]-(fighter.master?0:3);
+    // Regional opponents reward preparation without requiring a particular level.
+    if(mode==='official'&&!grand)config.guardSkill=[0,51,56,62,69,76,83,91][circle]-(fighter.master?0:3);
     if(grand){
       Object.assign(config,{hp:270,stamina:60,recovery:config.recovery*.72});
       if(fighter.style!=='punish')Object.assign(config,{windup:.65,reach:2.1,pattern:'sweep'});
@@ -63,7 +62,8 @@ const PilgrimageCompetitionFight = (() => {
   }
   // Per-bout, never persisted. The official ticket still owns the only settlement.
   function clock(region,mode) {
-    return mode==='official'&&region===8?{seconds:45,attacks:8}:null;
+    if(mode!=='official')return null;
+    return region===8?{seconds:45,attacks:8}:{seconds:60,attacks:14};
   }
   function advanceClock(timer,dt,paused,resolving) {
     if(!timer||paused)return '';

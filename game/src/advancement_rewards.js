@@ -61,7 +61,12 @@ const AdvancementRewards = (() => {
     [63, ['elite:b801@8','elite:b802@8','elite:b803@8']],
     [70, ['b804@8','dungeon:8:b804@8']],
     [94, ['elite:b804@8']],
-  ]) for (const key of keys) creatureXP.set(key,xp);
+  ]) for (const key of keys) {
+    // Pay the return trip through a dungeon. The premium is tied to that
+    // encounter, and never depends on the hero, level, or party.
+    const rate=key.startsWith('dungeon:')?1.6:xp>=10?1.12:1;
+    creatureXP.set(key,Math.round(xp*rate));
+  }
   function killXP(danger, key) {
     if(!Number.isFinite(danger)||danger<0)return 0;
     if(creatureXP.has(key))return creatureXP.get(key);

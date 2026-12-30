@@ -16,7 +16,8 @@ test('Grand timing excludes SQL, includes missed attacks and waits for the commi
   assert.equal(grand.diff,100);
   assert.ok(regular.foe.hp<grand.foe.hp);
   assert.equal(grand.opponent.trial.guardSkill,100);
-  assert.equal(fights.clock(7,'official'),null);
+  assert.deepEqual(fights.clock(7,'official'),{seconds:60,attacks:14});
+  assert.equal(fights.clock(1,'practice'),null);
   assert.equal(fights.clock(8,'spectator'),null);
   const timer=fights.clock(8,'official');
   assert.equal(fights.advanceClock(timer,90,true,false),'');

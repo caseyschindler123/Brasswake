@@ -7030,8 +7030,13 @@
           g.beginPath();g.moveTo(sx,sy);g.lineTo((X+sx)/2+3,(Y+sy)/2-3);g.lineTo(X,Y);g.stroke();
         }
         g.translate(X,Y);
+        if(s.from||s.to){
+          const [x,y]=tallyEffectPoint(...(s.from||s.to),4,ox0,oy0);
+          g.rotate(s.from?Math.atan2(Y-y,X-x):Math.atan2(y-Y,x-X));
+        }
         if(s.large)g.scale(1.65,1.65);
-        if(!paintStrike(g,materialRow(s.style.id),s.phase==='cast'?0:3,15+u*11))Effects.drawMagic(g,s.style,s.phase,u);
+        g.globalAlpha*=s.phase==='cast'?1:(1-u*u)*(s.phase==='fizzle'?.4:1);
+        if(!paintStrike(g,materialRow(s.material||s.style.id),s.phase==='cast'?0:3,15+u*11))Effects.drawMagic(g,s.style,s.phase,u);
         g.restore();continue;
       }
       if(!s.row||s.row===1||s.row===3&&s.f===2){
@@ -7048,7 +7053,9 @@
       const one = s.f != null, fi = artFx(s.row || 0, one ? s.f : Math.min(3, Math.floor(u * 4)));
       if (fi) { const k = one ? .65 + .35 * Math.min(1, u * 3) : 1; g.save(); g.globalAlpha = one ? Math.min(1, (1 - u) * 2.5) : 1; if (s.flip && !s.row) { g.translate(2 * X, 0); g.scale(-1, 1); } g.drawImage(fi, X - lw(fi) * k / 2, Y - lh(fi) * k / 2, lw(fi) * k, lh(fi) * k); g.restore(); continue; } if (s.row) continue; g.strokeStyle = `rgba(255,255,240,${1 - u})`; g.lineWidth = 2.5; g.lineCap = 'round'; g.beginPath(); g.arc(X + (s.flip ? 4 : -4), Y, 9, (s.flip ? Math.PI : 0) - 1.1 + u * 1.6, (s.flip ? Math.PI : 0) + .2 + u * 1.6); g.stroke(); }
     for (const s of shots) { const u=Math.min(1,s.t/FLIGHT),[X,Y]=tallyEffectPoint(s.x+(s.tx-s.x)*u,s.y+(s.ty-s.y)*u,6,ox0,oy0);
-      g.save(); g.translate(X, Y); const [dx,dy]=projectHeading(s.tx-s.x,s.ty-s.y);g.rotate(Math.atan2(dy,dx));
+      const [x0,y0]=tallyEffectPoint(s.x,s.y,6,ox0,oy0);
+      const [x1,y1]=tallyEffectPoint(s.tx,s.ty,6,ox0,oy0);
+      g.save(); g.translate(X,Y);g.rotate(Math.atan2(y1-y0,x1-x0));
       if (s.style) {
         if(!paintStrike(g,materialRow(s.style.id),u<.35?1:2,23,-4))Effects.drawMagic(g,s.style,'flight',u);
       }
@@ -8992,7 +8999,8 @@
     const dx=ex-sx,dy=ey-sy;
     const x=sx+dx*p,y=sy+dy*p;
     g.save();g.translate(x,y);
-    g.rotate(Math.atan2(dy,dx));
+    const heading=dx||dy?[dx,dy]:projectHeading(...(s.facing||[0,1]));
+    g.rotate(Math.atan2(heading[1],heading[0]));
     if(casting&&Math.hypot(dx,dy)>.01)g.translate(5,0);
     if(s.magic){
       const frame=casting?0:flying?(u<.35?1:2):3;
@@ -9032,15 +9040,8 @@
       }
       g.save();g.translate(x,y);g.rotate(Math.atan2(ey-sy,ex-sx));
       if(style){
-        if(attack.burst){
-          const glow=g.createRadialGradient(1,0,1,0,0,15);
-          glow.addColorStop(0,'#fff1c1');glow.addColorStop(.34,'#ffad50');glow.addColorStop(1,'transparent');
-          g.fillStyle=glow;g.fillRect(-18,-15,34,30);
-          g.fillStyle='#f1873a';g.globalAlpha=.65;
-          for(let i=0;i<5;i++)g.fillRect(-9-i*4,Math.sin(age*22+i*1.8)*4,2,2);
-        }
-        g.globalAlpha=1;
-        if(attack.type!=='shot'||!paintStrike(g,materialRow(attack.style),age<.12?1:2,attack.burst?31:22,-5))
+        const shot=attack.type==='shot';
+        if(!paintStrike(g,materialRow(attack.style),shot?(age<.12?1:2):0,attack.burst?31:22,shot?-5:0))
           Effects.drawMagic(g,style,attack.type==='line'?'cast':'flight',attack.delay?age/attack.delay:age);
       }else{
         g.strokeStyle='#f5d9a2';g.lineWidth=1.5;
@@ -9169,6 +9170,7 @@
     const style=Effects.creatureSpell(flight.attack.style);
     if(!style)return;
     slashes.push({x:flight.at[0],y:flight.at[1],t:0,d:.35,style,phase:'impact',
+      from:flight.origin,material:flight.attack.style,
       line:flight.attack.type==='line'?flight.origin:null,large:!!flight.attack.burst});
     emit('spellHit',style);
   }
@@ -9179,12 +9181,12 @@
     shots = shots.filter(s => {
       if (s.t < FLIGHT) return true;
       const miss = s.impact && (String(s.impact.txt) === 'miss' || String(s.impact.txt) === '0');
-      if (s.style) slashes.push({ x: s.tx, y: s.ty, t: 0, style: s.style, phase: miss ? 'fizzle' : 'impact', d: .36 });
-      if (s.impact) landHit(s.impact.b, s.impact.txt, s.impact.col, s.style, s.impact.guarded, s.impact.wounded);
+      if (s.style) slashes.push({ x: s.tx, y: s.ty, from:[s.x,s.y], t: 0, style: s.style, phase: miss ? 'fizzle' : 'impact', d: .36 });
+      if (s.impact) landHit(s.impact.b, s.impact.txt, s.impact.col, s.style, s.impact.guarded, s.impact.wounded,[s.x,s.y]);
       return false;
     });
   }
-  function landHit(b, txt, col, style, guarded=false, wounded=false) {
+  function landHit(b, txt, col, style, guarded=false, wounded=false,from,painted=false) {
     const B = who(b);
     if (!B) return;
     const text=String(txt), healing=text[0]==='+';
@@ -9201,7 +9203,9 @@
       if (family) emit('wound', family);
     }
     if (!miss && !healing) {
-      B.flash = .16; if (!style) slashes.push(b === 'me' ? { x: B.fx, y: B.fy, t: 0, row: 3, f: 2, d: .3 } : { x: B.fx, y: B.fy, t: 0, row: 1 });
+      B.flash = .16;
+      if(!style&&!painted&&from)slashes.push({x:B.fx,y:B.fy,t:0,from,
+        ...(b==='me'?{row:3,f:2,d:.3}:{row:1})});
       anims.push({ t: 0, d: .16, f: u => { B.ax = Math.sin(u * Math.PI * 3) * .07; }, end: () => { B.ax = 0; } });
     }
     floats.push({ e: b, txt: text, col: col || '#fff', born: performance.now(), t: 0, dx: (Math.random() - .5) * 26 });
@@ -9210,12 +9214,13 @@
     if(!P)return;
     P.atkDuration=AD?.painted?.actions===12 ? .5 : .3;
     P.atk=P.atkDuration;
-    P.atkFacing=target&&(definition||kind==='archery')?npcFacingTarget(P,target,P.d8):null;
+    P.atkFacing=target?npcFacingTarget(P,target,P.d8):null;
     FieldIntent.remember(P,definition,kind);
   }
   const FX = {
     painted(cue,weapon,definition){
       if(!P||!map)return;
+      cue.facing=DIRV[Object.keys(FACING_D8)[P.d8??0]];
       if(cue.phase!=='impact'){
         beginPlayerAction(definition, cue.magic?'spell':cue.arrow?'archery':'hit',{fx:cue.tx,fy:cue.ty});
         if(cue.phase==='cast')P.atk=P.atkDuration=cue.d;
@@ -9286,7 +9291,7 @@
         if (a !== 'me') emit('creature', Effects.attackSound(A));
         style = style || Effects.spell(1); emit('cast', style);
         if(a==='me'&&definition?.discipline==='magery')return;
-        slashes.push({ x: A.fx, y: A.fy, t: 0, style, phase: 'cast', d: FLIGHT });
+        slashes.push({ x: A.fx, y: A.fy, to:[B.fx,B.fy], t: 0, style, phase: 'cast', d: FLIGHT });
         shots.push({ x: A.fx, y: A.fy, tx: B.fx, ty: B.fy, target: b, style, t: 0 }); return;
       }
       emit(a !== 'me' ? 'creature' : kind === 'fencing' ? 'thrust' : kind === 'archery' ? 'bow' : 'swing', a !== 'me' ? Effects.attackSound(A) : null);
@@ -9296,10 +9301,10 @@
       if(!AD?.painted||(a!=='me'&&!A.npcLook))anims.push({ t: 0, d: .2, f: u => { const s = Math.sin(u * Math.PI) * .45; A.ax = dx / d * s; A.ay = dy / d * s; }, end: () => { A.ax = A.ay = 0; } });
       slashes.push({ x: B.fx, y: B.fy, t: 0, from:[A.fx,A.fy],flip: dx < 0 });
     },
-    hit(b, txt, col, immediate=false, guarded=false, wounded=false) {
+    hit(b, txt, col, immediate=false, guarded=false, wounded=false,source,painted=false) {
       const s=!immediate&&shots.find(s=>s.target===b&&!s.impact);
       if(s && String(txt)[0]!=='+')s.impact={b,txt,col,guarded,wounded};
-      else landHit(b,txt,col,undefined,guarded,wounded);
+      else landHit(b,txt,col,undefined,guarded,wounded,source&&[source.fx,source.fy],painted);
     }
   };
   function musicContext() {
