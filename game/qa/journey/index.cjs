@@ -392,6 +392,7 @@ module.exports = [
   require('./corpse-bag.cjs'),
   require('./carry.cjs'),
   require('./stable.cjs'),
+  require('./quickbar.cjs'),
   require('./almanac.cjs'),
   require('./workday.cjs'),
   require('./wall-run.cjs'),
