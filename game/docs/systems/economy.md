@@ -63,6 +63,29 @@ Vendor receipts contribute to spendable gold when the sale occurs. Equipped and 
 
 - Always pair a coin illustration with its numeric value. The five positive ranges are 1, 2–9, 10–39, 40–99 and 100 or more. A different pile size never changes a price.
 
+### Secondhand counters
+
+Every public town has four independent positions. One serial follows a listing everywhere it appears. Open **Buy** to review another seller’s offer and **Sell** to review immediate payment, list an item, withdraw it or collect the proceeds. The [registered merchant review](../guides/menus.md) retains the active counter and shows the terms for one item. A listing is never a new copy of the ordinary catalog. Regional stock also includes permanent sword, axe and mace choices at the same regional weapon price.
+
+| Position | Specialist | Shared access |
+| --- | --- | --- |
+| Weapon | Weaponsmith, including staves | Fletcher for bows |
+| Armor | Armorer, including off-hands | Clothier for cloth and leather |
+| Scroll | Bookseller for unused studies, prepared scrolls, pages, techniques and advancement items | Monastery page counter for techniques and advancement |
+| Collectible | Jeweler’s rares service | Documented physical dungeon keepsakes and trophies only |
+
+**Custody.** One original must leave the seller’s bag. A traveler carries proof from its own monster kill through the normal route and sale stop. A successful dealer payment replaces that item's ordinary appraisal. Inspections, visits, rests, poker and leisure stops generate nothing. Stolen items cannot enter the exchange. The existing Wayfarer fence remains separate. Exclude worn or shortcut-bound items, protected starters, quest goods, insured or blessed equipment, charter units, personal awards and partly used charges. Returning a found item to storage preserves its identity. A purchased find gives no personal discovery credit.
+
+**Reading scrolls.** Sell a first copy or spare without changing what the character knows. An unused purchased page enters the bag. The original skill and secondary requirements still apply on learning a technique. Level and power tiers remain sequential. Older physical power scrolls become the equivalent native tier only on a completed sale. Keep the charter share and the older spare-page route intact. New nonpersonal page drops prefer missing pages, then permit copies. Personal mastery claims stay with the original hero.
+
+**Pricing.** [Appraisal](../../src/economy/market_appraisal.js) compares rolled stats and usable magic with local alternatives. Display hardware has no effect. At the reference rolls, the Kingmaker Bow at 51 receives a 1,075 gold bid and 1,290 ask. The Glass Surveyor’s Spear at 65 receives 645 and 774. The White Hart Longbow at 51 receives 675 and 810. A stronger alternative can lower the quote. An unmatched named piece requires a funded order. The resale cap for bought goods is 75% of cost, rounded down, including specialist resale. Stack units with multiple costs use the lowest basis first. The four rare techniques have trial bids of 1,970 for Kingsfall, 1,095 for Mirror Riposte, 2,905 for Gale Shot and 2,750 for Unwrite.
+
+**Funding and time.** [World stock](../../src/economy/world_market.js) starts with a revolving 4,000 gold balance per public town. It never resets by date. Dealers ask the rounded bid plus 20%. Consignment pays nothing up front. High-value items, advancement goods, collectibles and named finds lacking a price match need a local patron with sufficient uncommitted deposits. One patron can never pledge the same balance twice. A player purchase releases that reservation. Otherwise maturity checks the named traveler again, debits the bank once on sale and retires the item to private use. Unmatched dealer stock closes at zero recovery. A failed consignment returns the exact item for collection. Withdraw before settlement or collect from a corresponding specialist in any town. No self-purchase or second payout.
+
+An offer lasts 10–30, 30–90, 90–180 or 180–480 active minutes according to demand. Useful effects count against the permanent substitute, and later markets turn over more quickly. The first town keeps listings open at least 30 minutes. Full menus, SQL pauses, suspended play, sleep, a closed app and playing another world never move these timers. Ordinary featured stock retains its local-date rule.
+
+**Calibration.** Replaying 3,643 historical candidate arrivals across 16 synthetic worlds for 46.5 active hours each with 500 gold initially deposited per traveler and no additional deposits produced 35.4% active-time gear coverage and 20.1% magic weapon coverage. The median posting lasted 77 minutes. With empty patron banks there were no timed receipts. These are projections from the earlier candidate list and main stat, with a fixed catalog day per seed. Actual journeys, buyer balances and visit coverage can differ. Keep the [settlement checks](../../qa/rules/world-market.test.cjs) and [real counter journey](../../qa/journey/secondhand.cjs) with the [counter adapter](../../src/economy/market_counter.js).
+
 ## 9. Spending (the sinks)
 
 | Sink | Cost |
@@ -105,6 +128,8 @@ For reproduction, start at 1227. Multiply the previous seed by 1,664,525, add 1,
 Match map, route, earned gear and SQL ability. Count travel, returns, menus, failures and recovery as foreground time, excluding sleep jumps. Subtract recurring costs from realized sales and payments. Separate capital costs, unsold goods, one-time rewards and capped XP. In the two-seed swords study, both 60- and 120-second returns missed the 55–70 hour level-50 target with the proposed XP change. Both slower runs earned less. Keep the existing curve and measure actual return trips before retuning.
 
 ## Decision log
+
+- 2026-12-30. Route proven monster finds through normal traveler settlement, keep separate specialist positions, fund timed orders from real deposits and trade unused scrolls independently of learning. Preserve the existing local calendar and ordinary buyers.
 
 - 2026-12-27. Plan fixed regional stock and shared daily limits. Keep household payments and existing buyer budgets separate from purse purchases.
 

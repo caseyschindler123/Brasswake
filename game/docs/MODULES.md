@@ -76,7 +76,7 @@ The [effects budget](../effect-budget.cjs) checks the packaged audio inventory i
 
 [Guide](systems/economy.md) · [Check](../qa/rules/boundaries.test.cjs) · New code in `economy/`
 
-**economy**  [town_trade.js](../src/economy/town_trade.js)
+**economy**  [town_trade.js](../src/economy/town_trade.js) · [market_appraisal.js](../src/economy/market_appraisal.js) · [world_market.js](../src/economy/world_market.js) · [market_counter.js](../src/economy/market_counter.js)
 
 **Root**  [forage_buyers.js](../src/forage_buyers.js) · [regional_markets.js](../src/regional_markets.js)
 

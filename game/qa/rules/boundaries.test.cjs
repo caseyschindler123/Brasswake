@@ -223,7 +223,11 @@ test('all public patterns use real fits, grades, masses and matching shared offe
   for (let town=1; town<=8; town++) for (let day=0; day<4; day++) {
     const stock=role=>TownTrade.forge(town,role,day,false,factory);
     const arms = stock('weaponsmith'), protection = stock('armorer');
-    assert.deepEqual(arms.map(row=>row.price),[20,20,20,20,...Array(4).fill(weapons[town-1]),featured[town-1]]);
+    assert.deepEqual(arms.map(row=>row.price),[20,20,20,20,...Array(6).fill(weapons[town-1]),featured[town-1]]);
+    const blades=arms.filter(row=>row.line==='regional'&&row.item.w==='swords').map(row=>row.item.v);
+    assert.equal(blades.filter(v=>v<=2).length,1);
+    assert.equal(blades.filter(v=>v===3||v===4).length,1);
+    assert.equal(blades.filter(v=>v===5||v===6).length,1);
     assert.deepEqual(arms.slice(0,4).map(row=>row.item.w),['swords','fencing','archery','magery']);
     assert.equal(arms[2].name,'Ash short bow');
     const [robe,jerkin,mail,plate,off,head,hands,shield,cloak,scholar]=armor[town-1];

@@ -28,6 +28,14 @@ The selection screen offers Delete a character and Delete this world. Both requi
 
 ## Write protection
 
+### Secondhand custody
+
+The optional world record `worldMarket` version 1 holds active milliseconds, next maturity, revision, serial, funds, stock, claims, cumulative totals and the latest 64 receipts. Existing saves open without it. First settlement creates it. Export, restore and character switches keep the same clock and serials. An invalid record blocks trading instead of replenishing reserves. No new save envelope or storage key is required.
+
+Use the actor UID and world, never a display name. An active consignment, unclaimed payment or returned item blocks character deletion until collected. Allow up to eight unsettled consignments per character. A complete world deletion still clears the whole household. A house replacement never moves a counter's escrow. The personal `marketCosts` map tracks purchased stack units and their lowest paid basis through the bank or body. Placing them at home transfers that cost with the piece. Exact gear carries its own receipt and purchase basis. Keep legacy charter quantities separate.
+
+The stall reviews a single serial and immutable terms. Confirmation reads that contact, actor, scope and quote again, then writes through the existing account authority. A rejected write restores all affected balances and inventory. Independently played offline devices still have separate copies. See [trading](economy.md#secondhand-counters) and the [interrupted purchase journey](../../qa/journey/secondhand.cjs).
+
 Each save creates one fresh learning snapshot per populated world and serializes it with each of that world's characters. Treat those snapshots as read-only. Reuse a validated exploration string only on the same current-format chart object while the string is unchanged. Recheck map rights, waypoints, daily locks, dungeon progress and interiors each save. Ownership reads at writes, account transitions and entry checkpoints stay live. A motionless player on dry ground needs no extra water movement check.
 
 Current-format slots require distinct character IDs within each world. An ambiguous device roster opens recovery and retains its original bytes. A malformed import cannot replace a working roster. Duplicate display names and IDs in separate worlds remain supported.
@@ -87,6 +95,8 @@ The active worker first checks for a verified offline shell. Otherwise a control
 - **Multiplayer:** discussed and set aside.
 
 ## Decision log
+
+- 2026-12-30. Preserve world stock and actor claims on every ordinary save path. Block deletion of a consignor with pending property and verify purchase interruption with a failed device write.
 
 - 2026-12-29. Check the hosted shell before execution to prevent stale history navigation. Retain complete offline installations. Upgrade the backup envelope to fence older writers without changing the primary save, portable backup or cloud identity.
 

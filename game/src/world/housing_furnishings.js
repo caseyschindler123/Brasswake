@@ -40,6 +40,7 @@ const HousingFurnishings = (() => {
   const stackMaps = ['food', 'mats', 'scr', 'dyes', 'farmGoods', 'furniture', 'houseGoods'];
   const counters = ['meat', 'bandages', 'tonics', 'hints', 'runes', 'blessd', 'gscr', 'prepared'];
   const arrays = ['inv', 'deeds', 'pscr'];
+  const paidKey=(store,key)=>store==='scr'||store==='prepared'||store==='gscr'?store+':'+(key||store):null;
   const held = (slot, source) => source.key ? slot[source.store]?.[source.key] : slot[source.store];
   const indexOf = (list, source) => {
     if (source.store === 'inv') return list.findIndex(value => value.id === source.key);
@@ -60,11 +61,20 @@ const HousingFurnishings = (() => {
         counters.includes(store) && !key)) return null;
     const count = held(slot, source);
     if (!Number.isSafeInteger(count) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > count) return null;
+    if(store==='scr'&&Object.values(slot.boats?.starterCharters||{}).some(c=>
+      c?.owner===slot.uid && (c.scrolls?.[key]?.length||0)>count-quantity))return null;
+    const costKey=paidKey(store,key), paid=costKey&&slot.marketCosts?.[costKey];
+    const payload={store,key,quantity};
+    if(paid){
+      const n=Math.min(quantity,paid.count);
+      payload.marketCost={count:n,basis:paid.basis};
+      if((paid.count-=n)<=0)delete slot.marketCosts[costKey];
+    }
     if (key) {
       if (quantity === count) delete slot[store][key];
       else slot[store][key] = count - quantity;
     } else slot[store] = count - quantity;
-    return {store, key, quantity};
+    return payload;
   }
   function receive(slot, payload, farmLimit) {
     if (!payload || typeof payload !== 'object') return false;
@@ -83,6 +93,13 @@ const HousingFurnishings = (() => {
     if (!Number.isSafeInteger(count) || !Number.isSafeInteger(quantity) || quantity < 1) return false;
     if (store === 'farmGoods' && Object.values(slot.farmGoods || {}).reduce((total, n) => total + n, 0) + quantity > farmLimit) return false;
     if (store === 'houseGoods' && Object.values(slot.houseGoods || {}).reduce((total, n) => total + n, 0) + quantity > BAG_LIMIT) return false;
+    if(payload.marketCost){
+      const costKey=paidKey(store,key), prior=slot.marketCosts?.[costKey];
+      const {count:n,basis}=payload.marketCost;
+      if(!costKey||!Number.isSafeInteger(n)||n<=0||n>quantity||!Number.isSafeInteger(basis)||basis<1||
+          !Number.isSafeInteger(n+(prior?.count||0)))return false;
+      (slot.marketCosts||={})[costKey]={count:n+(prior?.count||0),basis:Math.min(basis,prior?.basis??basis)};
+    }
     if (key) (slot[store] ||= {})[key] = count;
     else slot[store] = count;
     return true;
