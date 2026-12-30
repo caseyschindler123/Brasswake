@@ -127,7 +127,37 @@ For reproduction, start at 1227. Multiply the previous seed by 1,664,525, add 1,
 
 Match map, route, earned gear and SQL ability. Count travel, returns, menus, failures and recovery as foreground time, excluding sleep jumps. Subtract recurring costs from realized sales and payments. Separate capital costs, unsold goods, one-time rewards and capped XP. In the two-seed swords study, both 60- and 120-second returns missed the 55–70 hour level-50 target with the proposed XP change. Both slower runs earned less. Keep the existing curve and measure actual return trips before retuning.
 
+### Capital spending and livelihoods · December 2026 experiments
+
+Keep home, hull and advancement prices stable while players test the combined rules. The main tradeoff is **how long to postpone a home to afford a higher level cap**. The following are dated study results. They set no new prices, rewards or player restrictions.
+
+The second tuning candidate used seven builds × five SQL and travel profiles × eight seeds. It left a median 72,786 gold after ordinary expenses, compared with 59,642.5 on the earlier tuning pass. Both samples include unfinished runs. Reconcile every hero from 55 gold plus earnings less equipment, upkeep and losses. Debit purchases in sequence at town transitions or close, preserving 2,000 gold through subsequent recorded town and level balances. This uses hindsight, leaves original casualty losses intact and excludes unrecorded dips between checkpoints. It measures buying power. It assumes access to a vendor, legal site and berth, with no extra journey time, combat benefits, resale, free upgrades or spending the same gold twice.
+
+| Priority in the second candidate | Result in 280 runs |
+|---|---|
+| Cottage, one clearance, basic weapon rack and armor stand | All funded the 6,100 gold total. Median cottage purchase at 11.49 hours |
+| Add skiff, 45 gold pole and 50,000 gold Level-Cap Tome | 188 funded the full 56,745. Of 215 reaching level 50, 183 funded it |
+| Same goods, tome first | 206 funded the tome, including 190 at level 50. Only 196 afforded a cottage, at a median 36.94 hours among buyers |
+| Upgrade by price difference | 180 funded a manor including one clearance. None funded a castle |
+| Kingmaker, Gale Shot, cottage, one clearance, highest-priced rack and stand, lugger, pole and tome | 46 could cover 80,316 gold if both rare listings appeared |
+
+The same first-home basket including skiff and tome was affordable in 194 runs without a reserve and 181 with 5,000 held back. Paying for a tome confers no qualification to read it. Earned tomes, lucky finds and actual dealer availability can change the decision. These are simulated debits on earlier campaign traces, separate from live transaction checks. Recheck after major route or XP changes.
+
+**Insurance.** At the 1,290 reference ask, the Kingmaker costs 258 from the bank per covered fall. Six paid falls exceed a 1,500 gold bless deed. Seven earlier fast runs, each replayed with this one item continuously equipped and ten charges replenished only at town visits, produced four runs with at least one unfunded claim. One lost the item on an unrecovered body. This isolates claim exposure. Actual equipment changes, spell requirements and play style affect survival.
+
+**Livelihood pilots.** Compare net gold per elapsed hour, counting travel, queries, retries and consumed inputs. Give unsold goods no cash value and keep household funds separate. These earlier standalone projections cannot be added to campaign income. All proposed changes remain experiments.
+
+| Activity | Observed tradeoff in the model | Decision to test |
+|---|---|---|
+| Fishing | The same 4.97 catches per hour produced 463 gold by charter versus 417 by skiff. A common quote left the charter at 372 after 45 in fees. One available fishing ground reduced trophy fishing from 2,239 to 439 | Check actual grounds and regional pricing before reducing hull costs |
+| Farming | Timely spring oats at rank 60 earned 1,214 on four plots, 1,169 on eight and 28 on four with missed care. Eight left 15 units unsold per wave | Show the care window, remaining household purse and staffing cost |
+| Foraging | At rank 95, one ready buyer yielded 858 and two yielded 1,543. Paying only the improvement over the best prior sample in the six-minute window raised two-buyer XP from 126 to 232 per hour with identical cash | Keep each receipt single-use and preserve the on-shift reduction |
+| Taming | A third lesson raised pony earnings from 289 to 350. A Glasshorn needed 60 in extra feed for 12 more at sale, reducing hourly earnings from 204 to 174 | Show marginal cost and keep personal mounts viable |
+| Workshop and wages | With practiced SQL at rank 90, bought inputs left 1,914 on Circle I swords and a 10,731 loss on Circle VIII. Supplied orders at 170 gold and 203 XP, three per 12 movement minutes, modeled 1,894 gold and 2,262 XP. Master contracts returned 1,123 and 1,908 after failures | Test supplied orders without an item to resell. Preserve earned stages, contract limits and a single elapsed clock |
+
 ## Decision log
+
+- 2026-12-30. Retain existing capital prices and profession rules after separate spending and job pilots. Record conditional rare purchases, missed insurance claims and the cost of delaying a home. Reassess against matched campaigns after progression tuning.
 
 - 2026-12-30. Route proven monster finds through normal traveler settlement, keep separate specialist positions, fund timed orders from real deposits and trade unused scrolls independently of learning. Preserve the existing local calendar and ordinary buyers.
 
