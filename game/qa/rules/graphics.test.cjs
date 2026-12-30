@@ -48,6 +48,57 @@ const source = ['character_data', 'character_bank'].map(name =>
   fs.readFileSync(path.join(__dirname, '../../src', name + '.js'), 'utf8')).join('\n');
 const { bank, keys } = vm.runInNewContext(source + '\n({bank: CharacterBank, keys: Object.keys(CharacterData.routes)})');
 
+test('compact walk and run sheets restore native coordinates and keep scaled sources intact',async()=>{
+  let state='ready',writes=[],canvas;
+  class OffscreenCanvas{
+    constructor(width,height){this.width=width;this.height=height;canvas=this}
+    getContext(){
+      if(state==='missing')return null;
+      return {isContextLost:()=>state==='lost',drawImage:(src,...args)=>writes.push(args)};
+    }
+    transferToImageBitmap(){
+      if(state==='failed')throw Error('Allocation failed');
+      return {width:this.width,height:this.height};
+    }
+  }
+  const storage=vm.runInNewContext(source+'\ncreateClothStorage()', {OffscreenCanvas,createImageBitmap(){}});
+  let compact=0,cells=0,bytes=0,original=0;
+  const files=new Map(bank.data('cloth').filter(r=>['Walk','Run','Turn'].includes(r.action)).map(r=>[r.file,r]));
+  for(const [file,r] of files){
+    writes=[];
+    const cols=r.cols,rows=r.action==='Turn'?2:10;
+    const im={width:r.width*cols,height:r.height*rows};
+    const packed=await storage.pack(file,im);
+    if(r.action==='Turn'){
+      assert.equal(packed,im,'keep the original coordinates of scaled donors');
+      continue;
+    }
+    assert.notEqual(packed,im,file);
+    compact++;
+    original+=im.width*im.height*4;bytes+=packed.width*packed.height*4;
+    assert.equal(canvas.width,0,'temporary surface released');
+    assert.equal(writes.length,cols*rows);
+    for(let v=0;v<rows;v++)for(let u=0;u<cols;u++){
+      const [x,y,w,h,s,t]=writes[v*cols+u],dx=x-u*r.width,dy=y-v*r.height;
+      assert(dx>=0&&dy>=0&&dx+w<=r.width&&dy+h<=r.height,file);
+      const g={drawImage:(...args)=>assert.deepEqual(args,[packed,s,t,w,h,dx-112,dy,w,h],file)};
+      assert.equal(storage.draw(g,packed,u,v,-112,0),true);
+      cells++;
+    }
+  }
+  assert.equal(compact,69);
+  assert.equal(cells,4480);
+  assert(bytes<original*.51);
+  const im={width:1344,height:2720};
+  assert.equal(await storage.pack('unknown.webp',im),im);
+  assert.equal(await storage.pack('plate-m2.webp',im),im,'source dimensions must match');
+  for(state of ['missing','failed','lost']){
+    assert.equal(await storage.pack('plate-m1.webp',im),im);
+    assert.equal(storage.draw(null,im,0,0,0,0),false);
+    assert.equal(canvas.width,0);
+  }
+});
+
 test('character decodes share requests, leave room for visible sheets and drain after errors', async () => {
   const started = [], complete = new Map();
   const routes = {a:'a',alias:'a',b:'b',c:'c',d:'d',e:'e',f:'f'};

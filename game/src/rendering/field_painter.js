@@ -1,5 +1,5 @@
 // Shared pose fitting and paint composition. Keep the worker self-contained for offline builds.
-function createFieldPainter(self,here,local){
+function createFieldPainter(self,here,local,clothStorage){
 'use strict';
 const postMessage=(msg,transfer)=>self.postMessage(msg,transfer);
 const document={createElement(k){if(k!=='canvas')throw Error('Expected canvas');return local?globalThis.document.createElement('canvas'):new OffscreenCanvas(2,2)}};
@@ -9969,7 +9969,9 @@ async function readImage(k){
  }
  if(tasks.has(path))return tasks.get(path);
  const request=(async()=>{
-  const im=await bitmap(path);
+  const source=await bitmap(path);
+  const im=clothStorage&&k.startsWith('folio/cloth/')?await clothStorage.pack(k.slice(12),source):source;
+  if(im!==source)source.close?.();
   const bytes=4*im.width*im.height;
   while(decoded.size && resident+bytes>cap){
    const [old,frame]=decoded.entries().next().value;
@@ -10031,7 +10033,8 @@ function clothCell(panel,key,contact){
  if(dir.includes('W')){g.translate(w,0);g.scale(-1,1)}
  const source='S SE E NE N'.split(' ').indexOf(dir.replace('W','E'));
  const u=key%r.cols,v=source*Math.ceil(r.frames/r.cols)+Math.floor(key/r.cols);
- g.drawImage(im,u*w,v*h,w,h,0,0,w,h);g.resetTransform();
+ if(!clothStorage?.draw(g,im,u,v,0,0))g.drawImage(im,u*w,v*h,w,h,0,0,w,h);
+ g.resetTransform();
  if(id.suit==='knight'&&!id.armorPalette){
   const pix=g.getImageData(0,0,w,h);
   CharacterArmed.finish(pix,w,h,r,source);g.putImageData(pix,0,0)
