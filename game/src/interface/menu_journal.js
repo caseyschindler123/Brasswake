@@ -113,7 +113,7 @@ const MenuJournal = (() => {
           action('journal.lessons', 'Optional SQL practice', 'secondary', 'ledger.progress')] },
       { ...base, id: 'journal.active', title: 'Current tasks', entryPoints: ['journal.active', 'hud.trackedTask'],
         sections: [], slots: [], actions: [read, ...controls] },
-      { ...base, id: 'journal.tasks', title: 'Tasks', entryPoints: ['journal.tasks'],
+      { ...base, id: 'journal.tasks', title: 'Quests', entryPoints: ['journal.tasks'],
         sections: sections.slice(0, 2), slots: [], actions: [tabs, read, ...controls] },
       { ...base, id: 'journal.detail', title: 'Journal entry', entryPoints: ['journal.inspect', 'page', 'ltable'],
         sections: [], slots: ['details', 'dock'], actions: [

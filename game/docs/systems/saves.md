@@ -40,6 +40,10 @@ If another tab is still playing, a new save there can immediately retire a reloa
 
 ## Supported formats
 
+**Hero quickbar.** [Quickbar.normalize](../../src/player/quickbar.js) accepts the optional character record `quickbar` with `v: 1` and exactly eight `slots`. Each slot is null or a `kind` and `id` pair. Kinds are `action`, `skill`, `item` and `weapon`. Preserve the native gear ID type. The binding carries no copy of property, quantity, learning status or resource. Revalidate at use. A valid empty layout is authoritative. Keep the first duplicate reference and leave later copies empty. Preserve an unrecognized version or incompatible slot array unchanged and make editing unavailable.
+
+When the record is absent, migrate the original four learned bindings in place. Fill the old Hide location if free. If occupied, keep the learned ability and show a one-time conflict notice until Hide is assigned. The former bandage or potion preference goes to the fifth position even at zero stock. Leave all other positions empty. Repeating the migration leaves assignments, intentional removals, learned records and recovery times alone. The field edit lock belongs to the current session. It starts locked. See [binding checks](../../qa/rules/quickbar.test.cjs).
+
 **Trade records.** Character slots gain optional `tradeDays`, `tradeReceipt` and `harvestedCrops`. Gear carries `shopBasis` for paid cost and `shopPrice` for insurance. Household `farm.seedOrders` stores each replacement crop’s workday. Older slots may prove harvest from personal journal entries. A missing record starts empty. Test purchase, failed write, reload, export, import, multiple characters and date reversal. Deliberate clock changes and restoration of older exports remain outside the guarantee.
 
 - **Account envelope.** Version 10 carries progression era 1, the selected world, three households, revision and save time. The plain JSON account lives under `brasswake.acct.v10`. The optional account adapter uses the separate `acct-progression-v1` document. The new game leaves earlier keys and the old remote document untouched.
@@ -87,6 +91,8 @@ The active worker first checks for a verified offline shell. Otherwise a control
 - **Multiplayer:** discussed and set aside.
 
 ## Decision log
+
+- 2026-12-30. Planned for integration. Introduce optional v1 quickbar references on the hero and migrate legacy selections once. Preserve unsupported formats without rewriting them.
 
 - 2026-12-29. Check the hosted shell before execution to prevent stale history navigation. Retain complete offline installations. Upgrade the backup envelope to fence older writers without changing the primary save, portable backup or cloud identity.
 
