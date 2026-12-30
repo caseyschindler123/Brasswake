@@ -59,7 +59,7 @@ The [catalog](../../src/economy/town_trade.js) uses fixed rolls and the ordinary
 
 ## Decision log
 
-- 2026-12-30 · Planned. Preserve artwork families and original item IDs while deriving the active combat skill, casting role and armor burden from real gear. Include the cast and basic damage multipliers in equipment comparisons.
+- 2026-12-30. Preserve artwork families and original item IDs while deriving the active combat skill, casting role and armor burden from real gear. Include the cast and basic damage multipliers in equipment comparisons.
 
 - 2026-12-27. Prevent new enchants on the character’s protected starter while retaining previously paid upgrades.
 - 2026-12-27. Plan fixed base rolls for regional patterns and retain material, slot and equip checks.

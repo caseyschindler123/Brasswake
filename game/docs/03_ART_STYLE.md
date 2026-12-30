@@ -127,7 +127,7 @@ Physical stalls use projected rails and posts with retained soil and bedding. Th
 
 ## Spell effects
 
-`src/rendering/effects.js` draws compact canvas cast rings, projectiles and impacts for the eight existing spell Circles. Their silhouettes are electricity, frost dart, sun beam, branching lightning, flame, crystal shards, swirling snow and orbiting fragments; colours follow those materials. Rare pages add an outer ring and trailing sparks. Effects stay around the caster/target and avoid full-screen flashes. Existing packed art still supplies weapon strikes and green healing sparkles. This release adds no raster assets and does not change prompts, raw art, packing coordinates or accepted asset hashes.
+Use the [painted attack sheet](ARTWORK.md#directional-combat-art) for cast, projectile, impact and blade effects. Orient each attack along its screen path after projecting both ends through the current camera. Reversing the shot also reverses the trail. A targetless cast uses the actor’s facing. Keep swings, gliding lunges and retrievals on existing body performances. The hero stays visible as a muted silhouette while hidden. Preserve readable silhouettes, cover and reduced effects. Keep green healing cues and the fallback for legacy effects.
 
 ## Generating art
 
@@ -415,6 +415,8 @@ The original frontal paintings used these materials. For the packed registration
 The approved study used three 1024 × 512 plates for the reed bank, willow wood and tidal inlet, with a 73 × 78 hart layer. The encounter uses the 410 × 440 profile art/f/F12_2.webp. [Habitat framing](../src/taming_habitats.js) owns all 24 views and pose contacts.
 
 ## Decision log
+
+- 2026-12-30. Aim painted releases and impacts through the game camera and keep body timing independent of damage.
 
 - 2026-12-29. Match ground-floor poker scale to the gallery where the floor permits. Preserve the surveyed Tallyport table and reuse the painted fittings.
 

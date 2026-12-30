@@ -49,7 +49,7 @@ New Character starts with a name field and one text option for each class. Next 
 - **Spending and retraining.** Open Development in the Character menu or tap the level badge to preview and confirm whole-point changes. A new character has a ten-skill-point correction. A retraining scroll reclaims up to ten skill points or two attribute points into the corresponding pool. A partially used scroll keeps its mode and remaining charges with that character. A save that leaves progression unchanged keeps a point-only review valid. If you spend points elsewhere, review the change again. Using an unbound scroll requires that same scroll in your bag at confirmation.
 - **First earned level.** The level badge gives one slow pulse once it is available to the character, with a steady outline for reduced motion. Character development shows how to choose where to invest and confirm the points until the first investment is saved. The player can keep playing and spend them later.
 - **Titles:** Neophyte 30, Novice 40, Apprentice 50, Journeyman 60, Expert 70, Adept 80, Master 90, Grandmaster 100, then Grandmaster+ 110, Elder 115, Legendary 120.
-- **Combat and power.** Player-attributed kills award XP according to the danger of the opponent. XP stops at the current character cap. Skill investment, equipment and learned Techniques determine which actions a character can use. The first signature requires 50 in its discipline, reachable at level 5.
+- **Combat and power.** Each of the 245 ranked variants awards a fixed XP base before assistance and earned bonuses. A Wharf Rat gives 6 and an ordinary outdoor Tome Golem gives 74. An elite Tome Golem gives 100. Creature and dungeon depth select the row. Unlisted encounters use their danger rating. XP stops at the current character cap. Skill investment, equipment and learned Techniques determine which actions a character can use. Check the rank on each ability. For example, Cross Cut requires Swordsmanship 45.
 - **Advancement items.** Combined Skill-Cap Tomes add ten spendable skill points when the full ten fit within the 700-point budget. Sequential Level-Cap Tomes unlock levels 55, 60, 65 and 70. Every skill, including Farming, Foraging and Taming, can reach 120. Use Power Scrolls in order at 105, 110, 115 and 120. Above level 50, each level lets you spend points on one more rank per skill within the unlocked ceiling.
 - **SQL learning.** The household Ledger tracks introductions, independent attempts and readiness across the professions. A warrior and a crafter in the same world contribute to the same learning record while keeping their own RPG levels and allocations.
 
@@ -91,7 +91,7 @@ The [level schedule](../../src/character_levels.js) owns cumulative XP, point bu
 
 ## Decision log
 
-- 2026-12-30 · Planned. Separate Axe Fighting and Mace Fighting with point-neutral review, matching starter and recovery receipts and [shared armor burden](combat.md#action-costs-and-timers).
+- 2026-12-30. Separate Axe Fighting and Mace Fighting with point-neutral review, matching starter and recovery receipts and [shared armor burden](combat.md#action-costs-and-timers).
 
 - 2026-12-29. Distinguish passive recovery on land from Recover, safe-region bonuses and conditional combat mana returns.
 

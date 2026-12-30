@@ -202,18 +202,36 @@ async function castAndRetrieve(ctx){
     S.techniques.equipped=[...ids,null,null];
     S.quickbar={v:1,slots:[...ids.map(id=>({kind:'action',id})),null,null,null,null,null,null]};
     const {world}=Scene.debug();
+    // Patrols can occupy every naturally straight three-tile lane. Keep the
+    // same live, unclaimed rat and stage it on a free nearby line in its own
+    // region. The real controller, visibility, collision and plate still apply.
+    function lane(e){
+      for(let radius=0;radius<=12;radius++){
+        for(let x=e.x-radius;x<=e.x+radius;x++)for(let y=e.y-radius;y<=e.y+radius;y++){
+          if(Math.max(Math.abs(x-e.x),Math.abs(y-e.y))!==radius)continue;
+          if(x<4||y<4||x>=world.w-4||y>=world.h-4)continue;
+          if(world.reg[y*world.w+x]!==world.reg[e.y*world.w+e.x])continue;
+          const line=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[0,1,2,3].map(i=>[x+dx*i,y+dy*i]))
+            .find(tiles=>tiles.every(([u,v])=>{
+              const k=v*world.w+u;
+              return world.seen[k]&&!world.solid[k]&&(!world.occ.has(k)||world.occ.get(k)===e)&&world.t[k]!==4;
+            }));
+          if(!line||world.ents.some(o=>o!==e&&!o.dead&&Math.hypot(o.x-x,o.y-y)<(o.kind==='adventurer'?18:4)))continue;
+          return line;
+        }
+      }
+    }
     for(const e of world.ents){
       if(e.kind!=='mon'||e.inst?.tpl!=='b101'||e.inst.elite||!e.lifeKey||e.npcHunter||e.dead||
          e.dying!=null||e.busy||e.engaged||e.returning||e.tx!=null)continue;
-      if(world.ents.some(o=>o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<(o.kind==='adventurer'?18:4)))continue;
-      const path=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[1,2,3].map(i=>[e.x+dx*i,e.y+dy*i]))
-        .find(line=>line.every(([x,y])=>{
-          const k=y*world.w+x;
-          return world.seen[k]&&!world.solid[k]&&!world.occ.has(k)&&world.t[k]!==4;
-        }));
+      const path=lane(e);
       if(!path)continue;
-      Scene.hop(...path[2]);
-      if(!Scene.combatFacts(e)?.lineOfFire)continue;
+      const [x,y]=path[0],old=e.y*world.w+e.x;
+      if(world.occ.get(old)===e)world.occ.delete(old);
+      if(e.solid)world.occ.set(y*world.w+x,e);
+      Object.assign(e,{x,y,fx:x,fy:y,home:[x,y]});
+      Scene.hop(...path[3]);
+      if(!Scene.combatFacts(e)?.lineOfFire)throw Error('Staged rat has no clear line of fire.');
       // The stationary rat can reserve a step but never completes it. A throw
       // must free that unvisited square for the player's retrieval to finish.
       e.busy=1;e.wander=e.agg=0;

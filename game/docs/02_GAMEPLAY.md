@@ -229,7 +229,15 @@ The [regional catalog](systems/economy.md#buying-and-selling) keeps basic gear a
 - Mining, lumberjacking, cooking, scouting, poisoning, mace fighting, wrestling and bard disciplines remain deferred.
 - Additional idle creature calls remain planned.
 
+## Preparing for a fight
+
+Use [Bag and Character](systems/menus.md#quickbar-and-abilities) to set eight shortcuts. The weapon or active casting book determines the attack. [Combat and covert work](systems/combat.md) explains spell windups, stealth and shared recovery. [Official bouts](story/dojos.md#official-bout-limits) have separate time and attack allowances.
+
+A creature variant keeps its base XP at every character level. After a hunt, compare [specialist offers](systems/economy.md) or buy [display kits](systems/housing.md#weapon-racks-and-armor-stands) for the home. A fitted item leaves your Bag until you take it down.
+
 ## Decision log
+
+- 2026-12-30. Connect equipment, field actions, official bouts, specialist trade and reusable displays in the gameplay overview.
 
 - 2026-12-29. Confirm the released travel and combat poses for equipped weapons and shields.
 
