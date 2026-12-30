@@ -80,7 +80,8 @@ const LandmarkFootprints = (() => {
   function contains(points,x,y){
     let inside=false;
     for(let i=0,j=points.length-1;i<points.length;j=i++){
-      const [ax,ay]=points[j],[bx,by]=points[i];
+      // Frequent foot and room queries can visit every edge in a single step.
+      const a=points[j],b=points[i],ax=a[0],ay=a[1],bx=b[0],by=b[1];
       if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)inside=!inside;
     }
     return inside;

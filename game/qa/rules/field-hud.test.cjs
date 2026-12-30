@@ -86,6 +86,18 @@ test('Surface rows and chunks retain every projected edge at fractional camera o
   }
 });
 
+test('only a live measured venue owns its matching street prop',()=>{
+  const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const map={blds:[{}, {measured:true,plan:{id:4}}, {plan:{id:5}}]};
+  const has=new Function('map',src.slice(src.indexOf('  function measuredVenueProp('),src.indexOf('  function fieldActors('))+';return measuredVenueProp')(map);
+  assert.equal(has({venueId:4}),true);
+  assert.equal(has({venueId:'4'}),false);
+  assert.equal(has({venueId:5}),false);
+  map.blds=[{measured:true,plan:{id:5}}];
+  assert.equal(has({venueId:4}),false);
+  assert.equal(has({venueId:5}),true);
+});
+
 test('The local actor list keeps draw order, distant charges and separate map markers',()=>{
   const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
   const select=new Function(src.slice(src.indexOf('  function fieldActors('),src.indexOf('  function minimapBounds('))+';return fieldActors')();

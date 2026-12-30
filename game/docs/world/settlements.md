@@ -102,6 +102,8 @@ The [town-trade journey](../../qa/journey/town-trade.cjs) starts at a prepared w
 
 ## Exterior and interior alignment
 
+**Landmark and prop checks.** The [point test](../../src/landmark_footprints.js) reads coordinate pairs directly. Keep the strict edge comparison, fractional coordinates and existing foot offsets. Do not round queries to the nearest tile or reject them against a nominal building rectangle. The [street pass](../../src/scene_b.js) scans props in their original order and checks measured venue ownership only for relevant props. It still visits distant harbour fixtures and upper-floor lamps.
+
 Town placement uses `pilgrimage_town_plan.js` for original and new addresses and `pilgrimage_competition_grounds.js` for stadium parcels. The measured harbour and architects consume the new addresses directly. Other lots move together after forms compile. `scene_pilgrimage_towns.js` transfers stair, staff and doorway records, fits the public walks after grading, and reserves the grounds before town population. The stadium renderer, movement and map pins consume the same pitch. Keep a fallback site for occupied legacy parcels.
 
 **Town landmark floors.** The frontal landmark renderer uses a native-pixel foundation and jamb segment in `src/landmark_footprints.js`. The registered polygon clips its ground and cellar floors, positions the cutaway walls, and supplies radius-aware movement and route-edge clearance. The tile diagram is a coarse routing and furnishing aid. A retired ground position on a rebuilt wall recovers to the entrance, and unavailable cellar coordinates recover to the current landing. See the [custom building footprint workflow](../03_ART_STYLE.md#custom-building-footprints). A shared town scene anchors ground, upper and cellar positions to the same tiles. Walkable side-wall stairs preserve held input, camera and town state as the hero moves to a connected floor. The painted treads and floor opening use the same landings and elevation as movement. Collision and interaction use the active interior floor, while the renderer reveals the room locally alongside nearby streets. Bespoke landmark doors composite a registered open aperture against the original closed façade before the cutaway fade. The existing interior record keeps its building ID, floor-local position, and ground landing. Its floor member accepts `-1` for a cellar in addition to `1` for an upper floor.
@@ -123,6 +125,8 @@ Fit the active room in local floor coordinates. Use the same footprint for [proj
 Check the physical approaches with the [town trade journey](../../qa/journey/town-trade.cjs) and its [floor survey](../../qa/journey/regional-shops.cjs). The merchant still controls the same inventory, price and quest action. Tamsin’s tour uses the current public entrances.
 
 ## Decision log
+
+- 2026-12-30. Reduce temporary allocations during building and scenery checks. Compared 1,816,860 results across all 24 registered outlines against the original, including fractional positions beside every edge. Retain the authored openings and the identity of each venue.
 
 - 2026-12-30. Stagger street departures and spread adventurer breaks across existing destinations. Reuse the saved wait and route position so a returning player does not repeat a sale or deposit.
 

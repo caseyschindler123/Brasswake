@@ -6297,6 +6297,11 @@
     return {draw,finish};
   }
 
+  // Keep the callback that captures a prop out of the full scenery scan.
+  function measuredVenueProp(o){
+    return map.blds.some(b=>b.measured&&b.plan.id===o.venueId);
+  }
+
   // Make fresh ordered selections each draw. Map entities can move, vanish,
   // or switch floors between simulation ticks. Neither list owns gameplay.
   function fieldActors(entities,bounds,mini,pursuing){
@@ -6544,7 +6549,8 @@
     // Enclose both the regional draw bounds and the wider sprite loading bounds.
     const propLeft=Math.min(x0-3,(ox0-1100)/T-1), propRight=Math.max(x1+3,(ox0+vw+1100)/T+1);
     const propTop=Math.min(y0-3,(oy0-1100)/T-1), propBottom=Math.max(y1+3,(oy0+vh+1100)/T+1);
-    for (const o of map.props) {
+    for(let i=0,props=map.props;i<props.length;i++){
+      const o=props[i];
       // Preserve long harbour art, berth setup and upper-floor lamp handling.
       if(cullWorldProps&&(o.x<propLeft||o.x>propRight||o.y<propTop||o.y>propBottom)&&
         !o.berth&&o.kind!=='pi_hull'&&!HARBOUR_VESSELS[o.kind]&&!(o.kind==='lamp'&&vFloor?.floor>0))continue;
@@ -6563,7 +6569,8 @@
         if(o.x>=x0-3&&o.x<=x1+3&&o.y>=y0-3&&o.y<=y1+3)tallyStreetLayer(list,o.kind==='stall'?'stall':'bench',o.measuredBox);
         continue;
       } if (vFloor && o.venueId === vFloor.id) continue;
-      if(tallyView&&o.venueId&&map.blds.some(b=>b.measured&&b.plan.id===o.venueId))continue; if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue;
+      if(tallyView&&o.venueId&&measuredVenueProp(o))continue;
+      if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue;
       if(map===world&&(o.kind==='bush'||o.kind==='flowers')){
         const plant=(o.kind==='bush'?Landscape.shrub:Landscape.flower)(o.x,o.y,o.r,map.ecology.at(o.x,o.y));
         const item=plant&&landscapeEntry(plant,o.y*T+15,plantActors,now);
