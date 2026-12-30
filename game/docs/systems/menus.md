@@ -33,6 +33,8 @@ The Bag shows the paper doll, worn slots, item icons, supply counts and gold. Ta
 
 ### Quickbar and abilities
 
+Inside an owned home, **Furnish** uses the tracked task's place next to the minimap. The current task remains selected and returns on leaving. Quests still opens from the field. The furnishing list uses the same gear paintings as the Bag, keeping the room's own artwork references unchanged.
+
 Keep Attack and Recover fixed. The other eight slots accept any mix of learned abilities, active skills, eligible items and weapons. Attack follows the active hand. Assigning a weapon reserves a shortcut. Using it equips that exact weapon, subject to the same level and recovery checks as the Bag. A spellbook assigned for casting takes the active hand when used.
 
 - In the field, tap an empty slot to choose a category and entry. Tap **Edit** before changing a filled slot. Choose another entry, move, swap or remove the assignment. Tap **Done** to lock it. A character change, combat entry or one minute without an edit closes field editing.

@@ -19389,8 +19389,16 @@
           .some(linked => !HousingFurnishings.editableBy(linked, S.uid)) ? 'Another character owns part of this furnishing.' : undefined
       }));
       const state = MenuEstateStorage.furnishingFacts(furnishingsInventory(), floor);
-      const item = state.items.find(row => row.id === entry.detailsId);
-      return { available: true, homeName: home.name, ...state, details: item?.name, detailIcon: item?.icon,
+      // Keep the room renderer's atlas key on the furnishing. Only the menu
+      // should substitute the matching full-color Bag painting.
+      const byId = new Map(S.inv.map(item => [item.id,item]));
+      const items = state.items.map(row => {
+        const gear = row.source?.store === 'inv' ? byId.get(row.source.key) :
+          row.payload?.store === 'inv' ? row.payload.value : null;
+        return gear ? {...row,icon:inventoryArt('gear',gear.id,gear.ic,gear)} : row;
+      });
+      const item = items.find(row => row.id === entry.detailsId);
+      return { available: true, homeName: home.name, ...state, items, details: item?.name, detailIcon: item?.icon,
         packConfirmation: visit.packConfirmation };
     }
     if (entry.pageId !== 'estate.manage') return null;
