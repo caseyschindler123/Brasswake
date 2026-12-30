@@ -31,7 +31,22 @@ The earlier field digest stops matching before this study. The study checkout at
 
 The earlier armed renderer also changed at `8f47b096`. Its placement metadata now exposes the source canvas for the detail pass. That single change precedes the new field work. The comparison inputs for appearance, portrait, roster and source finishing still match the previous records.
 
+## Field working surfaces
+
+The pre-change comparison at `e0e844ab` includes the decode limit, timeout handling, field face selection and warmups in `1fecaf9d`, `a585f9c4`, `dd0f5256` and `f4505f98`. Those changes postdate the earlier field input table. The following raw source revisions keep the current bank digest and update only the private fitting surfaces in the three drawing modules. The [armed template](../../tools/character-armed/runtime.js) and its production copy keep the same W30 painting block.
+
+| File | Planned SHA-256 | SHA-256 at e0e844ab |
+| --- | --- | --- |
+| [character_field.js](../../src/character_field.js) | `e32edde46636c98d31fd0b1b5d34130cb77e3766bc19bdf9297fe58d3ad4d609` | `9f2d533060c2a7c7b42fbc4b4f20f9c7c447545a3dce284c3acc4c4787b9963f` |
+| [character_identity.js](../../src/character_identity.js) | `3e14f635becc652fe3ed28eb821defe13fd99157a91977b18e462f876cf11ab7` | `af0dcf4d90609cb470990db195e448146f868a700f0e0d5b4f0e25ada7184f83` |
+| [character_bank.js](../../src/character_bank.js) | `c2d5a24598c7bdbc1d7d9c8f3ffdce1c812589b1d15b6cdef7f4c05f9c27282b` | `c2d5a24598c7bdbc1d7d9c8f3ffdce1c812589b1d15b6cdef7f4c05f9c27282b` |
+| [character_armed.js](../../src/character_armed.js) | `d3a3e08e5194794b8123b18f8ba54bea9b15dc334831fdb1094c7e2a0381b436` | `7401c5c35302e18c73a902c18b27d6081c80f5425e2f553f34f9679bcd3a0917` |
+
+Recheck the source at both stages. The field rendering changes in `d37a69bb` and `b1ba7938` reuse only unshared crops, head fittings and cloak donors. Preserve the frame and its detail, all anchors, contact points, materials and held-item placements. Compare retained poses after turnover as well as immediate output. This register records the renderer inputs. Original artwork approvals and registrations remain unchanged.
+
 ## Decision log
+
+- 2026-12-30. Planned registration of the private working surfaces. Retain the earlier input records and check the field paintings independently.
 
 - 2026-12-29. Confirm the field build revisions as shipped. Preserve the earlier reference digests.
 
