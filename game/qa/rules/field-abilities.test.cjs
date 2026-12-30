@@ -48,3 +48,53 @@ test('only the active hand enables spells and the clock through reload retains e
     assert.equal(Combat.normalizeOffense(s,'hero').technique.remaining,remaining>0&&remaining<=12?remaining:0);
   }
 });
+
+test('heavy armor shortens travel, slows casts and a quiet step cannot create an approach',()=>{
+  const Hide=require('../../src/player/sneaking');
+  const s={inv:[],eq:{}};
+  const dress=(slot,name)=>{s.inv.push({slot,id:slot,name});s.eq[slot]=slot;};
+  dress('armor','Plate Mail');dress('head','Steel Helm');dress('shield','Iron Shield');
+  dress('hands','Gauntlets');dress('feet','Sabatons');
+  assert.equal(T.burden(s),1);
+  assert.equal(T.windup(s,T.get('magery.fireball')),1.35*1.5);
+  assert.ok(Hide.budget(100,1)<Hide.budget(100,0));
+  assert.equal(Hide.effective(100,1),25);
+  const quiet=Hide.create();
+  Hide.conceal(quiet,{hiding:100,stealth:100,quality:1,diff:10,armor:0,random:()=>0,x:0,y:0});
+  assert.equal(Hide.extend(quiet),true);
+  assert.equal(Hide.extend(quiet),false);
+  assert.equal(quiet.steps,quiet.max);
+  assert.equal(Hide.approach(quiet,{x:2,y:0},1),false);
+  for(let i=1;i<=12;i++)Hide.move(quiet,i,0,false,1);
+  assert.equal(Hide.restrict(quiet,100,1),true);
+  assert.equal(quiet.hidden,false);
+});
+
+test('named finds have a shared five percent gate and a duplicate-free monastery alternative',()=>{
+  const h={};
+  const ent={kind:'mon',species:'wreck-diver',name:'An unfamiliar diver'};
+  assert.equal(T.discovery(h,ent,.05),null);
+  assert.equal(T.discovery(h,ent,-1),null);
+  assert.equal(T.discovery(h,{...ent,kind:'boss'},0),null);
+  assert.equal(T.discovery(h,ent,0),'swords.cleave');
+  assert.equal(T.learn(h,'swords.cleave'),true);
+  assert.notEqual(T.discovery(h,ent,0),'swords.cleave');
+  for(let i=1;i<=8;i++)T.teach(h,i);
+  assert.equal(T.discovery(h,ent,0),null);
+  assert.equal(Object.keys(h.techniques.learned).length,79);
+  assert.deepEqual(T.legacyIds('s5'),['magery.fireball']);
+  const old={pages:{s5:1}};
+  T.normalize(old);const migrated=structuredClone(old);T.normalize(old);
+  assert.deepEqual(old,migrated);
+  assert.deepEqual(old.techniques.learned,{'magery.fireball':true});
+});
+
+test('splash checks shape, distinct targets, hard caps and clear links',()=>{
+  const rows=[[1,0],[-1,0],[.7,.5],[.6,-.5]].map((point,id)=>({point,id}));
+  const arc=Combat.splash(T.get('swords.cleave'),[0,0],[1,0],rows,()=>true);
+  assert.equal(arc.length,2);
+  assert.equal(arc.some(row=>row.id===1),false);
+  const spin=Combat.splash(T.get('axes.whirlwind'),[0,0],[1,0],rows,()=>true);
+  assert.equal(new Set(spin.map(row=>row.id)).size,3);
+  assert.deepEqual(Combat.splash(T.get('magery.chain-lightning'),[0,0],[1,0],rows,()=>false),[]);
+});

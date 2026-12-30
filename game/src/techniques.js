@@ -110,6 +110,11 @@ const Techniques = (() => {
     'theft.false-footfall':['Wreck Diver','Slag Binder','Goblin Slinger','Cloaked Archivist'],
     'theft.hooked-blade':['Drowned Bailiff','Charter Enforcer','Brass Bailiff','Iron Librarian']
   };
+  const discoverableNames = {
+    'wreck-diver':'Wreck Diver',d52:'Slag Binder',l18:'Goblin Slinger',l30:'Cloaked Archivist',
+    'drowned-bailiff':'Drowned Bailiff','charter-enforcer':'Charter Enforcer','brass-bailiff':'Brass Bailiff',
+    'iron-librarian':'Iron Librarian'
+  };
   const forms = {
     cleave:['arc',1.35], volley:['fan',5], scorch:['cone',3], whirlwind:['ring',1.35], rift:['lane',2.3],
     earthshock:['ring',1.35], 'chain-lightning':['chain',2], 'poison-cloud':['field',1], blizzard:['field',1.5],
@@ -143,7 +148,8 @@ const Techniques = (() => {
   function discovery(s,ent,roll) {
     if(!ent || ent.kind!=='mon' || ent.boss || ent.human || ent.npcHunter || ent.trial ||
        !Number.isFinite(roll) || roll<0 || roll>=.05) return null;
-    const pool=catalog.filter(d=>d.source.discovery?.includes(ent.name) && !s.techniques?.learned?.[d.id]);
+    const name=discoverableNames[ent.species||ent.inst?.lk||ent.inst?.art||ent.inst?.tpl]||ent.name;
+    const pool=catalog.filter(d=>d.source.discovery?.includes(name) && !s.techniques?.learned?.[d.id]);
     return pool[Math.floor(roll/.05*pool.length)]?.id||null;
   }
   // These are the exact pre-split page rewards. Never reinterpret old pages through new training ranks.
@@ -153,6 +159,7 @@ const Techniques = (() => {
     archery:'true-shot pinning-shot bodkin broadhead knee-shot split-fletch full-draw far-shot siege-shot',
     magery:'frost-dart healing ward sunlance fireball force-wave mana-siphon crystal-shard rewrite'
   };
+  const spellPower=magery=>1.34+.002*magery;
   function power(def,hp,max,exposed=false) {
     if(def.id==='swords.final-stroke' && hp*4<max)return 2.8;
     if(def.id==='maces.judgment' && exposed)return 2.4;
@@ -185,10 +192,11 @@ const Techniques = (() => {
     if(!item || item.off===23 || isBook(item)) return 0;
     const name=item.name||'';
     if(/robe|tunic|hood|wizard|circlet|glass orb/i.test(name)) return 0;
+    if(/plate|knight|helm|gauntlet|sabatons/i.test(name)) return 1;
     if(/wooden|studded/i.test(name)) return .30;
     if(/chain|mail|coif/i.test(name)) return .62;
     if(/leather|gloves|boots/i.test(name)) return .12;
-    if(/plate|knight|helm|gauntlet|sabatons|shield/i.test(name)) return 1;
+    if(/shield/i.test(name)) return 1;
     const family=typeof EquipmentRules!=='undefined' && EquipmentRules.materialOf(item)?.family;
     return family==='metal'?1:family==='hide'?.12:family==='wood'?.30:0;
   }
@@ -294,6 +302,6 @@ const Techniques = (() => {
     return ready;
   }
 
-  return { catalog, get, normalize, learn, teach, highestDojoWin, skillProgress, eligibility, equip, hideSlot, basic, legacyIds, power, labels, weapons, family, hand, isBook, burden, windup, discovery };
+  return { catalog, get, normalize, learn, teach, highestDojoWin, skillProgress, eligibility, equip, hideSlot, basic, legacyIds, power, spellPower, labels, weapons, family, hand, isBook, burden, windup, discovery };
 })();
 if (typeof module !== 'undefined') module.exports = Techniques;

@@ -1280,6 +1280,9 @@
   const HATK = n => /Wizard/.test(n) ? 4 : /Hood/.test(n) ? 3 : /Circlet/.test(n) ? 5 : /Coif/.test(n) ? 1 : /Helm/.test(n) ? 2 : /Cap/.test(n) ? 0 : -1;
   const GEARIC = n => 'hq' + ({ 'Leather Cap': 1, 'Mail Coif': 2, 'Steel Helm': 3, 'Gilded Helm': 3, 'Cloth Hood': 4, 'Wizard’s Hat': 5, 'Silver Circlet': 6, 'Gilded Circlet': 6, 'Leather Gloves': 7, 'Thief’s Gloves': 8, 'Plated Gauntlets': 9, 'Gilded Gauntlets': 9, 'Leather Boots': 10, 'Riding Boots': 10, 'Steel Sabatons': 11, 'Gilded Sabatons': 11, 'Glass Orb': 20, 'Spellbook': 19 }[n] || 12);
   function makeItem(rarity, tier, slot, w, options={}) {
+    if(slot==='weapon' && options.source==='starter' && options.variant==null){
+      options={...options,variant:StarterWeapon.starterVariant(w)};
+    }
     if(slot==='weapon' && ['axes','maces'].includes(w)){
       options={...options,variant:options.variant??(w==='axes'?3:5)};
       w='swords';
@@ -1345,8 +1348,8 @@
     if (it.was) { delete it.was; S.inv.push(it); return it; }
     S.inv.push(it); return it;
   }
-  const attackChance=(base,skill)=>{const weapon=itemById(S.eq.weapon);return Math.max(2,Math.min(95,base+(weapon?.w===skill?weapon.stats.precision||0:0)));};
-  const dmgPct = w => { const it = itemById(S.eq.weapon); return (it && it.w === w ? it.stats.dmg || 0 : 0) + bonus('xp'); };   // a weapon only helps the skill it is made for
+  const attackChance=(base,skill)=>{const weapon=itemById(S.eq.weapon);return Math.max(2,Math.min(95,base+(weapon && Techniques.hand(S,weapon)===skill?weapon.stats.precision||0:0)));};
+  const dmgPct = w => { const it = itemById(S.eq.weapon); return (it && Techniques.hand(S,it) === w ? it.stats.dmg || 0 : 0) + bonus('xp'); };   // a weapon only helps the skill it is made for
   const IFB = { trune: 'sigil', deed: 'scroll', fish: 'bread', bigfish: 'bread', cheese: 'bread', pie: 'bread', honey: 'draught', cider: 'draught', loaf: 'bread', eggs: 'bread', apple: 'bread', chicken: 'bread', rod: 'picks', meat: 'bread', ration: 'bread', pelt: 'hide', stew: 'bread', salve: 'bandage', hintkey: 'key', chips_gold: 'coin', wheel: 'gem', shoe: 'scroll', scroll_arms: 'scroll', scroll_spell: 'scroll', scroll_shadow: 'scroll', scroll_craft: 'scroll' };
   const ico = (name, n) => { if (name?.startsWith('dye-') && spec(name.slice(4))) return `<i class="ico dye-vial" style="--dye-hue:${spec(name.slice(4)).h}" aria-hidden="true">${n != null ? `<b>${n}</b>` : ''}</i>`; if (ART && /^(dz|hq)\d/.test(name || '')) return `<i class="ico dz" style="background:url(art/i/${name}.webp) center/contain no-repeat">${n != null ? `<b>${n}</b>` : ''}</i>`; const I = ART && ArtData.icons, a = I && (I.at[name] || I.at[IFB[name]]); return `<i class="ico${a ? '' : ' none'}"${a ? ` style="background-position:${-a[0] * 44}px ${-a[1] * 44}px"` : ''}>${n != null ? `<b>${n}</b>` : ''}</i>`; };
   const inventoryArt = (store, id, fallback, item) =>
@@ -3705,11 +3708,11 @@
       const learned=Techniques.teach(S,Q.r);
       if(gid()==='page'&&Q.r===1)gDone('page');
       if(learned.length){
-        const names=learned.map(id=>{const move=Techniques.get(id);return esc(move.name)+' ('+esc(rpgName(move.discipline))+' '+move.requirement+')';});
-        Q.result+=`<p>You learned ${names.join(', ')}. They’re in your Technique Book.</p>`;
+        const names=learned.map(id=>{const move=Techniques.get(id);return esc(move.name)+' ('+esc(rpgName(move.skill))+' '+move.requirement+(move.also?' and Stealth '+move.also:'')+')';});
+        Q.result+=`<p>You learned ${names.join(', ')}. Find them under Character → Abilities.</p>`;
         if(Q.r===1&&S.progression?.era===1)Q.result+='<p>Start with shore crabs or gulls at the Split Weir, or with Wharf Rats at Rat Rocks. Invest points in your weapon skill as you level, then equip your first signature move at skill 45.</p>';
-        if(Q.r===1&&!Q.guidedTechnique)Q.result+='<p>Visit the dojo in Brackwater to learn Circle II SQL concepts, including dates and calculations.</p>';
-        toast('Dojo training completed. Techniques added to your book.');
+        if(Q.r===1&&!Q.guidedTechnique)Q.result+='<p>Visit the monastery in Brackwater to learn Circle II SQL concepts, including dates and calculations.</p>';
+        toast('Monastery training complete. Abilities learned.');
       }
     }
     settleNativeSqlMotion(res);
@@ -4474,7 +4477,7 @@
   function beginSkillWork(work,options={}) {
     if((work==='recover'||work==='hide')&&combatSwimming())return toast('Reach solid ground first.');
     if((work==='recover'||work==='hide')&&staleDevice())return toast('A newer save is open. Reload before continuing.');
-    if(work==='recover'&&S.mana>=Progression.maxMana(S)&&S.stamina>=maxStamina())return toast('Mana and stamina are full. Visit a dojo for safe SQL practice.');
+    if(work==='recover'&&S.mana>=Progression.maxMana(S)&&S.stamina>=maxStamina())return toast('Mana and stamina are full. Visit a monastery for safe SQL practice.');
     if(work==='recover'&&activePursuit())return toast('Lose your pursuer before recovering outside combat.');
     if(!ready||Q||F)return;
     if(work==='hide'&&mounted())return toast('Dismount before hiding.');
@@ -5931,7 +5934,7 @@
       const equipped=itemById(S.eq.weapon);
       const effective=Sneaking.effective(rv('stealth'),Techniques.burden(S));
       const stealthPower=Backstab.factor(effective)+(f.freshAmbush?.008*Math.min(effective,rv('hiding'),skill):0);
-      const magic=spell?1.34+.002*skill:1;
+      const magic=spell?Techniques.spellPower(skill):1;
       const power=Techniques.power(d,es.hp,es.max,exposed);
       const swings=d.id==='theft.cut-and-run'?1:d.discipline==='theft'?2:W.swings;
       const strike=EquipmentRules.attack({weapon:equipped,skillId:equipped?.w||discipline,skill,
@@ -6381,9 +6384,8 @@
   const BODY_MS0 = 10 * 60 * 1000; let BODY_MS = BODY_MS0;
   const isStarterWeapon = item => StarterWeapon.matches(S,item);
   const starterChoices = () => StarterWeapon.choices(S);
-  function starterItem(skill) {
-    const variant={axes:3,maces:5,swords:0,magery:9,archery:25,fencing:14}[skill];
-    return makeItem('common',1,'weapon',['axes','maces'].includes(skill)?'swords':skill,{source:'starter',variant});
+  function starterItem(skill,tier=1) {
+    return makeItem('common',tier,'weapon',skill,{source:'starter'});
   }
   function claimStarterWeapon(skill) {
     if (!starterChoices().includes(skill)) return false;
@@ -7945,7 +7947,7 @@
     act: runPracticeScenarioAction,
     interact: entity => HOST.interact(entity),
     shore: (target, options) => HOST.boatCast(target,options),
-    gear: (weapon, tier = 1) => makeItem('common',tier,'weapon',weapon,{source:'starter'}),
+    gear: starterItem,
     combat: (entity, theft = false) => theft ? Combat.selectContact(entity) : Combat.selectTarget(entity),
     hall: region => Scene.enterHall(region,hallFill(region))
   });
@@ -11437,7 +11439,7 @@
     const icon='trade-gear:'+town+':'+id;
     tradePreviews.set(icon,item);
     return {id,name,icon,stock:pool?Number(!sold):undefined,note,operation:'gear',
-      details:[note,item.w&&rpgName(item.w),registeredGearStats(item.stats),
+      details:[note,item.w&&rpgName(Techniques.family(item)||item.w),registeredGearStats(item.stats),
         'Insurance '+insFee(item)+' gold per fall'].filter(Boolean).join('\n'),
       weight:weightLabel(gearMassRef(item)),equipmentComparison:GearScreen.inspect(item)?.comparison,
       quote:()=>({amount:price,available:!reason,reason,destination:'Bag',
@@ -16179,7 +16181,7 @@
     guardTarget:()=>F?.live&&F.ent&&!F.ent.dead?F.ent:null,
     bowPreparation:()=>F?.live && F.st==='prompt' && F.definition?.discipline==='archery' && F.ent ? F : null,
     combatDryFoot:()=>!combatSwimming()&&!mounted(),
-    combatCountercast:()=>itemById(S.eq.weapon)?.w==='magery'&&rv('magery')>=25,
+    combatCountercast:()=>Techniques.hand(S)==='magery'&&rv('magery')>=25,
     combatOpening:e=>Combat.combatOpening(e),
     pilgrimageHomes:()=>A?.homes??[],
     pilgrimagePlayerHp:()=>S?.hp,
@@ -19242,7 +19244,7 @@
       const state = MenuEstateStorage.storageFacts({ home, bag: S.inv, equipped: S.eq,
         chestCapacity: hCap(home), bagCapacity: Number.MAX_SAFE_INTEGER,
         describe: item => ({ icon: item.ic, note: [item.rarity, item.slot,
-          item.w && rpgName(item.w), weightLabel(gearMassRef(item))].filter(Boolean).join(' · ') })
+          item.w && rpgName(Techniques.family(item)||item.w), weightLabel(gearMassRef(item))].filter(Boolean).join(' · ') })
       });
       const item = state.items.find(row => row.id === entry.detailsId);
       const gear = item && (item.direction === 'take' ? home.chest : S.inv).find(gear => gear.id === item.id);
@@ -21373,7 +21375,7 @@
     const weight = weightLabel(gearMassRef(item));
     const details = [[item.rarity, item.slot && bagSlotName(item.slot)].filter(Boolean).join(' ')];
     if (level > 1) details.push('Equip at level ' + level);
-    if (item.w) details.push(rpgName(item.w));
+    if (item.w) details.push(rpgName(Techniques.family(item)||item.w));
     const material = EquipmentRules.materialOf(item);
     if (material) {
       const quality = EquipmentRules.QUALITY[item.equipment?.quality] || EquipmentRules.QUALITY.standard;
@@ -21482,7 +21484,7 @@
   function registeredScrollRecord(page) {
     const known = owned(page.id), book = scrollBook(page);
     const technique = page.technique && Techniques.get(page.technique);
-    const requirement = technique && rpgName(technique.discipline) + ' ' + technique.requirement;
+    const requirement = technique && rpgName(technique.skill) + ' ' + technique.requirement;
     const offset = technique && techniquePolicy(technique);
     return { description: [book, requirement, offset, page.src, page.note, known ?
       'You already know this ability. A stallkeeper or travelling trader will buy the spare scroll.' : null,
@@ -24194,7 +24196,7 @@
     if(practiceRoute&&!practiceSetupError)enterPractice();
     else if(!PracticeBoot.active)void cloudInit();
   }
-  GearScreen=EquipmentScreen.create({state:()=>S,item:itemById,bonus,page:bestPage,defs:WEAP,skill:rv,physicalFactor:()=>Progression.physicalFactor(S),spellFactor:()=>Progression.spellFactor(S),circle:here,difficulty:()=>diffOf(here()),escape:esc,requirement:equipmentRequirement,weight:item=>weightMeta(gearMassRef(item)),skillName:rpgName,accuracy:(skill,diff)=>odds(skill,diff,'correct').p});
+  GearScreen=EquipmentScreen.create({state:()=>S,item:itemById,bonus,page:bestPage,defs:WEAP,skill:rv,physicalFactor:()=>Progression.physicalFactor(S),spellFactor:()=>Progression.spellFactor(S),circle:here,difficulty:()=>diffOf(here()),escape:esc,requirement:equipmentRequirement,weight:item=>weightMeta(gearMassRef(item)),skillName:rpgName,hand:item=>Techniques.hand(S,item),accuracy:(skill,diff)=>odds(skill,diff,'correct').p});
   if (!PracticeBoot.active && (location.protocol === 'file:' || location.hostname === 'localhost')) window.__bw = { openCargoLesson, Combat,LiveCombat,Techniques,runLiveSQL,CMap, CONCEAL, beginSkillWork, combatUtility, maxHp, get A() { return A; }, makeItem, gain, odds, dropBody, surfaceBodies, insFee, trainCost, makePscr, maybeDye, homeSheet, playSparStrike, pauseSparring, get DU() { return DU; }, get FI() { return FI; }, errandFor, get PK() { return PK; }, get WH() { return WH; }, get Q() { return Q; }, get curriculumQuestion() { return curriculumMenuQuestion; }, get F() { return F; }, get LB() { return LB; }, KB, get S() { return S; }, get DG() { return DG; }, DP, get SB() { return SB; }, setCE: e => { CE = e; }, legacySponsorship: sponsorshipOffer, HOST, SH, START, ACT: Object.assign(Object.create(ACT), {
     equip: data => changeDevelopmentEquipment(data, true),
     unequip: data => changeDevelopmentEquipment(data, false)
