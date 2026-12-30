@@ -12,6 +12,8 @@ Use this guide for generating, comparing and equipping gear. A preview uses an o
 
 ## 8. Items
 
+You can try another weapon or put it back in your Bag while safe. Every successful change leaves the full 0.75 seconds of recovery when play resumes. The quickbar still respects the timer. An active fight or pursuit prevents the Bag from bypassing it. Casting, swimming, pending questions and a stale save still block a change.
+
 The coordinated equipment, horse, town-interaction, appearance and deletion release is live at `f8dc391`. [Release evidence](../RELEASE_HISTORY.md#equipment-horses-and-lived-in-towns)
 
 - **Slots:** weapon, shield, head, armor, hands, feet, cloak, ring, charm, relic.
@@ -59,6 +61,7 @@ The [catalog](../../src/economy/town_trade.js) uses fixed rolls and the ordinary
 
 ## Decision log
 
+- 2026-12-30. Let a player fit and remove gear in the paused Bag while safe. Verify both directions of the drag and retain the field delay.
 - 2026-12-30. Preserve artwork families and original item IDs while deriving the active combat skill, casting role and armor burden from real gear. Include the cast and basic damage multipliers in equipment comparisons.
 
 - 2026-12-27. Prevent new enchants on the character’s protected starter while retaining previously paid upgrades.

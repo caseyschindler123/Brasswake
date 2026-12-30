@@ -681,6 +681,25 @@ test('Impale throws once, closes and settles the second packet only on the same 
   }
 });
 
+test('a safe Bag allows a second fitting during paused recovery without bypassing a field swap',()=>{
+  const {c,host,target}=sample('swords.cross-cut');
+  host.entities=()=>[];
+  host.fight=()=>null;
+  c.swapped();
+  assert.equal(c.canSwap(),'Changing weapons.');
+  assert.equal(c.canSwap({fitting:true}),'');
+  assert.equal(c.swapLeft(),.75);
+  host.entities=()=>[{...target,combat:{phase:'chase',hp:10}}];
+  assert.equal(c.canSwap({fitting:true}),'Changing weapons.');
+  host.entities=()=>[];
+  host.fight=()=>({st:'prompt'});
+  assert.match(c.canSwap({fitting:true}),/Finish/);
+  host.fight=()=>null;
+  host.stale=()=>true;
+  assert.match(c.canSwap({fitting:true}),/Reload/);
+  assert.equal(c.swapLeft(),.75);
+});
+
 test('Final Stroke survives switching, skills, healing, Recover and reload without restarting Attack',()=>{
   const {actor,c,host,cast}=sample('swords.final-stroke');
   actor.bandages=1; actor.tonics=1;

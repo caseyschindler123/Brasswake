@@ -105,7 +105,7 @@ The [Technique catalog](../../src/techniques.js) owns costs, range and recovery.
 
 **Recovery.** Physical recovery uses the multiplier `1−min(120,DEX)×.002`. Manual movement pauses melee recovery and advances archery and magic recovery at 35% speed. Automatic closing permits melee recovery. Stamina recovers three points per active second on land. Support clocks advance while moving. SQL, menus that pause combat and background time halt the clocks.
 
-Each learned action sets a shared ability timer of 3–12 active seconds in addition to ordinary recovery. A miss, an interrupted cast and a zero-power answer still pay. Another basic can begin after ordinary recovery. Weapon changes stop repeating, require 0.75 seconds and preserve both timers. Items, skills and Recover have separate clocks. Reload preserves remaining time and discards transient damage and cast intent. A pre-commit refusal spends nothing.
+Each learned action sets a shared ability timer of 3–12 active seconds in addition to ordinary recovery. A miss, an interrupted cast and a zero-power answer still pay. Another basic can begin after ordinary recovery. Weapon changes stop repeating, require 0.75 seconds and preserve both timers. You can try another weapon in the paused [Bag](equipment.md#8-items) while safe. The last change leaves the full recovery delay for the field. Items, skills and Recover have separate clocks. Reload preserves remaining time and discards transient damage and cast intent. A pre-commit refusal spends nothing.
 
 - Cross Cut spends 7 stamina for 1.70× damage and starts five seconds of shared recovery. Final Stroke spends 17 for 2.80× below one-quarter health or 1.55× otherwise. Its ten-second commitment survives switching to a staff. Judgment uses 2.40× against an exposed target or 1.80× otherwise. It consumes exposure once.
 - Fireball requires Magery 60, ten base mana and a 1.35-second cast for 1.75× fire damage. Meteor requires Magery 100, 22 mana, a 2.2-second cast and a 0.6-second marked delay. It commits the shared timer for 12 seconds. Movement during a cast or a damaging hit interrupts it. Moving between casts remains possible.
@@ -191,6 +191,7 @@ In separate three-opponent Grand tests, no level 38 entry won in 336 trials with
 
 ## Decision log
 
+- 2026-12-30. Keep field swap recovery in force after safe equipment changes in the Bag. Verify that a pursuit, an active question or a stale save still blocks the corresponding action.
 - 2026-12-30. Retain the level schedule and balance regional difficulty, armor risk, fixed rewards and official attack allowances together.
 
 - 2026-12-30. Unify commitment, movement, flight and recovery across 90 actions. Use stable creature lives for the ambush bonus and species keys for reactions. Verify [controller scenarios](../../qa/rules/boost.test.cjs) and [weapon migration, timing and geometry](../../qa/rules/field-abilities.test.cjs). The local [combat-cast-retrieve journey](../../qa/journey/boost.cjs) selects a Wharf Rat, submits SQL for Fireball, changes hands in the fixture and taps Axe Hurl. Its high-health target reserves a step at zero speed. Bounded rolls isolate retrieval and action costs from miss chance.

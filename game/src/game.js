@@ -23262,22 +23262,24 @@
     const equip = intent.operation === 'equip';
     const item = gearById(intent.ref.id);
     if (!item || staleDevice() || !liveBagCommand(intent)) return menuRejected('This gear has changed.');
-    return commitEquipmentChange(item, equip, () => registeredMenus.close());
+    return commitEquipmentChange(item, equip, () => registeredMenus.close(), false, true);
   }
 
-  function commitEquipmentChange(item, equip, finishGuide, casting=false) {
+  function commitEquipmentChange(item, equip, finishGuide, casting=false, fromBag=false) {
     const hand = item.slot === 'weapon' || !!Techniques.isBook?.(item) ||
       item.slot === 'shield' && !S.eq.weapon && !!Techniques.isBook?.(itemById(S.eq.shield));
     if (casting && !Techniques.isBook?.(item)) return menuRejected('Choose an active spellbook.');
     if (!hand && (F || activePursuit())) return menuRejected('Find safety before changing equipment.');
-    if (hand && Combat.canSwap?.()) return menuRejected(Combat.canSwap());
+    const swapReason = () => hand && Combat.canSwap?.({fitting:fromBag && !F && !activePursuit()});
+    const reason = swapReason();
+    if (reason) return menuRejected(reason);
     if (rodCastLocksWeapon(item.slot)) return menuRejected('Finish fishing before changing your weapon.');
     const level = equipmentRequirement(item);
     if (equip && progressionView()?.level < level) return menuRejected('Equip at level ' + level);
     let guided;
     const priorGuide = equip && gid() === 'bag' && item.id === S.gk;
     const saved = farmCommit(() => {
-      if (gearById(item.id)!==item || hand && Combat.canSwap?.()) return 'This weapon is unavailable.';
+      if (gearById(item.id)!==item || swapReason()) return 'This weapon is unavailable.';
       if (equip) {
         const priorDefense=bonus('def');
         if (casting) delete S.eq.weapon;

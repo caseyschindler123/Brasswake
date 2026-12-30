@@ -1,6 +1,6 @@
 {
   "live": "331730e0db24c620152738e48cea21add65956cc",
-  "inputs": "0d83fb67768a384fae255b5689526fe9a4508d2e002eaeb139bbec49b3130579",
+  "inputs": "6bd0527da519f19f8b9dbb23325e81a5ba1438b7769c31d6165787ec6be72829",
   "templates": [
     {
       "guide": "creatures",
@@ -29,7 +29,7 @@
     }
   ],
   "dialogue": {
-    "revision": "78899cdd56077ed8b222ceb4f285e71a18f868dcbb4d87efab256d59a3808c9d",
+    "revision": "3afbb389d5da6b210ba29712b08839abdafb32ba69920a084e165f453b221c8e",
     "unaffected": "Examined the changed hosts, action messages, merchant projections, menu labels and registration paths. This change has no new spoken exchange, speaker, choice, story staging or narrative outcome."
   },
   "changes": [
@@ -78,7 +78,7 @@
         "game/src/learning/practice_scenarios.js"
       ],
       "guide": "systems/combat.md",
-      "why": "Verified cancellations, wrong answers, projectile travel, support timers, swapping and old grants in the combat and boost checks. Reviewed practice and monastery rules.",
+      "why": "Verified cancellations, wrong answers, projectile travel, support timers, swapping and old grants. Checked paused Bag recovery against field swaps, pursuit and stale saves.",
       "before": "Committing one starts a shared six-second timer",
       "after": "Each learned action sets a shared ability timer of 3–12 active seconds"
     },
@@ -124,6 +124,7 @@
     {
       "paths": [
         "game/src/inventory/equipment_screen.js",
+        "game/src/combat/combat_controller.js",
         "game/src/rendering/field_look.js",
         "game/src/techniques.js",
         "game/src/game.js"

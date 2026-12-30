@@ -175,11 +175,14 @@ const CombatController = (() => {
     function skillLeft(){sync();return offense.skill.remaining;}
     function skillUsed(seconds=2){sync();offense.skill=LiveCombat.recovery(seconds,'support');}
     function swapLeft(){sync();return offense.swap.remaining;}
-    function canSwap(){
+    function canSwap({fitting=false}={}){
       sync();
       if(h.stale?.())return 'Reload the newer save before switching.';
       if(casting||travel||h.fight()?.st==='prompt')return 'Finish the current action first.';
       if(h.swimming?.())return swimmingReason;
+      // A safe Bag pauses the clock. A fitting may replace the pending
+      // choice, but never consumes the delay owed on return to the field.
+      if(fitting&&!h.fight()&&!active())return '';
       return swapLeft()>0?'Changing weapons.':'';
     }
     function swapped() {

@@ -133,6 +133,7 @@ async function run(ctx){
     assert.equal(await page.evaluate(()=>__bw.S.eq.weapon),id);
     await hand.dragTo(grid);
     assert.ok(!await page.evaluate(()=>__bw.S.eq.weapon));
+    assert.equal(await page.evaluate(()=>__bw.Combat.swapLeft()),.75,'Removing a weapon in the paused Bag still owes full field recovery');
   } else {
     // Reproduce WebKit pointer releases without a native click. The first
     // contact leaves the button and returns. The second stays inside it.
