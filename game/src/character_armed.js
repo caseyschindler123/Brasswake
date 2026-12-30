@@ -935,20 +935,22 @@ function materials(pic,s,look){
 let donorCanvas,masks,flood;
 function mantleWorkspace(w,h){
  const n=w*h;
- if(!donorCanvas)donorCanvas=blank(w,h);
- else if(donorCanvas.width<w||donorCanvas.height<h){
+ let g=donorCanvas?.getContext('2d');
+ if(!g||g.isContextLost?.()){
+  donorCanvas=blank(w,h);
+  g=donorCanvas.getContext('2d',{willReadFrequently:true});
+  if(!g||g.isContextLost?.())throw pending;
+ }else if(donorCanvas.width<w||donorCanvas.height<h){
   if(donorCanvas.width<w)donorCanvas.width=w;
   if(donorCanvas.height<h)donorCanvas.height=h;
- }else{
-  const g=donorCanvas.getContext('2d');
-  if(g.reset)g.reset();else donorCanvas.width=donorCanvas.width;
- }
+ }else if(g.reset)g.reset();
+ else donorCanvas.width=donorCanvas.width;
  if(!flood||flood.length<n){
   masks=new Uint8Array(n*3);
   flood=new Int32Array(n);
  }else masks.fill(0,0,n*3);
  // The queue is read only up to the count written by this fit.
- return {g:donorCanvas.getContext('2d',{willReadFrequently:true}),queue:flood,
+ return {g,queue:flood,
    back:masks.subarray(0,n),inside:masks.subarray(n,2*n),attached:masks.subarray(2*n,3*n)};
 }
 function mantle(pic,s,state,dir){

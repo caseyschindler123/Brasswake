@@ -43,6 +43,7 @@ const CharacterField=(()=>{
     if(!c)return create(w,h);
     spareCloth.delete(key);
     const g=context(c);
+    if(!g||g.isContextLost?.())return create(w,h);
     if(g.reset)g.reset();else c.width=w;
     return c;
   }

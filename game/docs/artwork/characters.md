@@ -22,7 +22,7 @@ CharacterField can copy pixels from the newest equivalent walking or running fra
 
 **Private fitting canvases (planned).** [Field movement](../../src/character_field.js) fits a copy of a cloth cell. Once the finished frame and detail have their own pixels, the copy or an evicted material cell can become the next spare. Keep one spare per native size. The [head renderer](../../src/character_identity.js) can reuse an evicted projection and a separate hair comparison cell. Reset each surface before drawing, including the transform and transparent background. Source sheets, completed frames and shared detail stay with their original owners.
 
-The [cloak template](../../tools/character-armed/runtime.js) keeps one donor canvas and three masks with a shared work queue. Clear the active mask area for each synchronous fitting. Read only the queue entries written during that fit. These workspaces sit outside the image and frame counters. [Graphics tests](../../qa/rules/graphics.test.cjs) cover turnover, missing inputs and an empty body following a fitted cloak.
+The [cloak template](../../tools/character-armed/runtime.js) keeps one donor canvas and three masks with a shared work queue. Clear the active mask area for each synchronous fitting. Read only the queue entries written during that fit. These workspaces sit outside the image and frame counters. Replace a spare if its 2D context is unavailable or explicitly reports a loss. [Graphics tests](../../qa/rules/graphics.test.cjs) cover turnover, missing inputs, lost contexts and an empty body following a fitted cloak.
 
 An image request that never settles releases its slot after 60 seconds. A late result cannot overwrite the retry or update the ready cache.
 

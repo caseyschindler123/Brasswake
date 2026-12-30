@@ -227,6 +227,7 @@ const CharacterIdentity = (() => {
     if(!out)return blank(w,h);
     if(!control)spareHeads.delete(key);
     const g=out.getContext('2d');
+    if(!g||g.isContextLost?.())return blank(w,h);
     if(g.reset)g.reset();else out.width=w;
     return out;
   }

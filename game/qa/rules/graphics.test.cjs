@@ -901,14 +901,18 @@ test('Passage guides respect raised regional and estate floors and sealed doors'
 // Retain snapshots of completed frames while the private cloth and head
 // caches turn over. Transparent regions must never inherit an earlier crop.
 function characterSurfaces(){
-  const made=[];
+  const surfaces=[];
   function createElement(){
     const c={paint:'',getContext(){
-      if(!c.originalSize)made.push(c.originalSize=c.width+'x'+c.height);
-      return g;
+      if(!c.originalSize){
+        c.originalSize=c.width+'x'+c.height;
+        surfaces.push(c);
+      }
+      return c.absent?null:g;
     }};
     const g={
-      reset(){c.paint=''},
+      isContextLost:()=>!!c.lost,
+      reset(){assert.ok(!c.lost,'lost scratch surface was reused');c.paint=''},
       drawImage(source){c.paint+=source.paint},
       resetTransform(){},translate(){},scale(){},save(){},restore(){},rotate(){},putImageData(){},
       getImageData(x,y,width,height){
@@ -919,7 +923,8 @@ function characterSurfaces(){
     };
     return c;
   }
-  return {createElement,count:(w,h)=>made.filter(size=>size===w+'x'+h).length};
+  return {createElement,count:(w,h)=>surfaces.filter(c=>c.originalSize===w+'x'+h).length,
+    invalidate(w,h,state){surfaces.findLast(c=>c.originalSize===w+'x'+h)[state]=true}};
 }
 
 test('cloth fitting reuses private surfaces without repainting completed poses',()=>{
@@ -941,6 +946,14 @@ test('cloth fitting reuses private surfaces without repainting completed poses',
   const {materials,materialLimit}=field.stats();
   assert.equal(materials,materialLimit);
   assert.ok(document.count(224,272)<=materials+1,'only one spare gait cell beyond the private material cache');
+  // A new turn has its own private copy. Lose just that copy between fits.
+  const turn=()=>field.travel({sex:'m',suit:'tunic',mark:'C'},'Turn','S',0);
+  const original=turn();
+  for(const fault of ['lost','absent']){
+    document.invalidate(264,384,fault);
+    assert.equal(turn().paint,original.paint);
+  }
+  assert.equal(document.count(264,384),4);
 });
 
 test('hair tint controls and evicted heads stay separate from borrowed face sheets',()=>{
@@ -961,13 +974,29 @@ test('hair tint controls and evicted heads stay separate from borrowed face shee
   assert.ok(document.count(256,320)<=42,'40 heads plus isolated tint and recycling space');
 });
 
+test('discard a lost hair comparison canvas during the next tint',()=>{
+  const document=characterSurfaces();
+  const identity=vm.runInNewContext(characterRuntime('identity')+'\nCharacterIdentity',{
+    CharacterBank:{image:()=>({paint:'face'})},CharacterRoster:{},
+    PaintedCharacterView:{tintStrands(){}},PaintedGear:{},document
+  });
+  for(const [fault,heading] of [[null,'S'],['lost','SE'],['absent','E']]){
+    if(fault)document.invalidate(256,320,fault);
+    const c=document.createElement();c.width=12;c.height=16;
+    const look={sex:'m',shade:'standard',cut:'short',hat:'none',suit:'tunic',colors:['#000000','#ffffff']};
+    assert.ok(identity.apply(c,look,heading,{x:6,y:3,h:3,skinPainted:true,overlay:true}));
+    assert.equal(c.paint,'face');
+  }
+  assert.equal(document.count(256,320),6);
+});
+
 test('the cloak donor clears its attachment mask between bodies and crop sizes',()=>{
-  let ready=false,made=0;
+  let ready=false,made=0,lost=0;
   const armed=vm.runInNewContext(characterRuntime('armed')+'\nCharacterArmed',{
     CharacterBank:{image:()=>ready?{}:null},
     document:{createElement(){
-      made++;
-      const g={translate(){},scale(){},drawImage(){},reset(){},
+      const id=++made;
+      const g={translate(){},scale(){},drawImage(){},reset(){},isContextLost:()=>id===lost,
         getImageData(x,y,width,height){
           const data=new Uint8ClampedArray(width*height*4);
           for(let k=0;k<data.length;k+=4){data[k]=100;data[k+3]=255}
@@ -989,4 +1018,7 @@ test('the cloak donor clears its attachment mask between bodies and crop sizes',
   assert.equal(fitted(16,false),0,'an empty body cannot inherit the old mask');
   assert.ok(fitted(20,true)>1);
   assert.equal(made,1,'reuse one private donor canvas');
+  lost=1;
+  assert.ok(fitted(20,true)>1);
+  assert.equal(made,2,'replace a lost donor before fitting');
 });
