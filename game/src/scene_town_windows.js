@@ -3,8 +3,10 @@
   const townWindowReview=typeof location!=='undefined'&&new URLSearchParams(location.search).has('visual_test');
   let townWindowActors=new Map(),townWindowRooms=new Set(),townApertures=[],townClosedWindows=[],townWindowVenues=new Set();
   const townWindowCache=new Map(),townWindowBudget=3*1024*1024;
+  const townWindowBounds=new Map();
   let townWindowBytes=0,townWindowVersion=-1;
   function townWindowFrame() {
+    townWindowBounds.clear();
     townWindowActors=new Map();townWindowRooms=new Set();townApertures=[];townClosedWindows=[];townWindowVenues=new Set();
     if(townWindowVersion!==artVer){
       townWindowCache.clear();townWindowBytes=0;townWindowVersion=artVer;
@@ -20,6 +22,17 @@
   }
   function townWindowNeedsActor(b,e) {
     return townWindowRooms.has(b)&&(!e.venueFloor||townWindowVenues.has(e.venueFloor));
+  }
+  // Reject only complete misses. The final layer test below still handles
+  // actual sprite crops, furniture, motion and depth ties.
+  function townWindowMaySee(b,e,x,y,dx,dy,depth){
+    const bounds=townWindowBounds.get(b);
+    if(!bounds||!Number.isFinite(x+y+dx+dy+depth)||dx<0||dy<0)return true;
+    for(const box of bounds){
+      if(box.floor!==(e.venueFloor?.floor||0)||depth>=box.limit)continue;
+      if(!(x+dx<box.x||x-dx>box.right||y+dy<box.y||y-dy>box.bottom))return true;
+    }
+    return false;
   }
   function townWindowCapture(e,list,start) {
     const b=townWindowHost(e);
@@ -65,7 +78,7 @@
     const xs=polygon.map(p=>p[0]),ys=polygon.map(p=>p[1]);
     const x=Math.min(...xs),y=Math.min(...ys),w=Math.ceil(Math.max(...xs)-x)+1,h=Math.ceil(Math.max(...ys)-y)+1;
     const limit=b.x+b.y+(a[0]+e[0]+a[1]+e[1])*.5;
-    const key=b.plan.id+' '+id,wanted=townWindowCache.get(key);
+    const key=b.plan.id+' '+id;
     const review={id,b,a,e,sill,head,mode:window.mode,normal:window.normal,pixel:polygon.map(p=>p.map(v=>v*zoom)),depth:limit,
       side:Math.abs(a[0]-e[0])<.01?'east':'south',actors:[]};
     townApertures.push(review);
@@ -76,49 +89,65 @@
       return {paint:()=>{},polygon,limit};
     // Only measured Tallyport openings participate in the phone comparison.
     // Capture still removes room actors from the outside street draw list.
-    const lab=typeof fieldLab!=='undefined'&&typeof id==='string'&&id.startsWith('tally-')&&fieldLab;
+    const measured=typeof id==='string'&&id.startsWith('tally-');
+    const lab=measured&&typeof fieldLab!=='undefined'&&fieldLab;
     const flat=lab?.flatRooms,hideActors=flat||lab?.noWindowActors;
     if(!hideActors){
       townWindowRooms.add(b);
       if(venue)townWindowVenues.add(venue);
+      let bounds=townWindowBounds.get(b);
+      if(!bounds)townWindowBounds.set(b,bounds=[]);
+      bounds.push({x,y,right:x+w,bottom:y+h,limit,floor:venue?.floor||0});
     }
     const paint=g=>{
-      let room=wanted||townWindowCache.get(key);
+      const left=cam.x,top=cam.y;
+      const candidates=!hideActors&&townWindowActors.get(b);
+      const actors=candidates&&candidates.filter(layer=>{
+        const [depth,im,a,b,,s=1]=layer;
+        if(!im||depth>=limit||layer.windowFloor!==(venue?.floor||0))return false;
+        const u=a-left,v=b-top;
+        return u<x+w&&u+lw(im)*s>x&&v<y+h&&v+(layer.drawnHeight??lh(im)*s)>y;
+      });
+      // Use one surface until a character actually overlaps this opening.
+      // Promote once to permanent depth bands, never two copies of the room.
+      let room=townWindowCache.get(key);
+      if(room?.single&&actors?.length){
+        townWindowBytes-=room.bytes;townWindowCache.delete(key);room=null;
+      }
       if(!flat&&!room){
         const statics=createRoom().filter(layer=>layer[0]<limit);
+        const single=measured&&!lab?.legacyRooms&&!actors?.length;
         const bands=new Map();
         for(const layer of statics){
-          const depth=Math.floor(layer[0]*4)/4;
+          const depth=single?0:Math.floor(layer[0]*4)/4;
           if(!bands.has(depth))bands.set(depth,[]);
           bands.get(depth).push(layer);
         }
-        room={bands:[],bytes:0};
+        room={bands:[],bytes:0,single};
         for(const [depth,layers] of bands){
           const canvas=mk(w,h),ctx=canvas.getContext('2d');
           ctx.translate(-x,-y);
           for(const layer of layers.sort((a,b)=>a[0]-b[0])) {
+            if(single)ctx.save();
             if(layer[1])townWindowActorLayer(ctx,layer);
             else layer[2](ctx);
+            if(single)ctx.restore();
           }
           room.bands.push([depth,canvas]);
           room.bytes+=w*h*4;
         }
+        room.bands.sort((a,b)=>a[0]-b[0]);
         while(townWindowBytes+room.bytes>townWindowBudget&&townWindowCache.size){
           const first=townWindowCache.keys().next().value;
           townWindowBytes-=townWindowCache.get(first).bytes;townWindowCache.delete(first);
         }
         if(room.bytes<=townWindowBudget){townWindowCache.set(key,room);townWindowBytes+=room.bytes;}
       }
-      const left=cam.x,top=cam.y;
-      const actors=hideActors?[]:(townWindowActors.get(b)||[]).filter(layer=>{
-        const [depth,im,a,b,,s=1]=layer;
-        if(!im||depth>=limit||layer.windowFloor!==(venue?.floor||0))return false;
-        const u=a-left,v=b-top;
-        return u<x+w&&u+lw(im)*s>x&&v<y+h&&v+(layer.drawnHeight??lh(im)*s)>y;
-      });
-      review.actors=[...new Set(actors.map(l=>l.windowActor))];
-      const layers=flat?[]:[...room.bands,...actors];
-      layers.sort((a,b)=>a[0]-b[0]);
+      let layers=flat?[]:room.bands;
+      if(actors?.length){
+        review.actors=[...new Set(actors.map(l=>l.windowActor))];
+        layers=layers.concat(actors).sort((a,b)=>a[0]-b[0]);
+      }
       g.save();g.beginPath();regionalPath(g,polygon);g.clip();
       g.fillStyle='#66503c';g.fillRect(x,y,w,h);
       for(const layer of layers){

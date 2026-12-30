@@ -10,6 +10,50 @@ const ActorRig=require('../../src/actor_rig');
 const Clock=require('../../src/world_calendar');
 const TownWatch=require('../../src/world/town_watch');
 const read=name=>readFileSync(resolve(__dirname,'../../src/'+name+'.js'),'utf8');
+test('A measured street view reuses its empty room, restores depth for a passerby and charges the same budget',()=>{
+  const b={x:0,y:0,enter:true,plan:{id:3}},world={w:8,venueRoofs:new Map([[0,b]])};
+  const noop=()=>{},painted=[],merged=[];
+  let made=0,builds=0;
+  const ctx={world,map:world,cam:{x:0,y:0},zoom:2,vw:90,vh:100,artVer:1,
+    environmentLight:{night:0},buildingContainsPlayer:()=>false,revealedVenue:noop,
+    regionalPath:noop,lw:()=>4,lh:()=>4,mk:()=>({id:++made,getContext:()=>({
+      translate:noop,save:noop,restore:noop})})};
+  const g={save:noop,restore:noop,beginPath:noop,clip:noop,fillRect:noop,translate:noop,
+    drawImage:im=>painted.push(im.id)};
+  const api=runInNewContext(read('scene_town_windows')+
+    '\n({townWindowFrame,townWindowDraw,townWindowCapture,townWindowMaySee,bytes:()=>townWindowBytes})',ctx);
+  const bytes=21*11*4;
+  function frame(actor,id='tally-windowGround1'){
+    api.townWindowFrame();painted.length=0;
+    const view=api.townWindowDraw(b,id,(x,y,z)=>[10*x,15*y-5*z],
+      {a:[1,1],e:[3,1],sill:0,head:2},()=>{
+        builds++;
+        return [[2,null,()=>merged.push(2)],[0,null,()=>merged.push(0)],[4,null,()=>merged.push(4)]];
+      });
+    if(actor)api.townWindowCapture({fx:0,fy:0,name:'Keeper'},[[1,{id:'coat'},12,6]],0);
+    view.paint(g);
+    return painted;
+  }
+  assert.deepEqual(frame(false),[1]);
+  assert.deepEqual(frame(false),[1]);
+  assert.deepEqual(merged,[0,2]);
+  assert.equal(api.bytes(),bytes);
+  assert.deepEqual(frame(true),[3,'coat',2]);
+  assert.deepEqual(frame(false),[3,2]);
+  assert.deepEqual(frame(true),[3,'coat',2]);
+  assert.equal(api.bytes(),bytes*2);
+  assert.equal(builds,2);
+  assert.equal(made,3);
+  assert.ok(api.townWindowMaySee(b,{},7,6,3,2,1),'keep just-touching support');
+  assert.ok(api.townWindowMaySee(b,{},NaN,6,3,2,1),'keep uncertain poses');
+  assert.equal(api.townWindowMaySee(b,{venueFloor:{floor:1}},11,6,3,2,1),false);
+  assert.equal(api.townWindowMaySee(b,{},11,6,3,2,3),false);
+  ctx.artVer++;
+  assert.deepEqual(frame(false),[4]);
+  assert.equal(api.bytes(),bytes);
+  assert.deepEqual(frame(false,4),[6,5],'regional numeric ids keep original bands');
+  assert.equal(api.bytes(),bytes*3);
+});
 const combat=read('scene_combat');
 const scene=[read('scene_living'),read('scene_adventurers'),read('scene_town_watch'),
   combat.slice(combat.indexOf('function combatMove('),combat.indexOf('function offerEvasiveOpening(')),

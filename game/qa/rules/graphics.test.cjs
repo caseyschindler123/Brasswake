@@ -279,6 +279,53 @@ test('Painted counter feet meet on the front corner and follow both projected ed
   }
 });
 
+test('Tallyport culls distant shell strips before sorting and preserves edge probes and reveal depth',()=>{
+  const read=name=>fs.readFileSync(path.join(__dirname,'../../src',name+'.js'),'utf8');
+  const art=read('scene_tallyport_architecture');
+  const shellSource=art.slice(art.indexOf('    function drawShell('),art.indexOf('    // Source files are painted'));
+  const canvas={width:124,height:60},draws=[],samples=[];
+  const noop=()=>{},g={drawImage:(_,x,y,w,h,left,top,width,height)=>draws.push([x,w,left,width])};
+  const ctx={T:16,K:3,shellScale:2,TallyportPlan:{tileMetres:1.5},P:{},map:{},world:{},GUIDE:null,host:{},lessonFrame:null,
+    vw:95,vh:90,zoom:2.3,cam:{x:0,y:0},spans:()=>[],MeasuredFloor:{frontDepth:()=>1},
+    buildingContainsPlayer:()=>false,revealedVenue:noop,venueDoors:noop,
+    regionalElevation:()=>0,householdGroundElevation:()=>0,shellOverlap:(_a,_b,_c,_d,f)=>!!f,
+    reveal:(_,draw,subject)=>draws.push(subject.name),
+    shell:()=>({canvas,px:6,py:6,w:62,h:30}),
+    mk:()=>({getContext:()=>({setTransform:noop,clearRect:noop,save:noop,translate:noop,restore:noop,
+      drawImage:(_,x,y,w)=>samples.push([x,w]),getImageData:()=>({data:[0,0,0,0]})})})};
+  const {collect,tallySignCovered}=vm.runInNewContext(read('scene_tallyport_view')+shellSource+`
+    function tallyArchitectureLayers({building,project,add,stripBounds}){
+      drawShell(building,[],project,add,building.focus,null,(_,offset)=>(offset*16+6)/16,building.companion,stripBounds);
+    }
+    function collect(left=0,scale=1,focus=null,companion=null){
+      tallyView={project:(x,y)=>[left+6*scale+(x-y)*16*scale,14+(x+y)*8*scale]};
+      const list=[];
+      tallyBuildings(list,[{x:0,y:0,w:3,h:3,measured:{x:0,y:0,w:3,h:3,levels:[],focus,companion}}],0);
+      return list;
+    }
+    ({collect,tallySignCovered})`,ctx);
+  const render=list=>{draws.length=0;for(const layer of list.sort((a,b)=>a[0]-b[0]))layer[2](g);return draws.slice();};
+  const all=[[0,32,0,16],[32,32,16,16],[64,32,32,16],[96,28,48,14]];
+  assert.deepEqual(render(collect()),all);
+  assert.deepEqual(render([...collect(),[1.5,null,()=>draws.push('door')]]),[...all.slice(0,2),'door',...all.slice(2)]);
+  const edge=collect(-36);
+  assert.equal(edge.length,3);
+  assert.deepEqual(render(edge),[[32,32,-20,16],[64,32,-4,16],[96,28,12,14]]);
+  // A tap inside the viewport can check a sign whose centre is just outside.
+  assert.equal(tallySignCovered({depth:.5},-8,16),false);
+  assert.deepEqual(samples,[[96,28],[64,32],[32,32]]);
+  assert.deepEqual(render(collect(80)),[[0,32,80,16],[32,32,96,16]]);
+  for(const subject of ['player','companion']){
+    const focus={name:subject,depth:1.5};
+    assert.deepEqual(render(collect(-36,1,subject==='player'?focus:null,focus)),[[32,32,-20,16],subject,subject]);
+  }
+  for(const phase of [1/3,2/3]){
+    const cuts=render(collect(phase));
+    assert.deepEqual(cuts.map(([x,w])=>[x,w]),all.map(([x,w])=>[x,w]));
+    assert.ok(cuts.every(([, ,x],i)=>Math.abs(x-16*i-phase)<1e-8));
+  }
+});
+
 test('Tallyport paints only the doorway crop until entry and preserves the room sampling grid',()=>{
   const read=name=>fs.readFileSync(path.join(__dirname,'../../src',name+'.js'),'utf8');
   const source=read('scene_tallyport_architecture');
@@ -405,7 +452,7 @@ test('Tallyport aperture controls preserve backing, light, actor depth and regio
     const ctx={map:world,world,zoom:2,vw:100,vh:100,cam:{x:0,y:0},artVer:1,
       environmentLight:{night:1},warmLight:1,environmentScreenLight:()=>draws.push('spill'),
       regionalPath:noop,lw:()=>4,lh:()=>4,buildingContainsPlayer:()=>false,revealedVenue:noop,
-      mk:()=>({getContext:()=>({translate:noop}),tag:'band'})};
+      mk:()=>({getContext:()=>({translate:noop,save:noop,restore:noop}),tag:'band'})};
     if(fieldLab)ctx.fieldLab=fieldLab;
     const {townWindowFrame,townWindowDraw,townWindowCapture}=vm.runInNewContext(source+';({townWindowFrame,townWindowDraw,townWindowCapture})',ctx);
     const g={save:noop,restore:noop,beginPath:noop,clip:noop,translate:noop,fillRect(){draws.push(this.fillStyle==='#66503c'?'back':'light')},
@@ -428,7 +475,9 @@ test('Tallyport aperture controls preserve backing, light, actor depth and regio
   assert.deepEqual(street(),['build',...expected,...expected]);
   assert.deepEqual(street({legacyRooms:1}),street());
   assert.deepEqual(street({flatRooms:1},'door0'),street());
-  assert.deepEqual(street({noWindowActors:1}),street().filter(event=>event!=='actor'));
+  const empty=['back','band','light','spill'];
+  assert.deepEqual(street({noWindowActors:1}),['build',...empty,...empty]);
+  assert.deepEqual(street({noWindowActors:1,legacyRooms:1}),street().filter(event=>event!=='actor'));
   assert.deepEqual(street({flatRooms:1}),['back','light','spill','back','light','spill']);
 });
 

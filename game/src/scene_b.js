@@ -917,11 +917,12 @@
       const grade=map===world?regionalElevation(map,e.fx,e.fy):0;
       const estate=tallyView.householdWindows?householdActorHome(e):null;
       const elevation=e.venueFloor?tallyElevation(e.venueFloor):estate?.householdEntry?.deck||0;
-      const [x,y]=tallyView.project(e.pool?.x??(e.fx+(e.ax||0)+.5),
-        e.pool?.y??(e.fy+(e.ay||0)+.5),grade+elevation);
+      const groundX=e.pool?.x??(e.fx+(e.ax||0)+.5),groundY=e.pool?.y??(e.fy+(e.ay||0)+.5);
+      const [x,y]=tallyView.project(groundX,groundY,grade+elevation);
       const {width,height}=AD.painted,scale=pose.scale*TALLY_ADULT_SCALE/K,margin=12;
       const art=AD.twoBodyMovement, shift=(e.ox||0)*TALLY_ADULT_SCALE;
-      if(art?.origin && (pose.row<10||pose.row===23)){
+      const registered=art?.origin && (pose.row<10||pose.row===23);
+      if(registered){
         // Registered idle and movement share an origin. The whole backing
         // cell includes held gear and hair, even before we know its crop.
         const [ox,oy]=art.origin, left=(pose.flip?width-ox:ox)*scale;
@@ -936,6 +937,18 @@
       if(!estate&&!lessonFrame&&!(typeof fieldLab!=='undefined'&&fieldLab?.legacyImages)){
         const room=townWindowHost(e);
         if(room&&!townWindowNeedsActor(room,e))return false;
+        // Match tallyActorLayers' support and earliest possible depth. Attacks,
+        // drawn guards and displaced poses keep their full projection path.
+        if(room&&registered&&!e.pool&&!e.patchSize&&!e.dojoDrill&&!e.watchEngaged&&!FieldIntent.pursuing(e)){
+          const [ox,oy]=art.origin;
+          // Cover either facing, the ground shadow and any wider previous
+          // frame that can bridge a pending costume or equipment change.
+          const prior=lastHumanFrame.get(e)?.image;
+          const px=prior?.originX??(prior?.width||0)/2,py=prior?.originY??prior?.height??0;
+          const dx=Math.max(ox,width-ox,px,(prior?.width||0)-px)*scale+Math.abs(shift)+margin;
+          const dy=Math.max(oy,height-oy,py,(prior?.height||0)-py)*scale+margin;
+          if(!townWindowMaySee(room,e,x,y,dx,dy,groundX+groundY))return false;
+        }
       }
     }
     pose=fieldPose(e,pose);
