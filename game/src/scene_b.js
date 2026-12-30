@@ -6692,7 +6692,7 @@
     if(diagonalHouseholds&&map.teachingNursery)tallyNurseryCrops(list,ox0,oy0,x0,y0,x1,y1);
     if(!diagonalHouseholds)venueFloorLayers(g,list,ox0,oy0);
     if(map.ship)shipLayers(list);
-    if(tallyView&&map===world)sampleRidgeLayers(list);
+    if(tallyView&&map===world&&map.ridgeSamples?.length)sampleRidgeLayers(list);
     if(tallyView){tallySceneryLayers(list);tallyLayers=list;
       if(!simpleBuildings){
         if(diagonalHouseholds){regionalDesignLayers(list,x0,y0,x1,y1);pilgrimageTerraceRail(list,x0,y0,x1,y1);tallyPierEdges(list);regionalCityWall(list,x0,y0,x1,y1);for(const b of regionalVisible)regionalBuilding(b,list);}
