@@ -167,8 +167,12 @@ const Navigation = (() => {
           if(rejectEnclosedGoal&&job.checked===512&&enclosedGoal())return finish('enclosed');
           if(job.checked===retry.expanded){job.reused=true;return finish(retry.reason);}
         }
-        while (heap.length && job.expanded<cap && budget>0) {
-          budget--;
+        const until=job.expanded+budget;
+        // Obsolete heap entries carry no expansion. Cap those pops as
+        // well so a run of replaced nodes cannot monopolize a frame.
+        let pops=2*budget;
+        while (heap.length && job.expanded<cap && job.expanded<until && pops>0) {
+          pops--;
           if(expand())return;
         }
         if(!heap.length||job.expanded>=cap)finish(heap.length?'cap':'exhausted');

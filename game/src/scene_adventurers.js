@@ -1,7 +1,7 @@
   /* Scene adapters for the saved regional roster. Only nearby travelers get actors. */
   const TRAVEL_RADIUS = 20;
   const TRAVEL_BATCH_SECONDS=.075,REMOTE_ROUTES_PER_FRAME=2;
-  const TRAVEL_LIMIT=25000,TRAVEL_SLICE=512,TRAVEL_HISTORY=3;
+  const TRAVEL_LIMIT=25000,TRAVEL_SLICE=512,TRAVEL_BURST=2048,TRAVEL_HISTORY=3;
   let adventurerView = null;
   const expeditionMaps = new Map();
   const walkDistance = (a,b) => Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]);
@@ -537,9 +537,9 @@
     const plan=rt.plan;
     if(!plan||!rt.path){rt.path=null;return;}
     const at=leaving?.adventurer?.at;
-    if(at&&leaving.tx===plan.at[0]&&leaving.ty===plan.at[1]&&walkDistance(at,plan.at)===1){
-      rt.path.unshift(plan.at);
-      plan.at=at;
+    if(at&&leaving.tx===plan.x&&leaving.ty===plan.y&&Math.abs(at[0]-plan.x)+Math.abs(at[1]-plan.y)===1){
+      rt.path.unshift([plan.x,plan.y]);
+      plan.x=at[0];plan.y=at[1];
     }
     plan.paused=true;
   }
@@ -964,7 +964,8 @@
   }
   function travelStats(){
     return {searches:0,expansions:0,completed:0,cap:0,invalid:0,enclosed:0,exhausted:0,
-      reusedFailures:0,checked:0,resumedPaths:0,slices:0,maxSlice:0,queued:0,forced:0,stale:0,peakPages:0};
+      reusedFailures:0,checked:0,resumedPaths:0,slices:0,maxSlice:0,queued:0,forced:0,stale:0,peakPages:0,
+      peakQueue:0,maxFrameWork:0};
   }
   function advanceTravelSearch(stats,job,budget){
     const before=job.expanded,checked=job.checked;
@@ -1002,7 +1003,7 @@
     if(!result)return null;
     const path=result.path.slice(1);
     if(!d&&nav.canStep&&path.length){
-      rt.plan={nav,stop,goal:stop.at.slice(),at:a.at,conditions:prepared?.conditions||travelerConditions(nav,ferry)};
+      rt.plan={nav,stop,goal:stop.at.slice(),x:a.at[0],y:a.at[1],conditions:prepared?.conditions||travelerConditions(nav,ferry)};
     }
     if(result.boarding){
       const link=ferry.find(f=>f.id===result.boarding.route);
@@ -1068,13 +1069,31 @@
     view.routeStats.searches++;
   }
 
+  // Estimate each prefix's worst remaining expansions and divide over
+  // the frames left until its last traveler is due. Start sharing that
+  // load on arrival, leaving two roster groups for uneven frame times.
+  function remoteAllowance(view,dt){
+    const n=view.roster.people.length,first=view.batch%n;
+    const frames=Math.ceil(TRAVEL_BATCH_SECONDS/Math.max(.001,dt));
+    let work=0,allowance=TRAVEL_SLICE;
+    for(const {a,job} of view.pendingWalks){
+      const groups=Math.floor((a.id-first+n)%n/8);
+      work+=TRAVEL_LIMIT-(job?.expanded||job?.checked||0);
+      const left=Math.max(1,(groups-1)*frames);
+      allowance=Math.max(allowance,Math.ceil(work/left));
+    }
+    return Math.min(allowance,TRAVEL_BURST);
+  }
+
   // Only the head owns a live search. A new batch can run behind it, but
   // never process the same traveler twice, or bring a stale walk on screen.
-  function finishRemoteWalks(view,dt,here){
+  function finishRemoteWalks(view,dt,here,afterBatch=false){
     const pending=view.pendingWalks;
     if(!pending?.length)return;
     const nav=world.cartography.navigator,stats=view.routeStats,n=view.roster.people.length;
-    const batch=view.elapsed+dt>=TRAVEL_BATCH_SECONDS,first=view.batch%n;
+    const batch=!afterBatch&&view.elapsed+dt>=TRAVEL_BATCH_SECONDS,first=view.batch%n;
+    const allowance=remoteAllowance(view,dt);
+    stats.peakQueue=Math.max(stats.peakQueue,pending.length);
     let urgent=view.map!==map||batch&&!nav.search?pending.length:0;
     for(let i=pending.length-1;i>=urgent;i--){
       const {a,start,reach}=pending[i];
@@ -1082,23 +1101,25 @@
         urgent=nav.search?i+1:pending.length;
     }
     while(pending.length){
-      const due=urgent-->0;
+      const due=urgent>0;
+      if(due)urgent--;
       const work=pending[0],{a,rt,stop,start,elapsed}=work;
       if(view.roster.people[a.id]!==a||view.runtime.get(a.id)!==rt||rt.life!==a.life||rt.trip!==a.trip||
           rt.route[a.leg]!==stop||!a.at||walkDistance(a.at,start)||view.actors.has(a.id)||!remoteWalk(a,rt,stop)){
         work.job?.cancel();stats.stale++;pending.shift();continue;
       }
-      if(!due&&(view.routeBudget<=0||view.routeStarts>=REMOTE_ROUTES_PER_FRAME))break;
+      if(!due&&(view.routeWork>=allowance||view.routeStarts>=REMOTE_ROUTES_PER_FRAME))break;
       view.routeStarts++;
+      if(work.job&&(work.nav!==nav||walkDistance(stop.at,work.goal)||!nav.walkable(...start)||!nav.walkable(...work.goal)||
+         work.conditions!==travelerConditions(nav,travelerLinks(rt)))){
+        work.job.cancel();work.job=null;stats.stale++;
+      }
       if(nav.search){
-        if(work.job&&(work.nav!==nav||walkDistance(stop.at,work.goal)||
-           work.conditions!==travelerConditions(nav,travelerLinks(rt)))){
-          work.job.cancel();work.job=null;stats.stale++;
-        }
         if(!work.job)beginRemoteSearch(view,work,nav);
         const {job}=work;
         if(due)stats.forced++;
-        view.routeBudget-=advanceTravelSearch(stats,job,due?Infinity:view.routeBudget);
+        view.routeWork+=advanceTravelSearch(stats,job,due?Infinity:allowance-view.routeWork);
+        stats.maxFrameWork=Math.max(stats.maxFrameWork,view.routeWork);
         if(!job.reason)break;
         if(!rt.failures&&!stop.visit&&job.expanded>=TRAVEL_SLICE&&['cap','exhausted'].includes(job.reason)){
           const history=view.routeHistory;
@@ -1123,13 +1144,13 @@
       return;
     }
     const plan=rt.plan;
-    if(rt.path&&plan?.paused){
+    if(rt.path&&plan&&(plan.paused||!rt.path.length&&rt.landing)){
       const nav=world.cartography.navigator;
-      if(plan.nav===nav&&plan.stop===stop&&!a.scene&&!walkDistance(plan.at,a.at)&&!walkDistance(plan.goal,stop.at)&&
-          plan.conditions===travelerConditions(nav,travelerLinks(rt))&&
+      if(plan.nav===nav&&plan.stop===stop&&!a.scene&&plan.x===a.at[0]&&plan.y===a.at[1]&&!walkDistance(plan.goal,stop.at)&&
+          nav.walkable(...a.at)&&nav.walkable(...stop.at)&&plan.conditions===travelerConditions(nav,travelerLinks(rt))&&
           (!rt.path.length||nav.canStep(...a.at,...rt.path[0]))){
+        if(plan.paused)view.routeStats.resumedPaths++;
         plan.paused=false;
-        view.routeStats.resumedPaths++;
       }else{
         rt.path=null;
         view.routeStats.stale++;
@@ -1202,7 +1223,7 @@
       }
       rt.blocked=0;
       const step=rt.path.shift();
-      if(rt.plan)rt.plan.at=step;
+      if(rt.plan){rt.plan.x=step[0];rt.plan.y=step[1];}
       combatMove(e,step,dt,speed,false);
       // A long frame can finish a whole step without an in-flight tick.
       if(e.tx==null)a.at=pointOf(e);
@@ -1212,13 +1233,13 @@
     while(rt.credit>=1&&rt.path.length){
       // A route can span a thaw or a new obstruction. Spend movement credit
       // only on a legal next step, including when resuming out of view.
-      if(rt.plan&&!rt.plan.nav.canStep(...a.at,...rt.path[0])){
+      if(rt.plan&&(rt.plan.nav!==world.cartography.navigator||!rt.plan.nav.canStep(...a.at,...rt.path[0]))){
         rt.path=null;
         view.routeStats.stale++;
         return;
       }
       a.at=rt.path.shift();
-      if(rt.plan)rt.plan.at=a.at;
+      if(rt.plan){rt.plan.x=a.at[0];rt.plan.y=a.at[1];}
       rt.credit--;
     }
   }
@@ -1937,7 +1958,7 @@
     const curr=sceneNumber(map),here=pointOf(P);
     const same=adventurerView?.roster===roster&&adventurerView.world===world;
     if(same){
-      adventurerView.routeBudget=TRAVEL_SLICE;
+      adventurerView.routeWork=0;
       adventurerView.routeStarts=0;
       finishRemoteWalks(adventurerView,dt,here);
     }else adventurerView?.pendingWalks?.[0]?.job?.cancel();
@@ -1946,7 +1967,7 @@
       if(old)for(const [id,e] of old.actors)travelerRemove(old,old.map,{id},e);
       if(old)for(const [id,e] of old.bodies)travelerRemove(old,old.map,{id},e);
       adventurerView={map,roster,scene:curr,actors:new Map(),bodies:new Map(),runtime:same?old.runtime:new Map(),
-        routeStats:same?old.routeStats:travelStats(),routeHistory:[],routeBudget:TRAVEL_SLICE,routeStarts:0,
+        routeStats:same?old.routeStats:travelStats(),routeHistory:[],routeWork:0,routeStarts:0,
         elapsed:0,last:roster.people.map(()=>roster.clock),batch:0,world,pendingWalks:[]};
     }
     const view=adventurerView;
@@ -1997,5 +2018,5 @@
       if(!view.actors.has(id)&&!sailed.has(id))speedTick(id,null);
     }
     view.walkBatch=null;
-    if(view.pendingWalks.length&&world.cartography.navigator.search)finishRemoteWalks(view,0,here);
+    if(view.pendingWalks.length&&world.cartography.navigator.search)finishRemoteWalks(view,dt,here,true);
   }
