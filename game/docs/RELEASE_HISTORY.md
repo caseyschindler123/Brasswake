@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Tallyport wall visibility and room depth
+
+On 2026-12-30 UTC [PR #115](https://github.com/caseyschindler123/Brasswake/pull/115) shipped `ef1a1e96c8c1afc9657ad3408308bdb215fd1adf` as `dc5f472c`. [Street openings](world/settlements.md#tallyport-street-views) use one surface until someone crosses them. The renderer checks visible openings before preparing resident artwork and skips distant wall strips beyond the sign and reveal margin.
+
+[Examination](https://github.com/caseyschindler123/Brasswake/actions/runs/52676045533) passed on its first attempt. Local checks covered 658 cases, three movement profiles, town trading and a training hall crossing in Chromium and WebKit. The wall-only comparison matched both canvas layers in 2,704 synthetic cases per engine. At (984, 2111) on a simulated phone at 115%, window storage dropped from 271,768 to 65,564 bytes. Mean draw time in a stationary WebKit test fell from 39.65 to 34.97 ms. Short mixed walks improved and directional walks slowed. Across two paired two-minute R walks per engine, mean FPS moved from 23.45 to 22.8 in Chromium and 7.5 to 7.25 in WebKit. A separate local probe timed out waiting for tile 340. Only one of the eight timed walks reached it. Sustained gains, heat and [Home Screen stability](OPEN_ISSUES.md#home-screen-restart-and-frozen-field) remain unverified on iPhone.
+
+[Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52681543515) passed all 27 hosted journeys. Both phone profiles passed on the first attempt. Desktop sandbox startup received HTTP 503 for the SQL script. After verifying the live identity and byte equality of the recovered asset, only the desktop hosted job was rerun. The public receipt and HTML matched the reviewed package. A new WebKit session selected R on the public site and confirmed movement and saved test results after stopping.
+
+- HTML SHA-256 `7d3588d8ec64aa4b613a1a14950e3ebac62060e380c2c4b43c24e3ce941d414f`
+- Archive SHA-256 `25e9363976c6ae7265dcb3df4e7633385ee8b1ee8af43e69340752d4880a2f7f`
+
 ## Tallyport room previews and phone comparisons
 
 On 2026-12-30 UTC [PR #112](https://github.com/caseyschindler123/Brasswake/pull/112) shipped `4e3a251e984be3b77ef2bf453fc0c3ab187366fd` as `65947a40`. [Street views](world/settlements.md#tallyport-street-views) prepare cropped room details and keep full room layers for entry. The [interior comparison](systems/menus.md#compare-interiors) runs five walks in alternating order across successive tests. The optional report includes the last interval and repeated character image work.
