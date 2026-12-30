@@ -1,17 +1,21 @@
 /* Only a grant or a surviving first-day receipt identifies the original.
    The general 'starter' roll is also used for ordinary equipment. */
 const StarterWeapon = (() => {
-  const skills = ['swords','archery','fencing','magery'];
+  const skills = ['swords','archery','fencing','magery','axes','maces'];
+  const family=item=>(typeof Techniques!=='undefined'?Techniques:require('../techniques')).family(item);
+  const starterVariant=skill=>({swords:0,axes:3,maces:5,magery:9,archery:25,fencing:14})[skill];
+  // A receipt issued before the split can only be upgraded on the same original item.
+  const compatible=(id,item)=>id===family(item) || id==='swords'&&item.w==='swords';
   const fixed = {thief:'fencing',mage:'magery',crafter:'swords'};
   const skill = actor => skills.includes(actor.startingDiscipline) ? actor.startingDiscipline :
     Object.hasOwn(fixed,actor.path) ? fixed[actor.path] : null;
   const weapon = item => !!item?.id && item.slot==='weapon' && skills.includes(item.w) && !item.fishingTool;
   const matches = (actor,item) => !!actor?.uid && weapon(item) && item.starterOwner===actor.uid &&
     actor.starterWeapon?.owner===actor.uid && actor.starterWeapon.id===item.id &&
-    actor.starterWeapon.skill===item.w;
+    compatible(actor.starterWeapon.skill,item);
   function bind(actor,item,source) {
-    actor.starterWeapon={owner:actor.uid,id:item.id,skill:item.w,source};
-    actor.startingDiscipline=item.w;
+    actor.starterWeapon={owner:actor.uid,id:item.id,skill:family(item),source};
+    actor.startingDiscipline=family(item);
     item.starterOwner=actor.uid;
     item.bound=true;
     item.bless=1;
@@ -36,8 +40,8 @@ const StarterWeapon = (() => {
     if (candidates.length!==1) return;
     const item=candidates[0];
     if (!weapon(item) || item.starterOwner && item.starterOwner!==actor.uid ||
-        receipt && receipt.skill!==item.w || !receipt && (item.unique || item.charter ||
-          item.advancement || skill(actor) && skill(actor)!==item.w)) return;
+        receipt && !compatible(receipt.skill,item) || !receipt && (item.unique || item.charter ||
+          item.advancement || skill(actor) && !compatible(skill(actor),item))) return;
     bind(actor,item,receipt?.source || 'legacy');
     const entry=entries.find(row=>row.item===item);
     if (entry || loot.includes(item)) {
@@ -53,11 +57,11 @@ const StarterWeapon = (() => {
     return skill(actor)?[skill(actor)]:skills.slice();
   }
   function claim(actor,item) {
-    if (!weapon(item) || !choices(actor).includes(item.w) ||
+    if (!weapon(item) || !choices(actor).includes(family(item)) ||
         [...actor.inv,...(actor.bank?.items || [])].some(other=>other.id===item.id)) return false;
     actor.inv.push(bind(actor,item,'reclaim'));
     return true;
   }
-  return {bind,migrate,matches,choices,claim};
+  return {bind,migrate,matches,choices,claim,starterVariant};
 })();
 if (typeof module !== 'undefined') module.exports = StarterWeapon;
