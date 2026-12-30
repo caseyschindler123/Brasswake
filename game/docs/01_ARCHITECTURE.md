@@ -168,6 +168,8 @@ Trial checkpoints retain the previous interval’s elapsed time and selected cou
 
 ## State and saves
 
+The [hero quickbar](../src/player/quickbar.js) owns eight references and session edit state. [Inventory lookup](../src/inventory/quickbar_inventory.js) checks current ownership. [Menu presentation](../src/interface/menu_quickbar.js) projects the live ability catalog and binding choices. Game integration passes actions to combat, inventory and equipment authorities. See [migration](systems/saves.md#supported-formats) and [interaction](systems/menus.md#quickbar-and-abilities).
+
 [Poker](systems/card-room.md) keeps daily cash stacks and mood in world.cardRooms and private observations in the character’s pokerBook. Both are optional on older saves. A cash interruption refunds only the saved stack once. The account’s Capital Open hand uses the existing owner checkpoint. Version 1 adds stable opponents, moods, read reservations and denomination counts. Older snapshots retain cards and spent reads while rebuilding missing display state. Fast Play and Auto Deal are local preferences. Temporary playback frames hold the last action, board and visible chip counts outside saves. Settlement runs once before the reveal. Resuming a paid Open hand shows the result without repeating the transfer.
 
 **Commerce.** [TownTrade](../src/economy/town_trade.js) derives offers from the live role, local date, region and town. The registered hosts recheck identity, stock and payment before applying a quote. [Trade records](systems/saves.md#supported-formats) remain optional on the existing slot and household. Leave legacy random previews inert.
@@ -248,6 +250,8 @@ After seeded world construction, [measured plans](../src/tallyport_plan.js) and 
 ## Decision log
 
 - 2026-12-30. Carry the original item through a single shared listing and durable settlement. Keep active-time stock separate from the local-date catalog and preserve the identities of existing travelers.
+
+- 2026-12-30. Planned for integration. Separate quickbar persistence, live inventory resolution and Character menu presentation. Keep active cooldowns with their combat owner.
 
 - 2026-12-30. Add local observations for interrupted travel. Keep all previous row formats, sampling cadence and manual copy controls.
 

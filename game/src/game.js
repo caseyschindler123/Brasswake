@@ -82,7 +82,7 @@
     delete character.dyeU;
   }
 
-  const migrate = o => { if (!o || ![5,6,7,8,9].includes(o.v)) return fresh(); const f = fresh(), s = Object.assign(f, o, {v:8, carryVersion:o.carryVersion}); if(typeof s.uid!=='string'||!s.uid)s.uid='c'+rid();if(s.app&&typeof s.app==='object'&&!Array.isArray(s.app))s.app.build=CharacterProfiles.normalize(s.app.build);equipmentTree(s);ReidLessons.migrateRod(s);migrateDyes(s);s.horse=Mounts.normalize(s.horse);if(s.dungeon||s.interior||s.prologue&&s.prologue.phase!=='done')s.horse=Mounts.dismount(s.horse);s.prologue=Prologue.normalize(s.prologue); if (!o.cartography) delete s.cartography; if (!o.seen && o.tut >= 3) s.seen = { fight: 1, fprompt: 1, bag: 1, hero: 1, map: 1, ledger: 1, shop: 1 }; if (!o.g && o.tut >= 3) s.g = 'done'; if (s.casino) { s.gold += s.casino.stack || 0; s.casino = null; } s.stats = Object.assign(fresh().stats, s.stats || {}); if(!o.techniques)delete s.techniques;Techniques.normalize(s);CharacterLevels.migrateWeapons(s);return Progression.normalize(IlvaStory.normalize(s,o)); };
+  const migrate = o => { if (!o || ![5,6,7,8,9].includes(o.v)) return fresh(); const f = fresh(), s = Object.assign(f, o, {v:8, carryVersion:o.carryVersion}); if(typeof s.uid!=='string'||!s.uid)s.uid='c'+rid();if(s.app&&typeof s.app==='object'&&!Array.isArray(s.app))s.app.build=CharacterProfiles.normalize(s.app.build);equipmentTree(s);ReidLessons.migrateRod(s);migrateDyes(s);s.horse=Mounts.normalize(s.horse);if(s.dungeon||s.interior||s.prologue&&s.prologue.phase!=='done')s.horse=Mounts.dismount(s.horse);s.prologue=Prologue.normalize(s.prologue); if (!o.cartography) delete s.cartography; if (!o.seen && o.tut >= 3) s.seen = { fight: 1, fprompt: 1, bag: 1, hero: 1, map: 1, ledger: 1, shop: 1 }; if (!o.g && o.tut >= 3) s.g = 'done'; if (s.casino) { s.gold += s.casino.stack || 0; s.casino = null; } s.stats = Object.assign(fresh().stats, s.stats || {}); if(!o.techniques)delete s.techniques;Techniques.normalize(s);CharacterLevels.migrateWeapons(s);Quickbar.normalize(s);return Progression.normalize(IlvaStory.normalize(s,o)); };
 
   /* ---------- saving: this device first, then the player's Claude account when available ---------- */
   const Cloud = { ref: null, state: 'device', busy: false, dirty: false, timer: 0 };
@@ -6896,7 +6896,7 @@
 
   function magicFoe() {return F.drole==='caster'||/Imp|Wisp|Witch|Lich|Wraith|Sphinx|Council|Mage|Acolyte/i.test(F.title);}
   function combatUtility(id) {
-    if(F?.live){const action={recover:'recover',ward:'magery.ward',healspell:'magery.healing',bandage:'supply'}[id];if(!action)return toast('Choose a learned, equipped technique.');if(id==='bandage'&&S.techniques?.supply!=='bandage')return toast('Prepare bandages after reaching safety.');return Combat.begin(action);}
+    if(F?.live){const action={recover:'recover',ward:'magery.ward',healspell:'magery.healing',bandage:'bandage'}[id];if(!action)return toast('Choose a learned ability.');return Combat.begin(action);}
     if(!F||F.busy||F.over||!['guard','bandage','recover','ward','healspell','study'].includes(id))return;
     if(id==='bandage'&&!(S.bandages>0))return toast('You need a bandage. The healer sells them.');
     if(['bandage','healspell'].includes(id)&&S.hp>=maxHp())return;
@@ -7336,7 +7336,10 @@
     for(const [id,value,max] of [['hp',view.resources.hp,view.resources.maxHp],['mana',view.resources.mana,view.resources.maxMana],['stamina',view.resources.stamina,view.resources.maxStamina]]){
       const meter=$(`#hud [data-resource=${id}] .hpbar`);if(meter){const text=Math.round(value)+'/'+max;if(meter.querySelector('b').textContent!==text){meter.querySelector('b').textContent=text;meter.setAttribute('aria-valuenow',Math.max(0,Math.round(value)));meter.setAttribute('aria-valuemax',max);meter.querySelector('i').style.width=Math.max(0,Math.min(100,100*value/max))+'%';}}
     }
-    const contextual=view.actions.filter(a=>a.id==='backstab'||a.id==='brace'||a.id==='hide'&&CONCEAL.hidden&&!view.loadout.some(t=>t?.id==='hide'))
+    const slots=quickSlots(), editing=!quickLock.locked(S,view.active,now), assigning=quickPage(registeredMenus?.current());
+    const contextual=view.actions.filter(a=>a.id==='backstab'||a.id==='brace'||
+      a.id==='steal'&&!speakingTheft&&a.targetName&&!Quickbar.bound(S,'skill','steal')||
+      a.id==='hide'&&CONCEAL.hidden&&!Quickbar.bound(S,'skill','hide'))
       .map(a=>a.canApproach?{...a,name:'Walk into reach',ready:true}:a);
     if(!bar.hidden&&view.target&&wildTameTarget())contextual.push({id:'wildtame',name:'Tame',ready:true});
     const selected=Combat.targetEntity();
@@ -7361,13 +7364,15 @@
       if(button.getAttribute('aria-disabled')!==disabled)button.setAttribute('aria-disabled',disabled);
       if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
     });
-    const actions=[...view.actions.filter(a=>!['hide','backstab','brace'].includes(a.id)).map(a=>({...a,slot:null})),...view.loadout.map((a,slot)=>a?{...a,slot}:{id:'',name:'Empty',slot})];
-    const key=actions.map(a=>a.id+':'+a.name+':'+a.slot).join('|');
+    const bindings=bindingContext();
+    const actions=[...view.actions.filter(a=>speakingTheft ? a.id==='steal' : a.id.startsWith('basic.')||a.id==='recover')
+      .map(a=>({...a,slot:null})),...slots.map((ref,slot)=>quickAction(ref,slot,view,bindings))];
+    const key=JSON.stringify(actions.map(a=>[a.id,a.name,a.slot,a.quickIcon]));
     if(bar.dataset.layout!==key){
       const previousSlots = new Map(Array.from(bar.querySelectorAll('.combat-techniques [data-slot]'),
         button => [button.dataset.slot, button]));
       bar.dataset.layout=key;
-      bar.innerHTML=`<div class="combat-basics">${actions.filter(a=>a.slot===null).map(a=>combatButton(a)).join('')}</div><div class="combat-techniques" aria-label="Four customizable action slots">${actions.filter(a=>a.slot!==null).map(a=>combatButton(a)).join('')}</div><span class="combat-first-cue" role="status" hidden>Next SQL counts offensive actions. At zero, the next one opens SQL. Tap Attack again to stop.</span>`;
+      bar.innerHTML=`<div class="combat-basics">${actions.filter(a=>a.slot===null).map(a=>combatButton(a)).join('')}</div><div class="combat-techniques" aria-label="Eight customizable action slots">${actions.filter(a=>a.slot!==null).map(a=>combatButton(a,null)).join('')}</div><button type="button" data-quick-lock class="combat-lock"></button><span class="combat-first-cue" role="status" hidden>Next SQL counts offensive actions. At zero, the next one opens SQL. Tap Attack again to stop.</span>`;
       for (const button of bar.querySelectorAll('.combat-techniques [data-slot]')) {
         const previous = previousSlots.get(button.dataset.slot);
         if (!previous) continue;
@@ -7377,6 +7382,13 @@
         button.replaceWith(previous);
       }
     }
+    bar.classList.toggle('editing',editing||assigning);
+    const lockControl=bar.querySelector('[data-quick-lock]');
+    const lockLabel=editing?'Done':'Edit';
+    if (lockControl.textContent!==lockLabel) lockControl.textContent=lockLabel;
+    lockControl.setAttribute('aria-pressed',String(editing));
+    lockControl.setAttribute('aria-label',editing?'Lock quickbar':'Edit quickbar');
+    lockControl.hidden=!!speakingTheft||assigning||!!rankedBout;
     const sequence=view.sequence;
     const showCue=!bar.hidden&&sequence.eligible&&combatSequenceCue?.owner===S;
     if(showCue&&combatSequenceCue.until===null)combatSequenceCue.until=now+6500;
@@ -7384,28 +7396,33 @@
     const buttons=[...bar.querySelectorAll('.combat-action')];
     actions.forEach((a,index)=>{
       const button=buttons[index];if(!button)return;
-      const stock=a.id==='supply' ? (a.effect==='draught'?S.tonics:S.bandages)||0 : null;
-      button.disabled=stock===0;
-      button.inert=!!speakingTheft&&a.id!=='steal';
+      const stock=a.stock ?? null;
+      const edit=editing||assigning;
+      button.disabled=!edit && stock===0;
+      button.inert=!!speakingTheft&&a.id!=='steal'||edit&&a.slot===null;
       const ready=!!a.ready,canApproach=!!a.canApproach;
       button.classList.toggle('guided-strike',sequence.guided && a.id.startsWith('basic.') &&
         !a.repeating && !F && (ready || canApproach));
       const reason=canApproach?'Run into range.':a.id?(a.reason||(!ready?'Recovering.':'')):'Assign an action to this slot.';
       if(a.id.startsWith('basic.'))button.setAttribute('aria-pressed',String(!!a.repeating));
-      button.setAttribute('aria-disabled',String(!!a.id&&!a.repeating&&!ready&&!canApproach));
-      button.classList.toggle('unavailable',!a.eligible&&!canApproach);
+      button.setAttribute('aria-disabled',String(!edit&&!!a.id&&!a.repeating&&!ready&&!canApproach));
+      button.classList.toggle('unavailable',!!a.id&&!edit&&!a.eligible&&!canApproach);
+      button.classList.toggle('equipped',!!a.active);
       button.classList.toggle('recovering',!!a.id&&!!a.eligible&&!ready);
-      const lock=a.techniqueRemaining>0?'Offensive Techniques ready in '+a.techniqueRemaining.toFixed(1)+' seconds':'';
+      const lock=a.techniqueRemaining>0?'All abilities ready in '+a.techniqueRemaining.toFixed(1)+' seconds':'';
       button.classList.toggle('technique-locked',!!lock);
       if(lock)button.style.setProperty('--technique-angle',Math.round(a.techniqueFraction*360)+'deg');
       button.title=a.repeating?'Tap again to stop attacking':[reason||(a.countercast?'Countercast ready.':a.description)||a.name,lock].filter(Boolean).join(' · ');
       const label=(a.slot!==null?'Slot '+(a.slot+1)+': ':'')+a.name+(stock!==null?' · '+stock+' left':'')+(a.targetName?(a.name==='Snoop'?' · ':' from ')+a.targetName:'')+
         (a.countercast?' · Countercast ready':'')+(a.sqlRequired?' · SQL required':'')+(lock?' · '+lock:'')+
         (a.repeating?' · Tap again to stop':reason?' · '+reason:'');
-      if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
+      const accessible=edit&&a.slot!==null?'Edit slot '+(a.slot+1)+' · '+a.name:label;
+      if(button.getAttribute('aria-label')!==accessible)button.setAttribute('aria-label',accessible);
       button.querySelector('.action-recovery i').style.width=(ready?100:a.eligible?Math.round(100*(a.recoveryFraction||0)):0)+'%';
       const meta=button.querySelector('.action-meta'),text=a.id==='steal'?(a.reason||a.targetName):a.id==='hide'&&CONCEAL.hidden?Math.ceil(CONCEAL.steps)+' steps':a.eligible&&!ready?Math.max(.1,a.remaining||view.recovery.remaining).toFixed(1)+'s':a.mana?a.mana+' mana':a.stamina?a.stamina+' stam.':'';
-      const detail=stock!==null && (ready||!stock||!a.eligible)?stock+' left':a.countercast&&ready?'Countercast':text;
+      const detail=view.casting?.id===a.id?'Cast '+view.casting.remaining.toFixed(1)+'s':
+        a.techniqueRemaining>0?'All '+a.techniqueRemaining.toFixed(1)+'s':a.active?'In hand':
+        stock!==null && (ready||!stock||!a.eligible)?stock+' left':a.countercast&&ready?'Countercast':text;
       if(meta.textContent!==detail)meta.textContent=detail;
     });
     if(!target.hidden){
@@ -7435,7 +7452,17 @@
     }
   }
   function combatIcon(action){
-    if(action.id==='hide'||action.id==='steal')return 'book_shadow';
+    if(action.quickIcon)return action.quickIcon;
+    if(action.id==='brace')return 'shield_1';
+    if(action.id==='backstab')return 'w_fencing_3';
+    if(action.id==='hide')return 'cloak_1';
+    if(action.id==='steal')return 'pouch';
+    if(action.discipline==='theft')return ({'theft.quiet-step':'boots_1','theft.cut-and-run':'w_fencing_1',
+      'theft.pocket-sand':'pouch','theft.hooked-blade':'gear/w14'})[action.id]||'book_shadow';
+    if(action.discipline==='axes')return action.effect==='hurl'?'gear/w3':'gear/w4';
+    if(action.discipline==='maces')return action.effect==='stun'?'gear/w6':'gear/w5';
+    if(action.id==='magery.fireball')return 'hearth';
+    if(action.id==='magery.sunlance')return 'charm_4';
     if(action.id==='recover')return 'book_spell';
     if(action.id==='supply')return action.name==='Draught'?'draught':'bandage';
     const effectIcons={defend:'shield_1',ward:'shield_4',heal:'bandage',slow:'frost',bleed:'dfang',interrupt:'warhorn',disrupt:'bell',precision:'lens',pierce:'w_fencing_3',riposte:'w_fencing_2',lunge:'boots_2',expose:'armor_2',siphon:'leechoil',displace:'boots_3',burst:action.discipline==='magery'?'sigil':'w_'+action.discipline+'_3'};
@@ -7443,7 +7470,10 @@
   }
   function combatButton(action, handler = action.id ? 'combatbegin' : undefined, disabled = false) {
     const button = MenuCharacter.actionButton(document, action, {
-      disabled, drawArt: slot => { slot.innerHTML = ico(combatIcon(action)); }
+      disabled, drawArt: slot => {
+        const icon=combatIcon(action);
+        if(!MenuInventory.paintKitArt(slot,icon))slot.innerHTML=inventoryPainting(icon)||ico(icon);
+      }
     });
     // The scene restores controls outside the navigation bar by stable ID.
     if (Number.isInteger(action.slot)) button.id = 'hud-action-slot-' + action.slot;
@@ -7451,58 +7481,218 @@
     return button.outerHTML;
   }
 
-  $('#combat-bar').addEventListener('click', event => {
-    const slot = event.target.closest('button[data-slot][data-id=""]');
-    if (slot && slot.closest('#combat-bar') && !slot.closest('[hidden], [inert]')) {
-      registeredMenus.withLauncher(slot, () => openCharacterLoadout(slot.dataset.slot));
+  const quickLock = Quickbar.lock();
+  function quickSlots() {
+    return Quickbar.slots(S) || (S.quickbar == null && Quickbar.normalize(S)?.slots) || [];
+  }
+  function bindingContext() {
+    let stock;
+    return {
+      book: item => !!Techniques.isBook?.(item),
+      gearIcon: item => inventoryArt('gear', item.id, item.ic, item),
+      supplyIcon: (id,icon) => inventoryArt('supplies',id,icon),
+      food: FOOD, foodCount: foodN, sample: key => OutdoorEcology.item(key),
+      crop: key => Farm.crops[key.slice(5)]?.sample || key.slice(5),
+      farmIcon: key => inventoryArt('farm',key,kitGoodIcon(key)), restriction: key => VisionEffects.restriction(S,key,now()),
+      stock: () => stock ??= FishingRecords.stock(S,A.world),
+      contents: FishingRecords.contents, fishIcon: kitCatchIcon, fishName: id => FishingCatalog.get(id)?.name,
+      fishNote: item => formatFishWeight(item.id,item.mg)
+    };
+  }
+
+  function activeDiscipline() {
+    return Techniques.hand ? Techniques.hand(S) : itemById(S.eq.weapon)?.w;
+  }
+
+  function actionContext() {
+    const moves = [...Object.keys(MenuQuickbar.labels).map(id => Techniques.basic(id)).filter(Boolean), ...Techniques.catalog];
+    const backstab = Techniques.get('backstab');
+    if (backstab && !moves.includes(backstab)) moves.push(backstab);
+    return {
+      moves, discipline:activeDiscipline(), shadows:!!bestPage('shadow'), slots:quickSlots(), town:tName, icon:combatIcon,skillName:rpgName,
+      eligibility:(s,d)=>Techniques.eligibility(s,d.id,{weapon:activeDiscipline()}),
+      policy:techniquePolicy, progress:Techniques.skillProgress, describe:id=>Combat.descriptor(id)
+    };
+  }
+
+  function bindingAvailable(ref) {
+    if (!Quickbar.valid(ref)) return false;
+    if (ref.kind === 'skill') return !!MenuQuickbar.skill(S,ref.id,actionContext()).binding;
+    if (ref.kind === 'action') return !!Techniques.get(ref.id) &&
+      (ref.id === 'backstab' ? !!bestPage('shadow') : !!S.techniques?.learned?.[ref.id]);
+    return QuickbarInventory.resolve(S,ref,bindingContext())?.count > 0;
+  }
+
+  function quickItemReason(option) {
+    if (!option || !(option.count > 0)) return 'No longer in your Bag.';
+    if (option.item) {
+      if (option.active) return 'Already equipped.';
+      if (rodCastLocksWeapon('weapon')) return 'Finish fishing before changing weapons.';
+      const level = equipmentRequirement(option.item);
+      if (progressionView()?.level < level) return 'Equip at level '+level+'.';
+      return Combat.canSwap?.() || '';
     }
-  });
-  function techniqueDiscipline() {
-    const weapon = itemById(S.eq.weapon)?.w;
-    const arms = armsSkill();
-    return weapon || (rv('magery') > rv(arms) ? 'magery' : arms);
+    if (option.reason) return option.reason;
+    if (!option.action && (F || activePursuit())) return 'Lose your pursuer before using this item.';
+    if (option.healing && S.hp >= maxHp()) return 'Health is already full.';
+    if (option.op === 'study' && VisionEffects.active(S)?.id === 'liberty-cap') return 'Wait for the Liberty Cap vision to end.';
+    if (Combat.itemLeft?.(!!option.healing) > 0) return 'Still recovering.';
+    return '';
+  }
+
+  function quickAction(ref,slot,view,c) {
+    if (!ref) return {id:'',name:'Empty',slot};
+    const missing = {id:'unavailable',name:'Missing',slot,reason:'This shortcut is unavailable.',stock:0};
+    if (ref.kind === 'action' || ref.kind === 'skill') {
+      if (ref.kind === 'action' && !bindingAvailable(ref)) return missing;
+      const live = view.actions.find(action => action.id === ref.id) || Combat.descriptor(ref.id);
+      return live ? {...live,slot} : missing;
+    }
+    const option = QuickbarInventory.resolve(S,ref,c);
+    if (!option) return missing;
+    const live = option.action && Combat.descriptor(option.action);
+    const reason = quickItemReason(option) || live?.reason;
+    const remaining = live?.remaining || (option.item ? Combat.swapLeft?.() : Combat.itemLeft?.(!!option.healing)) || 0;
+    return {...live,id:option.action || ref.kind,name:option.name,slot,stock:option.item ? null : option.count,
+      quickIcon:option.icon,active:option.active,reason,remaining,eligible:!reason || remaining > 0,
+      ready:!reason && !remaining && (!live || live.ready)};
   }
 
   function actionSlotReason(combat) {
-    if (!combat || !S.progression || staleDevice() || S.deathPending || boatActive()) return 'Action slots are unavailable here.';
-    if (combat.active || F || Q || DU || SB || rankedBout || activePursuit()) return 'Find safety to change action slots.';
+    if (!combat || !S.progression || staleDevice() || S.deathPending || boatActive() ||
+        Q || DU || SB || rankedBout || F && (!F.live || F.busy || F.st === 'prompt' || F.over))
+      return 'Action slots are unavailable here.';
+    if (!quickSlots().length) return 'This quickbar needs a newer version of Brasswake.';
   }
 
   function openCharacterLoadout(slot) {
-    const combat = combatView();
-    if (!combat) return;
+    const combat = combatView({catalog:false});
+    const blocked = actionSlotReason(combat);
+    if (blocked) return toast(blocked);
     if (F?.live && F.st === 'after' && !F.over && !combat.active) Combat.cancel();
     const selected = slot == null ? null : Number(slot);
-    if (selected != null && (!Number.isInteger(selected) || selected < 0 || selected >= 4)) return;
+    if (selected != null && !Quickbar.validSlot(selected)) return;
     return registeredResult(selected == null ? registeredPlayer.openCharacter('techniques') :
-      registeredPlayer.openLoadout(selected, techniqueDiscipline()));
+      registeredPlayer.openLoadout(selected,'item'));
   }
 
-  function assignTechnique(id, slot) {
-    const view = combatView();
-    const blocked = actionSlotReason(view);
+  function changeQuickbar(slot,ref,from) {
+    const blocked = actionSlotReason(combatView({catalog:false}));
     if (blocked) return menuRejected(blocked);
-    if (!Number.isInteger(slot) || slot < 0 || slot >= 4) return menuRejected('This action slot is unavailable.');
-    const previous = id ? view.loadout.findIndex(move => move?.id === id) : -1;
-    if (previous < 0 || previous === slot) {
-      const result = Combat.equip(id, slot);
-      return result?.ok ? menuOk() : menuRejected(result?.reason || 'This slot cannot be changed.');
-    }
-    const displaced = view.loadout[slot]?.id || null;
-    const options = { weapon: itemById(S.eq.weapon)?.w || null };
-    const result = farmCommit(() => {
-      Techniques.equip(S, null, previous, options);
-      Techniques.equip(S, null, slot, options);
-      const into = Techniques.equip(S, id, slot, options);
-      if (!into.ok) return into.reason;
-      const back = Techniques.equip(S, displaced, previous, options);
-      return back.ok || back.reason;
-    });
-    if (result === true) renderCombatUI(true);
-    return result === true ? menuOk() : menuRejected(result || 'This slot cannot be changed.');
+    const saved = farmCommit(() => from == null ? Quickbar.change(S,slot,ref,bindingAvailable) :
+      Quickbar.same(quickSlots()[from],ref) && Quickbar.swap(S,from,slot));
+    if (saved !== true) return menuRejected(typeof saved === 'string' ? saved : 'The shortcut is unavailable.');
+    renderCombatUI(true);
+    toast(ref ? 'Assigned to slot '+(slot+1) : 'Cleared slot '+(slot+1));
+    return menuOk();
   }
 
-  const NAV = [['world', 'Adventure'], ['map', 'Map'], ['settings', 'Settings'], ['bag', 'Bag', 'bag', '◈'], ['hero', 'Character', 'sword', '⚔'], ['ledger', 'Ledger', 'tome', '❖']];
+  function openBinding(ref,from) {
+    const blocked = actionSlotReason(combatView({catalog:false}));
+    if (blocked || !(from == null ? bindingAvailable(ref) : Quickbar.same(quickSlots()[from],ref)))
+      return menuRejected(blocked || 'This shortcut is unavailable.');
+    return registeredMenus.push({pageId:'character.loadout',section:'item',params:{binding:ref,from}});
+  }
+
+  function useBinding(ref) {
+    if (staleDevice() || !S?.path || S.deathPending || Q || DU || SB || !bindingAvailable(ref))
+      return menuRejected('This shortcut is unavailable.');
+    if (ref.kind === 'action' || ref.kind === 'skill') {
+      if (registeredMenus.current()) {
+        const exit = registeredMenus.close();
+        if (exit.status !== 'ok') return exit;
+      }
+      Combat.request(ref.id);
+      renderCombatUI(true);
+      return menuOk();
+    }
+    const option = QuickbarInventory.resolve(S,ref,bindingContext());
+    const reason = quickItemReason(option);
+    if (reason) return menuRejected(reason);
+    if (option.item) return commitEquipmentChange(option.item,true,() => registeredMenus.close(),option.book);
+    if (option.action) {
+      if (registeredMenus.current()) {
+        const exit = registeredMenus.close();
+        if (exit.status !== 'ok') return exit;
+      }
+      Combat.begin(option.action);
+      return menuOk();
+    }
+    if (option.op === 'fish') {
+      const actor=S;
+      return fishingKitAction('fishing-eat',option.key).then(ok => {
+        if (!ok || actor !== S) return menuRejected('This catch is unavailable.');
+        render();
+        toast('Ate '+option.name);
+        return menuOk();
+      });
+    }
+    if (option.op === 'study') return readRegisteredStudyScroll();
+    if (option.op === 'eat') return useRegisteredBagItem({operation:'supply.consume',ref:{id:option.key}});
+    return registeredFarmBagCommand({ref:{key:option.key,target:option.key,op:option.op}});
+  }
+
+  function quickPage(entry) {
+    return !!entry && ['bag.items','bag.kit','bag.item','character','character.detail','character.loadout'].includes(entry.pageId) &&
+      !entry.params?.review && !registeredLegacy && !registeredHost.hidden && !registeredHost.querySelector('.menu-ui-confirmation');
+  }
+  function quickPress(button) {
+    const view = combatView({catalog:false}), entry = registeredMenus.current();
+    if (!view || entry && !quickPage(entry) || staleDevice()) return;
+    const editing = !quickLock.locked(S,view.active,performance.now());
+    if (button.hasAttribute('data-quick-lock')) {
+      quickLock.set(S,view.active,performance.now(),editing);
+      renderCombatUI(true);
+      return;
+    }
+    const slot = Number(button.dataset.slot);
+    if (!Quickbar.validSlot(slot)) return;
+    const ref = quickSlots()[slot];
+    if (entry?.pageId === 'character.loadout' && entry.params?.binding) {
+      return registeredResult(registeredPlayer.host.execute({type:'character.command',operation:'quickbar.assign',
+        section:'techniques',ref:{slot,binding:entry.params.binding,from:entry.params.from}},entry));
+    }
+    if (editing || entry || !ref) {
+      if (editing) quickLock.set(S,view.active,performance.now(),false);
+      if (entry?.pageId === 'character.loadout') {
+        const exit = entry.callerInstanceId ? registeredMenus.back() : registeredMenus.close();
+        if (exit.status !== 'ok') return registeredResult(exit);
+      }
+      return registeredMenus.withLauncher(button,()=>openCharacterLoadout(slot));
+    }
+    const result = useBinding(ref);
+    if (result?.then) result.then(registeredResult);
+    else registeredResult(result);
+  }
+
+  // The same DOM node survives loadout changes. Never execute a different action
+  // on release if combat, character selection or the timed edit lock changed.
+  let railTouch;
+  const quickButton = event => event.target.closest('button[data-slot], button[data-quick-lock]');
+  $('#combat-bar').addEventListener('pointerdown',event=>{
+    const button = quickButton(event);
+    railTouch = !button || !event.isPrimary ? null : {
+      button, actor:S, entry:registeredMenus.current()?.instanceId, ref:quickSlots()[Number(button.dataset.slot)],
+      editing:!quickLock.locked(S,combatView({catalog:false})?.active,performance.now())
+    };
+  },true);
+  $('#combat-bar').addEventListener('pointercancel',()=>{railTouch=null;},true);
+  window.addEventListener('blur',()=>{railTouch=null;});
+  $('#combat-bar').addEventListener('click', event => {
+    const button = quickButton(event), touch = railTouch;
+    railTouch = null;
+    if (!button || button.closest('[hidden], [inert]') || ghost(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.detail && (touch?.button !== button || touch.actor !== S ||
+        touch.entry !== registeredMenus.current()?.instanceId ||
+        !Quickbar.same(touch.ref,quickSlots()[Number(button.dataset.slot)]) ||
+        touch.editing === quickLock.locked(S,combatView({catalog:false})?.active,performance.now()))) return;
+    quickPress(button);
+  },true);
+
+
+  const NAV = [['world', 'Adventure'], ['map', 'Map'], ['settings', 'Settings'], ['bag', 'Bag', 'B'], ['hero', 'Character', 'C'], ['ledger', 'Ledger', 'L']];
   const hudSwitchDestinations = new WeakMap();
   function showLoadBadge(){
     const button=$('#nav [data-t="bag"]');
@@ -7519,13 +7709,14 @@
     const key=[S.gn,aboard,rescue,trackedTab];
     if(n.dataset.k===String(key))return;n.dataset.k=key;
     const gear = rescue ? '' : '<button class="settings-gear" data-a="charactersettings" aria-label="Settings" title="Settings"><span class="slot" aria-hidden="true">⚙</span></button>';
-    const destinations=NAV.filter(x=>x[2]&&(!rescue||x[0]==='hero'));
-    if(!aboard)destinations.splice(destinations.findIndex(x=>x[0]==='ledger'),0,['journal','Journal','journal','✎']);
-    const buttons=destinations.map(([id,label,icon,fallback])=>{
+    const destinations=NAV.filter(x=>x[2]&&(!rescue||x[0]==='hero')&&(aboard||x[0]!=='ledger'));
+    if(!aboard)destinations.push(['journal','Quests','Q']);
+    const buttons=destinations.map(([id,label,fallback])=>{
       const name=rescue?'Character menu':label, journal=id==='journal';
+      const marked=trackedTab===id||!aboard&&id==='hero'&&trackedTab==='ledger';
       const action=journal?'data-a="journal" aria-haspopup="dialog"':`data-a="${rescue?'charactermenu':'tab'}" data-t="${id}"`;
-      const art=ART?`<img alt="" src="art/i/${icon}.webp">`:`<i>${fallback}</i>`;
-      return `<button ${action} aria-label="${name}" title="${name}" class="${S.gn===id?'pulse':''} ${trackedTab===id?'tracked-item':''}"><span class="slot${journal?' journal-icon':''}" aria-hidden="true">${art}</span><span class="nav-name">${name}</span></button>`;
+      const art=ART?`<span class="menu-token menu-token-${id}"></span>`:`<i>${fallback}</i>`;
+      return `<button ${action} aria-label="${name}" title="${name}" class="${S.gn===id?'pulse':''} ${marked?'tracked-item':''}"><span class="slot${journal?' journal-icon':''}" aria-hidden="true">${art}</span><span class="nav-name">${name}</span></button>`;
     });
     n.innerHTML = gear + '<div class="nav-destinations">' + buttons.join('') + '</div>';
     showLoadBadge();
@@ -8012,6 +8203,9 @@
     A.slots[0] = fresh();
     loadCur();
     PracticeScenarios.prepare(practiceContext());
+    // The practice fixture grants its starting actions after the blank hero loads.
+    delete S.quickbar;
+    Quickbar.normalize(S);
     if(CrashLab.mode)CrashLab.place(S);
     A.slots[0] = slotOut(S);
   }
@@ -11864,8 +12058,10 @@
       blocked:!!castingState() || !!FishingCast.pendingLanding(S,A.world),
       catchActions:item=>{
         const uses=[];
-        if(!item.packedFor&&!item.consignment&&FishingRecords.contents(item.id))
-          uses.push({id:'fishing-eat',label:'Eat fish',ref:item.catchId});
+        if(!item.packedFor&&!item.consignment&&FishingRecords.contents(item.id)) {
+          uses.push({id:'fishing-eat',label:'Eat fish',ref:item.catchId},
+            {id:'fishing-bind',label:'Add to quickbar',ref:item.catchId});
+        }
         const order=A.worlds[A.world].advancementOrders?.active[S.uid];
         if(watershedCatchEntry(order,item.catchId)){
           uses.push({id:item.packedFor?'fishing-unpack':'fishing-pack',
@@ -11902,6 +12098,7 @@
     return ProfessionInventory.view(S,A.world,'fishing').limits?.catches || 10;
   }
   function fishingKitAction(op,ref){
+    if (op === 'fishing-bind') return openBinding({kind:'item',id:'catch/'+ref});
     if (op === 'fishing-records') {
       if (!S || !A || fishingKitContext().blocked) return menuRejected('Finish this fishing attempt first.');
       return openJActivity('fishing.records', 'tackle-box', true);
@@ -11911,9 +12108,12 @@
       const context=fishingKitContext();
       if(context.blocked)return null;
       if(op==='fishing-eat'){
+        const choice=QuickbarInventory.resolve(S,{kind:'item',id:'catch/'+ref},bindingContext());
+        if(!choice || quickItemReason(choice))return null;
         const ate=FishingRecords.eat(S,A.world,ref,now());
         if(!ate)return null;
         if(ate.heal)heal(ate.heal);
+        Combat.itemUsed?.(!!ate.heal);
         AdvancementOrders.forgetWatershedCatch(orderState(),S.uid,ref);
         return true;
       }
@@ -16323,7 +16523,7 @@
       if(day?.stage==='hunt'&&day.approachOffered&&!day.approach)fitPanel();
     },
     fieldTarget:()=>Combat.targetEntity(),
-    fieldLoadout:()=>[Techniques.basic(Techniques.hand(S)||'swords')?.id,...(S.techniques?.equipped||[]).filter(Boolean)],
+    fieldLoadout:()=>[Techniques.basic(activeDiscipline()||'swords')?.id,...quickSlots().filter(ref=>ref?.kind==='action').map(ref=>ref.id)],
     guardTarget:()=>F?.live&&F.ent&&!F.ent.dead?F.ent:null,
     bowPreparation:()=>F?.live && F.st==='prompt' && F.definition?.discipline==='archery' && F.ent ? F : null,
     combatDryFoot:()=>!combatSwimming()&&!mounted(),
@@ -16865,7 +17065,7 @@
       rows: [
         { id:'first-sql', label:'First SQL lesson', destination:'ledger.lessons.intro' },
         { id:'daily', label:'Daily drills', destination:'ledger.lessons.drillList' },
-        { id:'dojo', label:'Dojo practice', destination:'ledger.lessons.dojo', params:{regionId:here()} },
+        { id:'dojo', label:'Monastery training', destination:'ledger.lessons.dojo', params:{regionId:here()} },
         { id:'lesson-help', label:'SQL help', destination:'ledger.help' },
         ...sqlCatalogRows().flatMap(group=>group.rows.map(row=>({
           id:row.id, label:row.title, note:sqlConceptStatus(row), group:'Circle '+masteryNumerals[group.circle],
@@ -18784,8 +18984,7 @@
     odx: d => odx(+d.n),
     tonic: () => {
       if(F?.live||activePursuit()){
-        if(S.techniques?.supply!=='draught')return toast('Prepare a draught after reaching safety.');
-        return Combat.begin('supply');
+        return Combat.begin('draught');
       }
       if(F)return combatDraught();
       if(S.tonics<1||S.hp>=maxHp())return;
@@ -18994,6 +19193,8 @@
     if (!currentMenuEntry(entry)) return null;
     if (hudTarget) {
       const button = hudTarget.closest?.('button');
+      if (button?.matches('#combat-bar button[data-slot]') && quickPage(entry) &&
+          !button.closest('[hidden], [inert]')) return {surface:button,identity:button,input:'native'};
       if (!button || currentHudSwitchControl(button, entry) !== button) return null;
       return { surface: button, identity: button, input: 'native' };
     }
@@ -21533,7 +21734,8 @@
     const weight = weightLabel(gearMassRef(item));
     const details = [[item.rarity, item.slot && bagSlotName(item.slot)].filter(Boolean).join(' ')];
     if (level > 1) details.push('Equip at level ' + level);
-    if (item.w) details.push(rpgName(Techniques.family(item)||item.w));
+    if (item.w) details.push(rpgName(Techniques.family?.(item) || item.w));
+    if (Techniques.isBook?.(item)) details.push('Use for casting puts your weapon away.');
     const material = EquipmentRules.materialOf(item);
     if (material) {
       const quality = EquipmentRules.QUALITY[item.equipment?.quality] || EquipmentRules.QUALITY.standard;
@@ -21622,7 +21824,7 @@
       const view = DevelopmentPresentation.draught({ count, health: S.hp, maxHealth: maxHp(), busy: Boolean(F?.busy || F?.over) });
       const danger = activePursuit() || Boolean(F);
       const reason = view.reason || (danger && !tonic ? 'Lose your pursuer before eating.' :
-        danger && tonic && S.techniques?.supply !== 'draught' ? 'Prepare a draught after reaching safety.' : undefined);
+        Combat.itemLeft?.(true)>0 ? 'Still recovering.' : undefined);
       const mass = tonic ? { store: 'tonics' } : { store: 'food', key: id };
       return { description: 'Restores up to ' + healing + ' health.\n' + weightLabel(mass, count),
         actions: [{ id: 'supply.consume', label: tonic ? view.action : 'Eat', ref: { id }, reason }] };
@@ -21652,8 +21854,8 @@
 
   function techniquePolicy(move) {
     return CombatController.offensive(move)
-      ? 'Shares Next SQL with Attack · Offensive Techniques recover together in 6 seconds.'
-      : move.effect==='heal'?'Shares 5 seconds of recovery with healing supplies. No SQL.':'No offensive action or SQL required.';
+      ? 'Shares Next SQL with Attack.'
+      : move.healing || move.effect==='heal'?'Shares recovery with healing supplies.':'No offensive action required.';
   }
 
   function applyOwnedDye(ref) {
@@ -21887,7 +22089,7 @@
     const items = [
       ...(S.gold > 0 ? [row('purse','gold','Gold','gold',S.gold)] : []),
       ...(S.bandages ? [stack('bandages', 'Bandages', 'bandage', S.bandages)] : []),
-      ...(S.tonics ? [stack('tonic', 'Healing Draught', 'draught', S.tonics, 30)] : []),
+      ...(S.tonics ? [stack('tonic', 'Healing Potion', 'draught', S.tonics, 30)] : []),
       ...Object.entries(FOOD).filter(([key]) => foodN(key)>0)
         .map(([key,[name,healing,icon]]) => stack(key,name,icon,foodN(key),healing)),
       ...(S.hints ? [stack('keys','Hint Keys','hintkey',S.hints)] : []),
@@ -21939,8 +22141,18 @@
     const trackedItemId = walk?.purchase && !walk.equipped ? walk.purchase.id :
       target?.kind === 'menu' && target.tab === 'bag' ? target.itemId : undefined;
     const review = entry?.pageId === 'bag.item' ? entry.params?.review : null;
+    const quick = bindingContext();
     const project = row => {
       const value=bagReviewRow(row,review);
+      const ref = !review && QuickbarInventory.fromBag(row.container,row.id,row.instanceId);
+      const option = ref && QuickbarInventory.resolve(S,ref,quick);
+      if (option?.count > 0 && !boatActive()) {
+        const actions = value.actions = [...(value.actions || [])];
+        if (option.book || ref.id === 'bandages') actions.push({
+          id:'quickbar.use',ref,label:option.book?'Use for casting':'Use bandage',reason:quickItemReason(option)||undefined
+        });
+        actions.push({id:'quickbar.bind',ref,label:'Add to quickbar'});
+      }
       const stack=bagWeightRow(row,byId);
       if(!stack || review)return value;
       const weight='Weight '+formatWeight(stack.mg)+(stack.count>1?' total · '+formatWeight(stack.mg/stack.count)+' each':'');
@@ -22023,7 +22235,7 @@
         id:'world-help', label:'How to play',
         details:[
           'Push the joystick gently to walk or farther to run. Tap a nearby person or object to interact.',
-          'A white exclamation mark identifies optional town work. Monasteries teach combat techniques, which you equip from your Technique Book.',
+          'A white exclamation mark identifies optional town work. Monasteries teach combat abilities. Add them to the quickbar from Character → Abilities.',
           'Choose a ready action to pause the world and write SQL. A first query that cannot run allows one free repair. A second execution error spends the turn.',
           'A creature’s Circle sets the difficulty of basic attacks. Techniques can ask for SQL one or two Circles above it.',
           'Sell spare gear to a stallkeeper or travelling trader. Choose Sell goods and review the items before confirming.'
@@ -22127,71 +22339,43 @@
     return { ...quoted, confirm: { ...quoted.confirm, reason: live.confirm.reason || 'Your points changed. Go back to review again.' } };
   }
 
+  let abilityFilter;
   function registeredActionSlots(entry) {
-    const combat = combatView();
-    if (!combat) return { rows: [], message: 'Action slots are unavailable here.' };
-    const blocked = actionSlotReason(combat);
-    const equipped = combat.loadout.map(move => move?.id);
-    const weapon = itemById(S.eq.weapon)?.w ?? null;
-    const chosenSlot = entry.params?.slot;
-    const slotCommand = (id, slot, eligibility) => {
-      const assigned = equipped.indexOf(id);
-      const clearing = assigned === slot;
-      return {
-        id: 'slot-' + slot,
-        label: (clearing ? 'Clear slot ' : assigned < 0 ? 'Assign to slot ' : 'Move to slot ') + (slot + 1),
-        operation: clearing ? 'technique.clear' : 'technique.assign', ref: { id, slot },
-        reason: blocked || (!clearing && !eligibility.ok ? eligibility.reason : undefined)
-      };
-    };
-    const slots = Number.isInteger(chosenSlot) ? [chosenSlot] : [0, 1, 2, 3];
-    const moves = Techniques.catalog.filter(move => S.techniques?.learned[move.id])
-      .sort((a, b) => a.requirement - b.requirement).map(move => {
-        const progress = Techniques.skillProgress(S, move);
-        const requirement = rpgName(move.discipline) + ' ' + Number(progress.current.toFixed(1)) + '/' + progress.required;
-        const training = move.source?.dojo ? 'Dojo ' + move.source.dojo : 'Technique scroll';
-        const costs = [move.mana && move.mana + ' mana', move.stamina && move.stamina + ' stamina',
-          move.range && move.range + ' tile range'].filter(Boolean);
-        const assigned = equipped.indexOf(move.id);
-        const eligible = Techniques.eligibility(S, move.id, { weapon });
-        return {
-          id: move.id, label: move.name, icon: combatIcon(move), discipline: move.discipline,
-          actions: slots.map(slot => slotCommand(move.id, slot, eligible)),
-          details: [move.description, 'Requires ' + rpgName(move.discipline) + ' ' + progress.required + ' · ' + training,
-            techniquePolicy(move), ...costs, eligible.reason].filter(Boolean).join('\n'),
-          note: [requirement, assigned >= 0 ? 'Slot ' + (assigned + 1) : undefined].filter(Boolean).join(' · '),
-          selected: assigned >= 0
-        };
-      });
-    const hide = 'hide';
-    const hideSlot = equipped.indexOf(hide);
-    moves.push({
-      id: hide, label: 'Hide', icon: 'book_shadow', discipline: 'utility', selected: hideSlot >= 0,
-      note: hideSlot >= 0 ? 'Slot ' + (hideSlot + 1) : undefined,
-      details: 'Use cover to conceal yourself. Practice improves Hiding.',
-      actions: slots.map(slot => slotCommand(hide, slot, { ok: true }))
-    });
-
-    const actions = ['bandage', 'draught'].map(id => ({
-      id: 'supply-' + id, operation: 'technique.supply', ref: id,
-      label: (id === 'bandage' ? 'Bandage ×' + (S.bandages||0) : 'Draught ×' + (S.tonics||0)) + (combat.supply === id ? ' equipped' : ''),
-      reason: blocked || (!(id==='bandage'?S.bandages:S.tonics) ? 'None in your Bag.' : undefined)
-    }));
-    const loadout = combat.loadout.map((move, slot) => ({
-      id: 'action-slot-' + slot, label: 'Slot ' + (slot + 1), note: move?.name ?? 'Empty',
-      icon: move && combatIcon(move), slot
-    }));
-    if (entry.pageId === 'character.loadout') {
-      const move = combat.loadout[chosenSlot];
-      return {
-        rows: moves, subtitle: move?.name ?? 'Empty',
-        actions: move ? [slotCommand(move.id, chosenSlot, { ok: true })] : [],
-        message: blocked
-      };
+    const view = combatView({catalog:false});
+    const slots = quickSlots(), c = bindingContext();
+    const action = actionContext();
+    if (entry.pageId !== 'character.loadout') {
+      const filter = abilityFilter?.instance === entry.instanceId && entry.pageId === 'character' ? abilityFilter.value : 'all';
+      return MenuQuickbar.grid(MenuQuickbar.abilities(S,action),filter,S.quickbar?.conflict);
     }
-    return { rows: [...loadout, ...moves], actions, preferredDiscipline: techniqueDiscipline(),
-      summary: 'Combat supply · ' + (combat.supply === 'draught' ? 'Draught' : 'Bandage'), message: blocked };
+    const blocked = actionSlotReason(view);
+    if (blocked) return {rows:[],message:blocked};
+    const {slot,binding,from} = entry.params;
+    if (binding) {
+      const source = slots.findIndex(ref => Quickbar.same(ref,binding));
+      return {grid:true,rows:slots.map((ref,index) => {
+        const a = quickAction(ref,index,view,c);
+        return {id:'slot-'+index,label:(index+1)+' · '+a.name,icon:ref && combatIcon(a),
+          note:source===index?'Current':ref ? source>=0?'Swap':'Replace' : 'Assign',
+          assignment:{slot:index,binding,from}};
+      })};
+    }
+    const current = slots[slot], name = quickAction(current,slot,view,c).name;
+    const actions = current ? [
+      {id:'move',label:'Move or swap',operation:'quickbar.move',ref:{slot,binding:current}},
+      {id:'clear',label:'Remove',operation:'quickbar.clear',ref:{slot,binding:current}}
+    ] : [];
+    let rows;
+    if (entry.section === 'action') rows = MenuQuickbar.abilities(S,action).filter(row => row.binding);
+    else if (entry.section === 'skill') rows = Object.keys(Quickbar.skills).map(id => MenuQuickbar.skill(S,id,action)).filter(row => row.binding);
+    else rows = QuickbarInventory.choices(S,c).filter(option => option.binding.kind === entry.section).map(option => ({
+      binding:option.binding,icon:option.icon,label:option.name,
+      note:option.item ? option.active ? 'In hand' : 'Equip on tap' : option.note || '×'+option.count
+    }));
+    return {grid:true,subtitle:current ? name+' · choose a replacement' : 'Choose an item, weapon, skill or ability.',
+      actions,rows:rows.map(row => ({...row,id:JSON.stringify(row.binding),assignment:{slot,binding:row.binding}}))};
   }
+
 
   function ledgerCharacterSkillRecords() {
     const commands = cmdSet(), learned = Object.keys(CMDS).filter(id => commands[id] === 2).length;
@@ -22272,10 +22456,29 @@
         ['falls', 'Times fallen', S.stats.falls], ['streak', 'Best streak', S.best]
       ].map(([id, label, count]) => ({ id, label, count })) };
     }
-    if (section === 'techniques') {
-      const loadout = registeredActionSlots(entry);
-      if (entry.pageId !== 'character.loadout') loadout.rows.push(...characterTechniqueRecords(!combatView()));
-      return loadout;
+    if (section === 'techniques') return registeredActionSlots(entry);
+    const link = (id,label,pageId,section,icon,note) => ({id,label,icon,note,route:{pageId,section}});
+    if (section === 'sql') return {summary:title,rows:[
+      link('progress','Household progress','ledger.progress','progress','t_bookopen'),
+      link('lessons','Lessons and guided practice','ledger.progress','lessons','book_spell','Open a lesson for its submission history.'),
+      link('drills','Daily drills','ledger.lessons.drillList',undefined,'scroll'),
+      link('practice','Free practice','ledger.progress','sandbox','book_arms'),
+      link('exams','Exams','ledger.progress','exams','sealstamp')
+    ]};
+    if (section === 'ledger') {
+      const rows = [
+        link('quests','Quests','journal.tasks','active','jpage',trackedTasks().selected?.action),
+        link('completed','Completed quests','journal.tasks','completed','sealstamp'),
+        link('story','Writings','journal','story','scroll'),
+        link('discoveries','Discoveries','journal','discoveries','map2')
+      ];
+      for (const [species,reactions] of Object.entries(S.combatReactions || {})) {
+        const observed = Object.entries(reactions || {}).filter(([,r]) => Number.isFinite(r?.factor));
+        if (!observed.length) continue;
+        rows.push({id:'observed-'+species,label:observed[0][1].name || species,group:'Monster observations',
+          details:observed.map(([element,r]) => element+' · '+(r.factor<0?'Heals the creature':Math.round(100*r.factor)+'% damage')).join('\n')});
+      }
+      return {rows};
     }
     const stat = section === 'attributes', kind = stat ? 'stats' : 'skills';
     const records = stat ? STAT_ROWS : SKILL_GROUPS.flatMap(([group, ids]) =>
@@ -22291,7 +22494,30 @@
     const charge = retrain && DevelopmentPresentation.points(S, {
       mode: kind, changes: values, retrain: retrainSource(retrain.id)
     });
+    const extras = [];
+    const split = !stat && !charge && CharacterLevels.weaponReview?.(S);
+    const charges = Object.values(progress?.retraining || {});
+    const allowance = charges.reduce((total,row)=>total+(row.remaining || 0),0);
+    if (!charge) {
+      if (stat) extras.push(link('statistics','Activity and equipment statistics','character','stats'));
+      if (split) extras.push({id:'weapon-review',label:'Review weapon skills',count:split.points,split,
+        details:'Move existing Swordsmanship points once, at no cost. Leave both amounts at zero to keep all points in Swordsmanship.',
+        actions:[{id:'split',label:'Confirm allocation',operation:'points.split',reason:draft?'Finish your other changes first.':undefined}]});
+      extras.push(link('development','Level and retraining','character','development'));
+      if (!stat) {
+        const books = characterTechniqueRecords(true);
+        extras.push({id:'training',label:'Monastery training',details:[
+          'Visit the monastery in each town to learn new abilities. Spending points here raises ranks.',
+          ...books.filter(row=>row.id.startsWith('dojo-')).map(row=>row.label+' · '+row.count+'\n'+row.details)
+        ].join('\n')});
+      }
+    }
+    const context = !stat && !charge && actionContext();
     return {
+      overview: stat ? 'Health '+Math.round(S.hp)+'/'+maxHp()+' · Mana '+Math.round(S.mana)+'/'+Progression.maxMana(S)+
+        ' · Stamina '+Math.round(S.stamina)+'/'+maxStamina() :
+        'Retraining charges · '+allowance+(charges.length ? ' · '+[...new Set(charges.map(ch=>ch.mode==='stats'?'Attributes':'Skills'))].join(' / ') : '')+
+        (progress?.correctionRemaining ? ' · Starting correction '+progress.correctionRemaining : ''),
       pointBudget: charge ? undefined : {
         skills: Math.max(0, (progress?.skill?.unspent ?? 0) - (draft?.kind === 'skills' ? stagedBudget : 0)),
         attributes: Math.max(0, (progress?.stat?.unspent ?? 0) - (draft?.kind === 'stats' ? stagedBudget : 0))
@@ -22304,7 +22530,7 @@
       message: draft && draft.kind!==kind ? 'Confirm or reset your '+(stat?'skill':'attribute')+' changes first.' :
         entry.params?.development && S.seen?.firstLevelCue && !S.seen.firstPointInvested &&
         (budget?.unspent ?? 0) > 0 ? 'Stage points, then review your changes.' : undefined,
-      rows: [...records.map(([id, label, details, group]) => {
+      rows: [...extras,...records.map(([id, label, details, group]) => {
         const count = (stat ? S.attr : S.sk)[id] ?? 0;
         const staged = values[id] ?? 0;
         const cap = stat ? budget?.ceiling : budget?.caps?.[id];
@@ -22324,15 +22550,24 @@
           ...(allocated ? [{ id: 'reset-points', label: 'Reset', operation: 'points.reset' }] : [])
         ];
         const earned = !stat && budget?.scrollCaps?.[id];
-        return { id, label, count, actions,
+        const skillId = context && Object.keys(Quickbar.skills).find(key=>Quickbar.skills[key]===id);
+        const skill = skillId && MenuQuickbar.skill(S,skillId,context);
+        if (skill?.binding) actions.unshift(...skill.actions);
+        return { id, label, count, actions, icon:skill?.binding ? skill.icon : undefined,
           details: [count + ' / ' + cap, earned && 'Scroll ceiling ' + earned + ' · level ceiling ' + budget.levelCeiling,
-            details].filter(Boolean).join('\n'),
+            details,skill?.details,skill?.note].filter(Boolean).join('\n'),
           points: { label: charge ? 'Points to reclaim' : 'Points to invest', staged,
             max: charge?.ok && retrain.mode === kind ? Math.min(charge.chargeBefore,Math.max(0,count - (stat ? budget?.floor ?? 10 : 0))) : 0 },
           summary: staged ? staged + ' staged' : undefined,
           group, subtitle: group,
           note: staged ? count + ' → ' + (count + (charge ? -staged : staged)) + ' · ' +
             (charge ? '−' : '+') + staged + ' staged' : cap == null ? undefined : 'Cap ' + cap };
+      }).flatMap((row,i,rows)=>{
+        if (stat || charge || !row.group || rows[i+1]?.group === row.group) return [row];
+        const key = {'Thievery':'shadow','Crafting & Gathering':'craft'}[row.group];
+        if (!key) return [row];
+        const book = characterTechniqueRecords(false).find(candidate=>candidate.id==='book-'+key);
+        return [row,{...book,group:row.group}];
       })]
     };
   }
@@ -22347,29 +22582,40 @@
   function registeredCharacterCommand(intent, entry) {
     const { operation, section, ref } = intent;
     if (operation === 'mount.toggle') {
-      if (section !== 'stats' || !S.horse?.owned) return menuRejected('Buy a horse from a stable first.');
+      if (!['attributes','stats'].includes(section) || !S.horse?.owned) return menuRejected('Buy a horse from a stable first.');
       const before = mounted();
       mountToggle();
       return before === mounted() ? menuRejected('Your mount is unchanged.') : menuOk();
     }
     if (operation === 'points.retrain') return openRegisteredRetraining(ref);
-    if (operation === 'technique.supply') {
-      const blocked = actionSlotReason(combatView());
-      if (section !== 'techniques' || !['bandage', 'draught'].includes(ref)) return menuRejected('This supply is unavailable.');
-      if (blocked) return menuRejected(blocked);
-      return Combat.setSupply(ref) ? menuOk() : menuRejected('This supply could not be set.');
+    if (operation === 'points.split') {
+      if (!safeDevelopment() || characterDraft(entry) || entry.params?.recordId !== 'weapon-review')
+        return menuRejected('Finish or reset your point changes first.');
+      const saved = farmCommit(() => CharacterLevels.applyWeaponReview(S,ref));
+      return saved === true ? registeredMenus.back() : menuRejected('Check your weapon ranks and point limits.');
     }
-    if (operation === 'technique.assign' || operation === 'technique.clear') {
-      const slot = ref?.slot, id = ref?.id;
-      if (section !== 'techniques' || !Number.isInteger(slot) || slot < 0 || slot >= 4 ||
-          (id !== 'hide' && !S.techniques?.learned[id])) {
-        return menuRejected('This technique is unavailable.');
+    if (operation === 'quickbar.filter' && entry.pageId === 'character') {
+      abilityFilter = {instance:entry.instanceId,value:ref};
+      return menuOk();
+    }
+    if (operation === 'quickbar.bind') return openBinding(ref);
+    if (operation === 'quickbar.use') return useBinding(ref);
+    if (operation === 'quickbar.drag') return changeQuickbar(ref.slot,ref.binding,ref.from);
+    if (entry.pageId === 'character.loadout') {
+      const current = quickSlots()[ref?.slot];
+      if (operation === 'quickbar.assign') {
+        if (!registeredActionSlots(entry).rows.some(row => row.assignment.slot===ref?.slot &&
+            row.assignment.from===ref.from && Quickbar.same(row.assignment.binding,ref.binding)))
+          return menuRejected('This choice is no longer available.');
+        const result = changeQuickbar(ref.slot,ref.binding,ref.from);
+        return result.status === 'ok' ? entry.callerInstanceId ? registeredMenus.back() : registeredMenus.close() : result;
       }
-      if (operation === 'technique.clear' && combatView()?.loadout[slot]?.id !== id) {
-        return menuRejected('This slot has changed.');
+      if (!current || ref.slot !== entry.params.slot || !Quickbar.same(current,ref.binding)) return menuRejected('This slot has changed.');
+      if (operation === 'quickbar.move') return openBinding(ref.binding,ref.slot);
+      if (operation === 'quickbar.clear') {
+        const result = changeQuickbar(ref.slot,null);
+        return result.status === 'ok' ? entry.callerInstanceId ? registeredMenus.back() : registeredMenus.close() : result;
       }
-      if (entry.params?.slot != null && entry.params.slot !== slot) return menuRejected('This slot has changed.');
-      return assignTechnique(operation === 'technique.clear' ? null : id, slot);
     }
     if (!safeDevelopment()) return menuRejected('Find safety before changing your character.');
     const draft = characterDraft(entry);
@@ -22513,15 +22759,17 @@
 
   function readRegisteredStudyScroll() {
     if (staleDevice() || !S.gscr) return menuRejected('This scroll is unavailable.');
+    if (Combat.itemLeft?.(false)>0) return menuRejected('Still recovering.');
     if (VisionEffects.active(S)?.id==='liberty-cap') return menuRejected('Wait for the Liberty Cap vision to end.');
     const saved = farmCommit(() => {
       S.gscr--;
       MarketCounter.useBasis(S,'gscr','gscr');
       S.boost = Math.max(now() + 30 * 60000, S.boost || 0);
+      Combat.itemUsed?.(false);
       return true;
     });
     if (saved !== true) return menuRejected(saved || 'The scroll could not be read.');
-    registeredMenus.back();
+    if (registeredMenus.current()) registeredMenus.back();
     toast('Study XP bonus for 30 minutes.');
     render();
     return menuOk();
@@ -22545,25 +22793,27 @@
     if (S.hp >= maxHp()) return menuRejected('You are already at full health.');
     const danger = activePursuit() || Boolean(F);
     if (danger && !tonic) return menuRejected('Lose your pursuer before eating.');
-    if (danger && S.techniques?.supply !== 'draught') return menuRejected('Prepare a draught after reaching safety.');
+    if (Combat.itemLeft?.(true)>0) return menuRejected('Still recovering.');
     if (tonic && (danger || HOST.combatEnabled())) {
       const exit = registeredMenus.close();
       if (exit.status !== 'ok') return exit;
-      return Combat.begin(danger ? 'supply' : 'drink');
+      return Combat.begin('draught');
     }
     let recovered;
     const saved = farmCommit(() => {
+      if (Combat.itemLeft?.(true)>0) return 'Still recovering.';
       if (tonic) S.tonics--;
       else addFood(id, -1);
       recovered = heal(tonic ? 30 : FOOD[id][1], true);
+      if (recovered > 0) Combat.itemUsed?.(true);
       return recovered > 0;
     });
     if (saved !== true) return menuRejected(typeof saved === 'string' ? saved : 'This supply could not be used.');
-    registeredMenus.back();
+    if (registeredMenus.current()) registeredMenus.back();
     Scene.FX.heal();
     render();
     renderHud();
-    toast((tonic ? 'Drank a Healing Draught' : 'Ate ' + FOOD[id][0]) + ' · +' + recovered + ' health');
+    toast((tonic ? 'Drank a Healing Potion' : 'Ate ' + FOOD[id][0]) + ' · +' + recovered + ' health');
     return menuOk();
   }
 
@@ -22974,14 +23224,20 @@
         return Q ? menuOk() : menuRejected('This study is unavailable.');
       }, onReturn);
     }
-    const saved = farmCommit(() => applyFarmBagUse(op, target));
+    const saved = farmCommit(() => {
+      const option = QuickbarInventory.resolve(S,{kind:'item',id:'farm/'+key},bindingContext());
+      if (option && quickItemReason(option)) return quickItemReason(option);
+      const used = applyFarmBagUse(op, target);
+      if (option && used === true) Combat.itemUsed?.(!!option.healing);
+      return used;
+    });
     if (saved !== true) return menuRejected(saved || 'This item could not be used.');
     if (op==='studyxp'||op==='vision') {
       const effect=VisionEffects.active(S), row=VisionEffects.info(effect?.id);
       if(row)toast(row.name+' · '+Math.ceil(effect.remainingMs/60000)+' min. '+row.detail+
         (row.motif?' At the edge of your vision, a white stag wears a small bell.':''));
     }
-    if (!S.farmGoods?.[key]) registeredMenus.back();
+    if (!S.farmGoods?.[key] && registeredMenus.current()) registeredMenus.back();
     render();
     return menuOk();
   }
@@ -22993,21 +23249,28 @@
     return commitEquipmentChange(item, equip, () => registeredMenus.close());
   }
 
-  function commitEquipmentChange(item, equip, finishGuide) {
-    if (F || activePursuit()) return menuRejected('Find safety before changing equipment.');
+  function commitEquipmentChange(item, equip, finishGuide, casting=false) {
+    const hand = item.slot === 'weapon' || !!Techniques.isBook?.(item) ||
+      item.slot === 'shield' && !S.eq.weapon && !!Techniques.isBook?.(itemById(S.eq.shield));
+    if (casting && !Techniques.isBook?.(item)) return menuRejected('Choose an active spellbook.');
+    if (!hand && (F || activePursuit())) return menuRejected('Find safety before changing equipment.');
+    if (hand && Combat.canSwap?.()) return menuRejected(Combat.canSwap());
     if (rodCastLocksWeapon(item.slot)) return menuRejected('Finish fishing before changing your weapon.');
     const level = equipmentRequirement(item);
     if (equip && progressionView()?.level < level) return menuRejected('Equip at level ' + level);
     let guided;
     const priorGuide = equip && gid() === 'bag' && item.id === S.gk;
     const saved = farmCommit(() => {
+      if (gearById(item.id)!==item || hand && Combat.canSwap?.()) return 'This weapon is unavailable.';
       if (equip) {
         const priorDefense=bonus('def');
+        if (casting) delete S.eq.weapon;
         S.eq[item.slot] = item.id;
         HarbourWalk.equip(S,item,priorDefense,bonus('def'));
         guided = firstDayEquipped(item);
       } else delete S.eq[item.slot];
       Progression.normalize(S);
+      if (hand) Combat.swapped?.();
       return true;
     });
     if (saved !== true) return menuRejected(typeof saved === 'string' ? saved : 'Your equipment could not be saved.');
@@ -23083,6 +23346,8 @@
     if (['gear.insurance', 'gear.bless', 'dye.apply', 'advancement.read'].includes(intent.operation)) {
       return registeredBagReview(intent, entry);
     }
+    if (intent.operation === 'quickbar.bind') return openBinding(intent.ref);
+    if (intent.operation === 'quickbar.use') return useBinding(intent.ref);
     if (intent.operation === 'scroll.study') return readRegisteredStudyScroll();
     if (intent.operation === 'fishing.tackle') return openBagFishingTackle(intent.ref.id);
     if (['scroll.learn', 'supply.consume'].includes(intent.operation)) return useRegisteredBagItem(intent);
@@ -23155,7 +23420,7 @@
   }
 
   const hudSwitchPages = new Set([
-    'bag.items', 'character', 'ledger.progress', 'journal', 'settings', 'map'
+    'bag.items', 'character', 'ledger.progress', 'journal', 'journal.tasks', 'settings', 'map'
   ]);
 
   function hudSwitchPage(entry) {
@@ -23190,7 +23455,7 @@
     if (event.defaultPrevented || !currentHudSwitchControl(button, current)) return;
     const destination = hudSwitchDestinations.get(button);
     const pageId = {bag: 'bag.items', hero: 'character', ledger: 'ledger.progress',
-      settings: 'settings', journal: 'journal'}[destination];
+      settings: 'settings', journal: 'journal.tasks'}[destination];
     if (pageId && current.pageId !== pageId) {
       withMenuLauncher(button, () => registeredResult(registeredMenus.open({pageId})));
     }
@@ -23250,7 +23515,7 @@
   function openHudJournal() {
     if (!registeredPlayer || registeredLegacy || registeredMenus.current() || !canOpenHudDestination()) return;
     retireCombatResult();
-    return registeredResult(registeredPlayer.openJournal());
+    return registeredResult(registeredPlayer.openTasks());
   }
 
   // Only a successful visit to the requested deck menu can advance its
@@ -23669,6 +23934,7 @@
         return view;
       },
       renderArt(slot,key) {
+        if (MenuInventory.paintKitArt(slot,key)) return;
         if(typeof key==='string' && key.startsWith('bounty-person:')){
           const quarry=bountyTarget(key.slice('bounty-person:'.length));
           if(!quarry)return;
@@ -23758,6 +24024,11 @@
         else registeredHost.style.removeProperty('--hud-menu-top');
       }
       registeredHost.toggleAttribute('data-hud-switches', !!inset);
+      const rail = !!entry && quickPage(entry) && !$('#combat-bar').hidden;
+      if (registeredHost.hasAttribute('data-quickbar') !== rail) {
+        registeredHost.toggleAttribute('data-quickbar', rail);
+        renderCombatUI(true);
+      }
       const liveLoot = activeSatchel(entry);
       nav.inert = !!entry && (!switchPage || !hudSwitchIsExposed(switchPage));
       $('#stage').inert = active && !liveLoot && entry.pageId !== 'estate.placement';
@@ -23889,17 +24160,26 @@
   }
   document.addEventListener('pointerdown',event=>{
     if(!event.isPrimary)return cancelTechniqueDrag();
-    const source = event.target.closest('[data-menu-action="character.inspect"], [data-menu-action="character.loadout"]');
-    const book = source?.closest('[data-menu-page="character"]:not([hidden]):not([inert])');
+    const source = event.target.closest('[data-menu-action="character.inspect"],[data-menu-action="bag.inspect"],#combat-bar [data-slot]');
+    const book = $('#combat-bar');
     const entry = registeredMenus?.current();
-    if (!book || event.button !== 0 || entry?.section !== 'techniques' || !currentMenuEntry(entry)) return;
-    const combat = combatView();
-    if (actionSlotReason(combat)) return;
-    const slotSource = source.dataset.menuAction === 'character.loadout';
+    if (!source || book.hidden || event.button !== 0 || !quickPage(entry) || !currentMenuEntry(entry) ||
+        entry.pageId==='character.loadout' || source.closest('[hidden],[inert]')) return;
+    if (actionSlotReason(combatView({catalog:false}))) return;
     const target = source.dataset.menuTarget;
-    const technique = slotSource ? combat.loadout[Number(target.slice('action-slot-'.length))]?.id : target;
-    if (!technique || technique !== 'hide' && !S.techniques?.learned[technique]) return;
-    techniqueDrag = {source, book, entry, pointer:event.pointerId, technique, x:event.clientX, y:event.clientY};
+    let binding,from;
+    if (book.contains(source)) {
+      from = Number(source.dataset.slot);
+      binding = quickSlots()[from];
+    } else if (entry.pageId === 'character') {
+      if (entry.section === 'techniques') binding = {kind:'action',id:target};
+      if (entry.section === 'skills') binding = {kind:'skill',id:Object.keys(Quickbar.skills).find(id=>Quickbar.skills[id]===target)};
+    } else if (entry.pageId === 'bag.items') {
+      const row = registeredBag(entry).items.find(row=>JSON.stringify(['items',row.container,row.id])===target);
+      if (row) binding = QuickbarInventory.fromBag(row.container,row.id,row.instanceId);
+    }
+    if (!binding || from == null && !bindingAvailable(binding)) return;
+    techniqueDrag = {source, book, entry, pointer:event.pointerId, binding,from, x:event.clientX, y:event.clientY};
   },true);
   document.addEventListener('pointermove',event=>{
     const drag=techniqueDrag;
@@ -23910,9 +24190,7 @@
       drag.dragging=true;
       drag.source.setPointerCapture(event.pointerId);
       drag.book.classList.add('technique-dragging');
-      for(const slot of drag.book.querySelectorAll('[data-menu-action="character.loadout"]')) {
-        slot.dataset.techDrop = slot.dataset.menuTarget.slice('action-slot-'.length);
-      }
+      for(const slot of drag.book.querySelectorAll('[data-slot]')) slot.dataset.techDrop = slot.dataset.slot;
     }
     const next=techniqueTarget(drag,event);
     if(next===drag.hover)return;
@@ -23930,9 +24208,9 @@
       if(!drag.dragging || type!=='pointerup')return;
       suppressedTechniqueClick = { source: drag.source, target, until: performance.now() + 350 };
       if(!target || !currentMenuEntry(drag.entry))return;
-      registeredResult(registeredPlayer.host.execute({type:'character.command', operation:'technique.assign',
-        section:'techniques', ref:{id:drag.technique,slot}, returnFocusId:target.dataset.menuTarget}, drag.entry));
-      focusRegisteredControl('character.loadout', target.dataset.menuTarget);
+      if(!quickPage(drag.entry) || registeredMenus.current().inputRevision!==drag.entry.inputRevision)return;
+      registeredResult(registeredPlayer.host.execute({type:'character.command', operation:'quickbar.drag',
+        section:drag.entry.section, ref:{binding:drag.binding,from:drag.from,slot}}, drag.entry));
     },true);
   }
   window.addEventListener('blur',cancelTechniqueDrag);

@@ -63,7 +63,15 @@ Seven original sheets supply 77 pieces for the town and rural plans. The two new
 
 [Shop fittings](../src/scene_shop_fittings.js) place the front corner on the near corner of the floor rectangle. Each visible face follows its own projected ground edge. Mirror the long axis for a counter running north to south. Reserve the same rectangle for walking and project the workbench hit area from the plan. Check both orientations with the seller, player and foreground edge visible.
 
+## Field menu icons
+
+Bag, Character and Quests use the approved Option A row in `game/art/i/shortcut-menu.webp`. The guided voyage reuses the book for Ledger. Keep the private menu study originals unchanged. [Navigation](../src/game.js) selects tokens and [menu layout](../src/interface/menu_quickbar.css) frames the three squares at play size.
+
+Pack the first third of `gear.png` (SHA-256 `5b6957719bdb669ae88690575fdffd83595a6978d4756eedd9320241428d81d1`) to a transparent 384 × 128 canvas, high smoothing. Draw the `maze.png` mark (SHA-256 `0ff6c209724466774d49ab549df599115ed4962e08f9e49e2e19f557130e5c43`) over the third tile. Its circle has center (53.5%, 49%) and diameter 63% of the tile. Use screen blending with brightness 1.4 and contrast 1.25, clipping to the circle. Export once as WebP at quality 0.95. Chromium 159.0.8154.6 produced the 32,090-byte sheet. Check the three final targets at landscape and portrait play sizes.
+
 ## Decision log
+
+- 2026-12-30. Planned for integration. Reuse the approved textured bag with sword and scroll, character medallion and maze book on the existing field buttons. Keep source studies out of the shipped game.
 
 - 2026-12-29. Identify the paired field pages and registrations as current distribution inputs.
 

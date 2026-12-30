@@ -19,6 +19,7 @@ const EquipmentScreen = (() => {
     const esc = value => host.escape(String(value ?? ''));
     const bonus = key => host.bonus(key) || 0;
     const skillName = id => host.skillName ? host.skillName(id) : host.defs[id].n;
+    const family = item => item && (Techniques.family?.(item) || item.w);
     const accuracy = (skill, difficulty) => host.accuracy ? host.accuracy(skill, difficulty) :
       Math.round(Math.max(35, Math.min(95, 50 + 2 * (skill - difficulty))));
     function comparisonRows(rows) {
@@ -44,7 +45,7 @@ const EquipmentScreen = (() => {
       const equipped = host.state().eq[item.slot] === item.id;
       const identity = [
         [item.rarity, item.slot].filter(Boolean).join(' '),
-        item.w && skillName(Techniques.family(item)||item.w),
+        item.w && skillName(family(item)),
         required > 1 && `Equip at level ${required}`,
         item.unique && 'Named rare',
         item.unique || item.bless ? 'Blessed' : item.ins && 'Insured',

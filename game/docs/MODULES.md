@@ -20,9 +20,9 @@ The [effects budget](../effect-budget.cjs) checks the packaged audio inventory i
 
 **Root**  [advancement_orders.js](../src/advancement_orders.js) · [advancement_rewards.js](../src/advancement_rewards.js) · [character_data.js](../src/character_data.js) · [character_identity.js](../src/character_identity.js) · [character_levels.js](../src/character_levels.js) · [character_profiles.js](../src/character_profiles.js) · [character_roster.js](../src/character_roster.js) · [progression.js](../src/progression.js) · [progression_snapshots.js](../src/progression_snapshots.js)
 
-**interface**  [menu_character.js](../src/interface/menu_character.js)
+**interface**  [menu_character.js](../src/interface/menu_character.js) · [menu_quickbar.css](../src/interface/menu_quickbar.css) · [menu_quickbar.js](../src/interface/menu_quickbar.js)
 
-**player**  [companion.js](../src/player/companion.js)
+**player**  [companion.js](../src/player/companion.js) · [quickbar.js](../src/player/quickbar.js)
 
 ## Saves and offline updates
 
@@ -40,7 +40,7 @@ The [effects budget](../effect-budget.cjs) checks the packaged audio inventory i
 
 **interface**  [inventory_presentation.js](../src/interface/inventory_presentation.js) · [menu_bag.js](../src/interface/menu_bag.js) · [menu_bank.js](../src/interface/menu_bank.js) · [menu_inventory.css](../src/interface/menu_inventory.css) · [menu_inventory.js](../src/interface/menu_inventory.js)
 
-**inventory**  [field_kits.js](../src/inventory/field_kits.js) · [starter_weapon.js](../src/inventory/starter_weapon.js) · [workshop_kit_panel.js](../src/inventory/workshop_kit_panel.js) · [workshop_kits.js](../src/inventory/workshop_kits.js)
+**inventory**  [field_kits.js](../src/inventory/field_kits.js) · [quickbar_inventory.js](../src/inventory/quickbar_inventory.js) · [starter_weapon.js](../src/inventory/starter_weapon.js) · [workshop_kit_panel.js](../src/inventory/workshop_kit_panel.js) · [workshop_kits.js](../src/inventory/workshop_kits.js)
 
 ## Equipment and crafting
 

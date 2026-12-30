@@ -1,20 +1,55 @@
 
 /* Character projections supplied by the progression and technique owners. */
 const MenuCharacter = (() => {
-  const sections = [['skills', 'Skills'], ['attributes', 'Attributes'], ['techniques', 'Techniques'],
+  const sections = [['attributes', 'Attributes'], ['skills', 'Skills'], ['techniques', 'Abilities'], ['sql', 'SQL'], ['ledger','Ledger'],
     ['stats', 'Statistics'], ['development', 'Development']]
     .map(([id, label]) => ({ id, label, actionId: 'character.section' }));
-  const loadoutSections = [['swords', 'Swords'], ['fencing', 'Fencing'], ['archery', 'Archery'],
-    ['magery', 'Magery'], ['utility', 'Utility']].map(([id, label]) => ({ id, label, actionId: 'character.loadoutSection' }));
-  const validSlot = value => Number.isInteger(value) && value >= 0 && value < 4;
+  const mainSections = sections.slice(0,5).map(section => section.id);
+  const loadoutSections = [['item','Item'], ['weapon','Weapon'], ['skill','Skill'], ['action','Ability']]
+    .map(([id, label]) => ({ id, label, actionId: 'character.loadoutSection' }));
+  const validSlot = value => Number.isInteger(value) && value >= 0 && value < 8;
   const ops = new Set(['points.stage', 'points.set', 'points.reset', 'points.review', 'points.confirm',
-    'points.retrain', 'points.batch', 'technique.assign', 'technique.clear', 'technique.supply', 'mount.toggle']);
+    'points.retrain', 'points.batch', 'points.split', 'quickbar.filter', 'quickbar.bind', 'quickbar.move', 'quickbar.clear',
+    'quickbar.use', 'quickbar.assign', 'mount.toggle']);
   const reject = reason => ({ status: 'rejected', changes: [], reason });
   const action = (id, label, role, destination) => ({ id, label, role, command: id,
     ...(destination ? { destination } : {}) });
 
   function create(host) {
     const pointInputs = new Map();
+    const reviews = new Map();
+    function splitWorkspace(entry, record) {
+      const id = entry.instanceId;
+      const { points, axes, maces } = record.split;
+      if (reviews.has(id)) return reviews.get(id);
+      const inputs = new Map();
+      const review = { id:'weapon-review-'+id, inputs,
+        mount(slot) {
+          const doc = slot.ownerDocument, fields = doc.createElement('div'), left = doc.createElement('output');
+          fields.className = 'development-inputs';
+          const update = () => {
+            const used = [...inputs.values()].reduce((total,input) => total+input.valueAsNumber,0);
+            left.textContent = Number.isSafeInteger(used) && used <= points ? 'Swordsmanship · '+(points-used) : 'Choose up to '+points+' points.';
+          };
+          for (const [name,label,available] of [['axes','Axe Fighting',axes],['maces','Mace Fighting',maces]]) {
+            if (!available) continue;
+            const field = doc.createElement('label'), input = doc.createElement('input');
+            field.textContent = label;
+            Object.assign(input,{type:'number',min:'0',max:String(points),step:'1',value:'0',inputMode:'numeric'});
+            inputs.set(name,input);
+            input.addEventListener('input',update);
+            field.append(input);
+            fields.append(field);
+          }
+          update();
+          fields.append(left);
+          slot.append(fields);
+        },
+        dispose() { reviews.delete(id); }
+      };
+      reviews.set(id,review);
+      return review;
+    }
     const batches = new Map();
     function batchWorkspace(entry, rows) {
       const id = entry.instanceId;
@@ -79,7 +114,7 @@ const MenuCharacter = (() => {
       const section = picker ? 'techniques' : entry.params?.sourceSection ?? entry.section ?? 'skills';
       const model = host.readCharacter(section, entry);
       const record = model.rows.find(row => row.id === entry.params?.recordId);
-      const rows = picker ? model.rows.filter(row => row.discipline === entry.section) : model.rows;
+      const rows = model.rows;
       return { model, record, section, picker, rows };
     }
 
@@ -112,27 +147,30 @@ const MenuCharacter = (() => {
       if (!detail && model.review) dock.push({ id: 'character.review', label: 'Review changes', primary: true });
       return {
         section: detail ? undefined : picker ? entry.section : section,
-        title: detail ? record.label : picker ? 'Action slot ' + (entry.params.slot + 1) :
+        availableSections: detail ? undefined : picker ? entry.params.binding ? ['item'] : undefined :
+          mainSections.includes(section) ? mainSections : [section],
+        title: detail ? record.label : picker ? entry.params.binding ? 'Choose a slot' : 'Slot ' + (entry.params.slot + 1) :
+          section === 'stats' ? 'Statistics' : section === 'development' ? 'Development' :
           entry.params?.retrain ? 'Retrain points' : entry.params?.development ? 'Character development' : 'Character',
         subtitle: detail ? record.subtitle : model.subtitle,
-        summary: detail ? record.summary : pointBudget ? undefined : model.summary,
+        summary: detail ? record.summary : pointBudget ? model.overview : model.summary,
         details: detail ? record.details : model.details,
         detailIcon: record?.icon,
-        workspace: detail ? pointWorkspace(entry, record) : undefined,
-        listKind: 'progress',
+        workspace: detail ? record.split ? splitWorkspace(entry,record) : pointWorkspace(entry, record) : undefined,
+        listKind: model.grid ? 'catalogue' : 'progress',
         pointBudget,
         collapsibleGroups: !!pointBudget && section === 'skills',
         rows: detail ? [] : rows.map(row => {
           const added = pointBudget ? row.points?.staged || 0 : 0;
           return {
             id: row.id, label: row.label, count: added ? row.count + added : row.count,
-            note: pointBudget ? (added ? '+' + added : undefined) : row.note,
+            note: pointBudget && row.points ? (added ? '+' + added : undefined) : row.note,
             icon: row.icon, selected: row.selected, group: row.group,
-            actionId: validSlot(row.slot) ? 'character.loadout' : 'character.inspect',
+            actionId: picker ? 'character.loadout' : 'character.inspect',
             inlineActions: !picker && !model.retraining && model.inlinePoints ? inlineCommands(row) : undefined
           };
         }),
-        message: picker && !rows.length ? 'No techniques learned in this discipline yet.' : model.message,
+        message: picker && !rows.length ? 'Nothing available in this category.' : model.message,
         dock: dock.length ? { actions: dock } : undefined
       };
     }
@@ -154,16 +192,17 @@ const MenuCharacter = (() => {
       if (id === 'character.loadoutSection' && picker && loadoutSections.some(group => group.id === target)) {
         return host.route({ type: 'section', section: target }, entry);
       }
-      if (id === 'character.loadout' && entry.pageId === 'character' && section === 'techniques') {
-        const slot = rows.find(row => row.id === target)?.slot;
-        if (!validSlot(slot)) return reject('This action slot has changed.');
-        return host.route({ type: 'push', pageId: 'character.loadout', section: model.preferredDiscipline,
-          params: { slot } }, entry);
+      if (id === 'character.loadout' && picker) {
+        const choice = rows.find(row => row.id === target);
+        if (!choice?.assignment) return reject('This slot has changed.');
+        return host.execute({type:'character.command',operation:'quickbar.assign',section,ref:choice.assignment},entry);
       }
-      if (id === 'character.inspect' && (entry.pageId === 'character' || picker)) {
-        if (!rows.some(row => row.id === target && !validSlot(row.slot))) return reject('This character record has changed.');
+      if (id === 'character.inspect' && entry.pageId === 'character') {
+        const row = rows.find(row => row.id === target);
+        if (!row) return reject('This character record has changed.');
+        if (row.route) return host.route({type:'push',...row.route},entry);
         return host.route({ type: 'push', pageId: 'character.detail',
-          params: { sourceSection: section, recordId: target, ...(picker ? { slot: entry.params.slot } : {}) } }, entry);
+          params: { sourceSection: section, recordId: target } }, entry);
       }
       if (id === 'character.review' && entry.pageId === 'character' && model.review) {
         return host.route({ type: 'push', pageId: 'character.review', params: { sourceSection: section } }, entry);
@@ -181,6 +220,16 @@ const MenuCharacter = (() => {
         return reject(command?.reason || 'This character action has changed.');
       }
       let ref = command.ref;
+      if (command.operation === 'points.split') {
+        const inputs = reviews.get(entry.instanceId)?.inputs;
+        if (!inputs || !record?.split) return reject('Review your weapon skills first.');
+        const axes = inputs.get('axes')?.valueAsNumber ?? 0;
+        const maces = inputs.get('maces')?.valueAsNumber ?? 0;
+        const swords = record.split.points-axes-maces;
+        if (![swords,axes,maces].every(n => Number.isSafeInteger(n) && n >= 0))
+          return reject('Choose whole points within your current total.');
+        ref = {swords,axes,maces};
+      }
       if (command.operation === 'points.set') {
         const count = pointInputs.get(entry.instanceId)?.input?.valueAsNumber;
         if (!Number.isSafeInteger(count) || count < 0) return reject('Choose whole numbers of points.');
@@ -203,13 +252,12 @@ const MenuCharacter = (() => {
       { ...base, id: 'character', title: 'Character', entryPoints: ['hud.character', 'character.detail'],
         sections, actions: [action('character.section', 'Section', 'section'),
           action('character.inspect', 'Inspect', 'secondary', 'character.detail'),
-          action('character.loadout', 'Choose action', 'secondary', 'character.loadout'),
           action('character.review', 'Review changes', 'primary', 'character.review'),
           action('character.batch', 'Reclaim from several', 'secondary', 'character.retrainBatch'), change] },
       { ...base, id: 'character.loadout', title: 'Action slots', entryPoints: ['hud.action-slot', 'character.loadout'],
-        availability: entry => validSlot(entry.params?.slot) && host.available(entry),
-        sections: loadoutSections, actions: [action('character.loadoutSection', 'Discipline', 'section'),
-          action('character.inspect', 'Inspect', 'secondary', 'character.detail'), change] },
+        availability: entry => (validSlot(entry.params?.slot) || !!entry.params?.binding) && host.available(entry),
+        sections: loadoutSections, actions: [action('character.loadoutSection', 'Choose type', 'section'),
+          action('character.loadout', 'Assign', 'secondary'), change] },
       { ...base, id: 'character.detail', title: 'Character details', entryPoints: ['character.inspect'],
         sections: [], actions: [change], inputMode: 'workspace', slots: ['details', 'dock', 'workspace'] },
       { ...base, id: 'character.retrainBatch', title: 'Reclaim points', entryPoints: ['character.batch'],

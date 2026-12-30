@@ -36,6 +36,7 @@ Start with [Gameplay](02_GAMEPLAY.md) by player action or [Architecture](01_ARCH
 | How do homes and objects move safely? | [Housing and furnishings](systems/housing.md) | [Foundations and access](../qa/rules/world.test.cjs) · [Modules](MODULES.md#housing-and-furnishings) |
 | How do Northline lessons, transfer checks and household benefits work? | [Household SQL mastery](systems/sql-mastery.md) | [Company fixtures](../qa/rules/northline.test.cjs) · [SQL grading](../qa/rules/sql.test.cjs) · [Modules](MODULES.md#sql-and-practice) |
 | Where are exam study and gambling rules? | [Card rooms](systems/card-room.md) | [Wheel](../qa/journey/night.cjs) · [Modules](MODULES.md#card-rooms-and-exams) |
+| How do I assign an ability, skill, weapon or item? | [Quickbar and abilities](systems/menus.md#quickbar-and-abilities) · [Inventory identity](systems/inventory.md#bag-and-kits) | [Binding checks](../qa/rules/quickbar.test.cjs) · [Save formats](systems/saves.md#supported-formats) |
 | Who owns keyboard, touch, back and task state? | [Menus and input](systems/menus.md) | [Controls](../qa/journey/controls.cjs) · [Modules](MODULES.md#menus-and-input) |
 | What starts or stops a sound? | [Music and effects](systems/audio.md) and [birds and weather](systems/audio.md#birds-and-weather) | [Coast](../qa/journey/coast-sound.cjs) · [Modules](MODULES.md#music-and-effects) |
 | How do movement, contact and maps work? | [Movement and travel](world/movement.md) | [Routes](WORLD_ROUTES.md) and [mountains](MOUNTAINS_AND_CAVES.md) · [Modules](MODULES.md#travel-and-maps) |
