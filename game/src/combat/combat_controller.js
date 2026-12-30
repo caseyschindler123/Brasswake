@@ -792,6 +792,7 @@ const CombatController = (() => {
         return;
       }
       f.committed=true;
+      const lightlyEquipped=d.target==='enemy'&&Techniques.burden(s)<=.22;
       if(e&&d.target==='enemy')h.offenseCommitted?.(e,d,f);
       f.countercast=countercast(d,e);
       if(f.countercast>0)e.combat.evasiveOpening=0;
@@ -933,6 +934,10 @@ const CombatController = (() => {
           f.strikes=strike.hits||[];
           h.credit?.(f,skill,quality,es.hp,landed,gains);
 
+          if(landed>0 && es.hp===es.max && !es.damageByAssist?.some(Boolean)){
+            es.cleanOpening=lightlyEquipped && Techniques.burden(s)<=.22 && !f.attackAssistTier &&
+              !f.hint && !f.shown && q>=1 && landed>=es.max*.5 && (f.freshAmbush || d.discipline==='magery');
+          }
           LiveCombat.recordDamage(es,landed,f.attackAssistTier);
           es.hp-=landed;f.foe.hp=es.hp;
           if(d.effect!=='zone' && !(amount===0 && strike.damage>0))h.present(e,d,landed,strike.guardHeld);

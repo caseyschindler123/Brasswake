@@ -51,6 +51,14 @@ const CreatureLoot = (() => {
     return out;
   }
   const defensiveSlots=['armor','shield','head','hands','feet','cloak'];
+  // A clean first blow keeps more of an ordinary purse intact. This changes
+  // neither the chance of a purse nor any item, merchant, or experience roll.
+  function purseFactor(enemy,opponent) {
+    if(!opponent?.hostile || opponent.special || opponent.wildlife || enemy?.tutorial)return 1;
+    const golem=identity(enemy)==='b804';
+    const clean=opponent.combat?.rank>=60 && enemy?.combat?.cleanOpening && !enemy.pocketsEmpty;
+    return (golem?2:1)*(clean?1.4:1);
+  }
   function hostileRoll(circle, dungeon, special, random = Math.random) {
     const goldHit=special||random()<.65;
     const equipmentHit=random()<(special?.5:dungeon?.2:.12);
@@ -94,6 +102,6 @@ const CreatureLoot = (() => {
     if(!deep&&table.length&&enemy.districtFind)table.push(enemy.districtFind);
     return table.filter(find => random() < 1 / find.rate);
   }
-  return { profiles: Object.freeze(profiles), identity, profile, carries, filter, hostileRoll, dungeonFinds, huntFinds };
+  return { profiles: Object.freeze(profiles), identity, profile, carries, filter, hostileRoll, purseFactor, dungeonFinds, huntFinds };
 })();
 if (typeof module !== 'undefined') module.exports = CreatureLoot;

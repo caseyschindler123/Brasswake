@@ -10,6 +10,18 @@ const Dungeons=require('../../src/dungeons');
 const Loot=require(sourcePath('creature_loot'));
 const LiveCombat=require(sourcePath('live_combat'));
 
+test('A clean opening can preserve an ordinary ranked purse, never a second theft or elite premium',()=>{
+  const e={species:'b803',combat:{cleanOpening:true}};
+  const foe={hostile:true,combat:{rank:60}};
+  assert.equal(Loot.purseFactor(e,foe),1.4);
+  for(const change of [{special:true},{wildlife:true},{hostile:false},{combat:{rank:59}}])
+    assert.equal(Loot.purseFactor(e,{...foe,...change}),1);
+  for(const change of [{tutorial:true},{pocketsEmpty:true},{combat:{}}])
+    assert.equal(Loot.purseFactor({...e,...change},foe),1);
+  assert.equal(Loot.purseFactor({species:'b804'},foe),2);
+  assert.equal(Loot.purseFactor({species:'b804'},{...foe,special:true}),1);
+});
+
 const rows=Object.values(Species.species);
 const surface=rows.filter(p=>p.surface&&p.kind!=='monster'&&!/^a\d+$/.test(p.id));
 const sites=rows.filter(p=>p.site);

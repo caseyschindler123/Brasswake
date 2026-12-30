@@ -5760,7 +5760,7 @@
     }
     if(opponent?.hostile&&!opponent.wildlife){
       const roll=CreatureLoot.hostileRoll(t,dungeon,special,rnd);
-      o.gold=roll.gold*(CreatureLoot.identity(ent)==='b804'&&!special?2:1);
+      o.gold=roll.gold*(f.live&&!f.npcHunter?CreatureLoot.purseFactor(ent,opponent):1);
       if(roll.slot)o.items.push(makeItem(rollRarity(luckValue,special?1:0,true),t,roll.slot,undefined,{ordinaryHunt:true}));
     }
     if(special&&opponent?.hostile){

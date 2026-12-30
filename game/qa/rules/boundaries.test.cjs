@@ -7,7 +7,7 @@ const Levels = require('../../src/character_levels');
 const rewards = require('../../src/advancement_rewards');
 
 test('a kill keeps the authored base XP through the entire level schedule',()=>{
-  for(const [key,xp] of [['b101@1',6],['b202@2',7],['dungeon:2:b202@2',10],['b804@8',78],['elite:b804@8',105]]){
+  for(const [key,xp] of [['b101@1',6],['b202@2',7],['dungeon:2:b202@2',9],['b804@8',74],['elite:b804@8',100]]){
     for(const {level} of Levels.table){
       assert.equal(rewards.pacedXP(rewards.killXP(90,key),level,'kill'),xp);
     }
