@@ -80,7 +80,11 @@ World construction samples only the noise layers that can still affect the terra
 
 Keep the last matching pose available while each person remains in view. Drop that fallback after a frame outside the view so visiting more people cannot pin a wardrobe per NPC. When discarding an entire world, release its minimap and ground canvases and clear traveler, fishing and road view references. Menu pauses preserve the world.
 
-The [overworld ground pass](../../src/rendering/projected_terrain.js) draws the padded square onto a diamond once. Reuse the diamond at integer backing pixels until terrain changes or the tile leaves the cache. Discard the source square after successful projection. An unavailable projection surface keeps the ordinary square draw available. Lost projected tiles expire independently. Keep moving water, weather, upright objects, ships and interior floors in their own passes.
+The [overworld ground pass](../../src/rendering/projected_terrain.js) draws the padded square onto a diamond once. Reuse the diamond at integer backing pixels until terrain changes or the tile leaves the cache. An unavailable projection surface keeps the ordinary square draw available. Lost projected tiles expire independently. Keep moving water, weather, upright objects, ships and interior floors in their own passes.
+
+**Planned ground reuse.** The [scene](../../src/scene_b.js) keeps one clean source square per active overworld after successful projection. Its 386 × 386 pixels cost 0.57 MiB at four bytes each. Release it on world reset. Never reuse a displayed fallback or a square with a failed paint. At capacity, clear and repaint only the oldest offscreen diamond when it would be trimmed anyway. If the oldest tile is visible or the new paint would replace an existing key, leave that tile alone. Loss follows the new owner. The [walking comparison](../../qa/field-bench.cjs) counts each new tile paint, even when it uses an old surface.
+
+**Planned creature frames.** The [sprite reader](../../src/scene_a.js) assigns the original directional rows at world creation. It cuts walking frames or paints fallback people on first synchronous use. Keep all four creature directions, the original palette and the standing height check across all frames. A height measurement can request a whole row set when a creature first appears.
 
 **Northern environments.** A lazily evaluated four-tile mesh supplies the Aldermoot, Highwatch and Kell influences. Ground chunks share interpolated masks across their boundaries. Established trunks choose a stable regional appearance, and the world chart and minimap use the same field before applying their normal fog and survey layers. The [habitat atlas](../MOUNTAINS_AND_CAVES.md#habitat-survey) supplies local weather at the player’s foot within the existing particle limit. The field consumes presentation coordinates and leaves region ownership, water, terrain codes and collision authoritative.
 
@@ -138,6 +142,8 @@ The original 112 guide plates use 28 four-subject sheets, 352 × 352 output and 
 Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Replay the [plant packer](../../../arttools/farm_plant_art.py) with Pillow 13 and the [source manifest](../../../arttools/farm_plant_art_sources.json).
 
 ## Decision log
+
+- 2026-12-30. Planned reuse of clean ground surfaces and deferred creature and fallback crops. Compare decoded pixels through repeated camera movement and keep visible tiles and terrain fallback checks intact.
 
 - 2026-12-29. Group placement rules by layer and connect the walking checks to the final paired measurements. Independent rounding caused visible drift during travel.
 

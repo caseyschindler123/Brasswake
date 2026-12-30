@@ -142,6 +142,10 @@ Once per second an independent timer checks for a visible running field with a p
 
 In the report, `stall` marks a missed callback interval and `wake` a successful repair draw. Read cumulative stalls and wakes even if an event has aged out. `navigation` codes 0 through 3 mean navigate, reload, history and prerender. `controlled` indicates a service worker controller. It cannot prove the worker revision. Scene bytes estimate pixels in the loaded scene image table at four bytes per pixel. Character admissions, evictions, queued images, peak bytes and active decodes describe a separate cache. These estimates can overlap. Never add them to infer iOS memory usage. Older rows keep their original columns with nulls for new observations.
 
+**Planned travel observations.** Use changes between the last two samples to see which work continued. The [field](../src/scene_b.js) counts completed terrain paints, temporary ground draws and regional roof and surface builds. Reusing an old canvas for a new tile still counts as a paint. The existing building counter covers town shells and rooms. The [entry and play sampler](../src/game.js) records painter starts, whether the painter is awake, strip requests, current failed strip keys and estimated bytes in composed frames and clothing cells. A painter can run in a worker or on the page. A sleeping painter keeps its earlier method. These counters do not include its internal surfaces. Older rows have nulls in the new columns. The sampler never starts a painter, loads an image or exports a failure message.
+
+A new boot after uninterrupted drawing can show history navigation. [WebKit process recovery](https://github.com/WebKit/WebKit/blob/1e2590c04bd58c011178957a36e683b154e5d017/Source/WebKit/UIProcess/WebPageProxy.cpp#L1999-L2039) can restore a page through the current history entry. Several [termination reasons](https://github.com/WebKit/WebKit/blob/1e2590c04bd58c011178957a36e683b154e5d017/Source/WebKit/UIProcess/WebPageProxy.cpp#L18104-L18125) can lead to recovery. The navigation code alone cannot identify a crash or its cause.
+
 ### Repeating a phone test
 
 Crash testing starts a fresh Practice document for each trial. The roster action and [test controls](systems/menus.md#crash-testing) use the normal hosted game. PracticeBoot routes all character and world writes to disposable memory. CrashLab reads a matching one-use session ticket before the scene is built, sets a repeatable random seed, disables hostile encounters and prepares an equipped practice hero on dry ground. A direct URL or a reload without a ticket only shows results. Each start consumes the ticket before world entry. Only an explicit start, continuation or a successful timed run can request the next trial. Different builds cannot continue the same sequence.
@@ -240,6 +244,8 @@ The running version comes from the release ID in the loaded HTML. The roster and
 After seeded world construction, [measured plans](../src/tallyport_plan.js) and [regional parcels](../src/scene_regional_forms.js) establish doors and wall outlines. [Service placement](../src/scene_trade.js) then binds staff to their existing address. [Regional rooms](../src/scene_regional_shops.js) apply the local furniture and clear obsolete collision caches. Floor solids, contact and rendering read the same rectangles. Rebuild the rooms on entry to a world. Save owned furniture separately. [Layout 3 recovery](systems/saves.md) translates affected old locations once, independently of the account version. Keep rural site IDs separate from public services.
 
 ## Decision log
+
+- 2026-12-30. Planned additional local observations for interrupted travel. Keep all previous row formats, sampling cadence and manual copy controls.
 
 - 2026-12-29. Compare room previews and character loading in both orders. Preserve previous crash history and distinguish repeat image work from the ready image total.
 

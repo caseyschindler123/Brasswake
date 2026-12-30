@@ -20,7 +20,7 @@ const Scene = (() => {
       buildingFootprints:0, stadiumAllocs:0, npcTicks:0, npcWarms:0, visibleNpcs:0, suppressedNpcs:0
     };
   })();
-  const canvasTotals=fieldLab||{canvasAllocs:0,canvasAllocBytes:0};
+  const canvasTotals=fieldLab||{canvasAllocs:0,canvasAllocBytes:0,terrainBuilds:0,terrainFallbacks:0};
   const mk = (w, h) => {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     canvasTotals.canvasAllocs++;

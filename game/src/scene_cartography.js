@@ -1023,9 +1023,9 @@
 
   // Local charts are drawn in world-tile coordinates. Only the visible town
   // or a small padded neighbourhood of the walker gets a high-resolution image.
-  function localChartTerrain(m, bounds, scale) {
+  function localChartTerrain(m, bounds, scale, prior) {
     const [left, top, right, bottom] = bounds, w = right-left, h = bottom-top;
-    const image = mk(w*scale,h*scale), g = image.getContext('2d');
+    const image = prior||mk(w*scale,h*scale), g = image.getContext('2d');
     const wash = mk(w,h), ground = wash.getContext('2d');
     const northTone=[],northClimate={};
     const chartStone=[168,169,154],chartWoods=[168,179,148],chartGrass=[198,201,169];
@@ -1052,6 +1052,8 @@
       const i=y*m.w+x;
       ground.fillStyle=colour(i,chartTile(i),x,y); ground.fillRect(x-left,y-top,1,1);
     }
+    if(prior)g.clearRect(0,0,image.width,image.height);
+    g.save();
     g.scale(scale,scale); g.translate(-left,-top);
     g.drawImage(wash,left,top,w,h);
     const paths = new Map();
@@ -1145,6 +1147,7 @@
       }
       g.restore();
     }
+    g.restore();
     return image;
   }
 
@@ -1154,8 +1157,19 @@
     const privateKnown=!!host.blackwakeKnown?.();
     let cache=chart[kind];
     if(!cache||cache.privateKnown!==privateKnown||cache.ice!==world.hydrology?.ice||cache.scale!==scale||cache.lastBuilding!==lastBuilding||cache.buildingCount!==world.blds.length||bounds.some((v,i)=>v!==cache.bounds[i])) {
-      const terrain=localChartTerrain(world,bounds,scale);
-      cache=chart[kind]={bounds,scale,privateKnown,ice:world.hydrology?.ice,lastBuilding,buildingCount:world.blds.length,terrain,image:mk(terrain.width,terrain.height)};
+      // The HUD copies its private pair synchronously. An open town chart
+      // has a separate lifetime. Discard a partial repaint on any exception.
+      const reusable=c=>{
+        if(c.width!==(right-left)*scale||c.height!==(bottom-top)*scale)return false;
+        const ctx=c.getContext('2d');
+        return ctx&&!ctx.isContextLost?.();
+      };
+      const pair=kind==='miniDetail'&&cache&&reusable(cache.terrain)&&reusable(cache.image)?cache:null;
+      if(pair)chart[kind]=null;
+      const terrain=localChartTerrain(world,bounds,scale,pair?.terrain);
+      const image=pair?.image||mk(terrain.width,terrain.height);
+      if(pair)image.getContext('2d').clearRect(0,0,image.width,image.height);
+      cache={bounds,scale,privateKnown,ice:world.hydrology?.ice,lastBuilding,buildingCount:world.blds.length,terrain,image};
     }
     let rights=0;
     for(let r=1;r<=8;r++) if(maps[r])rights|=1<<r;
@@ -1177,6 +1191,7 @@
     g.save();g.scale(scale,scale);g.fillStyle='rgba(48,54,58,.50)';g.fill(survey);
     g.fillStyle='#000';g.fill(fog);g.restore();
     Object.assign(cache,{mask,revision,rights,url:null});
+    chart[kind]=cache;
     return cache.image;
   }
 

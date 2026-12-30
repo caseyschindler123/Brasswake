@@ -89,7 +89,11 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 
 - **World chart colours.** [World generation](../../src/scene_regional_towns.js) records the original terrain and roofs before later construction. Repeated colours along a row share one exact RGB value and a count of up to 256 tiles. The [chart reader](../../src/scene_cartography.js) expands only the strips it needs, then applies private discoveries, ice, exploration and survey rights. Without a survey, a strip with no explored cells is filled with opaque black. The walking minimap uses local terrain. Only an explicit `Scene.mini()` request or a host without cartography needs the full unmasked canvas. The compressed chart stays in memory for the current world and never enters a save.
 
+**Planned walking minimap reuse.** The [local reader](../../src/scene_cartography.js) redraws the terrain and fog on the same private pair when a walking band changes at the same size. The HUD copies these pixels immediately. Keep town charts independent. A failed redraw, detected context loss or size change requires a fresh pair.
+
 ## Decision log
+
+- 2026-12-30. Planned reuse of same-size minimap surfaces. Keep discovery, private areas, zoom, town charts and the four-tile exploration groups unchanged.
 
 - 2026-12-30 · Preserve the original map snapshot with [lossless colour runs](../../qa/rules/chart-raster.test.cjs). On a generated 2176 × 3264 world the source uses about 3.6 MiB, down from 27.1 MiB of canvas pixels. This estimate excludes display canvases and browser overhead. Compare the full image, masked charts and clipped updates within each browser.
 

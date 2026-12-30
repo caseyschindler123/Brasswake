@@ -4,6 +4,8 @@ Keep one entry per unresolved finding. Name the owning guide, affected behavior,
 
 ## Home Screen restart and frozen field
 
+Two completed R trials on release `89f2f3e5` preceded another reported restart in normal play. Compare ordinary character selection with a return from Practice. Use the same camera settings, equipment and route. The isolated trial uses a temporary actor and a new document. On earlier releases three travel histories end with completed frames followed within three seconds by a new boot with history navigation. This supports a page restart. The operating system cause remains unverified.
+
 Use **Compare interiors** after the street preview changes. Compare P with S for room generation and S with R for character work. T and Q separate people from static details behind openings. Repeat in reverse order and verify normal play, entry and exit, and recovery after a restart on the physical phone. The town street route can prepare stadium artwork without circling the stadium. No local memory estimate confirms a device termination.
 
 Use [Crash testing](systems/menus.md#crash-testing) to compare the wide Tallyport route with reduced building, NPC and terrain workloads. Standing still, tight circles and a wilderness run survived on the reported iPhone 14 while longer Tallyport runs restarted with both existing and new characters. Reproduce across repeated trials before drawing conclusions. A clean control pair is inconclusive.
@@ -13,6 +15,10 @@ Use [Crash testing](systems/menus.md#crash-testing) to compare the wide Tallypor
 A sudden white restart can be followed by a different running build, a frozen field, a missing player or a green backdrop after rotation. Abrupt loss of samples during travel does not identify the cause. Automated failures cover a stale online response, dropped frame callback, failed art and lost drawing context. They cannot establish process termination, memory pressure or recovery on physical iOS.
 
 On a physical iPhone, check repeated connected Home Screen launches without an offline download, travel with a weapon on the back, combat, rotation and reentry. Check the running version, visible player, controls and save identity. After an interruption use **Offline play → Copy crash report** before another character selection. Compare launch times with available iOS process diagnostics. Close only after confirming stable play and recovery on the installed app.
+
+## Map tabs with touch in desktop WebKit
+
+During [map](world/movement.md) checks on both `89f2f3e5` and the compact chart candidate, the map opened but tapping Region or World could leave Town selected. The compatibility click was prevented. A mouse click switched modes. Recheck the [menu](systems/menus.md) pointer match for an identifier change between touch and click. Verify Town → Region → World by touch, no duplicate action and ordinary tapping on a physical phone before closing.
 
 ## Installed iPhone field motion
 
@@ -51,6 +57,8 @@ The [template register](character-assets/template-recovery.md) owns the remainin
 The control reads Review when the quantity actions are visible and retains the accessible name Review sale. Select two hides from Sell and check the five buttons, review and settlement. WebKit at 390 × 720 and Chromium at 844 × 390 and 1280 × 800 passed at the placed Tallyport Provisioner with a synthetic character. Selling two of three hides left one and paid 6 gold. Verify physical device behavior before retiring this finding.
 
 ## Decision log
+
+- 2026-12-30. Keep physical phone stability open after isolated runs passed. Track the separate WebKit touch finding for map tabs.
 
 - 2026-12-29. Separate the early shared-machine result from the combined release comparison and keep the installed display check open.
 

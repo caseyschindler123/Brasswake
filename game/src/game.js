@@ -15914,13 +15914,15 @@
   let crashLog, crashNavigation, crashController;
   function observeCrash(){
     const scene=sceneUp?Scene.crashState():{};
-    const images=CharacterBank.status(), strips=FieldMotion.status();
+    const images=CharacterBank.status(), frames=CharacterField.stats(), strips=frames.motion;
     const phase=entry?'loading':openingPresentation()?'picker':startupPending?'startup':
       PK?'poker':F?'battle':!scene.running?'paused':scene.moving?'travel':'field';
     return {...scene,phase,hidden:document.hidden,width:innerWidth,height:innerHeight,
       entryPct:entry?Math.round(entry.progress):null,prompt:F?.st==='prompt',
       imageBytes:images.used,imagePending:images.pending,stripBytes:strips.bytes+strips.partialBytes,
       stripPending:strips.pending,painterClosed:strips.closed,
+      painterStarts:strips.starts,painterAwake:strips.awake,stripRequests:strips.requested,
+      stripFailures:strips.failed.length,frameBytes:frames.bytes,materialBytes:frames.assetBytes,
       worker:strips.method==null?null:strips.method==='worker',
       navigation:crashNavigation,controlled:crashController?!!crashController.controller:null,
       admittedBytes:images.admittedBytes,evictedBytes:images.evictedBytes,peakBytes:images.peakBytes,

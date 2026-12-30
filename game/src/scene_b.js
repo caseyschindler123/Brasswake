@@ -4716,7 +4716,7 @@
     }
     if(old)old.width=old.height=0;
     m.chunks.set(key,tile);
-    if(typeof fieldLab!=='undefined'&&fieldLab&&surface)fieldLab.terrainBuilds++;
+    if(surface&&typeof canvasTotals!=='undefined')canvasTotals.terrainBuilds++;
     return tile;
   }
 
@@ -6420,7 +6420,7 @@
       if (!ch) {
         if (budget-- <= 0) {
           if (map === world) {
-            if(fieldLab)fieldLab.terrainFallbacks++;
+            canvasTotals.terrainFallbacks++;
             paintMissingWorldGround(map, g, cX, cY, ox0, oy0, missingGroundPaints ||= {});
           }
           else {
@@ -6436,7 +6436,7 @@
         ch=cacheChunk(map,cX,cY,surface,limit);
       }
       if(!ch){
-        if(fieldLab)fieldLab.terrainFallbacks++;
+        canvasTotals.terrainFallbacks++;
         paintMissingWorldGround(map,g,cX,cY,ox0,oy0,missingGroundPaints||={});
         continue;
       }
@@ -7780,7 +7780,10 @@
     }
     const counters=typeof canvasTotals==='undefined'?null:canvasTotals;
     const buildingBuilds=typeof TallyportArchitecture==='undefined'?null:TallyportArchitecture.stats(true).builds;
+    const region=typeof regionalCacheStats==='undefined'?null:regionalCacheStats();
     return {running,moving:!!P?.moving,queued:!!raf,pending:!!map?.pending,fadePct:Math.round(fade*100),
+      terrainBuilds:counters?.terrainBuilds,terrainFallbacks:counters?.terrainFallbacks,
+      regionalBuilds:region?region.builds+region.surfaceBuilds:null,
       canvasAllocs:counters?.canvasAllocs,canvasAllocBytes:counters?.canvasAllocBytes,buildingBuilds,
       callbacks:deliveredFrames,steps:completedSteps,draws:completedDraws,stalls,wakes,sceneBytes,scenePending,
       worldW:cv?.width,worldH:cv?.height,overlayW:ov?.width,overlayH:ov?.height};

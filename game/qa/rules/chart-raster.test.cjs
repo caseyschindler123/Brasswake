@@ -4,6 +4,41 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {sourcePath}=require('../source.cjs');
 
+test('Walking reuses private same-size chart surfaces and drops them on failure, loss or resize',()=>{
+  const src=fs.readFileSync(sourcePath('scene_cartography'),'utf8');
+  const chart={},world={w:16,h:16,cartography:chart,reg:new Uint8Array(256),blds:[]};
+  const made=[];
+  const mk=(width,height)=>{
+    const ctx={save(){},restore(){},drawImage(){},clearRect(){},scale(){},fill(){},isContextLost(){return this.lost;}};
+    const out={width,height,getContext:()=>ctx};
+    made.push(out);return out;
+  };
+  let fail=false;
+  const local=new Function('world','host','mk','localChartTerrain','Path2D','Cartography',
+    src.slice(src.indexOf('function localChart('),src.indexOf('function townChart('))+';return localChart;')(
+    world,{},mk,(w,[l,t,r,b],s,prior)=>{
+      if(fail)throw Error('bad paint');
+      return prior||mk((r-l)*s,(b-t)*s);
+    },class{rect(){}},{exploredAt:()=>true});
+  const open=(left,kind='miniDetail',scale=5)=>local([left,0,left+8,8],scale,[],{},0,kind);
+  const first=open(0),terrain=chart.miniDetail.terrain;
+  assert.equal(open(8)===first,true,'keep the same scratch image after a band crossing');
+  assert.equal(chart.miniDetail.terrain,terrain);
+  assert.equal(made.length,2);
+  assert.notEqual(open(0,'townDetail'),open(8,'townDetail'));
+  assert.equal(chart.miniDetail.image,first);
+  fail=true;
+  assert.throws(()=>open(0),/bad paint/);
+  fail=false;
+  const clean=open(8);
+  assert.notEqual(clean,first);
+  clean.getContext('2d').lost=true;
+  assert.notEqual(open(0),clean);
+  const resized=open(8,'miniDetail',6);
+  assert.equal(resized.width,48);
+  assert.equal(chart.miniDetail.terrain.width,48);
+});
+
 function fixture(){
   const w=768,h=133,n=w*h;
   const colour={g:'#ffffff',G:'#0a1e32',d:'#ddccaa',p:'#102030',w:'#010204',s:'#181818',df:'#123456',mt:'#aaaaaa'};
