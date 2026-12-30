@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Town routines and returning adventurers
+
+On 2026-12-30 UTC [PR #126](https://github.com/caseyschindler123/Brasswake/pull/126) shipped `331730e0db24c620152738e48cea21add65956cc` as `996e2bff`. [Town life](world/settlements.md) staggers trips, keeps detours past obstacles and turns people toward their work and neighbours. [Guards](systems/law.md) leave arrival points clear when choosing posts. Adventurers can forage or fish without gathering resources, or walk to the [poker room](systems/card-room.md) and play at the same table as the hero.
+
+Local checks passed 698 cases. In matched 90-minute accelerated Tallyport observations, overlapping rapid four-step reversals fell from 15,949 to zero. An additional fresh simulation saw five poker visits, three foraging stops and two fishing stops. These counts depend on the route, funds and day. Staged visits exercised the dealer and private notes through two hands. Across 84 paired phone-sized Chromium walks at 115% zoom, pooled FPS changed from 49.89 to 48.72 with a 33.4 ms 95th percentile frame interval in both. Idle FPS changed from 39.25 to 37.30. Host timing varies. No physical iPhone, thermal or [crash](OPEN_ISSUES.md#home-screen-restart-and-frozen-field) conclusion follows.
+
+Two earlier candidates exposed outfit request cancellations during scripted reload and Stop. The [browser checks](BROWSER_DEVELOPMENT.md) now settle outgoing movement before navigation and preserve the player actions and failure checks. [Examination](https://github.com/caseyschindler123/Brasswake/actions/runs/52802997436) passed all 196 journeys on the final source on its first attempt. After confirming the exact merged PR, the coordinator dispatched the examined archive once. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52809146876) passed all 27 hosted journeys on its first attempt. The public receipt, HTML, manifest and runtime matched the tested package.
+
+- HTML SHA-256 `df21c6a37129f2f871834a2fce86f5ba90a8ab874e990e7343425ada8a10746c`
+- Archive SHA-256 `1f01470444ee56e2f2d232d6c0185538c8156548dfdf007807fc576eeda979ac`
+
 ## Field memory during entry and travel
 
 On 2026-12-30 UTC [PR #124](https://github.com/caseyschindler123/Brasswake/pull/124) shipped `6aba16c289410c071753063d56135f2d95154ced` as `0a2e23e9`. The [field](artwork/field.md#memory-and-walking-comparison-on-30-december-2026) keeps compact vegetation choices and reuses safe ground and walking map surfaces. The [chart](world/movement.md) retains the original colours. [Character fitting](artwork/characters.md) reuses private work surfaces. [Landmark queries](world/settlements.md) keep the same boundaries. The [local crash report](01_ARCHITECTURE.md#local-crash-report) includes painter and terrain observations.
