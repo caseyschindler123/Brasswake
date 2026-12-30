@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Distant travel, clothing storage and Bag preview
+
+On 2026-12-30 UTC [PR #130](https://github.com/caseyschindler123/Brasswake/pull/130) shipped `1041041e84258f02d9a50c5ad8ef6db7760c8bb7` as `3d13e042`. [Distant travelers](world/settlements.md) spread route searches across frames and check the next step against current terrain. [Clothing](artwork/characters.md) keeps native movement samples and the original turn sheets. The [Bag](systems/inventory.md#bag-and-kits) opens with dimmed slots, reveals the items and portrait together and allows access after 1.5 seconds if art stalls.
+
+Across two simulated days, traveler updates over 50 ms fell from 2,230 to 179. More work moved into ordinary updates and one simulation diverged at a choice of available stops. In four equipped 300-tile WebKit walks through Tallyport, nominal bytes entering the character image cache fell 41% on average. Estimated peaks were nearly unchanged. Paired Chromium phone emulation measured 47.27 versus 47.09 median FPS. Physical iPhone memory, heat and crash frequency remain unverified.
+
+[Examination](https://github.com/caseyschindler123/Brasswake/actions/runs/52844774672) passed 759 checks and 205 browser journeys. The quickbar test waits for the Abilities tab to become active before checking the same full card count. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52850793049) passed 27 hosted journeys across desktop Chromium and emulated phones in Chromium and WebKit. The public receipt, HTML and offline version matched.
+
+- HTML SHA-256 `21a9826c28445279a953dd97f97afd718ca95b8eafd218548ea4200b78366452`
+- Archive SHA-256 `b11e79c682757316faae0198e30180e5a5f86e15cd7624f0f118ba6c3d11890f`
+
 ## Directional combat, eight shortcuts and regional markets
 
 On 2026-12-30 UTC [PR #128](https://github.com/caseyschindler123/Brasswake/pull/128) shipped `b05d2aac7e35bd9a083f9f30daaa4b1d7d8c9155`. [Combat](systems/combat.md) ties attacks to held weapons, casting time, armor, stealth and recovery. The [painted effects](03_ART_STYLE.md) follow the projected path between attacker and target or use the attacker's facing without a target. The renderer maps 90 actions to existing body clips. [Bag and Character](systems/menus.md) keep eight shortcuts accessible in landscape. [Specialist dealers](systems/economy.md) handle persistent stock, rare gear and scrolls. [Mounting kits](systems/housing.md) are priced separately.
