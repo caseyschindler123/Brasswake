@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Field memory during entry and travel
+
+On 2026-12-30 UTC [PR #124](https://github.com/caseyschindler123/Brasswake/pull/124) shipped `6aba16c289410c071753063d56135f2d95154ced` as `0a2e23e9`. The [field](artwork/field.md#memory-and-walking-comparison-on-30-december-2026) keeps compact vegetation choices and reuses safe ground and walking map surfaces. The [chart](world/movement.md) retains the original colours. [Character fitting](artwork/characters.md) reuses private work surfaces. [Landmark queries](world/settlements.md) keep the same boundaries. The [local crash report](01_ARCHITECTURE.md#local-crash-report) includes painter and terrain observations.
+
+Local checks passed 686 cases and 20 focused player journeys. Across 102 paired Chromium walks on the final build, simulated phone FPS pooled at 47.75 → 49.19. Host performance varied, with four-second walks at 50.18 → 50.20 median FPS. In two separate WebKit comparisons at roughly 700 tiles, cumulative scene canvas allocations fell from 1,056 to 161 MiB and from 1,062 to 155 MiB. Repeat character image admissions increased in one and decreased in the other. These estimates cannot establish device memory or [Home Screen stability](OPEN_ISSUES.md#home-screen-restart-and-frozen-field).
+
+[Examination](https://github.com/caseyschindler123/Brasswake/actions/runs/52732977560) passed 196 journeys on the first attempt. After the PR merge receipt settled, the coordinator confirmed the exact merge and dispatched the examined archive once. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52739116049) passed all 27 hosted journeys on the first attempt. The public receipt and HTML matched. An additional public desktop WebKit R trial completed 120 seconds and 244 tiles with zero reported stalls.
+
+- HTML SHA-256 `29c60bc73209af543ba86bf3257b3d8c8a6f71b095dd242ca9f8f1c474975f93`
+- Archive SHA-256 `d9f77573a8ca2ebe295c52aeca789dc6b844863265dd6db125bc6ae0efe39622`
+
 ## Town patrols and adventurer stops
 
 On 2026-12-30 UTC [PR #120](https://github.com/caseyschindler123/Brasswake/pull/120) shipped `88c57dc99a5f48528ccd57dfdd92962f58c910e0` as `89f2f3e5`. [Guards](systems/law.md#watch-and-witnesses) spend longer at their posts. [Adventurers](world/settlements.md) linger at shops, the inn and the square. [Resident warmup](artwork/characters.md) skips unused generic face sheets.
