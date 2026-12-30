@@ -58,8 +58,15 @@
       const goal=e.watchBeat[e.watchPhase];
       if(e.x===goal[0]&&e.y===goal[1]){
         if(e.watchBeat.length===1)continue;
+        // Only idle patrol duty uses this clock. Law scans and pursuit run
+        // first, even while a guard is waiting at either end of the beat.
+        e.watchOffset??=(e.watchRegion*31+(e.watchDuty==='patrol relief'?90:0))%181;
         e.watchWait=(e.watchWait??0)+dt;
-        if(e.watchWait>=12+e.watchPhase*5+e.watchRegion%4){e.watchPhase=(e.watchPhase+1)%e.watchBeat.length;e.watchWait=0;}
+        if(e.watchWait>=120+e.watchOffset){
+          e.watchPhase=(e.watchPhase+1)%e.watchBeat.length;
+          e.watchOffset=(e.watchOffset+47)%181;
+          e.watchWait=0;
+        }
         continue;
       }
       e.watchPathWait=(e.watchPathWait??0)-dt;

@@ -5477,7 +5477,10 @@
             for (const [sx, sy] of opts) { if (!sx && !sy) continue; const nx = e.x + sx, ny = e.y + sy; if (!npcStepClear(e,sx,sy) || map.keep[ny * map.w + nx] || map.doorApproaches?.has(ny * map.w + nx) || Math.hypot(nx - e.home[0], ny - e.home[1]) > e.range + (e.run && !e.terr?.starterGulls ? 5 : 0)) continue; faceActor(e,sx,sy); sit(map, e, nx, ny); e.tx = nx; e.ty = ny; e.steps++; e.t = 0; went = true; break; }
             if (!went) rest(); } }
         else {
-          e.t = 1.2 + Math.random() * 3.5;
+          // The rival waits between short walks around their town post.
+          const restAtPost=e.kind==='rival'&&map===world&&!e.chase&&!e.engaged&&
+            !map.doorApproaches?.has(e.y*map.w+e.x)&&!map.stairApproaches?.has(e.y*map.w+e.x);
+          e.t=restAtPost?15+Math.random()*30:1.2+Math.random()*3.5;
           const choices=e.npcLook || e.kind==='stock' ? ACTOR_STEPS : D4;
           const [dx,dy]=choices[Math.random()*choices.length|0], nx=e.x+dx, ny=e.y+dy;
           // A claim protects a homestead from world placement. Its animals

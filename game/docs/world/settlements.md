@@ -43,7 +43,11 @@ All eight towns use the diagonal surface camera and measured street approaches. 
 
 Street activity peaks around noon. The harbour crew starts before sunrise, Brackwater stirs early and Aldermoot gets going later. Most residents retire in the evening, leaving a few people outside overnight. Shopkeepers, bankers, story contacts and the town watch keep their usual availability. Residents can finish a visible walk before leaving. Off-duty residents free their place on the street and wait for room before rejoining it.
 
-Townspeople spend 30 to 90 seconds browsing, unloading or resting at a stop. Travelers walk on errands and guards walk their beats. Running signals urgency, such as pursuit or flight. Hunters rest at different points around town and take a longer break near midday. Some adventurers work through the night. Blackwake sees more of its residents out after dark. The [calendar](calendar.md#shared-world-calendar-and-travel) controls departure times.
+On open ground, townspeople stagger their first walks over 10 to 90 seconds. They spend 30 to 90 seconds browsing, unloading or resting at later stops. The local rival waits 15 to 45 seconds between ordinary steps near their post. Travelers walk on errands and [guards wait at their posts](../systems/law.md#watch-and-witnesses). Running signals urgency, such as pursuit or flight. Some adventurers work through the night. Blackwake sees more of its residents out after dark. The [calendar](calendar.md#shared-world-calendar-and-travel) controls departure times.
+
+[Adventurers](../../src/scene_adventurers.js) can spend 20 to 40 seconds selling and 8 to 18 seconds at the bank. The transaction happens once on arrival. A save during the wait already points to the next leg. Healthy hunters returning to an active public town can use their existing rest to visit the tavern for two to five minutes, browse armor for 30 to 90 seconds, linger at market for 30 to 60 seconds, pause near other travelers for 30 to 90 seconds or sit at the square bench for one to three minutes. Nearby idle travelers can turn to face each other. No purchase or new conversation is required. Ordinary home rests still vary around lunchtime.
+
+Visits use free places away from entrances and stairs. A blocked optional route falls back to the original stop. An alarm or fight can interrupt a pause. Thieves and Blackwake retain their own routines. See the [traveler checks](../../qa/rules/traveler-scene.test.cjs).
 
 The watch prefers posts with space around nearby stalls and other guards. When guards hear an alarm, up to two nearby pedestrians who can see the trouble take one safe step away and stand aside for 12 seconds. They keep doorways and stairs clear. A second alarm during that pause cannot scatter another group.
 
@@ -119,6 +123,8 @@ Fit the active room in local floor coordinates. Use the same footprint for [proj
 Check the physical approaches with the [town trade journey](../../qa/journey/town-trade.cjs) and its [floor survey](../../qa/journey/regional-shops.cjs). The merchant still controls the same inventory, price and quest action. Tamsin’s tour uses the current public entrances.
 
 ## Decision log
+
+- 2026-12-30. Stagger street departures and spread adventurer breaks across existing destinations. Reuse the saved wait and route position so a returning player does not repeat a sale or deposit.
 
 - 2026-12-30. Reuse the unoccupied view through each measured opening. Check the resident’s projected bounds against openings on the same floor before preparing their appearance. Keep ambiguous poses and intersecting layers on the existing path.
 
