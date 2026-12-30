@@ -68,7 +68,20 @@ The Bag waits for the promise of its current paper doll. The portrait request, c
 | --- | --- |
 | [character_portrait.js](../../src/character_portrait.js) | `7667bcca350bcb9bbc56892faa6f1ff16616b52d0e56ff9b493bc104b2d9f568` |
 
+## Clothing measurements and dye
+
+The main renderer and the field painter can stop after the first complete crown run when the pose supplies body height. Keep the highest qualifying pixel and the full run midpoint. An unknown height still needs the bottom row. Compare the original normalized row coordinate before reading tint pixels. Preserve each renderer’s own hem limits and the painter’s separate travel materials.
+
+Against the [previous release](../RELEASE_HISTORY.md#distant-travel-clothing-storage-and-bag-preview), Chromium and WebKit each matched 14,268 measurement cases from 4,756 native cells in 115 Walk, Run, Turn and Portrait sheets. Compare known height, inferred height and fractional placement for each cell. With a sample dye and material ramp, each renderer matched its own prior RGBA output on measured cells. These checks cover fitting inputs and finished tint pixels. They do not extend art approvals or measure phone frame rate.
+
+| Renderer | SHA-256 |
+| --- | --- |
+| [character_identity.js](../../src/character_identity.js) | `00f95121f08c6d5dc67d29525cef4bf1db7bb1c9f9e2e6182d15f6f0da484046` |
+| [field_painter.js](../../src/rendering/field_painter.js) | `0daa791db2a452a9823a678deb08e207a713c828f47d8bd6ba3e04d6e4c3bb9a` |
+
 ## Decision log
+
+- 2026-12-30. Record the two fitting revisions after comparing each to its own previous measurement and dye output. Keep the original artwork and earlier locks.
 
 - 2026-12-30. Expose completion of an existing doll request for the Bag preview without scheduling a second render.
 

@@ -21,6 +21,66 @@ const pose = (action, row, other = {}) => ({
 const strike = (technique, skill) => pose('attack', 10, { technique, skill });
 const resolve = (a, p = strike(), e) => FieldLook.resolve({ ...actor, ...a }, e, p);
 
+test('known clothing height uses the first complete crown, unknown height includes the feet', () => {
+  const width = 48, height = 112, pixels = new Uint8ClampedArray(width*height*4);
+  const alpha = (x,y) => 4*(y*width+x)+3;
+  pixels[alpha(18,1)] = 105;
+  for (let x=12;x<=25;x++) pixels[alpha(x,4)] = 105;
+  pixels[alpha(24,100)] = 255;
+  let lowest = 0;
+  const frame = {width,height,data:new Proxy(pixels,{get(p,key) {
+    lowest = Math.max(lowest,Math.floor(Number(key)/(4*width)));
+    return p[key];
+  }})};
+  const options = {bounds:[10,1,32,101],h:12};
+  assert.deepEqual(Identity.measure(frame,'S',{...options,bodyHeight:100}),
+    {x:18.5,y:2.8,h:12,bodyHeight:100,angle:0});
+  assert.ok(lowest < 12, 'known height should only read the head');
+  assert.equal(Identity.measure(frame,'S',options).bodyHeight,100);
+  pixels.fill(0);
+  assert.equal(Identity.measure(frame,'S',{...options,bodyHeight:100}),null);
+});
+
+test('garment tint visits only eligible rows and keeps both inclusive dye boundaries', () => {
+  const width = 48, height = 110, pixels = new Uint8ClampedArray(width*height*4);
+  pixels.fill(120);
+  const seen = new Set();
+  const frame = {width,height,data:new Proxy(pixels,{get(p,key) {
+    if (key !== 'length') seen.add(Math.floor(Number(key)/(4*width)));
+    return p[key];
+  }})};
+  const context = {getImageData:()=>frame,putImageData:result=>assert.equal(result,frame)};
+  const canvas = {width,height,getContext:()=>context};
+  const look = {suit:'plate',armorPalette:{shadow:'#101020',mid:'#224488',light:'#5599dd'}};
+  assert.ok(Identity.finish(canvas,look,'S',{x:24,y:0,h:12,bodyHeight:100}));
+  const red = row => pixels[4*width*row];
+  for (const row of [12,82]) assert.equal(red(row),120);
+  for (const row of [13,81]) assert.notEqual(red(row),120);
+  assert.ok(!seen.has(12) && !seen.has(82), 'skip pixels outside the metal band');
+});
+
+test('the field painter keeps its longer plate finish and shorter chain finish', () => {
+  const painter = src('rendering/field_painter');
+  const body = painter.slice(painter.indexOf('const CharacterIdentity=(()=>{'),
+    painter.indexOf('  return {paths,apply,measure,hairColors'));
+  // Enter the fallback dye path without a custom travel material.
+  const worker = runInNewContext(body+'return {finish}})(); CharacterIdentity', {
+    PaintedCharacterView:{dyePalette:()=>({shadow:'#111122',mid:'#334488',light:'#aabbcc'})},
+    travelFabric:()=>false
+  });
+  for (const [suit,last] of [['plate',124],['chain',81]]) {
+    const width=32, height=130, pixels=new Uint8ClampedArray(width*height*4).fill(120);
+    const frame={width,height,data:new Proxy(pixels,{get(p,key) {
+      if (key !== 'length' && Number(key) >= (last+1)*width*4) assert.fail('read past '+suit);
+      return p[key];
+    }})};
+    const canvas={width,height,getContext:()=>({getImageData:()=>frame,putImageData(){}})};
+    assert.ok(worker.finish(canvas,{suit,metal:'steel'},'S',{x:16,y:0,h:12,bodyHeight:100}));
+    assert.notEqual(pixels[last*width*4],120);
+    assert.equal(pixels[(last+1)*width*4],120);
+  }
+});
+
 test('field art starts at north, and the scene starts at south', () => {
   const walk = pose('walk', 2, { carry: 'stowed', active: false });
   const run = pose('run', 7);
