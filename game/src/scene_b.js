@@ -1355,6 +1355,7 @@
     pilgrimageBout=pilgrimageWatch=pilgrimageAmbient=null;
     boatGuide=null;
     pause();clearSceneControls();
+    if(world?.chunks)ProjectedTerrain.release(world.chunks);
     for(const m of new Set([world,map]))if(m&&m.chunks){for(const c of m.chunks.values())c.width=c.height=0;m.chunks.clear();}
     if(world?.mini)world.mini.width=world.mini.height=0;
     adventurerView=roadDirections=null;
@@ -4619,10 +4620,10 @@
     }
     g.restore();
   }
-  function paintChunk(m, cX, cY) {
+  function paintChunk(m, cX, cY, surface, limit) {
     const size = CS * TS;
     const padding = m === world ? 2 : 0;
-    const source=padding?ProjectedTerrain.source(size+padding,mk):null;
+    const source=padding?ProjectedTerrain.source(size+padding,mk,m.chunks):null;
     if(padding&&!source)return null;
     const c=source?source.raw:mk(size,size);
     const g=source?source.pen:c.getContext('2d');
@@ -4691,15 +4692,16 @@
       g.imageSmoothingEnabled = false;
       g.drawImage(c, size - 1, 0, 1, size, size, 0, padding, size);
       g.drawImage(c, 0, size - 1, c.width, 1, 0, size, c.width, padding);
-      return ProjectedTerrain.project(c,mk,m.chunks,cY*1000+cX,g);
+      const reuse=surface&&limit?{limit,visible:id=>surface.intersects(id%1000*CS,Math.floor(id/1000)*CS,CS)}:null;
+      return ProjectedTerrain.project(c,mk,m.chunks,cY*1000+cX,g,reuse);
     }
     return c;
   }
   let terrainRetryAfter=0;
-  function cacheChunk(m,x,y,surface){
+  function cacheChunk(m,x,y,surface,limit){
     const key=y*1000+x,old=m.chunks.get(key);
     if(surface&&performance.now()<terrainRetryAfter)return old;
-    const tile=paintChunk(m,x,y);
+    const tile=paintChunk(m,x,y,surface,limit);
     if(!tile){
       // A phone can refuse even the source square. Keep usable detail,
       // free one offscreen tile and use the ordinary temporary ground pass.
@@ -6403,10 +6405,11 @@
     else if (map.paint) { if (!IMG[map.paint]) img(map.paint); if (have(map.paint)) g.drawImage(IMG[map.paint].im, -ox0, -oy0, map.w * T, map.h * T); else { g.fillStyle = '#6b4a2e'; g.fillRect(-ox0, -oy0, map.w * T, map.h * T); } budget = -1e9; }
     const simpleTerrain=surface&&fieldLab?.simpleTerrain;
     const terrain=surface&&!simpleTerrain&&prepareTerrain(surface,x0,y0,x1,y1,terrainLimit(0));
+    const limit=terrain&&terrainLimit(terrain.count);
     if(simpleTerrain)budget=0;
     if(terrain?.next?.on){
       const {x,y}=terrain.next;
-      cacheChunk(map,x,y,surface);
+      cacheChunk(map,x,y,surface,limit);
       budget--;
     }
     if (!map.paint && !map.ship) for (let cY = y0 / CS | 0; cY <= (y1 / CS | 0); cY++) for (let cX = x0 / CS | 0; cX <= (x1 / CS | 0); cX++) {
@@ -6427,10 +6430,10 @@
           continue;
         }
         if (map.layout?.diagonal) trim(DIAGONAL_GROUND_CHUNKS - 1);
-        ch=cacheChunk(map,cX,cY,surface);
+        ch=cacheChunk(map,cX,cY,surface,limit);
       } else if (!ch.tx && !map.dungeon && budget > 0 && (ch.gv !== gVer || performance.now() >= ch.retryAt)) {
         budget--;
-        ch=cacheChunk(map,cX,cY,surface);
+        ch=cacheChunk(map,cX,cY,surface,limit);
       }
       if(!ch){
         if(fieldLab)fieldLab.terrainFallbacks++;
@@ -6440,12 +6443,12 @@
       if(ch.projected)ProjectedTerrain.draw(g,ch,tallyView,cX*CS,cY*CS,K);
       else g.drawImage(ch, cX * CS * T - ox0, cY * CS * T - oy0, ch.width / K, ch.height / K);
     }
-    if(budget>0&&terrain?.next&&terrain.count<terrainLimit(terrain.count)){
+    if(budget>0&&terrain?.next&&terrain.count<limit){
       const {x,y}=terrain.next;
-      cacheChunk(map,x,y,surface);
+      cacheChunk(map,x,y,surface,limit);
     }
     if (!surface && budget > 0 && !map.dungeon && P.path.length) { const v = DIRV[P.dir], cX = ((v[0] > 0 ? x1 : x0) / CS | 0) + v[0], cY = ((v[1] > 0 ? y1 : y0) / CS | 0) + v[1]; for (let k = -1; k <= 1 && budget > 0; k++) { const X = cX + (v[0] ? 0 : k), Y = cY + (v[1] ? 0 : k), key = Y * 1000 + X; if (X >= 0 && Y >= 0 && X * CS < map.w && Y * CS < map.h && !map.chunks.has(key)) { map.chunks.set(key, paintChunk(map, X, Y)); budget--; } } }
-    if (map === world&&!simpleTerrain) trim(terrainLimit(terrain.count));
+    if (map === world&&!simpleTerrain) trim(limit);
     if(map===world)RiverSurface.paint(g,map,x0,y0,x1,y1,ox0,oy0,tacticalClock,T,hash,
       typeof SeasonalEnvironment==='undefined'?null:SeasonalEnvironment.settings(),
       typeof environmentLight==='undefined'?0:environmentLight.night,surface);

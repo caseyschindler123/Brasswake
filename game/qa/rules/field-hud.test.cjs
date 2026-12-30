@@ -189,6 +189,79 @@ test('Projected surface detail is drawn once, travels by whole pixels and expire
   assert.equal(replacement.width,0);
 });
 
+test('Only the oldest offscreen projection is recycled and its loss follows the new key',()=>{
+  const terrain=require(sourcePath('projected_terrain')),chunks=new Map(),ops=[];
+  let allocations=0;
+  const make=(width,height)=>{
+    const canvas=Object.assign(new EventTarget(),{width,height});
+    const g={setTransform(...v){ops.push(['transform',...v]);},
+      clearRect(...v){ops.push(['clear',...v]);},
+      drawImage(){ops.push(['copy']);},beginPath(){},isContextLost(){return !!canvas.lost;}};
+    canvas.getContext=()=>g;allocations++;
+    return canvas;
+  };
+  const create=(key,visible=()=>false,limit=2)=>{
+    const {raw,pen}=terrain.source(386,make,chunks);
+    assert.equal(raw.retryAt,undefined);
+    const tile=terrain.project(raw,make,chunks,key,pen,{limit,visible});
+    chunks.set(key,tile);
+    return tile;
+  };
+  const first=create(1),second=create(2);
+  assert.equal(allocations,3,'one shared source and two complete projections');
+  first.retryAt=3000;
+  ops.length=0;
+  const third=create(3,k=>k===2);
+  assert.equal(third,first);
+  assert.deepEqual([...chunks.keys()],[2,3]);
+  assert.equal(third.retryAt,undefined);
+  assert.equal(allocations,3);
+  assert.deepEqual(ops.slice(-4),[['transform',1,0,0,1,0,0],['clear',0,0,772,386],['transform',1,.5,-1,.5,386,0],['copy']]);
+  const fourth=create(4,k=>k===2);
+  assert.notEqual(fourth,second,'no visible or younger target');
+  assert.equal(chunks.get(2),second);
+  third.dispatchEvent(new Event('contextlost'));
+  assert.deepEqual([...chunks.keys()],[2,4]);
+  assert.equal(third.width,0);
+  const fresh=create(2);
+  assert.notEqual(fresh,second,'replacement keeps the old tile alive until success');
+  second.dispatchEvent(new Event('contextlost'));
+  assert.equal(chunks.get(2),fresh);
+  const square=terrain.source(386,make,chunks);
+  terrain.project(square.raw,make,chunks,7,square.pen,{limit:14,visible:()=>false});
+  terrain.release(chunks);
+  assert.equal(square.raw.width,0);
+  assert.equal(fresh.width,772);
+});
+
+test('A usable raw fallback cannot be overwritten by the next terrain paint',()=>{
+  const terrain=require(sourcePath('projected_terrain')),chunks=new Map();
+  const make=(width,height)=>Object.assign(new EventTarget(),{width,height,getContext:()=>width===386?{}:null});
+  const {raw,pen}=terrain.source(386,make,chunks);
+  const tile=terrain.project(raw,make,chunks,12,pen,{limit:1,visible:()=>false});
+  assert.equal(tile,raw);
+  chunks.set(12,tile);
+  const later=terrain.source(386,make,chunks);
+  assert.notEqual(later.raw,tile);
+  assert.equal(tile.width,386);
+});
+
+test('A failed ground paint may leave a nested clip and must surrender the source square',()=>{
+  const terrain=require(sourcePath('projected_terrain')),chunks=new Map();
+  const make=(width,height)=>Object.assign(new EventTarget(),{width,height,getContext:()=>({
+    setTransform(){},drawImage(){},beginPath(){},clearRect(){},save(){},clip(){this.clipped=true;}
+  })});
+  const {raw,pen}=terrain.source(386,make,chunks);
+  try{pen.save();pen.clip();throw Error('paint failed');}
+  catch{raw.retryAt=1000;}
+  const tile=terrain.project(raw,make,chunks,7,pen,{limit:14,visible:()=>false});
+  assert.equal(tile.retryAt,1000);
+  assert.equal(raw.width,0);
+  const next=terrain.source(386,make,chunks);
+  assert.notEqual(next.raw,raw);
+  assert.ok(!next.pen.clipped);
+});
+
 test('A lost or unavailable projection target retains usable raw terrain',()=>{
   const terrain=require(sourcePath('projected_terrain'));
   for(const context of [null,{isContextLost:()=>true},{setTransform(){},drawImage(){throw new DOMException('lost','InvalidStateError');}}]){

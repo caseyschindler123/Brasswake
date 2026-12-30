@@ -119,12 +119,12 @@ async function sampling(page){
 }
 function monitorTerrain(){
   const chunks=Scene.debug().world.chunks,get=chunks.get,set=chunks.set;
-  // A hit deletes and reinserts the very same canvas for recency. Count
-  // new surfaces, including warmups that never had a corresponding get().
-  const seen=new WeakSet(chunks.values());
+  // A hit reinserts a canvas under the same key. The same canvas painted
+  // for a different chunk is fresh raster work, including unseen warmups.
+  const seen=new WeakMap(Array.from(chunks,([key,value])=>[value,key]));
   chunks.set=function(key,value){
-    if(!seen.has(value)){
-      seen.add(value);
+    if(seen.get(value)!==key){
+      seen.set(value,key);
       const c=window.fieldCounters;
       c.terrainPaint=(c.terrainPaint||0)+1;
     }
