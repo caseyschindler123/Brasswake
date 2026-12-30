@@ -888,8 +888,42 @@
     return r >= 1 && r <= 8 ? chart.bounds[r].slice() : [0, 0, world.w, world.h];
   }
 
+  // A dirty rectangle can start inside a run or span two source bands.
+  function chartPixels(source,image,left,top,rows){
+    const bytes=image.data,right=left+image.width;
+    let p=0;
+    for(let y=top;y<top+rows;y++){
+      const band=source.bands[Math.floor(y/chartBandHeight)];
+      let x=0,index=source.offsets[y];
+      while(x<right){
+        const run=band[index++],end=x+(run>>>24)+1;
+        const stop=Math.min(end,right);
+        for(let u=Math.max(x,left);u<stop;u++){
+          bytes[p++]=(run>>>16)&255;
+          bytes[p++]=(run>>>8)&255;
+          bytes[p++]=run&255;
+          bytes[p++]=255;
+        }
+        x=end;
+      }
+    }
+  }
+
+  // Only the unmasked Scene.mini() API and hosts without cartography need
+  // a full source canvas. The chart reader below draws directly from runs.
+  function worldMiniImage(){
+    if(!world||world.mini)return world&&world.mini;
+    const canvas=mk(world.w,world.h),g=canvas.getContext('2d');
+    const image=g.createImageData(world.w,Math.min(chartBandHeight,world.h));
+    for(let y=0;y<world.h;y+=image.height){
+      chartPixels(world.chartSource,image,0,y,Math.min(image.height,world.h-y));
+      g.putImageData(image,0,y);
+    }
+    return world.mini=canvas;
+  }
+
   function cartographyMap(mask, maps, previewRegion = 0, revision) {
-    if (!world || !world.mini || !world.cartography) return null;
+    if (!world?.chartSource || !world.cartography) return null;
     const chart = world.cartography, w = world.w, h = world.h;
     let rights = 0;
     for (let r = 1; r <= 8; r++) if (maps && maps[r] === true) rights |= 1 << r;
@@ -935,11 +969,24 @@
     }
     cache.ice=ice;
     const privateColours={0:[143,142,108],3:[162,138,103],6:[111,79,54],9:[112,112,104]};
-    // Paint dirty strips from the original map. Full-size RGBA copies of the
-    // world and the masked rendering do not have to coexist in JS memory.
-    const source=world.mini.getContext('2d');
-    if(right>left)for(let y0=top;y0<bottom;y0+=64){
-      const rows=Math.min(64,bottom-y0),image=source.getImageData(left,y0,right-left,rows),bytes=image.data;
+    // Reuse a single strip. A short final strip must not overwrite the
+    // unchanged pixels below the dirty rectangle.
+    const image=right>left&&bottom>top&&cache.ctx.createImageData(right-left,Math.min(chartBandHeight,bottom-top));
+    if(image)for(let y0=top;y0<bottom;y0+=image.height){
+      const rows=Math.min(image.height,bottom-y0),bytes=image.data;
+      // Without a survey, a strip with no explored cells is opaque black.
+      // Include partially covered rows and groups at both edges.
+      if(!previewRegion&&!rights){
+        const limit=Math.ceil(Math.ceil((y0+rows)/size)*cols/6);
+        let group=Math.floor(Math.floor(y0/size)*cols/6);
+        while(group<limit&&!mask?.[group])group++;
+        if(group===limit){
+          cache.ctx.fillStyle='#000';
+          cache.ctx.fillRect(left,y0,right-left,rows);
+          continue;
+        }
+      }
+      chartPixels(world.chartSource,image,left,y0,rows);
       let p=0;
       for(let y=y0;y<y0+rows;y++){
         const cellRow=Math.floor(y/size)*cols;
@@ -968,7 +1015,7 @@
           bytes[p+2]=bytes[p+2]*.25+luma*.3+18;
         }
       }
-      cache.ctx.putImageData(image,left,y0);
+      cache.ctx.putImageData(image,left,y0,0,0,image.width,rows);
     }
     Object.assign(cache, { mask, rights, revision, region: previewRegion, privateKnown });
     return cache.canvas;
