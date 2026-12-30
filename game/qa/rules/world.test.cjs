@@ -237,6 +237,22 @@ test('continuous movement respects a furnished entry, solid walls and a newly oc
   assert.ok(actor.fy>3);
 });
 
+test('continuous sample ridges use fixed courses and leave the valley open', () => {
+  const terrain=require(sourcePath('mountain_terrain'));
+  const cells=[];
+  for(let x=8;x<24;x++)for(let y=5;y<28;y++)if(y<13||y>16)cells.push(y*64+x);
+  const ground=new Set(cells);
+  for(const r of [1,5,7]){
+    const faces=terrain.ridgeCourses(r,cells,64,16,true);
+    assert.deepEqual(faces,terrain.ridgeCourses(r,cells.slice().reverse(),64,16,true));
+    assert.notDeepEqual(faces,terrain.ridgeCourses(r,cells,64,16));
+    for(const {x,y,h} of faces){
+      assert.ok(h>0&&h<=terrain.reliefStyles[r].rise);
+      assert.ok(ground.has(Math.floor((y+x/2)/16)+64*Math.floor((y-x/2)/16)));
+    }
+  }
+});
+
 test('regional rock courses keep their feet on the ground through a saddle', () => {
   const Terrain=require(sourcePath('mountain_terrain'));
   const cells=[];

@@ -206,10 +206,18 @@ const MountainTerrain = (() => {
 
   // Work in absolute projected ground coordinates. Each cell contributes
   // one diamond to the connected strips beneath the painted escarpment.
-  function ridgeCourses(region,cells,stride,tile) {
+  function ridgeCourses(region,cells,stride,tile,joined=false) {
     if(!profiles[region])return null;
     const ice=region===7,fire=region===5;
-    const {pitch,step,breadth,bank,apron}=profiles[region];
+    const {bank,apron}=profiles[region];
+    let {pitch,step,breadth}=profiles[region];
+    if(joined){
+      // Fewer, broader silhouettes on the continuous ridge. Keep the
+      // high points inside the solid rock and step down at the far edge.
+      pitch*=ice?.91:fire?1.36:1.23;
+      step*=ice?.93:1.16;
+      breadth*=ice?1.4:fire?1.04:1.13;
+    }
     const footprint=new Set(cells);
     const bands=new Map(),faces=[];
     for(const i of cells){
@@ -262,7 +270,12 @@ const MountainTerrain = (() => {
           const crest=smooth((reliefNoise(u+v*.38,v*.44,69)-.25)*2.2);
           const shoulder=ice||region===6?.53+.47*crest:.24+.76*crest;
           const lift=Math.min(1,shoulder+row*.19);
-          const h=reliefStyles[region].rise*Math.min(1,shelf)*Math.min(1,.44+(b-a)/85)*lift;
+          let h=reliefStyles[region].rise*Math.min(1,shelf)*Math.min(1,.44+(b-a)/85)*lift;
+          if(joined){
+            const height=reliefStyles[region].rise;
+            h=Math.min(height,Math.min(v-a+8,h*(ice?1.23:1.42)));
+            h=Math.max(6,h);
+          }
           for(const scale of [1,.79,.6,.39,.23]){
             if(!supported(u,v,w*scale*.49))continue;
             faces.push({x:u,y:v,w:w*scale,h:h*scale,seed:key,row});break;
@@ -298,7 +311,7 @@ const MountainTerrain = (() => {
     };
     // Follow the near edge with broad turf, snow or ash banks. Keep
     // the bases on solid ground and never span a pass between strips.
-    if(cells.length>10)for(let x=lo+18;x<hi;x+=32+stoneSeed(x,71)%23){
+    if(cells.length>10)for(let x=lo+18;x<hi;x+=(joined?50:32)+stoneSeed(x,71)%23){
       for(const [a,b] of bands.get(Math.floor(x/4))||[]){
         if(b-a<14)continue;
         const seed=stoneSeed(x,b);
@@ -320,7 +333,7 @@ const MountainTerrain = (() => {
     }
     // A limestone formation can turn faster than the course spacing.
     // Underlay the turns with sloping shelves. Leave every open cell clear.
-    if(region===1||region===4){
+    if(region===1||region===4||(ice&&joined)){
       const columns=new Map();
       const bucket=x=>{
         const key=Math.floor(x/tile);
@@ -334,7 +347,8 @@ const MountainTerrain = (() => {
         const covers=p=>p.y>=y-3&&p.y<=y+p.h*.69&&Math.abs(p.x-x)<p.w*.35;
         if(bucket(x).some(covers)||bucket(x-tile).some(covers)||bucket(x+tile).some(covers))continue;
         const seed=stoneSeed(gx,gy);
-        faces.push({x,y,w:26+seed%9,h:15+(seed>>>8)%9,seed,row:-2});
+        if(ice)faces.push({x,y:y+4,w:42+seed%24,h:25+(seed>>>8)%16,seed,row:-2});
+        else faces.push({x,y,w:26+seed%9,h:15+(seed>>>8)%9,seed,row:-2});
       }
     }
     // Narrow corners left between adjacent runs need a single grounded stone.

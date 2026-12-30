@@ -1717,6 +1717,56 @@
   let highwatchArch=null,highwatchArchSource=null;
   let rockReliefFrame=0,rockReliefTriangles=0;
   let rockReliefCold=0,rockReliefWarm=0,rockReliefTextureDraws=0;
+  // Review three connected groups as single landforms. Keep the individual
+  // anchors for placement and auditing, but draw the union only once.
+  function fitSampleRidges(m,rocks,reserved){
+    m.ridgeSamples=[];
+    for(const [region,x0,y0,x1,y1] of [[1,1068,2386,1077,2396],[7,1854,678,1877,695],[5,248,1347,282,1374]]){
+      const members=rocks.filter(({art:a})=>a.x>=x0&&a.x<=x1&&a.y>=y0&&a.y<=y1&&
+        (!a.kind||/^sc_(peak|snowpeak|ridge)/.test(a.kind)));
+      const base=new Set();
+      for(const {art} of members){
+        art.joinedRidge=true;
+        for(const i of rockFootings.get(art))if(m.solid[i])base.add(i);
+      }
+      if(!base.size)continue;
+      const mass=new Set(base);
+      // Thicken towards the far bank and close narrow fissures between
+      // adjoining peaks. Leave the surveyed front, roads and arch mouths.
+      const w=m.w,free=i=>!m.solid[i]&&!m.o[i]&&!protectedRockCell(m,i,reserved)&&
+        [0,1,5,9].includes(m.t[i])&&!m.regionalLanes.has(i);
+      for(const i of base){
+        for(const step of [-w,-1]){
+          const v=i+step;
+          if(free(v)&&(base.has(v+1)&&base.has(v+w)||base.has(v+2)||base.has(v+2*w)))mass.add(v);
+        }
+        const j=i-w-1;
+        if(free(j)&&(base.has(i-1)||base.has(i-w)))mass.add(j);
+      }
+      for(const i of mass)if(!base.has(i))m.solid[i]=1;
+      const art={r:region,kind:'sc_ridge0',x:x0,y:y1,rockBase:y1,joinedRidge:true};
+      rockFootings.set(art,Uint32Array.from(mass).sort());
+      m.ridgeSamples.push({art,added:mass.size-base.size});
+    }
+  }
+
+  function sampleRidgeLayers(list){
+    const {project}=tallyView;
+    for(const {art} of world.ridgeSamples){
+      const shape=rockFooting(art);
+      const [x,y]=project((shape.back+shape.lo-1)/2,(shape.back-shape.lo+1)/2,0);
+      const width=(shape.hi-shape.lo+2)*T,height=(shape.front-shape.back)*T/2;
+      const rise=MountainTerrain.reliefStyles[art.r].rise;
+      if(x>vw+10||x+width< -10||y-rise>vh+10||y+height< -10)continue;
+      // A stable key for the entire rock group. Neither the player nor
+      // the order in which adjacent prop anchors enter view moves a peak.
+      list.push([shape.back-.01,null,g=>{
+        const view=rockReliefView(shape);
+        paintReliefSkin(g,x,y,width,height,view);
+      }]);
+    }
+  }
+
   function rockFooting(art) {
     const stamped=rockFootings.get(art);
     if(!stamped)return null;
@@ -2693,7 +2743,7 @@
     const sheet=ridgeSheet(region);
     if(!sheet)return false;
     const ice=region===7,fire=region===5;
-    const faces=view.courses??=MountainTerrain.ridgeCourses(region,shape.reliefCells,world.w,T);
+    const faces=view.courses??=MountainTerrain.ridgeCourses(region,shape.reliefCells,world.w,T,shape.art.joinedRidge);
     g.save();
     if(clearance)g.clip(clearance.clip);
     g.translate(-worldX,-worldY);
@@ -2713,7 +2763,8 @@
         continue;
       }
       const apron=row<0;
-      const name=MountainTerrain.ridgePiece(region,row,w,h,seed);
+      let name=MountainTerrain.ridgePiece(region,row,w,h,seed);
+      if(shape.art.joinedRidge&&region===1&&name==='cliff'&&seed%5!==1)name=seed%2?'peak0':'ridge0';
       if(region===2||region===4){
         h=Math.min(h,w*(region===2?.38:.49));
         w=Math.min(w,h*3.2);
@@ -4044,6 +4095,8 @@
       const cells=rock.anchor==null||rock.cells.includes(rock.anchor)?rock.cells:[...rock.cells,rock.anchor];
       rockFootings.set(rock.art,Uint32Array.from(cells));
     }
+    fitSampleRidges(m,visibleRocks,rockReserved);
+    fitSampleWalks(m);
     m.rangeIndex = MountainTerrain.indexRanges(m.ranges);
     if(fittedRock){
       const counts={surfaces:0,collisionGaps:0,obstructions:0,bridges:0};
@@ -6611,9 +6664,11 @@
         if(ship||['dock_5','dock_7','pi_fence','fence','gate'].includes(o.kind))layer.tallyShear=true;
         if(o.rockBase!=null){layer.rockContact=[o.x+.5,o.rockBase];layer.footing=rockFooting(o);}
       }
+      if(o.joinedRidge&&tallyView)continue;
       if(o.raisedHeight!=null)layer.drawnHeight=h;
       list.push(layer); }
     if(map.rangeIndex)for(const o of MountainTerrain.visibleRanges(map.rangeIndex,x0-1,y0-1,x1+64,y1+64)){
+      if(o.joinedRidge&&tallyView)continue;
       // A crest projects towards smaller world coordinates on both axes.
       const margin=Math.ceil((o.w+o.h)/4+.45*o.h)+1;
       if(o.x+o.w<x0-1||o.x>x1+margin||o.y<y0-1||o.y-o.h>y1+margin)continue;
@@ -6637,6 +6692,7 @@
     if(diagonalHouseholds&&map.teachingNursery)tallyNurseryCrops(list,ox0,oy0,x0,y0,x1,y1);
     if(!diagonalHouseholds)venueFloorLayers(g,list,ox0,oy0);
     if(map.ship)shipLayers(list);
+    if(tallyView&&map===world)sampleRidgeLayers(list);
     if(tallyView){tallySceneryLayers(list);tallyLayers=list;
       if(!simpleBuildings){
         if(diagonalHouseholds){regionalDesignLayers(list,x0,y0,x1,y1);pilgrimageTerraceRail(list,x0,y0,x1,y1);tallyPierEdges(list);regionalCityWall(list,x0,y0,x1,y1);for(const b of regionalVisible)regionalBuilding(b,list);}

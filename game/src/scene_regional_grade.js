@@ -312,6 +312,47 @@
     g.restore();
   }
 
+  // Local shore surveys. Fit after seeded scenery so moving a path does
+  // not reshuffle unrelated forests or towns.
+  function fitSampleWalks(m){
+    const index=(x,y)=>y*m.w+x;
+    const restore=(x,y)=>{
+      const i=index(x,y);
+      if(m.t[i]!==6||m.regionalDecks.has(i)||m.bridgeWater.has(i)||m.occ.has(i))return;
+      m.t[i]=4;m.solid[i]=1;
+    };
+    const path=points=>PilgrimageTownPlan.walk(points,(x,y)=>{
+      const i=index(x,y);
+      if(m.occ.has(i)||m.t[i]===4||m.solid[i])throw Error('Obstructed bank at '+x+','+y);
+      m.t[i]=2;m.keep[i]=1;
+    });
+    m.trestles=new Map();
+    function span(alongX,start,end,across,width){
+      const xy=(s,t)=>alongX?[s,across+t]:[across+t,s];
+      const walk={alongX,start,end,across,width};
+      const lane={trestle:true,knots:[start-1,start+2,end-2,end+1].map((s,j)=>[...xy(s,0),j===0||j===3?0:.91])};
+      for(let t=0;t<width;t++)for(let s=start-1;s<=end+1;s++){
+        const [x,y]=xy(s,t),i=index(x,y);
+        if(m.regionalLanes.has(i)||m.occ.has(i)||m.bridgeWater.has(i))throw Error('Reserved crossing at '+x+','+y);
+        m.regionalLanes.set(i,lane);
+        if(s<start||s>end)continue;
+        m.trestles.set(i,walk);
+        m.t[i]=6;m.keep[i]=1;m.solid[i]=0;
+        m.regionalDecks.add(i);m.regionalGradeCells.add(i);
+        m.regionalWet.add(i);m.regionalWaterUnder.add(i);
+        m.regionalGrade.set(i,regionalLaneGrade(lane,x,y));
+      }
+    }
+    for(let x=1098;x<=1140;x++)restore(x,2028);
+    path([[1097,2028],[1097,2029],[1100,2029],[1100,2030],[1108,2030],[1108,2031],[1116,2031],[1116,2032],[1122,2032]]);
+    path([[1138,2032],[1139,2032],[1139,2031],[1140,2031],[1140,2030],[1141,2030],[1141,2028]]);
+    span(true,1123,1137,2032,1);
+    for(let x=1237;x<=1279;x++)for(let y=1640;y<=1650;y++)restore(x,y);
+    path([[1236,1650],[1236,1643],[1237,1643],[1237,1640],[1243,1640],[1243,1639],[1278,1639]]);
+    span(false,1287,1310,1512,2);
+    span(false,2294,2311,1652,2);
+  }
+
   function regionalDesignLayers(list,x0,y0,x1,y1) {
     if(!map.regionalGrade)return;
     const pr=tallyView.project, grade=map.regionalGrade, lanes=map.regionalLanes;
@@ -325,7 +366,15 @@
       if(map.marketDrawbridge?.cells.has(i))continue;
       if(!z&&!deck&&!lanes.has(i))continue;
       if(map.t[i]===4)continue;
+      const span=deck&&map.trestles?.get(i);
+      if(span){
+        if((span.alongX?y:x)===span.across)
+          trestleLayers(list,pr,span,span.alongX?x:y);
+        continue;
+      }
       const next=lanes.get(i),raised=next?.raised;
+      // Keep the natural surface of the level landing.
+      if(next?.trestle&&!z)continue;
       if(next?.plank)continue;
       if(next?.bridgeTreads){
         regionalSteppedBridgeLayer(list,pr,next,x,y);
@@ -450,6 +499,87 @@
     const bridge=map.marketDrawbridge;
     if(bridge&&bridge.east>=x0-4&&bridge.west<=x1+4&&bridge.south>=y0-4&&bridge.north<=y1+4)
       marketDrawbridgeLayers(list,pr,bridge);
+  }
+
+  // One section spans both lanes so the boards have no seam down the middle.
+  // The same slopes carry the player's feet and the ends of the two stringers.
+  function trestleLayers(list,pr,{alongX,start,across,width},u){
+    const xy=(s,t)=>alongX?[s,across+t]:[across+t,s];
+    const h=s=>regionalElevation(map,...xy(s-.5,0));
+    const at=(s,t,z)=>pr(...xy(s,t),z);
+    const p=(s,t,d=0)=>at(s,t,h(s)+d);
+    const key=u+across-.05;
+    const grain=continuousMaterial(worldPiece('floor2'));
+    const timber=architecturePiece(2,'post_inner');
+    const a=u+.5, rise=h(a);
+    const bent=rise>.32&&(u-start)%2===1;
+    const paint=g=>{
+      g.save();
+      // Cast a soft-edged strip on the actual channel below the walk.
+      for(const [margin,shade] of [[.14,'#14232a22'],[.065,'#0d1e242a'],[0,'#15171d4a']]){
+        const v=width+margin;
+        harbourFill(g,[at(u,-margin,0),at(u+1,-margin,0),at(u+1,v,0),at(u,v,0)],shade);
+      }
+      if(bent){
+        for(const v of [0,width]){
+          const cap=rise+.11+.065*hash(u,across+v,32);
+          const [cx,cy]=at(a,v,-.015);
+          g.beginPath();g.ellipse(cx,cy,T*.205,T*.084,0,0,Math.PI*2);
+          g.fillStyle='#14242a8c';g.fill();
+          g.beginPath();g.ellipse(cx,cy,T*.164,T*.064,0,.1,Math.PI*.86);
+          g.strokeStyle='#d6e1cb98';g.lineWidth=.44;g.stroke();
+          // Iron-bound oak piles with a wet foot and a short diagonal knee.
+          for(const side of [-1,1]){
+            const line=[at(a,v,.06),p(a+side*.37,v,-.15)];
+            harbourLine(g,line,'#3b291f',1.8);
+            harbourLine(g,line,'#946740',.85);
+          }
+          const [wx,wy]=xy(a,v);
+          regionalBox(g,pr,timber,wx-.067,wy-.067,.134,.134,-.04,cap,'#6e5034',grain);
+          regionalBox(g,pr,null,wx-.068,wy-.068,.136,.136,-.04,.083,'#394139');
+        }
+        const [wx,wy]=xy(a-.065,-.115);
+        regionalBox(g,pr,timber,wx,wy,alongX?.13:width+.23,alongX?width+.23:.13,
+          rise-.255,rise-.14,'#6f4931',grain);
+      }
+      for(const v of [.04,width-.04]){
+        regionalFace(g,grain,p(u,v,-.045),p(u+1,v,-.045),p(u,v,-.17),
+          '#553a26',.36,[.6,.08],[u*.6,.24]);
+        harbourLine(g,[p(u,v,-.17),p(u+1,v,-.17)],'#302317',.52);
+      }
+      // Each board crosses the walk. Stagger the cut ends and wear marks
+      // deterministically so they stay put when a section is evicted.
+      for(let j=0;j<6;j++){
+        const s=u+j/6,t=u+(j+1)/6,k=u*6+j;
+        const tone=hash(k,across,51),edge=width+.012+.023*hash(k,across,91);
+        regionalFace(g,grain,p(s,-.02),p(s,edge),p(t,-.02),'#a67c4f',
+          -.23+tone*.20,[width*.5,.084],[tone,j*.084]);
+        const side=[p(s,edge),p(t,edge),p(t,edge,-.066),p(s,edge,-.066)];
+        harbourFill(g,side,tone>.42?'#805437':'#6c472c');
+        harbourLine(g,[p(s,-.02),p(s,edge),side[3]],'#301e159c',.47);
+        harbourLine(g,[p(s+.018,.02),p(s+.018,edge-.016)],'#fae0b552',.37);
+        harbourLine(g,[side[0],side[1]],'#e6bd85a8',.43);
+        for(const v of [.103,width-.103]){
+          const [x,y]=p((s+t)/2,v);
+          g.fillStyle='#2d2119ce';g.fillRect(x-.34,y-.34,.68,.68);
+        }
+      }
+      if(bent){
+        for(const v of [0,width]){
+          const [wx,wy]=xy(a,v);
+          const cap=rise+.11+.065*hash(u,across+v,32);
+          regionalBox(g,pr,timber,wx-.067,wy-.067,.134,.134,rise-.055,cap,'#78593a',grain);
+          regionalBox(g,pr,null,wx-.071,wy-.071,.142,.142,cap-.085,cap-.047,'#413936');
+          regionalCap(g,pr,grain,wx-.067,wy-.067,.134,.134,cap,'#b49363',-.19);
+        }
+      }
+      g.restore();
+    };
+    const corners=[at(u,0,1),at(u,width,0),at(u+1,width,-.4),at(u+1,0,0)];
+    const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
+    const box=[Math.min(...xs)-T*.25,Math.min(...ys)-2,Math.max(...xs)+T*.25,Math.max(...ys)+2];
+    if(box[2]<0||box[0]>vw||box[3]<0||box[1]>vh)return;
+    list.push([key,null,regionalSurfacePaint(map,'trestle:'+u+':'+across+':'+alongX,box,paint)]);
   }
 
   function plankBridgeLayers(list,pr,{plank:{west,east,north},lane}){

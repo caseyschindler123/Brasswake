@@ -124,7 +124,7 @@ const TerrainEdges=(()=>{
     const at=(x,y)=>{
       if(x<0||x>=m.w||y<0||y>=m.h)return -1;
       const i=y*m.w+x;
-      return leaves?.has(i)||m.steppedBridgeWater?.has(i)?4:m.t[i];
+        return leaves?.has(i)||m.steppedBridgeWater?.has(i)||m.trestles?.has(i)?4:m.t[i];
     };
     for(let y=Math.max(0,y0-1);y<Math.min(m.h,y0+count+1);y++)for(let x=Math.max(0,x0-1);x<Math.min(m.w,x0+count+1);x++){
       const i=y*m.w+x,tile=at(x,y);if(tile!==3&&tile!==6)continue;
