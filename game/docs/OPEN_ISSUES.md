@@ -4,6 +4,8 @@ Keep one entry per unresolved finding. Name the owning guide, affected behavior,
 
 ## Home Screen restart and frozen field
 
+Use **Compare interiors** after the street preview changes. Compare P with S for room generation and S with R for character work. T and Q separate people from static details behind openings. Repeat in reverse order and verify normal play, entry and exit, and recovery after a restart on the physical phone. The town street route can prepare stadium artwork without circling the stadium. No local memory estimate confirms a device termination.
+
 Use [Crash testing](systems/menus.md#crash-testing) to compare the wide Tallyport route with reduced building, NPC and terrain workloads. Standing still, tight circles and a wilderness run survived on the reported iPhone 14 while longer Tallyport runs restarted with both existing and new characters. Reproduce across repeated trials before drawing conclusions. A clean control pair is inconclusive.
 
 [Local crash report](01_ARCHITECTURE.md#local-crash-report) · [Save and launch checks](systems/saves.md) · 2026-12-29

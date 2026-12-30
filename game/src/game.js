@@ -15924,6 +15924,7 @@
       worker:strips.method==null?null:strips.method==='worker',
       navigation:crashNavigation,controlled:crashController?!!crashController.controller:null,
       admittedBytes:images.admittedBytes,evictedBytes:images.evictedBytes,peakBytes:images.peakBytes,
+      readmissions:images.readmissions,readmittedBytes:images.readmittedBytes,
       decoding:images.decoding,queuedImages:images.queued,peakDecoding:images.peakDecoding,
       decodeFailures:images.decodeFailures,evictions:images.evictions};
   }

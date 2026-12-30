@@ -10,14 +10,23 @@
       townWindowCache.clear();townWindowBytes=0;townWindowVersion=artVer;
     }
   }
-  function townWindowCapture(e,list,start) {
+  // Only exterior views of public rooms divert layers from the street.
+  function townWindowHost(e) {
     if(map!==world||e.kind==='roadsign')return;
     const cell=Math.round(e.fx)+Math.round(e.fy)*map.w;
     const b=e.venueFloor?.building||map.venueRoofs?.get(cell);
     if(!b?.enter||b.home||buildingContainsPlayer(b)||revealedVenue()?.building===b)return;
+    return b;
+  }
+  function townWindowNeedsActor(b,e) {
+    return townWindowRooms.has(b)&&(!e.venueFloor||townWindowVenues.has(e.venueFloor));
+  }
+  function townWindowCapture(e,list,start) {
+    const b=townWindowHost(e);
+    if(!b)return;
     const hidden=list.splice(start);
     e.rendered=null;
-    if(!townWindowRooms.has(b)||e.venueFloor&&!townWindowVenues.has(e.venueFloor))return;
+    if(!townWindowNeedsActor(b,e))return;
     let layers=townWindowActors.get(b);
     if(!layers)townWindowActors.set(b,layers=[]);
     for(const layer of hidden){
@@ -65,11 +74,17 @@
     const margin=typeof id==='string'&&/^(tally-)?door\d+$/.test(id)?20:2;
     if(x+w < -margin||x>vw+margin||y+h < -margin||y>vh+margin)
       return {paint:()=>{},polygon,limit};
-    townWindowRooms.add(b);
-    if(venue)townWindowVenues.add(venue);
+    // Only measured Tallyport openings participate in the phone comparison.
+    // Capture still removes room actors from the outside street draw list.
+    const lab=typeof fieldLab!=='undefined'&&typeof id==='string'&&id.startsWith('tally-')&&fieldLab;
+    const flat=lab?.flatRooms,hideActors=flat||lab?.noWindowActors;
+    if(!hideActors){
+      townWindowRooms.add(b);
+      if(venue)townWindowVenues.add(venue);
+    }
     const paint=g=>{
       let room=wanted||townWindowCache.get(key);
-      if(!room){
+      if(!flat&&!room){
         const statics=createRoom().filter(layer=>layer[0]<limit);
         const bands=new Map();
         for(const layer of statics){
@@ -95,14 +110,14 @@
         if(room.bytes<=townWindowBudget){townWindowCache.set(key,room);townWindowBytes+=room.bytes;}
       }
       const left=cam.x,top=cam.y;
-      const actors=(townWindowActors.get(b)||[]).filter(layer=>{
+      const actors=hideActors?[]:(townWindowActors.get(b)||[]).filter(layer=>{
         const [depth,im,a,b,,s=1]=layer;
         if(!im||depth>=limit||layer.windowFloor!==(venue?.floor||0))return false;
         const u=a-left,v=b-top;
         return u<x+w&&u+lw(im)*s>x&&v<y+h&&v+(layer.drawnHeight??lh(im)*s)>y;
       });
       review.actors=[...new Set(actors.map(l=>l.windowActor))];
-      const layers=[...room.bands,...actors];
+      const layers=flat?[]:[...room.bands,...actors];
       layers.sort((a,b)=>a[0]-b[0]);
       g.save();g.beginPath();regionalPath(g,polygon);g.clip();
       g.fillStyle='#66503c';g.fillRect(x,y,w,h);

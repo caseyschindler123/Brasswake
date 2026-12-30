@@ -29,7 +29,7 @@ const CharacterField=(()=>{
   }
   // Separate fully composed frames from reusable, uncoloured cloth cells.
   const cache=new Map(),cells=new Map();
-  // The newest FIFO entry for each raster can supply pixels to another pose.
+  // The newest entry for each raster can supply pixels to another pose.
   // The index only references frames already charged to the frame budget.
   const travelRasters=new Map(),rasterKeys=new WeakMap();
   const limit=768,budgetBytes=16*1024*1024,materialLimit=32,assetLimit=48*1024*1024;
@@ -310,7 +310,15 @@ const CharacterField=(()=>{
       const prior=cache.get(parts.join('|'));
       if(prior)return prior;
     }
-    if(cache.has(key))return cache.get(key);
+    const hit=cache.get(key);
+    if(hit){
+      // Keep a repeatedly displayed resident ahead of stale poses. A cold
+      // turn can otherwise reload a whole sheet while the actor is in view.
+      if(e&&!CharacterBank.legacyImages&&!cinema&&!hit.pendingParts&&(row===-1||row===23)){
+        cache.delete(key);cache.set(key,hit);
+      }
+      return hit;
+    }
     let c,rasterKey,raster;
     if(row===23||row===19||row===20&&!drill)c=activity(look,row===23?'bench':row===19?'fall':'recover',dir,p,false,cinema);
     else if(drill)c=strike(look,dir,p,drill==='drillHit',true,cinema);

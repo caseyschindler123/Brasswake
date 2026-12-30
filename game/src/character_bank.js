@@ -2,7 +2,11 @@
 const CharacterBank=(()=>{
   const ready=new Map(), active=new Map(), failed=new Map();
   const budget=112*1024*1024,decodeLimit=2;
+  const legacyImages=typeof CrashLab!=='undefined'&&['P','S'].includes(CrashLab.mode);
   const waiting=new Map(),visible=new Set();
+  // Paths are from the fixed pack. Never retain an evicted image for diagnostics.
+  const admitted=new Set();
+  let readmissions=0,readmittedBytes=0;
   let used=0,revision=0,decoding=0,servedVisible=false;
   let admittedBytes=0,evictedBytes=0,evictions=0,peakBytes=0,peakDecoding=0,decodeFailures=0;
   const path=k=>CharacterData.routes[k];
@@ -68,6 +72,8 @@ const CharacterBank=(()=>{
         ready.delete(id);
       }
       used+=bytes;admittedBytes+=bytes;
+      if(admitted.has(p)){readmissions++;readmittedBytes+=bytes}
+      else admitted.add(p);
       ready.set(p,im);
       failed.delete(key);
       revision++;
@@ -102,9 +108,9 @@ const CharacterBank=(()=>{
     const motion=motions()?.status();
     return {pending:active.size+(motion?.pending||0),loaded:ready.size,used,
       revision:revision+(motion?.revision||0),failed:[...failed.keys()],
-      admissions:revision,evictions,admittedBytes,evictedBytes,peakBytes,
+      admissions:revision,evictions,admittedBytes,evictedBytes,peakBytes,readmissions,readmittedBytes,
       decoding,queued:waiting.size,peakDecoding,decodeFailures};
   }
-  return {url,image,load,compose,data:key=>CharacterData.data[key==='bearing'?'bearing.json':key],
+  return {url,image,load,compose,legacyImages,data:key=>CharacterData.data[key==='bearing'?'bearing.json':key],
     wait:()=>Promise.all([...active.values(),motions()?.wait()]),status};
 })();

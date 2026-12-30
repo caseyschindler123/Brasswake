@@ -12,7 +12,8 @@ const CrashRecorder = (() => {
     'callbacks','steps','draws','worldW','worldH','overlayW','overlayH','imageBytes',
     'imagePending','stripBytes','stripPending','painterClosed','worker','entryPct','prompt',
     'navigation','controlled','stalls','wakes','sceneBytes','scenePending',
-    'admittedBytes','evictedBytes','peakBytes','decoding','queuedImages','peakDecoding','decodeFailures','evictions'];
+    'admittedBytes','evictedBytes','peakBytes','decoding','queuedImages','peakDecoding','decodeFailures','evictions',
+    'readmissions','readmittedBytes','buildingBuilds','canvasAllocs','canvasAllocBytes'];
   const previousLength=metrics.indexOf('navigation')+3;
   const integer = n => Number.isSafeInteger(n) && n >= 0;
   function valid(s) {
@@ -21,9 +22,10 @@ const CrashRecorder = (() => {
   }
   function sanitize(s) {
     const {start,build,standalone} = s;
-    const rows = s.rows.filter(r => Array.isArray(r) && (r.length===previousLength||r.length===metrics.length+3) &&
+    const lengths=[previousLength,metrics.indexOf('readmissions')+3,metrics.length+3];
+    const rows = s.rows.filter(r => Array.isArray(r) && lengths.includes(r.length) &&
       integer(r[0]) && events.has(r[1]) && phases.has(r[2]) && r.slice(3).every(v => v === null || integer(v)))
-      .map(r=>r.length===previousLength?r.concat(Array(metrics.length+3-previousLength).fill(null)):r);
+      .map(r=>r.concat(Array(metrics.length+3-r.length).fill(null)));
     return {start,build,standalone,rows};
   }
   function open({storage,origin,build,standalone,now,observe}) {

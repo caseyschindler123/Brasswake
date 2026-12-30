@@ -42,6 +42,24 @@ test('Independent ticks retain a stalled frame through a white reset, reentry an
   assert.equal(local.get('save'),'untouched');
 });
 
+test('Pre-comparison sessions retain eviction readings and new sessions count repeat and canvas volume',()=>{
+  const {boot,local}=device();
+  const old=boot(1);
+  old.state.evictions=30;
+  old.record('sample');
+  const {sessions,columns}=JSON.parse(old.report());
+  sessions[0].rows=sessions[0].rows.map(row=>row.slice(0,columns.indexOf('readmissions')));
+  local.set('brasswake.crash.v1',JSON.stringify(sessions));
+  const next=boot(2);
+  Object.assign(next.state,{readmissions:4,canvasAllocBytes:136000,buildingBuilds:6});
+  next.record('sample');
+  const [a,b]=JSON.parse(next.report()).sessions;
+  assert.equal(a.rows.at(-1)[columns.indexOf('evictions')],30);
+  assert.equal(a.rows.at(-1)[columns.indexOf('readmissions')],null);
+  assert.equal(b.rows.at(-1)[columns.indexOf('readmissions')],4);
+  assert.equal(b.rows.at(-1)[columns.indexOf('canvasAllocBytes')],136000);
+});
+
 test('Older reports survive stall recovery and new image counters without invented readings',()=>{
   const {boot,local}=device();
   const row=[500,'entered','field',0,390,797,1,1,0,100,0,0,1,477,900,1170,2208,111144960,5,537268,0,0,1,null,0];

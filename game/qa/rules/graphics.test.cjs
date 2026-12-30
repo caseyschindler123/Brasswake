@@ -59,6 +59,7 @@ test('character decodes share requests, leave room for visible sheets and drain 
   assert.equal(state.used,page);
   assert.equal(state.peakBytes,2*page);
   assert.equal(state.decodeFailures,1);
+  assert.equal(state.readmissions,0,'aliases and failed reads do not count as reloads');
   assert.equal(await bank.load('b'),null);
   now=4001;
   const retry=bank.load('b');
@@ -74,6 +75,76 @@ test('character decodes share requests, leave room for visible sheets and drain 
   assert.deepEqual(await composed,['art/characters/a','art/characters/b','art/characters/c']);
   assert.equal(bank.status().pending,0);
   assert.equal(bank.status().loaded,1);
+  assert.equal(bank.status().readmissions,2,'only a and c were admitted twice');
+  assert.equal(bank.status().readmittedBytes,2*page);
+});
+
+const characterRuntime=name=>fs.readFileSync(path.join(__dirname,'../../src/character_'+name+'.js'),'utf8');
+
+test('named field heads use their turn sheet and retain the full portrait and entry requirements',async()=>{
+  for(const mode of ['', 'A', 'P', 'S']){
+    const legacy=mode==='P'||mode==='S',routes={},starts=[],painted=[];
+    class Image {
+      width=768;
+      height=960;
+      async decode(){starts.push(this.src)}
+    }
+    const ctx={
+      drawImage(im){if(im.src)painted.push(im.src)},
+      getImageData(x,y,width,height){return {width,height,data:new Uint8ClampedArray(width*height*4).fill(255)}},
+      putImageData(){},save(){},restore(){},resetTransform(){},translate(){},rotate(){},scale(){}
+    };
+    const {bank,identity}=vm.runInNewContext(characterRuntime('bank')+'\n'+characterRuntime('identity')+
+      '\n({bank:CharacterBank,identity:CharacterIdentity})',{
+      Image,CrashLab:{mode},CharacterData:{routes},CharacterRoster:{},PaintedGear:{},PaintedCharacterView:{},
+      document:{createElement:()=>({getContext:()=>ctx})}
+    });
+    const look={sex:'m',shade:'standard',suit:'tunic',named:'old-pell-marrow',cut:'short',hat:'none',colors:['#123456']};
+    const files=Array.from(identity.paths(look));
+    assert.deepEqual(files,['folio/people/man-standard-short-none.webp','roster/images/turn-old-pell-marrow.webp',
+      'folio/people/man-standard-bald-none.webp']);
+    for(const file of files)routes[file]=file;
+    const draw=heading=>identity.apply({width:12,height:12,getContext:()=>ctx},look,heading,{x:6,y:3,h:3});
+    assert.equal(draw('S'),false,'the named painting is required');
+    await bank.wait();
+    assert.deepEqual(starts,(legacy?files:[files[1]]).map(bank.url));
+    assert.equal(draw('S'),true);
+    assert.deepEqual(painted,[bank.url(files[1])],'a generic face cannot stand in for a named one');
+    if(!legacy){
+      assert.equal(draw('Portrait'),false);
+      await bank.wait();
+      assert.deepEqual(starts.sort(),files.map(bank.url).sort());
+    }
+  }
+});
+
+test('a resident still being drawn survives pose pressure within the same cache limits',async()=>{
+  for(const mode of ['', 'A', 'P', 'S']){
+    const legacy=mode==='P'||mode==='S',file='folio/cloth/turn.webp';
+    const context={drawImage(){},resetTransform(){},getImageData:()=>({data:new Uint8ClampedArray(12*12*4).fill(255)})};
+    const {bank,field}=vm.runInNewContext(characterRuntime('bank')+'\n'+characterRuntime('field')+
+      '\n({bank:CharacterBank,field:CharacterField})',{
+      CrashLab:{mode},Image:class{width=12;height=12;async decode(){}},
+      CharacterData:{routes:{[file]:file},data:{activity:[],cloth:[
+        {key:'tunic',body:'Man',action:'Turn',layout:'turn',frames:1,width:12,height:12,file:'turn.webp'}]}},
+      CharacterIdentity:{resolve:a=>a,apply:()=>true},FieldMotion:{plan(){},status(){}},
+      PaintedCharacterView:{state:()=>'hold'},document:{createElement:()=>({getContext:()=>context})}
+    });
+    await bank.load(file);
+    const draw=key=>field.frame({key,suit:'tunic',sex:'m'},{row:-1,frame:0,source:0},{});
+    const first=draw(0),cold=draw(1);
+    assert.ok(first&&cold);
+    for(let i=2;i<768;i++)draw(i);
+    assert.equal(draw(0),first);
+    draw(768);
+    assert.equal(draw(0)===first,!legacy);
+    assert.notEqual(draw(1),cold,'unused poses rotate out');
+    const stats=field.stats();
+    assert.equal(stats.frames,768);
+    assert.ok(stats.bytes<=16*1024*1024);
+    for(let i=769;i<1538;i++)draw(i);
+    assert.notEqual(draw(0),first,'a previously visible pose is never pinned');
+  }
 });
 
 test('hung character images release both slots and cannot replace a later decode',async()=>{
@@ -206,6 +277,159 @@ test('Painted counter feet meet on the front corner and follow both projected ed
       close((b+d*slope)/Math.abs(a),.5);
     }
   }
+});
+
+test('Tallyport paints only the doorway crop until entry and preserves the room sampling grid',()=>{
+  const read=name=>fs.readFileSync(path.join(__dirname,'../../src',name+'.js'),'utf8');
+  const source=read('scene_tallyport_architecture');
+  const code=read('world/measured_floor')+source.slice(0,source.indexOf('    return {collect,streetFitting'))+
+    'return {doorwayRooms,occupiedRoom,apertureParts,stats};})(); TallyportArchitecture';
+  const noop=()=>{},project=(x,y,z=0)=>[101.375+16*(x-y),52.875+8*(x+y)-13*z];
+  function trial(fieldLab){
+    const allocations=[],copies=[];
+    const mk=(width,height)=>{
+      const canvas={width,height};
+      const m={a:1,b:0,c:0,d:1,e:0,f:0};
+      const ctx={canvas,getTransform:()=>m,
+        setTransform:(a,b,c,d,e,f)=>Object.assign(m,{a,b,c,d,e,f}),
+        scale:(a,d)=>{m.a*=a;m.d*=d;},translate:(x,y)=>{m.e+=m.a*x;m.f+=m.d*y;},
+        drawImage:(im,x,y,w,h)=>copies.push({x,y,w,h,m:im.getContext().getTransform()}),
+        beginPath:noop,closePath:noop,lineTo:noop,moveTo:noop,save:noop,restore:noop,clip:noop,
+        fill:noop,stroke:noop,transform:noop,fillRect:noop};
+      canvas.getContext=()=>ctx;
+      allocations.push({canvas,width,height});
+      return canvas;
+    };
+    const globals={Buildings:require('../../src/world/buildings'),LandmarkFootprints:require('../../src/landmark_footprints'),
+      regionalWallThickness:.13,worldPiece:noop,architecturePiece:noop,townWindowMode:()=> 'closed',townShutter:noop,
+      regionalContinuousWall:noop,clamp:(n,min,max)=>Math.min(max,Math.max(min,n)),mk,artVer:3};
+    if(fieldLab)globals.fieldLab=fieldLab;
+    const renderer=vm.runInNewContext(code,globals);
+    const level={name:'Ground',height:2.7,fit:[],links:[],rooms:[{x:0,y:0,w:6,h:4}]};
+    const b={id:99,x:0,y:0,w:6,h:4,doors:[{side:'S',at:[2,3],k:2,span:1,widthTiles:.8,heightMetres:2.1}],levels:[level]};
+    const facade={measuredLevel:level,furniture:[]};
+    const [preview]=renderer.doorwayRooms(project,b,null,facade).previews;
+    const enter=()=>{
+      const layers=[];
+      renderer.occupiedRoom(b,level,facade,null,project,(depth,paint)=>layers.push([depth,paint]),null);
+      layers.sort((a,b)=>a[0]-b[0])[0][1](preview.canvas.getContext());
+      return renderer.stats().lastInterior.floorLayer;
+    };
+    return {renderer,allocations,copies,preview,enter,globals};
+  }
+  const old=trial({legacyRooms:1}),live=trial(),flat=trial({flatRooms:1});
+  assert.ok(old.renderer.stats().bytes>=352*192*4,'control must expose the former full floor allocation');
+  assert.equal(live.renderer.stats().bytes,0);
+  assert.equal(live.renderer.stats().builds,0);
+  assert.equal(flat.allocations.length,1,'keep the doorway backing only');
+  assert.equal(flat.copies.length,0);
+  assert.ok(live.copies.length>0);
+  for(const {x,y,w,h,m} of live.copies){
+    assert.deepEqual([m.a,m.d,m.e,m.f],[2,2,-2*x,-2*y]);
+    assert.ok(Number.isInteger(x-project(0,0)[0])&&Number.isInteger(y-project(0,0)[1]));
+    assert.ok(w<=live.preview.w+12&&h<=live.preview.h+12);
+  }
+  assert.ok(live.allocations.slice(1).every(({canvas})=>!canvas.width&&!canvas.height));
+  for(const {enter,preview} of [live,flat]){
+    assert.ok(preview.canvas.width>0);
+    const full=enter();
+    assert.deepEqual([full.width,full.height],[352,192]);
+    assert.equal(enter(),full,'entry must reuse the full floor');
+  }
+  const crop=live.renderer.apertureParts(project),target=live.preview.canvas.getContext();
+  crop(null,[200,200,260,260],()=>assert.fail('offscreen part'))(target);
+  assert.throws(()=>crop(null,[-100,0,300,300],()=>{throw Error('paint failure')})(target),/paint failure/);
+  assert.equal(live.allocations.at(-1).canvas.width,0);
+  live.globals.mk=()=>({getContext:()=>null});
+  let direct;
+  crop(null,[-100,0,300,300],g=>{direct=g})(target);
+  assert.equal(direct,target);
+});
+
+test('closed rooms skip costume requests after posing and still remove earlier layers',()=>{
+  const read=name=>fs.readFileSync(path.join(__dirname,'../../src',name+'.js'),'utf8');
+  const scene=read('scene_b');
+  const source=read('scene_town_windows')+'\n'+scene.slice(scene.indexOf('function npcDraw('),scene.indexOf('const DOLL_PAINT'));
+  const b={x:0,y:0,enter:true,plan:{id:'keeper'}},upper={building:b,floor:1};
+  const world={w:8,venueRoofs:new Map([[0,b]])},actor={fx:0,fy:0,npcLook:{}};
+  let poses=0,requests=0,inside=false,revealed,estate;
+  const ctx={world,map:world,artVer:1,zoom:1,vw:100,vh:100,tallyView:{project:()=>[20,20],householdWindows:{}},
+    AD:{painted:{width:16,height:16}},K:1,TALLY_ADULT_SCALE:1,bars:[],selectedNpc:null,lessonFrame:null,
+    buildingContainsPlayer:()=>inside,revealedVenue:()=>revealed,householdActorHome:()=>estate,
+    regionalElevation:()=>0,tallyElevation:()=>0,fieldPose:(e,pose)=>pose,
+    npcPose(){poses++;return {row:-1,scale:1}},npcFrame(){requests++;return null},humanFallback:()=>null};
+  const {npcDraw,townWindowFrame,townWindowDraw,townWindowCapture}=vm.runInNewContext(source+
+    '\n({npcDraw,townWindowFrame,townWindowDraw,townWindowCapture})',ctx);
+  const open=(x,venue)=>townWindowDraw(b,'tally-door0',(u,v,z)=>[x+u,v-z],
+    {a:[1,1],e:[3,1],sill:0,head:2},()=>[],venue);
+  function check(expected,publicRoom=true){
+    const before=poses,prev=requests;
+    const list=[['street'],['prior layer']];
+    actor.rendered={};
+    npcDraw(actor,0,0,0,list,0);
+    assert.equal(poses,before+1,'the gait and facing update still runs');
+    assert.equal(requests,prev+expected);
+    townWindowCapture(actor,list,1);
+    assert.equal(list.length,publicRoom?1:2);
+    assert.equal(actor.rendered===null,publicRoom);
+  }
+  townWindowFrame();
+  check(0);
+  open(-150);
+  check(0);
+  open(15);
+  check(1);
+  actor.venueFloor=upper;
+  check(0);
+  open(15,upper);
+  check(1);
+  townWindowFrame();
+  check(0);
+  revealed=upper;check(1,false);revealed=null;
+  actor.venueFloor=null;
+  inside=true;check(1,false);inside=false;
+  estate={};check(1);estate=null;
+  ctx.selectedNpc=actor;check(1);ctx.selectedNpc=null;
+  ctx.bars=[{e:actor}];check(1);ctx.bars=[];
+  ctx.lessonFrame={actors:[actor]};check(1);ctx.lessonFrame=null;
+  actor.fx=.51;check(1,false);actor.fx=0;
+  ctx.fieldLab={legacyImages:1};check(1);
+  ctx.fieldLab={noWindowActors:1};open(15);check(0);
+});
+
+test('Tallyport aperture controls preserve backing, light, actor depth and regional windows',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../../src/scene_town_windows.js'),'utf8');
+  function street(fieldLab,id='tally-door0'){
+    const draws=[],noop=()=>{},world={w:8,venueRoofs:new Map()},b={x:0,y:0,enter:true,plan:{id:'fixture'}};
+    world.venueRoofs.set(0,b);
+    const ctx={map:world,world,zoom:2,vw:100,vh:100,cam:{x:0,y:0},artVer:1,
+      environmentLight:{night:1},warmLight:1,environmentScreenLight:()=>draws.push('spill'),
+      regionalPath:noop,lw:()=>4,lh:()=>4,buildingContainsPlayer:()=>false,revealedVenue:noop,
+      mk:()=>({getContext:()=>({translate:noop}),tag:'band'})};
+    if(fieldLab)ctx.fieldLab=fieldLab;
+    const {townWindowFrame,townWindowDraw,townWindowCapture}=vm.runInNewContext(source+';({townWindowFrame,townWindowDraw,townWindowCapture})',ctx);
+    const g={save:noop,restore:noop,beginPath:noop,clip:noop,translate:noop,fillRect(){draws.push(this.fillStyle==='#66503c'?'back':'light')},
+      drawImage:im=>draws.push(im.tag)};
+    const project=(x,y,z)=>[10*x,15*y-5*z];
+    for(let n=0;n<2;n++){
+      townWindowFrame();
+      const view=townWindowDraw(b,id,project,{a:[1,1],e:[3,1],sill:0,head:2},()=>{
+        draws.push('build');
+        return [[0,null,noop],[2,null,noop]];
+      });
+      const layers=[[1,{tag:'actor'},12,6]];
+      townWindowCapture({fx:0,fy:0,name:'Keeper'},layers,0);
+      assert.equal(layers.length,0,'the keeper must never appear on top of the roof');
+      view.paint(g);
+    }
+    return draws;
+  }
+  const expected=['back','band','actor','band','light','spill'];
+  assert.deepEqual(street(),['build',...expected,...expected]);
+  assert.deepEqual(street({legacyRooms:1}),street());
+  assert.deepEqual(street({flatRooms:1},'door0'),street());
+  assert.deepEqual(street({noWindowActors:1}),street().filter(event=>event!=='actor'));
+  assert.deepEqual(street({flatRooms:1}),['back','light','spill','back','light','spill']);
 });
 
 test('Occupied walls retain the rear elevation, a low running sill, low dividers and visible moving leaves',()=>{
