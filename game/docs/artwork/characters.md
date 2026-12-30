@@ -20,6 +20,10 @@ CharacterField can copy pixels from the newest equivalent walking or running fra
 
 ### Character loading safeguards
 
+**Private fitting canvases (planned).** [Field movement](../../src/character_field.js) fits a copy of a cloth cell. Once the finished frame and detail have their own pixels, the copy or an evicted material cell can become the next spare. Keep one spare per native size. The [head renderer](../../src/character_identity.js) can reuse an evicted projection and a separate hair comparison cell. Reset each surface before drawing, including the transform and transparent background. Source sheets, completed frames and shared detail stay with their original owners.
+
+The [cloak template](../../tools/character-armed/runtime.js) keeps one donor canvas and three masks with a shared work queue. Clear the active mask area for each synchronous fitting. Read only the queue entries written during that fit. These workspaces sit outside the image and frame counters. [Graphics tests](../../qa/rules/graphics.test.cjs) cover turnover, missing inputs and an empty body following a fitted cloak.
+
 An image request that never settles releases its slot after 60 seconds. A late result cannot overwrite the retry or update the ready cache.
 
 The [character bank](../../src/character_bank.js) starts at most two source images at once, from the initial request through decoding. A visible miss can promote an existing queued sheet. Alternate that priority with the oldest waiting request so entry and portrait composition can finish. Aliases for the same file share one promise. A failed decode frees its slot and keeps the existing four-second retry delay. Entry still requires the selected body and identity.
@@ -59,6 +63,8 @@ World and doll composition use bounded caches, lazy atlas decoding and semantic 
 Dojo students use the shared painted human attack, recoil and recovery poses. The roster still owns names and appearances. Lessons pause ambient sparring and frame the active participants. The packed fighter sheet was retired.
 
 ## Decision log
+
+- 2026-12-30. Planned reuse of private cloth, head and cloak workspaces to reduce temporary allocations during movement and entry. Preserve the original crop, dye, registration and completed poses.
 
 - 2026-12-30. Match NPC warmup to the face used in the field so generic portrait sheets do not displace active costumes before a portrait opens.
 
