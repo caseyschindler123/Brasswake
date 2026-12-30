@@ -1497,6 +1497,15 @@
     ]
   },
   {
+    "path": "art/combat-effects.png",
+    "size": 1200945,
+    "sha256": "f22ece76766f5914a387b5a11d880c0cfbadda603326df5a68a347366630b3fa",
+    "dimensions": [
+      1254,
+      1254
+    ]
+  },
+  {
     "path": "art/creatures/a2-motion.webp",
     "size": 191968,
     "sha256": "87c4891f388d2329192266427146c66045347bcd6fac123c02b8cb62efa6903e"
@@ -8990,6 +8999,15 @@
     "dimensions": [
       96,
       143
+    ]
+  },
+  {
+    "path": "art/i/shortcut-menu.webp",
+    "size": 32090,
+    "sha256": "bcb726e8027ce3e6b842bf2e41a82dd9fd737a504945c475e41a19ab2e7c5133",
+    "dimensions": [
+      384,
+      128
     ]
   },
   {

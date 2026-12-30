@@ -636,7 +636,8 @@
       return;
     }
     if(stop.action==='sell'){
-      const gold=Adventurers.sell(a,host.adventurerWorth);
+      const gold=Adventurers.sell(a,host.adventurerWorth,(good,ordinary)=>
+        host.adventurerSale?.(a,stop.service?.r||rt.look.region,good,ordinary));
       if(gold&&e)travelerActivity(e,'Sold · '+gold+' gold');
       if(gold)travelerEvent(view.roster,a,'sold',!!e);
     }
@@ -760,7 +761,7 @@
       if(casting)a.mana-=7;
       hp-=Adventurers.huntDamage(look,profile,casting);
       if(hp<=0){
-        Adventurers.receive(a,host.adventurerLoot(target));
+        Adventurers.receive(a,host.adventurerLoot(target,undefined,a));
         return;
       }
       elapsed+=casting?1.6:1;
@@ -878,7 +879,7 @@
           travelerRelease(e);
           return;
         }
-        const loot=host.adventurerLoot(foe,state.profile);
+        const loot=host.adventurerLoot(foe,state.profile,a);
         corpse(foe,loot);
         e.toCollect=foe;
         e.quarry=null;
@@ -1935,7 +1936,7 @@
       travelerHunt(view,a,rt,stop,e,dt);
       return;
     }
-    if(stop.action==='sell'&&!a.bag.some(g=>g.item||g.key==='hide')||stop.action==='bank'&&a.purse<=8&&!a.bag.length){
+    if(stop.action==='sell'&&!a.bag.some(g=>g.item||g.page||g.key==='hide')||stop.action==='bank'&&a.purse<=8&&!a.bag.length){
       travelerNext(a,rt);
       return;
     }

@@ -112,6 +112,8 @@ The [earlier file table](reference/architecture-decisions.md#earlier-source-layo
 
 ## Shared world calendar and travel
 
+The [secondhand market](systems/economy.md#secondhand-counters) stores a versioned ledger per world. The existing active field tick supplies elapsed milliseconds. The calendar, sleep, time offline, ordinary shop visits and simulated leisure leave that clock alone. Only settlement of a real traveler's marked loot or a confirmed hero offer creates a listing. The registered shop transaction restores player inventory, the ledger and any affected traveler bank on a rejected write. See [save compatibility](systems/saves.md#secondhand-custody).
+
 The scene samples the host’s town time for [street activity](world/settlements.md). Traveler itineraries and active encounter time stay separate. Law records hold victim protection while the [saved roster](systems/law.md) holds each thief’s day and targets. A transient observed position, approach or open backpack cannot authorize a transfer after reload.
 
 [Calendar, sleep and surface changes](world/calendar.md#shared-world-calendar-and-travel)
@@ -165,6 +167,8 @@ The local crash history now includes repeated character sheet admissions, Tallyp
 Trial checkpoints retain the previous interval’s elapsed time and selected counters alongside the latest sample. Compare the last two readings for admitted and repeated image volume, evictions, building builds and requested canvas pixels. The GitHub draft rounds byte columns to MiB and labels final changes with a plus sign. Missing deltas appear as a dash. The interval can be shorter than two seconds at completion. Neither an interruption nor large counters identify a process termination.
 
 ## State and saves
+
+The [hero quickbar](../src/player/quickbar.js) owns eight references and session edit state. [Inventory lookup](../src/inventory/quickbar_inventory.js) checks current ownership. [Menu presentation](../src/interface/menu_quickbar.js) projects the live ability catalog and binding choices. Game integration passes actions to combat, inventory and equipment authorities. See [migration](systems/saves.md#supported-formats) and [interaction](systems/menus.md#quickbar-and-abilities).
 
 [Poker](systems/card-room.md) keeps daily cash stacks and mood in world.cardRooms and private observations in the character’s pokerBook. Both are optional on older saves. A cash interruption refunds only the saved stack once. The account’s Capital Open hand uses the existing owner checkpoint. Version 1 adds stable opponents, moods, read reservations and denomination counts. Older snapshots retain cards and spent reads while rebuilding missing display state. Fast Play and Auto Deal are local preferences. Temporary playback frames hold the last action, board and visible chip counts outside saves. Settlement runs once before the reveal. Resuming a paid Open hand shows the result without repeating the transfer.
 
@@ -244,6 +248,10 @@ The running version comes from the release ID in the loaded HTML. The roster and
 After seeded world construction, [measured plans](../src/tallyport_plan.js) and [regional parcels](../src/scene_regional_forms.js) establish doors and wall outlines. [Service placement](../src/scene_trade.js) then binds staff to their existing address. [Regional rooms](../src/scene_regional_shops.js) apply the local furniture and clear obsolete collision caches. Floor solids, contact and rendering read the same rectangles. Rebuild the rooms on entry to a world. Save owned furniture separately. [Layout 3 recovery](systems/saves.md) translates affected old locations once, independently of the account version. Keep rural site IDs separate from public services.
 
 ## Decision log
+
+- 2026-12-30. Carry the original item through a single shared listing and durable settlement. Keep active-time stock separate from the local-date catalog and preserve the identities of existing travelers.
+
+- 2026-12-30. Planned for integration. Separate quickbar persistence, live inventory resolution and Character menu presentation. Keep active cooldowns with their combat owner.
 
 - 2026-12-30. Add local observations for interrupted travel. Keep all previous row formats, sampling cadence and manual copy controls.
 

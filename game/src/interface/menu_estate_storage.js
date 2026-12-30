@@ -79,7 +79,8 @@ const MenuEstateStorage = (() => {
     return host.bind('I', [management, deed, fitting, ...inventory.map(([id, title, entryPoints, command, label, fixtures]) => ({
       id, title, entryPoints, fixtures, family: id === 'estate.shop' ? 'merchant' : 'inventory',
       states: ['empty', 'available', 'full', 'locked'], slots: ['details', 'dock'],
-      actions: [[command, label], ...(id === 'estate.furnish' ? [['household', 'Household']] : []),
+      actions: [[command, label], ...(id === 'estate.furnish' ? [['household', 'Household'],
+        ['choose-mount','Fit equipment'],['fit-item','Fit equipment'],['cancel-fit','Back to room']] : []),
         ['inspect', 'Inspect item'], ['pack', 'Pack furnishing'], ['move', 'Move furnishing'], ['confirm-pack', 'Pack furnishing', 'primary']],
       project(live) {
         return { title: live.title, subtitle: live.homeName, summary: live.capacity,
@@ -89,12 +90,18 @@ const MenuEstateStorage = (() => {
           rows: live.items.map(item => ({
             id: item.id, label: item.name, icon: item.icon, group: item.group, note: item.direction ? [item.direction === 'take' ? 'Take' : 'Store', item.note].filter(Boolean).join(' · ') : item.note,
             count: item.count, price: item.price, enabled: !item.reason, reason: item.reason,
-            actionId: item.placed && id === 'estate.furnish' ? 'move' : command, detailsActionId: 'inspect'
+            actionId: live.mount ? 'fit-item' : item.transform?.kind==='fitted' ? 'pack' :
+              item.placed && id === 'estate.furnish' ? 'move' : command, detailsActionId: 'inspect'
           })),
           dock: live.packConfirmation ? { summary: live.packConfirmation.consequence,
             actions: [{ id: 'confirm-pack', targetId: live.packConfirmation.token }] } : undefined,
           actions: [
-            ...(id === 'estate.furnish' ? [{ id: 'household', label: 'Household' }] : []),
+            ...(live.mount ? [{id:'cancel-fit',label:'Back to room'}] :
+              id === 'estate.furnish' ? [{ id: 'household', label: 'Household' }] : []),
+            ...(live.packable ?? []).filter(p=>p.shape==='rack'||p.shape==='stand').map(piece=>({
+              id:'choose-mount',targetId:piece.id,label:'Fit gear to '+piece.name,
+              enabled:!piece.reason,reason:piece.reason
+            })),
             ...(live.packable ?? []).map(piece => ({
               id: 'pack', targetId: piece.id, label: 'Pack ' + piece.name,
               enabled: !piece.reason, reason: piece.reason

@@ -14,6 +14,10 @@ A character can keep more gear than they can move with. Dropping a stack, storin
 
 On first opening, the [Bag frame](../../src/interface/menu_inventory.js) shows “Opening bag…” in the existing preview. Dimmed slot outlines hold their places. Items, worn gear, counts and portrait appear together after the icon sheets, individual images and paper doll settle. A missing image does not block the others. After 1.5 seconds the player can use the Bag even if a request is still pending. Close stays available throughout. Selection, scrolling, equipment updates and returning from inspection do not restart the preview.
 
+**Quickbar.** Use the Bag inspection sheet to add an eligible weapon, casting book or useful consumable to any of [eight slots](menus.md#quickbar-and-abilities). The [inventory resolver](../../src/inventory/quickbar_inventory.js) also supplies the Item and Weapon tabs. Food, medicinal herbs, bandages, potions, usable crops, study scrolls and beneficial mushrooms follow their native counts. A depleted stack can refill. Whole catches use their individual catch IDs. A packed, consigned, pending or aboard catch is unavailable. Weapons require the exact carried item ID. Moving the weapon to the bank or a display, selling it or losing it disables the reference. Acquiring a lookalike cannot revive it.
+
+Assigning a reference never consumes or equips anything. An activation rechecks ownership, eligibility, available health, item recovery and any stricter source condition. Preserve the existing use and persistence path, including the fishing transaction for catches and the farm commit for harvested items. A weapon swap uses the same transaction and lock as equipping from the Bag. [Tests](../../qa/rules/quickbar.test.cjs) exercise stale ownership and the boundary between assignment and use.
+
 - In Bag, keep the paper doll and equipment available while browsing. Spare gear and items share one scrolling grid. A compact Profession kits row sits above the portrait. Show the carried weight and any slowdown. When space allows, show the Worn Gear heading. Label both occupied and empty slots, including Head and Weapon. Show names on inspection and provide accessible names for icons. Equipment supports drag and drop, tap and keyboard input.
 - The Bag stays visible behind a smaller window when inspecting a carried or worn item. Tap the X in the upper right to close only the item window. The same tab, selection and scroll position return. A finger can move inside the X target. Leaving the button cancels the press. Inventory dragging retains its own threshold.
 - Stack quantities and profession compartments follow their own limits. A kit shows its tier, compartment counts and empty slots. Bait stays separate from lure slots.
@@ -99,6 +103,8 @@ NPC scavenging and wildlife eating dropped food remain deferred pending separate
 ## Decision log
 
 - 2026-12-30. Use a single reveal for each new Bag. Exercise delayed artwork with the same carried items, controls and return path.
+
+- 2026-12-30. Planned for integration. Resolve shortcuts against live Bag stock and exact gear and catch identities. Keep assignment separate from activation and preserve native transactions.
 
 - 2026-12-28. Planned for Northline. Keep the creature satchel live until a committed action needs a query.
 

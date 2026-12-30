@@ -30,7 +30,12 @@ async function learner(ctx){
   await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
   await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
   await page.waitForFunction(()=>Scene.debug().viewSettled);
-  await use(button('Ledger'));
+  await use(button('Character'));
+  const sql=page.locator('#registered-menu select:visible, #registered-menu button[data-menu-section="sql"]:visible').first();
+  await sql.waitFor();
+  if(await sql.evaluate(el=>el.tagName==='SELECT'))await sql.selectOption('sql');
+  else await use(sql);
+  await use('[data-menu-action="character.inspect"][data-menu-target="progress"]:visible');
   await use('[data-menu-target="circle-1"]:visible');
   const select='.sql-study summary', check='[data-a="studycheck"]';
   await page.locator(check).waitFor();
