@@ -9002,6 +9002,15 @@
     ]
   },
   {
+    "path": "art/i/shortcut-menu.webp",
+    "size": 32090,
+    "sha256": "bcb726e8027ce3e6b842bf2e41a82dd9fd737a504945c475e41a19ab2e7c5133",
+    "dimensions": [
+      384,
+      128
+    ]
+  },
+  {
     "path": "art/i/sword.webp",
     "size": 3406,
     "sha256": "9a56670e95b2c04e77356a3cdb4c0a5c821fb6e117a2e5c1ee3a3cd807982478",

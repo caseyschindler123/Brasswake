@@ -1,6 +1,6 @@
 {
   "live": "331730e0db24c620152738e48cea21add65956cc",
-  "inputs": "8fa3521446c12371fc07a08c8b0b0a916e446aa29bbd064138dbb147b09d6725",
+  "inputs": "3c0ffee337ada0fbb494973d89ed47467d25d656dfcae0ba45f5cf09de583558",
   "templates": [
     {
       "guide": "creatures",
@@ -29,7 +29,7 @@
     }
   ],
   "dialogue": {
-    "revision": "63168fc4a8df9f4e3b378625315ca18f57c99bbaa7e7c2cb63bf395c9089587c",
+    "revision": "a86884d58711c94b7d04f2e623c5a9356d2b6049e0d516b16ea54d160c13b764",
     "unaffected": "Examined the changed hosts, action messages, merchant projections, menu labels and registration paths. This change has no new spoken exchange, speaker, choice, story staging or narrative outcome."
   },
   "changes": [
@@ -187,13 +187,14 @@
         "game/src/game.js"
       ],
       "guide": "03_ART_STYLE.md",
-      "why": "Checked the painted sheet, existing poses, projected shots and reverse fire against flat and rotated cameras. Reviewed the asset register and creature releases.",
+      "why": "Checked the painted sheet, existing poses, projected shots and reverse fire against flat and rotated cameras. Verified the three menu icons and the combat sheet in the packed inventory.",
       "before": "draws compact canvas cast rings, projectiles and impacts",
       "after": "Orient each attack along its screen path"
     },
     {
       "paths": [
         "game/art/",
+        "arttools/packed_manifest.json",
         "game/src/interface/menu_character.js",
         "game/src/interface/menu_journal.js",
         "game/src/interface/menu_ledger.js",
