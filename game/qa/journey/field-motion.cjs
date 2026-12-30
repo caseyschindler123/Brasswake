@@ -96,6 +96,25 @@ async function junction(page){
   }),'The active scene must blit cached diamonds');
 }
 
+// Run in the page so the occupancy check and placement share one tick.
+function placeCrossing(scene=Scene){
+  const {world}=scene.debug(),blocked=[];
+  for(const offset of [0,-1,1,-2,2,-3,3,-4,4,-5,5,-6,6,-7,7]){
+    const y=2040+offset;
+    let reason;
+    for(let dx=0;dx<=2&&!reason;dx++)for(let dy=0;dy<=2;dy++){
+      const i=(y+dy)*world.w+1023+dx;
+      reason=!world.seen[i]?'unseen':world.solid[i]?'solid':world.occ.has(i)?'occupied':world.t[i]===4?'water':null;
+      if(reason){blocked.push([1023+dx,y+dy,reason]);break;}
+    }
+    if(!reason){
+      scene.hop(1023,y);
+      return y;
+    }
+  }
+  throw Error('No clear crossing beside the four-chunk junction '+JSON.stringify(blocked));
+}
+
 async function run(ctx){
   const {page,profile,log,capture}=ctx,phone=profile.startsWith('phone');
   await enter(ctx,'Shea');
@@ -103,22 +122,7 @@ async function run(ctx){
   // Salt crystals and other resources can occupy the requested tile.
   // Check the same x=1024 crossing before moving. The game otherwise
   // relocates the actor and slides around the obstacle on the way back.
-  const pathY=await page.evaluate(()=>{
-    const {world}=Scene.debug();
-    for(const offset of [0,-1,1,-2,2,-3,3]){
-      const y=2040+offset;
-      let clear=true;
-      for(let dx=0;dx<=2;dx++)for(let dy=0;dy<=2;dy++){
-        const i=(y+dy)*world.w+1023+dx;
-        if(!world.seen[i]||world.solid[i]||world.occ.has(i)||world.t[i]===4)clear=false;
-      }
-      if(clear){
-        Scene.hop(1023,y);
-        return y;
-      }
-    }
-    throw Error('No clear crossing beside the four-chunk junction');
-  });
+  const pathY=await page.evaluate(placeCrossing);
   log('Vertical crossing from 1023,'+pathY);
   await page.waitForFunction(()=>Scene.viewSettled());
   assert.deepEqual(await page.evaluate(()=>Scene.pos()),[1023,pathY]);
@@ -157,3 +161,4 @@ async function run(ctx){
 }
 
 module.exports=[{name:'field-motion',localOnly:true,phoneDpr:3,run}];
+module.exports.placeCrossing=placeCrossing;
