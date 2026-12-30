@@ -9,6 +9,40 @@ const horses = require('../../src/horse_catalog');
 const { characterAsset } = require('../../character-package.cjs');
 
 const art = process.env.BW_GAME_ASSETS || path.join(__dirname, '../../art');
+
+test('World creation defers unused fallback people and walk crops without changing frame indices',()=>{
+  const src=fs.readFileSync(path.join(__dirname,'../../src/scene_a.js'),'utf8');
+  const between=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
+  const cuts=[],made=[];
+  const {artMob,hum}=vm.runInNewContext(between('function artMob(','function artDead(')+
+    between('function hum(','function beast(')+'\n({artMob,hum})',{
+      AD:{mobs:{at:{},big:{},walk:{boar:3},ww:100,wh:88}},MSC:{boar:.75},
+      nativeCreatureStill:()=>null,dungeonMob:()=>null,Dungeons:{species:{}},
+      IMG:{'mobwalk.webp':{}},have:()=>true,SPR:{},sh:()=>'',outline:c=>c,
+      cut:(...args)=>{cuts.push(args);return {args}},
+      mk:(w,h)=>{const fills=[];made.push(fills);return {width:w,height:h,getContext:()=>({
+        beginPath(){},ellipse(){},fill(){},fillRect(){fills.push(this.fillStyle)}
+      })}}
+    });
+  const palette={hair:'#123456',skin:'#345678',top:'#112233',legs:'#aabbcc'};
+  const people=hum(palette),animal=artMob('boar');
+  assert.equal(people.s.length,2);
+  assert.equal(animal.b.length,4);
+  assert.equal(animal.msc,.75);
+  assert.equal(cuts.length,0,'no animal frame before the first use');
+  assert.equal(made.length,0,'no fallback canvas during world generation');
+  palette.hair='#abcdef';
+  assert.equal(people.s[1],people.s[1]);
+  assert.equal(made.length,1);
+  assert.ok(made[0].includes('#123456'));
+  assert.equal(animal.b[3],animal.b[3]);
+  assert.deepEqual(cuts,[['mobwalk.webp',1500,264,100,88]]);
+  for(const [i,key] of ['f','l','s','b'].entries()){
+    const frames=animal[key].map(c=>c.args);
+    for(let j=0;j<4;j++)assert.deepEqual(frames[j],['mobwalk.webp',(4*i+j)*100,264,100,88]);
+  }
+  assert.equal(cuts.length,16);
+});
 // The browser's generated character pack and its lookup API share lexical bindings.
 const source = ['character_data', 'character_bank'].map(name =>
   fs.readFileSync(path.join(__dirname, '../../src', name + '.js'), 'utf8')).join('\n');
@@ -675,7 +709,7 @@ test('A saved household display uses the rear plane or keeps its own partition b
   assert.ok(panels[0].some(p=>p[2]===0)&&panels[0].some(p=>p[2]>frames[1][0][2]));
 });
 
-function sceneLoading(){
+function sceneLoading(CharacterField){
   const read=name=>fs.readFileSync(path.join(__dirname,'../../src',name+'.js'),'utf8');
   const a=read('scene_a'), b=read('scene_b');
   const requests=[],held=new Set(),map={ents:[],pending:true};
@@ -688,8 +722,8 @@ function sceneLoading(){
       else queueMicrotask(()=>this.onload());
     }
   }
-  const api=new Function('Image','map',
-    'const ArtData={mobs:{},ranges:{1:true}},document={},P={},heroArt=()=>1,curReg=3,host={},size=()=>{},'+
+  const api=new Function('Image','map','CharacterField',
+    'const ArtData={mobs:{},painted:!!CharacterField,ranges:{1:true}},document={},P={},heroArt=()=>1,curReg=3,host={},size=()=>{},'+
     'householdCatalogWalls="walls",householdCatalogInterior="interior",FarmArt={preload:async()=>true},'+
     'sheets=kind=>({files:Array.from({length:8},(_,i)=>kind+(i+1))}),BakedRoof=sheets("roof"),'+
     'ArchitectureArt=sheets("city"),LandscapeArt=sheets("trees"),VenueArt={image:"venue"},'+
@@ -697,9 +731,30 @@ function sceneLoading(){
     a.slice(a.indexOf('var artVer'),a.indexOf('/* ---------- painters'))+
     b.slice(b.indexOf('function warmScene('),b.indexOf('let paintedGearLoading'))+
     'return {preloadFiles,preload,warmScene,img,rangeImg,version:()=>artVer,prop:r=>spriteArtVer(r),entity:r=>entityArtVer({r})};'
-  )(Image,map);
+  )(Image,map,CharacterField);
   return {...api,requests,held,map};
 }
+
+test('Region preload skips the placeholder costume and both ship and field require the selected hero',async()=>{
+  for(const ship of [null,{}]){
+    const actual={combo:3,hairstyle:'short',gear:{cloak:'cloak-travelling'}},warm=[];
+    let ready=false;
+    const {map,preload,warmScene}=sceneLoading({async warm(look){
+      warm.push(look);
+      return [true,look!==actual||ready];
+    }});
+    map.ship=ship;
+    await preload(3);
+    assert.deepEqual(warm,[],'no speculative character before selection');
+    await assert.rejects(warmScene(actual),/Character drawing could not be loaded/);
+    assert.ok(map.pending);
+    assert.deepEqual(warm,[actual]);
+    ready=true;
+    await warmScene(actual);
+    assert.equal(map.pending,false);
+    assert.deepEqual(warm,[actual,actual]);
+  }
+});
 
 test('Cold entry bounds sheet starts, keeps required tasks concurrent and retries a failed sheet',async()=>{
   const {requests,held,preloadFiles}=sceneLoading();
@@ -896,4 +951,129 @@ test('Passage guides respect raised regional and estate floors and sealed doors'
   assert.equal(read(house).length,1,'occupied floor cell');
   house.walkInEstate=false;
   assert.equal(read(house).length,0,'sealed legacy shell');
+});
+
+// Retain snapshots of completed frames while the private cloth and head
+// caches turn over. Transparent regions must never inherit an earlier crop.
+function characterSurfaces(){
+  const surfaces=[];
+  function createElement(){
+    const c={paint:'',getContext(){
+      if(!c.originalSize){
+        c.originalSize=c.width+'x'+c.height;
+        surfaces.push(c);
+      }
+      return c.absent?null:g;
+    }};
+    const g={
+      isContextLost:()=>!!c.lost,
+      reset(){assert.ok(!c.lost,'lost scratch surface was reused');c.paint=''},
+      drawImage(source){c.paint+=source.paint},
+      resetTransform(){},translate(){},scale(){},save(){},restore(){},rotate(){},putImageData(){},
+      getImageData(x,y,width,height){
+        const data=new Uint8ClampedArray(width*height*4);
+        data[3]=data[data.length-1]=255;
+        return {width,height,data};
+      }
+    };
+    return c;
+  }
+  return {createElement,count:(w,h)=>surfaces.filter(c=>c.originalSize===w+'x'+h).length,
+    invalidate(w,h,state){surfaces.findLast(c=>c.originalSize===w+'x'+h)[state]=true}};
+}
+
+test('cloth fitting reuses private surfaces without repainting completed poses',()=>{
+  const document=characterSurfaces();
+  const field=vm.runInNewContext(characterRuntime('field')+'\nCharacterField',{
+    CharacterBank:{data:bank.data,image:file=>({paint:file})},document,FieldMotion:{status(){}},
+    CharacterIdentity:{apply(c,look){c.paint+=look.mark;return !look.missing}}
+  });
+  const draw=(suit,mark,step,missing=false)=>field.travel({sex:'m',suit,mark,missing},'Walk','SW',step/12);
+  const first=draw('tunic','A',0),base=first.paint;
+  assert.equal(draw('tunic','MISSING',0,true),null);
+  for(const suit of ['leather','plate','chain','tunic'])for(let i=0;i<12;i++){
+    const pose=draw(suit,'B',i);
+    assert.equal(pose.paint,'folio/cloth/'+suit+'-m1.webpB');
+    assert.equal(pose.detail.paint,pose.paint);
+  }
+  assert.equal(first.paint,base);
+  assert.equal(first.detail.paint,base);
+  const {materials,materialLimit}=field.stats();
+  assert.equal(materials,materialLimit);
+  assert.ok(document.count(224,272)<=materials+1,'only one spare gait cell beyond the private material cache');
+  // A new turn has its own private copy. Lose just that copy between fits.
+  const turn=()=>field.travel({sex:'m',suit:'tunic',mark:'C'},'Turn','S',0);
+  const original=turn();
+  for(const fault of ['lost','absent']){
+    document.invalidate(264,384,fault);
+    assert.equal(turn().paint,original.paint);
+  }
+  assert.equal(document.count(264,384),4);
+});
+
+test('hair tint controls and evicted heads stay separate from borrowed face sheets',()=>{
+  const document=characterSurfaces(),sheet={paint:'hair'},control={paint:'control'};
+  const identity=vm.runInNewContext(characterRuntime('identity')+'\nCharacterIdentity',{
+    CharacterBank:{image:k=>k.includes('-bald-')?control:sheet},CharacterRoster:{},
+    PaintedCharacterView:{tintStrands(){}},PaintedGear:{},document
+  });
+  const face={sex:'m',shade:'standard',cut:'short',hat:'none',suit:'tunic'};
+  for(let i=0;i<55;i++){
+    const c=document.createElement();c.width=12;c.height=16;
+    const colors=i===0?['#2e1c10']:['#000000','#'+(0x100000+i).toString(16)];
+    assert.ok(identity.apply(c,{...face,colors},'S',{x:6,y:3,h:3,skinPainted:true,overlay:true}));
+    assert.equal(c.paint,'hair');
+  }
+  assert.equal(sheet.paint,'hair');
+  assert.equal(control.paint,'control');
+  assert.ok(document.count(256,320)<=42,'40 heads plus isolated tint and recycling space');
+});
+
+test('discard a lost hair comparison canvas during the next tint',()=>{
+  const document=characterSurfaces();
+  const identity=vm.runInNewContext(characterRuntime('identity')+'\nCharacterIdentity',{
+    CharacterBank:{image:()=>({paint:'face'})},CharacterRoster:{},
+    PaintedCharacterView:{tintStrands(){}},PaintedGear:{},document
+  });
+  for(const [fault,heading] of [[null,'S'],['lost','SE'],['absent','E']]){
+    if(fault)document.invalidate(256,320,fault);
+    const c=document.createElement();c.width=12;c.height=16;
+    const look={sex:'m',shade:'standard',cut:'short',hat:'none',suit:'tunic',colors:['#000000','#ffffff']};
+    assert.ok(identity.apply(c,look,heading,{x:6,y:3,h:3,skinPainted:true,overlay:true}));
+    assert.equal(c.paint,'face');
+  }
+  assert.equal(document.count(256,320),6);
+});
+
+test('the cloak donor clears its attachment mask between bodies and crop sizes',()=>{
+  let ready=false,made=0,lost=0;
+  const armed=vm.runInNewContext(characterRuntime('armed')+'\nCharacterArmed',{
+    CharacterBank:{image:()=>ready?{}:null},
+    document:{createElement(){
+      const id=++made;
+      const g={translate(){},scale(){},drawImage(){},reset(){},isContextLost:()=>id===lost,
+        getImageData(x,y,width,height){
+          const data=new Uint8ClampedArray(width*height*4);
+          for(let k=0;k<data.length;k+=4){data[k]=100;data[k+3]=255}
+          return {width,height,data};
+        }};
+      return {getContext:()=>g};
+    }}
+  });
+  function fitted(width,body){
+    const height=20,data=new Uint8ClampedArray(width*height*4);
+    if(body)data[4*(width*10+10)+3]=255;
+    const ok=armed.markMantle({width,height,data},{x:10,y:0,bodyHeight:20},
+      {sex:'m',cloak:'royal'},'S','standing');
+    return ok?data.filter((v,i)=>i%4===3&&v).length:null;
+  }
+  assert.equal(fitted(20,true),null,'missing donor stays pending');
+  ready=true;
+  assert.ok(fitted(20,true)>1,'connected cloth reaches beyond its single seed');
+  assert.equal(fitted(16,false),0,'an empty body cannot inherit the old mask');
+  assert.ok(fitted(20,true)>1);
+  assert.equal(made,1,'reuse one private donor canvas');
+  lost=1;
+  assert.ok(fitted(20,true)>1);
+  assert.equal(made,2,'replace a lost donor before fitting');
 });

@@ -303,14 +303,19 @@
     }
   }
 
+  // Take the chart before later construction changes the ground. The walking
+  // minimap uses local terrain, so keep this opaque snapshot as runs, not a
+  // second full-world canvas. Each row can be read independently for reveals.
+  const chartBandHeight=64;
   function regionalWorldMini(m,atlas) {
-    const image=mk(m.w,m.h),g=image.getContext('2d');
+    const bands=[],offsets=new Uint32Array(m.h);
+    const pixels=new Uint32Array(m.w*chartBandHeight),rgb=new Uint8ClampedArray(3);
     const colours=m.pal.map(b=>[b.g,b.G,b.d,b.p,b.w,b.s,'#6b5238',b.df,'#3a3a40',b.mt].map(hex));
     const northTone=[],northClimate={};
     const freshwater={shallow:hex('#4e8274'),mid:hex('#396d78'),deep:hex('#2d526a')};
-    for(let y0=0;y0<m.h;y0+=64){
-      const frame=g.createImageData(m.w,Math.min(64,m.h-y0)),pixels=frame.data;
-      for(let off=0;off<pixels.length/4;off++){
+    for(let y0=0;y0<m.h;y0+=chartBandHeight){
+      const bottom=Math.min(m.h,y0+chartBandHeight);
+      for(let off=0;off<(bottom-y0)*m.w;off++){
         const i=y0*m.w+off,x=i%m.w,y=Math.floor(i/m.w);
         const privateTile=blackwakeChartCell(m,x,y,i);
         const k=privateTile?.tile??m.t[i],bio=privateTile?.bio??atlas.palette(i),woods=privateTile?.woods??m.fo[i];
@@ -318,16 +323,37 @@
         const base=fresh?freshwater[fresh.depth]:colours[bio][k];
         const c=!privateTile&&m.north&&NorthernBiomes.natural(m,i)?NorthernBiomes.tone(northTone,colours[8][k],m.north.at(x,y,northClimate),woods,k===9):base;
         const gain=k===9?(hash(x,y,5)<.5?.72:m.pal[bio].cap?1.5:.95):k<2?(woods?.62:.85):1;
-        for(let cidx=0;cidx<3;cidx++)pixels[off*4+cidx]=Math.min(255,c[cidx]*gain);
-        pixels[off*4+3]=255;
+        // Match ImageData's clamping and half-to-even rounding before packing.
+        for(let cidx=0;cidx<3;cidx++)rgb[cidx]=c[cidx]*gain;
+        pixels[off]=(rgb[0]<<16)|(rgb[1]<<8)|rgb[2];
       }
-      g.putImageData(frame,0,y0);
+      for(const b of m.blds){
+        if(b.blackwake||b.y>=bottom||b.y+b.h<=y0)continue;
+        const left=Math.max(0,b.x),right=Math.min(m.w,b.x+b.w);
+        if(left>=right)continue;
+        for(let y=Math.max(b.y,y0);y<Math.min(b.y+b.h,bottom);y++){
+          const row=(y-y0)*m.w;
+          if(!b.plan)pixels.fill(0x5a3a2a,row+left,row+right);
+          else for(let x=left;x<right;x++){
+            if(b.plan.roof[(y-b.y)*b.w+x-b.x])pixels[row+x]=0x5a3a2a;
+          }
+        }
+      }
+      // A run always fits into the pixels already consumed. Store its length
+      // minus one in the high byte and keep all three color channels exact.
+      let count=0;
+      for(let y=y0;y<bottom;y++){
+        offsets[y]=count;
+        const start=(y-y0)*m.w,end=start+m.w;
+        for(let i=start;i<end;){
+          const colour=pixels[i],limit=Math.min(i+256,end);
+          let next=i+1;
+          while(next<limit&&pixels[next]===colour)next++;
+          pixels[count++]=((next-i-1)<<24)|colour;
+          i=next;
+        }
+      }
+      bands.push(pixels.slice(0,count));
     }
-    g.fillStyle='#5a3a2a';
-    for(const b of m.blds){
-      if(b.blackwake)continue;
-      if(!b.plan){g.fillRect(b.x,b.y,b.w,b.h);continue;}
-      for(const [i,roof] of b.plan.roof.entries())if(roof)g.fillRect(b.x+i%b.w,b.y+Math.floor(i/b.w),1,1);
-    }
-    return image;
+    return {bands,offsets};
   }

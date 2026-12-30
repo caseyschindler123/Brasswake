@@ -259,6 +259,21 @@ test('overlapping world event sources process a crossed boundary only once', () 
   assert.deepEqual(Transitions.between(world, at, at+20, sources), []);
 });
 
+test('landmark intersections keep the authored side of each wall and both foot offsets',()=>{
+  const Wall=require('../../src/landmark_footprints');
+  const points=[[-.5,0],[3,0],[2,2],[-.5,2]];
+  const delta=1e-10;
+  for(const [x,y,inside] of [
+    [-.5,0,true],[-.5-delta,0,false],[-.25,.75,true],
+    [2.5-delta,1,true],[2.5,1,false],[2.5+delta,1,false],
+    [3,0,false],[2,2,false],[.5,2,false],[.5,2-delta,true]
+  ]){
+    assert.equal(Wall.contains(points,x,y),inside);
+    assert.equal(Wall.footInside({points},x-.5,y-15/16),inside);
+    assert.equal(Wall.footInside({points,centerFeet:true},x-.5,y-.5),inside);
+  }
+});
+
 test('a glancing step releases an overlapped foot but cannot tunnel through a jamb',()=>{
   const Wall=require('../../src/landmark_footprints');
   const shape={centerFeet:true,edges:[{a:[0,0],b:[4,0]},{a:[4,0],b:[5,0],door:true},{a:[5,0],b:[8,0]}]};

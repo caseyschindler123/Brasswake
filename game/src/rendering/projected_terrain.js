@@ -3,9 +3,28 @@
 // changes only the integer destination, never the sampling of the texture.
 const ProjectedTerrain = (() => {
   const unavailable=error=>['InvalidStateError','OperationError','QuotaExceededError'].includes(error.name);
-  function source(size,make){
+  // A map may lend one source square to its next paint. A square used as
+  // the actual fallback stays with its chunk and never enters this pool.
+  const scratch=new WeakMap(),owners=new WeakMap();
+  function source(size,make,chunks){
     let raw;
     try{
+      const prior=scratch.get(chunks);
+      if(prior){
+        scratch.delete(chunks);
+        raw=prior.raw;
+        const {pen}=prior;
+        if(raw.width===size&&raw.height===size&&!pen.isContextLost?.()){
+          // paintChunk restores the save made before its clip. The padding
+          // blit changes only smoothing afterwards.
+          pen.imageSmoothingEnabled=true;
+          pen.beginPath();
+          pen.clearRect(0,0,size,size);
+          raw.retryAt=undefined;
+          return prior;
+        }
+        raw.width=raw.height=0;
+      }
       raw=make(size,size);
       const pen=raw.getContext('2d',{willReadFrequently:true});
       if(pen&&!pen.isContextLost?.())return {raw,pen};
@@ -16,15 +35,29 @@ const ProjectedTerrain = (() => {
     return null;
   }
 
-  function diamond(raw,make){
+  function retiringTile(chunks,key,reuse,raw){
+    if(!reuse||chunks.size<reuse.limit||chunks.has(key))return;
+    // Only take the exact tile due to be trimmed. If the oldest tile is
+    // visible, let normal drawing promote it before trimming.
+    const [id,tile]=chunks.entries().next().value;
+    if(!tile.projected||tile.width!==raw.width*2||tile.height!==raw.height||reuse.visible(id))return;
+    chunks.delete(id);
+    return tile;
+  }
+
+  function diamond(raw,make,recycled){
     const width=raw.width;
     let tile;
     try {
-      tile=make(width*2,raw.height);
+      tile=recycled||make(width*2,raw.height);
       const pen=tile.getContext('2d');
       if(!pen||pen.isContextLost?.()){
         tile.width=tile.height=0;
         return raw;
+      }
+      if(recycled){
+        pen.setTransform(1,0,0,1,0,0);
+        pen.clearRect(0,0,tile.width,tile.height);
       }
       pen.setTransform(1,.5,-1,.5,width,0);
       pen.imageSmoothingEnabled=false;
@@ -46,20 +79,29 @@ const ProjectedTerrain = (() => {
     return tile;
   }
 
-  function project(raw,make,chunks,key,pen){
-    const tile=pen?.isContextLost?.()?null:diamond(raw,make);
+  function project(raw,make,chunks,key,pen,reuse){
+    const tile=pen?.isContextLost?.()?null:diamond(raw,make,retiringTile(chunks,key,reuse,raw));
     const lost=!tile||pen?.isContextLost?.();
-    if(tile!==raw||lost)raw.width=raw.height=0;
+    // A paint scheduled for retry may have thrown inside a nested clip.
+    // Preserve the fallback tile, but discard its uncertain drawing state.
+    if(reuse&&!lost&&tile!==raw&&!raw.retryAt)scratch.set(chunks,{raw,pen});
+    else if(tile!==raw||lost)raw.width=raw.height=0;
     if(lost){
       if(tile)tile.width=tile.height=0;
       return null;
     }
-    // Watch the raw fallback too. Both surfaces can outlive a context.
-    tile.addEventListener('contextlost',()=>{
-      // A late event from an evicted tile must not delete its replacement.
-      if(chunks.get(key)===tile)chunks.delete(key);
-      tile.width=tile.height=0;
-    },{once:true});
+    // One listener follows each canvas to its current key. A late event
+    // cannot delete a replacement at an old key.
+    let owner=owners.get(tile);
+    if(owner)owner.key=key;
+    else{
+      owner={key};
+      owners.set(tile,owner);
+      tile.addEventListener('contextlost',()=>{
+        if(chunks.get(owner.key)===tile)chunks.delete(owner.key);
+        tile.width=tile.height=0;
+      },{once:true});
+    }
     return tile;
   }
 
@@ -72,6 +114,12 @@ const ProjectedTerrain = (() => {
     pen.drawImage(tile,Math.round(u*scale)-tile.width/2,Math.round(v*scale));
     pen.restore();
   }
-  return {source,project,draw};
+  function release(chunks){
+    const saved=scratch.get(chunks);
+    if(!saved)return;
+    scratch.delete(chunks);
+    saved.raw.width=saved.raw.height=0;
+  }
+  return {source,project,draw,release};
 })();
 if(typeof module!=='undefined')module.exports=ProjectedTerrain;

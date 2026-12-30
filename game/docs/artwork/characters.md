@@ -20,6 +20,12 @@ CharacterField can copy pixels from the newest equivalent walking or running fra
 
 ### Character loading safeguards
 
+**Selected appearance.** The [region preload](../../src/scene_a.js) no longer fits a placeholder hero while preparing the roster. The [entry gate](../../src/scene_b.js) still requires the selected character on ship and land, the same nearby residents and the same foot contacts. A missing required layer must keep the gate closed. The two decode slots and 112 MiB image cache are unchanged. Skipping the placeholder avoids warming 35.96 MiB of generic sources when unused. Reordering first use can cause more repeat sheet requests in crowded areas. Check total admissions and the time to a playable field separately.
+
+**Private fitting canvases.** [Field movement](../../src/character_field.js) fits a copy of a cloth cell. Once the finished frame and detail have their own pixels, the copy or an evicted material cell can become the next spare. Keep one spare per native size. The [head renderer](../../src/character_identity.js) can reuse an evicted projection and a separate hair comparison cell. Reset each surface before drawing, including the transform and transparent background. Source sheets, completed frames and shared detail stay with their original owners.
+
+The [cloak template](../../tools/character-armed/runtime.js) keeps one donor canvas and three masks with a shared work queue. Clear the active mask area for each synchronous fitting. Read only the queue entries written during that fit. These workspaces sit outside the image and frame counters. Replace a spare if its 2D context is unavailable or explicitly reports a loss. [Graphics tests](../../qa/rules/graphics.test.cjs) cover turnover, missing inputs, lost contexts and an empty body following a fitted cloak.
+
 An image request that never settles releases its slot after 60 seconds. A late result cannot overwrite the retry or update the ready cache.
 
 The [character bank](../../src/character_bank.js) starts at most two source images at once, from the initial request through decoding. A visible miss can promote an existing queued sheet. Alternate that priority with the oldest waiting request so entry and portrait composition can finish. Aliases for the same file share one promise. A failed decode frees its slot and keeps the existing four-second retry delay. Entry still requires the selected body and identity.
@@ -59,6 +65,10 @@ World and doll composition use bounded caches, lazy atlas decoding and semantic 
 Dojo students use the shared painted human attack, recoil and recovery poses. The roster still owns names and appearances. Lessons pause ambient sparring and frame the active participants. The packed fighter sheet was retired.
 
 ## Decision log
+
+- 2026-12-30. Fit the selected hero during entry. Keep failed layers retryable, including on the ship.
+
+- 2026-12-30. Reuse private cloth, head and cloak workspaces to reduce temporary allocations during movement and entry. Preserve the original crop, dye, registration and completed poses.
 
 - 2026-12-30. Match NPC warmup to the face used in the field so generic portrait sheets do not displace active costumes before a portrait opens.
 

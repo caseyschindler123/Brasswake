@@ -11,9 +11,9 @@ const CharacterField=(()=>{
   const create=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
   const context=c=>c.getContext('2d',{willReadFrequently:true});
   const clamp=(i,len)=>Math.min(len-1,Math.max(0,Math.floor(i)));
-  const crop=(im,u,v,w,h,flip=false)=>{
+  const crop=(im,u,v,w,h,flip=false,target)=>{
     if(!im)return null;
-    const c=create(w,h),g=context(c);
+    const c=target||create(w,h),g=context(c);
     if(flip){g.translate(w,0);g.scale(-1,1)}
     g.drawImage(im,u,v,w,h,0,0,w,h);g.resetTransform();
     return c;
@@ -29,6 +29,24 @@ const CharacterField=(()=>{
   }
   // Separate fully composed frames from reusable, uncoloured cloth cells.
   const cache=new Map(),cells=new Map();
+  // Only unshared cloth source cells enter this pool. One spare per native
+  // size (turn and gait) is enough to fit a copy while the original stays
+  // uncoloured. Finished frames and their shared details never come back.
+  const spareCloth=new Map();
+  function returnCloth(c){
+    const key=c.width+'x'+c.height;
+    if(spareCloth.has(key))c.width=0;
+    else spareCloth.set(key,c);
+  }
+  function takeCloth(w,h){
+    const key=w+'x'+h,c=spareCloth.get(key);
+    if(!c)return create(w,h);
+    spareCloth.delete(key);
+    const g=context(c);
+    if(!g||g.isContextLost?.())return create(w,h);
+    if(g.reset)g.reset();else c.width=w;
+    return c;
+  }
   // The newest entry for each raster can supply pixels to another pose.
   // The index only references frames already charged to the frame budget.
   const travelRasters=new Map(),rasterKeys=new WeakMap();
@@ -60,6 +78,7 @@ const CharacterField=(()=>{
     while(cells.size>materialLimit||assetBytes>assetLimit){
       const [k,old]=cells.entries().next().value;
       cells.delete(k);assetBytes-=size(old);
+      returnCloth(old);
     }
   }
   function silhouette(w,h,pixels){
@@ -127,24 +146,28 @@ const CharacterField=(()=>{
     const u=turn?j:key%r.cols,v=turn?+(look.sex==='w'):j*(r.layout==='cut'?1:Math.ceil(r.frames/r.cols))+Math.floor(key/r.cols);
     const id=[r.file,u,v,dir,suit].join('/');
     const cell=cells.get(id);
-    if(cell){cells.delete(id);cells.set(id,cell);return crop(cell,0,0,cell.width,cell.height)}
+    if(cell){cells.delete(id);cells.set(id,cell);return cell}
     const im=CharacterBank.image('folio/cloth/'+r.file);if(!im)return null;
-    const c=crop(im,u*r.width,v*r.height,r.width,r.height,n>4);
+    const c=crop(im,u*r.width,v*r.height,r.width,r.height,n>4,takeCloth(r.width,r.height));
     if(suit==='knight'||r.file.startsWith('cape-')){
       const g=context(c),p=g.getImageData(0,0,c.width,c.height);
       CharacterSources.finish(p,c.width,c.height,r,j);g.putImageData(p,0,0);
     }
     rememberCell(id,c);
-    return crop(c,0,0,c.width,c.height);
+    return c;
   }
   function travel(look,action,dir,phase,cinema){
-    const suit=travelSuit(look),c=clothCell(look,action,dir,phase,suit);
-    if(!c)return null;
-    const turn=action==='Turn',h=turn?330:182,n=travelFrames(action),step=clamp(phase*n,n);
-    if(look.cloak&&look.suit!=='tunic'&&!CharacterArmed.overcoat(c,look,action,dir,step))return null;
-    const identityPhase=(step+(dir.includes('W')?n/2:0))%n;
-    if(!CharacterIdentity.apply(c,look,dir,{bodyHeight:h,activity:action.toLowerCase(),phase:identityPhase,cut:suit}))return null;
-    return finish(c,look,action,72/h,c.width/2,turn?358:219,cinema);
+    const suit=travelSuit(look),cell=clothCell(look,action,dir,phase,suit);
+    if(!cell)return null;
+    const c=takeCloth(cell.width,cell.height);
+    try{
+      crop(cell,0,0,cell.width,cell.height,false,c);
+      const turn=action==='Turn',h=turn?330:182,n=travelFrames(action),step=clamp(phase*n,n);
+      if(look.cloak&&look.suit!=='tunic'&&!CharacterArmed.overcoat(c,look,action,dir,step))return null;
+      const identityPhase=(step+(dir.includes('W')?n/2:0))%n;
+      if(!CharacterIdentity.apply(c,look,dir,{bodyHeight:h,activity:action.toLowerCase(),phase:identityPhase,cut:suit}))return null;
+      return finish(c,look,action,72/h,c.width/2,turn?358:219,cinema);
+    }finally{returnCloth(c)}
   }
   function travelRasterKey(look,action,dir,phase){
     const r=clothRow(look,action,travelSuit(look));

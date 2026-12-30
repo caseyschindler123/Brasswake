@@ -1355,6 +1355,7 @@
     pilgrimageBout=pilgrimageWatch=pilgrimageAmbient=null;
     boatGuide=null;
     pause();clearSceneControls();
+    if(world?.chunks)ProjectedTerrain.release(world.chunks);
     for(const m of new Set([world,map]))if(m&&m.chunks){for(const c of m.chunks.values())c.width=c.height=0;m.chunks.clear();}
     if(world?.mini)world.mini.width=world.mini.height=0;
     adventurerView=roadDirections=null;
@@ -4111,7 +4112,7 @@
     fitWorldRouteLedger(m);
     m.north=NorthernBiomes.create(m.w,m.h,Geography.regionAnchors);
     const atlas=HabitatAtlas.create(m,Geography,Landscape);
-    m.mini=regionalWorldMini(m,atlas);
+    m.chartSource=regionalWorldMini(m,atlas);
     fitTradeCounters(m,fittedReachable);
     cartographySetup(m,fittedReachable);
     delete m.roadScratch;
@@ -4619,10 +4620,10 @@
     }
     g.restore();
   }
-  function paintChunk(m, cX, cY) {
+  function paintChunk(m, cX, cY, surface, limit) {
     const size = CS * TS;
     const padding = m === world ? 2 : 0;
-    const source=padding?ProjectedTerrain.source(size+padding,mk):null;
+    const source=padding?ProjectedTerrain.source(size+padding,mk,m.chunks):null;
     if(padding&&!source)return null;
     const c=source?source.raw:mk(size,size);
     const g=source?source.pen:c.getContext('2d');
@@ -4691,15 +4692,16 @@
       g.imageSmoothingEnabled = false;
       g.drawImage(c, size - 1, 0, 1, size, size, 0, padding, size);
       g.drawImage(c, 0, size - 1, c.width, 1, 0, size, c.width, padding);
-      return ProjectedTerrain.project(c,mk,m.chunks,cY*1000+cX,g);
+      const reuse=surface&&limit?{limit,visible:id=>surface.intersects(id%1000*CS,Math.floor(id/1000)*CS,CS)}:null;
+      return ProjectedTerrain.project(c,mk,m.chunks,cY*1000+cX,g,reuse);
     }
     return c;
   }
   let terrainRetryAfter=0;
-  function cacheChunk(m,x,y,surface){
+  function cacheChunk(m,x,y,surface,limit){
     const key=y*1000+x,old=m.chunks.get(key);
     if(surface&&performance.now()<terrainRetryAfter)return old;
-    const tile=paintChunk(m,x,y);
+    const tile=paintChunk(m,x,y,surface,limit);
     if(!tile){
       // A phone can refuse even the source square. Keep usable detail,
       // free one offscreen tile and use the ordinary temporary ground pass.
@@ -4714,7 +4716,7 @@
     }
     if(old)old.width=old.height=0;
     m.chunks.set(key,tile);
-    if(typeof fieldLab!=='undefined'&&fieldLab&&surface)fieldLab.terrainBuilds++;
+    if(surface&&typeof canvasTotals!=='undefined')canvasTotals.terrainBuilds++;
     return tile;
   }
 
@@ -6295,6 +6297,11 @@
     return {draw,finish};
   }
 
+  // Keep the callback that captures a prop out of the full scenery scan.
+  function measuredVenueProp(o){
+    return map.blds.some(b=>b.measured&&b.plan.id===o.venueId);
+  }
+
   // Make fresh ordered selections each draw. Map entities can move, vanish,
   // or switch floors between simulation ticks. Neither list owns gameplay.
   function fieldActors(entities,bounds,mini,pursuing){
@@ -6403,10 +6410,11 @@
     else if (map.paint) { if (!IMG[map.paint]) img(map.paint); if (have(map.paint)) g.drawImage(IMG[map.paint].im, -ox0, -oy0, map.w * T, map.h * T); else { g.fillStyle = '#6b4a2e'; g.fillRect(-ox0, -oy0, map.w * T, map.h * T); } budget = -1e9; }
     const simpleTerrain=surface&&fieldLab?.simpleTerrain;
     const terrain=surface&&!simpleTerrain&&prepareTerrain(surface,x0,y0,x1,y1,terrainLimit(0));
+    const limit=terrain&&terrainLimit(terrain.count);
     if(simpleTerrain)budget=0;
     if(terrain?.next?.on){
       const {x,y}=terrain.next;
-      cacheChunk(map,x,y,surface);
+      cacheChunk(map,x,y,surface,limit);
       budget--;
     }
     if (!map.paint && !map.ship) for (let cY = y0 / CS | 0; cY <= (y1 / CS | 0); cY++) for (let cX = x0 / CS | 0; cX <= (x1 / CS | 0); cX++) {
@@ -6417,7 +6425,7 @@
       if (!ch) {
         if (budget-- <= 0) {
           if (map === world) {
-            if(fieldLab)fieldLab.terrainFallbacks++;
+            canvasTotals.terrainFallbacks++;
             paintMissingWorldGround(map, g, cX, cY, ox0, oy0, missingGroundPaints ||= {});
           }
           else {
@@ -6427,25 +6435,25 @@
           continue;
         }
         if (map.layout?.diagonal) trim(DIAGONAL_GROUND_CHUNKS - 1);
-        ch=cacheChunk(map,cX,cY,surface);
+        ch=cacheChunk(map,cX,cY,surface,limit);
       } else if (!ch.tx && !map.dungeon && budget > 0 && (ch.gv !== gVer || performance.now() >= ch.retryAt)) {
         budget--;
-        ch=cacheChunk(map,cX,cY,surface);
+        ch=cacheChunk(map,cX,cY,surface,limit);
       }
       if(!ch){
-        if(fieldLab)fieldLab.terrainFallbacks++;
+        canvasTotals.terrainFallbacks++;
         paintMissingWorldGround(map,g,cX,cY,ox0,oy0,missingGroundPaints||={});
         continue;
       }
       if(ch.projected)ProjectedTerrain.draw(g,ch,tallyView,cX*CS,cY*CS,K);
       else g.drawImage(ch, cX * CS * T - ox0, cY * CS * T - oy0, ch.width / K, ch.height / K);
     }
-    if(budget>0&&terrain?.next&&terrain.count<terrainLimit(terrain.count)){
+    if(budget>0&&terrain?.next&&terrain.count<limit){
       const {x,y}=terrain.next;
-      cacheChunk(map,x,y,surface);
+      cacheChunk(map,x,y,surface,limit);
     }
     if (!surface && budget > 0 && !map.dungeon && P.path.length) { const v = DIRV[P.dir], cX = ((v[0] > 0 ? x1 : x0) / CS | 0) + v[0], cY = ((v[1] > 0 ? y1 : y0) / CS | 0) + v[1]; for (let k = -1; k <= 1 && budget > 0; k++) { const X = cX + (v[0] ? 0 : k), Y = cY + (v[1] ? 0 : k), key = Y * 1000 + X; if (X >= 0 && Y >= 0 && X * CS < map.w && Y * CS < map.h && !map.chunks.has(key)) { map.chunks.set(key, paintChunk(map, X, Y)); budget--; } } }
-    if (map === world&&!simpleTerrain) trim(terrainLimit(terrain.count));
+    if (map === world&&!simpleTerrain) trim(limit);
     if(map===world)RiverSurface.paint(g,map,x0,y0,x1,y1,ox0,oy0,tacticalClock,T,hash,
       typeof SeasonalEnvironment==='undefined'?null:SeasonalEnvironment.settings(),
       typeof environmentLight==='undefined'?0:environmentLight.night,surface);
@@ -6541,7 +6549,8 @@
     // Enclose both the regional draw bounds and the wider sprite loading bounds.
     const propLeft=Math.min(x0-3,(ox0-1100)/T-1), propRight=Math.max(x1+3,(ox0+vw+1100)/T+1);
     const propTop=Math.min(y0-3,(oy0-1100)/T-1), propBottom=Math.max(y1+3,(oy0+vh+1100)/T+1);
-    for (const o of map.props) {
+    for(let i=0,props=map.props;i<props.length;i++){
+      const o=props[i];
       // Preserve long harbour art, berth setup and upper-floor lamp handling.
       if(cullWorldProps&&(o.x<propLeft||o.x>propRight||o.y<propTop||o.y>propBottom)&&
         !o.berth&&o.kind!=='pi_hull'&&!HARBOUR_VESSELS[o.kind]&&!(o.kind==='lamp'&&vFloor?.floor>0))continue;
@@ -6560,7 +6569,8 @@
         if(o.x>=x0-3&&o.x<=x1+3&&o.y>=y0-3&&o.y<=y1+3)tallyStreetLayer(list,o.kind==='stall'?'stall':'bench',o.measuredBox);
         continue;
       } if (vFloor && o.venueId === vFloor.id) continue;
-      if(tallyView&&o.venueId&&map.blds.some(b=>b.measured&&b.plan.id===o.venueId))continue; if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue;
+      if(tallyView&&o.venueId&&measuredVenueProp(o))continue;
+      if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue;
       if(map===world&&(o.kind==='bush'||o.kind==='flowers')){
         const plant=(o.kind==='bush'?Landscape.shrub:Landscape.flower)(o.x,o.y,o.r,map.ecology.at(o.x,o.y));
         const item=plant&&landscapeEntry(plant,o.y*T+15,plantActors,now);
@@ -7224,8 +7234,8 @@
         const scale=Math.ceil(ms),chart=localChart(bounds,scale,cd.mask,cd.maps,cd.revision,'miniDetail');
         o.drawImage(chart,(sx0-left)*scale,(sy0-top)*scale,mw*scale,mh*scale,sx0,sy0,mw,mh);
       } else {
-        const scale=map.mini.width/map.w;
-        o.drawImage(map.mini,sx0*scale,sy0*scale,mw*scale,mh*scale,sx0,sy0,mw,mh);
+        const source=map===world?worldMiniImage():map.mini,scale=source.width/map.w;
+        o.drawImage(source,sx0*scale,sy0*scale,mw*scale,mh*scale,sx0,sy0,mw,mh);
       }
       o.restore();
       for (const e of selection?.markers||map.ents) {
@@ -7777,7 +7787,10 @@
     }
     const counters=typeof canvasTotals==='undefined'?null:canvasTotals;
     const buildingBuilds=typeof TallyportArchitecture==='undefined'?null:TallyportArchitecture.stats(true).builds;
+    const region=typeof regionalCacheStats==='undefined'?null:regionalCacheStats();
     return {running,moving:!!P?.moving,queued:!!raf,pending:!!map?.pending,fadePct:Math.round(fade*100),
+      terrainBuilds:counters?.terrainBuilds,terrainFallbacks:counters?.terrainFallbacks,
+      regionalBuilds:region?region.builds+region.surfaceBuilds:null,
       canvasAllocs:counters?.canvasAllocs,canvasAllocBytes:counters?.canvasAllocBytes,buildingBuilds,
       callbacks:deliveredFrames,steps:completedSteps,draws:completedDraws,stalls,wakes,sceneBytes,scenePending,
       worldW:cv?.width,worldH:cv?.height,overlayW:ov?.width,overlayH:ov?.height};
@@ -9263,7 +9276,7 @@
       }
     };
   }
-  return { cameraZoom, storyCast, isSwimming, swimSeconds:()=>lastSwimSeconds, reconcileWater, dryRecoveryBank, fixedCampSleepSite, worldRouteAudit:()=>worldRouteAudit(world), syncFieldTravelers, wildernessObservation, retireTamed, fieldSites, fieldRange, fishingGuideWaters, plantGuideSite, prepareFishingAppearance, riverFishingQuota, waterProfileAt:(x,y)=>BoatRoutes.waterProfile(world,x,y),validFishingMigrationStance, prepareSurface, ecologyLayoutAudit, householdThumb,householdSeamProof,projectGround,projectHeading,chartAxes,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, resetCameraZoom, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, entryAmbience, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonFoot: () => [P.fx,P.fy], dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
+  return { cameraZoom, storyCast, isSwimming, swimSeconds:()=>lastSwimSeconds, reconcileWater, dryRecoveryBank, fixedCampSleepSite, worldRouteAudit:()=>worldRouteAudit(world), syncFieldTravelers, wildernessObservation, retireTamed, fieldSites, fieldRange, fishingGuideWaters, plantGuideSite, prepareFishingAppearance, riverFishingQuota, waterProfileAt:(x,y)=>BoatRoutes.waterProfile(world,x,y),validFishingMigrationStance, prepareSurface, ecologyLayoutAudit, householdThumb,householdSeamProof,projectGround,projectHeading,chartAxes,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, resetCameraZoom, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, entryAmbience, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonFoot: () => [P.fx,P.fy], dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: worldMiniImage, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
     paintArrival, pilgrimageSite, pilgrimageReturn, resetPilgrimageKeeper,
     pilgrimageGround, pilgrimageGroundAudit, beginPilgrimageBout, endPilgrimageBout, pilgrimageSavePosition,
     watchPilgrimageBout, pilgrimageWatching, endPilgrimageWatch,

@@ -68,6 +68,8 @@ test('Terrain diagnostics distinguish new raster work from a cache promotion',()
   assert.equal(chunks.get(8),undefined);
   chunks.set(7,{});
   assert.deepEqual(counters,{terrainPaint:2,terrainHit:1,terrainMiss:1});
+  chunks.set(8,tile);
+  assert.deepEqual(counters,{terrainPaint:3,terrainHit:1,terrainMiss:1},'a reused tile at a new key was painted again');
 });
 test('Alternating comparisons keep both baselines and profiles separate',()=>{
   const jobs=schedule('paired',3);

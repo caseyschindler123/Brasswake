@@ -20,7 +20,7 @@ const Scene = (() => {
       buildingFootprints:0, stadiumAllocs:0, npcTicks:0, npcWarms:0, visibleNpcs:0, suppressedNpcs:0
     };
   })();
-  const canvasTotals=fieldLab||{canvasAllocs:0,canvasAllocBytes:0};
+  const canvasTotals=fieldLab||{canvasAllocs:0,canvasAllocBytes:0,terrainBuilds:0,terrainFallbacks:0};
   const mk = (w, h) => {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     canvasTotals.canvasAllocs++;
@@ -141,10 +141,36 @@ const Scene = (() => {
     const dn = dungeonMob(k,requestTurns);
     if (dn) return dn;
     const M = AD && AD.mobs, q = M && M.at[k], wk = M && M.walk ? M.walk[k] : null;
-    if (wk != null) { if (!IMG['mobwalk.webp']) img('mobwalk.webp'); if (have('mobwalk.webp')) { const row = i => [0, 1, 2, 3].map(f => cut('mobwalk.webp', (i * 4 + f) * M.ww, wk * M.wh, M.ww, M.wh)); return { f: row(0), l: row(1), s: row(2), b: row(3), art: 1, big: M.big[k], msc: MSC[k] || 1 }; } }   // a walk sheet, once one is packed: four directions, four frames
+    if (wk != null) {
+      if (!IMG['mobwalk.webp']) img('mobwalk.webp');
+      if (have('mobwalk.webp')) {
+        let rows=walkRows.get(wk);
+        if(!rows){
+          const row=i=>deferredFrames(4,f=>cut('mobwalk.webp',(i*4+f)*M.ww,wk*M.wh,M.ww,M.wh));
+          rows={f:row(0),l:row(1),s:row(2),b:row(3)};
+          walkRows.set(wk,rows);
+        }
+        return {...rows,art:1,big:M.big[k],msc:MSC[k]||1};
+      }
+    }
     const turns = paintedCreatureTurns(k,MSC[k] || 1,requestTurns);
     if (turns) return turns;
     if (!q) return null; const boss = k[1] === 'o', n = boss ? 'boss.webp' : 'mobs.webp'; if (!have(n)) return null; const c = boss ? cut(n, q[0] * M.bw, q[1] * M.bh, M.bw, M.bh) : cut(n, q[0] * M.cw, q[1] * M.ch, M.cw, M.ch); return { f: [c], b: [c], s: [c], art: 1, left: 1, bob: 1, big: M.big[k], msc: boss ? 1 : MSC[k] || 1 }; }
+  // World creation assigns sprites even to distant creatures. Keep the
+  // original frame arrays and crop synchronously when their pixels are read.
+  const walkRows=new Map();
+  function deferredFrames(length,paint){
+    const frames=[];
+    for(let i=0;i<length;i++)Object.defineProperty(frames,i,{
+      configurable:true,enumerable:true,
+      get(){
+        const value=paint(i);
+        Object.defineProperty(frames,i,{value,writable:true,enumerable:true,configurable:true});
+        return value;
+      }
+    });
+    return frames;
+  }
   function artDead(k) { const M = AD && AD.mobs, q = M && M.dead ? M.dead[k] : null; if (!q) return null; if (!IMG['dead.webp']) img('dead.webp'); return have('dead.webp') ? cut('dead.webp', q[0] * M.cw, q[1] * M.ch, M.cw, M.ch) : null; }   // the fallen version of a creature
   function artFx(row, f) { const X = AD && AD.fx; if (!X) return null; if (!IMG['fx.webp']) img('fx.webp'); return have('fx.webp') ? cut('fx.webp', f * X.cell, row * X.cell, X.cell, X.cell) : null; }   // row 0 slash, 1 impact, 2 bolt, 3 heal, dust, hit flash, treasure
   function artFx2(row, f) { const X = AD && AD.fx2; if (!X) return null; if (!IMG['fx2.webp']) img('fx2.webp'); return have('fx2.webp') ? cut('fx2.webp', f * X.cell, row * X.cell, X.cell, X.cell) : null; }   // row 0 ripples, 1 a jumping fish, 2 a butterfly, 3 a bird
@@ -224,7 +250,8 @@ const Scene = (() => {
     const ui=['parch','oak','frame1','b_oak','b_oak1','b_oak2','b_leather','b_leather1','b_leather2','seal','medallion'].map(name=>'ui/'+name+'.webp');
     const first = [...regionSheets().flatMap(files=>[files[0],files[(r||1)-1]]),householdCatalogWalls,householdCatalogInterior,'t/J01.jpg','icons.webp','i/bag.webp','i/sword.webp','i/tome.webp',...ui].concat(typeof WorldArt !== 'undefined' ? WorldArt.files : [], typeof CartographyArt !== 'undefined' ? CartographyArt.files : [], typeof DungeonArt !== 'undefined' ? [DungeonArt.image, DungeonArt.creatures] : [], M.walk ? ['mobwalk.webp'] : [], M.dead ? ['dead.webp'] : [], AD.fx ? ['fx.webp'] : [], AD.scen ? ['sc.webp'] : [], AD.places ? ['pp.webp'] : [], AD.fx2 ? ['fx2.webp'] : [], Object.keys(AD.ground || {}).map(k => 'g/' + k + '.webp'), packs(1),packs(r||1));
     const tasks=[['Plant artwork',()=>FarmArt.preload(file=>img(file,true))]];
-    if(AD.painted)tasks.push(['Character artwork',()=>CharacterField.warm({combo:1,build:0}).then(images=>images.every(Boolean))]);
+    // Region preparation also runs at the roster. Only warmScene knows the
+    // selected hero and gates entry on their actual sheets and foot contacts.
     if(document.fonts){
       const faces=['600 16px Cinzel','16px "IM Fell English"','16px "Alegreya Sans"',
         'italic 16px "Alegreya Sans"','500 16px "IBM Plex Mono"'];
@@ -246,7 +273,10 @@ const Scene = (() => {
   function hum(o) {
     const key = 'h' + JSON.stringify(o); if (SPR[key]) return SPR[key];
     const fr = {}, bt = '#2a211a';
-    for (const dir of ['f', 'b', 's']) fr[dir] = [0, 1].map(st => {
+    // Most residents use fitted artwork for their entire lifetime. Retain
+    // the original palette if the fallback ever needs to be painted.
+    o={...o};
+    for (const dir of ['f', 'b', 's']) fr[dir] = deferredFrames(2,st => {
       const c = mk(16, 24), g = c.getContext('2d'), R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
       g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(8, 22.5, 5.5, 1.8, 0, 0, 7); g.fill();
       if (dir === 's') { R(6 + (st ? -1 : 1), 16, 3, 6, sh(o.legs, .75)); R(7 + (st ? 1 : -1), 16, 3, 6, o.legs); R(6 + (st ? -1 : 1), 21, 4, 2, bt); R(7 + (st ? 1 : -1), 21, 4, 2, bt); }

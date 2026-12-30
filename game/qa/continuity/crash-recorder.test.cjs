@@ -18,6 +18,29 @@ function device(){
   return {boot,local,store};
 }
 
+test('Travel counters preserve earlier canvas records and share no painter messages',()=>{
+  const {boot,local}=device(),origin=boot(1);
+  origin.state.canvasAllocBytes=560000000;
+  const {columns,sessions}=JSON.parse(origin.report());
+  const end=columns.indexOf('canvasAllocBytes')+1;
+  sessions[0].rows=sessions[0].rows.map(row=>row.slice(0,end));
+  local.set('brasswake.crash.v1',JSON.stringify(sessions));
+  const next=boot(2),values={painterStarts:2,painterAwake:1,stripRequests:31,stripFailures:0,
+    frameBytes:16200000,materialBytes:9420000,terrainBuilds:201,terrainFallbacks:4,regionalBuilds:277};
+  Object.assign(next.state,values,{painterAwake:true,stripFailures:'private'});
+  next.record('sample');
+  const out=next.report(),result=JSON.parse(out);
+  assert.doesNotMatch(out,/private/);
+  const [a,b]=result.sessions;
+  assert.equal(a.rows.at(-1)[end-1],560000000);
+  for(const [k,v] of Object.entries(values)){
+    const i=result.columns.indexOf(k);
+    assert.ok(i>=end,k);
+    assert.equal(a.rows.at(-1)[i],null,k);
+    assert.equal(b.rows.at(-1)[i],k==='stripFailures'?null:v,k);
+  }
+});
+
 test('Independent ticks retain a stalled frame through a white reset, reentry and relaunch',()=>{
   const {boot,local}=device();
   const first=boot(1);

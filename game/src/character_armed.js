@@ -930,6 +930,29 @@ function materials(pic,s,look){
  }
  PaintedCharacterView.tintPixels(p,mask,{combo:metal?5:1,cloth:look.dye,metal:look.metal},false);
 }
+// A mantle is fitted synchronously into the caller's pixels. Keep one
+// private donor and flood-fill workspace, sized for the largest crop seen.
+let donorCanvas,masks,flood;
+function mantleWorkspace(w,h){
+ const n=w*h;
+ let g=donorCanvas?.getContext('2d');
+ if(!g||g.isContextLost?.()){
+  donorCanvas=blank(w,h);
+  g=donorCanvas.getContext('2d',{willReadFrequently:true});
+  if(!g||g.isContextLost?.())throw pending;
+ }else if(donorCanvas.width<w||donorCanvas.height<h){
+  if(donorCanvas.width<w)donorCanvas.width=w;
+  if(donorCanvas.height<h)donorCanvas.height=h;
+ }else if(g.reset)g.reset();
+ else donorCanvas.width=donorCanvas.width;
+ if(!flood||flood.length<n){
+  masks=new Uint8Array(n*3);
+  flood=new Int32Array(n);
+ }else masks.fill(0,0,n*3);
+ // The queue is read only up to the count written by this fit.
+ return {g,queue:flood,
+   back:masks.subarray(0,n),inside:masks.subarray(n,2*n),attached:masks.subarray(2*n,3*n)};
+}
 function mantle(pic,s,state,dir){
  const {look,row,index}=state,{cloak,sex}=look;
  if(!cloak)return;
@@ -941,7 +964,8 @@ function mantle(pic,s,state,dir){
  const collarDepth=seated?.31:water?.36:.188;
  const source=red?cloak:cloak==='travelling'&&sex==='w'&&row.mode===1?'mist':'cape';
  const file=moving?source+'-'+sex+row.mode:cloak+'-turn';
- const tile=image('folio/cloth/'+file+'.webp'),g=blank(w,h).getContext('2d',{willReadFrequently:true});
+ const tile=image('folio/cloth/'+file+'.webp');
+ const {g,back,inside,attached,queue}=mantleWorkspace(w,h);
  if(moving)gaitTile(g,tile,row,dir,index,w,h);
  else{
   const z=H/(sex==='w'?322:336);
@@ -950,7 +974,7 @@ function mantle(pic,s,state,dir){
   g.scale(d>4?-span:span,z);
   g.drawImage(tile,264*a,sex==='w'?384:0,264,384,-132,sex==='w'?-174:-170,264,384);
  }
- const donor=g.getImageData(0,0,w,h),q=donor.data,back=new Uint8Array(w*h);
+ const donor=g.getImageData(0,0,w,h),q=donor.data;
  const swatch=moving&&!red&&!(source==='mist'&&a===3);
  // Extract the draped cape and its high shoulder fold. Neither the donor
  // character's open hand nor its ground contact belongs to this actor.
@@ -979,7 +1003,6 @@ function mantle(pic,s,state,dir){
  if(swatch)finish(donor,w,h,{key:cloak},a);
  // Reject isolated warm edge pixels from the displaced donor arms.
  // Keep the closed, opaque fabric and its connected antialiased fringe.
- const inside=new Uint8Array(w*h),attached=new Uint8Array(w*h),queue=new Int32Array(w*h);
  let count=0;
  for(let k=w+1;k<w*(h-1)-1;k++){
   if(q[k*4+3]<128)continue;
