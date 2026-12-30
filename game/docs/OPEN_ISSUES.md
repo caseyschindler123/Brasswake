@@ -4,6 +4,8 @@ Keep one entry per unresolved finding. Name the owning guide, affected behavior,
 
 ## Home Screen restart and frozen field
 
+For the [memory changes](artwork/field.md#memory-and-walking-comparison-on-30-december-2026) planned after `89f2f3e5`, check the running build against [release history](RELEASE_HISTORY.md) before testing. Compare a fresh launch with the first few minutes after **Back to characters**. In one desktop WebKit trial the web process grew briefly after returning to ordinary play and later released memory. Desktop samples cannot identify what survived the navigation or the limit on a phone.
+
 Two completed R trials on release `89f2f3e5` preceded another reported restart in normal play. Compare ordinary character selection with a return from Practice. Use the same camera settings, equipment and route. The isolated trial uses a temporary actor and a new document. On earlier releases three travel histories end with completed frames followed within three seconds by a new boot with history navigation. This supports a page restart. The operating system cause remains unverified.
 
 Use **Compare interiors** after the street preview changes. Compare P with S for room generation and S with R for character work. T and Q separate people from static details behind openings. Repeat in reverse order and verify normal play, entry and exit, and recovery after a restart on the physical phone. The town street route can prepare stadium artwork without circling the stadium. No local memory estimate confirms a device termination.

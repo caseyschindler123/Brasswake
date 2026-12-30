@@ -76,7 +76,7 @@ Keep the original contact shadows beneath characters and creatures at every hour
 
 World construction samples only the noise layers that can still affect the terrain and biome. Keep the original seed, row order, yield points and exact thresholds. Compare every terrain, biome and region byte before changing this pass.
 
-**Landscape (planned).** [Vegetation](../../src/rendering/landscape.js) records tree choices by rooted cell and ground plants by 16-tile chunk. Assign a plant to its drawn chunk after applying its offset. Keep its original anchor for clearing trails and orchards. Apply the 110-plant cap before those clearings. Save the original habitat choices so a revisit never consults a changed field. Recompute fractional positions, sizes and grass patterns from the same coordinate hashes.
+**Landscape.** [Vegetation](../../src/rendering/landscape.js) records tree choices by rooted cell and ground plants by 16-tile chunk. Assign a plant to its drawn chunk after applying its offset. Keep its original anchor for clearing trails and orchards. Apply the 110-plant cap before those clearings. Save the original habitat choices so a revisit never consults a changed field. Recompute fractional positions, sizes and grass patterns from the same coordinate hashes.
 
 Drawing and habitat sounds share read-only lookups. Keep up to 64 expanded chunks and 1,024 expanded trees per world. Treat returned objects as temporary and identify a tree by its cell. The [landscape checks](../../qa/rules/landscape.test.cjs) exercise boundary crossings, traversal order, exact appearance after eviction and clearing at the density limit.
 
@@ -86,9 +86,9 @@ Keep the last matching pose available while each person remains in view. Drop th
 
 The [overworld ground pass](../../src/rendering/projected_terrain.js) draws the padded square onto a diamond once. Reuse the diamond at integer backing pixels until terrain changes or the tile leaves the cache. An unavailable projection surface keeps the ordinary square draw available. Lost projected tiles expire independently. Keep moving water, weather, upright objects, ships and interior floors in their own passes.
 
-**Planned ground reuse.** The [scene](../../src/scene_b.js) keeps one clean source square per active overworld after successful projection. Its 386 × 386 pixels cost 0.57 MiB at four bytes each. Release it on world reset. Never reuse a displayed fallback or a square with a failed paint. At capacity, clear and repaint only the oldest offscreen diamond when it would be trimmed anyway. If the oldest tile is visible or the new paint would replace an existing key, leave that tile alone. Loss follows the new owner. The [walking comparison](../../qa/field-bench.cjs) counts each new tile paint, even when it uses an old surface.
+**Ground reuse.** The [scene](../../src/scene_b.js) keeps one clean source square per active overworld after successful projection. Its 386 × 386 pixels cost 0.57 MiB at four bytes each. Release it on world reset. Never reuse a displayed fallback or a square with a failed paint. At capacity, clear and repaint only the oldest offscreen diamond when it would be trimmed anyway. If the oldest tile is visible or the new paint would replace an existing key, leave that tile alone. Loss follows the new owner. The [walking comparison](../../qa/field-bench.cjs) counts each new tile paint, even when it uses an old surface.
 
-**Planned creature frames.** The [sprite reader](../../src/scene_a.js) assigns the original directional rows at world creation. It cuts walking frames or paints fallback people on first synchronous use. Keep all four creature directions, the original palette and the standing height check across all frames. A height measurement can request a whole row set when a creature first appears.
+**Creature frames.** The [sprite reader](../../src/scene_a.js) assigns the original directional rows at world creation. It cuts walking frames or paints fallback people on first synchronous use. Keep all four creature directions, the original palette and the standing height check across all frames. A height measurement can request a whole row set when a creature first appears.
 
 **Northern environments.** A lazily evaluated four-tile mesh supplies the Aldermoot, Highwatch and Kell influences. Ground chunks share interpolated masks across their boundaries. Established trunks choose a stable regional appearance, and the world chart and minimap use the same field before applying their normal fog and survey layers. The [habitat atlas](../MOUNTAINS_AND_CAVES.md#habitat-survey) supplies local weather at the player’s foot within the existing particle limit. The field consumes presentation coordinates and leaves region ownership, water, terrain codes and collision authoritative.
 
@@ -97,6 +97,22 @@ The [overworld ground pass](../../src/rendering/projected_terrain.js) draws the 
 **Town window rendering.** Measured windows skip interior raster work when the entire projected opening is above or below the canvas. Partly visible openings still paint in the same frame and at the same depth. Skip distant room occupants only beyond the aperture and doorway light margins.
 
 **Phone frame timing.** The world canvas and native-resolution overlay retain their own backing scales. Scene rendering skips offscreen label work, resizes backing buffers only when their dimensions change, and limits sight traces to actors that can use them. Settings → Frame timing records up to 3,600 active scene intervals in memory. The clipboard report includes the build ID, viewport and canvas sizes, DPR, safe areas and standalone status. It excludes route, save and character fields. Local desktop WebKit timings do not establish physical iPhone performance.
+
+### Memory and walking comparison on 30 December 2026
+
+The [paired benchmark](../BROWSER_DEVELOPMENT.md#field-timing) compared `e0e844ab` with `da5998c5` in Chromium at 115% zoom. These rows pool three alternating trials per group, both first visits and repeats. Each profile includes horizontal and directional 1.6 s walks. The phone also includes 4 s horizontal walks. FPS uses the total frames divided by elapsed walk time. Long frames exceed 50 ms.
+
+| View | Walks per build | FPS | Long frames | Frames above 100 ms |
+| --- | ---: | ---: | ---: | ---: |
+| 390 × 720 at DPR 3 | 60 | 49.70 → 50.21 | 56 → 55 | 3 → 0 |
+| Tallyport subset of that phone sample | 18 | 44.62 → 44.77 | 22 → 20 | 1 → 0 |
+| 1280 × 800 at DPR 1 | 42 | 53.50 → 54.02 | 24 → 22 | 0 → 0 |
+
+Tallyport first walks on the phone went from 41.65 to 42.53 FPS and repeats from 47.59 to 47.02. The repeated diagonal path fell from 54.57 to 51.73 FPS. Median Play to settled field improved by 569–641 ms across the phone groups. Treat the frame rates as broadly similar. These runs cannot measure phone heat.
+
+In a separate 123% camera circuit, both desktop Chromium and WebKit matched all 121 projected ground images and 64 walking map layers. Terrain used 15 projected targets and one source instead of 121 of each. The walking chart used two surfaces instead of 64. Scene canvas allocation counters fell from 291 to 74 MiB in Chromium and 294 to 77 MiB in WebKit. Those counters sum new scene canvases by dimensions over the route. They exclude character workspaces, browser allocations, GPU copies and several other costs.
+
+After forced collection, one synthetic Chromium field sample showed 172.1 → 104.9 MiB of JavaScript heap in use. Separately, a constrained Chromium run with V8 old space set to 128 MiB lost the earlier renderer during entry. The candidate entered and traveled 96 tiles in 35 seconds. Both versions worked at 192 and 256 MiB. This comparison exercises JavaScript memory pressure. Physical iOS thresholds and the cause of the [Home Screen restart](../OPEN_ISSUES.md#home-screen-restart-and-frozen-field) are unresolved.
 
 ### Walking comparison on 29 December 2026
 
@@ -147,9 +163,9 @@ Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Repl
 
 ## Decision log
 
-- 2026-12-30. Planned reuse of clean ground surfaces and deferred creature and fallback crops. Compare decoded pixels through repeated camera movement and keep visible tiles and terrain fallback checks intact.
+- 2026-12-30. Reuse clean ground surfaces. Cut creature and fallback frames on demand. Compare decoded pixels through repeated camera movement and keep visible tiles and terrain fallback checks intact.
 
-- 2026-12-30. Planned. Store compact vegetation choices and expand nearby objects on demand. Keeping all the detailed plant objects alive used memory throughout play even when the camera showed only a few chunks.
+- 2026-12-30. Store compact vegetation choices and expand nearby objects on demand. Keeping all the detailed plant objects alive used memory throughout play even when the camera showed only a few chunks.
 
 - 2026-12-29. Group placement rules by layer and connect the walking checks to the final paired measurements. Independent rounding caused visible drift during travel.
 

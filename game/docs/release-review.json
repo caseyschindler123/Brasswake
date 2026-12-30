@@ -1,52 +1,130 @@
 {
-  "live": "ef1a1e96c8c1afc9657ad3408308bdb215fd1adf",
-  "inputs": "93babd05292a822b3608ccedfb25a6266ff86b6510997a2ec578740129feb94b",
+  "live": "88c57dc99a5f48528ccd57dfdd92962f58c910e0",
+  "inputs": "844525ec7c80c637fa1515d189567e9472dc876875f5fde50927bc25ce41233b",
   "templates": [
     {
-      "guide": "npcs",
-      "example": "game/src/scene_living.js",
-      "reason": "Reuse resident stop timers, public destinations, existing watch rules and normal adventurer route legs to stagger departures without changing the roster or save format."
+      "guide": "buildings",
+      "example": "game/src/landmark_footprints.js",
+      "reason": "Keep authored landmark polygons, door positions and strict edge comparisons. Only the way each coordinate pair is read changes."
     },
     {
       "guide": "assets",
       "example": "game/src/character_field.js",
-      "reason": "Match the field face selection already used at draw time. Preserve all registered clothing, player and portrait assets."
+      "reason": "Use the shipped fitting, frame ownership, anchor and detail contracts. Reuse private working surfaces and keep all final frames, silhouettes and native art intact."
+    },
+    {
+      "guide": "creatures",
+      "example": "game/src/scene_a.js",
+      "reason": "Use the existing four directional walking rows and the same crop and standing checks. The first reader prepares the pixels."
+    },
+    {
+      "guide": "menus",
+      "example": "game/src/game.js",
+      "reason": "Keep the current field HUD, chart controls and Offline play report. Only the private map surfaces and diagnostic observations change."
     }
   ],
   "dialogue": {
-    "revision": "302a61e8b798674e07b9bec398d079eeeb2aeec6a9f6487c74bdaebcbbfc7e59",
-    "unaffected": "Town stops change movement, seating and facing only. No lines, menus, prompts, conversations, named speakers or story branches change."
+    "revision": "1998ac4f1752d4551040eb501f17ea148989b31dfe0b2f5b8bf428cb5f41a499",
+    "unaffected": "The scene files change drawing surfaces, map colours, preparation of already selected images and numeric diagnostics only. No script, conversation, speaker, text, prompt or story choice changes."
   },
   "changes": [
     {
       "paths": [
-        "game/src/character_field.js"
-      ],
-      "guide": "artwork/characters.md",
-      "why": "Check that NPC entry loads the fitted face and equipment, including generic fallback where required. Keep comparison modes and image limits intact.",
-      "before": "",
-      "after": "Player warmup and portraits keep their full file lists."
-    },
-    {
-      "paths": [
-        "game/src/scene_adventurers.js",
-        "game/src/scene_b.js",
-        "game/src/scene_living.js"
+        "game/src/landmark_footprints.js"
       ],
       "guide": "world/settlements.md",
-      "why": "Check town schedules, saved transactions, open seats and interruption of ordinary pauses against the existing travel and trading rules.",
+      "why": "Compared every authored boundary, vertices and fractional approaches against the live code. Checked collision, poker and dungeon cases and movement and art guidance.",
       "before": "",
-      "after": "A save during the wait already points to the next leg."
+      "after": "Keep the strict edge comparison, fractional coordinates and existing foot offsets."
     },
     {
       "paths": [
-        "game/src/scene_living.js",
-        "game/src/scene_town_watch.js"
+        "game/src/scene_b.js"
       ],
-      "guide": "systems/law.md",
-      "why": "Check nearby patrol time and witness response with staggered departures and preserve the protection rules for staff.",
+      "guide": "world/settlements.md",
+      "why": "Checked current measured IDs, mismatched and replaced venues and preserved lamp and harbour exceptions in the field guide.",
       "before": "",
-      "after": "A guard can still detect and pursue an offender during a stop."
+      "after": "scans props in their original order and checks measured venue ownership only for relevant props."
+    },
+    {
+      "paths": [
+        "game/src/character_armed.js",
+        "game/src/character_field.js",
+        "game/src/character_identity.js"
+      ],
+      "guide": "artwork/characters.md",
+      "why": "Compared fitted pixels and anchor data, including retained poses and missing or lost workspaces. Checked the field register and the matching cloak template against the original artwork.",
+      "before": "",
+      "after": "Source sheets, completed frames and shared detail stay with their original owners."
+    },
+    {
+      "paths": [
+        "game/src/scene_a.js"
+      ],
+      "guide": "artwork/characters.md",
+      "why": "The regional preload no longer asks for a generic figure. Verified the selected hero gate, including ship failures, and checked the entry and architecture guides for existing decode and retry limits.",
+      "before": "",
+      "after": "A missing required layer must keep the gate closed."
+    },
+    {
+      "paths": [
+        "game/src/scene_a.js"
+      ],
+      "guide": "artwork/field.md",
+      "why": "Checked the creature motion guide, original directional rows and fallback palette against all 912 creature and 720 fallback frames per browser.",
+      "before": "",
+      "after": "It cuts walking frames or paints fallback people on first synchronous use."
+    },
+    {
+      "paths": [
+        "game/src/rendering/landscape.js"
+      ],
+      "guide": "artwork/field.md",
+      "why": "Compared generated vegetation through chunk boundaries and eviction. Checked habitat sound, trail and orchard readers and wilderness guidance for position and identity dependencies.",
+      "before": "",
+      "after": "Keep up to 64 expanded chunks and 1,024 expanded trees per world."
+    },
+    {
+      "paths": [
+        "game/src/rendering/projected_terrain.js",
+        "game/src/scene_b.js"
+      ],
+      "guide": "artwork/field.md",
+      "why": "Matched projected pixels through repeated movement and checked failures, clipping and lost contexts. Searched movement and camera references for discarded squares and verified the cache limit.",
+      "before": "Discard the source square after successful projection.",
+      "after": "keeps one clean source square per active overworld after successful projection."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js",
+        "game/src/scene_cartography.js",
+        "game/src/scene_regional_towns.js"
+      ],
+      "guide": "world/movement.md",
+      "why": "Compared unmasked, surveyed, hidden, private and clipped charts. Checked gameplay, chart and save references. The v2 correction describes the existing schema, with no conversion.",
+      "before": "`S.cartography.v=1` owns compact four-tile exploration groups",
+      "after": "Repeated colours along a row share one exact RGB value and a count of up to 256 tiles."
+    },
+    {
+      "paths": [
+        "game/src/scene_cartography.js"
+      ],
+      "guide": "world/movement.md",
+      "why": "Checked 64 walking map layers in each engine and compared the HUD, map modes and chart lifetime against the existing controls.",
+      "before": "",
+      "after": "Keep town charts independent. A failed redraw, detected context loss or size change requires a fresh pair."
+    },
+    {
+      "paths": [
+        "game/src/core/crash_recorder.js",
+        "game/src/game.js",
+        "game/src/scene_a.js",
+        "game/src/scene_b.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "why": "Checked previous row sizes, invalid samples and the local-only copy boundary. Verified counters in ordinary travel against existing menu and recovery guidance.",
+      "before": "",
+      "after": "Reusing an old canvas for a new tile still counts as a paint."
     }
   ]
 }

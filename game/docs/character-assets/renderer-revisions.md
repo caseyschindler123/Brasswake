@@ -35,7 +35,7 @@ The earlier armed renderer also changed at `8f47b096`. Its placement metadata no
 
 The pre-change comparison at `e0e844ab` includes the decode limit, timeout handling, field face selection and warmups in `1fecaf9d`, `a585f9c4`, `dd0f5256` and `f4505f98`. Those changes postdate the earlier field input table. The following raw source revisions keep the current bank digest and update only the private fitting surfaces in the three drawing modules. The [armed template](../../tools/character-armed/runtime.js) and its production copy keep the same W30 painting block.
 
-| File | Planned SHA-256 | SHA-256 at e0e844ab |
+| File | SHA-256 | SHA-256 at e0e844ab |
 | --- | --- | --- |
 | [character_field.js](../../src/character_field.js) | `e32edde46636c98d31fd0b1b5d34130cb77e3766bc19bdf9297fe58d3ad4d609` | `9f2d533060c2a7c7b42fbc4b4f20f9c7c447545a3dce284c3acc4c4787b9963f` |
 | [character_identity.js](../../src/character_identity.js) | `3e14f635becc652fe3ed28eb821defe13fd99157a91977b18e462f876cf11ab7` | `af0dcf4d90609cb470990db195e448146f868a700f0e0d5b4f0e25ada7184f83` |
@@ -46,7 +46,9 @@ Recheck the source at both stages. The field rendering changes in `d37a69bb` and
 
 ## Decision log
 
-- 2026-12-30. Planned registration of the private working surfaces. Retain the earlier input records and check the field paintings independently.
+- 2026-12-30. Matched the original image and detail pixels, anchors and metadata in 4,462 synthetic cases per browser across desktop Chromium and WebKit, including 117 retained-pose checks per engine. The integrated renderer passed all 14 input checks, 1,189 painted asset checks and 6,720 field registrations. The private W32 study was unavailable. The released W30 painting block matched byte for byte.
+
+- 2026-12-30. Register the private working surfaces. Retain the earlier input records and check the field paintings independently.
 
 - 2026-12-29. Confirm the field build revisions as shipped. Preserve the earlier reference digests.
 
