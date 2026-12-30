@@ -121,7 +121,7 @@ const MenuSessionViews = (() => {
           select('hairstyle', 'Hair style', data.hairstyle, data.hairstyles[data.body]),
           select('hc', 'Hair color', data.hc, data.hairColors),
           ...(data.weapon ? [select('weapon', 'Starting weapon', data.weapon,
-            choices([['swords','Sword · Skill 40'],['archery','Bow · Skill 40']]))] : [])
+            choices([['swords','Sword · Skill 40'],['axes','Axe · Skill 40'],['maces','Mace · Skill 40'],['archery','Bow · Skill 40']]))] : [])
         ], { layout: 'appearance', preview: true, hairstyles: data.hairstyles }),
           actionLayout: 'list',
           actions: [

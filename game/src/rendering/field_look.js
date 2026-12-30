@@ -59,6 +59,8 @@ const CharacterFieldLook = (() => {
   };
   const families = {
     swords: ['w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'arming', 'falchion'],
+    axes: ['w3','w4'],
+    maces: ['w5','w6'],
     fencing: ['w7', 'w14', 'w15', 'w16', 'rapier', 'halberd'],
     archery: ['w25', 'w26', 'w27'],
     magery: ['w8', 'w9', 'w10', 'w11', 'w12', 'w13', 'off-book', 'off-orb', 'none']
@@ -104,7 +106,7 @@ const CharacterFieldLook = (() => {
     const key = attack?.technique;
     const backstab = key === 'backstab' || key === 'fencing.backstab';
     const def = techniques.get(key);
-    const family = backstab ? 'fencing' : def?.discipline;
+    const family = backstab || def?.discipline==='theft' ? 'fencing' : def?.discipline;
     const cast = (family || attack?.skill) === 'magery';
     if (key === 'brace' && actions[left] === 'block') {
       primary = left;

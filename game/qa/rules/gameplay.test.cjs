@@ -80,7 +80,7 @@ test('the guided hunt keeps five actions with the help tier through its final st
 });
 
 test('paused combat never spends recovery time and moving only slows certain weapons', () => {
-  for (const [weapon, remaining] of [['swords',2], ['magery',1], ['archery',1.65]]) {
+  for (const [weapon, remaining] of [['swords',2], ['axes',2], ['maces',2], ['magery',1.65], ['archery',1.65], ['support',1]]) {
     const state = Combat.recovery(2, weapon);
     Combat.advanceRecovery(state, 60, false, true);
     assert.equal(state.remaining, 2);
