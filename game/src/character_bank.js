@@ -43,7 +43,7 @@ function createClothStorage(){
       layouts.set(name+'.webp',{x,y,w,h,cols:name.endsWith('1')?6:7});
     }
   }
-  async function pack(file,source){
+  async function pack(file,source,reserve){
     const layout=layouts.get(file);
     if(!layout||typeof createImageBitmap!=='function')return source;
     const {x,y,w,h,cols}=layout,cw=224,ch=272,rows=10;
@@ -55,6 +55,9 @@ function createClothStorage(){
         sheet=document.createElement('canvas');
         sheet.width=w*cols;sheet.height=h*rows;
       }
+      // The page fallback can own both the canvas and a copy. Transferring
+      // an offscreen bitmap transfers its existing pixels instead.
+      reserve?.(w*cols*h*rows*(sheet.transferToImageBitmap?4:8));
       const g=sheet.getContext('2d',{willReadFrequently:true});
       if(!g||g.isContextLost?.())return source;
       g.imageSmoothingEnabled=false;
@@ -93,7 +96,8 @@ const CharacterBank=(()=>{
   // Paths are from the fixed pack. Never retain an evicted image for diagnostics.
   const admitted=new Set();
   let readmissions=0,readmittedBytes=0;
-  let used=0,revision=0,decoding=0,servedVisible=false;
+  let used=0,revision=0,decoding=0,servedVisible=false,reserved=0;
+  let packedSheets=0,sourceBytes=0;
   let admittedBytes=0,evictedBytes=0,evictions=0,peakBytes=0,peakDecoding=0,decodeFailures=0;
   const path=k=>CharacterData.routes[k];
   const url=k=>path(k)?'art/characters/'+path(k):null;
@@ -132,32 +136,48 @@ const CharacterBank=(()=>{
       });
     }
   }
+  function makeRoom(bytes){
+    while(ready.size&&used+reserved+bytes>budget){
+      const [id,old]=ready.entries().next().value;
+      const size=old.width*old.height*4;
+      evictions++;evictedBytes+=size;used-=size;
+      ready.delete(id);
+    }
+  }
   async function decode(key,p){
-    let timer;
+    let timer,expired=false,space=0;
+    function release(){reserved-=space;space=0}
     try{
       const im=new Image();
       im.decoding='async';
       im.src=url(key);
       // A stalled iOS decode must not occupy one of the two slots forever.
       // A late completion cannot enter the bank after timeout or retry.
-      const decoded=im.decode().then(()=>/^(armor|clothing)\/cloth\//.test(p)?cloth.pack(p.split('/').pop(),im):im);
+      const decoded=im.decode().then(()=>{
+        if(expired)return im;
+        peakBytes=Math.max(peakBytes,used+reserved+im.width*im.height*4);
+        if(!/^(armor|clothing)\/cloth\//.test(p))return im;
+        return cloth.pack(p.split('/').pop(),im,bytes=>{
+          space=bytes;reserved+=bytes;
+          makeRoom(0);
+          peakBytes=Math.max(peakBytes,used+reserved+im.width*im.height*4);
+        });
+      });
       let image;
       if(typeof setTimeout==='function'){
         image=await Promise.race([decoded,new Promise((_,reject)=>{
           timer=setTimeout(()=>{
+            expired=true;
             reject(Error('Character image timed out'));
             im.removeAttribute('src');
           },60000);
         })]);
       }else image=await decoded;
       const bytes=image.width*image.height*4;
-      peakBytes=Math.max(peakBytes,used+im.width*im.height*4+(image===im?0:bytes));
-      while(ready.size&&used+bytes>budget){
-        const [id,old]=ready.entries().next().value;
-        const size=old.width*old.height*4;
-        evictions++;evictedBytes+=size;used-=size;
-        ready.delete(id);
-      }
+      release();
+      makeRoom(bytes);
+      sourceBytes+=im.width*im.height*4;
+      if(image!==im)packedSheets++;
       used+=bytes;admittedBytes+=bytes;
       if(admitted.has(p)){readmissions++;readmittedBytes+=bytes}
       else admitted.add(p);
@@ -170,6 +190,7 @@ const CharacterBank=(()=>{
       failed.set(key,Date.now()+4000);
       return null;
     }finally{
+      release();
       if(timer!==undefined)clearTimeout(timer);
     }
   }
@@ -193,7 +214,7 @@ const CharacterBank=(()=>{
   const motions=()=>typeof FieldMotion==='undefined'?null:FieldMotion;
   function status(){
     const motion=motions()?.status();
-    return {pending:active.size+(motion?.pending||0),loaded:ready.size,used,
+    return {pending:active.size+(motion?.pending||0),loaded:ready.size,used,reserved,sourceBytes,packedSheets,
       revision:revision+(motion?.revision||0),failed:[...failed.keys()],
       admissions:revision,evictions,admittedBytes,evictedBytes,peakBytes,readmissions,readmittedBytes,
       decoding,queued:waiting.size,peakDecoding,decodeFailures};

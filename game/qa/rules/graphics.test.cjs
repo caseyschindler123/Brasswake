@@ -99,6 +99,38 @@ test('compact walk and run sheets restore native coordinates and keep scaled sou
   }
 });
 
+test('in-flight gait copies share the bank limit and a failed compact copy keeps the original',async()=>{
+  const pending=[];
+  class Image{
+    async decode(){
+      [this.width,this.height]=this.src.endsWith('old')?[5120,5120]:[1344,2720];
+    }
+  }
+  const routes={old:'old',one:'armor/cloth/plate-m1.webp',two:'armor/cloth/chain-m1.webp'};
+  const document={createElement:()=>({getContext:()=>({drawImage(){}})})};
+  const createImageBitmap=({width,height})=>new Promise((resolve,reject)=>
+    pending.push({resolve:()=>resolve({width,height}),reject}));
+  const fixture=vm.runInNewContext(characterRuntime('bank')+'\nCharacterBank',{
+    Image,document,createImageBitmap,CharacterData:{routes}
+  });
+  await fixture.load('old');
+  const tasks=[fixture.load('one'),fixture.load('two')];
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(pending.length,2);
+  const state=fixture.status();
+  assert.equal(state.evictions,1);
+  assert.equal(state.reserved,8*60*(150*216+147*216));
+  assert(state.used+state.reserved<=112*1024*1024);
+  pending[0].resolve();pending[1].reject(Error('No bitmap space'));
+  const [packed,original]=await Promise.all(tasks);
+  assert.equal(packed.width,900);
+  assert.equal(original.width,1344);
+  assert.equal(fixture.status().reserved,0);
+  assert.equal(fixture.status().sourceBytes,4*(5120**2+2*1344*2720));
+  assert.equal(fixture.status().packedSheets,1);
+  assert.equal(fixture.status().decodeFailures,0);
+});
+
 test('character decodes share requests, leave room for visible sheets and drain after errors', async () => {
   const started = [], complete = new Map();
   const routes = {a:'a',alias:'a',b:'b',c:'c',d:'d',e:'e',f:'f'};
