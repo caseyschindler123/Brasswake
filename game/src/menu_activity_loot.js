@@ -14,6 +14,7 @@ const MenuActivityLoot = (() => {
         { id: 'loot.less', label: '−', role: 'secondary', command: 'loot.less' },
         { id: 'loot.amount', label: 'Take amount', role: 'primary', command: 'loot.amount' },
         { id: 'loot.extra', label: '+', role: 'secondary', command: 'loot.extra' },
+        { id: 'loot.leave', label: 'Leave', role: 'secondary', command: 'loot.leave' },
         { id: 'loot.more', label: 'Next pile', role: 'secondary', command: 'loot.more' }
       ] }
   ];
@@ -182,16 +183,52 @@ const MenuActivityLoot = (() => {
       if(item.count>1)add('loot.less');
       add('loot.amount',item.count>1?'Pick up '+quantity:'Pick up');
       if(item.count>1)add('loot.extra');
-      if(left>1)add('loot.more','Next item');
     }
+    add('loot.leave','Leave');
+    if(!expired && left>1)add('loot.more','Next item');
     const preview={icon:item.icon,label:item.label+(item.count>1?' ×'+item.count:''),
-      note:[item.weight,item.expiry].filter(Boolean).join(' · '),detail:item.detail};
-    return {contextId,title:'On the ground',layout:'side-sheet',workspaceId:contextId,
+      brief:item.brief||item.weight,
+      note:[item.weight,item.expiry,item.detail].filter(Boolean).join(' · ')};
+    return {contextId,title:item.label,layout:'side-sheet',workspaceId:contextId,
       preview,actions,message:notice||item.takeReason};
   }
 
-  function groundWorkspace(id,preview,art) {
-    let root;
+  // WebKit can defer the first CSS sheet paint on a newly opened drop.
+  // Warm one visible sheet per marker without delaying input or retaining images.
+  const groundSheets=new WeakMap();
+  function warmGroundArt(marker,icon) {
+    const sheet=icon.querySelector('.ico')?.style.backgroundImage;
+    const url=/^url\(["']?(.+?)["']?\)$/.exec(sheet)?.[1];
+    if(!marker || !url || groundSheets.get(marker)===url)return;
+    groundSheets.set(marker,url);
+    const image=new Image();
+    image.src=url;
+    image.decode?.().catch(()=>{
+      if(groundSheets.get(marker)===url)groundSheets.delete(marker);
+    });
+  }
+
+  function groundWorkspace(id,preview,art,marker,leave) {
+    let root,page,host,resize,motion,lastTransform;
+    function dismiss(event) {
+      if(event.target===host && !page.hidden && !page.inert)leave();
+    }
+    function place() {
+      if(!marker?.isConnected || !page.isConnected || page.hidden)return;
+      const area=host.getBoundingClientRect(),anchor=marker.getBoundingClientRect();
+      const x=anchor.left+anchor.width/2-area.left;
+      const y=anchor.top+anchor.height/2-area.top;
+      const w=page.offsetWidth,h=page.offsetHeight,gap=anchor.height/2+5;
+      const left=Math.max(8,Math.min(area.width-w-8,x-w/2));
+      // A drop at the player's feet otherwise puts the card over their body.
+      const underfoot=Math.abs(x-area.width/2)<anchor.width && Math.abs(y-area.height/2)<anchor.height;
+      const below=(underfoot || y-gap-h<8) && y+gap+h<=area.height-8;
+      const top=Math.max(8,Math.min(area.height-h-8,below?y+gap:y-gap-h));
+      page.style.left=Math.round(left)+'px';
+      page.style.top=Math.round(top)+'px';
+      page.style.setProperty('--tip-x',Math.max(14,Math.min(w-14,x-left))+'px');
+      page.dataset.dropSide=below?'below':'above';
+    }
     return {
       id:'drop:'+id+':'+JSON.stringify(preview),
       mount(slot) {
@@ -206,12 +243,39 @@ const MenuActivityLoot = (() => {
         const icon=add(root,'span');
         icon.setAttribute('aria-hidden','true');
         icon.innerHTML=art(preview.icon);
+        warmGroundArt(marker,icon);
         const caption=add(root,'div');
         add(caption,'strong',preview.label);
-        if(preview.note)add(caption,'div',preview.note);
-        if(preview.detail)add(caption,'div',preview.detail);
+        if(preview.brief)add(caption,'div',preview.brief);
+        if(preview.note)caption.setAttribute('aria-description',preview.note);
+        page=slot.closest('.menu-ui-page');
+        host=page.parentElement;
+        host.addEventListener('click',dismiss);
+        resize=new ResizeObserver(place);
+        resize.observe(host);
+        resize.observe(page);
+        if(marker){
+          // Projection may write the same transform every frame. Only read
+          // geometry after a real camera change or a change of card size.
+          lastTransform=marker.style.transform;
+          motion=new MutationObserver(()=>{
+            if(lastTransform===marker.style.transform)return;
+            lastTransform=marker.style.transform;
+            place();
+          });
+          motion.observe(marker,{attributes:true,attributeFilter:['style']});
+        }
       },
-      dispose(){root?.remove();}
+      dispose(){
+        host?.removeEventListener('click',dismiss);
+        resize?.disconnect();
+        motion?.disconnect();
+        if(page){
+          delete page.dataset.dropSide;
+          for(const name of ['left','top','--tip-x'])page.style.removeProperty(name);
+        }
+        root?.remove();
+      }
     };
   }
 

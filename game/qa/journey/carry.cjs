@@ -146,10 +146,39 @@ async function run(ctx){
     await use(page.getByRole('button',{name:'Pick up dropped items',exact:true}));
   }
   const drop=page.locator('[data-menu-page="loot"]:visible');
-  await drop.locator('.ground-preview .ico').waitFor();
+  const checkCard=async()=>{
+    await drop.locator('.ground-preview .ico').waitFor();
+    await drop.locator('[data-menu-action="loot.leave"]').waitFor();
+    assert.doesNotMatch(await drop.innerText(),/On the ground/);
+    assert.equal(await drop.locator('.menu-ui-header:visible').count(),0);
+    await page.waitForFunction(()=>document.querySelector('[data-menu-page="loot"][data-drop-side]'));
+    const r=await drop.boundingBox(), anchor=await marker.boundingBox(), screen=page.viewportSize();
+    assert.ok(r.width<=316 && r.x>=0 && r.x+r.width<=screen.width && r.y>=0 && r.y+r.height<=screen.height);
+    assert.ok(anchor.x+anchor.width/2>r.x && anchor.x+anchor.width/2<r.x+r.width &&
+      (r.y+r.height<=anchor.y || r.y>=anchor.y+anchor.height),'Card points at the unobstructed marker');
+    assert.ok(r.y>=anchor.y+anchor.height,'A drop at your own feet keeps the player visible');
+    for(const box of await drop.locator('button:visible').evaluateAll(nodes=>nodes.map(node=>{
+      const {width,height}=node.getBoundingClientRect();
+      return {width,height};
+    })))assert.ok(box.width>=44 && box.height>=44,'Pickup targets stay at least 44px');
+  };
+  await checkCard();
   assert.equal(await drop.locator('.satchel-leather').count(),0);
   assert.match(await drop.innerText(),/Hide/i);
   assert.deepEqual(await status(),[22,20,1]);
+  await use(drop.getByRole('button',{name:'Leave',exact:true}));
+  await drop.waitFor({state:'hidden'});
+  assert.deepEqual(await status(),[22,20,1]);
+  await use(marker);
+  await checkCard();
+  const beforeDismiss=await page.evaluate(()=>Scene.dungeonFoot());
+  if(profile.startsWith('phone'))await page.touchscreen.tap(25,125);
+  else await page.mouse.click(25,125);
+  await drop.waitFor({state:'hidden'});
+  assert.deepEqual(await page.evaluate(()=>Scene.dungeonFoot()),beforeDismiss);
+  assert.deepEqual(await status(),[22,20,1]);
+  await use(marker);
+  await checkCard();
   // WebKit can complete the tap before the registered touch replay.
   const amount=drop.locator('[data-menu-action="loot.amount"]');
   await use(drop.locator('[data-menu-action="loot.less"]'));
@@ -161,13 +190,29 @@ async function run(ctx){
   await use(drop.getByRole('button',{name:'Pick up 20',exact:true}));
   await page.waitForFunction(()=>__bw.S.mats.hide===42);
   assert.deepEqual(await status(),[42,0,0]);
+  if(profile.startsWith('phone'))await page.setViewportSize({width:390,height:720});
+  await use(button('Bag'));
+  await bag.locator('.menu-inventory:not([aria-busy]) #doll').waitFor();
+  await select(hides);
+  await use(hides);
+  await use(page.locator('[data-menu-action="bag.drop"]:visible'));
+  await qty.fill('1');
+  await use(page.locator('.carry-panel .carry-confirm'));
+  await page.waitForFunction(()=>__bw.S.mats.hide===41);
+  await use(marker);
+  await checkCard();
+  assert.deepEqual(await drop.locator('button:visible').allTextContents(),['Pick up','Leave']);
+  assert.ok((await drop.boundingBox()).width<=224);
+  assert.deepEqual((await status()).slice(0,2),[41,1]);
+  await use(drop.getByRole('button',{name:'Pick up',exact:true}));
+  await page.waitForFunction(()=>__bw.S.mats.hide===42);
+  assert.deepEqual(await status(),[42,0,0]);
   // Overfill a single bag and provide a known shield for the empty-slot picker.
   const shieldId=await page.evaluate(()=>{
     const shield=__bw.makeItem('common',1,'shield',undefined,{archetype:'Wooden Shield'});
     __bw.S.inv.push(shield,...Array.from({length:33},()=>__bw.makeItem('common',1,'weapon','swords')));
     return shield.id;
   });
-  if(profile.startsWith('phone'))await page.setViewportSize({width:390,height:720});
   await use(button('Bag'));
   const grid=bag.locator('[data-inventory-group="items"] .menu-inventory-grid');
   const shield=bag.locator('[data-gear-slot="shield"]');

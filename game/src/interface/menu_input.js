@@ -264,6 +264,10 @@ const MenuInput = (() => {
     }
 
     function canReplayTouch(ctx, button) {
+      // The transparent space around a loose item closes just that preview.
+      // WebKit can omit the click on this non-button just as it can on Leave.
+      if (button === host && ctx?.area === host && ctx.entry.pageId === 'loot' && !ctx.dialog)
+        return !!host.querySelector('[data-menu-page="loot"]:not([hidden],[inert]) .ground-preview');
       return touchButton(ctx, button) || ctx?.hudButton === button ||
         disclosureTouchControl(ctx, button) || activityTouchControl(ctx, button) || examTouchControl(ctx, button) || carryTouchControl(ctx, button);
     }
