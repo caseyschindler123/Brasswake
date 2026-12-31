@@ -231,20 +231,50 @@
       let stance=null;
       const fixed=WorldAtlas.fishingDestinations.get(e.fid);
       const seed=fixed?.water||(e.fid==='f1-0'?Geography.fromTownSurvey(1,266,954):[e.x,e.y]);
-      const at=shorelineRing(m,seed,(x,y)=>{
+      const usable=(x,y,from=null,view=m)=>{
         const i=y*m.w+x,occupant=m.occ.get(i);
-        if(e.r!==5&&m.reg[i]!==e.r||!BoatRoutes.castWater(m,x,y)||occupant&&occupant!==e)return false;
+        if(e.r!==5&&m.reg[i]!==e.r||!BoatRoutes.castWater(view,x,y)||occupant&&occupant!==e)return false;
         const surveyed=fixed&&x===fixed.water[0]&&y===fixed.water[1];
         if(e.r===5&&!surveyed&&lakeObstacles.has(i))return false;
         if((x!==e.x||y!==e.y)&&waters.some(other=>other!==e&&Math.hypot(other.x-x,other.y-y)<16))
           return false;
-        const published=surveyed&&fixed.approach;
+        const published=from||surveyed&&fixed.approach;
         const bank=published&&chartDry(m,...published)&&reachable[published[1]*m.w+published[0]]&&
-          BoatRoutes.shoreCastClear(m,...published,x,y)?published:chartFishingBank(m,x,y,e.r,reachable);
+          BoatRoutes.shoreCastClear(view,...published,x,y)?published:from?null:chartFishingBank(view,x,y,e.r,reachable);
         if(!bank||e.r===5&&m.reg[bank[1]*m.w+bank[0]]!==5)return false;
         stance=bank;
         return true;
-      },e.fid==='f1-pier'?6:searchRadius);
+      };
+      // The final water survey may put the original float in thin wash.
+      // Cast farther from the first fitted dry step before moving a station.
+      // Prefer its own habitat and body. Keep the pier lesson on its fixed search.
+      let at=null;
+      if(m.waterBed&&e.castAt&&e.fid!=='f1-pier'){
+        // The first fit predates roads, piers and obstacle placement. Recover
+        // the previous legal station on the finished map before retargeting.
+        const prior=Object.create(m);
+        prior.waterBed=null;
+        const [ox,oy]=!fixed&&usable(e.x,e.y,e.castAt,prior)?[e.x,e.y]:
+          shorelineRing(m,seed,(x,y)=>usable(x,y,null,prior),searchRadius)||[e.x,e.y];
+        const origin=stance||e.castAt;
+        if(usable(ox,oy,origin))at=[ox,oy];
+        else{
+          const original=BoatRoutes.waterProfile(m,ox,oy);
+          if(original)for(const [dx,dy] of fishingShoreOffsets){
+            const x=origin[0]+dx,y=origin[1]+dy;
+            if(!usable(x,y,origin))continue;
+            const next=BoatRoutes.waterProfile(m,x,y);
+            if(next?.bodyId!==original.bodyId||next.reachId!==original.reachId)continue;
+            if(next.habitat===original.habitat){at=[x,y];break;}
+            at??=[x,y];
+          }
+          if(!at&&original){
+            const kind=Hydrology.sample(m,ox+.5,oy+.5).kind;
+            if(WaterDepth.shelter(m,ox,oy,kind)&&usable(ox,oy,origin))at=[ox,oy];
+          }
+        }
+      }
+      at??=shorelineRing(m,seed,usable,e.fid==='f1-pier'?6:searchRadius);
       if(!at)throw Error('No reachable offshore casting water for '+e.fid);
       const [x,y]=at;
       const site=m.sites.find(s=>s.id===e.fid);
@@ -299,6 +329,28 @@
         const entry = [b.x + d.outside.x, b.y + d.outside.y];
         destination('civic' + r, r, 'poi', b.name, [b.x + (b.w >> 1), b.y + (b.h >> 1)], nearest(...entry, 3, accessible));
       }
+    }
+    if (m.livingWaters) {
+      // These are surveyed dry approaches, not promises of a live patch. Keep
+      // existing station IDs, travel rights and stock independent of the guide.
+      const banks=[[945,2121],[1622,2688],[1330,1941],[1105,1640],
+        [384,1329],[1552,1132],[1565,474],[834,737]];
+      banks.forEach(([bx,by],index)=>{
+        const r=index+1;
+        const at=nearest(bx,by,5,(x,y)=>{
+          if(!accessible(x,y)||!chartDry(m,x,y))return false;
+          return fishingShoreOffsets.some(([dx,dy])=>{
+            const target={x:x+dx,y:y+dy};
+            const water=BoatRoutes.fishableWater(m,{x,y},target);
+            return water?.patchReachable&&FishingCatalog.eligible({
+              site:water,profile:water,skill:0,tackle:'plain',access:'shore',time:.5
+            }).some(row=>!row.denominator);
+          });
+        });
+        if(!at)return;
+        const bank=destination('bank:'+r,r,'waterside',host.regionName(r)+' fishing bank',at,at);
+        bank.bankGuide=true;
+      });
     }
     for (const e of m.ents) {
       const site = [e.x, e.y], r = e.r;

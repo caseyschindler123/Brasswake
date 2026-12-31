@@ -13,7 +13,7 @@ const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',maxBuffer
 const guides=new Set(['01_ARCHITECTURE','02_GAMEPLAY','03_ART_STYLE','04_WRITING_STYLE','WORLD_ROUTES',
   'MOUNTAINS_AND_CAVES','DUNGEON_DESIGN','TOWN_DESIGN','STORY_BIBLE','CREATURE_ANIMATION',
   'systems/characters','systems/inventory','systems/equipment','systems/combat','systems/economy',
-  'systems/professions','systems/fishing','systems/housing','systems/sql-mastery','systems/saves',
+  'world/living-islands','world/living-channels','systems/living-fisheries','systems/professions','systems/fishing','systems/housing','systems/sql-mastery','systems/saves',
   'systems/menus','systems/audio','systems/law','systems/card-room',
   'world/movement','world/calendar','world/wilderness','world/settlements','world/dungeons',
   'story/pilgrimage','story/arrival','story/dojos','artwork/characters','artwork/field'

@@ -29,7 +29,9 @@ test('Grand timing excludes SQL, includes missed attacks and waits for the commi
   assert.equal(fights.advanceClock(timer,.01,false,false),'No attacks left');
   assert.equal(fights.advanceClock(fights.clock(8,'official'),45,false,false),'Time expired');
 });
-const scene = ['scene_pilgrimage_stadium','scene_pilgrimage'].map(name =>
+const field=fs.readFileSync(sourcePath('scene_a'),'utf8');
+const scene = field.slice(field.indexOf('const surfaceTextureScale='),field.indexOf('function gpat('))+
+  ['scene_pilgrimage_stadium','scene_pilgrimage'].map(name =>
   fs.readFileSync(require.resolve('../../src/'+name),'utf8')).join('\n');
 
 // Run the outdoor lifecycle and the actual renderer. Record the visible pass
@@ -40,16 +42,18 @@ function stage(pitch, mode = 'official', fighter = competition.exhibition(pitch.
     pilgrimageGrounds:new Map([[pitch.id,pitch]])};
   const noop = ()=>{};
   const inert = new Proxy({},{get:()=>noop});
-  const paint = new Proxy({createLinearGradient:()=>inert,createRadialGradient:()=>inert},
+  const ground=[];
+  const paint = new Proxy({createPattern:im=>({setTransform:scale=>ground.push([im.name,...scale])}),createLinearGradient:()=>inert,createRadialGradient:()=>inert},
     {get:(obj,key)=>obj[key] || noop});
   const context = {
+    ground,DOMMatrix:class {scale(x,y){return [x,y];}},
     PilgrimageCompetition:competition, PilgrimageCompetitionGrounds:grounds,
     PilgrimageCompetitionFight:require(sourcePath('pilgrimage_competition_fight')),
     ActorRig:require('../../src/actor_rig'), K:3,T:16,TALLY_ADULT_SCALE:.85,vw:178,
     world,map:world,P:{fx:pitch.gate[0],fy:pitch.gate[1]},clearSight:()=>true,
     host:{calendar:()=>({...calendar.normalize(),elapsedMs:calendar.phaseStart(1,'day')})},tacticalClock:5000,performance,
     mk:(width,height)=>({width,height,getContext:()=>paint}),
-    img:name=>({ok:true,im:{name}}),humanShadow:()=>({name:'shadow'}),
+    img:name=>({ok:true,im:{name,width:512,height:512}}),humanShadow:()=>({name:'shadow'}),
     npcFrame:(look,pose,actor)=>({name:actor===caller?'caller':actor.pilgrimageFighter,
       pose,width:32,height:64}),
     sceneGroundPoint:(x,y,z)=>[16*(x-y),8*(x+y)-13*z],
@@ -148,5 +152,18 @@ test('no award for an ordinary win, draw, concession, defeat, failed write or un
     if (mode!=='official') assert.deepEqual(frame(400).images,[]);
     finish(result && {kind:'mark',outcome:'win',...result},back);
     assert.deepEqual(frame(2000).images,[]);
+  }
+});
+
+test('all tournament pitches and rims follow world material size on the first bake only',()=>{
+  const pitches=['trail','planks','trail','planks','dry','dry','trail','beach'];
+  for(const [i,name] of pitches.entries()){
+    const {frame,context}=stage(grounds.surveyed(i+1));
+    frame(30);
+    const count=context.ground.length;
+    if(name!=='dry')assert.ok(context.ground.some(([f,x,y])=>f==='g/'+name+'.webp'&&x<1&&y<1),name);
+    assert.ok(context.ground.some(([f])=>f==='g/marble.webp'||f==='g/planks.webp'));
+    frame(500);
+    assert.equal(context.ground.length,count);
   }
 });

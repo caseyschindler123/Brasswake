@@ -1,83 +1,190 @@
 {
-  "live": "7d4d0b14ac6ca9aea7f085ae0330555d74c2569b",
-  "inputs": "f6e7a88ca92ac06491ae62d460f6bb60d378a6afa4a7fed472e821fd3e1404c0",
+  "live": "dd212646f9fdb74296ada0da39807dbe45de8c41",
+  "inputs": "af83c68789375c108d56ca2c65693169ff84ff15063827d51650cd6817dfd185",
   "templates": [
+    {
+      "guide": "assets",
+      "example": "game/docs/03_ART_STYLE.md",
+      "reason": "Use the existing packed landscape and object cuts. Check full painted stone beside a standing actor and preserve ground anchors."
+    },
     {
       "guide": "menus",
       "example": "game/src/interface/menu_quickbar.js",
-      "reason": "Use the live action projection, binding kinds, and the existing painted cells. Preserve the padlock, menu drag targets, activation and cooldown ownership."
-    },
-    {
-      "guide": "menus",
-      "example": "game/src/menu_activity_loot.js",
-      "reason": "Use the existing loose-item activity with the same claim, quantity and transfer validation. Keep the multi-item corpse satchel separate."
-    },
-    {
-      "guide": "assets",
-      "example": "game/src/scene_estates.js",
-      "reason": "Fit the six painted fixtures at the existing room anchor. Share the estate projection and inventory image resolver with the rest of the room."
+      "reason": "Retain the hold to inspect a patch and tap to act. Put signs on the existing inspection, map and Almanac surfaces."
     }
   ],
   "dialogue": {
-    "revision": "424784d97170ef5397a0ea6794664c2350316411d79efbaab3878a8328e75935",
-    "unaffected": "Only field shortcuts, loose loot controls and the painting of equipment displays change. No speakers, scripted exchanges, scene choices or saved dialogue consequences change."
+    "revision": "39c3f2cec86ee6d58e2126db02ea8bf5911c4e6c86506bc8c27bf49b90194c49",
+    "unaffected": "The new words are map labels, habitat hints, seasonal notices and fishing records. No conversation, speaker, choice or scripted scene changes."
   },
   "changes": [
     {
       "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_quickbar.css",
-        "game/src/interface/menu_quickbar.js"
-      ],
-      "guide": "systems/menus.md",
-      "before": "drag a usable entry onto a numbered slot",
-      "after": "Field shortcuts show their paintings without permanent names, slot numbers or cost labels.",
-      "why": "Quickbar bindings, corpse bag and criminal snooping verify real stock including zero, names and odds, the narrow rail, lock and edit flow. Checked inventory, character, skill and combat guides for references to persistent labels."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_quickbar.css",
-        "game/src/interface/menu_quickbar.js"
-      ],
-      "guide": "systems/menus.md",
-      "before": "",
-      "after": "Releasing dismisses the card without using the shortcut.",
-      "why": "WebKit inspection followed by a normal tap consumes one loaf in total. Chromium touch, drag cancellation and reload checks preserve the assigned items and normal tap behavior. Combat and inventory still own cost and readiness."
-    },
-    {
-      "paths": [
-        "game/art/",
         "arttools/packed_manifest.json",
-        "game/src/scene_estates.js"
-      ],
-      "guide": "systems/housing.md",
-      "before": "",
-      "after": "The rack and weapon follow the wall angle together.",
-      "why": "The supplied fixture atlas uses a separate inventory layer for the displayed item. The graphics tests check each turn and finish. The cottage journey checks a broad axe swapped for a crossbow, robe placement, rejected types and saved identities. Checked existing ownership and packing rules in housing and inventory. The cottage capture waits for the actual crossbow and robe to paint after closing Furnish."
-    },
-    {
-      "paths": [
-        "game/src/scene_estates.js",
         "game/art/"
       ],
-      "guide": "03_ART_STYLE.md",
-      "before": "This applies to generated assets and code-drawn details alike.",
-      "after": "Every in-game image must use authored artwork.",
-      "why": "The estate renderer now projects finished paintings. Project instructions, the artwork index and asset guide refer to the same rule. Empty and fitted views verify the artwork and independent equipment. The rule supersedes historical permission to create substitute imagery in code."
+      "guide": "artwork/field.md",
+      "before": "",
+      "after": "about 3 MiB of decoded pixels together.",
+      "why": "Keep hashes for both paintings and identify packed derivatives."
+    },
+    {
+      "paths": [
+        "game/src/bundle.json",
+        "game/src/scene_world.js"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "",
+      "after": "Existing households keep their geography. Both surveys show bank height and underwater footing.",
+      "why": "Load water modules in the field and select a household map before surface preparation."
+    },
+    {
+      "paths": [
+        "game/src/geography.js",
+        "game/src/hydrology.js",
+        "game/src/world/living_channels.js",
+        "game/src/scene_routes.js"
+      ],
+      "guide": "world/living-channels.md",
+      "before": "",
+      "after": "assigns gravel to the inside shelf and a steep drop to the outer ledge",
+      "why": "Fit surveyed channel paths and preserve existing travel anchors, crossing heights and river flow."
+    },
+    {
+      "paths": [
+        "game/src/world/water_depth.js",
+        "game/src/player/water_locomotion.js",
+        "game/src/scene_water_locomotion.js",
+        "game/src/scene_regional_grade.js"
+      ],
+      "guide": "world/movement.md",
+      "before": "",
+      "after": "A steep rock edge can enter swimming water in one step.",
+      "why": "Use the surveyed bed for grade, contact and current movement. Keep every stream wadeable."
+    },
+    {
+      "paths": [
+        "game/src/world/living_islands.js",
+        "game/src/scene_personal_boats.js",
+        "game/src/boat_routes.js"
+      ],
+      "guide": "world/living-islands.md",
+      "before": "",
+      "after": "The island compass points to a suitable berth.",
+      "why": "Check hull and shore access at the destination without a blocking ocean path search."
+    },
+    {
+      "paths": [
+        "game/src/character_worlds.js",
+        "game/src/progression_reset.js",
+        "game/src/world_expansion_fishing.js"
+      ],
+      "guide": "systems/saves.md",
+      "before": "",
+      "after": "An existing household without that explicit revision keeps the original channels and islands",
+      "why": "Protect the survey through normalization, reset and reconciliation of old fishing reservations."
     },
     {
       "paths": [
         "game/src/game.js",
-        "game/src/interface/menu_input.js",
-        "game/src/interface/menu_inventory.css",
-        "game/src/menu_activity_loot.js",
+        "game/src/interface/cartography_screen.js",
+        "game/src/scene_cartography.js",
+        "game/src/fishing_cast.js",
+        "game/src/boat_routes.js"
+      ],
+      "guide": "systems/fishing.md",
+      "before": "",
+      "after": "The eight bank markers guide players to dry ground.",
+      "why": "Keep bank destinations separate from timed patches and verify a cast before reserving stock."
+    },
+    {
+      "paths": [
+        "game/src/economy/living_fisheries.js",
+        "game/src/fishing_catalog.js",
+        "game/src/fishing_habitats.js",
+        "game/src/game.js"
+      ],
+      "guide": "systems/living-fisheries.md",
+      "before": "",
+      "after": "An anonymous sign can help you prepare even if you lack the required skill.",
+      "why": "Use habitat, rig, season and location gates for local discoveries and bind assistance to settled casts."
+    },
+    {
+      "paths": [
+        "game/src/economy/fishing_seasons.js",
+        "game/src/game.js"
+      ],
+      "guide": "world/calendar.md",
+      "before": "",
+      "after": "Revised worlds give a water type to check beside each regional run in the Almanac.",
+      "why": "Tie forecasts to existing run dates and show the likely water during each part of the run."
+    },
+    {
+      "paths": [
+        "game/src/rendering/northern_biomes.js",
+        "game/src/rendering/terrain_edges.js",
+        "game/src/scene_a.js",
         "game/src/scene_b.js"
       ],
-      "guide": "systems/inventory.md",
-      "before": "Tap it to preview the item and choose how much to pick up.",
-      "after": "A small parchment card points to the item.",
-      "why": "The preview crops the same painted sheet cell as the field marker. The carry journey verifies that match, controls, reloading, Leave and outside dismissal without travel or transfer. Corpses retain the satchel. Searched menu, travel and inventory instructions for the earlier pickup wording."
+      "guide": "artwork/field.md",
+      "before": "",
+      "after": "The field texture repeats its 512 pixels over about three tiles at 28% linear scale.",
+      "why": "Fit leaves and ground materials to world scale, soften northern edges and align shore details across field chunks."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js"
+      ],
+      "guide": "MOUNTAINS_AND_CAVES.md",
+      "before": "",
+      "after": "both the arch face and the base use the full 129 × 150 opening",
+      "why": "Use the original ridge sheet at Highwatch with the original arch as fallback."
+    },
+    {
+      "paths": [
+        "game/src/scene_dungeon_diagonal.js"
+      ],
+      "guide": "world/dungeons.md",
+      "before": "",
+      "after": "Ground quadrants, raised stone, stairs and doorway trim share the opaque crop.",
+      "why": "Remove the transparent margin on the second floor sheet at every call site."
+    },
+    {
+      "paths": [
+        "game/src/scene_pilgrimage_stadium.js"
+      ],
+      "guide": "story/dojos.md",
+      "before": "",
+      "after": "Keep the entrance apron fitted to the gate.",
+      "why": "Apply the same texture sizing in the arena ground cache without changing the entrance."
+    },
+    {
+      "paths": [
+        "game/src/scene_routes.js",
+        "game/src/world/living_channels.js"
+      ],
+      "guide": "world/living-channels.md",
+      "before": "",
+      "after": "In revised worlds the woodland path north of Tallyport stays clear through the eastern fork",
+      "why": "Clear only tree and loose stone scatter on the protected walks after route fitting."
+    },
+    {
+      "paths": [
+        "game/src/world/water_depth.js"
+      ],
+      "guide": "world/movement.md",
+      "before": "",
+      "after": "the deep channel continues across the first open water cell on either side",
+      "why": "Keep the actual swimming approach to a raised deck for both new and original survey records."
+    },
+    {
+      "paths": [
+        "game/src/scene_tallyport_view.js"
+      ],
+      "guide": "world/movement.md",
+      "before": "",
+      "after": "Swimmers target the water surface even over a sloping bed.",
+      "why": "Match the surface used for display when picking swimming targets, including the approach to a raised bridge."
     }
   ]
 }

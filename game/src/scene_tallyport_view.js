@@ -134,8 +134,10 @@
   }
   function tallyGroundTap(px,py){
     if(tallyView){
+      // Match projectWater even where the bed slopes below the swimmer.
+      if(map===world&&P.swim&&!P.venueFloor)return tallyView.unproject(px/zoom,py/zoom,0);
       const at=tallyView.unproject(px/zoom,py/zoom,tallyPlayerElevation());
-      if(map!==world||P.venueFloor||P.boatId||P.swim||
+      if(map!==world||P.venueFloor||P.boatId||
           onWaterLevel()&&world.steppedBridgeWater?.has(Math.floor(at[1])*world.w+Math.floor(at[0])))return at;
       const elevations=new Set([0,tallyPlayerElevation()]);
       for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)

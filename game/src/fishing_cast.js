@@ -14,7 +14,13 @@ const FishingCast = (() => {
   const distinct = (world, actor, data) => data?.world === world && data.actor === actor.uid;
 
   const habitatOf = water => water.waterHabitat || water.habitat || '';
-  const profileKey = water => JSON.stringify([water.bodyId, water.region, water.salinity, habitatOf(water), water.depth, !!water.openWater]);
+  const profileKey = water => {
+    const key=[water.bodyId,water.region,water.salinity,habitatOf(water),water.depth,!!water.openWater];
+    // Do not let a patch on a nearby ordinary tile absorb a discovery or
+    // combine two different stock ledgers. Preserve legacy patch identities.
+    if(water.islandId||water.discoveryId)key.push(water.islandId||'',water.discoveryId||'');
+    return JSON.stringify(key);
+  };
   const deepOcean = water => water?.salinity === 'salt' && water.depth === 'deep' && water.openWater === true;
   const rulesFor = water => deepOcean(water) ? OCEAN : SMALL;
   const eligibleWater = water => water?.bodyId && water.patchReachable !== false;
