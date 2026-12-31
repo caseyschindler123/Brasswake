@@ -774,7 +774,10 @@
           (eligible ? 'Until dusk today' : CalendarScreen.shortDate(next, now.year));
       }
     }
-    return {place: region(area).name+terrain, weather: calendarWeather(area), forecast, sleep, opportunities, reminder};
+    const weather = calendarWeather(area);
+    return {place: region(area).name+terrain, weather, forecast, sleep, opportunities, reminder,
+      nextChange: weather.endMs ?? outlook[0]?.atMs ?? Infinity,
+      events: WorldWeather.schedule(world.calendar, area, chosen.absoluteDay, local)};
   }
   const almanacPage = 'calendar.almanac';
   function registeredAlmanac() {
@@ -783,7 +786,7 @@
       const first = Math.floor(calendarSnapshot().absoluteDay / 10) * 10;
       const meetingDays = Array.from({length:10}, (_, i) => i + 1).filter(day =>
         PilgrimageCompetition.meeting({elapsedMs:(first + day - 1) * WorldCalendar.DAY}).opens !== null);
-      return { title: 'Almanac', workspace: CalendarScreen.workspace('almanac-' + entry.instanceId,
+      return { title: 'Almanac', layout:'sheet', workspace: CalendarScreen.workspace('almanac-' + entry.instanceId,
         calendarSnapshot, calendarDetails, calendarObservers, meetingDays) };
     }
     return { view, pages: [{
@@ -812,7 +815,8 @@
     const hidden = !sceneUp || !S?.path || openingPresentation() || boatActive();
     if (button.hidden !== hidden) button.hidden = hidden;
     if (hidden) return;
-    CalendarScreen.paintHud(button, calendarSnapshot());
+    const area = Scene.region() || S.region;
+    CalendarScreen.paintHud(button, calendarSnapshot(), area ? calendarWeather(area) : null);
   }
 
   function save() {

@@ -24010,6 +24010,15 @@
     ]
   },
   {
+    "path": "art/ui/calendar-sky.webp",
+    "size": 283068,
+    "sha256": "552f35428fb3b4abf2d49d0d25ebbfb23af6eec69bce06fae4b4551925463666",
+    "dimensions": [
+      1254,
+      1254
+    ]
+  },
+  {
     "path": "art/ui/frame1.webp",
     "size": 34840,
     "sha256": "261ac2169d29af7dc5a4adf24493589cedd6f3977039d659b758ad54f8e3ed90",
