@@ -76,22 +76,23 @@ In the [Stable Audio preparation tool](../../../arttools/music/prepare_stable_au
 
 ## Effects budget
 
-### Recorded contacts and spells (planned, local build)
+### Recorded contacts and spells
 
 The [controller](../../src/combat/combat_controller.js) owns the timing. The [mixer](../../src/audio/audio.js) reads the matching start and length in 22,050 Hz mono frames from the bank identified by the action key. Charge clips stretch to the committed windup. Movement, loss of the target or interruption stops that voice. Only a resolved contact can trigger its impact. Suppress the older swing and impact pair for these actions while keeping creature reactions and damage text.
 
 - An arrow makes no sound at draw, release or on a miss. A successful Volley has one tightly spaced cluster. A throw and a successful retrieval are separate events.
 - Follow-up strikes, jumps and floor effects use confirmed combat events. Blizzard follows the three pulses. Multiple victims on the same pulse share one sound. An absorbed attack does not claim a damaging hit.
+- The silver latch and gold open shackle have distinct clicks in the same bank as Recover. Only a manual change plays a click. Walking, doors, wildlife, weather, water and music retain their own sources.
 - Prepare usable quickbar actions on layout and availability changes. Give at most two newly selected banks a short eviction preference. Keep entry protection, loading limits, mute and the Effects channel. If a clip is cold, use a prepared fallback where available or stay quiet. Never play a late cue.
 - The [source catalog](../../../arttools/music/effects.json) records the physical recordings and generated accents. [Controller checks](../../qa/rules/boost.test.cjs) cover timing, interrupted casts and retrieval. [Mixer checks](../../qa/rules/riding-sound.test.cjs) verify every contact, frame range, mute and table cue.
 
-**Poker chips.** Blinds, calls, bets and raises share one short clay stack with a small gain variation. In the planned local mix, three staggered contacts blend recorded wood and ice with a clay accent. The stack and felt tap occupy separate ranges in one bank. The blinds share one cue. Fast Play softens it. Each accepted check plays a soft, unpitched tap on felt through Effects. Preload the stack at the table. Collection, payout, slider previews, redraw and restore stay silent. See the [card room](card-room.md) and [source catalog](../../../arttools/music/effects.json).
+**Poker chips.** Blinds, calls, bets and raises share one short clay stack with a small gain variation. Three staggered contacts blend recorded wood and ice with a clay accent. The stack and felt tap occupy separate ranges in one bank. The blinds share one cue. Fast Play softens it. Each accepted check plays a soft, unpitched tap on felt through Effects. Preload the stack at the table. Collection, payout, slider previews, redraw and restore stay silent. See the [card room](card-room.md) and [source catalog](../../../arttools/music/effects.json).
 
 Keep the source WAV inventory below 10 MiB (10,485,760 bytes). The [build](../01_ARCHITECTURE.md#build-test-publish) independently requires the packaged effects, field recordings and credits together to stay below 10 MiB. Music is separate. See [audio preparation](../../../arttools/music/README.md) and the [boundary tests](../../qa/rules/field-sound.test.cjs).
 
 ## Decision log
 
-- 2026-12-31. Planned locally. Layer edited recordings with generated accents for combat and poker. Bind playback to confirmed actions and preserve footsteps, doors, creature voices, weather, birds and music.
+- 2026-12-31. Layer edited recordings with generated accents for combat and poker. Bind playback to confirmed actions and preserve footsteps, doors, creature voices, weather, birds and music.
 
 - 2026-12-29. Mix three clay contacts into one short wager cue. Use filtered noise for the fingertip and felt to remove the drum sound on checks.
 

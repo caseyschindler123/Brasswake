@@ -803,6 +803,63 @@ test('Worn plate changes passive mana and actual windup, carried plate and a swi
   }
 });
 
+test('Force Wave resolves one centered ring, shoves every eligible neighbor and spends and damages once',()=>{
+  const id='magery.force-wave';
+  const {entities,target,c,cast,host,actor,audio,strikes,spent}=sample(id,2);
+  const push=[],visuals=[],mana=[];
+  host.manaCommitted=n=>mana.push(n);
+  host.push=(e,n,radial)=>push.push([e.id,n,radial]);
+  host.visual=(phase,a,b,d)=>visuals.push([phase,a.x,a.y,b.x,b.y,d.travel,d.cast]);
+  const extras=[[0,3.5],[-2,-1],[0,-1],[1,1],[2,1],[1,-1],[3.51,0],[0,-2],[-1,2],[-1,0],[-3,1],[2,-1],[2,-2]]
+    .map((point,i)=>({kind:'mon',point,id:'flank'+i,inst:{c:1}}));
+  entities.push(...extras);
+  extras[6].kind='guard';extras[7].deepBoss=true;extras[8].npcHunter={};
+  c.enemy(extras[9]).controlImmune=1;
+  c.enemy(extras[10]).config.opponent={hostile:false};
+  host.line=(_a,b)=>b!==extras[11].point;
+  host.actionReason=(_d,e)=>e===extras[12]?'Protected':'';
+  const beside={kind:'mon',id:'distant',point:[0,3.51],inst:{c:1}};
+  entities.push(beside);
+  c.enemy(extras[1]).windup=.4;
+  cast();
+  assert.equal(visuals[0][6],c.snapshot().casting.total);
+  assert.deepEqual(push,[]);
+  c.tick(.7,false);
+  assert.deepEqual(push.map(v=>v[0]).sort(),[target,...extras.slice(0,6)].map(e=>e.id).sort());
+  assert.ok(push.every(([,n,radial])=>n===3&&radial));
+  assert.equal(push[0][0],extras[0].id);
+  assert.equal(extras[1].combat.windup,0);
+  for(const e of [target,...extras.slice(0,6)]){
+    assert.equal(e.combat.rootTime,.75);
+    assert.ok(e.combat.controlImmune>0);
+    assert.equal(e.combat.phase,'chase');
+  }
+  assert.equal(target.combat.hp,1900);
+  assert.deepEqual(strikes,[100]);
+  assert.deepEqual(spent,[id]);
+  assert.deepEqual(mana,[9]);
+  assert.deepEqual(visuals.map(v=>v.slice(0,6)),['cast','strike','impact'].map(k=>[k,0,0,0,0,0]));
+  assert.equal(audio.filter(v=>v===id).length,1);
+});
+
+test('a canceled wave clears its charge without moving anyone and a direct arrow only sounds on impact',()=>{
+  const wave=sample('magery.force-wave');
+  let ended=0;
+  wave.host.endCast=()=>ended++;
+  wave.host.push=()=>assert.fail('interrupted shove');
+  wave.cast();wave.c.tick(.1,true);wave.c.tick(.9,false);
+  assert.equal(ended,1);
+  assert.equal(wave.actor.mana,91+.1*.6+.9*.6);
+  assert.deepEqual(wave.audio,['magery.force-wave:cast','stop']);
+  const bow=sample('basic.archery',4);
+  bow.cast();bow.c.stopRepeating();
+  assert.deepEqual(bow.cues,[['strike','basic.archery',.125]]);
+  bow.c.tick(.10,false);
+  assert.deepEqual(bow.audio,[]);
+  bow.c.tick(.026,false);
+  assert.deepEqual(bow.audio,['basic.archery']);
+});
+
 test('Thief attacks in a trial use the real fencing rank for the incoming challenge',()=>{
   const {cast,target}=sample('theft.cut-and-run');
   target.combat.config.opponent={trial:true};

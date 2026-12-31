@@ -5840,6 +5840,7 @@
     prepareFoley:id=>Sound.prepareFoley?.(id,true),
     foley:(id,options)=>Sound.foley?.(id,options),
     stopCharge:()=>Sound.stopCharge?.(),
+    endCast:()=>Scene.FX.endCast?.(),
     visual:(phase,actor,target,def)=>{
       if(typeof CombatVisuals!=='undefined')CombatVisuals[phase](S,actor,target,def);
     },
@@ -5952,7 +5953,7 @@
     practice:(id,diff,q,list,support=false)=>{if(!rankedBout){const g=gain(id,diff,q,support);if(g)list.push(g);}},
     credit:creditCombatHit,
     defensivePractice:(e,skill,quality)=>{const gains=[];practiceDefense(e,skill,quality,gains);if(gains.length)save();},
-    engage:e=>Scene.combatEngage(e),reveal:()=>{Sneaking.reveal(CONCEAL);AMBUSH=null;},push:(e,n)=>Scene.combatPush(e,n),
+    engage:e=>Scene.combatEngage(e),reveal:()=>{Sneaking.reveal(CONCEAL);AMBUSH=null;},push:(e,n,radial)=>Scene.combatPush(e,n,radial),
     recoveryPreview:()=>{
       const preview={...S};
       Progression.recover(preview,safeRecovery(),activeCombatEffect('dragons-eye'),Techniques.burden(S));
@@ -6031,7 +6032,7 @@
       // The controller owns the sound. Keep text, reactions and wounds without
       // a second generic hit or a bow release on a miss.
       if(guardHeld)Sound.foley?.('block');
-      else if(d.id&&!n&&d.discipline!=='archery')Sound.foley?.('miss');
+      else if(d.id&&!n&&d.discipline!=='archery'&&d.id!=='magery.force-wave')Sound.foley?.('miss');
       Scene.FX.hit(e,guardHeld?'guarded':n>0?'−'+n:'miss',n>0?'#ffe9a0':'#cfd6d8',true,false,
         !guardHeld&&n>0&&e.combat?.hp>0,undefined,false,true);
     },

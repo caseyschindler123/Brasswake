@@ -446,7 +446,7 @@ class EffectAssetTests(unittest.TestCase):
             self.assertEqual(len({part['file'] for part in contacts}),4)
             self.assertTrue(all(part['file'].removeprefix('alt_').startswith(f'step_{surface}-')
                                 for part in contacts))
-        self.assertEqual(len(mix_keys),140)
+        self.assertEqual(len(mix_keys),142)
         self.assertLess(sum(e['bytes'] for e in effects.values()),10*1024**2)
 
 

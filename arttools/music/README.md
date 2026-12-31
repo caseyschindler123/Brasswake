@@ -32,7 +32,7 @@ One selected instrumental per role. The game uses shorter 44.1 kHz stereo edits 
 
 ## Reproduce the effects
 
-The planned local combat and poker mixes ship as prepared mono WAV banks. Look up each clip by its action and phase in the recorded-mix entries in [effects.json](effects.json). Frame ranges are relative to that bank. The source keys identify the original CC0 recordings and generated accents in the same catalog. The preparation tool verifies and retains these masters. It never regenerates them from the older provider catalog.
+The combat, latch and poker mixes ship as prepared mono WAV banks. Look up each clip by its action and phase in the recorded-mix entries in [effects.json](effects.json). Frame ranges are relative to that bank. The source keys identify the original CC0 recordings and generated accents in the same catalog. The preparation tool verifies and retains these masters. It never regenerates them from the older provider catalog.
 
 Each clip ends before a silent separator. Update the runtime frame map, the effect catalog and the packed manifest together on a new edit. The [audio guide](../../game/docs/systems/audio.md) owns cold playback, interruption and cue timing.
 
@@ -88,7 +88,7 @@ python -I arttools/music/build_soundtrack.py --ffmpeg <ffmpeg.exe> --render-midi
 
 ## Decision log
 
-- 2026-12-31. Planned locally. Retain the recorded combat and poker masters by hash and verify the source ranges, headroom and silent gaps alongside the previous effects.
+- 2026-12-31. Retain the recorded combat and poker masters by hash and verify the source ranges, headroom and silent gaps alongside the previous effects.
 
 - 2026-12-29. Add one chip, a small cluster and a stack slide at 22,050 Hz. The catalog records the service defaults, source hashes and exact preparation cuts.
 

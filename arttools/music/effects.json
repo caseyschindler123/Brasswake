@@ -11518,6 +11518,22 @@
               "s_chip_one",
               "swipe"
             ]
+          },
+          "lock": {
+            "start": 57682,
+            "frames": 3730,
+            "sources": [
+              "latch",
+              "wood"
+            ]
+          },
+          "unlock": {
+            "start": 62007,
+            "frames": 2755,
+            "sources": [
+              "latch",
+              "metal"
+            ]
           }
         }
       },
@@ -11526,11 +11542,11 @@
       },
       "sampleRate": 22050,
       "channels": 1,
-      "duration": 2.615964,
-      "bytes": 115408,
-      "sha256": "b1ff913536fb18eded23bcedc7490222e4cd757eee67f716302851ecb37b91a6",
+      "duration": 2.964036,
+      "bytes": 130758,
+      "sha256": "5171fd0d6acdfb316466f6d1a6770e3fd68aabfac88ebf2a5ce052963f2556d8",
       "samplePeakDBFS": -9.416,
-      "rmsDBFS": -29.455
+      "rmsDBFS": -29.633
     },
     "s_mix_swords": {
       "path": "game/art/fx/s_mix_swords.wav",
@@ -13623,6 +13639,21 @@
       "page": "https://freesound.org/people/Sclolex/sounds/210878/",
       "license": "CC0 1.0",
       "sha256": "eed39acdbfcb4f3c4e56cd27fa51d5932b84e70e79a2e51f814c914ae10f2536"
+    },
+    "latch": {
+      "type": "Viewer generated latch and release accents",
+      "sha256": "4090c00cbd41e0bf9b2c6705d374c5a9ea18620d17a3a19a0dca8b73a8a5b395",
+      "sampleRate": 22050,
+      "frames": {
+        "lock": [
+          23008,
+          3730
+        ],
+        "unlock": [
+          27400,
+          2755
+        ]
+      }
     }
   }
 }

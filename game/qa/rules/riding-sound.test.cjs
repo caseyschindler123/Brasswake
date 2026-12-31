@@ -271,7 +271,7 @@ test('every Mix C contact has distinct verified PCM and stays in its own sample 
       digests.add(hash);
     }
   }
-  assert.equal(digests.size,140);
+  assert.equal(digests.size,142);
   assert.deepEqual([...pending],[]);
   const count=nodes.length;
   sound.sfx('bow');sound.sfx('creature','bow');

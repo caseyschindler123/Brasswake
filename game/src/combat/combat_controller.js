@@ -510,8 +510,11 @@ const CombatController = (() => {
     }
     // In-flight work belongs to one scene, owner, hand and creature life. Only costs
     // and recovery persist. Reloading cannot replay a projectile, heal or second strike.
+    function endCast(){
+      h.stopCharge?.();h.endCast?.();
+    }
     function clearEffects(){
-      if(casting)h.stopCharge?.();
+      if(casting)endCast();
       casting=travel=regeneration=null;
       delayed.length=0;
     }
@@ -527,10 +530,13 @@ const CombatController = (() => {
     function cue(phase,context) {
       if(!h.visual)return;
       const {origin,aim,def,flight}=context;
-      h.visual(phase,xyz(origin),xyz(aim),{...def,travel:flight||0,weapon:h.weapon()});
+      const center=def.id==='magery.force-wave'?origin:aim;
+      h.visual(phase,xyz(origin),xyz(center),{...def,travel:flight||0,weapon:h.weapon(),
+        cast:phase==='cast'?context.total:def.cast,secondary:!!context.secondary,
+        tick:!!context.tick,retrieval:!!context.retrieval});
     }
     function interruption(message) {
-      h.stopCharge?.();
+      endCast();
       casting=travel=null;
       stopRepeating();
       h.message(message);h.save();
@@ -584,8 +590,9 @@ const CombatController = (() => {
       const facts=e&&h.facts(e);
       if(d.shape!=='lane' && d.shape!=='field' && facts?.position && d.target==='enemy')context.aim=facts.position;
       const missile=d.target==='enemy' && (d.effect==='hurl' || d.discipline==='archery' ||
-        d.discipline==='magery' && d.range>1.5 && !['cone','field'].includes(d.shape));
-      context.flight=d.id==='magery.meteor'?.6:missile&&facts?.position?Math.max(.08,facts.distance/14):0;
+        d.discipline==='magery' && d.range>1.5 && !['cone','field','ring'].includes(d.shape));
+      context.flight=d.id==='magery.meteor'?.6:!missile||!facts?.position?0:
+        d.discipline==='archery'?Math.min(.18,Math.max(.06,facts.distance/32)):Math.max(.08,facts.distance/14);
       cue('strike',context);
       if(d.effect==='hurl')h.foley?.(d.id+':throw',{fallback:'swing'});
       else if(d.id==='magery.meteor')h.foley?.(d.id+':fall',{duration:context.flight});
@@ -609,7 +616,7 @@ const CombatController = (() => {
           if(h.facts(event.entity)?.melee)event.remaining=0;
         }
         if(event.remaining<=.00001){
-          if(winding){h.stopCharge?.();casting=null;dispatch(event);}
+          if(winding){endCast();casting=null;dispatch(event);}
           else{
             travel=null;
             if(blocked(event,true)||event.motion&&!h.facts(event.entity)?.melee)return interruption(event.def.name+' missed.');
@@ -656,7 +663,8 @@ const CombatController = (() => {
           row.t+=row.spacing;row.n++;
           const amount=Math.round(row.total*row.n/row.count)-before;
           if(amount){
-            cue('impact',{origin:originOf(facts),aim:facts.position||originOf(facts),def:row.def});
+            cue('impact',{origin:originOf(facts),aim:facts.position||originOf(facts),def:row.def,
+              tick:true,retrieval:row.key==='retrieval',secondary:!['barrage','blizzard','aftershock','retrieval'].includes(row.key)});
             const clip=row.key==='retrieval'?row.def.id+':pull':row.key==='aftershock'?row.def.id+':echo':
               row.key==='barrage'?row.def.id:row.def.id==='magery.blizzard'?row.def.id:'tick';
             damageOverTime(e,es,amount,row.source,clip);
@@ -680,8 +688,22 @@ const CombatController = (() => {
       h.message(d.name+' · '+amount+' '+d.element+suffix);
       return Math.max(0,net);
     }
+    // Resolve one ring at the caster. Only the original target takes damage or
+    // grants credit. Move the outer foes first so they can clear a shared lane.
+    function repel({origin,def}) {
+      const rows=nearby(null).filter(row=>row.facts.distance<=def.radius && clear(origin,row.point));
+      rows.sort((a,b)=>b.facts.distance-a.facts.distance);
+      for(const {entity:e} of rows){
+        const es=e.combat;
+        if(!LiveCombat.interrupt(es,.75))continue;
+        h.engage(e);
+        es.rootTime=Math.max(es.rootTime||0,.75);
+        h.pin?.(e);h.push(e,3,true);
+      }
+    }
     function secondary(context,f,q,quality) {
       const {entity:e,origin,aim,def:d}=context;
+      if(d.id==='magery.force-wave')return repel(context);
       if(!d.radius || !routine(e) || ['aftershock','lane'].includes(d.effect))return;
       const selected=LiveCombat.splash(d,origin,aim,nearby(e).filter(row=>
         d.range>1.5||row.facts.melee),clear);
@@ -698,7 +720,7 @@ const CombatController = (() => {
         if(!amount)return;
         if(d.effect==='zone')return dose(next,amount,aim);
         if(d.id==='maces.earthshock'){es.slow=.30;es.slowTime=2;}
-        cue('impact',{origin,aim:point,def:d});
+        cue('impact',{origin,aim:point,def:d,secondary:true});
         damageOverTime(entity,es,amount,next.source,d.id==='magery.chain-lightning'?d.id+':jump':null,i);
       });
     }
@@ -722,7 +744,8 @@ const CombatController = (() => {
         const pull=()=>damageOverTime(e,es,amount*.5,next.source,d.id+':pull');
         if(h.facts(e)?.melee)enqueue(next,'retrieval',amount*.5,1,.12);
         else if(h.move)travel={...context,motion:'retrieve',total:seconds,remaining:seconds,hit:()=>{
-          cue('impact',context);pull();
+          const facts=h.facts(e);
+          cue('impact',{...context,origin:originOf(facts),aim:facts.position||aim,retrieval:true});pull();
         }};
       }
       if(d.effect==='root' && routine(e) && !(es.controlImmune>0)){
@@ -946,7 +969,7 @@ const CombatController = (() => {
           f.aimedShot=!!f.settledAim&&!!es.config.opponent?.combat&&facts?.distance>=3.25&&!facts.moving;
           const strike=h.attack(d,e,q,f);
           const amount=react(e,d,strike.damage);
-          if(amount>0){
+          if(amount>0 || d.id==='magery.force-wave'){
             if(d.shape!=='field')delivery.aim=facts?.position||delivery.aim;
             cue('impact',delivery);
             // Blizzard follows the three damage pulses, not the placement marker.
@@ -993,7 +1016,7 @@ const CombatController = (() => {
               const bonus=h.relic?.(e,'u_w1','interrupt');
               if(bonus)s.stamina=Math.min(h.maxStamina(),s.stamina+bonus.stamina);
             }
-            if(d.effect==='push' && routine(e))h.push(e,d.discipline==='magery'?Math.ceil(2*q):1);
+            if(d.effect==='push' && d.id!=='magery.force-wave' && routine(e))h.push(e,1);
             if(d.effect==='expose'){es.exposed=4*q;es.physicalExposure=d.id==='maces.crack';}
             if(d.effect==='siphon'&&es.profile.magic){const restored=Math.min(h.maxMana()-s.mana,Math.round(10*q));s.mana+=restored;note=`Restored ${restored} mana.`;}
           }
@@ -1090,7 +1113,7 @@ const CombatController = (() => {
       if(e===loopTarget)endSequence();
       // A home reset preserves the object and life identifier. Clear its packets
       // before restoring health so late effects cannot open a second fight.
-      if(casting?.entity===e){h.stopCharge?.();casting=null;}
+      if(casting?.entity===e){endCast();casting=null;}
       if(travel?.entity===e)travel=null;
       for(let i=delayed.length-1;i>=0;i--)if(delayed[i].entity===e)delayed.splice(i,1);
       if(e.combat)Object.assign(e.combat,LiveCombat.enemy(e.combat.profile),{
