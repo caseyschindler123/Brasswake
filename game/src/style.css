@@ -2990,7 +2990,7 @@ body.ui #practice-bar .btn:is(:hover,:focus-visible), body.ui .practice-sql .btn
   #app.practice-running.native-keyboard { --practice-top:calc(env(safe-area-inset-top,0px) + 34px); }
   .native-keyboard #practice-bar { height:34px; }
   .native-keyboard #practice-bar .btn { min-height:30px; }
-  #app.practice-running.native-keyboard :is(#fight,#enc,#view).battle-workspace { padding-block:2px; gap:2px; }
+  #app.practice-running.native-keyboard :is(#fight,#enc,#view).battle-workspace:not(:has(.sql-lesson-surface)) { padding-block:2px; gap:2px; }
   #app.practice-running.native-keyboard :is(#fight,#enc,#view).battle-workspace > .battle-question { max-height:32px; }
   .native-keyboard :is(#fight,#enc,#view).battle-workspace .battle-query-editor:has(.practice-sql) { row-gap:2px; }
   .native-keyboard .battle-query-editor:has(.practice-sql) .qbox :is(#sql,.sqlhl) { padding-block:3px; }
