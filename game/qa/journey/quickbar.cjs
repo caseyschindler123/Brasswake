@@ -45,10 +45,15 @@ async function run(ctx){
   assert.equal(await scroll.locator('.material-icon').count(),1,'The loose scroll uses transparent inventory art');
   assert.equal(await scroll.locator('.ability-icon').count(),0,'No dark action tile on the leather');
   // Every learned or discoverable move still has its own painted cell in its book.
+  // Wait for the selection to take effect before reading the entire book.
+  const filterBook=async target=>{
+    await use(row(target));
+    await page.locator(row(target)+'[aria-pressed="true"]').waitFor();
+  };
   const painted=new Set();
   for (const id of moves.tomeIds.filter(id=>id!=='magery')) {
     await use('[data-pack-id="'+id+'"]:visible');
-    await use(row('filter-all'));
+    await filterBook('filter-all');
     const expected=moves.tomeMoves(id).map(d=>d.id);
     if(id==='theft')expected.push('backstab');
     const book=page.locator('[data-tome] [data-menu-action="character.inspect"]');
@@ -67,13 +72,13 @@ async function run(ctx){
   await use('[data-pack-id="magery"]:visible');
   await page.locator('[data-tome]').waitFor();
   assert.equal(await page.locator(row('filter-known')).getAttribute('aria-pressed'),'true');
-  await use(row('filter-available'));
+  await filterBook('filter-available');
   const cards=page.locator('[data-menu-page="character"] [data-menu-action="character.inspect"]');
   const available=page.locator(row('filter-available'));
   assert.equal(await available.getAttribute('aria-pressed'),'true');
   const rank=await page.evaluate(()=>__bw.S.sk.magery);
   assert.equal(await page.locator(row(spell)).count(),Number(rank>=moves.get(spell).requirement));
-  await use(row('filter-all'));
+  await filterBook('filter-all');
   assert.equal(await cards.count(),moves.catalog.filter(d=>d.skill==='magery').length);
   assert.equal(await cards.locator('xpath=self::*[starts-with(@data-menu-target,"basic.")]').count(),0);
   const art=await cards.evaluateAll(nodes=>nodes.map(node=>{

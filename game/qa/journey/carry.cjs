@@ -150,9 +150,13 @@ async function run(ctx){
   assert.equal(await drop.locator('.satchel-leather').count(),0);
   assert.match(await drop.innerText(),/Hide/i);
   assert.deepEqual(await status(),[22,20,1]);
+  // WebKit can complete the tap before the registered touch replay.
+  const amount=drop.locator('[data-menu-action="loot.amount"]');
   await use(drop.locator('[data-menu-action="loot.less"]'));
+  await amount.filter({hasText:/^Pick up 19$/}).waitFor();
   assert.match(await drop.innerText(),/Pick up 19/);
   await use(drop.locator('[data-menu-action="loot.extra"]'));
+  await amount.filter({hasText:/^Pick up 20$/}).waitFor();
   await checkpoint(ctx,'dropped-stack');
   await use(drop.getByRole('button',{name:'Pick up 20',exact:true}));
   await page.waitForFunction(()=>__bw.S.mats.hide===42);
