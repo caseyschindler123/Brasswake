@@ -159,40 +159,44 @@ const CharacterIdentity = (() => {
     const colors=ramp(look.armorPalette || (metal && look.metal ? palettes.dyePalette(look.metal) : null));
     const tint=rgb(look.dye);
     if (look.suit==='death' || (metal||leather ? !colors : !tint&&!colors)) return;
-    const {width:w,data:p}=frame;
-    for(let i=0;i<p.length;i+=4) {
-      if (p[i+3]<20) continue;
-      const v=(Math.floor(i/4/w)-m.y)/m.bodyHeight;
-      if (v<(linen?.064:.13) || v>(robe?.888:metal?.81:linen?.65:courier?.59:.443)) continue;
-      const u=Math.abs(i/4%w-m.x)/m.bodyHeight;
-      if (!linen && v<.194 && u<.064) continue;
-      const r=p[i],g=p[i+1],b=p[i+2],l=.27*r+.59*g+.14*b;
-      const skin=r-b>36 && r-g>18 && g-b>6;
-      if (tint && (linen || courier)) {
-        // W26 canvas is warm ivory, not the neutral grey of the tunic.
-        // Keep the deep leather belt, shoulder strap and the exposed arms.
-        const shoulder=linen?1:clamp((v-.112)*28);
-        const hue=linen ? clamp((66-r+g)/20)*clamp((97-r+b)/28)*clamp((l-66)/32) :
-          clamp((21-r+g)/13)*clamp((51-r+b)/22);
-        const skinHold=!linen ? 0 : ((v>.31 && u>.084) || v>.48) ? clamp((r-g-19)/15)*clamp((r-2*g+b+1)/13) : clamp((r-g-31)/12)*clamp((r-2*g+b-10)/10);
-        const area=shoulder*hue*(1-skinHold);
-        for(let q=0;q<3;q++) {
-          const dye=linen ? .208+tint[q]/331 : .104+tint[q]/102;
-          p[i+q]+=area*(l*dye-p[i+q]);
+    const {width:w,height:h,data:p}=frame;
+    const start=linen?.064:.13, end=robe?.888:metal?.81:linen?.65:courier?.59:.443;
+    // Keep the original normalized comparison, including fractional pose offsets.
+    for(let y=0;y<h;y++) {
+      const v=(y-m.y)/m.bodyHeight;
+      if (v<start || v>end) continue;
+      for(let x=0,i=y*w*4;x<w;x++,i+=4) {
+        if (p[i+3]<20) continue;
+        const u=Math.abs(x-m.x)/m.bodyHeight;
+        if (!linen && v<.194 && u<.064) continue;
+        const r=p[i],g=p[i+1],b=p[i+2],l=.27*r+.59*g+.14*b;
+        const skin=r-b>36 && r-g>18 && g-b>6;
+        if (tint && (linen || courier)) {
+          // W26 canvas is warm ivory, not the neutral grey of the tunic.
+          // Keep the deep leather belt, shoulder strap and the exposed arms.
+          const shoulder=linen?1:clamp((v-.112)*28);
+          const hue=linen ? clamp((66-r+g)/20)*clamp((97-r+b)/28)*clamp((l-66)/32) :
+            clamp((21-r+g)/13)*clamp((51-r+b)/22);
+          const skinHold=!linen ? 0 : ((v>.31 && u>.084) || v>.48) ? clamp((r-g-19)/15)*clamp((r-2*g+b+1)/13) : clamp((r-g-31)/12)*clamp((r-2*g+b-10)/10);
+          const area=shoulder*hue*(1-skinHold);
+          for(let q=0;q<3;q++) {
+            const dye=linen ? .208+tint[q]/331 : .104+tint[q]/102;
+            p[i+q]+=area*(l*dye-p[i+q]);
+          }
+          continue;
         }
-        continue;
-      }
-      if (skin || r-b>47 || l>235 && !metal) continue;
-      if (metal || leather) {
-        const area=metal?clamp((39-r+b)/16):clamp((r-b-8)/15)*clamp((44-r+b)/15);
-        if (area) material(p,i,l,colors,area);
-      } else {
-        // Warm areas are the skin, belt, hair, toggles and braid. Restrict
-        // dye to cool or neutral woven areas, leaving embroidery legible.
-        const area=clamp((b-r+32)/20)*clamp((229-l)/48)*clamp((l-18)/24);
-        if (tint) {
-          for(let q=0;q<3;q++) p[i+q]+=area*(l*(.26+tint[q]/136)-p[i+q]);
-        } else material(p,i,l,colors,area);
+        if (skin || r-b>47 || l>235 && !metal) continue;
+        if (metal || leather) {
+          const area=metal?clamp((39-r+b)/16):clamp((r-b-8)/15)*clamp((44-r+b)/15);
+          if (area) material(p,i,l,colors,area);
+        } else {
+          // Warm areas are the skin, belt, hair, toggles and braid. Restrict
+          // dye to cool or neutral woven areas, leaving embroidery legible.
+          const area=clamp((b-r+32)/20)*clamp((229-l)/48)*clamp((l-18)/24);
+          if (tint) {
+            for(let q=0;q<3;q++) p[i+q]+=area*(l*(.26+tint[q]/136)-p[i+q]);
+          } else material(p,i,l,colors,area);
+        }
       }
     }
   }
@@ -256,18 +260,21 @@ const CharacterIdentity = (() => {
     const {width:w,height:h,data:p} = frame;
     const [l,t,r,b] = seat.bounds || [0,0,w,h];
     const front = projections[heading] === 1 || projections[heading] === 5;
+    const minRun=Math.max(3,(seat.bodyHeight || (b-t)*.68)*.054);
     let top=b,bottom=t,first;
-    for (let y=t;y<b;y++) {
+    scan: for (let y=t;y<b;y++) {
       let run=0;
       for (let x=l;x<r;x++) {
         if (p[(y*w+x)*4+3]<105) {run=0;continue;}
         top=Math.min(top,y);
         bottom=y;
         run++;
-        if (!first && run >= Math.max(3,(seat.bodyHeight || (b-t)*.68)*.054)) {
+        if (!first && run >= minRun) {
           let end=x;
           while(end+1<r && p[(y*w+end+1)*4+3]>=105) end++;
           first={x:(x-run+1+end)/2,y};
+          // Only poses without a registered height need the lowest opaque row.
+          if (seat.bodyHeight) break scan;
         }
       }
     }

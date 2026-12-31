@@ -1,80 +1,27 @@
 {
-  "live": "b05d2aac7e35bd9a083f9f30daaa4b1d7d8c9155",
-  "inputs": "d35ec0fd7c83da60fe84aff0e1ac2050bc84f43c5d354dfba040a03d5cc2f128",
+  "live": "1041041e84258f02d9a50c5ad8ef6db7760c8bb7",
+  "inputs": "6b2c681f275c05c45ab2724a09f50699e28250bbac2ab55218fbafd1056be5cd",
   "templates": [
-    {
-      "guide": "npcs",
-      "example": "game/src/scene_venues.js",
-      "reason": "Keep existing service stops and ferry eligibility. Reuse the traveler rotation and movement credit in scene_adventurers.js when spreading distant searches."
-    },
     {
       "guide": "assets",
       "example": "game/src/character_field.js",
-      "reason": "Store only registered native W26 samples and draw them through the existing field and W30 armed painters at their original offsets."
-    },
-    {
-      "guide": "menus",
-      "example": "game/src/interface/menu_bag.js",
-      "reason": "Reuse the Bag preview, worn gear workspace, Close seal and scroll regions while the opening images settle."
+      "reason": "Reuse the native body height and original W26 pose supplied by the field renderer when fitting a walking or running outfit. Keep the Travelling Robe, plate and chain masks and all existing gear layers."
     }
   ],
   "dialogue": {
-    "revision": "17ce6b7e51011a90041ba930ec228e85fe1a554329727336071ddfde9ebb340f",
-    "unaffected": "The Bag loading status is a control label. No dialogue, encounter script, speaker, story or narrative choice changes."
+    "revision": "73969d2031d48986bcb3713e100951661779ee904431e24bac3ff2673810119a",
+    "unaffected": "Only character measurements and garment tint iteration change. All interactions, text, speakers and story decisions stay unchanged."
   },
   "changes": [
     {
       "paths": [
-        "game/src/scene_adventurers.js",
-        "game/src/world/navigation.js"
-      ],
-      "guide": "world/settlements.md",
-      "why": "Checked canceled jobs, changing ice, ferry links, deadlines, retry decisions, save restoration and active pursuit. Player route calls remain synchronous.",
-      "before": "Finish pending walks before the next 75 ms group, when the player approaches or when changing maps.",
-      "after": "Ordinary frames share 512 to 2,048 search or verification steps across at most two queued jobs."
-    },
-    {
-      "paths": [
-        "game/src/scene_adventurers.js",
-        "game/src/world/navigation.js"
-      ],
-      "guide": "world/settlements.md",
-      "why": "Exercised changed ferry permissions, thawed crossings and capped searches. Checked the movement rules and fresh routing after reload.",
-      "before": "",
-      "after": "The final retry is fresh. Three earlier results and one active record use up to 400,000 bytes."
-    },
-    {
-      "paths": [
-        "game/src/character_armed.js",
-        "game/src/character_bank.js",
-        "game/src/character_field.js",
-        "game/src/rendering/field_painter.js",
-        "game/src/rendering/field_strips.js"
-      ],
-      "guide": "artwork/characters.md",
-      "why": "Compared native movement frames, gear, armed poses and worker results. Kept the whole scaled turns and preserved source pixels on allocation failure. Reviewed the character register and field movement fitting notes.",
-      "before": "`peakBytes` measures the largest retained sheet total plus one incoming sheet before eviction.",
-      "after": "The worker uses the same bounds and a separate 20 MiB gait cache."
-    },
-    {
-      "paths": [
+        "game/src/character_identity.js",
         "game/src/rendering/field_painter.js"
       ],
-      "guide": "character-assets/field-movement.md",
-      "why": "Compared both fitted bodies, cloak rows and gloves in WebKit and both Chromium painting modes. Reviewed the renderer registration and preserved the complete attack turns.",
+      "guide": "artwork/characters.md",
       "before": "",
-      "after": "For a moving cloak, keep up to two sets of 116-pixel-wide fold samples across changes of pace."
-    },
-    {
-      "paths": [
-        "game/src/character_portrait.js",
-        "game/src/interface/menu_inventory.css",
-        "game/src/interface/menu_inventory.js"
-      ],
-      "guide": "systems/inventory.md",
-      "why": "Checked first reveal with the carried item journey, equipment inspection, scrolling, missing or stalled art, close and reopen. The existing doll request supplies the portrait and saves are unaffected.",
-      "before": "",
-      "after": "After 1.5 seconds the player can use the Bag even if a request is still pending."
+      "after": "A registered body height lets them skip the scan for the feet.",
+      "why": "Checked field pose selection, travel materials and portrait composition against the character register and renderer guide. Both renderers reproduced the prior crown measurements and tint pixels on the native clothing cells. Tests catch excess reads, missing feet and plate or chain boundary changes. No gameplay, appearance, save or cache policy changes."
     }
   ]
 }
