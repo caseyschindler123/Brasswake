@@ -35,21 +35,35 @@ The table below shows simulated tendencies for generated 1/2 opponents over 50,0
 | Reckless aggressor | 3% | 76% | 51% |
 | Stronger regular | 3% | 26% | 18% |
 
-The lineup stays fixed during a hand. Between deals one chair at most changes occupant. Returning players keep their stacks and mood for that world day, with a fresh buy-in when below the minimum. A guest’s expedition funds only determine eligibility. Cashing out returns the player’s remaining stack. An interrupted cash game returns the last saved uncommitted stack once on load.
+The lineup stays fixed during a hand. Between deals, players can take a break. The schedule can change one more chair or refill to the minimum of two opponents. A returning player keeps their stack, remaining reserve and mood for the world day.
 
-**Returning adventurers.** Some adventurers walk to their home card room after an outing. Meet them at the ground-floor poker dealer. The first regular stays, and visitors take the remaining opponent seats in arrival order before the ordinary draw. The same person appears in the chair, the buy-in list, the hand and your private notes. The [room](../../src/poker_room.js) checks the usual minimum of 20 big blinds across purse and bank. The [chairs](../../src/scene_venues.js) only replace a visitor’s street figure while seated. The visit itself adds no saved record. The regular draw can still include lodged guests. Aldermoot keeps its gallery players separate.
+**Cash visits.** Opponents start with 40–100 big blinds, subject to a visiting adventurer’s budget. Some bring no extra money. Others have up to three more 60-blind buy-ins. Below 20 big blinds they can leave or use their reserve to top up toward 60. They leave if they cannot reach 20. Some protect a lead of 40 big blinds. After six hands a player ahead by at least 60 big blinds may take the win and leave.
+
+Breaks last 8–20 completed deals at that table or until the next world day. Reopening the menu leaves the break in place. When everyone else is unavailable, the regulars closest to returning can start a fresh visit early to keep two opponents seated. Cashing out returns the player’s remaining stack. An interrupted cash game returns the last saved uncommitted stack once on load.
+
+**Returning adventurers.** Some adventurers walk to their home card room after an outing. Meet them at the ground-floor poker dealer. An available regular has first choice, and visitors take the remaining opponent seats in arrival order before the ordinary draw. The same person appears in the chair, the buy-in list, the hand and your private notes. The [room](../../src/poker_room.js) checks the usual minimum of 20 big blinds across purse and bank. The [chairs](../../src/scene_venues.js) only replace a visitor’s street figure while seated. The guest’s purse and bank cap the initial poker budget and stay untouched by wagers. The regular draw can still include lodged guests. Aldermoot keeps its gallery players separate.
 
 ### Playing a hand
 
 You sit at the bottom of the felt. A large white button marked D sits in front of the dealer. SB and BB mark the blinds. Size a bet using the one-gold slider, blind steps, opening multiples, pot fractions or **All in**. The gold Bet or Raise button shows the amount in dark text without a shadow. Only the final bet or raise moves money. The pot label includes wagers in front of seats. The center stack holds the amount already collected. Tap a seat to count the chips in its stack and current wager. Inspect your seat to see the collected pile.
 
-The betting engine owns every balance. [Chip counts](../../src/poker_chips.js) by denomination move the incremental amount, make change as needed and settle to the actual recipients. Racks are tidied at each deal. A raise from 10 to 45 moves 35. A wager makes a short [clay chip sound](audio.md). A check sounds like a fingertip on felt. Displayed stack heights are compact and the numeric amounts are exact.
+The betting engine owns every balance. [Chip counts](../../src/poker_chips.js) by denomination move the incremental amount, make change as needed and settle to the actual recipients. Racks are tidied at each deal. A raise from 10 to 45 moves 35. A wager makes a short [clay chip sound](audio.md). A check sounds like a fingertip on felt. Folding makes a quiet brushing sound as the cards slide away. Displayed stack heights are compact and the numeric amounts are exact.
 
 Easy decisions can take a fraction of a second. Difficult decisions, large commitments and later streets can take several seconds. Hesitation can accompany a bluff or a strong hand. Folding clears both of your cards from the felt immediately. You can follow the other players and find your cards in hand history. The felt and seats stay in place as actions change. At normal speed the closing call and its wager stay visible for one second before collection. An all-in runout shows the flop, turn and river separately. **Fast Play** shortens the remaining wait immediately. The action is chosen once before its delay. History keeps the public timing cues at either speed.
 
 **Auto Deal** starts on. At showdown the cards stay face up for three seconds in both modes. **Next hand** deals sooner. If nobody shows, the next deal starts as the chips reach the winner. Turn off Auto Deal for manual play. Both settings stay on this device. History, a seat profile and a hidden tab pause the clock. A finished tournament or a cash stack below the big blind stops the deal.
 
-Tap an opponent for their portrait, usual hours, shared visits, public action counts and a private note of up to 160 characters. The current character owns the notebook. Losing a large pot or several hands can change someone’s play. Some players chase losses, target a rival, hurry or withdraw. Skill, composure and outward reactions vary independently. Watch their gestures and occasional remarks at settlement. History shows your cards, public cards, wagers, reactions and your own reads.
+Tap an opponent for their portrait, usual hours, shared visits, public action counts and a private note of up to 160 characters. The current character owns the notebook. Losing a large pot or several hands can change someone’s play. Some players chase losses, target a rival, hurry or withdraw. Skill, composure and outward reactions vary independently. Watch their gestures and occasional remarks at settlement. History shows your cards, public cards, wagers, reactions and your own reads. The hand record lists departures before new arrivals and top-ups. A player leaving for a break can show frustration without asking for another deal.
+
+### How opponents judge a hand
+
+In cash games and the Open, even a loose caller recognises a big hand. A player with private quads or a straight flush bets or raises on the river when possible. Quads on the board with a weak kicker don’t earn that treatment. A beginner can still call too much with one pair in a crowded pot.
+
+Attentive players weigh position, the price, players still to act, draws, earlier raises, repeated bets and check-raises. They estimate likely starting hands from public betting. A regular might release pocket tens to a bet and a raise on an 8–5–3 flop after seeing a usually passive opponent raise. A recent bluff can persuade the same regular to pay, especially at a better price.
+
+An attentive opponent remembers at most one impression per person and two to four people in total. The impression fades each hand and expires after six to ten more deals, depending on skill. A fresh observation can replace it. Only exposed hands can leave an impression of a bluff or a strong showdown. Folded cards, mucked cards and the future board stay private. The game stores one short betting summary per seat for the current hand and carries these impressions in the player's existing mood record. Earlier saves build impressions from subsequent actions.
+
+Winning at least 15 big blinds can widen a player’s range for the next three hands. A player protecting a lead passes on more marginal hands instead. Drinking, fatigue and tilt can erode attention until even an expert focuses on their own cards. Drinking, fatigue and visible distress can also lower the SQL Circle, down to zero. Someone who conceals their temper can make worse decisions without becoming easier to read.
 
 ### Reading confidence
 
@@ -78,6 +92,9 @@ The Capital Open accepts one entry per account on Saturday or Sunday for 500 gol
 The device-local Saturday identifies the weekend. Finish or forfeit an older entry before registering again. Resolve one hand at every table before rebalancing. Blinds advance every eight completed rounds. Rank simultaneous eliminations by starting stack, splitting tied places’ prizes with odd gold in entrant-ID order. Forfeiting redistributes chips to the remaining players and pays no prize. Settlement records the champion and clears the run once.
 
 ## Decision log
+
+- 2026-12-31. Cap each cash visit, let winners and short stacks leave between hands and keep breaks across menu visits. Play one card sound on each accepted fold.
+- 2026-12-31. Give cash and Open players a limited memory of public actions, changing attention and a common understanding of strong river hands. Keep each SQL Read about apparent confidence.
 
 - 2026-12-30. Give priority to adventurers who reach the cash table during a town break. Keep the regular, player chair, minimum buy-in, private notes and existing hand settlement.
 

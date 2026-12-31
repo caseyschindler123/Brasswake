@@ -169,6 +169,15 @@ test('all eight Circle assignments match the worked data and offer plain lesson 
       : 'SELECT 1');
     assert.ok(wrong.ok && !wrong.passed && wrong.feedback);
     assert.doesNotMatch(wrong.feedback, /`/);
+    if (id==='L4-3') {
+      const outside='SELECT * FROM ('+lesson.example.replace('SUM(Quantity)','SUM(Quantity) AS units')
+        .split(' HAVING')[0]+') WHERE units >= 3';
+      const method=submit(outside);
+      assert.deepEqual(method.rows,expected);
+      assert.ok(!method.passed);
+      assert.match(method.feedback,/HAVING/);
+      assert.notEqual(method.feedback,wrong.feedback);
+    }
     const answer = submit(lesson.example);
     assert.equal(answer.passed, true, id);
     assert.deepEqual(answer.rows, expected, id);

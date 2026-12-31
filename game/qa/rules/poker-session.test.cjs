@@ -116,6 +116,7 @@ test('An eliminated opponent does not ask the dealer for another hand',()=>{
   assert.equal(S.reaction(bot,hand,gesture),gesture);
   hand.stack=[3900,100];
   assert.equal(S.reaction(bot,hand,gesture),gesture+' “Come on. Deal.”');
+  assert.equal(S.reaction(bot,hand,gesture,true),gesture,'a player taking a break does not request a deal');
   hand.over=false;
   assert.equal(S.reaction(bot,hand,gesture),gesture);
 });
@@ -127,6 +128,89 @@ test('Every Circle serves a stable, isolated and gradable Northline question',as
     assert.equal(Engine.grade(task,task.sql).grade,'correct');
     assert.equal(Engine.grade(task,'SELECT 1').grade,'wrong');
   }
+});
+function cash(world,r=1){
+  const s={r,table:0,bb:P.ROOM[r-1].bb,stacks:[200],btn:0,sessionKey:'visit'};
+  S.lineUp(s,room.lineup(world,r),world,[]);
+  return s;
+}
+test('a short stack spends only its remaining reserve and cannot buy back indefinitely',()=>{
+  const world={calendar:{seed:21,elapsedMs:0}},s=cash(world);
+  const row=s.rows[0], key='p:'+row.id;
+  s.stacks[1]=8;
+  s.pockets[1].reserve=58;
+  const before=s.pockets[1].bought;
+  S.storeCash(s,world);
+  assert.equal(world.cardRooms[key].rest,0);
+  const saved=structuredClone(world);
+  assert.equal(S.visit(world,row,2).stack,66);
+  assert.deepEqual(world,saved,'pricing does not spend the reserve');
+  S.lineUp(s,s.rows,world,[]);
+  assert.equal(s.stacks[1],66);
+  assert.equal(s.pockets[1].bought,before+58);
+  assert.equal(s.pockets[1].reserve,0);
+  s.stacks[1]=0;
+  S.storeCash(s,world);
+  const rest=S.breakLeft(world,row.id);
+  assert.ok(rest>=8 && rest<=20);
+  room.pin(world,1,0,s.rows);
+  assert.ok(room.lineup(world,1).some(p=>p.id===row.id));
+  const notes=[];
+  S.lineUp(s,room.next(world,1,0,s.rows),world,notes);
+  assert.ok(notes.some(line=>line.includes('broke')));
+  assert.ok(!s.ids.includes(row.id));
+  room.release(world);
+  assert.ok(!room.lineup(structuredClone(world),1).some(p=>p.id===row.id));
+  S.storeCash(cash(world,2),world);
+  assert.equal(S.breakLeft(world,row.id),rest);
+  for(let i=0;i<rest;i++)S.storeCash(s,world);
+  assert.equal(S.breakLeft(world,row.id),0);
+  assert.equal(S.visit(world,row,2).trip,1);
+  assert.ok(S.visit(world,row,2).stack>=80);
+});
+test('hand history seats the replacement after the departing player has left',()=>{
+  const world={calendar:{seed:2752,elapsedMs:21*5400000/24}},s=cash(world);
+  const [out,stay,join]=s.rows;
+  S.lineUp(s,[out,stay],world,[]);
+  const log=[];
+  S.lineUp(s,[stay,join],world,log);
+  log.unshift('You check.');
+  const text=require('../../src/menu_activity_games').pokerRecord({
+    hand:P.deal(s.bb,s.stacks,s.btn),number:2,names:s.names,log,reads:[]
+  });
+  assert.ok(text.endsWith(out.name+' cashes out.\n'+join.name+' takes a seat.\nYou check.'),text);
+});
+test('simultaneous busts leave a playable table with funded seats and unique identities',()=>{
+  const world={calendar:{seed:2752,elapsedMs:21*5400000/24}},s=cash(world);
+  assert.equal(s.rows.length,5);
+  for(let i=1;i<s.ids.length;i++){s.stacks[i]=0;s.pockets[i].reserve=0;}
+  S.storeCash(s,world);
+  S.lineUp(s,room.next(world,1,0,s.rows),world,[]);
+  assert.equal(s.rows.length,2);
+  assert.equal(new Set(s.positions).size,3);
+  assert.equal(new Set(s.ids).size,3);
+  assert.ok(s.stacks.every(v=>v>=40));
+  assert.ok(s.pockets.slice(1).every(p=>p.trip===1));
+});
+test('a traveler has a capped stake and a returning winner can protect their profits',()=>{
+  const world={calendar:{seed:1}}, s=cash(world);
+  const row=s.rows[0],id=row.id;
+  const traveler=S.visit(world,{...row,maxBuy:42},2);
+  assert.equal(traveler.stack+traveler.reserve,42);
+  world.cardRooms={['p:'+id]:{day:0,bb:2,stack:144,mood:{tilt:19}}};
+  assert.equal(S.visit(world,row,2).stack,144,'old saves retain playable stacks');
+  s.stacks[1]=s.pockets[1].bought+80;
+  S.storeCash(s,world);
+  S.lineUp(s,s.rows,world,[]);
+  assert.equal(s.bots[1].protect,true);
+  assert.equal(s.stacks[1]-s.pockets[1].bought,80);
+  const next={calendar:{seed:12}}, winner=cash(next);
+  winner.stacks[1]=winner.pockets[1].bought+120;
+  winner.bots[1].hands=6;
+  S.storeCash(winner,next);
+  assert.ok(S.breakLeft(next,winner.ids[1])>0,'a winner can take profit and leave');
+  next.calendar.elapsedMs=5400000;
+  assert.equal(S.breakLeft(next,winner.ids[1]),0);
 });
 test('Lineup quote changes with the roster and saved stacks, notes stay private, returning seats keep their chips and mood',()=>{
   const world={calendar:{seed:21,elapsedMs:0}}, a={}, b={};

@@ -71,6 +71,7 @@ const Poker = (() => {
   function act(h, type, amt) {
     if (h.over) return h; const i = h.to, L = legal(h);
     if (type === 'fold' && L.check) type = 'check'; if (type === 'raise' && !L.canRaise) type = 'call';
+    watch(h,i,type,L.call);
     if (type === 'fold') h.out[i] = true;
     else if (type === 'raise') { const to = Math.max(L.minTo, Math.min(L.maxTo, Math.round(amt))), inc = to - h.cur; put(h, i, to - h.in[i]);
       if (inc >= h.last) { h.last = inc; h.open = h.open.map(() => true); }   // an all-in for less than a full raise does not reopen the betting
@@ -80,6 +81,23 @@ const Poker = (() => {
   }
 
   /* ---------- what the table knows, and what each opponent has worked out for itself ---------- */
+  // Describe what the table saw. Keep one small line per seat, even for a
+  // tournament checkpoint. A fold never records cards or a guessed motive.
+  function watch(h,seat,type,call) {
+    if (type==='fold') return;
+    h.lines ??= Array(h.n).fill(null);
+    const line=h.lines[seat] ??= {pre:0, calls:0, bets:0};
+    if (type==='raise') {
+      if (!h.street) line.pre=h.raises+1;
+      else {
+        line.bets++;
+        line.last=h.street;
+        if (line.check===h.street) line.checkRaise=h.street;
+      }
+    } else if (call) line.calls++;
+    else line.check=h.street;
+  }
+
   function draws(a, b, board) {   // rough count of outs to a flush or a straight
     const cs = [a, b].concat(board); let outs = 0, m = 0; const sc = [0, 0, 0, 0]; for (const c of cs) { sc[c & 3]++; m |= 1 << R(c); }
     if (sc[a & 3] === 4 || sc[b & 3] === 4) outs += 9; if (m & 16384) m |= 2; let w4 = 0;
@@ -90,14 +108,23 @@ const Poker = (() => {
   function mkTable(n) { return { pub: zeros(n).map(() => new Float32Array(1326).fill(1)) }; }
   function track(T, h, j, type, board, street) {
     const r = T.pub[j], live = [], sc = [];
-    for (let i = 0; i < 1326; i++) { if (r[i] > 0 && (board.indexOf(CA[i]) >= 0 || board.indexOf(CB[i]) >= 0)) r[i] = 0; if (r[i] > 0) { live.push(i); sc.push(street === 0 ? 1 - PCT[cls(CA[i], CB[i])] : ev([CA[i], CB[i]].concat(board))); } }
+    for (let i = 0; i < 1326; i++) { if (r[i] > 0 && (board.indexOf(CA[i]) >= 0 || board.indexOf(CB[i]) >= 0)) r[i] = 0; if (r[i] > 0) { live.push(i); sc.push(street === 0 ? 1 - openingRank[i] : ev([CA[i], CB[i]].concat(board))); } }
     const n = live.length; if (n < 2) return; const ord = live.map((_, k) => k).sort((x, y) => sc[x] - sc[y]);
     for (let k = 0; k < n; k++) { const i = live[ord[k]]; let p = k / (n - 1); if (street > 0 && street < 3) p = Math.min(1, p + draws(CA[i], CB[i], board) * (street === 1 ? .03 : .018));
       r[i] *= type === 'raise' ? .2 + 1.1 * p + (p < .18 ? .22 : 0) : type === 'call' ? .45 + .7 * p : 1.05 - .4 * p; }
   }
+  const openingRank = CA.map((a,i)=>PCT[cls(a,CB[i])]);
   function equity(hole, board, opps, n) {   // chance of winning the pot against one sampled hand for each opponent, by dealing it out n times
     const used = new Uint8Array(52); for (const c of hole) used[c] = 1; for (const c of board) used[c] = 1;
-    const lists = opps.map(o => { const idx = [], cum = []; let t = 0; for (let i = 0; i < 1326; i++) { const w = o.f && !o.f[i] ? 0 : o.w[i]; if (w > 0 && !used[CA[i]] && !used[CB[i]]) { t += w; idx.push(i); cum.push(t); } }
+    const lists = opps.map(o => { const idx = [], cum = []; let t = 0;
+      for (let i = 0; i < 1326; i++) {
+        const w = o.f && !o.f[i] ? 0 : o.w[i];
+        if (w > 0 && !used[CA[i]] && !used[CB[i]]) {
+          // Even a focused observer allows for unlikely starting hands.
+          t += o.trust && openingRank[i]>o.width ? w*(1-o.trust) : w;
+          idx.push(i); cum.push(t);
+        }
+      }
       if (!t) for (let i = 0; i < 1326; i++) if (!used[CA[i]] && !used[CB[i]]) { t += 1; idx.push(i); cum.push(t); } return { idx, cum, t }; });
     let win = 0, cnt = 0; const nb = board.length, need = 5 - nb, mine = hole.concat(board), bd = board.slice(), taken = [], oh = [];
     for (let k = 0; k < n; k++) {
@@ -119,13 +146,14 @@ const Poker = (() => {
     return ((x ^ x >>> 16) >>> 0) / 4294967296;
   }
   function mood(bot) {
-    const {tilt, losses, visible, rival, condition, hands} = bot;
-    return {tilt, losses, visible, rival, condition, hands};
+    const {tilt, losses, visible, rival, condition, hands, hot=0, memory=[]} = bot;
+    return {tilt, losses, visible, rival, condition, hands, hot, memory};
   }
   function mkBot(p, n, state, sessionKey) {
     const roll = sessionKey == null ? 1 : fraction(p.id + '/visit/' + sessionKey);
     return {p, n, tilt:state?.tilt ?? 0, losses:state?.losses ?? 0, visible:state?.visible ?? 0,
       hands:state?.hands ?? 0, rival:state?.rival ?? null,
+      hot:state?.hot ?? 0, memory:state?.memory ?? [],
       condition:state?.condition ?? (roll < .06 ? 'drinking' : roll < .13 ? 'tired' : '')};
   }
   function botStart(bot, h, me, ids) {
@@ -134,11 +162,48 @@ const Poker = (() => {
     bot.ids = ids ?? bot.ids ?? Array.from({length:h.n}, (_,i)=>i);
     bot.reacted = false;
   }
+  // Remember one broad impression per familiar face. A recent encounter
+  // replaces the previous one, so even a good player can overreact to it.
+  function remember(bot,h) {
+    const skill=bot.p.skill ?? 2;
+    if (!skill || bot.p.habit) return;
+    const memory=[];
+    for (let j=0;j<h.n;j++) {
+      const line=h.lines?.[j];
+      if (!line || j===bot.me) continue;
+      const seen=h.shown && !h.out[j], id=bot.ids[j];
+      const strength=seen ? catOf(h.score[j]) : 0;
+      const cue=seen && line.last===3 && !strength ? 'bluff' :
+        seen && line.bets && strength>=3 && strength>catOf(ev(h.board)) ? 'value' :
+        line.bets>=2 || line.pre>=2 ? 'pressure' :
+        line.calls>=2 && !line.bets && !line.pre ? 'passive' : '';
+      if (!cue) continue;
+      const chance=.26+skill*.16-bot.tilt*.003;
+      if (cue!=='bluff' && fraction(bot.p.id+'/'+bot.hands+'/'+id)>=chance) continue;
+      const item={id,cue,age:0};
+      if (cue==='bluff'||cue==='value') memory.unshift(item);
+      else memory.push(item);
+    }
+    for (const prior of bot.memory||[]) {
+      if (prior.age<4+2*skill && !memory.some(m=>m.id===prior.id)) memory.push({...prior,age:prior.age+1});
+    }
+    bot.memory=memory.slice(0,skill+1);
+  }
+  function reputation(bot,seat) {
+    const note=bot.memory?.find(m=>m.id===bot.ids[seat]);
+    if (!note) return 0;
+    const weight={passive:-.85,value:-.6,pressure:.55,bluff:1};
+    return weight[note.cue]*.8**note.age;
+  }
+
+
   function botEnd(bot, h) {
     if (!h.over || bot.reacted) return '';
     bot.reacted = true;
     bot.hands++;
+    remember(bot,h);
     const {p, me} = bot, loss = h.start[me] - h.stack[me];
+    bot.hot = loss<=-15*h.bb ? 3 : Math.max(0,(bot.hot||0)-1);
     const winner = h.won.indexOf(Math.max(...h.won)), lost = loss >= h.bb * 2;
     // Only an exposed showdown can explain who got lucky or whose bluff was caught.
     const seen = lost && h.shown && !h.out[me] && winner !== me;
@@ -153,7 +218,7 @@ const Poker = (() => {
     const rest = (p.recovery ?? 12) * (lost ? .25 : loss < 0 ? 1.6 : 1);
     bot.tilt = clamp(Math.round(previous - rest + shock * (p.tilt || 0) * (bot.condition ? 1.25 : 1)),0,100);
     bot.rival = !bot.tilt ? null : lost && winner !== me ? bot.ids[winner] : bot.rival;
-    // Only a public reaction changes the next read difficulty.
+    // A loss affects the next read only when the reaction shows.
     const old = bot.visible;
     bot.visible = Math.floor(bot.tilt * (p.expression ?? 0) / 20);
     if (!bot.visible && old) return p.name + ' takes a slow breath and settles back.';
@@ -167,7 +232,11 @@ const Poker = (() => {
     };
     return p.name + (bot.visible === 1 ? ' presses their lips together.' : line[p.reaction] ?? line.impatient);
   }
-  const circle = bot => clamp((bot.p.sql ?? 4) - (bot.visible ?? 0), 0, 8);
+  function circle(bot) {
+    const strain=bot.condition==='drinking' ? 2 : bot.condition==='tired' ? 1 : 0;
+    const tell=bot.visible ?? 0;
+    return clamp((bot.p.sql ?? 4) - strain - tell - (tell>=4 ? 1 : 0), 0, 8);
+  }
 
   // Their own judgement, using only their cards and the board so far. The public
   // projection can be held steady, or convey confidence through a big wager.
@@ -185,7 +254,7 @@ const Poker = (() => {
     return Math.min(1,value);
   }
   function impression(bot,h,move) {
-    const cover = bot.p.deception ?? 0;
+    const cover = (bot.p.deception ?? 0) * (1-.1*(bot.visible||0));
     const display = move?.type==='raise' ? .85 : move?.type==='check' ? .36 : .52;
     const bias = bot.tilt/500 * (bot.p.reaction==='retreat' ? -1 : 1);
     const confidence = judgement(bot,h);
@@ -272,8 +341,13 @@ const Poker = (() => {
     const revenge = p.reaction==='revenge' && bot.rival!=null && bot.ids[h.agg]===bot.rival;
     const rush = (revenge ? 1.6 : p.reaction==='impatient' ? 1 : 0)*heat;
     const drink = bot.condition==='drinking' ? .1 : 0;
-    const bluffK = p.bluff * (1 + rush - retreat*.65), station = p.station + .18*chasing - .09*retreat + drink;
-    const aggression = 1 + rush*.6 - retreat*.6, looseness = .48*heat - .98*retreat + drink;
+    const hot = bot.protect ? 0 : (bot.hot||0)/3, caution = bot.protect ? 1 : 0;
+    const focus = clamp((p.skill ?? 2)/3 - .85*heat - 2.8*drink - .12*hot -
+      (bot.condition==='tired' ? .16 : 0),0,1);
+    const bluffK = p.bluff * (1 + rush - retreat*.65 + hot*.15 - caution*.25);
+    const station = p.station + .18*chasing - .09*retreat + drink + .035*hot - .04*caution;
+    const aggression = 1 + rush*.6 - retreat*.6 + hot*.12;
+    const looseness = .48*heat - .98*retreat + drink + .12*hot - .22*caution;
     const agg = p.agg * aggression, loose = p.open/.82 + looseness;
     const raiseTo = x => { let to = Math.max(L.minTo, Math.min(L.maxTo, Math.ceil(x))); if (to > .62 * L.maxTo) to = L.maxTo; return L.canRaise ? { type: 'raise', amt: to } : { type: call ? 'call' : 'check' }; };
     const CALL = { type: call ? 'call' : 'check' }, FOLD = { type: call ? 'fold' : 'check' }; let opp = 0; for (let j = 0; j < h.n; j++) if (j !== w && !h.out[j]) opp++;
@@ -301,7 +375,8 @@ const Poker = (() => {
         if (pc < mine * .55 * agg) return raiseTo(bb * (3 + h.limps + rnd()));   // punish the limpers with a real raise
         return pos === 2 || pc < mine * 1.2 + p.limp * .3 + station ? CALL : FOLD;
       }
-      const src = h.n === 2 ? .8 : RFI[position(h,h.agg)], price = clamp(2.5 / size, .45, 1.25), lean = (p.def / .58) * price;   // a raise from a late seat is weaker, so defend wider against it
+      const src = (h.n === 2 ? .8 : RFI[position(h,h.agg)]) * (1+.35*focus*reputation(bot,h.agg));
+      const price = clamp(2.5 / size, .45, 1.25), lean = (p.def / .58) * price;
       if (lvl === 1) {   // facing one raise: reraise the best hands and a few bluffs, call a middle band, fold the rest
         const v3 = .03 + .07 * src, callTo = clamp((pos === 2 ? .12 + .85 * src : blind ? .06 + .2 * src : .06 + .27 * src) * lean + station * 2 - p.nit * 2 + .02 * (opp - 1), .04, .92), b3 = p.tb * .4 * src / .44;
         if (pc < v3 || (pc > callTo - b3 && pc < callTo)) return raiseTo(h.cur * (pos === 0 || pos >= 3 ? 3 : 3.6) + rnd() * bb);
@@ -310,24 +385,54 @@ const Poker = (() => {
       if (lvl === 2) { if (pc < .028 || (pc > .2 && pc < .2 + .012 * bluffK)) return raiseTo(h.cur * 2.3); return pc < Math.min(.3, (.075 + (h.n === 2 ? .22 : 0) + station - p.nit) * 9 / Math.max(7, size)) ? CALL : FOLD; }
       return pc < .022 ? raiseTo(L.maxTo) : pc < .045 + station * .5 ? CALL : FOLD;
     }
-    if (range) {
-      // A beginner evaluates what they made, even when a paired board or
-      // several callers should give them pause. No opponent range simulation.
+    const st=h.street, board=h.board;
+    if (st===3) {
+      const made=ev(hole.concat(board)), shared=ev(board);
+      // Everyone recognises a private monster. Shared quads with a weak
+      // kicker are different, as are hands that just play the board.
+      if (catOf(made)>=7 && (catOf(shared)<7 || catOf(made)===8 && made>shared))
+        return raiseTo(h.cur+(pot+call)*pickOf([.5,.66,.75,1]));
+      if (made===shared && catOf(shared)>=7) return CALL;
+    }
+    if (range || focus<.18) {
+      // Beginners and distracted regulars concentrate on their own cards.
       const value = judgement(bot,h), wild = p.style===3;
       const attack = value>.8 ? .55 : value>.44 ? .19 : .055;
       const trap=habit==='station'||habit==='any';
-      if (rnd()<agg*range.pressure*(wild ? attack+.14 : attack)/(call ? (trap ? 6 : 3.5) : 1)) {
+      if (rnd()<agg*(range?.pressure??.8)*(wild ? attack+.14 : attack)/(call ? (trap ? 6 : 3.5) : 1)) {
         return raiseTo(h.cur + (pot+call)*pickOf(wild ? [.66,1,1.5] : [.25,.33,.5]));
       }
       const price = call / (pot+call);
       const worry = call>=bb*30 ? .32 : call>=bb*10 ? .17 : call>=h.stack[w]*.5 ? .08 : 0;
       const curiosity=trap ? (habit==='any' ? .14 : .07) : 0;
+      const whim=(.04+station*.55+curiosity)*(worry && value<.3 ? .2 : 1);
       return !call || value+station+curiosity+(.5-rnd())*.24 >= .26+price*.64+worry ||
-        rnd()<.04+station*.55+curiosity ? CALL : FOLD;
+        rnd()<whim ? CALL : FOLD;
     }
-    const st = h.street, board = h.board, opps = []; for (let j = 0; j < h.n; j++) if (j !== w && !h.out[j]) opps.push({ w: T.pub[j] });
+    const opps=[];
+    let behind=0, sticky=0;
+    for (let j=0;j<h.n;j++) {
+      if (j===w || h.out[j]) continue;
+      if (!h.acted[j] && h.stack[j]) behind++;
+      const line=h.lines?.[j], read=reputation(bot,j);
+      if (read<0) sticky=Math.max(sticky,-read);
+      const width=line?.pre>=2 ? .095 : line?.pre ? RFI[position(h,j)] : .55;
+      opps.push({w:T.pub[j],width:width*(1+.55*read),trust:line ? .79*focus : 0});
+    }
     let e = equity(hole, board, opps, p.sims || 200) + (rnd() - .5) * 2 * p.noise;
     const made = ev(hole.concat(board)), dr = st < 3 ? draws(hole[0], hole[1], board) : 0, top = Math.max.apply(null, board.map(R));
+    if (call && catOf(made)<=1) {
+      // A raise into several players tells a different story from one bet
+      // heads up. A recent bluff can outweigh good evidence for a fold.
+      const line=h.lines?.[h.agg], read=reputation(bot,h.agg);
+      const pressure=(h.raises>=2 ? .14 : 0) + (line?.checkRaise===st ? .07 : 0) +
+        (line?.bets>=2 ? .06 : 0) + (h.lines?.[h.pfAgg]?.pre>=2 ? .06 : 0) +
+        (opp>1 ? .055 : 0) + (behind ? .035 : 0);
+      const risk=clamp(call/(pot+call)*3.2,.2,1);
+      // Attention drifts, and a single memory can be discounted entirely.
+      const concern=pressure*(.45+.55*rnd())-read*rnd()*.23;
+      e-=focus*risk*concern*(dr>=8 ? .25 : dr ? .6 : 1);
+    }
     if (p.tp && catOf(made) === 1 && (R(hole[0]) === top || R(hole[1]) === top)) e += p.tp;   // falls in love with top pair
     const led = h.pfAgg === w, val = opp <= 1 ? .62 : opp === 2 ? .5 : .42, med = val - .2, big = opp <= 1 ? .8 : opp === 2 ? .68 : .6, crowd = opp <= 1 ? 1 : opp === 2 ? .45 : .2;   // more players in means a lower share is a strong hand, and far fewer bluffs
     if (call === 0) {
@@ -335,6 +440,7 @@ const Poker = (() => {
       if (e >= val) return rnd() < Math.min(.95, (st === 3 ? .9 : .78) * agg) ? raiseTo(bet) : CALL;   // bets for value, and now and then checks a big hand
       if (e >= med) return rnd() < (.2 * agg + (st === 1 && led ? .3 : 0)) * (crowd + 1) / 2 ? raiseTo(Math.max(bb, pot * .33)) : CALL;
       let bf = ([0, .4, .3, .24][st] * bluffK + (dr >= 8 ? .3 : dr >= 4 ? .12 : 0) + (st === 1 && led ? .18 : 0)) * crowd; if (st === 3 && e > med * .6) bf *= .4;   // bluffs with draws and with nothing, not with hands that can win a showdown
+      bf*=1+focus*((behind ? -.25 : .12)-sticky*.6);
       return rnd() < bf ? raiseTo(Math.max(bb, pot * pickOf(st === 3 ? [.66, 1] : [.5, .66]))) : CALL;
     }
     const odds = call / (pot + call), margin = .03 + p.nit * (st === 3 ? 1.7 : 1) - station;   // the price of the call against the chance of winning

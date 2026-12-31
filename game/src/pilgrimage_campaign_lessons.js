@@ -109,7 +109,7 @@ const PilgrimageCampaignLessons = (() => {
     if (!result) return {ok:false,reason:'engine-unavailable'};
     const rows = result.got?.rows;
     if (!result.ok) {
-      let feedback = result.err || data.retry;
+      let feedback = result.err || (result.why==='must' && result.msg) || data.retry;
       if (id === 'L1' && /^no such column:/i.test(result.err)) feedback = data.retry + '\n\n' + result.err;
       if ((id === 'L1' || guided(id)) && /^no such table:/i.test(result.err)) {
         feedback = 'The table is called orders. Check the name after FROM.\n\n' + result.err;

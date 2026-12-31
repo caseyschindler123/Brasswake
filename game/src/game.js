@@ -11257,6 +11257,7 @@
     PokerChips.settle(PK.chips,h);
     if(count)Sound.sfx('pokerChips',{count,fast:fastPoker});
     else if(t==='check')Sound.sfx('pokerCheck');
+    else if(t==='fold')Sound.sfx('pokerFold',{fast:fastPoker});
     if(t!=='fold')Poker.track(PK.T,h,i,t,board,st);
     const w=pkWord(t,L,cur,to,allIn,i?'s':'');
     PK.last[i]=t==='fold'?'folded':w;
@@ -11278,14 +11279,17 @@
     S.casino.stack = PK.h.stack[0]; save(); pkStep();
   }
   function pkAfterHand(run) {
-    const remarks=[];
+    const gestures=[];
     for(let i=1;i<PK.h.n;i++) {
       const bot=PK.bots[i], cue=Poker.botEnd(bot,PK.h);
-      if (cue) remarks.push(PokerSession.reaction(bot,PK.h,cue));
+      if (cue) gestures.push({bot,cue});
       if (run) CapitalPoker.remember(run,PK.ids[i],bot);
     }
     PokerSession.observe(PK,S);
-    if (!run) PokerSession.storeCash(PK,activeLearningWorld());
+    const world=!run && activeLearningWorld();
+    if (!run) PokerSession.storeCash(PK,world);
+    const remarks=gestures.map(({bot,cue})=>PokerSession.reaction(bot,PK.h,cue,
+      !run && PokerSession.breakLeft(world,PK.ids[bot.me])>0));
     PK.reaction=remarks[0]||'';
     if (remarks.length) PK.log.unshift(...remarks);
   }

@@ -57,7 +57,7 @@ The watch prefers posts with space around nearby stalls and other guards. When g
 
 See the [street schedules](../../src/scene_living.js), [traveler routines](../../src/scene_adventurers.js), [watch patrols](../../src/scene_town_watch.js), [seasonal checks](../../qa/rules/town-hours.test.cjs) and [Almanac walk-through](../../qa/journey/almanac.cjs).
 
-**Card rooms.** The [cash tables](../systems/card-room.md) use [local hours](../../src/poker_room.js). Two or three people usually play at 7 a.m. From 8 p.m. until midnight each game seats four or five opponents. One chair stays available to the player. The table preview, seated actors and deal use the same people. A hand holds its seats through clock changes. At most one chair changes hands before the next deal. The gallery uses its four cash tables on weekdays and follows the Capital Open's real weekend schedule.
+**Card rooms.** The [cash tables](../systems/card-room.md) use [local hours](../../src/poker_room.js). Two or three people usually play at 7 a.m. From 8 p.m. until midnight each game usually seats four or five opponents. One chair stays available to the player. The table preview, seated actors and deal use the same people. A hand holds its seats through clock changes. Between deals, players taking breaks leave first. The schedule changes one more seat at most unless a second opponent is needed to keep the game going. The gallery uses its four cash tables on weekdays and follows the Capital Open's real weekend schedule.
 
 The eight regional games have 40 regulars. Four disjoint groups of five familiar Capital entrants cover the gallery even when every traveler is away. Off-duty street residents can take places while hidden from the street. Eligible lawful adventurers can play while lodged or walk into their home card room after an outing. They need enough in their purse and bank for the smallest buy-in. A visiting player stays for 150 to 300 seconds if seated. Their route, funds and rest clock stay with the adventurer system. The table uses their current life and appearance. A new life has its own poker record. Service and story contacts remain available. See the [card room](../systems/card-room.md) and the [seating checks](../../qa/rules/poker-room.test.cjs).
 
@@ -135,6 +135,8 @@ Fit the active room in local floor coordinates. Use the same footprint for [proj
 Check the physical approaches with the [town trade journey](../../qa/journey/town-trade.cjs) and its [floor survey](../../qa/journey/regional-shops.cjs). The merchant still controls the same inventory, price and quest action. Tamsin’s tour uses the current public entrances.
 
 ## Decision log
+
+- 2026-12-31. Respect cash breaks when seating the next hand and when showing the table in town. Keep two opponents available even after several players go broke.
 
 - 2026-12-31. Use existing timber and post textures for the open spans. Omit the solid timber rim under these boards and protect occupied plots during fitting.
 

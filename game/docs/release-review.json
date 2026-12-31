@@ -1,182 +1,185 @@
 {
-  "live": "2171206b59f25fbf1bc5e7169381b267efff9450",
-  "inputs": "2e6071ee9c69f2a6386ac4cf7db9da6c559c53c70e75570fcd4cdddb973f861e",
+  "live": "cf7e1414cfd0f62ca2e397768d79db80f4fd5eec",
+  "inputs": "aa3221d8081e5a1c5edcc7543c75cf11ad62bde61309b7c79953ae7db95f54d9",
   "templates": [
     {
       "guide": "menus",
-      "example": "game/src/interface/menu_bag.js",
-      "reason": "Keep the shipped Bag, equipment picker and quickbar commands so dragging and ordinary taps resolve the same item."
+      "example": "game/src/menu_sql_workbench.js",
+      "reason": "Keep the shared editor, insert controls, drafts and optional reference disclosures across reads, contracts and practice."
+    },
+    {
+      "guide": "menus",
+      "example": "game/src/game.js",
+      "reason": "Keep the existing poker action flow and hand history. The current settlement and Effects hooks already own accepted wagers, checks and folds."
     },
     {
       "guide": "dialogue",
-      "example": "game/src/interface/menu_dialogue.js",
-      "reason": "Use the existing return and activity replies for Reid. Selecting a lesson grants only missing starter equipment."
-    },
-    {
-      "guide": "equipment",
-      "example": "game/src/equipment_rules.js",
-      "reason": "Preserve the item instance through preview and slot changes. Recheck the shield and both hands at equip time."
-    },
-    {
-      "guide": "quests",
-      "example": "game/src/town_quests.js",
-      "reason": "Keep acceptance with the original giver and retain paid quest receipts when restarting an unfinished job."
-    },
-    {
-      "guide": "creatures",
-      "example": "game/src/creatures/wilderness_population.js",
-      "reason": "Use the same extensive habitat checks as the wildlife survey. Pass their four cells to the existing ridge exclusion set so homes and seeded identities remain unchanged."
+      "example": "game/src/pilgrimage_campaign_text.js",
+      "reason": "Keep the monastery Try, Retry and Return sequence in sync with the playable local exercise. Retain the speakers, examples and draft route."
     }
   ],
   "dialogue": {
-    "revision": "424c49cdf11a4aa118503e137a06744bb27cec894db681d6407ac44fe2efb5d7",
+    "revision": "8e4aa2b4c26546e730ca85d546cf6da18f121920affe9f07578beaad3e0170a6",
     "writers": [
-      "pack-writer",
-      "integration-writer"
+      "course-editor",
+      "table-editor",
+      "workbench-editor",
+      "judgment-editor"
     ],
-    "reviewer": "independent-reader",
+    "reviewer": "reader",
     "verdict": "approved",
     "authority": "routine",
-    "coverage": "Reid gave both workshop kits during Alchemy, kept the same tools on a repeat visit and redirected a character with a banked pole before the pier lesson.",
-    "reading": "The reader checked first contact, early return, choices, decline, repeat grants and recovery in play order. Removed duplicate workshop directions, prevented a pier invitation without a pole and consolidated the workshop loan offer.",
-    "play": "The local phone Chromium journey uses a synthetic post-lesson character and taps Reid, the activity picker and each passage. It inspects kit counts on return and the inactive lesson after banked fishing gear. This is not a complete fresh-start playthrough."
+    "coverage": "All eight monastery questions matched the playable exercises and accepted their worked answers in desktop Chromium and emulated phone WebKit.",
+    "reading": "The independent reader checked Circle prompts in order, optional worked examples, teacher knowledge and saved return routes. The revised response distinguishes right totals from a missing technique. Departures now precede new seats, and a frustrated player going on a break no longer asks for the next deal. All three findings cleared on reread.",
+    "play": "Direct hall entry, master contact, all eight local assignments, a mistaken answer followed by leaving and returning in Circle II, a technique mismatch and repeat in Circle III, and the accepted examples ran in desktop Chromium and emulated mobile WebKit. Poker history and cash reaction checks cover departing seats."
   },
   "changes": [
     {
       "paths": [
-        "arttools/packed_manifest.json",
-        "game/art/",
-        "game/src/game.js",
-        "game/src/interface/menu_bag.js",
-        "game/src/interface/menu_input.js",
-        "game/src/interface/menu_inventory.css",
-        "game/src/interface/menu_inventory.js",
-        "game/src/interface/menu_player_host.js",
-        "game/src/style.css"
+        "game/src/poker.js"
       ],
-      "guide": "systems/inventory.md",
-      "before": "Spare gear and items share one scrolling grid.",
-      "after": "Eight pockets sit on the flap above the loose items.",
-      "why": "Use the existing Bag and registered item actions for loose placement, kit deposits, preview and direct equipment. Reviewed art ownership, item identity, insurance and storage references."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/menu_activity_loot.js",
-        "game/src/scene_b.js",
-        "game/src/style.css"
-      ],
-      "guide": "systems/inventory.md",
+      "guide": "systems/card-room.md",
       "before": "",
-      "after": "A loose item stays anchored in the field without a selection frame.",
-      "why": "Separate a dropped item from corpse and container searches. Check selection, pickup and equip against the current field item."
+      "after": "A player with private quads or a straight flush bets or raises on the river when possible.",
+      "why": "The poker behavior checks contrast a private monster, a shared board and pocket tens facing different pressure. Verified the ranges table against 50,000 deals and reviewed the Open settlement and play guide."
     },
     {
       "paths": [
-        "game/art/",
+        "game/src/poker.js"
+      ],
+      "guide": "systems/card-room.md",
+      "before": "",
+      "after": "The impression fades each hand and expires after six to ten more deals, depending on skill.",
+      "why": "The behavior suite separates public observations from hidden cards and checks stable identities and Open restore. Reviewed the account and card room references."
+    },
+    {
+      "paths": [
+        "game/src/poker.js",
+        "game/src/poker_session.js"
+      ],
+      "guide": "systems/card-room.md",
+      "before": "",
+      "after": "Drinking, fatigue and visible distress can also lower the SQL Circle, down to zero.",
+      "why": "Behavior checks distinguish concealed tilt from visible tells. Reviewed the single read rule, hand checkpoint and household mastery."
+    },
+    {
+      "paths": [
+        "game/src/poker_session.js",
+        "game/src/poker_room.js"
+      ],
+      "guide": "systems/card-room.md",
+      "before": "Returning players keep their stacks and mood for that world day, with a fresh buy-in when below the minimum.",
+      "after": "Below 20 big blinds they can leave or use their reserve to top up toward 60.",
+      "why": "Session checks cover visitor caps, finite reserves, repeat visits, simultaneous departures and profit taking. Reviewed the quoted stacks, adventurer finances and player refund path."
+    },
+    {
+      "paths": [
+        "game/src/poker_session.js",
+        "game/src/poker_room.js"
+      ],
+      "guide": "world/settlements.md",
+      "before": "At most one chair changes hands before the next deal.",
+      "after": "Between deals, players taking breaks leave first.",
+      "why": "The room and session checks preserve chairs while a hand is active. Checked settlement hours, gallery rules and the lower bound of two opponents after departures."
+    },
+    {
+      "paths": [
+        "game/src/poker_session.js",
+        "game/src/poker_room.js"
+      ],
+      "guide": "systems/card-room.md",
+      "before": "Between deals one chair at most changes occupant.",
+      "after": "The schedule can change one more chair or refill to the minimum of two opponents.",
+      "why": "One scheduled change still applies after cash departures. The room checks cover the hourly transition and multiple simultaneous busts. Reviewed the matching settlement guide."
+    },
+    {
+      "paths": [
+        "game/src/poker_session.js",
+        "game/src/poker.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "daily cash stacks and mood in world.cardRooms",
+      "after": "up to 192 daily cash visits with stacks, paid buy-ins, limited reserves, breaks and mood",
+      "why": "The world resume journey preserves old and new visit records separately through play, reload and backup. Checked character storage and legacy tournament snapshots."
+    },
+    {
+      "paths": [
+        "game/src/poker_session.js",
+        "game/src/game.js"
+      ],
+      "guide": "systems/card-room.md",
+      "before": "",
+      "after": "The hand record lists departures before new arrivals and top-ups.",
+      "why": "Rendered hand history checks the order of departures, arrivals and bets. The reaction test covers a frustrated short stack who must leave. Checked table playback and Open elimination."
+    },
+    {
+      "paths": [
         "game/src/game.js",
-        "game/src/interface/menu_character.js",
-        "game/src/interface/menu_components.css",
-        "game/src/interface/menu_components.js",
-        "game/src/interface/menu_quickbar.css",
-        "game/src/interface/menu_quickbar.js",
-        "game/src/player/quickbar.js",
-        "game/src/techniques.js"
+        "game/src/audio/audio.js"
+      ],
+      "guide": "systems/audio.md",
+      "before": "",
+      "after": "An accepted fold layers two brief paper flicks over a soft slide using the shared noise buffer.",
+      "why": "The mixer tests check gain, staggered sources and mute. The poker journey checks folding. Checked the audio bank catalog and card guide. No new media or performance limits."
+    },
+    {
+      "paths": [
+        "game/src/learning.js",
+        "game/src/learning/northline_course.js",
+        "game/src/advanced_sql.js",
+        "game/src/learning_drills.js"
+      ],
+      "guide": "systems/sql-mastery.md",
+      "before": "",
+      "after": "Describe required techniques in everyday language.",
+      "why": "Course and drill checks preserve reference SQL, mandatory methods and fixtures and reject answers embedded in questions. Reviewed advanced, resumed and ordinary requests and the SQL writing guide."
+    },
+    {
+      "paths": [
+        "game/src/profession_curriculum.js"
+      ],
+      "guide": "systems/professions.md",
+      "before": "",
+      "after": "Spell out missing values, required columns and which records to match.",
+      "why": "Reviewed generated trade variants, job context and SQL teaching notes. The livelihood and SQL checks retain the examples and grading rules."
+    },
+    {
+      "paths": [
+        "game/src/menu_sql_workbench.js"
       ],
       "guide": "systems/menus.md",
-      "before": "Abilities group by discipline and then by rank.",
-      "after": "Skill tomes open to the learned index with requirement ranks.",
-      "why": "Use physical tomes and the existing assignment picker. Searched for older Abilities and Shadows entry points and preserved the fixed attack, timing and painted skill icons."
+      "before": "Tap table names to insert them, and open table headings to see columns and row previews.",
+      "after": "For Northline tables, expand **Table details** below the buttons",
+      "why": "The poker journey opens the insert controls and details on a phone. Checked workbench roles, sample rows and the mastery guide."
     },
     {
       "paths": [
-        "game/src/combat/combat_controller.js",
-        "game/src/game.js",
-        "game/src/interface/menu_bounty.js",
-        "game/src/interface/menu_character.js",
-        "game/src/scene_b.js"
+        "game/src/engine.js",
+        "game/src/query_feedback.js"
       ],
       "guide": "systems/menus.md",
       "before": "",
-      "after": "Snoop, Steal and Tame have individual icons on the Skills page.",
-      "why": "Keep targeting in the skill controls. Checked field prompts, hit selection, pet interactions and quickbar fallback."
+      "after": "points to the star and explains the missing period.",
+      "why": "SQL checks and landscape reads verify an omitted period with the source table or its alias while retaining ordinary arithmetic diagnostics. Reviewed Attack and lesson feedback."
     },
     {
       "paths": [
-        "game/src/combat/combat_controller.js",
-        "game/src/game.js",
-        "game/src/player/quickbar.js"
+        "game/src/pilgrimage_campaign_text.js",
+        "game/src/learning/northline_course.js"
       ],
-      "guide": "systems/combat.md",
+      "guide": "systems/sql-mastery.md",
       "before": "",
-      "after": "Add **Snoop** to the quickbar from Character → Skills → Snooping.",
-      "why": "Preserve covert action requirements, target range and criminal outcomes after removing automatic contact buttons."
+      "after": "Save syntax for demonstrations, requested hints and feedback after submission.",
+      "why": "Matched the six edited Try lines in the lesson manuscript and fallback text to their course assignments. Ran all eight in play and compared the teacher examples and return options."
     },
     {
       "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_character.js",
-        "game/src/interface/menu_components.css",
-        "game/src/interface/menu_components.js"
-      ],
-      "guide": "systems/characters.md",
-      "before": "Open Development in the Character menu or tap the level badge to preview and confirm whole-point changes.",
-      "after": "Strength, Dexterity and Intelligence share the top row.",
-      "why": "Keep point allocation beside each attribute and keep retraining conditional. Reviewed skill limits, level badge and statistics."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_journal.js",
-        "game/src/pilgrimage_play.js",
-        "game/src/story/task_tracking.js"
+        "game/src/pilgrimage_campaign_lessons.js"
       ],
       "guide": "story/pilgrimage.md",
       "before": "",
-      "after": "Unaccepted offers stay with their givers.",
-      "why": "Combine the active task lists and keep completed receipts. Checked for duplicate awards, stale tracking and optional jobs."
-    },
-    {
-      "paths": [
-        "game/art/",
-        "game/src/interface/menu_components.css",
-        "game/src/interface/menu_components.js",
-        "game/src/interface/menu_journal.js"
-      ],
-      "guide": "systems/menus.md",
-      "before": "The Road book opens with the Brasswake mark.",
-      "after": "The maze appears faintly on the paper.",
-      "why": "Keep the mark and note on the paper. Reviewed quest navigation, discoveries and the small emblem independently of the journal cover."
-    },
-    {
-      "paths": [
-        "game/src/game.js"
-      ],
-      "guide": "story/arrival.md",
-      "before": "",
-      "after": "Alchemy supplies the Alchemist’s Case and Artisan’s Toolbox together.",
-      "why": "Tie the grants and explanation to the relevant lesson. Checked the workshop loan, return visits, loss and banked tools."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/menu_activity_dojo.js",
-        "game/src/techniques.js"
-      ],
-      "guide": "story/dojos.md",
-      "before": "",
-      "after": "Ask under Tomes and scrolls.",
-      "why": "Use monastery stock and training gates for physical tomes. Reviewed old shadow scrolls, learned moves, duplicate awards and ownership."
-    },
-    {
-      "paths": [
-        "game/src/creatures/wilderness_population.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "world/wilderness.md",
-      "before": "",
-      "after": "Desert herds need open sand twelve tiles from home in all four cardinal directions.",
-      "why": "A field survey caught a wild camel with a sealed range. Checked the order of wildlife, land and ridge placement. Reserve the same four sites in the final terrain pass without changing any herd, route or save key."
+      "after": "If the rows match but the assignment requires a different technique, identify that technique after submission.",
+      "why": "A Circle III query with an outer filter gives the expected rows. Campaign tests and both browsers distinguished that submission from a bad total. Reviewed corrections, drafts and the opt-in worked example."
     }
   ]
 }

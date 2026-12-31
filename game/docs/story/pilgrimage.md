@@ -54,9 +54,11 @@ The [walk ashore](arrival.md#walking-ashore-with-tamsin) follows the existing la
 
 ## SQL assignments
 
-Use the [Northline question](../systems/sql-mastery.md) for each Circle assignment. Keep the task ID, **Try** text and example in the [lesson script](../pilgrimage/LESSONS.md) and [campaign text](../../src/pilgrimage_campaign_text.js) in sync with the [playable lesson](../../src/pilgrimage_campaign_lessons.js). The [campaign checks](../../qa/rules/pilgrimage.test.cjs) compare all eight prompts and examples. Preserve the teachers’ explanations and the player’s saved draft when editing the request.
+Use the [Northline question](../systems/sql-mastery.md) for each Circle assignment. Keep the task ID, **Try** text and example in the [lesson script](../pilgrimage/LESSONS.md) and [campaign text](../../src/pilgrimage_campaign_text.js) in sync with the [playable lesson](../../src/pilgrimage_campaign_lessons.js). The [campaign checks](../../qa/rules/pilgrimage.test.cjs) compare all eight prompts and examples. Preserve the teachers’ explanations and the player’s saved draft when editing the request. If the rows match but the assignment requires a different technique, identify that technique after submission. Keep the worked example optional.
 
 ## Decision log
+
+- 2026-12-31. Keep Circle assignments aligned with the [plain English SQL requests](../systems/sql-mastery.md#writing-a-sql-question). The teacher’s worked example and retry advice remain separate from the assigned question.
 
 - 2026-12-31. Keep accepted work and personal writings in one Quests menu, reserve Discoveries for earned maps and marks, and allow confirmed restarts of optional jobs before payout.
 
