@@ -20,6 +20,8 @@ Prepare the exact integration commit with current main and the PR head as parent
 
 Check the cumulative diff against the [performance rules](BROWSER_DEVELOPMENT.md#performance-review). Review new work per actor or frame, changes to limits and any measured regression. The regular suite already checks the field budgets. Use the developer’s paired evidence for affected work. Keep the deployment job list unchanged.
 
+The [Examine browser jobs](../../.github/workflows/examine.yml) have 55 minutes each for the full sequential profile, including setup and artifact upload. This also applies to nightly play. Keep the individual journey deadlines, field budgets and delivery checks independent. An interrupted profile still requires a complete fresh review before publication.
+
 For changes that affect the field, check the [movement evidence](BROWSER_DEVELOPMENT.md#field-motion) for the integrated build. Where drawing cost changes, review the [paired timing results](BROWSER_DEVELOPMENT.md#field-timing) alongside the gameplay checks. Investigate visible drift or a repeatable slowdown before promotion, including a slowdown limited to one direction. Record device gaps separately from confirmed results.
 
 Check the GitHub CLI account's repository permission before starting. Git, the GitHub connector and the CLI can use different accounts on the same machine. The publish command requires a positive repository write result from the CLI before updating main and checks again before dispatch. This cannot guarantee workflow write permission. If the default session has read access only, use the already authorized repository owner session for the release process. On the primary Windows host the owner may already be signed in through Git Credential Manager. Confirm the repository, account and permission privately. Keep the default sign-in unchanged and never print, persist, commit or ask for a token.
@@ -67,6 +69,8 @@ Complete verifies the delivery, records each retirement result and returns waiti
 Before declaring completion, read the [cleanup receipt](NIGHTLY.md#project-cleanup) for each project, including the closure copy. Report worktrees, generated builds, captures, branches, bytes, deferred expiry and unresolved holds. Review any manual refs separately. The live release is independent of a cleanup exception. Resume cleanup without dispatching another delivery.
 
 ## Decision log
+
+- 2026-12-31. Allow the expanded WebKit profile to finish its offline checks after the 45-minute job expired during the installed update journey.
 
 - 2026-12-31. Reuse performance evidence at integration and keep timing experiments outside routine delivery.
 
