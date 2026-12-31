@@ -207,6 +207,28 @@ async function cottage(ctx) {
   assert.deepEqual(await fit('mount-armor-2','display-robe'),
     {bag:['display-axe'],mounted:['display-crossbow','display-robe']});
   await use(room.getByRole('button',{name:'Close',exact:true}));
+  // The menu closes before the first fitted frame can decode. Check both
+  // inventory paintings on a real draw before taking the evidence capture.
+  const painted=await page.evaluate(async()=>{
+    const items=__bw.S.homes[0].furnishings.pieces.filter(p=>p.transform.kind==='fitted')
+      .map(p=>p.payload.value);
+    const proto=CanvasRenderingContext2D.prototype,draw=proto.drawImage;
+    const seen=new Set();
+    proto.drawImage=function(source,...args){
+      const result=draw.call(this,source,...args);
+      if(source instanceof HTMLImageElement && source.src.startsWith('data:'))seen.add(source.src);
+      return result;
+    };
+    try {
+      for(let frame=0;frame<120;frame++){
+        await new Promise(requestAnimationFrame);
+        const wanted=items.map(item=>CharacterPortrait.equipmentIcon(item));
+        if(wanted.length===2 && wanted[0]!==wanted[1] && wanted.every(icon=>seen.has(icon)))return true;
+      }
+      return false;
+    } finally { proto.drawImage=draw; }
+  });
+  assert.ok(painted,'Both the actual crossbow and robe are painted after leaving Furnish');
   await checkpoint(ctx,'fitted-displays');
 }
 

@@ -1,6 +1,6 @@
 {
   "live": "7d4d0b14ac6ca9aea7f085ae0330555d74c2569b",
-  "inputs": "78c4809706e783dbefcbc1db2ff3436e53dec6ac0cc668b70f02cb40f17dbc1f",
+  "inputs": "f6e7a88ca92ac06491ae62d460f6bb60d378a6afa4a7fed472e821fd3e1404c0",
   "templates": [
     {
       "guide": "menus",
@@ -19,7 +19,7 @@
     }
   ],
   "dialogue": {
-    "revision": "848651008e04f1c2ee203921cea7481df384bf892ba611513dcaad7e4b61ef81",
+    "revision": "424784d97170ef5397a0ea6794664c2350316411d79efbaab3878a8328e75935",
     "unaffected": "Only field shortcuts, loose loot controls and the painting of equipment displays change. No speakers, scripted exchanges, scene choices or saved dialogue consequences change."
   },
   "changes": [
@@ -54,7 +54,7 @@
       "guide": "systems/housing.md",
       "before": "",
       "after": "The rack and weapon follow the wall angle together.",
-      "why": "The supplied fixture atlas uses a separate inventory layer for the displayed item. The graphics tests check each turn and finish. The cottage journey checks a broad axe swapped for a crossbow, robe placement, rejected types and saved identities. Checked existing ownership and packing rules in housing and inventory."
+      "why": "The supplied fixture atlas uses a separate inventory layer for the displayed item. The graphics tests check each turn and finish. The cottage journey checks a broad axe swapped for a crossbow, robe placement, rejected types and saved identities. Checked existing ownership and packing rules in housing and inventory. The cottage capture waits for the actual crossbow and robe to paint after closing Furnish."
     },
     {
       "paths": [
@@ -77,7 +77,7 @@
       "guide": "systems/inventory.md",
       "before": "Tap it to preview the item and choose how much to pick up.",
       "after": "A small parchment card points to the item.",
-      "why": "The ground claim keeps its exact identity, amount and expiry. The marker supplies position only. The carry journey checks direct inspection, outside touch dismissal, refusal to move on Leave, partial transfer, reload and mixed piles. The corpse journey retains the full satchel. Checked travel and menu guidance for older descriptions."
+      "why": "The preview crops the same painted sheet cell as the field marker. The carry journey verifies that match, controls, reloading, Leave and outside dismissal without travel or transfer. Corpses retain the satchel. Searched menu, travel and inventory instructions for the earlier pickup wording."
     }
   ]
 }
