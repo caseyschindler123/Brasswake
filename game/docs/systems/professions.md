@@ -68,7 +68,7 @@ Approach a wild animal with the required Taming skill, its preferred food and a 
 
 ## Saved work and reservations
 
-**Planned local audit.** Keep [crop checkpoint recovery](saves.md#write-protection) limited to fields that can change. Current progression grants no practice at maturity. Reject abandonment if the selected home no longer belongs to the active world’s list.
+Keep [crop checkpoint recovery](saves.md#write-protection) limited to fields that can change. Current progression grants no practice at maturity. Reject abandonment if the selected home no longer belongs to the active world’s list.
 
 Household guide entitlements live in the world farm. `FieldJournal` stores character notes, encounters, older area totals and page state. `FieldTravelers` selects local reports and rare reunions using a character and day key. Scene habitat checks and the cartography view supply the range and personal layers without granting exploration. `ReidLessons` owns lesson completion and departure. The kit navigation session is transient and checked against the current actor and world on return.
 
@@ -82,7 +82,7 @@ At 100 Tamed and zero Patience together, taming wins. In a paid field attempt, S
 
 ## Decision log
 
-- 2026-12-31. Planned local audit. Avoid cloning a whole carer at maturity and guard stale estate references.
+- 2026-12-31. Avoid cloning a whole carer at maturity and guard stale estate references.
 
 - 2026-12-31. Describe missing data and practice table constraints in plain language. Keep the assigned technique, fixtures and independent grading intact.
 

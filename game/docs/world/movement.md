@@ -75,7 +75,7 @@ A player-set waypoint can be toggled from a map marker or a destination row. The
 
 ## Collision, reach and saved charts
 
-**Planned local audit.** Mark **both** endpoints of every raised rail in the grade index. Unmarked cells skip barrier key construction. The Market Bridge still checks walkers before raising for a request or hull. Without either, continue its hold and closing timers without scanning the town.
+Mark **both** endpoints of every raised rail in the grade index. Unmarked cells skip barrier key construction. The Market Bridge still checks walkers before raising for a request or hull. Without either, continue its hold and closing timers without scanning the town.
 
 **Route planning.** Each navigator can reuse the obstacle-free distances between an identical sequence of valid ferry boarding tiles. Check current walkability and rebuild crossing identities and directions on every search. A shared pool retains up to 1 MiB of cleared search pages. No path, occupancy or actor data survives in the pool. Preserve cardinal order, preference ties, search limits and the enclosed-goal check.
 
@@ -97,7 +97,7 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 
 ## Decision log
 
-- 2026-12-31. Planned local audit. Skip unnecessary bridge and rail lookups and check the generated rail endpoints.
+- 2026-12-31. Skip unnecessary bridge and rail lookups and check the generated rail endpoints.
 
 - 2026-12-31. Match the traveler stride to actual pace.
 

@@ -41,7 +41,7 @@ All eight towns use the diagonal surface camera and measured street approaches. 
 
 ## Daily routines
 
-**Planned local audit.** For [private boats](../../src/scene_traveler_boats.js), a distant traveler walking to the wharf can prepare a water route. Keep at most four plans with one active sea search. Land searches go first. A sea search takes at most 512 of the remaining 2,048 steps and one of the two jobs per ordinary update. Check the traveler, life, trip, leg, crossing, endpoints, map and ice before reuse. Recheck traffic and both berths at departure. A completed search that ran out of its 50,000 steps has the same fallback as before. Missing or unfinished plans still use the immediate search at boarding.
+For [private boats](../../src/scene_traveler_boats.js), a distant traveler walking to the wharf can prepare a water route. Keep at most four plans with one active sea search. Land searches go first. A sea search takes at most 512 of the remaining 2,048 steps and one of the two jobs per ordinary update. Check the traveler, life, trip, leg, crossing, endpoints, map and ice before reuse. Recheck traffic and both berths at departure. A completed search that ran out of its 50,000 steps has the same fallback as before. Missing or unfinished plans still use the immediate search at boarding.
 
 Street activity peaks around noon. The harbour crew starts before sunrise, Brackwater stirs early and Aldermoot gets going later. Most residents retire in the evening, leaving a few people outside overnight. Shopkeepers, bankers, story contacts and the town watch keep their usual availability. Residents can finish a visible walk before leaving. Off-duty residents free their place on the street and wait for room before rejoining it.
 
@@ -140,7 +140,7 @@ Check the physical approaches with the [town trade journey](../../qa/journey/tow
 
 ## Decision log
 
-- 2026-12-31. Planned local audit. Spread expensive sea searches across the walk to the pier while preserving boarding times and fallback decisions.
+- 2026-12-31. Spread expensive sea searches across the walk to the pier while preserving boarding times and fallback decisions.
 
 - 2026-12-31. Separate combat, ordinary visits and paid activities.
 

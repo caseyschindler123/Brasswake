@@ -46,7 +46,7 @@ The painted [field movement](../character-assets/field-movement.md) places both 
 
 ## Cast and settlement checks
 
-**Planned local audit.** Compute hull coverage once per survey and again for direct input. A freeze or thaw must refresh distant fish, meal and casting masks even if the player stayed still. Check pursuit only while there is fishing activity or a result to display.
+Reuse the hull pose for each coverage check within a survey. Read it again for direct input. A freeze or thaw must refresh distant fish, meal and casting masks even if the player stayed still. Check pursuit only while there is fishing activity or a result to display.
 
 Only the live on-foot caster can use a wading origin. Recheck the open shallows, distinct target, range and clear lane on cast. Chart, patch and migration checks still require their original dry footing.
 
@@ -56,7 +56,7 @@ Compare integer milligrams. [FishingCatalog](../../src/fishing_catalog.js) round
 
 ## Decision log
 
-- 2026-12-31. Planned local audit. Share hull calculations within each survey and invalidate fishing geometry when ice changes.
+- 2026-12-31. Share hull calculations within each survey and invalidate fishing geometry when ice changes.
 
 - 2026-12-31. Use battle-style SQL review after fishing settlement.
 

@@ -98,7 +98,7 @@ Read every generated variant beside its reference query, including withheld chec
 
 ## Practice data
 
-**Planned local audit.** Reuse column descriptions and row counts only for the fixed Northline reporting extract. Give each caller independent tables and columns. Rebuild the reference after engine initialization. Keep mutable sandbox data separate and close scratch databases when setup fails.
+Reuse column descriptions and row counts only for the fixed Northline reporting extract. Give each caller independent tables and columns. Build the reference on first use after each engine initialization and close the previous reporting database when replacing it. Keep mutable sandbox data separate and close scratch databases when setup fails.
 
 Open Character → SQL → Household progress → a Circle to choose a local learner, inspect a gap, practice a topic or take a due check. End an assessment with the requested choice in a SQL comment. Guided study and worked answers are separate from the two independent reports. The household grid displays work automation, while the Actions column shows the next combat refill.
 
@@ -133,7 +133,7 @@ The study modeled level-by-level practice on successive days, 88% success on cro
 
 - 2026-12-31. Describe the result and any required method in plain English so the learner chooses the SQL. Keep the table and field buttons above optional details. Explain a missing wildcard separator after submission. Verify prompts with the [course checks](../../qa/rules/northline.test.cjs) and [SQL tests](../../qa/rules/sql.test.cjs).
 
-- 2026-12-31. Planned local audit. Reuse fixed reporting metadata and release superseded database handles.
+- 2026-12-31. Reuse fixed reporting metadata and release superseded database handles.
 
 - 2026-12-30. Planned for integration. Open household progress, drills, guided lessons, free practice and exams from Character → SQL. Keep the workbench, history, learner selection and assessment rules in their existing owners.
 

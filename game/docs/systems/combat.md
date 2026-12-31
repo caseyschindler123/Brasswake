@@ -193,7 +193,7 @@ In separate three-opponent Grand tests, no level 38 entry won in 336 trials with
 
 ## Traveler combat
 
-**Planned local audit.** A traveler projectile belongs to the current hunt. Retire a shot when its hunt no longer owns it, including after death or restore. For player defense practice, check for a pursuit only while practice time remains to settle.
+A traveler projectile belongs to the current hunt. Retire a shot when its hunt no longer owns it, including after death or restore. A resolved player action stores its quality for defense practice. Recovery checks for a pursuer only while a nonzero quality is pending. The next enemy damage calculation uses this value as a fallback and clears it. Losing the last pursuer also clears it.
 
 A traveler keeps the weapon, outfit and training determined by their identity. A new life restores health and mana with that same build. Trips, victories, purchases and scrolls never raise a skill. [TravelerTactics](../../src/combat/traveler_tactics.js) checks the learned list, required skills, equipment, burden, resources and recovery. A basic move remains available subject to its costs. The number beside each specialty is its minimum primary skill.
 
@@ -215,7 +215,7 @@ An arriving observer sees the remaining cast or flight without replaying its sta
 
 ## Decision log
 
-- 2026-12-31. Planned local audit. Retire orphaned shots and avoid scans for empty defense practice.
+- 2026-12-31. Retire orphaned shots and skip the defense practice pursuit scan when no quality is pending.
 
 - 2026-12-31. Use fixed traveler training and one timed action path for visible and distant opponents.
 

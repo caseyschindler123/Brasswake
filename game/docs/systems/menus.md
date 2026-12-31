@@ -145,6 +145,8 @@ Choose **Crash testing** on the character screen. Use the same Home Screen icon 
 
 **Performance tests** runs H–O for one minute each. H stands still in town, I runs tight circles outside the arena, J circles the stadium and K follows the town streets. L crosses wilderness, M approaches mountains, N and O use the longer mixed circuit at 115% and 200% zoom. The individual test picker can repeat any one case. Starting a new suite or individual test replaces the previous report.
 
+The mixed circuit and J share the stadium turn. At (1033, 2063) the runner turns south one tile before the solid ridge, then follows the road east. A clear lap takes 282 steps on the mixed circuit or 110 on J. Pedestrian detours can add steps. The runner retries blocked paths and reports a route error after more than 12 seconds without progress in the foreground. Player collision rules still apply.
+
 **Copy results** keeps the full report private until you share it. Select the text manually if the clipboard is unavailable. **Share publicly on GitHub** offers an optional summary of build, screen size, scenario results and counters. Opening the draft sends those values to GitHub. Submitting the issue publishes it under your GitHub account. The draft may omit older attempts for length. No save, player name, location history or private notes are included.
 
 ### Compare interiors
@@ -163,7 +165,7 @@ The first order is P, S, R, T, Q. Pick any one from **Performance tests** to iso
 
 ## Decision log
 
-- 2026-12-31. Planned locally. Move the stadium test turn one tile west onto the road to avoid a solid ridge. Keep the 282-step town and 110-step stadium laps and ordinary player collision unchanged.
+- 2026-12-31. Move the stadium test turn one tile west onto the road to avoid a solid ridge. Keep the 282-step mixed and 110-step stadium laps and ordinary player collision unchanged.
 
 - 2026-12-31. Release the focused SQL field on press and request device typing on release. A single tap should work even with the caret already in the draft. Give the draft the reference panel’s width while typing in landscape.
 

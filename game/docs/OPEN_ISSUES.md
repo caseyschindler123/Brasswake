@@ -4,9 +4,9 @@ Keep one entry per unresolved finding. Name the owning guide, affected behavior,
 
 ## Home Screen restart and frozen field
 
-On `34af3a21`, the last recorded Tallyport travel sample preceded the next document’s start by 1.93 seconds. The new document reported history navigation on the same version. Draws advanced through the last sample without a recorded stall or departure. The exact interruption time and cause are unknown. Match OS diagnostics with the restart when available. A blocked stadium waypoint on this version stops the automatic comparison with a route error. That is a separate issue from restarting during manual play.
+On `34af3a21`, the last recorded Tallyport travel sample preceded the next document’s start by 1.93 seconds. The new document reported history navigation on the same version. Draws advanced through the last sample without a recorded stall or departure. The exact interruption time and cause are unknown. Match OS diagnostics with the restart when available. On that build a blocked stadium waypoint also stopped the automatic comparison. The [corrected circuit](systems/menus.md#crash-testing) restores the test route. The restart during manual play remains unresolved.
 
-With the planned [recorder changes](01_ARCHITECTURE.md#local-crash-report), copy the report from **Offline play** at the next character screen. Check the preceding launch’s last artwork samples and page transitions. A persisted `pageshow` in the same launch identifies a cached return. A new launch with history navigation still needs matching device evidence to distinguish a browser crash, memory termination or ordinary navigation.
+At the next character screen choose **Offline play → Copy crash report**. Check the preceding launch’s last [artwork samples and page transitions](01_ARCHITECTURE.md#local-crash-report). A persisted `pageshow` in the same launch identifies a cached return. A new launch with history navigation still needs matching device evidence to distinguish a browser crash, memory termination or ordinary navigation.
 
 For the [memory changes](artwork/field.md#memory-and-walking-comparison-on-30-december-2026), check the running build against [release history](RELEASE_HISTORY.md) before testing. Compare a fresh launch with the first few minutes after **Back to characters**. In one desktop WebKit trial the web process grew briefly after returning to ordinary play and later released memory. Desktop samples cannot identify what survived the navigation or the limit on a phone.
 
@@ -64,7 +64,7 @@ The control reads Review when the quantity actions are visible and retains the a
 
 ## Decision log
 
-- 2026-12-31. A normal Tallyport run on `34af3a21` ended in a fresh document with the same version. Track the blocked stadium test destination separately from the phone restart.
+- 2026-12-31. A normal Tallyport run on `34af3a21` ended in a fresh document with the same version. The stadium route correction allows comparisons to resume. Keep the phone restart open.
 
 - 2026-12-30. Keep physical phone stability open after isolated runs passed. Track the separate WebKit touch finding for map tabs.
 

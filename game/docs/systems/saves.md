@@ -28,7 +28,7 @@ The selection screen offers Delete a character and Delete this world. Both requi
 
 ## Write protection
 
-**Planned local audit.** On a failed growth checkpoint, restore the farm, slot, save revisions and timestamps. Undo any legacy skill gain on the same character. Replacing the character’s nested objects can detach shared homes and the codex and lose pending chart reveals. Verify those changes survive the next successful save.
+On a failed growth checkpoint, restore the farm, slot, save revisions and timestamps. Undo any legacy skill gain on the same character. Replacing the character’s nested objects can detach shared homes and the codex and lose pending chart reveals. Verify those changes survive the next successful save.
 
 ### Secondhand custody
 
@@ -112,7 +112,7 @@ The active worker first checks for a verified offline shell. Otherwise a control
 
 - 2026-12-31. Validate traveler lives, recovery and encounter ownership during restore.
 
-- 2026-12-31. Planned local audit. Preserve world references and pending exploration across a failed farm write.
+- 2026-12-31. Preserve world references and pending exploration across a failed farm write.
 
 - 2026-12-30. Preserve world stock and actor claims on every ordinary save path. Block deletion of a consignor with pending property and verify purchase interruption with a failed device write.
 
