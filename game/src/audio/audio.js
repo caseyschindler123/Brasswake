@@ -1262,8 +1262,13 @@ const Sound = (() => {
     fxWarmed = true;
     // World construction can consume the whole decode deadline. Start the
     // latch only when field controls can be used, including a delayed unmute.
-    if (!idlePicker && !src()?.picker && !src()?.title) loadEffect('s_mix_latch', true);
-    ['s_click', 's_door_open', 's_door_close', 's_step_stone_1', 's_step_wood_1', 's_step_soil_1', 's_swing', 's_thrust', 's_hit', 's_hurt', 's_bow', 's_miss',
+    if (!idlePicker && !src()?.picker && !src()?.title) {
+      loadEffect('s_mix_latch', true);
+      prepareFoley('hit');
+      prepareFoley('basic.archery');
+      prepareFoley('recover');
+    }
+    ['s_click', 's_door_open', 's_door_close', 's_step_stone_1', 's_step_wood_1', 's_step_soil_1', 's_swing', 's_thrust', 's_hit', 's_hurt', 's_miss',
       's_fish_cast', 's_fish_catch', 's_fish_empty'].forEach(id => loadEffect(id, false));
   }
   async function finishPickerWarmup(painted) {
@@ -1579,7 +1584,9 @@ const Sound = (() => {
     grave:'magery.life-drain', web:'magery.entangle'};
   const recentBanks=new Map();
   function prepareFoley(key,priority=false) {
-    if (!ctx || !level('fx') || document.hidden || !Object.hasOwn(FOLEY,key)) return;
+    // Roster rendering can lay out a hidden quickbar before the first gesture.
+    // The ordinary effects pump cannot drain a suspended AudioContext.
+    if (ctx?.state!=='running' || !level('fx') || document.hidden || !Object.hasOwn(FOLEY,key) || src()?.title) return;
     const id=FOLEY[key][0];
     if(priority){
       // Keep at most two newly usable actions through the weapon swap and recovery.
@@ -2029,12 +2036,7 @@ const Sound = (() => {
     if (!music) incident?.volume(next);
     if (Boolean(previous) === Boolean(next)) return;
     if (music) tick();
-    else if (next) {
-      warmEffects();
-      if(!src()?.title&&!src()?.picker){
-        prepareFoley('hit');prepareFoley('basic.archery');prepareFoley('recover');
-      }
-    }
+    else if (next) warmEffects();
     else silenceEffects();
   }
   function setVolume(channel, value) {

@@ -243,6 +243,34 @@ test('approved door and hoof cuts match provenance, playback durations and the a
   assert.ok(bytes<=15122+14146+12*5196+90000);
 });
 
+test('a hidden quickbar cannot strand combat audio on a dormant roster or an unactivated field',async()=>{
+  const scene={title:true,picker:true};
+  const {sound,ctx}=await soundFixture(scene);
+  await new Promise(resolve=>setImmediate(resolve));
+  const layout=()=>{
+    sound.prepareFoley('hit');
+    sound.prepareFoley('basic.archery',true);
+    sound.prepareFoley('recover');
+  };
+  ctx.state='suspended';
+  layout();
+  assert.deepEqual(sound.status().effects.queued,[]);
+  scene.title=scene.picker=false;
+  layout();
+  assert.deepEqual(sound.status().effects.queued,[]);
+  ctx.state='running';
+  scene.title=scene.picker=true;
+  layout();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(!sound.status().effects.cached.some(id=>id.startsWith('s_mix_')));
+  scene.title=scene.picker=false;
+  sound.finishEntry();
+  await new Promise(resolve=>setImmediate(resolve));
+  for(const id of ['s_mix_latch','s_mix_contact','s_mix_basic','s_mix_support'])
+    assert.ok(sound.status().effects.cached.includes(id),id);
+  assert.deepEqual(sound.status().effects.queued,[]);
+});
+
 test('the latch waits for entry, survives other effects and plays exactly one contact per manual change',async()=>{
   const scene={entering:true};
   const {sound,nodes}=await soundFixture(scene);
