@@ -21961,7 +21961,10 @@
     const technique = page.technique && Techniques.get(page.technique);
     const requirement = technique && scrollRank(technique);
     const offset = technique && techniquePolicy(technique);
-    return { description: [book, requirement, offset, page.src, page.note, known ?
+    // The loose scroll shows its physical seal. The detail keeps the action painting.
+    const seal = technique && ({magery:'s',theft:'h'}[technique.discipline] || 'a');
+    const packIcon = seal && inventoryArt('scroll', seal + (technique.source?.dojo || 8), 'scroll');
+    return { packIcon, description: [book, requirement, offset, page.src, page.note, known ?
       'Already learned. The bookseller can trade a spare copy.' : 'You can sell an unused copy to a bookseller.',
       weightLabel({ store: 'scr', key: page.id }, S.scr[page.id])].filter(Boolean).join('\n'),
       actions: known ? [] : [{ id: 'scroll.learn', label: 'Add to the ' + book, reason:scrollRequirement(page),ref: { id: page.id } }] };

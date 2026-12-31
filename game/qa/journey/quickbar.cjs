@@ -7,7 +7,7 @@ async function run(ctx){
   const {page,profile,log}=ctx, {button,use}=controls(ctx);
   if(profile.startsWith('phone'))await page.setViewportSize({width:844,height:390});
   const spell='magery.fireball';
-  const play=await enter(ctx,'Cora',{gd:-1,firstDay:null,hp:50,food:{loaf:2},tomeSkills:Object.fromEntries(moves.tomeIds.map(id=>[id,true])),
+  const play=await enter(ctx,'Cora',{gd:-1,firstDay:null,hp:50,food:{loaf:2},scr:{'tech:magery.poison':1},tomeSkills:Object.fromEntries(moves.tomeIds.map(id=>[id,true])),
     techniques:{v:1,learned:{[spell]:true},equipped:[spell]}});
   const slot=i=>'#combat-bar [data-slot="'+i+'"]';
   const picker=page.locator('[data-menu-page="character.loadout"]:visible');
@@ -40,6 +40,10 @@ async function run(ctx){
   await inspectLock(false);
   await page.locator('#combat-bar .basic [data-action-art="recover"]').waitFor();
   await use(button('Bag'));
+  const scroll=page.locator('[data-menu-page="bag.items"] [data-menu-row*="tech:magery.poison"]');
+  await scroll.waitFor();
+  assert.equal(await scroll.locator('.material-icon').count(),1,'The loose scroll uses transparent inventory art');
+  assert.equal(await scroll.locator('.ability-icon').count(),0,'No dark action tile on the leather');
   // Every learned or discoverable move still has its own painted cell in its book.
   const painted=new Set();
   for (const id of moves.tomeIds.filter(id=>id!=='magery')) {

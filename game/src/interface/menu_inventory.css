@@ -348,10 +348,6 @@
   -webkit-touch-callout:none; -webkit-user-select:none; background:transparent; border-color:transparent;
 }
 .menu-inventory [data-inventory-group="items"] .menu-inventory-art { filter:drop-shadow(1px 2px 1px #3d241a73); }
-/* Keep the painted technique on its scroll without the parchment tile on leather. */
-.menu-inventory[data-inventory-layout="bag"] .menu-inventory-art:has(> .ability-icon) {
-  background:#000; mix-blend-mode:screen; filter:none;
-}
 .menu-inventory [data-inventory-group="items"] .menu-inventory-slot:focus-visible { z-index:10000 !important; }
 .menu-inventory .bag-paperdoll [data-worn-drag] { touch-action:none; }
 @media (orientation:landscape) {

@@ -1,6 +1,6 @@
 {
   "live": "2171206b59f25fbf1bc5e7169381b267efff9450",
-  "inputs": "7ccb19fb18258f94d7be0c0cfff9c96f100d4d2a0787f8b5bbb96c3e441bfd3f",
+  "inputs": "25a98d03d04cd7bea338b7e81bae7a7ac507a10052fe64e91fcc04a73cd616c3",
   "templates": [
     {
       "guide": "menus",
@@ -24,7 +24,7 @@
     }
   ],
   "dialogue": {
-    "revision": "708ed4ba00bae77769def8f3fc679e98d150f773f6c04bd6aa9296e7ef7135ca",
+    "revision": "057c96ed504f509b00847630df232a9579e7491954dc5c7ebaf459eb310a622b",
     "writers": [
       "pack-writer",
       "integration-writer"

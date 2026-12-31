@@ -125,7 +125,7 @@ const MenuBag = (() => {
 
     function row(item) {
       return {
-        id: item.rowId, label: item.name, group: item.group, icon: itemIcon(item),
+        id: item.rowId, label: item.name, group: item.group, icon: item.packIcon || itemIcon(item),
         count: item.count, selected: item.selected, note: item.note,
         gearSlot: item.gearSlot, instanceId: item.instanceId, packKind: ['profession','tome'].includes(item.container) ? item.container : undefined, packId:item.id,
         enabled: !item.reason, reason: item.reason, actionId: 'bag.inspect',
