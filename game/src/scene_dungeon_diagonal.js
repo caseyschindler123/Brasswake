@@ -278,9 +278,18 @@
     }
   }
 
+  // The second floor painting has a transparent top margin. Use the same
+  // solid square for ground, raised platforms and doorway stone. Leave all
+  // other sheets and the alternate atlas untouched.
+  function diagonalFloorCrop(m,art){
+    return m.r===2&&art?.width===289&&art.height===320
+      ?[0,22,289,289]:[0,0,art?.width||1,art?.height||1];
+  }
+
   function diagonalGround(m,g,x0,y0) {
     const { theme,glyphs }=m.layout;
     const floor=diagonalTexture(m,'floor'),deck=diagonalTexture(m,'deck'),water=diagonalTexture(m,'hazard');
+    const floorY=diagonalFloorCrop(m,floor)[1];
     const geology=diagonalRock(m.r)&&diagonalImage(m,m.r===4?'geology-floor':'geology');
     g.imageSmoothingEnabled=true;
     for(let y=y0;y<y0+CS;y++)for(let x=x0;x<x0+CS;x++){
@@ -298,7 +307,8 @@
       }
       if(art){
         const side=Math.min(art.width,art.height)/2;
-        g.drawImage(art,(x&1)*side,(y&1)*side,side,side,X,Y,TS,TS);
+        const yOffset=art===floor?floorY:0;
+        g.drawImage(art,(x&1)*side,yOffset+(y&1)*side,side,side,X,Y,TS,TS);
       }
       g.globalAlpha=1;
       if(t===1||t===4){
@@ -681,7 +691,7 @@
       diagonalPolygon(g,raised,color);
       g.save();g.clip();
       diagonalPlane(g,[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(p=>project(...p,support.top)),
-        top,[0,0,top?.width||1,top?.height||1],color,hot?'#36211e38':m.r===4?'#49382c79':'#41627427');
+        top,diagonalFloorCrop(m,top),color,hot?'#36211e38':m.r===4?'#49382c79':'#41627427');
       g.restore();
     }]);
   }
@@ -852,8 +862,9 @@
     const polys=[],poly=(points,color)=>polys.push([points,color]);
     const floor=diagonalTexture(m,'floor'), wall=diagonalTexture(m,'wall');
     const slate=m.r===6;
+    const crop=diagonalFloorCrop(m,floor);
     const tread=(points,i)=>polys.push([points,m.layout.theme.floor,floor,
-      [0,(floor?.height||1)*(.12+(i%5)*.123),floor?.width||1,(floor?.height||1)*.115],
+      [0,crop[1]+crop[3]*(.12+(i%5)*.123),crop[2],crop[3]*.115],
       slate?(i>4?'#9da8b830':'#a7aeb63c'):
         i>4?(up?'#e0b6811b':'#c5b39720'):(up?'#ead1ad20':'#d5bc992a')]);
     const course=(points,i,shade,clip)=>polys.push([points,m.layout.theme.wall,wall,
@@ -882,7 +893,7 @@
           diagonalPlane(g,across(-outer,outer,door,crown,header),wall,sample,color,'#44332823');
           diagonalPlane(g,[plane(-outer,door,header),plane(outer,door,header),
             plane(outer,recess,header),plane(-outer,recess,header)],floor,
-            [0,0,floor?.width||1,floor?.height||1],color,'#261d242f');
+            crop,color,'#261d242f');
         }
         g.save();diagonalPolygon(g,opening,'#090c11');g.clip();
         diagonalPlane(g,roof,wall,sample,color,'#060911bf');

@@ -13,11 +13,19 @@
       }
       if(!water)return null;
     }
-    if(approach.some(([x,row])=>!dry(x,row)||m.freshwater.has(row*m.w+x)))return null;
+    // A shifted channel can place a generated tree on a surveyed approach.
+    // Check the entire span before clearing anything on either bank.
+    const tree=(x,y)=>{
+      if(!m.livingWaters||x<=1||y<=1||x>=m.w-2||y>=m.h-2)return false;
+      const i=y*m.w+x;
+      return m.t[i]===0&&m.o[i]>0&&m.o[i]<4&&!m.occ.has(i)&&
+        !m.venueRoofs?.has(i)&&!m.doorApproaches?.has(i);
+    };
+    if(approach.some(([x,row])=>(!dry(x,row)&&!tree(x,row))||m.freshwater.has(row*m.w+x)))return null;
     for(const [x,row] of approach){
       const i=row*m.w+x;
       if(m.t[i]!==3)m.t[i]=2;
-      m.o[i]=m.fo[i]=m.surface[i]=0;
+      m.o[i]=m.fo[i]=m.surface[i]=m.solid[i]=0;
       m.keep[i]=1;
     }
     const walk=[...before,...WorldRoutes.axisPath([west-1,y],[east+1,y]),...after];

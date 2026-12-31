@@ -100,10 +100,15 @@ const WorldExpansionFishing = (() => {
             const relative=offset&&[destination[0]+offset[0],destination[1]+offset[1]];
             let stance=point(relative)?relative:projected;
             if(currentStanceAt&&!currentStanceAt({slot,context:activeContext,target:destination,stance})){
+              // The old two-tile square can strand a paid cast when a beach
+              // shelf pushes the nearest productive target farther offshore.
+              const routes=typeof BoatRoutes==='undefined'?require('./boat_routes'):BoatRoutes;
+              const range=activeContext.access==='boat'?routes.BOAT_CAST_RANGE:routes.SHORE_CAST_RANGE;
               const options=[];
-              for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+              for(let dy=-range;dy<=range;dy++)for(let dx=-range;dx<=range;dx++){
                 const near=[destination[0]+dx,destination[1]+dy];
-                if(point(near)&&currentStanceAt({slot,context:activeContext,target:destination,stance:near}))
+                if(point(near)&&routes.withinCastRange(...near,...destination)&&
+                    currentStanceAt({slot,context:activeContext,target:destination,stance:near}))
                   options.push(near);
               }
               const reference=stance||destination;

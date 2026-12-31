@@ -5,7 +5,7 @@ const CartographyScreen = (() => {
     home:'Homestead', lair:'Lair', hunt:'Wilderness hunt', service:'Business', errand:'Errand', roam:'Local resident', room:'Chamber',
     dtravel:'Stairs or passage', dcache:'Cache', chest:'Chest', ltable:'Travel note', keeper:'Keeper',
     dlever:'Lever', dsecret:'Hidden passage', lieutenant:'Seal bearer' };
-  const siteType = site => ({personalboat:site.charter?'Chartered skiff':'Owned skiff',boatdock:'Boat seller',sailingsite:'Sailing destination'}[site.kind]) || site.danger || ServicePlaces.types[site.type]?.name || labels[site.kind] || 'Place';
+  const siteType = site => site.bankGuide?'Fishing bank · Look for green water':({personalboat:site.charter?'Chartered skiff':'Owned skiff',boatdock:'Boat seller',sailingsite:'Sailing destination'}[site.kind]) || site.danger || ServicePlaces.types[site.type]?.name || labels[site.kind] || 'Place';
 
   function create(adapter) {
     const { state, account, scene, region, save, toast, world, blocked, close, homes } = adapter;
@@ -140,6 +140,14 @@ const CartographyScreen = (() => {
       if(scene.blackwakePlaceVisible?.(site.x,site.y)===false)return false;
       if(site.kind==='personalboat'||site.kind==='boatdock')return !preview||site.r===preview;
       if(site.kind==='service')return !!(state().services&&state().services[site.id])&&(!preview||site.r===preview);
+      // Visiting the corresponding offshore island reveals a farther bearing.
+      // A map-shop preview alone never reveals expedition destinations.
+      if(site.expedition){
+        if(preview)return false;
+        if(C.exploredAt(mask,site.x,site.y))return true;
+        return !!site.lead&&C.exploredAt(mask,...site.lead);
+      }
+      if(site.bankGuide&&!preview&&site.r===scene.region())return true;
       if (preview) return site.r === preview;
       if (['hunt','sailingsite'].includes(site.kind) && cart.waypoint?.id === site.id) return true;
       const s = state();
@@ -612,7 +620,9 @@ const CartographyScreen = (() => {
           mode==='town'&&site.r===regionId&&townBusiness(site));
         const visibleIds = new Set(known.map(site => site.id));
         const discovered = known.concat(recordedLandmarks(all).filter(site => !visibleIds.has(site.id)));
-        const publicSites = publicCatalogue().filter(site => kind === 'chart' || site.kind !== 'hunt');
+        const publicSites = publicCatalogue().filter(site =>
+          (kind === 'chart' || site.kind !== 'hunt') &&
+          (!site.expedition || kind!=='chart'&&visibleIds.has(site.id)));
         const r = mode === 'world' ? 0 : regionId;
         return { cart, r, sites: (kind === 'personal' ? discovered : publicSites)
           .filter(site => !r || site.r === r), regions: kind === 'atlas' ? [0, ...regions] :

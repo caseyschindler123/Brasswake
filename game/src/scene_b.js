@@ -1709,7 +1709,6 @@
   let rockPaddedBlits=0,rockDetailPasses=0,rockStoneFaceDraws=0,rockAuthoredPatches=0;
   let rockPatchClip=null;
   let rockPatchUnmeasured=false;
-  let highwatchArch=null,highwatchArchSource=null;
   let rockReliefFrame=0,rockReliefTriangles=0;
   let rockReliefCold=0,rockReliefWarm=0,rockReliefTextureDraws=0;
   // Fit the solid back slopes after named destinations and wildlife are
@@ -1765,6 +1764,11 @@
       rockFootings.set(art,Uint32Array.from(base).sort());
       ridges.push(art);
       if(added)m.rockAudit.ridges.push({art,added});
+    }
+    // Offshore trails already follow the surveyed rock footprint.
+    for(const {art,cells} of m.livingIslands?.ridges||[]){
+      rockFootings.set(art,cells);
+      ridges.push(art);
     }
     m.ridgeIndex=MountainTerrain.indexRanges(ridges);
   }
@@ -3022,24 +3026,14 @@
     rockPatchBacking=rockPatchPlan.detail+2*rockPatchGutter;
   }
 
-  function frostRockArch(im) {
-    if(highwatchArchSource===im)return highwatchArch;
-    const w=64,h=75;
-    highwatchArch ||= mk(w,h);
-    const g=highwatchArch.getContext('2d');
-    g.save();
-    g.clearRect(0,0,w,h);
-    g.drawImage(im,0,0,w,h);
-    g.globalCompositeOperation='saturation';
-    g.fillStyle='#8c8c8c';g.fillRect(0,0,w,h);
-    g.globalCompositeOperation='color';
-    g.fillStyle='#a0aeb8';g.fillRect(0,0,w,h);
-    // Keep the same authored stone silhouette and open center.
-    g.globalCompositeOperation='destination-in';
-    g.drawImage(im,0,0,w,h);
-    g.restore();
-    highwatchArchSource=im;
-    return highwatchArch;
+  function paintRockArch(g,art,im,x,y,w,h) {
+    // Sample the frost sheet directly for both the raised face and the
+    // ground contact. Keep the original opening if the tint is unavailable.
+    const cut=art.kind==='sc_arch'&&art.r===7&&AD.scen?.arch;
+    const sheet=cut&&ridgeSheet(7);
+    if(sheet&&cut[0]+cut[2]<=sheet.width&&cut[1]+cut[3]<=sheet.height){
+      g.drawImage(sheet,...cut,x,y,w,h);
+    }else g.drawImage(im,x,y,w,h);
   }
 
   function paintRock(g,layer,im,X,Y,w,h,flip) {
@@ -3054,7 +3048,6 @@
       const rise=layer.rockFloor?0:localStyle.rise;
       if(left>vw+1||left+width< -1||top-rise>vh+1||top+height< -1)return;
     }else if(left>vw+16||left+width< -16||top>vh+h+16||top+height< -8)return;
-    if(shape.art.kind==='sc_arch'&&shape.art.r===7)im=frostRockArch(im);
     const audit=world.rockAudit;
     if(shape.art.k!=null&&audit?.rangeDraws)audit.rangeDraws.set(shape.art.k,(audit.rangeDraws.get(shape.art.k)||0)+1);
     if(layer.rockFloor&&localStyle){
@@ -3111,7 +3104,7 @@
       // Blend the green scenery atlas into the local snow or volcanic
       // ground. The upright painting retains its full native contrast.
       if(stone!==im&&(shape.material===4||shape.material===7))g.globalAlpha=.24;
-      g.drawImage(im,-w/2,-h,w,h);
+      paintRockArch(g,shape.art,im,-w/2,-h,w,h);
       g.restore();
       rockLedges(g,shape,stone,crop,left,top,false,shape.travelEdge);
       return;
@@ -3139,7 +3132,7 @@
         q.clip(shape.face);
         q.imageSmoothingEnabled=true;
         if(flip){q.translate(2*crest.left+crest.width,0);q.scale(-1,1);}
-        q.drawImage(im,crest.left,crest.top,crest.width,crest.height);
+        paintRockArch(q,shape.art,im,crest.left,crest.top,crest.width,crest.height);
         q.restore();
       }
       rockLedges(q,shape,stone,crop,left,top,true,fitted||shape.travelEdge);
@@ -3589,7 +3582,10 @@
   }
 
   function* generateWorld() {
-    const n = WW * WH, m = { w: WW, h: WH, t: new Uint8Array(n), b: new Uint8Array(n), reg: new Uint8Array(n), solid: new Uint8Array(n), o: new Uint8Array(n), keep: new Uint8Array(n), blds: [], props: [], ents: [], lights: [], pal: [], dungeon: false, occ: new Map(), terr: [], chunks: new Map(), spots: {} };
+    // Re-select even when returning to a legacy household in the same tab.
+    const livingWaters=host.watersRevision?.()===1;
+    const waterAtlas=Geography.selectWaters(livingWaters);
+    const n = WW * WH, m = { livingWaters, w: WW, h: WH, t: new Uint8Array(n), b: new Uint8Array(n), reg: new Uint8Array(n), solid: new Uint8Array(n), o: new Uint8Array(n), keep: new Uint8Array(n), blds: [], props: [], ents: [], lights: [], pal: [], dungeon: false, occ: new Map(), terr: [], chunks: new Map(), spots: {} };
     const X2 = { dw: '#8f8a80', df: '#77736c', mt: '#8d8a84' };
     m.pal[0] = Object.assign({}, BIO[1], X2); for (let r = 1; r <= 8; r++) m.pal[r] = Object.assign({}, BIO[r], X2, r === 5 ? { mt: '#5e5450' } : r === 7 ? { mt: '#aab4bc', cap: 1 } : r === 3 ? { mt: '#a08a6a' } : null);
     m.pal[9] = Object.assign({}, BIO[3], X2, { g: '#dcc58a', G: '#cfb574', s: '#e6d6a0', tree: 'none', liquid: 'none', amb: 0, fx: null, ar: 3, mt: '#b89a6a' });      // desert
@@ -4145,7 +4141,7 @@
           patchCold:rockPatchCold,patchWarm:rockPatchWarm,patchPending:rockPatchPending,
           patchDemand:rockPatchDemand,patchCapacity:rockPatchPlan.capacity,patchDetail:rockPatchPlan.detail,
           canvasBytes:(rockReliefPatches.size+freeRockPatches.length)*rockPatchBacking**2*4,
-          archBytes:highwatchArch?highwatchArch.width*highwatchArch.height*4:0,
+          archBytes:0, // The arch shares the ridge sheet. Keep its old capacity reserve.
           scratchBytes:rockPatchScratch?Object.values(rockPatchScratch).reduce((n,buffer)=>n+buffer.byteLength,0)+
             (rockPatchImage?.data.byteLength||0)+rockPatchCoarse.byteLength:0,
           clearanceIntervals:[...visibleRockRelief.values()].reduce((n,entry)=>n+(entry.clearance?.intervals||0),0)}),
@@ -4184,10 +4180,22 @@
     m.landmarkPropCells=new Set(m.props.filter(p=>p.solid && m.landmarkCells?.has(p.y*m.w+p.x)).map(p=>p.y*m.w+p.x));
     yield 0.9;
     fitBlackwake(m,fittedReachable);
-    Hydrology.prepare(m,WorldAtlas);
+    if(livingWaters)LivingIslands.prepare(m);
+    const freshProfile=livingWaters?(x,y)=>{
+      const island=LivingIslands.profile(m,x,y);
+      return island?.bodyId==='cairn-lake'?island:Geography.freshwaterAt(x,y);
+    }:Geography.freshwaterAt;
+    Hydrology.prepare(m,waterAtlas,freshProfile);
     BoatRoutes.prepare(m,m.roadScratch.queue);
     fitBlackwakePassages(m);
     registerCampLandings(m);
+    const shore=WaterDepth.layers(m,true,true,true);
+    m.shoreField=shore.field;
+    m.inlandBanks=shore.inlandBanks;
+    if(livingWaters){
+      LivingChannels.fitBed(m);
+      LivingIslands.fitBed(m);
+    }
     yield 0.92;
     fitNamedFishingWaters(m,fittedReachable);
     // Initial gathering sites must respect the same reserved banks as respawns.
@@ -4228,7 +4236,7 @@
       for(const [x,y] of [pitch.gate,pitch.board,pitch.approach,pitch.railView,pitch.watchView].filter(Boolean))
         m.rockTravelLandings.add(ix(x,y));
     }
-    m.riverSurface=RiverSurface.prepare(m,WorldAtlas,Geography.freshwaterAt);
+    m.riverSurface=RiverSurface.prepare(m,waterAtlas,freshProfile);
     yield 0.96;
     groundKinds(m);
     yield 0.98;
@@ -4394,15 +4402,14 @@
   // every tile's soft kind: 0 open ground, 1 tall grass, 2 under trees, 3 among the mountains, 4 sand, 5 trail, 6 shallow water, 7 deep water, 8 ploughed. Paving and planks keep a kind for what lies under them.
   function groundKinds(m) {
     const n=m.w*m.h,W=m.w,gk=m.gk=new Uint8Array(n),gc=m.gc=new Uint8Array(n);
-    const {near,field,inlandBanks}=WaterDepth.layers(m);
-    m.shoreField=field;
-    m.inlandBanks=inlandBanks;
+    const {waterBed,inlandBanks}=m;
     const none=gcl('none');
     for(let i=0;i<n;i++){
       const k=m.t[i],b=m.b[i],water=WaterDepth.surfaceWater(m,i);
       gc[i]=water?none:k===3?gcl(b===8?(m.surface?.[i]===3||!m.regionalGround?'marble':'plaza'):'cobble'):
         k===6?gcl('planks'):none;
-      gk[i]=water?(near[i]?6:7):k===3&&m.surface?.[i]===1?7:k===5?(inlandBanks?.has(i)?0:4):k===2?5:k===9?3:k===6?7:
+      const level=waterBed[i]&7;
+      gk[i]=water?(level&&level<=3?6:7):k===3&&m.surface?.[i]===1?7:k===5?(inlandBanks?.has(i)?0:4):k===2?5:k===9?3:k===6?7:
         k<2?(m.fo&&m.fo[i]?2:k):0;
     }
     // Regional shore artwork belongs to the soft material pass. Roads can replace an older shore cell.
@@ -4632,6 +4639,9 @@
         layer.fillRect(x0,y0,full,full);
       });
     }
+    // Reuse the material blur scratch array after the coast and plume passes.
+    // Ground ranks are packed in half steps above six bits of material ID.
+    if(northern)NorthernBiomes.featherFloor(northern[0],S,Tm,raw,GRANK.beach*128);
     northernGround(g,X0,Y0,northern,S);
     // broad light and shade, so a repeating texture never reads as a repeat
     for (let ly = Math.floor((Y0 - 6) / 6); ly <= Math.floor((Y0 + CS + 6) / 6); ly++) for (let lx = Math.floor((X0 - 6) / 6); lx <= Math.floor((X0 + CS + 6) / 6); lx++) { const h1 = hash(lx, ly, 61), px = (lx * 6 + hash(lx, ly, 62) * 6) * TS, py = (ly * 6 + hash(lx, ly, 63) * 6) * TS, r = (3 + hash(lx, ly, 64) * 2.6) * TS, a = .05 + hash(lx, ly, 65) * .06, gr = g.createRadialGradient(px, py, 0, px, py, r);
@@ -4777,7 +4787,11 @@
       g.drawImage(c, size - 1, 0, 1, size, size, 0, padding, size);
       g.drawImage(c, 0, size - 1, c.width, 1, 0, size, c.width, padding);
       const reuse=surface&&limit?{limit,visible:id=>surface.intersects(id%1000*CS,Math.floor(id/1000)*CS,CS)}:null;
-      return ProjectedTerrain.project(c,mk,m.chunks,cY*1000+cX,g,reuse);
+      const tile=ProjectedTerrain.project(c,mk,m.chunks,cY*1000+cX,g,reuse);
+      if(tile?.projected&&m.waterBed&&have('g/shore-bank.webp')&&have('g/shore-coast.webp'))
+        TerrainEdges.paintBanks(m,tile,X0,Y0,CS,T,K,TALLY_METRE,WaterDepth.drop,
+          IMG['g/shore-bank.webp'].im,IMG['g/shore-coast.webp'].im);
+      return tile;
     }
     return c;
   }

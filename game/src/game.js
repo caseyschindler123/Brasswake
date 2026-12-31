@@ -762,7 +762,8 @@
     const today = chosen.absoluteDay === now.absoluteDay;
     const opportunities = FishingSeasons.opportunities({ ...(today ? now : chosen), seed:world.calendar.seed }, area)
       .map(run => fishRunNames[run.kind] + ' · ' + (today && run.active ? 'Under way' :
-        'Days ' + run.startDay + '–' + run.endDay + (run.phase === 'night' ? ' at night' : '')));
+        'Days ' + run.startDay + '–' + run.endDay + (run.phase === 'night' ? ' at night' : '')) +
+        (world.watersRevision===1?' · '+fishRunWater[run.kind]:''));
     const competition = S.pilgrimage?.competition;
     const marked = isMain() && competition?.reminder;
     let reminder = '';
@@ -12164,6 +12165,8 @@
     return PracticeBoot.active ? Promise.resolve().then(()=>PracticeBoot.departed()?null:commit()) : FishingCast.exclusive(commit);
   }
   function fishingQuotas(water,sites=Scene.sites()) {
+    // Adjacent habitats share the island (or nearshore cluster) allowance.
+    if(water.livingWaters && water.islandId && water.groundId?.startsWith('lw:'))return [water.groundId];
     const river = Scene.riverFishingQuota(water.x,water.y,sites);
     if(seasonalFishing() && water.poolId)return ['pool:'+water.poolId];
     if(river)return [river];
@@ -12668,12 +12671,19 @@
   function localFishContext(water, equipped=fishingSetup().lure, school=fishingSchoolAt(water)) {
     const farmTime=A.worlds[A.world].farm?.time||0;
     return {profile:water, calendar:fishingCalendar(),site:water,access:water.access,skill:rv('fishing'),tackle:equipped,school,
+      world:A.world,angler:S,hull:water.boatId?HOST.activeBoat()?.hull:undefined,
       time:(farmTime%360000)/360000,
       method:equipped==='survey'?'survey':'hook'};
   }
   function ordinaryLanding(row,context){
     return row?.method==='hook'&&!row.denominator&&row.band<=1&&!(context.fid==='f1-pier'&&gid()==='fish');
   }
+  const fishRunWater={
+    smelt:'Check thawed feeder mouths after dark.', herring:'Follow the shoal from the cove toward the harbor.',
+    offshore:'Look for driftweed and warm shelf edges by boat.',
+    salmon:'Check pool heads below connected cold outlets.',
+    winter:'Look near a cold drop or an open inflow.'
+  };
   const fishRunNames={smelt:'Ice Smelt run',herring:'Herring run',offshore:'Warm-water schools',
     salmon:'Frost Salmon run',winter:'Cold-water fishing'};
   function seasonalFishingNotes(water, casts) {
@@ -12739,6 +12749,7 @@
       details:[
         school, remaining ? remaining+' '+(remaining===1?'cast':'casts')+' left in this patch' :
           water.patchId ? 'No casts are available here right now.' : 'No active patch here.',
+        FishingCatalog.waterClue(context),
         ...seasonalFishingNotes(water,remaining),
         workBoostNotice(boostCircles,boost,'cast here and hook an eligible fish for a landing query'),
         space, preview.unidentified && 'There may be an unidentified fish in this water.',
@@ -12838,6 +12849,8 @@
       const kind=lost?'break':found?(survey?'survey':'bite'):'quiet';
       const candidate={kind,tackle:equipped,rig:rig.rig,reservedBait:context.baitTarget?bait.id:null,
         pole:setup.pole?.id,poleLimitMg:setup.pole?.maxMg,hookMs:effects.hookMs};
+      const pursuit=FishingCatalog.pursuit(context,row);
+      if(pursuit)candidate.pursuit=pursuit;
       if(row)Object.assign(candidate,{id:row.id,landingDraw:rnd(),day:dayKey(),
         collectorOffer:row.privateCatch ? null : FishingRecords.collectorOffer(S,A.world,row.id,water.region,dayKey(),rnd()),
         massMg:FishingCatalog.massMg(row.id,equipped,[rnd(),rnd(),rnd()])});
@@ -12908,6 +12921,8 @@
   }
   function settleWorldCast(id,answer) {
     const ended=FishingCast.resolve(S,A.world,id,answer);
+    if(ended?.candidate?.pursuit&&!answer?.reload&&ended.status!=='hooked')
+      LivingFisheries.settle(S,A.world,ended);
     if(ended?.status==='break'){
       if(ended.candidate.pole){
         const context={...fishingKitContext(),blocked:false};
@@ -13078,6 +13093,7 @@
       const ended=FishingCast.land(S,A.world,active.id,{landed,now:now(),collectorOpportunity,quality,
         assistTier:SqlAssist.workTier(session)});
       if(!ended)return null;
+      if(ended.candidate?.pursuit)LivingFisheries.settle(S,A.world,ended);
       motionVerdict = verdict;
       if (landed && ended.candidate.id==='fish-bellwater-tench') recordFieldActivity('fishing',ended.candidate.id);
       if(!release)commitWorkSql(decision);
@@ -16878,6 +16894,7 @@
       return scale*Mounts.speed(S.horse,ordinary,speed,running?1:0,context);
     }, inspectService: inspectServiceLocation, ghostMoved: updateEstateGroundPreview, runMul: () => (gift('run') ? 1.15 : 1)*(mounted()?1:ActorRig.armorRunScale(CharacterIdentity.item(itemById(S.eq?.armor)))), keeperName: r => LAIRMON['k' + r], haveTable: r => haveT(r),
     app: () => ART && ArtData.body ? app() : null, role: () => S.path, look: () => S.look != null ? S.look : (LOOK0[S.path] || 0), thief: () => !!bestPage('shadow'), hue: r => HUES[r], folk: r => FOLK[r - 1], tavern: r => TAVERNS[r - 1], rivalName: r => RIVALS[r - 1].name, bossName: r => BOSSES[r - 1].name, dungeonName: r => Dungeons.get(r)?.name, matName: r => MATS[r], regionName: r => region(r).name, regionSub: r => region(r).sub,
+    watersRevision:()=>A?.worlds?.[A.world]?.watersRevision,
     landmarkSurvey: r => Content.landmarkSurveys[A.landmarkSurvey-1][r-1],
     homeRoles: r => [0, 1, 2, 3, 4, 5, 6].map(k => HOMES[(r * 3 + k * 4) % HOMES.length]), roamRoles: r => [0, 1, 2, 3, 4, 5, 6].map(k => ROAMERS[(r + k) % ROAMERS.length]), settler: role => SETTLE[role], settlerName: (hid, role) => FIRST[hsh(hid) % FIRST.length] + ' the ' + SETTLE[role].n, stockName: t => STOCK[t] || 'Animal', place: pk => PLACES[pk],
     tpls: r => BOUNTIES.filter(b => b.r === r).map(b => b.id), habitat: t => HAB[t] || 'open', wild: (r, h) => (WILD[r] || []).filter(w => w[1] === h || (h === 'coast' && w[1] === 'water') || (h === 'water' && w[1] === 'coast')).map(w => w[0]), hunts: t => !!HUNT[t], cacheOpen: id => S.cache[id] === dayKey(),

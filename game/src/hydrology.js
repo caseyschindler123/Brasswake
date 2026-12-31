@@ -151,7 +151,8 @@ const Hydrology = (() => {
     const velocity=map.hydrology?.scratch??{};
     if(water?.reachId)currentAt(map,x,y,velocity);
     const hazard=kind==='mouth'?'mouth':water?.reachId&&Math.hypot(velocity.x,velocity.y)>1.2?'rapids':null;
-    const shallow=kind==='stream'||water?.bank<=2;
+    const bed=underlyingWater?map.waterBed?.[cell(map,x,y)]&7:0;
+    const shallow=kind==='stream'||(bed?bed<=3:water?.bank<=2);
     return Object.assign(out,{kind,bodyId:water?.bodyId??null,reachId:water?.reachId??null,
       poolId:water?.poolId??null,depth:underlyingWater?(shallow?'shallow':'deep'):'dry',
       bankDistance:water?.bank??null,hazard,deck:!!water?.deck,underlyingWater,ice,

@@ -14,6 +14,12 @@ Equip the starter fishing rod in the Bag’s Weapon slot. The actor carries it t
 
 **Fishing in shallow water.** Walk into the shallows on foot and stop with the water around your knees. Equip a rod and aim at a fishing spot within the usual shore range. You can set the hook and reel in from there. Once you start swimming, return to shallow water or the bank to cast again.
 
+**Map guidance.** In revised worlds look for your town’s fishing bank on the personal map. Follow the route there, then check for green water and inspect the patch. The eight bank markers guide players to dry ground. The survey checks 73 existing approaches separately. Green patches appear only where the current tackle, water and stock allow a cast. Offshore landmarks lead to more distant sailing destinations as you explore. These are waypoint destinations without fast travel.
+
+**Shoreline fishing.** The line can cross bare shallows to reach a deeper run. The landing tile determines fishing suitability. Look for a green patch beyond the beach wash, beside a reed bed, or along the deeper edge of submerged gravel. Thin wash and surveyed rapid crests are excluded. Revised surveys allow [seven sheltered side pockets](../world/living-channels.md) on otherwise closed streams. See [island access](../world/living-islands.md) and [fishing discoveries](living-fisheries.md). A shallow reed or rocky margin needs adjacent open refuge. Small vegetated ponds and distinct pools at the ends of streams can shelter fish in their own connected pockets. Ice holes keep their existing casting rules.
+
+The [casting checks](../../src/boat_routes.js) use the same surveyed bed as movement. Wading depths count as shallow fishing water. A swimming edge counts as middle water. The deepest band still needs a suitable deep fishing habitat. The [patch builder](../../src/fishing_cast.js) checks the resulting eligibility for each water tile before grouping the highlights. [Station fitting](../../src/scene_cartography.js) preserves a usable dry approach and tries moving the float within range on the same body and reach before searching for another bank. Station IDs, allowance ownership, tackle checks and reserved outcomes stay attached to their original records.
+
 A fishing pole includes the reel, line and bobber. Select a pole, a lure and optional bait. The pole occupies the weapon slot while equipped. Check its weight limit before casting. Read the actual water, shore or boat access, time and useful tackle. No depth selection is required. Starter, Angler’s and Master Angler’s boxes hold 10, 30 and 60 personal catches respectively. Boat cargo still uses weight. A full box lets the player release the new catch or exchange it for a carried catch. Either decision keeps one landing in the journal.
 
 The [skiff charter](../../src/boat_charters.js) charges a flat fee on successful launch. The owner takes a share only when you sell catches or finds from an older share-based charter.
@@ -48,6 +54,10 @@ The painted [field movement](../character-assets/field-movement.md) places both 
 
 Reuse the hull pose for each coverage check within a survey. Read it again for direct input. A freeze or thaw must refresh distant fish, meal and casting masks even if the player stayed still. Check pursuit only while there is fishing activity or a result to display.
 
+**Station fitting.** Recheck the original fishing ground on the completed map, including dry reachability and hull obstructions. Try a deeper cast from the same stance and body first. A small connected reed pocket or submerged shingle beside deeper water can keep a station local. A pair of deeper, vegetated wading tiles can shelter fish in a tiny pond. Bare isolated wash cannot. Keep the pier lesson on its own harbour approach. Refit the station only if a local option fails.
+
+**Survey migration.** When an old paid cast needs a replacement stance, search the existing five-tile casting radius around its relocated target. Keep the dry-shore or original vessel checks. Preserve the reserved outcome and remaining cooldown. An unresolved paid cast must leave the original data intact.
+
 Only the live on-foot caster can use a wading origin. Recheck the open shallows, distinct target, range and clear lane on cast. Chart, patch and migration checks still require their original dry footing.
 
 A full hold leaves the paid cast pending on its original hull across reloads and boat changes. Block another cast until that choice is resolved. Check owner, world, boat, cast, cargo revision, catch or extra stage and exact selected entries before releasing or replacing cargo. A sale from a legacy share charter keeps its original contract even after return. Carry fractional quarters between sales, reject stale quotes and settle each sale once.
@@ -56,7 +66,11 @@ Compare integer milligrams. [FishingCatalog](../../src/fishing_catalog.js) round
 
 ## Decision log
 
+- 2026-12-31. Plan a dry bank marker per town. Separate discovery and island patch boundaries while preserving ordinary patch identity and shared cell reservations.
+
 - 2026-12-31. Share hull calculations within each survey and invalidate fishing geometry when ice changes.
+
+- 2026-12-31. Use a landing-depth check for both green patches and live casts. Kept the five-tile range and a separate check for clear water between the angler and the float. A blanket shallow-water ban would remove the only available fishing in some small ponds and outlet reaches.
 
 - 2026-12-31. Use battle-style SQL review after fishing settlement.
 

@@ -148,6 +148,24 @@ The [effects budget](../effect-budget.cjs) checks the packaged audio inventory i
 
 **audio**  [audio.js](../src/audio/audio.js) · [effect_files.js](../src/audio/effect_files.js) · [field_clips.js](../src/audio/field_clips.js) · [field_sound.js](../src/audio/field_sound.js)
 
+## Living islands
+
+[Guide](world/living-islands.md) · [Check](../qa/rules/living-islands.test.cjs) · New code in `world/`
+
+**world**  [living_islands.js](../src/world/living_islands.js)
+
+## Living channels
+
+[Guide](world/living-channels.md) · [Check](../qa/rules/living-channels.test.cjs) · New code in `world/`
+
+**world**  [living_channels.js](../src/world/living_channels.js)
+
+## Living fisheries
+
+[Guide](systems/living-fisheries.md) · [Check](../qa/rules/living-fisheries.test.cjs) · New code in `economy/`
+
+**economy**  [living_fisheries.js](../src/economy/living_fisheries.js)
+
 ## Travel and maps
 
 [Guide](world/movement.md) · [Check](../qa/rules/travel.test.cjs) · New code in `world/`

@@ -70,6 +70,45 @@ test('regional barriers probe only marked endpoints, including the intermediate 
   assert(!clear(m,2,1,2,2));
 });
 
+test('Painted banks share projected source samples across chunk joins and keep the ordinary terrain fallback',()=>{
+  const terrain=require(sourcePath('terrain_edges'));
+  const w=36,m={w,h:w,t:new Uint8Array(w*w),b:new Uint8Array(w*w),waterBed:new Uint8Array(w*w)};
+  for(let y=0;y<w;y++)for(let x=0;x<w;x++){
+    if(y<12+Math.round(Math.sin(x*.45)))continue;
+    m.t[y*w+x]=4;m.waterBed[y*w+x]=9;
+  }
+  const bank={},coast={};
+  function draw(x0,y0=8,projected=true,available=true){
+    const data=[];
+    let matrix;
+    const pen={save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){},
+      setTransform(a,b,c,d,x,y){
+        matrix=[a,b,c,d,x-386+(x0-y0)*48,y+(x0+y0)*24].map(n=>Math.round(n*1e5));
+      },
+      drawImage(sheet,sx,sy,sw,sh,...dest){
+        assert(sx>=0&&sy>=0&&sw>0&&sh>0&&sx+sw<=627&&sy+sh<=627);
+        assert([...matrix,...dest].every(Number.isFinite));
+        data.push(JSON.stringify([sheet===coast,sx,sy,sw,sh,...matrix,...dest]));
+      }};
+    const tile={width:772,height:386,projected,getContext:()=>pen};
+    terrain.paintBanks(m,tile,x0,y0,8,16,3,13,()=>.48,available?bank:null,coast);
+    return data;
+  }
+  const a=draw(8),b=draw(16);
+  assert(a.length>0&&b.length>0);
+  const shared=new Set(a);
+  assert(b.filter(sample=>shared.has(sample)).length>20,'a shared bend must match in both projections');
+  assert.deepEqual(draw(8),a,'rebuilding an evicted diamond must repeat the same placement');
+  assert.equal(draw(8,8,false).length,0);
+  assert.equal(draw(8,8,true,false).length,0);
+  m.bridgeWater=new Set();
+  m.waterBed.forEach((code,i)=>{if(code)m.bridgeWater.add(i)});
+  assert.equal(draw(8).length,0,'leave built decks alone');
+  m.bridgeWater.clear();
+  m.waterBed.fill(0);
+  assert.equal(draw(8).length,0,'without the bed model no painted entry can be inferred');
+});
+
 test('Painted attacks face the projected target at all eight bearings, including return fire',()=>{
   const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
   const effects=fs.readFileSync(sourcePath('effects'),'utf8');
@@ -1143,4 +1182,73 @@ test('Both field canvases must recover before movement resumes, with a bounded w
   assert.equal(f.requests.length,0);
   f.arrival();f.resume();f.tick(16);
   assert.deepEqual(f.steps,[.016,.016]);
+});
+
+test('Northern leaf litter crosses a trail margin gradually and agrees across cached diamonds',()=>{
+  const {featherFloor}=require(sourcePath('northern_biomes'));
+  const side=48,firstLand=384;
+  function sample(origin,edge){
+    const field=new Uint8ClampedArray(side*side),raw=new Int16Array(side*side).fill(firstLand);
+    for(let i=0;i<field.length;i++){
+      const x=i%side+origin;
+      if(x<edge)field[i]=192;
+      if(x===10)raw[i]=0;
+    }
+    featherFloor(field,side,new Float32Array(field.length),raw,firstLand);
+    return x=>field[20*side+x-origin];
+  }
+  const left=sample(0,39),right=sample(32,39);
+  assert.equal(left(10),0,'no forest floor over open water');
+  assert.equal(left(19),192,'dense litter survives the blend');
+  for(let x=36;x<=43;x++){
+    assert.equal(left(x),right(x));
+    assert.ok(left(x)<left(x-1),'no hard step or plateau at the trail');
+  }
+  assert.equal(right(43),0);
+});
+
+test('Natural surfaces use the reviewed footprint without rescaling the water or an unloaded swatch',()=>{
+  const scene=fs.readFileSync(sourcePath('scene_a'),'utf8');
+  const vm=require('node:vm');
+  const pattern=vm.runInNewContext(scene.slice(scene.indexOf('const surfaceTextureScale='),scene.indexOf('function gpat('))+';groundPattern',{
+    DOMMatrix:class {scale(x,y){return [x,y];}}
+  });
+  const ctx={createPattern(source,kind){assert.equal(kind,'repeat');return {setTransform(value){this.scale=value;}};}};
+  for(const [name,n] of Object.entries({beach:.36,shingle:.48,lush:.66,marsh:.68,meadow:.7,trail:.77,marble:.52,forest:.28})){
+    assert.deepEqual(pattern(ctx,{width:512},name).scale,[n,n],name);
+  }
+  assert.equal(pattern(ctx,{width:512},'deep').scale,undefined);
+  assert.equal(pattern(ctx,{width:8},'beach').scale,undefined);
+  assert.equal(pattern({createPattern:()=>null},{width:512},'beach'),null);
+});
+
+test('The second dungeon takes a solid square and leaves alternate art and fallbacks intact',()=>{
+  const source=fs.readFileSync(sourcePath('scene_dungeon_diagonal'),'utf8');
+  const crop=require('node:vm').runInNewContext(source+';diagonalFloorCrop');
+  const original={width:289,height:320};
+  assert.deepEqual([...crop({r:2},original)],[0,22,289,289]);
+  assert.deepEqual([...crop({r:1},original)],[0,0,289,320]);
+  assert.deepEqual([...crop({r:2},{width:289,height:289})],[0,0,289,289]);
+  assert.deepEqual([...crop({r:2},null)],[0,0,1,1]);
+});
+
+test('Stone arches keep their source pixels across all regions and when the frost sheet is unavailable',()=>{
+  const scene=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const start=scene.indexOf('function paintRockArch(');
+  assert.ok(start>=0,'missing native arch painter');
+  const cut=[359,604,129,150],original={width:129,height:150},frost={width:820,height:806};
+  let sheet=frost;
+  const draw=require('node:vm').runInNewContext(scene.slice(start,scene.indexOf('function paintRock(',start))+';paintRockArch',{
+    AD:{scen:{arch:cut}},ridgeSheet:()=>sheet
+  });
+  const calls=[],g={drawImage(...args){calls.push(args);}},dest=[8,15,110,82];
+  for(let r=1;r<=8;r++){
+    draw(g,{kind:'sc_arch',r},original,...dest);
+    assert.deepEqual(calls.pop(),r===7?[frost,...cut,...dest]:[original,...dest]);
+  }
+  for(sheet of [null,{width:300,height:500}]){
+    draw(g,{kind:'sc_arch',r:7},original,...dest);
+    assert.deepEqual(calls.pop(),[original,...dest]);
+  }
+  assert.doesNotMatch(scene,/frostRockArch|highwatchArchSource/);
 });

@@ -357,6 +357,12 @@
     const docks=PersonalBoats.launchDocks.map(d=>({id:'boat-dock:'+(d.bodyId?d.id:d.region),kind:'boatdock',
       name:d.bodyId?'Central Lake launch':host.regionName(d.region)+' boat seller',r:d.region,x:d.x,y:d.y}));
     docks.push(...(world.waterLandmarks||[]));
+    for(const site of world.livingIslands?.sites||[]){
+      const [x,y]=site.landing;
+      const lead=site.id.startsWith('R')?world.livingIslands.sites.find(s=>s.id==='O'+site.region):null;
+      docks.push({id:'island:'+site.id,kind:'sailingsite',name:site.name,r:site.region,x,y,
+        expedition:site.id.startsWith('R'),lead:lead?.landing});
+    }
     for(const site of PersonalBoats.waters){
       const name=site.id.split('-').map(part=>part[0].toUpperCase()+part.slice(1)).join(' ');
       docks.push({id:site.id,kind:'sailingsite',name,r:site.region,x:site.x,y:site.y});
@@ -386,6 +392,13 @@
   }
 
   function pilotGuide(site) {
+    if(site.id?.startsWith('island:')){
+      const beach=world.livingIslands?.sites.find(s=>s.id===site.id.slice(7));
+      const at=BoatRoutes.islandBearing(world,ownedHull(),mooringFleet(),beach);
+      if(!at)return null;
+      return {at,name:site.name,distance:Math.ceil(Math.hypot(at[0]-P.fx,at[1]-P.fy)),
+        arrived:at[0]===P.x&&at[1]===P.y};
+    }
     const key=[piloting(),site.id,site.x,site.y].join(':');
     const start=[P.x,P.y];
     const index=at=>at[1]*world.w+at[0];
