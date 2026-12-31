@@ -104,23 +104,33 @@ async function nursery(ctx) {
     });
     if(moved)await page.waitForFunction(()=>Scene.debug().viewSettled);
     const name=page.locator('.npc-nameplate').filter({hasText:'Reid Wagner'});
-    if(await name.getAttribute('aria-pressed')!=='true')await use(name);
-    await use(page.locator('.npc-nameplate[aria-pressed="true"]').filter({hasText:'Reid Wagner'}));
+    // Opening dialogue clears selection. After closing it, the previous
+    // pressed label may still be present until the next field paint.
+    await use(name.and(page.locator('[aria-pressed="false"]')));
+    await use(name.and(page.locator('[aria-pressed="true"]')));
     const next=button('Next passage');
-    await next.or(button('Choose an activity')).first().waitFor();
-    while(await next.isVisible())await use(next);
+    // On WebKit a completed tap can precede the menu repaint. Read each
+    // turn exactly once and observe its replacement before looking ahead.
+    const readTo=async reply=>{
+      const lines=[];
+      for(let i=0;i<10;i++){
+        await next.or(reply).first().waitFor();
+        lines.push(await page.locator('#registered-menu').innerText());
+        if(await reply.isVisible())return lines;
+        const turn=await next.getAttribute('data-menu-target');
+        assert.ok(turn,'Next passage has a turn ID');
+        const current=next.and(page.locator('[data-menu-target="'+turn+'"]'));
+        await use(current);
+        await current.waitFor({state:'hidden'});
+      }
+      assert.fail('Reid did not reach the expected choice');
+    };
+    await readTo(button('Choose an activity'));
     // protectChoices absorbs a second tap in the same spot for 320 ms after reading.
     await page.waitForTimeout(350);
     await use(button('Choose an activity'));
     await use('[data-menu-page="dialogue.activity"] [data-menu-action="activity"][data-menu-target="'+id+'"]');
-    await next.or(button('Got it')).first().waitFor();
-    const lines=[];
-    for(let i=0;i<10;i++){
-      lines.push(await page.locator('#registered-menu').innerText());
-      if(!await next.isVisible())break;
-      await use(next);
-    }
-    await button('Got it').waitFor();
+    const lines=await readTo(button('Got it'));
     ctx.log('Reid passages '+lines.length+' for '+id);
     if (id==='fishing'||lines.length>2)await checkpoint(ctx,'reid-'+id);
     await page.waitForTimeout(350);
