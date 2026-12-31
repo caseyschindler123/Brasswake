@@ -78,7 +78,8 @@ All SQL writing uses [MenuSqlWorkbench](../../src/menu_sql_workbench.js), includ
 - Blue buttons in the question insert recognizable numbers, dates, quoted text and names. Values come from displayed wording. Plain words with uncertain meaning may still require typing. The reference panel also offers aliases entered with `AS` in the current draft.
 - The [shortcut checks](../../qa/rules/workbench.test.cjs) cover spacing on both sides of selections, arithmetic, quotes, comments and compound comparisons. Backspace immediately after a tapped operator undoes its added spacing too. A paste leaves the submitted text intact.
 - Where available, **Assist** previews its cost before use. Dots show the tier used. Tap an outlined field in the guided copy to select it. Gold shows the current selection. A completed column list can advance to the table. **Drafts** switches between copies without clearing the highest tier used.
-- Touching the draft places the caret. During a [free repair](combat.md), **Edit SQL** returns to the same draft. Tap table names to insert them, and open table headings to see columns and row previews. Notifications stay bounded and clear of SQL controls and resources.
+- In **Tables**, open a table heading for its insert buttons and row preview. The buttons come first so the first row fits on a phone. For Northline tables, expand **Table details** below the buttons for the Business Central number, row description and key.
+- Touching the draft places the caret. During a [free repair](combat.md), **Edit SQL** returns to the same draft. On a submitted query like `SELECT t * FROM orders t`, [feedback](../../qa/rules/sql.test.cjs) points to the star and explains the missing period. This check requires a matching table name or alias to avoid confusing an unfinished multiplication with a request for all columns. Notifications stay bounded and clear of SQL controls and resources.
 
 - Battle, field and Practice queries open with the full instructions expanded. The chevron toggles those instructions while keeping the SQL draft, selection and Run control available.
 
@@ -158,6 +159,8 @@ Choose **Compare interiors** for five two-minute walks on the same Tallyport rou
 The first order is P, S, R, T, Q. Pick any one from **Performance tests** to isolate a case. These switches never apply to a personal save. In the draft, auto means the previous walk started this one. The final columns show the [last interval](../01_ARCHITECTURE.md#interior-comparison-and-last-interval), including repeated character images, building work and canvas requests.
 
 ## Decision log
+
+- 2026-12-31. Planned for integration. Put SQL insert buttons above optional table notes so they stay visible on a phone. Explain missing periods after submission and keep solutions out of free repairs.
 
 - 2026-12-31. Use the approved action paintings for all 90 moves, including the six fixed attacks, plus the matching Recover icon. The full-button cooldown and inset silver and gold padlock keep state visible without adding a separate edit menu.
 
