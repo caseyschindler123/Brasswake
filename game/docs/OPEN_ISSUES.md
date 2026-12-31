@@ -4,7 +4,9 @@ Keep one entry per unresolved finding. Name the owning guide, affected behavior,
 
 ## Home Screen restart and frozen field
 
-For the [memory changes](artwork/field.md#memory-and-walking-comparison-on-30-december-2026) planned after `89f2f3e5`, check the running build against [release history](RELEASE_HISTORY.md) before testing. Compare a fresh launch with the first few minutes after **Back to characters**. In one desktop WebKit trial the web process grew briefly after returning to ordinary play and later released memory. Desktop samples cannot identify what survived the navigation or the limit on a phone.
+On `34af3a21`, normal Tallyport travel ended 1.93 seconds before a new document on the same version reported history navigation. Draws advanced through the last sample without a recorded stall or departure. Neither the last two seconds nor the reason for navigation are known. Match OS diagnostics with the restart when available. A blocked stadium waypoint on this version stops the automatic comparison with a route error. That is a separate issue from restarting during manual play.
+
+For the [memory changes](artwork/field.md#memory-and-walking-comparison-on-30-december-2026), check the running build against [release history](RELEASE_HISTORY.md) before testing. Compare a fresh launch with the first few minutes after **Back to characters**. In one desktop WebKit trial the web process grew briefly after returning to ordinary play and later released memory. Desktop samples cannot identify what survived the navigation or the limit on a phone.
 
 Two completed R trials on release `89f2f3e5` preceded another reported restart in normal play. Compare ordinary character selection with a return from Practice. Use the same camera settings, equipment and route. The isolated trial uses a temporary actor and a new document. On earlier releases three travel histories end with completed frames followed within three seconds by a new boot with history navigation. This supports a page restart. The operating system cause remains unverified.
 
@@ -59,6 +61,8 @@ The [template register](character-assets/template-recovery.md) owns the remainin
 The control reads Review when the quantity actions are visible and retains the accessible name Review sale. Select two hides from Sell and check the five buttons, review and settlement. WebKit at 390 × 720 and Chromium at 844 × 390 and 1280 × 800 passed at the placed Tallyport Provisioner with a synthetic character. Selling two of three hides left one and paid 6 gold. Verify physical device behavior before retiring this finding.
 
 ## Decision log
+
+- 2026-12-31. A normal Tallyport run on `34af3a21` ended in a fresh document with the same version. Track the blocked stadium test destination separately from the phone restart.
 
 - 2026-12-30. Keep physical phone stability open after isolated runs passed. Track the separate WebKit touch finding for map tabs.
 

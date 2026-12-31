@@ -19,7 +19,9 @@ const create=new Function('Companion','Movement','ActorRig','mode',`
   for(let y=2067;y<2084;y++)for(let x=1016;x<1034;x++)world.pilgrimageCells.add(y*world.w+x);
   let map=world,now=0,allowed=true;
   const performance={now:()=>now},document={hidden:false},inputAvailable=()=>allowed;
-  const blocked=new Set(),walls=new Set(),visits=[];
+  // Solid ridge along the north side of Tallyport's stadium. The painted
+  // road below it remains clear. A blocked destination cannot be bypassed.
+  const blocked=new Set([1034,1035,1036].map(x=>2063*world.w+x)),walls=new Set(),visits=[];
   const playerBlocked=(x,y)=>blocked.has(y*world.w+x);
   const playerMovementClear=(x,y,nx,ny)=>!walls.has(ny*world.w+nx);
   const host={},activeHumanPath=false,RUN=ActorRig.speed(true),WALK=ActorRig.speed(false);
@@ -60,6 +62,9 @@ test('Comparison modes run the same populated streets and all four sides of the 
   assert.ok(Math.abs(result.distance-f.visits.length)<.51);
   assert.equal(f.visits.length,564);
   const first=f.visits.slice(0,282);
+  const bend=first.findIndex(([x,y])=>x===1033&&y===2063);
+  assert.ok(bend>=0);
+  assert.deepEqual(first.slice(bend,bend+3),[[1033,2063],[1033,2064],[1034,2064]]);
   assert.deepEqual(first,f.visits.slice(282));
   for(const [x,y] of [[966,2099],[1014,2076],[1026,2063],[1044,2076],[1025,2085],[984,2111]])
     assert.ok(first.some(([u,v])=>u===x && v===y));

@@ -127,6 +127,32 @@ test('Crash export bounds history, rejects tampered strings and excludes unrelat
   assert.ok(JSON.parse(result).sessions.some(s=>s.start===8&&s.rows.length===17));
 });
 
+test('Large valid counters keep the last complete session readable on the next launch',()=>{
+  const {boot,local}=device();
+  const key='brasswake.crash.v1';
+  for(let t=1;t<=6;t++){
+    const app=boot(t);
+    for(const key of JSON.parse(app.report()).columns.slice(3))app.state[key]=Number.MAX_SAFE_INTEGER;
+    for(let i=0;i<18;i++){
+      app.record('error');
+      assert.ok(local.get(key).length<=32768);
+    }
+  }
+  const {sessions}=JSON.parse(boot(7).report());
+  assert.deepEqual(sessions.slice(-2).map(s=>s.start),[6,7]);
+  assert.equal(sessions.at(-2).rows.length,18);
+  assert.equal(local.get('save'),'untouched');
+});
+
+test('A failed observation cannot inherit a successful save from a previous tick',()=>{
+  const {boot,local}=device();
+  const app=boot(1);
+  const before=Array.from(local);
+  Object.defineProperty(app.state,'phase',{get(){throw Error('unavailable')}});
+  assert.equal(JSON.parse(app.report()).saved,false);
+  assert.deepEqual(Array.from(local),before);
+});
+
 test('Storage denial or quota never blocks the game or erases a previous launch',()=>{
   const {boot,local,store}=device();
   boot(1);

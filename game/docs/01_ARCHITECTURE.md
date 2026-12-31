@@ -253,6 +253,8 @@ After seeded world construction, [measured plans](../src/tallyport_plan.js) and 
 
 ## Decision log
 
+- 2026-12-31. Planned locally. Keep crash history within the existing 32,768-character read limit by dropping the oldest complete launches only when needed. Set `saved` from the current export attempt even if observing the game fails. Use the same crash route waypoints in the runner and the generated-world checks.
+
 - 2026-12-31. Planned local audit. Keep private crossing plans transient and share the ordinary traveler budget.
 
 - 2026-12-31. Use one owner for traveler actions across camera changes.

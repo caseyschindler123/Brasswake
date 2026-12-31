@@ -163,6 +163,8 @@ The first order is P, S, R, T, Q. Pick any one from **Performance tests** to iso
 
 ## Decision log
 
+- 2026-12-31. Planned locally. Move the stadium test turn one tile west onto the road to avoid a solid ridge. Keep the 282-step town and 110-step stadium laps and ordinary player collision unchanged.
+
 - 2026-12-31. Release the focused SQL field on press and request device typing on release. A single tap should work even with the caret already in the draft. Give the draft the reference panel’s width while typing in landscape.
 
 - 2026-12-31. Reuse the existing query comparison on completed fishing actions.

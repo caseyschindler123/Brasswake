@@ -7,17 +7,14 @@
     return [984,2111];
   }
 
-  function crashRoute(mode) {
-    const actor = P, surface = world, start = crashStart(mode);
-    if (!actor || !surface || map !== surface || Math.hypot(actor.fx-start[0],actor.fy-start[1]) > 3)
-      throw Error('The route needs its field starting point.');
-
+  function crashWaypoints(mode) {
     // West quay, market frontage and the bridge. The long circuit continues
     // up the western stadium wall and comes back past the gate and workshops.
     const market = [[979,2111],[979,2099],[966,2099],[966,2088],[979,2088],
       [979,2087],[987,2087],[987,2090],[988,2090],[988,2096],[987,2096],[987,2098]];
-    const stadium = [[1014,2085],[1014,2062],[1020,2062],[1020,2063],[1034,2063],
-      [1034,2064],[1039,2064],[1039,2063],[1044,2063],[1044,2076],
+    // Turn south one tile before the solid north ridge at (1034,2063).
+    const stadium = [[1014,2085],[1014,2062],[1020,2062],[1020,2063],[1033,2063],
+      [1033,2064],[1039,2064],[1039,2063],[1044,2063],[1044,2076],
       [1035,2076],[1035,2086],[1025,2086]];
     const points = mode === 'I' ? [[1029,2085],[1029,2089],[1023,2089],[1023,2086],[1025,2086]]
       : mode === 'J' ? stadium
@@ -27,7 +24,15 @@
           [1027,2014],[1015,2014],[1015,2002],[1014,2002],[1014,2040],[1017,2040],[1017,2041],[1023,2041]]
       : [...market,...(mode === 'K' ? [[1017,2098]] : [[1014,2098],...stadium,[1025,2085],[1017,2085]]),
           [1017,2110],[984,2110]];
-    points.push(start);
+    points.push(crashStart(mode));
+    return points;
+  }
+
+  function crashRoute(mode) {
+    const actor = P, surface = world, start = crashStart(mode);
+    if (!actor || !surface || map !== surface || Math.hypot(actor.fx-start[0],actor.fy-start[1]) > 3)
+      throw Error('The route needs its field starting point.');
+    const points=crashWaypoints(mode);
 
     const initialDistance = actor.wd || 0;
     let lap = 0, index = 0, distance = 0, progressed = performance.now();

@@ -123,6 +123,8 @@ An earlier controlled stress scene synchronized one, four and eight visible spel
 
 ## Decision log
 
+- 2026-12-31. Planned locally. Check phone test destinations against generated terrain in the existing grounds survey. On touch engines wait for the requested amount, selected filter or closed journal before inspecting the result. A completed tap alone can precede the registered action.
+
 - 2026-12-31. Planned local audit. Include offscreen departures when investigating a hitch in town.
 
 - 2026-12-31. Use local encounter timing and a visible spell stress comparison without changing limits.
