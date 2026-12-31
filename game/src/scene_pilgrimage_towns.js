@@ -153,8 +153,7 @@
     }
   }
 
-  function layPilgrimageStreets(m) {
-    const at=(x,y)=>x+y*m.w;
+  function savedPlotGuard() {
     const saved=host.pilgrimageHomes?.(),homes=Array.isArray(saved)?saved:[];
     const claims=[],farms=host.farmParcels?.();
     for(const home of homes){
@@ -167,7 +166,11 @@
         claims.push({x:u+dx,y:v+dy,w:1,h:1});
       }
     }
-    const intersectsHome=(x,y,w=1,h=1)=>claims.some(o=>x<o.x+o.w+1&&o.x<x+w+1&&y<o.y+o.h+2&&o.y<y+h+1);
+    return (x,y,w=1,h=1)=>claims.some(o=>x<o.x+o.w+1&&o.x<x+w+1&&y<o.y+o.h+2&&o.y<y+h+1);
+  }
+
+  function layPilgrimageStreets(m) {
+    const at=(x,y)=>x+y*m.w,intersectsHome=savedPlotGuard();
     const protectedCells=new Set();
     for(const b of m.blds)for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)
       if(!b.plan||Buildings.contains(b.plan,x-b.x,y-b.y))protectedCells.add(at(x,y));

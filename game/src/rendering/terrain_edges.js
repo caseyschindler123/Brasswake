@@ -124,7 +124,7 @@ const TerrainEdges=(()=>{
     const at=(x,y)=>{
       if(x<0||x>=m.w||y<0||y>=m.h)return -1;
       const i=y*m.w+x;
-      return leaves?.has(i)||m.steppedBridgeWater?.has(i)?4:m.t[i];
+      return leaves?.has(i)||m.steppedBridgeWater?.has(i)||m.trestles?.has(i)||m.trestleEnds?.has(i)?4:m.t[i];
     };
     for(let y=Math.max(0,y0-1);y<Math.min(m.h,y0+count+1);y++)for(let x=Math.max(0,x0-1);x<Math.min(m.w,x0+count+1);x++){
       const i=y*m.w+x,tile=at(x,y);if(tile!==3&&tile!==6)continue;
@@ -262,10 +262,11 @@ const TerrainEdges=(()=>{
   function paintDeckWater(m,g,x0,y0,count,size){
     const cells=m.regionalWaterUnder;
     if(!cells?.size)return;
-    const nearby=[...cells].some(i=>{
+    let nearby=false;
+    for(const i of cells){
       const x=i%m.w,y=Math.floor(i/m.w);
-      return x>=x0-1&&x<=x0+count&&y>=y0-1&&y<=y0+count;
-    });
+      if(x>=x0-1&&x<=x0+count&&y>=y0-1&&y<=y0+count){nearby=true;break;}
+    }
     if(!nearby)return;
     const scale=4,pixels=count*size;
     paintMask(g,x0,y0,count,size,scale,

@@ -910,15 +910,21 @@
       for(let i=0;i<tail;i++)prev[queue[i]]=0;
       return false;
     }
+    // Tile 6 also marks dry marsh paths and docks. Remember just flooded roadbeds.
+    const flooded=m.roadScratch.flooded??=new Set();
     for (let at = goal; at !== start;) {
       const x = at % m.w, y = Math.floor(at / m.w);
+      if(m.t[at]===4)flooded.add(at);
       rect(x, y, x, y, tile, 1);
       const prior=prev[at]-1, dy=tile===6&&Math.abs(prior-at)===1?1:0, dx=1-dy;
       const edge=at+dx+dy*m.w;
-      if (Geography.landmass(x+dx,y+dy)===mass && !m.solid[edge] && !m.roadParcels?.has(edge))
+      if (Geography.landmass(x+dx,y+dy)===mass && !m.solid[edge] && !m.roadParcels?.has(edge)){
+        if(m.t[edge]===4)flooded.add(edge);
         rect(x+dx,y+dy,x+dx,y+dy,tile,0);
+      }
       at = prior;
     }
+    if(m.t[start]===4)flooded.add(start);
     rect(sx,sy,sx,sy,tile,1);
     for(let i=0;i<tail;i++)prev[queue[i]]=0;
     return true;

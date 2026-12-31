@@ -206,10 +206,18 @@ const MountainTerrain = (() => {
 
   // Work in absolute projected ground coordinates. Each cell contributes
   // one diamond to the connected strips beneath the painted escarpment.
-  function ridgeCourses(region,cells,stride,tile) {
+  function ridgeCourses(region,cells,stride,tile,joined=false) {
     if(!profiles[region])return null;
     const ice=region===7,fire=region===5;
-    const {pitch,step,breadth,bank,apron}=profiles[region];
+    const {bank,apron}=profiles[region];
+    let {pitch,step,breadth}=profiles[region];
+    if(joined){
+      // Fewer, broader silhouettes on the continuous ridge. Keep the
+      // high points inside the solid rock and step down at the far edge.
+      pitch*=ice?.91:fire?1.36:1.23;
+      step*=ice?.93:1.16;
+      breadth*=ice?1.4:fire?1.04:1.13;
+    }
     const footprint=new Set(cells);
     const bands=new Map(),faces=[];
     for(const i of cells){
@@ -262,7 +270,12 @@ const MountainTerrain = (() => {
           const crest=smooth((reliefNoise(u+v*.38,v*.44,69)-.25)*2.2);
           const shoulder=ice||region===6?.53+.47*crest:.24+.76*crest;
           const lift=Math.min(1,shoulder+row*.19);
-          const h=reliefStyles[region].rise*Math.min(1,shelf)*Math.min(1,.44+(b-a)/85)*lift;
+          let h=reliefStyles[region].rise*Math.min(1,shelf)*Math.min(1,.44+(b-a)/85)*lift;
+          if(joined){
+            const height=reliefStyles[region].rise;
+            h=Math.min(height,Math.min(v-a+8,h*(ice?1.23:1.42)));
+            h=Math.max(6,h);
+          }
           for(const scale of [1,.79,.6,.39,.23]){
             if(!supported(u,v,w*scale*.49))continue;
             faces.push({x:u,y:v,w:w*scale,h:h*scale,seed:key,row});break;
@@ -298,7 +311,7 @@ const MountainTerrain = (() => {
     };
     // Follow the near edge with broad turf, snow or ash banks. Keep
     // the bases on solid ground and never span a pass between strips.
-    if(cells.length>10)for(let x=lo+18;x<hi;x+=32+stoneSeed(x,71)%23){
+    if(cells.length>10)for(let x=lo+18;x<hi;x+=(joined?50:32)+stoneSeed(x,71)%23){
       for(const [a,b] of bands.get(Math.floor(x/4))||[]){
         if(b-a<14)continue;
         const seed=stoneSeed(x,b);
@@ -320,7 +333,7 @@ const MountainTerrain = (() => {
     }
     // A limestone formation can turn faster than the course spacing.
     // Underlay the turns with sloping shelves. Leave every open cell clear.
-    if(region===1||region===4){
+    if(region===1||region===4||(ice&&joined)){
       const columns=new Map();
       const bucket=x=>{
         const key=Math.floor(x/tile);
@@ -334,7 +347,8 @@ const MountainTerrain = (() => {
         const covers=p=>p.y>=y-3&&p.y<=y+p.h*.69&&Math.abs(p.x-x)<p.w*.35;
         if(bucket(x).some(covers)||bucket(x-tile).some(covers)||bucket(x+tile).some(covers))continue;
         const seed=stoneSeed(gx,gy);
-        faces.push({x,y,w:26+seed%9,h:15+(seed>>>8)%9,seed,row:-2});
+        if(ice)faces.push({x,y:y+4,w:42+seed%24,h:25+(seed>>>8)%16,seed,row:-2});
+        else faces.push({x,y,w:26+seed%9,h:15+(seed>>>8)%9,seed,row:-2});
       }
     }
     // Narrow corners left between adjacent runs need a single grounded stone.
@@ -777,6 +791,78 @@ const MountainTerrain = (() => {
     return best;
   }
 
+  // Join touching peak stamps once, before the camera can influence which
+  // pieces are visible. Keep each union within a single range-sized window.
+  function ridgeGroups(stamps,stride) {
+    const owner=new Map(),groups=[];
+    const root=g=>{
+      while(g.parent)g=g.parent;
+      return g;
+    };
+    const join=(a,b)=>{
+      if(!b)return a;
+      b=root(b);
+      if(a===b||a.r!==b.r)return a;
+      const x=Math.min(a.x,b.x),y=Math.max(a.y,b.y);
+      const w=Math.max(a.x+a.w,b.x+b.w)-x,h=y-Math.min(a.y-a.h,b.y-b.h);
+      if(w>64||h>64||a.size+b.size>1536)return a;
+      if(a.size<b.size)[a,b]=[b,a];
+      b.parent=a;
+      Object.assign(a,{x,y,w,h,size:a.size+b.size});
+      return a;
+    };
+    for(const {cells,r} of stamps){
+      if(!cells.length)continue;
+      let x=stride,right=0,top=Infinity,y=0;
+      for(const i of cells){
+        const u=i%stride,v=Math.floor(i/stride);
+        x=Math.min(x,u);right=Math.max(right,u+1);
+        top=Math.min(top,v);y=Math.max(y,v+1);
+      }
+      let group={x,y,w:right-x,h:y-top,r,size:cells.length,cells};
+      groups.push(group);
+      for(const i of cells){
+        group=join(group,owner.get(i));
+        group=join(group,owner.get(i-stride));
+        group=join(group,owner.get(i+stride));
+        if(i%stride)group=join(group,owner.get(i-1));
+        if(i%stride<stride-1)group=join(group,owner.get(i+1));
+      }
+      for(const i of cells)owner.set(i,group);
+    }
+    for(const g of groups){
+      const body=root(g);
+      body.base??=new Set();
+      for(const i of g.cells)body.base.add(i);
+    }
+    return groups.filter(g=>!g.parent);
+  }
+
+  // Only take a step into the back slope if the neighbouring walkable
+  // cells can still reach one another by cardinal moves around its rim.
+  // Test against earlier additions too so two slopes cannot pinch a pass.
+  function thickenRidge(base,stride,free,open,stamp) {
+    const candidates=new Set();
+    for(const i of base){
+      for(const v of [i-stride,i-1]){
+        if(!base.has(v)&&((base.has(v+1)&&base.has(v+stride))||base.has(v+2)||base.has(v+2*stride)))candidates.add(v);
+      }
+      if(base.has(i-1)||base.has(i-stride))candidates.add(i-stride-1);
+    }
+    for(const v of candidates){
+      if(base.has(v)||!free(v))continue;
+      const n=open(v-stride),e=open(v+1),s=open(v+stride),w=open(v-1);
+      const count=n+e+s+w;
+      if(!count)continue;
+      const links=Number(n&&e&&open(v-stride+1))+Number(e&&s&&open(v+stride+1))+
+        Number(s&&w&&open(v+stride-1))+Number(w&&n&&open(v-stride-1));
+      if(links>=count-1){
+        base.add(v);
+        stamp(v);
+      }
+    }
+  }
+
   const bucketSize = 64;
   function indexRanges(ranges) {
     const bins = new Map();
@@ -806,6 +892,6 @@ const MountainTerrain = (() => {
   }
 
   return { regions, widths, plan, artFor, saddle, contact, frontDepth, fitCrest, reliefStyles, reliefMesh, profiles, ridgePiece, ridgeCourses,
-    reliefVertex,reliefPatch,reliefCache,reliefScratch,paintReliefPatch,finishReliefPatch,indexRanges,visibleRanges };
+    reliefVertex,reliefPatch,reliefCache,reliefScratch,paintReliefPatch,finishReliefPatch,ridgeGroups,thickenRidge,indexRanges,visibleRanges };
 })();
 if (typeof module !== 'undefined') module.exports = MountainTerrain;

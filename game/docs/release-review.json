@@ -1,27 +1,54 @@
 {
-  "live": "1041041e84258f02d9a50c5ad8ef6db7760c8bb7",
-  "inputs": "6b2c681f275c05c45ab2724a09f50699e28250bbac2ab55218fbafd1056be5cd",
+  "live": "748d7fc89bb2ca3e990f02963ec3cdf42a87ac6a",
+  "inputs": "62982cddae356683c607e0de980f882dfa5f31188dbb9c08d878d166920d0c3a",
   "templates": [
     {
       "guide": "assets",
-      "example": "game/src/character_field.js",
-      "reason": "Reuse the native body height and original W26 pose supplied by the field renderer when fitting a walking or running outfit. Keep the Travelling Robe, plate and chain masks and all existing gear layers."
+      "example": "game/docs/03_ART_STYLE.md",
+      "reason": "Follow the existing prop curation guidance. Fit the packed stone and rubble to the surveyed cells and compare foreground scale beside a passing traveler."
+    },
+    {
+      "guide": "buildings",
+      "example": "game/src/scene_world.js",
+      "reason": "Use the existing outdoor placement checks and flooded roadbeds. Extend the regional plank deck and grade model while preserving protected land and door approaches."
     }
   ],
   "dialogue": {
-    "revision": "73969d2031d48986bcb3713e100951661779ee904431e24bac3ff2673810119a",
-    "unaffected": "Only character measurements and garment tint iteration change. All interactions, text, speakers and story decisions stay unchanged."
+    "revision": "7f62bc7ed8a81c2d991ed67a275eb9ffd59f0f314e7e68979aaf14311f4e8d7c",
+    "unaffected": "Only outdoor geometry, approach protection and terrain drawing change. The pilgrimage edits share a plot exclusion check. All speaker, interaction and story content stays unchanged."
   },
   "changes": [
     {
       "paths": [
-        "game/src/character_identity.js",
-        "game/src/rendering/field_painter.js"
+        "game/src/scene_b.js",
+        "game/src/world/mountain_terrain.js",
+        "game/src/scene_pilgrimage_towns.js"
       ],
-      "guide": "artwork/characters.md",
+      "guide": "MOUNTAINS_AND_CAVES.md",
+      "before": "Each painting uses the same depth ordering as other foreground objects.",
+      "after": "Neighbouring faces in one region share a fixed depth order and a single solid footprint.",
+      "why": "Group local faces for stable drawing and grow a limited solid back slope after fitting roads, encounters, farm claims, house setbacks and cave approaches."
+    },
+    {
+      "paths": [
+        "game/src/scene_regional_grade.js",
+        "game/src/scene_world.js",
+        "game/src/world/water_depth.js"
+      ],
+      "guide": "WORLD_ROUTES.md",
       "before": "",
-      "after": "A registered body height lets them skip the scan for the feet.",
-      "why": "Checked field pose selection, travel materials and portrait composition against the character register and renderer guide. Both renderers reproduced the prior crown measurements and tint pixels on the native clothing cells. Tests catch excess reads, missing feet and plate or chain boundary changes. No gameplay, appearance, save or cache policy changes."
+      "after": "Survey straight runs of at least seven flooded tiles and pair adjoining lanes across their common width.",
+      "why": "Preserve road origins so dry marsh paths, working docks and short creek decks retain their own treatment. Check surveyed alternatives and both approaches before raising the wet road."
+    },
+    {
+      "paths": [
+        "game/src/rendering/terrain_edges.js",
+        "game/src/scene_regional_grade.js"
+      ],
+      "guide": "world/settlements.md",
+      "before": "Exposed wooden bridges, piers and boardwalks have timber rims and end boards.",
+      "after": "Long road boardwalks use transverse boards on stringers with braced pairs of piles.",
+      "why": "Suppress old vertical timber rims under raised boards. Draw the water, bracing, plank ends and shadows with existing materials."
     }
   ]
 }

@@ -9,6 +9,12 @@ See the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoo
 - [Hydrology](../src/hydrology.js) supplies freshwater classifications before bridge and road fitting. The route crossing functions accept a classification callback for the early survey stage. Legacy samples leave new crossing intents pending. The integrated route fits each resolved span as a required, continuous section. Plank decks reserve the walking surface while retaining the underlying water. Chart routing admits designated fords only when the shared movement rules allow wading on foot and mounted and leave the channel closed to hulls.
 - Rerun the ledger and crossing audits after scenery and thaw or freeze. Check actual movement and vessel footprints against the same geometry. Do not count a disconnected ledger entry as a route.
 
+### Long boardwalks
+
+Track where an outdoor road covered water during placement. Survey straight runs of at least seven flooded tiles and pair adjoining lanes across their common width. Both ends need a level approach. Shorten the ramp on a staggered bank and finish any remaining wet end board level with the path. The ramp grade carries the planks and the traveler's feet. Keep the sides open to the bank and ordinary water entry. The low walks have no separate navigation level beneath them.
+
+Prefer a dry bank or narrower crossing where a road follows the water unnecessarily. Check the short Tallyport crossing at (1130, 2032), the Four Fords bank at (1255, 1639), the Brackwater bend at (1652, 2304) and both lanes in Kell at (1512, 1298). Match the original flooded footprint and check the whole alternative before moving a road. Leave a changed site or saved property clear. Preserve working docks, dry marsh paths, lava, high bridges and short creek planks.
+
 ### Pilgrimage plank crossings
 
 The town review covers four two-row timber spans. The [route atlas](../src/world/world_route_atlas.js) records their dry ends and connecting trails. Coordinates include both end tiles.
@@ -41,6 +47,8 @@ Supplementary forage, roaming animals and threats use seeded patches beside the 
 A discovered private wharf offers passage to known lawful coastal ports. The player boards from the wharf and arrives at a checked landing after active sailing time. A saved passage must still match the route before arrival. Some roaming criminals sail eligible routes in their own skiffs. Private vessels and destinations are excluded from public chart guidance.
 
 ## Decision log
+
+- 2026-12-31. Fit long walks after seeded placement and before travel surveys. Test both directions on every lane, including the level approaches and water beneath the planks.
 
 - 2026-12-26. Reconciled fixed fires with the shared hourly sleep selector.
 

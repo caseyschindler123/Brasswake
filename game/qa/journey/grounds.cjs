@@ -84,7 +84,94 @@ function survey() {
       'Blocked plank accepted',blocked);
   }
 
+  // Walk every lane from bank to bank. Swimming would also let an actor
+  // cross open water, so verify the surface under each step separately.
+  const trestles=new Set(m.trestles.values());
+  let lanes=0,boards=0;
+  for(const span of trestles) {
+    const {alongX,start,end,across,width}=span;
+    for(let n=0;n<width;n++) {
+      const point=u=>alongX?[u,across+n]:[across+n,u];
+      const a=point(start-1),b=point(end+1);
+      for(let u=start-1;u<=end+1;u++) {
+        const p=point(u),i=cell(...p),surface=WaterLocomotion.sample(m,...p,{});
+        requireAt(dry(...p) && m.regionalLanes.get(i)?.trestle &&
+          WaterLocomotion.mode(surface,false)==='walk','Broken boardwalk or landing',p);
+        if(u===start-1 || u===end+1) {
+          const plank=m.trestleEnds.has(i);
+          requireAt(!m.trestles.has(i) && !m.regionalGrade.get(i) &&
+            (plank?surface.deck && surface.underlyingWater:!surface.underlyingWater),'Missing level landing',p);
+          continue;
+        }
+        requireAt(m.trestles.get(i)===span && m.t[i]===6 && m.regionalDecks.has(i) &&
+          m.regionalWet.has(i) && m.regionalWaterUnder.has(i) && !m.bridgeWater.has(i) &&
+          surface.deck && surface.underlyingWater,'Missing water beneath boardwalk',p);
+        boards++;
+      }
+      walk(a,b);
+      walk(b,a);
+      lanes++;
+    }
+  }
+  if(boards!==m.trestles.size)throw Error('Unsurveyed boardwalk cells');
+  for(const [name,p,alongX,width] of [
+    ['Tallyport',[1130,2032],true,1],['Brackwater',[1652,2303],false,2],['Kell',[1512,1298],false,2]
+  ]) {
+    const span=m.trestles.get(cell(...p));
+    requireAt(span?.alongX===alongX && span.width===width,'Missing '+name+' crossing',p);
+  }
+  function bank(points,former) {
+    const water=WaterLocomotion.sample(m,...former,{});
+    requireAt(m.t[cell(...former)]===4 && water.underlyingWater && !water.deck,'Old causeway remains',former);
+    PilgrimageTownPlan.walk(points,(x,y)=>{
+      const i=cell(x,y);
+      requireAt(dry(x,y) && (m.t[i]===2 || m.trestles.has(i)),'Missing bank route',[x,y]);
+    });
+    for(let j=1;j<points.length;j++) {
+      walk(points[j-1],points[j]);
+      walk(points[j],points[j-1]);
+    }
+  }
+  bank([[1097,2028],[1097,2029],[1100,2029],[1100,2030],[1108,2030],[1108,2031],[1116,2031],
+    [1116,2032],[1139,2032],[1139,2031],[1140,2031],[1140,2030],[1141,2030],[1141,2028]],[1130,2028]);
+  bank([[1236,1650],[1236,1643],[1237,1643],[1237,1640],[1243,1640],[1243,1639],[1278,1639]],[1255,1645]);
+  bank([[1600,540],[1600,538],[1603,538],[1603,548]],[1601,540]);
+  bank([[958,1674],[958,1666],[954,1666]],[956,1674]);
+  bank([[1221,586],[1221,608]],[1220,596]);
+  bank([[1089,1722],[1089,1736]],[1088,1732]);
+  bank([[1095,894],[1095,895],[1097,895],[1097,896],[1099,896],[1099,897],[1112,897],
+    [1112,896],[1114,896],[1114,895],[1115,895],[1115,894]],[1104,894]);
+  bank([[1630,1229],[1657,1229]],[1640,1236]);
+
   const rocks=m.rockAudit;
+  for(const {id,path} of m.worldRouteLedger.values()) {
+    for(let j=1;j<path.length;j++) {
+      const [x,y]=path[j-1],[u,v]=path[j];
+      if(x===u || y===v)continue;
+      for(const corner of [[x,v],[u,y]])
+        requireAt(!m.solid[cell(...corner)],'Blocked diagonal on route '+id,corner);
+    }
+  }
+  const joined=new Set();
+  let slopes=0;
+  for(const {art,added} of rocks.ridges) {
+    if(!added.length)continue;
+    // Check all new collision cells, but construct a render shape only
+    // once per region to avoid warming the whole world's drawing cache.
+    for(const i of added) {
+      const p=[i%m.w,Math.floor(i/m.w)];
+      requireAt(m.solid[i] && movementTile(...p),'Passable back slope',p);
+      requireAt(!m.keep[i] && !m.townPublic[i] && !m.occ.has(i) && !m.rockTravelLandings.has(i) &&
+        !m.regionalLanes.has(i) && !m.regionalGradeCells.has(i) && ![2,3,4,6,7,8].includes(m.t[i]),
+        'Back slope overlaps reserved travel',p);
+      slopes++;
+    }
+    if(joined.has(art.r))continue;
+    const shape=rocks.footing(art);
+    requireAt(art.joinedRidge && shape?.reliefRegion===art.r && added.every(i=>shape.reliefCells.includes(i)),
+      'Back slope missing from regional relief',[art.x,art.y]);
+    joined.add(art.r);
+  }
   const regions=new Set();
   for(const {art,cells} of rocks.placements) {
     if(!cells.length)continue;
@@ -98,6 +185,7 @@ function survey() {
   const badStep=WorldRoutes.audit(saddle,dry,movementClear);
   if(badStep)throw Error('Saddle '+badStep.reason+' at '+saddle[badStep.segment]);
   return {gates,routes,entrances,crossings:spans.length,decks:decks.length,failures:m.surveyCrossingFailures,
+    trestles:trestles.size,lanes,boards,slopes,joined:[...joined].sort(),
     saddle:saddle.length,regions:[...regions].sort(),surfaces:rocks.surfaces,
     gaps:rocks.collisionGaps,roadHits:rocks.obstructions,bridgeHits:rocks.bridges};
 }
@@ -172,6 +260,7 @@ async function run(ctx) {
   assert.equal(result.crossings,12);
   assert.equal(result.decks,4);
   assert.deepEqual(result.regions,[1,2,3,4,5,6,7,8]);
+  assert.deepEqual(result.joined,result.regions);
   assert.ok(result.surfaces>0);
   assert.equal(result.saddle,49);
   assert.deepEqual([result.gaps,result.roadHits,result.bridgeHits],[0,0,0]);
