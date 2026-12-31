@@ -181,6 +181,8 @@ Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Repl
 - 2026-12-31. Point phone testers to the recording controls in Diagnostics and the separate performance review.
 - 2026-12-31. Draw the approved action paintings from committed combat events and keep creature shots on their physical paths. Check one projectile per release and an unchanged landing angle.
 
+- 2026-12-31. Anchor the dropped item painting directly to its projected 44 px control. Changes in reach only switch interactivity. Keep the icon visible without a selection ring. The [pickup checks](../../qa/journey/carry.cjs) exercise the same marker across frames.
+
 - 2026-12-30. Reuse clean ground surfaces. Cut creature and fallback frames on demand. Compare decoded pixels through repeated camera movement and keep visible tiles and terrain fallback checks intact.
 
 - 2026-12-30. Store compact vegetation choices and expand nearby objects on demand. Keeping all the detailed plant objects alive used memory throughout play even when the camera showed only a few chunks.

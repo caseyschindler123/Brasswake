@@ -12,7 +12,7 @@ Use the animal’s identity to bind taming, discoveries and rewards. A shared SQ
 
 ## Finding animals
 
-**Living Wilderness.** On the road from Four Fords to Tallyport, look beyond the road edge for forage, moving groups and avoidable threats. Empty stretches are normal. Each world has its own territories. Members graze, regroup, keep their distance and react to threats. Protective adults can turn toward danger and shelter their young. Predators may stalk nearby prey. Quietly approach a herd from the edge.
+**Living Wilderness.** On the road from Four Fords to Tallyport, look beyond the road edge for forage, moving groups and avoidable threats. Empty stretches are normal. Desert herds need open sand twelve tiles from home in all four cardinal directions. The final ridge pass protects those four surveyed tiles along with the home. Each world has its own territories. Members graze, regroup, keep their distance and react to threats. Protective adults can turn toward danger and shelter their young. Predators may stalk nearby prey. Quietly approach a herd from the edge.
 
 **Finding animals.** Look for bison on the open plains, ducks on ponds, capybaras on Brackwater banks, monitors on volcanic ground and caribou in colder country. Watch for the rarer anaconda or jaguar around the marsh and for magical creatures in the right weather. Each group shares a daily activity roll. Some homes have visiting days, so search another stretch of suitable habitat or come back at another time. A family near the traveler stays in view when the schedule changes. Clearing a site or reloading the game cannot reroll its schedule.
 
@@ -61,6 +61,8 @@ See [the full surface check](../../qa/rules/field.cjs) and [the unreachable herd
 ## Decision log
 
 - 2026-12-31. Planned shared traveler tactics for field hunts.
+
+- 2026-12-31. Preserve the desert range after wildlife placement. Late ridge growth could close a checked tile for a camel, gazelle or oryx. Reserve those cells without moving the herd or changing the world’s random sequence.
 
 - 2026-12-28. Start the painted wildlife check at least twelve tiles from threats so a live hunt cannot interrupt the initial camera check. Retain the ordinary camera, living animal, four frames and original time limit.
 

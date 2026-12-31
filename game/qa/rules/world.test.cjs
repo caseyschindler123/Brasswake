@@ -288,6 +288,27 @@ test('a rear slope thickens in open ground but cannot seal a pass or move a land
   assert.equal(pass.has(c),false);
 });
 
+test('late ridge growth preserves the four surveyed approaches to extensive desert herds',()=>{
+  const {thickenRidge}=require(sourcePath('mountain_terrain'));
+  const {reserveHomes}=require('../../src/creatures/wilderness_population');
+  const w=64,home={type:'animal',tpl:'wild-camel',x:32,y:32,condition:'extensive'};
+  const center=home.y*w+home.x;
+  const cells=new Set();
+  reserveHomes([home,{x:5,y:5}],w,cells);
+  assert.ok(cells.has(center)&&cells.has(5*w+5));
+  for(const delta of [12,-12,12*w,-12*w]){
+    const c=center+delta;
+    const grows=reserved=>{
+      const base=new Set([c+1,c+w,c+w+1]);
+      thickenRidge(base,w,i=>i===c&&!reserved.has(i),i=>!base.has(i),()=>{});
+      return base.has(c);
+    };
+    assert.ok(grows(new Set([center])),'Protecting only the home lets the ridge close a surveyed cell');
+    assert.equal(grows(cells),false,'The surveyed cell must remain open at '+delta);
+  }
+  assert.equal(cells.size,6,'No blanket exclusion around ordinary territory');
+});
+
 test('continuous ridges use fixed courses and leave the valley open', () => {
   const terrain=require(sourcePath('mountain_terrain'));
   const cells=[];

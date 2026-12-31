@@ -98,6 +98,37 @@ test('the HUD reads each target once, preserves book actions and rechecks a bloc
   assert.equal(reads,0);
 });
 
+test('Snoop opens only a selected traveler and respects skill recovery and blocked attempts',()=>{
+  const {host,c,target}=exercise('swords');
+  const opened=[];
+  host.steal=e=>{opened.push(e);return true;};
+  assert.equal(c.request('snoop'),false,'Monster is not a traveler');
+  target.kind='adventurer';
+  c.selectContact(target);
+  assert.equal(c.request('steal'),false,'Steal cannot open a backpack');
+  host.covert=()=> 'Hide or approach from behind.';
+  assert.equal(c.request('snoop'),false);
+  host.covert=()=>'';
+  assert.equal(c.request('snoop'),true);
+  assert.equal(c.request('snoop'),false,'No second attempt during recovery');
+  assert.deepEqual(opened,[target]);
+});
+
+test('Steal requires a selected, reachable target and still respects recovery',()=>{
+  const {host,c,target}=exercise('swords');
+  const opened=[];
+  host.steal=e=>{opened.push(e);return true;};
+  host.covert=()=> 'Learn a page from the Book of Shadows.';
+  assert.equal(c.request('steal'),false);
+  host.covert=()=>'';
+  c.selectContact(null);
+  assert.equal(c.request('steal'),false);
+  c.selectTarget(target);
+  assert.equal(c.request('steal'),true);
+  assert.equal(c.request('steal'),false);
+  assert.deepEqual(opened,[target]);
+});
+
 test('one HUD pause and footing check still permits a theft from the active speaker',()=>{
   const {host,c,target}=exercise('swords');
   let pauses=0,swims=0;

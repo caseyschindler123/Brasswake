@@ -84,4 +84,76 @@ async function run(ctx) {
   await repeat.waitFor();
   await checkpoint(ctx,'repeat-visit');
 }
-module.exports={name:'walk-ashore',localOnly:true,run};
+
+async function nursery(ctx) {
+  const {page}=ctx;
+  const {use,button}=controls(ctx);
+  // Prepare a post-lesson character, then use Reid’s actual choices and passages.
+  await enter(ctx,'Mira',{tut:1,gd:-1,firstDay:{stage:'done',version:1},
+    prologue:{v:1,phase:'done',named:true}});
+  const meet=async id=>{
+    ctx.log('Visit Reid for '+id);
+    const moved=await page.evaluate(()=>{
+      const reid=Scene.find(e=>e.lessonRole==='reid');
+      if(Scene.farmReach(reid))return;
+      for(const [dx,dy] of [[1,0],[0,-1],[0,1],[-1,0]]){
+        Scene.hop(reid.x+dx,reid.y+dy);
+        if(Scene.farmReach(reid))return true;
+      }
+      throw Error('No approach to Reid');
+    });
+    if(moved)await page.waitForFunction(()=>Scene.debug().viewSettled);
+    const name=page.locator('.npc-nameplate').filter({hasText:'Reid Wagner'});
+    // Opening dialogue clears selection. After closing it, the previous
+    // pressed label may still be present until the next field paint.
+    await use(name.and(page.locator('[aria-pressed="false"]')));
+    await use(name.and(page.locator('[aria-pressed="true"]')));
+    const next=button('Next passage');
+    // On WebKit a completed tap can precede the menu repaint. Read each
+    // turn exactly once and observe its replacement before looking ahead.
+    const readTo=async reply=>{
+      const lines=[];
+      for(let i=0;i<10;i++){
+        await next.or(reply).first().waitFor();
+        lines.push(await page.locator('#registered-menu').innerText());
+        if(await reply.isVisible())return lines;
+        const turn=await next.getAttribute('data-menu-target');
+        assert.ok(turn,'Next passage has a turn ID');
+        const current=next.and(page.locator('[data-menu-target="'+turn+'"]'));
+        await use(current);
+        await current.waitFor({state:'hidden'});
+      }
+      assert.fail('Reid did not reach the expected choice');
+    };
+    await readTo(button('Choose an activity'));
+    // protectChoices absorbs a second tap in the same spot for 320 ms after reading.
+    await page.waitForTimeout(350);
+    await use(button('Choose an activity'));
+    await use('[data-menu-page="dialogue.activity"] [data-menu-action="activity"][data-menu-target="'+id+'"]');
+    const lines=await readTo(button('Got it'));
+    ctx.log('Reid passages '+lines.length+' for '+id);
+    if (id==='fishing'||lines.length>2)await checkpoint(ctx,'reid-'+id);
+    await page.waitForTimeout(350);
+    await use(button('Got it'));
+    await button('Got it').waitFor({state:'hidden'});
+    return lines.join('\n');
+  };
+  const first=await meet('tonic');
+  assert.match(first,/Alchemist’s Case/);
+  assert.match(first,/Artisan’s Toolbox/);
+  assert.match(first,/kits are blessed/);
+  assert.match(first,/grind the herbs/);
+  const stock=()=>page.evaluate(()=>{
+    const {kits,tools}=__bw.S.professionInventory;
+    return ['alchemy','crafting'].map(key=>[kits[key].tier,tools[kits[key].selection.tool.id].count]);
+  });
+  assert.deepEqual(await stock(),[[1,1],[1,1]]);
+  assert.doesNotMatch(await meet('tonic'),/kits are blessed|Here’s your Alchemist/);
+  assert.deepEqual(await stock(),[[1,1],[1,1]]);
+  await page.evaluate(()=>{__bw.S.fishingRod={id:'starter-rod',banked:true}});
+  const recovery=await meet('fishing');
+  assert.match(recovery,/pole at the bank/);
+  assert.doesNotMatch(recovery,/end of the pier/);
+  assert.deepEqual(await page.evaluate(()=>[__bw.S.reidLessons.active,__bw.S.reidLessons.atPier]),[null,false]);
+}
+module.exports=[{name:'walk-ashore',localOnly:true,run},{name:'reid-kits',localOnly:true,run:nursery}];

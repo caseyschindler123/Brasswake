@@ -143,7 +143,7 @@ Keep the target, Circle and action allowance in the battle controls. The [workbe
 
 Only settled idle creatures with zero awareness, no windup and no active return or pursuit anchor may skip distant detection work. Strike timers still run first. The ordinary movement pass processes decay and dying actors before skipping distance checks for stationary bystanders and fixtures. Alert, chase, leash and return transitions keep their ordinary update order.
 
-The [exploration shortcuts](menus.md#journal-task-tracking) open Equipment, Character and Quests. The fixed Attack and Recover controls sit beside eight optional shortcuts. Assign, replace or clear learned abilities, active skills, useful items and weapons. A locked, unavailable shortcut keeps its place and explains what is missing. Access the full [Character menu](../../src/interface/menu_character.js) to inspect rank, source, equipment, cast and recovery.
+The [exploration shortcuts](menus.md#journal-task-tracking) open Equipment, Character and Quests. The fixed Attack and Recover controls sit beside eight optional shortcuts. Assign, replace or clear learned abilities, active skills, useful items and weapons. A locked, unavailable shortcut keeps its place and explains what is missing. Open a skill tome from the Bag to inspect rank, source, equipment, cast and recovery.
 
 ### Hiding, Stealth and Stealing
 
@@ -151,7 +151,7 @@ Any character can attempt Hide after the first SQL lesson from Skills or an opti
 
 A concealed approach can open a Backstab opportunity. A character can also approach from behind without Hiding to attempt theft. A qualifying successful theft earns profession XP. Against creatures and rivals a theft query chooses an easier purse or an identified equipment prize (−15 effective Stealing, half the purse gold). The attempt reveals the thief. Failure retains existing Circle-scaled gold fines and pursuit behavior. Rival prize pages remain part of their theft reward.
 
-**Snooping.** Learn a Book of Shadows page and get beside a traveler. Hide, approach from behind or wait until they are fighting a creature. Select their name and use **Snoop**. Opening the bag uses Snooping and requires no SQL. Higher skill and concealment help. The target’s level, nearby witnesses and guards who can see you increase the risk. A failed opening alerts the traveler and can draw guards even though you took nothing. Protected encounters, including the first ordinary floor of the Bilge Vaults, stay protected.
+**Snooping.** Read a shadow scroll from the Bag or inscribe it in the Thievery Tome. Get beside a traveler. Hide, approach from behind or wait until they are fighting a creature. Add **Snoop** to the quickbar from Character → Skills → Snooping. Select the traveler’s name and use the shortcut. Selecting or inspecting someone no longer offers a separate Snoop button. Steal still targets creatures and rivals. Opening the bag uses Snooping and requires no SQL. Higher skill and concealment help. The target’s level, nearby witnesses and guards who can see you increase the risk. A failed opening alerts the traveler and can draw guards even though you took nothing. Protected encounters, including the first ordinary floor of the Bilge Vaults, stay protected.
 
 **Choosing a lift.** Close the backpack to walk away, or choose one item and adjust the amount for coins and stacks. The bag shows the weight, the chance with correct SQL and the chance of escaping notice. Larger and heavier loads are harder to take. Stealing and one Shadows query determine whether you take the selected amount. A separate check decides whether anyone noticed, even if your hand came away empty. Detection breaks concealment and starts pursuit. [Crime and bounties](law.md) covers guard responses. A caught snoop or a resolved lift uses the one attempt on that traveler’s current life.
 
@@ -216,6 +216,8 @@ An arriving observer sees the remaining cast or flight without replaying its sta
 - 2026-12-31. Planned fixed traveler training and one timed action path for visible and distant opponents.
 
 - 2026-12-31. Center Force Wave on the mage, keep one damage target and stagger nearby ordinary monsters. Align painted actions and recorded contacts with the live controller.
+
+- 2026-12-31. Use a dedicated Snoop shortcut to inspect travelers. Keep the opening risk, Shadows page requirement and separate lift intact.
 
 - 2026-12-30. Keep field swap recovery in force after safe equipment changes in the Bag. Verify that a pursuit, an active question or a stale save still blocks the corresponding action.
 - 2026-12-30. Retain the level schedule and balance regional difficulty, armor risk, fixed rewards and official attack allowances together.

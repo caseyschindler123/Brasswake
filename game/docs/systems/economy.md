@@ -18,7 +18,7 @@ Named dungeon keepsakes roll at one in 500 eligible ordinary kills. Deep-boss we
 - **Steal:** (12 × circle + 8) purse gold and double materials; selecting an identified prize gives that item at half gold and −15 effective skill. Rewards are limited to one successful lift per living creature.
 - **Elites:** a sigil, plus 1.5% bless deed and 6% Scroll of Study. Combat page rewards are removed; rare Techniques follow the [dojo drop rules](../story/dojos.md).
 - **Lair leader**, once per day per character: +40 × Circle gold, a rare-or-better item, a chance at a rune, and a 20% chance of a Scroll of Study.
-- **Competition marks.** An official victory advances the entrant’s Road book. Watching a match or practicing does not award marks.
+- **Competition marks.** An official victory advances the entrant’s pilgrimage. Watching a match or practicing does not award marks.
 - **Advancement drops.** Eligible elite, lieutenant and story keeper kills can produce a separate advancement roll. Retraining Scrolls start in Circle III, Combined Skill-Cap Tomes in V, usable Power Scrolls in VII and Level-Cap Tomes in VIII. Finite profession orders and dojo purchases also supply advancement items. A Scroll of Study gives a temporary XP bonus.
 - **Dungeon vault chest.** A full deep hunt pays 260 gold, Circle VIII rare-or-better gear and the existing material, sigil, scroll and dye rolls. A first successful hunt records the deep boss on the trophy shelf. Named rares retain regional pity. Hidden caches pay 10 × region Circle + 8 gold, two materials and an uncommon-or-better item.
 - **Exercises (contracts):** 84 in all, 9–12 per circle.
@@ -160,6 +160,8 @@ The same first-home basket including skiff and tome was affordable in 194 runs w
 ## Decision log
 
 - 2026-12-31. Planned timed hunting with the existing source and settlement checks.
+
+- 2026-12-31. Refer to [Quests](../story/pilgrimage.md#marks-and-discoveries) for the entrant’s personal records and tournament reminders.
 
 - 2026-12-30. Retain existing capital prices and profession rules after separate spending and job pilots. Record conditional rare purchases, missed insurance claims and the cost of delaying a home. Reassess against matched campaigns after progression tuning.
 

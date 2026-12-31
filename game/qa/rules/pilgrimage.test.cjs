@@ -11,6 +11,65 @@ const calendar = require('../../src/world_calendar');
 const engine = require('../../src/engine');
 const rules = { campaign, competition, expeditions };
 
+test('Quests shows commitments, never nearby offers, and confirms a restart before forgetting a job',()=>{
+  const journal=require('../../src/interface/menu_journal');
+  const active={taskId:'town.landing-stage',status:'active',action:'Report back',cancelNote:'Restart the job.'};
+  const rows=[{taskId:'lesson.oats',action:'Oats',status:'available'},active,
+    {taskId:'lesson.fishing',status:'complete',action:'Fishing'}];
+  let review, cancelled;
+  const menu=journal.create({available:()=>true,readTasks:()=>({rows}),readJournal:()=>[],route:r=>r,
+    cancelReview:()=>review,reviewCancel:id=>{review=id;},cancelTask:id=>{cancelled=id;}});
+  for(const pageId of ['journal','journal.active','journal.tasks']){
+    assert.deepEqual(menu.view({pageId}).rows.map(r=>r.id),[active.taskId]);
+    assert.deepEqual(menu.view({pageId,section:'completed'}).rows.map(r=>r.id),['lesson.fishing']);
+    assert.equal(menu.view({pageId,section:'story'}).drawings[0].path,'');
+  }
+  const detail=menu.dispatch('journal.inspect',active.taskId,{pageId:'journal.tasks'});
+  const act=action=>menu.dispatch('journal.'+action,active.taskId,detail);
+  assert.equal(act('confirm').status,'rejected');
+  act('cancel');
+  assert.equal(menu.view(detail).title,'Cancel quest?');
+  act('keep');
+  assert.equal(cancelled,undefined);
+  act('cancel');
+  act('confirm');
+  assert.equal(cancelled,active.taskId);
+  active.status='complete';
+  assert.equal(act('confirm').status,'rejected');
+});
+
+test('Restarting unpaid work clears its pin, preserves earned items and cannot reopen a paid job',()=>{
+  const tasks=require('../../src/story/task_tracking'), towns=require('../../src/town_quests');
+  const reid=require('../../src/learning/reid_lessons'), quest=towns.forTown(1);
+  const id='town.'+quest.id, actor={trackedTask:id,er:{a:{},d:{}}}, context={towns,reid,errands:[]};
+  assert.equal(tasks.cancel(actor,id,context),false);
+  assert.ok(towns.advance(actor,quest,'accept'));
+  assert.ok(towns.advance(actor,quest,'work','line'));
+  assert.ok(tasks.cancel(actor,id,context));
+  assert.equal(actor.trackedTask,false);
+  assert.equal(towns.advance(actor,quest,'claim'),false);
+  assert.ok(towns.advance(actor,quest,'accept'));
+  assert.ok(towns.advance(actor,quest,'work','brace'));
+  assert.ok(towns.advance(actor,quest,'claim'));
+  assert.equal(tasks.cancel(actor,id,context),false);
+  assert.equal(towns.advance(actor,quest,'accept'),false);
+  assert.equal(towns.advance(actor,quest,'claim'),false);
+  reid.select(actor,'fishing');
+  reid.issueRod(actor);
+  reid.accompany(actor,true);
+  assert.ok(tasks.cancel(actor,'lesson.fishing',context));
+  assert.equal(reid.state(actor).active,null);
+  assert.equal(reid.state(actor).atPier,false);
+  assert.equal(reid.issueRod(actor),false);
+  const job={id:'home',acceptedOn:'today'};
+  actor.er.a.home=job;
+  context.errands=[job];
+  assert.equal(tasks.cancel(actor,'errand.home.yesterday',context),false);
+  assert.ok(tasks.cancel(actor,'errand.home.today',context));
+  assert.equal(actor.er.a.home,undefined);
+  assert.equal(tasks.cancel(actor,'errand.home.today',context),false);
+});
+
 function household() {
   const worlds = [0, 1, 2].map(index => ({
     main: 2, cur: 2,
@@ -183,7 +242,7 @@ test('scheduled contests require the right owner and three wins per venue before
     const menu = require('../../src/menu_activity_dojo');
     const report = menu.meetingReport({board, field:true, venueName:competition.venueName});
     assert.equal(report.actions.find(a => a.id === 'dojo.enter').label, 'Enter the ' + eventName);
-    assert.equal(report.actions.find(a => a.id === 'dojo.remind').label, 'Mark this ' + eventName + ' in the Road book');
+    assert.equal(report.actions.find(a => a.id === 'dojo.remind').label, 'Mark this ' + eventName + ' in Quests');
     assert.equal(menu.meetingReport({board, practice:true, venueName:competition.venueName}).title, board.venue + ' · Practice ring');
     assert.ok(competition.enter(personal, context));
     for (let round = 0; round < 3; round++) {

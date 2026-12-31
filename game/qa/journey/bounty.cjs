@@ -784,7 +784,8 @@ async function murderFloor(ctx) {
 async function criminalSnooping(ctx) {
   const {page,url}=ctx, {use}=controls(ctx);
   const owner=account(), world=owner.worlds[0], slot=world.slots[0];
-  Object.assign(slot,{gd:-1,pages:{a1:1,h1:1},sk:{snooping:30,stealing:40}});
+  Object.assign(slot,{gd:-1,pages:{a1:1,h1:1},sk:{snooping:30,stealing:40},
+    quickbar:{v:1,slots:[{kind:'skill',id:'snoop'},...Array(7).fill(null)]}});
   world.adventurers=Adventurers.normalize(null,1);
   await page.addInitScript(({owner,key,origin})=>{
     if(window!==top||location.origin!==origin||sessionStorage.getItem('snoop-check'))return;
@@ -815,7 +816,9 @@ async function criminalSnooping(ctx) {
   });
   try {
     await use(page.locator('.npc-nameplate').filter({hasText:name}));
-    const action=page.locator('#combat-context').getByRole('button',{name:/^Snoop/});
+    assert.equal(await page.locator('#combat-context [data-id="snoop"],#combat-context [data-id="steal"],[data-menu-action="bounty.snoop"]').count(),0);
+    const action=page.locator('#combat-bar [data-slot="0"][data-id="snoop"]');
+    assert.match(await action.getAttribute('aria-label'),/Snoop/);
     assert.equal(await action.getAttribute('aria-disabled'),'false');
     await use(action);
     assert.ok(await page.locator('[data-menu-page="snoop.bag"]').isVisible(),await page.locator('#toast').innerText());
@@ -860,7 +863,7 @@ async function criminalSnooping(ctx) {
     // The bag opened successfully before the separate lift failed. Its two
     // seconds of skill recovery pause while the menu or query is open.
     await page.waitForFunction(()=>__bw.Combat.skillLeft()===0);
-    await page.locator('#combat-context [data-id="steal"][aria-disabled="false"]').waitFor();
+    await page.locator('#combat-bar [data-id="snoop"][aria-disabled="false"]').waitFor();
     assert.equal(await action.getAttribute('aria-disabled'),'false','Snoop must remain available on the same target after rollback');
     await use(action);
     await menu.waitFor();
