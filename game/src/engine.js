@@ -62,7 +62,7 @@ const Engine = (() => {
   function friendly(e, statement = '') {
     const m = String(e && e.message || e);
     if (/^near "FROM": syntax error$/i.test(m) && missingPeriod.test(statement))
-      return 'To get all columns, put a period between the table name or alias and *.';
+      return 'Put a period between the table name or alias and the star (*) to get all columns.';
     if (m === 'ROWCAP') return `The query stopped after returning more than ${ROWCAP.toLocaleString()} rows. Check how many rows the task asks for.`;
     let tip = '';
     if (/^no such column:/i.test(m)) tip = ' Check the spelling and column names in Tables.';
