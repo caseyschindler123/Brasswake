@@ -7,7 +7,7 @@ async function run(ctx){
   const {page,profile,log}=ctx, {button,use}=controls(ctx);
   if(profile.startsWith('phone'))await page.setViewportSize({width:844,height:390});
   const spell='magery.fireball';
-  const play=await enter(ctx,'Cora',{gd:-1,firstDay:null,hp:50,food:{loaf:2},
+  const play=await enter(ctx,'Cora',{gd:-1,firstDay:null,hp:50,food:{loaf:2},tomeSkills:Object.fromEntries(moves.tomeIds.map(id=>[id,true])),
     techniques:{v:1,learned:{[spell]:true},equipped:[spell]}});
   const slot=i=>'#combat-bar [data-slot="'+i+'"]';
   const picker=page.locator('[data-menu-page="character.loadout"]:visible');
@@ -39,13 +39,39 @@ async function run(ctx){
   assert.deepEqual(initial.slots[4],{kind:'item',id:'bandages'});
   await inspectLock(false);
   await page.locator('#combat-bar .basic [data-action-art="recover"]').waitFor();
-  await use(button('Character'));
-  await use('button[data-menu-section="techniques"]:visible');
-  // WebKit can release the tap while the five Attributes cards are still active.
-  await page.locator('button[data-menu-section="techniques"][aria-current="true"]:visible').waitFor();
+  await use(button('Bag'));
+  // Every learned or discoverable move still has its own painted cell in its book.
+  const painted=new Set();
+  for (const id of moves.tomeIds.filter(id=>id!=='magery')) {
+    await use('[data-pack-id="'+id+'"]:visible');
+    await use(row('filter-all'));
+    const expected=moves.tomeMoves(id).map(d=>d.id);
+    if(id==='theft')expected.push('backstab');
+    const book=page.locator('[data-tome] [data-menu-action="character.inspect"]');
+    const icons=await book.evaluateAll(nodes=>nodes.map(node=>{
+      const art=node.querySelector('[data-action-art]');
+      return [node.dataset.menuTarget,art?.dataset.actionArt,art?.style.backgroundImage+' '+art?.style.backgroundPosition];
+    }));
+    assert.deepEqual(icons.map(i=>i[0]).sort(),expected.sort());
+    for (const [move,icon,cell] of icons) {
+      assert.equal(icon,move);
+      assert(!painted.has(cell),'Each ability shows its own icon');
+      painted.add(cell);
+    }
+    await use('[data-menu-action="back"]:visible');
+  }
+  await use('[data-pack-id="magery"]:visible');
+  await page.locator('[data-tome]').waitFor();
+  assert.equal(await page.locator(row('filter-known')).getAttribute('aria-pressed'),'true');
+  await use(row('filter-available'));
   const cards=page.locator('[data-menu-page="character"] [data-menu-action="character.inspect"]');
-  const basics=['swords','fencing','archery','magery','axes','maces'].filter(id=>moves.basic(id));
-  assert.equal(await cards.count(),moves.catalog.length+basics.length+Number(!!moves.get('backstab')));
+  const available=page.locator(row('filter-available'));
+  assert.equal(await available.getAttribute('aria-pressed'),'true');
+  const rank=await page.evaluate(()=>__bw.S.sk.magery);
+  assert.equal(await page.locator(row(spell)).count(),Number(rank>=moves.get(spell).requirement));
+  await use(row('filter-all'));
+  assert.equal(await cards.count(),moves.catalog.filter(d=>d.skill==='magery').length);
+  assert.equal(await cards.locator('xpath=self::*[starts-with(@data-menu-target,"basic.")]').count(),0);
   const art=await cards.evaluateAll(nodes=>nodes.map(node=>{
     const cell=node.querySelector('[data-action-art]');
     if(!cell || cell.dataset.actionArt!==node.dataset.menuTarget)return null;
@@ -53,9 +79,19 @@ async function run(ctx){
   }));
   assert(!art.includes(null),'Each ability shows its own icon');
   assert.equal(new Set(art).size,art.length,'No duplicate cells');
+  assert.equal(new Set([...painted,...art]).size,moves.catalog.length+1);
+  const unknown=moves.tomeMoves('magery').find(move=>move.id!==spell);
+  await use(row(unknown.id));
+  await page.locator('[data-menu-page="character.detail"] [data-action-art="'+unknown.id+'"]').waitFor();
+  await use('[data-menu-action="back"]:visible');
   await use(row('filter-known'));
   await checkpoint(ctx,'known-abilities');
   await use(row(spell));
+  const card=page.locator('.character-reference:visible');
+  await card.waitFor();
+  assert.equal(await card.locator('progress').getAttribute('max'),'60');
+  assert.match(await card.innerText(),/10 mana/);
+  await checkpoint(ctx,'ability-card');
   await page.locator('[data-menu-page="character.detail"] [data-action-art="magery.fireball"]').waitFor();
   await use(row('bind'));
   await picker.waitFor();

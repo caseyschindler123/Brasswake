@@ -265,6 +265,45 @@ async function townWork(ctx) {
     assert.equal(await page.locator('.town-work-scene').count(),0);
   };
 
+  const quests=page.locator('[data-menu-page="journal.tasks"]:visible');
+  const landing=quests.locator('[data-menu-row="town.landing-stage"]');
+  const closeQuests=async()=>use(quests.getByRole('button',{name:'Close',exact:true}));
+  const section=async name=>{
+    const tab=quests.locator('[data-menu-section="'+name+'"]');
+    if(await tab.isVisible())await use(tab);
+    else await quests.locator('select.menu-ui-picker').selectOption(name);
+  };
+  await use(button('Quests'));
+  await quests.waitFor();
+  assert.equal(await landing.count(),0,'An unaccepted job must not appear in Quests');
+  await section('discoveries');
+  assert.doesNotMatch(await quests.innerText(),/How to play|Road book|Secure the landing stage/);
+  await section('story');
+  await quests.locator('.journal-tracing image').waitFor({state:'attached'});
+  assert.equal(await quests.locator('.journal-tracing path').count(),0);
+  await checkpoint(ctx,'quest-watermark');
+  await closeQuests();
+
+  await talk(2);
+  await use(job);
+  await reply('Offer to help');
+  await reply('Finish conversation');
+  await use(button('Quests'));
+  await quests.waitFor();
+  if(!await landing.isVisible()) await use(quests.locator('summary').filter({hasText:'Town work'}));
+  await use(landing.locator('[data-menu-action="journal.inspect"]'));
+  const detail=page.locator('[data-menu-page="journal.detail"]:visible');
+  await use(detail.locator('[data-menu-action="journal.cancel"]'));
+  await use(detail.locator('[data-menu-action="journal.keep"]'));
+  assert.deepEqual(await state(),[{phase:'accepted'},140,0,115]);
+  await use(detail.locator('[data-menu-action="journal.cancel"]'));
+  await checkpoint(ctx,'quest-restart');
+  await use(detail.locator('[data-menu-action="journal.confirm"]'));
+  await quests.waitFor();
+  assert.equal(await landing.count(),0);
+  assert.deepEqual(await state(),[undefined,140,0,115]);
+  await closeQuests();
+
   await talk(2);
   await use(job);
   await reply('Offer to help');

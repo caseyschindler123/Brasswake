@@ -161,6 +161,12 @@ const MenuPlayerHost = (() => {
         freeEntryId: id === 'taming' && FieldJournal.canOpen(context.farm, context.actor, bookId, FieldJournal.dockCat)
           ? FieldJournal.dockCat : undefined
       } : undefined;
+      const stashed=(game.bag?.(entry)?.packed||[]).filter(row=>row.kitId===id);
+      if(stashed.length)groups.unshift({id:'stowed',label:'Packed supplies',items:stashed.map(row=>{
+        const ref=JSON.stringify(['items',row.container,row.id]);
+        return {id:ref,name:row.name,count:row.count,icon:row.icon,
+          actions:[{id:'unpack-stack',label:'Return to backpack',ref}]};
+      })});
       const tab = frames.get(entry.params?.sourceInstanceId ?? entry.instanceId)?.kitTab;
       return { ...definition, ...model, tier, setup, groups, book, activeTab: tab,
         compartmentKit: ['fishing', 'field', 'taming'].includes(id) };
@@ -227,7 +233,7 @@ const MenuPlayerHost = (() => {
         return value?.status ? value : ok();
       };
       try {
-        if (intent.type === 'kit.action' && intent.operation !== 'bind-page') {
+        if (intent.type === 'kit.action' && !['bind-page','unpack-stack'].includes(intent.operation)) {
           const adapter = game.kitAdapter(intent.kitId);
           result = adapter?.act
             ? adapter.act({ id: intent.operation, ref: intent.ref }, game.kitContext(intent.kitId))
@@ -257,6 +263,22 @@ const MenuPlayerHost = (() => {
       markRead: id => canAct() ? game.markJournalRead?.(id) : undefined,
       readCharacter: (section, entry) => game.character(section, entry),
       guardCharacter: (entry, request) => game.guardCharacter?.(entry, request),
+      cancelReview: entry => frames.get(entry.instanceId)?.cancelTask,
+      reviewCancel(id, entry) {
+        if (!sameFrame(entry, shell().current()) || !canAct() || entry.pageId !== 'journal.detail' ||
+            id && id !== entry.params?.recordId) return rejected('This quest has changed.');
+        frameData(entry).cancelTask = id;
+        refreshFocus(entry, id ? 'journal.keep' : 'journal.cancel', entry.params.recordId);
+        return ok();
+      },
+      cancelTask(id, entry) {
+        if (!sameFrame(entry, shell().current()) || !canAct() || !available(entry) ||
+            entry.pageId !== 'journal.detail' || entry.params?.recordId !== id ||
+            host.cancelReview(entry) !== id) return rejected('This quest has changed.');
+        const result = game.cancelTask(id);
+        if (result !== true) return rejected(typeof result === 'string' ? result : 'This quest has changed.');
+        return shell().back();
+      },
       trackTask(id, entry, target) {
         if (!sameFrame(entry, shell().current()) || !available(entry) || !canAct()) {
           return rejected('This task directory is unavailable.');
