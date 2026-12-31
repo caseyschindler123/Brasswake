@@ -10,6 +10,8 @@ Find the same player action in the game first. If a vendor only changes identity
 
 | What the player needs | Existing page and implementation | Preserve |
 | --- | --- | --- |
+| Inspect a field shortcut | [Action bar](../../src/interface/menu_quickbar.js) | Use the current binding, stock, odds and cost. Keep a hold distinct from activation or dragging. |
+| Inspect a loose item | [Loot activity](../../src/menu_activity_loot.js) | Anchor the compact preview to the drop. Preserve quantity and identity checks and keep the separate corpse satchel. |
 | Recover before play or after a drawing fault | [Loading cover](../../src/shell.html) and [entry controls](../../src/game.js) | Show one status and focused actions. Keep the scene inert until the player can resume. |
 | Buy stock, sell items and open services at the same counter | `shop.stallkeeper` in [MenuMarket](../../src/interface/menu_market.js), [market host](../../src/interface/menu_market_host.js) | Buy, Sell, Services. Character purse and bag. Review sale before settlement. |
 | Sell crops or buy seeds for the household | `market` in [MenuMarket](../../src/interface/menu_market.js) | Household wallet, farm capacity, buyer allowance and daily limits |
@@ -65,6 +67,8 @@ Use this checklist with the existing page. Copy the [synthetic host](../../qa/gu
 - Enter from the actual NPC, check portrait and landscape touch, desktop keyboard and pointer, return focus and disabled explanations. Verify money, destination, reload and interrupted saves. Run [scope checks](../05_CODING_WORKFLOW.md#scope-based-criteria) for all affected systems.
 
 ## Decision log
+
+- 2026-12-31. Reuse the field bar and loose loot activity for quick inspection.
 
 - 2026-12-29. Use the stall for retail across town specialties, rural shops and the Wayfarer. Keep inspection and special settlement as children or actions of the relevant section.
 

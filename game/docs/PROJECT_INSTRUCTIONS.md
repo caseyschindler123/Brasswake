@@ -1,5 +1,7 @@
 # Project instructions: Brasswake
 
+Use [authored artwork](03_ART_STYLE.md#authored-images) for all game images. Never generate images with code. Use code to place, crop, project, animate and composite finished art. Leave missing art pending.
+
 Use the [dialogue guide](guides/dialogue.md) for conversations and scripted scenes in any feature. Check the speaker brief, continuity and existing interaction first. Ask Casey before consequential new lore, a personality change or an unresolved narrative choice. Require a separate agent to review the final exchange in play order and verify it in-game. Check [dialogue evidence](05_CODING_WORKFLOW.md#dialogue-review) before release.
 
 Start with the [existing templates](guides/README.md) for both development and delivery. Preserve current menus. Resolve an unclear choice with Casey before proceeding.
@@ -46,6 +48,8 @@ Follow [parallel development](DEVELOPMENT.md). A direct implementation request a
 
 
 ## Decision log
+
+- 2026-12-31. Apply the authored image rule across all systems.
 
 - 2026-12-27. Check independent review and playable evidence for dialogue and scripted scenes.
 

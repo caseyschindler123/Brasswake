@@ -120,6 +120,30 @@ async function run(ctx){
   assert.deepEqual(before.slots[2],{kind:'item',id:'food/loaf'});
   assert.equal(before.bread,2);
   assert.equal(before.hp,initial.hp);
+  const bread=page.locator(slot(2));
+  const count=bread.locator('.menu-inventory-count:visible');
+  assert.equal(await count.innerText(),'2');
+  assert.equal(await bread.getAttribute('data-kind'),'item');
+  assert.equal(await page.locator(slot(7)).getAttribute('data-kind'),'action');
+  assert.equal(await page.locator('#combat-bar :is(.action-label,.action-meta,.action-slot):visible').count(),0);
+  const inspectShortcut=async (shortcut,pattern)=>{
+    const bounds=await shortcut.boundingBox();
+    await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+    await page.mouse.down();
+    const card=page.locator('#quick-detail');
+    try {
+      await card.waitFor();
+      assert.match(await card.innerText(),pattern);
+      const r=await card.boundingBox(),view=page.viewportSize();
+      assert.ok(r.x>=0 && r.y>=0 && r.x+r.width<=view.width && r.y+r.height<=view.height);
+      assert.ok(r.y+r.height<bounds.y || r.x+r.width<bounds.x);
+      await checkpoint(ctx,'inspect-'+await shortcut.getAttribute('data-slot'));
+    } finally { await page.mouse.up(); }
+    await card.waitFor({state:'detached'});
+    assert.deepEqual(await inspect(),before,'Releasing a hold never activates the shortcut');
+  };
+  await inspectShortcut(bread,/Restores 12 HP/);
+  await inspectShortcut(page.locator(slot(7)),/10 mana/);
   await use(edit);
   await inspectLock(true);
   await use(slot(2));
@@ -131,7 +155,8 @@ async function run(ctx){
   await use(edit);
   await inspectLock(false);
   await use(slot(2));
-  await page.locator(slot(2)).filter({hasText:'1 left'}).waitFor();
+  await count.filter({hasText:/^1$/}).waitFor();
+  assert.match(await bread.getAttribute('aria-label'),/1 left/);
   const after={...before,bread:1,hp:before.hp+12};
   assert.deepEqual(await inspect(),after,'Exactly one loaf is eaten');
   await reloadField(page,log);

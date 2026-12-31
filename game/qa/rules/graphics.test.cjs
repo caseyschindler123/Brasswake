@@ -909,6 +909,54 @@ test('A saved household display uses the rear plane or keeps its own partition b
   assert.ok(panels[0].some(p=>p[2]===0)&&panels[0].some(p=>p[2]>frames[1][0][2]));
 });
 
+test('household displays use six painted cells, wall projection and independent fitted gear',()=>{
+  const calls=[],sheet={im:{},ok:false},images=[];
+  const context={tallyView:{},zoom:2,img:name=>{
+    assert.equal(name,'estates/household-displays.png');
+    return sheet;
+  },equipmentIcon:item=>item.id,Image:class {
+    constructor(){images.push(this);}
+    set src(value){this.id=value;this.naturalWidth=128;}
+  }};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../src/scene_estates.js'),'utf8'),context);
+  const g=Object.fromEntries(['drawImage','translate','transform','rotate','scale'].map(method=>
+    [method,(...args)=>calls.push([method,...args])]));
+  g.fillRect=()=>assert.fail('Do not draw substitute racks or stands');
+  const paint=(shape,tier,turn,item)=>{
+    calls.length=0;
+    const key='mount-'+(shape==='rack'?'weapon':'armor')+'-'+tier;
+    const piece={shape,transform:{y:.5},finish:key};
+    const geo={x:1.5,y:.96,z:.86,turn,fitted:item&&{payload:{value:item}}};
+    context.householdPiecePaint(g,{blueprint:'1-homestead'},piece,geo,(x,y,z)=>[2*(x-y),x+y-z]);
+    return calls.filter(([method])=>method==='drawImage').map(([,image,...crop])=>[image,...crop]);
+  };
+  assert.deepEqual(paint('rack',0,0),[],'No substitute while the sheet is loading');
+  sheet.ok=true;
+  for(let tier=0;tier<3;tier++){
+    for(let turn=0;turn<4;turn++){
+      const plaque=paint('rack',tier,turn);
+      assert.deepEqual(plaque,[[sheet.im,512*tier+16,48,480,272,-13,-8.83,26,16.2]]);
+      const slope=calls.find(([method])=>method==='transform')[2];
+      assert.ok(Math.abs(slope-(turn%2?-.5:.5))<1e-8,'The plaque follows its wall');
+      assert.deepEqual(paint('stand',tier,turn),[[sheet.im,512*tier+64,336,384,632,-5.94,-20.75,11.88,21.85]]);
+    }
+  }
+  const axe={slot:'weapon',stats:{},id:'axe',v:3},bow={...axe,id:'bow',v:27};
+  assert.equal(paint('rack',1,0,axe)[1][0].id,'axe');
+  assert.deepEqual(calls.slice(-3,-1),[['scale',1,-1],['rotate',Math.PI/4]]);
+  paint('rack',1,0,axe);
+  assert.equal(images.length,1,'The same item reuses its image across frames');
+  assert.equal(paint('rack',1,0,bow)[1][0].id,'bow');
+  assert.deepEqual(calls.slice(-3,-1),[['scale',1.61,1],['rotate',Math.PI/2]]);
+  const robe={slot:'armor',stats:{},id:'robe',equipment:{baseName:'Travelling Robe'}};
+  const [top,base,garment]=paint('stand',2,0,robe);
+  assert.equal(top[3],160,'No hanger ends protrude through the robe');
+  assert.equal(base[3],384,'Pedestal keeps its full width');
+  assert.equal(garment[0].id,'robe');
+  assert.ok(base[6]+base[8]>0,'Base extends down to the floor');
+  assert.ok(calls.at(-2)[2]+garment[4]/2<0,'Hem leaves the base visible');
+});
+
 function sceneLoading(CharacterField,walk){
   const read=name=>fs.readFileSync(path.join(__dirname,'../../src',name+'.js'),'utf8');
   const a=read('scene_a'), b=read('scene_b');

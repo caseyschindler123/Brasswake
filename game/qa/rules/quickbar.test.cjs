@@ -6,6 +6,15 @@ const Inventory = require('../../src/inventory/quickbar_inventory');
 const Menu = require('../../src/interface/menu_quickbar');
 const Techniques = require('../../src/techniques');
 
+test('Held shortcuts project costs, contextual odds and actual stack effects without guessing HP',()=>{
+  const cut=Techniques.get('swords.cross-cut');
+  assert.deepEqual(Menu.detailLines(cut),['1.7× sword damage','7 stamina']);
+  assert.deepEqual(Menu.detailLines({id:'item',healing:12}),['Restores 12 HP']);
+  assert.deepEqual(Menu.detailLines({id:'item',healing:true,remaining:2}),['Ready in 2.0s']);
+  assert.ok(Menu.detailLines({id:'snoop',odds:'37% unnoticed'}).includes('37% unnoticed'));
+  assert.ok(!Menu.detailLines({id:'snoop',reason:'Choose a traveler.'}).some(line=>line.includes('%')));
+});
+
 test('Each ability and support action maps to a unique artwork cell, never a slot-derived placeholder',()=>{
   const ids=['swords','axes','maces','fencing','archery','magery'].map(skill=>'basic.'+skill)
     .concat(Techniques.catalog.map(d=>d.id),'backstab','hide','steal','snoop','bandage','draught','recover','brace');

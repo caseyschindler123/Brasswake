@@ -1,8 +1,14 @@
 # Brasswake: art style and art pipeline
 
-Last updated December 26, 2026. This guide owns image style, source preparation, packing and visual review. The [measured town method](TOWN_DESIGN.md) and [dungeon design](DUNGEON_DESIGN.md) own spatial rules. [Release history](RELEASE_HISTORY.md) records verified source identities and review limits.
+Last updated December 31, 2026. This guide owns image style, source preparation, packing and visual review. The [measured town method](TOWN_DESIGN.md) and [dungeon design](DUNGEON_DESIGN.md) own spatial rules. [Release history](RELEASE_HISTORY.md) records verified source identities and review limits.
 
 Use the [artwork review protocol](ART_REVIEW_PROTOCOL.md) for source, fit and play-scale evidence. The [verification workflow](05_CODING_WORKFLOW.md) distinguishes direct scene captures, ordinary movement and real audio or save checks. Choose coverage by the change and preserve the relevant physical entrance, grounded placement, and packed-art checks.
+
+## Authored images
+
+Every in-game image must use authored artwork. This includes objects, characters, props, fixtures, icons, interface ornament, projectiles and effects. Never create these images programmatically, even for a temporary fallback. Code may load, crop, position, project, animate and composite finished artwork. Keep an existing authored image while a replacement is pending. If none exists, flag the missing art and leave it pending.
+
+For example, a wall rack has a painted wooden frame. Fit the inventory weapon to that frame and project both along the wall. Removing the weapon reveals the same empty frame. See [the housing fit](systems/housing.md#weapon-racks-and-armor-stands).
 
 ## The look in one paragraph
 
@@ -14,7 +20,7 @@ Every prompt starts with the global style line kept in `art_prompts.json`:
 
 ## Rules for every image
 
-- **One finish standard for every visible game element:** shape, texture, lighting, perspective, scale and connection to its surroundings must meet the approved painted style. This applies to generated assets and code-drawn details alike. Jambs, lintels, corners, flashing, coping, signs, stair housings and roof junctions need the same care as characters, props, terrain and interface ornament. Inspect actual game-size and native-resolution images before accepting them; compare world objects with an adult and their supporting construction.
+- **One finish standard for every visible game element:** shape, texture, lighting, perspective, scale and connection to its surroundings must meet the approved painted style. Apply this standard to all finished paintings and their placement. Jambs, lintels, corners, flashing, coping, signs, stair housings and roof junctions need the same care as characters, props, terrain and interface ornament. Inspect actual game-size and native-resolution images before accepting them; compare world objects with an adult and their supporting construction.
 - **Keep entrances visible:** buildings have fitted regional door surrounds with no entrance awnings or canopies. Framing sits outside the real aperture and moving leaf. Grade-level thresholds meet the land; stairs belong to actual changes of level.
 - **Every staircase shows support, direction and connection to another level.** Give ascents walls, landings or an exposed supporting structure that follows the stair outline. Fit descents into floor openings with thickness, a readable rim and treads visibly below grade. Vary the construction with the place and its use. Use low foreground rims where a full retaining face would hide the opening. Match the surrounding material, wear, light and perspective, and compare with an adult at actual phone/desktop size. Check this spatial logic as well as alpha, joins, dimensions and visibility beneath fixed HUD labels. Move collision, interaction and reciprocal landings with relocated stairs.
 
@@ -417,6 +423,8 @@ The original frontal paintings used these materials. For the packed registration
 The approved study used three 1024 × 512 plates for the reed bank, willow wood and tidal inlet, with a 73 × 78 hart layer. The encounter uses the 410 × 440 profile art/f/F12_2.webp. [Habitat framing](../src/taming_habitats.js) owns all 24 views and pose contacts.
 
 ## Decision log
+
+- 2026-12-31. Require authored artwork for every in-game image. This supersedes earlier permission to draw details and effects in code.
 
 - 2026-12-30. Preserve every combat action ID during targeting. Map only the drawing request to existing sword, point, bow and casting clips for the held equipment, including preloaded strikes. Movement and the directional effects distinguish new attacks.
 - 2026-12-30. Aim painted releases and impacts through the game camera and keep body timing independent of damage.

@@ -4,6 +4,8 @@
 
 Use this page to find the source, fit and approval for a change. Paths start at the repository root. Each file stays with the tool or record that owns it.
 
+Follow the [authored image rule](03_ART_STYLE.md#authored-images) for every in-game image. The [weapon rack and armor stand register](systems/housing.md#weapon-racks-and-armor-stands) covers the six fixture paintings and their fit with separate inventory art.
+
 ## Find the design
 
 | Subject | Start here |
@@ -90,6 +92,8 @@ The shipped [combat-effects.png](../art/combat-effects.png) is an original 1254 
 **Packing.** Chromium 159.0.8154.6 at WebP quality 0.89 produced 1,226,796 bytes from 2,815,378 input bytes. The 1,664 × 1,768 sheet has 16 columns of 104 px cells. The two-pixel inset leaves 100 px square cuts. Index from zero across rows. Cells 0–124 are the five `fx` sheets, 125–140 the `flames` sequence, 141–204 the four `motion` sheets, 205–252 the three `more` sheets and 253–262 the ten used contact and dust cells from `steel`. Keep the original emission curve and edge fade. The remaining strip holds four 200 × 38 arrow cuts, the 22 × 98 axe and the 12 × 98 rapier with their own alpha. One decoded RGBA copy occupies about 11.2 MiB. Browser and GPU overhead is additional.
 
 ## Decision log
+
+- 2026-12-31. Index painted household displays and the project-wide rule for missing images.
 
 - 2026-12-31. Pack a lossless copy of six [coastal walking rows](#coastal-walking-frames) to reduce first-use drawing work. The stadium route uses `a5` in the sixth row. Keep the original paintings, atlas and frame registrations.
 

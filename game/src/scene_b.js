@@ -5211,6 +5211,8 @@
   }
   // A loose item has no collision footprint. Use the exact projection for its hit area.
   const groundButtons=new Map();
+  const groundKey=pile=>JSON.stringify([pile.world,pile.owner,pile.map,pile.id]);
+  const groundMarker=pile=>groundButtons.get(groundKey(pile));
   function syncGroundButtons(targets) {
     if(!targets.length && !groundButtons.size)return;
     for(const [key,button] of groundButtons)if(!targets.some(t=>t.key===key)){
@@ -5254,7 +5256,7 @@
       const x=gx*z,y=gy*z+5*dpr;
       if(x<0||y<0||x>ov.width||y>ov.height)continue;
       const reachable=!GHOST?.kind&&groundReach(pile);
-      targets.push({key:JSON.stringify([pile.world,pile.owner,pile.map,pile.id]),pile,x:x/dpr,y:y/dpr,reachable});
+      targets.push({key:groundKey(pile),pile,x:x/dpr,y:y/dpr,reachable});
     }
     syncGroundButtons(targets);
   }
@@ -9519,7 +9521,7 @@
     pilgrimageGround, pilgrimageGroundAudit, beginPilgrimageBout, endPilgrimageBout, pilgrimageSavePosition,
     watchPilgrimageBout, pilgrimageWatching, endPilgrimageWatch,
     refreshIce, stageSurface, commitSurface, releasedIce,
-    groundReach, enterShip, shipStage, inShip: () => !!(map && map.ship),
+    groundReach, groundMarker, enterShip, shipStage, inShip: () => !!(map && map.ship),
     venueState, restoreVenue, venueGround:()=>estateInteriorState()?.back||(P?.venueSteps||P?.venueFloor)?.street.slice()||null,
     enterEstate,leaveEstate,estateFloor:()=>estateInteriorState()?.f,
     enterCave, leaveCave, restoreCave, caveState, caveRecovery, caveExitPad, caveEcologySites,

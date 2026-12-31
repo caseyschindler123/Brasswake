@@ -14,6 +14,8 @@ For implementation, use the [shared queue](game/docs/DEVELOPMENT.md) and [releas
 
 ## Choose the existing template first
 
+Use [authored artwork](game/docs/03_ART_STYLE.md#authored-images) for every in-game image. Never create images programmatically. Code may load, position, crop, project, animate and composite finished artwork. Leave missing art pending and never draw a substitute.
+
 Before development, handoff and deployment, use the [development guides](game/docs/guides/README.md) to match the actual action to an existing example. Reuse the shipped template and preserve existing menus. If the choice remains unclear, ask Casey and wait for the answer on that part before building or publishing. Record the choice and why it fits at [release review](game/docs/05_CODING_WORKFLOW.md#template-choice). Continue independent work.
 
 Use the [dialogue guide](game/docs/guides/dialogue.md) for conversations and scripted scenes in any feature. Check the speaker brief, continuity and existing interaction first. Ask Casey before consequential new lore, a personality change or an unresolved narrative choice. Require a separate agent to review the final exchange in play order and verify it in-game. Check [dialogue evidence](game/docs/05_CODING_WORKFLOW.md#dialogue-review) before release.

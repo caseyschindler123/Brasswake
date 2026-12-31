@@ -18,7 +18,7 @@ A master at any monastery offers a blessed tome when the associated skill reache
 
 On first opening, the [Bag frame](../../src/interface/menu_inventory.js) shows “Opening bag…” in the existing preview. Dimmed slot outlines hold their places. Items, worn gear, counts and portrait appear together after the icon sheets, individual images and paper doll settle. A missing image does not block the others. After 1.5 seconds the player can use the Bag even if a request is still pending. Close stays available throughout. Selection, scrolling, equipment updates and returning from inspection do not restart the preview.
 
-**Dropped items.** A loose item stays anchored in the field without a selection frame. Tap it to preview the item and choose how much to pick up. Bodies still use the loot satchel. Check the ground after a partial pickup and after reloading.
+**Dropped items.** Tap an item on the ground or choose **Pick up nearby** from the weight meter. A small parchment card points to the item. It shows the Bag painting, name and healing value or weight. For a drop at your feet the card opens below the marker when space permits. **Pick up** takes the selected amount. **Leave** or a tap outside closes the card without taking anything or moving you. With a stack, use − or + to change the amount. A partial pickup leaves the remainder selected. Use **Next item** for a mixed pile. The original timers and ownership checks still apply. Bodies keep the [loot satchel](#loot-and-retrieval).
 
 **Quickbar.** Drag an eligible item onto the visible bar or use the Bag inspection sheet to add an eligible weapon, casting book or useful consumable to any of [eight slots](menus.md#quickbar-and-abilities). The [inventory resolver](../../src/inventory/quickbar_inventory.js) also supplies the Item and Weapon tabs. Food, medicinal herbs, bandages, potions, usable crops, study scrolls and beneficial mushrooms follow their native counts. A depleted stack can refill. Whole catches use their individual catch IDs. A packed, consigned, pending or aboard catch is unavailable. Weapons require the exact carried item ID. Moving the weapon to the bank or a display, selling it or losing it disables the reference. Acquiring a lookalike cannot revive it.
 
@@ -110,6 +110,8 @@ NPC scavenging and wildlife eating dropped food remain deferred pending separate
 **Traveler loot.** A scroll that stays in overflow keeps its source with it. A traveler can carry the original for sale without learning it. Human winners leave the defeated traveler's possessions to the existing corpse and recovery rules. [Custody checks](../../qa/continuity/traveler-combat.test.cjs)
 
 ## Decision log
+
+- 2026-12-31. Anchor [loose pickup](../../src/menu_activity_loot.js) to the painted field marker. Keep quantity controls and the existing transfer checks. [Carry checks](../../qa/journey/carry.cjs) cover outside taps, leaving the item, full and single pickups and reaching a drop from the weight meter.
 
 - 2026-12-31. Show carried and stored stacks side by side and accept free placement. Use the same guarded transaction for a dragged stack and a quantity chosen by tapping. Test both directions at the [banker](../../qa/journey/bounty.cjs) and check stale quotes and full storage in [counter rules](../../qa/rules/bank-counter.test.cjs).
 

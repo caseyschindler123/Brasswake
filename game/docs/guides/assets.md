@@ -2,12 +2,15 @@
 
 [All guides](README.md) · [Character register](../character-assets/README.md) · [Artwork index](../ARTWORK.md) · [Character rendering](../artwork/characters.md) · [Field rendering](../artwork/field.md)
 
+Start with [authored images](../03_ART_STYLE.md#authored-images). Reuse finished artwork or record a missing source. Never draw game images with code. For interchangeable equipment, keep each fixture and the displayed gear separate and check both the empty and fitted views.
+
 ## Choose a starting point
 
 For people, wearables, held items, portraits and mounts, start in the **[character register](../character-assets/README.md)**. Find the same subject, task and camera in the [production handbook](../character-assets/SPRITE_PRODUCTION.md) and [study checklist](../character-assets/W34_CHECKLIST.md). Reproduce one existing view before changing it. Record missing requirements and measurements in the subject entry before drawing.
 
 | Asset | Reusable starting point | First comparison |
 | --- | --- | --- |
+| Household equipment displays | [Estate painter](../../src/scene_estates.js) | Compare an empty fixture with a fitted one. Align the wall angle, shoulder line and visible base for [each finish](../systems/housing.md#weapon-racks-and-armor-stands). |
 | [NPC](npcs.md), portrait or hair | [Body](../character-assets/body.md), [named actor](../character-assets/person.md) and [roster](../../src/character_roster.js) | Match the speaker and field identity. Compare the bare head and fitted hairline on the same body. |
 | [Equipment](equipment.md) or outfit | [Gear](../character-assets/gear.md), `gear/w0` for a weapon or `gear/armor-tunic` for a garment | Reuse the mask for a finish change. Refit a changed outline, grip or hem through the full motion. |
 | Rider or [creature](creatures.md) | [Mounted fit](../character-assets/measurements/mounted-field-fit.md) and [creature family](../CREATURE_ANIMATION.md) | Match the ground anchor and phase. Check planted feet, tack and attack reach at play scale. |
@@ -46,6 +49,8 @@ For an asset drawn in the field, choose its [world anchor](../artwork/field.md#s
 - Follow the [review protocol](../ART_REVIEW_PROTOCOL.md). Record measurements, gaps and exact proof revision in the owning entry. Link character decisions to the phone ledger. Keep a changed motion pending until reviewed. A passing test or a checked study box gives no personal approval.
 
 ## Decision log
+
+- 2026-12-31. Check for authored sources before planning placement or animation.
 
 - 2026-12-29. Check placement during travel before adjusting artwork to compensate for a moving layer.
 

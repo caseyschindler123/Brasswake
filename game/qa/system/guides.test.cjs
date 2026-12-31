@@ -23,6 +23,13 @@ test('Every guide has one copyable checklist, a worked example and current owner
   for(const name of guides.names)assert(copy.includes(folder+name+'.md'));
 });
 
+test('Field inspection and fixture changes point to the matching examples',()=>{
+  for(const [file,guide] of [['interface/menu_quickbar.js','menus'],['menu_activity_loot.js','menus'],['scene_estates.js','assets']]){
+    const example='game/src/'+file;
+    assert.deepEqual(guides.suggest([example]),[{guide,example,reason:''}]);
+  }
+});
+
 test('Release choices must identify a linked example and explain why it fits',()=>{
   const stall='game/src/interface/menu_market.js';
   const files=new Set([stall,'game/src/unrelated.js',folder+'README.md']);
