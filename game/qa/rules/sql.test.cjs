@@ -36,9 +36,13 @@ test('resumed reports and advanced drills describe the business measure and requ
   assert.match(paid.ask, /paid/i);
   assert.match(paid.ask, /invoiced/i);
   const required = {
-    cte:/\b(?:WITH|CTE)\b/, groupby:/\bGROUP BY\b/i, join:/\bJOIN\b/i, window:/\bwindow\b/i,
-    subquery:/\bsubquery\b/i, leftjoin:/\bLEFT JOIN\b/i, casewhen:/\bCASE\b/i,
-    exists:/\bEXISTS\b/i, union:/\bUNION\b/i, having:/\bHAVING\b/i
+    // Require the operation in everyday language. The learner supplies the SQL.
+    cte:/\bnamed step\b/i, groupby:/\b(?:each (?:month|supplier|category|region)|by (?:account|category))\b/i,
+    join:/\bmatch\b/i, leftjoin:/\bmatch\b.*\bfull list\b.*\bzero orders\b/i,
+    window:/\b(?:rank|number (?:each|the)|running total|percentage of its category|preceding monthly totals|previous|consecutive|share of all)\b/i,
+    subquery:/\binner query\b/i, casewhen:/\b(?:otherwise|overdue invoices)\b/i,
+    exists:/\bcheck whether\b.*\bany\b/i, union:/\bcombine\b.*\bkeep duplicates\b/i,
+    having:/\bcount\b.*\bkeep only\b.*\bat least\b/i
   };
   const drills = Object.keys(require('../../src/learning_drills')).map(id => learning.businessById(id));
   const advanced = [...Advanced.tasks(9), ...Advanced.tasks(10)].filter(t => !t.northline);

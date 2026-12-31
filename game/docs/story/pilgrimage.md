@@ -56,6 +56,8 @@ Use the [Northline question](../systems/sql-mastery.md) for each Circle assignme
 
 ## Decision log
 
+- 2026-12-31. Planned for integration. Keep Circle assignments aligned with the [plain English SQL requests](../systems/sql-mastery.md#writing-a-sql-question). The teacher’s worked example and retry advice remain separate from the assigned question.
+
 - 2026-12-29. Match the eight Circle assignments to the business reports learners see in the editor. Keep story instructions separate from the SQL request.
 
 - 2026-12-27. Keep the landing reply and walk invitation independent and retain M-05’s branch on deck practice.
