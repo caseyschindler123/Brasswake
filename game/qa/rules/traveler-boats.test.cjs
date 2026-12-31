@@ -70,6 +70,111 @@ test('the market bridge closes without a street scan and checks walkers on every
   assert.equal(reads,3);
 });
 
+// Queue a real surface leg whose last step leads to a private berth.
+function approach({large=false,frozen=false}={}){
+  const {traveler:a,view,world,link,runtime:rt,playerBoats}=fixture();
+  if(large){
+    world.w=320;world.h=240;
+    world.boatWater=new Uint8Array(world.w*world.h).fill(1);
+    world.t=new Uint8Array(world.w*world.h).fill(4);
+    world.solid=new Uint8Array(world.w*world.h);
+    world.b=new Uint8Array(world.w*world.h);
+    link.to=[315,11];link.toWater=[314,11];
+    for(const [x,y] of [link.from,link.to])world.t[y*world.w+x]=world.boatWater[y*world.w+x]=0;
+  }
+  world.hydrology={ice:new Map(),iceRevision:0};
+  if(frozen)for(let y=0;y<world.h;y++)world.hydrology.ice.set(y*world.w+(large?240:15),'stable');
+  const jobs=[],budgets=[];
+  const navigation={create(...args){
+    const nav=Navigation.create(...args);
+    const search=(...input)=>{
+      const job=nav.search(...input),advance=job.advance;
+      jobs.push(job);
+      job.advance=n=>{budgets.push(n??Infinity);advance(n);};
+      return job;
+    };
+    return {search,route(...input){const job=search(...input);job.advance();return job.result;}};
+  }};
+  const actors=readFileSync(resolve(__dirname,'../../src/scene_adventurers.js'),'utf8');
+  const scene=runInNewContext(source+'\n'+actors+
+    '\n({travelerWalk,beginTravelerVoyage,step:stepTravelerSeaPlans})',{
+    world,map:world,host:{adventurerRoster:()=>view.roster},boatFleet:()=>playerBoats,
+    D8:()=>6,BoatRoutes,Navigation:navigation,PersonalBoats
+  });
+  Object.assign(view,{world,map:world,routeStats:{maxFrameWork:0},routeWork:0,routeStarts:0});
+  world.cartography={ferryLinks:[],navigator:{route:start=>({path:[start,link.from],
+    boarding:{route:link.id,side:'from'}})}};
+  Object.assign(rt,{look:{homeSite:'blackwake'},life:a.life,trip:a.trip});
+  Object.assign(a,{scene:0,at:[3,11],rb:false});
+  const stop={action:'pass',at:link.to,scene:0};
+  const old=JSON.stringify(a);
+  scene.travelerWalk(view,a,rt,stop,null,0);
+  assert.equal(JSON.stringify(a),old);
+  const step=(work=0,starts=0)=>{
+    const before=JSON.stringify(a);
+    view.routeWork=work;view.routeStarts=starts;
+    scene.step(view);
+    assert.equal(JSON.stringify(a),before,'preparation cannot move travelers or create a voyage');
+    assert(view.routeWork<=2048&&view.routeStarts<=2);
+  };
+  const board=()=>{
+    a.at=link.from.slice();rt.path=null;
+    return scene.beginTravelerVoyage(view,a,rt,rt.seaLink.link,'from',null);
+  };
+  return {a,rt,world,view,link,jobs,budgets,step,board,playerBoats};
+}
+
+test('a capped distant sea crossing shares the land budget without a second search at the wharf',()=>{
+  const s=approach({large:true,frozen:true});
+  s.step(2048);s.step(100,2);
+  assert.equal(s.jobs.length,0);
+  s.step(2040,1);
+  assert.equal(s.budgets[0],8);
+  for(let i=0;i<120;i++)s.step();
+  assert.equal(s.jobs.length,1);
+  assert.equal(s.jobs[0].reason,'cap');
+  assert.equal(s.jobs[0].expanded,50000);
+  assert(s.budgets.every(n=>n>0&&n<=512));
+  const count=s.budgets.length;
+  assert.equal(s.board(),false);
+  assert.equal(s.a.voyage,undefined);
+  assert.equal(s.jobs.length,1);
+  assert.equal(s.budgets.length,count);
+});
+
+test('a forecast cannot authorize boarding, retain canceled work or outlive changed water',()=>{
+  const warm=approach();
+  warm.step();
+  assert.equal(warm.jobs[0]?.reason,'found');
+  assert.equal(warm.board(),true);
+  const cold=fixture();
+  assert(cold.scene.beginTravelerVoyage(cold.view,cold.traveler,cold.runtime,cold.link,'from',null));
+  assert.deepEqual(warm.rt.seaPath,cold.runtime.seaPath);
+  assert.equal(warm.jobs.length,1);
+  const blocked=approach();
+  blocked.step();
+  blocked.playerBoats.push({id:1,hull:PersonalBoats.hull,x:24,y:11});
+  assert.equal(blocked.board(),false);
+  const thaw=approach({frozen:true});
+  thaw.step();
+  assert.equal(thaw.jobs[0]?.reason,'exhausted');
+  thaw.world.hydrology.ice=new Map();
+  thaw.world.hydrology.iceRevision++;
+  assert.equal(thaw.board(),true);
+  assert.equal(thaw.jobs.length,2);
+  const moved=approach();
+  moved.step();
+  moved.link.toWater[1]++;
+  moved.step();
+  assert.equal(moved.view.seaPlans.size,0);
+  const canceled=approach({large:true,frozen:true});
+  canceled.step();
+  canceled.a.trip++;
+  canceled.step();
+  assert.equal(canceled.jobs[0].reason,'cancelled');
+  assert.equal(canceled.view.seaPlans.size,0);
+});
+
 test('one traveler-owned hull reserves its destination and sails actual connected water before landfall',()=>{
   const {scene,traveler,link,view,runtime,playerBoats}=fixture();
   assert.equal(scene.beginTravelerVoyage(view,traveler,runtime,link,'from',null),true);

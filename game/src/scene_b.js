@@ -1368,6 +1368,7 @@
     if(world?.chunks)ProjectedTerrain.release(world.chunks);
     for(const m of new Set([world,map]))if(m&&m.chunks){for(const c of m.chunks.values())c.width=c.height=0;m.chunks.clear();}
     if(world?.mini)world.mini.width=world.mini.height=0;
+    if(adventurerView?.seaPlans?.size)cancelTravelerSeaPlans(adventurerView);
     adventurerView=roadDirections=null;
     fishingDisplayCache=fishingTargetsCache=fishingIceProbe=fishingMealCache=null;
     shoreArc=rangeHeading=rangeStroke=null;
