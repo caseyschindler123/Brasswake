@@ -12,6 +12,40 @@ Use [continuity](../qa/continuity/index.cjs) for synthetic storage. Avoid privat
 
 A new scenario exports a unique name and an async function in its owner's case list. Standard checks run in the local and release inventories. A deep check runs in release and nightly. Set hosted only for production-safe journeys with isolated user data. A case limited to a specific engine must give its exact profiles. Never mark unexecuted evidence as passing. [Delivery and diagnosis](05_CODING_WORKFLOW.md#scope-based-criteria).
 
+## Performance review
+
+Start with the player action that changes the workload. Ask what runs once, what repeats per frame or per actor, what stays resident after leaving, and what happens under pressure. If none of those changes, the normal tests suffice. For a risk, put the affected scene, work bound, evidence and limitations in the existing handoff. Use the same evidence at release.
+
+| Review question | Rule and existing protection |
+| --- | --- |
+| Does work scale with the whole world? | Cull before fitting, tracing sight, sorting labels or painting. Keep unseen rooms and distant wardrobes out of the visible work. Reuse the [visibility and terrain tests](../qa/rules/field-hud.test.cjs) and [town room checks](../qa/rules/town-hours.test.cjs). Check behavior on entry, exit and reveal. |
+| Can one update monopolize the main thread? | Share the [traveler allowance](../qa/rules/traveler-scene.test.cjs) across ordinary distant searches, up to 2,048 steps across two jobs. Keep the [documented exceptions](world/settlements.md) for deadlines and nearby decisions. Bound prefetch and concurrent loads, deduplicate requests and reserve capacity for player actions. Check cancellation and stale completions. |
+| Can memory grow as the player travels? | Count decoded pixels, partial work, masks and temporary surfaces. Name the owner, key, cap, eviction and recovery path. Clear private surfaces on loss or retirement. Test reuse after leaving and returning. A compressed download size cannot establish resident memory. |
+| Does a draw trigger expensive work? | Keep storage, serialization, image decoding and layout work out of repeated paint paths. Keep world and overlay at their own backing scales. Reuse completed poses, terrain and buildings. Avoid display pixel reads and exports during play. Keep needed masks on private surfaces. Preserve the [motion grid](artwork/field.md#shared-camera-and-world-placement), original detail, hit targets and gameplay timing. |
+| What happens while idle, hidden or interrupted? | Avoid duplicate loops, polling and redraws of unchanged menus. Check pause, resume, resize, context loss and recovery with the [existing field tests](../qa/rules/field-hud.test.cjs). Keep [save recovery](../qa/continuity/index.cjs) and the crash recorder working. |
+
+### Automatic checks
+
+The existing [field walk](../qa/journey/field-motion.cjs) samples counters on the way out, on the return and in Tallyport. Phone profiles cover both orientations. During the existing projected-ground draw it also rejects multi-pixel reads from the world and overlay contexts. A one-pixel display recovery probe remains valid. The check verifies world backing dimensions at native density 3 with the existing rounding allowance, and overlay dimensions at display density capped at 3. It adds no browser launch, extra walk, wait or benchmark to release or nightly.
+
+| Owner | Maximum on the ordinary field |
+| --- | --- |
+| [Character bank](../qa/rules/graphics.test.cjs) | 112 MiB retained and reserved together, two concurrent decodes. Transient decode peaks are tracked separately. |
+| [Character frames and clothing](artwork/characters.md) | 768 frames and 16 MiB, 32 material cells and 48 MiB. Both count and byte limits apply. |
+| [Motion strips](../src/rendering/field_strips.js) | 16 MiB including partial strips and their high-water mark, up to 24 pending jobs including player priority. |
+| [Building views](../src/rendering/building_cache.js) | 32 MiB target. The current frame may keep visible owners alive. Check the configured target separately from usage. |
+| [Tallyport and regional architecture](world/settlements.md) | 32 MiB Tallyport including reveal scratch, 16 MiB regional roofs, 8 MiB regional surfaces and 3 MiB windows. |
+
+These limits cover specific owners. They overlap and exclude some browser allocations. Never add them to predict a phone crash. The [failure controls](../qa/system/field-bench.test.cjs) also reject missing counters and silent increases to configured limits. For a deliberate change, justify the new bound with pressure evidence, update the owner, check and table together, and disclose it in review. Preserve the failing case. Never raise a limit just to pass.
+
+### When to measure time
+
+Use [paired timing](#field-timing) locally for changes to field cost, caching or per-frame work. For a different bottleneck measure its actual action, such as opening a full Bag or changing worlds. Keep these comparisons out of routine deployment. Shared runners vary too much for an FPS pass mark.
+
+Compare the same route, device profile, input, zoom, equipment and game state. Separate the first approach from a repeat, idle from walking and town from wilderness. Inspect movement, input latency, p95 frame time, stalls over 50 and 100 ms, and memory after leaving. Investigate a repeated regression on any affected route before promotion even when the combined median improves. Check visual and gameplay parity. Report isolated savings separately from whole-game results. For example, [faster garment fitting](RELEASE_HISTORY.md#clothing-and-armor-fitting) had little effect on overall simulated phone FPS.
+
+On an installed phone record the build, device, orientation, starting conditions and route separately. Distinguish a fresh launch from a replay in the same session. Use [Crash testing](systems/menus.md#crash-testing) for controlled comparisons. After an unexpected restart, copy the [automatic report](systems/menus.md#crash-reports) before further launches. A browser pass cannot establish battery use, heat, crash frequency or physical iPhone FPS.
+
 ## Field motion
 
 The [field motion journey](../qa/journey/field-motion.cjs) walks the same straight path in both directions and then crosses paving in Tallyport. Its two phone profiles request DPR 3 on a 390 × 720 viewport and rotate to 844 × 390. Desktop stays at DPR 1. Check the actual camera origin, canvas edges, progress through the chunk boundary, an opaque four-way tile junction, and replacement of a lost projected chunk. Use the joystick on the phone layout and arrows on desktop. The phone check holds the joystick with a pointer. The timing harness separately uses touch input.
@@ -29,7 +63,7 @@ Captures use CSS dimensions. The journey checks the canvas transform before capt
 1. At 115%, walk straight up and down through grass, then along a path and the Tallyport quay. Repeat diagonally and horizontally. Compare a rock against its contact with the ground and a tree trunk against a building edge. Watch the fine texture between them.
 2. Walk past a town sign and an NPC. Look for lettering jumping relative to the owner. Tap the name and confirm the correct person responds. Walk behind a tree and a building with another person nearby. Check the reveal edge, boots and shadows.
 3. Turn, zoom in, return to minimum zoom and enter and leave an interior. Check for a one-frame jump, double movement, exposed corners or offset targets. Repeat in portrait and landscape. Inspect a route with the new scenery or effect visible.
-4. For a physical check, launch the installed Home Screen app. Use **Settings → Frame timing**. Note the device, route and direction alongside the report, which omits the route. Mark any missing hardware check explicitly. Keep [open device findings](OPEN_ISSUES.md#installed-iphone-field-motion) separate from browser results.
+4. For a physical check, launch the installed Home Screen app. Choose **Settings → Diagnostics → Start recording**. Close Settings, walk the route and return to **Stop and copy report**. Note the device, route and direction alongside the report, which omits the route. Mark any missing hardware check explicitly. Keep [open device findings](OPEN_ISSUES.md#installed-iphone-field-motion) separate from browser results.
 
 ## Field timing
 
@@ -78,6 +112,8 @@ For ordinary scripted field reloads, [reloadField](../qa/journey/player.cjs) pau
 The [continuity checks](../qa/continuity/index.cjs) also settle the outgoing field before closing the other owner or leaving shore practice. In the phone lab first require actual travel, frame samples and a walking capture. Then use the interaction lock to hold position while the renderer and watchdog keep running. Verify the position, drain the queues and click Stop. Keep the stopped report, privacy and save checks.
 
 ## Decision log
+
+- 2026-12-31. Use existing walks for independent cache limits, backing sizes and display reads. Keep paired timing local and separate from device evidence.
 
 - 2026-12-30. The Stop control navigates directly. Keep the live lab rendering in place after the measured walk so an outfit cannot enter the camera between the stable reading and the click.
 

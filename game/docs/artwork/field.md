@@ -96,7 +96,7 @@ The [overworld ground pass](../../src/rendering/projected_terrain.js) draws the 
 
 **Town window rendering.** Measured windows skip interior raster work when the entire projected opening is above or below the canvas. Partly visible openings still paint in the same frame and at the same depth. Skip distant room occupants only beyond the aperture and doorway light margins.
 
-**Phone frame timing.** The world canvas and native-resolution overlay retain their own backing scales. Scene rendering skips offscreen label work, resizes backing buffers only when their dimensions change, and limits sight traces to actors that can use them. Settings → Frame timing records up to 3,600 active scene intervals in memory. The clipboard report includes the build ID, viewport and canvas sizes, DPR, safe areas and standalone status. It excludes route, save and character fields. Local desktop WebKit timings do not establish physical iPhone performance.
+**Phone frame timing.** The world canvas and native-resolution overlay retain their own backing scales. Scene rendering skips offscreen label work, resizes backing buffers only when their dimensions change, and limits sight traces to actors that can use them. [Settings → Diagnostics → Start recording](../BROWSER_DEVELOPMENT.md#field-motion) records up to 3,600 active scene intervals in memory. The clipboard report includes the build ID, viewport and canvas sizes, DPR, safe areas and standalone status. It excludes route, save and character fields. Local desktop WebKit timings do not establish physical iPhone performance.
 
 ### Memory and walking comparison on 30 December 2026
 
@@ -162,6 +162,8 @@ The original 112 guide plates use 28 four-subject sheets, 352 × 352 output and 
 Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Replay the [plant packer](../../../arttools/farm_plant_art.py) with Pillow 13 and the [source manifest](../../../arttools/farm_plant_art_sources.json).
 
 ## Decision log
+
+- 2026-12-31. Point phone testers to the recording controls in Diagnostics and the separate performance review.
 
 - 2026-12-30. Reuse clean ground surfaces. Cut creature and fallback frames on demand. Compare decoded pixels through repeated camera movement and keep visible tiles and terrain fallback checks intact.
 
