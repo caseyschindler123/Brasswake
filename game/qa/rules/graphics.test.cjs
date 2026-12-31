@@ -13,7 +13,7 @@ const art = process.env.BW_GAME_ASSETS || path.join(__dirname, '../../art');
 test('coastal first-use sheet keeps the full atlas coordinates and falls back before, after or without a load',()=>{
   const src=fs.readFileSync(path.join(__dirname,'../../src/scene_a.js'),'utf8');
   const AD=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../src/artdata.js'),'utf8')+';ArtData');
-  const main={},aux={naturalWidth:1600,naturalHeight:440},draws=[];
+  const main={},aux={naturalWidth:1600,naturalHeight:528},draws=[];
   const IMG={'mobwalk.webp':{im:main,ok:true},'mobwalk-coast.webp':{im:aux,ok:false}};
   const cut=vm.runInNewContext(src.slice(src.indexOf('  const have = name'),src.indexOf('  const lw = im'))+';cut',{
     performance,noteCreaturePaint:()=>measured++,AD,IMG,ACUT:{},mk:()=>({getContext:()=>({drawImage:(...args)=>draws.push(args)})})
@@ -25,7 +25,7 @@ test('coastal first-use sheet keeps the full atlas coordinates and falls back be
   assert.equal(cut('mobwalk.webp',0,88,100,88),first);
   assert.equal(draws.length,0,'no second canvas or repaint on late arrival');
   assert.equal(measured,1,'only a new frame is timed');
-  for(const [j,k] of ['b102','b103','b104','a2','a4'].entries()){
+  for(const [j,k] of ['b102','b103','b104','a2','a4','a5'].entries()){
     for(let i=1;i<16;i++){
       cut('mobwalk.webp',100*i,row[k]*88,100,88);
       assert.deepEqual(draws.pop(),[aux,i*100,j*88,100,88,0,0,100,88]);

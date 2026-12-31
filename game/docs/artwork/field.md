@@ -23,7 +23,7 @@ Start with [shared camera and world placement](#shared-camera-and-world-placemen
 
 ## Wildlife
 
-**First use on the coast.** Once the required sheets for region 1 are ready, start the optional [five-row copy](../ARTWORK.md) of the walking atlas. It adds 2,816,000 nominal RGBA bytes if loaded. The first Tallyport route through the market uses rows 1, 3, 36, 2 and 34 of the 57-row original. The copy stores them in ascending order. Keep each 100 × 88 crop at native scale and key it by the original coordinates. A late copy never replaces an existing frame or invalidates a building. Missing or malformed copies and other rows use the required original immediately.
+**First use on the coast.** Once the required sheets for region 1 are ready, start the optional [six-row copy](../ARTWORK.md) of the walking atlas. It adds 3,379,200 nominal RGBA bytes if loaded. The Tallyport route through the market and stadium uses rows 1, 3, 36, 2, 37 and 34 of the 57-row original. The copy stores them in ascending order. Keep each 100 × 88 crop at native scale and key it by the original coordinates. A late copy never replaces an existing frame or invalidates a building. Missing or malformed copies and other rows use the required original immediately.
 
 The first uncached measurement of a creature can include a synchronous decode at the first silhouette read or draw. Measuring bounds in advance alone moved that pause to the next draw. Check both the first visit and the return. Keep a separate control away from the coast. [Mounted frames](characters.md#motion-and-cache-reuse) have a different source path.
 

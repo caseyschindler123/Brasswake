@@ -84,7 +84,7 @@ const Scene = (() => {
   }), VenueArt.image, 'venues/town-trade.webp', 'venues/workshop.webp', 'venues/ascent.webp', 'venues/descent.webp', 'kit/k1.webp'];
   // Preserve original coordinates as the only cache key, including when
   // the smaller optional source finishes after a creature is on screen.
-  const coastWalk='mobwalk-coast.webp',coastRows=[1,2,3,34,36];
+  const coastWalk='mobwalk-coast.webp',coastRows=[1,2,3,34,36,37];
   function cut(name,x,y,w,h){
     const key=name+':'+x+','+y;
     if(ACUT[key])return ACUT[key];
