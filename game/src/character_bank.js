@@ -93,6 +93,8 @@ const CharacterBank=(()=>{
   const budget=112*1024*1024,decodeLimit=2;
   const legacyImages=typeof CrashLab!=='undefined'&&['P','S'].includes(CrashLab.mode);
   const waiting=new Map(),visible=new Set();
+  // Asynchronous load/compose callers can still hold a source after eviction.
+  const borrowedMounts=new Set();
   // Paths are from the fixed pack. Never retain an evicted image for diagnostics.
   const admitted=new Set();
   let readmissions=0,readmittedBytes=0;
@@ -105,6 +107,7 @@ const CharacterBank=(()=>{
   function request(key,urgent){
     const p=path(key);
     if(!p){failed.set(key,Infinity);return Promise.resolve(null)}
+    if(!urgent&&p.startsWith('mounts/'))borrowedMounts.add(p);
     if(ready.has(p))return Promise.resolve(ready.get(p));
     if(active.has(p)){
       if(urgent&&waiting.has(p))visible.add(p);
@@ -143,7 +146,15 @@ const CharacterBank=(()=>{
       const size=old.width*old.height*4;
       evictions++;evictedBytes+=size;used-=size;
       ready.delete(id);
+      if(id.startsWith('mounts/')&&!borrowedMounts.delete(id))old.close?.();
     }
+  }
+  // These registered sources are always copied at native resolution before
+  // scaling. Direct fractional draws (notably tack) need the HTML image path.
+  function mountSize(p){
+    if(p.startsWith('mounts/mounts/stride-'))return [1680,5072];
+    if(p.startsWith('mounts/mounts/turn-'))return [1344,4068];
+    if(p==='mounts/mounts/riders.webp'||p.startsWith('mounts/rider-'))return [2304,1152];
   }
   async function decode(key,p){
     let timer,expired=false,space=0,source=0;
@@ -156,12 +167,29 @@ const CharacterBank=(()=>{
       decodedBytes-=source;source=0;
     }
     try{
-      const im=new Image();
-      im.decoding='async';
-      im.src=url(key);
-      // A stalled iOS decode must not occupy one of the two slots forever.
-      // A late completion cannot enter the bank after timeout or retry.
-      const decoded=im.decode().then(()=>{
+      let im,controller;
+      async function prepare(){
+        const size=mountSize(p);
+        if(size&&typeof createImageBitmap==='function'&&typeof fetch==='function'&&typeof AbortController==='function'){
+          try{
+            controller=new AbortController();
+            const response=await fetch(url(key),{signal:controller.signal});
+            if(response.ok&&!expired){
+              const blob=await response.blob();
+              if(expired)return;
+              const bitmap=await createImageBitmap(blob);
+              if(expired||bitmap.width!==size[0]||bitmap.height!==size[1])bitmap.close();
+              else im=bitmap;
+            }
+          }catch{ /* The normal image decoder can still load this sheet. */ }
+        }
+        if(expired)return;
+        if(!im){
+          im=new Image();
+          im.decoding='async';
+          im.src=url(key);
+          await im.decode();
+        }
         if(expired)return im;
         source=im.width*im.height*4;
         decodedBytes+=source;
@@ -172,14 +200,17 @@ const CharacterBank=(()=>{
           makeRoom(0);
           observe();
         });
-      });
+      }
+      // One deadline spans both paths, in the same two decode slots.
+      const decoded=prepare();
       let image;
       if(typeof setTimeout==='function'){
         image=await Promise.race([decoded,new Promise((_,reject)=>{
           timer=setTimeout(()=>{
             expired=true;
             reject(Error('Character image timed out'));
-            im.removeAttribute('src');
+            controller?.abort();
+            im?.removeAttribute?.('src');
           },60000);
         })]);
       }else image=await decoded;
@@ -196,6 +227,7 @@ const CharacterBank=(()=>{
       revision++;
       return image;
     }catch{
+      borrowedMounts.delete(p);
       decodeFailures++;
       failed.set(key,Date.now()+4000);
       return null;

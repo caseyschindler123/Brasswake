@@ -1184,6 +1184,7 @@
       return scale*Math.max(ratio,.5/height);
     }
     if(CREATURE_SCALES.has(sprite))return Math.max(scale*ratio,CREATURE_SCALES.get(sprite));
+    const start=performance.now();
     const frames=new Set([sprite.f,sprite.dl,sprite.l,sprite.ul,sprite.b,sprite.ur,sprite.s,sprite.dr].flat().filter(Boolean));
     const heights=[...frames].map(frame=>{
       const {top,bottom}=actorBounds(frame);
@@ -1191,6 +1192,7 @@
     }).filter(n=>n>0);
     const floor=heights.length?CREATURE_MIN_HEIGHT/Math.min(...heights):scale;
     CREATURE_SCALES.set(sprite,floor);
+    peakCreatureMs=Math.max(peakCreatureMs,Math.round(performance.now()-start));
     return Math.max(scale*ratio,floor);
   }
   function actorEdge(image){
@@ -7886,7 +7888,7 @@
     }
     return c.toDataURL();
   }
-  let frameCapture = null;
+  let frameCapture = null,peakCreatureMs=null;
   let deliveredFrames=0, completedSteps=0, completedDraws=0, stalls=0, wakes=0;
   function crashState(){
     // Nominal RGBA pixels of loaded scene sheets, sampled only on request.
@@ -7900,7 +7902,7 @@
     const counters=typeof canvasTotals==='undefined'?null:canvasTotals;
     const buildingBuilds=typeof TallyportArchitecture==='undefined'?null:TallyportArchitecture.stats(true).builds;
     const region=typeof regionalCacheStats==='undefined'?null:regionalCacheStats();
-    return {running,moving:!!P?.moving,queued:!!raf,pending:!!map?.pending,fadePct:Math.round(fade*100),
+    return {running,peakCreatureMs,moving:!!P?.moving,queued:!!raf,pending:!!map?.pending,fadePct:Math.round(fade*100),
       terrainBuilds:counters?.terrainBuilds,terrainFallbacks:counters?.terrainFallbacks,
       regionalBuilds:region?region.builds+region.surfaceBuilds:null,
       canvasAllocs:counters?.canvasAllocs,canvasAllocBytes:counters?.canvasAllocBytes,buildingBuilds,

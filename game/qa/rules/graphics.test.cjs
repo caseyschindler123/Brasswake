@@ -10,6 +10,35 @@ const { characterAsset } = require('../../character-package.cjs');
 
 const art = process.env.BW_GAME_ASSETS || path.join(__dirname, '../../art');
 
+test('coastal first-use sheet keeps the full atlas coordinates and falls back before, after or without a load',()=>{
+  const src=fs.readFileSync(path.join(__dirname,'../../src/scene_a.js'),'utf8');
+  const AD=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../src/artdata.js'),'utf8')+';ArtData');
+  const main={},aux={naturalWidth:1600,naturalHeight:440},draws=[];
+  const IMG={'mobwalk.webp':{im:main,ok:true},'mobwalk-coast.webp':{im:aux,ok:false}};
+  const cut=vm.runInNewContext(src.slice(src.indexOf('  const have = name'),src.indexOf('  const lw = im'))+';cut',{
+    AD,IMG,ACUT:{},mk:()=>({getContext:()=>({drawImage:(...args)=>draws.push(args)})})
+  });
+  const row=AD.mobs.walk,first=cut('mobwalk.webp',0,row.b102*88,100,88);
+  assert.deepEqual(draws.pop().slice(0,3),[main,0,88]);
+  IMG['mobwalk-coast.webp'].ok=true;
+  assert.equal(cut('mobwalk.webp',0,88,100,88),first);
+  assert.equal(draws.length,0,'no second canvas or repaint on late arrival');
+  for(const [j,k] of ['b102','b103','b104','a2','a4'].entries()){
+    for(let i=1;i<16;i++){
+      cut('mobwalk.webp',100*i,row[k]*88,100,88);
+      assert.deepEqual(draws.pop(),[aux,i*100,j*88,100,88,0,0,100,88]);
+    }
+  }
+  cut('mobwalk.webp',0,row.b201*88,100,88);
+  assert.equal(draws.pop()[0],main);
+  aux.naturalHeight--;
+  cut('mobwalk.webp',0,row.a2*88,100,88);
+  assert.equal(draws.pop()[0],main);
+  delete IMG['mobwalk-coast.webp'];
+  cut('mobwalk.webp',0,row.a4*88,100,88);
+  assert.equal(draws.pop()[0],main);
+});
+
 test('World creation defers unused fallback people and walk crops without changing frame indices',()=>{
   const src=fs.readFileSync(path.join(__dirname,'../../src/scene_a.js'),'utf8');
   const between=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
@@ -132,6 +161,72 @@ test('in-flight gait copies share the bank limit and a failed compact copy keeps
   assert.equal(fixture.status().packedSheets,1);
   assert.equal(fixture.status().transientBytes,0);
   assert.equal(fixture.status().decodeFailures,0);
+});
+
+function mountBank(bitmap){
+  const calls=[],deadlines=new Set();
+  const routes={cob:'mounts/mounts/stride-brine-coast-cob.webp',turn:'mounts/mounts/turn-brine-coast-cob.webp',
+    rider:'mounts/rider-plate.webp',tack:'mounts/mounts/tack.webp',portrait:'large'};
+  routes.alias=routes.cob;
+  const bank=vm.runInNewContext(characterRuntime('bank')+'\nCharacterBank',{
+    CharacterData:{routes},AbortController,createImageBitmap:bitmap,
+    async fetch(src,{signal}){
+      calls.push({src,signal});
+      return {ok:true,blob:async()=>src};
+    },
+    Image:class {
+      async decode(){this.width=this.height=this.src.endsWith('large')?5120:100}
+    },
+    setTimeout(fn,ms){assert.equal(ms,60000);deadlines.add(fn);return fn},
+    clearTimeout(fn){deadlines.delete(fn)}
+  });
+  return {bank,calls,deadlines};
+}
+
+test('mounted crops share the two decode slots and release field-only bitmaps on eviction',async()=>{
+  const released=[];
+  const {bank,calls,deadlines}=mountBank(async src=>{
+    const [width,height]=src.includes('stride-')?[1680,5072]:src.includes('turn-')?[1344,4068]:[2304,1152];
+    return {width,height,close(){released.push(src)}};
+  });
+  for(const k of ['cob','alias','turn','rider','tack'])assert.equal(bank.image(k),null);
+  assert.equal(calls.length,2);
+  await bank.wait();
+  assert.equal(deadlines.size,0);
+  assert.equal(calls.length,3);
+  assert.equal(bank.image('cob'),bank.image('alias'));
+  assert.equal(bank.image('tack').src,'art/characters/mounts/mounts/tack.webp');
+  assert.equal(bank.status().used,4*(1680*5072+1344*4068+2304*1152+100*100));
+  assert.equal(bank.status().packedSheets,0);
+  await bank.load('portrait');
+  assert.equal(released.length,3);
+  const held=await bank.compose(['cob','portrait','turn'],()=>bank.image('cob'));
+  assert.equal(held.width,1680);
+  assert.equal(released.length,3,'a pending composition may still own an evicted bitmap');
+});
+
+test('mounts fall back on rejection or wrong size and close late results after timeout',async()=>{
+  let releases=0,finish;
+  const {bank,calls,deadlines}=mountBank(async src=>{
+    if(src.includes('turn-'))throw Error('unsupported');
+    if(src.includes('stride-'))return {width:1,height:1,close(){releases++}};
+    return new Promise(resolve=>finish=resolve);
+  });
+  const [stride,turn]=await Promise.all([bank.load('cob'),bank.load('turn')]);
+  assert.match(stride.src,/stride-/);
+  assert.match(turn.src,/turn-/);
+  assert.equal(releases,1);
+  const stalled=bank.load('rider');
+  await new Promise(resolve=>setImmediate(resolve));
+  for(const expire of deadlines)expire();
+  assert.equal(await stalled,null);
+  assert.equal(calls.at(-1).signal.aborted,true);
+  finish({width:2304,height:1152,close(){releases++}});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(releases,2);
+  assert.equal(bank.status().pending,0);
+  assert.equal(bank.status().admissions,2);
+  assert.equal(bank.status().decodeFailures,1);
 });
 
 test('character images evict at the 112 MiB boundary including one extra pixel',async()=>{
@@ -812,7 +907,7 @@ test('A saved household display uses the rear plane or keeps its own partition b
   assert.ok(panels[0].some(p=>p[2]===0)&&panels[0].some(p=>p[2]>frames[1][0][2]));
 });
 
-function sceneLoading(CharacterField){
+function sceneLoading(CharacterField,walk){
   const read=name=>fs.readFileSync(path.join(__dirname,'../../src',name+'.js'),'utf8');
   const a=read('scene_a'), b=read('scene_b');
   const requests=[],held=new Set(),map={ents:[],pending:true};
@@ -825,8 +920,8 @@ function sceneLoading(CharacterField){
       else queueMicrotask(()=>this.onload());
     }
   }
-  const api=new Function('Image','map','CharacterField',
-    'const ArtData={mobs:{},painted:!!CharacterField,ranges:{1:true}},document={},P={},heroArt=()=>1,curReg=3,host={},size=()=>{},'+
+  const api=new Function('Image','map','CharacterField','walk',
+    'const ArtData={mobs:{walk},painted:!!CharacterField,ranges:{1:true}},document={},P={},heroArt=()=>1,curReg=3,host={},size=()=>{},'+
     'householdCatalogWalls="walls",householdCatalogInterior="interior",FarmArt={preload:async()=>true},'+
     'sheets=kind=>({files:Array.from({length:8},(_,i)=>kind+(i+1))}),BakedRoof=sheets("roof"),'+
     'ArchitectureArt=sheets("city"),LandscapeArt=sheets("trees"),VenueArt={image:"venue"},'+
@@ -834,9 +929,28 @@ function sceneLoading(CharacterField){
     a.slice(a.indexOf('var artVer'),a.indexOf('/* ---------- painters'))+
     b.slice(b.indexOf('function warmScene('),b.indexOf('let paintedGearLoading'))+
     'return {preloadFiles,preload,warmScene,img,rangeImg,version:()=>artVer,prop:r=>spriteArtVer(r),entity:r=>entityArtVer({r})};'
-  )(Image,map,CharacterField);
+  )(Image,map,CharacterField,walk);
   return {...api,requests,held,map};
 }
+
+test('only coastal entry requests the optional sheet and a miss cannot block play or invalidate town art',async()=>{
+  for(const r of [3,1]){
+    const {requests,held,preload,version}=sceneLoading(null,{b102:1});
+    held.add('mobwalk-coast.webp');
+    await preload(r);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(requests.filter(k=>k==='mobwalk.webp').length,1);
+    assert.equal(requests.filter(k=>k==='mobwalk-coast.webp').length,Number(r===1));
+    if(r===1){
+      const before=version();
+      const [image]=held;
+      image.onerror();
+      await preload(r);
+      assert.equal(version(),before);
+      assert.equal(requests.filter(k=>k==='mobwalk-coast.webp').length,1);
+    }
+  }
+});
 
 test('Region preload skips the placeholder costume and both ship and field require the selected hero',async()=>{
   for(const ship of [null,{}]){
