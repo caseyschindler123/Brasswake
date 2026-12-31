@@ -1,6 +1,6 @@
 {
   "live": "748d7fc89bb2ca3e990f02963ec3cdf42a87ac6a",
-  "inputs": "b12ae4577d3373f57958a4eec0f1ed3ae487ab17b7a59e6f8c709fdd4d1b72bb",
+  "inputs": "62982cddae356683c607e0de980f882dfa5f31188dbb9c08d878d166920d0c3a",
   "templates": [
     {
       "guide": "assets",
@@ -14,7 +14,7 @@
     }
   ],
   "dialogue": {
-    "revision": "32febde1416a83cb09c4d3b8527c0e0aa4e68e39060d9b080efea540b36fe75e",
+    "revision": "7f62bc7ed8a81c2d991ed67a275eb9ffd59f0f314e7e68979aaf14311f4e8d7c",
     "unaffected": "Only outdoor geometry, approach protection and terrain drawing change. The pilgrimage edits share a plot exclusion check. All speaker, interaction and story content stays unchanged."
   },
   "changes": [

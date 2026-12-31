@@ -1739,6 +1739,16 @@
     for(const anchors of [m.sites,m.terr,m.roaming,m.ents]){
       for(const {x,y} of anchors)reserved.add(y*w+x);
     }
+    // routeStepClear needs both orthogonal neighbours for each diagonal,
+    // including unpaved corners outside the surveyed road width.
+    for(const {path} of m.worldRouteLedger.values()){
+      for(let j=1;j<(path?.length||0);j++){
+        const [x,y]=path[j-1],[u,v]=path[j];
+        if(x===u||y===v)continue;
+        reserved.add(x+v*w);
+        reserved.add(u+y*w);
+      }
+    }
     const ridges=[];
     if(m.rockAudit)m.rockAudit.ridges=[];
     const open=i=>!m.solid[i]&&m.t[i]!==4;

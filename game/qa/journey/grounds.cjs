@@ -144,6 +144,14 @@ function survey() {
   bank([[1630,1229],[1657,1229]],[1640,1236]);
 
   const rocks=m.rockAudit;
+  for(const {id,path} of m.worldRouteLedger.values()) {
+    for(let j=1;j<path.length;j++) {
+      const [x,y]=path[j-1],[u,v]=path[j];
+      if(x===u || y===v)continue;
+      for(const corner of [[x,v],[u,y]])
+        requireAt(!m.solid[cell(...corner)],'Blocked diagonal on route '+id,corner);
+    }
+  }
   const joined=new Set();
   let slopes=0;
   for(const {art,added} of rocks.ridges) {
