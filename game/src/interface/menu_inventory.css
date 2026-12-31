@@ -414,6 +414,8 @@
   color:#63411e; font:600 15px/1.2 var(--body); overflow-wrap:anywhere;
 }
 .ground-preview > span { display:grid; place-items:center; flex:none; width:46px; height:46px; }
+.ground-preview .material-icon { overflow:hidden; }
+.ground-preview .material-icon img { position:absolute; max-width:none; height:auto; }
 .ground-preview strong { display:block; margin-bottom:2px; color:#3c200b; font:700 18px/1.1 var(--title); }
 #registered-menu [data-menu-page="loot"]:has(.ground-preview) .menu-ui-dock {
   display:block; padding:0 var(--menu-pad); border:0;

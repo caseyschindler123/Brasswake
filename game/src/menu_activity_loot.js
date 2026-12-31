@@ -193,19 +193,22 @@ const MenuActivityLoot = (() => {
       preview,actions,message:notice||item.takeReason};
   }
 
-  // WebKit can defer the first CSS sheet paint on a newly opened drop.
-  // Warm one visible sheet per marker without delaying input or retaining images.
-  const groundSheets=new WeakMap();
-  function warmGroundArt(marker,icon) {
-    const sheet=icon.querySelector('.ico')?.style.backgroundImage;
-    const url=/^url\(["']?(.+?)["']?\)$/.exec(sheet)?.[1];
-    if(!marker || !url || groundSheets.get(marker)===url)return;
-    groundSheets.set(marker,url);
-    const image=new Image();
+  // WebKit may skip a second CSS background paint when a card opens over
+  // an identical field marker. Use the Bag's own cell and sheet dimensions.
+  function paintGroundIcon(icon,html) {
+    icon.innerHTML=html;
+    const cell=icon.querySelector('.ico.material-icon');
+    const url=/^url\(["']?(.+?)["']?\)$/.exec(cell?.style.backgroundImage)?.[1];
+    if(!url)return;
+    const image=icon.ownerDocument.createElement('img');
+    image.alt='';
+    image.draggable=false;
+    image.style.width=cell.style.backgroundSize.split(' ')[0];
+    image.style.left=cell.style.backgroundPositionX;
+    image.style.top=cell.style.backgroundPositionY;
     image.src=url;
-    image.decode?.().catch(()=>{
-      if(groundSheets.get(marker)===url)groundSheets.delete(marker);
-    });
+    cell.style.backgroundImage='none';
+    cell.append(image);
   }
 
   function groundWorkspace(id,preview,art,marker,leave) {
@@ -242,8 +245,7 @@ const MenuActivityLoot = (() => {
         root.className='ground-preview';
         const icon=add(root,'span');
         icon.setAttribute('aria-hidden','true');
-        icon.innerHTML=art(preview.icon);
-        warmGroundArt(marker,icon);
+        paintGroundIcon(icon,art(preview.icon));
         const caption=add(root,'div');
         add(caption,'strong',preview.label);
         if(preview.brief)add(caption,'div',preview.brief);
