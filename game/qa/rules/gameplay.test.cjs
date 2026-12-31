@@ -443,18 +443,71 @@ test('The mastery grid reports only qualifying results and retains help and Circ
   assert.match(surface.view(help).details,/Streak/);
 });
 
-test('Road book seal keeps the first owner’s page and earned notes reachable', () => {
+test('The seal page carries the owner’s ink without a button and shows only earned strokes', () => {
   const journal = require(sourcePath('menu_journal'));
   const entries=[{id:'field-front',label:'Unusual Findings',note:'Owner',details:'Keeper'}];
   const surface=journal.create({available:()=>true,readJournal:()=>entries,route:r=>r});
   const page={pageId:'journal',section:'story'};
-  assert.equal(surface.view(page).details,undefined);
-  assert.equal(surface.view(page).rows[0].note,undefined);
+  const blank=surface.view(page);
+  assert.deepEqual(blank.rows,[]);
+  assert.match(blank.note,/I saw this pattern in my dreams/);
+  assert.equal(blank.drawings[0].path,'');
+  const ink={tracing:true,path:'M0 0 L1 2',description:'One mark'};
+  entries.splice(0,1,{id:'road-A',label:'Landing',note:'Day 2',details:'Landed'},
+    {id:'field-tracing',label:'Tracings',drawings:[ink],details:'First mark'});
+  const found=surface.view(page);
+  assert.equal(found.note,blank.note);
+  assert.deepEqual(found.drawings,[ink]);
+  assert.equal(found.rows[0].note,'Day 2');
   const read=id=>surface.view(surface.dispatch('journal.inspect',id,page));
-  assert.equal(read('field-front').details,'Keeper');
-  entries.push({id:'road-A',label:'Landing',note:'Day 2',details:'Landed'});
   assert.equal(read('road-A').details,'Landed');
-  assert.equal(surface.view(page).rows[1].note,'Day 2');
+  assert.equal(read('field-tracing').details,'First mark');
+  assert.equal(surface.view({...page,section:'discoveries'}).note,undefined);
+});
+
+test('Attribute cards keep disabled steppers at zero and use the skills review and reset flow', () => {
+  const character=require(sourcePath('menu_character'));
+  const page={pageId:'character',section:'attributes'};
+  const model={pointBudget:{attributes:0,skills:0},inlinePoints:false,rows:[
+    ...[['str','Strength'],['dex','Dexterity'],['int','Intelligence']].map(([id,label])=>({
+      id,label,count:30,points:{staged:0},actions:[1,-1].map(amount=>({
+        id:amount>0?'add-point':'remove-point',label:amount>0?'Add':'Remove',
+        operation:'points.stage',ref:{id,amount},reason:'No points'
+      }))
+    })),{id:'development',label:'Level and retraining'}
+  ]};
+  const surface=character.create({available:()=>true,readCharacter:()=>model,route:r=>r,execute:r=>r});
+  const rows=surface.view(page).rows;
+  assert.deepEqual(rows.map(row=>row.label),['STR','DEX','INT','Level and retraining']);
+  const use=action=>surface.dispatch(action.id,action.targetId,page);
+  for (const row of rows.slice(0,3)) {
+    assert.deepEqual(row.inlineActions.map(a=>a.label),['+','−']);
+    for (const button of row.inlineActions) {
+      assert.equal(button.enabled,false);
+      assert.equal(use(button).status,'rejected');
+    }
+  }
+  assert.equal(rows[3].inlineActions.length,0);
+  const str=model.rows[0];
+  model.inlinePoints=true;
+  model.pointBudget.attributes=1;
+  str.actions[0].reason=undefined;
+  assert.deepEqual(use(surface.view(page).rows[0].inlineActions[0]).ref,{id:'str',amount:1});
+  str.points.staged=1;
+  model.pointBudget.attributes=0;
+  str.actions[0].reason='No points';
+  str.actions[1].reason=undefined;
+  model.actions=[{id:'reset-points',label:'Reset',operation:'points.reset'}];
+  model.review={title:'Review',confirm:{id:'confirm',operation:'points.confirm'}};
+  const staged=surface.view(page);
+  assert.equal(staged.rows[0].count,31);
+  assert.equal(staged.rows[0].inlineActions[0].enabled,false);
+  assert.deepEqual(use(staged.rows[0].inlineActions[1]).ref,{id:'str',amount:-1});
+  const [reset,review]=staged.dock.actions;
+  assert.equal(use(reset).operation,'points.reset');
+  const reviewPage=use(review);
+  const [confirm]=surface.view(reviewPage).dock.actions;
+  assert.equal(surface.dispatch(confirm.id,confirm.targetId,reviewPage).operation,'points.confirm');
 });
 
 test('The Training Hall exterior, both pupils door leaves and east exit respect continuous foot depth', () => {

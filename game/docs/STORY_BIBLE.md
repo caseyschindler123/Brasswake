@@ -16,7 +16,7 @@ The order examples and office sales reports are examples for learning SQL. Keep 
 
 Use the [character personalities](CHARACTER_PERSONALITIES.md) for how each named speaker responds and the [writing examples](WRITING_EXAMPLES.md) for ordinary conversation. Story facts and knowledge still come from the applicable scene and saved route. Keep each speaker’s motives and remove attempts at jokes. Reid is smart, friendly, passionate and goofy. He gives his full attention to the person and the subject he’s teaching.
 
-- The entrant owns the Road book, personal decisions, official results and private conversations. Supporting characters meet people as visitors and retain their own names. Visiting a town does not reveal the entrant’s private history. See [personal dialogue](pilgrimage/MAIN.md), [returns](pilgrimage/RETURNS.md) and [local voices](pilgrimage/VOICES.md).
+- The entrant owns the personal writings under Quests, personal decisions, official results and private conversations. Supporting characters meet people as visitors and retain their own names. Visiting a town does not reveal the entrant’s private history. See [personal dialogue](pilgrimage/MAIN.md), [returns](pilgrimage/RETURNS.md) and [local voices](pilgrimage/VOICES.md).
 - Use [lessons](pilgrimage/LESSONS.md) for teaching and [open rings](pilgrimage/ARENAS.md) for the competition. A lesson or exhibition cannot grant an official mark. Finishing the notebook is optional.
 - Household members can explore independently and contribute to Unusual Findings. Check [expedition continuity](pilgrimage/DEPTHS.md) before writing new discoveries. Preserve the sealed portal and the one-way journey from a displayed trophy to the dungeon approach.
 
@@ -25,6 +25,8 @@ Use the [character personalities](CHARACTER_PERSONALITIES.md) for how each named
 The [earlier story bible](https://github.com/caseyschindler123/Brasswake/blob/ad60538f09d83b2e52ed2559c8cd8af414e62b51/game/docs/STORY_BIBLE.md) preserves the original Trials, archive, timelines and character notes for interpreting older material. [Historical coverage](STORY_COVERAGE.md) records the earlier editorial review.
 
 ## Decision log
+
+- 2026-12-31. Refer to [Quests](story/pilgrimage.md#marks-and-discoveries) for the entrant’s personal records and tournament reminders.
 
 - 2026-12-28. Planned for Northline. Use office sales to teach the memory query and keep its story consequence separate.
 

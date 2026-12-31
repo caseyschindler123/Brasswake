@@ -1,83 +1,167 @@
 {
-  "live": "2f0375714e1a3567d206807ce377fb7ea48fec8d",
-  "inputs": "32715b22964ab605f57c97a0ab6070992f3d00370d55faf34e3f701bdba69f30",
+  "live": "2171206b59f25fbf1bc5e7169381b267efff9450",
+  "inputs": "7ccb19fb18258f94d7be0c0cfff9c96f100d4d2a0787f8b5bbb96c3e441bfd3f",
   "templates": [
     {
       "guide": "menus",
-      "example": "game/src/game.js",
-      "reason": "Retain the registered Almanac launcher and existing quickbar projection and input guards. The panel and lock change presentation while retaining the same commands."
+      "example": "game/src/interface/menu_bag.js",
+      "reason": "Keep the shipped Bag, equipment picker and quickbar commands so dragging and ordinary taps resolve the same item."
     },
     {
-      "guide": "assets",
-      "example": "game/docs/03_ART_STYLE.md",
-      "reason": "Reuse the packed painting pipeline, audited sound inventory and current animation rig. Existing combat events time the display and the mixer."
+      "guide": "dialogue",
+      "example": "game/src/interface/menu_dialogue.js",
+      "reason": "Use the existing return and activity replies for Reid. Selecting a lesson grants only missing starter equipment."
+    },
+    {
+      "guide": "equipment",
+      "example": "game/src/equipment_rules.js",
+      "reason": "Preserve the item instance through preview and slot changes. Recheck the shield and both hands at equip time."
+    },
+    {
+      "guide": "quests",
+      "example": "game/src/town_quests.js",
+      "reason": "Keep acceptance with the original giver and retain paid quest receipts when restarting an unfinished job."
     }
   ],
   "dialogue": {
-    "revision": "2e516422e72a31ce9424ddee98064956020df0eab968eb613969044ff3648a1b",
-    "unaffected": "Combat feedback, action paintings, the clock and audio change. The revised interface descriptions contain no speaker lines, exchange choices or story triggers."
+    "revision": "708ed4ba00bae77769def8f3fc679e98d150f773f6c04bd6aa9296e7ef7135ca",
+    "writers": [
+      "pack-writer",
+      "integration-writer"
+    ],
+    "reviewer": "independent-reader",
+    "verdict": "approved",
+    "authority": "routine",
+    "coverage": "Reid gave both workshop kits during Alchemy, kept the same tools on a repeat visit and redirected a character with a banked pole before the pier lesson.",
+    "reading": "The reader checked first contact, early return, choices, decline, repeat grants and recovery in play order. Removed duplicate workshop directions, prevented a pier invitation without a pole and consolidated the workshop loan offer.",
+    "play": "The local phone Chromium journey uses a synthetic post-lesson character and taps Reid, the activity picker and each passage. It inspects kit counts on return and the inactive lesson after banked fishing gear. This is not a complete fresh-start playthrough."
   },
   "changes": [
     {
       "paths": [
-        "game/src/audio/audio.js"
-      ],
-      "guide": "systems/audio.md",
-      "before": "",
-      "after": "Charge clips stretch to the committed windup.",
-      "why": "The Effects mixer prepares recorded banks, plays only confirmed contacts and separates wagers from felt taps. Existing world recordings and sound settings stay in place."
-    },
-    {
-      "paths": [
-        "game/src/techniques.js",
-        "game/src/combat/combat_controller.js",
-        "game/src/scene_combat.js"
-      ],
-      "guide": "systems/combat.md",
-      "before": "",
-      "after": "The outer row moves first. A blocked path ends the push.",
-      "why": "Resolve all legal outward shoves without multiplying damage, practice or loot. Match arrow travel and stagger to simulation time."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/rendering/effects.js",
         "arttools/packed_manifest.json",
-        "game/art/"
+        "game/art/",
+        "game/src/game.js",
+        "game/src/interface/menu_bag.js",
+        "game/src/interface/menu_input.js",
+        "game/src/interface/menu_inventory.css",
+        "game/src/interface/menu_inventory.js",
+        "game/src/interface/menu_player_host.js",
+        "game/src/style.css"
       ],
-      "guide": "systems/combat.md",
-      "before": "",
-      "after": "Painted effects use the actual windup, aim and landing.",
-      "why": "Register the approved action art, icons, clock and recorded banks. Release, flight and follow-ups use the original actor motion with independent art and contact ranges."
-    },
-    {
-      "paths": [
-        "game/src/interface/calendar_screen.js"
-      ],
-      "guide": "world/calendar.md",
-      "before": "the clock shows the hour in AM or PM and the season.",
-      "after": "the clock shows the hour and minute in AM or PM",
-      "why": "Keep the compact preview and weather details on the existing Almanac route, with an independent time cursor."
-    },
-    {
-      "paths": [
-        "game/src/interface/menu_quickbar.css",
-        "game/src/interface/menu_quickbar.js"
-      ],
-      "guide": "systems/menus.md",
-      "before": "Tap **Edit** before changing a filled slot.",
-      "after": "To change a filled slot, tap the closed silver padlock between the fixed controls and the eight slots.",
-      "why": "The manual lock preserves the edit guard and each shortcut uses the action painting and full-button dial."
+      "guide": "systems/inventory.md",
+      "before": "Spare gear and items share one scrolling grid.",
+      "after": "Eight pockets sit on the flap above the loose items.",
+      "why": "Use the existing Bag and registered item actions for loose placement, kit deposits, preview and direct equipment. Reviewed art ownership, item identity, insurance and storage references."
     },
     {
       "paths": [
         "game/src/game.js",
+        "game/src/menu_activity_loot.js",
+        "game/src/scene_b.js",
         "game/src/style.css"
       ],
+      "guide": "systems/inventory.md",
+      "before": "",
+      "after": "A loose item stays anchored in the field without a selection frame.",
+      "why": "Separate a dropped item from corpse and container searches. Check selection, pickup and equip against the current field item."
+    },
+    {
+      "paths": [
+        "game/art/",
+        "game/src/game.js",
+        "game/src/interface/menu_character.js",
+        "game/src/interface/menu_components.css",
+        "game/src/interface/menu_components.js",
+        "game/src/interface/menu_quickbar.css",
+        "game/src/interface/menu_quickbar.js",
+        "game/src/player/quickbar.js",
+        "game/src/techniques.js"
+      ],
       "guide": "systems/menus.md",
-      "before": "The clock immediately left of HP shows the hour and season together.",
-      "after": "The clock immediately left of HP shows the time, local weather and season with two painted icons.",
-      "why": "The field host wires the existing launcher, compact sheet, prepared sounds, cast cancellation and painted shortcuts into the same guarded HUD."
+      "before": "Abilities group by discipline and then by rank.",
+      "after": "Skill tomes open to the learned index with requirement ranks.",
+      "why": "Use physical tomes and the existing assignment picker. Searched for older Abilities and Shadows entry points and preserved the fixed attack, timing and painted skill icons."
+    },
+    {
+      "paths": [
+        "game/src/combat/combat_controller.js",
+        "game/src/game.js",
+        "game/src/interface/menu_bounty.js",
+        "game/src/interface/menu_character.js",
+        "game/src/scene_b.js"
+      ],
+      "guide": "systems/menus.md",
+      "before": "",
+      "after": "Snoop, Steal and Tame have individual icons on the Skills page.",
+      "why": "Keep targeting in the skill controls. Checked field prompts, hit selection, pet interactions and quickbar fallback."
+    },
+    {
+      "paths": [
+        "game/src/combat/combat_controller.js",
+        "game/src/game.js",
+        "game/src/player/quickbar.js"
+      ],
+      "guide": "systems/combat.md",
+      "before": "",
+      "after": "Add **Snoop** to the quickbar from Character → Skills → Snooping.",
+      "why": "Preserve covert action requirements, target range and criminal outcomes after removing automatic contact buttons."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_character.js",
+        "game/src/interface/menu_components.css",
+        "game/src/interface/menu_components.js"
+      ],
+      "guide": "systems/characters.md",
+      "before": "Open Development in the Character menu or tap the level badge to preview and confirm whole-point changes.",
+      "after": "Strength, Dexterity and Intelligence share the top row.",
+      "why": "Keep point allocation beside each attribute and keep retraining conditional. Reviewed skill limits, level badge and statistics."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_journal.js",
+        "game/src/pilgrimage_play.js",
+        "game/src/story/task_tracking.js"
+      ],
+      "guide": "story/pilgrimage.md",
+      "before": "",
+      "after": "Unaccepted offers stay with their givers.",
+      "why": "Combine the active task lists and keep completed receipts. Checked for duplicate awards, stale tracking and optional jobs."
+    },
+    {
+      "paths": [
+        "game/art/",
+        "game/src/interface/menu_components.css",
+        "game/src/interface/menu_components.js",
+        "game/src/interface/menu_journal.js"
+      ],
+      "guide": "systems/menus.md",
+      "before": "The Road book opens with the Brasswake mark.",
+      "after": "The maze appears faintly on the paper.",
+      "why": "Keep the mark and note on the paper. Reviewed quest navigation, discoveries and the small emblem independently of the journal cover."
+    },
+    {
+      "paths": [
+        "game/src/game.js"
+      ],
+      "guide": "story/arrival.md",
+      "before": "",
+      "after": "Alchemy supplies the Alchemist’s Case and Artisan’s Toolbox together.",
+      "why": "Tie the grants and explanation to the relevant lesson. Checked the workshop loan, return visits, loss and banked tools."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/menu_activity_dojo.js",
+        "game/src/techniques.js"
+      ],
+      "guide": "story/dojos.md",
+      "before": "",
+      "after": "Ask under Tomes and scrolls.",
+      "why": "Use monastery stock and training gates for physical tomes. Reviewed old shadow scrolls, learned moves, duplicate awards and ownership."
     }
   ]
 }

@@ -79,6 +79,26 @@ test('A conflicting Hide never destroys the learned move. Clear one slot without
   assert.deepEqual(Bar.slots(s)[7],tonic);
   assert.equal(Bar.slots(s).length,8);
 });
+test('Steal, Snoop and Tame keep separate skill tiles and survive a character reload',()=>{
+  const s=legacy();
+  const c={shadows:false,describe:id=>({reason:id==='tame'?'Select an animal.':''}),icon:({id})=>id};
+  Bar.normalize(s);
+  for(const [slot,id,rank] of [[0,'steal','stealing'],[2,'snoop','snooping'],[5,'tame','taming']]){
+    const tile=Menu.skill(s,id,c);
+    assert.equal(Bar.skills[id],rank);
+    assert.equal(tile.actions.find(a=>a.id==='bind').reason,undefined);
+    assert.match(tile.actions.find(a=>a.id==='use').reason,id==='tame'?/animal/:/shadow scroll in your Bag.*Thievery Tome/);
+    assert(Bar.change(s,slot,tile.binding,()=>true));
+  }
+  const copy=JSON.parse(JSON.stringify(s));
+  Bar.normalize(copy);
+  assert.deepEqual(Bar.slots(copy),Bar.slots(s));
+  assert.deepEqual(Bar.slots(copy)[5],ref('skill','tame'));
+  assert.equal(Bar.change(copy,7,ref('skill','wildtame'),()=>true),false);
+  assert(!Bar.bound(legacy(),'skill','tame'));
+  c.shadows=true;
+  assert.equal(Menu.skill(s,'steal',c).actions.find(a=>a.id==='use').reason,undefined);
+});
 test('Loading, switching heroes, inactivity and combat entry relock. Deliberate re-editing is possible.',()=>{
   const lock=Bar.lock(), a={}, b={};
   assert(lock.locked(a,false,0));
@@ -135,16 +155,23 @@ test('Mushroom restrictions and catch custody follow the actual stack, including
   }
   assert.equal(Inventory.resolve(s,ref('item','catch/landing-9'),c).note,'4 kg');
 });
-test('Fixed attacks remain inspectable and outside the bindable ability list. Locked and known filters preserve rank.',()=>{
+test('Fixed attacks stay out of Abilities. Rank availability survives an equipment change.',()=>{
   const s=legacy(), moves=[Techniques.get('swords.cross-cut'),Techniques.basic('swords')];
   const c={moves,shadows:false,slots:Bar.normalize(s).slots,progress:Techniques.skillProgress,icon:()=> 'sword',
     eligibility:()=>({reason:'Equip a sword.'}),town:()=> 'Town',skillName:id=>id,policy:()=>''};
   const rows=Menu.abilities(s,c);
-  assert.equal(rows[0].id,'basic.swords');
-  assert.deepEqual(rows[0].actions,[]);
-  assert.deepEqual(rows[1].binding,cut);
-  assert.equal(Menu.grid(rows,'known').rows.length,2);
+  assert.deepEqual(rows.map(row=>row.id),[cut.id]);
+  assert.deepEqual(rows[0].binding,cut);
+  assert.equal(Menu.grid(rows,'known').rows.length,1);
   assert.equal(Menu.grid(rows,'available').rows.length,0);
-  assert.equal(Menu.grid(rows,'locked').rows.length,2);
-  assert.match(rows[1].details,/Equip a sword/);
+  assert.equal(Menu.grid(rows,'locked').rows.length,1);
+  assert.match(rows[0].card.reason,/Equip a sword/);
+  s.sk={swords:45};
+  const ready=Menu.grid(Menu.abilities(s,c),'available');
+  assert.equal(ready.rows.length,1);
+  assert.deepEqual(ready.rows[0].card.ranks,[{label:'swords',value:45,goal:45}]);
+  assert.equal(ready.rows[0].actions.find(row=>row.id==='use').reason,'Equip a sword.');
+  delete s.techniques.learned[cut.id];
+  assert.equal(Menu.grid(Menu.abilities(s,c),'available').rows.length,0);
+  assert.equal(Menu.grid(Menu.abilities(s,c),'all').rows.length,1);
 });

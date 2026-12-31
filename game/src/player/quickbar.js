@@ -1,7 +1,7 @@
 /* Per-character references only. Inventory and combat retain all authority to use them. */
 const Quickbar = (() => {
   const size = 8;
-  const skills = Object.freeze({ hide: 'hiding', steal: 'stealing', brace: 'parrying' });
+  const skills = Object.freeze({ hide: 'hiding', snoop: 'snooping', steal: 'stealing', tame: 'taming', brace: 'parrying' });
   const validSlot = index => Number.isInteger(index) && index >= 0 && index < size;
   const validId = id => typeof id === 'string' && id.length > 0 && id.length <= 240 && !/[\u0000-\u001f]/.test(id);
   function valid(ref) {

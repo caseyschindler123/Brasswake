@@ -90,6 +90,18 @@ async function sketchTame(ctx) {
   const enter=await traveler(ctx);
   assert.equal(await page.evaluate(()=>__bw.S.fieldJournal?.pages['creatures:b102']?.total||0),0,
     'Remote gull should not be recorded before reaching the quay');
+  const tame=page.locator('#combat-bar [data-slot="7"]');
+  await use(tame);
+  const picker=page.locator('[data-menu-page="character.loadout"]:visible');
+  await picker.waitFor();
+  const skill=picker.locator('button[data-menu-section="skill"]');
+  if (await skill.isVisible()) await use(skill);
+  else await picker.locator('select.menu-ui-picker').selectOption('skill');
+  await use(picker.locator('[data-menu-action="character.loadout"][data-menu-target*="tame"]'));
+  await picker.waitFor({state:'hidden'});
+  assert.equal(await tame.getAttribute('data-id'),'tame');
+  assert.equal(await tame.getAttribute('aria-disabled'),'true');
+  assert.equal(await tame.locator('.action-art .ico:not(.none)').count(),1);
   const target=await page.evaluate(approachGull);
   log('Generated encounter '+JSON.stringify(target));
   const card=page.locator('button.wildlife-sketch').filter({hasText:'Harbor Gull'});
@@ -134,7 +146,9 @@ async function sketchTame(ctx) {
   await match.dispose();
   await see('#combat-target',/Harbor Gull/);
   await checkpoint(ctx,'harbor-gull-quay');
-  await use(page.locator('#combat-context').getByRole('button',{name:'Tame',exact:true}));
+  assert.equal(await page.locator('#combat-context :is([data-id="wildtame"],[data-id="tame"],[data-id="steal"],[data-id="snoop"],[data-id="brace"],[data-id="backstab"])').count(),0);
+  assert.equal(await tame.getAttribute('aria-disabled'),'false');
+  await use(tame);
   await see('#registered-menu',/Optional SQL/);
   await see('#registered-menu',/5 more correct first answers without Assist/);
   await use(page.getByRole('button',{name:/^Offer Fish\b/i}));
@@ -163,6 +177,8 @@ async function sketchTame(ctx) {
   assert.deepEqual(await savedStudy(page,target.source),expected);
   await reloadField(page);
   await enter();
+  assert.equal(await tame.getAttribute('data-id'),'tame');
+  assert.deepEqual(await page.evaluate(()=>__bw.S.quickbar.slots[7]),{kind:'skill',id:'tame'});
   await page.waitForFunction(source=>Scene.debug().world.ents.some(e=>
     e.terr?.starterGulls&&!e.dead&&Scene.sight(e)&&e.rendered&&
     Scene.wildernessObservation(e)?.source===source),target.source);
