@@ -732,11 +732,15 @@ const MenuSqlWorkbench = (() => {
           tableKey.className += ' sql-table-key';
           shortcuts.append(tableKey);
           for (const column of columns) shortcuts.append(key(column, () => edit(identifier(column), 'word'), 'Insert column ' + column));
-          const heading=node('summary','',dockAssist?name:name+' · '+columns.join(', '));
-          if(dockAssist)heading.setAttribute('aria-label', name+' · '+columns.join(', '));
-          detail.append(heading);
-          if (guide) detail.append(node('p','cap2','Business Central · '+guide.id+' · '+guide.row+' · Key '+guide.key));
-          detail.append(shortcuts);
+          const heading = node('summary', '', name);
+          heading.setAttribute('aria-label', name+' · '+columns.join(', '));
+          detail.append(heading, shortcuts);
+          if (guide) {
+            const notes = node('details');
+            notes.append(node('summary', '', 'Table details'),
+              node('p', 'cap2', 'Business Central · '+guide.id+' · '+guide.row+' · Key '+guide.key.join(', ')));
+            detail.append(notes);
+          }
           let loaded = false;
           function showRows() {
             if (!detail.open || loaded) return;

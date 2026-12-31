@@ -16,7 +16,8 @@ const QueryFeedback = (() => {
     const words = tokens(sql);
     const near = /^Near "(.+)": syntax error\./i.exec(error);
     const missing = /^No such (?:column|table): (.+)\. Check/i.exec(error);
-    const name = (near?.[1] || missing?.[1].split('.').at(-1) || '').toUpperCase();
+    const name = /period between the table name or alias and \*/.test(error) ? '*' :
+      (near?.[1] || missing?.[1].split('.').at(-1) || '').toUpperCase();
     const candidates = name ? words.filter(t => t.text.toUpperCase() === name) : [];
     if (candidates.length === 1) return { start: candidates[0].at, end: candidates[0].end };
     const at = /^Incomplete input\./i.test(error) ? words.at(-1)?.end : sql.length;

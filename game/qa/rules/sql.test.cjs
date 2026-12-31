@@ -71,6 +71,34 @@ test('spent poker reads explain missing columns without combat power or a free r
   assert.equal(Feedback.prepare(task,'SELECT FROM',broken,Engine,true,{showPower:false}).solution,task.sql);
 });
 
+test('a missing period before * points to the wildcard only for a matching table or alias',()=>{
+  const task={
+    readScript:'CREATE TABLE [Dimension Value] (Code, Name); INSERT INTO [Dimension Value] VALUES (1,2)',
+    sql:'SELECT [Dimension Value].* FROM [Dimension Value]', must:['qualified']
+  };
+  for (const sql of ['SELECT [Dimension Value] *\nFROM [Dimension Value]',
+    'select d * from [Dimension Value] as D', 'SELECT d/* note */* FROM [Dimension Value] d;']) {
+    const result=Engine.grade(task,sql);
+    assert.match(result.err,/period.*\*/i);
+    const repair=Feedback.prepare(task,sql,result,Engine);
+    assert.equal(repair.solution,undefined);
+    assert.doesNotMatch(repair.error,/SELECT|FROM/i);
+    const spent=Feedback.prepare(task,sql,result,Engine,true,{showPower:false});
+    const {start,end}=spent.diff.yours;
+    assert.equal(sql.slice(start,end),'*');
+    assert.equal(spent.solution,task.sql);
+  }
+  assert.match(Engine.runSandbox('SELECT 1; SELECT Customer * FROM Customer').err,/period/i);
+  assert.match(Engine.runRead('SELECT o * FROM orders o').err,/period/i);
+  for (const sql of ['SELECT Code * FROM [Dimension Value]', 'SELECT 1 * FROM orders',
+    'SELECT orders * FROM orders AS o', 'SELECT orders * FROM customers']) {
+    assert.match(Engine.runRead(sql).err,/Near "FROM"/i);
+  }
+  assert.ok(Engine.grade(task,task.sql).ok);
+  assert.match(Engine.grade(task,'SELECT * FROM [Dimension Value]').msg,/table name or alias/i);
+  assert.match(Engine.grade({...task,must:['wildcard']},'SELECT Code, Name FROM [Dimension Value]').msg,/every column/i);
+});
+
 test('sandbox counts materialized rows, never a stale prior write, and reset restores Northline',()=>{
   Engine.resetSandbox();
   try {
