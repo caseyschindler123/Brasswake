@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Regional ridges and boardwalks
+
+On 2026-12-31 UTC [PR #134](https://github.com/caseyschindler123/Brasswake/pull/134) shipped `2f0375714e1a3567d206807ce377fb7ea48fec8d` as `bd7b91e3`. Across all eight regions, [mountain faces](MOUNTAINS_AND_CAVES.md#regional-ridge-faces-and-foothills) share a stable draw order and a solid back slope where paths allow. [Long boardwalks](WORLD_ROUTES.md#long-boardwalks) cross on braced piles. Some roads now follow a bank or cross at a narrower point. The small creek crossings keep their previous design.
+
+The first local travel survey caught four routes where a slope obstructed a diagonal step. Reserving both side cells cleared all 135 routes. The crossing survey walked all 77 lanes of 48 long spans in both directions. Three paired Chromium trials at 115% zoom measured 46.67 median FPS before and 45.94 after on an emulated phone. Both measured 33.4 ms at the 95th percentile. Physical phone performance remains unverified. The package grew by 19,347 bytes with no additional files.
+
+[Examination](https://github.com/caseyschindler123/Brasswake/actions/runs/52878913269) passed 766 checks and 205 browser journeys. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52884377632) passed 27 hosted journeys across desktop Chromium and emulated phones in Chromium and WebKit. The first hosted phone runs received HTTP 503 for two artwork files during arrival and poker. Both files then served the expected bytes. Only the two affected hosted jobs ran again, with unchanged checks and no second publication. The public receipt, HTML and offline manifest matched the reviewed build.
+
+- HTML SHA-256 `1ea62fea0b6e6178b33a67dcbd95c85804e1b1b83a0e6e6681164cb4bfcf4f5d`
+- Archive SHA-256 `81cef52e431a3ef4ee874414ea81caa201c0cd074a9f57a575a64fb3934c24ec`
+
 ## Clothing and armor fitting
 
 On 2026-12-31 UTC [PR #132](https://github.com/caseyschindler123/Brasswake/pull/132) shipped `748d7fc89bb2ca3e990f02963ec3cdf42a87ac6a` as `82dd0621`. Both [character renderers](artwork/characters.md#fitting-a-new-pose) skip the scan for the feet when body height is known and read dye pixels only on eligible rows. Artwork, cache limits and eviction order stay the same.
