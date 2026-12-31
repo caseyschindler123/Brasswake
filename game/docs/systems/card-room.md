@@ -55,6 +55,16 @@ Easy decisions can take a fraction of a second. Difficult decisions, large commi
 
 Tap an opponent for their portrait, usual hours, shared visits, public action counts and a private note of up to 160 characters. The current character owns the notebook. Losing a large pot or several hands can change someone’s play. Some players chase losses, target a rival, hurry or withdraw. Skill, composure and outward reactions vary independently. Watch their gestures and occasional remarks at settlement. History shows your cards, public cards, wagers, reactions and your own reads.
 
+### How opponents judge a hand
+
+In cash games and the Open, even a loose caller recognises a big hand. A player with private quads or a straight flush bets or raises on the river when possible. Quads on the board with a weak kicker don’t earn that treatment. A beginner can still call too much with one pair in a crowded pot.
+
+Attentive players weigh position, the price, players still to act, draws, earlier raises, repeated bets and check-raises. They estimate likely starting hands from public betting. A regular might release pocket tens to a bet and a raise on an 8–5–3 flop after seeing a usually passive opponent raise. A recent bluff can persuade the same regular to pay, especially at a better price.
+
+An attentive opponent remembers at most one impression per person and two to four people in total. The impression fades each hand and expires after six to ten more deals, depending on skill. A fresh observation can replace it. Only exposed hands can leave an impression of a bluff or a strong showdown. Folded cards, mucked cards and the future board stay private. The game stores one short betting summary per seat for the current hand and carries these impressions in the player's existing mood record. Earlier saves build impressions from subsequent actions.
+
+Winning at least 15 big blinds can widen a player’s range for the next three hands. A player protecting a lead passes on more marginal hands instead. Drinking, fatigue and tilt can erode attention until even an expert focuses on their own cards. Drinking, fatigue and visible distress can also lower the SQL Circle, down to zero. Someone who conceals their temper can make worse decisions without becoming easier to read.
+
 ### Reading confidence
 
 On your turn, tap an opponent’s seat and choose **SQL Read** in their profile. The button shows the required SQL Circle from 0 to VIII. You can browse profiles freely. Players yet to act and opponents who shoved on this street are eligible. Folded players and earlier all-ins are excluded.
@@ -84,6 +94,7 @@ The device-local Saturday identifies the weekend. Finish or forfeit an older ent
 ## Decision log
 
 - 2026-12-31. Cap each cash visit, let winners and short stacks leave between hands and keep breaks across menu visits. Play one card sound on each accepted fold.
+- 2026-12-31. Give cash and Open players a limited memory of public actions, changing attention and a common understanding of strong river hands. Keep each SQL Read about apparent confidence.
 
 - 2026-12-30. Give priority to adventurers who reach the cash table during a town break. Keep the regular, player chair, minimum buy-in, private notes and existing hand settlement.
 
