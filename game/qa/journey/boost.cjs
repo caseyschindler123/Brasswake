@@ -165,7 +165,7 @@ async function boostAvailability(ctx){
   // Start the next attack with a partial answer. Check the real editor,
   // including a comment whose text must never become a clause boundary.
   const projection=(await page.evaluate(()=>__bw.F.task.sql)).match(/^\s*SELECT\s+(.+?)\s+FROM\b/is);
-  assert.ok(projection,'Expected a Circle I query with a projection');
+  assert.ok(projection,'Expected an opening query with a projection');
   const working='select /* FROM my notes */ '+projection[1];
   await editor.fill(working);
   const assist=page.locator('[data-menu-action="combat.assist"]:visible');

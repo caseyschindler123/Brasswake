@@ -54,6 +54,22 @@ test('Only the missing or incorrect name changes, even with quoted names and a q
   assert.equal(text(apply(start(right))),right);
 });
 
+test('Equivalent numeric spellings and a matching sort alias retain the player’s SQL', () => {
+  const sql = 'SELECT name, city AS town FROM customers WHERE balance > 100.0 ORDER BY town';
+  assert.equal(text(apply(start(sql))),sql);
+  const quoted = 'SELECT name, [city] AS [Town] FROM [customers] WHERE balance > 100 ORDER BY [Town]';
+  assert.equal(text(apply(start(quoted))),quoted);
+});
+
+test('A single joined source uses both entered aliases and preserves qualified columns', () => {
+  const solution = 'SELECT p.name, o.amount FROM customers p JOIN orders o ON o.id = p.id WHERE o.amount > 5';
+  const draft = 'SELECT c.name, a.amount FROM customers c JOIN orders a';
+  const one = apply(start(draft), solution);
+  assert.equal(text(one),draft + ' ON ⟦join condition⟧ WHERE ⟦condition⟧');
+  const two = apply(one,solution);
+  assert.equal(text(two),draft + ' ON ⟦join condition⟧ WHERE a.amount > 5');
+});
+
 test('Unsafe splices stay in the guided copy with a clue, without executing a statement', () => {
   for (const source of ["SELECT 'unfinished", 'SELECT count(', 'SELECT a FROM t; DELETE FROM t;',
     'WITH c AS (SELECT * FROM customers) SELECT * FROM c', 'SELECT name FROM (SELECT * FROM customers)']) {

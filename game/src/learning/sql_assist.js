@@ -282,7 +282,7 @@ const SqlAssist = (() => {
     return fields;
   }
 
-  function repairBody(tokens, body, qualifier, marker) {
+  function repairBody(tokens, body, qualifier, marker, clause) {
     const have = comparable(tokens, qualifier), want = comparable(tokenize(body).tokens, qualifier);
     let i = 0;
     while (i < have.length && i < want.length && have[i].key === want[i].key) i++;
@@ -306,9 +306,12 @@ const SqlAssist = (() => {
     }
     if (a !== i) return;
     const token = have[i];
-    const literal = t => /^(?:'|\d)/.test(t.text);
-    const typo = b === i && (columns(want) && columns(have) ||
-      i === 2 && have.length === 3 && /^[<>=!]+$/.test(have[1].key) && literal(token) && literal(want[i]));
+    // Sort keys may be aliases. Leave them and equivalent numeric spellings
+    // alone, even if the reference uses the underlying column or an integer.
+    const differentValue = /^'.*'$/s.test(token.text) && /^'.*'$/s.test(want[i].text) ||
+      [token,want[i]].every(t => Number.isFinite(Number(t.text))) && Number(token.text) !== Number(want[i].text);
+    const typo = b === i && (clause === 'SELECT' && columns(want) && columns(have) ||
+      i === 2 && have.length === 3 && /^[<>=!]+$/.test(have[1].key) && differentValue);
     if (!isGap(token) && !typo) return;
     const start = token.start === token.at ? want[i].start : want[i].at;
     return {start:token.at, end:token.end, text:marker || body.slice(start,want[b].end)};
@@ -389,7 +392,7 @@ const SqlAssist = (() => {
           edits.push({start:tokens[0].at, end:tokens[0].end, text:visible ? expected[0].text : part.marker});
         continue;
       }
-      const edit = repairBody(tokens, body, qualifier, !visible && part.marker);
+      const edit = repairBody(tokens, body, qualifier, !visible && part.marker, part.key);
       if (edit) edits.push(edit);
     }
     // Equal offsets occur when the last written clause also has an open field.
