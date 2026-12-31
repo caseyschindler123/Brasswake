@@ -1156,10 +1156,14 @@
   // In the oblique town projection, the long axis of a diagonal profile
   // recedes into the ground plane while the legs and posts remain upright.
   const projectedProfiles = new WeakMap();
+  function noteCreaturePaint(start){
+    peakCreatureMs=Math.max(peakCreatureMs,Math.round(performance.now()-start));
+  }
   function projectCreatureProfile(image, slope) {
     let poses = projectedProfiles.get(image);
     if (!poses) projectedProfiles.set(image, poses = new Map());
     if (poses.has(slope)) return poses.get(slope);
+    const start=performance.now();
     const pad = Math.ceil(image.width * Math.abs(slope) / 2);
     const canvas = mk(image.width,image.height + 2 * pad);
     const ctx = canvas.getContext('2d');
@@ -1171,6 +1175,7 @@
     canvas.originX = center;
     canvas.originY = image.height + pad;
     poses.set(slope,canvas);
+    noteCreaturePaint(start);
     return canvas;
   }
   const CREATURE_SCALES=new WeakMap();
@@ -1192,7 +1197,7 @@
     }).filter(n=>n>0);
     const floor=heights.length?CREATURE_MIN_HEIGHT/Math.min(...heights):scale;
     CREATURE_SCALES.set(sprite,floor);
-    peakCreatureMs=Math.max(peakCreatureMs,Math.round(performance.now()-start));
+    noteCreaturePaint(start);
     return Math.max(scale*ratio,floor);
   }
   function actorEdge(image){

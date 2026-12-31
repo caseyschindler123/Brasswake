@@ -16,13 +16,15 @@ test('coastal first-use sheet keeps the full atlas coordinates and falls back be
   const main={},aux={naturalWidth:1600,naturalHeight:440},draws=[];
   const IMG={'mobwalk.webp':{im:main,ok:true},'mobwalk-coast.webp':{im:aux,ok:false}};
   const cut=vm.runInNewContext(src.slice(src.indexOf('  const have = name'),src.indexOf('  const lw = im'))+';cut',{
-    AD,IMG,ACUT:{},mk:()=>({getContext:()=>({drawImage:(...args)=>draws.push(args)})})
+    performance,noteCreaturePaint:()=>measured++,AD,IMG,ACUT:{},mk:()=>({getContext:()=>({drawImage:(...args)=>draws.push(args)})})
   });
+  let measured=0;
   const row=AD.mobs.walk,first=cut('mobwalk.webp',0,row.b102*88,100,88);
   assert.deepEqual(draws.pop().slice(0,3),[main,0,88]);
   IMG['mobwalk-coast.webp'].ok=true;
   assert.equal(cut('mobwalk.webp',0,88,100,88),first);
   assert.equal(draws.length,0,'no second canvas or repaint on late arrival');
+  assert.equal(measured,1,'only a new frame is timed');
   for(const [j,k] of ['b102','b103','b104','a2','a4'].entries()){
     for(let i=1;i<16;i++){
       cut('mobwalk.webp',100*i,row[k]*88,100,88);

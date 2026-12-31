@@ -88,6 +88,7 @@ const Scene = (() => {
   function cut(name,x,y,w,h){
     const key=name+':'+x+','+y;
     if(ACUT[key])return ACUT[key];
+    const start=name==='mobwalk.webp'?performance.now():null;
     let source=IMG[name].im;
     if(name==='mobwalk.webp'&&w===100&&h===88&&have(coastWalk)){
       const im=IMG[coastWalk].im,row=coastRows.indexOf(y/h);
@@ -97,6 +98,7 @@ const Scene = (() => {
     }
     const c=mk(w,h);
     c.getContext('2d').drawImage(source,x,y,w,h,0,0,w,h);
+    if(start!==null)noteCreaturePaint(start);
     c.hr=1;
     return ACUT[key]=c;
   }
