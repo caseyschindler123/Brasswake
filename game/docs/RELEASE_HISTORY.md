@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Clothing and armor fitting
+
+On 2026-12-31 UTC [PR #132](https://github.com/caseyschindler123/Brasswake/pull/132) shipped `748d7fc89bb2ca3e990f02963ec3cdf42a87ac6a` as `82dd0621`. Both [character renderers](artwork/characters.md#fitting-a-new-pose) skip the scan for the feet when body height is known and read dye pixels only on eligible rows. Artwork, cache limits and eviction order stay the same.
+
+[Comparisons](character-assets/renderer-revisions.md#clothing-measurements-and-dye) matched 4,756 source cells per engine. Over 207 sample poses the median WebKit time for measurement and tinting fell from 135 to 45 ms in the main renderer and 142 to 55 ms in the field painter. Three paired Chromium phone walks at 115% zoom measured 32.96 versus 33.51 median FPS with considerable variation. Physical iPhone speed, heat and crash frequency remain unverified.
+
+[Examination](https://github.com/caseyschindler123/Brasswake/actions/runs/52864989304) passed 762 checks and 205 browser journeys. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52870811123) passed 27 hosted journeys across desktop Chromium and emulated phones in Chromium and WebKit. The first hosted WebKit job reported a cancelled click sound request after the stale tab export checks. The served sound matched the package. Only that hosted job ran again, with unchanged assertions and no further publication. The public receipt, HTML and offline version matched.
+
+- HTML SHA-256 `115fb17e7dc9dd06d0e20ae98618c83f6da89c0a87a90fb29e91c4245ffbe869`
+- Archive SHA-256 `8ab19eaac9071e3e211b789d937284f0f2e3e17717e7469819f69f658468abc4`
+
 ## Distant travel, clothing storage and Bag preview
 
 On 2026-12-30 UTC [PR #130](https://github.com/caseyschindler123/Brasswake/pull/130) shipped `1041041e84258f02d9a50c5ad8ef6db7760c8bb7` as `3d13e042`. [Distant travelers](world/settlements.md) spread route searches across frames and check the next step against current terrain. [Clothing](artwork/characters.md) keeps native movement samples and the original turn sheets. The [Bag](systems/inventory.md#bag-and-kits) opens with dimmed slots, reveals the items and portrait together and allows access after 1.5 seconds if art stalls.
