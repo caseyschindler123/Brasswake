@@ -4,6 +4,14 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Field shortcuts, loose items and painted displays
+
+On 2026-12-31 UTC [PR #149](https://github.com/caseyschindler123/Brasswake/pull/149) shipped `dd212646f9fdb74296ada0da39807dbe45de8c41`. [Field shortcuts](systems/menus.md#quickbar-and-abilities) use large paintings, category colors and Bag count badges. Hold a shortcut for details without activating it. The [loose-item preview](systems/inventory.md) follows the dropped item and offers Pick up and Leave. A stack keeps its amount controls. The six [household displays](systems/housing.md#weapon-racks-and-armor-stands) fit separate inventory paintings to racks and stands. The [artwork rule](03_ART_STYLE.md#authored-images) requires authored images.
+
+All 906 local developer checks passed. The [first review](https://github.com/caseyschindler123/Brasswake/actions/runs/53034185564) passed 214 browser journeys. The release operator paused at merge confirmation, verified the merged commit and resumed before dispatch. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/53039699498) published the tested package once. All 27 hosted checks passed. Public HTML SHA-256 was `d77178a4a202060aa8da0b9cfeb3af09e7ba9adfc58d766fa51d3f6dacbacad2`.
+
+Testing used phone-sized Chromium and WebKit views and desktop Chromium. Physical phones were not tested. The dark wand remains hard to see against oak.
+
 ## First-use artwork, crash diagnostics and travel
 
 On 2026-12-31 UTC [PR #147](https://github.com/caseyschindler123/Brasswake/pull/147) shipped `7d4d0b14ac6ca9aea7f085ae0330555d74c2569b` (build `12eef99f`). [Coastal walking frames](ARTWORK.md#coastal-walking-frames) and [mounted sheets](artwork/characters.md#motion-and-cache-reuse) keep native pixels and fallbacks. The [local recorder](01_ARCHITECTURE.md#local-crash-report) observes first draws, temporary artwork, painter replies and page transitions. The release also prepares distant crossings during travel, corrects the stadium test route and repairs pursuit and projectile cleanup, fishing checks, farm recovery, stale home selection and reporting database reuse.
