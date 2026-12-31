@@ -894,8 +894,16 @@ async function criminalSnooping(ctx) {
     assert.equal(await page.locator('#combat-context [data-id="snoop"],#combat-context [data-id="steal"],[data-menu-action="bounty.snoop"]').count(),0);
     const action=page.locator('#combat-bar [data-slot="0"][data-id="snoop"]');
     // Tapping selects the contact before the next HUD paint. The previous
-    // slot also says Snoop, but only the selected traveler has visible odds.
-    await action.locator('.action-meta').filter({hasText:/^\d+% unnoticed$/}).waitFor();
+    // slot also says Snoop, but only the selected traveler has odds.
+    await page.locator('#combat-bar [data-id="snoop"][aria-label*="% unnoticed"]').waitFor();
+    assert.equal(await action.getAttribute('data-kind'),'skill');
+    const box=await action.boundingBox();
+    await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+    await page.mouse.down();
+    try {
+      await page.locator('#quick-detail span').filter({hasText:/^\d+% unnoticed$/}).waitFor();
+    } finally { await page.mouse.up(); }
+    assert.equal(await page.locator('[data-menu-page="snoop.bag"]').count(),0);
     assert.equal(await page.evaluate(()=>__bw.Combat.contactIs(Scene.ents().find(e=>e.adventurer?.id===16))),
       true,'The nameplate must select the intended traveler');
     assert.match(await action.getAttribute('aria-label'),/Snoop/);

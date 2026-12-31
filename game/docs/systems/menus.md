@@ -33,12 +33,16 @@ The Bag shows the paper doll, worn slots, item icons, supply counts and gold. Ta
 
 ### Quickbar and abilities
 
+Field shortcuts show their paintings without permanent names, slot numbers or cost labels. Green marks skills, blue marks abilities and brown marks items and equipment. The fixed controls use neutral trim. A Bag count badge shows supply quantities, including zero when depleted. Accessible names keep slot, action, stock and readiness information.
+
+Tap to use a filled shortcut. On the locked field bar, hold a painting for 450 ms to read its name, effect, cost and current restrictions or odds where applicable. Releasing dismisses the card without using the shortcut. Movement cancels inspection. Opening a compatible menu hides the padlock and permits assignment and dragging.
+
 Inside an owned home, **Furnish** uses the tracked task's place next to the minimap. The current task remains selected and returns on leaving. Quests still opens from the field. The furnishing list uses the same gear paintings as the Bag, keeping the room's own artwork references unchanged.
 
 Keep Attack and Recover fixed. The other eight slots accept any mix of learned abilities, active skills, eligible items and weapons. Attack follows the active hand. Assigning a weapon reserves a shortcut. Using it equips that exact weapon, subject to the same level and recovery checks as the Bag. A spellbook assigned for casting takes the active hand when used.
 
 - In the field, tap an empty slot to choose a category and entry. To change a filled slot, tap the closed silver padlock between the fixed controls and the eight slots. The gold open padlock and **Editing** label mean you can replace, move, swap or remove assignments. Tap the open padlock to lock the bar again. A character change, combat entry or one minute without an edit also closes field editing. Only a deliberate padlock toggle plays the corresponding lock or unlock sound.
-- In landscape, Bag and Character use the same rail as the field. Assignment mode keeps field actions inert. Choose **Add to quickbar** and a destination, or drag a usable entry onto a numbered slot. Moving an existing binding onto another swaps them. In portrait, drop directly on the bottom bar. The numbered picker also supports taps and keyboard input. The button press must still match the character, page, binding and edit state on release.
+- In landscape, Bag and Character use the same rail as the field. Assignment mode keeps field actions inert. Choose **Add to quickbar** and a destination, or drag a usable entry onto a slot. Moving an existing binding onto another swaps them. In portrait, drop directly on the bottom bar. The numbered picker also supports taps and keyboard input. The button press must still match the character, page, binding and edit state on release.
 - Skill tomes open to the learned index with requirement ranks. Available filters by training and Show all includes undiscovered techniques in this skill. Open the details with a tap. Drag a learned icon to assign it. Swipe the label to scroll the book. Use the normal slot picker for actions before a character claims the book. The basic attack stays fixed.
 - Snoop, Steal and Tame have individual icons on the Skills page. Select a target and use an assigned slot. Fishing and gathering still begin at their locations. Brace, Hide and Backstab also stay on assigned slots. Encounter-specific orders stay contextual.
 
@@ -164,6 +168,8 @@ Choose **Compare interiors** for five two-minute walks on the same Tallyport rou
 The first order is P, S, R, T, Q. Pick any one from **Performance tests** to isolate a case. These switches never apply to a personal save. In the draft, auto means the previous walk started this one. The final columns show the [last interval](../01_ARCHITECTURE.md#interior-comparison-and-last-interval), including repeated character images, building work and canvas requests.
 
 ## Decision log
+
+- 2026-12-31. Use painted field shortcuts, Bag count badges and hold details while preserving field locking and menu assignment.
 
 - 2026-12-31. Move the stadium test turn one tile west onto the road to avoid a solid ridge. Keep the 282-step mixed and 110-step stadium laps and ordinary player collision unchanged.
 

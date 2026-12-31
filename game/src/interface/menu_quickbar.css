@@ -79,7 +79,7 @@
 #combat-bar.speech-theft .combat-basics { display:flex; }
 #combat-bar.speech-theft .combat-techniques { display:none; }
 @media (orientation:landscape) and (min-width:560px) {
-  #app:not(.prologue) { --rail-width:clamp(148px,20%,188px); }
+  #app:not(.prologue) { --rail-width:clamp(148px,17.5%,188px); }
   #app:not(.prologue) #combat-bar:not(.speech-theft) {
     --slot-height:clamp(44px,calc((100dvh - var(--hud-bottom,48px) - var(--home-gap,0px) - 134px) / 5),72px);
     height:auto;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:var(--slot-height);
@@ -241,3 +241,54 @@
 #app:has(> #registered-menu[data-quickbar]) #combat-bar :is(.combat-lock,.combat-first-cue) { display:none; }
 #combat-bar [data-slot].gear-drop-hover { outline:3px solid #efcf81; background:#254837; }
 [data-skill-bind] { touch-action:none; cursor:grab; }
+
+/* Keep the painted field shortcuts separate from lessons and the sparring controls. */
+#app:not(.prologue) #combat-bar:not(.speech-theft) .combat-action {
+  --tile:#58381e; --glow:#81502a; --shade:#342112; --rim:#ae814c;
+  border-color:var(--rim); border-radius:6px;
+  background:radial-gradient(ellipse at 48% 43%,var(--glow),var(--tile) 58%,var(--shade));
+  box-shadow:inset 0 0 0 1px #130d0abb,inset 0 2px 3px #ffefbd42,0 1px 2px #0e0805;
+  -webkit-touch-callout:none;
+}
+#app:not(.prologue) #combat-bar:not(.speech-theft) .combat-action:is(.basic,[data-id=""]) {
+  --tile:#423829; --glow:#66543c; --shade:#241b16; --rim:#9f8054;
+}
+#app:not(.prologue) #combat-bar:not(.speech-theft) .combat-action[data-kind="skill"] {
+  --tile:#263e32; --glow:#46614a; --shade:#132921; --rim:#819066;
+}
+#app:not(.prologue) #combat-bar:not(.speech-theft) .combat-action[data-kind="action"] {
+  --tile:#20374a; --glow:#32526c; --shade:#12202e; --rim:#6a8895;
+}
+#app:not(.prologue) #combat-bar:not(.speech-theft) .combat-action:is(.equipped,[aria-pressed=true]) {
+  border-color:#c8e4a5; box-shadow:inset 0 0 5px 2px #a4db78b3;
+}
+#app:not(.prologue) #combat-bar:not(.speech-theft) .combat-action:is(.holding,.gear-drop-hover,.technique-drop-hover) {
+  border-color:#ffdf9b; box-shadow:inset 0 0 0 2px #ffdc8a,0 0 5px #ffda8688;
+}
+#app:not(.prologue) #combat-bar:not(.speech-theft) .combat-action :is(.action-slot,.action-label,.action-meta) { display:none; }
+#app:not(.prologue) #combat-bar:not(.speech-theft) .combat-action .action-art {
+  position:absolute; height:100%; width:auto; aspect-ratio:1; max-width:100%;
+  display:grid; place-items:center; line-height:1; font-size:25px;
+}
+#app:not(.prologue) #combat-bar:not(.speech-theft) .combat-action .action-art .ico { transform:scale(.91); }
+#combat-bar .combat-action .menu-inventory-count {
+  box-sizing:border-box; font:700 13px/18px var(--body); min-width:18px; height:18px; text-align:center;
+  box-shadow:0 0 0 1px #c89b5c96,0 1px 3px #110b06; inset:auto 3px 3px auto; z-index:3;
+}
+#quick-detail {
+  position:fixed; pointer-events:none; z-index:120; box-sizing:border-box;
+  width:min(200px,90vw); padding:12px 14px; text-align:left; overflow-wrap:anywhere;
+  background:#eed5a1 url(art/ui/parch.webp) center/cover; color:#63411e;
+  border:2px solid #593516; border-radius:9px;
+  box-shadow:inset 0 0 0 1px #d5a95e,inset 0 0 0 3px #6241238f,inset 0 0 13px #61300f6e,0 5px 15px #1008007a;
+  font:600 15px/1.22 var(--body);
+}
+#quick-detail b { display:block; font:700 19px/1.15 var(--title); color:#3c200b; margin-bottom:3px; }
+#quick-detail span { display:block; }
+#quick-detail.compact { width:min(136px,80vw); padding:11px 9px; font-size:14px; }
+#quick-detail.compact b { font-size:17px; }
+#quick-detail::after {
+  content:""; position:absolute; background:#efd6a6; border-right:2px solid #593516; border-bottom:2px solid #593516;
+  width:12px; height:12px; bottom:-8px; left:calc(var(--tip) - 7px); transform:rotate(45deg);
+}
+#quick-detail.side::after { left:auto; right:-8px; top:calc(var(--tip) - 7px); transform:rotate(-45deg); }

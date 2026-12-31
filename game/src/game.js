@@ -7417,6 +7417,7 @@
     const view=combatView({catalog:false});
     const visible=!!view&&sceneUp&&tab==='world'&&$('#title').hidden&&!boatActive()&&!Q&&!DU&&!ODX&&!FI&&!WH&&!BJ&&!PK&&$('#enc').hidden&&$('#sheet').hidden&&!SB&&$('#coach').hidden;
     const barHidden=!visible||F?.st==='prompt'||!!F?.over;
+    if (railHold && (barHidden || !validRailHold(railHold))) cancelRailHold();
     if(bar.hidden!==barHidden){bar.hidden=barHidden;fitPanel();}
     const autoResult=!F&&combatAutoResult?.until>now?combatAutoResult:null;
     target.hidden=!visible||!view?.target;
@@ -7456,8 +7457,9 @@
     const bindings=bindingContext();
     const actions=[...view.actions.filter(a=>a.id.startsWith('basic.')||a.id==='recover')
       .map(a=>({...a,slot:null})),...slots.map((ref,slot)=>quickAction(ref,slot,view,bindings))];
-    const key=JSON.stringify(actions.map(a=>[a.id,a.name,a.slot,a.quickIcon]));
+    const key=JSON.stringify(actions.map(a=>[a.id,a.name,a.slot,a.quickIcon,slots[a.slot]?.kind,a.stock!=null]));
     if(bar.dataset.layout!==key){
+      cancelRailHold();
       const previousSlots = new Map(Array.from(bar.querySelectorAll('.combat-techniques [data-slot]'),
         button => [button.dataset.slot, button]));
       bar.dataset.layout=key;
@@ -7489,6 +7491,9 @@
     actions.forEach((a,index)=>{
       const button=buttons[index];if(!button)return;
       const stock=a.stock ?? null;
+      railActions.set(button,a);
+      const badge=button.querySelector('.menu-inventory-count');
+      if (badge && badge.textContent!==String(stock)) badge.textContent=String(stock);
       const edit=editing||assigning;
       button.disabled=!edit && stock===0;
       button.inert=edit&&a.slot===null;
@@ -7512,17 +7517,14 @@
       if(cooling)button.style.setProperty('--technique-angle',Math.round(fraction*360)+'deg');
       button.title=a.repeating?'Tap again to stop attacking':[reason||(a.countercast?'Countercast ready.':a.description)||a.name,lock].filter(Boolean).join(' · ');
       const label=(a.slot!==null?'Slot '+(a.slot+1)+': ':'')+a.name+(stock!==null?' · '+stock+' left':'')+(a.targetName?(a.name==='Snoop'?' · ':' from ')+a.targetName:'')+
+        (a.mana?' · '+a.mana+' mana':a.stamina?' · '+a.stamina+' stamina':'')+
+        (a.id==='hide'&&CONCEAL.hidden?' · '+Math.ceil(CONCEAL.steps)+' steps':'')+
         (a.odds?' · '+a.odds:'')+(a.countercast?' · Countercast ready':'')+(a.sqlRequired?' · SQL required':'')+(lock?' · '+lock:'')+
         (a.repeating?' · Tap again to stop':reason?' · '+reason:'');
       const accessible=edit&&a.slot!==null?'Edit slot '+(a.slot+1)+' · '+a.name:
         a.id.startsWith('basic.')?'Attack · '+label:label;
       if(button.getAttribute('aria-label')!==accessible)button.setAttribute('aria-label',accessible);
       button.querySelector('.action-recovery i').style.width=(ready?100:a.eligible?Math.round(100*(a.recoveryFraction||0)):0)+'%';
-      const meta=button.querySelector('.action-meta'),text=a.effect==='covert'?(a.reason||a.odds||a.targetName||''):a.id==='hide'&&CONCEAL.hidden?Math.ceil(CONCEAL.steps)+' steps':a.eligible&&!ready?Math.max(.1,a.remaining||view.recovery.remaining).toFixed(1)+'s':a.mana?a.mana+' mana':a.stamina?a.stamina+' stam.':'';
-      const detail=view.casting?.id===a.id?'Cast '+view.casting.remaining.toFixed(1)+'s':
-        a.techniqueRemaining>0?'All '+a.techniqueRemaining.toFixed(1)+'s':a.active?'In hand':
-        stock!==null && (ready||!stock||!a.eligible)?stock+' left':a.countercast&&ready?'Countercast':text;
-      if(meta.textContent!==detail)meta.textContent=detail;
     });
     if(!target.hidden){
       const t=view.target;
@@ -7565,7 +7567,17 @@
       }
     });
     // The scene restores controls outside the navigation bar by stable ID.
-    if (Number.isInteger(action.slot)) button.id = 'hud-action-slot-' + action.slot;
+    if (Number.isInteger(action.slot)) {
+      button.id = 'hud-action-slot-' + action.slot;
+      const kind = quickSlots()[action.slot]?.kind;
+      if (kind) button.dataset.kind = kind === 'weapon' ? 'item' : kind;
+      if (action.stock != null && kind === 'item') {
+        const badge=document.createElement('span');
+        badge.className='menu-inventory-count';
+        badge.setAttribute('aria-hidden','true');
+        button.append(badge);
+      }
+    }
     if (handler) button.setAttribute('data-a', handler);
     return button.outerHTML;
   }
@@ -7648,7 +7660,7 @@
     const reason = quickItemReason(option) || live?.reason;
     const remaining = live?.remaining || (option.item ? Combat.swapLeft?.() : Combat.itemLeft?.(!!option.healing)) || 0;
     return {...live,id:option.action || ref.kind,name:option.name,slot,stock:option.item ? null : option.count,
-      quickIcon:option.icon,active:option.active,reason,remaining,eligible:!reason || remaining > 0,
+      quickIcon:option.icon,active:option.active,reason,remaining,healing:option.healing,note:option.note,eligible:!reason || remaining > 0,
       ready:!reason && !remaining && (!live || live.ready)};
   }
 
@@ -7766,7 +7778,70 @@
 
   // The same DOM node survives loadout changes. Never execute a different action
   // on release if combat, character selection or the timed edit lock changed.
-  let railTouch;
+  // Inspect the most recent HUD projection. Don't run a second combat simulation
+  // or resolve the bag again while a finger is resting on a shortcut.
+  const railActions=new WeakMap();
+  let railTouch, railHold, inspectedButton;
+  function validRailHold(hold) {
+    const {button,actor,ref}=hold;
+    return actor===S && button.isConnected && !button.disabled &&
+      !button.closest('[hidden],[inert],.editing') && !registeredMenus.current() &&
+      Quickbar.same(ref,quickSlots()[Number(button.dataset.slot)]);
+  }
+  function cancelRailHold() {
+    if (!railHold) return;
+    clearTimeout(railHold.timer);
+    railHold.card?.remove();
+    railHold.button.classList.remove('holding');
+    railHold=null;
+  }
+  const rail=$('#combat-bar');
+  rail.addEventListener('contextmenu',event=>{
+    if (event.target.closest('.combat-action')) event.preventDefault();
+  });
+  rail.addEventListener('pointerdown',event=>{
+    cancelRailHold();
+    inspectedButton=null;
+    const button=event.target.closest('.combat-action');
+    if (!button?.dataset.id || !event.isPrimary || event.button!==0 || !railActions.has(button)) return;
+    const hold={button,actor:S,ref:quickSlots()[Number(button.dataset.slot)],
+      x:event.clientX,y:event.clientY,pointer:event.pointerId};
+    if (!validRailHold(hold)) return;
+    railHold=hold;
+    hold.timer=setTimeout(()=>{
+      if (!validRailHold(hold)) return cancelRailHold();
+      inspectedButton=button;
+      const action=railActions.get(button);
+      const extra=action.id==='hide'&&CONCEAL.hidden ? Math.ceil(CONCEAL.steps)+' steps' :
+        action.effect==='bandage' ? 'Treat wounds with a bandage' :
+        action.effect==='draught' ? 'Drink to restore health' :
+        action.id==='recover' ? 'Restore mana and stamina' :
+        action.id==='weapon'&&!action.active ? 'Equip this weapon' : '';
+      hold.card=MenuQuickbar.showDetail(rail,button,action,extra);
+      button.classList.add('holding');
+    },450);
+  },true);
+  document.addEventListener('pointermove',event=>{
+    if (railHold && event.pointerId===railHold.pointer &&
+        Math.hypot(event.clientX-railHold.x,event.clientY-railHold.y)>=8) {
+      inspectedButton=railHold.button;
+      cancelRailHold();
+    }
+  },true);
+  for (const type of ['pointerup','pointercancel']) document.addEventListener(type,event=>{
+    if (railHold?.pointer===event.pointerId) cancelRailHold();
+  },true);
+  window.addEventListener('resize',cancelRailHold);
+  window.addEventListener('blur',cancelRailHold);
+  document.addEventListener('visibilitychange',cancelRailHold);
+  rail.addEventListener('click',event=>{
+    if (event.detail && inspectedButton?.contains(event.target)) {
+      inspectedButton=null;
+      railTouch=null;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  },true);
   const quickButton = event => event.target.closest('button[data-slot], button[data-quick-lock]');
   $('#combat-bar').addEventListener('pointerdown',event=>{
     const button = quickButton(event);

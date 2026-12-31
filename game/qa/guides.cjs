@@ -21,6 +21,7 @@ const patterns={
   'interface/menu_market_host.js':'menus','interface/menu_shop_host.js':'menus',
   'interface/menu_components.js':'menus','interface/menu_components.css':'menus',
   'interface/menu_trade.js':'menus','interface/menu_bag.js':'menus',
+  'interface/menu_quickbar.js':'menus','menu_activity_loot.js':'menus','scene_estates.js':'assets',
   'interface/menu_shell.js':'menus','interface/menu_registry.js':'menus',
   'equipment_rules.js':'equipment','painted_gear.js':'assets',
   'npc_appearance.js':'npcs',

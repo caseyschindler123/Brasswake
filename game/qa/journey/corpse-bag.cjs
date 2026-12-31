@@ -7,7 +7,8 @@ async function run(ctx){
   const bandage=page.locator('#combat-bar .combat-action:visible').filter({hasText:'Bandage'});
   await bandage.waitFor();
   assert.ok(await bandage.isDisabled());
-  assert.match(await bandage.innerText(),/0 left/);
+  assert.equal(await bandage.locator('.menu-inventory-count:visible').innerText(),'0');
+  assert.match(await bandage.getAttribute('aria-label'),/0 left/);
   const id=await page.evaluate(()=>{
     const {S,makeItem,dropBody,save,surfaceBodies}=__bw;
     const weapon=makeItem('common',1,'weapon','swords');

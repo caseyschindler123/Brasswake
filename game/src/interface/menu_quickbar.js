@@ -134,6 +134,53 @@ const MenuQuickbar = (() => {
     const warning = conflict && 'Hide shared an old slot. Use Skills → Hiding to choose a free one.';
     return {rows,actions,grid:true,message:warning || (!rows.length ? filter === 'available' ? 'No learned abilities match your ranks yet. Choose Show all to see where to learn them.' : 'No learned abilities yet. Choose Show all to explore.' : undefined)};
   }
-  return Object.freeze({commands,bind,ability,abilities,skill,grid,labels,actionIcon,paintAction});
+  function detailLines(a,extra) {
+    const cost=a.mana ? a.mana+' mana' : a.stamina ? a.stamina+' stamina' : '';
+    const summary=a.id==='swords.cross-cut' ? a.power+'× sword damage' :
+      a.id==='hide' && a.name==='Reveal' ? 'Leave cover' :
+      typeof a.healing==='number' ? 'Restores '+a.healing+' HP' :
+      skills[a.id]?.[1].split('. ')[0] || a.description?.split('. ')[0] || a.note;
+    const status=a.odds || (a.repeating ? 'Tap to stop attacking' : a.active ? 'In hand' :
+      a.techniqueRemaining>0 ? 'Abilities ready in '+a.techniqueRemaining.toFixed(1)+'s' :
+      a.remaining>0 ? 'Ready in '+a.remaining.toFixed(1)+'s' :
+      a.countercast ? 'Countercast ready' : a.reason);
+    return [...new Set([summary, cost, extra, status].filter(Boolean))];
+  }
+
+  function showDetail(rail,button,action,extra) {
+    const card=document.createElement('div');
+    card.id='quick-detail';
+    card.setAttribute('role','tooltip');
+    const name=document.createElement('b');
+    name.textContent=action.name;
+    card.append(name);
+    for (const line of detailLines(action,extra)) {
+      const part=document.createElement('span');
+      part.textContent=line;
+      card.append(part);
+    }
+    const bar=rail.getBoundingClientRect(), r=button.getBoundingClientRect();
+    const side=bar.left>bar.width;
+    card.classList.toggle('side',side);
+    if (!side && innerWidth<=420) card.classList.add('compact');
+    document.body.append(card);
+    const x=r.left+r.width/2, y=r.top+r.height/2;
+    const clamp=(value,limit)=>Math.max(6,Math.min(value,limit-6));
+    const w=card.offsetWidth,h=card.offsetHeight;
+    // Use the gap between movement and navigation for a central portrait slot.
+    let left=clamp(side ? bar.left-w-12 : x-w/2, innerWidth-w);
+    if (!side) {
+      const stick=document.querySelector('.movement-joystick')?.getBoundingClientRect();
+      const nav=document.querySelector('#nav .nav-destinations')?.getBoundingClientRect();
+      if (stick && nav && nav.left-stick.right>=w+6 && x>stick.right+12 && x<nav.left-12)
+        left=Math.max(stick.right+3,Math.min(left,nav.left-w-3));
+    }
+    const top=clamp(side ? y-h/2 : bar.top-h-12, innerHeight-h);
+    card.style.left=left+'px';
+    card.style.top=top+'px';
+    card.style.setProperty('--tip',(side ? y-top : x-left)+'px');
+    return card;
+  }
+  return Object.freeze({detailLines,showDetail,commands,bind,ability,abilities,skill,grid,labels,actionIcon,paintAction});
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuQuickbar;
