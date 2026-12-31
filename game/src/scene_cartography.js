@@ -330,6 +330,28 @@
         destination('civic' + r, r, 'poi', b.name, [b.x + (b.w >> 1), b.y + (b.h >> 1)], nearest(...entry, 3, accessible));
       }
     }
+    if (m.livingWaters) {
+      // These are surveyed dry approaches, not promises of a live patch. Keep
+      // existing station IDs, travel rights and stock independent of the guide.
+      const banks=[[945,2121],[1622,2688],[1330,1941],[1105,1640],
+        [384,1329],[1552,1132],[1565,474],[834,737]];
+      banks.forEach(([bx,by],index)=>{
+        const r=index+1;
+        const at=nearest(bx,by,5,(x,y)=>{
+          if(!accessible(x,y)||!chartDry(m,x,y))return false;
+          return fishingShoreOffsets.some(([dx,dy])=>{
+            const target={x:x+dx,y:y+dy};
+            const water=BoatRoutes.fishableWater(m,{x,y},target);
+            return water?.patchReachable&&FishingCatalog.eligible({
+              site:water,profile:water,skill:0,tackle:'plain',access:'shore',time:.5
+            }).some(row=>!row.denominator);
+          });
+        });
+        if(!at)return;
+        const bank=destination('bank:'+r,r,'waterside',host.regionName(r)+' fishing bank',at,at);
+        bank.bankGuide=true;
+      });
+    }
     for (const e of m.ents) {
       const site = [e.x, e.y], r = e.r;
       if (e.kind === 'stairs') {

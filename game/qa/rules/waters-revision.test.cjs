@@ -33,3 +33,25 @@ test('terrain revision is strict, scoped and independent of surface survey migra
     assert.equal(saved.worlds[0].watersRevision,1);
   }
 });
+
+test('an island, a discovery pocket and adjacent ordinary water never publish one combined patch',()=>{
+  const cast=require('../../src/fishing_cast');
+  const profile=(x,y)=>x<8||x>13||y<10||y>11?null:{
+    bodyId:'outer-sea',region:1,habitat:'salt-cove',salinity:'salt',depth:'mid',openWater:true,
+    ...(x<12?{islandId:'O1'}:{}),...(x<10?{discoveryId:'fish-test'}:{})
+  };
+  const targets=[];
+  for(let y=10;y<=11;y++)for(let x=8;x<=13;x++)targets.push({...profile(x,y),x,y});
+  const stamps=new Set();
+  for(let t=0;t<72000;t+=6000){
+    const active=cast.patches({uid:'visitor'},0,targets,profile,1800000000000+t,{});
+    for(const site of active){
+      stamps.add(site.x>>1);
+      for(const [x,y] of site.patchTiles){
+        assert.equal(profile(x,y).islandId,site.islandId);
+        assert.equal(profile(x,y).discoveryId,site.discoveryId);
+      }
+    }
+  }
+  assert.equal(stamps.size,3);
+});

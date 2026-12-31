@@ -14,6 +14,8 @@ Equip the starter fishing rod in the Bag’s Weapon slot. The actor carries it t
 
 **Fishing in shallow water.** Walk into the shallows on foot and stop with the water around your knees. Equip a rod and aim at a fishing spot within the usual shore range. You can set the hook and reel in from there. Once you start swimming, return to shallow water or the bank to cast again.
 
+**Planned map guidance.** Look for your town’s fishing bank on the personal map. Follow the route there, then check for green water and inspect the patch. A bank marker indicates an approach, not a guarantee of stock. Offshore landmarks lead to more distant sailing destinations as you explore. These are waypoint destinations without fast travel.
+
 **Planned shoreline fishing.** The line can cross bare shallows to reach a deeper run. The landing tile determines fishing suitability. Look for a green patch beyond the beach wash, beside a reed bed, or along the deeper edge of submerged gravel. Thin wash, running streams and surveyed rapid crests are excluded. A shallow reed or rocky margin needs adjacent open refuge. Small vegetated ponds and distinct pools at the ends of streams can shelter fish in their own connected pockets. Ice holes keep their existing casting rules.
 
 The [casting checks](../../src/boat_routes.js) use the same surveyed bed as movement. Wading depths count as shallow fishing water. A swimming edge counts as middle water. The deepest band still needs a suitable deep fishing habitat. The [patch builder](../../src/fishing_cast.js) checks the resulting eligibility for each water tile before grouping the highlights. [Station fitting](../../src/scene_cartography.js) preserves a usable dry approach and tries moving the float within range on the same body and reach before searching for another bank. Station IDs, allowance ownership, tackle checks and reserved outcomes stay attached to their original records.
@@ -63,6 +65,8 @@ A full hold leaves the paid cast pending on its original hull across reloads and
 Compare integer milligrams. [FishingCatalog](../../src/fishing_catalog.js) rounds catch mass once to the species resolution. For ceilings up to 100 g, 2.5 kg, 50 kg and above, use 10, 1,000, 10,000 and 100,000 mg respectively. [FishingRecords](../../src/fishing_records.js) replaces a best only on a strictly heavier catch.
 
 ## Decision log
+
+- 2026-12-31. Plan a dry bank marker per town. Separate discovery and island patch boundaries while preserving ordinary patch identity and shared cell reservations.
 
 - 2026-12-31. Share hull calculations within each survey and invalidate fishing geometry when ice changes.
 
