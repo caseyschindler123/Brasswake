@@ -18,6 +18,16 @@ const CrashRecorder = (() => {
     'terrainBuilds','terrainFallbacks','regionalBuilds'];
   const previousLength=metrics.indexOf('navigation')+3;
   const integer = n => Number.isSafeInteger(n) && n >= 0;
+  // Keep the original 53 columns readable by an older, offline launch.
+  const artColumns=['uptimeMs','workerPeakBytes','lastJobType','lastJobAgeMs','transientBytes','peakTransientBytes'];
+  const jobTypes=['paint','gait','rack'];
+  const flag=value=>typeof value==='boolean' ? Number(value) : null;
+  const bit=value=>value===0||value===1?value:null;
+  const count=value=>integer(value)?value:null;
+  function artwork(at,state){
+    return [at,count(state.workerPeakBytes),jobTypes.indexOf(state.lastJobType)+1||null,
+      count(state.lastJobAgeMs),count(state.transientBytes),count(state.peakTransientBytes)];
+  }
   function valid(s) {
     return s && integer(s.start) && typeof s.build === 'string' && /^[a-f0-9]{8}$/.test(s.build)
       && typeof s.standalone === 'boolean' && Array.isArray(s.rows) && s.rows.length <= 18;
@@ -28,27 +38,62 @@ const CrashRecorder = (() => {
     const rows = s.rows.filter(r => Array.isArray(r) && lengths.includes(r.length) &&
       integer(r[0]) && events.has(r[1]) && phases.has(r[2]) && r.slice(3).every(v => v === null || integer(v)))
       .map(r=>r.concat(Array(metrics.length+3-r.length).fill(null)));
-    return {start,build,standalone,rows};
+    const session={start,build,standalone,rows};
+    const life=s.lifecycle;
+    if(life&&typeof life==='object'&&!Array.isArray(life)){
+      const known=session.lifecycle={discarded:bit(life.discarded)};
+      for(const k of ['visible','hidden'])if(integer(life[k]))known[k]=life[k];
+      for(const k of ['pageshow','pagehide']){
+        const pair=life[k];
+        if(Array.isArray(pair)&&pair.length===2&&integer(pair[0]))known[k]=[pair[0],bit(pair[1])];
+      }
+    }
+    if(Array.isArray(s.art)){
+      session.art=s.art.slice(-6).filter(r=>Array.isArray(r)&&r.length===artColumns.length&&
+        r.every(v=>v===null||integer(v))&&(r[2]===null||r[2]>=1&&r[2]<=jobTypes.length)&&
+        rows.some(row=>row[1]==='sample'&&row[0]===r[0]));
+    }
+    return session;
   }
-  function open({storage,origin,build,standalone,now,observe}) {
-    const current = {start:Math.round(origin),build:build.slice(0,8),standalone,rows:[]};
+  function open({storage,origin,build,standalone,now,observe,discarded}) {
+    const lifecycle={discarded:flag(discarded)};
+    const current = {start:Math.round(origin),build:build.slice(0,8),standalone,rows:[],lifecycle};
     if (!valid(current)) current.build='00000000';
     let history = [], saved = false;
-    function record(event) {
+    function append(at,event) {
+      const state=observe(event), phase=state.phase;
+      if(!phases.has(phase))return false;
+      const row=[at,event,phase,...metrics.map(k=>{
+        const v=state[k];
+        return typeof v==='boolean'?Number(v):count(v);
+      })];
+      const sample=event==='sample'&&artwork(at,state);
+      const rows=current.rows;
+      rows.push(row);
+      if(sample){
+        const samples=current.art||=[];
+        samples.push(sample);
+        if(samples.length>6){
+          samples.shift();
+          rows.splice(rows.findIndex(r=>r[1]==='sample'),1);
+        }
+      }
+      if(rows.length>18 && rows.shift()[1]==='sample')current.art.shift();
+      return true;
+    }
+    function record(event,persisted) {
       try {
         if (!events.has(event)) return;
         saved = false;
-        const state = observe();
-        if (!phases.has(state.phase)) return;
-        const row = [Math.round(now()),event,state.phase,...metrics.map(k => {
-          const v=state[k];
-          return typeof v==='boolean' ? Number(v) : integer(v) ? v : null;
-        })];
-        const rows = current.rows;
-        rows.push(row);
-        // Reserve space for transitions even during a long play session.
-        if (rows.filter(r=>r[1]==='sample').length>6) rows.splice(rows.findIndex(r=>r[1]==='sample'),1);
-        if (rows.length>18) rows.shift();
+        const at=Math.round(now());
+        if(!integer(at))return;
+        if(event==='pageshow'||event==='pagehide')lifecycle[event]=[at,flag(persisted)];
+        else if(event==='hidden'||event==='visible')lifecycle[event]=at;
+        // A display or painter observation may fail during a transition.
+        // Keep the trusted timestamp without inventing a game phase.
+        let recorded=false;
+        try { recorded=append(at,event); } catch { /* A lifecycle timestamp can stand alone. */ }
+        if(!recorded&&!Object.hasOwn(lifecycle,event))return;
         const store = storage();
         const raw = store.getItem(key);
         let prior = [];
@@ -69,7 +114,7 @@ const CrashRecorder = (() => {
     }
     function report() {
       record('export');
-      return JSON.stringify({format:'Brasswake crash 1',saved,columns:['uptimeMs','event','phase',...metrics],
+      return JSON.stringify({format:'Brasswake crash 1',saved,columns:['uptimeMs','event','phase',...metrics],artColumns,
         sessions:[...history,current]});
     }
     return {record,report};

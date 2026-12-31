@@ -16472,7 +16472,7 @@
   }
   // Keep only coarse local evidence. Never serialize an error, URL, account or location.
   let crashLog, crashNavigation, crashController;
-  function observeCrash(){
+  function observeCrash(event){
     const scene=sceneUp?Scene.crashState():{};
     const images=CharacterBank.status(), frames=CharacterField.stats(), strips=frames.motion;
     const phase=entry?'loading':openingPresentation()?'picker':startupPending?'startup':
@@ -16483,6 +16483,8 @@
       stripPending:strips.pending,painterClosed:strips.closed,
       painterStarts:strips.starts,painterAwake:strips.awake,stripRequests:strips.requested,
       stripFailures:strips.failed.length,frameBytes:frames.bytes,materialBytes:frames.assetBytes,
+      ...(event==='sample'&&{workerPeakBytes:strips.workerPeakBytes,lastJobType:strips.lastJobType,
+        lastJobAgeMs:strips.lastJobAgeMs,transientBytes:images.transientBytes,peakTransientBytes:images.peakTransientBytes}),
       worker:strips.method==null?null:strips.method==='worker',
       navigation:crashNavigation,controlled:crashController?!!crashController.controller:null,
       admittedBytes:images.admittedBytes,evictedBytes:images.evictedBytes,peakBytes:images.peakBytes,
@@ -16492,17 +16494,22 @@
   }
   function startCrashLog(){
     if(PracticeBoot.active)return;
+    let discarded;
+    try { discarded=document.wasDiscarded; } catch { /* Optional on this browser. */ }
     try {
       crashController=navigator.serviceWorker;
       const type=performance.getEntriesByType('navigation')[0]?.type;
       crashNavigation=['navigate','reload','back_forward','prerender'].indexOf(type);
     } catch { /* Standalone browsers may restrict these signals. */ }
-    crashLog=CrashRecorder.open({storage:()=>localStorage,origin:performance.timeOrigin,
+    crashLog=CrashRecorder.open({storage:()=>localStorage,origin:performance.timeOrigin,discarded,
       now:()=>performance.now(),build:document.querySelector('meta[name="brasswake-release"]')?.content||'',
       standalone:navigator.standalone===true||matchMedia('(display-mode: standalone)').matches,observe:observeCrash});
     crashLog.record('boot');
     crashController?.addEventListener('controllerchange',()=>crashLog.record('controller'));
-    document.addEventListener('visibilitychange',()=>crashLog.record(document.hidden?'hidden':'visible'));
+    // Capture the transition before the departure save in the bubble listener.
+    document.addEventListener('visibilitychange',event=>{
+      if(event.isTrusted)crashLog.record(document.hidden?'hidden':'visible');
+    },true);
     let landscape=innerWidth>innerHeight;
     window.addEventListener('resize',()=>{
       if(landscape===(innerWidth>innerHeight))return;
@@ -16515,13 +16522,15 @@
     },2000);
   }
   const faultTimes = new Map();
-  function recordFault(kind) {
+  function recordFault(kind,transition) {
     try {
       if (PracticeBoot.active) return;
+      // Keep every real page transition, even a quick back/forward pair.
+      if(transition?.isTrusted)crashLog?.record(kind,transition.persisted);
       const now = Date.now();
       if (kind!=='stall' && kind!=='wake' && now - (faultTimes.get(kind)||0) < 5000) return;
       faultTimes.set(kind,now);
-      if(kind!=='active')crashLog?.record(kind);
+      if(!transition&&kind!=='active')crashLog?.record(kind);
       const key = 'brasswake.diagnostics', chars = CharacterBank.status();
       const previous = JSON.parse(localStorage.getItem(key)||'[]');
       const events = Array.isArray(previous) ? previous.filter(e =>
@@ -16536,8 +16545,8 @@
   }
   window.addEventListener('error',()=>recordFault('error'));
   window.addEventListener('unhandledrejection',()=>recordFault('rejection'));
-  window.addEventListener('pageshow',()=>recordFault('pageshow'));
-  window.addEventListener('pagehide',()=>recordFault('pagehide'));
+  window.addEventListener('pageshow',event=>recordFault('pageshow',event));
+  window.addEventListener('pagehide',event=>recordFault('pagehide',event));
   // A process kill may give the page no final callback. Retain a recent
   // in-play sample without pushing earlier failures out of the log.
   setInterval(()=>{

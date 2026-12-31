@@ -7,16 +7,138 @@ function device(){
   const local=new Map([['save','untouched']]);
   const store={getItem:k=>local.get(k),setItem:(k,v)=>local.set(k,v)};
   let time=0;
-  function boot(origin,storage=()=>store){
+  function boot(origin,storage=()=>store,discarded){
     const state={phase:'field',running:true,callbacks:4,steps:3,draws:4,fadePct:85,
       name:'private',message:'private',width:'private'};
-    const recorder=open({storage,origin,build:'acdef1234567',standalone:true,
+    const recorder=open({storage,origin,build:'acdef1234567',standalone:true,discarded,
       now:()=>time+=2000,observe:()=>state});
     recorder.record('boot');
     return {...recorder,state};
   }
   return {boot,local,store};
 }
+
+test('Latest trusted page transitions survive row turnover without storing raw events',()=>{
+  const {boot,local}=device(),app=boot(1,undefined,true);
+  app.record('pageshow',false);
+  app.record('hidden');
+  app.record('pagehide',true);
+  app.record('pageshow',true);
+  app.record('visible');
+  for(let i=0;i<20;i++)app.record('rotate');
+  const {columns,sessions}=JSON.parse(boot(2).report());
+  assert.equal(columns.length,53);
+  assert.equal(sessions[0].rows.length,18);
+  assert.ok(sessions[0].rows.every(row=>row.length===53&&row[1]==='rotate'));
+  assert.deepEqual(sessions[0].lifecycle,{
+    discarded:1,pageshow:[10000,1],pagehide:[8000,1],hidden:6000,visible:12000
+  });
+  assert.deepEqual(sessions[1].lifecycle,{discarded:null});
+  assert.equal(local.get('save'),'untouched');
+});
+
+test('Older sessions, tampered lifecycle fields and invalid artwork readings remain safe to copy',()=>{
+  const {boot,local}=device(),key='brasswake.crash.v1';
+  const first=boot(1);
+  first.record('sample');
+  const [older]=JSON.parse(local.get(key));
+  delete older.lifecycle;
+  delete older.art;
+  local.set(key,JSON.stringify([older]));
+  const app=boot(2,undefined,'private');
+  app.record('pagehide',{persisted:true,href:'private'});
+  Object.assign(app.state,{workerPeakBytes:'private',lastJobType:'private',lastJobAgeMs:-20,
+    transientBytes:1.25,peakTransientBytes:Number.MAX_SAFE_INTEGER+1});
+  app.record('sample');
+  const live=JSON.parse(app.report()).sessions.at(-1);
+  assert.deepEqual(live.art,[[10000,null,null,null,null,null]]);
+  assert.deepEqual(live.lifecycle,{discarded:null,pagehide:[8000,null]});
+  live.lifecycle={discarded:'private',pageshow:[1,'private'],pagehide:['private',0],hidden:[],visible:-1,url:'private'};
+  live.art.push([10000,5,99,'private',0,1],[1234,4,2,1,4,1],['private']);
+  local.set(key,JSON.stringify([older,live]));
+  const report=boot(3,undefined,false).report();
+  assert.doesNotMatch(report,/private/);
+  const {sessions}=JSON.parse(report);
+  assert.equal(sessions[0].rows.length,2);
+  assert.equal(sessions[0].lifecycle,undefined);
+  assert.equal(sessions[2].lifecycle.discarded,0);
+  assert.deepEqual(sessions[1].art,[[10000,null,null,null,null,null]]);
+  assert.equal(local.get('save'),'untouched');
+});
+
+test('Only six recent two-second samples carry painter and transient byte estimates',()=>{
+  const {boot}=device(),app=boot(1);
+  for(let i=0;i<12;i++){
+    Object.assign(app.state,{workerPeakBytes:77000000,lastJobType:'gait',lastJobAgeMs:i,
+      transientBytes:1000+i,peakTransientBytes:22000});
+    app.record('sample');
+  }
+  app.record('rotate');
+  const {artColumns,sessions}=JSON.parse(boot(2).report());
+  assert.deepEqual(artColumns,['uptimeMs','workerPeakBytes','lastJobType','lastJobAgeMs','transientBytes','peakTransientBytes']);
+  const {art,rows}=sessions[0];
+  assert.equal(art.length,6);
+  assert.deepEqual(art.map(r=>r[0]),rows.filter(r=>r[1]==='sample').map(r=>r[0]));
+  assert.deepEqual(art.at(-1),[26000,77000000,2,11,1011,22000]);
+});
+
+test('A failed display reading still leaves a lifecycle timestamp without a guessed phase',()=>{
+  const {boot,local}=device(),app=boot(1);
+  Object.defineProperty(app.state,'phase',{get(){throw Error('private')}});
+  app.record('hidden');
+  app.record('pagehide',false);
+  const [session]=JSON.parse(local.get('brasswake.crash.v1'));
+  assert.deepEqual(session.lifecycle,{discarded:null,hidden:4000,pagehide:[6000,0]});
+  assert.deepEqual(session.rows.map(row=>row[1]),['boot']);
+});
+
+test('Real launch handlers capture fast transitions before saving, outside the fault throttle',()=>{
+  const src=require('node:fs').readFileSync(require.resolve('../../src/game.js'),'utf8');
+  const log=src.slice(src.indexOf('  let crashLog,'),src.indexOf('  let recoveryPaused='));
+  const departure=src.slice(src.indexOf('  function storeDeparture('),src.indexOf('  function startupSnapshot('));
+  const {store,local}=device(),intervals=[],seen=[];
+  function target(){
+    const handlers={};
+    return {
+      addEventListener(type,fn,capture){const list=handlers[type]||=[];if(capture)list.unshift(fn);else list.push(fn);},
+      fire(type,persisted,isTrusted=true){for(const fn of handlers[type])fn({type,persisted,isTrusted});}
+    };
+  }
+  const document=Object.assign(target(),{hidden:false,querySelector:()=>null,querySelectorAll:()=>[]});
+  const window=target();
+  let at=80;
+  const read=()=>JSON.parse(local.get('brasswake.crash.v1'))[0];
+  const ctx={document,window,localStorage:store,CrashRecorder:require('../../src/core/crash_recorder'),
+    innerWidth:390,innerHeight:720,navigator:{standalone:true},PracticeBoot:{active:false},
+    performance:{now:()=>at,timeOrigin:1234567,getEntriesByType:()=>[{type:'back_forward'}]},
+    setInterval:(fn,ms)=>intervals.push({fn,ms}),Date:{now:()=>1234567+at},
+    A:{},S:{path:true},F:null,PK:null,SB:null,entry:null,openingPresentation:()=>false,
+    startupPending:false,sceneUp:true,Scene:{crashState:()=>({running:true})},
+    CharacterBank:{status:()=>({transientBytes:400,peakTransientBytes:800})},
+    CharacterField:{stats:()=>({motion:{failed:[],lastJobType:'rack',lastJobAgeMs:20,workerPeakBytes:4096}})},
+    $:()=>({}),Sound:{state:()=>0},leavingForPractice:false,deviceSave:{ok:true},
+    calendarSuspended:false,calendarResetTick(){},calendarCheckOwnership(){},fitPanel(){},flush(){},
+    save(){seen.push(read().rows.at(-1)[1]);}
+  };
+  require('node:vm').runInNewContext(log+departure+'\nstartCrashLog();',ctx);
+  window.fire('pageshow',false);
+  at=2000;
+  intervals.find(t=>t.ms===2000).fn();
+  assert.deepEqual(read().art,[[2000,4096,3,20,400,800]]);
+  document.hidden=true;
+  at=2100;document.fire('visibilitychange');
+  at=2200;window.fire('pagehide',true);
+  at=2300;window.fire('pageshow',true);
+  document.hidden=false;
+  at=2400;document.fire('visibilitychange');
+  at=2500;window.fire('pagehide',false);
+  at=2600;window.fire('pageshow',false,false);
+  const recovery=read();
+  assert.deepEqual(seen,['hidden','pagehide','pagehide']);
+  assert.deepEqual(recovery.lifecycle,{discarded:null,pageshow:[2300,1],pagehide:[2500,0],hidden:2100,visible:2400});
+  assert.equal(recovery.rows.filter(r=>r[1]==='pagehide').length,2);
+  assert.equal(JSON.parse(local.get('brasswake.diagnostics')).filter(e=>e.kind==='pagehide').length,1);
+});
 
 test('Travel counters preserve earlier canvas records and share no painter messages',()=>{
   const {boot,local}=device(),origin=boot(1);
