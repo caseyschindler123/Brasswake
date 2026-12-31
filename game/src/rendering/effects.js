@@ -142,15 +142,17 @@ const CombatVisuals = (() => {
     // angle immediately on contact. A real retrieval supersedes this hold.
     if(fly&&!reduced)imprint(f,art.cell,x-4*dx,y-4*dy,17,14,angle+spin,.72*Math.sin(v*Math.PI));
     const h=axe?11.4:12.2,w=axe?2.54:1.6,tip=axe?1:5;
-    const bearing=angle+(axe?.12:Math.PI/2)+spin;
-    const cx=x-tip*dx,cy=y-tip*dy+(axe?2.7:0);
-    layer(g,atlas,11*stride+(axe?4:36),16*stride+3,axe?22:12,98,
-      cx,cy,w,h,bearing,fly?1:fade(u),'source-over',.5,axe);
+    const right=dx>=0,bearing=angle+(axe?(right?.12:-Math.PI-.12):Math.PI/2)+spin;
+    // Place the cutting edge at contact. Both east and west leave the haft
+    // hanging below the head. Paint the prop last so sparks never hide it.
+    const cx=x-tip*dx-(axe?dy*2.7*(right?1:-1):0),cy=y-tip*dy+(axe?Math.abs(dx)*2.7:0);
     if(!fly){
       burst(f,x,y,u*2,.82);
       imprint(f,art.cell,x-4*dx,y-4*dy,20,18,angle,.64*cap(1-2*u));
       dust(f,ax,ay,u-.13);
     }
+    layer(g,atlas,11*stride+(axe?4:36),16*stride+3,axe?22:12,98,
+      cx,cy,w,h,bearing,fly?1:fade(u),'source-over',.5,axe&&right);
   }
   function melee(f){
     const {g,atlas,s,art,u,ax,ay,bx,by,dx,dy,angle,reduced}=f;

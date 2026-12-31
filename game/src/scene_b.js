@@ -9125,19 +9125,14 @@
       const size=casting?8+u*12:flying?(s.element==='fire'?27:21):14+u*17;
       if(!casting&&!flying)g.globalAlpha=1-u*u;
       paintStrike(g,materialRow(s.element),frame,size,flying?-size*.23:0);
-    }else if(s.arrow&&flying){
-      g.fillStyle='#905829';g.fillRect(-10,-.6,13,1.2);
-      g.fillStyle='#f0dec0';g.fillRect(-10,-1.3,3,.8);g.fillRect(-10,.5,3,.8);
-      g.fillStyle='#d3d6d0';g.beginPath();g.moveTo(5,0);g.lineTo(1,-1.65);g.lineTo(1,1.65);g.fill();
-    }else if(s.hurl&&flying&&s.image?.naturalWidth){
-      g.rotate(s.axe&&!reduced?u*4*Math.PI:Math.PI/4);
-      g.drawImage(s.image,-9,-9,18,18);
+    }else if((s.arrow||s.hurl)&&flying){
+      paintStrike(g,3,2,s.arrow?9:12);
     }else{
       const frame=s.hurl||s.arrow?(u<.5?2:3):Math.min(3,Math.floor(u*4));
       const size=around?48:s.shape==='arc'?38:22;
       g.globalAlpha=Math.min(1,(1-u)*4);
       for(let i=0;i<(around?3:1);i++){
-        if(around)g.rotate(2*Math.PI/3+(reduced?0:u*1.3));
+        if(around)g.rotate(2*Math.PI/3);
         paintStrike(g,3,frame,size);
       }
     }

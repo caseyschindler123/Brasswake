@@ -159,7 +159,7 @@ The first order is P, S, R, T, Q. Pick any one from **Performance tests** to iso
 
 ## Decision log
 
-- 2026-12-31. Planned for integration. Use the approved action paintings for all 90 moves, including the six fixed attacks, plus the matching Recover icon. The full-button cooldown and inset silver and gold padlock keep state visible without adding a separate edit menu.
+- 2026-12-31. Use the approved action paintings for all 90 moves, including the six fixed attacks, plus the matching Recover icon. The full-button cooldown and inset silver and gold padlock keep state visible without adding a separate edit menu.
 
 - 2026-12-30. Show the [Bag preview](inventory.md#bag-and-kits) while its artwork loads. Preserve the Close seal, grid geometry and inspection flow.
 
