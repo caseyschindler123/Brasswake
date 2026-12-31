@@ -2,7 +2,7 @@
 
 [All topics](../README.md) · [Modules](../MODULES.md#living-islands) · [Movement](movement.md) · [Fishing](../systems/fishing.md)
 
-**Planned for Living Waters.** Land on the shallow side of a key and walk inland from the boat. Follow the gravel trail to a lookout, sheltered inlet or cold lake. The same trail leads back to the boat. Check a green patch before fishing. The shallows by the boat and the water beneath a cliff may have different fish.
+Land on the shallow side of a key and walk inland from the boat. Follow the gravel trail to a lookout, sheltered inlet or cold lake. The same trail leads back to the boat. Check a green patch before fishing. The shallows by the boat and the water beneath a cliff may have different fish.
 
 **Code** [Living Islands](../../src/world/living_islands.js) · [Boat routes](../../src/boat_routes.js) · [Water depth](../../src/world/water_depth.js)
 
@@ -23,6 +23,8 @@
 
 Haverly, Highwatch, Cinderwick and Brackwater also have small three-island groups. A group shares one fishing allowance. Each offshore or remote destination has its own allowance across its banks and specialty waters. These sites keep their assigned regional identity even where the existing open-ocean cell belongs to a different region.
 
+On the map, visit the offshore lead in the same region to reveal its remote destination. The island compass points to a suitable berth. It checks the current basin, ice, the hull and nearby boats at the beach. The player steers around intervening land and shoals. A blocked beach can lose its bearing until space opens up. Test a loaded boat at the landing and check that the player can return aboard.
+
 ## Terrain and fish
 
 - Only the new-world generator calls `LivingIslands.prepare`. Fit after fixed offshore sites and before hydrology and boat navigation. A legacy map without the overlay keeps its existing geography. Static survey controls define the shape. No per-frame terrain scan or stored copy of the world is required.
@@ -33,4 +35,4 @@ Haverly, Highwatch, Cinderwick and Brackwater also have small three-island group
 
 ## Decision log
 
-- 2026-12-31. Bind new island terrain, fishing grounds, landings and painted ridge contacts to one map revision. Keep original land intact when adding coastal relief. Use a short sheltered shelf for boarding and distinct specialty water outside the landing.
+- 2026-12-31. Keep island bearings local to the landing to avoid a long ocean route search. Bind new island terrain, fishing grounds, landings and painted ridge contacts to one map revision. Keep original land intact when adding coastal relief. Use a short sheltered shelf for boarding and distinct specialty water outside the landing.

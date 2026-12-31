@@ -2,7 +2,7 @@
 
 [All topics](../README.md#current-game-references) · [Modules](../MODULES.md#living-channels) · [Movement](movement.md) · [Fishing](../systems/fishing.md)
 
-**Planned.** New surveys carry water around broad bends in the meadow, beside roots in the woods and through narrow rock controls in the uplands. On a bend, cross the gravel shelf or look down the steeper outer bank into the run. Streams stay wadeable across their full width, including their sheltered fishing pockets. Existing saves keep their original terrain.
+New surveys carry water around broad bends in the meadow, beside roots in the woods and through narrow rock controls in the uplands. On a bend, cross the gravel shelf or look down the steeper outer bank into the run. Streams stay wadeable across their full width, including their sheltered fishing pockets. Existing saves keep their original terrain.
 
 **Code**  [living_channels.js](../../src/world/living_channels.js) · [geography.js](../../src/geography.js) · [hydrology.js](../../src/hydrology.js) · [water_depth.js](../../src/world/water_depth.js)
 

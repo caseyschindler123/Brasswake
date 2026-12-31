@@ -71,7 +71,7 @@ When the record is absent, migrate the original four learned bindings in place. 
 
 ## Map migration
 
-**Planned water survey.** A newly created household records `watersRevision` 1. An existing household without that explicit revision keeps the original channels and islands across restore, character selection and older progression conversions. The independent coordinate migration still uses `wv`. Creating a character in an existing household retains that household’s map. A pending cast keeps its recorded destination, allowance and result.
+**Water survey.** A newly created household records `watersRevision` 1. An existing household without that explicit revision keeps the original channels and islands across restore, character selection and older progression conversions. The independent coordinate migration still uses `wv`. Creating a character in an existing household retains that household’s map. A pending cast keeps its recorded allowance and result. A relocated fishing station can require a new legal stance. Keep the same survey reader when preparing a forward repair. An older client cannot safely interpret new island positions or discovery receipts.
 
 A stair cutaway follows the projected feet. Save the home floor independently using the original 55% crossing point. Public rooms retain their existing landing and ground returns. If a new fitting blocks a saved arrival, the normal surface or room check finds a clear position on load. The [door and stair guides](menus.md) use the local visibility preference and do not travel with an exported character.
 
@@ -110,7 +110,7 @@ The active worker first checks for a verified offline shell. Otherwise a control
 
 ## Decision log
 
-- 2026-12-31. Plan separate terrain selection per household so additions cannot move an existing vessel or actor into new terrain.
+- 2026-12-31. Keep separate terrain selection per household so additions cannot move an existing vessel or actor into new terrain.
 
 - 2026-12-31. Keep both banker layouts on the character and save them through the existing account transaction. Rebuild visible rows from live holdings and check the quoted stack before a transfer.
 

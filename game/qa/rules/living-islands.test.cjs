@@ -68,6 +68,12 @@ test('all 24 landings retain a return path, ordinary fish and the intended depth
       return Boats.passable(m,x,y,hull)&&Boats.suitableLanding(m,{id:1,x,y,land:landing,hull},[],landing);
     });
     assert.ok(moorings.length,id+' mooring');
+    const start=site.berth||xy(land+moorings[0]);
+    const pilot={id:1,hull,x:start[0],y:start[1]};
+    assert.deepEqual(Boats.islandBearing(m,pilot,[],site),start,id);
+    const occupied=moorings.map((d,n)=>{const [x,y]=xy(land+d);return {x,y,id:2+n,hull}});
+    assert.equal(Boats.islandBearing(m,pilot,occupied,site),null,id+' occupied');
+    assert.equal(Boats.islandBearing(m,{...pilot,x:landing[0],y:landing[1]},[],site),null,id+' ashore');
     if(site.berth)assert.ok(moorings.includes(ix(...site.berth)-land),id);
     assert.ok(moorings.some(d=>{
       const i=land+d,[x,y]=xy(i),heading=[-w,1,w,-1].indexOf(d)*2;

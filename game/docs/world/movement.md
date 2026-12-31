@@ -41,9 +41,9 @@ Outdoors, use **Character → Statistics → Mount horse** or **Dismount**. A wa
 
 ## Water and boats
 
-**Planned for local review.** The [shoreline survey](../../src/world/water_depth.js) fits a bed after the map's channels, crossings and landing sites are in place. Low sandy or gravel approaches lead through a light shelf. Marshy water can stay shallow farther out. A steep rock edge can enter swimming water in one step. A dry bank's height and the depth just offshore are separate. Narrow streams and their small terminal pools remain wadeable up to the receiving river, lake or ocean. A marked ford remains a crossing. Current, ice, collision, boat clearance and the two levels of a bridge retain their own rules.
+The [shoreline survey](../../src/world/water_depth.js) fits a bed after the map's channels, crossings and landing sites are in place. Low sandy or gravel approaches lead through a light shelf. Marshy water can stay shallow farther out. A steep rock edge can enter swimming water in one step. A dry bank's height and the depth just offshore are separate. Narrow streams and their small terminal pools remain wadeable up to the receiving river, lake or ocean. A marked ford remains a crossing. Current, ice, collision, boat clearance and the two levels of a bridge retain their own rules.
 
-The local build shares the fitted bed between the shore tint, wading contact, movement and [fishing](../systems/fishing.md). A light bottom is a guide to footing. It does not guarantee a bite, a safe current or a clear path. Use the landing tile for fishing. Natural terrain, stationary ice and built decks must remain distinct. The bed is derived on world load and adds no saved fields. Existing water reconciliation keeps a legal stance and recovers unsafe footing onto dry land.
+The game shares the fitted bed between the shore tint, wading contact, movement and [fishing](../systems/fishing.md). A light bottom is a guide to footing. It does not guarantee a bite, a safe current or a clear path. Use the landing tile for fishing. Natural terrain, stationary ice and built decks must remain distinct. See [channel surveys](living-channels.md), [island landings](living-islands.md) and [household maps](../systems/saves.md). The bed is derived on world load and adds no saved fields. Existing water reconciliation keeps a legal stance and recovers unsafe footing onto dry land.
 
 Sample footing even when stationary. Only a settled, dry actor with no input or route can skip the water step's device check. Check ownership before changing movement or water state, including on ice and when existing wet footing clears.
 
@@ -103,7 +103,7 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 
 - 2026-12-31. Skip unnecessary bridge and rail lookups and check the generated rail endpoints.
 
-- 2026-12-31. Planned a shared underwater profile for natural shores. Preserve authored water identities and the dry outline. Use the existing four-tile shore stencil to fit exposure, bed material and depth at generation. Reuse the near-shore byte grid for the fitted bed, about 6.8 MiB retained per surface world. The [shore tests](../../qa/rules/shore-bed.test.cjs) cover distinct beach and ledge footing, continuous immersion, ice, decks and lava.
+- 2026-12-31. Use a shared underwater profile for natural shores. Preserve authored water identities and the dry outline. Use the existing four-tile shore stencil to fit exposure, bed material and depth at generation. Reuse the near-shore byte grid for the fitted bed, about 6.8 MiB retained per surface world. The [shore tests](../../qa/rules/shore-bed.test.cjs) cover distinct beach and ledge footing, continuous immersion, ice, decks and lava.
 
 - 2026-12-31. Match the traveler stride to actual pace.
 

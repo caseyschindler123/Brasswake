@@ -2,7 +2,7 @@
 
 [All topics](../README.md#current-game-references) · [Modules](../MODULES.md#living-fisheries) · [Fishing](fishing.md) · [Calendar](../world/calendar.md) · [Saves](saves.md)
 
-**Planned for revised worlds.** Hold a fishing patch to look for a local sign. Use the suggested rig at that site and time. An anonymous sign can help you prepare even if you lack the required skill. The patch inspection reveals a discovery name only after personal evidence identifies it.
+Hold a fishing patch to look for a local sign. Use the suggested rig at that site and time. An anonymous sign can help you prepare even if you lack the required skill. The patch inspection reveals a discovery name only after personal evidence identifies it.
 
 **Code**  [living_fisheries.js](../../src/economy/living_fisheries.js) · [Selection](../../src/fishing_catalog.js) · [Seasonal runs](../../src/economy/fishing_seasons.js)
 
@@ -43,4 +43,4 @@ Save the target ID on the [paid cast](../../src/fishing_cast.js) before spending
 
 ## Decision log
 
-- 2026-12-31. Planned site-bound discoveries and seasonal habitat preferences for revised waters. Use a stronger clue after six misses and a focused encounter after twelve to keep a distant fish within reach across four-cast trips. Preserve the hook, landing, private encounter and older water rules.
+- 2026-12-31. Add site-bound discoveries and seasonal habitat preferences for revised waters. Use a stronger clue after six misses and a focused encounter after twelve to keep a distant fish within reach across four-cast trips. Preserve the hook, landing, private encounter and older water rules.

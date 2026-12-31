@@ -380,15 +380,6 @@
 
 
   function islandLandingGoals(site) {
-    if(site.id?.startsWith('island:')){
-      const goals=[];
-      for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
-        const x=site.x+dx,y=site.y+dy;
-        if(!pilotBlocked(x,y)&&BoatRoutes.landings(world,x,y).some(([a,b])=>a===site.x&&b===site.y))
-          goals.push([x,y]);
-      }
-      return goals;
-    }
     const island=Geography.lakeIslandAt(site.x,site.y);
     if(!island)return [];
     const goals=[];
@@ -401,6 +392,13 @@
   }
 
   function pilotGuide(site) {
+    if(site.id?.startsWith('island:')){
+      const beach=world.livingIslands?.sites.find(s=>s.id===site.id.slice(7));
+      const at=BoatRoutes.islandBearing(world,ownedHull(),mooringFleet(),beach);
+      if(!at)return null;
+      return {at,name:site.name,distance:Math.ceil(Math.hypot(at[0]-P.fx,at[1]-P.fy)),
+        arrived:at[0]===P.x&&at[1]===P.y};
+    }
     const key=[piloting(),site.id,site.x,site.y].join(':');
     const start=[P.x,P.y];
     const index=at=>at[1]*world.w+at[0];

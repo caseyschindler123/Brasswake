@@ -93,7 +93,7 @@ The shipped [combat-effects.png](../art/combat-effects.png) is an original 1254 
 
 ## Painted shore sheets
 
-Planned for local review. Keep the original built-in ImageGen sheets and generation receipts private. The two transparent 1254 × 1254 sources contain six rows each. The [terrain renderer](artwork/field.md#painted-water-edges) samples the original row coordinates at half scale. Draw each whole source into a clear 627 × 627 canvas with high smoothing and export WebP quality 0.95. Chromium 159.0.8154.6 produced the packed files below. Verify their bytes with the [packed inventory](../../arttools/packed_manifest.json). No replacement of existing ground textures is required.
+Keep the original built-in ImageGen sheets and generation receipts private. The two transparent 1254 × 1254 sources contain six rows each. The [terrain renderer](artwork/field.md#painted-water-edges) samples the original row coordinates at half scale. Draw each whole source into a clear 627 × 627 canvas with high smoothing and export WebP quality 0.95. Chromium 159.0.8154.6 produced the packed files below. Verify their bytes with the [packed inventory](../../arttools/packed_manifest.json). No replacement of existing ground textures is required.
 
 | Packed file | Source SHA-256 | Packed bytes |
 | --- | --- | --- |
@@ -106,7 +106,7 @@ Planned for local review. Keep the original built-in ImageGen sheets and generat
 
 - 2026-12-31. Pack a lossless copy of six [coastal walking rows](#coastal-walking-frames) to reduce first-use drawing work. The stadium route uses `a5` in the sixth row. Keep the original paintings, atlas and frame registrations.
 
-- 2026-12-31. Recorded two trial bank and coastal sheets for local review, including the source hashes and packing settings.
+- 2026-12-31. Record two bank and coastal sheets, including the source hashes and packing settings.
 
 - 2026-12-31. Pack the approved viewer paintings once for field actions and creature attacks. Preserve the earlier combat sheet, all character poses and the original source files.
 

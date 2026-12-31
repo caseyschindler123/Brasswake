@@ -10,7 +10,7 @@ Separate the world clock from eligible work time and real deadlines. Sleeping ad
 
 ## Seasons and livelihoods
 
-**Planned fishing clues.** Revised worlds give a water type to check beside each regional run in the Almanac. The forecast covers the region. Use a green patch to confirm a local opportunity, its depth and remaining supply.
+**Fishing clues.** Revised worlds give a water type to check beside each regional run in the Almanac. The forecast covers the region. Use a green patch to confirm a local opportunity, its depth and remaining supply.
 
 See the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) for the shipped build.
 
@@ -50,7 +50,7 @@ See the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-liveli
 
 ## Decision log
 
-- 2026-12-31. Plan water clues alongside the existing regional forecast. The date, season, clock and run eligibility stay under the current calendar.
+- 2026-12-31. Show water clues alongside the existing regional forecast. The date, season, clock and run eligibility stay under the current calendar.
 
 - 2026-12-30. Use the approved four-column sky and season sheet in the existing clock and registered Almanac. Keep the HUD to time and two icons. Preview a date and minute without altering the shared world. Put progress and the extended readings under Details.
 

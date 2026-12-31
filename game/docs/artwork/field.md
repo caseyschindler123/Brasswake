@@ -182,17 +182,17 @@ Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Repl
 
 ## Painted water edges
 
-Planned for local review. [Terrain edges](../../src/rendering/terrain_edges.js) follows natural water contacts on the final projected terrain diamond. A six-cell survey margin gives both sides of a chunk join the same neighbouring corners. Draw the exposed face on the far side and low detail along the near side. Keep the beach narrow, place dark rock on sharp drops, and reserve partially submerged stones and lilies for shallows. Use the bed material and drop from the movement model. Water colour remains in the ground pass so it also works in the temporary view.
+[Terrain edges](../../src/rendering/terrain_edges.js) follows natural water contacts on the final projected terrain diamond. A six-cell survey margin gives both sides of a chunk join the same neighbouring corners. Draw the exposed face on the far side and low detail along the near side. Keep the beach narrow, place dark rock on sharp drops, and reserve partially submerged stones and lilies for shallows. Use the bed material and drop from the movement model. Water colour remains in the ground pass so it also works in the temporary view.
 
 The scene image cache holds two 627 × 627 [packed paintings](../ARTWORK.md#painted-shore-sheets), about 3 MiB of decoded pixels together. Both settle during scene preload. Missing artwork or a raw fallback square keeps the ground colour and skips detail. No overlay canvas survives the bake. The [field checks](../../qa/rules/field-hud.test.cjs) compare world-space samples across adjacent diamonds and repeat after eviction. Inspect both banks of a stream, a river, reeds and open sand beside the player on phone and desktop. Check oblique bends in both directions before any publication.
 
-**Forest floor.** The planned field texture repeats its 512 pixels over about three tiles at 28% linear scale. In the north, soften the evergreen overlay across a one-tile radius in the existing chunk padding. Keep texture detail sharp and exclude water samples. Test both a narrow trail with water either side and a large clearing for repeated leaf groups.
+**Forest floor.** The field texture repeats its 512 pixels over about three tiles at 28% linear scale. In the north, soften the evergreen overlay across a one-tile radius in the existing chunk padding. Keep texture detail sharp and exclude water samples. Test both a narrow trail with water either side and a large clearing for repeated leaf groups.
 
-**Ground scale planned for Living Waters.** Use [the field pattern table](../../src/scene_a.js) for the world and the tournament raster. Linear scales are 36% for beach, 48% for shingle, 66% for lush grass, 68% for marsh, 70% for meadow, 77% for trail and 52% for marble. Along the wet margin fit shell clusters to 4–6 field pixels. Retain the fitted cobbles and boards. A fallback swatch keeps its native scale. Test the large and small details against a standing player and watch for shimmer while moving. See the [second dungeon crop](../world/dungeons.md#decision-log).
+**Ground scale.** Use [the field pattern table](../../src/scene_a.js) for the world and the tournament raster. Linear scales are 36% for beach, 48% for shingle, 66% for lush grass, 68% for marsh, 70% for meadow, 77% for trail and 52% for marble. Along the wet margin fit shell clusters to 4–6 field pixels. Retain the fitted cobbles and boards. A fallback swatch keeps its native scale. Test the large and small details against a standing player and watch for shimmer while moving. See the [second dungeon crop](../world/dungeons.md#decision-log).
 
 ## Decision log
 
-- 2026-12-31. Planned for Living Waters. Fit shells, gravel, herbs, trail stones and marble alongside the existing forest floor. Reuse the source paintings and the existing ground cache.
+- 2026-12-31. Fit shells, gravel, herbs, trail stones and marble alongside the existing forest floor. Reuse the source paintings and the existing ground cache.
 
 - 2026-12-31. In the planned water update, use wider, overlapping crops of the bank art and one accent per corner cell. Fit leaf size against a standing adult and smooth the evergreen transition across trail margins using the existing scratch space.
 

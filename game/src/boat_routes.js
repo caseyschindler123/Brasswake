@@ -290,6 +290,19 @@ const BoatRoutes = (() => {
       Math.abs(other.x-boat.x)<10&&Math.abs(other.y-boat.y)<10&&skiffOverlap(pose,mooredSkiff(m,other)));
   }
 
+  // A compass bearing has no path to follow. Limit the search to the beach
+  // contacts in this basin. Actual steering still tests every hull movement.
+  function islandBearing(m,boat,fleet,site) {
+    if(!boat||!site?.landing||!passable(m,boat.x,boat.y,boat.hull))return null;
+    const [a,b]=site.landing,basin=m.boatWater[cell(m,boat.x,boat.y)];
+    const fits=(x,y)=>clear(m,x,y,fleet,boat.id,boat.hull)&&
+      !!(basin&m.boatWater[cell(m,x,y)])&&suitableLanding(m,{...boat,x,y},fleet,site.landing);
+    if(Math.abs(a-boat.x)+Math.abs(b-boat.y)===1&&fits(boat.x,boat.y))return [boat.x,boat.y];
+    if(site.berth&&fits(...site.berth))return site.berth;
+    for(const [dx,dy] of steps)if(fits(a+dx,b+dy))return [a+dx,b+dy];
+    return null;
+  }
+
   function availableBerths(m,dock,fleet,hull=catalog.hull) {
     if(!catalog.offers(dock).some(model=>model.id===hull))return [];
     const available=berths(m,dock,hull).filter(([x,y,a,b])=>clear(m,x,y,fleet,undefined,hull)&&
@@ -589,6 +602,6 @@ const BoatRoutes = (() => {
   }
   const fishableWater=(m,actor,target)=>castOpportunity(m,actor,target,false);
   const inspectCastOpportunity=(m,actor,target)=>castOpportunity(m,actor,target,true);
-  return {prepare,skiffPose,skiffWaterline,hullIceFree,hullTouchesBox,mooredSkiff,sailingSkiff,skiffRouteStep,availableBerths,suitableLanding,passable,clear,dry,landings,berths,boatPosition,repairFleet,riverAt,groundsInRiver,waterProfile,fishableWater,inspectCastOpportunity,withinCastRange,castLane,castWater,shoreCastClear,SHORE_CAST_RANGE,BOAT_CAST_RANGE};
+  return {prepare,skiffPose,skiffWaterline,hullIceFree,hullTouchesBox,mooredSkiff,sailingSkiff,skiffRouteStep,islandBearing,availableBerths,suitableLanding,passable,clear,dry,landings,berths,boatPosition,repairFleet,riverAt,groundsInRiver,waterProfile,fishableWater,inspectCastOpportunity,withinCastRange,castLane,castWater,shoreCastClear,SHORE_CAST_RANGE,BOAT_CAST_RANGE};
 })();
 if(typeof module!=='undefined')module.exports=BoatRoutes;
