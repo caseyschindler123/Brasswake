@@ -120,6 +120,37 @@ test('the clock follows actual daylight, noon, midnight and fractional season pr
   }
 });
 
+test('preview stays inside the displayed year and paints only local weather at the selected instant', () => {
+  const Screen = require(sourcePath('calendar_screen'));
+  const saved = Clock.fresh(184);
+  saved.elapsedMs = 41 * Clock.DAY + Clock.DAY / 2;
+  const now = Clock.snapshot(saved);
+  const before = structuredClone(now);
+  for (const [day, minute] of [[39,0],[80,0],[40,-1],[79,1440],[40,0.5],[42,NaN],[42,'180']])
+    assert.equal(Screen.preview(now, day, minute), null);
+  assert.equal(Screen.preview(now,79,1439).season,'winter');
+  assert.deepEqual(Screen.preview(now,40,0), Clock.snapshot({elapsedMs:40*Clock.DAY}));
+  for (const day of [40,55,64,79]) {
+    for (const area of [1,3,5,7]) {
+      const events = Weather.schedule(saved,area,day);
+      for (let minute=0; minute<1440; minute+=11) {
+        const chosen = Screen.preview(now,day,minute);
+        const actual = Weather.at({...saved,elapsedMs:chosen.elapsedMs},area);
+        const label = Screen.describeWeather(actual);
+        assert.ok(Screen.conditions(chosen,events).startsWith(label), label);
+      }
+    }
+  }
+  const noon = now.elapsedMs;
+  const rain = [{kind:'rain',label:'Rain',atMs:noon,endMs:noon+Clock.DAY/1440}];
+  assert.equal(Screen.conditions(now,rain), 'Rain until 12:01 PM');
+  assert.equal(Screen.conditions(Screen.preview(now,41,721),rain), 'Clear for the rest of the day');
+  assert.equal(Screen.conditions(Screen.preview(now,41,719),rain), 'Clear · Rain at 12:00 PM');
+  assert.deepEqual(['clear','cloud','rain','snow','mist','ash'].map(k=>Screen.skyCell('day',k)),[4,6,7,8,9,10]);
+  assert.deepEqual(['clear','cloud'].map(k=>Screen.skyCell('night',k)),[5,11]);
+  assert.deepEqual(now,before);
+});
+
 test('weather survives split play sessions and winter snow thaws on schedule', t => {
   const seeds = process.env.BW_DEEP === '1' ? 64 : 2;
   const { DAY, MINUTE } = Clock;
