@@ -12,6 +12,8 @@ Before creating a worktree or large output, check free space against estimated p
 
 ## Scope-based criteria
 
+Apply the [performance review](BROWSER_DEVELOPMENT.md#performance-review) when scoping the work and reviewing the full change. Flag new repeated work, retained resources and blocking operations. Record the bound and affected check in the existing handoff. Reuse the same player action or a small rule test. Keep wall-clock comparisons local to affected changes.
+
 | Work | Before handoff |
 |---|---|
 | Documentation | Review wording, links, status and whitespace. A docs-only push has no publication. |
@@ -190,6 +192,8 @@ For pre-queue deliveries only, use the original `close <full-live-sha> <delivery
 Both routes hold older handoffs lacking reference evidence and any later edits to the cited or changed current guides for manual review. Plans, studies and the release log do not count as current guides. Both routes use only registered IDs under `work/bw-disposable/`. They check ancestry, recovery objects, directory identity, contents, ignored files, links, locks and Git configuration. Only the exact disabled sparse defaults qualify when a worktree config exists. A squash or cherry-pick may require manual review. Exit 2 means a copy was held. Exit 1 means closure failed. Inspect the receipts under `brasswake-delivery/temporary/` in the common Git directory before any recovery. Never force removal, clear an unexplained lock or republish to retry cleanup. Recover from the recorded commit on main at a fresh path. Verified new registrations remove merged temporary branches. Preserve a moved or still active branch for review.
 
 ## Decision log
+
+- 2026-12-31. Review repeated work and memory ownership during scoping and handoff. Extend existing checks without adding a release stage.
 
 - 2026-12-29. Check moving layers on the same path and field performance under comparable load. Static captures missed phone-only shimmer.
 

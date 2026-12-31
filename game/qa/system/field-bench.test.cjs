@@ -2,6 +2,68 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {stats,check,schedule,medians,cpuSamples}=require('../field-bench.cjs');
+const {checkBudgets,checkFieldDraw}=require('../journey/field-motion.cjs');
+
+test('Field performance checks reject increased ceilings, omitted counters and oversized surfaces',()=>{
+  const MiB=1024*1024;
+  const sample={
+    view:[390,736],world:[510,963],overlay:[1170,2208],zoom:2.3,scale:3,
+    npc:{limit:768,frames:768,bytes:16*MiB,budgetBytes:16*MiB,materials:32,materialLimit:32,
+      assetBytes:48*MiB,assetLimit:48*MiB,motion:{bytes:15*MiB,partialBytes:MiB,high:16*MiB,limit:16*MiB,pending:24}},
+    bank:{used:110*MiB,reserved:2*MiB,peakDecoding:2},
+    buildings:{bytes:34*MiB,budgetBytes:32*MiB}, // visible owners can stay alive
+    town:{bytes:31*MiB,temporaryBytes:MiB,budgetBytes:32*MiB},
+    region:{bytes:16*MiB,budgetBytes:16*MiB,surfaces:8*MiB,surfaceBudget:8*MiB},
+    windows:{bytes:3*MiB,budget:3*MiB}
+  };
+  checkBudgets(sample);
+  for(const [edit,reason] of [
+    [s=>s.npc.limit++,/NPC frames setting/],
+    [s=>s.npc.bytes++,/NPC frame bytes/],
+    [s=>s.npc.materials++,/clothing cells/],
+    [s=>s.npc.assetLimit++,/clothing bytes setting/],
+    [s=>s.npc.motion.partialBytes++,/motion bytes combined/],
+    [s=>s.npc.motion.high++,/motion peak/],
+    [s=>s.npc.motion.pending++,/pending motion/],
+    [s=>s.bank.peakDecoding++,/concurrent decodes/],
+    [s=>s.bank.reserved++,/character bank/],
+    [s=>delete s.bank.used,/character images/],
+    [s=>s.buildings.budgetBytes++,/building target setting/],
+    [s=>s.town.temporaryBytes++,/Tallyport bytes combined/],
+    [s=>s.region.bytes++,/regional roofs/],
+    [s=>s.region.surfaces++,/regional surfaces/],
+    [s=>s.windows.bytes++,/window bytes/],
+    [s=>s.world[0]*=3,/world backing/],
+    [s=>s.overlay[1]*=2,/overlay backing/]
+  ]){
+    const bad=structuredClone(sample);
+    edit(bad);
+    assert.throws(()=>checkBudgets(bad),reason);
+  }
+});
+
+test('Field draw catches display readbacks and restores the original methods even on failure',()=>{
+  const original=()=>42;
+  const field=Object.create({getImageData:original}),overlay={getImageData:original};
+  field.canvas={getContext:()=>field};
+  overlay.canvas={getContext:()=>overlay};
+  const stage={querySelector:key=>key==='canvas.game'?field.canvas:overlay.canvas};
+  const terrain={draw:original};
+  function draw(g,size){
+    const scene={debug:()=>({draw(){
+      terrain.draw(field,{projected:true});
+      assert.equal(g.getImageData(0,0,size,size),42);
+    }})};
+    return checkFieldDraw(scene,terrain,stage);
+  }
+  assert.equal(draw(field,1),1);
+  for(const g of [field,overlay]){
+    assert.throws(()=>draw(g,256),/Display readback/);
+    assert.equal(terrain.draw,original);
+    assert.equal(g.getImageData,original);
+    assert.equal(Object.hasOwn(g,'getImageData'),g===overlay);
+  }
+});
 
 test('Field placement keeps the original junction and requires a clear three by three lane',()=>{
   const {placeCrossing}=require('../journey/field-motion.cjs');

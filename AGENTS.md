@@ -26,6 +26,7 @@ Use the [dialogue guide](game/docs/guides/dialogue.md) for conversations and scr
 
 ## Required completion gates
 
+- Apply the [performance review](game/docs/BROWSER_DEVELOPMENT.md#performance-review) to new repeated work, resource retention and blocking calls. Check the affected budget in the existing suite and report any change to limits. Keep paired timing local to affected work.
 - Follow [scope criteria](game/docs/05_CODING_WORKFLOW.md#scope-based-criteria). Use the actual inventory. Protect saves, character and world identity, restore/export and interrupted offline updates. Use synthetic data. Preserve failure evidence and approved art baselines. Inspect relevant 390×720 and desktop captures and state device limits.
 - Add coverage for changed behavior, prove the failure on bad inputs and preserve real player actions. Disclose any changed assertions, thresholds, timeouts, skips or exclusions. No retries to green.
 - Replace obsolete guidance, document new behavior in each affected guide and update its dated decision log. Follow [documentation before publication](game/docs/05_CODING_WORKFLOW.md#documentation-before-publication) for every game release. Mark unshipped work as planned. Leave generated coordinates and game/dist to build tools.
