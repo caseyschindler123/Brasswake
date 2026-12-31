@@ -19,7 +19,7 @@ const MenuShop = (() => {
   const common = [action('inspect', 'Inspect', 'secondary', reviewPage), action('service', 'Open service')];
   const bankSections = [section('bank', 'Bank'), section('bag', 'Bag')];
   const bankActions = [action('section', 'Section', 'section'), action('bank-select', 'Select item'),
-    action('bank-focus', 'Adjust selected amount'),
+    action('bank-focus', 'Adjust selected amount'), action('bank-sort', 'Organize'),
     action('bank-protection', 'Protection', 'secondary', bankProtectionPage),
     action('inspect-bank-gear', 'Inspect gear', 'secondary', bankGearPage),
     action('deposit', 'Deposit', 'primary'), action('withdraw', 'Withdraw', 'primary'),
@@ -160,22 +160,30 @@ const MenuShop = (() => {
 
     function bankView(entry, live, base) {
       const draft = drafts.get(entry.instanceId), selection = draft?.selection ?? new Map();
-      const focus = live.bank.rows.find(row => row.id === draft?.focus);
+      const side = draft?.side ?? 'bank';
+      const current = live.bank.sides[side];
+      const focus = current.find(row => row.id === draft?.focus);
       const amount = selection.get(focus?.id)?.count;
-      const direction = entry.section === 'bag' ? 'deposit' : 'withdraw';
-      const rows = live.bank.rows.map(row => {
-        const selectedQuantity = selection.get(row.id)?.count;
+      const direction = side === 'bag' ? 'deposit' : 'withdraw';
+      const groups = ['bag','bank'].map(id => ({
+        id, label:id === 'bag' ? 'Bag' : 'Bank box',
+        status:id === 'bag' ? live.bank.cash + ' gold' : live.bank.used + ' / ' + live.bank.limit,
+        rowIds:live.bank.sides[id].map(row => id + ':' + row.id),
+        positions:live.bank.positions(id).map(([key,x,y]) => [id + ':' + key,x,y])
+      }));
+      const rows = groups.flatMap(group => live.bank.sides[group.id].map(row => {
+        const selectedQuantity = group.id === side ? selection.get(row.id)?.count : undefined;
         const unit = row.id === 'gold' ? ' gold' : '';
         const quantities = selectedQuantity == null ?
           (unit || row.count > 1 ? [row.count + unit] : []) :
           [selectedQuantity + unit + ' selected', row.count + unit + ' available'];
         return {
-          id: row.id, label: row.label, icon: row.icon, count: row.count, actionId: 'bank-select',
+          id: group.id + ':' + row.id, label: row.label, icon: row.icon, count: row.count, actionId: 'bank-select',
           selected: selectedQuantity != null, selectedQuantity, enabled: !row.reason, reason: row.reason,
-          accessibleLabel: [row.label, ...quantities, row.weight, row.reason].filter(Boolean).join(' · ')
+          accessibleLabel: [group.label, row.label, ...quantities, row.weight, row.reason].filter(Boolean).join(' · ')
         };
-      });
-      const actions = [];
+      }));
+      const actions = groups.map(group=>shown('bank-sort','Organize '+group.label,group.id));
       if (focus && amount != null) {
         const stepper = { id: 'bank-quantity', label: focus.id === 'gold' ? 'Gold' : 'Quantity', value: String(amount) };
         if (focus.count > 1 || focus.id === 'gold') actions.push(
@@ -188,7 +196,7 @@ const MenuShop = (() => {
         );
         if (focus.id !== 'gold') actions.push(shown('inspect-bank-gear', 'Inspect ' + focus.label, focus.id));
       }
-      for (const row of live.bank.rows) {
+      for (const row of current) {
         if (row.id !== focus?.id && row.count > 1 && selection.has(row.id)) {
           actions.push(shown('bank-focus', 'Adjust ' + row.label, row.id));
         }
@@ -197,10 +205,7 @@ const MenuShop = (() => {
       return {
         ...base, layout: 'full', actionLayout: actions.some(action => action.stepper) ? 'steppers' : 'list', rows, actions,
         balance: { label: 'Bank', amount: live.bank.gold },
-        note: 'Purse ' + live.bank.cash + ' gold',
-        inventory: { layout: 'grid', groups: [{ id: entry.section, label: direction === 'deposit' ? 'Carried items' :
-          live.bank.used + ' / ' + live.bank.limit + ' slots',
-          rowIds: rows.map(row => row.id), fillVisible: true }] },
+        inventory: { layout: 'grid', bank:true, groups },
         dock: {
           summary: bankSelectionSummary(selection.values(), ' · '),
           actions: [shown(direction, direction === 'deposit' ? 'Deposit' : 'Withdraw', null,
@@ -211,30 +216,34 @@ const MenuShop = (() => {
 
     function bankCommand(id, target, entry, live) {
       const key = entry.instanceId;
-      const row = live.bank.rows.find(item => item.id === target);
       let draft = drafts.get(key);
-      if (id === 'bank-protection' && entry.section === 'bank' && !draft) {
+      if (id === 'bank-sort') return consume(entry, () => host.arrangeBank(entry,target,{organize:true,aspect:1}));
+      const side = id === 'bank-select' ? target?.split(':',1)[0] : draft?.side;
+      const rowKey = id === 'bank-select' ? target?.slice(side.length+1) : target;
+      const row = ['bank','bag'].includes(side) && live.bank.sides[side].find(item => item.id === rowKey);
+      if (id === 'bank-protection' && !draft) {
         return host.openOffer(entry, { pageId: bankProtectionPage, sourcePageId: entry.pageId, sourceSection: 'protect' });
       }
       if (id === 'bank-select') {
         if (!row || row.reason) return rejected(row?.reason ?? 'This item is unavailable.');
+        if (draft && draft.side !== side) return rejected('Finish or deselect the current transfer first.');
         if (!draft) {
-          draft = { selection: new Map(), focus: null, revision: 0 };
+          draft = { side, selection: new Map(), focus: null, revision: 0 };
           drafts.set(key, draft);
         }
-        if (draft.selection.has(target)) draft.selection.delete(target);
-        else draft.selection.set(target, { id: target, count: 1, quote: row.quote });
-        draft.focus = draft.selection.has(target) ? target : [...draft.selection.keys()].at(-1);
+        if (draft.selection.has(rowKey)) draft.selection.delete(rowKey);
+        else draft.selection.set(rowKey, { id: rowKey, count: 1, quote: row.quote });
+        draft.focus = draft.selection.has(rowKey) ? rowKey : [...draft.selection.keys()].at(-1);
         draft.revision++;
         if (!draft.selection.size) drafts.delete(key);
         messages.delete(key);
         return updated(target);
       }
-      const direction = entry.section === 'bag' ? 'deposit' : 'withdraw';
+      const direction = side === 'bag' ? 'deposit' : 'withdraw';
       if (id === direction && target == null && draft?.selection.size) {
         return consume(entry, async () => {
           const selection = [...draft.selection.values()];
-          const result = await host.moveBank(entry, selection);
+          const result = await host.moveBank(entry, selection, side);
           if (result.status === 'committed') {
             drafts.delete(key);
             const summary = bankSelectionSummary(selection, ' and ');
@@ -251,7 +260,7 @@ const MenuShop = (() => {
       }
       if (id === 'inspect-bank-gear' && target !== 'gold') {
         return host.openOffer(entry, { pageId: bankGearPage, sourcePageId: entry.pageId,
-          sourceSection: entry.section, offerId: target });
+          sourceSection: side, offerId: target });
       }
       const changeAmount = (count, current) => {
         if (drafts.get(key) !== draft || !current || current.reason || current.quote !== selected.quote ||
@@ -262,7 +271,7 @@ const MenuShop = (() => {
       };
       if (id === 'amount' && host.form) {
         return host.form(entry, { type: 'quantity', title: row.label + ' amount', minimum: 1, value: selected.count },
-          count => changeAmount(count, host.context(entry).bank?.rows.find(item => item.id === target)));
+          count => changeAmount(count, host.context(entry).bank?.sides[side].find(item => item.id === target)));
       }
       if (id === 'all') return changeAmount(row.count, row);
       if (id === 'less') return changeAmount(selected.count - 1, row);
@@ -305,7 +314,30 @@ const MenuShop = (() => {
       return rejected('That action is unavailable.');
     }
 
-    return { pages, view, dispatch, discard(entry) {
+    function bankDrag(entry, key) {
+      const live = host.context(entry);
+      const side = key.split(':',1)[0];
+      if (!live.bank || !['bag','bank'].includes(side)) return;
+      const row = live.bank.sides[side].find(item => side + ':' + item.id === key);
+      if (!row || row.reason) return;
+      const draft = drafts.get(entry.instanceId);
+      const line = draft?.side === side && draft.selection.get(row.id);
+      const selection = line || {id:row.id,count:row.count,quote:row.quote};
+      return (destination, point) => consume(entry, async () => {
+        if (side === destination) return host.arrangeBank(entry,side,{...point,id:row.id});
+        if (!['bag','bank'].includes(destination) || (draft && (!line || draft.selection.size !== 1)))
+          return rejected('Finish or deselect the current transfer first.');
+        const result = await host.moveBank(entry,[selection],side,{...point,id:row.id});
+        if (result.status === 'committed') {
+          drafts.delete(entry.instanceId);
+          messages.set(entry.instanceId,(side === 'bag' ? 'Deposited ' : 'Withdrew ') +
+            bankSelectionSummary([selection],' and ') + '.');
+        }
+        return result;
+      });
+    }
+
+    return { pages, view, dispatch, bankDrag, discard(entry) {
       drafts.delete(entry.instanceId);
       messages.delete(entry.instanceId);
       completed.delete(entry.instanceId);

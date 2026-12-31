@@ -212,6 +212,7 @@ const MenuInventory = (() => {
       lastModel = model;
       lastRows = liveRows;
       frame.dataset.inventoryLayout = model.layout;
+      frame.dataset.bankCounter = String(!!model.bank);
       frame.dataset.inventoryDoll = String(Boolean(doll));
       dollRegion.hidden = model.layout !== 'bag' || !doll;
       if (model.layout === 'bag') {
@@ -277,6 +278,15 @@ const MenuInventory = (() => {
         record.status.textContent = group.capacity
           ? group.capacity.used + '/' + group.capacity.max : group.status ?? '';
         const loose = model.layout === 'bag' && group.id === 'items';
+        if (model.bank && !record.tidy) {
+          const tidy = element('button','bank-organize');
+          tidy.type='button';
+          tidy.textContent='Organize';
+          tidy.setAttribute('aria-label','Organize '+group.label);
+          bindSlot(tidy,'bank-sort',group.id,true);
+          record.status.parentNode.append(tidy);
+          record.tidy = tidy;
+        }
         if (loose && !record.pockets) {
           const strip = element('div','pack-pockets');
           strip.setAttribute('role','group');
@@ -290,7 +300,7 @@ const MenuInventory = (() => {
           record.node.insertBefore(strip,record.grid);
         }
         let gridPosition = 0;
-        const positions = loose && new Map((model.positions ?? []).map(([id,x,y],z) => [id,{x,y,z}]));
+        const positions = (loose || model.bank) && new Map((group.positions ?? model.positions ?? []).map(([id,x,y],z) => [id,{x,y,z}]));
         const slots = new Set();
         const style = document.defaultView?.getComputedStyle(record.grid);
         const columnGap = parseFloat(style?.columnGap) || 0;
@@ -324,7 +334,7 @@ const MenuInventory = (() => {
             const quantity = typeof row.count === 'number' ? row.count : undefined;
             const selectedQuantity = model.layout === 'grid' && row.selected ? row.selectedQuantity ?? 1 : undefined;
             node.dataset.menuRow = row.id;
-            const spot = loose && positions.get(row.id);
+            const spot = positions && positions.get(row.id);
             if (spot) {
               node.style.left = 'calc(' + (100 * spot.x) + '% - ' + (44 * spot.x) + 'px)';
               node.style.top = 'calc(' + (100 * spot.y) + '% - ' + (44 * spot.y) + 'px)';

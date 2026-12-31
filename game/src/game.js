@@ -24333,10 +24333,19 @@
   const gearBagRegion = '[data-inventory-layout="bag"] [data-inventory-group="items"]';
   function startGearDrag(event) {
     const surface = event.currentTarget;
-    const item = event.target.closest('[data-worn-drag], ' + gearBagRegion + ' [data-menu-row]');
+    const item = event.target.closest('[data-worn-drag], [data-bank-counter=true] [data-menu-row], ' + gearBagRegion + ' [data-menu-row]');
     if (!event.isPrimary) return cancelGearDrag();
     if (!item || event.button !== 0 || !surface.contains(item)) return;
     const entry = registeredMenus.current();
+    if (entry?.pageId === 'services.bank' && currentMenuEntry(entry)) {
+      const key = item.dataset.menuRow;
+      const bankDrop = shopFeatureHost.merchant.bankDrag(entry,key);
+      if (!bankDrop) return;
+      item.setPointerCapture(event.pointerId);
+      equipmentDrag = {key,item,surface,entry,actor:S,bankDrop,source:{},
+        id:event.pointerId,x:event.clientX,y:event.clientY};
+      return;
+    }
     if (entry?.pageId !== 'bag.items' || !currentMenuEntry(entry)) return;
     // Keep the gesture on its source as it crosses into the worn-gear workspace.
     // The actual drop still uses the pointer coordinates and live slot checks.
@@ -24399,6 +24408,8 @@
     if (quick) return {node:quick,kind:'quick',slot:Number(quick.dataset.slot)};
     const pocket=node?.closest('[data-bag-pocket]');
     const recipient=node?.closest('[data-pack-kind]');
+    const counter = node?.closest('[data-bank-counter=true] [data-inventory-group]');
+    if (counter && surface.contains(counter)) return {kind:'counter',node:counter};
     if (pocket && surface.contains(pocket)) {
       return {node:recipient || pocket, kind:recipient ? 'container' : 'bag',
         pocket:Number(pocket.dataset.bagPocket)};
@@ -24426,7 +24437,8 @@
       drag.targets = !slot ? [] : [...drag.surface.querySelectorAll(worn?gearBagRegion:
         '[data-gear-slot="'+slot+'"], .bag-paperdoll .dollsec')];
       drag.targets.push(...drag.surface.querySelectorAll('[data-bag-pocket]'));
-      if (drag.key) {
+      if (drag.bankDrop) drag.targets.push(...drag.surface.querySelectorAll('[data-bank-counter=true] [data-inventory-group]'));
+      if (drag.key && !drag.bankDrop) {
         const source=liveBagRow(drag.entry,drag.key);
         for(const recipient of drag.surface.querySelectorAll('[data-pack-kind]')) {
           if (source?.container==='scroll' && recipient.dataset.packKind==='tome' ||
@@ -24461,6 +24473,16 @@
     cancelGearDrag();
     if (!drag.preview || event.type !== 'pointerup' || !gearDragIsCurrent(drag)) return;
     const target = gearTargetAt(event, drag.surface);
+    if (drag.bankDrop) {
+      if (target?.kind !== 'counter') return;
+      const grid = target.node.querySelector('.menu-inventory-grid').getBoundingClientRect();
+      const point = {x:(event.clientX-grid.left-22)/Math.max(1,grid.width-44),
+        y:(event.clientY-grid.top-22)/Math.max(1,grid.height-44),aspect:grid.width/Math.max(1,grid.height)};
+      return Promise.resolve(drag.bankDrop(target.node.dataset.inventoryGroup,point)).then(result=>{
+        registeredResult(result);
+        if (currentMenuEntry(drag.entry)) registeredMenus.refresh();
+      });
+    }
     if (drag.key && !liveBagRow(drag.entry,drag.key)) return;
     if (target?.kind === 'quick') {
       if (drag.binding && quickPage(drag.entry) && bindingAvailable(drag.binding))

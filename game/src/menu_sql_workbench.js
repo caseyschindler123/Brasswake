@@ -569,11 +569,10 @@ const MenuSqlWorkbench = (() => {
       return button;
     }
 
-    function setKeyboard(enabled) {
+    function setKeyboard(enabled, draft = snapshot()) {
       if (editor.readOnly) return;
-      // iOS needs the new inputMode before a focus made in the tap's own call stack.
-      const draft = snapshot();
-      editor.blur();
+      // Focus with the new mode in the original tap, never in a timer or replay.
+      if (editor.ownerDocument.activeElement === editor) editor.blur();
       editor.inputMode = enabled ? 'text' : 'none';
       editor.setAttribute('virtualkeyboardpolicy', enabled ? 'auto' : 'manual');
       keyboard.title = enabled ? 'Hide keyboard' : 'Show keyboard';
@@ -903,24 +902,39 @@ const MenuSqlWorkbench = (() => {
         let touchKey;
         keyboard.addEventListener('pointerdown', event => {
           touchKey = null;
-          if (event.pointerType !== 'touch' || !event.isPrimary) return;
+          if (event.pointerType !== 'touch' || !event.isPrimary || !active || !editor ||
+              editor.readOnly || keyboard.disabled || keyboard.closest('[hidden], [inert]')) return;
           event.preventDefault();
           touchKey = {id:event.pointerId, x:event.clientX, y:event.clientY};
+          // A caret placed with inputmode=none can keep its keyboard-less session
+          // if blur and focus happen together. End it on press, before release.
+          if (editor.inputMode === 'none' && editor.ownerDocument.activeElement === editor) {
+            touchKey.draft = snapshot();
+            editor.blur();
+          }
         });
         keyboard.addEventListener('pointermove', event => {
           if (touchKey?.id === event.pointerId &&
               Math.hypot(event.clientX - touchKey.x, event.clientY - touchKey.y) > 10) touchKey.cancelled = true;
         });
-        keyboard.addEventListener('pointercancel', () => { touchKey = null; });
-        keyboard.addEventListener('pointerup', event => {
-          if (!touchKey || touchKey.id !== event.pointerId || touchKey.cancelled || !active ||
-              !root.contains(keyboard) || !keyboard.isConnected || keyboard.disabled ||
-              keyboard.closest('[hidden], [inert]') ||
-              Math.hypot(event.clientX - touchKey.x, event.clientY - touchKey.y) > 10 ||
-              !keyboard.contains(root.ownerDocument.elementFromPoint(event.clientX,event.clientY))) return;
-          touchKey.cancelled = true;
-          setKeyboard(editor.inputMode !== 'text');
-        });
+        function finishKeyboardPress(event) {
+          if (!touchKey || touchKey.id !== event.pointerId) return;
+          const {draft, cancelled, x, y} = touchKey;
+          // Keep only a marker to suppress this touch's compatibility click.
+          touchKey = {};
+          if (!active || !root?.contains(keyboard) || !keyboard.isConnected || keyboard.disabled ||
+              editor.readOnly || keyboard.closest('[hidden], [inert]')) return;
+          const doc = root.ownerDocument;
+          if (draft && (editor.value !== draft.sql || doc.activeElement !== doc.body)) return;
+          if (cancelled || event.type === 'pointercancel' || Math.hypot(event.clientX-x,event.clientY-y) > 10 ||
+              !keyboard.contains(doc.elementFromPoint(event.clientX,event.clientY))) {
+            if (draft) setKeyboard(false, draft);
+            return;
+          }
+          setKeyboard(editor.inputMode !== 'text', draft);
+        }
+        keyboard.addEventListener('pointercancel', finishKeyboardPress);
+        keyboard.addEventListener('pointerup', finishKeyboardPress);
         keyboard.setAttribute('aria-pressed','false');
         const keyboardTools = node('div', 'combat-query-keyboard-tools');
         keyboardTools.append(switchSymbols, keyboard);

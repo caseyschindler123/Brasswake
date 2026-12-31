@@ -162,6 +162,12 @@ async function boostAvailability(ctx){
   assert.equal((await state()).remaining,0);
   assert.equal((await state()).position,2);
   if(profile.startsWith('phone'))await page.setViewportSize({width:844,height:390});
+  // Start the next attack with a partial answer. Check the real editor,
+  // including a comment whose text must never become a clause boundary.
+  const projection=(await page.evaluate(()=>__bw.F.task.sql)).match(/^\s*SELECT\s+(.+?)\s+FROM\b/is);
+  assert.ok(projection,'Expected an opening query with a projection');
+  const working='select /* FROM my notes */ '+projection[1];
+  await editor.fill(working);
   const assist=page.locator('[data-menu-action="combat.assist"]:visible');
   const help=page.getByRole('region',{name:'SQL Assist'});
   for(const [tier,cost] of [[1,15],[2,30],[3,45]]){
@@ -174,6 +180,11 @@ async function boostAvailability(ctx){
     await checkpoint(ctx,'attack-assist-'+tier);
     await use(help.getByRole('button',{name:tier===3?'Reveal answer':'Use Assist'}));
     await page.waitForFunction(t=>__bw.F?.assistTier===t,tier);
+    if(tier<3){
+      const guided=await editor.inputValue();
+      assert.equal(guided.slice(0,working.length),working);
+      assert.match(guided.slice(working.length),/^\s+FROM\b/i);
+    }
   }
   assert.equal(await editor.inputValue(),await page.evaluate(()=>__bw.F.task.sql));
   await use(page.getByRole('button',{name:'Run',exact:true}));
