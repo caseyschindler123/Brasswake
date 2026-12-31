@@ -462,7 +462,11 @@ const BoatRoutes = (() => {
   }
   function fishingTarget(m,x,y,surface) {
     if (surface?.ice === 'hole') return true;
-    if (surface?.kind === 'stream'||!holdsFish(m,x,y,surface)) return false;
+    if (surface?.kind === 'stream') {
+      return !!(m.livingWaters && !surface.deck && surface.ice==='open' &&
+        surface.hazard!=='rapids' && LivingChannels.profile(m,x,y));
+    }
+    if (!holdsFish(m,x,y,surface)) return false;
     if (surface?.kind === 'pool') return !!surface.poolId;
     // Small standing pools can offer a shore cast even when their bank
     // lies inside the old nine-water-tile floor. Streams stay excluded.
@@ -517,6 +521,10 @@ const BoatRoutes = (() => {
     if (surface?.ice === 'stable' || surface?.kind === 'lava') return null;
     const i=cell(m,x,y), openWater=surface?.ice!=='hole'&&passable(m,x,y),
       patchReachable=!m.harbourHullWater?.has(i)&&fishingTarget(m,x,y,surface)&&(openWater||fishingStances(m,x,y,surface));
+    if(m.livingWaters && surface?.ice!=='hole'){
+      const local=LivingChannels.profile(m,x,y)||LivingIslands.profile(m,x,y);
+      if(local)return {...local,patchReachable,openWater:local.openWater&&openWater};
+    }
     const contact = surface?.poolId ? {poolId:surface.poolId,bodyId:surface.poolId,reachId:surface.reachId} :
       surface?.reachId ? {reachId:surface.reachId} : {};
     if (surface?.ice === 'hole') contact.iceHole=i;
@@ -576,7 +584,7 @@ const BoatRoutes = (() => {
     const {region,habitat:waterHabitat,...water}=profile;
     return {region,groundId:site?.id||target.fid||'water:'+region+':'+Math.floor(x/12)+':'+Math.floor(y/12),
       habitat:habitatKey||(waterHabitat==='salt-harbor'?'salt-harbor':profile.salinity==='fresh'?'inland':'coast'),
-      ...water,waterHabitat,access:boatId?'boat':'shore',waterTile:[x,y],stance:[sx,sy],
+      ...water,...(m.livingWaters?{livingWaters:true}:{}),waterHabitat,access:boatId?'boat':'shore',waterTile:[x,y],stance:[sx,sy],
       ...(boatId?{boatId}:{}),...(outOfRange?{outOfRange:true}:{})};
   }
   const fishableWater=(m,actor,target)=>castOpportunity(m,actor,target,false);

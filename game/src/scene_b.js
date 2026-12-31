@@ -1765,6 +1765,11 @@
       ridges.push(art);
       if(added)m.rockAudit.ridges.push({art,added});
     }
+    // Offshore trails already follow the surveyed rock footprint.
+    for(const {art,cells} of m.livingIslands?.ridges||[]){
+      rockFootings.set(art,cells);
+      ridges.push(art);
+    }
     m.ridgeIndex=MountainTerrain.indexRanges(ridges);
   }
 
@@ -3577,7 +3582,10 @@
   }
 
   function* generateWorld() {
-    const n = WW * WH, m = { w: WW, h: WH, t: new Uint8Array(n), b: new Uint8Array(n), reg: new Uint8Array(n), solid: new Uint8Array(n), o: new Uint8Array(n), keep: new Uint8Array(n), blds: [], props: [], ents: [], lights: [], pal: [], dungeon: false, occ: new Map(), terr: [], chunks: new Map(), spots: {} };
+    // Re-select even when returning to a legacy household in the same tab.
+    const livingWaters=host.watersRevision?.()===1;
+    const waterAtlas=Geography.selectWaters(livingWaters);
+    const n = WW * WH, m = { livingWaters, w: WW, h: WH, t: new Uint8Array(n), b: new Uint8Array(n), reg: new Uint8Array(n), solid: new Uint8Array(n), o: new Uint8Array(n), keep: new Uint8Array(n), blds: [], props: [], ents: [], lights: [], pal: [], dungeon: false, occ: new Map(), terr: [], chunks: new Map(), spots: {} };
     const X2 = { dw: '#8f8a80', df: '#77736c', mt: '#8d8a84' };
     m.pal[0] = Object.assign({}, BIO[1], X2); for (let r = 1; r <= 8; r++) m.pal[r] = Object.assign({}, BIO[r], X2, r === 5 ? { mt: '#5e5450' } : r === 7 ? { mt: '#aab4bc', cap: 1 } : r === 3 ? { mt: '#a08a6a' } : null);
     m.pal[9] = Object.assign({}, BIO[3], X2, { g: '#dcc58a', G: '#cfb574', s: '#e6d6a0', tree: 'none', liquid: 'none', amb: 0, fx: null, ar: 3, mt: '#b89a6a' });      // desert
@@ -4172,13 +4180,22 @@
     m.landmarkPropCells=new Set(m.props.filter(p=>p.solid && m.landmarkCells?.has(p.y*m.w+p.x)).map(p=>p.y*m.w+p.x));
     yield 0.9;
     fitBlackwake(m,fittedReachable);
-    Hydrology.prepare(m,WorldAtlas);
+    if(livingWaters)LivingIslands.prepare(m);
+    const freshProfile=livingWaters?(x,y)=>{
+      const island=LivingIslands.profile(m,x,y);
+      return island?.bodyId==='cairn-lake'?island:Geography.freshwaterAt(x,y);
+    }:Geography.freshwaterAt;
+    Hydrology.prepare(m,waterAtlas,freshProfile);
     BoatRoutes.prepare(m,m.roadScratch.queue);
     fitBlackwakePassages(m);
     registerCampLandings(m);
     const shore=WaterDepth.layers(m,true,true,true);
     m.shoreField=shore.field;
     m.inlandBanks=shore.inlandBanks;
+    if(livingWaters){
+      LivingChannels.fitBed(m);
+      LivingIslands.fitBed(m);
+    }
     yield 0.92;
     fitNamedFishingWaters(m,fittedReachable);
     // Initial gathering sites must respect the same reserved banks as respawns.
@@ -4219,7 +4236,7 @@
       for(const [x,y] of [pitch.gate,pitch.board,pitch.approach,pitch.railView,pitch.watchView].filter(Boolean))
         m.rockTravelLandings.add(ix(x,y));
     }
-    m.riverSurface=RiverSurface.prepare(m,WorldAtlas,Geography.freshwaterAt);
+    m.riverSurface=RiverSurface.prepare(m,waterAtlas,freshProfile);
     yield 0.96;
     groundKinds(m);
     yield 0.98;

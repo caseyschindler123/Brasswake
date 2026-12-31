@@ -1,6 +1,6 @@
 # Living islands
 
-[All topics](../README.md) · [Modules](../MODULES.md#travel-and-maps) · [Movement](movement.md) · [Fishing](../systems/fishing.md)
+[All topics](../README.md) · [Modules](../MODULES.md#living-islands) · [Movement](movement.md) · [Fishing](../systems/fishing.md)
 
 **Planned for Living Waters.** Land on the shallow side of a key and walk inland from the boat. Follow the gravel trail to a lookout, sheltered inlet or cold lake. The same trail leads back to the boat. Check a green patch before fishing. The shallows by the boat and the water beneath a cliff may have different fish.
 

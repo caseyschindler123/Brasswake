@@ -251,7 +251,10 @@ const LivingIslands = (() => {
       if(!site.landing)throw Error('Inaccessible island '+site.id);
     }
     for(const [i,{region,stone,path}] of land){
-      m.t[i]=stone?9:path?2:5;
+      // Terminate the trail before the wet margin. Road tiles suppress
+      // natural bank art and would cut a square notch into the beach.
+      const shore=path&&steps.some(d=>!land.has(i+d)&&m.t[i+d]===4);
+      m.t[i]=stone?9:path&&!shore?2:5;
       m.solid[i]=stone?1:0;
       m.b[i]=m.reg[i]=region;
       m.seen[i]=stone?0:1;
@@ -335,10 +338,13 @@ const LivingIslands = (() => {
       const landing=site&&hypot(x-site.landing[0],y-site.landing[1])<6;
       const lake=water?.salinity==='fresh';
       const arch=site?.id==='O5'&&x<site.x-5&&abs(y-site.y)<3;
-      const drop=stone||arch||lake||site?.id==='R3'&&x>site.x+8;
-      const material=drop?4:landing?1:region===2?3:region===5?6:region===3?1:2;
+      // The saddle runs into the western cove. The exposed ridge
+      // still drops straight into the tarn on the opposite side.
+      const escarpment=lake&&y<site.y-1&&x>site.x+1;
+      const drop=stone||arch||escarpment||site?.id==='R3'&&x>site.x+8;
+      const material=drop?4:lake?(x<site.x-2?3:y>=site.y+5?1:2):landing?1:region===2?3:region===5?6:region===3?1:2;
       const distance=Math.sqrt(d2);
-      const shelf=landing?3:region===2?3.5:region===3?2.6:region===7?.8:1.5;
+      const shelf=lake?(x<site.x-2?2.2:1.5):landing?3:region===2?3.5:region===3?2.6:region===7?.8:1.5;
       const level=drop?distance<2?4:5:
         d2===1&&[1,3,6].includes(material)?1:
         distance<=shelf*.67?2:distance<=shelf?3:distance<shelf+2.4?4:5;
