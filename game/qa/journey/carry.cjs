@@ -163,6 +163,15 @@ async function run(ctx){
     })))assert.ok(box.width>=44 && box.height>=44,'Pickup targets stay at least 44px');
   };
   await checkCard();
+  assert.ok(await drop.locator('.ground-preview .ico img').evaluate(async image=>{
+    await image.decode();
+    const cell=image.parentElement.getBoundingClientRect(),sheet=image.getBoundingClientRect();
+    const marker=document.querySelector('#stage .ground-loot .ico');
+    return image.naturalWidth>0 && getComputedStyle(marker).backgroundImage.includes(image.src) &&
+      sheet.width===parseFloat(marker.style.backgroundSize) &&
+      sheet.x-cell.x===parseFloat(marker.style.backgroundPositionX) &&
+      sheet.y-cell.y===parseFloat(marker.style.backgroundPositionY);
+  }),'The card paints the same inventory sheet cell as the field marker');
   assert.equal(await drop.locator('.satchel-leather').count(),0);
   assert.match(await drop.innerText(),/Hide/i);
   assert.deepEqual(await status(),[22,20,1]);
