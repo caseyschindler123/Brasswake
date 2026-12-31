@@ -108,6 +108,7 @@ test('Arrows start at the bow and point at the target. Throws rotate in flight a
       assert.ok(prop('flight',.5).height<=12.2);
       assert.notEqual(prop('flight',.5).angle,prop('flight',1).angle);
       assert.equal(prop('flight',1).angle,prop('impact',.2).angle);
+      assert.deepEqual(strokes(id,'impact',.2,{b}).at(-1),prop('impact',.2),'The prop must sit above contact debris');
       assert.equal(prop('impact',.2).angle,prop('impact',.7).angle);
       assert.equal(prop('flight',.4,true).angle,prop('flight',1,true).angle);
     }
@@ -123,6 +124,58 @@ test('Overhead, ground, return and caster effects retain their different real an
   assert.ok(frame('poison-cloud','cast',.55).every(mark=>mark.x===88));
   assert.ok(frame('life-drain','flight',.1)[0].x>frame('life-drain','flight',.9)[0].x);
   assert.ok(frame('fireball','flight',.1)[0].x<frame('fireball','flight',.9)[0].x);
+});
+
+test('A real field cue never doubles its projectile or commits a second painted swing',()=>{
+  const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const code=src.slice(src.indexOf('  function beginPlayerAction('),src.indexOf('  function musicContext('));
+  const state=new Function('CombatVisuals',`
+    const P={fx:0,fy:0,d8:0},map={},AD={painted:{actions:12}},FACING_D8={f:0},DIRV={f:[0,1]};
+    const FieldIntent={remember(){}},Effects={spell:()=>({})};
+    const npcFacingTarget=()=>2,who=a=>a==='me'?P:a,emit=()=>{};
+    let slashes=[],shots=[];
+    ${code}
+    return {P,FX,shots,cues:()=>slashes};
+  `)(fx);
+  const {P,FX,shots,cues}=state;
+  const show=(id,phase,extra={})=>{
+    const d={...techniques.get(id),travel:.16,...extra};
+    FX.painted(fx.cue(phase,at,aim,d),null,d);
+  };
+  show('magery.fireball','cast',{cast:1.95});
+  assert.equal(cues()[0].d,1.95);
+  assert.equal(P.atkFacing,2);
+  FX.endCast();
+  assert.equal(cues().length,0);
+  assert.equal(P.atk,0);
+  for(const [id,kind] of [['magery.fireball','spell'],['archery.volley','archery'],['axes.axe-hurl','hit'],['swords.cleave','hit']]){
+    if(id!=='swords.cleave')show(id,'flight');
+    show(id,'impact');
+    FX.swing('me',{fx:1,fy:0},kind,{},false,techniques.get(id));
+    assert.equal(cues().length,1,id);
+    assert.equal(cues()[0].phase,'impact');
+    assert.equal(shots.length,0);
+    cues().length=0;
+  }
+  FX.swing('me',{fx:1,fy:0},'archery');
+  assert.equal(shots.length,1,'Keep the tutorial path without a live definition.');
+});
+
+test('Return fire uses the actual creature impact, style and flight heading',()=>{
+  const draws=[],angles=[];
+  const g={save(){},restore(){},translate(x,y){draws.push([x,y]);},rotate(theta){angles.push(theta);},
+    globalAlpha:1,drawImage(image,sx,sy){draws.push([sx,sy]);}};
+  const attack={type:'shot',style:'fire'};
+  assert.equal(fx.creature(g,null,attack,'cast',0,0,.5,.2),false);
+  assert.equal(fx.creature(g,{},attack,'flight',42,84,-1.77,.5),true);
+  assert.deepEqual(draws[0],[42,84]);
+  assert.equal(angles[0],-1.77);
+  const fire=draws[1];
+  draws.length=0;
+  assert.ok(fx.creature(g,{},{type:'shot',style:'frost'},'flight',1,2,1.77,.5));
+  assert.notDeepEqual(draws[1],fire);
+  assert.ok(fx.creature(g,{},{type:'shot',style:null},'flight',0,0,2.1,.2));
+  assert.equal(angles.at(-1),2.1);
 });
 
 test('The tracked tournament counts played days across a new year while the Journal keeps the date',()=>{
