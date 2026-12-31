@@ -358,11 +358,13 @@ const CombatController = (() => {
       const view=descriptor(id);
       if(!view?.ready){h.message(view?.reason||'That action is unavailable.');return false;}
       const e=id==='steal'?theftTarget:view.targetId?h.entities().find(e=>e.id===view.targetId):null;
+      h.prepareFoley?.(id);
       if(id==='brace'){
         if(!e||h.stale?.())return false;
         state().stamina-=view.stamina;
         shieldBrace={enemy:e,round:e.combat.round,left:1.5};
         braceRecovery=view.recovery;
+        h.foley?.('brace');
         h.techniqueCue?.(view);
         h.changed();return true;
       }
@@ -509,6 +511,7 @@ const CombatController = (() => {
     // In-flight work belongs to one scene, owner, hand and creature life. Only costs
     // and recovery persist. Reloading cannot replay a projectile, heal or second strike.
     function clearEffects(){
+      if(casting)h.stopCharge?.();
       casting=travel=regeneration=null;
       delayed.length=0;
     }
@@ -527,6 +530,7 @@ const CombatController = (() => {
       h.visual(phase,xyz(origin),xyz(aim),{...def,travel:flight||0,weapon:h.weapon()});
     }
     function interruption(message) {
+      h.stopCharge?.();
       casting=travel=null;
       stopRepeating();
       h.message(message);h.save();
@@ -583,6 +587,9 @@ const CombatController = (() => {
         d.discipline==='magery' && d.range>1.5 && !['cone','field'].includes(d.shape));
       context.flight=d.id==='magery.meteor'?.6:missile&&facts?.position?Math.max(.08,facts.distance/14):0;
       cue('strike',context);
+      if(d.effect==='hurl')h.foley?.(d.id+':throw',{fallback:'swing'});
+      else if(d.id==='magery.meteor')h.foley?.(d.id+':fall',{duration:context.flight});
+      else if(d.effect==='lunge'&&!facts.melee)h.foley?.('swing',{rate:.82});
       if(context.flight) {
         travel={...context,total:context.flight,remaining:context.flight};
       }else if(d.effect==='lunge' && h.move && !facts.melee){
@@ -602,7 +609,7 @@ const CombatController = (() => {
           if(h.facts(event.entity)?.melee)event.remaining=0;
         }
         if(event.remaining<=.00001){
-          if(winding){casting=null;dispatch(event);}
+          if(winding){h.stopCharge?.();casting=null;dispatch(event);}
           else{
             travel=null;
             if(blocked(event,true)||event.motion&&!h.facts(event.entity)?.melee)return interruption(event.def.name+' missed.');
@@ -650,7 +657,9 @@ const CombatController = (() => {
           const amount=Math.round(row.total*row.n/row.count)-before;
           if(amount){
             cue('impact',{origin:originOf(facts),aim:facts.position||originOf(facts),def:row.def});
-            damageOverTime(e,es,amount,row.source);
+            const clip=row.key==='retrieval'?row.def.id+':pull':row.key==='aftershock'?row.def.id+':echo':
+              row.key==='barrage'?row.def.id:row.def.id==='magery.blizzard'?row.def.id:'tick';
+            damageOverTime(e,es,amount,row.source,clip);
           }
         }
         if(delayed[i]===row&&(row.n===row.count||es.hp<=0))delayed.splice(i,1);
@@ -690,7 +699,7 @@ const CombatController = (() => {
         if(d.effect==='zone')return dose(next,amount,aim);
         if(d.id==='maces.earthshock'){es.slow=.30;es.slowTime=2;}
         cue('impact',{origin,aim:point,def:d});
-        damageOverTime(entity,es,amount,next.source);
+        damageOverTime(entity,es,amount,next.source,d.id==='magery.chain-lightning'?d.id+':jump':null,i);
       });
     }
     function dose(event,amount,aim) {
@@ -710,7 +719,7 @@ const CombatController = (() => {
         const seconds=d.id==='fencing.impale'?.8:1.2;
         if(routine(e) && LiveCombat.interrupt(es,seconds)){es.rootTime=seconds;h.pin?.(e);}
         // The original item stays in its slot. Failure never leaves a world copy.
-        const pull=()=>damageOverTime(e,es,amount*.5,next.source);
+        const pull=()=>damageOverTime(e,es,amount*.5,next.source,d.id+':pull');
         if(h.facts(e)?.melee)enqueue(next,'retrieval',amount*.5,1,.12);
         else if(h.move)travel={...context,motion:'retrieve',total:seconds,remaining:seconds,hit:()=>{
           cue('impact',context);pull();
@@ -861,6 +870,7 @@ const CombatController = (() => {
         const duration=Techniques.windup(s,d);
         casting={...context,total:duration,remaining:duration};
         h.stopForCast?.();cue('cast',casting);
+        h.foley?.(d.id+':cast',{charge:true,duration,fallback:'basic.magery:cast'});
       }else if(q>0 && d.target==='enemy') dispatch(context);
       else impact(context);
       if(casting||travel){
@@ -873,6 +883,7 @@ const CombatController = (() => {
         defensePractice=quality;f.strikes=[];
         if(q>0&&d.target==='self'&&d.discipline!=='support'){
           cue('impact',delivery);h.techniqueCue?.(d);
+          if(d.effect!=='quiet-step'&&d.effect!=='blink')h.foley?.(d.id,{fallback:'brace'});
         }
         if(d.effect==='bandage'||d.effect==='draught'){
           const base=healAmount(d.effect);
@@ -894,11 +905,17 @@ const CombatController = (() => {
             note=`Recovered ${Math.round(manaGain*10)/10} mana and ${Math.round(staminaGain*10)/10} stamina.`;
           }
         }else if(d.effect==='quiet-step'){
-          note=h.quietStep?.()?'Two extra quiet steps.':'You are no longer hidden.';
+          const extended=h.quietStep?.();
+          if(extended)h.foley?.(d.id);
+          note=extended?'Two extra quiet steps.':'You are no longer hidden.';
         }else if(d.effect==='false-footfall'){
-          note=h.distract?.(e)?'Distracted for a moment.':'The enemy is alert.';
+          const distracted=h.distract?.(e);
+          if(distracted)h.foley?.(d.id);
+          note=distracted?'Distracted for a moment.':'The enemy is alert.';
         }else if(d.effect==='blink'){
-          note=h.move?.(null,'forward',2)?'Blinked forward.':'No clear ground.';
+          const moved=h.move?.(null,'forward',2);
+          if(moved)h.foley?.(d.id);
+          note=moved?'Blinked forward.':'No clear ground.';
         }else if(d.effect==='regen'){
           regeneration={n:5,t:1};note='Restoring 4 health each second for five seconds.';
         }else if(d.effect==='heal'){
@@ -921,6 +938,7 @@ const CombatController = (() => {
             note=shieldTiming?'Your shield is braced for the coming blow.':'Protection lasts up to '+protection.left+' seconds.';
           }
         }else if(d.effect==='pocket-sand'){
+          if(q>0)h.foley?.(d.id);
           if(q>0 && routine(e) && es.windup>0 && !es.profile.ranged && LiveCombat.interrupt(es,1.1))note='The enemy lost its windup.';
         }else if(es&&q>0){
           const facts=h.facts(e);
@@ -931,6 +949,12 @@ const CombatController = (() => {
           if(amount>0){
             if(d.shape!=='field')delivery.aim=facts?.position||delivery.aim;
             cue('impact',delivery);
+            // Blizzard follows the three damage pulses, not the placement marker.
+            if(!strike.guardHeld&&d.id!=='magery.blizzard'){
+              if(d.id==='swords.cleave'||d.id==='axes.split')h.foley?.(d.id+':swipe',{gain:.48,rate:1.4});
+              const fallback=d.discipline==='magery'?'basic.magery':d.discipline==='archery'?'basic.archery':'hit';
+              h.foley?.(d.id,{fallback});
+            }
           }
           const guard=e.pilgrimageOpponent && es.guard && !['pierce','expose'].includes(d.effect) && d.discipline!=='magery';
           const landed=d.effect==='zone'?0:Math.min(es.hp,guard?Math.round(amount*.62):amount);
@@ -1040,7 +1064,7 @@ const CombatController = (() => {
       }
       h.changed();if(s.hp<=0){clearEffects();endSequence();h.defeat(e,es);}
     }
-    function damageOverTime(e,es,amount,source){
+    function damageOverTime(e,es,amount,source,clip,index=0){
       if(h.human?.(e)&&!h.humanEffectAllowed(e,source?.humanSource))return;
       const before=es.hp;
       amount=Math.round(amount*(source?.scaled?1:LiveCombat.assistDamage(source?.assistTier)));
@@ -1050,6 +1074,9 @@ const CombatController = (() => {
       h.credit?.({...es.config,ent:e},source?.skill,source?.quality,before,landed,gains,false);
       LiveCombat.recordDamage(es,landed,source?.assistTier);
       es.hp-=landed;
+      // Secondary victims share the primary impact. Only real follow-ups get another voice.
+      if(clip)h.foley?.(clip,{gain:clip==='tick' ? .63 : .81,delay:clip.endsWith(':jump') ? .064*(index+1) : 0});
+      if(source?.counterId)h.foley?.('basic.fencing',{gain:.88});
       h.present(e,{id:source?.counterId,discipline:source?.skill||'swords'},landed);
       h.settled(e);
       if(es.hp<=0&&source&&h.effectVictory){
@@ -1063,7 +1090,7 @@ const CombatController = (() => {
       if(e===loopTarget)endSequence();
       // A home reset preserves the object and life identifier. Clear its packets
       // before restoring health so late effects cannot open a second fight.
-      if(casting?.entity===e)casting=null;
+      if(casting?.entity===e){h.stopCharge?.();casting=null;}
       if(travel?.entity===e)travel=null;
       for(let i=delayed.length-1;i>=0;i--)if(delayed[i].entity===e)delayed.splice(i,1);
       if(e.combat)Object.assign(e.combat,LiveCombat.enemy(e.combat.profile),{
