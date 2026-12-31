@@ -22,8 +22,8 @@ async function loadedNamedPortrait(page, area, slug){
 }
 
 // Locate a real outdoor lane where wildlife and unrelated travelers cannot dominate the case.
-async function quietLane(page, length, clearance, pursuit=false) {
-  return page.evaluate(({length,clearance,pursuit})=>{
+async function quietLane(page, length, clearance, pursuit=false, witness=false) {
+  return page.evaluate(({length,clearance,pursuit,witness})=>{
     const world=Scene.debug().world, start=Scene.pos();
     const danger=world.ents.filter(e=>!e.dead && (e.kind==='mon' || e.adventurer || e.watchId));
     const open=([x,y])=>{
@@ -35,10 +35,21 @@ async function quietLane(page, length, clearance, pursuit=false) {
         !danger.some(e=>Math.hypot(x-e.x,y-e.y)<clearance ||
           e.home?.length===2 && Math.hypot(x-e.home[0],y-e.home[1])<clearance+4);
     };
-    for(let r=32;r<100;r+=2)for(let i=0;i<=r;i+=2)
+    // Keep an observed duel out from under trees without removing scenery
+    // or changing the sites of the other criminal encounters.
+    const trees=witness&&world.props.filter(p=>!p.kind||/tree|shrub|pine|palm|bush|rock/i.test(p.kind));
+    for(let r=32;r<(witness?182:100);r+=2)for(let i=0;i<=r;i+=2)
       for(const [dx,dy] of [[r,i],[-r,i],[r,-i],[-r,-i],[i,r],[i,-r],[-i,r],[-i,-r]]){
         const lane=Array.from({length},(_,j)=>[start[0]+dx+j,start[1]+dy]);
         if(!lane.every(open) || !Scene.safePosition(lane[0],1)?.every((v,j)=>v===lane[0][j]))continue;
+        if(witness){
+          const [x,y]=lane[3];
+          let free=true;
+          for(let u=x-3;u<=x+5&&free;u++)for(let v=y-2;v<=y+5;v++){
+            if(world.solid[v*world.w+u]||world.fo[v*world.w+u]||world.o[v*world.w+u]){free=false;break;}
+          }
+          if(!free||trees.some(p=>Math.hypot(p.x-x,p.y-y)<5))continue;
+        }
         if(pursuit){
           // A traveler one tile east can flee southeast. Keep the diagonal and
           // both corners of each step clear through the approach to nine tiles.
@@ -49,7 +60,7 @@ async function quietLane(page, length, clearance, pursuit=false) {
         return lane;
       }
     throw Error('No clear outdoor lane for the criminal encounter fixture.');
-  },{length,clearance,pursuit});
+  },{length,clearance,pursuit,witness});
 }
 
 async function bountyBoard(ctx) {
@@ -898,7 +909,7 @@ async function observeTravelers(ctx){
   await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
   await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
   await page.waitForFunction(()=>Scene.debug().viewSettled,{},{timeout:60000});
-  const lane=await quietLane(page,6,13);
+  const lane=await quietLane(page,6,13,false,true);
   const initial=await page.evaluate(lane=>{
     const host=__bw.HOST,world=__bw.A.worlds[0],roster=Adventurers.normalize(null,1);
     const [mage,opponent]=[roster.people[7],roster.people[175]];
@@ -918,8 +929,10 @@ async function observeTravelers(ctx){
     return {gold:__bw.S.gold,mana:mage.mana,hp:mage.hp,incident:entry.id};
   },lane);
   await page.waitForFunction(()=>Scene.debug().adventurers?.roster===__bw.A.worlds[0].adventurers);
-  await page.waitForFunction(()=>Scene.debug().adventurers.roster.people[7].action?.id==='magery.fireball',
-    undefined,{timeout:10000});
+  await page.waitForFunction(()=>{
+    const r=Scene.debug().adventurers.roster,cast=r.people[7].action;
+    return cast?.id==='magery.fireball'&&r.clock-cast.start>=(cast.release-cast.start)*.35;
+  },undefined,{timeout:10000});
   const cast=await page.evaluate(()=>{
     const view=Scene.debug().adventurers,a=view.roster.people[7];
     return {both:[7,175].every(id=>!!view.actors.get(id)?.rendered),hp:a.hp,mana:a.mana,
