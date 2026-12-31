@@ -180,7 +180,7 @@ const MenuBag = (() => {
             ? { ...group, rowIds: ['shared-bait'] } : group);
           const canRead = book && (book.owned || book.freeEntryId);
           if (book) rows.push({
-            id: book.id, label: book.title, group: 'Guide', icon: book.icon ?? 'scroll',
+            id: book.id, label: book.title, icon: book.icon ?? 'scroll',
             ...(canRead ? { actionId: 'bag.readGuide' } :
               { note: book.price + ' gold at ' + (book.seller || 'a field bookseller') })
           });
@@ -205,17 +205,11 @@ const MenuBag = (() => {
         case 'bag.item': {
           const { item } = detail(entry);
           if (!item) return { message: 'This item is no longer available.' };
-          if (entry.params?.insuranceHelp) return {
-            title: 'Equipment insurance',
-            details: 'Insurance protects this gear when you fall. The fee comes from your bank each time you fall. Review the fee for this item before insuring it.'
-          };
           const comparison = (item.comparison ?? []).map(stat =>
             stat.label + ' · ' + (stat.current ?? '—') + ' → ' + (stat.candidate ?? '—'));
           const offered = itemCommands(item);
           const itemActions = commands(offered, 'bag.itemAction');
-          const insuranceHelp = !entry.params?.review && offered.some(command => command.id === 'gear.insurance');
           if (item.dropId && !entry.params?.review) itemActions.push({ id: 'bag.drop', label: 'Drop' });
-          if (insuranceHelp) itemActions.push({ id: 'bag.insuranceHelp', label: 'How insurance works' });
           return {
             title: item.name, detailIcon: itemIcon(item),
             subtitle: item.group,
@@ -241,11 +235,14 @@ const MenuBag = (() => {
             const selected = inspected?.instance === entry.instanceId &&
               data.rows.find(item => item.rowId === inspected.id && !item.reason);
             if (!selected) inspected = undefined;
+            const selection = inspected;
             return {
               surface: 'inventory', balance: data.balance, summary: data.capacity ? undefined : data.summary,
               actions: data.capacity ? [{ id: 'bag.capacity', label: 'Inventory capacity' }, {id:'bag.organize',label:'Organize'}] : [],
               inventory: { layout: 'bag', positions: data.positions, capacity: data.capacity, capacityActionId: 'bag.capacity', atlasHome: data.atlasHome, trackedRowId,
-                inspectedRowId: inspected?.id, preview: preview(selected), groups: [
+                inspectedRowId: selection?.id, preview: preview(selected),
+                dismissPreview() { if (selection === inspected) inspected = undefined; },
+                groups: [
                 { id: 'items', label: 'Bag contents', rowIds: data.rows.map(item => item.rowId) }
               ] },
               workspace: host.equipmentWorkspace?.(entry),
@@ -324,14 +321,6 @@ const MenuBag = (() => {
           params: { kitId, sourceSection: entry.section, sourceInstanceId: entry.instanceId, rowId: item.rowId }
         }, entry);
       }
-      if (entry.params?.insuranceHelp) return rejected('Go back to use this item.');
-      if (actionId === 'bag.insuranceHelp') {
-        const { item } = detail(entry);
-        if (entry.params?.review || targetId != null || !itemCommands(item).some(command => command.id === 'gear.insurance')) {
-          return rejected('Insurance is unavailable for this item.');
-        }
-        return host.route({ type: 'push', pageId: 'bag.item', params: { ...entry.params, insuranceHelp: true } }, entry);
-      }
       if (actionId === 'bag.readGuide') {
         const book = kit(entry)?.book;
         if (!book || book.id !== targetId || !(book.owned || book.freeEntryId)) return rejected('This guide is unavailable.');
@@ -373,8 +362,7 @@ const MenuBag = (() => {
         slots: [], actions: [inspect] },
       { ...base, id: 'bag.item', title: 'Item', entryPoints: ['bag.inspect'], sections: [],
         inputMode: 'workspace', slots: ['details', 'dock', 'workspace'],
-        actions: [action('bag.drop', 'Drop', 'bag.drop', 'secondary', 'bag.capacity'), action('bag.itemAction', 'Use item', 'bag.itemAction'),
-          action('bag.insuranceHelp', 'How insurance works', 'bag.insuranceHelp', 'secondary', 'bag.item')] }
+        actions: [action('bag.drop', 'Drop', 'bag.drop', 'secondary', 'bag.capacity'), action('bag.itemAction', 'Use item', 'bag.itemAction')] }
     ];
     return { pages, view, dispatch };
   }

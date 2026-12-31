@@ -4,6 +4,7 @@ const MenuJournal = (() => {
   const sections = [['active', 'Active'], ['completed', 'Completed'], ['story', 'Unusual Findings'], ['discoveries', 'Discoveries']]
     .map(([id, label]) => ({ id, label, actionId: 'journal.section' }));
   const directories = ['journal', 'journal.active', 'journal.tasks'];
+  const ownerNote = 'I saw this pattern in my dreams.\nWhat does it mean? Where is the end?\nI marked the way out last night. Why is it gone?';
   const reject = reason => ({ status: 'rejected', changes: [], reason });
   const action = (id, label, role, destination) => ({ id, label, role, command: id,
     ...(destination ? { destination } : {}) });
@@ -63,10 +64,11 @@ const MenuJournal = (() => {
       const drawing = section === 'story' ? available.find(row => row.id === 'field-tracing')?.drawings?.[0] : null;
       return {
         section, listKind: 'catalogue',
+        note: section === 'story' ? ownerNote : undefined,
         drawings: section === 'story' ? [drawing ?? {tracing:true,path:'',description:'A faint circular mark on the paper.'}] : undefined,
         collapsibleGroups: available.some(row => row.trackable != null),
-        rows: available.map(record => ({
-          id: record.id, label: record.id === 'field-front' ? 'A note from the first owner' : record.label, note: record.id === 'field-front' ? undefined : record.note, group: record.group, selected: record.selected,
+        rows: available.filter(record => section !== 'story' || record.id !== 'field-front').map(record => ({
+          id: record.id, label: record.label, note: record.note, group: record.group, selected: record.selected,
           icon: record.icon, actionId: 'journal.inspect', groupOpen: record.id === reveal, inlineActions: record.trackable ? [tracking(record)] : undefined
         })),
         message: available.length || section === 'story' ? undefined :

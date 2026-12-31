@@ -158,6 +158,8 @@ The first order is P, S, R, T, Q. Pick any one from **Performance tests** to iso
 
 ## Decision log
 
+- 2026-12-31. Local review. Put the guide directly in its kit and place attribute point controls on each card. Use the existing seal as a faint ink mask on the journal paper and keep the first owner’s note at the bottom. Earned lines come from the household records.
+
 - 2026-12-30. Show the [Bag preview](inventory.md#bag-and-kits) while its artwork loads. Preserve the Close seal, grid geometry and inspection flow.
 
 - 2026-12-30. Planned for integration. Consolidate field navigation into Bag, Character and Quests. Reuse the registered list, detail and task templates. Keep eight hero shortcuts visible while browsing Bag and Character in landscape and retain a tap and keyboard route in every orientation.

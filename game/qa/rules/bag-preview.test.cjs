@@ -38,6 +38,30 @@ test('Bag previews a live stack before routing the selected item and forgets sta
   assert.deepEqual(visits,[]);
 });
 
+test('Dismissing a preview clears its selection without affecting a later preview or item insurance',()=>{
+  const entry={pageId:'bag.items',instanceId:10};
+  const gear={id:'sword',container:'gear',name:'Sword',actions:[{id:'gear.insurance',label:'Insure'}]};
+  const other={id:'herb',container:'produce',name:'Herb'};
+  const bag=MenuBag.create({available:()=>true,readBag:()=>({items:[gear,other]}),route:intent=>intent});
+  const view=()=>bag.view(entry).inventory;
+  const [sword,herb]=view().groups[0].rowIds;
+  const tap=id=>bag.dispatch('bag.inspect',id,entry);
+  tap(sword);
+  const first=view();
+  first.dismissPreview();
+  assert.equal(view().preview,undefined);
+  assert.equal(view().inspectedRowId,undefined);
+  assert.equal(tap(sword).status,'ok');
+  tap(herb);
+  first.dismissPreview();
+  assert.equal(view().inspectedRowId,herb);
+  tap(sword);
+  const details=tap(sword);
+  assert.equal(details.pageId,'bag.item');
+  assert.deepEqual(bag.view(details).dock.actions.map(a=>a.label),['Insure']);
+  assert.equal(bag.dispatch('bag.insuranceHelp',null,details).status,'rejected');
+});
+
 test('opening a kit and viewing its tools still take one activation each',()=>{
   const kit={id:'fishing',name:'Tackle Box',tier:1,groups:[
     {id:'tools',label:'Tools',items:[{id:'rod',name:'Rod'}]}
@@ -59,6 +83,9 @@ test('loose Bag positions follow identity, honour stacks and ignore broken or re
   const pile=place(layout,'a',.7,.7);
   assert.deepEqual(pile.at(-1),['a',.7,.7]);
   assert.deepEqual(scatter(['a','b','c'],JSON.parse(JSON.stringify(pile))),pile);
+  const uncovered=place(pile,'a',.2,.3);
+  assert.deepEqual(uncovered.filter(([,x,y])=>x===.7 && y===.7),[['b',.7,.7],['c',.7,.7]]);
+  assert.deepEqual(uncovered.at(-1),['a',.2,.3]);
   assert.deepEqual(place(pile,'b',-1,2).at(-1),['b',0,1]);
   assert.equal(place(pile,'gone',0,0),null);
   assert.equal(place(pile,'a',Infinity,0),null);
@@ -84,4 +111,43 @@ test('Monastery books use the skill rank, reject unknown skills and cannot be cl
   assert.equal(tomeEligibility(actor,'lost',catalog),'Unknown skill.');
   actor.tomeSkills={swords:true};
   assert.equal(tomeEligibility(actor,'swords',catalog),'In your Bag');
+});
+
+test('One Thievery tome accepts any of the four skills and honours either old grant',()=>{
+  const {tomeEligibility,readTomes}=require('../../src/menu_activity_dojo');
+  const {catalog,tomeIds,ownsTome}=require('../../src/techniques');
+  const actor={sk:{fencing:100,stealth:49,hiding:49,snooping:49,stealing:49}};
+  const rows=()=>readTomes('master',actor,catalog,id=>id).rows;
+  assert.match(tomeEligibility(actor,'theft',catalog),/Stealth, Hiding, Snooping or Stealing/);
+  assert.equal(rows().filter(row=>row.action.target==='theft').length,1);
+  assert(!rows().some(row=>['hiding','stealth'].includes(row.action.target)));
+  for(const skill of ['stealth','hiding','snooping','stealing']){
+    actor.sk[skill]=50;
+    const row=rows().find(r=>r.action.target==='theft');
+    assert.equal(row.label,'Claim Thievery Tome');
+    assert.equal(row.action.reason,undefined);
+    actor.sk[skill]=49;
+  }
+  for(const grant of [{hiding:true},{stealth:true},{stealth:true,hiding:true},{theft:true}]){
+    actor.tomeSkills=grant;
+    assert.deepEqual(tomeIds.filter(id=>ownsTome(actor,id)),['theft']);
+    assert.equal(tomeEligibility(actor,'theft',catalog),'In your Bag');
+    assert.equal(tomeEligibility(actor,'stealth',catalog),'Unknown skill.');
+  }
+});
+
+test('The Thievery index groups five moves while each retains its own rank checks',()=>{
+  const {tomeMoves,skillProgress,get}=require('../../src/techniques');
+  assert.deepEqual(tomeMoves('theft').map(d=>d.id),['theft.quiet-step','theft.pocket-sand',
+    'theft.cut-and-run','theft.false-footfall','theft.hooked-blade']);
+  assert(!tomeMoves('fencing').some(d=>d.discipline==='theft'));
+  const actor={sk:{snooping:50,hiding:45,fencing:70,stealth:64},tomeSkills:{theft:true}};
+  const meets=id=>skillProgress(actor,get('theft.'+id)).met;
+  assert(meets('quiet-step'));
+  assert(meets('pocket-sand'));
+  assert(!meets('false-footfall'));
+  assert(!meets('cut-and-run'));
+  actor.sk.stealth=65;
+  assert(meets('cut-and-run'));
+  assert(!meets('hooked-blade'));
 });

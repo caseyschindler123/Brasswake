@@ -3,7 +3,8 @@
   filter:drop-shadow(0 1px 1px #100800a6);pointer-events:none;
 }
 #nav .menu-token-bag { background-position:0 0; }
-#nav :is(.menu-token-ledger,.menu-token-journal) { background-position:100% 0; }
+#nav .menu-token-ledger { background-position:100% 0; }
+#nav .menu-token.menu-token-journal { display:block; background:url("art/ui/book-covers.webp") 66.66667% 100% / 400% 300% no-repeat; }
 /* One set of controls stays beside the Bag and Character in landscape. */
 #app #combat-bar:not(.speech-theft) {
   display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:3px; padding:4px;
@@ -122,12 +123,14 @@
   background:linear-gradient(#fff6dc70,#d0985726); border:1px solid #a57b48; border-radius:6px;
 }
 .menu-ui-page[data-point-page="attributes"] :is([data-menu-row="str"],[data-menu-row="dex"],[data-menu-row="int"]) .menu-ui-row-main {
-  display:flex; flex-direction:column; gap:4px; justify-content:center; align-items:center;
-  padding:6px 1px; text-align:center; font-size:clamp(13px,4cqi,18px); min-height:60px;
+  display:flex; gap:3px; justify-content:center; align-items:center;
+  padding:2px 1px; text-align:center; font-size:clamp(14px,4cqi,18px); min-height:44px;
 }
-[data-point-page="attributes"] .menu-ui-row-main > .menu-ui-row-copy { padding:0; flex-wrap:wrap; justify-content:center; }
+[data-point-page="attributes"] .menu-ui-row-main > .menu-ui-row-copy {
+  padding:0; flex-wrap:wrap; justify-content:center; gap:2px; min-inline-size:0;
+}
 [data-point-page="attributes"] .menu-ui-row:has(.menu-ui-row-inline:not([hidden])) .menu-ui-count,
-[data-point-page="attributes"] .menu-ui-count { position:static; transform:none; font-size:20px; }
+[data-point-page="attributes"] .menu-ui-count { position:static; transform:none; min-inline-size:0; font-size:20px; }
 [data-point-page="attributes"] .menu-ui-row-inline { justify-content:center; gap:0; }
 [data-menu-page="character"] .menu-ui-dock:has([data-menu-target="filter-all"]) {
   border-block-start:none; padding-block:3px;

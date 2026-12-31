@@ -92,25 +92,30 @@ const MenuActivityDojo = (() => {
     return conversationPages.has(pageId) || (pageId === 'dojo.tournament' && !facts.rows?.length);
   }
 
-  // Use each technique’s rank skill so Stealth and Hiding have separate tomes.
-  function tomeEligibility(actor, skill, catalog) {
-    if (!catalog.some(move => move.skill === skill)) return 'Unknown skill.';
-    if (actor.tomeSkills?.[skill] === true) return 'In your Bag';
-    const rank = actor.sk?.[skill];
-    return Number.isFinite(rank) && rank >= 50 ? '' : 'Requires rank 50';
+  const techniques = typeof Techniques === 'undefined' ? require('./techniques') : Techniques;
+  function tomeRank(actor, id) {
+    const rank = skill => Number.isFinite(actor.sk?.[skill]) ? actor.sk[skill] : 0;
+    return id === 'theft' ? Math.max(...['stealth','hiding','snooping','stealing'].map(rank)) : rank(id);
+  }
+
+  function tomeEligibility(actor, id, catalog) {
+    if (!catalog.some(move => techniques.tomeId(move) === id)) return 'Unknown skill.';
+    if (techniques.ownsTome(actor,id)) return 'In your Bag';
+    if (tomeRank(actor,id) >= 50) return '';
+    return id === 'theft' ? 'Requires rank 50 in Stealth, Hiding, Snooping or Stealing' : 'Requires rank 50';
   }
 
   function readTomes(contextId, actor, catalog, skillName) {
-    const skills = [...new Set(catalog.map(move => move.skill))];
-    const rows = skills.map(skill => {
-      const reason = tomeEligibility(actor, skill, catalog);
-      const name = skillName(skill);
+    const ids = [...new Set(catalog.map(techniques.tomeId))];
+    const rows = ids.map(id => {
+      const reason = tomeEligibility(actor, id, catalog);
+      const name = techniques.labels[id] || skillName(id);
       return {label: (reason ? '' : 'Claim ') + name + ' Tome', icon:'t_bookopen',
-        note:'Rank ' + (actor.sk?.[skill] || 0) + (reason ? '' : ' · Free'),
-        action:{id:'dojo.claimTome', target:skill, reason:reason || undefined}};
+        note:(id === 'theft' ? 'Best rank ' : 'Rank ') + tomeRank(actor,id) + (reason ? '' : ' · Free'),
+        action:{id:'dojo.claimTome', target:id, reason:reason || undefined}};
     });
     return {contextId, listKind:'catalogue',
-      summary:'At rank 50, claim a free tome for that skill at any monastery. It stays with you if you fall.',
+      summary:'At rank 50, claim a free tome at any monastery. It stays with you if you fall.',
       rows:rows.sort((a,b)=>Number(!!a.action.reason)-Number(!!b.action.reason)),
       details:'Open a tome in your Bag to review your techniques. Win training bouts or study scrolls to learn new moves.'};
   }

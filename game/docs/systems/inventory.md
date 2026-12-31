@@ -12,9 +12,9 @@ A character can keep more gear than they can move with. Dropping a stack, storin
 
 ## Bag and kits
 
-**Local review only, 2026-12-31.** The following preview supersedes the released layout below in the pocket-tomes checkout. Drag loose items freely, including over other items, or use Organize to uncover a pile. Fractional positions live on the character. Owned, carried profession kits appear among ordinary items. Their assigned stacks point to the original stores to preserve weight and counts. Drag water mint to the Tackle Box to select bait. Tap Packed supplies to move a stack back. Reid supplies missing kits during the appropriate introductory lesson. Brewing includes both workshop kits. A banked kit stays in the bank.
+**Local review only, 2026-12-31.** The following preview supersedes the released layout below in the pocket-tomes checkout. The Bag stays fixed. Drag any item aside to uncover what is underneath. Organize at the upper left spreads the contents across the available area. Items can overlap even after organizing a very full bag. One tap opens a preview above the item. Tap outside to dismiss it or tap the same item again for details. Selecting gear from an empty slot equips it immediately. After equipping or taking off gear, return to the Bag unless a guided step takes over. Fractional positions live on the character. Owned, carried profession kits appear among ordinary items. Their assigned stacks point to the original stores to preserve weight and counts. Drag water mint to the Tackle Box to select bait. Tap Packed supplies to move a stack back. Reid supplies missing kits during the appropriate introductory lesson. Brewing includes both workshop kits. A banked kit stays in the bank.
 
-A master at any monastery offers a blessed tome when the associated skill reaches rank 50. The character keeps each claim in tomeSkills. The ordinary learned-technique record provides the contents. Inscribing a matching scroll uses the same rank, provenance and save checks as reading it. A duplicate, mismatched or under-rank scroll stays in the bag. The protected book contains knowledge, so it creates no extra stack of scrolls.
+A master at any monastery offers a blessed tome when the associated skill reaches rank 50. The character keeps each claim in tomeSkills. Thievery accepts rank 50 in Hiding, Stealth, Snooping or Stealing. Prior Hiding or Stealth books open the same index. Its five moves retain their individual skill requirements, including Fencing for blade moves. The ordinary learned-technique record provides the contents. Inscribing a matching scroll uses the same rank, provenance and save checks as reading it. A duplicate, mismatched or under-rank scroll stays in the bag. The protected book contains knowledge, so it creates no extra stack of scrolls.
 
 On first opening, the [Bag frame](../../src/interface/menu_inventory.js) shows “Opening bag…” in the existing preview. Dimmed slot outlines hold their places. Items, worn gear, counts and portrait appear together after the icon sheets, individual images and paper doll settle. A missing image does not block the others. After 1.5 seconds the player can use the Bag even if a request is still pending. Close stays available throughout. Selection, scrolling, equipment updates and returning from inspection do not restart the preview.
 
@@ -105,6 +105,8 @@ The pile store binds owner and world, keeps a monotonic serial for pile and stac
 NPC scavenging and wildlife eating dropped food remain deferred pending separate design review. See the tiers in [profession inventory](../../src/profession_inventory.js) for tool limits, supply stacks, personal catches and upgrade gold.
 
 ## Decision log
+
+- 2026-12-31. Local review. Constrain placements to one visible bag. Reuse the equipment transaction from the slot picker and leave the original detail page on a successful move. Group techniques by discipline for the tome and by skill for rank checks.
 
 - 2026-12-30. Use a single reveal for each new Bag. Exercise delayed artwork with the same carried items, controls and return path.
 

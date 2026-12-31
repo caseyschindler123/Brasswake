@@ -1,6 +1,7 @@
 /* Shared DOM presentation. Navigation and commands belong to the caller. */
 const MenuComponents = (() => {
   const instances = new WeakMap();
+  let tracingId = 0;
   const surfaces = new Set(['workbench', 'cast', 'landing', 'title', 'conversation', 'activities', 'tavern', 'inventory', 'poker-table', 'blackjack-table', 'crafting', 'exam-answers', 'loot']);
 
   function element(doc, tag, className, text) {
@@ -1097,7 +1098,22 @@ const MenuComponents = (() => {
           for (const key of ['x','y']) seal.setAttribute(key,'-520');
           for (const key of ['width','height']) seal.setAttribute(key,'1040');
           seal.setAttribute('aria-hidden','true');
-          illustration.append(seal);
+          // Use the gold lines as a luminance mask. This leaves the parchment
+          // intact even when a browser isolates the SVG from its backdrop.
+          const mask = doc.createElementNS(svgNS,'mask');
+          const ink = doc.createElementNS(svgNS,'rect');
+          const id = 'journal-ink-' + (++tracingId);
+          mask.setAttribute('id',id);
+          mask.setAttribute('maskUnits','userSpaceOnUse');
+          for (const layer of [mask,ink]) {
+            for (const key of ['x','y']) layer.setAttribute(key,'-520');
+            for (const key of ['width','height']) layer.setAttribute(key,'1040');
+          }
+          mask.append(seal);
+          ink.setAttribute('fill','currentColor');
+          ink.setAttribute('opacity','.27');
+          ink.setAttribute('mask','url(#'+id+')');
+          illustration.append(mask,ink);
         }
         if (path) illustration.append(stroke);
         if (tracing) state.details.prepend(illustration);

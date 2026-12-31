@@ -46,7 +46,8 @@ async function run(ctx){
   assert.ok(await bag.locator('.menu-inventory-art:visible').count()>0);
   await checkpoint(ctx,'loaded-pack');
   assert.equal(await bag.locator('[data-inventory-group="gear"]').count(),0);
-  assert.equal(await bag.locator('.menu-ui-header [data-inventory-group="kits"]').count(),1);
+  const organize=bag.locator('.menu-inventory-compartments .pack-organize');
+  await use(organize);
   assert.match(await bag.locator('.menu-ui-capacity').innerText(),/Cannot move/);
   const hides=bag.locator('[data-menu-action="bag.inspect"][data-menu-target*="hides"]');
   const preview=bag.locator('.menu-inventory-preview');
@@ -62,7 +63,15 @@ async function run(ctx){
   assert.match(await preview.innerText(),/Hides ×42[\s\S]*Sell hides/);
   assert.deepEqual(await hides.boundingBox(),before,'Preview moved the second tap target');
   assert.deepEqual(await status(),[42,0,0]);
+  const bubble=await preview.boundingBox();
+  assert.ok(bubble.y+bubble.height<=before.y+1,'Preview is anchored above the selected item');
   await checkpoint(ctx,'bag-preview');
+  const rim=bag.locator('[data-inventory-group="items"]');
+  const clear={position:{x:120,y:4}};
+  if(profile.startsWith('phone'))await rim.tap(clear);else await rim.click(clear);
+  await preview.waitFor({state:'hidden'});
+  assert.equal(await bag.locator('[data-bag-inspected]').count(),0);
+  await select(hides);
   const bandages=button('Bandages · Quantity 2');
   await select(bandages);
   assert.match(await preview.innerText(),/Bandages ×2[\s\S]*recover health/);
@@ -86,8 +95,8 @@ async function run(ctx){
       box.y+box.height<frame.y+frame.height,'The item window fits inside the Bag');
     assert.ok(x.width>=44 && x.height>=44 && x.y<box.y+32 && x.x+x.width>box.x+box.width-32,
       'Full-size Close at the top right');
-    // Keep desktop captures within the screenshot budget for the whole journey.
-    if(profile.startsWith('phone') || label==='gear-detail')await checkpoint(ctx,label);
+    // Keep space for a failure capture after the final crowded-bag check.
+    if(['gear-detail','shield-detail','crowded-detail'].includes(label))await checkpoint(ctx,label);
   };
   if(profile==='desktop-chromium')await bandages.press('Enter');
   else await use(bandages);
@@ -148,13 +157,31 @@ async function run(ctx){
   await use(drop.getByRole('button',{name:'Pick up 20',exact:true}));
   await page.waitForFunction(()=>__bw.S.mats.hide===42);
   assert.deepEqual(await status(),[42,0,0]);
-  // A crowded Bag can scroll. Preparing it must not bypass the actual taps or drag.
-  await page.evaluate(()=>{
-    __bw.S.inv.push(...Array.from({length:33},()=>__bw.makeItem('common',1,'weapon','swords')));
+  // Overfill a single bag and provide a known shield for the empty-slot picker.
+  const shieldId=await page.evaluate(()=>{
+    const shield=__bw.makeItem('common',1,'shield',undefined,{archetype:'Wooden Shield'});
+    __bw.S.inv.push(shield,...Array.from({length:33},()=>__bw.makeItem('common',1,'weapon','swords')));
+    return shield.id;
   });
   if(profile.startsWith('phone'))await page.setViewportSize({width:390,height:720});
   await use(button('Bag'));
   const grid=bag.locator('[data-inventory-group="items"] .menu-inventory-grid');
+  const shield=bag.locator('[data-gear-slot="shield"]');
+  await bag.locator('.menu-inventory:not([aria-busy]) #doll').waitFor();
+  await use(shield);
+  const picker=page.locator('[data-menu-page="bag.slot"]:visible');
+  await use(picker.locator('[data-menu-action="bag.slot.equip"][data-menu-target="'+shieldId+'"]'));
+  await picker.waitFor({state:'hidden'});
+  await returned();
+  assert.equal(await page.evaluate(()=>__bw.S.eq.shield),shieldId);
+  await use(shield);
+  await checkDetail('shield-detail');
+  assert.equal(await detail.getByRole('button',{name:'How insurance works'}).count(),0);
+  await use(detail.getByRole('button',{name:'Take off',exact:true}));
+  await returned();
+  assert.ok(!await page.evaluate(()=>__bw.S.eq.shield));
+  await grid.locator('[data-id="'+shieldId+'"]').waitFor();
+  await use(organize);
   const weapon=grid.locator('[data-equip-drag="weapon"]').first();
   const id=await weapon.getAttribute('data-id');
   await select(weapon);
@@ -199,28 +226,43 @@ async function run(ctx){
     assert.ok(!await page.evaluate(()=>__bw.S.eq.weapon));
   }
   await page.setViewportSize({width:320,height:568});
+  await use(organize);
+  // A dense layout can cover the middle of a button. Activate its exposed
+  // surface the same way a player would, without forcing events through a pile.
+  const exposed=async item=>{
+    const position=await item.evaluate(async node=>{
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      const r=node.getBoundingClientRect();
+      // Coordinates are viewport points, including borders. Leave room for
+      // device-pixel rounding and the nearest overlapping row.
+      for(const dy of [22,11,33,6,38])for(const dx of [22,11,33,6,38]){
+        const x=Math.round(r.left+dx),y=Math.round(r.top+dy);
+        if([[-3,-3],[3,-3],[-3,3],[3,3]].every(([a,b])=>
+          node.contains(document.elementFromPoint(x+a,y+b))))return {x,y};
+      }
+    });
+    assert.ok(position,'An organized stack needs a reachable face');
+    if(profile.startsWith('phone'))await page.touchscreen.tap(position.x,position.y);
+    else await page.mouse.click(position.x,position.y);
+  };
   const spare=grid.locator('[data-equip-drag="weapon"]').last();
-  await select(spare);
-  const scrolled=await grid.evaluate(node=>node.scrollTop);
-  assert.ok(scrolled>0);
+  await exposed(spare);
+  await spare.and(bag.locator('[data-bag-inspected]')).waitFor();
+  assert.equal(await grid.evaluate(node=>{node.scrollTop=432;return node.scrollTop;}),0);
   if(profile==='desktop-chromium')await spare.press('Space');
-  else await use(spare);
-  await checkDetail('scrolled-detail');
-  assert.equal(await grid.evaluate(node=>node.scrollTop),scrolled);
+  else await exposed(spare);
+  await checkDetail('crowded-detail');
   await use(close);
   await returned();
   assert.ok(await spare.evaluate(node=>node.hasAttribute('data-bag-inspected')));
-  assert.equal(await grid.evaluate(node=>node.scrollTop),scrolled);
-  // The Named Rares book opens its own page, which still uses Back.
-  const last=grid.locator('[data-menu-action="bag.inspect"]').last();
-  await select(last);
-  const where=await grid.evaluate(node=>node.scrollTop);
-  assert.ok(where>0);
+  const last=grid.locator('[data-menu-target*="collection"][data-menu-target*="rare"]');
+  await exposed(last);
+  await last.and(bag.locator('[data-bag-inspected]')).waitFor();
   if(profile==='desktop-chromium')await last.press('Space');
-  else await use(last);
+  else await exposed(last);
   await use(button('Back'));
   assert.ok(await last.evaluate(node=>node.hasAttribute('data-bag-inspected')));
-  assert.equal(await grid.evaluate(node=>node.scrollTop),where);
-  await checkpoint(ctx,'scrolled-back');
+  assert.equal(await grid.evaluate(node=>node.scrollTop),0);
+  await checkpoint(ctx,'crowded-back');
 }
 module.exports={name:'carry-ground',run,localOnly:true,timeout:120000};

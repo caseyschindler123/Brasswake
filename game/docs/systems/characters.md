@@ -92,6 +92,8 @@ The [level schedule](../../src/character_levels.js) owns cumulative XP, point bu
 
 ## Decision log
 
+- 2026-12-31. Local review. Show STR, DEX and INT with the same stage, undo, review and confirm behavior as Skills. Leave controls disabled at the cap or without points.
+
 - 2026-12-31. Keep attribute values together. Show available corrections on Skills and preserve the one-time weapon transfer under Level and retraining. Keep ability training sources on individual cards.
 
 - 2026-12-30. Separate Axe Fighting and Mace Fighting with point-neutral review, matching starter and recovery receipts and [shared armor burden](combat.md#action-costs-and-timers).

@@ -143,6 +143,16 @@ const Techniques = (() => {
   }
   const records=new Map(lessons.map(definition).map(d=>[d.id,d]));
   const catalog=Object.freeze([...records.values()].filter(d=>d.source && d.id!=='backstab'));
+  // A move belongs to its discipline’s tome even when it tests another skill.
+  const tomeId=move=>move.discipline || move.skill;
+  const tomeIds=Object.freeze([...new Set(catalog.map(tomeId))]);
+  const tomeMoves=id=>catalog.filter(move=>tomeId(move)===id);
+  function ownsTome(actor,id) {
+    const grants=actor.tomeSkills;
+    // Earlier previews issued separate Stealth and Hiding books.
+    return tomeIds.includes(id) && (grants?.[id]===true ||
+      id==='theft' && (grants?.stealth===true || grants?.hiding===true));
+  }
   const get=id=>records.get(id)||null;
   const basic=discipline=>get('basic.'+discipline);
   function discovery(s,ent,roll) {
@@ -302,6 +312,6 @@ const Techniques = (() => {
     return ready;
   }
 
-  return { catalog, get, normalize, learn, teach, highestDojoWin, skillProgress, eligibility, equip, hideSlot, basic, legacyIds, power, spellPower, labels, weapons, family, hand, isBook, burden, windup, discovery };
+  return { catalog, tomeId, tomeIds, tomeMoves, ownsTome, get, normalize, learn, teach, highestDojoWin, skillProgress, eligibility, equip, hideSlot, basic, legacyIds, power, spellPower, labels, weapons, family, hand, isBook, burden, windup, discovery };
 })();
 if (typeof module !== 'undefined') module.exports = Techniques;

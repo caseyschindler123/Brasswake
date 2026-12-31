@@ -15916,7 +15916,7 @@
           });
           if(saved!==true)return menuRejected(saved || 'The tome could not be saved.');
           registeredMenus.refresh();
-          toast(rpgName(skill)+' Tome added to your Bag.');
+          toast(Techniques.labels[skill]+' Tome added to your Bag.');
           return menuOk();
         },
         'dojo.advancement': () => openDojoAdvancement(),
@@ -22179,8 +22179,8 @@
         const owned=ProfessionInventory.view(S,A.world,id);
         return owned.tier && !owned.banked ? [row('profession',id,kit.name,'pouch')] : [];
       }),
-      ...Object.keys(S.tomeSkills||{}).filter(id=>S.tomeSkills[id]===true && Techniques.catalog.some(d=>d.skill===id))
-        .map(id=>row('tome',id,rpgName(id)+' Tome','book')),
+      ...Techniques.tomeIds.filter(id=>Techniques.ownsTome(S,id))
+        .map(id=>row('tome',id,Techniques.labels[id]+' Tome','book')),
       ...(S.gold > 0 ? [row('purse','gold','Gold','gold',S.gold)] : []),
       ...(S.bandages ? [stack('bandages', 'Bandages', 'bandage', S.bandages)] : []),
       ...(S.tonics ? [stack('tonic', 'Healing Potion', 'draught', S.tonics, 30)] : []),
@@ -22445,14 +22445,16 @@
         entry.pageId === 'character' ? 'available' : 'all';
       const skill=entry.params?.tomeSkill;
       if (!skill) return MenuQuickbar.grid(MenuQuickbar.abilities(S,action),filter,S.quickbar?.conflict);
-      if (S.tomeSkills?.[skill]!==true) return {rows:[],message:'This tome is no longer available.'};
-      const records=MenuQuickbar.abilities(S,{...action,moves:action.moves.filter(d=>
-        (d.id==='backstab'?'stealth':d.skill)===skill)}).sort((a,b)=>a.rank-b.rank||a.label.localeCompare(b.label));
+      if (!Techniques.ownsTome(S,skill)) return {rows:[],message:'This tome is no longer available.'};
+      const records=MenuQuickbar.abilities(S,{...action,moves:Techniques.tomeMoves(skill)});
       const chosen=abilityFilter?.instance===entry.instanceId ? filter : 'known';
       const model=MenuQuickbar.grid(records,chosen,false);
-      model.tomeTitle=rpgName(skill)+' Tome';
+      model.tomeTitle=Techniques.labels[skill]+' Tome';
       // Keep the index at the top, including on short landscape displays.
-      model.rows=model.rows.map(row=>({...row,group:undefined,note:'Rank '+row.rank+(row.known?'':' · Unlearned')}));
+      model.rows=model.rows.map(row=>{
+        const rank=skill==='theft'?scrollRank(Techniques.get(row.id)):'Rank '+row.rank;
+        return {...row,group:undefined,note:rank+(row.known?'':' · Unlearned')};
+      });
       if (!model.rows.length) model.message=chosen==='known'?'No techniques inscribed yet. Drag a matching scroll onto this tome or choose Show all.':'No techniques match this filter.';
       return model;
     }
@@ -23214,7 +23216,7 @@
   }
 
   function registeredBagSlot() {
-    const pageId = 'bag.slot', actionId = 'bag.slot.inspect';
+    const pageId = 'bag.slot', actionId = 'bag.slot.equip';
     const choices = slot => registeredBag().spareGear.filter(row => row.gearSlot === slot);
     const available = entry => SLOTS.includes(entry.params?.slot);
     function view(entry) {
@@ -23225,17 +23227,14 @@
     function dispatch(id, target, entry) {
       if (!currentMenuEntry(entry) || !available(entry) || id !== actionId ||
           !choices(entry.params.slot).some(row => row.id === target)) return menuRejected('This gear has changed.');
-      focusRegisteredControl(actionId, target);
-      return registeredMenus.push({ pageId: 'bag.item', params: {
-        sourceSection: 'items', rowId: JSON.stringify(['items', 'gear', target])
-      } });
+      return changeRegisteredEquipment({type:'bag.action',operation:'equip',
+        ref:{id:target,s:entry.params.slot}},entry);
     }
     return { view, dispatch, pages: [{
       id: pageId, title: 'Equipment slot', owner: 'E', family: 'inventory', sections: [],
       entryPoints: ['bag.equipment.slot'], fixtures: ['bag.slot.spares'],
       states: ['ready', 'empty'], inputMode: 'menu', exitPolicy: { close: 'scene' }, availability: available,
-      provider: view, actions: [{ id: actionId, label: 'Inspect gear', command: actionId, role: 'secondary',
-        destination: 'bag.item' }]
+      provider: view, actions: [{ id: actionId, label: 'Equip', command: actionId, role: 'secondary' }]
     }] };
   }
 
@@ -23356,11 +23355,15 @@
     return menuOk();
   }
 
-  function changeRegisteredEquipment(intent) {
+  function changeRegisteredEquipment(intent, entry) {
     const equip = intent.operation === 'equip';
     const item = gearById(intent.ref.id);
     if (!item || staleDevice() || !liveBagCommand(intent)) return menuRejected('This gear has changed.');
-    return commitEquipmentChange(item, equip, () => registeredMenus.close(), false, true);
+    const result = commitEquipmentChange(item, equip, () => registeredMenus.close(), false, true);
+    // The old item row no longer exists after it moves between Bag and equipment.
+    if (result.status !== 'ok' || !currentMenuEntry(entry)) return result;
+    if (entry.pageId !== 'bag.slot' && entry.pageId !== 'bag.item') return result;
+    return entry.callerInstanceId ? registeredMenus.back() : registeredMenus.close();
   }
 
   function commitEquipmentChange(item, equip, finishGuide, casting=false, fromBag=false) {
@@ -23427,14 +23430,18 @@
       const order=['profession','tome','scroll','gear'];
       const priority=r=>order.includes(r.container)?order.indexOf(r.container):4;
       const grid=registeredHost.querySelector('[data-inventory-group="items"] .menu-inventory-grid');
-      const cols=Math.max(2,Math.floor(grid.clientWidth/52)), lines=Math.ceil(rows.length/cols);
+      const width=Math.max(44,grid.clientWidth), height=Math.max(44,grid.clientHeight);
+      const fit=Math.floor(width/44);
+      // For an overfull bag, share the overlap across both axes.
+      const cols=rows.length<=fit*Math.floor(height/44) ? fit :
+        Math.max(fit,Math.ceil(Math.sqrt(rows.length*width/height)));
+      const lines=Math.ceil(rows.length/cols);
       const saved=farmCommit(()=>{
         S.bagLayout=rows.sort((a,b)=>priority(a)-priority(b)||a.name.localeCompare(b.name))
-          .map((r,i)=>[packKey(r),(i%cols)/(cols-1),Math.floor(i/cols)/Math.max(1,lines-1)]);
+          .map((r,i)=>[packKey(r),cols>1?(i%cols)/(cols-1):.5,lines>1?Math.floor(i/cols)/(lines-1):.5]);
         return true;
       });
       if (saved!==true)return menuRejected('Could not arrange the bag.');
-      grid.scrollTop=0;
       return menuOk();
     }
     if (intent.type === 'character.command') return registeredCharacterCommand(intent, entry);
@@ -23492,7 +23499,7 @@
     if (['scroll.learn', 'supply.consume'].includes(intent.operation)) return useRegisteredBagItem(intent);
     if (intent.operation === 'points.retrain') return openRegisteredRetraining(intent.ref);
     if (intent.operation === 'bag.confirm') return confirmRegisteredBagReview(intent.ref);
-    if (intent.operation === 'equip' || intent.operation === 'unequip') return changeRegisteredEquipment(intent);
+    if (intent.operation === 'equip' || intent.operation === 'unequip') return changeRegisteredEquipment(intent, entry);
     if (intent.operation === 'bagslot') {
       return registeredMenus.push({ pageId: 'bag.slot', params: { slot: intent.ref.k } });
     }
@@ -24248,7 +24255,6 @@
     const drag=equipmentDrag;
     equipmentDrag=null;
     if(!drag?.preview)return;
-    clearInterval(drag.scrollTimer);
     showFitting(drag,false);
     drag.item.classList.remove('bag-in-flight');
     drag.preview.remove();
@@ -24290,6 +24296,7 @@
         }
       }
       if (drag.binding) drag.targets.push(...document.querySelectorAll('#combat-bar [data-slot]'));
+      drag.item.dispatchEvent(new Event('bagdragstart',{bubbles:true}));
       drag.item.classList.add('bag-in-flight');
       drag.preview=drag.item.cloneNode(true);
       drag.preview.classList.add('cell', 'gear-drag-preview');
@@ -24305,17 +24312,6 @@
     }
     if(!drag.preview)return;
     drag.preview.style.transform=`translate(${event.clientX}px,${event.clientY}px)`;
-    const grid=drag.item.closest('.menu-inventory-grid');
-    if(grid){
-      const r=grid.getBoundingClientRect();
-      const inside=event.clientX>=r.left && event.clientX<=r.right && event.clientY>=r.top && event.clientY<=r.bottom;
-      drag.scrollBy=!inside?0:event.clientY<r.top+15?-6:event.clientY>r.bottom-15?6:0;
-      if(!drag.scrollBy){clearInterval(drag.scrollTimer);drag.scrollTimer=null;}
-      else if(!drag.scrollTimer)drag.scrollTimer=setInterval(()=>{
-        if(!gearDragIsCurrent(drag))return cancelGearDrag();
-        grid.scrollTop+=drag.scrollBy;
-      },25);
-    }
     const target=gearTargetAt(event, drag.surface);
     showFitting(drag, !!drag.source.slot && !drag.source.worn &&
       (target?.kind === 'character' || target?.kind === 'slot' && target.slot === drag.source.slot));
@@ -24338,10 +24334,11 @@
       if (!source || !dest) return;
       if (dest.container==='tome' && source.container==='scroll') {
         const page=pageById(source.id), move=page?.technique && Techniques.get(page.technique);
-        if (!move || move.skill!==dest.id) return toast(move?'Use the '+rpgName(move.skill)+' Tome.':'Read this scroll from its item details.');
+        if (!move || Techniques.tomeId(move)!==dest.id)
+          return toast(move?'Use the '+Techniques.labels[Techniques.tomeId(move)]+' Tome.':'Read this scroll from its item details.');
         if (owned(source.id))return toast('You already know '+move.name+'.');
         if (scrollRequirement(page))return toast(scrollRequirement(page));
-        if (farmCommit(()=>S.tomeSkills?.[dest.id]===true && inscribe(source.id))!==true)
+        if (farmCommit(()=>Techniques.ownsTome(S,dest.id) && inscribe(source.id))!==true)
           return toast('The scroll could not be inscribed.');
         toast(move.name+' inscribed.');
         registeredMenus.refresh();
@@ -24364,7 +24361,7 @@
       const area = grid.getBoundingClientRect();
       const layout = MenuInventory.place(S.bagLayout,drag.key,
         (event.clientX-area.left-drag.dx)/Math.max(1,area.width-44),
-        (event.clientY-area.top+grid.scrollTop-drag.dy)/Math.max(1,grid.scrollHeight-44));
+        (event.clientY-area.top-drag.dy)/Math.max(1,area.height-44));
       if (!layout) return;
       const saved = farmCommit(() => { S.bagLayout = layout; return true; });
       if (saved !== true) toast(typeof saved === 'string' ? saved : 'Could not save the new position.');

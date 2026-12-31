@@ -170,7 +170,7 @@ const MenuCharacter = (() => {
       const model = host.readCharacter(section, entry);
       const record = model.rows.find(row => row.id === entry.params?.recordId);
       const rows = model.rows;
-      return { model, record, section, picker, rows };
+      return { model, record, section, picker, rows, inlinePoints: section === 'attributes' || model.inlinePoints };
     }
 
     function commands(model, record) {
@@ -178,7 +178,7 @@ const MenuCharacter = (() => {
     }
 
     function view(entry) {
-      const { model, record, section, picker, rows } = source(entry);
+      const { model, record, section, picker, rows, inlinePoints } = source(entry);
       if (entry.pageId === 'character.review') {
         return model.review ? { title: model.review.title, details: model.review.details,
           dock: { actions: [{ id: 'character.command', targetId: model.review.confirm.id,
@@ -219,12 +219,14 @@ const MenuCharacter = (() => {
         collapsibleGroups: !!pointBudget && section === 'skills',
         rows: detail ? [] : rows.map(row => {
           const added = pointBudget ? row.points?.staged || 0 : 0;
+          const attribute = pointBudget && section === 'attributes' && row.points;
           return {
-            id: row.id, label: row.label, count: added ? row.count + added : row.count,
+            id: row.id, label: attribute ? row.id.toUpperCase() : row.label,
+            accessibleLabel: attribute ? row.label : undefined, count: added ? row.count + added : row.count,
             note: pointBudget && row.points ? (added ? '+' + added : undefined) : row.note,
             icon: pointBudget && section === 'skills' ? undefined : row.icon, selected: row.selected, group: row.group,
             actionId: picker ? 'character.loadout' : 'character.inspect',
-            inlineActions: pointBudget ? inlineCommands(row,model.inlinePoints) : undefined
+            inlineActions: pointBudget ? inlineCommands(row,inlinePoints) : undefined
           };
         }),
         message: picker && !rows.length ? 'Nothing available in this category.' : model.message,
@@ -234,7 +236,7 @@ const MenuCharacter = (() => {
 
     function dispatch(id, target, entry) {
       if (!host.available(entry)) return reject('This character view is unavailable.');
-      const { model, record, section, picker, rows } = source(entry);
+      const { model, record, section, picker, rows, inlinePoints } = source(entry);
       if (id === 'character.batch' && entry.pageId === 'character' && model.retraining)
         return host.route({ type: 'push', pageId: 'character.retrainBatch', params:{ sourceSection:section } },entry);
       if (entry.pageId === 'character.retrainBatch' && id === 'character.command' && target === 'batch-reclaim' && model.retraining) {
@@ -271,7 +273,7 @@ const MenuCharacter = (() => {
       let command = offered.find(candidate => candidate.id === target);
       if (!command && entry.pageId === 'character' && !model.retraining && model.pointBudget) {
         command = rows.flatMap(row => (row.actions ?? []).filter(candidate =>
-          (candidate.operation === 'quickbar.bind' || (model.inlinePoints && candidate.operation === 'points.stage')) &&
+          (candidate.operation === 'quickbar.bind' || (inlinePoints && candidate.operation === 'points.stage')) &&
           JSON.stringify([row.id,candidate.id]) === target))[0];
       }
       if (!command || !ops.has(command.operation) || command.reason) {
