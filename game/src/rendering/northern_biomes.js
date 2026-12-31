@@ -88,6 +88,24 @@ const NorthernBiomes = (() => {
     }
     return out;
   }
-  return {create,northern,natural,foliage,weather,tone};
+  // A full sample of padding remains after this one-tile filter. Adjacent
+  // chunks use identical world samples, even at diagonal trail corners.
+  function featherFloor(field,side,scratch,raw,wetRank){
+    const last=side-4;
+    for(let y=0;y<side;y++)for(let x=4;x<last;x++){
+      const i=y*side+x;
+      let sum=5*field[i];
+      for(let d=1;d<=4;d++)sum+=(5-d)*(field[i-d]+field[i+d]);
+      scratch[i]=sum/25;
+    }
+    for(let y=4;y<last;y++)for(let x=4;x<last;x++){
+      const i=y*side+x;
+      if(raw[i]<wetRank){field[i]=0;continue;}
+      let sum=5*scratch[i];
+      for(let d=1;d<=4;d++)sum+=(5-d)*(scratch[i-side*d]+scratch[i+side*d]);
+      field[i]=Math.round(sum/25);
+    }
+  }
+  return {create,northern,natural,foliage,weather,tone,featherFloor};
 })();
 if(typeof module!=='undefined')module.exports=NorthernBiomes;

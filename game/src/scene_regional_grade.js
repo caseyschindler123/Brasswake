@@ -207,6 +207,7 @@
     const flight=lanes?.get(Math.round(x)+Math.round(y)*m.w);
     if(!flight){
       const z=regionalCellGrade(m,x,y);
+      if(!z&&m?.waterBed)return WaterDepth.gradeAt(m,x,y);
       if(z!==.225)return z;
       const ix=Math.round(x),iy=Math.round(y),dx=x-ix,dy=y-iy;
       const horizontal=regionalCellGrade(m,ix+Math.sign(dx),iy);

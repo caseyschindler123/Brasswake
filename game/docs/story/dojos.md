@@ -67,7 +67,11 @@ The local masters have ranks 54, 61, 69, 76, 83, 89 and 96. Other entrants in th
 
 [Official encounter rules](../../src/combat/pilgrimage_competition_fight.js) · [Clock and settlement checks](../../qa/rules/stadium-signals.test.cjs)
 
+**Tournament flooring.** The [stadium renderer](../../src/scene_pilgrimage_stadium.js) fits its repeating pitch and rim to the [outdoor material scales](../artwork/field.md#painted-water-edges) when baking the ground. Keep the entrance apron fitted to the gate. Existing sightlines and fight boundaries remain unchanged.
+
 ## Decision log
+
+- 2026-12-31. Use the field texture dimensions in the tournament ground cache. Verify first draw and cache reuse in all eight venues.
 
 - 2026-12-31. Offer skill tomes through monastery advancement and preserve existing earned moves even for characters who have not collected a tome.
 

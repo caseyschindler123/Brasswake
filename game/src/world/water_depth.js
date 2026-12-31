@@ -4,10 +4,11 @@ const WaterDepth = (() => {
   const fadeWidth = 4;
   const surfaceWater=(map,i)=>map.t[i]===4||!!map.regionalWaterUnder?.has(i)||!!map.bridgeWater?.has(i);
 
-  function coast(map, visit) {
+  function coast(map, visit, loose=false) {
     const { w, h, t } = map;
     const water=i=>surfaceWater(map,i);
-    const natural = i => (t[i] < 2 || t[i] === 5 || t[i] === 9) && !water(i) && !map.surface?.[i];
+    const natural = i => (t[i] < 2 || t[i] === 5 || t[i] === 9) && !water(i) &&
+      (!map.surface?.[i] || loose && t[i]===5 && (map.surface[i]===4||map.surface[i]===5));
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x;
       if (!natural(i) || !((x && water(i-1)) || (x+1<w && water(i+1))
@@ -29,7 +30,124 @@ const WaterDepth = (() => {
     return cells;
   });
 
-  function layers(map,wantNear=true,wantField=true){
+  // One byte per tile. High bits select the bank material, low bits describe
+  // the bed below the water surface. Zero keeps engineered water and the
+  // unsurveyed open sea on their original navigation and fishing rules.
+  const sand=1, gravel=2, marsh=3, cliff=4, turf=5, basalt=6;
+  const drops=[0,.48,.64,.36,1,.72,.68];
+  const drop=code=>drops[code>>3]||0;
+
+  // Water on most sides indicates an exposed point. Count across several
+  // tiles so a single stair in the raster outline cannot decide the profile.
+  function exposure(map,x,y){
+    if(x<4||y<4||x>=map.w-4||y>=map.h-4)return 4;
+    const i=y*map.w+x,n=3*map.w;
+    let count=0;
+    for(const off of [-n-3,-n,-n+3,-4,4,n-3,n,n+3])if(map.t[i+off]===4)count++;
+    return count;
+  }
+
+  function material(map,x,y,wet){
+    const i=y*map.w+x,r=map.reg[i],salt=map.b[wet]===0;
+    const rock=map.t[i]===9||map.b[i]===11;
+    // Long continuous reaches, independent of chunk, load order and camera.
+    const bend=Math.sin(x*.053+y*.036)+.72*Math.sin(y*.094-x*.033);
+    if(salt){
+      const open=exposure(map,x,y);
+      if(rock||open>=5&&(r>=6||bend>.46)||open>=4&&r!==2&&bend>1.32)return cliff;
+      if(r===5)return basalt;
+      if(r===2)return bend<.7?marsh:sand;
+      return r>=6||r===4||bend< -1.42?gravel:sand;
+    }
+    if(!map.freshwater.has(wet))return r===2||r===8?marsh:rock?gravel:turf;
+    const p=map.hydrology.profileAt(wet%map.w,Math.floor(wet/map.w));
+    if(!p)return turf;
+    if(p.kind==='stream'||p.kind==='pool')return p.kind==='pool'?marsh:r===7?gravel:turf;
+    if(p.cover==='reed'||p.cover==='weed'||p.substrate==='soft-silt')return marsh;
+    if(p.habitat==='river-riffle'||p.habitat==='gravel-inflow')return gravel;
+    // A low shingle beach around the west lake and the inside of a river
+    // bend can carry a shelf even when nearby rock faces go straight down.
+    if(p.habitat==='lake-rock'&&map.b[i]===9)return gravel;
+    const open=exposure(map,x,y);
+    if(rock||open>=5&&bend>.5&&(p.substrate==='rock'||p.habitat==='north-lake')||
+        p.habitat==='river-run'&&open>=3&&open<=4&&bend>1.1)return cliff;
+    if(p.habitat==='river-run'&&open>=5)return gravel;
+    if(p.substrate==='rock'||p.habitat==='north-lake'||p.habitat==='cold-inflow'||bend<.05)return gravel;
+    return turf;
+  }
+
+  const tint=[0,244,201,147,42,9];
+
+  // A few existing fishing banks overlook tiny reed pockets or volcanic
+  // shingle. Only sound them after the normal deeper, same-bank search fails.
+  // Fit a connected, still-wadeable refuge without digging a swimming hole.
+  function shelter(map,x,y,kind){
+    if(kind!=='pond'&&kind!=='sea')return false;
+    const {w,waterBed:bed,shoreField:field}=map,i=y*w+x;
+    const old=bed[i],level=old&7;
+    if(!level||level>3||map.t[i]!==4||map.o[i])return false;
+    const adjacent=[];
+    for(const j of [i-1,i+1,i-w,i+w]){
+      if(!bed[j]||map.t[j]!==4||map.o[j]||map.b[j]!==map.b[i]||
+          map.freshwater.has(i)!==map.freshwater.has(j))continue;
+      adjacent.push(j);
+    }
+    if(kind==='sea'){
+      if(!adjacent.some(j=>(bed[j]&7)>=4))return false;
+      bed[i]=gravel*8+3;
+    }else{
+      if(!adjacent.length)return false;
+      bed[i]=marsh*8+3;
+      for(const j of adjacent)if((bed[j]&7)===1){
+        const depth=adjacent.length===1?3:2;
+        bed[j]=marsh*8+depth;
+        field[j]=tint[depth];
+      }
+    }
+    field[i]=tint[3];
+    return true;
+  }
+
+  function fitBed(map,near,field){
+    const {w,t,b,hydrology}=map;
+    // During the stencil pass near stores the nearest bank's material.
+    // Reuse it for the packed result after fitting instead of retaining
+    // another full-map distance raster.
+    for(let i=0;i<t.length;i++){
+      if(t[i]!==4||(!near[i]&&b[i]!==12))continue;
+      if(map.pal[b[i]]?.liquid==='lava'||map.bridgeWater?.has(i)||
+          map.regionalWaterUnder?.has(i)||map.harbourHullWater?.has(i)){
+        near[i]=0;
+        continue;
+      }
+      const coverage=field[i];
+      const p=b[i]===12&&map.freshwater.has(i)?hydrology.profileAt(i%w,Math.floor(i/w)):null;
+      const ford=map.roadFordCells?.has(i);
+      let bank=near[i],level=0;
+      if(ford||p?.kind==='stream'||p?.kind==='pool'){
+        bank=ford?gravel:p.kind==='pool'?marsh:bank||turf;
+        level=ford?2:p.kind==='pool'?3:coverage>200?1:2;
+      }else if(bank){
+        // Coverage is a smooth Euclidean distance from the closest natural
+        // edge. Submerged shelves can be wider than the visible dry slope.
+        const edge=bank===marsh?55:bank===turf?119:bank===basalt?153:104;
+        if(bank===cliff)level=coverage>100?4:5;
+        else if(coverage>=edge)level=coverage>216?1:coverage>165?2:3;
+        else level=coverage>18?4:5;
+      }else continue;
+      // A quay close to a fixed span can spread the bank stencil across
+      // the navigable run. Continue the surveyed deep lane through the lip.
+      const spans=map.steppedBridgeWater;
+      if(level<4&&!ford&&p?.bank>2&&p.kind!=='stream'&&p.kind!=='pool'&&spans&&
+          (spans.has(i-1)||spans.has(i+1)||spans.has(i-w)||spans.has(i+w)))level=4;
+      near[i]=(bank<<3)|level;
+      // Keep the dark seam on the swimming side even under a sloping ledge.
+      field[i]=tint[level];
+    }
+    map.waterBed=near;
+  }
+
+  function layers(map,wantNear=true,wantField=true,fit=false){
     const {w,h}=map;
     const near=wantNear?new Uint8Array(w*h):null,field=wantField?new Uint8Array(w*h):null;
     const inlandBanks=map.freshwater&&wantNear&&wantField?new Set():null;
@@ -38,7 +156,7 @@ const WaterDepth = (() => {
         const i=(y+dy)*w+x+dx,b=map.b[i];
         return b!==0&&map.pal[b]?.liquid!=='lava';
       }))inlandBanks.add(y*w+x);
-      if(near)for(let yy=Math.max(0,y-2);yy<=Math.min(h-1,y+2);yy++){
+      if(near&&!fit)for(let yy=Math.max(0,y-2);yy<=Math.min(h-1,y+2);yy++){
         for(let xx=Math.max(0,x-2);xx<=Math.min(w-1,x+2);xx++){
           const i=yy*w+xx;
           if(surfaceWater(map,i))near[i]=1;
@@ -46,16 +164,44 @@ const WaterDepth = (() => {
       }
       if(field)for(const edge of edges){
         const stencil=shoreStencils[coastDirections.indexOf(edge)];
+        const type=fit?material(map,x,y,(y+edge[1])*w+x+edge[0]):0;
         for(const [dx,dy,opacity] of stencil){
           const xx=x+dx,yy=y+dy;
           if(xx<0||xx>=w||yy<0||yy>=h)continue;
           const i=yy*w+xx;
-          if(opacity>field[i])field[i]=opacity;
+          if(opacity>field[i]){
+            field[i]=opacity;
+            if(fit&&map.t[i]===4)near[i]=type;
+          }
         }
       }
-    });
+    },fit);
+    if(fit)fitBed(map,near,field);
     return {near,field,inlandBanks};
   }
+  // Grade is measured relative to the dry walking surface, in metres.
+  // Use scene tile centres and interpolate both axes on diagonal approaches.
+  // The open basin has a common level beyond the cut, independent of depth.
+  function gradeAt(map,x,y){
+    const bed=map.waterBed;
+    if(!bed)return 0;
+    const x0=Math.floor(x),y0=Math.floor(y),i=y0*map.w+x0;
+    const j=i+map.w;
+    if(!(bed[i]|bed[i+1]|bed[j]|bed[j+1])&&map.t[Math.round(y)*map.w+Math.round(x)]!==4)return 0;
+    const z=k=>{
+      if(map.t[k]!==4||map.bridgeWater?.has(k)||map.regionalWaterUnder?.has(k)||
+          map.pal[map.b[k]]?.liquid==='lava')return 0;
+      const code=bed[k];
+      if(!code)return map.shoreField[k]||map.harbourHullWater?.has(k)?0:-.6;
+      const level=code&7;
+      if(level===5)return -.6;
+      const d=drop(code);
+      return level===4&&d<1?-(d+.6)/2:-d;
+    };
+    const dx=x-x0,dy=y-y0;
+    return (z(i)*(1-dx)+z(i+1)*dx)*(1-dy)+(z(j)*(1-dx)+z(j+1)*dx)*dy;
+  }
+
   const shallows=map=>layers(map,true,false).near;
   const shoreField=map=>layers(map,false,true).field;
 
@@ -168,6 +314,6 @@ const WaterDepth = (() => {
     return spans;
   }
 
-  return { layers, shallows, shoreField, sample, shoreFreshness, fishingPool, surfaceWater, deckShadow, roadSpans };
+  return { layers, drop, gradeAt, shelter, shallows, shoreField, sample, shoreFreshness, fishingPool, surfaceWater, deckShadow, roadSpans };
 })();
 if (typeof module !== 'undefined') module.exports = WaterDepth;

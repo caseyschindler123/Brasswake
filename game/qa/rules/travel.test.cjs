@@ -234,6 +234,134 @@ test('changed offers need fresh confirmation and changing identity invalidates t
   }
 });
 
+test('bare wash can be crossed by a line, but cannot be highlighted or fished',()=>{
+  const w=18,h=12,n=w*h, at=(x,y)=>x+y*w;
+  const m={w,h,t:new Uint8Array(n).fill(4),b:new Uint8Array(n),reg:new Uint8Array(n).fill(3),
+    pal:[{}],solid:[],boatWater:new Uint8Array(n).fill(1),waterBed:new Uint8Array(n),
+    hydrology:{ice:new Map()},shoreField:new Uint8Array(n).fill(190)};
+  const dry={x:2,y:5},wash={x:4,y:5},edge={x:6,y:5};
+  m.t[at(2,5)]=0;
+  for(let i=0;i<n;i++)m.waterBed[i]=8+Math.min(5,Math.max(1,i%w-2));
+  assert.equal(Water.castLane(m,4,5),true);
+  for(const x of [3,4,5]){
+    assert.equal(Water.castWater(m,x,5),false);
+    assert.equal(Water.waterProfile(m,x,5).patchReachable,false);
+    assert.equal(Water.waterProfile(m,x,5).depth,'shallow');
+  }
+  assert.equal(Water.inspectCastOpportunity(m,dry,wash),null);
+  assert.equal(Water.fishableWater(m,dry,wash),null);
+  assert.equal(Water.fishableWater(m,{...wash,boatId:3},wash),null);
+  assert.equal(Water.shoreCastClear(m,2,5,6,5),true);
+  assert.equal(Water.fishableWater(m,dry,edge).depth,'mid');
+  assert.equal(Water.fishableWater(m,dry,{x:7,y:5}).depth,'mid','deep swimming alone cannot create trophy water');
+  m.reg[at(6,5)]=7;
+  m.shoreField[at(6,5)]=42;
+  assert.equal(Water.waterProfile(m,6,5).habitat,'salt-reef','dark coastal edge remains shore habitat');
+  m.reg[at(6,5)]=3;
+  const profile=(x,y)=>Water.waterProfile(m,x,y);
+  const candidates=[];
+  for(let y=2;y<=9;y++)for(let x=3;x<=12;x++)candidates.push({...profile(x,y),x,y});
+  const cast=require('../../src/fishing_cast');
+  const targets=cast.patches({uid:'bank'},1,candidates,profile,60000,{});
+  assert(targets.length);
+  for(const target of targets){
+    assert(target.x>=6);
+    assert(target.patchTiles.every(([x,y])=>x>=6&&Water.castWater(m,x,y)));
+  }
+  m.harbourHullWater=new Set([at(4,5)]);
+  assert.equal(Water.fishableWater(m,dry,edge),null,'a hull still blocks the lane');
+});
+
+test('shallow cover needs connected refuge and a stream-end pool keeps its own contact',()=>{
+  const w=15,h=15,n=w*h,i=7*w+7;
+  const m={w,h,t:new Uint8Array(n).fill(4),b:new Uint8Array(n).fill(1),reg:new Uint8Array(n).fill(3),
+    pal:[{},{}],solid:[],waterBed:new Uint8Array(n).fill(3*8+1),freshwater:new Set([i,i+1]),
+    hydrology:{ice:new Map(),lines:new Map(),mouths:new Map()}};
+  let kind='lake';
+  m.hydrology.profileAt=()=>({kind,bodyId:'reed',bank:2,poolId:kind==='pool'?'end':null});
+  m.waterBed[i]=3*8+3;
+  assert.equal(Water.castWater(m,7,7),false);
+  m.waterBed[i+1]=3*8+4;
+  assert.equal(Water.castWater(m,7,7),true);
+  const wader={x:7,y:7,wading:true}, target={x:8,y:7};
+  assert.equal(Water.fishableWater(m,wader,target).access,'shore');
+  assert.equal(Water.fishableWater(m,{...wader,mounted:true},target),null);
+  assert.equal(Water.fishableWater(m,wader,wader),null);
+  assert.equal(Water.shoreCastClear(m,7,7,8,7),false,'chart stances stay dry');
+  m.harbourHullWater=new Set([i+1]);
+  assert.equal(Water.castWater(m,7,7),false);
+  m.harbourHullWater.clear();
+  kind='stream';
+  assert.equal(Water.castWater(m,7,7),false);
+  kind='pool';
+  m.waterBed[i+1]=3*8+2;
+  assert.equal(Water.castWater(m,7,7),true);
+  assert.equal(Water.waterProfile(m,7,7).poolId,'end');
+  m.waterBed[i]=3*8+1;
+  assert.equal(Water.castWater(m,7,7),false);
+  m.hydrology.ice.set(i,'hole');
+  assert.equal(Water.castWater(m,7,7),true);
+});
+
+test('a station in thin wash keeps its dry approach and identity when the cast can land farther out',()=>{
+  const code=fs.readFileSync(sourcePath('scene_cartography'),'utf8');
+  const fit=new Function('BoatRoutes','WorldAtlas','sit','shorelineRing',
+    code.slice(0,code.indexOf('  function cartographySetup('))+';return fitNamedFishingWaters')(
+      Water,{fishingDestinations:new Map()},(_,e,x,y)=>Object.assign(e,{x,y}),
+      ()=>assert.fail('a local alternative should precede a wider search'));
+  const w=16,h=16,n=w*h,origin=[3,7],bank=7*w+3;
+  const entity={kind:'fish',fid:'shore',x:5,y:7,r:3,castAt:origin};
+  const m={w,h,t:new Uint8Array(n).fill(4),b:new Uint8Array(n),reg:new Uint8Array(n).fill(3),
+    solid:[],pal:[{}],keep:[],occ:new Map(),sites:[{id:'shore'}],ents:[entity],
+    waterBed:new Uint8Array(n).fill(8+1),boatWater:new Uint8Array(n).fill(1)};
+  m.t[bank]=0;
+  m.waterBed[bank+4]=8+4;
+  const reachable=new Uint8Array(n);
+  reachable[bank]=1;
+  fit(m,reachable);
+  assert.deepEqual(entity.castAt,origin);
+  assert.deepEqual([entity.x,entity.y],[7,7]);
+  assert.deepEqual(m.sites[0],{id:'shore',x:7,y:7,castAt:origin});
+  assert.equal(Water.shoreCastClear(m,...origin,7,7),true);
+
+  // A provisional fit can be valid but far from the finished survey.
+  const surveyed=new Function('BoatRoutes','WorldAtlas','sit','shorelineRing',
+    code.slice(0,code.indexOf('  function cartographySetup('))+';return fitNamedFishingWaters')(
+      Water,{fishingDestinations:new Map([['shore',{water:[7,7],approach:origin}]])},
+      (_,e,x,y)=>Object.assign(e,{x,y}),(_,seed,ok)=>ok(...seed)&&seed);
+  entity.x=11;
+  entity.castAt=[14,7];
+  m.t[7*w+14]=0;
+  reachable[7*w+14]=1;
+  m.waterBed[7*w+11]=8+4;
+  assert.equal(Water.shoreCastClear(m,14,7,11,7),true);
+  surveyed(m,reachable);
+  assert.deepEqual([entity.x,entity.y,entity.castAt],[7,7,origin]);
+});
+
+test('legacy paid shore casts can recover across a wide shelf without changing their reservation',()=>{
+  const survey=require('../../src/world_expansion_fishing');
+  const active={id:'1:angler:cast:2',phase:'waiting',startedAt:1000,patch:{cell:[10,10],expires:13000},
+    target:{x:10,y:10},candidate:{kind:'bite',species:'kept'},draw:.75,
+    context:{bodyId:'test-lake',access:'shore',waterTile:[10,10],stance:[9,10]}};
+  const world={slots:[{uid:'angler',fishingCast:{world:1,actor:'angler',sequence:2,active}}],
+    fishingWater:{'10,10':17000}};
+  const options={now:2000,worldId:1,moveSurface:([x,y])=>[x+100,y+100],legacyWaterAt:()=>({bodyId:'test-lake'}),
+    currentWaterAt:(x,y)=>x===110&&y===110?{bodyId:'test-lake',patchReachable:true}:null,
+    currentStanceAt:({stance:[x,y]})=>x===104&&y===110};
+  const before=structuredClone(world);
+  assert.equal(survey.migrate(world,options).ok,false,'a sixth tile stays beyond the line');
+  assert.deepEqual(world,before);
+  options.currentStanceAt=({stance:[x,y]})=>x===105&&y===110;
+  assert.equal(survey.migrate(world,options).ok,true);
+  assert.deepEqual(active.context.stance,[105,110]);
+  assert.deepEqual(active.patch,{cell:[110,110],expires:13000});
+  assert.deepEqual(world.fishingWater,{'110,110':17000});
+  assert.deepEqual(active.candidate,before.slots[0].fishingCast.active.candidate);
+  assert.equal(active.draw,.75);
+  assert.equal(active.id,'1:angler:cast:2');
+});
+
 test('shore and boat fishing enforce cast distance, clear water and live stance', () => {
   const w = 22, h = 12, size = w*h;
   const sea = { w,h,t:new Uint8Array(size).fill(4), b:new Uint8Array(size), reg:new Uint8Array(size).fill(1),

@@ -957,7 +957,13 @@
   }
 
   function worldReach(m) {
-    return reach(m, [1, 2, 5].map(townArrival));
+    // The final reach pass replaces the temporary island flags. Flood only
+    // from surveyed landing steps, leaving rock-enclosed cells inaccessible.
+    const starts=[1,2,5].map(townArrival);
+    for(const {landing} of m.livingIslands?.sites||[]){
+      if(BoatRoutes.dry(m,...landing))starts.push(landing);
+    }
+    return reach(m,starts);
   }
 
   function fitRegionalTravelRoads(m){

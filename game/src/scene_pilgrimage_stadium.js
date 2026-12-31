@@ -449,7 +449,8 @@
         const trace = pts=> {ctx.beginPath(); for (let i = 0; i<pts.length; i++)ctx[i?'lineTo':'moveTo'](...pts[i])};
         const band = d=> {trace(corners.map(([x, y])=> [(x-left)*48+(x<left+w*.5?d:-d)*(x===left||x===right||!trim?1:.4142),(y-top)*48+(y<top+h*.5?d:-d)*(y===top||y===bottom||!trim?1:.4142)])); ctx.closePath()};
         const rim = grand?53:36;
-        ctx.fillStyle = ctx.createPattern(textures[masonry?'marble':'planks'], 'repeat'); ctx.fillRect(0, 0, W, H);
+        const rimSurface=masonry?'marble':'planks';
+        ctx.fillStyle = groundPattern(ctx,textures[rimSurface],rimSurface); ctx.fillRect(0, 0, W, H);
         ctx.fillStyle = grand?'#8a593a3f':'#903f191c'; ctx.fillRect(0, 0, W, H);
         for (let j = 0; j<corners.length; j++) {
           const A = corners[j], B = corners[(j+1)%corners.length], dx = B[0]-A[0], dy = B[1]-A[1], L = Math.hypot(dx, dy);
@@ -465,7 +466,7 @@
           ctx.restore();
         }
         if (grand) {band(39); stroke('#6f362bba', 9); stroke('#ffda929c', 2.5)}
-        band(rim); fill(ctx.createPattern(textures[surface], 'repeat'));
+        band(rim); fill(groundPattern(ctx,textures[surface],surface));
         fill(winter?'#b0c7d1a3':grand?'#ce965154':style==='grass'?'#adb05775':style==='brick'?'#9f392765':style==='slate'?'#70809960':'#e7b76b5f'); stroke('#392414ad', 3);
         ctx.save(); ctx.clip();
         const shadow = ctx.createLinearGradient(0, 0, 0, 96); shadow.addColorStop(0, '#2d1715a3'); shadow.addColorStop(1, '#38191200');

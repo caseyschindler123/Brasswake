@@ -34,16 +34,20 @@
   }
 
   const wadeSample={};
+  function kneeDepth(x,y){
+    const level=world.waterBed?.[y*world.w+x]&7;
+    return level===1?.45:level===2?.84:level===3?1.17:1;
+  }
   function neighbouringDepth(x,y) {
     const mode=waterMode(x,y,false,wadeSample);
     if(wadeSample.ice!=='open'||!openFooting(x,y,wadeSample))return 0;
-    return mode==='swim'?1.5:mode==='wade'?1:0;
+    return mode==='swim'?1.5:mode==='wade'?kneeDepth(x,y):0;
   }
 
   function wadeDepth() {
     if(!P.wading||P.swim||P.waterRide||host.mounted?.()||!waterSurface()||
         waterMode(P.fx,P.fy,false,wadeSample)!=='wade'||wadeSample.ice!=='open')return 0;
-    return WaterLocomotion.immersion(P.fx,P.fy,neighbouringDepth);
+    return WaterLocomotion.immersion(P.fx,P.fy,neighbouringDepth,kneeDepth(Math.round(P.fx),Math.round(P.fy)));
   }
 
   // The measured knee is 18 native pixels above the registered ground.
