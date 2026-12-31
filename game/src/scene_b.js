@@ -5851,8 +5851,8 @@
   }
   let fishingGamepad = [false,false,false];
 
-  function fishingGeometry(x,y,origin,includeDistant=false) {
-    if (isSwimming() || P?.boatId && skiffCoversCast(x,y)) return null;
+  function fishingGeometry(x,y,origin,includeDistant=false,pose) {
+    if (isSwimming() || P?.boatId && skiffCoversCast(x,y,pose)) return null;
     const water=sceneFishableWater({x,y},origin,includeDistant);
     return water?.bodyId ? {...water,x,y} : null;
   }
@@ -5876,15 +5876,17 @@
     const cache=fishingTargetsCache, spent=host.fishingWaterRecord?.();
     const iceRevision=world.hydrology?.iceRevision;
     if(cache?.player===P&&cache.x===P.x&&cache.y===P.y&&cache.boat===P.boatId&&cache.spent===spent&&cache.iceRevision===iceRevision&&now<cache.until){
-      const time=Date.now();
+      const time=Date.now(), pose=P.boatId&&cache.targets.length?skiffCastPose():null;
       return cache.targets.filter(water=>water.patchExpires>time&&
-        !host.fishingCellSpent?.(water.patchCell.join(','),time)&&(!P.boatId||!skiffCoversCast(water.x,water.y)));
+        !host.fishingCellSpent?.(water.patchCell.join(','),time)&&(!P.boatId||!skiffCoversCast(water.x,water.y,pose)));
     }
     const reachable=[], lanes=new Set();
     const origin=typeof sceneFishingOrigin==='function' ? sceneFishingOrigin() : undefined;
     if (origin===null) return [];
+    // Fit the hull once per survey. Player input still resolves a fresh pose.
+    const pose=P.boatId?skiffCastPose():null;
     for(const [dx,dy] of fishingShoreOffsets){
-      const water=fishingGeometry(P.x+dx,P.y+dy,origin);
+      const water=fishingGeometry(P.x+dx,P.y+dy,origin,false,pose);
       if (water) {
         reachable.push(water);
         lanes.add(water.y*world.w+water.x);
@@ -5907,7 +5909,7 @@
     const visible=new Set(), targets=[], time=Date.now();
     const local=fishingTargetsCache;
     const lanes=local?.player===P&&local.x===P.x&&local.y===P.y&&local.boat===P.boatId?local.lanes:null;
-    let scanned=false;
+    let scanned=false,pose;
     for(let y=top;y<=bottom;y+=size)for(let x=left;x<=right;x+=size){
       const key=y*world.w+x;
       visible.add(key);
@@ -5942,7 +5944,7 @@
         if(x<minX-1||x>maxX+1||y<minY-1||y>maxY+1)continue;
         const cellKey=target.patchCell.join(',');
         if(patchExpires>time&&!(host.fishingCellSpent?.(cellKey,time)??(spent?.[cellKey]>time))&&!lanes?.has(y*world.w+x)&&
-          (!P.boatId||!skiffCoversCast(x,y)))targets.push(target);
+          (!P.boatId||!skiffCoversCast(x,y,pose??=skiffCastPose())))targets.push(target);
       }
     }
     for(const key of blocks.keys())if(!visible.has(key))blocks.delete(key);

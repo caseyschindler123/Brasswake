@@ -513,9 +513,10 @@
     const background=back.getContext('2d'),foreground=front.getContext('2d');
     const paint=g.getImageData(0,0,...size),depth=mask.getImageData(0,0,...size).data;
     const behind=background.createImageData(...size),ahead=foreground.createImageData(...size);
-    for(let i=0;i<paint.data.length;i+=4){
-      const layer=depth[i+3]>=128?ahead:behind;
-      layer.data.set(paint.data.subarray(i,i+4),i);
+    const rgba=paint.data;
+    for(let i=0;i<rgba.length;i+=4){
+      const layer=depth[i+3]>=128?ahead.data:behind.data;
+      layer[i]=rgba[i];layer[i+1]=rgba[i+1];layer[i+2]=rgba[i+2];layer[i+3]=rgba[i+3];
     }
     background.putImageData(behind,0,0);
     foreground.putImageData(ahead,0,0);
@@ -571,12 +572,17 @@
     return exit.near&&exit.at>0&&exit.at<1?exit.at:null;
   }
 
-  function skiffCoversCast(x,y) {
+  function skiffCastPose() {
     const boat=ownedHull();
-    if(!boat)return false;
+    if(!boat)return null;
     const {dx,dy,cx,cy}=skiffPlacement(boat,P.fx,P.fy,true);
+    return {dx,dy,cx,cy,hull:PersonalBoats.classOf(boat.hull)};
+  }
+
+  function skiffCoversCast(x,y,pose=skiffCastPose()) {
+    if(!pose)return false;
+    const {dx,dy,cx,cy,hull}=pose;
     const px=x+.5-cx,py=y+.5-cy;
-    const hull=PersonalBoats.classOf(boat.hull);
     return Math.abs(px*dx+py*dy)<hull.length/2+.12&&
       Math.abs(-px*dy+py*dx)<hull.beam/2+.12;
   }

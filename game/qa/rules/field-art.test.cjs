@@ -395,6 +395,70 @@ test('distant pursuers count through fog without joining the local draw list',()
   assert.equal(scan().pursuit,null);
 });
 
+test('hull depth splits keep every original byte without allocating a view per pixel',()=>{
+  const src=runtime('scene_personal_boats');
+  const mk=(width,height)=>{
+    const canvas={width,height};
+    canvas.getContext=()=>({createImageData:()=>({data:new Uint8ClampedArray(width*height*4)}),
+      putImageData:frame=>canvas.bytes=frame.data});
+    return canvas;
+  };
+  const split=vm.runInNewContext(src.slice(src.indexOf('  function splitHullPaint'),src.indexOf('  const paintedSkiffs'))+
+    '\nsplitHullPaint',{mk});
+  const source=new Uint8ClampedArray(new ArrayBuffer(29),3,24),mask=new Uint8ClampedArray(24);
+  let views=0;
+  source.subarray=function(...args){views++;return Uint8ClampedArray.prototype.subarray.apply(this,args);};
+  const alphas=[0,1,127,128,254,255];
+  for(let i=0;i<6;i++){
+    source.set([32+i,83,202,alphas[5-i]],4*i);
+    mask[4*i+3]=alphas[i];
+  }
+  const read=data=>({getImageData:()=>({data})});
+  const {back,front}=split(mk(3,2),read(source),read(mask));
+  for(let i=0;i<24;i++){
+    assert.equal(back.bytes[i],i<12?source[i]:0);
+    assert.equal(front.bytes[i],i<12?0:source[i]);
+  }
+  assert.equal(views,0);
+});
+
+test('one hull placement serves a fishing survey and a direct cast always checks the current pose',()=>{
+  const boats=runtime('scene_personal_boats'),field=runtime('scene_b');
+  const P={x:9,y:8,fx:9.1,fy:8.4,boatId:3},world={w:32};
+  const offsets=[];
+  for(let x=-5;x<=5;x++)for(let y=-5;y<=5;y++)if((x||y)&&x*x+y*y<=25)offsets.push([x,y]);
+  const boat={id:3,hull:'coastal-skiff',heading:0};
+  let fits=0;
+  const state={P,world,map:world,GHOST:null,interactionAvailable:()=>true,isSwimming:()=>false,
+    ownedHull:()=>boat,PersonalBoats:require('../../src/personal_boats'),fishingShoreOffsets:offsets,
+    sceneFishingOrigin:()=>P,sceneFishableWater:()=>({bodyId:1}),host:{
+      fishingEnabled:()=>true,fishingPatches:items=>items.map(t=>({...t,patchExpires:Infinity,patchCell:[0,0]}))},
+    skiffPlacement:(boat,x,y)=>{
+      fits++;
+      const angle=boat.heading*Math.PI/4;
+      return {cx:x+.5,cy:y+.5,dx:Math.cos(angle),dy:Math.sin(angle)};
+    }};
+  const api=vm.runInNewContext([
+    boats.slice(boats.indexOf('  function skiffLineExit'),boats.indexOf('  function boatLayers')),
+    'let fishingTargetsCache;',
+    field.slice(field.indexOf('  function fishingGeometry'),field.indexOf('  function distantFishingTargets')),
+    '({localFishingTargets,fishingGeometry})'
+  ].join('\n'),state);
+  for(let i=0;i<8;i++){
+    boat.heading=i;
+    const expected=offsets.filter(([dx,dy])=>api.fishingGeometry(P.x+dx,P.y+dy,P)).length;
+    fits=0;
+    const rows=api.localFishingTargets(i*200);
+    assert.equal(rows.length,expected);
+    assert.equal(fits,1);
+    api.localFishingTargets(i*200+1);
+    assert.equal(fits,2);
+    P.fx+=.03;
+    api.fishingGeometry(P.x+1,P.y,P);
+    assert.equal(fits,3);
+  }
+});
+
 test('idle fishing visuals avoid a pursuit scan but keep hooks, reels and results',()=>{
   const noop=()=>{},node=()=>({setAttribute:noop,append:noop,addEventListener:noop});
   const document={createElement:node,addEventListener:noop};
