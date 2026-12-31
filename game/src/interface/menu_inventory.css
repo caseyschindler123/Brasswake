@@ -447,7 +447,7 @@
 .menu-ui-header .menu-inventory-bag-divider .menu-ui-heading{display:none}
 .menu-inventory-compartments .pack-organize {
   position:absolute; top:2px; left:5%; z-index:1;
-  min-width:64px; height:clamp(25px,16cqh,33px); min-height:0;
+  min-width:64px; height:clamp(24px,10cqh,32px); min-height:0;
   padding:0 7px; border:1px solid #d5b373; border-radius:6px;
   background:#55301b; color:#ffecc0; box-shadow:0 1px 3px #230f08a3;
   font:700 13px/1 var(--body,serif);
@@ -476,12 +476,97 @@
 #app .menu-inventory .bag-paperdoll .dollsec::before {mask-image:radial-gradient(ellipse closest-side,#000 86%,transparent);opacity:.13}
 #app .menu-ui-rows[data-tome] .menu-ui-row-main .menu-ui-icon{pointer-events:auto}
 
+/* Only Bag floats over the field. Keep the portrait on its own parchment. */
+#app > .menu-ui-host > [data-menu-page="bag.items"] {
+  background:none; border:none; box-shadow:none;
+  inline-size:min(100%,1080px);
+}
+#app [data-menu-page="bag.items"] > .menu-ui-content {padding:0}
+#app [data-menu-page="bag.items"] .menu-ui-actions:has([data-menu-action="bag.organize"]):not(:has(.menu-ui-button:not([hidden],[data-menu-action="bag.organize"]))) {display:none}
+#app [data-menu-page="bag.items"] .menu-inventory-doll {margin:4px 6px 0;border-radius:8px}
+#app [data-menu-page="bag.items"] .menu-inventory-doll .bag-worn {height:100cqh;max-height:none}
+#app [data-menu-page="bag.items"] .menu-inventory-doll .bag-paperdoll {height:100%;grid-template-rows:minmax(0,1fr) auto}
+@container (max-width:248px) and (min-height:245px) {
+  #app .menu-inventory .bag-paperdoll :is(.worn-primary,.worn-secondary) {grid-row:1}
+  #app .menu-inventory .bag-paperdoll .worn-accessories {grid-column:1/-1}
+  #app .menu-inventory .bag-paperdoll {grid-template-columns:44px minmax(0,1fr) 44px}
+  #app .menu-inventory .bag-paperdoll .cell {width:44px}
+}
+@media (orientation:landscape) and (max-height:569px) {
+  #app .menu-inventory .bag-paperdoll #doll {width:min(124%,calc((100cqh - 60px) * .66))}
+}
+#app [data-menu-page="bag.items"] .menu-inventory[data-inventory-layout=bag] {gap:0}
+#app [data-menu-page="bag.items"] .menu-inventory-compartments {isolation:isolate}
+@container (min-height:440px) {
+ .menu-inventory-compartments > :is(.pack-organize, .menu-ui-capacity) {margin-top:4cqh}
+}
+#app [data-menu-page="bag.items"] .menu-inventory-bag-context {background:#f3e1bf; padding:4px}
+@media (orientation:portrait) {
+ #app [data-menu-page="bag.items"] .menu-inventory[data-inventory-layout=bag] {grid-template-rows:minmax(0,1fr) minmax(142px,55%)}
+}
+@media (orientation:landscape) {
+ #app [data-menu-page="bag.items"] .menu-inventory[data-inventory-layout=bag] {grid-template-columns:minmax(0,39fr) minmax(0,61fr)}
+ #app [data-menu-page="bag.items"] .menu-inventory-doll {margin:5px 0 5px 5px}
+}
+@media (orientation:landscape) and (max-width:650px) {
+ #app [data-menu-page="bag.items"] .menu-inventory[data-inventory-layout=bag] {grid-template-columns:minmax(0,44fr) minmax(0,56fr)}
+}
 /* Scale the leather opening and the slots together across aspect ratios. */
 .menu-inventory[data-inventory-layout=bag] .menu-inventory-compartments {container-type:size;position:relative}
-#app .menu-inventory[data-inventory-layout=bag] [data-inventory-group=items]{padding:clamp(28px,19cqh,82px) 6.8cqw clamp(10px,7cqh,42px);grid-template-rows:minmax(0,1fr)}
+#app .menu-inventory[data-inventory-layout=bag] [data-inventory-group=items] {
+  padding:max(27px,calc(17cqh - 17px)) 6.8cqw clamp(8px,6cqh,38px);
+  grid-template-rows:auto minmax(0,1fr);
+  row-gap:clamp(3px,calc(10cqh - 13px),42px);
+}
+.pack-pockets {
+  display:grid; grid-template-columns:repeat(8,minmax(0,1fr));
+  grid-auto-rows:clamp(29px,8.65cqw,37px);
+  margin-inline:-1.6cqw; gap:2px;
+}
+.pack-pocket {position:relative}
+.pack-pocket.gear-drop-slot::before {
+  content:""; position:absolute; pointer-events:none;
+  inset:0; margin:auto; max-width:100%; height:100%; aspect-ratio:1;
+  border-radius:5px; background:#361a0c70;
+  box-shadow:inset 0 0 0 1px #d7ab69b0,inset 0 3px 6px #1b0b04b0,0 1px 1px #2c1408;
+}
+.menu-inventory[data-inventory-layout=bag] [data-inventory-group=items] .pack-pocket .menu-inventory-slot {
+  inset:0; width:100%; height:100%; min-width:0; min-height:0; padding:0;
+  grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr);
+}
+.pack-pocket .menu-inventory-art {scale:.72}
+.pack-pocket .menu-inventory-art:has(.pack-cover) {width:100%;height:100%;scale:1}
+.pack-pocket .pack-cover {width:auto;height:100%;aspect-ratio:1;translate:var(--book-offset,0) 0}
+/* Center the painted silhouettes within the 128px cells of the cover sheet. */
+.pack-pocket [data-painted-book="tome:swords"] {--book-offset:-4%}
+.pack-pocket [data-painted-book="tome:axes"] {--book-offset:-2%}
+.pack-pocket [data-painted-book="tome:fencing"] {--book-offset:3%}
+.pack-pocket [data-painted-book="tome:archery"] {--book-offset:-3%}
+.pack-pocket [data-painted-book="tome:theft"] {--book-offset:2%}
+.pack-pocket.gear-drop-slot:is(.gear-drop-hover,:has(.gear-drop-hover))::before {box-shadow:inset 0 0 0 2px #ffcd73}
+@container (max-width:275px) and (min-height:180px) {
+  .pack-pockets {grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:clamp(29px,15cqh,35px)}
+}
+.menu-ui-surface-inventory:has(.menu-inventory-doll > .menu-ui-header-actions) .menu-ui-header:has(.menu-inventory-bag-context[hidden]) {
+  block-size:0; overflow:hidden; box-shadow:none;
+}
+.menu-inventory-doll {position:relative}
+.menu-inventory-doll > .menu-ui-header-actions {position:absolute;top:0;right:0;z-index:2}
+.menu-inventory-doll:has(.menu-ui-header-actions) .worn-secondary {padding-top:44px}
+@container (max-height:195px) {
+ .menu-inventory-doll:has(.menu-ui-header-actions) .worn-secondary {padding-top:40px}
+ .menu-inventory-doll:has(.menu-ui-header-actions) .bag-paperdoll .worn-secondary .cell {height:min(44px,(100cqh - 51px) / 3)}
+}
+.menu-inventory-compartments > .menu-ui-capacity {
+  position:absolute;top:2px;right:5%;z-index:1;
+  min-height:0;height:clamp(24px,10cqh,32px);padding:0 7px 4px;
+  background:#f5e5c3;border:1px solid #926634;border-radius:6px;
+  box-shadow:0 1px 3px #230f0866;
+}
+.menu-inventory-compartments > .menu-ui-capacity::after {inset: auto 6px 3px}
 #app .menu-inventory[data-inventory-layout=bag] [data-inventory-group=items] .menu-inventory-heading{display:none}
 @media(orientation:landscape) and (min-height:570px){
- #app .menu-inventory[data-inventory-layout=bag]{max-height:min(570px,74dvh);margin-top:3dvh}
+ #app .menu-inventory[data-inventory-layout=bag]{max-height:min(700px,90dvh);margin-block:auto}
  #app .menu-inventory[data-inventory-layout=bag] .bag-paperdoll #doll{width:min(100%,245px,31dvh)}
  #app .menu-inventory .bag-paperdoll .cell {width:55px;height:55px}
  #app .menu-inventory .bag-paperdoll {grid-template-columns:56px minmax(0,1fr) 56px}

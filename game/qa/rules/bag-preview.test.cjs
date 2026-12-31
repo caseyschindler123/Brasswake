@@ -75,6 +75,33 @@ test('opening a kit and viewing its tools still take one activation each',()=>{
   assert.equal(detail.params.kitId,'fishing');
 });
 
+test('Eight Bag pockets preserve item identity, release missing entries and allow any stack',()=>{
+  const {pockets,moveInBag}=require('../../src/interface/menu_inventory');
+  const ids=['bait','kit','tome','sword','gold','tonic'];
+  const top=pockets(ids,undefined,['kit','tome']);
+  assert.deepEqual(top,['kit','tome',null,null,null,null,null,null]);
+  assert.deepEqual(pockets(ids,['gone','kit','kit',null,null,null,null,'tonic','gold']),
+    [null,'kit',null,null,null,null,null,'tonic']);
+  assert.deepEqual(pockets(ids,[],['kit','tome']),Array(8).fill(null));
+  const loose=[['sword',0,.5],['bait',.1,.2],['gold',.4,.4],['tonic',1,0]];
+  const first=moveInBag(loose,top,'tonic',0);
+  assert.deepEqual(first.pockets.slice(0,2),['tonic','tome']);
+  assert.deepEqual(first.layout.at(-1),['kit',1,0]);
+  const swap=moveInBag(first.layout,first.pockets,'tome',0);
+  assert.deepEqual(swap.pockets.slice(0,2),['tome','tonic']);
+  const back=moveInBag(swap.layout,swap.pockets,'tonic',null,.44,.77);
+  assert.deepEqual(back.layout.at(-1),['tonic',.44,.77]);
+  assert.equal(back.pockets[1],null);
+  const filled=moveInBag(back.layout,back.pockets,'gold',7);
+  assert.equal(filled.pockets[7],'gold');
+  assert.deepEqual(pockets(ids,JSON.parse(JSON.stringify(filled.pockets))),filled.pockets);
+  assert.deepEqual([...filled.layout.map(row=>row[0]),...filled.pockets.filter(Boolean)].sort(),[...ids].sort());
+  assert.equal(moveInBag(loose,top,'bait',8),null);
+  assert.equal(moveInBag(loose,top,'gone',1),null);
+  assert.equal(moveInBag(loose,top,'kit',null,Infinity,1),null);
+  assert.deepEqual(top.slice(0,2),['kit','tome']);
+});
+
 test('loose Bag positions follow identity, honour stacks and ignore broken or removed entries',()=>{
   const {scatter,place}=require('../../src/interface/menu_inventory');
   const old=[['a',.3,.1],['gone',1,0],['a',.9,.5],['b',-1,.4],['c',NaN,0],null];

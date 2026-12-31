@@ -158,6 +158,8 @@ The first order is P, S, R, T, Q. Pick any one from **Performance tests** to iso
 
 ## Decision log
 
+- 2026-12-31. Local review. Give the journal tab a 36 px maze with fewer lines. Place the first owner's transparent handwriting at the foot of the paper, beside the tracing in short landscape views. Retain the words for screen readers.
+
 - 2026-12-31. Local review. Put the guide directly in its kit and place attribute point controls on each card. Use the existing seal as a faint ink mask on the journal paper and keep the first owner’s note at the bottom. Earned lines come from the household records.
 
 - 2026-12-30. Show the [Bag preview](inventory.md#bag-and-kits) while its artwork loads. Preserve the Close seal, grid geometry and inspection flow.

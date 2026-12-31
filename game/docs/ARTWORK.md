@@ -79,6 +79,8 @@ The shipped [combat-effects.png](../art/combat-effects.png) is an original 1254 
 
 ## Decision log
 
+- 2026-12-31. Local review. Use `game/art/ui/journal-mark.svg` for the small tab and keep the detailed seal for the paper. The owner's ink in `game/art/ui/journal-scrawl.webp` comes from built-in ImageGen original `exec-52a11472-a750-47c0-a8c7-7a273e00b16f.png`, packed at 1296 px wide with alpha and WebP quality 0.96. Center each pocket book using its painted bounds inside its 128 px cell.
+
 - 2026-12-31. Local review. Use individually illustrated covers for the seven tomes and three guides. Match the Quest book to the journal seal and preserve the alpha channel on the oats.
 
 - 2026-12-30. Register the new painted material sheet separately from the character and legacy effect atlases.

@@ -10,6 +10,34 @@ const MenuInventory = (() => {
       ? { key: 'empty:' + index } : { key: 'row:' + rows[index], rowId: rows[index] });
   }
 
+  // The eight pockets and the loose area share the same live item keys.
+  const pocketCount = 8;
+  function pockets(ids, saved, initial = []) {
+    const live = new Set(ids);
+    const order = Array.isArray(saved) ? saved : initial;
+    return Array.from({length:pocketCount}, (_,i) => live.delete(order[i]) ? order[i] : null);
+  }
+
+  function moveInBag(layout, current, key, destination, x, y) {
+    const source = current.indexOf(key);
+    const spot = layout.find(row => row[0] === key);
+    if (source < 0 && !spot) return null;
+    const next = [...current];
+    if (destination == null) {
+      const moved = place(spot ? layout : [...layout,[key,0,0]],key,x,y);
+      if (!moved) return null;
+      if (source >= 0) next[source] = null;
+      return {pockets:next,layout:moved};
+    }
+    if (!Number.isInteger(destination) || destination < 0 || destination >= pocketCount) return null;
+    const displaced = next[destination];
+    if (source >= 0) next[source] = displaced;
+    next[destination] = key;
+    const remaining = layout.filter(row => row[0] !== key);
+    if (spot && displaced) remaining.push([displaced,spot[1],spot[2]]);
+    return {pockets:next,layout:remaining};
+  }
+
   // Coordinates are fractions of the available travel, independent of screen size.
   // Array order is also the stacking order. Only a deliberate move reorders a pile.
   function scatter(ids, saved, random = Math.random) {
@@ -92,7 +120,7 @@ const MenuInventory = (() => {
     const timer = win.setTimeout(reveal, 1500);
     Promise.resolve().then(() => {
       if (!waiting) return;
-      for (const area of frame.querySelectorAll('.menu-inventory-grid, .bag-paperdoll')) {
+      for (const area of frame.querySelectorAll('.menu-inventory-grid, .pack-pockets, .bag-paperdoll')) {
         if (!area.inert) {
           area.inert = true;
           locked.push(area);
@@ -131,7 +159,7 @@ const MenuInventory = (() => {
     const dollRegion = element('div', 'menu-inventory-doll');
     const compartments = element('div', 'menu-inventory-compartments');
     const groups = new Map();
-    let bagDivider, bagContext, bagPreview, previewName, previewDetail, shellHeading, headingHome, headingNext;
+    let bagDivider, bagContext, bagPreview, previewName, previewDetail, shellHeading, headingHome, headingNext, capacity, afterCapacity, controls;
     const page = root.closest?.('.menu-ui-surface-inventory') ?? frame;
     let lastModel, lastRows, inspectedCell, cancelOpening;
 
@@ -218,6 +246,13 @@ const MenuInventory = (() => {
             tidy.type='button';tidy.textContent='Organize';
             bindSlot(tidy,'bag.organize');
             compartments.append(tidy);
+            capacity = headingHome.querySelector('.menu-ui-capacity');
+            if (capacity) {
+              afterCapacity = capacity.nextSibling;
+              compartments.append(capacity);
+            }
+            controls = headingHome.querySelector('.menu-ui-header-actions');
+            if (controls && doll) dollRegion.append(controls);
           }
           cancelOpening = openBag(frame);
         }
@@ -242,6 +277,19 @@ const MenuInventory = (() => {
         record.status.textContent = group.capacity
           ? group.capacity.used + '/' + group.capacity.max : group.status ?? '';
         const loose = model.layout === 'bag' && group.id === 'items';
+        if (loose && !record.pockets) {
+          const strip = element('div','pack-pockets');
+          strip.setAttribute('role','group');
+          strip.setAttribute('aria-label','Top pockets');
+          record.pockets = Array.from({length:pocketCount},(_,i)=>{
+            const pocket = element('div','pack-pocket');
+            pocket.dataset.bagPocket = String(i);
+            strip.append(pocket);
+            return pocket;
+          });
+          record.node.insertBefore(strip,record.grid);
+        }
+        let gridPosition = 0;
         const positions = loose && new Map((model.positions ?? []).map(([id,x,y],z) => [id,{x,y,z}]));
         const slots = new Set();
         const style = document.defaultView?.getComputedStyle(record.grid);
@@ -326,8 +374,14 @@ const MenuInventory = (() => {
             node.setAttribute('aria-label', group.label + ' · Empty slot ' + (position + 1));
             count.hidden = true;
           }
-          const next = record.grid.children[position];
-          if (next !== node) record.grid.insertBefore(node, next ?? null);
+          const pocket = loose && record.pockets[model.pockets?.indexOf(row?.id)];
+          if (pocket) {
+            node.style.left = node.style.top = node.style.zIndex = '';
+            if (node.parentNode !== pocket) pocket.append(node);
+          } else {
+            const next = record.grid.children[gridPosition++];
+            if (next !== node) record.grid.insertBefore(node, next ?? null);
+          }
         }
         for (const [key, cell] of record.slots) if (!slots.has(key)) {
           cell.node.remove();
@@ -354,13 +408,15 @@ const MenuInventory = (() => {
       frame.removeEventListener?.('bagdragstart', dismissPreview);
       bagPreview?.remove();
       bagDivider?.remove();
+      if (controls) headingHome.append(controls);
+      if (capacity) headingHome.insertBefore(capacity, afterCapacity);
       if (headingHome) headingHome.insertBefore(shellHeading, headingNext);
       lastModel = lastRows = undefined;
       frame.remove();
     } };
   }
 
-  return { mount, paintKitArt, wells, scatter, place };
+  return { mount, paintKitArt, wells, scatter, place, pockets, moveInBag };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuInventory;

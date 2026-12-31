@@ -67,7 +67,7 @@ const MenuBag = (() => {
       const group = entry.section === 'equipment' ? 'equipment' : 'items';
       return {
         summary: bag.capacityText ?? bag.summary,
-        positions: bag.positions,
+        positions: bag.positions, pockets: bag.pockets,
         capacity: bag.capacity,
         capacityBreakdown: bag.capacityBreakdown,
         atlasHome: bag.atlasHome,
@@ -239,7 +239,7 @@ const MenuBag = (() => {
             return {
               surface: 'inventory', balance: data.balance, summary: data.capacity ? undefined : data.summary,
               actions: data.capacity ? [{ id: 'bag.capacity', label: 'Inventory capacity' }, {id:'bag.organize',label:'Organize'}] : [],
-              inventory: { layout: 'bag', positions: data.positions, capacity: data.capacity, capacityActionId: 'bag.capacity', atlasHome: data.atlasHome, trackedRowId,
+              inventory: { layout: 'bag', positions: data.positions, pockets: data.pockets, capacity: data.capacity, capacityActionId: 'bag.capacity', atlasHome: data.atlasHome, trackedRowId,
                 inspectedRowId: selection?.id, preview: preview(selected),
                 dismissPreview() { if (selection === inspected) inspected = undefined; },
                 groups: [

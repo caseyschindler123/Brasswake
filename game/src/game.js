@@ -22263,9 +22263,12 @@
     if (entry?.pageId === 'bag.items' && entry.section !== 'equipment') {
       if(S.bagPacked)S.bagPacked=Object.fromEntries(packed.map(row=>[packKey(row),row.kitId]));
       const keys = [...spareGear,...items].map(packKey);
-      S.bagLayout = MenuInventory.scatter(keys, S.bagLayout);
+      const initial = !Array.isArray(S.bagPockets) ?
+        items.filter(row=>row.container==='profession' || row.container==='tome').map(packKey) : undefined;
+      S.bagPockets = MenuInventory.pockets(keys,S.bagPockets,initial);
+      S.bagLayout = MenuInventory.scatter(keys.filter(key=>!S.bagPockets.includes(key)), S.bagLayout);
     }
-    return { summary: capacityText, capacityText, atlasHome, trackedItemId, packed, positions:S.bagLayout,
+    return { summary: capacityText, capacityText, atlasHome, trackedItemId, packed, positions:S.bagLayout, pockets:S.bagPockets,
       capacity, spareGear, otherItems: items, items: [...spareGear, ...items].map(project),
       equipment: equipment.map(project) };
   }
@@ -23359,14 +23362,14 @@
     const equip = intent.operation === 'equip';
     const item = gearById(intent.ref.id);
     if (!item || staleDevice() || !liveBagCommand(intent)) return menuRejected('This gear has changed.');
-    const result = commitEquipmentChange(item, equip, () => registeredMenus.close(), false, true);
+    const result = commitEquipmentChange(item, equip, () => registeredMenus.close(), false, true, intent.ref.pocket);
     // The old item row no longer exists after it moves between Bag and equipment.
     if (result.status !== 'ok' || !currentMenuEntry(entry)) return result;
     if (entry.pageId !== 'bag.slot' && entry.pageId !== 'bag.item') return result;
     return entry.callerInstanceId ? registeredMenus.back() : registeredMenus.close();
   }
 
-  function commitEquipmentChange(item, equip, finishGuide, casting=false, fromBag=false) {
+  function commitEquipmentChange(item, equip, finishGuide, casting=false, fromBag=false, pocket) {
     const hand = item.slot === 'weapon' || !!Techniques.isBook?.(item) ||
       item.slot === 'shield' && !S.eq.weapon && !!Techniques.isBook?.(itemById(S.eq.shield));
     if (casting && !Techniques.isBook?.(item)) return menuRejected('Choose an active spellbook.');
@@ -23387,7 +23390,11 @@
         S.eq[item.slot] = item.id;
         HarbourWalk.equip(S,item,priorDefense,bonus('def'));
         guided = firstDayEquipped(item);
-      } else delete S.eq[item.slot];
+      } else {
+        delete S.eq[item.slot];
+        if (Number.isInteger(pocket) && pocket>=0 && pocket<S.bagPockets?.length)
+          S.bagPockets[pocket]=packKey({container:'gear',id:String(item.id)});
+      }
       Progression.normalize(S);
       if (hand) Combat.swapped?.();
       return true;
@@ -23426,7 +23433,8 @@
   function registeredPlayerCommand(intent, { entry, onReturn }) {
     if (!currentMenuEntry(entry)) return menuRejected('This menu has changed.');
     if(intent.operation==='bag.organize' && entry.pageId==='bag.items'){
-      const rows=registeredBag(entry).items;
+      const bag=registeredBag(entry);
+      const rows=bag.items.filter(row=>!bag.pockets.includes(packKey(row)));
       const order=['profession','tome','scroll','gear'];
       const priority=r=>order.includes(r.container)?order.indexOf(r.container):4;
       const grid=registeredHost.querySelector('[data-inventory-group="items"] .menu-inventory-grid');
@@ -24265,7 +24273,12 @@
     const node=document.elementFromPoint(event.clientX,event.clientY);
     const quick=node?.closest('#combat-bar button[data-slot]:not(:disabled)');
     if (quick) return {node:quick,kind:'quick',slot:Number(quick.dataset.slot)};
+    const pocket=node?.closest('[data-bag-pocket]');
     const recipient=node?.closest('[data-pack-kind]');
+    if (pocket && surface.contains(pocket)) {
+      return {node:recipient || pocket, kind:recipient ? 'container' : 'bag',
+        pocket:Number(pocket.dataset.bagPocket)};
+    }
     if(recipient && surface.contains(recipient))return {node:recipient,kind:'container'};
     const target=node?.closest('[data-gear-slot], .bag-paperdoll .dollsec, ' + gearBagRegion);
     if(!target || !surface.contains(target))return null;
@@ -24288,6 +24301,7 @@
       const {slot,worn}=drag.source;
       drag.targets = !slot ? [] : [...drag.surface.querySelectorAll(worn?gearBagRegion:
         '[data-gear-slot="'+slot+'"], .bag-paperdoll .dollsec')];
+      drag.targets.push(...drag.surface.querySelectorAll('[data-bag-pocket]'));
       if (drag.key) {
         const source=liveBagRow(drag.entry,drag.key);
         for(const recipient of drag.surface.querySelectorAll('[data-pack-kind]')) {
@@ -24357,19 +24371,24 @@
       target.kind='bag';target.node=target.node.closest('[data-inventory-group="items"]');
     }
     if (target?.kind === 'bag' && drag.key) {
-      const grid = target.node.querySelector('.menu-inventory-grid');
-      const area = grid.getBoundingClientRect();
-      const layout = MenuInventory.place(S.bagLayout,drag.key,
+      const area = drag.surface.querySelector(gearBagRegion+' .menu-inventory-grid').getBoundingClientRect();
+      const moved = MenuInventory.moveInBag(S.bagLayout,S.bagPockets,drag.key,target.pocket,
         (event.clientX-area.left-drag.dx)/Math.max(1,area.width-44),
         (event.clientY-area.top-drag.dy)/Math.max(1,area.height-44));
-      if (!layout) return;
-      const saved = farmCommit(() => { S.bagLayout = layout; return true; });
+      if (!moved) return;
+      const saved = farmCommit(() => {
+        S.bagLayout = moved.layout;
+        S.bagPockets = moved.pockets;
+        return true;
+      });
       if (saved !== true) toast(typeof saved === 'string' ? saved : 'Could not save the new position.');
       return registeredMenus.refresh();
     }
     if (!drag.source.slot) return;
+    if (target?.pocket != null && drag.source.worn) target.kind = 'bag';
     const command = MenuFrame.gearDrop(drag.source, target);
     if (!command) return;
+    if (drag.source.worn && target.pocket != null) command.data.pocket=target.pocket;
     registeredResult(registeredPlayer.host.execute({
       type: 'bag.action', operation: command.action, ref: command.data
     }, drag.entry));
