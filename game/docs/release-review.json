@@ -1,6 +1,6 @@
 {
   "live": "dd212646f9fdb74296ada0da39807dbe45de8c41",
-  "inputs": "bd8b6d50de6f24ae7e0c2c973253ca97f3c4c3b67761ed662896d19b175209c6",
+  "inputs": "af83c68789375c108d56ca2c65693169ff84ff15063827d51650cd6817dfd185",
   "templates": [
     {
       "guide": "assets",
@@ -14,7 +14,7 @@
     }
   ],
   "dialogue": {
-    "revision": "85c65e25dd4be014acec7c00d3d84617ce85d1da55f4b43ec10078abdaa0ff62",
+    "revision": "39c3f2cec86ee6d58e2126db02ea8bf5911c4e6c86506bc8c27bf49b90194c49",
     "unaffected": "The new words are map labels, habitat hints, seasonal notices and fishing records. No conversation, speaker, choice or scripted scene changes."
   },
   "changes": [
@@ -176,6 +176,15 @@
       "before": "",
       "after": "the deep channel continues across the first open water cell on either side",
       "why": "Keep the actual swimming approach to a raised deck for both new and original survey records."
+    },
+    {
+      "paths": [
+        "game/src/scene_tallyport_view.js"
+      ],
+      "guide": "world/movement.md",
+      "before": "",
+      "after": "Swimmers target the water surface even over a sloping bed.",
+      "why": "Match the surface used for display when picking swimming targets, including the approach to a raised bridge."
     }
   ]
 }
