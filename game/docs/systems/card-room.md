@@ -53,7 +53,7 @@ Easy decisions can take a fraction of a second. Difficult decisions, large commi
 
 **Auto Deal** starts on. At showdown the cards stay face up for three seconds in both modes. **Next hand** deals sooner. If nobody shows, the next deal starts as the chips reach the winner. Turn off Auto Deal for manual play. Both settings stay on this device. History, a seat profile and a hidden tab pause the clock. A finished tournament or a cash stack below the big blind stops the deal.
 
-Tap an opponent for their portrait, usual hours, shared visits, public action counts and a private note of up to 160 characters. The current character owns the notebook. Losing a large pot or several hands can change someone’s play. Some players chase losses, target a rival, hurry or withdraw. Skill, composure and outward reactions vary independently. Watch their gestures and occasional remarks at settlement. History shows your cards, public cards, wagers, reactions and your own reads.
+Tap an opponent for their portrait, usual hours, shared visits, public action counts and a private note of up to 160 characters. The current character owns the notebook. Losing a large pot or several hands can change someone’s play. Some players chase losses, target a rival, hurry or withdraw. Skill, composure and outward reactions vary independently. Watch their gestures and occasional remarks at settlement. History shows your cards, public cards, wagers, reactions and your own reads. The hand record lists departures before new arrivals and top-ups. A player leaving for a break can show frustration without asking for another deal.
 
 ### How opponents judge a hand
 
