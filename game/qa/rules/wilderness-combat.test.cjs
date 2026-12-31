@@ -132,9 +132,40 @@ function scene(){
     sit(m,e,x,y){e.x=x;e.y=y;},blocked:()=>true,npcStepClear:()=>false};
   const source=['scene_combat','scene_wilderness'].map(file=>
     fs.readFileSync(require.resolve('../../src/'+file),'utf8')).join('\n');
-  const engine=vm.runInNewContext(source+'\n({combatEngage,combatStep,combatBlocked,combatPush})',context);
-  return {e,map,frozen,key,engine,P,host};
+  const engine=vm.runInNewContext(source+'\n({combatEngage,combatStep,combatBlocked,combatPush,combatActions,combatFacts})',context);
+  return {e,map,frozen,key,engine,P,host,context};
 }
+
+test('a thrown weapon closes on a free approach but never displaces a second creature to get there',()=>{
+  for(const occupied of [false,true]){
+    const {engine,context,map,e,P,key}=scene();
+    const other={kind:'mon',x:40,y:8};
+    // The target still stands at 40 but already owns 41 for its next step.
+    P.x=P.fx=43;
+    e.x=e.tx=41;e.ty=8;
+    map.occ.set(key(41,8),e);
+    if(occupied)map.occ.set(key(40,8),other);
+    Object.assign(context,{
+      Movement:require(sourcePath('movement')),world:null,piloting:()=>false,
+      playerBlocked:()=>false,playerMovementClear:()=>true,clearSceneControls(){},
+      D8:()=>0,dirOf:()=>0,onTile(){},
+      sit(m,actor,x,y){
+        assert.ok(!m.occ.has(key(x,y)),'stunning a target must not evict its neighbor');
+        m.occ.delete(key(actor.x,actor.y));
+        m.occ.set(key(x,y),actor);
+        actor.x=x;actor.y=y;
+      }
+    });
+    engine.combatActions.pin(e);
+    assert.equal(map.occ.get(key(40,8)),occupied?other:e);
+    assert.equal(map.occ.get(key(41,8)),occupied?e:undefined);
+    assert.equal(e.tx,occupied?41:null);
+    for(let i=0;i<12&&!engine.combatFacts(e).melee;i++)
+      if(!engine.combatActions.move(e,'close',.25))break;
+    assert.equal(engine.combatFacts(e).melee,!occupied);
+    if(occupied)assert.ok(Math.abs(P.fx-41.66)<.00001);
+  }
+});
 
 test('a radial shove reserves only legal cells, slides during stagger and stops before ice and occupants',()=>{
   for(const obstruction of ['ice','occupant','none']){
