@@ -662,9 +662,9 @@ test('a late audio unlock leaves the click to entry preparation during world con
   const audio=require('fs').readFileSync(sourcePath('audio'),'utf8');
   const code=audio.slice(audio.indexOf('function warmEffects('),audio.indexOf('async function finishPickerWarmup('));
   const context={title:true,entering:false},requests=[];
-  const warm=new Function('src','loadEffect',
+  const warm=new Function('src','loadEffect','prepareFoley',
     "const ctx={state:'running'},level=()=>1,document={hidden:false};let entryAudio=null,fxWarmed=false,warmingPicker=false;"+
-    code+';return warmEffects')(()=>context,id=>requests.push(id));
+    code+';return warmEffects')(()=>context,id=>requests.push(id),cue=>requests.push(cue));
   warm();
   assert.deepEqual(requests,['s_click']);
   requests.length=0;
@@ -676,6 +676,7 @@ test('a late audio unlock leaves the click to entry preparation during world con
   context.title=false;
   warm();
   assert.ok(requests.includes('s_click') && requests.includes('s_hit'));
+  for(const cue of ['s_mix_latch','hit','basic.archery','recover'])assert.ok(requests.includes(cue),cue);
 });
 
 test('entry drains the activating click even when it starts after the picker closed',async()=>{

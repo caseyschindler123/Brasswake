@@ -588,15 +588,16 @@ function sample(id,range=1){
   target.point=[range,0];
   host.facts=e=>({distance:Math.hypot(...e.point),lineOfFire:true,melee:Math.hypot(...e.point)<=1.35,
     position:e.point,player:[0,0],visible:true});
-  const cues=[],spent=[];
+  const cues=[],spent=[],audio=[];
   Object.assign(host,{
     backstab:()=>'',hidden:()=>true,ambush:()=>true,quietStep:()=>true,distract:()=>true,push:()=>true,
     move:e=>{if(e)e.point=[1,0];return true;},
+    foley:key=>audio.push(key),stopCharge:()=>audio.push('stop'),
     visual:(kind,actor,target,def)=>cues.push([kind,def.id,def.travel]),
     offenseCommitted:(e,d,f)=>spent.push(d.id)
   });
   if(d.source && id!=='backstab')assert.equal(Techniques.learn(actor,id),true,id);
-  return {...h,d,cues,spent,cast(ok=true){
+  return {...h,d,cues,spent,audio,cast(ok=true){
     assert.equal(c.begin(id),true,id+' '+c.descriptor(id).reason);
     if(h.current()?.st==='prompt')h.answer(ok);
   }};
@@ -606,7 +607,7 @@ test('all 90 hand actions commit through one controller, even outside the old fo
   const ids=[...Techniques.catalog.map(d=>d.id),'backstab',...Object.keys(Techniques.weapons).map(key=>'basic.'+key)];
   assert.equal(new Set(ids).size,90);
   for(const id of ids){
-    const {actor,c,cast,spent,d}=sample(id);
+    const {actor,c,cast,spent,d,audio}=sample(id);
     cast();
     assert.equal(actor.mana,100-d.mana,id);
     assert.equal(actor.stamina,100-d.stamina,id);
@@ -616,12 +617,15 @@ test('all 90 hand actions commit through one controller, even outside the old fo
     for(let i=0;i<120;i++) c.tick(.05,false);
     assert.equal(c.inFlight(),false,id);
     assert.equal(c.snapshot().casting,null,id);
+    assert.ok(audio.includes(id),id+' has no contact');
+    if(d.cast)assert.equal(audio[0],id+':cast');
+    if(d.effect==='barrage'||id==='magery.blizzard')assert.equal(audio.filter(k=>k===id).length,3);
   }
 });
 
 test('rooted casts commit once, respect pause, lose the effect on movement or broken sight and never refund',()=>{
   for(const exit of ['move','sight','claimed','death','scene','gear','hands']){
-    const {actor,c,cast,host,target,cues,d,spent}=sample('magery.fireball',4);
+    const {actor,c,cast,host,target,cues,d,spent,audio}=sample('magery.fireball',4);
     cast();
     assert.ok(c.canSwap());
     assert.equal(actor.mana,90);
@@ -643,6 +647,8 @@ test('rooted casts commit once, respect pause, lose the effect on movement or br
     assert.ok(actor.mana<92,exit);
     assert.ok(actor.offense.technique.remaining>3.9,exit);
     assert.deepEqual(cues.map(c=>c[0]),['cast'],exit);
+    assert.ok(audio.includes('stop'),exit);
+    assert.ok(!audio.includes('magery.fireball'),exit);
     assert.deepEqual(spent,[d.id],exit);
   }
 });
@@ -667,7 +673,7 @@ test('projectile flight and net fire absorption precede damage, assist credit an
 
 test('Impale throws once, closes and settles the second packet only on the same active target',()=>{
   for(const mode of ['clear','blocked','claimed','dead']){
-    const {c,cast,target,host}=sample('fencing.impale',4);
+    const {c,cast,target,host,audio}=sample('fencing.impale',4);
     cast();
     assert.equal(target.combat.hp,2000);
     c.tick(.30,false);
@@ -678,6 +684,8 @@ test('Impale throws once, closes and settles the second packet only on the same 
     if(mode==='dead')target.dead=true;
     c.tick(.10,false);
     assert.equal(target.combat.hp,mode==='clear'?1850:1900);
+    assert.deepEqual(audio.slice(0,2),['fencing.impale:throw','fencing.impale']);
+    assert.equal(audio.includes('fencing.impale:pull'),mode==='clear',mode);
   }
 });
 
@@ -793,6 +801,63 @@ test('Worn plate changes passive mana and actual windup, carried plate and a swi
     c.tick(1.35,false);
     assert.equal(!!c.snapshot().casting,worn);
   }
+});
+
+test('Force Wave resolves one centered ring, shoves every eligible neighbor and spends and damages once',()=>{
+  const id='magery.force-wave';
+  const {entities,target,c,cast,host,actor,audio,strikes,spent}=sample(id,2);
+  const push=[],visuals=[],mana=[];
+  host.manaCommitted=n=>mana.push(n);
+  host.push=(e,n,radial)=>push.push([e.id,n,radial]);
+  host.visual=(phase,a,b,d)=>visuals.push([phase,a.x,a.y,b.x,b.y,d.travel,d.cast]);
+  const extras=[[0,3.5],[-2,-1],[0,-1],[1,1],[2,1],[1,-1],[3.51,0],[0,-2],[-1,2],[-1,0],[-3,1],[2,-1],[2,-2]]
+    .map((point,i)=>({kind:'mon',point,id:'flank'+i,inst:{c:1}}));
+  entities.push(...extras);
+  extras[6].kind='guard';extras[7].deepBoss=true;extras[8].npcHunter={};
+  c.enemy(extras[9]).controlImmune=1;
+  c.enemy(extras[10]).config.opponent={hostile:false};
+  host.line=(_a,b)=>b!==extras[11].point;
+  host.actionReason=(_d,e)=>e===extras[12]?'Protected':'';
+  const beside={kind:'mon',id:'distant',point:[0,3.51],inst:{c:1}};
+  entities.push(beside);
+  c.enemy(extras[1]).windup=.4;
+  cast();
+  assert.equal(visuals[0][6],c.snapshot().casting.total);
+  assert.deepEqual(push,[]);
+  c.tick(.7,false);
+  assert.deepEqual(push.map(v=>v[0]).sort(),[target,...extras.slice(0,6)].map(e=>e.id).sort());
+  assert.ok(push.every(([,n,radial])=>n===3&&radial));
+  assert.equal(push[0][0],extras[0].id);
+  assert.equal(extras[1].combat.windup,0);
+  for(const e of [target,...extras.slice(0,6)]){
+    assert.equal(e.combat.rootTime,.75);
+    assert.ok(e.combat.controlImmune>0);
+    assert.equal(e.combat.phase,'chase');
+  }
+  assert.equal(target.combat.hp,1900);
+  assert.deepEqual(strikes,[100]);
+  assert.deepEqual(spent,[id]);
+  assert.deepEqual(mana,[9]);
+  assert.deepEqual(visuals.map(v=>v.slice(0,6)),['cast','strike','impact'].map(k=>[k,0,0,0,0,0]));
+  assert.equal(audio.filter(v=>v===id).length,1);
+});
+
+test('a canceled wave clears its charge without moving anyone and a direct arrow only sounds on impact',()=>{
+  const wave=sample('magery.force-wave');
+  let ended=0;
+  wave.host.endCast=()=>ended++;
+  wave.host.push=()=>assert.fail('interrupted shove');
+  wave.cast();wave.c.tick(.1,true);wave.c.tick(.9,false);
+  assert.equal(ended,1);
+  assert.equal(wave.actor.mana,91+.1*.6+.9*.6);
+  assert.deepEqual(wave.audio,['magery.force-wave:cast','stop']);
+  const bow=sample('basic.archery',4);
+  bow.cast();bow.c.stopRepeating();
+  assert.deepEqual(bow.cues,[['strike','basic.archery',.125]]);
+  bow.c.tick(.10,false);
+  assert.deepEqual(bow.audio,[]);
+  bow.c.tick(.026,false);
+  assert.deepEqual(bow.audio,['basic.archery']);
 });
 
 test('Thief attacks in a trial use the real fencing rank for the incoming challenge',()=>{
