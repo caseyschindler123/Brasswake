@@ -196,6 +196,22 @@ test('remote long searches spread across frames in roster order and earn the ori
   assert.ok(people[8].wait<4);
 });
 
+test('a separate venue floor keeps street travelers distant until the observer returns',()=>{
+  const {step,people,view,searches,P}=distantWalks();
+  P.x=30;
+  P.venueFloor={};
+  step(.08);
+  assert.deepEqual(searches,[[0,0],[1,0]]);
+  assert.equal(view.pendingWalks.length,6);
+  step(.016);
+  assert.equal(searches.length,4);
+  delete P.venueFloor;
+  step(.016);
+  assert.equal(view.pendingWalks.length,0,'same-scene approaches must still finish the queue');
+  assert.deepEqual(searches,people.slice(0,8).map(a=>[a.id,0]));
+  for(const a of people.slice(0,8))assert.deepEqual(a.at,[63,a.id]);
+});
+
 test('boarding, nearby visits and retries stay immediate and approaching a queue finishes it',()=>{
   const {step,world,people,view,searches,P}=distantWalks();
   world.cartography.ferryLinks.push({id:'cross',from:[60,3],to:[109,3]});

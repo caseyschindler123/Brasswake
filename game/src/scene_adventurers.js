@@ -902,7 +902,9 @@
     let urgent=view.map!==map||batch&&!nav.search?pending.length:0;
     for(let i=pending.length-1;i>=urgent;i--){
       const {a,start,reach}=pending[i];
-      if(batch&&(a.id-first+n)%n<8||map===world&&walkDistance(start,here)<=reach)
+      // A venue floor has no street actors. Returning to street level
+      // restores approach deadlines before any actor can appear.
+      if(batch&&(a.id-first+n)%n<8||map===world&&!P.venueFloor&&walkDistance(start,here)<=reach)
         urgent=nav.search?i+1:pending.length;
     }
     while(pending.length){
@@ -972,7 +974,7 @@
     if(!rt.path){
       const reach=TRAVEL_RADIUS*2+(rt.credit||0)+dt*speed;
       if(view.walkBatch&&!e&&distance>=TRAVEL_RADIUS*2&&remoteWalk(a,rt,stop)&&
-          (map!==world||walkDistance(a.at,view.walkBatch.here)>reach)&&!atTravelerBerth(a,rt)&&
+          (map!==world||P.venueFloor||walkDistance(a.at,view.walkBatch.here)>reach)&&!atTravelerBerth(a,rt)&&
           (world.cartography.navigator.search||!rt.failures&&view.walkBatch.searches++>=REMOTE_ROUTES_PER_FRAME)){
         view.pendingWalks.push({a,rt,stop,start:a.at.slice(),elapsed:dt,reach});
         view.routeStats.queued++;
