@@ -45,14 +45,16 @@ const MenuShopHost = (() => {
       } else if (root === 'services.bank' && live.section !== 'protect') {
         const custody = game.bankCustody;
         const bankContext = { actor, worldId: scope.worldId, world: game.bankWorld?.() };
-        const rows = bank.rows(bankContext, live.section, custody).map(row => ({
+        const describe = side => bank.rows(bankContext, side, custody).map(row => ({
           ...row, label: row.label ?? row.item?.name ?? row.ref?.name ?? row.ref?.id ?? row.ref?.key ?? row.id,
           icon: row.icon ?? row.item?.icon ?? row.item?.ic,
           ...(row.id.startsWith('gear:') ? game.gearFacts?.(row.item) : game.bankDescribe?.(row)),
           quote: bank.quote(row)
         }));
+        const sides = {bag:describe('bag'), bank:describe('bank')};
         return { ...live, title: 'Bank', offers: [], services: [],
-          bank: { rows, gold: actor.bank.gold, cash: actor.gold,
+          bank: { rows:sides[live.section], sides, gold: actor.bank.gold, cash: actor.gold,
+            positions:side => bank.positions(actor.bank,side,sides[side]),
             used: bank.slotsUsed(actor.bank, bankContext.world?.atlas, actor.uid), limit: game.bankSlots ?? 60 } };
       } else if (root === 'services.bank') {
         catalogData = bankProtection(live);
@@ -197,7 +199,15 @@ const MenuShopHost = (() => {
       return result;
     }
 
-    async function moveBank(entry, selection) {
+    function arrangeBank(entry, side, point) {
+      return transact(entry, live => {
+        if (!live.bank || !['bag','bank'].includes(side) ||
+            !bank.position(live.actor.bank,side,live.bank.sides[side],point)) return failed('Review the current items.');
+        return committed(['bank.layout'],{arranged:side});
+      });
+    }
+
+    async function moveBank(entry, selection, side = entry.section, point) {
       const result = await transact(entry, live => {
         if (!live.bank || live.root !== 'services.bank') return failed('Open the bank first.');
         const { actor } = live;
@@ -206,9 +216,15 @@ const MenuShopHost = (() => {
         const world = game.bankWorld?.();
         const draftWorld = structuredClone(world);
         const chosen = bank.transfer({ actor: draft, worldId: entry.worldId, world: draftWorld },
-          live.section, selection, game.bankCustody,
+          side, selection, game.bankCustody,
           game.bankSlots, game.guideStep?.() === 'bank');
         if (!chosen.ok) return failed(chosen.reason);
+        if (point) {
+          const destination = side === 'bank' ? 'bag' : 'bank';
+          const rows = bank.rows({actor:draft,worldId:entry.worldId,world:draftWorld},destination,game.bankCustody);
+          // Restored kit contents can receive new IDs. Never undo a valid transfer for a cosmetic position.
+          bank.position(draft.bank,destination,rows,point);
+        }
         const changed = Object.keys({ ...source, ...draft }).filter(key =>
           JSON.stringify(source[key]) !== JSON.stringify(draft[key]));
         for (const key of changed) {
@@ -226,7 +242,7 @@ const MenuShopHost = (() => {
     }
 
     return {
-      bindContact, context, confirmOffer, moveBank, form: game.form, gearFacts: game.gearFacts,
+      bindContact, context, confirmOffer, moveBank, arrangeBank, form: game.form, gearFacts: game.gearFacts,
       open(vendor, pageId, fields) {
         if (!allowed[pageId] || vendor !== game.vendor() || game.prepareCatalogue?.(vendor, pageId) === false) {
           return failed('This service is unavailable.');

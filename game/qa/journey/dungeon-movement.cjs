@@ -30,6 +30,25 @@ async function run(ctx){
     const {adventurers,viewSettled}=Scene.debug();
     return viewSettled&&[3,14].every(id=>adventurers?.actors.get(id)?.rendered);
   });
+  const repeated=await page.evaluate(async()=>{
+    const overlay=document.querySelector('canvas.over').getContext('2d');
+    const original=overlay.fillText, clear=overlay.clearRect, labels=[];
+    let draws=0;
+    try {
+      overlay.clearRect=function(...args){draws++;return clear.apply(this,args);};
+      overlay.fillText=function(text,...args){
+        if(/^Combat Circle /.test(text))labels.push(text);
+        return original.call(this,text,...args);
+      };
+      await new Promise(resolve=>{
+        function observe(){if(draws>=2)resolve();else requestAnimationFrame(observe);}
+        requestAnimationFrame(observe);
+      });
+      return {draws,labels};
+    } finally {delete overlay.fillText;delete overlay.clearRect;}
+  });
+  assert.ok(repeated.draws>0,'Observed painted dungeon frames');
+  assert.deepEqual(repeated.labels,[],'The floor warning belongs on stairs and the map');
   const initial=await page.evaluate(()=>{
     const {adventurers}=Scene.debug();
     return [3,14].map(id=>{

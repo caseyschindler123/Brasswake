@@ -601,6 +601,67 @@ async function protectedService(ctx) {
   await page.locator('#registered-menu').filter({hasText:/Bank|Deposit/}).waitFor();
   const stillRed=await page.evaluate(()=>__bw.HOST.humanRef(null).standing);
   assert.equal(stillRed,'murderer');
+  const counter=page.locator('[data-bank-counter=true]');
+  const bag=counter.locator('[data-inventory-group=bag]'),bank=counter.locator('[data-inventory-group=bank]');
+  await bag.waitFor({timeout:5000});
+  await checkpoint(ctx,'bank-counter');
+  const money=()=>page.evaluate(()=>[__bw.S.gold,__bw.S.bank.gold]);
+  const initial=await money();
+  await use(bag.locator('[data-menu-row="bag:gold"]'));
+  await checkpoint(ctx,'bank-quantity');
+  await use(button('Deposit'));
+  await page.waitForFunction(gold=>__bw.S.gold===gold-1,initial[0],{timeout:4000});
+  assert.deepEqual(await money(),[initial[0]-1,initial[1]+1]);
+  await use(bank.locator('[data-menu-row="bank:gold"]'));
+  await use(button('Withdraw'));
+  await page.waitForFunction(gold=>__bw.S.gold===gold,initial[0],{timeout:4000});
+  assert.deepEqual(await money(),initial);
+  const drag=async(from,to,x,y)=>{
+    const a=await from.boundingBox(),b=await to.locator('.menu-inventory-grid').boundingBox();
+    assert.ok(a && b && b.width>60 && b.height>48);
+    await page.mouse.move(a.x+a.width/2,a.y+a.height/2);
+    await page.mouse.down();
+    await page.mouse.move(b.x+x*b.width,b.y+y*b.height,{steps:8});
+    await page.mouse.up();
+  };
+  const supply=area=>area.locator('[data-menu-row*="bandages"]');
+  const quantity=await page.evaluate(()=>__bw.S.bandages);
+  await drag(supply(bag),bank,.75,.7);
+  await supply(bank).waitFor({timeout:4000});
+  assert.equal(await page.evaluate(()=>__bw.S.bandages),0);
+  await drag(supply(bank),bank,.18,.3);
+  await page.waitForFunction(()=>__bw.S.bank.layout?.bank?.some(([id,x])=>id.includes('bandages')&&x<.3),null,{timeout:4000});
+  await use(button('Organize Bank box'));
+  await drag(supply(bank),bag,.3,.8);
+  await supply(bag).waitFor({timeout:4000});
+  assert.equal(await page.evaluate(()=>__bw.S.bandages),quantity);
+  assert.deepEqual(await money(),initial);
+  await checkpoint(ctx,'bank-returned');
+  if (ctx.profile.startsWith('phone')) {
+    const size=page.viewportSize();
+    await page.setViewportSize({width:size.height,height:size.width});
+    await use(button('Organize Bag'));
+    await checkpoint(ctx,'bank-landscape');
+    await drag(supply(bag),bank,.72,.75);
+    await supply(bank).waitFor({timeout:4000});
+    await drag(supply(bank),bag,.7,.75);
+    await supply(bag).waitFor({timeout:4000});
+    assert.equal(await page.evaluate(()=>__bw.S.bandages),quantity);
+    await page.setViewportSize(size);
+  }
+  const layout=await page.evaluate(k=>{
+    const slots=JSON.parse(localStorage.getItem(k)).worlds[0].slots;
+    if (slots.slice(1).some(s=>s?.bank?.layout)) throw Error('Another character received a layout');
+    return slots[0].bank.layout;
+  },key);
+  assert.ok(layout.bag.some(([id])=>id.includes('bandages')));
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
+  await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
+  await page.waitForFunction(()=>Scene.debug().viewSettled,{},{timeout:60000});
+  assert.deepEqual(await page.evaluate(()=>__bw.S.bank.layout),layout);
+  assert.equal(await page.evaluate(()=>__bw.S.bandages),quantity);
+  assert.deepEqual(await money(),initial);
 }
 
 async function shakedownLoss(ctx) {

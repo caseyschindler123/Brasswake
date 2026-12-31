@@ -212,7 +212,7 @@ test('The seventh mark points to the Grand Tournament in the Journal and on the 
 test('Location fades once per area and expires independently of pursuit and building changes',()=>{
   const source=fs.readFileSync(sourcePath('scene_b'),'utf8');
   const from=source.indexOf('  function updateLocationLabel(');
-  const to=source.indexOf('  function drawDungeonAreaStatus(',from);
+  const to=source.indexOf('  function resetWorld(',from);
   assert.ok(to>from&&from>0);
   const update=new Function(`
     let lastPlace='',placeUntil=0,locked=false,place,now,chased;
