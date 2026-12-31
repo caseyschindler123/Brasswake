@@ -1,4 +1,21 @@
-const Geography = ((atlas) => {
+const Geography = ((original,geography) => {
+  // One world is active at a time. Drop the previous revision's raster on
+  // switch. Functions captured by an old hydrology map still close over its
+  // own water, even while the next world is being prepared.
+  let selected=original;
+  const api=geography(original);
+  api.waterAtlas=()=>selected;
+  api.selectWaters=enabled=>{
+    if((enabled===true)!==(selected!==original)){
+      const channels=typeof LivingChannels==='undefined'?require('./world/living_channels'):LivingChannels;
+      const atlas=enabled===true?channels.survey(original):original;
+      Object.assign(api,geography(atlas));
+      selected=atlas;
+    }
+    return selected;
+  };
+  return api;
+})(typeof module==='undefined'?WorldAtlas:require('./world_atlas'),atlas=>{
   // Coordinates from the northwest corner in 16px world tiles.
   const size = Object.freeze(atlas.size);
   const [width, height] = size;
@@ -319,7 +336,7 @@ const Geography = ((atlas) => {
     const channel=(points,breadth,k,allowed,preserve=false)=>{
       for(let i=1;i<points.length;i++){
         const [x,y]=points[i-1],[u,v]=points[i];
-        const n=Math.max(1,Math.abs(u-x),Math.abs(v-y));
+        const n=Math.ceil(Math.max(1,Math.abs(u-x),Math.abs(v-y)));
         let prior=null;
         for(let j=0;j<=n;j++){
           const radius=(typeof breadth==='function'?breadth(i,j/n):breadth)>>1;
@@ -335,7 +352,8 @@ const Geography = ((atlas) => {
     };
     const channelIndex=Object.fromEntries(freshwaterBodies.filter(part=>part.channel)
       .map(part=>[part.channel,waterIndex[part.name]]));
-    for(const [id,points,breadth] of atlas.rivers)channel(points,breadth,channelIndex[id]);
+    for(const [id,points,breadth] of atlas.rivers)
+      channel(points,breadth,channelIndex[id],id==='Kell'?atlas.kellBank:null);
     channel(atlas.tributary,5,waterIndex['Four Fords Outlet']);
     // Keep the Card Room frontage, both eastern door aprons and the
     // Training Hall corner on dry supporting ground.
@@ -371,19 +389,19 @@ const Geography = ((atlas) => {
     draw(northernLakes,body,freshwaterBodies.length);
     const trunk=northReaches[0];
     channel(trunk.points,(i,t)=>{
-      const progress=(i-1+t)/(trunk.points.length-1);
+      const progress=atlas.trunkProgress?.(i,t)??(i-1+t)/(trunk.points.length-1);
       return Math.round(5+6*Math.min(1,progress*8)+8*Math.max(0,(progress-.82)/.18));
     },codeOf(trunk),rural,true);
     for(const reach of [...northReaches.slice(1),westTarnOutlet]){
       const width=reach.kind==='river'?5:reach.points.length>15?3:1;
       channel(reach.points,width,codeOf(reach),rural,true);
     }
-    for(const reach of streamReaches){
+    for(const [index,reach] of streamReaches.entries()){
       const course=[reach.points[0]];
       let departed=false,receiver=null;
       survey: for(let i=1;i<reach.points.length;i++){
         const [x,y]=reach.points[i-1],[u,v]=reach.points[i];
-        const n=Math.max(1,Math.abs(u-x),Math.abs(v-y));
+        const n=Math.ceil(Math.max(1,Math.abs(u-x),Math.abs(v-y)));
         for(let j=1;j<=n;j++){
           const xx=Math.round(x+(u-x)*j/n),yy=Math.round(y+(v-y)*j/n);
           const code=body[key(xx,yy)];
@@ -403,7 +421,9 @@ const Geography = ((atlas) => {
         course.push([u,v]);
       }
       fittedStreams.set(reach.bodyId,{points:course,receiver});
-      channel(course,reach.points.length>15?3:1,codeOf(reach),rural,true);
+      channel(course,atlas.streamWidths?.[index]??(reach.points.length>15?3:1),codeOf(reach),rural,true);
+      const pocket=atlas.streamPockets?.[reach.bodyId];
+      if(pocket)brush(pocket[0],pocket[1],2,codeOf(reach),rural,true);
     }
     for(const pool of streamPools){
       const stream=fittedStreams.get(pool.reachId);
@@ -508,6 +528,6 @@ const Geography = ((atlas) => {
   return { size, towns, regionAnchors, surveyedTowns, surveyedLandmass, surveyedRegion, surveyedWater, fromTownSurvey, toTownSurvey, surveyedCell, city, inTown, roadLinks, ferries, landmass, land, region, terrainRow,
     freshwaterBodies, northReaches, westTarnOutlet, streamReaches, northernLakes,
     drainage, streamCourse(id){if(!freshwater)compileFreshwater();return fittedStreams.get(id)||null;}, inlandWater, freshwaterAt, forEachFreshwater, riverBars, lakeIslands, lakeIslandAt, lakeLaunch };
-})(typeof module==='undefined'?WorldAtlas:require('./world_atlas'));
+});
 
 if (typeof module !== 'undefined') module.exports = Geography;
