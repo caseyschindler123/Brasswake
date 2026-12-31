@@ -86,11 +86,13 @@ The [controller](../../src/combat/combat_controller.js) owns the timing. The [mi
 - Prepare usable quickbar actions on layout and availability changes once the field is open and audio is running. Keep the hidden roster quickbar out of the queue. Warm contact, basic attacks and recovery with the latch when field audio becomes available. Give at most two newly selected banks a short eviction preference. Keep entry protection, loading limits, mute and the Effects channel. If a clip is cold, use a prepared fallback where available or stay quiet. Never play a late cue.
 - The [source catalog](../../../arttools/music/effects.json) records the physical recordings and generated accents. [Controller checks](../../qa/rules/boost.test.cjs) cover timing, interrupted casts and retrieval. [Mixer checks](../../qa/rules/riding-sound.test.cjs) verify every contact, frame range, mute and table cue.
 
-**Poker chips.** Blinds, calls, bets and raises share one short clay stack with a small gain variation. Three staggered contacts blend recorded wood and ice with a clay accent. The stack and felt tap occupy separate ranges in one bank. The blinds share one cue. Fast Play softens it. Each accepted check plays a soft, unpitched tap on felt through Effects. Preload the stack at the table. Collection, payout, slider previews, redraw and restore stay silent. See the [card room](card-room.md) and [source catalog](../../../arttools/music/effects.json).
+**Poker chips.** Blinds, calls, bets and raises share one short clay stack with a small gain variation. Three staggered contacts blend recorded wood and ice with a clay accent. The stack and felt tap occupy separate ranges in one bank. The blinds share one cue. Fast Play softens it. Each accepted check plays a soft, unpitched tap on felt through Effects. An accepted fold layers two brief paper flicks over a soft slide using the shared noise buffer. Fast Play reduces the fold’s gain. Preload the stack at the table. Collection, payout, slider previews, redraw and restore stay silent. See the [card room](card-room.md) and [source catalog](../../../arttools/music/effects.json).
 
 Keep the source WAV inventory below 10 MiB (10,485,760 bytes). The [build](../01_ARCHITECTURE.md#build-test-publish) independently requires the packaged effects, field recordings and credits together to stay below 10 MiB. Music is separate. See [audio preparation](../../../arttools/music/README.md) and the [boundary tests](../../qa/rules/field-sound.test.cjs).
 
 ## Decision log
+
+- 2026-12-31. Give each fold one quiet brush of cards through Effects. Reuse the bounded noise mixer and keep the existing bank size.
 
 - 2026-12-31. Layer edited recordings with generated accents for combat and poker. Defer combat audio until field activation, bind playback to confirmed actions and preserve footsteps, doors, creature voices, weather, birds and music.
 

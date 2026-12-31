@@ -5,13 +5,33 @@ const PokerSession = (() => {
   const units = ['0','I','II','III','IV','V','VI','VII','VIII'];
   const key = id => 'p:' + (typeof id==='number' && id>0 && id<=20 ? 'gallery-'+id : id);
   const day = world => Math.floor((world.calendar?.elapsedMs || 0) / 5400000);
-  function visit(world, row, bb) {
-    const value = world.cardRooms?.[key(row.id)];
-    if (value?.day === day(world) && value.bb === bb && Number.isSafeInteger(value.stack) && value.stack >= bb*20)
-      return value;
-    // Reopening the buy-in menu must not reroll the displayed stacks.
-    const roll = mastery.actionRoll([world.calendar?.seed,day(world),row.id,bb].join('/'));
-    return {stack:Math.min(row.maxBuy??Infinity,(40+Math.floor(roll*61))*bb), mood:value?.day === day(world) ? value.mood : null};
+  // Cash limits belong to a visit. An adventurer's purse only caps the
+  // initial budget. No part of a poker loss is charged to their world wallet.
+  function savedVisit(world,id) {
+    const v=world.cardRooms?.[key(id)];
+    return v?.day===day(world) ? v : null;
+  }
+  function breakLeft(world,id) {
+    return savedVisit(world,id)?.rest || 0;
+  }
+  function visit(world,row,bb) {
+    const prev=savedVisit(world,row.id);
+    const same=prev?.bb===bb && !prev.rest;
+    const trip=(prev?.trip||0)+(prev?.rest?1:0);
+    const seed=[world.calendar?.seed,day(world),row.id,bb].join('/')+(trip?'/'+trip:'');
+    const limit=row.maxBuy??Infinity;
+    const initial=Math.min(limit,(40+Math.floor(mastery.actionRoll(seed)*61))*bb);
+    // Keep the stack and mood from saves that predate cash limits.
+    const funded=same && Number.isSafeInteger(prev.stack) && prev.stack>=0 &&
+      prev.stack+(prev.reserve||0)>=20*bb;
+    const stack=funded ? prev.stack : initial;
+    const bought=funded ? prev.bought??Math.max(initial,stack) : initial;
+    const roll=mastery.actionRoll(seed+'/pocket');
+    const allowance=roll<.35 ? 0 : roll<.79 ? 60 : roll<.96 ? 120 : 180;
+    const reserve=(funded ? prev.reserve : null) ?? Math.max(0,Math.min(limit-bought,allowance*bb));
+    const add=stack<20*bb ? Math.min(reserve,60*bb-stack) : 0;
+    return {stack:stack+add,bought:bought+add,reserve:reserve-add,
+      mood:same?prev.mood:null,trip,add};
   }
   function signature(world, rows, bb) {
     return JSON.stringify([bb,...rows.map(row=>[row.seat,row.id,visit(world,row,bb).stack])]);
@@ -21,35 +41,62 @@ const PokerSession = (() => {
     const oldButton = session.positions?.[session.btn] ?? session.btn;
     const joins = rows.filter(row=>!former.some(p=>p.id===row.id));
     if (former.length) {
-      for (const row of former) if (!rows.some(p=>p.id===row.id)) notes.push(row.name+' leaves the table.');
+      for (const row of former) if (!rows.some(p=>p.id===row.id)) {
+        const saved=savedVisit(world,row.id);
+        notes.push(row.name+(saved?.rest && !saved.stack ? ' leaves after going broke.' : ' cashes out.'));
+      }
       for (const row of joins) notes.push(row.name+' takes a seat.');
     }
     const ids = ['you', ...rows.map(r=>r.id)];
     const positions = [0, ...rows.map(r=>r.seat)];
     const stacks = [session.stacks[0]];
-    const bots = [null];
+    const bots = [null], pockets=[null];
     for (const row of rows) {
       const prev = session.ids?.indexOf(row.id) ?? -1;
-      const entry = visit(world,row,session.bb);
-      let stack = prev>0 ? session.stacks[prev] : entry.stack;
-      if (stack < 20*session.bb) {
-        stack = Math.min(row.maxBuy??Infinity,60*session.bb);
-        notes.push(row.name+' buys back in.');
-      }
+      const staying=prev>0 && !breakLeft(world,row.id);
+      const entry=staying && !savedVisit(world,row.id) && session.stacks[prev]>=20*session.bb ?
+        {...session.pockets[prev],stack:session.stacks[prev]} : visit(world,row,session.bb);
       const bot = P.mkBot(P.person(row.id,row.name,row.bb),ids.length,
-        prev>0 ? P.mood(session.bots[prev]) : entry.mood, session.sessionKey);
+        staying ? P.mood(session.bots[prev]) : entry.mood, session.sessionKey);
+      const {stack,bought,reserve,trip}=entry;
+      bot.protect=stack-bought>=40*session.bb &&
+        (bot.p.reaction==='retreat' || mastery.actionRoll(row.id+'/protect')<.5);
+      if (entry.add) notes.push(row.name+' adds '+entry.add+' gold.');
+      if (prev>0 && !staying) notes.push(row.name+' starts a new visit.');
       stacks.push(stack);
+      pockets.push({bought,reserve,trip});
       bots.push(bot);
     }
-    Object.assign(session,{ids,positions,rows,stacks,bots,names:['You',...rows.map(r=>r.name)],
+    Object.assign(session,{ids,positions,rows,stacks,bots,pockets,names:['You',...rows.map(r=>r.name)],
       btn:Math.max(0,positions.findIndex(pos=>pos>oldButton))});
   }
   function storeCash(session, world) {
-    const today = day(world);
-    const saved = Object.entries(world.cardRooms || {}).filter(([,v])=>v?.day===today).slice(-192);
-    world.cardRooms = Object.fromEntries(saved);
-    for (let i=1;i<session.ids.length;i++) world.cardRooms[key(session.ids[i])] =
-      {bb:session.bb, stack:session.stacks[i], mood:P.mood(session.bots[i]), day:today};
+    const today=day(world), bb=session.bb, table=(session.r||0)*10+(session.table||0);
+    const seated=session.ids.slice(1).map(key);
+    const saved=Object.entries(world.cardRooms||{}).filter(([k,v])=>v?.day===today && !seated.includes(k));
+    // Only completed hands at this table advance breaks. Reopening a menu
+    // or visiting another table cannot bring an opponent back early.
+    world.cardRooms=Object.fromEntries(saved.slice(seated.length-192));
+    for(const v of Object.values(world.cardRooms)) {
+      if(v.table!==table || !(v.rest>0))continue;
+      v.rest--;
+      if(v.rest)continue;
+      v.trip=(v.trip||0)+1;
+      delete v.stack; delete v.mood; delete v.bought; delete v.reserve;
+    }
+    for(let i=1;i<session.ids.length;i++) {
+      const bot=session.bots[i], id=session.ids[i], stack=session.stacks[i];
+      const {bought,reserve,trip}=session.pockets[i];
+      const mood=P.mood(bot);
+      const roll=mastery.actionRoll([world.calendar?.seed,today,id,trip,bot.hands,stack,'cash'].join('/'));
+      const short=stack<20*bb;
+      const stopChance=bot.p.reaction==='chase' ? .08 : .28;
+      const done=short && (stack+reserve<20*bb || roll<stopChance);
+      const ahead=stack-bought>=60*bb;
+      const bank=ahead && bot.hands>=6 && roll<(bot.protect ? .11 : .035);
+      const rest=done||bank ? 8+Math.floor(mastery.actionRoll(id+'/'+trip+'/'+roll)*13) : 0;
+      world.cardRooms[key(id)]={bb,stack,mood,day:today,table,bought,reserve,trip,rest};
+    }
   }
   function observe(session, actor) {
     const book = actor.pokerBook ||= {};
@@ -139,7 +186,7 @@ const PokerSession = (() => {
       bot.p.reaction==='impatient' ? 'Come on. Deal.' : 'There goes half my evening.';
     return gesture+' “'+line+'”';
   }
-  return {visit,signature,lineUp,storeCash,observe,note,lines,spent,eligible,target,startStreet,choose,resolve,
+  return {visit,breakLeft,signature,lineUp,storeCash,observe,note,lines,spent,eligible,target,startStreet,choose,resolve,
     reaction,numeral:i=>units[i],savedNote:(actor,id)=>actor.pokerBook?.[key(id)]?.note || ''};
 })();
 if(typeof module!=='undefined')module.exports=PokerSession;

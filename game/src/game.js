@@ -11245,6 +11245,7 @@
     PokerChips.settle(PK.chips,h);
     if(count)Sound.sfx('pokerChips',{count,fast:fastPoker});
     else if(t==='check')Sound.sfx('pokerCheck');
+    else if(t==='fold')Sound.sfx('pokerFold',{fast:fastPoker});
     if(t!=='fold')Poker.track(PK.T,h,i,t,board,st);
     const w=pkWord(t,L,cur,to,allIn,i?'s':'');
     PK.last[i]=t==='fold'?'folded':w;

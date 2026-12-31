@@ -132,6 +132,27 @@ async function soundFixture(scene={entering:true}) {
   return {ctx,sound,nodes};
 }
 
+test('folding cards brush the felt once, soften for fast play and respect effects mute',async()=>{
+  const {ctx,sound,nodes}=await soundFixture();
+  const param=()=>({peak:0,setValueAtTime(){},exponentialRampToValueAtTime(v){this.peak=Math.max(this.peak,v);}});
+  const gain=ctx.createGain;
+  ctx.createGain=()=>({...gain(),gain:param()});
+  ctx.createBiquadFilter=()=>({...gain(),frequency:param(),Q:{}});
+  sound.sfx('pokerFold');
+  assert.equal(nodes.length,3);
+  const bus=nodes[0].out.out.out;
+  assert.ok(bus && nodes.every(n=>n.out.out.out===bus && n.stopped));
+  assert.ok(nodes[0].args[0]<nodes[1].args[0] && nodes[1].args[0]<nodes[2].args[0]);
+  ctx.currentTime++;
+  sound.sfx('pokerFold',{fast:true});
+  assert.equal(nodes.length,6);
+  for(let i=0;i<3;i++)assert.ok(nodes[i+3].out.out.gain.peak<nodes[i].out.out.gain.peak);
+  sound.setFx(false);
+  ctx.currentTime++;
+  sound.sfx('pokerFold');
+  assert.equal(nodes.length,6);
+});
+
 test('poker uses one small stack for wagers and an unpitched felt tap on the same muted effects bus',async()=>{
   const {ctx,sound,nodes}=await soundFixture();
   const param=()=>({setValueAtTime(){},exponentialRampToValueAtTime(){}});
