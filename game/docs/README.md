@@ -31,6 +31,7 @@ Start with [Gameplay](02_GAMEPLAY.md) by player action or [Architecture](01_ARCH
 | What changes an item's stats? | [Equipment and crafting](systems/equipment.md) | [Actual bonuses](../src/equipment_rules.js) · [Modules](MODULES.md#equipment-and-crafting) |
 | How do attacks, SQL power and stealth interact? | [Combat and covert work](systems/combat.md) | [Offensive actions](../qa/journey/boost.cjs) · [Modules](MODULES.md#combat-and-stealth) |
 | When can a traveler be attacked or a bounty paid? | [Crime and bounties](systems/law.md) | [Law](../qa/rules/criminal-law.test.cjs) · [Modules](MODULES.md#crime-and-bounties) |
+| How do NPCs choose attacks and continue a fight out of sight? | [Traveler combat](systems/combat.md#traveler-combat) | [Tactics](../qa/rules/traveler-tactics.test.cjs) · [Encounters](../qa/rules/traveler-encounters.test.cjs) · [Hunts](../qa/rules/traveler-hunts.test.cjs) · [Restore](../qa/continuity/traveler-combat.test.cjs) |
 | How are loot, prices and sales calculated? | [Rewards, prices and trade](systems/economy.md) | [Town catalog](../src/economy/town_trade.js) · [Secondhand stock](../src/economy/world_market.js) · [Transactions](../qa/rules/world-market.test.cjs) · [Modules](MODULES.md#trade-and-rewards) |
 | Which duties, costs and clocks apply to work? | [Professions and household work](systems/professions.md) | [Livelihoods](../qa/rules/livelihood.test.cjs) · [Modules](MODULES.md#work-and-farming) |
 | Which water, tackle or vessel can I use? | [Fishing, tackle and catches](systems/fishing.md) | [Shore access](../qa/rules/travel.test.cjs) · [Modules](MODULES.md#fishing-and-tackle) |
@@ -77,6 +78,8 @@ For a release review, cite the guide containing the actual rule. If a rule moved
 - [Art delivery passes](../../arttools/WHEN_ART_ARRIVES.md) preserve earlier tooling, experiments and visual provenance.
 
 ## Decision log
+
+- 2026-12-31. Planned a single reference for traveler abilities, remote encounters and checks.
 
 - 2026-12-31. Index performance review and automated limits alongside phone testing.
 

@@ -270,6 +270,17 @@ async function order(ctx) {
     {el:await editor.elementHandle(),guided},{timeout:3000});
   await use(button('Back'));
   await see('#registered-menu',/4 of 4 casts/);
+  await use(page.getByRole('button',{name:/The near bank/}));
+  await editor.fill('SELECT 1');
+  await use(button('Run'));
+  const comparison=page.locator('.post-action-sql');
+  await comparison.locator('> .query-pair .query-solution pre').waitFor();
+  assert.equal(await comparison.locator('.query-yours:visible,.query-power,meter').count(),0);
+  await use(comparison.getByText('Explain',{exact:true}));
+  assert.equal(await comparison.locator('details[open] .query-yours pre').innerText(),'SELECT 1');
+  await checkpoint(ctx,'fishing-practice-explanation');
+  await use(button('Cast again (3 left)'));
+  await see('#registered-menu',/3 of 4 casts/);
   await use(button('Back'));
   await use(button('Inspect for your order'));
   await editor.waitFor();

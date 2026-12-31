@@ -30,6 +30,8 @@ The watch challenges visible murderers and wanted travelers, including players, 
 
 An adventurer who sees a crime can report it. During an assault, up to two NPCs may help defend the victim, depending on their courage, level and willingness to help. Thieves avoid nearby violence. A murderer hunting people can occasionally target a thief or bandit. Combat between travelers uses variable attack power and a separate hit chance. Their actions run without a SQL prompt or an extra pause. Only the named life can be pursued on the resulting warrant. [Watch combat](../../src/scene_combat.js) · [Guard encounter](../../qa/journey/bounty.cjs)
 
+**Planned.** Travelers can meet out of sight on a shared traversable route. The same protections, demands, victim lives and incident checks apply at a distance. A helper joins the existing defense. Protected contacts, blocked paths and expired claims cannot start another assault. The watch acts through its existing patrols. Walking into an ongoing fight leaves you free to watch or use ordinary legal actions. [Encounter checks](../../qa/rules/traveler-encounters.test.cjs)
+
 ### Crime and bounties
 
 Players and travelers below level 10 are protected from unprovoked human attacks and bandit shakedowns. Level 10 is the first level at risk. Theft, lawful self-defense, guard enforcement, accepted bounty combat, and fights with creatures still follow their usual rules.
@@ -63,6 +65,8 @@ Criminal attack and shakedown eligibility use the target’s current level. Targ
 Taking an item invalidates its lawful market origin. The stolen flag follows that item into storage, household displays and recovery. Ordinary dealers refuse it. A protected starting item, reserved stock or named hunt find cannot become a new pickpocket prize through a different listing. [Snooping](../../src/snooping.js) and [taking property](../../src/pickpockets.js) both check exclusions. See the [custody checks](../../qa/rules/pickpockets.test.cjs).
 
 ## Decision log
+
+- 2026-12-31. Planned the same victim and incident checks for travelers out of view.
 
 - 2026-12-30. Carry theft status through physical transfers and remove protected items from the possible prizes.
 

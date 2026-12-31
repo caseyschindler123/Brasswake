@@ -882,7 +882,68 @@ async function criminalSnooping(ctx) {
   }
 }
 
+// Restore two existing lives mid-incident. From this point onward movement,
+// impacts, costs and claims run in the ordinary field loop.
+async function observeTravelers(ctx){
+  const {page,url}=ctx,{use}=controls(ctx),owner=account();
+  owner.worlds[0].slots[0].gd=-1;
+  await page.addInitScript(({owner,key,origin})=>{
+    if(window===top&&location.origin===origin&&!localStorage.length)
+      localStorage.setItem(key,JSON.stringify(owner));
+  },{owner,key,origin:new URL(url).origin});
+  await page.goto(url,{waitUntil:'domcontentloaded'});
+  await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
+  await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
+  await page.waitForFunction(()=>Scene.debug().viewSettled,{},{timeout:60000});
+  const lane=await quietLane(page,6,13);
+  const initial=await page.evaluate(lane=>{
+    const host=__bw.HOST,world=__bw.A.worlds[0],roster=Adventurers.normalize(null,1);
+    const [mage,opponent]=[roster.people[7],roster.people[175]];
+    mage.at=lane[2];opponent.at=lane[5];
+    mage.hp-=5;
+    const law=host.humanLaw();
+    const entry=CriminalLaw.commit(law,host.humanRef({adventurer:mage}),
+      host.humanRef({adventurer:opponent}),{scene:'surface',watch:false});
+    if(!entry)throw Error('Missing initial incident');
+    roster.encounterSerial=1;
+    // Reproducible hit (quality .74, accuracy .19). The other fighter
+    // is recovering, so the first impact tests delivery to a stationary target.
+    roster.encounters=[{id:1,scene:0,seed:1,rng:1300,start:0,incident:entry.id,
+      members:[mage,opponent].map((a,i)=>({id:a.id,life:a.life,next:1+i*3,seenAt:0,last:a.at}))}];
+    world.adventurers=Adventurers.normalize(roster,1);
+    Scene.hop(...lane[1]);
+    return {gold:__bw.S.gold,mana:mage.mana,hp:mage.hp,incident:entry.id};
+  },lane);
+  await page.waitForFunction(()=>Scene.debug().adventurers?.roster===__bw.A.worlds[0].adventurers);
+  await page.waitForFunction(()=>Scene.debug().adventurers.roster.people[7].action?.id==='magery.fireball',
+    undefined,{timeout:10000});
+  const cast=await page.evaluate(()=>{
+    const view=Scene.debug().adventurers,a=view.roster.people[7];
+    return {both:[7,175].every(id=>!!view.actors.get(id)?.rendered),hp:a.hp,mana:a.mana,
+      incident:view.roster.encounters[0]?.incident,seq:a.combat.seq,cost:Techniques.get('magery.fireball').mana};
+  });
+  assert.equal(cast.both,true);
+  assert.equal(cast.incident,initial.incident);
+  assert.equal(cast.hp,initial.hp);
+  assert.equal(cast.mana,initial.mana-cast.cost);
+  assert.equal(cast.seq,1);
+  await checkpoint(ctx,'traveler-cast');
+  await page.waitForFunction(()=>Scene.debug().adventurers.roster.people[7].combat?.seq>=2);
+  const after=await page.evaluate(()=>{
+    const view=Scene.debug().adventurers,foe=view.roster.people[175];
+    return {gold:__bw.S.gold,damage:Adventurers.describe(foe).hp-foe.hp,
+      selected:[7,175].some(id=>__bw.HOST.combatSelected(view.actors.get(id))),
+      open:!!__bw.F};
+  });
+  assert.ok(after.damage>0,'The observed spell must land on its intended victim');
+  assert.equal(after.gold,initial.gold);
+  assert.equal(after.selected,false);
+  assert.equal(after.open,false);
+  await scene(page);
+}
+
 module.exports=[
+  {name:'criminal-traveler-duel',run:observeTravelers,localOnly:true,timeout:120000},
   {name:'criminal-snooping',run:criminalSnooping,localOnly:true,timeout:120000},
   {name:'criminal-bounty-board',run:bountyBoard,localOnly:true,timeout:120000},
   {name:'criminal-bilge-sanctuary',run:bilgeSanctuary,localOnly:true,timeout:150000},

@@ -866,3 +866,29 @@ test('Thief attacks in a trial use the real fencing rank for the incoming challe
   cast();
   assert.equal(target.combat.trialDiscipline,'fencing');
 });
+
+test('a hero spell checks the same human incident at release and impact, keeping its cost on expiry',()=>{
+  for(const expires of ['cast','flight','never']){
+    const h=exercise('magery'), id='magery.fireball', source={id:47};
+    h.actor.sk.magery=100;
+    h.actor.techniques.learned[id]=true;
+    h.actor.techniques.equipped[0]=id;
+    let valid=true,checks=0;
+    Object.assign(h.host,{human:e=>e===h.target,humanGate(e,apply,f){
+      if(apply)f.humanSource=source;
+      return true;
+    },humanEffectAllowed(e,entry){checks++;return entry===source&&valid;},
+      facts:()=>({distance:2,lineOfFire:true,position:[2,0],origin:[0,0]})});
+    assert.equal(h.c.request(id),true);
+    const before=h.actor.mana;
+    h.answer(true);
+    assert.ok(h.actor.mana<before);
+    if(expires==='cast')valid=false;
+    h.c.tick(2,false);
+    if(expires==='flight')valid=false;
+    h.c.tick(.5,false);
+    assert.equal(h.strikes.length,expires==='never'?1:0,expires);
+    assert.equal(checks,expires==='cast'?1:2);
+    assert.ok(h.actor.mana<before);
+  }
+});

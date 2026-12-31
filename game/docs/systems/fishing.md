@@ -22,6 +22,8 @@ The [skiff charter](../../src/boat_charters.js) charges a flat fee on successful
 
 **Landing SQL.** The catch sets the assessed Circle. Resolve the saved question ID against the local business catalog. Resume a compatible draft with its owner. An incompatible cast keeps its draft privately and receives a replacement at the same Circle. A resumed cast still has one landing settlement.
 
+**Planned SQL review.** After a graded landing or escape, tap the brief SQL prompt to see the solution. **Explain** opens the question and comparison used after a battle. Practice casts and waiting catches can show the same review with their results. Fishing omits combat power. Repairing a first execution error keeps the solution hidden. The review belongs to the current cast, character and world. Closing it leaves the catch, rewards and skill credit alone. [Paid casts](../../qa/journey/fishing-feedback.cjs) · [Practice](../../qa/journey/night.cjs)
+
 New fishing casts use a silent 1,500 ms hook sweep. The sound library adds a quiet cast and a distinct sound for a catch or an empty line. The bite, hook and reel phases stay silent. The wait, reel and visual cues remain separate. A saved cast retains the exact window it reserved. The rig and water habitat determine which depths can yield fish. Catch stock opens from the Bag, and fishing reports show recorded species and weights. Named fishing stations continue to offer optional SQL practice and salvage. A passing school cannot interrupt a station lesson or its result. A live cast still requires the original patch.
 
 - **Fishing:** equip a pole and lure in the Tackle Box. Tap green water from a reachable bank, pier or boat. The fishing spot determines the habitat. Coastal and offshore fish have different ranges. Tap Set the hook when the marker reaches the target. Higher Fishing skill opens rare fish and sunken finds. A landed named fish adds personal guide evidence.
@@ -51,6 +53,8 @@ A full hold leaves the paid cast pending on its original hull across reloads and
 Compare integer milligrams. [FishingCatalog](../../src/fishing_catalog.js) rounds catch mass once to the species resolution. For ceilings up to 100 g, 2.5 kg, 50 kg and above, use 10, 1,000, 10,000 and 100,000 mg respectively. [FishingRecords](../../src/fishing_records.js) replaces a best only on a strictly heavier catch.
 
 ## Decision log
+
+- 2026-12-31. Planned battle-style SQL review after fishing settlement.
 
 - 2026-12-29. Planned a two-handed cast with a straight grip through both palms. Kept tackle, selection, landing, bite and settlement rules.
 

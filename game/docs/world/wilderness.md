@@ -56,7 +56,11 @@ Generate the original survey first. Resolve each unsuitable home against the fin
 
 See [the full surface check](../../qa/rules/field.cjs) and [the unreachable herd control](../../qa/rules/wilderness.test.cjs).
 
+**Planned hunting claims.** Surface camps keep at least half their ordinary creatures free. A traveler must leave your selected target, guided creatures and existing claims alone. If the hunter breaks off, wounds and costs stand. See the [hunt rules](dungeons.md) and [traveler combat](../systems/combat.md#traveler-combat).
+
 ## Decision log
+
+- 2026-12-31. Planned shared traveler tactics for field hunts.
 
 - 2026-12-28. Start the painted wildlife check at least twelve tiles from threats so a live hunt cannot interrupt the initial camera check. Retain the ordinary camera, living animal, four frames and original time limit.
 

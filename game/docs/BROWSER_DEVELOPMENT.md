@@ -111,7 +111,13 @@ For ordinary scripted field reloads, [reloadField](../qa/journey/player.cjs) pau
 
 The [continuity checks](../qa/continuity/index.cjs) also settle the outgoing field before closing the other owner or leaving shore practice. In the phone lab first require actual travel, frame samples and a walking capture. Then use the interaction lock to hold position while the renderer and watchdog keep running. Verify the position, drain the queues and click Stop. Keep the stopped report, privacy and save checks.
 
+### Traveler combat measurements
+
+**Planned.** Use identical seeded rosters and active time. Record the work for remote encounters separately from the complete traveler update, including movement and hunts. Check event lag, worst update, frame stalls, saved bytes, creature kills, sales, deaths and returns. Compare one and several visible fights against the same idle actors. Include cold poses, impacts and touch input. Validate actual visible participants and inspect the dense scene. Retain phone-sized and desktop evidence separately from physical-device results. Keep diagnostics out of production and preserve the existing budgets.
+
 ## Decision log
+
+- 2026-12-31. Planned local encounter timing and a visible spell stress comparison without changing limits.
 
 - 2026-12-31. Use existing walks for independent cache limits, backing sizes and display reads. Keep paired timing local and separate from device evidence.
 

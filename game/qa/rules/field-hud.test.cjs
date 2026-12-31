@@ -499,6 +499,11 @@ test('Missing poses can use a matching visible fallback without retaining offscr
   const actor={},art={};
   assert.equal(pose(actor,false,art),art);
   end();
+  const provisional={pendingParts:true};
+  assert.equal(pose(actor,false,provisional),provisional);
+  end();
+  assert.equal(pose(actor,false,null),art,'A provisional turn keeps the last complete costume');
+  end();
   assert.equal(pose(actor,false,null),art);
   assert.equal(pose(actor,true,null),null);
   end();end();
@@ -568,6 +573,33 @@ test('Window culling skips hidden costumes but preserves the same visible actor 
   check({openings:[[185]],row:10},1,[]);
   check({openings:[[185]],props:{engaged:true}},1,[]);
   check({openings:[[185]],props:{dojoDrill:{}}},1,[]);
+});
+
+test('hit reactions share only identical painted recovery cells',()=>{
+  const src=fs.readFileSync(sourcePath('character_field'),'utf8');
+  const key=new Function('look','pose',`
+    const CharacterIdentity={resolve:()=>look},FieldMotion={plan:()=>pose.motion};
+    const clothRow=()=>({layout:'turn'}),travelSuit=l=>l.suit;
+    const daily=new Map([['plate/Man/recover',{seq:[0,0,1,2,3,3]}]]);
+    const body=()=>'Man',family=x=>x,headings=['S','SW'];
+    const clamp=(i,len)=>Math.min(len-1,Math.max(0,Math.floor(i)));
+    ${src.slice(src.indexOf('  function frame(a,pose,e)'),src.indexOf('    if(motion?.previous)'))}
+      return key;
+    }
+    return frame({},pose);
+  `);
+  const at=(frame,extra={},keyId='blue')=>key({key:keyId,suit:'plate'},{row:20,source:0,frame,...extra});
+  assert.equal(at(0),at(3));
+  assert.notEqual(at(3),at(4));
+  assert.notEqual(at(0),at(0,{source:1}));
+  assert.notEqual(at(0),at(0,{},'green'));
+  assert.notEqual(at(0,{drill:'drillHit'}),at(3,{drill:'drillHit'}));
+  assert.notEqual(at(0,{row:16}),at(3,{row:16}));
+  const pending={row:16,motion:{pending:true}};
+  assert.equal(at(0,pending),at(3,pending));
+  assert.notEqual(at(0,pending),at(0,{row:16,motion:{sample:{},key:'spell/0'}}));
+  assert.notEqual(at(0,pending),at(3,{...pending,source:1}));
+  assert.notEqual(at(0,{...pending,row:5}),at(3,{...pending,row:5}));
 });
 
 test('Actor silhouette includes painted extremities and ignores the faint halo',()=>{

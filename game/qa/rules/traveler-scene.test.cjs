@@ -8,7 +8,8 @@ const {runInNewContext} = require('node:vm');
 const Adventurers = require('../../src/adventurers');
 const CriminalLaw = require('../../src/criminal_law');
 
-const source = readFileSync(resolve(__dirname,'../../src/scene_adventurers.js'),'utf8');
+const source = ['scene_adventurers','scene_traveler_encounters','scene_traveler_hunts','scene_traveler_combat']
+  .map(name=>readFileSync(resolve(__dirname,'../../src/'+name+'.js'),'utf8')).join('\n');
 function visits(){
   const {context,roster,world}=fixture();
   const clerk={x:15,y:20},armorer={x:24,y:22};
@@ -460,6 +461,7 @@ test('leaving the camera before the foot lands puts the reserved step back exact
   open();
   context.Geography={inTown:()=>false};
   context.npcStepClear=()=>true;
+  context.ActorRig=require('../../src/actor_rig');
   context.combatMove=(e,[x,y])=>{e.x=e.tx=x;e.y=e.ty=y;};
   const e={x:60,y:120,adventurer:a};
   view.actors.set(a.id,e);
@@ -610,4 +612,133 @@ test('the scene denies an eyewitness behind a wall, outside range or on another 
   target.fy=14;
   context.clearSight=()=>false;
   assert.equal(scene.travelerSight(eye,target),false);
+});
+
+test('travelers run at road and dungeon pace and walk in town from first step to landing',()=>{
+  const ActorRig=require('../../src/actor_rig');
+  const combat=readFileSync(resolve(__dirname,'../../src/scene_combat.js'),'utf8');
+  const move=combat.slice(combat.indexOf('  function combatMove('),combat.indexOf('  function offerEvasiveOpening('));
+  for(const [name,town,scene,mounted,speed,run] of [
+    ['road',false,0,false,3.25,true],['town',true,0,false,ActorRig.speed(false),false],
+    ['dungeon',false,2,false,2.6,true],['mounted',false,0,true,4.3,true]]){
+    const {context,roster,world}=fixture();
+    Object.assign(context,{ActorRig,Geography:{inTown:()=>town},npcStepClear:()=>true,combatStepClear:()=>true,
+      faceActor(){},sit(_map,e,x,y){e.x=x;e.y=y;},advanceGait:ActorRig.advance});
+    const {travelerWalk,stepTraveler}=runInNewContext(source+'\n'+move+'\n({travelerWalk,stepTraveler})',{...context});
+    const a=roster.people[1],stop={scene,action:'pass',at:[25,20]};
+    Object.assign(a,{at:[13,20],wait:0,scene});
+    const rt={look:Adventurers.describe(a),life:a.life,trip:a.trip,style:{speed:2.6},
+      route:[stop],path:[[14,20]],perceptionAt:10,nextTip:10};
+    const view={roster,world,runtime:new Map([[a.id,rt]])};
+    const e={adventurer:a,npcLook:{},x:13,y:20,fx:13,fy:20,mounted,rest:0};
+    travelerWalk(view,a,rt,stop,e,.04);
+    assert.equal(e.npcRun,run,name+' departure');
+    stepTraveler(view,a,.04,e);
+    assert.equal(e.npcRun,run,name+' stride');
+    assert.ok(Math.abs(e.fx-13-speed*.08)<1e-6,name+' unchanged pace');
+    stepTraveler(view,a,1,e);
+    assert.deepEqual([...a.at],[14,20]);
+    assert.equal(e.tx,null);
+    assert.equal(e.npcRun,run,name+' arrival');
+  }
+});
+
+test('an already running traveler still gives opening grace on each new pursuit',()=>{
+  const {context,roster}=fixture(),a=roster.people[0],view={roster},rt={};
+  const e={npcRun:true,mounted:true,fx:11,fy:10};
+  Object.assign(context,{ActorRig:require('../../src/actor_rig'),clearSight:()=>true});
+  const pursue=runInNewContext('travelerPursuit',context);
+  for(const now of [11,18]){
+    a.pursuit={uid:'hero',until:now+20};
+    roster.clock=now;
+    pursue(view,a,rt,e,.04);
+    assert.equal(rt.strikeAt,now+.7);
+    assert.equal(e.mounted,false);
+    assert.deepEqual([...rt.lastSeen],[10,10]);
+    roster.clock+=.3;
+    pursue(view,a,rt,e,.04);
+    assert.equal(rt.strikeAt,now+.7,'subsequent frames do not renew grace');
+  }
+});
+
+test('interrupting a visible cast removes only its own pose and field cue',()=>{
+  const {context}=fixture();
+  const cast={id:'magery.fireball'},other={id:cast.id},e={attack:{traveler:cast},react:{row:20}};
+  context.slashes=[{traveler:cast},{traveler:other},{hero:true}];
+  const cancel=runInNewContext('cancelTravelerEffect',context);
+  cancel(e,cast);
+  assert.equal(e.attack,undefined);
+  assert.equal(e.react.row,20);
+  assert.equal(context.slashes.length,2);
+  assert.equal(context.slashes[0].traveler,other);
+  assert.ok(context.slashes[1].hero);
+});
+
+test('approach mid-cast or mid-flight shows only the remaining time without replaying sound',()=>{
+  const {context,roster}=fixture(),a=roster.people[0],b=roster.people[1];
+  const e={adventurer:a},target={adventurer:b};
+  const view={roster,actors:new Map([[1,target]])};
+  const action={id:'magery.fireball',start:10,release:11,impact:12,target:'n:1',life:b.life};
+  let sounds=0,visible=false,poses=0;
+  Object.assign(context,{streetInView:()=>visible,sight:()=>true,slashes:[],DIRV:{f:[0,1]},
+    Techniques:require('../../src/techniques'),CombatVisuals:{cue:phase=>({phase})},
+    playHumanAction(actor,person,kind,duration){actor.attack={until:duration};poses++;}});
+  context.host.travelerSound=()=>sounds++;
+  const resume=runInNewContext('resumeTravelerEffect',context);
+  roster.clock=10.5;
+  resume(view,e,action);
+  assert.equal(context.slashes.length,0);
+  visible=true;
+  resume(view,e,action);
+  resume(view,e,action);
+  assert.equal(poses,1);
+  assert.equal(e.attack.until,680);
+  assert.equal(context.slashes[0].phase,'cast');
+  assert.equal(context.slashes[0].t,.5);
+  action.released=true;
+  roster.clock=11.25;
+  resume(view,e,action);
+  assert.equal(context.slashes.length,1);
+  assert.equal(context.slashes[0].phase,'flight');
+  assert.equal(context.slashes[0].t,.25);
+  assert.equal(sounds,0);
+  assert.equal(poses,1);
+});
+
+test('an expiring pursuit retires the cast and rest but keeps recovery',()=>{
+  const {a,rt,e,view,context,api}=visits();
+  const action={target:'p:hero'};
+  Object.assign(context,{TravelerTactics:require('../../src/combat/traveler_tactics'),slashes:[{traveler:action}]});
+  Object.assign(rt,{life:a.life,trip:a.trip});
+  a.action=action;
+  e.attack={traveler:action};
+  a.pursuit={uid:'hero',until:2};
+  a.combat={ready:5,rest:{until:3}};
+  view.roster.clock=2;
+  api.stepTraveler(view,a,.04,e);
+  assert.equal(a.action,undefined);
+  assert.equal(a.combat.rest,undefined);
+  assert.equal(a.combat.ready,5);
+  assert.equal(e.attack,undefined);
+  assert.equal(context.slashes.length,0);
+});
+
+test('a cached target tracks traveler healing and wounds before a later player hit',()=>{
+  const {scene,context,roster}=fixture();
+  roster.people.length=1;
+  const a=roster.people[0],e={adventurer:a,combat:{hp:25}};
+  scene.stepAdventurers(0);
+  const view=scene.current();
+  Object.assign(a,{at:[12,10],scene:0,hp:25});
+  view.actors.set(a.id,e);
+  view.runtime.set(a.id,{life:a.life,trip:a.trip});
+  context.stepTraveler=()=>{a.hp=44;};
+  scene.stepAdventurers(.04);
+  assert.equal(e.combat.hp,44);
+  context.stepTraveler=()=>{a.hp=18;};
+  scene.stepAdventurers(.04);
+  assert.equal(e.combat.hp,18);
+  e.combat.hp=0;
+  scene.stepAdventurers(.04);
+  assert.equal(e.combat.hp,0,'leave a pending lethal settlement alone');
 });

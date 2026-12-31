@@ -306,7 +306,7 @@
     const target=host.humanContract?.()?.target;
     const law=host.humanLaw?.();
     for(const a of view.roster.people){
-      if(!a.hp||a.lodged||!a.at||a.leg||a.scene||a.returning||a.hunt||a.voyage||a.landing||a.pursuit)continue;
+      if(!a.hp||a.lodged||!a.at||travelerInEncounter(view,a)||a.leg||a.scene||a.returning||a.hunt||a.voyage||a.landing||a.pursuit)continue;
       const rt=view.runtime.get(a.id),e=view.actors.get(a.id);
       if(!rt?.homeAt||walkDistance(a.at,rt.homeAt)>2||travelerOut(view,a,rt.look)||
         rt.engagement||rt.evading||e?.busy||e?.chase||e?.quarry||e?.toCollect||
@@ -526,6 +526,7 @@
 
   function travelerRelease(e) {
     if(!e)return;
+    if(e.adventurer?.quarry)endTravelerHunt(e.adventurer);
     if(e.quarry?.npcHunter===e)e.quarry.npcHunter=null;
     e.quarry=null;
   }
@@ -547,6 +548,8 @@
   function travelerRemove(view,m,a,e) {
     if(!e)return;
     travelerRelease(e);
+    if(e.adventurer?.action?.target?.startsWith('p:')||e.adventurer?.combat?.rest)
+      TravelerTactics.cancel(e.adventurer);
     const i=e.y*m.w+e.x;
     if(m.occ.get(i)===e)m.occ.delete(i);
     const index=m.ents.indexOf(e);
@@ -696,6 +699,7 @@
   }
 
   function travelerRetreat(a,rt,e) {
+    if(a.quarry)endTravelerHunt(a);
     travelerRelease(e);
     a.returning=true;
     const i=rt.route.findIndex((stop,i)=>i>=a.leg&&stop.scene===a.scene&&
@@ -703,206 +707,6 @@
     if(i>=0)a.leg=i;
     a.hunt=0;
     rt.path=null;
-  }
-
-  const huntReserve=.70;
-  function quarryFree(foe,hunter){
-    return foe?.kind==='mon'&&!foe.dead&&!foe.hidden&&foe.dying==null&&!foe.tutorial&&!foe.lieutenant&&
-      !foe.mastery&&!foe.deepBoss&&!foe.challengeBoss&&!foe.inst?.lair&&!foe.busy&&!foe.engaged&&
-      !foe.returning&&!foe.chase&&(!foe.npcHunter||foe.npcHunter===hunter)&&
-      foe.combat?.phase!=='chase'&&!(foe.combat?.bleedTime>0)&&!host.combatSelected?.(foe);
-  }
-
-  // Count unclaimed monsters, including earlier reservations in this frame.
-  // A cleared entrance is protected even when distant chambers are full.
-  function findQuarry(a,e,site,look){
-    const dungeon=a.scene&&adventurerDungeon(a.scene);
-    const district=site.target.huntDistrict;
-    let available=0,local=0,nearest=13,quarry=null;
-    for(const other of map.ents){
-      if(!dungeon&&other.terr!==site.target)continue;
-      if(!quarryFree(other,e))continue;
-      const profile=Dungeons.combatProfile(other);
-      if(profile.special||!profile.hostile)continue;
-      available++;
-      if(dungeon&&other.huntDistrict!==district)continue;
-      local++;
-      if(!adventurerRisk(look,other,profile))continue;
-      const distance=Math.hypot(other.fx-e.fx,other.fy-e.fy);
-      if(distance<nearest&&clearSight(e.fx,e.fy,other.fx,other.fy)){
-        nearest=distance;
-        quarry=other;
-      }
-    }
-    if(dungeon){
-      if(available<=Math.ceil(dungeon.targets.length*huntReserve)||
-          local<=Math.ceil(dungeon.districts.get(district)*huntReserve))return null;
-    }else if(local<=Math.ceil(site.target.n/2))return null;
-    return quarry;
-  }
-
-  function counterDamage(look,profile){
-    return Math.round((5+profile.diff*.23)*(look.mage?1.25:1)*(.65+Math.random()*.95));
-  }
-
-  function finishHuntEncounter(a,sites){
-    a.search=75+Math.random()*60;
-    a.site=(a.site+1)%sites.length;
-  }
-
-  function huntAway(view,a,look,target,retreatAt){
-    const profile=Dungeons.combatProfile(target);
-    if(!adventurerRisk(look,target,profile))return;
-    // Resolve one bounded, abstract duel. It cannot kill a map spawn, open
-    // a seal or provide a second reward on switching scenes.
-    let hp=profile.combat?.hp||profile.fixedHealth||60,elapsed=.35,counter=.8;
-    for(let turns=0;turns<24&&a.hp>retreatAt;turns++){
-      const casting=look.mage&&a.mana>=7;
-      if(casting)a.mana-=7;
-      hp-=Adventurers.huntDamage(look,profile,casting);
-      if(hp<=0){
-        Adventurers.receive(a,host.adventurerLoot(target,undefined,a));
-        return;
-      }
-      elapsed+=casting?1.6:1;
-      while(counter<=elapsed){
-        counter+=profile.combat?.interval||1.35;
-        a.hp=Math.max(0,a.hp-counterDamage(look,profile));
-        if(!a.hp){travelerDeath(view,a,null);return;}
-      }
-    }
-  }
-
-  function travelerHunt(view,a,rt,stop,e,dt){
-    const look=rt.look;
-    const retreatAt=look.hp*({fearless:.06,brave:.12,pragmatic:.18,cautious:.24,cowardly:.30}[look.disposition]??.18);
-    a.hunt=Math.max(0,a.hunt-dt);
-    if(!a.hunt||a.hp<=retreatAt||a.bag.length>=Adventurers.capacity||
-        a.bag.some(g=>g.item&&['epic','legendary'].includes(g.item.rarity))){
-      travelerRetreat(a,rt,e);
-      return;
-    }
-    const sites=stop.sites;
-    if(!sites[a.site])a.site=0;
-    const site=sites[a.site];
-    let foe=e?.quarry;
-    if(foe&&!quarryFree(foe,e)){
-      travelerRelease(e);
-      foe=null;
-    }
-    if(!foe){
-      if(a.search>0){
-        a.search=Math.max(0,a.search-dt);
-        a.hp=Math.min(look.hp,a.hp+dt*look.hp/100);
-        a.mana=Math.min(look.mana,a.mana+dt*look.mana/90);
-        return;
-      }
-      if(e&&walkDistance(a.at,pointOf(e))){a.at=pointOf(e);rt.path=null;}
-      if(!rt.scouting&&walkDistance(a.at,site.at)>1){
-        travelerWalk(view,a,rt,{...site,scene:a.scene,action:'hunt'},e,dt);
-        return;
-      }
-      rt.path=null;
-      if(!e){
-        rt.scouting=0;
-        finishHuntEncounter(a,sites);
-        huntAway(view,a,look,a.scene?site.target:fieldTarget(site.target),retreatAt);
-        return;
-      }
-      e.mounted=false;
-      rt.scout=(rt.scout||0)-dt;
-      if(rt.scout>0)return;
-      foe=findQuarry(a,e,site,look);
-      if(foe){
-        rt.scouting=0;
-        e.quarry=foe;
-        foe.npcHunter=e;
-        e.huntBlocked=0;
-        e.nextHit=.35;
-        e.nextCounter=.8;
-        finishHuntEncounter(a,sites);
-      }
-    }
-    if(!foe){
-      rt.scouting=(rt.scouting||0)+1;
-      if(rt.scouting>4){
-        rt.scouting=0;
-        a.site=(a.site+1)%sites.length;
-        a.search=sites.length>1?6:30;
-      }else{
-        const style=a.scene?rt.style:null;
-        const spots=D4.filter(([dx,dy])=>npcStepClear(e,dx,dy)&&
-          walkDistance([e.x+dx,e.y+dy],site.at)<=(style?.radius??5));
-        const turn=style?DungeonMovement.scout(map,e,spots,style):
-          spots.find(([dx,dy])=>e.dir===LiveCombat.heading(dx,dy))||spots[0];
-        if(style)e.scoutStep=turn;
-        if(turn)combatMove(e,[e.x+turn[0],e.y+turn[1]],dt,2.3,false);
-        rt.scout=style?style.scout*(1+Math.random()*.6):1.2+Math.random()*1.6;
-      }
-      return;
-    }
-    e.nextHit-=dt;e.nextCounter-=dt;
-    const distance=Math.hypot(foe.fx-e.fx,foe.fy-e.fy);
-    const casting=look.mage&&a.mana>=7;
-    const reach=casting?4.2:1.15;
-    const sight=clearSight(e.fx,e.fy,foe.fx,foe.fy);
-    const blockedFor=(actor,x,y)=>blocked(x,y,actor)||heroOverlaps(x,y)||!creatureEdgeClear(actor.x,actor.y,x,y);
-    if(casting&&distance<1.45&&e.nextHit>0){
-      const step=D4.map(([dx,dy])=>[e.x+dx,e.y+dy]).find(([x,y])=>
-        !blockedFor(e,x,y)&&Math.hypot(foe.x-x,foe.y-y)>distance&&clearSight(x,y,foe.x,foe.y));
-      if(step){combatMove(e,step,dt,2.65);return;}
-    }
-    if(distance>reach||!sight){
-      const next=LiveCombat.pathStep(pointOf(e),pointOf(foe),(x,y)=>blocked(x,y,e)||heroOverlaps(x,y),
-        {range:1.05,maxNodes:170,edgeClear:creatureEdgeClear});
-      if(next)combatMove(e,next,dt,2.75);
-      e.huntBlocked=e.tx==null?(e.huntBlocked||0)+dt:0;
-      if(e.huntBlocked>2){
-        travelerRelease(e);
-        return;
-      }
-    }else if(e.nextHit<=0){
-      const state=combatState(foe);
-      if(!state){travelerRelease(e);return;}
-      faceActor(e,foe.x-e.x,foe.y-e.y);
-      const damage=Adventurers.huntDamage(look,Dungeons.combatProfile(foe),casting);
-      if(casting)a.mana-=7;
-      FX.swing(e,foe,casting?'spell':'hit');
-      FX.hit(foe,damage?'−'+damage:'miss',casting?'#a4d8ff':'#e8be8a');
-      if(damage)host.wildDamage?.(foe,state,damage);
-      const before=state.hp;
-      state.hp=Math.max(0,before-damage);
-      e.nextHit=casting?1.6:1;
-      if(state.hp<=0){
-        if(a.scene&&!host.adventurerDefeat?.(foe)){
-          state.hp=before;
-          travelerRelease(e);
-          return;
-        }
-        const loot=host.adventurerLoot(foe,state.profile,a);
-        corpse(foe,loot);
-        e.toCollect=foe;
-        e.quarry=null;
-        foe.npcHunter=null;
-        travelerEvent(view.roster,a,'kill',true);
-        return;
-      }
-    }
-    if(foe.tx!=null)return;
-    if(distance<=1.5&&sight){
-      if(e.nextCounter>0)return;
-      const profile=Dungeons.combatProfile(foe);
-      const damage=counterDamage(look,profile);
-      faceActor(foe,e.x-foe.x,e.y-foe.y);
-      FX.swing(foe,e,'hit');FX.hit(e,'−'+damage,'#e8be8a');
-      a.hp=Math.max(0,a.hp-damage);
-      e.nextCounter=profile.combat?.interval||1.35;
-      if(!a.hp)travelerDeath(view,a,e);
-    }else if(e.nextCounter<=0){
-      const next=LiveCombat.pathStep(pointOf(foe),pointOf(e),(x,y)=>
-        blocked(x,y,foe)||heroOverlaps(x,y),{range:1.01,maxNodes:140,edgeClear:creatureEdgeClear});
-      if(next)combatMove(foe,next,dt,2.65);
-    }
   }
 
   function travelerDeath(view,a,e) {
@@ -1106,7 +910,7 @@
       if(due)urgent--;
       const work=pending[0],{a,rt,stop,start,elapsed}=work;
       if(view.roster.people[a.id]!==a||view.runtime.get(a.id)!==rt||rt.life!==a.life||rt.trip!==a.trip||
-          rt.route[a.leg]!==stop||!a.at||walkDistance(a.at,start)||view.actors.has(a.id)||!remoteWalk(a,rt,stop)){
+          travelerInEncounter(view,a)||rt.route[a.leg]!==stop||!a.at||walkDistance(a.at,start)||view.actors.has(a.id)||!remoteWalk(a,rt,stop)){
         work.job?.cancel();stats.stale++;pending.shift();continue;
       }
       if(!due&&(view.routeWork>=allowance||view.routeStarts>=REMOTE_ROUTES_PER_FRAME))break;
@@ -1131,7 +935,15 @@
       }
       pending.shift();
       travelerWalk(view,a,rt,stop,null,elapsed,work.job?work:null);
+      indexTravelerContact(view,a);
     }
+  }
+
+  // Keep the existing arrival speeds. Use the closer of the two painted
+  // stride cadences on the first frame and while completing a reserved step.
+  function travelerStride(e,next,dt,speed){
+    const running=e.mounted||speed>(ActorRig.speed(false)+ActorRig.speed(true))/2;
+    combatMove(e,next,dt,speed,!!running);
   }
 
   function travelerWalk(view,a,rt,stop,e,dt,prepared){
@@ -1225,7 +1037,7 @@
       rt.blocked=0;
       const step=rt.path.shift();
       if(rt.plan){rt.plan.x=step[0];rt.plan.y=step[1];}
-      combatMove(e,step,dt,speed,false);
+      travelerStride(e,step,dt,speed);
       // A long frame can finish a whole step without an in-flight tick.
       if(e.tx==null)a.at=pointOf(e);
       return;
@@ -1245,9 +1057,15 @@
     }
   }
 
+  function stopTravelerAttack(a,e){
+    if(a.action?.target?.startsWith('p:')||a.combat?.rest)
+      TravelerTactics.cancel(a,e?(phase,action)=>travelerEffect(e,null,phase,action):null);
+  }
+
   function travelerPursuit(view,a,rt,e,dt) {
     if(host.humanFacts?.(e,null)?.protected){
       a.pursuit=null;
+      stopTravelerAttack(a,e);
       e.chase=0;
       e.npcRun=false;
       return;
@@ -1255,7 +1073,10 @@
     travelerRelease(e);
     pauseTravelerRoute(rt);
     e.chase=Math.max(0,a.pursuit.until-view.roster.clock);
-    if(!e.npcRun){
+    // An ordinary road step may already be running. Only a new pursuit
+    // initializes the sight sample and the opening grace period.
+    if(rt.pursuit!==a.pursuit){
+      rt.pursuit=a.pursuit;
       e.mounted=false;
       e.npcRun=true;
       rt.strikeAt=view.roster.clock+.7;
@@ -1263,22 +1084,18 @@
       rt.lastSeen=[P.x,P.y];
     }
     const speed=ActorRig.speed(true)*1.06;
+    const visible=Math.hypot(e.fx-P.fx,e.fy-P.fy)<15&&!host.visibility?.().hidden&&clearSight(e.fx,e.fy,P.fx,P.fy);
+    if(visible)rt.lastSeen=[P.x,P.y];
     if(e.tx!=null){
       combatMove(e,null,dt,speed);
       if(e.tx==null)a.at=pointOf(e);
       return;
     }
-    const distance=Math.hypot(e.fx-P.fx,e.fy-P.fy);
-    const range=rt.look.mage&&a.mana>=7?3.7:1.28;
-    const visible=distance<15&&!host.visibility?.().hidden&&clearSight(e.fx,e.fy,P.fx,P.fy);
-    if(visible)rt.lastSeen=[P.x,P.y];
-    if(distance<=range&&visible){
+    if(!visible&&a.combat?.rest)TravelerTactics.cancel(a);
+    if(visible||a.action){
       if(rt.strikeAt>view.roster.clock)return;
-      faceActor(e,P.fx-e.fx,P.fy-e.fy);
-      if(range>2)a.mana-=7;
-      rt.strikeAt=view.roster.clock+(range>2?2:1.45);
-      host.adventurerStrike?.(e,rt.look,range>2);
-      return;
+      const result=travelerAttack(view,a,rt,e,null,true);
+      if(result.kind!=='approach')return;
     }
     if(rt.pursuitStepAt>view.roster.clock)return;
     rt.pursuitStepAt=view.roster.clock+.16;
@@ -1356,43 +1173,23 @@
       return travelerWalkTo(a,rt,e,at,dt,ActorRig.speed(true)*1.08);
     };
     if(!visible){
+      if(a.action)travelerAttack(view,a,rt,e,target,false);
       if(!engagement.lastSeen||view.roster.clock-engagement.seenAt>3)return false;
       return pursue(engagement.lastSeen);
     }
     travelerRelease(e);
     e.mounted=false;
-    const casting=rt.look.mage&&a.mana>=7;
-    const range=casting?3.7:1.28;
-    if(Math.hypot(e.fx-person.fx,e.fy-person.fy)>range)return pursue(pointOf(person));
     if(e.tx!=null){
-      combatMove(e,null,dt,ActorRig.speed(true));
+      combatMove(e,null,dt,ActorRig.speed(true)*TravelerTactics.speed(a,view.roster.clock));
       if(e.tx==null)a.at=pointOf(e);
       return true;
     }
     if(engagement.strikeAt>view.roster.clock)return true;
-    if(rt.look.mage&&a.mana>=9&&a.hp<rt.look.hp*.55&&a.hp>rt.look.hp*.2&&
-      (rt.healAt||0)<view.roster.clock){
-      const healed=Math.min(rt.look.hp-a.hp,Math.round(8+rt.look.skill*.12));
-      a.hp+=healed;
-      a.mana-=9;
-      rt.healAt=view.roster.clock+12;
-      engagement.strikeAt=view.roster.clock+2;
-      FX.hit(e,'+'+healed,'#9be0da');
-      return true;
-    }
-    const targetSkill=target?.travelerProfile?.skill || (30+ref.level*1.2);
-    const odds=Math.max(.25,Math.min(.9,.67+(rt.look.skill-targetSkill)/250));
-    const damage=Math.random()<odds?Math.round((6+rt.look.skill*.11)*(casting?.9:1)*
-      (target?Adventurers.attackPower(rt.look,targetSkill):1)):0;
-    const result=host.humanIntent?.(e,target,'attack',{damage,casting});
-    if(!result||result.ok===false)return false;
-    engagement.strikeAt=view.roster.clock+(casting?2:1.45);
-    if(casting)a.mana-=7;
-    faceActor(e,person.fx-e.fx,person.fy-e.fy);
-    FX.swing(e,target||'me',casting?'spell':'swords');
-    const impact=result.damage??damage;
-    FX.hit(target||'me',impact?'−'+impact:'miss',impact?'#f08070':'#f1ce86');
-    return true;
+    const result=travelerAttack(view,a,rt,e,target,false);
+    if(result.kind==='approach')return pursue(pointOf(person));
+    if(result.kind==='flee')engagement.flee=true;
+    if(result.kind==='retreat'||engagement.flee)return travelerEscape(a,rt,e,target,dt);
+    return result.kind!=='cancel';
   }
 
   function travelerEngage(view,rt,opponent,options={}) {
@@ -1705,6 +1502,8 @@
       const {target}=engagement,ref=host.humanRef?.(target),person=target||P;
       const loaded=!target||view.actors.get(target.adventurer?.id)===target;
       if(ref&&entryMatches(engagement,ref)&&!ref.dead&&loaded&&!(engagement.until<=view.roster.clock)){
+        if(target?.adventurer&&engagement.action!=='case'&&!engagement.avoid&&
+            adoptTravelerEncounter(view,a,target.adventurer,engagement))return true;
         if(engagement.action==='case'){
           if(caseTraveler(view,a,rt,e,target,ref,dt))return true;
           rt.observeAfter=view.roster.clock+90;
@@ -1721,6 +1520,7 @@
           }
         }else if(travelerFight(view,a,rt,e,target,dt))return true;
       }
+      if(a.action)TravelerTactics.cancel(a);
       rt.engagement=null;
       e.humanFleeing=false;
       pauseTravelerRoute(rt);
@@ -1874,6 +1674,7 @@
     }
     if(a.pursuit){
       if(view.roster.clock>=a.pursuit.until){
+        stopTravelerAttack(a,e);
         a.pursuit=null;
         if(e){e.chase=0;e.npcRun=false;}
         travelerRetreat(a,rt,e);
@@ -1884,7 +1685,10 @@
         return;
       }
     }
-    if(e&&e.chase){e.chase=0;e.npcRun=false;}
+    if(e&&e.chase){
+      stopTravelerAttack(a,e);
+      e.chase=0;e.npcRun=false;
+    }
     if(e&&travelerHumanStep(view,a,rt,e,dt)){
       if(e.travelerActivity)endTownVisit(e);
       return;
@@ -1904,12 +1708,12 @@
     if(e){
       e.rest=Math.max(0,e.rest-dt);
       if(e.tx!=null){
-        const walking=!e.quarry&&!e.toCollect;
         const town=!a.scene&&Geography.inTown(e.x,e.y,1);
         const speed=e.mounted?4.3:town?ActorRig.speed(false):a.hunt||e.toCollect?2.75:
           !a.scene?3.25:a.returning?2.9:rt.style.speed;
-        combatMove(e,null,dt,speed,!walking||!!e.mounted);
+        travelerStride(e,null,dt,speed);
         if(e.tx==null)a.at=pointOf(e);
+        if(a.quarry&&a.hunt&&stop.action==='hunt')travelerHunt(view,a,rt,stop,e,dt);
         return;
       }
       const indoor=map.landmarkProximity?.has(e.y*map.w+e.x);
@@ -1931,7 +1735,10 @@
       return;
     }
     // A resumed hunt can lose its approach when a fixture closes a route.
-    if(a.hunt&&stop.action!=='hunt')a.hunt=0;
+    if(a.hunt&&stop.action!=='hunt'){
+      if(a.quarry)endTravelerHunt(a);
+      a.hunt=0;
+    }
     if(a.hunt){
       travelerHunt(view,a,rt,stop,e,dt);
       return;
@@ -1982,8 +1789,18 @@
     if(before&&view.time&&before!==view.time&&
       Math.abs((view.time.absoluteDay-before.absoluteDay)*1440+view.time.minuteOfDay-before.minuteOfDay)>30)
       restAfterTimeSkip(view);
+    advanceTravelerEncounters(view,here,dt);
     const sailed=new Set();
-    const speedTick=(id,e)=>{const elapsed=roster.clock-view.last[id];view.last[id]=roster.clock;stepTraveler(view,roster.people[id],elapsed,e);};
+    const speedTick=(id,e)=>{
+      const elapsed=roster.clock-view.last[id],a=roster.people[id];
+      view.last[id]=roster.clock;
+      if(travelerInEncounter(view,a))return;
+      stepTraveler(view,a,elapsed,e);
+      // A cached player target can heal, take a monster hit or rest during
+      // its own turn. Do not overwrite a pending lethal player settlement.
+      if(e?.combat?.hp>0&&e.adventurer===a)e.combat.hp=a.hp;
+      indexTravelerContact(view,a);
+    };
     if(P.venueFloor)for(const [id,e] of view.actors)travelerRemove(view,map,{id},e);
     else if(curr>=0){
       for(const a of roster.people){
@@ -1994,7 +1811,8 @@
           continue;
         }
         let e=view.actors.get(a.id);
-        const close=a.scene===curr&&a.at&&!a.landing&&!a.voyage&&walkDistance(a.at,here)<TRAVEL_RADIUS+(e?8:0);
+        const close=travelerEncounterClose(view,a) ??
+          (a.scene===curr&&a.at&&!a.landing&&!a.voyage&&walkDistance(a.at,here)<TRAVEL_RADIUS+(e?8:0));
         if(!close&&e){travelerRemove(view,map,a,e);e=null;}
         if(!close)continue;
         if(!a.hp){
@@ -2007,7 +1825,10 @@
           pauseTravelerRoute(rt);
           view.last[a.id]=roster.clock-dt;
         }
-        if(e)speedTick(a.id,e);
+        if(e){
+          speedTick(a.id,e);
+          if(a.action)resumeTravelerEffect(view,e,a.action);
+        }
       }
     }
     view.elapsed+=dt;
