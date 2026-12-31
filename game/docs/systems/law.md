@@ -18,7 +18,7 @@ The sixteen thieves divide their outings between town errands, time at home, the
 
 ## Watch and witnesses
 
-**Planned local audit.** When a watch assignment ends, clear the guard’s engagement, pursuit and alert state together. Preserve wounds and recovery timers. Check for pending demands before searching the whole roster for a pursuit.
+**Planned local audit.** When a watch assignment ends, clear the guard’s engagement, pursuit and alert state together. If other guards took the assignments, let the struck guard resume duty once any incoming attack resolves. Preserve wounds and recovery timers. Check for pending demands before searching the whole roster for a pursuit.
 
 The [watch](../../src/scene_town_watch.js) keeps posts and patrol endpoints off the town arrival and named square markers and their four immediate neighbours. Guards can still cross these places while on duty.
 
@@ -68,7 +68,7 @@ Taking an item invalidates its lawful market origin. The stolen flag follows tha
 
 ## Decision log
 
-- 2026-12-31. Planned local audit. Release dismissed watch pursuits and skip idle demand scans.
+- 2026-12-31. Planned local audit. Release dismissed and unassigned watch pursuits and skip idle demand scans.
 
 - 2026-12-31. Use the same victim and incident checks for travelers out of view.
 

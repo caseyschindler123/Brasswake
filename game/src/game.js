@@ -16663,6 +16663,7 @@
       if(day?.stage==='hunt'&&day.approachOffered&&!day.approach)fitPanel();
     },
     fieldTarget:()=>Combat.targetEntity(),
+    combatInFlight:e=>Combat.inFlight(e),
     fieldLoadout:()=>[Techniques.basic(activeDiscipline()||'swords')?.id,...quickSlots().filter(ref=>ref?.kind==='action').map(ref=>ref.id)],
     guardTarget:()=>F?.live&&F.ent&&!F.ent.dead?F.ent:null,
     bowPreparation:()=>F?.live && F.st==='prompt' && F.definition?.discipline==='archery' && F.ent ? F : null,

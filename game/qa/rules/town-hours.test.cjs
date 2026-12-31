@@ -574,6 +574,29 @@ test('ending a player-initiated guard chase releases pursuit without healing or 
   }
 });
 
+test('a struck guard without a watch assignment can resume patrol after an incoming spell',()=>{
+  const {world,host,functions:{stepWatchCombat,stepTownWatch}}=fixture();
+  const player={id:'p:test',standing:'criminal'},law={clock:40},watch={id:'guard'};
+  const wounds={hp:17,max:455,phase:'chase',bleed:4,awareness:100,lost:.2};
+  const guard={watchId:1,watchPost:[3,2],x:3,y:2,fx:3,fy:2,engaged:true,chase:2,
+    watchRegion:1,watchDuty:'patrol',watchBeat:[[3,2],[4,2]],watchPhase:0,
+    combat:wounds,nextWatchStrike:45,npcLook:{},watchEngaged:null};
+  world.townWatch=new Map([[1,guard]]);
+  let pending=true;
+  Object.assign(host,{humanLaw:()=>law,humanRef:e=>e?watch:player,humanFacts:()=>({watch:true}),
+    combatSelected:e=>e===guard,combatInFlight:e=>pending&&e===guard});
+  stepWatchCombat(.02);
+  assert.equal(wounds.phase,'chase');
+  pending=false;
+  stepWatchCombat(.02);
+  assert.equal(wounds.phase,'idle');
+  assert(!guard.engaged&&!guard.chase&&!guard.watchEngaged);
+  assert.equal(guard.combat,wounds);
+  assert.deepEqual([wounds.hp,wounds.bleed,guard.nextWatchStrike],[17,4,45]);
+  stepTownWatch(1);
+  assert.equal(guard.watchWait,1);
+});
+
 test('the same watch actor walks a patrol step and runs on pursuit',()=>{
   const {world,functions:{stepTownWatch,combatMove}}=fixture();
   const guard={x:3,y:2,fx:2,fy:2,tx:3,ty:2,npcLook:{},walk:0};

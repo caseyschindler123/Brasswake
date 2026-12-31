@@ -378,7 +378,7 @@
 
   function stepWatchCombat(dt){
     if(map!==world)return;
-    // A direct attack sets combat flags as well as the watch assignment.
+    // Direct attacks set combat flags even if other guards get the assignment.
     // End both together without resetting the guard's wounds or cooldowns.
     function dismiss(guard){
       if(!guard.watchEngaged&&!guard.chase&&!guard.engaged&&guard.combat?.phase!=='chase')return;
@@ -431,7 +431,12 @@
         if(suspect)guard.watchEngaged={victim:suspect,until:law.clock+35};
       }
       const pursuit=guard.watchEngaged;
-      if(!pursuit)continue;
+      if(!pursuit){
+        // A third guard can be struck after the two responders are chosen.
+        // Keep the target in place until any committed spell or bolt resolves.
+        if(guard.engaged&&!host.combatInFlight?.(guard))dismiss(guard);
+        continue;
+      }
       const target=CriminalLaw.same(pursuit.victim,player) ? null :
         adventurerView?.actors.get(Number(pursuit.victim.id.slice(2)));
       if(target && !CriminalLaw.same(pursuit.victim,host.humanRef(target))){

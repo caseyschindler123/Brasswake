@@ -933,10 +933,14 @@ test('a hero spell checks the same human incident at release and impact, keeping
     const before=h.actor.mana;
     h.answer(true);
     assert.ok(h.actor.mana<before);
+    assert.equal(h.c.inFlight(h.target),true);
+    assert.equal(h.c.inFlight({}),false);
     if(expires==='cast')valid=false;
     h.c.tick(2,false);
+    assert.equal(h.c.inFlight(h.target),expires!=='cast');
     if(expires==='flight')valid=false;
     h.c.tick(.5,false);
+    assert.equal(h.c.inFlight(h.target),false);
     assert.equal(h.strikes.length,expires==='never'?1:0,expires);
     assert.equal(checks,expires==='cast'?1:2);
     assert.ok(h.actor.mana<before);

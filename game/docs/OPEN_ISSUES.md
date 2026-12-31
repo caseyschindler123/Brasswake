@@ -4,7 +4,7 @@ Keep one entry per unresolved finding. Name the owning guide, affected behavior,
 
 ## Home Screen restart and frozen field
 
-On `34af3a21`, normal Tallyport travel ended 1.93 seconds before a new document on the same version reported history navigation. Draws advanced through the last sample without a recorded stall or departure. Neither the last two seconds nor the reason for navigation are known. Match OS diagnostics with the restart when available. A blocked stadium waypoint on this version stops the automatic comparison with a route error. That is a separate issue from restarting during manual play.
+On `34af3a21`, the last recorded Tallyport travel sample preceded the next document’s start by 1.93 seconds. The new document reported history navigation on the same version. Draws advanced through the last sample without a recorded stall or departure. The exact interruption time and cause are unknown. Match OS diagnostics with the restart when available. A blocked stadium waypoint on this version stops the automatic comparison with a route error. That is a separate issue from restarting during manual play.
 
 For the [memory changes](artwork/field.md#memory-and-walking-comparison-on-30-december-2026), check the running build against [release history](RELEASE_HISTORY.md) before testing. Compare a fresh launch with the first few minutes after **Back to characters**. In one desktop WebKit trial the web process grew briefly after returning to ordinary play and later released memory. Desktop samples cannot identify what survived the navigation or the limit on a phone.
 
