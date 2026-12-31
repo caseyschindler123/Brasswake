@@ -1,5 +1,60 @@
 /* The Character page, picker and rail project the same catalog and references. */
 const MenuQuickbar = (() => {
+  // Cell numbers are fixed by the approved paintings, independent of level and catalog order.
+  const sheets = [
+    [
+      'basic.magery','magery.flame-touch','magery.frost-dart','magery.poison',
+      'magery.fireball','magery.healing','magery.poison-cloud','magery.gust',
+      'magery.ice-lance','magery.lightning-bolt','magery.ward','magery.entangle',
+      'magery.regeneration','magery.scorch','magery.sunlance','magery.magic-barrage',
+      'magery.blizzard','magery.life-drain','magery.blink','magery.force-wave',
+      'magery.chain-lightning','magery.mana-siphon','magery.unwrite','magery.crystal-shard',
+      'magery.meteor'
+    ],
+    [
+      'basic.swords','swords.cross-cut','swords.cleave','swords.guard-break',
+      'swords.hamstring','swords.pommel-strike','swords.iron-guard','swords.long-cut',
+      'swords.armor-shear','swords.kingsfall','swords.rending-cut','swords.final-stroke',
+      'basic.fencing','fencing.stop-thrust','fencing.drawn-point','fencing.bind',
+      'fencing.impale','fencing.riposte','fencing.passata','fencing.disengage',
+      'fencing.mirror-riposte','fencing.needle-point','fencing.beat-and-thrust','fencing.redouble',
+      'magery.rewrite'
+    ],
+    [
+      'basic.axes','axes.split','axes.hook','axes.axe-hurl',
+      'axes.breach','axes.whirlwind','axes.rift','axes.hew',
+      'axes.fell','axes.overrun','axes.sunder','basic.maces',
+      'maces.knock','maces.ring-out','maces.crack','maces.earthshock',
+      'maces.set-guard','maces.low-blow','maces.battering-ram','maces.crush',
+      'maces.aftershock','maces.judgment'
+    ],
+    [
+      'basic.archery','archery.true-shot','archery.pinning-shot','archery.bodkin',
+      'archery.volley','archery.broadhead','archery.knee-shot','archery.split-fletch',
+      'archery.full-draw','archery.gale-shot','archery.far-shot','archery.siege-shot',
+      'backstab','theft.quiet-step','theft.pocket-sand','theft.cut-and-run',
+      'theft.false-footfall','theft.hooked-blade','hide','steal',
+      'snoop','bandage','draught','recover',
+      'brace'
+    ]
+  ];
+  const icons = new Map();
+  sheets.forEach((ids,sheet) => ids.forEach((id,index) =>
+    icons.set('action/'+id,{id,sheet:sheet+1,index})));
+  const actionIcon = id => id && icons.has('action/'+id) ? 'action/'+id : null;
+  function paintAction(slot,key) {
+    const cell = icons.get(key);
+    if (!cell) return false;
+    const icon = slot.ownerDocument.createElement('i');
+    icon.className = 'ability-icon';
+    icon.setAttribute('aria-hidden','true');
+    icon.dataset.actionArt = cell.id;
+    icon.style.backgroundImage = 'url("art/ability-icons/icons'+cell.sheet+'.webp")';
+    icon.style.backgroundPosition = (cell.index%5)*25+'% '+Math.floor(cell.index/5)*25+'%';
+    slot.replaceChildren(icon);
+    return true;
+  }
+
   const labels = Object.freeze({swords:'Swordsmanship', axes:'Axe Fighting', maces:'Mace Fighting',
     fencing:'Fencing', archery:'Archery', magery:'Magery', theft:'Thievery', thievery:'Thievery'});
   const gear = Object.freeze({swords:'Sword', axes:'Axe', maces:'Mace', fencing:'Fencing weapon',
@@ -73,6 +128,6 @@ const MenuQuickbar = (() => {
     const warning = conflict && 'Hide shared an old slot. Use Skills → Hiding to choose a free one.';
     return {rows,actions,grid:true,message:warning || (!rows.length ? 'No abilities match this filter.' : undefined)};
   }
-  return Object.freeze({commands,bind,ability,abilities,skill,grid,labels});
+  return Object.freeze({commands,bind,ability,abilities,skill,grid,labels,actionIcon,paintAction});
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuQuickbar;

@@ -60,10 +60,10 @@ See the [field tests](../../qa/rules/field-sound.test.cjs) and [coastal and lake
   - Outdoor transitions require five continuous seconds and crossfade over 1.6 seconds. The theme plays once. A change of hour or season during a visit leaves the music alone. A return after less than 20 minutes away resumes an interrupted theme or preserves silence. A new arrival after 20 minutes away on the audio clock can start a fresh theme. Returning to the title clears visit history.
   - The title starts on a gesture. Ordinary fights preserve area playback. Victory and death cues take priority. Music and effects have independent controls. The short cues can play through effects when music is muted. Hidden tabs stop playback. Two music requests and two cached buffers keep loading bounded.
   - Effects: prepared samples cover varied sword/fencing/bow attacks, hit/hurt/miss, creature voices, healing, transactions, rare rewards, query grades and quiet clicks. Crafting distinguishes smithing/alchemy/failure; fishing distinguishes casting/catch/empty line. Footsteps use quiet surface-dependent samples for grass, dirt, sand, snow, wood and stone. Grass remains softer than dirt. Each walking surface has four footstep samples. See [Art Style](../03_ART_STYLE.md#music-and-sound-effects) for recording guidance. Wooden doors have separate opening and closing sounds. Failed purchases and quiet passive recovery retain their current behavior.
-  - Magic retains all eight spell identities and existing rare emphasis. Cast and impact samples are separate; spells/arrows still travel 0.26 seconds before hit/miss presentation. Misses fizzle; healing stays separate from damage flashes. No progression, damage or save rules change.
+  - The older duel presentation uses eight spell identities and a 0.26 second flight. Live combat uses the committed windup and actual travel distance. Healing stays separate from damage flashes.
   - **Wildlife and monster sounds.** Species choose the call, and related creatures share injury and defeat recordings. Only damaging hits that leave the target alive request an injury sound. Ranged hits wait for impact. Misses, theft and healing have no injury sound. Nearby prey and farm animals can call as you approach. Stock responds on interaction. Hooves follow the horse’s stride and the ground underfoot. Nearby mounted travellers get louder as they approach, pass to your left or right and fade away. Standing horses are quiet.
   - Local harbour, market, hearth, cave, drip and indoor draft cues stop across context changes and obey effects mute. Outdoor birds and weather follow the rules above.
-  - Effects use a 24-entry/4 MiB LRU, at most two downloads, 16 queued requests and 12 sample voices. Cold action samples give immediate synthesis, load for a subsequent event and never produce delayed duplicate feedback. Frequent world cues remain throttled.
+  - Effects use a 24-entry/4 MiB LRU, at most two downloads, 16 queued requests and 12 sample voices. Older cues can use immediate synthesis while their sample loads. A completed request never replays a past hit. Frequent world cues remain throttled.
   - Settings → Sound gives music and effects separate 0–100% sliders beside their on/off switches. Defaults are 45% for music and 70% for effects. The sliders update the live mix. Muting preserves the chosen level, and both settings are saved on the device. Audio unlocks on touch or keyboard input. The game requests an iOS 17+ playback session. Subjective listening and physical iPhone silent-switch behavior remain unverified.
 
 ## Checking a busy mixer
@@ -76,11 +76,23 @@ In the [Stable Audio preparation tool](../../../arttools/music/prepare_stable_au
 
 ## Effects budget
 
-**Poker chips.** Blinds, calls, bets and raises share one short clay stack with a small gain variation. Three staggered contacts from the existing recordings pass through a 4.1 kHz low-pass filter. The blinds share one cue. Fast Play softens it. Each accepted check plays a soft, unpitched tap on felt through Effects. Preload the stack at the table. Collection, payout, slider previews, redraw and restore stay silent. See the [card room](card-room.md) and [source catalog](../../../arttools/music/effects.json).
+### Recorded contacts and spells
+
+The [controller](../../src/combat/combat_controller.js) owns the timing. The [mixer](../../src/audio/audio.js) reads the matching start and length in 22,050 Hz mono frames from the bank identified by the action key. Charge clips stretch to the committed windup. Movement, loss of the target or interruption stops that voice. Only a resolved contact can trigger its impact. Suppress the older swing and impact pair for these actions while keeping creature reactions and damage text.
+
+- An arrow makes no sound at draw, release or on a miss. A successful Volley has one tightly spaced cluster. A throw and a successful retrieval are separate events.
+- Follow-up strikes, jumps and floor effects use confirmed combat events. Blizzard follows the three pulses. Multiple victims on the same pulse share one sound. An absorbed attack does not claim a damaging hit.
+- The silver latch and gold open shackle share a small bank that warms when the field opens. Keep it within the existing buffer and byte limits. World entry takes priority. Only a manual change plays a click. Walking, doors, wildlife, weather, water and music retain their own sources.
+- Prepare usable quickbar actions on layout and availability changes. Give at most two newly selected banks a short eviction preference. Keep entry protection, loading limits, mute and the Effects channel. If a clip is cold, use a prepared fallback where available or stay quiet. Never play a late cue.
+- The [source catalog](../../../arttools/music/effects.json) records the physical recordings and generated accents. [Controller checks](../../qa/rules/boost.test.cjs) cover timing, interrupted casts and retrieval. [Mixer checks](../../qa/rules/riding-sound.test.cjs) verify every contact, frame range, mute and table cue.
+
+**Poker chips.** Blinds, calls, bets and raises share one short clay stack with a small gain variation. Three staggered contacts blend recorded wood and ice with a clay accent. The stack and felt tap occupy separate ranges in one bank. The blinds share one cue. Fast Play softens it. Each accepted check plays a soft, unpitched tap on felt through Effects. Preload the stack at the table. Collection, payout, slider previews, redraw and restore stay silent. See the [card room](card-room.md) and [source catalog](../../../arttools/music/effects.json).
 
 Keep the source WAV inventory below 10 MiB (10,485,760 bytes). The [build](../01_ARCHITECTURE.md#build-test-publish) independently requires the packaged effects, field recordings and credits together to stay below 10 MiB. Music is separate. See [audio preparation](../../../arttools/music/README.md) and the [boundary tests](../../qa/rules/field-sound.test.cjs).
 
 ## Decision log
+
+- 2026-12-31. Layer edited recordings with generated accents for combat and poker. Bind playback to confirmed actions and preserve footsteps, doors, creature voices, weather, birds and music.
 
 - 2026-12-29. Mix three clay contacts into one short wager cue. Use filtered noise for the fingertip and felt to remove the drum sound on checks.
 

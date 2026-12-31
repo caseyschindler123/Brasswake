@@ -295,18 +295,31 @@ class EffectAssetTests(unittest.TestCase):
         catalog=json.loads((HERE/'effects.json').read_text())
         effects=catalog['effects']
         water={'s_ambient_stream':3.5, 's_ambient_river':3.75, 's_ambient_ocean':8.5}
-        self.assertEqual(len(effects),297)
+        banks={k for k,e in effects.items() if e['origin']['kind']=='recorded-mix'}
+        self.assertEqual(len(banks),38)
+        self.assertEqual(len(effects)-len(banks),297)
+        self.assertEqual(banks,{k for k in effects if k.startswith('s_mix_')})
+        mix_keys=set()
         self.assertEqual({k for k,e in effects.items() if e['origin']['kind']=='field-recording'},set(water))
         self.assertEqual(len({effects[k]['origin']['auditionSHA256'] for k in water}),3)
         self.assertLessEqual(sum(effects[k]['bytes'] for k in water),380000)
         self.assertEqual({(music.ROOT/e['path']).name for e in effects.values()}, {p.name for p in (music.ROOT/'game/art/fx').iterdir() if p.is_file()})
-        self.assertEqual(len({e['sha256'] for e in effects.values()}),297)
+        self.assertEqual(len({e['sha256'] for e in effects.values()}),297+len(banks))
         foley={key for key in effects if key.startswith(('s_door_', 's_hoof_'))}
         self.assertEqual(len(foley),14)
-        generated=[layer for key,entry in effects.items() if key not in foley and key not in water for layer in entry['origin']['layers']]
-        self.assertEqual(len(generated),282)
-        self.assertEqual(len({layer['sourceSHA256'] for layer in generated}),282)
-        self.assertEqual(len({layer['generationId'] for layer in generated}),282)
+        generated=[layer for key,entry in effects.items() if key not in foley and key not in water and key not in banks for layer in entry['origin']['layers']]
+        # The existing three-contact stack is cut from the single and large stack masters.
+        self.assertEqual(len(generated),284)
+        stack=effects['s_chip_few']['origin']['layers']
+        single,large=(effects[k]['origin']['layers'][0] for k in ('s_chip_one','s_chip_stack'))
+        self.assertEqual([part['offset'] for part in stack],[0,840,1700])
+        for field in ('sourceSHA256','generationId'):
+            self.assertEqual([part[field] for part in stack],[single[field],large[field],single[field]])
+        originals=[layer for k,entry in effects.items() if entry['origin']['kind']=='elevenlabs-sfx' and k!='s_chip_few'
+                   for layer in entry['origin']['layers']]
+        self.assertEqual(len(originals),281)
+        self.assertEqual(len({layer['sourceSHA256'] for layer in originals}),281)
+        self.assertEqual(len({layer['generationId'] for layer in originals}),281)
         recorded=[layer for key in foley for layer in effects[key]['origin']['layers']]
         self.assertEqual(len(recorded),15)
         self.assertEqual(len({(part['sourceSHA256'],part['start'],part['end']) for part in recorded}),15)
@@ -358,9 +371,31 @@ class EffectAssetTests(unittest.TestCase):
                         self.assertGreater(np.sqrt(np.mean(edge**2)),.001)
                 else:
                     self.assertLess(np.max(np.abs(y[-round(.02*sr):])),.0001)
+                origin=entry['origin']
+                if ident in banks:
+                    end=0
+                    for key,clip in origin['clips'].items():
+                        self.assertNotIn(key,mix_keys)
+                        mix_keys.add(key)
+                        start=clip['start']
+                        self.assertGreaterEqual(start,end)
+                        self.assertFalse(np.any(pcm[end:start]))
+                        end=start+clip['frames']
+                        self.assertLess(end,len(pcm))
+                        samples=np.abs(y[start:end])
+                        self.assertGreater(np.max(samples),.003)
+                        self.assertLess(np.max(samples),.98)
+                        frames=np.flatnonzero(samples>np.max(samples)*.02)
+                        self.assertLess(frames[0]/sr,.6 if key.endswith(':cast') else .06)
+                        sources=[catalog['mixSources'][s] for s in clip['sources']]
+                        self.assertTrue(any(s.get('license')=='CC0 1.0' for s in sources))
+                        self.assertTrue(any('generated' in s.get('type','') for s in sources))
+                        for s in sources:
+                            self.assertRegex(s['sha256'],r'^[0-9a-f]{64}$')
+                    self.assertFalse(np.any(pcm[end:]))
+                    continue
                 activity=np.flatnonzero(np.abs(y)>peak*.01)
                 self.assertLess(activity[0]/sr,.15 if ident.startswith('s_ambient_') else .06)
-                origin=entry['origin']
                 if ident in foley:
                     self.assertEqual(origin['kind'],'cc0-foley')
                     collection='riding' if ident.startswith('s_hoof_') else 'doors'
@@ -387,7 +422,7 @@ class EffectAssetTests(unittest.TestCase):
                 else:
                     self.assertEqual(origin['promptInfluence'],.55)
                 parts=origin['layers']
-                self.assertEqual(len(parts),3 if ident=='s_fish_cast' else 1)
+                self.assertEqual(len(parts),3 if ident in ('s_fish_cast','s_chip_few') else 1)
                 if ident=='s_fish_cast':
                     self.assertEqual([part['file'].split('-')[0] for part in parts],['rod','line','lure'])
                     self.assertEqual([part['offset'] for part in parts],[0,round(.115*sr),round(.60*sr)])
@@ -411,6 +446,7 @@ class EffectAssetTests(unittest.TestCase):
             self.assertEqual(len({part['file'] for part in contacts}),4)
             self.assertTrue(all(part['file'].removeprefix('alt_').startswith(f'step_{surface}-')
                                 for part in contacts))
+        self.assertEqual(len(mix_keys),142)
         self.assertLess(sum(e['bytes'] for e in effects.values()),10*1024**2)
 
 

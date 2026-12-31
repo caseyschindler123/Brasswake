@@ -50,7 +50,7 @@ const Techniques = (() => {
     ['magery.blizzard', 'Blizzard', 90, 5, 'zone', 0.42, 18, 4, 1.75, 0.55, 10, 'Floor mark radius 1.5. Three cold pulses of 0.42× per target over 3 s, maximum three targets. Slow 20%.'],
     ['magery.life-drain', 'Life Drain', 90, 5, 'drain', 1, 14, 3, 1.2, 0.55, 8, '1× neutral. Restore 25% of damage dealt, up to 12 HP. Shares healing recovery.'],
     ['magery.blink', 'Blink', 92, 6, 'blink', 0, 12, 2, 0.45, 0.55, 7, 'Move at most two safe tiles along a visible clear path. No damage, invulnerability or aggro reset.'],
-    ['magery.force-wave', 'Force Wave', 92, 6, 'push', 0.9, 9, 3.5, 0.55, 0.55, 5, '0.90× neutral with a short push along a valid line.'],
+    ['magery.force-wave', 'Force Wave', 92, 6, 'push', 0.9, 9, 3.5, 0.55, 0.55, 5, '0.90× to one target. Push nearby ordinary foes up to 3 tiles and stagger them for 0.75 s.'],
     ['magery.chain-lightning', 'Chain Lightning', 95, 7, 'area', 1.25, 16, 4.5, 1.55, 0.55, 8, 'Shock 1.25× primary, 0.65× then 0.40× to separate nearby visible hostiles within two tiles per jump.'],
     ['magery.mana-siphon', 'Mana Siphon', 95, 7, 'siphon', 0.85, 4, 4.25, 0.8, 0.55, 6, '0.85×. Restore up to 10 mana on a caster hit.'],
     ['magery.unwrite', 'Unwrite', 95, 9, 'disrupt', 1.7, 18, 5.5, 1.5, 0.55, 8, '1.70× and disrupt the next attack.'],
@@ -117,7 +117,7 @@ const Techniques = (() => {
   };
   const forms = {
     cleave:['arc',1.35], volley:['fan',5], scorch:['cone',3], whirlwind:['ring',1.35], rift:['lane',2.3],
-    earthshock:['ring',1.35], 'chain-lightning':['chain',2], 'poison-cloud':['field',1], blizzard:['field',1.5],
+    'force-wave':['ring',3.5], earthshock:['ring',1.35], 'chain-lightning':['chain',2], 'poison-cloud':['field',1], blizzard:['field',1.5],
     meteor:['field',1.5], aftershock:['field',.5], 'ice-lance':['lane',6], 'lightning-bolt':['lane',4.5]
   };
   const elements = { fireball:'fire', 'flame-touch':'fire', scorch:'fire', meteor:'fire', 'ice-lance':'cold',
