@@ -806,35 +806,74 @@
   }
 
   const householdEquipmentImages=new WeakMap();
+  function householdEquipmentImage(item){
+    if(!item?.slot||!item.stats)return null;
+    let equipment=householdEquipmentImages.get(item);
+    if(!equipment){
+      const url=equipmentIcon(item);
+      if(!url)return null;
+      equipment=new Image();
+      equipment.src=url;
+      householdEquipmentImages.set(item,equipment);
+    }
+    return equipment.naturalWidth?equipment:null;
+  }
+  // Inventory painting span and centre offsets in scene units, keyed by weapon variant.
+  const rackFit={
+    0:[15.3,0,1.05],3:[16.3,.55,.32],4:[17,.45,.65],6:[16.3,.45,1.05],
+    14:[13.9,0,.9],15:[17,0,1.55],16:[13.6,0,.55],
+    25:[16,0,1.76],26:[16,0,1.76],27:[9.55,0,.43],30:[17,0,1.55],
+    standard:[16.3,0,1.05]
+  };
   function householdMountPaint(g,home,piece,geo,project) {
+    // This live layer repaints independently of the terrain and building caches.
+    const atlas=img('estates/household-displays.png',false,false);
+    const item=geo.fitted?.payload?.value;
+    const equipment=householdEquipmentImage(item);
+    if(!atlas.ok)return;
     const rack=piece.shape==='rack',tier=Number((piece.payload?.key||piece.finish||'0').slice(-1));
-    const wood=['#70452c','#582d24','#282637'][tier], trim=['#be8956','#d9aa56','#f5d799'][tier];
+    if(!Number.isInteger(tier)||tier>2)return;
     const rear=rack&&piece.transform.y<1&&geo.turn===0&&home.blueprint&&tallyView;
-    const [x,y]=project(geo.x,rear?.015:geo.y,geo.z*1.5);
+    const row=rear?.015:geo.y,elevation=geo.z*1.5;
+    const [x,y]=project(geo.x,row,elevation);
     g.translate(x,y);
+    g.imageSmoothingEnabled=true;
+    if(rack){
+      // Shear both paintings onto the same wall plane as the neighboring frames.
+      if(tallyView){
+        const [u,v]=geo.turn%2?project(geo.x,row-1,elevation):project(geo.x+1,row,elevation);
+        if(Math.abs(u-x)>.01)g.transform(1,(v-y)/(u-x),0,1,0,0);
+      }
+      g.translate(0,rear?2:-1);
+      if(geo.turn>1)g.scale(-1,1);
+      g.drawImage(atlas.im,tier*512+16,48,480,272,-13,-8.83,26,16.2);
+      if(!equipment)return;
+      const [size,dx,dy]=rackFit[item.v]||rackFit.standard;
+      g.translate(dx,dy);
+      if(item.v===3)g.scale(1,-1); // broad axe blade up
+      if(item.v===27){ // crossbow is upright in the Bag
+        g.scale(1.61,1);
+        g.rotate(Math.PI/2);
+      }else g.rotate(Math.PI/4);
+      g.imageSmoothingEnabled=zoom<3.5;
+      g.drawImage(equipment,-size/2,-size/2,size,size);
+      return;
+    }
     if(geo.turn>1)g.scale(-1,1);
     if(geo.turn%2)g.scale(.82,1);
-    g.fillStyle='#231b1a';
-    if(rack){
-      g.fillRect(-9,-12,18,11);
-      g.fillStyle=wood;g.fillRect(-8,-11,16,9);
-      g.fillStyle=trim;g.fillRect(-8,-11,16,1);
-      for(const dx of [-6,5])g.fillRect(dx,-7,1,3);
-    }else{
-      g.fillRect(-6,-2,12,2);g.fillRect(-2,-18,4,17);
-      g.fillStyle=wood;g.fillRect(-5,-3,10,2);g.fillRect(-1,-18,2,16);
-      g.fillRect(-6,-15,12,3);g.fillStyle=trim;
-      g.fillRect(-5,-3,10,1);g.fillRect(-6,-15,12,1);g.fillRect(-1,-19,2,2);
-    }
-    if(tier>0){
-      g.fillStyle=trim;
-      for(const dx of [-1,1])g.fillRect(dx*(rack?8:5)-.5,rack?-11:-16,1.5,3);
-    }
-    if(geo.fitted){
-      g.translate(0,rack?-6:-10);
-      if(rack)g.rotate(Math.PI/4);
-      householdPiecePaint(g,home,geo.fitted,{turn:0,x:0,y:0,z:0},()=>[0,7]);
-    }
+    const robe=equipment&&/robe/i.test(item.equipment?.baseName||item.name);
+    const left=tier*512+64;
+    if(robe){
+      // Hide the ends of the hanger under a long robe. Keep the pedestal full width.
+      const split=184,offset=21.85*split/632;
+      g.drawImage(atlas.im,left+112,336,160,split,-2.475,-20.75,4.95,offset);
+      g.drawImage(atlas.im,left,336+split,384,632-split,-5.94,-20.75+offset,11.88,21.85-offset);
+    }else g.drawImage(atlas.im,left,336,384,632,-5.94,-20.75,11.88,21.85);
+    if(!equipment)return;
+    const w=robe?19:16.25,h=robe?17.8:16.25;
+    g.translate(0,robe?-10.95:-11.55);
+    g.imageSmoothingEnabled=zoom<3.5;
+    g.drawImage(equipment,-w/2,-h/2,w,h);
   }
   function householdPiecePaint(g,home,piece,geo,project){
     if(piece.shape==='stand'||piece.shape==='rack')return householdMountPaint(g,home,piece,geo,project);
@@ -902,19 +941,11 @@
       produce:'apple',food:'loaf',frame:'scroll',trophy:'trophy'})[piece.shape];
     const icon=AD?.icons?.at[piece.icon]||AD?.icons?.at[fallback];
     const item=piece.payload?.store==='inv'?piece.payload.value:null;
-    let equipment=item&&householdEquipmentImages.get(item);
-    if(item?.slot&&item.stats&&!equipment){
-      const url=equipmentIcon(item);
-      if(url){
-        equipment=new Image();
-        equipment.src=url;
-        householdEquipmentImages.set(item,equipment);
-      }
-    }
-    const size=piece.transform?.kind==='fitted'?14:piece.shape==='weapon'?13:piece.shape==='cup'?7:9;
+    const equipment=householdEquipmentImage(item);
+    const size=piece.shape==='weapon'?13:piece.shape==='cup'?7:9;
     g.translate(sx,sy-size/2);
     if(piece.shape==='weapon')g.rotate(geo.turn*Math.PI/2);
-    if(equipment?.naturalWidth)g.drawImage(equipment,-size/2,-size/2,size,size);
+    if(equipment)g.drawImage(equipment,-size/2,-size/2,size,size);
     else if(icon&&atlas.ok){
       const cell=atlas.im.width/16;
       g.drawImage(atlas.im,icon[0]*cell,icon[1]*cell,cell,cell,-size/2,-size/2,size,size);
