@@ -175,6 +175,29 @@ test('a forecast cannot authorize boarding, retain canceled work or outlive chan
   assert.equal(canceled.view.seaPlans.size,0);
 });
 
+test('arrival releases the search even when the fleet fills, and never skips a changed or unfinished crossing',()=>{
+  const full=approach({large:true,frozen:true});
+  full.step();
+  for(const a of full.view.roster.people.slice(0,4)){
+    a.hp=10;a.voyage={at:[10,10],to:[12,12],heading:6};
+  }
+  assert.equal(full.board(),false);
+  assert.equal(full.jobs[0].reason,'cancelled');
+  assert.equal(full.view.seaPlans.size,0);
+  const early=approach();
+  early.step(2046);
+  assert.equal(early.jobs[0].expanded,2);
+  assert.equal(early.board(),true);
+  assert.equal(early.jobs[0].reason,'cancelled');
+  assert.equal(early.jobs[1].reason,'found');
+  const freeze=approach();
+  freeze.step();
+  for(let y=0;y<freeze.world.h;y++)freeze.world.hydrology.ice.set(y*freeze.world.w+15,'stable');
+  freeze.world.hydrology.iceRevision++;
+  assert.equal(freeze.board(),false);
+  assert.equal(freeze.jobs[1].reason,'exhausted');
+});
+
 test('one traveler-owned hull reserves its destination and sails actual connected water before landfall',()=>{
   const {scene,traveler,link,view,runtime,playerBoats}=fixture();
   assert.equal(scene.beginTravelerVoyage(view,traveler,runtime,link,'from',null),true);

@@ -54,23 +54,33 @@
 
   // The last walk to the wharf already identifies both water tiles. Only
   // prepare the terrain search. Ownership, traffic and berths are live checks.
+  function takeTravelerSeaPlan(view,id){
+    const plan=view.seaPlans?.get(id);
+    if(plan){
+      view.seaPlans.delete(id);
+      plan.job?.cancel();
+    }
+    return plan;
+  }
+
   function planTravelerSeaLeg(view,a,rt){
     const plans=view.seaPlans??=new Map();
-    plans.get(a.id)?.job?.cancel();
-    plans.delete(a.id);
+    takeTravelerSeaPlan(view,a.id);
     if(plans.size>=travelerVesselLimit)return;
     const {link,side}=rt.seaLink;
     const start=link[side+'Water'].slice(),end=(side==='from'?link.toWater:link.fromWater).slice();
     const m=world, water=m.boatWater, bridges=m.bridgeWater, rivers=m.riverNavigation;
     const ice=m.hydrology?.ice, revision=m.hydrology?.iceRevision;
     const sea=rt.seaLink,leg=a.leg;
+    const same=(point,expected)=>point?.[0]===expected[0]&&point[1]===expected[1];
     // Channel and clearance maps are built once per world. Ice changes in play.
     const current=()=>world===m&&view.map===map&&m.boatWater===water&&m.bridgeWater===bridges&&
       m.riverNavigation===rivers&&ice===m.hydrology?.ice&&revision===m.hydrology?.iceRevision&&
       view.roster.people[a.id]===a&&view.runtime.get(a.id)===rt&&a.hp>0&&!a.voyage&&
       a.life===rt.life&&a.trip===rt.trip&&a.leg===leg&&rt.seaLink===sea&&rt.landing&&
-      !walkDistance(start,link[side+'Water'])&&!walkDistance(end,side==='from'?link.toWater:link.fromWater);
-    plans.set(a.id,{start,end,current,sea,rt});
+      sea.link===link&&sea.side===side&&same(link[side+'Water'],start)&&
+      same(side==='from'?link.toWater:link.fromWater,end);
+    plans.set(a.id,{start,end,current,sea,rt,actor:a});
   }
 
   function cancelTravelerSeaPlans(view){
@@ -83,8 +93,7 @@
     let next;
     for(const [id,plan] of plans){
       if(!plan.current()||!plan.rt.path){
-        plan.job?.cancel();
-        plans.delete(id);
+        takeTravelerSeaPlan(view,id);
       }else if(!next&&plan.path===undefined)next=plan;
     }
     // Land jobs always go first. At most one sea job holds search pages.
@@ -110,16 +119,13 @@
   }
 
   function beginTravelerVoyage(view,actor,runtime,link,side,entity){
+    const plan=takeTravelerSeaPlan(view,actor.id);
     if(!link?.fromWater||!link.toWater||actor.id%3!==0||actor.voyage||actor.wait||
       travelerFleet(false,view.roster).length>=travelerVesselLimit)return false;
     const from=link[side], start=link[side+'Water'];
     const opposite=side==='from'?'to':'from', landing=link[opposite], end=link[opposite+'Water'];
-    const plan=view.seaPlans?.get(actor.id);
-    const prepared=plan&&plan.sea.link===link&&plan.sea.side===side&&plan.current();
-    if(plan){
-      view.seaPlans.delete(actor.id);
-      plan.job?.cancel();
-    }
+    const prepared=plan&&plan.actor===actor&&plan.rt===runtime&&plan.sea.link===link&&
+      plan.sea.side===side&&plan.current();
     const heading=D8(end[0]-start[0],end[1]-start[1]);
     actor.voyage={link:link.id,board:from.slice(),start:start.slice(),at:start.slice(),
       to:end.slice(),landing:landing.slice(),heading,progress:0,failures:0};
