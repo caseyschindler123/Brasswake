@@ -4,6 +4,10 @@ Start with the [playable scene map](pilgrimage/README.md#checking-a-playable-sce
 
 Use [05_CODING_WORKFLOW.md](05_CODING_WORKFLOW.md) for current gates and scope-based criteria, with current checks selected from the inventory. A wording edit does not by itself require a complete profession journey; changed teaching, branch/checkpoint or progression behavior needs its affected checks under the current gate. Direct Dev setup does not prove an earned first-day path. Historical case counts and observations in this register describe the original releases and are not instructions to rerun every case for every edit.
 
+## Circle questions and retries, December 31, 2026
+
+All eight monastery questions matched the playable exercises and accepted their worked answers in desktop Chromium and emulated phone WebKit. A synthetic character entered each hall directly, chose **Talk to the master** and opened **Study the local exercise**. After an incorrect answer in Circle II, leaving and returning restored the draft. In Circle III the correct totals with a different filter produced a hint about the required technique. The question itself kept the syntax hidden. After success, **Try again** cleared the previous answer. This check skipped travel and unlocks and used no physical phone.
+
 ## Reid’s starter kits, December 31, 2026
 
 Reid gave both workshop kits during Alchemy, kept the same tools on a repeat visit and redirected a character with a banked pole before the pier lesson. The [nursery journey](../qa/journey/walk-ashore.cjs) starts with a prepared character after the first SQL lesson. In phone Chromium it used the nameplate and activity choices, read the five first-visit passages, verified one tool in each kit on both visits and checked that fishing stayed inactive at the nursery. This isolates the handoff from the earned first-day route.

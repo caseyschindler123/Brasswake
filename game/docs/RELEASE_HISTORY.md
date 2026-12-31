@@ -4,6 +4,28 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Poker judgment, cash visits and SQL practice
+
+On 2026-12-31 UTC [PR #141](https://github.com/caseyschindler123/Brasswake/pull/141) shipped `090c4b42a58fcd2a0c4f5fdf13daf971a63bae16`. [Poker opponents](systems/card-room.md) weigh recent public bets and showdowns, forget earlier impressions and can lose focus. Cash players can exhaust a reserve, leave ahead or return from a break. Folding makes a soft card sound. [SQL exercises](systems/sql-mastery.md) describe the work in plain English. The [editor](systems/menus.md) places insert buttons before optional table details.
+
+[Examination](https://github.com/caseyschindler123/Brasswake/actions/runs/52933271400) passed 811 developer checks and 208 browser journeys. The three builds matched. Local tests compared 32,400 deals per version and checked 4,800 more hands with cash turnover. These simulations test game behavior only. Direct monastery visits covered all eight exercises, saved drafts and feedback after submission.
+
+[Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52939402788) published the tested archive once. All 27 hosted checks passed across desktop Chromium and emulated Chromium and WebKit phones. Phone Chromium repeated its hosted checks after two HTTP 503 responses for the estate wall catalog during arrival. The recovered asset, public HTML, game script, SQL engine, offline manifest and service worker matched the archive. No physical phone was tested.
+
+- HTML SHA-256 `5b9d7dd6a0e7016cb0a78fa37eda6730cbac0b4080abe4b2219da0cb6fbcc9cf`
+- Archive SHA-256 `6a6aa5ad5929d69458dbf080ce879d3fff7446d7aab910e36f7d4b416e492fec`
+
+## Freeform bag, skill tomes and the quest book
+
+On 2026-12-31 UTC [PR #139](https://github.com/caseyschindler123/Brasswake/pull/139) shipped `cf7e1414cfd0f62ca2e397768d79db80f4fd5eec`. The [Bag](systems/inventory.md) keeps eight general pockets over loose items. Players can overlap items, preview worn equipment, choose a shield directly and move supplies into blessed kits. Reid introduces the kits. Monasteries issue skill tomes at rank 50. The [quickbar](systems/menus.md) stays accessible in the menus and accepts assignments while the field lock is hidden. Character points sit alongside attributes and skills. The [quest book](story/pilgrimage.md) keeps accepted work together and preserves paid receipts on cancellation.
+
+[Examination](https://github.com/caseyschindler123/Brasswake/actions/runs/52924346873) passed all 208 browser journeys. Earlier checks led to transparent loose scrolls, [protected desert herd ranges](world/wilderness.md) during ridge fitting and explicit waits for Reid’s nameplate and dialogue turns. The original field assertion, time limits and performance budgets remain in force. A separate nursery journey checks starting equipment, repeat visits and a banked pole.
+
+[Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52929760181) passed 27 hosted journeys across desktop Chromium and emulated phones in Chromium and WebKit. The public receipt, served HTML, game script, offline manifest and service worker matched. The local directional comparison at 115% zoom showed a median 95th-percentile frame interval of 33.4 ms for both builds on both profiles. Broader routes varied. No physical phone was tested.
+
+- HTML SHA-256 `cd10a327a5c144a89c51d2ef630bb20e32a18ae5c5018d6f635160e1287b0f8a`
+- Archive SHA-256 `9f39d935b286f2f02ddc22efa39f392ab86f97cc1e55bc99d76da385a3de3136`
+
 ## Painted combat, recorded effects and the field controls
 
 On 2026-12-31 UTC [PR #137](https://github.com/caseyschindler123/Brasswake/pull/137) shipped `2171206b59f25fbf1bc5e7169381b267efff9450`. [Combat](systems/combat.md) uses directional paintings and the existing character poses. Force Wave pushes nearby eligible monsters up to three open tiles and damages only its original target. The [quickbar](systems/menus.md) has action paintings, radial cooldowns and a two-state lock. The clock opens a compact [Almanac](world/calendar.md). [Recorded combat and poker effects](systems/audio.md) cover 90 actions with 142 clips across 38 banks. Arrow hits sound on contact. Walking, doors, wildlife and environmental recordings are unchanged.

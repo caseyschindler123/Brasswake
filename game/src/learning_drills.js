@@ -94,7 +94,7 @@ const LearningDrills = {
   c302: {
     r: 3,
     title: "Value of Stock",
-    ask: "Calculate the total cost of inventory on hand. Multiply each item’s stock_qty by its unit_cost and sum the results.",
+    ask: "Calculate the total cost of inventory on hand. Value each item at its unit cost.",
     ret: "total",
     sql: "SELECT SUM(stock_qty * unit_cost) FROM inventory_items",
     kind: "read"
@@ -143,7 +143,7 @@ const LearningDrills = {
   c307: {
     r: 3,
     title: "Repeat Customers",
-    ask: "Use HAVING to find accounts with at least 14 sales orders. Show account ID and order count, highest count first.",
+    ask: "Count sales orders by account. Keep only accounts with at least 14 orders. Show account ID and order count, highest count first.",
     ret: "account_id, sales_orders",
     sql: "SELECT account_id, COUNT(*) FROM sales_orders GROUP BY account_id HAVING COUNT(*) >= 14 ORDER BY COUNT(*) DESC",
     kind: "read",
@@ -185,7 +185,7 @@ const LearningDrills = {
   c403: {
     r: 4,
     title: "Order Lines in Sequence",
-    ask: "For order 1078, show the line number, item name, quantity and discounted line total in line number order. Calculate each total as qty * unit_price * (1 - discount) using the sales order line price.",
+    ask: "For order 1078, show the line number, item name, quantity and discounted line total in line number order. Use the quantity, price and discount on each sales order line.",
     ret: "line_no, item name, qty, line_total",
     sql: "SELECT ol.line_no, i.name, ol.qty, ol.qty * ol.unit_price * (1 - ol.discount) AS line_total FROM sales_order_lines ol JOIN inventory_items i ON i.item_id = ol.item_id WHERE ol.order_id = 1078 ORDER BY ol.line_no",
     kind: "read",
@@ -194,7 +194,7 @@ const LearningDrills = {
   c405: {
     r: 4,
     title: "Sales by Account",
-    ask: "Show the account name and net sales of the ten accounts with the highest sales on ‘Shipped’ orders, highest first. Sum qty * unit_price * (1 - discount) across each account’s sales order lines.",
+    ask: "Show the account name and net sales of the ten accounts with the highest sales on ‘Shipped’ orders, highest first. Total the line values after discounts for each account.",
     ret: "name, amount",
     sql: "SELECT c.name, SUM(ol.qty * ol.unit_price * (1 - ol.discount)) AS net_sales FROM customer_accounts c JOIN sales_orders o ON o.account_id = c.account_id JOIN sales_order_lines ol ON ol.order_id = o.order_id WHERE o.status = 'Shipped' GROUP BY c.account_id, c.name ORDER BY net_sales DESC LIMIT 10",
     kind: "read",
@@ -203,7 +203,7 @@ const LearningDrills = {
   c406: {
     r: 4,
     title: "Sales by Category",
-    ask: "Show each item category and its net sales on ‘Shipped’ orders, highest first. Sum qty * unit_price * (1 - discount) across sales order lines.",
+    ask: "Show each item category and its net sales on ‘Shipped’ orders, highest first. Total the line values after discounts.",
     ret: "category, amount",
     sql: "SELECT i.category, SUM(ol.qty * ol.unit_price * (1 - ol.discount)) AS net_sales FROM sales_order_lines ol JOIN sales_orders o ON o.order_id = ol.order_id JOIN inventory_items i ON i.item_id = ol.item_id WHERE o.status = 'Shipped' GROUP BY i.category ORDER BY net_sales DESC",
     kind: "read",
@@ -212,7 +212,7 @@ const LearningDrills = {
   c407: {
     r: 4,
     title: "Accounts With and Without Orders",
-    ask: "Use LEFT JOIN to show each account’s name and number of orders, including accounts with zero orders. Sort by order count, lowest first.",
+    ask: "Match orders to the full list of accounts. Show each account’s name and number of orders, including accounts with zero orders. Sort by order count, lowest first.",
     ret: "name, sales_orders",
     sql: "SELECT c.name, COUNT(o.order_id) AS sales_orders FROM customer_accounts c LEFT JOIN sales_orders o ON o.account_id = c.account_id GROUP BY c.account_id, c.name ORDER BY sales_orders",
     kind: "read",
@@ -247,7 +247,7 @@ const LearningDrills = {
   c410: {
     r: 4,
     title: "Employees and Managers",
-    ask: "List each employee’s name and manager’s name. Show NULL for employees with no manager.",
+    ask: "List each employee’s name and manager’s name. Leave the manager’s name missing for employees with no manager.",
     ret: "employee, manager",
     sql: "SELECT e.name, m.name FROM sales_staff e LEFT JOIN sales_staff m ON m.staff_id = e.manager_id",
     kind: "read"
@@ -255,7 +255,7 @@ const LearningDrills = {
   c501: {
     r: 5,
     title: "Stock Labels",
-    ask: "Show each item’s name, stock quantity and stock status. Use CASE to return ‘Out’ for zero stock, ‘Reorder’ for other quantities below the reorder point and ‘OK’ otherwise.",
+    ask: "Show each item’s name, stock quantity and stock status. Use ‘Out’ for zero stock, ‘Reorder’ for other quantities below the reorder point and ‘OK’ otherwise.",
     ret: "name, stock_qty, verdict",
     sql: "SELECT name, stock_qty, CASE WHEN stock_qty = 0 THEN 'Out' WHEN stock_qty < reorder_point THEN 'Reorder' ELSE 'OK' END AS verdict FROM inventory_items",
     kind: "read",
@@ -272,7 +272,7 @@ const LearningDrills = {
   c503: {
     r: 5,
     title: "Markup Percent",
-    ask: "Show the names and markup percentages of the ten items with the highest markup, highest first. Calculate (unit_price - unit_cost) * 100 / unit_cost and round to one decimal place.",
+    ask: "Show the names and markup percentages of the ten items with the highest markup, highest first. Express the increase from unit cost to unit price as a percentage of cost, rounded to one decimal place.",
     ret: "name, markup_pct",
     sql: "SELECT name, ROUND((unit_price - unit_cost) * 100 / unit_cost, 1) AS markup_pct FROM inventory_items ORDER BY markup_pct DESC LIMIT 10",
     kind: "read",
@@ -332,7 +332,7 @@ const LearningDrills = {
   c508: {
     r: 5,
     title: "Past-Due Invoices by Age",
-    ask: "Use CASE to group invoices with no payment date by days overdue on 2026-06-30. Use ‘Current’ for invoices due that day or later and ‘1-30’, ‘31-60’ or ‘61+’ for overdue invoices. Show each label, invoice count and total balance (amount minus amount_paid).",
+    ask: "Group invoices with no payment date by days overdue on 2026-06-30. Use ‘Current’ for invoices due that day or later and ‘1-30’, ‘31-60’ or ‘61+’ for overdue invoices. Show each label, invoice count and total unpaid balance.",
     ret: "bucket, billing_invoices, open_balance",
     sql: "SELECT CASE WHEN due_date >= '2026-06-30' THEN 'Current' WHEN julianday('2026-06-30') - julianday(due_date) <= 30 THEN '1-30' WHEN julianday('2026-06-30') - julianday(due_date) <= 60 THEN '31-60' ELSE '61+' END AS bucket, COUNT(*), SUM(amount - amount_paid) FROM billing_invoices WHERE paid_date IS NULL GROUP BY bucket",
     kind: "read",
@@ -367,7 +367,7 @@ const LearningDrills = {
   c604: {
     r: 6,
     title: "Accounts With Overdue Invoices",
-    ask: "Use EXISTS to find accounts with at least one invoice due before 2026-06-30 with no payment date. List the account names A to Z.",
+    ask: "Check whether each account has any invoices due before 2026-06-30 with no payment date. List qualifying account names A to Z.",
     ret: "name",
     sql: "SELECT c.name FROM customer_accounts c WHERE EXISTS (SELECT 1 FROM billing_invoices i WHERE i.account_id = c.account_id AND i.paid_date IS NULL AND i.due_date < '2026-06-30') ORDER BY c.name",
     kind: "read",
@@ -393,7 +393,7 @@ const LearningDrills = {
   c606: {
     r: 6,
     title: "Largest Shipped Orders",
-    ask: "Use a CTE to total each ‘Shipped’ order after line discounts. Show order ID, account name and total for the five largest orders, highest total first.",
+    ask: "In a named step, total each ‘Shipped’ order after line discounts. Show order ID, account name and total for the five largest orders, highest total first.",
     ret: "order_id, account, total",
     sql: "WITH order_totals AS (SELECT o.order_id, o.account_id, SUM(ol.qty * ol.unit_price * (1 - ol.discount)) AS total FROM sales_orders o JOIN sales_order_lines ol ON ol.order_id = o.order_id WHERE o.status = 'Shipped' GROUP BY o.order_id, o.account_id) SELECT t.order_id, c.name, t.total FROM order_totals t JOIN customer_accounts c ON c.account_id = t.account_id ORDER BY t.total DESC LIMIT 5",
     kind: "read",
@@ -403,7 +403,7 @@ const LearningDrills = {
   c607: {
     r: 6,
     title: "Above-Average Net Sales",
-    ask: "Use a CTE to total net sales after line discounts for each account with ‘Shipped’ orders. Show account names and totals above the average of those account totals, highest first.",
+    ask: "In a named step, total net sales after line discounts for each account with ‘Shipped’ orders. Show account names and totals above the average of those account totals, highest first.",
     ret: "name, amount",
     sql: "WITH rev AS (SELECT c.account_id, c.name, SUM(ol.qty * ol.unit_price * (1 - ol.discount)) AS net_sales FROM customer_accounts c JOIN sales_orders o ON o.account_id = c.account_id JOIN sales_order_lines ol ON ol.order_id = o.order_id WHERE o.status = 'Shipped' GROUP BY c.account_id, c.name) SELECT name, net_sales FROM rev WHERE net_sales > (SELECT AVG(net_sales) FROM rev) ORDER BY net_sales DESC",
     kind: "read",
@@ -422,7 +422,7 @@ const LearningDrills = {
   c610: {
     r: 6,
     title: "Open Balances Above 25% of Credit Limit",
-    ask: "Find accounts with an open balance above 25% of their credit limit. Sum amount minus amount_paid for invoices with no payment date. Show account name, credit limit and open balance, largest balance first.",
+    ask: "Find accounts with an open balance above 25% of their credit limit. Total the unpaid amounts on invoices with no payment date. Show account name, credit limit and open balance, largest balance first.",
     ret: "name, credit_limit, open_balance",
     sql: "WITH bal AS (SELECT account_id, SUM(amount - amount_paid) AS open_balance FROM billing_invoices WHERE paid_date IS NULL GROUP BY account_id) SELECT c.name, c.credit_limit, b.open_balance FROM customer_accounts c JOIN bal b ON b.account_id = c.account_id WHERE b.open_balance > 0.25 * c.credit_limit ORDER BY b.open_balance DESC",
     kind: "read",
@@ -431,7 +431,7 @@ const LearningDrills = {
   c701: {
     r: 7,
     title: "Rank Items by Price",
-    ask: "Use a window function to rank items in ‘Tools’ by unit price, highest first. Give ties the same rank and leave gaps. Show item name, unit price and rank.",
+    ask: "Rank items in ‘Tools’ by unit price, highest first. Give ties the same rank and leave gaps. Show item name, unit price and rank.",
     ret: "name, unit_price, price_rank",
     sql: "SELECT name, unit_price, RANK() OVER (ORDER BY unit_price DESC) FROM inventory_items WHERE category = 'Tools'",
     kind: "read",
@@ -440,7 +440,7 @@ const LearningDrills = {
   c702: {
     r: 7,
     title: "Rank Within Category",
-    ask: "Use a window function to rank items by unit price within each category, highest first. Give ties the same rank and leave gaps. Show category, item name, unit price and rank.",
+    ask: "Rank items by unit price within each category, highest first. Give ties the same rank and leave gaps. Show category, item name, unit price and rank.",
     ret: "category, name, unit_price, price_rank",
     sql: "SELECT category, name, unit_price, RANK() OVER (PARTITION BY category ORDER BY unit_price DESC) FROM inventory_items",
     kind: "read",
@@ -449,7 +449,7 @@ const LearningDrills = {
   c703: {
     r: 7,
     title: "Top Two per Category",
-    ask: "Use a window function to select the two most expensive items in each category. Show category, item name and unit price.",
+    ask: "Number the items within each category by unit price, highest first. Show category, item name and unit price for the first two in each category.",
     ret: "category, name, unit_price",
     sql: "WITH r AS (SELECT category, name, unit_price, ROW_NUMBER() OVER (PARTITION BY category ORDER BY unit_price DESC) AS rn FROM inventory_items) SELECT category, name, unit_price FROM r WHERE rn <= 2",
     kind: "read",
@@ -458,7 +458,7 @@ const LearningDrills = {
   c707: {
     r: 7,
     title: "Latest Order per Account",
-    ask: "Use a window function to find each account’s latest order. Break ties by higher order ID. Show account ID, order ID and order date.",
+    ask: "Number each account’s orders by date, newest first. Break ties by higher order ID. Show account ID, order ID and order date for the first order in each account.",
     ret: "account_id, order_id, order_date",
     sql: "WITH r AS (SELECT account_id, order_id, order_date, ROW_NUMBER() OVER (PARTITION BY account_id ORDER BY order_date DESC, order_id DESC) AS rn FROM sales_orders) SELECT account_id, order_id, order_date FROM r WHERE rn = 1",
     kind: "read",
@@ -467,7 +467,7 @@ const LearningDrills = {
   c704: {
     r: 7,
     title: "Running Sales Total",
-    ask: "Use a window function to report monthly net sales and running net sales on ‘Shipped’ orders from 2026-01-01 onward. Show month as YYYY-MM, monthly sales after line discounts and running total, earliest month first.",
+    ask: "Include only ‘Shipped’ orders from 2026-01-01 onward. Show month as YYYY-MM, monthly sales after line discounts and running total, earliest month first.",
     ret: "month, amount, running_total",
     sql: "WITH m AS (SELECT strftime('%Y-%m', o.order_date) AS month, SUM(ol.qty * ol.unit_price * (1 - ol.discount)) AS net_sales FROM sales_orders o JOIN sales_order_lines ol ON ol.order_id = o.order_id WHERE o.status = 'Shipped' AND o.order_date >= '2026-01-01' GROUP BY month) SELECT month, net_sales, SUM(net_sales) OVER (ORDER BY month) FROM m ORDER BY month",
     kind: "read",
@@ -477,7 +477,7 @@ const LearningDrills = {
   c706: {
     r: 7,
     title: "Share Within Category",
-    ask: "Use a window function to show each item’s category, name, quantity in stock and percentage of its category’s total stock. Round the percentage to one decimal place.",
+    ask: "Show each item’s category, name, quantity in stock and percentage of its category’s total stock. Round the percentage to one decimal place.",
     ret: "category, name, stock_qty, pct_of_category",
     sql: "SELECT category, name, stock_qty, ROUND(100.0 * stock_qty / SUM(stock_qty) OVER (PARTITION BY category), 1) FROM inventory_items",
     kind: "read",
@@ -486,7 +486,7 @@ const LearningDrills = {
   c709: {
     r: 7,
     title: "Moving Average",
-    ask: "For ‘Shipped’ orders, show the month as YYYY-MM, net sales after line discounts and the average of that total and up to two preceding monthly totals. Use a window function, round the average to two decimal places and sort by month, earliest first.",
+    ask: "For ‘Shipped’ orders, show the month as YYYY-MM, net sales after line discounts and the average of that total and up to two preceding monthly totals. Round the average to two decimal places and sort by month, earliest first.",
     ret: "month, amount, moving_avg",
     sql: "WITH m AS (SELECT strftime('%Y-%m', o.order_date) AS month, SUM(ol.qty * ol.unit_price * (1 - ol.discount)) AS net_sales FROM sales_orders o JOIN sales_order_lines ol ON ol.order_id = o.order_id WHERE o.status = 'Shipped' GROUP BY month) SELECT month, net_sales, ROUND(AVG(net_sales) OVER (ORDER BY month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2) FROM m ORDER BY month",
     kind: "read",
@@ -496,7 +496,7 @@ const LearningDrills = {
   c705: {
     r: 7,
     title: "Month over Month",
-    ask: "For ‘Shipped’ orders, show the month as YYYY-MM, net sales after line discounts and the change from the previous month with sales. Use a window function and show NULL for the first change. Sort by month, earliest first.",
+    ask: "For ‘Shipped’ orders, show the month as YYYY-MM, net sales after line discounts and the change from the previous month with sales. Leave the change missing for the first month. Sort by month, earliest first.",
     ret: "month, amount, change",
     sql: "WITH m AS (SELECT strftime('%Y-%m', o.order_date) AS month, SUM(ol.qty * ol.unit_price * (1 - ol.discount)) AS net_sales FROM sales_orders o JOIN sales_order_lines ol ON ol.order_id = o.order_id WHERE o.status = 'Shipped' GROUP BY month) SELECT month, net_sales, net_sales - LAG(net_sales) OVER (ORDER BY month) FROM m ORDER BY month",
     kind: "read",
@@ -506,7 +506,7 @@ const LearningDrills = {
   c801: {
     r: 8,
     title: "Add a Customer Account",
-    ask: "Add ‘Pale Harbor Supply’ to the practice table customer_accounts as account 37. Use city ‘Portland’, region ‘Coast’, tier ‘Bronze’, credit limit 1500 and opening date 2026-06-30. Leave rep_id NULL.",
+    ask: "Add ‘Pale Harbor Supply’ to the practice table customer_accounts as account 37. Use city ‘Portland’, region ‘Coast’, tier ‘Bronze’, credit limit 1500 and opening date 2026-06-30. Leave rep_id unset.",
     ret: null,
     sql: "INSERT INTO customer_accounts (account_id, name, city, region, tier, credit_limit, opened_date, rep_id) VALUES (37, 'Pale Harbor Supply', 'Portland', 'Coast', 'Bronze', 1500, '2026-06-30', NULL)",
     check: "SELECT * FROM customer_accounts WHERE account_id >= 35 ORDER BY account_id",
@@ -561,7 +561,7 @@ const LearningDrills = {
   c805: {
     r: 8,
     title: "Create a Watchlist",
-    ask: "Create a practice table named watchlist with an INTEGER primary key account_id, a required TEXT column reason and a nullable TEXT column added_date.",
+    ask: "Create a practice table named watchlist with an integer primary key account_id, a required text column reason and an optional text column added_date.",
     ret: null,
     sql: "CREATE TABLE watchlist (account_id INTEGER PRIMARY KEY, reason TEXT NOT NULL, added_date TEXT)",
     check: "SELECT name, pk, \"notnull\" FROM pragma_table_info('watchlist') ORDER BY cid",
@@ -570,7 +570,7 @@ const LearningDrills = {
   c809: {
     r: 8,
     title: "Outstanding Invoice View",
-    ask: "Create a practice view named open_receivables for invoices with no payment date. Show invoice_id, account_id, due_date and amount minus amount_paid as balance.",
+    ask: "Create a practice view named open_receivables for invoices with no payment date. Show invoice_id, account_id, due_date and the unpaid amount as balance.",
     ret: null,
     sql: "CREATE VIEW open_receivables AS SELECT invoice_id, account_id, due_date, amount - amount_paid AS balance FROM billing_invoices WHERE paid_date IS NULL",
     check: "SELECT invoice_id, account_id, due_date, balance FROM open_receivables ORDER BY invoice_id",
@@ -588,7 +588,7 @@ const LearningDrills = {
   c807: {
     r: 8,
     title: "Seattle Customers and All Suppliers",
-    ask: "Use UNION ALL to combine account names in ‘Seattle’ with all supplier names. Follow each name with ‘Customer’ or ‘Vendor’ respectively. Keep duplicates and sort the combined list by name A to Z.",
+    ask: "Combine account names in ‘Seattle’ with all supplier names. Follow each name with ‘Customer’ or ‘Vendor’ respectively. Keep duplicates and sort the combined list by name A to Z.",
     ret: "name, kind",
     sql: "SELECT name, 'Customer' AS kind FROM customer_accounts WHERE city = 'Seattle' UNION ALL SELECT name, 'Vendor' FROM suppliers ORDER BY name",
     kind: "read",

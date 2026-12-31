@@ -54,8 +54,15 @@ const Engine = (() => {
     }
     if (cur.trim()) out.push(cur.trim()); return out;
   }
-  function friendly(e) {
+  // Only diagnose a missing dot for a simple list whose name matches the
+  // source table or its alias. A different name may be unfinished arithmetic.
+  const identifier = /(?:[a-z_]\w*|\[[^\]]+\]|"(?:""|[^"])+"|\x60(?:\x60\x60|[^\x60])+\x60)/.source;
+  const missingPeriod = new RegExp('^SELECT\\s+(' + identifier + ')\\s*\\*\\s*FROM\\s+(?:' +
+    identifier + '\\s+(?:AS\\s+)?)?\\1$', 'i');
+  function friendly(e, statement = '') {
     const m = String(e && e.message || e);
+    if (/^near "FROM": syntax error$/i.test(m) && missingPeriod.test(statement))
+      return 'Put a period between the table name or alias and the star (*) to get all columns.';
     if (m === 'ROWCAP') return `The query stopped after returning more than ${ROWCAP.toLocaleString()} rows. Check how many rows the task asks for.`;
     let tip = '';
     if (/^no such column:/i.test(m)) tip = ' Check the spelling and column names in Tables.';
@@ -78,7 +85,7 @@ const Engine = (() => {
     if (!ss.length) return { err: 'Write a query first.' };
     if (ss.length > 1) return { err: 'One statement at a time.' };
     if (/^\s*(INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|REPLACE|PRAGMA|ATTACH|BEGIN|COMMIT|ROLLBACK)\b/i.test(ss[0].replace(/^\s*(--[^\n]*\n\s*)*/, ''))) return { err: 'Read-only task. Start with SELECT or WITH.' };
-    try { return select(ro, ss[0]); } catch (e) { return { err: friendly(e) }; }
+    try { return select(ro, ss[0]); } catch (e) { return { err: friendly(e, ss[0]) }; }
   }
   // free play: anything goes, against a private practice database
   // SQLite leaves changes() at the previous DML count after CREATE TABLE AS.
@@ -99,12 +106,15 @@ const Engine = (() => {
   }
   function runSandbox(sql) {
     const ss = statements(sql); if (!ss.length) return { err: 'Write a query first.' };
-    try {
-      let last = null, changed = 0;
-      for (const s of ss) { if (/^(ATTACH|DETACH|VACUUM|PRAGMA)\b/.test(bare(s))) return {err:'Use a query or edit your practice tables.'};
-        if (/^\s*(SELECT|WITH|VALUES|EXPLAIN)\b/i.test(s)) last = select(sandbox, s); else { changed += sandboxWrite(s); last = null; } }
-      return last || { cols: [], rows: [], note: `Done. ${changed} row${changed === 1 ? '' : 's'} changed in your sandbox copy.` };
-    } catch (e) { return { err: friendly(e) }; }
+    let last = null, changed = 0;
+    for (const s of ss) {
+      if (/^(ATTACH|DETACH|VACUUM|PRAGMA)\b/.test(bare(s))) return {err:'Use a query or edit your practice tables.'};
+      try {
+        if (/^\s*(SELECT|WITH|VALUES|EXPLAIN)\b/i.test(s)) last = select(sandbox, s);
+        else { changed += sandboxWrite(s); last = null; }
+      } catch (e) { return { err: friendly(e, s) }; }
+    }
+    return last || { cols: [], rows: [], note: `Done. ${changed} row${changed === 1 ? '' : 's'} changed in your sandbox copy.` };
   }
 
   function cellEq(a, b) {
@@ -313,8 +323,8 @@ const Engine = (() => {
     return v;
   }
   const MUST = {
-    wildcard:{re:/\bSELECT\s+(?:\w*\s*\.\s*)?\*\s+FROM\b/,label:'a whole-row wildcard'},
-    qualified:{re:/\bSELECT\s+\w*\s*\.\s*\*\s+FROM\b/,label:'a qualified wildcard'},
+    wildcard:{re:/\bSELECT\s+(?:\w*\s*\.\s*)?\*\s+FROM\b/,label:'* to select every column at once'},
+    qualified:{re:/\bSELECT\s+\w*\s*\.\s*\*\s+FROM\b/,label:'the table name or alias followed by .* to select all its columns'},
     coalesce:{re:/\bCOALESCE\s*\(/,label:'COALESCE'}, nullif:{re:/\bNULLIF\s*\(/,label:'NULLIF'},
     correlated:{label:'a correlated subquery'}, derived:{label:'a derived table'}, self:{label:'a self join'},
     where: { re:/\bWHERE\b(?!\s*\(*\s*(?:1\s*=\s*1|TRUE)\s*\)*\s*(?:;|$|ORDER BY|GROUP BY|LIMIT))/, label:'a meaningful WHERE' }, frame:{re:/\bROWS\s+(BETWEEN|UNBOUNDED|\d+)/,label:'a ROWS frame'},
@@ -365,7 +375,7 @@ const Engine = (() => {
   }
   function readOnly(d) {
     d.run('PRAGMA query_only = ON');
-    return { read(sql) { const ss = statements(sql); if (!ss.length) return { err: 'Write a query first.' }; if (ss.length > 1) return { err: 'One statement at a time.' }; if (!/^\s*(SELECT|WITH)\b/i.test(ss[0])) return { err: 'Start with SELECT or WITH.' }; try { return select(d, ss[0]); } catch (e) { return { err: friendly(e) }; } }, close() { d.close(); } };
+    return { read(sql) { const ss = statements(sql); if (!ss.length) return { err: 'Write a query first.' }; if (ss.length > 1) return { err: 'One statement at a time.' }; if (!/^\s*(SELECT|WITH)\b/i.test(ss[0])) return { err: 'Start with SELECT or WITH.' }; try { return select(d, ss[0]); } catch (e) { return { err: friendly(e, ss[0]) }; } }, close() { d.close(); } };
   }
   return { init, scratch, readTask, check, grade, shareOf, QUALITY, target, runRead, runSandbox, resetSandbox, skillsUsed, usesMethod, bare, clean, uncomment, statements, atlas, peek, judge, ready: () => !!ro };
 })();

@@ -57,6 +57,45 @@ async function expedition(ctx) {
   await scene(page);
 }
 
+async function readTables(ctx,heading) {
+  const {button,use}=controls(ctx);
+  await use(button('Tables'));
+  const tables=ctx.page.locator('[aria-label="Tables and columns"]');
+  await tables.waitFor();
+  // A Circle VIII exercise can create its own table or use a practice copy.
+  if(await tables.getByText('This action has no source tables.').isVisible()){
+    assert.match(heading,/Circle VIII /);
+    assert.equal(await tables.locator('.sql-table-key').count(),0);
+    return;
+  }
+  const table=tables.locator('> details[open]').first();
+  const tableKey=table.locator('.sql-table-key');
+  const name=await tableKey.textContent();
+  assert.equal(await table.locator('> summary').textContent(),name);
+  assert.ok(await tableKey.evaluate(key=>{
+    const box=key.getBoundingClientRect();
+    const panel=key.closest('.combat-query-reference').getBoundingClientRect();
+    return box.top>=panel.top && box.bottom<=panel.bottom &&
+      key.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
+  }),'The first table button should be usable without scrolling');
+  await checkpoint(ctx,'read-tables');
+  const details=table.locator('> .combat-query-shortcuts + details');
+  const guide=require('../../src/learning').company.guide[name];
+  if(!guide){
+    assert.match(heading,/Circle VIII /);
+    assert.equal(await table.locator('> details').count(),0);
+    return;
+  }
+  const notes=details.locator('p');
+  assert.equal(await notes.isVisible(),false);
+  const toggle=details.getByText('Table details',{exact:true});
+  await use(toggle);
+  await notes.waitFor();
+  assert.equal(await notes.textContent(),'Business Central · '+guide.id+' · '+guide.row+' · Key '+guide.key.join(', '));
+  await use(toggle);
+  await notes.waitFor({state:'hidden'});
+}
+
 async function poker(ctx) {
   const {page}=ctx;
   const {button,use,see}=controls(ctx);
@@ -108,6 +147,8 @@ async function poker(ctx) {
   const question=await instructions.locator('p').first().textContent();
   assert.ok(question && !question.includes(name));
   assert.doesNotMatch(question,/One submission|In this sample|SQL Read| · Circle /i);
+  await readTables(ctx,heading);
+  assert.equal(await editor.inputValue(),'');
   await use(button('Show keyboard'));
   assert.deepEqual(await editor.evaluate(field=>[field.inputMode,document.activeElement===field]),['text',true]);
   await page.keyboard.type('SELECT 1');

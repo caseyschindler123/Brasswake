@@ -207,11 +207,14 @@ test('Open entrants carry stable profiles and mood across blind increases, seati
   assert.equal(Open.name(run,59),'Nix Lowry');
   assert.throws(()=>Open.remember(run,2,player),/Mismatched/);
   player.tilt=47;
+  player.hot=2;
+  player.memory=[{id:0,cue:'pressure',age:2}];
   Open.remember(run,1,player);
   run.round=92;
   run.entrants[1].table=2;
   const returned=Open.bot(run,1,6);
   assert.equal(returned.tilt,47);
+  assert.deepEqual(P.mood(returned),P.mood(player));
   assert.deepEqual(returned.p,player.p);
   run.entrants[1].table=0;
   const old={h,names:seats.map(e=>Open.name(run,e.id)),bots:[null,...seats.slice(1).map(()=>({p:P.SOLID,f:'retired'}))],
@@ -221,6 +224,7 @@ test('Open entrants carry stable profiles and mood across blind increases, seati
   assert.deepEqual(restored.reads,[{st:0}]);
   assert.equal(restored.readSt,0);
   assert.equal(restored.bots[1].p.id,'open-1');
+  assert.deepEqual(P.mood(restored.bots[1]),P.mood(player));
   assert.equal(restored.bots[1].f,undefined);
   assert.deepEqual(Open.unpack(Open.pack(restored),run),restored);
 });
@@ -234,4 +238,125 @@ test('Every simulated table reacts once per hand without a chip or entrant leak'
   Open.round(run);
   assert.ok(alive.every(e=>e.mood.hands===2));
   assert.equal(sum(run.entrants.map(e=>e.chips)),120000);
+});
+
+
+// Deal the same three-bet pot to the button. Change only the previous public
+// impression of the big blind. The two blinds bet and raise on a dry flop.
+function pressure({tilt=0,condition='',read,age=0,skill=3,hidden=false,price=44}={}) {
+  const h=P.withRandom(seeded(831),()=>P.deal(2,[300,300,300],0)),T=P.mkTable(3);
+  h.full=[24,13,6,41,49];h.hole[0]=[32,33]; // 8s 5h 3d, TT
+  const bot=P.mkBot({...P.SOLID,id:'test',skill,expression:.9,sql:7},3,
+    {tilt,condition,memory:read?[{id:'bb',cue:read,age}]:[]});
+  P.botStart(bot,h,0,['hero','sb','bb']);
+  for(const [type,amt] of [['raise',6],['call'],['raise',18],['call'],['call'],['raise',14],['raise',price]]){
+    const {to,board,street}=h;
+    P.act(h,type,amt);P.track(T,h,to,type,board,street);
+  }
+  assert.equal(h.to,0);
+  if(hidden){ h.hole[1]=h.hole[2]=h.full=undefined; }
+  return P.withRandom(seeded(114),()=>Array.from({length:48},()=>P.decide(bot,h,T).type));
+}
+
+test('An attentive player can release an overpair to a passive raise, or pay a recent bluffer',()=>{
+  const folds=options=>pressure(options).filter(x=>x==='fold').length;
+  const quiet=folds({read:'passive'}),wild=folds({read:'bluff'});
+  assert.ok(quiet>=36 && wild<=quiet-18,JSON.stringify({quiet,wild}));
+  assert.ok(folds({read:'passive',price:28})<quiet);
+  assert.ok(folds({read:'bluff',price:282})>wild+12);
+  assert.ok(folds({read:'passive',age:9})<quiet);
+  assert.ok(folds({read:'passive',skill:1})<quiet);
+  assert.ok(folds({read:'passive',condition:'drinking'})<quiet);
+  assert.ok(folds({read:'passive',tilt:100})<=quiet-15);
+  assert.deepEqual(pressure({read:'passive'}),pressure({read:'passive',hidden:true}));
+});
+
+test('Even beginners value bet river quads. A shared board is not a private monster',()=>{
+  const h=P.deal(2,[200,200],0);
+  h.full=[48,49,24,13,6];
+  while(!h.over&&h.street<3)P.act(h,'call');
+  const b=P.mkBot(P.regulars(1)[3],2);
+  P.botStart(b,h,h.to);
+  h.hole[h.to]=[50,51];
+  assert.equal(P.withRandom(()=>.99,()=>P.decide(b,h)).type,'raise');
+  h.full=h.board=[48,49,50,51,44];h.hole[h.to]=[1,7];
+  assert.equal(P.withRandom(()=>.99,()=>P.decide(b,h)).type,'check');
+});
+
+
+test('Recent impressions follow the person and expire. Folded and mucked cards give no evidence',()=>{
+  function encounter(bot,id,reveal){
+    const h=P.deal(2,[200,200],0);
+    h.full=[24,13,6,41,47]; h.hole=[[32,33],[17,9]]; // missed straight draw
+    P.botStart(bot,h,0,[bot.p.id,id]);
+    while(h.street<3)P.act(h,'call');
+    P.act(h,'raise',4);
+    P.act(h,reveal?'call':'fold');
+    if(!reveal)h.hole=h.score=undefined;
+    P.botEnd(bot,h);
+  }
+  const p={...P.SOLID,skill:3,id:'watcher'};
+  const b=P.mkBot(p,2);
+  encounter(b,0,false);
+  assert.ok(!b.memory.some(m=>m.cue==='bluff'));
+  encounter(b,0,true);
+  assert.deepEqual(b.memory[0],{id:0,cue:'bluff',age:0});
+  const resumed=P.mkBot(p,3,JSON.parse(JSON.stringify(P.mood(b))));
+  assert.deepEqual(resumed.memory,b.memory);
+  const next=P.deal(2,[100,100,100],0);
+  P.botStart(resumed,next,1,['stranger','watcher',0]);
+  while(!next.over)P.act(next,'fold');
+  P.botEnd(resumed,next);
+  assert.deepEqual(resumed.memory[0],{id:0,cue:'bluff',age:1});
+  assert.equal(b.memory[0].age,0);
+  for(let i=0;i<12;i++)encounter(resumed,i+1,true);
+  assert.ok(resumed.memory.length<=4);
+  assert.ok(!resumed.memory.some(m=>m.id===0));
+  for(let i=0;i<15;i++){
+    const h=P.deal(2,[100,100],0);
+    P.botStart(resumed,h,0);P.act(h,'fold');P.botEnd(resumed,h);
+  }
+  assert.deepEqual(resumed.memory,[]);
+});
+
+test('A rough session eases the visible read and a player protecting a win passes on marginal opens',()=>{
+  const p={...P.SOLID,id:'pro',skill:3,sql:7,expression:.95,tilt:1,recovery:12};
+  const sober=P.mkBot(p,6), tipsy=P.mkBot(p,6,{condition:'drinking'});
+  assert.ok(P.circle(tipsy)<P.circle(sober));
+  assert.equal(P.circle(P.mkBot({...p,sql:0},6,{condition:'drinking'})),0);
+  const h=P.deal(2,Array(6).fill(200),0);
+  const idx=P.CA.findIndex((a,i)=>{const pc=P.PCT[P.cls(a,P.CB[i])];return pc>.135&&pc<.16;});
+  h.hole[3]=[P.CA[idx],P.CB[idx]];
+  P.botStart(sober,h,3);
+  const choice=()=>P.withRandom(()=>.5,()=>P.decide(sober,h).type);
+  assert.equal(choice(),'raise');
+  sober.protect=true;
+  assert.equal(choice(),'fold');
+  h.hole[3]=[48,49];
+  assert.equal(choice(),'raise');
+});
+
+test('Winning a big pot can briefly widen a regular’s range, with no permanent change',()=>{
+  const p={...P.SOLID,id:'winner',skill:3};
+  const b=P.mkBot(p,6);
+  const h=P.deal(2,Array(6).fill(200),0);
+  const i=P.CA.findIndex((a,i)=>{const pc=P.PCT[P.cls(a,P.CB[i])]; return pc>.16&&pc<.178;});
+  h.hole[3]=[P.CA[i],P.CB[i]];
+  P.botStart(b,h,3);
+  const choice=()=>P.withRandom(()=>.5,()=>P.decide(b,h).type);
+  assert.equal(choice(),'fold');
+  P.act(h,'raise',40);P.act(h,'raise',80);P.act(h,'fold');P.act(h,'fold');P.act(h,'fold');
+  P.act(h,'fold');P.act(h,'raise',150);P.act(h,'fold');
+  P.botEnd(b,h);
+  assert.equal(b.hot,3);
+  for(let hand=0;hand<=3;hand++){
+    const next=P.deal(2,Array(6).fill(200),0);
+    next.hole[3]=h.hole[3];
+    P.botStart(b,next,3);
+    const move=P.withRandom(()=>.5,()=>P.decide(b,next)).type;
+    if(!hand)assert.equal(move,'raise');
+    if(hand===3)assert.equal(move,'fold');
+    while(!next.over)P.act(next,'fold');
+    P.botEnd(b,next);
+  }
 });

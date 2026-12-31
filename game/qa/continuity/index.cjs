@@ -114,7 +114,13 @@ async function staleCartographyAutosave({page, context, url, log}) {
 async function entry(env) {
   const {page, profile, capture} = env;
   const expected = account();
-  await boot(env);
+  // The same opponent can be playing in one world and on a break in another.
+  const id='p:regular-1';
+  expected.worlds[0].cardRooms={[id]:{bb:2,stack:146,day:0,mood:{tilt:8}}};
+  expected.worlds[1].cardRooms={[id]:{bb:2,stack:0,day:0,table:10,bought:144,reserve:0,
+    trip:1,rest:12,mood:{tilt:37,memory:[{id:'you',cue:'pressure',age:1}]}}};
+  const original=JSON.stringify(expected);
+  await boot(env,original);
   await act(page, 'world', 'world-2').click();
   await play(page, 'c90001').waitFor();
   const actor = page.getByRole('button', {name:/Rowan.*Supporting character/});
@@ -129,7 +135,7 @@ async function entry(env) {
   const current = await saved(page);
   preserved(current, expected);
   assert.ok(current.worlds[1].slots[4].hp > 50);
-  await backup(page, JSON.stringify(account()));
+  await backup(page, original);
   await capture('supporting-character-healed');
   await effectsSettled(page);
   const compete = profile === 'desktop-chromium' && !env.hosted;
@@ -142,6 +148,7 @@ async function entry(env) {
   const restored = await saved(page);
   assert.ok(restored.rev > current.rev);
   preserved(restored, expected);
+  assert.deepEqual(restored.worlds.map(w=>w.cardRooms),expected.worlds.map(w=>w.cardRooms));
   if (compete) {
     const owners = restored.worlds.flatMap(w => w.slots.flatMap(s =>
       s ? s.inv.filter(item => item.id === 'i90123' && item.w === 'swords').map(() => s.uid) : []));
@@ -152,7 +159,7 @@ async function entry(env) {
     assert.ok(!Object.hasOwn(slot, 'dyeU'));
   }
   assert.deepEqual(restored.worlds.map(w => w.calendar.seed), current.worlds.map(w => w.calendar.seed));
-  await backup(page, JSON.stringify(account()));
+  await backup(page, original);
 }
 
 // World selection starts a series of art requests. A service worker can

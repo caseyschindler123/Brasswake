@@ -2,6 +2,8 @@
 const PokerRoom = (() => {
   const calendar = () => typeof WorldCalendar === 'undefined' ? require('./world_calendar') : WorldCalendar;
   const poker = () => typeof Poker === 'undefined' ? require('./poker') : Poker;
+  const resting = (world,row) => world.cardRooms ?
+    (typeof PokerSession==='undefined' ? require('./poker_session') : PokerSession).breakLeft(world,row.id) : 0;
   const capital = () => typeof CapitalPoker === 'undefined' ? require('./capital_poker') : CapitalPoker;
   const travelers = () => typeof Adventurers === 'undefined' ? require('./adventurers') : Adventurers;
   const worldOf = account => account.worlds?.[account.world] || account;
@@ -107,15 +109,22 @@ const PokerRoom = (() => {
     const result=[];
     for(let i=0;i<count;i++) {
       const roll=mix(seed+shift*181+i*37)%100;
-      const choices=i===0 ? [pool] : roll<28 ? [visiting,local,pool] :
-        roll<75 ? [local,visiting,pool] : [pool];
+      const choices=i===0 ? [pool,local,visiting,guests] : roll<28 ? [visiting,local,pool] :
+        roll<75 ? [local,visiting,pool] : [pool,local,visiting];
       if(i && guests.length)choices.unshift(guests);
       for(const list of choices) {
-        while(list.length && result.some(p=>p.name===list[0].name))list.shift();
+        while(list.length && (resting(world,list[0]) || result.some(p=>p.name===list[0].name)))list.shift();
         if(!list.length)continue;
-        result.push({...list.shift(),seat:i+1});
+        result.push({...list.shift(),seat:result.length+1});
         break;
       }
+    }
+    // A game always runs. Only if every alternative is gone, call back
+    // the regulars nearest to returning for a new, limited visit.
+    if(result.length<2) {
+      const waiting=regular.filter(p=>!result.some(row=>row.name===p.name))
+        .sort((a,b)=>resting(world,a)-resting(world,b));
+      while(result.length<2)result.push({...waiting.shift(),seat:result.length+1});
     }
     return result;
   }
@@ -127,15 +136,17 @@ const PokerRoom = (() => {
     visits.set(worldOf(account),{key:roomKey(r,table),rows:rows.slice()});
   }
   function next(account,r,table,rows) {
-    const desired=scheduled(worldOf(account),r,table);
+    const world=worldOf(account), desired=scheduled(world,r,table);
+    rows=rows.filter(row=>!resting(world,row));
     const incoming=desired.find(person=>!rows.some(row=>row.id===person.id));
     const outgoing=rows.find(row=>!desired.some(person=>person.id===row.id));
     const result=rows.slice();
-    // At most one chair changes per deal. Surviving players keep their chairs
-    // even when the compact hand indices shift.
+    // After cash-outs, change one scheduled seat or refill to the minimum.
+    // Surviving players keep their chairs even when hand indices shift.
     if(rows.length<desired.length) {
       const seat=[1,2,3,4,5].find(s=>!rows.some(p=>p.seat===s));
       result.push({...incoming,seat});
+      if(result.length<2) result.push({...desired.find(p=>p.id!==incoming.id),seat:2});
     } else if(outgoing) {
       const index=result.indexOf(outgoing);
       if(rows.length>desired.length)result.splice(index,1);

@@ -159,7 +159,7 @@ Each town opens a short Northline assignment. The notes use the same tables as t
 
 **Tad Mossop** “Look closely at the dates. Several shipments can go out on one day. DISTINCT keeps just one copy of each value you show.” `SELECT DISTINCT [Posting Date] FROM [Sales Shipment Header]`
 
-**Try** “List the distinct months in [Posting Date] for shipments. Format each month as YYYY-MM.” `SELECT DISTINCT strftime('%Y-%m', [Posting Date]) FROM [Sales Shipment Header]`
+**Try** “List the months when shipments were posted. Show each month once as YYYY-MM.” `SELECT DISTINCT strftime('%Y-%m', [Posting Date]) FROM [Sales Shipment Header]`
 
 **Retry** “Format the posting date first, then keep distinct months.” **Return** “Would you like another try?”
 
@@ -171,7 +171,7 @@ Each town opens a short Northline assignment. The notes use the same tables as t
 
 **Polly Fairweather** “I’ll check the smaller totals. HAVING lets us choose which groups to keep once we’ve added everything up.” `SELECT [Location Code] FROM [Sales Cr.Memo Line] GROUP BY [Location Code] HAVING SUM(Quantity)<18`
 
-**Try** “Show the location code and total quantity for sales credit memo lines at each location. Use HAVING to keep totals of at least 3 units.” `SELECT [Location Code], SUM(Quantity) FROM [Sales Cr.Memo Line] GROUP BY [Location Code] HAVING SUM(Quantity)>=3`
+**Try** “Show the location code and total quantity for sales credit memo lines at each location. Include only locations with a total of at least 3 units.” `SELECT [Location Code], SUM(Quantity) FROM [Sales Cr.Memo Line] GROUP BY [Location Code] HAVING SUM(Quantity)>=3`
 
 **Retry** “Check the threshold against the total for each group.” **Return** “Would you like another try?”
 
@@ -183,7 +183,7 @@ Each town opens a short Northline assignment. The notes use the same tables as t
 
 **Jory Long** “Check the receipt’s document number. If there’s no matching receipt, you’ll see NULL there.”
 
-**Try** “List the item numbers that never appear on a receipt line. Use LEFT JOIN.” `SELECT i.[No.] FROM Item i LEFT JOIN [Purch. Rcpt. Line] l ON l.[No.]=i.[No.] WHERE l.[Document No.] IS NULL`
+**Try** “Match the full item list to receipt lines, keeping items without a match. List only the unmatched item numbers.” `SELECT i.[No.] FROM Item i LEFT JOIN [Purch. Rcpt. Line] l ON l.[No.]=i.[No.] WHERE l.[Document No.] IS NULL`
 
 **Retry** “Keep every item, then check for a missing document number.” **Return** “Would you like another try?”
 
@@ -195,7 +195,7 @@ Each town opens a short Northline assignment. The notes use the same tables as t
 
 **Kit Spindle** “As soon as you find one matching line, you can stop looking. NOT EXISTS keeps the items where that search comes up empty.”
 
-**Try** “List the item number and description for each item with no purchase invoice lines at ‘SEA’. Use NOT EXISTS.” `SELECT i.[No.], i.Description FROM Item i WHERE NOT EXISTS (SELECT 1 FROM [Purch. Inv. Line] l WHERE l.[No.]=i.[No.] AND l.[Location Code]='SEA')`
+**Try** “For each item, check whether any purchase invoice lines at ‘SEA’ include it. List the item number and description only if none do.” `SELECT i.[No.], i.Description FROM Item i WHERE NOT EXISTS (SELECT 1 FROM [Purch. Inv. Line] l WHERE l.[No.]=i.[No.] AND l.[Location Code]='SEA')`
 
 **Retry** “Look for a match on both item and location inside NOT EXISTS.” **Return** “Would you like another try?”
 
@@ -207,7 +207,7 @@ Each town opens a short Northline assignment. The notes use the same tables as t
 
 **Ash Mott** “I call my two counts purchases and sales. Once each has one row per location, an INNER JOIN gives me the places they share.”
 
-**Try** “Use WITH to compare line counts at locations with both purchase orders and sales invoices. Show the location code, purchase order line count and sales invoice line count.” `WITH a AS (SELECT [Location Code], COUNT(*) AS n FROM [Purchase Line] GROUP BY [Location Code]), b AS (SELECT [Location Code], COUNT(*) AS n FROM [Sales Invoice Line] GROUP BY [Location Code]) SELECT a.[Location Code], a.n, b.n FROM a JOIN b ON a.[Location Code]=b.[Location Code]`
+**Try** “Count purchase order lines and sales invoice lines by location in separate named steps. Include only locations with both. Show the location code, purchase order line count and sales invoice line count.” `WITH a AS (SELECT [Location Code], COUNT(*) AS n FROM [Purchase Line] GROUP BY [Location Code]), b AS (SELECT [Location Code], COUNT(*) AS n FROM [Sales Invoice Line] GROUP BY [Location Code]) SELECT a.[Location Code], a.n, b.n FROM a JOIN b ON a.[Location Code]=b.[Location Code]`
 
 **Retry** “Count each source by location before joining the results.” **Return** “Would you like another try?”
 
@@ -219,7 +219,7 @@ Each town opens a short Northline assignment. The notes use the same tables as t
 
 **Tilde Rask** “See how the running total grows with each line? SUM keeps adding. For a ranking, use RANK instead and order by quantity alone so ties stay together.” `SELECT SUM(Quantity) OVER (ORDER BY [Document No.], [Line No.] ROWS UNBOUNDED PRECEDING) FROM [Purch. Inv. Line]`
 
-**Try** “Rank purchase invoice lines by quantity, highest first. Use a window function and give ties the same rank, leaving gaps. Show the document number, line number and rank.” `SELECT [Document No.], [Line No.], RANK() OVER (ORDER BY Quantity DESC) FROM [Purch. Inv. Line]`
+**Try** “Rank purchase invoice lines by quantity, highest first. Give ties the same rank, leaving gaps. Show the document number, line number and rank.” `SELECT [Document No.], [Line No.], RANK() OVER (ORDER BY Quantity DESC) FROM [Purch. Inv. Line]`
 
 **Retry** “Use RANK with only the quantity inside the window order.” **Return** “Would you like another try?”
 

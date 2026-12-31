@@ -1988,6 +1988,14 @@ const Sound = (() => {
       if (!s || s.fight || s.title || s.venue || s.dun) return;
     }
     if (name === 'pokerCheck') return foley(name);
+    if (name === 'pokerFold') {
+      // Two card edges separate over a softer brush across the felt.
+      const t=ctx.currentTime, scale=detail?.fast ? .55 : 1;
+      noise(t,.036,.095*scale,'bandpass',4200,2600,.85);
+      noise(t+.014,.135,.13*scale,'lowpass',2900,620);
+      noise(t+.037,.042,.082*scale,'bandpass',3100,1800,.9);
+      return;
+    }
     // An arrow only makes a sound on contact, including the older duel path.
     if (name==='bow' || (name==='creature' && detail==='bow')) return;
     if (name==='cast' || name==='spellHit') {

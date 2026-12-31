@@ -68,6 +68,8 @@ A [poker read](card-room.md#reading-confidence) uses the chosen opponent’s vis
 
 **One SQL editor.** [MenuSqlWorkbench](../../src/menu_sql_workbench.js) owns question buttons, keyboard mode, insertions, selection, Assist controls and highlighting. Activities supply visible instructions, the allowed commands and tables, the draft, grading and commit or exit rules. Use its create function directly or through the activity adapter. Never mount another SQL textarea or supply a replacement edit function. See [touch controls](menus.md#phone-layout-and-touch-alignment) and the [editor ownership check](../../qa/system/sql-editor.test.cjs).
 
+**Tables.** The table and column buttons come first. Expand **Table details** for source notes and keys. After submission, a missing period before the wildcard can trigger an explanation of how it connects the source table to its columns.
+
 **Writing space.** Open editable SQL in the full safe area left by the device keyboard and any Practice controls. Use the registered workbench surface, the full lesson surface or the full story dialog. The outer menu yields its tabs and world shortcuts until the player leaves the editor. Keep the prompt and supporting material separately scrollable. Run opens free practice results. Results can be folded and reopened, and editing folds the previous result. Hide editor restores SQL navigation. Write SQL restores the draft and selection. Use the [shared journey checkpoint](../../qa/journey/player.cjs) for every new caller. Check phone rotation, the first line, keyboard dismissal and the actual writing height as well as the outside panel. The [Sandbox journey](../../qa/journey/index.cjs) checks at least 120 pixels of writing height at 844 × 390 even after reopening.
 
 Use the same controls for lessons, Pilgrimage, combat, dojo practice, the sandbox, professions and crafting, fishing, dungeon records and card room queries. Prompts can only offer values already visible. In crafting practice, Open workbench closes the directory before mounting the selected recipe. An empty sandbox has no prompt. Demonstrations remain read-only. Entry through the shared editor never grants access to hints, changes a catch deadline, submits a craft, or advances a lesson on its own.
@@ -83,6 +85,8 @@ Engine splits SQL outside quoted strings and comments. Comments cannot count as 
 ## Writing a SQL question
 
 Start with a request someone could make at work. The first Customer exercise asks, “List all customer names, including duplicates.” The table preview shows the available data. Keep sample introductions, activity instructions, stakes, opponent names and character dialogue outside the request. For writes, identify the practice table or database before asking the learner to make changes.
+
+Keep the answer out of the request. Describe required techniques in everyday language. A request for all columns can ask the learner to name the source table without showing how to write the wildcard. A request for a grouped filter can specify which totals to keep. Save syntax for demonstrations, requested hints and feedback after submission. Apply this rule to ordinary and withheld forms, resumed drills, profession exercises and advanced reports.
 
 Make the request complete on its own. Name the output columns in order once, including required labels. Specify the filters, date boundaries, grouping, tie rules, missing rows, sort directions, rounding and required techniques that matter for that result. For example, the highest quantity across all locations and the highest quantity at each location are different reports. Preserve letters, punctuation and capitalization in quoted text values so a tap inserts the correct SQL literal.
 
@@ -118,6 +122,8 @@ In 100 synthetic sword campaigns with improving learners, all reached proficienc
 The study modeled level-by-level practice on successive days, 88% success on cross-checks, improving wrong-answer and help rates, full rest and replenished supplies. It used the course, grading, combat and experience rules before the final sword upgrade adjustment. Movement and kiting were excluded. The study measures opportunities under those assumptions. It cannot establish player proficiency or retention. About 45% of presented reference solutions exceeded 120 characters. Measure actual entry time on phones before increasing question frequency.
 
 ## Decision log
+
+- 2026-12-31. Describe the result and any required method in plain English so the learner chooses the SQL. Keep the table and field buttons above optional details. Explain a missing wildcard separator after submission. Verify prompts with the [course checks](../../qa/rules/northline.test.cjs) and [SQL tests](../../qa/rules/sql.test.cjs).
 
 - 2026-12-30. Planned for integration. Open household progress, drills, guided lessons, free practice and exams from Character → SQL. Keep the workbench, history, learner selection and assessment rules in their existing owners.
 

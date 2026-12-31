@@ -36,9 +36,13 @@ test('resumed reports and advanced drills describe the business measure and requ
   assert.match(paid.ask, /paid/i);
   assert.match(paid.ask, /invoiced/i);
   const required = {
-    cte:/\b(?:WITH|CTE)\b/, groupby:/\bGROUP BY\b/i, join:/\bJOIN\b/i, window:/\bwindow\b/i,
-    subquery:/\bsubquery\b/i, leftjoin:/\bLEFT JOIN\b/i, casewhen:/\bCASE\b/i,
-    exists:/\bEXISTS\b/i, union:/\bUNION\b/i, having:/\bHAVING\b/i
+    // Require the operation in everyday language. The learner supplies the SQL.
+    cte:/\bnamed step\b/i, groupby:/\b(?:each (?:month|supplier|category|region)|by (?:account|category))\b/i,
+    join:/\bmatch\b/i, leftjoin:/\bmatch\b.*\bfull list\b.*\bzero orders\b/i,
+    window:/\b(?:rank|number (?:each|the)|running total|percentage of its category|preceding monthly totals|previous|consecutive|share of all)\b/i,
+    subquery:/\binner query\b/i, casewhen:/\b(?:otherwise|overdue invoices)\b/i,
+    exists:/\bcheck whether\b.*\bany\b/i, union:/\bcombine\b.*\bkeep duplicates\b/i,
+    having:/\bcount\b.*\bkeep only\b.*\bat least\b/i
   };
   const drills = Object.keys(require('../../src/learning_drills')).map(id => learning.businessById(id));
   const advanced = [...Advanced.tasks(9), ...Advanced.tasks(10)].filter(t => !t.northline);
@@ -69,6 +73,34 @@ test('spent poker reads explain missing columns without combat power or a free r
   const broken=Engine.grade(task,'SELECT FROM');
   assert.ok(broken.err);
   assert.equal(Feedback.prepare(task,'SELECT FROM',broken,Engine,true,{showPower:false}).solution,task.sql);
+});
+
+test('a missing period before * points to the wildcard only for a matching table or alias',()=>{
+  const task={
+    readScript:'CREATE TABLE [Dimension Value] (Code, Name); INSERT INTO [Dimension Value] VALUES (1,2)',
+    sql:'SELECT [Dimension Value].* FROM [Dimension Value]', must:['qualified']
+  };
+  for (const sql of ['SELECT [Dimension Value] *\nFROM [Dimension Value]',
+    'select d * from [Dimension Value] as D', 'SELECT d/* note */* FROM [Dimension Value] d;']) {
+    const result=Engine.grade(task,sql);
+    assert.match(result.err,/period.*\*/i);
+    const repair=Feedback.prepare(task,sql,result,Engine);
+    assert.equal(repair.solution,undefined);
+    assert.doesNotMatch(repair.error,/SELECT|FROM/i);
+    const spent=Feedback.prepare(task,sql,result,Engine,true,{showPower:false});
+    const {start,end}=spent.diff.yours;
+    assert.equal(sql.slice(start,end),'*');
+    assert.equal(spent.solution,task.sql);
+  }
+  assert.match(Engine.runSandbox('SELECT 1; SELECT Customer * FROM Customer').err,/period/i);
+  assert.match(Engine.runRead('SELECT o * FROM orders o').err,/period/i);
+  for (const sql of ['SELECT Code * FROM [Dimension Value]', 'SELECT 1 * FROM orders',
+    'SELECT orders * FROM orders AS o', 'SELECT orders * FROM customers']) {
+    assert.match(Engine.runRead(sql).err,/Near "FROM"/i);
+  }
+  assert.ok(Engine.grade(task,task.sql).ok);
+  assert.match(Engine.grade(task,'SELECT * FROM [Dimension Value]').msg,/table name or alias/i);
+  assert.match(Engine.grade({...task,must:['wildcard']},'SELECT Code, Name FROM [Dimension Value]').msg,/every column/i);
 });
 
 test('sandbox counts materialized rows, never a stale prior write, and reset restores Northline',()=>{
