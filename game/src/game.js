@@ -1569,6 +1569,7 @@
   function groundParts(claim){
     return (groundPile(claim)?.items || []).map(row=>({
       k:'ground',entryId:row.id,n:row.count,nm:carryName(row),ic:groundIcon(row),massRef:row.ref,
+      healing:row.store==='tonics'?30:row.store==='meat'?FOOD.meat[1]:row.store==='food'?FOOD[row.key]?.[1]:undefined,
       expiry:'Gone in '+Math.max(1,Math.ceil((row.until-Date.now())/60000))+' min'
     }));
   }
@@ -1670,7 +1671,8 @@
       const detail=i!==loot.selected ? undefined : unit==null ? 'Weight unknown' : carryLabel(carried().mg+unit*qty);
       const label=part.it?[part.nm,part.it.rarity].filter(Boolean).join(' · '):part.nm;
       return { label, icon: gold ? undefined : part.ic, coinAmount: gold ? part.n : undefined,
-        count:part.n, weight:gold ? undefined : weightLabel(ref,part.n??1), detail, expiry:part.expiry,
+        count:part.n, weight:gold ? undefined : weightLabel(ref,part.n??1,!!loot.ground), detail, expiry:part.expiry,
+        brief:part.healing?'Restores '+part.healing+' HP':undefined,
         taken: part.taken, takeReason };
     });
     const revision = JSON.stringify([loot.selected,loot.quantity,loot.L.map(part => [jMenuId(part), Boolean(part.taken), part.n])]);
@@ -15771,7 +15773,9 @@
             comparison: F.comparison, power: F.queryPower, attackTier:F.definition?.target==='self'?0:F.attackAssistTier, compareOpen: F.detailsExpanded !== false
           })) : undefined,
         loot: (subject,facts) => facts.preview
-          ? MenuActivityLoot.groundWorkspace(subject,facts.preview,groundArt)
+          ? MenuActivityLoot.groundWorkspace(subject,facts.preview,groundArt,Scene.groundMarker(LB.e),()=>{
+              if(LB?.ground && jMenuId(LB)===subject && activeSatchel())registeredMenus.close();
+            })
           : MenuActivityLoot.satchelWorkspace(subject,facts.size)
       },
       requestExit: {
@@ -16028,6 +16032,7 @@
         'loot.less': (_,revision,index)=>commandOutcome(tapSatchel(index,-1)),
         'loot.amount': (_,revision,index)=>commandOutcome(tapSatchel(index)),
         'loot.extra': (_,revision,index)=>commandOutcome(tapSatchel(index,1)),
+        'loot.leave': ()=> LB?.ground && activeSatchel() ? registeredMenus.close() : commandOutcome(false),
         'loot.more'() {
           if(!activeSatchel() || !currentSatchel(LB))return commandOutcome(false);
           if(LB.ground){
