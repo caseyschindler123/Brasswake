@@ -59,11 +59,11 @@ Count sources with `git ls-tree -lr HEAD -- game/art`. Count shipped files from 
 
 ## Coastal walking frames
 
-[Scene cuts](../src/scene_a.js) can take the first walking frames from [mobwalk-coast.webp](../art/mobwalk-coast.webp). The small sheet contains all 16 cells of each of five rows from [mobwalk.webp](../art/mobwalk.webp). In order, `b102`, `b103`, `b104`, `a2` and `a4` occupy zero-based source rows 1, 2, 3, 34 and 36 in [ArtData](../src/artdata.js). Preserve the original atlas for fallback, its cache coordinates and the existing native creature animations.
+[Scene cuts](../src/scene_a.js) can take the first walking frames from [mobwalk-coast.webp](../art/mobwalk-coast.webp). The small sheet contains all 16 cells of each of six rows from [mobwalk.webp](../art/mobwalk.webp). In order, `b102`, `b103`, `b104`, `a2`, `a4` and `a5` occupy zero-based source rows 1, 2, 3, 34, 36 and 37 in [ArtData](../src/artdata.js). Preserve the original atlas for fallback, its cache coordinates and the existing native creature animations.
 
-From the repository root run `python -B arttools/pack.py --mobwalk-coast` to rebuild only this sheet from the shipped atlas. The [packer](../../arttools/pack.py) checks the source digest first. For an isolated comparison set `BW_OUT` to a managed scratch folder containing a copy of `mobwalk.webp`. Copy each decoded 1,600 × 88 RGBA strip without a mask or resizing into a 1,600 × 440 image. Save lossless WebP with `method=6` and `exact=True`. Pillow 13.0.0 and libwebp 1.6.0 produced 733,518 bytes. The full legacy rebuild keeps its [pinned dependencies](../../arttools/requirements.txt) and packs this sheet after encoding the original atlas when all five row registrations match.
+From the repository root run `python -B arttools/pack.py --mobwalk-coast` to rebuild only this sheet from the shipped atlas. The [packer](../../arttools/pack.py) checks the source digest first. For an isolated comparison set `BW_OUT` to a managed scratch folder containing a copy of `mobwalk.webp`. Copy each decoded 1,600 × 88 RGBA strip without a mask or resizing into a 1,600 × 528 image. Save lossless WebP with `method=6` and `exact=True`. Pillow 13.0.0 and libwebp 1.6.0 produced 843,916 bytes. The full legacy rebuild keeps its [pinned dependencies](../../arttools/requirements.txt) and packs this sheet after encoding the original atlas when all six row registrations match.
 
-Check the [packed hashes](../../arttools/packed_manifest.json) with `node arttools/check_packed_art.js`. Compare all 80 native 100 × 88 cells and both diagonal projections after the 1:1 canvas cut. Chromium 159 and Windows WebKit 27.2 matched all RGBA values in these checks. A PNG control changed translucent edge colors in Chromium. One decoded copy of the small sheet uses 2,816,000 RGBA bytes. The browser may also retain the original atlas.
+Check the [packed hashes](../../arttools/packed_manifest.json) with `node arttools/check_packed_art.js`. Compare all 96 native 100 × 88 cells and both diagonal projections after the 1:1 canvas cut. Chromium 159 and Windows WebKit 27.2 matched all RGBA values in these checks. A PNG control changed translucent edge colors in Chromium. One decoded copy of the small sheet uses 3,379,200 RGBA bytes. The browser may also retain the original atlas.
 
 ## Fitted shop art
 
@@ -91,7 +91,7 @@ The shipped [combat-effects.png](../art/combat-effects.png) is an original 1254 
 
 ## Decision log
 
-- 2026-12-31. Pack a lossless copy of five [coastal walking rows](#coastal-walking-frames) to reduce first-use drawing work. Keep the original paintings, atlas and frame registrations.
+- 2026-12-31. Pack a lossless copy of six [coastal walking rows](#coastal-walking-frames) to reduce first-use drawing work. The stadium route uses `a5` in the sixth row. Keep the original paintings, atlas and frame registrations.
 
 - 2026-12-31. Pack the approved viewer paintings once for field actions and creature attacks. Preserve the earlier combat sheet, all character poses and the original source files.
 

@@ -7,7 +7,7 @@ from retained_atlas import encode_retained_atlas
 
 # Replay the packed WebP decoder before taking whole rows. Cropping the
 # original paintings before lossy encoding changes colour at their edges.
-COAST = {'b102': 1, 'b103': 2, 'b104': 3, 'a2': 34, 'a4': 36}
+COAST = {'b102': 1, 'b103': 2, 'b104': 3, 'a2': 34, 'a4': 36, 'a5': 37}
 
 
 def pack_coast(folder):
