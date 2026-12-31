@@ -20,7 +20,7 @@ The calendar can advance while a job stays paused. Require the actual work and a
 
 ### Professional work
 
-Follow the [SQL question guide](sql-mastery.md#writing-a-sql-question) for profession assignments. Spell out missing values, required columns and which records to match. Keep the example query in the guided lesson.
+Follow the [SQL question guide](sql-mastery.md#writing-a-sql-question) for profession assignments. Spell out missing values, required columns and which records to match. When the lesson tests table aliases, ask for a short name for each table. Keep the example query in the guided lesson.
 
 **Business practice.** A recipe, field, animal or job determines access and difficulty. Practice uses independent company records, including Northline staging feeds. The same answer quality has the same effect regardless of the returned rows. A job spends its own materials and awards its own results. See [work benefits](sql-mastery.md#work-and-noncombat-checks).
 

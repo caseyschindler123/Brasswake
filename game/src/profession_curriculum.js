@@ -188,7 +188,7 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
       self: () => read(`For each follow-up in ${t} with a parent, show the follow-up ID and its parent’s code. Match parent_id to id.`,
         'follow_up, parent_code', `SELECT child.id AS follow_up, parent.code AS parent_code FROM ${t} child JOIN ${t} parent ON parent.id = child.parent_id`,
         `SELECT child.id, (SELECT parent.code FROM ${t} parent WHERE parent.id = child.parent_id) FROM ${t} child WHERE child.parent_id IS NOT NULL`),
-      'relation-alias': () => read(`Match each ID in ${t} to the pattern_id in ${s}. Show the entry ID, confirmation ID and ${i} from the entry. Identify the source table for each ID.`,
+      'relation-alias': () => read(`Match each ID in ${t} to the pattern_id in ${s}. Show the entry ID, confirmation ID and ${i} from the entry. Give each table a short name and use it to identify each ID.`,
         `entry_id, confirmation_id, ${i}`, `SELECT o.id AS entry_id, d.id AS confirmation_id, o.${i} FROM ${t} AS o JOIN ${s} AS d ON d.pattern_id = o.id`,
         `SELECT ${t}.id AS entry_id, ${s}.id AS confirmation_id, ${t}.${i} FROM ${t} JOIN ${s} ON ${s}.pattern_id = ${t}.id`),
       case: () => read(`For each row in ${t}, show id and a priority based on ${m}. Use ‘urgent’ for ${top} or more, ‘next’ for at least ${mid} but less than ${top}, and ‘hold’ otherwise.`, 'id, priority',

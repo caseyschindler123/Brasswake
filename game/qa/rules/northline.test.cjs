@@ -122,7 +122,9 @@ test('course, profession and advanced prompts describe the task without spelling
   const curriculum=require('../../src/profession_curriculum');
   const {concepts,variants}=curriculum.catalog();
   for(const {id:conceptId} of concepts)for(const {id:variantId,presentation} of variants){
-    tasks.push(curriculum.buildTask({profession:'farming',conceptId,variantId,presentation,seed:117}));
+    const task=curriculum.buildTask({profession:'farming',conceptId,variantId,presentation,seed:117});
+    if(conceptId==='relation-alias')assert.match(task.ask,/short name/i);
+    tasks.push(task);
   }
   tasks.push(...Object.values(require('../../src/learning_drills')));
   for(const task of tasks){
