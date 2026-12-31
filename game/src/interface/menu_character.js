@@ -1,10 +1,10 @@
 
 /* Character projections supplied by the progression and technique owners. */
 const MenuCharacter = (() => {
-  const sections = [['attributes', 'Attributes'], ['skills', 'Skills'], ['techniques', 'Abilities'], ['sql', 'SQL'], ['ledger','Ledger'],
+  const sections = [['attributes', 'Attributes'], ['skills', 'Skills'], ['techniques', 'Tome'], ['sql', 'SQL'], ['ledger','Ledger'],
     ['stats', 'Statistics'], ['development', 'Development']]
     .map(([id, label]) => ({ id, label, actionId: 'character.section' }));
-  const mainSections = sections.slice(0,5).map(section => section.id);
+  const mainSections = sections.slice(0,5).filter(section=>section.id!=='techniques').map(section => section.id);
   const loadoutSections = [['item','Item'], ['weapon','Weapon'], ['skill','Skill'], ['action','Ability']]
     .map(([id, label]) => ({ id, label, actionId: 'character.loadoutSection' }));
   const validSlot = value => Number.isInteger(value) && value >= 0 && value < 8;
@@ -80,10 +80,65 @@ const MenuCharacter = (() => {
       batches.set(id,workspace);
       return workspace;
     }
-    const inlineCommands = row => (row.actions ?? []).filter(command => command.operation === 'points.stage')
-      .map(command => ({ id: 'character.command', targetId: JSON.stringify([row.id,command.id]),
-        label: command.ref.amount > 0 ? '+' : '−', accessibleLabel: command.label + ' · ' + row.label,
-        enabled: !command.reason, reason: command.reason }));
+    function inlineCommands(row, points) {
+      return (row.actions ?? []).flatMap(command => {
+        const base = {id:'character.command',targetId:JSON.stringify([row.id,command.id]),
+          accessibleLabel:command.label+' · '+row.label,enabled:!command.reason,reason:command.reason};
+        if (command.operation === 'quickbar.bind') return [{...base,skillBind:row.id,icon:row.icon,label:''}];
+        if (points && command.operation === 'points.stage')
+          return [{...base,label:command.ref.amount > 0 ? '+' : '−'}];
+        return [];
+      });
+    }
+
+    function referenceWorkspace(record) {
+      const {card,pages} = record;
+      let root;
+      return {id:'reference-'+record.id+JSON.stringify(card || pages),
+        mount(slot) {
+          const add = (parent,tag,content) => {
+            const node = slot.ownerDocument.createElement(tag);
+            if (content != null) node.textContent = content;
+            parent.append(node);
+            return node;
+          };
+          root = add(slot,'div');
+          root.className = 'character-reference';
+          if (pages) {
+            const active = pages.find(page=>page.active);
+            add(root,'strong',active ? 'In use · '+active.name+' · '+active.circle+' Circle' : 'No pages learned');
+            for (const circle of new Set(pages.map(page=>page.circle))) {
+              const pair = pages.filter(page=>page.circle===circle);
+              const fold = add(root,'details');
+              fold.open = active ? pair.includes(active) : pair.includes(pages[0]);
+              add(fold,'summary',circle+' Circle · '+pair.filter(page=>page.learned).length+'/2');
+              for (const page of pair) {
+                const line = add(fold,'p');
+                add(line,'strong',page.name);
+                add(line,'span',page.hint);
+              }
+            }
+            return;
+          }
+          const facts = add(root,'dl');
+          for (const [label,value] of card.facts) {
+            const cell = add(facts,'div');
+            add(cell,'dt',label);
+            add(cell,'dd',value);
+          }
+          for (const {label,value,goal} of card.ranks) {
+            const caption = add(root,'label',label+' · '+Number(value.toFixed(1))+' / '+goal);
+            const bar = add(caption,'progress');
+            bar.max = Math.max(1,goal);
+            bar.value = value;
+          }
+          if (card.reason) add(root,'strong',card.reason);
+          add(root,'p',card.source);
+          add(root,'p',card.policy);
+        },
+        dispose() { root?.remove(); }
+      };
+    }
 
     function pointWorkspace(entry, record) {
       if (!record?.points) return;
@@ -140,7 +195,8 @@ const MenuCharacter = (() => {
       if (detail && !record) return { message: 'This character record is no longer available.' };
       const dock = commands(model, record).filter(command => ops.has(command.operation)).map(command => ({
         id: 'character.command', targetId: command.id, label: command.label,
-        enabled: !command.reason, reason: command.reason, primary: command.primary
+        enabled: !command.reason, reason: command.reason, primary: command.primary,
+        pressed: command.operation === 'quickbar.filter' ? !!command.primary : undefined
       }));
       const pointBudget = !detail && !picker && !model.retraining ? model.pointBudget : undefined;
       if (!detail && model.retraining) dock.push({ id: 'character.batch', label: 'Reclaim from several' });
@@ -150,14 +206,15 @@ const MenuCharacter = (() => {
         availableSections: detail ? undefined : picker ? entry.params.binding ? ['item'] : undefined :
           mainSections.includes(section) ? mainSections : [section],
         title: detail ? record.label : picker ? entry.params.binding ? 'Choose a slot' : 'Slot ' + (entry.params.slot + 1) :
-          section === 'stats' ? 'Statistics' : section === 'development' ? 'Development' :
-          entry.params?.retrain ? 'Retrain points' : entry.params?.development ? 'Character development' : 'Character',
+          model.tomeTitle || (section === 'stats' ? 'Statistics' : section === 'development' ? 'Development' :
+          entry.params?.retrain ? 'Retrain points' : entry.params?.development ? 'Character development' : 'Character'),
         subtitle: detail ? record.subtitle : model.subtitle,
         summary: detail ? record.summary : pointBudget ? model.overview : model.summary,
         details: detail ? record.details : model.details,
         detailIcon: record?.icon,
-        workspace: detail ? record.split ? splitWorkspace(entry,record) : pointWorkspace(entry, record) : undefined,
-        listKind: model.grid ? 'catalogue' : 'progress',
+        workspace: detail ? record.split ? splitWorkspace(entry,record) :
+          record.card || record.pages ? referenceWorkspace(record) : pointWorkspace(entry, record) : undefined,
+        listKind: model.grid ? 'catalogue' : 'progress', tome:!!model.tomeTitle && !detail,
         pointBudget,
         collapsibleGroups: !!pointBudget && section === 'skills',
         rows: detail ? [] : rows.map(row => {
@@ -165,9 +222,9 @@ const MenuCharacter = (() => {
           return {
             id: row.id, label: row.label, count: added ? row.count + added : row.count,
             note: pointBudget && row.points ? (added ? '+' + added : undefined) : row.note,
-            icon: row.icon, selected: row.selected, group: row.group,
+            icon: pointBudget && section === 'skills' ? undefined : row.icon, selected: row.selected, group: row.group,
             actionId: picker ? 'character.loadout' : 'character.inspect',
-            inlineActions: !picker && !model.retraining && model.inlinePoints ? inlineCommands(row) : undefined
+            inlineActions: pointBudget ? inlineCommands(row,model.inlinePoints) : undefined
           };
         }),
         message: picker && !rows.length ? 'Nothing available in this category.' : model.message,
@@ -202,7 +259,7 @@ const MenuCharacter = (() => {
         if (!row) return reject('This character record has changed.');
         if (row.route) return host.route({type:'push',...row.route},entry);
         return host.route({ type: 'push', pageId: 'character.detail',
-          params: { sourceSection: section, recordId: target } }, entry);
+          params: { sourceSection: section, recordId: target, ...(entry.params?.tomeSkill?{tomeSkill:entry.params.tomeSkill}:{}) } }, entry);
       }
       if (id === 'character.review' && entry.pageId === 'character' && model.review) {
         return host.route({ type: 'push', pageId: 'character.review', params: { sourceSection: section } }, entry);
@@ -212,9 +269,10 @@ const MenuCharacter = (() => {
       }
       const offered = entry.pageId === 'character.review' ? [model.review?.confirm].filter(Boolean) : commands(model, record);
       let command = offered.find(candidate => candidate.id === target);
-      if (!command && entry.pageId === 'character' && model.inlinePoints && !model.retraining) {
+      if (!command && entry.pageId === 'character' && !model.retraining && model.pointBudget) {
         command = rows.flatMap(row => (row.actions ?? []).filter(candidate =>
-          candidate.operation === 'points.stage' && JSON.stringify([row.id,candidate.id]) === target))[0];
+          (candidate.operation === 'quickbar.bind' || (model.inlinePoints && candidate.operation === 'points.stage')) &&
+          JSON.stringify([row.id,candidate.id]) === target))[0];
       }
       if (!command || !ops.has(command.operation) || command.reason) {
         return reject(command?.reason || 'This character action has changed.');

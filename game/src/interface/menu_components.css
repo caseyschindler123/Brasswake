@@ -93,7 +93,7 @@
   line-height: 1.1;
   padding-block: 3px;
 }
-[data-menu-page="bag.item"] .menu-ui-chrome:is([data-menu-action="back"], [data-menu-action="close"]) { touch-action: none; }
+:is([data-menu-page="bag.item"],[data-menu-page="bag.kit"]) .menu-ui-chrome:is([data-menu-action="back"], [data-menu-action="close"]) { touch-action: none; }
 .menu-ui-header .menu-ui-chrome {
   inline-size: var(--menu-target);
   block-size: var(--menu-target);
@@ -538,19 +538,46 @@ button.btn[aria-label="Dismiss healing result"]:active {
   width:44px; height:44px; border-radius:50%; font-size:23px; text-decoration:none;
   background:radial-gradient(circle, #f9e8c5 46%, #945c31 49%, transparent 53%);
 }
-[data-menu-page="journal"] .menu-ui-rows:has([data-menu-row="field-front"]) {grid-auto-rows:auto}
-[data-menu-page="journal"] [data-menu-row="field-front"] {box-shadow:none}
-[data-menu-page="journal"] [data-menu-row="field-front"] .menu-ui-row-main {
-  margin: 8px auto;
-  flex:none;
-  width:min(64%,33dvh,270px);
-  aspect-ratio:1;
-  border-radius:50%;
-  background: #171918 url("art/app/icon-512.png") center/cover no-repeat;
-  box-shadow: 0 2px 8px #4c28076e;
+/* The tab keeps its accessible name. The same seal lies under the household's ink. */
+[data-menu-page^="journal"] .menu-ui-tabs:has([data-menu-section="story"]) {
+  grid-template-columns:minmax(0, .85fr) minmax(0, 1.25fr) 46px minmax(0, 1.28fr);
 }
-[data-menu-page="journal"] [data-menu-row="field-front"] .menu-ui-row-copy {display:none}
-
+[data-menu-page^="journal"] .menu-ui-tabs .menu-ui-button[data-menu-section] {
+  padding-inline:1px;
+  font-size:clamp(14px,3.7vw,18px);
+}
+[data-menu-page^="journal"] .menu-ui-tabs .menu-ui-button[data-menu-section="story"] {
+  font-size:0;
+}
+[data-menu-page^="journal"] [data-menu-section="story"]::before {
+  content:"";
+  display:block;
+  margin:auto;
+  inline-size:34px;
+  block-size:34px;
+  border-radius:50%;
+  background:#171918 url("art/app/icon-512.png") center / cover no-repeat;
+}
+#app .journal-tracing image {
+  filter:grayscale(1) invert(1);
+  mix-blend-mode:multiply;
+  opacity:.135;
+}
+[data-menu-page^="journal"]:not([data-menu-page="journal.detail"]) .menu-ui-content:has(.journal-tracing) {
+  display:flex;
+  flex-direction:column;
+}
+[data-menu-page^="journal"] .menu-ui-content:has(.journal-tracing) > * {
+  flex:none;
+}
+[data-menu-page^="journal"] .menu-ui-details:has(.journal-tracing) {
+  order:-1;
+  margin:0;
+}
+#app [data-menu-page^="journal"] .journal-tracing {
+  margin:8px auto;
+  width:min(100%,42dvh,380px);
+}
 .menu-ui-rows[data-menu-list-kind="progress"] .menu-ui-count { color: #735130; }
 
 /* Character spending keeps the controls at touch size around compact faces. */
@@ -3082,4 +3109,17 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
 }
 .menu-ui-surface-workbench .combat-query-instructions .combat-query-ability[data-sql-mode="optional"] {
   color:#ffda82;
+}
+
+/* A changing label or badge must not replace the tabs under a finger. */
+@media (orientation:landscape) {
+  .menu-ui-page:not([data-point-page]) .menu-ui-sections[data-menu-measured="tabs"] .menu-ui-tabs {
+    display:flex;
+    overflow-x:auto;
+    scrollbar-width:thin;
+  }
+  .menu-ui-page:not([data-point-page]) .menu-ui-tabs .menu-ui-button {
+    flex:1 0 auto;
+    min-width:44px;
+  }
 }

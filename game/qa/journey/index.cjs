@@ -111,7 +111,7 @@ async function exercise(ctx, write = false) {
     // Verify the actual production Bag, including updates that still serve an old slot counter.
     const bag=page.locator('[data-menu-page="bag.items"]:visible');
     assert.equal(await bag.locator('[data-inventory-group="gear"]').count(),0);
-    assert.equal(await bag.locator('.menu-inventory-doll [data-inventory-group="kits"]').count(),1);
+    assert.equal(await bag.locator('.menu-ui-header [data-inventory-group="kits"]').count(),0);
     const load=bag.locator('.menu-ui-capacity');
     assert.match(await load.innerText(),/80 lb/);
     await use(gold);

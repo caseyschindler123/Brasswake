@@ -145,7 +145,7 @@ const CombatController = (() => {
         const effect=id==='supply'?state().techniques.supply:id==='bandage'?'bandage':'draught';
         return {id,name:effect==='draught'?'Healing Potion':'Bandage',discipline:'support',target:'self',effect,mana:0,stamina:0,sqlOffset:0,range:0,recovery:2.8};
       }
-      if(id==='steal')return {id,name:theftTarget?.kind==='adventurer'?'Snoop':'Steal',discipline:'stealing',target:'enemy',effect:'covert',mana:0,stamina:0,sqlOffset:0,range:1.35,recovery:2};
+      if(id==='steal'||id==='snoop')return {id,name:id==='snoop'?'Snoop':'Steal',discipline:id==='snoop'?'snooping':'stealing',target:'enemy',effect:'covert',mana:0,stamina:0,sqlOffset:0,range:1.35,recovery:2};
       if(id==='hide')return {id,name:h.hidden?.()?'Reveal':'Hide',discipline:'support',target:'self',effect:'hide',mana:0,stamina:0,sqlOffset:0,range:0,recovery:2};
       if(id==='brace')return {id,name:'Brace Shield',discipline:'support',target:'self',effect:'brace',mana:0,stamina:8,sqlOffset:0,range:0,recovery:3.5};
       return id?.startsWith('basic.')?Techniques.basic(id.slice(6)):Techniques.get(id);
@@ -191,7 +191,7 @@ const CombatController = (() => {
     }
     function timer(d) {
       const base=d.id==='brace'?{total:d.recovery,remaining:braceRecovery}:supply(d)?offense.item:
-        d.id==='recover'?offense.recover:['steal','hide'].includes(d.id)?offense.skill:cooldown;
+        d.id==='recover'?offense.recover:['steal','snoop','hide'].includes(d.id)?offense.skill:cooldown;
       const clocks=[base];
       if(heals(d)) clocks.push(healing);
       if(learned(d)) clocks.push(offense.technique);
@@ -207,19 +207,22 @@ const CombatController = (() => {
       if(!picture)sync();
       const d=baseline(id);if(!d)return null;
       const s=state(),support=d.target==='self'&&id!=='brace';
-      const e=id==='steal'?theftTarget:support?
+      const theft=d.effect==='covert';
+      const e=theft?theftTarget:support?
         (picture?picture.pursuer:h.entities().filter(pursuing).sort(harderFirst)[0]||null):
         (picture?picture.target:referenceTarget());
-      const facts=e&&(id==='steal'&&h.theftFacts?h.theftFacts(e):picture?picture.read(e):h.facts(e));
-      const baseCircle=e?(id==='steal'?e.r:targetCircle(e)):h.circle(), circle=baseCircle===0||offensive(d)&&masteryTarget(e)?baseCircle:baseCircle+d.sqlOffset, mana=manaFor(d,e);
+      const facts=e&&(theft&&h.theftFacts?h.theftFacts(e):picture?picture.read(e):h.facts(e));
+      const baseCircle=e?(theft?e.r:targetCircle(e)):h.circle(), circle=baseCircle===0||offensive(d)&&masteryTarget(e)?baseCircle:baseCircle+d.sqlOffset, mana=manaFor(d,e);
       let reason='';
       if(!matchingBasic(d))reason='Equip the matching weapon.';
       else if(learned(d) && id!=='backstab')reason=Techniques.eligibility(s,id,{weapon:equippedWeapon()}).reason;
       if(!reason&&(picture?picture.swimming:h.swimming?.()))reason=swimmingReason;
-      if(!reason&&(picture&&id!=='steal'?picture.paused:h.paused(id==='steal'?e:null)))reason='Finish or leave the current activity.';
+      if(!reason&&(picture&&!theft?picture.paused:h.paused(theft?e:null)))reason='Finish or leave the current activity.';
       if(!reason)reason=h.actionReason?.(d,e)||'';
       if(!reason&&d.target==='enemy'&&!facts)reason='Choose a target.';
-      if(!reason&&e&&id==='steal')reason=claimReason(e);
+      if(!reason&&id==='snoop'&&e?.kind!=='adventurer')reason='Choose a traveler.';
+      if(!reason&&id==='steal'&&e?.kind==='adventurer')reason='Use Snoop to inspect a traveler.';
+      if(!reason&&e&&theft)reason=claimReason(e);
       if(!reason&&e&&h.targetReason)reason=h.targetReason(e)||'';
       if(!reason&&facts?.returning)reason='This creature is returning to its territory.';
       const quietApproach=!reason&&id==='backstab'&&e===target&&h.backstabApproach?.(e);
@@ -237,7 +240,7 @@ const CombatController = (() => {
       if(!reason&&id==='recover'&&s.mana>=h.maxMana()&&s.stamina>=h.maxStamina())reason='Mana and stamina are already full.';
       if(!reason&&['bandage','draught'].includes(d.effect)&&(s.hp>=h.maxHp()||!(s[d.effect==='draught'?'tonics':'bandages']>0)))reason=s.hp>=h.maxHp()?'Health is already full.':'You have none of that supply.';
       if(!reason&&id==='backstab'){const why=h.backstab(e);if(why)reason=why;}
-      if(!reason&&id==='steal')reason=h.covert?.(e)||'';
+      if(!reason&&theft)reason=h.covert?.(e)||'';
       if(!reason&&id==='hide')reason=h.hideReason?.()||'';
       if(!reason&&id==='brace'){
         const es=e?.combat;
@@ -288,7 +291,10 @@ const CombatController = (() => {
       if(e&&weapon()==='swords'&&h.shield?.()&&(s.sk.parrying||0)>=25)actions.push(describe('brace'));
       if(h.hideUnlocked?.())actions.push(describe('hide'));
       if(e&&(!h.backstab(e)||weapon()==='fencing'&&h.hidden?.()))actions.push(describe('backstab'));
-      if(h.theftUnlocked?.()||theftTarget&&h.offersTheft?.(theftTarget))actions.push({...describe('steal'),targetName:theftTarget?.name});
+      if(h.theftUnlocked?.()||theftTarget&&h.offersTheft?.(theftTarget)){
+        const traveler=theftTarget?.kind==='adventurer';
+        actions.push({...describe(traveler?'snoop':'steal'),targetName:theftTarget?.name});
+      }
       const loadout=s.techniques.equipped.map((id,slot)=>slot===Techniques.hideSlot(s)?describe('hide'):id?describe(id):null);
       const result={version:2,casting:casting?{id:casting.id,total:casting.total,remaining:casting.remaining,targetId:casting.entity?.id||null}:null,active:!!pursuer,locked:!!pursuer||paused,worldPaused:paused,
         target:facts?{...facts,entity:undefined,id:e.id||'target',sqlCircle:targetCircle(e),
@@ -357,7 +363,7 @@ const CombatController = (() => {
       sync();
       const view=descriptor(id);
       if(!view?.ready){h.message(view?.reason||'That action is unavailable.');return false;}
-      const e=id==='steal'?theftTarget:view.targetId?h.entities().find(e=>e.id===view.targetId):null;
+      const e=view.effect==='covert'?theftTarget:view.targetId?h.entities().find(e=>e.id===view.targetId):null;
       if(id==='brace'){
         if(!e||h.stale?.())return false;
         state().stamina-=view.stamina;
@@ -367,7 +373,7 @@ const CombatController = (() => {
         h.changed();return true;
       }
       if(id==='hide'){if(h.fight()?.live)h.retire();return !!h.hide();}
-      if(id==='steal'){const ok=!!h.steal(e);if(ok)skillUsed();return ok;}
+      if(view.effect==='covert'){const ok=!!h.steal(e);if(ok)skillUsed();return ok;}
       if(view.target==='enemy'&&e?.kind==='boss'&&!e.combatAuthorized){h.challenge(e);return false;}
       if(h.stale?.()){h.message('A newer save is open. Reload before continuing.');return false;}
       if(view.target==='enemy'&&h.human?.(e)&&!h.humanGate(e,false))return false;

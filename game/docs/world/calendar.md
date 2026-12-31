@@ -16,7 +16,7 @@ See the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-liveli
 
 **Clock and Almanac.** Just left of HP, the clock shows the hour in AM or PM and the season. The sun appears at sunrise and the moon at sunset. The bright line under the clock marks how far you are through the ten days of the season. It moves throughout each day and returns to the left when a new season starts.
 
-Tap the clock to open the **Almanac** in town, in the field or underground. The top shows today's date, the time of day and the sun's path from sunrise to sunset. Choose a season and a day to check daylight and local fishing runs for that date in the current year. Diamonds mark [tournaments](../story/dojos.md) on days 2, 5 and 8. The main character can also check a tournament marked in the Road book. The stadium board handles entry.
+Tap the clock to open the **Almanac** in town, in the field or underground. The top shows today's date, the time of day and the sun's path from sunrise to sunset. Choose a season and a day to check daylight and local fishing runs for that date in the current year. Diamonds mark [tournaments](../story/dojos.md) on days 2, 5 and 8. The main character can also check a tournament marked in Quests. The stadium board handles entry.
 
 **Today** returns to the current date. Browsing leaves the shared clock running normally. The local forecast and sleep status always follow the current time. The forecast names the local area. Each of the next three 24-hour periods can show one upcoming change. Watch for warnings of snow on high passes during lowland rain. Tap the minimap for the map.
 
@@ -47,6 +47,8 @@ See the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-liveli
 - [Seasonal environment](../../src/scene_environment.js) uses the same projection for daylight, weather, windows and foliage. Display preferences affect the rendering. Interaction eligibility depends on the world clock. The development fixture is restricted to the visual test surface.
 
 ## Decision log
+
+- 2026-12-31. Planned for integration. Refer to [Quests](../story/pilgrimage.md#marks-and-discoveries) for the entrant’s personal records and tournament reminders.
 
 - 2026-12-28. Planned for Northline. Remove the discontinued boost selection pause.
 

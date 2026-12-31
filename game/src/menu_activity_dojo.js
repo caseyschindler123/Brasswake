@@ -28,6 +28,10 @@ const MenuActivityDojo = (() => {
       { id: 'dojo.claimAdvancement', label: 'Claim', role: 'primary', command: 'dojo.claimAdvancement' }
     ]
   }, {
+    id: 'dojo.tomes', title: 'Skill tomes', family: 'directory', entryPoints: ['dojo.tomes'],
+    states: ['ready','locked','claimed'], fixtures: ['dojo.master'],
+    actions: [{id:'dojo.claimTome', label:'Claim tome', role:'primary', command:'dojo.claimTome'}]
+  }, {
     id: 'dojo.training', title: 'Monastery training', family: 'directory', entryPoints: ['master'],
     states: ['ready', 'champion', 'ranked'], fixtures: ['dojo.master'],
     actions: [
@@ -36,6 +40,7 @@ const MenuActivityDojo = (() => {
       { id: 'dojo.openRank', label: 'Ranked bout', role: 'primary', command: 'dojo.openRank', destination: 'dojo.rank' },
       { id: 'dojo.learn', label: 'Learn and practice SQL', role: 'secondary', command: 'dojo.learn' },
       { id: 'dojo.openTournament', label: 'The tournament', role: 'secondary', command: 'dojo.openTournament', destination: 'dojo.tournament' },
+      { id: 'dojo.tomes', label: 'Skill tomes', role: 'secondary', command: 'dojo.tomes', destination: 'dojo.tomes' },
       { id: 'dojo.advancement', label: 'Advancement goods and orders', role: 'secondary', command: 'dojo.advancement', destination: 'dojo.advancement' },
       { id: 'dojo.sponsor', label: 'Represent Tallyport', role: 'secondary', command: 'dojo.sponsor' },
       { id: 'dojo.replay', label: 'Replay the first sparring match', role: 'secondary', command: 'dojo.replay' },
@@ -85,6 +90,29 @@ const MenuActivityDojo = (() => {
 
   function isConversation(pageId, facts) {
     return conversationPages.has(pageId) || (pageId === 'dojo.tournament' && !facts.rows?.length);
+  }
+
+  // Use each technique’s rank skill so Stealth and Hiding have separate tomes.
+  function tomeEligibility(actor, skill, catalog) {
+    if (!catalog.some(move => move.skill === skill)) return 'Unknown skill.';
+    if (actor.tomeSkills?.[skill] === true) return 'In your Bag';
+    const rank = actor.sk?.[skill];
+    return Number.isFinite(rank) && rank >= 50 ? '' : 'Requires rank 50';
+  }
+
+  function readTomes(contextId, actor, catalog, skillName) {
+    const skills = [...new Set(catalog.map(move => move.skill))];
+    const rows = skills.map(skill => {
+      const reason = tomeEligibility(actor, skill, catalog);
+      const name = skillName(skill);
+      return {label: (reason ? '' : 'Claim ') + name + ' Tome', icon:'t_bookopen',
+        note:'Rank ' + (actor.sk?.[skill] || 0) + (reason ? '' : ' · Free'),
+        action:{id:'dojo.claimTome', target:skill, reason:reason || undefined}};
+    });
+    return {contextId, listKind:'catalogue',
+      summary:'At rank 50, claim a free tome for that skill at any monastery. It stays with you if you fall.',
+      rows:rows.sort((a,b)=>Number(!!a.action.reason)-Number(!!b.action.reason)),
+      details:'Open a tome in your Bag to review your techniques. Win training bouts or study scrolls to learn new moves.'};
   }
 
   function readBoard({ contextId, region, gold, bracket, enterReason, continueReason }) {
@@ -140,7 +168,7 @@ const MenuActivityDojo = (() => {
     const details=[messages[status]];
     if (['eligible','closed','settlement'].includes(status)) {
       details.push(when);
-      if (board.reminder?.region===board.region) details.push('Marked in the Road book. Entry still requires a visit to the stadium board.');
+      if (board.reminder?.region===board.region) details.push('Marked in Quests. Entry still requires a visit to the stadium board.');
     }
     if (status==='resume') details.push('Your place is kept between bouts, even after registration closes.');
     if (dialogue?.report) details.push(dialogue.report);
@@ -169,7 +197,7 @@ const MenuActivityDojo = (() => {
       if (field) offer('exhibition',status==='complete'?'Fight an exhibition':'Practise on the field');
       if (draw && ['resume','elsewhere'].includes(status)) offer('withdraw','Review withdrawal');
       if (['closed','settlement','eligible'].includes(status) && board.reminder?.region!==board.region)
-        offer('remind','Mark this '+tournament+' in the Road book');
+        offer('remind','Mark this '+tournament+' in Quests');
     }
     return {contextId,title:board.venue+' · '+marks+' of 7 marks', details:details.join('\n'), actions,
       rows:status==='resume'?draw.order.map((fighter,i)=>({id:fighter.id,label:fighter.name,
@@ -244,7 +272,7 @@ const MenuActivityDojo = (() => {
     };
   }
 
-  return { pages, isConversation, noteWorkspace, readBoard, meetingReport, readPractice, practiceWorkspace };
+  return { pages, isConversation, noteWorkspace, tomeEligibility, readTomes, readBoard, meetingReport, readPractice, practiceWorkspace };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuActivityDojo;

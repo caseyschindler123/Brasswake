@@ -12,9 +12,11 @@ Keep personal progress with the main character and discoveries with the househol
 
 ## Marks and discoveries
 
-The shipped in the [verified release](../RELEASE_HISTORY.md#pilgrimage). A main character can follow the scheduled outdoor competition while household members explore, study and contribute discoveries. The Road book keeps personal progress. Unusual Findings collects observations for the household. A displayed trophy offers travel from home to a safe approach outside its dungeon. See [competition entry](../story/dojos.md) for the schedule and [the story guide](../STORY_BIBLE.md) for continuity.
+A main character can follow the scheduled outdoor competition while household members explore, study and contribute discoveries. The **Quests** menu combines Active and Completed work with the symbol tab, **Unusual Findings**, and earned Discoveries. The symbol is also a faint watermark on the paper. Household proofs alone add dark strokes. The first owner's note, personal writings and signed household observations are readable below the paper. Discoveries lists only maps you own and marks you earned. A displayed trophy offers travel from home to a safe approach outside its dungeon. See [competition entry](../story/dojos.md) for the schedule and [the story guide](../STORY_BIBLE.md) for continuity.
 
 ### Optional town work
+
+Active includes the opening guidance, ongoing pilgrimage and accepted tasks. Unaccepted offers stay with their givers. Open an active town job, resident errand, Reid lesson or selected SQL lesson and choose **Cancel quest**. Confirm to clear its progress and matching pin. Speak to the giver or choose the lesson again to restart. Daily offers can change. Canceling unpaid work never removes a completed receipt, grants another reward, takes away earned items or erases study history. Story objectives and commitments such as charter returns can be untracked.
 
 In the town work scenes, each town offers two ways to help. After a query runs, the result shows what happened at the work site. A correct query can still fail the skill roll. Try either route again after a failed attempt. Success lets you report back and collect the payment once. Leaving early or correcting SQL syntax shows no outcome. Reduced effects or reduced motion shows the final scene immediately.
 
@@ -55,6 +57,8 @@ The [walk ashore](arrival.md#walking-ashore-with-tamsin) follows the existing la
 Use the [Northline question](../systems/sql-mastery.md) for each Circle assignment. Keep the task ID, **Try** text and example in the [lesson script](../pilgrimage/LESSONS.md) and [campaign text](../../src/pilgrimage_campaign_text.js) in sync with the [playable lesson](../../src/pilgrimage_campaign_lessons.js). The [campaign checks](../../qa/rules/pilgrimage.test.cjs) compare all eight prompts and examples. Preserve the teachers’ explanations and the player’s saved draft when editing the request.
 
 ## Decision log
+
+- 2026-12-31. Planned for integration. Keep accepted work and personal writings in one Quests menu, reserve Discoveries for earned maps and marks, and allow confirmed restarts of optional jobs before payout.
 
 - 2026-12-29. Match the eight Circle assignments to the business reports learners see in the editor. Keep story instructions separate from the SQL request.
 

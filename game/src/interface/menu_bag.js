@@ -67,6 +67,7 @@ const MenuBag = (() => {
       const group = entry.section === 'equipment' ? 'equipment' : 'items';
       return {
         summary: bag.capacityText ?? bag.summary,
+        positions: bag.positions,
         capacity: bag.capacity,
         capacityBreakdown: bag.capacityBreakdown,
         atlasHome: bag.atlasHome,
@@ -126,7 +127,7 @@ const MenuBag = (() => {
       return {
         id: item.rowId, label: item.name, group: item.group, icon: itemIcon(item),
         count: item.count, selected: item.selected, note: item.note,
-        gearSlot: item.gearSlot, instanceId: item.instanceId,
+        gearSlot: item.gearSlot, instanceId: item.instanceId, packKind: ['profession','tome'].includes(item.container) ? item.container : undefined, packId:item.id,
         enabled: !item.reason, reason: item.reason, actionId: 'bag.inspect',
         detailsActionId: itemIcon(item) && !item.reason ? 'bag.inspect' : undefined
       };
@@ -185,7 +186,7 @@ const MenuBag = (() => {
           });
           const commandsForKit = commands(model.actions, 'bag.kitAction');
           return {
-            title: model.name, subtitle: model.tier ? 'Tier ' + model.tier : 'Unowned',
+            title: model.name, subtitle: model.tier ? 'Blessed · Tier ' + model.tier : 'Unowned',
             listKind: 'inventory', itemLabel: 'Item', countLabel: 'In kit',
             inventory: model.tier ? { layout: 'kit', groups } : undefined,
             rows, actions, actionLayout: 'list',
@@ -232,10 +233,7 @@ const MenuBag = (() => {
           const data = items(entry);
           if (workspace) return { section: 'equipment', balance: data.balance, workspace };
           if (!equipment) {
-            const kits = host.readKitSlots(entry).map(slot => ({
-              id: slot.id, label: slot.name, icon: slot.icon, actionId: 'bag.openKit',
-              count: slot.tier ? 'Tier ' + slot.tier : 'Unowned', unowned: !slot.tier
-            }));
+
             const gear = data.rows.filter(item => item.container === 'gear' && !item.trophy);
             const supplies = data.rows.filter(item => item.container !== 'gear' || item.trophy);
             const trackedRowId = data.trackedItemId == null ? undefined :
@@ -245,14 +243,13 @@ const MenuBag = (() => {
             if (!selected) inspected = undefined;
             return {
               surface: 'inventory', balance: data.balance, summary: data.capacity ? undefined : data.summary,
-              actions: data.capacity ? [{ id: 'bag.capacity', label: 'Inventory capacity' }] : [],
-              inventory: { layout: 'bag', capacity: data.capacity, capacityActionId: 'bag.capacity', atlasHome: data.atlasHome, trackedRowId,
+              actions: data.capacity ? [{ id: 'bag.capacity', label: 'Inventory capacity' }, {id:'bag.organize',label:'Organize'}] : [],
+              inventory: { layout: 'bag', positions: data.positions, capacity: data.capacity, capacityActionId: 'bag.capacity', atlasHome: data.atlasHome, trackedRowId,
                 inspectedRowId: inspected?.id, preview: preview(selected), groups: [
-                { id: 'items', label: 'Bag contents', rowIds: data.rows.map(item => item.rowId), fillVisible: true },
-                { id: 'kits', label: 'Profession kits', rowIds: kits.map(slot => slot.id) }
+                { id: 'items', label: 'Bag contents', rowIds: data.rows.map(item => item.rowId) }
               ] },
               workspace: host.equipmentWorkspace?.(entry),
-              rows: [...gear.map(row), ...supplies.map(row), ...kits],
+              rows: [...gear.map(row), ...supplies.map(row)],
               message: data.rows.length ? undefined : 'No items here.'
             };
           }
@@ -282,6 +279,8 @@ const MenuBag = (() => {
         if (!item?.dropId || entry.params?.review || targetId != null) return rejected('This item cannot be dropped.');
         return host.route({ type: 'push', pageId: 'bag.capacity', params: { dropId: item.dropId } }, entry);
       }
+      if (actionId==='bag.organize' && entry.pageId==='bag.items')
+        return host.execute({type:'bag.action',operation:'bag.organize'},entry);
       if (actionId === 'bag.capacity') {
         if (entry.pageId !== 'bag.items' || targetId != null || !items(entry).capacity) {
           return rejected('Inventory capacity is unavailable.');
@@ -304,6 +303,11 @@ const MenuBag = (() => {
         const model = kitId ? kit(entry) : items(entry);
         const item = model?.rows.find(row => row.rowId === targetId);
         if (!item || item.reason) return rejected(item?.reason || 'This item is no longer available.');
+        if (!kitId && entry.pageId === 'bag.items' && item.container === 'profession')
+          return dispatch('bag.openKit',item.id,entry);
+        if (!kitId && entry.pageId === 'bag.items' && item.container === 'tome')
+          return host.route({type:'push',pageId:'character',section:'techniques',
+            params:{tomeSkill:item.id},returnFocusId:item.rowId},entry);
         if (entry.pageId === 'bag.items' && !kitId && entry.section !== 'equipment' &&
             (inspected?.instance !== entry.instanceId || inspected?.id !== item.rowId)) {
           inspected = { instance: entry.instanceId, id: item.rowId };
@@ -357,7 +361,7 @@ const MenuBag = (() => {
     const pages = [
       { ...base, id: 'bag.items', title: 'Bag', entryPoints: ['hud.bag', 'guide.bag', 'bag.equipment', 'bag.kits'],
         sections: [], inputMode: 'workspace', slots: ['workspace'], actions: [
-          inspect, action('bag.openKit', 'Open kit', 'bag.openKit', 'secondary', 'bag.kit'),
+          inspect, action('bag.organize','Organize','bag.organize'), action('bag.openKit', 'Open kit', 'bag.openKit', 'secondary', 'bag.kit'),
           action('bag.capacity', 'Inventory capacity', 'bag.capacity', 'secondary', 'bag.capacity')] },
       { ...base, id: 'bag.capacity', title: 'Carried weight', entryPoints: ['bag.capacity', 'bag.drop'], sections: [],
         inputMode: 'workspace', slots: ['workspace'], actions: [] },

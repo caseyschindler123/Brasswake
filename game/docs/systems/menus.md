@@ -12,7 +12,7 @@ A page owns its draft and return route. The activity checks ownership and costs 
 
 The menu project gives activities shared controls while keeping their own layouts.
 
-- Open **Bag** for inventory and equipment. **Character** holds Attributes, Skills, Abilities, SQL and Ledger. Under SQL, choose [household progress](sql-mastery.md#evidence-and-benefits), lessons with guided practice and submission history, daily drills, free practice with table reference or exams. Ledger collects quests, writings, discoveries and observed monster reactions. **Quests** opens the active and completed task lists directly, even if nothing is tracked. The opening voyage keeps its guided Ledger route.
+- Open **Bag** for inventory and equipment. **Character** holds Attributes, Skills, SQL and Ledger. Under SQL, choose [household progress](sql-mastery.md#evidence-and-benefits), lessons with guided practice and submission history, daily drills, free practice with table reference or exams. Ledger collects quests, writings, discoveries and observed monster reactions. **Quests** opens the active and completed task lists directly, even if nothing is tracked. The opening voyage keeps its guided Ledger route.
 - Back returns to the caller with its selected item, scroll position and work intact. Close normally dismisses the menu stack when safe. In the Bag’s item window, the top-right X closes just the details. Confirmations, active encounters and unsaved work retain their guards. The compact header and centered red seal keep the same touch targets in both orientations.
 
 ## Landscape play and character menus
@@ -39,7 +39,8 @@ Keep Attack and Recover fixed. The other eight slots accept any mix of learned a
 
 - In the field, tap an empty slot to choose a category and entry. Tap **Edit** before changing a filled slot. Choose another entry, move, swap or remove the assignment. Tap **Done** to lock it. A character change, combat entry or one minute without an edit closes field editing.
 - In landscape, Bag and Character use the same rail as the field. Assignment mode keeps field actions inert. Choose **Add to quickbar** and a destination, or drag a usable entry onto a numbered slot. Moving an existing binding onto another swaps them. Portrait and keyboard users can choose a numbered row instead. The button press must still match the character, page, binding and edit state on release.
-- Abilities group by discipline and then by rank. The active discipline comes first. **Known** includes acquired moves even if current equipment prevents use. **Available** checks the requirements. **Locked** shows unmet requirements. Open a move to inspect its source, rank, hand, range, cost, cast time, ordinary recovery and shared recovery after release. Basic moves stay on Attack.
+- **Planned for local review, 2026-12-31.** Skill tomes open to the learned index with requirement ranks. Available filters by training and Show all includes undiscovered techniques in this skill. Open the details with a tap. Drag a learned row to assign it. Use the normal slot picker for actions before a character claims the book. The basic attack stays fixed.
+- Snoop, Steal and Tame have individual icons on the Skills page. Select a target and use an assigned slot. Fishing and gathering still begin at their locations. Brace, Hide and Backstab also stay on assigned slots. Encounter-specific orders stay contextual.
 
 [Character projection](../../src/interface/menu_quickbar.js) · [Layout](../../src/interface/menu_quickbar.css) · [Binding rules](../../src/player/quickbar.js) · [References and migration](saves.md#supported-formats) · [Checks](../../qa/rules/quickbar.test.cjs)
 

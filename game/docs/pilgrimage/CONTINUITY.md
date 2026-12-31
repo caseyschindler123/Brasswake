@@ -54,12 +54,14 @@ In the harbour future the crew gives up the ship with consent. The watch gains a
 
 - The old rescue, guided day, training incident and hometown conversations give way to M and L. Keep the existing controls, neutral data, character identity, spontaneous late help and free access to ordinary professions.
 - The offer to represent a town, council seat, separate examinations, competing rank and fee boards, mandatory investigator letters and older closing scene have no place in this version. Replace their guidance, location prompts and descriptions with P0, R and the principal road-book entries. Varrick and Ilva retain only the lives supplied in V. No family of incidental text may send the player back to a retired objective.
-- Public labels read **Monastery**, **Practice**, **Tournament**, **Grand Tournament**, **Road book**, **Marks**, **Unusual Findings** and **Exhibition**. Use **Circle** for study, **mark** for a regional victory and **Grand Champion** for the title. A specialist and a fighting master can be different people. Existing tournament rewards never imply a second compulsory challenge.
+- Public labels read **Monastery**, **Practice**, **Tournament**, **Grand Tournament**, **Quests**, **Marks**, **Unusual Findings** and **Exhibition**. Use **Circle** for study, **mark** for a regional victory and **Grand Champion** for the title. A specialist and a fighting master can be different people. Existing tournament rewards never imply a second compulsory challenge.
 - V supplies the new town scenes and all eight town jobs. L supplies the introductions and their teaching examples. Unaffected shop controls, numbers, field combat messages, contracts, ordinary specialist drills and profession exercises are retained in place. No previous plot passage is silently imported by that retention.
 - D replaces the old travel notes, regional plot claims and hidden route. Regional expeditions remain independent of the pilgrimage. The final household mystery crosses both journeys. The twelve signed discoveries are wider than the combination. Optional observations are kept even if the mechanism has already been solved.
 - Old saves remain unchanged. An imported win can only be described as witnessed if an equivalent event is established. Any later migration of qualifications needs an explicit game design and its own verification.
 
 ## Decision log
+
+- 2026-12-31. Planned for integration. Refer to [Quests](../story/pilgrimage.md#marks-and-discoveries) for the entrant’s personal records and tournament reminders.
 
 - 2026-12-28. Planned for Northline. Preserve the M-06 result through later readings and M-21.
 

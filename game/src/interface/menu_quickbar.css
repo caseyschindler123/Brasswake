@@ -58,7 +58,21 @@
   #app #combat-bar .combat-lock { top:auto; bottom:calc(100% + 10px); right:154px; }
   #app #combat-bar .action-art { height:22px; width:24px; line-height:1; }
   #app #combat-bar .action-art .ico { transform:scale(.54); }
-  #app:has(#registered-menu[data-quickbar]) #combat-bar { visibility:hidden; }
+  #app:has(> #registered-menu[data-quickbar]) #combat-bar:not(.speech-theft) {
+    z-index:85; visibility:visible; bottom:var(--action-gap,6px);
+  }
+  #app:has(> #registered-menu[data-quickbar]) #combat-bar .combat-action { height:48px; }
+  #app:has(> #registered-menu[data-quickbar]) #combat-bar .action-art { height:17px; }
+  #app:has(> #registered-menu[data-quickbar]) #combat-bar .action-art .ico { transform:scale(.43); }
+  #app:has(> #registered-menu[data-quickbar]) #nav .nav-destinations {
+    bottom:calc(var(--action-gap,6px) + var(--combat-bar-height,109px) + 3px);
+  }
+  #app > #registered-menu[data-quickbar] {
+    inset-block-end:calc(var(--action-gap,6px) + var(--combat-bar-height,109px) + 3px);
+  }
+  #app > #registered-menu[data-quickbar][data-hud-switches] {
+    inset-block-end:calc(var(--action-gap,6px) + var(--combat-bar-height,109px) + 58px);
+  }
 }
 :is([data-menu-page="character"],[data-menu-page="character.loadout"]) .menu-ui-rows[data-menu-list-kind="catalogue"] {
   grid-template-columns:repeat(auto-fill,minmax(min(142px,100%),1fr));
@@ -88,9 +102,61 @@
   touch-action:none; user-select:none; -webkit-user-select:none;
 }
 [data-menu-page="character"][data-point-page] .menu-ui-row { grid-auto-rows:auto; }
-[data-menu-page="character"] [data-menu-row="development"],
-[data-menu-page="character"] [data-menu-row="weapon-review"],
-[data-menu-page="character"] [data-menu-row="training"] { grid-column:1/-1; }
+[data-point-page] :is([data-menu-row="development"],[data-menu-row="statistics"]) { grid-column:1/-1; }
+[data-point-page="skills"] .menu-ui-content { overflow-anchor:none; }
+.menu-ui-page[data-point-page="skills"] .menu-ui-row-inline .menu-ui-button[data-skill-bind] {
+  order:1; cursor:grab; touch-action:none; border:1px solid #8a6234; border-radius:6px;
+  user-select:none; -webkit-user-select:none; background:#4d301f; box-shadow:inset 0 0 0 2px #dfbd7e;
+}
+[data-point-page="skills"] [data-skill-bind] .menu-ui-icon { pointer-events:none; width:40px; height:40px; }
+[data-point-page="skills"] .menu-ui-row-inline:has([data-skill-bind]) { gap:0; }
+[data-point-page="skills"] .menu-ui-row-inline:has([data-skill-bind]) > [data-skill-bind]+button {
+  margin-inline-start:36px;
+}
+[data-point-page="skills"] .menu-ui-row:has([data-skill-bind]:only-child) .menu-ui-count {
+  position:static; transform:none;
+}
+[data-point-page="attributes"] .menu-ui-rows { grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+[data-point-page="attributes"] :is([data-menu-row="str"],[data-menu-row="dex"],[data-menu-row="int"]) {
+  display:flex; flex-direction:column; align-items:stretch;
+  background:linear-gradient(#fff6dc70,#d0985726); border:1px solid #a57b48; border-radius:6px;
+}
+.menu-ui-page[data-point-page="attributes"] :is([data-menu-row="str"],[data-menu-row="dex"],[data-menu-row="int"]) .menu-ui-row-main {
+  display:flex; flex-direction:column; gap:4px; justify-content:center; align-items:center;
+  padding:6px 1px; text-align:center; font-size:clamp(13px,4cqi,18px); min-height:60px;
+}
+[data-point-page="attributes"] .menu-ui-row-main > .menu-ui-row-copy { padding:0; flex-wrap:wrap; justify-content:center; }
+[data-point-page="attributes"] .menu-ui-row:has(.menu-ui-row-inline:not([hidden])) .menu-ui-count,
+[data-point-page="attributes"] .menu-ui-count { position:static; transform:none; font-size:20px; }
+[data-point-page="attributes"] .menu-ui-row-inline { justify-content:center; gap:0; }
+[data-menu-page="character"] .menu-ui-dock:has([data-menu-target="filter-all"]) {
+  border-block-start:none; padding-block:3px;
+}
+.menu-ui-page[data-menu-page="character"] .menu-ui-actions:has([data-menu-target="filter-all"]) {
+  grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
+}
+.menu-ui-page[data-menu-page="character"] .menu-ui-dock [data-menu-target^="filter-"] {
+  min-height:44px; padding:2px; font:700 15px/1 var(--body); text-shadow:none;
+  color:#613713; border:1px solid #936333; border-radius:4px; background:#ffefce66;
+}
+.menu-ui-page[data-menu-page="character"] .menu-ui-dock [data-menu-target^="filter-"][aria-pressed="true"] {
+  color:#ffebbd; background:linear-gradient(#764622,#472715);
+}
+.character-reference { display:grid; gap:8px; padding-block-end:10px; }
+.character-reference dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin:0; }
+.character-reference dl > div {
+  padding:6px; background:#ba834427; border:1px solid #a57b4866; border-radius:5px;
+}
+.character-reference dt { color:#75411f; font-size:14px; }
+.character-reference dd { margin:3px 0 0; font-weight:bold; }
+.character-reference progress { display:block; width:100%; height:12px; accent-color:#4c6b33; }
+.character-reference p { margin:0; }
+.character-reference details { border-bottom:1px solid #a57b48; }
+.character-reference summary { cursor:pointer; min-height:44px; padding:10px 4px; font-weight:bold; }
+.character-reference details p { display:grid; grid-template-columns:1fr 2fr; gap:8px; margin:0 6px 10px; }
+@container (max-width:410px) {
+  .character-reference dl { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
 @container (min-width:450px) and (max-width:699px) {
   .menu-ui-page[data-point-page] .menu-ui-tabs { grid-template-columns:1.2fr 1fr 1fr .8fr 1fr; }
   .menu-ui-page[data-point-page] .menu-ui-tabs .menu-ui-button:nth-child(n) { grid-column:auto; }
@@ -101,9 +167,6 @@
   .menu-ui-page[data-menu-page="character"] .menu-ui-tabs .menu-ui-button { font-size:15px; }
 }
 @media (min-width:560px) and (orientation:landscape) {
-  .menu-ui-page[data-menu-page="character"] .menu-ui-actions:has([data-menu-target="filter-all"]) {
-    grid-template-columns:repeat(4,minmax(0,1fr));
-  }
   .menu-ui-page[data-menu-page="character"] .menu-ui-actions [data-menu-target^="filter-"] {
     padding-inline:2px; font-size:15px;
   }
@@ -112,3 +175,7 @@
 @media (min-width:560px) and (orientation:landscape) and (min-height:500px) {
   #app:not(.prologue) #combat-bar:not(.speech-theft) .combat-action .action-art .ico { transform:scale(.62); }
 }
+
+#app:has(> #registered-menu[data-quickbar]) #combat-bar :is(.combat-lock,.combat-first-cue) { display:none; }
+#combat-bar [data-slot].gear-drop-hover { outline:3px solid #efcf81; background:#254837; }
+[data-skill-bind] { touch-action:none; cursor:grab; }

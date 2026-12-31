@@ -46,7 +46,7 @@ async function run(ctx){
   assert.ok(await bag.locator('.menu-inventory-art:visible').count()>0);
   await checkpoint(ctx,'loaded-pack');
   assert.equal(await bag.locator('[data-inventory-group="gear"]').count(),0);
-  assert.equal(await bag.locator('.menu-inventory-doll [data-inventory-group="kits"]').count(),1);
+  assert.equal(await bag.locator('.menu-ui-header [data-inventory-group="kits"]').count(),1);
   assert.match(await bag.locator('.menu-ui-capacity').innerText(),/Cannot move/);
   const hides=bag.locator('[data-menu-action="bag.inspect"][data-menu-target*="hides"]');
   const preview=bag.locator('.menu-inventory-preview');
@@ -117,6 +117,17 @@ async function run(ctx){
   await reloadField(page);
   await play();
   assert.deepEqual(await status(),[22,20,1]);
+  const marker=page.locator('#stage .ground-loot');
+  await marker.locator('.ico').waitFor();
+  assert.equal(await marker.evaluate(async el=>{
+    const icon=el.querySelector('.ico');
+    for(let i=0;i<12;i++){
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      if(!el.isConnected||el.querySelector('.ico')!==icon||icon.getBoundingClientRect().height<10||
+          getComputedStyle(icon).backgroundImage==='none'||getComputedStyle(icon).visibility!=='visible')return false;
+    }
+    return true;
+  }),true,'One steady projected item while standing beside it');
   await checkpoint(ctx,'ground-after-load');
   if(profile==='phone-chromium'){
     await use(button('Bag'));
@@ -125,11 +136,16 @@ async function run(ctx){
   }else{
     await use(page.getByRole('button',{name:'Pick up dropped items',exact:true}));
   }
-  const pile=page.locator('[data-satchel]:visible [data-menu-action="loot.take"]');
-  await use(pile);
-  await page.locator('[data-satchel]:visible [aria-pressed="true"]').waitFor();
+  const drop=page.locator('[data-menu-page="loot"]:visible');
+  await drop.locator('.ground-preview .ico').waitFor();
+  assert.equal(await drop.locator('.satchel-leather').count(),0);
+  assert.match(await drop.innerText(),/Hide/i);
+  assert.deepEqual(await status(),[22,20,1]);
+  await use(drop.locator('[data-menu-action="loot.less"]'));
+  assert.match(await drop.innerText(),/Pick up 19/);
+  await use(drop.locator('[data-menu-action="loot.extra"]'));
   await checkpoint(ctx,'dropped-stack');
-  await use(pile);
+  await use(drop.getByRole('button',{name:'Pick up 20',exact:true}));
   await page.waitForFunction(()=>__bw.S.mats.hide===42);
   assert.deepEqual(await status(),[42,0,0]);
   // A crowded Bag can scroll. Preparing it must not bypass the actual taps or drag.

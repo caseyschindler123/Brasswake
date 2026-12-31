@@ -5139,7 +5139,7 @@
     for(const [key,button] of groundButtons)if(!targets.some(t=>t.key===key)){
       button.remove();groundButtons.delete(key);
     }
-    for(const {key,pile,x,y} of targets){
+    for(const {key,pile,x,y,reachable} of targets){
       let button=groundButtons.get(key);
       if(!button){
         button=document.createElement('button');
@@ -5147,7 +5147,7 @@
         button.className='ground-loot';
         button.setAttribute('aria-label','Pick up dropped items');
         button.addEventListener('click',()=>{
-          if(!interactionAvailable() || GHOST?.kind || !button.isConnected)return;
+          if(!interactionAvailable() || GHOST?.kind || !button.isConnected || button.inert)return;
           selectedNpc=null;
           stopCombatApproach();
           host.openGround(pile);
@@ -5155,6 +5155,12 @@
         groundButtons.set(key,button);
         wrap.append(button);
       }
+      // Leave the painted icon attached across frames and changes in reach.
+      if(button.groundIcon!==pile.icon){
+        button.groundIcon=pile.icon;
+        button.innerHTML=host.groundArt(pile.icon);
+      }
+      if(button.inert===reachable)button.inert=!reachable;
       FieldProjection.place(button,x,y,'center',tallyView?.screen);
     }
   }
@@ -5162,7 +5168,7 @@
     if(!P || !map)return false;
     return Number.isFinite(interactionDistance({kind:'drop',x:pile.x,y:pile.y,fx:pile.x,fy:pile.y,venueFloor:P.venueFloor}));
   }
-  function drawGroundItems(o,z){
+  function drawGroundItems(z){
     const targets=[];
     for(const pile of host.groundPiles?.()||[]){
       if(!Number.isFinite(pile.x)||!Number.isFinite(pile.y)||Math.hypot(P.fx-pile.x,P.fy-pile.y)>12)continue;
@@ -5170,23 +5176,8 @@
       const [gx,gy]=sceneGroundPoint(pile.x+.5,pile.y+.5,level);
       const x=gx*z,y=gy*z+5*dpr;
       if(x<0||y<0||x>ov.width||y>ov.height)continue;
-      const reachable=groundReach(pile);
-      if(!reachable && Math.hypot(P.fx-pile.x,P.fy-pile.y)<1.6)continue;
-      const single=pile.items.length===1, icon=single?pile.icon:'bag';
-      const separate=icon==='bag'||/^(?:dz|hq)\d+$/.test(icon);
-      const at=AD.icons?.at?.[icon];
-      const sprite=img(separate?'i/'+icon+'.webp':at?'icons.webp':'i/bag.webp');
-      const r=13*dpr;
-      o.save();
-      o.fillStyle='rgba(41,26,15,.7)';o.strokeStyle='#efd292';o.lineWidth=dpr;
-      o.beginPath();o.ellipse(x,y+r*.38,r,r*.59,0,0,Math.PI*2);o.fill();o.stroke();
-      if(sprite.ok){
-        const width=sprite.im.width/16;
-        if(separate||!at)o.drawImage(sprite.im,x-r,y-r,2*r,2*r);
-        else o.drawImage(sprite.im,at[0]*width,at[1]*width,width,width,x-r,y-r,2*r,2*r);
-      }
-      o.restore();
-      if(reachable&&!GHOST?.kind)targets.push({key:JSON.stringify([pile.world,pile.owner,pile.map,pile.id]),pile,x:x/dpr,y:y/dpr});
+      const reachable=!GHOST?.kind&&groundReach(pile);
+      targets.push({key:JSON.stringify([pile.world,pile.owner,pile.map,pile.id]),pile,x:x/dpr,y:y/dpr,reachable});
     }
     syncGroundButtons(targets);
   }
@@ -7075,7 +7066,7 @@
     if(screen){o.save();o.translate(screen.overlayX,screen.overlayY);}
     try {
     if(frame)syncGroundButtons([]);
-    if (!frame) {drawRoadDirections(o,z,ox0,oy0);drawGroundItems(o,z);}
+    if (!frame) {drawRoadDirections(o,z,ox0,oy0);drawGroundItems(z);}
     const top = e => tallyView ? (e.rendered ? e.rendered.topY-oy0 : tallyEffectPoint(e.fx,e.fy,20,ox0,oy0)[1])*z : e.curatedEntrance ? (e.y*T-(e.obj?.surfaceFile ? Math.max(13,e.obj.ay-29) : 13)-oy0)*z : e.rendered?(e.rendered.topY-oy0)*z:(e.fy * T - (e.spr && e.spr.art && e.spr.f[0] ? Math.max(6, lh(e.spr.f[0]) * (e.spr.msc || 1) - 13 * Math.min(1, e.spr.msc || 1)) : e.obj?.c?.hr ? lh(e.obj.c)*(e.objectScale||1) - 12 : e.big ? 34 : e.obj ? 8 : 12) - oy0) * z;
     if (frame) {
       o.save();

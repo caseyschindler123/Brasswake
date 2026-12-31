@@ -7,7 +7,7 @@ async function run(ctx){
   const {page,profile,log}=ctx, {button,use}=controls(ctx);
   if(profile.startsWith('phone'))await page.setViewportSize({width:844,height:390});
   const spell='magery.fireball';
-  const play=await enter(ctx,'Cora',{gd:-1,firstDay:null,hp:50,food:{loaf:2},
+  const play=await enter(ctx,'Cora',{gd:-1,firstDay:null,hp:50,food:{loaf:2},tomeSkills:{magery:true},
     techniques:{v:1,learned:{[spell]:true},equipped:[spell]}});
   const slot=i=>'#combat-bar [data-slot="'+i+'"]';
   const picker=page.locator('[data-menu-page="character.loadout"]:visible');
@@ -21,16 +21,27 @@ async function run(ctx){
   assert.equal(initial.slots.length,8);
   assert.deepEqual(initial.slots[0],{kind:'action',id:spell});
   assert.deepEqual(initial.slots[4],{kind:'item',id:'bandages'});
-  await use(button('Character'));
-  await use('button[data-menu-section="techniques"]:visible');
-  // WebKit can release the tap while the five Attributes cards are still active.
-  await page.locator('button[data-menu-section="techniques"][aria-current="true"]:visible').waitFor();
+  await use(button('Bag'));
+  await use('[data-pack-id="magery"]:visible');
+  await page.locator('[data-tome]').waitFor();
+  assert.equal(await page.locator(row('filter-known')).getAttribute('aria-pressed'),'true');
+  await use(row('filter-available'));
   const cards=page.locator('[data-menu-page="character"] [data-menu-action="character.inspect"]');
-  const basics=['swords','fencing','archery','magery','axes','maces'].filter(id=>moves.basic(id));
-  assert.equal(await cards.count(),moves.catalog.length+basics.length+Number(!!moves.get('backstab')));
+  const available=page.locator(row('filter-available'));
+  assert.equal(await available.getAttribute('aria-pressed'),'true');
+  const rank=await page.evaluate(()=>__bw.S.sk.magery);
+  assert.equal(await page.locator(row(spell)).count(),Number(rank>=moves.get(spell).requirement));
+  await use(row('filter-all'));
+  assert.equal(await cards.count(),moves.catalog.filter(d=>d.skill==='magery').length);
+  assert.equal(await cards.locator('xpath=self::*[starts-with(@data-menu-target,"basic.")]').count(),0);
   await use(row('filter-known'));
   await checkpoint(ctx,'known-abilities');
   await use(row(spell));
+  const card=page.locator('.character-reference:visible');
+  await card.waitFor();
+  assert.equal(await card.locator('progress').getAttribute('max'),'60');
+  assert.match(await card.innerText(),/10 mana/);
+  await checkpoint(ctx,'ability-card');
   await use(row('bind'));
   await picker.waitFor();
   await use(slot(7));
