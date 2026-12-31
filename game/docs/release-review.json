@@ -1,185 +1,190 @@
 {
-  "live": "cf7e1414cfd0f62ca2e397768d79db80f4fd5eec",
-  "inputs": "aa3221d8081e5a1c5edcc7543c75cf11ad62bde61309b7c79953ae7db95f54d9",
+  "live": "090c4b42a58fcd2a0c4f5fdf13daf971a63bae16",
+  "inputs": "0074ea7599e924b0bb9e4d72a4bf027d4a3703e3e09a300d20484618905fbf0b",
   "templates": [
+    {
+      "guide": "npcs",
+      "example": "game/src/scene_b.js",
+      "reason": "Travelers keep their scene entities, fixed identities and venue bindings. Roster deadlines now own motion and combat beyond the view."
+    },
+    {
+      "guide": "creatures",
+      "example": "game/src/combat/creature_attacks.js",
+      "reason": "Hunters use existing creature profiles, telegraphs and counterattacks. Surface and dungeon eligibility remain separate."
+    },
+    {
+      "guide": "assets",
+      "example": "game/src/character_field.js",
+      "reason": "Use the shipped pose keys and stride sheets at the existing pace. Preserve the last complete frame during a costume load."
+    },
     {
       "guide": "menus",
       "example": "game/src/menu_sql_workbench.js",
-      "reason": "Keep the shared editor, insert controls, drafts and optional reference disclosures across reads, contracts and practice."
-    },
-    {
-      "guide": "menus",
-      "example": "game/src/game.js",
-      "reason": "Keep the existing poker action flow and hand history. The current settlement and Effects hooks already own accepted wagers, checks and folds."
-    },
-    {
-      "guide": "dialogue",
-      "example": "game/src/pilgrimage_campaign_text.js",
-      "reason": "Keep the monastery Try, Retry and Return sequence in sync with the playable local exercise. Retain the speakers, examples and draft route."
+      "reason": "Keep the shared SQL entry and open the existing combat.details comparison after fishing. The cast review omits combat power like poker."
     }
   ],
   "dialogue": {
-    "revision": "8e4aa2b4c26546e730ca85d546cf6da18f121920affe9f07578beaad3e0170a6",
-    "writers": [
-      "course-editor",
-      "table-editor",
-      "workbench-editor",
-      "judgment-editor"
-    ],
-    "reviewer": "reader",
-    "verdict": "approved",
-    "authority": "routine",
-    "coverage": "All eight monastery questions matched the playable exercises and accepted their worked answers in desktop Chromium and emulated phone WebKit.",
-    "reading": "The independent reader checked Circle prompts in order, optional worked examples, teacher knowledge and saved return routes. The revised response distinguishes right totals from a missing technique. Departures now precede new seats, and a frustrated player going on a break no longer asks for the next deal. All three findings cleared on reread.",
-    "play": "Direct hall entry, master contact, all eight local assignments, a mistaken answer followed by leaving and returning in Circle II, a technique mismatch and repeat in Circle III, and the accepted examples ran in desktop Chromium and emulated mobile WebKit. Poker history and cash reaction checks cover departing seats."
+    "revision": "926f00aa1767caad4ed9cb9d52076f43e79176d9d78c1932e75911d1af417ec4",
+    "unaffected": "Traveler duels use the existing assault, observation and settlement actions. Gait, hunting, save checks and SQL results introduce no scripted exchange, speech edit or story choice."
   },
   "changes": [
     {
       "paths": [
-        "game/src/poker.js"
-      ],
-      "guide": "systems/card-room.md",
-      "before": "",
-      "after": "A player with private quads or a straight flush bets or raises on the river when possible.",
-      "why": "The poker behavior checks contrast a private monster, a shared board and pocket tens facing different pressure. Verified the ranges table against 50,000 deals and reviewed the Open settlement and play guide."
-    },
-    {
-      "paths": [
-        "game/src/poker.js"
-      ],
-      "guide": "systems/card-room.md",
-      "before": "",
-      "after": "The impression fades each hand and expires after six to ten more deals, depending on skill.",
-      "why": "The behavior suite separates public observations from hidden cards and checks stable identities and Open restore. Reviewed the account and card room references."
-    },
-    {
-      "paths": [
-        "game/src/poker.js",
-        "game/src/poker_session.js"
-      ],
-      "guide": "systems/card-room.md",
-      "before": "",
-      "after": "Drinking, fatigue and visible distress can also lower the SQL Circle, down to zero.",
-      "why": "Behavior checks distinguish concealed tilt from visible tells. Reviewed the single read rule, hand checkpoint and household mastery."
-    },
-    {
-      "paths": [
-        "game/src/poker_session.js",
-        "game/src/poker_room.js"
-      ],
-      "guide": "systems/card-room.md",
-      "before": "Returning players keep their stacks and mood for that world day, with a fresh buy-in when below the minimum.",
-      "after": "Below 20 big blinds they can leave or use their reserve to top up toward 60.",
-      "why": "Session checks cover visitor caps, finite reserves, repeat visits, simultaneous departures and profit taking. Reviewed the quoted stacks, adventurer finances and player refund path."
-    },
-    {
-      "paths": [
-        "game/src/poker_session.js",
-        "game/src/poker_room.js"
-      ],
-      "guide": "world/settlements.md",
-      "before": "At most one chair changes hands before the next deal.",
-      "after": "Between deals, players taking breaks leave first.",
-      "why": "The room and session checks preserve chairs while a hand is active. Checked settlement hours, gallery rules and the lower bound of two opponents after departures."
-    },
-    {
-      "paths": [
-        "game/src/poker_session.js",
-        "game/src/poker_room.js"
-      ],
-      "guide": "systems/card-room.md",
-      "before": "Between deals one chair at most changes occupant.",
-      "after": "The schedule can change one more chair or refill to the minimum of two opponents.",
-      "why": "One scheduled change still applies after cash departures. The room checks cover the hourly transition and multiple simultaneous busts. Reviewed the matching settlement guide."
-    },
-    {
-      "paths": [
-        "game/src/poker_session.js",
-        "game/src/poker.js"
+        "game/src/bundle.json",
+        "game/src/game.js",
+        "game/src/scene_adventurers.js"
       ],
       "guide": "01_ARCHITECTURE.md",
-      "before": "daily cash stacks and mood in world.cardRooms",
-      "after": "up to 192 daily cash visits with stacks, paid buy-ins, limited reserves, breaks and mood",
-      "why": "The world resume journey preserves old and new visit records separately through play, reload and backup. Checked character storage and legacy tournament snapshots."
+      "before": "",
+      "after": "The traveler owns costs, recovery and health.",
+      "why": "Checked bundle order, roster scheduling and scene handoffs against the combat and settlement guides. The traveler scene checks preserve one owner on return."
     },
     {
       "paths": [
-        "game/src/poker_session.js",
+        "game/src/combat/traveler_tactics.js",
+        "game/src/adventurers.js",
+        "game/src/scene_traveler_combat.js"
+      ],
+      "guide": "systems/combat.md",
+      "before": "",
+      "after": "Trips, victories, purchases and scrolls never raise a skill.",
+      "why": "Compared equipment and scroll eligibility against inventory and profession rules. Traveler tactics checks reject unlearned actions and unaffordable casts across lives."
+    },
+    {
+      "paths": [
+        "game/src/scene_traveler_combat.js",
+        "game/src/scene_combat.js",
+        "game/src/combat/combat_controller.js",
         "game/src/game.js"
       ],
-      "guide": "systems/card-room.md",
+      "guide": "systems/combat.md",
       "before": "",
-      "after": "The hand record lists departures before new arrivals and top-ups.",
-      "why": "Rendered hand history checks the order of departures, arrivals and bets. The reaction test covers a frustrated short stack who must leave. Checked table playback and Open elimination."
+      "after": "If a player's attack loses its original human incident before release or impact, it cannot hit.",
+      "why": "Reviewed law, player settlement and creature attacks. Expiry checks prevent a late impact. Scene checks also cover cached health, protection and interruption."
+    },
+    {
+      "paths": [
+        "game/src/combat/traveler_encounters.js",
+        "game/src/scene_traveler_encounters.js",
+        "game/src/scene_traveler_combat.js",
+        "game/src/scene_adventurers.js"
+      ],
+      "guide": "systems/combat.md",
+      "before": "",
+      "after": "Actors appear together inside the existing 20-tile range and stay until outside 28.",
+      "why": "Checked movement and roster ownership. The observer journey watches a cast without engaging the player. Return checks preserve spent mana and damage."
+    },
+    {
+      "paths": [
+        "game/src/scene_traveler_encounters.js",
+        "game/src/combat/traveler_encounters.js",
+        "game/src/scene_adventurers.js"
+      ],
+      "guide": "systems/law.md",
+      "before": "",
+      "after": "A helper joins the existing defense.",
+      "why": "Reviewed the combat, settlement and guard rules. Encounter tests check consent, life identity, expired claims and blocked roads before valid assistance."
+    },
+    {
+      "paths": [
+        "game/src/adventurers.js",
+        "game/src/combat/traveler_encounters.js",
+        "game/src/combat/traveler_quarry.js"
+      ],
+      "guide": "systems/saves.md",
+      "before": "",
+      "after": "Ignore serialized in-flight actions, transient poses and live creature links.",
+      "why": "Compared continuous play to restore and the inventory guide. Continuity tests use synthetic wounds, spent resources, expired lives and a real transfer through backup and restore."
+    },
+    {
+      "paths": [
+        "game/src/combat/traveler_quarry.js",
+        "game/src/scene_traveler_hunts.js",
+        "game/src/scene_adventurers.js"
+      ],
+      "guide": "world/dungeons.md",
+      "before": "Outside the player's vicinity a short simulated fight uses the same damage checks, mana costs and counterattack intervals.",
+      "after": "A remote hunter fights an individual simulated opponent over time.",
+      "why": "Examined wilderness, combat and economy. Expedition and claim tests wait for defeat and check loss of a live claim without another reward."
+    },
+    {
+      "paths": [
+        "game/src/scene_traveler_hunts.js",
+        "game/src/scene_adventurers.js"
+      ],
+      "guide": "world/wilderness.md",
+      "before": "",
+      "after": "A traveler must leave your selected target, guided creatures and existing claims alone.",
+      "why": "Checked dungeon and creature combat rules. Hunt fixtures exercise held targets, camp capacity and retreat."
+    },
+    {
+      "paths": [
+        "game/src/adventurers.js"
+      ],
+      "guide": "systems/inventory.md",
+      "before": "",
+      "after": "A scroll that stays in overflow keeps its source with it.",
+      "why": "Compared dealer and recovery rules in economy and combat. The traveler custody test follows a partial pickup and keeps the original source."
+    },
+    {
+      "paths": [
+        "game/src/scene_adventurers.js",
+        "game/src/scene_traveler_hunts.js"
+      ],
+      "guide": "systems/economy.md",
+      "before": "",
+      "after": "Only a completed monster kill can create that hunt's loot.",
+      "why": "Reviewed dungeon rewards and carried originals. Timed hunt tests and local matched worlds distinguish completed kills from deliveries and dealer payments."
+    },
+    {
+      "paths": [
+        "game/src/scene_adventurers.js",
+        "game/src/scene_traveler_combat.js"
+      ],
+      "guide": "world/movement.md",
+      "before": "",
+      "after": "Fast road and dungeon steps use the run cycle from departure through landing.",
+      "why": "Inspected field and town rules. Reproduced walking at road speed and checked the actual run and town walk frames. Scene tests cover opening pursuit grace."
+    },
+    {
+      "paths": [
+        "game/src/scene_adventurers.js"
+      ],
+      "guide": "world/settlements.md",
+      "before": "",
+      "after": "An offscreen walker receives immediate service within 40 tiles or whenever its earned step could enter the 28-tile retention band.",
+      "why": "Reviewed movement and venue access. Separate-floor and short-step tests prevent forced distant searches and verify urgent service on approach."
+    },
+    {
+      "paths": [
+        "game/src/character_field.js",
+        "game/src/scene_b.js"
+      ],
+      "guide": "artwork/field.md",
+      "before": "",
+      "after": "A provisional costume keeps the last complete matching frame alive while the person stays visible.",
+      "why": "Checked movement and human pose references. Field HUD tests cover identity changes and warm fallback. The observer journey and dense spell trial exercise casts and recovery."
     },
     {
       "paths": [
         "game/src/game.js",
-        "game/src/audio/audio.js"
+        "game/src/interface/fishing_view.js"
       ],
-      "guide": "systems/audio.md",
+      "guide": "systems/fishing.md",
       "before": "",
-      "after": "An accepted fold layers two brief paper flicks over a soft slide using the shared noise buffer.",
-      "why": "The mixer tests check gain, staggered sources and mute. The poker journey checks folding. Checked the audio bank catalog and card guide. No new media or performance limits."
+      "after": "After a graded landing or escape, tap the brief SQL prompt to see the solution.",
+      "why": "Compared combat, poker, profession and menu feedback. Fishing checks cover a repair, paid catch and escape. Review leaves the settled result and XP unchanged."
     },
     {
       "paths": [
-        "game/src/learning.js",
-        "game/src/learning/northline_course.js",
-        "game/src/advanced_sql.js",
-        "game/src/learning_drills.js"
-      ],
-      "guide": "systems/sql-mastery.md",
-      "before": "",
-      "after": "Describe required techniques in everyday language.",
-      "why": "Course and drill checks preserve reference SQL, mandatory methods and fixtures and reject answers embedded in questions. Reviewed advanced, resumed and ordinary requests and the SQL writing guide."
-    },
-    {
-      "paths": [
-        "game/src/profession_curriculum.js"
-      ],
-      "guide": "systems/professions.md",
-      "before": "",
-      "after": "Spell out missing values, required columns and which records to match.",
-      "why": "Reviewed generated trade variants, job context and SQL teaching notes. The livelihood and SQL checks retain the examples and grading rules."
-    },
-    {
-      "paths": [
-        "game/src/menu_sql_workbench.js"
-      ],
-      "guide": "systems/menus.md",
-      "before": "Tap table names to insert them, and open table headings to see columns and row previews.",
-      "after": "For Northline tables, expand **Table details** below the buttons",
-      "why": "The poker journey opens the insert controls and details on a phone. Checked workbench roles, sample rows and the mastery guide."
-    },
-    {
-      "paths": [
-        "game/src/engine.js",
-        "game/src/query_feedback.js"
+        "game/src/game.js",
+        "game/src/interface/fishing_view.js",
+        "game/src/interface/menu_input.js"
       ],
       "guide": "systems/menus.md",
       "before": "",
-      "after": "points to the star and explains the missing period.",
-      "why": "SQL checks and landscape reads verify an omitted period with the source table or its alias while retaining ordinary arithmetic diagnostics. Reviewed Attack and lesson feedback."
-    },
-    {
-      "paths": [
-        "game/src/pilgrimage_campaign_text.js",
-        "game/src/learning/northline_course.js"
-      ],
-      "guide": "systems/sql-mastery.md",
-      "before": "",
-      "after": "Save syntax for demonstrations, requested hints and feedback after submission.",
-      "why": "Matched the six edited Try lines in the lesson manuscript and fallback text to their course assignments. Ran all eight in play and compared the teacher examples and return options."
-    },
-    {
-      "paths": [
-        "game/src/pilgrimage_campaign_lessons.js"
-      ],
-      "guide": "story/pilgrimage.md",
-      "before": "",
-      "after": "If the rows match but the assignment requires a different technique, identify that technique after submission.",
-      "why": "A Circle III query with an outer filter gives the expected rows. Campaign tests and both browsers distinguished that submission from a bad total. Reviewed corrections, drafts and the opt-in worked example."
+      "after": "Practice and waiting-catch pages use the same **Explain** touch control.",
+      "why": "Compared profession and fishing result paths to the combat comparison. The night water inspection opens practice feedback and returns to casting. The paid journey checks Explain and close."
     }
   ]
 }

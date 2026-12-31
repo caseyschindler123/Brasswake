@@ -13,7 +13,7 @@ const FishingView = (() => {
     return cast?.phase==='sql' ? {...cast,phase:'hooked',time:Math.max(0,time),progress:1,answered:true,reduced} : null;
   }
 
-  function create({ sweepFor, REEL, RESULT, state, activate, settle, available, sqlScene, landing, result, openSql, resultWeight, resultReview, expired, supported = () => true }) {
+  function create({ sweepFor, REEL, RESULT, state, activate, settle, available, sqlScene, landing, result, openSql, resultWeight, expired, supported = () => true }) {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const panel = document.createElement('section');
     panel.className = 'fishing-cast-panel';
@@ -40,23 +40,12 @@ const FishingView = (() => {
     const button = element('button','fishing-cast-button','Set Hook');
     button.type = 'button';
     button.setAttribute('aria-disabled','true');
-    const review=element('div','fishing-sql-review');
-    panel.append(image,message,track,button,review);
+    panel.append(image,message,track,button);
     panel.hidden = true;
 
     let frame = 0, busy = false, nextRetry = 0, localWindow = null, answer = null, lastResult = null, lastHook = null, mountedId = null, presentedSql = null;
     let controllerDown = false, delivered = null;
     let workspaceSlot = null, workspaceSuspended = false;
-    let reviewedResult, reviewId;
-
-    function showReview(ended) {
-      const id=ended?.id;
-      if(id===reviewId)return;
-      reviewId=id;
-      review.innerHTML=id?resultReview?.(id)||'':'';
-      reviewedResult=review.innerHTML?ended:null;
-    }
-
     const visible = () => supported() && !document.hidden && !!available();
     const blocking = () => supported() && !!(state() || reeling(landing?.(wall())));
     const activeTime = t => typeof t === 'number' && t > Date.now() / 2 ? t - performance.timeOrigin : t;
@@ -208,8 +197,7 @@ const FishingView = (() => {
         delivered=ended.id;
         result?.(ended);
       }
-      const reading=!cast&&workspaceSlot&&!workspaceSuspended&&reviewedResult&&review.querySelector('details[open]');
-      const feedback=!pulling&&(ended||lastResult||(reading?reviewedResult:null));
+      const feedback=!pulling&&(ended||lastResult);
       if (!cast) { nextRetry = 0; lastHook = presentedSql = null; }
       else if (cast.phase === 'sql') {
         panel.hidden = true;
@@ -247,7 +235,6 @@ const FishingView = (() => {
         if (!cast && !feedback) mountedId = null;
       } else {
         mount(cast || feedback);
-        showReview(bite?null:feedback);
         if (bite) {
           pointer.style.left = guided ? '50%' :
             (Math.min(1, Math.max(0, (time - localWindow.at) / sweepFor(cast))) * 100) + '%';
@@ -308,7 +295,6 @@ const FishingView = (() => {
     function dismiss() {
       lastResult = lastHook = null;
       mountedId = presentedSql = null;
-      showReview(null);
       panel.hidden = true;
     }
     function activityWorkspace(castId) {
@@ -339,15 +325,13 @@ const FishingView = (() => {
           workspaceSlot = null;
           workspaceSuspended = false;
           panel.remove();
-          showReview(null);
           wake();
         }
       };
     }
 
     return { wake, blocking, visible, activityWorkspace, activityKey,
-      currentResult: () => lastResult ?? landing?.(wall()) ??
-        (reviewedResult&&review.querySelector('details[open]')?reviewedResult:null), visual:() => visible() || state()?.phase==='sql' && sqlScene?.()
+      currentResult: () => lastResult ?? landing?.(wall()), visual:() => visible() || state()?.phase==='sql' && sqlScene?.()
       ? presentation(performance.now()) : null, leave, dismiss, finish };
   }
 

@@ -329,7 +329,18 @@ const CharacterField=(()=>{
     const action=row<0?'hold':moving?row<5?'walk':'run':'attack';
     const p=progress??k/(moving?24:12);
     const motion=FieldMotion.plan(look,a,pose,action,p);
-    const parts=[look.key,cinema,row,dir,drill,k,moving?Math.floor(p*(row<5?12:14)):k,
+    // Several display phases share the same painted recovery. Identity
+    // and clothing use the source cell too. Dojo drills have their own art.
+    let cell=k;
+    if(row===20&&!drill){
+      const seq=daily.get([family(look.suit),body(look),'recover'].join('/'))?.seq;
+      if(seq)cell=seq[clamp(p*seq.length,seq.length)];
+    }else if(action==='attack'&&!drill&&motion?.pending&&!motion.previous){
+      // While the exact strip loads, the standing turn and waiting guard
+      // each use one painting per bearing. The strip key changes on arrival.
+      if(motion.sample&&!motion.rack||clothRow(look,'Turn',travelSuit(look))?.layout==='turn')cell=0;
+    }
+    const parts=[look.key,cinema,row,dir,drill,cell,moving?Math.floor(p*(row<5?12:14)):cell,
       motion?.key||(motion?.pending?'pending':'')];
     const key=parts.join('|');
     if(motion?.previous){

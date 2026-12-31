@@ -4712,21 +4712,27 @@
         xpShare:fight.killXpShare ?? (fight.attackAssistTier && fight.definition?.target!=='self'
           ? LiveCombat.assistXpShare(fight.attackAssistTier) : undefined)};
     } else if (!defeated || !previousAnswer || previousAnswer.enemy!==fight.ent) return;
-    if (!canReadCombatSql(previousAnswer)) return;
+    offerSqlReview(previousAnswer);
+  }
+  function offerSqlReview(note) {
+    if (!canReadCombatSql(note)) return;
     dismissSqlInvitation();
-    const note=sqlInvitation=previousAnswer;
+    sqlInvitation=note;
     const button=$('#combat-sql-feedback');
     const percent=Math.round(Math.min(1,Math.max(0,note.power??0))*100);
     const mark=note.review.ok?'✓':note.grade==='wrong'?'×':'◐';
     button.dataset.grade=note.review.ok?'correct':note.grade==='wrong'?'wrong':'partial';
     const symbol=document.createElement('span');
     symbol.textContent=mark;
-    button.replaceChildren('SQL ',symbol,' '+percent+'%');
-    button.setAttribute('aria-label','Review SQL · '+button.dataset.grade+' · '+percent+'% power');
-    button.hidden=false;
+    // The grade describes the query. Keep landing odds on the catch receipt.
+    button.replaceChildren('SQL ',symbol,note.castId?' '+button.dataset.grade:' '+percent+'%');
+    button.setAttribute('aria-label','Review SQL · '+button.dataset.grade+(note.castId?'':' · '+percent+'% power'));
+    button.hidden=!canInspectCombatSql(registeredMenus?.current());
     sqlExpiry=setTimeout(()=>{if(sqlInvitation===note)dismissSqlInvitation();},5000);
   }
   function canInspectCombatSql(current) {
+    if(sqlInvitation?.castId)return canReadCombatSql(sqlInvitation)&&!sqlReading&&!F&&
+      (!current||current.pageId==='fishing.cast'&&current.params?.subject===sqlInvitation.castId);
     return canReadCombatSql(sqlInvitation) && !sqlReading &&
       (!current || activeSatchel(current) || (current.pageId==='combat.details' && F?.kick &&
         current.params?.subject===jMenuId(F) && currentMenuEntry(current)));
@@ -4735,7 +4741,9 @@
     const note=sqlInvitation, current=registeredMenus.current();
     if (!canInspectCombatSql(current)) return;
     sqlReading=note;
-    const result=openJActivity('combat.details',jMenuId(note),!!current);
+    // The catch animation expires on its own clock. A settled cast can be
+    // replaced without retaining a stale caller underneath the review.
+    const result=openJActivity('combat.details',jMenuId(note),!!current&&!note.castId);
     if (result?.status!=='ok') { sqlReading=undefined; return; }
     dismissSqlInvitation();
     Scene.pause();
@@ -4836,7 +4844,7 @@
     return settled;
   }
 
-  function humanDamage(entity, target, attacker, victim, entry, damage, casting) {
+  function humanDamage(entity, target, attacker, victim, entry, damage, casting, detail={}) {
     if (!Number.isFinite(damage) || damage < 0) return false;
     if (!target) {
       const armor=1-EquipmentRules.mitigation(bonus('def'),bonus('warding'),!!casting)/100;
@@ -4853,11 +4861,19 @@
       return true;
     }
     const body=target.adventurer;
+    if(body&&damage)damage=travelerProtection(target,damage,detail.def||{discipline:casting?'magery':''},detail.now);
     if(target.watchKit)damage=Math.round(damage*watchProtection(target,casting));
     const hp=body?.hp ?? target.combat?.hp ?? 455;
     if (damage < hp) {
       if (body) body.hp-=damage;
       if (target.combat) target.combat.hp=hp-damage;
+      return true;
+    }
+    // No player payment or inventory change. World saves already publish the
+    // roster, warrant, corpse and closed contract together.
+    if(body&&entity?.adventurer){
+      settleHumanDeath(target,victim,attacker,entry);
+      if(target.combat)target.combat.hp=0;
       return true;
     }
     return criminalTransaction([body],()=>{
@@ -4873,6 +4889,40 @@
       res:{grade:'wrong'},queryPower:0,pline:attacker.name+' landed a lethal attack.'});
     loseF({grade:'wrong'},[]);
     return true;
+  }
+
+  function travelerProtection(entity,amount,def,now=A.adventurers.clock) {
+    const body=entity.adventurer, action=body.action;
+    const damage=TravelerTactics.defend(body,now,amount,def);
+    if(action&&!body.action&&entity.npcLook)Scene.cancelTravelerEffect(entity,action);
+    return damage;
+  }
+
+  // The roster tick already checked livePaused. Recheck before applying an intent.
+  function travelerCombatAllowed(){
+    return !!S?.path && S.tut>=2 && !gOn() && (!S.firstDay || S.firstDay.stage==='done') &&
+      !openingPresentation() && !rankedBout;
+  }
+
+  // Offscreen combat has its own location and sight checks. In particular,
+  // a remote actor must never alias the player through a missing scene entity.
+  function travelerIntent(a,b,action,detail={},facts) {
+    const roster=A.adventurers;
+    if(!travelerCombatAllowed()||livePaused()||staleDevice()||!a?.hp||!b?.hp||a===b||
+        roster?.people[a.id]!==a||roster.people[b.id]!==b||
+        !facts?.scene||facts.protected||a.scene!==b.scene||a.scene===1)return false;
+    const entity={adventurer:a,travelerProfile:Adventurers.describe(a)},target={adventurer:b};
+    const attacker=humanRef(entity),victim=humanRef(target),law=humanLaw();
+    if(action==='defend'){
+      const ally=detail.victim;
+      return CriminalLaw.joinDefense(law,attacker,victim,
+        typeof ally?.id==='string'?ally:ally&&humanRef({adventurer:ally}),facts);
+    }
+    if(action==='shakedown')return beginHumanDemand(entity,target,attacker,victim,facts,detail.roll);
+    if(action!=='attack')return false;
+    const entry=CriminalLaw.commit(law,attacker,victim,facts),before=b.hp;
+    if(!entry||!humanDamage(entity,target,attacker,victim,entry,detail.damage||0,detail.casting,detail))return false;
+    return {ok:true,damage:before-b.hp};
   }
 
   function humanIntent(entity,target,action,detail = {}) {
@@ -4900,7 +4950,7 @@
     }
     if (facts.protected || livePaused()) return false;
     if (action==='defend') return CriminalLaw.joinDefense(law,attacker,victim,humanRef(detail.victim),facts);
-    if (action==='shakedown') return beginHumanDemand(entity,target,attacker,victim,facts);
+    if (action==='shakedown') return beginHumanDemand(entity,target,attacker,victim,facts,detail.roll);
     if (action==='snoop'||action==='theft')return npcHumanTheft(entity,target,attacker,victim,facts,action,detail);
     if (action==='attack' || action==='private hostility') {
       const entry=CriminalLaw.commit(law,attacker,victim,facts);
@@ -4911,7 +4961,7 @@
         return {ok:true};
       }
       const before=target?.adventurer?.hp ?? target?.combat?.hp ?? S.hp;
-      if(!humanDamage(entity,target,attacker,victim,entry,detail.damage||0,detail.casting))return false;
+      if(!humanDamage(entity,target,attacker,victim,entry,detail.damage||0,detail.casting,detail))return false;
       const remaining=target?.adventurer?.hp ?? target?.combat?.hp ?? S.hp;
       return {ok:true,damage:Math.max(0,before-remaining)};
     }
@@ -4970,12 +5020,12 @@
     return {choice:opened?choice:null,notice};
   }
 
-  function beginHumanDemand(entity,target,bandit,victim,facts) {
+  function beginHumanDemand(entity,target,bandit,victim,facts,roll) {
     if (!entity?.adventurer || bandit.role!=='bandit' || !target && (F || activePursuit())) return false;
     const wallet=target?.adventurer;
     let demand,outcome;
-    const done=criminalTransaction([entity.adventurer,wallet],()=>{
-      demand=CriminalLaw.shakedown(humanLaw(),bandit,victim,facts,entity.travelerProfile?.greed??.5,rnd());
+    const answer=()=>{
+      demand=CriminalLaw.shakedown(humanLaw(),bandit,victim,facts,entity.travelerProfile?.greed??.5,roll??rnd());
       if(!demand)return false;
       if(wallet){
         outcome=CriminalLaw.answer(humanLaw(),bandit,victim,demand.id,'pay',wallet.purse,facts);
@@ -4983,8 +5033,8 @@
         entity.adventurer.purse+=outcome.gold;
       }
       return true;
-    });
-    if(!done)return false;
+    };
+    if(!(wallet?answer():criminalTransaction([entity.adventurer],answer)))return false;
     if(wallet)return outcome;
     entity.chase=0;
     registeredMenus.open({pageId:'bounty.shakedown',params:{demandId:demand.id}});
@@ -5847,6 +5897,9 @@
     if (hasResolvedCombat()) Combat.cancel();
   }
   const Combat=CombatController.create({state:()=>S,weapon:()=>itemById(S.eq.weapon),entities:()=>sceneUp?Scene.ents():[],facts:e=>sceneUp?Scene.combatFacts(e):null,
+    // The main strike already includes human armor, exposure and piercing.
+    // Separate effect damage still needs its own mitigation.
+    humanProtection:(e,n,d,mitigated)=>e?.adventurer?travelerProtection(e,n,mitigated?{...d,mitigated}:d):n,
     relic:relicTrigger,human:isHumanCombatant,humanGate,humanEffectAllowed,
     swimming:combatSwimming,
     shield:()=>!!itemById(S.eq.shield)&&!Techniques.isBook(itemById(S.eq.shield)),
@@ -11934,10 +11987,18 @@
     FishingSupply.migrateCells(world,now());
     FishingSupply.advance(world,actor,elapsedMs);
   }
+  function workSqlFeedback(review,grade){
+    if(!review)return;
+    const comparison=review.ok?null:QueryFeedback.prepare(review.task,review.sql,grade,Engine,true,{showPower:false});
+    return {review,comparison,grade:grade.grade};
+  }
+  function workSqlWorkspace(id,feedback){
+    if(feedback)return MenuActivityLoot.feedbackWorkspace(id,feedback,{postAction:true,showPower:false});
+  }
   let castRuntime, timedSqlReview;
   function timedFishingReview(castId){
     return timedSqlReview?.castId===castId&&timedSqlReview.owner===S&&timedSqlReview.world===A?.world
-      ?timedSqlReview.review:null;
+      ?timedSqlReview:null;
   }
   const castingState = () => S && A && FishingCast.get(S,A.world);
   const supportsTimedFishing = () => PracticeBoot.active || FishingCast.canLock();
@@ -11961,7 +12022,6 @@
     if(!castRuntime)castRuntime=FishingCast.createRuntime({
       state:castingState, available:timedFishingVisible, supported:supportsTimedFishing,
       sqlScene:()=>FI?.timed===castingState()?.id && FI?.owner===S && FI.world===A.world,
-      resultReview:id=>sqlReviewHTML(timedFishingReview(id),true),
       landing:at=>{
         const ended=sceneUp&&sceneOwner===S&&S&&A&&FishingCast.recentLanding(S,A.world,at);
         if(!ended||ended.context.boatId!==(PersonalBoats.active(S,A.world)?.id || undefined))return null;
@@ -11978,6 +12038,11 @@
       result:ended=>{
         if (registeredMenus?.current()?.pageId === 'fishing.cast') registeredMenus.refresh();
         else showCastActivity(ended.id);
+        const feedback=timedFishingReview(ended.id);
+        if(feedback&&!feedback.offered){
+          feedback.offered=true;
+          offerSqlReview(feedback);
+        }
         const after=progressionView();
         if(ended.xp>0&&ended.beforeXp&&after)showExperience(ended.beforeXp,after,ended.xp,'profession');
         showFirstLevelCue();
@@ -12965,7 +13030,8 @@
       const {sqlGrade,...settled}=out;
       const review=rememberSqlResult(session,sql,sqlGrade);
       if(out.syntax){session.draft=sql;session.err=out.syntax;return drawHookedQuery();}
-      if(review)timedSqlReview={castId:out.id,owner:session.owner,world:session.world,review};
+      if(review)timedSqlReview={castId:out.id,owner:session.owner,world:session.world,
+        ...workSqlFeedback(review,sqlGrade)};
       if(!release&&session.workDecision?.consumesArm)clearWorkSql();
       const closeLanding = () => {
         if (motionVerdict && FI === session && currentMenuEntry(landingEntry)) {
@@ -13230,7 +13296,7 @@
     session.busy=false;
     if(FI!==session)return;
     if(committed!==true){Object.assign(FI,historyBefore);delete FI.progressionSequences;return toast(committed||'The fishing spot changed. Try again.');}
-    rememberSqlResult(FI,sql,res);
+    FI.feedback=workSqlFeedback(rememberSqlResult(FI,sql,res),res);
     Sound.sfx(settlement.caught?'fishCatch':'fishEmpty');
     session.activityWorkspace?.settleMotion(sqlVerdict(res));
     FI.res=res;FI.out=settlement;
@@ -13268,7 +13334,7 @@
   function fishingPracticeWorkspace(subject) {
     const session = liveFishingPractice(subject);
     if (!session) return undefined;
-    if (session.res) return sqlReviewWorkspace(subject,session.sqlReview);
+    if (session.res) return workSqlWorkspace(subject,session.feedback);
     const task = session.task;
     return session.activityWorkspace ||= fishingSqlWorkbench('fishing-practice:' + subject, session, {
       submitAction: 'fishing.submitPractice',
@@ -15616,12 +15682,12 @@
         'fishing.cast': castId => castRuntime?.activityWorkspace(castId),
         'boats.cargo.item': cargoQuantity,
         'fishing.landing': hookedFishingWorkspace,
-        'fishing.pending': castId => sqlReviewWorkspace(castId,timedFishingReview(castId)),
+        'fishing.pending': castId => workSqlWorkspace(castId,timedFishingReview(castId)),
         'fishing.practice.query': fishingPracticeWorkspace,
         'games.poker': registeredPokerWorkspace,
         'games.blackjack': (id, facts) => MenuActivityGames.blackjackWorkspace(id, facts.blackjack),
         'combat.details': subject => readingCombatSql(subject)
-          ? MenuActivityLoot.feedbackWorkspace(subject,sqlReading,{postAction:true})
+          ? MenuActivityLoot.feedbackWorkspace(subject,sqlReading,{postAction:true,showPower:!sqlReading.castId})
           : F && jMenuId(F) === subject ? sqlReviewWorkspace(subject,
           F.st==='after'&&F.sqlReview?.task===F.task?F.sqlReview:null,MenuActivityLoot.feedbackWorkspace(subject, {
             comparison: F.comparison, power: F.queryPower, attackTier:F.definition?.target==='self'?0:F.attackAssistTier, compareOpen: F.detailsExpanded !== false
@@ -16613,7 +16679,7 @@
     },
     wildDamage(e,state,damage){creditCombatHit({...state.config,ent:e},null,0,state.hp,damage,[]);},
     wildSettled:save,
-    watchKit,humanLaw,humanRef,humanIntent,humanFacts,humanContract,humanPlace,humanPlate,stopHumanPursuit,
+    travelerIntent,travelerCombatAllowed,watchKit,humanLaw,humanRef,humanIntent,humanFacts,humanContract,humanPlace,humanPlate,stopHumanPursuit,
     blackwakeKnown:()=>!!S?.blackwakeKnown,
     blackwakeVoyage:()=>S?.blackwakeVoyage||null,
     discoverBlackwake:()=>S.blackwakeKnown || criminalTransaction([],()=>{S.blackwakeKnown=true;return true;}),
@@ -16634,24 +16700,26 @@
     },
     adventurerWorth:worth,
     adventurerTarget:()=>S.uid,
-    adventurerStrike(e,look,casting) {
+    travelerSound:(id,fallback)=>Sound.foley?.(id,{fallback}),
+    travelerVitality:()=>({hp:S.hp,maxHp:maxHp()}),
+    adventurerStrike(e,look,casting,raw) {
       if(livePaused()||S.hp<=0)return;
-      Scene.FX.swing(e,'me',casting?'spell':'swords');
+      if(!(raw>0))return 0;
       if(!casting&&itemById(S.eq.shield)&&rnd()<Progression.parryChance(S)){
-        Scene.FX.hit('me','blocked','#9be0da');return;
+        return 0;
       }
       const protection=1-EquipmentRules.mitigation(bonus('def'),bonus('warding'),casting)/100;
-      const damage=Math.max(1,Math.round((5+look.skill*.085)*protection*(casting?Progression.resistFactor(S):1)));
+      const damage=Math.max(1,Math.round(raw*protection*(casting?Progression.resistFactor(S):1)));
       DP.interrupt(true);
       S.hp=Math.max(0,S.hp-damage);
-      Scene.FX.hit('me','−'+damage,'#f08070');
       renderHud();
-      if(S.hp>0)return;
+      if(S.hp>0)return damage;
       e.adventurer.pursuit=null;
       retireLiveFight();
       openF({kind:'monster',live:true,ent:e,title:e.name,r:e.r,st:'after',instant:true,
         foe:{hp:e.adventurer.hp,max:look.hp,diff:diffOf(e.r)},res:{grade:'wrong'},queryPower:0});
       loseF({grade:'wrong'},[]);
+      return damage;
     },
     adventurerDefeat:e=>DP.victory(e),
     adventurerSale: (actor,town,good,ordinary)=>adventurerSale(actor,town,good,ordinary),

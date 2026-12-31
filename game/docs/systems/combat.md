@@ -191,7 +191,29 @@ The damage column measures fighting time. Including time to prepare a rear appro
 
 In separate three-opponent Grand tests, no level 38 entry won in 336 trials with both limits active. At 50, 328 of 336 won. Those are controlled opponents and loadouts. Recheck the entire bracket, options to rest, SQL failures, a second attacker and blocked movement after changes to timing or recovery.
 
+## Traveler combat
+
+A traveler keeps the weapon, outfit and training determined by their identity. A new life restores health and mana with that same build. Trips, victories, purchases and scrolls never raise a skill. [TravelerTactics](../../src/combat/traveler_tactics.js) checks the learned list, required skills, equipment, burden, resources and recovery. A basic move remains available subject to its costs. The number beside each specialty is its minimum primary skill.
+
+| Visible weapon | Basic | Eligible specialties |
+| --- | --- | --- |
+| Sword | Swing | Cross Cut 45, Pommel Strike 80, Final Stroke 100 |
+| Axe | Chop | Split 45, Fell 95 |
+| Hammer | Strike | Knock 45, Set Guard 80 |
+| Book or crystal staff | Spark | Flame Touch and Frost Dart 45, Mend and Fireball 60, Ward and Ice Lance 70 |
+| Rapier or bow | Fencing or archery basic | Test fighters only, Stop Thrust or Pinning Shot |
+
+A stable specialty limits which advanced spells each caster learns. Other techniques stay outside the assignment list. In particular, a move needing a second lawful target cannot be substituted for a single strike. See [eligibility and negative cases](../../qa/rules/traveler-tactics.test.cjs).
+
+Travelers judge danger from visible opponents, injuries, equipment and nearby help. A caster can lead a moving target, wait for an opening or spend mana on protection. Committing faces the opponent and spends resources. Release and impact recheck the target, contact and sight. One power roll and a separate hit check govern the strike. Interruption removes that cast's cue. A miss keeps its cost. Watching leaves the player's controls available.
+
+An arriving observer sees the remaining cast or flight without replaying its start. If a player's attack loses its original human incident before release or impact, it cannot hit. A primary strike uses its existing armor and exposure calculation once, then consumes applicable traveler protection. A cached target follows wounds and healing from the traveler's own turn. A pending lethal outcome remains with the player settlement until it commits or rolls back.
+
+[Human encounters](../../src/scene_traveler_encounters.js) keep one record when the party comes into view, moves away or returns. Actors appear together inside the existing 20-tile range and stay until outside 28. A long stalemate ends after committed actions resolve. The [hunt path](../../src/scene_traveler_hunts.js) shares traveler tactics and uses creature windups, shots and exclusive claims. See [claims](../world/dungeons.md), [criminal law](law.md) and [save boundaries](saves.md).
+
 ## Decision log
+
+- 2026-12-31. Use fixed traveler training and one timed action path for visible and distant opponents.
 
 - 2026-12-31. Center Force Wave on the mage, keep one damage target and stagger nearby ordinary monsters. Align painted actions and recorded contacts with the live controller.
 

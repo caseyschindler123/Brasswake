@@ -579,6 +579,7 @@ const CombatController = (() => {
       if(d.equipment && (d.equipment!==equippedWeapon() || context.hand!==h.weapon()?.id || context.shield!==state().eq?.shield))return true;
       if(d.target!=='enemy')return false;
       if(!sameLife(context)||h.targetReason?.(e)||h.actionReason?.(d,e))return true;
+      if(h.human?.(e)&&!h.humanEffectAllowed(e,context.humanSource))return true;
       const facts=h.facts(e);
       if(!facts?.lineOfFire || facts.returning || facts.distance>d.range+.001 || d.range<=1.5 && !facts.melee)return true;
       if(!facts.position)return false;
@@ -890,7 +891,7 @@ const CombatController = (() => {
         d.discipline==='theft'?'fencing':d.discipline;
       const facts=e&&h.facts(e), origin=originOf(facts);
       const aim=d.target==='self'?origin:facts?.position||origin;
-      const context={id:d.id,entity:e,def:d,es,scene:h.scene?.(),life:life(e),origin,aim,hand:h.weapon()?.id,shield:s.eq?.shield,hit:impact};
+      const context={id:d.id,entity:e,def:d,es,scene:h.scene?.(),life:life(e),origin,aim,hand:h.weapon()?.id,shield:s.eq?.shield,humanSource:f.humanSource,hit:impact};
       if(e&&d.target==='enemy'&&d.effect!=='false-footfall'){
         if(d.id==='backstab')f.freshAmbush=h.ambush?.(e) && routine(e);
         h.engage(e);h.reveal();
@@ -986,7 +987,8 @@ const CombatController = (() => {
             }
           }
           const guard=e.pilgrimageOpponent && es.guard && !['pierce','expose'].includes(d.effect) && d.discipline!=='magery';
-          const landed=d.effect==='zone'?0:Math.min(es.hp,guard?Math.round(amount*.62):amount);
+          const defended=guard?Math.round(amount*.62):amount;
+          const landed=d.effect==='zone'?0:Math.min(es.hp,h.humanProtection?.(e,defended,d,true)??defended);
           f.strikes=strike.hits||[];
           h.credit?.(f,skill,quality,es.hp,landed,gains);
 
@@ -1097,7 +1099,8 @@ const CombatController = (() => {
       if(h.human?.(e)&&!h.humanEffectAllowed(e,source?.humanSource))return;
       const before=es.hp;
       amount=Math.round(amount*(source?.scaled?1:LiveCombat.assistDamage(source?.assistTier)));
-      const landed=Math.min(before,h.effectDamage?.(es,source,amount)??amount);
+      const adjusted=h.effectDamage?.(es,source,amount)??amount;
+      const landed=Math.min(before,h.humanProtection?.(e,adjusted,{discipline:source?.skill})??adjusted);
       if(!landed)return;
       const gains=[];
       h.credit?.({...es.config,ent:e},source?.skill,source?.quality,before,landed,gains,false);

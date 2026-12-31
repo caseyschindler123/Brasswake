@@ -50,6 +50,8 @@ The ability grid, details and quickbar use the same painting for each action. Th
 
 Tap **Explain** on a missed poker read to compare the submitted query and the solution. This uses the same touch handling as the Attack review. The comparison closes with **Back to table**.
 
+**Fishing review.** A completed cast reuses the combat feedback page and the post-action query comparison with power disabled. The cast's result timer cannot close an open review. Practice and waiting-catch pages use the same **Explain** touch control. A review never submits another answer. See [fishing](fishing.md).
+
 Phone play supports portrait and landscape touch input, with 844×390 as the standard landscape test viewport. The installed game follows device orientation. The phone play surface uses document coordinates and resets a displaced page origin after the keyboard closes or the browser resumes. Long content scrolls in its own panel. The world camera centers the player in free exploration. World dialogue uses a consistent bottom panel. The camera stays centered while the player reads. The live battle SQL workspace fills the screen and pauses the encounter while the player edits.
 
 Touch alignment can fail while the game window still looks correctly placed. After rotation, browser chrome changes, a keyboard dismissal or a return from the background, the joystick, world targets and map must respond at their displayed positions without reopening the game. Preserve the SQL draft and caret while the native keyboard pans the page. The phone scenarios exercise displacement with and without rotation. The intermittent offset on physical iPhone hardware remains unverified. [December 1 release evidence](../RELEASE_HISTORY.md#fixed-conversations-selected-steal-touch-recovery-and-dungeon-exteriors)
@@ -160,6 +162,8 @@ Choose **Compare interiors** for five two-minute walks on the same Tallyport rou
 The first order is P, S, R, T, Q. Pick any one from **Performance tests** to isolate a case. These switches never apply to a personal save. In the draft, auto means the previous walk started this one. The final columns show the [last interval](../01_ARCHITECTURE.md#interior-comparison-and-last-interval), including repeated character images, building work and canvas requests.
 
 ## Decision log
+
+- 2026-12-31. Reuse the existing query comparison on completed fishing actions.
 
 - 2026-12-31. Put SQL insert buttons above optional table notes so they stay visible on a phone. Explain missing periods after submission and keep solutions out of free repairs.
 

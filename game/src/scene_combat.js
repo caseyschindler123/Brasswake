@@ -323,6 +323,7 @@
     if(!map.creatureFlights?.length)return;
     const scene=map;
     for(const flight of scene.creatureFlights){
+      if(flight.traveler)continue;
       if(pilgrimageBout && flight.source!==pilgrimageBout.entity){flight.done=true;continue;}
       if(host.safeGround?.(flight.source) || flight.source?.challengeBoss &&
           (flight.source.dead || flight.source.dying!=null || flight.state.phase!=='chase')){flight.done=true;continue;}

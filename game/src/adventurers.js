@@ -138,6 +138,9 @@ const Adventurers = (() => {
   function die(actor, visible) {
     if (actor.corpse || actor.event?.kind === 'death' && actor.hp === 0) return false;
     actor.hp=0;
+    delete actor.action;
+    delete actor.combat;
+    delete actor.quarry;
     actor.wait=600;
     actor.corpse={purse:actor.purse, bag:actor.bag, seconds:180};
     actor.purse=0;
@@ -148,7 +151,8 @@ const Adventurers = (() => {
     return true;
   }
   function respawn(actor) {
-    return {...fresh(actor.id,actor.seed,actor.life+1),...(actor.casing?{casing:actor.casing}:{}),identityLife:actor.identityLife ?? actor.life,
+    const {hp,mana}=describe(actor);
+    return {...fresh(actor.id,actor.seed,actor.life+1),hp,mana,...(actor.casing?{casing:actor.casing}:{}),identityLife:actor.identityLife ?? actor.life,
       identityRegion:actor.identityRegion || actor.region,
       ...(actor.roleMemory ? {roleMemory:actor.roleMemory} : {}), purse:0,bank:actor.bank,stored:actor.stored,
       trip:actor.trip+1};
@@ -162,7 +166,7 @@ const Adventurers = (() => {
       const until=amount(value?.dungeonCooldown?.[region],1e10);
       if(until>clock)dungeonCooldown[region]=until;
     }
-    return {v:version,clock,dungeonCooldown,people:Array.from({length:count}, (_,id) => {
+    const roster={v:version,clock,dungeonCooldown,people:Array.from({length:count}, (_,id) => {
       const old = prior[id], a = fresh(id,seed,integer(old?.life,1e9));
       if (old?.id !== id) return a;
       a.identityLife = value.v === version && Number.isSafeInteger(old.identityLife) ? integer(old.identityLife,1e9) : a.life;
@@ -242,8 +246,23 @@ const Adventurers = (() => {
             region:lead.region,place:lead.place.slice(0,95),detail:typeof lead.detail==='string'?lead.detail.slice(0,99):''}));
       }
       if (old.event && typeof old.event.kind === 'string') a.event = {kind:old.event.kind.slice(0,24), time:amount(old.event.time,1e10)};
+      if(a.hp){
+        if(old.combat){
+          const tactics=typeof TravelerTactics==='undefined'?require('./combat/traveler_tactics'):TravelerTactics;
+          tactics.restore(a,old,clock);
+        }
+        if(old.quarry){
+          const hunts=typeof TravelerQuarry==='undefined'?require('./combat/traveler_quarry'):TravelerQuarry;
+          hunts.restore(a,old,clock);
+        }
+      }
       return a;
     })};
+    if(prior.length && value.encounters){
+      const duels=typeof TravelerEncounters==='undefined'?require('./combat/traveler_encounters'):TravelerEncounters;
+      duels.restore(roster,value);
+    }
+    return roster;
   }
   const scene = (r, floor) => 4 * (r - 1) + floor + 1;
   const depth = id => (id-1) % 4;
@@ -405,6 +424,7 @@ const Adventurers = (() => {
           actor.bag.length<capacity)actor.bag.push({page,...(loot.scrollOrigin&&{source:loot.scrollOrigin})});
       else (left.scrolls||=[]).push(page);
     }
+    if(left.scrolls&&loot.scrollOrigin)left.scrollOrigin=loot.scrollOrigin;
     return left;
   }
   function sell(actor, worth, settle) {
