@@ -772,7 +772,7 @@ const CombatController = (() => {
       LiveCombat.advanceRecovery(healing,dt,moving);
       braceRecovery=Math.max(0,braceRecovery-dt);
       if(shieldBrace&&(swimSeconds>0||(shieldBrace.left-=dt)<=0))shieldBrace=null;
-      if(!active())defensePractice=0;
+      if(defensePractice!==0&&!active())defensePractice=0;
       if(protection){protection.left-=dt;if(protection.left<=0)protection=null;}
       const s=state();
       if((casting||travel||delayed.length||regeneration) && (s.hp<=0 || h.stale?.()))clearEffects();

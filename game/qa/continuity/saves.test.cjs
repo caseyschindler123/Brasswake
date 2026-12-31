@@ -9,6 +9,68 @@ const deletion = require(sourcePath('deletion_rules'));
 const expansion = require('../../src/world_expansion_save');
 const {key, history, account, preserved} = require('./data.cjs');
 
+function householdCode(from,to,context){
+  const source=require('node:fs').readFileSync(require.resolve('../../src/game.js'),'utf8');
+  const code=source.slice(source.indexOf(from),source.indexOf(to,source.indexOf(from)));
+  return require('node:vm').runInNewContext(code,context);
+}
+
+test('crop settlement failure leaves the map reveal and world-owned records attached for a retry',()=>{
+  const Farm=require('../../src/farm');
+  for(const active of [true,false]){
+    const A=worlds.normalize(saves.accountFrom(account())),world=A.worlds[0];
+    const S={...A.slots[0],rev:9,at:45,homes:A.homes,codex:A.codex,cartography:{}};
+    const initial=[A.rev,A.at,S.rev,S.at],previous=A.slots[0];
+    const farm=world.farm=Farm.create();
+    farm.gold=101;
+    assert(Farm.claimTile(farm,'house','2,3'));
+    const tile=farm.parcels.house.tiles['2,3'];
+    tile.greenhouse=true;
+    assert(Farm.sow(farm,tile,{'seed:oats':1},'oats',100));
+    Object.assign(tile.crop,{elapsed:719999,care:2,carer:active?S.uid:A.slots[4].uid});
+    let attempts=0;
+    const state={A,S,sceneUp:true,sceneOwner:S,livePaused:()=>false,$:()=>({hidden:true}),tab:'world',
+      Scene:{inShip:()=>false,region:()=>1},farmState:()=>world.farm,farmTickWorld:null,farmSavedAt:0,
+      staleDevice:()=>false,registeredBlocksWorld:()=>true,Farm,structuredClone,F:null,
+      RuralCareers:{creditWalk:()=>0},ruralCalendar:()=>null,farmGain:()=>{},save(){
+        attempts++;
+        S.rev++;S.at++;A.rev++;A.at++;
+        if(attempts===1)S.cartography.explored='pending reveal';
+        world.slots[0]={...S};
+        return attempts===2;
+      }};
+    householdCode('  let farmFraction=', '  function populateCaveForage',state);
+    const elapsed=()=>world.farm.parcels.house.tiles['2,3'].crop.elapsed;
+    state.farmTick(.25);
+    assert.equal(attempts,1);
+    assert.equal(elapsed(),719999);
+    assert.equal(A.slots[0],previous);
+    assert.equal(S.homes,world.homes);
+    assert.equal(S.codex,world.codex);
+    assert.deepEqual([A.rev,A.at,S.rev,S.at],initial);
+    S.codex.u_w4=1;
+    state.farmTick(.25);
+    assert.equal(attempts,2);
+    assert.equal(elapsed(),720000);
+    assert.equal(world.codex.u_w4,1);
+    assert.equal(world.slots[0].cartography.explored,'pending reveal');
+  }
+});
+
+test('abandonment rejects a stale home reference before packing or removing another property',()=>{
+  const homes=[{id:'first'},{id:'last'}],world={homes},stale={...homes[0]};
+  let commits=0;
+  const state={CE:{hid:'first',kind:'myhome'},homeById:()=>stale,houseWorld:()=>world,
+    farmReach:()=>true,Scene:{inInterior:()=>false},farmState:()=>({parcels:{},chests:{}}),
+    HousingFurnishings:{editable:()=>true,pieces:()=>[]},farmCommit:()=>{commits++;},toast:()=>{}};
+  householdCode('  function abandonHouse(', '  const usesLegacyFittings',state);
+  state.abandonHouse('first');
+  assert.equal(commits,0);
+  state.homeById=()=>homes[0];
+  state.abandonHouse('first');
+  assert.equal(commits,1);
+});
+
 test('Device upgrades preserve identity, including inactive worlds, and have deterministic calendars', () => {
   const original = account(), before = structuredClone(original);
   const first = worlds.normalize(saves.accountFrom(original));

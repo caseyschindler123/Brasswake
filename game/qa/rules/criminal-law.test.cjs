@@ -8,6 +8,27 @@ const bandit = {id:'n:133',life:0,role:'bandit',level:61};
 const traveler = id => ({id:'n:'+id,life:0,role:'adventurer',level:30});
 const murderer = {id:'n:150',life:0,role:'murderer',level:70};
 
+test('a quiet street skips the pursuit scan, while outstanding demands still respect pursuit',()=>{
+  const src=require('node:fs').readFileSync(require.resolve('../../src/game.js'),'utf8');
+  const law=Law.fresh();
+  let scans=0,chasing=true,reads=0;
+  const resume=require('node:vm').runInNewContext(src.slice(src.indexOf('  function resumeHumanDemand'),
+    src.indexOf('  function humanCombatTick'))+'\nresumeHumanDemand',{
+    F:null,activePursuit:()=>{scans++;return chasing;},registeredMenus:{current:()=>null},
+    openingPresentation:()=>false,humanLaw:()=>law,humanRef:()=>{reads++;return player;},CriminalLaw:Law
+  });
+  resume();
+  assert.equal(scans,0);
+  law.demands.push({bandit,victim:traveler(2)});
+  resume();
+  assert.equal(scans,1);
+  assert.equal(reads,0);
+  chasing=false;
+  resume();
+  assert.equal(scans,2);
+  assert.equal(reads,1);
+});
+
 test('deliberate attack and safe floors recheck legality before aggression', () => {
   const state=Law.fresh(), victim=traveler(1);
   assert.equal(Law.commit(state,player,victim,road),null);

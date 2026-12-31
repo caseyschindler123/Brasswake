@@ -15,6 +15,17 @@ function survey() {
     if(!ok) throw Error(what+' at '+at.join(','));
   };
   const dry=(x,y)=>!m.solid[cell(x,y)] && m.t[cell(x,y)]!==4;
+  for(const edge of m.regionalBarriers){
+    const [a,b]=edge.split(':').map(Number);
+    requireAt(m.regionalGradeCells.has(a)&&m.regionalGradeCells.has(b),'Unmarked rail', [a,b]);
+  }
+  // Only intermediate cells can detour around an obstruction. Check every
+  // destination against generated terrain without tying this to live NPCs.
+  for(const mode of 'AIJKLM')for(const [x,y] of Scene.debug().crashWaypoints(mode)){
+    const i=cell(x,y);
+    requireAt(dry(x,y)&&!m.pilgrimageCells?.has(i)&&!m.landmarkCells?.has(i)&&!m.venueRoofs?.has(i),
+      'Blocked phone test '+mode,[x,y]);
+  }
   const destinations=Scene.cartographyCatalogue();
   const gates=[];
   let routes=0, entrances=0;

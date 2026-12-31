@@ -67,6 +67,8 @@ Captures use CSS dimensions. The journey checks the canvas transform before capt
 
 ## Field timing
 
+**Distant departures.** Extend a continuous Tallyport walk past the first departures. A 45 s sample can catch boarding work that short route windows miss. Pair the same input, starting world and roster. Check the worst individual update and the number of frames over 50 and 100 ms. In a separate diagnostic pass, attribute spikes to the actor and search phase. Check ordinary land and sea work together and record deadline exceptions separately.
+
 Use the [local benchmark](../qa/field-bench.cjs) from a registered checkout in `game/`. Build the exact commit with `node -e "require('./qa/package.cjs').build()"`. Keep another verified pre-change package in its own registered output until the comparison finishes. Set `$before` to that package’s absolute `dist` path in PowerShell. Run on a quiet machine, one benchmark at a time.
 
 ```powershell
@@ -92,6 +94,10 @@ Record both revisions, zoom, viewport, DPR, route, input and build order. Includ
 Compare each route and direction before combining results. Fast diagonals can hide slow vertical walks. A town test can miss a slowdown that occurs only beside mountains. If the affected scene is outside the standard routes, add a matched sample there. Investigate drift, repeated stalls or a consistent loss before release. Preserve adverse runs and note competing load. Use the [published comparisons](RELEASE_HISTORY.md#field-equipment-and-actions) to understand past results. Absolute FPS depends on the hardware.
 
 ## Limits of prepared journeys
+
+The [grounds survey](../qa/journey/grounds.cjs) checks the [phone test](systems/menus.md#crash-testing) destinations against generated terrain. Include it when changing a circuit or the terrain it crosses.
+
+On touch engines a tap can finish before the game handles it. Wait for the requested amount, selected filter or closed journal before checking the next action.
 
 The shore-cottage journey starts with a deed. It leaves architect purchase, cross-region placement and saved pier reactions after a catch unverified. The night-alchemy journey opens the workbench to avoid overlapping Close and Leave controls in WebKit. That route leaves their disambiguation untested.
 
@@ -120,6 +126,10 @@ In the 2026-12-31 local Chromium comparison, the Poker release and the traveler 
 An earlier controlled stress scene synchronized one, four and eight visible spell duels. Phone-sized p95 intervals were 16.8, 33.4 and 66.6 ms against idle intervals of 16.8, 33.3 and 33.4 ms. Check crowded spell bursts separately from ordinary walks. In the first four 90-minute synthetic worlds, the peak was four human encounters across the entire world. No physical iPhone was measured.
 
 ## Decision log
+
+- 2026-12-31. Check phone test destinations against generated terrain in the existing grounds survey. On touch engines wait for the requested amount, selected filter or closed journal before inspecting the result. A completed tap alone can precede the registered action.
+
+- 2026-12-31. Include offscreen departures when investigating a hitch in town.
 
 - 2026-12-31. Use local encounter timing and a visible spell stress comparison without changing limits.
 

@@ -9831,6 +9831,15 @@
     ]
   },
   {
+    "path": "art/mobwalk-coast.webp",
+    "size": 733518,
+    "sha256": "da3dc05aa81656cf9062dc6ec788f2c31b8126c204c17963671053e4b9e91b43",
+    "dimensions": [
+      1600,
+      440
+    ]
+  },
+  {
     "path": "art/mobwalk.webp",
     "size": 2996934,
     "sha256": "bde7703562f08d5678303719b4b8936bd570c892fe4760b6caa891420b8d76d0",

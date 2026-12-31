@@ -267,7 +267,10 @@ async function townWork(ctx) {
 
   const quests=page.locator('[data-menu-page="journal.tasks"]:visible');
   const landing=quests.locator('[data-menu-row="town.landing-stage"]');
-  const closeQuests=async()=>use(quests.getByRole('button',{name:'Close',exact:true}));
+  const closeQuests=async()=>{
+    await use(quests.getByRole('button',{name:'Close',exact:true}));
+    await quests.waitFor({state:'hidden'});
+  };
   const section=async name=>{
     const tab=quests.locator('[data-menu-section="'+name+'"]');
     if(await tab.isVisible())await use(tab);

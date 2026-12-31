@@ -3,14 +3,16 @@ const Engine = (() => {
   let SQL = null, base = null, heldFishingBase = null, seedWorld = null, ro = null, sandbox = null;
   const ROWCAP = 5000;
 
-  let company, sandboxBase, companyRead;
+  let company, sandboxBase, companyRead, reportingAtlas;
   const formSnapshots = new Map();
   function init(sqlLib, world) {
     formSnapshots.clear();
     SQL = sqlLib; seedWorld = world; heldFishingBase = null; const db = world.build(SQL); base = db.export(); db.close();
+    ro?.close();
     ro = new SQL.Database(base); ro.run('PRAGMA query_only = ON');
     company = (typeof Learning === 'undefined' ? require('./learning') : Learning).company;
-    if (companyRead) companyRead.close();
+    companyRead?.close();
+    companyRead = reportingAtlas = null;
     if (company) {
       companyRead = formDb(company.setup(company.tables));
       sandboxBase = companyRead.export();
@@ -359,19 +361,23 @@ const Engine = (() => {
     return u;
   }
   function atlas() {
-    return company.tables.map(name => {
+    // The reporting extract is immutable until init. The sandbox is separate.
+    reportingAtlas ??= company.tables.map(name => {
       const guide = company.guide[name], table = quote(name);
       const cols = select(companyRead, 'PRAGMA table_info(' + table + ')').rows
         .map(([,name,type,,,pk]) => ({name,type,pk}));
       return { name, note: 'Table ' + guide.id + ' · ' + guide.row + ' · Key ' + guide.key, cols,
         count: select(companyRead, 'SELECT COUNT(*) FROM ' + table).rows[0][0] };
     });
+    return reportingAtlas.map(table => ({...table, cols:table.cols.map(column => ({...column}))}));
   }
   const peek = (name, n = 4) => company?.tables.includes(name)
     ? select(companyRead, 'SELECT * FROM ' + quote(name) + ' LIMIT ' + Math.max(1, n | 0)) : null;
   // a small throwaway database built from a script, for games that deal their own tables
   function scratch(script) {
-    const d = new SQL.Database(); d.exec(script); return readOnly(d);
+    const d = new SQL.Database();
+    try { d.exec(script); return readOnly(d); }
+    catch (error) { d.close(); throw error; }
   }
   function readOnly(d) {
     d.run('PRAGMA query_only = ON');

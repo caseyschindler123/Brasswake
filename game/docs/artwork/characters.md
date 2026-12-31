@@ -28,6 +28,10 @@ The [cloak template](../../tools/character-armed/runtime.js) keeps one donor can
 
 An image request that never settles releases its slot after 60 seconds. A late result cannot overwrite the retry or update the ready cache.
 
+**Mounted frames.** For stride, turning and seated rider sheets, request the original WebP and decode its blob to a bitmap in the existing character bank slot. Copy native pixels to the usual tile or identity canvas before scaling. Keep the HTML image decoder for direct scaling such as tack. A rejected or wrong-size bitmap uses that same fallback within the original deadline. Close late, invalid and evicted field-only bitmaps. Allow an asynchronous composition to finish with a borrowed source after eviction. Portraits, hoof corrections, tack tint, pose clocks and the previous mounted pose all keep their existing rules.
+
+Measure the largest synchronous composition of a new mounted frame separately from its network and decode time. Painter high-water readings combine base, gait and fitting stores from a single reply. Temporary image bytes include pending decoded sources and reserved fitting space. See the [local recorder](../01_ARCHITECTURE.md) for the limits of these measurements.
+
 The [character bank](../../src/character_bank.js) starts at most two source images at once, from the initial request through decoding. A visible miss can promote an existing queued sheet. Alternate that priority with the oldest waiting request so entry and portrait composition can finish. Aliases for the same file share one promise. A failed decode frees its slot and keeps the existing four-second retry delay. Entry still requires the selected body and identity.
 
 **Gait storage.** Walking and running use the same original files. For registered sheets, store only the [native clothing bounds](../character-assets/renderer-revisions.md#compact-w26-movement-sources) and restore the offsets before fitting. The worker uses the same bounds and a separate 20 MiB gait cache. If the dimensions differ or the browser cannot pack the image, keep the decoded original. Whole turn sheets preserve transformed cloak sampling. [Equipment fitting](../character-assets/field-movement.md) also reuses native hand and cut samples.
@@ -71,6 +75,8 @@ Dojo students use the shared painted human attack, recoil and recovery poses. Th
 Both character renderers [measure the crown](../character-assets/renderer-revisions.md#clothing-measurements-and-dye) through the end of the first qualifying run. A registered body height lets them skip the scan for the feet. With no height, measure the full silhouette. During garment tinting, test each row against the original inclusive dye limits before reading pixels. Keep fractional offsets and each renderer’s metal coverage. The [fitting checks](../../qa/rules/field-look.test.cjs) exercise both paths, including plate and chain hems. Cache sizes and eviction order stay unchanged.
 
 ## Decision log
+
+- 2026-12-31. Decode large mounted sheets before their first crop without expanding the bank or the two decode slots. Preserve native intermediate canvases and observe painter memory from existing replies.
 
 - 2026-12-30. Skip redundant height and dye reads on a new fit while preserving garment masks, registration and cache limits.
 

@@ -52,6 +52,8 @@ When changing a gameplay catalog or adding art, compare its affected IDs against
 
 ## Decision log
 
+- 2026-12-31. [Mounted field drawing](../artwork/characters.md#motion-and-cache-reuse) keeps the original bank and all routes. Verified ten stride sheets at 1680 × 5072, ten turn sheets at 1344 × 4068 and six rider sheets at 2304 × 1152. Chromium and WebKit agreed on native crops and sampled scaling through the original intermediate canvas. Direct fractional scaling changed Chromium pixels and stays on its original path. This was a renderer comparison with the existing art. Physical iPhone verification remains open.
+
 - 2026-12-29. Point to the released field movement register for equipment poses and casts.
 
 - 2026-12-29. Recorded the planned eight-bearing field set, frame counts and hand, foot and appearance checks. Kept earlier approval scopes and original renderer evidence separate.

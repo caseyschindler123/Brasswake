@@ -1,10 +1,39 @@
 import sys, os, json
 from pathlib import Path
-import numpy as np
 from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from art_paths import ART, REPO, WORK, directory, env_path, javascript
 from retained_atlas import encode_retained_atlas
+
+# Replay the packed WebP decoder before taking whole rows. Cropping the
+# original paintings before lossy encoding changes colour at their edges.
+COAST = {'b102': 1, 'b103': 2, 'b104': 3, 'a2': 34, 'a4': 36}
+
+
+def pack_coast(folder):
+    target = folder / 'mobwalk-coast.webp'
+    with Image.open(folder / 'mobwalk.webp') as source:
+        if source.width != 1600 or source.height % 88 or source.height // 88 <= max(COAST.values()):
+            raise ValueError('Expected sixteen 100 by 88 cells per creature')
+        out = Image.new('RGBA', (1600, 88 * len(COAST)))
+        for i, row in enumerate(COAST.values()):
+            y = 88 * row
+            out.paste(source.crop((0, y, 1600, y + 88)), (0, i * 88))
+    out.save(target, 'WEBP', lossless=True, method=6, exact=True)
+    return target.stat().st_size
+
+
+# Standalone reconstruction uses the released atlas, without the raw archive.
+if sys.argv[1:] == ['--mobwalk-coast']:
+    import hashlib
+    folder = env_path('BW_OUT', ART)
+    source_hash = hashlib.sha256((folder / 'mobwalk.webp').read_bytes()).hexdigest()
+    if source_hash != 'bde7703562f08d5678303719b4b8936bd570c892fe4760b6caa891420b8d76d0':
+        raise ValueError('Check the released mobwalk atlas and row order')
+    print('mobwalk-coast.webp', pack_coast(folder))
+    sys.exit()
+
+import numpy as np
 S, OUT, JS = directory('BW_SLICED', WORK / 'sliced'), directory('BW_OUT', ART), javascript('BW_JS', 'artdata.js')
 for d in ['', 'p', 'f', 'bg', 't', 'i']: os.makedirs(OUT + d, exist_ok=True)
 man = json.load(open(S + 'manifest.json'))
@@ -86,6 +115,9 @@ if QS:
         for i in range(len(ps)): c = cellof(sh, i); im = scaled(piece(sh, i + 1), sc); at.alpha_composite(im, (c * MW + (MW - im.width) // 2, n * MH + MH - 2 - im.height))
         walk[k] = n
     sizes['mobwalk.webp'] = save(at, 'mobwalk.webp', 84); data['mobs'].update(walk=walk, ww=MW, wh=MH)
+    # Partial source archives may omit or renumber the registered rows.
+    if COAST.items() <= walk.items():
+        sizes['mobwalk-coast.webp'] = pack_coast(Path(OUT))
 DK = {}
 for n in range(1, 9):
     for i in range(1, 5): DK[[k for k, v in MOB.items() if v == f'F{n:02d}_{i}'][0]] = (f'N{n:02d}', i)

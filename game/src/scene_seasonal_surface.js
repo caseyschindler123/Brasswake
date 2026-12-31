@@ -9,7 +9,11 @@
     const mask = SeasonalSurface.mask(world, household, Hydrology);
     const changed = Hydrology.applyIce(world, mask);
     deferredFreeze = mask.deferred;
-    if (changed && world.cartography) world.cartography.guide=null;
+    if (changed) {
+      if(world.cartography)world.cartography.guide=null;
+      // Even a stationary angler needs fresh water profiles and cast geometry.
+      fishingDisplayCache=fishingMealCache=shoreArc=rangeStroke=null;
+    }
     return changed;
   }
   function stageSurface(household, restoring = false, worldId) {

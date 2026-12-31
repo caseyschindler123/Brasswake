@@ -547,6 +547,56 @@ test('an idle patrol responds to a wanted player immediately and resumes after p
   assert.equal(guard.fx,4);assert.equal(guard.tx,null);
 });
 
+test('ending a player-initiated guard chase releases pursuit without healing or resetting the next strike',()=>{
+  for(const reason of ['expired','outside','floor','protected','replaced','revived']){
+    const {world,P,host,context,functions:{stepWatchCombat}}=fixture();
+    const player={id:'p:test'},law={clock:40},watch={id:'guard'};
+    const guard={watchId:1,watchPost:[3,2],x:3,y:2,fx:3,fy:2,engaged:true,chase:2,scanAt:90,
+      combat:{hp:17,max:455,phase:'chase',bleed:4,awareness:100,lost:.2},nextWatchStrike:45,
+      watchEngaged:{victim:player,until:reason==='expired'?39:60}};
+    const wounds=guard.combat;
+    world.townWatch=new Map([[1,guard]]);
+    if(reason==='outside'){P.fx=38;guard.watchEngaged=null;}
+    if(reason==='floor')P.venueFloor={};
+    if(reason==='replaced')guard.watchEngaged.victim={id:'n:12'};
+    if(reason==='revived'){guard.dead=true;guard.watchEngaged=null;}
+    Object.assign(host,{humanLaw:()=>law,humanRef:e=>e?watch:player,
+      humanFacts:()=>({watch:true,protected:reason==='protected'})});
+    Object.assign(context,{CriminalLaw:{same:(a,b)=>a===b,eligibility:()=>({lawful:true})}});
+    stepWatchCombat(.02);
+    assert(!guard.watchEngaged&&!guard.chase&&!guard.engaged&&guard.combat?.phase!=='chase',reason);
+    assert.equal(guard.nextWatchStrike,45);
+    if(reason==='revived')assert.equal(guard.combat,null);
+    else{
+      assert.equal(guard.combat,wounds);
+      assert.deepEqual([wounds.hp,wounds.bleed,wounds.awareness,wounds.lost],[17,4,0,0]);
+    }
+  }
+});
+
+test('a struck guard without a watch assignment can resume patrol after an incoming spell',()=>{
+  const {world,host,functions:{stepWatchCombat,stepTownWatch}}=fixture();
+  const player={id:'p:test',standing:'criminal'},law={clock:40},watch={id:'guard'};
+  const wounds={hp:17,max:455,phase:'chase',bleed:4,awareness:100,lost:.2};
+  const guard={watchId:1,watchPost:[3,2],x:3,y:2,fx:3,fy:2,engaged:true,chase:2,
+    watchRegion:1,watchDuty:'patrol',watchBeat:[[3,2],[4,2]],watchPhase:0,
+    combat:wounds,nextWatchStrike:45,npcLook:{},watchEngaged:null};
+  world.townWatch=new Map([[1,guard]]);
+  let pending=true;
+  Object.assign(host,{humanLaw:()=>law,humanRef:e=>e?watch:player,humanFacts:()=>({watch:true}),
+    combatSelected:e=>e===guard,combatInFlight:e=>pending&&e===guard});
+  stepWatchCombat(.02);
+  assert.equal(wounds.phase,'chase');
+  pending=false;
+  stepWatchCombat(.02);
+  assert.equal(wounds.phase,'idle');
+  assert(!guard.engaged&&!guard.chase&&!guard.watchEngaged);
+  assert.equal(guard.combat,wounds);
+  assert.deepEqual([wounds.hp,wounds.bleed,guard.nextWatchStrike],[17,4,45]);
+  stepTownWatch(1);
+  assert.equal(guard.watchWait,1);
+});
+
 test('the same watch actor walks a patrol step and runs on pursuit',()=>{
   const {world,functions:{stepTownWatch,combatMove}}=fixture();
   const guard={x:3,y:2,fx:2,fy:2,tx:3,ty:2,npcLook:{},walk:0};

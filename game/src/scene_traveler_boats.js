@@ -36,15 +36,80 @@
       .filter(boat=>boat.id!==travelerVesselId(actor));
   }
 
+  function travelerSeaSearch(start,end,obstructions=[]){
+    const m=world, blocked=new Set(obstructions.map(at=>at[1]*m.w+at[0]));
+    const navigate=Navigation.create(m.w,m.h,(x,y)=>
+      !blocked.has(y*m.w+x)&&Boolean(m.boatWater?.[y*m.w+x]&1)&&
+      BoatRoutes.passable(m,x,y,PersonalBoats.hull));
+    return navigate.search(start,end,[],50000);
+  }
+
   function travelerSeaRoute(actor,obstructions=[]){
-    const voyage=actor.voyage, boat=travelerVessel(actor);
-    if(!voyage||!boat)return null;
-    const blocked=new Set(obstructions.map(at=>at[1]*world.w+at[0]));
-    const navigate=Navigation.create(world.w,world.h,(x,y)=>
-      !blocked.has(y*world.w+x)&&Boolean(world.boatWater?.[y*world.w+x]&1)&&
-      BoatRoutes.passable(world,x,y,boat.hull));
-    const route=navigate.route(voyage.at,voyage.to,[],50000);
-    return route ? route.path.slice(1) : null;
+    const voyage=actor.voyage;
+    if(!voyage)return null;
+    const job=travelerSeaSearch(voyage.at,voyage.to,obstructions);
+    job.advance();
+    return job.result?.path.slice(1)??null;
+  }
+
+  // The last walk to the wharf already identifies both water tiles. Only
+  // prepare the terrain search. Ownership, traffic and berths are live checks.
+  function takeTravelerSeaPlan(view,id){
+    const plan=view.seaPlans?.get(id);
+    if(plan){
+      view.seaPlans.delete(id);
+      plan.job?.cancel();
+    }
+    return plan;
+  }
+
+  function planTravelerSeaLeg(view,a,rt){
+    const plans=view.seaPlans??=new Map();
+    takeTravelerSeaPlan(view,a.id);
+    if(plans.size>=travelerVesselLimit)return;
+    const {link,side}=rt.seaLink;
+    const start=link[side+'Water'].slice(),end=(side==='from'?link.toWater:link.fromWater).slice();
+    const m=world, water=m.boatWater, bridges=m.bridgeWater, rivers=m.riverNavigation;
+    const ice=m.hydrology?.ice, revision=m.hydrology?.iceRevision;
+    const sea=rt.seaLink,leg=a.leg;
+    const same=(point,expected)=>point?.[0]===expected[0]&&point[1]===expected[1];
+    // Channel and clearance maps are built once per world. Ice changes in play.
+    const current=()=>world===m&&view.map===map&&m.boatWater===water&&m.bridgeWater===bridges&&
+      m.riverNavigation===rivers&&ice===m.hydrology?.ice&&revision===m.hydrology?.iceRevision&&
+      view.roster.people[a.id]===a&&view.runtime.get(a.id)===rt&&a.hp>0&&!a.voyage&&
+      a.life===rt.life&&a.trip===rt.trip&&a.leg===leg&&rt.seaLink===sea&&rt.landing&&
+      sea.link===link&&sea.side===side&&same(link[side+'Water'],start)&&
+      same(side==='from'?link.toWater:link.fromWater,end);
+    plans.set(a.id,{start,end,current,sea,rt,actor:a});
+  }
+
+  function cancelTravelerSeaPlans(view){
+    for(const plan of view.seaPlans.values())plan.job?.cancel();
+    view.seaPlans.clear();
+  }
+
+  function stepTravelerSeaPlans(view){
+    const plans=view.seaPlans;
+    let next;
+    for(const [id,plan] of plans){
+      if(!plan.current()||!plan.rt.path){
+        takeTravelerSeaPlan(view,id);
+      }else if(!next&&plan.path===undefined)next=plan;
+    }
+    // Land jobs always go first. At most one sea job holds search pages.
+    const budget=Math.min(TRAVEL_SLICE,TRAVEL_BURST-view.routeWork);
+    if(!next||budget<=0||view.routeStarts>=REMOTE_ROUTES_PER_FRAME)return;
+    view.routeStarts++;
+    const job=next.job??=travelerSeaSearch(next.start,next.end);
+    const before=job.expanded;
+    job.advance(budget);
+    view.routeWork+=job.expanded-before;
+    view.routeStats.maxFrameWork=Math.max(view.routeStats.maxFrameWork,view.routeWork);
+    if(job.reason){
+      // null means the identical bounded search failed, including hitting its cap.
+      next.path=job.result?.path.slice(1)??null;
+      next.job=null;
+    }
   }
 
   function travelerBerthClear(actor,water,land,fleet){
@@ -54,10 +119,13 @@
   }
 
   function beginTravelerVoyage(view,actor,runtime,link,side,entity){
+    const plan=takeTravelerSeaPlan(view,actor.id);
     if(!link?.fromWater||!link.toWater||actor.id%3!==0||actor.voyage||actor.wait||
       travelerFleet(false,view.roster).length>=travelerVesselLimit)return false;
     const from=link[side], start=link[side+'Water'];
     const opposite=side==='from'?'to':'from', landing=link[opposite], end=link[opposite+'Water'];
+    const prepared=plan&&plan.actor===actor&&plan.rt===runtime&&plan.sea.link===link&&
+      plan.sea.side===side&&plan.current();
     const heading=D8(end[0]-start[0],end[1]-start[1]);
     actor.voyage={link:link.id,board:from.slice(),start:start.slice(),at:start.slice(),
       to:end.slice(),landing:landing.slice(),heading,progress:0,failures:0};
@@ -66,7 +134,7 @@
       delete actor.voyage;
       return false;
     }
-    const path=travelerSeaRoute(actor);
+    const path=prepared&&plan.path!==undefined?plan.path:travelerSeaRoute(actor);
     if(!path?.length){
       delete actor.voyage;
       return false;
