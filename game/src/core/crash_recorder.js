@@ -19,14 +19,16 @@ const CrashRecorder = (() => {
   const previousLength=metrics.indexOf('navigation')+3;
   const integer = n => Number.isSafeInteger(n) && n >= 0;
   // Keep the original 53 columns readable by an older, offline launch.
-  const artColumns=['uptimeMs','workerPeakBytes','lastJobType','lastJobAgeMs','transientBytes','peakTransientBytes'];
+  const artColumns=['uptimeMs','workerPeakBytes','lastJobType','lastJobAgeMs','transientBytes','peakTransientBytes',
+    'peakCreatureMs','peakMountMs'];
   const jobTypes=['paint','gait','rack'];
   const flag=value=>typeof value==='boolean' ? Number(value) : null;
   const bit=value=>value===0||value===1?value:null;
   const count=value=>integer(value)?value:null;
   function artwork(at,state){
     return [at,count(state.workerPeakBytes),jobTypes.indexOf(state.lastJobType)+1||null,
-      count(state.lastJobAgeMs),count(state.transientBytes),count(state.peakTransientBytes)];
+      count(state.lastJobAgeMs),count(state.transientBytes),count(state.peakTransientBytes),
+      count(state.peakCreatureMs),count(state.peakMountMs)];
   }
   function valid(s) {
     return s && integer(s.start) && typeof s.build === 'string' && /^[a-f0-9]{8}$/.test(s.build)
@@ -49,9 +51,10 @@ const CrashRecorder = (() => {
       }
     }
     if(Array.isArray(s.art)){
-      session.art=s.art.slice(-6).filter(r=>Array.isArray(r)&&r.length===artColumns.length&&
+      // Earlier six-column samples predate the two synchronous timing peaks.
+      session.art=s.art.slice(-6).filter(r=>Array.isArray(r)&&(r.length===6||r.length===artColumns.length)&&
         r.every(v=>v===null||integer(v))&&(r[2]===null||r[2]>=1&&r[2]<=jobTypes.length)&&
-        rows.some(row=>row[1]==='sample'&&row[0]===r[0]));
+        rows.some(row=>row[1]==='sample'&&row[0]===r[0])).map(r=>r.length===6?r.concat(null,null):r);
     }
     return session;
   }

@@ -48,13 +48,14 @@ test('Older sessions, tampered lifecycle fields and invalid artwork readings rem
   const app=boot(2,undefined,'private');
   app.record('pagehide',{persisted:true,href:'private'});
   Object.assign(app.state,{workerPeakBytes:'private',lastJobType:'private',lastJobAgeMs:-20,
-    transientBytes:1.25,peakTransientBytes:Number.MAX_SAFE_INTEGER+1});
+    transientBytes:1.25,peakTransientBytes:Number.MAX_SAFE_INTEGER+1,peakCreatureMs:'private',peakMountMs:-1});
   app.record('sample');
   const live=JSON.parse(app.report()).sessions.at(-1);
-  assert.deepEqual(live.art,[[10000,null,null,null,null,null]]);
+  assert.deepEqual(live.art,[[10000,null,null,null,null,null,null,null]]);
   assert.deepEqual(live.lifecycle,{discarded:null,pagehide:[8000,null]});
   live.lifecycle={discarded:'private',pageshow:[1,'private'],pagehide:['private',0],hidden:[],visible:-1,url:'private'};
-  live.art.push([10000,5,99,'private',0,1],[1234,4,2,1,4,1],['private']);
+  live.art.push([10000,5,99,'private',0,1],[1234,4,2,1,4,1],['private'],
+    [10000,5,1,1,0,1,'private',1],[10000,5,1,1,0,1,0,-1]);
   local.set(key,JSON.stringify([older,live]));
   const report=boot(3,undefined,false).report();
   assert.doesNotMatch(report,/private/);
@@ -62,24 +63,37 @@ test('Older sessions, tampered lifecycle fields and invalid artwork readings rem
   assert.equal(sessions[0].rows.length,2);
   assert.equal(sessions[0].lifecycle,undefined);
   assert.equal(sessions[2].lifecycle.discarded,0);
-  assert.deepEqual(sessions[1].art,[[10000,null,null,null,null,null]]);
+  assert.deepEqual(sessions[1].art,[[10000,null,null,null,null,null,null,null]]);
   assert.equal(local.get('save'),'untouched');
 });
 
-test('Only six recent two-second samples carry painter and transient byte estimates',()=>{
+test('Older artwork samples keep their byte estimates and have no invented first-use timings',()=>{
+  const {boot,local}=device(),key='brasswake.crash.v1',app=boot(1);
+  app.record('sample');
+  const [session]=JSON.parse(local.get(key));
+  const old=[4000,100,2,10,508,1020];
+  session.art=[old,[...old,20],[...old,20,40,60]];
+  local.set(key,JSON.stringify([session]));
+  const {sessions}=JSON.parse(boot(2).report());
+  assert.deepEqual(sessions[0].art,[[...old,null,null]]);
+});
+
+test('Only six recent two-second samples carry painter, transient byte and first-use estimates',()=>{
   const {boot}=device(),app=boot(1);
   for(let i=0;i<12;i++){
     Object.assign(app.state,{workerPeakBytes:77000000,lastJobType:'gait',lastJobAgeMs:i,
-      transientBytes:1000+i,peakTransientBytes:22000});
+      transientBytes:1000+i,peakTransientBytes:22000,peakCreatureMs:i<8?null:0,peakMountMs:i<8?null:17});
     app.record('sample');
   }
   app.record('rotate');
   const {artColumns,sessions}=JSON.parse(boot(2).report());
-  assert.deepEqual(artColumns,['uptimeMs','workerPeakBytes','lastJobType','lastJobAgeMs','transientBytes','peakTransientBytes']);
+  assert.deepEqual(artColumns,['uptimeMs','workerPeakBytes','lastJobType','lastJobAgeMs','transientBytes','peakTransientBytes',
+    'peakCreatureMs','peakMountMs']);
   const {art,rows}=sessions[0];
   assert.equal(art.length,6);
   assert.deepEqual(art.map(r=>r[0]),rows.filter(r=>r[1]==='sample').map(r=>r[0]));
-  assert.deepEqual(art.at(-1),[26000,77000000,2,11,1011,22000]);
+  assert.deepEqual(art[0].slice(-2),[null,null]);
+  assert.deepEqual(art.at(-1),[26000,77000000,2,11,1011,22000,0,17]);
 });
 
 test('A failed display reading still leaves a lifecycle timestamp without a guessed phase',()=>{
@@ -113,9 +127,9 @@ test('Real launch handlers capture fast transitions before saving, outside the f
     performance:{now:()=>at,timeOrigin:1234567,getEntriesByType:()=>[{type:'back_forward'}]},
     setInterval:(fn,ms)=>intervals.push({fn,ms}),Date:{now:()=>1234567+at},
     A:{},S:{path:true},F:null,PK:null,SB:null,entry:null,openingPresentation:()=>false,
-    startupPending:false,sceneUp:true,Scene:{crashState:()=>({running:true})},
+    startupPending:false,sceneUp:true,Scene:{crashState:()=>({running:true,peakCreatureMs:5})},
     CharacterBank:{status:()=>({transientBytes:400,peakTransientBytes:800})},
-    CharacterField:{stats:()=>({motion:{failed:[],lastJobType:'rack',lastJobAgeMs:20,workerPeakBytes:4096}})},
+    CharacterField:{stats:()=>({peakMountMs:19,motion:{failed:[],lastJobType:'rack',lastJobAgeMs:20,workerPeakBytes:4096}})},
     $:()=>({}),Sound:{state:()=>0},leavingForPractice:false,deviceSave:{ok:true},
     calendarSuspended:false,calendarResetTick(){},calendarCheckOwnership(){},fitPanel(){},flush(){},
     save(){seen.push(read().rows.at(-1)[1]);}
@@ -124,7 +138,7 @@ test('Real launch handlers capture fast transitions before saving, outside the f
   window.fire('pageshow',false);
   at=2000;
   intervals.find(t=>t.ms===2000).fn();
-  assert.deepEqual(read().art,[[2000,4096,3,20,400,800]]);
+  assert.deepEqual(read().art,[[2000,4096,3,20,400,800,5,19]]);
   document.hidden=true;
   at=2100;document.fire('visibilitychange');
   at=2200;window.fire('pagehide',true);
@@ -254,15 +268,23 @@ test('Large valid counters keep the last complete session readable on the next l
   const key='brasswake.crash.v1';
   for(let t=1;t<=6;t++){
     const app=boot(t);
-    for(const key of JSON.parse(app.report()).columns.slice(3))app.state[key]=Number.MAX_SAFE_INTEGER;
+    const {columns,artColumns}=JSON.parse(app.report());
+    for(const name of [...columns.slice(3),...artColumns.slice(1)])app.state[name]=Number.MAX_SAFE_INTEGER;
+    app.state.lastJobType='paint';
     for(let i=0;i<18;i++){
       app.record('error');
+      assert.ok(local.get(key).length<=32768);
+    }
+    for(let i=0;i<6;i++){
+      app.record('sample');
       assert.ok(local.get(key).length<=32768);
     }
   }
   const {sessions}=JSON.parse(boot(7).report());
   assert.deepEqual(sessions.slice(-2).map(s=>s.start),[6,7]);
   assert.equal(sessions.at(-2).rows.length,18);
+  assert.equal(sessions.at(-2).art.length,6);
+  assert.deepEqual(sessions.at(-2).art[5].slice(-2),[Number.MAX_SAFE_INTEGER,Number.MAX_SAFE_INTEGER]);
   assert.equal(local.get('save'),'untouched');
 });
 

@@ -149,6 +149,7 @@ Compare callbacks, completed steps, finished draws, queued state and fade percen
 - `workerPeakBytes` is the largest simultaneous sum of `baseBytes + gait.resident + fits.bytes` observed at [painter job replies](../src/rendering/field_strips.js). It misses peaks between replies.
 - `lastJobType` classifies the most recent dispatch (1 paint, 2 gait, 3 rack). `lastJobAgeMs` measures time since that dispatch, even if the job finished or the painter went to sleep.
 - `transientBytes` adds decoded [CharacterBank](../src/character_bank.js) sources awaiting admission and reserved compact buffers. `peakTransientBytes` is the largest simultaneous sum since the renderer started.
+- `peakCreatureMs` tracks the slowest uncached creature scale and bounds measurement, including cuts from the walking sheet. `peakMountMs` tracks the slowest mounted frame composition once its sheets are ready, including registration. Both record rounded synchronous elapsed milliseconds and exclude network waits. A null means no measurement is available, including before first use and in older six-column samples. Zero is a measured time rounded to zero.
 
 These estimates can overlap and omit browser allocations. They cannot establish the device’s memory use. The recorder drops whole older launches as needed to keep stored history within 32,768 characters. Older clients may omit these extra fields on their next write. The export flag `saved` reports whether the current export wrote to storage, even if observing the game failed.
 
@@ -263,7 +264,7 @@ After seeded world construction, [measured plans](../src/tallyport_plan.js) and 
 
 ## Decision log
 
-- 2026-12-31. Preserve the latest page transitions independently of the fault throttle. Use the existing two-second samples for artwork pressure estimates and retain the original crash report columns.
+- 2026-12-31. Preserve the latest page transitions independently of the fault throttle. Use the existing two-second samples for artwork pressure estimates and synchronous creature and mount timing peaks. Keep the original crash report columns and pad earlier artwork samples with null timings.
 
 - 2026-12-31. Keep crash history within the existing 32,768-character read limit by dropping the oldest complete launches only when needed. Set `saved` from the current export attempt even if observing the game fails. Use the same crash route waypoints in the runner and the generated-world checks.
 
