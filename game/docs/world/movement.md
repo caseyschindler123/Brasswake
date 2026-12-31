@@ -41,7 +41,7 @@ Outdoors, use **Character → Statistics → Mount horse** or **Dismount**. A wa
 
 ## Water and boats
 
-The [shoreline survey](../../src/world/water_depth.js) fits a bed after the map's channels, crossings and landing sites are in place. Low sandy or gravel approaches lead through a light shelf. Marshy water can stay shallow farther out. A steep rock edge can enter swimming water in one step. A dry bank's height and the depth just offshore are separate. Narrow streams and their small terminal pools remain wadeable up to the receiving river, lake or ocean. A marked ford remains a crossing. Current, ice, collision, boat clearance and the two levels of a bridge retain their own rules.
+The [shoreline survey](../../src/world/water_depth.js) fits a bed after the map's channels, crossings and landing sites are in place. Low sandy or gravel approaches lead through a light shelf. Marshy water can stay shallow farther out. A steep rock edge can enter swimming water in one step. A dry bank's height and the depth just offshore are separate. Narrow streams and their small terminal pools remain wadeable up to the receiving river, lake or ocean. A marked ford remains a crossing. At a fixed raised bridge the deep channel continues across the first open water cell on either side where the surveyed bank distance exceeds two tiles. Keep stream, terminal pool and ford exceptions. Current, ice, collision, boat clearance and the two levels of a bridge retain their own rules.
 
 The game shares the fitted bed between the shore tint, wading contact, movement and [fishing](../systems/fishing.md). A light bottom is a guide to footing. It does not guarantee a bite, a safe current or a clear path. Use the landing tile for fishing. Natural terrain, stationary ice and built decks must remain distinct. See [channel surveys](living-channels.md), [island landings](living-islands.md) and [household maps](../systems/saves.md). The bed is derived on world load and adds no saved fields. Existing water reconciliation keeps a legal stance and recovers unsafe footing onto dry land.
 
@@ -100,6 +100,8 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 **Traveler gait.** Fast road and dungeon steps use the run cycle from departure through landing. Slow town steps use the walk cycle. Existing speeds, mounts and route search allowances stay in place. Pursuit checks a new pursuit record to start its warning time independently of the movement animation. [Movement checks](../../qa/rules/traveler-scene.test.cjs)
 
 ## Decision log
+
+- 2026-12-31. Preserve the deep channel beside bridge decks even when a nearby bank stencil suggests wading. North Street combines a walkable deck with a two-way swim underneath. Use bank distance on the older atlas as well as explicitly named river types.
 
 - 2026-12-31. Skip unnecessary bridge and rail lookups and check the generated rail endpoints.
 

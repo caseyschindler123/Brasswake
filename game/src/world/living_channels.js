@@ -213,6 +213,12 @@ const LivingChannels = (() => {
     return p&&available(m,i)&&!m.hydrology.ice?.has(i)?p:null;
   }
 
-  return {survey,fitBed,profile};
+  // Preserve the fork and the short east walk north of Tallyport after
+  // water changes shift the regional tree and loose stone placements.
+  const woodlandPaths=[
+    [[1023,2040],[1027,2040],[1027,2034],[1026,2034],[1026,2029]],
+    [[1023,2043],[1027,2043]]
+  ];
+  return {survey,fitBed,profile,woodlandPaths};
 })();
 if(typeof module!=='undefined')module.exports=LivingChannels;

@@ -234,6 +234,7 @@
     }
     m.worldRouteLedger=ledger;
     WorldRoutes.clearWoodlandPaths(m,WorldRouteAtlas.woodlandPaths);
+    if(m.livingWaters)WorldRoutes.clearWoodlandPaths(m,LivingChannels.woodlandPaths);
     delete m.existingTravelPaths;
   }
 

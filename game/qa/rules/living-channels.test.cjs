@@ -125,3 +125,16 @@ test('sheltered fishing and bed grades stay on the correct bank and never deepen
   Hydrology.applyIce(m,{});
   assert.equal(Channels.profile(m,1470,293).discoveryId,'fish-twin-echo-char');
 });
+
+test('the eastern Tallyport trail clears scattered rock and trees but keeps protected cells',()=>{
+  const routes=require('../../src/world/world_routes'),n=2045*w;
+  const m={w,h:2045,occ:new Map()};
+  for(const k of ['t','fo','solid','o','keep'])m[k]=new Uint8Array(n);
+  const open=[index(1027,2040),index(1026,2034),index(1023,2043)];
+  const held=[index(1026,2040),index(1025,2040),index(1024,2040),index(1022,2043)];
+  for(const i of [...open,...held])m.o[i]=m.fo[i]=m.solid[i]=1;
+  m.o[open[0]]=5;m.keep[held[0]]=1;m.occ.set(held[1],{});m.t[held[2]]=4;
+  routes.clearWoodlandPaths(m,Channels.woodlandPaths);
+  for(const i of open)assert.equal(m.o[i]|m.fo[i]|m.solid[i],0);
+  for(const i of held)assert.equal(m.o[i]&m.solid[i],1);
+});

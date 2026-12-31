@@ -135,6 +135,11 @@ const WaterDepth = (() => {
         else if(coverage>=edge)level=coverage>216?1:coverage>165?2:3;
         else level=coverage>18?4:5;
       }else continue;
+      // A quay close to a fixed span can spread the bank stencil across
+      // the navigable run. Continue the surveyed deep lane through the lip.
+      const spans=map.steppedBridgeWater;
+      if(level<4&&!ford&&p?.bank>2&&p.kind!=='stream'&&p.kind!=='pool'&&spans&&
+          (spans.has(i-1)||spans.has(i+1)||spans.has(i-w)||spans.has(i+w)))level=4;
       near[i]=(bank<<3)|level;
       // Keep the dark seam on the swimming side even under a sloping ledge.
       field[i]=tint[level];

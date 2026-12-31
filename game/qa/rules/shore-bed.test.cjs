@@ -90,3 +90,22 @@ test('deeper wading and shoal boundaries keep a continuous waterline',()=>{
   assert.equal(depth(.5),0);
   assert(depth(3.49)>1.4);
 });
+
+test('a fixed river span keeps deep water on both approaches without deepening the bank, ford or stream',()=>{
+  const m=bank({kind:'river'}),i=m.w*10+9;
+  m.hydrology.profileAt=x=>({kind:'river',bank:x===9?3:2,habitat:'river-run',cover:'reed'});
+  m.steppedBridgeWater=new Set([i-m.w,i-m.w-1]);
+  for(const j of m.steppedBridgeWater){m.t[j]=6;m.bridgeWater.set(j,3);}
+  const read=fit(m);
+  assert.equal(read(9).footing,'swim');
+  assert.equal(Hydro.sample(m,9.5,8.5).footing,'swim');
+  assert.equal(read(8).footing,'wade');
+  assert.equal(Hydro.sample(m,9.5,9.5).footing,'dry');
+  assert.ok(m.shoreField[i]<64);
+  // Older atlas rivers identify the channel by name, without an explicit kind.
+  m.hydrology.profileAt=x=>({name:'Tally River',bank:x===9?3:2,habitat:'river-run',cover:'reed'});
+  assert.equal(fit(m)(9).footing,'swim');
+  m.roadFordCells.add(i);assert.equal(fit(m)(9).footing,'wade');
+  m.roadFordCells.clear();m.hydrology.profileAt=()=>({kind:'stream',bank:3});
+  assert.equal(fit(m)(9).footing,'wade');
+});

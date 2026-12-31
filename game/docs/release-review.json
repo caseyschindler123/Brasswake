@@ -1,6 +1,6 @@
 {
   "live": "dd212646f9fdb74296ada0da39807dbe45de8c41",
-  "inputs": "013341c058d4e0d3f620736097d93518f0cf0de048f3c9b3d930d54138571b69",
+  "inputs": "bd8b6d50de6f24ae7e0c2c973253ca97f3c4c3b67761ed662896d19b175209c6",
   "templates": [
     {
       "guide": "assets",
@@ -14,7 +14,7 @@
     }
   ],
   "dialogue": {
-    "revision": "1338409aedff4c6c76c30f178967f3bdcc458ec7211c288871a5a8c490f61ac7",
+    "revision": "85c65e25dd4be014acec7c00d3d84617ce85d1da55f4b43ec10078abdaa0ff62",
     "unaffected": "The new words are map labels, habitat hints, seasonal notices and fishing records. No conversation, speaker, choice or scripted scene changes."
   },
   "changes": [
@@ -157,6 +157,25 @@
       "before": "",
       "after": "Keep the entrance apron fitted to the gate.",
       "why": "Apply the same texture sizing in the arena ground cache without changing the entrance."
+    },
+    {
+      "paths": [
+        "game/src/scene_routes.js",
+        "game/src/world/living_channels.js"
+      ],
+      "guide": "world/living-channels.md",
+      "before": "",
+      "after": "In revised worlds the woodland path north of Tallyport stays clear through the eastern fork",
+      "why": "Clear only tree and loose stone scatter on the protected walks after route fitting."
+    },
+    {
+      "paths": [
+        "game/src/world/water_depth.js"
+      ],
+      "guide": "world/movement.md",
+      "before": "",
+      "after": "the deep channel continues across the first open water cell on either side",
+      "why": "Keep the actual swimming approach to a raised deck for both new and original survey records."
     }
   ]
 }
