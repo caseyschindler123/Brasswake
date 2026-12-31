@@ -119,7 +119,7 @@ async function soundFixture() {
     createStereoPanner:()=>({...unit(),pan:{value:0}}),
     createBuffer:()=>({getChannelData:()=>new Float32Array(16000)}),
     createBufferSource(){
-      const n={...unit(),playbackRate:{},start(){nodes.push(this);},stop(){}};
+      const n={...unit(),playbackRate:{},start(...args){this.args=args;nodes.push(this);},stop(){this.stopped=true;}};
       return n;
     },
     decodeAudioData(id,resolve){resolve({id,duration:sound.SAMPLES[id],length:3000,numberOfChannels:1});}
@@ -146,16 +146,20 @@ test('poker uses one small stack for wagers and an unpitched felt tap on the sam
     ctx.currentTime+=.2;
     sound.sfx('pokerChips',{count,fast:count===20});
   }
-  assert.deepEqual(nodes.map(n=>n.buffer.id),Array(3).fill('s_chip_few'));
+  assert.deepEqual(nodes.map(n=>n.buffer.id),Array(3).fill('s_mix_table'));
   sound.sfx('pokerCheck');
-  assert.deepEqual(nodes.slice(3).map(n=>n.out.type),['lowpass','bandpass']);
+  assert.equal(nodes.length,4);
+  assert.equal(nodes[3].buffer.id,'s_mix_table');
+  assert.ok(nodes[3].args[1]>=nodes[0].args[2]);
+  assert.ok(nodes[3].args[2]<.13);
+  assert.ok(nodes[2].out.gain.value<nodes[0].out.gain.value);
   assert.equal(oscillators,0,'A felt tap should not ring');
-  for(const n of nodes.slice(3))assert.equal(n.out.out.out,nodes[0].out.out);
+  assert.equal(nodes[3].out.out,nodes[0].out.out);
   sound.setFx(false);
   ctx.currentTime+=.2;
   sound.sfx('pokerCheck');
   sound.sfx('pokerChips',{count:3});
-  assert.equal(nodes.length,5);
+  assert.equal(nodes.length,4);
 });
 
 test('SQL controls play one quiet menu click on the effects bus and respect mute',async()=>{
@@ -237,4 +241,57 @@ test('approved door and hoof cuts match provenance, playback durations and the a
     if(id.startsWith('s_hoof_'))assert.ok(frames/rate<.18);
   }
   assert.ok(bytes<=15122+14146+12*5196+90000);
+});
+
+test('every Mix C contact has distinct verified PCM and stays in its own sample range',async()=>{
+  const {ctx,sound,nodes}=await soundFixture();
+  const {effects}=require('../../../arttools/music/effects.json');
+  const Technique=require('../../src/techniques');
+  const pending=new Set([...Technique.catalog.map(d=>d.id),'backstab',...Object.keys(Technique.weapons).map(k=>'basic.'+k)]);
+  const digests=new Set();
+  assert.equal(pending.size,90);
+  assert.equal(sound.foley('missing'),false);
+  assert.equal(sound.foley('constructor'),false);
+  for(const [id,row] of Object.entries(effects)){
+    if(row.origin.kind!=='recorded-mix')continue;
+    const bytes=fs.readFileSync(require.resolve('../../art/fx/'+id+'.wav'));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),row.sha256);
+    assert.equal(sound.SAMPLES[id],row.duration);
+    for(const [key,{start,frames}] of Object.entries(row.origin.clips)){
+      pending.delete(key);
+      sound.prepareFoley(key);
+      await new Promise(resolve=>setImmediate(resolve));
+      assert.ok(sound.foley(key),key);
+      const n=nodes.at(-1);
+      assert.equal(n.buffer.id,id,key);
+      assert.deepEqual(n.args,[ctx.currentTime,start/22050,frames/22050],key);
+      assert.ok(n.args[1]+n.args[2]<=n.buffer.duration);
+      const hash=createHash('sha256').update(bytes.subarray(44+start*2,44+2*(start+frames))).digest('hex');
+      assert.ok(!digests.has(hash),key);
+      digests.add(hash);
+    }
+  }
+  assert.equal(digests.size,142);
+  assert.deepEqual([...pending],[]);
+  const count=nodes.length;
+  sound.sfx('bow');sound.sfx('creature','bow');
+  assert.equal(nodes.length,count);
+  sound.prepareFoley('magery.fireball');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(sound.foley('magery.fireball:cast',{charge:true,duration:1.65}));
+  const charge=nodes.at(-1);
+  assert.ok(Math.abs(charge.args[2]/charge.playbackRate.value-1.65)<.001);
+  sound.stopCharge();
+  assert.ok(charge.stopped);
+  sound.prepareFoley('magery.blizzard');
+  await new Promise(resolve=>setImmediate(resolve));
+  ctx.currentTime++;
+  for(let i=0;i<3;i++)sound.foley('magery.blizzard');
+  assert.equal(nodes.length,count+2,'one pulse across three targets');
+  ctx.currentTime++;
+  sound.foley('magery.blizzard');
+  assert.equal(nodes.length,count+3,'the next pulse is distinct');
+  sound.setFx(false);
+  sound.foley('magery.fireball');
+  assert.equal(nodes.length,count+3);
 });

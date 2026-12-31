@@ -14,11 +14,11 @@ See the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-liveli
 
 **Time.** A day lasts 90 minutes. Time passes while you read menus and answer SQL. Ten days make a season and four seasons make a year. Without sleep, a year takes 60 hours. The game stops counting while hidden. Characters in the same world share its date. Winter brings one five-minute light snowfall to Tallyport, with colder conditions inland. [Outdoor lighting](../artwork/field.md#outdoor-sunlight) follows the daylight hours of each season. Brighter nights and reduced effects do not change what can be caught or encountered.
 
-**Clock and Almanac.** Just left of HP, the clock shows the hour in AM or PM and the season. The sun appears at sunrise and the moon at sunset. The bright line under the clock marks how far you are through the ten days of the season. It moves throughout each day and returns to the left when a new season starts.
+**Clock and Almanac.** Just left of HP, the clock shows the hour and minute in AM or PM, followed by two [painted icons](../../art/ui/calendar-sky.webp). The first shows local weather. The second shows spring blossom, summer sunflower, autumn leaf or winter pine. The accessible name includes the date, season, phase and weather in words.
 
-Tap the clock to open the **Almanac** in town, in the field or underground. The top shows today's date, the time of day and the sun's path from sunrise to sunset. Choose a season and a day to check daylight and local fishing runs for that date in the current year. Diamonds mark [tournaments](../story/dojos.md) on days 2, 5 and 8. The main character can also check a tournament marked in the Road book. The stadium board handles entry.
+Tap the clock to open the compact **Almanac** in town, in the field or underground. It opens at the current time. Choose a season and day in the current year or drag **Preview time** to check the local weather, phase, sunrise and sunset. The preview uses the same world seed, terrain and weather intervals as the scene. It cannot change the date, grant work credit or enter an event. Diamonds mark [tournaments](../story/dojos.md) on days 2, 5 and 8. The stadium board handles entry.
 
-**Today** returns to the current date. Browsing leaves the shared clock running normally. The local forecast and sleep status always follow the current time. The forecast names the local area. Each of the next three 24-hour periods can show one upcoming change. Watch for warnings of snow on high passes during lowland rain. Tap the minimap for the map.
+**Today** returns to the live date and time. Browsing leaves the shared clock running normally. **Details** shows fishing runs for the selected day. The current date, seasonal progress line, marked tournament reminder, local forecast and sleep status stay tied to live time. Each of the next three 24-hour periods can show one upcoming change. Watch for warnings of snow on high passes during lowland rain. Close the Almanac and tap the minimap for the map.
 
 **Rest.** At a campfire, choose **Rest by the fire** to recover health. You can sleep at a safe fire, at a lodging or in a suitable bed. At a lodging, **Sleep** is the first option. Sleep starts at eight hours. Use − and + to choose from 1 to 24 game hours. The current time and wake time advance together while you decide. Check for events you might miss, then tap **Sleep** to confirm. If you have to wait, tap **Why?** for details. Moving through the world and active SQL editing submitted for crafting, farming or paid work earn credit. Practice and idle time do not. Only one sleep can start on a given game day. Before the next sleep, play actively for at least 45 minutes or the length of the skip, whichever is longer. Waiting in a menu advances daylight without paying off this requirement. Sleep does not simulate a paid shift.
 
@@ -47,6 +47,8 @@ See the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-liveli
 - [Seasonal environment](../../src/scene_environment.js) uses the same projection for daylight, weather, windows and foliage. Display preferences affect the rendering. Interaction eligibility depends on the world clock. The development fixture is restricted to the visual test surface.
 
 ## Decision log
+
+- 2026-12-30. Use the approved four-column sky and season sheet in the existing clock and registered Almanac. Keep the HUD to time and two icons. Preview a date and minute without altering the shared world. Put progress and the extended readings under Details.
 
 - 2026-12-28. Planned for Northline. Remove the discontinued boost selection pause.
 

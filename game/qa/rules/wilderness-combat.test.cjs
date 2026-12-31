@@ -136,6 +136,28 @@ function scene(){
   return {e,map,frozen,key,engine,P,host};
 }
 
+test('a radial shove reserves only legal cells, slides during stagger and stops before ice and occupants',()=>{
+  for(const obstruction of ['ice','occupant','none']){
+    const {engine,e,P,frozen,key,map}=scene();
+    P.x=P.fx=38;
+    engine.combatEngage(e);
+    e.combat.rootTime=.75;
+    e.combat.cooldown=.75;
+    if(obstruction==='ice')frozen.add(key(42,8));
+    if(obstruction==='occupant')map.occ.set(key(42,8),{});
+    const steps=obstruction==='none'?3:1;
+    assert.equal(engine.combatPush(e,3,true),steps);
+    assert.equal(e.x,40+steps);
+    assert.equal(e.fx,40);
+    engine.combatStep(.04);
+    assert.ok(e.fx>40&&e.fx<41);
+    engine.combatStep(.25);
+    assert.equal(e.fx,e.x);
+    assert.equal(e.tx,null);
+    assert.equal(e.combat.repelling,false);
+  }
+});
+
 test('distant idle wildlife skips player checks but updates strikes, alert decay and nearby detection',()=>{
   const {e,P,engine,host}=scene();
   let ground=0,aggro=0;

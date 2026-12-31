@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "date": "2026-12-28",
-  "provider": "ElevenLabs and Freesound contributors",
+  "provider": "ElevenLabs, Sound and Freesound contributors",
   "channels": 1,
-  "description": "294 mono PCM16 effects. Water loops use 12 kHz with source frame positions at 24 kHz. The market loop uses 12 kHz throughout. Creature and riding additions use 16 kHz and earlier effects use 22.05 kHz.",
+  "description": "Mono PCM16 effects. Recorded combat and poker mixes use 22.05 kHz with frame ranges and source keys. Water loops use 12 kHz with source frame positions at 24 kHz. The market loop uses 12 kHz throughout. Creature and riding additions use 16 kHz and earlier effects use 22.05 kHz.",
   "subjectiveListening": "Casey approved the water, door, gallop and passing rider auditions. In-game mix and physical device listening pending.",
   "effects": {
     "s_door_open": {
@@ -11242,6 +11242,2206 @@
       "sha256": "c193589678175980b241d766dfd52c44431244118b0c0c5ae2895b1ca54ebf90",
       "samplePeakDBFS": -14.0,
       "rmsDBFS": -40.676
+    },
+    "s_mix_contact": {
+      "path": "game/art/fx/s_mix_contact.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "hit": {
+            "start": 0,
+            "frames": 6130,
+            "sources": [
+              "accent",
+              "arrow",
+              "punch"
+            ]
+          },
+          "hurt": {
+            "start": 6725,
+            "frames": 6638,
+            "sources": [
+              "accent",
+              "punch",
+              "sword",
+              "wood"
+            ]
+          },
+          "miss": {
+            "start": 13958,
+            "frames": 5094,
+            "sources": [
+              "accent",
+              "stick"
+            ]
+          },
+          "block": {
+            "start": 19647,
+            "frames": 7850,
+            "sources": [
+              "accent",
+              "metal",
+              "punch",
+              "sword"
+            ]
+          },
+          "swing": {
+            "start": 28092,
+            "frames": 4234,
+            "sources": [
+              "accent",
+              "swipe"
+            ]
+          },
+          "thrust": {
+            "start": 32921,
+            "frames": 3705,
+            "sources": [
+              "accent",
+              "swipe"
+            ]
+          },
+          "tick": {
+            "start": 37221,
+            "frames": 3992,
+            "sources": [
+              "accent",
+              "broken",
+              "icicle"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 1.896054,
+      "bytes": 83660,
+      "sha256": "0d8caaa41de7663a285bb084a2d4a6ccb23a815e415b50a5c5c1d0f77f52dd1f",
+      "samplePeakDBFS": -6.308,
+      "rmsDBFS": -27.307
+    },
+    "s_mix_basic": {
+      "path": "game/art/fx/s_mix_basic.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "basic.swords": {
+            "start": 0,
+            "frames": 7983,
+            "sources": [
+              "accent",
+              "arrow",
+              "punch",
+              "swipe",
+              "sword"
+            ]
+          },
+          "basic.fencing": {
+            "start": 8578,
+            "frames": 7938,
+            "sources": [
+              "accent",
+              "arrow",
+              "punch",
+              "sword"
+            ]
+          },
+          "basic.magery": {
+            "start": 17111,
+            "frames": 7056,
+            "sources": [
+              "accent",
+              "arc",
+              "icicle",
+              "punch",
+              "zap"
+            ]
+          },
+          "basic.magery:cast": {
+            "start": 24762,
+            "frames": 15435,
+            "sources": [
+              "accent",
+              "icicle",
+              "stick",
+              "zap"
+            ]
+          },
+          "basic.archery": {
+            "start": 40792,
+            "frames": 6851,
+            "sources": [
+              "arrow",
+              "punch",
+              "axe",
+              "accent"
+            ]
+          },
+          "basic.axes": {
+            "start": 48238,
+            "frames": 7938,
+            "sources": [
+              "accent",
+              "axe",
+              "punch"
+            ]
+          },
+          "basic.maces": {
+            "start": 56771,
+            "frames": 7850,
+            "sources": [
+              "accent",
+              "punch",
+              "wood"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 2.957642,
+      "bytes": 130476,
+      "sha256": "9927a3483a5f4dacc40363f25519224a9504402bc725f3109ace00a7fc65f04a",
+      "samplePeakDBFS": -1.495,
+      "rmsDBFS": -25.997
+    },
+    "s_mix_table": {
+      "path": "game/art/fx/s_mix_table.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "pokerChips": {
+            "start": 0,
+            "frames": 5535,
+            "sources": [
+              "axe",
+              "broken",
+              "icicle",
+              "s_chip_one",
+              "wood"
+            ]
+          },
+          "pokerCheck": {
+            "start": 6130,
+            "frames": 2492,
+            "sources": [
+              "accent",
+              "punch",
+              "swipe",
+              "wood"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 0.418005,
+      "bytes": 18478,
+      "sha256": "476c337f8986170e465d1bda8ffc8b1e930dd56d5b9193059b9c5b328a3b2e0f",
+      "samplePeakDBFS": -11.788,
+      "rmsDBFS": -29.028
+    },
+    "s_mix_support": {
+      "path": "game/art/fx/s_mix_support.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "brace": {
+            "start": 0,
+            "frames": 7453,
+            "sources": [
+              "accent",
+              "axe",
+              "metal",
+              "wood"
+            ]
+          },
+          "recover": {
+            "start": 8048,
+            "frames": 13561,
+            "sources": [
+              "accent",
+              "fire",
+              "glass",
+              "stick"
+            ]
+          },
+          "bandage": {
+            "start": 22204,
+            "frames": 7894,
+            "sources": [
+              "accent",
+              "axe",
+              "broken",
+              "swipe"
+            ]
+          },
+          "draught": {
+            "start": 30693,
+            "frames": 10540,
+            "sources": [
+              "accent",
+              "glass",
+              "ice",
+              "icicle",
+              "s_heal"
+            ]
+          },
+          "hide": {
+            "start": 41828,
+            "frames": 8291,
+            "sources": [
+              "accent",
+              "broken",
+              "swipe"
+            ]
+          },
+          "steal": {
+            "start": 50714,
+            "frames": 6373,
+            "sources": [
+              "accent",
+              "icicle",
+              "s_chip_one",
+              "swipe"
+            ]
+          },
+          "lock": {
+            "start": 57682,
+            "frames": 3730,
+            "sources": [
+              "latch",
+              "wood"
+            ]
+          },
+          "unlock": {
+            "start": 62007,
+            "frames": 2755,
+            "sources": [
+              "latch",
+              "metal"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 2.964036,
+      "bytes": 130758,
+      "sha256": "5171fd0d6acdfb316466f6d1a6770e3fd68aabfac88ebf2a5ce052963f2556d8",
+      "samplePeakDBFS": -9.416,
+      "rmsDBFS": -29.633
+    },
+    "s_mix_swords": {
+      "path": "game/art/fx/s_mix_swords.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "swords.cross-cut": {
+            "start": 0,
+            "frames": 9702,
+            "sources": [
+              "accent",
+              "arrow",
+              "metal",
+              "punch",
+              "sword"
+            ]
+          },
+          "swords.cleave": {
+            "start": 10297,
+            "frames": 9734,
+            "sources": [
+              "arrow",
+              "metal",
+              "punch",
+              "swipe",
+              "sword",
+              "accent"
+            ]
+          },
+          "swords.cleave:swipe": {
+            "start": 20626,
+            "frames": 3286,
+            "sources": [
+              "arrow",
+              "metal",
+              "punch",
+              "swipe",
+              "sword",
+              "accent"
+            ]
+          },
+          "swords.guard-break": {
+            "start": 24507,
+            "frames": 10805,
+            "sources": [
+              "accent",
+              "broken",
+              "metal",
+              "punch",
+              "wood"
+            ]
+          },
+          "swords.hamstring": {
+            "start": 35907,
+            "frames": 8688,
+            "sources": [
+              "accent",
+              "arrow",
+              "punch",
+              "stick",
+              "sword"
+            ]
+          },
+          "swords.pommel-strike": {
+            "start": 45190,
+            "frames": 5226,
+            "sources": [
+              "accent",
+              "punch",
+              "wood"
+            ]
+          },
+          "swords.iron-guard": {
+            "start": 51011,
+            "frames": 12128,
+            "sources": [
+              "accent",
+              "axe",
+              "metal",
+              "punch",
+              "sword"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 2.890431,
+      "bytes": 127512,
+      "sha256": "0f803042aa0b4b5ad039a9fcd246c6b625ecb4e28ba6693e6736bd033edfa43e",
+      "samplePeakDBFS": -4.237,
+      "rmsDBFS": -23.559
+    },
+    "s_mix_swords_2": {
+      "path": "game/art/fx/s_mix_swords_2.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "swords.long-cut": {
+            "start": 0,
+            "frames": 10673,
+            "sources": [
+              "accent",
+              "arrow",
+              "punch",
+              "swipe",
+              "sword"
+            ]
+          },
+          "swords.armor-shear": {
+            "start": 11268,
+            "frames": 11621,
+            "sources": [
+              "accent",
+              "arrow",
+              "ice",
+              "metal",
+              "punch",
+              "sword"
+            ]
+          },
+          "swords.kingsfall": {
+            "start": 23484,
+            "frames": 16538,
+            "sources": [
+              "accent",
+              "axe",
+              "punch",
+              "sword",
+              "thunder"
+            ]
+          },
+          "swords.rending-cut": {
+            "start": 40617,
+            "frames": 9636,
+            "sources": [
+              "accent",
+              "axe",
+              "broken",
+              "punch",
+              "sword"
+            ]
+          },
+          "swords.final-stroke": {
+            "start": 50848,
+            "frames": 17729,
+            "sources": [
+              "accent",
+              "crack",
+              "metal",
+              "punch",
+              "sword"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 3.137052,
+      "bytes": 138388,
+      "sha256": "e888922c7dfc8c256c2e9661287994d5bbfd4c6356d4e9d4c3c5e788b94a7578",
+      "samplePeakDBFS": -5.499,
+      "rmsDBFS": -23.151
+    },
+    "s_mix_fencing": {
+      "path": "game/art/fx/s_mix_fencing.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "fencing.stop-thrust": {
+            "start": 0,
+            "frames": 5844,
+            "sources": [
+              "accent",
+              "axe",
+              "metal",
+              "punch",
+              "sword"
+            ]
+          },
+          "fencing.drawn-point": {
+            "start": 6439,
+            "frames": 8313,
+            "sources": [
+              "accent",
+              "arrow",
+              "broken",
+              "punch",
+              "stick"
+            ]
+          },
+          "fencing.bind": {
+            "start": 15347,
+            "frames": 8005,
+            "sources": [
+              "accent",
+              "metal",
+              "punch",
+              "sword"
+            ]
+          },
+          "fencing.impale": {
+            "start": 23947,
+            "frames": 9923,
+            "sources": [
+              "accent",
+              "arrow",
+              "punch",
+              "sword",
+              "wood"
+            ]
+          },
+          "fencing.impale:throw": {
+            "start": 34465,
+            "frames": 7123,
+            "sources": [
+              "accent",
+              "swipe",
+              "sword"
+            ]
+          },
+          "fencing.impale:pull": {
+            "start": 42183,
+            "frames": 8732,
+            "sources": [
+              "accent",
+              "arrow",
+              "stick",
+              "sword"
+            ]
+          },
+          "fencing.riposte": {
+            "start": 51510,
+            "frames": 7056,
+            "sources": [
+              "accent",
+              "arrow",
+              "axe",
+              "metal",
+              "punch"
+            ]
+          },
+          "fencing.passata": {
+            "start": 59161,
+            "frames": 8732,
+            "sources": [
+              "accent",
+              "arrow",
+              "punch",
+              "swipe",
+              "sword"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 3.106032,
+      "bytes": 137020,
+      "sha256": "f1e583381545d860d673550c8f3035120ca6c2834caa9a050db637b53d1e062b",
+      "samplePeakDBFS": -4.786,
+      "rmsDBFS": -24.97
+    },
+    "s_mix_fencing_2": {
+      "path": "game/art/fx/s_mix_fencing_2.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "fencing.disengage": {
+            "start": 0,
+            "frames": 8181,
+            "sources": [
+              "accent",
+              "metal",
+              "punch",
+              "swipe"
+            ]
+          },
+          "fencing.mirror-riposte": {
+            "start": 8776,
+            "frames": 11246,
+            "sources": [
+              "accent",
+              "glass",
+              "metal",
+              "punch"
+            ]
+          },
+          "fencing.needle-point": {
+            "start": 20617,
+            "frames": 4829,
+            "sources": [
+              "accent",
+              "arrow",
+              "icicle",
+              "punch",
+              "sword"
+            ]
+          },
+          "fencing.beat-and-thrust": {
+            "start": 26041,
+            "frames": 8468,
+            "sources": [
+              "accent",
+              "arrow",
+              "metal",
+              "punch"
+            ]
+          },
+          "fencing.redouble": {
+            "start": 35104,
+            "frames": 10540,
+            "sources": [
+              "accent",
+              "arrow",
+              "punch",
+              "sword"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 2.097007,
+      "bytes": 92522,
+      "sha256": "2aa855fbeee9c1e6b3cc31b4a07561fcfdc58c7e41f1044c3d18782586272c5f",
+      "samplePeakDBFS": -5.391,
+      "rmsDBFS": -25.082
+    },
+    "s_mix_magery": {
+      "path": "game/art/fx/s_mix_magery.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "magery.flame-touch": {
+            "start": 0,
+            "frames": 11158,
+            "sources": [
+              "accent",
+              "burn",
+              "fire",
+              "kindling",
+              "punch"
+            ]
+          },
+          "magery.flame-touch:cast": {
+            "start": 11753,
+            "frames": 9923,
+            "sources": [
+              "accent",
+              "fire",
+              "kindling"
+            ]
+          },
+          "magery.frost-dart": {
+            "start": 22271,
+            "frames": 10584,
+            "sources": [
+              "accent",
+              "broken",
+              "glass",
+              "icicle",
+              "punch"
+            ]
+          },
+          "magery.frost-dart:cast": {
+            "start": 33450,
+            "frames": 13230,
+            "sources": [
+              "accent",
+              "broken",
+              "glass"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 2.143991,
+      "bytes": 94594,
+      "sha256": "6bdb7e5ae06b5801f91b132dc80eaf29269ff55c0d1c90dfe421bae2c67aec59",
+      "samplePeakDBFS": -4.824,
+      "rmsDBFS": -26.76
+    },
+    "s_mix_magery_2": {
+      "path": "game/art/fx/s_mix_magery_2.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "magery.poison": {
+            "start": 0,
+            "frames": 13076,
+            "sources": [
+              "accent",
+              "air",
+              "ice",
+              "icicle",
+              "kindling",
+              "punch"
+            ]
+          },
+          "magery.poison:cast": {
+            "start": 13671,
+            "frames": 15435,
+            "sources": [
+              "accent",
+              "broken",
+              "kindling",
+              "stick"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 1.346984,
+      "bytes": 59446,
+      "sha256": "50f61835d1020f541341236e8d467610e5595a0b57d8722dc09ae5122c67630d",
+      "samplePeakDBFS": -6.529,
+      "rmsDBFS": -28.2
+    },
+    "s_mix_magery_3": {
+      "path": "game/art/fx/s_mix_magery_3.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "magery.fireball": {
+            "start": 0,
+            "frames": 18530,
+            "sources": [
+              "blast",
+              "burn",
+              "crack",
+              "fire",
+              "kindling",
+              "stick",
+              "accent"
+            ]
+          },
+          "magery.fireball:cast": {
+            "start": 19125,
+            "frames": 35721,
+            "sources": [
+              "blast",
+              "burn",
+              "crack",
+              "fire",
+              "kindling",
+              "stick",
+              "accent"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 2.514331,
+      "bytes": 110926,
+      "sha256": "32ba84b53a2b9b1e071e6b6ada93b3a71c3882ad2aa754b69465a3ac3d4f3274",
+      "samplePeakDBFS": -4.607,
+      "rmsDBFS": -23.584
+    },
+    "s_mix_magery_4": {
+      "path": "game/art/fx/s_mix_magery_4.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "magery.healing": {
+            "start": 0,
+            "frames": 19978,
+            "sources": [
+              "accent",
+              "fire",
+              "glass",
+              "icicle",
+              "punch",
+              "s_heal"
+            ]
+          },
+          "magery.healing:cast": {
+            "start": 20573,
+            "frames": 17640,
+            "sources": [
+              "accent",
+              "fire",
+              "glass",
+              "stick"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 1.76,
+      "bytes": 77660,
+      "sha256": "2d33596712e6d29140f37ab331f65576cdef604ed676af8df6ee5a25c0264e4c",
+      "samplePeakDBFS": -11.297,
+      "rmsDBFS": -29.787
+    },
+    "s_mix_magery_5": {
+      "path": "game/art/fx/s_mix_magery_5.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "magery.poison-cloud": {
+            "start": 0,
+            "frames": 18236,
+            "sources": [
+              "accent",
+              "air",
+              "arc",
+              "broken",
+              "kindling",
+              "punch"
+            ]
+          },
+          "magery.poison-cloud:cast": {
+            "start": 18831,
+            "frames": 24255,
+            "sources": [
+              "accent",
+              "broken",
+              "burn",
+              "stick"
+            ]
+          },
+          "magery.gust": {
+            "start": 43681,
+            "frames": 11422,
+            "sources": [
+              "accent",
+              "air",
+              "blast",
+              "punch",
+              "stick",
+              "swipe"
+            ]
+          },
+          "magery.gust:cast": {
+            "start": 55698,
+            "frames": 9923,
+            "sources": [
+              "accent",
+              "air",
+              "blast"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 3.002993,
+      "bytes": 132476,
+      "sha256": "97947722a5435ce7424f2069390ed548872a99d39bf95ca3e6f31f06294e6247",
+      "samplePeakDBFS": -6.805,
+      "rmsDBFS": -26.479
+    },
+    "s_mix_magery_6": {
+      "path": "game/art/fx/s_mix_magery_6.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "magery.ice-lance": {
+            "start": 0,
+            "frames": 14591,
+            "sources": [
+              "broken",
+              "glass",
+              "ice",
+              "icicle",
+              "swipe",
+              "accent"
+            ]
+          },
+          "magery.ice-lance:cast": {
+            "start": 15186,
+            "frames": 28224,
+            "sources": [
+              "broken",
+              "glass",
+              "ice",
+              "icicle",
+              "swipe",
+              "accent"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 1.995692,
+      "bytes": 88054,
+      "sha256": "74073d6cff96c4f9fdfc906ed568b524ce08159ed196fc947b871f2ca77be914",
+      "samplePeakDBFS": -2.446,
+      "rmsDBFS": -27.33
+    },
+    "s_mix_magery_7": {
+      "path": "game/art/fx/s_mix_magery_7.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "magery.lightning-bolt": {
+            "start": 0,
+            "frames": 17517,
+            "sources": [
+              "arc",
+              "crack",
+              "thunder",
+              "zap",
+              "accent"
+            ]
+          },
+          "magery.lightning-bolt:cast": {
+            "start": 18112,
+            "frames": 20176,
+            "sources": [
+              "arc",
+              "crack",
+              "thunder",
+              "zap",
+              "accent"
+            ]
+          },
+          "magery.ward": {
+            "start": 38883,
+            "frames": 13627,
+            "sources": [
+              "accent",
+              "blast",
+              "glass",
+              "metal",
+              "punch",
+              "s_cast_crystal"
+            ]
+          },
+          "magery.ward:cast": {
+            "start": 53105,
+            "frames": 9923,
+            "sources": [
+              "accent",
+              "glass",
+              "ice"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 2.885397,
+      "bytes": 127290,
+      "sha256": "0648beafe45d0da8da7f37f243a97e82dd97c39d300bdf36558fe5552552f1bd",
+      "samplePeakDBFS": -5.11,
+      "rmsDBFS": -26.632
+    },
+    "s_mix_magery_8": {
+      "path": "game/art/fx/s_mix_magery_8.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "magery.entangle": {
+            "start": 0,
+            "frames": 16450,
+            "sources": [
+              "accent",
+              "axe",
+              "broken",
+              "ice",
+              "punch",
+              "wood"
+            ]
+          },
+          "magery.entangle:cast": {
+            "start": 17045,
+            "frames": 19845,
+            "sources": [
+              "accent",
+              "broken",
+              "ice",
+              "stick"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 1.7,
+      "bytes": 75014,
+      "sha256": "9b20ed43643c2a03563d4cb938344f204a739535c4242492ccf0c9106208a1d7",
+      "samplePeakDBFS": -5.962,
+      "rmsDBFS": -26.765
+    },
+    "s_mix_magery_9": {
+      "path": "game/art/fx/s_mix_magery_9.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "magery.regeneration": {
+            "start": 0,
+            "frames": 22271,
+            "sources": [
+              "accent",
+              "broken",
+              "glass",
+              "icicle",
+              "punch",
+              "s_heal",
+              "swipe"
+            ]
+          },
+          "magery.regeneration:cast": {
+            "start": 22866,
+            "frames": 24255,
+            "sources": [
+              "accent",
+              "broken",
+              "fire",
+              "stick"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 2.163991,
+      "bytes": 95476,
+      "sha256": "064a1e55fbc2fcd0018425805c936b690d0a1a2467fe5fcf9a23e9373fe2c57f",
+      "samplePeakDBFS": -14.284,
+      "rmsDBFS": -28.502
+    },
+    "s_mix_magery_10": {
+      "path": "game/art/fx/s_mix_magery_10.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "magery.scorch": {
+            "start": 0,
+            "frames": 16075,
+            "sources": [
+              "accent",
+              "blast",
+              "burn",
+              "fire",
+              "kindling",
+              "punch"
+            ]
+          },
+          "magery.scorch:cast": {
+            "start": 16670,
+            "frames": 15435,
+            "sources": [
+              "accent",
+              "fire",
+              "kindling",
+              "stick"
+            ]
+          },
+          "magery.sunlance": {
+            "start": 32700,
+            "frames": 15810,
+            "sources": [
+              "accent",
+              "air",
+              "glass",
+              "metal",
+              "punch",
+              "s_hit_sun",
+              "zap"
+            ]
+          },
+          "magery.sunlance:cast": {
+            "start": 49105,
+            "frames": 19845,
+            "sources": [
+              "accent",
+              "glass",
+              "stick",
+              "zap"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 3.153968,
+      "bytes": 139134,
+      "sha256": "22f435ebc47ea0acc5af18400df523edcef96d37871826a20c34e3021dc40896",
+      "samplePeakDBFS": -8.053,
+      "rmsDBFS": -25.387
+    },
+    "s_mix_magery_11": {
+      "path": "game/art/fx/s_mix_magery_11.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "magery.magic-barrage": {
+            "start": 0,
+            "frames": 5557,
+            "sources": [
+              "accent",
+              "icicle",
+              "punch",
+              "s_hit_spark",
+              "zap"
+            ]
+          },
+          "magery.magic-barrage:cast": {
+            "start": 6152,
+            "frames": 25358,
+            "sources": [
+              "accent",
+              "arc",
+              "stick",
+              "zap"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 1.456009,
+      "bytes": 64254,
+      "sha256": "af19e5d878297dc157054f3c1e2f8a05c52574d1caa76e42035f35c22882f9fa",
+      "samplePeakDBFS": -8.215,
+      "rmsDBFS": -28.928
+    },
+    "s_mix_magery_12": {
+      "path": "game/art/fx/s_mix_magery_12.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "magery.blizzard": {
+            "start": 0,
+            "frames": 17596,
+            "sources": [
+              "accent",
+              "blast",
+              "broken",
+              "glass",
+              "ice",
+              "punch"
+            ]
+          },
+          "magery.blizzard:cast": {
+            "start": 18191,
+            "frames": 31091,
+            "sources": [
+              "accent",
+              "broken",
+              "stick"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 2.261995,
+      "bytes": 99798,
+      "sha256": "b2fb334d86ace59bfd11881fe0caf0d3cd8b9d7800008d7e86af1204243456fc",
+      "samplePeakDBFS": -7.351,
+      "rmsDBFS": -27.742
+    },
+    "s_mix_magery_13": {
+      "path": "game/art/fx/s_mix_magery_13.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "magery.life-drain": {
+            "start": 0,
+            "frames": 19779,
+            "sources": [
+              "accent",
+              "arc",
+              "broken",
+              "punch",
+              "swipe"
+            ]
+          },
+          "magery.life-drain:cast": {
+            "start": 20374,
+            "frames": 26460,
+            "sources": [
+              "accent",
+              "arc",
+              "fire",
+              "stick"
+            ]
+          },
+          "magery.blink": {
+            "start": 47429,
+            "frames": 9107,
+            "sources": [
+              "accent",
+              "air",
+              "metal",
+              "punch",
+              "stick",
+              "swipe"
+            ]
+          },
+          "magery.blink:cast": {
+            "start": 57131,
+            "frames": 9923,
+            "sources": [
+              "accent",
+              "metal",
+              "swipe"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 3.067982,
+      "bytes": 135342,
+      "sha256": "24e02b4d0ae6e5c353207a7f97ca3c4bcf4e708cb8e1a8255bfdd00de0574415",
+      "samplePeakDBFS": -7.898,
+      "rmsDBFS": -26.429
+    },
+    "s_mix_magery_14": {
+      "path": "game/art/fx/s_mix_magery_14.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "magery.force-wave": {
+            "start": 0,
+            "frames": 23125,
+            "sources": [
+              "air",
+              "blast",
+              "broken",
+              "punch",
+              "stick",
+              "thunder",
+              "accent"
+            ]
+          },
+          "magery.force-wave:cast": {
+            "start": 23720,
+            "frames": 13341,
+            "sources": [
+              "air",
+              "blast",
+              "broken",
+              "punch",
+              "stick",
+              "thunder",
+              "accent"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 1.707755,
+      "bytes": 75356,
+      "sha256": "4f8f1cf7618a89e3c42e43d02a8c4b9c98a61368082b899779150a409d035d95",
+      "samplePeakDBFS": -2.272,
+      "rmsDBFS": -23.726
+    },
+    "s_mix_magery_15": {
+      "path": "game/art/fx/s_mix_magery_15.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "magery.chain-lightning": {
+            "start": 0,
+            "frames": 19228,
+            "sources": [
+              "accent",
+              "arc",
+              "crack",
+              "punch",
+              "thunder",
+              "zap"
+            ]
+          },
+          "magery.chain-lightning:cast": {
+            "start": 19823,
+            "frames": 31091,
+            "sources": [
+              "accent",
+              "arc",
+              "stick"
+            ]
+          },
+          "magery.chain-lightning:jump": {
+            "start": 51509,
+            "frames": 5491,
+            "sources": [
+              "accent",
+              "arc",
+              "zap"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 2.612018,
+      "bytes": 115234,
+      "sha256": "2539a36519f08810f1ed4b10864fdfc959f385bb17087312cb0adf97230bf133",
+      "samplePeakDBFS": -8.678,
+      "rmsDBFS": -26.116
+    },
+    "s_mix_magery_16": {
+      "path": "game/art/fx/s_mix_magery_16.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "magery.mana-siphon": {
+            "start": 0,
+            "frames": 16626,
+            "sources": [
+              "accent",
+              "air",
+              "blast",
+              "glass",
+              "punch",
+              "zap"
+            ]
+          },
+          "magery.mana-siphon:cast": {
+            "start": 17221,
+            "frames": 17640,
+            "sources": [
+              "accent",
+              "stick",
+              "zap"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 1.607982,
+      "bytes": 70956,
+      "sha256": "09b2b01d3bcbc26219fec61026ccedf2fdf44e0365d336242f4687743e973be8",
+      "samplePeakDBFS": -6.798,
+      "rmsDBFS": -27.758
+    },
+    "s_mix_magery_17": {
+      "path": "game/art/fx/s_mix_magery_17.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "magery.unwrite": {
+            "start": 0,
+            "frames": 21191,
+            "sources": [
+              "accent",
+              "broken",
+              "glass",
+              "metal",
+              "punch",
+              "s_hit_rewrite"
+            ]
+          },
+          "magery.unwrite:cast": {
+            "start": 21786,
+            "frames": 31091,
+            "sources": [
+              "accent",
+              "metal",
+              "stick",
+              "thunder"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 2.425034,
+      "bytes": 106988,
+      "sha256": "8a9efeb47c5d6fb7e7e7be7a6c220cb2b07749e31e91c09bd89b812593a18ac7",
+      "samplePeakDBFS": -6.86,
+      "rmsDBFS": -26.506
+    },
+    "s_mix_magery_18": {
+      "path": "game/art/fx/s_mix_magery_18.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "magery.crystal-shard": {
+            "start": 0,
+            "frames": 14994,
+            "sources": [
+              "accent",
+              "arrow",
+              "broken",
+              "glass",
+              "icicle",
+              "metal",
+              "punch"
+            ]
+          },
+          "magery.crystal-shard:cast": {
+            "start": 15589,
+            "frames": 22050,
+            "sources": [
+              "accent",
+              "ice",
+              "icicle",
+              "stick"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 1.733968,
+      "bytes": 76512,
+      "sha256": "5a9c97de905ed8351fabfde7f3459cd8fbf1835042b4c64453001dc1718a004b",
+      "samplePeakDBFS": -6.616,
+      "rmsDBFS": -28.168
+    },
+    "s_mix_magery_19": {
+      "path": "game/art/fx/s_mix_magery_19.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "magery.meteor": {
+            "start": 0,
+            "frames": 32127,
+            "sources": [
+              "accent",
+              "axe",
+              "blast",
+              "broken",
+              "crack",
+              "fire",
+              "kindling",
+              "punch",
+              "thunder"
+            ]
+          },
+          "magery.meteor:cast": {
+            "start": 32722,
+            "frames": 31091,
+            "sources": [
+              "accent",
+              "crack",
+              "fire",
+              "stick"
+            ]
+          },
+          "magery.meteor:fall": {
+            "start": 64408,
+            "frames": 13230,
+            "sources": [
+              "accent",
+              "air",
+              "blast",
+              "swipe"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 3.547982,
+      "bytes": 156510,
+      "sha256": "936532fa49032764a5a4e4a02a45d05e7cfd3f3ca4124974b1fb8f16d252e45b",
+      "samplePeakDBFS": -8.657,
+      "rmsDBFS": -24.511
+    },
+    "s_mix_magery_20": {
+      "path": "game/art/fx/s_mix_magery_20.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "magery.rewrite": {
+            "start": 0,
+            "frames": 19625,
+            "sources": [
+              "accent",
+              "broken",
+              "glass",
+              "metal",
+              "punch",
+              "s_hit_rewrite"
+            ]
+          },
+          "magery.rewrite:cast": {
+            "start": 20220,
+            "frames": 29768,
+            "sources": [
+              "accent",
+              "broken",
+              "glass",
+              "stick"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 2.294014,
+      "bytes": 101210,
+      "sha256": "e00a2f5545f500dabc028cbacd4227070cb7b3d4e0b04d25116ad0e43fe6c92d",
+      "samplePeakDBFS": -7.508,
+      "rmsDBFS": -28.535
+    },
+    "s_mix_archery": {
+      "path": "game/art/fx/s_mix_archery.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "archery.true-shot": {
+            "start": 0,
+            "frames": 5182,
+            "sources": [
+              "accent",
+              "arrow",
+              "icicle",
+              "punch"
+            ]
+          },
+          "archery.pinning-shot": {
+            "start": 5777,
+            "frames": 6836,
+            "sources": [
+              "accent",
+              "arrow",
+              "axe",
+              "punch"
+            ]
+          },
+          "archery.bodkin": {
+            "start": 13208,
+            "frames": 6042,
+            "sources": [
+              "accent",
+              "arrow",
+              "metal",
+              "punch"
+            ]
+          },
+          "archery.volley": {
+            "start": 19845,
+            "frames": 6851,
+            "sources": [
+              "arrow",
+              "punch",
+              "axe",
+              "wood",
+              "accent"
+            ]
+          },
+          "archery.broadhead": {
+            "start": 27291,
+            "frames": 7277,
+            "sources": [
+              "accent",
+              "arrow",
+              "punch",
+              "sword"
+            ]
+          },
+          "archery.knee-shot": {
+            "start": 35163,
+            "frames": 5248,
+            "sources": [
+              "accent",
+              "arrow",
+              "axe",
+              "punch"
+            ]
+          },
+          "archery.split-fletch": {
+            "start": 41006,
+            "frames": 7938,
+            "sources": [
+              "accent",
+              "arrow",
+              "ice",
+              "punch"
+            ]
+          },
+          "archery.full-draw": {
+            "start": 49539,
+            "frames": 8578,
+            "sources": [
+              "accent",
+              "arrow",
+              "punch",
+              "wood"
+            ]
+          },
+          "archery.gale-shot": {
+            "start": 58712,
+            "frames": 8159,
+            "sources": [
+              "accent",
+              "air",
+              "arrow",
+              "punch"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 3.059683,
+      "bytes": 134976,
+      "sha256": "9d274b60d16aafe38450e57426b2b493e574ba232b4dce8e76cb4006774a37fb",
+      "samplePeakDBFS": -2.238,
+      "rmsDBFS": -23.841
+    },
+    "s_mix_archery_2": {
+      "path": "game/art/fx/s_mix_archery_2.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "archery.far-shot": {
+            "start": 0,
+            "frames": 6395,
+            "sources": [
+              "accent",
+              "arrow",
+              "punch",
+              "sword"
+            ]
+          },
+          "archery.siege-shot": {
+            "start": 6990,
+            "frames": 9306,
+            "sources": [
+              "accent",
+              "arrow",
+              "broken",
+              "punch"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 0.766032,
+      "bytes": 33826,
+      "sha256": "5014af6e422420ca633a0dd4435358100bca022245fd19179a387a5156dad426",
+      "samplePeakDBFS": -4.322,
+      "rmsDBFS": -23.792
+    },
+    "s_mix_axes": {
+      "path": "game/art/fx/s_mix_axes.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "axes.split": {
+            "start": 0,
+            "frames": 16579,
+            "sources": [
+              "axe",
+              "punch",
+              "stick",
+              "wood",
+              "accent"
+            ]
+          },
+          "axes.split:swipe": {
+            "start": 17174,
+            "frames": 5601,
+            "sources": [
+              "axe",
+              "punch",
+              "stick",
+              "wood",
+              "accent"
+            ]
+          },
+          "axes.hook": {
+            "start": 23370,
+            "frames": 11466,
+            "sources": [
+              "accent",
+              "punch",
+              "stick",
+              "sword"
+            ]
+          },
+          "axes.axe-hurl": {
+            "start": 35431,
+            "frames": 10629,
+            "sources": [
+              "accent",
+              "arrow",
+              "axe",
+              "metal",
+              "punch",
+              "wood"
+            ]
+          },
+          "axes.axe-hurl:throw": {
+            "start": 46655,
+            "frames": 7123,
+            "sources": [
+              "accent",
+              "swipe",
+              "sword"
+            ]
+          },
+          "axes.axe-hurl:pull": {
+            "start": 54373,
+            "frames": 8732,
+            "sources": [
+              "accent",
+              "arrow",
+              "stick",
+              "sword"
+            ]
+          },
+          "axes.breach": {
+            "start": 63700,
+            "frames": 8732,
+            "sources": [
+              "accent",
+              "broken",
+              "punch",
+              "sword",
+              "wood"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 3.311882,
+      "bytes": 146098,
+      "sha256": "6293f7c7e4266083b1868848341a4db0c6adb32597be024db23c6582d33b18bb",
+      "samplePeakDBFS": -2.4,
+      "rmsDBFS": -23.422
+    },
+    "s_mix_axes_2": {
+      "path": "game/art/fx/s_mix_axes_2.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "axes.whirlwind": {
+            "start": 0,
+            "frames": 15876,
+            "sources": [
+              "accent",
+              "axe",
+              "punch",
+              "stick",
+              "swipe",
+              "sword"
+            ]
+          },
+          "axes.rift": {
+            "start": 16471,
+            "frames": 14090,
+            "sources": [
+              "accent",
+              "broken",
+              "crack",
+              "punch",
+              "wood"
+            ]
+          },
+          "axes.hew": {
+            "start": 31156,
+            "frames": 10805,
+            "sources": [
+              "accent",
+              "axe",
+              "ice",
+              "punch"
+            ]
+          },
+          "axes.fell": {
+            "start": 42556,
+            "frames": 14487,
+            "sources": [
+              "accent",
+              "axe",
+              "punch",
+              "thunder",
+              "wood"
+            ]
+          },
+          "axes.overrun": {
+            "start": 57638,
+            "frames": 12415,
+            "sources": [
+              "accent",
+              "blast",
+              "punch",
+              "sword",
+              "wood"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 3.203991,
+      "bytes": 141340,
+      "sha256": "29e1a7522e65bfaf290a7d9a01147c04239596d34c17d5dcbd05e1466e4cd0fc",
+      "samplePeakDBFS": -4.67,
+      "rmsDBFS": -22.538
+    },
+    "s_mix_axes_3": {
+      "path": "game/art/fx/s_mix_axes_3.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "axes.sunder": {
+            "start": 0,
+            "frames": 16384,
+            "sources": [
+              "accent",
+              "axe",
+              "broken",
+              "punch",
+              "wood"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 0.770023,
+      "bytes": 34002,
+      "sha256": "2c0122af1296279b94be73e00d0d5715b214505f8e10369e60796de5bc4bb567",
+      "samplePeakDBFS": -4.689,
+      "rmsDBFS": -22.294
+    },
+    "s_mix_maces": {
+      "path": "game/art/fx/s_mix_maces.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "maces.knock": {
+            "start": 0,
+            "frames": 6527,
+            "sources": [
+              "accent",
+              "axe",
+              "punch",
+              "wood"
+            ]
+          },
+          "maces.ring-out": {
+            "start": 7122,
+            "frames": 13451,
+            "sources": [
+              "accent",
+              "blast",
+              "metal",
+              "punch"
+            ]
+          },
+          "maces.crack": {
+            "start": 21168,
+            "frames": 10232,
+            "sources": [
+              "accent",
+              "broken",
+              "ice",
+              "punch",
+              "wood"
+            ]
+          },
+          "maces.earthshock": {
+            "start": 31995,
+            "frames": 20264,
+            "sources": [
+              "accent",
+              "axe",
+              "broken",
+              "crack",
+              "punch"
+            ]
+          },
+          "maces.set-guard": {
+            "start": 52854,
+            "frames": 9482,
+            "sources": [
+              "accent",
+              "metal",
+              "punch",
+              "wood"
+            ]
+          },
+          "maces.low-blow": {
+            "start": 62931,
+            "frames": 7056,
+            "sources": [
+              "accent",
+              "arrow",
+              "punch",
+              "wood"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 3.200998,
+      "bytes": 141208,
+      "sha256": "dcffc2cc80a0c1bed36c59267b61820f4fd8ae4e8a1da34ea93ae347888cd428",
+      "samplePeakDBFS": -5.68,
+      "rmsDBFS": -23.023
+    },
+    "s_mix_maces_2": {
+      "path": "game/art/fx/s_mix_maces_2.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "maces.battering-ram": {
+            "start": 0,
+            "frames": 13010,
+            "sources": [
+              "accent",
+              "axe",
+              "blast",
+              "punch",
+              "wood"
+            ]
+          },
+          "maces.crush": {
+            "start": 13605,
+            "frames": 13429,
+            "sources": [
+              "accent",
+              "broken",
+              "punch",
+              "wood"
+            ]
+          },
+          "maces.aftershock": {
+            "start": 27629,
+            "frames": 11334,
+            "sources": [
+              "accent",
+              "axe",
+              "metal",
+              "punch",
+              "thunder"
+            ]
+          },
+          "maces.aftershock:echo": {
+            "start": 39558,
+            "frames": 15259,
+            "sources": [
+              "accent",
+              "broken",
+              "crack",
+              "wood"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 2.513016,
+      "bytes": 110868,
+      "sha256": "e3fb52f5b1cce79193789c7015d4ed682e10adb7e45aa27334b042f15100bf5d",
+      "samplePeakDBFS": -4.234,
+      "rmsDBFS": -23.013
+    },
+    "s_mix_maces_3": {
+      "path": "game/art/fx/s_mix_maces_3.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "maces.judgment": {
+            "start": 0,
+            "frames": 20176,
+            "sources": [
+              "accent",
+              "broken",
+              "crack",
+              "metal",
+              "punch",
+              "wood"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 0.941995,
+      "bytes": 41586,
+      "sha256": "5f2a73edc406764604ab968efc610ef73ae778cf8c056daf7cf1d8f8920333df",
+      "samplePeakDBFS": -7.796,
+      "rmsDBFS": -22.725
+    },
+    "s_mix_theft": {
+      "path": "game/art/fx/s_mix_theft.wav",
+      "hook": "foley",
+      "origin": {
+        "kind": "recorded-mix",
+        "clips": {
+          "backstab": {
+            "start": 0,
+            "frames": 10805,
+            "sources": [
+              "accent",
+              "arrow",
+              "punch",
+              "sword"
+            ]
+          },
+          "theft.quiet-step": {
+            "start": 11400,
+            "frames": 10430,
+            "sources": [
+              "accent",
+              "broken",
+              "swipe"
+            ]
+          },
+          "theft.pocket-sand": {
+            "start": 22425,
+            "frames": 10783,
+            "sources": [
+              "accent",
+              "broken",
+              "kindling",
+              "swipe"
+            ]
+          },
+          "theft.cut-and-run": {
+            "start": 33803,
+            "frames": 11885,
+            "sources": [
+              "accent",
+              "arrow",
+              "punch",
+              "stick",
+              "sword"
+            ]
+          },
+          "theft.false-footfall": {
+            "start": 46283,
+            "frames": 11048,
+            "sources": [
+              "accent",
+              "axe",
+              "broken",
+              "punch"
+            ]
+          },
+          "theft.hooked-blade": {
+            "start": 57926,
+            "frames": 9923,
+            "sources": [
+              "accent",
+              "arrow",
+              "swipe",
+              "sword"
+            ]
+          }
+        }
+      },
+      "preparation": {
+        "peakCeilingDBFS": 0
+      },
+      "sampleRate": 22050,
+      "channels": 1,
+      "duration": 3.104036,
+      "bytes": 136932,
+      "sha256": "7da6db60d3c534183cfe25973dec16243f25fe031efc4a396add185065d1d74b",
+      "samplePeakDBFS": -5.408,
+      "rmsDBFS": -25.464
     }
   },
   "foley": {
@@ -11277,6 +13477,183 @@
       ],
       "edits": "Mixed real hard-ground gallop and dirt hoof sounds into ten strides. Isolated twelve different contacts with softer high frequencies on yielding surfaces. Passing riders use these same contacts with live distance and pan.",
       "passReferenceSHA256": "18b4cf7d3de98c6dd2918288989b3e0f73e15a9333dddae063d476d18dcf216b"
+    }
+  },
+  "mixSources": {
+    "accent": {
+      "type": "Sound generated accents",
+      "sha256": "576acfc42c78f5dc1d95c180d7f9ef0ee8629105a6e6d6a16956a832b7381028"
+    },
+    "air": {
+      "title": "Air Burst by JustInvoke",
+      "page": "https://freesound.org/people/JustInvoke/sounds/138477/",
+      "license": "CC0 1.0",
+      "sha256": "deeee279b05cec00079ca19fbf0edca9b37b8d3803ff22ffdf85374dac958b33"
+    },
+    "arc": {
+      "title": "Zapping - High Voltage Electricity Buzz Isolated by el_boss",
+      "page": "https://freesound.org/people/el_boss/sounds/740198/",
+      "license": "CC0 1.0",
+      "sha256": "b681315a1fea06f56a18cc1e807b8f18cea0328ef082e68717524060afcc6e5f"
+    },
+    "arrow": {
+      "title": "Arrow Impact 1 by Ali_6868",
+      "page": "https://freesound.org/people/Ali_6868/sounds/384914/",
+      "license": "CC0 1.0",
+      "sha256": "3f74c56420b1ee0d21f14eb60647ae45d4b49a4a24d3731c60220cff979ea300"
+    },
+    "axe": {
+      "title": "Splitting / chopping logs in a shed.wav by Islabonita",
+      "page": "https://freesound.org/people/Islabonita/sounds/220951/",
+      "license": "CC0 1.0",
+      "sha256": "7f517427b72bba7f33f0f800f71ded85ad353c9751310e42c64182ad5fddb10e"
+    },
+    "blast": {
+      "title": "Air Explosion.wav by 1histori",
+      "page": "https://freesound.org/people/1histori/sounds/401609/",
+      "license": "CC0 1.0",
+      "sha256": "fb2f6ee249ab2434b68defdbb49d4e9332f382bfb4011e1df9e69aa9fdadadb3"
+    },
+    "broken": {
+      "title": "Break Ice by davilca",
+      "page": "https://freesound.org/people/davilca/sounds/677230/",
+      "license": "CC0 1.0",
+      "sha256": "3e60a2f936aee66963f01effb0c9cdb03f18dd640a3750659c93294f1655b3e4"
+    },
+    "burn": {
+      "title": "Fire Flame Burner by qubodup",
+      "page": "https://freesound.org/people/qubodup/sounds/176724/",
+      "license": "CC0 1.0",
+      "sha256": "a7cbe5d7437d462e731c7b9cc9ec8884d20d17367687b0f07e8bdc4ad4fdd990"
+    },
+    "crack": {
+      "title": "20120719ThunderBig.wav by daveincamas",
+      "page": "https://freesound.org/people/daveincamas/sounds/161491/",
+      "license": "CC0 1.0",
+      "sha256": "1e65dba80493c562e72d8d9dbb3ae824957fed8e80bd0cb51e51ed11ca37df3c"
+    },
+    "fire": {
+      "title": "Fireplace Flame by Ihaksi",
+      "page": "https://freesound.org/people/Ihaksi/sounds/649208/",
+      "license": "CC0 1.0",
+      "sha256": "5a8b89798672a34b2195dc3fd1e5ef864dcb3fc6d98f9fb2ed6aacadedb6f81c"
+    },
+    "glass": {
+      "title": "Glass_Shards_Impact_05 by BlondPanda",
+      "page": "https://freesound.org/people/BlondPanda/sounds/778608/",
+      "license": "CC0 1.0",
+      "sha256": "ea4b0599672028d065294f9c0f123eebeb1e1b1ad29f5f29ace9a3629bfe4d05"
+    },
+    "ice": {
+      "title": "Ice Crack 1 by j_p_higgins",
+      "page": "https://freesound.org/people/j_p_higgins/sounds/262635/",
+      "license": "CC0 1.0",
+      "sha256": "274a0ca9872b0048abc2c373545f6c26c5061f677eb2c8a3e9905cde0059b391"
+    },
+    "icicle": {
+      "title": "Ice Hit 8.wav by ecfike",
+      "page": "https://freesound.org/people/ecfike/sounds/177225/",
+      "license": "CC0 1.0",
+      "sha256": "f7349c206cd5b4c7526629ee4d743346a4e35c9d61120d73649e5ddfe98bea2e"
+    },
+    "kindling": {
+      "title": "Fire crackling in fireplace by NomadApe",
+      "page": "https://freesound.org/people/NomadApe/sounds/444920/",
+      "license": "CC0 1.0",
+      "sha256": "75c29c436bb6ae70ca324602e7747a7cbcebf18b6a088ed93c331ce890c1c28b"
+    },
+    "metal": {
+      "title": "Sword_Clash (2).wav by JohnBuhr",
+      "page": "https://freesound.org/people/JohnBuhr/sounds/326841/",
+      "license": "CC0 1.0",
+      "sha256": "2ae2c71b62391441de1c75180f0e3260b5b4615eca008d918c04a559f1160f0b"
+    },
+    "punch": {
+      "title": "Face Punch, Body Impact, 4x by Kinoton",
+      "page": "https://freesound.org/people/Kinoton/sounds/503277/",
+      "license": "CC0 1.0",
+      "sha256": "35d58e6f09933a1c1bde7c6b9fd0c2d6d1e441d4942cfd5f60271feaa8db32ab"
+    },
+    "s_cast_crystal": {
+      "file": "s_cast_crystal.wav",
+      "sha256": "3136e6d24d2539b59e149651d0256dbe8eddbc727641efd9ef4f095ef20b7db5",
+      "type": "existing generated accent"
+    },
+    "s_chip_one": {
+      "file": "s_chip_one.wav",
+      "sha256": "0e181dfcdcaf4cb12d6e0d347e92823499b1fec872f746697e50ac8ab73d93bd",
+      "type": "existing generated accent"
+    },
+    "s_heal": {
+      "file": "s_heal.wav",
+      "sha256": "edc54293b937aeb48bbc9c1b2ebc252137f0a90f2ae7f2b7930044dd4e6ac387",
+      "type": "existing generated accent"
+    },
+    "s_hit_rewrite": {
+      "file": "s_hit_rewrite.wav",
+      "sha256": "2b5a904c0e6a7d80a7e457aec742fd3101b0f90834b0be8a887d16abd5be5e65",
+      "type": "existing generated accent"
+    },
+    "s_hit_spark": {
+      "file": "s_hit_spark.wav",
+      "sha256": "42ddab83dcdf19763aea02e0c00c5cc36193f7c8acacb18c6cb5dfc3d6dc4d85",
+      "type": "existing generated accent"
+    },
+    "s_hit_sun": {
+      "file": "s_hit_sun.wav",
+      "sha256": "404f2da745a7c36bed7f90befcf42a84cdad820c1f3044685edad6bf93c44849",
+      "type": "existing generated accent"
+    },
+    "stick": {
+      "title": "Stick - Whoosh 12 by Sadiquecat",
+      "page": "https://freesound.org/people/Sadiquecat/sounds/802454/",
+      "license": "CC0 1.0",
+      "sha256": "ffbe1ba1f9639962be3dd638fbfc34cc756db9cefcc4b05997b52edcd3731737"
+    },
+    "swipe": {
+      "title": "Stick - Whoosh 1 by Sadiquecat",
+      "page": "https://freesound.org/people/Sadiquecat/sounds/802451/",
+      "license": "CC0 1.0",
+      "sha256": "678865b02d0be8dde472717cea7ffcd216556a0fbaee668a20f3d38aaddabbbf"
+    },
+    "sword": {
+      "title": "Sword Contact (with swipe) by ultraaxvii",
+      "page": "https://freesound.org/people/ultraaxvii/sounds/591155/",
+      "license": "CC0 1.0",
+      "sha256": "ccbd099009c12d3669f0e4048e7bfc76afc7d9222d9207d7d08db4c26cd5587f"
+    },
+    "thunder": {
+      "title": "Close lightning strike 2018 07 07 by csengeri",
+      "page": "https://freesound.org/people/csengeri/sounds/434359/",
+      "license": "CC0 1.0",
+      "sha256": "1eb7ddad74d711bdc337e848be80683c6650f19e92f28a3ce69c265236012d02"
+    },
+    "wood": {
+      "title": "Wood - Chopping 1 snappy by ldezem",
+      "page": "https://freesound.org/people/ldezem/sounds/386224/",
+      "license": "CC0 1.0",
+      "sha256": "89d3c26fb02941be7a4452b32e34a32c98479ca085850413a9f5f4a3cdb1887b"
+    },
+    "zap": {
+      "title": "highvoltagearc.wav by Sclolex",
+      "page": "https://freesound.org/people/Sclolex/sounds/210878/",
+      "license": "CC0 1.0",
+      "sha256": "eed39acdbfcb4f3c4e56cd27fa51d5932b84e70e79a2e51f814c914ae10f2536"
+    },
+    "latch": {
+      "type": "Viewer generated latch and release accents",
+      "sha256": "4090c00cbd41e0bf9b2c6705d374c5a9ea18620d17a3a19a0dca8b73a8a5b395",
+      "sampleRate": 22050,
+      "frames": {
+        "lock": [
+          23008,
+          3730
+        ],
+        "unlock": [
+          27400,
+          2755
+        ]
+      }
     }
   }
 }

@@ -1,5 +1,68 @@
 [
   {
+    "path": "art/ability-fx/actions.webp",
+    "size": 1226796,
+    "sha256": "47faee380ca303e1d8e51a3b253409e689bf40c5cc1bca0328951b47b774375f",
+    "dimensions": [
+      1664,
+      1768
+    ]
+  },
+  {
+    "path": "art/ability-icons/icons1.webp",
+    "size": 335636,
+    "sha256": "844db2f78528cd082566c33521f6d565eac4901b0d12c2074a4407822809d7ea",
+    "dimensions": [
+      1254,
+      1254
+    ]
+  },
+  {
+    "path": "art/ability-icons/icons2.webp",
+    "size": 220246,
+    "sha256": "cf478e0739ab5ed0545b5e6e8e177fc2bc1652c95918172a6aadb8f7575a607c",
+    "dimensions": [
+      1254,
+      1254
+    ]
+  },
+  {
+    "path": "art/ability-icons/icons3.webp",
+    "size": 345020,
+    "sha256": "4816e7a2aac4bdc8ba17cd58f4ef6c694347feda31d56b70ced7f3ac1c08aab8",
+    "dimensions": [
+      1254,
+      1254
+    ]
+  },
+  {
+    "path": "art/ability-icons/icons4.webp",
+    "size": 268370,
+    "sha256": "792570589b88303c0aed4ac0ec1e769ce62e1d3288b0c6ecf79833cfab1ef892",
+    "dimensions": [
+      1254,
+      1254
+    ]
+  },
+  {
+    "path": "art/ability-icons/open.webp",
+    "size": 13976,
+    "sha256": "c8d2ab9238914ed3b66e4838e3b3605abfe4cea0b0e70127d81e942ca998c720",
+    "dimensions": [
+      141,
+      120
+    ]
+  },
+  {
+    "path": "art/ability-icons/shut.webp",
+    "size": 11670,
+    "sha256": "a7f781fe7b12ba86c32a1bdf72b862ea4117dc65a1add7c7ab2ab46157fdec97",
+    "dimensions": [
+      108,
+      120
+    ]
+  },
+  {
     "path": "art/app/icon-180.png",
     "size": 59337,
     "sha256": "5cc3437b95d93093dbce63adf46c9f6b917d61e319a855b40c13b18a5a12852e",
@@ -7979,6 +8042,191 @@
     "path": "art/fx/s_miss.wav",
     "size": 20702,
     "sha256": "008da30c59fced228a541f9053acd559fbd8b4b809fa722f78ff04ed240b9eb9"
+  },
+  {
+    "path": "art/fx/s_mix_archery.wav",
+    "size": 134976,
+    "sha256": "9d274b60d16aafe38450e57426b2b493e574ba232b4dce8e76cb4006774a37fb"
+  },
+  {
+    "path": "art/fx/s_mix_archery_2.wav",
+    "size": 33826,
+    "sha256": "5014af6e422420ca633a0dd4435358100bca022245fd19179a387a5156dad426"
+  },
+  {
+    "path": "art/fx/s_mix_axes.wav",
+    "size": 146098,
+    "sha256": "6293f7c7e4266083b1868848341a4db0c6adb32597be024db23c6582d33b18bb"
+  },
+  {
+    "path": "art/fx/s_mix_axes_2.wav",
+    "size": 141340,
+    "sha256": "29e1a7522e65bfaf290a7d9a01147c04239596d34c17d5dcbd05e1466e4cd0fc"
+  },
+  {
+    "path": "art/fx/s_mix_axes_3.wav",
+    "size": 34002,
+    "sha256": "2c0122af1296279b94be73e00d0d5715b214505f8e10369e60796de5bc4bb567"
+  },
+  {
+    "path": "art/fx/s_mix_basic.wav",
+    "size": 130476,
+    "sha256": "9927a3483a5f4dacc40363f25519224a9504402bc725f3109ace00a7fc65f04a"
+  },
+  {
+    "path": "art/fx/s_mix_contact.wav",
+    "size": 83660,
+    "sha256": "0d8caaa41de7663a285bb084a2d4a6ccb23a815e415b50a5c5c1d0f77f52dd1f"
+  },
+  {
+    "path": "art/fx/s_mix_fencing.wav",
+    "size": 137020,
+    "sha256": "f1e583381545d860d673550c8f3035120ca6c2834caa9a050db637b53d1e062b"
+  },
+  {
+    "path": "art/fx/s_mix_fencing_2.wav",
+    "size": 92522,
+    "sha256": "2aa855fbeee9c1e6b3cc31b4a07561fcfdc58c7e41f1044c3d18782586272c5f"
+  },
+  {
+    "path": "art/fx/s_mix_maces.wav",
+    "size": 141208,
+    "sha256": "dcffc2cc80a0c1bed36c59267b61820f4fd8ae4e8a1da34ea93ae347888cd428"
+  },
+  {
+    "path": "art/fx/s_mix_maces_2.wav",
+    "size": 110868,
+    "sha256": "e3fb52f5b1cce79193789c7015d4ed682e10adb7e45aa27334b042f15100bf5d"
+  },
+  {
+    "path": "art/fx/s_mix_maces_3.wav",
+    "size": 41586,
+    "sha256": "5f2a73edc406764604ab968efc610ef73ae778cf8c056daf7cf1d8f8920333df"
+  },
+  {
+    "path": "art/fx/s_mix_magery.wav",
+    "size": 94594,
+    "sha256": "6bdb7e5ae06b5801f91b132dc80eaf29269ff55c0d1c90dfe421bae2c67aec59"
+  },
+  {
+    "path": "art/fx/s_mix_magery_10.wav",
+    "size": 139134,
+    "sha256": "22f435ebc47ea0acc5af18400df523edcef96d37871826a20c34e3021dc40896"
+  },
+  {
+    "path": "art/fx/s_mix_magery_11.wav",
+    "size": 64254,
+    "sha256": "af19e5d878297dc157054f3c1e2f8a05c52574d1caa76e42035f35c22882f9fa"
+  },
+  {
+    "path": "art/fx/s_mix_magery_12.wav",
+    "size": 99798,
+    "sha256": "b2fb334d86ace59bfd11881fe0caf0d3cd8b9d7800008d7e86af1204243456fc"
+  },
+  {
+    "path": "art/fx/s_mix_magery_13.wav",
+    "size": 135342,
+    "sha256": "24e02b4d0ae6e5c353207a7f97ca3c4bcf4e708cb8e1a8255bfdd00de0574415"
+  },
+  {
+    "path": "art/fx/s_mix_magery_14.wav",
+    "size": 75356,
+    "sha256": "4f8f1cf7618a89e3c42e43d02a8c4b9c98a61368082b899779150a409d035d95"
+  },
+  {
+    "path": "art/fx/s_mix_magery_15.wav",
+    "size": 115234,
+    "sha256": "2539a36519f08810f1ed4b10864fdfc959f385bb17087312cb0adf97230bf133"
+  },
+  {
+    "path": "art/fx/s_mix_magery_16.wav",
+    "size": 70956,
+    "sha256": "09b2b01d3bcbc26219fec61026ccedf2fdf44e0365d336242f4687743e973be8"
+  },
+  {
+    "path": "art/fx/s_mix_magery_17.wav",
+    "size": 106988,
+    "sha256": "8a9efeb47c5d6fb7e7e7be7a6c220cb2b07749e31e91c09bd89b812593a18ac7"
+  },
+  {
+    "path": "art/fx/s_mix_magery_18.wav",
+    "size": 76512,
+    "sha256": "5a9c97de905ed8351fabfde7f3459cd8fbf1835042b4c64453001dc1718a004b"
+  },
+  {
+    "path": "art/fx/s_mix_magery_19.wav",
+    "size": 156510,
+    "sha256": "936532fa49032764a5a4e4a02a45d05e7cfd3f3ca4124974b1fb8f16d252e45b"
+  },
+  {
+    "path": "art/fx/s_mix_magery_2.wav",
+    "size": 59446,
+    "sha256": "50f61835d1020f541341236e8d467610e5595a0b57d8722dc09ae5122c67630d"
+  },
+  {
+    "path": "art/fx/s_mix_magery_20.wav",
+    "size": 101210,
+    "sha256": "e00a2f5545f500dabc028cbacd4227070cb7b3d4e0b04d25116ad0e43fe6c92d"
+  },
+  {
+    "path": "art/fx/s_mix_magery_3.wav",
+    "size": 110926,
+    "sha256": "32ba84b53a2b9b1e071e6b6ada93b3a71c3882ad2aa754b69465a3ac3d4f3274"
+  },
+  {
+    "path": "art/fx/s_mix_magery_4.wav",
+    "size": 77660,
+    "sha256": "2d33596712e6d29140f37ab331f65576cdef604ed676af8df6ee5a25c0264e4c"
+  },
+  {
+    "path": "art/fx/s_mix_magery_5.wav",
+    "size": 132476,
+    "sha256": "97947722a5435ce7424f2069390ed548872a99d39bf95ca3e6f31f06294e6247"
+  },
+  {
+    "path": "art/fx/s_mix_magery_6.wav",
+    "size": 88054,
+    "sha256": "74073d6cff96c4f9fdfc906ed568b524ce08159ed196fc947b871f2ca77be914"
+  },
+  {
+    "path": "art/fx/s_mix_magery_7.wav",
+    "size": 127290,
+    "sha256": "0648beafe45d0da8da7f37f243a97e82dd97c39d300bdf36558fe5552552f1bd"
+  },
+  {
+    "path": "art/fx/s_mix_magery_8.wav",
+    "size": 75014,
+    "sha256": "9b20ed43643c2a03563d4cb938344f204a739535c4242492ccf0c9106208a1d7"
+  },
+  {
+    "path": "art/fx/s_mix_magery_9.wav",
+    "size": 95476,
+    "sha256": "064a1e55fbc2fcd0018425805c936b690d0a1a2467fe5fcf9a23e9373fe2c57f"
+  },
+  {
+    "path": "art/fx/s_mix_support.wav",
+    "size": 130758,
+    "sha256": "5171fd0d6acdfb316466f6d1a6770e3fd68aabfac88ebf2a5ce052963f2556d8"
+  },
+  {
+    "path": "art/fx/s_mix_swords.wav",
+    "size": 127512,
+    "sha256": "0f803042aa0b4b5ad039a9fcd246c6b625ecb4e28ba6693e6736bd033edfa43e"
+  },
+  {
+    "path": "art/fx/s_mix_swords_2.wav",
+    "size": 138388,
+    "sha256": "e888922c7dfc8c256c2e9661287994d5bbfd4c6356d4e9d4c3c5e788b94a7578"
+  },
+  {
+    "path": "art/fx/s_mix_table.wav",
+    "size": 18478,
+    "sha256": "476c337f8986170e465d1bda8ffc8b1e930dd56d5b9193059b9c5b328a3b2e0f"
+  },
+  {
+    "path": "art/fx/s_mix_theft.wav",
+    "size": 136932,
+    "sha256": "7da6db60d3c534183cfe25973dec16243f25fe031efc4a396add185065d1d74b"
   },
   {
     "path": "art/fx/s_reward.wav",
@@ -23822,6 +24070,15 @@
     "dimensions": [
       457,
       96
+    ]
+  },
+  {
+    "path": "art/ui/calendar-sky.webp",
+    "size": 283068,
+    "sha256": "552f35428fb3b4abf2d49d0d25ebbfb23af6eec69bce06fae4b4551925463666",
+    "dimensions": [
+      1254,
+      1254
     ]
   },
   {

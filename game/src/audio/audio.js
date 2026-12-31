@@ -340,6 +340,151 @@ const Sound = (() => {
       "loop": false
     }
   };
+  // Mono PCM frame ranges from the effect catalog. A charge and its contact share a bank.
+  const FOLEY = {
+    "hit": ["s_mix_contact", 0, 6130],
+    "hurt": ["s_mix_contact", 6725, 6638],
+    "miss": ["s_mix_contact", 13958, 5094],
+    "block": ["s_mix_contact", 19647, 7850],
+    "swing": ["s_mix_contact", 28092, 4234],
+    "thrust": ["s_mix_contact", 32921, 3705],
+    "tick": ["s_mix_contact", 37221, 3992],
+    "basic.swords": ["s_mix_basic", 0, 7983],
+    "basic.fencing": ["s_mix_basic", 8578, 7938],
+    "basic.magery": ["s_mix_basic", 17111, 7056],
+    "basic.magery:cast": ["s_mix_basic", 24762, 15435],
+    "basic.archery": ["s_mix_basic", 40792, 6851],
+    "basic.axes": ["s_mix_basic", 48238, 7938],
+    "basic.maces": ["s_mix_basic", 56771, 7850],
+    "pokerChips": ["s_mix_table", 0, 5535],
+    "pokerCheck": ["s_mix_table", 6130, 2492],
+    "lock": ["s_mix_support", 57682, 3730],
+    "unlock": ["s_mix_support", 62007, 2755],
+    "brace": ["s_mix_support", 0, 7453],
+    "recover": ["s_mix_support", 8048, 13561],
+    "bandage": ["s_mix_support", 22204, 7894],
+    "draught": ["s_mix_support", 30693, 10540],
+    "hide": ["s_mix_support", 41828, 8291],
+    "steal": ["s_mix_support", 50714, 6373],
+    "swords.cross-cut": ["s_mix_swords", 0, 9702],
+    "swords.cleave": ["s_mix_swords", 10297, 9734],
+    "swords.cleave:swipe": ["s_mix_swords", 20626, 3286],
+    "swords.guard-break": ["s_mix_swords", 24507, 10805],
+    "swords.hamstring": ["s_mix_swords", 35907, 8688],
+    "swords.pommel-strike": ["s_mix_swords", 45190, 5226],
+    "swords.iron-guard": ["s_mix_swords", 51011, 12128],
+    "swords.long-cut": ["s_mix_swords_2", 0, 10673],
+    "swords.armor-shear": ["s_mix_swords_2", 11268, 11621],
+    "swords.kingsfall": ["s_mix_swords_2", 23484, 16538],
+    "swords.rending-cut": ["s_mix_swords_2", 40617, 9636],
+    "swords.final-stroke": ["s_mix_swords_2", 50848, 17729],
+    "fencing.stop-thrust": ["s_mix_fencing", 0, 5844],
+    "fencing.drawn-point": ["s_mix_fencing", 6439, 8313],
+    "fencing.bind": ["s_mix_fencing", 15347, 8005],
+    "fencing.impale": ["s_mix_fencing", 23947, 9923],
+    "fencing.impale:throw": ["s_mix_fencing", 34465, 7123],
+    "fencing.impale:pull": ["s_mix_fencing", 42183, 8732],
+    "fencing.riposte": ["s_mix_fencing", 51510, 7056],
+    "fencing.passata": ["s_mix_fencing", 59161, 8732],
+    "fencing.disengage": ["s_mix_fencing_2", 0, 8181],
+    "fencing.mirror-riposte": ["s_mix_fencing_2", 8776, 11246],
+    "fencing.needle-point": ["s_mix_fencing_2", 20617, 4829],
+    "fencing.beat-and-thrust": ["s_mix_fencing_2", 26041, 8468],
+    "fencing.redouble": ["s_mix_fencing_2", 35104, 10540],
+    "magery.flame-touch": ["s_mix_magery", 0, 11158],
+    "magery.flame-touch:cast": ["s_mix_magery", 11753, 9923],
+    "magery.frost-dart": ["s_mix_magery", 22271, 10584],
+    "magery.frost-dart:cast": ["s_mix_magery", 33450, 13230],
+    "magery.poison": ["s_mix_magery_2", 0, 13076],
+    "magery.poison:cast": ["s_mix_magery_2", 13671, 15435],
+    "magery.fireball": ["s_mix_magery_3", 0, 18530],
+    "magery.fireball:cast": ["s_mix_magery_3", 19125, 35721],
+    "magery.healing": ["s_mix_magery_4", 0, 19978],
+    "magery.healing:cast": ["s_mix_magery_4", 20573, 17640],
+    "magery.poison-cloud": ["s_mix_magery_5", 0, 18236],
+    "magery.poison-cloud:cast": ["s_mix_magery_5", 18831, 24255],
+    "magery.gust": ["s_mix_magery_5", 43681, 11422],
+    "magery.gust:cast": ["s_mix_magery_5", 55698, 9923],
+    "magery.ice-lance": ["s_mix_magery_6", 0, 14591],
+    "magery.ice-lance:cast": ["s_mix_magery_6", 15186, 28224],
+    "magery.lightning-bolt": ["s_mix_magery_7", 0, 17517],
+    "magery.lightning-bolt:cast": ["s_mix_magery_7", 18112, 20176],
+    "magery.ward": ["s_mix_magery_7", 38883, 13627],
+    "magery.ward:cast": ["s_mix_magery_7", 53105, 9923],
+    "magery.entangle": ["s_mix_magery_8", 0, 16450],
+    "magery.entangle:cast": ["s_mix_magery_8", 17045, 19845],
+    "magery.regeneration": ["s_mix_magery_9", 0, 22271],
+    "magery.regeneration:cast": ["s_mix_magery_9", 22866, 24255],
+    "magery.scorch": ["s_mix_magery_10", 0, 16075],
+    "magery.scorch:cast": ["s_mix_magery_10", 16670, 15435],
+    "magery.sunlance": ["s_mix_magery_10", 32700, 15810],
+    "magery.sunlance:cast": ["s_mix_magery_10", 49105, 19845],
+    "magery.magic-barrage": ["s_mix_magery_11", 0, 5557],
+    "magery.magic-barrage:cast": ["s_mix_magery_11", 6152, 25358],
+    "magery.blizzard": ["s_mix_magery_12", 0, 17596],
+    "magery.blizzard:cast": ["s_mix_magery_12", 18191, 31091],
+    "magery.life-drain": ["s_mix_magery_13", 0, 19779],
+    "magery.life-drain:cast": ["s_mix_magery_13", 20374, 26460],
+    "magery.blink": ["s_mix_magery_13", 47429, 9107],
+    "magery.blink:cast": ["s_mix_magery_13", 57131, 9923],
+    "magery.force-wave": ["s_mix_magery_14", 0, 23125],
+    "magery.force-wave:cast": ["s_mix_magery_14", 23720, 13341],
+    "magery.chain-lightning": ["s_mix_magery_15", 0, 19228],
+    "magery.chain-lightning:cast": ["s_mix_magery_15", 19823, 31091],
+    "magery.chain-lightning:jump": ["s_mix_magery_15", 51509, 5491],
+    "magery.mana-siphon": ["s_mix_magery_16", 0, 16626],
+    "magery.mana-siphon:cast": ["s_mix_magery_16", 17221, 17640],
+    "magery.unwrite": ["s_mix_magery_17", 0, 21191],
+    "magery.unwrite:cast": ["s_mix_magery_17", 21786, 31091],
+    "magery.crystal-shard": ["s_mix_magery_18", 0, 14994],
+    "magery.crystal-shard:cast": ["s_mix_magery_18", 15589, 22050],
+    "magery.meteor": ["s_mix_magery_19", 0, 32127],
+    "magery.meteor:cast": ["s_mix_magery_19", 32722, 31091],
+    "magery.meteor:fall": ["s_mix_magery_19", 64408, 13230],
+    "magery.rewrite": ["s_mix_magery_20", 0, 19625],
+    "magery.rewrite:cast": ["s_mix_magery_20", 20220, 29768],
+    "archery.true-shot": ["s_mix_archery", 0, 5182],
+    "archery.pinning-shot": ["s_mix_archery", 5777, 6836],
+    "archery.bodkin": ["s_mix_archery", 13208, 6042],
+    "archery.volley": ["s_mix_archery", 19845, 6851],
+    "archery.broadhead": ["s_mix_archery", 27291, 7277],
+    "archery.knee-shot": ["s_mix_archery", 35163, 5248],
+    "archery.split-fletch": ["s_mix_archery", 41006, 7938],
+    "archery.full-draw": ["s_mix_archery", 49539, 8578],
+    "archery.gale-shot": ["s_mix_archery", 58712, 8159],
+    "archery.far-shot": ["s_mix_archery_2", 0, 6395],
+    "archery.siege-shot": ["s_mix_archery_2", 6990, 9306],
+    "axes.split": ["s_mix_axes", 0, 16579],
+    "axes.split:swipe": ["s_mix_axes", 17174, 5601],
+    "axes.hook": ["s_mix_axes", 23370, 11466],
+    "axes.axe-hurl": ["s_mix_axes", 35431, 10629],
+    "axes.axe-hurl:throw": ["s_mix_axes", 46655, 7123],
+    "axes.axe-hurl:pull": ["s_mix_axes", 54373, 8732],
+    "axes.breach": ["s_mix_axes", 63700, 8732],
+    "axes.whirlwind": ["s_mix_axes_2", 0, 15876],
+    "axes.rift": ["s_mix_axes_2", 16471, 14090],
+    "axes.hew": ["s_mix_axes_2", 31156, 10805],
+    "axes.fell": ["s_mix_axes_2", 42556, 14487],
+    "axes.overrun": ["s_mix_axes_2", 57638, 12415],
+    "axes.sunder": ["s_mix_axes_3", 0, 16384],
+    "maces.knock": ["s_mix_maces", 0, 6527],
+    "maces.ring-out": ["s_mix_maces", 7122, 13451],
+    "maces.crack": ["s_mix_maces", 21168, 10232],
+    "maces.earthshock": ["s_mix_maces", 31995, 20264],
+    "maces.set-guard": ["s_mix_maces", 52854, 9482],
+    "maces.low-blow": ["s_mix_maces", 62931, 7056],
+    "maces.battering-ram": ["s_mix_maces_2", 0, 13010],
+    "maces.crush": ["s_mix_maces_2", 13605, 13429],
+    "maces.aftershock": ["s_mix_maces_2", 27629, 11334],
+    "maces.aftershock:echo": ["s_mix_maces_2", 39558, 15259],
+    "maces.judgment": ["s_mix_maces_3", 0, 20176],
+    "backstab": ["s_mix_theft", 0, 10805],
+    "theft.quiet-step": ["s_mix_theft", 11400, 10430],
+    "theft.pocket-sand": ["s_mix_theft", 22425, 10783],
+    "theft.cut-and-run": ["s_mix_theft", 33803, 11885],
+    "theft.false-footfall": ["s_mix_theft", 46283, 11048],
+    "theft.hooked-blade": ["s_mix_theft", 57926, 9923]
+  };
   const SAMPLES = {
     "s_door_open": 0.68195,
     "s_door_close": 0.640998,
@@ -349,9 +494,6 @@ const Sound = (() => {
     "s_hurt": 0.335329,
     "s_bow": 0.311973,
     "s_miss": 0.468435,
-    "s_chip_one": 0.160998,
-    "s_chip_few": 0.221451,
-    "s_chip_stack": 0.785986,
     "s_coins": 0.67034,
     "s_cast_spark": 0.505986,
     "s_hit_spark": 0.427528,
@@ -637,7 +779,47 @@ const Sound = (() => {
     "s_call_croc": 0.423,
     "s_call_mammoth": 0.423,
     "s_call_eel": 0.364187,
-    "s_call_leviathan": 0.423
+    "s_call_leviathan": 0.423,
+    "s_chip_one": 0.160998,
+    "s_chip_few": 0.221451,
+    "s_chip_stack": 0.785986,
+    "s_mix_contact": 1.896054,
+    "s_mix_basic": 2.957642,
+    "s_mix_table": 0.418005,
+    "s_mix_support": 2.964036,
+    "s_mix_swords": 2.890431,
+    "s_mix_swords_2": 3.137052,
+    "s_mix_fencing": 3.106032,
+    "s_mix_fencing_2": 2.097007,
+    "s_mix_magery": 2.143991,
+    "s_mix_magery_2": 1.346984,
+    "s_mix_magery_3": 2.514331,
+    "s_mix_magery_4": 1.76,
+    "s_mix_magery_5": 3.002993,
+    "s_mix_magery_6": 1.995692,
+    "s_mix_magery_7": 2.885397,
+    "s_mix_magery_8": 1.7,
+    "s_mix_magery_9": 2.163991,
+    "s_mix_magery_10": 3.153968,
+    "s_mix_magery_11": 1.456009,
+    "s_mix_magery_12": 2.261995,
+    "s_mix_magery_13": 3.067982,
+    "s_mix_magery_14": 1.707755,
+    "s_mix_magery_15": 2.612018,
+    "s_mix_magery_16": 1.607982,
+    "s_mix_magery_17": 2.425034,
+    "s_mix_magery_18": 1.733968,
+    "s_mix_magery_19": 3.547982,
+    "s_mix_magery_20": 2.294014,
+    "s_mix_archery": 3.059683,
+    "s_mix_archery_2": 0.766032,
+    "s_mix_axes": 3.311882,
+    "s_mix_axes_2": 3.203991,
+    "s_mix_axes_3": 0.770023,
+    "s_mix_maces": 3.200998,
+    "s_mix_maces_2": 2.513016,
+    "s_mix_maces_3": 0.941995,
+    "s_mix_theft": 3.104036
   };
   const TOWN_MU = ['m_tallyport', 'm_brackwater', 'm_haverly', 'm_four_fords', 'm_cinderwick', 'm_kell', 'm_highwatch', 'm_aldermoot'];
   const DUN_MU = ['m_bilge', 'm_sunken_sluice', 'm_barrows', 'm_tanglewarren', 'm_slagdeep', 'm_crystal', 'm_ice', 'm_stacks'];
@@ -962,7 +1144,7 @@ const Sound = (() => {
   const STEP_GAIN = { grass: .025, earth: .1, soil: .1, sand: .07, snow: .09, wood: .18, stone: .25 };
   const stepGain = surface => (STEP_GAIN[surface] ?? STEP_GAIN.earth) * 1.2;
   function sampleFor(name, detail) {
-    if (name === 'pokerChips') return 's_chip_few';
+    if (name === 'pokerChips' || name === 'pokerCheck') return FOLEY[name][0];
     if (name === 'win' || name === 'death') return name === 'win' ? 'm_victory' : 'm_death';
     if (name === 'hoof') {
       const ground = detail?.surface ?? detail;
@@ -995,9 +1177,10 @@ const Sound = (() => {
     while (fxBuffers.size > FX_CACHE || fxBytes > FX_BYTES) {
       let id = fxBuffers.keys().next().value;
       // Fall back to the oldest buffer if the protected set alone exceeds a cap.
-      if (protectedIds) {
+      if (protectedIds || recentBanks.size) {
+        const now=performance.now();
         for (const key of fxBuffers.keys()) {
-          if (!protectedIds.includes(key)) { id = key; break; }
+          if (!protectedIds?.includes(key) && !(recentBanks.get(key)>now)) { id = key; break; }
         }
       }
       const b = fxBuffers.get(id);
@@ -1382,6 +1565,44 @@ const Sound = (() => {
       for (const v of [...fxVoices]) if (v.ambient) stopVoice(v, fxVoices);
     }
   }
+  // Reuse the ordinary cache, limiter and voice budget. No late callbacks from a
+  // decode are allowed to turn an interrupted cast or missed shot into a hit.
+  const spellMix = {spark:'basic.magery', frost:'magery.ice-lance', sun:'magery.sunlance',
+    storm:'magery.lightning-bolt', fire:'magery.fireball', crystal:'magery.crystal-shard',
+    blizzard:'magery.blizzard', rewrite:'magery.rewrite', marsh:'magery.poison',
+    grave:'magery.life-drain', web:'magery.entangle'};
+  const recentBanks=new Map();
+  function prepareFoley(key,priority=false) {
+    if (!ctx || !level('fx') || document.hidden || !Object.hasOwn(FOLEY,key)) return;
+    const id=FOLEY[key][0];
+    if(priority){
+      // Keep at most two newly usable actions through the weapon swap and recovery.
+      recentBanks.delete(id);
+      recentBanks.set(id,performance.now()+4200);
+      if(recentBanks.size>2)recentBanks.delete(recentBanks.keys().next().value);
+    }
+    loadEffect(id,priority);
+  }
+  function stopCharge() {
+    for (const v of fxVoices) if (v.charge) stopVoice(v,fxVoices);
+  }
+  function foley(key, options={}) {
+    if (!ctx || ctx.state!=='running' || !level('fx') || document.hidden || !Object.hasOwn(FOLEY,key)) return false;
+    // A floor pulse can damage several actors in the same simulation step.
+    const pulse=key==='tick'||key==='magery.blizzard';
+    if (pulse && recent[key]!=null && ctx.currentTime-recent[key]<.05) return true;
+    if (options.charge) stopCharge();
+    const [id,first,frames]=FOLEY[key];
+    const rate=options.duration ? frames/22050/options.duration : options.rate || 1;
+    const detail={first,frames,rate,amount:options.gain??1,charge:!!options.charge,delay:options.delay||0};
+    if (playSample(id,'foley',detail)) {
+      if(pulse)recent[key]=ctx.currentTime;
+      return true;
+    }
+    if (options.fallback && options.fallback!==key)
+      return foley(options.fallback,{gain:.78});
+    return false;
+  }
   function playSample(id, name, detail, beds) {
     let b = beds?.get(id) || fxBuffers.get(id) || buf[id];
     if (!b) loadEffect(id, true);
@@ -1399,9 +1620,9 @@ const Sound = (() => {
     const variable = ['step', 'hoof', 'swing', 'thrust', 'bow', 'hit', 'miss', 'creature', 'animal', 'wound', 'fall'].includes(name);
     if (node.playbackRate) node.playbackRate.value = name === 'hoof' ? .94 + Math.random() * .12 : variable ? .98 + Math.random() * .04 : 1;
     gain.gain.value = detail && detail.rare ? 1.1 : variable ? .94 + Math.random() * .12 : 1;
-    if (name === 'pokerChips') {
-      // The same short stack for every size, with only a small gain change.
-      gain.gain.value = (detail.fast ? .55 : .74) * [1,.97,1.03][effectSerial % 3];
+    if (name === 'foley') {
+      node.playbackRate.value=detail.rate;
+      gain.gain.value=detail.amount;
     }
     if (name === 'step') gain.gain.value *= stepGain(detail) * (detail === 'grass' ? 1.6 : 1.4);
     if (name === 'click' && detail === 'sql') gain.gain.value *= .22;
@@ -1425,6 +1646,7 @@ const Sound = (() => {
     node.connect(gain); gain.connect(panner || fxBus);
     if (panner) panner.connect(fxBus);
     const voice = { node, ambient: name === 'ambient' || name === 'animal', disconnect: () => { node.disconnect(); gain.disconnect(); panner?.disconnect(); } };
+    if (name === 'foley') voice.charge=detail.charge;
     if (name === 'bird') {
       bird = voice;
       voice.point = detail;
@@ -1460,6 +1682,7 @@ const Sound = (() => {
       if (name === 'weather') node.start(0, node.loopStart + Math.random()*FieldClips[id]);
       else if (name === 'crowd') node.start(0, Math.random()*b.duration);
       else if (name === 'bird') node.start(detail.at);
+      else if (name === 'foley') node.start(ctx.currentTime+detail.delay,detail.first/22050,detail.frames/22050);
       else node.start();
     } catch (error) {
       stopVoice(voice, fxVoices);
@@ -1751,13 +1974,19 @@ const Sound = (() => {
       const s = src();
       if (!s || s.fight || s.title || s.venue || s.dun) return;
     }
-    // A fingertip on padded felt. A soft contact and a brief cloth sound, without a pitched tail.
-    if (name === 'pokerCheck') {
-      const t=ctx.currentTime;
-      noise(t,.083,.62,'lowpass',710,300,.6);
-      noise(t,.046,.16,'bandpass',1580,800,.7);
-      return;
+    if (name === 'pokerCheck') return foley(name);
+    // An arrow only makes a sound on contact, including the older duel path.
+    if (name==='bow' || (name==='creature' && detail==='bow')) return;
+    if (name==='cast' || name==='spellHit') {
+      const move=spellMix[detail?.material || detail?.id] || 'basic.magery';
+      const cast=name==='cast';
+      if (foley(move+(cast?':cast':''),{duration:cast ? .38 : 0,gain:.79,fallback:cast?'basic.magery:cast':'basic.magery'})) return;
     }
+    if (name==='creature' && detail==='swing' && foley('swing',{gain:.82})) return;
+    if (name==='arrowHit') return foley('basic.archery',{fallback:'hit'});
+    if (name==='parry') return foley('block',{fallback:'hit'});
+    if (['hit','hurt','swing','thrust','miss'].includes(name) && fxBuffers.has(FOLEY[name][0]) && foley(name,{rate:.98+Math.random()*.04})) return;
+    if (name==='heal' && foley('magery.healing',{gain:.79,fallback:'recover'})) return;
     // A distant rider must never synthesize a full-volume step at the listener.
     const passing = name === 'hoof' && detail?.pan != null;
     const sampleOnly = passing || ['animal', 'wound', 'fall', 'pokerChips'].includes(name);
@@ -1771,6 +2000,8 @@ const Sound = (() => {
     const channel = passing ? 'passingHoof' : name;
     if (gap && recent[channel] != null && t - recent[channel] < gap) return;
     recent[channel] = t;
+    if (name === 'pokerChips')
+      return foley(name,{gain:(detail?.fast ? .55 : .74)*[1,.97,1.03][effectSerial%3]});
     const id = sampleFor(name, detail);
     try { if (playSample(id, name, detail)) return; } catch (e) { /* use the immediate fallback below */ }
     // Generic growls are inappropriate for a cache miss on a specific species.
@@ -1792,7 +2023,12 @@ const Sound = (() => {
     if (!music) incident?.volume(next);
     if (Boolean(previous) === Boolean(next)) return;
     if (music) tick();
-    else if (next) warmEffects();
+    else if (next) {
+      warmEffects();
+      if(!src()?.title&&!src()?.picker){
+        prepareFoley('hit');prepareFoley('basic.archery');prepareFoley('recover');
+      }
+    }
     else silenceEffects();
   }
   function setVolume(channel, value) {
@@ -1809,12 +2045,13 @@ const Sound = (() => {
   }
   return { init, unlock, warning, beginIncident, prepareTitle, finishPickerWarmup, prepareEntry, cancelEntryAudio,
     preparePoker:protect(() => {
-      if (ctx && level('fx')) loadEffect('s_chip_few',false);
+      prepareFoley('pokerChips',true);
     }),
     entryIssue, prepareArrival, startArrival,
     finishEntry:protect(finishEntry), sfx:protect(sfx), buttonClick:protect(buttonClick), setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),
     pref: () => ({ ...pref }), state: () => ctx ? ctx.state : 'none', playing: () => cur ? cur.id : null, MUSIC, trackFor, effects: () => Object.keys(SFX),
     SAMPLES, sampleFor, primeVoice,
+    foley:protect(foley), prepareFoley:protect(prepareFoley), stopCharge:protect(stopCharge),
     status: () => ({ incident: incident?.status() || null, wanted: want, playing: cur ? cur.id : null, pending: pending ? pending.id : musicLoads.keys().next().value || null, loading:[...musicLoads.keys()], loadLimit:MUSIC_LOAD_LIMIT, cached: order.slice(), cue: cueId,
       effects: { cached: [...fxBuffers.keys()], bytes: fxBytes, loading: [...fxLoads.keys()], queued: fxQueue.slice(), voices: fxVoices.size, synthVoices: synthVoices.size, lastSample, serial: effectSerial } }),
     /* test hook: exercises every synthesis fallback and returns failures */

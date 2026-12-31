@@ -233,9 +233,13 @@ The [regional catalog](systems/economy.md#buying-and-selling) keeps basic gear a
 
 Use [Bag and Character](systems/menus.md#quickbar-and-abilities) to set eight shortcuts. The weapon or active casting book determines the attack. [Combat and covert work](systems/combat.md) explains spell windups, stealth and shared recovery. [Official bouts](story/dojos.md#official-bout-limits) have separate time and attack allowances.
 
+Use the painted shortcuts to check recovery or change the loadout. Tap the time and weather for the [calendar](world/calendar.md). If monsters surround you, cast Force Wave at one in reach to push nearby ordinary monsters back and open an escape route.
+
 A creature variant keeps its base XP at every character level. After a hunt, compare [specialist offers](systems/economy.md) or buy [display kits](systems/housing.md#weapon-racks-and-armor-stands) for the home. A fitted item leaves your Bag until you take it down.
 
 ## Decision log
+
+- 2026-12-31. Connect field shortcuts, the calendar and Force Wave to their play guides.
 
 - 2026-12-30. Connect equipment, field actions, official bouts, specialist trade and reusable displays in the gameplay overview.
 
