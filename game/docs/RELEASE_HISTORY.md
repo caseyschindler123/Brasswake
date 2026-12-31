@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Bank transfers, SQL drafts and dungeon labels
+
+On 2026-12-31 UTC [PR #145](https://github.com/caseyschindler123/Brasswake/pull/145) shipped `5acaf949196730f971ba6d8e21a15fcad3cfe312`. The [bank](systems/inventory.md#bank) shows carried and stored items together. Drag a stack across or choose an amount. The [workbench](systems/menus.md#query-workspace) requests the phone keyboard from a focused draft and expands landscape writing space. [Assist](systems/sql-mastery.md#editing-and-grading) builds on existing SQL where it can safely match clauses. The [dungeon field](world/dungeons.md) leaves combat difficulty on the map and stairs.
+
+The [first review](https://github.com/caseyschindler123/Brasswake/actions/runs/52970097359) caught a fishing hint that retained a constant in place of requested columns. The repair kept the two-field interaction check and added coverage for constant answers and the near-bank questions. [Full review](https://github.com/caseyschindler123/Brasswake/actions/runs/52976155918) passed 214 browser journeys with matching builds. Local checks passed 872 tests. A single paired field comparison measured 33.4 ms for the 95th percentile frame interval on both versions and both profiles. Desktop Chromium and emulated Chromium and WebKit phones covered input and layout. Physical keyboard appearance remains unverified.
+
+[Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52982891712) published the tested archive. All 27 hosted checks passed. The public HTML, script, SQL engine, manifests, icon and service worker matched the verified package.
+
+- HTML SHA-256 `3da89e80f85c96d479970c5a74417ae613e8c0ee9298484728f9df8d28ad2177`
+- Archive SHA-256 `c0ae4a8c371cb5870b244e39e28c35a57b1e583017613c9cc5bff485019030d3`
+
 ## Traveler combat, running and fishing feedback
 
 On 2026-12-31 UTC [PR #143](https://github.com/caseyschindler123/Brasswake/pull/143) shipped `d2d17653482831709e2892fe0705fbae323cec4b`. [Travelers](systems/combat.md#traveler-combat) keep their skills and equipment across lives. Human fights continue when the player leaves. Distant hunts take time and must claim an eligible creature to continue in view. Travelers run on fast road and dungeon steps and walk at town pace. [Fishing](systems/fishing.md) shares the battle SQL comparison and omits combat power.

@@ -76,6 +76,10 @@ Use the same controls for lessons, Pilgrimage, combat, dojo practice, the sandbo
 
 **Assist.** Check the cost before applying a tier. Cancel keeps both the SQL and the tier. Switching between drafts preserves the highest cost used for the attempt. Free practice stays free. Eligible XP shares are 85%, 70% and 55% of the normal award. Assisted answers earn no mastery or SQL bonus. [Ordinary attacks](combat.md#choosing-an-action) use the assisted damage rules and never gain a combat SQL bonus. Optional work retains its own baseline effects.
 
+**Guided copy.** [Assist](../../src/learning/sql_assist.js) starts with the SQL visible when you accept help. On a single SELECT, the first two hints keep matching columns, expressions, table aliases and comments. They add missing clauses, mark unfinished fields and repair isolated name or value errors. If the query asks for columns and the draft selects just a constant, Assist reopens that field while keeping nearby comments. Fill an outlined field or continue typing before the next hint. An empty editor still gets a progressive example. For a draft it cannot safely combine with that example, Assist leaves your text in place and offers a clue. Restore my SQL returns to the original draft. Only a confirmed Reveal answer opens the complete reference solution.
+
+Assist compares tokens locally when you take a hint. It never runs your draft, decides whether an alternative is equivalent, or alters the grader. Check [draft recovery and repairs](../../qa/rules/sql-assist.test.cjs) and the [attack editor](../../qa/journey/boost.cjs) when changing tier behavior.
+
 - **SQL editing:** queries may include line (`--`) and block (`/* ... */`) comments. Format retains comments and quoted names; comment punctuation does not create extra statements. The sandbox shows SELECT results even when the query starts with a comment. Combat controls wrap below the title when needed, and feedback/fishing controls use readable colors on dark panels.
 
 **Onboarding.** Execution-error feedback highlights the relevant part of the submitted query when it can identify one and keeps the editable draft. The explicit Show me flow discloses costs before showing an answer during execution-error repair. Result feedback distinguishes unexecuted SQL from executed results with the wrong columns, rows or order. The shared learning adapter attaches relevant lesson definitions before the first committed attempt at unfamiliar syntax. The existing result grader remains authoritative.
@@ -124,6 +128,8 @@ In 100 synthetic sword campaigns with improving learners, all reached proficienc
 The study modeled level-by-level practice on successive days, 88% success on cross-checks, improving wrong-answer and help rates, full rest and replenished supplies. It used the course, grading, combat and experience rules before the final sword upgrade adjustment. Movement and kiting were excluded. The study measures opportunities under those assumptions. It cannot establish player proficiency or retention. About 45% of presented reference solutions exceeded 120 characters. Measure actual entry time on phones before increasing question frequency.
 
 ## Decision log
+
+- 2026-12-31. Build the first two Assist hints around the active draft so a learner can finish a partial query without retyping the parts already in place. Keep the original copy, tier prices and confirmed full reveal.
 
 - 2026-12-31. Describe the result and any required method in plain English so the learner chooses the SQL. Keep the table and field buttons above optional details. Explain a missing wildcard separator after submission. Verify prompts with the [course checks](../../qa/rules/northline.test.cjs) and [SQL tests](../../qa/rules/sql.test.cjs).
 

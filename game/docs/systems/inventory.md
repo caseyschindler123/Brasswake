@@ -61,7 +61,8 @@ If an older character first loads above 80 lb, they can send goods to the bank f
 
 ## Bank
 
-- At the banker, open **Bank** to select stored items and **Withdraw**, or **Bag** to select carried items and **Deposit**. Each tab shows one slot grid with a single transfer action. Select several items at once and choose quantities for stacks. Gold has a numbered coin stack in both views and in the ordinary Bag. It uses no item slot.
+- Open the bank to see the **Bag** and **Bank box** together. Drag a stack across to transfer it all. To move part, tap the stack, choose the amount and drag it or use **Deposit** or **Withdraw**. Select several stacks on one side for a single transfer. Tap selected stacks again to deselect them. Gold uses no item slot.
+- Drag within a container to arrange it. Items can overlap. Move the top item aside or choose **Organize** on that side to spread the stacks out. The bank counter remembers its own arrangements because it lists worn gear and individual kit supplies. It leaves the field Bag and its top pockets in place. Stored goods have no weight limit. Withdrawn goods count toward your usual carried load.
 - All portable goods can be stored, including food, materials, catches, gear, supplies, loose pages, maps and packed profession kits. Unequip or unassign active items first. Stored items stay unavailable until withdrawn. The Bank has 60 non-gold slots per character. Packed kits reserve space for their contents. The portable Grand Atlas stays shared within its world. Learned progress stays with its owner.
 
 ## Loot and retrieval
@@ -109,6 +110,8 @@ NPC scavenging and wildlife eating dropped food remain deferred pending separate
 **Traveler loot.** A scroll that stays in overflow keeps its source with it. A traveler can carry the original for sale without learning it. Human winners leave the defeated traveler's possessions to the existing corpse and recovery rules. [Custody checks](../../qa/continuity/traveler-combat.test.cjs)
 
 ## Decision log
+
+- 2026-12-31. Show carried and stored stacks side by side and accept free placement. Use the same guarded transaction for a dragged stack and a quantity chosen by tapping. Test both directions at the [banker](../../qa/journey/bounty.cjs) and check stale quotes and full storage in [counter rules](../../qa/rules/bank-counter.test.cjs).
 
 - 2026-12-31. Retain scroll provenance through partial traveler loot pickup.
 
