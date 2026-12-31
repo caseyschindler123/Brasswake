@@ -10,7 +10,85 @@ const MenuInventory = (() => {
       ? { key: 'empty:' + index } : { key: 'row:' + rows[index], rowId: rows[index] });
   }
 
+  // The eight pockets and the loose area share the same live item keys.
+  const pocketCount = 8;
+  function pockets(ids, saved, initial = []) {
+    const live = new Set(ids);
+    const order = Array.isArray(saved) ? saved : initial;
+    return Array.from({length:pocketCount}, (_,i) => live.delete(order[i]) ? order[i] : null);
+  }
+
+  function moveInBag(layout, current, key, destination, x, y) {
+    const source = current.indexOf(key);
+    const spot = layout.find(row => row[0] === key);
+    if (source < 0 && !spot) return null;
+    const next = [...current];
+    if (destination == null) {
+      const moved = place(spot ? layout : [...layout,[key,0,0]],key,x,y);
+      if (!moved) return null;
+      if (source >= 0) next[source] = null;
+      return {pockets:next,layout:moved};
+    }
+    if (!Number.isInteger(destination) || destination < 0 || destination >= pocketCount) return null;
+    const displaced = next[destination];
+    if (source >= 0) next[source] = displaced;
+    next[destination] = key;
+    const remaining = layout.filter(row => row[0] !== key);
+    if (spot && displaced) remaining.push([displaced,spot[1],spot[2]]);
+    return {pockets:next,layout:remaining};
+  }
+
+  // Coordinates are fractions of the available travel, independent of screen size.
+  // Array order is also the stacking order. Only a deliberate move reorders a pile.
+  function scatter(ids, saved, random = Math.random) {
+    const missing = new Set(ids);
+    const layout = [];
+    if (Array.isArray(saved)) for (const spot of saved) {
+      if (!Array.isArray(spot) || spot.length !== 3) continue;
+      const [key, x, y] = spot;
+      if ([x,y].every(v => Number.isFinite(v) && v >= 0 && v <= 1) && missing.delete(key))
+        layout.push([key,x,y]);
+    }
+    for (const key of missing) {
+      // Favour a legible first landing. Never displace a player-arranged pile.
+      let best, clearance = -1;
+      for (let attempt = 0; attempt < 24; attempt++) {
+        const x = random(), y = random();
+        let gap = Infinity;
+        for (const [,a,b] of layout) gap = Math.min(gap, Math.max(Math.abs(a-x)*5,Math.abs(b-y)*3));
+        if (gap > clearance) { best = [key,x,y]; clearance = gap; }
+        if (gap >= 1) break;
+      }
+      layout.push(best);
+    }
+    return layout;
+  }
+
+  function place(layout, key, x, y) {
+    if (![x,y].every(Number.isFinite) || !layout.some(spot => spot[0] === key)) return null;
+    const clamp = n => Math.max(0, Math.min(1, n));
+    return [...layout.filter(spot => spot[0] !== key), [key,clamp(x),clamp(y)]];
+  }
+
+  const paintedBooks = new Map([
+    'tome:swords','tome:axes','tome:maces','tome:fencing','tome:archery','tome:magery','tome:theft',
+    'art/profession-books/fishing-waters.png','art/profession-books/herbalists-atlas.png',
+    'art/profession-books/field-guide-to-creatures.png','journal','oat-bundle'
+  ].map((key,index)=>[key,index]));
+
   function paintKitArt(slot, key) {
+    const cell = paintedBooks.get(key);
+    if (cell != null) {
+      if (slot.firstElementChild?.dataset?.paintedBook !== key) {
+        const icon = slot.ownerDocument.createElement('span');
+        icon.className = 'pack-cover';
+        icon.dataset.paintedBook = key;
+        icon.style.backgroundPosition = (cell % 4) * 100 / 3 + '% ' + Math.floor(cell / 4) * 50 + '%';
+        slot.replaceChildren(icon);
+      }
+      slot.hidden = false;
+      return true;
+    }
     if (typeof key !== 'string' ||
         !/^art\/(?:(?:fishing\/(?:gear\/|legends\/)?|profession-books\/)[a-z0-9-]+\.png|field-guide\/(?:fish|plant|fungus)\.[a-z0-9-]+\.webp)$/.test(key)) return false;
     if (slot.firstElementChild?.getAttribute('src') !== key) {
@@ -42,7 +120,7 @@ const MenuInventory = (() => {
     const timer = win.setTimeout(reveal, 1500);
     Promise.resolve().then(() => {
       if (!waiting) return;
-      for (const area of frame.querySelectorAll('.menu-inventory-grid, .bag-paperdoll')) {
+      for (const area of frame.querySelectorAll('.menu-inventory-grid, .pack-pockets, .bag-paperdoll')) {
         if (!area.inert) {
           area.inert = true;
           locked.push(area);
@@ -81,8 +159,35 @@ const MenuInventory = (() => {
     const dollRegion = element('div', 'menu-inventory-doll');
     const compartments = element('div', 'menu-inventory-compartments');
     const groups = new Map();
-    let bagDivider, bagContext, bagPreview, previewName, previewDetail, shellHeading, headingHome, headingNext;
-    let lastModel, lastRows, revealedRow, cancelOpening;
+    let bagDivider, bagContext, bagPreview, previewName, previewDetail, shellHeading, headingHome, headingNext, capacity, afterCapacity, controls;
+    const page = root.closest?.('.menu-ui-surface-inventory') ?? frame;
+    let lastModel, lastRows, inspectedCell, cancelOpening;
+
+    function dismissPreview(event) {
+      if (!inspectedCell || page.hidden || page.inert) return;
+      if (event.type !== 'bagdragstart' && inspectedCell.contains(event.target)) return;
+      lastModel.dismissPreview?.();
+      // The resize observer may run before the next shell refresh.
+      lastModel = { ...lastModel, inspectedRowId: undefined, preview: undefined };
+      delete inspectedCell.dataset.bagInspected;
+      if (inspectedCell.dataset.bagTrackedItem == null) inspectedCell.removeAttribute('aria-description');
+      inspectedCell = undefined;
+      bagPreview.hidden = true;
+      previewName.textContent = previewDetail.textContent = '';
+    }
+
+    function positionPreview() {
+      bagPreview.hidden = !inspectedCell;
+      if (!inspectedCell) return;
+      const anchor = inspectedCell.getBoundingClientRect();
+      const area = page.getBoundingClientRect();
+      const x = anchor.left + anchor.width / 2 - area.left - page.clientLeft;
+      const y = anchor.top - area.top - page.clientTop;
+      const left = Math.max(0, Math.min(page.clientWidth - bagPreview.offsetWidth, x - bagPreview.offsetWidth / 2));
+      bagPreview.style.left = left + 'px';
+      bagPreview.style.top = Math.max(0, y - bagPreview.offsetHeight - 4) + 'px';
+      bagPreview.style.setProperty('--tip-x', (x - left) + 'px');
+    }
     const observer = document.defaultView?.ResizeObserver
       ? new document.defaultView.ResizeObserver(() => {
         if (lastModel) update(lastModel, lastRows);
@@ -113,7 +218,7 @@ const MenuInventory = (() => {
         if (!bagDivider) {
           bagDivider = element('div', 'menu-inventory-bag-divider');
           bagContext = element('p', 'menu-inventory-bag-context');
-          // Keep the registered title node and its focus behavior when placing it below the doll.
+          // Reuse the registered heading and its focus behavior.
           shellHeading = root.closest?.('.menu-ui-surface-inventory')
             ?.querySelector('.menu-ui-header > .menu-ui-heading');
           if (shellHeading) {
@@ -122,19 +227,37 @@ const MenuInventory = (() => {
             bagDivider.append(shellHeading);
           }
           compartments.insertBefore(bagDivider, compartments.children[0] ?? null);
-          // Reserve the same space before and after selection so a second tap stays on target.
           bagPreview = element('div', 'menu-inventory-preview');
           bagPreview.setAttribute('role', 'status');
           previewName = element('strong', 'menu-inventory-preview-name');
           previewDetail = element('span', 'menu-inventory-preview-detail');
           const opening = element('span', 'menu-inventory-opening');
           opening.textContent = 'Opening bag…';
-          bagPreview.append(opening, previewName, previewDetail);
-          bagDivider.append(bagPreview, bagContext);
+          frame.append(opening);
+          bagPreview.append(previewName, previewDetail);
+          page.append(bagPreview);
+          document.addEventListener?.('pointerdown', dismissPreview, true);
+          document.addEventListener?.('click', dismissPreview, true);
+          frame.addEventListener?.('bagdragstart', dismissPreview);
+          bagDivider.append(bagContext);
+          if (headingHome) {
+            headingHome.prepend(bagDivider);
+            const tidy=element('button','pack-organize');
+            tidy.type='button';tidy.textContent='Organize';
+            bindSlot(tidy,'bag.organize');
+            compartments.append(tidy);
+            capacity = headingHome.querySelector('.menu-ui-capacity');
+            if (capacity) {
+              afterCapacity = capacity.nextSibling;
+              compartments.append(capacity);
+            }
+            controls = headingHome.querySelector('.menu-ui-header-actions');
+            if (controls && doll) dollRegion.append(controls);
+          }
           cancelOpening = openBag(frame);
         }
         const name = model.preview?.name ?? '';
-        const detail = model.preview?.detail ?? 'Tap an item to preview it. Tap again for details.';
+        const detail = model.preview?.detail ?? '';
         if (previewName.textContent !== name) previewName.textContent = name;
         if (previewDetail.textContent !== detail) previewDetail.textContent = detail;
         bagContext.hidden = !model.atlasHome;
@@ -143,7 +266,7 @@ const MenuInventory = (() => {
       const rows = new Map(liveRows.map(row => [row.id, row]));
       const active = new Set();
       const trackedRowId = model.layout === 'bag' ? model.trackedRowId : undefined;
-      let trackedCell;
+      inspectedCell = undefined;
       for (const [index, group] of model.groups.entries()) {
         active.add(group.id);
         const record = groups.get(group.id) ?? createGroup();
@@ -153,6 +276,21 @@ const MenuInventory = (() => {
         record.title.textContent = group.label;
         record.status.textContent = group.capacity
           ? group.capacity.used + '/' + group.capacity.max : group.status ?? '';
+        const loose = model.layout === 'bag' && group.id === 'items';
+        if (loose && !record.pockets) {
+          const strip = element('div','pack-pockets');
+          strip.setAttribute('role','group');
+          strip.setAttribute('aria-label','Top pockets');
+          record.pockets = Array.from({length:pocketCount},(_,i)=>{
+            const pocket = element('div','pack-pocket');
+            pocket.dataset.bagPocket = String(i);
+            strip.append(pocket);
+            return pocket;
+          });
+          record.node.insertBefore(strip,record.grid);
+        }
+        let gridPosition = 0;
+        const positions = loose && new Map((model.positions ?? []).map(([id,x,y],z) => [id,{x,y,z}]));
         const slots = new Set();
         const style = document.defaultView?.getComputedStyle(record.grid);
         const columnGap = parseFloat(style?.columnGap) || 0;
@@ -186,12 +324,19 @@ const MenuInventory = (() => {
             const quantity = typeof row.count === 'number' ? row.count : undefined;
             const selectedQuantity = model.layout === 'grid' && row.selected ? row.selectedQuantity ?? 1 : undefined;
             node.dataset.menuRow = row.id;
-            if (model.layout === 'bag' && row.id === model.inspectedRowId) node.dataset.bagInspected = '';
-            else delete node.dataset.bagInspected;
-            if (row.id === trackedRowId && group.id === 'gear') {
+            const spot = loose && positions.get(row.id);
+            if (spot) {
+              node.style.left = 'calc(' + (100 * spot.x) + '% - ' + (44 * spot.x) + 'px)';
+              node.style.top = 'calc(' + (100 * spot.y) + '% - ' + (44 * spot.y) + 'px)';
+              node.style.zIndex = spot.z + 1;
+            }
+            if (model.layout === 'bag' && row.id === model.inspectedRowId) {
+              node.dataset.bagInspected = '';
+              inspectedCell = node;
+            } else delete node.dataset.bagInspected;
+            if (row.id === trackedRowId && group.id === 'items') {
               node.dataset.bagTrackedItem = '';
               node.setAttribute('aria-description', 'Tracked objective item');
-              trackedCell = { node, grid: record.grid };
             } else {
               delete node.dataset.bagTrackedItem;
               if (model.layout === 'bag' && row.id === model.inspectedRowId)
@@ -212,7 +357,16 @@ const MenuInventory = (() => {
             const showCount = quantity > 1 || row.icon === 'gold' && quantity != null;
             count.textContent = showCount ? String(selectedQuantity ?? quantity) : '';
             count.hidden = !showCount;
-            if (paintKitArt(art, row.icon)) delete art.dataset.artKey;
+            if (row.packKind) {
+              node.dataset.packKind=row.packKind;
+              node.dataset.packId=row.packId;
+              if (row.packKind === 'tome') paintKitArt(art,'tome:'+row.packId);
+              else {
+                const index=['fishing','field','alchemy','crafting','taming'].indexOf(row.packId);
+                art.classList.add('pack-art');
+                art.style.backgroundPosition=(index%3)*50+'% '+(index>2?100:0)+'%';
+              }
+            } else if (paintKitArt(art, row.icon)) delete art.dataset.artKey;
             else paintArt(art, row.icon, quantity);
             bindSlot(node, action, row.id, row.enabled !== false);
           } else {
@@ -220,15 +374,21 @@ const MenuInventory = (() => {
             node.setAttribute('aria-label', group.label + ' · Empty slot ' + (position + 1));
             count.hidden = true;
           }
-          const next = record.grid.children[position];
-          if (next !== node) record.grid.insertBefore(node, next ?? null);
+          const pocket = loose && record.pockets[model.pockets?.indexOf(row?.id)];
+          if (pocket) {
+            node.style.left = node.style.top = node.style.zIndex = '';
+            if (node.parentNode !== pocket) pocket.append(node);
+          } else {
+            const next = record.grid.children[gridPosition++];
+            if (next !== node) record.grid.insertBefore(node, next ?? null);
+          }
         }
         for (const [key, cell] of record.slots) if (!slots.has(key)) {
           cell.node.remove();
           record.slots.delete(key);
         }
-        const parent = model.layout === 'bag' && group.id === 'kits' && doll ? dollRegion : compartments;
-        const next = parent === dollRegion ? parent.children[0] : compartments.children[index + (bagDivider ? 1 : 0)];
+        const parent = model.layout === 'bag' && group.id === 'kits' && headingHome ? headingHome : compartments;
+        const next = parent === headingHome ? parent.children[0] : compartments.children[index + (bagDivider ? 1 : 0)];
         if (next !== record.node) parent.insertBefore(record.node, next ?? null);
       }
       for (const [id, record] of groups) if (!active.has(id)) {
@@ -236,29 +396,27 @@ const MenuInventory = (() => {
         record.node.remove();
         groups.delete(id);
       }
-      if (!trackedCell) revealedRow = undefined;
-      else if (revealedRow !== trackedRowId && trackedCell.grid.clientHeight > 0) {
-        const { node, grid } = trackedCell;
-        const item = node.getBoundingClientRect();
-        const top = grid.getBoundingClientRect().top + grid.clientTop;
-        const bottom = top + grid.clientHeight;
-        // Reveal in Gear only. Direct scrolling is immediate and leaves focus alone.
-        if (item.top < top) grid.scrollTop += item.top - top;
-        else if (item.bottom > bottom) grid.scrollTop += item.bottom - bottom;
-        revealedRow = trackedRowId;
-      }
+      if (bagPreview) positionPreview();
     }
 
     return { update, dispose() {
       cancelOpening?.();
       observer?.disconnect();
+      groups.get('kits')?.node.remove();
+      document.removeEventListener?.('pointerdown', dismissPreview, true);
+      document.removeEventListener?.('click', dismissPreview, true);
+      frame.removeEventListener?.('bagdragstart', dismissPreview);
+      bagPreview?.remove();
+      bagDivider?.remove();
+      if (controls) headingHome.append(controls);
+      if (capacity) headingHome.insertBefore(capacity, afterCapacity);
       if (headingHome) headingHome.insertBefore(shellHeading, headingNext);
       lastModel = lastRows = undefined;
       frame.remove();
     } };
   }
 
-  return { mount, paintKitArt, wells };
+  return { mount, paintKitArt, wells, scatter, place, pockets, moveInBag };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuInventory;

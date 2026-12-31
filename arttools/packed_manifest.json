@@ -24078,6 +24078,15 @@
     ]
   },
   {
+    "path": "art/ui/book-covers.webp",
+    "size": 92630,
+    "sha256": "6edd00b921fbe544bf480cacda24bccb7e7b6923c182bd5d7417cc577b5f38b1",
+    "dimensions": [
+      512,
+      384
+    ]
+  },
+  {
     "path": "art/ui/calendar-sky.webp",
     "size": 283068,
     "sha256": "552f35428fb3b4abf2d49d0d25ebbfb23af6eec69bce06fae4b4551925463666",
@@ -24111,6 +24120,24 @@
     "dimensions": [
       2172,
       724
+    ]
+  },
+  {
+    "path": "art/ui/journal-mark.svg",
+    "size": 623,
+    "sha256": "e61431b89c818901b0403eb509278df12dface725adeb240e8055ea3e9f45e34",
+    "dimensions": [
+      36,
+      36
+    ]
+  },
+  {
+    "path": "art/ui/journal-scrawl.webp",
+    "size": 364862,
+    "sha256": "5f13be8bad652227bd3eba8e398a80c798569f0863e02705b50f1025619f8aca",
+    "dimensions": [
+      1296,
+      432
     ]
   },
   {
@@ -24426,6 +24453,33 @@
     "dimensions": [
       512,
       512
+    ]
+  },
+  {
+    "path": "art/ui/open-tome.webp",
+    "size": 196036,
+    "sha256": "889f08958c7177093ebbaab6753355173a812f6eb9695a40e00f8d82dd7b293e",
+    "dimensions": [
+      1100,
+      553
+    ]
+  },
+  {
+    "path": "art/ui/pack-kits.png",
+    "size": 2813793,
+    "sha256": "51738f9fcbbd2da805a3bddac1a8a53ee4b41e3e93b98803dc0f0c64fa88844e",
+    "dimensions": [
+      1536,
+      1024
+    ]
+  },
+  {
+    "path": "art/ui/pack-leather.webp",
+    "size": 120846,
+    "sha256": "85faa2ac024ee1bc7e59dfeb9b77bbe149e9ac88a6b01b7e7dd9195bb06981b4",
+    "dimensions": [
+      640,
+      550
     ]
   },
   {

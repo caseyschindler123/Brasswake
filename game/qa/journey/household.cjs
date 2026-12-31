@@ -55,14 +55,34 @@ async function run(ctx) {
     await area.getByText('+1',{exact:true}).waitFor({state:'hidden'});
   };
   if(await combat.evaluate(el=>el.open)) {
+    await group.evaluate(node=>node.scrollIntoView({block:'start'}));
+    const before=(await group.boundingBox()).y;
     await use(group);
     await skills.locator('details.menu-ui-row-disclosure[open]').filter({hasText:'Combat'}).waitFor({state:'hidden'});
+    await skills.locator('[data-menu-row="swords"]').waitFor({state:'hidden'});
+    assert.ok(Math.abs((await group.boundingBox()).y-before)<2,'Folding Combat keeps its heading in place');
   }
   await use(group);
   await skills.locator('details.menu-ui-row-disclosure[open]').filter({hasText:'Combat'}).waitFor();
   await change(skills);
   await use(group);
   await skills.locator('details.menu-ui-row-disclosure[open]').filter({hasText:'Combat'}).waitFor({state:'hidden'});
+  const theft=skills.locator('summary.menu-ui-group-heading').filter({hasText:'Thievery'});
+  await use(theft);
+  const shortcut=skills.locator('[data-skill-bind="hiding"]');
+  await shortcut.waitFor();
+  const name=skills.locator('[data-menu-row="hiding"] .menu-ui-row-label');
+  assert.ok((await shortcut.boundingBox()).x>(await name.boundingBox()).x);
+  await checkpoint(ctx,'skill-shortcut');
+  await use(shortcut);
+  await page.locator('[data-menu-page="character.loadout"]:visible').waitFor();
+  await use(button('Back'));
+  await page.locator('[data-menu-page="character.loadout"]').waitFor({state:'hidden'});
+  await shortcut.waitFor();
+  assert.equal(await skills.locator('[data-menu-target="book-shadow"]').count(),0);
+  for (const key of ['stealing','snooping','taming']) {
+    assert.equal(await skills.locator('[data-skill-bind="'+key+'"]').count(),1,key+' tile');
+  }
   await use(skills.locator('[data-menu-section="attributes"]'));
   await change(section('attributes'));
   await use(section('attributes').getByRole('button',{name:'Close',exact:true}));

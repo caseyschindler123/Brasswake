@@ -65,6 +65,8 @@ Seven original sheets supply 77 pieces for the town and rural plans. The two new
 
 ## Field menu icons
 
+The transparent 4 × 3 sheet `game/art/ui/book-covers.webp` contains Swordsmanship, Axes, Maces and Fencing in row one. Row two contains Archery, Magery, Thievery and Fishing Waters. The last row contains the herbalist and creature guides, Quests and the oat bundle. The painted spread is `game/art/ui/open-tome.webp`. Both are scaled from built-in ImageGen originals, respectively `exec-d9914063-9d8c-41f3-93c8-0922cc044828.png` and `exec-0dc874d7-e449-43e8-95b4-0589752ae238.png`. Check at 44 px on dark leather and at open-book size in both orientations.
+
 Bag, Character and Quests use the approved Option A row in `game/art/i/shortcut-menu.webp`. The guided voyage reuses the book for Ledger. Keep the private menu study originals unchanged. [Navigation](../src/game.js) selects tokens and [menu layout](../src/interface/menu_quickbar.css) frames the three squares at play size.
 
 Pack the first third of `gear.png` (SHA-256 `5b6957719bdb669ae88690575fdffd83595a6978d4756eedd9320241428d81d1`) to a transparent 384 × 128 canvas, high smoothing. Draw the `maze.png` mark (SHA-256 `0ff6c209724466774d49ab549df599115ed4962e08f9e49e2e19f557130e5c43`) over the third tile. Its circle has center (53.5%, 49%) and diameter 63% of the tile. Use screen blending with brightness 1.4 and contrast 1.25, clipping to the circle. Export once as WebP at quality 0.95. Chromium 159.0.8154.6 produced the 32,090-byte sheet. Check the three final targets at landscape and portrait play sizes.
@@ -82,6 +84,10 @@ The shipped [combat-effects.png](../art/combat-effects.png) is an original 1254 
 ## Decision log
 
 - 2026-12-31. Pack the approved viewer paintings once for field actions and creature attacks. Preserve the earlier combat sheet, all character poses and the original source files.
+
+- 2026-12-31. Use `game/art/ui/journal-mark.svg` for the small tab and keep the detailed seal for the paper. The owner's ink in `game/art/ui/journal-scrawl.webp` comes from built-in ImageGen original `exec-52a11472-a750-47c0-a8c7-7a273e00b16f.png`, packed at 1296 px wide with alpha and WebP quality 0.96. Center each pocket book using its painted bounds inside its 128 px cell.
+
+- 2026-12-31. Use individually illustrated covers for the seven tomes and three guides. Match the Quest book to the journal seal and preserve the alpha channel on the oats.
 
 - 2026-12-30. Register the new painted material sheet separately from the character and legacy effect atlases.
 
