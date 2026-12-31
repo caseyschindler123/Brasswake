@@ -159,7 +159,7 @@ async function entry(env) {
     assert.ok(!Object.hasOwn(slot, 'dyeU'));
   }
   assert.deepEqual(restored.worlds.map(w => w.calendar.seed), current.worlds.map(w => w.calendar.seed));
-  await backup(page, JSON.stringify(account()));
+  await backup(page, original);
 }
 
 // World selection starts a series of art requests. A service worker can
