@@ -200,6 +200,7 @@ const Scene = (() => {
   // In-world repeats fitted beside a standing adult. Long boards use separate
   // length and width scales. Structural rims are drawn by the edge painter.
   const surfaceTextureScale={
+    forest:[.28,.28],
     cobble:[.20,.20],planks:[.55,.22],quay:[.65,.65],
     pier:[.75,.55]
   };

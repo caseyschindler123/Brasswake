@@ -336,7 +336,7 @@ const TerrainEdges=(()=>{
       pen.imageSmoothingEnabled=true;
       // Distant faces first. Accents are placed upright after the ribbons.
       edges.sort((a,b)=>a.v-b.v);
-      const stamps=[];
+      const stamps=[],accented=new Set();
       for(const {ax,ay,bx,by,code,sea,seed} of edges){
         const a=corner(ax,ay,W,size,before,after),b=corner(bx,by,W,size,before,after);
         const u=(a[0]+b[0])*.5,v=(a[1]+b[1])*.5;
@@ -346,48 +346,49 @@ const TerrainEdges=(()=>{
         if(width<.001)continue;
         const nx=(a[2]+b[2])*.5,ny=(a[3]+b[3])*.5;
         const front=Math.max(0,ny),lift=metre*drop(code);
+        const face=front*front,shore=1-Math.abs(ny)*.37;
         const roll=.5+.5*Math.sin(u*.052+v*.039);
-        const span=5+front*(lift+1+roll*2);
+        const span=6+front*(lift+2+roll*3);
         // Use the projected horizontal axis for far faces. On side banks
         // the rock and gravel follow the edge, never the screen baseline.
         const ux=dx/width,uy=dy/width;
-        const steps=Math.ceil(width/1.45),step=width/steps;
-        // Feather a change in substrate over both ends of the adjoining
-        // segments instead of leaving a square cut through the sand.
-        const fadeIn=materialAt.get(before.get(ay*W+ax))!==material;
-        const fadeOut=materialAt.get(by*W+bx)!==material;
-        const turn=((b[2]-a[2])*ux+(b[3]-a[3])*uy)/steps;
+        // Blend a few wide crops of the painted sheet. Keep each crop on the
+        // same tangent. Narrow independently rotated slices make a picket
+        // pattern when the bank curves away from the camera.
+        const adjacent=materialAt.get(before.get(ay*W+ax))===material&&materialAt.get(by*W+bx)===material;
         function strip(sheet,y,h,top,bottom,speed,phase,alpha){
           if(alpha<.03)return;
-          const extent=Math.min(18,step+Math.abs(turn)*Math.max(-top,bottom)+.49);
-          const coverage=Math.max(.65,(step+turn*(top+bottom)*.5)/extent);
-          const opacity=1-Math.pow(1-alpha,coverage);
-          pen.globalAlpha=opacity;
-          for(let k=0;k<steps;k++){
-            const f=(k+.5)/steps,x=a[0]+f*dx,yPos=a[1]+f*dy;
-            if(fadeIn||fadeOut)pen.globalAlpha=opacity*Math.min(1,fadeIn?f*1.8:1,fadeOut?(1-f)*1.8:1);
-            const tx=a[2]+f*(b[2]-a[2]),ty=a[3]+f*(b[3]-a[3]);
-            pen.setTransform(scale*ux,scale*uy,scale*tx,scale*ty,half+(x-ox)*scale,(yPos-oy)*scale);
-            const t=((x+yPos*.65)*speed+phase+2264*200)%2264;
-            const sourceX=102+Math.abs(t-1132)*.91;
-            pen.drawImage(sheet,(sourceX-extent*speed*.5)/2,y/2,extent*speed/2,h/2,
-              -extent*.5,top,extent,bottom-top);
+          const extent=Math.min(54,width*(adjacent?1.71:1.46)+3);
+          const mid=66+((seed>>>6)+phase+137*(ax-bx+1))%496;
+          pen.setTransform(scale*ux,scale*uy,-scale*uy,scale*ux,half+(u-ox)*scale,(v-oy)*scale);
+          const opacity=1-Math.pow(1-Math.min(.98,alpha),.3);
+          for(const f of [1,.87,.72,.56,.39]){
+            const sw=Math.min(122,extent*speed*.5)*f;
+            pen.globalAlpha=opacity;
+            pen.drawImage(sheet,mid-sw*.5,y/2,sw,h/2,-extent*f*.5,top,extent*f,bottom-top);
           }
         }
+        // Let the water tint show through the toe. Project high faces only
+        // toward the viewer. On side and near banks show the sloping apron.
+        const toe=shallow?6+roll*3:3;
         if(sand){
-          const back=-6-9*front-1.6*roll;
-          strip(coast,292,146,back,2,7,80,.76);
-          strip(coast,32,200,back-7,back+6,7,75,front*.68*roll);
+          const back=-8-7*front-5*roll;
+          strip(coast,279,180,back,toe,5,80,.23+.46*front);
+          strip(coast,26,206,back-6,back+7,6,75,front*.47*roll);
         }else{
-          const stone=ash||cliff?1:material===2?.56+.38*roll:.08*roll;
-          strip(bank,282,209,-span,2,8,500,(1-stone*.82)*(.43+.57*front));
-          strip(bank,868,188,-span-1,2,8,235,stone);
-          if(!ash&&front>.1)strip(bank,35,237,-span-4,-span+7,9,60,(mud?.84:.71)*front);
-          if(shallow)strip(bank,1080,150,-1,6.5,9,495,.42+.35*roll);
-          strip(bank,521,102,-4,1.5,8,112,mud?.38:.8);
+          const rock=ash||cliff,gravel=material===2;
+          const stone=rock?.76+.18*roll:gravel?.19+.33*roll:.03;
+          strip(bank,279,222,-span-2,3,5,500,(1-stone*.66)*(.16+.56*front));
+          if(rock||gravel)strip(bank,856,202,-span-3,3,5,235,stone*(.26+.74*face));
+          if(!ash&&front>.1)strip(bank,35,237,-span-6,-span+7,6,60,(mud?.72:.54)*front);
+          if(shallow)strip(bank,1080,150,-3,toe,6,495,.16+.29*roll);
+          if(rock||gravel)strip(bank,521,102,-6,3,6,112,(.18+.45*roll)*shore);
         }
-        if(sea)strip(coast,499,135,-2,shallow?5:3,6,21,cliff?.45:.78);
-        if(shallow&&(seed%100)<(mud?62:18)){
+        if(sea)strip(coast,499,135,-3,shallow?7:4,6,21,cliff?.39:.61);
+        // Avoid a matching pair of tufts on two sides of one tile.
+        if(!shallow||accented.has(seed))continue;
+        accented.add(seed);
+        if((seed%100)<(mud?62:18)){
           const shells=sea&&(sand||ash);
           if(!sea||shells||mud){
             const w=(shells?11:8)+seed%7,offset=shells?-5:.5;
@@ -405,7 +406,7 @@ const TerrainEdges=(()=>{
       pen.setTransform(scale,0,0,scale,half-ox*scale,-oy*scale);
       pen.globalAlpha=1;
       for(const [image,parts,seed,width,x,y,sy,sh,pivot] of stamps){
-        const [l,r]=parts[(seed>>>12)%parts.length],height=width*sh/(r-l);
+        const [l,r]=parts[(seed>>>16)%parts.length],height=width*sh/(r-l);
         pen.drawImage(image,l/2,sy/2,(r-l)/2,sh/2,x-width*.5,y-height*pivot,width,height);
       }
     }finally{pen.restore()}

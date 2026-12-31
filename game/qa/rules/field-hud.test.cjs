@@ -1183,3 +1183,26 @@ test('Both field canvases must recover before movement resumes, with a bounded w
   f.arrival();f.resume();f.tick(16);
   assert.deepEqual(f.steps,[.016,.016]);
 });
+
+test('Northern leaf litter crosses a trail margin gradually and agrees across cached diamonds',()=>{
+  const {featherFloor}=require(sourcePath('northern_biomes'));
+  const side=48,firstLand=384;
+  function sample(origin,edge){
+    const field=new Uint8ClampedArray(side*side),raw=new Int16Array(side*side).fill(firstLand);
+    for(let i=0;i<field.length;i++){
+      const x=i%side+origin;
+      if(x<edge)field[i]=192;
+      if(x===10)raw[i]=0;
+    }
+    featherFloor(field,side,new Float32Array(field.length),raw,firstLand);
+    return x=>field[20*side+x-origin];
+  }
+  const left=sample(0,39),right=sample(32,39);
+  assert.equal(left(10),0,'no forest floor over open water');
+  assert.equal(left(19),192,'dense litter survives the blend');
+  for(let x=36;x<=43;x++){
+    assert.equal(left(x),right(x));
+    assert.ok(left(x)<left(x-1),'no hard step or plateau at the trail');
+  }
+  assert.equal(right(43),0);
+});

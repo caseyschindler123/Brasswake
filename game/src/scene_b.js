@@ -4634,6 +4634,9 @@
         layer.fillRect(x0,y0,full,full);
       });
     }
+    // Reuse the material blur scratch array after the coast and plume passes.
+    // Ground ranks are packed in half steps above six bits of material ID.
+    if(northern)NorthernBiomes.featherFloor(northern[0],S,Tm,raw,GRANK.beach*128);
     northernGround(g,X0,Y0,northern,S);
     // broad light and shade, so a repeating texture never reads as a repeat
     for (let ly = Math.floor((Y0 - 6) / 6); ly <= Math.floor((Y0 + CS + 6) / 6); ly++) for (let lx = Math.floor((X0 - 6) / 6); lx <= Math.floor((X0 + CS + 6) / 6); lx++) { const h1 = hash(lx, ly, 61), px = (lx * 6 + hash(lx, ly, 62) * 6) * TS, py = (ly * 6 + hash(lx, ly, 63) * 6) * TS, r = (3 + hash(lx, ly, 64) * 2.6) * TS, a = .05 + hash(lx, ly, 65) * .06, gr = g.createRadialGradient(px, py, 0, px, py, r);
