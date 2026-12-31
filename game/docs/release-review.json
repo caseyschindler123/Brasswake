@@ -1,6 +1,6 @@
 {
   "live": "2171206b59f25fbf1bc5e7169381b267efff9450",
-  "inputs": "25a98d03d04cd7bea338b7e81bae7a7ac507a10052fe64e91fcc04a73cd616c3",
+  "inputs": "2e6071ee9c69f2a6386ac4cf7db9da6c559c53c70e75570fcd4cdddb973f861e",
   "templates": [
     {
       "guide": "menus",
@@ -21,10 +21,15 @@
       "guide": "quests",
       "example": "game/src/town_quests.js",
       "reason": "Keep acceptance with the original giver and retain paid quest receipts when restarting an unfinished job."
+    },
+    {
+      "guide": "creatures",
+      "example": "game/src/creatures/wilderness_population.js",
+      "reason": "Use the same extensive habitat checks as the wildlife survey. Pass their four cells to the existing ridge exclusion set so homes and seeded identities remain unchanged."
     }
   ],
   "dialogue": {
-    "revision": "057c96ed504f509b00847630df232a9579e7491954dc5c7ebaf459eb310a622b",
+    "revision": "424c49cdf11a4aa118503e137a06744bb27cec894db681d6407ac44fe2efb5d7",
     "writers": [
       "pack-writer",
       "integration-writer"
@@ -162,6 +167,16 @@
       "before": "",
       "after": "Ask under Tomes and scrolls.",
       "why": "Use monastery stock and training gates for physical tomes. Reviewed old shadow scrolls, learned moves, duplicate awards and ownership."
+    },
+    {
+      "paths": [
+        "game/src/creatures/wilderness_population.js",
+        "game/src/scene_b.js"
+      ],
+      "guide": "world/wilderness.md",
+      "before": "",
+      "after": "Desert herds need open sand twelve tiles from home in all four cardinal directions.",
+      "why": "A field survey caught a wild camel with a sealed range. Checked the order of wildlife, land and ridge placement. Reserve the same four sites in the final terrain pass without changing any herd, route or save key."
     }
   ]
 }

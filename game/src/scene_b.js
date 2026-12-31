@@ -1736,7 +1736,8 @@
     }
     // Don't bury a generated encounter, resource, portal or arrival that
     // was placed after the original scenery pass.
-    for(const anchors of [m.sites,m.terr,m.roaming,m.ents]){
+    WildernessPopulation.reserveHomes(m.roaming,w,reserved);
+    for(const anchors of [m.sites,m.terr,m.ents]){
       for(const {x,y} of anchors)reserved.add(y*w+x);
     }
     // routeStepClear needs both orthogonal neighbours for each diagonal,

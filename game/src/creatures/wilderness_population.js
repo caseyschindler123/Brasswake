@@ -1,6 +1,14 @@
 /* Secondary territories are fitted after the survey and authored placements.
    Keep their RNG and IDs independent of authored lives and of player visits. */
 const WildernessPopulation=(()=>{
+  const extent=[[12,0],[-12,0],[0,12],[0,-12]];
+  // Late ridge growth must leave the same four checks open as the survey.
+  function reserveHomes(homes,w,reserved){
+    for(const {x,y,condition} of homes){
+      reserved.add(y*w+x);
+      if(condition==='extensive')for(const [dx,dy] of extent)reserved.add((y+dy)*w+x+dx);
+    }
+  }
   function random(key){
     let s=2166136261;
     for(const c of String(key))s=Math.imul(s^c.charCodeAt(0),16777619);
@@ -111,7 +119,7 @@ const WildernessPopulation=(()=>{
       const {animals,threats}=pools.get(key);
       const choice=roll();
       let type=requested||(choice<.4?'animal':choice<.66?'monster':'forage');
-      const room=a=>a.condition!=='extensive'||[[12,0],[-12,0],[0,12],[0,-12]].every(([dx,dy])=>
+      const room=a=>a.condition!=='extensive'||extent.every(([dx,dy])=>
         x+dx>=3&&y+dy>=3&&x+dx<m.w-3&&y+dy<m.h-3&&legal(x+dx,y+dy,r)&&habitat(m,x+dx,y+dy)==='desert');
       const profile=type==='animal'&&pick(animals.filter(room),roll);
       if(type==='animal'&&!profile||type==='monster'&&!threats.length){
@@ -236,7 +244,7 @@ const WildernessPopulation=(()=>{
   function resettle(m,catalog,legal,shore,towns,weather){
     const groups=m.roaming||m.wilderness;
     const occupied=[...m.terr,...groups],rosters=new Map();
-    const room=(x,y,r)=>[[12,0],[-12,0],[0,12],[0,-12]].every(([dx,dy])=>
+    const room=(x,y,r)=>extent.every(([dx,dy])=>
       legal(x+dx,y+dy,r)&&habitat(m,x+dx,y+dy)==='desert');
     for(const t of groups){
       if(t.type==='forage'){t.hab=habitat(m,t.x,t.y);continue;}
@@ -290,6 +298,6 @@ const WildernessPopulation=(()=>{
       if(!found)m.missingWildSites.push(p.id);
     }
   }
-  return {fit,townEdges,resettle,random,habitat,pick,active,matches,behavior,suitable};
+  return {fit,townEdges,resettle,reserveHomes,random,habitat,pick,active,matches,behavior,suitable};
 })();
 if(typeof module!=='undefined')module.exports=WildernessPopulation;
