@@ -172,8 +172,52 @@ const MenuActivityLoot = (() => {
         item.takeReason || item.detail || item.weight].filter(Boolean).join('\n') : undefined)};
   }
 
+  function groundView({contextId,revision,parts,expired,selected,notice,quantity}) {
+    const item=parts[selected];
+    if(!item || item.taken)return null;
+    const left=parts.filter(part=>!part.taken).length;
+    const actions=[];
+    const add=(id,label)=>actions.push({id,label,revision,target:selected});
+    if(!expired){
+      if(item.count>1)add('loot.less');
+      add('loot.amount',item.count>1?'Pick up '+quantity:'Pick up');
+      if(item.count>1)add('loot.extra');
+      if(left>1)add('loot.more','Next item');
+    }
+    const preview={icon:item.icon,label:item.label+(item.count>1?' ×'+item.count:''),
+      note:[item.weight,item.expiry].filter(Boolean).join(' · '),detail:item.detail};
+    return {contextId,title:'On the ground',layout:'side-sheet',workspaceId:contextId,
+      preview,actions,message:notice||item.takeReason};
+  }
+
+  function groundWorkspace(id,preview,art) {
+    let root;
+    return {
+      id:'drop:'+id+':'+JSON.stringify(preview),
+      mount(slot) {
+        const add=(parent,tag,text)=>{
+          const node=slot.ownerDocument.createElement(tag);
+          if(text)node.textContent=text;
+          parent.append(node);
+          return node;
+        };
+        root=add(slot,'div');
+        root.className='ground-preview';
+        const icon=add(root,'span');
+        icon.setAttribute('aria-hidden','true');
+        icon.innerHTML=art(preview.icon);
+        const caption=add(root,'div');
+        add(caption,'strong',preview.label);
+        if(preview.note)add(caption,'div',preview.note);
+        if(preview.detail)add(caption,'div',preview.detail);
+      },
+      dispose(){root?.remove();}
+    };
+  }
+
   function readLoot(input) {
-    return input.contextId!=null && input.satchel ? satchelView(input) : null;
+    if(input.contextId==null)return null;
+    return input.ground ? groundView(input) : input.satchel ? satchelView(input) : null;
   }
 
   function feedbackWorkspace(id, victory, { collapseForLoot = false, postAction = false, showPower = true } = {}) {
@@ -366,7 +410,7 @@ const MenuActivityLoot = (() => {
     };
   }
 
-  return { pages, readLoot, feedbackWorkspace, queryDisclosure, satchelFor, liveParts, walkedAway, livePage, arrange, satchelWorkspace, changeCount, split };
+  return { pages, readLoot, groundWorkspace, feedbackWorkspace, queryDisclosure, satchelFor, liveParts, walkedAway, livePage, arrange, satchelWorkspace, changeCount, split };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuActivityLoot;

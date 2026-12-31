@@ -80,7 +80,7 @@ At 100 Tamed and zero Patience together, taming wins. In a paid field attempt, S
 
 ## Decision log
 
-- 2026-12-31. Planned for integration. Describe missing data and practice table constraints in plain language. Keep the assigned technique, fixtures and independent grading intact.
+- 2026-12-31. Describe missing data and practice table constraints in plain language. Keep the assigned technique, fixtures and independent grading intact.
 
 - 2026-12-29. Remove repeated work-order instructions, name the relevant staging feed and match the shipping label to the expected update.
 

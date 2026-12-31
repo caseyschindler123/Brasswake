@@ -123,7 +123,7 @@ The study modeled level-by-level practice on successive days, 88% success on cro
 
 ## Decision log
 
-- 2026-12-31. Planned for integration. Describe the result and any required method in plain English so the learner chooses the SQL. Keep the table and field buttons above optional details. Explain a missing wildcard separator after submission. Verify prompts with the [course checks](../../qa/rules/northline.test.cjs) and [SQL tests](../../qa/rules/sql.test.cjs).
+- 2026-12-31. Describe the result and any required method in plain English so the learner chooses the SQL. Keep the table and field buttons above optional details. Explain a missing wildcard separator after submission. Verify prompts with the [course checks](../../qa/rules/northline.test.cjs) and [SQL tests](../../qa/rules/sql.test.cjs).
 
 - 2026-12-30. Planned for integration. Open household progress, drills, guided lessons, free practice and exams from Character → SQL. Keep the workbench, history, learner selection and assessment rules in their existing owners.
 

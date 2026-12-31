@@ -132,6 +132,24 @@ test('a chosen quantity moves exactly once and unclaimed goods retain their iden
   assert.equal(gold,Math.round(53*1.18));
 });
 
+test('ground preview identifies the current stack without opening a leather bag or claiming other drops',()=>{
+  const parts=[{count:3,label:'Raw meat',icon:'meat',weight:'1 lb',expiry:'4 min'},
+    {count:1,label:'Iron sword',icon:'sword'}];
+  const input={ground:true,contextId:'test',parts,satchel:Loot.satchelFor({},parts),revision:'r',selected:0,quantity:2};
+  const view=Loot.readLoot(input);
+  assert.equal(view.satchel,undefined);
+  assert.equal(view.preview.icon,'meat');
+  assert.match(view.preview.label,/Raw meat/);
+  assert.deepEqual(view.actions.map(a=>a.id),['loot.less','loot.amount','loot.extra','loot.more']);
+  assert.equal(view.actions[1].label,'Pick up 2');
+  assert.equal(view.actions[1].target,0);
+  assert.deepEqual(Loot.readLoot({...input,expired:true}).actions,[]);
+  parts[0].taken=true;
+  const only=Loot.readLoot({...input,selected:1,quantity:1});
+  assert.deepEqual(only.actions.map(a=>a.label),['Pick up']);
+  assert.equal(only.actions[0].target,1);
+});
+
 test('the satchel shows the selected quantity and the resulting weight, never a bulk claim',()=>{
   const parts=[{k:'meat',n:3,count:3,label:'Meat',detail:'74 / 80 lb',expiry:'4 min'}];
   const satchel=Loot.satchelFor({},parts);

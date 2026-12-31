@@ -67,6 +67,7 @@ const MenuBag = (() => {
       const group = entry.section === 'equipment' ? 'equipment' : 'items';
       return {
         summary: bag.capacityText ?? bag.summary,
+        positions: bag.positions, pockets: bag.pockets,
         capacity: bag.capacity,
         capacityBreakdown: bag.capacityBreakdown,
         atlasHome: bag.atlasHome,
@@ -124,9 +125,9 @@ const MenuBag = (() => {
 
     function row(item) {
       return {
-        id: item.rowId, label: item.name, group: item.group, icon: itemIcon(item),
+        id: item.rowId, label: item.name, group: item.group, icon: item.packIcon || itemIcon(item),
         count: item.count, selected: item.selected, note: item.note,
-        gearSlot: item.gearSlot, instanceId: item.instanceId,
+        gearSlot: item.gearSlot, instanceId: item.instanceId, packKind: ['profession','tome'].includes(item.container) ? item.container : undefined, packId:item.id,
         enabled: !item.reason, reason: item.reason, actionId: 'bag.inspect',
         detailsActionId: itemIcon(item) && !item.reason ? 'bag.inspect' : undefined
       };
@@ -179,13 +180,13 @@ const MenuBag = (() => {
             ? { ...group, rowIds: ['shared-bait'] } : group);
           const canRead = book && (book.owned || book.freeEntryId);
           if (book) rows.push({
-            id: book.id, label: book.title, group: 'Guide', icon: book.icon ?? 'scroll',
+            id: book.id, label: book.title, icon: book.icon ?? 'scroll',
             ...(canRead ? { actionId: 'bag.readGuide' } :
               { note: book.price + ' gold at ' + (book.seller || 'a field bookseller') })
           });
           const commandsForKit = commands(model.actions, 'bag.kitAction');
           return {
-            title: model.name, subtitle: model.tier ? 'Tier ' + model.tier : 'Unowned',
+            title: model.name, subtitle: model.tier ? 'Blessed · Tier ' + model.tier : 'Unowned',
             listKind: 'inventory', itemLabel: 'Item', countLabel: 'In kit',
             inventory: model.tier ? { layout: 'kit', groups } : undefined,
             rows, actions, actionLayout: 'list',
@@ -204,17 +205,11 @@ const MenuBag = (() => {
         case 'bag.item': {
           const { item } = detail(entry);
           if (!item) return { message: 'This item is no longer available.' };
-          if (entry.params?.insuranceHelp) return {
-            title: 'Equipment insurance',
-            details: 'Insurance protects this gear when you fall. The fee comes from your bank each time you fall. Review the fee for this item before insuring it.'
-          };
           const comparison = (item.comparison ?? []).map(stat =>
             stat.label + ' · ' + (stat.current ?? '—') + ' → ' + (stat.candidate ?? '—'));
           const offered = itemCommands(item);
           const itemActions = commands(offered, 'bag.itemAction');
-          const insuranceHelp = !entry.params?.review && offered.some(command => command.id === 'gear.insurance');
           if (item.dropId && !entry.params?.review) itemActions.push({ id: 'bag.drop', label: 'Drop' });
-          if (insuranceHelp) itemActions.push({ id: 'bag.insuranceHelp', label: 'How insurance works' });
           return {
             title: item.name, detailIcon: itemIcon(item),
             subtitle: item.group,
@@ -232,10 +227,7 @@ const MenuBag = (() => {
           const data = items(entry);
           if (workspace) return { section: 'equipment', balance: data.balance, workspace };
           if (!equipment) {
-            const kits = host.readKitSlots(entry).map(slot => ({
-              id: slot.id, label: slot.name, icon: slot.icon, actionId: 'bag.openKit',
-              count: slot.tier ? 'Tier ' + slot.tier : 'Unowned', unowned: !slot.tier
-            }));
+
             const gear = data.rows.filter(item => item.container === 'gear' && !item.trophy);
             const supplies = data.rows.filter(item => item.container !== 'gear' || item.trophy);
             const trackedRowId = data.trackedItemId == null ? undefined :
@@ -243,16 +235,18 @@ const MenuBag = (() => {
             const selected = inspected?.instance === entry.instanceId &&
               data.rows.find(item => item.rowId === inspected.id && !item.reason);
             if (!selected) inspected = undefined;
+            const selection = inspected;
             return {
               surface: 'inventory', balance: data.balance, summary: data.capacity ? undefined : data.summary,
-              actions: data.capacity ? [{ id: 'bag.capacity', label: 'Inventory capacity' }] : [],
-              inventory: { layout: 'bag', capacity: data.capacity, capacityActionId: 'bag.capacity', atlasHome: data.atlasHome, trackedRowId,
-                inspectedRowId: inspected?.id, preview: preview(selected), groups: [
-                { id: 'items', label: 'Bag contents', rowIds: data.rows.map(item => item.rowId), fillVisible: true },
-                { id: 'kits', label: 'Profession kits', rowIds: kits.map(slot => slot.id) }
+              actions: data.capacity ? [{ id: 'bag.capacity', label: 'Inventory capacity' }, {id:'bag.organize',label:'Organize'}] : [],
+              inventory: { layout: 'bag', positions: data.positions, pockets: data.pockets, capacity: data.capacity, capacityActionId: 'bag.capacity', atlasHome: data.atlasHome, trackedRowId,
+                inspectedRowId: selection?.id, preview: preview(selected),
+                dismissPreview() { if (selection === inspected) inspected = undefined; },
+                groups: [
+                { id: 'items', label: 'Bag contents', rowIds: data.rows.map(item => item.rowId) }
               ] },
               workspace: host.equipmentWorkspace?.(entry),
-              rows: [...gear.map(row), ...supplies.map(row), ...kits],
+              rows: [...gear.map(row), ...supplies.map(row)],
               message: data.rows.length ? undefined : 'No items here.'
             };
           }
@@ -282,6 +276,8 @@ const MenuBag = (() => {
         if (!item?.dropId || entry.params?.review || targetId != null) return rejected('This item cannot be dropped.');
         return host.route({ type: 'push', pageId: 'bag.capacity', params: { dropId: item.dropId } }, entry);
       }
+      if (actionId==='bag.organize' && entry.pageId==='bag.items')
+        return host.execute({type:'bag.action',operation:'bag.organize'},entry);
       if (actionId === 'bag.capacity') {
         if (entry.pageId !== 'bag.items' || targetId != null || !items(entry).capacity) {
           return rejected('Inventory capacity is unavailable.');
@@ -304,6 +300,11 @@ const MenuBag = (() => {
         const model = kitId ? kit(entry) : items(entry);
         const item = model?.rows.find(row => row.rowId === targetId);
         if (!item || item.reason) return rejected(item?.reason || 'This item is no longer available.');
+        if (!kitId && entry.pageId === 'bag.items' && item.container === 'profession')
+          return dispatch('bag.openKit',item.id,entry);
+        if (!kitId && entry.pageId === 'bag.items' && item.container === 'tome')
+          return host.route({type:'push',pageId:'character',section:'techniques',
+            params:{tomeSkill:item.id},returnFocusId:item.rowId},entry);
         if (entry.pageId === 'bag.items' && !kitId && entry.section !== 'equipment' &&
             (inspected?.instance !== entry.instanceId || inspected?.id !== item.rowId)) {
           inspected = { instance: entry.instanceId, id: item.rowId };
@@ -319,14 +320,6 @@ const MenuBag = (() => {
           type: 'push', pageId: 'bag.item', returnFocusId: item.rowId,
           params: { kitId, sourceSection: entry.section, sourceInstanceId: entry.instanceId, rowId: item.rowId }
         }, entry);
-      }
-      if (entry.params?.insuranceHelp) return rejected('Go back to use this item.');
-      if (actionId === 'bag.insuranceHelp') {
-        const { item } = detail(entry);
-        if (entry.params?.review || targetId != null || !itemCommands(item).some(command => command.id === 'gear.insurance')) {
-          return rejected('Insurance is unavailable for this item.');
-        }
-        return host.route({ type: 'push', pageId: 'bag.item', params: { ...entry.params, insuranceHelp: true } }, entry);
       }
       if (actionId === 'bag.readGuide') {
         const book = kit(entry)?.book;
@@ -357,7 +350,7 @@ const MenuBag = (() => {
     const pages = [
       { ...base, id: 'bag.items', title: 'Bag', entryPoints: ['hud.bag', 'guide.bag', 'bag.equipment', 'bag.kits'],
         sections: [], inputMode: 'workspace', slots: ['workspace'], actions: [
-          inspect, action('bag.openKit', 'Open kit', 'bag.openKit', 'secondary', 'bag.kit'),
+          inspect, action('bag.organize','Organize','bag.organize'), action('bag.openKit', 'Open kit', 'bag.openKit', 'secondary', 'bag.kit'),
           action('bag.capacity', 'Inventory capacity', 'bag.capacity', 'secondary', 'bag.capacity')] },
       { ...base, id: 'bag.capacity', title: 'Carried weight', entryPoints: ['bag.capacity', 'bag.drop'], sections: [],
         inputMode: 'workspace', slots: ['workspace'], actions: [] },
@@ -369,8 +362,7 @@ const MenuBag = (() => {
         slots: [], actions: [inspect] },
       { ...base, id: 'bag.item', title: 'Item', entryPoints: ['bag.inspect'], sections: [],
         inputMode: 'workspace', slots: ['details', 'dock', 'workspace'],
-        actions: [action('bag.drop', 'Drop', 'bag.drop', 'secondary', 'bag.capacity'), action('bag.itemAction', 'Use item', 'bag.itemAction'),
-          action('bag.insuranceHelp', 'How insurance works', 'bag.insuranceHelp', 'secondary', 'bag.item')] }
+        actions: [action('bag.drop', 'Drop', 'bag.drop', 'secondary', 'bag.capacity'), action('bag.itemAction', 'Use item', 'bag.itemAction')] }
     ];
     return { pages, view, dispatch };
   }

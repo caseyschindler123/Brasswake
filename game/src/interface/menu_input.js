@@ -311,7 +311,7 @@ const MenuInput = (() => {
           ctx, native, target, binding: binding(target), boundedControl, outside, startedOutside: outside,
           // A stationary header button is separate from the draggable inventory.
           // Accept finger drift inside Close or Back, but never a swipe out and back in.
-          itemExit: event.pointerType === 'touch' && ctx.entry?.pageId === 'bag.item' &&
+          itemExit: event.pointerType === 'touch' && ['bag.item','bag.kit'].includes(ctx.entry?.pageId) &&
             !ctx.dialog && target?.matches?.('button.menu-ui-chrome:is([data-menu-action="back"],[data-menu-action="close"])') &&
             containsPoint(target, point),
           disclosure: disclosureSummary(target)?.parentElement, disclosureOwner: disclosureOwner(target),
@@ -357,6 +357,12 @@ const MenuInput = (() => {
         gesture.releaseTime = event.timeStamp;
         gesture.clickable = type === 'pointerup' && sameTarget;
         lastReleased = id;
+      }
+      // Let a captured shortcut finish on the bar. It must never fire the row's tap action.
+      if (gesture && event.target?.dataset?.shortcutDrag===String(id) && type==='pointerup') {
+        gesture.clickable=false;
+        if (event.cancelable) event.preventDefault();
+        return;
       }
       if (!gesture?.native || !sameContext(gesture.ctx, ctx) || (outcome?.consumed && !outcome.owner)) {
         return block(event);
