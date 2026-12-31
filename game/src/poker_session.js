@@ -43,9 +43,10 @@ const PokerSession = (() => {
     if (former.length) {
       for (const row of former) if (!rows.some(p=>p.id===row.id)) {
         const saved=savedVisit(world,row.id);
-        notes.push(row.name+(saved?.rest && !saved.stack ? ' leaves after going broke.' : ' cashes out.'));
+        // The table log is newest first. History reverses it for reading.
+        notes.unshift(row.name+(saved?.rest && !saved.stack ? ' leaves after going broke.' : ' cashes out.'));
       }
-      for (const row of joins) notes.push(row.name+' takes a seat.');
+      for (const row of joins) notes.unshift(row.name+' takes a seat.');
     }
     const ids = ['you', ...rows.map(r=>r.id)];
     const positions = [0, ...rows.map(r=>r.seat)];
@@ -61,8 +62,8 @@ const PokerSession = (() => {
       const {stack,bought,reserve,trip}=entry;
       bot.protect=stack-bought>=40*session.bb &&
         (bot.p.reaction==='retreat' || mastery.actionRoll(row.id+'/protect')<.5);
-      if (entry.add) notes.push(row.name+' adds '+entry.add+' gold.');
-      if (prev>0 && !staying) notes.push(row.name+' starts a new visit.');
+      if (entry.add) notes.unshift(row.name+' adds '+entry.add+' gold.');
+      if (prev>0 && !staying) notes.unshift(row.name+' starts a new visit.');
       stacks.push(stack);
       pockets.push({bought,reserve,trip});
       bots.push(bot);
@@ -177,11 +178,11 @@ const PokerSession = (() => {
     s.draft='';
     return true;
   }
-  function reaction(bot,hand,gesture) {
+  function reaction(bot,hand,gesture,leaving=false) {
     if (!gesture || !hand.over || !bot.visible || hand.stack[bot.me]>=hand.start[bot.me]) return gesture;
     // A player can comment on their own loss. Never name an unshown hand.
     if (bot.visible<2 || bot.hands%3!==1) return gesture;
-    if (bot.p.reaction==='impatient' && !hand.stack[bot.me]) return gesture;
+    if (bot.p.reaction==='impatient' && (leaving || !hand.stack[bot.me])) return gesture;
     const line = bot.p.reaction==='retreat' ? 'I should have let that one go.' :
       bot.p.reaction==='impatient' ? 'Come on. Deal.' : 'There goes half my evening.';
     return gesture+' “'+line+'”';

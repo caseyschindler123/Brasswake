@@ -116,6 +116,7 @@ test('An eliminated opponent does not ask the dealer for another hand',()=>{
   assert.equal(S.reaction(bot,hand,gesture),gesture);
   hand.stack=[3900,100];
   assert.equal(S.reaction(bot,hand,gesture),gesture+' “Come on. Deal.”');
+  assert.equal(S.reaction(bot,hand,gesture,true),gesture,'a player taking a break does not request a deal');
   hand.over=false;
   assert.equal(S.reaction(bot,hand,gesture),gesture);
 });
@@ -166,6 +167,18 @@ test('a short stack spends only its remaining reserve and cannot buy back indefi
   assert.equal(S.breakLeft(world,row.id),0);
   assert.equal(S.visit(world,row,2).trip,1);
   assert.ok(S.visit(world,row,2).stack>=80);
+});
+test('hand history seats the replacement after the departing player has left',()=>{
+  const world={calendar:{seed:2752,elapsedMs:21*5400000/24}},s=cash(world);
+  const [out,stay,join]=s.rows;
+  S.lineUp(s,[out,stay],world,[]);
+  const log=[];
+  S.lineUp(s,[stay,join],world,log);
+  log.unshift('You check.');
+  const text=require('../../src/menu_activity_games').pokerRecord({
+    hand:P.deal(s.bb,s.stacks,s.btn),number:2,names:s.names,log,reads:[]
+  });
+  assert.ok(text.endsWith(out.name+' cashes out.\n'+join.name+' takes a seat.\nYou check.'),text);
 });
 test('simultaneous busts leave a playable table with funded seats and unique identities',()=>{
   const world={calendar:{seed:2752,elapsedMs:21*5400000/24}},s=cash(world);
