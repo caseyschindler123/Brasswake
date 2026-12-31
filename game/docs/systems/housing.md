@@ -56,11 +56,21 @@ Buy **empty** display kits at a woodworker. The rack goes on a wall and the stan
 | Ornate | 2,500g | 5,000g |
 | Masterwork | 5,000g | 10,000g |
 
-Open **Furnish room** from inside the home. Place the kit, select it and choose **Fit equipment**. The placing character must own the fixture. Choose an unequipped weapon or torso armor of the matching type in that character’s Bag. A displayed item leaves the Bag, so a shortcut stays in its slot and cannot equip it. A second fit returns the original item before the new layout is installed. Take an individual item down or confirm packing the entire linked group. Return needs room for the contents. Stale choices, a wrong floor or another owner cannot exchange items.
+The three painted finishes are oak, red walnut (Ornate) and gilded blue-black wood (Masterwork). The rack and weapon follow the wall angle together. Armor sits on the shoulders with the pedestal visible below the hem.
+
+Choose **Furnish** inside the home. Place the kit, then open **Furnish** again and choose **Fit gear to** for that fixture. The placing character must own the fixture. Choose an unequipped weapon or torso armor of the matching type in that character’s Bag. A displayed item leaves the Bag, so a shortcut stays in its slot and cannot equip it. A second fit returns the original item before the new layout is installed. Take an individual item down or confirm packing the entire linked group. Return needs room for the contents. Stale choices, a wrong floor or another owner cannot exchange items.
 
 The [furnishing rules](../../src/world/housing_furnishings.js) store the complete item as a linked placement on the same floor. Stats, protection, theft, original purchase and identity travel with it. Moving or packing includes its support. Household recovery uses the same payload. The [custody checks](../../qa/rules/boundaries.test.cjs) cover full Bags, stale actions and refitting.
 
+### Display artwork
+
+The [scene painter](../../src/scene_estates.js) loads the [transparent fixture sheet](../../art/estates/household-displays.png) on first use. This 1536 × 1024 RGBA PNG ships unchanged in the [packed inventory](../../../arttools/packed_manifest.json). Its SHA-256 is `a9a20264d27806fcb69d61f1b19bea840abdc5bcdd1e5cd1382e314a58f3d255`. The 512 px columns follow the finish number in `mount-weapon-0` through `mount-weapon-2` and `mount-armor-0` through `mount-armor-2`. Each plaque uses 480 × 272 px starting at (16, 48) within its column. Each stand uses 384 × 632 px starting at (64, 336).
+
+Keep the equipment as a separate [inventory painting](../../src/character_portrait.js) so changing the fitted item replaces only that layer. The broad axe faces blade up. Turn the crossbow sideways. A robe covers the outer hanger ends above row 184 of the stand crop. The pedestal remains full width. The dark wooden wand has low contrast on oak. The [projection tests](../../qa/rules/graphics.test.cjs) check the four wall turns, crops and independent layers. The [coastal cottage journey](../../qa/journey/shore.cjs) fits a broad axe, swaps it for a crossbow and fits a robe through Furnish, checking the saved inventory.
+
 ## Decision log
+
+- 2026-12-31. Use the painted fixtures with separately fitted equipment and the original household ownership and recovery rules.
 
 - 2026-12-30. Separate the price of collectible display hardware from equipment appraisal and keep each displayed original in household custody.
 

@@ -2461,6 +2461,15 @@
     ]
   },
   {
+    "path": "art/estates/household-displays.png",
+    "sha256": "a9a20264d27806fcb69d61f1b19bea840abdc5bcdd1e5cd1382e314a58f3d255",
+    "size": 2136900,
+    "dimensions": [
+      1536,
+      1024
+    ]
+  },
+  {
     "path": "art/estates/household-materials.png",
     "sha256": "54f8b2b72b006fd2c805cc8fe4daa551ee59f19e0fd1fc9f2154e5d11d6cecf1",
     "size": 754841,

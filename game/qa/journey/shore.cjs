@@ -164,6 +164,50 @@ async function cottage(ctx) {
     .find(e=>e.name.endsWith('/art/estates/household-materials.png')).name);
   assert.ok(images.has(atlas),'Missing successful response for installed house materials');
   await checkpoint(ctx,'coastal-home');
+  // Install an empty pair in the new cottage. Use the owner's actual Furnish
+  // controls to fit, replace and check the persisted inventory transfer.
+  await page.evaluate(()=>{
+    const s=__bw.S,home=s.homes[0];
+    Scene.hop(home.x+2,home.y+2);
+    __bw.HOST.moved(...Scene.pos(),false,false);
+    const floor=Scene.householdContext().floor;
+    for(const [key,kind,x,y] of [['mount-weapon-1','wall',1.5,.5],['mount-armor-2','floor',3.5,1.5]]){
+      const {name,shape,icon}=HousingFurnishings.catalogItem(key);
+      const piece={id:key,owner:s.uid,name,shape,icon,payload:{store:'houseGoods',key,quantity:1},
+        transform:{floor,kind,x,y,turn:0,...(kind==='wall'?{face:'north'}:{})}};
+      const reason=Scene.householdCheck(piece);
+      if(reason)throw Error(reason);
+      home.furnishings.pieces.push(piece);
+    }
+    Scene.householdUpdate(home);
+    s.inv.push(__bw.makeItem('common',1,'weapon','swords',{id:'display-axe',variant:3}),
+      __bw.makeItem('legendary',3,'weapon','archery',{id:'display-crossbow',variant:27}),
+      __bw.makeItem('common',1,'armor',null,{id:'display-robe',archetype:'Travelling Robe'}));
+  });
+  await page.waitForFunction(()=>Scene.debug().viewSettled&&performance.getEntriesByType('resource')
+    .some(e=>e.name.endsWith('/art/estates/household-displays.png')));
+  await use('#furnish-entry');
+  const room=page.locator('[data-menu-page="estate.furnish"]:visible');
+  const fit=async (mount,item)=>{
+    await use(room.locator('[data-menu-action="choose-mount"][data-menu-target="'+mount+'"]'));
+    const choice=id=>room.locator('[data-menu-action="fit-item"][data-menu-target*="'+id+'"]');
+    await choice(item).waitFor();
+    assert.equal(await choice(item==='display-robe'?'display-axe':'display-robe').count(),0);
+    await use(choice(item));
+    await room.locator('[data-menu-action="choose-mount"][data-menu-target="'+mount+'"]').waitFor();
+    return page.evaluate(k=>{
+      const w=JSON.parse(localStorage.getItem(k)).worlds[0];
+      return {bag:w.slots[0].inv.map(i=>i.id).filter(id=>id.startsWith('display-')),
+        mounted:w.homes[0].furnishings.pieces.filter(p=>p.transform.kind==='fitted').map(p=>p.payload.value.id)};
+    },key);
+  };
+  assert.deepEqual((await fit('mount-weapon-1','display-axe')).mounted,['display-axe']);
+  assert.deepEqual(await fit('mount-weapon-1','display-crossbow'),
+    {bag:['display-robe','display-axe'],mounted:['display-crossbow']});
+  assert.deepEqual(await fit('mount-armor-2','display-robe'),
+    {bag:['display-axe'],mounted:['display-crossbow','display-robe']});
+  await use(room.getByRole('button',{name:'Close',exact:true}));
+  await checkpoint(ctx,'fitted-displays');
 }
 
 async function townWork(ctx) {
