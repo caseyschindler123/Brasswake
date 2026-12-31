@@ -1,5 +1,14 @@
 [
   {
+    "path": "art/ability-fx/actions.webp",
+    "size": 1226796,
+    "sha256": "47faee380ca303e1d8e51a3b253409e689bf40c5cc1bca0328951b47b774375f",
+    "dimensions": [
+      1664,
+      1768
+    ]
+  },
+  {
     "path": "art/app/icon-180.png",
     "size": 59337,
     "sha256": "5cc3437b95d93093dbce63adf46c9f6b917d61e319a855b40c13b18a5a12852e",

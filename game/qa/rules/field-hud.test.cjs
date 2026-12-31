@@ -54,6 +54,77 @@ test('Painted attacks face the projected target at all eight bearings, including
   }
 });
 
+const fx=new Function(fs.readFileSync(sourcePath('effects'),'utf8')+';return CombatVisuals')();
+const techniques=require(sourcePath('techniques'));
+const at={x:30,y:12},aim={x:34,y:12};
+function strokes(id,phase,u,{a=[24,63],b=[88,63],reduced=false,extra={}}={}){
+  const draws=[],sheet={naturalWidth:1664,naturalHeight:1768},stack=[];
+  const g={globalAlpha:1,save(){stack.push([this.x,this.y,this.angle,this.globalAlpha]);},
+    restore(){[this.x,this.y,this.angle,this.globalAlpha]=stack.pop();},
+    translate(x,y){this.x=x;this.y=y;},rotate(angle){this.angle=angle;},scale(){},
+    drawImage(image,x,y,w,h,left,top,width,height){
+      assert.equal(image,sheet);
+      assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=1664&&y+h<=1768,id+' source bounds');
+      assert.ok([this.x,this.y,width,height,left,top,this.globalAlpha].every(Number.isFinite),id+' geometry');
+      draws.push({x:this.x,y:this.y,angle:this.angle||0,width,height,src:[x,y],alpha:this.globalAlpha});
+    }};
+  const def=techniques.get(id),c=fx.cue(phase,at,aim,{...def,travel:.15,...extra});
+  assert.ok(c,id+' '+phase);
+  assert.ok(fx.draw(g,sheet,c,u,a,b,reduced,[0,1]));
+  assert.equal(stack.length,0);
+  assert.equal(g.globalAlpha,1);
+  assert.ok(draws.length,id+' missing '+phase);
+  return draws;
+}
+
+test('Every live action selects a packed painting. Heavy contacts stop turning when they land',()=>{
+  const actions=[...techniques.catalog,techniques.get('backstab'),...Object.keys(techniques.weapons).map(techniques.basic)];
+  assert.equal(actions.length,90);
+  for(const d of actions){
+    const self=d.target==='self'?{b:[24,63]}:{};
+    assert.ok(fx.profile(d.id),d.id);
+    strokes(d.id,'impact',.27,self);
+    if(d.cast)strokes(d.id,'cast',.66,self);
+  }
+  assert.equal(fx.profile('basic.invalid'),null);
+  for(const id of ['swords.cleave','axes.hew','fencing.drawn-point','maces.judgment']){
+    const main=v=>strokes(id,'impact',v).find(x=>x.width>25);
+    assert.equal(main(.16).angle,main(.52).angle,id);
+  }
+  assert.ok(strokes('basic.swords','impact',.3)[0].width<18);
+  assert.equal(fx.cue('flight',at,aim,{...techniques.basic('archery'),travel:NaN}),null);
+});
+
+test('Arrows start at the bow and point at the target. Throws rotate in flight and lock in either view',()=>{
+  for(const dx of [-1,0,1])for(const dy of [-1,0,1]){
+    if(!dx&&!dy)continue;
+    const b=[24+dx*60,63+dy*39],q0=strokes('basic.archery','flight',0,{b})[0];
+    const q1=strokes('basic.archery','flight',1,{b})[0];
+    assert.ok(Math.hypot(q0.x-24,q0.y-49)>5);
+    assert.ok(Math.abs(q0.angle-Math.atan2(q1.y-q0.y,q1.x-q0.x))<1e-6);
+    assert.equal(q1.x,b[0]);
+    for(const id of ['axes.axe-hurl','fencing.impale']){
+      const prop=(phase,u,reduced=false)=>strokes(id,phase,u,{b,reduced}).find(r=>r.src[0]>1144&&r.src[1]>1664);
+      assert.ok(prop('flight',.5).height<=12.2);
+      assert.notEqual(prop('flight',.5).angle,prop('flight',1).angle);
+      assert.equal(prop('flight',1).angle,prop('impact',.2).angle);
+      assert.equal(prop('impact',.2).angle,prop('impact',.7).angle);
+      assert.equal(prop('flight',.4,true).angle,prop('flight',1,true).angle);
+    }
+  }
+});
+
+test('Overhead, ground, return and caster effects retain their different real anchors',()=>{
+  const frame=(id,p,u)=>strokes('magery.'+id,p,u);
+  assert.ok(frame('force-wave','impact',.25).every(mark=>mark.x===24));
+  assert.ok(frame('force-wave','impact',.25)[0].width>70);
+  assert.ok(frame('meteor','flight',.3).some(mark=>mark.y<29));
+  assert.ok(frame('sunlance','cast',.45).every(mark=>mark.x===88));
+  assert.ok(frame('poison-cloud','cast',.55).every(mark=>mark.x===88));
+  assert.ok(frame('life-drain','flight',.1)[0].x>frame('life-drain','flight',.9)[0].x);
+  assert.ok(frame('fireball','flight',.1)[0].x<frame('fireball','flight',.9)[0].x);
+});
+
 test('The tracked tournament counts played days across a new year while the Journal keeps the date',()=>{
   const road=(absoluteDay,phase,status='closed')=>{
     const elapsedMs=Calendar.phaseStart(absoluteDay,phase);
