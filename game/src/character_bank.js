@@ -93,17 +93,21 @@ const CharacterBank=(()=>{
   const budget=112*1024*1024,decodeLimit=2;
   const legacyImages=typeof CrashLab!=='undefined'&&['P','S'].includes(CrashLab.mode);
   const waiting=new Map(),visible=new Set();
+  // Asynchronous load/compose callers can still hold a source after eviction.
+  const borrowedMounts=new Set();
   // Paths are from the fixed pack. Never retain an evicted image for diagnostics.
   const admitted=new Set();
   let readmissions=0,readmittedBytes=0;
   let used=0,revision=0,decoding=0,servedVisible=false,reserved=0;
   let packedSheets=0,sourceBytes=0;
+  let decodedBytes=0,peakTransientBytes=0;
   let admittedBytes=0,evictedBytes=0,evictions=0,peakBytes=0,peakDecoding=0,decodeFailures=0;
   const path=k=>CharacterData.routes[k];
   const url=k=>path(k)?'art/characters/'+path(k):null;
   function request(key,urgent){
     const p=path(key);
     if(!p){failed.set(key,Infinity);return Promise.resolve(null)}
+    if(!urgent&&p.startsWith('mounts/'))borrowedMounts.add(p);
     if(ready.has(p))return Promise.resolve(ready.get(p));
     if(active.has(p)){
       if(urgent&&waiting.has(p))visible.add(p);
@@ -142,34 +146,71 @@ const CharacterBank=(()=>{
       const size=old.width*old.height*4;
       evictions++;evictedBytes+=size;used-=size;
       ready.delete(id);
+      if(id.startsWith('mounts/')&&!borrowedMounts.delete(id))old.close?.();
     }
   }
+  // These registered sources are always copied at native resolution before
+  // scaling. Direct fractional draws (notably tack) need the HTML image path.
+  function mountSize(p){
+    if(p.startsWith('mounts/mounts/stride-'))return [1680,5072];
+    if(p.startsWith('mounts/mounts/turn-'))return [1344,4068];
+    if(p==='mounts/mounts/riders.webp'||p.startsWith('mounts/rider-'))return [2304,1152];
+  }
   async function decode(key,p){
-    let timer,expired=false,space=0;
-    function release(){reserved-=space;space=0}
+    let timer,expired=false,space=0,source=0;
+    function observe(){
+      peakTransientBytes=Math.max(peakTransientBytes,decodedBytes+reserved);
+      peakBytes=Math.max(peakBytes,used+reserved+source);
+    }
+    function release(){
+      reserved-=space;space=0;
+      decodedBytes-=source;source=0;
+    }
     try{
-      const im=new Image();
-      im.decoding='async';
-      im.src=url(key);
-      // A stalled iOS decode must not occupy one of the two slots forever.
-      // A late completion cannot enter the bank after timeout or retry.
-      const decoded=im.decode().then(()=>{
+      let im,controller;
+      async function prepare(){
+        const size=mountSize(p);
+        if(size&&typeof createImageBitmap==='function'&&typeof fetch==='function'&&typeof AbortController==='function'){
+          try{
+            controller=new AbortController();
+            const response=await fetch(url(key),{signal:controller.signal});
+            if(response.ok&&!expired){
+              const blob=await response.blob();
+              if(expired)return;
+              const bitmap=await createImageBitmap(blob);
+              if(expired||bitmap.width!==size[0]||bitmap.height!==size[1])bitmap.close();
+              else im=bitmap;
+            }
+          }catch{ /* The normal image decoder can still load this sheet. */ }
+        }
+        if(expired)return;
+        if(!im){
+          im=new Image();
+          im.decoding='async';
+          im.src=url(key);
+          await im.decode();
+        }
         if(expired)return im;
-        peakBytes=Math.max(peakBytes,used+reserved+im.width*im.height*4);
+        source=im.width*im.height*4;
+        decodedBytes+=source;
+        observe();
         if(!/^(armor|clothing)\/cloth\//.test(p))return im;
         return cloth.pack(p.split('/').pop(),im,bytes=>{
           space=bytes;reserved+=bytes;
           makeRoom(0);
-          peakBytes=Math.max(peakBytes,used+reserved+im.width*im.height*4);
+          observe();
         });
-      });
+      }
+      // One deadline spans both paths, in the same two decode slots.
+      const decoded=prepare();
       let image;
       if(typeof setTimeout==='function'){
         image=await Promise.race([decoded,new Promise((_,reject)=>{
           timer=setTimeout(()=>{
             expired=true;
             reject(Error('Character image timed out'));
-            im.removeAttribute('src');
+            controller?.abort();
+            im?.removeAttribute?.('src');
           },60000);
         })]);
       }else image=await decoded;
@@ -186,6 +227,7 @@ const CharacterBank=(()=>{
       revision++;
       return image;
     }catch{
+      borrowedMounts.delete(p);
       decodeFailures++;
       failed.set(key,Date.now()+4000);
       return null;
@@ -217,6 +259,7 @@ const CharacterBank=(()=>{
     return {pending:active.size+(motion?.pending||0),loaded:ready.size,used,reserved,sourceBytes,packedSheets,
       revision:revision+(motion?.revision||0),failed:[...failed.keys()],
       admissions:revision,evictions,admittedBytes,evictedBytes,peakBytes,readmissions,readmittedBytes,
+      transientBytes:decodedBytes+reserved,peakTransientBytes,
       decoding,queued:waiting.size,peakDecoding,decodeFailures};
   }
   return {url,image,load,compose,legacyImages,cloth,data:key=>CharacterData.data[key==='bearing'?'bearing.json':key],

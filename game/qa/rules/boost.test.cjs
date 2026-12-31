@@ -66,6 +66,25 @@ function exercise(weapon,{restore,guided=false,allowance=5}={}){
     spent:()=>spent,engaged:()=>engaged,sequence:()=>c.snapshot().sequence};
 }
 
+test('only unspent defense practice needs a pursuit check during recovery',()=>{
+  const h=exercise('swords');
+  let scans=0;
+  h.host.entities=()=>{scans++;return h.entities;};
+  for(let i=0;i<60;i++)h.c.tick(1/60,false);
+  assert.equal(scans,0);
+  h.start();h.answer(true);
+  assert.equal(h.target.combat.phase,'chase');
+  scans=0;
+  h.c.tick(.01,false);
+  h.c.tick(.01,false);
+  assert.equal(scans,2,'keep practice during the chase');
+  h.target.combat.phase='idle';
+  h.c.tick(.01,false);
+  assert.equal(scans,3,'clear practice when the last pursuer leaves');
+  h.c.tick(.01,false);
+  assert.equal(scans,3);
+});
+
 test('the HUD reads each target once, preserves book actions and rechecks a blocked attack',()=>{
   const {host,c,target,id,actor,entities,strikes}=exercise('swords');
   let scans=0,reads=0,open=true;
@@ -914,10 +933,14 @@ test('a hero spell checks the same human incident at release and impact, keeping
     const before=h.actor.mana;
     h.answer(true);
     assert.ok(h.actor.mana<before);
+    assert.equal(h.c.inFlight(h.target),true);
+    assert.equal(h.c.inFlight({}),false);
     if(expires==='cast')valid=false;
     h.c.tick(2,false);
+    assert.equal(h.c.inFlight(h.target),expires!=='cast');
     if(expires==='flight')valid=false;
     h.c.tick(.5,false);
+    assert.equal(h.c.inFlight(h.target),false);
     assert.equal(h.strikes.length,expires==='never'?1:0,expires);
     assert.equal(checks,expires==='cast'?1:2);
     assert.ok(h.actor.mana<before);

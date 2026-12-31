@@ -55,7 +55,8 @@ const CharacterField=(()=>{
   const fieldDensity=108/72;
   const pixels=im=>im.width*im.height;
   const size=im=>4*(pixels(im)+(im.detail?pixels(im.detail):0));
-  function stats(){return {motion:FieldMotion.status(),limit,budgetBytes,frames:cache.size,size:cache.size,bytes,materials:cells.size,materialLimit,assetBytes,assetLimit}}
+  let peakMountMs=null;
+  function stats(){return {peakMountMs,motion:FieldMotion.status(),limit,budgetBytes,frames:cache.size,size:cache.size,bytes,materials:cells.size,materialLimit,assetBytes,assetLimit}}
   function keep(key,image,rasterKey){
     if(!image)return null;
     if(cache.has(key))bytes-=size(cache.get(key));
@@ -495,6 +496,7 @@ const CharacterField=(()=>{
     const compare=prize && moving && breed==='highwatch-black' && (dir==='E'||dir==='W') &&
       CharacterSources.prepare(row,dir,file=>load(file.replace('approved-tack','approved-wild')));
     if(missing)return null;
+    const start=performance.now();
     const c=create(564,516);
     try{
       render(context(c),k);
@@ -509,6 +511,7 @@ const CharacterField=(()=>{
     // The farm sheets use a common baseline even on the oblique views.
     const ground=r.farm===undefined?[121,129,136,127,127,127,136,129][direction]:136;
     const m=registered(c,look,gait,1/3,282,3*ground);
+    peakMountMs=Math.max(peakMountMs,Math.round(performance.now()-start));
     if(m){
       m.mounted=true;
       if(look)mountedKeys.set(m,id);

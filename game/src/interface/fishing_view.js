@@ -153,18 +153,20 @@ const FishingView = (() => {
       }
     }
 
-    function presentation(time) {
-      const cast = state();
+    function visual() {
+      // The visibility check includes a live pursuit scan. Idle frames have no cast to show.
+      const cast=state(), now=wall(), ended=cast?null:landing?.(now);
+      if(!cast&&!ended&&!lastResult)return null;
+      if(!visible()&&!(cast?.phase==='sql'&&sqlScene?.()))return null;
+      const time=performance.now();
       const progress = cast?.phase !== 'bite' ? 0 : cast.candidate.reidGuide === true ? 0.5 :
         localWindow?.id === cast.id ? (time - localWindow.at) / sweepFor(cast) : 0;
-      const now=wall();
       if (cast?.phase === 'sql') {
         const age=lastHook?.id===cast.id ? time-lastHook.shownAt : now-cast.hookedAt;
         return savedHook(cast,age,reduced.matches);
       }
       if(cast)return { ...cast, time:Math.max(0,now-cast.startedAt), progress:Math.min(1,Math.max(0,progress)),
         answered:answer?.id===cast.id, reduced:reduced.matches };
-      const ended=landing?.(now);
       if(reeling(ended))return { ...ended, phase:'reel', time:now-ended.endedAt, duration:REEL, reduced:reduced.matches };
       return lastResult && time-lastResult.shownAt<=RESULT
         ? { ...lastResult, phase:'done', time:time-lastResult.shownAt, reduced:reduced.matches }
@@ -331,8 +333,7 @@ const FishingView = (() => {
     }
 
     return { wake, blocking, visible, activityWorkspace, activityKey,
-      currentResult: () => lastResult ?? landing?.(wall()), visual:() => visible() || state()?.phase==='sql' && sqlScene?.()
-      ? presentation(performance.now()) : null, leave, dismiss, finish };
+      currentResult: () => lastResult ?? landing?.(wall()), visual, leave, dismiss, finish };
   }
 
 

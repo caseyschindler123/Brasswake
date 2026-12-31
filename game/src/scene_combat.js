@@ -323,7 +323,13 @@
     if(!map.creatureFlights?.length)return;
     const scene=map;
     for(const flight of scene.creatureFlights){
-      if(flight.traveler)continue;
+      if(flight.traveler){
+        // Only the hunt advances this shot. Death or restore can replace its
+        // owner before the normal hunt cleanup gets a chance to retire it.
+        const quarry=flight.source?.npcHunter?.adventurer?.quarry;
+        if(huntLinks.get(quarry)?.flight!==flight)flight.done=true;
+        continue;
+      }
       if(pilgrimageBout && flight.source!==pilgrimageBout.entity){flight.done=true;continue;}
       if(host.safeGround?.(flight.source) || flight.source?.challengeBoss &&
           (flight.source.dead || flight.source.dying!=null || flight.state.phase!=='chase')){flight.done=true;continue;}
@@ -372,12 +378,20 @@
 
   function stepWatchCombat(dt){
     if(map!==world)return;
-    if(P.venueFloor || host.humanFacts?.(null,null)?.protected){
-      for(const guard of world.townWatch?.values()||[]){
-        if(!guard.watchEngaged)continue;
-        guard.watchEngaged=null;
-        guard.chase=0;
+    // Direct attacks set combat flags even if other guards get the assignment.
+    // End both together without resetting the guard's wounds or cooldowns.
+    function dismiss(guard){
+      if(!guard.watchEngaged&&!guard.chase&&!guard.engaged&&guard.combat?.phase!=='chase')return;
+      guard.watchEngaged=null;
+      guard.engaged=false;
+      guard.chase=guard.alert=0;
+      if(guard.combat?.phase==='chase'){
+        guard.combat.phase='idle';
+        guard.combat.awareness=guard.combat.lost=0;
       }
+    }
+    if(P.venueFloor || host.humanFacts?.(null,null)?.protected){
+      for(const guard of world.townWatch?.values()||[])dismiss(guard);
       return;
     }
     const law=host.humanLaw?.(), player=host.humanRef?.(null);
@@ -385,12 +399,13 @@
     const watchers=[];
     for(const guard of world.townWatch?.values()||[]){
       if(Math.hypot(guard.fx-P.fx,guard.fy-P.fy)<23)watchers.push(guard);
-      else if(guard.watchEngaged){guard.watchEngaged=null;guard.chase=0;}
+      else dismiss(guard);
     }
     for(const guard of watchers){
       const saved=host.humanRef(guard);
-      if(saved?.dead){guard.dead=true;guard.watchEngaged=null;guard.chase=0;continue;}
+      if(saved?.dead){guard.dead=true;dismiss(guard);continue;}
       if(guard.dead){
+        dismiss(guard);
         guard.dead=false;
         guard.combat=null;
         [guard.x,guard.y]=guard.watchPost;
@@ -416,18 +431,23 @@
         if(suspect)guard.watchEngaged={victim:suspect,until:law.clock+35};
       }
       const pursuit=guard.watchEngaged;
-      if(!pursuit)continue;
+      if(!pursuit){
+        // A third guard can be struck after the two responders are chosen.
+        // Keep the target in place until any committed spell or bolt resolves.
+        if(guard.engaged&&!host.combatInFlight?.(guard))dismiss(guard);
+        continue;
+      }
       const target=CriminalLaw.same(pursuit.victim,player) ? null :
         adventurerView?.actors.get(Number(pursuit.victim.id.slice(2)));
       if(target && !CriminalLaw.same(pursuit.victim,host.humanRef(target))){
-        guard.watchEngaged=null;guard.chase=0;continue;
+        dismiss(guard);continue;
       }
       const facts=host.humanFacts(guard,target);
       const person=target||P;
       if(target===undefined || host.humanRef(target)?.dead ||
           !CriminalLaw.eligibility(law,saved,host.humanRef(target),facts).lawful || facts.protected || !facts.watch || pursuit.until<=law.clock ||
           Math.hypot(guard.fx-guard.watchPost[0],guard.fy-guard.watchPost[1])>23){
-        guard.watchEngaged=null;guard.chase=0;continue;
+        dismiss(guard);continue;
       }
       // Only a chase against this character locks rest, travel and other encounters.
       guard.chase=target?0:pursuit.until-law.clock;

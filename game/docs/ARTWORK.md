@@ -57,6 +57,14 @@ At `3a57dc82`, the selection split the 6,627 tracked files in `game/art/` into 3
 
 Count sources with `git ls-tree -lr HEAD -- game/art`. Count shipped files from the built offline manifest. [Audio packaging](01_ARCHITECTURE.md#field-recordings-and-creature-voices) excludes eight retired calls and compresses creature voices, cave ambience and the market loop losslessly. Before changing a source location, follow [template recovery](character-assets/template-recovery.md) and [rebuild verification](../../REBUILD_ART.md). Stop on missing inputs or unexplained changes. An excluded file may still be the only surviving fit or comparison.
 
+## Coastal walking frames
+
+[Scene cuts](../src/scene_a.js) can take the first walking frames from [mobwalk-coast.webp](../art/mobwalk-coast.webp). The small sheet contains all 16 cells of each of six rows from [mobwalk.webp](../art/mobwalk.webp). In order, `b102`, `b103`, `b104`, `a2`, `a4` and `a5` occupy zero-based source rows 1, 2, 3, 34, 36 and 37 in [ArtData](../src/artdata.js). Preserve the original atlas for fallback, its cache coordinates and the existing native creature animations.
+
+From the repository root run `python -B arttools/pack.py --mobwalk-coast` to rebuild only this sheet from the shipped atlas. The [packer](../../arttools/pack.py) checks the source digest first. For an isolated comparison set `BW_OUT` to a managed scratch folder containing a copy of `mobwalk.webp`. Copy each decoded 1,600 × 88 RGBA strip without a mask or resizing into a 1,600 × 528 image. Save lossless WebP with `method=6` and `exact=True`. Pillow 13.0.0 and libwebp 1.6.0 produced 843,916 bytes. The full legacy rebuild keeps its [pinned dependencies](../../arttools/requirements.txt) and packs this sheet after encoding the original atlas when all six row registrations match.
+
+Check the [packed hashes](../../arttools/packed_manifest.json) with `node arttools/check_packed_art.js`. Compare all 96 native 100 × 88 cells and both diagonal projections after the 1:1 canvas cut. Chromium 159 and Windows WebKit 27.2 matched all RGBA values in these checks. A PNG control changed translucent edge colors in Chromium. One decoded copy of the small sheet uses 3,379,200 RGBA bytes. The browser may also retain the original atlas.
+
 ## Fitted shop art
 
 Seven original sheets supply 77 pieces for the town and rural plans. The two newest sheets add 18 furnishings for the training halls, offices, households and stores. The household sheet faces left in the source and has a translucent pale background. Its packing entry isolates connected pixels at alpha 242 and reflects each piece before projection. The other sheets keep the original alpha 72 cut. Use the [packing recipe](../../arttools/workshop.cjs) with the directory of originals named in [the input register](../../arttools/workshop_inputs.json). It verifies the hashes, isolates the paintings by alpha, packs eight columns of 224 px cells with a two-pixel inset, and writes `game/art/venues/workshop.webp`, the packed manifest and [ShopPaint](../src/shop_paint.js). Keep the source PNGs and prompts outside the distributed assets.
@@ -83,6 +91,8 @@ The shipped [combat-effects.png](../art/combat-effects.png) is an original 1254 
 
 ## Decision log
 
+- 2026-12-31. Pack a lossless copy of six [coastal walking rows](#coastal-walking-frames) to reduce first-use drawing work. The stadium route uses `a5` in the sixth row. Keep the original paintings, atlas and frame registrations.
+
 - 2026-12-31. Pack the approved viewer paintings once for field actions and creature attacks. Preserve the earlier combat sheet, all character poses and the original source files.
 
 - 2026-12-31. Use `game/art/ui/journal-mark.svg` for the small tab and keep the detailed seal for the paper. The owner's ink in `game/art/ui/journal-scrawl.webp` comes from built-in ImageGen original `exec-52a11472-a750-47c0-a8c7-7a273e00b16f.png`, packed at 1296 px wide with alpha and WebP quality 0.96. Center each pocket book using its painted bounds inside its 128 px cell.
@@ -91,7 +101,7 @@ The shipped [combat-effects.png](../art/combat-effects.png) is an original 1254 
 
 - 2026-12-30. Register the new painted material sheet separately from the character and legacy effect atlases.
 
-- 2026-12-30. Planned for integration. Reuse the approved textured bag with sword and scroll, character medallion and maze book on the existing field buttons. Keep source studies out of the shipped game.
+- 2026-12-30. Reuse the approved textured bag with sword and scroll, character medallion and maze book on the existing field buttons. Keep source studies out of the shipped game.
 
 - 2026-12-29. Identify the paired field pages and registrations as current distribution inputs.
 

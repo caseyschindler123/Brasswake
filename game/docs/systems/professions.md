@@ -68,6 +68,8 @@ Approach a wild animal with the required Taming skill, its preferred food and a 
 
 ## Saved work and reservations
 
+Keep [crop checkpoint recovery](saves.md#write-protection) limited to fields that can change. Current progression grants no practice at maturity. Reject abandonment if the selected home no longer belongs to the active world’s list.
+
 Household guide entitlements live in the world farm. `FieldJournal` stores character notes, encounters, older area totals and page state. `FieldTravelers` selects local reports and rare reunions using a character and day key. Scene habitat checks and the cartography view supply the range and personal layers without granting exploration. `ReidLessons` owns lesson completion and departure. The kit navigation session is transient and checked against the current actor and world on return.
 
 The profession build stores an optional version-1 `world.farm` record. It owns household gold and elapsed active time, parcels keyed by stable home and local cell, worker pay intervals, town leases and listings, field generations, seed counters, books, reservations and stable occupants. `Farm` and `FarmField` own rule transitions. `FarmScreen` validates UI sessions. Scene derives live interaction targets from those records through HOST. `S.farmGoods`, skills and temporary gear effects belong to the character. New farm data requires a reader that understands `world.farm`. A registered farm square is the durable proof of a paid or grandfathered claim. First till records the household debit and registered plot identity together. On load physical registered stall IDs determine physical capacity and the optional `legacyCapacity` field carries the earlier paid abstract spaces. Current normalization clamps aggregate capacity to these sources and preserves occupants and valid reservations.
@@ -79,6 +81,8 @@ Regional taming stores a versioned paid-attempt payload inside each relevant sig
 At 100 Tamed and zero Patience together, taming wins. In a paid field attempt, Soothe spends one serving to restore up to 30 Patience without advancing the turn or awarding skill. A spook or confirmed abandonment releases the reservation for a two-active-minute retreat.
 
 ## Decision log
+
+- 2026-12-31. Avoid cloning a whole carer at maturity and guard stale estate references.
 
 - 2026-12-31. Describe missing data and practice table constraints in plain language. Keep the assigned technique, fixtures and independent grading intact.
 

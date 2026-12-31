@@ -1005,6 +1005,7 @@
         return;
       }
       rt.failures=0;
+      if(!e&&rt.path.length&&rt.seaLink&&a.id%3===0&&!a.rb)planTravelerSeaLeg(view,a,rt);
     }
     if(!rt.path.length){
       rt.path=null;
@@ -1777,6 +1778,7 @@
     }else adventurerView?.pendingWalks?.[0]?.job?.cancel();
     if(!same||adventurerView.map!==map){
       const old=adventurerView;
+      if(old?.seaPlans?.size)cancelTravelerSeaPlans(old);
       if(old)for(const [id,e] of old.actors)travelerRemove(old,old.map,{id},e);
       if(old)for(const [id,e] of old.bodies)travelerRemove(old,old.map,{id},e);
       adventurerView={map,roster,scene:curr,actors:new Map(),bodies:new Map(),runtime:same?old.runtime:new Map(),
@@ -1837,7 +1839,10 @@
       }
     }
     view.elapsed+=dt;
-    if(view.elapsed<TRAVEL_BATCH_SECONDS)return;
+    if(view.elapsed<TRAVEL_BATCH_SECONDS){
+      if(view.seaPlans?.size)stepTravelerSeaPlans(view);
+      return;
+    }
     view.elapsed=0;
     view.walkBatch={here,searches:0};
     for(let n=0;n<8;n++){
@@ -1846,4 +1851,5 @@
     }
     view.walkBatch=null;
     if(view.pendingWalks.length&&world.cartography.navigator.search)finishRemoteWalks(view,dt,here,true);
+    if(view.seaPlans?.size)stepTravelerSeaPlans(view);
   }

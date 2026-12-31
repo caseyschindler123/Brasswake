@@ -21,14 +21,26 @@ async function run(ctx) {
   await use(play);
   await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
   await page.waitForFunction(()=>Scene.debug().viewSettled);
-  // The character bank returns null until the requested stride sheet is ready.
-  // Decode the real sheet before checking the user's other character controls.
-  await page.waitForFunction(()=>MountView.preload()?.naturalWidth>0);
-  assert.ok(await page.evaluate(async()=>{
-    const sheet=MountView.preload();
-    await sheet.decode();
-    return sheet.complete && sheet.naturalWidth>0 && sheet.naturalHeight>0;
-  }));
+  // Verify the actual idle cell in both supported decode paths. A bitmap
+  // is already decoded and has no HTML image readiness properties.
+  const stride=await page.waitForFunction(()=>MountView.preload());
+  const {width,height,solid}=await stride.evaluate(async sheet=>{
+    if(sheet instanceof HTMLImageElement){
+      await sheet.decode();
+      if(!sheet.complete||!sheet.naturalWidth||!sheet.naturalHeight)throw Error('Incomplete horse image');
+    }else if(!(sheet instanceof ImageBitmap))throw Error('Unknown horse source');
+    const tile=document.createElement('canvas');
+    tile.width=336;tile.height=352;
+    const g=tile.getContext('2d');
+    g.drawImage(sheet,1344,0,336,352,0,0,336,352);
+    const pixels=g.getImageData(0,0,336,352).data;
+    let solid=0;
+    for(let i=3;i<pixels.length;i+=4)if(pixels[i]>128)solid++;
+    return {width:sheet.width,height:sheet.height,solid};
+  });
+  await stride.dispose();
+  assert.deepEqual([width,height],[1680,5072]);
+  assert.ok(solid>1000,'a full-size source must actually paint the standing horse');
   const state=()=>page.evaluate(key=>{
     const a=JSON.parse(localStorage.getItem(key)),w=a.worlds[a.world],s=w.slots[w.cur];
     return [a.world,w.main,w.cur,s.uid,s.sk,s.attr,w.slots[0].uid,w.slots[0].progression.xp];

@@ -143,6 +143,32 @@ test('promotion cannot take visible, wounded, reserved, out-of-sight, wrong spec
   }
 });
 
+test('a painted hunt shot loses its owner on a player kill and cannot hang or hit the player',()=>{
+  const combat=fs.readFileSync(path.resolve(__dirname,'../../src/scene_combat.js'),'utf8');
+  for(const replaced of [false,true]){
+    const {a,scene,context,foes,hunter,tick,map,art}=expedition({distance:4});
+    const advance=vm.runInNewContext(combat.slice(combat.indexOf('  function stepCreatureFlights'),
+      combat.indexOf('  function otherSignatureAttack'))+'\nstepCreatureFlights',context);
+    tick(0,hunter);
+    foes[0].visible=true;
+    tick(.36,hunter);tick(.9,hunter);tick(.01,hunter);
+    const [shot]=map.creatureFlights;
+    assert(shot.traveler&&!shot.done);
+    const position=[...shot.at];
+    advance(.2);
+    assert.equal(map.creatureFlights[0],shot);
+    assert.deepEqual(shot.at,position,'hunt simulation owns projectile timing');
+    if(replaced)a.quarry=structuredClone(a.quarry);
+    else{
+      assert(Adventurers.die(a,true));
+      scene.travelerRelease(hunter);
+    }
+    advance(.01);
+    assert.equal(map.creatureFlights.length,0);
+    assert(!art.includes('land'));
+  }
+});
+
 test('live imp consumes mana after a real windup, and a wall stops the launched shot',()=>{
   const {a,context,foes,hunter,tick,drops,art,map}=expedition({distance:4});
   tick(0,hunter);

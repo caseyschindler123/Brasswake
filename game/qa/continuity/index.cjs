@@ -857,6 +857,10 @@ async function arrivalRecovery(env) {
   assert.equal(report.saved,true);
   assert.ok(report.sessions.length>=2);
   const prior=report.sessions.at(-2);
+  assert.equal(prior.lifecycle.pageshow[1],0,'Fresh document after entry');
+  assert.ok(prior.lifecycle.pagehide[0]>=prior.lifecycle.pageshow[0],'Trusted departure retained across reload');
+  assert.ok(prior.art.length>0&&prior.art.length<=6);
+  assert.deepEqual(prior.art.map(r=>r[0]),prior.rows.filter(r=>r[1]==='sample').map(r=>r[0]));
   assert.ok(prior.rows.some(r=>r[1]==='stall'));
   assert.ok(prior.rows.some(r=>r[1]==='wake'&&r[report.columns.indexOf('wakes')]>0));
   assert.ok(prior.rows.some(r=>r[1]==='paused'&&r[report.columns.indexOf('draws')]>0));

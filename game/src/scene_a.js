@@ -82,7 +82,26 @@ const Scene = (() => {
     const {file,open}=LandmarkArt[type+'-'+r];
     return open?[file,open]:[file];
   }), VenueArt.image, 'venues/town-trade.webp', 'venues/workshop.webp', 'venues/ascent.webp', 'venues/descent.webp', 'kit/k1.webp'];
-  function cut(name, x, y, w, h) { const key = name + ':' + x + ',' + y; if (ACUT[key]) return ACUT[key]; const c = mk(w, h); c.getContext('2d').drawImage(IMG[name].im, x, y, w, h, 0, 0, w, h); c.hr = 1; return ACUT[key] = c; }
+  // Preserve original coordinates as the only cache key, including when
+  // the smaller optional source finishes after a creature is on screen.
+  const coastWalk='mobwalk-coast.webp',coastRows=[1,2,3,34,36,37];
+  function cut(name,x,y,w,h){
+    const key=name+':'+x+','+y;
+    if(ACUT[key])return ACUT[key];
+    const start=name==='mobwalk.webp'?performance.now():null;
+    let source=IMG[name].im;
+    if(name==='mobwalk.webp'&&w===100&&h===88&&have(coastWalk)){
+      const im=IMG[coastWalk].im,row=coastRows.indexOf(y/h);
+      if(row!==-1&&im.naturalWidth===16*w&&im.naturalHeight===coastRows.length*h){
+        source=im;y=row*h;
+      }
+    }
+    const c=mk(w,h);
+    c.getContext('2d').drawImage(source,x,y,w,h,0,0,w,h);
+    if(start!==null)noteCreaturePaint(start);
+    c.hr=1;
+    return ACUT[key]=c;
+  }
   const lw = im => im.hr ? im.width / K : im.width, lh = im => im.hr ? im.height / K : im.height;   // art is stored at canvas resolution
   function artHero(look) { if (!have('chars.webp')) return null; const C = AD.chars, row = i => [0, 1, 2, 3].map(f => cut('chars.webp', (i * 4 + f) * C.cw, look * C.ch, C.cw, C.ch)); return { f: row(0), l: row(1), s: row(2), b: row(3), art: 1 }; }
   function artFolk(k) { const C = AD && AD.chars, q = C && C.npc[k]; if (!q || !have('chars.webp')) return null; const c = cut('chars.webp', q[0] * C.cw, q[1] * C.ch, C.cw, C.ch); return { f: [c], b: [c], s: [c], art: 1 }; }
@@ -259,6 +278,8 @@ const Scene = (() => {
       tasks.push(['Game fonts',()=>Promise.all(faces.map(font=>document.fonts.load(font))).then(()=>true)]);
     }
     return preloadFiles(first,tasks,prog).then(() => {
+      // No progress dependency, retry loop or invalidation of existing art.
+      if(r===1&&M.walk)img(coastWalk,false,false);
       prepareRegionArt();
       if(backgroundStarted)return;
       backgroundStarted=true;

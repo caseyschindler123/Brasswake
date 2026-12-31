@@ -144,11 +144,17 @@
   function marketBridgeTick(dt) {
     const bridge=map.marketDrawbridge;
     if(!bridge||!MarketDrawbridge.covers(bridge,P.fx,P.fy,38))return;
+    const hull=marketHullInSpan(bridge,true);
+    // Walkers only block lifting. Keep advancing linger and closing on quiet ticks.
+    if(!bridge.requested&&!hull){
+      MarketDrawbridge.step(bridge,dt,false,false);
+      return;
+    }
     const overlaps=(x,y)=>MarketDrawbridge.covers(bridge,x,y,Movement.radius);
     const walkers=map.ents.filter(e=>!e.hidden&&!e.dead&&!e.venueFloor&&
       (overlaps(e.fx,e.fy)||overlaps(e.tx,e.ty)));
     MarketDrawbridge.step(bridge,dt,(!P.boatId&&!P.venueFloor&&overlaps(P.fx,P.fy))||walkers.length>0,
-      marketHullInSpan(bridge,true));
+      hull);
     if(!bridge.demand||bridge.angle!==0)return;
     // The piloting loop normally leaves town actors paused. Keep anyone
     // already on the span walking to their bank before lifting the leaves.
@@ -507,9 +513,10 @@
     const background=back.getContext('2d'),foreground=front.getContext('2d');
     const paint=g.getImageData(0,0,...size),depth=mask.getImageData(0,0,...size).data;
     const behind=background.createImageData(...size),ahead=foreground.createImageData(...size);
-    for(let i=0;i<paint.data.length;i+=4){
-      const layer=depth[i+3]>=128?ahead:behind;
-      layer.data.set(paint.data.subarray(i,i+4),i);
+    const rgba=paint.data;
+    for(let i=0;i<rgba.length;i+=4){
+      const layer=depth[i+3]>=128?ahead.data:behind.data;
+      layer[i]=rgba[i];layer[i+1]=rgba[i+1];layer[i+2]=rgba[i+2];layer[i+3]=rgba[i+3];
     }
     background.putImageData(behind,0,0);
     foreground.putImageData(ahead,0,0);
@@ -565,12 +572,17 @@
     return exit.near&&exit.at>0&&exit.at<1?exit.at:null;
   }
 
-  function skiffCoversCast(x,y) {
+  function skiffCastPose() {
     const boat=ownedHull();
-    if(!boat)return false;
+    if(!boat)return null;
     const {dx,dy,cx,cy}=skiffPlacement(boat,P.fx,P.fy,true);
+    return {dx,dy,cx,cy,hull:PersonalBoats.classOf(boat.hull)};
+  }
+
+  function skiffCoversCast(x,y,pose=skiffCastPose()) {
+    if(!pose)return false;
+    const {dx,dy,cx,cy,hull}=pose;
     const px=x+.5-cx,py=y+.5-cy;
-    const hull=PersonalBoats.classOf(boat.hull);
     return Math.abs(px*dx+py*dy)<hull.length/2+.12&&
       Math.abs(-px*dy+py*dx)<hull.beam/2+.12;
   }

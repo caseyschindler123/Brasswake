@@ -1156,10 +1156,14 @@
   // In the oblique town projection, the long axis of a diagonal profile
   // recedes into the ground plane while the legs and posts remain upright.
   const projectedProfiles = new WeakMap();
+  function noteCreaturePaint(start){
+    peakCreatureMs=Math.max(peakCreatureMs,Math.round(performance.now()-start));
+  }
   function projectCreatureProfile(image, slope) {
     let poses = projectedProfiles.get(image);
     if (!poses) projectedProfiles.set(image, poses = new Map());
     if (poses.has(slope)) return poses.get(slope);
+    const start=performance.now();
     const pad = Math.ceil(image.width * Math.abs(slope) / 2);
     const canvas = mk(image.width,image.height + 2 * pad);
     const ctx = canvas.getContext('2d');
@@ -1171,6 +1175,7 @@
     canvas.originX = center;
     canvas.originY = image.height + pad;
     poses.set(slope,canvas);
+    noteCreaturePaint(start);
     return canvas;
   }
   const CREATURE_SCALES=new WeakMap();
@@ -1184,6 +1189,7 @@
       return scale*Math.max(ratio,.5/height);
     }
     if(CREATURE_SCALES.has(sprite))return Math.max(scale*ratio,CREATURE_SCALES.get(sprite));
+    const start=performance.now();
     const frames=new Set([sprite.f,sprite.dl,sprite.l,sprite.ul,sprite.b,sprite.ur,sprite.s,sprite.dr].flat().filter(Boolean));
     const heights=[...frames].map(frame=>{
       const {top,bottom}=actorBounds(frame);
@@ -1191,6 +1197,7 @@
     }).filter(n=>n>0);
     const floor=heights.length?CREATURE_MIN_HEIGHT/Math.min(...heights):scale;
     CREATURE_SCALES.set(sprite,floor);
+    noteCreaturePaint(start);
     return Math.max(scale*ratio,floor);
   }
   function actorEdge(image){
@@ -1352,6 +1359,7 @@
     if(world?.chunks)ProjectedTerrain.release(world.chunks);
     for(const m of new Set([world,map]))if(m&&m.chunks){for(const c of m.chunks.values())c.width=c.height=0;m.chunks.clear();}
     if(world?.mini)world.mini.width=world.mini.height=0;
+    if(adventurerView?.seaPlans?.size)cancelTravelerSeaPlans(adventurerView);
     adventurerView=roadDirections=null;
     fishingDisplayCache=fishingTargetsCache=fishingIceProbe=fishingMealCache=null;
     shoreArc=rangeHeading=rangeStroke=null;
@@ -5834,8 +5842,8 @@
   }
   let fishingGamepad = [false,false,false];
 
-  function fishingGeometry(x,y,origin,includeDistant=false) {
-    if (isSwimming() || P?.boatId && skiffCoversCast(x,y)) return null;
+  function fishingGeometry(x,y,origin,includeDistant=false,pose) {
+    if (isSwimming() || P?.boatId && skiffCoversCast(x,y,pose)) return null;
     const water=sceneFishableWater({x,y},origin,includeDistant);
     return water?.bodyId ? {...water,x,y} : null;
   }
@@ -5859,15 +5867,17 @@
     const cache=fishingTargetsCache, spent=host.fishingWaterRecord?.();
     const iceRevision=world.hydrology?.iceRevision;
     if(cache?.player===P&&cache.x===P.x&&cache.y===P.y&&cache.boat===P.boatId&&cache.spent===spent&&cache.iceRevision===iceRevision&&now<cache.until){
-      const time=Date.now();
+      const time=Date.now(), pose=P.boatId&&cache.targets.length?skiffCastPose():null;
       return cache.targets.filter(water=>water.patchExpires>time&&
-        !host.fishingCellSpent?.(water.patchCell.join(','),time)&&(!P.boatId||!skiffCoversCast(water.x,water.y)));
+        !host.fishingCellSpent?.(water.patchCell.join(','),time)&&(!P.boatId||!skiffCoversCast(water.x,water.y,pose)));
     }
     const reachable=[], lanes=new Set();
     const origin=typeof sceneFishingOrigin==='function' ? sceneFishingOrigin() : undefined;
     if (origin===null) return [];
+    // Fit the hull once per survey. Player input still resolves a fresh pose.
+    const pose=P.boatId?skiffCastPose():null;
     for(const [dx,dy] of fishingShoreOffsets){
-      const water=fishingGeometry(P.x+dx,P.y+dy,origin);
+      const water=fishingGeometry(P.x+dx,P.y+dy,origin,false,pose);
       if (water) {
         reachable.push(water);
         lanes.add(water.y*world.w+water.x);
@@ -5890,7 +5900,7 @@
     const visible=new Set(), targets=[], time=Date.now();
     const local=fishingTargetsCache;
     const lanes=local?.player===P&&local.x===P.x&&local.y===P.y&&local.boat===P.boatId?local.lanes:null;
-    let scanned=false;
+    let scanned=false,pose;
     for(let y=top;y<=bottom;y+=size)for(let x=left;x<=right;x+=size){
       const key=y*world.w+x;
       visible.add(key);
@@ -5925,7 +5935,7 @@
         if(x<minX-1||x>maxX+1||y<minY-1||y>maxY+1)continue;
         const cellKey=target.patchCell.join(',');
         if(patchExpires>time&&!(host.fishingCellSpent?.(cellKey,time)??(spent?.[cellKey]>time))&&!lanes?.has(y*world.w+x)&&
-          (!P.boatId||!skiffCoversCast(x,y)))targets.push(target);
+          (!P.boatId||!skiffCoversCast(x,y,pose??=skiffCastPose())))targets.push(target);
       }
     }
     for(const key of blocks.keys())if(!visible.has(key))blocks.delete(key);
@@ -7883,7 +7893,7 @@
     }
     return c.toDataURL();
   }
-  let frameCapture = null;
+  let frameCapture = null,peakCreatureMs=null;
   let deliveredFrames=0, completedSteps=0, completedDraws=0, stalls=0, wakes=0;
   function crashState(){
     // Nominal RGBA pixels of loaded scene sheets, sampled only on request.
@@ -7897,7 +7907,7 @@
     const counters=typeof canvasTotals==='undefined'?null:canvasTotals;
     const buildingBuilds=typeof TallyportArchitecture==='undefined'?null:TallyportArchitecture.stats(true).builds;
     const region=typeof regionalCacheStats==='undefined'?null:regionalCacheStats();
-    return {running,moving:!!P?.moving,queued:!!raf,pending:!!map?.pending,fadePct:Math.round(fade*100),
+    return {running,peakCreatureMs,moving:!!P?.moving,queued:!!raf,pending:!!map?.pending,fadePct:Math.round(fade*100),
       terrainBuilds:counters?.terrainBuilds,terrainFallbacks:counters?.terrainFallbacks,
       regionalBuilds:region?region.builds+region.surfaceBuilds:null,
       canvasAllocs:counters?.canvasAllocs,canvasAllocBytes:counters?.canvasAllocBytes,buildingBuilds,
@@ -9550,7 +9560,7 @@
     pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? findSceneEntity(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({
       ...(new URLSearchParams(location.search).has('visual_test')&&{environmentFixture:fixture=>{environmentFixture=fixture;clearEnvironment();},
         environmentLight:phase=>{if(phase===null||phase>=0&&phase<1)environmentPhaseOverride=phase;return {phase:environmentPhaseOverride??environmentCalendar?.fraction??clock,ambient:environmentAmbient,particles:parts.length,night:environmentLight.night,interior:environmentInterior,settings:SeasonalEnvironment.settings(),snow:environmentSnowAt(curReg),season:environmentCalendar?.season};}}),
-      townWindowSegments,
+      townWindowSegments, crashWaypoints,
       townSolids:(room,venue)=>[...new Set([...floorSolidIndex(room,venue).values()].flat())]
         .map(({furnishing,points})=>({furnishing,points:points.map(p=>p.slice())})),
       ...(new URLSearchParams(location.search).has('visual_test')&&{kellConditions:conditions=>{

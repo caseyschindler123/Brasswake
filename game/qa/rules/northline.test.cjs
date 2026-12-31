@@ -11,6 +11,58 @@ before(async()=>{
   Engine.init(SQL,World);
 });
 
+function reportingFixture(){
+  const open=new Set();
+  let prepared=0,rows=1;
+  class Database extends SQL.Database{
+    constructor(bytes){super(bytes);open.add(this);}
+    prepare(...args){prepared++;return super.prepare(...args);}
+    close(){open.delete(this);return super.close();}
+  }
+  const catalog={tables:['fruit'],guide:{fruit:{id:1,row:'items',key:'id'}},
+    setup:()=>'CREATE TABLE fruit(id INTEGER PRIMARY KEY);INSERT INTO fruit VALUES '+
+      Array.from({length:rows},(_,i)=>'('+(i+1)+')').join(',')};
+  const source=require('node:fs').readFileSync(require.resolve('../../src/engine.js'),'utf8');
+  const engine=new Function('Learning','module',source+';return Engine')({company:catalog});
+  function init(count){
+    rows=count;
+    engine.init({Database},{build:()=>new Database()});
+  }
+  return {engine,init,open,prepares:()=>prepared};
+}
+
+test('a reporting atlas reads immutable metadata once, and keeps practice and caller changes private',()=>{
+  const {engine,init,prepares,open}=reportingFixture();
+  init(1);
+  const first=engine.atlas(),known=structuredClone(first);
+  first[0].cols[0].name='changed';first[0].cols.pop();first[0].count=9;first.pop();
+  const before=prepares();
+  assert.deepEqual(engine.atlas(),known);
+  assert.equal(prepares(),before);
+  engine.runSandbox('DELETE FROM fruit');
+  assert.equal(engine.runSandbox('SELECT COUNT(*) FROM fruit').rows[0][0],0);
+  assert.equal(engine.peek('fruit').rows.length,1);
+  engine.resetSandbox();
+  assert.deepEqual(engine.atlas(),known);
+  const readers=[...open];
+  init(2);
+  assert.equal(engine.atlas()[0].count,2);
+  assert(readers.every(db=>!open.has(db)));
+});
+
+test('failed scratch setup releases its database and a live exercise stays open until closed',()=>{
+  const {engine,init,open}=reportingFixture();
+  init(1);
+  const count=open.size;
+  assert.throws(()=>engine.scratch('CREATE TABLE'));
+  assert.equal(open.size,count);
+  const session=engine.scratch('CREATE TABLE words(word TEXT)');
+  assert.equal(open.size,count+1);
+  assert.deepEqual(session.read('SELECT * FROM words').rows,[]);
+  session.close();
+  assert.equal(open.size,count);
+});
+
 test('Northline reporting extract matches the field guide and stock controls',()=>{
   const db=new SQL.Database();
   try {

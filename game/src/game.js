@@ -5390,9 +5390,10 @@
     return true;
   }
   function resumeHumanDemand() {
-    if(F || activePursuit() || registeredMenus?.current() || openingPresentation())return;
-    const victim=humanRef(null), law=humanLaw();
-    const demand=CriminalLaw.nextDemand(law,victim);
+    if(F)return;
+    const law=humanLaw();
+    if(!law.demands.length || activePursuit() || registeredMenus?.current() || openingPresentation())return;
+    const demand=CriminalLaw.nextDemand(law,humanRef(null));
     if(!demand || !Scene.viewSettled())return;
     const bandit=humanEntity(demand.bandit.id);
     if(!bandit || !CriminalLaw.same(demand.bandit,humanRef(bandit)))return;
@@ -15108,7 +15109,9 @@
   function abandonHouse(id){
     const home=homeById(id);
     if(!home||CE?.hid!==id||CE.kind!=='myhome'||!farmReach(CE)||Scene.inInterior())return;
-    const world=houseWorld(), farm=farmState();
+    const world=houseWorld(), index=world.homes.indexOf(home);
+    if(index<0)return;
+    const farm=farmState();
     if(!HousingFurnishings.editable(home))return toast('Open this save with the game version that furnished it.');
     if(farm.parcels[id]||Object.values(home.stalls||{}).length||farm.chests[id])return toast('This estate still supports a farm. Remove its farm installations before abandoning it.');
     const displays=HousingFurnishings.pieces(home);
@@ -15117,7 +15120,7 @@
       const packed=(home.chest||[]).map(item=>({id:crypto.randomUUID(),name:item.name,icon:item.ic,payload:{store:'inv',value:item}}));
       world.householdRecovery=[...HousingFurnishings.recovery(world),...displays,...packed];
       if(world.atlas?.homeId===id)world.atlas={...world.atlas,homeId:null};
-      world.homes.splice(world.homes.indexOf(home),1);
+      world.homes.splice(index,1);
       return true;
     });
     if(result!==true)return toast(result);
@@ -16469,7 +16472,7 @@
   }
   // Keep only coarse local evidence. Never serialize an error, URL, account or location.
   let crashLog, crashNavigation, crashController;
-  function observeCrash(){
+  function observeCrash(event){
     const scene=sceneUp?Scene.crashState():{};
     const images=CharacterBank.status(), frames=CharacterField.stats(), strips=frames.motion;
     const phase=entry?'loading':openingPresentation()?'picker':startupPending?'startup':
@@ -16480,6 +16483,9 @@
       stripPending:strips.pending,painterClosed:strips.closed,
       painterStarts:strips.starts,painterAwake:strips.awake,stripRequests:strips.requested,
       stripFailures:strips.failed.length,frameBytes:frames.bytes,materialBytes:frames.assetBytes,
+      ...(event==='sample'&&{workerPeakBytes:strips.workerPeakBytes,lastJobType:strips.lastJobType,
+        lastJobAgeMs:strips.lastJobAgeMs,transientBytes:images.transientBytes,peakTransientBytes:images.peakTransientBytes,
+        peakMountMs:frames.peakMountMs}),
       worker:strips.method==null?null:strips.method==='worker',
       navigation:crashNavigation,controlled:crashController?!!crashController.controller:null,
       admittedBytes:images.admittedBytes,evictedBytes:images.evictedBytes,peakBytes:images.peakBytes,
@@ -16489,17 +16495,22 @@
   }
   function startCrashLog(){
     if(PracticeBoot.active)return;
+    let discarded;
+    try { discarded=document.wasDiscarded; } catch { /* Optional on this browser. */ }
     try {
       crashController=navigator.serviceWorker;
       const type=performance.getEntriesByType('navigation')[0]?.type;
       crashNavigation=['navigate','reload','back_forward','prerender'].indexOf(type);
     } catch { /* Standalone browsers may restrict these signals. */ }
-    crashLog=CrashRecorder.open({storage:()=>localStorage,origin:performance.timeOrigin,
+    crashLog=CrashRecorder.open({storage:()=>localStorage,origin:performance.timeOrigin,discarded,
       now:()=>performance.now(),build:document.querySelector('meta[name="brasswake-release"]')?.content||'',
       standalone:navigator.standalone===true||matchMedia('(display-mode: standalone)').matches,observe:observeCrash});
     crashLog.record('boot');
     crashController?.addEventListener('controllerchange',()=>crashLog.record('controller'));
-    document.addEventListener('visibilitychange',()=>crashLog.record(document.hidden?'hidden':'visible'));
+    // Capture the transition before the departure save in the bubble listener.
+    document.addEventListener('visibilitychange',event=>{
+      if(event.isTrusted)crashLog.record(document.hidden?'hidden':'visible');
+    },true);
     let landscape=innerWidth>innerHeight;
     window.addEventListener('resize',()=>{
       if(landscape===(innerWidth>innerHeight))return;
@@ -16512,13 +16523,15 @@
     },2000);
   }
   const faultTimes = new Map();
-  function recordFault(kind) {
+  function recordFault(kind,transition) {
     try {
       if (PracticeBoot.active) return;
+      // Keep every real page transition, even a quick back/forward pair.
+      if(transition?.isTrusted)crashLog?.record(kind,transition.persisted);
       const now = Date.now();
       if (kind!=='stall' && kind!=='wake' && now - (faultTimes.get(kind)||0) < 5000) return;
       faultTimes.set(kind,now);
-      if(kind!=='active')crashLog?.record(kind);
+      if(!transition&&kind!=='active')crashLog?.record(kind);
       const key = 'brasswake.diagnostics', chars = CharacterBank.status();
       const previous = JSON.parse(localStorage.getItem(key)||'[]');
       const events = Array.isArray(previous) ? previous.filter(e =>
@@ -16533,8 +16546,8 @@
   }
   window.addEventListener('error',()=>recordFault('error'));
   window.addEventListener('unhandledrejection',()=>recordFault('rejection'));
-  window.addEventListener('pageshow',()=>recordFault('pageshow'));
-  window.addEventListener('pagehide',()=>recordFault('pagehide'));
+  window.addEventListener('pageshow',event=>recordFault('pageshow',event));
+  window.addEventListener('pagehide',event=>recordFault('pagehide',event));
   // A process kill may give the page no final callback. Retain a recent
   // in-play sample without pushing earlier failures out of the log.
   setInterval(()=>{
@@ -16660,6 +16673,7 @@
       if(day?.stage==='hunt'&&day.approachOffered&&!day.approach)fitPanel();
     },
     fieldTarget:()=>Combat.targetEntity(),
+    combatInFlight:e=>Combat.inFlight(e),
     fieldLoadout:()=>[Techniques.basic(activeDiscipline()||'swords')?.id,...quickSlots().filter(ref=>ref?.kind==='action').map(ref=>ref.id)],
     guardTarget:()=>F?.live&&F.ent&&!F.ent.dead?F.ent:null,
     bowPreparation:()=>F?.live && F.st==='prompt' && F.definition?.discipline==='archery' && F.ent ? F : null,
@@ -18761,13 +18775,20 @@
     if(otherWalk)CareerContracts.credit(careers,S.uid,otherWalk);
     if(settled||grown.length){
       const world=A.worlds[A.world], oldSlot=world.slots[world.cur], skillSnapshots=new Map();
+      const revision=A.rev,savedAt=A.at,actorRevision=S.rev,actorAt=S.at;
       for(const plant of grown){
         const actor=plant.carer===S.uid?S:A.slots.find(c=>c?.uid===plant.carer);
-        if(!actor)continue;
-        if(!skillSnapshots.has(actor))skillSnapshots.set(actor,structuredClone(actor));
+        // Current progression awards no practice here. Only undo legacy gains:
+        // replacing the actor would detach homes, the codex and pending map reveals.
+        if(!actor||actor.progression?.era===1)continue;
+        if(!skillSnapshots.has(actor)){
+          const {sk,attr,skillModes,attrModes,hp,mana,stamina}=actor;
+          skillSnapshots.set(actor,structuredClone({sk,attr,skillModes,attrModes,hp,mana,stamina}));
+        }
         farmGain(actor,'farming',Farm.crops[plant.id].gate,1);
       }
       if(!save()){
+        A.rev=revision;A.at=savedAt;S.rev=actorRevision;S.at=actorAt;
         for(const [actor,snapshot] of skillSnapshots)Object.assign(actor,snapshot);
         world.farm=before; world.slots[world.cur]=oldSlot;
         return;

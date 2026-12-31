@@ -1,81 +1,202 @@
 {
-  "live": "d2d17653482831709e2892fe0705fbae323cec4b",
-  "inputs": "e5ee42e84b5fdc6a27fca416bb812245161513bfc39ab388dbf9829dddd340ac",
+  "live": "5acaf949196730f971ba6d8e21a15fcad3cfe312",
+  "inputs": "af7cd014c7f4203a85004d40a2edcae1e90bfb58974db19f788f039c062e3ad2",
   "templates": [
     {
-      "guide": "menus",
-      "example": "game/src/interface/menu_shop_host.js",
-      "reason": "The existing banker checks the active contact, actor and world, then transfers the quoted stack through an atomic save. Both taps and drags use it."
+      "guide": "assets",
+      "example": "game/docs/CREATURE_ANIMATION.md",
+      "reason": "Keep each creature cell, registration, source order and directional projection on the existing native crop path."
     },
     {
-      "guide": "menus",
-      "example": "game/src/interface/menu_bag.js",
-      "reason": "Players move items with the shipped Bag gesture and proportional positions. The counter shows two independent containers and retains the existing quantity tools."
+      "guide": "assets",
+      "example": "game/docs/character-assets/measurements/mounted-field-fit.md",
+      "reason": "Retain the fitted mount, tack, rider and hoof composition. Only change how native tiles are made ready."
     },
     {
-      "guide": "menus",
-      "example": "game/src/menu_sql_workbench.js",
-      "reason": "The shared SQL editor owns the keyboard gesture, current selection and draft that Assist uses across practice and combat."
+      "guide": "npcs",
+      "example": "game/src/scene_b.js",
+      "reason": "Use existing traveler updates, scene lifetimes, pursuit and recovery ownership. The tests exercise the same collision and departure rules."
     }
   ],
   "dialogue": {
-    "revision": "3a153d091391db362850f8c3d3bda3424d2a9afdd1a4d3138c5256b1fbcd16d1",
-    "unaffected": "Only input, inventory presentation, SQL hints and a dungeon overlay change. The banker conversation and guide steps keep their words and outcomes. The service check follows the existing gold lesson into the tower invitation."
+    "revision": "c8ea74f005968df624f6f2a770d8d5f2c0b1e23eccac1662e2619b39d170e108",
+    "unaffected": "The changes are confined to drawing, observation, route preparation, existing combat state, fishing geometry, checkpoint recovery and SQL connection lifetime. No scripted text, speakers, choices or consequences of a dialogue branch change."
   },
   "changes": [
     {
       "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_bank.js",
-        "game/src/interface/menu_components.js",
-        "game/src/interface/menu_inventory.css",
-        "game/src/interface/menu_inventory.js",
-        "game/src/interface/menu_shop.js",
-        "game/src/interface/menu_shop_host.js"
+        "arttools/packed_manifest.json",
+        "game/art/",
+        "game/src/scene_a.js",
+        "game/src/scene_b.js"
       ],
-      "guide": "systems/inventory.md",
-      "before": "Each tab shows one slot grid with a single transfer action.",
-      "after": "Drag a stack across to transfer it all.",
-      "why": "The protected banker journey exercises amount controls, deposits, withdrawals, overlap and organization in the same registered service. The counter rule tests also reject a stale quote, wrong direction and full storage. Checked inventory, menus, the old banker lesson and trade guidance for tab instructions. Selecting gold in Bag and choosing All and Deposit still works."
+      "guide": "artwork/field.md",
+      "before": "",
+      "after": "A late copy never replaces an existing frame",
+      "why": "Six common coastal walking rows are an optional smaller copy of existing pixels. The original atlas stays available if loading fails or play begins early."
     },
     {
       "paths": [
-        "game/src/interface/menu_bank.js",
-        "game/src/interface/menu_shop_host.js"
+        "game/src/character_bank.js",
+        "game/src/character_field.js"
+      ],
+      "guide": "artwork/characters.md",
+      "before": "",
+      "after": "Copy native pixels to the usual tile or identity canvas before scaling",
+      "why": "Avoid decoding large stride, turn and seated rider sheets during a draw. Keep direct scaling and fitting unchanged, bound concurrent requests and discard stale completions."
+    },
+    {
+      "paths": [
+        "game/src/core/crash_recorder.js",
+        "game/src/game.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "",
+      "after": "Departure recording runs before the game saves",
+      "why": "Observe trusted page transitions independently of error throttling. Keep the last available departure when normal rows rotate out."
+    },
+    {
+      "paths": [
+        "game/src/core/crash_recorder.js",
+        "game/src/game.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "",
+      "after": "The recorder drops whole older launches as needed",
+      "why": "Ensure the next launch can still read the previous observations, including when the counters and retained sessions are large."
+    },
+    {
+      "paths": [
+        "game/src/character_bank.js",
+        "game/src/character_field.js",
+        "game/src/core/crash_recorder.js",
+        "game/src/game.js",
+        "game/src/rendering/field_strips.js",
+        "game/src/scene_a.js",
+        "game/src/scene_b.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "These counters do not include its internal surfaces.",
+      "after": "The original 53 columns exclude the painter’s internal surfaces",
+      "why": "Add separate numeric observations of painter stores, job age, temporary decoder work and uncached draw times without new polling or exposing player data."
+    },
+    {
+      "paths": [
+        "game/src/scene_adventurers.js",
+        "game/src/scene_b.js",
+        "game/src/scene_traveler_boats.js"
+      ],
+      "guide": "world/settlements.md",
+      "before": "",
+      "after": "A sea search takes at most 512",
+      "why": "Share the normal traveler budget with water planning before departure. Verify identity, endpoint, ice and occupancy afresh at boarding and retain immediate search when necessary."
+    },
+    {
+      "paths": [
+        "game/src/scene_adventurers.js",
+        "game/src/scene_b.js",
+        "game/src/scene_traveler_boats.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "",
+      "after": "Release pending work on scene changes and teardown",
+      "why": "A crossing prepared on one map must never be used by a different scene or transferred through saves."
+    },
+    {
+      "paths": [
+        "game/src/scene_personal_boats.js"
+      ],
+      "guide": "artwork/field.md",
+      "before": "",
+      "after": "Copy the four color bytes of each hull pixel directly",
+      "why": "Preserve layer order and visible boat pixels without allocating a view of the source on each copy."
+    },
+    {
+      "paths": [
+        "game/src/interface/fishing_view.js",
+        "game/src/scene_b.js",
+        "game/src/scene_personal_boats.js",
+        "game/src/scene_seasonal_surface.js"
+      ],
+      "guide": "systems/fishing.md",
+      "before": "",
+      "after": "Reuse the hull pose for each coverage check",
+      "why": "Fit once for a survey, recheck active input and refresh distant targets on ice changes. Skip the hidden pursuit scan for idle fishing."
+    },
+    {
+      "paths": [
+        "game/src/scene_combat.js"
+      ],
+      "guide": "systems/combat.md",
+      "before": "",
+      "after": "A traveler projectile belongs to the current hunt",
+      "why": "Remove stale projectiles after their hunt ends while leaving the current attack and its recovery timing intact."
+    },
+    {
+      "paths": [
+        "game/src/combat/combat_controller.js"
+      ],
+      "guide": "systems/combat.md",
+      "before": "",
+      "after": "Recovery checks for a pursuer only while a nonzero quality is pending",
+      "why": "Retain the pending quality for defense and skip repeated scans when there is no value to resolve."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/scene_combat.js"
+      ],
+      "guide": "systems/law.md",
+      "before": "",
+      "after": "When a watch assignment ends, clear the guard’s engagement",
+      "why": "Resume duty after an unassigned attack resolves. Inspect the roster for pursuit only if a demand could be delivered."
+    },
+    {
+      "paths": [
+        "game/src/game.js"
       ],
       "guide": "systems/saves.md",
       "before": "",
-      "after": "Each side contains ordered triples of physical row ID and two fractions of available travel.",
-      "why": "The account transaction owns placement. Checked save formats, profession custody and portable storage. The banker journey checks the saved layout on reload and the other character slots. A layout alone cannot create a stack."
+      "after": "On a failed growth checkpoint, restore the farm",
+      "why": "Failure recovery must preserve shared references for homes, exploration and the codex as well as the previous revision."
     },
     {
       "paths": [
-        "game/src/scene_b.js"
+        "game/src/game.js"
       ],
-      "guide": "world/dungeons.md",
-      "before": "The HUD labels the current floor and chamber clear of nearby actor names.",
-      "after": "Read the floor’s combat Circle on the map or stairs.",
-      "why": "The dungeon movement journey observes live overlay drawing. Checked navigation, combat guidance, HuntCharts and the independent location and pursuit check. The repeated upper-left warning is removed with its reserved space. Creature plates and question selection stay intact."
+      "guide": "systems/professions.md",
+      "before": "",
+      "after": "Reject abandonment if the selected home no longer belongs",
+      "why": "Check that the home is still in this world before applying abandonment to an array index."
     },
     {
       "paths": [
-        "game/src/learning/sql_assist.js"
+        "game/src/engine.js"
       ],
       "guide": "systems/sql-mastery.md",
       "before": "",
-      "after": "On a single SELECT, the first two hints keep matching columns, expressions, table aliases and comments.",
-      "why": "The attack, near-bank fishing and Assist checks cover aliases, comments, an isolated literal instead of requested columns, editable fields, draft recovery and full reveal. Checked workbench and SQL mastery guidance. Ambiguous drafts keep their own text and receive a clue."
+      "after": "Reuse column descriptions and row counts only for the fixed Northline reporting extract",
+      "why": "Avoid repeated schema work while keeping sandbox edits independent. Close old reporting and failed scratch databases."
     },
     {
       "paths": [
-        "game/src/menu_sql_workbench.js",
-        "game/src/interface/menu_components.css",
-        "game/src/style.css"
+        "game/src/scene_personal_boats.js",
+        "game/src/scene_regional_grade.js"
+      ],
+      "guide": "world/movement.md",
+      "before": "",
+      "after": "Mark **both** endpoints of every raised rail",
+      "why": "Skip barrier keys on clear ground. Preserve bridge clearance and closing checks without scanning for walkers during a quiet tick."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js",
+        "game/src/scene_crash_route.js"
       ],
       "guide": "systems/menus.md",
-      "before": "Keep focus and the change to text input together inside the original finger lift.",
-      "after": "Switch to text input and focus the draft during the original finger lift.",
-      "why": "The phone contract journey starts with the caret inside the SQL field, checks cancelled presses and typing and measures a reduced landscape viewport. Checked the shared editor, combat and practice styles, Poker and SQL mastery guidance. Emulation can verify the request and caret but cannot confirm a physical keyboard opening."
+      "before": "",
+      "after": "The mixed circuit and J share the stadium turn",
+      "why": "Route the practice runner around the ridge, measure actual progress and report an obstruction instead of counting a stationary run."
     }
   ]
 }

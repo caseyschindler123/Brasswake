@@ -23,6 +23,10 @@ Start with [shared camera and world placement](#shared-camera-and-world-placemen
 
 ## Wildlife
 
+**First use on the coast.** Once the required sheets for region 1 are ready, start the optional [six-row copy](../ARTWORK.md) of the walking atlas. It adds 3,379,200 nominal RGBA bytes if loaded. The Tallyport route through the market and stadium uses rows 1, 3, 36, 2, 37 and 34 of the 57-row original. The copy stores them in ascending order. Keep each 100 × 88 crop at native scale and key it by the original coordinates. A late copy never replaces an existing frame or invalidates a building. Missing or malformed copies and other rows use the required original immediately.
+
+The first uncached measurement of a creature can include a synchronous decode at the first silhouette read or draw. Measuring bounds in advance alone moved that pause to the next draw. Check both the first visit and the return. Keep a separate control away from the coast. [Mounted frames](characters.md#motion-and-cache-reuse) have a different source path.
+
 **Regional wildlife.** [Outdoor bird opportunities](../../src/scene_landscape.js) are spaced 24–40 seconds apart, averaging 32 seconds. An encounter is at most three birds. A solo raven or pigeon can approach a visible canopy, land briefly and take off. Wingbeats and facing use each flyer's projected path, including its height changes. The smaller flight sprites retain the feather detail in the effects atlas. Landed ravens and pigeons use their existing painted creature facings. Some visible trees already hold a lone raven or two or three pigeons. At about two tiles from the trunk, the birds take off in staggered directions away from the player. Each occupied tree has a two-minute cooldown. Birds eventually leave on their own if nobody approaches.
 
 | Region | Birds | Daylight butterflies |
@@ -142,6 +146,8 @@ The emulated phone lost about 2.5% going up. Walking down the quay produced 19 l
 
 ## Boat approvals
 
+**Layered hulls.** Copy the four color bytes of each hull pixel directly to its assigned layer. Compare the front and rear layers separately across all four hulls and eight headings, then check the recomposed boat without a passenger.
+
 Casey approved the continuous blue 4.95 × 1.58 m skiff from a north-facing, occupied 390 × 720 capture. The screenshot SHA-256 is 768bcc6b8a36f358b9ee4e5655905568287c2aeaeb24270084864e53e509926c. The approved master hashes below refer to the actual images.
 
 | Vessel | Heading | SHA-256 |
@@ -175,6 +181,8 @@ The original 112 guide plates use 28 four-subject sheets, 352 × 352 output and 
 Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Replay the [plant packer](../../../arttools/farm_plant_art.py) with Pillow 13 and the [source manifest](../../../arttools/farm_plant_art_sources.json).
 
 ## Decision log
+
+- 2026-12-31. Keep native walking crops on a small optional coastal sheet and time uncached creature measurements. Avoid a temporary typed array view per hull pixel while keeping the approved layers.
 
 - 2026-12-31. Use traveler action and gait selection from the shipped sheets. No source pixels, memory limits or art baselines change.
 

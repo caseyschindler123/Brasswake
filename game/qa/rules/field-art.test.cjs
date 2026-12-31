@@ -316,6 +316,28 @@ async function queues(){
   return {kit,calls,spec,urgent,send,cell,done};
 }
 
+test('painter observations survive rest and retain only the largest single reply estimate',async()=>{
+  const {kit,spec,urgent,send}=await queues();
+  assert.equal(kit.stats().lastJobAgeMs,null);
+  assert.equal(kit.stats().workerPeakBytes,0);
+  let id=0;
+  for(const [request,type,baseBytes] of [[spec,'gait',3000],[urgent,'paint',6000],[{...spec,drawn:false},'rack',10]]){
+    const task=kit.prepare(request);
+    await Promise.resolve();
+    assert.equal(kit.stats().lastJobType,type);
+    assert.ok(Number.isInteger(kit.stats().lastJobAgeMs)&&kit.stats().lastJobAgeMs>=0);
+    send({id:++id,result:{size:16,frames:[],clock:{times:[0]},images:{
+      baseBytes,gait:{resident:200,cap:10000},fits:{bytes:500,limit:4000}
+    }}});
+    await task;
+  }
+  assert.equal(kit.idle(),true);
+  assert.equal(kit.stats().awake,false);
+  assert.equal(kit.stats().workerPeakBytes,6700);
+  assert.equal(kit.stats().lastJobType,'rack');
+  kit.close();
+});
+
 test('an attack interrupts a stride and resumes at the original phase with no duplicate charge',async()=>{
   const {kit,calls,spec,urgent,send,cell,done}=await queues();
   const later=kit.prepare(spec,1,2);
@@ -393,6 +415,99 @@ test('distant pursuers count through fog without joining the local draw list',()
   assert.equal(scan().local.length,0);
   foes[1].combat.phase='return';foes[1].chase=1;
   assert.equal(scan().pursuit,null);
+});
+
+test('hull depth splits keep every original byte without allocating a view per pixel',()=>{
+  const src=runtime('scene_personal_boats');
+  const mk=(width,height)=>{
+    const canvas={width,height};
+    canvas.getContext=()=>({createImageData:()=>({data:new Uint8ClampedArray(width*height*4)}),
+      putImageData:frame=>canvas.bytes=frame.data});
+    return canvas;
+  };
+  const split=vm.runInNewContext(src.slice(src.indexOf('  function splitHullPaint'),src.indexOf('  const paintedSkiffs'))+
+    '\nsplitHullPaint',{mk});
+  const source=new Uint8ClampedArray(new ArrayBuffer(29),3,24),mask=new Uint8ClampedArray(24);
+  let views=0;
+  source.subarray=function(...args){views++;return Uint8ClampedArray.prototype.subarray.apply(this,args);};
+  const alphas=[0,1,127,128,254,255];
+  for(let i=0;i<6;i++){
+    source.set([32+i,83,202,alphas[5-i]],4*i);
+    mask[4*i+3]=alphas[i];
+  }
+  const read=data=>({getImageData:()=>({data})});
+  const {back,front}=split(mk(3,2),read(source),read(mask));
+  for(let i=0;i<24;i++){
+    assert.equal(back.bytes[i],i<12?source[i]:0);
+    assert.equal(front.bytes[i],i<12?0:source[i]);
+  }
+  assert.equal(views,0);
+});
+
+test('one hull placement serves a fishing survey and a direct cast always checks the current pose',()=>{
+  const boats=runtime('scene_personal_boats'),field=runtime('scene_b');
+  const P={x:9,y:8,fx:9.1,fy:8.4,boatId:3},world={w:32};
+  const offsets=[];
+  for(let x=-5;x<=5;x++)for(let y=-5;y<=5;y++)if((x||y)&&x*x+y*y<=25)offsets.push([x,y]);
+  const boat={id:3,hull:'coastal-skiff',heading:0};
+  let fits=0;
+  const state={P,world,map:world,GHOST:null,interactionAvailable:()=>true,isSwimming:()=>false,
+    ownedHull:()=>boat,PersonalBoats:require('../../src/personal_boats'),fishingShoreOffsets:offsets,
+    sceneFishingOrigin:()=>P,sceneFishableWater:()=>({bodyId:1}),host:{
+      fishingEnabled:()=>true,fishingPatches:items=>items.map(t=>({...t,patchExpires:Infinity,patchCell:[0,0]}))},
+    skiffPlacement:(boat,x,y)=>{
+      fits++;
+      const angle=boat.heading*Math.PI/4;
+      return {cx:x+.5,cy:y+.5,dx:Math.cos(angle),dy:Math.sin(angle)};
+    }};
+  const api=vm.runInNewContext([
+    boats.slice(boats.indexOf('  function skiffLineExit'),boats.indexOf('  function boatLayers')),
+    'let fishingTargetsCache;',
+    field.slice(field.indexOf('  function fishingGeometry'),field.indexOf('  function distantFishingTargets')),
+    '({localFishingTargets,fishingGeometry})'
+  ].join('\n'),state);
+  for(let i=0;i<8;i++){
+    boat.heading=i;
+    const expected=offsets.filter(([dx,dy])=>api.fishingGeometry(P.x+dx,P.y+dy,P)).length;
+    fits=0;
+    const rows=api.localFishingTargets(i*200);
+    assert.equal(rows.length,expected);
+    assert.equal(fits,1);
+    api.localFishingTargets(i*200+1);
+    assert.equal(fits,2);
+    P.fx+=.03;
+    api.fishingGeometry(P.x+1,P.y,P);
+    assert.equal(fits,3);
+  }
+});
+
+test('idle fishing visuals avoid a pursuit scan but keep hooks, reels and results',()=>{
+  const noop=()=>{},node=()=>({setAttribute:noop,append:noop,addEventListener:noop});
+  const document={createElement:node,addEventListener:noop};
+  let now=100,available=true,checks=0,cast=null,ended=null;
+  const view=vm.runInNewContext(runtime('interface/fishing_view')+'\nFishingView',{
+    document,window:node(),matchMedia:()=>({matches:false}),requestAnimationFrame:()=>1,
+    performance:{now:()=>now},Date:{now:()=>now}
+  });
+  const fishing=view.create({state:()=>cast,available:()=>{checks++;return available;},
+    landing:()=>ended,sqlScene:()=>true,REEL:10,RESULT:20});
+  assert.equal(fishing.visual(),null);
+  assert.equal(checks,0);
+  cast={id:'cast1',phase:'waiting',startedAt:90};
+  assert.equal(fishing.visual().time,10);
+  available=false;
+  assert.equal(fishing.visual(),null);
+  cast={id:'cast1',phase:'sql',hookedAt:92};
+  assert.equal(fishing.visual().phase,'hooked');
+  cast=null;ended={endedAt:99,status:'landed'};
+  assert.equal(fishing.visual(),null);
+  available=true;
+  assert.equal(fishing.visual().phase,'reel');
+  fishing.finish(ended);
+  now+=11;
+  assert.equal(fishing.visual().phase,'done');
+  now+=10;
+  assert.equal(fishing.visual(),null);
 });
 
 test('both fishing palms stay on the same rigid handle through cast and pull',()=>{
