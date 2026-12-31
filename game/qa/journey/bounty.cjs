@@ -658,6 +658,9 @@ async function protectedService(ctx) {
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
   await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
+  // A gold deposit advances the legacy tour. Resume the next stop before checking play.
+  await page.getByText(/Come up the harbour tower/).waitFor({timeout:60000});
+  await use(button('Finish conversation'));
   await page.waitForFunction(()=>Scene.debug().viewSettled,{},{timeout:60000});
   assert.deepEqual(await page.evaluate(()=>__bw.S.bank.layout),layout);
   assert.equal(await page.evaluate(()=>__bw.S.bandages),quantity);
