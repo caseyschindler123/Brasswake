@@ -12,6 +12,61 @@ async function submit(ctx, sql) {
   await use(button('Run'));
 }
 
+async function focusedLandscapeKeyboard(ctx,editor) {
+  const {page}=ctx, {use,button}=controls(ctx);
+  const portrait=page.viewportSize();
+  const landscape={width:844,height:390};
+  await page.setViewportSize(landscape);
+  await use(editor);
+  await editor.evaluate(field=>{
+    field.setSelectionRange(1,5);
+    const root=field.closest('.sql-workbench');
+    const toggle=root.querySelector('[aria-label="Show keyboard"]');
+    // No native hardware cancellation in headless mode. Exercise its cleanup
+    // first, then use the real touch below for the focus and typing checks.
+    for (const type of ['pointerdown','pointercancel']) toggle.dispatchEvent(new PointerEvent(type,{
+      bubbles:true,cancelable:true,pointerType:'touch',isPrimary:true,pointerId:10
+    }));
+    root.addEventListener('pointerdown',event=>{
+      field.dataset.released=String(event.isTrusted && event.pointerType==='touch' && document.activeElement!==field);
+    },{once:true});
+  });
+  const state=()=>editor.evaluate(field=>[document.activeElement===field,field.inputMode,
+    field.value,field.selectionStart,field.selectionEnd]);
+  assert.deepEqual(await state(),[true,'none','SELECT 1',1,5]);
+  await use(button('Show keyboard'));
+  assert.equal(await editor.getAttribute('data-released'),'true','End the no-keyboard focus before the finger lifts');
+  assert.deepEqual(await state(),[true,'text','SELECT 1',1,5]);
+  // Headless browsers do not present an OS keyboard. Exercise the real viewport
+  // handler with the rectangle left above one, without resizing the layout.
+  try {
+    await page.evaluate(()=>{
+      Object.defineProperty(visualViewport,'height',{value:165,configurable:true});
+      visualViewport.dispatchEvent(new Event('resize'));
+    });
+    await page.locator('#app.native-keyboard').waitFor({timeout:3000});
+    const field=await editor.boundingBox();
+    assert.ok(field.width>=landscape.width-180 && field.height>=90,'Give landscape typing the space beside Run and the switch');
+    for (const control of [button('Run'),button('Hide keyboard')]) {
+      assert.ok(await control.evaluate(node=>{
+        const rect=node.getBoundingClientRect();
+        return rect.bottom<=visualViewport.height+1 && node.contains(document.elementFromPoint(
+          rect.left+rect.width/2,rect.top+rect.height/2));
+      }),'The typing controls must stay visible and reachable');
+    }
+    await checkpoint(ctx,'landscape-keyboard');
+    await use(button('Hide keyboard'));
+  } finally {
+    await page.evaluate(()=>{
+      delete visualViewport.height;
+      visualViewport.dispatchEvent(new Event('resize'));
+    });
+  }
+  assert.deepEqual(await state(),[true,'none','SELECT 1',1,5]);
+  await button('Symbols').waitFor();
+  await page.setViewportSize(portrait);
+}
+
 async function exercise(ctx, write = false) {
   const {page} = ctx;
   const {button, use, see} = controls(ctx);
@@ -90,6 +145,7 @@ async function exercise(ctx, write = false) {
     assert.deepEqual(await editor.evaluate(field => [field.selectionStart, field.selectionEnd]), [1, 5]);
     assert.equal(await editor.inputValue(),'SELECT 1');
     assert.equal(await editor.getAttribute('inputmode'),'none');
+    if (touch) await focusedLandscapeKeyboard(ctx,editor);
     await use(button('Run'));
     await see('#enc',/Wrong SQL/);
     assert.doesNotMatch(await page.locator('#enc').innerText(),/Exercise done|\+\d+ gold/);
