@@ -131,6 +131,23 @@ test('in-flight gait copies share the bank limit and a failed compact copy keeps
   assert.equal(fixture.status().decodeFailures,0);
 });
 
+test('character images evict at the 112 MiB boundary including one extra pixel',async()=>{
+  // Dimensions only. No images are allocated or decoded in this check.
+  class Image {
+    async decode(){
+      [this.width,this.height]=this.src.endsWith('dot')?[1,1]:[4096,3584];
+    }
+  }
+  const bank=vm.runInNewContext(characterRuntime('bank')+'\nCharacterBank',{
+    Image,CharacterData:{routes:{a:'a',b:'b',dot:'dot'}}
+  });
+  await bank.load('a');await bank.load('b');
+  assert.equal(bank.status().used,112*1024*1024);
+  await bank.load('dot');
+  assert.equal(bank.status().evictions,1);
+  assert.equal(bank.status().used,56*1024*1024+4);
+});
+
 test('character decodes share requests, leave room for visible sheets and drain after errors', async () => {
   const started = [], complete = new Map();
   const routes = {a:'a',alias:'a',b:'b',c:'c',d:'d',e:'e',f:'f'};

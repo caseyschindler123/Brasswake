@@ -2,6 +2,45 @@
 const assert=require('node:assert/strict');
 const {enter,scene}=require('./player.cjs');
 
+// Independent ceilings for the ordinary field. A larger runtime setting
+// must not silently raise its own test limit. Do no timing work in CI.
+function checkBudgets({npc,bank,buildings,town,region,windows,view,world,overlay,zoom,scale}){
+  const MiB=1024*1024;
+  function within(name,value,limit){
+    assert.ok(Number.isSafeInteger(value)&&value>=0&&value<=limit,
+      name+' measured '+value+' with maximum '+limit);
+  }
+  function retained(name,limit,max,...parts){
+    within(name+' setting',limit,max);
+    assert.ok(limit>0,name+' disabled');
+    for(const n of parts)within(name,n,limit);
+    if(parts.length>1)within(name+' combined',parts.reduce((a,b)=>a+b,0),limit);
+  }
+  retained('NPC frames',npc.limit,768,npc.frames);
+  retained('NPC frame bytes',npc.budgetBytes,16*MiB,npc.bytes);
+  retained('clothing cells',npc.materialLimit,32,npc.materials);
+  retained('clothing bytes',npc.assetLimit,48*MiB,npc.assetBytes);
+  const strips=npc.motion;
+  retained('motion bytes',strips.limit,16*MiB,strips.bytes,strips.partialBytes);
+  within('motion peak',strips.high,strips.limit);
+  within('pending motion',strips.pending,24);
+  within('concurrent decodes',bank.peakDecoding,2);
+  within('character images',bank.used,112*MiB);
+  within('reserved clothing',bank.reserved,112*MiB);
+  within('character bank',bank.used+bank.reserved,112*MiB);
+  // Buildings used by the current frame can exceed their soft target.
+  retained('building target',buildings.budgetBytes,32*MiB);
+  retained('Tallyport bytes',town.budgetBytes,32*MiB,town.bytes,town.temporaryBytes);
+  retained('regional roofs',region.budgetBytes,16*MiB,region.bytes);
+  retained('regional surfaces',region.surfaceBudget,8*MiB,region.surfaces);
+  retained('window bytes',windows.budget,3*MiB,windows.bytes);
+  for(const axis of [0,1]){
+    const length=view[axis],pad=scale>=2&&zoom*scale>3?1/3:0;
+    assert.equal(world[axis],3*Math.ceil(length/zoom+pad),'world backing axis '+axis);
+    assert.equal(overlay[axis],Math.round(length*scale),'overlay backing axis '+axis);
+  }
+}
+
 // The path crosses a chunk boundary at 1024. Use ordinary walking controls
 // on both passes. A still screenshot cannot witness camera movement.
 async function walk(page,phone,sign){
@@ -26,7 +65,7 @@ async function walk(page,phone,sign){
       let previous;
       for(;;){
         await new Promise(requestAnimationFrame);
-        const {P,zoom}=Scene.debug(),rect=canvas.getBoundingClientRect(),view=stage.getBoundingClientRect();
+        const d=Scene.debug(),{P,zoom}=d,rect=canvas.getBoundingClientRect(),view=stage.getBoundingClientRect();
         const over=overlay.getBoundingClientRect();
         if(!['left','right','top','bottom'].every(k=>close(over[k],view[k])))throw Error('Detached overlay');
         if(rect.left>view.left+.01||rect.top>view.top+.01||rect.right<view.right-.01||rect.bottom<view.bottom-.01)
@@ -40,7 +79,22 @@ async function walk(page,phone,sign){
         if(previous!=null&&(y-previous)*sign>.01)throw Error('Field moved backward');
         steps.add(Math.round(y*10));
         previous=y;
-        if((P.fx-from)*sign>=1.2)return {steps:steps.size,scale,zoom,fx:P.fx,fy:P.fy};
+        // Reuse this browser response once at the end of each walk.
+        if((P.fx-from)*sign>=1.2){
+          const {used,reserved,peakDecoding}=CharacterBank.status();
+          const {bytes,budgetBytes,surfaces,surfaceBudget}=d.regionalBuildingCache();
+          const windows=d.regionalWindows();
+          // The totals-only form omits the reusable reveal buffer. Keep the
+          // actual canvas references in the page and send only counters.
+          const town=d.measuredBuildingCache();
+          return {steps:steps.size,scale,zoom,fx:P.fx,fy:P.fy,
+            view:[stage.clientWidth,stage.clientHeight],world:[canvas.width,canvas.height],
+            overlay:[overlay.width,overlay.height],npc:d.npcCache(),bank:{used,reserved,peakDecoding},
+            buildings:d.buildingCache(),
+            town:{bytes:town.bytes,temporaryBytes:town.temporaryBytes,budgetBytes:town.budgetBytes},
+            windows:{bytes:windows.bytes,budget:windows.budget},
+            region:{bytes,budgetBytes,surfaces,surfaceBudget}};
+        }
         if(performance.now()-t>6000)throw Error('No clear vertical walk');
       }
     },{from,sign});
@@ -82,18 +136,38 @@ async function junction(page){
   await result.dispose();
   assert.ok(missing>0);
   assert.equal(complete,0,'No transparent seam across four adjacent chunks');
-  assert.ok(await page.evaluate(()=>{
-    const draw=ProjectedTerrain.draw,field=document.querySelector('#stage canvas.game');
-    let count=0;
-    try{
-      ProjectedTerrain.draw=(pen,tile,...args)=>{
-        if(pen.canvas===field&&tile.projected)count++;
-        return draw(pen,tile,...args);
+  assert.ok(await page.evaluate(checkFieldDraw),'The active scene must blit cached diamonds');
+}
+
+// Observe the existing synchronous draw only. Private masks and pose fitting
+// can read their own pixels. Recovery may probe one display pixel.
+function checkFieldDraw(scene=Scene,terrain=ProjectedTerrain,stage=document.querySelector('#stage')){
+  const draw=terrain.draw,field=stage.querySelector('canvas.game');
+  const contexts=[field,stage.querySelector('canvas.over')].map(c=>c.getContext('2d'));
+  const originals=contexts.map(g=>Object.getOwnPropertyDescriptor(g,'getImageData'));
+  let count=0,readback;
+  try{
+    for(const g of contexts){
+      const read=g.getImageData;
+      g.getImageData=function(x,y,w,h,...args){
+        if(Math.abs(w)>1||Math.abs(h)>1)readback=[w,h];
+        return read.call(this,x,y,w,h,...args);
       };
-      Scene.debug().draw();
-    }finally{ProjectedTerrain.draw=draw;}
+    }
+    terrain.draw=(pen,tile,...args)=>{
+      if(pen.canvas===field&&tile.projected)count++;
+      return draw(pen,tile,...args);
+    };
+    scene.debug().draw();
+    if(readback)throw Error('Display readback during field draw '+readback.join('x'));
     return count;
-  }),'The active scene must blit cached diamonds');
+  }finally{
+    terrain.draw=draw;
+    contexts.forEach((g,i)=>{
+      if(originals[i])Object.defineProperty(g,'getImageData',originals[i]);
+      else delete g.getImageData;
+    });
+  }
 }
 
 // Run in the page so the occupancy check and placement share one tick.
@@ -129,7 +203,8 @@ async function run(ctx){
   await junction(page);
   for(const sign of [1,-1]){
     const sample=await walk(page,phone,sign);
-    log(JSON.stringify(sample));
+    checkBudgets(sample);
+    log(JSON.stringify(summary(sample)));
     assert.equal(sample.scale,phone?3:1);
     assert.equal(Math.round(sample.zoom*100/(phone?2:3)),115);
     assert.ok(sample.steps>=3);
@@ -154,11 +229,19 @@ async function run(ctx){
   await page.evaluate(()=>Scene.hop(963,2106));
   await page.waitForFunction(()=>Scene.viewSettled());
   const town=await walk(page,phone,1);
-  log('Town '+JSON.stringify(town));
+  checkBudgets(town);
+  log('Town '+JSON.stringify(summary(town)));
   assert.ok(town.steps>=3&&Math.abs(town.fx-town.fy+1143)<.05);
   await scene(page);
   await capture('field-town');
 }
 
+function summary({steps,scale,zoom,fx,fy,world,overlay,bank,npc,town}){
+  return {steps,scale,zoom,fx,fy,world,overlay,decoded:bank.used+bank.reserved,
+    frames:npc.bytes,stripPeak:npc.motion.high,town:town.bytes+town.temporaryBytes};
+}
+
 module.exports=[{name:'field-motion',localOnly:true,phoneDpr:3,run}];
 module.exports.placeCrossing=placeCrossing;
+module.exports.checkBudgets=checkBudgets;
+module.exports.checkFieldDraw=checkFieldDraw;
