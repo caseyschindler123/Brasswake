@@ -114,6 +114,30 @@ test('Northline requests stand alone with explicit outputs and usable filter val
   assert.match(ask('9.report.case13'),/subledger total minus the G\/L total/i);
 });
 
+test('course, profession and advanced prompts describe the task without spelling out SQL syntax',()=>{
+  const advanced=require('../../src/advanced_sql');
+  const tasks=[];
+  for(let r=0;r<=10;r++)tasks.push(...Learning.pool(r),...Learning.pool(r,null,true));
+  for(const r of [9,10])tasks.push(...advanced.tasks(r).filter(t=>!t.northline));
+  const curriculum=require('../../src/profession_curriculum');
+  const {concepts,variants}=curriculum.catalog();
+  for(const {id:conceptId} of concepts)for(const {id:variantId,presentation} of variants){
+    tasks.push(curriculum.buildTask({profession:'farming',conceptId,variantId,presentation,seed:117}));
+  }
+  tasks.push(...Object.values(require('../../src/learning_drills')));
+  for(const task of tasks){
+    assert.doesNotMatch(task.ask,/\*|\[|\b(?:SELECT|FROM|HAVING|CASE|JOIN|EXISTS|UNION|ROW_NUMBER|COALESCE|NULLIF|GROUP BY|WITH|NULL)\b/,task.id);
+    if(task.must?.includes('qualified')){
+      assert.match(task.ask,/source table/i);
+      assert.match(task.ask,/every row and column/i);
+    }
+  }
+  const whole=Learning.businessById('northline.1.0b.export6.whole');
+  const qualified=Learning.businessById('northline.1.0b.export6.qualified');
+  assert.match(whole.ask,/Dimension Value/);
+  assert.notEqual(whole.ask,qualified.ask);
+});
+
 test('all supplied Northline solutions pass the activity grader on visible and held data',t=>{
   const ids=new Set();
   for(let r=0;r<=10;r++)for(const transfer of [false,true]){

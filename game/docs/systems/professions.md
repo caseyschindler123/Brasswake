@@ -20,6 +20,8 @@ The calendar can advance while a job stays paused. Require the actual work and a
 
 ### Professional work
 
+Follow the [SQL question guide](sql-mastery.md#writing-a-sql-question) for profession assignments. Spell out missing values, required columns and which records to match. Keep the example query in the guided lesson.
+
 **Business practice.** A recipe, field, animal or job determines access and difficulty. Practice uses independent company records, including Northline staging feeds. The same answer quality has the same effect regardless of the returned rows. A job spends its own materials and awards its own results. See [work benefits](sql-mastery.md#work-and-noncombat-checks).
 
 The workbench displays the [business question](../04_WRITING_STYLE.md#instructions-and-sql) independently of its commission. Name the relevant source, requested columns, units, thresholds and ordering in the task itself. Keep job instructions with the order. Identify practice writes before the player runs them. Check both dispatch and receipt feeds through all six variants in the [SQL checks](../../qa/rules/sql.test.cjs).
@@ -77,6 +79,8 @@ Regional taming stores a versioned paid-attempt payload inside each relevant sig
 At 100 Tamed and zero Patience together, taming wins. In a paid field attempt, Soothe spends one serving to restore up to 30 Patience without advancing the turn or awarding skill. A spook or confirmed abandonment releases the reservation for a two-active-minute retreat.
 
 ## Decision log
+
+- 2026-12-31. Planned for integration. Describe missing data and practice table constraints in plain language. Keep the assigned technique, fixtures and independent grading intact.
 
 - 2026-12-29. Remove repeated work-order instructions, name the relevant staging feed and match the shipping label to the expected update.
 
