@@ -37,4 +37,19 @@ function preserved(actual, expected) {
   });
   assert.deepEqual(project(actual), project(expected), 'account, world and character continuity');
 }
-module.exports = {key, history, account, preserved};
+function duringFight(){
+  const Travelers=require('../../src/adventurers');
+  const save=account(),r=save.worlds[0].adventurers=Travelers.normalize(null,1);
+  r.clock=50;
+  const a=r.people[7],b=r.people[175];
+  a.at=[1004,2015];b.at=[1007,2015];
+  a.mana-=10;
+  a.combat={at:49,ready:51,shared:54,seq:8,stamina:12};
+  a.action={seq:8,id:'magery.fireball',target:'n:175',life:b.life,impact:51};
+  b.hp-=4;
+  r.encounterSerial=3;
+  r.encounters=[{id:3,scene:0,seed:1,rng:1634,start:45,
+    members:[a,b].map(t=>({id:t.id,life:t.life,seenAt:49,next:51,last:t.at}))}];
+  return save;
+}
+module.exports = {key, history, account, preserved, duringFight};

@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {settleFieldArt,reloadField} = require('../journey/player.cjs');
-const {key, history, account, preserved} = require('./data.cjs');
+const {key, history, account, preserved, duringFight} = require('./data.cjs');
 
 // The runner supplies a new disposable browser context per case. Seed once on
 // the first navigation only. A reload must exercise what the game persisted.
@@ -190,8 +190,18 @@ function watchWorldArt(context) {
 async function restore(env) {
   const {page} = env;
   const artSettled = watchWorldArt(env.context);
-  const before = account();
+  const before = duringFight();
   before.worlds[0].cur = -1;
+  const checkEncounter=save=>{
+    const r=save.worlds[0].adventurers, source=before.worlds[0].adventurers;
+    assert.equal(r.clock,source.clock);
+    assert.deepEqual(r.encounters[0].members.map(m=>m.id),[7,175]);
+    assert.equal(r.people[7].mana,source.people[7].mana);
+    assert.equal(r.people[7].combat.ready,source.people[7].combat.ready);
+    assert.equal(r.people[7].action,undefined,'A restored projectile cannot fire a second time');
+    assert.equal(r.people[175].hp,source.people[175].hp);
+    assert.equal(save.worlds[2].adventurers?.encounters,undefined);
+  };
   const raw = JSON.stringify(before, null, 1);
   await boot(env, raw);
   await act(page, 'world', 'world-3').click();
@@ -208,6 +218,7 @@ async function restore(env) {
   await play(page, 'c90000').waitFor();
   const restored = await saved(page);
   preserved(restored, before);
+  checkEncounter(restored);
   assert.ok(restored.rev > altered.rev);
   await effectsSettled(page);
   await artSettled(page);
@@ -215,6 +226,7 @@ async function restore(env) {
   await ready(page);
   await play(page, 'c90000').waitFor();
   preserved(await saved(page), before);
+  checkEncounter(await saved(page));
 }
 
 async function stale(env) {

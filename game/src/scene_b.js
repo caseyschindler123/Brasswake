@@ -804,7 +804,7 @@
     const usualAction = e.react?.until > now ? e.react : e.attack?.until > now ? e.attack : null;
     const drill = !usualAction && dojoDrillPose(e,now);
     const action = usualAction || drill;
-    const windup = e.combat?.windup > 0 && e.chase;
+    const windup = e.combat?.windup > 0 && (e.chase||e.npcHunter);
     let physical = still;
     if (action?.facing != null) physical = action.facing;
     else if (windup) {
@@ -881,8 +881,11 @@
     // Request the current carry every draw. A cold turn can return null
     // while loading, in which case the last complete image bridges the gap.
     // Show provisional parts once, without caching them as the fallback.
-    if(image?.pendingParts)return image;
     let pose=lastHumanFrame.get(actor);
+    if(image?.pendingParts){
+      if(pose&&pose.murderer===murderer)pose.visible=true;
+      return image;
+    }
     if(image){
       if(!pose)lastHumanFrame.set(actor,pose={});
       pose.image=image;
@@ -5516,7 +5519,7 @@
       if(typeof fieldLab!=='undefined'&&fieldLab?.freezeNpcs&&(e.npcLook||e.regionalDuty||e.npcHunter))continue;
       if(e.regionalDuty&&e.tx==null&&!regionalResidentStep(e,dt))continue;
       if(e.kind==='farmwild'){startleFarmAnimal(e,dt);continue;}
-      if(e.npcHunter&&!host.combatSelected?.(e)&&!e.chase){if(e.tx!=null)combatMove(e,null,dt,2.65);continue;}
+      if(e.npcHunter&&!host.combatSelected?.(e)&&!e.chase){if(e.tx!=null)combatMove(e,null,dt,(e.combat?.profile?.speed||2.65)*(1-(e.combat?.slow||0)));continue;}
       if((e.combat?.phase==='chase'||e.combat?.phase==='return')&&combatEntity(e)&&host.combatEnabled?.())continue;
       if(e.dead && e.dying == null && (e.decay -= dt) <= 0)e.dying = 1;
       if(e.dying != null){e.dying -= dt * 2.4;continue;}
@@ -9033,7 +9036,7 @@
   function drawCreatureCharges(g,actors,ox,oy) {
     for(const e of actors){
       const state=e.combat,attack=state?.chargedAttack;
-      if(!state?.windup||!attack?.magic||!e.chase||e.dead||!e.rendered||!sight(e))continue;
+      if(!state?.windup||!attack?.magic||(!e.chase&&!e.npcHunter)||e.dead||!e.rendered||!sight(e))continue;
       const style=Effects.creatureSpell(attack.style);
       if(!style)continue;
       const u=1-state.windup/state.windupTotal;
@@ -9247,7 +9250,7 @@
       push:-.055*Math.sin(Math.PI*release),painting:'drillHit'};
   }
 
-  function playHumanAction(actor, target, action, duration, kind) {
+  function playHumanAction(actor, target, action, duration, kind, definition) {
     const e = who(actor);
     if (!e?.npcLook) return () => {};
     e.npcFacing = npcFacingTarget(e, who(target), e.npcFacing ?? FACING_D8[e.dir] ?? 0);
@@ -9257,7 +9260,7 @@
     const slot = reaction ? 'react' : 'attack';
     const pose = {row, facing:e.npcFacing, duration, until:performance.now() + duration};
     e[slot] = pose;
-    if(!reaction)FieldIntent.remember(pose,null,kind);
+    if(!reaction)FieldIntent.remember(pose,definition,kind);
     if (AD?.painted) {
       const direction=tallyView?tallyFacing(e.npcFacing):e.npcFacing;
       CharacterField.frame(e.npcLook,fieldPose(e,{row,frame:0,source:direction}),e);
@@ -9335,8 +9338,8 @@
   const FX = {
     endCast(){
       if(!P||!map||!slashes.length)return;
-      if(slashes.some(s=>s.paintedCue&&s.phase==='cast')){
-        slashes=slashes.filter(s=>!s.paintedCue||s.phase!=='cast');
+      if(slashes.some(s=>!s.traveler&&s.paintedCue&&s.phase==='cast')){
+        slashes=slashes.filter(s=>s.traveler||!s.paintedCue||s.phase!=='cast');
         P.atk=0;
       }
     },
@@ -9346,7 +9349,7 @@
       // The same simulation step can resolve a presentation with a fraction of
       // flight still visible. Retire only its precursor, never a separate hit.
       if(!cue.secondary&&!cue.tick){
-        slashes=slashes.filter(s=>!s.paintedCue||s.action!==cue.action||
+        slashes=slashes.filter(s=>s.traveler||!s.paintedCue||s.action!==cue.action||
           s.phase==='impact'&&!cue.retrieval);
       }
       if(cue.action==='magery.chain-lightning'&&cue.secondary){
@@ -9578,5 +9581,5 @@
     fishingStill, crashState, labStats, crashStart, crashRoute, startFrameCapture, finishFrameCapture, frameCaptureActive: () => frameCapture !== null,
     warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,
     refreshHall(fill){const b=currentDojo();if(b)dojoRoster(b,fill);}, hallHop(x,y){const b=currentDojo();if(b)place(...dojoAt(b,x,y));},
-    hallAdd: o => {const b=currentDojo();return b?dojoActor(b,o,true):map?addEnt(map,{r:curReg,...o}):null;}, hallMove(o,x,y){if(currentDojo())moveDojoActor(o,x,y);else if(map){sit(map,o,x,y);o.fx=x;o.fy=y;o.tx=o.ty=null;}}, ents: () => map ? sceneEntities() : [], playHumanAction, playDojoDrill };
+    hallAdd: o => {const b=currentDojo();return b?dojoActor(b,o,true):map?addEnt(map,{r:curReg,...o}):null;}, hallMove(o,x,y){if(currentDojo())moveDojoActor(o,x,y);else if(map){sit(map,o,x,y);o.fx=x;o.fy=y;o.tx=o.ty=null;}}, ents: () => map ? sceneEntities() : [], playHumanAction, playDojoDrill, cancelTravelerEffect };
 })();

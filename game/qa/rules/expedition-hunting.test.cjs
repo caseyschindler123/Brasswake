@@ -9,7 +9,12 @@ const Dungeons=require('../../src/dungeons');
 const DungeonDiagonal=require('../../src/dungeon_diagonal');
 const Navigation=require('../../src/world/navigation');
 const DungeonMovement=require('../../src/world/dungeon_movement');
-const source=readFileSync(resolve(__dirname,'../../src/scene_adventurers.js'),'utf8');
+const TravelerTactics=require('../../src/combat/traveler_tactics');
+const TravelerQuarry=require('../../src/combat/traveler_quarry');
+const LiveCombat=require('../../src/combat/live_combat');
+const BattleRules=require('../../src/battle_rules');
+const source=['scene_adventurers','scene_traveler_hunts'].map(name=>
+  readFileSync(resolve(__dirname,'../../src/'+name+'.js'),'utf8')).join('\n');
 
 function setup(){
   const world={ents:[],w:32,h:32,solid:new Uint8Array(32*32),adventurerRegions:Array.from({length:9},()=>({
@@ -18,7 +23,7 @@ function setup(){
   const map={ents:[]},host={combatSelected:e=>!!e.selected,adventurerLoot:()=>({gold:2,mats:{1:1}})};
   const fixed=Object.assign(Object.create(Math),{random:()=>.5});
   const rules={...Adventurers,huntDamage:(look,p,cast)=>Adventurers.huntDamage(look,p,cast,fixed.random)};
-  const context={world,map,host,Adventurers:rules,Dungeons,DungeonDiagonal,Navigation,DungeonMovement,
+  const context={world,map,host,TravelerTactics,TravelerQuarry,LiveCombat,BattleRules,travelerOnScreen:()=>false,Adventurers:rules,Dungeons,DungeonDiagonal,Navigation,DungeonMovement,
     D4:[[1,0],[-1,0],[0,1],[0,-1]],clearSight:()=>true,Math:fixed,performance:{now:()=>0},floats:[],
     emptied:e=>{e.empty=true;},faceActor(){},FX:{swing(){},hit(){}},combatState:e=>e.combat,
     corpse(e,loot){Object.assign(e,{kind:'corpse',dead:true,loot});}};
@@ -140,8 +145,15 @@ test('hunters can collect more than two times and rest before another distant re
   const purse=a.purse;
   host.adventurerDefeat=()=>assert.fail('simulated combat changed the active dungeon');
   scene.travelerHunt(view,a,rt,stop,null,1);
+  assert.equal(a.purse,purse,'a hunt cannot pay on the scouting tick');
+  assert.ok(a.quarry);
+  for(let n=0;n<60&&a.quarry;n++){
+    view.roster.clock++;
+    scene.travelerHunt(view,a,rt,stop,null,1);
+  }
   assert.equal(a.purse,purse+2);
   assert.ok(a.search>0);
+  view.roster.clock++;
   scene.travelerHunt(view,a,rt,stop,null,1);
   assert.equal(a.purse,purse+2);
   assert.equal(map.ents.length,0);
@@ -154,7 +166,8 @@ test('hunters can collect more than two times and rest before another distant re
 test('a refused live defeat releases its target and cannot award loot',()=>{
   const {scene,trip,host}=setup(),a=Adventurers.fresh(3,1),rt=trip(a),stop=rt.route.find(s=>s.action==='hunt');
   const view={roster:{clock:1,people:[a]}},hunter={x:4,y:5,fx:4,fy:5,nextCounter:1};
-  const target={...stop.target,kind:'mon',combat:{hp:1},x:5,y:5,fx:5,fy:5};
+  const profile=LiveCombat.profile();
+  const target={...stop.target,kind:'mon',combat:{...LiveCombat.enemy(profile),profile,hp:1,max:1},x:5,y:5,fx:5,fy:5};
   Object.assign(a,{at:[4,5],scene:stop.scene,leg:rt.route.indexOf(stop),hunt:120,search:85});
   let drops=0;
   host.adventurerLoot=()=>{drops++;return {gold:1};};
@@ -164,6 +177,10 @@ test('a refused live defeat releases its target and cannot award loot',()=>{
     target.npcHunter=hunter;
     hunter.nextHit=0;
     scene.travelerHunt(view,a,rt,stop,hunter,.1);
+    for(let n=0;n<120&&hunter.quarry;n++){
+      view.roster.clock+=.1;
+      scene.travelerHunt(view,a,rt,stop,hunter,.1);
+    }
     assert.equal(target.combat.hp,accepted?0:1);
     assert.equal(hunter.quarry,null);
     assert.equal(target.npcHunter,null);

@@ -111,7 +111,17 @@ For ordinary scripted field reloads, [reloadField](../qa/journey/player.cjs) pau
 
 The [continuity checks](../qa/continuity/index.cjs) also settle the outgoing field before closing the other owner or leaving shore practice. In the phone lab first require actual travel, frame samples and a walking capture. Then use the interaction lock to hold position while the renderer and watchdog keep running. Verify the position, drain the queues and click Stop. Keep the stopped report, privacy and save checks.
 
+### Traveler combat measurements
+
+Use identical seeded rosters and active time. Record the work for remote encounters separately from the complete traveler update, including movement and hunts. Check event lag, worst update, frame stalls, saved bytes, creature kills, sales, deaths and returns. Compare one and several visible fights against the same idle actors. Include cold poses, impacts and touch input. Validate actual visible participants and inspect the dense scene. Retain phone-sized and desktop evidence separately from physical-device results. Keep diagnostics out of production and preserve the existing budgets.
+
+In the 2026-12-31 local Chromium comparison, the Poker release and the traveler build ran three alternating pairs at 115% zoom. First and repeat walks through Tallyport, Aldermoot and wilderness had a median p95 interval of 33.4 ms on both profiles. Phone-sized median FPS went from 46.17 to 47.09. Desktop went from 50.12 to 50.26. The separate direction test measured 35.19 to 35.69 and 39.38 to 39.04 respectively. Both desktop builds had one town frame over 100 ms in about 38 seconds of directional walking. Neither phone-sized build did. These are emulated profiles.
+
+An earlier controlled stress scene synchronized one, four and eight visible spell duels. Phone-sized p95 intervals were 16.8, 33.4 and 66.6 ms against idle intervals of 16.8, 33.3 and 33.4 ms. Check crowded spell bursts separately from ordinary walks. In the first four 90-minute synthetic worlds, the peak was four human encounters across the entire world. No physical iPhone was measured.
+
 ## Decision log
+
+- 2026-12-31. Use local encounter timing and a visible spell stress comparison without changing limits.
 
 - 2026-12-31. Use existing walks for independent cache limits, backing sizes and display reads. Keep paired timing local and separate from device evidence.
 
