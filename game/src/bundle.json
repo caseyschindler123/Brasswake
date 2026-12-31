@@ -166,6 +166,7 @@
     "world_atlas.js",
     "world/world_route_atlas.js",
     "world/world_routes.js",
+    "world/living_channels.js",
     "geography.js",
     "world/habitat_atlas.js",
     "world/mountain_terrain.js",
