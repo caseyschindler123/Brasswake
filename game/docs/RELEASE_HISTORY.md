@@ -4,6 +4,19 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Traveler combat, running and fishing feedback
+
+On 2026-12-31 UTC [PR #143](https://github.com/caseyschindler123/Brasswake/pull/143) shipped `d2d17653482831709e2892fe0705fbae323cec4b`. [Travelers](systems/combat.md#traveler-combat) keep their skills and equipment across lives. Human fights continue when the player leaves. Distant hunts take time and must claim an eligible creature to continue in view. Travelers run on fast road and dungeon steps and walk at town pace. [Fishing](systems/fishing.md) shares the battle SQL comparison and omits combat power.
+
+[Examination](https://github.com/caseyschindler123/Brasswake/actions/runs/52957885334) passed 862 developer checks and 214 journeys across desktop Chromium and emulated Chromium and WebKit phones. The three builds matched. An earlier WebKit check read Snoop before the target odds appeared. It now verifies the selected traveler and displayed odds before checking the button. A later run stopped at the 45-minute job ceiling. [Examine](RELEASE.md) now allows 55 minutes per profile with the same individual deadlines.
+
+In four local 90-minute comparisons with Poker, all 275 human encounters finished. Monster kills fell from 8,715 to 7,402 and dealer purchases from 53 to 50. Standard walking p95 stayed at 33.4 ms. On phone-sized Chromium, eight deliberately synchronized spell duels raised p95 from 33.4 to 66.7 ms and labels overlapped. A sudden camera jump could show an actor one frame before the casting pose. No physical phone was tested.
+
+[Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52963464247) published the tested archive once. All 27 hosted checks passed. Public HTML, game script, SQL engine, manifests, icon and service worker matched the archive.
+
+- HTML SHA-256 `c6a19c0c41c382fa3d03c57fff2c5564707079c2e1e7b7b3cac1998e5f1016ed`
+- Archive SHA-256 `c59dc653b780aca66dd54e0cdcf9e42d1b0451c18890fec5dd4fb7a0a5df07da`
+
 ## Poker judgment, cash visits and SQL practice
 
 On 2026-12-31 UTC [PR #141](https://github.com/caseyschindler123/Brasswake/pull/141) shipped `090c4b42a58fcd2a0c4f5fdf13daf971a63bae16`. [Poker opponents](systems/card-room.md) weigh recent public bets and showdowns, forget earlier impressions and can lose focus. Cash players can exhaust a reserve, leave ahead or return from a break. Folding makes a soft card sound. [SQL exercises](systems/sql-mastery.md) describe the work in plain English. The [editor](systems/menus.md) places insert buttons before optional table details.
