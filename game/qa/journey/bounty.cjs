@@ -829,7 +829,13 @@ async function criminalSnooping(ctx) {
     await use(page.locator('.npc-nameplate').filter({hasText:name}));
     assert.equal(await page.locator('#combat-context [data-id="snoop"],#combat-context [data-id="steal"],[data-menu-action="bounty.snoop"]').count(),0);
     const action=page.locator('#combat-bar [data-slot="0"][data-id="snoop"]');
+    // Tapping selects the contact before the next HUD paint. The previous
+    // slot also says Snoop, but only the selected traveler has visible odds.
+    await action.locator('.action-meta').filter({hasText:/^\d+% unnoticed$/}).waitFor();
+    assert.equal(await page.evaluate(()=>__bw.Combat.contactIs(Scene.ents().find(e=>e.adventurer?.id===16))),
+      true,'The nameplate must select the intended traveler');
     assert.match(await action.getAttribute('aria-label'),/Snoop/);
+    assert.match(await action.getAttribute('aria-label'),/\d+% unnoticed/);
     assert.equal(await action.getAttribute('aria-disabled'),'false');
     await use(action);
     assert.ok(await page.locator('[data-menu-page="snoop.bag"]').isVisible(),await page.locator('#toast').innerText());
