@@ -762,7 +762,8 @@
     const today = chosen.absoluteDay === now.absoluteDay;
     const opportunities = FishingSeasons.opportunities({ ...(today ? now : chosen), seed:world.calendar.seed }, area)
       .map(run => fishRunNames[run.kind] + ' · ' + (today && run.active ? 'Under way' :
-        'Days ' + run.startDay + '–' + run.endDay + (run.phase === 'night' ? ' at night' : '')));
+        'Days ' + run.startDay + '–' + run.endDay + (run.phase === 'night' ? ' at night' : '')) +
+        (world.watersRevision===1?' · '+fishRunWater[run.kind]:''));
     const competition = S.pilgrimage?.competition;
     const marked = isMain() && competition?.reminder;
     let reminder = '';
@@ -12674,6 +12675,12 @@
   function ordinaryLanding(row,context){
     return row?.method==='hook'&&!row.denominator&&row.band<=1&&!(context.fid==='f1-pier'&&gid()==='fish');
   }
+  const fishRunWater={
+    smelt:'Check thawed feeder mouths after dark.', herring:'Follow the shoal from the cove toward the harbor.',
+    offshore:'Look for driftweed and warm shelf edges by boat.',
+    salmon:'Check pool heads below connected cold outlets.',
+    winter:'Look near a cold drop or an open inflow.'
+  };
   const fishRunNames={smelt:'Ice Smelt run',herring:'Herring run',offshore:'Warm-water schools',
     salmon:'Frost Salmon run',winter:'Cold-water fishing'};
   function seasonalFishingNotes(water, casts) {

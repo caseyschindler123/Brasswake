@@ -357,6 +357,12 @@
     const docks=PersonalBoats.launchDocks.map(d=>({id:'boat-dock:'+(d.bodyId?d.id:d.region),kind:'boatdock',
       name:d.bodyId?'Central Lake launch':host.regionName(d.region)+' boat seller',r:d.region,x:d.x,y:d.y}));
     docks.push(...(world.waterLandmarks||[]));
+    for(const site of world.livingIslands?.sites||[]){
+      const [x,y]=site.landing;
+      const lead=site.id.startsWith('R')?world.livingIslands.sites.find(s=>s.id==='O'+site.region):null;
+      docks.push({id:'island:'+site.id,kind:'sailingsite',name:site.name,r:site.region,x,y,
+        expedition:site.id.startsWith('R'),lead:lead?.landing});
+    }
     for(const site of PersonalBoats.waters){
       const name=site.id.split('-').map(part=>part[0].toUpperCase()+part.slice(1)).join(' ');
       docks.push({id:site.id,kind:'sailingsite',name,r:site.region,x:site.x,y:site.y});
@@ -374,6 +380,15 @@
 
 
   function islandLandingGoals(site) {
+    if(site.id?.startsWith('island:')){
+      const goals=[];
+      for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+        const x=site.x+dx,y=site.y+dy;
+        if(!pilotBlocked(x,y)&&BoatRoutes.landings(world,x,y).some(([a,b])=>a===site.x&&b===site.y))
+          goals.push([x,y]);
+      }
+      return goals;
+    }
     const island=Geography.lakeIslandAt(site.x,site.y);
     if(!island)return [];
     const goals=[];

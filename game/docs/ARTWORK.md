@@ -91,11 +91,22 @@ The shipped [combat-effects.png](../art/combat-effects.png) is an original 1254 
 
 **Packing.** Chromium 159.0.8154.6 at WebP quality 0.89 produced 1,226,796 bytes from 2,815,378 input bytes. The 1,664 × 1,768 sheet has 16 columns of 104 px cells. The two-pixel inset leaves 100 px square cuts. Index from zero across rows. Cells 0–124 are the five `fx` sheets, 125–140 the `flames` sequence, 141–204 the four `motion` sheets, 205–252 the three `more` sheets and 253–262 the ten used contact and dust cells from `steel`. Keep the original emission curve and edge fade. The remaining strip holds four 200 × 38 arrow cuts, the 22 × 98 axe and the 12 × 98 rapier with their own alpha. One decoded RGBA copy occupies about 11.2 MiB. Browser and GPU overhead is additional.
 
+## Painted shore sheets
+
+Planned for local review. Keep the original built-in ImageGen sheets and generation receipts private. The two transparent 1254 × 1254 sources contain six rows each. The [terrain renderer](artwork/field.md#painted-water-edges) samples the original row coordinates at half scale. Draw each whole source into a clear 627 × 627 canvas with high smoothing and export WebP quality 0.95. Chromium 159.0.8154.6 produced the packed files below. Verify their bytes with the [packed inventory](../../arttools/packed_manifest.json). No replacement of existing ground textures is required.
+
+| Packed file | Source SHA-256 | Packed bytes |
+| --- | --- | --- |
+| `game/art/g/shore-bank.webp` | `5e4d401a0152925292d93fb82be7d304c771dd49fba15fecfd7ab36ba7220ebc` | 265,764 |
+| `game/art/g/shore-coast.webp` | `fc2a395d88f50b8309d0833843275eee3c54fc7e0027be20637ba6caf5b66b75` | 237,290 |
+
 ## Decision log
 
 - 2026-12-31. Index painted household displays and the project-wide rule for missing images.
 
 - 2026-12-31. Pack a lossless copy of six [coastal walking rows](#coastal-walking-frames) to reduce first-use drawing work. The stadium route uses `a5` in the sixth row. Keep the original paintings, atlas and frame registrations.
+
+- 2026-12-31. Recorded two trial bank and coastal sheets for local review, including the source hashes and packing settings.
 
 - 2026-12-31. Pack the approved viewer paintings once for field actions and creature attacks. Preserve the earlier combat sheet, all character poses and the original source files.
 

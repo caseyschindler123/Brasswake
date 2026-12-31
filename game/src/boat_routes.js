@@ -418,15 +418,51 @@ const BoatRoutes = (() => {
   const CAST_RANGE=5;
   const SHORE_CAST_RANGE=CAST_RANGE, BOAT_CAST_RANGE=CAST_RANGE;
   const withinCastRange=(sx,sy,x,y)=>(x-sx)**2+(y-sy)**2<=CAST_RANGE**2;
-  const hydro = (m,x,y) => m?.hydrology && typeof Hydrology !== 'undefined' ? Hydrology.sample(m,x,y) : null;
-  const onIce = (m,x,y) => m?.hydrology && typeof Hydrology !== 'undefined' && Hydrology.iceAt(m,x,y)==='stable';
+  const hydro = (m,x,y) => m?.hydrology ? hydrology.sample(m,x,y) : null;
+  const onIce = (m,x,y) => m?.hydrology && hydrology.iceAt(m,x,y)==='stable';
   const castLane=(m,x,y)=>wet(m,x,y)&&!onIce(m,x,y)&&!m.harbourHullWater?.has(cell(m,x,y));
+
+  // Depth belongs to the landing tile. A line can still cross the wash.
+  // Swimming depth alone never creates a deep-water species or offshore school.
+  function fishingDepth(m,i,original){
+    const level=m.waterBed?.[i]&7;
+    if(!level)return original;
+    if(level<=3)return 'shallow';
+    return level===5&&original==='deep'?'deep':'mid';
+  }
+
+  function holdsFish(m,x,y,surface){
+    const code=m.waterBed?.[cell(m,x,y)],level=code&7;
+    if(!level)return true;
+    if(level===1||surface?.hazard==='rapids')return false;
+    if(level>=4)return true;
+    const material=code>>3, pool=surface?.kind==='pool',pond=surface?.kind==='pond';
+    // A shallow ledge, reed margin or submerged cobble needs connected refuge.
+    // Tiny vegetated ponds and named stream-end pools can shelter fish in the
+    // pocket itself. Don't borrow depth from across land, a hull or a confluence.
+    if(!pool&&material!==3&&!(level===3&&(material===2||material===4)))return false;
+    let pocket=0;
+    for(const [dx,dy] of steps){
+      const a=x+dx,b=y+dy,other=m.waterBed[cell(m,a,b)]&7;
+      if(other<2||!castLane(m,a,b))continue;
+      const next=hydro(m,a,b);
+      if(next?.bodyId!==surface?.bodyId||next?.kind==='stream'||next?.hazard==='rapids')continue;
+      if(other>=4||pool&&next?.poolId===surface.poolId)return true;
+      if(pond&&next?.kind==='pond'){
+        if(level===3&&m.waterBed[cell(m,a,b)]===3*8+3)return true;
+        if(++pocket>=2)return true;
+      }
+    }
+    return false;
+  }
 
   function castWater(m,x,y) {
     if(!m||!Number.isInteger(x)||!Number.isInteger(y)||!castLane(m,x,y))return false;
-    const surface = hydro(m,x,y);
+    return fishingTarget(m,x,y,hydro(m,x,y));
+  }
+  function fishingTarget(m,x,y,surface) {
     if (surface?.ice === 'hole') return true;
-    if (surface?.kind === 'stream') return false;
+    if (surface?.kind === 'stream'||!holdsFish(m,x,y,surface)) return false;
     if (surface?.kind === 'pool') return !!surface.poolId;
     // Small standing pools can offer a shore cast even when their bank
     // lies inside the old nine-water-tile floor. Streams stay excluded.
@@ -455,19 +491,22 @@ const BoatRoutes = (() => {
 
   function shoreCastClear(m,sx,sy,x,y) {
     if (!m || !Number.isInteger(sx) || !Number.isInteger(sy) || !castWater(m,x,y)) return false;
+    return clearFromBank(m,sx,sy,x,y,hydro(m,x,y));
+  }
+  function clearFromBank(m,sx,sy,x,y,target) {
     if (onIce(m,sx,sy)) {
-      const stand = hydro(m,sx,sy), target = hydro(m,x,y);
+      const stand = hydro(m,sx,sy);
       return target?.ice === 'hole' && target.bodyId === stand.bodyId && Math.abs(sx-x)+Math.abs(sy-y) === 1;
     }
-    if (hydro(m,x,y)?.ice === 'hole') return false;
+    if (target?.ice === 'hole') return false;
     return dry(m,sx,sy)&&withinCastRange(sx,sy,x,y)&&clearCastLane(m,sx,sy,x,y);
   }
 
-  function fishingStances(m,x,y) {
+  function fishingStances(m,x,y,target) {
     for(let dy=-SHORE_CAST_RANGE;dy<=SHORE_CAST_RANGE;dy++)for(let dx=-SHORE_CAST_RANGE;dx<=SHORE_CAST_RANGE;dx++){
       const sx=x+dx,sy=y+dy;
       if(withinCastRange(sx,sy,x,y)&&passable(m,sx,sy)&&clearCastLane(m,sx,sy,x,y))return true;
-      if((!m.seen||m.seen[cell(m,sx,sy)]||onIce(m,sx,sy))&&shoreCastClear(m,sx,sy,x,y))return true;
+      if((!m.seen||m.seen[cell(m,sx,sy)]||onIce(m,sx,sy))&&clearFromBank(m,sx,sy,x,y,target))return true;
     }
     return false;
   }
@@ -477,19 +516,19 @@ const BoatRoutes = (() => {
     const surface = hydro(m,x,y);
     if (surface?.ice === 'stable' || surface?.kind === 'lava') return null;
     const i=cell(m,x,y), openWater=surface?.ice!=='hole'&&passable(m,x,y),
-      patchReachable=castWater(m,x,y)&&(openWater||fishingStances(m,x,y));
+      patchReachable=!m.harbourHullWater?.has(i)&&fishingTarget(m,x,y,surface)&&(openWater||fishingStances(m,x,y,surface));
     const contact = surface?.poolId ? {poolId:surface.poolId,bodyId:surface.poolId,reachId:surface.reachId} :
       surface?.reachId ? {reachId:surface.reachId} : {};
     if (surface?.ice === 'hole') contact.iceHole=i;
     if(m.freshwater?.has(i)){
       const authored=geography.freshwaterAt(x,y);
-      if(authored)return {...authored,...contact,openWater,patchReachable};
+      if(authored)return {...authored,...contact,depth:fishingDepth(m,i,authored.depth),openWater,patchReachable};
     }
     const shore=m.shoreField?m.shoreField[i]>70:steps.some(([dx,dy])=>dry(m,x+dx,y+dy));
     const site=habitat(x,y), salt=ocean(m,x,y);
     const region=(salt?site?.region||coastalRegion(m,x,y):m.reg[i])||1;
     if(!salt){
-      return {bodyId:inlandId(m,x,y),...contact,region,salinity:'fresh',depth:shore?'shallow':'mid',
+      return {bodyId:inlandId(m,x,y),...contact,region,salinity:'fresh',depth:fishingDepth(m,i,shore?'shallow':'mid'),
         substrate:'soft-silt',cover:'reed',current:'still',habitat:'river-pool',openWater,patchReachable};
     }
     const brackish=site?.id==='reed-cove'||shoreBrackish(x,y,region);
@@ -499,11 +538,14 @@ const BoatRoutes = (() => {
       if(u>=230&&u<=294&&v>=910&&v<=981)kind='salt-harbor';
     }
     if(!kind&&brackish)kind=region===7?'north-estuary':'estuary';
-    if(!kind)kind=shore?(region===5?'sand-shore':region>=6?'salt-reef':'salt-cove'):region===7?'cold-shelf':'salt-shoal';
+    // The darker toe of a beach or ledge is still coastal habitat. In
+    // Highwatch a colour-only test would put boat-only shelf fish on shore.
+    const coastal=shore||(m.waterBed?.[i]&7)===4;
+    if(!kind)kind=coastal?(region===5?'sand-shore':region>=6?'salt-reef':'salt-cove'):region===7?'cold-shelf':'salt-shoal';
     const deep=['cold-shelf','shelf-break','deep-slope','warm-current','outer-bank','warm-shelf','canyon'].includes(kind);
     const rocky=['salt-reef','cold-shelf','shelf-break','deep-slope','canyon'].includes(kind);
     return {bodyId:brackish?'estuary:'+region:'outer-sea',region,salinity:brackish?'brackish':'salt',
-      depth:shore?'shallow':deep?'deep':'mid',substrate:rocky?'rock':brackish?'soft-silt':'sand',
+      depth:fishingDepth(m,i,shore?'shallow':deep?'deep':'mid'),substrate:rocky?'rock':brackish?'soft-silt':'sand',
       cover:kind==='weed-line'?'weed':brackish?'reed':rocky?'reef':'open',
       current:deep?'fast':brackish?'tidal':'slow',habitat:kind,openWater,patchReachable};
   }
