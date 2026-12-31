@@ -9241,8 +9241,8 @@
 
   function creatureRelease(e,attack) {
     const style=Effects.creatureSpell(attack.style);
-    emit('creature',Effects.attackSound(e));
-    if(style)emit('cast',style);
+    if(attack.type!=='shot'||style)emit('creature',Effects.attackSound(e));
+    if(style)emit('cast',{...style,material:attack.style});
     if(!AD?.painted||!e.npcLook)return;
     const row=attack.magic?16:e.npcLook.style==='thrust'?13:10;
     e.attack={row,duration:500,until:performance.now()+250};
@@ -9256,7 +9256,7 @@
     slashes.push({x:flight.at[0],y:flight.at[1],t:0,d:.35,style,phase:'impact',
       from:flight.origin,material:flight.attack.style,
       line:flight.attack.type==='line'?flight.origin:null,large:!!flight.attack.burst});
-    emit('spellHit',style);
+    emit('spellHit',{...style,material:flight.attack.style});
   }
   function advanceEffects(dt) {
     for (const f of floats) f.t += dt; floats = floats.filter(f => f.t < (f.duration || 1));
@@ -9266,11 +9266,11 @@
       if (s.t < FLIGHT) return true;
       const miss = s.impact && (String(s.impact.txt) === 'miss' || String(s.impact.txt) === '0');
       if (s.style) slashes.push({ x: s.tx, y: s.ty, from:[s.x,s.y], t: 0, style: s.style, phase: miss ? 'fizzle' : 'impact', d: .36 });
-      if (s.impact) landHit(s.impact.b, s.impact.txt, s.impact.col, s.style, s.impact.guarded, s.impact.wounded,[s.x,s.y]);
+      if (s.impact) landHit(s.impact.b, s.impact.txt, s.impact.col, s.style, s.impact.guarded, s.impact.wounded,[s.x,s.y],false,s.impact.quiet,!s.style);
       return false;
     });
   }
-  function landHit(b, txt, col, style, guarded=false, wounded=false,from,painted=false) {
+  function landHit(b, txt, col, style, guarded=false, wounded=false,from,painted=false,quiet=false,arrow=false) {
     const B = who(b);
     if (!B) return;
     const text=String(txt), healing=text[0]==='+';
@@ -9281,7 +9281,11 @@
       const duration=block?240:180;
       B.react={row:block?22:20,duration,until:performance.now()+duration};
     }
-    if (!healing) emit(miss ? 'miss' : style ? 'spellHit' : b === 'me' ? 'hurt' : 'hit', style);
+    if (!healing && !quiet) {
+      if (parry) emit('parry');
+      else if (arrow) { if (!miss) emit('arrowHit'); }
+      else emit(miss ? 'miss' : style ? 'spellHit' : b === 'me' ? 'hurt' : 'hit', style);
+    }
     if (wounded && !miss && !healing && !B.dead && !B.dying && b !== 'me') {
       const family = Effects.reaction(B);
       if (family) emit('wound', family);
@@ -9344,7 +9348,7 @@
       if(!sprites?.fall8)return;
       P.falling={started:performance.now(),facing:P.d8??0,sprites};
     },
-    heal() { if (map && P) { emit('heal'); slashes.push({ x: P.fx, y: P.fy - .5, t: 0, row: 3, f: 0, d: .9, rise: .8 }); } },
+    heal(quiet=false) { if (map && P) { if(!quiet)emit('heal'); slashes.push({ x: P.fx, y: P.fy - .5, t: 0, row: 3, f: 0, d: .9, rise: .8 }); } },
     treasure(x, y, {silent=false}={}) {
       if (!map) return;
       if (!silent) emit('coins');
@@ -9373,22 +9377,22 @@
       const dx = B.fx - A.fx, dy = B.fy - A.fy, d = Math.hypot(dx, dy) || 1;
       if (kind === 'spell') {
         if (a !== 'me') emit('creature', Effects.attackSound(A));
-        style = style || Effects.spell(1); emit('cast', style);
+        style = style || Effects.spell(1); if(!definition)emit('cast', style);
         if(a==='me'&&definition?.discipline==='magery')return;
         slashes.push({ x: A.fx, y: A.fy, to:[B.fx,B.fy], t: 0, style, phase: 'cast', d: FLIGHT });
         shots.push({ x: A.fx, y: A.fy, tx: B.fx, ty: B.fy, target: b, style, t: 0 }); return;
       }
-      emit(a !== 'me' ? 'creature' : kind === 'fencing' ? 'thrust' : kind === 'archery' ? 'bow' : 'swing', a !== 'me' ? Effects.attackSound(A) : null);
+      if(!definition)emit(a !== 'me' ? 'creature' : kind === 'fencing' ? 'thrust' : kind === 'archery' ? 'bow' : 'swing', a !== 'me' ? Effects.attackSound(A) : null);
       if(a==='me'&&(definition?.discipline==='archery'||['lunge','area','hurl','backstab'].includes(definition?.effect)))return;
       if (kind === 'archery') { shots.push({ x: A.fx, y: A.fy, tx: B.fx, ty: B.fy, target: b, t: 0 }); return; }
       // The baked human performance already contains its weight shift and step.
       if(!AD?.painted||(a!=='me'&&!A.npcLook))anims.push({ t: 0, d: .2, f: u => { const s = Math.sin(u * Math.PI) * .45; A.ax = dx / d * s; A.ay = dy / d * s; }, end: () => { A.ax = A.ay = 0; } });
       slashes.push({ x: B.fx, y: B.fy, t: 0, from:[A.fx,A.fy],flip: dx < 0 });
     },
-    hit(b, txt, col, immediate=false, guarded=false, wounded=false,source,painted=false) {
+    hit(b, txt, col, immediate=false, guarded=false, wounded=false,source,painted=false,quiet=false) {
       const s=!immediate&&shots.find(s=>s.target===b&&!s.impact);
-      if(s && String(txt)[0]!=='+')s.impact={b,txt,col,guarded,wounded};
-      else landHit(b,txt,col,undefined,guarded,wounded,source&&[source.fx,source.fy],painted);
+      if(s && String(txt)[0]!=='+')s.impact={b,txt,col,guarded,wounded,quiet};
+      else landHit(b,txt,col,undefined,guarded,wounded,source&&[source.fx,source.fy],painted,quiet);
     }
   };
   function musicContext() {
