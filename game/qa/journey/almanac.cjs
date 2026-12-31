@@ -134,7 +134,9 @@ async function run(ctx) {
       marker:parseFloat(getComputedStyle(bar,'::after').height)>bar.getBoundingClientRect().height
     }));
     assert.ok(track.fill>=45 && track.fill<45.1 && track.marker,JSON.stringify(track));
-    if (width!==320) await checkpoint(ctx, 'almanac-details-' + width);
+    // The night checkpoint also captures Details. Limit the supplemental
+    // daytime shots to the two phone orientations within the 8 MiB lease.
+    if (width===390 || width===844) await checkpoint(ctx, 'almanac-details-' + width);
     await use(button('Spring'));
     await panel.locator('.almanac-choice').filter({hasText:'Spring · Day 1'}).waitFor();
     await use(panel.locator('[data-day="2"]'));
