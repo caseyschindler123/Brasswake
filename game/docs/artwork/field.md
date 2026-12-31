@@ -4,11 +4,22 @@
 
 Keep background effects and cache work separate from movement, timing and contact. Consult [art direction](../03_ART_STYLE.md), [creature animation](../CREATURE_ANIMATION.md) and [character registration](../character-assets/README.md) for the approved visuals.
 
-**Code**  [field_projection.js](../../src/rendering/field_projection.js) · [field_captions.js](../../src/rendering/field_captions.js) · [projected_terrain.js](../../src/rendering/projected_terrain.js) · [scene_landscape.js](../../src/scene_landscape.js) · [scene_town_windows.js](../../src/scene_town_windows.js) · [scene_environment.js](../../src/scene_environment.js) · [scene_b.js](../../src/scene_b.js)
+**Code**  [effects.js](../../src/rendering/effects.js) · [field_projection.js](../../src/rendering/field_projection.js) · [field_captions.js](../../src/rendering/field_captions.js) · [projected_terrain.js](../../src/rendering/projected_terrain.js) · [scene_landscape.js](../../src/scene_landscape.js) · [scene_town_windows.js](../../src/scene_town_windows.js) · [scene_environment.js](../../src/scene_environment.js) · [scene_b.js](../../src/scene_b.js)
 
-**Checks**  [field-motion.cjs](../../qa/journey/field-motion.cjs) · [field-hud.test.cjs](../../qa/rules/field-hud.test.cjs) · [daylight.test.cjs](../../qa/rules/daylight.test.cjs) · [gameplay.test.cjs](../../qa/rules/gameplay.test.cjs) · [wildlife-motion.test.cjs](../../qa/rules/wildlife-motion.test.cjs) · [performance.cjs](../../qa/journey/performance.cjs)
+**Checks**  [boost.cjs](../../qa/journey/boost.cjs) · [field-motion.cjs](../../qa/journey/field-motion.cjs) · [field-hud.test.cjs](../../qa/rules/field-hud.test.cjs) · [daylight.test.cjs](../../qa/rules/daylight.test.cjs) · [gameplay.test.cjs](../../qa/rules/gameplay.test.cjs) · [wildlife-motion.test.cjs](../../qa/rules/wildlife-motion.test.cjs) · [performance.cjs](../../qa/journey/performance.cjs)
 
 Start with [shared camera and world placement](#shared-camera-and-world-placement) when adding a field layer, changing an anchor or investigating movement.
+
+## Painted combat actions
+
+**Planned integration.** [CombatVisuals](../../src/rendering/effects.js) assigns an effect to each of the 90 live attack and ability IDs. [The scene](../../src/scene_b.js) requests one [packed sheet](../ARTWORK.md#directional-combat-art) at field entry without invalidating the ground cache. Keep older lessons and battles on their existing route when there is no live action definition.
+
+- Copy the world origin, target, phase and duration at the combat event. The painter owns temporary cues only. Combat owns mana, SQL, hit rolls, movement, delays and damage. A switch of scene clears the cues. A failed or interrupted cast must leave no travelling shot.
+- Paint on the overlay above the people layer. Project both endpoints again on every frame through the same camera as the actor. Keep floor marks on the ground, overhead effects upright and trails behind the release. Scale Force Wave from the caster using both projected tile axes. Secondary hits and delayed ticks use the targets supplied by combat.
+- Preserve the stock performance and one release. The live swing still carries sound. Skip its legacy slash or projectile when an action already has a painting. Ordinary contacts use a small steel fleck. Heavy sweeps and thrusts keep the landing angle as their accents fade. Throws turn in flight, stop on impact and pull away on retrieval. Reduced effects disable the spin and extra dust.
+- A creature’s charge follows its head or registered jaw. Paint its arrows and spells at the collision system’s actual flight coordinates. Preserve line, cone, mark and visibility checks. Aim the return shot toward the player even on a rotated view.
+
+**Checks.** Run `node --test qa/rules/field-hud.test.cjs` from the game directory for all action IDs, motion limits, eight bearings, missing art, interruption and duplicate shots. On a current managed package run `npm run play -- phone-webkit combat-cast-retrieve` for a real SQL answer, Fireball and Axe Hurl. Inspect the field and overlay together at 390 × 720, landscape and desktop. Repeat [field motion and paired timing](../BROWSER_DEVELOPMENT.md#field-motion) after a change to drawing cost.
 
 ## Wildlife
 
@@ -162,6 +173,8 @@ The original 112 guide plates use 28 four-subject sheets, 352 × 352 output and 
 Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Replay the [plant packer](../../../arttools/farm_plant_art.py) with Pillow 13 and the [source manifest](../../../arttools/farm_plant_art_sources.json).
 
 ## Decision log
+
+- 2026-12-31. Planned. Draw the approved action paintings from committed combat events and keep creature shots on their physical paths. Check one projectile per release and an unchanged landing angle.
 
 - 2026-12-30. Reuse clean ground surfaces. Cut creature and fallback frames on demand. Compare decoded pixels through repeated camera movement and keep visible tiles and terrain fallback checks intact.
 

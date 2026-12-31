@@ -73,9 +73,15 @@ Pack the first third of `gear.png` (SHA-256 `5b6957719bdb669ae88690575fdffd83595
 
 The shipped [combat-effects.png](../art/combat-effects.png) is an original 1254 × 1254 transparent sheet selected in the December 30 effects review. The four rows are fire, ice, poison and steel. Cell edges are 0, 314, 627, 941 and 1254. Each spell row provides a cast, two rightward flight paintings and an impact. The steel row has two blade sweeps and two contact frames. Its source digest is in [the packed manifest](../../arttools/packed_manifest.json).
 
-[Combat cues](../src/rendering/effects.js) copy origin, aim and action timing. [The scene](../src/scene_b.js) projects and rotates the paintings. Use both projected endpoints, keep trails behind the leading edge and let the actor face the target. Spinning axes add their turn after aim. The effect carries no inventory object or hit authority. Reuse the existing held item icon and character performance for throws. The [field HUD tests](../qa/rules/field-hud.test.cjs) check eight bearings on flat and rotated views, including the return shot.
+**Planned live actions.** Keep the four-row painting for older battles and cold starts. The approved ability viewer supplies the [action atlas](../art/ability-fx/actions.webp). The [field guide](artwork/field.md#painted-combat-actions) covers scene registration, time and camera controls. The [combat painter](../src/rendering/effects.js) uses the original flying axe, rapier and arrow paintings. The character keeps the registered [field performance](character-assets/field-movement.md#release-and-contact).
+
+**Private reconstruction.** The local art archive `Brasswake-Mix-C/Art-Source` retains the 17 approved WebPs, their input digests and `pack.cjs`. The source set comes from `abilities-site/dist/art`. Leave the viewer, study backgrounds, portraits, controls and motion reels out of the package. Work from a registered checkout. Copy the recipe to the managed scripts folder and run it through `qa/temporary.cjs` from the game directory with the original art directory and an empty managed output directory. The recipe verifies every input before drawing. Compare the result against the [packed manifest](../../arttools/packed_manifest.json) and run `node ../arttools/check_packed_art.js` from the game directory.
+
+**Packing.** Chromium 159.0.8154.6 at WebP quality 0.89 produced 1,226,796 bytes from 2,815,378 input bytes. The 1,664 × 1,768 sheet has 16 columns of 104 px cells. The two-pixel inset leaves 100 px square cuts. Index from zero across rows. Cells 0–124 are the five `fx` sheets, 125–140 the `flames` sequence, 141–204 the four `motion` sheets, 205–252 the three `more` sheets and 253–262 the ten used contact and dust cells from `steel`. Keep the original emission curve and edge fade. The remaining strip holds four 200 × 38 arrow cuts, the 22 × 98 axe and the 12 × 98 rapier with their own alpha. One decoded RGBA copy occupies about 11.2 MiB. Browser and GPU overhead is additional.
 
 ## Decision log
+
+- 2026-12-31. Planned. Pack the approved viewer paintings once for field actions and creature attacks. Preserve the earlier combat sheet, all character poses and the original source files.
 
 - 2026-12-30. Register the new painted material sheet separately from the character and legacy effect atlases.
 
