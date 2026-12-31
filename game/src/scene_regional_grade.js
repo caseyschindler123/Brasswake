@@ -249,7 +249,8 @@
     const barriers=m.regionalBarriers;
     if(!barriers?.size)return true;
     const a=Math.round(x)+Math.round(y)*m.w,b=Math.round(nx)+Math.round(ny)*m.w;
-    if(a===b)return true;
+    // Every rail marks both endpoints, including the tournament gate edges.
+    if(a===b||m.regionalGradeCells&&!m.regionalGradeCells.has(a))return true;
     return !barriers.has(Math.min(a,b)+':'+Math.max(a,b));
   }
 

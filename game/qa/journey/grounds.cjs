@@ -15,6 +15,10 @@ function survey() {
     if(!ok) throw Error(what+' at '+at.join(','));
   };
   const dry=(x,y)=>!m.solid[cell(x,y)] && m.t[cell(x,y)]!==4;
+  for(const edge of m.regionalBarriers){
+    const [a,b]=edge.split(':').map(Number);
+    requireAt(m.regionalGradeCells.has(a)&&m.regionalGradeCells.has(b),'Unmarked rail', [a,b]);
+  }
   const destinations=Scene.cartographyCatalogue();
   const gates=[];
   let routes=0, entrances=0;

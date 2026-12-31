@@ -7,6 +7,69 @@ const Tracking=require(sourcePath('task_tracking'));
 const Competition=require(sourcePath('pilgrimage_competition'));
 const Calendar=require(sourcePath('world_calendar'));
 
+test('a stationary shore view refreshes shoals, meal hints and the cast arc when the ice changes',()=>{
+  const scene=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const surface=fs.readFileSync(sourcePath('scene_seasonal_surface'),'utf8');
+  const world={w:16,h:16,t:new Uint8Array(256),hydrology:{iceRevision:0}};
+  world.t[8*16+12]=4;
+  const P={x:8,y:8,fx:8,fy:8,dir:'f'};
+  let frozen=false,profiles=0;
+  const context={world,map:world,P,tallyView:null,T:16,zoom:2,FACING_D8:{},DIRV:{f:[0,1]},
+    fishingShoreOffsets:[[3,0],[4,0]],BoatRoutes:{castLane:()=>!frozen,SHORE_CAST_RANGE:5},
+    Path2D:class{lines=0;moveTo(){}lineTo(){this.lines++;}},
+    fishingWaterProfile:(x,y)=>{
+      profiles++;
+      return !frozen&&x===12&&y===8?{patchReachable:true,salinity:'fresh'}:null;
+    },
+    host:{fishingLook:items=>items,fishingPatches:items=>items.map(t=>({...t,patchCell:[0,0],patchExpires:Infinity}))},
+    SeasonalSurface:{mask:(_,household)=>household},Hydrology:{applyIce:(_,mask)=>{
+      if(mask.frozen===frozen)return false;
+      world.hydrology.iceRevision++;
+      frozen=mask.frozen;return true;
+    }}};
+  const api=require('node:vm').runInNewContext([
+    'let fishingDisplayCache,fishingTargetsCache,fishingIceProbe;',
+    surface.slice(0,surface.indexOf('  function stageSurface')),
+    scene.slice(scene.indexOf('  function distantFishingTargets'),scene.indexOf('  function chooseFishingTarget')),
+    scene.slice(scene.indexOf('  let fishingMealCache'),scene.indexOf('  function fishingPatchLayers')),
+    '({refreshIce,distantFishingTargets,fishingMealTargets,fishingRangeHeading,fishingRangeLayer})'
+  ].join('\n'),context);
+  const observe=now=>{
+    const shoals=api.distantFishingTargets(now,[0,0,15,15],P);
+    const hints=api.fishingMealTargets({id:'find-freshwater'},now);
+    const g={save(){},restore(){},translate(){},stroke(p){this.lines=p.lines;}};
+    api.fishingRangeLayer(g,0,0,now);
+    return [shoals.length,hints.length,api.fishingRangeHeading()[0]>0,g.lines>0];
+  };
+  const open=observe(0),reads=profiles;
+  assert.deepEqual(open,[1,1,true,true]);
+  assert.equal(api.refreshIce({frozen:false}),false);
+  assert.deepEqual(observe(10),open);
+  assert.equal(profiles,reads);
+  assert(api.refreshIce({frozen:true}));
+  assert.deepEqual(observe(20),[0,0,false,false]);
+  assert.deepEqual(observe(2000),[0,0,false,false]);
+  assert(api.refreshIce({frozen:false}));
+  assert.deepEqual(observe(2010),open);
+});
+
+test('regional barriers probe only marked endpoints, including the intermediate edge on a diagonal',()=>{
+  const src=fs.readFileSync(sourcePath('scene_regional_grade'),'utf8');
+  const clear=new Function('regionalCellGrade',src.slice(src.indexOf('  function regionalPartitionClear'),
+    src.indexOf('  function regionalRetainingFace'))+';return regionalGradeClear')(()=>0);
+  let probes=0;
+  const m={w:10,regionalLanes:new Map(),regionalGrade:new Map(),regionalGradeCells:new Set([12,22]),
+    regionalBarriers:{size:1,has:key=>{probes++;return key==='12:22';}}};
+  assert(clear(m,0,0,1,0));
+  assert.equal(probes,0);
+  assert(!clear(m,2,1,2,2));
+  assert(!clear(m,2,2,2,1));
+  assert(!clear(m,1,1,2,2));
+  assert(clear(m,1,1,1,2));
+  delete m.regionalGradeCells;
+  assert(!clear(m,2,1,2,2));
+});
+
 test('Painted attacks face the projected target at all eight bearings, including return fire',()=>{
   const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
   const effects=fs.readFileSync(sourcePath('effects'),'utf8');
