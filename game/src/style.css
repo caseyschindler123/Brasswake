@@ -3476,14 +3476,6 @@ button.tracked-item {outline:2px solid #efc35b;outline-offset:2px}
 .target-health i { display:block; height:100%; background:linear-gradient(#ec9c7d,#c4503c); }
 .next-sql { color:#bde8ff; white-space:nowrap; font-variant-numeric:tabular-nums; font-weight:700; }
 .combat-action:focus-visible { outline:2px solid #ffdf8f; outline-offset:2px; }
-.technique-locked .action-art::after {
-  content:""; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
-  width:32px; height:32px; border-radius:50%; pointer-events:none;
-  background:conic-gradient(transparent var(--technique-angle),#101410b8 var(--technique-angle));
-}
-@media (prefers-reduced-motion:reduce) {
-  .technique-locked .action-art::after { background:#10141077; }
-}
 .combat-first-cue { padding:4px 7px; border-radius:4px; color:#fff4bb; background:#292016; font:600 12px/1.2 var(--body); }
 .combat-first-cue {
   position:absolute; inset:auto 0 calc(100% + 2px); width:max-content; max-width:min(240px,100%);
