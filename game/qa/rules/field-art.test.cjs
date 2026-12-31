@@ -395,6 +395,35 @@ test('distant pursuers count through fog without joining the local draw list',()
   assert.equal(scan().pursuit,null);
 });
 
+test('idle fishing visuals avoid a pursuit scan but keep hooks, reels and results',()=>{
+  const noop=()=>{},node=()=>({setAttribute:noop,append:noop,addEventListener:noop});
+  const document={createElement:node,addEventListener:noop};
+  let now=100,available=true,checks=0,cast=null,ended=null;
+  const view=vm.runInNewContext(runtime('interface/fishing_view')+'\nFishingView',{
+    document,window:node(),matchMedia:()=>({matches:false}),requestAnimationFrame:()=>1,
+    performance:{now:()=>now},Date:{now:()=>now}
+  });
+  const fishing=view.create({state:()=>cast,available:()=>{checks++;return available;},
+    landing:()=>ended,sqlScene:()=>true,REEL:10,RESULT:20});
+  assert.equal(fishing.visual(),null);
+  assert.equal(checks,0);
+  cast={id:'cast1',phase:'waiting',startedAt:90};
+  assert.equal(fishing.visual().time,10);
+  available=false;
+  assert.equal(fishing.visual(),null);
+  cast={id:'cast1',phase:'sql',hookedAt:92};
+  assert.equal(fishing.visual().phase,'hooked');
+  cast=null;ended={endedAt:99,status:'landed'};
+  assert.equal(fishing.visual(),null);
+  available=true;
+  assert.equal(fishing.visual().phase,'reel');
+  fishing.finish(ended);
+  now+=11;
+  assert.equal(fishing.visual().phase,'done');
+  now+=10;
+  assert.equal(fishing.visual(),null);
+});
+
 test('both fishing palms stay on the same rigid handle through cast and pull',()=>{
   const view=vm.runInNewContext(runtime('interface/fishing_view')+'\nFishingView');
   const grip=[10,12],support=[12,16],shaft=[-.52,-.91];

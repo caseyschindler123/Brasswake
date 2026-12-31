@@ -144,11 +144,17 @@
   function marketBridgeTick(dt) {
     const bridge=map.marketDrawbridge;
     if(!bridge||!MarketDrawbridge.covers(bridge,P.fx,P.fy,38))return;
+    const hull=marketHullInSpan(bridge,true);
+    // Walkers only block lifting. Keep advancing linger and closing on quiet ticks.
+    if(!bridge.requested&&!hull){
+      MarketDrawbridge.step(bridge,dt,false,false);
+      return;
+    }
     const overlaps=(x,y)=>MarketDrawbridge.covers(bridge,x,y,Movement.radius);
     const walkers=map.ents.filter(e=>!e.hidden&&!e.dead&&!e.venueFloor&&
       (overlaps(e.fx,e.fy)||overlaps(e.tx,e.ty)));
     MarketDrawbridge.step(bridge,dt,(!P.boatId&&!P.venueFloor&&overlaps(P.fx,P.fy))||walkers.length>0,
-      marketHullInSpan(bridge,true));
+      hull);
     if(!bridge.demand||bridge.angle!==0)return;
     // The piloting loop normally leaves town actors paused. Keep anyone
     // already on the span walking to their bank before lifting the leaves.

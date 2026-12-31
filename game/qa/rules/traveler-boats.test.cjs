@@ -37,6 +37,39 @@ function fixture(){
   return {scene,traveler,link,world,view,runtime,playerBoats};
 }
 
+test('the market bridge closes without a street scan and checks walkers on every request or passing hull',()=>{
+  const MarketDrawbridge=require('../../src/world/market_drawbridge');
+  const src=readFileSync(resolve(__dirname,'../../src/scene_personal_boats.js'),'utf8');
+  const bridge=MarketDrawbridge.create(10,16,8,12,1),P={fx:9,fy:10};
+  const walker={x:10,y:9,fx:10,fy:9};
+  let hull=false,reads=0;
+  const map={marketDrawbridge:bridge,get ents(){reads++;return [walker];}};
+  const tick=runInNewContext(src.slice(src.indexOf('  function marketBridgeTick'),src.indexOf('  function restoreMarketBridge'))+
+    '\nmarketBridgeTick',{P,map,MarketDrawbridge,Movement:{radius:.3},marketHullInSpan:()=>hull,
+      npcStepClear:()=>true,faceActor:()=>{},sit:(_,e,x,y)=>Object.assign(e,{x,y})});
+  MarketDrawbridge.restore(bridge,true);
+  tick(.75);
+  assert.equal(bridge.demand,false);
+  assert.equal(bridge.linger,0);
+  assert(MarketDrawbridge.open(bridge));
+  tick(1.65);
+  assert.equal(bridge.angle,0);
+  assert.equal(reads,0);
+  bridge.requested=true;
+  tick(.1);
+  assert.equal(bridge.requested,false);
+  assert.equal(bridge.angle,0);
+  assert.equal(walker.tx,9);
+  walker.fx=9;walker.tx=11;
+  hull=true;
+  tick(.1);
+  assert.equal(bridge.angle,0,'a reserved step onto the span still blocks lifting');
+  walker.hidden=true;
+  tick(.1);
+  assert(bridge.angle>0);
+  assert.equal(reads,3);
+});
+
 test('one traveler-owned hull reserves its destination and sails actual connected water before landfall',()=>{
   const {scene,traveler,link,view,runtime,playerBoats}=fixture();
   assert.equal(scene.beginTravelerVoyage(view,traveler,runtime,link,'from',null),true);

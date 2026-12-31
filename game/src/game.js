@@ -5390,9 +5390,10 @@
     return true;
   }
   function resumeHumanDemand() {
-    if(F || activePursuit() || registeredMenus?.current() || openingPresentation())return;
-    const victim=humanRef(null), law=humanLaw();
-    const demand=CriminalLaw.nextDemand(law,victim);
+    if(F)return;
+    const law=humanLaw();
+    if(!law.demands.length || activePursuit() || registeredMenus?.current() || openingPresentation())return;
+    const demand=CriminalLaw.nextDemand(law,humanRef(null));
     if(!demand || !Scene.viewSettled())return;
     const bandit=humanEntity(demand.bandit.id);
     if(!bandit || !CriminalLaw.same(demand.bandit,humanRef(bandit)))return;
