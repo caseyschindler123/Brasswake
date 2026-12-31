@@ -52,7 +52,11 @@ Reuse a full-resolution window of each visible formation while walking. Paint a 
 
 Check the approved views above and the cliff approaches at (1117, 2355), (1244, 489) and (383, 1539) in daylight at default zoom. Inspect both approaches for exposed ground between modules, repeated shapes, road clearance and legibility beside the player.
 
+**Planned for Living Waters.** At Highwatch’s coastal arch (1220, 71), both the arch face and the base use the full 129 × 150 opening from the existing frosted ridge sheet. If the sheet cannot supply that rectangle, use the original arch. Preserve the silhouette, protected opening and foreground order. The renderer no longer needs a separate 64 × 75 canvas. The relief cache budget stays fixed. Check [region coverage and fallback](../qa/rules/field-hud.test.cjs) and both narrow and wide views.
+
 ## Decision log
+
+- 2026-12-31. Planned for Living Waters. Stop reducing Highwatch arches before display. Retain the original paintings and survey geometry across regions.
 
 - 2026-12-31. Extend the approved Tallyport, Highwatch and Cinderwick approach to all eight regions. Share the painted and solid back slope, reserve live routes first and retain the existing window budget.
 

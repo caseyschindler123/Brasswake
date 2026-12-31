@@ -1231,3 +1231,24 @@ test('The second dungeon takes a solid square and leaves alternate art and fallb
   assert.deepEqual([...crop({r:2},{width:289,height:289})],[0,0,289,289]);
   assert.deepEqual([...crop({r:2},null)],[0,0,1,1]);
 });
+
+test('Stone arches keep their source pixels across all regions and when the frost sheet is unavailable',()=>{
+  const scene=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const start=scene.indexOf('function paintRockArch(');
+  assert.ok(start>=0,'missing native arch painter');
+  const cut=[359,604,129,150],original={width:129,height:150},frost={width:820,height:806};
+  let sheet=frost;
+  const draw=require('node:vm').runInNewContext(scene.slice(start,scene.indexOf('function paintRock(',start))+';paintRockArch',{
+    AD:{scen:{arch:cut}},ridgeSheet:()=>sheet
+  });
+  const calls=[],g={drawImage(...args){calls.push(args);}},dest=[8,15,110,82];
+  for(let r=1;r<=8;r++){
+    draw(g,{kind:'sc_arch',r},original,...dest);
+    assert.deepEqual(calls.pop(),r===7?[frost,...cut,...dest]:[original,...dest]);
+  }
+  for(sheet of [null,{width:300,height:500}]){
+    draw(g,{kind:'sc_arch',r:7},original,...dest);
+    assert.deepEqual(calls.pop(),[original,...dest]);
+  }
+  assert.doesNotMatch(scene,/frostRockArch|highwatchArchSource/);
+});

@@ -1709,7 +1709,6 @@
   let rockPaddedBlits=0,rockDetailPasses=0,rockStoneFaceDraws=0,rockAuthoredPatches=0;
   let rockPatchClip=null;
   let rockPatchUnmeasured=false;
-  let highwatchArch=null,highwatchArchSource=null;
   let rockReliefFrame=0,rockReliefTriangles=0;
   let rockReliefCold=0,rockReliefWarm=0,rockReliefTextureDraws=0;
   // Fit the solid back slopes after named destinations and wildlife are
@@ -3022,24 +3021,14 @@
     rockPatchBacking=rockPatchPlan.detail+2*rockPatchGutter;
   }
 
-  function frostRockArch(im) {
-    if(highwatchArchSource===im)return highwatchArch;
-    const w=64,h=75;
-    highwatchArch ||= mk(w,h);
-    const g=highwatchArch.getContext('2d');
-    g.save();
-    g.clearRect(0,0,w,h);
-    g.drawImage(im,0,0,w,h);
-    g.globalCompositeOperation='saturation';
-    g.fillStyle='#8c8c8c';g.fillRect(0,0,w,h);
-    g.globalCompositeOperation='color';
-    g.fillStyle='#a0aeb8';g.fillRect(0,0,w,h);
-    // Keep the same authored stone silhouette and open center.
-    g.globalCompositeOperation='destination-in';
-    g.drawImage(im,0,0,w,h);
-    g.restore();
-    highwatchArchSource=im;
-    return highwatchArch;
+  function paintRockArch(g,art,im,x,y,w,h) {
+    // Sample the frost sheet directly for both the raised face and the
+    // ground contact. Keep the original opening if the tint is unavailable.
+    const cut=art.kind==='sc_arch'&&art.r===7&&AD.scen?.arch;
+    const sheet=cut&&ridgeSheet(7);
+    if(sheet&&cut[0]+cut[2]<=sheet.width&&cut[1]+cut[3]<=sheet.height){
+      g.drawImage(sheet,...cut,x,y,w,h);
+    }else g.drawImage(im,x,y,w,h);
   }
 
   function paintRock(g,layer,im,X,Y,w,h,flip) {
@@ -3054,7 +3043,6 @@
       const rise=layer.rockFloor?0:localStyle.rise;
       if(left>vw+1||left+width< -1||top-rise>vh+1||top+height< -1)return;
     }else if(left>vw+16||left+width< -16||top>vh+h+16||top+height< -8)return;
-    if(shape.art.kind==='sc_arch'&&shape.art.r===7)im=frostRockArch(im);
     const audit=world.rockAudit;
     if(shape.art.k!=null&&audit?.rangeDraws)audit.rangeDraws.set(shape.art.k,(audit.rangeDraws.get(shape.art.k)||0)+1);
     if(layer.rockFloor&&localStyle){
@@ -3111,7 +3099,7 @@
       // Blend the green scenery atlas into the local snow or volcanic
       // ground. The upright painting retains its full native contrast.
       if(stone!==im&&(shape.material===4||shape.material===7))g.globalAlpha=.24;
-      g.drawImage(im,-w/2,-h,w,h);
+      paintRockArch(g,shape.art,im,-w/2,-h,w,h);
       g.restore();
       rockLedges(g,shape,stone,crop,left,top,false,shape.travelEdge);
       return;
@@ -3139,7 +3127,7 @@
         q.clip(shape.face);
         q.imageSmoothingEnabled=true;
         if(flip){q.translate(2*crest.left+crest.width,0);q.scale(-1,1);}
-        q.drawImage(im,crest.left,crest.top,crest.width,crest.height);
+        paintRockArch(q,shape.art,im,crest.left,crest.top,crest.width,crest.height);
         q.restore();
       }
       rockLedges(q,shape,stone,crop,left,top,true,fitted||shape.travelEdge);
@@ -4145,7 +4133,7 @@
           patchCold:rockPatchCold,patchWarm:rockPatchWarm,patchPending:rockPatchPending,
           patchDemand:rockPatchDemand,patchCapacity:rockPatchPlan.capacity,patchDetail:rockPatchPlan.detail,
           canvasBytes:(rockReliefPatches.size+freeRockPatches.length)*rockPatchBacking**2*4,
-          archBytes:highwatchArch?highwatchArch.width*highwatchArch.height*4:0,
+          archBytes:0, // The arch shares the ridge sheet. Keep its old capacity reserve.
           scratchBytes:rockPatchScratch?Object.values(rockPatchScratch).reduce((n,buffer)=>n+buffer.byteLength,0)+
             (rockPatchImage?.data.byteLength||0)+rockPatchCoarse.byteLength:0,
           clearanceIntervals:[...visibleRockRelief.values()].reduce((n,entry)=>n+(entry.clearance?.intervals||0),0)}),
