@@ -1206,3 +1206,28 @@ test('Northern leaf litter crosses a trail margin gradually and agrees across ca
   }
   assert.equal(right(43),0);
 });
+
+test('Natural surfaces use the reviewed footprint without rescaling the water or an unloaded swatch',()=>{
+  const scene=fs.readFileSync(sourcePath('scene_a'),'utf8');
+  const vm=require('node:vm');
+  const pattern=vm.runInNewContext(scene.slice(scene.indexOf('const surfaceTextureScale='),scene.indexOf('function gpat('))+';groundPattern',{
+    DOMMatrix:class {scale(x,y){return [x,y];}}
+  });
+  const ctx={createPattern(source,kind){assert.equal(kind,'repeat');return {setTransform(value){this.scale=value;}};}};
+  for(const [name,n] of Object.entries({beach:.36,shingle:.48,lush:.66,marsh:.68,meadow:.7,trail:.77,marble:.52,forest:.28})){
+    assert.deepEqual(pattern(ctx,{width:512},name).scale,[n,n],name);
+  }
+  assert.equal(pattern(ctx,{width:512},'deep').scale,undefined);
+  assert.equal(pattern(ctx,{width:8},'beach').scale,undefined);
+  assert.equal(pattern({createPattern:()=>null},{width:512},'beach'),null);
+});
+
+test('The second dungeon takes a solid square and leaves alternate art and fallbacks intact',()=>{
+  const source=fs.readFileSync(sourcePath('scene_dungeon_diagonal'),'utf8');
+  const crop=require('node:vm').runInNewContext(source+';diagonalFloorCrop');
+  const original={width:289,height:320};
+  assert.deepEqual([...crop({r:2},original)],[0,22,289,289]);
+  assert.deepEqual([...crop({r:1},original)],[0,0,289,320]);
+  assert.deepEqual([...crop({r:2},{width:289,height:289})],[0,0,289,289]);
+  assert.deepEqual([...crop({r:2},null)],[0,0,1,1]);
+});

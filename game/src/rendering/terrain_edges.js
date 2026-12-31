@@ -391,7 +391,8 @@ const TerrainEdges=(()=>{
         if((seed%100)<(mud?62:18)){
           const shells=sea&&(sand||ash);
           if(!sea||shells||mud){
-            const w=(shells?11:8)+seed%7,offset=shells?-5:.5;
+            // Wrack is a small cluster of shells at the toe of the beach.
+            const w=shells?4+seed%3:8+seed%7,offset=shells?-5:.5;
             stamps.push([shells?coast:bank,shells?wrack:tufts,seed,w,u+nx*offset,v+ny*offset,shells?660:636,shells?150:208,shells?.57:.89]);
           }
         }

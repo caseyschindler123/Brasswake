@@ -77,7 +77,11 @@ The 23 December decision supersedes the earlier manuscript. Dismiss the plate in
 
 A local synthetic study of 384 dungeon expeditions with simplified rarity rolls averaged 19.9, 21.7, 28.7 and 40.9 active hunting minutes from Beginner to Grandmaster. Five hunters died. This measures trip length in simulation. Device performance and player encounter frequency remain unmeasured.
 
+**Floor crop planned for Living Waters.** The [diagonal renderer](../../src/scene_dungeon_diagonal.js) takes the 289-pixel square beginning at row 22 of the 289 × 320 second-region floor painting. The first 22 rows contain transparent pixels. Ground quadrants, raised stone, stairs and doorway trim share the opaque crop. Leave other regions and alternate sheets intact. Verify the [crop checks](../../qa/rules/field-hud.test.cjs) and inspect the entrance at play scale.
+
 ## Decision log
+
+- 2026-12-31. Planned for Living Waters. Exclude the transparent margin on the second region’s stone sheet without changing dungeon geometry or its save revision.
 
 - 2026-12-31. Remove the repeated floor difficulty strip and its collision reservation. Keep the [dungeon movement check](../../qa/journey/dungeon-movement.cjs) on the live overlay and leave stair captions, question pools and combat unchanged.
 
