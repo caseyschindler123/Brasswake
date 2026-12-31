@@ -7107,6 +7107,12 @@
         continue;
       }
       if (s.style) {
+        if(s.creature){
+          const atlas=combatPaint();
+          const [sx,sy]=tallyEffectPoint(...s.from,4,ox0,oy0);
+          if(atlas&&CombatVisuals.creature(g,atlas,s.creature,'impact',X,Y,Math.atan2(Y-sy,X-sx),u,
+            Math.hypot(Y-sy,X-sx)))continue;
+        }
         g.save();
         if(s.line){
           const [sx,sy]=tallyEffectPoint(s.line[0],s.line[1],4,ox0,oy0);
@@ -8391,6 +8397,9 @@
   let SHOWB = false;
   function go(m, x, y, resumeBoat=null, waterRestore=false) { endPilgrimageBout(false);endPilgrimageWatch(false);clearPilgrimageAmbient();if(P?.boatId){if(!resumeBoat&&P.boatOwner===host.activeBoat?.())host.boatOccupy(null);P.boatId=null;P.boatOwner=null;boatGuide=null;} adventurersChangingScene(m,x,y); if(host.relocated)host.relocated(); clearSceneControls(); if(P){P.venueFloor=null;P.venueSteps=null;} if(map){map.creatureFlights=[];map.creatureTarget=null;} map = m; visualNorth=null; place(x, y, !!resumeBoat, waterRestore); clearEnvironment(); if(resumeBoat){boatPlace(x,y,resumeBoat.id);P.d8=resumeBoat.heading;} updateDojo(); discoverServices(); if(!m.dungeon && !m.cave && !m.venue && host.revealSurface)host.revealSurface(P.x,P.y); fade = 1; parts = []; clearAmbientWildlife(); anims = []; floats = []; slashes = []; shots = []; bars = []; locked = false; curReg = m.dungeon ? m.r : (m.reg[y * m.w + x] || 1); curB = m.dungeon ? m.r : (m.b[y * m.w + x] || curReg); curT = null; ambNow = m.pal[curB].amb; need(curReg); if (!m.ship) host.entered(curReg); if (AD && !packs(curReg).every(have)) { m.pending = true; const t = setTimeout(() => { m.pending = false; }, 5000); Promise.all(packs(curReg).map(n => img(n).p)).then(() => { clearTimeout(t); m.pending = false; if (P) P.spr = heroArt(); }); } banner = null; }
   function load(pos, r, restorePilot=false) {
+    // Start one nonblocking atlas decode with the first scene, never on a hot
+    // frame or terrain invalidation. The legacy sheet is already preloaded.
+    if(typeof CombatVisuals!=='undefined'&&typeof img==='function')img(CombatVisuals.sheet,true,false);
     if (!world) { resetCameraZoom(); world = genWorld(); }
     const fleet=restorePilot?boatFleet():[];
     let boatsMoved=restorePilot&&BoatRoutes.repairFleet(world,fleet);
@@ -9043,6 +9052,10 @@
       const jaw=muzzle?(e.rendered.right-e.rendered.left)*direction[0]*.27:0;
       const y=groundY+(head-groundY)*(muzzle?.48:.46);
       const x=(e.rendered.headX-ox)*.7+groundX*.3+jaw;
+      const mouth=muzzle&&illustratedMouth(e);
+      const atlas=combatPaint();
+      if(atlas&&CombatVisuals.creature(g,atlas,attack,'cast',
+        mouth?groundX+mouth[0]:x,mouth?groundY+mouth[1]:y,0,u))continue;
       const radius=(attack.burst?11:6)*(1+u*.45);
       const glow=g.createRadialGradient(x,y,0,x,y,radius);
       glow.addColorStop(0,style.light);glow.addColorStop(.22,style.color);glow.addColorStop(1,'transparent');
@@ -9075,7 +9088,28 @@
   }
   const materialRow=element=>['fire','sun','light'].includes(element)?0:
     ['poison','marsh','grave'].includes(element)?2:1;
+  function combatPaint(){
+    if(typeof CombatVisuals==='undefined'||typeof img!=='function')return null;
+    const art=img(CombatVisuals.sheet,false,false);
+    return art?.ok?art.im:null;
+  }
   function drawCombatCue(g,s,u,ox,oy,reduced) {
+    const atlas=combatPaint();
+    if(atlas&&CombatVisuals.profile(s.action)){
+      const a=tallyEffectPoint(s.x,s.y,0,ox,oy),b=tallyEffectPoint(s.tx,s.ty,0,ox,oy);
+      if(s.link)s.chain=tallyEffectPoint(...s.link,8,ox,oy);
+      if(s.action==='magery.blink'&&s.phase==='impact'&&(P.fx!==s.x||P.fy!==s.y))
+        s.exit=tallyEffectPoint(P.fx,P.fy,10,ox,oy);
+      if(s.action==='magery.force-wave'&&s.phase==='impact'){
+        // A circle in world space has different projected radii on the two axes.
+        const right=tallyEffectPoint(s.x+1,s.y,0,ox,oy),down=tallyEffectPoint(s.x,s.y+1,0,ox,oy);
+        s.width=7*Math.hypot(right[0]-a[0],down[0]-a[0]);
+        s.height=7*Math.hypot(right[1]-a[1],down[1]-a[1]);
+      }
+      CombatVisuals.draw(g,atlas,s,u,a,b,reduced,projectHeading(...(s.facing||[0,1])));
+      return;
+    }
+    // Legacy cues and the first frames on a cold cache share the old sheet.
     const casting=s.phase==='cast', flying=s.phase==='flight',around=s.shape==='ring';
     const p=casting||around?0:flying?u:1;
     const [sx,sy]=tallyEffectPoint(s.x,s.y,11,ox,oy);
@@ -9122,6 +9156,9 @@
         x+=(gx+artMouth[0]-sx)*settle;
         y+=(gy+artMouth[1]-sy)*settle;
       }
+      const atlas=combatPaint();
+      if(atlas&&CombatVisuals.creature(g,atlas,attack,'flight',x,y,Math.atan2(ey-sy,ex-sx),
+        Math.min(1,age/(attack.delay||.21))))continue;
       g.save();g.translate(x,y);g.rotate(Math.atan2(ey-sy,ex-sx));
       if(style){
         const shot=attack.type==='shot';
@@ -9149,14 +9186,16 @@
         g.save();g.globalAlpha=(1-phase)*.85;g.translate(px,py);
         const [dx,dy]=projectHeading(target[0]-x,target[1]-y);
         g.rotate(Math.atan2(dy,dx));
-        paintStrike(g,0,phase<.4?1:phase<.8?2:3,13+phase*14);
+        const atlas=combatPaint();
+        if(!atlas||!CombatVisuals.creature(g,atlas,breath.attack,'flight',0,0,0,phase))
+          paintStrike(g,0,phase<.4?1:phase<.8?2:3,13+phase*14);
         g.restore();
       }
     }
   }
   function creatureBreath(e,attack,aim) {
     const cone=LiveCombat.cone(attack.pattern);
-    slashes.push({x:e.fx,y:e.fy,aim,cone,breath:true,t:0,d:.44});
+    slashes.push({x:e.fx,y:e.fy,aim,cone,attack:{type:'shot',style:attack.style},breath:true,t:0,d:.44});
     creatureRelease(e,attack);
   }
   function npcFacingTarget(actor, target, fallback = 0) {
@@ -9255,6 +9294,7 @@
     if(!style)return;
     slashes.push({x:flight.at[0],y:flight.at[1],t:0,d:.35,style,phase:'impact',
       from:flight.origin,material:flight.attack.style,
+      creature:{type:flight.attack.type,style:flight.attack.style,burst:!!flight.attack.burst},
       line:flight.attack.type==='line'?flight.origin:null,large:!!flight.attack.burst});
     emit('spellHit',{...style,material:flight.attack.style});
   }
@@ -9306,24 +9346,42 @@
     FieldIntent.remember(P,definition,kind);
   }
   const FX = {
-    painted(cue,weapon,definition){
+    endCast(){
+      if(!P||!map||!slashes.length)return;
+      if(slashes.some(s=>s.paintedCue&&s.phase==='cast')){
+        slashes=slashes.filter(s=>!s.paintedCue||s.phase!=='cast');
+        P.atk=0;
+      }
+    },
+    painted(cue,_weapon,definition){
       if(!P||!map)return;
-      cue.facing=DIRV[Object.keys(FACING_D8)[P.d8??0]];
-      if(cue.phase!=='impact'){
-        beginPlayerAction(definition, cue.magic?'spell':cue.arrow?'archery':'hit',{fx:cue.tx,fy:cue.ty});
-        if(cue.phase==='cast')P.atk=P.atkDuration=cue.d;
+      const contact=cue.phase==='impact',self=cue.x===cue.tx&&cue.y===cue.ty;
+      // The same simulation step can resolve a presentation with a fraction of
+      // flight still visible. Retire only its precursor, never a separate hit.
+      if(!cue.secondary&&!cue.tick){
+        slashes=slashes.filter(s=>!s.paintedCue||s.action!==cue.action||
+          s.phase==='impact'&&!cue.retrieval);
       }
-      if(cue.hurl&&weapon){
-        let frame=householdEquipmentImages.get(weapon);
-        if(!frame){
-          const url=equipmentIcon(weapon);
-          if(url){frame=new Image();frame.src=url;householdEquipmentImages.set(weapon,frame);}
-        }
-        cue.image=frame;
+      if(cue.action==='magery.chain-lightning'&&cue.secondary){
+        const last=slashes.findLast(s=>s.action===cue.action&&s.phase==='impact');
+        if(last)cue.link=[last.tx,last.ty];
       }
+      const instantSpell=cue.magic&&contact&&!self&&!cue.tick&&!cue.secondary&&!definition?.travel;
+      if(!contact||instantSpell||definition?.effect==='pocket-sand'||definition?.effect==='false-footfall'){
+        beginPlayerAction(definition,cue.magic?'spell':cue.arrow?'archery':'hit',
+          self?null:{fx:cue.tx,fy:cue.ty});
+        // The stock cast gathers over its first half. A release continues it.
+        // The held arrow is on the sixth key. Resume just beyond that frame.
+        if(cue.phase==='cast')P.atk=P.atkDuration=cue.d*2;
+        else if(cue.arrow||cue.hurl||cue.magic)P.atk=P.atkDuration*(cue.arrow?.4:.5);
+      }
+      cue.facing=DIRV[Object.keys(FACING_D8)[P.atkFacing??P.d8??0]];
       slashes.push(cue);
     },
-    technique(definition){beginPlayerAction(definition);},
+    technique(definition){
+      beginPlayerAction(definition);
+      if(P&&definition?.cast>0)P.atk*=.5;
+    },
     defeat(e) {
       const family = Effects.reaction(e);
       if (family) emit('fall', family);
@@ -9383,7 +9441,8 @@
         shots.push({ x: A.fx, y: A.fy, tx: B.fx, ty: B.fy, target: b, style, t: 0 }); return;
       }
       if(!definition)emit(a !== 'me' ? 'creature' : kind === 'fencing' ? 'thrust' : kind === 'archery' ? 'bow' : 'swing', a !== 'me' ? Effects.attackSound(A) : null);
-      if(a==='me'&&(definition?.discipline==='archery'||['lunge','area','hurl','backstab'].includes(definition?.effect)))return;
+      if(a==='me'&&(definition?.discipline==='archery'||['lunge','area','hurl','backstab'].includes(definition?.effect)||
+          typeof CombatVisuals!=='undefined'&&CombatVisuals.profile(definition?.id)))return;
       if (kind === 'archery') { shots.push({ x: A.fx, y: A.fy, tx: B.fx, ty: B.fy, target: b, t: 0 }); return; }
       // The baked human performance already contains its weight shift and step.
       if(!AD?.painted||(a!=='me'&&!A.npcLook))anims.push({ t: 0, d: .2, f: u => { const s = Math.sin(u * Math.PI) * .45; A.ax = dx / d * s; A.ay = dy / d * s; }, end: () => { A.ax = A.ay = 0; } });
