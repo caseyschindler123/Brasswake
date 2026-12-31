@@ -41,6 +41,8 @@ All eight towns use the diagonal surface camera and measured street approaches. 
 
 ## Daily routines
 
+**Planned local audit.** For [private boats](../../src/scene_traveler_boats.js), a distant traveler walking to the wharf can prepare a water route. Keep at most four plans with one active sea search. Land searches go first. A sea search takes at most 512 of the remaining 2,048 steps and one of the two jobs per ordinary update. Check the traveler, life, trip, leg, crossing, endpoints, map and ice before reuse. Recheck traffic and both berths at departure. A completed search that ran out of its 50,000 steps has the same fallback as before. Missing or unfinished plans still use the immediate search at boarding.
+
 Street activity peaks around noon. The harbour crew starts before sunrise, Brackwater stirs early and Aldermoot gets going later. Most residents retire in the evening, leaving a few people outside overnight. Shopkeepers, bankers, story contacts and the town watch keep their usual availability. Residents can finish a visible walk before leaving. Off-duty residents free their place on the street and wait for room before rejoining it.
 
 On open ground, townspeople stagger their first walks over 10 to 90 seconds. They spend 30 to 90 seconds browsing, unloading or resting at later stops. The local rival waits 15 to 45 seconds between ordinary steps near their post. Travelers walk on errands and [guards wait at their posts](../systems/law.md#watch-and-witnesses). Running signals urgency, such as pursuit or flight. Some adventurers work through the night. Blackwake sees more of its residents out after dark. The [calendar](calendar.md#shared-world-calendar-and-travel) controls departure times.
@@ -137,6 +139,8 @@ Fit the active room in local floor coordinates. Use the same footprint for [proj
 Check the physical approaches with the [town trade journey](../../qa/journey/town-trade.cjs) and its [floor survey](../../qa/journey/regional-shops.cjs). The merchant still controls the same inventory, price and quest action. Tamsin’s tour uses the current public entrances.
 
 ## Decision log
+
+- 2026-12-31. Planned local audit. Spread expensive sea searches across the walk to the pier while preserving boarding times and fallback decisions.
 
 - 2026-12-31. Separate combat, ordinary visits and paid activities.
 

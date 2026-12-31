@@ -28,6 +28,8 @@ The selection screen offers Delete a character and Delete this world. Both requi
 
 ## Write protection
 
+**Planned local audit.** On a failed growth checkpoint, restore the farm, slot, save revisions and timestamps. Undo any legacy skill gain on the same character. Replacing the character’s nested objects can detach shared homes and the codex and lose pending chart reveals. Verify those changes survive the next successful save.
+
 ### Secondhand custody
 
 The optional world record `worldMarket` version 1 holds active milliseconds, next maturity, revision, serial, funds, stock, claims, cumulative totals and the latest 64 receipts. Existing saves open without it. First settlement creates it. Export, restore and character switches keep the same clock and serials. An invalid record blocks trading instead of replenishing reserves. No new save envelope or storage key is required.
@@ -105,6 +107,8 @@ The active worker first checks for a verified offline shell. Otherwise a control
 ## Decision log
 
 - 2026-12-31. Validate traveler lives, recovery and encounter ownership during restore.
+
+- 2026-12-31. Planned local audit. Preserve world references and pending exploration across a failed farm write.
 
 - 2026-12-30. Preserve world stock and actor claims on every ordinary save path. Block deletion of a consignor with pending property and verify purchase interruption with a failed device write.
 

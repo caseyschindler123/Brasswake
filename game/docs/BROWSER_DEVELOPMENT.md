@@ -67,6 +67,8 @@ Captures use CSS dimensions. The journey checks the canvas transform before capt
 
 ## Field timing
 
+**Planned local audit.** For distant travel, extend a continuous Tallyport walk past the first departures. A 45 s sample can catch boarding work that short route windows miss. Pair the same input, starting world and roster. Check the worst individual update and the number of frames over 50 and 100 ms. In a separate diagnostic pass, attribute spikes to the actor and search phase. Check ordinary land and sea work together and record deadline exceptions separately.
+
 Use the [local benchmark](../qa/field-bench.cjs) from a registered checkout in `game/`. Build the exact commit with `node -e "require('./qa/package.cjs').build()"`. Keep another verified pre-change package in its own registered output until the comparison finishes. Set `$before` to that package’s absolute `dist` path in PowerShell. Run on a quiet machine, one benchmark at a time.
 
 ```powershell
@@ -120,6 +122,8 @@ In the 2026-12-31 local Chromium comparison, the Poker release and the traveler 
 An earlier controlled stress scene synchronized one, four and eight visible spell duels. Phone-sized p95 intervals were 16.8, 33.4 and 66.6 ms against idle intervals of 16.8, 33.3 and 33.4 ms. Check crowded spell bursts separately from ordinary walks. In the first four 90-minute synthetic worlds, the peak was four human encounters across the entire world. No physical iPhone was measured.
 
 ## Decision log
+
+- 2026-12-31. Planned local audit. Include offscreen departures when investigating a hitch in town.
 
 - 2026-12-31. Use local encounter timing and a visible spell stress comparison without changing limits.
 

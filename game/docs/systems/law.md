@@ -18,6 +18,8 @@ The sixteen thieves divide their outings between town errands, time at home, the
 
 ## Watch and witnesses
 
+**Planned local audit.** When a watch assignment ends, clear the guard’s engagement, pursuit and alert state together. Preserve wounds and recovery timers. Check for pending demands before searching the whole roster for a pursuit.
+
 The [watch](../../src/scene_town_watch.js) keeps posts and patrol endpoints off the town arrival and named square markers and their four immediate neighbours. Guards can still cross these places while on duty.
 
 Each town keeps six regular posts and two [patrols](../../src/scene_town_watch.js). Patrols wait two to five minutes at each end of their route. The first departures are roughly ninety seconds apart when both guards are active together. A guard’s wait advances during nearby active street play, within 22 tiles. Leaving the area, going upstairs or pausing does not spend the wait. A guard can still detect and pursue an offender during a stop. The usual sight, jurisdiction and protection checks apply. A blocked patrol retries its route.
@@ -65,6 +67,8 @@ Criminal attack and shakedown eligibility use the target’s current level. Targ
 Taking an item invalidates its lawful market origin. The stolen flag follows that item into storage, household displays and recovery. Ordinary dealers refuse it. A protected starting item, reserved stock or named hunt find cannot become a new pickpocket prize through a different listing. [Snooping](../../src/snooping.js) and [taking property](../../src/pickpockets.js) both check exclusions. See the [custody checks](../../qa/rules/pickpockets.test.cjs).
 
 ## Decision log
+
+- 2026-12-31. Planned local audit. Release dismissed watch pursuits and skip idle demand scans.
 
 - 2026-12-31. Use the same victim and incident checks for travelers out of view.
 

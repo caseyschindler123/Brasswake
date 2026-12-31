@@ -112,6 +112,8 @@ The [earlier file table](reference/architecture-decisions.md#earlier-source-layo
 
 ## Shared world calendar and travel
 
+**Planned local audit.** The current scene owns [prepared crossings](world/settlements.md#daily-routines). Release pending work on scene changes and teardown. Water, bridge and river maps remain fixed for the life of the world. Future edits in place must invalidate crossing plans as ice changes do today.
+
 The [secondhand market](systems/economy.md#secondhand-counters) stores a versioned ledger per world. The existing active field tick supplies elapsed milliseconds. The calendar, sleep, time offline, ordinary shop visits and simulated leisure leave that clock alone. Only settlement of a real traveler's marked loot or a confirmed hero offer creates a listing. The registered shop transaction restores player inventory, the ledger and any affected traveler bank on a rejected write. See [save compatibility](systems/saves.md#secondhand-custody).
 
 **Traveler simulation.** The existing roster clock drives [human encounters](../src/scene_traveler_encounters.js) and [hunts](../src/scene_traveler_hunts.js). Each traveler belongs to one activity. The traveler owns costs, recovery and health. An encounter owns its participants, opponent selection and due times. Scene entities supply positions and effects while visible. The host retains criminal law, death, custody and player settlement. See [traveler combat](systems/combat.md#traveler-combat).
@@ -250,6 +252,8 @@ The running version comes from the release ID in the loaded HTML. The roster and
 After seeded world construction, [measured plans](../src/tallyport_plan.js) and [regional parcels](../src/scene_regional_forms.js) establish doors and wall outlines. [Service placement](../src/scene_trade.js) then binds staff to their existing address. [Regional rooms](../src/scene_regional_shops.js) apply the local furniture and clear obsolete collision caches. Floor solids, contact and rendering read the same rectangles. Rebuild the rooms on entry to a world. Save owned furniture separately. [Layout 3 recovery](systems/saves.md) translates affected old locations once, independently of the account version. Keep rural site IDs separate from public services.
 
 ## Decision log
+
+- 2026-12-31. Planned local audit. Keep private crossing plans transient and share the ordinary traveler budget.
 
 - 2026-12-31. Use one owner for traveler actions across camera changes.
 

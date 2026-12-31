@@ -46,6 +46,8 @@ The painted [field movement](../character-assets/field-movement.md) places both 
 
 ## Cast and settlement checks
 
+**Planned local audit.** Compute hull coverage once per survey and again for direct input. A freeze or thaw must refresh distant fish, meal and casting masks even if the player stayed still. Check pursuit only while there is fishing activity or a result to display.
+
 Only the live on-foot caster can use a wading origin. Recheck the open shallows, distinct target, range and clear lane on cast. Chart, patch and migration checks still require their original dry footing.
 
 A full hold leaves the paid cast pending on its original hull across reloads and boat changes. Block another cast until that choice is resolved. Check owner, world, boat, cast, cargo revision, catch or extra stage and exact selected entries before releasing or replacing cargo. A sale from a legacy share charter keeps its original contract even after return. Carry fractional quarters between sales, reject stale quotes and settle each sale once.
@@ -53,6 +55,8 @@ A full hold leaves the paid cast pending on its original hull across reloads and
 Compare integer milligrams. [FishingCatalog](../../src/fishing_catalog.js) rounds catch mass once to the species resolution. For ceilings up to 100 g, 2.5 kg, 50 kg and above, use 10, 1,000, 10,000 and 100,000 mg respectively. [FishingRecords](../../src/fishing_records.js) replaces a best only on a strictly heavier catch.
 
 ## Decision log
+
+- 2026-12-31. Planned local audit. Share hull calculations within each survey and invalidate fishing geometry when ice changes.
 
 - 2026-12-31. Use battle-style SQL review after fishing settlement.
 

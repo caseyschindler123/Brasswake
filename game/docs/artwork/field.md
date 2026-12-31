@@ -142,6 +142,8 @@ The emulated phone lost about 2.5% going up. Walking down the quay produced 19 l
 
 ## Boat approvals
 
+**Planned local audit.** Copy the four color bytes of each hull pixel directly to its assigned layer. Compare the front and rear layers separately across all four hulls and eight headings, then check the recomposed boat without a passenger.
+
 Casey approved the continuous blue 4.95 × 1.58 m skiff from a north-facing, occupied 390 × 720 capture. The screenshot SHA-256 is 768bcc6b8a36f358b9ee4e5655905568287c2aeaeb24270084864e53e509926c. The approved master hashes below refer to the actual images.
 
 | Vessel | Heading | SHA-256 |
@@ -175,6 +177,8 @@ The original 112 guide plates use 28 four-subject sheets, 352 × 352 output and 
 Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Replay the [plant packer](../../../arttools/farm_plant_art.py) with Pillow 13 and the [source manifest](../../../arttools/farm_plant_art_sources.json).
 
 ## Decision log
+
+- 2026-12-31. Planned local audit. Avoid a temporary typed array view per hull pixel while keeping the approved layers.
 
 - 2026-12-31. Use traveler action and gait selection from the shipped sheets. No source pixels, memory limits or art baselines change.
 

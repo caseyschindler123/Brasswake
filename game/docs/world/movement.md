@@ -75,6 +75,8 @@ A player-set waypoint can be toggled from a map marker or a destination row. The
 
 ## Collision, reach and saved charts
 
+**Planned local audit.** Mark **both** endpoints of every raised rail in the grade index. Unmarked cells skip barrier key construction. The Market Bridge still checks walkers before raising for a request or hull. Without either, continue its hold and closing timers without scanning the town.
+
 **Route planning.** Each navigator can reuse the obstacle-free distances between an identical sequence of valid ferry boarding tiles. Check current walkability and rebuild crossing identities and directions on every search. A shared pool retains up to 1 MiB of cleared search pages. No path, occupancy or actor data survives in the pool. Preserve cardinal order, preference ties, search limits and the enclosed-goal check.
 
 Manual movement uses fractional visible coordinates with swept body clearance, sliding and immediate steering. Integer tile ownership follows position; resource/step events use travelled distance so rocking across a boundary cannot farm steps. The concealment adapter passes one metered unit to `Sneaking.move` per actual-distance tick; coordinate displacement still detects teleports, independently of rounded tile ownership. Stopping never rewinds the visible actor. Scripted tile paths retain their existing behavior. The painted actor uses per-heading head registration and the authored phase anchor through walk/run. Foreground shoulder masks protect the moving arm.
@@ -94,6 +96,8 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 **Traveler gait.** Fast road and dungeon steps use the run cycle from departure through landing. Slow town steps use the walk cycle. Existing speeds, mounts and route search allowances stay in place. Pursuit checks a new pursuit record to start its warning time independently of the movement animation. [Movement checks](../../qa/rules/traveler-scene.test.cjs)
 
 ## Decision log
+
+- 2026-12-31. Planned local audit. Skip unnecessary bridge and rail lookups and check the generated rail endpoints.
 
 - 2026-12-31. Match the traveler stride to actual pace.
 

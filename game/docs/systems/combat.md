@@ -193,6 +193,8 @@ In separate three-opponent Grand tests, no level 38 entry won in 336 trials with
 
 ## Traveler combat
 
+**Planned local audit.** A traveler projectile belongs to the current hunt. Retire a shot when its hunt no longer owns it, including after death or restore. For player defense practice, check for a pursuit only while practice time remains to settle.
+
 A traveler keeps the weapon, outfit and training determined by their identity. A new life restores health and mana with that same build. Trips, victories, purchases and scrolls never raise a skill. [TravelerTactics](../../src/combat/traveler_tactics.js) checks the learned list, required skills, equipment, burden, resources and recovery. A basic move remains available subject to its costs. The number beside each specialty is its minimum primary skill.
 
 | Visible weapon | Basic | Eligible specialties |
@@ -212,6 +214,8 @@ An arriving observer sees the remaining cast or flight without replaying its sta
 [Human encounters](../../src/scene_traveler_encounters.js) keep one record when the party comes into view, moves away or returns. Actors appear together inside the existing 20-tile range and stay until outside 28. A long stalemate ends after committed actions resolve. The [hunt path](../../src/scene_traveler_hunts.js) shares traveler tactics and uses creature windups, shots and exclusive claims. See [claims](../world/dungeons.md), [criminal law](law.md) and [save boundaries](saves.md).
 
 ## Decision log
+
+- 2026-12-31. Planned local audit. Retire orphaned shots and avoid scans for empty defense practice.
 
 - 2026-12-31. Use fixed traveler training and one timed action path for visible and distant opponents.
 
