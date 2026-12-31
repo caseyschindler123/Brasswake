@@ -972,7 +972,10 @@
       }
     }
     if(!rt.path){
-      const reach=TRAVEL_RADIUS*2+(rt.credit||0)+dt*speed;
+      // Reserve the larger of the approach margin and the distance this
+      // step could cover into the retention band. Adding both forced full
+      // searches even when the walker could not enter either visible range.
+      const reach=Math.max(TRAVEL_RADIUS*2,TRAVEL_RADIUS+8+(rt.credit||0)+dt*speed);
       if(view.walkBatch&&!e&&distance>=TRAVEL_RADIUS*2&&remoteWalk(a,rt,stop)&&
           (map!==world||P.venueFloor||walkDistance(a.at,view.walkBatch.here)>reach)&&!atTravelerBerth(a,rt)&&
           (world.cartography.navigator.search||!rt.failures&&view.walkBatch.searches++>=REMOTE_ROUTES_PER_FRAME)){

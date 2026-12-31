@@ -196,6 +196,24 @@ test('remote long searches spread across frames in roster order and earn the ori
   assert.ok(people[8].wait<4);
 });
 
+test('the approach margin counts travel credit once and flushes before an actor can reappear',()=>{
+  const {step,people,view,searches,P}=distantWalks();
+  P.x=21; // The final walker is 42 tiles away with only 3.51 tiles to spend.
+  step(.08);
+  assert.deepEqual(searches,[[0,0],[1,0]]);
+  assert.equal(view.pendingWalks.length,6);
+  P.x=30;
+  step(.016);
+  assert.equal(view.pendingWalks.length,0);
+  assert.deepEqual(searches,people.slice(0,8).map(a=>[a.id,0]));
+  const fast=distantWalks();
+  fast.P.x=21;
+  fast.view.runtime.get(7).credit=12; // This move could enter the 28-tile retention band.
+  fast.step(.08);
+  assert.ok(fast.searches.some(([id])=>id===7));
+  assert.equal(fast.view.pendingWalks.some(w=>w.a.id===7),false);
+});
+
 test('a separate venue floor keeps street travelers distant until the observer returns',()=>{
   const {step,people,view,searches,P}=distantWalks();
   P.x=30;
