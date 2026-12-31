@@ -296,7 +296,7 @@ class EffectAssetTests(unittest.TestCase):
         effects=catalog['effects']
         water={'s_ambient_stream':3.5, 's_ambient_river':3.75, 's_ambient_ocean':8.5}
         banks={k for k,e in effects.items() if e['origin']['kind']=='recorded-mix'}
-        self.assertEqual(len(banks),37)
+        self.assertEqual(len(banks),38)
         self.assertEqual(len(effects)-len(banks),297)
         self.assertEqual(banks,{k for k in effects if k.startswith('s_mix_')})
         mix_keys=set()

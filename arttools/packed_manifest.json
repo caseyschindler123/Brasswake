@@ -8089,6 +8089,11 @@
     "sha256": "2aa855fbeee9c1e6b3cc31b4a07561fcfdc58c7e41f1044c3d18782586272c5f"
   },
   {
+    "path": "art/fx/s_mix_latch.wav",
+    "size": 15394,
+    "sha256": "38e6b8bb42a08a389dec572bb5e537fc7d718c1a34c0250afaf3ff052ad801a7"
+  },
+  {
     "path": "art/fx/s_mix_maces.wav",
     "size": 141208,
     "sha256": "dcffc2cc80a0c1bed36c59267b61820f4fd8ae4e8a1da34ea93ae347888cd428"
@@ -8205,8 +8210,8 @@
   },
   {
     "path": "art/fx/s_mix_support.wav",
-    "size": 130758,
-    "sha256": "5171fd0d6acdfb316466f6d1a6770e3fd68aabfac88ebf2a5ce052963f2556d8"
+    "size": 115408,
+    "sha256": "b1ff913536fb18eded23bcedc7490222e4cd757eee67f716302851ecb37b91a6"
   },
   {
     "path": "art/fx/s_mix_swords.wav",

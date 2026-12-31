@@ -110,7 +110,7 @@ test('actual adventurer movement fades in, crosses the listener and recedes, the
   assert.equal(events.length,count);
 });
 
-async function soundFixture() {
+async function soundFixture(scene={entering:true}) {
   const nodes=[];
   const unit=()=>({connect(out){this.out=out;},disconnect(){this.out=null;}});
   const ctx={currentTime:1,state:'running',sampleRate:16000,destination:{},
@@ -127,7 +127,7 @@ async function soundFixture() {
   const fetch=async url=>({ok:true,arrayBuffer:()=>url.split('/').at(-1).slice(0,-4)});
   const sound=new Function('document','window','localStorage','navigator','fetch','setInterval','performance',read('effect_files')+read('audio')+';return Sound;')(
     {hidden:false,addEventListener(){}},{AudioContext:function(){return ctx;}},{getItem(){},setItem(){}},{},fetch,()=>1,{now:()=>ctx.currentTime*1000});
-  sound.init(()=>({entering:true}));
+  sound.init(()=>scene);
   sound.unlock();
   return {ctx,sound,nodes};
 }
@@ -241,6 +241,30 @@ test('approved door and hoof cuts match provenance, playback durations and the a
     if(id.startsWith('s_hoof_'))assert.ok(frames/rate<.18);
   }
   assert.ok(bytes<=15122+14146+12*5196+90000);
+});
+
+test('the latch waits for entry, survives other effects and plays exactly one contact per manual change',async()=>{
+  const scene={entering:true};
+  const {sound,nodes}=await soundFixture(scene);
+  assert.ok(!sound.status().effects.cached.includes('s_mix_latch'));
+  scene.entering=false;
+  sound.finishEntry();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(sound.status().effects.cached.includes('s_mix_latch'));
+  const {effects}=require('../../../arttools/music/effects.json');
+  for(const [name,row] of Object.entries(effects)){
+    if(!row.origin.clips||name==='s_mix_latch')continue;
+    sound.prepareFoley(Object.keys(row.origin.clips)[0]);
+    await new Promise(resolve=>setImmediate(resolve));
+  }
+  const cache=sound.status().effects;
+  assert.equal(cache.cached.length,24);
+  assert.ok(cache.cached.includes('s_mix_latch') && cache.bytes<=4194304);
+  const before=nodes.length;
+  assert.ok(sound.foley('unlock'));
+  assert.ok(sound.foley('lock'));
+  assert.equal(nodes.length,before+2);
+  assert.deepEqual(nodes.slice(-2).map(node=>node.args[1]),[4325/22050,0]);
 });
 
 test('every Mix C contact has distinct verified PCM and stays in its own sample range',async()=>{

@@ -1,6 +1,6 @@
 {
   "live": "2f0375714e1a3567d206807ce377fb7ea48fec8d",
-  "inputs": "c86235f970d51f23f9e7e18f5a5616b637b1a1aefe1e122f1d5ae3def8dcf485",
+  "inputs": "f1dd0f90abe11b96ca88c10ae05c29f397120b4e82547e73f17e078e00d4a21d",
   "templates": [
     {
       "guide": "menus",
@@ -14,7 +14,7 @@
     }
   ],
   "dialogue": {
-    "revision": "ac2f851365a888871d75cbe8919ece6fb234cdfddf19a8a49f291e54f289a666",
+    "revision": "a12d0959d18d6159e80db346b0d5874b94c12df847a658658a40843fb928b903",
     "unaffected": "Combat feedback, action paintings, the clock and audio change. The revised interface descriptions contain no speaker lines, exchange choices or story triggers."
   },
   "changes": [

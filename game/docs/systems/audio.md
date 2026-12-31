@@ -82,7 +82,7 @@ The [controller](../../src/combat/combat_controller.js) owns the timing. The [mi
 
 - An arrow makes no sound at draw, release or on a miss. A successful Volley has one tightly spaced cluster. A throw and a successful retrieval are separate events.
 - Follow-up strikes, jumps and floor effects use confirmed combat events. Blizzard follows the three pulses. Multiple victims on the same pulse share one sound. An absorbed attack does not claim a damaging hit.
-- The silver latch and gold open shackle have distinct clicks in the same bank as Recover. Only a manual change plays a click. Walking, doors, wildlife, weather, water and music retain their own sources.
+- The silver latch and gold open shackle share a small bank that warms when the field opens. Keep it within the existing buffer and byte limits. World entry takes priority. Only a manual change plays a click. Walking, doors, wildlife, weather, water and music retain their own sources.
 - Prepare usable quickbar actions on layout and availability changes. Give at most two newly selected banks a short eviction preference. Keep entry protection, loading limits, mute and the Effects channel. If a clip is cold, use a prepared fallback where available or stay quiet. Never play a late cue.
 - The [source catalog](../../../arttools/music/effects.json) records the physical recordings and generated accents. [Controller checks](../../qa/rules/boost.test.cjs) cover timing, interrupted casts and retrieval. [Mixer checks](../../qa/rules/riding-sound.test.cjs) verify every contact, frame range, mute and table cue.
 

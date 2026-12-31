@@ -358,8 +358,8 @@ const Sound = (() => {
     "basic.maces": ["s_mix_basic", 56771, 7850],
     "pokerChips": ["s_mix_table", 0, 5535],
     "pokerCheck": ["s_mix_table", 6130, 2492],
-    "lock": ["s_mix_support", 57682, 3730],
-    "unlock": ["s_mix_support", 62007, 2755],
+    "lock": ["s_mix_latch", 0, 3730],
+    "unlock": ["s_mix_latch", 4325, 2755],
     "brace": ["s_mix_support", 0, 7453],
     "recover": ["s_mix_support", 8048, 13561],
     "bandage": ["s_mix_support", 22204, 7894],
@@ -786,7 +786,7 @@ const Sound = (() => {
     "s_mix_contact": 1.896054,
     "s_mix_basic": 2.957642,
     "s_mix_table": 0.418005,
-    "s_mix_support": 2.964036,
+    "s_mix_support": 2.615964,
     "s_mix_swords": 2.890431,
     "s_mix_swords_2": 3.137052,
     "s_mix_fencing": 3.106032,
@@ -819,7 +819,8 @@ const Sound = (() => {
     "s_mix_maces": 3.200998,
     "s_mix_maces_2": 2.513016,
     "s_mix_maces_3": 0.941995,
-    "s_mix_theft": 3.104036
+    "s_mix_theft": 3.104036,
+    "s_mix_latch": 0.348073
   };
   const TOWN_MU = ['m_tallyport', 'm_brackwater', 'm_haverly', 'm_four_fords', 'm_cinderwick', 'm_kell', 'm_highwatch', 'm_aldermoot'];
   const DUN_MU = ['m_bilge', 'm_sunken_sluice', 'm_barrows', 'm_tanglewarren', 'm_slagdeep', 'm_crystal', 'm_ice', 'm_stacks'];
@@ -1177,10 +1178,12 @@ const Sound = (() => {
     while (fxBuffers.size > FX_CACHE || fxBytes > FX_BYTES) {
       let id = fxBuffers.keys().next().value;
       // Fall back to the oldest buffer if the protected set alone exceeds a cap.
-      if (protectedIds || recentBanks.size) {
+      // Once loaded, keep the two short latch contacts together within both
+      // cache limits. The arrival plan always takes precedence.
+      if (protectedIds || recentBanks.size || fxBuffers.has('s_mix_latch')) {
         const now=performance.now();
         for (const key of fxBuffers.keys()) {
-          if (!protectedIds?.includes(key) && !(recentBanks.get(key)>now)) { id = key; break; }
+          if ((entryAudio || key!=='s_mix_latch') && !protectedIds?.includes(key) && !(recentBanks.get(key)>now)) { id = key; break; }
         }
       }
       const b = fxBuffers.get(id);
@@ -1257,6 +1260,9 @@ const Sound = (() => {
     if (src()?.title && !(idlePicker && typeof navigator !== 'undefined' && navigator.onLine === false)) { loadEffect('s_click', false); return; }
     warmingPicker = idlePicker;
     fxWarmed = true;
+    // World construction can consume the whole decode deadline. Start the
+    // latch only when field controls can be used, including a delayed unmute.
+    if (!idlePicker && !src()?.picker && !src()?.title) loadEffect('s_mix_latch', true);
     ['s_click', 's_door_open', 's_door_close', 's_step_stone_1', 's_step_wood_1', 's_step_soil_1', 's_swing', 's_thrust', 's_hit', 's_hurt', 's_bow', 's_miss',
       's_fish_cast', 's_fish_catch', 's_fish_empty'].forEach(id => loadEffect(id, false));
   }
