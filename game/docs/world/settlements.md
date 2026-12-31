@@ -49,7 +49,7 @@ On open ground, townspeople stagger their first walks over 10 to 90 seconds. The
 
 At dawn the first market visitor can already leave while night travelers are still out. Each adventurer has a regular shift with a small daily variation. First expeditions start at different points in the hunt. At rest, adventurers look toward a host, the square or someone nearby. Other residents can glance along the street during a pause. Attendants face their customer position where one is fitted. Keep authored poses and active interactions intact.
 
-**Planned.** While the player is on a separate venue floor, long walks on the street use the usual distant search allowance. Returning to street level restores approach deadlines before actors appear. An offscreen walker receives immediate service within 40 tiles or whenever its earned step could enter the 28-tile retention band. These distances overlap. Use the larger bound so a 42-tile separation and a short step do not force a full search. An ongoing fight interrupts the route. A traveler cannot also take a poker seat, deliver a sale or bank from the road. Walking through town uses the ordinary walk animation. A pursuit can switch to running with the same opening delay even if it begins on a fast road step.
+While the player is on a separate venue floor, long walks on the street use the usual distant search allowance. Returning to street level restores approach deadlines before actors appear. An offscreen walker receives immediate service within 40 tiles or whenever its earned step could enter the 28-tile retention band. These distances overlap. Use the larger bound so a 42-tile separation and a short step do not force a full search. An ongoing fight interrupts the route. A traveler cannot also take a poker seat, deliver a sale or bank from the road. Walking through town uses the ordinary walk animation. A pursuit can switch to running with the same opening delay even if it begins on a fast road step.
 
 Some returning adventurers prefer a particular pastime. Foragers stop beside a wild plant for 20 to 48 seconds. Anglers face open water from a dock for 90 to 195 seconds, leaving the marked casting spots clear. The [field renderer](../../src/scene_b.js) uses the existing two-handed hold and float. Neither pastime takes a resource, awards loot or starts a player action. The saved wait preserves the break on reload. The particular activity and chair are temporary.
 
@@ -138,7 +138,7 @@ Check the physical approaches with the [town trade journey](../../qa/journey/tow
 
 ## Decision log
 
-- 2026-12-31. Planned separation of combat, ordinary visits and paid activities.
+- 2026-12-31. Separate combat, ordinary visits and paid activities.
 
 - 2026-12-31. Respect cash breaks when seating the next hand and when showing the table in town. Keep two opponents available even after several players go broke.
 

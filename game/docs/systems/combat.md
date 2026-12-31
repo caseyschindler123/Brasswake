@@ -193,7 +193,7 @@ In separate three-opponent Grand tests, no level 38 entry won in 336 trials with
 
 ## Traveler combat
 
-**Planned.** A traveler keeps the weapon, outfit and training determined by their identity. A new life restores health and mana with that same build. Trips, victories, purchases and scrolls never raise a skill. [TravelerTactics](../../src/combat/traveler_tactics.js) checks the learned list, required skills, equipment, burden, resources and recovery. A basic move remains available subject to its costs. The number beside each specialty is its minimum primary skill.
+A traveler keeps the weapon, outfit and training determined by their identity. A new life restores health and mana with that same build. Trips, victories, purchases and scrolls never raise a skill. [TravelerTactics](../../src/combat/traveler_tactics.js) checks the learned list, required skills, equipment, burden, resources and recovery. A basic move remains available subject to its costs. The number beside each specialty is its minimum primary skill.
 
 | Visible weapon | Basic | Eligible specialties |
 | --- | --- | --- |
@@ -213,7 +213,7 @@ An arriving observer sees the remaining cast or flight without replaying its sta
 
 ## Decision log
 
-- 2026-12-31. Planned fixed traveler training and one timed action path for visible and distant opponents.
+- 2026-12-31. Use fixed traveler training and one timed action path for visible and distant opponents.
 
 - 2026-12-31. Center Force Wave on the mage, keep one damage target and stagger nearby ordinary monsters. Align painted actions and recorded contacts with the live controller.
 

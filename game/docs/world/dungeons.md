@@ -57,7 +57,7 @@ An adventurer compares skill with the highest of encounter difficulty, creature 
 
 Each floor admits one active monster hunter per ten ordinary hostiles, rounded down with at least one place. Passing travelers do not occupy a hunting place. NPCs can start a fight only if at least 70% of the ordinary hostile population on the floor and in that district will remain free. Each surface hunting camp keeps at least half. Creatures selected by the player, ongoing fights, guided encounters, seals, keepers and bosses are reserved. These limits apply to NPCs. Players can keep hunting.
 
-**Planned.** A remote hunter fights an individual simulated opponent over time. It can spend mana, take wounds, retreat or carry a kill home without consuming a live spawn or earning player credit. When the hunter comes into view, an eligible matching creature must be available to continue the fight. Losing a live claim ends that attempt without a second reward. Save the hunt time, site and delay until the next search. A distant group can prepare one new dungeon layout per roster update. [Hunt checks](../../qa/rules/traveler-hunts.test.cjs)
+A remote hunter fights an individual simulated opponent over time. It can spend mana, take wounds, retreat or carry a kill home without consuming a live spawn or earning player credit. When the hunter comes into view, an eligible matching creature must be available to continue the fight. Losing a live claim ends that attempt without a second reward. Save the hunt time, site and delay until the next search. A distant group can prepare one new dungeon layout per roster update. [Hunt checks](../../qa/rules/traveler-hunts.test.cjs)
 
 **Floor preparation.** When an exact unweighted anchor is clear, the compiler can use it directly. Fallbacks retain row order and score ties. Only known rectangular fixtures completely outside the swept foot bounds skip edge checks. Existing floor identities, room membership, spawn positions and collision geometry stay unchanged.
 
@@ -79,7 +79,7 @@ A local synthetic study of 384 dungeon expeditions with simplified rarity rolls 
 
 ## Decision log
 
-- 2026-12-31. Planned scheduled monster fights and exclusive claims when the player approaches.
+- 2026-12-31. Use scheduled monster fights and exclusive claims when the player approaches.
 
 - 2026-12-28 · Reduce the cost of the first floor visit while retaining one cold layout per distant group and immediate visible trips. Preserve [clearance and all 32 return routes](../../qa/rules/dungeon-movement.test.cjs).
 

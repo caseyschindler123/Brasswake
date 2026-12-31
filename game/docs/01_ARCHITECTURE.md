@@ -114,7 +114,7 @@ The [earlier file table](reference/architecture-decisions.md#earlier-source-layo
 
 The [secondhand market](systems/economy.md#secondhand-counters) stores a versioned ledger per world. The existing active field tick supplies elapsed milliseconds. The calendar, sleep, time offline, ordinary shop visits and simulated leisure leave that clock alone. Only settlement of a real traveler's marked loot or a confirmed hero offer creates a listing. The registered shop transaction restores player inventory, the ledger and any affected traveler bank on a rejected write. See [save compatibility](systems/saves.md#secondhand-custody).
 
-**Planned traveler simulation.** The existing roster clock drives [human encounters](../src/scene_traveler_encounters.js) and [hunts](../src/scene_traveler_hunts.js). Each traveler belongs to one activity. The traveler owns costs, recovery and health. An encounter owns its participants, opponent selection and due times. Scene entities supply positions and effects while visible. The host retains criminal law, death, custody and player settlement. See [traveler combat](systems/combat.md#traveler-combat).
+**Traveler simulation.** The existing roster clock drives [human encounters](../src/scene_traveler_encounters.js) and [hunts](../src/scene_traveler_hunts.js). Each traveler belongs to one activity. The traveler owns costs, recovery and health. An encounter owns its participants, opponent selection and due times. Scene entities supply positions and effects while visible. The host retains criminal law, death, custody and player settlement. See [traveler combat](systems/combat.md#traveler-combat).
 
 The scene samples the host’s town time for [street activity](world/settlements.md). Traveler itineraries and active encounter time stay separate. Law records hold victim protection while the [saved roster](systems/law.md) holds each thief’s day and targets. A transient observed position, approach or open backpack cannot authorize a transfer after reload.
 
@@ -251,7 +251,7 @@ After seeded world construction, [measured plans](../src/tallyport_plan.js) and 
 
 ## Decision log
 
-- 2026-12-31. Planned one owner for traveler actions across camera changes.
+- 2026-12-31. Use one owner for traveler actions across camera changes.
 
 - 2026-12-31. Save cash visits and short-lived impressions by opponent in each world. Keep the player’s private notes and the Capital Open checkpoint separate.
 

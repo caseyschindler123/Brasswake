@@ -91,11 +91,11 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 
 **Walking minimap reuse.** The [local reader](../../src/scene_cartography.js) redraws the terrain and fog on the same private pair when a walking band changes at the same size. The HUD copies these pixels immediately. Keep town charts independent. A failed redraw, detected context loss or size change requires a fresh pair.
 
-**Planned traveler gait.** Fast road and dungeon steps use the run cycle from departure through landing. Slow town steps use the walk cycle. Existing speeds, mounts and route search allowances stay in place. Pursuit checks a new pursuit record to start its warning time independently of the movement animation. [Movement checks](../../qa/rules/traveler-scene.test.cjs)
+**Traveler gait.** Fast road and dungeon steps use the run cycle from departure through landing. Slow town steps use the walk cycle. Existing speeds, mounts and route search allowances stay in place. Pursuit checks a new pursuit record to start its warning time independently of the movement animation. [Movement checks](../../qa/rules/traveler-scene.test.cjs)
 
 ## Decision log
 
-- 2026-12-31. Planned matching traveler stride to actual pace.
+- 2026-12-31. Match the traveler stride to actual pace.
 
 - 2026-12-30. Reuse same-size minimap surfaces. Keep discovery, private areas, zoom, town charts and the four-tile exploration groups unchanged.
 

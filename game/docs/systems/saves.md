@@ -100,11 +100,11 @@ The active worker first checks for a verified offline shell. Otherwise a control
 
 ### Traveler encounters
 
-**Planned.** [Roster normalization](../../src/adventurers.js) accepts older worlds without active fights. Check the world seed, scene, participants, life, unique ownership and clock bounds before restoring an encounter. Keep spent mana, stamina, valid cooldowns, wounds and eligible remote quarry state. Ignore serialized in-flight actions, transient poses and live creature links. Reload cannot deliver their effects. Leaving the camera during continuous play keeps a human fight running. Closing the game grants no extra combat time. [Restore and export checks](../../qa/continuity/traveler-combat.test.cjs)
+[Roster normalization](../../src/adventurers.js) accepts older worlds without active fights. Check the world seed, scene, participants, life, unique ownership and clock bounds before restoring an encounter. Keep spent mana, stamina, valid cooldowns, wounds and eligible remote quarry state. Ignore serialized in-flight actions, transient poses and live creature links. Reload cannot deliver their effects. Leaving the camera during continuous play keeps a human fight running. Closing the game grants no extra combat time. [Restore and export checks](../../qa/continuity/traveler-combat.test.cjs)
 
 ## Decision log
 
-- 2026-12-31. Planned validation of traveler lives, recovery and encounter ownership during restore.
+- 2026-12-31. Validate traveler lives, recovery and encounter ownership during restore.
 
 - 2026-12-30. Preserve world stock and actor claims on every ordinary save path. Block deletion of a consignor with pending property and verify purchase interruption with a failed device write.
 

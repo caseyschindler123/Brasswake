@@ -79,7 +79,7 @@ For a release review, cite the guide containing the actual rule. If a rule moved
 
 ## Decision log
 
-- 2026-12-31. Planned a single reference for traveler abilities, remote encounters and checks.
+- 2026-12-31. Use a single reference for traveler abilities, remote encounters and checks.
 
 - 2026-12-31. Index performance review and automated limits alongside phone testing.
 

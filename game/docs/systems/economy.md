@@ -76,7 +76,9 @@ Every public town has four independent positions. One serial follows a listing e
 
 **Custody.** One original must leave the seller’s bag. A traveler carries proof from its own monster kill through the normal route and sale stop. A successful dealer payment replaces that item's ordinary appraisal. Inspections, visits, rests, poker and leisure stops generate nothing. Stolen items cannot enter the exchange. The existing Wayfarer fence remains separate. Exclude worn or shortcut-bound items, protected starters, quest goods, insured or blessed equipment, charter units, personal awards and partly used charges. Returning a found item to storage preserves its identity. A purchased find gives no personal discovery credit.
 
-**Planned hunting flow.** Only a completed monster kill can create that hunt's loot. The hunter must still carry an eligible original to a matching dealer and visit a bank to deposit coins. A human victory, cancelled claim, town fishing stop or foraging break creates no supply. Compare kills, deliveries, payments and deposits separately when measuring market effects.
+**Hunting flow.** Only a completed monster kill can create that hunt's loot. The hunter must still carry an eligible original to a matching dealer and visit a bank to deposit coins. A human victory, cancelled claim, town fishing stop or foraging break creates no supply. Compare kills, deliveries, payments and deposits separately when measuring market effects.
+
+In four matched synthetic worlds of 90 active minutes each, timed hunts produced 7,404 kills against 8,793 on the earlier instant simulation. Dealer payments fell from 56 to 50. Gold varied with the items sold. These are local observations from development. Supply varies by world. Keep the source and buyer checks intact when evaluating supply.
 
 **Reading scrolls.** Sell a first copy or spare without changing what the character knows. An unused purchased page enters the bag. The original skill and secondary requirements still apply on learning a technique. Level and power tiers remain sequential. Older physical power scrolls become the equivalent native tier only on a completed sale. Keep the charter share and the older spare-page route intact. New nonpersonal page drops prefer missing pages, then permit copies. Personal mastery claims stay with the original hero.
 
@@ -159,7 +161,7 @@ The same first-home basket including skiff and tome was affordable in 194 runs w
 
 ## Decision log
 
-- 2026-12-31. Planned timed hunting with the existing source and settlement checks.
+- 2026-12-31. Use timed hunting with the existing source and settlement checks.
 
 - 2026-12-31. Refer to [Quests](../story/pilgrimage.md#marks-and-discoveries) for the entrant’s personal records and tournament reminders.
 

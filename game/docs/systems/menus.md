@@ -50,7 +50,7 @@ The ability grid, details and quickbar use the same painting for each action. Th
 
 Tap **Explain** on a missed poker read to compare the submitted query and the solution. This uses the same touch handling as the Attack review. The comparison closes with **Back to table**.
 
-**Planned fishing review.** A completed cast reuses the combat feedback page and the post-action query comparison with power disabled. The cast's result timer cannot close an open review. Practice and waiting-catch pages use the same **Explain** touch control. A review never submits another answer. See [fishing](fishing.md).
+**Fishing review.** A completed cast reuses the combat feedback page and the post-action query comparison with power disabled. The cast's result timer cannot close an open review. Practice and waiting-catch pages use the same **Explain** touch control. A review never submits another answer. See [fishing](fishing.md).
 
 Phone play supports portrait and landscape touch input, with 844×390 as the standard landscape test viewport. The installed game follows device orientation. The phone play surface uses document coordinates and resets a displaced page origin after the keyboard closes or the browser resumes. Long content scrolls in its own panel. The world camera centers the player in free exploration. World dialogue uses a consistent bottom panel. The camera stays centered while the player reads. The live battle SQL workspace fills the screen and pauses the encounter while the player edits.
 
@@ -163,7 +163,7 @@ The first order is P, S, R, T, Q. Pick any one from **Performance tests** to iso
 
 ## Decision log
 
-- 2026-12-31. Planned the existing query comparison on completed fishing actions.
+- 2026-12-31. Reuse the existing query comparison on completed fishing actions.
 
 - 2026-12-31. Put SQL insert buttons above optional table notes so they stay visible on a phone. Explain missing periods after submission and keep solutions out of free repairs.
 
