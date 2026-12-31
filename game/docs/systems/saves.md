@@ -48,6 +48,8 @@ If another tab is still playing, a new save there can immediately retire a reloa
 
 ## Supported formats
 
+The optional character field `bank.layout` remembers the [two bank counter arrangements](inventory.md#bank). Each side contains ordered triples of physical row ID and two fractions of available travel. Ignore missing, duplicate or invalid positions. Only the current inventory and bank records establish ownership and quantities. Old saves open with automatically spaced items. The field Bag keeps its own layout.
+
 **Hero quickbar.** [Quickbar.normalize](../../src/player/quickbar.js) accepts the optional character record `quickbar` with `v: 1` and exactly eight `slots`. Each slot is null or a `kind` and `id` pair. Kinds are `action`, `skill`, `item` and `weapon`. Preserve the native gear ID type. The binding carries no copy of property, quantity, learning status or resource. Revalidate at use. A valid empty layout is authoritative. Keep the first duplicate reference and leave later copies empty. Preserve an unrecognized version or incompatible slot array unchanged and make editing unavailable.
 
 When the record is absent, migrate the original four learned bindings in place. Fill the old Hide location if free. If occupied, keep the learned ability and show a one-time conflict notice until Hide is assigned. The former bandage or potion preference goes to the fifth position even at zero stock. Leave all other positions empty. Repeating the migration leaves assignments, intentional removals, learned records and recovery times alone. The field edit lock belongs to the current session. It starts locked. See [binding checks](../../qa/rules/quickbar.test.cjs).
@@ -103,6 +105,8 @@ The active worker first checks for a verified offline shell. Otherwise a control
 [Roster normalization](../../src/adventurers.js) accepts older worlds without active fights. Check the world seed, scene, participants, life, unique ownership and clock bounds before restoring an encounter. Keep spent mana, stamina, valid cooldowns, wounds and eligible remote quarry state. Ignore serialized in-flight actions, transient poses and live creature links. Reload cannot deliver their effects. Leaving the camera during continuous play keeps a human fight running. Closing the game grants no extra combat time. [Restore and export checks](../../qa/continuity/traveler-combat.test.cjs)
 
 ## Decision log
+
+- 2026-12-31. Keep both banker layouts on the character and save them through the existing account transaction. Rebuild visible rows from live holdings and check the quoted stack before a transfer.
 
 - 2026-12-31. Validate traveler lives, recovery and encounter ownership during restore.
 

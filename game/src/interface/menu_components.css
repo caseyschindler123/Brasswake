@@ -1513,6 +1513,25 @@ button.btn[aria-label="Dismiss healing result"]:active {
   #app.native-keyboard .menu-ui-surface-workbench .combat-query-controls { grid-area:1 / 4; align-self:end; }
   #app.native-keyboard .menu-ui-surface-workbench .combat-query-writing > .activity-sql-feedback {max-block-size:32%;}
 }
+/* When a phone keyboard leaves only a few lines, use the full writing area.
+   The question, references and shortcut keys return together on dismissal. */
+@media (orientation:landscape) and (max-height:480px) {
+  #app.native-keyboard .menu-ui-surface-workbench .sql-workbench:has(.combat-query-text:focus) {
+    grid-template-columns:minmax(0,1fr) 44px;
+    grid-template-rows:minmax(0,1fr);
+  }
+  #app.native-keyboard .menu-ui-surface-workbench .sql-workbench:has(.combat-query-text:focus)
+    :is(.combat-query-tools,.combat-query-reference) { display:none; }
+  #app.native-keyboard .menu-ui-surface-workbench .sql-workbench:has(.combat-query-text:focus)
+    .combat-query-writing { grid-area:1 / 1; }
+  #app.native-keyboard .menu-ui-surface-workbench .sql-workbench:has(.combat-query-text:focus)
+    .combat-query-controls { grid-area:1 / 2; align-self:end; }
+  @container sql-surface (max-height:88px) {
+    #app.native-keyboard .menu-ui-surface-workbench .sql-workbench:has(.combat-query-text:focus) {
+      margin-inline-end:44px;
+    }
+  }
+}
 .combat-query-ability { grid-column: 1 / -1; margin: 0; font-size: .88em; }
 .menu-ui-surface-workbench > .menu-ui-dock:not([hidden]) {
   grid-area: 2 / 1;

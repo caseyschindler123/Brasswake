@@ -727,6 +727,7 @@ const MenuComponents = (() => {
           paintArt(state, slot, key, gold ? Math.max(1, count) : undefined);
         },
         bindSlot(button, id, target) {
+          if (id==='bank-sort' && model.bank && ['bank','bag'].includes(target)) return bind(state,button,id,target,true);
           if (id==='bag.organize' && model.layout==='bag') return bind(state,button,id,null,true);
           const row = state.inventoryRows?.get(target);
           if (!row || id !== (row.detailsActionId ?? row.actionId)) {
@@ -960,7 +961,8 @@ const MenuComponents = (() => {
     }
 
     validateView(state, view);
-    const steppers = view.actionLayout === 'steppers' ? stepperEntries(state, view.actions ?? []) : null;
+    const primaryActions = (view.actions ?? []).filter(action => !view.inventory?.bank || action.id !== 'bank-sort');
+    const steppers = view.actionLayout === 'steppers' ? stepperEntries(state, primaryActions) : null;
     const { doc, page, navigation, heading, back, help, close, content, rows } = state;
     const layout = view.layout ?? (page.family === 'merchant' ? 'sheet' : 'full');
     root.className = 'menu-ui-page menu-ui-layout-' + layout;
@@ -992,7 +994,7 @@ const MenuComponents = (() => {
       if (!show) hideAction(state, button);
       else setAction(state, button, { id, label: glyph, accessibleLabel: label, role: 'chrome' });
     }
-    renderSections(state, view.section, view.inventory?.layout === 'bag' ||
+    renderSections(state, view.section, view.inventory?.bank || view.inventory?.layout === 'bag' ||
       (state.page.id === 'ledger.progress' && view.overviewOnly === true), view.sectionCounts, view.pointBudget,
       view.availableSections);
     const headerAction = capacityAction(view);
@@ -1020,7 +1022,7 @@ const MenuComponents = (() => {
       state.header.insertBefore(state.passageButtons, state.headerGroup);
     }
     if (state.passageButtons) renderActions(state, state.passageButtons, passageControls);
-    const actions = (view.actions ?? []).filter(action => action !== headerAction && !action.passageControl);
+    const actions = primaryActions.filter(action => action !== headerAction && !action.passageControl);
     const asList = view.actionLayout === 'list' || view.actionLayout !== 'bar' && actions.length > 5;
     state.actions.dataset.menuActionLayout = steppers ? 'steppers'
       : view.actionLayout === 'choices' ? 'choices' : asList ? 'list' : 'bar';

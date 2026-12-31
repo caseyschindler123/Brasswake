@@ -144,7 +144,39 @@ const MenuBank = (() => {
     return refId([row.id, row.count, row.item, row.payload, row.reason]);
   }
 
-  return { rows, transfer, slotsUsed, quote };
+  // Bank rows include worn gear and physical kit contents. Keep these two counter
+  // layouts separate from the field Bag's eight pockets and quickbar bindings.
+  function arrange(ids, aspect = 1) {
+    const columns = Math.max(1, Math.min(ids.length, Math.ceil(Math.sqrt(ids.length * aspect))));
+    const lines = Math.ceil(ids.length / columns);
+    const offset = (i,n) => (i + .18) / (n - .64);
+    return ids.map((id,i) => [id, offset(i % columns,columns),offset(Math.floor(i / columns),lines)]);
+  }
+
+  function positions(bank, side, rows) {
+    const ids = rows.map(row => row.id);
+    const saved = bank.layout?.[side];
+    if (!Array.isArray(saved)) return arrange(ids);
+    const inventory = typeof module !== 'undefined' && module.exports ? require('./menu_inventory.js') : MenuInventory;
+    // Stable fallbacks while the player selects quantities or inspects a stack.
+    let seed = 31;
+    return inventory.scatter(ids, saved, () => (seed = Math.imul(seed, 16807) >>> 0) / 4294967296);
+  }
+
+  function position(bank, side, rows, point) {
+    if (!['bag','bank'].includes(side) || !Number.isFinite(point?.aspect) || point.aspect <= 0) return false;
+    let layout;
+    if (point.organize) layout = arrange(rows.map(row => row.id),point.aspect);
+    else {
+      const inventory = typeof module !== 'undefined' && module.exports ? require('./menu_inventory.js') : MenuInventory;
+      layout = inventory.place(positions(bank,side,rows),point.id,point.x,point.y);
+      if (!layout) return false;
+    }
+    bank.layout = { ...bank.layout, [side]:layout };
+    return true;
+  }
+
+  return { rows, transfer, slotsUsed, quote, positions, position };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuBank;

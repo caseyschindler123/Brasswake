@@ -1345,22 +1345,6 @@
     const opacity=visible&&placeUntil-now<700?String((placeUntil-now)/700):'';
     if(locationName.style.opacity!==opacity)locationName.style.opacity=opacity;
   }
-  function drawDungeonAreaStatus(o) {
-    if (!map.dungeonFloor || locked) return null;
-    const danger=HuntCharts.floorInfo(map.r,map.f,map.layout);
-    if(!danger)return null;
-    const label=[danger.circle,danger.mastery].filter(Boolean).join(' · ');
-    o.save();
-    o.textAlign='left';
-    o.font='600 '+12*dpr+"px 'Alegreya Sans', sans-serif";
-    const left=locationLeft,top=84,height=23,width=Math.min(o.measureText(label).width/dpr+16,ov.width/dpr-left-8);
-    o.fillStyle='rgba(8,15,22,.85)';
-    o.fillRect(left*dpr,top*dpr,width*dpr,height*dpr);
-    o.fillStyle='#f4dfac';
-    o.fillText(label,(left+8)*dpr,(top+16)*dpr,(width-16)*dpr);
-    o.restore();
-    return {left,top,right:left+width,bottom:top+height};
-  }
   function resetWorld(){
     pilgrimageBout=pilgrimageWatch=pilgrimageAmbient=null;
     boatGuide=null;
@@ -7387,8 +7371,7 @@
       o.font=`italic 400 ${16*dpr}px 'IM Fell English',Georgia,serif`;o.fillStyle='#e6c47c';o.fillText(banner.b,ov.width/2,by+24*dpr,width-24*dpr);o.restore();
     }
     drawPilgrimageThreat(o,ov.width,ov.height,dpr);
-    const dungeonStatus=drawDungeonAreaStatus(o);
-    renderCombatPlates(interactionAvailable()?plates:[],dungeonStatus,drawnNpcs);
+    renderCombatPlates(interactionAvailable()?plates:[],null,drawnNpcs);
     const contact = interactionAvailable() ? near : null;
     const targetAt=tallyView&&contact&&tallyView.project(contact.pool?.x??contact.fx+.5,contact.pool?.y??contact.fy+.5,tallyElevation(contact.venueFloor));
     const at = targetAt?{x:(contact.rendered?contact.rendered.headX-ox0:targetAt[0])*zoom,y:targetAt[1]*zoom}:contact && {x:((contact.rendered?.headX ?? ((contact.pool?.x??contact.fx+.5)*T))-ox0)*zoom,
@@ -7396,7 +7379,7 @@
     // Never turn a person's visible name into a fixture button. If the named
     // fixture's ground point is under a plate, use its painted caption instead.
     const fixture=contact && !npcIdentity(contact) && !combatEntity(contact);
-    if(placeNpcLabels(drawnNpcs,dungeonStatus,fixture && at)){
+    if(placeNpcLabels(drawnNpcs,null,fixture && at)){
       const caption=labelTargets.find(t=>t.e===contact && !t.plate);
       if(caption){
         const cy=caption.band?(caption.band.top+caption.band.bottom)/2:caption.y-4;

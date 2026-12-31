@@ -75,7 +75,7 @@ const SqlAssist = (() => {
   // is valid or equivalent. Comments, literals and nested clauses cannot become
   // top-level template anchors.
   function tokenize(source, { partial = false } = {}) {
-    const pattern = /\s+|--[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)|[xX]'(?:[^']|'')*'|'(?:[^']|'')*'|"(?:[^"]|"")*"|`(?:[^`]|``)*`|\[[^\]]*\]|[A-Za-z_\u0080-\uFFFF][\w$\u0080-\uFFFF]*|(?:0[xX][0-9a-fA-F]+|\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|->>|->|==|!=|<>|<=|>=|\|\||<<|>>|[(),.;*+=<>/%&|~?:@$-]/gy;
+    const pattern = /\s+|⟦[^⟦⟧\r\n]+⟧|--[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)|[xX]'(?:[^']|'')*'|'(?:[^']|'')*'|"(?:[^"]|"")*"|`(?:[^`]|``)*`|\[[^\]]*\]|[A-Za-z_\u0080-\uFFFF][\w$\u0080-\uFFFF]*|(?:0[xX][0-9a-fA-F]+|\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|->>|->|==|!=|<>|<=|>=|\|\||<<|>>|[(),.;*+=<>/%&|~?:@$-]/gy;
     const tokens = [];
     let depth = 0, comments = false;
     while (pattern.lastIndex < source.length) {
@@ -235,19 +235,17 @@ const SqlAssist = (() => {
     const candidates = parts.filter(part => choices.some(choice => choice.start === part.start));
     const primary = teachingChoice(candidates, scan.tokens);
     const structural = candidates.filter(part => part !== primary);
-    // Leave the leading choice open through both reveals. Reveal complete sections
-    // from the known reference without copying any of the player's expressions into it.
+    // Keep the main exercise open through both guided reveals.
     const weight = part => (part.key === 'FROM' ? -3 : part.key === 'JOIN' ? -2 : important.includes(part.label) ? 1 : 0);
     const revealOrder = structural.toSorted((a, b) => weight(a) - weight(b));
     const firstCount = Math.min(Math.floor(candidates.length / 2), Math.max(0, structural.length - 1));
     const secondCount = Math.min(Math.ceil(candidates.length * .75), structural.length);
-    const render = count => {
-      const visible = new Set(revealOrder.slice(0, count));
-      return parts.map(part => part.intro + (part.text ? ' ' + (visible.has(part) ? part.text : part.marker) : '')).join(' ');
-    };
+    revealOrder.slice(0, secondCount).forEach((part,i) => { part.visibleAt = i < firstCount ? 1 : 2; });
+    const render = tier => parts.map(part => part.intro +
+      (part.text ? ' ' + (part.visibleAt <= tier ? part.text : part.marker) : '')).join(' ');
     const next = revealOrder[firstCount];
     return {
-      first: render(firstCount), second: render(secondCount),
+      parts, first: render(1), second: render(2),
       clue: next ? next.intro + ' ' + next.text : (
         clauseHelp[primary.key] || 'Choose the columns or expressions that the prompt asks you to return.'
       )
@@ -266,19 +264,150 @@ const SqlAssist = (() => {
     return '';
   }
 
-  function keepSimpleBinding(sql) {
+  const isGap = token => token?.text.startsWith(GAP_OPEN);
+  const identifier = token => token && /^(?:[a-z_]\w*|"[^"]+"|\[[^\]]+\]|`[^`]+`)$/i.test(token.text);
+
+  const nameKey = token => identifier(token) && !/^[a-z_]\w*$/i.test(token.text)
+    ? token.text.slice(1,-1).toUpperCase() : token.key;
+
+  // Keep both positions for 'c.name'. When adding a column, include its
+  // qualifier. When fixing a spelling, change the column name alone.
+  function comparable(tokens, qualifier) {
+    const fields = [];
+    for (let i=0; i<tokens.length; i++) {
+      const start = tokens[i].at;
+      if (qualifier && nameKey(tokens[i]) === qualifier && tokens[i+1]?.key === '.' && tokens[i+2]) i+=2;
+      fields.push({...tokens[i], start, key:nameKey(tokens[i])});
+    }
+    return fields;
+  }
+
+  function repairBody(tokens, body, qualifier, marker, clause) {
+    const have = comparable(tokens, qualifier), want = comparable(tokenize(body).tokens, qualifier);
+    let i = 0;
+    while (i < have.length && i < want.length && have[i].key === want[i].key) i++;
+    if (i === want.length) return;
+    if (i === have.length) {
+      const comma = want[i].key === ',';
+      const next = want[i + Number(comma)];
+      if (!next) return;
+      const end = tokens.at(-1).end;
+      return {start:end, end, text:(comma ? ', ' : ' ') + (marker || body.slice(next.start))};
+    }
+
+    // A lone constant cannot stand in for a requested set of fields. Keep
+    // surrounding comments and leave constant answers and expressions alone.
+    const literal = token => Number.isFinite(Number(token.text)) || token.text.startsWith("'");
+    if (clause === 'SELECT' && tokens.length === 1 && literal(tokens[0]) &&
+        (want.some(token => token.key === ',' && token.depth === 0) ||
+         want.length === 1 && (want[0].key === '*' || identifier(want[0])))) {
+      return {start:tokens[0].at, end:tokens[0].end, text:marker || body};
+    }
+
+    // Find an isolated hole or typo with matching neighbours on both sides.
+    let a = have.length - 1, b = want.length - 1;
+    while (a >= i && b >= i && have[a].key === want[b].key) { a--; b--; }
+    if (b < i) return;
+    const columns = list => list.every((token,n) => n % 2 ? token.key === ',' : identifier(token) || isGap(token));
+    if (a < i && want[b].key === ',' && columns(want) && columns(have)) {
+      const at = have[i].start;
+      return {start:at, end:at, text:(marker || body.slice(want[i].start,want[b].at)) + ', '};
+    }
+    if (a !== i) return;
+    const token = have[i];
+    // Sort keys may be aliases. Leave them and equivalent numeric spellings
+    // alone, even if the reference uses the underlying column or an integer.
+    const differentValue = /^'.*'$/s.test(token.text) && /^'.*'$/s.test(want[i].text) ||
+      [token,want[i]].every(t => Number.isFinite(Number(t.text))) && Number(token.text) !== Number(want[i].text);
+    const typo = b === i && (clause === 'SELECT' && columns(want) && columns(have) ||
+      i === 2 && have.length === 3 && /^[<>=!]+$/.test(have[1].key) && differentValue);
+    if (!isGap(token) && !typo) return;
+    const start = token.start === token.at ? want[i].start : want[i].at;
+    return {start:token.at, end:token.end, text:marker || body.slice(start,want[b].end)};
+  }
+
+  function binding(tokens) {
+    const [table, second, third] = tokens;
+    const name = second?.key === 'AS' ? third : second;
+    if ((!identifier(table) && !isGap(table)) || (second && !identifier(name)) || tokens.length > (second?.key === 'AS' ? 3 : 2)) return null;
+    return {table, name:name ?? table};
+  }
+
+  // Patch the guided copy at token boundaries. Only insert text already visible
+  // at this tier. The reference is a teaching example, not an equivalence test.
+  function extendDraft(sql, template, tier) {
+    const example = tier === 1 ? template.first : template.second;
+    if (!sql.trim() || sql === template.first) return example;
     const scan = tokenize(sql);
-    // A blank projection and one complete source can be separated without
-    // guessing at any expressions or moving a qualifier away from its alias.
-    if (!scan || scan.comments) return '';
-    const parts = sections(sql, scan);
-    if (parts?.length !== 2 || parts[0].key !== 'SELECT' || parts[0].text || parts[1].key !== 'FROM') return '';
-    const binding = tokenize(parts[1].text)?.tokens;
-    const identifier = token => token && /^(?:[a-z_]\w*|"[^"]+"|\[[^\]]+\]|`[^`]+`)$/i.test(token.text);
-    if (!identifier(binding?.[0])) return '';
-    if (binding.length > 1 && !(binding.length === 2 && identifier(binding[1])) &&
-        !(binding.length === 3 && binding[1].key === 'AS' && identifier(binding[2]))) return '';
-    return sql.slice(0, parts[0].start) + ' ' + mark('columns') + ' ' + sql.slice(parts[1].start - parts[1].intro.length);
+    if (!scan) return null;
+    if (!scan.tokens.length) return sql + '\n' + example;
+    const written = sections(sql, scan);
+    const target = template.parts;
+    if (written?.[0]?.key !== 'SELECT' || target?.[0]?.key !== 'SELECT' ||
+        new Set(target.map(part => part.key)).size !== target.length ||
+        scan.tokens.some(token => token.depth && token.key === 'SELECT')) return null;
+
+    // Align a subsequence of the same clauses. Skip unfamiliar shapes rather
+    // than mixing two different ways of answering a question.
+    const matches = new Map();
+    const aliases = new Map();
+    let index = 0;
+    for (const part of target) {
+      const actual = written[index];
+      if (actual?.key !== part.key) continue;
+      index++;
+      const tokens = scan.tokens.filter(token => token.at >= actual.start && token.end <= actual.end);
+      matches.set(part, {actual, tokens});
+      if (!['FROM','JOIN'].includes(part.key) || !tokens.length || (tokens.length === 1 && isGap(tokens[0]))) continue;
+      const expected = binding(tokenize(part.text).tokens), entered = binding(tokens);
+      if (!expected || !entered) return null;
+      aliases.set(nameKey(expected.name), entered.name === entered.table && nameKey(expected.table) !== nameKey(entered.table)
+        ? expected.table : entered.name);
+    }
+    if (index !== written.length) return null;
+    const single = !target.some(part => part.key === 'JOIN');
+    const qualifier = single && aliases.size && nameKey(aliases.values().next().value);
+    const edits = [];
+    const insert = (at, text) => edits.push({start:at, end:at, text:' ' + text});
+    let end;
+    for (const part of target) {
+      const table = part.key === 'FROM' || part.key === 'JOIN';
+      const visible = part.visibleAt <= tier;
+      // Rebind only qualified tokens, never a string literal or a comment.
+      let body = part.text;
+      const expected = tokenize(body).tokens;
+      for (let i = expected.length - 2; i >= 0; i--) {
+        const token = expected[i], alias = aliases.get(nameKey(token));
+        if (alias && expected[i + 1].key === '.') {
+          body = body.slice(0, token.at) + alias.text + body.slice(token.end);
+        }
+      }
+      const replacement = visible ? body : part.marker;
+      const match = matches.get(part);
+      if (!match) {
+        insert(end, part.intro + ' ' + replacement);
+        continue;
+      }
+      const {actual, tokens} = match;
+      end = tokens.at(-1)?.end ?? actual.start;
+      if (part.key === 'SELECT' && /DISTINCT$/i.test(part.intro) && /^SELECT$/i.test(actual.intro))
+        insert(actual.start, 'DISTINCT');
+      if (!tokens.length) {
+        insert(end, replacement);
+        continue;
+      }
+      if (table && (tokens.length > 1 || !isGap(tokens[0]))) {
+        if (nameKey(tokens[0]) !== nameKey(expected[0]))
+          edits.push({start:tokens[0].at, end:tokens[0].end, text:visible ? expected[0].text : part.marker});
+        continue;
+      }
+      const edit = repairBody(tokens, body, qualifier, !visible && part.marker, part.key);
+      if (edit) edits.push(edit);
+    }
+    // Equal offsets occur when the last written clause also has an open field.
+    // Apply edits backwards so the new field precedes any appended clauses.
+    for (const edit of edits.reverse()) sql = sql.slice(0,edit.start) + edit.text + sql.slice(edit.end);
+    return sql;
   }
 
   // The same policy drives the visible price and settlement, including
@@ -369,17 +498,14 @@ const SqlAssist = (() => {
     let sql = reference, clue = '';
     if (!current.full) {
       const template = guide(reference);
-      if (current.tier === 1) {
-        sql = keepSimpleBinding(state.original.sql) || template.first;
-        clue = writtenClue(state.original.sql);
-      } else if (state.assisted.sql === template.first && template.first !== template.second) {
-        sql = template.second;
-      } else {
-        sql = state.assisted.sql;
-        clue = template.clue;
-      }
+      const active = state[state.active].sql;
+      const guided = extendDraft(active, template, current.tier);
+      sql = guided ?? active;
+      clue = writtenClue(active);
+      if (!clue && sql === active) clue = current.tier === 2 ? template.clue :
+        'Check the requested columns, source and conditions. Your SQL is still here.';
     }
-    const assisted = sql === state.assisted.sql ? state.assisted : normalize({ sql, ...gaps(sql)[0] });
+    const assisted = sql === state[state.active].sql ? state[state.active] : normalize({ sql, ...gaps(sql)[0] });
     return { ...state, assisted, clue, active: 'assisted', tier: current.tier, revision: state.revision + 1 };
   }
 

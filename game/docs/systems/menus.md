@@ -58,7 +58,7 @@ Touch alignment can fail while the game window still looks correctly placed. Aft
 
 Editable action turns share the combat SQL layout. The active question owns the draft and grading. Its host owns the exit decision, including confirmation and any earlier commitments. Keep the confirmation above the editor. On a touch that ends without a native click, replay only a matching press and release on a direct button in that same active confirmation.
 
-Opening the phone keyboard keeps the SQL editor and keyboard switch accessible. A short viewport prioritizes the draft and Run. Close the keyboard to see the full question and symbol shortcuts. For a focused field in a sheet, the sheet uses the available height and scrolls the existing card to reveal the field.
+Opening the phone keyboard keeps the SQL editor and keyboard switch accessible. In phone landscape, the draft expands across the space used by commands and tables while the keyboard is visible. Run and the keyboard switch stay in reach. Close the keyboard to see the full question, references and symbol shortcuts. For a focused field in a sheet, the sheet uses the available height and scrolls the existing card to reveal the field.
 
 **Phone HUD.** The canvas fills the landscape viewport. On phones with the cutout on the left, the action buttons sit farther right. Keep safe margins with a right or unknown cutout. Place the [Bag, Character and Quests shortcuts](../systems/menus.md#journal-task-tracking) above the actions in portrait and beside or below them in landscape. The action bar stays available in the Bag, Character and Quests menus. Add 24 CSS pixels above the installed iPhone portrait HUD. Keep the lower controls above the gesture area. The separate physical preview established the upper spacing. Production layout checks use emulation.
 
@@ -68,9 +68,9 @@ The phone shell uses a standalone manifest, viewport-fit, opaque status backing 
 
 ## Query workspace
 
-The keyboard icon in [MenuSqlWorkbench](../../src/menu_sql_workbench.js) requests the device keyboard. Keep focus and the change to text input together inside the original finger lift. The workbench owns this gesture in registered menus and standalone lessons. A later click must never toggle it again. Ignore cancelled touches, drags and inactive or read-only editors. Preserve the draft, selection and scroll when switching modes. Mouse and assistive activation still use click.
+The keyboard icon in [MenuSqlWorkbench](../../src/menu_sql_workbench.js) requests the device keyboard. If the caret is already in the draft with device typing off, save the selection and release that focus on finger down. Switch to text input and focus the draft during the original finger lift. A cancelled press leaves the selection in the draft with device typing off. The workbench owns this gesture in registered menus and standalone lessons. A later click must never toggle it again. Ignore cancelled touches, drags and inactive or read-only editors. Preserve the draft, selection and scroll when switching modes. Mouse and assistive activation still use click.
 
-The [contract journey](../../qa/journey/index.cjs) checks focus during the touch, typing, selection and dismissal. The [poker journey](../../qa/journey/night.cjs) checks the same switch in a registered menu. For a physical iPhone check, tap the keyboard icon once, type with the visible keyboard, hide it, then reopen it after rotating the phone. Verify the same draft, caret and working shortcuts. Emulated focus alone cannot establish whether the system keyboard appeared.
+The [contract journey](../../qa/journey/index.cjs) checks focus during the touch, typing, selection and dismissal. After rotation it starts with a focused draft, cancels a press, then uses a real tap. A simulated 165 px visible height at 844 × 390 checks writing space and access to Run and the switch. The [poker journey](../../qa/journey/night.cjs) checks the same switch in a registered menu. For a physical iPhone check, place the caret in the draft first, tap the keyboard icon once, type with the visible keyboard, hide it, then repeat after rotating the phone. Verify the same draft, caret and working shortcuts. Emulated focus alone cannot establish whether the system keyboard appeared.
 
 Action queries use the same writing area as Attack. Open the instructions to review the task, costs and risks. Scroll inside them for more. Choose Leave to exit foraging. If asked, choose Cancel to keep your draft or Leave to return. Leaving gives no reward and does not undo earlier actions.
 
@@ -162,6 +162,8 @@ Choose **Compare interiors** for five two-minute walks on the same Tallyport rou
 The first order is P, S, R, T, Q. Pick any one from **Performance tests** to isolate a case. These switches never apply to a personal save. In the draft, auto means the previous walk started this one. The final columns show the [last interval](../01_ARCHITECTURE.md#interior-comparison-and-last-interval), including repeated character images, building work and canvas requests.
 
 ## Decision log
+
+- 2026-12-31. Release the focused SQL field on press and request device typing on release. A single tap should work even with the caret already in the draft. Give the draft the reference panel’s width while typing in landscape.
 
 - 2026-12-31. Reuse the existing query comparison on completed fishing actions.
 
