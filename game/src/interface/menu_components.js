@@ -1,6 +1,7 @@
 /* Shared DOM presentation. Navigation and commands belong to the caller. */
 const MenuComponents = (() => {
   const instances = new WeakMap();
+  let tracingId = 0;
   const surfaces = new Set(['workbench', 'cast', 'landing', 'title', 'conversation', 'activities', 'tavern', 'inventory', 'poker-table', 'blackjack-table', 'crafting', 'exam-answers', 'loot']);
 
   function element(doc, tag, className, text) {
@@ -380,6 +381,7 @@ const MenuComponents = (() => {
       text(option, section.label + (remaining == null ? '' : ' · ' + remaining + ' available'));
       attr(option, 'aria-description', sectionCountDescription(counts?.[section.id]));
     });
+    if (state.section === 'skills' && current !== 'skills' && state.rows.style) state.rows.style.minBlockSize = '';
     state.section = current;
     if (entries.length) picker.value = current;
     sections.hidden = suppress || entries.length < 2;
@@ -397,7 +399,8 @@ const MenuComponents = (() => {
     const previous = sections.dataset.menuMeasured;
     const focusedTab = tabs.contains(doc.activeElement);
     const focusedPicker = doc.activeElement === picker;
-    const overflow = buttons.some(button => button.clientWidth < 42 || button.scrollWidth > button.clientWidth + 1);
+    const landscape = doc.defaultView?.matchMedia?.('(orientation: landscape)').matches;
+    const overflow = !landscape && buttons.some(button => button.clientWidth < 42 || button.scrollWidth > button.clientWidth + 1);
     sections.dataset.menuMeasured = overflow ? 'picker' : 'tabs';
     if (previous !== sections.dataset.menuMeasured) {
       if (overflow && focusedTab) picker.focus({ preventScroll: true });
@@ -475,6 +478,8 @@ const MenuComponents = (() => {
     const trade = view.listKind === 'trade';
     const split = trade && entries.length > 1 && !entries.some(row => row.group);
     rows.dataset.menuListKind = view.listKind ?? 'inventory';
+    if (view.tome) rows.dataset.tome = '';
+    else delete rows.dataset.tome;
     rows.classList?.toggle('menu-ui-columns-split', split);
     columns.classList?.toggle('menu-ui-columns-split', split);
     rows.style?.setProperty('--menu-column-rows', Math.ceil(entries.length / 2));
@@ -518,6 +523,13 @@ const MenuComponents = (() => {
             const open = state.openRowGroups ??= new Set();
             if (disclosure.open) open.add(entry.groupHeading);
             else open.delete(entry.groupHeading);
+            // A collapsing group near the bottom would clamp scrollTop and pull its
+            // heading away from the finger. Reserve only the depth still in view.
+            if (state.section === 'skills' && rows.style) {
+              const content = state.content;
+              rows.style.minBlockSize = content.scrollTop > 0 ?
+                Math.max(0,content.getBoundingClientRect().bottom-rows.getBoundingClientRect().top)+'px' : '';
+            }
             for (const node of rows.children) {
               if (node.dataset.menuDisclosureGroup === entry.groupHeading) node.hidden = !disclosure.open;
             }
@@ -598,8 +610,16 @@ const MenuComponents = (() => {
         }));
         // Journal tracking swaps the command on the same control when the row moves groups.
         if (view.collapsibleGroups && !view.pointBudget && actions.length === 1) actions[0].key = 'tracking';
-        reconcile(parts.inline, actions, () => element(doc, 'button'),
-          (button, action) => setAction(state, button, action));
+        reconcile(parts.inline, actions, () => element(doc, 'button'), (button, action) => {
+          setAction(state, button, action);
+          if (action.skillBind) {
+            button.dataset.skillBind = action.skillBind;
+            const art = button.firstElementChild ?? region(doc,'span','icon');
+            art.setAttribute('aria-hidden','true');
+            paintArt(state,art,action.icon);
+            if (!art.parentNode) button.append(art);
+          }
+        });
         parts.inline.hidden = !actions.length;
       }
       if (state.page.id === 'start.world') {
@@ -707,6 +727,7 @@ const MenuComponents = (() => {
           paintArt(state, slot, key, gold ? Math.max(1, count) : undefined);
         },
         bindSlot(button, id, target) {
+          if (id==='bag.organize' && model.layout==='bag') return bind(state,button,id,null,true);
           const row = state.inventoryRows?.get(target);
           if (!row || id !== (row.detailsActionId ?? row.actionId)) {
             throw new TypeError('Unknown inventory action for ' + target);
@@ -825,7 +846,7 @@ const MenuComponents = (() => {
     for (const row of rows) {
       if (row.inlineActions !== undefined) {
         if (!(journal || state.page.id === 'character') || !Array.isArray(row.inlineActions) ||
-            row.inlineActions.length > 2) throw new TypeError('Invalid inline row actions');
+            row.inlineActions.length > (view.pointBudget && section === 'skills' ? 3 : 2)) throw new TypeError('Invalid inline row actions');
         for (const action of row.inlineActions) resolveAction(state,action);
       }
     }
@@ -1050,6 +1071,7 @@ const MenuComponents = (() => {
     }
     state.details.querySelectorAll?.('[data-journal-drawing]').forEach(node=>node.remove());
     if (view.drawings?.length) {
+      state.details.hidden=false;
       const doc=state.details.ownerDocument;
       const svgNS='http://www.w3.org/2000/svg';
       for (const {path,description,tracing} of view.drawings) {
@@ -1068,7 +1090,32 @@ const MenuComponents = (() => {
         stroke.setAttribute('stroke-linejoin','round');
         stroke.setAttribute('stroke-linecap','round');
         stroke.setAttribute('fill','none');
-        illustration.append(stroke);
+        if (tracing) {
+          // The same faint seal is visible before the first find. The actual
+          // pencil lines still come exclusively from earned household proofs.
+          const seal = doc.createElementNS(svgNS,'image');
+          seal.setAttribute('href','art/app/icon-512.png');
+          for (const key of ['x','y']) seal.setAttribute(key,'-520');
+          for (const key of ['width','height']) seal.setAttribute(key,'1040');
+          seal.setAttribute('aria-hidden','true');
+          // Use the gold lines as a luminance mask. This leaves the parchment
+          // intact even when a browser isolates the SVG from its backdrop.
+          const mask = doc.createElementNS(svgNS,'mask');
+          const ink = doc.createElementNS(svgNS,'rect');
+          const id = 'journal-ink-' + (++tracingId);
+          mask.setAttribute('id',id);
+          mask.setAttribute('maskUnits','userSpaceOnUse');
+          for (const layer of [mask,ink]) {
+            for (const key of ['x','y']) layer.setAttribute(key,'-520');
+            for (const key of ['width','height']) layer.setAttribute(key,'1040');
+          }
+          mask.append(seal);
+          ink.setAttribute('fill','currentColor');
+          ink.setAttribute('opacity','.27');
+          ink.setAttribute('mask','url(#'+id+')');
+          illustration.append(mask,ink);
+        }
+        if (path) illustration.append(stroke);
         if (tracing) state.details.prepend(illustration);
         else state.details.append(illustration);
       }
@@ -1084,7 +1131,10 @@ const MenuComponents = (() => {
     if (!workbench) updateWorkspace(state, view.workspace, view.workspaceLabel);
     const tableSide = tableHeader ? state.workspace.querySelector('.tally-side') : null;
     const dockParent = tableSide ?? root;
-    if (state.dock.parentNode !== dockParent) dockParent.append(state.dock);
+    const filters = page.id === 'character' && view.section === 'techniques';
+    if (filters && !state.topFilters) root.insertBefore(state.dock,content);
+    else if (!filters && (state.topFilters || state.dock.parentNode !== dockParent)) dockParent.append(state.dock);
+    state.topFilters = filters;
     const detailParent = tableSide ?? content;
     if (state.details.parentNode !== detailParent) {
       detailParent.insertBefore(state.details, tableSide ? state.dock : state.note);

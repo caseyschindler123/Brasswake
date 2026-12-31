@@ -42,6 +42,8 @@ Teaching bouts are free and untimed. The first to three scored exchanges wins. A
 
 ## Techniques
 
+A master at any monastery can issue the free [skill tome](../systems/inventory.md) for a discipline at rank 50. Ask under Tomes and scrolls. This is separate from winning a training bout. The Thievery Tome accepts any one of the four thievery skills. Each character can claim a given tome once.
+
 - Win an untimed training bout with three scored successes without Assist to learn that monastery’s [combat abilities](../../src/techniques.js) across disciplines. A Tallyport win teaches Cross Cut, Stop Thrust, True Shot, Split, Knock, Flame Touch and Frost Dart. Guided returns use separate business examples. Guided rounds do not count toward mastery readiness. Optional specialist practice and tournaments have separate rules.
 - Rank is an activation requirement. Keep learned abilities through retraining and restore the full lessons for previously completed monasteries. Training covers sword, fencing, bow, axe, mace, Magery and Thievery. New ranks vary by ability. Fireball, for example, is available from Haverly at Magery 60. Backstab requires a Shadows page and Stealth 10. See [combat](../systems/combat.md#backstab-and-repeat-approaches) for live requirements.
 
@@ -66,6 +68,8 @@ The local masters have ranks 54, 61, 69, 76, 83, 89 and 96. Other entrants in th
 [Official encounter rules](../../src/combat/pilgrimage_competition_fight.js) · [Clock and settlement checks](../../qa/rules/stadium-signals.test.cjs)
 
 ## Decision log
+
+- 2026-12-31. Offer skill tomes through monastery advancement and preserve existing earned moves even for characters who have not collected a tome.
 
 - 2026-12-30. Limit committed attacks as well as active time in official draws. Leave the teaching bouts and their SQL scoring alone.
 
