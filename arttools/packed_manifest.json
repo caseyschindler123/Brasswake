@@ -1,5 +1,59 @@
 [
   {
+    "path": "art/ability-icons/icons1.webp",
+    "size": 335636,
+    "sha256": "844db2f78528cd082566c33521f6d565eac4901b0d12c2074a4407822809d7ea",
+    "dimensions": [
+      1254,
+      1254
+    ]
+  },
+  {
+    "path": "art/ability-icons/icons2.webp",
+    "size": 220246,
+    "sha256": "cf478e0739ab5ed0545b5e6e8e177fc2bc1652c95918172a6aadb8f7575a607c",
+    "dimensions": [
+      1254,
+      1254
+    ]
+  },
+  {
+    "path": "art/ability-icons/icons3.webp",
+    "size": 345020,
+    "sha256": "4816e7a2aac4bdc8ba17cd58f4ef6c694347feda31d56b70ced7f3ac1c08aab8",
+    "dimensions": [
+      1254,
+      1254
+    ]
+  },
+  {
+    "path": "art/ability-icons/icons4.webp",
+    "size": 268370,
+    "sha256": "792570589b88303c0aed4ac0ec1e769ce62e1d3288b0c6ecf79833cfab1ef892",
+    "dimensions": [
+      1254,
+      1254
+    ]
+  },
+  {
+    "path": "art/ability-icons/open.webp",
+    "size": 13976,
+    "sha256": "c8d2ab9238914ed3b66e4838e3b3605abfe4cea0b0e70127d81e942ca998c720",
+    "dimensions": [
+      141,
+      120
+    ]
+  },
+  {
+    "path": "art/ability-icons/shut.webp",
+    "size": 11670,
+    "sha256": "a7f781fe7b12ba86c32a1bdf72b862ea4117dc65a1add7c7ab2ab46157fdec97",
+    "dimensions": [
+      108,
+      120
+    ]
+  },
+  {
     "path": "art/app/icon-180.png",
     "size": 59337,
     "sha256": "5cc3437b95d93093dbce63adf46c9f6b917d61e319a855b40c13b18a5a12852e",

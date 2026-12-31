@@ -5,6 +5,34 @@ const Bar = require('../../src/player/quickbar');
 const Inventory = require('../../src/inventory/quickbar_inventory');
 const Menu = require('../../src/interface/menu_quickbar');
 const Techniques = require('../../src/techniques');
+
+test('Each ability and support action maps to a unique artwork cell, never a slot-derived placeholder',()=>{
+  const ids=['swords','axes','maces','fencing','archery','magery'].map(skill=>'basic.'+skill)
+    .concat(Techniques.catalog.map(d=>d.id),'backstab','hide','steal','snoop','bandage','draught','recover','brace');
+  assert.equal(ids.length,97);
+  const seen=new Set();
+  const slot={ownerDocument:{createElement:()=>({dataset:{},style:{},setAttribute(){}})},
+    replaceChildren(node){this.child=node;}};
+  for(const id of ids){
+    const key=Menu.actionIcon(id);
+    assert(Menu.paintAction(slot,key),id);
+    const {style,dataset}=slot.child;
+    assert.equal(dataset.actionArt,id);
+    assert.match(style.backgroundImage,/ability-icons\/icons[1-4]\.webp/);
+    assert.match(style.backgroundPosition,/^(0|25|50|75|100)% (0|25|50|75|100)%$/);
+    const cell=style.backgroundImage+' '+style.backgroundPosition;
+    assert(!seen.has(cell),'Reused icon '+id);
+    seen.add(cell);
+    if(id==='magery.fireball')assert.match(cell,/icons1\.webp.*100% 0%/);
+    if(id==='recover')assert.match(cell,/icons4\.webp.*75% 100%/);
+  }
+  const before=slot.child;
+  for(const id of ['unknown','constructor','__proto__','../icons1.webp',0,null]){
+    assert.equal(Menu.actionIcon(id),null);
+    assert(!Menu.paintAction(slot,id));
+    assert.equal(slot.child,before,'Unknown keys cannot change another icon');
+  }
+});
 const ref = (kind,id) => ({kind,id});
 const cut = ref('action','swords.cross-cut'), hide = ref('skill','hide');
 const tonic = ref('item','tonics'), bandage = ref('item','bandages');

@@ -37,11 +37,13 @@ Inside an owned home, **Furnish** uses the tracked task's place next to the mini
 
 Keep Attack and Recover fixed. The other eight slots accept any mix of learned abilities, active skills, eligible items and weapons. Attack follows the active hand. Assigning a weapon reserves a shortcut. Using it equips that exact weapon, subject to the same level and recovery checks as the Bag. A spellbook assigned for casting takes the active hand when used.
 
-- In the field, tap an empty slot to choose a category and entry. Tap **Edit** before changing a filled slot. Choose another entry, move, swap or remove the assignment. Tap **Done** to lock it. A character change, combat entry or one minute without an edit closes field editing.
+- In the field, tap an empty slot to choose a category and entry. To change a filled slot, tap the closed silver padlock between the fixed controls and the eight slots. The gold open padlock and **Editing** label mean you can replace, move, swap or remove assignments. Tap the open padlock to lock the bar again. A character change, combat entry or one minute without an edit also closes field editing. Only a deliberate padlock toggle plays the corresponding lock or unlock sound.
 - In landscape, Bag and Character use the same rail as the field. Assignment mode keeps field actions inert. Choose **Add to quickbar** and a destination, or drag a usable entry onto a numbered slot. Moving an existing binding onto another swaps them. Portrait and keyboard users can choose a numbered row instead. The button press must still match the character, page, binding and edit state on release.
 - Abilities group by discipline and then by rank. The active discipline comes first. **Known** includes acquired moves even if current equipment prevents use. **Available** checks the requirements. **Locked** shows unmet requirements. Open a move to inspect its source, rank, hand, range, cost, cast time, ordinary recovery and shared recovery after release. Basic moves stay on Attack.
 
-[Character projection](../../src/interface/menu_quickbar.js) · [Layout](../../src/interface/menu_quickbar.css) · [Binding rules](../../src/player/quickbar.js) · [References and migration](saves.md#supported-formats) · [Checks](../../qa/rules/quickbar.test.cjs)
+The ability grid, details and quickbar use the same painting for each action. The [character projection](../../src/interface/menu_quickbar.js) maps each ID to a fixed cell on one of four five-by-five [sheets](../../art/ability-icons/). Preserve the approved cells when sorting or changing slots. Register artwork in the [packed manifest](../../../arttools/packed_manifest.json). The radial shade clears from the center line toward every corner of a recovering button. It reads the combat controller's shared ability clock when active and the individual recovery otherwise. Reduced motion keeps a steady tint. The lock occupies its own row in landscape and a column in portrait.
+
+[Layout](../../src/interface/menu_quickbar.css) · [Binding rules](../../src/player/quickbar.js) · [References and migration](saves.md#supported-formats) · [Rules checks](../../qa/rules/quickbar.test.cjs) · [Touch and reload checks](../../qa/journey/quickbar.cjs)
 
 ### Phone layout and touch alignment
 
@@ -156,6 +158,8 @@ Choose **Compare interiors** for five two-minute walks on the same Tallyport rou
 The first order is P, S, R, T, Q. Pick any one from **Performance tests** to isolate a case. These switches never apply to a personal save. In the draft, auto means the previous walk started this one. The final columns show the [last interval](../01_ARCHITECTURE.md#interior-comparison-and-last-interval), including repeated character images, building work and canvas requests.
 
 ## Decision log
+
+- 2026-12-31. Planned for integration. Use the approved action paintings for all 90 moves, including the six fixed attacks, plus the matching Recover icon. The full-button cooldown and inset silver and gold padlock keep state visible without adding a separate edit menu.
 
 - 2026-12-30. Show the [Bag preview](inventory.md#bag-and-kits) while its artwork loads. Preserve the Close seal, grid geometry and inspection flow.
 

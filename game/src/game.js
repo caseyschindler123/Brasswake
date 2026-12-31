@@ -1355,7 +1355,9 @@
   const IFB = { trune: 'sigil', deed: 'scroll', fish: 'bread', bigfish: 'bread', cheese: 'bread', pie: 'bread', honey: 'draught', cider: 'draught', loaf: 'bread', eggs: 'bread', apple: 'bread', chicken: 'bread', rod: 'picks', meat: 'bread', ration: 'bread', pelt: 'hide', stew: 'bread', salve: 'bandage', hintkey: 'key', chips_gold: 'coin', wheel: 'gem', shoe: 'scroll', scroll_arms: 'scroll', scroll_spell: 'scroll', scroll_shadow: 'scroll', scroll_craft: 'scroll' };
   const ico = (name, n) => { if (name?.startsWith('dye-') && spec(name.slice(4))) return `<i class="ico dye-vial" style="--dye-hue:${spec(name.slice(4)).h}" aria-hidden="true">${n != null ? `<b>${n}</b>` : ''}</i>`; if (ART && /^(dz|hq)\d/.test(name || '')) return `<i class="ico dz" style="background:url(art/i/${name}.webp) center/contain no-repeat">${n != null ? `<b>${n}</b>` : ''}</i>`; const I = ART && ArtData.icons, a = I && (I.at[name] || I.at[IFB[name]]); return `<i class="ico${a ? '' : ' none'}"${a ? ` style="background-position:${-a[0] * 44}px ${-a[1] * 44}px"` : ''}>${n != null ? `<b>${n}</b>` : ''}</i>`; };
   const inventoryArt = (store, id, fallback, item) =>
-    ART && typeof CharacterPortrait !== 'undefined' ? CharacterPortrait.iconKey(store, id, fallback, item) : fallback;
+    (store === 'scroll' || store === 'scr') && typeof id === 'string' && id.startsWith('tech:') &&
+    MenuQuickbar.actionIcon(id.slice(5)) ||
+    (ART && typeof CharacterPortrait !== 'undefined' ? CharacterPortrait.iconKey(store, id, fallback, item) : fallback);
   const inventoryPainting = key =>
     ART && typeof CharacterPortrait !== 'undefined' ? CharacterPortrait.icon(key) : '';
   const itemIcon=(it, materialPreview=false)=>{
@@ -7375,7 +7377,7 @@
       const previousSlots = new Map(Array.from(bar.querySelectorAll('.combat-techniques [data-slot]'),
         button => [button.dataset.slot, button]));
       bar.dataset.layout=key;
-      bar.innerHTML=`<div class="combat-basics">${actions.filter(a=>a.slot===null).map(a=>combatButton(a)).join('')}</div><div class="combat-techniques" aria-label="Eight customizable action slots">${actions.filter(a=>a.slot!==null).map(a=>combatButton(a,null)).join('')}</div><button type="button" data-quick-lock class="combat-lock"></button><span class="combat-first-cue" role="status" hidden>Next SQL counts offensive actions. At zero, the next one opens SQL. Tap Attack again to stop.</span>`;
+      bar.innerHTML=`<div class="combat-basics">${actions.filter(a=>a.slot===null).map(a=>combatButton(a)).join('')}</div><button type="button" data-quick-lock class="combat-lock"><i aria-hidden="true"></i><span>Editing</span></button><div class="combat-techniques" aria-label="Eight customizable action slots">${actions.filter(a=>a.slot!==null).map(a=>combatButton(a,null)).join('')}</div><span class="combat-first-cue" role="status" hidden>Next SQL counts offensive actions. At zero, the next one opens SQL. Tap Attack again to stop.</span>`;
       for (const button of bar.querySelectorAll('.combat-techniques [data-slot]')) {
         const previous = previousSlots.get(button.dataset.slot);
         if (!previous) continue;
@@ -7387,11 +7389,10 @@
     }
     bar.classList.toggle('editing',editing||assigning);
     const lockControl=bar.querySelector('[data-quick-lock]');
-    const lockLabel=editing?'Done':'Edit';
-    if (lockControl.textContent!==lockLabel) lockControl.textContent=lockLabel;
-    lockControl.setAttribute('aria-pressed',String(editing));
-    lockControl.setAttribute('aria-label',editing?'Lock quickbar':'Edit quickbar');
-    lockControl.hidden=!!speakingTheft||assigning||!!rankedBout;
+    lockControl.setAttribute('aria-pressed',String(editing||assigning));
+    lockControl.setAttribute('aria-label',assigning?'Editing quickbar':editing?'Lock quickbar':'Unlock quickbar');
+    lockControl.disabled=assigning;
+    lockControl.hidden=!!speakingTheft||!!rankedBout;
     const sequence=view.sequence;
     const showCue=!bar.hidden&&sequence.eligible&&combatSequenceCue?.owner===S;
     if(showCue&&combatSequenceCue.until===null)combatSequenceCue.until=now+6500;
@@ -7414,7 +7415,10 @@
       button.classList.toggle('recovering',!!a.id&&!!a.eligible&&!ready);
       const lock=a.techniqueRemaining>0?'All abilities ready in '+a.techniqueRemaining.toFixed(1)+' seconds':'';
       button.classList.toggle('technique-locked',!!lock);
-      if(lock)button.style.setProperty('--technique-angle',Math.round(a.techniqueFraction*360)+'deg');
+      const fraction=lock?a.techniqueFraction:a.recoveryFraction;
+      const cooling=!!a.id && (lock || a.remaining>0) && Number.isFinite(fraction) && fraction<1;
+      button.classList.toggle('cooling',cooling);
+      if(cooling)button.style.setProperty('--technique-angle',Math.round(fraction*360)+'deg');
       button.title=a.repeating?'Tap again to stop attacking':[reason||(a.countercast?'Countercast ready.':a.description)||a.name,lock].filter(Boolean).join(' · ');
       const label=(a.slot!==null?'Slot '+(a.slot+1)+': ':'')+a.name+(stock!==null?' · '+stock+' left':'')+(a.targetName?(a.name==='Snoop'?' · ':' from ')+a.targetName:'')+
         (a.countercast?' · Countercast ready':'')+(a.sqlRequired?' · SQL required':'')+(lock?' · '+lock:'')+
@@ -7455,28 +7459,18 @@
       if(result.innerHTML!==html)result.innerHTML=html;
     }
   }
-  function combatIcon(action){
-    if(action.quickIcon)return action.quickIcon;
-    if(action.id==='brace')return 'shield_1';
-    if(action.id==='backstab')return 'w_fencing_3';
-    if(action.id==='hide')return 'cloak_1';
-    if(action.id==='steal')return 'pouch';
-    if(action.discipline==='theft')return ({'theft.quiet-step':'boots_1','theft.cut-and-run':'w_fencing_1',
-      'theft.pocket-sand':'pouch','theft.hooked-blade':'gear/w14'})[action.id]||'book_shadow';
-    if(action.discipline==='axes')return action.effect==='hurl'?'gear/w3':'gear/w4';
-    if(action.discipline==='maces')return action.effect==='stun'?'gear/w6':'gear/w5';
-    if(action.id==='magery.fireball')return 'hearth';
-    if(action.id==='magery.sunlance')return 'charm_4';
-    if(action.id==='recover')return 'book_spell';
-    if(action.id==='supply')return action.name==='Draught'?'draught':'bandage';
-    const effectIcons={defend:'shield_1',ward:'shield_4',heal:'bandage',slow:'frost',bleed:'dfang',interrupt:'warhorn',disrupt:'bell',precision:'lens',pierce:'w_fencing_3',riposte:'w_fencing_2',lunge:'boots_2',expose:'armor_2',siphon:'leechoil',displace:'boots_3',burst:action.discipline==='magery'?'sigil':'w_'+action.discipline+'_3'};
-    return effectIcons[action.effect]||(ART&&ArtData.icons.at[action.icon]?action.icon:null)||({swords:'w_swords_1',fencing:'w_fencing_1',archery:'w_archery_1',magery:'scroll_spell',support:'bandage'}[action.discipline])||'book_arms';
+  function combatIcon(action) {
+    const id = action.id === 'spark' ? 'basic.magery' :
+      action.id === 'attack' ? 'basic.'+(action.discipline || 'swords') :
+      action.id === 'steal' && action.name === 'Snoop' ? 'snoop' : action.id;
+    return MenuQuickbar.actionIcon(id) || action.quickIcon || action.icon || 'book_arms';
   }
   function combatButton(action, handler = action.id ? 'combatbegin' : undefined, disabled = false) {
     const button = MenuCharacter.actionButton(document, action, {
       disabled, drawArt: slot => {
         const icon=combatIcon(action);
-        if(!MenuInventory.paintKitArt(slot,icon))slot.innerHTML=inventoryPainting(icon)||ico(icon);
+        if(!MenuQuickbar.paintAction(slot,icon)&&!MenuInventory.paintKitArt(slot,icon))
+          slot.innerHTML=inventoryPainting(icon)||ico(icon);
       }
     });
     // The scene restores controls outside the navigation bar by stable ID.
@@ -7645,7 +7639,9 @@
     if (!view || entry && !quickPage(entry) || staleDevice()) return;
     const editing = !quickLock.locked(S,view.active,performance.now());
     if (button.hasAttribute('data-quick-lock')) {
+      if (button.disabled || button.hidden) return;
       quickLock.set(S,view.active,performance.now(),editing);
+      Sound.foley?.(editing?'lock':'unlock');
       renderCombatUI(true);
       return;
     }
@@ -13725,7 +13721,7 @@
       ] };
     }
     return { pages:Object.keys(S.scr).map(pageById).filter(Boolean).map(page => ({
-      id:page.id, name:page.name, icon:'scroll_'+page.book, count:S.scr[page.id], note:scrollBook(page),
+      id:page.id, name:page.name, icon:MenuQuickbar.actionIcon(page.technique)||'scroll_'+page.book, count:S.scr[page.id], note:scrollBook(page),
       operation:'inscribe', reason:owned(page.id)?'Already in your book.':scrollRequirement(page),
       terms:[S.scr[page.id],owned(page.id)]
     })) };
@@ -23952,6 +23948,7 @@
         return view;
       },
       renderArt(slot,key) {
+        if (MenuQuickbar.paintAction(slot,key)) return;
         if (MenuInventory.paintKitArt(slot,key)) return;
         if(typeof key==='string' && key.startsWith('bounty-person:')){
           const quarry=bountyTarget(key.slice('bounty-person:'.length));
