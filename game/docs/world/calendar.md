@@ -50,6 +50,8 @@ See the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-liveli
 
 - 2026-12-30. Use the approved four-column sky and season sheet in the existing clock and registered Almanac. Keep the HUD to time and two icons. Preview a date and minute without altering the shared world. Put progress and the extended readings under Details.
 
+- 2026-12-31. Refer to [Quests](../story/pilgrimage.md#marks-and-discoveries) for the entrant’s personal records and tournament reminders.
+
 - 2026-12-28. Planned for Northline. Remove the discontinued boost selection pause.
 
 - 2026-12-28. The almanac labels days 2, 5 and 8 **Tournament** for all towns. A reminder for Aldermoot names the **Grand Tournament**.

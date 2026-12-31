@@ -47,7 +47,7 @@ const TaskTracking = (() => {
         : {kind:'npc',role:'odalys',region};
       rows.push({taskId:campaignTask,group:'Pilgrimage',action:title,preview,
         target:destination?.({kind:'road',objective,board,defaultTarget:target}) || target,
-        status:['award','resume'].includes(board?.status) ? 'active' : 'available',
+        status:'active',
         ...(useBoard ? {progress:{label:'Marks',current:Math.min(7,board.marks || 0),total:7}} : {})
       });
     }
@@ -55,11 +55,11 @@ const TaskTracking = (() => {
     if (contact) {
       const target = contact.historical ? null :
         destination?.({kind:'people',contact}) || {kind:'pilgrimageBoard',region:contact.region};
-      const instruction = contact.historical ? 'Read in the Road book' :
+      const instruction = contact.historical ? 'Read in Unusual Findings' :
         board?.status==='award' && board.region===contact.region ? 'Collect the report at the stadium board' :
         'Visit the teacher at the stadium board';
-      rows.push({taskId:'pilgrimage.people',group:'Road book',action:['People I meant to see',instruction,contact.location].join(' · '),
-        target,status:'available'});
+      rows.push({taskId:'pilgrimage.people',group:'Pilgrimage',action:['People I meant to see',instruction,contact.location].join(' · '),
+        target,status:'active'});
     }
     return rows;
   }
@@ -114,6 +114,45 @@ const TaskTracking = (() => {
     }
     return rows;
   }
-  return {selected, selection, regional};
+  // Recheck the live receipt before allowing a reset. Never infer ownership
+  // from a task prefix or mutate another character's lesson or errand.
+  function restartable(actor,id,{towns,reid,errands}) {
+    const town=towns.towns.find(quest=>'town.'+quest.id===id);
+    if(town && ['accepted','worked'].includes(towns.state(actor,town).phase))return {town};
+    const lesson=reid.state(actor).active;
+    if(lesson && id==='lesson.'+lesson && Object.hasOwn(reid.titles,lesson) &&
+      !reid.completed(actor,lesson))return {lesson};
+    const job=errands.find(job=>actor.er.a[job.id]===job &&
+      id==='errand.'+job.id+'.'+(job.acceptedOn||job.beginnerDeliveryDay||'legacy'));
+    if(job)return {job};
+    if(id==='sql-lesson' && actor.sqlLesson)return {study:true};
+    return null;
+  }
+  function cancelNote(actor,id,context) {
+    const choice=restartable(actor,id,context);
+    if(!choice)return;
+    const {town,lesson,job}=choice;
+    if(town)return 'Progress on this job will be lost. Speak to '+context.folk[town.r-1][town.giver][0]+' to start again.';
+    if(lesson)return 'Ask Reid to start this lesson again. You keep your supplies and completed lessons.';
+    if(job)return 'Progress on this errand will be lost. Ask '+job.from+' for work again. Offers change daily.';
+    return 'You can choose the lesson again. Your study history will stay in the Ledger.';
+  }
+  function cancel(actor,id,context) {
+    const choice=restartable(actor,id,context);
+    if(!choice)return false;
+    const {town,lesson,job}=choice;
+    if(town)delete actor.townQuests[town.id];
+    else if(lesson){
+      const progress=context.reid.state(actor);
+      if(lesson==='oats')delete progress.gathered;
+      if(lesson==='fishing')context.reid.accompany(actor,false);
+      context.reid.select(actor,null);
+    }else if(job)delete actor.er.a[job.id];
+    else delete actor.sqlLesson;
+    if(actor.trackedTask===id)actor.trackedTask=false;
+    return true;
+  }
+
+  return {selected, selection, regional, cancelNote, cancel};
 })();
 if (typeof module !== 'undefined') module.exports=TaskTracking;

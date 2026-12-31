@@ -67,7 +67,7 @@ const PilgrimagePlay = (() => {
       for (const item of book.entries) {
         const history=item.historical && item.read ? campaign().historical(personal.campaign,ctx,item.id) : null;
         const lines=history?.beats.map(beat=>[beat.speaker,beat.text].filter(Boolean).join(' · ')) || [];
-        records.push({id:'road-'+item.id,label:item.location,note:'Road book · Day '+(item.day+1),
+        records.push({id:'road-'+item.id,label:item.location,note:'Day '+(item.day+1),
           details:[item.text,...lines].join('\n\n'),icon:'scroll'});
       }
       if (book.outcome) records.push({id:'road-return',label:'On returning',details:book.outcome});
