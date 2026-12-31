@@ -4,6 +4,19 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Painted combat, recorded effects and the field controls
+
+On 2026-12-31 UTC [PR #137](https://github.com/caseyschindler123/Brasswake/pull/137) shipped `2171206b59f25fbf1bc5e7169381b267efff9450`. [Combat](systems/combat.md) uses directional paintings and the existing character poses. Force Wave pushes nearby eligible monsters up to three open tiles and damages only its original target. The [quickbar](systems/menus.md) has action paintings, radial cooldowns and a two-state lock. The clock opens a compact [Almanac](world/calendar.md). [Recorded combat and poker effects](systems/audio.md) cover 90 actions with 142 clips across 38 banks. Arrow hits sound on contact. Walking, doors, wildlife and environmental recordings are unchanged.
+
+Before publication we stopped [the first build](https://github.com/caseyschindler123/Brasswake/actions/runs/52889490478) after local play caught a silent quickbar latch. A separate latch bank keeps it available under cache pressure. [Roster checks](https://github.com/caseyschindler123/Brasswake/actions/runs/52891887779) then exposed a suspended audio queue. Field sounds now wait for activation. An [Axe Hurl check](https://github.com/caseyschindler123/Brasswake/actions/runs/52897579301) stopped at 1.7 tiles. We reproduced that result with a second rat in the way. The clear-path exercise checks the whole approach and a separate collision test protects occupied cells. Coverage includes delayed activation, the painted lock states and Almanac navigation. The additional Details capture is phone-only. Existing assertions for action outcomes, timing limits and budgets remain in force.
+
+Across six local comparisons at 115% zoom, the median 95th-percentile frame time stayed at 33.4 ms on desktop and emulated phone Chromium. Two desktop frames exceeded 100 ms on one run. A follow-up found no repeatable route slowdown. Local Chromium verified playback starts for all 142 clips. Local Windows WebKit had no audio engine. Physical phones and speaker quality remain unverified.
+
+[Examination](https://github.com/caseyschindler123/Brasswake/actions/runs/52902352110) passed 783 checks and 205 browser journeys. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/52907603738) passed 27 hosted journeys on desktop Chromium and emulated phones in Chromium and WebKit. The public receipt, HTML and offline manifest matched the reviewed build.
+
+- HTML SHA-256 `3985727bba1426fd1f23264a32e9544b383daf6d185ca09031eb846e987cd39c`
+- Archive SHA-256 `c9fffb383ac838054b8f5575bcdb6f2f4212960b5d6c3ba514a52e669125f40a`
+
 ## Regional ridges and boardwalks
 
 On 2026-12-31 UTC [PR #134](https://github.com/caseyschindler123/Brasswake/pull/134) shipped `2f0375714e1a3567d206807ce377fb7ea48fec8d` as `bd7b91e3`. Across all eight regions, [mountain faces](MOUNTAINS_AND_CAVES.md#regional-ridge-faces-and-foothills) share a stable draw order and a solid back slope where paths allow. [Long boardwalks](WORLD_ROUTES.md#long-boardwalks) cross on braced piles. Some roads now follow a bank or cross at a narrower point. The small creek crossings keep their previous design.
