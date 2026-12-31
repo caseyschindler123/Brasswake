@@ -40,7 +40,7 @@ const CharacterWorlds = (() => {
     return kinds[2]==='graves'?2:1;
   }
   const clone = value => JSON.parse(JSON.stringify(value));
-  const freshWorld = () => ({calendar:calendarRules.fresh(Math.floor(Math.random()*0x100000000)), era:1, estateVersion:1, landmarkSurvey:1, cur:-1, main:-1, slots:Array(slots).fill(null), homes:[], codex:{}, paid:{}, djp:{}, cmds:{}, sqlMastery:sqlMastery.fresh()});
+  const freshWorld = () => ({calendar:calendarRules.fresh(Math.floor(Math.random()*0x100000000)), era:1, watersRevision:1, estateVersion:1, landmarkSurvey:1, cur:-1, main:-1, slots:Array(slots).fill(null), homes:[], codex:{}, paid:{}, djp:{}, cmds:{}, sqlMastery:sqlMastery.fresh()});
   const supports = value => [6,7,8,9,version].includes(value);
   function migrationCalendar(source, index) {
     const identity = source?.slots?.find?.(slot => typeof slot?.uid === 'string')?.uid ?? '';
@@ -50,6 +50,9 @@ const CharacterWorlds = (() => {
   }
   function normalizeWorld(value, index, era) {
     const source = record(value) ? value : {}, world = freshWorld();
+    // Only a freshly created household opts in. Old surveys retain their original
+    // ground even if a slot is empty or the account is upgraded more than once.
+    world.watersRevision=source.watersRevision===1?1:0;
     world.estateVersion=source.estateVersion===1?1:0;
     if (record(source.cardRooms)) world.cardRooms = clone(source.cardRooms);
     const criminalRules = typeof CriminalLaw === 'undefined' ? require('./criminal_law') : CriminalLaw;

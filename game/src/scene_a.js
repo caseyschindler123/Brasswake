@@ -270,6 +270,12 @@ const Scene = (() => {
     const first = [...regionSheets().flatMap(files=>[files[0],files[(r||1)-1]]),householdCatalogWalls,householdCatalogInterior,'t/J01.jpg','icons.webp','i/bag.webp','i/sword.webp','i/tome.webp',...ui].concat(typeof WorldArt !== 'undefined' ? WorldArt.files : [], typeof CartographyArt !== 'undefined' ? CartographyArt.files : [], typeof DungeonArt !== 'undefined' ? [DungeonArt.image, DungeonArt.creatures] : [], M.walk ? ['mobwalk.webp'] : [], M.dead ? ['dead.webp'] : [], AD.fx ? ['fx.webp'] : [], AD.scen ? ['sc.webp'] : [], AD.places ? ['pp.webp'] : [], AD.fx2 ? ['fx2.webp'] : [], Object.keys(AD.ground || {}).map(k => 'g/' + k + '.webp'), packs(1),packs(r||1));
     first.push('combat-effects.png');
     const tasks=[['Plant artwork',()=>FarmArt.preload(file=>img(file,true))]];
+    // Settle both overlays before baking. If either is unavailable, the
+    // ordinary terrain and shallow-water mask still work on their own.
+    tasks.push(['Shore artwork',async()=>{
+      await Promise.all(['g/shore-bank.webp','g/shore-coast.webp'].map(file=>img(file,true,false).p));
+      return true;
+    }]);
     // Region preparation also runs at the roster. Only warmScene knows the
     // selected hero and gates entry on their actual sheets and foot contacts.
     if(document.fonts){

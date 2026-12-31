@@ -70,6 +70,45 @@ test('regional barriers probe only marked endpoints, including the intermediate 
   assert(!clear(m,2,1,2,2));
 });
 
+test('Painted banks share projected source samples across chunk joins and keep the ordinary terrain fallback',()=>{
+  const terrain=require(sourcePath('terrain_edges'));
+  const w=36,m={w,h:w,t:new Uint8Array(w*w),b:new Uint8Array(w*w),waterBed:new Uint8Array(w*w)};
+  for(let y=0;y<w;y++)for(let x=0;x<w;x++){
+    if(y<12+Math.round(Math.sin(x*.45)))continue;
+    m.t[y*w+x]=4;m.waterBed[y*w+x]=9;
+  }
+  const bank={},coast={};
+  function draw(x0,y0=8,projected=true,available=true){
+    const data=[];
+    let matrix;
+    const pen={save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){},
+      setTransform(a,b,c,d,x,y){
+        matrix=[a,b,c,d,x-386+(x0-y0)*48,y+(x0+y0)*24].map(n=>Math.round(n*1e5));
+      },
+      drawImage(sheet,sx,sy,sw,sh,...dest){
+        assert(sx>=0&&sy>=0&&sw>0&&sh>0&&sx+sw<=627&&sy+sh<=627);
+        assert([...matrix,...dest].every(Number.isFinite));
+        data.push(JSON.stringify([sheet===coast,sx,sy,sw,sh,...matrix,...dest]));
+      }};
+    const tile={width:772,height:386,projected,getContext:()=>pen};
+    terrain.paintBanks(m,tile,x0,y0,8,16,3,13,()=>.48,available?bank:null,coast);
+    return data;
+  }
+  const a=draw(8),b=draw(16);
+  assert(a.length>0&&b.length>0);
+  const shared=new Set(a);
+  assert(b.filter(sample=>shared.has(sample)).length>20,'a shared bend must match in both projections');
+  assert.deepEqual(draw(8),a,'rebuilding an evicted diamond must repeat the same placement');
+  assert.equal(draw(8,8,false).length,0);
+  assert.equal(draw(8,8,true,false).length,0);
+  m.bridgeWater=new Set();
+  m.waterBed.forEach((code,i)=>{if(code)m.bridgeWater.add(i)});
+  assert.equal(draw(8).length,0,'leave built decks alone');
+  m.bridgeWater.clear();
+  m.waterBed.fill(0);
+  assert.equal(draw(8).length,0,'without the bed model no painted entry can be inferred');
+});
+
 test('Painted attacks face the projected target at all eight bearings, including return fire',()=>{
   const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
   const effects=fs.readFileSync(sourcePath('effects'),'utf8');

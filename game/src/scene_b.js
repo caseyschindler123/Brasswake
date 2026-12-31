@@ -4188,6 +4188,9 @@
     BoatRoutes.prepare(m,m.roadScratch.queue);
     fitBlackwakePassages(m);
     registerCampLandings(m);
+    const shore=WaterDepth.layers(m,true,true,true);
+    m.shoreField=shore.field;
+    m.inlandBanks=shore.inlandBanks;
     yield 0.92;
     fitNamedFishingWaters(m,fittedReachable);
     // Initial gathering sites must respect the same reserved banks as respawns.
@@ -4394,15 +4397,14 @@
   // every tile's soft kind: 0 open ground, 1 tall grass, 2 under trees, 3 among the mountains, 4 sand, 5 trail, 6 shallow water, 7 deep water, 8 ploughed. Paving and planks keep a kind for what lies under them.
   function groundKinds(m) {
     const n=m.w*m.h,W=m.w,gk=m.gk=new Uint8Array(n),gc=m.gc=new Uint8Array(n);
-    const {near,field,inlandBanks}=WaterDepth.layers(m);
-    m.shoreField=field;
-    m.inlandBanks=inlandBanks;
+    const {waterBed,inlandBanks}=m;
     const none=gcl('none');
     for(let i=0;i<n;i++){
       const k=m.t[i],b=m.b[i],water=WaterDepth.surfaceWater(m,i);
       gc[i]=water?none:k===3?gcl(b===8?(m.surface?.[i]===3||!m.regionalGround?'marble':'plaza'):'cobble'):
         k===6?gcl('planks'):none;
-      gk[i]=water?(near[i]?6:7):k===3&&m.surface?.[i]===1?7:k===5?(inlandBanks?.has(i)?0:4):k===2?5:k===9?3:k===6?7:
+      const level=waterBed[i]&7;
+      gk[i]=water?(level&&level<=3?6:7):k===3&&m.surface?.[i]===1?7:k===5?(inlandBanks?.has(i)?0:4):k===2?5:k===9?3:k===6?7:
         k<2?(m.fo&&m.fo[i]?2:k):0;
     }
     // Regional shore artwork belongs to the soft material pass. Roads can replace an older shore cell.
@@ -4777,7 +4779,11 @@
       g.drawImage(c, size - 1, 0, 1, size, size, 0, padding, size);
       g.drawImage(c, 0, size - 1, c.width, 1, 0, size, c.width, padding);
       const reuse=surface&&limit?{limit,visible:id=>surface.intersects(id%1000*CS,Math.floor(id/1000)*CS,CS)}:null;
-      return ProjectedTerrain.project(c,mk,m.chunks,cY*1000+cX,g,reuse);
+      const tile=ProjectedTerrain.project(c,mk,m.chunks,cY*1000+cX,g,reuse);
+      if(tile?.projected&&m.waterBed&&have('g/shore-bank.webp')&&have('g/shore-coast.webp'))
+        TerrainEdges.paintBanks(m,tile,X0,Y0,CS,T,K,TALLY_METRE,WaterDepth.drop,
+          IMG['g/shore-bank.webp'].im,IMG['g/shore-coast.webp'].im);
+      return tile;
     }
     return c;
   }

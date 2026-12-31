@@ -286,6 +286,130 @@ const TerrainEdges=(()=>{
         if(m.t[y*m.w+x]!==4)dry.push([x,y]);
     return dry;
   }
-  return {kind,paint,blend,paintMask,shoreIntersects,paintShore,inlandBankIntersects,paintInlandBanks,paintDeckWater,dryOverlaps};
+  // Each directed edge has water to its right. Evaluate both corners from
+  // world cells (including a halo) so adjacent diamonds share the same curve.
+  function corner(x,y,W,size,before,after){
+    const k=y*W+x;
+    let p=k,q=k,u=(x-y)*6,v=(x+y)*6,du=0,dv=0;
+    for(const weight of [4,1]){
+      p=before.get(p)??p;q=after.get(q)??q;
+      const px=p%W,py=Math.floor(p/W),qx=q%W,qy=Math.floor(q/W);
+      u+=(px-py+qx-qy)*weight;v+=(px+py+qx+qy)*weight;
+      du+=(qx-qy-px+py)*weight;dv+=(qx+qy-px-py)*weight*.5;
+    }
+    const norm=Math.hypot(du,dv)||1;
+    return [u*size/16,v*size/32,-dv/norm,du/norm];
+  }
+  const tufts=[[12,174],[175,293],[302,474],[480,601],[605,786],[790,912],[920,1075],[1080,1240]];
+  const wrack=[[10,164],[168,370],[375,599],[602,786],[795,1005],[1010,1245]];
+  const lilies=[[10,280],[290,472],[482,763],[776,933],[944,1244]];
+  function paintBanks(m,tile,x0,y0,count,size,scale,metre,drop,bank,coast){
+    if(!tile?.projected||!m.waterBed||!bank||!coast)return;
+    const bed=m.waterBed,W=m.w,edges=[],before=new Map(),after=new Map(),materialAt=new Map();
+    const ox=(x0-y0)*size,oy=(x0+y0)*size*.5;
+    const left=Math.max(1,x0-6),right=Math.min(W-1,x0+count+6);
+    for(let y=Math.max(1,y0-6);y<Math.min(m.h-1,y0+count+6);y++){
+      for(let x=left;x<right;x++){
+        const i=y*W+x,code=bed[i];
+        if(!code||m.t[i]!==4||m.bridgeWater?.has(i)||m.regionalWaterUnder?.has(i))continue;
+        for(const [dx,dy] of directions){
+          const j=i+dx+dy*W;
+          if((!natural.has(m.t[j])&&m.t[j]!==9)||m.surface?.[j]&&m.surface[j]!==4&&m.surface[j]!==5)continue;
+          const ax=x+(1+dx+dy)/2,ay=y+(1+dy-dx)/2;
+          const bx=ax-dy,by=ay+dx,start=ay*W+ax,end=by*W+bx;
+          before.set(end,start);after.set(start,end);materialAt.set(start,code>>3);
+          const u=(ax-ay+bx-by)*size*.5,v=(ax+ay+bx+by)*size*.25;
+          if(Math.abs(u-ox)+Math.abs(2*(v-oy)-size*count)>size*count+80)continue;
+          edges.push({ax,ay,bx,by,v,code,sea:m.b[i]===0,seed:Math.imul(i,2654435761)>>>0});
+        }
+      }
+    }
+    if(!edges.length)return;
+    const pen=tile.getContext('2d');
+    if(!pen||pen.isContextLost?.())return;
+    const half=tile.width/2;
+    pen.save();
+    try{
+      pen.setTransform(1,0,0,1,0,0);
+      pen.beginPath();pen.moveTo(half,0);pen.lineTo(tile.width,tile.height/2);
+      pen.lineTo(half,tile.height);pen.lineTo(0,tile.height/2);pen.closePath();pen.clip();
+      pen.imageSmoothingEnabled=true;
+      // Distant faces first. Accents are placed upright after the ribbons.
+      edges.sort((a,b)=>a.v-b.v);
+      const stamps=[];
+      for(const {ax,ay,bx,by,code,sea,seed} of edges){
+        const a=corner(ax,ay,W,size,before,after),b=corner(bx,by,W,size,before,after);
+        const u=(a[0]+b[0])*.5,v=(a[1]+b[1])*.5;
+        const material=code>>3,shallow=(code&7)<=3;
+        const sand=material===1,mud=material===3,cliff=material===4,ash=material===6;
+        const dx=b[0]-a[0],dy=b[1]-a[1],width=Math.hypot(dx,dy);
+        if(width<.001)continue;
+        const nx=(a[2]+b[2])*.5,ny=(a[3]+b[3])*.5;
+        const front=Math.max(0,ny),lift=metre*drop(code);
+        const roll=.5+.5*Math.sin(u*.052+v*.039);
+        const span=5+front*(lift+1+roll*2);
+        // Use the projected horizontal axis for far faces. On side banks
+        // the rock and gravel follow the edge, never the screen baseline.
+        const ux=dx/width,uy=dy/width;
+        const steps=Math.ceil(width/1.45),step=width/steps;
+        // Feather a change in substrate over both ends of the adjoining
+        // segments instead of leaving a square cut through the sand.
+        const fadeIn=materialAt.get(before.get(ay*W+ax))!==material;
+        const fadeOut=materialAt.get(by*W+bx)!==material;
+        const turn=((b[2]-a[2])*ux+(b[3]-a[3])*uy)/steps;
+        function strip(sheet,y,h,top,bottom,speed,phase,alpha){
+          if(alpha<.03)return;
+          const extent=Math.min(18,step+Math.abs(turn)*Math.max(-top,bottom)+.49);
+          const coverage=Math.max(.65,(step+turn*(top+bottom)*.5)/extent);
+          const opacity=1-Math.pow(1-alpha,coverage);
+          pen.globalAlpha=opacity;
+          for(let k=0;k<steps;k++){
+            const f=(k+.5)/steps,x=a[0]+f*dx,yPos=a[1]+f*dy;
+            if(fadeIn||fadeOut)pen.globalAlpha=opacity*Math.min(1,fadeIn?f*1.8:1,fadeOut?(1-f)*1.8:1);
+            const tx=a[2]+f*(b[2]-a[2]),ty=a[3]+f*(b[3]-a[3]);
+            pen.setTransform(scale*ux,scale*uy,scale*tx,scale*ty,half+(x-ox)*scale,(yPos-oy)*scale);
+            const t=((x+yPos*.65)*speed+phase+2264*200)%2264;
+            const sourceX=102+Math.abs(t-1132)*.91;
+            pen.drawImage(sheet,(sourceX-extent*speed*.5)/2,y/2,extent*speed/2,h/2,
+              -extent*.5,top,extent,bottom-top);
+          }
+        }
+        if(sand){
+          const back=-6-9*front-1.6*roll;
+          strip(coast,292,146,back,2,7,80,.76);
+          strip(coast,32,200,back-7,back+6,7,75,front*.68*roll);
+        }else{
+          const stone=ash||cliff?1:material===2?.56+.38*roll:.08*roll;
+          strip(bank,282,209,-span,2,8,500,(1-stone*.82)*(.43+.57*front));
+          strip(bank,868,188,-span-1,2,8,235,stone);
+          if(!ash&&front>.1)strip(bank,35,237,-span-4,-span+7,9,60,(mud?.84:.71)*front);
+          if(shallow)strip(bank,1080,150,-1,6.5,9,495,.42+.35*roll);
+          strip(bank,521,102,-4,1.5,8,112,mud?.38:.8);
+        }
+        if(sea)strip(coast,499,135,-2,shallow?5:3,6,21,cliff?.45:.78);
+        if(shallow&&(seed%100)<(mud?62:18)){
+          const shells=sea&&(sand||ash);
+          if(!sea||shells||mud){
+            const w=(shells?11:8)+seed%7,offset=shells?-5:.5;
+            stamps.push([shells?coast:bank,shells?wrack:tufts,seed,w,u+nx*offset,v+ny*offset,shells?660:636,shells?150:208,shells?.57:.89]);
+          }
+        }
+        if(mud&&shallow&&!sea&&seed%5===0){
+          const lx=u+nx*11,ly=v+ny*11;
+          const tx=Math.floor((ly+lx/2)/size),ty=Math.floor((ly-lx/2)/size);
+          const water=bed[ty*W+tx];
+          if((water>>3)===3&&(water&7)<=3)
+            stamps.push([coast,lilies,seed,13+seed%9,lx,ly,1071,150,.5]);
+        }
+      }
+      pen.setTransform(scale,0,0,scale,half-ox*scale,-oy*scale);
+      pen.globalAlpha=1;
+      for(const [image,parts,seed,width,x,y,sy,sh,pivot] of stamps){
+        const [l,r]=parts[(seed>>>12)%parts.length],height=width*sh/(r-l);
+        pen.drawImage(image,l/2,sy/2,(r-l)/2,sh/2,x-width*.5,y-height*pivot,width,height);
+      }
+    }finally{pen.restore()}
+  }
+  return {kind,paint,blend,paintMask,shoreIntersects,paintShore,paintBanks,inlandBankIntersects,paintInlandBanks,paintDeckWater,dryOverlaps};
 })();
 if(typeof module!=='undefined')module.exports=TerrainEdges;

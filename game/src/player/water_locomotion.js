@@ -26,14 +26,16 @@ const WaterLocomotion = (() => {
 
   // Visual depth in knee heights. Footing changes at the exact tile edge,
   // independently of the short slopes into the shallows and out to swimming.
-  function immersion(x,y,levelAt) {
+  function immersion(x,y,levelAt,centre=1) {
     const a=Math.round(x), b=Math.round(y), dx=x-a, dy=y-b;
     const u=2*Math.abs(dx), v=2*Math.abs(dy);
     const east=a+Math.sign(dx), south=b+Math.sign(dy);
     const horizontal=u?levelAt(east,b):1, vertical=v?levelAt(a,south):1;
     const diagonal=u&&v?levelAt(east,south):1;
-    const edge=(1-u)*(1-v)+horizontal*u*(1-v)+vertical*v*(1-u)+diagonal*u*v;
-    return Math.min(edge,horizontal===0?1-u:2,vertical===0?1-v:2);
+    // Use the same midpoint from either side of a wading tile boundary.
+    const side=a=>a===0||a===1.5?a:(centre+a)/2;
+    const edge=centre*(1-u)*(1-v)+side(horizontal)*u*(1-v)+side(vertical)*v*(1-u)+side(diagonal)*u*v;
+    return Math.min(edge,horizontal===0?centre*(1-u):2,vertical===0?centre*(1-v):2);
   }
 
   function duration(maxStamina) {

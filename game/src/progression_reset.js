@@ -232,7 +232,10 @@ const ProgressionReset = (() => {
       const world = converted ? { ...worlds.freshWorld(), ...(input && (source.layout === 'single-world'
         ? Object.fromEntries([...flatWorldFields].filter(key => Object.hasOwn(input, key)).map(key => [key, input[key]]))
         : input)) } : input;
-      if (converted) world.calendar = worlds.migrationCalendar(input, index);
+      if (converted) {
+        world.calendar = worlds.migrationCalendar(input, index);
+        if (input) world.watersRevision = input.watersRevision === 1 ? 1 : 0;
+      }
       const summary = summarize(world, index, converted);
       const evidence = converted ? worldLearning(world, index)
         : latest([{value: world.learning, source: 'world', worldIndex: index}], learningRecord);

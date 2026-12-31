@@ -8637,6 +8637,24 @@
     ]
   },
   {
+    "path": "art/g/shore-bank.webp",
+    "size": 265764,
+    "sha256": "b53fede782afd4cf22e2c77975fd62101f4b6537eb732f8a76d75f38af351207",
+    "dimensions": [
+      627,
+      627
+    ]
+  },
+  {
+    "path": "art/g/shore-coast.webp",
+    "size": 237290,
+    "sha256": "444d72e064e5fddb1d009fc53cb845890b88882445a96d03104aba9acd32deac",
+    "dimensions": [
+      627,
+      627
+    ]
+  },
+  {
     "path": "art/g/snow.webp",
     "size": 27452,
     "sha256": "eb9148fe9f149b784b45b80ea8d5cd7d8fc9a7aa78d410a0ee72161e8c2d98dd",
