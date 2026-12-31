@@ -52,7 +52,17 @@ The [field art checks](../../qa/rules/field-art.test.cjs) inject a missing stowe
 
 The registration of a bent tip alone does not fix the angle at the handle. The first combined scene check measured up to 1.25 field pixels of separation at the rear palm. The [cast](../systems/fishing.md#two-handed-cast) uses the two projected palms to set the rigid portion. The projected free end controls the rest. Recheck release, foreshortening, the bite and the hooked pull when changing either hand or fitting. The short view along the pole can hide much of its length.
 
+## Release and contact
+
+**Field overlay.** The [action sheet](../ARTWORK.md#directional-combat-art) adds projected props over the existing painted performance. Preserve the source registrations, grips, near-hand masks, direction and gait. Resolve the normal attack token with the opponent bearing, using the current facing for a self action. The gathering phase occupies the first half of the cast. On bow release, continue at 60% of the painted action so the nocked frame has already passed.
+
+[The painter](../../src/rendering/effects.js) uses projected field pixels with the ground point as origin, positive x right and positive y down. A right-facing arrow measures 10.6 field pixels along the shaft, or 11.55 for Siege Shot. Its tip sits at 95.9% of the crop width. The axe and rapier are 11.4 and 12.2 field pixels long, respectively. A leftward axe needs the opposite cutting edge and a downward haft at contact. Turn only the airborne prop. Composite the landed prop over the sparks so the shaft remains visible against fur.
+
+**Inspection.** Local renderer revision `7ee67447` used Chromium 159.0.8154.6 with a synthetic actor. The private proof set `Brasswake-Mix-C/Art-Source/review-7ee67447` contains the Fireball and Axe Hurl combat frames, staged controls and hash list. The landing frame `b-live-axes.axe-hurl-impact.png` has SHA-256 `06784d2d79e1095355f724252a91097cb5b34fca31415cdbcaa538a021d690ee`. Both actions used a three-tile starting distance and registered zero additional legacy shots. The 390 × 720 Whirlwind, 844 × 390 Force Wave and 1280 × 800 Volley views are staged pose checks. The [controls](../../qa/rules/field-hud.test.cjs) exercise all eight flight bearings. Physical phones and individual outfits across every bearing have not been visually verified.
+
 ## Decision log
+
+- 2026-12-31. Retain the source poses and register projected projectiles separately. Keep the landed axe above debris after spotting a low-contrast shaft on the first creature contact.
 
 - 2026-12-30. Store compact native cut, hand and moving cloak sources. Keep full turn images for transformed attacks and share overlapping requests during the same fitting.
 

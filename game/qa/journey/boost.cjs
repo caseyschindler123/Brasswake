@@ -207,18 +207,24 @@ async function castAndRetrieve(ctx){
     // same live, unclaimed rat and stage it on a free nearby line in its own
     // region. The real controller, visibility, collision and plate still apply.
     function lane(e){
-      for(let radius=0;radius<=12;radius++){
+      // A second rat can walk onto the vacated square during SQL, flight or
+      // recovery. Check the whole approach, including the player's end.
+      const reach=24;
+      const nearby=world.ents.filter(o=>o!==e&&!o.dead&&
+        Math.max(Math.abs(o.x-e.x),Math.abs(o.y-e.y))<=reach+3+18);
+      const clear=(u,v)=>!nearby.some(o=>Math.hypot(o.x-u,o.y-v)<
+        (o.kind==='adventurer'?18:o.kind==='mon'||o.wander?12:4));
+      for(let radius=0;radius<=reach;radius++){
         for(let x=e.x-radius;x<=e.x+radius;x++)for(let y=e.y-radius;y<=e.y+radius;y++){
           if(Math.max(Math.abs(x-e.x),Math.abs(y-e.y))!==radius)continue;
           if(x<4||y<4||x>=world.w-4||y>=world.h-4)continue;
-          if(world.reg[y*world.w+x]!==world.reg[e.y*world.w+e.x])continue;
+          if(world.reg[y*world.w+x]!==world.reg[e.y*world.w+e.x]||!clear(x,y))continue;
           const line=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[0,1,2,3].map(i=>[x+dx*i,y+dy*i]))
             .find(tiles=>tiles.every(([u,v])=>{
               const k=v*world.w+u;
-              return world.seen[k]&&!world.solid[k]&&(!world.occ.has(k)||world.occ.get(k)===e)&&world.t[k]!==4;
+              return world.seen[k]&&!world.solid[k]&&(!world.occ.has(k)||world.occ.get(k)===e)&&world.t[k]!==4&&clear(u,v);
             }));
-          if(!line||world.ents.some(o=>o!==e&&!o.dead&&Math.hypot(o.x-x,o.y-y)<(o.kind==='adventurer'?18:4)))continue;
-          return line;
+          if(line)return line;
         }
       }
     }
@@ -233,6 +239,7 @@ async function castAndRetrieve(ctx){
       Object.assign(e,{x,y,fx:x,fy:y,home:[x,y]});
       Scene.hop(...path[3]);
       if(!Scene.combatFacts(e)?.lineOfFire)throw Error('Staged rat has no clear line of fire.');
+      if(!Scene.combatLunge(e))throw Error('Staged rat has no clear approach.');
       // The stationary rat can reserve a step but never completes it. A throw
       // must free that unvisited square for the player's retrieval to finish.
       e.busy=1;e.wander=e.agg=0;

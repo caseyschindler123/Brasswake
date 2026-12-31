@@ -1,54 +1,83 @@
 {
-  "live": "748d7fc89bb2ca3e990f02963ec3cdf42a87ac6a",
-  "inputs": "62982cddae356683c607e0de980f882dfa5f31188dbb9c08d878d166920d0c3a",
+  "live": "2f0375714e1a3567d206807ce377fb7ea48fec8d",
+  "inputs": "32715b22964ab605f57c97a0ab6070992f3d00370d55faf34e3f701bdba69f30",
   "templates": [
+    {
+      "guide": "menus",
+      "example": "game/src/game.js",
+      "reason": "Retain the registered Almanac launcher and existing quickbar projection and input guards. The panel and lock change presentation while retaining the same commands."
+    },
     {
       "guide": "assets",
       "example": "game/docs/03_ART_STYLE.md",
-      "reason": "Follow the existing prop curation guidance. Fit the packed stone and rubble to the surveyed cells and compare foreground scale beside a passing traveler."
-    },
-    {
-      "guide": "buildings",
-      "example": "game/src/scene_world.js",
-      "reason": "Use the existing outdoor placement checks and flooded roadbeds. Extend the regional plank deck and grade model while preserving protected land and door approaches."
+      "reason": "Reuse the packed painting pipeline, audited sound inventory and current animation rig. Existing combat events time the display and the mixer."
     }
   ],
   "dialogue": {
-    "revision": "7f62bc7ed8a81c2d991ed67a275eb9ffd59f0f314e7e68979aaf14311f4e8d7c",
-    "unaffected": "Only outdoor geometry, approach protection and terrain drawing change. The pilgrimage edits share a plot exclusion check. All speaker, interaction and story content stays unchanged."
+    "revision": "2e516422e72a31ce9424ddee98064956020df0eab968eb613969044ff3648a1b",
+    "unaffected": "Combat feedback, action paintings, the clock and audio change. The revised interface descriptions contain no speaker lines, exchange choices or story triggers."
   },
   "changes": [
     {
       "paths": [
-        "game/src/scene_b.js",
-        "game/src/world/mountain_terrain.js",
-        "game/src/scene_pilgrimage_towns.js"
+        "game/src/audio/audio.js"
       ],
-      "guide": "MOUNTAINS_AND_CAVES.md",
-      "before": "Each painting uses the same depth ordering as other foreground objects.",
-      "after": "Neighbouring faces in one region share a fixed depth order and a single solid footprint.",
-      "why": "Group local faces for stable drawing and grow a limited solid back slope after fitting roads, encounters, farm claims, house setbacks and cave approaches."
-    },
-    {
-      "paths": [
-        "game/src/scene_regional_grade.js",
-        "game/src/scene_world.js",
-        "game/src/world/water_depth.js"
-      ],
-      "guide": "WORLD_ROUTES.md",
+      "guide": "systems/audio.md",
       "before": "",
-      "after": "Survey straight runs of at least seven flooded tiles and pair adjoining lanes across their common width.",
-      "why": "Preserve road origins so dry marsh paths, working docks and short creek decks retain their own treatment. Check surveyed alternatives and both approaches before raising the wet road."
+      "after": "Charge clips stretch to the committed windup.",
+      "why": "The Effects mixer prepares recorded banks, plays only confirmed contacts and separates wagers from felt taps. Existing world recordings and sound settings stay in place."
     },
     {
       "paths": [
-        "game/src/rendering/terrain_edges.js",
-        "game/src/scene_regional_grade.js"
+        "game/src/techniques.js",
+        "game/src/combat/combat_controller.js",
+        "game/src/scene_combat.js"
       ],
-      "guide": "world/settlements.md",
-      "before": "Exposed wooden bridges, piers and boardwalks have timber rims and end boards.",
-      "after": "Long road boardwalks use transverse boards on stringers with braced pairs of piles.",
-      "why": "Suppress old vertical timber rims under raised boards. Draw the water, bracing, plank ends and shadows with existing materials."
+      "guide": "systems/combat.md",
+      "before": "",
+      "after": "The outer row moves first. A blocked path ends the push.",
+      "why": "Resolve all legal outward shoves without multiplying damage, practice or loot. Match arrow travel and stagger to simulation time."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js",
+        "game/src/rendering/effects.js",
+        "arttools/packed_manifest.json",
+        "game/art/"
+      ],
+      "guide": "systems/combat.md",
+      "before": "",
+      "after": "Painted effects use the actual windup, aim and landing.",
+      "why": "Register the approved action art, icons, clock and recorded banks. Release, flight and follow-ups use the original actor motion with independent art and contact ranges."
+    },
+    {
+      "paths": [
+        "game/src/interface/calendar_screen.js"
+      ],
+      "guide": "world/calendar.md",
+      "before": "the clock shows the hour in AM or PM and the season.",
+      "after": "the clock shows the hour and minute in AM or PM",
+      "why": "Keep the compact preview and weather details on the existing Almanac route, with an independent time cursor."
+    },
+    {
+      "paths": [
+        "game/src/interface/menu_quickbar.css",
+        "game/src/interface/menu_quickbar.js"
+      ],
+      "guide": "systems/menus.md",
+      "before": "Tap **Edit** before changing a filled slot.",
+      "after": "To change a filled slot, tap the closed silver padlock between the fixed controls and the eight slots.",
+      "why": "The manual lock preserves the edit guard and each shortcut uses the action painting and full-button dial."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/style.css"
+      ],
+      "guide": "systems/menus.md",
+      "before": "The clock immediately left of HP shows the hour and season together.",
+      "after": "The clock immediately left of HP shows the time, local weather and season with two painted icons.",
+      "why": "The field host wires the existing launcher, compact sheet, prepared sounds, cast cancellation and painted shortcuts into the same guarded HUD."
     }
   ]
 }

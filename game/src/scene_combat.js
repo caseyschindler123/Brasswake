@@ -221,9 +221,23 @@
     e.pursuitAnchor=combatAnchor(e);e.engaged=true;e.chase=LiveCombat.RULES.loseDelay+100/LiveCombat.RULES.aggroDecay;e.alert=4;e.calm=0;e.busy=0;e.lastSeen=[P.fx,P.fy];
     return true;
   }
-  function combatPush(e,amount=2) {
+  function combatPush(e,amount=2,radial=false) {
     if(!combatEntity(e)||!map)return 0;
     const dx=e.fx-P.fx,dy=e.fy-P.fy,n=Math.hypot(dx,dy)||1;let moved=0;
+    if(radial){
+      // The pin hook must first release any forward reservation. Sample the
+      // outward ray one tile at a time, including the two sides of corners.
+      if(e.tx!=null || (!dx&&!dy))return 0;
+      const x=e.x,y=e.y;
+      for(let k=1;k<=amount;k++){
+        const nx=x+Math.round(dx*k/n),ny=y+Math.round(dy*k/n);
+        if(nx===e.x && ny===e.y)continue;
+        if(heroOverlaps(nx,ny)||!combatStepClear(e,nx-e.x,ny-e.y))break;
+        sit(map,e,nx,ny);moved++;
+      }
+      if(moved){e.tx=e.x;e.ty=e.y;e.combat.repelling=true;}
+      return moved;
+    }
     e.tx=e.ty=null;
     for(let k=0;k<Math.floor(Math.abs(amount));k++){
       const sign=Math.sign(amount);
@@ -587,6 +601,13 @@
         }
         if(map!==scene||host.combatRunning?.()===false)break;
         if(s.bleed>0&&s.bleedTime>0){s.bleedTick=(s.bleedTick||0)+dt;if(s.bleedTick>=1){s.bleedTick-=1;host.combatBleed?.(e,s.bleed);if(e.dead)continue;}}
+        if(s.repelling){
+          // Slide to the reserved cell without playing a walking cycle.
+          const dx=e.x-e.fx,dy=e.y-e.fy,d=Math.hypot(dx,dy);
+          if(d<=dt*15 || !s.rootTime){
+            e.fx=e.x;e.fy=e.y;e.tx=e.ty=null;s.repelling=false;
+          }else{e.fx+=dx*dt*15/d;e.fy+=dy*dt*15/d;}
+        }
         if(s.rootTime>0)continue;
         if(e.tx==null&&!(s.windup&&(pattern||attack))){
           e.livePathWait=Math.max(0,(e.livePathWait||0)-dt);

@@ -774,7 +774,10 @@
           (eligible ? 'Until dusk today' : CalendarScreen.shortDate(next, now.year));
       }
     }
-    return {place: region(area).name+terrain, weather: calendarWeather(area), forecast, sleep, opportunities, reminder};
+    const weather = calendarWeather(area);
+    return {place: region(area).name+terrain, weather, forecast, sleep, opportunities, reminder,
+      nextChange: weather.endMs ?? outlook[0]?.atMs ?? Infinity,
+      events: WorldWeather.schedule(world.calendar, area, chosen.absoluteDay, local)};
   }
   const almanacPage = 'calendar.almanac';
   function registeredAlmanac() {
@@ -783,7 +786,7 @@
       const first = Math.floor(calendarSnapshot().absoluteDay / 10) * 10;
       const meetingDays = Array.from({length:10}, (_, i) => i + 1).filter(day =>
         PilgrimageCompetition.meeting({elapsedMs:(first + day - 1) * WorldCalendar.DAY}).opens !== null);
-      return { title: 'Almanac', workspace: CalendarScreen.workspace('almanac-' + entry.instanceId,
+      return { title: 'Almanac', layout:'sheet', workspace: CalendarScreen.workspace('almanac-' + entry.instanceId,
         calendarSnapshot, calendarDetails, calendarObservers, meetingDays) };
     }
     return { view, pages: [{
@@ -812,7 +815,8 @@
     const hidden = !sceneUp || !S?.path || openingPresentation() || boatActive();
     if (button.hidden !== hidden) button.hidden = hidden;
     if (hidden) return;
-    CalendarScreen.paintHud(button, calendarSnapshot());
+    const area = Scene.region() || S.region;
+    CalendarScreen.paintHud(button, calendarSnapshot(), area ? calendarWeather(area) : null);
   }
 
   function save() {
@@ -1015,7 +1019,7 @@
     return value;
   }
   const activePursuit=()=>sceneUp&&Scene.find(e=>!e.dead&&!e.pilgrimageSpectator&&(e.combat?.phase==='chase'||e.chase>0||e.engaged));
-  const heal = (n, quiet) => { const b = S.hp; S.hp = Math.max(0, Math.min(maxHp(), Math.round(S.hp + n))); if (!quiet && S.hp > b && typeof Scene !== 'undefined') Scene.FX.heal(); return S.hp - b; };
+  const heal = (n, quiet, ownSound=false) => { const b = S.hp; S.hp = Math.max(0, Math.min(maxHp(), Math.round(S.hp + n))); if (!quiet && S.hp > b && typeof Scene !== 'undefined') Scene.FX.heal(ownSound); return S.hp - b; };
   const diffOf = (t, elite, boss) => Math.min(100, (t - 1) * 12 + 8 + (elite ? 8 : 0) + (boss ? 14 : 0));
   const bestWeapon = () => Object.keys(Techniques.weapons).reduce((a, b) => rv(b) > rv(a) ? b : a, 'swords');
   const mkFoe = (t, diff, mult, boss) => { const hp = BattleRules.health(t, mult, boss); return { hp, max: hp, diff, swings: boss ? 3 : 2 }; };
@@ -1355,7 +1359,9 @@
   const IFB = { trune: 'sigil', deed: 'scroll', fish: 'bread', bigfish: 'bread', cheese: 'bread', pie: 'bread', honey: 'draught', cider: 'draught', loaf: 'bread', eggs: 'bread', apple: 'bread', chicken: 'bread', rod: 'picks', meat: 'bread', ration: 'bread', pelt: 'hide', stew: 'bread', salve: 'bandage', hintkey: 'key', chips_gold: 'coin', wheel: 'gem', shoe: 'scroll', scroll_arms: 'scroll', scroll_spell: 'scroll', scroll_shadow: 'scroll', scroll_craft: 'scroll' };
   const ico = (name, n) => { if (name?.startsWith('dye-') && spec(name.slice(4))) return `<i class="ico dye-vial" style="--dye-hue:${spec(name.slice(4)).h}" aria-hidden="true">${n != null ? `<b>${n}</b>` : ''}</i>`; if (ART && /^(dz|hq)\d/.test(name || '')) return `<i class="ico dz" style="background:url(art/i/${name}.webp) center/contain no-repeat">${n != null ? `<b>${n}</b>` : ''}</i>`; const I = ART && ArtData.icons, a = I && (I.at[name] || I.at[IFB[name]]); return `<i class="ico${a ? '' : ' none'}"${a ? ` style="background-position:${-a[0] * 44}px ${-a[1] * 44}px"` : ''}>${n != null ? `<b>${n}</b>` : ''}</i>`; };
   const inventoryArt = (store, id, fallback, item) =>
-    ART && typeof CharacterPortrait !== 'undefined' ? CharacterPortrait.iconKey(store, id, fallback, item) : fallback;
+    (store === 'scroll' || store === 'scr') && typeof id === 'string' && id.startsWith('tech:') &&
+    MenuQuickbar.actionIcon(id.slice(5)) ||
+    (ART && typeof CharacterPortrait !== 'undefined' ? CharacterPortrait.iconKey(store, id, fallback, item) : fallback);
   const inventoryPainting = key =>
     ART && typeof CharacterPortrait !== 'undefined' ? CharacterPortrait.icon(key) : '';
   const itemIcon=(it, materialPreview=false)=>{
@@ -4534,11 +4540,12 @@
       if(work==='hide'){
         const [x,y]=Scene.pos();
         const hidden=Sneaking.conceal(CONCEAL,{hiding:practiced,bonus:bonus('quieting'),stealth:rv('stealth'),diff:difficulty,quality:1,armor:Techniques.burden(S),x,y,random:rnd});
+        if(hidden)Sound.foley?.('hide');
         toast(hidden?'Concealed for up to '+CONCEAL.steps+' steps.':'You cannot find enough cover.');
       }else{
         const mana=S.mana,stamina=S.stamina;
         Progression.recover(S,safeRecovery(),activeCombatEffect('dragons-eye'),Techniques.burden(S));
-        if(S.mana>mana||S.stamina>stamina)curriculumPractical(S,'meditate');
+        if(S.mana>mana||S.stamina>stamina){Sound.foley?.('recover');curriculumPractical(S,'meditate');}
         toast('Recovered '+Math.round(S.mana-mana)+' mana and '+Math.round(S.stamina-stamina)+' stamina.');
       }
       save();renderHud();return true;
@@ -5836,6 +5843,10 @@
     position:()=>Scene.pos(),line:(a,b)=>Scene.combatActions.line(a,b),
     scene:()=>Scene.combatActions.scope(),stopForCast:()=>Scene.combatActions.stop(),
     move:(e,mode,n)=>Scene.combatActions.move(e,mode,n),
+    prepareFoley:id=>Sound.prepareFoley?.(id,true),
+    foley:(id,options)=>Sound.foley?.(id,options),
+    stopCharge:()=>Sound.stopCharge?.(),
+    endCast:()=>Scene.FX.endCast?.(),
     visual:(phase,actor,target,def)=>{
       if(typeof CombatVisuals!=='undefined')CombatVisuals[phase](S,actor,target,def);
     },
@@ -5948,15 +5959,18 @@
     practice:(id,diff,q,list,support=false)=>{if(!rankedBout){const g=gain(id,diff,q,support);if(g)list.push(g);}},
     credit:creditCombatHit,
     defensivePractice:(e,skill,quality)=>{const gains=[];practiceDefense(e,skill,quality,gains);if(gains.length)save();},
-    engage:e=>Scene.combatEngage(e),reveal:()=>{Sneaking.reveal(CONCEAL);AMBUSH=null;},push:(e,n)=>Scene.combatPush(e,n),
+    engage:e=>Scene.combatEngage(e),reveal:()=>{Sneaking.reveal(CONCEAL);AMBUSH=null;},push:(e,n,radial)=>Scene.combatPush(e,n,radial),
     recoveryPreview:()=>{
       const preview={...S};
       Progression.recover(preview,safeRecovery(),activeCombatEffect('dragons-eye'),Techniques.burden(S));
       return preview;
     },
-    recover:()=>Progression.recover(S,safeRecovery(),activeCombatEffect('dragons-eye'),Techniques.burden(S)),bandage:()=>Progression.bandage(S),heal,
-    recovered:()=>curriculumPractical(S,'meditate'),
-    healed:(effect,amount)=>{if(effect==='bandage'&&amount>0)curriculumPractical(S,'bandage');},
+    recover:()=>Progression.recover(S,safeRecovery(),activeCombatEffect('dragons-eye'),Techniques.burden(S)),bandage:()=>Progression.bandage(S),heal:n=>heal(n,false,true),
+    recovered:()=>{Sound.foley?.('recover');curriculumPractical(S,'meditate');},
+    healed:(effect,amount)=>{
+      if(effect==='bandage'||effect==='draught')Sound.foley?.(effect);
+      if(effect==='bandage'&&amount>0)curriculumPractical(S,'bandage');
+    },
     attack:(d,e,q,f)=>{
       const discipline=d.discipline==='theft'?'fencing':d.discipline;
       const skill=rv(discipline),spell=discipline==='magery',es=e.combat,W=WEAP[discipline]||WEAP.swords;
@@ -6021,7 +6035,12 @@
         const style=kind==='spell'?Effects.spell(({'magery.frost-dart':2,'magery.sunlance':3,'magery.fireball':5,'magery.force-wave':4,'magery.crystal-shard':6,'magery.rewrite':8,'magery.unwrite':8})[d.id]||1,!!d.rare):null;
         Scene.FX.swing('me',e,kind,style,false,d);
       }
-      Scene.FX.hit(e,guardHeld?'guarded':n>0?'−'+n:'miss',n>0?'#ffe9a0':'#cfd6d8',!d.id,false,!guardHeld&&n>0&&e.combat?.hp>0);
+      // The controller owns the sound. Keep text, reactions and wounds without
+      // a second generic hit or a bow release on a miss.
+      if(guardHeld)Sound.foley?.('block');
+      else if(d.id&&!n&&d.discipline!=='archery'&&d.id!=='magery.force-wave')Sound.foley?.('miss');
+      Scene.FX.hit(e,guardHeld?'guarded':n>0?'−'+n:'miss',n>0?'#ffe9a0':'#cfd6d8',true,false,
+        !guardHeld&&n>0&&e.combat?.hp>0,undefined,false,true);
     },
     settled:e=>{if(e?.adventurer&&e.combat?.hp>0)e.adventurer.hp=e.combat.hp;if(e?.combat&&e.inst?.dungeon){e.battleRound=e.combat.round;/* Stable entity retains wounds until its ordinary death/reset. */}},
     enemyDamage:(e,es,accuracy,defended,intent,practiceQuality=0,release)=>{
@@ -6031,7 +6050,8 @@
       const distant=trial&&(Scene.combatFacts?.(e)?.distance??0)>LiveCombat.RULES.meleeRange;
       if(!release)Scene.FX.swing(e,'me',spell?'spell':es.profile.ranged||distant?'archery':'hit');
       if(trial)accuracy=SliceTrials.enemyAccuracy(skill,trial,intent.accuracy);
-      if(rnd()*100>=accuracy){Scene.FX.hit('me','miss','#cfd6d8',!!release);return 0;}
+      const arrow=release?.attack.type==='shot' && !release.attack.style;
+      if(rnd()*100>=accuracy){Scene.FX.hit('me','miss','#cfd6d8',!!release,false,false,null,false,arrow);return 0;}
       const parried=!spell&&shield&&rnd()<Progression.parryChance(S);
       if(practiceQuality>0&&(parried||defended>0)){
         const gs=[];practiceDefense(e,spell?'resisting':shield?'parrying':null,practiceQuality,gs);
@@ -6055,7 +6075,9 @@
       const damage=Math.max(crushing?maxHp():1,force);
       DP.interrupt(true);
       S.hp=Math.max(0,S.hp-damage);if(intent.manaDrain)S.mana=Math.max(0,S.mana-intent.manaDrain);
-      Scene.FX.hit('me','−'+damage,'#f08070',!!release,!spell&&defended>0,false,e,spell);renderHud();return damage;
+      if(arrow)Sound.sfx('arrowHit');
+      Scene.FX.hit('me','−'+damage,'#f08070',!!release,!spell&&defended>0,false,e,spell,arrow||!!release?.attack.style);
+      renderHud();return damage;
     },
     defeat:(e,es)=>{if(e.rankedOpponent)return finishRankedBout(false);retireLiveFight();openF({...es.config,live:true,ent:e,st:'after',instant:true,pline:'The enemy landed a lethal attack.',foe:{hp:es.hp,max:es.max,diff:es.config.diff},res:{grade:'wrong'},queryPower:0});loseF({grade:'wrong'},[]);},
     victory:(res,gains,f)=>{
@@ -7060,6 +7082,7 @@
     if(f.act==='fight'&&f.ent){Backstab.forget(WOUNDS,f.ent);Scene.endChase(f.ent);}
     if (f.kind === 'boss' && f.act === 'fight') Scene.FX.defeat?.(f.ent);
     if (f.act === 'fight' && !isCreatureVictory(f)) Sound.sfx('win');
+    if (f.act === 'steal') Sound.foley?.('steal');
     if (gift('mend') && f.act === 'fight') heal(maxHp() * .2);
     const t = f.r, lk = luck(), k = f.kind; const danger=f.opponent?.diff??f.diff; let o = { gold: 0, mats: {}, items: [], scrolls: [] }, head, note = '', body = null;
     if (k === 'monster' || k === 'dungeon') {
@@ -7375,7 +7398,11 @@
       const previousSlots = new Map(Array.from(bar.querySelectorAll('.combat-techniques [data-slot]'),
         button => [button.dataset.slot, button]));
       bar.dataset.layout=key;
-      bar.innerHTML=`<div class="combat-basics">${actions.filter(a=>a.slot===null).map(a=>combatButton(a)).join('')}</div><div class="combat-techniques" aria-label="Eight customizable action slots">${actions.filter(a=>a.slot!==null).map(a=>combatButton(a,null)).join('')}</div><button type="button" data-quick-lock class="combat-lock"></button><span class="combat-first-cue" role="status" hidden>Next SQL counts offensive actions. At zero, the next one opens SQL. Tap Attack again to stop.</span>`;
+      Sound.prepareFoley?.('hit');
+      Sound.prepareFoley?.('basic.archery');
+      Sound.prepareFoley?.('recover');
+      for(const a of actions)if(a.id&&(a.eligible||a.canApproach))Sound.prepareFoley?.(a.id,true);
+      bar.innerHTML=`<div class="combat-basics">${actions.filter(a=>a.slot===null).map(a=>combatButton(a)).join('')}</div><button type="button" data-quick-lock class="combat-lock"><i aria-hidden="true"></i><span>Editing</span></button><div class="combat-techniques" aria-label="Eight customizable action slots">${actions.filter(a=>a.slot!==null).map(a=>combatButton(a,null)).join('')}</div><span class="combat-first-cue" role="status" hidden>Next SQL counts offensive actions. At zero, the next one opens SQL. Tap Attack again to stop.</span>`;
       for (const button of bar.querySelectorAll('.combat-techniques [data-slot]')) {
         const previous = previousSlots.get(button.dataset.slot);
         if (!previous) continue;
@@ -7387,11 +7414,10 @@
     }
     bar.classList.toggle('editing',editing||assigning);
     const lockControl=bar.querySelector('[data-quick-lock]');
-    const lockLabel=editing?'Done':'Edit';
-    if (lockControl.textContent!==lockLabel) lockControl.textContent=lockLabel;
-    lockControl.setAttribute('aria-pressed',String(editing));
-    lockControl.setAttribute('aria-label',editing?'Lock quickbar':'Edit quickbar');
-    lockControl.hidden=!!speakingTheft||assigning||!!rankedBout;
+    lockControl.setAttribute('aria-pressed',String(editing||assigning));
+    lockControl.setAttribute('aria-label',assigning?'Editing quickbar':editing?'Lock quickbar':'Unlock quickbar');
+    lockControl.disabled=assigning;
+    lockControl.hidden=!!speakingTheft||!!rankedBout;
     const sequence=view.sequence;
     const showCue=!bar.hidden&&sequence.eligible&&combatSequenceCue?.owner===S;
     if(showCue&&combatSequenceCue.until===null)combatSequenceCue.until=now+6500;
@@ -7404,6 +7430,9 @@
       button.disabled=!edit && stock===0;
       button.inert=!!speakingTheft&&a.id!=='steal'||edit&&a.slot===null;
       const ready=!!a.ready,canApproach=!!a.canApproach;
+      if(a.id && ((ready && button.getAttribute('aria-disabled')==='true') ||
+          ((a.eligible||canApproach) && button.classList.contains('unavailable'))))
+        Sound.prepareFoley?.(a.id,true);
       button.classList.toggle('guided-strike',sequence.guided && a.id.startsWith('basic.') &&
         !a.repeating && !F && (ready || canApproach));
       const reason=canApproach?'Run into range.':a.id?(a.reason||(!ready?'Recovering.':'')):'Assign an action to this slot.';
@@ -7414,7 +7443,10 @@
       button.classList.toggle('recovering',!!a.id&&!!a.eligible&&!ready);
       const lock=a.techniqueRemaining>0?'All abilities ready in '+a.techniqueRemaining.toFixed(1)+' seconds':'';
       button.classList.toggle('technique-locked',!!lock);
-      if(lock)button.style.setProperty('--technique-angle',Math.round(a.techniqueFraction*360)+'deg');
+      const fraction=lock?a.techniqueFraction:a.recoveryFraction;
+      const cooling=!!a.id && (lock || a.remaining>0) && Number.isFinite(fraction) && fraction<1;
+      button.classList.toggle('cooling',cooling);
+      if(cooling)button.style.setProperty('--technique-angle',Math.round(fraction*360)+'deg');
       button.title=a.repeating?'Tap again to stop attacking':[reason||(a.countercast?'Countercast ready.':a.description)||a.name,lock].filter(Boolean).join(' · ');
       const label=(a.slot!==null?'Slot '+(a.slot+1)+': ':'')+a.name+(stock!==null?' · '+stock+' left':'')+(a.targetName?(a.name==='Snoop'?' · ':' from ')+a.targetName:'')+
         (a.countercast?' · Countercast ready':'')+(a.sqlRequired?' · SQL required':'')+(lock?' · '+lock:'')+
@@ -7455,28 +7487,18 @@
       if(result.innerHTML!==html)result.innerHTML=html;
     }
   }
-  function combatIcon(action){
-    if(action.quickIcon)return action.quickIcon;
-    if(action.id==='brace')return 'shield_1';
-    if(action.id==='backstab')return 'w_fencing_3';
-    if(action.id==='hide')return 'cloak_1';
-    if(action.id==='steal')return 'pouch';
-    if(action.discipline==='theft')return ({'theft.quiet-step':'boots_1','theft.cut-and-run':'w_fencing_1',
-      'theft.pocket-sand':'pouch','theft.hooked-blade':'gear/w14'})[action.id]||'book_shadow';
-    if(action.discipline==='axes')return action.effect==='hurl'?'gear/w3':'gear/w4';
-    if(action.discipline==='maces')return action.effect==='stun'?'gear/w6':'gear/w5';
-    if(action.id==='magery.fireball')return 'hearth';
-    if(action.id==='magery.sunlance')return 'charm_4';
-    if(action.id==='recover')return 'book_spell';
-    if(action.id==='supply')return action.name==='Draught'?'draught':'bandage';
-    const effectIcons={defend:'shield_1',ward:'shield_4',heal:'bandage',slow:'frost',bleed:'dfang',interrupt:'warhorn',disrupt:'bell',precision:'lens',pierce:'w_fencing_3',riposte:'w_fencing_2',lunge:'boots_2',expose:'armor_2',siphon:'leechoil',displace:'boots_3',burst:action.discipline==='magery'?'sigil':'w_'+action.discipline+'_3'};
-    return effectIcons[action.effect]||(ART&&ArtData.icons.at[action.icon]?action.icon:null)||({swords:'w_swords_1',fencing:'w_fencing_1',archery:'w_archery_1',magery:'scroll_spell',support:'bandage'}[action.discipline])||'book_arms';
+  function combatIcon(action) {
+    const id = action.id === 'spark' ? 'basic.magery' :
+      action.id === 'attack' ? 'basic.'+(action.discipline || 'swords') :
+      action.id === 'steal' && action.name === 'Snoop' ? 'snoop' : action.id;
+    return MenuQuickbar.actionIcon(id) || action.quickIcon || action.icon || 'book_arms';
   }
   function combatButton(action, handler = action.id ? 'combatbegin' : undefined, disabled = false) {
     const button = MenuCharacter.actionButton(document, action, {
       disabled, drawArt: slot => {
         const icon=combatIcon(action);
-        if(!MenuInventory.paintKitArt(slot,icon))slot.innerHTML=inventoryPainting(icon)||ico(icon);
+        if(!MenuQuickbar.paintAction(slot,icon)&&!MenuInventory.paintKitArt(slot,icon))
+          slot.innerHTML=inventoryPainting(icon)||ico(icon);
       }
     });
     // The scene restores controls outside the navigation bar by stable ID.
@@ -7645,7 +7667,9 @@
     if (!view || entry && !quickPage(entry) || staleDevice()) return;
     const editing = !quickLock.locked(S,view.active,performance.now());
     if (button.hasAttribute('data-quick-lock')) {
+      if (button.disabled || button.hidden) return;
       quickLock.set(S,view.active,performance.now(),editing);
+      Sound.foley?.(editing?'lock':'unlock');
       renderCombatUI(true);
       return;
     }
@@ -13725,7 +13749,7 @@
       ] };
     }
     return { pages:Object.keys(S.scr).map(pageById).filter(Boolean).map(page => ({
-      id:page.id, name:page.name, icon:'scroll_'+page.book, count:S.scr[page.id], note:scrollBook(page),
+      id:page.id, name:page.name, icon:MenuQuickbar.actionIcon(page.technique)||'scroll_'+page.book, count:S.scr[page.id], note:scrollBook(page),
       operation:'inscribe', reason:owned(page.id)?'Already in your book.':scrollRequirement(page),
       terms:[S.scr[page.id],owned(page.id)]
     })) };
@@ -23952,6 +23976,7 @@
         return view;
       },
       renderArt(slot,key) {
+        if (MenuQuickbar.paintAction(slot,key)) return;
         if (MenuInventory.paintKitArt(slot,key)) return;
         if(typeof key==='string' && key.startsWith('bounty-person:')){
           const quarry=bountyTarget(key.slice('bounty-person:'.length));
