@@ -1,5 +1,7 @@
 /* Match the water sampled by the same cast opportunity used by the scene. */
 const FishingHabitats = (() => {
+  const living = typeof LivingFisheries==='undefined'?require('./economy/living_fisheries'):LivingFisheries;
+  const discoveries = new Map(living.discoveries.map(d=>[d.key,d]));
   const legends = {
     'bellwater-tench': {bodies:['central-lake'],regions:[4],hint:'Reedy coves around Central Lake at dawn or dusk.'},
     'lamplight-char': {bodies:['central-lake','highwatch-north-lake'],regions:[6,7],hint:'Cold water in Central Lake and Highwatch’s North Lake.'},
@@ -16,7 +18,11 @@ const FishingHabitats = (() => {
   };
   function waterMatches(key,water) {
     const rule=legends[key];
-    if(!rule)return true;
+    if(!rule){
+      const d=discoveries.get(key);
+      if(!d)return true;
+      return living.at(water)===d && (water.access===undefined||water.access===d.access);
+    }
     if(!water || !rule.regions.includes(water.region))return false;
     if(rule.bounds){
       const [x,y,radius]=rule.bounds;
@@ -29,6 +35,9 @@ const FishingHabitats = (() => {
       (!rule.sites || rule.sites.includes(water.groundId)) && water.patchReachable!==false;
   }
   function entry(key) {
+    const d=discoveries.get(key);
+    if(d)return {regions:[d.region],access:d.access,hint:d.sign,discoveryId:d.id,
+      ...(d.site==='western-canyon'?{sites:[d.site]}:{})};
     const rule=legends[key];
     return rule ? {...rule,regions:[...rule.regions],
       ...(rule.bounds?{bounds:[...rule.bounds]}:{}),...(rule.bodies?{bodies:[...rule.bodies]}:{}),...(rule.sites?{sites:[...rule.sites]}:{})} : null;
