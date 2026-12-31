@@ -1,202 +1,83 @@
 {
-  "live": "5acaf949196730f971ba6d8e21a15fcad3cfe312",
-  "inputs": "af7cd014c7f4203a85004d40a2edcae1e90bfb58974db19f788f039c062e3ad2",
+  "live": "7d4d0b14ac6ca9aea7f085ae0330555d74c2569b",
+  "inputs": "78c4809706e783dbefcbc1db2ff3436e53dec6ac0cc668b70f02cb40f17dbc1f",
   "templates": [
     {
-      "guide": "assets",
-      "example": "game/docs/CREATURE_ANIMATION.md",
-      "reason": "Keep each creature cell, registration, source order and directional projection on the existing native crop path."
+      "guide": "menus",
+      "example": "game/src/interface/menu_quickbar.js",
+      "reason": "Use the live action projection, binding kinds, and the existing painted cells. Preserve the padlock, menu drag targets, activation and cooldown ownership."
+    },
+    {
+      "guide": "menus",
+      "example": "game/src/menu_activity_loot.js",
+      "reason": "Use the existing loose-item activity with the same claim, quantity and transfer validation. Keep the multi-item corpse satchel separate."
     },
     {
       "guide": "assets",
-      "example": "game/docs/character-assets/measurements/mounted-field-fit.md",
-      "reason": "Retain the fitted mount, tack, rider and hoof composition. Only change how native tiles are made ready."
-    },
-    {
-      "guide": "npcs",
-      "example": "game/src/scene_b.js",
-      "reason": "Use existing traveler updates, scene lifetimes, pursuit and recovery ownership. The tests exercise the same collision and departure rules."
+      "example": "game/src/scene_estates.js",
+      "reason": "Fit the six painted fixtures at the existing room anchor. Share the estate projection and inventory image resolver with the rest of the room."
     }
   ],
   "dialogue": {
-    "revision": "c8ea74f005968df624f6f2a770d8d5f2c0b1e23eccac1662e2619b39d170e108",
-    "unaffected": "The changes are confined to drawing, observation, route preparation, existing combat state, fishing geometry, checkpoint recovery and SQL connection lifetime. No scripted text, speakers, choices or consequences of a dialogue branch change."
+    "revision": "848651008e04f1c2ee203921cea7481df384bf892ba611513dcaad7e4b61ef81",
+    "unaffected": "Only field shortcuts, loose loot controls and the painting of equipment displays change. No speakers, scripted exchanges, scene choices or saved dialogue consequences change."
   },
   "changes": [
     {
       "paths": [
-        "arttools/packed_manifest.json",
-        "game/art/",
-        "game/src/scene_a.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "artwork/field.md",
-      "before": "",
-      "after": "A late copy never replaces an existing frame",
-      "why": "Six common coastal walking rows are an optional smaller copy of existing pixels. The original atlas stays available if loading fails or play begins early."
-    },
-    {
-      "paths": [
-        "game/src/character_bank.js",
-        "game/src/character_field.js"
-      ],
-      "guide": "artwork/characters.md",
-      "before": "",
-      "after": "Copy native pixels to the usual tile or identity canvas before scaling",
-      "why": "Avoid decoding large stride, turn and seated rider sheets during a draw. Keep direct scaling and fitting unchanged, bound concurrent requests and discard stale completions."
-    },
-    {
-      "paths": [
-        "game/src/core/crash_recorder.js",
-        "game/src/game.js"
-      ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "",
-      "after": "Departure recording runs before the game saves",
-      "why": "Observe trusted page transitions independently of error throttling. Keep the last available departure when normal rows rotate out."
-    },
-    {
-      "paths": [
-        "game/src/core/crash_recorder.js",
-        "game/src/game.js"
-      ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "",
-      "after": "The recorder drops whole older launches as needed",
-      "why": "Ensure the next launch can still read the previous observations, including when the counters and retained sessions are large."
-    },
-    {
-      "paths": [
-        "game/src/character_bank.js",
-        "game/src/character_field.js",
-        "game/src/core/crash_recorder.js",
         "game/src/game.js",
-        "game/src/rendering/field_strips.js",
-        "game/src/scene_a.js",
-        "game/src/scene_b.js"
+        "game/src/interface/menu_quickbar.css",
+        "game/src/interface/menu_quickbar.js"
       ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "These counters do not include its internal surfaces.",
-      "after": "The original 53 columns exclude the painter’s internal surfaces",
-      "why": "Add separate numeric observations of painter stores, job age, temporary decoder work and uncached draw times without new polling or exposing player data."
-    },
-    {
-      "paths": [
-        "game/src/scene_adventurers.js",
-        "game/src/scene_b.js",
-        "game/src/scene_traveler_boats.js"
-      ],
-      "guide": "world/settlements.md",
-      "before": "",
-      "after": "A sea search takes at most 512",
-      "why": "Share the normal traveler budget with water planning before departure. Verify identity, endpoint, ice and occupancy afresh at boarding and retain immediate search when necessary."
-    },
-    {
-      "paths": [
-        "game/src/scene_adventurers.js",
-        "game/src/scene_b.js",
-        "game/src/scene_traveler_boats.js"
-      ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "",
-      "after": "Release pending work on scene changes and teardown",
-      "why": "A crossing prepared on one map must never be used by a different scene or transferred through saves."
-    },
-    {
-      "paths": [
-        "game/src/scene_personal_boats.js"
-      ],
-      "guide": "artwork/field.md",
-      "before": "",
-      "after": "Copy the four color bytes of each hull pixel directly",
-      "why": "Preserve layer order and visible boat pixels without allocating a view of the source on each copy."
-    },
-    {
-      "paths": [
-        "game/src/interface/fishing_view.js",
-        "game/src/scene_b.js",
-        "game/src/scene_personal_boats.js",
-        "game/src/scene_seasonal_surface.js"
-      ],
-      "guide": "systems/fishing.md",
-      "before": "",
-      "after": "Reuse the hull pose for each coverage check",
-      "why": "Fit once for a survey, recheck active input and refresh distant targets on ice changes. Skip the hidden pursuit scan for idle fishing."
-    },
-    {
-      "paths": [
-        "game/src/scene_combat.js"
-      ],
-      "guide": "systems/combat.md",
-      "before": "",
-      "after": "A traveler projectile belongs to the current hunt",
-      "why": "Remove stale projectiles after their hunt ends while leaving the current attack and its recovery timing intact."
-    },
-    {
-      "paths": [
-        "game/src/combat/combat_controller.js"
-      ],
-      "guide": "systems/combat.md",
-      "before": "",
-      "after": "Recovery checks for a pursuer only while a nonzero quality is pending",
-      "why": "Retain the pending quality for defense and skip repeated scans when there is no value to resolve."
+      "guide": "systems/menus.md",
+      "before": "drag a usable entry onto a numbered slot",
+      "after": "Field shortcuts show their paintings without permanent names, slot numbers or cost labels.",
+      "why": "Quickbar bindings, corpse bag and criminal snooping verify real stock including zero, names and odds, the narrow rail, lock and edit flow. Checked inventory, character, skill and combat guides for references to persistent labels."
     },
     {
       "paths": [
         "game/src/game.js",
-        "game/src/scene_combat.js"
-      ],
-      "guide": "systems/law.md",
-      "before": "",
-      "after": "When a watch assignment ends, clear the guard’s engagement",
-      "why": "Resume duty after an unassigned attack resolves. Inspect the roster for pursuit only if a demand could be delivered."
-    },
-    {
-      "paths": [
-        "game/src/game.js"
-      ],
-      "guide": "systems/saves.md",
-      "before": "",
-      "after": "On a failed growth checkpoint, restore the farm",
-      "why": "Failure recovery must preserve shared references for homes, exploration and the codex as well as the previous revision."
-    },
-    {
-      "paths": [
-        "game/src/game.js"
-      ],
-      "guide": "systems/professions.md",
-      "before": "",
-      "after": "Reject abandonment if the selected home no longer belongs",
-      "why": "Check that the home is still in this world before applying abandonment to an array index."
-    },
-    {
-      "paths": [
-        "game/src/engine.js"
-      ],
-      "guide": "systems/sql-mastery.md",
-      "before": "",
-      "after": "Reuse column descriptions and row counts only for the fixed Northline reporting extract",
-      "why": "Avoid repeated schema work while keeping sandbox edits independent. Close old reporting and failed scratch databases."
-    },
-    {
-      "paths": [
-        "game/src/scene_personal_boats.js",
-        "game/src/scene_regional_grade.js"
-      ],
-      "guide": "world/movement.md",
-      "before": "",
-      "after": "Mark **both** endpoints of every raised rail",
-      "why": "Skip barrier keys on clear ground. Preserve bridge clearance and closing checks without scanning for walkers during a quiet tick."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/scene_crash_route.js"
+        "game/src/interface/menu_quickbar.css",
+        "game/src/interface/menu_quickbar.js"
       ],
       "guide": "systems/menus.md",
       "before": "",
-      "after": "The mixed circuit and J share the stadium turn",
-      "why": "Route the practice runner around the ridge, measure actual progress and report an obstruction instead of counting a stationary run."
+      "after": "Releasing dismisses the card without using the shortcut.",
+      "why": "WebKit inspection followed by a normal tap consumes one loaf in total. Chromium touch, drag cancellation and reload checks preserve the assigned items and normal tap behavior. Combat and inventory still own cost and readiness."
+    },
+    {
+      "paths": [
+        "game/art/",
+        "arttools/packed_manifest.json",
+        "game/src/scene_estates.js"
+      ],
+      "guide": "systems/housing.md",
+      "before": "",
+      "after": "The rack and weapon follow the wall angle together.",
+      "why": "The supplied fixture atlas uses a separate inventory layer for the displayed item. The graphics tests check each turn and finish. The cottage journey checks a broad axe swapped for a crossbow, robe placement, rejected types and saved identities. Checked existing ownership and packing rules in housing and inventory."
+    },
+    {
+      "paths": [
+        "game/src/scene_estates.js",
+        "game/art/"
+      ],
+      "guide": "03_ART_STYLE.md",
+      "before": "This applies to generated assets and code-drawn details alike.",
+      "after": "Every in-game image must use authored artwork.",
+      "why": "The estate renderer now projects finished paintings. Project instructions, the artwork index and asset guide refer to the same rule. Empty and fitted views verify the artwork and independent equipment. The rule supersedes historical permission to create substitute imagery in code."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_input.js",
+        "game/src/interface/menu_inventory.css",
+        "game/src/menu_activity_loot.js",
+        "game/src/scene_b.js"
+      ],
+      "guide": "systems/inventory.md",
+      "before": "Tap it to preview the item and choose how much to pick up.",
+      "after": "A small parchment card points to the item.",
+      "why": "The ground claim keeps its exact identity, amount and expiry. The marker supplies position only. The carry journey checks direct inspection, outside touch dismissal, refusal to move on Leave, partial transfer, reload and mixed piles. The corpse journey retains the full satchel. Checked travel and menu guidance for older descriptions."
     }
   ]
 }
