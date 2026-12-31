@@ -4,6 +4,17 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## First-use artwork, crash diagnostics and travel
+
+On 2026-12-31 UTC [PR #147](https://github.com/caseyschindler123/Brasswake/pull/147) shipped `7d4d0b14ac6ca9aea7f085ae0330555d74c2569b` (build `12eef99f`). [Coastal walking frames](ARTWORK.md#coastal-walking-frames) and [mounted sheets](artwork/characters.md#motion-and-cache-reuse) keep native pixels and fallbacks. The [local recorder](01_ARCHITECTURE.md#local-crash-report) observes first draws, temporary artwork, painter replies and page transitions. The release also prepares distant crossings during travel, corrects the stadium test route and repairs pursuit and projectile cleanup, fishing checks, farm recovery, stale home selection and reporting database reuse.
+
+[Initial review](https://github.com/caseyschindler123/Brasswake/actions/runs/53015599425) found an HTML-only horse readiness check. The corrected test checks dimensions and painted pixels for both decoders. Local tests passed 903 checks. [Full review](https://github.com/caseyschindler123/Brasswake/actions/runs/53021150467) passed 214 browser journeys. Four paired 48-second market walks in Chromium at 390 × 797 and 123% zoom compared the other fixes alone with this build. Intervals over 100 ms fell from 11 to zero and pooled FPS rose from 40.91 to 42.39. Two 66-second Windows WebKit pairs were mixed. Pooled FPS went from 10.64 to 10.60 and the worst interval fell from 285 to 271 ms. The [iPhone restart](OPEN_ISSUES.md#home-screen-restart-and-frozen-field) remains open. Desktop browsers cannot establish its cause or verify hardware performance.
+
+[Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/53027068936) published the approved archive once. All 27 hosted checks passed. The served HTML, script, SQL engine, manifests, icon, service worker and six-row walking sheet matched the verified package.
+
+- HTML SHA-256 `687907da21ac43b3a0df91e6d332d4ad1ddf0b4399ee7ceaaf67cc579043eb98`
+- Archive SHA-256 `2a6ab801c483c716bfafc948a62bb2d9404362f0953d128ec614b90c1285ad7e`
+
 ## Bank transfers, SQL drafts and dungeon labels
 
 On 2026-12-31 UTC [PR #145](https://github.com/caseyschindler123/Brasswake/pull/145) shipped `5acaf949196730f971ba6d8e21a15fcad3cfe312`. The [bank](systems/inventory.md#bank) shows carried and stored items together. Drag a stack across or choose an amount. The [workbench](systems/menus.md#query-workspace) requests the phone keyboard from a focused draft and expands landscape writing space. [Assist](systems/sql-mastery.md#editing-and-grading) builds on existing SQL where it can safely match clauses. The [dungeon field](world/dungeons.md) leaves combat difficulty on the map and stairs.
