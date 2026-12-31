@@ -51,6 +51,7 @@ const FieldStrips=(()=>{
  function open(limit=16*1024*1024,forcePage=false){
   if(!Number.isSafeInteger(limit)||limit<65536||limit>64*1024*1024)throw RangeError('Cache size');
   let worker=null,timer=0,method=null,starts=0;
+  let workerPeakBytes=0,lastJobType=null,dispatched=0;
   const jobs=new Map(),cache=new Map();
   let id=0,active=null,closed=false,bytes=0,partialBytes=0,high=0,hits=0,evictions=0;
   function key(spec){
@@ -103,6 +104,8 @@ const FieldStrips=(()=>{
    // each priority so one animated actor cannot starve a second actor.
    for(const item of jobs.values())if(!active||active.priority<item.priority)active=item;
    active.yielding=false;
+   lastJobType=active.spec.mode==='attack'?'paint':active.spec.drawn?'gait':'rack';
+   dispatched=performance.now();
    worker.postMessage({id:active.id,spec:active.spec,first:active.first,from:active.count||0,size:active.size||0})
   }
   function stop(err=Error('Closed')){
@@ -149,6 +152,13 @@ const FieldStrips=(()=>{
      if(data.error)throw Error(data.error+' '+data.stack);
      reserve(data.result.size,j);
      const strip=convert(data.result);
+     // A reply describes three simultaneous painter stores. Keep no new
+     // references to the worker or its images when the worker goes to sleep.
+     const images=strip.images;
+     if(images){
+      const total=images.baseBytes+images.gait?.resident+images.fits?.bytes;
+      if(Number.isSafeInteger(total))workerPeakBytes=Math.max(workerPeakBytes,total)
+     }
      if(j.partial){
       if(j.count!==strip.clock.times.length)throw Error('Incomplete motion');
       strip.frames=j.partial.frames
@@ -195,7 +205,8 @@ const FieldStrips=(()=>{
    }catch(e){return Promise.reject(e)}
   }
   return {get,key,prepare,partial,advance,get closed(){return closed},
-   idle(){if(jobs.size)return false;rest();return true},close:()=>stop(),stats:()=>({method:worker?.method||method,starts,awake:!!worker,limit,bytes,partialBytes,high,hits,evictions,ready:cache.size,pending:jobs.size,requested:id,closed})}
+   idle(){if(jobs.size)return false;rest();return true},close:()=>stop(),stats:()=>({method:worker?.method||method,starts,workerPeakBytes,lastJobType,
+    lastJobAgeMs:lastJobType?Math.round(performance.now()-dispatched):null,awake:!!worker,limit,bytes,partialBytes,high,hits,evictions,ready:cache.size,pending:jobs.size,requested:id,closed})}
  }
  return {open}
 })();

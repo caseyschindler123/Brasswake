@@ -98,6 +98,7 @@ const CharacterBank=(()=>{
   let readmissions=0,readmittedBytes=0;
   let used=0,revision=0,decoding=0,servedVisible=false,reserved=0;
   let packedSheets=0,sourceBytes=0;
+  let decodedBytes=0,peakTransientBytes=0;
   let admittedBytes=0,evictedBytes=0,evictions=0,peakBytes=0,peakDecoding=0,decodeFailures=0;
   const path=k=>CharacterData.routes[k];
   const url=k=>path(k)?'art/characters/'+path(k):null;
@@ -145,8 +146,15 @@ const CharacterBank=(()=>{
     }
   }
   async function decode(key,p){
-    let timer,expired=false,space=0;
-    function release(){reserved-=space;space=0}
+    let timer,expired=false,space=0,source=0;
+    function observe(){
+      peakTransientBytes=Math.max(peakTransientBytes,decodedBytes+reserved);
+      peakBytes=Math.max(peakBytes,used+reserved+source);
+    }
+    function release(){
+      reserved-=space;space=0;
+      decodedBytes-=source;source=0;
+    }
     try{
       const im=new Image();
       im.decoding='async';
@@ -155,12 +163,14 @@ const CharacterBank=(()=>{
       // A late completion cannot enter the bank after timeout or retry.
       const decoded=im.decode().then(()=>{
         if(expired)return im;
-        peakBytes=Math.max(peakBytes,used+reserved+im.width*im.height*4);
+        source=im.width*im.height*4;
+        decodedBytes+=source;
+        observe();
         if(!/^(armor|clothing)\/cloth\//.test(p))return im;
         return cloth.pack(p.split('/').pop(),im,bytes=>{
           space=bytes;reserved+=bytes;
           makeRoom(0);
-          peakBytes=Math.max(peakBytes,used+reserved+im.width*im.height*4);
+          observe();
         });
       });
       let image;
@@ -217,6 +227,7 @@ const CharacterBank=(()=>{
     return {pending:active.size+(motion?.pending||0),loaded:ready.size,used,reserved,sourceBytes,packedSheets,
       revision:revision+(motion?.revision||0),failed:[...failed.keys()],
       admissions:revision,evictions,admittedBytes,evictedBytes,peakBytes,readmissions,readmittedBytes,
+      transientBytes:decodedBytes+reserved,peakTransientBytes,
       decoding,queued:waiting.size,peakDecoding,decodeFailures};
   }
   return {url,image,load,compose,legacyImages,cloth,data:key=>CharacterData.data[key==='bearing'?'bearing.json':key],

@@ -120,6 +120,8 @@ test('in-flight gait copies share the bank limit and a failed compact copy keeps
   const state=fixture.status();
   assert.equal(state.evictions,1);
   assert.equal(state.reserved,8*60*(150*216+147*216));
+  assert.equal(state.transientBytes,2*1344*2720*4+state.reserved);
+  assert.equal(state.peakTransientBytes,5120*5120*4,'largest earlier source, not total admitted');
   assert(state.used+state.reserved<=112*1024*1024);
   pending[0].resolve();pending[1].reject(Error('No bitmap space'));
   const [packed,original]=await Promise.all(tasks);
@@ -128,6 +130,7 @@ test('in-flight gait copies share the bank limit and a failed compact copy keeps
   assert.equal(fixture.status().reserved,0);
   assert.equal(fixture.status().sourceBytes,4*(5120**2+2*1344*2720));
   assert.equal(fixture.status().packedSheets,1);
+  assert.equal(fixture.status().transientBytes,0);
   assert.equal(fixture.status().decodeFailures,0);
 });
 

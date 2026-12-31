@@ -316,6 +316,28 @@ async function queues(){
   return {kit,calls,spec,urgent,send,cell,done};
 }
 
+test('painter observations survive rest and retain only the largest single reply estimate',async()=>{
+  const {kit,spec,urgent,send}=await queues();
+  assert.equal(kit.stats().lastJobAgeMs,null);
+  assert.equal(kit.stats().workerPeakBytes,0);
+  let id=0;
+  for(const [request,type,baseBytes] of [[spec,'gait',3000],[urgent,'paint',6000],[{...spec,drawn:false},'rack',10]]){
+    const task=kit.prepare(request);
+    await Promise.resolve();
+    assert.equal(kit.stats().lastJobType,type);
+    assert.ok(Number.isInteger(kit.stats().lastJobAgeMs)&&kit.stats().lastJobAgeMs>=0);
+    send({id:++id,result:{size:16,frames:[],clock:{times:[0]},images:{
+      baseBytes,gait:{resident:200,cap:10000},fits:{bytes:500,limit:4000}
+    }}});
+    await task;
+  }
+  assert.equal(kit.idle(),true);
+  assert.equal(kit.stats().awake,false);
+  assert.equal(kit.stats().workerPeakBytes,6700);
+  assert.equal(kit.stats().lastJobType,'rack');
+  kit.close();
+});
+
 test('an attack interrupts a stride and resumes at the original phase with no duplicate charge',async()=>{
   const {kit,calls,spec,urgent,send,cell,done}=await queues();
   const later=kit.prepare(spec,1,2);
