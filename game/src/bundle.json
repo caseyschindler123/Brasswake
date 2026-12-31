@@ -281,6 +281,7 @@
     "world/dungeon_movement.js",
     "personal_boats.js",
     "boat_charters.js",
+    "world/living_islands.js",
     "boat_routes.js",
     "fishing_schools.js",
     "rendering/river_surface.js",
