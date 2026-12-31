@@ -15109,7 +15109,9 @@
   function abandonHouse(id){
     const home=homeById(id);
     if(!home||CE?.hid!==id||CE.kind!=='myhome'||!farmReach(CE)||Scene.inInterior())return;
-    const world=houseWorld(), farm=farmState();
+    const world=houseWorld(), index=world.homes.indexOf(home);
+    if(index<0)return;
+    const farm=farmState();
     if(!HousingFurnishings.editable(home))return toast('Open this save with the game version that furnished it.');
     if(farm.parcels[id]||Object.values(home.stalls||{}).length||farm.chests[id])return toast('This estate still supports a farm. Remove its farm installations before abandoning it.');
     const displays=HousingFurnishings.pieces(home);
@@ -15118,7 +15120,7 @@
       const packed=(home.chest||[]).map(item=>({id:crypto.randomUUID(),name:item.name,icon:item.ic,payload:{store:'inv',value:item}}));
       world.householdRecovery=[...HousingFurnishings.recovery(world),...displays,...packed];
       if(world.atlas?.homeId===id)world.atlas={...world.atlas,homeId:null};
-      world.homes.splice(world.homes.indexOf(home),1);
+      world.homes.splice(index,1);
       return true;
     });
     if(result!==true)return toast(result);
@@ -18762,13 +18764,20 @@
     if(otherWalk)CareerContracts.credit(careers,S.uid,otherWalk);
     if(settled||grown.length){
       const world=A.worlds[A.world], oldSlot=world.slots[world.cur], skillSnapshots=new Map();
+      const revision=A.rev,savedAt=A.at,actorRevision=S.rev,actorAt=S.at;
       for(const plant of grown){
         const actor=plant.carer===S.uid?S:A.slots.find(c=>c?.uid===plant.carer);
-        if(!actor)continue;
-        if(!skillSnapshots.has(actor))skillSnapshots.set(actor,structuredClone(actor));
+        // Current progression awards no practice here. Only undo legacy gains:
+        // replacing the actor would detach homes, the codex and pending map reveals.
+        if(!actor||actor.progression?.era===1)continue;
+        if(!skillSnapshots.has(actor)){
+          const {sk,attr,skillModes,attrModes,hp,mana,stamina}=actor;
+          skillSnapshots.set(actor,structuredClone({sk,attr,skillModes,attrModes,hp,mana,stamina}));
+        }
         farmGain(actor,'farming',Farm.crops[plant.id].gate,1);
       }
       if(!save()){
+        A.rev=revision;A.at=savedAt;S.rev=actorRevision;S.at=actorAt;
         for(const [actor,snapshot] of skillSnapshots)Object.assign(actor,snapshot);
         world.farm=before; world.slots[world.cur]=oldSlot;
         return;
