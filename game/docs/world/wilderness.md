@@ -56,7 +56,11 @@ Generate the original survey first. Resolve each unsuitable home against the fin
 
 See [the full surface check](../../qa/rules/field.cjs) and [the unreachable herd control](../../qa/rules/wilderness.test.cjs).
 
+**Hunting claims.** Surface camps keep at least half their ordinary creatures free. A traveler must leave your selected target, guided creatures and existing claims alone. If the hunter breaks off, wounds and costs stand. See the [hunt rules](dungeons.md) and [traveler combat](../systems/combat.md#traveler-combat).
+
 ## Decision log
+
+- 2026-12-31. Use shared traveler tactics for field hunts.
 
 - 2026-12-31. Preserve the desert range after wildlife placement. Late ridge growth could close a checked tile for a camel, gazelle or oryx. Reserve those cells without moving the herd or changing the world’s random sequence.
 

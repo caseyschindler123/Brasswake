@@ -95,6 +95,8 @@ Drawing and habitat sounds share read-only lookups. Keep up to 64 expanded chunk
 
 Keep the last matching pose available while each person remains in view. Drop that fallback after a frame outside the view so visiting more people cannot pin a wardrobe per NPC. When discarding an entire world, release its minimap and ground canvases and clear traveler, fishing and road view references. Menu pauses preserve the world.
 
+**Traveler actions.** Resolve the technique before requesting a pose. A provisional costume keeps the last complete matching frame alive while the person stays visible. Reuse identical painted recovery cells and a stationary waiting turn only within the same identity, bearing and motion key. Dojo drills and moving poses keep their original keys. A traveler entering sight mid-cast shows the elapsed pose and remaining cue. See [fallback checks](../../qa/rules/field-hud.test.cjs) and [traveler checks](../../qa/rules/traveler-scene.test.cjs).
+
 The [overworld ground pass](../../src/rendering/projected_terrain.js) draws the padded square onto a diamond once. Reuse the diamond at integer backing pixels until terrain changes or the tile leaves the cache. An unavailable projection surface keeps the ordinary square draw available. Lost projected tiles expire independently. Keep moving water, weather, upright objects, ships and interior floors in their own passes.
 
 **Ground reuse.** The [scene](../../src/scene_b.js) keeps one clean source square per active overworld after successful projection. Its 386 × 386 pixels cost 0.57 MiB at four bytes each. Release it on world reset. Never reuse a displayed fallback or a square with a failed paint. At capacity, clear and repaint only the oldest offscreen diamond when it would be trimmed anyway. If the oldest tile is visible or the new paint would replace an existing key, leave that tile alone. Loss follows the new owner. The [walking comparison](../../qa/field-bench.cjs) counts each new tile paint, even when it uses an old surface.
@@ -173,6 +175,8 @@ The original 112 guide plates use 28 four-subject sheets, 352 × 352 output and 
 Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Replay the [plant packer](../../../arttools/farm_plant_art.py) with Pillow 13 and the [source manifest](../../../arttools/farm_plant_art_sources.json).
 
 ## Decision log
+
+- 2026-12-31. Use traveler action and gait selection from the shipped sheets. No source pixels, memory limits or art baselines change.
 
 - 2026-12-31. Point phone testers to the recording controls in Diagnostics and the separate performance review.
 - 2026-12-31. Draw the approved action paintings from committed combat events and keep creature shots on their physical paths. Check one projectile per release and an unchanged landing angle.

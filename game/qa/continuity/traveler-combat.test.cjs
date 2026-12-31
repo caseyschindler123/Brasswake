@@ -1,0 +1,54 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const Worlds=require('../../src/character_worlds');
+const Travelers=require('../../src/adventurers');
+const Market=require('../../src/economy/world_market');
+const {duringFight}=require('./data.cjs');
+
+const restore=value=>Worlds.normalize(JSON.parse(JSON.stringify(value)));
+test('a restored world keeps wounds, payment and recovery while dropping transient flights',()=>{
+  const save=duringFight(), first=restore(save);
+  const old=save.worlds[0].adventurers;
+  const r=first.worlds[0].adventurers;
+  assert.equal(r.encounters.length,1);
+  assert.equal(r.people[7].action,undefined);
+  assert.deepEqual(r.people[7].combat,old.people[7].combat);
+  assert.equal(r.people[7].mana,old.people[7].mana);
+  assert.equal(r.people[175].hp,old.people[175].hp);
+  first.worlds[0].cur=4;
+  assert.ok(Worlds.select(first,1));
+  const copy=restore(first);
+  assert.equal(copy.worlds[1].adventurers?.encounters,undefined);
+  assert.ok(Worlds.select(copy,0));
+  assert.deepEqual(copy.adventurers.encounters,r.encounters);
+  assert.equal(copy.adventurers.clock,50);
+  assert.deepEqual(copy.adventurers.people[7].combat,r.people[7].combat);
+  assert.equal(copy.adventurers.people[175].hp,r.people[175].hp);
+});
+test('a pending defeat has a single owner even if the encounter list survives the interrupted save',()=>{
+  const s=duringFight(), old=s.worlds[0].adventurers, b=old.people[175];
+  b.purse=55;
+  assert.equal(Travelers.die(b,true),true);
+  const a=restore(restore(s)).adventurers;
+  assert.equal(a.encounters?.length||0,0);
+  assert.equal(a.people[175].corpse.purse,55);
+  assert.equal(a.people[175].purse,0);
+  assert.equal(Travelers.die(a.people[175],true),false);
+  assert.equal(Travelers.respawn(a.people[175]).purse,0);
+  assert.equal(a.people[7].purse,old.people[7].purse);
+});
+test('overflow retains the original scroll proof and cannot grant another carrier a seller ticket',()=>{
+  const save=duringFight(),r=save.worlds[0].adventurers,a=r.people[7],other=r.people[8];
+  const page='tech:magery.ice-lance';
+  const loot=Market.stamp({scrolls:[page]},a);
+  a.bag=Array.from({length:Travelers.capacity},()=>({key:'meat',n:12}));
+  const remaining=Travelers.receive(a,loot);
+  assert.equal(remaining.scrollOrigin,loot.scrollOrigin);
+  assert.deepEqual(remaining.scrolls,[page]);
+  assert.deepEqual(Travelers.receive(other,remaining),{});
+  const world=restore(save).worlds[0],carrier=world.adventurers.people[8],good=carrier.bag[0];
+  assert.equal(good.source,loot.scrollOrigin);
+  assert.equal(Market.settle(world,carrier,1,good,{key:page},{bid:13},1),null);
+  assert.equal(carrier.bag.length,1);
+});

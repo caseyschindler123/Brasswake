@@ -60,7 +60,7 @@ const combat=read('scene_combat'),field=read('scene_b');
 const streetStart=field.indexOf('    for (const e of map.ents)',field.indexOf('    stepAdventurers(dt);'));
 const streetEnd=field.indexOf('    if (map.ents.some(e => e.dying',streetStart);
 assert.ok(streetStart>0&&streetEnd>streetStart);
-const scene=[read('scene_living'),read('scene_adventurers'),read('scene_town_watch'),
+const scene=[read('scene_living'),read('scene_adventurers'),read('scene_traveler_encounters'),read('scene_town_watch'),
   combat.slice(combat.indexOf('function combatMove('),combat.indexOf('function offerEvasiveOpening(')),
   combat.slice(combat.indexOf('function stepWatchCombat('),combat.indexOf('function combatStep(dt)')),
   'function streetTick(dt){stepStreetHours(dt);'+field.slice(streetStart,streetEnd)+'}',

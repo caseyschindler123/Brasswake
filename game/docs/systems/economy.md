@@ -76,6 +76,10 @@ Every public town has four independent positions. One serial follows a listing e
 
 **Custody.** One original must leave the seller’s bag. A traveler carries proof from its own monster kill through the normal route and sale stop. A successful dealer payment replaces that item's ordinary appraisal. Inspections, visits, rests, poker and leisure stops generate nothing. Stolen items cannot enter the exchange. The existing Wayfarer fence remains separate. Exclude worn or shortcut-bound items, protected starters, quest goods, insured or blessed equipment, charter units, personal awards and partly used charges. Returning a found item to storage preserves its identity. A purchased find gives no personal discovery credit.
 
+**Hunting flow.** Only a completed monster kill can create that hunt's loot. The hunter must still carry an eligible original to a matching dealer and visit a bank to deposit coins. A human victory, cancelled claim, town fishing stop or foraging break creates no supply. Compare kills, deliveries, payments and deposits separately when measuring market effects.
+
+In four matched synthetic worlds of 90 active minutes each, timed hunts produced 7,404 kills against 8,793 on the earlier instant simulation. Dealer payments fell from 56 to 50. Gold varied with the items sold. These are local observations from development. Supply varies by world. Keep the source and buyer checks intact when evaluating supply.
+
 **Reading scrolls.** Sell a first copy or spare without changing what the character knows. An unused purchased page enters the bag. The original skill and secondary requirements still apply on learning a technique. Level and power tiers remain sequential. Older physical power scrolls become the equivalent native tier only on a completed sale. Keep the charter share and the older spare-page route intact. New nonpersonal page drops prefer missing pages, then permit copies. Personal mastery claims stay with the original hero.
 
 **Pricing.** [Appraisal](../../src/economy/market_appraisal.js) compares rolled stats and usable magic with local alternatives. Display hardware has no effect. At the reference rolls, the Kingmaker Bow at 51 receives a 1,075 gold bid and 1,290 ask. The Glass Surveyor’s Spear at 65 receives 645 and 774. The White Hart Longbow at 51 receives 675 and 810. A stronger alternative can lower the quote. An unmatched named piece requires a funded order. The resale cap for bought goods is 75% of cost, rounded down, including specialist resale. Stack units with multiple costs use the lowest basis first. The four rare techniques have trial bids of 1,970 for Kingsfall, 1,095 for Mirror Riposte, 2,905 for Gale Shot and 2,750 for Unwrite.
@@ -156,6 +160,8 @@ The same first-home basket including skiff and tome was affordable in 194 runs w
 | Workshop and wages | With practiced SQL at rank 90, bought inputs left 1,914 on Circle I swords and a 10,731 loss on Circle VIII. Supplied orders at 170 gold and 203 XP, three per 12 movement minutes, modeled 1,894 gold and 2,262 XP. Master contracts returned 1,123 and 1,908 after failures | Test supplied orders without an item to resell. Preserve earned stages, contract limits and a single elapsed clock |
 
 ## Decision log
+
+- 2026-12-31. Use timed hunting with the existing source and settlement checks.
 
 - 2026-12-31. Refer to [Quests](../story/pilgrimage.md#marks-and-discoveries) for the entrant’s personal records and tournament reminders.
 

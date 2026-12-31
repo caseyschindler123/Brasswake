@@ -49,6 +49,8 @@ On open ground, townspeople stagger their first walks over 10 to 90 seconds. The
 
 At dawn the first market visitor can already leave while night travelers are still out. Each adventurer has a regular shift with a small daily variation. First expeditions start at different points in the hunt. At rest, adventurers look toward a host, the square or someone nearby. Other residents can glance along the street during a pause. Attendants face their customer position where one is fitted. Keep authored poses and active interactions intact.
 
+While the player is on a separate venue floor, long walks on the street use the usual distant search allowance. Returning to street level restores approach deadlines before actors appear. An offscreen walker receives immediate service within 40 tiles or whenever its earned step could enter the 28-tile retention band. These distances overlap. Use the larger bound so a 42-tile separation and a short step do not force a full search. An ongoing fight interrupts the route. A traveler cannot also take a poker seat, deliver a sale or bank from the road. Walking through town uses the ordinary walk animation. A pursuit can switch to running with the same opening delay even if it begins on a fast road step.
+
 Some returning adventurers prefer a particular pastime. Foragers stop beside a wild plant for 20 to 48 seconds. Anglers face open water from a dock for 90 to 195 seconds, leaving the marked casting spots clear. The [field renderer](../../src/scene_b.js) uses the existing two-handed hold and float. Neither pastime takes a resource, awards loot or starts a player action. The saved wait preserves the break on reload. The particular activity and chair are temporary.
 
 Visits use free places away from entrances and stairs. A traveler who encounters an obstruction gives way for a moment, then follows a short detour back to the route. A blocked optional visit falls back to the original stop after 3.5 seconds of failed bypass attempts. Residents step away from reserved approaches before waiting. An alarm or fight can interrupt a pause. Thieves and Blackwake retain their own routines. See the [traveler checks](../../qa/rules/traveler-scene.test.cjs).
@@ -135,6 +137,8 @@ Fit the active room in local floor coordinates. Use the same footprint for [proj
 Check the physical approaches with the [town trade journey](../../qa/journey/town-trade.cjs) and its [floor survey](../../qa/journey/regional-shops.cjs). The merchant still controls the same inventory, price and quest action. Tamsin’s tour uses the current public entrances.
 
 ## Decision log
+
+- 2026-12-31. Separate combat, ordinary visits and paid activities.
 
 - 2026-12-31. Respect cash breaks when seating the next hand and when showing the table in town. Keep two opponents available even after several players go broke.
 

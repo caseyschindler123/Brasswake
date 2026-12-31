@@ -106,7 +106,11 @@ The pile store binds owner and world, keeps a monotonic serial for pile and stac
 
 NPC scavenging and wildlife eating dropped food remain deferred pending separate design review. See the tiers in [profession inventory](../../src/profession_inventory.js) for tool limits, supply stacks, personal catches and upgrade gold.
 
+**Traveler loot.** A scroll that stays in overflow keeps its source with it. A traveler can carry the original for sale without learning it. Human winners leave the defeated traveler's possessions to the existing corpse and recovery rules. [Custody checks](../../qa/continuity/traveler-combat.test.cjs)
+
 ## Decision log
+
+- 2026-12-31. Retain scroll provenance through partial traveler loot pickup.
 
 - 2026-12-31. Keep eight regular pocket references per character, remove missing items and preserve empty spaces. The close seal sits in the portrait and the load control sits beside the bag handle.
 
