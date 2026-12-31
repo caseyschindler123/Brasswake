@@ -791,6 +791,78 @@ const MountainTerrain = (() => {
     return best;
   }
 
+  // Join touching peak stamps once, before the camera can influence which
+  // pieces are visible. Keep each union within a single range-sized window.
+  function ridgeGroups(stamps,stride) {
+    const owner=new Map(),groups=[];
+    const root=g=>{
+      while(g.parent)g=g.parent;
+      return g;
+    };
+    const join=(a,b)=>{
+      if(!b)return a;
+      b=root(b);
+      if(a===b||a.r!==b.r)return a;
+      const x=Math.min(a.x,b.x),y=Math.max(a.y,b.y);
+      const w=Math.max(a.x+a.w,b.x+b.w)-x,h=y-Math.min(a.y-a.h,b.y-b.h);
+      if(w>64||h>64||a.size+b.size>1536)return a;
+      if(a.size<b.size)[a,b]=[b,a];
+      b.parent=a;
+      Object.assign(a,{x,y,w,h,size:a.size+b.size});
+      return a;
+    };
+    for(const {cells,r} of stamps){
+      if(!cells.length)continue;
+      let x=stride,right=0,top=Infinity,y=0;
+      for(const i of cells){
+        const u=i%stride,v=Math.floor(i/stride);
+        x=Math.min(x,u);right=Math.max(right,u+1);
+        top=Math.min(top,v);y=Math.max(y,v+1);
+      }
+      let group={x,y,w:right-x,h:y-top,r,size:cells.length,cells};
+      groups.push(group);
+      for(const i of cells){
+        group=join(group,owner.get(i));
+        group=join(group,owner.get(i-stride));
+        group=join(group,owner.get(i+stride));
+        if(i%stride)group=join(group,owner.get(i-1));
+        if(i%stride<stride-1)group=join(group,owner.get(i+1));
+      }
+      for(const i of cells)owner.set(i,group);
+    }
+    for(const g of groups){
+      const body=root(g);
+      body.base??=new Set();
+      for(const i of g.cells)body.base.add(i);
+    }
+    return groups.filter(g=>!g.parent);
+  }
+
+  // Only take a step into the back slope if the neighbouring walkable
+  // cells can still reach one another by cardinal moves around its rim.
+  // Test against earlier additions too so two slopes cannot pinch a pass.
+  function thickenRidge(base,stride,free,open,stamp) {
+    const candidates=new Set();
+    for(const i of base){
+      for(const v of [i-stride,i-1]){
+        if(!base.has(v)&&((base.has(v+1)&&base.has(v+stride))||base.has(v+2)||base.has(v+2*stride)))candidates.add(v);
+      }
+      if(base.has(i-1)||base.has(i-stride))candidates.add(i-stride-1);
+    }
+    for(const v of candidates){
+      if(base.has(v)||!free(v))continue;
+      const n=open(v-stride),e=open(v+1),s=open(v+stride),w=open(v-1);
+      const count=n+e+s+w;
+      if(!count)continue;
+      const links=Number(n&&e&&open(v-stride+1))+Number(e&&s&&open(v+stride+1))+
+        Number(s&&w&&open(v+stride-1))+Number(w&&n&&open(v-stride-1));
+      if(links>=count-1){
+        base.add(v);
+        stamp(v);
+      }
+    }
+  }
+
   const bucketSize = 64;
   function indexRanges(ranges) {
     const bins = new Map();
@@ -820,6 +892,6 @@ const MountainTerrain = (() => {
   }
 
   return { regions, widths, plan, artFor, saddle, contact, frontDepth, fitCrest, reliefStyles, reliefMesh, profiles, ridgePiece, ridgeCourses,
-    reliefVertex,reliefPatch,reliefCache,reliefScratch,paintReliefPatch,finishReliefPatch,indexRanges,visibleRanges };
+    reliefVertex,reliefPatch,reliefCache,reliefScratch,paintReliefPatch,finishReliefPatch,ridgeGroups,thickenRidge,indexRanges,visibleRanges };
 })();
 if (typeof module !== 'undefined') module.exports = MountainTerrain;

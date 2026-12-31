@@ -1717,43 +1717,61 @@
   let highwatchArch=null,highwatchArchSource=null;
   let rockReliefFrame=0,rockReliefTriangles=0;
   let rockReliefCold=0,rockReliefWarm=0,rockReliefTextureDraws=0;
-  // Review three connected groups as single landforms. Keep the individual
-  // anchors for placement and auditing, but draw the union only once.
-  function fitSampleRidges(m,rocks,reserved){
-    m.ridgeSamples=[];
-    for(const [region,x0,y0,x1,y1] of [[1,1068,2386,1077,2396],[7,1854,678,1877,695],[5,248,1347,282,1374]]){
-      const members=rocks.filter(({art:a})=>a.x>=x0&&a.x<=x1&&a.y>=y0&&a.y<=y1&&
-        (!a.kind||/^sc_(peak|snowpeak|ridge)/.test(a.kind)));
-      const base=new Set();
-      for(const {art} of members){
-        art.joinedRidge=true;
-        for(const i of rockFootings.get(art))if(m.solid[i])base.add(i);
+  // Fit the solid back slopes after named destinations and wildlife are
+  // placed. Anchors remain independent for the world survey and save keys.
+  function fitRidges(m,rocks,reserved){
+    const stamps=[],w=m.w,overlaps=savedPlotGuard();
+    for(const {art,range,left,width,bottom,height} of rocks){
+      if(art.kind==='sc_arch'){
+        // Reserve the whole aperture, including daylight between the legs.
+        for(let y=Math.floor(bottom-height)-1;y<=bottom+1;y++)
+          for(let x=Math.floor(left)-1;x<=left+width+1;x++)reserved.add(y*w+x);
       }
-      if(!base.size)continue;
-      const mass=new Set(base);
-      // Thicken towards the far bank and close narrow fissures between
-      // adjoining peaks. Leave the surveyed front, roads and arch mouths.
-      const w=m.w,free=i=>!m.solid[i]&&!m.o[i]&&!protectedRockCell(m,i,reserved)&&
-        [0,1,5,9].includes(m.t[i])&&!m.regionalLanes.has(i);
-      for(const i of base){
-        for(const step of [-w,-1]){
-          const v=i+step;
-          if(free(v)&&(base.has(v+1)&&base.has(v+w)||base.has(v+2)||base.has(v+2*w)))mass.add(v);
-        }
-        const j=i-w-1;
-        if(free(j)&&(base.has(i-1)||base.has(i-w)))mass.add(j);
-      }
-      for(const i of mass)if(!base.has(i))m.solid[i]=1;
-      const art={r:region,kind:'sc_ridge0',x:x0,y:y1,rockBase:y1,joinedRidge:true};
-      rockFootings.set(art,Uint32Array.from(mass).sort());
-      m.ridgeSamples.push({art,added:mass.size-base.size});
+      if(!range&&!TALL_SCENERY.test(art.kind.slice(3)))continue;
+      const cells=rockFootings.get(art).filter(i=>m.solid[i]);
+      if(!cells.length)continue;
+      const r=art.r||m.reg[(art.y-1)*w+art.x+Math.floor(art.w/2)]||1;
+      art.joinedRidge=true;
+      stamps.push({cells,r});
     }
+    // Don't bury a generated encounter, resource, portal or arrival that
+    // was placed after the original scenery pass.
+    for(const anchors of [m.sites,m.terr,m.roaming,m.ents]){
+      for(const {x,y} of anchors)reserved.add(y*w+x);
+    }
+    const ridges=[];
+    if(m.rockAudit)m.rockAudit.ridges=[];
+    const open=i=>!m.solid[i]&&m.t[i]!==4;
+    const free=i=>i>w&&i<m.t.length-w&&i%w>0&&i%w<w-1&&open(i)&&!m.o[i]&&
+      [0,1,5,9].includes(m.t[i])&&!protectedRockCell(m,i,reserved)&&!m.rockTravelLandings.has(i)&&
+      !m.regionalGradeCells.has(i)&&!m.regionalLanes.has(i)&&!m.pavedWallSteps?.has(i)&&
+      !m.forageParcels.has(i)&&!m.pilgrimageCells?.has(i)&&!m.pilgrimageSiteCells?.has(i)&&
+      !m.campDeck.has(i)&&!m.campSpawnCells.has(i)&&!m.fixedCampCells.has(i)&&
+      !m.landmarkCells?.has(i)&&!m.measuredStairs.has(i)&&!overlaps(i%w,Math.floor(i/w));
+    for(const {base,x,y,w:width,h,r} of MountainTerrain.ridgeGroups(stamps,w)){
+      const added=m.rockAudit?[]:null;
+      MountainTerrain.thickenRidge(base,w,free,open,i=>{
+        m.solid[i]=1;
+        m.forageReach[i]=0;
+        added?.push(i);
+      });
+      const art={r,kind:'sc_ridge0',x:x-1,y,w:width+1,h:h+1,rockBase:y,joinedRidge:true};
+      rockFootings.set(art,Uint32Array.from(base).sort());
+      ridges.push(art);
+      if(added)m.rockAudit.ridges.push({art,added});
+    }
+    m.ridgeIndex=MountainTerrain.indexRanges(ridges);
   }
 
-  function sampleRidgeLayers(list){
+  function ridgeLayers(list,x0,y0,x1,y1){
     const {project}=tallyView;
-    for(const {art} of world.ridgeSamples){
+    // The highest crest rises six tiles above its anchor. Cull by the
+    // indexed ground bounds before allocating a footing or drawing paths.
+    const margin=8;
+    for(const art of MountainTerrain.visibleRanges(world.ridgeIndex,x0-1,y0-1,x1+margin,y1+margin)){
+      if(art.x+art.w<x0-1||art.y<y0-1||art.x>x1+margin||art.y-art.h>y1+margin)continue;
       const shape=rockFooting(art);
+      if(!shape)continue;
       const [x,y]=project((shape.back+shape.lo-1)/2,(shape.back-shape.lo+1)/2,0);
       const width=(shape.hi-shape.lo+2)*T,height=(shape.front-shape.back)*T/2;
       const rise=MountainTerrain.reliefStyles[art.r].rise;
@@ -4095,8 +4113,7 @@
       const cells=rock.anchor==null||rock.cells.includes(rock.anchor)?rock.cells:[...rock.cells,rock.anchor];
       rockFootings.set(rock.art,Uint32Array.from(cells));
     }
-    fitSampleRidges(m,visibleRocks,rockReserved);
-    fitSampleWalks(m);
+    fitRoadBoardwalks(m);
     m.rangeIndex = MountainTerrain.indexRanges(m.ranges);
     if(fittedRock){
       const counts={surfaces:0,collisionGaps:0,obstructions:0,bridges:0};
@@ -4210,6 +4227,7 @@
     groundKinds(m);
     yield 0.98;
     fitWilderness(m,atlas);
+    fitRidges(m,visibleRocks,rockReserved);
     HabitatAtlas.dress(m);
     m.landscape=Landscape.build(m);
     return m;
@@ -6612,6 +6630,7 @@
     const propTop=Math.min(y0-3,(oy0-1100)/T-1), propBottom=Math.max(y1+3,(oy0+vh+1100)/T+1);
     for(let i=0,props=map.props;i<props.length;i++){
       const o=props[i];
+      if(tallyView&&o.joinedRidge)continue;
       // Preserve long harbour art, berth setup and upper-floor lamp handling.
       if(cullWorldProps&&(o.x<propLeft||o.x>propRight||o.y<propTop||o.y>propBottom)&&
         !o.berth&&o.kind!=='pi_hull'&&!HARBOUR_VESSELS[o.kind]&&!(o.kind==='lamp'&&vFloor?.floor>0))continue;
@@ -6664,7 +6683,6 @@
         if(ship||['dock_5','dock_7','pi_fence','fence','gate'].includes(o.kind))layer.tallyShear=true;
         if(o.rockBase!=null){layer.rockContact=[o.x+.5,o.rockBase];layer.footing=rockFooting(o);}
       }
-      if(o.joinedRidge&&tallyView)continue;
       if(o.raisedHeight!=null)layer.drawnHeight=h;
       list.push(layer); }
     if(map.rangeIndex)for(const o of MountainTerrain.visibleRanges(map.rangeIndex,x0-1,y0-1,x1+64,y1+64)){
@@ -6692,7 +6710,7 @@
     if(diagonalHouseholds&&map.teachingNursery)tallyNurseryCrops(list,ox0,oy0,x0,y0,x1,y1);
     if(!diagonalHouseholds)venueFloorLayers(g,list,ox0,oy0);
     if(map.ship)shipLayers(list);
-    if(tallyView&&map===world&&map.ridgeSamples?.length)sampleRidgeLayers(list);
+    if(tallyView&&map===world&&map.ridgeIndex)ridgeLayers(list,x0,y0,x1,y1);
     if(tallyView){tallySceneryLayers(list);tallyLayers=list;
       if(!simpleBuildings){
         if(diagonalHouseholds){regionalDesignLayers(list,x0,y0,x1,y1);pilgrimageTerraceRail(list,x0,y0,x1,y1);tallyPierEdges(list);regionalCityWall(list,x0,y0,x1,y1);for(const b of regionalVisible)regionalBuilding(b,list);}

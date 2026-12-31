@@ -2,11 +2,11 @@
 
 ## Mountain terrain and cave travel
 
-Rock terrain is surveyed by cardinally connected formation. Outcrops are under 45 tiles, ridges are 45–499 tiles and ranges are at least 500 tiles. All eight regions select from the existing packed artwork. Tall range pieces concentrate in Highwatch, with lower relief in Brackwater and Four Fords. Existing silhouette clearance protects roads, destinations and dungeon doors. Each painting uses the same depth ordering as other foreground objects. The renderer looks up nearby range paintings by tile bucket.
+Rock terrain is surveyed by cardinally connected formation. Outcrops are under 45 tiles, ridges are 45–499 tiles and ranges are at least 500 tiles. All eight regions select from the existing packed artwork. Tall range pieces concentrate in Highwatch, with lower relief in Brackwater and Four Fords. Existing silhouette clearance protects roads, destinations and dungeon doors. Neighbouring faces in one region share a fixed depth order and a single solid footprint. Group nearby anchors by contact on the grid, keeping large ranges in bounded sections. Look up visible groups by tile bucket. Walking across the edge of a bucket must leave the crest in place.
 
 The Highwatch saddle uses a curved corridor on the existing ground plane. Its narrow and wide sections reserve dry ground before scenery placement. Traversal remains subject to the ordinary movement rules.
 
-**[Mountain alignment](RELEASE_HISTORY.md#movement-and-audio).** The fitted rock cells also locate the visible stone at the foot of each mountain. Both ground axes follow the diagonal camera. The raised painting ends at the nearest face along each line of sight. A traveler behind the crest gets the same local visibility treatment as someone behind a building. The approach road, exposed flat rock and dry cave landings keep their existing movement rules.
+**[Mountain alignment](RELEASE_HISTORY.md#movement-and-audio).** The fitted rock cells also locate the visible stone at the foot of each mountain. Both ground axes follow the diagonal camera. The raised painting ends at the nearest face along each line of sight. Fit a solid back slope where the adjacent walkable cells can still reach one another around its edge. Keep arches, the saddle, travel landings, encounters, forage and the setbacks around saved property clear. A traveler on a legitimate path behind a ridge remains visible in front of the stone. The approach road, exposed flat rock and dry cave landings keep their existing movement rules.
 
 **Road clearance.** Fit the raised face beside the finished road and its landings, including the north road from Tallyport. Where the road limits space, use a lower or narrower face on the rock footing. Keep low ledges and outlines by roads inside the same surveyed footprint as the painted ground and physical tile boundary.
 
@@ -32,13 +32,13 @@ On 24 December 2026 UTC Casey approved the seventh rebuild c138143b30307d6c397c5
 
 ## Regional ridge faces and foothills
 
-The [mountain renderer](../src/scene_b.js) uses the connected natural faces in [diagonal dungeons](DUNGEON_DESIGN.md) as a guide. It projects the existing solid rock cells into strips and fits overlapping courses of painted stone to their exposed edges. All eight field regions use the same fitting rules. The scenery sheet supplies the painted faces and rubble. The road mask, open arches, foreground reveal and collision survey stay in place. No saved data or camera settings change.
+The [mountain renderer](../src/scene_b.js) uses the connected natural faces in [diagonal dungeons](DUNGEON_DESIGN.md) as a guide. It projects the existing solid rock cells into strips and fits overlapping courses of painted stone to their exposed edges. All eight field regions use the same fitting rules. The scenery sheet supplies the painted faces and rubble. Keep the road mask and the original collision survey. Open arches retain their separate foreground treatment. No saved data or camera settings change.
 
 The renderer varies the height of adjacent faces together. It fits low banks of regional ground along the front and on occasional sheltered shelves. The central strip of each bank must rest on solid stone. Its feathered edge and planted details stay decorative. Two shaded profiles per region reuse packed ground and vegetation. No additional art files are required.
 
 The map keeps the reviewed Tallyport limestone, Highwatch granite and Cinderwick basalt. Check the five other regions at the same 115% zoom on phone and desktop.
 
-Reuse a full-resolution window of each visible formation while walking. Paint a margin of 32 field pixels and refresh before the view reaches its last 10 pixels. The reveal uses the same painted surface. Retain up to 8 MiB of these windows on narrow stages and 14 MiB on larger ones. Use direct painting if a window would exceed the budget or the device refuses it. Discard windows when the formation leaves view or the world closes.
+Reuse a full-resolution window of each visible formation while walking. Paint a margin of 32 field pixels and refresh before the view reaches its last 10 pixels. A joined ridge stays opaque during approach. Retain up to 8 MiB of these windows on narrow stages and 14 MiB on larger ones. Use direct painting if a window would exceed the budget or the device refuses it. Discard windows when the formation leaves view or the world closes.
 
 [Mountain terrain](../src/world/mountain_terrain.js) fits each course to the surveyed cells. Keep placement on the [shared field grid](artwork/field.md#motion-and-labels). If the browser cannot allocate an optional tint surface, draw the original stone. Skip an unavailable foothill texture and wait half a second before trying another allocation. A lost canvas leaves the cache only if it still owns the entry.
 
@@ -53,6 +53,8 @@ Reuse a full-resolution window of each visible formation while walking. Paint a 
 Check the approved views above and the cliff approaches at (1117, 2355), (1244, 489) and (383, 1539) in daylight at default zoom. Inspect both approaches for exposed ground between modules, repeated shapes, road clearance and legibility beside the player.
 
 ## Decision log
+
+- 2026-12-31. Extend the approved Tallyport, Highwatch and Cinderwick approach to all eight regions. Share the painted and solid back slope, reserve live routes first and retain the existing window budget.
 
 - 2026-12-29. Adopt the reviewed fitted stone and low foothills across eight regions, keeping original road clearance and camera placement. Reuse the existing art when optional tint canvases are unavailable.
 

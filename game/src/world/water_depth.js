@@ -118,6 +118,56 @@ const WaterDepth = (() => {
     return null;
   }
 
-  return { layers, shallows, shoreField, sample, shoreFreshness, fishingPool, surfaceWater, deckShadow };
+  // Only long, straight runs between usable approaches can carry a raised
+  // deck. Pair parallel roadbeds before claiming singles, leaving turns flat.
+  function roadSpans(wet,w,landing){
+    const spans=[],claimed=new Set();
+    for(const width of [2,1]){
+      const candidates=[];
+      for(const step of [1,w]){
+        const side=step===1?w:1;
+        const full=i=>wet.has(i)&&(width===1||wet.has(i+side));
+        for(const i of wet){
+          if(!full(i)||full(i-step))continue;
+          let end=i;
+          while(full(end+step))end+=step;
+          // A bend or junction may itself be a wooden approach.
+          let first=i;
+          const usable=j=>landing(j)&&(width===1||landing(j+side));
+          if(!usable(first-step))first+=step;
+          if(!usable(end+step))end-=step;
+          if(!usable(first-step)||!usable(end+step))continue;
+          // Staggered banks can shorten the shared portion by a cell at
+          // either end. Keep both lanes together if one still spans seven.
+          if(end-first<6*step){
+            if(width===1||end-first<4*step)continue;
+            const reaches=offset=>{
+              let length=1+(end-first)/step;
+              for(let k=first-step;length<7&&wet.has(k+offset);k-=step)length++;
+              for(let k=end+step;length<7&&wet.has(k+offset);k+=step)length++;
+              return length;
+            };
+            if(Math.max(reaches(0),reaches(side))<7)continue;
+          }
+          candidates.push({first,end,step,side,length:(end-first)/step+1});
+        }
+      }
+      for(const {first,end,step,side,length} of candidates.sort((a,b)=>b.length-a.length)){
+        const cells=[];
+        for(let i=first-step;i<=end+step;i+=step){
+          cells.push(i);
+          if(width===2)cells.push(i+side);
+        }
+        if(cells.some(i=>claimed.has(i)))continue;
+        for(const i of cells)claimed.add(i);
+        const x=first%w,y=Math.floor(first/w),alongX=step===1;
+        const start=alongX?x:y;
+        spans.push({alongX,start,end:start+length-1,across:alongX?y:x,width});
+      }
+    }
+    return spans;
+  }
+
+  return { layers, shallows, shoreField, sample, shoreFreshness, fishingPool, surfaceWater, deckShadow, roadSpans };
 })();
 if (typeof module !== 'undefined') module.exports = WaterDepth;

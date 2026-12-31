@@ -279,6 +279,10 @@
     }
     const lanes=m.regionalLanes,from=lanes.get(i),to=lanes.get(j);
     if(from&&from===to)return true;
+    // Unrailed walks keep the old side access to the bank and water.
+    // Partitions and grade restrictions on adjacent structures still apply.
+    if(from?.trestle&&!to&&!m.regionalGradeCells.has(j)||
+       to?.trestle&&!from&&!m.regionalGradeCells.has(i))return true;
     const difference=Math.abs(regionalCellGrade(m,x,y)-regionalCellGrade(m,nx,ny));
     if(difference<.002)return true;
     if(difference<=.226&&!from&&!to&&!m.regionalWet.has(i)&&!m.regionalWet.has(j))return true;
@@ -312,45 +316,86 @@
     g.restore();
   }
 
-  // Local shore surveys. Fit after seeded scenery so moving a path does
-  // not reshuffle unrelated forests or towns.
-  function fitSampleWalks(m){
-    const index=(x,y)=>y*m.w+x;
-    const restore=(x,y)=>{
+  // Fit after seeded scenery so a change to a walk never rerolls the forest.
+  function fitRoadBoardwalks(m){
+    const index=(x,y)=>y*m.w+x,wet=m.roadScratch.flooded,overlaps=savedPlotGuard();
+    const clear=i=>!m.occ.has(i)&&!m.townPublic[i]&&!m.regionalDecks.has(i)&&
+      !m.bridgeWater.has(i)&&!m.regionalLanes.has(i)&&!m.regionalGradeCells.has(i)&&
+      !m.campDeck.has(i)&&!m.marketDrawbridge?.cells.has(i)&&m.pal[m.b[i]].liquid!=='lava'&&
+      !overlaps(i%m.w,Math.floor(i/m.w));
+    for(const i of wet)if(m.t[i]!==6||m.solid[i]||!clear(i))wet.delete(i);
+    // Previous flooded bounds, surveyed plank count and replacement centreline.
+    // A changed shoreline or an occupied plot keeps its entire original road.
+    const surveys=[
+      // Highwatch. Take the approach around the bend on snow.
+      [[1601,540,1601,540],1,[[1600,540],[1600,538],[1603,538],[1603,539],[1602,539]]],
+      // Four Fords. Bring the eastern road up to the north bank.
+      [[956,1674,957,1674],2,[[958,1674],[958,1666],[954,1666]]],
+      // Two unnecessary wet shoulders beside continuous dry lanes.
+      [[1220,587,1220,607],21,[[1220,586],[1221,586],[1221,608],[1220,608]]],
+      [[1088,1723,1088,1735],13,[[1088,1722],[1089,1722],[1089,1736],[1088,1736]]],
+      // Tallyport bay
+      [[1098,2028,1140,2028],43,[[1097,2028],[1097,2029],[1100,2029],[1100,2030],[1108,2030],[1108,2031],[1116,2031],[1116,2032],[1139,2032],[1139,2031],[1140,2031],[1140,2030],[1141,2030],[1141,2028]]],
+      // Four Fords north bank
+      [[1237,1640,1279,1650],63,[[1236,1650],[1236,1643],[1237,1643],[1237,1640],[1243,1640],[1243,1639],[1278,1639]]],
+      // Aldermoot south bank
+      [[1096,894,1114,894],19,[[1095,894],[1095,895],[1097,895],[1097,896],[1099,896],[1099,897],[1112,897],[1112,896],[1114,896],[1114,895],[1115,895],[1115,894]]],
+      // Kell narrows
+      [[1613,1236,1659,1236],47,[[1612,1236],[1612,1234],[1614,1234],[1614,1233],[1617,1233],[1617,1232],[1621,1232],[1621,1231],[1626,1231],[1626,1230],[1630,1230],[1630,1229],[1657,1229],[1657,1231],[1659,1231],[1659,1233],[1659,1235],[1660,1235],[1660,1236]]],
+      // Kell east bank
+      [[1362,1021,1374,1026],23,[[1363,1020],[1368,1020],[1368,1021],[1371,1021],[1371,1022],[1374,1022],[1374,1024],[1375,1024],[1375,1026]]],
+      // Haverly slope
+      [[1350,1827,1356,1836],25,[[1351,1826],[1354,1826],[1354,1827],[1355,1827],[1355,1829],[1356,1829],[1356,1830],[1357,1830],[1357,1836]]],
+      // Four Fords fishing spur
+      [[926,1674,953,1674],28,[[923,1674],[923,1670],[924,1670],[924,1669],[925,1669],[925,1668],[926,1668],[926,1667],[929,1667],[929,1666],[954,1666]]],
+      // Four Fords lower bend
+      [[1020,1788,1039,1804],50,[[1020,1805],[1020,1803],[1031,1803],[1031,1800],[1032,1800],[1032,1798],[1033,1798],[1033,1796],[1035,1796],[1035,1794],[1036,1794],[1036,1792],[1038,1792],[1038,1791],[1039,1791],[1039,1789],[1040,1789],[1040,1788]]],
+    ];
+    for(const [[u,v,right,bottom],count,points] of surveys){
+      const old=new Set(),route=new Set();
+      for(let y=v;y<=bottom;y++)for(let x=u;x<=right;x++){
+        const i=index(x,y);
+        if(wet.has(i))old.add(i);
+      }
+      PilgrimageTownPlan.walk(points,(x,y)=>route.add(index(x,y)));
+      if(old.size!==count||[...route].some(i=>!clear(i)||m.t[i]!==4&&m.solid[i]))continue;
+      for(const i of old){
+        wet.delete(i);
+        m.t[i]=4;m.solid[i]=1;
+      }
+      for(const i of route){
+        if(m.t[i]===4){wet.add(i);m.t[i]=6;m.solid[i]=0;}
+        else if(m.t[i]!==6)m.t[i]=2;
+        m.keep[i]=1;
+      }
+    }
+    // At the Brackwater bend the wet banks are offset by four cells.
+    // Carry the reviewed two-wide deck to the far edge of the inlet.
+    for(let y=2308;y<=2311;y++)for(let x=1652;x<=1653;x++){
       const i=index(x,y);
-      if(m.t[i]!==6||m.regionalDecks.has(i)||m.bridgeWater.has(i)||m.occ.has(i))return;
-      m.t[i]=4;m.solid[i]=1;
-    };
-    const path=points=>PilgrimageTownPlan.walk(points,(x,y)=>{
-      const i=index(x,y);
-      if(m.occ.has(i)||m.t[i]===4||m.solid[i])throw Error('Obstructed bank at '+x+','+y);
-      m.t[i]=2;m.keep[i]=1;
-    });
+      if(m.t[i]===6&&clear(i)&&!m.solid[i])wet.add(i);
+    }
     m.trestles=new Map();
-    function span(alongX,start,end,across,width){
+    m.trestleEnds=new Map();
+    const landing=i=>!m.solid[i]&&m.t[i]!==4&&clear(i);
+    for(const walk of WaterDepth.roadSpans(wet,m.w,landing)){
+      const {alongX,start,end,across,width}=walk;
       const xy=(s,t)=>alongX?[s,across+t]:[across+t,s];
-      const walk={alongX,start,end,across,width};
-      const lane={trestle:true,knots:[start-1,start+2,end-2,end+1].map((s,j)=>[...xy(s,0),j===0||j===3?0:.91])};
+      const lane={trestle:true,knots:[start-.5,start+2,end-2,end+.5].map((s,j)=>[...xy(s,0),j===0||j===3?0:.91])};
       for(let t=0;t<width;t++)for(let s=start-1;s<=end+1;s++){
         const [x,y]=xy(s,t),i=index(x,y);
-        if(m.regionalLanes.has(i)||m.occ.has(i)||m.bridgeWater.has(i))throw Error('Reserved crossing at '+x+','+y);
         m.regionalLanes.set(i,lane);
-        if(s<start||s>end)continue;
-        m.trestles.set(i,walk);
-        m.t[i]=6;m.keep[i]=1;m.solid[i]=0;
+        if(s<start||s>end){
+          if(!wet.has(i))continue;
+          // A staggered bank sometimes ends one plank beyond the ramp.
+          // Finish it flat on its own lane without a tall timber wall.
+          m.trestleEnds.set(i,{alongX,across:across+t,width:1,start:s});
+        }else m.trestles.set(i,walk);
         m.regionalDecks.add(i);m.regionalGradeCells.add(i);
         m.regionalWet.add(i);m.regionalWaterUnder.add(i);
         m.regionalGrade.set(i,regionalLaneGrade(lane,x,y));
       }
     }
-    for(let x=1098;x<=1140;x++)restore(x,2028);
-    path([[1097,2028],[1097,2029],[1100,2029],[1100,2030],[1108,2030],[1108,2031],[1116,2031],[1116,2032],[1122,2032]]);
-    path([[1138,2032],[1139,2032],[1139,2031],[1140,2031],[1140,2030],[1141,2030],[1141,2028]]);
-    span(true,1123,1137,2032,1);
-    for(let x=1237;x<=1279;x++)for(let y=1640;y<=1650;y++)restore(x,y);
-    path([[1236,1650],[1236,1643],[1237,1643],[1237,1640],[1243,1640],[1243,1639],[1278,1639]]);
-    span(false,1287,1310,1512,2);
-    span(false,2294,2311,1652,2);
   }
 
   function regionalDesignLayers(list,x0,y0,x1,y1) {
@@ -366,7 +411,7 @@
       if(map.marketDrawbridge?.cells.has(i))continue;
       if(!z&&!deck&&!lanes.has(i))continue;
       if(map.t[i]===4)continue;
-      const span=deck&&map.trestles?.get(i);
+      const span=deck&&(map.trestles?.get(i)||map.trestleEnds?.get(i));
       if(span){
         if((span.alongX?y:x)===span.across)
           trestleLayers(list,pr,span,span.alongX?x:y);

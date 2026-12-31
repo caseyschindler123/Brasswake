@@ -9,6 +9,20 @@ const Services = require(sourcePath('world_services'));
 const Adventurers = require('../../src/adventurers');
 const World = require('../../src/world');
 
+test('Boardwalks pair staggered flooded roads and require two clear approaches',()=>{
+  const {roadSpans}=require('../../src/world/water_depth');
+  const seven=[43,44,45,46,47,48,49],all=()=>true;
+  const spans=(cells,landing=all)=>roadSpans(new Set(cells),20,landing);
+  assert.deepEqual(spans(seven.slice(1)),[],'short crossing');
+  assert.deepEqual(spans(seven,i=>i!==42),[],'blocked landing');
+  assert.deepEqual(spans([...seven,...seven.slice(1,-1).map(i=>i+20)]),
+    [{alongX:true,start:4,end:8,across:2,width:2}]);
+  assert.deepEqual(spans(seven.map(i=>(i-40)*20+2)),
+    [{alongX:false,start:3,end:9,across:2,width:1}]);
+  assert.deepEqual(spans([...seven,51,52,53,54,55,56,57]),
+    [{alongX:true,start:3,end:9,across:2,width:1}],'cannot double-book a landing');
+});
+
 test('An overlapping ridge walk reuses full-resolution stone and bounds retention',()=>{
   const source=require('node:fs').readFileSync(sourcePath('scene_b'),'utf8');
   const draws=[],project=[],blits=[];
@@ -237,7 +251,44 @@ test('continuous movement respects a furnished entry, solid walls and a newly oc
   assert.ok(actor.fy>3);
 });
 
-test('continuous sample ridges use fixed courses and leave the valley open', () => {
+test('joined ridges share overlapping stamps, preserve regional borders and bound the working set', () => {
+  const {ridgeGroups,indexRanges,visibleRanges}=require(sourcePath('mountain_terrain'));
+  const stride=192, rock=(r,x,n)=>({r,cells:Array.from({length:n},(_,i)=>stride*21+x+i)});
+  const a=rock(7,14,5),b=rock(7,27,4),c=rock(7,18,9),d=rock(6,31,6);
+  const bodies=ridgeGroups([a,b,c,d],stride);
+  assert.equal(bodies.length,2);
+  const high=bodies.find(body=>body.r===7);
+  assert.equal(high.base.size,17);
+  assert.deepEqual([high.x,high.y,high.w,high.h],[14,22,17,1]);
+  const chain=ridgeGroups(Array.from({length:25},(_,j)=>rock(5,10+j*6,6)),stride);
+  assert.ok(chain.length>1 && chain.every(body=>body.w<=64));
+  const bins=indexRanges(chain);
+  assert.ok([...visibleRanges(bins,12,20,13,22)].length<chain.length);
+  for(const body of chain){
+    const visible=[...visibleRanges(bins,body.x,20,body.x+body.w,22)];
+    assert.equal(visible.filter(b=>b===body).length,1);
+  }
+});
+
+test('a rear slope thickens in open ground but cannot seal a pass or move a landing', () => {
+  const {thickenRidge}=require(sourcePath('mountain_terrain'));
+  const stride=32, c=stride*10+10;
+  const probe=(fixed,protectedCell=false)=>{
+    const base=new Set([c+1,c+stride,c+stride+1]);
+    const occupied=new Set([...fixed,...base]);
+    const free=i=>i===c&&!protectedCell;
+    thickenRidge(base,stride,free,i=>!occupied.has(i),i=>occupied.add(i));
+    return base.has(c);
+  };
+  assert.equal(probe([]),true);
+  assert.equal(probe([c-stride-1]),false,'the turn around the northwest corner must remain reachable');
+  assert.equal(probe([],true),false);
+  const pass=new Set([c+1,c+2,c-1]);
+  thickenRidge(pass,stride,i=>i===c,i=>!pass.has(i),()=>assert.fail('opened a wall across a pass'));
+  assert.equal(pass.has(c),false);
+});
+
+test('continuous ridges use fixed courses and leave the valley open', () => {
   const terrain=require(sourcePath('mountain_terrain'));
   const cells=[];
   for(let x=8;x<24;x++)for(let y=5;y<28;y++)if(y<13||y>16)cells.push(y*64+x);
