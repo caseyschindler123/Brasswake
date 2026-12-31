@@ -1,6 +1,6 @@
 {
   "live": "5acaf949196730f971ba6d8e21a15fcad3cfe312",
-  "inputs": "da84b7a33429bd1f33b112e89891963f546a1676dcdfcf8de8a163732030961b",
+  "inputs": "af7cd014c7f4203a85004d40a2edcae1e90bfb58974db19f788f039c062e3ad2",
   "templates": [
     {
       "guide": "assets",
@@ -19,7 +19,7 @@
     }
   ],
   "dialogue": {
-    "revision": "b14e6a3dee92b02f8ae80fbe0c27edf538b1e83150c5f010c3143ac69b7961a1",
+    "revision": "c8ea74f005968df624f6f2a770d8d5f2c0b1e23eccac1662e2619b39d170e108",
     "unaffected": "The changes are confined to drawing, observation, route preparation, existing combat state, fishing geometry, checkpoint recovery and SQL connection lifetime. No scripted text, speakers, choices or consequences of a dialogue branch change."
   },
   "changes": [
@@ -33,7 +33,7 @@
       "guide": "artwork/field.md",
       "before": "",
       "after": "A late copy never replaces an existing frame",
-      "why": "Five common coastal walking rows are an optional smaller copy of existing pixels. The original atlas stays available if loading fails or play begins early."
+      "why": "Six common coastal walking rows are an optional smaller copy of existing pixels. The original atlas stays available if loading fails or play begins early."
     },
     {
       "paths": [
