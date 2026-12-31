@@ -91,3 +91,27 @@ test('Empty prompts keep progressive examples, prices and the explicit full-answ
   assert.equal(text(Assist.reveal(two,reference,offer,{confirmFull:true})),reference);
   assert.equal(Assist.reveal(Assist.update(two,{sql:'select 1'}),reference,offer,{confirmFull:true}),null);
 });
+
+test('A lone literal cannot supply a requested column list, but matching constants survive', () => {
+  const answer = 'SELECT [No.], [Amount] FROM [Sales Header] ORDER BY [Amount] DESC LIMIT 3';
+  for (const literal of ['7', "'draft'"]) {
+    const input = 'SELECT /* keep */ ' + literal;
+    const one = apply(start(input), answer);
+    assert.equal(text(one),'SELECT /* keep */ ⟦columns⟧ FROM [Sales Header] ORDER BY ⟦sort order⟧ LIMIT 3');
+    assert.equal(text(Assist.toggle(one)),input);
+  }
+  const constant = 'SELECT 7 FROM customers ORDER BY city LIMIT 3';
+  assert.equal(text(apply(start(constant),constant)),constant);
+});
+
+test('Near-bank fishing keeps both editable fields when the draft supplies no requested columns', () => {
+  const {BOUNTIES} = require('../../src/quests');
+  const casts = BOUNTIES.filter(b => b.r === 1);
+  assert.ok(casts.length);
+  for (const high of [false,true]) for (const cast of casts) {
+    const rng = {int:(lo,hi)=>high ? hi : lo,pick:list=>list.at(high ? -1 : 0)};
+    const answer = cast.gen(rng,'fishing').sql;
+    const draft = text(apply(start('SELECT 7'),answer));
+    assert.ok((draft.match(/⟦[^⟧]+⟧/g) || []).length >= 2,answer + ' produced ' + draft);
+  }
+});

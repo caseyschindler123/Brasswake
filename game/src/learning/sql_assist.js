@@ -295,6 +295,15 @@ const SqlAssist = (() => {
       return {start:end, end, text:(comma ? ', ' : ' ') + (marker || body.slice(next.start))};
     }
 
+    // A lone constant cannot stand in for a requested set of fields. Keep
+    // surrounding comments and leave constant answers and expressions alone.
+    const literal = token => Number.isFinite(Number(token.text)) || token.text.startsWith("'");
+    if (clause === 'SELECT' && tokens.length === 1 && literal(tokens[0]) &&
+        (want.some(token => token.key === ',' && token.depth === 0) ||
+         want.length === 1 && (want[0].key === '*' || identifier(want[0])))) {
+      return {start:tokens[0].at, end:tokens[0].end, text:marker || body};
+    }
+
     // Find an isolated hole or typo with matching neighbours on both sides.
     let a = have.length - 1, b = want.length - 1;
     while (a >= i && b >= i && have[a].key === want[b].key) { a--; b--; }

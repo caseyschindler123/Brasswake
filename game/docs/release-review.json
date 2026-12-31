@@ -1,6 +1,6 @@
 {
   "live": "d2d17653482831709e2892fe0705fbae323cec4b",
-  "inputs": "b199d08c59429766da70a77d0bc60623a442d48b03bc7b7fd94978ff5687c7bc",
+  "inputs": "e5ee42e84b5fdc6a27fca416bb812245161513bfc39ab388dbf9829dddd340ac",
   "templates": [
     {
       "guide": "menus",
@@ -19,7 +19,7 @@
     }
   ],
   "dialogue": {
-    "revision": "d4c68bdb0506a42e4a417ff183735307f08adde899811119271ceace66bb1aca",
+    "revision": "3a153d091391db362850f8c3d3bda3424d2a9afdd1a4d3138c5256b1fbcd16d1",
     "unaffected": "Only input, inventory presentation, SQL hints and a dungeon overlay change. The banker conversation and guide steps keep their words and outcomes. The service check follows the existing gold lesson into the tower invitation."
   },
   "changes": [
@@ -64,7 +64,7 @@
       "guide": "systems/sql-mastery.md",
       "before": "",
       "after": "On a single SELECT, the first two hints keep matching columns, expressions, table aliases and comments.",
-      "why": "Assist tests cover partial SELECTs, aliases, comments, ambiguous drafts and confirmed reveal. Checked the workbench, learning guidance, costs and the attack journey. A conservative edit can leave work to finish rather than infer an answer for an unfamiliar query."
+      "why": "The attack, near-bank fishing and Assist checks cover aliases, comments, an isolated literal instead of requested columns, editable fields, draft recovery and full reveal. Checked workbench and SQL mastery guidance. Ambiguous drafts keep their own text and receive a clue."
     },
     {
       "paths": [
