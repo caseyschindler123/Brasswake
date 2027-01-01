@@ -7,7 +7,7 @@ async function run(ctx){
   const {page,log}=ctx, {use}=controls(ctx);
   const progression=account().worlds[0].slots[0].progression;
   progression.xp=667; // The individual skill ceiling reaches 50 at level five.
-  const play=await enter(ctx,'Alder',{gold:5000,gscr:2,progression,sk:{swords:50,healing:30}});
+  const play=await enter(ctx,'Alder',{gold:5000,gscr:2,progression,sk:{swords:45,healing:30}});
   // Stage the lawful kill's cargo only. Use the real seller, settlement,
   // live specialist, physical buttons, inventory, device writer and reload.
   const posted=await page.evaluate(()=>{
@@ -106,7 +106,7 @@ async function run(ctx){
   await use(tome('axes'));
   await review.waitFor();
   assert.equal(await confirm.getAttribute('aria-disabled'),'true');
-  assert.match(await review.innerText(),/Requires rank 50/);
+  assert.match(await review.innerText(),/Requires rank 45/);
   await use(review.locator('[data-menu-action="back"]'));
   await use(tome('swords'));
   await review.waitFor();
@@ -124,7 +124,7 @@ async function run(ctx){
   await review.getByText(/save could not be written/i).waitFor();
   assert.deepEqual(await page.evaluate(()=>[__bw.S.gold,!!__bw.S.tomeSkills?.swords]),[bought[0],false]);
   await use(confirm);
-  await review.getByText('Bought Swordsmanship Tome for 1000 gold.').waitFor();
+  await review.getByText('Bought Swordsmanship Tome for 500 gold.').waitFor();
   await use(review.locator('[data-menu-action="back"]'));
   await use(tome('swords'));
   assert.equal(await confirm.getAttribute('aria-disabled'),'true');
@@ -133,7 +133,7 @@ async function run(ctx){
   assert.deepEqual(await page.evaluate(key=>{
     const hero=JSON.parse(localStorage.getItem(key)).worlds[0].slots[0];
     return [hero.gold,hero.tomeSkills.swords];
-  },key),[bought[0]-1000,true]);
+  },key),[bought[0]-500,true]);
   await use(stall.locator('[data-menu-section="services"]'));
   await use(stall.locator('[data-menu-action="service"][data-menu-target="field.reports"]'));
   const reports=page.locator('[data-menu-page="field.reports"]:visible');
@@ -148,7 +148,7 @@ async function run(ctx){
   assert.deepEqual(await page.evaluate(key=>{
     const w=JSON.parse(localStorage.getItem(key)).worlds[0];
     return [w.slots[0].gold,w.slots[0].gscr,w.worldMarket.stock['1:scroll'].lot.store];
-  },key),[bought[0]-1000+75,1,'gscr']);
+  },key),[bought[0]-500+75,1,'gscr']);
 }
 
 module.exports={name:'secondhand-counter',localOnly:true,run,timeout:120000};

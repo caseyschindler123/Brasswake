@@ -358,8 +358,8 @@
       placeLessonActor(dock,{kind:'reidtamsin',lessonRole:'tamsin',solid:0,name:'Tamsin',sub:'Deckhand, the Marigold'},true);
     }
     // Keep the cat on the public quay, clear of the boarding contact on the north apron.
-    placeLessonActor(tile(296,940),{kind:'fieldcat',lessonRole:'dockcat',species:'a11',life:1,
-      name:'Dock Cat',sub:'Inspect',solid:0,sprite:'a11'});
+    if(dock)placeLessonActor([dock[0]+4,dock[1]+5],{kind:'fieldcat',lessonRole:'dockcat',species:'a11',life:1,
+      name:'Dock Cat',sub:'Inspect',solid:0,sprite:'a11'},true);
     const workshop=assignments.find(({spec})=>spec.id===7)?.b;
     if(workshop){
       const [,u,v,w,h]=workshop.measuredLevel.fit.find(f=>f[5]==='bench');

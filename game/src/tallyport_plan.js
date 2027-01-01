@@ -212,7 +212,7 @@ const TallyportPlan = ((geography, townPlan) => {
             ["Sword counter", 6, 4, 1, 2, "desk:weaponsmith"],
             ["Armor counter", 6, 0, 1, 2, "desk:armorer"]
           ]),
-      ], {refit:{x:1003,y:2116,w:9,h:6,doors:[["E",1,2,"Cart doors"]]}}),
+      ], {signWallOffset:3.06,refit:{x:1003,y:2116,w:9,h:6,doors:[["E",1,2,"Cart doors"]]}}),
     parcel(8, "Harbour Provisioners", 340, 936, 6, 5, [341,916],
       [["S",2,1,"Customers"],["E",1,1,"Stock"]], [
         level("Ground", 2.4,
@@ -658,7 +658,7 @@ const TallyportPlan = ((geography, townPlan) => {
     // Apply the trade lots in world coordinates only after those translations.
     if(b.refit){
       const {x,y,w,h,doors}=b.refit;
-      return parcel(b.id,b.name,x,y,w,h,tile(...b.old),doors,b.levels,{seedSize:[b.w,b.h]});
+      return parcel(b.id,b.name,x,y,w,h,tile(...b.old),doors,b.levels,{seedSize:[b.w,b.h],signWallOffset:b.signWallOffset});
     }
     const [sx,sy]=riverSetbacks.get(b.id)||[shifts.get(b.id)||0,0];
     const [u,v]=tile(b.x,b.y);

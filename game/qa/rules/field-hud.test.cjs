@@ -202,6 +202,29 @@ test('regional barriers probe only marked endpoints, including the intermediate 
   assert(!clear(m,2,1,2,2));
 });
 
+test('A dry bridge passage is a separate route from the deck and the channel',()=>{
+  const src=fs.readFileSync(sourcePath('scene_regional_grade'),'utf8');
+  const clear=new Function('regionalCellGrade','Movement',src.slice(src.indexOf('  function regionalPartitionClear'),
+    src.indexOf('  function regionalRetainingFace'))+';return regionalGradeClear')(
+    (m,x,y)=>m.regionalGrade.get(Math.round(x)+Math.round(y)*m.w)||0,{radius:.2});
+  for(const vertical of [true,false]){
+    const at=(x,y)=>vertical?x*10+y:x+y*10,ends=[at(2,1),at(2,4)];
+    const opening={vertical,along:2,ends},lane={},cells=[at(2,2),at(2,3),at(3,2)];
+    const m={w:10,regionalGrade:new Map(cells.map(i=>[i,3])),regionalLanes:new Map(cells.map(i=>[i,lane])),
+      bridgePassages:new Map(cells.slice(0,2).map(i=>[i,opening]))};
+    const step=(x,y,u,v,walker={},wet=false)=>clear(m,...(vertical?[y,x,v,u]:[x,y,u,v]),wet,walker);
+    const below={underBridge:opening};
+    assert(step(2,1,2,2)&&step(2,4,2,3));
+    assert(step(2,2,2,1,below)&&step(2,3,2,4,below));
+    assert(step(2,2,2,3,below)&&step(2,3,2,2,below));
+    assert(!step(2,1,2.4,2)&&!step(2,2,2.4,2,below));
+    assert(!step(2,2,3,2,below)&&step(2,2,3,2));
+    assert(!step(2,2,2,1)&&!step(2,1,2,2,{},true));
+    assert(!step(3,1,3,2)&&!step(3,1,2,2));
+    assert(!step(2,1,2,2,null));
+  }
+});
+
 test('Painted banks share projected source samples across chunk joins and keep the ordinary terrain fallback',()=>{
   const terrain=require(sourcePath('terrain_edges'));
   const w=36,m={w,h:w,t:new Uint8Array(w*w),b:new Uint8Array(w*w),waterBed:new Uint8Array(w*w)};
@@ -896,7 +919,7 @@ test('Phone lab variants change independent world passes and leave the hero, occ
     const CharacterField={warm:async look=>{events.push(look===hero?'hero':'npc');return [true]}};
     function tick(dt){
       const locked=false,updatePilgrimageWatch=()=>events.push('tournament');
-      const guideStep=noop,reidLessonStep=noop,combatStep=()=>events.push('combat');
+      const guideStep=noop,reidLessonStep=noop,stepDockCat=noop,combatStep=()=>events.push('combat');
       const stepStreetHours=()=>events.push('street'),stepAdventurers=()=>events.push('travel');
       const stepTownWatch=noop,stepWidowVisit=noop,stepBlackwakeSuspicion=noop,updateWildActivity=noop;
       const regionalResidentStep=()=>{events.push('resident');return false};
@@ -1451,6 +1474,6 @@ test('town signs use whole, distinct paintings and advertise services without a 
   }
   assert.equal(boards.size,8);
   const shared=signs.inspect({type:'cartographer',types:['cartographer','books'],r:4,name:'Four Fords Map Room'});
-  assert.deepEqual(shared.services,['Consult charts and buy maps','Buy tomes and field guides','Trade technique pages']);
+  assert.deepEqual(shared.services,['Consult charts and buy maps','Buy tomes and field pages','Trade technique pages']);
   assert.equal(shared.board,null);
 });

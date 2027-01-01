@@ -4,6 +4,8 @@
 
 ## Eight-town revision
 
+A street counter occupies its own cell even when the attendant uses a human sprite. Reserve the footprint before choosing a customer square. Check all eight towns from the public side and keep that square clear of roofs, doors and stair approaches. In Tallyport the Harbour Workshop sign hangs on the jamb of the double cart doors. The Dock Cat strolls around a two-by-two patch on the public quay, pauses near a visitor and keeps the boarding contact open. Keep her lesson identity and guide entry together.
+
 The [approved town survey](../src/pilgrimage_town_plan.js) gives new addresses and public walks for the [verified release](RELEASE_HISTORY.md#pilgrimage). Use the original measured lots for identity and the destination register for placement. Survey both leaves of wide doors, the walking space beyond each threshold and the return trip from upper floors. The turn above the Kell hall drop leads to side stairs. Keep all three steps outside Tallyport Maps clear. Set the street approach, board and rail opening together at each stadium. Check both the daily street and a tournament in progress before accepting a site.
 
 ## Released survey
@@ -289,6 +291,10 @@ For a home built outside its region use the blueprint style in both preview and 
 The [approved survey](atlas/2026-12-05-eight-walks.html) supersedes the [earlier atlas](atlas/2026-12-05-town-atlas.html). Validate the survey with the [reviewer](atlas/review-eight-walks.cjs) and run the [compiler](atlas/compile-eight-walks.cjs) with --check from any directory. The generated header preserves the compiler’s original path for byte compatibility. Historical source labels in art manifests refer to their original revisions. Use Git at 00855c2d for original provenance and [field art](artwork/field.md) for current references.
 
 ## Decision log
+
+- 2027-01-01. Place solid counters beside the actual roads fitted for this world. A reserved route includes both shoulders and the two corner cells of each diagonal step. If an existing pitch conflicts, refit it locally before recording directions and keep its awning, sign and customer approach together. Verify all 135 routes and every street counter in the same world.
+
+- 2027-01-01. Block market stands independently of ordinary passersby, anchor the workshop sign to its refitted door and move the Dock Cat to the open quay.
 
 - 2027-01-01. Give each business one complete square painting and share its emblem with the map.
 

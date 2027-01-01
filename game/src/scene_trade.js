@@ -131,8 +131,8 @@
   function fitTradeCounters(m,reachable){
     const lots=new Map(m.blds.map(b=>[b.plan?.id,b]));
     const occupied=new Set(m.ents.concat(m.props).map(e=>e.y*m.w+e.x));
-    // An innkeeper is solid. Preserve the fitted road, shoulders and both
-    // corner cells used by each diagonal step when choosing a serving hatch.
+    // Preserve the fitted road, shoulders and both corner cells used by
+    // each diagonal step when placing solid counters and serving hatches.
     const roads=new Set();
     for(const {path,area} of m.worldRouteLedger.values()){
       for(const [x,y] of area)roads.add(y*m.w+x);
@@ -168,7 +168,7 @@
         return e;
       }
       function hire(role,b,anchor,side){
-        const pitch=harbourCounter(m,b,role)||tradePitch(m,b,anchor,side,reachable,occupied);
+        const pitch=harbourCounter(m,b,role)||tradePitch(m,b,anchor,side,reachable,occupied,b?null:roads);
         if(!pitch)throw Error('No staffed counter for '+town+' '+role);
         const {x,y,room,customer}=pitch;
         occupied.add(y*m.w+x);occupied.add(customer[1]*m.w+customer[0]);
@@ -220,21 +220,33 @@
         continue;
       }
       const stall=local.find(e=>e.kind==='stallkeep');
+      // Markets predate the fitted route ledger. Retain their usual spots
+      // unless a counter would obstruct the actual walk in this world.
+      function marketStaff(e,role){
+        const cell=e.y*m.w+e.x;
+        if(roads.has(cell)||m.occ.has(cell)&&m.occ.get(cell)!==e){
+          const pos=tradePitch(m,null,e,-1,reachable,occupied,roads);
+          if(!pos)throw Error('No roadside counter for '+town+' '+role);
+          const awning=e===stall&&m.props.find(p=>p.kind==='stall'&&p.x===e.x&&p.y===e.y);
+          sit(m,e,pos.x,pos.y);e.fx=e.x;e.fy=e.y;
+          if(awning){
+            awning.x=e.x;awning.y=e.y;
+            if(awning.measuredBox)awning.measuredBox=[e.x,e.y,1,1];
+          }
+          e.tradeCustomer=pos.customer;
+          occupied.add(e.y*m.w+e.x);
+          occupied.add(pos.customer[1]*m.w+pos.customer[0]);
+        }
+        return staff(e,role);
+      }
       if(town!==1)m.props.push({kind:'stall',x:stall.x,y:stall.y,r:town,solid:0});
       const market=[];
       for(const [kind,role] of Object.entries({stallkeep:'stallkeeper',farmmarket:'farm',farmnursery:'nursery',
         ferry:'ferry'})){
         const e=local.find(e=>e.kind===kind);
         if(!e)continue;
-        if(role==='farm'&&m.occ.has(e.y*m.w+e.x)){
-          const pos=tradePitch(m,null,e,-1,reachable,occupied);
-          if(pos){
-            sit(m,e,pos.x,pos.y);e.fx=e.x;e.fy=e.y;
-            e.tradeCustomer=pos.customer;occupied.add(pos.y*m.w+pos.x);
-          }
-        }
-        staff(e,role);
-        if(role!=='ferry')market.push(e);
+        if(role==='ferry')staff(e,role);
+        else market.push(marketStaff(e,role));
       }
       m.tradeStalls.push({type:'market',e:stall,team:market});
       if(town===1){
@@ -251,13 +263,24 @@
       }
       if(town===8){
         const team=local.filter(e=>e.kind==='specialist'&&Number.isInteger(e.specialty));
-        for(const e of team){staff(e,grand[e.specialty]);e.tradeMarket=true;}
+        for(const e of team){marketStaff(e,grand[e.specialty]);e.tradeMarket=true;}
         const fish=team.find(e=>e.tradeRole==='fishmonger');
         team.push(hire('tackle',null,fish,1));
         m.tradeStalls.push({type:'market',e:fish,team,grand:true});
       }
     }
     fitRegionalShops(m,reachable);
+    // A counter stays put even though the attendant uses the human renderer.
+    // Reserve it before selecting any customer squares, so a neighbouring
+    // pitch cannot use a second shop's counter as its public approach.
+    for(const {team} of m.tradeStalls)for(const e of team){
+      if(e.venueId||e.shopDesk)continue;
+      const cell=e.y*m.w+e.x;
+      if(m.occ.has(cell)&&m.occ.get(cell)!==e)throw Error('Occupied stall at '+[e.x,e.y]);
+      e.streetCounter=true;
+      e.solid=1;
+      m.occ.set(cell,e);
+    }
     // Keep visitors, door landings and the watch clear of open counters.
     for(const {team} of m.tradeStalls)for(const e of team){
       if(e.venueId)continue;

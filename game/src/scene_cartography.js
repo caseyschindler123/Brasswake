@@ -996,38 +996,18 @@
   function cartographyMap(mask, maps, previewRegion = 0, revision) {
     if (!world?.chartSource || !world.cartography) return null;
     const chart = world.cartography, w = world.w, h = world.h;
-    let rights = 0;
-    for (let r = 1; r <= 8; r++) if (maps && maps[r] === true) rights |= 1 << r;
-    let cache = previewRegion ? chart.preview : chart.mapCache;
-    const ice = world.hydrology?.ice, privateKnown=!!host.blackwakeKnown?.();
-    if (cache && cache.privateKnown===privateKnown&&cache.ice === ice && cache.region === previewRegion && (previewRegion ||
-      (revision !== undefined && cache.revision === revision && cache.mask === mask && cache.rights === rights))) return cache.canvas;
+    // The ink layer is personal. The geography underneath it is shared and
+    // never needs repainting for a new sighting, route, or regional survey.
+    const key=previewRegion?'preview':'mapCache';
+    let cache=chart[key];
+    const ice=world.hydrology?.ice, privateKnown=!!host.blackwakeKnown?.();
+    const full=!cache||cache.privateKnown!==privateKnown;
+    if(!full && cache.ice===ice)return cache.canvas;
     if(!cache){
       const canvas=mk(w,h);
-      cache={canvas,ctx:canvas.getContext('2d')};
-      if(previewRegion)chart.preview=cache;else chart.mapCache=cache;
+      cache=chart[key]={canvas,ctx:canvas.getContext('2d')};
     }
-    const size=Cartography.cellSize,cols=Math.ceil(w/size);
-    const groups=Math.ceil(cols*Math.ceil(h/size)/6);
-    const full=cache.privateKnown!==privateKnown||cache.region!==previewRegion||cache.mask!==mask||cache.rights!==rights||!cache.previous;
-    let left=w,top=h,right=0,bottom=0;
-    if(full||previewRegion){
-      left=top=0;right=w;bottom=h;
-      if(!previewRegion)cache.previous=mask?.slice()||new Uint8Array(groups);
-    }else{
-      for(let group=0;group<groups;group++){
-        const bits=mask?.[group]||0,changed=cache.previous[group]^bits;
-        if(!changed)continue;
-        cache.previous[group]=bits;
-        for(let bit=0;bit<6;bit++){
-          if(!(changed&(1<<bit)))continue;
-          const cell=group*6+bit,x=cell%cols*size,y=Math.floor(cell/cols)*size;
-          if(y>=h)break;
-          left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x+size);bottom=Math.max(bottom,y+size);
-        }
-      }
-      right=Math.min(right,w);bottom=Math.min(bottom,h);
-    }
+    let left=full?0:w, top=full?0:h, right=full?w:0, bottom=full?h:0;
     if (!full && cache.ice !== ice) {
       for (const [before,after] of [[cache.ice,ice],[ice,cache.ice]]) {
         if (!before) continue;
@@ -1045,26 +1025,12 @@
     const image=right>left&&bottom>top&&cache.ctx.createImageData(right-left,Math.min(chartBandHeight,bottom-top));
     if(image)for(let y0=top;y0<bottom;y0+=image.height){
       const rows=Math.min(image.height,bottom-y0),bytes=image.data;
-      // Without a survey, a strip with no explored cells is opaque black.
-      // Include partially covered rows and groups at both edges.
-      if(!previewRegion&&!rights){
-        const limit=Math.ceil(Math.ceil((y0+rows)/size)*cols/6);
-        let group=Math.floor(Math.floor(y0/size)*cols/6);
-        while(group<limit&&!mask?.[group])group++;
-        if(group===limit){
-          cache.ctx.fillStyle='#000';
-          cache.ctx.fillRect(left,y0,right-left,rows);
-          continue;
-        }
-      }
       chartPixels(world.chartSource,image,left,y0,rows);
       let p=0;
-      for(let y=y0;y<y0+rows;y++){
-        const cellRow=Math.floor(y/size)*cols;
+      if(privateKnown||ice?.size)for(let y=y0;y<y0+rows;y++){
         for(let x=left;x<right;x++,p+=4){
-          const i=y*w+x,privateTile=blackwakeChartCell(world,x,y,i);
-          const r=privateKnown?world.reg[i]:privateTile?.region??world.reg[i],cell=cellRow+Math.floor(x/size);
-          if(privateKnown&&privateTile){
+          const i=y*w+x;
+          if(privateKnown&&blackwakeChartCell(world,x,y,i)){
             const rgb=privateColours[world.t[i]];
             if(rgb){bytes[p]=rgb[0];bytes[p+1]=rgb[1];bytes[p+2]=rgb[2];}
           }
@@ -1075,20 +1041,11 @@
               bytes[p]=hole?34:195; bytes[p+1]=hole?69:224; bytes[p+2]=hole?88:233;
             }
           }
-          if(!previewRegion&&((mask?.[Math.floor(cell/6)]||0)&(1<<(cell%6))))continue;
-          if(previewRegion?r!==previewRegion:!(rights&(1<<r))){
-            bytes[p]=bytes[p+1]=bytes[p+2]=0;bytes[p+3]=255;
-            continue;
-          }
-          const luma=.30*bytes[p]+.59*bytes[p+1]+.11*bytes[p+2];
-          bytes[p]=bytes[p]*.25+luma*.3+14;
-          bytes[p+1]=bytes[p+1]*.25+luma*.3+16;
-          bytes[p+2]=bytes[p+2]*.25+luma*.3+18;
         }
       }
       cache.ctx.putImageData(image,left,y0,0,0,image.width,rows);
     }
-    Object.assign(cache, { mask, rights, revision, region: previewRegion, privateKnown });
+    cache.privateKnown=privateKnown;
     return cache.canvas;
   }
 
@@ -1240,41 +1197,24 @@
         const ctx=c.getContext('2d');
         return ctx&&!ctx.isContextLost?.();
       };
-      const pair=kind==='miniDetail'&&cache&&reusable(cache.terrain)&&reusable(cache.image)?cache:null;
+      const pair=(kind==='miniDetail'||kind==='streetDetail')&&cache&&reusable(cache.terrain)&&reusable(cache.image)?cache:null;
       if(pair)chart[kind]=null;
       const terrain=localChartTerrain(world,bounds,scale,pair?.terrain);
       const image=pair?.image||mk(terrain.width,terrain.height);
       if(pair)image.getContext('2d').clearRect(0,0,image.width,image.height);
       cache={bounds,scale,privateKnown,ice:world.hydrology?.ice,lastBuilding,buildingCount:world.blds.length,terrain,image};
     }
-    let rights=0;
-    for(let r=1;r<=8;r++) if(maps[r])rights|=1<<r;
-    if(cache.mask===mask&&cache.revision===revision&&cache.rights===rights)return cache.image;
-    const g=cache.image.getContext('2d');
-    g.drawImage(cache.terrain,0,0);
-    const fog=new Path2D(),survey=new Path2D();
-    for(let y=top;y<bottom;y++) {
-      let start=left,last=0;
-      for(let x=left;x<=right;x++) {
-        const cell=y*world.w+x, oldTile=privateKnown?null:world.blackwake?.original.get(cell);
-        const region=oldTile?.region??world.reg[cell];
-        const shade=x===right||Cartography.exploredAt(mask,x,y)?0:(rights & (1<<region))?1:2;
-        if(shade===last)continue;
-        if(last)(last===2?fog:survey).rect(start-left,y-top,x-start,1);
-        start=x;last=shade;
-      }
+    if(chart[kind]!==cache){
+      cache.image.getContext('2d').drawImage(cache.terrain,0,0);
+      chart[kind]=cache;
     }
-    g.save();g.scale(scale,scale);g.fillStyle='rgba(48,54,58,.50)';g.fill(survey);
-    g.fillStyle='#000';g.fill(fog);g.restore();
-    Object.assign(cache,{mask,revision,rights,url:null});
-    chart[kind]=cache;
     return cache.image;
   }
 
   function townChart(bounds, mask, maps, revision) {
-    const scale=Math.max(1,Math.min(14,Math.floor(1440/Math.max(bounds[2]-bounds[0],bounds[3]-bounds[1]))));
-    const image=localChart(bounds,scale,mask,maps,revision,'townDetail');
-    return world.cartography.townDetail.url ||= image.toDataURL();
+    const scale=Math.max(1,Math.min(5,Math.floor(1080/Math.max(bounds[2]-bounds[0],bounds[3]-bounds[1]))));
+    const image=localChart(bounds,scale,mask,maps,revision,'streetDetail');
+    return image;
   }
 
   function cartographyInsideHome(home) {

@@ -110,6 +110,10 @@ test('Names retain fractional head positions and still yield to overlapping fixt
   plate.x=0;place([person],{left:0,right:28,top:230,bottom:300},null);
   assert.equal(style.pointerEvents,'none');
   assert.match(style.transform,/translate\(23px,/);
+  plate.x=158;plate.y=352;
+  place([person],null,null,[{left:172,right:190,top:305,bottom:341}]);
+  assert.match(style.transform,/translate\(158px,302px\)/);
+  assert.equal(style.pointerEvents,'');
 });
 
 test('Combat controls follow fractional plate centers through lane changes and edge clamps',()=>{
@@ -141,6 +145,11 @@ test('Combat controls follow fractional plate centers through lane changes and e
         'translate('+(target.x+(screen?.dx??0))+'px,'+(y-i*26+(screen?.dy??0))+'px) translate(-50%,-100%)');
     }
   }
+  // The guard's name would cover the Bank face in the first two lanes.
+  targets.length=0;
+  render([actor,other].map((e,i)=>({e,x:158+i*140,y:352,width:86,text:e.id})),null,[],
+    [{left:172,right:190,top:305,bottom:341}]);
+  assert.deepEqual(targets.map(t=>t.y),[287,339]);
 });
 
 test('Road sign letters keep one raster at fractional coordinates and bound retained captions',()=>{

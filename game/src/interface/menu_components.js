@@ -149,6 +149,11 @@ const MenuComponents = (() => {
     };
     state.click = event => {
       const button = event.target.closest?.('button[data-menu-action]');
+      if (state.bankPicker && !button && !state.actions.contains(event.target) &&
+          !root.inert && !root.hidden) {
+        state.actions.querySelector('[data-menu-action="bank-clear"]')?.click();
+        return;
+      }
       const binding = state.bindings.get(button);
       if (!binding?.enabled || !root.contains(button) || button.closest('[hidden]') || root.inert) return;
       event.stopPropagation();
@@ -185,6 +190,7 @@ const MenuComponents = (() => {
             if (!instances.has(root) || root.isConnected === false || root.hidden || root.inert) return;
             measureTabs(state);
             placeActions(state);
+            if (state.bankPicker) placeBankPicker(state);
           });
         });
         state.observer.observe(sections);
@@ -292,7 +298,22 @@ const MenuComponents = (() => {
       const group = region(state.doc, 'div', 'stepper');
       group.setAttribute('role', 'group');
       const reading = region(state.doc, 'div', 'stepper-reading');
-      const value = region(state.doc, 'output', 'stepper-value');
+      const value = region(state.doc, state.bankPicker ? 'input' : 'output', 'stepper-value');
+      if (state.bankPicker) {
+        value.type = 'text';
+        value.inputMode = 'numeric';
+        value.autocomplete = 'off';
+        value.maxLength = 16;
+        value.setAttribute('aria-label','Quantity');
+        value.addEventListener('focus', () => value.select());
+        value.addEventListener('input', () => {
+          const valid = state.bankPicker?.edit(value.value);
+          value.setAttribute('aria-invalid',String(!valid));
+        });
+        value.addEventListener('keydown', event => {
+          if (event.key === 'Enter') value.blur();
+        });
+      }
       value.setAttribute('aria-live', 'polite');
       reading.append(region(state.doc, 'span', 'stepper-label'), value);
       group.append(element(state.doc, 'button'), reading, element(state.doc, 'button'));
@@ -305,7 +326,11 @@ const MenuComponents = (() => {
       const [left, reading, right] = group.children;
       attr(group, 'aria-label', label);
       text(reading.children[0], label);
-      text(reading.children[1], value);
+      if (state.bankPicker) {
+        const field = reading.children[1];
+        if (field.value !== value) field.value = value;
+        field.setAttribute('aria-invalid',String(!/^\d+$/.test(value) || +value < 1 || +value > state.bankPicker.max));
+      } else text(reading.children[1], value);
       setAction(state, left, decrease);
       setAction(state, right, increase);
     });
@@ -808,6 +833,26 @@ const MenuComponents = (() => {
     content.insertBefore(disclosure, beforeList ? columns : message);
   }
 
+  // The bank picker shares the menu's existing resize observer. Keep it beside
+  // the source stack even when rotation changes the order of the compartments.
+  function placeBankPicker({actions, content, inventoryRoot, bankPicker}) {
+    const item = inventoryRoot.querySelector('[data-menu-row][aria-pressed="true"]');
+    if (!item) return;
+    actions.dataset.bankItem = bankPicker.name + (bankPicker.max > 1 ? ' × ' + bankPicker.max : '');
+    const bounds = content.getBoundingClientRect(), source = item.getBoundingClientRect();
+    const width = actions.offsetWidth, height = actions.offsetHeight;
+    const x = source.left - bounds.left, y = source.top - bounds.top;
+    const above = y - height - 4, below = y + source.height + 4;
+    let left = x + (source.width - width) / 2;
+    let top = above >= 0 ? above : below;
+    if (above < 0 && below + height > bounds.height) {
+      left = x > bounds.width / 2 ? x - width - 4 : x + source.width + 4;
+      top = y + (source.height - height) / 2;
+    }
+    actions.style.left = Math.max(0,Math.min(left,bounds.width - width)) + 'px';
+    actions.style.top = Math.max(0,Math.min(top,bounds.height - height)) + 'px';
+  }
+
   function placeActions({ root, doc, actions, content, dock, shortLandscape, hasDock, surface, layout }) {
     const inContent = ['list', 'steppers'].includes(actions.dataset.menuActionLayout);
     // Moving the choices changes a sheet's own height. Measuring it again can
@@ -1046,6 +1091,7 @@ const MenuComponents = (() => {
       : view.actionLayout === 'choices' ? 'choices' : asList ? 'list' : 'bar';
     state.actions.classList?.toggle('menu-ui-choices', view.actionLayout === 'choices');
     state.actions.classList?.toggle('menu-ui-steppers', Boolean(steppers));
+    state.bankPicker = view.inventory?.picker;
     state.hasDock = Boolean(view.dock?.summary || view.dock?.amount || view.dock?.actions?.length);
     placeActions(state);
     if (steppers) renderSteppers(state, state.actions, steppers);
@@ -1150,7 +1196,8 @@ const MenuComponents = (() => {
     state.dock.hidden = state.dockInfo.hidden && state.dockActions.hidden;
     if (!workbench) updateWorkspace(state, view.workspace, view.workspaceLabel);
     const tableSide = tableHeader ? state.workspace.querySelector('.tally-side') : null;
-    const dockParent = tableSide ?? root;
+    const bookPage = page.id === 'bag.guide.entry' ? state.workspace.querySelector('.study-right') : null;
+    const dockParent = bookPage ?? tableSide ?? root;
     const filters = page.id === 'character' && view.section === 'techniques';
     if (filters && !state.topFilters) root.insertBefore(state.dock,content);
     else if (!filters && (state.topFilters || state.dock.parentNode !== dockParent)) dockParent.append(state.dock);
@@ -1160,6 +1207,7 @@ const MenuComponents = (() => {
       detailParent.insertBefore(state.details, tableSide ? state.dock : state.note);
     }
     placeWorkspace(state);
+    if (state.bankPicker) placeBankPicker(state);
     const visible = node => root.contains(node) && !node.closest('[hidden]');
     if (focused && (!visible(focused) || doc.activeElement !== focused)) {
       const remaining = rowNodes();

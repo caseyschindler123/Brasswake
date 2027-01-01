@@ -79,7 +79,7 @@ Searches, retry records and movement credit stay in the scene and never enter a 
 
 ### Finding a shop
 
-**Town trade release.** The [counter register](../../src/scene_trade.js) pairs each surveyed building ID with its [picture sign](../../src/world/service_places.js), merchant roles and stock display. Use the building’s live public door. Walk inside a staffed building and stand on the customer side of the counter. The service button favors that seller over a nearby apprentice or repair bench when contact is clear. Walls and other people still block contact. Outdoor stalls keep their market signs. The counter layout retires the duplicate field book boards. Old Tallyport field book directions lead to the Exchange Bookseller. Aldermoot keeps both staffed Booksellers. Signs use the same symbols at every town, even if the house has a different name. Tap a street sign for services or a Town map pin for the people inside. Paired symbols share a single pin. Nearby pins separate on resize with a line back to the door. A star marks the current [rare horse](movement.md). The Town map grants neither travel nor survey credit. The private harbour requires discovery.
+**Town trade release.** The [counter register](../../src/scene_trade.js) pairs each surveyed building ID with its [picture sign](../../src/world/service_places.js), merchant roles and stock display. Use the building’s live public door. Walk inside a staffed building and stand on the customer side of the counter. The service button favors that seller over a nearby apprentice or repair bench when contact is clear. Walls and other people still block contact. Outdoor stalls keep their market signs. The counter layout retires the duplicate field book boards. Old Tallyport field book directions lead to the Exchange Bookseller. Aldermoot keeps both staffed Booksellers. Signs use the same symbols at every town, even if the house has a different name. Tap a street sign for services or a shop pin at street scale for the people inside. Paired symbols share a single pin. Nearby pins separate on resize with a line back to the door. A star marks the current [rare horse](movement.md). Zooming in grants no travel or survey credit. The private harbour requires discovery.
 
 **Street layout.** Keep a clear customer tile and an unobstructed diagonal view of each open counter. Center the awning on the Stallkeeper. Tallyport’s Farm Supplier and Stallkeeper stand north of the Exchange. In Aldermoot the two rows of Grand Market counters face the plaza, clear of the avenue and the townhouses. Route customers to the counter or the public door. Put direction posts on dry verges wherever possible. Exclude even the level steps of bridge ramps, doorways, stairs and customer spaces. Tallyport’s carpenter directions begin on dry ground west of the crossing.
 
@@ -143,6 +143,8 @@ Fit the active room in local floor coordinates. Use the same footprint for [proj
 Check the physical approaches with the [town trade journey](../../qa/journey/town-trade.cjs) and its [floor survey](../../qa/journey/regional-shops.cjs). The merchant still controls the same inventory, price and quest action. Tamsin’s tour uses the current public entrances.
 
 ## Decision log
+
+- 2027-01-01. The personal map reveals visited towns’ shop pins at street scale.
 
 - 2026-12-31. Check each public door and outdoor counter in the generated world, move market staff into view, route field book customers to staffed shops, reserve dry sign sites and give dock cargo physical contact.
 

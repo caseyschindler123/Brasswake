@@ -150,16 +150,11 @@ const MenuPlayerHost = (() => {
       if (pages.length) {
         groups.push({ id: 'pages', label: 'Loose pages', items: pages.map(row => ({
           id: 'leaf-' + row.code, name: row.entry.name, icon: 'scroll',
-          actions: [{ id: 'bind-page', label: 'Add to Book', ref: row.code,
-            reason: FieldJournal.owned(context.farm, bookId) ? undefined : 'Find a bookseller for this title.' }]
+          actions: [{ id:'bind-page', label:'Add to Book', ref:row.code }]
         })) });
       }
       const book = bookId ? {
-        ...model.book, id: bookId, title, price: FieldJournal.price,
-        icon: 'art/profession-books/' + cover + '.png',
-        owned: FieldJournal.owned(context.farm, bookId),
-        freeEntryId: id === 'taming' && FieldJournal.canOpen(context.farm, context.actor, bookId, FieldJournal.dockCat)
-          ? FieldJournal.dockCat : undefined
+        id:bookId, title, owned:true, icon:'art/profession-books/' + cover + '.png'
       } : undefined;
       const stashed=(game.bag?.(entry)?.packed||[]).filter(row=>row.kitId===id);
       if(stashed.length)groups.unshift({id:'stowed',label:'Packed supplies',items:stashed.map(row=>{

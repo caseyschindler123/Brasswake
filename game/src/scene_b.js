@@ -4882,7 +4882,7 @@
   }
 
   /* ---------- movement and interaction ---------- */
-  const actorFootprint = e => !!(e && (e.npcLook || combatEntity(e) || e.kind==='stock'));
+  const actorFootprint = e => !!(e && !e.streetCounter && (e.npcLook || combatEntity(e) || e.kind==='stock'));
   const blocked = (x,y,ignore)=>{
     if(x<0||y<0||x>=map.w||y>=map.h)return true;
     const i=y*map.w+x;
@@ -4921,7 +4921,7 @@
     (!map.layout?.diagonal||map.layout.flights.every(stair=>DungeonDiagonal.flightClear(stair,[x,y],[nx,ny])))&&
     DungeonDiagonal.fixtureClear(map.layout,x,y,nx,ny)&&
     venueStairStepClear(x,y,nx,ny)&&
-    (map!==world||P?.venueFloor||onWaterLevel()||bridgeFootClear(map,x,y,nx,ny,Movement.radius))&&
+    (map!==world||P?.venueFloor||P?.underBridge||onWaterLevel()||bridgeFootClear(map,x,y,nx,ny,Movement.radius))&&
     landmarkStepClear(map,x,y,nx,ny,!!P?.venueFloor,map===world&&onWaterLevel(),true)&&householdStepClear(nx,ny,x,y)&&
     !buildingFloorHit(map,P?.venueFloor,x,y,nx,ny,Movement.radius,false,P?.venueSteps,true);
   function playerMovementSlide(x,y,nx,ny){
@@ -5102,16 +5102,20 @@
     FieldProjection.place(murdererTauntLabel,x,y,'top',tallyView?.screen);
   }
 
-  function placeNpcLabels(drawn, status, fixtureAt) {
+  function placeNpcLabels(drawn, status, fixtureAt, signs) {
     let obstructed=false;
     const width=ov.width/dpr;
     for(const speaker of drawn){
       const plate=npcLabels.get(speaker);
       const {label,width:w,height:h}=plate;
-      // Overlap never moves or removes a name. Only the viewport edges may
-      // constrain the anchor. Draw the caller above the other names.
+      // Other names never displace the head anchor. Keep the painted shop
+      // face clear of both the name and the invisible edges of its button.
       const x=clamp(plate.x,w/2+3,width-w/2-3);
-      const bottom=plate.y;
+      let bottom=plate.y;
+      if(signs)for(const sign of signs){
+        if(x+w/2>sign.left-3&&x-w/2<sign.right+3&&bottom>sign.top&&bottom-h<sign.bottom&&sign.top>=h+3)
+          bottom=sign.top-3;
+      }
       const top=bottom-h,left=x-w/2,right=x+w/2;
       // Keep the text and hit box together at the projected head. A whole
       // CSS pixel can span several of the world canvas's motion steps.
@@ -5524,6 +5528,7 @@
     if(!freezeNpcs){
       guideStep(dt);
       reidLessonStep(dt);
+      if(map===world&&!locked)stepDockCat(dt);
     }
     combatStep(dt);
     if(!freezeNpcs){
@@ -5784,24 +5789,36 @@
   let heroPaintImage=null;
 
   function placeFieldGuideCat(m,reachable) {
-    const cat=m.ents.find(e=>e.kind==='fieldcat');
-    const contacts=m.ents.filter(e=>e!==cat&&e.r===1&&Math.hypot(e.x-296,e.y-942)<=18);
-    const open=(x,y)=>reachable[y*m.w+x]&&chartOpen(m,x,y)&&!m.doorApproaches?.has(y*m.w+x);
-    // Set the cat on the quayside between the two piers, away from boarding contacts.
-    for(let distance=0;distance<=12;distance++){
-      for(let dx=-distance;dx<=distance;dx++){
-        const x=296+dx,dy=distance-Math.abs(dx);
-        for(const y of dy?[942+dy,942-dy]:[942]){
-          if(!open(x,y)||!chartSteps.some(([i,j])=>open(x+i,y+j))||
-            contacts.some(e=>Math.hypot(e.x-x,e.y-y)<3))continue;
-          if(cat)Object.assign(cat,{x,y,fx:x,fy:y,lessonRole:'dockcat'});
-          else addEnt(m,{kind:'fieldcat',lessonRole:'dockcat',x,y,r:1,name:'Dock Cat',sub:'Inspect',
-            sprite:'a11',species:'a11',life:1,solid:0});
-          m.keep[y*m.w+x]=1;
-          return;
-        }
-      }
+    const e=m.ents.find(e=>e.kind==='fieldcat');
+    if(!e)return;
+    const [x,y]=m.spots.dock;
+    const walk=[[4,5],[5,5],[5,4],[4,4]].map(([dx,dy])=>[x+dx,y+dy]);
+    for(const [u,v] of walk){
+      const cell=v*m.w+u;
+      if(!reachable[cell]||!chartOpen(m,u,v)||m.venueRoofs.has(cell)||m.doorApproaches.has(cell))
+        throw Error('Obstructed Dock Cat walk at '+[u,v]);
+      m.keep[cell]=1;
     }
+    m.dockCat=e;
+    Object.assign(e,{x:walk[0][0],y:walk[0][1],fx:walk[0][0],fy:walk[0][1],quayWalk:walk,pace:0,rest:5});
+  }
+
+  function stepDockCat(dt){
+    const e=world.dockCat;
+    if(!e||e.busy||Math.abs(e.x-P.x)>16||Math.abs(e.y-P.y)>16)return;
+    if(e.tx==null){
+      if((e.rest-=dt)>0||Math.hypot(P.fx-e.fx,P.fy-e.fy)<3)return;
+      const [x,y]=e.quayWalk[(e.pace+1)%e.quayWalk.length];
+      if(!npcStepClear(e,x-e.x,y-e.y)){e.rest=1;return;}
+      faceActor(e,x-e.x,y-e.y);
+      e.tx=x;e.ty=y;
+    }
+    const dx=e.tx-e.fx,dy=e.ty-e.fy,d=Math.hypot(dx,dy),step=Math.min(d,dt*1.2);
+    advanceGait(e,step,false);
+    if(d<=step){
+      sit(world,e,e.tx,e.ty);
+      e.fx=e.x;e.fy=e.y;e.tx=null;e.pace=(e.pace+1)%e.quayWalk.length;e.rest=4+e.pace;
+    }else{e.fx+=dx*step/d;e.fy+=dy*step/d;}
   }
   const observedFieldActors=new WeakMap();
   function observeFieldActor(e,x,y,width,height) {
@@ -6930,7 +6947,7 @@
         const shadow=humanShadow(), scale=sc*1.35;
         list.push([depth-.1,shadow,bx-lw(shadow)*scale/2,by-lh(shadow)*scale*.58,false,scale]);
       }
-      if(creature || e.kind === 'stock'){
+      if(creature || e.kind === 'stock' || e.kind==='fieldcat'){
         // A lifted foot or folded wing does not move the tap target or nameplate.
         const {left,right,top,bottom}=actorBounds(s.gaitId || native ? actorImage : strideImage), factor=sc/(im.hr?K:1);
         const lo=flip?im.width-right:left, hi=flip?im.width-left:right;
@@ -7386,7 +7403,7 @@
       for (const e of selection?.markers||map.ents) {
         if (e.x<sx0 || e.y<sy0 || e.x>=sx0+mw || e.y>=sy0+mh) continue;
         if (map.dungeonFloor && !map.discovered[e.y*map.w+e.x]) continue;
-        if (cd && !cd.maps[e.r] && !Cartography.exploredAt(cd.mask,e.x,e.y)) continue;
+        if (cd && !Cartography.exploredAt(cd.mask,e.x,e.y)) continue;
         const color = e.kind==='caveEntry' ? (host.caveDiscovered?.(e.endpointId)?'#b8a895':null)
           : e.kind==='caveExit' ? '#e5cd92'
           : e.kind==='npc' ? (host.mark(e)?'#f3c95a':'#d8d0c0') : e.kind==='node' ? host.hue(e.r)
@@ -7414,7 +7431,16 @@
       o.font=`italic 400 ${16*dpr}px 'IM Fell English',Georgia,serif`;o.fillStyle='#e6c47c';o.fillText(banner.b,ov.width/2,by+24*dpr,width-24*dpr);o.restore();
     }
     drawPilgrimageThreat(o,ov.width,ov.height,dpr);
-    renderCombatPlates(interactionAvailable()?plates:[],null,drawnNpcs);
+    const signBounds=tallyView && tallySignFaces.length && (plates.length || drawnNpcs.size)
+      ? tallySignFaces.map(({polygon})=>{
+        let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+        for(const [x,y] of polygon){
+          left=Math.min(left,x);right=Math.max(right,x);
+          top=Math.min(top,y);bottom=Math.max(bottom,y);
+        }
+        return {left:left*zoom,right:right*zoom,top:top*zoom-1,bottom:bottom*zoom+1};
+      }).sort((a,b)=>b.top-a.top) : null;
+    renderCombatPlates(interactionAvailable()?plates:[],null,drawnNpcs,signBounds);
     const contact = interactionAvailable() ? near : null;
     const targetAt=tallyView&&contact&&tallyView.project(contact.pool?.x??contact.fx+.5,contact.pool?.y??contact.fy+.5,tallyElevation(contact.venueFloor));
     const at = targetAt?{x:(contact.rendered?contact.rendered.headX-ox0:targetAt[0])*zoom,y:targetAt[1]*zoom}:contact && {x:((contact.rendered?.headX ?? ((contact.pool?.x??contact.fx+.5)*T))-ox0)*zoom,
@@ -7422,7 +7448,7 @@
     // Never turn a person's visible name into a fixture button. If the named
     // fixture's ground point is under a plate, use its painted caption instead.
     const fixture=contact && !npcIdentity(contact) && !combatEntity(contact);
-    if(placeNpcLabels(drawnNpcs,null,fixture && at)){
+    if(placeNpcLabels(drawnNpcs,null,fixture && at,signBounds)){
       const caption=labelTargets.find(t=>t.e===contact && !t.plate);
       if(caption){
         const cy=caption.band?(caption.band.top+caption.band.bottom)/2:caption.y-4;
@@ -8462,6 +8488,8 @@
         P.wading=mode==='wade'||mode==='ride-water';
         P.waterRide=mode==='ride-water';
         host.waterFooting?.(footingFor(mode,waterFoot));
+      }else if(footing==='underpass'&&pos&&Math.round(pos[0])===P.x&&Math.round(pos[1])===P.y&&world.bridgePassages?.has(P.y*world.w+P.x)){
+        P.underBridge=world.bridgePassages.get(P.y*world.w+P.x);
       }else host.waterFooting?.(null);
     }
     syncFieldTravelers();

@@ -397,7 +397,7 @@ function restore(data) {
   return Worlds.normalize(accepted);
 }
 
-test('a traveler can sketch before buying the guide and recover separate reports, herds and tames',()=>{
+test('a traveler can sketch before gaining a kit and recover separate reports, herds and tames',()=>{
   const profile=Species.get('a35');
   const book='creatures', page=actor=>Guide.knowledge(actor,book,profile.id);
   const source=Guide.wildSource(profile.sprite,'north-pass');
@@ -430,7 +430,13 @@ test('a traveler can sketch before buying the guide and recover separate reports
   assert.equal(Guide.record(same,{...observed,source:Guide.wildSource(profile.id,'south-pass')}).changed,true);
   assert.equal(page(same).studied,true);
   assert.equal(page(same).total,3);
-  assert.equal(Guide.buy(same,reopened.worlds[0].farm,book),true);
+  const inventory=require('../../src/profession_inventory'), context={actor:same,worldId:0};
+  const quote=inventory.quote(context,{kind:'grant',kitId:'taming',tool:{id:'crook',kitId:'taming',group:'tools'}});
+  assert.equal(inventory.apply(context,quote).ok,true);
+  assert.equal(Guide.canOpen(reopened.worlds[0].farm,same,book,profile.id),true);
+  assert.equal(Guide.canOpen(reopened.worlds[0].farm,reopened.slots[0],book,profile.id),false);
+  // Older paid household entitlements continue to work independently of kit access.
+  reopened.worlds[0].farm.books[book]=true;
   assert.equal(Guide.canOpen(reopened.worlds[0].farm,reopened.slots[0],book,profile.id),true);
   assert.equal(page(reopened.slots[0]).total,0,'household books do not share sketches');
   assert.ok(Worlds.select(reopened,1));

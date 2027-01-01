@@ -122,7 +122,27 @@ function regionalShopSurvey(){
   // A path may reach a market and still leave the customer behind a wall,
   // or a sign in the middle of a bridge. Check the actual rendered anchors.
   const assertStreet=(ok,why)=>{if(!ok)throw Error('Town frontage '+why);};
+  const pitches=new Set(m.tradeStalls.flatMap(s=>s.team.map(e=>at(e.x,e.y))));
+  for(const {id,path,area} of m.worldRouteLedger.values()){
+    for(const [x,y] of area)assertStreet(!pitches.has(at(x,y)),'counter on route '+id+' shoulder at '+[x,y]);
+    for(let j=0;j<path.length;j++){
+      const [x,y]=path[j],[u,v]=path[j-1]||path[j];
+      assertStreet(!pitches.has(at(x,y))&&!pitches.has(at(u,y))&&!pitches.has(at(x,v)),
+        'counter across route '+id+' at '+[x,y]);
+    }
+  }
   const ramps=new Set(m.raisedBridges.flatMap(b=>b.steps.map(([i])=>i)));
+  for(const {ends,vertical} of new Set(m.bridgePassages.values())){
+    for(const [n,i] of ends.entries()){
+      const x=i%m.w,y=Math.floor(i/m.w),s=n?-1:1;
+      assertStreet(!movementTile(x,y)&&walk(x,y,vertical?s:0,vertical?0:s),'blocked dry passage at '+[x,y]);
+    }
+  }
+  for(const [x,y] of [[991,2098],[1007,2098],[984,2124],[1000,2124]]){
+    const bay=m.bridgePassages.get(at(x,y));
+    assertStreet(bay&&m.bridgePassages.get(at(x,y+1))===bay,'missing dry passage at '+[x,y]);
+    assertStreet(!movementClear(x,y,x,y-1)&&movementClear(x,y,x+1,y),'deck leaks to bank at '+[x,y]);
+  }
   const postClear=i=>!ramps.has(i)&&!m.bridgeWater.has(i)&&!m.regionalWaterUnder?.has(i)&&
     !m.venueRoofs.has(i)&&!m.doorApproaches.has(i)&&!m.stairApproaches.has(i)&&!m.shopCustomers.has(i);
   assertStreet(!postClear(at(984,2125)),'accepted Tallyport ramp as a sign site');
@@ -143,9 +163,19 @@ function regionalShopSurvey(){
       if(role==='stallkeeper')assertStreet(m.props.some(p=>p.kind==='stall'&&p.x===e.x&&p.y===e.y),r+' detached awning');
     }
   }
+  const forge=m.blds.find(b=>b.measured?.id===7);
+  assertStreet(forge?.measured.signWallOffset===3.06,'Harbour Workshop sign misses the cart door jamb');
+  const cat=m.dockCat;
+  assertStreet(cat?.quayWalk.length===4&&cat.quayWalk.every(([x,y])=>{
+    const i=at(x,y);
+    return !movementTile(x,y)&&!m.doorApproaches.has(i)&&!m.venueRoofs.has(i)&&
+      m.t[i]!==4&&movementClear(x,y,x,y)&&Math.hypot(x-m.spots.dock[0],y-m.spots.dock[1])<8;
+  }),'Dock Cat misses her open quay walk');
   for(const {team} of m.tradeStalls)for(const e of team){
     const [x,y]=e.tradeCustomer,i=at(x,y),why=e.r+' '+e.tradeRole+' at '+[e.x,e.y];
-    assertStreet(m.shopCustomers.has(i)&&!m.venueRoofs.has(i)&&!m.doorApproaches.has(i)&&
+    assertStreet(e.streetCounter&&m.occ.get(at(e.x,e.y))===e&&movementTile(e.x,e.y),why+' walkable stand');
+    if(e.r===1)assertStreet(m.walkSigns.get(e.tradeRole)?.join()===e.x+','+e.y,why+' obsolete directions');
+    assertStreet(!movementTile(x,y)&&m.shopCustomers.has(i)&&!m.venueRoofs.has(i)&&!m.doorApproaches.has(i)&&
       movementClear(x,y,x,y)&&Number.isFinite(InteractionRules.distance({fx:x,fy:y},e,m,null,2)),why+' blocked customer');
     for(let j=1;j<=3;j++)assertStreet(!m.venueRoofs.has(at(e.x+j,e.y+j)),why+' hidden by roof');
   }
