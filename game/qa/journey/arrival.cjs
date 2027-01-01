@@ -168,11 +168,13 @@ module.exports.deckMenus = async function deckMenus(ctx) {
   const {button, use, see} = controls(ctx);
   const story = '[data-story-scene] #story-conversation-text';
   await choose(ctx);
+  await page.getByLabel('Body',{exact:true}).selectOption('1');
   await use(button('Begin'));
   await use(button('Continue after the rescue'));
   await use('[data-a=boatname]');
   await use('[data-a=boathome]');
   await see(story, /glass in Tallyport/);
+  await page.locator('[data-story-scene] .say-port[src$="/named/tamsin-mariner.webp"]').waitFor();
   await page.waitForLoadState('networkidle');
   const uid = await page.evaluate(() => {
     const key = 'brasswake.acct.v10';
