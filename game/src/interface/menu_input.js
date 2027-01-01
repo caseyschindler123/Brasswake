@@ -382,7 +382,7 @@ const MenuInput = (() => {
       const checkbox = event.target;
       if (!event.isTrusted || event.pointerType !== 'mouse' || ctx?.area !== host || ctx.dialog ||
           ctx.entry.pageId !== 'settings' || !checkbox.isConnected || checkbox.disabled ||
-          !checkbox.matches?.('input[type="checkbox"][data-session-field="fx"],input[type="checkbox"][data-session-field="passageGuides"]') ||
+          !checkbox.matches?.('input[type="checkbox"]:is([data-session-field="mu"],[data-session-field="fx"],[data-session-field="passageGuides"])') ||
           checkbox.closest('[aria-disabled="true"]')) return false;
       const page = checkbox.closest('[data-menu-page]');
       const released = pointers.get(lastReleased);
