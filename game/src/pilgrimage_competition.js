@@ -78,8 +78,8 @@ const PilgrimageCompetition = (() => {
     "tad": {
       "entry": "I’ve put that frog back in the water. I’m ready now.",
       "again": "The field’s clear. Shall we start?",
-      "win": "I couldn’t get my healing draught open in time.",
-      "loss": "When you backed off, I had time to drink my healing draught."
+      "win": "I couldn’t get my Healing Potion open in time.",
+      "loss": "When you backed off, I had time to drink my Healing Potion."
     },
     "pell": {
       "entry": "Let’s both wait for the bell before we move.",

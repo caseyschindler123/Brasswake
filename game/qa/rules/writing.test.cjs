@@ -184,7 +184,9 @@ test('Reid notices the fish you landed and responds once for each catch', () => 
     assert.equal(reid.reactToLanding(actor,receipt,599,100),null);
     const lines=reid.reactToLanding(actor,receipt,600,100);
     assert.match(lines.join(' '),detail);
-    assert.doesNotMatch(lines.join(' '),/GORKED|DUDE|first lesson/i);
+    if(sequence===1)assert.equal(lines[0],'WHOA! He absolutely GORKED it!!');
+    else assert.doesNotMatch(lines.join(' '),/GORKED/);
+    assert.doesNotMatch(lines.join(' '),/DUDE|first lesson/i);
     assert.equal(reid.reactToLanding(actor,receipt,601,100),null);
   }
 });

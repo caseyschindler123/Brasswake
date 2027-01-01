@@ -78,12 +78,11 @@ The existing prologue phase and first-day facts identify eligible conversations.
 
 ## Reid’s outdoor lessons
 
-The [older first-day route](../story/arrival.md#earlier-first-day-routes) introduces Reid Wagner at the Tallyport nursery. Reid gives the free starter Tackle Box, pole and lures when the player chooses fishing, even after skipping the guide. He checks for banked equipment and missing tackle before leaving for the pier. Foraging and watering share the Field Satchel. Taming supplies the Tamer’s Kit. Alchemy supplies the Alchemist’s Case and Artisan’s Toolbox together. The first grant explains which tools or supplies can still be lost. Prior grants are respected, and the workshop lends tools at the bench. Reid offers five lessons in any order. Gather wild oats beyond the Haverly gate, equip a pole in the Tackle Box and cast from the pier, water the teaching row, brew a Healing Draught at the Harbour Workshop and earn the Dock Cat’s trust on the quay. Reid runs to keep up. At the pier he points out green water. The marker waits at the center for Set the hook. One tap lands a Harbor Sprat even at zero skill or with ordinary casts exhausted. Only a confirmed landing completes this lesson. The cat exercise uses practice food and needs neither a stall nor a purchased book. Unfinished lessons remain available. After all five, say farewell to Reid. He leaves town for that character and may turn up in remote places with rare knowledge. The earlier four-lesson route describes the preceding design.
-
-- Reid leads the player to the fenced teaching garden for the Water lesson. Use the garden beds for the same farming action taught in the lesson. Chandler’s house occupies a dry parcel with a street approach.
-- 2026-12-12. Casey requested the query, Ledger and garden changes during the world expansion.
+Meet Reid Wagner in the town square after the monastery, with or without Tamsin’s tour. He accompanies each [profession lesson](../systems/professions.md#learning-with-reid). Finish any one to unlock Tamsin’s farewell. Choose the remaining activities in any order, then say goodbye to Reid to begin his travels. His later meetings preserve their existing conditions.
 
 ## Decision log
+
+- 2027-01-01. Start Reid’s six optional lessons in the square. Preserve previously completed lessons and departure.
 
 - 2026-12-31. Introduce the five blessed profession kits through Reid’s lessons. Inspect existing kits before granting tools or setting an escort destination.
 

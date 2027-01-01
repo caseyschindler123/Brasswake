@@ -153,7 +153,7 @@ const MenuProfession = (() => {
       rows = (data.recipes ?? []).map(({ recipe, variant, orderId, quote, inputs, description, selection, sqlRate, icon, label, reason, intent = 'Craft', operation = 'craft' }) => ({
         id: recipe.id + (variant ? ':' + variant : ''), subject: { recipe: recipe.id, variant, ...(orderId ? { orderId } : {}) },
         icon, sqlRate, commitment:craftTerms(quote,inputs), label: label ?? recipe.name, note: detail([inputs, Number.isFinite(quote.correctChance) ?
-          quote.correctChance + '% if correct' : null]), details: craftTerms(quote,inputs) ? description : detail([description, inputs]),
+          quote.correctChance + '% if correct' : null]), details: variant==='lesson' || craftTerms(quote,inputs) ? description : detail([description, inputs]),
         operation, intent,
         reason: reason ?? (quote.eligible ? null : 'The workbench requirements are unmet.'),
         terms: [quote.eligible, quote.correctChance, quote.successCosts, quote.failureCosts, inputs, selection]
@@ -239,7 +239,7 @@ const MenuProfession = (() => {
     wetland: 'Gather fresh samples at three distinct sites. A saved oats order still needs three oat bundles.',
     companion: 'Place the companion, then bring it with an empty saddlebag and no rider.',
     fittings: 'Bring two unequipped pieces of equipment made for this order.',
-    medical: 'Bring a Healing Draught and a Hint Key.',
+    medical: 'Bring a Healing Potion and a Hint Key.',
     shelving: 'Bring a storage chest and study shelf.',
     wards: 'Bring two prepared scrolls.',
     watershed: 'Land three edible fish at two fishing spots. Bring the linked catches from your hold.'
@@ -247,7 +247,7 @@ const MenuProfession = (() => {
 
   function describeOrder(order, active, progress, minute) {
     const labels = { 'water-inspection':'Waters inspected', 'animal-observation':'Living animals observed',
-      crop:'Grown lots', field:'Wild specimens', tame:'Placed animal', uncommon:'Equipment', tonic:'Healing Draught',
+      crop:'Grown lots', field:'Wild specimens', tame:'Placed animal', uncommon:'Equipment', tonic:'Healing Potion',
       scroll:'Hint Key', chest:'Storage chest', shelf:'Study shelf', spellscroll:'Prepared scrolls',
       fish:'Edible catches', theft:'Recovered goods', recovery:'Opened locks' };
     const minutes = Math.ceil(progress.remaining / minute);

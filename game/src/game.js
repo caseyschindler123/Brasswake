@@ -1428,7 +1428,7 @@
     fight: 'Choose an attack or a support action. Each action gives the foe a chance to respond. Watch your health and its next move. Writing SQL pauses the fight; your query sets the action’s power.',
     fprompt: 'Write a query that returns the requested result. A correct answer gives full power; a useful partial answer gives less. Tap Tables to inspect the data.',
     loot: 'Tap once to inspect and again to collect. Tap the body to reopen its loot.',
-    bag: 'Tap food or a draught to see how much health it restores. Read a scroll to learn its page. Keep materials for crafting or sell them to a trader.',
+    bag: 'Tap food or a potion to see how much health it restores. Read a scroll to learn its page. Keep materials for crafting or sell them to a trader.',
     hero: 'Earn XP from completed encounters and work. Open Character development to invest your points. A retraining scroll can return invested points to the same pool.',
     map: 'Walking uncovers the terrain around you. Ask a cartographer to set a waypoint, or buy a survey to unlock travel within the region while you’re there.',
     ledger: 'The Sandbox is a practice tool. You can query and change sample data without affecting your exercise scores.',
@@ -1505,7 +1505,7 @@
   const inventoryContext = () => ({actor:S,worldId:A.world,farm:farmState()});
   const personalLoot = body => body.profession.entries.map(entry=>{
     const {ref,item,count,id}=entry;
-    const names={gold:'Gold',tonics:'Healing Draught',meat:'Meat',hide:'Hide',bandages:'Bandages'};
+    const names={gold:'Gold',tonics:'Healing Potion',meat:'Meat',hide:'Hide',bandages:'Bandages'};
     const icons={gold:'coin',tonics:'draught',meat:'meat',hide:'hide',bandages:'bandage',fieldLeaves:'scroll'};
     const name=item?.name||names[ref.store]||
       (ref.store==='farmGoods'?farmScreen.name(ref.id):ref.store==='mats'?matName(ref.id):
@@ -1516,7 +1516,7 @@
   });
   let LB = null;
   function lootParts(o) { const L = []; if (!o) return L;
-    if(o.tonics)L.push({k:'tonics',n:o.tonics,nm:'Healing Draught',ic:'draught'});
+    if(o.tonics)L.push({k:'tonics',n:o.tonics,nm:'Healing Potion',ic:'draught'});
     if(o.bandages)L.push({k:'bandages',n:o.bandages,nm:'Bandage',ic:'bandage'});
     if (o.gold) L.push({ k: 'gold', n: Math.round(o.gold), nm: 'Gold' }); for (const t in (o.mats || {})) if (o.mats[t]) L.push({ k: 'mat', t, n: o.mats[t], ic: 'mat' + t, nm: matName(t) }); if (o.sigils) L.push({ k: 'sigils', n: o.sigils, ic: 'sigil', nm: 'Brass Sigil' }); if (o.meat) L.push({ k: 'meat', n: o.meat, ic: 'meat', nm: 'Meat' }); if (o.hide) L.push({ k: 'hide', n: o.hide, ic: 'hide', nm: 'Hide' }); if (o.runes) L.push({ k: 'runes', n: o.runes, ic: 'trune', nm: 'Teleport rune', rar: 'epic' }); if (o.bless) L.push({ k: 'bless', n: o.bless, ic: 'deed', nm: 'Bless deed', rar: 'epic' }); if (o.gscr) L.push({ k: 'gscr', n: o.gscr, ic: 'scroll', nm: 'Scroll of Study', rar: 'rare' }); (o.pscr || []).forEach(x => L.push({ k: 'pscr', x, ic: 'scroll', nm: pscrName(x), rar: x.cap >= 115 ? 'legendary' : 'epic' }));
     for (const [id, count] of Object.entries(o.dyes || {})) {
@@ -3523,7 +3523,7 @@
       if(shipment?.catches.length && !supportsTimedFishing())return 'Open the save in a browser that supports timed fishing to deliver these catches.';
       if(!active.sponsor&&row.id==='fittings'&&deliveries.filter(e=>itemById(e.payload)&&!isStarterWeapon(itemById(e.payload))&&!Object.values(S.eq).includes(e.payload)).length<2)return 'Bring two unequipped pieces of equipment made for this order.';
       if(!active.sponsor&&row.id==='shelving'&&(!S.furniture?.shelf||!S.furniture?.chest))return 'Bring the shelf and chest.';
-      if(!active.sponsor&&row.id==='medical'&&(!S.hints||!S.tonics))return 'Bring the draught and Hint Key.';
+      if(!active.sponsor&&row.id==='medical'&&(!S.hints||!S.tonics))return 'Bring the potion and Hint Key.';
       if(!active.sponsor&&row.id==='wards'&&(S.prepared||0)<2)return 'Bring both prepared scrolls.';
       const animal=row.id==='companion'?farmState().stable.animals[deliveries[0]?.payload]:null;
       if(row.id==='companion'&&(!animal||animal.rider||Object.keys(animal.cargo).length))return 'Bring the companion with an empty saddlebag.';
@@ -3822,7 +3822,7 @@
   const gainsHTML = g => gainEntries(g).length ? `<section class="practice-gains" aria-label="Practice results"><h3>Practice results</h3>${gainEntries(g).map(x=>`<div class="practice-gain"><b>${rpgName(x.id)}</b><span class="${x.capped?'cap':''}">${x.capped?capText(x):gainValue(x)}</span></div>`).join('')}</section>` : '';
   const gainLine = gainsHTML;
 
-  const bitsOf = g => { const bits = Object.entries(g.dyes || {}).map(([id,count]) => `+${count} ${spec(id).n} dye`); if(g.tonics)bits.push('+'+g.tonics+' Healing Draught'); if(g.bandages)bits.push('+'+g.bandages+' Bandage'); if (g.gold) bits.push(`+${g.gold} gold`); for (const k in (g.food || {})) bits.push(`+${g.food[k]} ${FOOD[k][0]}`); for (const k in g.mats) if (g.mats[k]) bits.push(`+${g.mats[k]} ${matName(k)}`); if (g.sigils) bits.push(`+${g.sigils} Brass Sigil`); if (g.meat) bits.push(`+${g.meat} Meat`); if (g.hide) bits.push(`+${g.hide} Hide`); if (g.runes) bits.push(`+${g.runes} Teleport rune`); if (g.bless) bits.push(`+${g.bless} Bless deed`); if (g.gscr) bits.push(`+${g.gscr} Scroll of Study`); (g.pscr || []).forEach(x => bits.push(pscrName(x))); return bits; };
+  const bitsOf = g => { const bits = Object.entries(g.dyes || {}).map(([id,count]) => `+${count} ${spec(id).n} dye`); if(g.tonics)bits.push('+'+g.tonics+' Healing Potion'); if(g.bandages)bits.push('+'+g.bandages+' Bandage'); if (g.gold) bits.push(`+${g.gold} gold`); for (const k in (g.food || {})) bits.push(`+${g.food[k]} ${FOOD[k][0]}`); for (const k in g.mats) if (g.mats[k]) bits.push(`+${g.mats[k]} ${matName(k)}`); if (g.sigils) bits.push(`+${g.sigils} Brass Sigil`); if (g.meat) bits.push(`+${g.meat} Meat`); if (g.hide) bits.push(`+${g.hide} Hide`); if (g.runes) bits.push(`+${g.runes} Teleport rune`); if (g.bless) bits.push(`+${g.bless} Bless deed`); if (g.gscr) bits.push(`+${g.gscr} Scroll of Study`); (g.pscr || []).forEach(x => bits.push(pscrName(x))); return bits; };
   function spoilsHTML(g) { const bits = bitsOf(Object.assign({}, g, {gold:0})); return `${g.gold ? `<p class="reward-gold">${rewardCoinHTML(g.gold)}<strong>+${g.gold} gold</strong></p>` : ''}${bits.length ? `<p class="spoils">${bits.map(esc).join(' · ')}</p>` : ''}${g.items.map(lootHTML).join('')}${(g.scrolls || []).map(page => scrollHTML(page)).join('')}`; }
   const codeHL = q => { try { return SqlEd.hl(SqlEd.format(String(q)), hlTables()); } catch (e) { return esc(String(q)); } };
   const answerHTML = t => `<details class="lesson" open><summary>What would have worked</summary><div class="lb"><pre class="code">${codeHL((t.sql))}</pre></div></details>`;
@@ -3868,6 +3868,7 @@
   const heavyArmor = () => {const arm=itemById(S.eq.armor);return !!arm&&EquipmentRules.materialOf(arm)?.family==='metal';};
   function queryOddsHTML() {
     if(!Q.roll)return '';
+    if(Q.reidBench)return '<p class="cap2">A correct query completes this practice recipe. Retries are free.</p>';
     if(Q.sharedForge)return '<p class="cap2">Blacksmithing '+Q.workQuote.minimum+
       ' required · '+Q.workQuote.correctChance+'% chance with a correct query.</p>';
     const chance=grade=>Q.work==='hide'?Math.round(Sneaking.chance(rv('hiding'),Q.diff,{correct:1,close:.6,wrong:0}[grade],heavyArmor(),bonus('quieting'))):Q.work==='lock'||Q.work==='force'?SkillCrafting.lockChance(rv(Q.csk),Q.diff,{correct:1,close:.6,wrong:0}[grade],Q.work==='lock'):Q.work&&grade==='wrong'?0:odds(rv(Q.csk),Q.diff,grade).p;
@@ -4036,7 +4037,7 @@
     saveLessonDraft(input);
     if(Q.kind==='learning')return runLearning(sql);
     if(Q.kind==='curriculum')return runCurriculum(sql);
-    if(Q.reidBench)return runTeachingBrew(sql);
+    if(Q.reidBench)return runTeachingRecipe(sql);
     if(Q.sharedForge||Q.kind==='craft'&&Q.workDecision)return runSharedForge(sql);
     if(Q.work==='craft'&&Q.workDecision)return runSkillCraft(sql);
     if(Q.kind==='farm')return runFarmQuery(sql);
@@ -4317,7 +4318,7 @@
       if (x.id === 'scroll') { S.hints += exc ? 2 : 1; head = exc ? 'Two Hint Keys' : 'A Hint Key'; } else if (x.id === 'tonic') {
         const amount=exc?2:1;
         S.tonics+=amount;
-        head=amount===2?'Two Healing Draughts':'A Healing Draught';
+        head=amount===2?'Two Healing Potions':'A Healing Potion';
       }
       else { const made=craftEquipment(Q,res,pg,exc);out.items.push(made.item);head=made.title; }
       experience(S,{source:'profession',activity:'craft',tier:t,opportunity:Q,skill:Q.csk});
@@ -4327,19 +4328,19 @@
     else { const lost = Math.ceil(x.mats / 2); S.mats[t] = Math.max(0, have(t) - lost); body = `<h2 class="bad">Ruined</h2><p>The piece is ruined. You lost ${lost} ${MATS[t]}.</p>`; }
     tick(); save(); renderHud(); Q.result = `<p class="eyebrow">Result</p><p class="rollline"><b class="g-${res.grade}">${GRADE_N[res.grade]}</b> query · ${o.p}% chance</p>${body}${gainsHTML(gl)}${res.ok ? '' : answerHTML(Q.task)}`; Q.step = 'result'; drawQ();
   }
-  function runTeachingBrew(sql) {
-    const question=Q, {reidBench:bench,r,diff}=question;
+  function runTeachingRecipe(sql) {
+    const question=Q, {reidBench:bench,reidWork:id,csk,recipe,r,diff}=question;
     if(question.owner!==S||question.world!==A.world||!workshopReady(bench)||
-        ReidLessons.state(S).active!=='tonic'||ReidLessons.completed(S,'tonic'))return closeQ();
+        ReidLessons.state(S).active!==id||ReidLessons.completed(S,id)||reidRecipe(id)!==recipe||
+        !ProfessionInventory.view(S,A.world,ReidLessons.kits[id]).selection.tool)return closeQ();
     const res=practiceGrade(question.task,sql);
-    const chance=odds(rv('alchemy'),diff,res.grade,res.share).p;
-    const won=!res.err&&(question.teachingRoll ??= rnd())*100<chance;
+    const won=!!res.ok;
     const attemptFields=['historyTask','historyPresentation','historyAttempt','historyScope','historyIdentity'];
     const previous=Object.fromEntries(attemptFields.map(key=>[key,question[key]]));
     let receipt, gained, xp=0;
     const before=progressionView();
     const saved=farmCommit(()=>{
-      receipt=recordAttempt(question,question.task,res,sql,{assisted:true,role:'guided',profession:'alchemy',
+      receipt=recordAttempt(question,question.task,res,sql,{assisted:true,role:'guided',profession:csk,
         activity:'craft',awaitsRpg:true,masteryExcluded:true,deferNotice:true});
       if(!receipt.accepted)return 'That submission was already recorded.';
       S.stats.q++;
@@ -4349,14 +4350,14 @@
         if(question.tries===0){S.streak++; S.best=Math.max(S.best,S.streak);}
         if(!LiveCombat.assistTier(question.assistTier)&&question.hint<3)trainSql(res.used||[],r,sql);
       }else S.streak=0;
-      if(!settleAttempt(question,won?'success':'failure'))return 'The brew result could not be recorded.';
-      gained=gain('alchemy',diff,queryQuality(res));
+      if(!settleAttempt(question,won?'success':'failure'))return 'The workshop result could not be recorded.';
       if(won){
-        if(!receiveWorkshopDraughts(1))return 'Make room for the Healing Draught and try again.';
-        if(!ReidLessons.record(S,{type:'tonic'}))return 'The workshop lesson could not be recorded.';
-        xp=experience(S,{source:'profession',activity:'craft',tier:r,opportunity:question,skill:'alchemy',notify:false});
-        curriculumPractical(S,'craft','alchemy','tonic');
-        professionOutcome(S,'tonic',question.historyPresentation);
+        if(id==='tonic'?!receiveWorkshopDraughts(1):!SkillCrafting.reward(S,recipe.id))return 'Make room for the result and try again.';
+        if(!ReidLessons.record(S,{type:id}))return 'The workshop lesson could not be recorded.';
+        gained=gain(csk,diff,queryQuality(res));
+        xp=experience(S,{source:'profession',activity:'craft',tier:r,opportunity:question,skill:csk,notify:false});
+        curriculumPractical(S,'craft',csk,recipe.id);
+        professionOutcome(S,recipe.id,question.historyPresentation);
       }
       tick();
       return true;
@@ -4367,11 +4368,11 @@
     if(res.err){question.syntaxError=true; $('#q-out').innerHTML=sharedSqlResult(res,null)+resultExplanation(question,false);return showOut();}
     if (Q === question) settleNativeSqlMotion(res);
     if(!res.ok)question.tries++;
-    Sound.sfx(won?'alchemy':'craftFail');
+    Sound.sfx(!won?'craftFail':id==='tonic'?'alchemy':'smith');
     if(xp>0)showExperience(before,progressionView(),xp,'profession');
-    question.result='<p class="rollline">'+esc(GRADE_N[res.grade])+' query · '+chance+'% chance</p>'+
-      (won?'<h2 class="good">A Healing Draught</h2>':
-        '<h2 class="bad">Ruined</h2><p>The workshop has fresh supplies. Return to the bench to try again.</p>')+
+    question.result=(won?'<h2 class="good">'+esc(recipe.name)+'</h2><p>Reid · '+
+      (id==='tonic'?'You made it! Your very first potion!':'Look at that! The lid fits perfectly!')+' '+esc(reidReviews[id])+'</p>':
+      '<h2 class="bad">Try again</h2><p>Return to the recipe for fresh supplies.</p>')+
       gainsHTML(gained?[gained]:[])+(res.ok||question.sqlReview?'':answerHTML(question.task));
     question.step='result';
     drawQ();
@@ -4399,7 +4400,9 @@
   function workbenchStarterKits(bench) {
     const context=workshopContext(null,bench);
     if(!context.atBench||context.blocked||PracticeBoot.active)return;
-    const pending=['alchemy','crafting'].filter(kit=>{
+    const id=ReidLessons.state(S).active;
+    const kits=bench.lessonBench&&reidRecipe(id)?[ReidLessons.kits[id]]:['alchemy','crafting'];
+    const pending=kits.filter(kit=>{
       const view=ProfessionInventory.view(S,A.world,kit);
       return !view.tier && !view.banked;
     });
@@ -4447,7 +4450,7 @@
         const result=recipe.gear?recipe.makes:recipe.note||recipe.makes;
         return {batches,reason,summary:result+' Spoiled work uses '+spoiled+'.'};
       },
-      stockName:row=>row.item?.name||({tonics:'Healing Draught',farmGoods:'Bladderwrack'}[row.ref.store])||
+      stockName:row=>row.item?.name||({tonics:'Healing Potion',farmGoods:'Bladderwrack'}[row.ref.store])||
         (row.ref.id==='sigil'?'Brass Sigil':MATS[row.ref.id]),
       drinkReason:S.hp>=maxHp()?'Your health is full.':null,
       drink:()=>ACT.tonic(),
@@ -4463,7 +4466,7 @@
     if(quote.code==='skill')return 'Blacksmithing '+quote.minimum+' required.';
     if(quote.missing?.includes('pattern'))return 'Learn a Pattern Book page for this Circle.';
     if(quote.missing?.includes('space'))return 'Your bag is full.';
-    if(quote.missing?.includes('draughtRoom'))return 'Make room for the Healing Draughts.';
+    if(quote.missing?.includes('draughtRoom'))return 'Make room for the Healing Potions.';
     if(quote.missing?.includes('tool'))return 'Use a brewing or trade tool at the workbench.';
     return quote.shortages?.map(({id,required,available})=>
       'Need '+(required-available)+' more '+(id==='material'?MATS[tier]:id==='specimen'?'Bladderwrack':'Brass Sigil')).join(' · ')||'Work unavailable.';
@@ -4507,8 +4510,8 @@
         const fine=(origin==='automatic'||grade.ok)&&(question.workmanshipRoll ??= rnd())*100<rv(csk)+(page.rare?20:0);
         if(recipe.id==='tonic'){
           const count=fine?2:1;
-          if(!receiveWorkshopDraughts(count))return 'Make room for the Healing Draughts.';
-          crafted={title:count===1?'A Healing Draught':'Two Healing Draughts'};
+          if(!receiveWorkshopDraughts(count))return 'Make room for the Healing Potions.';
+          crafted={title:count===1?'A Healing Potion':'Two Healing Potions'};
         }else{
           crafted=(question.craftedGear ??= craftEquipment(question,strength,page,fine));
           give(crafted.item);
@@ -5017,7 +5020,7 @@
     if(!target){
       if(taken){
         const good=choice.key==='gold'?'gold':choice.itemId?thief.bag.at(-1).item.name:
-          ({tonics:'Healing Draught',bandages:'Bandage',meat:'Meat',hide:'Hide'})[choice.key]||matName(choice.key);
+          ({tonics:'Healing Potion',bandages:'Bandage',meat:'Meat',hide:'Hide'})[choice.key]||matName(choice.key);
         toast(notice?entity.name+' stole '+choice.count+' '+good+'.':'Missing from your bag · '+choice.count+' '+good);
         renderHud();
       }else if(notice)toast(entity.name+' reached into your bag.');
@@ -5637,7 +5640,7 @@
     const {good,count}=row;
     if(!good)return {label:'Gold',icon:'gold',count};
     if(good.item)return {label:good.item.name,icon:inventoryArt('gear',good.item.id,good.item.ic,good.item),count};
-    const label=({meat:'Meat',tonics:'Healing draught',bandages:'Bandage',hide:'Hide'})[good.key]||matName(good.key);
+    const label=({meat:'Meat',tonics:'Healing Potion',bandages:'Bandage',hide:'Hide'})[good.key]||matName(good.key);
     return {label,icon:cargoIcon(row.ref)||({meat:'meat',tonics:'draught'})[good.key],count};
   }
   function liftQuote(bag) {
@@ -6684,7 +6687,7 @@
       support('recover','Meditate / recover'),
       support('study','Study foe'),
       ...(casting&&bestPage('spell')?[support('ward','Ward'),support('healspell','Healing spell',!wounded?'Health is full.':undefined)]:[]),
-      ...(S.tonics>0?[row('Draught ×'+S.tonics,'Support','combat.draught',undefined,'One enemy response',!wounded?'Health is full.':undefined)]:[]),
+      ...(S.tonics>0?[row('Potion ×'+S.tonics,'Support','combat.draught',undefined,'One enemy response',!wounded?'Health is full.':undefined)]:[]),
       ...(casting&&S.prepared?[row((fight.scroll?'Scroll selected':'Use prepared scroll')+' ×'+S.prepared,'Support','combat.scroll')]:[])
     ];
   }
@@ -7085,7 +7088,7 @@
         if(utility==='ward'){const ward=BattleRules.ward(rv('inscription'))*effect;F.defense={physical:ward,magic:ward,left:2,label:'Ward'};note=`Ward reduces this response and your next by ${Math.round(ward*100)}%.`;}
         if(utility==='healspell'){const n=heal((8+rv('magery')*.4)*effect),g=n>0&&gain(id,F.diff,quality);if(g)gl.push(g);note=`The spell restores ${n} health.`;}
         if(utility==='study'){const focus=BattleRules.study(rv(id));F.focus=Math.round(focus.accuracy*effect);F.focusPower=1+(focus.power-1)*effect;F.pierce=effect;note=`${magicFoe()?'This foe attacks with magic.':'This foe attacks physically.'} Your next attack gains ${F.focus} accuracy, ${Math.round((F.focusPower-1)*100)}% damage and armor penetration.`;}
-        if(utility==='draught'){S.tonics--;const n=heal(30);note=`Drank a Healing Draught: +${n} health.`;}
+        if(utility==='draught'){S.tonics--;const n=heal(30);note=`Drank a Healing Potion: +${n} health.`;}
       }
       enemySteps(steps,1,gl,quality);return play(steps,()=>finishCombatQuery(res,gl,note));
     }
@@ -10687,9 +10690,9 @@
         id==='fishing'?{kind:'spot',id:'piercast',region:1}:
         id==='water'?{kind:'farmnursery',region:1}:
         id==='taming'?{kind:'npc',role:'dockcat',region:1}:
-        id==='tonic'?{kind:'lessonBench',region:1}:
-        reid.gathered?{kind:'farmmarket',region:1}:{kind:'farmplant',farmKey:FarmField.lessonOatsKey,region:1};
-      const action=!active?'Meet Reid · '+title:id==='oats'&&reid.gathered?'Take wild oats to the farm market':title;
+        ['tonic','crafting'].includes(id)?{kind:'lessonBench',region:1}:
+        {kind:'farmplant',farmKey:FarmField.lessonOatsKey,region:1};
+      const action=!active?'Meet Reid · '+title:title;
       add('lesson.'+id,'Reid’s lessons',action,destination,done?'complete':active?'active':'available');
     }
   }
@@ -13766,6 +13769,13 @@
           queueFieldNotice(report);
           return { status: 'committed' };
         }
+        if(command.kind==='sow'){
+          const planted=farmCommit(()=>frame.entity===CE&&CE.r===1&&farmReach(CE)&&
+            FarmField.hasTool(S,'hoe',fieldContext('field'))&&ReidLessons.sow(S,Farm));
+          if(planted!==true)return menuRejected('Equip your hoe and check the teaching bed.');
+          Scene.farmRefresh();
+          return {status:'committed'};
+        }
         if (command.kind === 'lesson') {
           if (command.op === 'kit') return registeredPlayer.openKit('taming');
           if (command.op !== 'cat-practice' || fieldPracticeCat() !== frame.entity) return menuRejected('The cat has moved.');
@@ -13825,7 +13835,7 @@
           return { recipe, variant, quote, inputs, sqlRate, boostCircle:boostCandidate?sqlCircle:null, icon:craftOutputIcon(recipe,tier,selection),
             description: gear ? appearance : undefined,
             selection: gear ? [selection.slot, selection.shape, selection.material] : undefined,
-            label: variant ? 'Healing Draught with Bladderwrack' : recipe.id === 'scroll' ? 'Hint Key' :
+            label: variant ? 'Healing Potion with Bladderwrack' : recipe.id === 'scroll' ? 'Hint Key' :
               recipe.name + (gear ? ' · ' + benchSlot : ''),
             reason: quote.eligible ? null : craftQuoteReason(quote,tier) };
         });
@@ -13836,6 +13846,17 @@
         const sqlRate = workSqlRate(tier,boostCandidate);
         professionRecipes.push({ recipe, operation: 'skill-craft', icon:craftOutputIcon(recipe,tier,selection),
           quote: { eligible, correctChance:odds(rv(recipe.skill),difficulty,'correct').p, failureCosts:WorkshopKits.costs(recipe).failure }, sqlRate, boostCircle:boostCandidate?tier:null, inputs: recipe.mats + ' ' + MATS[tier] });
+      }
+      const lesson=entity.lessonBench&&ReidLessons.state(S).active;
+      const practice=reidRecipe(lesson);
+      if(practice && gear===(lesson==='crafting')){
+        const kit=ReidLessons.kits[lesson];
+        const {selection}=ProfessionInventory.view(S,A.world,kit);
+        const room=gear||ProfessionInventory.quote(workshopContext(kit,entity),{kind:'add',ref:workshopTonicRef,count:1}).ok;
+        const reason=!selection.tool?'Equip your tool first.':!room?'Make room for the potion.':null;
+        professionRecipes.unshift({recipe:practice,variant:'lesson',operation:'lesson-craft',intent:gear?'Build':'Brew',
+          inputs:practice.mats+' '+MATS[tier]+' supplied · Free retries',label:practice.name+' · Reid’s lesson',
+          description:practice.note||practice.makes,icon:craftOutputIcon(practice,tier),quote:{eligible:!reason},reason});
       }
       const active=orderState().active[S.uid];
       if(active?.sponsor){
@@ -14005,6 +14026,7 @@
           })));
         }
         if(!activity)return menuRejected('The activity workspace is unavailable.');
+        if(operation==='lesson-craft')return activity(entry,()=>reidWorkshop(entity,subject.recipe));
         if(operation==='craft')return activity(entry,()=>startShopCraft({id:subject.recipe,variant:subject.variant}));
         if(operation==='skill-craft'&&SkillCrafting.can(S,subject.recipe,here()))return activity(entry,()=>beginSkillWork('craft',{recipe:subject.recipe}));
         if(operation==='sponsor-craft'){
@@ -14078,7 +14100,7 @@
       if(!req||Q.step==='turn'||d.stamp!==TamingView.stamp(req))return;
       Q.req=req;Q.nextFarm=null;Q.tameOutcome=null;Q.result='';delete Q.farmRoll;delete Q.draft;
       Q.workDecision=prepareFarmWork(req);
-      Q.task=farmTask(Q.req,Q.workDecision);Q.title=Q.req.label;Q.step='turn';delete Q.syntaxError;
+      Q.task=req.practice?ReidLessons.workshopTask([19,31,61][req.step%3]):farmTask(Q.req,Q.workDecision);Q.title=Q.req.label;Q.step='turn';delete Q.syntaxError;
       if(Q.workDecision&&!Q.workDecision.prompt)return runFarmQuery(null);
       drawQ();
   }
@@ -14212,7 +14234,8 @@
         const prior = slot.lastElementChild;
         const lifecycle = mountShopQuestion(slot, record, done);
         const surface = slot.lastElementChild;
-        if ((record.pageId === 'field.harvest' || record.parent.pageId === 'field.taming') && surface && surface !== prior &&
+        if ((record.pageId === 'field.harvest' || record.parent.pageId === 'field.taming' ||
+            Q?.req?.practice || Q?.teachingRow || Q?.reidBench) && surface && surface !== prior &&
             shopQuestionWorkspace?.pageId === record.pageId) {
           shopQuestionWorkspace.runMount = {slot, surface};
         }
@@ -14257,7 +14280,7 @@
         if (!ref) return;
         const { store, id } = ref;
         const facts = {
-          bandages: ['Bandages', 'bandage'], tonics: ['Healing Draught', 'draught'],
+          bandages: ['Bandages', 'bandage'], tonics: ['Healing Potion', 'draught'],
           meat: ['Meat', 'meat'], hide: ['Hide', 'pelt'], hints: ['Hint Keys', 'hintkey'],
           runes: ['Teleport runes', 'trune'], blessd: ['Bless deeds', 'deed'],
           gscr: ['Scrolls of Study', 'scroll'], prepared: ['Prepared scrolls', 'scroll']
@@ -15081,7 +15104,7 @@
     }
     (S.pscr||[]).forEach((value,index)=>add({store:'pscr',index,signature:JSON.stringify(value)},1,pscrName(value),'scroll','scroll'));
     for (const [key,name,icon,shape] of [
-      ['bandages','Bandage','bandage','scroll'],['tonics','Healing Draught','draught','bottle'],['hints','Hint Key','hintkey','key'],
+      ['bandages','Bandage','bandage','scroll'],['tonics','Healing Potion','draught','bottle'],['hints','Hint Key','hintkey','key'],
       ['runes','Teleport rune','trune','material'],['blessd','Bless deed','deed','scroll'],['gscr','Scroll of Study','scroll','scroll'],
       ['prepared','Prepared scroll','scroll','scroll']
     ]) stack(key,null,S[key],name,icon,shape);
@@ -16695,17 +16718,8 @@
       return cast?.phase==='sql'?FishingView.savedHook(cast,Date.now()-cast.hookedAt,
         matchMedia('(prefers-reduced-motion: reduce)').matches):null;
     },
-    reidEscorting:()=>ReidLessons.state(S).active==='fishing'||gid()==='activity' && !!ReidLessons.state(S).active,
-    reidPierPrompt:e=>{
-      if(ReidLessons.state(S).active!=='fishing'||SB||tab!=='world'||HOST.inputBlocked()||
-         !castWorldVisible()||castRuntime?.blocking()||Scene.piloting())return;
-      const instruction=reidPierInstruction();
-      if(e.lessonHint===instruction)return;
-      e.lessonHint=instruction;
-      CE=e;
-      dlg(e,instruction,[...(!fishingPoleEquipped()||!fishingSetup().lure?[{t:'Open Tackle Box',a:'reidtackle'}]:[]),bye]);
-    },
-    reidWaterLesson:()=>ReidLessons.state(S).active==='water',
+    reidEscorting:()=>!!ReidLessons.state(S).active,
+    reidPlanting:()=>ReidLessons.state(S).active==='water'&&!ReidLessons.state(S).planted,
     reidWatered:()=>ReidLessons.completed(S,'water'),
     reidAtPier:()=>ReidLessons.state(S).atPier===true,
     reidLeftPier:()=>{
@@ -18447,11 +18461,12 @@
     teachingRows(entity) {
       const done=ReidLessons.completed(S,'water');
       const request=FarmField.taskRequest(farmState(),S,'job',{view:'teaching',entity},'farming:0');
-      const note=done?'Your row is damp.':request?.unpaid?
+      const note=done?'Your row is damp.':!ReidLessons.state(S).planted?
+        'Use the nursery’s seed on the empty row. Permanent plots need an owned home.':request?.unpaid?
         'Today’s paid jobs are finished. You can still water the teaching bed as unpaid practice.':
         'Choose the row with dry soil.';
       return { done, note, rows: ReidLessons.bed(S).map(({row,crop,damp})=>({
-        row, damp, note: damp?'Damp after watering':Farm.chore(crop).kind+' due'
+        row, damp, empty:!crop, note:!crop?'Plant the supplied seed':damp?'Damp after watering':Farm.chore(crop).kind+' due'
       })) };
     },
     lesson(entity) {
@@ -18576,7 +18591,7 @@
     const tame=op==='offer'&&FarmField.tameState(farmState(),S,page);
     const canSoothe=Boolean(tame);
     const workDecision=!teachingRow&&!canSoothe?prepareFarmWork(req):null;
-    const task=teachingRow?ReidLessons.careTask():canSoothe?undefined:farmTask(req,workDecision);
+    const task=teachingRow||farmTutorial(req)?ReidLessons.careTask():canSoothe?undefined:farmTask(req,workDecision);
     const yieldText=req.range?(' · '+req.range.join('–')+' samples'):'';
     openQ({kind:'farm',r:req.circle,title:req.label+yieldText,task,req,teachingRow,guidedWork:farmTutorial(req),owner:S,world:A.world,noHint:!teachingRow,
       workDecision,step:canSoothe?'tame-ready':undefined});
@@ -18603,7 +18618,8 @@
         quantity:result.progress.samples,food:result.progress.food||req.offeringName||req.key,outcome:activity==='tame'?'success':undefined});
     }
     if(activity==='field'&&req.page.entity?.r===1)
-      ReidLessons.record(S,{type:'wild-harvest',speciesId:specimen,samples:result.progress.samples});
+      if(ReidLessons.record(S,{type:'wild-harvest',speciesId:specimen,samples:result.progress.samples}))
+        result.message+=' Reid · You found some! Look in your Field Satchel! '+reidReviews.oats;
     if(req.op!=='rural-work')curriculumPractical(S,activity,skill,specimen);
     const f=farmState(),day=Farm.currentDay(f);
     const nursery=S.nurseryXP?.day===day?S.nurseryXP.count:0;
@@ -18759,8 +18775,12 @@
       if(Q.req.practice){
         result=DockCatPractice.resolve(S,A.world,Q.req,quality,FarmField.tameBars);
         if(!result)return 'This practice has already changed.';
+        if(result.practice)result.message='Reid · '+reidReviews.taming;
+        else if(result.bars?.tamed>0&&quality>=.7)result.message='Reid · She’s coming closer! Look at those whiskers!';
         if(result.practice&&!ReidLessons.record(S,{type:'cat-training',species:'a11',success:true}))
           return 'This taming lesson is no longer active.';
+      }else if(farmTutorial(Q.req)&&quality<.7){
+        result={message:'The oats are still here. Tap the patch to try again.'};
       }else{
         result=FarmField.resolve(farmState(),S,Q.req,quality,Q.farmRoll,farmGain,boost,
           fieldContext(isTame?'taming':'field',Q.req.offering));
@@ -18771,7 +18791,8 @@
       if(teachingCrop&&(result.progress||result.practice)){
         if(!Farm.tend(teachingCrop,S.uid)||!ReidLessons.record(S,{type:'water',row:Q.teachingRow,care:teachingCrop.care}))
           return 'This teaching row has already changed.';
-        result.message='Row '+Q.teachingRow+' watered. The soil is damp.'+(result.practice?' Unpaid practice complete.':'');
+        result.message='Reid · Look at that! The water went straight to the roots! '+reidReviews.water+
+          (result.practice?' Unpaid practice complete.':'');
       }
       if(result.tamed&&Q.req.page.entity.wildSpecies){
         const member=Q.req.page.entity;
@@ -18946,30 +18967,11 @@
   }
 
   /* ---------- actions ---------- */
-  function reidButton(label, action, attrs='') {
-    return '<button class="btn" data-a="'+action+'" '+attrs+'>'+esc(label)+'</button>';
-  }
-  const reidWelcome = 'What would you like to try? We can start anywhere.';
-  const reidRepeat = [
-    'Hey! What would you like to try today?',
-    'Come and see the seedlings! The first leaves are starting to open.',
-    'It’s good to see you. How’s it going?',
-    'Did you find anything interesting out there? I’d love to see it.',
-    'I saw a heron fishing off the pier this morning. I could watch them for hours.',
-    'I found a mushroom that smelled just like apricots. I made everyone at the nursery smell it.'
-  ];
+  const reidWelcome = 'Hi! I’m Reid Wagner. What would you like to try?';
   const reidReplies = {
-    fine:['It went well.','Oh, good! What would you like to try next?'],
-    rough:['I had a hard time.','It took me a while to get the hang of it too. Want to try something outdoors?'],
-    unsure:['I don’t know yet.','That’s fine. We can try a few things and see what you like.'],
-    new:['I just got here. I don’t know where to start.','How about a walk down to the pier? I can teach you how to fish.'],
-    why:['Why are you helping me?','Someone showed me around when I was new. Besides, I love doing this stuff, and it’s even better with company.'],
-    catGood:['I like her.','Me too! She came right up to me this morning.'],
-    catOnly:['I’m more interested in other animals.','Which ones? Take your field guide with you when you go exploring. You can keep track of every animal you find.'],
-    thanks:['Thanks, Reid.','Anytime!'],
-    next:['What now?','Every town has different fish and mushrooms. Let me know what you find!'],
-    lip:['Where do we fish?','I’ll show you a good spot at the end of the pier.'],
-    fish:['Let’s do it.','Great! I’ll meet you at the pier.']
+    new:['Where should I start?','Fishing! The sprat are biting at the end of the pier.'],
+    books:['How do I identify a plant?','Open your Field Satchel and look in the Herbalist’s Atlas.'],
+    cat:['Does the Dock Cat bite?','Only the fish! Let her come to you.']
   };
   const reidReplyOptions = ids => ids.map(id=>({t:reidReplies[id][0],a:'reidreply',d:{id}}));
   function reidSeen(scene) {
@@ -18977,179 +18979,201 @@
     save();
     return true;
   }
-  function reidMenu(e, line, replies=[], objective='') {
-    if(S.tut<1){
-      reidSeen('early');
-      return dlg(e,['Hi! I’m Reid. I work here at the nursery.','Have you met Odalys yet? You’ll need to finish your first lesson with her at the monastery. Come back afterwards. I’d love to show you around!'],[bye]);
-    }
+  function reidMenu(e,line) {
+    if(S.tut<1)return dlg(e,'Hi! I’m Reid. Finish your first SQL lesson at the monastery, then come find me here.',[bye]);
     const progress=ReidLessons.state(S);
     if(ReidLessons.graduated(S)){
-      return dlg(e,['You’ve finished all five lessons! I’m so glad we got to do this together.',
-        'I’m heading out to see what grows in the other towns. If we meet again, I’ll show you what I’ve found.'],
+      return dlg(e,['You’ve done them all! Wait till you see what grows in the other towns.',
+        'I’m heading out to look for new specimens. If we meet on the road, I’ll show you what I’ve found.'],
         [{t:'Safe travels, Reid.',a:'reidfarewell'}]);
     }
-    if(!line && e.atLessonPier && progress.active==='fishing')line=reidPierInstruction();
-    if(!line && reidSeen('welcome')){
-      const returned=progress.seen?.early;
-      line=[returned?'You came back! How did your lesson go?':'Hi! I’m Reid Wagner. I work here at the nursery. Welcome to Tallyport!',
-        reidWelcome];
-      replies=returned?['rough','fine','unsure','new','why']:['unsure','new','why'];
+    if(!line&&reidSeen('welcome'))line=reidWelcome;
+    if(!line&&S.farmGoods?.['specimen:fungus-liberty-cap']&&reidSeen('liberty-cap'))
+      line='A Liberty Cap! Look at that little point! Study it in your Bag for an hour of extra study XP.';
+    if(!line&&!progress.active&&ReidLessons.completed(S,'oats')&&reidSeen('mushrooms'))
+      line='Keep an eye out for Liberty Caps near Brackwater and Haverly. I’d love to see one!';
+    const options=[{t:'Choose an activity',a:'reidpicker'}];
+    if(progress.active){
+      options.unshift({t:'Continue lesson',a:'reidgo'});
+      options.push({t:'Pause this lesson',a:'reidlesson'});
+      line ||= reidDirections[progress.active];
     }
-    if(!line && progress.cat && reidSeen('cat')){
-      line=['You made friends with the Dock Cat! What did you think of her?','Your field guide keeps track of the animals you find. Take it along when you go exploring.'];
-      replies=['catGood','catOnly'];
-    }
-    if(!line && !progress.atPier && ReidLessons.completed(S,'fishing') && progress.seen?.pier && reidSeen('fishing-report')){
-      line=['You caught one! I wish you’d seen me when I caught my first fish. I ran all the way home to show everyone.',
-        'Keep the rod. You’ll find different fish all along the coast.'];
-    }
-    const reports={
-      oats:['Can I see the seeds?','I love this part. You plant one tiny seed, and a few weeks later you’ve got a whole plant covered in them.'],
-      water:['See how dark the soil is in the second row now? That’s what it looks like when it’s wet.', 'I like to check the seedlings first thing in the morning. I get so excited when a new leaf opens.'],
-      tonic:['You made your own Healing Draught! How did it go?', 'Keep it in your bag. You can use it if you get hurt.']
-    };
-    if(!line){
-      const report=Object.keys(reports).find(id=>ReidLessons.completed(S,id)&&!progress.seen?.[id+'-report']);
-      if(report && reidSeen(report+'-report'))line=reports[report];
-    }
-    if(!line && S.farmGoods?.['specimen:fungus-liberty-cap'] && reidSeen('liberty-cap')){
-      line=['You found a Liberty Cap! Can I see it?',
-        'Look at the little point on top. I’ve only found a handful of these myself.'];
-      objective='Use Study on the Liberty Cap for a study XP bonus that lasts 60 minutes of play.';
-    }
-    if(!line && !progress.active && ReidLessons.completed(S,'oats') && reidSeen('mushrooms')){
-      line=['If you’re going foraging again, keep an eye out for Liberty Caps. They’re small brown mushrooms with a little point on top.',
-        'You can find them in the marsh near Brackwater and in the woods by the river at Haverly. They’re pretty rare.',
-        'There’s an even rarer one called the Wavy Cap. It grows in the fields past the south gate at Aldermoot. I’d love to see one!'];
-    }
-    if (!line && !objective && !progress.active && gid() === 'activity' &&
-        registeredPlacesOpen('dialogue.activity', { vendor: e })) return;
-    const options=[{t:'Choose an activity',a:'reidpicker',d:{replies}}];
-    if(progress.active==='fishing')options.unshift({t:'Open Tackle Box',a:'reidtackle'});
-    if(progress.active || progress.atPier)options.push({t:'Pause this lesson',a:'reidlesson'});
-    dlg(e,line||reidRepeat[Math.floor((S.mv||0)/3)%reidRepeat.length],options,{note:objective});
+    dlg(e,line||'What would you like to try next?',options);
   }
-  // Reid has one workshop lesson. Like the bench, it covers both workshop kits.
-  const reidKits={oats:['field'],water:['field'],taming:['taming'],fishing:['fishing'],tonic:['alchemy','crafting']};
-  const reidGift={
-    field:'Here, take this Field Satchel. See the green sprig sticking out the side? That’s where you can keep your seeds and wild oats.',
-    taming:'Here’s your Tamer’s Kit. See the lead coiled up on the side? I’ve put a shepherd’s crook inside.',
-    fishing:'I’ve tucked a float under the handle of your Tackle Box. There’s a pole and two lures inside.',
-    alchemy:'Here’s your Alchemist’s Case. Look for the blue bottle on the side. You can keep your first draught in there.',
-    crafting:'Take this Artisan’s Toolbox for the workshop. See the hammer sticking out? That’s where your tools go when you’re done at the bench.'
+
+  const reidDirections={
+    fishing:'Let’s catch a sprat off the pier. I’ll bring you right to the shoal.',
+    oats:'Wild oats bend over when the seeds get heavy. Let’s pick some!',
+    water:'We’ll plant oats in the teaching bed. You only need property for a permanent farm.',
+    taming:'Let’s make friends with the Dock Cat. I brought her some fish!',
+    tonic:'Let’s brew a Healing Potion. We’ll use the workshop’s supplies.',
+    crafting:'Let’s build a storage chest. The workshop has everything we need.'
+  };
+  const reidReviews={
+    fishing:'Look in Catches in your Tackle Box. You can eat your fish or sell it at the fish counter.',
+    oats:'Plant the seeds. The baker at the farmers’ market buys oat bundles.',
+    water:'Weed your crop halfway through growth. Harvest ripe oats into your Field Satchel.',
+    taming:'She trusts you! Oh, that’s brilliant! She lives here on the quay. Wild companions need food and a free stall.',
+    tonic:'Your Healing Potion restores up to 30 health. Look for it in your Bag.',
+    crafting:'Your chest adds ten storage spaces when you install it at home.'
   };
   function reidEquipment(id,lines) {
-    let given=false, ready=true, loan=false;
-    for(const kitId of reidKits[id] || []){
-      const kit=ProfessionInventory.view(S,A.world,kitId);
-      const name=ProfessionKitView.kits[kitId].name;
-      if(kit.banked || kitId==='fishing' && ReidLessons.rodBanked(S)){
-        if (id==='tonic') {
-          lines.push('Your '+name+' is at the bank.');
-          loan=true;
-        }
-        else {
-          ready=false;
-          lines.push('You left your '+(ReidLessons.rodBanked(S) && kitId==='fishing'?'pole':name)+' at the bank. Pick it up before we start.');
-        }
-        continue;
-      }
-      if(kit.tier){
-        if(!kit.used.tools && id==='tonic'){
-          loan=true;
-        }else if(!kit.used.tools){
-          ready=false;
-          lines.push(kitId==='fishing'?'Lost your pole? Recover it from your body or get another at the fish counter.':
-            'Your '+name+' is missing its tool. If you lost it when you fell, you can go back to your body for it.');
-        }else if(kitId==='fishing' && !kit.used.supplies){
-          ready=false;
-          lines.push('You’re out of lures. You can get another at the fish counter.');
-        }else if(ReidLessons.see(S,'brought-'+kitId)){
-          lines.push('You’ve already got your '+name+'. Bring it along!');
-        }
-        continue;
-      }
-      if(kitId==='fishing'){
-        if(!claimReidBox())return false;
-      }else{
-        const tool=WorkshopKits.starterTool(kitId) ||
-          {...FarmField.tools[kitId==='field'?'hoe':'crook'],kitId,group:'tools'};
-        const context=inventoryContext();
-        const grant=ProfessionInventory.quote(context,{kind:'grant',kitId,tool});
-        if(!grant.ok || !ProfessionInventory.apply(context,grant).ok ||
-            !ProfessionInventory.select(context,kitId,'tool',{store:'tools',id:tool.id}).ok)return false;
-      }
-      given=true;
-      lines.push(reidGift[kitId]);
-      ReidLessons.see(S,'brought-'+kitId);
+    const kitId=ReidLessons.kits[id], kit=ProfessionInventory.view(S,A.world,kitId);
+    const name=ProfessionKitView.kits[kitId].name;
+    const problem=ReidLessons.missing(S,id,kit);
+    if(problem){
+      lines.push(problem);
+      return 'recover';
     }
-    if(loan)lines.push('You can borrow what you need at the workshop.');
-    if(given && ReidLessons.see(S,'blessed-kits'))
-      lines.push('The kits are blessed. If you fall, you’ll keep them. You might still lose what’s inside.');
-    return ready ? 'ready' : 'recover';
+    if(kit.tier){
+      lines.push('Bring your '+name+'.');
+      return 'ready';
+    }
+    const tool=WorkshopKits.starterTool(kitId) ||
+      (kitId==='fishing'?undefined:{...FarmField.tools[kitId==='field'?'hoe':'crook'],kitId,group:'tools'});
+    const context=inventoryContext();
+    const grant=ProfessionInventory.quote(context,{kind:'grant',kitId,tool});
+    if(!grant.ok || !ProfessionInventory.apply(context,grant).ok)return false;
+    lines.push('Here’s your '+name+'. '+(ReidLessons.see(S,'blessed-kits')?
+      'The kit is blessed. You can still lose what’s inside.':kitId==='fishing'?'I packed a pole and two lures.':'I packed a '+tool.name.toLowerCase()+'.'));
+    return 'ready';
   }
-  const reidDirections={
-    taming:{line:['Have you met the Dock Cat? I love that cat. There’s a free page about her in your Tamer’s Kit.',
-      'Meet me on the quay. I’ve brought some fish for her. Give her time to come to you before you offer her any.'],
-      objective:'Choose the Dock Cat on the quay and earn her trust.'},
-    oats:{
-      line:['Wild oats grow just outside town. Look for the golden ones. See how the tops bend over when the seeds get heavy? That’s how you can tell they’re ready to pick.',
-        'When you’ve got some, take them to the baker at the farmers’ market. She buys oat bundles. Keep the seed, though. You’ll want that for planting.'],
-      objective:'Tap a ready wild oat patch to forage. Then visit the farmers’ market and show your oats to the baker.'
-    },
-    fishing:{line:['Get your pole ready and I’ll show you my favourite spot at the end of the pier.'],
-      objective:'Bag → Tackle Box → Poles. Equip a pole and a lure, then meet Reid at the end of the pier.'},
-    water:{line:['Let’s check the seedlings in our practice bed. Can you tell which row needs water?',
-      'I’ll show you where it is. Follow me into the garden.'],objective:'Tap the nursery, choose Visit nursery and select the row marked Water due.'},
-    tonic:{line:['We’ll start with a Healing Draught. Use the mortar to grind the herbs. Save the hammer for the other bench!',
-      'You can practise with the supplies at the Harbour Workshop. If a batch goes wrong, try again. The first good bottle is yours.'],
-      objective:'Use the indoor bench at the Harbour Workshop and choose Brew with the workshop’s supplies.'}
-  };
+  function pauseReidLesson() {
+    if(!ReidLessons.state(S).active||castRuntime?.blocking()||Q||staleDevice())return;
+    const saved=farmCommit(()=>{ReidLessons.select(S,null);return true;});
+    if(saved!==true)return toast(saved);
+    trackedCache=null;
+    if(registeredMenus.current())registeredMenus.close();
+    Scene.farmRefresh();
+    toast('Lesson paused. Meet Reid in the town square to resume.');
+  }
   function reidSelect(id) {
     if(CE?.lessonRole!=='reid'||ReidLessons.departed(S)||S.tut<1||!farmReach(CE)||staleDevice())return;
-    if(ReidLessons.completed(S,id))return reidReview(id);
-    if(id!=null && !Object.hasOwn(reidKits,id))return;
+    if(id==null)return pauseReidLesson();
+    if(!Object.hasOwn(ReidLessons.kits,id))return;
+    if(ReidLessons.completed(S,id))return reidMenu(CE,reidReviews[id]);
     const lines=[];
     let recover=false;
     const committed=farmCommit(()=>{
-      const equipment=id && reidEquipment(id,lines);
-      if(id && !equipment)return 'The starter equipment could not be saved.';
+      const equipment=reidEquipment(id,lines);
+      if(!equipment)return 'The starter equipment could not be saved.';
       recover=equipment==='recover';
-      ReidLessons.select(S,recover ? null : id);
-      ReidLessons.accompany(S,ReidLessons.state(S).active==='fishing');
+      ReidLessons.select(S,recover?null:id);
       return true;
     });
     if(committed!==true)return toast(committed||'The lesson could not be saved.');
-    delete CE.lessonHint;
+    trackedCache=null;
     Scene.farmRefresh();
-    if(recover)return dlg(CE,lines,[{t:'Got it',a:'reidgo'}]);
-    const directions=reidDirections[id];
-    if(directions){
-      const next=id==='fishing'&&ReidLessons.ownsRod(S)&&!ReidLessons.rodBanked(S)&&!ProfessionInventory.view(S,A.world,'fishing').banked
-        ?{t:'Open Tackle Box',a:'reidtackle'}:{t:id==='water'?'Follow Reid':'Got it',a:'reidgo'};
-      return dlg(CE,[...lines,...directions.line],[next],{note:directions.objective});
-    }
-    reidMenu(CE,'Hey, there you are! What are we doing?');
+    if(!recover)lines.unshift(reidDirections[id]);
+    return dlg(CE,lines,[{t:'Got it',a:'reidgo'}]);
   }
-  function reidReview(id) {
-    const reviews={
-      oats:'Keep the seeds for planting. The baker at the farmers’ market buys bundles of oats.',
-      fishing:'Try a different lure next time you go fishing. See what you catch!',
-      water:'You watered the second row. Come back and check on the seedlings whenever you like.',
-      taming:'Give a nervous animal time. Offer its favourite food when it comes closer.',
-      tonic:'You can brew more any time. Just bring your own supplies to the workshop.'
-    };
-    reidMenu(CE,reviews[id],[],id==='fishing'?'Equip your pole in the Tackle Box before you cast.':'');
+  // Avoid rescanning carried stores on each focus update. Transactions recheck live inventory.
+  const lessonKitViews=new WeakMap();
+  function lessonKitView(kitId){
+    const inventory=S.professionInventory, revision=inventory?.revision;
+    const cached=lessonKitViews.get(S);
+    if(cached && cached.world===A.world && cached.inventory===inventory && cached.revision===revision &&
+        cached.rev===S.rev && cached.kit.kitId===kitId)return cached.kit;
+    const kit=ProfessionInventory.view(S,A.world,kitId);
+    lessonKitViews.set(S,{world:A.world,inventory,revision,rev:S.rev,kit});
+    return kit;
+  }
+  // Project a single next action from live selections and successful receipts.
+  function professionTutorialStep() {
+    const progress=ReidLessons.state(S), id=progress.active, kitId=ReidLessons.kits[id];
+    if(!kitId||F||DU||S.deathPending||PracticeBoot.active||staleDevice())return null;
+    const bubble=(phase,text,extra)=>({id:'reid-'+id+'-'+phase,speaker:'Reid',text,...extra});
+    const pause=pauseReidLesson;
+    const control=(phase,text,target,more)=>bubble(phase,text,{target,lock:true,pause,...more});
+    const menu=(name,target)=>'#registered-menu [data-menu-action="'+name+'"]'+
+      (target?'[data-menu-target="'+CSS.escape(target)+'"]':'');
+    if(Q){
+      if(Q.req?.practice&&Q.step!=='turn'&&(!Q.tameOutcome||Q.tameOutcome.next)){
+        const soothe=Q.tameOutcome?.startled&&DockCatPractice.canSoothe(S.dockCatPractice);
+        return control(soothe?'soothe':'tame',soothe?'Soothe her with another fish to restore Patience.':
+          'Tap Tame. Each good answer builds trust. Watch Patience.','[data-a="'+(soothe?'farmsoothe':'farmnext')+'"]',
+          {allow:'[data-a="farmleave"],[data-a="farmsoothe"]',pause:null});
+      }
+      return null;
+    }
+    if(castRuntime?.blocking()){
+      return id==='fishing' && castingState()?.candidate?.reidGuide&&castingState().phase==='bite'?
+        control('bite','A bite! Tap Set the hook while the marker is in the diamond.','.fishing-cast-button',{pause:null}):null;
+    }
+    const entry=registeredMenus.current(),page=entry?.pageId, kitName=ProfessionKitView.kits[kitId].name;
+    if(page&&page!=='services.town'&&!/^(bag\.|profession\.|field\.)/.test(page))return null;
+    const kit=lessonKitView(kitId);
+    const problem=ReidLessons.missing(S,id,kit);
+    if(problem||!kit.tier)return page?null:bubble('recover',problem||'Talk to me to get your '+kitName+'.',{pause});
+    const tool=kit.selection.tool;
+    const equip=id==='fishing'?!fishingPoleEquipped()?'pole':!kit.selection.lure?'lure':null:
+      !tool?'tool':null;
+    const guide=id==='taming'&&!progress.seen?.['cat-guide'];
+    const close=()=>control('close','Close the Bag. I’ll come with you.',menu('close'));
+    if(equip||guide){
+      if(!page)return control('bag','Open your Bag to find the '+kitName+'.','#nav [data-t="bag"]');
+      if(page==='bag.items')return control('kit','Open your '+kitName+'.',entry.section==='kits'?
+        menu('bag.openKit',kitId):menu('bag.inspect',JSON.stringify(['items','profession',kitId])));
+      if(entry.params?.kitId!==kitId)return null;
+      const back=()=>control('back','Go back to your '+kitName+'.',menu('back'));
+      if(page==='bag.item'){
+        if(!equip)return back();
+        const operation=id==='fishing'?'fishing-select-'+equip:WorkshopKits.kits[kitId]?'workshop-equip':'field-select-tool';
+        const target=menu('bag.itemAction')+'[data-menu-target*="'+operation+'"]';
+        return document.querySelector(target)?control('equip-'+equip,'Tap Equip to use this '+equip+'.',target):back();
+      }
+      if(page!=='bag.kit')return null;
+      if(!equip)return control('guide','Open the Field Guide. Look for the Dock Cat’s favourite food.',menu('bag.readGuide','creatures'));
+      const group=equip+'s';
+      const advice={field:'Choose the hoe. It tills soil and plants seeds.',taming:'Choose the crook to work with animals.',
+        alchemy:'Choose your mortar to grind the ingredients.',crafting:'Choose your hammer for carpentry.',
+        fishing:equip==='pole'?'Choose your pole. It takes your weapon’s place.':'Choose a lure to attract fish.'};
+      const target=menu('bag.inspect')+'[data-menu-target^="'+CSS.escape('["'+group+'",')+'"]';
+      if(!document.querySelector(target)&&WorkshopKits.kits[kitId])return control('stock','Open Stock to find your tool.',menu('bag.kitTab','stock'));
+      return control('choose-'+equip,advice[kitId],target,{allow:target});
+    }
+    if(page?.startsWith('bag.')){
+      if(page==='bag.guide.entry')return control('read','She likes fish! Close the guide and let’s see her.',menu('close'));
+      return close();
+    }
+    if(page==='services.town'&&((id==='water'&&CE?.kind==='farmnursery')||(CE?.lessonBench&&['tonic','crafting'].includes(id))))
+      return control('visit',id==='water'?'Visit the nursery to work on our practice row.':'Open the workbench.',menu('reply','primary'));
+    if(page==='field.lesson'&&id==='taming')
+      return control('practice','Practise with the Dock Cat. I brought the fish.',menu('farm-command','cat-practice'));
+    if(page==='field.teaching'&&id==='water'&&entry.params.teaching){
+      return progress.planted?control('water','Choose the dry row to water it.',menu('farm-command','2')):
+        control('sow','Plant the nursery’s oat seed in Row 2.',menu('farm-command','sow'));
+    }
+    if(CE?.lessonBench&&['tonic','crafting'].includes(id)){
+      const section=id==='tonic'?'alchemy':'equipment',recipe=reidRecipe(id);
+      if(page==='profession.workbench'){
+        if(entry.section!==section)return control('section','Choose '+(id==='tonic'?'Alchemy.':'Equipment.'),menu('section',section));
+        return control('recipe','Choose '+recipe.name+' with supplied materials.',menu('inspect',recipe.id+':lesson'));
+      }
+      if(page==='profession.recipe'&&entry.params.subject===recipe.id+':lesson')
+        return control('begin','Check the ingredients, then start the recipe.',menu('run',entry.params.subject));
+    }
+    if(page||tab!=='world'||Scene.inDungeon()||Scene.inHall()||S.region!==1||HOST.inputBlocked())return null;
+    const goal=S.trackedTask==='lesson.'+id?trackedDirection():reidTarget();
+    if(!goal)return null;
+    const pier=id==='fishing'&&reidPierSite();
+    const spot=pier&&Scene.fishingPatchAt(pier.x,pier.y);
+    const instruction={oats:'Tap the golden wild oats to gather them.',taming:'Approach the Dock Cat and tap her.',
+      water:'Tap the Nursery Keeper beside the teaching beds.',tonic:'Tap the bench in the Harbour Workshop.',
+      crafting:'Tap the bench in the Harbour Workshop.',fishing:'Walk to the end of the pier.'};
+    const [x,y]=goal;
+    return bubble(spot?'cast':'world',spot?'Tap the green water to cast. Watch the float.':instruction[id],
+      {entity:spot||{x,y},pause});
   }
   function reidTarget() {
     switch(ReidLessons.state(S).active){
-      case 'oats':return nearest(e=>ReidLessons.state(S).gathered?e.kind==='farmmarket'&&e.r===1:e.kind==='farmplant'&&e.farmKey===FarmField.lessonOatsKey);
+      case 'oats':return nearest(e=>e.kind==='farmplant'&&e.farmKey===FarmField.lessonOatsKey);
       case 'fishing':
         if(!ReidLessons.ownsRod(S))return nearest(e=>e.kind==='boatseller'&&e.r===1);
         return SP('piercast');
       case 'water':return nearest(e=>e.kind==='farmnursery'&&e.r===1);
       case 'taming':return nearest(e=>e.lessonRole==='dockcat');
-      case 'tonic':return nearest(e=>e.lessonBench);
+      case 'crafting':case 'tonic':return nearest(e=>e.lessonBench);
       default:return null;
     }
   }
@@ -19171,15 +19195,15 @@
     if(!crop||Farm.chore(crop).kind!=='Water')return toast('That row needs weeding. Check the sheet again for the one that needs water.');
     beginFarmQuery('job',{view:'teaching',entity:CE},'farming:0',row);
   }
-  function reidBrew() {
-    if(!ready||!CE?.lessonBench||!workshopReady(CE)||ReidLessons.state(S).active!=='tonic'||
-        ReidLessons.completed(S,'tonic'))return;
-    workbenchStarterKits(CE);
-    if(!ProfessionInventory.quote(workshopContext('alchemy'),{kind:'add',ref:workshopTonicRef,count:1}).ok)
-      return toast('Make room for the Healing Draught.');
-    const recipe=RECIPES.find(row=>row.id==='tonic');
-    openQ({kind:'craft',roll:true,csk:'alchemy',recipe,r:1,diff:diffOf(1),task:ReidLessons.workshopTask(),
-      owner:S,world:A.world,reidBench:CE,title:'Brew a Healing Draught'});
+  function reidRecipe(id){
+    return id==='crafting'?SkillCrafting.find('chest'):id==='tonic'?RECIPES.find(row=>row.id==='tonic'):null;
+  }
+  function reidWorkshop(bench,recipeId) {
+    const id=ReidLessons.state(S).active, recipe=reidRecipe(id);
+    if(!ready||!bench?.lessonBench||bench!==CE||!workshopReady(bench)||!recipe||recipe.id!==recipeId||
+        ReidLessons.completed(S,id)||!ProfessionInventory.view(S,A.world,ReidLessons.kits[id]).selection.tool)return;
+    openQ({kind:'craft',roll:true,csk:recipe.skill||'alchemy',recipe,r:1,diff:recipe.diff||diffOf(1),
+      task:ReidLessons.workshopTask(),owner:S,world:A.world,reidBench:bench,reidWork:id,title:ReidLessons.titles[id]});
   }
 
   document.addEventListener('input',e=>{
@@ -19214,7 +19238,6 @@
     },
     reidwater:d=>reidWater(+d.row),
     reidpractice:()=>openFarmFeature(CE,'practice'),
-    reidbrew:reidBrew,
     boathold:d=>openBoatHold(Number(d.id),d.mode),
     fieldtool:d=>takeFieldTool(d.id),
     woodworker: () => woodworker(CE),
@@ -19307,7 +19330,7 @@
         ACT.tab({t:'world'});
         return Combat.begin('drink');
       }
-      S.tonics--;const n=heal(30);save();closeSheet();render();toast('Drank a Healing Draught: +'+n+' health');
+      S.tonics--;const n=heal(30);save();closeSheet();render();toast('Drank a Healing Potion: +'+n+' health');
     },
     exitdungeon: () => openJActivity('dungeon.exit', 'exit', true), dtravel: d => DP.travel(d.id), dreturn: d => DP.startReturn(d.id), dstealcache: d => DP.stealCache(d.id), dopen: d => DP.open(d.id),
     contract: d => { if (!ready) return toast(engineErr || 'The Ledger is still opening'); START.contract(d); },
@@ -19473,11 +19496,12 @@
   function fieldActivityInput(entry) {
     const owner = shopQuestionWorkspace;
     const mount = owner?.runMount;
-    const taming = entry.callerId === 'field.taming' && Q?.req?.op === 'offer';
-    if (!mount || owner.pageId !== entry.pageId || (!taming && owner.pageId !== 'field.harvest')) return null;
+    const taming = (entry.callerId === 'field.taming' || entry.callerId==='field.lesson' && Q?.req?.practice) && Q?.req?.op === 'offer';
+    const workshop=!!(Q?.teachingRow || Q?.reidBench);
+    if (!mount || owner.pageId !== entry.pageId || (!taming && !workshop && owner.pageId !== 'field.harvest')) return null;
     const {slot, surface} = mount;
     const live = active => currentMenuEntry(active) && active.instanceId === entry.instanceId &&
-      shopQuestionWorkspace === owner && Q === owner.question && (taming || Q?.step === 'turn') &&
+      shopQuestionWorkspace === owner && Q === owner.question && (taming || workshop || Q?.step === 'turn') &&
       shopActivityContact(owner.vendor) && surface.isConnected && surface.parentElement === slot &&
       registeredHost.contains(slot) && !surface.closest('[hidden], [inert]');
     if (!live(entry)) return null;
@@ -19487,7 +19511,7 @@
         if (!live(active) || !button?.isConnected || button.disabled ||
             button.closest('[hidden], [inert], [aria-disabled="true"]')) return false;
         if (!surface.contains(button)) return false;
-        if (taming && Q.step !== 'turn') {
+        if ((taming || workshop) && Q.step !== 'turn') {
           // WebKit sometimes supplies only a pointer pair. Use the menu's
           // guarded single replay, never a second action on a native click.
           if (button.dataset.a === 'qleave') return Q.step === 'result';
@@ -19513,7 +19537,8 @@
       if (!button || currentHudSwitchControl(button, entry) !== button) return null;
       return { surface: button, identity: button, input: 'native' };
     }
-    if (entry.pageId === 'field.harvest' || entry.callerId === 'field.taming') return fieldActivityInput(entry);
+    if (entry.pageId === 'field.harvest' || entry.callerId === 'field.taming' ||
+        entry.pageId==='profession.activity' && shopQuestionWorkspace?.runMount) return fieldActivityInput(entry);
     if (entry.pageId === 'bag.guide.map') {
       const model = registeredGuideAtlasFrames.get(entry.instanceId);
       if (!model?.root?.isConnected) return null;
@@ -20346,7 +20371,7 @@
       case 'reidpicker':
         return CE?.lessonRole==='reid' && farmReach(CE) &&
           registeredPlacesOpen('dialogue.activity',{vendor:CE,replies:d.replies})
-          ? menuOk() : menuRejected('Talk to Reid at the nursery.');
+          ? menuOk() : menuRejected('Talk to Reid again.');
       case 'reidgo': return registeredMenus.close();
       case 'reidlesson': reidSelect(d.id); break;
       case 'reidfarewell': leaveNursery(); break;
@@ -20471,16 +20496,6 @@
           id, label: entity.name || 'Tamsin',
           reason: picker.reachable(entity) ? undefined : 'This person is out of reach.'
         })) };
-    }
-    if (visit.oatsLesson) {
-      const done = ReidLessons.completed(S, 'oats');
-      const progress = ReidLessons.state(S);
-      if (!done && (progress.active !== 'oats' || !progress.gathered)) return null;
-      return { available: true, speaker: { name: done ? 'Wild oats lesson complete' : 'Oats at the baker’s stall' },
-        passages: [done ? 'Plant the seeds. The baker buys the oat bundles at this market.' :
-          '“I’ll buy the bundles of oats. Which part do you want to keep for planting?”'],
-        replies: done ? [{ id: 'return', label: 'See the market' }] :
-          [{ id: 'seed', label: 'Oat seed' }, { id: 'bundle', label: 'Oat bundle' }] };
     }
     if (visit.directory) return { available: true, ...visit.directory(entry) };
     const speech = visit.speech;
@@ -21131,19 +21146,14 @@
       fishingCounterInvitation = merchantContext();
       return openFishingCounter(_subject) ?? menuRejected('Return to the fish market.');
     }
-    if (command === 'reidoats') {
-      const caller = registeredMenus.current();
-      return registeredPlacesOpen('dialogue.story', { vendor: CE, oatsLesson: true },
-        registeredPlaces.contactFields(caller)) ? menuOk() : menuRejected('The oats lesson is unavailable.');
-    }
     if (command === 'townquest') { townQuestDialogue(); return menuOk(); }
     if (command === 'curriculum') return openCurriculumService();
     if (command === 'ordersponsorbench') return openCurriculumService(_subject);
     if (command === 'town-talk' && registeredStoryActions.has(option?.a) ) {
       return registeredPlacesReply(option);
     }
-    if (command === 'reidbrew' || command === 'orderinspect') {
-      if (command === 'reidbrew') reidBrew(); else orderInspection();
+    if (command === 'orderinspect') {
+      orderInspection();
       if (!Q) return menuRejected('This exercise is unavailable.');
       registeredMenus.invalidate();
       return menuOk();
@@ -21222,13 +21232,6 @@
           if (result.status === 'ok' && picker.reachable(choice.entity)) picker.interact(choice.entity);
           return result;
         }
-        if (visit.oatsLesson) {
-          if (target === 'return') return registeredMenus.back();
-          if (target !== 'seed') return menuRejected('An oat seed grows into a new plant. Try again.');
-          if (!ReidLessons.record(S, { type: 'oats-buyer' })) return menuRejected('The oats lesson is unavailable.');
-          save();
-          return registeredMenus.refresh();
-        }
         if (target === 'primary' && visit.directory) {
           const fields = registeredPlaces.contactFields(entry);
           if (visit.vendor.kind === 'shopkeep') {
@@ -21298,7 +21301,7 @@
       if (visit.vendor !== CE || CE?.lessonRole !== 'reid' || !farmReach(CE) || ReidLessons.departed(S)) return null;
       const activities = [
         ['oats', 'Foraging', 'oat-bundle'], ['fishing', 'Fishing', 'rod'],
-        ['water', 'Farming', 'hoe'], ['tonic', 'Alchemy', 'draught'], ['taming', 'Taming', 'dock-cat']
+        ['water', 'Farming', 'hoe'], ['tonic', 'Alchemy', 'draught'], ['crafting', 'Crafting', 'hammer'], ['taming', 'Taming', 'dock-cat']
       ].map(([id, name, icon]) => ({
         id, name, icon, done: ReidLessons.completed(S, id), active: ReidLessons.state(S).active === id
       }));
@@ -21320,11 +21323,7 @@
     return {
       activity(entry, id) {
         if (id === 'talk') {
-          const replies = registeredPlacesVisit(entry).replies;
-          const topics = replies?.length ? replies : ['unsure','new','why'];
-          const question = topics.includes('catGood') ? 'What did you think of the Dock Cat?' :
-            topics.includes('rough') ? 'How did your lesson with Odalys go?' : 'What would you like to try? I can show you around the garden or take you fishing.';
-          return dlg(CE,question,reidReplyOptions(topics)) ? menuOk() : menuRejected('Talk to Reid again.');
+          return dlg(CE,'What would you like to know?',reidReplyOptions(['new','books','cat'])) ? menuOk() : menuRejected('Talk to Reid again.');
         }
         reidSelect(id);
         return menuOk();
@@ -21410,7 +21409,6 @@
     const inspection = hasInspection(vendor) && orderInspectionSite(vendor);
     return {
       reachable: registeredPlacesReach(vendor), serviceOpen: vendor === CE && !staleDevice() && !F && !Q && !DU && !S.deathPending,
-      lessonBench: vendor.lessonBench && workshopReady(vendor) && !ReidLessons.completed(S, 'tonic'), reid: ReidLessons.state(S),
       curriculumEligible: curriculumHostKinds.has(vendor.kind) && curriculumProfessions().length > 0,
       sponsoredOrderId: vendor.kind === 'bench' && order?.sponsor ? order.id : undefined,
       inspectionId: inspection ? String(order.id) + ':' + inspection.id : undefined,
@@ -22221,7 +22219,7 @@
   }
   function carryName(row) {
     const {ref,store,key}=row;
-    const scalar={tonics:'Healing draught',meat:'Raw meat',hints:'Hint key',runes:'Rune',
+    const scalar={tonics:'Healing Potion',meat:'Raw meat',hints:'Hint key',runes:'Rune',
       blessd:'Bless deed',gscr:'Scroll of Study',prepared:'Prepared scroll',fishingRod:'Fishing rod'};
     return scalar[store] || (store==='food' && FOOD[key]?.[0]) ||
       (store==='dyes' && spec(key)?.n && spec(key).n+' dye') ||
@@ -23760,11 +23758,15 @@
     }
     if (intent.type === 'ledger.tables') return registeredPlayer.openSandboxReference('ledger.sandbox.tables');
     if (intent.type === 'kit.guide') {
-      const { kitId, bookId, entryId } = intent;
-      const params = { kitId, bookId, entryId };
+      const {kitId,bookId}=intent;
+      const cat=kitId==='taming'&&ReidLessons.state(S).active==='taming'&&!ReidLessons.state(S).seen?.['cat-guide'];
+      const entryId=cat?FieldJournal.dockCat:intent.entryId;
+      const params={kitId,bookId,entryId};
       if (!registeredGuideAvailable(params)) return menuRejected('This guide is unavailable.');
       focusRegisteredControl('bag.readGuide', bookId);
-      return registeredMenus.push({ pageId: entryId ? 'bag.guide.entry' : 'bag.guides', params });
+      const opened=registeredMenus.push({ pageId: entryId ? 'bag.guide.entry' : 'bag.guides', params });
+      if(cat&&opened.status==='ok')reidSeen('cat-guide');
+      return opened;
     }
     if (intent.operation==='unpack-stack' && entry.pageId==='bag.item' && intent.kitId===entry.params?.kitId) {
       if (!registeredBag(entry).packed.some(r=>r.kitId===intent.kitId && packKey(r)===intent.ref))

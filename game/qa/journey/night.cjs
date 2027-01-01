@@ -375,7 +375,7 @@ async function alchemy(ctx) {
   if (ctx.profile === 'desktop-chromium') await workbench.press('Enter');
   else await use(workbench);
   await ctx.page.locator('#registered-menu').waitFor({state:'hidden'});
-  await see('#enc',/Healing Draught/i);
+  await see('#enc',/Healing Potion/i);
   assert.equal(await ctx.page.getByText('This menu is no longer available.',{exact:true}).count(),0);
   const {page}=ctx;
   if (ctx.profile.startsWith('phone')) await page.setViewportSize({width:844,height:390});
@@ -396,7 +396,7 @@ async function alchemy(ctx) {
   await see('#enc',/Correct query/);
   // Correct SQL does not guarantee a successful roll.
   const result = await ctx.page.locator('#enc h2').textContent();
-  const amount = {'Two Healing Draughts':2, 'A Healing Draught':1, Ruined:0}[result];
+  const amount = {'Two Healing Potions':2, 'A Healing Potion':1, Ruined:0}[result];
   assert.notEqual(amount, undefined, result);
   await use(button('Continue'));
   await use(button('Bag'));
