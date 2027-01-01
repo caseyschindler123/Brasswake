@@ -3735,13 +3735,17 @@
       E('tavern', tp[0], tp[1], { name: 'Tavern keeper', sub: host.tavern(r), ak: XA.tavern, pt: 'G09_1', spr: folkSprite(XA.tavern, 'tav' + r, { apron: '#8a7a5a' }) });
       const [mx,my]=townPoint(r,town.market);
       E('stallkeep', mx+1, my+1, { name: 'Stallkeeper', sub: 'Buys and sells', ak: XA.stall, pt: 'G09_2', spr: folkSprite(XA.stall, 'stall' + r) });
-      put(mx,my,'stall',r);
+      // Keep the original apron clear so moving a counter doesn't alter the
+      // sequence of wilderness scenery rolls. The awning follows its keeper.
+      const apron=ix(...townPoint(r,town.marketApron||town.market));
+      if(!protectedEntrances.has(apron))m.keep[apron]=1;
       const farmMarket=[[mx-1,my+1],[mx,my+2],[mx+2,my+2],[mx-2,my]].find(([x,y])=>!m.solid[ix(x,y)]&&!m.occ.has(ix(x,y))&&!m.doorApproaches?.has(ix(x,y)));
       if(farmMarket)E('farmmarket',...farmMarket,{name:'Farmers’ market',sub:'Seed, bakers and market stands',solid:0,ok:'pi_cart'});
-      const farmServices=[[mx-3,my+2],[mx+3,my+2],[mx-3,my+3],[mx+3,my+3]]
-        .filter(([x,y])=>!m.solid[ix(x,y)]&&!m.occ.has(ix(x,y))&&!m.doorApproaches?.has(ix(x,y)));
-      if(farmServices[0])E('farmbookseller',...farmServices[0],{name:'Field bookseller',sub:'Illustrated field guides',solid:0,ok:'board'});
-      if(farmServices[1])E('farmnursery',...farmServices[1],{name:'Town nursery',sub:'Supplied profession work',solid:0,ok:'pi_cabbage'});
+      // Keep the nursery north of the lakeside trees and west of the Watch arcade.
+      const pitch=r===4?[mx+4,my-1]:r===7?[mx-4,my+2]:[mx+3,my+2];
+      const nursery=[pitch,[mx+3,my+3],[mx-3,my+2],[mx-3,my+3]]
+        .find(([x,y])=>!m.solid[ix(x,y)]&&!m.occ.has(ix(x,y))&&!m.doorApproaches?.has(ix(x,y)));
+      if(nursery)E('farmnursery',...nursery,{name:'Town nursery',sub:'Supplied profession work',solid:0,ok:'pi_cabbage'});
       const hk = pool.length ? pool[(r * 5 + 3) % pool.length] : null, hp = m.t[ix(cx - 13, cy + 9)] === 4 || m.solid[ix(cx - 13, cy + 9)] ? [cx - 5, cy + 4] : [cx - 13, cy + 9]; E('healer', hp[0], hp[1], { name: 'Healer', sub: 'Mends and sells draughts', ak: hk, spr: folkSprite(hk, 'heal' + r, { top: '#e6e0d0', apron: '#b04a3a' }) });
       { const bk = pool.length ? pool[(r * 3 + 5) % pool.length] : null, bin = inRm('bank', -1, -1), bp = bin[0] > 0 ? bin : [[cx + 12, cy + 9], [cx + 11, cy + 9], [cx + 13, cy + 9], [cx + 12, cy + 10]].find(([x, y]) => !m.solid[ix(x, y)] && m.t[ix(x, y)] !== 4 && !m.occ.has(ix(x, y))) || [cx + 8, cy + 8];
         { const sp = inRm('shop', -1, -1); if (sp[0] > 0) E('shopkeep', sp[0], sp[1], { name: 'Shopkeeper', sub: 'Buys and sells', ak: XA.stall, spr: folkSprite(XA.stall, 'shop' + r, { apron: '#6a5a3a' }) }); }
@@ -4154,7 +4158,6 @@
     fitSurfaceEntrances(m,EE,lamp,visibleRocks);
     const fittedReachable=chartReachable(m);
     fitTownNpcApproaches(m,fittedReachable);
-    placeFieldBooksellers(m,fittedReachable);
     placeKellArchive(m,fittedReachable);
     placePilgrimageSites(m,fittedReachable);
     placeFieldGuideCat(m,fittedReachable);
@@ -5766,34 +5769,6 @@
   }
 
   let heroPaintImage=null;
-  function placeFieldBooksellers(m,reachable) {
-    for(const seller of m.ents.filter(e=>e.kind==='farmbookseller')){
-      const [arrivalX,arrivalY]=townArrival(seller.r);
-      const contacts=m.ents.filter(e=>e!==seller&&e.r===seller.r&&!e.venueId&&
-        Math.hypot(e.x-seller.x,e.y-seller.y)<=16);
-      const open=(x,y)=>{
-        const i=y*m.w+x, occupant=m.occ.get(i);
-        return !!reachable[i]&&m.reg[i]===seller.r&&chartDry(m,x,y)&&
-          (!occupant||occupant===seller)&&!m.venueRoofs.has(i)&&!m.doorApproaches.has(i);
-      };
-      const suitable=(x,y)=>(x!==arrivalX||y!==arrivalY)&&open(x,y)&&m.townPublic[y*m.w+x]&&
-        !contacts.some(e=>Math.hypot(e.x-x,e.y-y)<(e.npcLook||e.wander?3:2))&&
-        chartSteps.filter(([dx,dy])=>open(x+dx,y+dy)&&landmarkStepClear(m,x+dx,y+dy,x,y)).length>=3;
-      let at;
-      for(let d=0;d<=12&&!at;d++)for(let dx=-d;dx<=d&&!at;dx++){
-        const x=seller.x+dx,dy=d-Math.abs(dx);
-        for(const y of dy?[seller.y+dy,seller.y-dy]:[seller.y]){
-          if(suitable(x,y)){at=[x,y];break;}
-        }
-      }
-      if(!at)continue;
-      // Reserve the board's tile against moving residents. The surrounding public path stays open.
-      seller.solid=1;
-      sit(m,seller,...at);
-      [seller.fx,seller.fy]=at;
-      m.keep[at[1]*m.w+at[0]]=1;
-    }
-  }
 
   function placeFieldGuideCat(m,reachable) {
     const cat=m.ents.find(e=>e.kind==='fieldcat');
@@ -6659,7 +6634,7 @@
       if(tallyView&&o.berth){tallyHarbourVessel(list,o);continue;}
       if(tallyView&&map===world&&o.kind==='pi_hull'){tallyWreck(list,o);continue;}
       if(diagonalHouseholds&&(o.townRoomOwned||regionalStreetProp(list,o,x0,y0,x1,y1)))continue;
-      if(tallyView&&o.r===1&&o.kind.startsWith('dock_')&&o.x>=x0-2&&o.x<=x1+2&&o.y>=y0-2&&o.y<=y1+2&&harbourCargo(list,o))continue;
+      if(tallyView&&map===world&&(o.r===1||o.r===8)&&o.kind.startsWith('dock_')&&o.x>=x0-2&&o.x<=x1+2&&o.y>=y0-2&&o.y<=y1+2&&harbourCargo(list,o))continue;
       if(tallyView&&o.measuredBox){
         if(o.x>=x0-3&&o.x<=x1+3&&o.y>=y0-3&&o.y<=y1+3)tallyStreetLayer(list,o.kind==='stall'?'stall':'bench',o.measuredBox);
         continue;
@@ -7263,10 +7238,6 @@
             (e.agg&&!e.dead?'⚠ ':'')+(e.inst&&e.inst.elite?'Gilded ':'')+e.name;
           let width = o.measureText(txt).width + 6 * dpr;
           y=tallyLabelY(sx,y,width,z);
-          // Keep the book board and the adjacent Guard independently tappable,
-          // including the taller title after selecting the Guard.
-          if(e.kind==='farmbookseller' && visibleActors.some(a=>a.watchId&&
-            Math.hypot(a.fx-e.fx,a.fy-e.fy)<2)) y-=36*dpr;
           // The Wayfarer's name occupies the same band at shared roadside fires.
           // Move the caption and its tap target together.
           if(e.kind==='camp' && visibleActors.some(a=>a.kind==='peddler' &&

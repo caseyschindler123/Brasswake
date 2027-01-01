@@ -80,6 +80,10 @@
     const inside=b&&!b.blackwake&&!['cottage','house'].includes(b.slot)&&
       !(b.slot==='tavern'&&[4,6,8].includes(b.r))&&
       !(b.tradeTypes.includes('smith')&&b.r!==8);
+    // Loose counters on the green need a clear frontage. For this camera,
+    // equal x-y means two customers or signs would occupy the same column.
+    const neighbors=!b&&m.ents.filter(e=>e.r===anchor.r&&!e.venueId&&e.tradeRole&&
+      Math.abs(e.x-x0)<=13&&Math.abs(e.y-y0)<=13);
     const options=[];
     const open=(x,y,room)=>{
       const i=y*m.w+x;
@@ -92,11 +96,21 @@
       const x=x0+dx,y=y0+dy,room=inside&&x>b.x&&x<b.x+b.w-1&&y>b.y&&y<b.y+b.h-1;
       if(!open(x,y,room)||protectedRoad?.has(y*m.w+x))continue;
       const across=east?-dy:dx,along=east?dx:dy;
+      let frontage=0;
+      if(!b){
+        if(!m.townPublic[y*m.w+x])frontage+=4;
+        if(neighbors.some(e=>Math.hypot(x-e.x,y-e.y)<2||
+          Math.abs(x-e.x-y+e.y)<2&&Math.abs(x-e.x+y-e.y)<6))frontage+=16;
+        for(let step=1;step<=5;step++){
+          const front=(y+step)*m.w+x+step;
+          if(m.venueRoofs.has(front)||m.landmarkCells.has(front)){frontage+=14-step;break;}
+        }
+      }
       for(const [u,v] of [[0,1],[1,0],[0,-1],[-1,0]]){
         if(!open(x+u,y+v,room)||!landmarkStepClear(m,x,y,x+u,y+v)||
           buildingFloorHit(m,null,x,y,x+u,y+v,.015,true))continue;
         const inset=room?Math.min(5,Math.floor((east?b.w:b.h)/2)):0;
-        const score=(room?-30:0)+Math.abs(across-side*1.6)+2*Math.abs(along+inset)+(u+v<0?1:0);
+        const score=frontage+(room?-30:0)+Math.abs(across-side*1.6)+2*Math.abs(along+inset)+(u+v<0?1:0);
         options.push({x,y,room,customer:[x+u,y+v],score});
       }
     }
@@ -206,13 +220,12 @@
         continue;
       }
       const stall=local.find(e=>e.kind==='stallkeep');
+      if(town!==1)m.props.push({kind:'stall',x:stall.x,y:stall.y,r:town,solid:0});
       const market=[];
       for(const [kind,role] of Object.entries({stallkeep:'stallkeeper',farmmarket:'farm',farmnursery:'nursery',
-        farmbookseller:'bookseller',ferry:'ferry'})){
+        ferry:'ferry'})){
         const e=local.find(e=>e.kind===kind);
         if(!e)continue;
-        if(role==='bookseller'&&town===1)m.walkSigns.set('fieldBooks', [e.x,e.y]);
-        if(role==='bookseller') {e.tradeIdentity=e.name;e.name='Bookseller';continue;}
         if(role==='farm'&&m.occ.has(e.y*m.w+e.x)){
           const pos=tradePitch(m,null,e,-1,reachable,occupied);
           if(pos){
@@ -224,7 +237,10 @@
         if(role!=='ferry')market.push(e);
       }
       m.tradeStalls.push({type:'market',e:stall,team:market});
-      if(town===1)m.walkSigns.set('market',[stall.x,stall.y]);
+      if(town===1){
+        m.walkSigns.set('market',[stall.x,stall.y]);
+        m.walkSigns.set('fieldBooks',m.walkSigns.get('bookseller'));
+      }
       if(town===3||town===6){
         const fish=hire('fishmonger',null,stall,-1);
         m.tradeStalls.push({type:'fishmonger',e:fish,team:[fish,hire('tackle',null,fish,-1)]});
@@ -242,6 +258,22 @@
       }
     }
     fitRegionalShops(m,reachable);
+    // Keep visitors, door landings and the watch clear of open counters.
+    for(const {team} of m.tradeStalls)for(const e of team){
+      if(e.venueId)continue;
+      const visitor=chartSteps.map(([dx,dy])=>[e.x+dx,e.y+dy]).find(([x,y])=>{
+        const i=y*m.w+x;
+        return reachable[i]&&chartOpen(m,x,y)&&!m.shopCustomers.has(i)&&
+          !m.doorApproaches.has(i)&&!m.venueRoofs.has(i)&&!m.stairApproaches.has(i)&&
+          !m.landmarkCells.has(i)&&(!occupied.has(i)||e.tradeCustomer?.[0]===x&&e.tradeCustomer?.[1]===y)&&
+          landmarkStepClear(m,x,y,e.x,e.y);
+      });
+      if(!visitor)continue;
+      e.tradeCustomer=visitor;
+      m.shopCustomers.add(visitor[1]*m.w+visitor[0]);
+      e.tradeSide=visitor[0]>e.x?1:-1;
+      faceActor(e,visitor[0]-e.x,visitor[1]-e.y);
+    }
   }
 
   function tradePainting(tile){

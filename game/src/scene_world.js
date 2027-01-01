@@ -1165,7 +1165,9 @@
       'Fishmonger', 'Clothier', 'Carpenter', 'Stonemason', 'Jeweller', 'Provisioner'];
     m.specialists = [];
     for (let i = 0; i < roles.length; i++) {
-      const x = cx - 22 + (i % 6) * 8, y = cy + (i < 6 ? 16 : 25);
+      // Fit both rows inside the square, leaving the central avenue, the
+      // south road and a sightline past the provisioner's east wall.
+      const x = cx + [-18,-12,-6,2,8,14][i%6], y = cy + (i < 6 ? 13 : 19);
       worldStamp(m, x - 1, y - 1, x + 2, y + 1, r, 3, 3);
       put(x, y - 1, 'market_' + i, r, { solid: 0, sc: .8 });
       const e = EE('specialist', x + 1, y + 1, r, { name: roles[i], sub: 'Grand Market', specialty: i,
