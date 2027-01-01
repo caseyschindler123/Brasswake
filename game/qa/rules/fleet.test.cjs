@@ -89,6 +89,9 @@ test('A bank needs reversible clearance, beam, draft, free slip, open ice and ov
   m.riverNavigation.set(i,{riverboatOnly:true});
   assert.equal(Routes.passable(m,6,16,'canoe'),false);
   assert.equal(Routes.passable(m,6,16,'riverboat'),true);
+  m.riverNavigation.get(i).paddling=true;
+  assert.equal(Routes.passable(m,6,16,'canoe'),true);
+  assert.equal(Routes.passable(m,6,16,'fishing-lugger'),false);
   m.riverNavigation.clear();
   m.boatWater.fill(0);
   m.boatWater.fill(1,i,i+6);

@@ -64,7 +64,7 @@ A full hold leaves the paid cast pending on its original hull across reloads and
 
 Compare integer milligrams. [FishingCatalog](../../src/fishing_catalog.js) rounds catch mass once to the species resolution. For ceilings up to 100 g, 2.5 kg, 50 kg and above, use 10, 1,000, 10,000 and 100,000 mg respectively. [FishingRecords](../../src/fishing_records.js) replaces a best only on a strictly heavier catch.
 
-## Quiet water below rapids (planned)
+## Quiet water below rapids
 
 Follow the current past the white water. A green patch can open along a quiet bank or in a narrow stream below the drop. Twenty-six of the surveyed pools have a bank approach. The remaining five require a riverboat inside the same basin as the float. Inspect a patch to read the pool name and any seasonal hint. A crest blocks casting from it or into it. Swimming, wading, a bridge, an ice hole or a different hull cannot substitute for an afloat position inside a gorge.
 
@@ -80,7 +80,7 @@ Follow the current past the white water. A green patch can open along a quiet ba
 
 ## Decision log
 
-- 2027-01-01. Planned for Riverfleet. Use the existing [cast and patch](../../src/fishing_cast.js) rules for tail pools. Verify both ends of a gorge cast, cell depletion, resident weights and independent size effects with the [river fishing checks](../../qa/rules/river-fishing.test.cjs).
+- 2027-01-01. Use the existing [cast and patch](../../src/fishing_cast.js) rules for tail pools. Verify both ends of a gorge cast, cell depletion, resident weights and independent size effects with the [river fishing checks](../../qa/rules/river-fishing.test.cjs).
 
 - 2026-12-31. Plan a dry bank marker per town. Separate discovery and island patch boundaries while preserving ordinary patch identity and shared cell reservations.
 

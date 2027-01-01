@@ -120,7 +120,7 @@ async function entry(env) {
   old.watersRevision=0;
   old.surfaceRevision=1;
   old.wv=4;
-  Object.assign(old.slots[0],{pos:[946,1986],region:1,wv:4,surfaceRevision:1});
+  Object.assign(old.slots[0],{pos:[948,1986],region:1,wv:4,surfaceRevision:1});
   old.slots[4].surfaceRevision=1;
   // The same opponent can be playing in one world and on a break in another.
   const id='p:regular-1';
@@ -145,12 +145,12 @@ async function entry(env) {
   preserved(current, expected);
   assert.equal(current.worlds[1].watersRevision,2);
   const recovered=current.worlds[1].slots[0].pos;
-  assert.notDeepEqual(recovered,[946,1986]);
-  assert.ok(Math.hypot(recovered[0]-946,recovered[1]-1986)<8,'recover on a nearby bank');
+  assert.notDeepEqual(recovered,[948,1986]);
+  assert.ok(Math.hypot(recovered[0]-948,recovered[1]-1986)<8,'recover on a nearby bank');
   if(!env.hosted){
     const water=await page.evaluate(([x,y])=>{
       const {world}=Scene.debug();
-      return [world.livingWaters,world.livingIslands.sites.length,world.t[1986*world.w+946],BoatRoutes.dry(world,x,y)];
+      return [world.livingWaters,world.livingIslands.sites.length,world.t[1986*world.w+948],BoatRoutes.dry(world,x,y)];
     },recovered);
     assert.deepEqual(water,[true,24,4,true]);
   }

@@ -112,7 +112,7 @@ const BoatRoutes = (() => {
         if(!p||p.bodyId==='aldermoot-river'||p.kind==='river'||p.kind==='mouth'||p.kind==='stream'&&
           !['stream-16','stream-20'].includes(p.reachId||p.bodyId))continue;
         const water=hydrology.sample(m,x+.5,y+.5);
-        if(!['pond','lake','stream'].includes(water.kind)||water.hazard||water.deck)continue;
+        if(!['pond','lake','stream'].includes(water.kind)||water.deck)continue;
         if(water.kind==='stream'&&!['stream-16','stream-20'].includes(water.reachId))continue;
         m.canoeWater.add(i);
       }
@@ -146,7 +146,8 @@ const BoatRoutes = (() => {
   const basin=(m,x,y,hull)=>m.boatWater?.[cell(m,x,y)]||
     (hull===catalog.canoe.id&&m.canoeWater?.has(cell(m,x,y))?4:0);
   const passable=(m,x,y,hull)=>inside(m,x,y)&&!!basin(m,x,y,hull)&&iceFree(m,x,y)&&
-    bridgeFits(m,x,y,hull)&&(riverQualified(hull)||!riverAt(m,x,y)&&!hydrology.poolAt?.(m,x,y)?.boat);
+    bridgeFits(m,x,y,hull)&&(riverQualified(hull)||hull===catalog.canoe.id&&riverAt(m,x,y)?.paddling||
+      !riverAt(m,x,y)&&!hydrology.poolAt?.(m,x,y)?.boat);
   const clear=(m,x,y,fleet,id,hull)=>passable(m,x,y,hull)&&!fleet.some(b=>b.id!==id&&b.x===x&&b.y===y);
   function landings(m,x,y) {
     return steps.map(([dx,dy])=>[x+dx,y+dy]).filter(([lx,ly])=>landingGround(m,lx,ly));
@@ -220,7 +221,8 @@ const BoatRoutes = (() => {
 
   function groundsInRiver(m,boat,x,y,heading) {
     return !riverQualified(modelOf(boat.hull).id)&&!!m.riverNavigation?.size&&
-      !skiffWaterline(m,skiffPose({...boat,heading},x,y,null),(m,x,y)=>!riverAt(m,x,y));
+      !skiffWaterline(m,skiffPose({...boat,heading},x,y,null),(m,x,y)=>!riverAt(m,x,y)||
+        boat.hull===catalog.canoe.id&&riverAt(m,x,y).paddling);
   }
 
   function mooredSkiff(m,boat,x=boat.x,y=boat.y,face=boat.land) {

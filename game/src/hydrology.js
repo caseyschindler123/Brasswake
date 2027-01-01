@@ -288,6 +288,7 @@ const Hydrology = (() => {
         water.name?.endsWith(' Inflow')?water.name.split(' ')[0]:
         water.name==='Four Fords Outlet'?'Four Fords':water.name;
       nav.set(i,{kind,reach,reachId,riverboatOnly:!lake&&(kind!=='mouth'||northern),
+        paddling:map.livingWaters&&(reachId==='haverly'||reachId==='four-fords'||reachId==='tallyport'),
         clearance:map.bridgeWater?.get(i)??Infinity,transition:null,
         downstream:length?[v.x/length,v.y/length]:[0,0],bank});
     }

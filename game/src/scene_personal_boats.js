@@ -80,6 +80,7 @@
   }
 
   function boatFace(x,y,boat=ownedHull()) {
+    if(boat?.trip&&world.hydrology&&(Hydrology.poolAt(world,x,y)?.boat||Hydrology.sample(world,x+.5,y+.5).hazard==='rapids'))return null;
     return BoatRoutes.landings(world,x,y).find(([a,b])=>!playerBlocked(a,b)&&
       playerMovementClear(a,b,a,b)&&landmarkStepClear(world,a,b,a,b)&&
       (!boat||BoatRoutes.suitableLanding(world,boat,mooringFleet(),[a,b])));
@@ -456,7 +457,8 @@
     const boat=ownedHull();
     if(!boat)return;
     if(boat.anchored){host.boatMessage?.('Raise the anchor to sail.');return;}
-    if(boat.hull!==PersonalBoats.riverboat.id&&BoatRoutes.riverAt(world,x,y)){
+    if(boat.hull!==PersonalBoats.riverboat.id&&BoatRoutes.riverAt(world,x,y)&&
+      !BoatRoutes.passable(world,x,y,boat.hull)){
       P.path=[];
       reportRiverGrounding();
       return;
@@ -568,7 +570,7 @@
     if(cursor==null){
       if(boatGuide?.key===key&&boatGuide.failed===index(start))return null;
       const island=site.kind==='sailingsite'?islandLandingGoals(site):[];
-      const goals=site.berth?[site.berth]:island.length?island:site.boatId===piloting()||!site.boatId&&!pilotBlocked(site.x,site.y)?[[site.x,site.y]]:
+      const goals=site.berth?[site.berth]:island.length?island:site.boatId===piloting()&&!site.id?.startsWith('personal-launch:')||!site.boatId&&!pilotBlocked(site.x,site.y)?[[site.x,site.y]]:
         [[site.x+1,site.y],[site.x-1,site.y],[site.x,site.y+1],[site.x,site.y-1]];
       let path;
       for(const goal of goals){
