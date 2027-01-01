@@ -56,6 +56,7 @@ test('a rough-water return arrow retraces turns without inventing a route on loa
   assert.equal(Water.retreat(t,8,5,1),'');
   assert.equal(Water.retreat(t,9,5,2),'←');
   assert.equal(Water.retreat(t,10,4,3),'↙');
+  assert.equal(Water.retreat(t,10,4,3,(x,y)=>[x-y,x+y]),'←');
   assert.equal(Water.retreat(t,9,5,2),'←');
   assert.equal(Water.retreat(t,8,5,0),'');
   assert.equal(Water.retreat(t,20,5,2),'');

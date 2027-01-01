@@ -116,7 +116,7 @@ const WaterPassages=(()=>{
   }
   // Guide the pilot back over water this hull actually crossed. Never
   // guess a shortcut through a cliff or show a bearing after a load.
-  function retreat(trail,x,y,level){
+  function retreat(trail,x,y,level,project){
     const last=trail.at(-1);
     if(level<2){
       trail.length=0;
@@ -133,7 +133,10 @@ const WaterPassages=(()=>{
     else if(trail.length<128)trail.push([x,y]);
     else trail.length=0;
     const back=trail.at(-2);
-    return back?['↖','↑','↗','←','','→','↙','↓','↘'][4+back[0]-x+3*(back[1]-y)]:'';
+    if(!back)return '';
+    const dx=back[0]-x,dy=back[1]-y;
+    const [u,v]=project?project(dx,dy):[dx,dy];
+    return ['→','↘','↓','↙','←','↖','↑','↗'][(8+Math.round(Math.atan2(v,u)*4/Math.PI))%8];
   }
   function fitPools(m,hydro){
     // Keep running streams wadeable. Fit a short bed of gravel and a

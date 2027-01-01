@@ -326,7 +326,7 @@
       const level=Hydrology.danger(world,x,y,boat.hull);
       const next=(dx||dy)?Hydrology.danger(world,x+dx*6,y+dy*6,boat.hull):level;
       const trail=last?.boat===boat?last.trail:[];
-      const back=WaterPassages.retreat(trail,x,y,level);
+      const back=WaterPassages.retreat(trail,x,y,level,projectHeading);
       const narrow=level<2&&next<2&&BoatRoutes.narrowing(world,boat,x,y,dx,dy,D8(dx,dy));
       lastSounding={boat,x,y,dx,dy,level,next,trail,back,narrow};
     }
