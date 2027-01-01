@@ -623,6 +623,10 @@ async function habitats(ctx){
   // Like coast-sound, observe the start itself. A later tap or water effect can
   // replace lastSample before WebKit returns from the gesture.
   const listen=button('Listen');
+  await listen.evaluate(control=>{
+    window.listenTaps=0;
+    control.addEventListener('click',()=>window.listenTaps++);
+  });
   await listen.evaluate(control=>control.addEventListener('click',()=>{
     if(Sound.state()!=='running')return;
     const proto=AudioBufferSourceNode.prototype,start=proto.start;
@@ -644,9 +648,11 @@ async function habitats(ctx){
     };
   },{once:true,capture:true}));
   await use(listen);
+  await page.waitForFunction(()=>window.listenTaps>0);
   if(await page.evaluate(()=>Sound.state()==='running'))
     await page.waitForFunction(()=>window.curlewPreview==='field_curlew_flight_2');
   await use(mapButton);
+  assert.equal(await page.evaluate(()=>window.listenTaps),1);
   await use(button('Pin to map · Curlew'));
   await use(button('Close'));
   await reloadField(page,log);

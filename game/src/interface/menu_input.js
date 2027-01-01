@@ -259,6 +259,7 @@ const MenuInput = (() => {
 
     function panelTouchControl(ctx, button) {
       const selector=ctx?.entry?.pageId==='character.detail'?'.rank-guide .rank-step > button':
+        ctx?.entry?.pageId==='bag.guide.entry'?'.field-study[data-book="birds"] figure > button':
         ctx?.entry?.pageId==='bag.capacity'?'.carry-panel button':null;
       if (!selector || !ctx.area || ctx.dialog ||
           !button?.matches?.(selector) || !button.isConnected ||

@@ -58,6 +58,8 @@ The ability grid, details and quickbar use the same painting for each action. Th
 
 ### Phone layout and touch alignment
 
+Birdwatching uses the same touch handling as the Bag capacity panel. A single tap on Listen plays the recorded call once. Replay a missing click only for the same connected button on the active bird page. A swipe, a covered page or a second release cannot replay it.
+
 Tap **Explain** on a missed poker read to compare the submitted query and the solution. This uses the same touch handling as the Attack review. The comparison closes with **Back to table**.
 
 **Fishing review.** A completed cast reuses the combat feedback page and the post-action query comparison with power disabled. The cast's result timer cannot close an open review. Practice and waiting-catch pages use the same **Explain** touch control. A review never submits another answer. See [fishing](fishing.md).
@@ -194,6 +196,8 @@ In the right dojo, **Practice** can open a fresh question early. Both final choi
 Keep disclosures inside their reader. Only open a teaching database for a source or result. Close it after the read, including on error. The current guided visit can reuse those rendered tables. No example runs on animation frames.
 
 ## Decision log
+
+- 2027-01-01. Include the Birdwatching Listen button in the panel touch controls. Verify one activation per tap and the recorded sample when Web Audio is available.
 
 - 2027-01-01. Separate Quick Reference, guided reading and the handoff to the existing dojo question.
 - 2027-01-01. Offer **Tap to enter** on the loading cover only when the browser blocks activation. Keep **Retry** and **Back to characters** there for recovery. Reuse Sound settings on unsupported browsers and apply the Effects checkbox’s touch handling to Music.
