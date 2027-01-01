@@ -1,5 +1,11 @@
 # Story coverage register
 
+## Crossing and classroom, January 1, 2027
+
+The Marigold sleeve, rope and landing use the same Tamsin script with either portrait. In landscape WebKit a new female Mage met the dark-haired companion, walked to the rail, followed the menu prompts, ran the supplied query and chose the guided tour. A new Warrior met the original companion. Chromium at 780 × 390 showed “I’m Rin” with the request to learn SQL on the solo monastery route. On a prepared workshop visit the player opened the kit, equipped the tool, chose the recipe and submitted the Customer query. Reid celebrated the colour of the potion. The reaction works for a returning brewer.
+
+The reader checked the name, the pause after Sunspire, Edda’s boots, later correspondence, the sleeve and ring choices and Reid’s reactions in play order. Separate staged visits check the two landing choices, glove price and defence change, incident, Assist, automatic campaign, gull reward, tome purchase and resumed lessons. These checks use synthetic characters, emulated touch and staged travel. They do not establish that a person new to SQL can complete the entire story unaided on a physical phone.
+
 ## Guide handoffs, January 1, 2027
 
 Tamsin points out the Bookseller and the market stallkeeper. Reid introduces the guide inside each kit, distinguishes blessed books from loose tools and acknowledges meeting the cat without assuming trust. Phone WebKit covered the Bookseller doorway, first and repeated workshop and nursery visits, the cat introduction and the banked pole refusal followed by a successful kit handoff. Prepared saves isolate the stops. The independent review includes the Stationer’s offer in Aldermoot. With identification and no sighting, opening Liberty Cap from the Field Satchel showed Nell’s note, duration and effect limit without a range or location. Chromium covered 390×720, 568×320 and 844×390. Physical phone untested.

@@ -1,6 +1,6 @@
 {
-  "live": "1b03c00a4158e70619abe1876a5e8ff8a97f0db3",
-  "inputs": "2eac8e9323e7ed368dd033438b54babfa2b9cef7789e48f03988ccafac9ee289",
+  "live": "4212ec95b35684cca9983d014f64ab3859a5bf0c",
+  "inputs": "5d0066b5582f62f05baf57e2fa0695da230e96ac6ebf6c3fa630f3c88a6d1c04",
   "templates": [
     {
       "guide": "menus",
@@ -26,22 +26,40 @@
       "guide": "menus",
       "example": "game/src/interface/menu_market.js",
       "reason": "The Armorer sells existing gear through the same Buy tab and confirmation as every other shop."
+    },
+    {
+      "example": "game/src/interface/menu_ledger.js",
+      "guide": "menus",
+      "reason": "Reuse the First SQL lesson reference in the Ledger reader and the current lesson layout in the monastery. Keep the real practice action and editor unchanged."
+    },
+    {
+      "guide": "assets",
+      "example": "game/src/character_roster.js",
+      "reason": "Keep a single named actor with a paired authored portrait and five-view body. Use the same registration and projection rules as the original."
+    },
+    {
+      "guide": "menus",
+      "example": "game/src/game.js",
+      "reason": "Open sound through the existing roster gesture and keep recovery buttons on the loading cover."
     }
   ],
   "dialogue": {
-    "revision": "6e4438f7e01af37d55560762ae59050821474a9d7dbdc5a523b43eadab814154",
+    "revision": "796eb83ea94631a41ccc7c78801728fbc4a2d59598f9094196c55a755ee1b4c5",
     "writers": [
       "introguide",
       "story",
       "field",
-      "professions"
+      "professions",
+      "companion",
+      "lessons",
+      "audio"
     ],
-    "reviewer": "reader",
+    "reviewer": "dialogue-check",
     "verdict": "approved",
     "authority": "confirmed",
-    "coverage": "The crossing, solo landing, training room and optional waterfront route use the same character’s lesson receipts.",
-    "reading": "The independent reading found that the glove gift contradicted the earlier sailing boots. The corrected line recalls the boots. Tamsin offers food after the pause and mentions Odalys after the rope. The saved pier choice survives interruption. Odalys teaches one change at a time. Hesper describes the extra row and keeps the connection uncertain. Retired permission leads to control practice, teachers use the entrant’s name and the later ring decision remains personal. The optional hunt preserves the starter. Reid’s six lessons reserve his excitement for results. The final check preserves both the heading toggle and the correct tracked action after leaving the editor.",
-    "play": "Desktop Chromium and touch WebKit checked saved landing choices, the editor, dates, Assist, the broken dummy, Hesper and the monastery offer. The review included the Armorer, defense change, reward equipment, square and profession captures. Synthetic saves and staged approaches isolate the field and later outcomes. Fishing wording was checked against the success handler. Device keyboard and physical travel remain separate checks."
+    "coverage": "The Marigold sleeve, rope and landing use the same Tamsin script with either portrait.",
+    "reading": "The independent reader checked both landings, the glove gift after the sailing boots, the return to the ship, the unexpected query, Hesper’s partial observation and the decision at the monastery. The student now gives Odalys their name on either route. The teacher letters, embroidered sleeve, tournament and later ring choice share one Tamsin script. Reid now celebrates the potion without assuming it was the player’s first. The reader rechecked the repairs, the writing example and the separate classroom cue.",
+    "play": "Chromium and emulated WebKit covered the rescue, sleeve, menus, rope, saved pier choice, Armorer and defence, solo introduction, dates, dummy, Assist, block and automatic campaign. Touch journeys used actual combat and equipping controls. The square, kits, animal, workshops and rewards used staged saves and positions. The independent reader checked captures of the name and potion. Later variants and graduation received source review. No physical handset or uninterrupted full campaign run."
   },
   "changes": [
     {
@@ -243,6 +261,68 @@
       "before": "",
       "after": "| Healing Potion | 7 × circle |",
       "why": "The item identity and price stay unchanged. Checked local prices, the ship, work orders, action labels, combat and recipe references for the retired name."
+    },
+    {
+      "after": "Use the Ledger reader and the monastery lesson page for teaching.",
+      "guide": "systems/menus.md",
+      "before": "",
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_input.js",
+        "game/src/interface/menu_ledger.js",
+        "game/src/style.css"
+      ],
+      "why": "Use the lesson surface to compare the query and the observed result. Opening a worked example never requires input in the SQL editor."
+    },
+    {
+      "after": "Keep the practice pool, question selection, assistance and credit rules independent.",
+      "guide": "systems/sql-mastery.md",
+      "before": "",
+      "paths": [
+        "game/src/learning.js"
+      ],
+      "why": "Separate the prerequisite reading order and worked examples from the unchanged mastery and practice logic."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_ledger.js",
+        "game/src/learning.js",
+        "game/src/style.css"
+      ],
+      "guide": "systems/sql-mastery.md",
+      "before": "",
+      "after": "The 44 examples use one source for Quick Reference and Guided Lesson.",
+      "why": "Check original and changed results and step resumption separately from completed introductions. Keep practice and scoring on the shared paths."
+    },
+    {
+      "paths": [
+        "arttools/packed_manifest.json",
+        "game/art/",
+        "game/src/character_data.js",
+        "game/src/character_identity.js",
+        "game/src/rendering/field_painter.js",
+        "game/src/scene_b.js",
+        "game/src/game.js"
+      ],
+      "guide": "artwork/characters.md",
+      "before": "",
+      "after": "Tamsin’s portrait and turn sheet follow the world’s main character, even while a supporting character is active.",
+      "why": "The roster test switches active slots and the deck journeys check both portraits. Keep the story and identity stable when restoring an account."
+    },
+    {
+      "paths": [
+        "game/src/audio/audio.js",
+        "game/src/interface/menu_session.js",
+        "game/src/interface/menu_session_views.js",
+        "game/src/shell.html",
+        "game/src/interface/menu_input.js",
+        "game/src/game.js"
+      ],
+      "guide": "systems/audio.md",
+      "before": "",
+      "after": "Only actual destination playback and ready effects can release the loading cover.",
+      "why": "Check the first visible frame on new and restored stories, intentionally muted channels, unsupported browsers and interrupted or denied audio activation."
     }
   ]
 }
