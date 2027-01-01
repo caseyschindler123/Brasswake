@@ -112,6 +112,12 @@ Tap the task preview to focus the selected row in the Journal. Choose **Track** 
 
 ## Registered menus
 
+**Bag and bank.** Open a carried profession kit from its Bag icon. The illustrated interior keeps tools and rig slots above a scrolling collection. The weight bar shows the collection allowance, the contribution to the Bag and any excess. The collection has no slot counter. Shared recipes, bait and offerings can refer to stock in another kit. Use **Return to backpack** on packed supplies to carry them loose.
+
+At the bank, the small portrait opens equipped items by slot. Open a kit to deposit a specific tool, catch or stack. **Whole kit** opens a separate confirmation that checks space for the kit and every contained stack. **‹ Bag** returns to the top level. The Bank box and ordinary loose items retain their own layouts. Opening a kit and selecting an item are navigation only.
+
+Use the transfer picker to inspect an item, change quantity and review the projected load. **Unequip and deposit** and **Unassign and deposit** combine the changes in one save. Unavailable items explain the restriction. Keep quickbar references in place while the physical item is banked. A changed assignment, worn slot, count or kit manifest invalidates the old confirmation. See [inventory](inventory.md#bag-and-kits) for the custody rules.
+
 **Retail shops.** Use [the shared stallkeeper](../guides/menus.md) for ordinary retail, including specialists, rural sellers and the Wayfarer. Keep the same counter when a seller changes stock or moves to another building. Show only supported sections in Buy, Sell, Services order. A single section opens directly. Keep Sell available to buyers even when the current bag contains nothing eligible.
 
 Specialists handling other sellers’ goods offer **All**, **Shop Stock** and **Traded Goods** on Buy. The [source filter](economy.md#secondhand-counters) persists across an item review. A new visit starts with All. Each Bookseller lists all seven skill tomes at skill 45 for 500 gold apiece and offers a daily selection of regional research pages at 100 gold each. Gray covers indicate a rank, ownership or payment restriction. Open one to check terms. Ask the Bookseller for a field report under Services.
@@ -196,6 +202,8 @@ In the right dojo, **Practice** can open a fresh question early. Both final choi
 Keep disclosures inside their reader. Only open a teaching database for a source or result. Close it after the read, including on error. The current guided visit can reuse those rendered tables. No example runs on animation frames.
 
 ## Decision log
+
+- 2027-01-01. Use the same inventory grid and kit art in the Bag and at the bank. Keep the bank quantity picker and explicit combined actions so a tap or drag cannot silently remove worn equipment or a rig. Check the counter through the protected banker journey and the bank counter rules.
 
 - 2027-01-01. Include the Birdwatching Listen button in the panel touch controls. Verify one activation per tap and the recorded sample when Web Audio is available.
 

@@ -44,7 +44,7 @@ const FishingPanels = (() => {
           capacity:{used:view.used.supplies,max:view.limits.supplies}},
         {id:'bait',label:'Bait',tabId:'setup',items:choices.filter(row=>slotFor(row)==='bait').map(row=>gear(row,context,equippedPole)),
           actions:[{id:'fishing-clear-bait',label:'Fish without bait'}]},
-        {id:'catch',label:'Personal catches',tabId:'catch',items:fish,capacity:{used:fish.length,max:view.limits.catches}},
+        {id:'catch',label:'Personal catches',tabId:'catch',items:fish},
       ],
       actions:[
         ...(view.tier ? [{id:'fishing-records',label:'Fishing records'}] : []),

@@ -46,8 +46,7 @@ const WorkshopKitPanel = (() => {
       groups: [
         {id: 'tools', tabId: 'stock', label: 'Tools', items: items.filter(item => item.group === 'tools'),
           capacity: {used: view.used?.tools ?? 0, max: view.limits?.tools ?? 0}},
-        {id: 'supplies', tabId: 'stock', label: 'Carried stock', items: items.filter(item => item.group === 'supplies'),
-          capacity: {used: view.used?.supplies ?? 0, max: view.limits?.supplies ?? 0}},
+        {id: 'supplies', tabId: 'stock', label: 'Carried stock', items: items.filter(item => item.group === 'supplies')},
         {id: 'shared', tabId: 'stock', label: 'Shared materials', items: items.filter(item => item.group === 'shared')},
         {id: 'work', tabId: 'recipes', label: 'Workbench', mode: 'list', items: work}
       ]
