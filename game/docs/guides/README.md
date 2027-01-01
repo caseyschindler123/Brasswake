@@ -15,7 +15,7 @@
 | --- | --- | --- |
 | [Menus and vendors](menus.md) | Stallkeeper, travelling merchant, Offer | Page family, list, tabs, guards and receipts |
 | [Equipment](equipment.md) | Steel Longsword and Travelling Robe | Stats, effects, identity, weight and fitting |
-| [Dialogue and scripted scenes](dialogue.md) | Odalys’s privacy question in M-07 | Voice, knowledge, consent, saved reactions and independent reading |
+| [Dialogue and scripted scenes](dialogue.md) | Tamsin’s walk offer at the Tallyport landing | Voice, knowledge, consent, saved reactions and independent reading |
 | [NPCs](npcs.md) | Nell Vesper in the Crystal Archive | Appearance, contact, hours, dialogue and service |
 | [Creatures](creatures.md) | Plains Bison | Habitat, group behavior, combat, loot and motion |
 | [Buildings](buildings.md) | Harbour Training Hall | Footprint, usable doors, levels, stairs and collision |
@@ -35,6 +35,8 @@ Run the [required checks](../05_CODING_WORKFLOW.md#scope-based-criteria). Compar
 The [release review](../05_CODING_WORKFLOW.md#documentation-before-publication) records choices for production changes. Keep rules in the linked system guides. Update the worked example, check and [catalog validator](../../qa/guides.cjs) together when a template changes.
 
 ## Decision log
+
+- 2027-01-01. Use the Tallyport landing choice to illustrate a saved answer and a resumable reaction.
 
 - 2026-12-29. Choose the shared retail counter by action, including for travelling sellers and equipment inspection.
 

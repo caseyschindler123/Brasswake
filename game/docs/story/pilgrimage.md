@@ -30,11 +30,11 @@ A copied noticeboard entry and a firsthand account have separate text in Unusual
 
 ## Dialogue
 
-Use [the dialogue and scripted scenes guide](../guides/dialogue.md) for the M-07 example, companion checks and independent review.
+Use [the dialogue and scripted scenes guide](../guides/dialogue.md) for the Tallyport walk choice and M-07 reading example, companion checks and independent review.
 
 In conversations, read your character’s scripted reply with the other speaker’s line. Tap the passage or its down arrow to read on. You can tap in the same spot to read the next passage. A quick second tap there cannot pick a newly displayed answer. When there’s more text below, read to the bottom first. On a keyboard, use Enter or Space on the reading control. Choose a reply when you have a decision to make. The other character responds without repeating your selection. Optional questions, actions and SQL exercises have their own controls. **Skip the crossing** and **Return later** sit to the side and keep a touch target at least 44 pixels high. Players can cancel a skip and keep their draft query. A choice that needs confirmation still has a separate screen with a way back.
 
-Conversations keep every saved cursor. Present fixed speech in the reading panel. Bind the reading control to the turn that drew it. A reading gesture must never submit a newly displayed choice. Keep service offers, consent, lesson controls and actions explicit. Preserve the intermediate save positions when a lesson question and its answer are read together. The campaign builds each response from the current prompt, an optional choice and any consecutive player lines. A saved choice or player line can start the same process. On input, check the scene, cursor and revision again. Resolve the response ID against the saved scene and apply all its steps in one draft. Commit once through the usual transaction. Stop at actions, lessons, observations, exits and confirmations. The panel keeps the original option indices when moving secondary controls into the heading.
+Keep saved cursors stable or migrate retired ones to the next relevant turn. Present fixed speech in the reading panel. Bind the reading control to the turn that drew it. A reading gesture must never submit a newly displayed choice. Keep service offers, consent, lesson controls and actions explicit. Preserve the intermediate save positions when a lesson question and its answer are read together. The campaign builds each response from the current prompt, an optional choice and any consecutive player lines. A saved choice or player line can start the same process. On input, check the scene, cursor and revision again. Resolve the response ID against the saved scene and apply all its steps in one draft. Commit once through the usual transaction. Stop at actions, lessons, observations, exits and confirmations. The panel keeps the original option indices when moving secondary controls into the heading.
 
 Integration evidence covers the [verified release](../RELEASE_HISTORY.md#pilgrimage). `PilgrimageState` validates the world index, character identity, domain versions and matching award records. `PilgrimagePlay` adapts authored actions to game controls. `WorldTransaction` stages related changes together and installs them only after device storage accepts the account. The existing device history captures pre-update bytes. Field actions use the existing farm transaction and restore household discoveries if the action fails. Trophy geometry derives from the saved support address and the current floor plan.
 
@@ -50,13 +50,19 @@ The performance reads the saved scene and cursor. The opening ship scenes M-01 t
 
 The field draws a broken practice dummy beside the replacement on its original mat. Require the main character’s own first-lesson record in the current world. Keep the prop out of interaction, targeting and collision. The lesson does not modify the town map. Close a live Odalys service contact before showing the story and recheck its owner and reach. Leave genuine invalidation warnings intact.
 
-The [walk ashore](arrival.md#walking-ashore-with-tamsin) follows the existing landing question. Older `choice:149` replies lead to the invitation. The answer to `choice:walk` commits when its response finishes. M-05 ends any open walk. The urgent return to the practice room takes precedence over the later, optional conversation with Tamsin.
+At the pier, [Tamsin offers a walk](arrival.md#walking-ashore-with-tamsin). Reading cannot pick a route. Save `choice:walk` once and commit the handoff only after her answer. M-05 ends an open walk. On a skipped crossing the 25 gold arrival allowance counts as the first lesson payment. The gull reward stays with the hunt.
+
+M-06 saves the strike before playback. M-07 requires a fresh, assisted order-date query before the player can tip and stop the straw block. A saved assisted draft survives reopening. Finishing M-07 starts **The Pilgrimage** and immediately offers optional guidance from Tamsin in the practice room. The tournament board still checks the entrant, registration window and earned marks.
+
+When retiring a line, test an interrupted save on both sides of the change. `PilgrimageCampaign.normalize` restores an earlier landing question at the walk choice, skips retired correspondence replies to the question about control and restores an unfinished invitation at the last tournament explanation. A completed M-07 starts the course even on a previously deferred save. Earlier anonymous mark visits continue at the reading. Teacher recognition belongs to the entrant alone. Keep the title, private visits, later letter replies and the final ring decision independent of this migration.
 
 ## SQL assignments
 
 Use the [Northline question](../systems/sql-mastery.md) for each Circle assignment. Keep the task ID, **Try** text and example in the [lesson script](../pilgrimage/LESSONS.md) and [campaign text](../../src/pilgrimage_campaign_text.js) in sync with the [playable lesson](../../src/pilgrimage_campaign_lessons.js). The [campaign checks](../../qa/rules/pilgrimage.test.cjs) compare all eight prompts and examples. Preserve the teachers’ explanations and the player’s saved draft when editing the request. If the rows match but the assignment requires a different technique, identify that technique after submission. Keep the worked example optional.
 
 ## Decision log
+
+- 2027-01-01. Start The Pilgrimage on M-07 completion after the controlled push. Keep later tournaments optional and restore old saves without repeating the first strike or paying twice.
 
 - 2026-12-31. Keep Circle assignments aligned with the [plain English SQL requests](../systems/sql-mastery.md#writing-a-sql-question). The teacher’s worked example and retry advice remain separate from the assigned question.
 
